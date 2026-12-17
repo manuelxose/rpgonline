@@ -23,6 +23,9 @@ export interface Settings extends Graphics {
   music: number;
   effects: number;
   ambience: number;
+  /** Narrator of the campaign book: volume, and whether pages are read aloud at all. */
+  voice: number;
+  narration: boolean;
   quality: Quality;
   reducedMotion: boolean;
   cameraShake: boolean;
@@ -38,7 +41,7 @@ export interface Settings extends Graphics {
 const KEY = 'aoth.settings.v1';
 const DEFAULTS: Settings = {
   ...graphicsPreset('medium'), cinematicCamera: true,
-  nickname: '', music: 0.5, effects: 0.8, ambience: 0.6, quality: 'medium',
+  nickname: '', music: 0.5, effects: 0.8, ambience: 0.6, voice: 0.9, narration: true, quality: 'medium',
   reducedMotion: false, cameraShake: true, diceSpeed: 'normal', showGrid: true, cutawayWalls: true,
   lang: typeof navigator !== 'undefined' && !/^es\b/i.test(navigator.language) ? 'en' : 'es', colorblind: false,
 };

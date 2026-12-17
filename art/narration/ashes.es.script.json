@@ -1,0 +1,1584 @@
+{
+ "book": "ashes",
+ "lang": "es",
+ "lines": [
+  {
+   "id": "prologue",
+   "title": "El Ascua Primera",
+   "beats": [
+    "Bajo el pueblo minero de Brasal arde el Ascua Primera, el último rescoldo de un dios del fuego que murió antes de que hubiera reyes.",
+    "El Hueco es un hambre sin cuerpo. Lleva siglos royendo la piedra para apagarla y ocupar su sitio.",
+    "Y ha empezado a hablar con la voz de sus guardianes."
+   ],
+   "hash": "5a30d613",
+   "direction": {
+    "kind": "campaign-intro",
+    "mood": "ominous",
+    "rate": 0.92,
+    "pause": 1100,
+    "trigger": "enter",
+    "music": "prologue"
+   }
+  },
+  {
+   "id": "prologue_bells",
+   "title": "Las campanas",
+   "beats": [
+    "Esta noche las campanas de Brasal han sonado solas.",
+    "El campanero lleva tres inviernos muerto. Nadie en la plaza ha querido mirar hacia la torre.",
+    "Cuatro forasteros han preguntado por la escalera del cementerio. Sois vosotros."
+   ],
+   "hash": "93c8f724",
+   "direction": {
+    "kind": "campaign-intro",
+    "mood": "ominous",
+    "rate": 0.92,
+    "pause": 1000,
+    "trigger": "enter",
+    "music": "prologue"
+   }
+  },
+  {
+   "id": "act1",
+   "title": "Tres caminos",
+   "beats": [
+    "La cripta era solo la primera puerta. El Hueco tira de Brasal desde tres sitios a la vez: las calderas, el lago y el bosque.",
+    "Se puede ir a los tres. No se puede llegar a tiempo a todos."
+   ],
+   "hash": "a1b52b57",
+   "direction": {
+    "kind": "chapter-opening",
+    "mood": "solemn",
+    "rate": 0.94,
+    "pause": 900,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "interlude",
+   "title": "Lo que hay debajo",
+   "beats": [
+    "Los tres caminos están andados. Lo ganado y lo perdido pesa igual en la balanza, y la balanza está bajo el pueblo."
+   ],
+   "hash": "bc8ec4aa",
+   "direction": {
+    "kind": "chapter-opening",
+    "mood": "solemn",
+    "rate": 0.94,
+    "pause": 900,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "interlude_light",
+   "title": "Una puerta que no estaba",
+   "beats": [
+    "Al volver, el mausoleo viejo está abierto. Dentro hay polvo de siglos y una sola fila de pisadas, que entran."
+   ],
+   "hash": "05d9b877",
+   "direction": {
+    "kind": "chapter-ending",
+    "mood": "solemn",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "interlude_dark",
+   "title": "La calle se abre",
+   "beats": [
+    "Brasal os recibe con cubos de agua y las puertas arrancadas. La calle mayor se ha partido por la mitad y desde abajo llega una voz conocida."
+   ],
+   "hash": "e22859a6",
+   "direction": {
+    "kind": "chapter-ending",
+    "mood": "solemn",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "act2",
+   "title": "La mano se cierra",
+   "beats": [
+    "Cada victoria ha abierto un camino nuevo. Cada derrota, también."
+   ],
+   "hash": "5e3769ed",
+   "direction": {
+    "kind": "chapter-opening",
+    "mood": "solemn",
+    "rate": 0.94,
+    "pause": 900,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "act3",
+   "title": "Debajo de todo",
+   "beats": [
+    "No quedan caminos que salgan de Brasal. Solo uno que baja."
+   ],
+   "hash": "08d76baf",
+   "direction": {
+    "kind": "chapter-opening",
+    "mood": "solemn",
+    "rate": 0.94,
+    "pause": 900,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "crypt",
+   "title": "La Cripta de las Cenizas",
+   "beats": [
+    "Los nichos están abiertos desde dentro.",
+    "En el fondo, Varkhul vigila un fuego que ya no es suyo. Fue el mejor de los guardianes. Por eso fue el primero."
+   ],
+   "hash": "d84c8d5f",
+   "direction": {
+    "kind": "boss-intro",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 900,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "forges",
+   "title": "Las Forjas Anegadas",
+   "beats": [
+    "El agua ha subido hasta las calderas. Algo bajo la superficie sigue avivando el fuego.",
+    "Se oye un martillo. Da siempre los mismos siete golpes."
+   ],
+   "hash": "cdbd4150",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "sanctum",
+   "title": "El Santuario Hueco",
+   "beats": [
+    "Los penitentes rezan de cara a la pared. Ninguno respira.",
+    "Una mujer canta en el ábside. La canción no tiene palabras, pero todos entendéis lo que pide."
+   ],
+   "hash": "6eef0152",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "forest",
+   "title": "El Bosque de Ceniza Fría",
+   "beats": [
+    "Los árboles están grises hasta la raíz. Si se tocan, se deshacen.",
+    "El carro de Brasal sigue en el camino, con el farol encendido."
+   ],
+   "hash": "1b4fc9c9",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "vault",
+   "title": "La Bóveda del Relicario",
+   "beats": [
+    "Las victorias abren una puerta que nadie había visto: la bóveda donde se guardan las reliquias de los guardianes."
+   ],
+   "hash": "910ad84d",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "breach",
+   "title": "La Brecha de Brasal",
+   "beats": [
+    "El suelo del pueblo se abre en fisuras. El Hueco ya no espera abajo."
+   ],
+   "hash": "86fc5495",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "mines",
+   "title": "Las Minas del Lingote",
+   "beats": [
+    "Con las forjas a salvo, el rastro lleva a las galerías donde se fundía el primer lingote."
+   ],
+   "hash": "1fb80652",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "foundry",
+   "title": "La Fundición Desatada",
+   "beats": [
+    "El metal fundido corre por los canales sin que nadie lo guíe."
+   ],
+   "hash": "62ce616c",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "scriptorium",
+   "title": "El Scriptorium Sumergido",
+   "beats": [
+    "Los archivos del santuario guardan el nombre verdadero del Hueco, si el agua no lo ha borrado."
+   ],
+   "hash": "ac813869",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "procession",
+   "title": "La Procesión de los Huecos",
+   "beats": [
+    "Los penitentes se han puesto en marcha. Caminan hacia Brasal."
+   ],
+   "hash": "0850126a",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "watchtower",
+   "title": "La Torre del Vigía",
+   "beats": [
+    "Desde la torre se ve todo el valle. Alguien ha encendido su fuego."
+   ],
+   "hash": "cd5f0a2e",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "rootbridge",
+   "title": "El Puente de Raíces",
+   "beats": [
+    "Morvane ha tendido un puente de raíces sobre el barranco. Y sigue creciendo."
+   ],
+   "hash": "644fb3fb",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "lastfire",
+   "title": "El Último Fuego",
+   "beats": [
+    "El Ascua Primera aún arde. Bajáis a protegerla por última vez."
+   ],
+   "hash": "a6774cb9",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "throne",
+   "title": "El Trono Vacío",
+   "beats": [
+    "Brasal es ceniza. En el centro de la plaza espera un trono, y nadie sentado en él."
+   ],
+   "hash": "762bc876",
+   "direction": {
+    "kind": "dungeon-entrance",
+    "mood": "ominous",
+    "rate": 0.95,
+    "pause": 800,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "won",
+   "title": "La luz aguanta",
+   "beats": [
+    "Salís cuando empieza a clarear. Nadie lo dice en voz alta, pero esta vez el Hueco ha tenido que retroceder."
+   ],
+   "hash": "6ab4fe2d",
+   "direction": {
+    "kind": "chapter-ending",
+    "mood": "solemn",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "lost",
+   "title": "El camino de vuelta",
+   "beats": [
+    "Os arrastráis unos a otros hasta el camino. Detrás, la puerta respira.",
+    "La campaña sigue. El Hueco también."
+   ],
+   "hash": "f021fc99",
+   "direction": {
+    "kind": "chapter-ending",
+    "mood": "solemn",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "crypt_won",
+   "title": "El primero de los guardianes",
+   "beats": [
+    "Varkhul cae de rodillas, y por un momento vuelve a ser un hombre cansado que vigila un fuego.",
+    "«No he sido el único», dice. Y señala las calderas, el lago y el bosque."
+   ],
+   "hash": "46e7372b",
+   "direction": {
+    "kind": "victory",
+    "mood": "triumphant",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "crypt_lost",
+   "title": "La puerta abierta",
+   "beats": [
+    "Varkhul no os persigue. No le hace falta.",
+    "Cuando miráis atrás, el humo de la cripta ya llega a las primeras casas."
+   ],
+   "hash": "b43ca4fd",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "forges_won",
+   "title": "El martillo calla",
+   "beats": [
+    "Brannoc suelta la cadena. El martillo cae al agua y tarda mucho en dejar de sonar.",
+    "Las calderas se enfrían. Por primera vez en años baja agua limpia hasta el puente."
+   ],
+   "hash": "3684a72e",
+   "direction": {
+    "kind": "victory",
+    "mood": "triumphant",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "forges_lost",
+   "title": "Siete golpes",
+   "beats": [
+    "Siete golpes. Luego, otros siete. Los oís todo el camino de vuelta.",
+    "Esa noche, al otro lado de la montaña, se enciende una fundición que llevaba un siglo apagada."
+   ],
+   "hash": "b2e6d2a7",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "sanctum_won",
+   "title": "El último verso",
+   "beats": [
+    "Seradyn deja de cantar a mitad de un verso. Uno a uno, los penitentes se dan la vuelta y os miran como si acabaran de despertar."
+   ],
+   "hash": "4b3eaa4b",
+   "direction": {
+    "kind": "victory",
+    "mood": "triumphant",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "sanctum_lost",
+   "title": "La canción sigue",
+   "beats": [
+    "La canción os sigue por encima del agua. Al llegar a la orilla, uno de vosotros la está tarareando."
+   ],
+   "hash": "b2e0b7f7",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "ending_heroes",
+   "title": "El Ascua sigue ardiendo",
+   "beats": [
+    "Brasal no sabrá nunca cuánto le faltó para apagarse."
+   ],
+   "hash": "c946c3e0",
+   "direction": {
+    "kind": "epilogue",
+    "mood": "solemn",
+    "rate": 0.9,
+    "pause": 1100,
+    "trigger": "enter",
+    "music": "epilogue"
+   }
+  },
+  {
+   "id": "ending_hollow",
+   "title": "Alguien se ha sentado",
+   "beats": [
+    "El fuego se apaga. En el trono de la plaza, por fin, hay alguien sentado."
+   ],
+   "hash": "ef9cd94d",
+   "direction": {
+    "kind": "epilogue",
+    "mood": "solemn",
+    "rate": 0.9,
+    "pause": 1100,
+    "trigger": "enter",
+    "music": "epilogue"
+   }
+  },
+  {
+   "id": "calderas",
+   "title": "El Paso de las Calderas",
+   "beats": [
+    "El camino sube entre chimeneas apagadas. Una de ellas todavía humea."
+   ],
+   "hash": "1f6fb24b",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "calderas#warm",
+   "title": "El Paso de las Calderas",
+   "beats": [
+    "La piedra está tibia. En el hueco de la caldera alguien dejó un frasco envuelto en lana."
+   ],
+   "hash": "0a5f1524",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "calderas#pass",
+   "title": "El Paso de las Calderas",
+   "beats": [
+    "Detrás de vosotros, la chimenea deja de humear."
+   ],
+   "hash": "e379f7e4",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "ferry",
+   "title": "El Vado de los Ahogados",
+   "beats": [
+    "El barquero cobra en monedas antiguas y no mira a nadie a la cara.",
+    "Cuatro de ida. ¿Cuántos de vuelta?"
+   ],
+   "hash": "3add570e",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "ferry#four",
+   "title": "El Vado de los Ahogados",
+   "beats": [
+    "Eso dicen todos. Guardad la moneda. Ya me la daréis al volver."
+   ],
+   "hash": "89987b1b",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "ferry#silence",
+   "title": "El Vado de los Ahogados",
+   "beats": [
+    "Reme quien reme, la barca cruza a la misma velocidad."
+   ],
+   "hash": "10e7900c",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "lions",
+   "title": "El Paso de los Leones",
+   "beats": [
+    "Dos leones de piedra guardan una escalera estrecha. Les han gastado el lomo generaciones de manos.",
+    "Desde arriba se ven las calderas enteras. Llegaréis antes que el ruido de vuestros pasos."
+   ],
+   "hash": "ca215362",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "border",
+   "title": "La Linde Gris",
+   "beats": [
+    "Donde empieza el bosque deja de oírse a los pájaros.",
+    "Sylra arranca una hoja y se le deshace entre los dedos. «No está seca —dice—. Está quemada. Por dentro.»"
+   ],
+   "hash": "7e7e13de",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "village",
+   "title": "Vallegrís",
+   "beats": [
+    "Siete casas. Todas abiertas, todas con la mesa puesta.",
+    "En la plaza hay un pozo. La cuerda se mueve despacio, como si alguien la sujetara desde abajo.",
+    "En la última casa hay una luz."
+   ],
+   "hash": "d4bd0205",
+   "direction": {
+    "kind": "narrative-scene",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "village_mirna",
+   "title": "La campanera",
+   "beats": [
+    "No me miréis así. Yo no me he quedado por valiente. Me he quedado porque alguien tenía que tocar la campana.",
+    "La campana no tiene badajo.",
+    "Se lo quité. La última vez que sonó, bajaron todos al pozo."
+   ],
+   "hash": "24414412",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "village_well",
+   "title": "El pozo",
+   "beats": [
+    "No hay agua. Hay una escalera tallada, y al fondo una claridad naranja que reconocéis.",
+    "Sale aire caliente. Huele a Brasal."
+   ],
+   "hash": "776e4175",
+   "direction": {
+    "kind": "narrative-scene",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "village_escort",
+   "title": "Alguien menos en el pozo",
+   "beats": [
+    "Iré. Pero la campana viene conmigo.",
+    "Anda más deprisa de lo que parece. En la linde se vuelve una sola vez."
+   ],
+   "hash": "ab51bbfb",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "village_sun",
+   "title": "El sol de madera",
+   "beats": [
+    "Eso lo talló mi hermano.",
+    "Lo sostiene un rato largo. Luego saca de debajo de la cama una caja que llevaba años sin abrir."
+   ],
+   "hash": "c271629d",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "night_watch",
+   "title": "La primera guardia",
+   "beats": [
+    "Un fuego que lleva siglos ardiendo sin leña. ¿Nadie más se pregunta de qué se alimenta?",
+    "De que alguien lo vigile.",
+    "Hay que repartir la guardia. El que se quede despierto verá lo que haya que ver."
+   ],
+   "hash": "de83b2a2",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "night_watch#sylra",
+   "title": "La primera guardia",
+   "beats": [
+    "He seguido a un zorro monte arriba. Hay una escalera entre las peñas, con dos leones. No está en el mapa."
+   ],
+   "hash": "99e4eb71",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "night_watch#kael",
+   "title": "La primera guardia",
+   "beats": [
+    "Nada en toda la noche. He aprovechado para registrar el carro que dejaron los enterradores."
+   ],
+   "hash": "5ffe219c",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "night_bell",
+   "title": "La campana muda",
+   "beats": [
+    "Mirna ha venido a traer pan. Se sienta junto al fuego con la campana en el regazo.",
+    "Si algún día la oís, no bajéis."
+   ],
+   "hash": "a3a3c3c4",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "night_dream",
+   "title": "Un sueño para cuatro",
+   "beats": [
+    "Los cuatro soñáis lo mismo: una silla muy alta y alguien que os pide, con mucha educación, que os sentéis.",
+    "No se lo contéis al que no se acuerde."
+   ],
+   "hash": "aed21a54",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "market",
+   "title": "El mercado de Brasal",
+   "beats": [
+    "Los puestos huelen a hierro y a sebo. El oro es del grupo; lo que se compra, se comparte."
+   ],
+   "hash": "3792582f",
+   "direction": {
+    "kind": "merchant",
+    "mood": "warm",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ambush:road",
+   "title": "Emboscada",
+   "beats": [
+    "Lanzas toscas entre los helechos. Tienen los ojos vacíos y no gritan al cargar."
+   ],
+   "hash": "14c8ebf3",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ambush:road#hold",
+   "title": "Emboscada",
+   "beats": [
+    "Dura poco. Uno de vosotros se lleva la peor parte."
+   ],
+   "hash": "f1932f81",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ambush:road#run",
+   "title": "Emboscada",
+   "beats": [
+    "Los perdéis, y el camino también."
+   ],
+   "hash": "e5a6908c",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ambush:forest",
+   "title": "Emboscada",
+   "beats": [
+    "El bosque se queda quieto un instante antes. Es el único aviso."
+   ],
+   "hash": "a9410852",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ambush:forest#hold",
+   "title": "Emboscada",
+   "beats": [
+    "Cuando acaba, las lanzas del suelo son solo ramas."
+   ],
+   "hash": "da3e18f2",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ambush:forest#run",
+   "title": "Emboscada",
+   "beats": [
+    "Nadie os sigue. Eso no os tranquiliza."
+   ],
+   "hash": "8cc66e4d",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:traveller:road",
+   "title": "Un viajero",
+   "beats": [
+    "Un viejo con farol espera bajo un roble seco. Pregunta si el camino por el que venís sigue existiendo."
+   ],
+   "hash": "fd914f89",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:traveller:road#share",
+   "title": "Un viajero",
+   "beats": [
+    "Se va antes del alba. Ha dejado un frasco donde estaba sentado."
+   ],
+   "hash": "429514ef",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:traveller:road#go",
+   "title": "Un viajero",
+   "beats": [
+    "Su farol os acompaña a lo lejos un buen rato."
+   ],
+   "hash": "d09ab11c",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:traveller:water",
+   "title": "Un viajero",
+   "beats": [
+    "Un hombre pesca en la orilla sin anzuelo. Dice que así no pica lo que no debe."
+   ],
+   "hash": "0bf07afa",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:peddler:road",
+   "title": "Una buhonera",
+   "beats": [
+    "Llevo de todo menos buenas noticias. Esas se me acabaron en Vallegrís."
+   ],
+   "hash": "256837fb",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:peddler:road#news",
+   "title": "Una buhonera",
+   "beats": [
+    "Eso vale más que el oro. Toma, y que no te haga falta."
+   ],
+   "hash": "48e80f7b",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:peddler:road#ask",
+   "title": "Una buhonera",
+   "beats": [
+    "Hay una escalera entre dos leones, camino de las Calderas. No la he visto yo y tú tampoco."
+   ],
+   "hash": "f7a36f22",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:peddler:water",
+   "title": "Una buhonera",
+   "beats": [
+    "El burro nada mejor que el barquero. No se lo digáis a ninguno de los dos."
+   ],
+   "hash": "65ca1707",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ruins:road",
+   "title": "Ruinas junto al camino",
+   "beats": [
+    "Un fuerte de peaje hundido hasta las almenas. La cabeza de un guardián de piedra asoma entre la hierba."
+   ],
+   "hash": "11e12a85",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ruins:road#search",
+   "title": "Ruinas junto al camino",
+   "beats": [
+    "Monedas de un rey que nadie recuerda, y un techo que estaba esperando."
+   ],
+   "hash": "5ffe63a6",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ruins:road#leave",
+   "title": "Ruinas junto al camino",
+   "beats": [
+    "Al pasar, juraríais que la cabeza miraba hacia el otro lado."
+   ],
+   "hash": "fb197e84",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ruins:mountain",
+   "title": "Ruinas junto al camino",
+   "beats": [
+    "Una garita vacía en el collado. En la pared, alguien ha contado los días. Se paró en doscientos once."
+   ],
+   "hash": "9f214749",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:ruins:forest",
+   "title": "Ruinas junto al camino",
+   "beats": [
+    "Raíces grises abrazan un arco. Las piedras que tocan se han vuelto ceniza."
+   ],
+   "hash": "00bec17a",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:find:road",
+   "title": "Un hallazgo",
+   "beats": [
+    "Un cofre bajo las raíces. La cerradura está abierta."
+   ],
+   "hash": "80c65975",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:find:mountain",
+   "title": "Un hallazgo",
+   "beats": [
+    "Una mochila de minero helada. Su dueño no está lejos."
+   ],
+   "hash": "13f81b83",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:find:forest",
+   "title": "Un hallazgo",
+   "beats": [
+    "Alguien enterró aquí su parte del botín y no volvió por ella."
+   ],
+   "hash": "0e17f694",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:crossroads:road",
+   "title": "Cruce de caminos",
+   "beats": [
+    "Tres caminos y tres tiempos distintos: tormenta, niebla y un sol pálido. Los faroles del hito están encendidos."
+   ],
+   "hash": "1e152754",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:crossroads:road#short",
+   "title": "Cruce de caminos",
+   "beats": [
+    "Llegáis antes, calados y con un brazo en cabestrillo."
+   ],
+   "hash": "48efe3ed",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:crossroads:road#fog",
+   "title": "Cruce de caminos",
+   "beats": [
+    "La niebla os devuelve al mismo hito, una hora más tarde. Pero ahora sabéis cuál no es."
+   ],
+   "hash": "9fb93376",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:crossroads:road#sun",
+   "title": "Cruce de caminos",
+   "beats": [
+    "Es el más largo de los tres y no pasa nada en él. Se agradece."
+   ],
+   "hash": "fb77b8b8",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:bridge:mountain",
+   "title": "El puente caído",
+   "beats": [
+    "Del puente quedan dos arcos y la mitad de una cuerda."
+   ],
+   "hash": "235d8287",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:bridge:mountain#ford",
+   "title": "El puente caído",
+   "beats": [
+    "El agua llega al pecho y trae piedras. Cruzáis todos."
+   ],
+   "hash": "c9f8d820",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:bridge:mountain#around",
+   "title": "El puente caído",
+   "beats": [
+    "Cuesta medio día y un buen trozo de monte."
+   ],
+   "hash": "28306416",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:bridge:water",
+   "title": "El puente caído",
+   "beats": [
+    "La crecida se ha llevado la pasarela. Hay que elegir entre las botas y el tiempo."
+   ],
+   "hash": "40b1a2c9",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:bridge:water#ford",
+   "title": "El puente caído",
+   "beats": [
+    "El frío se queda en los huesos."
+   ],
+   "hash": "7ac83912",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:bridge:water#around",
+   "title": "El puente caído",
+   "beats": [
+    "El lago no tiene un borde. Tiene muchos."
+   ],
+   "hash": "4612b8a8",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:storm:road",
+   "title": "Tormenta de ceniza",
+   "beats": [
+    "El cielo se pone del color de una chimenea. No se ve la mano del que va delante."
+   ],
+   "hash": "5c577f4d",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:storm:mountain",
+   "title": "Tormenta de ceniza",
+   "beats": [
+    "Aquí arriba la ceniza corta. Os turnáis para ir primeros."
+   ],
+   "hash": "df91bee8",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:storm:forest",
+   "title": "Tormenta de ceniza",
+   "beats": [
+    "La ceniza cubre las huellas de algo grande. Iba en vuestra dirección."
+   ],
+   "hash": "fe3423cd",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:deadcamp:road",
+   "title": "Campamento abandonado",
+   "beats": [
+    "El caldo aún está tibio. Las botas forman un círculo perfecto."
+   ],
+   "hash": "45ea246a",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:deadcamp:road#take",
+   "title": "Campamento abandonado",
+   "beats": [
+    "Nadie reclama nada. Durante un trecho andáis contando los pasos que suenan."
+   ],
+   "hash": "df285349",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:deadcamp:road#bury",
+   "title": "Campamento abandonado",
+   "beats": [
+    "Maelis dice unas palabras. El viento espera a que acabe."
+   ],
+   "hash": "9a48caee",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:deadcamp:forest",
+   "title": "Campamento abandonado",
+   "beats": [
+    "Las tiendas están en pie. Dentro de cada una hay un árbol pequeño y gris."
+   ],
+   "hash": "77f471b0",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:presence:road",
+   "title": "Los que bajan",
+   "beats": [
+    "Una cuadrilla de mineros cruza el camino con los faroles apagados. Se les ve la niebla a través.",
+    "El último se vuelve y levanta la mano, como quien cede el paso."
+   ],
+   "hash": "392d3c14",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:presence:water",
+   "title": "Los que bajan",
+   "beats": [
+    "Bajo la barca pasan luces. Van en fila y llevan vuestro mismo rumbo."
+   ],
+   "hash": "3148de45",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:presence:mountain",
+   "title": "Los que bajan",
+   "beats": [
+    "Siete golpes de martillo, muy abajo. Luego, silencio."
+   ],
+   "hash": "506a227e",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:presence:forest",
+   "title": "Los que bajan",
+   "beats": [
+    "Algo muy alto se aparta para dejaros pasar."
+   ],
+   "hash": "f1fc7f2f",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:pilgrims:road",
+   "title": "Peregrinos",
+   "beats": [
+    "Éramos treinta. Vamos al Santuario, o íbamos. ¿Nos acompañáis un trecho?"
+   ],
+   "hash": "c7eecf1d",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:pilgrims:road#escort",
+   "title": "Peregrinos",
+   "beats": [
+    "Tomad. Lo hizo mi hermana... no, lo hice yo para ella. Ya no me acuerdo. Vivía en Vallegrís."
+   ],
+   "hash": "f08f94d9",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:pilgrims:road#refuse",
+   "title": "Peregrinos",
+   "beats": [
+    "Las campanillas se oyen hasta el primer recodo."
+   ],
+   "hash": "94cab05a",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:pilgrims:water",
+   "title": "Peregrinos",
+   "beats": [
+    "Cruzan con vosotros y rezan en voz baja. Uno cuenta: veintinueve, veintiocho."
+   ],
+   "hash": "e718d3d2",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:path:road",
+   "title": "Un paso oculto",
+   "beats": [
+    "Detrás de la hiedra hay escalones. Alguien los talló para no ser visto."
+   ],
+   "hash": "da1f9fad",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:path:road#take",
+   "title": "Un paso oculto",
+   "beats": [
+    "Sale mucho más arriba de lo que parecía posible."
+   ],
+   "hash": "42cf5b22",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:path:road#mark",
+   "title": "Un paso oculto",
+   "beats": [
+    "Sylra dibuja dos leones en el margen."
+   ],
+   "hash": "c1c01f13",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:path:mountain",
+   "title": "Un paso oculto",
+   "beats": [
+    "El viento sale de una grieta. Es un paso, y baja."
+   ],
+   "hash": "9bb25734",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "incident:path:forest",
+   "title": "Un paso oculto",
+   "beats": [
+    "Los ciervos tienen su propio camino. Esta noche también es el vuestro."
+   ],
+   "hash": "08e8777e",
+   "direction": {
+    "kind": "incident",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  }
+ ]
+}

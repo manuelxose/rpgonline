@@ -8,7 +8,10 @@ El [manifiesto generado](../../art/manifests/assets.json) cataloga los archivos 
 | `apps/web/public/assets/textures/walls/{limestone,basalt,marble}-{color,normal}.webp` | `art/scripts/environment.py` | Propia |
 | `assets/illustrations/*.webp` | Dos láminas locales en `art/scripts/illustration-source` cortadas con FFmpeg por `illustrations.mjs` | Propia |
 | `assets/models/characters/*.glb` | Generador `characters.py`, mallas, animación y exportador `character_*.py` | Propia |
+| `assets/campaign/*.webp` | `art/campaign/prompts.json`, imágenes de OpenAI con `campaign-art.mjs` y `campaign_assets.py`. Ver [CAMPANA.md](../CAMPANA.md) §6 | Propia |
 | `art/*.webp` | Hito 03, imágenes de OpenAI según `docs/MANIFIESTO-DE-ASSETS.md`. Solo se conserva la versión WebP | Propia |
+| `art/citadel-{plate,cloth,flow,light}.webp` | Capas y mapas de movimiento de la portada, recortados de `art/citadel.webp` con `art/scripts/citadel_motion.py`. Los lee `ui/menu-scene.ts` | Propia |
+| `assets/music/title.ogg` | Tema de la portada, partitura original y orquesta sintetizada con `art/scripts/theme_music.py`, sin muestras de terceros | Propia |
 | `favicon.svg`, `art/emboss.svg` | SVG editable en la ruta de uso | Propia |
 | Miniaturas de reserva, arquitectura y objetos | Generación en ejecución desde `render/art/miniatures.ts`, `environment.ts` y `props.ts` | Propia |
 
@@ -22,6 +25,8 @@ Para regenerar una familia, ejecutar solo el comando correspondiente antes de ac
 
 - `python art/scripts/environment.py` genera los atlas de suelo y muro.
 - `node art/scripts/illustrations.mjs` usa FFmpeg con soporte WebP.
+- `python art/scripts/citadel_motion.py` recorta la portada (NumPy y Pillow). Con `--preview carpeta` guarda las máscaras para revisarlas. Hay que volver a trazar los contornos si cambia `citadel.webp`.
+- `python art/scripts/theme_music.py` compone y mezcla el tema de la portada en unos dos minutos (NumPy, Numba y FFmpeg).
 - `python -B art/scripts/characters.py` usa Blender 4.5 mediante bpy y NumPy. Se puede añadir un nombre de modelo como `sylra`. Con ese mismo intérprete, `python -B art/scripts/character_import.py --save` comprueba la importación y guarda las escenas editables.
 
 ## Estudio

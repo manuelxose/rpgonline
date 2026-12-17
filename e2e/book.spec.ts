@@ -1,0 +1,248 @@
+import { test, expect, type Page } from '@playwright/test';
+import type { BookProgress } from '../packages/game-core/src/index';
+import { fastSettings, idle, playUntilOver, view } from './helpers';
+
+const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
+const pages = (p: Page) => p.locator('.pages');
+
+/** Same roads on every run. */
+const seeded = (p: Page) => p.addInitScript(() => { let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; });
+const problems = (p: Page) => {
+  const out: string[] = [];
+  p.on('pageerror', (e) => out.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error') out.push(m.text()); });
+  return out;
+};
+async function openBook(p: Page) {
+  await p.getByTestId('campaign-book').click();
+  await p.getByTestId('book-open').click();
+  await expect(p.getByTestId('mark-now')).toBeVisible();
+  await expect(p.locator('.leaf')).toHaveCount(0);
+}
+/** Reads on with real clicks until `done`. `prefer` picks a choice in a scene; otherwise the first open one. */
+async function readUntil(p: Page, done: (b: BookProgress) => boolean, prefer: Record<string, string> = {}) {
+  for (let i = 0; i < 400; i++) {
+    const b = await prog(p);
+    if (done(b)) return b;
+    const here = pages(p);
+    const want = b.scene && !b.chosen ? prefer[b.scene] : undefined;
+    const options = [
+      here.getByTestId('tell-all'),
+      want ? here.getByTestId(`choose-${want}`) : here.locator('[data-testid^=choose-]:enabled'),
+      here.locator('[data-testid^=upgrade-]'),
+      here.getByTestId('book-next'),
+    ];
+    for (const o of options) if (await o.count()) { await o.first().click({ timeout: 1500 }).catch(() => {}); break; } // the page may be turning
+    await p.waitForTimeout(120);
+  }
+  throw new Error(`atascado en ${JSON.stringify(await prog(p)).slice(0, 300)}`);
+}
+async function travel(p: Page, to: string) {
+  await pages(p).getByTestId(`go-${to}`).click();
+  await pages(p).getByTestId('set-out').click();
+}
+
+// PLAYED FOR REAL: no debug command and no simulated result.
+test('libro → cripta jugada de verdad → libro, saliendo y recargando por el camino', async ({ page }) => {
+  test.setTimeout(20 * 60_000);
+  await fastSettings(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'crypt');
+  await readUntil(page, (b) => b.phase === 'mission');
+
+  // the same page is waiting after a reload
+  const before = await prog(page);
+  await page.reload();
+  await openBook(page);
+  expect(await prog(page)).toEqual(before);
+
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  await pages(page).getByTestId('book-play').click();
+  await idle(page);
+  const run = (await prog(page)).run!;
+  expect((await view(page))!.mapId).toBe('crypt_of_ashes');
+
+  // leaving half-way decides nothing, and the same game goes on
+  await page.getByTestId('game-menu').click();
+  await page.getByTestId('leave-game').click();
+  await expect(page.locator('.desktop')).toBeVisible();
+  expect((await prog(page)).results).toEqual({});
+  expect((await prog(page)).run).toEqual(run);
+  if (await page.getByTestId('book-open').isVisible()) await page.getByTestId('book-open').click();
+  await pages(page).getByTestId('book-play').click();
+
+  const { state, commands } = await playUntilOver([page], () => page, page, 1500);
+  console.log(`[libro] cripta jugada: ${state.phase}, rondas=${state.round}, comandos=${commands}`);
+  await expect(page.getByTestId('results')).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId('back-to-book').click();
+  await expect(page.locator('.desktop')).toBeVisible();
+
+  const after = await prog(page);
+  expect(after.results['crypt']).toBe(state.phase === 'victory' ? 'heroes' : 'hollow');
+  expect(after.run ?? null).toBeNull();
+  // the same report again changes nothing
+  const twice = await page.evaluate(({ seed, by }) => {
+    const s = (window as any).__aothBook.service, was = JSON.stringify(s.prog());
+    const ok = s.act({ type: 'resolve', report: { seed, mapId: 'crypt_of_ashes', by, rounds: 1, kills: 0, party: s.prog().party, hp: {} } });
+    return { ok, same: JSON.stringify(s.prog()) === was };
+  }, { seed: run.seed, by: after.results['crypt'] });
+  expect(twice).toEqual({ ok: false, same: true });
+
+  await page.reload();
+  await openBook(page);
+  expect((await prog(page)).results).toEqual(after.results);
+  const next = await readUntil(page, (b) => b.phase === 'map');
+  await expect(pages(page).getByTestId('go-i1')).toBeVisible();
+  if (state.phase === 'victory') expect(Object.values(next.party).every((h) => h!.level === 2 && h!.upgrades.length === 1)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+// SIMULATED: the crypt's result is written by `simulate` (development only) to reach Act I quickly.
+test('decisiones, consulta del diario y mazmorra pendiente (resultado de la cripta simulado)', async ({ page }) => {
+  test.setTimeout(6 * 60_000);
+  await fastSettings(page);
+  await seeded(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'crypt');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await page.evaluate(() => (window as any).__aothBook.simulate('heroes'));
+  await page.getByTestId('mark-now').click();
+  await readUntil(page, (b) => b.phase === 'shop', { night_watch: 'sylra' });
+  await expect(pages(page).getByText('Todavía no se puede comprar ni vender', { exact: false })).toBeVisible();
+  await page.getByTestId('market-closed').or(pages(page).getByTestId('book-next')).first().click();
+  await readUntil(page, (b) => b.phase === 'map');
+
+  // Sylra's watch found the short way: two routes to the forges, one of them new
+  await pages(page).getByTestId('go-i1').click();
+  await expect(pages(page).getByRole('radio')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(pages(page).getByRole('radio')).toHaveCount(0);
+  await expect(page.locator('.desktop')).toHaveClass(/open/); // Escape dropped the route, not the book
+
+  await travel(page, 'i3');
+  await readUntil(page, (b) => b.scene === 'village_mirna');
+  await expect(pages(page).getByTestId('choose-escort')).toBeVisible();
+  await readUntil(page, (b) => b.scene === 'village_escort', { village_mirna: 'escort' }); // this choice opens a scene of its own
+  const decided = await prog(page);
+
+  // looking things up never changes the campaign, and the decision survives a reload
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  await page.getByTestId('mark-chronicle').click();
+  await pages(page).getByTestId('chronicle-next').click();
+  await pages(page).locator('[data-testid^=reread-]').first().click();
+  await page.getByTestId('mark-map').click();
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  expect(await prog(page)).toEqual(decided);
+  await page.reload();
+  await openBook(page);
+  expect(await prog(page)).toEqual(decided);
+  await expect(pages(page).getByTestId('choose-well')).toHaveCount(0);
+
+  // the forest has no dungeon yet: it says so and offers no way to win it
+  await readUntil(page, (b) => b.phase === 'mission');
+  await expect(pages(page).getByTestId('dungeon-pending')).toBeVisible();
+  await expect(pages(page).getByTestId('book-play')).toHaveCount(0);
+  await pages(page).getByTestId('retreat').click();
+  await expect.poll(async () => (await prog(page)).phase).toBe('map');
+  expect((await prog(page)).results).toEqual({ crypt: 'heroes' });
+  expect(errors).toEqual([]);
+});
+
+test('un libro guardado con la versión anterior se abre donde estaba', async ({ page }) => {
+  await fastSettings(page);
+  await page.addInitScript(() => localStorage.setItem('aoth.book.v1', JSON.stringify({ bookId: 'ashes', stop: 0, drawn: [], rngState: 3, results: { crypt: 'heroes' }, phase: 'map' })));
+  await page.goto('/');
+  await openBook(page);
+  expect(await prog(page)).toMatchObject({ phase: 'map', results: { crypt: 'heroes' } });
+  await expect(pages(page).getByTestId('go-i2')).toBeVisible();
+});
+
+test('la mazmorra del libro no toca la partida local, y abandonarla pide confirmación', async ({ page }) => {
+  await fastSettings(page);
+  await page.goto('/');
+  await openBook(page);
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'crypt');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await page.evaluate(() => localStorage.setItem('aoth.localSave.v1', 'otra partida'));
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  await pages(page).getByTestId('book-play').click();
+  await idle(page);
+  await page.getByTestId('game-menu').click();
+  await page.getByTestId('leave-game').click();
+  if (await page.getByTestId('book-open').isVisible()) await page.getByTestId('book-open').click();
+  const slots = () => page.evaluate(() => [localStorage.getItem('aoth.localSave.v1'), !!localStorage.getItem('aoth.bookRun.v1')]);
+  expect(await slots()).toEqual(['otra partida', true]);
+  await pages(page).getByTestId('retreat').click();
+  expect((await prog(page)).phase).toBe('mission'); // asked, not done
+  await pages(page).getByTestId('retreat-yes').click();
+  await expect.poll(async () => (await prog(page)).phase).toBe('map');
+  expect(await slots()).toEqual(['otra partida', false]);
+});
+
+test('un libro guardado que no se puede leer se conserva y deja empezar de nuevo', async ({ page }) => {
+  await fastSettings(page);
+  const errors = problems(page);
+  const bad = JSON.stringify({ v: 2, bookId: 'ashes', phase: 'event', scene: 'ya_no_existe' });
+  await page.addInitScript((s) => { if (!localStorage.getItem('aoth.book.v2')) localStorage.setItem('aoth.book.v2', s); }, bad);
+  await page.goto('/');
+  await page.getByTestId('campaign-book').click();
+  await expect(page.getByText('no se puede leer', { exact: false })).toBeVisible();
+  await page.getByTestId('book-open').click();
+  await expect.poll(async () => (await prog(page))?.phase).toBe('prologue');
+  expect(await page.evaluate(() => localStorage.getItem('aoth.book.damaged'))).toBe(bad);
+  expect(errors).toEqual([]);
+});
+
+test('un doble clic pasa una sola página', async ({ page }) => {
+  await fastSettings(page);
+  await page.goto('/');
+  await openBook(page);
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  const next = pages(page).getByTestId('book-next');
+  await expect(next).toBeVisible();
+  await page.waitForTimeout(400);
+  const was = await prog(page), box = (await next.boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(300);
+  expect((await prog(page)).rev).toBe(was.rev + 1);
+});
+
+test('solo con teclado y con movimiento reducido', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); // followed while the player has saved no settings of their own
+  await page.routeWebSocket(/^ws:\/\/localhost:4200\//, () => {});
+  const errors = problems(page);
+  await page.goto('/');
+  await page.getByTestId('campaign-book').focus();
+  await page.keyboard.press('Enter');
+  await page.getByTestId('book-open').focus();
+  await page.keyboard.press('Enter');
+  await expect(pages(page).getByTestId('book-next')).toBeVisible({ timeout: 3000 }); // no waiting for the text to be told
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  await page.getByTestId('mark-map').focus();
+  await page.keyboard.press('Enter');
+  await expect(pages(page).getByTestId('inspect-map')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('book-open')).toBeVisible();
+
+  // the focus is still on the book: open it, turn pages and travel without touching the mouse
+  await page.keyboard.press('Enter');
+  await expect(pages(page).getByTestId('book-next')).toBeVisible({ timeout: 3000 });
+  for (let i = 0; i < 12 && (await prog(page)).phase !== 'map'; i++) { await page.waitForTimeout(450); await page.keyboard.press('ArrowRight'); }
+  expect((await prog(page)).phase).toBe('map');
+  await page.waitForTimeout(400); // a page just turned ignores the first 350 ms
+  for (const to of ['go-crypt', 'set-out']) {
+    for (let i = 0; i < 25 && !(await page.evaluate((t) => document.activeElement?.getAttribute('data-testid') === t, to)); i++) await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+  }
+  await expect.poll(async () => (await prog(page)).target).toBe('crypt');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('book-open')).toBeVisible();
+  expect(errors).toEqual([]);
+});

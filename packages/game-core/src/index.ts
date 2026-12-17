@@ -12,6 +12,8 @@ export * from './bot';
 export * from './campaign';
 export * from './campaign-book';
 export { ASHES_BOOK } from './content/ashes-book';
+export * from './narration';
+export { ASHES_NARRATION } from './content/ashes-narration';
 export * from './protocol';
 export { validateMapDef } from './validate-map';
 export { ABILITIES, ability, weaponCard, type AbilityDef } from './content/abilities';

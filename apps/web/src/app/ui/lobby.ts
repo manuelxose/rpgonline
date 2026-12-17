@@ -111,6 +111,7 @@ export class LobbyComponent {
 
   constructor() {
     this.portraits.ensure();
+    this.audio.setMusic('title');
     effect(() => { if (this.lobby()?.status === 'playing') this.go.emit('game'); });
     effect(() => { if (this.session.mode() !== 'online') this.go.emit('menu'); });
   }

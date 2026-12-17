@@ -12,6 +12,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / 'apps/web/public'
 MANIFEST = ROOT / 'art/manifests/assets.json'
+CAMPAIGN = {f['runtime']: f for a in json.loads((ROOT / 'art/manifests/campaign.json').read_text('utf-8'))['assets']
+            for f in (a, *a.get('variants', []))}
 HEROES = {'kael', 'sylra', 'eldric', 'maelis'}
 BOSSES = {'varkhul', 'brannoc', 'seradyn'}
 ENEMIES = {'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute'}
@@ -114,7 +116,24 @@ def inspect(path):
     method = 'SVG'
     fields = dict(dimensions=None, triangles=None, textureResolution=None, clips={})
     category = 'icon'
-    if path.suffix == '.glb':
+    license = 'Propia del proyecto. Sin licencia pública declarada.'
+    if 'narration' in relative.parts:
+        # narration recordings and their manifest (docs/NARRACION.md): every file listed, every listed file present
+        cues = json.loads((path.parent / 'manifest.json').read_text('utf-8'))['cues'].values()
+        if path.name == 'manifest.json':
+            for c in cues:
+                require((path.parent / c['src']).is_file(), 'Missing recording ' + c['src'])
+                require(c['status'] in ('temporary', 'final') and len(c['beats']) > 0, 'Invalid cue ' + c['id'])
+        else:
+            require(path.suffix == '.ogg' and raw[:4] == b'OggS', 'Invalid recording')
+            cue = next((c for c in cues if c['src'] == path.name), None)
+            require(cue, 'Recording not in manifest.json')
+            if cue['status'] == 'temporary':
+                license = 'TEMPORAL: voz genérica de Windows sintetizada en local; se sustituye por la del narrador.'
+        category = 'narration'
+        source = 'art/narration/profiles.json'
+        method = 'art/scripts/narration_build.py / FFmpeg'
+    elif path.suffix == '.glb':
         require(path.stem in HEROES | BOSSES | ENEMIES, 'Undocumented model')
         fields.update(validate_glb(raw))
         source = 'art/scripts/characters.py'
@@ -140,18 +159,35 @@ def inspect(path):
                     'defeat','healing_potion','antidote','iron_sword','reinforced_shield',
                     'enchanted_bow','arcane_ring','sacred_amulet','backpack'} else 'abilities'
                 source = 'art/scripts/illustration-source/' + sheet + '.png'
+            elif 'campaign' in relative.parts:
+                known = CAMPAIGN.get(relative.as_posix())
+                require(known and known['bytes'] == len(raw) and tuple(known['dimensions']) == image.size,
+                        'Not as in art/manifests/campaign.json: run campaign_assets.py')
+                category = 'campaign'
+                source = 'art/campaign/prompts.json'  # the PNG masters are too big for the repository
+                method = 'OpenAI / art/scripts/campaign_assets.py'
+            elif path.stem.startswith('citadel-'):
+                category = 'menu'
+                source = 'art/scripts/citadel_motion.py'
+                method = 'Python / Pillow / NumPy'
             else:
                 category = 'legacy'
                 method = 'OpenAI / WebP / Hito 03'
     elif path.suffix == '.svg':
         svg = ElementTree.fromstring(raw)
         fields['dimensions'] = list(map(float, svg.attrib['viewBox'].split()))[2:]
+    elif path.suffix in ('.ogg', '.json'):
+        category = 'audio'
+        source = 'art/scripts/' + ('narration_build.py' if 'narration' in relative.parts else 'theme_music.py')
+        method = 'Python / FFmpeg'
+        if path.suffix == '.ogg': require(raw[:4] == b'OggS', 'Invalid Ogg')
+        else: json.loads(raw)
     else:
         raise ValueError('Unknown format')
     require((ROOT / source).is_file(), 'Missing source ' + source)
-    return dict(id=relative.with_suffix('').as_posix(), category=category, version='M03' if category == 'legacy' else 'M03-B',
+    return dict(id=relative.with_suffix('').as_posix(), category=category, version={'legacy': 'M03', 'campaign': 'M03-C', 'narration': 'M03-N'}.get(category, 'M03-B'),
                 source=source, runtime=relative.as_posix(), method=method, provenance='Ashes of the Hollow',
-                license='Propia del proyecto. Sin licencia pública declarada.', bytes=len(raw),
+                license=license, bytes=len(raw),
                 sha256=hashlib.sha256(raw).hexdigest(), **fields)
 
 

@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 13233818,
+  "totalBytes": 49980415,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -65,6 +65,94 @@
       "textureResolution": [
         512,
         1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/citadel-cloth",
+      "category": "menu",
+      "version": "M03-B",
+      "source": "art/scripts/citadel_motion.py",
+      "runtime": "art/citadel-cloth.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 172570,
+      "sha256": "6c913462672094ef411674d99e08bdc4c00e7894b592034fea9a4c448e0854bc",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/citadel-flow",
+      "category": "menu",
+      "version": "M03-B",
+      "source": "art/scripts/citadel_motion.py",
+      "runtime": "art/citadel-flow.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 73822,
+      "sha256": "2cf613d072c8db248a70e26e5a0c62f355429eb476826d254248d91b0584c443",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/citadel-light",
+      "category": "menu",
+      "version": "M03-B",
+      "source": "art/scripts/citadel_motion.py",
+      "runtime": "art/citadel-light.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 65194,
+      "sha256": "7cc3196f9239b0525b845cef726fcdc3bc01b2e9c9f99e592a06a370c8a21787",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/citadel-plate",
+      "category": "menu",
+      "version": "M03-B",
+      "source": "art/scripts/citadel_motion.py",
+      "runtime": "art/citadel-plate.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 328420,
+      "sha256": "bfa61c2c4a0fb8fa5e9ceed732ef09649bd03b236f890afc3839c35f334ec0a2",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
       ],
       "clips": {}
     },
@@ -216,6 +304,3394 @@
       "textureResolution": [
         1254,
         1254
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/breach.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/breach.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 127336,
+      "sha256": "e23bf0a4ffcdf173ea7a04a45c5b8a074b143c9792824fa63347f78dd66af2d3",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/breach",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/breach.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 392628,
+      "sha256": "9541b3a13ac790ee65703ff1d945ae6f781c2002ebe74438e0f961fc574a31c0",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/camp.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/camp.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 103170,
+      "sha256": "6581d67a94b401e64a488e45f7f240517354839b35beb318e552d32c815107dd",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/camp",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/camp.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 327584,
+      "sha256": "954a09d237ad78d163a578680269f9daa177249ffad964200f32b1eb4b6570c3",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/chapter-1.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/chapter-1.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 166490,
+      "sha256": "7534b3aeaa66a20aa928d4953d62ffbe0b30308b851cebef8146906a6364fc10",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/chapter-1",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/chapter-1.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 658854,
+      "sha256": "4167ad1c8c5b5a0949490854e96d1c27f9be2dd8b6de76d93c39e98a618cff43",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/chapter-2.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/chapter-2.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 161278,
+      "sha256": "93a5754c69789f0b11379f518ee36570aec3190e40d7d7389a46b9fd141529c0",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/chapter-2",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/chapter-2.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 662256,
+      "sha256": "783c43d09d755c867b3dd361cf363fcf25d4f7ed74de5ab409417ed8ece9e301",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/chapter-3.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/chapter-3.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 134572,
+      "sha256": "4982d92c9bc000a2b431662e7e6194b82ded1dbc781297700f8058fba8722c7e",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/chapter-3",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/chapter-3.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 566706,
+      "sha256": "d58844a8cf2ea18af31635234d7713e25f08c86b6ed160c9b7be385d5033f60a",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/chapter-4.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/chapter-4.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 154184,
+      "sha256": "b14736839ed039c0692483d650f03a085c40e282609eda5bb86ee25de7e6d58d",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/chapter-4",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/chapter-4.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 647272,
+      "sha256": "4507d0e00376ac5676606629ddb794235fb8780161e74e89512763d23210825e",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/compass",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/compass.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 63676,
+      "sha256": "1145e75ca05fa049a641b46fbac182d5bf2fab39173dd5546bc325c0de9bfca1",
+      "dimensions": [
+        420,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        420,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/cover-back.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/cover-back.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 123734,
+      "sha256": "5cee55efd87ea415021716459fb2ecccc3208db1a21a5d1ac041171ecf93041e",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/cover-back",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/cover-back.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 466634,
+      "sha256": "49578036ef9ce02ee421a5a6ff9f687079ca86a5603956128331dab31994b939",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/cover-front.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/cover-front.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 176892,
+      "sha256": "418fb7bc3ce2da1c26c61156de0bdfed24dcd407c4697828000b63ebc1937546",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/cover-front",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/cover-front.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 676984,
+      "sha256": "e6b3422b8b3ed7158a60af383aa98df1725a7acc712004b7fda7dc66387e5510",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/crypt.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/crypt.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 105772,
+      "sha256": "5526f38e4545ac20fd9c09313b98d24acf9f6db414b41d8fa906325fa7e6e37a",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/crypt",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/crypt.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 328274,
+      "sha256": "b62f9043eb6a62bf45922e83f8d27446f8875f3c3e0b450e31c47df5c46d0314",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/ending-heroes.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/ending-heroes.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 111786,
+      "sha256": "98fb5ef91406df13e1d0abf5546ecfbb0e6911cc7aa986c5869cfd21bbfc8a2d",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/ending-heroes",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/ending-heroes.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 362782,
+      "sha256": "b7b26b0242a906e1f6b286b80b41f0939c664a5bf63371f739baab946972a84a",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/ending-hollow.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/ending-hollow.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 115128,
+      "sha256": "5063215c2350e1f4a96191dc6150fe8ce9ea544bc9117af642139f6ca35ee7be",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/ending-hollow",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/ending-hollow.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 373872,
+      "sha256": "d5939f0023fec4bc631d4129eda8fe84acf7868b46c8c49ff930ffd034d23d90",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/endpaper.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/endpaper.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 70376,
+      "sha256": "d959a28bc88999456400328cae98bda662de0e85ef3d60866f7b137e229bfb7f",
+      "dimensions": [
+        521,
+        702
+      ],
+      "triangles": null,
+      "textureResolution": [
+        521,
+        702
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/endpaper",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/endpaper.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 251224,
+      "sha256": "cb476c54e1431b95879617d885d21ddadbd09d30ab1eda7e39e8fc8ed2ae3fbd",
+      "dimensions": [
+        1042,
+        1404
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1042,
+        1404
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/fog",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/fog.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 110990,
+      "sha256": "9a922d7729594f9c4eb953abbc087dbd65377fd762983969fa0210f6dbe22936",
+      "dimensions": [
+        768,
+        768
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        768
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/forest.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/forest.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 104822,
+      "sha256": "043ca7b19c29cb5ec7a0b1b9aa852393408021390feb31ebb88342b7b9fff539",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/forest",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/forest.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 326988,
+      "sha256": "b68f330dc2427d6fc69ffd3c79de8293a62ef6989b68a29135573cbb6bd25cca",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/forges.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/forges.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 95904,
+      "sha256": "7df5ce908615b82fd72e2f0e566175fdc6f11a0eca466cb2fba04bcb1a6cae57",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/forges",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/forges.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 303898,
+      "sha256": "4045f6bf3106e92e1bdc6130f36b7393226a0bdaca54e3bb67411edf81e210ba",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/foundry.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/foundry.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 105770,
+      "sha256": "e0ac95d772e49242bb486d64d3111c0242bdae6194d935947597407fb4041c4d",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/foundry",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/foundry.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 333686,
+      "sha256": "f8ac8930b2911bb8833d6631e1247e28f2eb50c3b7547fe354151a984844b243",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-ambush.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-ambush.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 142466,
+      "sha256": "e278392d9cefbe8ad70df0d637e094633b2ab4e7faf19d90be799201b5b4ab62",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-ambush",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-ambush.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 423868,
+      "sha256": "0577eaac07a09dcb97b96d9912e6b3ea98a43be596c748bbf491eb33a9db0aa0",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-bridge.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-bridge.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 125344,
+      "sha256": "a9cf2c4276c6c92ffe007389a8f72dbdc06fc698354be618bb935502246d3fba",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-bridge",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-bridge.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 389552,
+      "sha256": "de634d3e0702d209c397c9e7f0e2bab4c78b97c583694f54aa539a98b7720ca0",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-crossroads.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-crossroads.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 98568,
+      "sha256": "70b37fd5f20f6d3828499c49443339a9b9252ff25aa74c1c537f724e610f8e43",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-crossroads",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-crossroads.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 332812,
+      "sha256": "f5992fbd1aad1a33c54541a82a27c3545425cf306894cc52db403dc456956d18",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-deadcamp.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-deadcamp.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 126604,
+      "sha256": "475e7768da0e2b4ec2321c72f41e23582b66b32824f5dc135fb1803fd95b22ec",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-deadcamp",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-deadcamp.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 401022,
+      "sha256": "c6d5853f32c3827106b97d78ff6c8b5c6fe30eeec73662685b257586f045f061",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-find.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-find.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 107794,
+      "sha256": "ae88c89835222a04652bf604c99904682d337725e9a9ee6d7eaf793636a84aa9",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-find",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-find.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 327880,
+      "sha256": "903f08f7fa985156a65cb86366497942721daff09cb3ee8609e9dc5ac402feb9",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-path.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-path.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 125754,
+      "sha256": "3c72fa2872191b93fc42de2bc77dc08bc84c3fdc2748a04e996ef91ec1ed317e",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-path",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-path.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 376300,
+      "sha256": "e69e9a73fb03b261b9875ad72aaded86c9533e287d732ecee22be367329fa70d",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-peddler.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-peddler.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 105014,
+      "sha256": "d0efc737e70c6bd9ae83efaa0d3c85655d2b1d69992662b2219098968b2c7bb0",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-peddler",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-peddler.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 323454,
+      "sha256": "55ca56c2463a5657b491c86a37125477a101eae83bf1f4ffe788a5c447d14483",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-pilgrims.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-pilgrims.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 121034,
+      "sha256": "da06980a846ed09308d206238a4e4273538b86e1fa50a39d31adf7b390fa3261",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-pilgrims",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-pilgrims.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 356936,
+      "sha256": "71a85b31383e0bdf348503ac0af25c6eca8ae7d2d56702c7412907d41a3826c9",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-presence.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-presence.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 87966,
+      "sha256": "10d20f3eeec09b661eeee8860f63e840025e4c9f57fae0970014afd48d507ba7",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-presence",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-presence.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 276834,
+      "sha256": "615bd71d821115e9dc083100e3c687f8b2e7e0478ef4b8642dafdf5dc61b1f21",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-ruins.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-ruins.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 130856,
+      "sha256": "8fa1594a0a31d57c97c69234ddb6c1fc467553f93468232a7f4bca5a72a1de22",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-ruins",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-ruins.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 416212,
+      "sha256": "01d4230dcb323cee2e24632b6a2ca2e01af5c1fe589efe365b0454c08ed91461",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-storm.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-storm.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 107426,
+      "sha256": "175bbd8c425db76636cc75444d4f6b19dc880d1e960fb6a662e05e23cf94a7ea",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-storm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-storm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 337714,
+      "sha256": "5b4a7980cfc3b22444f5e36aebe3c8e0f35b7d8761886044ca955d5398bbd226",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-traveller.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-traveller.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 113532,
+      "sha256": "821fab54b46768645dedfa6efc1d8e53c919804c91a76ccb4a84d732968d6c83",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/inc-traveller",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/inc-traveller.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 383874,
+      "sha256": "353b4ee413554018c40e8d7bd4ffbd33bc7818f8f955b2ef062a3fae6453a005",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/lastfire.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/lastfire.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 76218,
+      "sha256": "bbcfd14c6f38bef78af31d8022067a31e2b4f7b3a6890e439d92d86209ed91b2",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/lastfire",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/lastfire.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 238216,
+      "sha256": "aaef8dcbe73316d00b609a89a4381ec53e68fc1be83f3ab08e08759c2e5c87fd",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/lost.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/lost.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 77748,
+      "sha256": "bb77843ee389e51385ba56e3d5b4b7e98867d447cc887f3eb9d85ff238018e60",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/lost",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/lost.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 265618,
+      "sha256": "377e2b15e029c94339c49af3198f8657d347df044b8261990fd81cbf00f9f697",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/map-frame.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/map-frame.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 74974,
+      "sha256": "47717a2bb3c39cb4ff85e372783f69ce120b4da38af348de8a29c571ee9ad854",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/map-frame",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/map-frame.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 189488,
+      "sha256": "1897e7f6e093e8519c0dbae7a3ddee1c33e6052c065ce033e7da9c4565f338f8",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/market.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/market.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 129374,
+      "sha256": "5421062bb5e7e6507d832ae56e92caf9bfce47712fe81add4958dc03af2f7bfb",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/market",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/market.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 424798,
+      "sha256": "45c0d4df5ade8a4abd33401a179876dc3919807ff1a52d0bd5c342554e7ecab3",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mines.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mines.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 90480,
+      "sha256": "187bdccfc64b224d1b29299f9bc5fc6d6b17b8cba6c515e04772958259417dff",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mines",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mines.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 295288,
+      "sha256": "f3cc6f0cdab7b576d670092fb24b99c09ecea59b0a1cab69a69fbd4e66d5dc29",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mk-closed",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mk-closed.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 24816,
+      "sha256": "d50fc4d2733b523de880c2e03d06697d78546367f05a8d0e44990835473365ad",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mk-cross",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mk-cross.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26946,
+      "sha256": "144ee64182ca825274fe1860a26a2f246b872fc30a1e271fca13fae9e78158c0",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mk-lost",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mk-lost.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 23204,
+      "sha256": "4caf35b9152fca5878f09d9a15608076cced9612b0195e036ca6c13f455f3c03",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mk-open",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mk-open.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 27270,
+      "sha256": "4c8a94be8ce409604efbcbb1dc74e19ee1ba038884e6417ae48af5a036fc6b7f",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mk-star",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mk-star.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25952,
+      "sha256": "ef655d1a6e5ddca0617b71575ac6680abd1f3c89e4f4477fbedb32e73bd0be01",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mk-target",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mk-target.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26832,
+      "sha256": "13c64d1eb26b17edbe920693eae42ebab27201f22e41d91043d8adbf6a54aada",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mk-tower",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mk-tower.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26696,
+      "sha256": "eacf4d71347dbcc009f7d350c33dac143bc5b71e4923d222f40fbd3fa2c93f7d",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/mk-won",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/mk-won.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 21350,
+      "sha256": "63ad593dec3c20e157648fda9ce8783bc2a016f928a8b7c9f2a6cb6318476583",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/orn-1",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/orn-1.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 37536,
+      "sha256": "0c7710d79c6751e3aff32a26d6def9e46d883062644e7ee3589ee6b8846e2adb",
+      "dimensions": [
+        720,
+        169
+      ],
+      "triangles": null,
+      "textureResolution": [
+        720,
+        169
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/orn-2",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/orn-2.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 56034,
+      "sha256": "2e601c68158ed5a734545d4d95ab3851319b0b72ec0a51484ce6390a18baa738",
+      "dimensions": [
+        720,
+        169
+      ],
+      "triangles": null,
+      "textureResolution": [
+        720,
+        169
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/orn-3",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/orn-3.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 34542,
+      "sha256": "c302cadfd645ddadb5c277872b288bacecaac9c2635b246f87ebce9e4f3a1d1e",
+      "dimensions": [
+        720,
+        160
+      ],
+      "triangles": null,
+      "textureResolution": [
+        720,
+        160
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/orn-4",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/orn-4.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 50062,
+      "sha256": "460af8d3379e7aaa8eb4e84b9cf4d624023e05a62eab4e6443bd632d7d8e5c68",
+      "dimensions": [
+        720,
+        150
+      ],
+      "triangles": null,
+      "textureResolution": [
+        720,
+        150
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/page-edge-v",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/page-edge-v.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 61088,
+      "sha256": "7ec4e40501c4f398c6524fe19e87909cdab6148236beed5eff9cc27f1fb9f8fd",
+      "dimensions": [
+        256,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/page-edge",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/page-edge.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 60024,
+      "sha256": "904522696f378fcb7f0a838b454ea316382add31f3055f89e0252cfc540c6e25",
+      "dimensions": [
+        1024,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/page-left.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/page-left.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 64670,
+      "sha256": "cd230bcbacfb532a8020d82486d995afbe022d2f599fdee4cfc911251db51a9b",
+      "dimensions": [
+        516,
+        698
+      ],
+      "triangles": null,
+      "textureResolution": [
+        516,
+        698
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/page-left",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/page-left.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 274920,
+      "sha256": "889f4739ac3446e941c282079f5c0ea000b4aa1931af6444e8c642b8b727e499",
+      "dimensions": [
+        1032,
+        1396
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1032,
+        1396
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/page-right.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/page-right.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 45056,
+      "sha256": "91147527c792399727ff1304881561f049012f0aceadc5760e4cd2d03250041e",
+      "dimensions": [
+        516,
+        698
+      ],
+      "triangles": null,
+      "textureResolution": [
+        516,
+        698
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/page-right",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/page-right.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 196200,
+      "sha256": "91e9f157838e8b57fdbdd444e135894b8f9433295311a304ca6f237202aa5103",
+      "dimensions": [
+        1032,
+        1396
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1032,
+        1396
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/party-token",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/party-token.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 89388,
+      "sha256": "5ecf59761a2aa18d3c9b0019eafffa1d1d723a2fb583b84976eda19fcaca498c",
+      "dimensions": [
+        420,
+        420
+      ],
+      "triangles": null,
+      "textureResolution": [
+        420,
+        420
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/procession.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/procession.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 106120,
+      "sha256": "22b74098eadb039be4a490b3edaa28365115758456092415614ad401fbc7f0bc",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/procession",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/procession.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 347828,
+      "sha256": "12b4394e95d0090382f39c84bad1d2a2f13f94ef679d4c5a0b49e8070e24a077",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/prologue-bells.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/prologue-bells.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 106214,
+      "sha256": "7c79aef7be30c9da1ffba684ba086c218c910dc52d67931ba5864640f162136b",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/prologue-bells",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/prologue-bells.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 367682,
+      "sha256": "661425ee9a1dee7a14791661f88f8b6e8234928f072662896a14991bd42da880",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/prologue-ember.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/prologue-ember.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 74612,
+      "sha256": "122ccc51925084036acefcfbf39e16cd2599705510af38154dba6f0e219eae42",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/prologue-ember",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/prologue-ember.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 249652,
+      "sha256": "d944abe8acc2fb0d0661552a142707cdaa454943794400b51db2ed1a37d3b78d",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/region-bosque.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/region-bosque.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 190450,
+      "sha256": "69b71eac30b4071cd0f8c73d7429a52e913479b88cf9da0fd648fe7845a0671e",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/region-bosque",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/region-bosque.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 733164,
+      "sha256": "23d66cb66aa51e42436646ea146cc426c71803415098bcf914c3948beb63bf41",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/region-brasal.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/region-brasal.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 188894,
+      "sha256": "2afb418e3513c57cf25514182260cf76a31737142a513c61defae357ee69e0da",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/region-brasal",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/region-brasal.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 739524,
+      "sha256": "b6c3d265ed0490eebe7b21ef3015d837a28dc9a843e1f21ed13fb04354de024a",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/region-calderas.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/region-calderas.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 187372,
+      "sha256": "bde7d79af79fb4838db100832db367140f13ddf6ac54b7c1906504d8005de7cb",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/region-calderas",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/region-calderas.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 689214,
+      "sha256": "bbf22816f16ddcbcd147aca31c579ea7b0adf86674fba7c70c6ebaefa956d062",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/region-marjal.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/region-marjal.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 183992,
+      "sha256": "9527ee63aef1faf8c890f4aa20e99302a2043f428057672e597c6daf7577d07e",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/region-marjal",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/region-marjal.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 689078,
+      "sha256": "308d87081c388c9085fe04f604d4f3e9effb818b8fc26730a3efe3aafde96d75",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/road-forest.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/road-forest.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 127002,
+      "sha256": "cfb6f49d65aad1e3b21c4a17dc04db130292464b8bb2644b9e7d8fc6cafe6174",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/road-forest",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/road-forest.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 436664,
+      "sha256": "3b8c7fc55367c6270a82d21f72ffa25028914b94329e8be349a9ad7d7bff606e",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/road-mountain.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/road-mountain.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 113484,
+      "sha256": "efed1f7ddfd680c20784dd98a3e4601f74ff0d36ecbe7d6f4941f56f9e85bee1",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/road-mountain",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/road-mountain.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 346094,
+      "sha256": "f6da43a0cda609194cf4fbfb9f24f3009d30fc7cd4f68cec87729e2303519ef3",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/road-road.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/road-road.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 117400,
+      "sha256": "f1c3758d1c48f30421929d7a7cd1882c91047499aa09b6795e9346bf23602f7e",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/road-road",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/road-road.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 364224,
+      "sha256": "f6f6312e9a4f1c6f6b9d7bf6bc5543a39ddf5d6a2364fac1d655174bea196a0d",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/road-water.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/road-water.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 65676,
+      "sha256": "780fcb0d8c83229a6a24ea88ce43cca57b5e6748a579b7983542b6fb133835e9",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/road-water",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/road-water.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 208048,
+      "sha256": "c072d2a11a30405d6312ae2012bd82c3f201282c5b1373b8df4fc55c615c07b9",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/rootbridge.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/rootbridge.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 97156,
+      "sha256": "4859fde47175855f1f50ff6e48a1346c95056e3ae63ae56c8a9ebb5549577d1d",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/rootbridge",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/rootbridge.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 325738,
+      "sha256": "7023691eefd191b0ce5f52cd063645e97d7f6ef0e2fce55d39f00c6a02398534",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/sanctum.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/sanctum.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 119678,
+      "sha256": "48ca349ac1f0ae1783a235df282a78bf3384a18058451ae66d49fc4a62686aee",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/sanctum",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/sanctum.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 385760,
+      "sha256": "ee0eed2403cf028eec85de9d7e195ca96c3d19268a415f14aaef82812f544dfb",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/scriptorium.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/scriptorium.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 93216,
+      "sha256": "4507bbd420428f983336711b37842e56602863194474b0d1a37d64ce751d4265",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/scriptorium",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/scriptorium.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 297606,
+      "sha256": "05c0ee4ed4fd83cf8b43c482840ec886efe68b74380d556aeac86e8af1be2948",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/spine",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/spine.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 66210,
+      "sha256": "c3f902c9cc8d62e62bdcdf0727f50203953d2d125af50f9ee793b471797a8987",
+      "dimensions": [
+        256,
+        800
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        800
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/st-forest",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/st-forest.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 27344,
+      "sha256": "bafe118adab214e79df0ec13b425f249be9c3329947816811d6f8d6aa0048746",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/st-mountain",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/st-mountain.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25942,
+      "sha256": "d11b8549f7e77c3f6ea5f94a11c8615f5eec3428ae062f870f628e8ddbf342e3",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/st-road",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/st-road.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 27364,
+      "sha256": "82192d73cac2e789a60413f4485189fff1991841cf10edc2a13c0cd6b98c6250",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/st-water",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/st-water.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 27040,
+      "sha256": "bce6bfde32a3b898232690759e494fe27ae89b14f9475ff33062e1a92bb70b09",
+      "dimensions": [
+        224,
+        224
+      ],
+      "triangles": null,
+      "textureResolution": [
+        224,
+        224
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/table.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/table.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 73206,
+      "sha256": "f12b86063a0a172e557a526759aa2aa804b7fcafbadd170200df53a95f76baa7",
+      "dimensions": [
+        836,
+        470
+      ],
+      "triangles": null,
+      "textureResolution": [
+        836,
+        470
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/table",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/table.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 266528,
+      "sha256": "a4ea2908f871b446c1be7e7286038a23b9053ac2eb2b7c03b92a8c0ed6e59d79",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/throne.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/throne.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 101030,
+      "sha256": "f1e75594d698dbd4cc617eeb6483db510894dcbd73022517700febee9a8d61fd",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/throne",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/throne.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 337478,
+      "sha256": "2bc079ce52d7eee6820375b76ff0e7e64f96696e1ba49f7121610ffba7c9bcfc",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/vault.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/vault.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 103232,
+      "sha256": "3fe277dc422e3dac17eac8a559cd82756e1df1afd1973b988d8eebbf16570db1",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/vault",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/vault.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 337684,
+      "sha256": "002416f702ffc61a4cbd5f26025b48d0f350245a0a1b4ff6edaa9e7ee8861529",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/village-well.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/village-well.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 86712,
+      "sha256": "d8218667df8271c289d0958dd82d5d41ccb5b15e6e87791721398f07a8908d75",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/village-well",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/village-well.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 296696,
+      "sha256": "c980771f4d0de2b6a0f87fc94e0fb16c04119749b73cfad70ba6c56769bf20e9",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/village.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/village.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 115588,
+      "sha256": "3f7d2be7d27f9aba21b56cd73910c7105d3875c9c874abfbbee35371559ca854",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/village",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/village.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 395060,
+      "sha256": "f40981ae4731763acfd20e65bf1807c45264fe2fd8af4ebe14dc65205d78416f",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/watchtower.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/watchtower.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 83272,
+      "sha256": "41e13f849eb2af0deddfac838b7d488831203b054bcfd5996bcddd4bed272707",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/watchtower",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/watchtower.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 262978,
+      "sha256": "801f16b0f9ddf3d809d74ac6344568bd791fe3386362e0ec6de13d1d4815af28",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-eldric.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-eldric.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 85354,
+      "sha256": "4361f05bc0e765647c4f6f19c6bf168259361a7a77873fd3ad493ce64ea75737",
+      "dimensions": [
+        576,
+        768
+      ],
+      "triangles": null,
+      "textureResolution": [
+        576,
+        768
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-eldric",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-eldric.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 304512,
+      "sha256": "cc460d1a9292801c4b27002f7ed81066389358a88c395849385560c752f90ff8",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1152,
+        1536
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-ferryman.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-ferryman.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 84262,
+      "sha256": "cf706bef9b5c3027300cbc0bba3ba982fae8c43424be41f2aa0ce71e70db7510",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-ferryman",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-ferryman.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 253734,
+      "sha256": "9725e971126aaa107ff7f2ca95645f8b56ad01915affdaa93af7f7f10efca712",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-garran.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-garran.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 76596,
+      "sha256": "c673a234bfb880c7d3e6a75b6187ee80c9d428eca56654918ca6db611e4e61be",
+      "dimensions": [
+        576,
+        768
+      ],
+      "triangles": null,
+      "textureResolution": [
+        576,
+        768
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-garran",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-garran.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 264186,
+      "sha256": "02a1a896174cbe64cfd319c68fa01aa3df9e1f623cfab14fe43aa4c1bd93c9bf",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1152,
+        1536
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-kael.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-kael.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 75294,
+      "sha256": "cd981b406d979cefaf87b9eb9d192b2ae123dcd37c1921fe20acf7e65daaa9b3",
+      "dimensions": [
+        576,
+        768
+      ],
+      "triangles": null,
+      "textureResolution": [
+        576,
+        768
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-kael",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-kael.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 273336,
+      "sha256": "ab5426313854934c2ea2092f222c29adb97b53ff275d2bec76471df6433b2d6b",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1152,
+        1536
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-maelis.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-maelis.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 78138,
+      "sha256": "4d8f510bcd0d65ceee7efbb6963eaad275d50bf7bcc2e2037974ad4cb4a10de3",
+      "dimensions": [
+        576,
+        768
+      ],
+      "triangles": null,
+      "textureResolution": [
+        576,
+        768
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-maelis",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-maelis.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 285756,
+      "sha256": "5d235cbb7da7dd9c8947d291376b78782d709820ea8cbec8218dc05c454b7ff7",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1152,
+        1536
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-mirna.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-mirna.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 89004,
+      "sha256": "f5cbef73eca8747ce3d836f652b70f490600e0c4f7d66d23f36f83500dcaed4a",
+      "dimensions": [
+        576,
+        768
+      ],
+      "triangles": null,
+      "textureResolution": [
+        576,
+        768
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-mirna",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-mirna.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 324636,
+      "sha256": "55f5ad2f8f8a490e7252e62dfaef921ff7bb5b0096d9c4fa9b4b4471b2757009",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1152,
+        1536
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-oda.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-oda.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 106700,
+      "sha256": "7a31652f308c703a371e7662a7e1f500435b9bdcfe6e2976453069a5ecdc0c15",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-oda",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-oda.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 348290,
+      "sha256": "1b2cc1566035dd61563db0d052aa68f3d08f4aa0744c313755ef144fa5bd3270",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-sylra.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-sylra.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 62828,
+      "sha256": "9ab57814219f21072275582f68bf5a3bc371fb2cb726eabb869047e1137d2400",
+      "dimensions": [
+        576,
+        768
+      ],
+      "triangles": null,
+      "textureResolution": [
+        576,
+        768
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-sylra",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-sylra.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 205430,
+      "sha256": "fac8116e8ecb24e4a80e283bad1f9e9eba0143bc5f4641d692241cf362a14e86",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1152,
+        1536
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-tadeo.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-tadeo.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 86784,
+      "sha256": "099e1704264037becf7cf571d59620998b792273132a4459976a298d55623a41",
+      "dimensions": [
+        576,
+        768
+      ],
+      "triangles": null,
+      "textureResolution": [
+        576,
+        768
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/who-tadeo",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/who-tadeo.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 298384,
+      "sha256": "594b77eb0225532ef507121ae185de980cf79951fdeca8448f7172c1c2fbc0aa",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1152,
+        1536
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/won.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/won.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 113540,
+      "sha256": "b2750f241cec9ee149578e32b25a9559135fc7360f834b401a1d99313268d8ed",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/won",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/won.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 367944,
+      "sha256": "da967ccffce3bc5f1a84e2d082df2d2c57d94c3a5b3660f0a49f48e70b5b5ef6",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/world-ink.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/world-ink.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 114320,
+      "sha256": "a5bdb85dada6ecebcc602915e8ed6e7af83af2c357344fc9f8258abd5cb47baa",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/world-ink",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/world-ink.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 359018,
+      "sha256": "35655fdeb916f92b629b30c7b894cb28b70c5ad3e46ce51c4d0e1522fe519080",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/world-map.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/world-map.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 212822,
+      "sha256": "015b0da333868fc5483d5ddff112a2325c097916fb0408bbf548b60a1168c512",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/world-map",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/world-map.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 815448,
+      "sha256": "4bc938224d64e8b294204cd200e12f05d55c56496efbeab4f28101e1cc5259da",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
       ],
       "clips": {}
     },
@@ -1549,6 +5025,70 @@
       },
       "joints": 39,
       "opposedNormals": 173
+    },
+    {
+      "id": "assets/music/title",
+      "category": "audio",
+      "version": "M03-B",
+      "source": "art/scripts/theme_music.py",
+      "runtime": "assets/music/title.ogg",
+      "method": "Python / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 2407437,
+      "sha256": "54c0f0a09766486b9e776a25a829e0d0c584c9a307a689ef77a09b8e94ba8ef9",
+      "dimensions": null,
+      "triangles": null,
+      "textureResolution": null,
+      "clips": {}
+    },
+    {
+      "id": "assets/narration/ashes/es/manifest",
+      "category": "narration",
+      "version": "M03-N",
+      "source": "art/narration/profiles.json",
+      "runtime": "assets/narration/ashes/es/manifest.json",
+      "method": "art/scripts/narration_build.py / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 1439,
+      "sha256": "3d0a6147a0c7ce5d5a6434fe7f5be3a52be8a4fed2abe8c809a968909e8b15be",
+      "dimensions": null,
+      "triangles": null,
+      "textureResolution": null,
+      "clips": {}
+    },
+    {
+      "id": "assets/narration/ashes/es/prologue.cbx-default.v3",
+      "category": "narration",
+      "version": "M03-N",
+      "source": "art/narration/profiles.json",
+      "runtime": "assets/narration/ashes/es/prologue.cbx-default.v3.ogg",
+      "method": "art/scripts/narration_build.py / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "TEMPORAL: voz genérica de Windows sintetizada en local; se sustituye por la del narrador.",
+      "bytes": 193623,
+      "sha256": "09d9786d62de1fe426a0b2d20c2d3edec4526857e4028bc66a0ab22cfea8d233",
+      "dimensions": null,
+      "triangles": null,
+      "textureResolution": null,
+      "clips": {}
+    },
+    {
+      "id": "assets/narration/ashes/es/prologue_bells.cbx-default.v3",
+      "category": "narration",
+      "version": "M03-N",
+      "source": "art/narration/profiles.json",
+      "runtime": "assets/narration/ashes/es/prologue_bells.cbx-default.v3.ogg",
+      "method": "art/scripts/narration_build.py / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "TEMPORAL: voz genérica de Windows sintetizada en local; se sustituye por la del narrador.",
+      "bytes": 147744,
+      "sha256": "1ed8f2d42a5375e999c752df01395639dfd9ba6c696ed1c70bb035c7292e95f3",
+      "dimensions": null,
+      "triangles": null,
+      "textureResolution": null,
+      "clips": {}
     },
     {
       "id": "assets/textures/floors/basalt-color",

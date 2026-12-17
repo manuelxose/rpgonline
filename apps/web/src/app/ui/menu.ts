@@ -6,6 +6,7 @@ import { t, tc } from '../core/i18n';
 import { CAMPAIGN_MAPS } from '@aoth/game-core';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
+import { MenuSceneComponent } from './menu-scene';
 import { HowToComponent, OptionsComponent } from './panels';
 
 type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
@@ -13,9 +14,10 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
 @Component({
   selector: 'aoth-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MenuSceneComponent],
   template: `
   <div class="menu-screen">
+    @if (!settings.value().reducedMotion) { <aoth-menu-scene /> }
     <div class="menu-col">
       <div class="brand">
         <div class="brand-mark"><aoth-icon name="flag" [size]="28" /></div>
@@ -77,7 +79,7 @@ export class MenuComponent {
   readonly session = inject(SessionService);
   readonly maps = CAMPAIGN_MAPS;
   readonly tc = tc;
-  private settings = inject(SettingsService);
+  readonly settings = inject(SettingsService);
   private audio = inject(AudioService);
   readonly t = t;
   readonly sub = signal<Sub>('none');
@@ -89,7 +91,7 @@ export class MenuComponent {
   readonly dev = DEV;
 
   constructor() {
-
+    this.audio.setMusic('title');
     queueMicrotask(() => { const c = this.inviteCode(); if (c) { this.code.set(c); this.sub.set('join'); } });
   }
 

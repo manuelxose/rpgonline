@@ -422,11 +422,12 @@
         @if (session.mode() === 'local' || session.isHost()) {
           @if (canAdvance()) { <button class="btn primary" data-testid="next-dungeon" (click)="nextDungeon()">{{ t('nextDungeon') }}</button> }
           @else if (campaignDefeat()) { <button class="btn primary" data-testid="retry-dungeon" (click)="retryDungeon()">{{ t('retryDungeon') }}</button> }
+          @else if (campaignBook.atTable()) { <button class="btn primary" data-testid="back-to-book" (click)="leave()">{{ t('backToBook') }}</button> }
           @else { <button class="btn primary" data-testid="play-again" (click)="playAgain()">{{ campaignDone() ? t('newCampaign') : t('playAgain') }}</button> }
         }
         @if (session.mode() === 'online' && session.isHost()) { <button class="btn" data-testid="return-lobby" (click)="returnLobby()">{{ t('returnLobby') }}</button> }
         @if (session.mode() === 'online' && !session.isHost()) { <span class="dim">{{ t('waitingHost') }}</span> }
-        <button class="btn ghost" (click)="leave()">{{ t('mainMenu') }}</button>
+        @if (!campaignBook.atTable()) { <button class="btn ghost" (click)="leave()">{{ t('mainMenu') }}</button> }
       </div>
     </div>
   }

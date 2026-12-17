@@ -1,0 +1,108 @@
+# El libro de campaña
+
+La campaña se juega dentro de un libro de cuero que está sobre la mesa. Se abre, se leen sus páginas, se elige camino en el mapa, se baja a la mazmorra y se vuelve al libro con lo que haya pasado.
+
+Las reglas están en [REGLAMENTO.md](REGLAMENTO.md) §20 y las misiones en [MISIONES.md](MISIONES.md) §4. Los textos de la historia son borradores.
+
+## 1. Las cuatro capas
+
+| Capa | Dónde | Qué hace |
+|---|---|---|
+| **Datos** | `packages/game-core/src/content/ashes-book.ts` | Regiones, lugares, rutas, escenas, decisiones, incidentes, eventos. Solo datos. |
+| **Reglas** | `packages/game-core/src/campaign-book.ts` | `bookStep(book, progress, action, rev)`: función pura que devuelve el estado siguiente o lanza un error. |
+| **Servicio** | `apps/web/src/app/core/campaign.ts` | El único sitio que llama a `bookStep`, guarda y convierte una mazmorra terminada en un resultado. |
+| **Presentación** | `apps/web/src/app/ui/book/` | El objeto, las páginas, el mapa, la narración y el sonido. No decide nada. |
+
+Dentro de `ui/book/`:
+
+| Archivo | Contenido |
+|---|---|
+| `book.ts` | El libro físico: tapa, lomo, cantos, hoja que gira, cintas, esquinas y teclado. |
+| `desk.ts` | Qué página está abierta. Estado de este lector; nunca cambia la campaña. |
+| `spread.ts` | La doble página: elige la composición según el tipo. |
+| `scene-page.ts` | Narración, diálogos y decisiones, con cinco composiciones: `plate`, `panorama`, `chapter`, `encounter`, `dialogue`. |
+| `map-page.ts`, `world.ts`, `inspector.ts` | Mapa con sus capas, ficha de rutas y mapa a pantalla completa. |
+| `rest-page.ts` | Campamento y mercado. |
+| `chronicle-page.ts` | Crónica y relectura. |
+| `geometry.ts` | Trazado de caminos y posición de la expedición. |
+
+## 2. Estado compartido y estado del lector
+
+- **Compartido** (`BookProgress`, JSON plano): fase, ruta, resultados, decisiones, grupo, bolsa, lugares conocidos, diario. Solo cambia con `bookStep`.
+- **Del lector** (`Desk`): página abierta, zoom del mapa, párrafo por el que va, volumen. No se guarda y no pasa por las reglas.
+
+Por eso consultar el diario, el mapa o una página antigua no puede deshacer nada.
+
+**Revisión.** Cada paso aumenta `rev`. El cliente envía la revisión de la página que estaba mirando; si ya no es la actual, el paso se rechaza: así una segunda pestaña o un mensaje repetido no avanzan la campaña dos veces. Además, una página recién pasada ignora las órdenes durante 350 ms y una tecla mantenida cuenta una sola vez, para que un doble clic no se salte una página sin leer.
+
+**Guardado.** `localStorage`, clave `aoth.book.v2`. `restoreBook` también lee los libros de la versión anterior (`aoth.book.v1`), que se conservan sin tocar.
+
+- Un libro dañado, o que nombra algo que ya no existe, no se abre a medias: se copia a `aoth.book.damaged`, la mesa lo dice y al abrirlo empieza una campaña nueva. Al cambiar un id de `ashes-book.ts` hay que convertir los libros guardados, o se perderán de vista.
+- La mazmorra del libro tiene su propio hueco (`aoth.bookRun.v1`). Jugarla no toca la partida local del menú, ni al revés.
+- «Regresar a Brasal» con una mazmorra a medias pide confirmación, porque la abandona.
+
+## 3. De la página a la mazmorra y vuelta
+
+1. «Bajar a la mazmorra» ejecuta `start` con una semilla nueva. La misión queda identificada por `run: { mission, seed }`.
+2. `bookGame` crea la partida con el grupo, su equipo y sus heridas.
+3. La partida se juega con las reglas normales. Salir a medias no decide nada: el libro ofrece «Volver a la mazmorra».
+4. Al terminar, `missionReport` lee el `GameState` final. `resolve` solo lo acepta si coinciden la semilla, el mapa y los héroes, y entonces borra `run`. El mismo informe no puede entrar dos veces.
+
+No hay botones de ganar o perder. Una misión sin `mapId` se muestra como **pendiente** y no se puede resolver. `window.__aothBook.simulate('heroes' | 'hollow')` existe solo en desarrollo: no está en el paquete de producción.
+
+## 4. Multijugador: estrategia, sin conectar todavía
+
+Hoy la autoridad es el navegador. El libro **no se comparte en línea**. Está preparado para ello así:
+
+- el servidor guardará `BookProgress` y ejecutará el mismo `bookStep`;
+- el cliente enviará `{ action, rev }` y recibirá el estado nuevo;
+- `rev` ya rechaza los pasos que llegan tarde;
+- la partida en línea ya la resuelve el servidor, que puede llamar a `missionReport` sin fiarse del cliente.
+
+Falta: la sala de campaña en Colyseus, quién puede decidir (anfitrión o votación), la persistencia en el servidor y el aviso de «otro jugador ha pasado la página».
+
+## 5. Añadir contenido
+
+Todo se hace en `ashes-book.ts`. Los tests comprueban que cada referencia del grafo existe.
+
+- **Escena:** entrada en `scenes` con `title`, `layout`, `art` y `beats`. Con `next` sigue en otra escena.
+- **Decisión:** `choices`. Cada una puede tener `when` (si no se cumple, se ve cerrada), `outcome`, `effects` y `next`.
+- **Atajo:** quita encuentros al azar, nunca una escena escrita para esa ruta.
+- **Consecuencias:** objeto, herida, oro, experiencia, marca, persona conocida, lugar descubierto, desvío, atajo o cambio en el mundo.
+- **Voz:** la narración se dirige en `ashes-narration.ts` y se graba con `art/scripts/narration_build.py`; ver [NARRACION.md](NARRACION.md). El texto sigue a la voz y se puede ocultar.
+- **Ambiente:** `ambience`, sintetizado en `core/audio.ts`.
+- **Ruta:** `routes`, con puntos de paso en coordenadas 0–1 sobre el mapa. Con `when` queda oculta hasta que se descubre.
+- **Mazmorra nueva:** crear el mapa, registrarlo y poner su `mapId` en el lugar. Deja de estar pendiente.
+
+El oro de la bolsa se guarda, pero no se gasta: la compra y la venta llegan con el Hito 05. El mercado enseña el género y lo dice.
+
+## 6. Dirección de arte
+
+**Idea.** Un libro que alguien ha llevado encima años. Todo lo que se ve es papel, tinta, cuero, latón o pintura.
+
+| Elemento | Regla |
+|---|---|
+| **Pintura** | Óleo oscuro, luz de brasa contra gris frío. Nada de vectores ni de degradados haciendo de ilustración. |
+| **Mapa** | Lo no explorado es grabado a tinta; lo explorado es pintura. La niebla se levanta al descubrir. Sin texto en la imagen: los nombres son tiras de papel. |
+| **Papel** | Crema tostado, `#42200d` para el texto, `#8a3218` para rótulos, `#7a1f14` para lo que se decide. |
+| **Letra** | Cinzel en títulos y órdenes; Palatino en la lectura. |
+| **Órdenes** | Tiras de papel o sellos de lacre. Enlaces en cursiva subrayada para lo secundario. Sin iconos de aplicación ni emojis. |
+| **Movimiento** | La tapa gira sobre el lomo, la hoja sobre el centro y la expedición camina. Con movimiento reducido, todo aparece directamente. |
+| **Composición** | Cada tipo de página tiene la suya. La pintura llega al borde del papel; el texto no pisa las caras. |
+
+### Recursos
+
+1. `art/campaign/prompts.json`: estilo común y un texto por imagen.
+2. `node art/scripts/campaign-art.mjs [ids]`: pinta los originales en `art/campaign/source/` con Codex, o con la API de imagen (de pago) si existe la variable `OPENAI_API_KEY`. La carpeta ocupa unos 180 MB y **no está en git**: conviene guardar copia.
+3. `python art/scripts/campaign_assets.py`: recorta, calibra, reduce y escribe `apps/web/public/assets/campaign/` y `art/manifests/campaign.json` (uso, tamaño, procedencia, estado, variantes y derechos).
+4. `python art/scripts/validate_assets.py`: comprueba todo y regenera `art/manifests/assets.json`.
+
+Las imágenes sin pintar se declaran en `UNPAINTED` (`desk.ts`); la página usa entonces la ilustración de su escena. Hoy la lista está vacía: no falta ninguna.
+
+## 7. Pruebas
+
+| Orden | Qué prueba |
+|---|---|
+| `pnpm --filter @aoth/game-core test` | Reglas del libro. El bot juega las tres mazmorras reales desde el libro. Los actos posteriores usan resultados **simulados**. |
+| `npx playwright test e2e/book.spec.ts` | Cripta **jugada entera** desde el libro, con salida a medias y recargas. Decisiones, diario, mazmorra pendiente (cripta **simulada**), libro antiguo, libro dañado, partida local intacta, doble clic, teclado sin ratón. |
+| `node art/scripts/campaign-capture.mjs <carpeta>` | 27 capturas del recorrido, con resultados **simulados**. `SIZE=1366x768` cambia el tamaño. |

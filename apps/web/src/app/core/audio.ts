@@ -1,15 +1,17 @@
-import { Injectable, effect, inject } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { SettingsService } from './settings';
-import type { TerrainKind } from '@aoth/game-core';
+import type { Ambience, TerrainKind } from '@aoth/game-core';
 
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
-  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment';
+  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp';
+
+type Mood = 'title' | 'explore' | 'boss' | 'none';
 
 /**
- * Fully synthesized audio (no sample files): three independent buses for music, effects and
- * ambience. Starts on the first user gesture (browser autoplay policy).
+ * Synthesized audio: three independent buses for music, effects and ambience. The only recording is the
+ * title theme (art/scripts/theme_music.py). Starts on the first user gesture (browser autoplay policy).
  */
 @Injectable({ providedIn: 'root' })
 export class AudioService {
@@ -22,23 +24,37 @@ export class AudioService {
   private ambientSources: AudioScheduledSourceNode[] = [];
   private ambientTimer?: ReturnType<typeof setTimeout>;
   private dungeon = '';
+  private scene: Ambience | null = null;
   private positionBus?: StereoPannerNode;
-  private musicMood: 'explore' | 'boss' | 'none' = 'none';
+  private musicMood: Mood = 'none';
+  /** Music asked for before the browser allowed any sound. */
+  private pendingMood: Mood = 'none';
+  private title?: { player: HTMLAudioElement; gain: GainNode };
+  private titleTimer?: ReturnType<typeof setTimeout>;
+  private sceneGain?: GainNode;
+  /** Music and ambience step back while a narrator speaks. */
+  private readonly ducked = signal(false);
 
   constructor() {
     effect(() => {
-      const s = this.settings.value();
+      const s = this.settings.value(), duck = this.ducked() ? 0.35 : 1;
       if (!this.ctx) return;
       const t = this.ctx.currentTime;
-      this.bus.music.gain.setTargetAtTime(s.music * 0.5, t, 0.1);
+      this.bus.music.gain.setTargetAtTime(s.music * 0.5 * duck, t, this.ducked() ? 0.15 : 0.6);
       this.bus.effects.gain.setTargetAtTime(s.effects, t, 0.05);
-      this.bus.ambience.gain.setTargetAtTime(s.ambience * 0.7, t, 0.1);
+      this.bus.ambience.gain.setTargetAtTime(s.ambience * 0.7 * duck, t, this.ducked() ? 0.15 : 0.6);
     });
   }
 
+  duck(on: boolean) { this.ducked.set(on); }
+
   /** Must be called from a user gesture. Safe to call repeatedly. */
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.musicMood === 'title' && this.title?.player.paused) this.playTitle(true);
+      return;
+    }
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     const ctx = new Ctor();
@@ -52,6 +68,7 @@ export class AudioService {
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.setMusic(this.pendingMood);
   }
 
   // ------------------------------------------------------------------ building blocks
@@ -171,6 +188,8 @@ export class AudioService {
       case 'victory': [392, 494, 587, 784].forEach((f, i) => this.tone(f, 1.6, { type: 'triangle', vol: 0.1, delay: i * 0.18, attack: 0.04, bus: this.bus.music })); break;
       case 'defeat': [294, 277, 233, 196].forEach((f, i) => this.tone(f, 1.4, { type: 'sine', vol: 0.12, delay: i * 0.35, attack: 0.1, bus: this.bus.music })); break;
       case 'turn': this.tone(392, 0.4, { type: 'triangle', vol: 0.08 }); this.tone(587, 0.5, { type: 'triangle', vol: 0.06, delay: 0.12 }); break;
+      case 'cover': this.burst(0.9, { freq: 260, sweep: 2, type: 'lowpass', vol: 0.3, attack: 0.3 }); this.tone(74, 0.5, { vol: 0.3, slide: 0.6, delay: 1 }); this.burst(0.2, { freq: 420, type: 'lowpass', vol: 0.3, delay: 1 }); break;
+      case 'stamp': this.tone(92, 0.22, { vol: 0.35, slide: 0.6 }); this.burst(0.12, { freq: 700, type: 'lowpass', vol: 0.25 }); break;
       case 'error': this.tone(180, 0.18, { type: 'square', vol: 0.05 }); break;
     }
   }
@@ -186,6 +205,7 @@ export class AudioService {
     clearTimeout(this.ambientTimer);
     this.ambientSources.forEach(source => source.stop());
     this.ambientSources = [];
+    this.sceneGain = undefined;
   }
 
   startAmbience() {
@@ -239,12 +259,72 @@ export class AudioService {
     this.ambientTimer = setTimeout(drip, 1500);
   }
 
-  setMusic(mood: 'explore' | 'boss' | 'none') {
+  /** Ambience of a campaign-book scene: filtered wind plus the small sounds of the place. Null silences it. */
+  setScene(scene: Ambience | null) {
+    if (this.scene === scene) return;
+    this.scene = scene;
+    // the old place fades under the new one instead of cutting
+    const old = this.ambientSources, oldGain = this.sceneGain;
+    this.ambientSources = [];
+    clearTimeout(this.ambientTimer);
+    if (oldGain && this.ctx) { oldGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4); setTimeout(() => old.forEach((x) => x.stop()), 1600); } else old.forEach((x) => x.stop());
+    this.sceneGain = undefined;
+    if (!this.ctx || !scene) return;
+    const ctx = this.ctx, bus = this.bus.ambience;
+    const [freq, level] = { hearth: [240, .2], wind: [520, .42], forest: [380, .3], water: [760, .26], cavern: [190, .4], market: [300, .22] }[scene];
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), sway = ctx.createGain();
+    src.buffer = this.noise;
+    src.loop = true;
+    f.type = 'lowpass';
+    f.frequency.value = freq;
+    lfo.frequency.value = scene === 'water' ? .22 : .09;
+    sway.gain.value = freq * .45;
+    g.gain.setValueAtTime(0, ctx.currentTime);
+    g.gain.linearRampToValueAtTime(level, ctx.currentTime + 1.5);
+    lfo.connect(sway).connect(f.frequency);
+    src.connect(f).connect(g).connect(bus);
+    src.start();
+    lfo.start();
+    this.ambientSources.push(src, lfo);
+    this.sceneGain = g;
+    const detail = () => {
+      const r = Math.random;
+      if (scene === 'hearth') for (let i = 0; i < 3; i++) this.burst(.03 + r() * .05, { freq: 1400 + r() * 2600, q: 3, vol: .05 + r() * .07, delay: r(), bus });
+      else if (scene === 'water') this.tone(620 + r() * 500, .16, { slide: 1.7, vol: .04, bus });
+      else if (scene === 'cavern') this.tone(900 + r() * 800, .18, { slide: 1.8, vol: .045, bus });
+      else if (scene === 'market') { const hit = 900 + r() * 260; for (const h of [1, 2.76]) this.tone(hit * h, .7, { vol: .022 / h, bus }); }
+      else if (scene === 'forest') this.tone(96 + r() * 40, .7, { type: 'sawtooth', slide: 1.25, vol: .012, attack: .2, bus });
+      this.ambientTimer = setTimeout(detail, scene === 'hearth' ? 350 + r() * 900 : 1800 + r() * 4200);
+    };
+    this.ambientTimer = setTimeout(detail, 900);
+  }
+
+  /** The title theme streams from its file; it fades in and out, and always starts from the beginning. */
+  private playTitle(on: boolean) {
+    const ctx = this.ctx!;
+    clearTimeout(this.titleTimer);
+    if (on && !this.title) {
+      const player = new Audio('assets/music/title.ogg'), gain = ctx.createGain();
+      player.loop = true;
+      gain.gain.value = 0;
+      ctx.createMediaElementSource(player).connect(gain).connect(this.bus.music);
+      this.title = { player, gain };
+    }
+    if (!this.title) return;
+    const { player, gain } = this.title;
+    gain.gain.setTargetAtTime(on ? 1.8 : 0, ctx.currentTime, 0.5);
+    if (on) void player.play().catch(() => {}); // refused without a gesture: the next unlock() tries again
+    else this.titleTimer = setTimeout(() => { player.pause(); player.currentTime = 0; }, 2500);
+  }
+
+  setMusic(mood: Mood) {
     if (mood === 'none') this.stopAmbience();
+    this.pendingMood = mood;
     if (!this.ctx || mood === this.musicMood) return;
     this.musicMood = mood;
     if (this.musicTimer) clearTimeout(this.musicTimer);
-    if (mood === 'none') return;
+    this.playTitle(mood === 'title');
+    if (mood === 'none' || mood === 'title') return;
     // Slow minor-mode chord progression with a sparse plucked melody.
     const progressions = {
       explore: [[110, 130.8, 164.8], [87.3, 110, 130.8], [98, 123.5, 146.8], [82.4, 103.8, 123.5]],

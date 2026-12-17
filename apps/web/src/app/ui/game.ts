@@ -9,6 +9,7 @@ import {
   type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
+import { CampaignService } from '../core/campaign';
 import { graphicsKey, SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
@@ -34,6 +35,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 })
 export class GameComponent {
   readonly session = inject(SessionService);
+  readonly campaignBook = inject(CampaignService);
   readonly settings = inject(SettingsService);
   private audio = inject(AudioService);
   readonly portraits = inject(PortraitService);
@@ -42,7 +44,7 @@ export class GameComponent {
   readonly tc = tc;
   readonly tm = tm;
   readonly dev = DEV;
-  readonly go = output<'menu' | 'lobby'>();
+  readonly go = output<'menu' | 'lobby' | 'book'>();
 
   private boardHost = viewChild.required<ElementRef<HTMLDivElement>>('boardHost');
   private trayCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('tray');
@@ -839,8 +841,9 @@ export class GameComponent {
   // ------------------------------------------------------------------ results & menu
   async leave() {
     this.panel.set('none');
+    const book = this.campaignBook.atTable();
     await this.session.leave();
-    this.go.emit('menu');
+    this.go.emit(book ? 'book' : 'menu');
   }
   playAgain() {
     // a finished campaign starts a new campaign; a single dungeon starts the crypt again

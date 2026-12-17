@@ -1,0 +1,2105 @@
+{
+  "version": "M03-C",
+  "totalBytes": 33356348,
+  "assets": [
+    {
+      "id": "breach",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/breach.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 392628,
+      "variants": [
+        {
+          "runtime": "assets/campaign/breach.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 127336
+        }
+      ],
+      "original": "art/campaign/source/breach.png",
+      "prompt": "art/campaign/prompts.json#breach",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "camp",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/camp.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 327584,
+      "variants": [
+        {
+          "runtime": "assets/campaign/camp.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 103170
+        }
+      ],
+      "original": "art/campaign/source/camp.png",
+      "prompt": "art/campaign/prompts.json#camp",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "chapter-1",
+      "use": "Grabado de portadilla de capítulo",
+      "format": "WebP",
+      "runtime": "assets/campaign/chapter-1.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 658854,
+      "variants": [
+        {
+          "runtime": "assets/campaign/chapter-1.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 166490
+        }
+      ],
+      "original": "art/campaign/source/chapter-1.png",
+      "prompt": "art/campaign/prompts.json#chapter-1",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "chapter-2",
+      "use": "Grabado de portadilla de capítulo",
+      "format": "WebP",
+      "runtime": "assets/campaign/chapter-2.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 662256,
+      "variants": [
+        {
+          "runtime": "assets/campaign/chapter-2.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 161278
+        }
+      ],
+      "original": "art/campaign/source/chapter-2.png",
+      "prompt": "art/campaign/prompts.json#chapter-2",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "chapter-3",
+      "use": "Grabado de portadilla de capítulo",
+      "format": "WebP",
+      "runtime": "assets/campaign/chapter-3.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 566706,
+      "variants": [
+        {
+          "runtime": "assets/campaign/chapter-3.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 134572
+        }
+      ],
+      "original": "art/campaign/source/chapter-3.png",
+      "prompt": "art/campaign/prompts.json#chapter-3",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "chapter-4",
+      "use": "Grabado de portadilla de capítulo",
+      "format": "WebP",
+      "runtime": "assets/campaign/chapter-4.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 647272,
+      "variants": [
+        {
+          "runtime": "assets/campaign/chapter-4.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 154184
+        }
+      ],
+      "original": "art/campaign/source/chapter-4.png",
+      "prompt": "art/campaign/prompts.json#chapter-4",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "compass",
+      "use": "Rosa de los vientos",
+      "format": "WebP",
+      "runtime": "assets/campaign/compass.webp",
+      "dimensions": [
+        420,
+        470
+      ],
+      "bytes": 63676,
+      "variants": [],
+      "original": "art/campaign/source/compass.png",
+      "prompt": "art/campaign/prompts.json#compass",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "cover-back",
+      "use": "Contraportada",
+      "format": "WebP",
+      "runtime": "assets/campaign/cover-back.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 466634,
+      "variants": [
+        {
+          "runtime": "assets/campaign/cover-back.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 123734
+        }
+      ],
+      "original": "art/campaign/source/cover-back.png",
+      "prompt": "art/campaign/prompts.json#cover-back",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "cover-front",
+      "use": "Portada del libro",
+      "format": "WebP",
+      "runtime": "assets/campaign/cover-front.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 676984,
+      "variants": [
+        {
+          "runtime": "assets/campaign/cover-front.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 176892
+        }
+      ],
+      "original": "art/campaign/source/cover-a.png",
+      "prompt": "art/campaign/prompts.json#cover-a",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "crypt",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/crypt.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 328274,
+      "variants": [
+        {
+          "runtime": "assets/campaign/crypt.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 105772
+        }
+      ],
+      "original": "art/campaign/source/crypt.png",
+      "prompt": "art/campaign/prompts.json#crypt",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "ending-heroes",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/ending-heroes.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 362782,
+      "variants": [
+        {
+          "runtime": "assets/campaign/ending-heroes.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 111786
+        }
+      ],
+      "original": "art/campaign/source/ending-heroes.png",
+      "prompt": "art/campaign/prompts.json#ending-heroes",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "ending-hollow",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/ending-hollow.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 373872,
+      "variants": [
+        {
+          "runtime": "assets/campaign/ending-hollow.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 115128
+        }
+      ],
+      "original": "art/campaign/source/ending-hollow.png",
+      "prompt": "art/campaign/prompts.json#ending-hollow",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "endpaper",
+      "use": "Guarda interior de la cubierta",
+      "format": "WebP",
+      "runtime": "assets/campaign/endpaper.webp",
+      "dimensions": [
+        1042,
+        1404
+      ],
+      "bytes": 251224,
+      "variants": [
+        {
+          "runtime": "assets/campaign/endpaper.sm.webp",
+          "dimensions": [
+            521,
+            702
+          ],
+          "bytes": 70376
+        }
+      ],
+      "original": "art/campaign/source/endpaper.png",
+      "prompt": "art/campaign/prompts.json#endpaper",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "fog",
+      "use": "Niebla de guerra",
+      "format": "WebP",
+      "runtime": "assets/campaign/fog.webp",
+      "dimensions": [
+        768,
+        768
+      ],
+      "bytes": 110990,
+      "variants": [],
+      "original": "art/campaign/source/world-map.png",
+      "prompt": "art/campaign/prompts.json#world-map",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "forest",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/forest.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 326988,
+      "variants": [
+        {
+          "runtime": "assets/campaign/forest.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 104822
+        }
+      ],
+      "original": "art/campaign/source/forest.png",
+      "prompt": "art/campaign/prompts.json#forest",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "forges",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/forges.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 303898,
+      "variants": [
+        {
+          "runtime": "assets/campaign/forges.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 95904
+        }
+      ],
+      "original": "art/campaign/source/forges.png",
+      "prompt": "art/campaign/prompts.json#forges",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "foundry",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/foundry.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 333686,
+      "variants": [
+        {
+          "runtime": "assets/campaign/foundry.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 105770
+        }
+      ],
+      "original": "art/campaign/source/foundry.png",
+      "prompt": "art/campaign/prompts.json#foundry",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-ambush",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-ambush.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 423868,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-ambush.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 142466
+        }
+      ],
+      "original": "art/campaign/source/inc-ambush.png",
+      "prompt": "art/campaign/prompts.json#inc-ambush",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-bridge",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-bridge.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 389552,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-bridge.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 125344
+        }
+      ],
+      "original": "art/campaign/source/inc-bridge.png",
+      "prompt": "art/campaign/prompts.json#inc-bridge",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-crossroads",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-crossroads.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 332812,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-crossroads.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 98568
+        }
+      ],
+      "original": "art/campaign/source/inc-crossroads.png",
+      "prompt": "art/campaign/prompts.json#inc-crossroads",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-deadcamp",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-deadcamp.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 401022,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-deadcamp.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 126604
+        }
+      ],
+      "original": "art/campaign/source/inc-deadcamp.png",
+      "prompt": "art/campaign/prompts.json#inc-deadcamp",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-find",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-find.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 327880,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-find.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 107794
+        }
+      ],
+      "original": "art/campaign/source/inc-find.png",
+      "prompt": "art/campaign/prompts.json#inc-find",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-path",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-path.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 376300,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-path.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 125754
+        }
+      ],
+      "original": "art/campaign/source/inc-path.png",
+      "prompt": "art/campaign/prompts.json#inc-path",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-peddler",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-peddler.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 323454,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-peddler.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 105014
+        }
+      ],
+      "original": "art/campaign/source/inc-peddler.png",
+      "prompt": "art/campaign/prompts.json#inc-peddler",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-pilgrims",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-pilgrims.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 356936,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-pilgrims.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 121034
+        }
+      ],
+      "original": "art/campaign/source/inc-pilgrims.png",
+      "prompt": "art/campaign/prompts.json#inc-pilgrims",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-presence",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-presence.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 276834,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-presence.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 87966
+        }
+      ],
+      "original": "art/campaign/source/inc-presence.png",
+      "prompt": "art/campaign/prompts.json#inc-presence",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-ruins",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-ruins.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 416212,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-ruins.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 130856
+        }
+      ],
+      "original": "art/campaign/source/inc-ruins.png",
+      "prompt": "art/campaign/prompts.json#inc-ruins",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-storm",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-storm.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 337714,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-storm.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 107426
+        }
+      ],
+      "original": "art/campaign/source/inc-storm.png",
+      "prompt": "art/campaign/prompts.json#inc-storm",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "inc-traveller",
+      "use": "Encuentro de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/inc-traveller.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 383874,
+      "variants": [
+        {
+          "runtime": "assets/campaign/inc-traveller.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 113532
+        }
+      ],
+      "original": "art/campaign/source/inc-traveller.png",
+      "prompt": "art/campaign/prompts.json#inc-traveller",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "lastfire",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/lastfire.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 238216,
+      "variants": [
+        {
+          "runtime": "assets/campaign/lastfire.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 76218
+        }
+      ],
+      "original": "art/campaign/source/lastfire.png",
+      "prompt": "art/campaign/prompts.json#lastfire",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "lost",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/lost.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 265618,
+      "variants": [
+        {
+          "runtime": "assets/campaign/lost.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 77748
+        }
+      ],
+      "original": "art/campaign/source/lost.png",
+      "prompt": "art/campaign/prompts.json#lost",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "map-frame",
+      "use": "Marco cartográfico",
+      "format": "WebP",
+      "runtime": "assets/campaign/map-frame.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 189488,
+      "variants": [
+        {
+          "runtime": "assets/campaign/map-frame.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 74974
+        }
+      ],
+      "original": "art/campaign/source/map-frame.png",
+      "prompt": "art/campaign/prompts.json#map-frame",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "market",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/market.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 424798,
+      "variants": [
+        {
+          "runtime": "assets/campaign/market.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 129374
+        }
+      ],
+      "original": "art/campaign/source/market.png",
+      "prompt": "art/campaign/prompts.json#market",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mines",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/mines.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 295288,
+      "variants": [
+        {
+          "runtime": "assets/campaign/mines.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 90480
+        }
+      ],
+      "original": "art/campaign/source/mines.png",
+      "prompt": "art/campaign/prompts.json#mines",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mk-closed",
+      "use": "Marcador o sello del mapa",
+      "format": "WebP",
+      "runtime": "assets/campaign/mk-closed.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 24816,
+      "variants": [],
+      "original": "art/campaign/source/markers.png",
+      "prompt": "art/campaign/prompts.json#markers",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mk-cross",
+      "use": "Marcador o sello del mapa",
+      "format": "WebP",
+      "runtime": "assets/campaign/mk-cross.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 26946,
+      "variants": [],
+      "original": "art/campaign/source/markers.png",
+      "prompt": "art/campaign/prompts.json#markers",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mk-lost",
+      "use": "Marcador o sello del mapa",
+      "format": "WebP",
+      "runtime": "assets/campaign/mk-lost.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 23204,
+      "variants": [],
+      "original": "art/campaign/source/markers.png",
+      "prompt": "art/campaign/prompts.json#markers",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mk-open",
+      "use": "Marcador o sello del mapa",
+      "format": "WebP",
+      "runtime": "assets/campaign/mk-open.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 27270,
+      "variants": [],
+      "original": "art/campaign/source/markers.png",
+      "prompt": "art/campaign/prompts.json#markers",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mk-star",
+      "use": "Marcador o sello del mapa",
+      "format": "WebP",
+      "runtime": "assets/campaign/mk-star.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 25952,
+      "variants": [],
+      "original": "art/campaign/source/markers.png",
+      "prompt": "art/campaign/prompts.json#markers",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mk-target",
+      "use": "Marcador o sello del mapa",
+      "format": "WebP",
+      "runtime": "assets/campaign/mk-target.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 26832,
+      "variants": [],
+      "original": "art/campaign/source/markers.png",
+      "prompt": "art/campaign/prompts.json#markers",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mk-tower",
+      "use": "Marcador o sello del mapa",
+      "format": "WebP",
+      "runtime": "assets/campaign/mk-tower.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 26696,
+      "variants": [],
+      "original": "art/campaign/source/markers.png",
+      "prompt": "art/campaign/prompts.json#markers",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "mk-won",
+      "use": "Marcador o sello del mapa",
+      "format": "WebP",
+      "runtime": "assets/campaign/mk-won.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 21350,
+      "variants": [],
+      "original": "art/campaign/source/markers.png",
+      "prompt": "art/campaign/prompts.json#markers",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "orn-1",
+      "use": "Ornamento editorial",
+      "format": "WebP",
+      "runtime": "assets/campaign/orn-1.webp",
+      "dimensions": [
+        720,
+        169
+      ],
+      "bytes": 37536,
+      "variants": [],
+      "original": "art/campaign/source/ornaments.png",
+      "prompt": "art/campaign/prompts.json#ornaments",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "orn-2",
+      "use": "Ornamento editorial",
+      "format": "WebP",
+      "runtime": "assets/campaign/orn-2.webp",
+      "dimensions": [
+        720,
+        169
+      ],
+      "bytes": 56034,
+      "variants": [],
+      "original": "art/campaign/source/ornaments.png",
+      "prompt": "art/campaign/prompts.json#ornaments",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "orn-3",
+      "use": "Ornamento editorial",
+      "format": "WebP",
+      "runtime": "assets/campaign/orn-3.webp",
+      "dimensions": [
+        720,
+        160
+      ],
+      "bytes": 34542,
+      "variants": [],
+      "original": "art/campaign/source/ornaments.png",
+      "prompt": "art/campaign/prompts.json#ornaments",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "orn-4",
+      "use": "Ornamento editorial",
+      "format": "WebP",
+      "runtime": "assets/campaign/orn-4.webp",
+      "dimensions": [
+        720,
+        150
+      ],
+      "bytes": 50062,
+      "variants": [],
+      "original": "art/campaign/source/ornaments.png",
+      "prompt": "art/campaign/prompts.json#ornaments",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "page-edge",
+      "use": "Canto de las páginas",
+      "format": "WebP",
+      "runtime": "assets/campaign/page-edge.webp",
+      "dimensions": [
+        1024,
+        256
+      ],
+      "bytes": 60024,
+      "variants": [],
+      "original": "art/campaign/source/page-edge.png",
+      "prompt": "art/campaign/prompts.json#page-edge",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "page-edge-v",
+      "use": "Canto de las páginas, lado vertical",
+      "format": "WebP",
+      "runtime": "assets/campaign/page-edge-v.webp",
+      "dimensions": [
+        256,
+        1024
+      ],
+      "bytes": 61088,
+      "variants": [],
+      "original": "art/campaign/source/page-edge.png",
+      "prompt": "art/campaign/prompts.json#page-edge",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "page-left",
+      "use": "Textura de página izquierda",
+      "format": "WebP",
+      "runtime": "assets/campaign/page-left.webp",
+      "dimensions": [
+        1032,
+        1396
+      ],
+      "bytes": 274920,
+      "variants": [
+        {
+          "runtime": "assets/campaign/page-left.sm.webp",
+          "dimensions": [
+            516,
+            698
+          ],
+          "bytes": 64670
+        }
+      ],
+      "original": "art/campaign/source/page-left.png",
+      "prompt": "art/campaign/prompts.json#page-left",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "page-right",
+      "use": "Textura de página derecha",
+      "format": "WebP",
+      "runtime": "assets/campaign/page-right.webp",
+      "dimensions": [
+        1032,
+        1396
+      ],
+      "bytes": 196200,
+      "variants": [
+        {
+          "runtime": "assets/campaign/page-right.sm.webp",
+          "dimensions": [
+            516,
+            698
+          ],
+          "bytes": 45056
+        }
+      ],
+      "original": "art/campaign/source/page-right.png",
+      "prompt": "art/campaign/prompts.json#page-right",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "party-token",
+      "use": "Ficha de la expedición",
+      "format": "WebP",
+      "runtime": "assets/campaign/party-token.webp",
+      "dimensions": [
+        420,
+        420
+      ],
+      "bytes": 89388,
+      "variants": [],
+      "original": "art/campaign/source/party-token.png",
+      "prompt": "art/campaign/prompts.json#party-token",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "procession",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/procession.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 347828,
+      "variants": [
+        {
+          "runtime": "assets/campaign/procession.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 106120
+        }
+      ],
+      "original": "art/campaign/source/procession.png",
+      "prompt": "art/campaign/prompts.json#procession",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "prologue-bells",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/prologue-bells.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 367682,
+      "variants": [
+        {
+          "runtime": "assets/campaign/prologue-bells.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 106214
+        }
+      ],
+      "original": "art/campaign/source/prologue-bells.png",
+      "prompt": "art/campaign/prompts.json#prologue-bells",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "prologue-ember",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/prologue-ember.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 249652,
+      "variants": [
+        {
+          "runtime": "assets/campaign/prologue-ember.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 74612
+        }
+      ],
+      "original": "art/campaign/source/prologue-ember.png",
+      "prompt": "art/campaign/prompts.json#prologue-ember",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "region-bosque",
+      "use": "Mapa regional ampliado",
+      "format": "WebP",
+      "runtime": "assets/campaign/region-bosque.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 733164,
+      "variants": [
+        {
+          "runtime": "assets/campaign/region-bosque.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 190450
+        }
+      ],
+      "original": "art/campaign/source/region-bosque.png",
+      "prompt": "art/campaign/prompts.json#region-bosque",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "region-brasal",
+      "use": "Mapa regional ampliado",
+      "format": "WebP",
+      "runtime": "assets/campaign/region-brasal.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 739524,
+      "variants": [
+        {
+          "runtime": "assets/campaign/region-brasal.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 188894
+        }
+      ],
+      "original": "art/campaign/source/region-brasal.png",
+      "prompt": "art/campaign/prompts.json#region-brasal",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "region-calderas",
+      "use": "Mapa regional ampliado",
+      "format": "WebP",
+      "runtime": "assets/campaign/region-calderas.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 689214,
+      "variants": [
+        {
+          "runtime": "assets/campaign/region-calderas.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 187372
+        }
+      ],
+      "original": "art/campaign/source/region-calderas.png",
+      "prompt": "art/campaign/prompts.json#region-calderas",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "region-marjal",
+      "use": "Mapa regional ampliado",
+      "format": "WebP",
+      "runtime": "assets/campaign/region-marjal.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 689078,
+      "variants": [
+        {
+          "runtime": "assets/campaign/region-marjal.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 183992
+        }
+      ],
+      "original": "art/campaign/source/region-marjal.png",
+      "prompt": "art/campaign/prompts.json#region-marjal",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "road-forest",
+      "use": "Tramo de camino",
+      "format": "WebP",
+      "runtime": "assets/campaign/road-forest.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 436664,
+      "variants": [
+        {
+          "runtime": "assets/campaign/road-forest.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 127002
+        }
+      ],
+      "original": "art/campaign/source/road-forest.png",
+      "prompt": "art/campaign/prompts.json#road-forest",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "road-mountain",
+      "use": "Tramo de camino",
+      "format": "WebP",
+      "runtime": "assets/campaign/road-mountain.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 346094,
+      "variants": [
+        {
+          "runtime": "assets/campaign/road-mountain.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 113484
+        }
+      ],
+      "original": "art/campaign/source/road-mountain.png",
+      "prompt": "art/campaign/prompts.json#road-mountain",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "road-road",
+      "use": "Tramo de camino",
+      "format": "WebP",
+      "runtime": "assets/campaign/road-road.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 364224,
+      "variants": [
+        {
+          "runtime": "assets/campaign/road-road.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 117400
+        }
+      ],
+      "original": "art/campaign/source/road-road.png",
+      "prompt": "art/campaign/prompts.json#road-road",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "road-water",
+      "use": "Tramo de camino",
+      "format": "WebP",
+      "runtime": "assets/campaign/road-water.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 208048,
+      "variants": [
+        {
+          "runtime": "assets/campaign/road-water.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 65676
+        }
+      ],
+      "original": "art/campaign/source/road-water.png",
+      "prompt": "art/campaign/prompts.json#road-water",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "rootbridge",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/rootbridge.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 325738,
+      "variants": [
+        {
+          "runtime": "assets/campaign/rootbridge.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 97156
+        }
+      ],
+      "original": "art/campaign/source/rootbridge.png",
+      "prompt": "art/campaign/prompts.json#rootbridge",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "sanctum",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/sanctum.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 385760,
+      "variants": [
+        {
+          "runtime": "assets/campaign/sanctum.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 119678
+        }
+      ],
+      "original": "art/campaign/source/sanctum.png",
+      "prompt": "art/campaign/prompts.json#sanctum",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "scriptorium",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/scriptorium.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 297606,
+      "variants": [
+        {
+          "runtime": "assets/campaign/scriptorium.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 93216
+        }
+      ],
+      "original": "art/campaign/source/scriptorium.png",
+      "prompt": "art/campaign/prompts.json#scriptorium",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "spine",
+      "use": "Lomo",
+      "format": "WebP",
+      "runtime": "assets/campaign/spine.webp",
+      "dimensions": [
+        256,
+        800
+      ],
+      "bytes": 66210,
+      "variants": [],
+      "original": "art/campaign/source/spine.png",
+      "prompt": "art/campaign/prompts.json#spine",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "st-forest",
+      "use": "Icono de etapa de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/st-forest.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 27344,
+      "variants": [],
+      "original": "art/campaign/source/stops.png",
+      "prompt": "art/campaign/prompts.json#stops",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "st-mountain",
+      "use": "Icono de etapa de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/st-mountain.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 25942,
+      "variants": [],
+      "original": "art/campaign/source/stops.png",
+      "prompt": "art/campaign/prompts.json#stops",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "st-road",
+      "use": "Icono de etapa de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/st-road.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 27364,
+      "variants": [],
+      "original": "art/campaign/source/stops.png",
+      "prompt": "art/campaign/prompts.json#stops",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "st-water",
+      "use": "Icono de etapa de ruta",
+      "format": "WebP",
+      "runtime": "assets/campaign/st-water.webp",
+      "dimensions": [
+        224,
+        224
+      ],
+      "bytes": 27040,
+      "variants": [],
+      "original": "art/campaign/source/stops.png",
+      "prompt": "art/campaign/prompts.json#stops",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "table",
+      "use": "Mesa de la pantalla del libro",
+      "format": "WebP",
+      "runtime": "assets/campaign/table.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 266528,
+      "variants": [
+        {
+          "runtime": "assets/campaign/table.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 73206
+        }
+      ],
+      "original": "art/campaign/source/table-a.png",
+      "prompt": "art/campaign/prompts.json#table-a",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "throne",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/throne.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 337478,
+      "variants": [
+        {
+          "runtime": "assets/campaign/throne.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 101030
+        }
+      ],
+      "original": "art/campaign/source/throne.png",
+      "prompt": "art/campaign/prompts.json#throne",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "vault",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/vault.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 337684,
+      "variants": [
+        {
+          "runtime": "assets/campaign/vault.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 103232
+        }
+      ],
+      "original": "art/campaign/source/vault.png",
+      "prompt": "art/campaign/prompts.json#vault",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "village",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/village.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 395060,
+      "variants": [
+        {
+          "runtime": "assets/campaign/village.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 115588
+        }
+      ],
+      "original": "art/campaign/source/village.png",
+      "prompt": "art/campaign/prompts.json#village",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "village-well",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/village-well.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 296696,
+      "variants": [
+        {
+          "runtime": "assets/campaign/village-well.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 86712
+        }
+      ],
+      "original": "art/campaign/source/village-well.png",
+      "prompt": "art/campaign/prompts.json#village-well",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "watchtower",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/watchtower.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 262978,
+      "variants": [
+        {
+          "runtime": "assets/campaign/watchtower.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 83272
+        }
+      ],
+      "original": "art/campaign/source/watchtower.png",
+      "prompt": "art/campaign/prompts.json#watchtower",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-eldric",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-eldric.webp",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "bytes": 304512,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-eldric.sm.webp",
+          "dimensions": [
+            576,
+            768
+          ],
+          "bytes": 85354
+        }
+      ],
+      "original": "art/campaign/source/who-eldric.png",
+      "prompt": "art/campaign/prompts.json#who-eldric",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-ferryman",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-ferryman.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 253734,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-ferryman.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 84262
+        }
+      ],
+      "original": "art/campaign/source/who-ferryman.png",
+      "prompt": "art/campaign/prompts.json#who-ferryman",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-garran",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-garran.webp",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "bytes": 264186,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-garran.sm.webp",
+          "dimensions": [
+            576,
+            768
+          ],
+          "bytes": 76596
+        }
+      ],
+      "original": "art/campaign/source/who-garran.png",
+      "prompt": "art/campaign/prompts.json#who-garran",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-kael",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-kael.webp",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "bytes": 273336,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-kael.sm.webp",
+          "dimensions": [
+            576,
+            768
+          ],
+          "bytes": 75294
+        }
+      ],
+      "original": "art/campaign/source/who-kael.png",
+      "prompt": "art/campaign/prompts.json#who-kael",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-maelis",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-maelis.webp",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "bytes": 285756,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-maelis.sm.webp",
+          "dimensions": [
+            576,
+            768
+          ],
+          "bytes": 78138
+        }
+      ],
+      "original": "art/campaign/source/who-maelis.png",
+      "prompt": "art/campaign/prompts.json#who-maelis",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-mirna",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-mirna.webp",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "bytes": 324636,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-mirna.sm.webp",
+          "dimensions": [
+            576,
+            768
+          ],
+          "bytes": 89004
+        }
+      ],
+      "original": "art/campaign/source/who-mirna.png",
+      "prompt": "art/campaign/prompts.json#who-mirna",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-oda",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-oda.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 348290,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-oda.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 106700
+        }
+      ],
+      "original": "art/campaign/source/who-oda.png",
+      "prompt": "art/campaign/prompts.json#who-oda",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-sylra",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-sylra.webp",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "bytes": 205430,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-sylra.sm.webp",
+          "dimensions": [
+            576,
+            768
+          ],
+          "bytes": 62828
+        }
+      ],
+      "original": "art/campaign/source/who-sylra.png",
+      "prompt": "art/campaign/prompts.json#who-sylra",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-tadeo",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-tadeo.webp",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "bytes": 298384,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-tadeo.sm.webp",
+          "dimensions": [
+            576,
+            768
+          ],
+          "bytes": 86784
+        }
+      ],
+      "original": "art/campaign/source/who-tadeo.png",
+      "prompt": "art/campaign/prompts.json#who-tadeo",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "won",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/won.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 367944,
+      "variants": [
+        {
+          "runtime": "assets/campaign/won.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 113540
+        }
+      ],
+      "original": "art/campaign/source/won.png",
+      "prompt": "art/campaign/prompts.json#won",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "world-ink",
+      "use": "Mapa del mundo, boceto a tinta (zonas sin explorar)",
+      "format": "WebP",
+      "runtime": "assets/campaign/world-ink.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 359018,
+      "variants": [
+        {
+          "runtime": "assets/campaign/world-ink.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 114320
+        }
+      ],
+      "original": "art/campaign/source/world-map.png",
+      "prompt": "art/campaign/prompts.json#world-map",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "world-map",
+      "use": "Mapa del mundo, terreno pintado (zonas exploradas)",
+      "format": "WebP",
+      "runtime": "assets/campaign/world-map.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 815448,
+      "variants": [
+        {
+          "runtime": "assets/campaign/world-map.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 212822
+        }
+      ],
+      "original": "art/campaign/source/world-map.png",
+      "prompt": "art/campaign/prompts.json#world-map",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    }
+  ],
+  "pending": [],
+  "rejected": [
+    {
+      "id": "cover-b",
+      "status": "descartado",
+      "reason": "Propuesta de portada descartada: cuenta la historia, pero no lleva el sol hueco que fija la biblia de arte",
+      "prompt": "art/campaign/prompts.json#cover-b"
+    }
+  ]
+}
