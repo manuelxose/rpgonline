@@ -3,6 +3,7 @@ import {
   applyCommand, autoplay, computeReach, createGame, DICE, expectedAttack, findPathAStar, getMap, hasLineOfSight,
   pathFromReach, redactState, runEnemyAndEnvironment, type GameState, type GameCommand, HERO_IDS, ABILITIES,
   HEROES, ITEMS, countSymbols, attackValue, maxHpOf, attackDiceOf, defenseDiceOf, MAPS, UNIT_DEFS,
+  upgradeOptions, abilityRange, weaponCard,
 } from './index';
 
 const P = 'p1';
@@ -310,11 +311,13 @@ describe('combat', () => {
       }
     }
   });
-  it('heroic abilities can be used only once per dungeon', () => {
+  it('a finisher is spent once per round and refreshes on the next one', () => {
     let s = newGame();
     s = ok(s, { type: 'ability', heroId: 'kael', abilityId: 'unbreakable', target: {} });
-    for (const h of ['sylra', 'eldric', 'maelis', 'kael']) s = ok(s, { type: 'endActivation', heroId: h });
     expect(run(s, { type: 'ability', heroId: 'kael', abilityId: 'unbreakable', target: {} }).ok).toBe(false);
+    s = ok(s, { type: 'endRound' });
+    expect(s.units.kael.heroicUsed).toBe(false);
+    expect(run(s, { type: 'ability', heroId: 'kael', abilityId: 'unbreakable', target: {} }).ok).toBe(true);
   });
 });
 
@@ -384,6 +387,48 @@ describe('enemy AI', () => {
 });
 
 describe('interactions, loot and equipment', () => {
+  it('only the equipped weapon grants its attack and camp upgrade', () => {
+    let s = newGame();
+    openAll(s);
+    place(s,'kael',3,13);
+    place(s,'e1_hollow_guard',3,12);
+    const blade = {type:'ability',heroId:'kael',abilityId:'returning_blade',target:{unitId:'e1_hollow_guard'}} as const;
+    s.units.kael.inventory.push('iron_sword','enchanted_bow');
+    expect(run(s,blade).ok).toBe(false);
+    s = ok(s,{type:'equip',heroId:'kael',itemId:'iron_sword'});
+    const card = weaponCard('iron_sword')!;
+    expect(upgradeOptions(s.units.kael)).toContain(card);
+    expect(abilityRange(s.units.kael,card)).toBe(3);
+    expect(run(s,{...blade,target:{unitId:'maelis'}}).ok).toBe(false);
+    place(s,'e1_hollow_guard',10,12);
+    expect(run(s,blade).ok).toBe(false);
+    place(s,'e1_hollow_guard',3,12);
+    s=ok(s,blade);
+    expect(s.units.kael.equipment.weapon).toBe('iron_sword');
+    s=ok(s,{type:'equip',heroId:'kael',itemId:'enchanted_bow'});
+    expect(s.units.kael.inventory).toContain('iron_sword');
+    expect(upgradeOptions(s.units.kael)).not.toContain(card);
+    expect(abilityRange(s.units.kael,weaponCard('enchanted_bow')!)).toBe(6);
+    expect(run(s,blade).ok).toBe(false);
+  });
+  it('refuses wasted or distant potions, allows cleansing at full health', () => {
+    let s = newGame();
+    place(s,'kael',3,13);
+    place(s,'sylra',4,13);
+    s.units.kael.inventory.push('antidote','healing_potion');
+    const potion = {type:'useItem',heroId:'kael',targetId:'sylra',itemId:'healing_potion'} as const;
+    expect(run(s,potion).ok).toBe(false);
+    s.units.sylra.statuses.push({id:'poisoned',rounds:2});
+    s=ok(s,{...potion,itemId:'antidote'});
+    expect(s.units.sylra.statuses).toHaveLength(0);
+    s.units.sylra.hp=1;
+    place(s,'sylra',5,13);
+    expect(run(s,potion).ok).toBe(false);
+    place(s,'sylra',4,13);
+    s=ok(s,potion);
+    expect(s.units.sylra.hp).toBe(6);
+    expect(s.units.kael.inventory).toHaveLength(0);
+  });
   it('doors open, reveal areas and wake enemies', () => {
     let s = newGame();
     s = ok(s, { type: 'move', heroId: 'kael', to: { x: 3, y: 12 } });

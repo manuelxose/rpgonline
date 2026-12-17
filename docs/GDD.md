@@ -44,7 +44,9 @@ Todo el contenido de este documento procede del código (`packages/game-core/src
   - verde: curación
   - naranja: peligro telegrafiado
 
-## 4. Héroes (2 PA cada uno; las habilidades heroicas se usan una vez por mazmorra)
+## 4. Héroes
+
+Cada héroe dispone de 2 PA y de un ataque final por ronda. El final cuesta 1 PA. El sello de la carta cambia de 1/1 a 0/1 al resolverlo y se recarga al empezar la ronda siguiente.
 
 | Héroe | PV | Mov | Defensa | Habilidades |
 |---|---|---|---|---|
@@ -61,11 +63,24 @@ Todo el contenido de este documento procede del código (`packages/game-core/src
 - **Bola de fuego:** 2 azur en un área 3×3 y Ardiendo 2.
 - **Nova de escarcha:** 2 azur a los adyacentes y Congelado 1.
 - **Luz sanadora:** cura 1 + 2 marfil.
-- **Heroicas:**
-  - *Inquebrantable*: cura 6, Escudado 4 y provoca durante 2 rondas.
+- **Ataques finales**
+  - *Inquebrantable* golpea con 2 carmesí a los enemigos adyacentes visibles, cura 6, otorga Escudado 4 y provoca durante 2 rondas.
   - *Lluvia de flechas*: 3 ámbar a cada enemigo en un 3×3.
   - *Cataclismo arcano*: 4 azur a cada enemigo en un 5×5, ignora cobertura.
-  - *Segundo amanecer*: revive a todos con la mitad de vida, cura 4 y Bendecido 2.
+  - *Segundo amanecer* ataca con 2 azur a los enemigos visibles a 2 casillas, revive a los caídos con media vida, cura 4 al resto y otorga Bendecido 2.
+
+### Pergamino y objetos
+
+Las fichas de estamina representan PA. Se pueden arrastrar a una casilla para moverse o a un enemigo para atacar. La ficha de reanimación permite levantar a un aliado caído adyacente con 4 PV por 1 PA. El contador de escudo indica la absorción restante.
+
+Las cartas de habilidad se pueden reordenar arrastrando una sobre otra. Cambiar el orden cambia también los atajos numéricos de la mano durante la partida. En **Objetos** se puede equipar o sustituir equipo. **Inventario** abre los detalles y permite desequipar. Equipar es gratis.
+
+| Carta | Destino | Efecto por 1 PA |
+|---|---|---|
+| Poción curativa | Propio héroe o aliado adyacente herido o caído | Recupera 5 PV |
+| Antídoto | Propio héroe o aliado adyacente que pueda beneficiarse | Limpia Ardiendo, Envenenado y Debilitado, recupera 1 PV |
+| Hoja de retorno | Enemigo visible hasta 3 casillas con línea de visión | La espada equipada regresa tras atacar con 3 dados carmesí |
+| Flecha encantada | Enemigo visible hasta 6 casillas con línea de visión | Disparo con arco equipado, 2 dados ámbar y 1 adicional por el arco |
 
 ## 5. Enemigos
 
@@ -171,7 +186,7 @@ Los jefes son datos (`UnitDef.boss`, `summon`, `bossText`; `MapDef.keyArea`, `bo
 
 ### Progresión
 
-- **Victoria → campamento.** Cada héroe sube un nivel (**+2 PV máximos por nivel**) y elige **una mejora** entre sus habilidades no heroicas: las que tiran dados ganan **+1 dado** (copia del primero); las que no, **−1 ronda de recarga**. Las mejoras se acumulan. Cada jugador elige las de sus héroes; la partida no avanza hasta que todos han elegido.
+- **Victoria → campamento.** Cada héroe sube un nivel (**+2 PV máximos por nivel**) y elige **una mejora** para una habilidad normal o la carta del arma equipada. Las que tiran dados ganan **+1 dado** (copia del primero) y las demás reducen su recarga una ronda. Las mejoras se acumulan por héroe y por carta. Al volver a equipar el mismo tipo de arma se conserva la mejora. La partida avanza cuando todos han elegido.
 - **Equipo y mochila** pasan de una mazmorra a la siguiente. En el campamento se puede reequipar.
 - **Derrota → reintentar.** La misma mazmorra con el grupo **tal como entró** (nivel, mejoras, equipo y mochila de la entrada), no como cayó.
 - **Guardado.** En local, la campaña se guarda en el navegador entre mazmorras y tras una derrota; se borra al completarla. En línea, el servidor guarda el punto de control en SQLite con un **código de campaña** de 8 caracteres (visible en el menú de pausa). Tras reiniciar el servidor, el anfitrión crea una sala, elige «Campaña» y la retoma con ese código desde la entrada de la mazmorra en curso (o el campamento, con las mejoras ya elegidas).

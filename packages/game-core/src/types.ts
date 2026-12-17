@@ -188,7 +188,7 @@ export type GameEvent =
   | { type: 'activated'; unitId: string }
   | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' }
   | { type: 'attack'; attackerId: string; targetId: string; abilityId: string; style: 'melee' | 'ranged' | 'magic'; breakdown: AttackBreakdown; hpAfter: number; killed: boolean; downed: boolean }
-  | { type: 'abilityCast'; unitId: string; abilityId: string; cells?: Cell[]; targetId?: string; style: 'melee' | 'ranged' | 'magic' | 'support' }
+  | { type: 'abilityCast'; unitId: string; abilityId: string; cells?: Cell[]; center?: Cell; targetId?: string; style: 'melee' | 'ranged' | 'magic' | 'support' }
   | { type: 'heal'; sourceId: string; targetId: string; amount: number; hpAfter: number; dice?: DieRoll[] }
   | { type: 'damage'; targetId: string; amount: number; hpAfter: number; source: string; killed: boolean; downed: boolean }
   | { type: 'status'; targetId: string; status: StatusId; added: boolean; rounds?: number; value?: number }

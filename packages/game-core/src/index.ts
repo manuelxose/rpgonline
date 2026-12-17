@@ -12,7 +12,7 @@ export * from './bot';
 export * from './campaign';
 export * from './protocol';
 export { validateMapDef } from './validate-map';
-export { ABILITIES, ability, type AbilityDef } from './content/abilities';
+export { ABILITIES, ability, weaponCard, type AbilityDef } from './content/abilities';
 export { HEROES, ENEMIES, UNIT_DEFS, HERO_IDS, type UnitDef, type HeroId } from './content/units';
 export { ITEMS, BARREL_LOOT, type ItemDef } from './content/items';
 export { CRYPT_MAP } from './content/crypt';
