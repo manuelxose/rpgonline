@@ -896,27 +896,75 @@ function buildCultist(baseTop: number): Built {
 function buildBrute(baseTop: number): Built {
   const j = buildRig(humanSpec({ torsoMat: C.brute, legMat: C.brute, armMat: C.brute, skin: C.brute, handMat: C.brute, footMat: C.darkLeather, torsoW: 0.24, torsoD: 0.18, shoulder: 0.15, limbR: 0.04, leg: 0.3, arm: 0.36, hip: 0.07, scale: 1.25 }), baseTop);
   j.spine.rotation.x = 0.35;
+  const iron = paint(0x3e3a36);
+  // massive chest, a hump of gathered flesh between the shoulders and a sagging gut
   add(j.spine, sph(0.15, 14, 10), C.brute, 0, 0.2, 0.02).scale.set(1.15, 0.9, 0.9);
-  // bone plates & stitches
-  add(j.spine, bx(0.16, 0.1, 0.03), C.bone, 0, 0.17, 0.12, 0.2);
-  for (let i = 0; i < 4; i++) add(j.spine, bx(0.006, 0.05, 0.006), C.dark, -0.06 + i * 0.04, 0.09, 0.115);
-  for (const sh of [j.shL, j.shR]) {
+  add(j.spine, sph(0.1, 12, 8), C.brute, 0, 0.28, -0.08).scale.set(1.25, 0.8, 0.9);
+  add(j.spine, sph(0.1, 12, 8), C.brute, 0, 0.07, 0.05).scale.set(1.25, 0.85, 0.95);
+  // a seam stitched across the chest, following its curve
+  const chestZ = (y: number) => 0.02 + 0.9 * Math.sqrt(Math.max(0, 0.0225 - ((y - 0.2) / 0.9) ** 2));
+  for (let i = 0; i < 7; i++) {
+    const y = 0.28 - i * 0.022, x = -0.07 + i * 0.024;
+    add(j.spine, bx(0.008, 0.008, 0.008), C.dark, x, y, chestZ(y) - 0.002);
+    add(j.spine, bx(0.03, 0.005, 0.005), C.dark, x, y, chestZ(y), 0, 0, 0.9);
+  }
+  // salvaged ribs strapped over the chest like a breastplate
+  for (const [y, r] of [[0.24, 0.158], [0.19, 0.166], [0.14, 0.156]]) add(j.spine, tor(r, 0.011, Math.PI * 0.5, 10), C.bone, 0, y, 0.02, Math.PI / 2, 0, Math.PI / 4);
+  add(j.spine, bx(0.03, 0.13, 0.02), C.bone, 0, 0.19, 0.175);
+  add(j.spine, tor(0.158, 0.009, Math.PI * 2, 18), C.darkLeather, 0, 0.11, 0.02, Math.PI / 2).scale.set(1.12, 1, 1);
+  for (const s of [-1, 1]) add(j.spine, sph(0.009, 6, 4), iron, s * 0.05, 0.19, 0.178);
+  for (const [k, sh] of [[-1, j.shL], [1, j.shR]] as const) {
     add(sh, sph(0.07, 10, 8), C.brute).scale.set(1.1, 1, 1);
     add(sh, G('bplate', () => new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.5)), C.bone, 0, 0.02, 0);
-    add(sh, cone(0.018, 0.07, 5), C.bone, 0, 0.09, 0);
+    add(sh, tor(0.069, 0.006, Math.PI * 2, 14), iron, 0, 0.035, 0, Math.PI / 2);
+    for (let i = 0; i < 3; i++) add(sh, cone(0.016, 0.06 + (i === 1 ? 0.03 : 0), 5), C.bone, (i - 1) * 0.035, 0.08, 0, 0, 0, (i - 1) * -0.35);
+    // bone spurs along the forearms
+    const el = k < 0 ? j.elL : j.elR;
+    for (let i = 0; i < 2; i++) add(el, cone(0.012, 0.05, 5), C.bone, k * 0.03, -0.05 - i * 0.05, -0.03, -0.6, 0, k * -0.9);
   }
-  for (const el of [j.elL, j.elR]) add(el, cap(0.05, 0.1, 6), C.brute, 0, -0.08, 0);
+  for (const el of [j.elL, j.elR]) {
+    add(el, cap(0.05, 0.1, 6), C.brute, 0, -0.08, 0);
+    for (const y of [-0.12, -0.15]) add(el, tor(0.05, 0.008, Math.PI * 2, 10), C.darkLeather, 0, y, 0, Math.PI / 2);
+  }
+  // broken shackle on the left wrist, its chain dangling
+  add(j.handL, tor(0.048, 0.013, Math.PI * 2, 12), iron, 0, 0.03, 0, Math.PI / 2);
+  for (let i = 0; i < 4; i++) add(j.handL, tor(0.016, 0.005, Math.PI * 2, 8), iron, 0.04, 0.0 - i * 0.026, 0.0, 0, i % 2 ? Math.PI / 2 : 0, 0);
+  // belt with trophy skulls over a tattered loincloth
   add(j.hips, bx(0.22, 0.12, 0.16), C.darkLeather, 0, -0.04, 0);
+  add(j.hips, cy(0.135, 0.135, 0.035, 14), iron, 0, 0.02, 0).scale.set(1, 1, 0.8);
+  add(j.hips, bx(0.05, 0.045, 0.02), C.bone, 0, 0.02, 0.11);
+  add(j.hips, bx(0.12, 0.16, 0.012), C.darkLeather, 0, -0.1, 0.085, 0.08);
+  add(j.hips, bx(0.1, 0.14, 0.012), C.darkLeather, 0, -0.09, -0.085, -0.08);
+  for (const s of [-1, 1]) {
+    add(j.hips, sph(0.034, 10, 8), C.bone, s * 0.13, -0.02, 0.05).scale.set(0.9, 1, 1.05);
+    for (const e of [-1, 1]) add(j.hips, sph(0.009, 6, 4), C.dark, s * 0.13 + e * 0.012, -0.015, 0.083);
+  }
+  // small sunken head caged in iron, tusks jutting from the jaw
   const h = joint(j.neck, 0, 0.06, 0.04);
   add(h, sph(0.06, 12, 10), C.brute).scale.set(1, 0.9, 1);
   add(h, bx(0.08, 0.03, 0.04), C.bone, 0, -0.04, 0.045);
-  for (const s of [-1, 1]) add(h, sph(0.01, 6, 5), C.emberGlow, s * 0.022, 0.01, 0.055);
-  // giant maul (two-handed, right)
+  for (const s of [-1, 1]) {
+    add(h, sph(0.01, 6, 5), C.emberGlow, s * 0.022, 0.01, 0.055);
+    add(h, cone(0.009, 0.04, 5), C.bone, s * 0.03, -0.025, 0.06, 0.3, 0, s * -0.3);
+  }
+  add(h, tor(0.068, 0.007, Math.PI * 2, 16), iron, 0, 0.035, 0, Math.PI / 2);
+  add(h, tor(0.066, 0.007, Math.PI * 2, 16), iron, 0, -0.03, 0, Math.PI / 2);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    add(h, cy(0.005, 0.005, 0.075, 4), iron, Math.sin(a) * 0.067, 0.003, Math.cos(a) * 0.067);
+  }
+  add(h, tor(0.064, 0.007, Math.PI, 10), iron, 0, 0.0, 0, 0, Math.PI / 2, 0);
+  // giant maul (two-handed, right): stone head bound in iron, spiked, with a burning rune
   const maul = joint(j.handR, 0, -0.03, 0.02);
   maul.rotation.x = Math.PI / 2 - 0.2;
   add(maul, cy(0.016, 0.016, 0.5, 6), C.wood, 0, 0.12, 0);
+  for (const y of [0.0, 0.03, 0.06, 0.2]) add(maul, tor(0.019, 0.005, Math.PI * 2, 8), C.darkLeather, 0, y, 0, Math.PI / 2);
   add(maul, bx(0.15, 0.11, 0.11), paint(0x6a655c), 0, 0.37, 0);
-  add(maul, bx(0.16, 0.025, 0.12), C.rust, 0, 0.37, 0);
+  for (const x of [-0.05, 0.05]) add(maul, bx(0.022, 0.12, 0.12), C.rust, x, 0.37, 0);
+  for (const s of [-1, 1]) add(maul, cone(0.022, 0.06, 5), iron, s * 0.1, 0.37, 0, 0, 0, s * -Math.PI / 2);
+  for (const s of [-1, 1]) add(maul, cone(0.016, 0.045, 5), iron, 0, 0.37, s * 0.075, s * Math.PI / 2);
+  add(maul, bx(0.035, 0.05, 0.004), C.emberGlow, 0, 0.37, 0.056);
+  add(maul, sph(0.022, 8, 6), iron, 0, -0.14, 0);
   const muzzle = joint(maul, 0, 0.37, 0);
   return { j, muzzle, height: 1.15, baseRadius: 0.47, extras: [], gait: 0.75, weaponArm: 'R', hunch: 0.35 };
 }
@@ -925,34 +973,85 @@ function buildVarkhul(baseTop: number): Built {
   const armor = obsidianEmber();
   const j = buildRig(humanSpec({ torsoMat: armor, legMat: armor, armMat: armor, handMat: C.obsidian, footMat: C.obsidian, torsoW: 0.2, torsoD: 0.15, shoulder: 0.13, limbR: 0.032, scale: 1.85, hip: 0.055 }), baseTop);
   add(j.spine, lathe('vchest', [[0, 0.05], [0.11, 0.08], [0.125, 0.17], [0.12, 0.25], [0.075, 0.3], [0, 0.31]], 14), armor).scale.set(1, 1, 0.75);
-  add(j.spine, sph(0.025, 8, 6), C.emberGlow, 0, 0.19, 0.095);
+  // cold obsidian plates over the smouldering under-armour, so the embers show only at the seams
+  add(j.spine, lathe('vbreast', [[0.06, 0.1], [0.118, 0.13], [0.13, 0.2], [0.122, 0.26], [0.08, 0.29]], 16), C.obsidian).scale.set(1, 1, 0.8);
+  add(j.spine, bx(0.012, 0.15, 0.02), C.gold, 0, 0.2, 0.104);
+  for (const y of [0.04, 0.07, 0.1]) add(j.spine, tor(0.11 - (0.1 - y) * 0.2, 0.012, Math.PI * 2, 18), C.obsidian, 0, y, 0, Math.PI / 2).scale.set(1, 0.75, 1);
+  // ember heart in a gold setting with eight rays
+  add(j.spine, sph(0.025, 8, 6), C.emberGlow, 0, 0.19, 0.1);
+  add(j.spine, tor(0.033, 0.007, Math.PI * 2, 14), C.gold, 0, 0.19, 0.103);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    add(j.spine, bx(0.006, 0.022, 0.004), C.gold, Math.sin(a) * 0.05, 0.19 + Math.cos(a) * 0.05, 0.1, 0, 0, -a);
+  }
+  // high gorget
+  add(j.spine, cy(0.075, 0.1, 0.05, 16), C.obsidian, 0, 0.3, 0).scale.set(1, 1, 0.85);
+  add(j.spine, tor(0.076, 0.007, Math.PI * 2, 16), C.gold, 0, 0.325, 0, Math.PI / 2).scale.set(1, 0.85, 1);
   for (const sh of [j.shL, j.shR]) {
-    add(sh, G('vpaul', () => new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), armor, 0, 0.01, 0).scale.set(1.25, 1, 1.15);
-    for (let i = 0; i < 3; i++) add(sh, cone(0.014, 0.07, 5), C.obsidian, (i - 1) * 0.035, 0.07, 0, 0, 0, (i - 1) * 0.3);
+    // layered pauldron: dome, two lames, gold edge and a crest of spikes
+    add(sh, G('vpaul', () => new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), C.obsidian, 0, 0.01, 0).scale.set(1.25, 1, 1.15);
+    add(sh, G('vlame', () => new THREE.SphereGeometry(0.075, 12, 4, 0, Math.PI * 2, Math.PI / 2.6, Math.PI / 7)), armor, 0, 0.0, 0).scale.set(1.4, 1.1, 1.25);
+    add(sh, G('vlame', () => new THREE.SphereGeometry(0.075, 12, 4, 0, Math.PI * 2, Math.PI / 2.6, Math.PI / 7)), C.obsidian, 0, -0.025, 0).scale.set(1.5, 1.1, 1.35);
+    add(sh, tor(0.075, 0.006, Math.PI * 2, 18), C.gold, 0, 0.012, 0, Math.PI / 2).scale.set(1.25, 1.15, 1);
+    for (let i = 0; i < 3; i++) add(sh, cone(0.014, 0.07 + (i === 1 ? 0.03 : 0), 5), C.obsidian, (i - 1) * 0.035, 0.08, 0, 0, 0, (i - 1) * 0.3);
+  }
+  // vambraces with flared gold-rimmed cuffs, and couters and poleyns
+  for (const el of [j.elL, j.elR]) {
+    add(el, cy(0.042, 0.036, 0.11, 10), C.obsidian, 0, -0.08, 0);
+    add(el, cy(0.054, 0.042, 0.03, 10), C.obsidian, 0, -0.145, 0);
+    add(el, tor(0.054, 0.005, Math.PI * 2, 12), C.gold, 0, -0.16, 0, Math.PI / 2);
+    add(el, sph(0.04, 10, 8), C.obsidian, 0, 0, -0.01).scale.set(1, 1, 1.1);
+    add(el, cone(0.012, 0.045, 5), C.gold, 0, 0, -0.05, -Math.PI / 2);
+  }
+  for (const kn of [j.knL, j.knR]) {
+    add(kn, sph(0.042, 10, 8), C.obsidian, 0, 0, 0.02).scale.set(1, 1.1, 0.9);
+    add(kn, tor(0.03, 0.005, Math.PI * 2, 12), C.gold, 0, 0, 0.055);
   }
   add(j.hips, lathe('vskirt', [[0, -0.2], [0.13, -0.2], [0.115, -0.06], [0.085, 0.02], [0, 0.03]], 14), armor);
-  // tattered burgundy cape
+  // sword belt with a gold buckle, and tassets hanging over the skirt
+  add(j.hips, tor(0.1, 0.013, Math.PI * 2, 18), C.darkLeather, 0, 0.015, 0, Math.PI / 2);
+  add(j.hips, bx(0.04, 0.035, 0.012), C.gold, 0, 0.015, 0.105);
+  for (let i = 0; i < 4; i++) {
+    const a = (i - 1.5) * 0.55;
+    const ts = joint(j.hips, Math.sin(a) * 0.11, -0.005, Math.cos(a) * 0.11);
+    ts.rotation.set(0.18, a, 0);
+    add(ts, bx(0.075, 0.12, 0.012), C.obsidian, 0, -0.06, 0);
+    add(ts, bx(0.077, 0.008, 0.014), C.gold, 0, -0.118, 0);
+  }
+  // tattered burgundy cape, pinned with gold clasps joined by a chain
   const cape = joint(j.spine, 0, 0.29, -0.04);
   add(cape, cloakGeo('varkhul', 0.12, 0.24, 0.58, Math.PI * 1.1, 0.07), C.burgundy);
-  // head: helm with glowing eyes and horned crown
+  for (const s of [-1, 1]) add(j.spine, cy(0.022, 0.022, 0.012, 12), C.gold, s * 0.085, 0.285, 0.07, Math.PI / 2 - 0.3);
+  add(j.spine, tor(0.09, 0.004, Math.PI * 0.6, 10), C.gold, 0, 0.32, 0.03, 0, 0, Math.PI * 1.2);
+  // head: great helm with a visor slit, nose ridge and cheek plates, sweeping horns and a crown
   const h = joint(j.neck, 0, 0.11, 0);
   add(h, cy(0.068, 0.074, 0.12, 14), armor);
-  add(h, G('vdome', () => new THREE.SphereGeometry(0.068, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), armor, 0, 0.06, 0);
-  for (const s of [-1, 1]) add(h, bx(0.025, 0.01, 0.01), C.emberGlow, s * 0.025, 0.01, 0.07);
+  add(h, G('vdome', () => new THREE.SphereGeometry(0.068, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), C.obsidian, 0, 0.06, 0);
+  add(h, G('vface', () => new THREE.CylinderGeometry(0.076, 0.08, 0.125, 14, 1, true, -Math.PI / 2.4, Math.PI / 1.2)), C.obsidian, 0, -0.002, 0);
+  for (const s of [-1, 1]) add(h, bx(0.028, 0.009, 0.01), C.emberGlow, s * 0.026, 0.012, 0.077);
+  add(h, bx(0.012, 0.07, 0.012), C.gold, 0, -0.01, 0.082);
+  for (const y of [-0.025, -0.04]) add(h, bx(0.05, 0.004, 0.004), C.emberGlow, 0, y, 0.08);
   add(h, tor(0.074, 0.01, Math.PI * 2, 16), C.gold, 0, 0.06, 0, Math.PI / 2);
   for (const s of [-1, 1]) {
     const horn = joint(h, s * 0.06, 0.07, 0);
-    add(horn, tor(0.07, 0.012, Math.PI * 0.6, 10), C.dark, 0, 0, 0, 0, s > 0 ? 0 : Math.PI, 0.2);
+    add(horn, tor(0.085, 0.016, Math.PI * 0.45, 10), C.dark, 0, 0, 0, 0, s > 0 ? 0 : Math.PI, 0.2);
+    add(horn, tor(0.085, 0.01, Math.PI * 0.62, 10), C.dark, 0, 0, 0, 0, s > 0 ? 0 : Math.PI, 0.2);
+    add(horn, tor(0.086, 0.017, Math.PI * 0.08, 6), C.gold, 0, 0, 0, 0, s > 0 ? 0 : Math.PI, 0.2);
   }
   for (let i = 0; i < 5; i++) add(h, cone(0.012, 0.06 + (i === 2 ? 0.04 : 0), 5), C.gold, (i - 2) * 0.028, 0.12, 0.02);
-  // greatsword with ember edge, held two-handed in the right
+  add(h, sph(0.012, 8, 6), C.emberGlow, 0, 0.115, 0.035);
+  // greatsword: fullered obsidian blade with an ember edge and runes, swept quillons, wrapped grip
   const gs = joint(j.handR, 0, -0.03, 0.02);
   gs.rotation.x = Math.PI / 2 - 0.5;
   add(gs, extrude('vblade', [[-0.035, 0], [0.035, 0], [0.03, 0.46], [0, 0.52], [-0.03, 0.46]], 0.014, 0.003), C.obsidian, 0, 0.08, 0);
   add(gs, extrude('vedge', [[-0.008, 0], [0.008, 0], [0.006, 0.44], [0, 0.5], [-0.006, 0.44]], 0.02, 0), C.emberGlow, 0, 0.09, 0);
-  add(gs, bx(0.16, 0.03, 0.04), C.gold, 0, 0.08, 0);
+  add(gs, bx(0.08, 0.035, 0.045), C.gold, 0, 0.08, 0);
+  for (const s of [-1, 1]) add(gs, cone(0.016, 0.08, 6), C.gold, s * 0.075, 0.065, 0, 0, 0, s * (Math.PI / 2 + 0.5));
+  add(gs, sph(0.014, 8, 6), C.emberGlow, 0, 0.085, 0.024);
   add(gs, cy(0.016, 0.016, 0.14, 6), C.darkLeather, 0, 0.01, 0);
+  for (let i = 0; i < 4; i++) add(gs, tor(0.017, 0.004, Math.PI * 2, 8), C.gold, 0, -0.045 + i * 0.03, 0, Math.PI / 2);
   add(gs, sph(0.026, 8, 6), C.emberGlow, 0, -0.065, 0);
+  add(gs, tor(0.027, 0.006, Math.PI * 2, 10), C.gold, 0, -0.065, 0);
   const muzzle = joint(gs, 0, 0.45, 0);
   const extras = [(dt: number, t: number, a: AnimState) => {
     cape.rotation.x = -0.15 - a.moving * 0.25 + Math.sin(t * 1.2) * 0.05;
