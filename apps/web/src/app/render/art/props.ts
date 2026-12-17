@@ -623,7 +623,8 @@ function brazier(opts: PropOptions): Prop {
     b.root.add(lump);
   }
   addFlames(b, b.root, 0.84, 0.58, 3);
-  addFlickerLight(b, 0xff9a4a, 9, 6.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
+  // A pool of warm light around the bowl, not a room flood: the chapter's cool key light must survive in boss halls.
+  addFlickerLight(b, 0xff9a4a, 5.4, 4.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
   const ph = r() * 10;
   b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = 2 + 0.35 * Math.sin(t * 7 + ph) + 0.2 * Math.sin(t * 17.3); });
   bake(b.root);

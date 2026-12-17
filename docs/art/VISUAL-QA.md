@@ -66,7 +66,12 @@ Abiertos, por orden de impacto:
    - El basalto se oscurece un 20 %.
    - Los cauces de las esquinas eran guiones naranjas cortados por travesaños. Ahora son un canal hundido y continuo de agua turquesa oscura entre bordes de óxido.
    - Hornos y antorchas siguen siendo los acentos cálidos.
-2. **Los braseros queman el bloom en las salas del jefe (alta).** Hay que subir el umbral del bloom y bajar su intensidad y alcance. El halo de Maelis también se quema.
+2. ~~**Los braseros queman el bloom en las salas del jefe (alta).**~~ **Corregido:**
+   - La luz de cada brasero baja de 9 a 5,4 de intensidad y de 6,5 a 4,5 casillas de alcance.
+   - El resplandor sube su umbral de 1,05 a 1,35, con algo menos de fuerza y de radio.
+   - Las salas del jefe de la Cripta y las Forjas pasan de naranja de pared a pared a piedra neutra con charcos cálidos alrededor de cada brasero.
+   - Las brasas, las llamas y la magia siguen brillando.
+   - El halo de Maelis se quema menos. Está en su GLB y no se ha tocado.
 3. **El mármol del Santuario lleva el violeta en el material (media).** Debería ser gris frío, con el violeta en la luz y las sombras hacia la obsidiana.
 4. **Los muros interiores y los rosetones tapan casillas en la vista de mapa (media).** El recorte solo baja el perímetro.
 5. **Los enemigos se pierden a distancia de mapa (media).** Necesitan luz de contorno o un aro burdeos en la peana.
