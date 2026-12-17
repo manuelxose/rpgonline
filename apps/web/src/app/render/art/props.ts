@@ -13,7 +13,7 @@ import {
 } from './materials';
 import { flameSprite, glyphTexture, paintGrain, softSprite } from './textures';
 import { masonry, type Family } from './stone';
-import { bake } from './bake';
+import { bake, live } from './bake';
 import { Tweener, ease } from './tween';
 
 // ---------------------------------------------------------------- shared helpers
@@ -514,21 +514,57 @@ function statue(opts: PropOptions): Prop {
 
 function brazier(opts: PropOptions): Prop {
   const b = base('brazier', opts);
-  const iron = getIronMaterial();
+  const f = famOf(opts);
+  const iron = blackIron(), brass = getBrassMaterial(), light = carved(f), dark = carved(f, true);
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  // octagonal stone plinth with spilled ash
+  b.root.add(mesh(cyl(0.3, 0.32, 0.06, 8), dark, 0, 0.03, 0));
+  b.root.add(mesh(cyl(0.2, 0.24, 0.05, 8), dark, 0, 0.085, 0));
+  b.root.add(mesh(cyl(0.12, 0.14, 0.03, 8), light, 0, 0.125, 0));
+  const ash = cachedMat('ash', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x3a3532, roughness: 1 }));
+  for (const [x, z, s] of [[0.27, 0.1, 0.09], [-0.18, 0.26, 0.06], [0.05, -0.3, 0.05]] as const) put(b.root, mesh(geo('ashpile', () => new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2)), ash, x, 0, z)).scale.set(s, s * 0.25, s * 0.8);
+  // central column with collars, splayed tripod with claw feet, a mid ring tying the legs
+  b.root.add(mesh(cyl(0.03, 0.04, 0.6, 8), iron, 0, 0.41, 0));
+  for (const y of [0.16, 0.42, 0.66]) b.root.add(mesh(geo('bcollar', () => new THREE.TorusGeometry(0.042, 0.012, 6, 12).rotateX(Math.PI / 2)), brass, 0, y, 0));
   for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2;
-    const leg = mesh(cyl(0.025, 0.03, 0.78, 6), iron, Math.cos(a) * 0.17, 0.36, Math.sin(a) * 0.17);
-    leg.rotation.z = Math.cos(a) * 0.28; leg.rotation.x = -Math.sin(a) * 0.28;
-    b.root.add(leg);
-    b.root.add(mesh(geo('foot', () => new THREE.SphereGeometry(0.04, 6, 5)), iron, Math.cos(a) * 0.28, 0.03, Math.sin(a) * 0.28));
+    const a = (i / 3) * Math.PI * 2 + 0.5, c = Math.cos(a), s = Math.sin(a);
+    const foot = V(c * 0.29, 0.09, s * 0.29), knee = V(c * 0.2, 0.42, s * 0.2), top = V(c * 0.2, 0.7, s * 0.2);
+    b.root.add(strut(foot, knee, 0.016, iron), strut(knee, top, 0.014, iron), strut(V(c * 0.04, 0.42, s * 0.04), knee, 0.01, iron));
+    b.root.add(mesh(geo('bclaw', () => new THREE.SphereGeometry(0.03, 8, 6)), iron, foot.x, foot.y, foot.z));
+    for (const d of [-0.35, 0, 0.35]) {
+      const t = mesh(geo('btalon', () => new THREE.ConeGeometry(0.01, 0.05, 5)), iron, foot.x + Math.cos(a + d) * 0.03, 0.075, foot.z + Math.sin(a + d) * 0.03);
+      t.rotation.set(Math.sin(a + d) * 1.2, 0, -Math.cos(a + d) * 1.2);
+      b.root.add(t);
+    }
   }
-  b.root.add(mesh(geo('ring2', () => new THREE.TorusGeometry(0.16, 0.015, 5, 16).rotateX(Math.PI / 2)), iron, 0, 0.35, 0));
-  const bowl = [new THREE.Vector2(0.02, 0), new THREE.Vector2(0.18, 0.04), new THREE.Vector2(0.27, 0.14), new THREE.Vector2(0.3, 0.2), new THREE.Vector2(0.27, 0.2), new THREE.Vector2(0.2, 0.1), new THREE.Vector2(0.02, 0.07)];
-  b.root.add(mesh(geo('bowl', () => new THREE.LatheGeometry(bowl, 18)), iron, 0, 0.7, 0));
-  const coals = mesh(geo('coals', () => new THREE.SphereGeometry(0.22, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1)), emissiveMat(0xff6a1a, 2.2), 0, 0.8, 0, false);
-  b.root.add(coals);
-  addFlames(b, b.root, 0.82, 0.55, 3);
+  b.root.add(mesh(geo('bring', () => new THREE.TorusGeometry(0.2, 0.01, 5, 24).rotateX(Math.PI / 2)), iron, 0, 0.42, 0));
+  // deep bowl with a rolled lip, rivets and a crown of spikes
+  const bowl = [new V2(0.02, 0), new V2(0.14, 0.02), new V2(0.24, 0.09), new V2(0.29, 0.18), new V2(0.3, 0.2), new V2(0.28, 0.2), new V2(0.22, 0.11), new V2(0.02, 0.07)];
+  b.root.add(mesh(geo('bowl2', () => new THREE.LatheGeometry(bowl, 20)), iron, 0, 0.7, 0));
+  b.root.add(mesh(geo('blip', () => new THREE.TorusGeometry(0.295, 0.014, 6, 28).rotateX(Math.PI / 2)), brass, 0, 0.9, 0));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const sp = mesh(geo('bspike', () => new THREE.ConeGeometry(0.018, 0.09, 5)), iron, Math.cos(a) * 0.3, 0.94, Math.sin(a) * 0.3);
+    sp.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+    b.root.add(sp);
+    b.root.add(mesh(geo('brivet', () => new THREE.SphereGeometry(0.012, 5, 4)), brass, Math.cos(a + 0.4) * 0.262, 0.83, Math.sin(a + 0.4) * 0.262));
+  }
+  // heaped coals: charred lumps over a glowing bed that breathes with the flames
+  const glow = emissiveMat(0xff6a1a, 2.2);
+  b.root.add(mesh(geo('coals', () => new THREE.SphereGeometry(0.22, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1)), glow, 0, 0.8, 0, false));
+  const char = cachedMat('char', () => new THREE.MeshStandardMaterial({ color: 0x1c1512, roughness: 1, emissive: 0x501a06, emissiveIntensity: 0.6 }));
+  const r = rng(opts.seed ?? 5);
+  for (let i = 0; i < 9; i++) {
+    const a = r() * Math.PI * 2, d = 0.04 + r() * 0.15;
+    const lump = mesh(geo('coal', () => new THREE.DodecahedronGeometry(0.035, 0)), i % 3 ? char : glow, Math.cos(a) * d, 0.84 + (0.17 - d) * 0.3, Math.sin(a) * d, false);
+    lump.rotation.set(r() * 3, r() * 3, r() * 3);
+    b.root.add(lump);
+  }
+  addFlames(b, b.root, 0.84, 0.58, 3);
   addFlickerLight(b, 0xff9a4a, 9, 6.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
+  const ph = r() * 10;
+  b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = 2 + 0.35 * Math.sin(t * 7 + ph) + 0.2 * Math.sin(t * 17.3); });
+  bake(b.root);
   return finish('brazier', b);
 }
 
@@ -618,35 +654,71 @@ function seal(opts: PropOptions): Prop {
 
 function shrine(opts: PropOptions): Prop {
   const b = base('shrine', opts);
-  const stone = getPlainStone(0x8f897e);
-  b.root.add(mesh(box(0.7, 0.12, 0.5), stone, 0, 0.06, 0));
-  b.root.add(mesh(box(0.56, 0.4, 0.38), stone, 0, 0.32, 0));
-  b.root.add(mesh(box(0.66, 0.06, 0.46), getBrassMaterial(), 0, 0.55, 0));
+  const f = famOf(opts);
+  const light = carved(f), dark = carved(f, true), brass = getBrassMaterial(), cut = groove();
+  // stepped altar: two grades, a die with corner colonnettes and a brass sun, an overhanging mensa
+  b.root.add(mesh(box(0.84, 0.06, 0.62), dark, 0, 0.03, 0));
+  b.root.add(mesh(box(0.74, 0.06, 0.52), light, 0, 0.09, 0));
+  b.root.add(mesh(box(0.58, 0.36, 0.38), light, 0, 0.3, 0));
+  for (const x of [-1, 1]) for (const z of [-1, 1]) b.root.add(mesh(cyl(0.026, 0.026, 0.36, 8), dark, x * 0.29, 0.3, z * 0.19));
+  b.root.add(mesh(box(0.68, 0.05, 0.46), dark, 0, 0.505, 0));
+  b.root.add(mesh(geo('altarsun', () => new THREE.CylinderGeometry(0.06, 0.06, 0.012, 20).rotateX(Math.PI / 2)), brass, 0, 0.3, 0.196));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const ray = mesh(box(0.016, 0.07, 0.008), brass, Math.sin(a) * 0.095, 0.3 + Math.cos(a) * 0.095, 0.196);
+    ray.rotation.z = -a;
+    b.root.add(ray);
+  }
+  for (const y of [0.16, 0.13]) b.root.add(mesh(box(0.3, 0.007, 0.004), cut, 0, y, 0.192));
+  // altar cloth hanging over the front edge
+  const cloth = cachedMat('altarcloth', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x6a1f2a, roughness: 0.95 }));
+  b.root.add(mesh(box(0.26, 0.008, 0.47), cloth, 0, 0.534, 0));
+  b.root.add(mesh(box(0.26, 0.17, 0.008), cloth, 0, 0.45, 0.236));
+  b.root.add(mesh(box(0.27, 0.014, 0.012), brass, 0, 0.37, 0.238));
+  // candles at the corners, wax dripping down the stone
+  const wax = cachedMat('wax', () => new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.6, emissive: 0x3a2a10, emissiveIntensity: 0.25 }));
+  for (const [x, z, h] of [[-0.27, 0.15, 0.12], [-0.2, 0.17, 0.08], [0.26, 0.14, 0.1], [0.27, -0.12, 0.14]] as const) {
+    b.root.add(mesh(cyl(0.018, 0.02, h, 8), wax, x, 0.53 + h / 2, z));
+    b.root.add(mesh(cyl(0.022, 0.026, 0.012, 8), wax, x, 0.536, z));
+    const fl = flame(0.07);
+    fl.position.set(x, 0.53 + h + 0.03, z);
+    b.root.add(fl);
+  }
+  // reliquary: a brass cradle of three claws holding the floating crystal
+  b.root.add(mesh(cyl(0.05, 0.07, 0.05, 10), brass, 0, 0.555, 0));
+  b.root.add(mesh(cyl(0.014, 0.014, 0.1, 6), brass, 0, 0.63, 0));
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    b.root.add(strut(new THREE.Vector3(0, 0.68, 0), new THREE.Vector3(Math.cos(a) * 0.08, 0.76, Math.sin(a) * 0.08), 0.008, brass));
+  }
   const crystalMat = new THREE.MeshStandardMaterial({ color: 0x7fe0b0, emissive: 0x3fbf85, emissiveIntensity: 1.6, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.9 });
-  const crystal = mesh(geo('crys', () => new THREE.OctahedronGeometry(0.14, 0).scale(1, 1.8, 1)), crystalMat, 0, 0.86, 0, false);
+  const crystal = live(mesh(geo('crys', () => new THREE.OctahedronGeometry(0.14, 0).scale(1, 1.8, 1)), crystalMat, 0, 0.98, 0, false));
+  crystal.scale.setScalar(0.75);
   b.root.add(crystal);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.4;
-    const s = mesh(geo('crys2', () => new THREE.OctahedronGeometry(0.06, 0).scale(1, 1.8, 1)), crystalMat, Math.cos(a) * 0.15, 0.64, Math.sin(a) * 0.1, false);
+    const s = mesh(geo('crys2', () => new THREE.OctahedronGeometry(0.05, 0).scale(1, 1.8, 1)), crystalMat, Math.cos(a) * 0.12, 0.6, Math.sin(a) * 0.08, false);
     s.rotation.z = Math.cos(a) * 0.4;
     b.root.add(s);
   }
-  const light = new THREE.PointLight(0x6fe0a8, opts.quality === 'low' ? 0 : 2.5, 3.5, 2);
-  light.position.y = 0.9;
-  b.root.add(light);
-  b.lights.push(light);
+  const glowLight = new THREE.PointLight(0x6fe0a8, opts.quality === 'low' ? 0 : 2.5, 3.5, 2);
+  const lit = glowLight.intensity;
+  glowLight.position.y = 1.0;
+  b.root.add(glowLight);
+  b.lights.push(glowLight);
+  bake(b.root);
   let used = false;
   b.onUpdate.push((dt, t) => {
     crystal.rotation.y += dt * 0.6;
-    crystal.position.y = 0.86 + Math.sin(t * 1.3) * 0.03;
+    crystal.position.y = 0.98 + Math.sin(t * 1.3) * 0.03;
     crystalMat.emissiveIntensity = used ? 0.15 : 1.4 + 0.4 * Math.sin(t * 2.3);
   });
   b.setState = (s, animate) => {
     used = s === 'used';
-    const to = used ? 0 : light.intensity;
-    if (!animate) { light.intensity = to; return Promise.resolve(); }
-    const from = light.intensity;
-    return b.tw.run(1.0, (k) => { light.intensity = from + (to - from) * k; });
+    const to = used ? 0 : lit;
+    if (!animate) { glowLight.intensity = to; return Promise.resolve(); }
+    const from = glowLight.intensity;
+    return b.tw.run(1.0, (k) => { glowLight.intensity = from + (to - from) * k; });
   };
   return finish('shrine', b);
 }

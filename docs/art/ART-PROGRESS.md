@@ -20,10 +20,11 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 - **Enemigos (M03B-08):** esqueleto anatómico (pelvis, costillas, vértebras, huesos largos) y calavera con mandíbula articulada. Guardia con media coraza y escudo de tablas, arquero con capucha raída, cultista con máscara de hueso y velas. Brannoc con mandil curvo, bandolera incandescente y yelmo remachado; Seradyn con capucha abierta, rostro vacío, mangas acampanadas y runas.
 
 - **Props (M03B-05):** puertas y rejas en portal ojival de sillería de la propia mazmorra, con arquivolta, impostas, clave con sol de latón y umbral. Hoja de tablones con juntas, bisagras de banda, mirilla enrejada y aldabas; rastrillo con barrotes que siguen el arco. Cofre de tablones con escuadras de hierro, asas y cerradura. Sarcófago con arquería de plañideras, escudos y yacente con espada y león. Estatua de guardián encapuchado con túnica plisada y espadón. La piedra tallada sigue la familia de cada mazmorra (`PropOptions.family`). El estudio incluye una pestaña Props con sus estados.
+- **Braseros y altares (M03B-05):** brasero sobre peana octogonal, con columna de collarines de latón, trípode con garras, cuenco con labio y corona de púas, brasas carbonizadas con lecho que late con la llama y ceniza derramada. Altar con dos gradas, columnillas, sol de latón en relieve, paño burdeos, velas encendidas y un relicario de garras que sostiene el cristal flotante. Corregido: el altar no recuperaba la luz al volver a `ready`.
 
 ## Pendiente prioritario
 
-1. Braseros, tronos, sellos y altares al mismo nivel.
+1. Tronos, sellos, palancas, barriles y escombros al mismo nivel.
 2. Varkhul y bruto: segunda pasada de detalle.
 3. M03B-12: luces de antorcha con sombras suaves en Ultra y bruma por sala.
 4. M03B-13 a M03B-19: sin revisar en esta sesión. Mantienen el estado que dejó la sesión anterior.
