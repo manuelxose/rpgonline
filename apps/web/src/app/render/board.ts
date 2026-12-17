@@ -15,7 +15,7 @@ import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } f
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
-import { createMiniature } from './art/miniatures';
+import { BASE_RADIUS, createMiniature } from './art/miniatures';
 import { createProp } from './art/props';
 import { mergeable } from './art/bake';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -59,6 +59,9 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // Cold silver key on grey marble; violet #a685e5 lives in the sky fill, the warm rim and emissives, shadows sink to obsidian #100e18.
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
+
+const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
+const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true, opacity: 0.85, depthWrite: false });
 
 const WALL_H = 1.25;
 const CUT_H = 0.32;
@@ -742,6 +745,16 @@ export class BoardRenderer {
     mini.root.rotation.y = u.side === 'hero' ? 0.6 + (u.x % 3 - 1) * 0.28 : 0;
     mini.root.userData['unitId'] = u.id;
     mini.root.traverse((o) => (o.userData['unitId'] = u.id));
+    if (u.side === 'enemy') {
+      // Danger burgundy #722634 band just outside the plinth: dark figures on dark stone still read as foes from the map view.
+      const r = BASE_RADIUS[mini.kind] ?? 0.4;
+      // shared per radius and never disposed: a handful of tiny buffers for the whole session
+      const geo = FOE_RINGS.get(r) ?? FOE_RINGS.set(r, new THREE.RingGeometry(r, r * 1.15, 40).rotateX(-Math.PI / 2)).get(r)!;
+      const foe = new THREE.Mesh(geo, FOE_MAT);
+      foe.position.y = 0.014;
+      mini.root.userData['foe'] = foe;
+      mini.root.add(foe);
+    }
     this.scene.add(mini.root);
     const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
     bar.renderOrder = 15;
@@ -1302,6 +1315,8 @@ export class BoardRenderer {
       v.bar.visible = !v.unit.dead && v.mini.root.scale.x > 0.5 &&
         (v.unit.side === 'enemy' || v.unit.hp < v.unit.maxHp || !!v.unit.statuses.length);
       v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.5);
+      const foe = v.mini.root.userData['foe'] as THREE.Object3D | undefined;
+      if (foe) foe.visible = !v.unit.dead;
     }
     for (const p of this.props.values()) {
       p.update(dt, t);

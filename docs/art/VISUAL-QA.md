@@ -85,7 +85,12 @@ Abiertos, por orden de impacto:
    - Con la cámara alejada (distancia de más de 20), cuando su muro está bajado.
 
    En el Santuario, con todo revelado y vista de mapa, se ven 18 de 45 piezas. Las de los muros exteriores del fondo se conservan, y la vista de juego no cambia.
-5. **Los enemigos se pierden a distancia de mapa (media).** Necesitan luz de contorno o un aro burdeos en la peana.
+5. ~~**Los enemigos se pierden a distancia de mapa (media).**~~ **Corregido:**
+   - Cada enemigo vivo lleva, justo fuera de la peana, un aro burdeos de peligro (#722634 aclarado a #b03a4e para que se lea sobre piedra oscura).
+   - El aro mide un 15 % del radio de la peana y se oculta al morir el enemigo.
+   - La geometría se comparte por radio y el material es único, así que no queda memoria al retirar enemigos.
+   - Se descartó la luz de contorno: habría exigido un material por figura.
+   - Comprobado de cerca con los tres jefes y contados los aros en todos los enemigos. No se ha capturado un grupo de esbirros vivos a distancia de mapa.
 6. **Las franjas claras de losas con agujeros atraen la vista** en la entrada de la Cripta y en el Santuario (media).
 7. **La alfombra de la entrada y los círculos del jefe se repiten** con otro color en los tres capítulos (baja).
 
