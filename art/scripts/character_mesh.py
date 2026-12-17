@@ -94,9 +94,12 @@ class Sculpture:
         p = list(map(V,path))
         radii = width if isinstance(width,list) else [width]*len(p)
         rings=[]
-        side = V((1,0,0)) if abs((p[1]-p[0]).normalized().x)<.92 else V((0,0,1))
+        # A horizontal loop needs a vertical reference to avoid collapsing at right angles.
+        side = V((0,1,0)) if all(q.y == p[0].y for q in p) else V((1,0,0))
         for i,(center,r) in enumerate(zip(p,radii,strict=True)):
             tangent = (p[min(i+1,len(p)-1)]-p[max(i-1,0)]).normalized()
+            if abs(side.dot(tangent))>.999:
+                side = tangent.orthogonal().normalized()
             front = side.cross(tangent).normalized()
             side = tangent.cross(front)
             rings.append([center + r*(side*cos(tau*j/n)+front*flat*sin(tau*j/n)) for j in range(n)])

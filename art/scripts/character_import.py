@@ -12,7 +12,9 @@ def check(path, save=False):
     rig, = (obj for obj in bpy.context.scene.objects if obj.type=='ARMATURE')
     assert all(rig.data.bones.get(name) for name in ('Root','Chest','Head','WeaponL','WeaponR'))
     assert len(bpy.data.actions)>=20
-    meshes = [obj for obj in bpy.context.scene.objects if obj.type=='MESH']
+    # Blender adds an unskinned icosphere as the bone widget on import.
+    widgets = {bone.custom_shape for bone in rig.pose.bones}
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type=='MESH' and obj not in widgets]
     assert meshes
     for mesh in meshes:
         assert mesh.find_armature()==rig

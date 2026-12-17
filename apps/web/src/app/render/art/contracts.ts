@@ -46,6 +46,7 @@ export interface Miniature {
   play(anim: OneShotAnim, speed?: number): AnimHandle;
   /** Heroes: lie on the base unconscious (true) or stand (false). */
   setDowned(downed: boolean): void;
+  setLoadout?(gear: import('./loadout').Loadout): void;
   /** Enemies: snap to final dead pose (fallen, faded) without animation. */
   setDead(): void;
   setSelected(selected: boolean, color?: number): void;

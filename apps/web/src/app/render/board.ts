@@ -132,6 +132,13 @@ export class BoardRenderer {
   private yawIndex = 0;
   private yaw = Math.PI / 4;
   private pitch = 0.82;
+  private inspection?: {id:string; yaw:number; distance:number; pitch:number};
+  inspectUnit(id?:string) {
+    const mini=id && this.units.get(id)?.mini;
+    this.inspection=mini && id ? {id, yaw:mini.root.rotation.y+.34, distance:mini.height*2.35, pitch:.23} : undefined;
+    this.keys.clear();
+    this.updateCutaway(true);
+  }
   private dist = 13.3;
   private shakeT = 0;
   private shakeAmp = 0;
@@ -150,15 +157,15 @@ export class BoardRenderer {
   /** Real lights that follow the nearest visible prop emitters; the count never changes, so shaders never recompile. */
   private lightPool: { light: THREE.PointLight; src: THREE.PointLight | null; fade: number; last: number }[] = [];
   private poolTick = 0;
+  /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
+  private composer: EffectComposer | null = null;
 
   constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
     this.map = getMap(mapId);
     this.art = chamberArt(this.map);
-    this.architecture = buildArchitecture(this.map, this.art.pieces);
+    this.architecture = buildArchitecture(this.map, this.art.pieces, opts.graphics?.detailedTextures);
     const q = opts.quality;
     this.propLightBudget = opts.graphics?.dynamicLighting === false ? 0 : q === 'low' ? 3 : q === 'medium' ? 6 : q === 'high' ? 10 : 16;
-  /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
-  private composer: EffectComposer | null = null;
     this.renderer = new THREE.WebGLRenderer({ antialias: opts.graphics?.antialias ?? q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2) * (opts.graphics?.renderScale ?? 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -168,6 +175,14 @@ export class BoardRenderer {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = 'board-canvas';
     container.appendChild(this.renderer.domElement);
+    if (opts.graphics?.bloom) {
+      this.renderer.info.autoReset=false;
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2 });
+      this.composer = new EffectComposer(this.renderer, rt);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.45, 1.05));
+      this.composer.addPass(new OutputPass());
+    }
     const n = this.map.width * this.map.height;
     this.fog = new Uint8Array(n);
     this.rise = new Float32Array(n).fill(1);
@@ -175,13 +190,6 @@ export class BoardRenderer {
     this.wallTarget = new Float32Array(n).fill(1);
     this.fx = new Effects(this.scene, this.camera);
     this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
-    if (opts.graphics?.bloom) {
-      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2 });
-      this.composer = new EffectComposer(this.renderer, rt);
-      this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.45, 1.05));
-      this.composer.addPass(new OutputPass());
-    }
     this.buildEnvironment();
     this.buildBoard();
     this.buildOverlays();
@@ -655,6 +663,7 @@ export class BoardRenderer {
         v.mini.root.position.set(u.x + 0.5, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5);
       }
       v.mini.setDowned(u.downed);
+      if (u.side === 'hero') v.mini.setLoadout?.(u);
       v.unit = u;
       this.updateBar(v);
       this.updateAura(v);
@@ -791,6 +800,15 @@ export class BoardRenderer {
 
   // ================================================================== animation API (presenter)
   hasUnit(id: string) { return this.units.has(id); }
+  /** Launch from the animated palm at the release frame. Stowed pieces return after the flight. */
+  releaseItem(id: string, itemId: string) {
+    const root = this.units.get(id)?.mini.root;
+    const item = root?.getObjectByName('gear:'+itemId);
+    const hand = root?.getObjectByName('HandR');
+    const position = hand?.getWorldPosition(new THREE.Vector3()) ?? this.unitWorld(id,.62);
+    if (item) item.visible = false;
+    return { position, restore: () => { if (item) item.visible = true; } };
+  }
   unitWorld(id: string, yOffset = 0.6): THREE.Vector3 {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
@@ -868,6 +886,7 @@ export class BoardRenderer {
     if (!v) return;
     v.unit = u;
     v.mini.setDowned(u.downed);
+    if (u.side === 'hero') v.mini.setLoadout?.(u);
     this.updateBar(v);
     this.updateAura(v);
   }
@@ -903,6 +922,10 @@ export class BoardRenderer {
   }
 
   // ================================================================== camera
+  saveCamera() {
+    const target={x:this.target.x-.5,y:this.target.z-.5},distance=this.dist;
+    return () => this.focusOn(target,false,distance);
+  }
   focusOn(c: Cell, instant = false, zoom?: number) {
     const to = new THREE.Vector3(c.x + 0.5, 0, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
@@ -929,7 +952,10 @@ export class BoardRenderer {
     setTimeout(() => this.updateCutaway(false), 220);
   }
 
-  zoom(delta: number) { this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta), 6, 30); }
+  zoom(delta: number) {
+    if (this.inspection) this.inspection.distance=THREE.MathUtils.clamp(this.inspection.distance*(1+delta),1.2,9);
+    else this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta), 5, 38);
+  }
 
   pan(dx: number, dz: number) {
     // screen-relative pan on the ground plane
@@ -941,6 +967,17 @@ export class BoardRenderer {
   }
 
   private applyCamera() {
+    const orbit=this.inspection;
+    const mini=orbit && this.units.get(orbit.id)?.mini;
+    if (orbit && mini) {
+      const center=mini.root.position.clone();
+      center.y+=mini.height*.5;
+      this.camera.position.setFromSphericalCoords(orbit.distance, Math.PI/2-orbit.pitch,orbit.yaw).add(center);
+      this.camera.lookAt(center);
+      this.fill.position.copy(this.camera.position);
+      this.fill.target.position.copy(center);
+      return;
+    }
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     this.camera.position.set(
       this.target.x + Math.sin(this.yaw) * cp * this.dist,
@@ -1021,30 +1058,49 @@ export class BoardRenderer {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.sign(e.deltaY) * 0.1); }, { passive: false });
     el.addEventListener('pointerdown', (e) => {
-      if (e.button === 1) { this.dragging = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+      if (this.inspection || e.altKey || e.button === 1) { this.dragging = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); e.preventDefault(); return; }
       this.pointerDown = { x: e.clientX, y: e.clientY, button: e.button };
     });
     el.addEventListener('pointermove', (e) => {
       if (this.dragging) {
         const k = this.dist / 700;
-        this.pan(-(e.clientX - this.dragging.x) * k, (e.clientY - this.dragging.y) * k * 1.3);
+        const dx=e.clientX-this.dragging.x, dy=e.clientY-this.dragging.y;
+        if (this.inspection || e.altKey) {
+          const pitch=THREE.MathUtils.clamp((this.inspection?.pitch ?? this.pitch)+dy*.007,.1,1.54);
+          if (this.inspection) {this.inspection.pitch=pitch;this.inspection.yaw-=dx*.009;}
+          else {
+            this.pitch=pitch;this.yaw-=dx*.009;
+            this.yawIndex=Math.round((this.yaw-Math.PI/4)/(Math.PI/2)); this.updateCutaway(true);
+          }
+        } else this.pan(-dx*k,dy*k*1.3);
         this.dragging = { x: e.clientX, y: e.clientY };
         return;
       }
       this.pickHover(e);
     });
     el.addEventListener('pointerup', (e) => {
-      if (this.dragging && e.button === 1) { this.dragging = null; return; }
+      if (this.dragging) { this.dragging = null; return; }
       const d = this.pointerDown;
       this.pointerDown = null;
       if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
       const c = this.pick(e);
       if (c) this.opts.onClick(c, e.button);
     });
+    el.addEventListener('pointercancel',()=>{this.dragging=null;this.pointerDown=null;});
     el.addEventListener('pointerleave', () => { this.hoverCell = null; this.hoverMesh.visible = false; this.opts.onHover(null); });
     this.keyDown = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       const k = e.key.toLowerCase();
+      if (this.inspection) {
+        if (k==='q' || k==='e') this.inspection.yaw+=k==='q'?-.35:.35;
+        if (k==='+' || k==='=') this.zoom(-.1);
+        if (k==='-') this.zoom(.1);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role=dialog]')) return;
+      if (k==='t') this.pitch=this.pitch>1.45 ? .82 : 1.55;
+      if (k==='o') void this.focusOn({x:(this.map.width-1)/2,y:(this.map.height-1)/2},false,36);
+      if (k==='[' || k===']') this.pitch=THREE.MathUtils.clamp(this.pitch+(k==='['?-.1:.1),.3,1.55);
       // with the board focused, arrows drive the cell cursor (GameComponent) instead of panning
       if (k.startsWith('arrow') && e.target === this.container) return;
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { this.keys.add(k); e.preventDefault(); }
@@ -1060,7 +1116,7 @@ export class BoardRenderer {
   private keyDown!: (e: KeyboardEvent) => void;
   private keyUp!: (e: KeyboardEvent) => void;
 
-  private pick(e: PointerEvent): Cell | null {
+  pick(e: PointerEvent): Cell | null {
     const r = this.renderer.domElement.getBoundingClientRect();
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
@@ -1068,7 +1124,9 @@ export class BoardRenderer {
     const roots = [...this.units.values()].filter((v) => !v.unit.dead).map((v) => v.mini.root);
     const hit = this.raycaster.intersectObjects(roots, true)[0];
     if (hit) {
-      const id = hit.object.userData['unitId'] as string | undefined;
+      let node: THREE.Object3D | null = hit.object;
+      while (node && !node.userData['unitId']) node = node.parent;
+      const id = node?.userData['unitId'] as string | undefined;
       const v = id ? this.units.get(id) : undefined;
       if (v) return { x: v.unit.x, y: v.unit.y };
     }
@@ -1119,6 +1177,8 @@ export class BoardRenderer {
   private resize() {
     const w = this.container.clientWidth || 800, h = this.container.clientHeight || 600;
     this.renderer.setSize(w, h, false);
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer?.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -1165,11 +1225,9 @@ export class BoardRenderer {
       this.water.position.y += (target - this.water.position.y) * Math.min(1, dt * 0.8);
     }
     this.architecture.update(t, this.water?.position.y ?? 0);
-    this.composer?.setPixelRatio(this.renderer.getPixelRatio());
-    this.composer?.setSize(w, h);
     this.fx.update(dt);
     this.applyCamera();
-    if (this.composer) this.composer.render(dt);
+    if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
     else this.renderer.render(this.scene, this.camera);
   };
 
@@ -1221,8 +1279,8 @@ export class BoardRenderer {
     for(const m of [this.floorDry,this.floorWet,this.walls,this.cornice]) (m.material as THREE.Material).dispose();
     this.fx.dispose();
     this.scene.environment?.dispose();
+    this.composer?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
 }
-    this.composer?.dispose();

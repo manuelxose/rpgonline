@@ -2,6 +2,29 @@
 import json
 import struct
 import numpy as np
+from mathutils.bvhtree import BVHTree
+
+
+def bake_crevices(points, normals, faces, colors):
+    """Local occlusion in bind space. Short rays keep independent moving parts readable."""
+    tree = BVHTree.FromPolygons(points.tolist(),[tri for part in faces.values() for tri in part],
+                               all_triangles=True)
+    i = np.arange(30)
+    z = 2*(i+.5)/len(i)-1
+    r = np.sqrt(1-z*z)
+    phi = 2.39996323*i
+    directions = np.stack((r*np.cos(phi), r*np.sin(phi), z),axis=1)
+    rays = directions.tolist()
+    weights = np.maximum(0,normals @ directions.T)
+    origins = (points+.001*normals).tolist()
+    for index,(origin,row) in enumerate(zip(origins,weights)):
+        shade = 0.
+        for j in np.nonzero(row)[0]:
+            dist = tree.ray_cast(origin,rays[j],.14)[3]
+            if dist is not None:
+                shade += row[j]*(1.-dist/.14)
+        value = (1.-.84*shade/row.sum())**1.54
+        colors[index][:3] = [round(component*value) for component in colors[index][:3]]
 
 
 def write_glb(path, vertices, faces, colors, joints, weights, bones, clips, glow):
@@ -38,6 +61,7 @@ def write_glb(path, vertices, faces, colors, joints, weights, bones, clips, glow
     lengths = np.linalg.norm(normals, axis=1)
     assert lengths.min()>0
     normals /= lengths[:,None]
+    bake_crevices(points,normals,faces,colors)
     attributes = dict(POSITION=data(points,'VEC3'), NORMAL=data(normals,'VEC3'),
                       COLOR_0=data(colors,'VEC4','u1',True), JOINTS_0=data(joints,'VEC4','u1'),
                       WEIGHTS_0=data(weights,'VEC4','u1',True))
@@ -82,7 +106,7 @@ def write_glb(path, vertices, faces, colors, joints, weights, bones, clips, glow
     header = json.dumps(document,separators=(',',':')).encode()
     header += b' '*(-len(header)%4)
     path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_bytes(struct.pack('<4sIIII4s',b'glTF',2,28+len(header)+len(binary),len(header),b'JSON')
+    path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,28+len(header)+len(binary),len(header),b'JSON')
                      + header + struct.pack('<I4s',len(binary),b'BIN\0') + binary)
     print(path.stem, len(bones),'joints,',len(clips),'clips,',sum(map(len,faces.values())),
           'triangles,',path.stat().st_size,'bytes',flush=True)

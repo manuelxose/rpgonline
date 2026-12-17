@@ -1,0 +1,127 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Unit } from '@aoth/game-core';
+
+export type Loadout = Pick<Unit, 'equipment' | 'inventory'>;
+const brass = 0xc98d44, gilt = 0xffde87, steel = 0xb8c9dd, leather = 0x683728, black = 0x281a1c;
+type Point = [number,number,number];
+const origin: Point = [0,0,0];
+
+// Keep the sculptor's units and axes. Bake each accessory to one draw on its socket.
+function sculpt(id: string) {
+  const pieces: THREE.BufferGeometry[] = [];
+  function part(g: THREE.BufferGeometry, color: number, at: Point = origin, rotation: Point = origin) {
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rotation)));
+    g.translate(...at);
+    const p = g.getAttribute('position'), rgb = new THREE.Color(color);
+    const paint = new THREE.Float32BufferAttribute(new Float32Array(p.count*3),3);
+    for (let i=0;i<p.count;i++) {
+      const grain = .93 + .07*Math.sin(p.getX(i)*7+p.getY(i)*3+p.getZ(i));
+      paint.setXYZ(i,rgb.r*grain,rgb.g*grain,rgb.b*grain);
+    }
+    g.setAttribute('color',paint);
+    if (!g.index) g.setIndex(Array.from({length:p.count},(_,i)=>i));
+    g.clearGroups();
+    pieces.push(g);
+  }
+  function hoop(r:number,wire:number,z:number,color:number) {
+    part(new THREE.TorusGeometry(r,wire,8,36),color,[0,0,z]);
+  }
+  function cord(points:Point[], r:number, color:number) {
+    const path = new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+    part(new THREE.TubeGeometry(path,points.length*5,r,8),color);
+  }
+  function gem(radius:number, at:Point, color:number) {
+    part(new THREE.OctahedronGeometry(radius).scale(.76,1,.46),color,at);
+  }
+  if (id==='reinforced_shield') {
+    part(new THREE.SphereGeometry(162,32,14).scale(1,1,.23),0x293d55);
+    hoop(154,12,4,brass); hoop(139,3,18,gilt); hoop(57,7,36,brass);
+    part(new THREE.SphereGeometry(45,16,10).scale(1,1,.45),steel,[0,0,37]);
+    for (let i=0;i<16;i++) {
+      const a=i*Math.PI/8;
+      part(new THREE.SphereGeometry(6,8,6),gilt,[154*Math.sin(a),154*Math.cos(a),15]);
+      if (!(i%2)) part(new THREE.OctahedronGeometry(35).scale(.27,1,.16),brass,[95*Math.sin(a),95*Math.cos(a),30],[0,0,-a]);
+    }
+  } else if (id==='iron_sword') {
+    part(new THREE.CylinderGeometry(27,16,395,8).scale(1,1,.58),leather,[0,-198,0]);
+    part(new THREE.CylinderGeometry(17,2,47,8),brass,[0,-414,0]);
+    for (const y of [-346,-106,-40,-14]) part(new THREE.CylinderGeometry(28+y/40,28+y/40,12,12).scale(1,1,.62),brass,[0,y,0]);
+    part(new THREE.CylinderGeometry(13,13,105,14),black,[0,60,0]);
+    for (let i=0;i<8;i++) part(new THREE.TorusGeometry(13,2,5,14),brass,[0,18+12*i,0],[1.45,0,0]);
+    cord([[-83,-12,0],[-45,11,0],[0,13,0],[45,11,0],[83,-12,0]],10,steel);
+    part(new THREE.SphereGeometry(21,12,8),brass,[0,119,0]);
+    gem(16,[0,9,13],0xe73c24);
+  } else if (id==='enchanted_bow') {
+    for (const sign of [-1,1]) {
+      const limb:Point[]=[[0,0,0],[24,96*sign,0],[11,195*sign,0],[-46,286*sign,0],[-38,328*sign,0]];
+      cord(limb,12,0x542e1b);
+      cord(limb.map(([x,y,z]):Point=>[x+9,y,z+6]),4,gilt);
+      cord([[-43,308*sign,0],[-88,100*sign,0],[-88,0,0]],1.8,0xffdda2);
+      gem(27,[-40,314*sign,0],0x64ffe6);
+      for (let i=0;i<3;i++) part(new THREE.CylinderGeometry(16,16,9,12),brass,[14+i*4,sign*(47+i*12),0],[0,0,-sign*.27]);
+    }
+  } else if (id==='sacred_amulet') {
+    cord([[-105,93,-75],[-71,41,-12],[0,10,0],[71,41,-12],[105,93,-75]],4,gilt);
+    hoop(28,6,0,brass); hoop(20,3,2,gilt);
+    gem(24,[0,0,6],0x83efff);
+    gem(13,[0,-40,1],gilt);
+  } else if (id==='arcane_ring') {
+    hoop(16,5,0,gilt);
+    gem(11,[0,17,1],0xb35aff);
+  } else {
+    const tint = id==='antidote' ? 0x15c693 : 0xe82c48;
+    part(new THREE.SphereGeometry(32,16,10).scale(.93,1.14,.86),tint);
+    part(new THREE.CylinderGeometry(13,18,24,12),tint,[0,34,0]);
+    part(new THREE.CylinderGeometry(12,10,14,9),leather,[0,53,0]);
+    for (const y of [26,43]) part(new THREE.CylinderGeometry(19,19,6,14),gilt,[0,y,0]);
+    part(new THREE.CylinderGeometry(31,31,11,16).scale(1,1,.92),leather);
+    gem(10,[0,0,29],brass);
+    part(new THREE.SphereGeometry(4,8,6).scale(1,2,1),0xffeded,[-13,15,21]);
+  }
+  const geometry = mergeGeometries(pieces);
+  pieces.forEach(g=>g.dispose());
+  return geometry;
+}
+
+export class CarriedGear {
+  private key = '';
+  private accessories: THREE.Mesh[] = [];
+  private finish = new THREE.MeshStandardMaterial({vertexColors:true,metalness:.43,roughness:.36});
+  constructor(private root: THREE.Object3D) {}
+
+  update({equipment,inventory}: Loadout) {
+    const {weapon,offhand,trinket} = equipment;
+    const potions = ['healing_potion','antidote'].filter(id=>inventory.includes(id));
+    const key = [weapon,offhand,trinket,...potions].join('/');
+    if (this.key===key) return;
+    this.key = key;
+    this.clear();
+    const scale = (this.root.getObjectByName('Chest')?.position.y || .1474) / 110;
+    const mount = (id:string,socket:string,position:Point,rotation:Point) => {
+      const bone = this.root.getObjectByName(socket);
+      if (!bone) return;
+      const mesh = new THREE.Mesh(sculpt(id),this.finish);
+      mesh.name='gear:'+id;
+      mesh.userData['unitId']=this.root.userData['unitId'];
+      mesh.castShadow=mesh.receiveShadow=true;
+      mesh.position.set(...position).multiplyScalar(scale);
+      mesh.rotation.set(...rotation);
+      mesh.scale.setScalar(scale);
+      this.accessories.push(mesh);
+      bone.add(mesh);
+    };
+    if (weapon==='iron_sword') mount(weapon,'Pelvis',[155,17,2],[.54,-.27,.14]);
+    if (weapon==='enchanted_bow') mount(weapon,'Chest',[0,-50,offhand ? -285 : -237],[-.26,0,.82]);
+    if (offhand==='reinforced_shield') mount(offhand,'Chest',[0,-66,-227],[-.24,Math.PI,0]);
+    if (trinket==='sacred_amulet') mount(trinket,'Chest',[0,18,150],[0,0,0]);
+    if (trinket==='arcane_ring') mount(trinket,'Finger1R',[-3,-4,8],[0,-1.28,0]);
+    potions.forEach((id,i)=>mount(id,'Pelvis',[i ? 96 : -96,-35,146],[.07,i ? .24 : -.24,i ? .13 : -.16]));
+  }
+
+  private clear() {
+    this.accessories.forEach(m=>{m.removeFromParent();m.geometry.dispose();});
+    this.accessories.length=0;
+  }
+  dispose() { this.clear(); this.finish.dispose(); }
+}

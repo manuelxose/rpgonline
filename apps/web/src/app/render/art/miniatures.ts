@@ -5,6 +5,9 @@
  */
 import * as THREE from 'three';
 import { bake, live } from './bake';
+import { Character, loadCharacter } from './character';
+import type { Loadout } from './loadout';
+import { paintModel } from './character-paint';
 import type { AnimHandle, CreateMiniature, Miniature, MiniatureKind, OneShotAnim, Quality } from './contracts';
 import { baseGroundTexture, paintGrain } from './textures';
 
@@ -1225,6 +1228,10 @@ class MiniatureImpl implements Miniature {
   height: number;
   muzzle: THREE.Object3D;
   private b: Built;
+  private plinth: THREE.Group;
+  private character?: Character;
+  private loadout?: Loadout;
+  private disposed = false;
   private loco: 'idle' | 'walk' | 'run' = 'idle';
   private moving = 0;
   private phase = 0;
@@ -1243,6 +1250,7 @@ class MiniatureImpl implements Miniature {
     const radius = BASE_RADIUS[kind];
     const base = buildBase(radius, ['kael', 'sylra', 'eldric', 'maelis'].includes(kind) ? 0xc9a45c : 0x7a5a3a);
     this.root.add(base.group);
+    this.plinth = base.group;
     this.ring = base.ring;
     this.ringMat = base.ring.material as THREE.MeshBasicMaterial;
     this.b = BUILDERS[kind](base.top);
@@ -1262,6 +1270,36 @@ class MiniatureImpl implements Miniature {
     this.root.name = `mini:${kind}`;
     // idle base pose: arms slightly out, weapon arm forward
     this.update(0, 0);
+  }
+
+  async attachCharacter() {
+    try {
+      const asset = await loadCharacter(this.kind,['idle','walk','run',...Object.keys(DUR)]);
+      if (this.disposed) return false;
+      const character = new Character(asset,this.kind,paintModel);
+      this.character = character;
+      this.root.add(this.ring);
+      // Remove only the procedural body and its plinth, not overlays attached by the board.
+      this.b.j.body.removeFromParent();
+      this.plinth.removeFromParent();
+      this.releaseClassic();
+      this.height = character.height;
+      this.muzzle = character.muzzle;
+      character.root.traverse(o=>o.userData['unitId']=this.root.userData['unitId']);
+      if (this.loadout) character.gear.update(this.loadout);
+      this.root.add(character.root);
+      if (this.dead) character.markDead();
+      this.update(0, this.time);
+      return true;
+    } catch (error) {
+      console.warn('Using procedural miniature',this.kind,error);
+      return false;
+    }
+  }
+
+  setLoadout(gear: Loadout) {
+    this.loadout = gear;
+    this.character?.gear.update(gear);
   }
 
   setLocomotion(mode: 'idle' | 'walk' | 'run') { this.loco = mode; }
@@ -1292,6 +1330,7 @@ class MiniatureImpl implements Miniature {
     if (this.shot) this.endShot();
     this.downed = 1;
     this.downedTarget = 1;
+    if (this.character) { this.character.markDead(); return; }
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || o === this.ring) return;
@@ -1314,6 +1353,19 @@ class MiniatureImpl implements Miniature {
 
   update(dt: number, time: number) {
     this.time = time;
+    if (this.character) {
+      const shot = this.shot;
+      if (shot) {
+        shot.t += dt;
+        if (!shot.impactDone && shot.t >= shot.dur * shot.impactAt) {
+          shot.impactDone = true;
+          shot.resolveImpact();
+        }
+      }
+      this.character.update(dt, shot?.name ?? (this.dead || this.downedTarget ? 'fallen' : this.loco), shot);
+      if (shot && shot.t >= shot.dur) this.endShot();
+      return;
+    }
     const j = this.b.j;
     const target = this.loco === 'idle' ? 0 : this.loco === 'walk' ? 1 : 1.4;
     this.moving += (target - this.moving) * Math.min(1, dt * 10);
@@ -1360,7 +1412,11 @@ class MiniatureImpl implements Miniature {
       sh.t += dt;
       const x = Math.min(1, sh.t / sh.dur);
       if (!sh.impactDone && x >= sh.impactAt) { sh.impactDone = true; sh.resolveImpact(); }
-      this.applyShot(sh.name, x, p);
+      const equivalent: Partial<Record<OneShotAnim,OneShotAnim>> = {
+        door:'interact', lever:'interact', chest:'interact', potion:'heal', heavy:'melee', critical:'melee',
+        phase:'roar', entrance:'roar', stagger:'hit', knockback:'hit',
+      };
+      this.applyShot(equivalent[sh.name] ?? sh.name, x, p);
       if (x >= 1) {
         const name = sh.name;
         this.endShot();
@@ -1486,13 +1542,19 @@ class MiniatureImpl implements Miniature {
     void wR;
   }
 
-  dispose() {
-    if (this.shot) this.endShot();
-    this.root.traverse((o) => {
+  private releaseClassic() {
+    this.b.j.body.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh && (m.material as THREE.Material).userData?.['deadCopy']) (m.material as THREE.Material).dispose();
       if (m.isMesh && m.userData['baked']) m.geometry.dispose();
     });
+  }
+
+  dispose() {
+    this.disposed = true;
+    if (this.shot) this.endShot();
+    if (this.character) this.character.dispose();
+    else this.releaseClassic();
     this.ringMat.dispose();
     this.root.removeFromParent();
   }
@@ -1500,8 +1562,6 @@ class MiniatureImpl implements Miniature {
 
 export const createMiniature: CreateMiniature = (kind, opts = {}) => {
   const m = new MiniatureImpl(kind, opts.quality ?? 'medium');
-  // each instance needs its own ring material
-  m.ring.material = (m.ring.material as THREE.Material).clone();
-  (m as unknown as { ringMat: THREE.Material }).ringMat = m.ring.material as THREE.Material;
+  m.root.userData['characterReady'] = opts.version==='classic' ? Promise.resolve(false) : m.attachCharacter();
   return m;
 };

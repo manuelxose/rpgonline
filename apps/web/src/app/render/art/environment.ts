@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { fbm } from './textures';
 import type { GameMap } from '@aoth/game-core';
 
 type Point = [number, number, number];
@@ -12,6 +14,7 @@ const copper = 0xb36343, patina = 0x519692, coal = 0x302937, basalt = 0x696270;
 class Stonework {
   private positions: number[] = [];
   private normals: number[] = [];
+  private uv: number[] = [];
   private colors: number[] = [];
 
   add(g: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rz = 0) {
@@ -23,13 +26,18 @@ class Stonework {
       const k = g.index?.getX(i) ?? i;
       this.positions.push(p.getX(k),p.getY(k),p.getZ(k));
       this.normals.push(n.getX(k),n.getY(k),n.getZ(k));
-      this.colors.push(c.r,c.g,c.b);
+      // Dominant-axis projection keeps the grain at the same scale on every moulding.
+      const ax=Math.abs(n.getX(k)), ay=Math.abs(n.getY(k)), az=Math.abs(n.getZ(k));
+      this.uv.push((ax>az && ax>ay ? p.getZ(k) : p.getX(k))*.92, (ay>ax && ay>az ? p.getZ(k) : p.getY(k))*.92);
+      const ao=.67+.33*THREE.MathUtils.smoothstep(p.getY(k),.035,.52);
+      this.colors.push(c.r*ao,c.g*ao,c.b*ao);
     }
     g.dispose();
   }
 
   block(c: number, x: number, y: number, z: number, w: number, h: number, d: number, a = 0) {
-    this.add(new THREE.BoxGeometry(w,h,d),c,x,y,z,a);
+    const edge=Math.min(w,h,d);
+    this.add(edge>.12 && Math.max(w,h,d)>.3 ? new RoundedBoxGeometry(w,h,d,1,.014) : new THREE.BoxGeometry(w,h,d),c,x,y,z,a);
   }
 
   shaft(c: number, x: number, y: number, z: number, top: number, bottom: number, h: number, sides = 8) {
@@ -54,6 +62,7 @@ class Stonework {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions,3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals,3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.colors,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(this.uv,2));
     const mesh = new THREE.Mesh(g,mat);
     mesh.castShadow = mesh.receiveShadow = !(mat instanceof THREE.MeshBasicMaterial);
     if (side !== undefined) mesh.userData['side'] = side;
@@ -215,11 +224,33 @@ function funerary(a: Stonework, glow: Stonework, x: number, z: number) {
   }
 }
 
-export function buildEnvironment(map: GameMap, pieces: Piece[]) {
+let patinaMap: THREE.DataTexture | undefined;
+function weathering() {
+  if(patinaMap) return patinaMap;
+  const size=256, data=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++) for(let x=0;x<size;x++){
+    const u=x/size,v=y/size;
+    const sediment=fbm(u*6,v*6,6,341);
+    const grain=fbm(u*72,v*72,72,537,2);
+    const vein=Math.abs(fbm(u*5,v*5,5,21)-.5);
+    const shade=THREE.MathUtils.clamp(105+sediment*150+grain*95-(vein<.009?42:0)-(grain<.23?56:0),42,255);
+    data.set([shade,shade,shade,255],4*(x+y*size));
+  }
+  const map=new THREE.DataTexture(data,size,size);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.magFilter=THREE.LinearFilter;
+  map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;
+  map.needsUpdate=true;
+  return patinaMap=map;
+}
+
+export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
   const foundry = map.def.id==='drowned_forges', shrine = map.def.id==='hollow_sanctum';
   // vertex tints are authored bright; the shade sinks them into the textured masonry's value range
   const shade = foundry ? .7 : shrine ? .5 : .32;
-  const solid = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.82, metalness:.12, color:new THREE.Color(shade,shade*.97,shade*.93)});
+  const grain=weathering();
+  const solid = new THREE.MeshStandardMaterial({vertexColors:true,map:grain,bumpMap:detailed?grain:null,bumpScale:.007,roughness:.89,roughnessMap:grain,metalness:.1,color:new THREE.Color(shade,shade*.97,shade*.93)});
   const light = new THREE.MeshBasicMaterial({vertexColors:true});
   const updates: Animation[] = [];
   const stone=foundry?iron:shrine?ivory:0xb5a089, metal=shrine?silver:brass;
@@ -255,7 +286,16 @@ export function buildEnvironment(map: GameMap, pieces: Piece[]) {
         updates.push(t=>crystal.position.y=1.53+.086*Math.sin(1.7*t));
       } else if(span>=2){
         north.block(0x605349,x,.826,-.193,span-.071,1.65,.352);
-        north.block(stone,x,1.703,-.192,span,.13,.424);
+        for(let bay=start;bay<=end;bay++) {
+          north.block(stone,bay+.5,1.703,-.192,.994,.13,.424);
+          for(let j=0;j<4;j++) north.block(stone,bay+.125+j*.25,1.605,.039,.096,.086,.102);
+          for(let course=0;course<6;course++) {
+            const offset=course%2?.28:.5;
+            for(const [a,b] of [[.01,offset],[offset+.009,.99]]) {
+              north.block(0x65594e,bay+(a+b)/2,.136+course*.262,-.031,b-a,.254,.077);
+            }
+          }
+        }
         north.block(metal,x,1.614,-.038,span,.039,.179);
         for(let i=start;i<=end;i++){
           const p=i+.5;
