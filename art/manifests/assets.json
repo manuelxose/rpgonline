@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 49980415,
+  "totalBytes": 49837811,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -4545,14 +4545,14 @@
       "method": "Blender / Python / glTF 2.0",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 681916,
-      "sha256": "53639e9d395b08645591ece2dd78f5331c33204f76eaba8e5dc2ca1168a53c4d",
+      "bytes": 715832,
+      "sha256": "25bbf2cb14ad702f8f96d3be6c6381c3ab43e13b51254343bbc5e5608feebae7",
       "dimensions": [
         1.33599,
-        1.95264,
-        1.24102
+        1.9057,
+        1.19392
       ],
-      "triangles": 23348,
+      "triangles": 24758,
       "textureResolution": null,
       "clips": {
         "idle": 3.65,
@@ -4888,14 +4888,14 @@
       "method": "Blender / Python / glTF 2.0",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 826644,
-      "sha256": "bc4cd68df7e96e2433aa8eb5ba813fbc78fb30cc083cf6d760919167f813e311",
+      "bytes": 685404,
+      "sha256": "5dcf904ebc59379192bb4aa8e441498017981f3b2ee40e596812aa6653e0c9a8",
       "dimensions": [
-        1.19638,
-        2.37825,
+        1.27847,
+        2.55278,
         1.20501
       ],
-      "triangles": 29266,
+      "triangles": 23516,
       "textureResolution": null,
       "clips": {
         "idle": 3.05,
@@ -4926,7 +4926,7 @@
         "revive": 1.0
       },
       "joints": 40,
-      "opposedNormals": 76
+      "opposedNormals": 78
     },
     {
       "id": "assets/models/characters/sylra",
@@ -4986,14 +4986,14 @@
       "method": "Blender / Python / glTF 2.0",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 827832,
-      "sha256": "702e2e6292989bbb92dab5d945ba5481bfba85682f55899baa1197e38019fbe3",
+      "bytes": 792552,
+      "sha256": "0cb6999a10d15e52657e2d1ca079e925ebed4c605f73b77471ad3e6c2033bafb",
       "dimensions": [
-        1.48691,
-        2.28323,
-        1.32624
+        1.4339,
+        2.57479,
+        1.2149
       ],
-      "triangles": 29074,
+      "triangles": 27706,
       "textureResolution": null,
       "clips": {
         "idle": 3.65,
@@ -5024,7 +5024,7 @@
         "revive": 1.0
       },
       "joints": 39,
-      "opposedNormals": 173
+      "opposedNormals": 175
     },
     {
       "id": "assets/music/title",

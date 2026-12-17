@@ -42,6 +42,11 @@ En 768×1024 en vertical, el pergamino se escala por anchura y deja la letra de 
 
 Se revisaron Kael, Sylra, Eldric, Maelis, Varkhul, Brannoc y Seradyn de frente, en primer plano, de espaldas y a distancia de mesa. No hay cruces visibles del equipo con las capas ni las hombreras: la capa cae detrás de las hombreras, y espadas, bastones y el martillo no la atraviesan.
 
-Hallazgo: los tres jefes GLB reutilizan piezas reconocibles de los héroes. Seradyn es Maelis en violeta, con el mismo halo solar, el mismo bastón y la misma trenza. Varkhul lleva el escudo del león y el sol de Kael, y el yelmo de Brannoc comparte forma con el de Kael. A distancia de mesa se leen como recoloreados y no como figuras propias. Además, no coinciden con la descripción de la biblia de arte: Seradyn debería tener capucha abierta y rostro vacío. Los modelos GLB vienen de la otra edición (scripts `character_*`), así que queda anotado para decidir quién lo corrige.
+Hallazgo: los tres jefes GLB reutilizan piezas reconocibles de los héroes. Seradyn es Maelis en violeta, con el mismo halo solar, el mismo bastón y la misma trenza. Varkhul lleva el escudo del león y el sol de Kael, y el yelmo de Brannoc comparte forma con el de Kael. A distancia de mesa se leen como recoloreados y no como figuras propias. Además, no coinciden con la descripción de la biblia de arte: Seradyn debería tener capucha abierta y rostro vacío. **Corregido el mismo día** en `art/scripts/characters.py`. Los tres jefes conservan el esqueleto, las 26 animaciones y las rutas de archivo:
+- **Seradyn:** capucha alta y abierta, con un rostro vacío en el que solo arden los ojos. No lleva trenza, corona ni halo solar; en su lugar, un halo roto de esquirlas oscuras. Lleva mangas acampanadas y un bastón con una esfera oscura entre dos anillos cruzados, que ya no comparte con Eldric.
+- **Varkhul:** yelmo de obsidiana sobre la calavera, con dos cuernos hacia atrás. No lleva escudo: empuña un espadón más largo y ancho con la acanaladura encendida, y tiene fuego vivo en la mano izquierda.
+- **Brannoc:** yelmo de forja de copa plana, con una sola rendija encendida y ala remachada. Lleva mandil de cuero chamuscado, una cadena con gancho que cuelga de la mano izquierda hasta la peana, y martillo sin sol.
+
+Kael, Maelis y Eldric se regeneraron byte a byte idénticos. `validate_assets.py` pasa: pesos, árbol de huesos, clips y triángulos.
 
 Pendiente: valoración artística independiente.
