@@ -1,0 +1,110 @@
+export interface UnitDef {
+  id: string;
+  name: string;
+  title: string;
+  side: 'hero' | 'enemy';
+  role: string;
+  maxHp: number;
+  movement: number;
+  /** Number of steel defense dice. */
+  defense: number;
+  defenseLabel?: string;
+  ap: number;
+  abilities: string[];
+  /** Basic attack used by the "Ataque" button / AI default. */
+  basic: string;
+  color: string;
+  boss?: boolean;
+  /** Bosses: unit summoned by the defensive phase, the periodic call and 'summon' abilities. */
+  summon?: string;
+  /** Bosses: chronicle lines for intro, phase changes and defeat. */
+  bossText?: { intro: string; defensive: string; enraged: string; defeated: string };
+  lore: string;
+}
+
+export const HEROES: Record<string, UnitDef> = {
+  kael: {
+    id: 'kael', name: 'Kael', title: 'El Guardián de Hierro', side: 'hero', role: 'Tanque y combate cuerpo a cuerpo',
+    maxHp: 16, movement: 4, defense: 3, defenseLabel: 'Alta', ap: 2,
+    abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'interception', 'unbreakable'], basic: 'sword_strike',
+    color: '#8c2a34', lore: 'Último centinela de la Orden del Umbral. Su escudo lleva las muescas de cien asedios.',
+  },
+  sylra: {
+    id: 'sylra', name: 'Sylra', title: 'La Cazadora Nocturna', side: 'hero', role: 'Daño a distancia y movilidad',
+    maxHp: 10, movement: 6, defense: 1, defenseLabel: 'Baja', ap: 2,
+    abilities: ['precise_shot', 'double_shot', 'disengage', 'detect_trap', 'rain_of_arrows'], basic: 'precise_shot',
+    color: '#3f6a4a', lore: 'Rastreadora de los bosques de Velmorra. Ninguna sombra le es ajena.',
+  },
+  eldric: {
+    id: 'eldric', name: 'Eldric', title: 'El Sabio de las Brasas', side: 'hero', role: 'Daño en área y control',
+    maxHp: 8, movement: 4, defense: 1, defenseLabel: 'Baja', ap: 2,
+    abilities: ['arcane_bolt', 'fireball', 'frost_nova', 'teleport', 'arcane_cataclysm'], basic: 'arcane_bolt',
+    color: '#3b6fb6', lore: 'Archivista exiliado que aprendió a leer el fuego dormido bajo la piedra.',
+  },
+  maelis: {
+    id: 'maelis', name: 'Maelis', title: 'La Guardiana del Alba', side: 'hero', role: 'Curación y apoyo',
+    maxHp: 12, movement: 4, defense: 2, defenseLabel: 'Media', ap: 2,
+    abilities: ['sacred_strike', 'healing_light', 'divine_shield', 'purification', 'second_dawn'], basic: 'sacred_strike',
+    color: '#d8b46a', lore: 'Portadora de la Reliquia Solar. Donde camina, la ceniza vuelve a ser tierra.',
+  },
+};
+
+export const ENEMIES: Record<string, UnitDef> = {
+  hollow_guard: {
+    id: 'hollow_guard', name: 'Guardia Hueco', title: 'Guerrero esquelético', side: 'enemy', role: 'Cuerpo a cuerpo',
+    maxHp: 4, movement: 4, defense: 1, ap: 1, abilities: ['rusty_blade'], basic: 'rusty_blade', color: '#bfb49a',
+    lore: 'Huesos atados por juramentos rotos. Avanzan hacia el más débil.',
+  },
+  grave_archer: {
+    id: 'grave_archer', name: 'Arquero de Tumba', title: 'Tirador esquelético', side: 'enemy', role: 'A distancia',
+    maxHp: 3, movement: 4, defense: 1, ap: 1, abilities: ['bone_arrow'], basic: 'bone_arrow', color: '#9a8f7a',
+    lore: 'Busca cobertura y mantiene la distancia.',
+  },
+  ashen_cultist: {
+    id: 'ashen_cultist', name: 'Cultista Ceniciento', title: 'Hechicero del culto', side: 'enemy', role: 'Lanzador de maleficios',
+    maxHp: 4, movement: 4, defense: 1, ap: 1, abilities: ['ash_hex', 'ember_curse', 'dark_mending'], basic: 'ash_hex', color: '#6e1f2a',
+    lore: 'Siervo de Varkhul. Maldice a los héroes y remienda a sus aliados.',
+  },
+  crypt_brute: {
+    id: 'crypt_brute', name: 'Bruto de la Cripta', title: 'Coloso no muerto', side: 'enemy', role: 'Pesado, ataques en área',
+    maxHp: 9, movement: 3, defense: 2, ap: 1, abilities: ['crushing_maul', 'sweeping_blow'], basic: 'crushing_maul', color: '#5a5048',
+    lore: 'Cosido con huesos de muchos. Golpea hasta que nada queda en pie.',
+  },
+  varkhul: {
+    id: 'varkhul', name: 'Varkhul', title: 'Señor de las Cenizas', side: 'enemy', role: 'Jefe final',
+    maxHp: 26, movement: 3, defense: 2, ap: 1, abilities: ['ash_blade', 'ash_eruption', 'summon_hollow'], basic: 'ash_blade', color: '#d86a2a',
+    boss: true, summon: 'hollow_guard', lore: 'Rey caído que ardió sin consumirse. Su trono es la cripta entera.',
+    bossText: {
+      intro: 'Del trono roto se alza VARKHUL, SEÑOR DE LAS CENIZAS.',
+      defensive: 'Varkhul se envuelve en una coraza de ceniza y llama a sus huecos.',
+      enraged: '¡Varkhul entra en cólera! Actúa dos veces por ronda y golpea con más fuerza.',
+      defeated: 'Varkhul, Señor de las Cenizas, se derrumba. La cripta queda en silencio.',
+    },
+  },
+  brannoc: {
+    id: 'brannoc', name: 'Brannoc', title: 'El Herrero de Cadenas', side: 'enemy', role: 'Jefe de las Forjas',
+    maxHp: 38, movement: 3, defense: 2, ap: 1, abilities: ['chain_lash', 'molten_pour', 'summon_hollow'], basic: 'chain_lash', color: '#c8782a',
+    boss: true, summon: 'hollow_guard', lore: 'Forjó las cadenas que atan a los huecos. Ahora se las ciñe a sí mismo.',
+    bossText: {
+      intro: 'Entre chispas y vapor se yergue BRANNOC, EL HERRERO DE CADENAS.',
+      defensive: 'Brannoc se cubre de hierro al rojo y golpea el yunque: los huecos acuden.',
+      enraged: '¡Brannoc suelta todas sus cadenas! Actúa dos veces por ronda.',
+      defeated: 'Brannoc cae sobre su propio yunque. Las forjas se apagan una a una.',
+    },
+  },
+  seradyn: {
+    id: 'seradyn', name: 'Seradyn', title: 'La Voz del Vacío', side: 'enemy', role: 'Jefe final de la campaña',
+    maxHp: 44, movement: 4, defense: 3, ap: 1, abilities: ['void_lance', 'void_collapse', 'summon_acolytes'], basic: 'void_lance', color: '#7a5ac8',
+    boss: true, summon: 'ashen_cultist', lore: 'Fue la primera en escuchar al vacío. Ahora es lo único que habla por él.',
+    bossText: {
+      intro: 'El silencio se rompe: SERADYN, LA VOZ DEL VACÍO, pronuncia vuestros nombres.',
+      defensive: 'Seradyn se envuelve en un velo de sombra y llama a su coro.',
+      enraged: '¡La voz de Seradyn se quiebra en mil ecos! Actúa dos veces por ronda.',
+      defeated: 'La voz se apaga. Por primera vez en siglos, el santuario está en paz.',
+    },
+  },
+};
+
+export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
+export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
+export type HeroId = (typeof HERO_IDS)[number];

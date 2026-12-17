@@ -1,0 +1,169 @@
+import type { Cell, Unit } from './types';
+import { ABILITIES, type AbilityDef } from './content/abilities';
+import { chebyshev, isWalkable } from './map';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
+import { expectedAttack, expectedShields } from './dice';
+import { attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
+import {
+  type Ctx, addStatus, areaCells, coverBetween, enemies, heal, heroes, name, pushLog, resolveAttack, summon, unitAt,
+} from './engine';
+import { ref } from './i18n';
+import { cellCost } from './map';
+
+interface Option {
+  score: number;
+  cell: Cell & { cost: number };
+  ability: AbilityDef;
+  target?: Unit;
+  center?: Cell;
+  why: string;
+}
+
+/**
+ * Transparent utility AI: enumerates (destination, ability, target) triples that obey the
+ * same movement/range/LOS rules as heroes, scores each, and executes the best one.
+ * Falls back to approaching the most attractive hero along an A* path.
+ */
+export function runEnemyTurn(ctx: Ctx, e: Unit): void {
+  const { s, map } = ctx;
+  const def = unitDef(e);
+  const targets = heroes(s).filter((h) => !h.downed);
+  if (!targets.length) return;
+  const frozen = !!hasStatus(e, 'frozen');
+  const budget = frozen ? 0 : movementOf(e, s);
+  const reach = computeReach(s, map, e, budget);
+  const cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach)];
+  const options: Option[] = [];
+
+  for (const abId of def.abilities) {
+    const a = ABILITIES[abId];
+    if ((e.cooldowns[a.id] ?? 0) > 0) continue;
+    const dice = attackDiceOf(e, a, s);
+    const ranged = a.range > 1;
+    if (a.targeting === 'enemy') {
+      for (const c of cells) {
+        const adjacentHeroes = targets.filter((h) => chebyshev(h, c) <= 1).length;
+        for (const t of targets) {
+          if (chebyshev(c, t) > a.range) continue;
+          if (a.los && !hasLineOfSight(s, map, c, t)) continue;
+          const cover = a.style !== 'melee' && coverBetween(s, map, c, t);
+          const exp = Math.max(0.3, expectedAttack(dice) - expectedShields(defenseDiceOf(t) + (cover ? 1 : 0)));
+          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost;
+          const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
+          if (exp >= t.hp) why.push('puede rematar');
+          if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
+          if (ranged) {
+            const selfCover = coverBetween(s, map, t, c);
+            if (selfCover) { score += 3; why.push('cobertura'); }
+            if (adjacentHeroes) { score -= 4; why.push('trabado'); }
+            score += Math.min(chebyshev(c, t), 4) * 0.5;
+          }
+          if (a.id === 'ash_hex') score += hasStatus(t, 'weakened') ? -2 : 2;
+          if (a.id === 'ember_curse') score += hasStatus(t, 'poisoned') ? 0 : 3;
+          options.push({ score, cell: c, ability: a, target: t, why: why.join(', ') });
+        }
+      }
+    } else if (a.special === 'enemy_heal') {
+      for (const ally of enemies(s)) {
+        if (ally.dead || !ally.awake || ally.id === e.id) continue;
+        const missing = maxHpOf(ally) - ally.hp;
+        if (missing < 2) continue;
+        for (const c of cells) {
+          if (chebyshev(c, ally) > a.range || !hasLineOfSight(s, map, c, ally)) continue;
+          options.push({ score: missing * 4 + (unitDef(ally).boss ? 6 : 0) - 0.4 * c.cost, cell: c, ability: a, target: ally, why: `aliado herido (${missing})` });
+        }
+      }
+    } else if (a.targeting === 'self' && a.dice) {
+      for (const c of cells) {
+        const n = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1)).length;
+        if (n >= 2) options.push({ score: n * expectedAttack(dice) * 6 - 0.4 * c.cost, cell: c, ability: a, why: `${n} héroes adyacentes` });
+      }
+    } else if (a.special === 'telegraph') {
+      for (const center of targets) {
+        if (chebyshev(e, center) > a.range) continue;
+        const n = targets.filter((h) => chebyshev(h, center) <= 1).length;
+        const score = n >= 2 ? 11 * n : 5;
+        options.push({ score, cell: cells[0], ability: a, center: { x: center.x, y: center.y }, why: `${n} héroes en el área` });
+      }
+    } else if (a.special === 'summon') {
+      const kind = unitDef(e).summon ?? 'hollow_guard';
+      const guards = enemies(s).filter((x) => !x.dead && x.defId === kind && map.areaAt(x.x, x.y) === map.def.bossArea).length;
+      if (guards < 2) options.push({ score: 24 - guards * 6, cell: cells[0], ability: a, why: `${guards} escoltas en la sala` });
+    }
+  }
+
+  options.sort((p, q) => q.score - p.score);
+  const best = options[0];
+  if (best) {
+    trace(ctx, `${name(e)} → ${best.ability.name}${best.target ? ` sobre ${name(best.target)}` : ''} desde (${best.cell.x},${best.cell.y}) · utilidad ${best.score.toFixed(1)} [${best.why}] · ${options.length} opciones`);
+    if (best.cell.x !== e.x || best.cell.y !== e.y) moveAlong(ctx, e, pathFromReach(map, reach, best.cell)!);
+    perform(ctx, e, best);
+    return;
+  }
+  approach(ctx, e, targets, budget);
+}
+
+function trace(ctx: Ctx, text: string): void {
+  ctx.s.aiTrace.push(text);
+  if (ctx.s.aiTrace.length > 30) ctx.s.aiTrace.shift();
+}
+
+function moveAlong(ctx: Ctx, e: Unit, path: Cell[]): void {
+  if (path.length < 2) return;
+  const last = path[path.length - 1], prev = path[path.length - 2];
+  e.facing = Math.atan2(last.x - prev.x, last.y - prev.y);
+  e.x = last.x; e.y = last.y;
+  ctx.events.push({ type: 'moved', unitId: e.id, path, mode: 'walk' });
+}
+
+function perform(ctx: Ctx, e: Unit, o: Option): void {
+  const a = o.ability;
+  if (a.cooldown) e.cooldowns[a.id] = a.cooldown;
+  ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: a.id, style: a.style, targetId: o.target?.id, cells: o.center ? areaCells(ctx.map, o.center, 1) : undefined });
+  if (a.targeting === 'enemy' && o.target) {
+    resolveAttack(ctx, e, o.target, a);
+    if (a.special === 'ember_curse' && !o.target.downed) addStatus(ctx, o.target, 'burning', 2);
+    return;
+  }
+  if (a.special === 'enemy_heal' && o.target) {
+    const healed = heal(ctx, e, o.target, 3);
+    pushLog(ctx, 'mends', { unit: ref.unit(e.defId), target: ref.unit(o.target.defId), n: healed }, 'combat');
+    return;
+  }
+  if (a.targeting === 'self' && a.dice) {
+    for (const h of heroes(ctx.s)) if (!h.downed && chebyshev(h, e) <= (a.radius ?? 1)) resolveAttack(ctx, e, h, a);
+    return;
+  }
+  if (a.special === 'telegraph' && o.center) {
+    const cells = areaCells(ctx.map, o.center, 1).filter((c) => isWalkable(ctx.s, ctx.map, c.x, c.y));
+    const t = { id: `tg${ctx.s.round}_${e.id}`, sourceId: e.id, cells, resolveRound: ctx.s.round + 1, dice: 3, abilityId: a.id };
+    ctx.s.telegraphs.push(t);
+    ctx.events.push({ type: 'telegraph', telegraph: t });
+    pushLog(ctx, 'prepares', { unit: ref.unit(e.defId), ability: ref.ability(a.id) }, 'danger');
+    return;
+  }
+  if (a.special === 'summon') summon(ctx, e, 2);
+}
+
+function approach(ctx: Ctx, e: Unit, targets: Unit[], budget: number): void {
+  const { s, map } = ctx;
+  if (budget <= 0) { trace(ctx, `${name(e)} no puede moverse.`); return; }
+  let bestPath: Cell[] | null = null, bestScore = Infinity, bestT: Unit | null = null;
+  for (const t of targets) {
+    const path = findPathAStar(s, map, e, t, true);
+    if (!path) continue;
+    const score = path.length + t.hp * 0.3 - (hasStatus(t, 'taunting') ? 6 : 0);
+    if (score < bestScore) { bestScore = score; bestPath = path; bestT = t; }
+  }
+  if (!bestPath || bestPath.length < 2) { trace(ctx, `${name(e)} espera: no hay camino.`); return; }
+  // walk as far as the budget allows, ending on a free cell
+  let spent = 0, end = 0;
+  for (let i = 1; i < bestPath.length; i++) {
+    spent += cellCost(s, map, bestPath[i].x, bestPath[i].y);
+    if (spent > budget) break;
+    if (!unitAt(s, bestPath[i].x, bestPath[i].y)) end = i;
+  }
+  if (end === 0) { trace(ctx, `${name(e)} bloqueado.`); return; }
+  trace(ctx, `${name(e)} avanza hacia ${name(bestT!)} (${bestPath.length - 1} casillas de distancia)`);
+  moveAlong(ctx, e, bestPath.slice(0, end + 1));
+}

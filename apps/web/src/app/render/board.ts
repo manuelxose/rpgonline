@@ -1,0 +1,1064 @@
+/**
+ * Board renderer: the diorama. Pure presentation; it never decides game outcomes.
+ * Grid (x, y) maps to world (x + 0.5, level, y + 0.5).
+ */
+import * as THREE from 'three';
+import {
+  CRYPT_MAP, getMap, HERO_IDS, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+} from '@aoth/game-core';
+import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
+import { createMiniature } from './art/miniatures';
+import { createProp } from './art/props';
+import { createDust, createEmbers, createGroundMist, createMagicMotes } from './art/atmosphere';
+import {
+  getBoardEdgeMaterial, getFloorMaterial, getRuneMaterial, getTableMaterial, getWallCapMaterial, getWallMaterial,
+  getWaterFloorMaterial, getWaterMaterial, updateRunes, updateWater,
+} from './art/materials';
+import { Tweener, ease } from './art/tween';
+import { Effects } from './effects';
+import { cursorStep } from './cursor';
+
+export type OverlayKind = 'reach' | 'attack' | 'magic' | 'heal' | 'hazard' | 'target' | 'buff';
+export type Palette = Record<OverlayKind | 'hover', number>;
+/** Colorblind palette is Okabe–Ito: no red/green pair, attack and hazard also differ in lightness. */
+export const PALETTES: Record<'normal' | 'colorblind', Palette> = {
+  normal: { reach: 0x3f7fe8, attack: 0xd0383a, magic: 0x9b5cff, heal: 0x47c776, hazard: 0xff8a2a, target: 0xffc860, buff: 0x47c776, hover: 0xffc860 },
+  colorblind: { reach: 0x56b4e9, attack: 0xd55e00, magic: 0xcc79a7, heal: 0x009e73, hazard: 0xf0e442, target: 0xffffff, buff: 0x009e73, hover: 0xffffff },
+};
+
+export interface BoardOptions {
+  quality: Quality;
+  reducedMotion: boolean;
+  cameraShake: boolean;
+  showGrid: boolean;
+  cutaway: boolean;
+  colorblind: boolean;
+  onHover: (c: Cell | null) => void;
+  onClick: (c: Cell, button: number) => void;
+}
+
+interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh }
+
+const WALL_H = 1.25;
+const CUT_H = 0.32;
+const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : 0);
+
+function makeTileTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(32, 32, 8, 32, 32, 34);
+  grd.addColorStop(0, 'rgba(255,255,255,0.0)');
+  grd.addColorStop(0.8, 'rgba(255,255,255,0.14)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.beginPath(); g.roundRect(3, 3, 58, 58, 10); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.8)';
+  g.lineWidth = 2;
+  g.beginPath(); g.roundRect(4, 4, 56, 56, 9); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export class BoardRenderer {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
+  readonly fx: Effects;
+  readonly tween = new Tweener();
+  private map: GameMap;
+  private clock = new THREE.Timer();
+  private raf = 0;
+  private disposed = false;
+
+  // board
+  private floorDry!: THREE.InstancedMesh;
+  private floorWet!: THREE.InstancedMesh;
+  private walls!: THREE.InstancedMesh;
+  private cellIndex: { mesh: 'dry' | 'wet' | 'wall'; i: number }[] = [];
+  private fog: Uint8Array; // 0 hidden, 1 dim, 2 lit
+  private rise: Float32Array; // tile reveal animation 0..1
+  private wallScale: Float32Array; // current cutaway height factor
+  private wallTarget: Float32Array;
+  private matricesDirty = true;
+  private water!: THREE.Mesh;
+  private runeCircles: THREE.Mesh[] = [];
+  private grid!: THREE.LineSegments;
+
+  // dynamic content
+  private units = new Map<string, UnitView>();
+  private props = new Map<string, Prop>();
+  private propCell = new Map<Prop, Cell>();
+  private trapMeshes = new Map<string, THREE.Object3D>();
+  private ambient: { update(dt: number, t: number): void; dispose(): void; object: THREE.Object3D; area?: string }[] = [];
+  private telegraphMeshes = new Map<string, THREE.InstancedMesh>();
+  private state: GameState | null = null;
+
+  // overlays
+  private overlay!: THREE.InstancedMesh;
+  private hoverMesh!: THREE.Mesh;
+  private pathDots!: THREE.InstancedMesh;
+  private selectedId: string | null = null;
+
+  // camera
+  private target = new THREE.Vector3(4, 0, 14);
+  private yawIndex = 0;
+  private yaw = Math.PI / 4;
+  private pitch = 0.92;
+  private dist = 12;
+  private shakeT = 0;
+  private shakeAmp = 0;
+  private keys = new Set<string>();
+  private dragging: { x: number; y: number } | null = null;
+  private raycaster = new THREE.Raycaster();
+  private pointer = new THREE.Vector2();
+  private hoverCell: Cell | null = null;
+  get palette(): Palette { return PALETTES[this.opts.colorblind ? 'colorblind' : 'normal']; }
+  private pointerDown: { x: number; y: number; button: number } | null = null;
+  private resizeObs: ResizeObserver;
+  fps = 0;
+  private fill!: THREE.DirectionalLight;
+  private fpsAcc = { t: 0, n: 0 };
+  private propLightBudget: number;
+
+  constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
+    this.map = getMap(mapId);
+    const q = opts.quality;
+    this.propLightBudget = q === 'low' ? 4 : q === 'medium' ? 10 : 99;
+    this.renderer = new THREE.WebGLRenderer({ antialias: q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.25;
+    this.renderer.shadowMap.enabled = q !== 'low';
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.domElement.className = 'board-canvas';
+    container.appendChild(this.renderer.domElement);
+    const n = this.map.width * this.map.height;
+    this.fog = new Uint8Array(n);
+    this.rise = new Float32Array(n).fill(1);
+    this.wallScale = new Float32Array(n).fill(1);
+    this.wallTarget = new Float32Array(n).fill(1);
+    this.fx = new Effects(this.scene, this.camera);
+    this.fx.intensity = opts.reducedMotion ? 0.4 : 1;
+    this.buildEnvironment();
+    this.buildBoard();
+    this.buildOverlays();
+    this.bindInput();
+    this.resizeObs = new ResizeObserver(() => this.resize());
+    this.resizeObs.observe(container);
+    this.resize();
+    this.updateCutaway(true);
+    this.loop();
+  }
+
+  // ================================================================== construction
+  private buildEnvironment() {
+    const s = this.scene;
+    s.background = new THREE.Color(0x0b0a0c);
+    s.fog = new THREE.FogExp2(0x0b0a0c, 0.018);
+    s.add(new THREE.HemisphereLight(0x9aa2c0, 0x2a1d16, 1.1));
+    const moon = new THREE.DirectionalLight(0xb4c2e0, 1.5);
+    moon.position.set(-6, 14, -4);
+    moon.target.position.set(this.map.width / 2, 0, this.map.height / 2);
+    moon.castShadow = this.opts.quality !== 'low';
+    const sm = this.opts.quality === 'high' ? 2048 : 1024;
+    moon.shadow.mapSize.set(sm, sm);
+    Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 50 });
+    moon.shadow.bias = -0.0008;
+    moon.shadow.normalBias = 0.02;
+    moon.position.add(moon.target.position);
+    s.add(moon, moon.target);
+    const warm = new THREE.DirectionalLight(0xffb070, 0.5);
+    warm.position.set(this.map.width + 6, 8, this.map.height + 8);
+    s.add(warm);
+    // soft fill from the viewer so painted figures stay readable at any rotation
+    this.fill = new THREE.DirectionalLight(0xffe6c8, 0.55);
+    s.add(this.fill, this.fill.target);
+    // table & board slab
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(90, 70).rotateX(-Math.PI / 2), getTableMaterial());
+    table.position.set(this.map.width / 2, -0.42, this.map.height / 2);
+    table.receiveShadow = true;
+    s.add(table);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(this.map.width + 0.8, 0.3, this.map.height + 0.8), getBoardEdgeMaterial());
+    slab.position.set(this.map.width / 2, -0.27, this.map.height / 2);
+    slab.receiveShadow = slab.castShadow = true;
+    s.add(slab);
+  }
+
+  private buildBoard() {
+    const m = this.map;
+    const n = m.width * m.height;
+    const tileGeo = new THREE.BoxGeometry(0.985, 0.2, 0.985);
+    this.floorDry = new THREE.InstancedMesh(tileGeo, getFloorMaterial(), n);
+    this.floorWet = new THREE.InstancedMesh(tileGeo, getWaterFloorMaterial(), n);
+    const wallGeo = new THREE.BoxGeometry(1, WALL_H, 1);
+    wallGeo.translate(0, WALL_H / 2, 0);
+    const wallMat = getWallMaterial(), cap = getWallCapMaterial();
+    this.walls = new THREE.InstancedMesh(wallGeo, [wallMat, wallMat, cap, cap, wallMat, wallMat], n);
+    for (const im of [this.floorDry, this.floorWet, this.walls]) {
+      im.count = 0;
+      im.receiveShadow = true;
+      im.castShadow = im === this.walls;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.scene.add(im);
+    }
+    const white = new THREE.Color(1, 1, 1);
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const t = m.terrainAt(x, y);
+        let entry: { mesh: 'dry' | 'wet' | 'wall'; i: number };
+        if (t.kind === 'wall') entry = { mesh: 'wall', i: this.walls.count++ };
+        else if (t.kind === 'water') entry = { mesh: 'wet', i: this.floorWet.count++ };
+        else entry = { mesh: 'dry', i: this.floorDry.count++ };
+        this.cellIndex.push(entry);
+        this.meshOf(entry.mesh).setColorAt(entry.i, white);
+      }
+    }
+    // water surface spanning the flooded area: visible only above lowered tiles
+    const fx = m.def.features ?? {};
+    const gal = m.def.areas.find((a) => a.id === fx.water);
+    if (gal) {
+      const w = gal.rect.x1 - gal.rect.x0 + 1, h = gal.rect.y1 - gal.rect.y0 + 1;
+      this.water = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), getWaterMaterial());
+      this.water.position.set(gal.rect.x0 + w / 2, -0.045, gal.rect.y0 + h / 2);
+      this.water.receiveShadow = true;
+      this.water.userData['area'] = gal.id;
+      this.scene.add(this.water);
+    }
+    // large rune circles (key chamber, boss hall…) declared by the map
+    for (const { x: cx, y: cy, area } of fx.runeCircles ?? []) {
+      const rc = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), getRuneMaterial());
+      rc.position.set(cx, 0.011, cy);
+      rc.userData['area'] = area;
+      rc.renderOrder = 1;
+      this.runeCircles.push(rc);
+      this.scene.add(rc);
+    }
+    // grid lines over walkable cells
+    const pts: number[] = [];
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      if (m.terrainAt(x, y).kind === 'wall') continue;
+      const l = levelOf(m.terrainAt(x, y).kind) + 0.006;
+      pts.push(x, l, y, x + 1, l, y, x, l, y, x, l, y + 1);
+    }
+    const gg = new THREE.BufferGeometry();
+    gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    this.grid = new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 }));
+    this.grid.visible = this.opts.showGrid;
+    this.scene.add(this.grid);
+    this.buildStaticProps();
+    this.buildAtmosphere();
+  }
+
+  private meshOf(k: 'dry' | 'wet' | 'wall') { return k === 'dry' ? this.floorDry : k === 'wet' ? this.floorWet : this.walls; }
+
+  private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality });
+    p.root.position.set(x + 0.5, levelOf(this.map.terrainAt(x, y).kind), y + 0.5);
+    if (offset) p.root.position.add(offset);
+    p.root.scale.setScalar(scale);
+    // shortcut: light budget is fixed at board creation; changing quality rebuilds the board.
+    for (const l of p.lights) {
+      if (this.propLightBudget > 0) this.propLightBudget--;
+      else { l.removeFromParent(); l.intensity = 0; }
+    }
+    this.scene.add(p.root);
+    this.propCell.set(p, { x, y });
+    if (key) this.props.set(key, p);
+    else this.props.set(`static_${x}_${y}_${kind}`, p);
+    return p;
+  }
+
+  private buildStaticProps() {
+    const m = this.map;
+    const faceRot = { S: 0, E: 1, N: 2, W: 3 } as const;
+    // braziers first so they get the light budget
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.char(x, y) === 'F') this.addProp('brazier', x, y);
+    for (const d of m.def.decor) if (d.kind === 'wall_torch') this.addProp('wall_torch', d.x, d.y, faceRot[d.face]);
+    let throneDone = false;
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        const ch = m.char(x, y);
+        switch (ch) {
+          case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
+          case 'T': this.addProp('statue', x, y, 0); break;
+          case ',': this.addProp('rubble', x, y); break;
+          case 's': this.addProp('stairs', x, y, 0); break;
+          case 'R': this.addProp('rune_floor', x, y); break;
+          case 'K': if (!throneDone) { throneDone = true; this.addProp('throne', x, y, 2, undefined, new THREE.Vector3(0.5, 0, 0.1), 1.35); } break;
+        }
+      }
+    }
+    for (const d of m.def.decor) if (d.kind !== 'wall_torch') this.addProp(d.kind as PropKind, d.x, d.y, 0);
+  }
+
+  private buildAtmosphere() {
+    const m = this.map;
+    const b = { minX: 0.5, maxX: m.width - 0.5, minZ: 0.5, maxZ: m.height - 0.5 };
+    const q = this.opts.quality;
+    const mult = q === 'low' ? 0.3 : q === 'medium' ? 0.65 : 1;
+    if (this.opts.reducedMotion) return;
+    const dust = createDust(b, Math.round(260 * mult));
+    this.ambient.push(dust);
+    // embers rise from every brazier, one system per area so each appears with its room
+    const braziers = new Map<string, THREE.Vector3[]>();
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      if (m.char(x, y) !== 'F') continue;
+      const area = m.areaAt(x, y) ?? '';
+      (braziers.get(area) ?? braziers.set(area, []).get(area)!).push(new THREE.Vector3(x + 0.5, 0.95, y + 0.5));
+    }
+    for (const [area, pts] of braziers) { const e = createEmbers(pts, Math.round(10 * mult)); (e as { area?: string }).area = area; this.ambient.push(e); }
+    const fx = m.def.features ?? {};
+    const rectOf = (id?: string) => m.def.areas.find((a) => a.id === id)?.rect;
+    const misty = rectOf(fx.mist);
+    if (misty) {
+      const mist = createGroundMist({ minX: misty.x0 + 0.5, maxX: misty.x1 + 0.5, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round(8 * mult) + 2);
+      (mist as { area?: string }).area = fx.mist;
+      this.ambient.push(mist);
+    }
+    const key = rectOf(fx.motes);
+    if (key) {
+      const motes = createMagicMotes(new THREE.Vector3((key.x0 + key.x1 + 1) / 2, 0, (key.y0 + key.y1 + 1) / 2), 2.2, 0x7fb0ff, Math.round(40 * mult));
+      (motes as { area?: string }).area = fx.motes;
+      this.ambient.push(motes);
+    }
+    for (const a of this.ambient) this.scene.add(a.object);
+  }
+
+  private buildOverlays() {
+    const n = this.map.width * this.map.height;
+    const tex = makeTileTexture();
+    const geo = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2);
+    this.overlay = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }), n);
+    this.overlay.count = 0;
+    this.overlay.renderOrder = 5;
+    this.overlay.frustumCulled = false;
+    this.scene.add(this.overlay);
+    this.hoverMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: this.palette.hover, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.hoverMesh.renderOrder = 6;
+    this.hoverMesh.visible = false;
+    this.scene.add(this.hoverMesh);
+    this.pathDots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.07, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, depthWrite: false }), 64);
+    this.pathDots.count = 0;
+    this.pathDots.renderOrder = 7;
+    this.pathDots.frustumCulled = false;
+    this.scene.add(this.pathDots);
+  }
+
+  // ================================================================== state sync
+  /** Reconciles everything with a snapshot (no gameplay animation; used after event playback). */
+  sync(s: GameState, instant = false) {
+    const first = !this.state;
+    this.state = s;
+    this.syncFog(s, instant || first);
+    this.syncObjects(s, instant || first);
+    this.syncUnits(s);
+    this.syncTelegraphs(s.telegraphs);
+    if (first) this.focusParty(true);
+  }
+
+  private areasLit(s: GameState): Set<string> {
+    const lit = new Set<string>();
+    for (const h of HERO_IDS) {
+      const u = s.units[h];
+      if (u && !u.dead) { const a = this.map.areaAt(u.x, u.y); if (a) lit.add(a); }
+    }
+    return lit;
+  }
+
+  private syncFog(s: GameState, instant: boolean) {
+    const m = this.map;
+    const revealed = new Set(s.revealedAreas);
+    const lit = this.areasLit(s);
+    // corridor/door cells between areas count as lit if a hero stands on them
+    for (const h of HERO_IDS) { const u = s.units[h]; if (u && !m.areaAt(u.x, u.y)) for (const a of m.areasAround(u.x, u.y)) lit.add(a); }
+    const newly: number[] = [];
+    for (let y = 0; y < m.height; y++) {
+      for (let x = 0; x < m.width; x++) {
+        let v = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const own = dx === 0 && dy === 0;
+          const a = m.areaAt(x + dx, y + dy);
+          if (!a || !revealed.has(a)) continue;
+          if (!own && m.areaAt(x, y)) continue; // area cells only depend on their own area
+          v = Math.max(v, lit.has(a) ? 2 : 1);
+        }
+        const i = y * m.width + x;
+        if (this.fog[i] === 0 && v > 0 && !instant) { this.rise[i] = 0; newly.push(i); }
+        this.fog[i] = v;
+      }
+    }
+    // stagger the tile drop-in from the nearest hero
+    if (newly.length) {
+      const hero = Object.values(s.units).find((u) => u.side === 'hero' && !u.dead);
+      newly.forEach((i) => {
+        const x = i % m.width, y = Math.floor(i / m.width);
+        const d = hero ? Math.hypot(x - hero.x, y - hero.y) : 0;
+        this.rise[i] = -d * (this.opts.reducedMotion ? 0 : 0.07);
+      });
+    }
+    // colors
+    const c = new THREE.Color();
+    for (let i = 0; i < this.cellIndex.length; i++) {
+      const e = this.cellIndex[i]!;
+      const f = this.fog[i]!;
+      c.setScalar(f === 2 ? 1 : f === 1 ? 0.42 : 0);
+      this.meshOf(e.mesh).setColorAt(e.i, c);
+    }
+    for (const im of [this.floorDry, this.floorWet, this.walls]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    this.matricesDirty = true;
+    const areaVisible = (a: string) => revealed.has(a);
+    if (this.water) this.water.visible = areaVisible(this.water.userData['area']);
+    for (const r of this.runeCircles) r.visible = areaVisible(r.userData['area']);
+    for (const a of this.ambient) if (a.area) a.object.visible = areaVisible(a.area);
+    for (const [p, cell] of this.propCell) {
+      const vis = this.fog[cell.y * m.width + cell.x]! > 0;
+      for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
+      p.root.userData['hidden'] = !vis;
+    }
+    this.updateCutaway(false);
+  }
+
+  private objectPropKind(o: MapObject): PropKind | null {
+    switch (o.kind) {
+      case 'door': return 'door';
+      case 'gate': return 'iron_gate';
+      case 'chest': return 'chest';
+      case 'trapped_chest': return 'trapped_chest';
+      case 'barrel': return 'barrel';
+      case 'shrine': return 'shrine';
+      case 'lever': return 'lever';
+      case 'seal': return 'seal';
+      case 'sarcophagus': return 'sarcophagus';
+      case 'loot': return 'loot_bag';
+      default: return null;
+    }
+  }
+
+  private freeSideRotation(x: number, y: number): 0 | 1 | 2 | 3 {
+    const dirs: [number, number, 0 | 1 | 2 | 3][] = [[0, 1, 0], [1, 0, 1], [0, -1, 2], [-1, 0, 3]];
+    for (const [dx, dy, r] of dirs) {
+      const t = this.map.inBounds(x + dx, y + dy) ? this.map.terrainAt(x + dx, y + dy) : null;
+      if (t && t.walk) return r;
+    }
+    return 0;
+  }
+
+  private syncObjects(s: GameState, instant: boolean) {
+    const seen = new Set<string>();
+    for (const o of Object.values(s.objects)) {
+      seen.add(o.id);
+      if (o.kind === 'trap') { this.syncTrap(o); continue; }
+      let p = this.props.get(o.id);
+      const kind = this.objectPropKind(o);
+      if (!kind) continue;
+      if (p && p.kind !== kind) { this.removeProp(o.id); p = undefined; } // trapped chest revealed
+      if (!p) {
+        let rot: 0 | 1 | 2 | 3 = 0;
+        if (kind === 'door' || kind === 'iron_gate') rot = (o.rotation ?? 0) as 0 | 1;
+        else if (kind === 'lever') rot = this.map.terrainAt(o.x - 1, o.y).walk ? 3 : 1;
+        else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || kind === 'sarcophagus') rot = this.freeSideRotation(o.x, o.y);
+        p = this.addProp(kind, o.x, o.y, rot, o.id);
+        void p.setState(o.state, false);
+        p.root.userData['state'] = o.state;
+        const vis = this.fog[o.y * this.map.width + o.x]! > 0;
+        for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
+      } else if (p.root.userData['state'] !== o.state) {
+        p.root.userData['state'] = o.state;
+        void p.setState(o.state, !instant);
+      }
+    }
+    for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
+    for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
+  }
+
+  private removeProp(id: string) {
+    const p = this.props.get(id);
+    if (!p) return;
+    this.propCell.delete(p);
+    p.dispose();
+    p.root.removeFromParent();
+    this.props.delete(id);
+  }
+
+  private syncTrap(o: MapObject) {
+    let g = this.trapMeshes.get(o.id);
+    if (!g) {
+      g = new THREE.Group();
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.03, 0.7), new THREE.MeshStandardMaterial({ color: 0x3a3634, metalness: 0.6, roughness: 0.5 }));
+      plate.position.y = 0.015;
+      plate.receiveShadow = true;
+      g.add(plate);
+      const spikeMat = new THREE.MeshStandardMaterial({ color: 0x8a8680, metalness: 0.8, roughness: 0.35 });
+      for (let i = 0; i < 9; i++) {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 5), spikeMat);
+        sp.position.set(((i % 3) - 1) * 0.2, 0.08, (Math.floor(i / 3) - 1) * 0.2);
+        sp.castShadow = true;
+        g.add(sp);
+      }
+      const warn = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.47, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.palette.hazard, transparent: true, opacity: 0.8, depthWrite: false }));
+      warn.position.y = 0.035;
+      g.add(warn);
+      g.position.set(o.x + 0.5, 0, o.y + 0.5);
+      this.scene.add(g);
+      this.trapMeshes.set(o.id, g);
+    }
+    g.children.slice(1, 10).forEach((c) => (c.position.y = o.state === 'armed' ? 0.08 : 0.0));
+  }
+
+  private kindOf(u: Unit): MiniatureKind { return u.defId as MiniatureKind; }
+
+  private syncUnits(s: GameState) {
+    const seen = new Set<string>();
+    for (const u of Object.values(s.units)) {
+      if (u.dead && u.side === 'enemy') {
+        const v = this.units.get(u.id);
+        if (v && !v.mini.root.userData['deadSet']) { v.mini.root.userData['deadSet'] = true; v.mini.setDead(); v.bar.visible = false; v.aura.visible = false; }
+        if (v) { v.unit = u; seen.add(u.id); }
+        continue;
+      }
+      seen.add(u.id);
+      let v = this.units.get(u.id);
+      if (!v) v = this.createUnitView(u);
+      if (!v.moving) {
+        v.mini.root.position.set(u.x + 0.5, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5);
+      }
+      v.mini.setDowned(u.downed);
+      v.unit = u;
+      this.updateBar(v);
+      this.updateAura(v);
+    }
+    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); this.units.delete(id); }
+    this.refreshRings();
+  }
+
+  private createUnitView(u: Unit): UnitView {
+    const mini = createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    mini.root.position.set(u.x + 0.5, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5);
+    mini.root.rotation.y = u.side === 'hero' ? Math.PI : 0;
+    mini.root.userData['unitId'] = u.id;
+    mini.root.traverse((o) => (o.userData['unitId'] = u.id));
+    this.scene.add(mini.root);
+    const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+    bar.renderOrder = 15;
+    bar.scale.set(0.8, 0.16, 1);
+    this.scene.add(bar);
+    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }));
+    aura.visible = false;
+    this.scene.add(aura);
+    const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
+    if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
+    this.units.set(u.id, v);
+    return v;
+  }
+
+  private updateBar(v: UnitView) {
+    const u = v.unit;
+    const key = `${u.hp}/${u.maxHp}/${u.statuses.map((s) => s.id).join(',')}/${u.downed}`;
+    if (key === v.barKey) return;
+    v.barKey = key;
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 32;
+    const g = c.getContext('2d')!;
+    g.fillStyle = 'rgba(10,8,8,0.78)';
+    g.beginPath(); g.roundRect(2, 4, 156, 18, 5); g.fill();
+    const pct = Math.max(0, u.hp / u.maxHp);
+    g.fillStyle = u.side === 'hero' ? '#4f9a62' : '#a83232';
+    if (u.side === 'hero' && pct < 0.35) g.fillStyle = '#c9893a';
+    g.beginPath(); g.roundRect(5, 7, 150 * pct, 12, 3); g.fill();
+    g.strokeStyle = '#c9a45c';
+    g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(2, 4, 156, 18, 5); g.stroke();
+    g.font = '700 13px "Alegreya Sans", sans-serif';
+    g.fillStyle = '#f2e8d4';
+    g.textAlign = 'center';
+    g.fillText(u.downed ? 'INCONSCIENTE' : `${u.hp}/${u.maxHp}`, 80, 18);
+    const colors: Record<string, string> = { burning: '#ff7a2a', frozen: '#9fdcff', poisoned: '#8fd060', stunned: '#e6d36a', shielded: '#9fc8ff', blessed: '#ffe2a0', weakened: '#9a7aa8', taunting: '#c9a45c' };
+    u.statuses.forEach((s, i) => { g.fillStyle = colors[s.id] ?? '#fff'; g.beginPath(); g.arc(10 + i * 11, 28, 4, 0, Math.PI * 2); g.fill(); });
+    const old = v.bar.material.map;
+    v.bar.material.map = new THREE.CanvasTexture(c);
+    v.bar.material.map.colorSpace = THREE.SRGBColorSpace;
+    v.bar.material.needsUpdate = true;
+    old?.dispose();
+  }
+
+  private updateAura(v: UnitView) {
+    const st = v.unit.statuses.map((s) => s.id);
+    const color = st.includes('shielded') ? 0x9fc8ff : st.includes('frozen') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
+    v.aura.visible = color !== null && !v.unit.dead;
+    if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
+    const h = v.mini.height;
+    v.aura.scale.set(0.9, h * 1.1, 0.9);
+  }
+
+  private syncTelegraphs(ts: Telegraph[]) {
+    const ids = new Set(ts.map((t) => t.id));
+    for (const [id, m] of this.telegraphMeshes) if (!ids.has(id)) { m.removeFromParent(); m.dispose(); this.telegraphMeshes.delete(id); }
+    for (const t of ts) {
+      if (this.telegraphMeshes.has(t.id)) continue;
+      const geo = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
+      const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: makeTileTexture(), color: this.palette.hazard, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }), t.cells.length);
+      const mtx = new THREE.Matrix4();
+      t.cells.forEach((c, i) => im.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, levelOf(this.map.terrainAt(c.x, c.y).kind) + 0.02, c.y + 0.5)));
+      im.renderOrder = 4;
+      im.frustumCulled = false;
+      this.scene.add(im);
+      this.telegraphMeshes.set(t.id, im);
+    }
+  }
+
+  // ================================================================== overlays & selection
+  setOverlay(cells: { cell: Cell; kind: OverlayKind }[]) {
+    const mtx = new THREE.Matrix4();
+    const col = new THREE.Color();
+    cells = cells.slice(0, this.map.width * this.map.height);
+    cells.forEach((o, i) => {
+      const l = levelOf(this.map.terrainAt(o.cell.x, o.cell.y).kind);
+      this.overlay.setMatrixAt(i, mtx.makeTranslation(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
+      this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
+    });
+    this.overlay.count = cells.length;
+    this.overlay.instanceMatrix.needsUpdate = true;
+    if (this.overlay.instanceColor) this.overlay.instanceColor.needsUpdate = true;
+  }
+
+  setPath(path: Cell[] | null) {
+    const mtx = new THREE.Matrix4();
+    let n = 0;
+    if (path) {
+      for (let i = 1; i < path.length && n < 60; i++) {
+        const a = path[i - 1]!, b = path[i]!;
+        for (const k of [0.5, 1]) {
+          const x = a.x + (b.x - a.x) * k + 0.5, y = a.y + (b.y - a.y) * k + 0.5;
+          const l = Math.max(levelOf(this.map.terrainAt(a.x, a.y).kind), levelOf(this.map.terrainAt(b.x, b.y).kind));
+          this.pathDots.setMatrixAt(n++, mtx.makeScale(k === 1 ? 1.4 : 0.8, 1, k === 1 ? 1.4 : 0.8).setPosition(x, l + 0.02, y));
+        }
+      }
+    }
+    this.pathDots.count = n;
+    this.pathDots.instanceMatrix.needsUpdate = true;
+  }
+
+  setSelected(id: string | null) { this.selectedId = id; this.refreshRings(); }
+
+  private highlights = new Map<string, number>();
+  setUnitHighlights(h: Map<string, number>) { this.highlights = h; this.refreshRings(); }
+
+  private refreshRings() {
+    for (const [id, v] of this.units) {
+      v.mini.setSelected(id === this.selectedId, 0xffc860);
+      v.mini.setHighlight(id === this.selectedId ? 0xffc860 : this.highlights.get(id) ?? null);
+    }
+  }
+
+  setGridVisible(v: boolean) { this.grid.visible = v; }
+  setCutaway(v: boolean) { this.opts.cutaway = v; this.updateCutaway(false); }
+
+  // ================================================================== animation API (presenter)
+  hasUnit(id: string) { return this.units.has(id); }
+  unitWorld(id: string, yOffset = 0.6): THREE.Vector3 {
+    const v = this.units.get(id);
+    if (!v) return new THREE.Vector3();
+    return v.mini.root.position.clone().add(new THREE.Vector3(0, v.mini.height * yOffset, 0));
+  }
+  muzzleWorld(id: string): THREE.Vector3 {
+    const v = this.units.get(id);
+    if (!v) return new THREE.Vector3();
+    v.mini.root.updateMatrixWorld(true);
+    return v.mini.muzzle.getWorldPosition(new THREE.Vector3());
+  }
+  cellWorld(c: Cell, y = 0.05): THREE.Vector3 { return new THREE.Vector3(c.x + 0.5, levelOf(this.map.terrainAt(c.x, c.y).kind) + y, c.y + 0.5); }
+
+  /** Creates the unit view if the snapshot shown so far did not contain it. */
+  ensureUnit(u: Unit) { if (!this.units.has(u.id)) this.createUnitView(u); }
+
+  faceToward(id: string, c: Cell, speed = 1): Promise<void> {
+    const v = this.units.get(id);
+    if (!v) return Promise.resolve();
+    const p = v.mini.root.position;
+    const dx = c.x + 0.5 - p.x, dz = c.y + 0.5 - p.z;
+    if (Math.abs(dx) + Math.abs(dz) < 0.01) return Promise.resolve();
+    const target = Math.atan2(dx, dz);
+    const from = v.mini.root.rotation.y;
+    let delta = ((target - from + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    if (Math.abs(delta) < 0.05) return Promise.resolve();
+    return this.tween.run(0.18 / speed, (k) => (v.mini.root.rotation.y = from + delta * k), ease.outCubic);
+  }
+
+  async moveUnit(id: string, path: Cell[], mode: 'walk' | 'teleport' | 'leap' | 'knockback', speed = 1, onStep?: () => void): Promise<void> {
+    const v = this.units.get(id);
+    if (!v || path.length === 0) return;
+    v.moving = true;
+    const root = v.mini.root;
+    const end = path[path.length - 1]!;
+    if (mode === 'teleport') {
+      this.fx.burst(root.position.clone().setY(0.5), 'magic');
+      await this.tween.run(0.25 / speed, (k) => root.scale.setScalar(1 - k), ease.inOutCubic);
+      root.position.copy(this.cellWorld(end, 0));
+      this.fx.burst(root.position.clone().setY(0.5), 'magic');
+      await this.tween.run(0.25 / speed, (k) => root.scale.setScalar(k), ease.outBack);
+    } else if (mode === 'knockback') {
+      const from = root.position.clone(), to = this.cellWorld(end, 0);
+      await this.tween.run(0.25 / speed, (k) => root.position.lerpVectors(from, to, k), ease.outCubic);
+      this.fx.burst(to.clone().setY(0.1), 'dust');
+    } else {
+      v.mini.setLocomotion(mode === 'leap' ? 'run' : 'walk');
+      let prev = { x: Math.floor(root.position.x), y: Math.floor(root.position.z) };
+      for (const c of path) {
+        if (c.x === prev.x && c.y === prev.y) continue;
+        await this.faceToward(id, c, speed * 2);
+        const from = root.position.clone(), to = this.cellWorld(c, 0);
+        const diag = c.x !== prev.x && c.y !== prev.y;
+        await this.tween.run(((diag ? 0.36 : 0.28) / speed) * (mode === 'leap' ? 0.7 : 1), (k) => {
+          root.position.lerpVectors(from, to, k);
+          if (mode === 'leap') root.position.y += Math.sin(k * Math.PI) * 0.4;
+        }, ease.linear);
+        onStep?.();
+        prev = c;
+      }
+      v.mini.setLocomotion('idle');
+    }
+    v.moving = false;
+  }
+
+  play(id: string, anim: OneShotAnim, speed = 1) {
+    const v = this.units.get(id);
+    if (!v) return { impact: Promise.resolve(), done: Promise.resolve() };
+    return v.mini.play(anim, speed);
+  }
+
+  /** Applies an intermediate unit state during playback (HP bar, downed, statuses). */
+  patchUnit(u: Unit) {
+    const v = this.units.get(u.id);
+    if (!v) return;
+    v.unit = u;
+    v.mini.setDowned(u.downed);
+    this.updateBar(v);
+    this.updateAura(v);
+  }
+
+  killUnit(id: string) {
+    const v = this.units.get(id);
+    if (!v) return;
+    v.bar.visible = false;
+    v.aura.visible = false;
+    if (!v.mini.root.userData['deadSet']) { v.mini.root.userData['deadSet'] = true; v.mini.setDead(); }
+  }
+
+  removeUnitView(id: string) {
+    const v = this.units.get(id);
+    if (!v) return;
+    v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent();
+    this.units.delete(id);
+  }
+
+  setObjectState(objectId: string, state: string) {
+    const p = this.props.get(objectId);
+    if (!p || p.root.userData['state'] === state) return Promise.resolve();
+    p.root.userData['state'] = state;
+    return p.setState(state, true);
+  }
+
+  revealFogNow(s: GameState) { this.syncFog(s, false); }
+
+  shake(amount = 1) {
+    if (!this.opts.cameraShake || this.opts.reducedMotion) return;
+    this.shakeAmp = Math.max(this.shakeAmp, 0.12 * amount);
+    this.shakeT = 0.45;
+  }
+
+  // ================================================================== camera
+  focusOn(c: Cell, instant = false, zoom?: number) {
+    const to = new THREE.Vector3(c.x + 0.5, 0, c.y + 0.5);
+    if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
+    const from = this.target.clone(), d0 = this.dist;
+    return this.tween.run(0.6, (k) => { this.target.lerpVectors(from, to, k); if (zoom) this.dist = d0 + (zoom - d0) * k; }, ease.inOutCubic);
+  }
+
+  focusParty(instant = false) {
+    const hs = [...this.units.values()].filter((v) => v.unit.side === 'hero' && !v.unit.dead);
+    if (!hs.length) return Promise.resolve();
+    const cx = hs.reduce((a, v) => a + v.unit.x, 0) / hs.length, cy = hs.reduce((a, v) => a + v.unit.y, 0) / hs.length;
+    return this.focusOn({ x: Math.round(cx), y: Math.round(cy) }, instant);
+  }
+
+  rotate(dir: 1 | -1) {
+    this.yawIndex += dir;
+    const from = this.yaw, to = Math.PI / 4 + (this.yawIndex * Math.PI) / 2;
+    if (this.opts.reducedMotion) { this.yaw = to; this.updateCutaway(false); return; }
+    void this.tween.run(0.45, (k) => { this.yaw = from + (to - from) * k; }, ease.inOutCubic).then(() => this.updateCutaway(false));
+    setTimeout(() => this.updateCutaway(false), 220);
+  }
+
+  zoom(delta: number) { this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta), 6, 30); }
+
+  pan(dx: number, dz: number) {
+    // screen-relative pan on the ground plane
+    const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    this.target.addScaledVector(right, dx).addScaledVector(fwd, dz);
+    this.target.x = THREE.MathUtils.clamp(this.target.x, 0, this.map.width);
+    this.target.z = THREE.MathUtils.clamp(this.target.z, 0, this.map.height);
+  }
+
+  private applyCamera() {
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    this.camera.position.set(
+      this.target.x + Math.sin(this.yaw) * cp * this.dist,
+      this.target.y + sp * this.dist,
+      this.target.z + Math.cos(this.yaw) * cp * this.dist,
+    );
+    if (this.shakeT > 0) {
+      const k = this.shakeT / 0.45;
+      this.camera.position.x += (Math.random() - 0.5) * this.shakeAmp * k;
+      this.camera.position.y += (Math.random() - 0.5) * this.shakeAmp * k;
+    }
+    this.camera.lookAt(this.target.x, 0.3, this.target.z);
+    this.fill.position.copy(this.camera.position);
+    this.fill.target.position.copy(this.target);
+  }
+
+  /** Walls between camera and floor are lowered so the board stays readable. */
+  private updateCutaway(instant: boolean) {
+    const m = this.map;
+    const sx = Math.sign(Math.round(Math.sin(this.yaw) * 1000)), sz = Math.sign(Math.round(Math.cos(this.yaw) * 1000));
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      const i = y * m.width + x;
+      if (m.terrainAt(x, y).kind !== 'wall') continue;
+      let lower = false;
+      if (this.opts.cutaway) {
+        for (const [dx, dy] of [[-sx, 0], [0, -sz], [-sx, -sz]]) {
+          const nx = x + dx!, ny = y + dy!;
+          if (m.inBounds(nx, ny) && m.terrainAt(nx, ny).kind !== 'wall' && this.fog[ny * m.width + nx]! > 0) lower = true;
+        }
+        // outer rim walls facing the camera are always low
+        if ((sz > 0 && y === m.height - 1) || (sz < 0 && y === 0) || (sx > 0 && x === m.width - 1) || (sx < 0 && x === 0)) lower = true;
+      }
+      this.wallTarget[i] = lower ? CUT_H / WALL_H : 1;
+      if (instant) this.wallScale[i] = this.wallTarget[i]!;
+    }
+    this.matricesDirty = true;
+  }
+
+  private writeMatrices(dt: number) {
+    const m = this.map;
+    const mtx = new THREE.Matrix4();
+    let animating = false;
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      const i = y * m.width + x;
+      const e = this.cellIndex[i]!;
+      const f = this.fog[i]!;
+      if (this.rise[i]! < 1) { this.rise[i] = Math.min(1, this.rise[i]! + dt * 2.4); animating = true; }
+      const r = Math.max(0, this.rise[i]!);
+      const drop = (1 - ease.outCubic(r)) * 1.4;
+      if (e.mesh === 'wall') {
+        const ws = this.wallScale[i]!, wt = this.wallTarget[i]!;
+        if (Math.abs(ws - wt) > 0.001) { this.wallScale[i] = ws + (wt - ws) * Math.min(1, dt * 8); animating = true; }
+        const s = f === 0 ? 0 : this.wallScale[i]!;
+        mtx.makeScale(1, Math.max(0.0001, s), 1).setPosition(x + 0.5, -0.2 + drop, y + 0.5);
+        if (f === 0) mtx.makeScale(0, 0, 0);
+        this.walls.setMatrixAt(e.i, mtx);
+      } else {
+        const l = levelOf(m.terrainAt(x, y).kind);
+        if (f === 0) mtx.makeScale(0, 0, 0);
+        else mtx.makeTranslation(x + 0.5, l - 0.1 + drop, y + 0.5);
+        this.meshOf(e.mesh).setMatrixAt(e.i, mtx);
+      }
+    }
+    for (const im of [this.floorDry, this.floorWet, this.walls]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
+    this.matricesDirty = animating;
+  }
+
+  // ================================================================== input
+  private bindInput() {
+    const el = this.renderer.domElement;
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.sign(e.deltaY) * 0.1); }, { passive: false });
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button === 1) { this.dragging = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+      this.pointerDown = { x: e.clientX, y: e.clientY, button: e.button };
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (this.dragging) {
+        const k = this.dist / 700;
+        this.pan(-(e.clientX - this.dragging.x) * k, (e.clientY - this.dragging.y) * k * 1.3);
+        this.dragging = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      this.pickHover(e);
+    });
+    el.addEventListener('pointerup', (e) => {
+      if (this.dragging && e.button === 1) { this.dragging = null; return; }
+      const d = this.pointerDown;
+      this.pointerDown = null;
+      if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+      const c = this.pick(e);
+      if (c) this.opts.onClick(c, e.button);
+    });
+    el.addEventListener('pointerleave', () => { this.hoverCell = null; this.hoverMesh.visible = false; this.opts.onHover(null); });
+    this.keyDown = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      // with the board focused, arrows drive the cell cursor (GameComponent) instead of panning
+      if (k.startsWith('arrow') && e.target === this.container) return;
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { this.keys.add(k); e.preventDefault(); }
+      if (k === 'q') this.rotate(-1);
+      if (k === 'e') this.rotate(1);
+      if (k === '+' || k === '=') this.zoom(-0.12);
+      if (k === '-') this.zoom(0.12);
+    };
+    this.keyUp = (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase());
+    window.addEventListener('keydown', this.keyDown);
+    window.addEventListener('keyup', this.keyUp);
+  }
+  private keyDown!: (e: KeyboardEvent) => void;
+  private keyUp!: (e: KeyboardEvent) => void;
+
+  private pick(e: PointerEvent): Cell | null {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    // units first (clicking a figure's body selects its cell)
+    const roots = [...this.units.values()].filter((v) => !v.unit.dead).map((v) => v.mini.root);
+    const hit = this.raycaster.intersectObjects(roots, true)[0];
+    if (hit) {
+      const id = hit.object.userData['unitId'] as string | undefined;
+      const v = id ? this.units.get(id) : undefined;
+      if (v) return { x: v.unit.x, y: v.unit.y };
+    }
+    const p = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
+    const c = { x: Math.floor(p.x), y: Math.floor(p.z) };
+    if (!this.map.inBounds(c.x, c.y) || this.fog[c.y * this.map.width + c.x] === 0) return null;
+    return c;
+  }
+
+  private pickHover(e: PointerEvent) { this.setHover(this.pick(e)); }
+
+  /**
+   * Keyboard cursor: moves the hover cell one square. Directions follow the camera's quarter turn,
+   * axis-aligned so every square is reachable. Starts on the selected hero.
+   */
+  moveCursor(dir: 'up' | 'down' | 'left' | 'right'): Cell {
+    const sel = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
+    const from = this.hoverCell ? { ...this.hoverCell } : (sel ? { x: sel.x, y: sel.y } : { x: Math.round(this.target.x), y: Math.round(this.target.z) });
+    if (this.hoverCell || sel) {
+      const [dx, dy] = cursorStep(this.yawIndex, dir);
+      from.x = THREE.MathUtils.clamp(from.x + dx, 0, this.map.width - 1);
+      from.y = THREE.MathUtils.clamp(from.y + dy, 0, this.map.height - 1);
+    }
+    this.setHover(from, true);
+    if (this.target.distanceTo(new THREE.Vector3(from.x + 0.5, 0, from.y + 0.5)) > 4) void this.focusOn(from);
+    return from;
+  }
+  get cursor() { return this.hoverCell; }
+
+  private setHover(c: Cell | null, force = false) {
+    if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y) return;
+    this.hoverCell = c;
+    if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
+      this.hoverMesh.position.copy(this.cellWorld(c, 0.018));
+      this.hoverMesh.visible = true;
+    } else this.hoverMesh.visible = false;
+    this.opts.onHover(c);
+  }
+
+  // ================================================================== loop
+  private resize() {
+    const w = this.container.clientWidth || 800, h = this.container.clientHeight || 600;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private loop = () => {
+    if (this.disposed) return;
+    this.raf = requestAnimationFrame(this.loop);
+    this.clock.update();
+    const dt = Math.min(0.05, this.clock.getDelta());
+    const t = this.clock.getElapsed();
+    this.fpsAcc.t += dt; this.fpsAcc.n++;
+    if (this.fpsAcc.t >= 0.5) { this.fps = Math.round(this.fpsAcc.n / this.fpsAcc.t); this.fpsAcc = { t: 0, n: 0 }; }
+    // keyboard pan
+    const sp = dt * this.dist * 0.9;
+    if (this.keys.has('w') || this.keys.has('arrowup')) this.pan(0, sp);
+    if (this.keys.has('s') || this.keys.has('arrowdown')) this.pan(0, -sp);
+    if (this.keys.has('a') || this.keys.has('arrowleft')) this.pan(-sp, 0);
+    if (this.keys.has('d') || this.keys.has('arrowright')) this.pan(sp, 0);
+    this.tween.update(dt);
+    if (this.shakeT > 0) this.shakeT -= dt;
+    if (this.matricesDirty) this.writeMatrices(dt);
+    for (const v of this.units.values()) {
+      v.mini.update(dt, t);
+      v.bar.position.copy(v.mini.root.position).add(new THREE.Vector3(0, v.mini.height + 0.22, 0));
+      v.bar.visible = !v.unit.dead && v.mini.root.scale.x > 0.5;
+      v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.5);
+    }
+    for (const p of this.props.values()) {
+      p.update(dt, t);
+      if (p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
+    }
+    for (const a of this.ambient) a.update(dt, t);
+    for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(t * 6);
+    (this.hoverMesh.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);
+    updateWater(t);
+    const seals = this.state ? Object.values(this.state.objects).filter((o) => o.kind === 'seal' && o.state === 'active').length : 0;
+    updateRunes(t, seals / 2);
+    if (this.water) {
+      // a lever drains the flooded area: the surface sinks below the tiles
+      const target = this.state?.flags['drained'] ? -0.2 : -0.045;
+      this.water.position.y += (target - this.water.position.y) * Math.min(1, dt * 0.8);
+    }
+    this.fx.update(dt);
+    this.applyCamera();
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  /** Renders a hero miniature to an image for HUD portraits (real model, not an illustration). */
+  static renderPortraits(kinds: MiniatureKind[], size = 160): Record<string, string> {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.setSize(size, size, false);
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    const out: Record<string, string> = {};
+    for (const k of kinds) {
+      const scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xffe8d0, 0x302020, 1.2));
+      const key = new THREE.DirectionalLight(0xffd9a0, 2.6);
+      key.position.set(1.5, 2.5, 2.5);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0x8fb0ff, 1.6);
+      rim.position.set(-2, 1.5, -2);
+      scene.add(rim);
+      const mini = createMiniature(k, { quality: 'high' });
+      mini.update(0, 0.5);
+      scene.add(mini.root);
+      const h = mini.height;
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
+      cam.position.set(0.35 * h, h * 0.92, 1.25 * h);
+      cam.lookAt(0, h * 0.74, 0);
+      r.render(scene, cam);
+      out[k] = r.domElement.toDataURL('image/png');
+      mini.dispose();
+    }
+    r.dispose();
+    r.forceContextLoss();
+    return out;
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    this.resizeObs.disconnect();
+    window.removeEventListener('keydown', this.keyDown);
+    window.removeEventListener('keyup', this.keyUp);
+    for (const v of this.units.values()) v.mini.dispose();
+    for (const p of this.props.values()) p.dispose();
+    for (const a of this.ambient) a.dispose();
+    this.fx.dispose();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+}

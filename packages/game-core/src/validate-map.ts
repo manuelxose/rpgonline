@@ -1,0 +1,103 @@
+import { createGame } from './engine';
+import { GameMap, MAPS, registerMap, unregisterMap, type MapDef } from './map';
+import { computeReach, findPathAStar } from './pathfinding';
+import { UNIT_DEFS, HERO_IDS } from './content/units';
+import { ITEMS } from './content/items';
+
+const LOOT_CHARS = 'CXS';
+
+/**
+ * Every rule a dungeon must meet for the engine, the AI and the board: used by the map tests and,
+ * live, by the dev-only dungeon editor. Returns readable problems (Spanish, like the rest of the docs); [] = valid.
+ */
+export function validateMapDef(def: MapDef): string[] {
+  const out: string[] = [];
+  let m: GameMap;
+  try { m = new GameMap(def); } catch (e) { return [(e as Error).message]; }
+  const { width: w, height: h } = m;
+  const cell = (c: { x: number; y: number }) => `${c.x},${c.y}`;
+  const walk = (c: { x: number; y: number }) => m.inBounds(c.x, c.y) && m.terrainAt(c.x, c.y).walk && !'DGCXBHOS'.includes(m.char(c.x, c.y));
+
+  // border, areas
+  for (let x = 0; x < w; x++) for (const y of [0, h - 1]) if (m.terrainAt(x, y).kind !== 'wall') out.push(`El borde debe ser muro (${x},${y}).`);
+  for (let y = 1; y < h - 1; y++) for (const x of [0, w - 1]) if (m.terrainAt(x, y).kind !== 'wall') out.push(`El borde debe ser muro (${x},${y}).`);
+  const ids = def.areas.map((a) => a.id);
+  if (new Set(ids).size !== ids.length) out.push('Hay áreas con el mismo id.');
+  def.areas.forEach((a, i) => {
+    const r = a.rect;
+    if (!a.id) out.push(`El área ${i + 1} no tiene id.`);
+    if (r.x0 > r.x1 || r.y0 > r.y1 || r.x0 < 0 || r.y0 < 0 || r.x1 >= w || r.y1 >= h) out.push(`El rectángulo del área «${a.id}» está fuera del mapa o invertido.`);
+    for (const b of def.areas.slice(i + 1)) {
+      if (r.x0 <= b.rect.x1 && b.rect.x0 <= r.x1 && r.y0 <= b.rect.y1 && b.rect.y0 <= r.y1) out.push(`Las áreas «${a.id}» y «${b.id}» se solapan.`);
+    }
+  });
+  for (const [k, v] of [['inicio', def.startArea], ['clave', def.keyArea], ['jefe', def.bossArea]] as const) if (!ids.includes(v)) out.push(`El área de ${k} «${v}» no existe.`);
+  if (def.bossArea === def.startArea) out.push('El área del jefe no puede ser la de inicio.');
+
+  // objects the objectives need
+  const count = (ch: string) => def.rows.join('').split(ch).length - 1;
+  if (count('O') !== 2) out.push(`Hacen falta exactamente 2 sellos (O); hay ${count('O')}.`);
+  if (count('G') !== 1) out.push(`Hace falta exactamente 1 reja (G); hay ${count('G')}.`);
+  if (def.objectives.map((o) => o.id).join() !== 'explore,seals,boss') out.push('Los objetivos deben ser explore, seals y boss, en ese orden.');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if ('DG'.includes(m.char(x, y))) {
+      const ew = m.terrainAt(x - 1, y).kind === 'wall' && m.terrainAt(x + 1, y).kind === 'wall';
+      const ns = m.terrainAt(x, y - 1).kind === 'wall' && m.terrainAt(x, y + 1).kind === 'wall';
+      if (!ew && !ns) out.push(`La puerta o reja de ${x},${y} debe estar entre dos muros.`);
+    }
+  }
+
+  // units
+  const taken = new Set<string>();
+  const place = (c: { x: number; y: number }, what: string) => {
+    if (!walk(c)) out.push(`${what} en ${cell(c)} no está en una casilla libre y transitable.`);
+    if (taken.has(cell(c))) out.push(`${what} en ${cell(c)} comparte casilla.`);
+    taken.add(cell(c));
+  };
+  if (def.heroSpawns.length !== HERO_IDS.length) out.push(`Hacen falta ${HERO_IDS.length} salidas de héroe; hay ${def.heroSpawns.length}.`);
+  def.heroSpawns.forEach((c, i) => { place(c, `La salida del héroe ${i + 1}`); if (m.areaAt(c.x, c.y) !== def.startArea) out.push(`La salida del héroe ${i + 1} no está en el área de inicio.`); });
+  let bosses = 0;
+  for (const e of def.enemies) {
+    const d = UNIT_DEFS[e.defId];
+    if (!d || d.side !== 'enemy') { out.push(`Enemigo desconocido «${e.defId}».`); continue; }
+    place(e, d.name);
+    if (d.boss) { bosses++; if (m.areaAt(e.x, e.y) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
+    else if (m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
+  }
+  if (bosses !== 1) out.push(`Hace falta exactamente 1 jefe; hay ${bosses}.`);
+  for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
+  for (const [k, items] of Object.entries(def.loot)) {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre ni sarcófago.`);
+    for (const it of items) if (!ITEMS[it]) out.push(`Botín en ${k}: objeto desconocido «${it}».`);
+  }
+  if (out.length) return out;
+
+  // connectivity, on a real game state (needs the def registered for createGame/getMap; restored afterwards)
+  const prev = MAPS[def.id];
+  registerMap(def);
+  try {
+    const s = createGame({ seed: 1, owners: {}, mapId: def.id });
+    const hero = s.units[HERO_IDS[0]!]!;
+    for (const o of Object.values(s.objects)) if (o.kind === 'door') o.state = 'open';
+    const sealed = computeReach(s, m, hero, 999);
+    const boss = def.areas.find((a) => a.id === def.bossArea)!.rect;
+    for (const [i] of sealed) {
+      const x = i % w, y = Math.floor(i / w);
+      if (x >= boss.x0 && x <= boss.x1 && y >= boss.y0 && y <= boss.y1) { out.push(`Se llega al área del jefe (${x},${y}) sin abrir la reja.`); break; }
+    }
+    for (const o of Object.values(s.objects)) if (o.kind === 'gate') o.state = 'open';
+    for (const u of Object.values(s.units)) if (u.side === 'enemy') u.dead = true;
+    const reach = computeReach(s, m, hero, 999);
+    for (const a of def.areas) {
+      let ok = false;
+      for (let y = a.rect.y0; y <= a.rect.y1 && !ok; y++) for (let x = a.rect.x0; x <= a.rect.x1 && !ok; x++) ok = reach.has(y * w + x);
+      if (!ok) out.push(`No se puede llegar al área «${a.id}».`);
+    }
+    for (const o of Object.values(s.objects)) if (o.kind !== 'trap' && !findPathAStar(s, m, hero, o, true)) out.push(`No se puede llegar a ${o.kind} (${cell(o)}).`);
+    for (const u of Object.values(s.units)) if (u.side === 'enemy' && !findPathAStar(s, m, hero, u, true)) out.push(`No se puede llegar a ${u.defId} (${cell(u)}).`);
+  } finally {
+    if (prev) registerMap(prev); else unregisterMap(def.id);
+  }
+  return out;
+}

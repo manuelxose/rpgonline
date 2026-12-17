@@ -1,0 +1,976 @@
+/**
+ * Procedural painted miniatures with an articulated rig and procedural animation.
+ * Character's right hand is at -X (figures face +Z). Arm/leg pivots hang along -Y:
+ * negative X rotation swings a limb forward.
+ */
+import * as THREE from 'three';
+import type { AnimHandle, CreateMiniature, Miniature, MiniatureKind, OneShotAnim, Quality } from './contracts';
+import { baseGroundTexture, paintGrain } from './textures';
+
+// ---------------------------------------------------------------- materials & geometry caches
+const matCache = new Map<string, THREE.MeshStandardMaterial>();
+function paint(color: number, o: { metal?: number; rough?: number; emissive?: number; ei?: number; grain?: boolean } = {}): THREE.MeshStandardMaterial {
+  const key = `${color}-${o.metal ?? 0}-${o.rough ?? 0.78}-${o.emissive ?? 0}-${o.ei ?? 0}-${o.grain !== false}`;
+  let m = matCache.get(key);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({
+      color, metalness: o.metal ?? 0, roughness: o.rough ?? 0.78,
+      map: o.grain === false ? null : paintGrain(),
+      emissive: o.emissive ?? 0x000000, emissiveIntensity: o.ei ?? 0,
+    });
+    matCache.set(key, m);
+  }
+  return m;
+}
+const geoCache = new Map<string, THREE.BufferGeometry>();
+function G<T extends THREE.BufferGeometry>(key: string, make: () => T): T {
+  if (!geoCache.has(key)) geoCache.set(key, make());
+  return geoCache.get(key) as T;
+}
+
+let crackTex: THREE.Texture | null = null;
+function emberCrackTexture(): THREE.Texture {
+  if (crackTex) return crackTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#ff8a2a';
+  g.lineCap = 'round';
+  let s = 9;
+  const r = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  for (let i = 0; i < 26; i++) {
+    let x = r() * 256, y = r() * 256;
+    g.lineWidth = 1 + r() * 2.5;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 40; y += (r() - 0.5) * 40; g.lineTo(x, y); }
+    g.stroke();
+  }
+  crackTex = new THREE.CanvasTexture(c);
+  crackTex.colorSpace = THREE.SRGBColorSpace;
+  crackTex.wrapS = crackTex.wrapT = THREE.RepeatWrapping;
+  return crackTex;
+}
+let bossArmor: THREE.MeshStandardMaterial | null = null;
+function obsidianEmber(): THREE.MeshStandardMaterial {
+  if (!bossArmor) {
+    bossArmor = new THREE.MeshStandardMaterial({ color: 0x1b1819, metalness: 0.55, roughness: 0.45, emissive: 0xff6a1a, emissiveMap: emberCrackTexture(), emissiveIntensity: 1.6 });
+  }
+  return bossArmor;
+}
+
+// ---------------------------------------------------------------- mesh helpers
+function add(parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): THREE.Mesh {
+  const mesh = new THREE.Mesh(g, m);
+  mesh.position.set(x, y, z);
+  mesh.rotation.set(rx, ry, rz);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+const cap = (r: number, l: number, seg = 8) => G(`cap${r},${l},${seg}`, () => new THREE.CapsuleGeometry(r, l, 3, seg));
+const sph = (r: number, w = 12, h = 10) => G(`sph${r},${w},${h}`, () => new THREE.SphereGeometry(r, w, h));
+const bx = (w: number, h: number, d: number) => G(`bx${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+const cy = (rt: number, rb: number, h: number, s = 12, open = false) => G(`cy${rt},${rb},${h},${s},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, s, 1, open));
+const cone = (r: number, h: number, s = 10) => G(`cone${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s));
+const tor = (r: number, t: number, arc = Math.PI * 2, s = 16) => G(`tor${r},${t},${arc},${s}`, () => new THREE.TorusGeometry(r, t, 6, s, arc));
+function lathe(key: string, pts: [number, number][], seg = 16) {
+  return G(`lathe-${key}`, () => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg));
+}
+function extrude(key: string, pts: [number, number][], depth: number, bevel = 0.004) {
+  return G(`ext-${key}`, () => {
+    const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+    const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1 });
+    g.translate(0, 0, -depth / 2);
+    return g;
+  });
+}
+/** Open cloak/cape: a partial cylinder hanging behind the shoulders, with optional jagged hem. */
+function cloakGeo(key: string, rTop: number, rBot: number, h: number, arc: number, jag: number) {
+  return G(`cloak-${key}`, () => {
+    const g = new THREE.CylinderGeometry(rTop, rBot, h, 14, 4, true, Math.PI - arc / 2 + Math.PI / 2, arc);
+    const pos = g.attributes['position'] as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y < -h / 2 + 0.001 && jag > 0) pos.setY(i, y + (i % 2 ? jag : 0) + (i % 3 ? jag * 0.4 : 0));
+    }
+    g.translate(0, -h / 2, 0);
+    g.computeVertexNormals();
+    return g;
+  });
+}
+
+// ---------------------------------------------------------------- rig
+interface Joints {
+  body: THREE.Group; hips: THREE.Group; spine: THREE.Group; neck: THREE.Group;
+  shL: THREE.Group; shR: THREE.Group; elL: THREE.Group; elR: THREE.Group; handL: THREE.Group; handR: THREE.Group;
+  thL: THREE.Group; thR: THREE.Group; knL: THREE.Group; knR: THREE.Group;
+}
+interface Spec {
+  scale: number;
+  leg: number; torso: number; shoulder: number; hip: number; arm: number;
+  limbR: number; torsoW: number; torsoD: number; headR: number;
+  skin: THREE.Material; legMat: THREE.Material; armMat: THREE.Material; torsoMat: THREE.Material; footMat: THREE.Material; handMat: THREE.Material;
+  bony?: boolean;
+}
+
+function joint(parent: THREE.Object3D, x: number, y: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  parent.add(g);
+  return g;
+}
+
+// Tabletop reads better with figures a bit taller than true scale against 1-cell tiles.
+const FIGURE_SCALE = 1.3;
+
+function buildRig(spec: Spec, baseTop: number): Joints {
+  const s = spec;
+  const body = new THREE.Group();
+  body.position.y = baseTop;
+  body.scale.setScalar(s.scale * FIGURE_SCALE);
+  const hips = joint(body, 0, s.leg, 0);
+  const spine = joint(hips, 0, 0.02, 0);
+  const neck = joint(spine, 0, s.torso, 0);
+  const shL = joint(spine, s.shoulder, s.torso * 0.88, 0);
+  const shR = joint(spine, -s.shoulder, s.torso * 0.88, 0);
+  const upper = s.arm * 0.5, fore = s.arm * 0.48;
+  const elL = joint(shL, 0, -upper, 0), elR = joint(shR, 0, -upper, 0);
+  const handL = joint(elL, 0, -fore, 0), handR = joint(elR, 0, -fore, 0);
+  const thL = joint(hips, s.hip, 0, 0), thR = joint(hips, -s.hip, 0, 0);
+  const thigh = s.leg * 0.5, shin = s.leg * 0.5;
+  const knL = joint(thL, 0, -thigh, 0), knR = joint(thR, 0, -thigh, 0);
+  const r = s.limbR;
+  // pelvis & torso core
+  add(hips, s.bony ? tor(0.06, 0.018) : sph(s.torsoW * 0.55, 12, 8), s.bony ? s.skin : s.torsoMat, 0, 0, 0, s.bony ? Math.PI / 2 : 0).scale.set(1, s.bony ? 1 : 0.7, s.bony ? 1 : 0.8);
+  if (s.bony) {
+    add(spine, cy(0.014, 0.014, s.torso, 6), s.skin, 0, s.torso / 2, -0.02);
+    for (let i = 0; i < 4; i++) add(spine, tor(0.06 - i * 0.004, 0.009, Math.PI * 1.4, 12), s.skin, 0, s.torso * (0.45 + i * 0.13), 0.0, Math.PI / 2, 0, Math.PI * 0.8);
+  } else {
+    add(spine, cap(s.torsoW * 0.5, s.torso * 0.55, 10), s.torsoMat, 0, s.torso * 0.5, 0).scale.set(1, 1, s.torsoD / s.torsoW);
+  }
+  add(neck, cy(r * 0.8, r * 0.9, 0.05, 8), s.skin, 0, 0.02, 0);
+  // limbs
+  for (const [sh, el, hand] of [[shL, elL, handL], [shR, elR, handR]] as const) {
+    add(sh, sph(r * 1.25, 10, 8), s.armMat);
+    add(sh, cap(r, upper - r, 6), s.armMat, 0, -upper / 2, 0);
+    add(el, cap(r * 0.9, fore - r, 6), s.armMat, 0, -fore / 2, 0);
+    add(hand, sph(r * 1.05, 8, 6), s.handMat, 0, -r * 0.5, 0).scale.set(1, 1.2, 0.8);
+  }
+  for (const [th, kn] of [[thL, knL], [thR, knR]] as const) {
+    add(th, cap(r * 1.15, thigh - r, 6), s.legMat, 0, -thigh / 2, 0);
+    add(kn, cap(r, shin - r, 6), s.legMat, 0, -shin / 2, 0);
+    add(kn, bx(r * 2.2, r * 1.3, r * 3.6), s.footMat, 0, -shin + r * 0.5, r * 0.9);
+  }
+  return { body, hips, spine, neck, shL, shR, elL, elR, handL, handR, thL, thR, knL, knR };
+}
+
+// ---------------------------------------------------------------- base
+function buildBase(radius: number, rim: number): { group: THREE.Group; ring: THREE.Mesh; top: number } {
+  const group = new THREE.Group();
+  const h = 0.05;
+  add(group, cy(radius, radius * 1.04, h, 40), paint(0x23201d, { rough: 0.9, grain: false }), 0, h / 2, 0);
+  const top = new THREE.Mesh(G(`basetop${radius}`, () => new THREE.CircleGeometry(radius * 0.97, 40).rotateX(-Math.PI / 2)), new THREE.MeshStandardMaterial({ map: baseGroundTexture(), roughness: 0.95 }));
+  top.position.y = h + 0.001;
+  top.receiveShadow = true;
+  group.add(top);
+  add(group, tor(radius * 1.02, 0.008, Math.PI * 2, 48), paint(rim, { metal: 0.7, rough: 0.4, grain: false }), 0, h * 0.55, 0, Math.PI / 2);
+  // scattered pebbles
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4, d = radius * (0.45 + (i % 3) * 0.15);
+    add(group, G('peb', () => new THREE.DodecahedronGeometry(0.022, 0)), paint(0x6c655c), Math.cos(a) * d, h + 0.01, Math.sin(a) * d, i, i * 2, 0);
+  }
+  const ring = new THREE.Mesh(
+    G(`selring${radius}`, () => new THREE.RingGeometry(radius * 1.08, radius * 1.22, 48).rotateX(-Math.PI / 2)),
+    new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  ring.position.y = 0.012;
+  ring.visible = false;
+  group.add(ring);
+  return { group, ring, top: h };
+}
+
+// ---------------------------------------------------------------- weapons & accessories
+function sword(len: number, width: number, metal: THREE.Material, grip: THREE.Material, guard: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  add(g, extrude(`blade${len},${width}`, [[-width / 2, 0], [width / 2, 0], [width / 2 * 0.85, len * 0.88], [0, len], [-width / 2 * 0.85, len * 0.88]], 0.012, 0.003), metal, 0, 0.06, 0);
+  add(g, bx(width * 3.2, 0.022, 0.03), guard, 0, 0.06, 0);
+  add(g, cy(0.014, 0.014, 0.09, 6), grip, 0, 0.015, 0);
+  add(g, sph(0.022, 8, 6), guard, 0, -0.035, 0);
+  return g;
+}
+function bow(len: number, wood: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -len / 2, -0.02), new THREE.Vector3(0, -len / 4, 0.05), new THREE.Vector3(0, 0, 0.065), new THREE.Vector3(0, len / 4, 0.05), new THREE.Vector3(0, len / 2, -0.02)]);
+  add(g, G(`bow${len}`, () => new THREE.TubeGeometry(curve, 16, 0.011, 5)), wood);
+  add(g, cy(0.0025, 0.0025, len * 0.98, 3), paint(0xd8d0b8, { grain: false }), 0, 0, -0.02);
+  add(g, cy(0.016, 0.016, 0.07, 6), paint(0x3a2a1c), 0, 0, 0.065);
+  return g;
+}
+function quiver(len: number, leather: THREE.Material): THREE.Group {
+  const g = new THREE.Group();
+  add(g, cy(0.035, 0.03, len, 8), leather);
+  for (let i = 0; i < 4; i++) {
+    add(g, cy(0.004, 0.004, 0.08, 3), paint(0x8a6a44), (i - 1.5) * 0.012, len / 2 + 0.03, (i % 2) * 0.01);
+    add(g, bx(0.002, 0.035, 0.02), paint(0xc9c1aa, { grain: false }), (i - 1.5) * 0.012, len / 2 + 0.06, (i % 2) * 0.01);
+  }
+  return g;
+}
+
+// ---------------------------------------------------------------- figure definitions
+interface Built {
+  j: Joints;
+  muzzle: THREE.Object3D;
+  height: number;
+  baseRadius: number;
+  extras: ((dt: number, t: number, anim: AnimState) => void)[];
+  gait: number; // stride frequency multiplier
+  weaponArm: 'R' | 'L';
+  hunch?: number;
+}
+interface AnimState { moving: number; t: number; cast: number }
+
+const C = {
+  steel: paint(0x9aa0a6, { metal: 0.75, rough: 0.42 }),
+  darkSteel: paint(0x5a5f66, { metal: 0.7, rough: 0.5 }),
+  brass: paint(0xb08d57, { metal: 0.8, rough: 0.38 }),
+  gold: paint(0xc9a45c, { metal: 0.85, rough: 0.32 }),
+  burgundy: paint(0x6e1f2a, { rough: 0.85 }),
+  leather: paint(0x5a3d28, { rough: 0.85 }),
+  darkLeather: paint(0x3a2a1e, { rough: 0.85 }),
+  skin: paint(0xc89a7c, { rough: 0.7 }),
+  skinDark: paint(0x9a6e54, { rough: 0.7 }),
+  green: paint(0x3f5e4a, { rough: 0.88 }),
+  darkGreen: paint(0x2a3f31, { rough: 0.9 }),
+  blue: paint(0x2c4f8f, { rough: 0.85 }),
+  deepBlue: paint(0x1e335e, { rough: 0.88 }),
+  ivory: paint(0xe8dcc0, { metal: 0.15, rough: 0.55 }),
+  cloth: paint(0xefe6d2, { rough: 0.85 }),
+  bone: paint(0xd3c8aa, { rough: 0.8 }),
+  rust: paint(0x6e4a32, { metal: 0.45, rough: 0.75 }),
+  ash: paint(0x4a4644, { rough: 0.92 }),
+  charcoal: paint(0x2b2928, { rough: 0.92 }),
+  wood: paint(0x5a3c24, { rough: 0.8 }),
+  hairBrown: paint(0x6a4a2a),
+  hairGrey: paint(0xb9b4aa),
+  emberGlow: paint(0xff7a2a, { emissive: 0xff6a1a, ei: 2.2, grain: false }),
+  arcane: paint(0x8fc0ff, { emissive: 0x4f8fff, ei: 2.4, grain: false, rough: 0.2 }),
+  holy: paint(0xffe6a0, { emissive: 0xffc860, ei: 1.4, grain: false, metal: 0.6, rough: 0.3 }),
+  dark: paint(0x141214, { rough: 0.6, grain: false }),
+  brute: paint(0x7d8478, { rough: 0.85 }),
+  obsidian: paint(0x1d1a1c, { metal: 0.5, rough: 0.45 }),
+};
+
+function humanSpec(o: Partial<Spec> & Pick<Spec, 'torsoMat' | 'legMat' | 'armMat'>): Spec {
+  return {
+    scale: 1, leg: 0.34, torso: 0.25, shoulder: 0.1, hip: 0.045, arm: 0.3, limbR: 0.026, torsoW: 0.16, torsoD: 0.11, headR: 0.07,
+    skin: C.skin, footMat: C.darkLeather, handMat: C.skin, ...o,
+  };
+}
+
+function head(j: Joints, r: number, skin: THREE.Material, faceDetail = true): THREE.Group {
+  const h = joint(j.neck, 0, 0.05 + r, 0);
+  add(h, sph(r, 14, 12), skin).scale.set(0.92, 1.05, 0.98);
+  if (faceDetail) {
+    add(h, bx(r * 0.25, r * 0.5, r * 0.3), skin, 0, -r * 0.05, r * 0.92);
+    add(h, sph(r * 0.11, 6, 5), C.dark, r * 0.35, r * 0.15, r * 0.84);
+    add(h, sph(r * 0.11, 6, 5), C.dark, -r * 0.35, r * 0.15, r * 0.84);
+  }
+  return h;
+}
+
+function buildKael(baseTop: number): Built {
+  const j = buildRig(humanSpec({ torsoMat: C.steel, legMat: C.darkSteel, armMat: C.steel, footMat: C.darkSteel, handMat: C.darkSteel, torsoW: 0.2, torsoD: 0.14, shoulder: 0.125, limbR: 0.031, hip: 0.052 }), baseTop);
+  // breastplate & belt
+  add(j.spine, lathe('kaelchest', [[0, 0.06], [0.1, 0.08], [0.118, 0.16], [0.112, 0.24], [0.07, 0.29], [0, 0.3]], 14), C.steel).scale.set(1, 1, 0.72);
+  add(j.spine, tor(0.095, 0.012, Math.PI * 2, 18), C.brass, 0, 0.16, 0, Math.PI / 2).scale.set(1, 0.72, 1);
+  add(j.spine, cy(0.1, 0.105, 0.04, 14), C.darkLeather, 0, 0.04, 0).scale.set(1, 1, 0.75);
+  add(j.spine, bx(0.04, 0.04, 0.02), C.brass, 0, 0.04, 0.08);
+  // tabard front/back
+  add(j.hips, bx(0.12, 0.2, 0.012), C.burgundy, 0, -0.08, 0.085, 0.08);
+  add(j.hips, bx(0.14, 0.22, 0.012), C.burgundy, 0, -0.08, -0.08, -0.08);
+  add(j.hips, bx(0.03, 0.2, 0.014), C.brass, 0, -0.08, 0.091, 0.08);
+  // tassets
+  for (const s of [-1, 1]) add(j.hips, bx(0.07, 0.09, 0.1), C.steel, s * 0.08, -0.03, 0, 0, 0, s * 0.25);
+  // pauldrons (big)
+  for (const sh of [j.shL, j.shR]) {
+    const p = add(sh, G('kpaul', () => new THREE.SphereGeometry(0.068, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), C.steel, 0, 0.01, 0);
+    p.scale.set(1.15, 0.9, 1.1);
+    add(sh, tor(0.07, 0.008, Math.PI * 2, 16), C.brass, 0, 0.012, 0, Math.PI / 2).scale.set(1.12, 1.08, 1);
+    add(sh, G('kpaul2', () => new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), C.steel, 0, -0.03, 0).scale.set(1.1, 0.6, 1.05);
+  }
+  // great helm with burgundy crest
+  const h = joint(j.neck, 0, 0.12, 0);
+  add(h, cy(0.068, 0.072, 0.11, 14), C.steel, 0, 0, 0);
+  add(h, G('helmdome', () => new THREE.SphereGeometry(0.068, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), C.steel, 0, 0.055, 0);
+  add(h, bx(0.1, 0.012, 0.02), C.dark, 0, 0.01, 0.066);
+  add(h, bx(0.012, 0.06, 0.02), C.dark, 0, -0.025, 0.068);
+  add(h, tor(0.07, 0.007, Math.PI * 2, 16), C.brass, 0, -0.045, 0, Math.PI / 2);
+  for (let i = 0; i < 7; i++) {
+    const a = -0.3 + i * 0.32;
+    add(h, bx(0.022, 0.05, 0.03), C.burgundy, 0, 0.11 + Math.cos(a) * 0.04, -Math.sin(a) * 0.07 - 0.01, a);
+  }
+  // shield (left arm)
+  const shield = joint(j.elL, 0.035, -0.1, 0.03);
+  shield.rotation.y = Math.PI / 2 - 0.25;
+  const kite: [number, number][] = [[-0.11, 0.13], [0.11, 0.13], [0.12, 0.0], [0.07, -0.12], [0, -0.19], [-0.07, -0.12], [-0.12, 0.0]];
+  add(shield, extrude('kshield', kite, 0.02, 0.006), C.darkSteel).rotation.y = 0;
+  add(shield, extrude('kshieldrim', kite.map(([x, y]) => [x * 0.86, y * 0.86]), 0.026, 0.002), C.burgundy, 0, 0, 0.004);
+  add(shield, bx(0.03, 0.2, 0.03), C.brass, 0, -0.01, 0.012);
+  add(shield, bx(0.16, 0.03, 0.03), C.brass, 0, 0.04, 0.012);
+  add(shield, sph(0.022, 8, 6), C.gold, 0, 0.04, 0.025);
+  // sword (right hand)
+  const sw = sword(0.34, 0.05, C.steel, C.darkLeather, C.brass);
+  sw.position.set(0, -0.02, 0.02);
+  sw.rotation.x = Math.PI / 2 - 0.35;
+  j.handR.add(sw);
+  const muzzle = joint(sw, 0, 0.3, 0);
+  // gauntlets & greaves detail
+  for (const hand of [j.handL, j.handR]) add(hand, cy(0.032, 0.036, 0.04, 8), C.steel, 0, 0.02, 0);
+  for (const kn of [j.knL, j.knR]) add(kn, sph(0.034, 8, 6), C.steel, 0, 0, 0.012);
+  return { j, muzzle, height: 1.02, baseRadius: 0.41, extras: [], gait: 1, weaponArm: 'R' };
+}
+
+function buildSylra(baseTop: number): Built {
+  const j = buildRig(humanSpec({ torsoMat: C.leather, legMat: C.darkLeather, armMat: C.leather, torsoW: 0.135, torsoD: 0.1, shoulder: 0.088, limbR: 0.022, leg: 0.37, footMat: C.darkLeather }), baseTop);
+  add(j.spine, bx(0.12, 0.14, 0.09), C.darkLeather, 0, 0.15, 0.012);
+  add(j.spine, cy(0.075, 0.08, 0.035, 12), C.darkLeather, 0, 0.04, 0).scale.set(1, 1, 0.8);
+  add(j.spine, bx(0.02, 0.02, 0.02), C.brass, 0, 0.04, 0.065);
+  const h = head(j, 0.064, C.skin);
+  // hood
+  add(h, G('hood', () => new THREE.SphereGeometry(0.083, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62)), C.green, 0, 0.012, -0.012).scale.set(1, 1.05, 1.1);
+  add(h, cone(0.05, 0.09, 8), C.green, 0, 0.06, -0.07, -1.0);
+  add(h, tor(0.07, 0.012, Math.PI * 1.2, 12), C.darkGreen, 0, -0.012, 0.0, Math.PI / 2 + 0.25, 0, Math.PI * 1.6);
+  // cloak flowing behind
+  const cloak = joint(j.spine, 0, 0.27, -0.02);
+  add(cloak, cloakGeo('sylra', 0.09, 0.19, 0.5, Math.PI * 1.05, 0.04), C.green, 0, 0, 0);
+  // skirt flaps
+  add(j.hips, bx(0.1, 0.13, 0.01), C.green, 0, -0.06, 0.06, 0.12);
+  // quiver
+  const q = quiver(0.26, C.leather);
+  q.position.set(0.045, 0.16, -0.08);
+  q.rotation.z = -0.35;
+  j.spine.add(q);
+  // daggers
+  for (const s of [-1, 1]) {
+    const d = sword(0.09, 0.022, C.steel, C.darkLeather, C.brass);
+    d.position.set(s * 0.075, 0.0, 0.03);
+    d.rotation.set(Math.PI, 0, s * 0.3);
+    j.hips.add(d);
+  }
+  // bow (left hand)
+  const b = bow(0.6, C.wood);
+  b.position.set(0, -0.025, 0.02);
+  b.rotation.set(0.15, Math.PI / 2, 0);
+  j.handL.add(b);
+  const muzzle = joint(j.handL, 0, -0.03, 0.08);
+  // hair braid
+  add(h, cap(0.014, 0.1, 5), C.hairBrown, 0.02, -0.08, -0.05, 0.4);
+  const extras = [(dt: number, t: number, a: AnimState) => { cloak.rotation.x = -0.12 - a.moving * 0.35 + Math.sin(t * 1.4) * 0.04; }];
+  return { j, muzzle, height: 0.98, baseRadius: 0.41, extras, gait: 1.05, weaponArm: 'L' };
+}
+
+function buildEldric(baseTop: number): Built {
+  const j = buildRig(humanSpec({ torsoMat: C.blue, legMat: C.deepBlue, armMat: C.blue, torsoW: 0.15, torsoD: 0.11, shoulder: 0.092, limbR: 0.024 }), baseTop);
+  // long flared robe hiding the legs
+  const robe = joint(j.hips, 0, 0.02, 0);
+  add(robe, lathe('robe', [[0.0, -0.36], [0.17, -0.36], [0.15, -0.25], [0.11, -0.08], [0.085, 0.03], [0, 0.04]], 18), C.blue);
+  add(robe, tor(0.165, 0.01, Math.PI * 2, 24), C.brass, 0, -0.345, 0, Math.PI / 2);
+  add(robe, bx(0.04, 0.34, 0.012), C.deepBlue, 0, -0.17, 0.11, 0.18);
+  // mantle & ornaments
+  add(j.spine, lathe('mantle', [[0.0, 0.2], [0.13, 0.21], [0.14, 0.24], [0.06, 0.29], [0, 0.29]], 16), C.deepBlue);
+  add(j.spine, tor(0.06, 0.012, Math.PI * 2, 14), C.brass, 0, 0.27, 0, Math.PI / 2);
+  add(j.spine, sph(0.02, 8, 6), C.arcane, 0, 0.24, 0.07);
+  add(j.spine, cy(0.085, 0.09, 0.03, 12), C.brass, 0, 0.06, 0).scale.set(1, 1, 0.8);
+  for (const sh of [j.shL, j.shR]) add(sh, G('mpaul', () => new THREE.SphereGeometry(0.05, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), C.brass, 0, 0.005, 0).scale.set(1, 0.7, 1);
+  const h = head(j, 0.066, C.skin);
+  add(h, cone(0.045, 0.12, 8), C.hairGrey, 0, -0.07, 0.045, Math.PI + 0.25);
+  add(h, G('hair', () => new THREE.SphereGeometry(0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), C.hairGrey, 0, 0.005, -0.008);
+  add(h, tor(0.068, 0.006, Math.PI * 2, 16), C.brass, 0, 0.03, 0, Math.PI / 2 - 0.1);
+  add(h, sph(0.012, 6, 5), C.arcane, 0, 0.04, 0.068);
+  // staff (right hand)
+  const staff = joint(j.handR, 0, -0.02, 0.01);
+  add(staff, cy(0.012, 0.014, 0.82, 7), C.wood, 0, 0.12, 0);
+  for (const y of [0.3, 0.42, 0.5]) add(staff, tor(0.016, 0.005, Math.PI * 2, 8), C.brass, 0, y, 0, Math.PI / 2);
+  for (let i = 0; i < 3; i++) add(staff, cone(0.01, 0.08, 4), C.brass, Math.cos(i * 2.1) * 0.025, 0.55, Math.sin(i * 2.1) * 0.025, Math.sin(i * 2.1) * 0.4, 0, -Math.cos(i * 2.1) * 0.4);
+  const crystal = add(staff, G('crys', () => new THREE.OctahedronGeometry(0.038, 0)), C.arcane, 0, 0.6, 0);
+  crystal.scale.set(1, 1.6, 1);
+  const muzzle = joint(staff, 0, 0.6, 0);
+  // orbiting motes
+  const motes: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) motes.push(add(staff, sph(0.008, 6, 4), C.arcane, 0, 0.6, 0));
+  const extras = [(dt: number, t: number, a: AnimState) => {
+    crystal.rotation.y += dt * 1.2;
+    motes.forEach((m, i) => { const ang = t * (1.6 + i * 0.3) + i * 1.57; m.position.set(Math.cos(ang) * (0.07 + a.cast * 0.05), 0.6 + Math.sin(t * 2 + i) * 0.04, Math.sin(ang) * (0.07 + a.cast * 0.05)); });
+    robe.rotation.x = a.moving * 0.12 + Math.sin(t * 1.1) * 0.015;
+  }];
+  return { j, muzzle, height: 1.0, baseRadius: 0.41, extras, gait: 0.95, weaponArm: 'R' };
+}
+
+function buildMaelis(baseTop: number): Built {
+  const j = buildRig(humanSpec({ torsoMat: C.ivory, legMat: C.ivory, armMat: C.ivory, torsoW: 0.155, torsoD: 0.115, shoulder: 0.1, limbR: 0.026, footMat: C.gold, handMat: C.gold }), baseTop);
+  add(j.spine, lathe('maechest', [[0, 0.06], [0.085, 0.08], [0.1, 0.16], [0.095, 0.23], [0.06, 0.28], [0, 0.29]], 14), C.ivory).scale.set(1, 1, 0.75);
+  add(j.spine, G('sunemb', () => new THREE.CircleGeometry(0.035, 12)), C.gold, 0, 0.18, 0.076);
+  add(j.spine, cy(0.088, 0.092, 0.035, 12), C.gold, 0, 0.05, 0).scale.set(1, 1, 0.8);
+  // ceremonial skirt / tabard
+  const skirt = joint(j.hips, 0, 0.01, 0);
+  add(skirt, lathe('mskirt', [[0, -0.28], [0.14, -0.28], [0.12, -0.15], [0.09, -0.02], [0, 0.0]], 16), C.cloth);
+  add(skirt, tor(0.138, 0.008, Math.PI * 2, 22), C.gold, 0, -0.27, 0, Math.PI / 2);
+  add(skirt, bx(0.07, 0.27, 0.012), C.gold, 0, -0.14, 0.105, 0.16);
+  for (const sh of [j.shL, j.shR]) {
+    add(sh, G('mpaul2', () => new THREE.SphereGeometry(0.055, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2)), C.ivory, 0, 0.005, 0).scale.set(1.1, 0.8, 1);
+    add(sh, tor(0.057, 0.006, Math.PI * 2, 14), C.gold, 0, 0.006, 0, Math.PI / 2);
+  }
+  const h = head(j, 0.064, C.skin);
+  add(h, G('mhair', () => new THREE.SphereGeometry(0.069, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6)), C.hairBrown, 0, 0.006, -0.01);
+  add(h, cap(0.04, 0.12, 6), C.hairBrown, 0, -0.08, -0.045, 0.15);
+  add(h, tor(0.066, 0.006, Math.PI * 2, 16), C.gold, 0, 0.03, 0, Math.PI / 2 - 0.15);
+  // sun relic halo behind the head
+  const halo = joint(j.spine, 0, 0.42, -0.07);
+  add(halo, tor(0.1, 0.012, Math.PI * 2, 24), C.holy);
+  add(halo, G('sundisk', () => new THREE.CircleGeometry(0.05, 16)), C.holy, 0, 0, -0.005);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    add(halo, cone(0.012, i % 2 ? 0.05 : 0.08, 4), C.holy, Math.cos(a) * 0.14, Math.sin(a) * 0.14, 0, 0, 0, a - Math.PI / 2);
+  }
+  // sacred mace (right hand)
+  const mace = joint(j.handR, 0, -0.02, 0.02);
+  mace.rotation.x = Math.PI / 2 - 0.4;
+  add(mace, cy(0.011, 0.011, 0.24, 6), C.wood, 0, 0.08, 0);
+  add(mace, sph(0.035, 10, 8), C.gold, 0, 0.21, 0);
+  for (let i = 0; i < 6; i++) add(mace, bx(0.008, 0.06, 0.04), C.gold, 0, 0.21, 0, 0, (i / 6) * Math.PI);
+  add(mace, sph(0.016, 6, 5), C.gold, 0, -0.04, 0);
+  const muzzle = joint(j.handL, 0, -0.03, 0.03);
+  // small relic in left hand
+  add(j.handL, tor(0.025, 0.006, Math.PI * 2, 12), C.holy, 0, -0.03, 0.02);
+  const extras = [(dt: number, t: number, a: AnimState) => {
+    halo.rotation.z += dt * 0.25;
+    skirt.rotation.x = a.moving * 0.1 + Math.sin(t * 1.3) * 0.02;
+  }];
+  return { j, muzzle, height: 1.0, baseRadius: 0.41, extras, gait: 1, weaponArm: 'R' };
+}
+
+function skeletonBase(baseTop: number, scale = 1): Joints {
+  return buildRig({ ...humanSpec({ torsoMat: C.bone, legMat: C.bone, armMat: C.bone, skin: C.bone, handMat: C.bone, footMat: C.bone, limbR: 0.014, torsoW: 0.12, torsoD: 0.09 }), bony: true, scale }, baseTop);
+}
+function skull(j: Joints, r: number): THREE.Group {
+  const h = joint(j.neck, 0, 0.05 + r, 0);
+  add(h, sph(r, 12, 10), C.bone).scale.set(0.92, 1.0, 1.08);
+  add(h, bx(r * 1.1, r * 0.45, r * 0.8), C.bone, 0, -r * 0.75, r * 0.25);
+  for (const s of [-1, 1]) add(h, sph(r * 0.2, 6, 5), C.emberGlow, s * r * 0.36, r * 0.05, r * 0.86);
+  add(h, bx(r * 0.15, r * 0.2, r * 0.1), C.dark, 0, -r * 0.3, r * 0.98);
+  return h;
+}
+
+function buildHollowGuard(baseTop: number): Built {
+  const j = skeletonBase(baseTop);
+  const h = skull(j, 0.058);
+  add(h, G('rhelm', () => new THREE.SphereGeometry(0.066, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), C.rust, 0, 0.01, 0);
+  add(h, bx(0.016, 0.06, 0.02), C.rust, 0, -0.02, 0.06);
+  add(j.spine, bx(0.13, 0.1, 0.1), C.rust, 0, 0.17, 0.0).scale.set(1, 1, 0.9);
+  add(j.hips, bx(0.11, 0.1, 0.012), C.burgundy, 0, -0.06, 0.05, 0.1);
+  for (const sh of [j.shL]) add(sh, G('rpaul', () => new THREE.SphereGeometry(0.04, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2)), C.rust, 0, 0.0, 0);
+  const shield = joint(j.elL, 0.03, -0.1, 0.03);
+  shield.rotation.y = Math.PI / 2;
+  add(shield, cy(0.1, 0.1, 0.02, 16), C.wood, 0, 0, 0, Math.PI / 2);
+  add(shield, tor(0.1, 0.008, Math.PI * 2, 18), C.rust);
+  add(shield, sph(0.028, 8, 6), C.rust, 0, 0, 0.012);
+  const sw = sword(0.26, 0.04, C.rust, C.darkLeather, C.rust);
+  sw.position.set(0, -0.02, 0.02);
+  sw.rotation.x = Math.PI / 2 - 0.3;
+  j.handR.add(sw);
+  const muzzle = joint(sw, 0, 0.24, 0);
+  return { j, muzzle, height: 0.92, baseRadius: 0.4, extras: [], gait: 0.9, weaponArm: 'R' };
+}
+
+function buildGraveArcher(baseTop: number): Built {
+  const j = skeletonBase(baseTop);
+  const h = skull(j, 0.056);
+  add(h, G('cowl', () => new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6)), C.charcoal, 0, 0.012, -0.012).scale.set(1, 1.1, 1.1);
+  add(h, cone(0.04, 0.08, 6), C.charcoal, 0, 0.05, -0.07, -1.1);
+  const cloak = joint(j.spine, 0, 0.27, -0.03);
+  add(cloak, cloakGeo('archer', 0.08, 0.16, 0.42, Math.PI * 0.95, 0.06), C.charcoal);
+  add(j.spine, bx(0.1, 0.1, 0.08), C.darkLeather, 0, 0.16, 0.01);
+  const q = quiver(0.24, C.darkLeather);
+  q.position.set(0.04, 0.15, -0.07);
+  q.rotation.z = -0.3;
+  j.spine.add(q);
+  const b = bow(0.52, C.bone);
+  b.position.set(0, -0.025, 0.02);
+  b.rotation.set(0.15, Math.PI / 2, 0);
+  j.handL.add(b);
+  const muzzle = joint(j.handL, 0, -0.03, 0.08);
+  const extras = [(dt: number, t: number, a: AnimState) => { cloak.rotation.x = -0.1 - a.moving * 0.3 + Math.sin(t * 1.7) * 0.05; }];
+  return { j, muzzle, height: 0.92, baseRadius: 0.4, extras, gait: 0.9, weaponArm: 'L' };
+}
+
+function buildCultist(baseTop: number): Built {
+  const j = buildRig(humanSpec({ torsoMat: C.ash, legMat: C.charcoal, armMat: C.ash, handMat: C.emberGlow, torsoW: 0.14, torsoD: 0.1, shoulder: 0.09 }), baseTop);
+  const robe = joint(j.hips, 0, 0.02, 0);
+  add(robe, lathe('crobe', [[0, -0.36], [0.16, -0.36], [0.14, -0.22], [0.1, -0.06], [0.08, 0.03], [0, 0.04]], 14), C.ash);
+  add(robe, tor(0.155, 0.01, Math.PI * 2, 18), C.burgundy, 0, -0.34, 0, Math.PI / 2);
+  add(j.spine, tor(0.085, 0.016, Math.PI * 2, 16), C.burgundy, 0, 0.05, 0, Math.PI / 2 + 0.2).scale.set(1, 0.8, 1);
+  add(j.spine, bx(0.03, 0.22, 0.01), C.burgundy, 0.03, -0.05, 0.07, 0.1);
+  const h = joint(j.neck, 0, 0.12, 0);
+  add(h, G('chood', () => new THREE.SphereGeometry(0.085, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.75)), C.charcoal, 0, 0.0, -0.01).scale.set(1, 1.15, 1.15);
+  add(h, cone(0.05, 0.12, 8), C.charcoal, 0, 0.08, -0.06, -0.7);
+  add(h, bx(0.08, 0.1, 0.012), paint(0x9a958c), 0, -0.01, 0.07);
+  for (const s of [-1, 1]) add(h, bx(0.022, 0.008, 0.01), C.emberGlow, s * 0.02, 0.01, 0.078);
+  const d = sword(0.11, 0.025, C.darkSteel, C.burgundy, C.brass);
+  d.rotation.x = Math.PI / 2 - 0.3;
+  j.handR.add(d);
+  const muzzle = joint(j.handL, 0, -0.03, 0.03);
+  const ember = add(j.handL, sph(0.03, 8, 6), C.emberGlow, 0, -0.04, 0.02);
+  const extras = [(dt: number, t: number, a: AnimState) => {
+    ember.scale.setScalar(1 + 0.25 * Math.sin(t * 6) + a.cast * 0.6);
+    robe.rotation.x = a.moving * 0.12 + Math.sin(t * 0.9) * 0.02;
+  }];
+  return { j, muzzle, height: 0.98, baseRadius: 0.4, extras, gait: 0.95, weaponArm: 'R' };
+}
+
+function buildBrute(baseTop: number): Built {
+  const j = buildRig(humanSpec({ torsoMat: C.brute, legMat: C.brute, armMat: C.brute, skin: C.brute, handMat: C.brute, footMat: C.darkLeather, torsoW: 0.24, torsoD: 0.18, shoulder: 0.15, limbR: 0.04, leg: 0.3, arm: 0.36, hip: 0.07, scale: 1.25 }), baseTop);
+  j.spine.rotation.x = 0.35;
+  add(j.spine, sph(0.15, 14, 10), C.brute, 0, 0.2, 0.02).scale.set(1.15, 0.9, 0.9);
+  // bone plates & stitches
+  add(j.spine, bx(0.16, 0.1, 0.03), C.bone, 0, 0.17, 0.12, 0.2);
+  for (let i = 0; i < 4; i++) add(j.spine, bx(0.006, 0.05, 0.006), C.dark, -0.06 + i * 0.04, 0.09, 0.115);
+  for (const sh of [j.shL, j.shR]) {
+    add(sh, sph(0.07, 10, 8), C.brute).scale.set(1.1, 1, 1);
+    add(sh, G('bplate', () => new THREE.SphereGeometry(0.075, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.5)), C.bone, 0, 0.02, 0);
+    add(sh, cone(0.018, 0.07, 5), C.bone, 0, 0.09, 0);
+  }
+  for (const el of [j.elL, j.elR]) add(el, cap(0.05, 0.1, 6), C.brute, 0, -0.08, 0);
+  add(j.hips, bx(0.22, 0.12, 0.16), C.darkLeather, 0, -0.04, 0);
+  const h = joint(j.neck, 0, 0.06, 0.04);
+  add(h, sph(0.06, 12, 10), C.brute).scale.set(1, 0.9, 1);
+  add(h, bx(0.08, 0.03, 0.04), C.bone, 0, -0.04, 0.045);
+  for (const s of [-1, 1]) add(h, sph(0.01, 6, 5), C.emberGlow, s * 0.022, 0.01, 0.055);
+  // giant maul (two-handed, right)
+  const maul = joint(j.handR, 0, -0.03, 0.02);
+  maul.rotation.x = Math.PI / 2 - 0.2;
+  add(maul, cy(0.016, 0.016, 0.5, 6), C.wood, 0, 0.12, 0);
+  add(maul, bx(0.15, 0.11, 0.11), paint(0x6a655c), 0, 0.37, 0);
+  add(maul, bx(0.16, 0.025, 0.12), C.rust, 0, 0.37, 0);
+  const muzzle = joint(maul, 0, 0.37, 0);
+  return { j, muzzle, height: 1.15, baseRadius: 0.47, extras: [], gait: 0.75, weaponArm: 'R', hunch: 0.35 };
+}
+
+function buildVarkhul(baseTop: number): Built {
+  const armor = obsidianEmber();
+  const j = buildRig(humanSpec({ torsoMat: armor, legMat: armor, armMat: armor, handMat: C.obsidian, footMat: C.obsidian, torsoW: 0.2, torsoD: 0.15, shoulder: 0.13, limbR: 0.032, scale: 1.85, hip: 0.055 }), baseTop);
+  add(j.spine, lathe('vchest', [[0, 0.05], [0.11, 0.08], [0.125, 0.17], [0.12, 0.25], [0.075, 0.3], [0, 0.31]], 14), armor).scale.set(1, 1, 0.75);
+  add(j.spine, sph(0.025, 8, 6), C.emberGlow, 0, 0.19, 0.095);
+  for (const sh of [j.shL, j.shR]) {
+    add(sh, G('vpaul', () => new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), armor, 0, 0.01, 0).scale.set(1.25, 1, 1.15);
+    for (let i = 0; i < 3; i++) add(sh, cone(0.014, 0.07, 5), C.obsidian, (i - 1) * 0.035, 0.07, 0, 0, 0, (i - 1) * 0.3);
+  }
+  add(j.hips, lathe('vskirt', [[0, -0.2], [0.13, -0.2], [0.115, -0.06], [0.085, 0.02], [0, 0.03]], 14), armor);
+  // tattered burgundy cape
+  const cape = joint(j.spine, 0, 0.29, -0.04);
+  add(cape, cloakGeo('varkhul', 0.12, 0.24, 0.58, Math.PI * 1.1, 0.07), C.burgundy);
+  // head: helm with glowing eyes and horned crown
+  const h = joint(j.neck, 0, 0.11, 0);
+  add(h, cy(0.068, 0.074, 0.12, 14), armor);
+  add(h, G('vdome', () => new THREE.SphereGeometry(0.068, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), armor, 0, 0.06, 0);
+  for (const s of [-1, 1]) add(h, bx(0.025, 0.01, 0.01), C.emberGlow, s * 0.025, 0.01, 0.07);
+  add(h, tor(0.074, 0.01, Math.PI * 2, 16), C.gold, 0, 0.06, 0, Math.PI / 2);
+  for (const s of [-1, 1]) {
+    const horn = joint(h, s * 0.06, 0.07, 0);
+    add(horn, tor(0.07, 0.012, Math.PI * 0.6, 10), C.dark, 0, 0, 0, 0, s > 0 ? 0 : Math.PI, 0.2);
+  }
+  for (let i = 0; i < 5; i++) add(h, cone(0.012, 0.06 + (i === 2 ? 0.04 : 0), 5), C.gold, (i - 2) * 0.028, 0.12, 0.02);
+  // greatsword with ember edge, held two-handed in the right
+  const gs = joint(j.handR, 0, -0.03, 0.02);
+  gs.rotation.x = Math.PI / 2 - 0.5;
+  add(gs, extrude('vblade', [[-0.035, 0], [0.035, 0], [0.03, 0.46], [0, 0.52], [-0.03, 0.46]], 0.014, 0.003), C.obsidian, 0, 0.08, 0);
+  add(gs, extrude('vedge', [[-0.008, 0], [0.008, 0], [0.006, 0.44], [0, 0.5], [-0.006, 0.44]], 0.02, 0), C.emberGlow, 0, 0.09, 0);
+  add(gs, bx(0.16, 0.03, 0.04), C.gold, 0, 0.08, 0);
+  add(gs, cy(0.016, 0.016, 0.14, 6), C.darkLeather, 0, 0.01, 0);
+  add(gs, sph(0.026, 8, 6), C.emberGlow, 0, -0.065, 0);
+  const muzzle = joint(gs, 0, 0.45, 0);
+  const extras = [(dt: number, t: number, a: AnimState) => {
+    cape.rotation.x = -0.15 - a.moving * 0.25 + Math.sin(t * 1.2) * 0.05;
+    armor.emissiveIntensity = 1.3 + 0.5 * Math.sin(t * 1.8) + a.cast * 1.5;
+  }];
+  return { j, muzzle, height: 2.0, baseRadius: 0.62, extras, gait: 0.7, weaponArm: 'R' };
+}
+
+/** Brannoc: hulking smith in scorched plate, leather apron, smith's mask and a glowing chain whip. */
+function buildBrannoc(baseTop: number): Built {
+  const iron = paint(0x3a3430, { metal: 0.65, rough: 0.55 });
+  const hot = paint(0xff8a3a, { emissive: 0xff5a10, ei: 2.4, grain: false });
+  const j = buildRig(humanSpec({ torsoMat: iron, legMat: C.darkLeather, armMat: C.skinDark, skin: C.skinDark, handMat: iron, footMat: iron, torsoW: 0.24, torsoD: 0.17, shoulder: 0.15, limbR: 0.038, hip: 0.065, arm: 0.33, scale: 1.75 }), baseTop);
+  j.spine.rotation.x = 0.12;
+  add(j.spine, lathe('bchest', [[0, 0.05], [0.13, 0.08], [0.14, 0.17], [0.13, 0.25], [0.08, 0.3], [0, 0.31]], 14), iron).scale.set(1, 1, 0.78);
+  // leather apron from chest to knees
+  add(j.spine, bx(0.2, 0.3, 0.02), C.leather, 0, 0.1, 0.11, -0.05);
+  const apron = joint(j.hips, 0, 0, 0.1);
+  add(apron, bx(0.2, 0.26, 0.02), C.leather, 0, -0.14, 0.02, 0.08);
+  // chain wrapped across the torso, links glowing from the forge
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * Math.PI * 2;
+    add(j.spine, tor(0.018, 0.006, Math.PI * 2, 8), i % 3 === 0 ? hot : C.darkSteel, Math.cos(a) * 0.13, 0.12 + Math.sin(a) * 0.09, Math.sin(a) * 0.1, a, Math.PI / 2, 0.6);
+  }
+  for (const sh of [j.shL, j.shR]) add(sh, G('bpaul', () => new THREE.SphereGeometry(0.08, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), iron, 0, 0.01, 0).scale.set(1.3, 0.9, 1.2);
+  for (const el of [j.elL, j.elR]) add(el, cy(0.045, 0.04, 0.1, 10), iron, 0, -0.1, 0);
+  // smith's mask: plate with a burning slit
+  const h = joint(j.neck, 0, 0.1, 0.01);
+  add(h, cy(0.075, 0.08, 0.13, 12), iron);
+  add(h, G('bdome', () => new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), iron, 0, 0.065, 0);
+  add(h, bx(0.1, 0.012, 0.01), hot, 0, 0.01, 0.078);
+  add(h, bx(0.012, 0.06, 0.01), hot, 0, -0.025, 0.078);
+  // chain whip with a hook (right) and a hammer on the left hand
+  const whip = joint(j.handR, 0, -0.03, 0.02);
+  whip.rotation.x = Math.PI / 2 - 0.2;
+  const links: THREE.Mesh[] = [];
+  for (let i = 0; i < 8; i++) links.push(add(whip, tor(0.02, 0.006, Math.PI * 2, 8), i > 5 ? hot : C.darkSteel, 0, 0.04 + i * 0.04, 0, 0, i % 2 ? Math.PI / 2 : 0, 0));
+  add(whip, tor(0.04, 0.01, Math.PI * 1.3, 10), hot, 0, 0.37, 0.02, 0, 0, Math.PI / 2);
+  const hammer = joint(j.handL, 0, -0.03, 0.02);
+  hammer.rotation.x = Math.PI / 2 - 0.1;
+  add(hammer, cy(0.014, 0.014, 0.26, 6), C.wood, 0, 0.08, 0);
+  add(hammer, bx(0.12, 0.07, 0.07), iron, 0, 0.21, 0);
+  add(hammer, bx(0.02, 0.07, 0.075), hot, 0.06, 0.21, 0);
+  const muzzle = joint(whip, 0, 0.36, 0);
+  const extras = [(dt: number, t: number, a: AnimState) => {
+    hot.emissiveIntensity = 2 + 0.6 * Math.sin(t * 2.3) + a.cast * 1.5;
+    links.forEach((l, i) => { l.position.x = Math.sin(t * 2 + i * 0.6) * 0.008 * i * (1 + a.moving); });
+    apron.rotation.x = a.moving * 0.15 + Math.sin(t) * 0.02;
+  }];
+  return { j, muzzle, height: 1.95, baseRadius: 0.6, extras, gait: 0.65, weaponArm: 'R', hunch: 0.12 };
+}
+
+/** Seradyn: gaunt robed oracle, a void where the face should be, a violet halo and orbiting shards. */
+function buildSeradyn(baseTop: number): Built {
+  const robeMat = paint(0x241c34, { rough: 0.85 });
+  const trim = paint(0x8a7ab8, { metal: 0.6, rough: 0.35 });
+  const voidGlow = paint(0xa48aff, { emissive: 0x7a4aff, ei: 2.6, grain: false, rough: 0.2 });
+  const j = buildRig(humanSpec({ torsoMat: robeMat, legMat: robeMat, armMat: robeMat, handMat: paint(0xb8b0c8), skin: paint(0xb8b0c8), torsoW: 0.15, torsoD: 0.1, shoulder: 0.1, limbR: 0.024, leg: 0.38, arm: 0.34, scale: 1.9 }), baseTop);
+  // long robe hiding the legs, trimmed in pale silver
+  const robe = joint(j.hips, 0, 0.03, 0);
+  add(robe, lathe('srobe', [[0, -0.42], [0.2, -0.42], [0.17, -0.26], [0.12, -0.08], [0.09, 0.04], [0, 0.05]], 16), robeMat);
+  add(robe, tor(0.195, 0.008, Math.PI * 2, 20), trim, 0, -0.4, 0, Math.PI / 2);
+  add(j.spine, bx(0.03, 0.3, 0.01), trim, 0, 0.1, 0.075);
+  const mantle = joint(j.spine, 0, 0.28, -0.03);
+  add(mantle, cloakGeo('seradyn', 0.11, 0.2, 0.62, Math.PI * 1.3, 0.05), robeMat);
+  // hood with a void instead of a face
+  const h = joint(j.neck, 0, 0.12, 0);
+  add(h, G('shood', () => new THREE.SphereGeometry(0.085, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.78)), robeMat, 0, 0, -0.01).scale.set(1, 1.25, 1.2);
+  add(h, sph(0.055, 12, 10), C.dark, 0, -0.01, 0.03).scale.set(1, 1.15, 0.6);
+  for (const s of [-1, 1]) add(h, sph(0.009, 6, 5), voidGlow, s * 0.02, 0.0, 0.065);
+  // halo and orbiting shards
+  const halo = joint(h, 0, 0.08, -0.06);
+  add(halo, tor(0.11, 0.006, Math.PI * 2, 28), voidGlow, 0, 0, 0, 0.25, 0, 0);
+  const shards = joint(j.spine, 0, 0.3, 0);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2;
+    add(shards, cone(0.018, 0.07, 4), voidGlow, Math.cos(a) * 0.22, Math.sin(i * 1.7) * 0.05, Math.sin(a) * 0.22, 0.3, a, 0.4);
+  }
+  // staff with a void orb (left), open hand (right)
+  const staff = joint(j.handL, 0, -0.02, 0.02);
+  staff.rotation.x = Math.PI / 2;
+  add(staff, cy(0.012, 0.014, 0.9, 6), paint(0x2a2236, { metal: 0.3 }), 0, 0.2, 0);
+  add(staff, tor(0.045, 0.008, Math.PI * 1.6, 12), trim, 0, 0.66, 0, 0, Math.PI / 2, 0);
+  const orb = add(staff, sph(0.035, 12, 10), voidGlow, 0, 0.66, 0);
+  const muzzle = joint(staff, 0, 0.66, 0);
+  const extras = [(dt: number, t: number, a: AnimState) => {
+    shards.rotation.y = t * 0.6;
+    halo.rotation.z = t * 0.3;
+    orb.scale.setScalar(1 + 0.2 * Math.sin(t * 3) + a.cast * 0.8);
+    voidGlow.emissiveIntensity = 2.2 + 0.6 * Math.sin(t * 1.4) + a.cast * 1.5;
+    robe.rotation.x = a.moving * 0.1 + Math.sin(t * 0.8) * 0.02;
+    mantle.rotation.x = -0.1 - a.moving * 0.25 + Math.sin(t * 1.1) * 0.05;
+  }];
+  return { j, muzzle, height: 2.05, baseRadius: 0.6, extras, gait: 0.6, weaponArm: 'L' };
+}
+
+const BUILDERS: Record<MiniatureKind, (baseTop: number) => Built> = {
+  kael: buildKael, sylra: buildSylra, eldric: buildEldric, maelis: buildMaelis,
+  hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
+  crypt_brute: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn,
+};
+const BASE_RADIUS: Record<MiniatureKind, number> = { kael: 0.41, sylra: 0.41, eldric: 0.41, maelis: 0.41, hollow_guard: 0.4, grave_archer: 0.4, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6 };
+
+// ---------------------------------------------------------------- animation
+interface OneShot { name: OneShotAnim; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
+const DUR: Record<OneShotAnim, [number, number]> = {
+  melee: [0.85, 0.42], ranged: [1.0, 0.62], cast: [1.0, 0.55], hit: [0.45, 0.1], block: [0.6, 0.25], dodge: [0.55, 0.2],
+  heal: [0.9, 0.5], interact: [0.8, 0.45], death: [1.2, 0.5], revive: [1.0, 0.8], victory: [1.4, 0.4], select: [0.45, 0.2], roar: [1.5, 0.5],
+};
+const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Envelope that rises over [a,b], holds, and falls over [c,d]. */
+const env = (x: number, a: number, b: number, c: number, d: number) => sm(a, b, x) * (1 - sm(c, d, x));
+
+interface Pose {
+  bodyY: number; bodyX: number; bodyRX: number; bodyRZ: number; hipsY: number;
+  spX: number; spY: number; spZ: number; nX: number; nY: number;
+  shLx: number; shLz: number; shRx: number; shRz: number; elL: number; elR: number;
+  thL: number; thR: number; knL: number; knR: number;
+}
+const zero = (): Pose => ({ bodyY: 0, bodyX: 0, bodyRX: 0, bodyRZ: 0, hipsY: 0, spX: 0, spY: 0, spZ: 0, nX: 0, nY: 0, shLx: 0, shLz: 0, shRx: 0, shRz: 0, elL: 0, elR: 0, thL: 0, thR: 0, knL: 0, knR: 0 });
+
+class MiniatureImpl implements Miniature {
+  root = new THREE.Group();
+  ring: THREE.Mesh;
+  height: number;
+  muzzle: THREE.Object3D;
+  private b: Built;
+  private loco: 'idle' | 'walk' | 'run' = 'idle';
+  private moving = 0;
+  private phase = 0;
+  private time = 0;
+  private shot: OneShot | null = null;
+  private downed = 0;
+  private downedTarget = 0;
+  private dead = false;
+  private selected = false;
+  private highlight: number | null = null;
+  private ringMat: THREE.MeshBasicMaterial;
+  private castLevel = 0;
+  private seed = Math.random() * 10;
+
+  constructor(public kind: MiniatureKind, quality: Quality) {
+    const radius = BASE_RADIUS[kind];
+    const base = buildBase(radius, ['kael', 'sylra', 'eldric', 'maelis'].includes(kind) ? 0xc9a45c : 0x7a5a3a);
+    this.root.add(base.group);
+    this.ring = base.ring;
+    this.ringMat = base.ring.material as THREE.MeshBasicMaterial;
+    this.b = BUILDERS[kind](base.top);
+    this.root.add(this.b.j.body);
+    this.height = this.b.height * FIGURE_SCALE;
+    this.muzzle = this.b.muzzle;
+    this.root.name = `mini:${kind}`;
+    // idle base pose: arms slightly out, weapon arm forward
+    this.update(0, 0);
+  }
+
+  setLocomotion(mode: 'idle' | 'walk' | 'run') { this.loco = mode; }
+
+  play(anim: OneShotAnim, speed = 1): AnimHandle {
+    if (this.shot) this.endShot();
+    const [d, imp] = DUR[anim];
+    let resolveImpact!: () => void, resolveDone!: () => void;
+    const impact = new Promise<void>((r) => (resolveImpact = r));
+    const done = new Promise<void>((r) => (resolveDone = r));
+    this.shot = { name: anim, t: 0, dur: d / Math.max(0.1, speed), impactAt: imp, impactDone: false, resolveImpact, resolveDone };
+    if (anim === 'death') this.dead = true;
+    if (anim === 'revive') { this.downedTarget = 0; }
+    return { impact, done };
+  }
+
+  private endShot() {
+    const s = this.shot!;
+    if (!s.impactDone) s.resolveImpact();
+    s.resolveDone();
+    this.shot = null;
+  }
+
+  setDowned(d: boolean) { this.downedTarget = d ? 1 : 0; }
+
+  setDead() {
+    this.dead = true;
+    if (this.shot) this.endShot();
+    this.downed = 1;
+    this.downedTarget = 1;
+    this.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || o === this.ring) return;
+      const mat = m.material as THREE.MeshStandardMaterial;
+      if (!mat.isMeshStandardMaterial || (mat as THREE.Material).userData['deadCopy']) return;
+      const c = mat.clone();
+      c.userData['deadCopy'] = true;
+      c.color.multiplyScalar(0.45);
+      c.emissiveIntensity = 0;
+      m.material = c;
+    });
+  }
+
+  setSelected(sel: boolean, color = 0xffc860) { this.selected = sel; if (sel) this.ringMat.color.setHex(color); this.refreshRing(); }
+  setHighlight(color: number | null) { this.highlight = color; this.refreshRing(); }
+  private refreshRing() {
+    this.ring.visible = this.selected || this.highlight !== null;
+    if (this.highlight !== null) this.ringMat.color.setHex(this.highlight);
+  }
+
+  update(dt: number, time: number) {
+    this.time = time;
+    const j = this.b.j;
+    const target = this.loco === 'idle' ? 0 : this.loco === 'walk' ? 1 : 1.4;
+    this.moving += (target - this.moving) * Math.min(1, dt * 10);
+    this.phase += dt * (this.loco === 'run' ? 11 : 8.5) * this.b.gait * (this.moving > 0.05 ? 1 : 0);
+    this.downed += (this.downedTarget - this.downed) * Math.min(1, dt * 5);
+
+    const p = zero();
+    // idle breathing & weight shift
+    const br = Math.sin(time * 1.9 + this.seed);
+    p.spX += br * 0.02 + (this.b.hunch ?? 0) * 0;
+    p.shLx += br * 0.03; p.shRx += br * 0.03;
+    p.shLz = 0.12; p.shRz = -0.12;
+    p.elL = -0.25; p.elR = -0.35;
+    p.hipsY += br * 0.004;
+    p.spZ += Math.sin(time * 0.6 + this.seed) * 0.02;
+    p.nY += Math.sin(time * 0.45 + this.seed * 2) * 0.12;
+    if (this.b.weaponArm === 'R') { p.shRx -= 0.25; } else { p.shLx -= 0.3; p.elL -= 0.4; }
+    // locomotion
+    const m = Math.min(1.2, this.moving);
+    if (m > 0.01) {
+      const s = Math.sin(this.phase), c = Math.cos(this.phase);
+      p.thL += -s * 0.55 * m; p.thR += s * 0.55 * m;
+      p.knL += Math.max(0, c) * 0.9 * m; p.knR += Math.max(0, -c) * 0.9 * m;
+      p.shLx += s * 0.4 * m; p.shRx += -s * 0.4 * m;
+      p.hipsY += (Math.abs(c) - 0.6) * 0.025 * m;
+      p.spX += 0.12 * m;
+      p.spY += s * 0.08 * m;
+    }
+    this.castLevel *= Math.pow(0.1, dt);
+    // one-shot layer
+    const sh = this.shot;
+    if (sh) {
+      sh.t += dt;
+      const x = Math.min(1, sh.t / sh.dur);
+      if (!sh.impactDone && x >= sh.impactAt) { sh.impactDone = true; sh.resolveImpact(); }
+      this.applyShot(sh.name, x, p);
+      if (x >= 1) {
+        const name = sh.name;
+        this.endShot();
+        if (name === 'death') this.downedTarget = 1;
+      }
+    }
+    if (this.dead && (!sh || sh.name !== 'death')) {
+      p.bodyRX = -1.45; p.bodyY = 0.02; p.knL = 0.4; p.knR = 0.2; p.shLz = 1.0; p.shRz = -1.1;
+    }
+    // apply to joints
+    j.body.position.y = 0.05 + p.bodyY;
+    j.body.position.x = p.bodyX + (this.dead ? 0 : this.downed * 0.32 * (BASE_RADIUS[this.kind] / 0.41));
+    j.body.rotation.set(p.bodyRX, 0, p.bodyRZ + (this.dead ? 0 : this.downed * 1.48));
+    j.hips.position.y = (j.hips.userData['y0'] ??= j.hips.position.y) + p.hipsY;
+    j.spine.rotation.set((this.b.hunch ?? 0) + p.spX, p.spY, p.spZ);
+    j.neck.rotation.set(p.nX - (this.b.hunch ?? 0) * 0.8, p.nY, 0);
+    j.shL.rotation.set(p.shLx, 0, p.shLz);
+    j.shR.rotation.set(p.shRx, 0, p.shRz);
+    j.elL.rotation.x = p.elL;
+    j.elR.rotation.x = p.elR;
+    j.thL.rotation.x = p.thL;
+    j.thR.rotation.x = p.thR;
+    j.knL.rotation.x = p.knL;
+    j.knR.rotation.x = p.knR;
+    for (const e of this.b.extras) e(dt, time, { moving: this.moving, t: time, cast: this.castLevel });
+    if (this.ring.visible) this.ringMat.opacity = 0.65 + 0.25 * Math.sin(time * 4);
+  }
+
+  private applyShot(name: OneShotAnim, x: number, p: Pose) {
+    const wR = this.b.weaponArm === 'R';
+    switch (name) {
+      case 'melee': {
+        const wind = env(x, 0, 0.32, 0.4, 0.5), strike = env(x, 0.36, 0.46, 0.6, 1);
+        const arm = wR ? 'R' : 'L';
+        const v = -2.3 * wind + 0.5 * strike;
+        if (arm === 'R') { p.shRx += v; p.elR += -0.8 * wind; } else { p.shLx += v; p.elL += -0.8 * wind; }
+        p.spY += 0.45 * wind - 0.4 * strike;
+        p.spX += -0.1 * wind + 0.28 * strike;
+        p.thL += -0.3 * strike; p.knR += 0.3 * strike;
+        p.bodyY += 0.02 * wind;
+        break;
+      }
+      case 'ranged': {
+        const draw = env(x, 0, 0.45, 0.62, 0.95);
+        p.shLx += -1.5 * draw; p.elL += 0.2 * draw;
+        p.shRx += -1.45 * draw; p.elR += -1.6 * sm(0.1, 0.55, x) * (1 - sm(0.6, 0.7, x));
+        p.shRz += 0.4 * draw;
+        p.spY += -0.35 * draw;
+        p.nY += 0.35 * draw;
+        break;
+      }
+      case 'cast': {
+        const up = env(x, 0, 0.45, 0.6, 1);
+        p.shRx += -2.2 * up; p.shLx += -1.4 * up; p.elL += -0.5 * up;
+        p.spX += -0.12 * up; p.nX += -0.2 * up;
+        p.bodyY += 0.03 * up;
+        this.castLevel = Math.max(this.castLevel, up);
+        break;
+      }
+      case 'hit': {
+        const k = env(x, 0, 0.15, 0.3, 1);
+        p.spX += -0.4 * k; p.nX += -0.3 * k; p.bodyX += 0; p.shLz += 0.3 * k; p.shRz -= 0.3 * k;
+        p.bodyY += -0.01 * k;
+        break;
+      }
+      case 'block': {
+        const k = env(x, 0, 0.2, 0.7, 1);
+        p.shLx += -1.4 * k; p.elL += -0.8 * k; p.spX += -0.05 * k;
+        p.knL += 0.3 * k; p.knR += 0.3 * k; p.thL += -0.2 * k; p.hipsY += -0.015 * k;
+        break;
+      }
+      case 'dodge': {
+        const k = env(x, 0, 0.25, 0.55, 1);
+        p.bodyX += 0.12 * k; p.spZ += 0.35 * k; p.bodyRZ += -0.1 * k;
+        break;
+      }
+      case 'heal': {
+        const k = env(x, 0, 0.35, 0.7, 1);
+        p.shLx += -2.6 * k; p.elL += 0.2 * k; p.nX += -0.3 * k; p.spX += -0.1 * k;
+        this.castLevel = Math.max(this.castLevel, k);
+        break;
+      }
+      case 'interact': {
+        const k = env(x, 0, 0.35, 0.65, 1);
+        p.spX += 0.5 * k; p.shRx += -1.2 * k; p.elR += -0.3 * k; p.knL += 0.5 * k; p.knR += 0.5 * k; p.thL += -0.4 * k; p.thR += -0.4 * k; p.hipsY += -0.03 * k;
+        break;
+      }
+      case 'death': {
+        const k = sm(0, 0.75, x);
+        const buckle = env(x, 0, 0.3, 0.6, 0.8);
+        p.knL += 1.2 * buckle; p.knR += 1.2 * buckle; p.hipsY += -0.06 * buckle;
+        p.bodyRX += -1.45 * sm(0.25, 0.9, x) ** 1.4;
+        p.bodyY += 0.02 * k;
+        p.shLz += 1.0 * k; p.shRz -= 1.1 * k; p.nX += -0.5 * k;
+        break;
+      }
+      case 'revive': {
+        const k = sm(0, 0.8, x);
+        p.knL += 0.8 * (1 - k); p.knR += 0.8 * (1 - k);
+        p.shLx += -1 * env(x, 0.6, 0.8, 0.85, 1);
+        break;
+      }
+      case 'victory': {
+        const k = env(x, 0, 0.25, 0.8, 1);
+        if (this.b.weaponArm === 'R') { p.shRx += -2.9 * k; p.elR += 0.3 * k; } else { p.shLx += -2.9 * k; }
+        p.nX += -0.25 * k; p.bodyY += 0.06 * env(x, 0, 0.15, 0.2, 0.4);
+        break;
+      }
+      case 'select': {
+        p.bodyY += 0.08 * Math.sin(Math.PI * x) * (1 - x * 0.3);
+        p.nY += 0.3 * Math.sin(Math.PI * x);
+        break;
+      }
+      case 'roar': {
+        const k = env(x, 0, 0.25, 0.75, 1);
+        p.shLz += 1.3 * k; p.shRz -= 1.3 * k; p.shLx += -0.6 * k; p.shRx += -0.6 * k;
+        p.nX += -0.6 * k; p.spX += -0.25 * k; p.bodyY += 0.02 * k;
+        this.castLevel = Math.max(this.castLevel, k);
+        break;
+      }
+    }
+    void wR;
+  }
+
+  dispose() {
+    if (this.shot) this.endShot();
+    this.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && (m.material as THREE.Material).userData?.['deadCopy']) (m.material as THREE.Material).dispose();
+    });
+    this.ringMat.dispose();
+    this.root.removeFromParent();
+  }
+}
+
+export const createMiniature: CreateMiniature = (kind, opts = {}) => {
+  const m = new MiniatureImpl(kind, opts.quality ?? 'medium');
+  // each instance needs its own ring material
+  m.ring.material = (m.ring.material as THREE.Material).clone();
+  (m as unknown as { ringMat: THREE.Material }).ringMat = m.ring.material as THREE.Material;
+  return m;
+};

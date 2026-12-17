@@ -1,0 +1,322 @@
+<div class="game-screen" [class.enemy-phase]="phase() === 'enemies'">
+  <div #boardHost class="board-host" data-testid="board" tabindex="0" role="application" [attr.aria-label]="t('boardLabel')"
+    (keydown)="onBoardKey($event)" (blur)="kbCursor.set(false)"></div>
+  <p class="sr-only" aria-live="polite" data-testid="cursor-desc">{{ kbCursor() ? cursorText() : '' }}</p>
+
+  <!-- top bar -->
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="round" data-testid="round">{{ t('round') }} {{ view()?.round ?? 1 }}</div>
+      <div class="phase" [class.red]="phase() === 'enemies'">
+        @switch (phase()) {
+          @case ('camp') { {{ t('phaseCamp') }} }
+          @case ('heroes') { {{ t('phaseHeroes') }} }
+          @case ('enemies') { {{ t('phaseEnemies') }} }
+          @case ('environment') { {{ t('phaseEnvironment') }} }
+          @case ('victory') { {{ t('victory') }} }
+          @case ('defeat') { {{ t('defeat') }} }
+        }
+      </div>
+      <div class="area-name">{{ currentArea() }}</div>
+      @if (campaignStep(); as cs) { <div class="camp-step" data-testid="campaign-step">{{ cs }}</div> }
+    </div>
+    <div class="tb-center">
+      <aoth-icon name="flag" [size]="16" />
+      <span class="obj-label">{{ t('objective') }}</span>
+      <span class="obj" data-testid="objective">{{ objectiveText() }}</span>
+    </div>
+    <div class="tb-right">
+      @if (session.mode() === 'online') {
+        <span class="net" [class.warn]="session.status() !== 'connected'" [title]="t('latency')">
+          <aoth-icon name="wifi" [size]="16" />
+          @if (session.status() === 'connected') { {{ session.latency() ?? '—' }} ms } @else { {{ t('reconnecting') }} }
+        </span>
+        <span class="room">{{ session.lobby()?.roomCode }}</span>
+      } @else { <span class="room">{{ t('local') }}</span> }
+      <button class="icon-btn" (click)="rotate(-1)" [title]="t('rotateLeft')" [attr.aria-label]="t('rotateLeft')"><aoth-icon name="rotl" /></button>
+      <button class="icon-btn" (click)="rotate(1)" [title]="t('rotateRight')" [attr.aria-label]="t('rotateRight')"><aoth-icon name="rotr" /></button>
+      <button class="icon-btn" (click)="focusSelected()" [title]="t('centerCamera')" [attr.aria-label]="t('centerCamera')"><aoth-icon name="focus" /></button>
+      <button class="icon-btn" (click)="panel.set('howto')" [title]="t('howToPlay')" [attr.aria-label]="t('howToPlay')"><aoth-icon name="book" /></button>
+      <button class="icon-btn" (click)="panel.set('menu')" [title]="t('gameMenu')" [attr.aria-label]="t('gameMenu')" data-testid="game-menu"><aoth-icon name="gear" /></button>
+      @if (session.debugAllowed()) { <button class="icon-btn dev" (click)="debugOpen.set(!debugOpen())" [title]="t('debug') + ' (`)'" [attr.aria-label]="t('debug')" data-testid="debug-toggle"><aoth-icon name="bug" /></button> }
+    </div>
+  </header>
+
+  <!-- party -->
+  <aside class="party" [attr.aria-label]="t('party')">
+    @for (h of heroIds; track h) {
+      @if (unit(h); as u) {
+        <button class="hero-slot" [class.mine]="mine().includes(h)" [class.active]="view()?.activeHeroId === h" [class.sel]="selected()?.id === h"
+          [class.done]="u.activated" [class.down]="u.downed" (click)="selectHero(h)" [attr.data-testid]="'party-' + h">
+          <div class="pt">@if (portraits.images()[h]; as src) { <img [src]="src" alt="" /> }</div>
+          <div class="hs-body">
+            <div class="hs-name">{{ name(u) }} @if (owners()[h]) { <small>{{ owners()[h] }}</small> }</div>
+            <div class="hpbar"><i [style.width.%]="hpPct(u)"></i><span>{{ u.downed ? t('unconscious') : u.hp + ' / ' + u.maxHp }}</span></div>
+            <div class="hs-meta">
+              @if (view()?.activeHeroId === h) { @for (p of apPips(u); track $index) { <span class="pip" [class.on]="p"></span> } <span class="mv">{{ t('mv') }} {{ u.move }}</span> }
+              @else if (u.activated) { <span class="tag-done">{{ t('acted') }}</span> }
+              @else if (!u.downed) { <span class="tag-ready">{{ t('readyTag') }}</span> }
+              @for (st of u.statuses; track st.id) { <span class="st st-{{ st.id }}" [title]="statusName(st.id) + ': ' + statusDesc(st.id)">{{ statusName(st.id) }} {{ st.rounds }}</span> }
+            </div>
+          </div>
+        </button>
+      }
+    }
+  </aside>
+
+  <!-- right column -->
+  <aside class="side" [attr.aria-label]="t('information')">
+    @if (hoverInfo(); as hi) {
+      @if (hi.unit; as hu) {
+        <section class="card unit-card" [class.enemy]="hu.side === 'enemy'">
+          <header>
+            <div class="pt sm">@if (portraits.images()[hu.defId]; as src) { <img [src]="src" alt="" /> }</div>
+            <div><h3>{{ name(hu) }}</h3><p>{{ tc('unit.title:' + hu.defId) }}</p></div>
+          </header>
+          <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>{{ t('steelDice', { n: defDice(hu) }) }}</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
+          <p class="abil-list">@for (a of def(hu).abilities; track a) { <span>{{ abilityName(a) }}</span> }</p>
+          @for (st of hu.statuses; track st.id) { <p class="status-line"><b>{{ statusName(st.id) }}</b> ({{ st.rounds }}): {{ statusDesc(st.id) }}</p> }
+        </section>
+      } @else if (hi.obj; as ho) {
+        <section class="card"><h3>{{ objName(ho) }}</h3><p>{{ objectHint(ho) }}</p></section>
+      } @else if (moveCostHint(); as mc) {
+        <section class="card slim"><p>{{ mc }}</p></section>
+      }
+    }
+    @if (presenterRef()?.breakdown(); as bd) {
+      <section class="card breakdown" data-testid="breakdown">
+        <h3>{{ unitName(bd.attacker) }} <span class="dim">→</span> {{ unitName(bd.target) }}</h3>
+        <p class="dim">{{ bd.ability }}</p>
+        <div class="dice-row"><span class="lbl">{{ t('attackLbl') }}</span>
+          @for (d of bd.b.attackDice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }
+          <b>{{ bd.b.attack }}</b></div>
+        <div class="dice-row"><span class="lbl">{{ t('defenseLbl') }}</span>
+          @for (d of bd.b.defenseDice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }
+          <b>{{ bd.b.defense }}</b></div>
+        <p class="calc">
+          @if (bd.b.pierce) { {{ t('pierceNote', { n: bd.b.pierce }) }} }
+          @if (bd.b.cover) { {{ t('coverNote') }} }
+          @if (bd.b.shieldAbsorbed) { {{ t('shieldNote', { n: bd.b.shieldAbsorbed }) }} }
+          @if (bd.b.crit) { <span class="gold">{{ t('critical') }}</span> }
+        </p>
+        <p class="result" [class.zero]="bd.b.damage === 0">{{ t('damage') }}: <b>{{ bd.b.damage }}</b> @if (bd.killed) { · {{ t('slain') }} } @if (bd.downed) { · {{ t('downed') }} }</p>
+      </section>
+    }
+    <section class="card log" aria-live="polite" data-testid="log">
+      <h3>{{ t('log') }}</h3>
+      <ol>@for (e of log(); track $index) { <li class="lg-{{ e.kind }}"><span class="r">{{ e.round }}</span>{{ tm(e.msg, e.text) }}</li> }</ol>
+    </section>
+  </aside>
+
+  <!-- dice tray -->
+  <div class="tray" [class.rolling]="presenterRef()?.rolling()">
+    <canvas #tray [attr.aria-label]="t('diceTray')"></canvas>
+  </div>
+
+  <!-- action bar -->
+  <div class="actionbar" data-testid="actionbar">
+    @if (over()) {
+    } @else if (phase() !== 'heroes' || busy()) {
+      <div class="ab-wait">{{ phase() === 'heroes' ? t('resolving') : phase() === 'camp' ? t('campWait') : t('enemyTurn') }}</div>
+    } @else if (selected(); as u) {
+      <div class="ab-hero">
+        <div class="pt">@if (portraits.images()[u.id]; as src) { <img [src]="src" alt="" /> }</div>
+        <div>
+          <div class="ab-name">{{ name(u) }}</div>
+          <div class="ab-res">@for (p of apPips(u); track $index) { <span class="pip" [class.on]="p"></span> } <span>{{ u.ap }} {{ t('ap') }}</span> · <span>{{ u.move }} {{ t('mv') }}</span></div>
+        </div>
+      </div>
+      @if (blockingHero(); as bh) {
+        <div class="ab-wait">{{ t('finishFirst', { name: name(bh) }) }}</div>
+      } @else {
+        <div class="ab-buttons">
+          <button class="act" [class.on]="mode().kind === 'move'" (click)="mode.set({ kind: 'move' })" [title]="t('moveHint')" data-testid="act-move"><aoth-icon name="move" /><span>{{ t('move') }}</span></button>
+          @for (row of abilities(); track row.a.id) {
+            <button class="act" [class.on]="isMode(row.a.id)" [class.heroic]="row.a.heroic" [class.off]="!!row.reason" [attr.data-testid]="'ab-' + row.a.id"
+              (click)="pickAbility(row.a.id)" (mouseenter)="hoverAbility.set(row.a.id)" (mouseleave)="hoverAbility.set(null)" [attr.aria-label]="abilityName(row.a.id)">
+              <aoth-icon [name]="row.icon" /><span>{{ abilityName(row.a.id) }}</span><kbd>{{ row.key }}</kbd>
+              @if (row.cd > 0) { <em class="cd">{{ row.cd }}</em> }
+              <div class="tip" role="tooltip">
+                <b>{{ abilityName(row.a.id) }}</b>@if (row.a.heroic) { <i class="gold"> · {{ t('heroic') }}</i> }
+                <p>{{ tc('ability.desc:' + row.a.id) }}</p>
+                <p class="dim">{{ t('cost') }}: {{ row.a.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.a.cooldown) { · {{ t('cooldown') }}: {{ row.a.cooldown }} } </p>
+                @if (row.a.dice?.length) { <p class="dice-mini">@for (d of row.a.dice; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</p> }
+                @if (row.reason) { <p class="warn">{{ row.reason }}</p> }
+              </div>
+            </button>
+          }
+          <button class="act" (click)="defend()" [class.off]="!selectedCanAct() || u.ap < 1" [title]="t('defendHint')"><aoth-icon name="shield" /><span>{{ t('defend') }}</span></button>
+          <button class="act" (click)="search()" [class.off]="!selectedCanAct() || u.ap < 1" [title]="t('searchHint')"><aoth-icon name="search" /><span>{{ t('search') }}</span></button>
+          <button class="act" (click)="panel.set('inventory')" [title]="t('inventoryHint')" data-testid="act-inventory"><aoth-icon name="bag" /><span>{{ t('inventory') }}</span></button>
+        </div>
+        <div class="ab-end">
+          <button class="btn" (click)="endActivation()" data-testid="end-activation" [disabled]="u.activated">{{ t('endTurn') }} <kbd>{{ t('spaceKey') }}</kbd></button>
+          <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0" [title]="pendingOthers() ? t('othersStillActing') : ''">{{ t('endRound') }}</button>
+        </div>
+      }
+    } @else {
+      <div class="ab-wait">
+        @if (pendingOthers() > 0) { {{ t('waitingOthers') }} } @else { {{ t('allActed') }} }
+        <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0">{{ t('endRound') }}</button>
+      </div>
+    }
+    @if (mode().kind === 'ability' && !busy()) { <div class="ab-hint">{{ t('targetHint') }}</div> }
+  </div>
+
+  <!-- banner -->
+  @if (presenterRef()?.banner(); as b) {
+    <div class="banner {{ b.tone }}" aria-live="assertive"><h2>{{ b.title }}</h2>@if (b.sub) { <p>{{ b.sub }}</p> }</div>
+  }
+
+  <!-- modal panels -->
+  @switch (panel()) {
+    @case ('options') { <div class="scrim" (click)="panel.set('none')"></div><aoth-options (closed)="panel.set('none')" /> }
+    @case ('howto') { <div class="scrim" (click)="panel.set('none')"></div><aoth-howto (closed)="panel.set('none')" /> }
+    @case ('menu') {
+      <div class="scrim" (click)="panel.set('none')"></div>
+      <div class="panel small-menu" role="dialog" [attr.aria-label]="t('gameMenu')">
+        <header><h2>{{ t('pause') }}</h2><button class="icon-btn" (click)="panel.set('none')" [attr.aria-label]="t('close')"><aoth-icon name="close" /></button></header>
+        <button class="menu-btn" (click)="panel.set('none')">{{ t('resume') }}</button>
+        <button class="menu-btn" (click)="panel.set('options')">{{ t('options') }}</button>
+        <button class="menu-btn" (click)="panel.set('howto')">{{ t('howToPlay') }}</button>
+        @if (session.mode() === 'online' && session.isHost()) { <button class="menu-btn" (click)="returnLobby()">{{ t('returnLobby') }}</button> }
+        @if (session.lobby()?.campaignId; as cid) { <p class="dim campaign-code">{{ t('campaignCode') }}: <b data-testid="campaign-code">{{ cid }}</b> · {{ t('campaignCodeNote') }}</p> }
+        <button class="menu-btn" (click)="leave()" data-testid="leave-game">{{ session.mode() === 'local' ? t('saveQuit') : t('abandon') }}</button>
+      </div>
+    }
+    @case ('confirmEnd') {
+      <div class="scrim"></div>
+      <div class="panel confirm" role="alertdialog">
+        <p>{{ t('confirmEndActivation', { name: selected() ? name(selected()!) : '', ap: selected()?.ap ?? 0 }) }}</p>
+        <div class="row-btns"><button class="btn ghost" (click)="panel.set('none')">{{ t('cancel') }}</button><button class="btn primary" data-testid="confirm-end" (click)="endActivation(true)">{{ t('confirm') }}</button></div>
+      </div>
+    }
+    @case ('confirmRound') {
+      <div class="scrim"></div>
+      <div class="panel confirm" role="alertdialog">
+        <p>{{ t('confirmRound') }}</p>
+        <div class="row-btns"><button class="btn ghost" (click)="panel.set('none')">{{ t('cancel') }}</button><button class="btn primary" data-testid="confirm-round" (click)="endRound(true)">{{ t('confirm') }}</button></div>
+      </div>
+    }
+    @case ('inventory') {
+      <div class="scrim" (click)="panel.set('none')"></div>
+      <div class="panel inventory" role="dialog" [attr.aria-label]="t('inventory')" data-testid="inventory">
+        <header><h2>{{ t('inventory') }}</h2><button class="icon-btn" (click)="panel.set('none')" [attr.aria-label]="t('close')"><aoth-icon name="close" /></button></header>
+        <nav class="inv-tabs">
+          @for (h of mine(); track h) { <button [class.on]="invUnit()?.id === h" (click)="invHero.set(h)">{{ name(unit(h)!) }}</button> }
+        </nav>
+        @if (invUnit(); as iu) {
+          <div class="inv-body">
+            <section>
+              <h3>{{ t('equipment') }}</h3>
+              @for (sl of slots; track sl) {
+                <div class="slot">
+                  <span class="slot-name">{{ slotName(sl) }}</span>
+                  @if (item(iu.equipment[sl]); as it) {
+                    <aoth-icon [name]="itemIcon(it.id)" /><div class="it"><b>{{ tc('item:' + it.id) }}</b><small>{{ tc('item.desc:' + it.id) }}</small></div>
+                    <button class="btn small ghost" (click)="unequip(sl)">{{ t('unequip') }}</button>
+                  } @else { <span class="dim">{{ t('empty') }}</span> }
+                </div>
+              }
+              <p class="dim stats-line">{{ t('hp') }} {{ iu.hp }}/{{ maxHp(iu) }} · {{ t('def') }} {{ t('steelDice', { n: defDice(iu) }) }}</p>
+            </section>
+            <section>
+              <h3>{{ t('backpack') }}</h3>
+              @for (id of iu.inventory; track $index) {
+                @if (item(id); as it) {
+                  <div class="slot">
+                    <aoth-icon [name]="itemIcon(id)" /><div class="it"><b>{{ tc('item:' + it.id) }}</b><small>{{ tc('item.desc:' + it.id) }}</small></div>
+                    @if (it.kind === 'equipment') { <button class="btn small" (click)="equip(id)">{{ t('equip') }}</button> }
+                    @else {
+                      <button class="btn small" [disabled]="!canAct() || iu.activated" (click)="useItem(id)">{{ t('use') }}</button>
+                      @for (al of adjacentAllies(iu); track al.id) { <button class="btn small ghost" [disabled]="!canAct() || iu.activated" (click)="useItem(id, al.id)">→ {{ name(al) }}</button> }
+                    }
+                  </div>
+                }
+              } @empty { <p class="dim">{{ t('empty') }}</p> }
+              <p class="hint">{{ t('consumableHint') }}</p>
+            </section>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- campaign camp: level-up choices -->
+  @if (phase() === 'camp' && !busy() && panel() === 'none') {
+    <div class="scrim dark"></div>
+    <div class="panel camp" role="dialog" [attr.aria-label]="t('phaseCamp')" data-testid="camp">
+      <p class="eyebrow">{{ campaignStep() }} · {{ tc('map:' + map.def.id) }}</p>
+      <h1>{{ t('phaseCamp') }}</h1>
+      <p class="lead">{{ t('campLead', { level: unit('kael')?.level ?? 1 }) }}</p>
+      <div class="camp-heroes">
+        @for (p of campPending(); track p.id) {
+          <section class="camp-hero" [attr.data-testid]="'camp-' + p.id">
+            <header>
+              <div class="pt">@if (portraits.images()[p.id]; as src) { <img [src]="src" alt="" /> }</div>
+              <div><h3>{{ name(unit(p.id)!) }}</h3><p class="dim">{{ t('hp') }} {{ levelHp(p.id) }}</p></div>
+            </header>
+            @if (p.mine) {
+              <div class="camp-choices">
+                @for (c of upgradeChoices(p.id); track c.a.id) {
+                  <button class="camp-choice" (click)="chooseUpgrade(p.id, c.a.id)" [attr.data-testid]="'upgrade-' + p.id + '-' + c.a.id" [title]="tc('ability.desc:' + c.a.id)">
+                    <aoth-icon [name]="c.icon" /><span><b>{{ abilityName(c.a.id) }}</b><small>{{ c.effect }}@if (c.times) { · {{ t('upgradedTimes', { n: c.times }) }} }</small></span>
+                  </button>
+                }
+              </div>
+            } @else { <p class="dim">{{ t('waitingFor', { name: p.owner || t('anotherPlayer') }) }}</p> }
+          </section>
+        }
+      </div>
+      <div class="row-btns"><button class="btn ghost" (click)="panel.set('inventory')" data-testid="camp-inventory">{{ t('inventory') }}</button></div>
+    </div>
+  }
+
+  <!-- results -->
+  @if (over() && !busy()) {
+    <div class="scrim dark"></div>
+    <div class="panel results" [class.victory]="phase() === 'victory'" data-testid="results">
+      <aoth-icon [name]="phase() === 'victory' ? 'crown' : 'skull'" [size]="40" />
+      @if (campaignStep(); as cs) { <p class="eyebrow">{{ cs }} · {{ tc('map:' + map.def.id) }}</p> }
+      <h1>{{ campaignDone() ? t('campaignComplete') : phase() === 'victory' ? t('victoryTitle') : t('defeat') }}</h1>
+      <p class="lead">
+        @if (phase() === 'victory') { {{ boss() ? tc('boss.defeated:' + boss()!.id) : '' }} @if (campaignDone()) { {{ t('campaignOver') }} } @else if (canAdvance()) { {{ t('levelUpNext') }} } }
+        @else { {{ t('darknessClaims') }} @if (campaignDefeat()) { {{ t('retryNote') }} } }
+      </p>
+      <p class="dim">{{ t('rounds') }}: {{ view()?.round }} · {{ t('enemiesSlain') }}: {{ view()?.enemiesKilled }}</p>
+      <table class="res-table">
+        <thead><tr><th></th><th>{{ t('damageDealt') }}</th><th>{{ t('damageBlocked') }}</th><th>{{ t('healing') }}</th><th>{{ t('kills') }}</th><th>{{ t('lootFound') }}</th></tr></thead>
+        <tbody>@for (r of stats(); track r.id) { <tr><th>{{ r.name }}</th><td>{{ r.st.damageDealt }}</td><td>{{ r.st.damageBlocked }}</td><td>{{ r.st.healing }}</td><td>{{ r.st.kills }}</td><td>{{ r.st.loot }}</td></tr> }</tbody>
+      </table>
+      <div class="row-btns">
+        @if (session.mode() === 'local' || session.isHost()) {
+          @if (canAdvance()) { <button class="btn primary" data-testid="next-dungeon" (click)="nextDungeon()">{{ t('nextDungeon') }}</button> }
+          @else if (campaignDefeat()) { <button class="btn primary" data-testid="retry-dungeon" (click)="retryDungeon()">{{ t('retryDungeon') }}</button> }
+          @else { <button class="btn primary" data-testid="play-again" (click)="playAgain()">{{ campaignDone() ? t('newCampaign') : t('playAgain') }}</button> }
+        }
+        @if (session.mode() === 'online' && session.isHost()) { <button class="btn" data-testid="return-lobby" (click)="returnLobby()">{{ t('returnLobby') }}</button> }
+        @if (session.mode() === 'online' && !session.isHost()) { <span class="dim">{{ t('waitingHost') }}</span> }
+        <button class="btn ghost" (click)="leave()">{{ t('mainMenu') }}</button>
+      </div>
+    </div>
+  }
+
+  <!-- development panel (absent from production builds) -->
+  @if (dev && debugOpen() && session.debugAllowed()) {
+    <div class="panel debug" data-testid="debug-panel">
+      <header><h2>{{ t('debug') }}</h2><button class="icon-btn" (click)="debugOpen.set(false)" [attr.aria-label]="t('close')"><aoth-icon name="close" /></button></header>
+      <p class="mono">FPS {{ perf().fps }} · draw calls {{ perf().calls }} · tris {{ perf().tris }} · rev {{ view()?.revision }}</p>
+      <div class="dbg-btns">
+        <button class="btn small" (click)="debug('revealAll')">Revelar mapa</button>
+        <button class="btn small" (click)="debug('killEnemies')">Matar enemigos</button>
+        <button class="btn small" (click)="debug('skipToBoss')" data-testid="dbg-skip">Ir al jefe</button>
+        <button class="btn small" (click)="debug('bossLow')" data-testid="dbg-bosslow">Jefe a 1 PV</button>
+        <button class="btn small" (click)="debug('healParty')">Curar grupo</button>
+        <button class="btn small" (click)="debug('downParty')">Derribar grupo</button>
+        <button class="btn small" (click)="debug('autoplay')" data-testid="dbg-autoplay">Autojugar</button>
+      </div>
+      <h3>Decisiones de la IA</h3>
+      <ol class="mono ai">@for (l of view()?.aiTrace ?? []; track $index) { <li>{{ l }}</li> }</ol>
+    </div>
+  }
+</div>

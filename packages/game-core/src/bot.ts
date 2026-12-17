@@ -1,0 +1,169 @@
+import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
+import { ABILITIES } from './content/abilities';
+import { ITEMS } from './content/items';
+import { chebyshev, getMap } from './map';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
+import { applyCommand, enemies, heroes, isUnitVisible, validateAbility, RuleError } from './engine';
+import { expectedAttack, expectedShields } from './dice';
+import { abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
+
+/**
+ * Heuristic party bot that plays heroes under the normal rules (used by the simulation tool,
+ * by the development "autoplay" command and by end-to-end tests).
+ */
+export function botCommand(s: GameState): GameCommand | null {
+  if (s.phase === 'camp') {
+    // level-up: perfect the basic attack (healers: their heal), the most reliable gain
+    const heroId = s.campaign?.pending[0];
+    if (!heroId) return null;
+    const def = unitDef(s.units[heroId]);
+    return { type: 'upgrade', heroId, abilityId: def.abilities.includes('healing_light') ? 'healing_light' : def.basic };
+  }
+  if (s.phase !== 'heroes') return null;
+  const map = getMap(s.mapId);
+  const hero = s.activeHeroId
+    ? s.units[s.activeHeroId]
+    : heroes(s).find((h) => !h.downed && !h.activated && !hasStatus(h, 'stunned'));
+  if (!hero) return { type: 'endRound' };
+  const hid = hero.id;
+  const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
+    try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
+  };
+
+  // free action: equip anything useful into empty slots
+  for (const itemId of hero.inventory) {
+    const it = ITEMS[itemId];
+    if (it.kind === 'equipment' && it.slot && !hero.equipment[it.slot]) return { type: 'equip', heroId: hid, itemId };
+  }
+
+  const foes = enemies(s).filter((e) => !e.dead && e.awake && isUnitVisible(s, map, e));
+  if (hero.ap > 0) {
+    const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
+    if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
+    if (hero.hp <= maxHpOf(hero) * 0.4 && hero.inventory.includes('healing_potion')) return { type: 'useItem', heroId: hid, itemId: 'healing_potion' };
+    if (heroes(s).filter((h) => h.downed).length >= 2 && can('second_dawn', {})) return ability(hid, 'second_dawn', {});
+    const hurt = heroes(s).filter((h) => !h.downed && h.hp <= maxHpOf(h) * 0.5).sort((a, b) => a.hp - b.hp)[0];
+    if (hurt && can('healing_light', { unitId: hurt.id })) return ability(hid, 'healing_light', { unitId: hurt.id });
+    if (hero.defId === 'kael' && hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
+
+    // best attack
+    let best: { score: number; cmd: GameCommand } | null = null;
+    for (const abId of unitDef(hero).abilities) {
+      const a = ABILITIES[abId];
+      if (!a.dice || a.style === 'support') continue;
+      if (a.targeting === 'enemy') {
+        for (const f of foes) {
+          if (!can(abId, { unitId: f.id })) continue;
+          const exp = Math.max(0.2, expectedAttack(attackDiceOf(hero, a, s)) * (a.special === 'double' ? 2 : 1) - expectedShields(defenseDiceOf(f)));
+          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0);
+          if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
+        }
+      } else if (a.targeting === 'area') {
+        for (const f of foes) {
+          const center = { x: f.x, y: f.y };
+          if (!can(abId, { cell: center })) continue;
+          const n = foes.filter((g) => chebyshev(g, center) <= (a.radius ?? 0)).length;
+          if (n < (a.heroic ? 3 : 2)) continue;
+          const score = n * expectedAttack(attackDiceOf(hero, a, s)) * 0.8;
+          if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
+        }
+      } else if (a.targeting === 'self' && a.radius) {
+        const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length;
+        if (n >= 1 && can(abId, {})) {
+          const score = n * expectedAttack(attackDiceOf(hero, a, s));
+          if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
+        }
+      }
+    }
+    if (best) return best.cmd;
+  }
+
+  // movement toward enemies or objectives
+  const speed = movementOf(hero, s);
+  const budget = hero.move + (hero.ap > 0 && !hasStatus(hero, 'frozen') ? speed : 0);
+  if (budget > 0 && !hasStatus(hero, 'frozen')) {
+    const reach = computeReach(s, map, hero, budget);
+    const cells = reachableCells(s, map, hero, reach);
+    const basic = ABILITIES[unitDef(hero).basic];
+    const range = abilityRange(hero, basic);
+    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake);
+    if (awake.length) {
+      const target = awake.sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0];
+      if (hero.ap > 0) {
+        // can we reach a cell to attack from (spending at most the move pool or 1 AP and keeping 1 AP)?
+        const attackCells = cells.filter((c) => chebyshev(c, target) <= range && hasLineOfSight(s, map, c, target) && (c.cost <= hero.move || hero.ap >= 2));
+        if (attackCells.length && !(chebyshev(hero, target) <= range && hasLineOfSight(s, map, hero, target))) {
+          attackCells.sort((a, b) => (range > 1 ? chebyshev(b, target) - chebyshev(a, target) : 0) || a.cost - b.cost);
+          return { type: 'move', heroId: hid, to: pick(attackCells[0]) };
+        }
+      }
+      const step = stepToward(s, hero, target, cells);
+      if (step) return { type: 'move', heroId: hid, to: step };
+    } else {
+      const goal = objectiveTarget(s, hero);
+      if (goal) {
+        if (chebyshev(hero, goal) <= 1 && hero.ap > 0) return { type: 'interact', heroId: hid, objectId: goal.id };
+        const step = stepToward(s, hero, goal, cells);
+        if (step) return { type: 'move', heroId: hid, to: step };
+      }
+    }
+  } else if (hero.ap > 0 && !foes.length) {
+    const goal = objectiveTarget(s, hero);
+    if (goal && chebyshev(hero, goal) <= 1) return { type: 'interact', heroId: hid, objectId: goal.id };
+  }
+  return { type: 'endActivation', heroId: hid };
+}
+
+const pick = (c: Cell): Cell => ({ x: c.x, y: c.y });
+const ability = (heroId: string, abilityId: string, target: { unitId?: string; cell?: Cell }): GameCommand => ({ type: 'ability', heroId, abilityId, target });
+
+function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost: number })[]): Cell | null {
+  const map = getMap(s.mapId);
+  const path = findPathAStar(s, map, hero, goal, true);
+  if (!path || path.length < 2) return null;
+  // furthest cell along the A* path that is reachable this activation
+  for (let i = path.length - 1; i >= 1; i--) {
+    const c = cells.find((x) => x.x === path[i].x && x.y === path[i].y);
+    if (c && (c.cost <= hero.move || hero.ap >= 1)) return pick(c);
+  }
+  return null;
+}
+
+function objectiveTarget(s: GameState, hero: Unit) {
+  const map = getMap(s.mapId);
+  const objs = Object.values(s.objects);
+  const reachable = (o: { x: number; y: number }) => !!findPathAStar(s, map, hero, o, true);
+  const byDist = <T extends Cell>(list: T[]) => list.filter(reachable).sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero));
+  const seals = objs.filter((o) => o.kind === 'seal' && o.state !== 'active' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
+  if (seals.length) return byDist(seals)[0];
+  const doors = byDist(objs.filter((o) => o.kind === 'door' && o.state !== 'open' && map.areasAround(o.x, o.y).some((a) => !s.revealedAreas.includes(a))));
+  // prefer doors toward the key chamber (the seals)
+  const d = doors.find((x) => map.areasAround(x.x, x.y).includes(map.def.keyArea)) ?? doors[0];
+  if (d) return d;
+  const chests = objs.filter((o) => (o.kind === 'chest' || (o.kind === 'trapped_chest' && o.detected)) && o.state === 'closed' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
+  return byDist(chests)[0];
+}
+
+/** Runs bot commands until the game ends or `maxCommands` is reached. */
+export function autoplay(state: GameState, opts: { maxCommands?: number; debug?: boolean } = {}): { state: GameState; events: GameEvent[]; commands: number } {
+  let s = state;
+  const events: GameEvent[] = [];
+  let n = 0;
+  const max = opts.maxCommands ?? 3000;
+  while (n < max && (s.phase === 'heroes' || s.phase === 'camp')) {
+    const cmd = botCommand(s);
+    if (!cmd) break;
+    const heroId = 'heroId' in cmd ? cmd.heroId : heroes(s).find((h) => !h.activated && !h.downed)?.id;
+    const player = heroId ? s.owners[heroId] : Object.values(s.owners)[0];
+    let res = applyCommand(s, player, cmd, { debug: opts.debug });
+    if (!res.ok && 'heroId' in cmd) res = applyCommand(s, player, { type: 'endActivation', heroId: cmd.heroId }, { debug: opts.debug });
+    if (!res.ok) res = applyCommand(s, player, { type: 'endRound' }, { debug: opts.debug });
+    if (!res.ok) break;
+    s = res.state;
+    events.push(...res.events);
+    n++;
+  }
+  return { state: s, events, commands: n };
+}
+
+export { pathFromReach };

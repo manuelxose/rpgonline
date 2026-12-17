@@ -1,0 +1,219 @@
+import type { Cell, GameState, MapObject, ObjectKind } from './types';
+import { CRYPT_MAP } from './content/crypt';
+import { FORGES_MAP } from './content/forges';
+import { SANCTUM_MAP } from './content/sanctum';
+
+export interface MapDef {
+  id: string;
+  name: string;
+  rows: string[];
+  areas: { id: string; name: string; rect: { x0: number; y0: number; x1: number; y1: number } }[];
+  startArea: string;
+  heroSpawns: Cell[];
+  enemies: { defId: string; x: number; y: number }[];
+  reinforcementSpawns: Cell[];
+  loot: Record<string, string[]>;
+  decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W' }[];
+  objectives: { id: string; text: string; total: number }[];
+  /** Revealing this area turns 'explore' into 'seals'. */
+  keyArea: string;
+  /** Area guarded by the boss (summons and the AI count guards here). */
+  bossArea: string;
+  /** First chronicle line. */
+  intro: string;
+  /** Presentation only: which areas get the water surface, mist, magic motes and big rune circles. */
+  features?: { water?: string; mist?: string; motes?: string; runeCircles?: { x: number; y: number; area: string }[] };
+}
+
+export type TerrainKind =
+  | 'wall' | 'floor' | 'water' | 'platform' | 'rune' | 'stairs'
+  | 'pillar' | 'sarcophagus' | 'statue' | 'rubble' | 'brazier' | 'throne';
+
+interface TerrainInfo { kind: TerrainKind; walk: boolean; los: boolean; cover: boolean }
+
+const T = (kind: TerrainKind, walk: boolean, los: boolean, cover: boolean): TerrainInfo => ({ kind, walk, los, cover });
+
+const CHAR_TERRAIN: Record<string, TerrainInfo> = {
+  '#': T('wall', false, true, false),
+  'L': T('wall', false, true, false),
+  '.': T('floor', true, false, false),
+  '^': T('floor', true, false, false),
+  'D': T('floor', true, false, false),
+  'G': T('floor', true, false, false),
+  'C': T('floor', true, false, true),
+  'X': T('floor', true, false, true),
+  'B': T('floor', true, false, true),
+  'H': T('floor', true, false, true),
+  'O': T('floor', true, false, true),
+  '~': T('water', true, false, false),
+  '=': T('platform', true, false, false),
+  'R': T('rune', true, false, false),
+  's': T('stairs', true, false, false),
+  'P': T('pillar', false, true, true),
+  'S': T('sarcophagus', false, false, true),
+  'T': T('statue', false, true, true),
+  ',': T('rubble', false, false, true),
+  'F': T('brazier', false, false, true),
+  'K': T('throne', false, true, true),
+};
+
+const CHAR_OBJECT: Record<string, ObjectKind> = {
+  D: 'door', G: 'gate', C: 'chest', X: 'trapped_chest', B: 'barrel', H: 'shrine', O: 'seal', L: 'lever', '^': 'trap', S: 'sarcophagus',
+};
+
+export class GameMap {
+  readonly width: number;
+  readonly height: number;
+  private readonly terrain: TerrainInfo[];
+  private readonly areaIds: (string | null)[];
+
+  constructor(readonly def: MapDef) {
+    this.height = def.rows.length;
+    this.width = def.rows[0].length;
+    for (const r of def.rows) if (r.length !== this.width) throw new Error(`Map row width mismatch: "${r}"`);
+    this.terrain = [];
+    this.areaIds = [];
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        const ch = def.rows[y][x];
+        const info = CHAR_TERRAIN[ch];
+        if (!info) throw new Error(`Unknown map char '${ch}' at ${x},${y}`);
+        this.terrain.push(info);
+        const area = def.areas.find((a) => x >= a.rect.x0 && x <= a.rect.x1 && y >= a.rect.y0 && y <= a.rect.y1);
+        this.areaIds.push(area ? area.id : null);
+      }
+    }
+  }
+
+  inBounds(x: number, y: number): boolean {
+    return x >= 0 && y >= 0 && x < this.width && y < this.height;
+  }
+  char(x: number, y: number): string { return this.def.rows[y][x]; }
+  terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x]; }
+  areaAt(x: number, y: number): string | null { return this.inBounds(x, y) ? this.areaIds[y * this.width + x] : null; }
+
+  /** Initial objects parsed from the ASCII layout. */
+  initialObjects(): MapObject[] {
+    const out: MapObject[] = [];
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        const kind = CHAR_OBJECT[this.char(x, y)];
+        if (!kind) continue;
+        const o: MapObject = { id: `${kind}_${x}_${y}`, kind, x, y, state: initialState(kind) };
+        const loot = this.def.loot[`${x},${y}`];
+        if (loot) o.loot = [...loot];
+        else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'sarcophagus') o.loot = [];
+        if (kind === 'trap' || kind === 'trapped_chest') o.detected = false;
+        if (kind === 'door' || kind === 'gate') {
+          const wallsEW = this.terrainAt(x - 1, y).kind === 'wall' && this.terrainAt(x + 1, y).kind === 'wall';
+          o.rotation = wallsEW ? 0 : 1; // 0 = passage along grid Y (world Z), 1 = along grid X
+        }
+        out.push(o);
+      }
+    }
+    return out;
+  }
+
+  /** Areas adjacent to a door/gate cell. */
+  areasAround(x: number, y: number): string[] {
+    const s = new Set<string>();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = this.areaAt(x + dx, y + dy);
+      if (a) s.add(a);
+    }
+    return [...s];
+  }
+}
+
+function initialState(kind: ObjectKind): string {
+  switch (kind) {
+    case 'door': case 'gate': case 'chest': case 'trapped_chest': return 'closed';
+    case 'barrel': return 'intact';
+    case 'shrine': return 'ready';
+    case 'lever': return 'idle';
+    case 'seal': return 'inactive';
+    case 'sarcophagus': return 'closed';
+    case 'trap': return 'armed';
+    default: return 'present';
+  }
+}
+
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP };
+const cache = new Map<string, GameMap>();
+/** Map id the dev-only editor plays its draft under (never shipped, never saved). */
+export const DRAFT_MAP_ID = 'editor_draft';
+/** Adds or replaces a map (the editor's draft; the validator's temporary check). */
+export function registerMap(def: MapDef) { MAPS[def.id] = def; cache.delete(def.id); }
+export function unregisterMap(id: string) { delete MAPS[id]; cache.delete(id); }
+export function getMap(id: string): GameMap {
+  let m = cache.get(id);
+  if (!m) {
+    const def = MAPS[id];
+    if (!def) throw new Error(`Unknown map ${id}`);
+    m = new GameMap(def);
+    cache.set(id, m);
+  }
+  return m;
+}
+
+// ---------------------------------------------------------------- dynamic grid queries
+
+export function objectAt(state: GameState, x: number, y: number, kinds?: ObjectKind[]): MapObject | undefined {
+  for (const o of Object.values(state.objects)) {
+    if (o.x === x && o.y === y && (!kinds || kinds.includes(o.kind))) return o;
+  }
+  return undefined;
+}
+
+export function objectBlocksMove(o: MapObject): boolean {
+  switch (o.kind) {
+    case 'door': case 'gate': return o.state !== 'open';
+    case 'barrel': return o.state !== 'broken';
+    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': return true;
+    default: return false;
+  }
+}
+
+/** Static + dynamic walkability (ignores units). */
+export function isWalkable(state: GameState, map: GameMap, x: number, y: number): boolean {
+  if (!map.inBounds(x, y)) return false;
+  if (!map.terrainAt(x, y).walk) return false;
+  for (const o of Object.values(state.objects)) if (o.x === x && o.y === y && objectBlocksMove(o)) return false;
+  return true;
+}
+
+export function blocksLos(state: GameState, map: GameMap, x: number, y: number): boolean {
+  if (!map.inBounds(x, y)) return true;
+  if (map.terrainAt(x, y).los) return true;
+  for (const o of Object.values(state.objects)) {
+    if (o.x === x && o.y === y && (o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') return true;
+  }
+  return false;
+}
+
+export function givesCover(state: GameState, map: GameMap, x: number, y: number): boolean {
+  if (!map.inBounds(x, y)) return false;
+  const t = map.terrainAt(x, y);
+  if (t.kind === 'wall') return true;
+  if (t.cover) {
+    const o = objectAt(state, x, y, ['barrel']);
+    return !o || o.state !== 'broken';
+  }
+  return false;
+}
+
+export function cellCost(state: GameState, map: GameMap, x: number, y: number): number {
+  const t = map.terrainAt(x, y);
+  if (t.kind === 'water' && !state.flags['drained']) return 2;
+  return 1;
+}
+
+export function isHazard(state: GameState, x: number, y: number): boolean {
+  if (state.telegraphs.some((t) => t.cells.some((c) => c.x === x && c.y === y))) return true;
+  const trap = objectAt(state, x, y, ['trap']);
+  return !!trap && trap.detected === true && trap.state === 'armed';
+}
+
+export function chebyshev(a: Cell, b: Cell): number {
+  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+}

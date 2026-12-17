@@ -1,0 +1,71 @@
+import { expect, type Page } from '@playwright/test';
+import { botCommand, HERO_IDS, UNIT_DEFS, type GameCommand, type GameState } from '../packages/game-core/src/index';
+
+/** Snapshot the client currently shows (already redacted by the server / local session). */
+export function view(p: Page): Promise<GameState | null> {
+  return p.evaluate(() => (window as any).__aoth?.game?.view() ?? null);
+}
+
+/** Wait until the presenter finished animating the latest update. */
+export async function idle(p: Page, timeout = 90_000) {
+  await p.waitForFunction(() => { const g = (window as any).__aoth?.game; return !!g?.view() && !g.busy(); }, null, { timeout });
+}
+
+export async function send(p: Page, cmd: GameCommand) {
+  await p.evaluate((c) => (window as any).__aoth.game.send(c), cmd);
+}
+
+/** Make dice/animations fast so long playthroughs stay within CI time. Must run before the app boots. */
+export async function fastSettings(p: Page) {
+  await p.addInitScript(() => {
+    const k = 'aoth.settings.v1';
+    const cur = JSON.parse(localStorage.getItem(k) ?? '{}');
+    localStorage.setItem(k, JSON.stringify({ ...cur, diceSpeed: 'skip', music: 0, effects: 0, ambience: 0 }));
+  });
+}
+
+export function liveBoss(s: GameState) {
+  return Object.values(s.units).find((u) => UNIT_DEFS[u.defId]?.boss && !u.dead) ?? null;
+}
+
+/**
+ * Plays the game through the real client UI path (GameComponent.send → session → server/local engine),
+ * choosing each command with the same heuristic bot the simulator uses. `owner(heroId)` picks the page that
+ * owns a hero, so in multiplayer every player only ever commands their own hero.
+ */
+export async function playUntilOver(pages: Page[], owner: (heroId: string) => Page, host: Page, maxCommands = 900) {
+  let sent = 0;
+  while (sent < maxCommands) {
+    await idle(host);
+    const s = (await view(host))!;
+    if (s.phase === 'victory' || s.phase === 'defeat') return { state: s, commands: sent };
+    if (s.phase !== 'heroes') { await host.waitForTimeout(150); continue; }
+    const acting = s.activeHeroId ?? HERO_IDS.find((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && !u.statuses.some((x) => x.id === 'stunned'); });
+    let page = host;
+    let cmd: GameCommand | null;
+    if (!acting) cmd = { type: 'endRound' };
+    else {
+      page = owner(acting);
+      // let the bot think only about this hero: present the others as already activated
+      const units = { ...s.units };
+      for (const h of HERO_IDS) if (h !== acting && units[h]) units[h] = { ...units[h]!, activated: true };
+      cmd = botCommand({ ...s, units, activeHeroId: acting === s.activeHeroId ? acting : s.activeHeroId });
+      if (!cmd || cmd.type === 'endRound') cmd = { type: 'endActivation', heroId: acting };
+    }
+    const before = s.revision;
+    await send(page, cmd);
+    sent++;
+    const moved = await page.waitForFunction((r) => ((window as any).__aoth?.game?.view()?.revision ?? 0) > r, before, { timeout: 15_000 }).then(() => true, () => false);
+    if (!moved && acting) {
+      // command was refused (e.g. the bot reasoned on redacted info): close this activation and continue
+      await send(page, { type: 'endActivation', heroId: acting });
+      sent++;
+    }
+    for (const p of pages) await idle(p);
+  }
+  throw new Error(`game did not finish within ${maxCommands} commands`);
+}
+
+export async function expectSameRevision(pages: Page[]) {
+  await expect.poll(async () => new Set(await Promise.all(pages.map(async (p) => (await view(p))?.revision))).size, { timeout: 20_000 }).toBe(1);
+}

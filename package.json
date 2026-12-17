@@ -1,0 +1,19 @@
+{
+  "name": "ashes-of-the-hollow",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Ashes of the Hollow — dungeon crawler táctico cooperativo (Milestone 01)",
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "build": "pnpm -r --filter ./packages/** --filter ./apps/** run build",
+    "start": "pnpm --filter @aoth/game-server start",
+    "test": "pnpm -r run test",
+    "test:e2e": "playwright test",
+    "simulate": "pnpm --filter @aoth/game-core simulate"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "typescript": "~6.0.2"
+  }
+}

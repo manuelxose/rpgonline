@@ -1,0 +1,55 @@
+import { ChangeDetectionStrategy, Component, effect, inject, signal, type Type } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
+import { SessionService } from './core/session';
+import { AudioService } from './core/audio';
+import { SettingsService } from './core/settings';
+import { MenuComponent } from './ui/menu';
+import { LobbyComponent } from './ui/lobby';
+import { GameComponent } from './ui/game';
+
+declare const AOTH_DEV: boolean;
+
+type Screen = 'menu' | 'lobby' | 'game' | 'editor';
+
+@Component({
+  selector: 'aoth-root',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MenuComponent, LobbyComponent, GameComponent, NgComponentOutlet],
+  host: { '(document:pointerdown)': 'audio.unlock()' },
+  template: `
+    @switch (screen()) {
+      @case ('menu') { <aoth-menu [inviteCode]="invite" (go)="open($event)" /> }
+      @case ('editor') { @if (editor(); as c) { <ng-container *ngComponentOutlet="c; inputs: { go: goFn }" /> } }
+      @case ('lobby') { <aoth-lobby (go)="screen.set($event)" /> }
+      @case ('game') { <aoth-game (go)="screen.set($event)" /> }
+    }
+    @if (toast(); as n) { <div class="toast" role="status" data-testid="toast">{{ n.text }}</div> }
+  `,
+})
+export class AppComponent {
+  readonly session = inject(SessionService);
+  readonly audio = inject(AudioService);
+  private settings = inject(SettingsService); // sets the UI language before the first screen renders
+  readonly screen = signal<Screen>('menu');
+  readonly toast = signal<{ text: string; id: number } | null>(null);
+  /** Invite links look like ?sala=ABCDE */
+  readonly invite = new URLSearchParams(location.search).get('sala');
+
+  /** Dev-only dungeon editor, loaded on demand: the DEV-guarded import keeps it out of production bundles. */
+  readonly editor = signal<Type<unknown> | null>(null);
+  readonly goFn = (s: Screen) => this.screen.set(s);
+  open(s: Screen) {
+    // AOTH_DEV (not DEV): the build constant must sit right here for esbuild to drop the import, and the chunk with it
+    if (s === 'editor' && AOTH_DEV && !this.editor()) void import('./ui/editor').then((m) => this.editor.set(m.EditorComponent));
+    this.screen.set(s);
+  }
+
+  constructor() {
+    effect(() => {
+      const n = this.session.notice();
+      if (!n) return;
+      this.toast.set(n);
+      setTimeout(() => { if (this.toast()?.id === n.id) this.toast.set(null); }, 3200);
+    });
+  }
+}

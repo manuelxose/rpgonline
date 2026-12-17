@@ -1,0 +1,569 @@
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
+} from '@angular/core';
+import {
+  ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
+  computeReach, cooldownOf, getMap, hasStatus, isCampaignComplete, movementOf, pathFromReach, reachableCells, unitDef, upgradeOptions, validateAbility,
+  defenseDiceOf, maxHpOf,
+  type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
+} from '@aoth/game-core';
+import { SessionService } from '../core/session';
+import { SettingsService } from '../core/settings';
+import { AudioService } from '../core/audio';
+import { PortraitService } from '../core/portraits';
+import { DEV } from '../core/env';
+import { OBJECT_KEYS, t, tc, tm } from '../core/i18n';
+import { BoardRenderer, type OverlayKind } from '../render/board';
+import { DiceTray, DIE_STYLE } from '../render/dice-tray';
+import { Presenter } from '../game/presenter';
+import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
+import { OptionsComponent, HowToComponent } from './panels';
+
+type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string } | { kind: 'none' };
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot']);
+const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
+
+@Component({
+  selector: 'aoth-game',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IconComponent, OptionsComponent, HowToComponent],
+  host: { '(window:keydown)': 'onKey($event)' },
+  templateUrl: './game.html',
+})
+export class GameComponent {
+  readonly session = inject(SessionService);
+  readonly settings = inject(SettingsService);
+  private audio = inject(AudioService);
+  readonly portraits = inject(PortraitService);
+  private destroyRef = inject(DestroyRef);
+  readonly t = t;
+  readonly tc = tc;
+  readonly tm = tm;
+  readonly dev = DEV;
+  readonly go = output<'menu' | 'lobby'>();
+
+  private boardHost = viewChild.required<ElementRef<HTMLDivElement>>('boardHost');
+  private trayCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('tray');
+  board: BoardRenderer | null = null;
+  private tray: DiceTray | null = null;
+  readonly presenterRef = signal<Presenter | null>(null);
+  private updatesSub: { unsubscribe(): void } | null = null;
+
+  readonly view = computed(() => this.presenterRef()?.view() ?? null);
+  readonly busy = computed(() => this.presenterRef()?.busy() ?? false);
+  readonly mode = signal<Mode>({ kind: 'move' });
+  readonly picked = signal<string | null>(null);
+  readonly hover = signal<Cell | null>(null);
+  readonly hoverAbility = signal<string | null>(null);
+  readonly panel = signal<'none' | 'inventory' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound'>('none');
+  readonly debugOpen = signal(false);
+  readonly perf = signal({ fps: 0, calls: 0, tris: 0 });
+  private boardQuality = this.settings.s.quality;
+  private boardColorblind = this.settings.s.colorblind;
+  /** True while the board has keyboard focus and the cursor was moved: drives the spoken cell description. */
+  readonly kbCursor = signal(false);
+
+  /** The dungeon being shown: follows the snapshot, so campaigns switch maps. */
+  get map() { return getMap(this.view()?.mapId ?? this.session.latest()?.mapId ?? CRYPT_MAP.id); }
+  readonly heroIds = HERO_IDS;
+
+  // ------------------------------------------------------------------ derived state
+  readonly mine = computed(() => this.session.myHeroes(this.view()));
+  readonly phase = computed(() => this.view()?.phase ?? 'heroes');
+  readonly over = computed(() => this.phase() === 'victory' || this.phase() === 'defeat');
+  readonly canAct = computed(() => this.phase() === 'heroes' && !this.busy() && !this.over());
+
+  readonly selected = computed<Unit | null>(() => {
+    const s = this.view();
+    if (!s) return null;
+    const mine = this.mine();
+    if (s.activeHeroId && mine.includes(s.activeHeroId)) return this.effective(s.units[s.activeHeroId]!, s);
+    const p = this.picked();
+    if (p && s.units[p] && mine.includes(p)) return this.effective(s.units[p]!, s);
+    const next = mine.map((h) => s.units[h]!).find((u) => u && !u.activated && !u.downed);
+    return next ? this.effective(next, s) : null;
+  });
+
+  readonly selectedCanAct = computed(() => {
+    const u = this.selected(), s = this.view();
+    if (!u || !s || !this.canAct() || u.activated || u.downed) return false;
+    if (s.activeHeroId && s.activeHeroId !== u.id) {
+      const cur = s.units[s.activeHeroId]!;
+      if (!(cur.ap === unitDef(cur).ap && cur.move === 0 && cur.usedThisActivation.length === 0)) return false;
+    }
+    return !hasStatus(u, 'stunned');
+  });
+
+  readonly blockingHero = computed(() => {
+    const s = this.view(), u = this.selected();
+    if (!s?.activeHeroId || !u || s.activeHeroId === u.id) return null;
+    return s.units[s.activeHeroId] ?? null;
+  });
+
+  readonly reach = computed(() => {
+    const u = this.selected(), s = this.view();
+    if (!u || !s || !this.selectedCanAct() || hasStatus(u, 'frozen')) return null;
+    const budget = u.move + (u.ap > 0 ? movementOf(u, s) : 0);
+    if (budget <= 0) return null;
+    const hero = s.units[u.id]!;
+    return computeReach(s, this.map, hero, budget);
+  });
+
+  readonly reachCells = computed(() => {
+    const r = this.reach(), u = this.selected(), s = this.view();
+    if (!r || !u || !s) return [];
+    return reachableCells(s, this.map, s.units[u.id]!, r);
+  });
+
+  readonly abilities = computed(() => {
+    const u = this.selected(), s = this.view();
+    if (!u || !s) return [];
+    return unitDef(u).abilities.map((id, i) => {
+      const a = ABILITIES[id]!;
+      const cd = u.cooldowns[id] ?? 0;
+      let reason = '';
+      if (!this.selectedCanAct()) reason = t('notAvailable');
+      else if (a.heroic && u.heroicUsed) reason = t('usedThisDungeon');
+      else if (cd > 0) reason = t('rechargeRounds', { n: cd });
+      else if (u.ap < a.cost) reason = t('notEnoughAp');
+      else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
+      else if (!this.validTargets(a, u, s).length) reason = t('noValidTargets');
+      return { a, key: i + 1, icon: ABILITY_ICON[id] ?? 'arcane', reason, cd };
+    });
+  });
+
+  readonly owners = computed(() => {
+    const l = this.session.lobby();
+    const s = this.view();
+    const out: Record<string, string> = {};
+    if (!s) return out;
+    for (const h of HERO_IDS) {
+      const pid = s.owners[h];
+      out[h] = this.session.mode() === 'local' ? '' : l?.players.find((p) => p.id === pid)?.nickname ?? '—';
+    }
+    return out;
+  });
+
+  readonly objectiveText = computed(() => {
+    const s = this.view();
+    if (!s) return '';
+    const def = this.map.def.objectives.find((o) => o.id === s.objective.id);
+    return def ? `${tc(`objective:${this.map.def.id}/${def.id}`)}${s.objective.total > 1 ? ` (${s.objective.progress}/${s.objective.total})` : ''}` : '';
+  });
+
+  readonly currentArea = computed(() => {
+    const u = this.selected();
+    const a = u ? this.map.areaAt(u.x, u.y) : null;
+    return a ? tc(`area:${this.map.def.id}/${a}`) : tc('map:' + this.map.def.id);
+  });
+
+  readonly log = computed(() => (this.view()?.log ?? []).slice(-40).reverse());
+
+  readonly hoverInfo = computed(() => {
+    const c = this.hover(), s = this.view();
+    if (!c || !s) return null;
+    const unit = Object.values(s.units).find((u) => u.x === c.x && u.y === c.y && !u.dead);
+    const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
+    return { cell: c, unit, obj };
+  });
+
+  readonly pendingOthers = computed(() => {
+    const s = this.view();
+    if (!s) return 0;
+    return HERO_IDS.filter((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && s.owners[h] !== this.session.you(); }).length;
+  });
+
+  // ------------------------------------------------------------------ campaign
+  readonly campaign = computed(() => this.view()?.campaign ?? null);
+  readonly campaignStep = computed(() => { const c = this.campaign(); return c ? t('dungeonStep', { n: c.index + 1, total: CAMPAIGN_MAPS.length }) : ''; });
+  readonly canAdvance = computed(() => { const s = this.view(); return !!s && canAdvanceCampaign(s); });
+  readonly campaignDone = computed(() => { const s = this.view(); return !!s && isCampaignComplete(s); });
+  readonly campaignDefeat = computed(() => !!this.campaign() && this.phase() === 'defeat');
+  readonly boss = computed(() => { const e = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss); return e ? UNIT_DEFS[e.defId]! : null; });
+  /** Heroes still choosing in camp: mine get the picker, the rest show who we wait for. */
+  readonly campPending = computed(() => (this.campaign()?.pending ?? []).map((h) => ({ id: h, mine: this.mine().includes(h), owner: this.owners()[h] ?? '' })));
+  upgradeChoices(heroId: string) {
+    const u = this.view()?.units[heroId];
+    if (!u) return [];
+    return upgradeOptions(u).map((a) => {
+      const dice = attackDiceOf(u, a).length, cd = cooldownOf(u, a);
+      const effect = a.dice?.length ? t('upgradeDie', { a: dice, b: dice + 1 }) : t('upgradeCd', { a: cd, b: Math.max(0, cd - 1) });
+      const times = (u.upgrades ?? []).filter((x) => x === a.id).length;
+      return { a, effect, times, icon: ABILITY_ICON[a.id] ?? 'arcane' };
+    });
+  }
+  levelHp(heroId: string) { const u = this.view()?.units[heroId]; return u ? `${u.maxHp - LEVEL_HP} → ${u.maxHp}` : ''; }
+  chooseUpgrade(heroId: string, abilityId: string) { this.send({ type: 'upgrade', heroId, abilityId }); }
+  nextDungeon() { this.session.nextDungeon(); }
+  retryDungeon() { this.session.retryDungeon(); }
+
+  readonly stats = computed(() => {
+    const s = this.view();
+    if (!s) return [];
+    return HERO_IDS.map((h) => ({ id: h, name: tc('unit:' + h), st: s.stats[h] ?? { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 } }));
+  });
+
+  constructor() {
+    this.portraits.ensure();
+    afterNextRender(() => this.initBoard());
+    // reacting to settings that can change live
+    effect(() => {
+      const st = this.settings.value();
+      untracked(() => {
+        this.board?.setGridVisible(st.showGrid);
+        this.board?.setCutaway(st.cutawayWalls);
+        if (this.board && (st.quality !== this.boardQuality || st.colorblind !== this.boardColorblind)) this.rebuildBoard();
+      });
+    });
+    // overlays follow selection, mode, hover and state
+    effect(() => {
+      this.view(); this.mode(); this.hover(); this.selected(); this.hoverAbility(); this.busy();
+      untracked(() => this.refreshOverlays());
+    });
+    effect(() => {
+      const l = this.session.lobby();
+      if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
+      if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
+    });
+    this.destroyRef.onDestroy(() => this.teardown());
+  }
+
+  private initBoard() {
+    const st = this.settings.s;
+    this.boardQuality = st.quality;
+    this.boardColorblind = st.colorblind;
+    const cur = this.session.latest();
+    this.board = new BoardRenderer(this.boardHost().nativeElement, {
+      quality: st.quality, reducedMotion: st.reducedMotion, cameraShake: st.cameraShake, showGrid: st.showGrid, cutaway: st.cutawayWalls, colorblind: st.colorblind,
+      onHover: (c) => this.hover.set(c),
+      onClick: (c, b) => this.onCellClick(c, b),
+    }, cur?.mapId ?? CRYPT_MAP.id);
+    // test/debug hook only in development builds
+    if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
+    this.tray ??= new DiceTray(this.trayCanvas().nativeElement);
+    const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value());
+    this.updatesSub?.unsubscribe();
+    this.updatesSub = this.session.updates$.subscribe((u) => {
+      // a new expedition (play again, next campaign dungeon, retry) gets a fresh board; initBoard replays session.latest()
+      const shown = p.view();
+      const ended = shown?.phase === 'victory' || shown?.phase === 'defeat';
+      if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || (shown && shown.mapId !== u.snapshot.mapId)) { this.rebuildBoard(); return; }
+      p.enqueue(u);
+    });
+    if (cur) p.enqueue({ revision: cur.revision, events: [], snapshot: cur });
+    this.presenterRef.set(p);
+    this.mirror = setInterval(() => {
+      if (this.board && this.debugOpen()) {
+        const info = this.board.renderer.info.render;
+        this.perf.set({ fps: this.board.fps, calls: info.calls, tris: info.triangles });
+      }
+    }, 500);
+    this.audio.startAmbience();
+    this.audio.setMusic('explore');
+  }
+  private mirror: ReturnType<typeof setInterval> | null = null;
+
+  private rebuildBoard() {
+    if (!this.board) return;
+    this.board.dispose();
+    if (this.mirror) clearInterval(this.mirror);
+    this.board = null;
+    this.initBoard();
+  }
+
+  private teardown() {
+    this.updatesSub?.unsubscribe();
+    if (this.mirror) clearInterval(this.mirror);
+    this.board?.dispose();
+    this.tray?.dispose();
+    this.audio.setMusic('none');
+  }
+
+  // ------------------------------------------------------------------ helpers
+  private effective(u: Unit, s: GameState): Unit {
+    if (s.activeHeroId === u.id || u.activated) return u;
+    return { ...u, ap: unitDef(u).ap, move: 0, usedThisActivation: [] };
+  }
+
+  private validTargets(a: AbilityDef, u: Unit, s: GameState): Target[] {
+    const out: Target[] = [];
+    const ok = (tg: Target) => { try { validateAbility(s, this.map, u, a, tg); return true; } catch { return false; } };
+    if (a.targeting === 'self') return ok({}) ? [{}] : [];
+    if (a.targeting === 'enemy' || a.targeting === 'ally' || a.targeting === 'allyOrSelf') {
+      for (const x of Object.values(s.units)) if (!x.dead && ok({ unitId: x.id })) out.push({ unitId: x.id });
+      return out;
+    }
+    for (let y = Math.max(0, u.y - a.range); y <= Math.min(this.map.height - 1, u.y + a.range); y++)
+      for (let x = Math.max(0, u.x - a.range); x <= Math.min(this.map.width - 1, u.x + a.range); x++)
+        if (ok({ cell: { x, y } })) out.push({ cell: { x, y } });
+    return out;
+  }
+
+  private overlayKind(a: AbilityDef): OverlayKind {
+    return a.hint === 'attack' ? 'attack' : a.hint === 'magic' ? 'magic' : a.hint === 'heal' ? 'heal' : a.hint === 'buff' ? 'buff' : 'reach';
+  }
+
+  private refreshOverlays() {
+    const b = this.board, s = this.view(), u = this.selected();
+    if (!b || !s) return;
+    const pal = b.palette;
+    b.setSelected(u && this.selectedCanAct() ? u.id : null);
+    const cells: { cell: Cell; kind: OverlayKind }[] = [];
+    const hl = new Map<string, number>();
+    let path: Cell[] | null = null;
+    // hazards are always shown: detected traps (telegraphs have their own markers)
+    for (const o of Object.values(s.objects)) if (o.kind === 'trap' && o.state === 'armed') cells.push({ cell: o, kind: 'hazard' });
+    const m = this.mode();
+    const previewAbility = this.hoverAbility() ?? (m.kind === 'ability' ? m.abilityId : null);
+    if (u && this.canAct() && previewAbility) {
+      const a = ABILITIES[previewAbility]!;
+      const kind = this.overlayKind(a);
+      const targets = this.validTargets(a, u, s);
+      for (const tg of targets) {
+        if (tg.unitId) { const x = s.units[tg.unitId]!; cells.push({ cell: x, kind }); hl.set(x.id, kind === 'attack' ? pal.attack : kind === 'magic' ? pal.magic : pal.heal); }
+        else if (tg.cell) cells.push({ cell: tg.cell, kind });
+      }
+      if (a.targeting === 'self' && a.radius) for (const c of areaCells(this.map, u, a.radius)) cells.push({ cell: c, kind });
+      const h = this.hover();
+      if (m.kind === 'ability' && h && a.radius !== undefined && a.targeting === 'area' && targets.some((tg) => tg.cell?.x === h.x && tg.cell?.y === h.y)) {
+        for (const c of areaCells(this.map, h, a.radius)) cells.push({ cell: c, kind: 'target' });
+      }
+    } else if (u && m.kind === 'move' && this.selectedCanAct()) {
+      for (const c of this.reachCells()) cells.push({ cell: c, kind: 'reach' });
+      const h = this.hover(), r = this.reach();
+      if (h && r && r.has(h.y * this.map.width + h.x) && !(h.x === u.x && h.y === u.y)) path = pathFromReach(this.map, r, h);
+      // basic attack targets in reach of the default attack
+      const basic = ABILITIES[unitDef(u).basic];
+      if (basic) for (const tg of this.validTargets(basic, u, s)) if (tg.unitId) hl.set(tg.unitId, pal.attack);
+    }
+    b.setOverlay(cells);
+    b.setPath(path);
+    b.setUnitHighlights(hl);
+  }
+
+  // ------------------------------------------------------------------ input
+  private send(cmd: Parameters<SessionService['send']>[0]) {
+    this.audio.play('click');
+    this.session.send(cmd);
+  }
+
+  onCellClick(c: Cell, button: number) {
+    this.audio.unlock();
+    const s = this.view(), u = this.selected();
+    if (!s) return;
+    if (button === 2) { this.cancel(); return; }
+    const unitHere = Object.values(s.units).find((x) => x.x === c.x && x.y === c.y && !x.dead);
+    // selecting one of my heroes
+    if (unitHere && this.mine().includes(unitHere.id) && this.mode().kind !== 'ability') {
+      if (unitHere.id !== u?.id) { this.picked.set(unitHere.id); this.mode.set({ kind: 'move' }); this.board?.play(unitHere.id, 'select'); this.audio.play('click'); return; }
+    }
+    if (!u || !this.canAct()) return;
+    const m = this.mode();
+    if (m.kind === 'ability') {
+      const a = ABILITIES[m.abilityId]!;
+      const tg = this.validTargets(a, u, s).find((x) => (x.unitId && unitHere && x.unitId === unitHere.id) || (x.cell && x.cell.x === c.x && x.cell.y === c.y));
+      if (!tg) { this.audio.play('error'); this.session.toast(t('invalidTargetFor', { name: tc('ability:' + a.id) })); return; }
+      this.send({ type: 'ability', heroId: u.id, abilityId: a.id, target: tg });
+      this.mode.set({ kind: 'move' });
+      return;
+    }
+    if (!this.selectedCanAct()) {
+      const bh = this.blockingHero();
+      if (bh) this.session.toast(t('finishFirst', { name: this.name(bh) }));
+      return;
+    }
+    // basic attack on enemy
+    if (unitHere && unitHere.side === 'enemy') {
+      const basic = ABILITIES[unitDef(u).basic]!;
+      if (this.validTargets(basic, u, s).some((x) => x.unitId === unitHere.id)) { this.send({ type: 'ability', heroId: u.id, abilityId: basic.id, target: { unitId: unitHere.id } }); return; }
+      this.audio.play('error');
+      this.session.toast(t('outOfReach'));
+      return;
+    }
+    // revive a downed ally
+    if (unitHere && unitHere.side === 'hero' && unitHere.downed && chebyshev(u, unitHere) <= 1) { this.send({ type: 'revive', heroId: u.id, targetId: unitHere.id }); return; }
+    // interact with objects
+    const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && INTERACTABLE.has(o.kind));
+    if (obj && this.objectActionable(obj)) {
+      if (chebyshev(u, obj) <= 1) { this.send({ type: 'interact', heroId: u.id, objectId: obj.id }); return; }
+    }
+    // move
+    const r = this.reach();
+    if (r && r.has(c.y * this.map.width + c.x) && !(c.x === u.x && c.y === u.y) && !unitHere) { this.send({ type: 'move', heroId: u.id, to: c }); return; }
+    if (obj) { this.session.toast(t('moveCloser', { obj: this.objName(obj) })); return; }
+    this.audio.play('error');
+  }
+
+  objectActionable(o: MapObject) {
+    switch (o.kind) {
+      case 'door': case 'chest': case 'trapped_chest': case 'sarcophagus': return o.state === 'closed';
+      case 'barrel': return o.state === 'intact';
+      case 'shrine': return o.state === 'ready';
+      case 'lever': return o.state === 'idle';
+      case 'seal': return o.state === 'inactive';
+      case 'gate': return o.state === 'closed';
+      case 'loot': return o.state !== 'taken';
+      default: return false;
+    }
+  }
+
+  objectHint(o: MapObject): string {
+    if (o.kind === 'trap') return t('trapHint');
+    if (!this.objectActionable(o)) return o.kind === 'door' || o.kind === 'gate' ? t('open') : t('alreadyUsed');
+    if (o.kind === 'gate') return t('gateHint');
+    if (o.kind === 'barrel') return t('barrelHint');
+    return t('interactHint');
+  }
+
+  pickAbility(id: string) {
+    const u = this.selected();
+    const row = this.abilities().find((x) => x.a.id === id);
+    if (!u || !row || row.reason) { this.audio.play('error'); if (row?.reason) this.session.toast(`${tc('ability:' + row.a.id)}: ${row.reason}.`); return; }
+    const a = row.a;
+    if (a.targeting === 'self') { this.send({ type: 'ability', heroId: u.id, abilityId: a.id, target: {} }); this.mode.set({ kind: 'move' }); return; }
+    const m = this.mode();
+    this.audio.play('click');
+    this.mode.set(m.kind === 'ability' && m.abilityId === id ? { kind: 'move' } : { kind: 'ability', abilityId: id });
+  }
+
+  isMode(id: string) { const m = this.mode(); return m.kind === 'ability' && m.abilityId === id; }
+
+  defend() { const u = this.selected(); if (u) this.send({ type: 'defend', heroId: u.id }); }
+  search() { const u = this.selected(); if (u) this.send({ type: 'search', heroId: u.id }); }
+
+  endActivation(confirmed = false) {
+    const u = this.selected(), s = this.view();
+    if (!u || !s || u.activated) return;
+    if (!confirmed && s.activeHeroId === u.id && (u.ap > 0 || u.move > 0)) { this.panel.set('confirmEnd'); return; }
+    if (!confirmed && s.activeHeroId !== u.id) { this.panel.set('confirmEnd'); return; }
+    this.panel.set('none');
+    this.send({ type: 'endActivation', heroId: u.id });
+    this.mode.set({ kind: 'move' });
+    this.picked.set(null);
+  }
+
+  endRound(confirmed = false) {
+    const s = this.view();
+    if (!s) return;
+    const pending = HERO_IDS.filter((h) => s.units[h] && !s.units[h]!.activated && !s.units[h]!.downed);
+    if (!confirmed && pending.length) { this.panel.set('confirmRound'); return; }
+    this.panel.set('none');
+    this.send({ type: 'endRound' });
+  }
+
+  cancel() { this.mode.set({ kind: 'move' }); this.hoverAbility.set(null); if (this.panel() !== 'none') this.panel.set('none'); }
+
+  cycleHero() {
+    const s = this.view();
+    if (!s) return;
+    const list = this.mine().filter((h) => !s.units[h]!.activated && !s.units[h]!.downed);
+    if (!list.length) return;
+    const i = list.indexOf(this.selected()?.id ?? '');
+    const next = list[(i + 1) % list.length]!;
+    this.picked.set(next);
+    this.focusSelected();
+  }
+
+  selectHero(id: string) {
+    if (!this.mine().includes(id)) { this.session.toast(t('notYourHero')); return; }
+    this.picked.set(id);
+    this.mode.set({ kind: 'move' });
+    this.focusSelected(id);
+  }
+
+  focusSelected(id?: string) {
+    const s = this.view();
+    const u = id ? s?.units[id] : this.selected();
+    if (u) void this.board?.focusOn(u);
+  }
+
+  onKey(e: KeyboardEvent) {
+    if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
+    const k = e.key;
+    if (k === 'Escape') { this.cancel(); return; }
+    if (k === '`' && this.session.debugAllowed()) { this.debugOpen.update((v) => !v); return; }
+    if (this.over() || this.panel() !== 'none') return;
+    if (k >= '1' && k <= '6') { const row = this.abilities()[Number(k) - 1]; if (row) this.pickAbility(row.a.id); }
+    else if (k === 'm' || k === 'M') this.mode.set({ kind: 'move' });
+    else if (k === 'i' || k === 'I') this.panel.set('inventory');
+    else if (k === ' ') { e.preventDefault(); if (this.canAct()) this.endActivation(); }
+    else if (k === 'n' || k === 'N' || (k === 'Tab' && e.target === document.body)) { e.preventDefault(); this.cycleHero(); }
+    else if (k === 'f' || k === 'F') this.focusSelected();
+  }
+
+  /** Board keyboard control: arrows move the cell cursor, Enter acts like a left click on it. */
+  onBoardKey(e: KeyboardEvent) {
+    const dir = ({ ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' } as const)[e.key as 'ArrowUp'];
+    if (dir && this.board) { e.preventDefault(); this.board.moveCursor(dir); this.kbCursor.set(true); return; }
+    if (e.key === 'Enter' && this.board?.cursor && this.panel() === 'none') { e.preventDefault(); this.onCellClick(this.board.cursor, 0); }
+  }
+
+  /** What the cursor is on, for the aria-live region (screen readers) while driving the board by keyboard. */
+  readonly cursorText = computed(() => {
+    const hi = this.hoverInfo();
+    if (!hi) return '';
+    const { x, y } = hi.cell;
+    if (this.map.terrainAt(x, y).kind === 'wall') return t('cellWall', { x, y });
+    const parts = [t('cellEmpty', { x, y })];
+    if (hi.unit) parts.push(`${this.name(hi.unit)} ${hi.unit.downed ? t('unconscious') : `${t('hp')} ${hi.unit.hp}/${hi.unit.maxHp}`}`);
+    else if (hi.obj) parts.push(`${this.objName(hi.obj)}: ${this.objectHint(hi.obj)}`);
+    else if (this.moveCostHint()) parts.push(this.moveCostHint()!);
+    return parts.join(' · ');
+  });
+
+  // ------------------------------------------------------------------ inventory
+  invHero = signal<string | null>(null);
+  readonly invUnit = computed(() => { const s = this.view(); const id = this.invHero() ?? this.selected()?.id ?? this.mine()[0]; return id && s ? s.units[id] ?? null : null; });
+  readonly slots: EquipSlot[] = ['weapon', 'offhand', 'trinket'];
+  slotName(s: EquipSlot) { return t(SLOT_KEYS[s]); }
+  item(id: string | undefined) { return id ? ITEMS[id] : undefined; }
+  itemIcon(id: string) { return ITEM_ICON[id] ?? 'bag'; }
+  equip(itemId: string) { const u = this.invUnit(); if (u) this.send({ type: 'equip', heroId: u.id, itemId }); }
+  unequip(slot: EquipSlot) { const u = this.invUnit(); if (u) this.send({ type: 'unequip', heroId: u.id, slot }); }
+  useItem(itemId: string, targetId?: string) { const u = this.invUnit(); if (u) this.send({ type: 'useItem', heroId: u.id, itemId, targetId }); }
+  adjacentAllies(u: Unit) { const s = this.view(); return s ? HERO_IDS.map((h) => s.units[h]!).filter((x) => x && x.id !== u.id && !x.dead && chebyshev(u, x) <= 1) : []; }
+
+  // ------------------------------------------------------------------ view helpers
+  unit(id: string) { return this.view()?.units[id] ?? null; }
+  def(u: Unit) { return UNIT_DEFS[u.defId]!; }
+  name(u: Unit) { return tc('unit:' + u.defId); }
+  hpPct(u: Unit) { return Math.max(0, Math.round((u.hp / u.maxHp) * 100)); }
+  apPips(u: Unit) { return Array.from({ length: unitDef(u).ap }, (_, i) => i < u.ap); }
+  statusName(id: string) { return tc('status:' + id); }
+  statusDesc(id: string) { return tc('status.desc:' + id); }
+  objName(o: MapObject) { const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind; }
+  defDice(u: Unit) { return defenseDiceOf(u); }
+  maxHp(u: Unit) { return maxHpOf(u); }
+  abilityName(id: string) { return tc('ability:' + id); }
+  dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }
+  dieInk(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.ink ?? '#fff'; }
+  unitName(id: string) { const u = this.view()?.units[id]; return u ? this.name(u) : id; }
+  rangeText(a: AbilityDef) { return a.range === 0 ? t('rangeSelf') : a.range === 1 ? t('rangeMelee') : t('rangeSquares', { n: a.range }); }
+  moveCostHint = computed(() => {
+    const h = this.hover(), u = this.selected(), r = this.reach();
+    if (!h || !u || !r || this.mode().kind !== 'move') return null;
+    const info = r.get(h.y * this.map.width + h.x);
+    if (!info || (h.x === u.x && h.y === u.y)) return null;
+    return (info.cost > u.move ? t('moveCostAp', { cost: info.cost, total: movementOf(u, this.view()!) + u.move }) : t('moveCost', { cost: info.cost })) + (info.hazards ? ` · ${t('danger')}` : '');
+  });
+
+  // ------------------------------------------------------------------ results & menu
+  async leave() {
+    this.panel.set('none');
+    await this.session.leave();
+    this.go.emit('menu');
+  }
+  playAgain() {
+    // a finished campaign starts a new campaign; a single dungeon starts the crypt again
+    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(!!this.campaign(), undefined, this.campaign() ? undefined : this.view()?.mapId); }
+    else this.session.lobbyAction({ action: 'restart' });
+  }
+  private rebuildForNewGame() {
+    // a fresh board avoids leftovers from the previous expedition
+    this.rebuildBoard();
+  }
+  returnLobby() { this.session.lobbyAction({ action: 'returnToLobby' }); }
+  debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty') { this.session.send({ type: 'debug', op }); }
+  rotate(d: 1 | -1) { this.board?.rotate(d); }
+  zoom(d: number) { this.board?.zoom(d); }
+}

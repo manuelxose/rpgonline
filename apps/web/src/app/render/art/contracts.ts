@@ -1,0 +1,106 @@
+/**
+ * Shared art contracts between the renderer (orchestrator) and the art modules
+ * (miniatures.ts, props.ts, materials.ts, atmosphere.ts).
+ *
+ * World conventions:
+ *  - 1 grid cell = 1 world unit. Cell (x, y) center is at world (x + 0.5, 0, y + 0.5).
+ *  - Board floor top surface is world y = 0. +Y is up.
+ *  - A miniature/prop root sits at its cell center at y = 0. Its local "forward" is +Z.
+ *    The renderer rotates root.rotation.y to face targets; art code must not touch root transform.
+ */
+import type * as THREE from 'three';
+
+export type Quality = 'low' | 'medium' | 'high';
+
+// ---------------------------------------------------------------- miniatures
+export type MiniatureKind =
+  | 'kael' | 'sylra' | 'eldric' | 'maelis'
+  | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute'
+  | 'varkhul' | 'brannoc' | 'seradyn';
+
+export type OneShotAnim =
+  | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'
+  | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar';
+
+export interface AnimHandle {
+  /** Resolves at the moment of impact / projectile release / spell release. */
+  impact: Promise<void>;
+  /** Resolves when the animation (including recovery) is finished. */
+  done: Promise<void>;
+}
+
+export interface Miniature {
+  kind: MiniatureKind;
+  root: THREE.Group;
+  /** Base selection ring (emissive). Hidden unless selected/highlighted. */
+  ring: THREE.Mesh;
+  /** Approximate top of the figure in world units (for health bars / floating numbers). */
+  height: number;
+  /** Object whose world position is where projectiles/spells are released. */
+  muzzle: THREE.Object3D;
+  update(dt: number, time: number): void;
+  setLocomotion(mode: 'idle' | 'walk' | 'run'): void;
+  /** speed multiplier: 1 normal, 2 accelerated. */
+  play(anim: OneShotAnim, speed?: number): AnimHandle;
+  /** Heroes: lie on the base unconscious (true) or stand (false). */
+  setDowned(downed: boolean): void;
+  /** Enemies: snap to final dead pose (fallen, faded) without animation. */
+  setDead(): void;
+  setSelected(selected: boolean, color?: number): void;
+  /** Tints the base ring (e.g. red when targeted). null = off. */
+  setHighlight(color: number | null): void;
+  dispose(): void;
+}
+
+export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality }) => Miniature;
+
+// ---------------------------------------------------------------- props
+export type PropKind =
+  | 'door' | 'iron_gate' | 'chest' | 'trapped_chest' | 'barrel' | 'sarcophagus'
+  | 'pillar' | 'broken_pillar' | 'statue' | 'brazier' | 'wall_torch' | 'throne'
+  | 'seal' | 'shrine' | 'lever' | 'rubble' | 'stairs' | 'rune_floor'
+  | 'candles' | 'bones' | 'loot_bag';
+
+/**
+ * Prop states (setState):
+ *  door/iron_gate: 'closed' | 'open'
+ *  chest/trapped_chest: 'closed' | 'open'
+ *  barrel: 'intact' | 'broken'
+ *  seal: 'inactive' | 'active'
+ *  lever: 'idle' | 'pulled'
+ *  shrine: 'ready' | 'used'
+ *  rune_floor: 'idle' | 'active'
+ *  loot_bag: 'present' | 'taken'
+ *  sarcophagus: 'closed' | 'searched'
+ * Other props ignore setState.
+ */
+export interface Prop {
+  kind: PropKind;
+  root: THREE.Group;
+  /** Point lights owned by this prop (renderer may disable some for quality). */
+  lights: THREE.PointLight[];
+  update(dt: number, time: number): void;
+  setState(state: string, animate: boolean): Promise<void>;
+  setHighlight(on: boolean): void;
+  dispose(): void;
+}
+
+export interface PropOptions {
+  seed?: number;
+  /**
+   * Quarter turns around Y (0..3). For door/iron_gate/wall_torch/lever:
+   * rotation 0 = the passage (or the wall normal) runs along world Z,
+   * i.e. a door panel lies in the XY plane; 1 = rotated 90 degrees.
+   */
+  rotation?: 0 | 1 | 2 | 3;
+  quality?: Quality;
+}
+
+export type CreateProp = (kind: PropKind, opts?: PropOptions) => Prop;
+
+// ---------------------------------------------------------------- materials / atmosphere
+export interface Atmosphere {
+  object: THREE.Object3D;
+  update(dt: number, time: number): void;
+  dispose(): void;
+}

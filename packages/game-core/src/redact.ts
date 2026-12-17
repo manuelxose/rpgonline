@@ -1,0 +1,39 @@
+import type { GameEvent, GameState } from './types';
+import { getMap } from './map';
+import { isUnitVisible } from './engine';
+
+/**
+ * Produces the snapshot sent to players: hides undiscovered traps, trapped chests, container
+ * contents, enemies outside the party's vision and the RNG state (so dice cannot be predicted).
+ */
+export function redactState(state: GameState, opts: { debug?: boolean } = {}): GameState {
+  const map = getMap(state.mapId);
+  const s = structuredClone(state);
+  s.rngState = 0;
+  s.seed = 0;
+  for (const [id, u] of Object.entries(state.units)) {
+    if (u.side === 'enemy' && !isUnitVisible(state, map, u)) delete s.units[id];
+  }
+  for (const o of Object.values(s.objects)) {
+    if (o.kind === 'trap' && !o.detected) delete s.objects[o.id];
+    else if (o.kind === 'trapped_chest' && !o.detected) { o.kind = 'chest'; delete o.detected; }
+    if ((o.kind === 'chest' || o.kind === 'trapped_chest' || o.kind === 'sarcophagus') && o.loot) o.loot = [];
+  }
+  if (!opts.debug) s.aiTrace = [];
+  return s;
+}
+
+/** Removes events that would leak hidden information (undiscovered trap ids are kept generic). */
+export function redactEvents(events: GameEvent[], visibleAfter: GameState, visibleBefore: GameState): GameEvent[] {
+  const known = (id: string) => !!visibleAfter.units[id] || !!visibleBefore.units[id];
+  return events.filter((e) => {
+    switch (e.type) {
+      case 'moved': case 'spawned': case 'activated': return known(e.unitId);
+      case 'abilityCast': return known(e.unitId);
+      case 'attack': return known(e.attackerId) || known(e.targetId);
+      case 'status': case 'damage': return known(e.targetId);
+      case 'heal': return known(e.targetId);
+      default: return true;
+    }
+  });
+}

@@ -1,0 +1,263 @@
+import { Injectable, computed, signal } from '@angular/core';
+import { Subject } from 'rxjs';
+import { Client, type Room } from '@colyseus/sdk';
+import {
+  advanceCampaign, applyCommand, autoplay, canAdvanceCampaign, createGame, isCampaignComplete, redactEvents, redactState,
+  retryDungeon, startCampaign, DRAFT_MAP_ID, HERO_IDS, ROOM_NAME, DEFAULT_SERVER_PORT,
+  type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type UpdateMessage, type WelcomeMessage,
+} from '@aoth/game-core';
+import { t, tm } from './i18n';
+import { DEV } from './env';
+
+export type Mode = 'none' | 'local' | 'online';
+export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'lost';
+
+const SAVE_KEY = 'aoth.localSave.v1';
+const RECONNECT_KEY = 'aoth.reconnect.v1';
+const LOCAL_PLAYER = 'local';
+
+/**
+ * One entry point for both play modes. Local mode runs the same game-core simulation in the
+ * browser (authoritative locally); online mode sends intents to the Colyseus room and only
+ * renders what the server broadcasts.
+ */
+@Injectable({ providedIn: 'root' })
+export class SessionService {
+  readonly mode = signal<Mode>('none');
+  readonly you = signal<string>(LOCAL_PLAYER);
+  readonly lobby = signal<LobbyState | null>(null);
+  /** Newest authoritative (redacted) snapshot. The presenter exposes the animated view. */
+  readonly latest = signal<GameState | null>(null);
+  readonly status = signal<ConnStatus>('idle');
+  readonly latency = signal<number | null>(null);
+  readonly notice = signal<{ text: string; id: number } | null>(null);
+  readonly updates$ = new Subject<UpdateMessage>();
+  readonly debugAllowed = computed(() => DEV && (this.mode() === 'local' || !!this.lobby()?.debug));
+  readonly isHost = computed(() => this.mode() === 'local' || this.lobby()?.hostId === this.you());
+
+  private localState: GameState | null = null;
+  private room: Room | null = null;
+  private seq = 0;
+  private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private noticeSeq = 0;
+
+  // ------------------------------------------------------------------ common
+  toast(text: string) { this.notice.set({ text, id: ++this.noticeSeq }); }
+
+  hasLocalSave(): boolean { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } }
+  hasReconnect(): boolean { try { return !!sessionStorage.getItem(RECONNECT_KEY); } catch { return false; } }
+
+  /** Heroes the current player may command. */
+  myHeroes(s: GameState | null = this.latest()): string[] {
+    if (!s) return [];
+    return HERO_IDS.filter((h) => s.owners[h] === this.you());
+  }
+
+  send(command: GameCommand): string {
+    const id = `${this.you()}-${Date.now().toString(36)}-${++this.seq}`;
+    if (this.mode() === 'local') this.applyLocal(id, command);
+    else this.room?.send('cmd', { id, command });
+    return id;
+  }
+
+  async leave() {
+    this.stopPing();
+    if (this.room) {
+      const r = this.room;
+      this.room = null;
+      try { sessionStorage.removeItem(RECONNECT_KEY); } catch { /* ignore */ }
+      await r.leave(true).catch(() => undefined);
+    }
+    this.mode.set('none');
+    this.lobby.set(null);
+    this.latest.set(null);
+    this.localState = null;
+    this.status.set('idle');
+  }
+
+  // ------------------------------------------------------------------ local mode
+  startLocal(campaign = false, seed = newSeed(), mapId?: string) {
+    const owners = Object.fromEntries(HERO_IDS.map((h) => [h, LOCAL_PLAYER]));
+    this.mode.set('local');
+    this.you.set(LOCAL_PLAYER);
+    this.lobby.set(null);
+    this.localState = campaign ? startCampaign({ seed, owners }) : createGame({ seed, owners, mapId });
+    this.emitLocal([], undefined);
+  }
+
+  /** Campaign: after a victory, on to the next dungeon (online the host asks the server). */
+  nextDungeon() {
+    if (this.mode() === 'online') return this.lobbyAction({ action: 'nextDungeon' });
+    const s = this.localState;
+    if (!s || !canAdvanceCampaign(s)) return;
+    this.localState = advanceCampaign(s, newSeed());
+    this.emitLocal([], undefined);
+  }
+
+  /** Campaign defeat: the same dungeon again with the party as it entered (online: the host's restart). */
+  retryDungeon() {
+    if (this.mode() === 'online') return this.lobbyAction({ action: 'restart' });
+    const s = this.localState;
+    if (!s?.campaign) return;
+    this.localState = retryDungeon(s, newSeed());
+    this.emitLocal([], undefined);
+  }
+
+  continueLocal(): boolean {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      this.localState = JSON.parse(raw) as GameState;
+      this.mode.set('local');
+      this.you.set(LOCAL_PLAYER);
+      this.emitLocal([], undefined);
+      return true;
+    } catch {
+      localStorage.removeItem(SAVE_KEY);
+      return false;
+    }
+  }
+
+  private applyLocal(id: string, command: GameCommand) {
+    const before = this.localState;
+    if (!before) return;
+    if (command.type === 'debug' && command.op === 'autoplay') {
+      if (!DEV) return this.toast(tm({ key: 'debugOff' }));
+      const res = autoplay(before, { debug: true });
+      this.localState = res.state;
+      return this.emitLocal(res.events, id, before);
+    }
+    const res = applyCommand(before, LOCAL_PLAYER, command, { debug: DEV });
+    if (!res.ok) return this.toast(tm(res.errorMsg, res.error ?? tm({ key: 'invalidAction' })));
+    this.localState = res.state;
+    this.emitLocal(res.events, id, before);
+  }
+
+  private emitLocal(events: UpdateMessage['events'], cmdId: string | undefined, before?: GameState) {
+    const s = this.localState!;
+    const snapshot = redactState(s, { debug: DEV });
+    const prev = before ? redactState(before) : snapshot;
+    try {
+      // a campaign keeps its save between dungeons and after a defeat (it can be retried); it ends when completed
+      const finished = s.campaign ? isCampaignComplete(s) : s.phase === 'victory' || s.phase === 'defeat';
+      if (s.mapId === DRAFT_MAP_ID) { /* editor drafts are not saved: the real save stays */ }
+      else if (finished) localStorage.removeItem(SAVE_KEY);
+      else localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    } catch { /* storage full: play continues without save */ }
+    const msg: UpdateMessage = { revision: s.revision, events: redactEvents(events, snapshot, prev), snapshot, cmdId, by: LOCAL_PLAYER };
+    this.latest.set(snapshot);
+    this.updates$.next(msg);
+  }
+
+  // ------------------------------------------------------------------ online mode
+  private endpoint(): string {
+    const proto = location.protocol === 'https:' ? 'https' : 'http';
+    // Production server serves the client itself; in dev the Angular server runs on 4200.
+    const port = location.port === '4200' || !location.port ? DEFAULT_SERVER_PORT : location.port;
+    return `${proto}://${location.hostname}:${port}`;
+  }
+
+  async createRoom(nickname: string): Promise<boolean> {
+    return this.connect((c) => c.create(ROOM_NAME, { nickname, debug: DEV }));
+  }
+
+  async joinRoom(code: string, nickname: string): Promise<boolean> {
+    return this.connect((c) => c.joinById(code.trim().toUpperCase(), { nickname }));
+  }
+
+  async reconnect(): Promise<boolean> {
+    let token: string | null = null;
+    try { token = sessionStorage.getItem(RECONNECT_KEY); } catch { /* ignore */ }
+    if (!token) return false;
+    const ok = await this.connect((c) => c.reconnect(token!), true);
+    if (!ok) try { sessionStorage.removeItem(RECONNECT_KEY); } catch { /* ignore */ }
+    return ok;
+  }
+
+  private async connect(open: (c: Client) => Promise<Room>, silent = false): Promise<boolean> {
+    await this.leave();
+    this.status.set('connecting');
+    try {
+      const room = await open(new Client(this.endpoint()));
+      this.room = room;
+      this.mode.set('online');
+      this.you.set(room.sessionId);
+      this.wire(room);
+      this.status.set('connected');
+      try { sessionStorage.setItem(RECONNECT_KEY, room.reconnectionToken); } catch { /* ignore */ }
+      this.startPing();
+      return true;
+    } catch (e) {
+      this.status.set('idle');
+      this.mode.set('none');
+      if (!silent) this.toast(errorText(e));
+      return false;
+    }
+  }
+
+  private wire(room: Room) {
+    room.onMessage('welcome', (m: WelcomeMessage) => {
+      this.you.set(m.you);
+      this.lobby.set(m.lobby);
+      if (m.snapshot) {
+        this.latest.set(m.snapshot);
+        this.updates$.next({ revision: m.snapshot.revision, events: [], snapshot: m.snapshot });
+      }
+    });
+    room.onMessage('lobby', (l: LobbyState) => {
+      const was = this.lobby()?.status;
+      this.lobby.set(l);
+      if (l.campaignId) localStorage.setItem(CAMPAIGN_KEY, l.campaignId); // offered again in the lobby after a server restart
+      if (l.status === 'lobby' && was === 'playing') this.latest.set(null);
+    });
+    room.onMessage('update', (u: UpdateMessage) => {
+      const cur = this.latest();
+      if (cur && u.revision < cur.revision) return; // stale
+      this.latest.set(u.snapshot);
+      this.updates$.next(u);
+    });
+    room.onMessage('rejected', (r: { cmdId: string; error: string; msg?: Msg }) => this.toast(tm(r.msg, r.error)));
+    room.onMessage('duplicate', () => undefined);
+    room.onMessage('notice', (n: { text: string; msg?: Msg }) => this.toast(tm(n.msg, n.text)));
+    room.onMessage('pong', (t: number) => this.latency.set(Math.round(performance.now() - t)));
+    room.onDrop(() => this.status.set('reconnecting'));
+    room.onReconnect(() => {
+      this.status.set('connected');
+      try { sessionStorage.setItem(RECONNECT_KEY, room.reconnectionToken); } catch { /* ignore */ }
+    });
+    room.onLeave(() => {
+      if (this.room !== room) return;
+      this.room = null;
+      this.stopPing();
+      this.status.set('lost');
+      this.toast(t('connectionLost'));
+    });
+  }
+
+  lobbyAction(a: LobbyAction) { this.room?.send('lobby', a); }
+
+  private startPing() {
+    this.stopPing();
+    this.pingTimer = setInterval(() => this.room?.send('ping', performance.now()), 2000);
+  }
+  private stopPing() { if (this.pingTimer) clearInterval(this.pingTimer); this.pingTimer = null; this.latency.set(null); }
+
+  inviteLink(): string {
+    const code = this.lobby()?.roomCode ?? '';
+    return `${location.origin}${location.pathname}?sala=${code}`;
+  }
+}
+
+/** Last online campaign code this browser took part in. */
+export const CAMPAIGN_KEY = 'aoth.campaignId';
+
+function newSeed(): number { return (Math.random() * 2 ** 31) | 0; }
+
+function errorText(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/not found|no rooms found|invalid/i.test(msg)) return t('roomNotFound');
+  if (/full|locked/i.test(msg)) return t('roomFull');
+  if (/ya ha comenzado/.test(msg)) return t('gameStarted');
+  if (/fetch|network|ECONNREFUSED|Failed/i.test(msg)) return t('serverUnreachable');
+  return msg;
+}
