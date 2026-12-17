@@ -1194,7 +1194,8 @@ export class BoardRenderer {
     this.composer?.setPixelRatio(this.renderer.getPixelRatio());
     this.composer?.setSize(w, h);
     this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    // The card scroll covers the bottom third: aim point sits 10 % above centre so the focused party stays clear of it.
+    this.camera.setViewOffset(w, h, 0, h * 0.1, w, h);
   }
 
   private loop = () => {

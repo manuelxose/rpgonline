@@ -32,4 +32,10 @@ El árbol de trabajo incluye cambios del libro de campaña aún sin confirmar, d
 
 Hojas de giro: [Cripta](qa/giro-crypt_of_ashes.jpg), [Forjas](qa/giro-drowned_forges.jpg) y [Santuario](qa/giro-hollow_sanctum.jpg). En las capturas se oculta la mano de cartas para ver el tablero.
 
-Pendiente: valoración artística independiente y revisar el pergamino en pantallas estrechas.
+### Pantallas estrechas
+
+Se revisaron 1024×768, 1280×720, 900×600 y 768×1024 en vertical. En ningún tamaño hay desbordes ni botones fuera de pantalla. El grupo, sin embargo, quedaba tapado por el pergamino desde 1280×720: la cámara centraba la vista en toda la pantalla y el pergamino ocupa el tercio inferior. `BoardRenderer.resize()` aplica ahora un `setViewOffset` que sube el punto de mira un 10 % de la altura. Con eso el grupo queda libre en los cuatro tamaños. Se comprobó que la selección por clic coincide con y sin el desplazamiento: 25 de 28 casillas. Las otras tres quedan justo detrás de las figuras, y el clic acierta en la figura, como está previsto. Las 11 pruebas E2E que hacen clic en el tablero siguen aprobando.
+
+En 768×1024 en vertical, el pergamino se escala por anchura y deja la letra de las cartas y los botones de turno muy pequeños: unos 8 px de texto y unos 25 px de alto de botón. Es la capa de interfaz, en edición paralela, así que queda anotado.
+
+Pendiente: valoración artística independiente.
