@@ -77,10 +77,30 @@ Medio, 1366×768 y densidad 1,5:
 
 Comprobado con capturas: tras `skipToBoss`, los héroes proyectan sombra en la sala del jefe y la sala inicial queda sin sombras fantasma. El tiempo de GPU en la sala del jefe sigue entre 9 y 15 ms en Medio. Es coste de fragmento: nueve luces puntuales a 2049×1152.
 
+## Props estáticos fusionados
+
+`BoardRenderer.mergeStaticProps()` funde las piezas rígidas de los props que nunca cambian de estado: antorchas, braseros, pilares, escombros, escaleras, runas, estatuas y decorado. Funde por material, por grupo de niebla y por bloques de 8×8 casillas.
+- **Grupo de niebla:** cada grupo reúne las casillas que se revelan a la vez, así que un mesh fundido nunca enseña una sala sin explorar.
+- **Bloques de 8×8:** conservan el descarte por frustum de cerca. Con bloques de 4×4 casi nada coincidía en un bloque, y sin bloques la sala del jefe subía de 268 a 495 draw calls porque ya no se descartaba nada.
+- **Lo que queda fuera:** lo que `update()` mueve u oculta (llamas, cadenas), lo transparente, los sprites y los objetos con estado (puertas, cofres, sarcófagos, sellos, palancas).
+
+Draw calls en Medio, en la misma pasada del banco:
+
+| Vista | Antes | Fusionado |
+|---|---|---|
+| Cripta, jefe | 268 | 235 |
+| Cripta, revelada | 689 | 555 |
+| Forjas, jefe | 274 | 231 |
+| Forjas, revelada | 582 | 495 |
+| Santuario, jefe | 202 | 190 |
+| Santuario, revelado | 548 | 459 |
+
+La comparación de capturas antes y después (inicio y todo revelado) es idéntica, sin errores en consola. Los tiempos de GPU de esa pasada no sirven: el equipo estaba cargado y daba entre 20 y 170 ms en ambos casos.
+
 ## Pendiente
 
-- Instanciar los props repetidos: los 215–334 draw calls que quedan en la sala del jefe son casi todos de props.
+- Lo que queda en la sala del jefe son objetos con estado, sprites de llama, partes transparentes y figuras.
 - Coste de fragmento en la sala del jefe: probar a reducir luces del grupo en Medio.
 - Ultra: comparar en el banco la escala 1,0 frente a 1,15 y 10 frente a 16 luces.
 - Preajuste Bajo: valorar sustituir los perfiles esculpidos por cápsulas y reducir segmentos.
-- Instanciar los props repetidos (barriles, escombros).
+- Barriles: siguen sueltos porque llevan partes animadas; se podrían fundir sus piezas fijas si el banco lo justifica.

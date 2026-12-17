@@ -17,6 +17,8 @@ import { buildEnvironment as buildArchitecture } from './art/environment';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { createMiniature } from './art/miniatures';
 import { createProp } from './art/props';
+import { mergeable } from './art/bake';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createDust, createEmbers, createGroundMist, createMagicMotes } from './art/atmosphere';
 import {
   getRuneMaterial, getTableMaterial,
@@ -116,6 +118,8 @@ export class BoardRenderer {
   private units = new Map<string, UnitView>();
   private props = new Map<string, Prop>();
   private propCell = new Map<Prop, Cell>();
+  /** Rigid parts of static props merged per material and fog group; each child shows with the cell in userData.cell. */
+  private staticKit = new THREE.Group();
   private trapMeshes = new Map<string, THREE.Object3D>();
   private ambient: { update(dt: number, t: number): void; dispose(): void; object: THREE.Object3D; area?: string }[] = [];
   private telegraphMeshes = new Map<string, THREE.InstancedMesh>();
@@ -385,6 +389,55 @@ export class BoardRenderer {
       }
     }
     for (const d of m.def.decor) if (d.kind !== 'wall_torch') this.addProp(d.kind as PropKind, d.x, d.y, 0);
+    this.mergeStaticProps();
+  }
+
+  /** Static props never change state: their rigid parts become a few meshes per room instead of one draw call each. */
+  private mergeStaticProps() {
+    const m = this.map;
+    // Cells with the same fog group reveal together (see syncFog): an area cell follows its area, any other cell its neighbouring areas.
+    const fogGroup = (x: number, y: number) => m.areaAt(x, y) ?? '~' + [...new Set([-1, 0, 1].flatMap((dy) =>
+      [-1, 0, 1].map((dx) => m.areaAt(x + dx, y + dy)).filter((a): a is string => !!a)))].sort().join('+');
+    const sig = (o: THREE.Object3D) => o.matrixWorld.elements.join() + o.visible;
+    const buckets = new Map<string, { cell: number; meshes: THREE.Mesh[] }>();
+    for (const [key, p] of this.props) {
+      if (!key.startsWith('static_')) continue;
+      const parts: THREE.Mesh[] = [];
+      p.root.traverseVisible((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || Array.isArray(mesh.material)) return;
+        const mat = mesh.material as THREE.Material;
+        if (!mat.transparent && !mat.vertexColors) parts.push(mesh);
+      });
+      // whatever update() moves or toggles (flames, swinging chains) stays on its prop
+      p.root.updateMatrixWorld(true);
+      const before = parts.map(sig);
+      p.update(0.37, 1.3); p.update(0.41, 2.9);
+      p.root.updateMatrixWorld(true);
+      const c = this.propCell.get(p)!, group = fogGroup(c.x, c.y);
+      parts.forEach((mesh, i) => {
+        if (sig(mesh) !== before[i]) return;
+        // 8x8-cell blocks keep frustum culling useful at close zoom
+        const k = `${group}|${c.x >> 3},${c.y >> 3}|${(mesh.material as THREE.Material).uuid}|${mesh.castShadow}`;
+        const b = buckets.get(k) ?? { cell: c.y * m.width + c.x, meshes: [] };
+        b.meshes.push(mesh);
+        buckets.set(k, b);
+      });
+    }
+    for (const { cell, meshes } of buckets.values()) {
+      if (meshes.length < 2) continue;
+      const parts = meshes.map((mesh) => mergeable(mesh, mesh.matrixWorld));
+      const geo = mergeGeometries(parts, false);
+      parts.forEach((g) => g.dispose());
+      if (!geo) continue;
+      const out = new THREE.Mesh(geo, meshes[0]!.material);
+      out.castShadow = meshes[0]!.castShadow;
+      out.receiveShadow = true;
+      out.userData['cell'] = cell;
+      for (const mesh of meshes) { mesh.removeFromParent(); if (mesh.userData['baked']) mesh.geometry.dispose(); }
+      this.staticKit.add(out);
+    }
+    this.scene.add(this.staticKit);
   }
 
   private buildAtmosphere() {
@@ -524,6 +577,7 @@ export class BoardRenderer {
       for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
       p.root.userData['hidden'] = !vis;
     }
+    for (const k of this.staticKit.children) k.visible = this.fog[k.userData['cell'] as number]! > 0;
     this.updateCutaway(false);
   }
 
@@ -800,6 +854,7 @@ export class BoardRenderer {
   setGridVisible(v: boolean) { this.grid.visible = v; }
   setDressing(visible: boolean) {
     for (const p of this.props.values()) p.root.visible = visible && !p.root.userData['hidden'];
+    this.staticKit.visible = visible;
     for (const piece of this.art.pieces) piece.mesh.visible = visible && piece.mesh.visible;
   }
   setCutaway(v: boolean) { this.opts.cutaway = v; this.updateCutaway(false); }
