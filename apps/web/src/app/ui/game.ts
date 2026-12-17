@@ -5,11 +5,11 @@ import {
 import {
   ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
   computeReach, cooldownOf, getMap, hasStatus, isCampaignComplete, movementOf, pathFromReach, reachableCells, unitDef, upgradeOptions, validateAbility,
-  defenseDiceOf, maxHpOf, compareGear, abilityRange,
+  defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
-import { SettingsService } from '../core/settings';
+import { graphicsKey, SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { DEV } from '../core/env';
@@ -21,7 +21,7 @@ import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { HeroSheetComponent } from './hero-sheet';
 import { OptionsComponent, HowToComponent } from './panels';
 
-type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string } | { kind: 'none' };
+type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string } | { kind: 'none' } | {kind:'token'; id:string};
 const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot']);
 const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
 
@@ -31,6 +31,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
   imports: [IconComponent, OptionsComponent, HowToComponent, HeroSheetComponent],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
+  styleUrl: './table.css',
 })
 export class GameComponent {
   readonly session = inject(SessionService);
@@ -53,14 +54,26 @@ export class GameComponent {
 
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   readonly busy = computed(() => this.presenterRef()?.busy() ?? false);
+  readonly finale = computed(() => this.presenterRef()?.finale() ?? null);
+  readonly tableHero = computed(() => {
+    const cast = this.finale();
+    return cast ? this.unit(cast.unitId) : this.selected();
+  });
+  readonly showGear = signal(false);
   readonly mode = signal<Mode>({ kind: 'move' });
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
   readonly hoverAbility = signal<string | null>(null);
   readonly panel = signal<'none' | 'inventory' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound'>('none');
   readonly debugOpen = signal(false);
+  readonly inspecting = signal<string | null>(null);
+  inspect(u?:Unit | null) {
+    this.inspecting.set(u?.id ?? null);
+    this.board?.inspectUnit(u?.id);
+  }
   readonly perf = signal({ fps: 0, calls: 0, tris: 0 });
   private boardQuality = this.settings.s.quality;
+  private graphics = graphicsKey(this.settings.s);
   private boardColorblind = this.settings.s.colorblind;
   /** True while the board has keyboard focus and the cursor was moved: drives the spoken cell description. */
   readonly kbCursor = signal(false);
@@ -126,20 +139,27 @@ export class GameComponent {
     return reachableCells(s, this.map, s.units[u.id]!, r);
   });
 
+  private readonly order = signal<Record<string,string[]>>({});
   readonly abilities = computed(() => {
     const u = this.selected(), s = this.view();
     if (!u || !s) return [];
-    return unitDef(u).abilities.map((id, i) => {
+    const weapon = weaponCard(u.equipment.weapon);
+    const deck = [...unitDef(u).abilities];
+    if (weapon) deck.push(weapon.id);
+    const saved = this.order()[u.id] ?? [];
+    const ids = [...saved.filter(id=>deck.includes(id)), ...deck.filter(id=>!saved.includes(id))];
+    return ids.map((id, i) => {
       const a = ABILITIES[id]!;
       const cd = u.cooldowns[id] ?? 0;
       let reason = '';
       if (!this.selectedCanAct()) reason = t('notAvailable');
-      else if (a.heroic && u.heroicUsed) reason = t('usedThisDungeon');
+      else if (a.heroic && u.heroicUsed) reason = t('usedThisRound');
       else if (cd > 0) reason = t('rechargeRounds', { n: cd });
       else if (u.ap < a.cost) reason = t('notEnoughAp');
       else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
       else if (!this.validTargets(a, u, s).length) reason = t('noValidTargets');
-      return { a, dice: attackDiceOf(u,a,s), recharge: cooldownOf(u,a), key: i + 1, icon: ABILITY_ICON[id] ?? 'arcane', reason, cd };
+      const rank = u.upgrades?.filter(x => x === id).length ?? 0;
+      return { a, rank, dice: attackDiceOf(u,a,s), recharge: cooldownOf(u,a), key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason, cd };
     });
   });
 
@@ -223,7 +243,7 @@ export class GameComponent {
       untracked(() => {
         this.board?.setGridVisible(st.showGrid);
         this.board?.setCutaway(st.cutawayWalls);
-        if (this.board && (st.quality !== this.boardQuality || st.colorblind !== this.boardColorblind)) this.rebuildBoard();
+        if (this.board && (st.quality !== this.boardQuality || st.colorblind !== this.boardColorblind || this.graphics !== graphicsKey(st))) this.rebuildBoard();
       });
     });
     // overlays follow selection, mode, hover and state
@@ -242,9 +262,11 @@ export class GameComponent {
   private initBoard() {
     const st = this.settings.s;
     this.boardQuality = st.quality;
+    this.graphics = graphicsKey(st);
     this.boardColorblind = st.colorblind;
     const cur = this.session.latest();
     this.board = new BoardRenderer(this.boardHost().nativeElement, {
+      graphics: st,
       quality: st.quality, reducedMotion: st.reducedMotion, cameraShake: st.cameraShake, showGrid: st.showGrid, cutaway: st.cutawayWalls, colorblind: st.colorblind,
       onHover: (c) => this.hover.set(c),
       onClick: (c, b) => this.onCellClick(c, b),
@@ -327,10 +349,16 @@ export class GameComponent {
     for (const o of Object.values(s.objects)) if (o.kind === 'trap' && o.state === 'armed') cells.push({ cell: o, kind: 'hazard' });
     const m = this.mode();
     const previewAbility = this.hoverAbility() ?? (m.kind === 'ability' ? m.abilityId : null);
-    if (u && this.canAct() && previewAbility) {
+    if (u && m.kind==='token' && !previewAbility) {
+      for (const target of Object.values(s.units)) if (this.acceptsToken(m.id,u,target)) {
+        cells.push({cell:target, kind:'heal'});
+        hl.set(target.id,pal.heal);
+      }
+    } else if (u && this.canAct() && previewAbility) {
       const a = ABILITIES[previewAbility]!;
       const kind = this.overlayKind(a);
       const targets = this.validTargets(a, u, s);
+      if (a.targeting==='self') hl.set(u.id,pal.buff);
       for (const tg of targets) {
         if (tg.unitId) { const x = s.units[tg.unitId]!; cells.push({ cell: x, kind }); hl.set(x.id, kind === 'attack' ? pal.attack : kind === 'magic' ? pal.magic : pal.heal); }
         else if (tg.cell) cells.push({ cell: tg.cell, kind });
@@ -359,12 +387,153 @@ export class GameComponent {
     this.session.send(cmd);
   }
 
+  readonly held = signal<{id:string; x:number; y:number; art:boolean; label:string; icon:string} | null>(null);
+  readonly recipients = computed(() => {
+    const m=this.mode(), u=this.selected(), s=this.view();
+    const ids = new Set<string>();
+    if (!u || !s || !this.selectedCanAct()) return ids;
+    if (m.kind==='token') {
+      for (const target of Object.values(s.units)) if (this.acceptsToken(m.id,u,target)) ids.add(target.id);
+    } else if (m.kind==='ability') {
+      const a=ABILITIES[m.abilityId];
+      if (a && ['self','ally','allyOrSelf'].includes(a.targeting)) {
+        for (const tg of this.validTargets(a,u,s)) ids.add(tg.unitId ?? u.id);
+      }
+    }
+    return ids;
+  });
+  readonly shield = computed(() => {
+    const u = this.tableHero();
+    return u ? hasStatus(u,'shielded')?.value ?? 0 : 0;
+  });
+  private origin?: {hero:string; id:string; pointer:number; x:number; y:number; revision:number; mode:Mode};
+  readonly gearCards = computed(() => {
+    const u = this.selected();
+    if (!u) return [];
+    return [...new Set([...Object.values(u.equipment), ...u.inventory])].flatMap(id => {
+      if (!id || !ITEMS[id]) return [];
+      const item = ITEMS[id], slot = item.slot;
+      const equipped = !!slot && u.equipment[slot] === id;
+      const play = equipped ? weaponCard(id)?.id : item.kind === 'consumable' ? id : undefined;
+      const count = u.inventory.filter(x => x === id).length + Number(equipped);
+      return [{id, slot, equipped, play, count}];
+    });
+  });
+  readonly consumables = computed(() => this.gearCards().filter(card => !card.slot));
+  readonly weaponCard = weaponCard;
+  readonly canApplyItem = canApplyItem;
+  openInventory() { this.invHero.set(this.selected()?.id ?? null); this.panel.set('inventory'); }
+  playGear(id: string) {
+    const u = this.selected(), card = this.gearCards().find(c => c.id === id);
+    if (!u || !card) return;
+    if (card.play) {
+      this.panel.set('none');
+      if (card.slot) this.pickAbility(card.play);
+      else this.armToken(card.play);
+    } else if (card.equipped && card.slot) this.send({type:'unequip',heroId:u.id,slot:card.slot});
+    else this.send({type:'equip',heroId:u.id,itemId:id});
+  }
+  availableMove(u:Unit) { return this.reach() ? u.move + (u.ap ? movementOf(u,this.view()!) : 0) : 0; }
+
+  private acceptsToken(id:string, u:Unit, target:Unit) {
+    if (!this.selectedCanAct() || !u.ap || target.side!=='hero' || target.dead || chebyshev(u,target)>1) return false;
+    if (id==='revive') return target.downed;
+    return canApplyItem(u,id,target);
+  }
+
+  armToken(id:string) {
+    if (!this.selectedCanAct() || !this.selected()?.ap) { this.session.toast(t('notEnoughAp')); return; }
+    this.mode.set({kind:'token',id});
+    this.hoverAbility.set(null);
+  }
+
+  startDrag(e:PointerEvent) {
+    if (e.button!==0 || !e.isPrimary || this.origin) return;
+    const el=(e.target as Element).closest<HTMLElement>('[data-piece]');
+    const id=el?.dataset['piece'], u=this.selected(), s=this.view();
+    if (!id || el?.matches(':disabled') || !s || !u || !this.selectedCanAct()) return;
+    this.origin={hero:u.id,id,pointer:e.pointerId,x:e.clientX,y:e.clientY,revision:s.revision,mode:this.mode()};
+    el!.setPointerCapture(e.pointerId);
+  }
+
+  private destination(e:PointerEvent) {
+    const over=document.elementFromPoint(e.clientX,e.clientY);
+    const hero=over?.closest<HTMLElement>('[data-hero]')?.dataset['hero'];
+    if (hero) return this.unit(hero) ?? null;
+    return over===this.board?.renderer.domElement ? this.board?.pick(e) ?? null : null;
+  }
+
+  drag(e:PointerEvent) {
+    const p=this.origin;
+    if (!p || e.pointerId!==p.pointer || (!this.held() && Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)) return;
+    const id=p.id, skill=ABILITIES[id], item=ITEMS[id];
+    if (!this.held()) {
+      // Capture on the tray so releasing a dragged self-cast never clicks its original button.
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      this.hoverAbility.set(null);
+      this.mode.set(skill ? {kind:'ability',abilityId:id} : id==='move' || id==='stamina' ? {kind:'move'} : {kind:'token',id});
+    }
+    const label=skill ? this.abilityName(id) : item ? tc('item:'+id) : t(id==='revive'?'reviveToken':id==='stamina'?'stamina':'move');
+    this.held.set({id:skill?.weapon ?? id,x:e.clientX,y:e.clientY,label,art:!!(skill||item),icon:id==='revive'?'heart':id==='move'?'move':'hourglass'});
+    this.hover.set(this.destination(e));
+  }
+
+  stopDrag(e?:PointerEvent) {
+    const p=this.origin;
+    if (!p || (e && e.pointerId!==p.pointer)) return;
+    this.origin=undefined;
+    if (!this.held()) return;
+    this.held.set(null);
+    this.hoverAbility.set(null);
+    this.hover.set(null);
+    this.mode.set(p.mode);
+    if (!e || e.type!=='pointerup' || p.hero!==this.selected()?.id || p.revision!==this.view()?.revision || this.panel()!=='none') return;
+    const other = document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('.hand .act')?.dataset['piece'];
+    if (!this.showGear() && other && other!==p.id) {
+      const cards = this.abilities().map(row=>row.a.id);
+      const from=cards.indexOf(p.id), to=cards.indexOf(other);
+      if (from>=0 && to>=0) {
+        cards[from]=other;
+        cards[to]=p.id;
+        this.order.update(order=>({...order,[p.hero]:cards}));
+        this.audio.play('click');
+        return;
+      }
+    }
+    const cell=this.destination(e);
+    if (cell) this.dropAt(p.id,cell);
+  }
+
+  private dropAt(id:string, cell:Cell) {
+    const u=this.selected(), s=this.view();
+    if (!u || !s || !this.selectedCanAct()) return;
+    const same=(c:Cell)=>c.x===cell.x && c.y===cell.y;
+    const unit=Object.values(s.units).find(x=>!x.dead && same(x));
+    const skill=this.abilities().find(row=>row.a.id===id);
+    this.mode.set({kind:'move'});
+    if (skill && !skill.reason) {
+      const target=this.validTargets(skill.a,u,s).find(tg=>tg.unitId ? tg.unitId===unit?.id : tg.cell ? same(tg.cell) : same(u));
+      if (target) { this.send({type:'ability',heroId:u.id,abilityId:id,target}); return; }
+    } else if (id==='move' || id==='stamina') {
+      if (!unit && this.reachCells().some(same)) {this.send({type:'move',heroId:u.id,to:{x:cell.x,y:cell.y}});return;}
+      if (id==='stamina' && u.ap && unit?.side==='enemy') {this.onCellClick(cell,0);return;}
+    } else if (unit && this.acceptsToken(id,u,unit)) {
+      if (id==='revive') this.send({type:'revive',heroId:u.id,targetId:unit.id});
+      else this.send({type:'useItem',heroId:u.id,itemId:id,targetId:unit.id});
+      return;
+    }
+    this.audio.play('error');
+    this.session.toast(skill?.reason || t('invalidDrop'));
+  }
+
   onCellClick(c: Cell, button: number) {
     this.audio.unlock();
     const s = this.view(), u = this.selected();
     if (!s) return;
     if (button === 2) { this.cancel(); return; }
     const unitHere = Object.values(s.units).find((x) => x.x === c.x && x.y === c.y && !x.dead);
+    const active=this.mode();
+    if (active.kind==='token') { this.dropAt(active.id,c); return; }
     // selecting one of my heroes
     if (unitHere && this.mine().includes(unitHere.id) && this.mode().kind !== 'ability') {
       if (unitHere.id !== u?.id) { this.picked.set(unitHere.id); this.mode.set({ kind: 'move' }); this.board?.play(unitHere.id, 'select'); this.audio.play('click'); return; }
@@ -463,7 +632,7 @@ export class GameComponent {
     this.send({ type: 'endRound' });
   }
 
-  cancel() { this.mode.set({ kind: 'move' }); this.hoverAbility.set(null); if (this.panel() !== 'none') this.panel.set('none'); }
+  cancel() { this.stopDrag(); this.mode.set({ kind: 'move' }); this.hoverAbility.set(null); if (this.panel() !== 'none') this.panel.set('none'); }
 
   cycleHero() {
     const s = this.view();
@@ -477,6 +646,9 @@ export class GameComponent {
   }
 
   selectHero(id: string) {
+    const target=this.unit(id);
+    const m=this.mode();
+    if (target && (m.kind==='token' || (m.kind==='ability' && ['ally','allyOrSelf'].includes(ABILITIES[m.abilityId]!.targeting)))) {this.onCellClick(target,0);return;}
     if (!this.mine().includes(id)) { this.session.toast(t('notYourHero')); return; }
     this.picked.set(id);
     this.mode.set({ kind: 'move' });
@@ -492,12 +664,20 @@ export class GameComponent {
   onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
     const k = e.key;
+    if (this.inspecting()) {
+      if (k==='Escape' || k.toLowerCase()==='v') this.inspect();
+      return;
+    }
+    if (!e.ctrlKey && !e.metaKey && k.toLowerCase()==='v' && this.panel()==='none') {
+      this.inspect(this.hoverInfo()?.unit ?? this.selected());return;
+    }
     if (k === 'Escape') { this.cancel(); return; }
     if (k === '`' && this.session.debugAllowed()) { this.debugOpen.update((v) => !v); return; }
-    if (this.over() || this.panel() !== 'none') return;
+    if (this.over() || this.panel() !== 'none' || this.held() || this.busy()) return;
+    if (e.target instanceof HTMLButtonElement && k===' ') return;
     if (k >= '1' && k <= '6') { const row = this.abilities()[Number(k) - 1]; if (row) this.pickAbility(row.a.id); }
     else if (k === 'm' || k === 'M') this.mode.set({ kind: 'move' });
-    else if (k === 'i' || k === 'I') this.panel.set('inventory');
+    else if (k === 'i' || k === 'I') this.openInventory();
     else if (k === ' ') { e.preventDefault(); if (this.canAct()) this.endActivation(); }
     else if (k === 'n' || k === 'N' || (k === 'Tab' && e.target === document.body)) { e.preventDefault(); this.cycleHero(); }
     else if (k === 'f' || k === 'F') this.focusSelected();

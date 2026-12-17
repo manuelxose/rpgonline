@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1160 218" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="hide" x2="0" y2="1">
+      <stop stop-color="#61351d"/><stop offset=".045" stop-color="#bc8448"/><stop offset=".13" stop-color="#edca89"/>
+      <stop offset=".42" stop-color="#ffebba"/><stop offset=".8" stop-color="#edcc94"/><stop offset=".95" stop-color="#b77c3f"/><stop offset="1" stop-color="#592b16"/>
+    </linearGradient>
+    <linearGradient id="crease">
+      <stop stop-color="#773109" stop-opacity="0"/><stop offset=".39" stop-color="#652608" stop-opacity=".24"/>
+      <stop offset=".45" stop-color="#ffefc0" stop-opacity=".35"/><stop offset="1" stop-color="#fff3cd" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="roll">
+      <stop stop-color="#3e2011"/><stop offset=".13" stop-color="#b57738"/><stop offset=".25" stop-color="#ecd094"/>
+      <stop offset=".38" stop-color="#fff1bc"/><stop offset=".55" stop-color="#e7bc73"/><stop offset=".84" stop-color="#955524"/>
+      <stop offset=".93" stop-color="#693816"/><stop offset="1" stop-color="#422818"/>
+    </linearGradient>
+    <radialGradient id="burn">
+      <stop stop-color="#55220b" stop-opacity=".57"/><stop offset=".57" stop-color="#883909" stop-opacity=".28"/>
+      <stop offset=".83" stop-color="#85441c" stop-opacity=".32"/><stop offset="1" stop-color="#c87d35" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="fibres" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".033 .055" numOctaves="5" seed="41" type="fractalNoise" result="cloud"/>
+      <feTurbulence baseFrequency=".48 .73" numOctaves="3" seed="15" type="fractalNoise"/>
+      <feComposite in2="cloud" operator="arithmetic" k2=".48" k3=".52"/>
+      <feColorMatrix values="1.7 0 0 0 .05  1.8 0 0 0 -.03  1.9 0 0 0 -.12  0 0 0 0 .66"/>
+    </filter>
+    <path id="skin" d="M22 10 Q74 6 101 10 L136 8 153 12 188 8 197 10 201 15 207 12 210 9 271 8 300 10 321 9 331 13 336 11 339 14 356 11 449 10 534 7 669 12 706 8 760 11 770 10 782 18 777 9 794 12 853 8 908 11 962 9 967 15 980 10 1030 12 Q1090 7 1139 11 L1139 207 1090 209 1048 206 1035 209 1030 205 1028 207 961 209 944 206 930 209 901 207 890 199 881 206 807 209 731 206 702 208 673 206 609 209 521 206 511 208 505 204 498 206 434 207 401 204 351 208 341 202 344 209 311 207 282 209 211 205 174 209 120 207 111 203 103 208 28 205Z"/>
+    <clipPath id="cut"><use xlink:href="#skin"/></clipPath>
+    <g id="roller">
+      <path d="M28 10L63 9Q48 92 61 207L30 206" fill="#381904" opacity=".34"/>
+      <path d="M9 10Q24 1 43 7Q48 68 44 108T46 210Q27 216 10 208Q14 143 9 111T9 10" fill="url(#roll)" stroke="#4a2d11" stroke-width="1.4"/>
+      <path d="M10 10Q28 1 44 7Q29 19 10 10M10 208Q24 203 46 210Q26 218 10 208" fill="#391c0f" stroke="#d29955"/>
+      <path d="M17 9Q42 3 35 9L25 10M15 208Q27 215 36 210L26 208" fill="none" stroke="#efd693"/>
+      <path d="M12 30Q24 24 44 27M12 34Q30 28 44 31M13 180Q26 183 44 178M13 184Q26 187 44 182" fill="none" stroke="#733f1d" stroke-width="2"/>
+      <path d="M20 111l7-21 7 21-7 21zM23 111l4 10 4-10-4-10Z" fill="#6b3119" fill-rule="evenodd"/>
+    </g>
+    <pattern id="ornament" width="56" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 5h14q11-8 14 0-3 8-14 0M28 5q3-8 14 0-11 8-14 0h28" fill="none" stroke="#6b3012" stroke-width=".85"/>
+    </pattern>
+  </defs>
+  <use xlink:href="#skin" y="3" fill="#4a230e"/>
+  <use xlink:href="#skin" fill="url(#hide)" stroke="#50290f" stroke-width="2"/>
+  <g clip-path="url(#cut)">
+    <g fill="url(#burn)">
+      <ellipse cx="227" cy="8" rx="69" ry="38"/><ellipse cx="319" cy="195" rx="47" ry="38"/>
+      <ellipse cx="375" cy="101" rx="42" ry="162"/><ellipse cx="900" cy="32" rx="41" ry="65"/>
+      <ellipse cx="1019" cy="205" rx="129" ry="31"/><ellipse cx="77" cy="179" rx="84" ry="122"/>
+    </g>
+    <path d="M358 0h49l-14 219h-48Z" fill="url(#crease)"/>
+    <path d="M876 0h78l14 219h-78Z" fill="url(#crease)"/>
+    <path d="M26 16h1100v7H26zM26 196h1100v7H26z" fill="url(#ornament)" opacity=".72"/>
+    <path d="M20 23H1139M20 195H1139" stroke="#703810" stroke-opacity=".6"/>
+  </g>
+  <use xlink:href="#roller"/><use xlink:href="#roller" transform="translate(1160) scale(-1 1)"/>
+  <rect x="11" y="11" width="1138" height="195" filter="url(#fibres)" style="mix-blend-mode:multiply" opacity=".85" clip-path="url(#cut)"/>
+</svg>

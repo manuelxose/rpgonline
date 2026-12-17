@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { flameSprite, softSprite } from './art/textures';
 
-export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost';
+export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'potion' | 'antidote';
 export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
@@ -23,8 +23,57 @@ const BURST: Record<BurstKind, { color: number; count: number; speed: number; li
 
 interface Live { update(dt: number): boolean; dispose(): void }
 
+// Each line describes the shape, enamel colour, radial extent and number of elements.
+type Motif = 'cut' | 'ward' | 'ray' | 'shell' | 'coil' | 'shards' | 'seal' | 'wave' | 'sun';
+const motifs: Record<string, [Motif, number, number, number]> = {
+  returning_blade: ['cut', 0xffc878, .56, 2],
+  enchanted_shot: ['ray', 0x8befc6, .11, 3],
+  sword_strike: ['cut', 0xffe6ac, .72, 1],
+  shield_bash: ['wave', 0xe7d4be, .75, 2],
+  protective_stance: ['shell', 0x80b9ff, .61, 4],
+  interception: ['ray', 0xffce6f, .12, 2],
+  unbreakable: ['ward', 0xffbf57, .68, 6],
+  precise_shot: ['seal', 0xaaffce, .42, 4],
+  double_shot: ['ray', 0xb2edaf, .08, 2],
+  disengage: ['cut', 0xa7d8a2, .54, 3],
+  detect_trap: ['wave', 0xeeda6a, 1.65, 3],
+  rain_of_arrows: ['shards', 0x8cdf9d, 1.1, 8],
+  arcane_bolt: ['ray', 0x92beff, .16, 3],
+  fireball: ['coil', 0xff7125, .82, 5],
+  frost_nova: ['shards', 0x7ceeff, 1.15, 11],
+  teleport: ['coil', 0x8e8dff, .43, 2],
+  arcane_cataclysm: ['sun', 0xb889ff, 1.35, 12],
+  sacred_strike: ['cut', 0xffda73, .62, 2],
+  healing_light: ['coil', 0xffde82, .42, 3],
+  divine_shield: ['shell', 0xffe5a0, .66, 8],
+  purification: ['seal', 0xd8fff4, .63, 8],
+  second_dawn: ['sun', 0xffd35c, 1.25, 8],
+  rusty_blade: ['cut', 0xba946d, .64, 1],
+  bone_arrow: ['ray', 0xcdce93, .08, 1],
+  ash_hex: ['seal', 0x8857d4, .48, 3],
+  ember_curse: ['coil', 0xe75425, .48, 2],
+  dark_mending: ['coil', 0xaae285, .48, 3],
+  crushing_maul: ['wave', 0xd59158, .86, 2],
+  sweeping_blow: ['cut', 0xd5996f, 1.18, 2],
+  ash_blade: ['cut', 0xff6935, .85, 3],
+  ash_eruption: ['shards', 0xff6424, 1.35, 10],
+  chain_lash: ['ray', 0xebb754, .17, 3],
+  molten_pour: ['wave', 0xff9a45, 1.28, 4],
+  void_lance: ['ray', 0xb97aff, .16, 4],
+  void_collapse: ['coil', 0x9c5fe8, 1.42, 6],
+  summon_acolytes: ['seal', 0xdf58ff, .85, 7],
+  summon_hollow: ['seal', 0xef8136, .76, 5],
+  varkhul: ['shards', 0xff4b10, 1.25, 12],
+  brannoc: ['ward', 0xff9e36, 1.15, 9],
+  seradyn: ['sun', 0xc481ff, 1.65, 9],
+  revive: ['coil', 0xffe3a2, .36, 4],
+  poison: ['coil', 0xa4ec45, .32, 2],
+  death: ['shards', 0xc7976b, .65, 7],
+};
+
 export class Effects {
   private live: Live[] = [];
+  private sparks: THREE.Sprite[] = [];
   readonly group = new THREE.Group();
   /** 0..1 multiplier from settings (reduced motion lowers particle counts). */
   intensity = 1;
@@ -50,10 +99,108 @@ export class Effects {
   }
 
   update(dt: number) {
-    this.live = this.live.filter((l) => { const alive = l.update(dt); if (!alive) l.dispose(); return alive; });
+    // Effects can emit other effects. Filtering the array used to orphan those objects.
+    for (let i = this.live.length - 1; i >= 0; i--) {
+      const effect = this.live[i];
+      if (!effect.update(dt)) { effect.dispose(); this.live.splice(i, 1); }
+    }
+  }
+
+  /** Ground anchors come from the presented snapshot. These marks never determine a hit. */
+  signature(id: string, from: THREE.Vector3, to: THREE.Vector3, speed = 1) {
+    if (!Object.hasOwn(motifs, id)) return;
+    const [shape, color, radius, count] = motifs[id];
+    if (this.intensity < .5) {
+      this.ring(to, Math.min(.5, radius), color, .26);
+      return;
+    }
+    const direction = Math.atan2(from.x - to.x, from.z - to.z);
+    const length = Math.max(.25, from.distanceTo(to));
+    const up = new THREE.Vector3(0, 1, 0);
+    const duration = (shape === 'cut' ? .34 : shape === 'ray' ? .4 : .84) / Math.max(.1, speed);
+    const mat = new THREE.MeshBasicMaterial({color, side: THREE.DoubleSide, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, forceSinglePass: true});
+    let geo: THREE.BufferGeometry;
+    switch (shape) {
+      case 'shards': geo = new THREE.OctahedronGeometry(.1).scale(.7, 4, .7); break;
+      case 'ward': geo = new THREE.RingGeometry(radius - .15, radius, 6); break;
+      case 'seal': geo = new THREE.RingGeometry(.084, .122, 4).rotateX(-Math.PI/2); break;
+      case 'wave': geo = new THREE.RingGeometry(.95, 1, 48).rotateX(-Math.PI / 2); break;
+      case 'sun': geo = new THREE.OctahedronGeometry(.075).scale(.55, radius * 9, .55); break;
+      case 'shell': geo = new THREE.SphereGeometry(radius, 36, 24, 0, 2*Math.PI, 0, Math.PI/2).scale(1,2.7,1); break;
+      case 'cut': geo = new THREE.RingGeometry(radius - .075, radius, 28, 1, .2, 2.45).rotateX(Math.PI/2); break;
+      case 'coil': case 'ray': {
+        const points = Array.from({length: 24}, (_, i) => {
+          const t = i / 23, a = t * Math.PI * 2;
+          if (shape === 'ray') return new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, t * length);
+          const r = radius * (id === 'fireball' ? Math.sin(Math.PI * t) : .93 - .68 * t);
+          return new THREE.Vector3(Math.cos(a) * r, t * (id === 'revive' ? 2.5 : 1.45), Math.sin(a) * r);
+        });
+        geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, .018, 5, false);
+      }
+    }
+    if (shape === 'shell') {
+      // Grazing light outlines the shield without obscuring the miniature.
+      mat.side = THREE.FrontSide;
+      mat.onBeforeCompile = shader => {
+        shader.vertexShader = 'varying float edge;\n' + shader.vertexShader.replace('#include <project_vertex>',
+          '#include <project_vertex>\n edge = pow(1.0 - clamp(dot(normalize(normalMatrix * normal),normalize(-mvPosition.xyz)),0.0,1.0),2.1);');
+        shader.fragmentShader = 'varying float edge;\n' + shader.fragmentShader.replace('#include <opaque_fragment>',
+          'diffuseColor.a *= 0.045 + 0.88 * edge;\n #include <opaque_fragment>');
+      };
+      this.ring(to, radius, color, duration);
+    }
+    const mesh = new THREE.InstancedMesh(geo, mat, shape === 'shell' ? 1 : count);
+    mesh.frustumCulled = false;
+    mesh.position.copy(to); mesh.position.y += .055;
+    mesh.rotation.y = direction;
+    this.group.add(mesh);
+    if (shape === 'seal' || shape === 'ward' || shape === 'sun') this.ring(to, radius, color, duration);
+    const pose = new THREE.Object3D();
+    let elapsed = 0;
+    const animate = (dt: number) => {
+      elapsed += dt;
+      const k = Math.min(1, elapsed / duration), lift = Math.sin(k * Math.PI);
+      mat.opacity = .63 * Math.min(1, (1-k)*2);
+      for (let i = 0; i < mesh.count; i++) {
+        const a = i * Math.PI * 2 / count, phase = (i+k)/count;
+        pose.rotation.set(0, a, 0);
+        pose.scale.setScalar(1);
+        pose.position.set(0, 0, 0);
+        switch (shape) {
+          case 'cut':
+            pose.rotation.set((i%2 ? 1 : -1)*.52, (k-.5)*2.8, .31, 'YXZ');
+            pose.position.y = .45 + i * .12;
+            break;
+          case 'coil': pose.rotation.y += k * 3; pose.scale.y = .2 + .9 * Math.sin(k * Math.PI/2); break;
+          case 'ray': pose.rotation.set(0, 0, a + k * 2); pose.position.y = .72; break;
+          case 'shell': pose.scale.setScalar(.85 + lift*.18); break;
+          case 'wave': pose.scale.setScalar(radius * phase); break;
+          case 'sun':
+            pose.rotation.set(0, a, Math.PI/2, 'YXZ');
+            pose.position.set(.66 * radius * (k+.2), .18 + lift * .3, 0).applyAxisAngle(up,a);
+            pose.scale.y = lift;
+            break;
+          case 'ward': pose.rotation.y = a/2 + k; pose.position.y = radius; break;
+          case 'seal': pose.position.set(radius * .79, .02, 0).applyAxisAngle(up, a+k); break;
+          case 'shards':
+            pose.position.set(radius*(.33 + .67*k), id === 'rain_of_arrows' ? 2 * (1-k) : lift * (.5 + i%3 * .19), 0).applyAxisAngle(up,a);
+            pose.rotation.set(.24, a, .38, 'YXZ');
+            pose.scale.setScalar(lift * (id === 'death' ? .4 : 1));
+            break;
+        }
+        pose.updateMatrix();
+        mesh.setMatrixAt(i,pose.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      return k < 1;
+    };
+    animate(0);
+    this.live.push({update:animate, dispose:()=>{mesh.removeFromParent(); mesh.dispose(); mat.dispose(); geo.dispose();}});
   }
 
   burst(at: THREE.Vector3, kind: BurstKind) {
+    if (this.intensity === 0) return;
     const c = BURST[kind];
     const n = Math.max(3, Math.round(c.count * this.intensity));
     const pos = new Float32Array(n * 3), vel = new Float32Array(n * 3);
@@ -88,8 +235,25 @@ export class Effects {
   projectile(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1): Promise<void> {
     const obj = new THREE.Group();
     let lightSlot: ReturnType<Effects['acquireLight']> = null;
-    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff }[kind];
-    if (kind === 'arrow') {
+    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,potion:0xff394c,antidote:0x50ffa3 }[kind];
+    const vial=kind==='potion' || kind==='antidote';
+    if (vial || kind==='blade') {
+      const part=(geometry:THREE.BufferGeometry,tint:number,y:number,metalness=.5)=>{
+        const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:tint,metalness,roughness:.27,emissive:tint,emissiveIntensity:metalness ? .1 : .6}));
+        mesh.position.y=y;obj.add(mesh);
+      };
+      if(vial){
+        part(new THREE.IcosahedronGeometry(.115,1),color,-.02,0);
+        part(new THREE.CylinderGeometry(.045,.054,.072,10),0xdebb83,.097);
+        part(new THREE.CylinderGeometry(.036,.033,.045,8),0x935135,.148,.05);
+        part(new THREE.TorusGeometry(.111,.009,5,14).rotateX(Math.PI/2),0xeac690,-.02);
+      }else{
+        part(new THREE.OctahedronGeometry(1).scale(.06,.32,.022),0xe4efff,.092,.73);
+        part(new THREE.BoxGeometry(.27,.038,.049),0xffbd63,-.16);
+        part(new THREE.CylinderGeometry(.023,.026,.18,7),0x623720,-.255);
+        part(new THREE.OctahedronGeometry(.048),0xe2a348,-.354);
+      }
+    } else if (kind === 'arrow') {
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 5).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6a4a2e }));
       const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 5).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.7, roughness: 0.4 }));
       head.position.z = 0.29;
@@ -104,8 +268,8 @@ export class Effects {
     }
     this.group.add(obj);
     const dist = a.distanceTo(b);
-    const dur = Math.max(0.18, dist / (kind === 'arrow' ? 14 : 8)) / speed;
-    const arc = kind === 'arrow' ? dist * 0.08 : kind === 'fire' ? dist * 0.18 : 0.1;
+    const dur = (vial ? .55 : kind==='blade' ? .4 : Math.max(0.18, dist / (kind === 'arrow' ? 14 : 8))) / speed;
+    const arc = vial ? .58 : kind==='blade' ? .39 : kind === 'arrow' ? dist * 0.08 : kind === 'fire' ? dist * 0.18 : 0.1;
     let t = 0, trail = 0;
     const p = new THREE.Vector3(), prev = a.clone();
     return new Promise<void>((resolve) => {
@@ -116,28 +280,42 @@ export class Effects {
           p.lerpVectors(a, b, k);
           p.y += Math.sin(k * Math.PI) * arc;
           obj.position.copy(p);
+          if(vial || kind==='blade') {
+            obj.rotation.order='YXZ';
+            obj.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
+            obj.rotation.x=k*Math.PI*(vial?2:3.5);
+          }
           lightSlot?.light.position.copy(p);
           if (kind === 'arrow') obj.lookAt(p.clone().add(p.clone().sub(prev)));
           prev.copy(p);
           trail += dt;
-          if (kind !== 'arrow' && trail > 0.03 && this.intensity > 0.5) { trail = 0; this.spark(p, color); }
-          if (k >= 1) { resolve(); return false; }
-          return true;
+          if (trail > 0.03 && this.intensity > 0.5) { trail = 0; this.spark(p, color); }
+          return k < 1;
         },
-        dispose: () => { this.group.remove(obj); obj.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material | undefined)?.dispose(); }); lightSlot?.release(); },
+        dispose: () => {
+          this.group.remove(obj);
+          obj.traverse(o => {
+            if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose(); }
+            if (o instanceof THREE.Sprite) o.material.dispose();
+          });
+          lightSlot?.release();
+          resolve();
+        },
       });
     });
   }
 
   private spark(at: THREE.Vector3, color: number) {
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: softSprite(), color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    const spr = this.sparks.pop() ?? new THREE.Sprite(new THREE.SpriteMaterial({ map: softSprite(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    spr.material.color.setHex(color);
+    spr.material.opacity = 1;
     spr.position.copy(at);
     spr.scale.set(0.22, 0.22, 1);
     this.group.add(spr);
     let t = 0;
     this.live.push({
       update: (dt) => { t += dt; spr.material.opacity = 1 - t / 0.35; spr.scale.setScalar(0.22 * (1 - t / 0.5)); return t < 0.35; },
-      dispose: () => { this.group.remove(spr); spr.material.dispose(); },
+      dispose: () => { this.group.remove(spr); if (this.sparks.length < 48) this.sparks.push(spr); else spr.material.dispose(); },
     });
   }
 
@@ -193,6 +371,7 @@ export class Effects {
 
   /** Brief light flash (fireball, boss slam). */
   flash(at: THREE.Vector3, color: number, power = 8, dur = 0.4) {
+    if (this.intensity < .5) return;
     const slot = this.acquireLight(color);
     if (!slot) return;
     slot.light.position.copy(at).setY(at.y + 0.8);
@@ -203,5 +382,11 @@ export class Effects {
     });
   }
 
-  dispose() { this.live.forEach((l) => l.dispose()); this.live = []; this.scene.remove(this.group); void this.camera; }
+  dispose() {
+    this.live.forEach((l) => l.dispose());
+    this.live = [];
+    this.sparks.forEach(s => s.material.dispose());
+    this.sparks = [];
+    this.scene.remove(this.group);
+  }
 }

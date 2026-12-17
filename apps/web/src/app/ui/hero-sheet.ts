@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ABILITIES, UNIT_DEFS } from '@aoth/game-core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ABILITIES, UNIT_DEFS, attackDiceOf, type Unit } from '@aoth/game-core';
 import { PortraitService } from '../core/portraits';
 import { DIE_STYLE } from '../render/dice-tray';
 import { t, tc } from '../core/i18n';
@@ -25,13 +25,26 @@ import { ABILITY_ICON, IconComponent } from './icon';
     <ul class="stats">
       <li [title]="t('sheetMove')"><span class="ico"><aoth-icon name="move" [size]="15" /></span><b>{{ h.movement }}</b><i>{{ t('sheetMove') }}</i></li>
       <li [title]="t('sheetHealth')" class="hp"><span class="ico"><aoth-icon name="heart" [size]="15" /></span><b>{{ hp() ?? h.maxHp }}</b><i>{{ t('sheetHealth') }}</i></li>
-      <li [title]="t('sheetActions')"><span class="ico"><aoth-icon name="hourglass" [size]="15" /></span><b>{{ h.ap }}</b><i>{{ t('sheetActions') }}</i></li>
+      <li [title]="t('sheetActions')"><span class="ico"><aoth-icon name="hourglass" [size]="15" /></span><b>{{ current()?.ap ?? h.ap }}</b><i>{{ t('sheetActions') }}</i></li>
       <li [title]="t('sheetDefense')" class="def"><span class="ico"><aoth-icon name="shield" [size]="15" /></span>
         <span class="dice">@for (d of defDice(); track $index) { <span class="die" [style.background]="steel"></span> }</span><i>{{ t('sheetDefense') }}</i></li>
     </ul>
     <div class="text">
       <section class="box">
         <h4>{{ t('sheetAbilities') }}</h4>
+        @if (current(); as unit) {
+          <div class="deck">
+            @for (a of skills(); track a.id) {
+              <button type="button" class="skill" [disabled]="!playable() || !!unit.cooldowns[a.id] || unit.ap<a.cost"
+                      [title]="tc('ability.desc:'+a.id)" (click)="play.emit(a.id)">
+                <img [src]="'assets/illustrations/'+a.id+'.webp'" alt=""/>
+                <b>{{tc('ability:'+a.id)}}</b>
+                <span class="dd">@for (d of dice(unit,a.id); track $index) { <span class="die" [style.background]="dieColor(d)"></span> }</span>
+                @if (rank(unit,a.id); as n) {<i>+{{n}}</i>}
+              </button>
+            }
+          </div>
+        } @else {
         <ul class="abil">
           @for (a of skills(); track a.id) {
             <li [title]="tc('ability.desc:' + a.id)">
@@ -42,11 +55,14 @@ import { ABILITY_ICON, IconComponent } from './icon';
             </li>
           }
         </ul>
+        }
       </section>
       @if (feat(); as f) {
         <section class="box feat">
-          <h4><aoth-icon [name]="icon(f.id)" [size]="14" /> {{ t('sheetFeat') }}</h4>
+          <h4><aoth-icon [name]="icon(f.id)" [size]="14" /> {{ t('sheetFeat') }} · {{ current()?.heroicUsed ? '0' : '1' }}/1</h4>
+          <img class="feat-art" [src]="'assets/illustrations/'+f.id+'.webp'" alt=""/>
           <p><b>{{ tc('ability:' + f.id) }}.</b> {{ featText(f.id) }}</p>
+          <small>{{current()?.heroicUsed ? t('usedThisRound') : t('heroic')}}</small>
         </section>
       }
       <p class="lore">{{ tc('unit.lore:' + h.id) }}</p>
@@ -107,7 +123,20 @@ import { ABILITY_ICON, IconComponent } from './icon';
   .dd { display: flex; gap: 2px; }
   .cost { display: flex; gap: 2px; }
   .cost span { width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a8, #c9a45c 60%, #7a5a2a); box-shadow: 0 0 0 1px #4a2a14; }
-  .feat { background: radial-gradient(120% 90% at 30% 20%, #f7ecd2, #e8d3a0 70%, #d2b16f); }
+  .deck {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:3px 0}
+  .skill {display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;padding:3px 3px 6px;background:linear-gradient(#70421c,#2e180c);color:#ffeac4;border:1px solid #efc274;border-radius:6px;box-shadow:1px 3px 4px #280c0688;font:13px/1.1 var(--sans)}
+  .skill:nth-child(odd) {rotate:-2deg}
+  .skill:nth-child(even) {rotate:2deg}
+  .skill:hover:enabled,.skill:focus-visible {translate:0 -5px;box-shadow:0 6px 6px #280c0688;z-index:2}
+  .skill:disabled {opacity:.85}
+  .skill img {width:100%;height:78px;object-fit:cover;border-radius:3px}
+  .skill b {overflow-wrap:anywhere;max-width:100%}
+  .skill i {position:absolute;top:-3px;left:-3px;padding:4px;background:#224e47;border:1px solid #dfa346;border-radius:50%}
+  .skill .dd {margin-top:auto;flex-wrap:wrap}
+  .feat {display:flow-root;margin-top:8px;background: radial-gradient(120% 90% at 30% 20%, #f7ecd2, #e8d3a0 70%, #d2b16f); }
+  .feat-art {float:left;width:56px;height:68px;object-fit:cover;rotate:-4deg;margin:1px 9px 5px 0;border:3px double #6f3519;box-shadow:1px 2px 4px #31110399}
+  .feat small {font-weight:bold;color:#6e1f2a}
+  @container (max-width: 700px) { .deck {grid-template-columns:1fr 1fr}.skill img{height:56px} }
   .feat p { margin: 0; font: 13px/1.3 var(--sans); color: #3a2416; }
   .feat b { font-family: var(--serif); color: #6e1f2a; }
   .lore { margin: auto 2px 0; font: italic 12px/1.3 var(--sans); color: #e8d6b0; opacity: .85; }
@@ -121,6 +150,11 @@ import { ABILITY_ICON, IconComponent } from './icon';
 export class HeroSheetComponent {
   readonly portraits = inject(PortraitService);
   readonly heroId = input.required<string>();
+  readonly current = input<Unit | null>(null);
+  readonly playable = input(false);
+  readonly play = output<string>();
+  dice(u:Unit,id:string) {return attackDiceOf(u,ABILITIES[id]!);}
+  rank(u:Unit,id:string) {return u.upgrades?.filter(x=>x===id).length ?? 0;}
   /** Live values to print instead of the printed maximums (inventory view). */
   readonly hp = input<number | null>(null);
   readonly def = input<number | null>(null);
@@ -136,5 +170,5 @@ export class HeroSheetComponent {
   pips(n: number) { return Array.from({ length: n }); }
   dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }
   /** The heroic feat's description without its "HEROICA." / "HEROIC." lead-in, which the ribbon already says. */
-  featText(id: string) { return tc('ability.desc:' + id).replace(/^\s*HERO(IC|ICA)\.\s*/i, ''); }
+  featText(id: string) { return tc('ability.desc:' + id).replace(/^\s*(?:HEROIC[A]?|FINAL|FINISHER)\.\s*/i, ''); }
 }

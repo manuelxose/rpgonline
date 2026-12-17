@@ -90,6 +90,20 @@ function faceTexture(type: DieType, face: number, relief = false): THREE.Texture
       g.fillRect((i*73)%128,(i*i*23+i*11)%127,type==='steel'?16:1.5,.65);
     }
     g.restore();
+    // Fine mineral strands under the polish, interrupted by the engraving.
+    g.save();
+    g.strokeStyle = type === 'ivory' ? '#965d37' : '#ffe5ae';
+    g.lineWidth = .55;
+    g.globalAlpha = .23;
+    for (let i=0;i<8;i++){
+      const start = (i*37 + face*13) % 128;
+      g.beginPath();
+      g.moveTo(0,start);
+      if (type === 'steel') g.lineTo(128,start+2);
+      else g.bezierCurveTo(57,start-37,62,start+25,128,start-25);
+      g.stroke();
+    }
+    g.restore();
   }
   g.strokeStyle = relief ? '#555' : '#e3b46b';
   g.lineWidth = 1.6;
@@ -146,6 +160,11 @@ export class DiceTray {
   private raf = 0;
   private ready = initPhysics();
   private disposed = false;
+  private readonly observer = new ResizeObserver(() => {
+    if (this.disposed) return;
+    this.resize();
+    this.render();
+  });
 
   constructor(private canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -159,6 +178,7 @@ export class DiceTray {
     this.buildTray();
     this.resize();
     this.render();
+    this.observer.observe(canvas);
   }
 
   private buildTray() {
@@ -175,14 +195,25 @@ export class DiceTray {
     // felt
     const feltTex = (() => {
       const c = document.createElement('canvas');
-      c.width = c.height = 256;
+      c.width = 768; c.height = 512;
       const g = c.getContext('2d')!;
-      g.fillStyle = '#421522';
+      g.scale(3,2);
+      const velvet = g.createRadialGradient(128,117,6,128,128,168);
+      velvet.addColorStop(0,'#742b39');velvet.addColorStop(.68,'#491825');velvet.addColorStop(1,'#1c0814');
+      g.fillStyle = velvet;
       g.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,200,180'},${Math.random() * 0.06})`; g.fillRect(Math.random() * 256, Math.random() * 256, 1, 2); }
       g.strokeStyle = 'rgba(245,193,118,.57)'; g.lineWidth = 1;
       g.strokeRect(6,7,244,242); g.strokeRect(9,10,238,236);
+      for (let i=0;i<4;i++) {
+        g.beginPath();
+        g.moveTo(9,48);g.quadraticCurveTo(9,10,47,10);
+        g.moveTo(12,12);g.bezierCurveTo(43,14,30,39,20,28);
+        g.bezierCurveTo(12,15,37,12,30,24);g.stroke();
+        g.translate(256,0);g.rotate(Math.PI/2);
+      }
       g.translate(128,128);g.scale(.64,1);
+      for (const r of [66,70]) {g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();}
       for (let i=0;i<8;i++){
         g.beginPath();g.moveTo(0,-62);g.lineTo(16,-22);g.lineTo(0,-6);g.lineTo(-16,-22);g.closePath();g.stroke();
         g.rotate(Math.PI/4);
@@ -218,6 +249,7 @@ export class DiceTray {
     const w = Math.round(r.width) || 320, h = Math.round(r.height) || 200;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.camera.zoom = Math.min(1.09, this.camera.aspect / 1.45);
     this.camera.updateProjectionMatrix();
   }
 
@@ -242,7 +274,7 @@ export class DiceTray {
     if (this.disposed) return;
     cancelAnimationFrame(this.raf);
     this.clear();
-    const all = roll.flatMap((r) => r.rolls).slice(0, 12);
+    const all = roll.flatMap(({rolls, group}) => rolls.map(r => ({...r, group}))).slice(0, 12);
     if (!all.length) { this.render(); return; }
     const sim = simulateThrow(all.length);
     const corrections = all.map((r, i) => correctionFor(sim.finalQ[i]!, r.face));
@@ -263,24 +295,28 @@ export class DiceTray {
         m.quaternion.copy(q).multiply(corrections[i]!);
       });
     };
-    const illuminate = (strength:number) => all.forEach((r,i)=>{
+    const illuminate = (frames: number) => all.forEach((r,i)=>{
       const top = (this.dice[i].material as THREE.MeshStandardMaterial[])[r.face];
       top.emissive.setHex(r.die==='steel'?0xbadfff:0xffc477);
-      top.emissiveIntensity = strength;
+      const elapsed = Math.max(0, frames - (r.group === 'defense' ? 7 : 0));
+      top.emissiveIntensity = .33 * Math.min(elapsed/4, 1) + .36 * Math.sin(Math.PI * Math.min(1, elapsed / 11));
     });
-    if (speed <= 0) { place(sim.frameCount - 1); illuminate(.38); this.render(); onImpact?.(); return; }
+    if (speed <= 0) { place(sim.frameCount - 1); illuminate(18); this.render(); onImpact?.(); return; }
+    // Trigger felt impact on actual first contact, independently of throw length.
+    let impact = 0;
+    while (impact < sim.frameCount-1 && sim.tracks.every(track=>track[impact*7+1] > DIE_SIZE*.72)) impact++;
     return new Promise<void>((resolve) => {
       this.finish = resolve;
       const start = performance.now();
       let impacted = false;
       const tick = () => {
         if (this.disposed) return resolve();
-        const f = Math.min(sim.frameCount - 1, Math.floor(((performance.now() - start) / 1000) * 60 * speed));
-        place(f);
-        if(f>=sim.frameCount-6) illuminate(.38*(1-(sim.frameCount-1-f)/6));
+        const f = Math.floor(((performance.now() - start) / 1000) * 60 * speed);
+        place(Math.min(sim.frameCount - 1, f));
+        if(f>=sim.frameCount-6) illuminate(f-sim.frameCount+6);
         this.render();
-        if (!impacted && f > 12) { impacted = true; onImpact?.(); }
-        if (f >= sim.frameCount - 1) return resolve();
+        if (!impacted && f >= impact) { impacted = true; onImpact?.(); }
+        if (f >= sim.frameCount + 12) return resolve();
         this.raf = requestAnimationFrame(tick);
       };
       tick();
@@ -289,6 +325,7 @@ export class DiceTray {
 
   dispose() {
     this.disposed = true;
+    this.observer.disconnect();
     cancelAnimationFrame(this.raf);
     this.clear();
     this.geo.dispose();

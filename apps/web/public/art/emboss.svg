@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="172" viewBox="0 0 360 172" preserveAspectRatio="none">
+<defs>
+ <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" seed="7"/><feColorMatrix type="saturate" values="0"/></filter>
+ <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#f8dda0"/><stop offset=".4" stop-color="#9d6130"/><stop offset=".55" stop-color="#ffe4a0"/><stop offset="1" stop-color="#805128"/></linearGradient>
+ <g id="curl" fill="none" stroke="url(#leaf)" stroke-width="1.5">
+  <path d="M3 42Q3 30 10 23Q16 18 12 13Q7 9 6 16Q15 5 26 9Q32 12 28 16Q24 18 24 14M6 38Q7 24 22 22Q22 8 54 7M7 7L19 19M31 8Q46 18 57 8"/>
+  <path d="M4 13L4 4L14 4L9 8ZM9 35Q20 33 19 25Q9 25 9 35M34 10Q33 20 24 20Q25 12 34 10" fill="url(#leaf)"/>
+  <circle cx="18" cy="18" r="4" fill="#6a1e22"/>
+ </g>
+</defs>
+<rect width="360" height="172" filter="url(#paper)" opacity=".32"/>
+<rect x="2" y="2" width="356" height="168" rx="8" fill="none" stroke="url(#leaf)" stroke-width="3"/>
+<path d="M7 48V124M353 48V124M60 7H300M60 165H300" stroke="#ad7940" fill="none"/>
+<use href="#curl"/><use href="#curl" transform="translate(360) scale(-1 1)"/><use href="#curl" transform="translate(0 172) scale(1 -1)"/><use href="#curl" transform="translate(360 172) scale(-1)"/>
+</svg>

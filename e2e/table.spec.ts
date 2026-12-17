@@ -1,0 +1,98 @@
+import { expect, test, type Page, type Locator } from '@playwright/test';
+import { fastSettings, idle, view } from './helpers';
+
+test.use({viewport:{width:1366,height:768}, hasTouch:true});
+test.beforeEach(async({page})=>{
+  await fastSettings(page);
+  await page.goto('/');
+  await page.getByTestId('new-game').click();
+  await idle(page);
+  const ready=await page.evaluate(()=>Promise.all([...((window as any).__aoth.board.units.values())].map(v=>v.mini.root.userData.characterReady)));
+  expect(ready).toEqual([true,true,true,true]);
+});
+async function center(locator:Locator) {
+  const box=(await locator.boundingBox())!;
+  return {x:box.x+box.width/2,y:box.y+box.height/2};
+}
+async function drag(page:Page,source:Locator,to:{x:number;y:number},cancel=false) {
+  await source.hover();
+  await page.mouse.down();
+  await page.mouse.move(to.x,to.y,{steps:10});
+  await expect(page.locator('.held-piece')).toBeVisible();
+  if(cancel)await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.locator('.held-piece')).toHaveCount(0);
+  await idle(page);
+}
+test('intercambiar cartas y abrir la mochila conserva las acciones',async({page})=>{
+  const before = (await view(page))!;
+  const stance=page.getByTestId('ab-protective_stance');
+  const final=page.getByTestId('ab-unbreakable');
+  const key=await stance.locator('kbd').textContent();
+  await drag(page,stance,await center(final));
+  await expect(final.locator('kbd')).toHaveText(key!);
+  await page.getByTestId('toggle-hand').click();
+  await expect(page.getByTestId('toggle-hand')).toHaveAttribute('aria-pressed','true');
+  await page.getByTestId('act-inventory').click();
+  await expect(page.getByTestId('inventory').locator('.deck .skill')).toHaveCount(4);
+  expect((await view(page))!.revision).toBe(before.revision);
+});
+test('el ataque final muestra el sello y sincroniza mesa y tablero',async({page})=>{
+  const card=page.getByTestId('ab-unbreakable');
+  await expect(card.locator('.tag')).toContainText('1/1');
+  await card.click();
+  await expect(page.getByTestId('finale')).toHaveAttribute('data-cast','unbreakable');
+  await idle(page);
+  await expect(card.locator('.tag')).toContainText('0/1');
+  expect((await view(page))!.units.kael.heroicUsed).toBe(true);
+});
+test('cartas sobre aliados, objetivos inválidos y cancelación',async({page})=>{
+  const before=(await view(page))!;
+  const card=page.getByTestId('ab-protective_stance');
+  const self=await center(page.getByTestId('party-kael'));
+  await drag(page,card,await center(page.getByTestId('party-sylra')));
+  await drag(page,card,self,true);
+  expect((await view(page))!.revision).toBe(before.revision);
+  await drag(page,card,self);
+  await expect.poll(async()=> (await view(page))!.units.kael.ap).toBe(1);
+  expect((await view(page))!.units.kael.statuses.some(s=>s.id==='shielded')).toBeTruthy();
+});
+test('ficha de estamina en casilla y cámara de inspección',async({page})=>{
+  await page.getByTestId('inspect-hero').click();
+  await expect(page.getByTestId('return-board')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const dest=await page.evaluate(()=>{
+    const {board:b,game:g}=(window as any).__aoth;
+    const rect=b.renderer.domElement.getBoundingClientRect();
+    for (const c of g.reachCells()) {
+      const p=b.cellWorld(c).project(b.camera);
+      const x=rect.left+(p.x+1)*rect.width/2,y=rect.top+(1-p.y)*rect.height/2;
+      if(document.elementFromPoint(x,y)!==b.renderer.domElement)continue;
+      const hit=b.pick({clientX:x,clientY:y});
+      if(hit?.x===c.x && hit.y===c.y) return {x,y,c};
+    }
+    throw Error('No visible movement target');
+  });
+  const token=page.locator('[data-piece=stamina]').first();
+  const from=await center(token);
+  const cdp=await page.context().newCDPSession(page);
+  const touch=async(type:'touchStart'|'touchMove'|'touchEnd',point?:{x:number;y:number})=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:point?[{x:point.x,y:point.y}]:[]});
+  await touch('touchStart',from);
+  await touch('touchMove',{x:from.x,y:from.y-40});
+  await touch('touchMove',dest);
+  await expect(page.locator('.held-piece')).toBeVisible();
+  await touch('touchEnd');
+  await expect.poll(async()=>{const u=(await view(page))!.units.kael;return [u.x,u.y,u.ap]}).toEqual([dest.c.x,dest.c.y,1]);
+});
+test('reanimación de un compañero caído con una ficha',async({page})=>{
+  await page.evaluate(()=>{
+    const g=(window as any).__aoth.game;
+    const ally=g.session.localState.units.sylra;
+    ally.downed=true;ally.hp=0;
+    g.session.emitLocal([]);
+  });
+  await idle(page);
+  await drag(page,page.locator('[data-piece=revive]'),await center(page.getByTestId('party-sylra')));
+  await expect.poll(async()=> (await view(page))!.units.sylra.hp).toBe(4);
+  expect((await view(page))!.units.kael.ap).toBe(1);
+});

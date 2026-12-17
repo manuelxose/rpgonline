@@ -1,5 +1,6 @@
 import { Injectable, effect, inject } from '@angular/core';
 import { SettingsService } from './settings';
+import type { TerrainKind } from '@aoth/game-core';
 
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
@@ -18,7 +19,10 @@ export class AudioService {
   private bus!: { music: GainNode; effects: GainNode; ambience: GainNode };
   private noise!: AudioBuffer;
   private musicTimer: ReturnType<typeof setTimeout> | null = null;
-  private ambienceStarted = false;
+  private ambientSources: AudioScheduledSourceNode[] = [];
+  private ambientTimer?: ReturnType<typeof setTimeout>;
+  private dungeon = '';
+  private positionBus?: StereoPannerNode;
   private musicMood: 'explore' | 'boss' | 'none' = 'none';
 
   constructor() {
@@ -64,7 +68,7 @@ export class AudioService {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(o.vol ?? 0.3, t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(g).connect(o.bus ?? this.bus.effects);
+    osc.connect(g).connect(o.bus ?? this.positionBus ?? this.bus.effects);
     osc.start(t);
     osc.stop(t + dur + 0.05);
   }
@@ -84,12 +88,48 @@ export class AudioService {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(o.vol ?? 0.3, t + (o.attack ?? 0.004));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f).connect(g).connect(o.bus ?? this.bus.effects);
+    src.connect(f).connect(g).connect(o.bus ?? this.positionBus ?? this.bus.effects);
     src.start(t, Math.random());
     src.stop(t + dur + 0.05);
   }
 
-  play(name: Sfx) {
+  /** One panner per cue, so a later step cannot move the tail of a previous sound. */
+  private positioned(pan: number, emit: () => void) {
+    if (!this.ctx) return;
+    if (pan && this.ctx.createStereoPanner) {
+      this.positionBus = this.ctx.createStereoPanner();
+      this.positionBus.pan.value = Math.max(-.84, Math.min(.84, pan));
+      this.positionBus.connect(this.bus.effects);
+    }
+    try { emit(); } finally { this.positionBus = undefined; }
+  }
+
+  footstep(terrain: TerrainKind, unit: string, pan: number) {
+    this.positioned(pan, () => {
+      const heavy = ['kael','varkhul','brannoc','crypt_brute','hollow_guard'].includes(unit);
+      this.burst(.085, {freq: heavy ? 235 : 390, type: 'lowpass', vol: heavy ? .19 : .11});
+      if (terrain === 'water') {
+        this.burst(.26, {freq: 2000, sweep: .32, q: .7, vol: .15});
+        this.tone(470, .11, {slide: 1.8, vol: .03, delay: .055});
+      } else if (terrain === 'rune') {
+        this.tone(660, .34, {vol:.032, detune: Math.random()*25});
+      } else if (terrain === 'rubble' || terrain === 'stairs') {
+        for(let i=0;i<3;i++) this.burst(.05, {freq: 900 + Math.random()*1200, q:4, vol:.12, delay:i*.033});
+      } else if (terrain === 'platform' || this.dungeon === 'drowned_forges') {
+        this.tone(210, .23, {vol:.038, type:'triangle', detune:Math.random()*65});
+      }
+      if (heavy) {
+        this.tone(1380, .13, {vol: .023, delay: .047, detune: Math.random()*120});
+        this.burst(.09, {freq: 2430, q: 5, vol:.09, delay: .025});
+      } else this.burst(.18, {freq: 1270, sweep:.45, vol:.038, attack:.04});
+    });
+  }
+
+  play(name: Sfx, pan = 0) {
+    this.positioned(pan, () => this.cue(name));
+  }
+
+  private cue(name: Sfx) {
     if (!this.ctx) return;
     switch (name) {
       case 'click': this.tone(660, 0.06, { type: 'triangle', vol: 0.12 }); this.burst(0.03, { freq: 3000, vol: 0.05 }); break;
@@ -97,7 +137,10 @@ export class AudioService {
       case 'step': this.burst(0.07, { freq: 300 + Math.random() * 120, q: 2, vol: 0.12, type: 'lowpass' }); break;
       case 'sword': this.burst(0.18, { freq: 3500, sweep: 0.4, q: 4, vol: 0.18 }); this.tone(1400, 0.25, { type: 'triangle', vol: 0.05, delay: 0.05, detune: 30 }); break;
       case 'heavy': this.tone(70, 0.4, { type: 'sine', vol: 0.5, slide: 0.5 }); this.burst(0.3, { freq: 400, type: 'lowpass', vol: 0.35 }); break;
-      case 'arrow': this.burst(0.25, { freq: 2200, sweep: 0.3, q: 6, vol: 0.12 }); break;
+      case 'arrow':
+        this.tone(310, .16, {type:'triangle', slide:.45, vol:.083});
+        this.burst(.25, {freq:3200, sweep:.25, q:5, vol:.14, delay:.035});
+        break;
       case 'magic': this.tone(520, 0.5, { type: 'sine', vol: 0.12, slide: 2 }); this.tone(780, 0.5, { type: 'triangle', vol: 0.06, slide: 2, detune: 8 }); this.burst(0.4, { freq: 5000, q: 8, vol: 0.05 }); break;
       case 'fire': this.burst(0.8, { freq: 600, sweep: 0.3, type: 'lowpass', vol: 0.45, attack: 0.02 }); this.tone(90, 0.6, { vol: 0.3, slide: 0.6 }); break;
       case 'frost': this.burst(0.6, { freq: 6000, q: 3, vol: 0.12, sweep: 0.5 }); this.tone(1800, 0.5, { type: 'sine', vol: 0.05, slide: 0.7 }); break;
@@ -115,7 +158,10 @@ export class AudioService {
       case 'trap': this.burst(0.05, { freq: 3000, q: 10, vol: 0.2 }); this.burst(0.25, { freq: 800, vol: 0.3, delay: 0.05 }); break;
       case 'loot': [1046, 1318, 1568].forEach((f, i) => this.tone(f, 0.25, { type: 'triangle', vol: 0.06, delay: i * 0.06 })); break;
       case 'dice': for (let i = 0; i < 5; i++) this.burst(0.04, { freq: 1800 + Math.random() * 1500, q: 8, vol: 0.12, delay: i * (0.05 + Math.random() * 0.08) }); break;
-      case 'diceSettle': this.burst(0.05, { freq: 1200, q: 6, vol: 0.1 }); break;
+      case 'diceSettle':
+        this.tone(160, .095, {type:'triangle', slide:.62, vol:.095});
+        this.burst(.055, {freq:1260, q:3, vol:.13});
+        break;
       case 'roar': this.tone(55, 1.8, { type: 'sawtooth', vol: 0.18, attack: 0.15, slide: 0.7 }); this.tone(82, 1.6, { type: 'sawtooth', vol: 0.12, attack: 0.2, detune: 20 }); this.burst(1.8, { freq: 300, type: 'lowpass', vol: 0.4, attack: 0.2 }); break;
       case 'victory': [392, 494, 587, 784].forEach((f, i) => this.tone(f, 1.6, { type: 'triangle', vol: 0.1, delay: i * 0.18, attack: 0.04, bus: this.bus.music })); break;
       case 'defeat': [294, 277, 233, 196].forEach((f, i) => this.tone(f, 1.4, { type: 'sine', vol: 0.12, delay: i * 0.35, attack: 0.1, bus: this.bus.music })); break;
@@ -125,17 +171,29 @@ export class AudioService {
   }
 
   // ------------------------------------------------------------------ ambience & music
+  setDungeon(id: string) {
+    if (this.dungeon === id) return;
+    this.dungeon = id;
+    if (this.ambientSources.length) { this.stopAmbience(); this.startAmbience(); }
+  }
+
+  private stopAmbience() {
+    clearTimeout(this.ambientTimer);
+    this.ambientSources.forEach(source => source.stop());
+    this.ambientSources = [];
+  }
+
   startAmbience() {
-    if (!this.ctx || this.ambienceStarted) return;
-    this.ambienceStarted = true;
+    if (!this.ctx || this.ambientSources.length) return;
     const ctx = this.ctx;
+    const forge = this.dungeon === 'drowned_forges', sanctuary = this.dungeon === 'hollow_sanctum';
     // low cavern wind
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
     src.loop = true;
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = 220;
+    f.frequency.value = forge ? 390 : sanctuary ? 165 : 220;
     const lfo = ctx.createOscillator();
     const lfoGain = ctx.createGain();
     lfo.frequency.value = 0.07;
@@ -146,14 +204,16 @@ export class AudioService {
     src.connect(f).connect(g).connect(this.bus.ambience);
     src.start();
     lfo.start();
+    this.ambientSources.push(src, lfo);
     // drone
-    for (const fr of [41, 61.7]) {
+    for (const fr of forge ? [36.7, 73.8] : sanctuary ? [55, 82.4, 110.3] : [41, 61.7]) {
       const o = ctx.createOscillator();
       o.frequency.value = fr;
       const og = ctx.createGain();
       og.gain.value = 0.05;
       o.connect(og).connect(this.bus.ambience);
       o.start();
+      this.ambientSources.push(o);
     }
     // water drips and distant fire crackle
     const drip = () => {
@@ -161,12 +221,21 @@ export class AudioService {
       const f0 = 900 + Math.random() * 900;
       this.tone(f0, 0.18, { type: 'sine', vol: 0.05, slide: 1.8, bus: this.bus.ambience });
       if (Math.random() < 0.5) this.burst(0.03, { freq: 2500, q: 2, vol: 0.03, bus: this.bus.ambience, delay: Math.random() * 0.5 });
-      setTimeout(drip, 1800 + Math.random() * 5000);
+      if (forge) {
+        for(const harmonic of [1,2.77,4.16]) this.tone(135*harmonic, 1.3, {vol:.024/harmonic, bus:this.bus.ambience});
+        this.burst(.65,{freq:1500, sweep:.25, vol:.055, bus:this.bus.ambience});
+      } else if (sanctuary) {
+        this.tone(Math.random()<.5?329.6:493.9, 2.4, {vol:.032, attack:.52, bus:this.bus.ambience});
+      } else {
+        this.burst(.4, {freq:460, vol:.07, attack:.06, bus:this.bus.ambience});
+      }
+      this.ambientTimer = setTimeout(drip, 1800 + Math.random() * 5000);
     };
-    setTimeout(drip, 1500);
+    this.ambientTimer = setTimeout(drip, 1500);
   }
 
   setMusic(mood: 'explore' | 'boss' | 'none') {
+    if (mood === 'none') this.stopAmbience();
     if (!this.ctx || mood === this.musicMood) return;
     this.musicMood = mood;
     if (this.musicTimer) clearTimeout(this.musicTimer);
