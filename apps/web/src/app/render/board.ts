@@ -3,6 +3,7 @@
  * Grid (x, y) maps to world (x + 0.5, level, y + 0.5).
  */
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   CRYPT_MAP, getMap, HERO_IDS, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
@@ -43,7 +44,7 @@ export interface BoardOptions {
 interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh }
 
 /** Per-dungeon light identity (ART-BIBLE): crypt amber + moon, forge furnace + cold water, sanctum violet. */
-const MOODS: Record<string, { void: number; sky: number; ground: number; hemi: number; moon: number; moonI: number; warm: number; warmI: number }> = {
+export const MOODS: Record<string, { void: number; sky: number; ground: number; hemi: number; moon: number; moonI: number; warm: number; warmI: number }> = {
   crypt_of_ashes: { void: 0x0c0908, sky: 0xc2c6d4, ground: 0x4e3626, hemi: 1.25, moon: 0xb0c6ee, moonI: 1.6, warm: 0xffa55a, warmI: .95 },
   drowned_forges: { void: 0x080a0b, sky: 0x9cc0c0, ground: 0x5c2c16, hemi: 1.15, moon: 0x94cccc, moonI: 1.35, warm: 0xff7a30, warmI: 1.35 },
   hollow_sanctum: { void: 0x0a0812, sky: 0xbcb2ea, ground: 0x2e2648, hemi: 1.3, moon: 0xcfc6ff, moonI: 1.75, warm: 0xc9a0ff, warmI: .55 },
@@ -178,6 +179,11 @@ export class BoardRenderer {
     const mood = MOODS[this.map.def.id] ?? MOODS['crypt_of_ashes']!;
     s.background = new THREE.Color(mood.void);
     s.fog = new THREE.FogExp2(mood.void, 0.018);
+    // Soft studio reflections so steel, gold and wet stone read as materials, not black plastic.
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    s.environmentIntensity = 0.3;
+    pmrem.dispose();
     s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi));
     const moon = new THREE.DirectionalLight(mood.moon, mood.moonI);
     moon.position.set(-6, 14, -4);
@@ -1120,6 +1126,7 @@ export class BoardRenderer {
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}
     for(const m of [this.floorDry,this.floorWet,this.walls,this.cornice]) (m.material as THREE.Material).dispose();
     this.fx.dispose();
+    this.scene.environment?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
