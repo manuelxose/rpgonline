@@ -46,10 +46,10 @@ interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: U
 
 /** Per-dungeon light identity (ART-BIBLE): crypt amber + moon, forge furnace + cold water, sanctum violet.
  *  `amb` scales the board's ambient rig (the art studio keeps it full) so torches and braziers carry the room; `floor` tints pale flagstones. */
-export const MOODS: Record<string, { void: number; sky: number; ground: number; hemi: number; moon: number; moonI: number; warm: number; warmI: number; amb: number; floor: number }> = {
-  crypt_of_ashes: { void: 0x0c0908, sky: 0xc2c6d4, ground: 0x4e3626, hemi: 1.25, moon: 0xb0c6ee, moonI: 1.6, warm: 0xffa55a, warmI: .95, amb: .5, floor: 0x8f877c },
-  drowned_forges: { void: 0x080a0b, sky: 0x9cc0c0, ground: 0x5c2c16, hemi: 1.15, moon: 0x94cccc, moonI: 1.35, warm: 0xff7a30, warmI: 1.35, amb: .62, floor: 0xffffff },
-  hollow_sanctum: { void: 0x0a0812, sky: 0xbcb2ea, ground: 0x2e2648, hemi: 1.3, moon: 0xcfc6ff, moonI: 1.75, warm: 0xc9a0ff, warmI: .55, amb: .5, floor: 0x9c96a4 },
+export const MOODS: Record<string, { void: number; sky: number; ground: number; hemi: number; moon: number; moonI: number; warm: number; warmI: number; amb: number; floor: number; mist: number }> = {
+  crypt_of_ashes: { void: 0x0c0908, sky: 0xc2c6d4, ground: 0x4e3626, hemi: 1.25, moon: 0xb0c6ee, moonI: 1.6, warm: 0xffa55a, warmI: .95, amb: .5, floor: 0x8f877c, mist: 0xd6cabb },
+  drowned_forges: { void: 0x080a0b, sky: 0x9cc0c0, ground: 0x5c2c16, hemi: 1.15, moon: 0x94cccc, moonI: 1.35, warm: 0xff7a30, warmI: 1.35, amb: .62, floor: 0xffffff, mist: 0xb8d0cc },
+  hollow_sanctum: { void: 0x0a0812, sky: 0xbcb2ea, ground: 0x2e2648, hemi: 1.3, moon: 0xcfc6ff, moonI: 1.75, warm: 0xc9a0ff, warmI: .55, amb: .5, floor: 0x9c96a4, mist: 0xc4b8ec },
 };
 
 const WALL_H = 1.25;
@@ -212,6 +212,16 @@ export class BoardRenderer {
     s.add(this.fill, this.fill.target);
     for (let i = 0; i < this.propLightBudget; i++) {
       const light = new THREE.PointLight(0xffa050, 0, 5, 2);
+      // Ultra: the two slots handed to the nearest emitters cast soft shadows (slots fill nearest-first)
+      if (i < 2 && this.opts.quality === 'ultra' && this.renderer.shadowMap.enabled) {
+        light.castShadow = true;
+        light.shadow.mapSize.set(512, 512);
+        light.shadow.camera.near = 0.3;
+        light.shadow.bias = -0.004;
+        light.shadow.normalBias = 0.03;
+        light.shadow.radius = 4;
+        light.shadow.autoUpdate = false; // turn-based board: redrawn by updateLightPool only when something moves
+      }
       s.add(light);
       this.lightPool.push({ light, src: null, fade: 0, last: 0 });
     }
@@ -371,6 +381,16 @@ export class BoardRenderer {
       const mist = createGroundMist({ minX: misty.x0 + 0.5, maxX: misty.x1 + 0.5, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round(8 * mult) + 2);
       (mist as { area?: string }).area = fx.mist;
       this.ambient.push(mist);
+    }
+    // a thin, mood-tinted haze in every other room keeps the floor from reading as a flat render
+    const tint = (MOODS[m.def.id] ?? MOODS['crypt_of_ashes']!).mist;
+    for (const a of m.def.areas) {
+      if (a.id === fx.mist) continue;
+      const r = a.rect, cells = (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1);
+      const haze = createGroundMist({ minX: r.x0 + 0.5, maxX: r.x1 + 0.5, minZ: r.y0 + 0.5, maxZ: r.y1 + 0.5 }, Math.max(2, Math.round((cells / 8) * mult)), tint, 3);
+      haze.object.position.y = 0.1; // flagstone tops; the water-room mist sits lower on purpose
+      (haze as { area?: string }).area = a.id;
+      this.ambient.push(haze);
     }
     const key = rectOf(fx.motes);
     if (key) {
@@ -560,7 +580,10 @@ export class BoardRenderer {
         free.light.decay = l.decay;
       }
     }
+    // torch shadows (Ultra) cost a full extra scene pass each; refresh them only while figures move or on the slow tick
+    const refresh = this.poolTick === 0.25 || [...this.units.values()].some((u) => u.moving);
     for (const s of this.lightPool) {
+      if (refresh && s.light.castShadow) s.light.shadow.needsUpdate = true;
       s.fade = Math.max(0, Math.min(1, s.fade + (s.src ? dt : -dt) * 4));
       if (s.src) { s.src.getWorldPosition(s.light.position); s.last = s.src.intensity; }
       s.light.intensity = s.last * s.fade;

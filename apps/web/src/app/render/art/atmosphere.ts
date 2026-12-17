@@ -80,13 +80,13 @@ export function createEmbers(sources: THREE.Vector3[], perSource = 14): Atmosphe
 }
 
 /** Low mist sheets hugging the floor of a region (flooded gallery). */
-export function createGroundMist(b: Bounds, sheets = 7): Atmosphere {
+export function createGroundMist(b: Bounds, sheets = 7, color = 0xa9b8b4, strength = 1): Atmosphere {
   const object = new THREE.Group();
   const mats: THREE.MeshBasicMaterial[] = [];
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const meshes: { m: THREE.Mesh; sx: number; sz: number; ph: number }[] = [];
   for (let i = 0; i < sheets; i++) {
-    const mat = new THREE.MeshBasicMaterial({ map: mistTexture(), color: 0xa9b8b4, transparent: true, opacity: 0.16, depthWrite: false });
+    const mat = new THREE.MeshBasicMaterial({ map: mistTexture(), color, transparent: true, opacity: 0.16 * strength, depthWrite: false });
     mats.push(mat);
     const m = new THREE.Mesh(geo, mat);
     const w = 2.5 + Math.random() * 2.5;
@@ -103,7 +103,7 @@ export function createGroundMist(b: Bounds, sheets = 7): Atmosphere {
         s.m.position.x = s.sx + Math.sin(t * 0.07 + s.ph) * 0.6;
         s.m.position.z = s.sz + Math.cos(t * 0.05 + s.ph) * 0.4;
         s.m.rotation.y = t * 0.01 + s.ph;
-        (s.m.material as THREE.MeshBasicMaterial).opacity = 0.11 + 0.06 * Math.sin(t * 0.3 + s.ph);
+        (s.m.material as THREE.MeshBasicMaterial).opacity = (0.11 + 0.06 * Math.sin(t * 0.3 + s.ph)) * strength;
       }
     },
     dispose() { geo.dispose(); mats.forEach((m) => m.dispose()); object.removeFromParent(); },

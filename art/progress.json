@@ -42,7 +42,7 @@
     "Fusión de mallas rígidas por articulación (~45 % menos draw calls por figura)",
     "Arquitectura por mazmorra: arcada gótica, forja con engranaje, rosetón"
   ],
-  "next": "M03B-12: bruma por sala y sombras de antorcha en Ultra; después M03B-13 rejilla y cámara",
+  "next": "M03B-12: bloom de brasas y magia; después M03B-13 rejilla y cámara",
   "generated": "docs/art/baseline",
   "pending": [
     "Build de producción",
