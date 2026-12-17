@@ -9,6 +9,7 @@ import {
 } from '@aoth/game-core';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
+import { buildEnvironment as buildArchitecture } from './art/environment';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { createMiniature } from './art/miniatures';
 import { createProp } from './art/props';
@@ -85,6 +86,7 @@ export class BoardRenderer {
   readonly tween = new Tweener();
   private map: GameMap;
   private art: ReturnType<typeof chamberArt>;
+  private architecture: ReturnType<typeof buildArchitecture>;
   private tones: THREE.Color[] = [];
   private cornice!: THREE.InstancedMesh;
   private clock = new THREE.Timer();
@@ -144,6 +146,7 @@ export class BoardRenderer {
   constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
     this.map = getMap(mapId);
     this.art = chamberArt(this.map);
+    this.architecture = buildArchitecture(this.map, this.art.pieces);
     const q = opts.quality;
     this.propLightBudget = opts.graphics?.dynamicLighting === false ? 0 : q === 'low' ? 3 : q === 'medium' ? 6 : q === 'high' ? 10 : 16;
     this.renderer = new THREE.WebGLRenderer({ antialias: opts.graphics?.antialias ?? q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -876,7 +879,11 @@ export class BoardRenderer {
   /** Walls between camera and floor are lowered so the board stays readable. */
   private updateCutaway(instant: boolean) {
     const m = this.map;
-    for(const {mesh} of this.art.pieces) mesh.visible=!!mesh.userData['discovered'] && (!mesh.userData['north'] || Math.cos(this.yaw)>0);
+    // wall-mounted pieces only show while their wall faces the camera
+    for(const {mesh} of this.art.pieces) {
+      const side = mesh.userData['north'] ? 0 : mesh.userData['side'] as number | undefined;
+      mesh.visible = !!mesh.userData['discovered'] && (side === undefined || Math.cos(this.yaw - side) > 0);
+    }
     const sx = Math.sign(Math.round(Math.sin(this.yaw) * 1000)), sz = Math.sign(Math.round(Math.cos(this.yaw) * 1000));
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       const i = y * m.width + x;
@@ -1075,6 +1082,7 @@ export class BoardRenderer {
       const target = this.state?.flags['drained'] ? -0.2 : -0.045;
       this.water.position.y += (target - this.water.position.y) * Math.min(1, dt * 0.8);
     }
+    this.architecture.update(t, this.water?.position.y ?? 0);
     this.fx.update(dt);
     this.applyCamera();
     this.renderer.render(this.scene, this.camera);
@@ -1123,6 +1131,7 @@ export class BoardRenderer {
     for (const a of this.ambient) a.dispose();
     this.grid.geometry.dispose();
     this.art.dispose();
+    this.architecture.dispose();
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}
     for(const m of [this.floorDry,this.floorWet,this.walls,this.cornice]) (m.material as THREE.Material).dispose();
     this.fx.dispose();

@@ -16,7 +16,8 @@ class Stonework {
 
   add(g: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rz = 0) {
     g.rotateZ(rz).translate(x,y,z);
-    const c = new THREE.Color(color);
+    // per-block value jitter so baked stonework reads as individual cut stones
+    const c = new THREE.Color(color).multiplyScalar(.8 + .35 * Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719)));
     const p = g.getAttribute('position'), n = g.getAttribute('normal');
     for (let i=0; i<(g.index?.count ?? p.count); i++) {
       const k = g.index?.getX(i) ?? i;
@@ -215,10 +216,12 @@ function funerary(a: Stonework, glow: Stonework, x: number, z: number) {
 }
 
 export function buildEnvironment(map: GameMap, pieces: Piece[]) {
-  const solid = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.74, metalness:.16});
+  const foundry = map.def.id==='drowned_forges', shrine = map.def.id==='hollow_sanctum';
+  // vertex tints are authored bright; the shade sinks them into the textured masonry's value range
+  const shade = foundry ? .7 : shrine ? .5 : .32;
+  const solid = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.82, metalness:.12, color:new THREE.Color(shade,shade*.97,shade*.93)});
   const light = new THREE.MeshBasicMaterial({vertexColors:true});
   const updates: Animation[] = [];
-  const foundry = map.def.id==='drowned_forges', shrine = map.def.id==='hollow_sanctum';
   const stone=foundry?iron:shrine?ivory:0xb5a089, metal=shrine?silver:brass;
   for (const {id,rect:{x0,y0,x1,y1}} of map.def.areas) {
     const ground=new Stonework(), water=new Stonework(), glow=new Stonework();
