@@ -42,6 +42,7 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
   - una pila de temple con una hoja que asoma incandescente.
 
   Van en el muro norte porque es la cara que mira a la cámara de mesa: al pie del muro sur, el propio muro recortado las tapaba. Se construyen en coordenadas locales y se colocan a escala 1,4 (`Stonework.place`) para que se lean a distancia de juego, sin superar la altura del recorte ni invadir el centro de la casilla. Con los hornos ocupando casi todos los muros norte, salen tres en todo el mapa (muelle, fundición y forja).
+- **Cortejo de estandartes en la Cripta (M03B-06):** la biblia pide «sepulcros y cortejo de estandartes». Ya había sepulcros, pero de estandartes solo dos paneles por sala en los extremos del muro norte. Ahora cada muro lateral lleva un estandarte del paño de la cripta entre cada par de contrafuertes, colgado a ras de la corona del muro, con pliegues y cola de milano: 17 estandartes en 7 meshes (uno por muro). Se ocultan con el recorte de muros igual que el resto de piezas murales, según hacia dónde mira la pared. Con esto, las tres mazmorras tienen los elementos que pide la biblia, y M03B-06, 10 y 11 pasan a IMPLEMENTED.
 
 ## Pendiente prioritario
 

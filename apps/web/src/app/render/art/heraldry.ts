@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** One woven insignia per chapter. The artwork stops at the tile margins. */
 export function insignia(id: string) {
@@ -41,6 +42,19 @@ export function insignia(id: string) {
   return new THREE.MeshStandardMaterial({map,roughness:.92,side:THREE.DoubleSide});
 }
 
+/** A hanging cloth panel facing +z, with gentle folds and a swallowtail hem. */
+function standard(w: number, h: number) {
+  const panel=new THREE.PlaneGeometry(w,h,12,8);
+  const pos=panel.getAttribute('position');
+  for(let i=0;i<pos.count;i++){
+    const u=pos.getX(i)/w*.61; // folds and tail cut keep the proportions of the original .61-wide standard
+    pos.setZ(i,.019*Math.sin(u*29));
+    if(pos.getY(i)<-h*.49)pos.setY(i,-h*.6+h*.4*Math.abs(u));
+  }
+  panel.computeVertexNormals();
+  return panel;
+}
+
 export function chamberArt(m: GameMap) {
   const cloth = insignia(m.def.id);
   const pieces: {mesh:THREE.Mesh; area:string}[]=[];
@@ -58,19 +72,28 @@ export function chamberArt(m: GameMap) {
         pieces.push({mesh:crest,area:area.id});
       }
     }
+    // The crypt's procession of standards: one between each pair of side-wall piers (piers stand every third row from y0+1).
+    if(m.def.id==='crypt_of_ashes'){
+      for(const [wall,inside,side] of [[x0-1,x0,Math.PI/2],[x1+1,x1,-Math.PI/2]] as const){
+        if(wall<0 || wall>=m.width)continue;
+        const row: THREE.BufferGeometry[]=[];
+        for(let y=y0+2;y<=y1;y+=3){
+          if(m.char(wall,y)!=='#' || m.char(inside,y)!=='.' || m.def.decor.some(d=>d.x===wall && d.y===y))continue;
+          row.push(standard(.5,1.02).rotateY(side).translate(inside+.5-.465*Math.sin(side),.72,y+.5)); // top flush with the wall crown
+        }
+        if(!row.length)continue;
+        const mesh=new THREE.Mesh(mergeGeometries(row),cloth); // one draw per wall
+        row.forEach(g=>g.dispose());
+        mesh.receiveShadow=true;
+        mesh.userData['side']=side;
+        pieces.push({mesh,area:area.id});
+      }
+    }
     // Standards at the ends of the north wall, clear of doors and sconces.
     if(y0<1)continue;
     for(const x of new Set([x0+1,x1-1])){
       if(x<x0 || x>x1 || m.char(x,y0-1)!=='#' || m.def.decor.some(d=>d.x===x && d.y===y0-1))continue;
-      const panel=new THREE.PlaneGeometry(.61,.88,12,8);
-      const pos=panel.getAttribute('position');
-      for(let i=0;i<pos.count;i++){
-        const u=pos.getX(i);
-        pos.setZ(i,.019*Math.sin(u*29));
-        if(pos.getY(i)<-.43)pos.setY(i,-.53+.35*Math.abs(u));
-      }
-      panel.computeVertexNormals();
-      const mesh=new THREE.Mesh(panel,cloth);
+      const mesh=new THREE.Mesh(standard(.61,.88),cloth);
       mesh.position.set(x+.5,.67,y0+.035);
       mesh.receiveShadow=true;
       mesh.userData['north']=true;
