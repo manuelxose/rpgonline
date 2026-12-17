@@ -17,3 +17,9 @@ Tras construir la figura, `bake()` fusiona las mallas hijas de cada articulació
 
 ## D-06 · Identidad original
 No se reproducen personajes ni piezas de otros juegos. Las referencias solo orientan proporción y legibilidad. La heráldica (sol hueco, león rampante, runa en cheurón del culto) es propia.
+
+## D-07 · Equipo y postura
+La figura GLB conserva su arma de clase. El equipo adquirido se monta en los huesos del torso, cinturón y dedos. Los accesorios se fusionan por pieza y solo se reconstruyen al cambiar la carga visible. Cada frasco representa una clase de consumible y la cantidad se lee en el pergamino.
+
+## D-08 · Mesa y autoridad
+La posición de las cartas y el modo de inspección son locales. El motor compartido decide alcance, bando, visión y gasto. El evento de lanzamiento confirmado activa el sello y la animación del tablero. El final de cada héroe se recarga al resolver la ronda. Las mejoras de arma se guardan por héroe y por carta.

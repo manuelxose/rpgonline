@@ -8,6 +8,9 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 | 4079c25 | Estudio de arte funcional y anatomía esculpida de héroes. |
 | 3865b75 | Esqueletos y enemigos esculpidos, jefes repasados, fusión de mallas por articulación. |
 | 969a3a0 | Arquitectura por mazmorra integrada con el recorte de muros. |
+| 4d00301 | Once figuras GLB articuladas, equipo que sigue la pose, materiales pintados e inspección. |
+| 5818dc1 | Cuatro finales por ronda, cartas de arma mejorables y reglas de lanzamiento. |
+| c909836 | Pergamino jugable, fichas, inventario, presentación de ataques, dados y sonido. |
 
 ## Hecho
 
@@ -34,7 +37,6 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 
 ## Pendiente prioritario
 
-1. M03B-13 rejilla y cámara (M03B-12 completo salvo revisión final en QA).
-2. Varkhul y bruto: segunda pasada de detalle.
-3. M03B-12: luces de antorcha con sombras suaves en Ultra y bruma por sala.
-4. M03B-13 a M03B-19: sin revisar en esta sesión. Mantienen el estado que dejó la sesión anterior.
+1. Retomar M03B-21 cuando el usuario autorice las verificaciones. La [entrega local](ENTREGA-M03B.md) distingue los resultados previos de los cambios posteriores.
+2. Revisar la lectura de las tres mazmorras a distancia de juego y los posibles cruces del nuevo equipo con capas y hombreras.
+3. Medir tiempos de fotograma y uso de memoria por preajuste, capturar el pergamino final y obtener una valoración artística independiente.

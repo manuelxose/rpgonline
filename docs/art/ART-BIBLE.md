@@ -4,6 +4,8 @@ El reino perdió el fuego sagrado. Los supervivientes bajan en procesión a sus 
 
 ## Lenguaje de mesa
 
+El pergamino une el retrato, las monedas esmaltadas y la mano. Reservar el rojo lacre para vida y ataques finales, el ámbar para estamina y el verde para movimiento y ayudas. Las fichas proyectan sombras breves y admiten ligeras rotaciones. Al jugar una carta, la ilustración debe seguir visible hasta elegir el destino. Un final levanta la carta sobre el pergamino y enciende la peana con el color del héroe.
+
 Una casilla mide una unidad. La cara superior es Y = 0 y el frente local mira a +Z. Un héroe pintado ocupa menos de una casilla de base y ronda 1,5 de alto. Los jefes se elevan por encima de dos. Reservar la zona central para la pieza. En los bordes, separar con biseles y luz rasante. Las paredes del primer plano se recortan. Las grietas de la piedra no se confunden con límites tácticos.
 
 El latón mate y el marfil tallado unen peanas, tirador de dados y botones. Brillos estrechos en acero, rugosidad en paño y piedra. Cada miniatura se reconoce primero a contraluz. Kael lleva el peso en el escudo y el penacho, Sylra dibuja un arco en diagonal, Eldric eleva el bastón sobre un perfil de campana y Maelis contrasta la vestidura clara con una aureola solar. Repetir el color de la tela en un esmalte del arma. Oscurecer juntas y aclarar aristas como en una pieza pintada. Costuras y roturas siguen el esfuerzo de la pieza.

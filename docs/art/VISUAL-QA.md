@@ -1,5 +1,7 @@
 # QA visual
 
+Los resultados que siguen corresponden a revisiones anteriores. Quedan pendientes las comprobaciones del pergamino, el equipo dinámico y los cuatro ataques finales. Las capturas de `after/` muestran una versión intermedia de la mesa.
+
 Revisión en el navegador integrado a 1366×768.
 
 | Comprobación | Resultado |

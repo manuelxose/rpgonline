@@ -1,5 +1,7 @@
 # Rendimiento de arte
 
+Las mediciones de esta página son históricas. Falta medir la versión con figuras GLB, equipo dinámico, pergamino y efectos de lanzamiento.
+
 Equipo de referencia: RTX 3070 Laptop 8 GB, viewport 1366×768, Chrome del panel integrado.
 
 ## Miniaturas (estudio, calidad Ultra, sombras activas)

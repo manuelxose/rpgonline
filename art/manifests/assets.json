@@ -1,0 +1,1969 @@
+{
+  "version": "M03-B",
+  "totalBytes": 13233818,
+  "assets": [
+    {
+      "id": "art/chapter-0",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/chapter-0.webp",
+      "runtime": "art/chapter-0.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 225782,
+      "sha256": "ff603a39a885174bd4991cd5f099eab2f20b989d05fe8dc64a66afc853a24460",
+      "dimensions": [
+        512,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        512,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/chapter-1",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/chapter-1.webp",
+      "runtime": "art/chapter-1.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 219708,
+      "sha256": "cfe05cb78e0e17a23be078508f7e6619f6dbca322980996e2c46d7929e3251db",
+      "dimensions": [
+        512,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        512,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/chapter-2",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/chapter-2.webp",
+      "runtime": "art/chapter-2.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 207704,
+      "sha256": "c816550573ba69d66b103998bf2f12149ebb2277408a6050643411cf9287731a",
+      "dimensions": [
+        512,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        512,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/citadel",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/citadel.webp",
+      "runtime": "art/citadel.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 497168,
+      "sha256": "7002fe74e47df43c702e22bb9c8fd585dd5da1f5f923c6445a59677c9dedbf23",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1672,
+        941
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/emboss",
+      "category": "icon",
+      "version": "M03-B",
+      "source": "apps/web/public/art/emboss.svg",
+      "runtime": "art/emboss.svg",
+      "method": "SVG",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 1313,
+      "sha256": "bf119bb13c29c4e97c3515ebed9ee1700e8276ac76bbf2f87ce1082812d555c6",
+      "dimensions": [
+        360.0,
+        172.0
+      ],
+      "triangles": null,
+      "textureResolution": null,
+      "clips": {}
+    },
+    {
+      "id": "art/hero-0",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/hero-0.webp",
+      "runtime": "art/hero-0.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 133226,
+      "sha256": "f299dcccde2aab1b995ce0497963435eab83bda7b8392d996c449b71e5abbafb",
+      "dimensions": [
+        627,
+        627
+      ],
+      "triangles": null,
+      "textureResolution": [
+        627,
+        627
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/hero-1",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/hero-1.webp",
+      "runtime": "art/hero-1.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 147208,
+      "sha256": "09b4f696ab66d69d2a10f020ea8e9a943510496cac1edaa340db8921d49d9a97",
+      "dimensions": [
+        627,
+        627
+      ],
+      "triangles": null,
+      "textureResolution": [
+        627,
+        627
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/hero-2",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/hero-2.webp",
+      "runtime": "art/hero-2.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 165376,
+      "sha256": "46d096cb37192e10dc6a0041cd19fc873b602982e06d60c778b392e9c80c78a7",
+      "dimensions": [
+        627,
+        627
+      ],
+      "triangles": null,
+      "textureResolution": [
+        627,
+        627
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/hero-3",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/hero-3.webp",
+      "runtime": "art/hero-3.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 166298,
+      "sha256": "bbc0905737bb64aa48122b303c16d7cbd6c6d591ad11079c2ab332412d18068a",
+      "dimensions": [
+        627,
+        627
+      ],
+      "triangles": null,
+      "textureResolution": [
+        627,
+        627
+      ],
+      "clips": {}
+    },
+    {
+      "id": "art/limestone",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/art/limestone.webp",
+      "runtime": "art/limestone.webp",
+      "method": "OpenAI / WebP / Hito 03",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 597052,
+      "sha256": "ba28bdf64a537d8c89dd1a90c99657f73f281bc02c10c68a09c4fc49d5a78204",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1254,
+        1254
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/antidote",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/antidote.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 15574,
+      "sha256": "01aade881b0156202d99c3e224003279359cfb0f7604152c856c22619863f27d",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/arcane_bolt",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/arcane_bolt.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 22724,
+      "sha256": "dd83a5b3e8255cf387753f67d7266bdf9d8814d008a86eba61ebda6f510fabf3",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/arcane_cataclysm",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/arcane_cataclysm.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26194,
+      "sha256": "319387eafa615f4f6e4cf980b0ecebac8114cba562913b24c24f3bd279b93880",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/arcane_ring",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/arcane_ring.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 17110,
+      "sha256": "6e0b0c54ec5152d072a322a4de3e1ae8d64e81c6628e1e83f52d925bcc8a1e2c",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/ashen_cultist",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/ashen_cultist.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 24212,
+      "sha256": "124389a98ac615fb4bc339c6348eb622e7197f003a238256400a485b2acd9851",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/backpack",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/backpack.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 24736,
+      "sha256": "45eca00b6a88ee121a10cffb5e8303e56231e0f8e509ec9060fef40b3288355e",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/brannoc",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/brannoc.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 27280,
+      "sha256": "63d3298a3c5768d6ea8064f26aa9b30a44075c4b8257542959786dccf8df7862",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/crypt_brute",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/crypt_brute.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26534,
+      "sha256": "fa65066def508f45bea990335b776ee053c9ca0b7cfaeb681d4844eda894a822",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/defeat",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/defeat.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25232,
+      "sha256": "75011cd08b824f1d3c6120746eba6930345b36d891a9c85498eb2b67506cb77e",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/detect_trap",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/detect_trap.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26274,
+      "sha256": "4ebb1a4cc742dbee04c3735eb520e32c844c80cb5a017d375859b61a0b52c586",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/disengage",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/disengage.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25494,
+      "sha256": "8d2290b50dd72847d880aedd05dd2184f7dad8adbc3d3a885553943049c02434",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/divine_shield",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/divine_shield.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26530,
+      "sha256": "0bbda396af54a4d2b42cbe92e96f596357070331a1582347c251710ef6c911c2",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/double_shot",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/double_shot.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 19010,
+      "sha256": "6e23a05e1d6c69cb3c4ef8d7cf9d7d32f7d24be1f76b1db67890c575a61cfcf1",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/enchanted_bow",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/enchanted_bow.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 11916,
+      "sha256": "a404245e95c40265383cc7353b259efecf7208f0346985fadf05b6c4feb3125c",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/fireball",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/fireball.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26200,
+      "sha256": "9a3cc16b0c302a0b87b12f1b1a42eabbbbb607e6b9aaef0d8d98536b1b21130e",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/frost_nova",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/frost_nova.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 30544,
+      "sha256": "9347aa8aa39daf277bb22bdcd92bae73b1bb2ca626ad9bfe8f1bbf252b2a0838",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/grave_archer",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/grave_archer.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25914,
+      "sha256": "4844c60e028ad2dada0d4cbfddc92ebba3c4cc5cb1677ffce65ba601b7d98a4d",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/healing_light",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/healing_light.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25028,
+      "sha256": "e99a869f445d3a71c6906947662d5d97b7b988f4da9323d98a6227fe7511a7db",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/healing_potion",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/healing_potion.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 17380,
+      "sha256": "2b1670382c3af12757d7a2ed058cc8256b293ab2ff538c42f637a7080f3b5f81",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/hollow_guard",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/hollow_guard.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 30202,
+      "sha256": "0c4850280b6fd24658fecfc0463e647af1ecfb0fc87be9644ab339c49ad6b818",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/interception",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/interception.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 24164,
+      "sha256": "66854520cf8e38fbfc8b54cde39b9690ef010fddc2760e7ebfbcfad7b8144741",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/iron_sword",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/iron_sword.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 10520,
+      "sha256": "823524b57dba154a9369977ed5573414d9447d4c2a6c4870535316132419b24f",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/precise_shot",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/precise_shot.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26226,
+      "sha256": "b600c83f48f423e3d333d13b3ab038df96a2a4b7187826e0b929441a1aec6f89",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/protective_stance",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/protective_stance.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 23872,
+      "sha256": "e6a814d75fc555df770752b5ad937e11a67776681e7e5537b7138026c1a0e0bf",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/purification",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/purification.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 20114,
+      "sha256": "9560e9815ca9a0d25d61f9c6d106a503ec33a12e86f15feaa31e8185e0f59102",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/rain_of_arrows",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/rain_of_arrows.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 24154,
+      "sha256": "0cc4a769d24247dc2e8d292a7d87c28de6edb02ba551a1397703ecdebc23dbef",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/reinforced_shield",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/reinforced_shield.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 17624,
+      "sha256": "dd9e9ec5edf35f7f101273e8bb809cc988f71e75e8a4492f3fb91558b7298f6f",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/sacred_amulet",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/sacred_amulet.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 20376,
+      "sha256": "1f4d7b2f82a9b0f8a000d5fd3bcf72118844636e5d6f11e530dfd5d3e788938e",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/sacred_strike",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/sacred_strike.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25038,
+      "sha256": "5287a463d50c2c1efb53668541506994f31e3316e5ea86905ffb34b500823501",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/second_dawn",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/second_dawn.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 26734,
+      "sha256": "ca00805c025314a27ee2b0f8c8fab7629c358b43000ff34737c2e73ed8495834",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/seradyn",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/seradyn.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 22162,
+      "sha256": "5c17698d80c0e6b5d70d5f1bb5af50dcb3a5c7a853dfcc92b368257d8370cf84",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/shield_bash",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/shield_bash.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 29250,
+      "sha256": "7d12dd5226cae3421745790f07df1e930780bbcfdc5139a60c1ade4ddeddb3d7",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/sword_strike",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/sword_strike.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 21194,
+      "sha256": "024c39e70bed97ce0acb109ff8005c10191c1bfd8a280dcdba67e3682797e8e7",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/teleport",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/teleport.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25724,
+      "sha256": "f9c9ef3d2be21756a7f3b6e38d12915beab339b99826efca76b16499707ab476",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/unbreakable",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/abilities.png",
+      "runtime": "assets/illustrations/unbreakable.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 34906,
+      "sha256": "4361bea5a8228d9db89d36cd4c6e25ba9627ac22c24453f0f56a8f7264275674",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/illustrations/varkhul",
+      "category": "illustration",
+      "version": "M03-B",
+      "source": "art/scripts/illustration-source/relics.png",
+      "runtime": "assets/illustrations/varkhul.webp",
+      "method": "art/scripts/illustrations.mjs / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 31320,
+      "sha256": "bb7f5aea4b2787ffdc52c9b0f3a14d4eb793ca715c46c211ee4200713efd3f4b",
+      "dimensions": [
+        256,
+        256
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        256
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/models/characters/ashen_cultist",
+      "category": "enemy",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/ashen_cultist.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 669716,
+      "sha256": "e323cb12869711ec4757d99a9318c3935004f35241b9fd3c5429214955cc1a66",
+      "dimensions": [
+        0.82115,
+        1.36252,
+        0.8184
+      ],
+      "triangles": 22900,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.05,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 40,
+      "opposedNormals": 76
+    },
+    {
+      "id": "assets/models/characters/brannoc",
+      "category": "boss",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/brannoc.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 681916,
+      "sha256": "53639e9d395b08645591ece2dd78f5331c33204f76eaba8e5dc2ca1168a53c4d",
+      "dimensions": [
+        1.33599,
+        1.95264,
+        1.24102
+      ],
+      "triangles": 23348,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.65,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 39,
+      "opposedNormals": 124
+    },
+    {
+      "id": "assets/models/characters/crypt_brute",
+      "category": "enemy",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/crypt_brute.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 890400,
+      "sha256": "421fab878d76f4016a54b15603bf469d7e38711dcb6f7f485e88c1f3f6709477",
+      "dimensions": [
+        1.24078,
+        1.54895,
+        0.98671
+      ],
+      "triangles": 31734,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.65,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 39,
+      "opposedNormals": 149
+    },
+    {
+      "id": "assets/models/characters/eldric",
+      "category": "hero",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/eldric.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 753072,
+      "sha256": "25f2c1dd4ad73c696e1585f2a5d50a4e4f47018053c0199e3b4ec4e5fc44e210",
+      "dimensions": [
+        0.8385,
+        1.48338,
+        0.83734
+      ],
+      "triangles": 26310,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.05,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 40,
+      "opposedNormals": 74
+    },
+    {
+      "id": "assets/models/characters/grave_archer",
+      "category": "enemy",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/grave_archer.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 659772,
+      "sha256": "f30a88a0fa26840bceae1e298ac83b95ba25f450a427b1cb79392a1e9f7946d2",
+      "dimensions": [
+        0.81872,
+        1.30148,
+        1.09242
+      ],
+      "triangles": 22036,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.05,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 41,
+      "opposedNormals": 138
+    },
+    {
+      "id": "assets/models/characters/hollow_guard",
+      "category": "enemy",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/hollow_guard.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 654384,
+      "sha256": "028d1609d0b1d414134692358020076bef9084935460559f426a9f416b9a9d32",
+      "dimensions": [
+        0.8234,
+        1.15345,
+        0.8188
+      ],
+      "triangles": 22254,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.05,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 39,
+      "opposedNormals": 138
+    },
+    {
+      "id": "assets/models/characters/kael",
+      "category": "hero",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/kael.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 658580,
+      "sha256": "27cd73b57dbbebc1e0aae688d20db58b784aa9b0dcc747cafca4db3b4b4f66e2",
+      "dimensions": [
+        1.0114,
+        1.52167,
+        0.92559
+      ],
+      "triangles": 22412,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.65,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 39,
+      "opposedNormals": 124
+    },
+    {
+      "id": "assets/models/characters/maelis",
+      "category": "hero",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/maelis.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 788216,
+      "sha256": "fd7b2339a7c566cb1d59d3c173eadc69c6d447fb7a7cc479091a86b8d2f73e2c",
+      "dimensions": [
+        0.84128,
+        1.56257,
+        0.83367
+      ],
+      "triangles": 27724,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.05,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 40,
+      "opposedNormals": 76
+    },
+    {
+      "id": "assets/models/characters/seradyn",
+      "category": "boss",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/seradyn.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 826644,
+      "sha256": "bc4cd68df7e96e2433aa8eb5ba813fbc78fb30cc083cf6d760919167f813e311",
+      "dimensions": [
+        1.19638,
+        2.37825,
+        1.20501
+      ],
+      "triangles": 29266,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.05,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 40,
+      "opposedNormals": 76
+    },
+    {
+      "id": "assets/models/characters/sylra",
+      "category": "hero",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/sylra.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 979736,
+      "sha256": "9ea49aa0c6126d47e56a4e264d7eb4c512d5b761f06d7673e0c3f4b8397cfb3d",
+      "dimensions": [
+        0.81744,
+        1.3688,
+        1.1674
+      ],
+      "triangles": 34834,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.05,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 41,
+      "opposedNormals": 84
+    },
+    {
+      "id": "assets/models/characters/varkhul",
+      "category": "boss",
+      "version": "M03-B",
+      "source": "art/scripts/characters.py",
+      "runtime": "assets/models/characters/varkhul.glb",
+      "method": "Blender / Python / glTF 2.0",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 827832,
+      "sha256": "702e2e6292989bbb92dab5d945ba5481bfba85682f55899baa1197e38019fbe3",
+      "dimensions": [
+        1.48691,
+        2.28323,
+        1.32624
+      ],
+      "triangles": 29074,
+      "textureResolution": null,
+      "clips": {
+        "idle": 3.65,
+        "walk": 0.84,
+        "run": 0.59,
+        "melee": 0.85,
+        "critical": 0.96,
+        "heavy": 1.12,
+        "ranged": 1.0,
+        "cast": 1.0,
+        "heal": 0.9,
+        "block": 0.6,
+        "hit": 0.45,
+        "stagger": 0.66,
+        "knockback": 0.8,
+        "dodge": 0.55,
+        "interact": 0.8,
+        "lever": 0.72,
+        "door": 0.78,
+        "chest": 0.9,
+        "potion": 0.94,
+        "select": 0.45,
+        "roar": 1.5,
+        "phase": 1.45,
+        "entrance": 1.6,
+        "victory": 1.4,
+        "death": 1.2,
+        "revive": 1.0
+      },
+      "joints": 39,
+      "opposedNormals": 173
+    },
+    {
+      "id": "assets/textures/floors/basalt-color",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/basalt-color.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 82906,
+      "sha256": "7478259bf53273ee6b78f06523ac3689ad8a684939a142083f844822e510b818",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/basalt-normal",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/basalt-normal.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 232946,
+      "sha256": "92ba99f92317e94c606f0f66c12e953809f0a11704a16558c272d01e5624fa6a",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/basalt-roughness",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/basalt-roughness.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 32496,
+      "sha256": "6d4066306c6324e05232d1da421efe24f2aabad3408f9bfa5a9f44487fddf218",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/limestone-color",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/limestone-color.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 129360,
+      "sha256": "5a6713c5c36b23f4fb9f66f89f494b4d84b1524088a9192c141f909dada68696",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/limestone-normal",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/limestone-normal.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 231882,
+      "sha256": "fdec401bd3a4bfdcd68a84bdfd7e4deecdf993f11433ea135f91a01dc503bc0b",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/limestone-roughness",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/limestone-roughness.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 25794,
+      "sha256": "bb730da1cbe75311b33db5fdb2714097262beee826f821bdb948ccf1188fa229",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/marble-color",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/marble-color.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 154644,
+      "sha256": "4295999570d44cb02859af480fbeb1d7f1238b5e1e2e861ccef61a220614eb61",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/marble-normal",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/marble-normal.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 223924,
+      "sha256": "b39e45463d715259edd10ddbd5e1db6031a50f33e5d38300eed4fb9a7715f409",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/marble-roughness",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/marble-roughness.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 63618,
+      "sha256": "1230671678486efac9d99b3d4dcfaac8bebb87d58312ecbdbcb6775542b281be",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/moss-color",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/moss-color.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 96558,
+      "sha256": "d4364549d9c65f25a57752bb0e53835ea2e21e8132aa598777f277aff5ab8b89",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/moss-normal",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/moss-normal.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 229552,
+      "sha256": "a144347ab7cd02ae442b7cf487b02eb8eb5cd1a2fdc32f6446c52941fd0ca213",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/floors/moss-roughness",
+      "category": "floors",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/floors/moss-roughness.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 57720,
+      "sha256": "569c3eb4f18ef8ee65069039ec434374c1cfe1e3d5da1adb7a34aca18cc7d035",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/walls/basalt-color",
+      "category": "walls",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/walls/basalt-color.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 5006,
+      "sha256": "7162a0e20e618552980505f752cc655565dc41e9c28d958269c0c8dffc1f33b1",
+      "dimensions": [
+        256,
+        320
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        320
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/walls/basalt-normal",
+      "category": "walls",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/walls/basalt-normal.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 14088,
+      "sha256": "089378df58d7db2f69d89e821eb7f8e3a0f9828b7a690fd3aea907f1fae0ed4f",
+      "dimensions": [
+        256,
+        320
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        320
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/walls/limestone-color",
+      "category": "walls",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/walls/limestone-color.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 6948,
+      "sha256": "79915fcbb5bee75fb220719a7bc2b9732c7e52d1ed4def86c394fd1098291f1e",
+      "dimensions": [
+        256,
+        320
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        320
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/walls/limestone-normal",
+      "category": "walls",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/walls/limestone-normal.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 15584,
+      "sha256": "a8bd3ab37e059cfaca512b423a1513ca12aa1d5c4f24ffa4cf1114f32968477c",
+      "dimensions": [
+        256,
+        320
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        320
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/walls/marble-color",
+      "category": "walls",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/walls/marble-color.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 7480,
+      "sha256": "c2659882d370b7be32b886c835341305038b85c8ab2b5b59166778ebfe5fd6a1",
+      "dimensions": [
+        256,
+        320
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        320
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/textures/walls/marble-normal",
+      "category": "walls",
+      "version": "M03-B",
+      "source": "art/scripts/environment.py",
+      "runtime": "assets/textures/walls/marble-normal.webp",
+      "method": "Python / Pillow / NumPy",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 14374,
+      "sha256": "efb22c0b940b15f16ac040b6c7a3a271676aefcccce6216e952aea18b7ea4afc",
+      "dimensions": [
+        256,
+        320
+      ],
+      "triangles": null,
+      "textureResolution": [
+        256,
+        320
+      ],
+      "clips": {}
+    },
+    {
+      "id": "favicon",
+      "category": "icon",
+      "version": "M03-B",
+      "source": "apps/web/public/favicon.svg",
+      "runtime": "favicon.svg",
+      "method": "SVG",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 369,
+      "sha256": "e003457cd371ab50c46b06d3c0335e22abf5f68d57abf3cdc9612f67ae580255",
+      "dimensions": [
+        32.0,
+        32.0
+      ],
+      "triangles": null,
+      "textureResolution": null,
+      "clips": {}
+    }
+  ]
+}
