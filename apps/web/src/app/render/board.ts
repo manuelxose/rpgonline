@@ -44,11 +44,12 @@ export interface BoardOptions {
 
 interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh }
 
-/** Per-dungeon light identity (ART-BIBLE): crypt amber + moon, forge furnace + cold water, sanctum violet. */
-export const MOODS: Record<string, { void: number; sky: number; ground: number; hemi: number; moon: number; moonI: number; warm: number; warmI: number }> = {
-  crypt_of_ashes: { void: 0x0c0908, sky: 0xc2c6d4, ground: 0x4e3626, hemi: 1.25, moon: 0xb0c6ee, moonI: 1.6, warm: 0xffa55a, warmI: .95 },
-  drowned_forges: { void: 0x080a0b, sky: 0x9cc0c0, ground: 0x5c2c16, hemi: 1.15, moon: 0x94cccc, moonI: 1.35, warm: 0xff7a30, warmI: 1.35 },
-  hollow_sanctum: { void: 0x0a0812, sky: 0xbcb2ea, ground: 0x2e2648, hemi: 1.3, moon: 0xcfc6ff, moonI: 1.75, warm: 0xc9a0ff, warmI: .55 },
+/** Per-dungeon light identity (ART-BIBLE): crypt amber + moon, forge furnace + cold water, sanctum violet.
+ *  `amb` scales the board's ambient rig (the art studio keeps it full) so torches and braziers carry the room; `floor` tints pale flagstones. */
+export const MOODS: Record<string, { void: number; sky: number; ground: number; hemi: number; moon: number; moonI: number; warm: number; warmI: number; amb: number; floor: number }> = {
+  crypt_of_ashes: { void: 0x0c0908, sky: 0xc2c6d4, ground: 0x4e3626, hemi: 1.25, moon: 0xb0c6ee, moonI: 1.6, warm: 0xffa55a, warmI: .95, amb: .5, floor: 0x8f877c },
+  drowned_forges: { void: 0x080a0b, sky: 0x9cc0c0, ground: 0x5c2c16, hemi: 1.15, moon: 0x94cccc, moonI: 1.35, warm: 0xff7a30, warmI: 1.35, amb: .62, floor: 0xffffff },
+  hollow_sanctum: { void: 0x0a0812, sky: 0xbcb2ea, ground: 0x2e2648, hemi: 1.3, moon: 0xcfc6ff, moonI: 1.75, warm: 0xc9a0ff, warmI: .55, amb: .5, floor: 0x9c96a4 },
 };
 
 const WALL_H = 1.25;
@@ -142,6 +143,9 @@ export class BoardRenderer {
   private fill!: THREE.DirectionalLight;
   private fpsAcc = { t: 0, n: 0 };
   private propLightBudget: number;
+  /** Real lights that follow the nearest visible prop emitters; the count never changes, so shaders never recompile. */
+  private lightPool: { light: THREE.PointLight; src: THREE.PointLight | null; fade: number; last: number }[] = [];
+  private poolTick = 0;
 
   constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
     this.map = getMap(mapId);
@@ -153,7 +157,7 @@ export class BoardRenderer {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2) * (opts.graphics?.renderScale ?? 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.25;
+    this.renderer.toneMappingExposure = 1.2;
     this.renderer.shadowMap.enabled = opts.graphics?.shadows ?? q !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = 'board-canvas';
@@ -185,10 +189,10 @@ export class BoardRenderer {
     // Soft studio reflections so steel, gold and wet stone read as materials, not black plastic.
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    s.environmentIntensity = 0.3;
+    s.environmentIntensity = 0.22;
     pmrem.dispose();
-    s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi));
-    const moon = new THREE.DirectionalLight(mood.moon, mood.moonI);
+    s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi * mood.amb));
+    const moon = new THREE.DirectionalLight(mood.moon, mood.moonI * mood.amb);
     moon.position.set(-6, 14, -4);
     moon.target.position.set(this.map.width / 2, 0, this.map.height / 2);
     moon.castShadow = this.renderer.shadowMap.enabled;
@@ -197,14 +201,20 @@ export class BoardRenderer {
     Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 50 });
     moon.shadow.bias = -0.0008;
     moon.shadow.normalBias = 0.02;
+    moon.shadow.radius = this.opts.quality === 'ultra' || this.opts.quality === 'high' ? 3 : 1;
     moon.position.add(moon.target.position);
     s.add(moon, moon.target);
-    const warm = new THREE.DirectionalLight(mood.warm, mood.warmI);
+    const warm = new THREE.DirectionalLight(mood.warm, mood.warmI * mood.amb);
     warm.position.set(this.map.width + 6, 8, this.map.height + 8);
     s.add(warm);
     // soft fill from the viewer so painted figures stay readable at any rotation
-    this.fill = new THREE.DirectionalLight(0xffeddb, 1.2);
+    this.fill = new THREE.DirectionalLight(0xffeddb, 1.2 * mood.amb);
     s.add(this.fill, this.fill.target);
+    for (let i = 0; i < this.propLightBudget; i++) {
+      const light = new THREE.PointLight(0xffa050, 0, 5, 2);
+      s.add(light);
+      this.lightPool.push({ light, src: null, fade: 0, last: 0 });
+    }
     // table & board slab
     const table = new THREE.Mesh(new THREE.PlaneGeometry(90, 70).rotateX(-Math.PI / 2), getTableMaterial());
     table.position.set(this.map.width / 2, -0.42, this.map.height / 2);
@@ -219,6 +229,8 @@ export class BoardRenderer {
     this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(stoneFamily(m.def.id), detail), n);
     // Dry maps share the floor atlas, avoiding an extra three textures.
     this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : stoneFamily(m.def.id), detail), n);
+    const tint = (MOODS[m.def.id] ?? MOODS['crypt_of_ashes']!).floor;
+    for (const f of [this.floorDry, this.floorWet]) (f.material as THREE.MeshStandardMaterial).color.setHex(tint);
     for(const p of this.art.pieces) this.scene.add(p.mesh);
     const wallGeo = new THREE.BoxGeometry(1, WALL_H, 1);
     wallGeo.translate(0, WALL_H / 2, 0);
@@ -304,11 +316,8 @@ export class BoardRenderer {
     p.root.position.set(x + 0.5, levelOf(this.map.terrainAt(x, y).kind), y + 0.5);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
-    // shortcut: light budget is fixed at board creation; changing quality rebuilds the board.
-    for (const l of p.lights) {
-      if (this.propLightBudget > 0) this.propLightBudget--;
-      else { l.removeFromParent(); l.intensity = 0; }
-    }
+    // prop lights are emitters only (hidden from the renderer); updateLightPool lends them real lights
+    for (const l of p.lights) l.visible = false;
     this.scene.add(p.root);
     this.propCell.set(p, { x, y });
     if (key) this.props.set(key, p);
@@ -520,6 +529,42 @@ export class BoardRenderer {
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
     for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
+  }
+
+  /** Lends the pooled lights to the lit, visible emitters nearest the view centre; slots fade so nothing pops. */
+  private updateLightPool(dt: number) {
+    if (!this.lightPool.length) return;
+    this.poolTick -= dt;
+    if (this.poolTick <= 0) {
+      this.poolTick = 0.25;
+      const c = this.target, v = new THREE.Vector3(), cands: { l: THREE.PointLight; d: number }[] = [];
+      for (const p of this.props.values()) {
+        if (p.root.userData['hidden'] || !p.root.parent) continue;
+        for (const l of p.lights) {
+          if (l.intensity <= 0.01) continue;
+          l.getWorldPosition(v);
+          cands.push({ l, d: Math.hypot(v.x - c.x, v.z - c.z) });
+        }
+      }
+      cands.sort((a, b) => a.d - b.d);
+      const keep = new Set(cands.slice(0, this.lightPool.length).map((x) => x.l));
+      for (const s of this.lightPool) if (s.src && !keep.has(s.src)) s.src = null;
+      const held = new Set(this.lightPool.map((s) => s.src));
+      for (const l of keep) {
+        if (held.has(l)) continue;
+        const free = this.lightPool.find((s) => !s.src && s.fade === 0);
+        if (!free) break;
+        free.src = l;
+        free.light.color.copy(l.color);
+        free.light.distance = l.distance;
+        free.light.decay = l.decay;
+      }
+    }
+    for (const s of this.lightPool) {
+      s.fade = Math.max(0, Math.min(1, s.fade + (s.src ? dt : -dt) * 4));
+      if (s.src) { s.src.getWorldPosition(s.light.position); s.last = s.src.intensity; }
+      s.light.intensity = s.last * s.fade;
+    }
   }
 
   private removeProp(id: string) {
@@ -1071,6 +1116,7 @@ export class BoardRenderer {
       p.update(dt, t);
       if (p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
+    this.updateLightPool(dt);
     for (const a of this.ambient) a.update(dt, t);
     for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(t * 6);
     (this.hoverMesh.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);

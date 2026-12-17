@@ -15,6 +15,7 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 - **Muros (M03B-05):** sillería tileable 256×320 con zócalo, suciedad y regueros. Una familia por mazmorra.
 - **Arquitectura (M03B-05/06/10/11):** arcada gótica con contrafuertes en la cripta, forja con tuberías, cadenas y engranaje animado en las forjas, rosetón con vidrieras en el santuario. Se ocultan con el recorte de muros según la orientación de la cámara.
 - **Luz (M03B-12, parcial):** ambiente por mapa (vacío, cielo, suelo, luna, luz cálida) y reflejos PMREM para que los metales no salgan negros.
+- **Luz (M03B-12, segunda pasada):** las antorchas, braseros y altares ya no compiten por un cupo fijo que dejaba apagadas las del fondo del mapa: un grupo fijo de luces reales (3/6/10/16 según calidad) se presta cada cuarto de segundo a las fuentes encendidas y visibles más cercanas al centro de la vista, con fundido de entrada y salida; al ser siempre las mismas luces, los shaders no se recompilan. En el tablero la luz ambiental baja a la mitad (62 % en las forjas, cuyo basalto ya es oscuro) para que la luz de las fuentes dibuje charcos cálidos, y el suelo claro de la cripta y del santuario se tiñe para que no salga blanco. El estudio de arte mantiene la luz completa. Sombra principal con penumbra más suave en Alta y Ultra. Mismos draw calls (575 en la cripta, 543 en las forjas, 505 en el santuario).
 - **Estudio (M03B-03):** `/dev/art-studio`, solo en desarrollo. Incluye selector de figura y ambiente, locomoción, 23 animaciones, encuadres (cuerpo, rostro, espalda, mesa) que se ajustan a la altura de la figura, malla, giro, caído o en pie, captura PNG y estadísticas.
 - **Héroes (M03B-07):** brazos, piernas y torso esculpidos por perfiles, manos con dedos, botas y rostros (ojos, iris, párpados, cejas, labios). Kael con yelmo de cubo y escudo de león y sol; Sylra con capucha abierta y arco recurvo; Eldric anciano; Maelis con melena y aureola.
 - **Enemigos (M03B-08):** esqueleto anatómico (pelvis, costillas, vértebras, huesos largos) y calavera con mandíbula articulada. Guardia con media coraza y escudo de tablas, arquero con capucha raída, cultista con máscara de hueso y velas. Brannoc con mandil curvo, bandolera incandescente y yelmo remachado; Seradyn con capucha abierta, rostro vacío, mangas acampanadas y runas.
@@ -31,7 +32,7 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 
 ## Pendiente prioritario
 
-1. M03B-12 iluminación, sombras y atmósfera.
+1. M03B-12 pendiente: bruma por sala y sombras de las antorchas en Ultra; después M03B-13 rejilla y cámara.
 2. Varkhul y bruto: segunda pasada de detalle.
 3. M03B-12: luces de antorcha con sombras suaves en Ultra y bruma por sala.
 4. M03B-13 a M03B-19: sin revisar en esta sesión. Mantienen el estado que dejó la sesión anterior.
