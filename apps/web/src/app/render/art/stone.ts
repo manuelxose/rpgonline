@@ -1,41 +1,120 @@
 import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 
+export const STONE_FAMILIES = ['limestone', 'basalt', 'marble', 'moss'] as const;
+type Family = typeof STONE_FAMILIES[number];
+export function stoneFamily(id: string): Family {
+  return id === 'drowned_forges' ? 'basalt' : id === 'hollow_sanctum' ? 'marble' : 'limestone';
+}
+
 /** Coordinates are stable across discovery, multiplayer clients and campaign saves. */
 export function stoneAt(x: number, y: number) {
-  const pattern = (x * 3 + y * 5 + (x >> 2) * 7 + (y >> 2) * 13) & 15;
-  return { column: pattern % 4, row: pattern >> 2, turn: ((x * 13 ^ y * 31 ^ (x * y >> 1)) & 3) };
+  let h = Math.imul(x + 0x9e37, 0x85ebca6b) ^ Math.imul(y + 0x7f4a, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 15), 0x27d4eb2f) ^ (h >>> 13);
+  // Carved (8), rubble (11) and damaged (14) slabs are storytelling accents: keep them rare.
+  let pattern = h & 15;
+  if ((pattern === 8 || pattern === 11 || pattern === 14) && (h >>> 8) % 3) pattern = (h >>> 12) % 8;
+  return { column: pattern % 4, row: pattern >> 2, turn: (h >>> 4) & 3 };
 }
 
-export function stoneTone(m: GameMap, x: number, y: number, wall: boolean, wet: boolean) {
+export function stoneTone(m: GameMap, x: number, y: number, wall: boolean, wet: boolean, ao = true) {
   const room = m.areaAt(x, y);
-  const base = m.def.id === 'drowned_forges' ? 0xb68b71 : m.def.id === 'hollow_sanctum' ? 0xaaa1cb : 0xbab9bb;
-  const shade = wet ? 0x54898e : wall ? 0xe9e5e0 : room === m.def.keyArea ? 0x9796c8 :
-    room === m.def.bossArea ? 0xbc8580 : room === m.def.features?.water ? 0x95b5ad : base;
-  const occluded = !wall && [[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy]) =>
+  // Wall colour lives in the per-dungeon masonry texture; tones only vary it.
+  const shade = wet ? 0x9bd6db : wall ? 0xf6f0ea : room === m.def.keyArea ? 0xc3b9fa :
+    room === m.def.bossArea ? 0xf5c1bc : room === m.def.features?.water ? 0x9bcbc1 : 0xffffff;
+  const occluded = ao && !wall && [[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy]) =>
     m.inBounds(x+dx,y+dy) && m.char(x+dx,y+dy) === '#');
   const noise = ((x * 37 + y * 97 + x * y * 11) % 17) / 85;
-  return new THREE.Color(shade).multiplyScalar((occluded ? 0.64 : 0.91) + noise);
+  return new THREE.Color(shade).multiplyScalar((occluded ? 0.62 : 0.89) + noise);
 }
 
-/** One draw per terrain type. Both materials sample the same local limestone atlas. */
-let stone: THREE.Texture | undefined;
-export function flagstones(wet: boolean) {
-  if (!stone) {
-    stone = new THREE.TextureLoader().load('art/limestone.webp');
-    stone.colorSpace = THREE.SRGBColorSpace;
-    stone.anisotropy = 4;
+const textures = new Map<string, THREE.Texture>();
+function atlas(family: Family, field: string, folder = 'floors') {
+  const key = folder + '/' + family + '-' + field;
+  if (!textures.has(key)) {
+    const texture = new THREE.TextureLoader().load('assets/textures/' + key + '.webp');
+    if (field === 'color') texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    textures.set(key, texture);
   }
-  const material = new THREE.MeshStandardMaterial({ map: stone, roughness: wet ? 0.32 : 0.88 });
+  return textures.get(key)!;
+}
+
+/** All 16 variants share a draw, including the PBR fields. Two texels of margin prevent bleed. */
+export function flagstones(family: Family, detailed = true) {
+  const material = new THREE.MeshStandardMaterial({
+    map: atlas(family, 'color'),
+    normalMap: detailed ? atlas(family, 'normal') : null,
+    roughnessMap: detailed ? atlas(family, 'roughness') : null,
+    roughness: detailed ? 1 : family === 'marble' ? .45 : family === 'moss' ? .5 : .85,
+  });
   material.onBeforeCompile = shader => {
-    shader.vertexShader = 'attribute vec2 slab;\n' + shader.vertexShader.replace('#include <uv_vertex>',
-      '#include <uv_vertex>\n vMapUv = (slab + vMapUv * 0.994 + 0.003) * 0.25;');
+    // slab = atlas cell; the board rotates each instance by stoneAt().turn: 16 variants x 4 turns.
+    shader.vertexShader = 'attribute vec2 slab;\n' + shader.vertexShader.replace('#include <uv_vertex>', [
+      '#include <uv_vertex>',
+      'vMapUv = (slab + vMapUv * .984 + .008) * .25;',
+      '#ifdef USE_NORMALMAP', 'vNormalMapUv = vMapUv;', '#endif',
+      '#ifdef USE_ROUGHNESSMAP', 'vRoughnessMapUv = vMapUv;', '#endif',
+    ].join('\n'));
   };
   return material;
 }
 
+/** Ashlar walls per dungeon (art/scripts/environment.py). Moss floors sit inside limestone walls. */
+export function masonry(family: Family, detailed = true, cap = false) {
+  const wall = family === 'moss' ? 'limestone' : family;
+  return new THREE.MeshStandardMaterial({
+    map: atlas(wall, 'color', 'walls'),
+    normalMap: detailed && !cap ? atlas(wall, 'normal', 'walls') : null,
+    normalScale: new THREE.Vector2(1.4, 1.4),
+    color: cap ? 0xb8b0a8 : 0xffffff,
+    roughness: wall === 'marble' ? .6 : .9,
+  });
+}
+
+/** Courses of hand-cut stone. The profile keeps the upper surface and footprint exact. */
+function cutStone(profile: [number, number][], corner: number) {
+  const p: number[] = [], uv: number[] = [];
+  const rings = profile.map(([y, w]) => {
+    const a = w - corner, b = w - corner * .56;
+    return [[-w,y,-b], [-a,y,-w], [b,y,-w], [w,y,-a], [w,y,b], [a,y,w], [-a,y,w], [-w,y,a]];
+  });
+  const point = (v: number[]) => { p.push(...v); uv.push(v[0]+.5, .5-v[2]); };
+  for (let k=1; k<rings.length; k++) {
+    const low = rings[k-1], high = rings[k];
+    for (let i=0; i<8; i++) {
+      const j = (i+1)%8;
+      // Planar UVs: bevels and sides sample the joint at the cell edge, not a stretched slab.
+      point(low[i]); point(high[i]); point(high[j]);
+      point(low[i]); point(high[j]); point(low[j]);
+    }
+  }
+  const top = rings.at(-1)!;
+  for (let i=1; i<7; i++) {
+    point(top[0]); point(top[i+1]); point(top[i]);
+    point(rings[0][0]); point(rings[0][i]); point(rings[0][i+1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p,3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+  g.computeVertexNormals();
+  return g;
+}
+
 export function tileGeometry(n: number) {
-  const geo = new THREE.BoxGeometry(0.998, 0.2, 0.998);
+  const geo = cutStone([[-.1,.495], [.075,.495], [.1,.471]], .042);
   geo.setAttribute('slab', new THREE.InstancedBufferAttribute(new Float32Array(2*n), 2));
   return geo;
+}
+
+export function copingGeometry() {
+  return cutStone([[-.106,.478],[-.062,.518],[.015,.518],[.054,.482]], .035);
+}
+
+export function tilePreview(family: Family, index: number, detailed = true) {
+  const tile = new THREE.InstancedMesh(tileGeometry(1), flagstones(family, detailed), 1);
+  tile.geometry.getAttribute('slab').setXY(0, index % 4, 3 - (index >> 2));
+  tile.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, -.1, 0));
+  tile.castShadow = tile.receiveShadow = true;
+  return tile;
 }

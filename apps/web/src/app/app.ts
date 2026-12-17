@@ -9,7 +9,7 @@ import { GameComponent } from './ui/game';
 
 declare const AOTH_DEV: boolean;
 
-type Screen = 'menu' | 'lobby' | 'game' | 'editor';
+type Screen = 'menu' | 'lobby' | 'game' | 'editor' | 'studio';
 
 @Component({
   selector: 'aoth-root',
@@ -18,6 +18,7 @@ type Screen = 'menu' | 'lobby' | 'game' | 'editor';
   host: { '(document:pointerdown)': 'audio.unlock()' },
   template: `
     @switch (screen()) {
+      @case ('studio') { @if (studio(); as c) { <ng-container *ngComponentOutlet="c" /> } }
       @case ('menu') { <aoth-menu [inviteCode]="invite" (go)="open($event)" /> }
       @case ('editor') { @if (editor(); as c) { <ng-container *ngComponentOutlet="c; inputs: { go: goFn }" /> } }
       @case ('lobby') { <aoth-lobby (go)="screen.set($event)" /> }
@@ -37,6 +38,7 @@ export class AppComponent {
 
   /** Dev-only dungeon editor, loaded on demand: the DEV-guarded import keeps it out of production bundles. */
   readonly editor = signal<Type<unknown> | null>(null);
+  readonly studio = signal<Type<unknown> | null>(null);
   readonly goFn = (s: Screen) => this.screen.set(s);
   open(s: Screen) {
     // AOTH_DEV (not DEV): the build constant must sit right here for esbuild to drop the import, and the chunk with it
@@ -45,6 +47,10 @@ export class AppComponent {
   }
 
   constructor() {
+    if (AOTH_DEV && location.pathname === '/dev/art-studio') {
+      this.screen.set('studio');
+      void import('./ui/studio').then(m=>this.studio.set(m.ArtStudio));
+    }
     effect(() => {
       const n = this.session.notice();
       if (!n) return;

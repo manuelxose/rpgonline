@@ -10,7 +10,7 @@
  */
 import type * as THREE from 'three';
 
-export type Quality = 'low' | 'medium' | 'high';
+export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
 // ---------------------------------------------------------------- miniatures
 export type MiniatureKind =
@@ -20,7 +20,8 @@ export type MiniatureKind =
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'
-  | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar';
+  | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar'
+  | 'door' | 'chest' | 'lever' | 'potion' | 'heavy' | 'critical' | 'stagger' | 'knockback' | 'phase' | 'entrance';
 
 export interface AnimHandle {
   /** Resolves at the moment of impact / projectile release / spell release. */
@@ -52,7 +53,7 @@ export interface Miniature {
   dispose(): void;
 }
 
-export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality }) => Miniature;
+export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; version?: 'classic' | 'current' }) => Miniature;
 
 // ---------------------------------------------------------------- props
 export type PropKind =

@@ -1,0 +1,108 @@
+{
+  "checkpoint": "ce0c3a5",
+  "direction": "Reliquias de la llama apagada",
+  "owners": {
+    "characters": "miniatures.ts, character*, characters.py, models/characters",
+    "environment": "stone, props, atmosphere, heraldry, construcción del tablero",
+    "ui": "ui salvo studio, CSS, i18n, portraits",
+    "director": "studio, render, audio, integración, pruebas y documentación"
+  },
+  "tasks": [
+    {
+      "id": "M03B-01",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "M03B-02",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-03",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-04",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-05",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-06",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-07",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-08",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-09",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-10",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-11",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-12",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-13",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-14",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-15",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-16",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-17",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-18",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-19",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-20",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "id": "M03B-21",
+      "status": "PENDING"
+    }
+  ],
+  "completed": [
+    "Capturas y mediciones iniciales",
+    "Integración de Hito 03"
+  ],
+  "next": "Integrar estudio y activos en el juego",
+  "generated": "docs/art/baseline",
+  "pending": [
+    "Build",
+    "Pruebas unitarias",
+    "E2E",
+    "Revisión independiente"
+  ]
+}

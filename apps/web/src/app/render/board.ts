@@ -8,12 +8,12 @@ import {
 } from '@aoth/game-core';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
-import { flagstones, stoneAt, stoneTone, tileGeometry } from './art/stone';
+import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { createMiniature } from './art/miniatures';
 import { createProp } from './art/props';
 import { createDust, createEmbers, createGroundMist, createMagicMotes } from './art/atmosphere';
 import {
-  getRuneMaterial, getTableMaterial, getWallCapMaterial, getWallMaterial,
+  getRuneMaterial, getTableMaterial,
   getWaterMaterial, updateRunes, updateWater,
 } from './art/materials';
 import { Tweener, ease } from './art/tween';
@@ -29,6 +29,7 @@ export const PALETTES: Record<'normal' | 'colorblind', Palette> = {
 };
 
 export interface BoardOptions {
+  graphics?: import('../core/settings').Graphics;
   quality: Quality;
   reducedMotion: boolean;
   cameraShake: boolean;
@@ -41,6 +42,13 @@ export interface BoardOptions {
 
 interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh }
 
+/** Per-dungeon light identity (ART-BIBLE): crypt amber + moon, forge furnace + cold water, sanctum violet. */
+const MOODS: Record<string, { void: number; sky: number; ground: number; hemi: number; moon: number; moonI: number; warm: number; warmI: number }> = {
+  crypt_of_ashes: { void: 0x0c0908, sky: 0xc2c6d4, ground: 0x4e3626, hemi: 1.25, moon: 0xb0c6ee, moonI: 1.6, warm: 0xffa55a, warmI: .95 },
+  drowned_forges: { void: 0x080a0b, sky: 0x9cc0c0, ground: 0x5c2c16, hemi: 1.15, moon: 0x94cccc, moonI: 1.35, warm: 0xff7a30, warmI: 1.35 },
+  hollow_sanctum: { void: 0x0a0812, sky: 0xbcb2ea, ground: 0x2e2648, hemi: 1.3, moon: 0xcfc6ff, moonI: 1.75, warm: 0xc9a0ff, warmI: .55 },
+};
+
 const WALL_H = 1.25;
 const CUT_H = 0.32;
 const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : 0);
@@ -50,13 +58,17 @@ function makeTileTexture(): THREE.Texture {
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
   g.translate(64,64);
-  g.fillStyle='rgba(255,255,255,.13)'; g.fillRect(-62,-62,124,124);
+  // Engraved, not glazed: light gathers along the inner edge and fades before the centre,
+  // so the stone stays readable under the marker. Corner brackets carry the shape cue.
   for (let i=0;i<4;i++) {
-    g.strokeStyle='rgba(255,255,255,.64)'; g.lineWidth=2.8;
-    g.beginPath();g.moveTo(-43,-60);g.lineTo(43,-60);g.stroke();
-    g.strokeStyle='white';g.lineWidth=3.5;
-    g.beginPath();g.moveTo(-60,-38);g.lineTo(-60,-50);g.lineTo(-50,-60);g.lineTo(-38,-60);g.stroke();
-    g.fillStyle='white';g.fillRect(-54,-54,5,5);
+    const glow = g.createLinearGradient(0,-63,0,-40);
+    glow.addColorStop(0,'rgba(255,255,255,.34)'); glow.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=glow; g.beginPath(); g.moveTo(-63,-63); g.lineTo(63,-63); g.lineTo(40,-40); g.lineTo(-40,-40); g.fill();
+    g.strokeStyle='rgba(255,255,255,.42)'; g.lineWidth=1.4;
+    g.beginPath();g.moveTo(-36,-57);g.lineTo(36,-57);g.stroke();
+    g.strokeStyle='white';g.lineWidth=3;
+    g.beginPath();g.moveTo(-60,-36);g.lineTo(-60,-53);g.lineTo(-53,-60);g.lineTo(-36,-60);g.stroke();
+    g.fillStyle='white';g.beginPath();g.moveTo(-51,-46);g.lineTo(-46,-51);g.lineTo(-41,-46);g.lineTo(-46,-41);g.fill();
     g.rotate(Math.PI/2);
   }
   const t = new THREE.CanvasTexture(c);
@@ -132,13 +144,13 @@ export class BoardRenderer {
     this.map = getMap(mapId);
     this.art = chamberArt(this.map);
     const q = opts.quality;
-    this.propLightBudget = q === 'low' ? 4 : q === 'medium' ? 10 : 99;
-    this.renderer = new THREE.WebGLRenderer({ antialias: q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2));
+    this.propLightBudget = opts.graphics?.dynamicLighting === false ? 0 : q === 'low' ? 3 : q === 'medium' ? 6 : q === 'high' ? 10 : 16;
+    this.renderer = new THREE.WebGLRenderer({ antialias: opts.graphics?.antialias ?? q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2) * (opts.graphics?.renderScale ?? 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.25;
-    this.renderer.shadowMap.enabled = q !== 'low';
+    this.renderer.shadowMap.enabled = opts.graphics?.shadows ?? q !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = 'board-canvas';
     container.appendChild(this.renderer.domElement);
@@ -148,7 +160,7 @@ export class BoardRenderer {
     this.wallScale = new Float32Array(n).fill(1);
     this.wallTarget = new Float32Array(n).fill(1);
     this.fx = new Effects(this.scene, this.camera);
-    this.fx.intensity = opts.reducedMotion ? 0.4 : 1;
+    this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
     this.buildEnvironment();
     this.buildBoard();
     this.buildOverlays();
@@ -163,21 +175,22 @@ export class BoardRenderer {
   // ================================================================== construction
   private buildEnvironment() {
     const s = this.scene;
-    s.background = new THREE.Color(0x0b0a0c);
-    s.fog = new THREE.FogExp2(0x0b0a0c, 0.018);
-    s.add(new THREE.HemisphereLight(0xc0d4ff, 0x4c3a39, 1.38));
-    const moon = new THREE.DirectionalLight(0x9ac4ff, 1.82);
+    const mood = MOODS[this.map.def.id] ?? MOODS['crypt_of_ashes']!;
+    s.background = new THREE.Color(mood.void);
+    s.fog = new THREE.FogExp2(mood.void, 0.018);
+    s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi));
+    const moon = new THREE.DirectionalLight(mood.moon, mood.moonI);
     moon.position.set(-6, 14, -4);
     moon.target.position.set(this.map.width / 2, 0, this.map.height / 2);
-    moon.castShadow = this.opts.quality !== 'low';
-    const sm = this.opts.quality === 'high' ? 2048 : 1024;
+    moon.castShadow = this.renderer.shadowMap.enabled;
+    const sm = this.opts.quality === 'ultra' ? 4096 : this.opts.quality === 'high' ? 2048 : 1024;
     moon.shadow.mapSize.set(sm, sm);
     Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 50 });
     moon.shadow.bias = -0.0008;
     moon.shadow.normalBias = 0.02;
     moon.position.add(moon.target.position);
     s.add(moon, moon.target);
-    const warm = new THREE.DirectionalLight(0xffb070, 0.5);
+    const warm = new THREE.DirectionalLight(mood.warm, mood.warmI);
     warm.position.set(this.map.width + 6, 8, this.map.height + 8);
     s.add(warm);
     // soft fill from the viewer so painted figures stay readable at any rotation
@@ -193,13 +206,15 @@ export class BoardRenderer {
   private buildBoard() {
     const m = this.map;
     const n = m.width * m.height;
-    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(false), n);
-    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(true), n);
+    const detail = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
+    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(stoneFamily(m.def.id), detail), n);
+    // Dry maps share the floor atlas, avoiding an extra three textures.
+    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : stoneFamily(m.def.id), detail), n);
     for(const p of this.art.pieces) this.scene.add(p.mesh);
     const wallGeo = new THREE.BoxGeometry(1, WALL_H, 1);
     wallGeo.translate(0, WALL_H / 2, 0);
-    const wallMat = getWallMaterial(), cap = getWallCapMaterial();
-    this.walls = new THREE.InstancedMesh(wallGeo, [wallMat, wallMat, cap, cap, wallMat, wallMat], n);
+    const wallMat = masonry(stoneFamily(m.def.id), detail), cap = masonry(stoneFamily(m.def.id), detail, true);
+    this.walls = new THREE.InstancedMesh(wallGeo, wallMat, n);
     for (const im of [this.floorDry, this.floorWet, this.walls]) {
       im.count = 0;
       im.receiveShadow = true;
@@ -207,7 +222,7 @@ export class BoardRenderer {
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(im);
     }
-    const coping = new THREE.BoxGeometry(1.034, 0.105, 1.034);
+    const coping = copingGeometry();
     this.cornice = new THREE.InstancedMesh(coping,cap,n);
     this.cornice.count=0;
     this.cornice.receiveShadow=true;
@@ -221,7 +236,7 @@ export class BoardRenderer {
         else if (t.kind === 'water') entry = { mesh: 'wet', i: this.floorWet.count++ };
         else entry = { mesh: 'dry', i: this.floorDry.count++ };
         this.cellIndex.push(entry);
-        this.tones.push(stoneTone(m,x,y,entry.mesh==='wall',entry.mesh==='wet'));
+        this.tones.push(stoneTone(m,x,y,entry.mesh==='wall',entry.mesh==='wet',this.opts.graphics?.ambientOcclusion));
         if(entry.mesh!=='wall'){
           const {column,row}=stoneAt(x,y);
           this.meshOf(entry.mesh).geometry.getAttribute('slab').setXY(entry.i,column,3-row);
@@ -320,7 +335,7 @@ export class BoardRenderer {
     const b = { minX: 0.5, maxX: m.width - 0.5, minZ: 0.5, maxZ: m.height - 0.5 };
     const q = this.opts.quality;
     const mult = q === 'low' ? 0.3 : q === 'medium' ? 0.65 : 1;
-    if (this.opts.reducedMotion) return;
+    if (this.opts.reducedMotion || this.opts.graphics?.particles === false) return;
     const dust = createDust(b, Math.round(260 * mult));
     this.ambient.push(dust);
     // embers rise from every brazier, one system per area so each appears with its room
@@ -678,6 +693,10 @@ export class BoardRenderer {
   }
 
   setGridVisible(v: boolean) { this.grid.visible = v; }
+  setDressing(visible: boolean) {
+    for (const p of this.props.values()) p.root.visible = visible && !p.root.userData['hidden'];
+    for (const piece of this.art.pieces) piece.mesh.visible = visible && piece.mesh.visible;
+  }
   setCutaway(v: boolean) { this.opts.cutaway = v; this.updateCutaway(false); }
 
   // ================================================================== animation API (presenter)
@@ -1099,7 +1118,7 @@ export class BoardRenderer {
     this.grid.geometry.dispose();
     this.art.dispose();
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}
-    for(const m of [this.floorDry,this.floorWet]) (m.material as THREE.Material).dispose();
+    for(const m of [this.floorDry,this.floorWet,this.walls,this.cornice]) (m.material as THREE.Material).dispose();
     this.fx.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

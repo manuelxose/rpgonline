@@ -1,5 +1,6 @@
 /** Dice tray: its own small WebGL view where recorded Rapier throws are played back. */
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { DICE, type DieRoll, type DieSymbol, type DieType } from '@aoth/game-core';
 import { DIE_SIZE, TRAY, initPhysics, simulateThrow } from './dice-physics';
 import { correctionFor } from './dice-orient';
@@ -70,19 +71,33 @@ export function drawSymbol(g: CanvasRenderingContext2D, sym: DieSymbol, cx: numb
   g.restore();
 }
 
-function faceTexture(type: DieType, face: number): THREE.Texture {
+function faceTexture(type: DieType, face: number, relief = false): THREE.Texture {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = c.height = 256;
   const g = c.getContext('2d')!;
+  g.scale(2, 2);
   const st = DIE_STYLE[type];
   const grd = g.createRadialGradient(64, 54, 10, 64, 64, 90);
   grd.addColorStop(0, st.body);
   grd.addColorStop(1, st.edge);
-  g.fillStyle = grd;
+  g.fillStyle = relief ? '#eee' : grd;
   g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = 'rgba(0,0,0,0.35)';
-  g.lineWidth = 6;
-  g.strokeRect(3, 3, 122, 122);
+  if (!relief) {
+    g.save();
+    g.globalAlpha = .15;
+    for (let i=0; i<128; i++) {
+      g.fillStyle = i % 2 ? '#f5cb92' : '#1a080c';
+      g.fillRect((i*73)%128,(i*i*23+i*11)%127,type==='steel'?16:1.5,.65);
+    }
+    g.restore();
+  }
+  g.strokeStyle = relief ? '#555' : '#e3b46b';
+  g.lineWidth = 1.6;
+  g.beginPath(); g.roundRect(9,9,110,110,14); g.stroke();
+  for(let i=0;i<4;i++){
+    g.beginPath();g.moveTo(16,26);g.lineTo(16,16);g.lineTo(26,16);g.closePath();g.stroke();
+    g.translate(128,0);g.rotate(Math.PI/2);
+  }
   const syms: DieSymbol[] = [];
   const f = DICE[type].faces[face]!;
   for (const [k, n] of Object.entries(f.symbols) as [DieSymbol, number][]) for (let i = 0; i < n; i++) syms.push(k);
@@ -92,20 +107,25 @@ function faceTexture(type: DieType, face: number): THREE.Texture {
     const [x, y, r] = slots[i]!;
     g.shadowColor = 'rgba(0,0,0,0.5)';
     g.shadowBlur = 3;
-    drawSymbol(g, s, x!, y!, r!, st.ink);
+    drawSymbol(g, s, x!, y! + 1.5, r!, relief ? '#000' : st.edge);
+    drawSymbol(g, s, x!, y!, r!, relief ? '#080808' : st.ink);
   });
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  if (!relief) tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;
 }
 
 const matCache = new Map<DieType, THREE.MeshStandardMaterial[]>();
-function dieMaterials(type: DieType): THREE.MeshStandardMaterial[] {
+export function dieMaterials(type: DieType): THREE.MeshStandardMaterial[] {
   let m = matCache.get(type);
   if (!m) {
-    m = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
-      map: faceTexture(type, i), roughness: type === 'steel' ? 0.35 : 0.45, metalness: type === 'steel' ? 0.6 : 0.05,
+    const gem = type !== 'steel' && type !== 'ivory';
+    m = Array.from({ length: 6 }, (_, i) => new THREE.MeshPhysicalMaterial({
+      map: faceTexture(type, i), bumpMap: faceTexture(type,i,true), bumpScale: .024,
+      roughness: gem ? .24 : .42, metalness: type === 'steel' ? .53 : .08,
+      clearcoat: gem ? .68 : .17, clearcoatRoughness: .18,
+      transmission: gem ? .12 : 0, thickness: .28, ior: 1.5,
     }));
     matCache.set(type, m);
   }
@@ -114,12 +134,15 @@ function dieMaterials(type: DieType): THREE.MeshStandardMaterial[] {
 
 export interface TrayRoll { rolls: DieRoll[]; group: 'attack' | 'defense' | 'support' }
 
+export function dieGeometry() { return new RoundedBoxGeometry(DIE_SIZE,DIE_SIZE,DIE_SIZE,3,.066); }
+
 export class DiceTray {
-  private renderer: THREE.WebGLRenderer;
-  private scene = new THREE.Scene();
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
   private dice: THREE.Mesh[] = [];
-  private geo = new THREE.BoxGeometry(DIE_SIZE, DIE_SIZE, DIE_SIZE);
+  private geo = dieGeometry();
+  private finish?: () => void;
   private raf = 0;
   private ready = initPhysics();
   private disposed = false;
@@ -140,7 +163,9 @@ export class DiceTray {
 
   private buildTray() {
     const s = this.scene;
-    s.add(new THREE.HemisphereLight(0xffe8c8, 0x201510, 0.9));
+    s.add(new THREE.HemisphereLight(0xfff0df, 0x48322a, 1.65));
+    const rim = new THREE.DirectionalLight(0xb9dbff,1.8);
+    rim.position.set(3,4,-4);s.add(rim);
     const key = new THREE.DirectionalLight(0xffd9a0, 2.4);
     key.position.set(-3, 8, 4);
     key.castShadow = true;
@@ -152,12 +177,18 @@ export class DiceTray {
       const c = document.createElement('canvas');
       c.width = c.height = 256;
       const g = c.getContext('2d')!;
-      g.fillStyle = '#3d1418';
+      g.fillStyle = '#421522';
       g.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,200,180'},${Math.random() * 0.06})`; g.fillRect(Math.random() * 256, Math.random() * 256, 1, 2); }
+      g.strokeStyle = 'rgba(245,193,118,.57)'; g.lineWidth = 1;
+      g.strokeRect(6,7,244,242); g.strokeRect(9,10,238,236);
+      g.translate(128,128);g.scale(.64,1);
+      for (let i=0;i<8;i++){
+        g.beginPath();g.moveTo(0,-62);g.lineTo(16,-22);g.lineTo(0,-6);g.lineTo(-16,-22);g.closePath();g.stroke();
+        g.rotate(Math.PI/4);
+      }
       const t = new THREE.CanvasTexture(c);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(3, 2);
       t.colorSpace = THREE.SRGBColorSpace;
       return t;
     })();
@@ -165,12 +196,19 @@ export class DiceTray {
     felt.receiveShadow = true;
     s.add(felt);
     const wood = getWoodMaterial('dark');
+    const bronze = new THREE.MeshStandardMaterial({color:0xc79552,metalness:.59,roughness:.36});
     const t = 0.35;
     for (const [x, z, w, d] of [[0, -TRAY.d / 2 - t / 2, TRAY.w + 2 * t, t], [0, TRAY.d / 2 + t / 2, TRAY.w + 2 * t, t], [-TRAY.w / 2 - t / 2, 0, t, TRAY.d], [TRAY.w / 2 + t / 2, 0, t, TRAY.d]] as const) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), wood);
+      const m = new THREE.Mesh(new RoundedBoxGeometry(w,.5,d,2,.07), wood);
       m.position.set(x, 0.25, z);
       m.castShadow = m.receiveShadow = true;
       s.add(m);
+      const inlay = new THREE.Mesh(new THREE.BoxGeometry(w>1?w:.045,.018,d>1?d:.045),bronze);
+      inlay.position.set(x,.5,z);s.add(inlay);
+    }
+    for(const x of [-1,1]) for(const z of [-1,1]) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(.13,.21,.08,8),bronze);
+      cap.position.set(x*(TRAY.w+t)/2,.53,z*(TRAY.d+t)/2);s.add(cap);
     }
   }
 
@@ -183,10 +221,15 @@ export class DiceTray {
     this.camera.updateProjectionMatrix();
   }
 
-  private render() { this.renderer.render(this.scene, this.camera); }
+  render() { this.renderer.render(this.scene, this.camera); }
 
   private clear() {
-    for (const d of this.dice) this.scene.remove(d);
+    this.finish?.();
+    this.finish = undefined;
+    for (const d of this.dice) {
+      this.scene.remove(d);
+      for (const mat of d.material as THREE.Material[]) mat.dispose();
+    }
     this.dice = [];
   }
 
@@ -204,7 +247,9 @@ export class DiceTray {
     const sim = simulateThrow(all.length);
     const corrections = all.map((r, i) => correctionFor(sim.finalQ[i]!, r.face));
     this.dice = all.map((r) => {
-      const m = new THREE.Mesh(this.geo, dieMaterials(r.die));
+      const m = new THREE.Mesh(this.geo, dieMaterials(r.die).map(mat=>{
+        const copy=mat.clone(); copy.emissiveMap=copy.map; return copy;
+      }));
       m.castShadow = true;
       this.scene.add(m);
       return m;
@@ -218,14 +263,21 @@ export class DiceTray {
         m.quaternion.copy(q).multiply(corrections[i]!);
       });
     };
-    if (speed <= 0) { place(sim.frameCount - 1); this.render(); onImpact?.(); return; }
+    const illuminate = (strength:number) => all.forEach((r,i)=>{
+      const top = (this.dice[i].material as THREE.MeshStandardMaterial[])[r.face];
+      top.emissive.setHex(r.die==='steel'?0xbadfff:0xffc477);
+      top.emissiveIntensity = strength;
+    });
+    if (speed <= 0) { place(sim.frameCount - 1); illuminate(.38); this.render(); onImpact?.(); return; }
     return new Promise<void>((resolve) => {
+      this.finish = resolve;
       const start = performance.now();
       let impacted = false;
       const tick = () => {
         if (this.disposed) return resolve();
         const f = Math.min(sim.frameCount - 1, Math.floor(((performance.now() - start) / 1000) * 60 * speed));
         place(f);
+        if(f>=sim.frameCount-6) illuminate(.38*(1-(sim.frameCount-1-f)/6));
         this.render();
         if (!impacted && f > 12) { impacted = true; onImpact?.(); }
         if (f >= sim.frameCount - 1) return resolve();
@@ -239,6 +291,14 @@ export class DiceTray {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.clear();
+    this.geo.dispose();
+    this.scene.traverse(o=>{
+      if(o instanceof THREE.Mesh){
+        o.geometry.dispose();
+        if(o.material!==getWoodMaterial('dark')) {o.material.map?.dispose();o.material.dispose();}
+      }
+      if(o instanceof THREE.DirectionalLight) o.shadow.dispose();
+    });
     this.renderer.dispose();
   }
 }

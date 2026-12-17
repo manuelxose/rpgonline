@@ -737,6 +737,8 @@ const BASE_RADIUS: Record<MiniatureKind, number> = { kael: 0.41, sylra: 0.41, el
 // ---------------------------------------------------------------- animation
 interface OneShot { name: OneShotAnim; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
 const DUR: Record<OneShotAnim, [number, number]> = {
+  door: [.78,.44], chest: [.9,.5], lever: [.72,.47], potion: [.94,.6], heavy: [1.12,.55],
+  critical: [.96,.48], stagger: [.66,.13], knockback: [.8,.22], phase: [1.45,.53], entrance: [1.6,.6],
   melee: [0.85, 0.42], ranged: [1.0, 0.62], cast: [1.0, 0.55], hit: [0.45, 0.1], block: [0.6, 0.25], dodge: [0.55, 0.2],
   heal: [0.9, 0.5], interact: [0.8, 0.45], death: [1.2, 0.5], revive: [1.0, 0.8], victory: [1.4, 0.4], select: [0.45, 0.2], roar: [1.5, 0.5],
 };
