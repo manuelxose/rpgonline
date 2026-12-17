@@ -48,6 +48,10 @@ Todo se sintetiza con WebAudio, sin archivos:
 - **Ambiente.** Viento filtrado, zumbido grave y goteo aleatorio.
 - **Efectos.** 29 efectos (espada, golpe pesado, flecha, magia, fuego, escarcha, curación, puerta, reja, cofre, palanca, sello, trampa, dados, rugido, victoria, derrota…).
 
+## Regiones y figuras nuevas
+
+La paleta por región, los props, los esqueletos y las fichas de modelado de las figuras de la campaña completa están en [MISIONES.md](MISIONES.md) §7–§8.
+
 ## Pendiente (honesto)
 
 Ver `LIMITACIONES-Y-HITO-02.md`. Las miniaturas son geometría procedural con buen acabado de material, pero no tienen el detalle de un modelo esculpido. La siguiente mejora visual sería sustituirlas por modelos glTF esculpidos manteniendo el mismo esqueleto de animación.

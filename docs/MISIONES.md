@@ -1,0 +1,986 @@
+# Misiones — «La Campaña de las Cenizas»
+
+**Estado:** diseño, todavía no implementado. Las reglas están en [REGLAMENTO.md](REGLAMENTO.md). Este documento recoge:
+- las misiones de la campaña, con un mapa por celdas para cada tramo;
+- los personajes nuevos (grupos de monstruos, heraldos y PNJ);
+- la dirección de arte por región;
+- las especificaciones de modelado 3D.
+
+Los mapas se pasan a `MapDef` en los Hitos 04 y 05 (§9). Hasta entonces, `tools/check-mission-maps.mjs` comprueba su forma y su conectividad.
+
+## 0. Qué se toma de la guía de misiones
+
+De la guía del juego de tablero solo se toman **plantillas de misión**. Son estructuras de género que aparecen en cualquier dungeon crawler (§2).
+
+**No se toma nada más:**
+- ni los mapas ni la distribución de sus losetas;
+- ni las historias, los nombres, los personajes, los textos o las recompensas concretas;
+- ni las ilustraciones ni el aspecto.
+
+Cada misión de abajo combina las plantillas de una forma propia, en el mundo de Ashes of the Hollow. Ninguna repite la combinación de una misión del original.
+
+## 1. Formato de una misión
+
+| Campo | Contenido |
+|---|---|
+| **Tramos** | Uno o dos mapas. La Introducción y los Interludios tienen 1; el resto, 2. |
+| **Monstruos** | Grupos fijos y **grupos libres**. Un grupo libre lo elige la IA del Hueco entre los que comparten un **rasgo** de la misión (§5.1). |
+| **Preparación** | Dónde va cada grupo y cada ficha. Las fichas de búsqueda dependen del número de héroes: `2` siempre, `3` con 3 o más héroes, `4` con 4. |
+| **Reglas especiales** | Las propias de la misión. Prevalecen sobre el reglamento. |
+| **Refuerzos** | Cuándo y dónde entran monstruos. Siempre **respetan el tamaño máximo del grupo**: un grupo no supera el número de figuras que le corresponde por el número de héroes. |
+| **Victoria** | Lo que tiene que conseguir **cada bando**. El primero que lo cumple gana el tramo. |
+| **Arrastre** | Cómo cambia el tramo 2 según quién ganó el tramo 1. |
+| **Recompensas** | 1 XP para todos, más el premio del ganador: oro, XP extra o una reliquia. |
+
+**El reloj del Hueco.** Muchas misiones tienen un **reloj**: un contador que avanza cuando ocurre algo concreto. Cuando llega a su límite, gana el Hueco. La interfaz lo muestra siempre, porque toda la información de una misión es pública salvo la mano de Presagios.
+
+## 2. Plantillas de misión
+
+| Id | Plantilla | Reglas que necesita |
+|---|---|---|
+| **P1** | **Fuga:** las figuras enemigas intentan salir por una salida, y cada una que sale avanza el reloj. | Salidas (`Z`), reloj |
+| **P2** | **Carrera de carga:** los dos bandos se disputan fichas que hay que llevar a un sitio. | Acarrear fichas (§12 del reglamento) |
+| **P3** | **Identidad oculta:** fichas boca abajo; solo algunas son lo que se busca. Se revelan con una acción o una prueba. | Fichas ocultas censuradas por el servidor |
+| **P4** | **Escolta:** un PNJ lento tiene que llegar a la salida y lo mueven los héroes al final de la ronda. | PNJ (§5.3) |
+| **P5** | **Defensa:** hay que proteger un PNJ o un punto durante N rondas. | Reloj inverso |
+| **P6** | **Cerrar fuentes:** puntos de aparición que se cierran con una prueba de atributo, a veces sin saber de antemano qué atributo pide cada uno. | Pruebas de atributo, refuerzos por fuente |
+| **P7** | **Llave:** una ficha de búsqueda única abre una puerta sellada. | Ficha única (`*`) |
+| **P8** | **Terreno vivo:** el mapa cambia cada ronda (sube el agua, avanza la lava, caen escombros, crecen raíces). | Cambio de terreno en el turno del Hueco |
+| **P9** | **Objetivo con Vida:** una ficha que se ataca como un monstruo, sin tirar defensa. | Objetivo atacable |
+| **P10** | **Heraldo:** derrotar al heraldo antes de que cumpla su plan. | Heraldos (§17 del reglamento) |
+| **P11** | **Arrastre:** el resultado del tramo 1 cambia el tramo 2 (más Vida para el jefe, un turno perdido, aliados, un efecto de noche…). | Estado de misión entre tramos |
+| **P12** | **Puertas que se abren al entrar:** abrir una puerta por primera vez hace aparecer un grupo al otro lado. | Disparadores de puerta |
+
+## 3. Leyenda de los mapas
+
+Los mapas usan la leyenda de `map.ts` más estos signos nuevos. Todos tienen borde de muro y se juegan en vista isométrica, como ahora.
+
+| Signo | Significado | Signo | Significado |
+|---|---|---|---|
+| `#` | muro | `E` | casilla de inicio de los héroes |
+| `.` | suelo | `Z` | salida: salir cuesta 1 punto de movimiento desde aquí |
+| `~` | agua (cuesta 2) | `_` | foso (§14 del reglamento) |
+| `=` | pasarela, puente o camino | `%` | lava |
+| `R` | runa o zona marcada | `2` `3` `4` | ficha de búsqueda según el número de héroes |
+| `D` | puerta | `*` | posible ficha única |
+| `G` | reja sellada | `o` | ficha de objetivo |
+| `L` | palanca en muro | `n` | PNJ |
+| `P` | pilar o árbol (obstáculo) | `g` | grupo fijo de monstruos |
+| `T` | estatua o tronco (obstáculo) | `l` | grupo libre |
+| `,` | escombros o maleza (obstáculo) | `h` | heraldo (una casilla por cada que ocupa) |
+| `F` | brasero (obstáculo) | `v` | segundo heraldo |
+| `S` | sarcófago (obstáculo) | `r` | punto de refuerzo |
+| `K` | trono (obstáculo) | `H` | santuario o altar |
+| `O` | sello | | |
+
+## 4. La campaña
+
+### 4.1 Argumento
+
+Bajo el pueblo minero de **Brasal** se guarda el **Ascua Primera**, el último rescoldo de un dios del fuego que murió antes de que hubiera reyes.
+
+El **Hueco** es un hambre sin cuerpo que vacía todo lo que toca. Lleva siglos intentando apagar el Ascua y ocupar su sitio. Para ello convierte a los guardianes del Ascua en sus **heraldos**: primero cayó Varkhul, después Brannoc y Seradyn.
+
+Los héroes descienden para cortarle el paso. Cada misión que gana el Hueco lo acerca a Brasal; cada misión que ganan los héroes lo aleja.
+
+### 4.2 Estructura y ramas
+
+```
+Introducción: La Cripta de las Cenizas
+        │
+Acto I ─┬─ I-1 Las Forjas Anegadas ───► héroes: II-1a Las Minas del Lingote   │ Hueco: II-1b La Fundición Desatada
+        ├─ I-2 El Santuario Hueco ────► héroes: II-2a El Scriptorium Sumergido │ Hueco: II-2b La Procesión de los Huecos
+        └─ I-3 El Bosque de Ceniza Fría ► héroes: II-3a La Torre del Vigía     │ Hueco: II-3b El Puente de Raíces
+        │
+Interludio ─ héroes ≥2 victorias en el Acto I: INT-A La Bóveda del Relicario
+           └ Hueco ≥2 victorias en el Acto I: INT-B La Brecha de Brasal
+        │
+Acto II ── las 3 misiones que hayan abierto las ramas
+        │
+Final ─ héroes ≥2 victorias en el Acto II: FIN-A El Último Fuego
+      └ Hueco ≥2 victorias en el Acto II: FIN-B El Trono Vacío
+```
+
+En total hay 14 misiones y 25 tramos; una campaña concreta juega 9 misiones. Tres tramos ya existen: la Cripta, la Gran Forja (`forges.ts`) y el Ábside (`sanctum.ts`). Los otros **22 mapas** están en §6.
+
+### 4.3 Mapa de la campaña y viaje
+
+Brasal está en el centro. Las rutas pasan por iconos de viaje, y en cada icono se roba un evento de viaje (§20.4 del reglamento).
+
+| Desde Brasal a | Iconos |
+|---|---|
+| Cripta, Bóveda del Relicario | ninguno (están bajo el pueblo) |
+| Forjas, Minas, Fundición | camino, montaña |
+| Santuario, Scriptorium, Procesión | camino, agua, camino |
+| Bosque, Torre del Vigía, Puente de Raíces | camino, bosque, bosque |
+| Brecha de Brasal, Último Fuego, Trono Vacío | ninguno |
+
+Hay tres tipos de icono: **camino**, **montaña**/**agua** y **bosque**. Cada carta de evento trae un efecto para cada icono, y algunas no traen ninguno.
+
+## 5. Personajes
+
+### 5.1 Grupos de monstruos
+
+Valores del Acto I, provisionales hasta que se ajusten con `pnpm simulate` en el Hito 04.
+
+- **Formato:** Vel / Vida / Defensa / Ataque.
+- **Tamaño del grupo:** se indica como común + capitán para 2, 3 y 4 héroes.
+- **Capitán:** +2 Vida y un dado de defensa más fuerte.
+- **Acto II:** +2 Vida y un dado de potencia más.
+
+| Grupo | Rasgos | Tamaño 2 / 3 / 4 | Común | Brasas y reglas | Estado |
+|---|---|---|---|---|---|
+| **Guardia Hueco** | Cripta, Ceniza | 2+1 / 3+1 / 4+1 | 4 / 4 / Ceniza / Marfil+Carmesí, cuerpo a cuerpo | ✦ +1♥ | Existe |
+| **Arquero de Tumba** | Cripta | 1+1 / 2+1 / 3+1 | 4 / 3 / Ceniza / Marfil+Ámbar, distancia | ✦ +1 alcance · ✦ Perforante 1 | Existe |
+| **Cultista Ceniciento** | Vacío, Ceniza | 1+1 / 2+1 / 2+1 | 4 / 4 / Ceniza / Marfil+Carmesí, distancia | ✦ Ardiendo · Acción: *Maleficio* (Debilitado, prueba de Voluntad) | Existe |
+| **Bruto de la Cripta** (grande 1×2) | Cripta, Forja | 1+0 / 0+1 / 1+1 | 3 / 9 / Acero / Marfil+Carmesí+Carmesí, cuerpo a cuerpo | ✦ empuja 1 · capitán: Estallido | Existe |
+| **Sabueso de Ceniza** | Bosque, Ceniza | 2+1 / 3+1 / 3+2 | 6 / 3 / Ceniza / Marfil+Ámbar, cuerpo a cuerpo | *Manada:* +1♥ si otro sabueso está adyacente al objetivo | Nuevo |
+| **Ahogado** | Agua, Cripta | 2+1 / 2+1 / 3+1 | 3 / 5 / Acero / Marfil+Carmesí, cuerpo a cuerpo | El agua no le cuesta más · ✦ Inmovilizado · *Arrastrar:* acerca 1 al objetivo | Nuevo |
+| **Escoria Viva** (grande 1×2) | Forja | 1+0 / 0+1 / 1+1 | 3 / 8 / Obsidiana / Marfil+Carmesí, cuerpo a cuerpo | *Rastro:* las casillas que deja causan Ardiendo hasta su siguiente activación · ✦ Ardiendo | Nuevo |
+| **Cuervo de Brasa** | Bosque, Ceniza | 2+1 / 3+1 / 4+1 | 5 / 2 / — / Marfil+Ámbar, cuerpo a cuerpo | *Vuelo:* ignora el terreno y las figuras al mover · ✦ Ardiendo | Nuevo |
+| **Carcelero de Cadenas** | Forja, Vacío | 1+1 / 2+1 / 2+1 | 4 / 5 / Acero / Marfil+Carmesí, Largo alcance | ✦ *Atraer:* acerca 2 al objetivo · ✦ Inmovilizado | Nuevo |
+
+Rasgos de cada misión: Cripta, Forja, Agua, Vacío, Bosque y Ceniza. Así cada misión tiene al menos 3 grupos posibles.
+
+### 5.2 Heraldos
+
+- **Vida:** se calcula como base + valor × número de héroes.
+- **Acto II:** +1 dado de potencia y +4 Vida base.
+
+| Heraldo | Misiones | Vel | Vida | Defensa | Fue / Sab / Vol / Ins | Ataque y rasgo |
+|---|---|---|---|---|---|---|
+| **Varkhul**, Señor de las Cenizas | Introducción, FIN-B | 3 | 10 + 4/héroe | Obsidiana | 4 / 2 / 3 / 2 | Marfil+Carmesí+Carmesí. Conserva *Erupción de ceniza* e invoca guardias. |
+| **Brannoc**, el Herrero de Cadenas | I-1, II-1b | 3 | 12 + 4/héroe | Obsidiana | 5 / 3 / 2 / 1 | Largo alcance. Marfil+Carmesí+Ámbar. *Colada fundida* anunciada. |
+| **Seradyn**, la Voz del Vacío | I-2, II-2a (como *Eco*), II-2b | 4 | 10 + 4/héroe | Acero+Ceniza | 1 / 4 / 5 / 3 | Distancia. Marfil+Carmesí. *Colapso del Vacío* anunciado. |
+| **Morvane**, la Cosechadora (nueva) | I-3, II-3b (grande 2×2 fundida con el árbol) | 4 | 10 + 3/héroe | Acero | 3 / 3 / 4 / 4 | Largo alcance con hoz. Marfil+Carmesí. ✦ Inmovilizado (raíces). *Savia:* cura 2 a una raíz. |
+| **Ilvar**, el Custodio Caído (nuevo) | INT-A, INT-B | 5 | 8 + 3/héroe | Acero | 3 / 4 / 3 / 4 | Marfil+Ámbar. *Sin mancha:* pasa por puertas cerradas. Si cae, huye y no muere (vuelve en el Final). |
+| **La Boca del Hueco** (nueva, grande 2×2) | FIN-A, FIN-B | 2 | 20 + 6/héroe | Obsidiana+Ceniza | 5 / 5 / 5 / 2 | Marfil+Carmesí+Carmesí+Ámbar. Estallido. *Vaciar:* al empezar su activación, cada héroe a 3 casillas o menos sufre 1 de fatiga. |
+
+### 5.3 PNJ
+
+- **Bando:** cuentan como figuras de los héroes. Los mueve el jugador que juega el último turno de la ronda.
+- **Lo que no pueden hacer:** no se curan, salvo que la misión diga lo contrario, y son inmunes a los estados.
+- **Base:** todos van sobre una peana de borde **verde musgo**, distinta del oro de los héroes y del hueso de los monstruos.
+
+| PNJ | Misión | Vida | Vel | Defensa | Notas |
+|---|---|---|---|---|---|
+| **Tavia la Fundidora** | II-1a | 8 | 4 | Ceniza | Guía. *Vetas:* una vez por ronda, revela una ficha de búsqueda a 3 casillas o menos. |
+| **Peregrinos** (fichas `o` ocultas) | I-2 T1 | 4 | 3 | — | Unos son peregrinos y otros, acólitos disfrazados (P3). |
+| **El Carro de Brasal** (grande 1×2) | I-3 T1 | 12 | 1 por ronda, por el camino | Acero | No sale del camino `=`. |
+| **Ennis la Vigía** | II-3a T2 | 10 | 0 | Acero | Si cae, gana el Hueco. |
+| **Prisioneros** | II-2b T2 | 4 | 3 | — | Empiezan en fosos. |
+| **Vecinos de Brasal** | FIN-B T1 | 4 | 3 | — | Hay que llevarlos a la salida. |
+
+## 6. Misiones
+
+Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En todas las misiones, el Hueco también gana el tramo si **todos los héroes están derribados a la vez** al final de una ronda. Por eso no se repite en cada tramo.
+
+### Introducción — La Cripta de las Cenizas (1 tramo, existe)
+
+- **Plantillas:** P10.
+- **Mapa:** `crypt.ts`, sin cambios de celdas.
+- **Monstruos:** Guardia Hueco, Arquero de Tumba, Cultista Ceniciento y Bruto. Varkhul es el heraldo.
+- **Reglas especiales:**
+  - Se conservan los sellos, la reja y la galería inundada.
+  - **Reloj:** avanza 1 al final de cada ronda.
+- **Victoria:**
+  - **H:** derrotar a Varkhul.
+  - **HU:** el reloj llega a 16. Hoy la partida media dura 13,5 rondas.
+- **Recompensa:** 1 XP para todos. Si ganan los héroes, 25 de oro por héroe.
+
+### I-1 — Las Forjas Anegadas (Acto I)
+
+**Tramo 1: La Cisterna.** Plantillas P2, P8 y P11.
+
+- **Monstruos:**
+  - fijo: Ahogado;
+  - libre: 1 grupo de rasgo Agua o Forja.
+- **Preparación:**
+  - 4 lingotes de hierro hueco (`o`) en la fundición del oeste;
+  - el grupo fijo en la sala central (`g`);
+  - el libre en `l`.
+- **Reglas especiales:**
+  - Un monstruo adyacente a un lingote puede cogerlo con una acción. Si sale por el desagüe (`Z`) con él, el Hueco se lo queda.
+  - Un héroe que lleve un lingote puede **hundirlo** con una acción en cualquier casilla de agua; ese lingote ya no cuenta.
+  - **Agua que sube:** al final de cada turno del Hueco, una fila de suelo que toque agua se convierte en agua, empezando por el estanque central.
+- **Refuerzos:** al empezar el turno del Hueco, 1 monstruo en cada `r`.
+- **Victoria:**
+  - el tramo termina cuando no queda ningún lingote en el mapa;
+  - **H:** se han hundido 3 o más;
+  - **HU:** en cualquier otro caso.
+- **Arrastre:** Brannoc tiene **+3 Vida por cada lingote** que se quedó el Hueco.
+
+```mapa I1-T1 La Cisterna
+######################
+#EE..#...~~~~~~...#..#
+#EE..D...~~==~~...D.Z#
+#....#...~~==~~...#.Z#
+##D###.,.~~~~~~.2.####
+#....#............#..#
+#.o..#..P.....P...D..#
+#.o.3D............#4.#
+#.o..#..P..g..P...#..#
+#.o..#............#l.#
+#..2.#,..~~~~~....#..#
+###D##...~~=~~....##D#
+#*.....r.~~~~~.....r.#
+######################
+```
+
+**Tramo 2: La Gran Forja.** Existe (`forges.ts`). Plantillas P10 y P9.
+
+- **Monstruos:** Brannoc como heraldo, Carcelero de Cadenas y 1 grupo libre de rasgo Forja.
+- **Reglas especiales:**
+  - Los dos sellos de forja siguen abriendo la reja.
+  - **Cadenas:** al final de cada turno del Hueco, si Brannoc no tiene ningún héroe adyacente, forja una cadena y el reloj avanza 1.
+- **Victoria:**
+  - **H:** derrotar a Brannoc.
+  - **HU:** el reloj llega a 5.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: la reliquia *Martillo de la Última Llama*.
+  - Si gana el Hueco: la reliquia *Cadena del Yunque*, que lleva un heraldo.
+
+### I-2 — El Santuario Hueco (Acto I)
+
+**Tramo 1: La Nave de los Penitentes.** Plantillas P3, P4 y P1.
+
+- **Monstruos:**
+  - fijo: Cultista Ceniciento;
+  - libre: 1 grupo de rasgo Vacío.
+- **Preparación:**
+  - 6 encapuchados (`o`) boca abajo: 4 peregrinos y 2 acólitos;
+  - el grupo fijo en el ábside rúnico (`g`);
+  - los libres en `l`.
+- **Reglas especiales:**
+  - **Desenmascarar:** un héroe adyacente hace una prueba de Voluntad como acción.
+    - Si es un peregrino, el héroe lo **escolta**: le sigue a una casilla adyacente.
+    - Si es un acólito, se convierte en un Cultista común que actúa en este turno del Hueco.
+  - **Raptar:** un monstruo puede desenmascarar sin prueba. Si raptó a un peregrino y lo lleva a las runas del ábside (`R`), el peregrino queda **sacrificado**.
+  - Un peregrino escoltado sale por `Z`.
+- **Victoria:** el tramo termina cuando no quedan fichas.
+  - **H:** han salvado 3 o más peregrinos.
+  - **HU:** en cualquier otro caso.
+- **Arrastre:**
+  - Por cada peregrino sacrificado, Seradyn empieza con 1 Cultista más.
+  - Por cada peregrino salvado, un héroe empieza Bendecido.
+
+```mapa I2-T1 La Nave de los Penitentes
+######################
+#ZEE#..P....P....#RRR#
+#.EE#............#RgR#
+#...D..o..o...o..D.RR#
+#.2.#............#..3#
+#####.P..P..P..P.#####
+#...#............#...#
+#.3.D..o..o..o...D.4.#
+#...#.P..g...P...#...#
+##D##............##D##
+#*l.........2.......l#
+######################
+```
+
+**Tramo 2: El Ábside.** Existe (`sanctum.ts`). Plantillas P10 y P5.
+
+- **Monstruos:** Seradyn como heraldo y Cultistas.
+- **Reglas especiales:**
+  - **Rito:** al empezar cada turno del Hueco, si hay un Cultista sobre un círculo rúnico, el reloj avanza 1.
+- **Victoria:**
+  - **H:** derrotar a Seradyn.
+  - **HU:** el reloj llega a 6.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: la reliquia *Lámpara del Coro*.
+  - Si gana el Hueco: *Velo de Seradyn*.
+
+### I-3 — El Bosque de Ceniza Fría (Acto I, nueva)
+
+**Tramo 1: El Camino del Carro.** Plantillas P4, P1 y P11.
+
+- **Monstruos:**
+  - fijo: Sabueso de Ceniza;
+  - libre: 2 grupos de rasgo Bosque o Ceniza.
+- **Preparación:** el Carro (`n`) al oeste del camino y los grupos en `g` y `l`.
+- **Reglas especiales:**
+  - **Avance del Carro:** al final de la ronda, avanza 1 casilla por el camino si no hay ningún monstruo adyacente.
+  - **Ataques al Carro:** los monstruos lo pueden atacar. Tira defensa Acero.
+- **Refuerzos:** al empezar el turno del Hueco, 1 monstruo en `r`.
+- **Victoria:**
+  - **H:** el Carro llega a la salida (`Z`).
+  - **HU:** el Carro queda destruido.
+- **Arrastre:** si el Carro llega, los héroes empiezan el tramo 2 con 2 *Odres de aceite* (botín: el siguiente ataque contra una raíz hace +2♥). Si no llega, cada héroe empieza con 1 de fatiga.
+
+```mapa I3-T1 El Camino del Carro
+######################
+#..,,..P.....,,..P.,.#
+#..2.....l......,..4.#
+#.P...,,.....P.......#
+#EE.....,.......l....#
+#nE=================Z#
+#EE..................#
+#...P..,,....g...P...#
+#.,......3.....,,....#
+#..*..P........P..*.r#
+######################
+```
+
+**Tramo 2: El Árbol Hueco.** Plantillas P9, P10 y P8.
+
+- **Monstruos:** Morvane como heraldo (grande 1×2 en este tramo), Cuervo de Brasa y 1 grupo libre de rasgo Bosque.
+- **Preparación:** 3 raíces (`o`) con 6 Vida, más 2 por héroe.
+- **Reglas especiales:**
+  - Las raíces se atacan sin tirar defensa.
+  - *Savia* de Morvane cura una raíz.
+  - **Maleza:** al final de cada turno del Hueco, una casilla de suelo adyacente a una raíz pasa a ser maleza (`,`).
+- **Victoria:**
+  - **H:** destruir las 3 raíces. Morvane huye y vuelve en el Acto II.
+  - **HU:** pasan 8 rondas.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: 50 de oro por héroe.
+  - Si gana el Hueco: 1 XP más para el Hueco.
+
+```mapa I3-T2 El Árbol Hueco
+####################
+#..,,....RR....,,..#
+#.o....,.RR.,....o.#
+#.....P..hh..P.....#
+#..,....TTTT....,..#
+#.......TTTT.......#
+#.l..2..TTTT..3..l.#
+#.......,..,.......#
+#...P....o.....P...#
+#..,,..........,,..#
+#....4.......*.....#
+#.......EEEE.......#
+####################
+```
+
+### INT-A — La Bóveda del Relicario (Interludio, héroes ≥2)
+
+**Tramo único.** Plantillas P2, P7 y P11.
+
+- **Monstruos:** Ilvar como heraldo y 2 grupos libres de rasgo Cripta o Vacío.
+- **Preparación:**
+  - el Ascua (`o`) en el centro de la bóveda;
+  - Ilvar en `h`;
+  - los héroes en el vestíbulo.
+- **Reglas especiales:**
+  - El Ascua la pueden coger Ilvar o cualquier héroe. Quien la lleva sufre 1 de fatiga al empezar su turno.
+  - **Palancas:** las palancas de muro (`L`) abren y cierran las puertas de la fila de abajo, que empiezan cerradas. Ilvar las ignora.
+  - **Ficha única:** la ficha `*` es un *Sello de paso* que permite salir por `Z` sin gastar movimiento.
+- **Victoria:**
+  - **H:** un héroe sale por cualquier `Z` con el Ascua.
+  - **HU:** Ilvar sale con ella.
+- **Arrastre a los Finales:** quien tenga el Ascua empieza el Final con ventaja (FIN-A §T2).
+- **Recompensa:** la reliquia *Ascua Primera* para el ganador. Tiene una cara para cada bando.
+
+```mapa INT-A La Bóveda del Relicario
+######################
+#...#.....RR.....#...#
+#.2.D....RoRR....D.3.#
+#...#.....RR.....#...#
+##L##............##L##
+#...#..P......P..#...#
+#.h.D..............D.#
+#...#..P..EE..P..#...#
+#.4.#.....EE.....#.*.#
+###D###..g..g..###D###
+#.....D..........D...#
+#.,,..#..r....r..#..Z#
+#Z....#....2.....#..Z#
+######################
+```
+
+### INT-B — La Brecha de Brasal (Interludio, Hueco ≥2)
+
+**Tramo único.** Plantillas P6, P1 y P5.
+
+- **Monstruos:** Ilvar como heraldo y 3 grupos libres, uno por fisura.
+- **Preparación:**
+  - 3 fisuras (`R` con `r`) al norte;
+  - la puerta de la ciudad (`Z`) al sur;
+  - los héroes en la plaza.
+- **Reglas especiales:**
+  - **Cerrar una fisura:** acción con prueba de Fuerza, Saber o Instinto. Al preparar el tramo se asigna en secreto un atributo distinto a cada fisura, y solo vale ese.
+  - Cada fallo revela qué atributo **no** es.
+  - Una fisura cerrada ya no trae refuerzos.
+- **Refuerzos:** al empezar el turno del Hueco, 1 monstruo en cada fisura abierta.
+- **Victoria:**
+  - **H:** cerrar las 3 fisuras.
+  - **HU:** 5 monstruos salen por la puerta de la ciudad, o pasan 10 rondas.
+- **Recompensa:** la reliquia *Ascua Primera* para el ganador.
+
+```mapa INT-B La Brecha de Brasal
+######################
+#..Rr.....RRr.....Rr.#
+#..RR......R......RR.#
+#.,...P........P...,.#
+#....................#
+###D####.EEEE.####D###
+#..2#............#.3.#
+#...D....P....P...D..#
+#####..............###
+#.4......l....l.....*#
+#..,,..P.......P..,,.#
+#........ZZZZ........#
+######################
+```
+
+### II-1a — Las Minas del Lingote (Acto II, si los héroes ganaron I-1)
+
+**Tramo 1: Las Galerías.** Plantillas P7, P8 y P11.
+
+- **Monstruos:** Escoria Viva y 1 grupo libre de rasgo Forja.
+- **PNJ:** Tavia, en `n`.
+- **Reglas especiales:**
+  - **Ficha única:** la ficha `*` es el *Plano de vetas*.
+  - **Derrumbe:** al final de cada turno del Hueco, se pone un escombro en una casilla de galería sin figuras, elegida por la IA. El reloj avanza 1.
+- **Victoria:**
+  - **H:** un héroe sale por `Z` con el Plano.
+  - **HU:** el reloj llega a 10.
+- **Arrastre:** si ganan los héroes, el tramo 2 empieza con las cargas ya junto a ellos. Si gana el Hueco, las cargas están en la sala del fondo.
+
+```mapa II1a-T1 Las Galerías
+######################
+#EE..#.....=====...2.#
+#EE..#.###.#####.###.#
+#.n..=.#*#.....#.#4#.#
+###.##.#.#####.#.#.#.#
+#.......#...g#.....#.#
+#.##.##.#.#..###.###.#
+#.#3..#...#..*...#...#
+#.#####.#######.##.#.#
+#...l...#.....#....#.#
+#.###.###.###.###.##.#
+#..*.......2....#...Z#
+######################
+```
+
+**Tramo 2: La Veta Madre.** Plantillas P2 y P5.
+
+- **Monstruos:** Ahogado y Escoria Viva. Sin heraldo.
+- **Reglas especiales:**
+  - Hay 3 cargas de pólvora (`o`) que hay que colocar en las 3 runas (`R`). Colocar una carga es una acción, estando sobre la runa.
+  - Cuando las 3 están colocadas, empieza una **cuenta de 3 rondas**.
+- **Victoria:**
+  - **H:** al acabar la cuenta, todos los héroes han salido por `Z` o están fuera de la caverna (al norte de la puerta).
+  - **HU:** un héroe sigue dentro, o pasan 12 rondas sin colocar las cargas.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: 50 de oro por héroe y el objeto *Pico de Tavia*.
+  - Si gana el Hueco: 1 XP más para el Hueco.
+
+```mapa II1a-T2 La Veta Madre
+####################
+#Z..o.o.o..#.......#
+#EE........D...P...#
+#EE....,,..#..R....#
+###D########.......#
+#......P.....,,.r..#
+#..R...........4...#
+#......,,...P......#
+#.2...g......R..g..#
+#..........,,......#
+#....P.........3...#
+#.r.......*.....r..#
+####################
+```
+
+### II-1b — La Fundición Desatada (Acto II, si el Hueco ganó I-1)
+
+**Tramo 1: El Canal de Colada.** Plantillas P8 y P6.
+
+- **Monstruos:** Escoria Viva, Carcelero de Cadenas y 1 grupo libre.
+- **Reglas especiales:**
+  - **Avance de la lava:** al final de cada turno del Hueco, la lava (`%`) avanza 1 columna hacia el este, por las casillas de suelo de su fila y de las adyacentes.
+  - **Compuertas:** cada palanca (`L`) es una compuerta. Accionarla, con prueba de Fuerza, detiene la lava de su lado.
+- **Victoria:**
+  - **H:** las 3 compuertas accionadas, o todos los héroes en `Z`.
+  - **HU:** pasan 8 rondas.
+- **Arrastre:** por cada compuerta sin accionar, el tramo 2 empieza con 1 casilla de lava más alrededor del crisol.
+
+```mapa II1b-T1 El Canal de Colada
+######################
+#EE.....#L####L####..#
+#EE..2..#..........D.#
+#.......D..g..3....#.#
+#%%%%%%%%%%==%%%%%%%.#
+#%%%%%%%%%%==%%%%%%%.#
+#.......D..........#.#
+#.4..l..#..,,...*..D.#
+#.......#L####.....#Z#
+######################
+```
+
+**Tramo 2: El Crisol.** Plantillas P10 y P9.
+
+- **Monstruos:** Brannoc (Acto II) como heraldo y Escoria Viva.
+- **Reglas especiales:**
+  - El **Crisol** (`o`, 2×2) tiene 10 Vida, más 3 por héroe.
+  - **Colada:** cada vez que Brannoc está adyacente al Crisol al empezar su activación, el Crisol vierte. Las casillas en línea recta desde el Crisol hasta el muro pasan a ser lava hasta el final de la ronda siguiente.
+- **Victoria:**
+  - **H:** destruir el Crisol o derrotar a Brannoc.
+  - **HU:** pasan 10 rondas.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: la reliquia *Yunque de Bolsillo*.
+  - Si gana el Hueco: la reliquia *Corazón de Escoria*.
+
+```mapa II1b-T2 El Crisol
+####################
+#.......r..r.......#
+#..%%%%%%=%%%%%%%..#
+#..%............%..#
+#..%..P......P..%..#
+#..=.....oo.....=..#
+#..%.....oo..h..%..#
+#..%..P......P..%..#
+#..%............%..#
+#..%%%%%%=%%%%%%%..#
+#.2......EE......3.#
+#..4.....EE.....*..#
+####################
+```
+
+### II-2a — El Scriptorium Sumergido (Acto II, si los héroes ganaron I-2)
+
+**Tramo 1: Los Archivos.** Plantillas P7, P8 y P3.
+
+- **Monstruos:** Ahogado y 1 grupo libre de rasgo Agua o Vacío.
+- **Reglas especiales:**
+  - **Libros:** las 3 fichas `*` son los *Tomos del Eco*.
+  - **Esclusas:** al accionar cualquier palanca (`L`), el ala inundada se vacía (su agua `~` pasa a ser suelo) o se vuelve a inundar.
+  - Dos de los tomos están en esa ala.
+  - Buscar en agua cuesta 1 de fatiga.
+  - **Reflujo:** al final de cada turno del Hueco, si el ala está vacía, se vuelve a inundar con una tirada: 1 Carmesí sin ♥.
+- **Victoria:**
+  - **H:** encontrar los 3 tomos.
+  - **HU:** pasan 9 rondas.
+- **Arrastre:** cada tomo encontrado revela 1 espejo falso en el tramo 2.
+
+```mapa II2a-T1 Los Archivos
+######################
+#EE.#~~~~~~#......#..#
+#EE.D~~*~~~D..2...D.*#
+#...#~~~~~~#......#..#
+#.#.#~#~~#~#.#..#.#..#
+#...L~~~~~~L......L..#
+#.#.#~#~~#~#.#..#.#..#
+#.3.#~~~~~~#..g...#.4#
+#...D~~~~~~D......D..#
+#.l.#~~*~~~#......#..#
+######################
+```
+
+**Tramo 2: La Cámara del Eco.** Plantillas P3 y P9.
+
+- **Monstruos:** Seradyn (Acto II, como *Eco*) como heraldo y Cultistas.
+- **Reglas especiales:**
+  - Hay 3 espejos (`o`) con 5 Vida. Solo uno guarda a la Seradyn verdadera.
+  - Mientras su espejo exista, Seradyn **no recibe daño**.
+  - Los espejos falsos revelados por el tramo 1 ya están rotos.
+- **Victoria:**
+  - **H:** derrotar a Seradyn.
+  - **HU:** pasan 10 rondas.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: la reliquia *Espejo Velado*.
+  - Si gana el Hueco: *Velo de Seradyn*, si no lo tenía ya.
+
+```mapa II2a-T2 La Cámara del Eco
+####################
+#...,....o.....,...#
+#..P.....RR.....P..#
+#.......RRRR.......#
+#.o....RRhRR.....o.#
+#.......RRRR.......#
+#..P.....RR.....P..#
+#..2............3..#
+#....l........l....#
+#.4......EE......*.#
+#........EE........#
+####################
+```
+
+### II-2b — La Procesión de los Huecos (Acto II, si el Hueco ganó I-2)
+
+**Tramo 1: La Calzada.** Plantillas P1, P9 y P11.
+
+- **Monstruos:** Cultista Ceniciento, Guardia Hueco y 1 grupo libre.
+- **Reglas especiales:**
+  - El **Palanquín** (`o`) avanza 2 casillas por el camino al final de cada turno del Hueco, si tiene al menos un monstruo adyacente.
+  - Tiene 8 Vida, más 3 por héroe, y se ataca sin tirar defensa.
+- **Victoria:**
+  - **H:** destruir el Palanquín.
+  - **HU:** el Palanquín sale por `Z`.
+- **Arrastre:** si sale, Seradyn empieza el tramo 2 con Escudado 4.
+
+```mapa II2b-T1 La Calzada
+########################
+#..,..P...,,....P..,...#
+#.2.....l.......l....3.#
+#g.....................#
+#o====================Z#
+#g.....................#
+#...P....,,...P....,,..#
+#.4..EE....*.....EE..r.#
+#....EE..........EE....#
+########################
+```
+
+**Tramo 2: La Fosa de los Votos.** Plantillas P4 y P10.
+
+- **Monstruos:** Seradyn como heraldo, Carcelero de Cadenas y 1 grupo libre.
+- **Reglas especiales:**
+  - Hay 4 prisioneros (`n`) encadenados al borde de los fosos (`_`).
+  - **Liberar a un prisionero:** acción desde una casilla adyacente, con prueba de Fuerza. Después se escolta como en I-2.
+  - Los ✦ del Carcelero pueden *Atraer* a un héroe a un foso.
+- **Victoria:**
+  - **H:** sacar 2 prisioneros por `Z`.
+  - **HU:** mueren 2 prisioneros, o pasan 10 rondas.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: 50 de oro por héroe.
+  - Si gana el Hueco: 1 XP más para el Hueco.
+
+```mapa II2b-T2 La Fosa de los Votos
+####################
+#EE......,......._.#
+#EE..__.....__..._.#
+#....n_..P..n_.....#
+#...........__.....#
+#..2...h........3..#
+#.__.......P....__.#
+#.n_..l.........n_.#
+#...........l......#
+#.4.....__.......*.#
+#Z......__.........#
+####################
+```
+
+### II-3a — La Torre del Vigía (Acto II, si los héroes ganaron I-3)
+
+**Tramo 1: La Escalera Exterior.** Plantillas P1 y P8.
+
+- **Monstruos:** Cuervo de Brasa y Sabueso de Ceniza.
+- **Reglas especiales:**
+  - **Viento:** al empezar cada ronda, cada héroe junto a un foso (`_`) hace una prueba de Instinto. Si falla, cae al foso.
+  - Los Cuervos ignoran los fosos.
+- **Victoria:**
+  - **H:** todos los héroes en pie llegan a `Z`, arriba.
+  - **HU:** pasan 9 rondas.
+- **Arrastre:** si el Hueco gana, en el tramo 2 cada héroe pierde su primer turno.
+
+```mapa II3a-T1 La Escalera Exterior
+################
+#____ZZZZ______#
+#_.....,,.....,#
+#_..P......P.._#
+#_.2.......l.._#
+#__....__....._#
+#_..,.....,..._#
+#_......3....__#
+#__..P.....P.._#
+#_....l.......4#
+#_.....__....._#
+#_..*......,.._#
+#__...EEEE...__#
+#_....EEEE...._#
+################
+```
+
+**Tramo 2: La Linterna.** Plantillas P5 y P9.
+
+- **Monstruos:** Cuervo de Brasa y 2 grupos libres de rasgo Bosque o Ceniza.
+- **PNJ:** Ennis (`n`) junto a la gran linterna.
+- **Reglas especiales:**
+  - Hay 3 odres de aceite (`o`). Llevar uno a Ennis es una acción adyacente y alarga la luz: el reloj retrocede 1.
+- **Refuerzos:** al empezar el turno del Hueco, 1 monstruo en cada `r`.
+- **Victoria:**
+  - **H:** sobrevivir hasta que el reloj, que empieza en 8 y baja 1 por ronda, llegue a 0.
+  - **HU:** Ennis cae.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: la reliquia *Ojo de la Vigía*.
+  - Si gana el Hueco: *Pluma de Ceniza*.
+
+```mapa II3a-T2 La Linterna
+##################
+#r......o.......r#
+#..P..........P..#
+#.......RR.......#
+#.o....RnRR....o.#
+#.......RR.......#
+#..2..........3..#
+#....P......P....#
+#.4.....EE.....*.#
+#.......EE.......#
+#r..............r#
+##################
+```
+
+### II-3b — El Puente de Raíces (Acto II, si el Hueco ganó I-3)
+
+**Tramo 1: El Barranco.** Plantillas P8, P9 y P1.
+
+- **Monstruos:** Morvane, en `h`, solo hace crecer raíces y no ataca en este tramo. Además, Sabueso de Ceniza y 1 grupo libre.
+- **Reglas especiales:**
+  - **Raíces:** al final de cada turno del Hueco aparece una raíz (`o`, 4 Vida) en la siguiente casilla libre del puente (`=`), de este a oeste.
+  - Una raíz bloquea el paso.
+- **Victoria:**
+  - **H:** todos los héroes cruzan a `Z`.
+  - **HU:** el puente queda bloqueado entero, o pasan 9 rondas.
+- **Arrastre:** cada raíz que quede en pie da 2 de Vida a Morvane en el tramo 2.
+
+```mapa II3b-T1 El Barranco
+######################
+#EE.....____......P..#
+#EE..,..____..,....h.#
+#.......____.........#
+#..2....____...l..3..#
+#....P.======.......Z#
+#.......____......P.Z#
+#..l....____.........#
+#.4.,...____...*.....#
+######################
+```
+
+**Tramo 2: El Corazón de Savia.** Plantillas P10 y P9.
+
+- **Monstruos:** Morvane (grande 2×2, inmóvil) como heraldo y Cuervo de Brasa.
+- **Reglas especiales:**
+  - Hay 3 corazones (`o`) con 5 Vida.
+  - Morvane solo recibe daño cuando no queda ningún corazón.
+  - Al empezar cada turno del Hueco, un corazón destruido vuelve con 3 Vida si hay un monstruo adyacente.
+- **Victoria:**
+  - **H:** derrotar a Morvane.
+  - **HU:** pasan 10 rondas.
+- **Recompensa:** 1 XP para todos.
+  - Si ganan los héroes: la reliquia *Semilla de Fresno Blanco*.
+  - Si gana el Hueco: *Hoz de Morvane*.
+
+```mapa II3b-T2 El Corazón de Savia
+####################
+#..,.....o.....,...#
+#.P...............P#
+#......,..hh..,....#
+#.o.......hh.....o.#
+#......,......,....#
+#..l...........l...#
+#.2..P.......P...3.#
+#..................#
+#.4......EE......*.#
+#........EE........#
+####################
+```
+
+### FIN-A — El Último Fuego (Final, héroes ≥2)
+
+**Tramo 1: El Descenso.** Plantillas P6 y P12.
+
+- **Monstruos:** Ilvar como heraldo, si lo tiene el Hueco, y 3 grupos libres.
+- **Reglas especiales:**
+  - Los 3 sellos (`O`) abren la reja (`G`). Avivar un sello es una acción con prueba de Voluntad.
+  - **Puertas que se abren al entrar:** la primera vez que se abre cada puerta, aparece un grupo libre en la sala del otro lado.
+- **Victoria:**
+  - **H:** todos los héroes cruzan la reja hasta `Z`.
+  - **HU:** pasan 10 rondas.
+- **Arrastre:** si ganan los héroes, el tramo 2 empieza con la Boca a mitad de Vida.
+
+```mapa FIN-A-T1 El Descenso
+######################
+#EE.#.....O....#.....#
+#EE.D..........D..O..#
+#...#..P....P..#.....#
+#.2.#..........#..3..#
+##D####D####D###D#####
+#.....#......#.......#
+#..O..D..l...D...l...#
+#.....#......#.......#
+#####G############D###
+#ZZ.....r....,....4.*#
+######################
+```
+
+**Tramo 2: El Altar del Ascua.** Plantillas P2, P5 y P10.
+
+- **Monstruos:** la Boca del Hueco como heraldo (grande 2×2) y 2 grupos libres.
+- **Preparación:** si los héroes tienen el Ascua, la lleva un héroe en `E`. Si la tiene el Hueco, el Ascua (`o`) está junto a la Boca.
+- **Reglas especiales:**
+  - **Re-sellar:** un héroe con el Ascua sobre el altar (`R`) puede colocarla con una acción. Después, el altar tiene que estar ocupado por un héroe al final de **2 rondas seguidas**.
+- **Victoria:**
+  - **H:** el Ascua queda re-sellada, o derrotar a la Boca.
+  - **HU:** pasan 12 rondas.
+- **Recompensa:** el ganador de la campaña.
+
+```mapa FIN-A-T2 El Altar del Ascua
+####################
+#r.......o........r#
+#..P...........P...#
+#........hh........#
+#.......,hh,.......#
+#..................#
+#.l.....RRR.....l..#
+#.......RRR........#
+#.......RRR........#
+#..2............3..#
+#..P...........P...#
+#.4......EE......*.#
+#........EE........#
+####################
+```
+
+### FIN-B — El Trono Vacío (Final, Hueco ≥2)
+
+**Tramo 1: La Ciudad Cenicienta.** Plantillas P4, P8 y P5.
+
+- **Monstruos:** Sabueso de Ceniza, Guardia Hueco y 2 grupos libres.
+- **Reglas especiales:**
+  - Hay 5 vecinos (`n`) que llevar a `Z`.
+  - **Fuego:** al final de cada turno del Hueco, una casilla de suelo junto a lava (`%`) pasa a ser lava (las casas arden).
+- **Victoria:**
+  - **H:** 3 vecinos salen.
+  - **HU:** 3 vecinos caen, o pasan 9 rondas.
+- **Arrastre:** cada vecino salvado da 1 *Odre de agua* a los héroes (botín: apaga Ardiendo y cura 2).
+
+```mapa FIN-B-T1 La Ciudad Cenicienta
+########################
+#EE.#...%..#.n...#...n.#
+#EE.D......D.....D.....#
+#...#..n...#..%..#.....#
+#####..........,......##
+#...........P..........#
+#..2....l.......l....3.#
+####D###.%....####D#####
+#.n.#......n.....#.....#
+#...D....P.......D..4..#
+#*..#.......%....#....Z#
+########################
+```
+
+**Tramo 2: El Trono.** Plantillas P10 y P5.
+
+- **Monstruos:** la Boca del Hueco en el trono como heraldo y Varkhul (Acto II) como segundo heraldo (`v`).
+- **Reglas especiales:**
+  - Mientras Varkhul viva, la Boca tiene Escudado 3, que se renueva al empezar cada ronda.
+  - El trono (`K`) es un objetivo con 10 Vida que se ataca desde una casilla adyacente. Mientras esté en pie, la Boca cura 2 al empezar su activación.
+- **Victoria:**
+  - **H:** derrotar a la Boca.
+  - **HU:** pasan 12 rondas.
+- **Recompensa:** el ganador de la campaña.
+
+```mapa FIN-B-T2 El Trono
+####################
+#r......KKKK......r#
+#..F....hh.......F.#
+#.......hh.........#
+#..P............P..#
+#......v...........#
+#.l..............l.#
+#..2....,..,....3..#
+#..P............P..#
+#.4......EE......*.#
+#........EE........#
+####################
+```
+
+## 7. Dirección de arte por región
+
+Todo sigue la idea de [DIRECCION-VISUAL.md](DIRECCION-VISUAL.md): un diorama de mesa en una habitación a oscuras, miniaturas pintadas sobre peanas, luz de luna y fuego.
+
+**Lo que se mantiene igual en todas las regiones:**
+- la paleta de la interfaz;
+- el tonemapping ACES;
+- el pool fijo de luces dinámicas.
+
+**Lo que cambia por región:**
+- el **material del suelo** (variantes de `getFloorMaterial` y `getWallMaterial`);
+- el **color de la luna y de la luz de relleno**;
+- las **partículas**: `createDust`, `createEmbers` y `createGroundMist`;
+- un **kit de props**.
+
+| Región | Misiones | Paleta (3 colores) | Luz | Partículas | Props nuevos |
+|---|---|---|---|---|---|
+| Cripta | Intro | `#2a2622` piedra, `#d86a2a` brasa, `#5b8bdc` luna | Luna fría, braseros | Polvo y brasas | — |
+| Forjas y Minas | I-1, II-1a | `#3a2f28` hollín, `#c8782a` metal al rojo, `#2f4a52` agua negra | Cálida y baja, reflejos en el agua | Vapor y chispas | Raíles, vagonetas, lingotes, grúa de cadenas |
+| Fundición | II-1b | `#1e1612` escoria, `#ff7a1a` lava, `#6e1f2a` óxido | Emisiva desde la lava; la luna, casi apagada | Brasas densas y calima | Crisol 2×2, compuertas, canales |
+| Santuario y Scriptorium | I-2, II-2a | `#2b2a33` piedra lavada, `#7a5ac8` vacío, `#3f6b55` musgo | Luna violeta, velas | Motas mágicas y niebla baja | Bancos, atriles, estanterías, espejos rúnicos |
+| Calzada y Fosa | II-2b | `#24202a` pizarra, `#7a5ac8` vacío, `#c9a45c` oro gastado | Antorchas de procesión | Ceniza que cae | Palanquín, estandartes, fosos con cadenas |
+| Bosque de Ceniza Fría | I-3, II-3b | `#3b3d42` corteza gris, `#c9c4b8` ceniza-nieve, `#d99a3a` savia | Luna blanca, contraluz | Ceniza en copos y niebla | Abedules muertos, el carro, raíces vivas, tocones |
+| Torre del Vigía | II-3a | `#1b2230` noche, `#d99a3a` linterna, `#8a8f99` piedra al viento | Linterna central como luz clave; viento | Hojas y brasas arrastradas | Barandas rotas, la gran linterna, odres |
+| Relicario y Brasal | INT-A, INT-B, FIN-B | `#2a2218` madera vieja, `#e6c886` oro, `#d86a2a` fuego | Braseros y ciudad en llamas | Brasas y humo | Casas de entramado, relicario, fisuras |
+| El Altar y el Trono | FIN-A, FIN-B | `#0b0a0c` obsidiana, `#d99a3a` Ascua, `#7a5ac8` vacío | Toda la luz sale del Ascua o de la Boca | Ceniza que *sube* | Altar del Ascua, trono roto |
+
+**Reglas de lectura del tablero.** Se mantienen sobre cualquier paleta:
+- Lava, foso y agua se distinguen por su forma, no solo por el color:
+  - la **lava** tiene grietas emisivas animadas;
+  - el **foso** es un hueco con borde de piedra y un degradado a negro;
+  - el **agua** tiene reflejo y ondas.
+- **Fichas de objetivo:** discos de latón con un glifo en relieve, de un color por tipo. Siempre tienen un halo en el overlay.
+- **Salidas `Z`:** un arco de piedra con runas encendidas en el borde del mapa.
+- **Modo daltónico:** cada tipo de casilla tiene además un patrón: rayas en la lava, puntos en el foso y ondas en el agua.
+
+## 8. Modelado 3D
+
+### 8.1 Cómo se hace
+
+- **Técnica:** las figuras siguen siendo **geometría procedural** en `apps/web/src/app/render/art/miniatures.ts`, con los mismos esqueletos: `humanSpec` y `skeletonBase`, más los dos nuevos de §8.2.
+- **Conexión con el render:** todas las figuras se crean con `createMiniature(kind)` y devuelven la interfaz `Miniature`. El día que haya modelos glTF esculpidos se sustituyen figura a figura sin tocar el render (ver DIRECCION-VISUAL, *Pendiente*).
+- **Presupuesto:** cada figura nueva cabe en el mismo que las actuales: geometrías compartidas con `G()`, materiales de `paint()` reutilizados y una sola peana instanciada (ver [RENDIMIENTO.md](RENDIMIENTO.md)).
+
+### 8.2 Esqueletos nuevos
+
+- **Cuadrúpedo**, para el Sabueso: torso horizontal y cuatro patas en dos pares de articulaciones. Animación de trote cíclico.
+- **Ave**, para el Cuervo: cuerpo, dos alas articuladas en hombro y codo, y una cola. Flota a 0,4 casillas sobre la peana con un balanceo senoidal.
+- Los **grandes** (Bruto, Escoria, Morvane fundida, la Boca) usan peana alargada (1×2) o cuadrada (2×2), con la escala del cuerpo ajustada a ella.
+
+### 8.3 Fichas de figura
+
+| Kind | Esqueleto | Silueta (lo que se reconoce desde la vista isométrica) | Materiales | Animaciones propias |
+|---|---|---|---|---|
+| `ash_hound` Sabueso | Cuadrúpedo | Lomo con crestas de hueso, cabeza baja y cola rígida | Hueso `#cfc6b4`, grietas emisivas `#d86a2a` | Trote; mordisco al saltar |
+| `drowned` Ahogado | `humanSpec` encorvado | Brazos largos que arrastran algas; cabeza hundida entre los hombros | Piel `#5a6b66` húmeda (roughness 0,3), algas `#2f4a52` | Arrastre (tira hacia sí) |
+| `living_slag` Escoria Viva | Masa sin esqueleto, peana 1×2 | Bloque de escoria con forma de hombros, sin cabeza, y un núcleo visible | `obsidianEmber()` y núcleo `#ff7a1a` | Pulso del núcleo; deja un rastro (decal emisivo que se desvanece) |
+| `ember_crow` Cuervo | Ave | Alas abiertas con puntas encendidas | Pluma `#17141a`, puntas `#d99a3a` | Planeo; picado |
+| `chain_warden` Carcelero | `humanSpec` alto | Yelmo de cubo y una cadena larga en espiral alrededor del brazo | Hierro `#4a4a50` metalness 0,8, cuero `#3a2f28` | Latigazo de cadena (reutiliza el *chain lash* de Brannoc) |
+| `morvane` | `humanSpec` alto; versión 2×2 fundida en tronco | Hoz enorme, capucha de corteza y raíces en lugar de pies | Corteza `#3b3d42`, savia `#d99a3a` emisiva | Siega; en la versión 2×2, las raíces se retuercen |
+| `ilvar` | `humanSpec` | Armadura de guardián con la mitad dorada y la otra mitad vacía (hueca, oscura por dentro) | Oro `#c9a45c`, vacío `#0b0a0c` con borde `#7a5ac8` | Paso fantasmal al atravesar puertas (fundido de opacidad) |
+| `hollow_maw` La Boca del Hueco | Masa, peana 2×2 | Anillo de dientes de obsidiana alrededor de un pozo de vacío, con brazos de ceniza | Obsidiana, vacío con partículas que *suben* | Respiración (el anillo se abre y se cierra); *Vaciar* (onda en el suelo) |
+| PNJ (`npc_*`) | `humanSpec` con ropa civil | Herramienta o farol en la mano que dice su oficio | Telas apagadas; peana de borde verde `#3f6b55` | Animación de las figuras actuales |
+| Carro de Brasal | Prop móvil 1×2 | Carro de dos ruedas con lona y faroles | Madera `#2a2218`, lona `#8a8f99` | Ruedas que giran al avanzar |
+
+### 8.4 Variantes
+
+- **Capitanes:**
+  - la misma figura a 1,15 de escala;
+  - un borde rojo en la peana `#6e1f2a`;
+  - un aura de brasas pequeña (reutiliza `createEmbers` con 6 partículas).
+- **Clases de los héroes:** cada héroe cambia solo el **equipo**, que se monta en las articulaciones de la mano y la espalda. El cuerpo es el mismo.
+  - Kael: Baluarte (espada y escudo) o Verdugo (hacha a dos manos).
+  - Sylra: Saeta (arco largo) o Rastreadora (dagas gemelas).
+  - Eldric: Piromante (bastón de ascuas) o Criomante (vara de escarcha).
+  - Maelis: Custodia (maza y relicario) o Penitente (martillo).
+- **Fichas 3D:**
+  - **objetivo:** disco de latón con glifo extruido;
+  - **búsqueda:** disco de piedra con el número;
+  - **ficha única:** disco con borde dorado;
+  - **raíces y espejos:** props con barra de Vida, como un monstruo;
+  - **lingotes, odres y pólvora:** cuando una figura los lleva, van montados en su mano.
+
+### 8.5 Props nuevos
+
+Se añaden como casos de `createProp`:
+- **Grandes:** `crucible` (2×2), `cart`, `palanquin`, `lantern_great`, `mirror_rune`.
+- **De escenario:** `root`, `rail`, `minecart`, `sluice_gate`, `bookshelf`, `pew`, `banner`, `timber_house`.
+- **De borde:** `pit_edge`, `exit_arch`.
+- **Casillas:** `lava` (variante emisiva de `getWaterFloorMaterial` con la textura de grietas de `emberCrackTexture`) y `pit` (hueco con degradado a negro).
+
+## 9. Implementación
+
+| Pieza | Hito |
+|---|---|
+| Signos nuevos en `map.ts`: `_`, `%`, `Z`, `E`, `2`, `3`, `4`, `*`, `o`, `n`, `g`, `l`, `h`, `v`, `r`. Mapas de tamaño variable (hasta 24×18). | 03 |
+| `MapDef` con plantillas, reloj, arrastre y PNJ. `validateMapDef` deja de exigir *explore / seals / boss* y valida según la misión. | 04 |
+| I-1, I-2 e I-3 (Acto I completo) e Interludios. Grupos nuevos: Sabueso, Ahogado, Cuervo. Heraldos: Morvane, Ilvar. | 04 |
+| Acto II, Finales, Escoria, Carcelero y la Boca. Regiones de arte y props restantes. | 05 |
+
+**Comprobación de los mapas.** `node tools/check-mission-maps.mjs` lee los bloques ` ```mapa ` de este documento y comprueba en cada uno:
+- que es rectangular, con borde de muro y signos de la leyenda;
+- que tiene al menos 4 casillas de inicio;
+- que hay al menos una ficha `2`;
+- que todas las casillas transitables se alcanzan desde el inicio, contando las puertas como abiertas.
+
+También lista lo que contiene cada mapa, para cuadrarlo con el texto de la misión.
