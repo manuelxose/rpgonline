@@ -24,4 +24,4 @@ Orden acordado: primero casillas, mapas y personajes; después, el resto del roa
 | M03B-18 | HUD, inventario y campaña | IMPLEMENTED |
 | M03B-19 | Audio e inmersión | IMPLEMENTED |
 | M03B-20 | Rendimiento y preajustes | PARTIAL |
-| M03B-21 | QA visual final | PENDING |
+| M03B-21 | QA visual final | PARTIAL |

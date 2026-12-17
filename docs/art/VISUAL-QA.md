@@ -38,4 +38,10 @@ Se revisaron 1024×768, 1280×720, 900×600 y 768×1024 en vertical. En ningún 
 
 En 768×1024 en vertical, el pergamino se escala por anchura y deja la letra de las cartas y los botones de turno muy pequeños: unos 8 px de texto y unos 25 px de alto de botón. Es la capa de interfaz, en edición paralela, así que queda anotado.
 
+### Equipo y siluetas (estudio, hojas de ángulos)
+
+Se revisaron Kael, Sylra, Eldric, Maelis, Varkhul, Brannoc y Seradyn de frente, en primer plano, de espaldas y a distancia de mesa. No hay cruces visibles del equipo con las capas ni las hombreras: la capa cae detrás de las hombreras, y espadas, bastones y el martillo no la atraviesan.
+
+Hallazgo: los tres jefes GLB reutilizan piezas reconocibles de los héroes. Seradyn es Maelis en violeta, con el mismo halo solar, el mismo bastón y la misma trenza. Varkhul lleva el escudo del león y el sol de Kael, y el yelmo de Brannoc comparte forma con el de Kael. A distancia de mesa se leen como recoloreados y no como figuras propias. Además, no coinciden con la descripción de la biblia de arte: Seradyn debería tener capucha abierta y rostro vacío. Los modelos GLB vienen de la otra edición (scripts `character_*`), así que queda anotado para decidir quién lo corrige.
+
 Pendiente: valoración artística independiente.
