@@ -27,7 +27,7 @@ Para regenerar una familia, ejecutar solo el comando correspondiente antes de ac
 - `node art/scripts/illustrations.mjs` usa FFmpeg con soporte WebP.
 - `python art/scripts/citadel_motion.py` recorta la portada (NumPy y Pillow). Con `--preview carpeta` guarda las máscaras para revisarlas. Hay que volver a trazar los contornos si cambia `citadel.webp`.
 - `python art/scripts/theme_music.py` compone y mezcla el tema de la portada en unos dos minutos (NumPy, Numba y FFmpeg).
-- `python -B art/scripts/characters.py` usa Blender 4.5 mediante bpy y NumPy. Se puede añadir un nombre de modelo como `sylra`. Con ese mismo intérprete, `python -B art/scripts/character_import.py --save` comprueba la importación y guarda las escenas editables.
+- `pnpm blender art/scripts/characters.py` ejecuta el generador dentro de Blender 5.3 sin interfaz (`tools/blender.mjs`). Se puede añadir un nombre de modelo como `sylra`. `pnpm blender art/scripts/character_import.py --save` comprueba la importación y guarda las escenas editables. Ver la skill `.agents/skills/ashes-art-pipeline`.
 
 ## Estudio
 

@@ -10,7 +10,8 @@
     "start": "pnpm --filter @aoth/game-server start",
     "test": "pnpm -r run test",
     "test:e2e": "playwright test",
-    "simulate": "pnpm --filter @aoth/game-core simulate"
+    "simulate": "pnpm --filter @aoth/game-core simulate",
+    "blender": "node tools/blender.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
