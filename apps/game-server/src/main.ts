@@ -34,7 +34,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   CryptRoom.store = new CampaignStore(dbPath);
   const server = createServer();
   await server.listen(port, '0.0.0.0');
-  const lan = Object.values(networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i!.address);
+  let interfaces: ReturnType<typeof networkInterfaces> = {};
+  try { interfaces = networkInterfaces(); } catch { console.warn('[aoth] No se pueden listar las interfaces LAN.'); }
+  const lan = Object.values(interfaces).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i!.address);
   console.log(`[aoth] servidor de juego en ws://localhost:${port} (LAN: ${lan.map((a) => `${a}:${port}`).join(', ') || 'n/d'})`);
   console.log(`[aoth] campañas guardadas en ${dbPath}`);
   console.log(`[aoth] depuración ${process.env.AOTH_DEBUG === '1' ? 'ACTIVADA' : 'desactivada'}${existsSync(webDist) ? ` · sirviendo cliente desde ${webDist}` : ''}`);

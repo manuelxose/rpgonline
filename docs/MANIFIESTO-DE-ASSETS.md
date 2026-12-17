@@ -29,3 +29,7 @@ El juego no carga **ningún recurso remoto**: no usa CDN ni hotlinking, y no hay
 ## Comprobación
 
 Para comprobar que no hay URLs remotas en el cliente, ejecuta `grep -rn "http" apps/web/src` y descarta `localhost`, `location` y el namespace SVG de w3.org: no queda ninguna.
+
+## Actualización del Hito 03
+
+Los archivos locales de `apps/web/public/art/` son ilustraciones originales generadas con OpenAI para este juego y convertidas a WebP. La portada es `citadel.webp`. Los archivos `hero-0.webp` a `hero-3.webp` representan en orden a Kael, Sylra, Eldric y Maelis. Los archivos `chapter-0.webp` a `chapter-2.webp` ilustran la Cripta, las Forjas y el Santuario. `limestone.webp` reúne 16 losas. Las banderas y las alfombras se dibujan en tiempo de ejecución en `heraldry.ts`. Esta lista actualiza la descripción previa de recursos exclusivamente procedurales.

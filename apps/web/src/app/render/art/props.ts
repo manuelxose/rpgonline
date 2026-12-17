@@ -131,7 +131,7 @@ function addFlames(b: Builder, parent: THREE.Object3D, y: number, scale: number,
 // ---------------------------------------------------------------- builders
 function door(opts: PropOptions): Prop {
   const b = base('door', opts);
-  const stone = getStoneMaterial(0x8c8378);
+  const stone = getStoneMaterial(0xe3c8a9);
   const wood = getWoodMaterial('dark');
   const iron = getIronMaterial();
   // frame: jambs + lintel arch
@@ -142,6 +142,14 @@ function door(opts: PropOptions): Prop {
   const keystone = mesh(box(0.14, 0.18, 0.08), stone, 0, 1.43, 0.25);
   b.root.add(keystone);
   b.root.add(mesh(box(0.86, 0.04, 0.5), stone, 0, 0.0, 0));
+  for(const z of [-1,1]){
+    for (const x of [-.435,.435]){
+      for (const y of [.13,1.05]) b.root.add(mesh(box(.21,.09,.59),getBrassMaterial(),x,y,0));
+      b.root.add(mesh(box(.047,.85,.047),getBrassMaterial(),x,.6,z*.248));
+    }
+    const boss = mesh(geo('lintel-gem',()=>new THREE.OctahedronGeometry(.088)),emissiveMat(0xff982f,.82),0,1.32,z*.275);
+    boss.scale.y=1.45;b.root.add(boss);
+  }
   // hinged panel
   const pivot = new THREE.Group();
   pivot.position.set(-0.37, 0, 0);
@@ -159,7 +167,9 @@ function door(opts: PropOptions): Prop {
   for (const y of [0.25, 0.85]) panel.add(mesh(box(0.76, 0.06, 0.09), iron, 0, y, 0));
   for (const y of [0.25, 0.85]) for (const x of [-0.3, -0.1, 0.1, 0.3]) panel.add(mesh(geo('stud', () => new THREE.SphereGeometry(0.018, 6, 4)), iron, x, y, 0.05));
   const handle = mesh(geo('ring', () => new THREE.TorusGeometry(0.05, 0.011, 6, 14)), iron, 0.24, 0.56, 0.07);
+  handle.material=getBrassMaterial();
   panel.add(handle);
+  const reverse=handle.clone();reverse.position.z*=-1;panel.add(reverse);
   b.setState = (s, animate) => {
     const target = s === 'open' ? -1.75 : 0;
     if (!animate) { pivot.rotation.y = target; return Promise.resolve(); }
@@ -543,7 +553,7 @@ function stairs(opts: PropOptions): Prop {
   const r = rng(opts.seed ?? 5);
   const stone = getPlainStone(0x8a8276);
   for (let i = 0; i < 3; i++) {
-    const h = 0.12 + (2 - i) * 0.0;
+    const h = 0.12;
     const step = mesh(box(0.98, h, 0.32), stone, (r() - 0.5) * 0.03, -0.06 - i * 0.09, -0.33 + i * 0.33);
     step.rotation.y = (r() - 0.5) * 0.04;
     b.root.add(step);

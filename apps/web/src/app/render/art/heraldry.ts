@@ -1,0 +1,81 @@
+import * as THREE from 'three';
+import type { GameMap } from '@aoth/game-core';
+
+/** One woven insignia per chapter. The artwork stops at the tile margins. */
+export function insignia(id: string) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d')!;
+  const forge = id === 'drowned_forges', shrine = id === 'hollow_sanctum';
+  g.translate(256,256);
+  const gold = forge ? '#ffb061' : shrine ? '#a7f5ff' : '#f1ca80';
+  const velvet = forge ? '#15414b' : shrine ? '#453367' : '#801e32';
+  g.fillStyle = velvet;
+  g.fillRect(-256,-256,512,512);
+  g.strokeStyle = gold; g.fillStyle = gold;
+  for (const [r,w] of [[244,3],[234,6],[203,2],[199,1]]) {
+    g.lineWidth=w; g.strokeRect(-r,-r,r*2,r*2);
+  }
+  for(let i=0;i<4;i++) {
+    for(let x=-216;x<=216;x+=36){
+      g.beginPath();g.moveTo(x,207);g.lineTo(x+14,218);g.lineTo(x,229);g.lineTo(x-14,218);g.closePath();g.stroke();
+      g.fillRect(x-3,215,6,6);
+    }
+    g.rotate(Math.PI/2);
+  }
+  g.lineWidth=4;
+  for (const r of [69,139,148]) {g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();}
+  const points = forge ? 12 : shrine ? 6 : 8;
+  for(let i=0;i<points;i++){
+    g.beginPath();g.moveTo(-24,70);g.lineTo(0,i%2 ? 132 : 189);g.lineTo(24,70);g.lineTo(0,98);g.closePath();g.fill();
+    g.rotate(Math.PI*2/points);
+  }
+  g.rotate(Math.PI/4);g.strokeRect(-36,-36,72,72);g.fillRect(-18,-18,36,36);
+  g.resetTransform();
+  for(let i=0;i<512;i+=2){g.fillStyle='rgba(15,6,12,.18)';g.fillRect(0,i,512,1);}
+  for(let i=0;i<18000;i++){
+    g.fillStyle=i%2?'#140e173d':'#fff4bf17';
+    g.fillRect((i*137.1)%512,(i*i*3.713)%512,3,2);
+  }
+  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  return new THREE.MeshStandardMaterial({map,roughness:.92,side:THREE.DoubleSide});
+}
+
+export function chamberArt(m: GameMap) {
+  const cloth = insignia(m.def.id);
+  const pieces: {mesh:THREE.Mesh; area:string}[]=[];
+  for(const area of m.def.areas){
+    const {x0,y0,x1,y1}=area.rect;
+    const cx=(x0+x1+1)/2,cy=(y0+y1+1)/2;
+    // Keep a full square under the crest and avoid obstacles or special terrain.
+    if(area.id===m.def.startArea){
+      const size = Math.min(2,Math.floor((y1-y0+1)/2));
+      const x=Math.floor(cx-size/2),y=Math.floor(cy-size/2);
+      if(Array.from({length:size*size},(_,i)=>m.char(x+i%size,y+Math.floor(i/size))).every(ch=>ch==='.')){
+        const crest=new THREE.Mesh(new THREE.PlaneGeometry(size-.03,size-.03).rotateX(-Math.PI/2),cloth);
+        crest.position.set(x+size/2,.003,y+size/2);
+        crest.receiveShadow=true;
+        pieces.push({mesh:crest,area:area.id});
+      }
+    }
+    // Standards at the ends of the north wall, clear of doors and sconces.
+    if(y0<1)continue;
+    for(const x of new Set([x0+1,x1-1])){
+      if(x<x0 || x>x1 || m.char(x,y0-1)!=='#' || m.def.decor.some(d=>d.x===x && d.y===y0-1))continue;
+      const panel=new THREE.PlaneGeometry(.61,.88,12,8);
+      const pos=panel.getAttribute('position');
+      for(let i=0;i<pos.count;i++){
+        const u=pos.getX(i);
+        pos.setZ(i,.019*Math.sin(u*29));
+        if(pos.getY(i)<-.43)pos.setY(i,-.53+.35*Math.abs(u));
+      }
+      panel.computeVertexNormals();
+      const mesh=new THREE.Mesh(panel,cloth);
+      mesh.position.set(x+.5,.67,y0+.035);
+      mesh.receiveShadow=true;
+      mesh.userData['north']=true;
+      pieces.push({mesh,area:area.id});
+    }
+  }
+  return { pieces,dispose(){for(const p of pieces)p.mesh.geometry.dispose();cloth.map?.dispose();cloth.dispose();} };
+}

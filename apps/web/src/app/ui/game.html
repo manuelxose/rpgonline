@@ -66,6 +66,24 @@
 
   <!-- right column -->
   <aside class="side" [attr.aria-label]="t('information')">
+    @if (plan(); as plan) {
+      <section class="atlas card" data-testid="atlas" [title]="t('mapFocus')">
+        <h3>{{ tc('map:' + map.def.id) }}</h3>
+        <svg [attr.viewBox]="plan.box" role="img" [attr.aria-label]="t('mapFocus')" (click)="locate($event)">
+          @for(c of plan.cells; track c.y*map.width+c.x) {
+            <rect [attr.x]="c.x+.035" [attr.y]="c.y+.035" width=".93" height=".93" rx=".06" [attr.fill]="c.tone"/>
+          }
+          @for(u of plan.units; track u.id) {
+            @if(u.side==='hero'){
+              <circle [attr.cx]="u.x+.5" [attr.cy]="u.y+.5" r=".4" stroke="#181217" stroke-width=".1"
+                [attr.fill]="u.id===selected()?.id ? '#fff29f' : '#8be1ff'"/>
+            } @else {
+              <path [attr.transform]="'translate('+u.x+' '+u.y+')'" d="M.5 .02 L.98 .94 H.02 Z" fill="#ff7147" stroke="#351421" stroke-width=".09"/>
+            }
+          }
+        </svg>
+      </section>
+    }
     @if (hoverInfo(); as hi) {
       @if (hi.unit; as hu) {
         <section class="card unit-card" [class.enemy]="hu.side === 'enemy'">
@@ -139,8 +157,8 @@
               <div class="tip" role="tooltip">
                 <b>{{ abilityName(row.a.id) }}</b>@if (row.a.heroic) { <i class="gold"> · {{ t('heroic') }}</i> }
                 <p>{{ tc('ability.desc:' + row.a.id) }}</p>
-                <p class="dim">{{ t('cost') }}: {{ row.a.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.a.cooldown) { · {{ t('cooldown') }}: {{ row.a.cooldown }} } </p>
-                @if (row.a.dice?.length) { <p class="dice-mini">@for (d of row.a.dice; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</p> }
+                <p class="dim">{{ t('cost') }}: {{ row.a.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('cooldown') }}: {{ row.recharge }} } </p>
+                @if (row.dice.length) { <p class="dice-mini">@for (d of row.dice; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</p> }
                 @if (row.reason) { <p class="warn">{{ row.reason }}</p> }
               </div>
             </button>
@@ -206,6 +224,10 @@
           @for (h of mine(); track h) { <button [class.on]="invUnit()?.id === h" (click)="invHero.set(h)">{{ name(unit(h)!) }}</button> }
         </nav>
         @if (invUnit(); as iu) {
+          <div class="loadout">
+            <img [src]="portraits.images()[iu.id]" alt="" />
+            <div><h2>{{name(iu)}}</h2><span>{{tc('unit.title:' + iu.defId)}}</span></div>
+          </div>
           <div class="inv-body">
             <section>
               <h3>{{ t('equipment') }}</h3>
@@ -213,7 +235,7 @@
                 <div class="slot">
                   <span class="slot-name">{{ slotName(sl) }}</span>
                   @if (item(iu.equipment[sl]); as it) {
-                    <aoth-icon [name]="itemIcon(it.id)" /><div class="it"><b>{{ tc('item:' + it.id) }}</b><small>{{ tc('item.desc:' + it.id) }}</small></div>
+                    <aoth-icon [name]="itemIcon(it.id)" /><div class="it"><span [class]="'rarity '+it.rarity">{{t(it.rarity)}}</span><b>{{ tc('item:' + it.id) }}</b><small>{{ tc('item.desc:' + it.id) }}</small></div>
                     <button class="btn small ghost" (click)="unequip(sl)">{{ t('unequip') }}</button>
                   } @else { <span class="dim">{{ t('empty') }}</span> }
                 </div>
@@ -225,8 +247,15 @@
               @for (id of iu.inventory; track $index) {
                 @if (item(id); as it) {
                   <div class="slot">
-                    <aoth-icon [name]="itemIcon(id)" /><div class="it"><b>{{ tc('item:' + it.id) }}</b><small>{{ tc('item.desc:' + it.id) }}</small></div>
-                    @if (it.kind === 'equipment') { <button class="btn small" (click)="equip(id)">{{ t('equip') }}</button> }
+                    <aoth-icon [name]="itemIcon(id)" /><div class="it"><span [class]="'rarity '+it.rarity">{{t(it.rarity)}}</span><b>{{ tc('item:' + it.id) }}</b><small>{{ tc('item.desc:' + it.id) }}</small></div>
+                    @if (it.kind === 'equipment') {
+                      <button class="btn small" (click)="equip(id)">{{ t('equip') }}</button>
+                      <div class="gear-change">{{t('gearChange')}}
+                        @for (change of compareGear(iu,id); track change.stat) {
+                          <span [class.loss]="change.delta<0">{{ t(change.stat==='maxHp' ? 'gearHealth' : change.stat) }} {{change.delta>0?'+':''}}{{change.delta}}</span>
+                        } @empty { <span>{{ t('equalGear') }}</span> }
+                      </div>
+                    }
                     @else {
                       <button class="btn small" [disabled]="!canAct() || iu.activated" (click)="useItem(id)">{{ t('use') }}</button>
                       @for (al of adjacentAllies(iu); track al.id) { <button class="btn small ghost" [disabled]="!canAct() || iu.activated" (click)="useItem(id, al.id)">→ {{ name(al) }}</button> }

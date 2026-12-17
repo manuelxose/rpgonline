@@ -1,10 +1,11 @@
+import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
 import {
   ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
   computeReach, cooldownOf, getMap, hasStatus, isCampaignComplete, movementOf, pathFromReach, reachableCells, unitDef, upgradeOptions, validateAbility,
-  defenseDiceOf, maxHpOf,
+  defenseDiceOf, maxHpOf, compareGear, abilityRange,
   type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
@@ -66,6 +67,15 @@ export class GameComponent {
   /** The dungeon being shown: follows the snapshot, so campaigns switch maps. */
   get map() { return getMap(this.view()?.mapId ?? this.session.latest()?.mapId ?? CRYPT_MAP.id); }
   readonly heroIds = HERO_IDS;
+  readonly plan = computed(() => { const s=this.view(); return s ? exploredPlan(s) : null; });
+  locate(event: MouseEvent) {
+    const svg = event.currentTarget as SVGSVGElement;
+    const screen = svg.getScreenCTM();
+    if (!screen) return;
+    const p = new DOMPoint(event.clientX,event.clientY).matrixTransform(screen.inverse());
+    const cell = this.plan()?.cells.find(c => c.x===Math.floor(p.x) && c.y===Math.floor(p.y));
+    if(cell) void this.board?.focusOn(cell);
+  }
 
   // ------------------------------------------------------------------ derived state
   readonly mine = computed(() => this.session.myHeroes(this.view()));
@@ -128,7 +138,7 @@ export class GameComponent {
       else if (u.ap < a.cost) reason = t('notEnoughAp');
       else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
       else if (!this.validTargets(a, u, s).length) reason = t('noValidTargets');
-      return { a, key: i + 1, icon: ABILITY_ICON[id] ?? 'arcane', reason, cd };
+      return { a, dice: attackDiceOf(u,a,s), recharge: cooldownOf(u,a), key: i + 1, icon: ABILITY_ICON[id] ?? 'arcane', reason, cd };
     });
   });
 
@@ -293,8 +303,9 @@ export class GameComponent {
       for (const x of Object.values(s.units)) if (!x.dead && ok({ unitId: x.id })) out.push({ unitId: x.id });
       return out;
     }
-    for (let y = Math.max(0, u.y - a.range); y <= Math.min(this.map.height - 1, u.y + a.range); y++)
-      for (let x = Math.max(0, u.x - a.range); x <= Math.min(this.map.width - 1, u.x + a.range); x++)
+    const reach=abilityRange(u,a);
+    for (let y = Math.max(0, u.y - reach); y <= Math.min(this.map.height - 1, u.y + reach); y++)
+      for (let x = Math.max(0, u.x - reach); x <= Math.min(this.map.width - 1, u.x + reach); x++)
         if (ok({ cell: { x, y } })) out.push({ cell: { x, y } });
     return out;
   }
@@ -517,6 +528,7 @@ export class GameComponent {
   readonly slots: EquipSlot[] = ['weapon', 'offhand', 'trinket'];
   slotName(s: EquipSlot) { return t(SLOT_KEYS[s]); }
   item(id: string | undefined) { return id ? ITEMS[id] : undefined; }
+  readonly compareGear = compareGear;
   itemIcon(id: string) { return ITEM_ICON[id] ?? 'bag'; }
   equip(itemId: string) { const u = this.invUnit(); if (u) this.send({ type: 'equip', heroId: u.id, itemId }); }
   unequip(slot: EquipSlot) { const u = this.invUnit(); if (u) this.send({ type: 'unequip', heroId: u.id, slot }); }
@@ -538,7 +550,10 @@ export class GameComponent {
   dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }
   dieInk(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.ink ?? '#fff'; }
   unitName(id: string) { const u = this.view()?.units[id]; return u ? this.name(u) : id; }
-  rangeText(a: AbilityDef) { return a.range === 0 ? t('rangeSelf') : a.range === 1 ? t('rangeMelee') : t('rangeSquares', { n: a.range }); }
+  rangeText(a: AbilityDef) {
+    const u = this.selected(), n = u ? abilityRange(u,a) : a.range;
+    return n === 0 ? t('rangeSelf') : n === 1 ? t('rangeMelee') : t('rangeSquares', { n });
+  }
   moveCostHint = computed(() => {
     const h = this.hover(), u = this.selected(), r = this.reach();
     if (!h || !u || !r || this.mode().kind !== 'move') return null;

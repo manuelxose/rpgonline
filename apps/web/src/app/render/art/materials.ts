@@ -8,19 +8,11 @@ function m<T extends THREE.Material>(key: string, make: () => T): T {
   return cache.get(key) as T;
 }
 
-export const getFloorMaterial = () => m('floor', () => {
-  const t = stoneFloorTextures('dry');
-  return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 1 });
-});
-export const getWaterFloorMaterial = () => m('floor-wet', () => {
-  const t = stoneFloorTextures('wet');
-  return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, roughness: 1 });
-});
 export const getWallMaterial = () => m('wall', () => {
   const t = wallTextures();
   return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.92, normalScale: new THREE.Vector2(1.2, 1.2) });
 });
-export const getWallCapMaterial = () => m('wallcap', () => new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.95 }));
+export const getWallCapMaterial = () => m('wallcap', () => new THREE.MeshStandardMaterial({ map: wallTextures().map, color: 0x8f909d, roughness: 0.91 }));
 export const getBoardEdgeMaterial = () => m('board-edge', () => {
   const t = woodTextures('dark');
   return new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: 0.7, color: 0xb59a82 });

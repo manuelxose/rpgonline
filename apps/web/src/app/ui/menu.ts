@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
-import { HEROES } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
-import { PortraitService } from '../core/portraits';
-import { t } from '../core/i18n';
+import { t, tc } from '../core/i18n';
+import { CAMPAIGN_MAPS } from '@aoth/game-core';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
 import { HowToComponent, OptionsComponent } from './panels';
 
-type Sub = 'none' | 'create' | 'join' | 'options' | 'howto';
+type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
 
 @Component({
   selector: 'aoth-menu',
@@ -17,11 +16,6 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto';
   imports: [IconComponent, OptionsComponent, HowToComponent],
   template: `
   <div class="menu-screen">
-    <div class="menu-art" aria-hidden="true">
-      @for (h of heroes; track h.id; let i = $index) {
-        @if (portraits.images()[h.id]; as src) { <img [src]="src" [style.--i]="i" alt="" /> }
-      }
-    </div>
     <div class="menu-col">
       <div class="brand">
         <div class="brand-mark"><aoth-icon name="flag" [size]="28" /></div>
@@ -30,7 +24,8 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto';
       </div>
       <nav class="menu-list" [attr.aria-label]="t('mainMenu')">
         <button class="menu-btn primary" data-testid="new-game" (click)="newGame()">{{ t('newGame') }}<small>{{ t('newGameHint') }}</small></button>
-        <button class="menu-btn" data-testid="new-campaign" (click)="newGame(true)">{{ t('newCampaign') }}<small>{{ t('newCampaignHint') }}</small></button>
+        <button class="menu-btn" data-testid="pick-map" (click)="open('atlas')">{{ t('pickMap') }}</button>
+        <button class="menu-btn" data-testid="new-campaign"  (click)="newGame(true)">{{ t('newCampaign') }}<small>{{ t('newCampaignHint') }}</small></button>
         <button class="menu-btn" data-testid="create-room" (click)="open('create')">{{ t('createRoom') }}<small>{{ t('createRoomHint') }}</small></button>
         <button class="menu-btn" data-testid="join-room" (click)="open('join')">{{ t('joinRoom') }}<small>{{ t('joinRoomHint') }}</small></button>
         <button class="menu-btn" data-testid="continue" [disabled]="!canContinue()" (click)="continueGame()">{{ t('continueGame') }}<small>{{ continueHint() }}</small></button>
@@ -41,6 +36,23 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto';
       <p class="foot">{{ t('menuFoot') }}</p>
     </div>
 
+    @if (sub() === 'atlas') {
+      <div class="scrim" (click)="open('none')"></div>
+      <section class="panel chapter-select" role="dialog" [attr.aria-label]="t('pickMap')">
+        <header><h2>{{ t('pickMap') }}</h2>
+          <button class="icon-btn" (click)="open('none')" [attr.aria-label]="t('close')"><aoth-icon name="close"/></button>
+        </header>
+        <div class="chapter-choices">
+          @for(id of maps; track id; let i = $index) {
+            <button type="button" class="chapter" [attr.data-testid]="'chapter-'+i" (click)="newGame(false,id)">
+              <img [src]="'art/chapter-'+i+'.webp'" alt=""/>
+              <span class="chapter-caption"><b>{{ tc('map:'+id) }}</b><small>{{ tc('intro:'+id) }}</small></span>
+            </button>
+          }
+        </div>
+        <p>{{t('soloMap')}} @if(session.hasLocalSave()){ {{t('saveNotice')}} }</p>
+      </section>
+    }
     @if (sub() === 'create' || sub() === 'join') {
       <div class="scrim" (click)="open('none')"></div>
       <form class="panel join" (submit)="$event.preventDefault(); submit()">
@@ -61,12 +73,12 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto';
   </div>`,
 })
 export class MenuComponent {
-  private session = inject(SessionService);
+  readonly session = inject(SessionService);
+  readonly maps = CAMPAIGN_MAPS;
+  readonly tc = tc;
   private settings = inject(SettingsService);
   private audio = inject(AudioService);
-  readonly portraits = inject(PortraitService);
   readonly t = t;
-  readonly heroes = Object.values(HEROES);
   readonly sub = signal<Sub>('none');
   readonly nick = signal(this.settings.s.nickname);
   readonly code = signal('');
@@ -76,7 +88,7 @@ export class MenuComponent {
   readonly dev = DEV;
 
   constructor() {
-    this.portraits.ensure();
+
     queueMicrotask(() => { const c = this.inviteCode(); if (c) { this.code.set(c); this.sub.set('join'); } });
   }
 
@@ -85,10 +97,10 @@ export class MenuComponent {
 
   open(s: Sub) { this.audio.unlock(); this.audio.play('click'); this.sub.set(s); }
 
-  newGame(campaign = false) {
+  newGame(campaign = false, mapId?:string) {
     this.audio.unlock();
     this.audio.play('click');
-    this.session.startLocal(campaign);
+    this.session.startLocal(campaign,undefined,mapId);
     this.go.emit('game');
   }
 
