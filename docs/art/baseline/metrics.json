@@ -1,0 +1,53 @@
+[
+  {
+    "width": 1366,
+    "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Laptop GPU (0x0000249D) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "ms": 16.533333333333335,
+    "fps": 60.48387096774193,
+    "p95": 17.5,
+    "frame": 201,
+    "calls": 736,
+    "triangles": 55802,
+    "points": 169,
+    "lines": 622,
+    "geometries": 233,
+    "textures": 23,
+    "textureBytes": 6903125.333333331,
+    "loadMs": 927.5,
+    "bytes": 25927250
+  },
+  {
+    "width": 1920,
+    "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Laptop GPU (0x0000249D) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "ms": 16.513333333345752,
+    "fps": 60.55712555506144,
+    "p95": 17.399999998509884,
+    "frame": 300,
+    "calls": 736,
+    "triangles": 55802,
+    "points": 169,
+    "lines": 622,
+    "geometries": 233,
+    "textures": 23,
+    "textureBytes": 6903125.333333331,
+    "loadMs": 927.5,
+    "bytes": 25927250
+  },
+  {
+    "width": 2560,
+    "device": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Laptop GPU (0x0000249D) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "ms": 17.63666666665425,
+    "fps": 56.70005670009662,
+    "p95": 17.799999997019768,
+    "frame": 401,
+    "calls": 736,
+    "triangles": 55802,
+    "points": 169,
+    "lines": 622,
+    "geometries": 233,
+    "textures": 23,
+    "textureBytes": 6903125.333333331,
+    "loadMs": 927.5,
+    "bytes": 25927250
+  }
+]
