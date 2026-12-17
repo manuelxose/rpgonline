@@ -31,10 +31,15 @@ test('intercambiar cartas y abrir la mochila conserva las acciones',async({page}
   const key=await stance.locator('kbd').textContent();
   await drag(page,stance,await center(final));
   await expect(final.locator('kbd')).toHaveText(key!);
-  await page.getByTestId('toggle-hand').click();
-  await expect(page.getByTestId('toggle-hand')).toHaveAttribute('aria-pressed','true');
   await page.getByTestId('act-inventory').click();
-  await expect(page.getByTestId('inventory').locator('.deck .skill')).toHaveCount(4);
+  const tray = page.getByTestId('actionbar');
+  await expect(tray.getByTestId('inventory').locator('[data-slot]')).toHaveCount(3);
+  await expect(tray.locator('[data-pack]')).toBeVisible();
+  await expect(tray.locator('.hand .act')).toHaveCount(5);
+  await expect(final.locator('kbd')).toHaveText(key!);
+  await page.keyboard.press('i');
+  await expect(tray.getByTestId('inventory')).toBeHidden();
+  await expect(final).toBeVisible();
   expect((await view(page))!.revision).toBe(before.revision);
 });
 test('el ataque final muestra el sello y sincroniza mesa y tablero',async({page})=>{
