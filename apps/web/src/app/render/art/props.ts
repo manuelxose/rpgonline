@@ -11,7 +11,7 @@ import type { CreateProp, Prop, PropKind, PropOptions } from './contracts';
 import {
   getBrassMaterial, getIronMaterial, getPlainStone, getStoneMaterial, getWoodMaterial,
 } from './materials';
-import { flameSprite, glyphTexture, paintGrain, softSprite } from './textures';
+import { flameSprite, glyphTexture, paintGrain, softSprite, wardTexture } from './textures';
 import { masonry, type Family } from './stone';
 import { bake, live } from './bake';
 import { Tweener, ease } from './tween';
@@ -605,19 +605,46 @@ function brazier(opts: PropOptions): Prop {
 
 function wallTorch(opts: PropOptions): Prop {
   const b = base('wall_torch', opts, 0.01);
-  const iron = getIronMaterial();
+  const iron = blackIron();
+  const wood = getWoodMaterial('dark');
+  const cloth = cachedMat('torchcloth', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x3b2c20, roughness: 0.95 }));
+  const pitch = cachedMat('torchpitch', () => new THREE.MeshStandardMaterial({ color: 0x1c120c, emissive: 0xff5a14, emissiveIntensity: 0.6, roughness: 0.8 }));
+  const ember = cachedMat('torchember', () => emissiveMat(0xff6a20, 2.2));
   const g = new THREE.Group();
   g.position.set(0, 0.78, 0.52);
   b.root.add(g);
-  g.add(mesh(box(0.12, 0.2, 0.03), iron, 0, 0, -0.01));
-  const arm = mesh(cyl(0.015, 0.015, 0.2, 5), iron, 0, 0.03, 0.08);
-  arm.rotation.x = Math.PI / 2 - 0.5;
-  g.add(arm);
-  g.add(mesh(geo('cup', () => new THREE.CylinderGeometry(0.06, 0.035, 0.08, 8, 1, true)), iron, 0, 0.1, 0.15));
-  const stick = mesh(cyl(0.025, 0.02, 0.3, 6), getWoodMaterial('dark'), 0, 0.16, 0.15);
-  g.add(stick);
-  addFlames(b, g, 0.3, 0.42, 3);
+  // soot blackening the wall above the flame
+  const soot = new THREE.Mesh(geo('soot', () => new THREE.PlaneGeometry(0.32, 0.6)), cachedMat('soot', () => new THREE.MeshBasicMaterial({ map: softSprite(), color: 0x000000, transparent: true, opacity: 0.6, depthWrite: false })));
+  soot.position.set(0, 0.42, -0.017);
+  g.add(soot);
+  // shield-shaped backplate with rivets and a curled finial
+  g.add(mesh(slab('torchplate', () => [new V2(-0.065, 0.06), new V2(-0.065, -0.07), new V2(0, -0.13), new V2(0.065, -0.07), new V2(0.065, 0.06), new V2(0, 0.1)], 0.015), iron, 0, 0, -0.01));
+  for (const [x, y] of [[-0.04, 0.03], [0.04, 0.03], [0, -0.09]]) g.add(mesh(geo('trivet', () => new THREE.SphereGeometry(0.009, 6, 4)), iron, x, y, 0.0));
+  put(g, mesh(geo('tcurl', () => new THREE.TorusGeometry(0.025, 0.006, 4, 10, Math.PI * 1.5)), iron, 0, 0.12, -0.005)).rotation.z = -Math.PI / 4;
+  // arm with a brace, holding a basket of iron struts
+  g.add(strut(new THREE.Vector3(0, -0.02, 0), new THREE.Vector3(0, 0.06, 0.15), 0.012, iron));
+  g.add(strut(new THREE.Vector3(0, -0.1, 0), new THREE.Vector3(0, 0.04, 0.12), 0.008, iron));
+  g.add(mesh(geo('tring', () => new THREE.TorusGeometry(0.035, 0.007, 4, 14).rotateX(Math.PI / 2)), iron, 0, 0.06, 0.15));
+  g.add(mesh(geo('tring2', () => new THREE.TorusGeometry(0.058, 0.006, 4, 16).rotateX(Math.PI / 2)), iron, 0, 0.19, 0.15));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    g.add(strut(new THREE.Vector3(Math.cos(a) * 0.035, 0.06, 0.15 + Math.sin(a) * 0.035), new THREE.Vector3(Math.cos(a) * 0.06, 0.2, 0.15 + Math.sin(a) * 0.06), 0.005, iron));
+  }
+  // the torch: shaft, cloth wrapping and a pitch-soaked head with embers
+  g.add(mesh(cyl(0.02, 0.016, 0.3, 7), wood, 0, 0.08, 0.15));
+  for (const y of [0.16, 0.19, 0.22]) g.add(mesh(geo('twrap', () => new THREE.TorusGeometry(0.024, 0.008, 4, 10).rotateX(Math.PI / 2)), cloth, 0, y, 0.15));
+  g.add(mesh(cyl(0.03, 0.026, 0.07, 8), pitch, 0, 0.255, 0.15));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    g.add(mesh(geo('tember', () => new THREE.SphereGeometry(0.008, 5, 4)), ember, Math.cos(a) * 0.024, 0.292, 0.15 + Math.sin(a) * 0.024));
+  }
+  bake(b.root);
+  const tip = new THREE.Group();
+  tip.position.set(0, 0, 0.15);
+  g.add(tip);
+  addFlames(b, tip, 0.22, 0.42, 3);
   addFlickerLight(b, 0xffa050, 6, 5.5, new THREE.Vector3(0, 1.25, 0.85), opts.quality);
+  b.onUpdate.push((_d, t) => { pitch.emissiveIntensity = 0.5 + 0.2 * Math.sin(t * 9); });
   return finish('wall_torch', b);
 }
 
@@ -954,13 +981,19 @@ function stairs(opts: PropOptions): Prop {
 
 function runeFloor(opts: PropOptions): Prop {
   const b = base('rune_floor', opts);
-  const mat = new THREE.MeshBasicMaterial({ map: glyphTexture(), color: 0x5f9bff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
-  const p = new THREE.Mesh(geo('rplane', () => new THREE.PlaneGeometry(0.7, 0.7).rotateX(-Math.PI / 2)), mat);
+  // brass inlay set into the flagstone, with the warding circle glowing inside it
+  put(b.root, mesh(geo('runeinlay', () => new THREE.TorusGeometry(0.34, 0.01, 3, 48).rotateX(Math.PI / 2)), getBrassMaterial(), 0, 0.004, 0)).scale.y = 0.4;
+  const mat = new THREE.MeshBasicMaterial({ map: wardTexture(), color: 0x5f9bff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+  const p = new THREE.Mesh(geo('rplane2', () => new THREE.PlaneGeometry(0.66, 0.66).rotateX(-Math.PI / 2)), mat);
   p.position.y = 0.012;
+  p.rotation.y = (opts.seed ?? 0) * 0.7;
   b.root.add(p);
   let active = false;
   const ph = Math.random() * 6;
-  b.onUpdate.push((_d, t) => { mat.opacity = (active ? 0.7 : 0.28) + 0.12 * Math.sin(t * 2 + ph); });
+  b.onUpdate.push((dt, t) => {
+    mat.opacity = (active ? 0.75 : 0.26) + 0.12 * Math.sin(t * 2 + ph);
+    if (active) p.rotation.y += dt * 0.3;
+  });
   b.setState = async (s) => { active = s === 'active'; };
   return finish('rune_floor', b);
 }

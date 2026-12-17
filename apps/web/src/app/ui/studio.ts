@@ -15,7 +15,7 @@ import { MOODS } from '../render/board';
 
 const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'varkhul', 'brannoc', 'seradyn'];
 const ANIMS: OneShotAnim[] = ['select', 'melee', 'heavy', 'critical', 'ranged', 'cast', 'heal', 'block', 'dodge', 'hit', 'stagger', 'knockback', 'interact', 'door', 'chest', 'lever', 'potion', 'victory', 'roar', 'phase', 'entrance', 'death', 'revive'];
-const PROPS: PropKind[] = ['door', 'iron_gate', 'chest', 'trapped_chest', 'sarcophagus', 'statue', 'pillar', 'brazier', 'barrel', 'throne', 'shrine', 'seal', 'lever', 'rubble', 'candles', 'bones', 'stairs'];
+const PROPS: PropKind[] = ['door', 'iron_gate', 'chest', 'trapped_chest', 'sarcophagus', 'statue', 'pillar', 'brazier', 'barrel', 'throne', 'shrine', 'seal', 'lever', 'rubble', 'candles', 'bones', 'stairs', 'wall_torch', 'rune_floor'];
 const PROP_STATES = ['closed', 'open', 'searched', 'broken', 'ready', 'used', 'inactive', 'active', 'idle', 'pulled', 'intact'];
 type Section = 'characters' | 'tiles' | 'props';
 type Family = typeof STONE_FAMILIES[number];
@@ -265,6 +265,12 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
       const w = new THREE.Mesh(new THREE.BoxGeometry(1, 1.25, 1).translate(x, 0.625, 0), masonry(f));
       w.castShadow = w.receiveShadow = true;
       if (k === 'door' || k === 'iron_gate') this.stage.add(w);
+    }
+    // wall-mounted props hang on the face of the cell behind them (z < 0.5)
+    if (k === 'wall_torch' || k === 'lever') {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, 1).translate(0, 0.8, 0), masonry(f));
+      w.receiveShadow = true;
+      this.stage.add(w);
     }
     this.prop = createProp(k, { seed: 7, quality: 'ultra', family: f });
     this.stage.add(this.prop.root);
