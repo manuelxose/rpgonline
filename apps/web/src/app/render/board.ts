@@ -4,6 +4,10 @@
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   CRYPT_MAP, getMap, HERO_IDS, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
@@ -153,6 +157,8 @@ export class BoardRenderer {
     this.architecture = buildArchitecture(this.map, this.art.pieces);
     const q = opts.quality;
     this.propLightBudget = opts.graphics?.dynamicLighting === false ? 0 : q === 'low' ? 3 : q === 'medium' ? 6 : q === 'high' ? 10 : 16;
+  /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
+  private composer: EffectComposer | null = null;
     this.renderer = new THREE.WebGLRenderer({ antialias: opts.graphics?.antialias ?? q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2) * (opts.graphics?.renderScale ?? 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -169,6 +175,13 @@ export class BoardRenderer {
     this.wallTarget = new Float32Array(n).fill(1);
     this.fx = new Effects(this.scene, this.camera);
     this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
+    if (opts.graphics?.bloom) {
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2 });
+      this.composer = new EffectComposer(this.renderer, rt);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.45, 1.05));
+      this.composer.addPass(new OutputPass());
+    }
     this.buildEnvironment();
     this.buildBoard();
     this.buildOverlays();
@@ -1152,9 +1165,12 @@ export class BoardRenderer {
       this.water.position.y += (target - this.water.position.y) * Math.min(1, dt * 0.8);
     }
     this.architecture.update(t, this.water?.position.y ?? 0);
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer?.setSize(w, h);
     this.fx.update(dt);
     this.applyCamera();
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) this.composer.render(dt);
+    else this.renderer.render(this.scene, this.camera);
   };
 
   /** Renders a hero miniature to an image for HUD portraits (real model, not an illustration). */
@@ -1209,3 +1225,4 @@ export class BoardRenderer {
     this.renderer.domElement.remove();
   }
 }
+    this.composer?.dispose();

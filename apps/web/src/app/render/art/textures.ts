@@ -203,7 +203,9 @@ export function mistTexture(): THREE.Texture {
       const n = fbm(x / S * 3, y / S * 3, 3, 55, 5);
       const i = (y * S + x) * 4;
       img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-      img.data[i + 3] = Math.max(0, n - 0.35) * 255 * 1.4;
+      // radial falloff: sheets are quads, so the noise must die out before the edges or the squares show
+      const d2 = ((x - S / 2) ** 2 + (y - S / 2) ** 2) / (S / 2) ** 2;
+      img.data[i + 3] = Math.max(0, n - 0.35) * 255 * 1.4 * Math.max(0, 1 - d2) ** 1.5;
     }
     g.putImageData(img, 0, 0);
     return toTexture(c, true, true);
