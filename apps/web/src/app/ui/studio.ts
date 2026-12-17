@@ -16,7 +16,7 @@ import { MOODS } from '../render/board';
 const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'varkhul', 'brannoc', 'seradyn'];
 const ANIMS: OneShotAnim[] = ['select', 'melee', 'heavy', 'critical', 'ranged', 'cast', 'heal', 'block', 'dodge', 'hit', 'stagger', 'knockback', 'interact', 'door', 'chest', 'lever', 'potion', 'victory', 'roar', 'phase', 'entrance', 'death', 'revive'];
 const PROPS: PropKind[] = ['door', 'iron_gate', 'chest', 'trapped_chest', 'sarcophagus', 'statue', 'pillar', 'brazier', 'barrel', 'throne', 'shrine', 'seal', 'lever'];
-const PROP_STATES = ['closed', 'open', 'searched', 'broken', 'ready', 'used', 'inactive', 'active'];
+const PROP_STATES = ['closed', 'open', 'searched', 'broken', 'ready', 'used', 'inactive', 'active', 'idle', 'pulled', 'intact'];
 type Section = 'characters' | 'tiles' | 'props';
 type Family = typeof STONE_FAMILIES[number];
 const query = new URLSearchParams(location.search);

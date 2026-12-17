@@ -342,32 +342,67 @@ function chest(kind: 'chest' | 'trapped_chest', opts: PropOptions): Prop {
 function barrel(opts: PropOptions): Prop {
   const b = base('barrel', opts, 0.4);
   const r = rng(opts.seed ?? 3);
-  const wood = getWoodMaterial('warm');
-  const iron = getIronMaterial();
+  const iron = blackIron(), cut = groove();
+  // flat-shaded lathe: each facet reads as a stave
+  const staves = cachedMat('barrelstaves', () => { const m = agedWood().clone(); m.flatShading = true; return m; });
+  const endGrain = cachedMat('barrelend', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x6a5240, roughness: 0.9 }));
   const whole = new THREE.Group();
   whole.rotation.y = r() * Math.PI;
   b.root.add(whole);
-  const prof = [new THREE.Vector2(0, 0), new THREE.Vector2(0.2, 0), new THREE.Vector2(0.25, 0.14), new THREE.Vector2(0.265, 0.27), new THREE.Vector2(0.25, 0.4), new THREE.Vector2(0.2, 0.54), new THREE.Vector2(0, 0.54)];
-  whole.add(mesh(geo('barrel', () => new THREE.LatheGeometry(prof, 16)), wood));
-  for (const [y, rr] of [[0.06, 0.218], [0.27, 0.268], [0.48, 0.218]]) whole.add(mesh(geo(`hoop${rr}`, () => new THREE.TorusGeometry(rr, 0.014, 5, 20).rotateX(Math.PI / 2)), iron, 0, y, 0));
+  const prof = [new V2(0, 0.02), new V2(0.2, 0.02), new V2(0.205, 0), new V2(0.25, 0.14), new V2(0.265, 0.27), new V2(0.25, 0.4), new V2(0.205, 0.54), new V2(0.2, 0.52), new V2(0, 0.52)];
+  whole.add(mesh(geo('barrel2', () => new THREE.LatheGeometry(prof, 12)), staves));
+  whole.add(mesh(cyl(0.2, 0.2, 0.01, 18), endGrain, 0, 0.517, 0));
+  for (const x of [-0.07, 0.07]) whole.add(mesh(box(0.006, 0.004, 0.38), cut, x, 0.523, 0));
+  put(whole, mesh(cyl(0.025, 0.03, 0.02, 8), endGrain, 0.262, 0.3, 0)).rotation.z = -Math.PI / 2;
+  for (const [y, rr] of [[0.05, 0.226], [0.12, 0.248], [0.42, 0.248], [0.49, 0.226]]) {
+    whole.add(mesh(geo(`hoop2${rr}`, () => new THREE.TorusGeometry(rr, 0.011, 4, 24).rotateX(Math.PI / 2).scale(1, 2.2, 1)), iron, 0, y, 0));
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    for (const y of [0.12, 0.42]) whole.add(mesh(geo('brivet', () => new THREE.SphereGeometry(0.008, 5, 4)), iron, Math.cos(a) * 0.259, y, Math.sin(a) * 0.259));
+  }
+  // chalk tally on some barrels
+  if (r() > 0.5) {
+    const chalk = cachedMat('chalk', () => new THREE.MeshBasicMaterial({ color: 0xcfc6b0, transparent: true, opacity: 0.55 }));
+    for (let i = 0; i < 3; i++) put(whole, mesh(box(0.006, 0.07, 0.002), chalk, -0.022 + i * 0.022, 0.27, 0.266)).rotation.z = 0.1;
+    put(whole, mesh(box(0.08, 0.006, 0.002), chalk, 0, 0.27, 0.267)).rotation.z = 0.35;
+  }
+  // debris: curved staves, two loose hoops and the split lid
   const debris = new THREE.Group();
   debris.visible = false;
   b.root.add(debris);
-  const staves: { m: THREE.Mesh; dir: THREE.Vector3; rot: number }[] = [];
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const m = mesh(box(0.08, 0.5, 0.025), wood, Math.cos(a) * 0.2, 0.25, Math.sin(a) * 0.2);
-    m.rotation.y = -a;
-    debris.add(m);
-    staves.push({ m, dir: new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), rot: (r() - 0.5) * 2 });
+  // plain tone: the grain map tiles like brick on these narrow arcs
+  const staveMat = cachedMat('barrelstave2', () => new THREE.MeshStandardMaterial({ color: 0x4a3426, roughness: 0.9, side: THREE.DoubleSide }));
+  const staveGeo = geo('bstave', () => new THREE.CylinderGeometry(0.255, 0.255, 0.5, 3, 1, true, 0, Math.PI / 4));
+  const parts: { m: THREE.Mesh; dir: THREE.Vector3; rot: number; out: number }[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const m = put(debris, live(mesh(staveGeo, staveMat)));
+    m.scale.y = 0.5 + r() * 0.5; // snapped staves
+    parts.push({ m, dir: new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), rot: (r() - 0.5) * 1.2, out: 0.36 + r() * 0.2 });
   }
+  const hoopGeo = geo('bhooploose', () => new THREE.TorusGeometry(0.24, 0.011, 4, 20).rotateX(Math.PI / 2));
+  for (const d of [new THREE.Vector3(0.4, 0, -0.2), new THREE.Vector3(-0.3, 0, 0.35)]) parts.push({ m: put(debris, live(mesh(hoopGeo, iron))), dir: d, rot: (r() - 0.5) * 0.6, out: 0.5 });
+  const lidGeo = geo('blidhalf', () => new THREE.CylinderGeometry(0.2, 0.2, 0.02, 12, 1, false, 0, Math.PI));
+  for (const s of [1, -1]) parts.push({ m: put(debris, live(mesh(lidGeo, endGrain))), dir: new THREE.Vector3(s * 0.5, 0, s * 0.3), rot: s * 0.8, out: 0.5 });
+  bake(b.root);
+  const tip = new THREE.Vector3(), q = new THREE.Quaternion();
   b.setState = (s, animate) => {
     if (s !== 'broken') { whole.visible = true; debris.visible = false; return Promise.resolve(); }
     whole.visible = false;
     debris.visible = true;
-    const apply = (k: number) => staves.forEach((st, i) => {
-      st.m.position.set(st.dir.x * (0.2 + k * 0.25), 0.25 * (1 - k) + 0.02 + Math.sin(k * Math.PI) * 0.15, st.dir.z * (0.2 + k * 0.25));
-      st.m.rotation.set(k * (1.4 + i * 0.03), -Math.atan2(st.dir.z, st.dir.x), k * st.rot);
+    const apply = (k: number) => parts.forEach((p, i) => {
+      const hop = Math.sin(k * Math.PI) * 0.15;
+      if (i < 8) {
+        // each stave keeps its place in the ring, then tips outward onto its back
+        p.m.position.set(p.dir.x * k * p.out, 0.27 + hop, p.dir.z * k * p.out);
+        p.m.rotation.set(0, Math.atan2(p.dir.x, p.dir.z) - Math.PI / 8 + k * p.rot, 0);
+        p.m.quaternion.premultiply(q.setFromAxisAngle(tip.set(-p.dir.z, 0, p.dir.x), -k * Math.PI / 2));
+      } else {
+        const y0 = i === 8 ? 0.12 : i === 9 ? 0.42 : 0.52;
+        p.m.position.set(p.dir.x * k * 0.5, y0 * (1 - k) + 0.012 + hop, p.dir.z * k * 0.5);
+        p.m.rotation.set(k * p.rot * 0.3, (i === 11 ? Math.PI : 0) + k * p.rot * 2, 0);
+      }
     });
     if (!animate) { apply(1); return Promise.resolve(); }
     return b.tw.run(0.55, apply, ease.outCubic);
@@ -798,24 +833,54 @@ function shrine(opts: PropOptions): Prop {
 
 function lever(opts: PropOptions): Prop {
   const b = base('lever', opts, 0.01);
-  const iron = getIronMaterial();
+  const f = famOf(opts);
+  const iron = blackIron(), brass = getBrassMaterial(), stone = carved(f, true), trim = carved(f), cut = groove();
+  const leather = cachedMat('leather', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x3a2418, roughness: 0.9 }));
   const g = new THREE.Group();
   g.position.set(0, 0.55, 0.52);
   b.root.add(g);
-  g.add(mesh(box(0.3, 0.42, 0.05), getPlainStone(0x6c665e), 0, 0, 0));
-  g.add(mesh(box(0.06, 0.3, 0.04), iron, 0, 0, 0.04));
+  // carved mount, riveted iron plate, the slot and a brass sector marking both positions
+  g.add(mesh(box(0.36, 0.5, 0.05), stone, 0, 0, -0.01));
+  g.add(mesh(box(0.4, 0.04, 0.07), trim, 0, 0.27, 0));
+  g.add(mesh(box(0.4, 0.04, 0.07), trim, 0, -0.27, 0));
+  g.add(mesh(box(0.27, 0.4, 0.02), iron, 0, 0, 0.02));
+  for (const x of [-1, 1]) for (const y of [-1, 1]) g.add(mesh(geo('lrivet', () => new THREE.SphereGeometry(0.012, 6, 4)), brass, x * 0.11, y * 0.17, 0.032));
+  g.add(mesh(box(0.035, 0.3, 0.004), cut, 0, -0.02, 0.031));
+  // quadrant guide in the handle's swing plane (handle angle a points along (0, cos a, sin a))
+  g.add(mesh(geo('lsector', () => new THREE.TorusGeometry(0.15, 0.008, 5, 18, 1.8).rotateZ(0.6 + Math.PI / 2).rotateY(Math.PI / 2)), brass, -0.045, 0, 0.07));
+  for (let i = 0; i <= 4; i++) {
+    const a = 0.6 + (2.4 - 0.6) * i / 4;
+    const t = mesh(box(0.008, 0.03, 0.006), brass, -0.045, Math.cos(a) * 0.165, 0.07 + Math.sin(a) * 0.165);
+    t.rotation.x = a;
+    g.add(t);
+  }
+  // state gems: amber while idle, teal once pulled
+  const idleGem = emissiveMat(0xff9a3a, 1.4), pulledGem = emissiveMat(0x3fd6c0, 0.1);
+  g.add(mesh(geo('lgem', () => new THREE.OctahedronGeometry(0.022, 0)), idleGem, 0, 0.2, 0.045));
+  g.add(mesh(geo('lgem', () => new THREE.OctahedronGeometry(0.022, 0)), pulledGem, 0, -0.2, 0.045));
+  // chain running from the mechanism into the wall
+  for (let i = 0; i < 5; i++) put(g, mesh(geo('llink', () => new THREE.TorusGeometry(0.018, 0.005, 5, 8)), iron, 0.13, -0.08 - i * 0.032, 0.04)).rotation.y = i % 2 ? Math.PI / 2 : 0;
+  g.add(mesh(geo('lhook', () => new THREE.TorusGeometry(0.025, 0.007, 5, 10, Math.PI * 1.4)), iron, 0.13, -0.25, 0.04));
+  // forked bracket, axle and the handle with a leather grip
+  for (const x of [-1, 1]) g.add(mesh(box(0.016, 0.07, 0.08), iron, x * 0.035, 0, 0.07));
+  put(g, mesh(cyl(0.016, 0.016, 0.1, 8), brass, 0, 0, 0.07)).rotation.z = Math.PI / 2;
   const pivot = new THREE.Group();
   pivot.position.set(0, 0, 0.07);
   g.add(pivot);
-  const handle = mesh(cyl(0.018, 0.018, 0.34, 6), iron, 0, 0.17, 0);
-  pivot.add(handle);
-  pivot.add(mesh(geo('knob', () => new THREE.SphereGeometry(0.04, 8, 6)), getWoodMaterial('dark'), 0, 0.35, 0));
+  pivot.add(mesh(cyl(0.012, 0.02, 0.26, 8), iron, 0, 0.13, 0));
+  pivot.add(mesh(cyl(0.024, 0.024, 0.02, 8), brass, 0, 0.25, 0));
+  pivot.add(mesh(cyl(0.022, 0.02, 0.1, 8), leather, 0, 0.31, 0));
+  for (const y of [0.28, 0.31, 0.34]) pivot.add(mesh(geo('lwrap', () => new THREE.TorusGeometry(0.022, 0.003, 4, 10).rotateX(Math.PI / 2)), leather, 0, y, 0));
+  pivot.add(mesh(geo('knob', () => new THREE.SphereGeometry(0.035, 10, 8)), iron, 0, 0.375, 0));
   pivot.rotation.x = 0.6;
+  bake(b.root);
+  const setGems = (k: number) => { idleGem.emissiveIntensity = 1.4 * (1 - k) + 0.1 * k; pulledGem.emissiveIntensity = 0.1 * (1 - k) + 1.6 * k; };
   b.setState = (s, animate) => {
     const target = s === 'pulled' ? 2.4 : 0.6;
-    if (!animate) { pivot.rotation.x = target; return Promise.resolve(); }
+    const toward = (x: number) => (x - 0.6) / 1.8;
+    if (!animate) { pivot.rotation.x = target; setGems(toward(target)); return Promise.resolve(); }
     const from = pivot.rotation.x;
-    return b.tw.run(0.7, (k) => { pivot.rotation.x = from + (target - from) * k; }, ease.outBack);
+    return b.tw.run(0.7, (k) => { pivot.rotation.x = from + (target - from) * k; setGems(toward(from + (target - from) * k)); }, ease.outBack);
   };
   return finish('lever', b);
 }
