@@ -157,6 +157,12 @@ export class BoardRenderer {
   /** Real lights that follow the nearest visible prop emitters; the count never changes, so shaders never recompile. */
   private lightPool: { light: THREE.PointLight; src: THREE.PointLight | null; fade: number; last: number }[] = [];
   private poolTick = 0;
+  private moon: THREE.DirectionalLight | null = null;
+  /** Shadow maps of the static board: redrawn every frame while something animates, otherwise four times a second. */
+  private shadowRefresh = true;
+  private shadowTick = 0;
+  private shadowHot = 0;
+  private acting = 0;
   /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
   private composer: EffectComposer | null = null;
 
@@ -217,6 +223,8 @@ export class BoardRenderer {
     moon.position.set(-6, 14, -4);
     moon.target.position.set(this.map.width / 2, 0, this.map.height / 2);
     moon.castShadow = this.renderer.shadowMap.enabled;
+    moon.shadow.autoUpdate = false; // redrawn from the loop only while something animates (see shadowRefresh)
+    this.moon = moon;
     const sm = this.opts.quality === 'ultra' ? 4096 : this.opts.quality === 'high' ? 2048 : 1024;
     moon.shadow.mapSize.set(sm, sm);
     Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 50 });
@@ -601,10 +609,8 @@ export class BoardRenderer {
         free.light.decay = l.decay;
       }
     }
-    // torch shadows (Ultra) cost a full extra scene pass each; refresh them only while figures move or on the slow tick
-    const refresh = this.poolTick === 0.25 || [...this.units.values()].some((u) => u.moving);
     for (const s of this.lightPool) {
-      if (refresh && s.light.castShadow) s.light.shadow.needsUpdate = true;
+      if (this.shadowRefresh && s.light.castShadow) s.light.shadow.needsUpdate = true;
       s.fade = Math.max(0, Math.min(1, s.fade + (s.src ? dt : -dt) * 4));
       if (s.src) { s.src.getWorldPosition(s.light.position); s.last = s.src.intensity; }
       s.light.intensity = s.last * s.fade;
@@ -881,7 +887,10 @@ export class BoardRenderer {
   play(id: string, anim: OneShotAnim, speed = 1) {
     const v = this.units.get(id);
     if (!v) return { impact: Promise.resolve(), done: Promise.resolve() };
-    return v.mini.play(anim, speed);
+    const h = v.mini.play(anim, speed);
+    this.acting++;
+    void h.done.finally(() => this.acting--);
+    return h;
   }
 
   /** Applies an intermediate unit state during playback (HP bar, downed, statuses). */
@@ -900,7 +909,7 @@ export class BoardRenderer {
     if (!v) return;
     v.bar.visible = false;
     v.aura.visible = false;
-    if (!v.mini.root.userData['deadSet']) { v.mini.root.userData['deadSet'] = true; v.mini.setDead(); }
+    if (!v.mini.root.userData['deadSet']) { v.mini.root.userData['deadSet'] = true; v.mini.setDead(); this.shadowHot = 1.5; }
   }
 
   removeUnitView(id: string) {
@@ -914,6 +923,7 @@ export class BoardRenderer {
     const p = this.props.get(objectId);
     if (!p || p.root.userData['state'] === state) return Promise.resolve();
     p.root.userData['state'] = state;
+    this.shadowHot = 1.5; // doors and chests animate outside the board tween
     return p.setState(state, true);
   }
 
@@ -1216,6 +1226,10 @@ export class BoardRenderer {
       p.update(dt, t);
       if (p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
+    this.shadowTick -= dt; this.shadowHot -= dt;
+    this.shadowRefresh = this.shadowTick <= 0 || this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving);
+    if (this.shadowTick <= 0) this.shadowTick = 0.25;
+    if (this.shadowRefresh && this.moon) this.moon.shadow.needsUpdate = true;
     this.updateLightPool(dt);
     for (const a of this.ambient) a.update(dt, t);
     for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(t * 6);

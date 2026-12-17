@@ -55,9 +55,32 @@ Todos los casos quedan por debajo de 16,7 ms. Entre pasadas, una celda puede var
 
 Cada cambio de preajuste o de mazmorra dejaba vivo el tablero anterior completo, unos 19 MB de montón JS, aunque estuviera desechado. Los materiales, texturas y geometrías en caché se comparten entre tableros: el agua y `matCache3` de las figuras. El `WebGLRenderer` les cuelga oyentes `dispose`, que retienen su canvas, este sus oyentes de entrada, y estos el tablero. `BoardRenderer.dispose()` ahora llama a `dispose()` sobre todo lo de la escena antes de desmontar figuras y props. El renderer siguiente vuelve a subir lo que use. Con seis reconstrucciones seguidas, el montón pasa de crecer de 89 a 202 MB a estabilizarse en 108–110 MB. La escena se ve igual antes y después de reconstruir.
 
+## Sala del jefe y sombras estáticas
+
+El banco tiene dos vistas más: `boss`, la sala del jefe, y `revealed`, la vista general con todo el mapa revelado. Las dos usan la orden de depuración `skipToBoss`, que abre puertas, revela todas las áreas, elimina a los esbirros y coloca al grupo a tres casillas del jefe. Para medir solo esas vistas: `BENCH_VIEWS=boss,revealed BENCH_QUALITIES=medium`.
+
+Los props eran la mayor parte de las mallas: antorchas, braseros, velas, sarcófagos, runas, puertas y barriles. Casi la mitad proyectaban sombra. La sombra de la luna usa una cámara fija sobre todo el mapa, así que repetía cada fotograma un pase con todo el escenario revelado. Ahora la luna, igual que las antorchas de Ultra, redibuja su mapa de sombras solo en estos casos:
+- una figura camina;
+- hay animaciones de una sola vez en curso;
+- el tween del tablero está activo;
+- durante 1,5 s después de abrir un objeto o de una muerte;
+- en el resto del tiempo, cuatro veces por segundo.
+
+Medio, 1366×768 y densidad 1,5:
+
+| Vista | Draw calls antes → después | CPU de render (ms) |
+|---|---|---|
+| Cripta · jefe | 723 → 295 | 13,9 → 3,3 |
+| Cripta · revelada | 1101 → 676 | 17,1 → 7,4 |
+| Forjas · jefe | 684 → 334 | 10,6 → 4,8 |
+| Santuario · jefe | 557 → 215 | 9,2 → 4,7 |
+
+Comprobado con capturas: tras `skipToBoss`, los héroes proyectan sombra en la sala del jefe y la sala inicial queda sin sombras fantasma. El tiempo de GPU en la sala del jefe sigue entre 9 y 15 ms en Medio. Es coste de fragmento: nueve luces puntuales a 2049×1152.
+
 ## Pendiente
 
-- Sala de Varkhul en combate: medir con el banco, añadiendo una vista de jefe, y reducir draw calls instanciando props repetidos.
+- Instanciar los props repetidos: los 215–334 draw calls que quedan en la sala del jefe son casi todos de props.
+- Coste de fragmento en la sala del jefe: probar a reducir luces del grupo en Medio.
 - Ultra: comparar en el banco la escala 1,0 frente a 1,15 y 10 frente a 16 luces.
 - Preajuste Bajo: valorar sustituir los perfiles esculpidos por cápsulas y reducir segmentos.
 - Instanciar los props repetidos (barriles, escombros).
