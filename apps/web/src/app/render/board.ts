@@ -1067,14 +1067,35 @@ export class BoardRenderer {
     this.fill.target.position.copy(this.target);
   }
 
+  /** Wall-mounted pieces show while their wall faces the camera. With cutaway on, they also hide once the view
+   *  centre lies beyond their (lowered) wall: rose windows and furnaces would otherwise stand over the next room's cells. */
+  private updatePieces() {
+    const t = this.target;
+    for (const { mesh, area } of this.art.pieces) {
+      const side = mesh.userData['north'] ? 0 : mesh.userData['side'] as number | undefined;
+      let show = !!mesh.userData['discovered'] && (side === undefined || Math.cos(this.yaw - side) > 0);
+      const r = side !== undefined && this.opts.cutaway ? this.map.def.areas.find((a) => a.id === area)?.rect : undefined;
+      if (show && r) {
+        // inner face of the wall the piece hangs on, and the direction it faces (into its room)
+        const nx = Math.round(Math.sin(side!)), nz = Math.round(Math.cos(side!));
+        const px = nx > 0 ? r.x0 : nx < 0 ? r.x1 + 1 : 0, pz = nz > 0 ? r.y0 : nz < 0 ? r.y1 + 1 : 0;
+        show = (t.x - px) * nx + (t.z - pz) * nz > -0.5;
+        // zoomed out, every room matters: architecture over a lowered interior wall would hide the room behind it
+        if (show && this.dist > 20) {
+          const w = this.map.width, cells: number[] = [];
+          if (nz) for (let x = r.x0; x <= r.x1; x++) cells.push((pz - (nz > 0 ? 1 : 0)) * w + x);
+          else for (let y = r.y0; y <= r.y1; y++) cells.push(y * w + px - (nx > 0 ? 1 : 0));
+          show = !cells.some((i) => i >= 0 && i < this.wallTarget.length && this.wallTarget[i]! < 1);
+        }
+      }
+      mesh.visible = show;
+    }
+  }
+
   /** Walls between camera and floor are lowered so the board stays readable. */
   private updateCutaway(instant: boolean) {
     const m = this.map;
-    // wall-mounted pieces only show while their wall faces the camera
-    for(const {mesh} of this.art.pieces) {
-      const side = mesh.userData['north'] ? 0 : mesh.userData['side'] as number | undefined;
-      mesh.visible = !!mesh.userData['discovered'] && (side === undefined || Math.cos(this.yaw - side) > 0);
-    }
+    this.updatePieces();
     const sx = Math.sign(Math.round(Math.sin(this.yaw) * 1000)), sz = Math.sign(Math.round(Math.cos(this.yaw) * 1000));
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       const i = y * m.width + x;
@@ -1305,6 +1326,7 @@ export class BoardRenderer {
     this.architecture.update(t, this.water?.position.y ?? 0);
     this.fx.update(dt);
     this.applyCamera();
+    this.updatePieces(); // the view centre pans every frame
     if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
     else this.renderer.render(this.scene, this.camera);
   };

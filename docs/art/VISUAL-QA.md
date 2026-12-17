@@ -80,7 +80,11 @@ Abiertos, por orden de impacto:
    - Un tinte verdoso neutraliza el lavanda del sillar de mármol.
    - La sala del jefe ya no lleva el tinte rosado de las otras mazmorras, sino uno gris violáceo.
    - Rosetones, alfombra, ritual y la túnica de Seradyn conservan el violeta.
-4. **Los muros interiores y los rosetones tapan casillas en la vista de mapa (media).** El recorte solo baja el perímetro.
+4. ~~**Los muros interiores y los rosetones tapan casillas en la vista de mapa (media).**~~ **Corregido.** El muro interior ya se recortaba; lo que tapaba la sala de atrás era la arquitectura montada encima: rosetones, hornos, estandartes y contrafuertes, que seguía a toda altura. Con el recorte activo, una pieza mural se oculta en dos casos:
+   - Cuando el centro de la vista queda más allá de su muro, a más de media casilla.
+   - Con la cámara alejada (distancia de más de 20), cuando su muro está bajado.
+
+   En el Santuario, con todo revelado y vista de mapa, se ven 18 de 45 piezas. Las de los muros exteriores del fondo se conservan, y la vista de juego no cambia.
 5. **Los enemigos se pierden a distancia de mapa (media).** Necesitan luz de contorno o un aro burdeos en la peana.
 6. **Las franjas claras de losas con agujeros atraen la vista** en la entrada de la Cripta y en el Santuario (media).
 7. **La alfombra de la entrada y los círculos del jefe se repiten** con otro color en los tres capítulos (baja).
