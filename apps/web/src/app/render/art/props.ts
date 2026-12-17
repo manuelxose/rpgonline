@@ -588,43 +588,103 @@ function wallTorch(opts: PropOptions): Prop {
 
 function throne(opts: PropOptions): Prop {
   const b = base('throne', opts);
-  const stone = getPlainStone(0x4a4540);
-  const gold = getBrassMaterial();
-  b.root.add(mesh(box(1.0, 0.18, 0.9), stone, 0, 0.09, 0));
-  b.root.add(mesh(box(0.86, 0.18, 0.76), stone, 0, 0.27, 0));
-  b.root.add(mesh(box(0.7, 0.24, 0.6), stone, 0, 0.48, 0.02));
-  b.root.add(mesh(box(0.72, 0.04, 0.62), gold, 0, 0.61, 0.02));
-  for (const x of [-0.36, 0.36]) {
-    b.root.add(mesh(box(0.12, 0.42, 0.6), stone, x, 0.66, 0.02));
-    b.root.add(mesh(geo('armknob', () => new THREE.SphereGeometry(0.07, 8, 6)), gold, x, 0.9, 0.3));
+  const f = famOf(opts);
+  const stone = carved(f, true), trim = carved(f), gold = getBrassMaterial(), cut = groove();
+  const ember = emissiveMat(0xff5a14, 1.8);
+  // three-step dais
+  b.root.add(mesh(box(1.0, 0.12, 0.9), stone, 0, 0.06, 0));
+  b.root.add(mesh(box(0.9, 0.12, 0.8), trim, 0, 0.18, -0.02));
+  b.root.add(mesh(box(0.8, 0.06, 0.7), stone, 0, 0.27, -0.03));
+  // seat block with a blind arcade, worn cushion, armrests ending in carved skulls
+  b.root.add(mesh(box(0.66, 0.26, 0.52), stone, 0, 0.43, 0));
+  for (const x of [-0.2, 0, 0.2]) {
+    b.root.add(mesh(box(0.14, 0.17, 0.01), cut, x, 0.42, 0.262));
+    b.root.add(mesh(geo('tharch', () => new THREE.TorusGeometry(0.07, 0.01, 5, 10, Math.PI)), trim, x, 0.5, 0.265));
   }
-  // tall back, cracked: two pieces with a missing chunk
-  b.root.add(mesh(box(0.74, 1.2, 0.16), stone, 0, 1.2, -0.27));
-  const top = mesh(box(0.5, 0.5, 0.16), stone, -0.12, 2.0, -0.27);
-  top.rotation.z = 0.12;
-  b.root.add(top);
-  b.root.add(mesh(box(0.76, 0.06, 0.18), gold, 0, 1.8, -0.27));
-  for (const x of [-0.25, 0, 0.25]) b.root.add(mesh(geo('spikeg', () => new THREE.ConeGeometry(0.05, 0.3, 6)), gold, x - 0.1, 2.35, -0.27));
-  const ember = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ map: glyphTexture(), color: 0xff6a20, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  ember.position.set(0, 1.35, -0.18);
-  b.root.add(ember);
-  b.onUpdate.push((_d, t) => { (ember.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.3 * Math.sin(t * 1.7); });
-  // fallen fragment
-  const frag = mesh(box(0.3, 0.2, 0.14), stone, 0.45, 0.1, 0.35);
-  frag.rotation.set(0.3, 0.6, 1.2);
+  b.root.add(mesh(box(0.7, 0.03, 0.56), gold, 0, 0.575, 0));
+  const cloth = cachedMat('altarcloth', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x6a1f2a, roughness: 0.95 }));
+  put(b.root, mesh(geo('cushion', () => new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2)), cloth, 0, 0.59, 0.02)).scale.set(0.27, 0.05, 0.22);
+  for (const x of [-1, 1]) {
+    b.root.add(mesh(box(0.11, 0.3, 0.56), stone, x * 0.36, 0.72, 0));
+    b.root.add(mesh(box(0.14, 0.04, 0.6), trim, x * 0.36, 0.89, 0.01));
+    b.root.add(mesh(geo('thskull', () => new THREE.SphereGeometry(0.06, 10, 8)), trim, x * 0.36, 0.95, 0.28));
+    b.root.add(mesh(box(0.06, 0.035, 0.04), trim, x * 0.36, 0.905, 0.32));
+    for (const s of [-1, 1]) b.root.add(mesh(geo('thsocket', () => new THREE.SphereGeometry(0.014, 6, 4)), ember, x * 0.36 + s * 0.022, 0.96, 0.33));
+  }
+  // tall pointed back with an inset panel and a hollow sun that lost three rays
+  const back = mesh(slab('thback', () => [new V2(-0.37, 0), new V2(0.37, 0), ...archPoints(0.37, 1.35, 0.6, 10).reverse()], 0.16), stone, 0, 0.58, -0.25);
+  b.root.add(back);
+  b.root.add(mesh(slab('thpanel', () => [new V2(-0.26, 0), new V2(0.26, 0), ...archPoints(0.26, 1.2, 0.44, 10).reverse()], 0.02), cut, 0, 0.66, -0.165));
+  b.root.add(mesh(slab('thpanelrim', () => [...archPoints(0.3, 1.2, 0.48, 10), new V2(0.3, 0), new V2(0.26, 0), ...archPoints(0.26, 1.2, 0.44, 10).reverse(), new V2(-0.26, 0), new V2(-0.3, 0)], 0.03), gold, 0, 0.66, -0.16));
+  b.root.add(mesh(geo('thsun', () => new THREE.TorusGeometry(0.11, 0.02, 6, 24)), gold, 0, 1.62, -0.15));
+  for (let i = 0; i < 8; i++) {
+    if (i === 1 || i === 2 || i === 6) continue;
+    const a = (i / 8) * Math.PI * 2;
+    const ray = mesh(box(0.024, 0.1, 0.02), gold, Math.sin(a) * 0.18, 1.62 + Math.cos(a) * 0.18, -0.15);
+    ray.rotation.z = -a;
+    b.root.add(ray);
+  }
+  // pinnacles with crockets flanking the back
+  for (const x of [-1, 1]) {
+    b.root.add(mesh(box(0.12, 1.5, 0.18), stone, x * 0.42, 1.33, -0.25));
+    b.root.add(mesh(cyl(0.07, 0.08, 0.06, 8), trim, x * 0.42, 2.1, -0.25));
+    b.root.add(mesh(geo('thspire', () => new THREE.ConeGeometry(0.07, 0.36, 8)), trim, x * 0.42, 2.31, -0.25));
+    for (const y of [2.2, 2.32]) for (const z of [-1, 1]) {
+      const c = mesh(geo('crocket', () => new THREE.ConeGeometry(0.018, 0.06, 5)), trim, x * 0.42, y, -0.25 + z * 0.06);
+      c.rotation.x = z * 0.9;
+      b.root.add(c);
+    }
+  }
+  // the crack: a split running down the back, still smouldering, and the fallen apex
+  for (const [y, x, r] of [[1.95, 0.05, 0.5], [1.78, 0.1, -0.3], [1.5, 0.06, 0.4], [1.25, 0.12, -0.2]] as const) put(b.root, mesh(box(0.012, 0.2, 0.215), ember, x, y, -0.25)).rotation.z = r;
+  const glyph = new THREE.Mesh(geo('thglyph', () => new THREE.PlaneGeometry(0.26, 0.26)), new THREE.MeshBasicMaterial({ map: glyphTexture(), color: 0xff6a20, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glyph.position.set(0, 1.18, -0.15);
+  b.root.add(glyph);
+  const frag = mesh(slab('thfrag', () => [new V2(-0.12, 0), new V2(0.14, 0), new V2(0.02, 0.24)], 0.14), stone, 0.47, 0.13, 0.36);
+  frag.rotation.set(0.2, 0.6, 1.3);
   b.root.add(frag);
+  bake(b.root);
+  b.onUpdate.push((_d, t) => {
+    (glyph.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.3 * Math.sin(t * 1.7);
+    ember.emissiveIntensity = 1.5 + 0.5 * Math.sin(t * 1.7 + 1);
+  });
   return finish('throne', b);
 }
 
 function seal(opts: PropOptions): Prop {
   const b = base('seal', opts);
-  const stone = getPlainStone(0x7d766c);
-  const ped = [new THREE.Vector2(0, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0.3, 0.08), new THREE.Vector2(0.18, 0.14), new THREE.Vector2(0.14, 0.5), new THREE.Vector2(0.22, 0.6), new THREE.Vector2(0.22, 0.66), new THREE.Vector2(0, 0.66)];
-  b.root.add(mesh(geo('ped', () => new THREE.LatheGeometry(ped, 14)), stone));
+  const f = famOf(opts);
+  const stone = carved(f), dark = carved(f, true), brass = getBrassMaterial(), iron = blackIron();
+  // octagonal plinth, fluted shaft bound by a chain, capital with a brass cradle
+  b.root.add(mesh(cyl(0.3, 0.32, 0.07, 8), dark, 0, 0.035, 0));
+  b.root.add(mesh(cyl(0.24, 0.27, 0.06, 8), stone, 0, 0.1, 0));
+  b.root.add(mesh(fluted('sealshaft', 0.12, 0.15, 0.4, 8, 0.012), stone, 0, 0.33, 0));
+  b.root.add(mesh(cyl(0.2, 0.13, 0.07, 8), stone, 0, 0.565, 0));
+  b.root.add(mesh(cyl(0.22, 0.22, 0.04, 8), dark, 0, 0.62, 0));
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const link = mesh(geo('seallink', () => new THREE.TorusGeometry(0.022, 0.006, 5, 8)), iron, Math.cos(a) * 0.15, 0.34 + Math.sin(a * 2) * 0.012, Math.sin(a) * 0.15);
+    link.rotation.set(0, -a + Math.PI / 2, i % 2 ? Math.PI / 2 : 0);
+    b.root.add(link);
+  }
+  b.root.add(mesh(box(0.05, 0.07, 0.03), iron, 0.15, 0.3, 0.02));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    b.root.add(strut(new THREE.Vector3(Math.cos(a) * 0.12, 0.64, Math.sin(a) * 0.12), new THREE.Vector3(Math.cos(a) * 0.2, 0.8, Math.sin(a) * 0.2), 0.01, brass));
+    b.root.add(mesh(geo('sealprong', () => new THREE.SphereGeometry(0.017, 6, 5)), brass, Math.cos(a) * 0.2, 0.8, Math.sin(a) * 0.2));
+  }
+  // floating rune disk: stone face with a brass rim, studs and the glyph on both sides
   const disk = new THREE.Group();
   disk.position.y = 0.95;
   b.root.add(disk);
-  disk.add(mesh(cyl(0.24, 0.24, 0.05, 20), getPlainStone(0x5c5852)));
+  disk.add(mesh(cyl(0.24, 0.24, 0.05, 24), dark));
+  disk.add(mesh(geo('sealrim', () => new THREE.TorusGeometry(0.24, 0.016, 6, 32).rotateX(Math.PI / 2)), brass));
+  disk.add(mesh(geo('sealring', () => new THREE.TorusGeometry(0.15, 0.008, 5, 28).rotateX(Math.PI / 2)), stone, 0, 0.026, 0));
+  disk.add(mesh(geo('sealring', () => new THREE.TorusGeometry(0.15, 0.008, 5, 28).rotateX(Math.PI / 2)), stone, 0, -0.026, 0));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    disk.add(mesh(geo('sealstud', () => new THREE.SphereGeometry(0.016, 6, 5)), brass, Math.cos(a) * 0.255, 0, Math.sin(a) * 0.255));
+  }
   const glyphMat = new THREE.MeshBasicMaterial({ map: glyphTexture(), color: 0x6fa8ff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   for (const s of [1, -1]) {
     const g = new THREE.Mesh(geo('glyphc', () => new THREE.CircleGeometry(0.22, 24)), glyphMat);
@@ -633,21 +693,34 @@ function seal(opts: PropOptions): Prop {
     disk.add(g);
   }
   disk.rotation.x = 1.15;
+  // three rune stones circling the disk
+  const orbit = new THREE.Group();
+  orbit.position.y = 0.95;
+  b.root.add(orbit);
+  const runeMat = new THREE.MeshStandardMaterial({ color: 0x3a3f58, emissive: 0x4f7fff, emissiveIntensity: 0.3, roughness: 0.6 });
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    orbit.add(mesh(geo('runestone', () => new THREE.OctahedronGeometry(0.035, 0).scale(0.8, 1.6, 0.5)), runeMat, Math.cos(a) * 0.36, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.36));
+  }
   const light = new THREE.PointLight(0x5f9bff, 0, 4, 2);
   light.position.y = 1.0;
   b.root.add(light);
   b.lights.push(light);
+  bake(b.root);
   let active = false;
   b.onUpdate.push((dt, t) => {
     disk.position.y = 0.95 + Math.sin(t * 1.5) * 0.04;
     disk.rotation.z += dt * (active ? 1.4 : 0.25);
+    orbit.rotation.y += dt * (active ? 1.1 : 0.2);
     glyphMat.opacity = active ? 0.85 + 0.15 * Math.sin(t * 4) : 0.22 + 0.06 * Math.sin(t * 2);
+    runeMat.emissiveIntensity = active ? 1.6 + 0.3 * Math.sin(t * 4) : 0.3;
   });
   b.setState = (s, animate) => {
     active = s === 'active';
-    const to = active ? (opts.quality === 'low' ? 0 : 3.5) : 0;
-    if (!animate) { light.intensity = to; return Promise.resolve(); }
-    return b.tw.run(0.8, (k) => { light.intensity = to * k; disk.rotation.x = 1.15 + (active ? -1.15 * k : 0); }, ease.outCubic);
+    const to = active ? (opts.quality === 'low' ? 0 : 3.5) : 0, tilt = active ? 0 : 1.15;
+    if (!animate) { light.intensity = to; disk.rotation.x = tilt; return Promise.resolve(); }
+    const fromI = light.intensity, fromX = disk.rotation.x;
+    return b.tw.run(0.8, (k) => { light.intensity = fromI + (to - fromI) * k; disk.rotation.x = fromX + (tilt - fromX) * k; }, ease.outCubic);
   };
   return finish('seal', b);
 }
