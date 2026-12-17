@@ -34,9 +34,30 @@ El montón JS ronda 150–185 MB, con 130–237 geometrías y 39–61 texturas.
 
 Los FPS salen de contar `requestAnimationFrame` durante 3 s con el panel visible. La columna de GPU usa `EXT_disjoint_timer_query_webgl2`, pero se midió con el panel oculto, cuando la GPU baja de reloj. Se acepta como orden de magnitud, no para comparar variantes. Ultra es el único preajuste por debajo de 60 FPS en este equipo. Las causas posibles son un 32 % más de píxeles, 16 luces puntuales en el shader directo y dos sombras cúbicas. Los A/B con el panel oculto no fueron concluyentes, así que no se ha cambiado nada.
 
+## Banco reproducible
+
+`node art/scripts/bench.mjs`, con el servidor de desarrollo en el 4200. Abre su propio Chrome con la GPU real, sin depender del panel, a 1366×768 y densidad 1,5. Mide las tres mazmorras y los cuatro preajustes en dos vistas: la sala inicial y una vista general. Para cada caso guarda la mediana de GPU de 40 fotogramas y los demás datos en `test-results/bench/bench.json`.
+
+Segunda pasada (ms de GPU, mediana):
+
+| Mazmorra · vista | Bajo | Medio | Alto | Ultra |
+|---|---|---|---|---|
+| Cripta · inicio | 1,8 | 3,2 | 3,5 | 9,8 |
+| Cripta · general | 1,5 | 2,6 | 3,6 | 11,0 |
+| Forjas · inicio | 1,3 | 2,5 | 10,4 | 15,4 |
+| Forjas · general | 1,8 | 2,5 | 3,2 | 6,0 |
+| Santuario · inicio | 1,5 | 3,7 | 4,5 | 12,4 |
+| Santuario · general | 1,6 | 2,4 | 8,2 | 10,7 |
+
+Todos los casos quedan por debajo de 16,7 ms. Entre pasadas, una celda puede variar entre 2 y 3 veces, porque la GPU cambia de reloj, así que las cifras sirven para comparar órdenes de magnitud. Hay 90–260 draw calls y 150–305 k triángulos, y la CPU de render se mantiene en 1,5–4,7 ms. Ultra cuesta 2–4 veces más que Alto y es el único preajuste que se acerca al límite. En el panel integrado, en partida, bajó a 31–36 FPS. En la sala de Varkhul, con combate, incluso Medio bajó a 16 FPS. Allí había 670 draw calls, 457 k triángulos y unos 22 ms de GPU. El coste se repartía entre figuras, props y suelo, sin un grupo dominante.
+
+## Fuga al reconstruir el tablero (corregida)
+
+Cada cambio de preajuste o de mazmorra dejaba vivo el tablero anterior completo, unos 19 MB de montón JS, aunque estuviera desechado. Los materiales, texturas y geometrías en caché se comparten entre tableros: el agua y `matCache3` de las figuras. El `WebGLRenderer` les cuelga oyentes `dispose`, que retienen su canvas, este sus oyentes de entrada, y estos el tablero. `BoardRenderer.dispose()` ahora llama a `dispose()` sobre todo lo de la escena antes de desmontar figuras y props. El renderer siguiente vuelve a subir lo que use. Con seis reconstrucciones seguidas, el montón pasa de crecer de 89 a 202 MB a estabilizarse en 108–110 MB. La escena se ve igual antes y después de reconstruir.
+
 ## Pendiente
 
-- Ultra: repetir el A/B con el panel visible (escala 1,0 frente a 1,15, 10 frente a 16 luces, con y sin sombras de antorcha) y recortar lo que más cueste.
-- Medir las Forjas y el Santuario con el mismo procedimiento.
+- Sala de Varkhul en combate: medir con el banco, añadiendo una vista de jefe, y reducir draw calls instanciando props repetidos.
+- Ultra: comparar en el banco la escala 1,0 frente a 1,15 y 10 frente a 16 luces.
 - Preajuste Bajo: valorar sustituir los perfiles esculpidos por cápsulas y reducir segmentos.
 - Instanciar los props repetidos (barriles, escombros).

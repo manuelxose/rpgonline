@@ -1273,6 +1273,17 @@ export class BoardRenderer {
     this.resizeObs.disconnect();
     window.removeEventListener('keydown', this.keyDown);
     window.removeEventListener('keyup', this.keyUp);
+    // Cached art outlives this board; its 'dispose' listeners point at this renderer and would keep the whole board alive.
+    // Runs first: the unit and prop disposers below take their meshes out of the scene.
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      for (const mat of [m.material].flat()) {
+        if (!mat) continue;
+        mat.dispose();
+        for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.dispose();
+      }
+    });
     for (const v of this.units.values()) v.mini.dispose();
     for (const p of this.props.values()) p.dispose();
     for (const a of this.ambient) a.dispose();
