@@ -25,6 +25,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
       <nav class="menu-list" [attr.aria-label]="t('mainMenu')">
         <button class="menu-btn primary" data-testid="new-game" (click)="newGame()">{{ t('newGame') }}<small>{{ t('newGameHint') }}</small></button>
         <button class="menu-btn" data-testid="pick-map" (click)="open('atlas')">{{ t('pickMap') }}</button>
+        <button class="menu-btn" data-testid="campaign-book" (click)="go.emit('book')">{{ t('campaignBook') }}<small>{{ t('campaignBookHint') }}</small></button>
         <button class="menu-btn" data-testid="new-campaign"  (click)="newGame(true)">{{ t('newCampaign') }}<small>{{ t('newCampaignHint') }}</small></button>
         <button class="menu-btn" data-testid="create-room" (click)="open('create')">{{ t('createRoom') }}<small>{{ t('createRoomHint') }}</small></button>
         <button class="menu-btn" data-testid="join-room" (click)="open('join')">{{ t('joinRoom') }}<small>{{ t('joinRoomHint') }}</small></button>
@@ -84,7 +85,7 @@ export class MenuComponent {
   readonly code = signal('');
   readonly busy = signal(false);
   readonly inviteCode = input<string | null>(null);
-  readonly go = output<'game' | 'lobby' | 'editor'>();
+  readonly go = output<'game' | 'lobby' | 'editor' | 'book'>();
   readonly dev = DEV;
 
   constructor() {

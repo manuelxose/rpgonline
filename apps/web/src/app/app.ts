@@ -6,15 +6,16 @@ import { SettingsService } from './core/settings';
 import { MenuComponent } from './ui/menu';
 import { LobbyComponent } from './ui/lobby';
 import { GameComponent } from './ui/game';
+import { BookComponent } from './ui/book';
 
 declare const AOTH_DEV: boolean;
 
-type Screen = 'menu' | 'lobby' | 'game' | 'editor' | 'studio';
+type Screen = 'menu' | 'lobby' | 'game' | 'editor' | 'studio' | 'book';
 
 @Component({
   selector: 'aoth-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuComponent, LobbyComponent, GameComponent, NgComponentOutlet],
+  imports: [MenuComponent, LobbyComponent, GameComponent, BookComponent, NgComponentOutlet],
   host: { '(document:pointerdown)': 'audio.unlock()' },
   template: `
     @switch (screen()) {
@@ -22,7 +23,8 @@ type Screen = 'menu' | 'lobby' | 'game' | 'editor' | 'studio';
       @case ('menu') { <aoth-menu [inviteCode]="invite" (go)="open($event)" /> }
       @case ('editor') { @if (editor(); as c) { <ng-container *ngComponentOutlet="c; inputs: { go: goFn }" /> } }
       @case ('lobby') { <aoth-lobby (go)="screen.set($event)" /> }
-      @case ('game') { <aoth-game (go)="screen.set($event)" /> }
+      @case ('game') { <aoth-game (go)="screen.set($event === 'menu' && session.bookResult ? 'book' : $event)" /> }
+      @case ('book') { <aoth-book (go)="screen.set($event)" /> }
     }
     @if (toast(); as n) { <div class="toast" role="status" data-testid="toast">{{ n.text }}</div> }
   `,

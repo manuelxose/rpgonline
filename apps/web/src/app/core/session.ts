@@ -35,6 +35,10 @@ export class SessionService {
   readonly debugAllowed = computed(() => DEV && (this.mode() === 'local' || !!this.lobby()?.debug));
   readonly isHost = computed(() => this.mode() === 'local' || this.lobby()?.hostId === this.you());
 
+  /** Campaign book: the mission being played from the book, and how it ended once the player leaves the table. */
+  bookMission: string | null = null;
+  bookResult: { mission: string; won: boolean } | null = null;
+
   private localState: GameState | null = null;
   private room: Room | null = null;
   private seq = 0;
@@ -61,6 +65,9 @@ export class SessionService {
   }
 
   async leave() {
+    const end = this.latest()?.phase;
+    if (this.bookMission && (end === 'victory' || end === 'defeat')) this.bookResult = { mission: this.bookMission, won: end === 'victory' };
+    this.bookMission = null;
     this.stopPing();
     if (this.room) {
       const r = this.room;

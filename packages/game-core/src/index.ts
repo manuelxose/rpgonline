@@ -10,6 +10,8 @@ export * from './engine';
 export * from './redact';
 export * from './bot';
 export * from './campaign';
+export * from './campaign-book';
+export { ASHES_BOOK } from './content/ashes-book';
 export * from './protocol';
 export { validateMapDef } from './validate-map';
 export { ABILITIES, ability, weaponCard, type AbilityDef } from './content/abilities';
