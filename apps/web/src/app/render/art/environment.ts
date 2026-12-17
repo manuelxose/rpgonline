@@ -441,11 +441,12 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
     if(foundry && length>3){
       for(const side of [-1,1]){
         const x=side<0?x0+.14:x1+.86;
+        // Drainage channel: full-length segments join into one sunken run of dark turquoise water between rusted lips.
         for(let y=y0;y<=y1;y++){
           if(map.char(Math.floor(x),y)!=='.') continue;
-          ground.block(iron,x,.014,y+.5,.154,.033,.985);
-          glow.block(0xff6725,x,.034,y+.5,.082,.009,.968);
-          for(const d of [.14,.39,.64,.89]) ground.block(iron,x,.044,y+d,.163,.019,.042);
+          ground.block(iron,x,.006,y+.5,.2,.012,1);
+          for(const s of [-1,1]) ground.block(0x904d32,x+s*.088,.026,y+.5,.026,.028,1);
+          glow.block(0x1f6f74,x,.016,y+.5,.15,.004,1);
         }
       }
     }

@@ -61,7 +61,11 @@ Corregido el mismo día:
 - **Los círculos rituales usaban el zafiro de las zonas de paso** (alta). Ahora llevan el metal del capítulo: bronce en la Cripta, óxido en las Forjas y violeta apagado en el Santuario. El zafiro queda solo para el movimiento.
 
 Abiertos, por orden de impacto:
-1. **Las Forjas no siguen su paleta (alta).** La luz turquesa debería iluminar, no solo teñir tuberías. Los cauces naranjas a trazos parecen cinta de obra y deberían ser un canal continuo de agua oscura.
+1. ~~**Las Forjas no siguen su paleta (alta).**~~ **Corregido:**
+   - La luz principal y el cielo del rig pasan a turquesa (#6cc2c8 a 1,7), y la luz cálida direccional baja de 1,35 a 0,8.
+   - El basalto se oscurece un 20 %.
+   - Los cauces de las esquinas eran guiones naranjas cortados por travesaños. Ahora son un canal hundido y continuo de agua turquesa oscura entre bordes de óxido.
+   - Hornos y antorchas siguen siendo los acentos cálidos.
 2. **Los braseros queman el bloom en las salas del jefe (alta).** Hay que subir el umbral del bloom y bajar su intensidad y alcance. El halo de Maelis también se quema.
 3. **El mármol del Santuario lleva el violeta en el material (media).** Debería ser gris frío, con el violeta en la luz y las sombras hacia la obsidiana.
 4. **Los muros interiores y los rosetones tapan casillas en la vista de mapa (media).** El recorte solo baja el perímetro.
