@@ -18,6 +18,7 @@ import { BoardRenderer, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE } from '../render/dice-tray';
 import { Presenter } from '../game/presenter';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
+import { HeroSheetComponent } from './hero-sheet';
 import { OptionsComponent, HowToComponent } from './panels';
 
 type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string } | { kind: 'none' };
@@ -27,7 +28,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, HeroSheetComponent],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
 })

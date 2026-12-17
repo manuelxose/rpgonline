@@ -224,10 +224,7 @@
           @for (h of mine(); track h) { <button [class.on]="invUnit()?.id === h" (click)="invHero.set(h)">{{ name(unit(h)!) }}</button> }
         </nav>
         @if (invUnit(); as iu) {
-          <div class="loadout">
-            <img [src]="portraits.images()[iu.id]" alt="" />
-            <div><h2>{{name(iu)}}</h2><span>{{tc('unit.title:' + iu.defId)}}</span></div>
-          </div>
+          <aoth-hero-sheet class="loadout-sheet" [heroId]="iu.defId" [hp]="iu.hp" [def]="defDice(iu)" />
           <div class="inv-body">
             <section>
               <h3>{{ t('equipment') }}</h3>

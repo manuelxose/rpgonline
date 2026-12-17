@@ -4,12 +4,13 @@ import { CAMPAIGN_KEY, SessionService } from '../core/session';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { t, tc } from '../core/i18n';
-import { ABILITY_ICON, IconComponent } from './icon';
+import { IconComponent } from './icon';
+import { HeroSheetComponent } from './hero-sheet';
 
 @Component({
   selector: 'aoth-lobby',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent],
+  imports: [IconComponent, HeroSheetComponent],
   template: `
   @if (lobby(); as l) {
   <div class="lobby-screen">
@@ -58,13 +59,7 @@ import { ABILITY_ICON, IconComponent } from './icon';
         <h2>{{ t('heroes') }}</h2>
         <div class="hero-cards">
           @for (h of heroes; track h.id) {
-            <article class="hero-card" [class.mine]="l.claims[h.id] === me()" [class.taken]="l.claims[h.id] && l.claims[h.id] !== me()" [attr.data-testid]="'hero-' + h.id">
-              <div class="portrait">@if (portraits.images()[h.id]; as src) { <img [src]="src" [alt]="tc('unit:' + h.id)" /> }</div>
-              <div class="info">
-                <h3>{{ tc('unit:' + h.id) }} <small>{{ tc('unit.title:' + h.id) }}</small></h3>
-                <p class="role">{{ tc('unit.role:' + h.id) }}</p>
-                <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ h.maxHp }}</dd><dt>{{ t('mv') }}</dt><dd>{{ h.movement }}</dd><dt>{{ t('def') }}</dt><dd>{{ h.defenseLabel ? tc('unit.defense:' + h.id) : h.defense }}</dd></dl>
-                <div class="abil">@for (a of h.abilities; track a) { <span class="chip" [title]="abilityName(a)"><aoth-icon [name]="icon(a)" [size]="16" /></span> }</div>
+            <aoth-hero-sheet class="hero-card" [heroId]="h.id" [class.mine]="l.claims[h.id] === me()" [class.taken]="l.claims[h.id] && l.claims[h.id] !== me()" [attr.data-testid]="'hero-' + h.id">
                 <div class="claim">
                   @if (l.claims[h.id]; as owner) {
                     <span class="owner">{{ t('controlledBy') }}: {{ nickOf(owner) }}</span>
@@ -79,8 +74,7 @@ import { ABILITY_ICON, IconComponent } from './icon';
                     </select>
                   }
                 </div>
-              </div>
-            </article>
+            </aoth-hero-sheet>
           }
         </div>
         <p class="hint">{{ t('hostControls') }}</p>
@@ -121,8 +115,6 @@ export class LobbyComponent {
     effect(() => { if (this.session.mode() !== 'online') this.go.emit('menu'); });
   }
 
-  icon(a: string) { return ABILITY_ICON[a] ?? 'arcane'; }
-  abilityName(a: string) { return tc('ability:' + a); }
   nickOf(id: string) { return this.lobby()?.players.find((p) => p.id === id)?.nickname ?? '—'; }
   act(a: Parameters<SessionService['lobbyAction']>[0]) { this.audio.play('click'); this.session.lobbyAction(a); }
   assign(heroId: string, playerId: string) { if (playerId) this.act({ action: 'assign', heroId, playerId }); }

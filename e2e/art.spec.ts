@@ -19,9 +19,9 @@ test('ilustraciones locales, plano de exploración, rotación y mochila', async 
   await page.getByTestId('act-inventory').click();
   const panel=page.getByTestId('inventory');
   await expect(panel).toBeVisible();
-  await expect(panel.locator('.loadout')).toContainText('Kael');
+  await expect(panel.locator('.loadout-sheet')).toContainText('Kael');
   await panel.getByText('Sylra',{exact:true}).click();
-  await expect(panel.locator('.loadout')).toContainText('Sylra');
+  await expect(panel.locator('.loadout-sheet')).toContainText('Sylra');
   expect((await view(page))!.revision).toBe(rev);
   expect(errors).toEqual([]);
 });
