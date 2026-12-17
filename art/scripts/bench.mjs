@@ -11,7 +11,10 @@ const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, dev
 page.setDefaultTimeout(60000);
 await page.routeWebSocket(/^ws:\/\/localhost:4200\//, () => {});
 await page.goto('http://localhost:4200/');
+const intro = page.getByTestId('intro'); // loading book in front of the menu, when present
+if (await intro.count()) { await expectEnabled(); await intro.click(); await intro.waitFor({ state: 'detached' }).catch(() => {}); }
 await page.getByTestId('new-game').click();
+function expectEnabled() { return page.waitForFunction(() => !document.querySelector('[data-testid="intro"]')?.disabled); }
 await page.waitForFunction(() => window.__aoth?.game?.board);
 
 const load = (map) => page.evaluate(async (map) => {

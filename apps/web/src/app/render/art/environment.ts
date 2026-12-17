@@ -71,6 +71,42 @@ class Stonework {
   }
 }
 
+// Roots of the hollow tree break through the sanctum's wall footings and creep along the cell margin.
+// Kept under the cutaway height (0.32) and out of the cell centre so the grid still reads.
+function roots(a: Stonework, glow: Stonework, map: GameMap, x: number, y: number) {
+  for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]] as const) {
+    if (!map.inBounds(x+dx,y+dy) || map.char(x+dx,y+dy)!=='#' || (x*13+y*29+dx*5+dy*7+70)%7>2) continue;
+    const n=new THREE.Vector3(-dx,0,-dy), t=new THREE.Vector3(dy,0,dx);
+    const foot=new THREE.Vector3(x+.5+.5*dx,0,y+.5+.5*dy);
+    const at=(across: number, out: number, up: number): Point =>
+      foot.clone().addScaledVector(t,across).addScaledVector(n,out).setY(up).toArray() as Point;
+    const lean=((x+y)%2?1:-1)*.07;
+    // pale, dead bark: dark roots vanish against the violet slate
+    const bark=0xb2a59a;
+    a.add(new THREE.DodecahedronGeometry(.085).scale(1.7,.8,1.05),bark,...at(lean,.06,.12));
+    // A root drops down the footing, then winds over the floor margin with a gentle taper.
+    const tendril=(s: number, w: number, reach: number, top: number, r0: number, phase: number, n=7) => {
+      const pts: Point[] = [], radii: number[] = [];
+      for (let i=0;i<n;i++) {
+        const u=i/(n-1);
+        pts.push(at(s*(.6+u)+w*u+.035*Math.sin(u*8+phase),.03+reach*u**1.3,.018+top*(1-u)**2.4));
+        radii.push(r0*(1-u)**.8+.003);
+      }
+      for (let i=0;i<n-1;i++) a.bar(bark,pts[i]!,pts[i+1]!,radii[i]!,radii[i+1]!);
+      return pts;
+    };
+    for (let k=0;k<4;k++) {
+      const s=(k-1.5)*.19+lean, w=((x*7+y*3+k)%3-1)*.07, reach=.24+((x+y*5+k)%4)*.03;
+      const pts=tendril(s,w,reach,.27-k%2*.07,.045,k*2.1+x);
+      if (k===1 || k===2) { // a side shoot from the middle of the root
+        const [bx,,bz]=pts[3]!, side=k===1?-1:1;
+        a.bar(bark,pts[3]!,[bx+t.x*.09*side+n.x*.05,.02,bz+t.z*.09*side+n.z*.05],.016,.004);
+      }
+      if (k%2) glow.add(new THREE.OctahedronGeometry(.022).scale(1,.7,1),0xa685e5,...pts[2]!.map((v,i)=>i===1?v+.03:v) as Point);
+    }
+  }
+}
+
 // Nested archivolts with a central keystone. The door itself remains a separate interactive prop.
 function arch(a: Stonework, x: number, sill: number, r: number, stone: number, metal: number) {
   for (const sign of [-1,1]) {
@@ -257,6 +293,7 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
   for (const {id,rect:{x0,y0,x1,y1}} of map.def.areas) {
     const ground=new Stonework(), water=new Stonework(), glow=new Stonework();
     for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) edgeDetail(ground,water,map,x,y);
+    if (shrine) for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) if(map.terrainAt(x,y).kind==='floor') roots(ground,glow,map,x,y);
     const foam=water.bake(light,pieces,id);
     if (foam) updates.push((t,h)=>foam.position.y=h+.002*Math.sin(t*2.7));
 
