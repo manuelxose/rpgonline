@@ -1,4 +1,5 @@
-import type { EquipSlot } from '../types';
+import type { EquipSlot, GameState, HeroProgress } from '../types';
+import { HERO_IDS, type HeroId } from './units';
 
 export interface ItemDef {
   id: string;
@@ -7,6 +8,8 @@ export interface ItemDef {
   kind: 'consumable' | 'equipment';
   rarity: 'common' | 'uncommon' | 'rare' | 'relic';
   slot?: EquipSlot;
+  /** Class gear references an existing skill instead of granting a second attack or bonus. */
+  classSkill?: string;
   /** Equipment modifiers. */
   mods?: { meleeDice?: number; rangedDice?: number; magicDice?: number; defenseDice?: number; maxHp?: number; range?: number; healBonus?: number };
   /** Consumable effect. */
@@ -14,6 +17,12 @@ export interface ItemDef {
 }
 
 export const ITEMS: Record<string, ItemDef> = {
+  guard_blade: {id:'guard_blade', name:'Espada del Umbral', description:'Tajo de espada. 3 dados carmesí contra un enemigo adyacente.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sword_strike'},
+  guard_shield: {id:'guard_shield', name:'Escudo del centinela', description:'Golpe de escudo. Empuja y aturde si causa daño.', kind:'equipment', rarity:'common', slot:'offhand', classSkill:'shield_bash'},
+  forest_bow: {id:'forest_bow', name:'Arco de Velmorra', description:'Disparo preciso. 3 dados ámbar a 7 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'precise_shot'},
+  ember_staff: {id:'ember_staff', name:'Báculo de las Brasas', description:'Proyectil arcano. 3 dados azur a 6 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'arcane_bolt'},
+  dawn_scepter: {id:'dawn_scepter', name:'Cetro del Alba', description:'Golpe sagrado. Ataque adyacente con 2 dados carmesí y 1 marfil.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sacred_strike'},
+  solar_relic: {id:'solar_relic', name:'Reliquia solar', description:'Luz sanadora. Cura a un aliado o a la propia portadora a 4 casillas.', kind:'equipment', rarity:'common', slot:'offhand', classSkill:'healing_light'},
   healing_potion: { id: 'healing_potion', rarity: 'common', name: 'Poción curativa', description: 'Restaura 5 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 5 } },
   antidote: { id: 'antidote', rarity: 'common', name: 'Antídoto', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 1.', kind: 'consumable', use: { heal: 1, cleanse: true } },
   iron_sword: { id: 'iron_sword', rarity: 'uncommon', name: 'Espada de hierro', description: '+1 dado carmesí en ataques cuerpo a cuerpo.', kind: 'equipment', slot: 'weapon', mods: { meleeDice: 1 } },
@@ -22,6 +31,39 @@ export const ITEMS: Record<string, ItemDef> = {
   arcane_ring: { id: 'arcane_ring', rarity: 'rare', name: 'Anillo arcano', description: '+1 dado azur en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1 } },
   sacred_amulet: { id: 'sacred_amulet', rarity: 'relic', name: 'Amuleto sagrado', description: '+2 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2, healBonus: 1 } },
 };
+
+const KITS: Record<HeroId, {gear:string[]; supply:string}> = {
+  kael: {gear:['guard_blade','guard_shield'], supply:'healing_potion'},
+  sylra: {gear:['forest_bow'], supply:'antidote'},
+  eldric: {gear:['ember_staff'], supply:'healing_potion'},
+  maelis: {gear:['dawn_scepter','solar_relic'], supply:'healing_potion'},
+};
+
+type Loadout = Pick<HeroProgress,'equipment'|'inventory'>;
+
+function fillClassGear(hero:HeroId, loadout:Loadout) {
+  for (const id of KITS[hero].gear) {
+    const slot = ITEMS[id].slot!;
+    if (loadout.equipment[slot]===id || loadout.inventory.includes(id)) continue;
+    if (loadout.equipment[slot]) loadout.inventory.push(id);
+    else loadout.equipment[slot]=id;
+  }
+}
+
+export function startingLoadout(hero:HeroId): Loadout {
+  const loadout = {equipment:{}, inventory:[KITS[hero].supply]};
+  fillClassGear(hero,loadout);
+  return loadout;
+}
+
+/** Backfill missing permanent cards on old saves, never refill a spent consumable. */
+export function restoreClassGear(state:GameState) {
+  for (const id of HERO_IDS) {
+    if (state.units[id]) fillClassGear(id,state.units[id]);
+    const checkpoint = state.campaign?.party[id];
+    if (checkpoint) fillClassGear(id,checkpoint);
+  }
+}
 
 /** Barrel loot table: deterministic roll picks one entry (null = nothing). */
 export const BARREL_LOOT: (string | null)[] = ['healing_potion', 'antidote', null, 'healing_potion', null, 'antidote'];

@@ -174,16 +174,16 @@
                   <div class="socket" [attr.data-slot]="sl" [class.accepts]="gearSlot()===sl">
                     @if (item(u.equipment[sl]); as it) {
                       <article class="object-card" [attr.data-rarity]="it.rarity">
-                        <button class="face" [attr.data-piece]="weaponCard(it.id)?.id ?? it.id" [attr.data-gear]="it.id"
+                        <button class="face" [attr.data-piece]="itemAction(it.id)?.id ?? it.id" [attr.data-gear]="it.id"
                           [title]="tc('item.desc:'+it.id)" [disabled]="!canManage()"
-                          (click)="weaponCard(it.id) ? playItem(it.id) : changeGear(it.id,true)">
-                          <img [src]="'assets/illustrations/'+it.id+'.webp'" alt="" draggable="false"/>
+                          (click)="itemAction(it.id) ? playItem(it.id) : changeGear(it.id,true)">
+                          <img [src]="'assets/illustrations/'+itemArt(it.id)+'.webp'" alt="" draggable="false"/>
                           <small>{{slotName(sl)}}</small>
                           <b>{{tc('item:'+it.id)}}</b>
                         </button>
                         <p>{{tc('item.desc:'+it.id)}}</p>
                         <footer>
-                          @if (weaponCard(it.id); as attack) {
+                          @if (itemAction(it.id); as attack) {
                             <button [disabled]="!canPlayItem()" (click)="playItem(it.id)" [title]="tc('ability.desc:'+attack.id)">{{t('playCard')}} · {{abilityRange(u,attack)}}</button>
                           }
                           <button [disabled]="!canManage()" (click)="changeGear(it.id,true)">{{t('unequip')}}</button>
@@ -207,7 +207,7 @@
                     <button class="face" [attr.data-piece]="card.id" [attr.data-gear]="card.item.slot ? card.id : null"
                       [disabled]="card.item.slot ? !canManage() : !canPlayItem()" [attr.data-testid]="'gear-'+card.id"
                       (click)="card.item.slot ? changeGear(card.id,false) : playItem(card.id)">
-                      <img [src]="'assets/illustrations/'+card.id+'.webp'" alt="" draggable="false"/>
+                      <img [src]="'assets/illustrations/'+itemArt(card.id)+'.webp'" alt="" draggable="false"/>
                       <small>{{t(card.item.rarity)}} @if (card.count>1) { ×{{card.count}} }</small>
                       <b>{{tc('item:'+card.id)}}</b>
                     </button>
@@ -265,6 +265,18 @@
               <button (click)="toggleInventory()" [title]="t('inventoryHint')" data-testid="act-inventory" aria-controls="hero-pack" [attr.aria-expanded]="inventoryOpen()"><aoth-icon name="bag" [size]="15"/>{{inventoryOpen() ? t('close') : t('inventory')}}</button>
             }
           </div>
+        </div>
+        <div class="carried" [attr.aria-label]="t('equipment')">
+          @for (sl of slots; track sl) {
+            @if (item(u.equipment[sl]); as it) {
+              <button [attr.data-testid]="'worn-'+it.id" [attr.data-piece]="itemAction(it.id)?.id ?? null"
+                [attr.aria-label]="tc('item:'+it.id)" [title]="tc('item:'+it.id)+' · '+tc('item.desc:'+it.id)"
+                (click)="itemAction(it.id) && canPlayItem() ? playItem(it.id) : toggleInventory()">
+                <img [src]="'assets/illustrations/'+itemArt(it.id)+'.webp'" alt="" draggable="false"/>
+                <aoth-icon [name]="itemIcon(it.id)" [size]="12"/>
+              </button>
+            }
+          }
         </div>
         <div class="potions">
           @for(card of consumables(); track card.id) {

@@ -89,6 +89,12 @@ export const CONTENT_EN: {
     summon_hollow: { name: 'Call of the Hollow', description: 'Summons 2 Hollow Guards at the reinforcement points.' },
   },
   items: {
+    guard_blade: {name:'Threshold Blade', description:'Sword Strike. Roll 3 crimson dice against an adjacent enemy.'},
+    guard_shield: {name:'Sentinel Shield', description:'Shield Bash. Push and stun the target if it takes damage.'},
+    forest_bow: {name:'Bow of Velmorra', description:'Precise Shot. Roll 3 amber dice at range 7.'},
+    ember_staff: {name:'Staff of Embers', description:'Arcane Bolt. Roll 3 azure dice at range 6.'},
+    dawn_scepter: {name:'Scepter of Dawn', description:'Sacred Strike. Attack an adjacent enemy with 2 crimson and 1 ivory dice.'},
+    solar_relic: {name:'Solar Relic', description:'Healing Light. Heal the bearer or an ally within 4 squares.'},
     healing_potion: { name: 'Healing Potion', description: 'Restores 5 health to you or an adjacent ally.' },
     antidote: { name: 'Antidote', description: 'Removes Poisoned, Burning and Weakened and heals 1.' },
     iron_sword: { name: 'Iron Sword', description: '+1 crimson die on melee attacks.' },

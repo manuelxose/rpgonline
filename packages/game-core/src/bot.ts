@@ -30,10 +30,12 @@ export function botCommand(s: GameState): GameCommand | null {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
   };
 
-  // free action: equip anything useful into empty slots
+  // Prefer found gear with a bonus to the unmodified class item in its slot.
   for (const itemId of hero.inventory) {
     const it = ITEMS[itemId];
-    if (it.kind === 'equipment' && it.slot && !hero.equipment[it.slot]) return { type: 'equip', heroId: hid, itemId };
+    if (!it.slot) continue;
+    const worn = hero.equipment[it.slot];
+    if (!worn || (ITEMS[worn].classSkill && !it.classSkill)) return { type: 'equip', heroId: hid, itemId };
   }
 
   const foes = enemies(s).filter((e) => !e.dead && e.awake && isUnitVisible(s, map, e));

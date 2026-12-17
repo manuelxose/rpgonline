@@ -16,7 +16,7 @@ Selecciona a tu héroe y pulsa el retrato o **V** para examinarlo. **Esc** sale 
 
 Puedes arrastrar la carta a una miniatura o casilla, o pulsarla y elegir destino. Los retratos de aliados válidos se iluminan al preparar una ayuda. Arrastrar una habilidad sobre otra intercambia su posición y sus atajos durante la partida. Los cambios de orden no se guardan en la campaña.
 
-**Inventario** o **I** despliega el equipo y la mochila sobre el mismo pergamino. Los huecos reciben cartas por arrastre y cada pieza tiene un botón equivalente. El retrato, las fichas y la mano siguen a la vista. Las cartas se consiguen con el botín normal. Al equipar un arma se añade su ataque. El campamento coloca las mejoras de habilidad y arma en el lugar de la mano. Los finales quedan excluidos. Las decisiones de fin de turno y ronda se presentan en cartas sobre esa misma superficie.
+**Inventario** o **I** despliega el equipo y la mochila sobre el mismo pergamino. Los huecos reciben cartas por arrastre y cada pieza tiene un botón equivalente. El retrato, las fichas y la mano siguen a la vista. Los héroes empiezan con las armas de su miniatura y una provisión. Las cartas de clase usan la ilustración y la acción de la habilidad correspondiente. Las armas de botín añaden ataques. El campamento coloca las mejoras de habilidad y arma en el lugar de la mano. Los finales quedan excluidos. Las decisiones de fin de turno y ronda se presentan en cartas sobre esa misma superficie.
 
 | Pieza | Alcance y objetivo | Presentación |
 |---|---|---|

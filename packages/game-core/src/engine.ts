@@ -4,7 +4,7 @@ import type {
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, UNIT_DEFS } from './content/units';
-import { BARREL_LOOT, ITEMS } from './content/items';
+import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
 import { GameMap, chebyshev, getMap, givesCover, isWalkable, objectAt } from './map';
 import { computeReach, hasLineOfSight, pathFromReach } from './pathfinding';
 import { attackValue, countSymbols, rollDice } from './dice';
@@ -62,11 +62,14 @@ export function createGame(opts: NewGameOptions): GameState {
       u.equipment = { ...p.equipment };
       u.inventory = [...p.inventory];
       u.maxHp = u.hp = maxHpOf(u);
-    }
+    } else Object.assign(u,startingLoadout(id));
     s.units[id] = u;
     s.stats[id] = { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 };
   });
-  if (opts.campaign) s.campaign = structuredClone(opts.campaign);
+  if (opts.campaign) {
+    s.campaign = structuredClone(opts.campaign);
+    restoreClassGear(s);
+  }
   map.def.enemies.forEach((e, i) => {
     const id = `e${i + 1}_${e.defId}`;
     s.units[id] = makeUnit(id, e.defId, e.x, e.y);

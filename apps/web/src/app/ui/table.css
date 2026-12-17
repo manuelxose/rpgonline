@@ -40,7 +40,15 @@
 .coin.ruby {--tint:#8c1d28}
 .coin.jade {--tint:#215548}
 .coin.steel {--tint:#344b69}
-.folio .ward {--tint:#196477;position:absolute;z-index:5;left:71px;bottom:2px;rotate:-13deg;font-size:15px;width:43px;height:43px;pointer-events:none}
+.folio .ward {--tint:#196477;position:absolute;z-index:5;left:72px;bottom:47px;rotate:-13deg;font-size:15px;width:43px;height:43px;pointer-events:none}
+.carried {position:absolute;bottom:-4px;left:39px;display:flex;z-index:4}
+.carried button {width:34px;height:46px;position:relative;padding:2px;border-radius:4px;rotate:-9deg;border:1px solid #e6be75;background:#3a2016;box-shadow:0 1px 0 1px #351906,2px 4px 4px #120604ac}
+.carried button+button {margin-left:-7px;rotate:4deg;translate:0 -3px}
+.carried button:nth-child(3) {rotate:14deg;translate:0 2px}
+.carried button:is(:hover,:focus-visible) {translate:0 -11px;scale:1.28;z-index:2}
+.carried img {width:100%;height:100%;object-fit:cover;border-radius:2px}
+.carried aoth-icon {display:grid;place-items:center;position:absolute;bottom:0;left:1px;width:18px;height:18px;border-radius:50%;border:1px solid #c8a562;background:#331b12;color:#fff0c4}
+.painting aoth-icon {left:4px;bottom:20px}
 .vellum {padding:12px 12px 8px 22px;text-align:center;display:flex;flex-direction:column;align-items:stretch}
 .vellum h2 {font:700 22px/1.05 var(--serif);color:#441b13;margin:0;text-shadow:0 1px #fff5cb}
 .calling {font-size:14px;font-style:italic;line-height:1.04;min-height:17px}

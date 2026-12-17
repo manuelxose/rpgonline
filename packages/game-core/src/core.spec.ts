@@ -415,7 +415,7 @@ describe('interactions, loot and equipment', () => {
     let s = newGame();
     place(s,'kael',3,13);
     place(s,'sylra',4,13);
-    s.units.kael.inventory.push('antidote','healing_potion');
+    s.units.kael.inventory.push('antidote');
     const potion = {type:'useItem',heroId:'kael',targetId:'sylra',itemId:'healing_potion'} as const;
     expect(run(s,potion).ok).toBe(false);
     s.units.sylra.statuses.push({id:'poisoned',rounds:2});
@@ -470,7 +470,7 @@ describe('interactions, loot and equipment', () => {
   it('consumables heal and are consumed', () => {
     let s = newGame();
     s.units.kael.hp = 5;
-    s.units.kael.inventory.push('healing_potion');
+    expect(s.units.kael.inventory).toContain('healing_potion');
     s = ok(s, { type: 'useItem', heroId: 'kael', itemId: 'healing_potion' });
     expect(s.units.kael.hp).toBe(10);
     expect(s.units.kael.inventory).not.toContain('healing_potion');

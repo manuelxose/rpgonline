@@ -24,6 +24,21 @@ async function drag(page:Page,source:Locator,to:{x:number;y:number},cancel=false
   await expect(page.locator('.held-piece')).toHaveCount(0);
   await idle(page);
 }
+test('el equipo inicial está sobre el retrato y se puede guardar y volver a equipar',async({page})=>{
+  const sheet=page.getByTestId('actionbar');
+  await expect(sheet.getByTestId('worn-guard_blade')).toBeVisible();
+  await expect(sheet.getByTestId('worn-guard_shield')).toBeVisible();
+  await sheet.getByTestId('act-inventory').click();
+  await expect(sheet.getByTestId('gear-healing_potion')).toBeVisible();
+  const slot=sheet.locator('[data-slot=weapon]');
+  await drag(page,slot.locator('.face'),await center(sheet.locator('[data-pack]')));
+  const sword=sheet.getByTestId('gear-guard_blade');
+  await expect(sword).toBeVisible();
+  await drag(page,sword,await center(slot));
+  await expect(sheet.getByTestId('worn-guard_blade')).toBeVisible();
+  await expect(sword).toHaveCount(0);
+  expect((await view(page))!.units.kael.ap).toBe(2);
+});
 test('intercambiar cartas y abrir la mochila conserva las acciones',async({page})=>{
   const before = (await view(page))!;
   const stance=page.getByTestId('ab-protective_stance');

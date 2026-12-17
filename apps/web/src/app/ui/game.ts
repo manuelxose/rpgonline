@@ -428,7 +428,11 @@ export class GameComponent {
     return [...new Set(ids)].map(id => ({id, item: ITEMS[id]!, count: ids.filter(x=>x===id).length}));
   });
   readonly consumables = computed(() => this.pack().filter(card => card.item.kind==='consumable'));
-  readonly weaponCard = weaponCard;
+  itemAction(id:string) {
+    const skill=ITEMS[id]?.classSkill;
+    return skill ? ABILITIES[skill] : weaponCard(id);
+  }
+  itemArt(id:string) { return ITEMS[id]?.classSkill ?? id; }
   readonly abilityRange = abilityRange;
   readonly canPlayItem = computed(() => this.selectedCanAct() && !this.blockingHero() && !!this.selected()?.ap);
   readonly canManage = computed(() => !this.busy() && (this.phase()==='heroes' || this.phase()==='camp'));
@@ -458,9 +462,9 @@ export class GameComponent {
   }
   playItem(id: string) {
     if (!this.canPlayItem()) return;
-    const weapon = weaponCard(id);
-    if (weapon) this.pickAbility(weapon.id);
-    else this.armToken(id);
+    const action = this.itemAction(id);
+    if (action) this.pickAbility(action.id);
+    else if (ITEMS[id]?.kind==='consumable') this.armToken(id);
   }
   changeGear(itemId: string, remove: boolean) {
     const u = this.selected(), slot = ITEMS[itemId]?.slot;
@@ -514,7 +518,7 @@ export class GameComponent {
         skill ? {kind:'ability',abilityId:id} : id==='move' || id==='stamina' ? {kind:'move'} : {kind:'token',id});
     }
     const label=skill ? this.abilityName(id) : item ? tc('item:'+id) : t(id==='revive'?'reviveToken':id==='stamina'?'stamina':'move');
-    this.held.set({id:skill?.weapon ?? id,x:e.clientX,y:e.clientY,label,art:!!(skill||item),icon:id==='revive'?'heart':id==='move'?'move':'hourglass'});
+    this.held.set({id:this.itemArt(skill?.weapon ?? id),x:e.clientX,y:e.clientY,label,art:!!(skill||item),icon:id==='revive'?'heart':id==='move'?'move':'hourglass'});
     this.hover.set(this.destination(e));
   }
 

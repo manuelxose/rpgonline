@@ -71,6 +71,15 @@ Cada héroe dispone de 2 PA y de un ataque final por ronda. El final cuesta 1 PA
 
 ### Pergamino y objetos
 
+| Héroe | Equipo inicial | Mochila inicial |
+|---|---|---|
+| Kael | Espada del Umbral y Escudo del centinela | Poción curativa |
+| Sylra | Arco de Velmorra | Antídoto |
+| Eldric | Báculo de las Brasas | Poción curativa |
+| Maelis | Cetro del Alba y Reliquia solar | Poción curativa |
+
+Las cartas iniciales permiten jugar las habilidades de clase que ya conoce el héroe, con el mismo coste, dados, mejoras y recarga. Cambiar de equipo conserva las habilidades aprendidas. El botín puede añadir bonificaciones y ataques. La provisión se entrega una sola vez al comenzar la partida o campaña.
+
 Las fichas de estamina representan PA. Se pueden arrastrar a una casilla para moverse o a un enemigo para atacar. La ficha de reanimación permite levantar a un aliado caído adyacente con 4 PV por 1 PA. El contador de escudo indica la absorción restante.
 
 Las cartas de habilidad se pueden reordenar arrastrando una sobre otra. Cambiar el orden cambia también los atajos numéricos de la mano durante la partida.
