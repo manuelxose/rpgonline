@@ -52,6 +52,12 @@ class Stonework {
     this.add(g,c,mid.x,mid.y,mid.z);
   }
 
+  /** Appends another kit scaled by s and moved by (x,y,z); a uniform scale keeps its normals valid. */
+  place(o: Stonework, s: number, x: number, y: number, z: number) {
+    for (let i=0;i<o.positions.length;i+=3) this.positions.push(o.positions[i]!*s+x,o.positions[i+1]!*s+y,o.positions[i+2]!*s+z);
+    this.normals.push(...o.normals); this.uv.push(...o.uv); this.colors.push(...o.colors);
+  }
+
   ring(c: number, x: number, y: number, z: number, r: number, t: number, arc = Math.PI*2) {
     this.add(new THREE.TorusGeometry(r,t,5,20,arc),c,x,y,z);
   }
@@ -105,6 +111,42 @@ function roots(a: Stonework, glow: Stonework, map: GameMap, x: number, y: number
       if (k%2) glow.add(new THREE.OctahedronGeometry(.022).scale(1,.7,1),0xa685e5,...pts[2]!.map((v,i)=>i===1?v+.03:v) as Point);
     }
   }
+}
+
+// Work dropped mid-shift at the foot of a north wall (the side facing the table camera), z growing into the room.
+// Built at the wall-foot origin and placed 1.4x so it reads at table distance; tops stay under the cutaway height.
+function unfinished(kit: Stonework, glow: Stonework, x: number, wall: number, pick: number) {
+  const a=new Stonework(), hot=new Stonework(), wood=0x6b4a32, steel=0x9aa0a6;
+  switch (pick%3) {
+    case 2: { // quench trough with a blade still glowing where it leaves the water
+      a.block(iron,0,.07,.13,.64,.14,.2);
+      a.block(0x1f3534,0,.13,.13,.56,.012,.14);
+      for (const s of [-1,1]) a.block(brass,s*.3,.145,.13,.04,.02,.22);
+      a.bar(steel,[-.2,.125,.12],[.02,.18,.145],.022,.018);
+      hot.bar(0xff7a30,[.02,.18,.145],[.18,.22,.17],.018,.006);
+      for (const s of [-1,1]) a.bar(iron,[.18,.22,.17+s*.012],[.34,.012,.24+s*.04],.008);
+      break;
+    }
+    case 1: { // crucible tipped on its side, its pour cooling on the flags, ingots stacked by the wall
+      a.add(new THREE.CylinderGeometry(.085,.06,.15,10,1,true).rotateZ(Math.PI/2.4),copper,-.12,.08,.15);
+      a.ring(brass,-.06,.1,.15,.08,.012);
+      a.add(new THREE.CircleGeometry(.15,14).scale(1.7,1,1).rotateX(-Math.PI/2),coal,.07,.004,.2);
+      hot.add(new THREE.CircleGeometry(.12,14).scale(1.6,1,1).rotateX(-Math.PI/2),0xff6a20,.06,.006,.2);
+      for (let i=0;i<5;i++) a.block(i%2?copper:brass,.24,.025+Math.floor(i/3)*.045,.06+(i%3)*.065,.13,.04,.055);
+      break;
+    }
+    case 0: { // anvil with a bar still glowing on its face, the hammer dropped beside it
+      a.block(iron,0,.04,.16,.22,.08,.16);
+      a.block(iron,0,.12,.16,.12,.08,.1);
+      a.block(iron,0,.19,.16,.32,.06,.15);
+      a.add(new THREE.ConeGeometry(.06,.15,8).rotateZ(-Math.PI/2),iron,.23,.19,.16);
+      hot.bar(0xff7a30,[-.13,.23,.14],[.1,.23,.19],.016,.012);
+      a.bar(wood,[-.36,.018,.3],[-.14,.018,.18],.014);
+      a.block(iron,-.36,.035,.3,.06,.06,.12);
+    }
+  }
+  kit.place(a,1.4,x,0,wall);
+  glow.place(hot,1.4,x,0,wall);
 }
 
 // Nested archivolts with a central keystone. The door itself remains a separate interactive prop.
@@ -290,6 +332,7 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
   const light = new THREE.MeshBasicMaterial({vertexColors:true});
   const updates: Animation[] = [];
   const stone=foundry?iron:shrine?ivory:0xb5a089, metal=shrine?silver:brass;
+  let work=0; // cycles the forges' interrupted-work vignettes so neighbours differ
   for (const {id,rect:{x0,y0,x1,y1}} of map.def.areas) {
     const ground=new Stonework(), water=new Stonework(), glow=new Stonework();
     for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) edgeDetail(ground,water,map,x,y);
@@ -341,6 +384,16 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
         }
         buttress(north,start+.091,1.81,stone,metal);
         buttress(north,end+.909,1.81,stone,metal);
+      }
+    }
+    if (foundry && y0>0) {
+      // Interrupted work on the free stretches of the north footing: clear of doors, furnaces, their gears and the corner ember channels.
+      const furnaces=spans.filter(s=>s.end-s.start>=2).map(s=>(s.start+s.end+1)/2);
+      for (let x=x0+1;x<x1;x++) {
+        const cx=x+.5;
+        if (map.char(x,y0-1)!=='#' || map.char(x,y0)!=='.') continue;
+        if (furnaces.some(f=>cx>f-1.25 && cx<f+1.9)) continue;
+        unfinished(ground,glow,cx,y0,work++);
       }
     }
     if (id===map.def.startArea || id===map.def.bossArea || id===map.def.keyArea) {
