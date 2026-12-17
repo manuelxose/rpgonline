@@ -468,33 +468,60 @@ function sarcophagus(opts: PropOptions): Prop {
 function pillar(kind: 'pillar' | 'broken_pillar', opts: PropOptions): Prop {
   const b = base(kind, opts);
   const r = rng(opts.seed ?? 7);
-  const stone = getStoneMaterial(0x958c80);
-  const plain = getPlainStone(0x8a8276);
-  b.root.add(mesh(box(0.74, 0.14, 0.74), plain, 0, 0.07, 0));
-  b.root.add(mesh(cyl(0.3, 0.34, 0.12, 16), plain, 0, 0.2, 0));
-  const h = kind === 'pillar' ? 1.45 : 0.55 + r() * 0.3;
-  const prof: THREE.Vector2[] = [];
-  for (let i = 0; i <= 8; i++) prof.push(new THREE.Vector2(0.23 - Math.sin((i / 8) * Math.PI) * 0.015, (i / 8) * h));
-  const shaft = mesh(geo(`shaft${h.toFixed(2)}`, () => new THREE.LatheGeometry(prof, 12)), stone, 0, 0.26, 0);
-  b.root.add(shaft);
-  // flutes
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    b.root.add(mesh(box(0.03, h * 0.92, 0.03), plain, Math.cos(a) * 0.225, 0.26 + h / 2, Math.sin(a) * 0.225));
-  }
+  const f = famOf(opts);
+  const light = carved(f), dark = carved(f, true), cut = groove();
+  // square plinth, a torus moulding and a chamfered step
+  b.root.add(mesh(box(0.74, 0.12, 0.74), dark, 0, 0.06, 0));
+  put(b.root, mesh(cyl(0.33, 0.37, 0.05, 4), dark, 0, 0.145, 0)).rotation.y = Math.PI / 4;
+  b.root.add(mesh(geo('ptorus', () => new THREE.TorusGeometry(0.255, 0.035, 6, 24).rotateX(Math.PI / 2)), light, 0, 0.2, 0));
+  b.root.add(mesh(cyl(0.245, 0.255, 0.05, 24), light, 0, 0.235, 0));
+  const y0 = 0.26;
+  const h = kind === 'pillar' ? 1.45 : 0.5 + r() * 0.3;
+  // fluted shaft with a slight taper, the flutes worn shallower near the floor
+  b.root.add(mesh(fluted(`pshaft${h.toFixed(2)}`, 0.205, 0.225, h, 10, 0.028), light, 0, y0 + h / 2, 0));
+  b.root.add(mesh(cyl(0.2, 0.22, h, 12), light, 0, y0 + h / 2, 0));
   if (kind === 'pillar') {
-    b.root.add(mesh(cyl(0.34, 0.26, 0.16, 16), plain, 0, 0.26 + h + 0.08, 0));
-    b.root.add(mesh(box(0.8, 0.14, 0.8), plain, 0, 0.26 + h + 0.23, 0));
+    const top = y0 + h;
+    // annulets, echinus, an abacus with corner volutes, and a brass band where the shaft meets the base
+    for (const dy of [-0.06, -0.03]) b.root.add(mesh(geo('pannulet', () => new THREE.TorusGeometry(0.215, 0.012, 4, 24).rotateX(Math.PI / 2)), light, 0, top + dy, 0));
+    b.root.add(mesh(cyl(0.33, 0.215, 0.14, 24), light, 0, top + 0.07, 0));
+    b.root.add(mesh(box(0.78, 0.13, 0.78), dark, 0, top + 0.205, 0));
+    b.root.add(mesh(box(0.8, 0.02, 0.8), cut, 0, top + 0.145, 0));
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const v = put(b.root, mesh(geo('pvolute', () => new THREE.TorusGeometry(0.04, 0.014, 5, 10, Math.PI * 1.6)), light, Math.cos(a) * 0.34, top + 0.11, Math.sin(a) * 0.34));
+      v.rotation.y = -a + Math.PI / 2;
+    }
   } else {
-    const top = mesh(geo('ptop', () => new THREE.ConeGeometry(0.24, 0.3, 7)), stone, 0.03, 0.26 + h + 0.1, 0);
-    top.rotation.z = 0.5;
-    b.root.add(top);
-    for (let i = 0; i < 5; i++) {
-      const rock = mesh(geo(`rock${i}`, () => new THREE.DodecahedronGeometry(0.06 + i * 0.015, 0)), stone, (r() - 0.5) * 0.7, 0.05, (r() - 0.5) * 0.7);
+    // jagged break: the top edge of the shaft shattered unevenly, one drum lying beside it
+    const brk = put(b.root, mesh(geo(`pbreak${h.toFixed(2)}`, () => {
+      const g = new THREE.CylinderGeometry(0.21, 0.215, 0.14, 12, 2);
+      const p = g.attributes['position'] as THREE.BufferAttribute;
+      // the rim follows a smooth jagged profile by angle (shared by side and cap vertices, so no gaps); the centre sinks into a crater
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.06) {
+        const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x);
+        p.setY(i, Math.hypot(x, z) < 0.01 ? 0.0 : 0.07 + 0.05 * Math.sin(3 * a + h * 10) + 0.025 * Math.sin(7 * a) + 0.03 * Math.cos(a));
+      }
+      g.computeVertexNormals();
+      return g;
+    }), light, 0, y0 + h + 0.06, 0));
+    brk.rotation.y = r() * 6;
+    b.root.add(mesh(cyl(0.17, 0.17, 0.01, 12), cut, 0, y0 + h + 0.01, 0));
+    const drum = new THREE.Group();
+    drum.position.set(0.35, 0.17, 0.3);
+    drum.rotation.set(Math.PI / 2, 0, 0.9 + r() * 0.5);
+    b.root.add(drum);
+    drum.add(mesh(fluted('pdrum', 0.205, 0.215, 0.32, 10, 0.028), light));
+    drum.add(mesh(cyl(0.2, 0.21, 0.316, 12), dark));
+    for (let i = 0; i < 6; i++) {
+      const s = 0.03 + r() * 0.06, a = r() * Math.PI * 2, d = 0.3 + r() * 0.15;
+      const rock = mesh(geo(`prock${i % 3}`, () => new THREE.DodecahedronGeometry(1, 0)), i % 2 ? light : dark, Math.cos(a) * d, s * 0.5, Math.sin(a) * d);
+      rock.scale.set(s, s * 0.7, s * 0.9);
       rock.rotation.set(r() * 3, r() * 3, r() * 3);
       b.root.add(rock);
     }
   }
+  bake(b.root);
   return finish(kind, b);
 }
 
@@ -1104,16 +1131,41 @@ function bones(opts: PropOptions): Prop {
 
 function lootBag(opts: PropOptions): Prop {
   const b = base('loot_bag', opts, 0.36);
-  const leather = new THREE.MeshStandardMaterial({ color: 0x6a4a2e, roughness: 0.85 });
+  const leather = cachedMat('bagleather', () => { const m = new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x6a4a2e, roughness: 0.85 }); m.flatShading = true; return m; });
+  const patch = cachedMat('bagpatch', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x4a3220, roughness: 0.9 }));
+  const cord = cachedMat('bagcord', () => new THREE.MeshStandardMaterial({ color: 0x9a7a4a, roughness: 0.9 }));
+  const gold = cachedMat('coingold', () => new THREE.MeshStandardMaterial({ color: 0xffc64a, metalness: 0.9, roughness: 0.3, emissive: 0x6a4210, emissiveIntensity: 0.6 }));
   const g = new THREE.Group();
   b.root.add(g);
-  const prof = [new THREE.Vector2(0, 0), new THREE.Vector2(0.13, 0.02), new THREE.Vector2(0.16, 0.1), new THREE.Vector2(0.11, 0.2), new THREE.Vector2(0.05, 0.24), new THREE.Vector2(0.08, 0.3), new THREE.Vector2(0, 0.3)];
-  g.add(mesh(geo('bag', () => new THREE.LatheGeometry(prof, 12)), leather));
-  g.add(mesh(geo('tie', () => new THREE.TorusGeometry(0.055, 0.012, 5, 10).rotateX(Math.PI / 2)), getBrassMaterial(), 0, 0.235, 0));
+  // a squat pouch with lumpy, flat-shaded folds and a gathered neck
+  g.add(mesh(geo('bag2', () => {
+    const prof = [new V2(0, 0), new V2(0.12, 0.012), new V2(0.165, 0.07), new V2(0.165, 0.13), new V2(0.12, 0.2), new V2(0.055, 0.235), new V2(0.05, 0.25), new V2(0.085, 0.3), new V2(0.07, 0.31)];
+    const lg = new THREE.LatheGeometry(prof, 10);
+    const p = lg.attributes['position'] as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), y = p.getY(i), a = Math.atan2(z, x);
+      const k = 1 + 0.08 * Math.sin(a * 5 + y * 20) * Math.min(1, y * 8);
+      p.setXYZ(i, x * k, y, z * k);
+    }
+    lg.computeVertexNormals();
+    return lg;
+  }), leather));
+  // stitched patch on the side
+  put(g, mesh(box(0.05, 0.04, 0.012), patch, 0.07, 0.1, 0.145)).rotation.y = 0.45;
+  for (let i = 0; i < 3; i++) put(g, mesh(box(0.01, 0.003, 0.004), cord, 0.055 + i * 0.016, 0.12, 0.156 - i * 0.007)).rotation.y = 0.45;
+  // drawstring cinched twice, its ends hanging loose
+  for (const y of [0.24, 0.255]) g.add(mesh(geo('bagtie', () => new THREE.TorusGeometry(0.056, 0.008, 4, 12).rotateX(Math.PI / 2)), cord, 0, y, 0));
+  g.add(strut(new THREE.Vector3(0.05, 0.25, 0.02), new THREE.Vector3(0.1, 0.16, 0.08), 0.005, cord));
+  g.add(strut(new THREE.Vector3(0.05, 0.25, -0.01), new THREE.Vector3(0.09, 0.14, -0.03), 0.005, cord));
+  // coins peeking from the mouth and one stuck to the side
+  for (const [x, y, z, rx] of [[0.0, 0.31, 0.01, 0.3], [0.025, 0.305, -0.02, -0.5], [-0.02, 0.3, 0.02, 0.9]]) {
+    put(g, mesh(geo('coin', () => new THREE.CylinderGeometry(0.022, 0.022, 0.005, 12)), gold, x, y, z)).rotation.set(rx, 0, 0.4);
+  }
   const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: softSprite(), color: 0xffd27a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
   glint.scale.set(0.35, 0.35, 1);
-  glint.position.y = 0.3;
+  glint.position.y = 0.32;
   g.add(glint);
+  bake(b.root);
   b.onUpdate.push((dt, t) => { g.position.y = 0.04 + Math.sin(t * 2.2) * 0.03; g.rotation.y += dt * 0.6; glint.material.opacity = 0.5 + 0.4 * Math.sin(t * 3); });
   b.setState = async (s) => { g.visible = s !== 'taken'; };
   return finish('loot_bag', b);

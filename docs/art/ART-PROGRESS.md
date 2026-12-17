@@ -26,10 +26,11 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 - **Escombros y velas (M03B-05):** escombros sobre un montículo de polvo, con tambor de columna estriado caído, capitel roto, sillares desprendidos, una dovela de la bóveda y grava, todo en la piedra de cada mazmorra. Velas agrupadas sobre un charco de cera, con la más alta en un platillo de latón, regueros y labios de cera, mechas, llamas que titilan cada una a su ritmo, una vela volcada y apagada, y un halo cálido en el suelo.
 - **Huesos y escaleras (M03B-05):** huesos con cráneo de cuencas y fosa nasal hundidas, dientes y mandíbula suelta, tres huesos largos con cóndilos, costillas y vértebras dispersas, en dos tonos de hueso envejecido. Escalera de tres peldaños a todo el ancho de la casilla (una fila de casillas se lee como un solo tramo), con bocel redondeado, contrahuella oscura, junta de sillares, camino central desgastado y más claro, polvo en los rincones y, a veces, un bocel desconchado con la lasca caída.
 - **Suelo rúnico y antorchas de pared (M03B-05):** suelo rúnico con incrustación circular de latón y un sello de protección propio (doble anillo, banda de doce runas y triángulo atravesado; textura `wardTexture`, distinta del gran círculo ritual), que brilla más y gira lentamente al activarse. Antorcha de pared con placa en escudo remachada y voluta, brazo con tornapuntas, cesta de varillas de hierro, mango envuelto en tela, cabeza de brea que late con brasas y hollín en el muro sobre la llama; la llama queda ahora sobre la antorcha (antes flotaba delante de la placa). El estudio añade un muro detrás de antorchas y palancas.
+- **Pilares y saco de botín (M03B-05):** pilar sobre plinto cuadrado con chaflán y toro, fuste estriado con ligera conicidad, anillos, equino y ábaco con volutas en las esquinas, todo en la piedra de cada mazmorra. Pilar roto con el borde de la rotura dentado (perfil continuo por ángulo, sin grietas entre caras) y un cráter en el centro, un tambor caído a su lado y cascotes. Saco de botín con pliegues facetados, remiendo cosido, cordón atado dos veces con los cabos sueltos y monedas asomando por la boca.
 
 ## Pendiente prioritario
 
-1. Saco de botín y pilares al mismo nivel.
+1. Segunda pasada a Varkhul y al bruto; después M03B-12 iluminación.
 2. Varkhul y bruto: segunda pasada de detalle.
 3. M03B-12: luces de antorcha con sombras suaves en Ultra y bruma por sala.
 4. M03B-13 a M03B-19: sin revisar en esta sesión. Mantienen el estado que dejó la sesión anterior.
