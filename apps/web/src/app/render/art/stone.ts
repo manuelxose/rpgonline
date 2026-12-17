@@ -7,13 +7,19 @@ export function stoneFamily(id: string): Family {
   return id === 'drowned_forges' ? 'basalt' : id === 'hollow_sanctum' ? 'marble' : 'limestone';
 }
 
+// Atlas cells (same layout in every family): single slab, halves, three pieces; versus fine ashlar courses.
+const LARGE = [0, 0, 1, 13, 9];
+const SMALL = [2, 3, 5, 7, 10, 12, 15];
+
 /** Coordinates are stable across discovery, multiplayer clients and campaign saves. */
 export function stoneAt(x: number, y: number) {
   let h = Math.imul(x + 0x9e37, 0x85ebca6b) ^ Math.imul(y + 0x7f4a, 0xc2b2ae35);
   h = Math.imul(h ^ (h >>> 15), 0x27d4eb2f) ^ (h >>> 13);
   // Carved (8), rubble (11) and damaged (14) slabs are storytelling accents: keep them rare.
+  // Small-ashlar layouts have joints as dark as the cell edge, so half of them become large slabs and the grid keeps reading.
   let pattern = h & 15;
-  if ((pattern === 8 || pattern === 11 || pattern === 14) && (h >>> 8) % 3) pattern = (h >>> 12) % 8;
+  if ((pattern === 8 || pattern === 11 || pattern === 14) && (h >>> 8) % 3) pattern = LARGE[(h >>> 12) % LARGE.length]!;
+  else if (SMALL.includes(pattern) && (h >>> 9) & 1) pattern = LARGE[(h >>> 12) % LARGE.length]!;
   return { column: pattern % 4, row: pattern >> 2, turn: (h >>> 4) & 3 };
 }
 
@@ -50,11 +56,18 @@ export function flagstones(family: Family, detailed = true) {
   });
   material.onBeforeCompile = shader => {
     // slab = atlas cell; the board rotates each instance by stoneAt().turn: 16 variants x 4 turns.
-    shader.vertexShader = 'attribute vec2 slab;\n' + shader.vertexShader.replace('#include <uv_vertex>', [
+    shader.vertexShader = 'attribute vec2 slab;\nvarying vec2 vCell;\n' + shader.vertexShader.replace('#include <uv_vertex>', [
       '#include <uv_vertex>',
+      'vCell = uv;',
       'vMapUv = (slab + vMapUv * .984 + .008) * .25;',
       '#ifdef USE_NORMALMAP', 'vNormalMapUv = vMapUv;', '#endif',
       '#ifdef USE_ROUGHNESSMAP', 'vRoughnessMapUv = vMapUv;', '#endif',
+    ].join('\n'));
+    // A shadowed band along each slab's rim (the top face starts 0.029 in) keeps the cell edge darker than any inner joint.
+    shader.fragmentShader = 'varying vec2 vCell;\n' + shader.fragmentShader.replace('#include <map_fragment>', [
+      '#include <map_fragment>',
+      'float rim = min(min(vCell.x, 1. - vCell.x), min(vCell.y, 1. - vCell.y));',
+      'diffuseColor.rgb *= mix(.45, 1., smoothstep(.03, .075, rim));',
     ].join('\n'));
   };
   return material;

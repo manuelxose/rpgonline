@@ -49,4 +49,24 @@ Hallazgo: los tres jefes GLB reutilizan piezas reconocibles de los héroes. Sera
 
 Kael, Maelis y Eldric se regeneraron byte a byte idénticos. `validate_assets.py` pasa: pesos, árbol de huesos, clips y triángulos.
 
-Pendiente: valoración artística independiente.
+### Valoración artística independiente (tablero 3D)
+
+Un revisor sin contexto previo comparó 12 capturas con la biblia: inicio, grupo de cerca, sala del jefe y mapa completo de cada mazmorra, a 1366×768 y en calidad Alta. Su veredicto:
+- **Cripta:** cumple, pero el ámbar se come la luna de pizarra.
+- **Forjas:** cumplen a medias. El turquesa no ilumina y los cauces no se reconocen.
+- **Santuario:** cumple en los motivos, pero el material parece ladrillo lavanda y no mármol frío.
+
+Corregido el mismo día:
+- **Las juntas tapaban la rejilla** en Forjas y Santuario (alta). Cada casilla se partía en 4 a 8 sillares con juntas tan oscuras como el borde de la casilla. Ahora la mitad de los aparejos menudos pasan a losa grande, de una, dos o tres piezas. Además, el sombreado oscurece una banda en el borde de cada losa, de modo que el límite de la casilla queda siempre más oscuro que cualquier junta interior. Las 16 losas siguen apareciendo.
+- **Los círculos rituales usaban el zafiro de las zonas de paso** (alta). Ahora llevan el metal del capítulo: bronce en la Cripta, óxido en las Forjas y violeta apagado en el Santuario. El zafiro queda solo para el movimiento.
+
+Abiertos, por orden de impacto:
+1. **Las Forjas no siguen su paleta (alta).** La luz turquesa debería iluminar, no solo teñir tuberías. Los cauces naranjas a trazos parecen cinta de obra y deberían ser un canal continuo de agua oscura.
+2. **Los braseros queman el bloom en las salas del jefe (alta).** Hay que subir el umbral del bloom y bajar su intensidad y alcance. El halo de Maelis también se quema.
+3. **El mármol del Santuario lleva el violeta en el material (media).** Debería ser gris frío, con el violeta en la luz y las sombras hacia la obsidiana.
+4. **Los muros interiores y los rosetones tapan casillas en la vista de mapa (media).** El recorte solo baja el perímetro.
+5. **Los enemigos se pierden a distancia de mapa (media).** Necesitan luz de contorno o un aro burdeos en la peana.
+6. **Las franjas claras de losas con agujeros atraen la vista** en la entrada de la Cripta y en el Santuario (media).
+7. **La alfombra de la entrada y los círculos del jefe se repiten** con otro color en los tres capítulos (baja).
+
+El encuadre de la sala del jefe, que corta al jefe, sale del salto de depuración. No es la cámara de juego, así que no se cuenta como hallazgo.

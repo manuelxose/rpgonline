@@ -320,6 +320,8 @@ export class BoardRenderer {
       this.scene.add(this.water);
     }
     // large rune circles (key chamber, boss hall…) declared by the map
+    // Sapphire belongs to movement highlights: ritual circles take the chapter's own metal (bronze, rust, spectral violet).
+    getRuneMaterial().color.set(m.def.id === 'drowned_forges' ? 0x9a4a26 : m.def.id === 'hollow_sanctum' ? 0x7d5bb8 : 0xa3703a);
     for (const { x: cx, y: cy, area } of fx.runeCircles ?? []) {
       const rc = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), getRuneMaterial());
       rc.position.set(cx, 0.011, cy);
