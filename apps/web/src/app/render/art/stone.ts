@@ -27,7 +27,7 @@ export function stoneTone(m: GameMap, x: number, y: number, wall: boolean, wet: 
   const room = m.areaAt(x, y);
   // Wall colour lives in the per-dungeon masonry texture; tones only vary it.
   const shade = wet ? 0x9bd6db : wall ? 0xf6f0ea : room === m.def.keyArea ? 0xc3b9fa :
-    room === m.def.bossArea ? 0xf5c1bc : room === m.def.features?.water ? 0x9bcbc1 : 0xffffff;
+    room === m.def.bossArea ? (m.def.id === 'hollow_sanctum' ? 0xd3cde8 : 0xf5c1bc) : room === m.def.features?.water ? 0x9bcbc1 : 0xffffff;
   const occluded = ao && !wall && [[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy]) =>
     m.inBounds(x+dx,y+dy) && m.char(x+dx,y+dy) === '#');
   const noise = ((x * 37 + y * 97 + x * y * 11) % 17) / 85;
@@ -80,7 +80,8 @@ export function masonry(family: Family, detailed = true, cap = false) {
     map: atlas(wall, 'color', 'walls'),
     normalMap: detailed && !cap ? atlas(wall, 'normal', 'walls') : null,
     normalScale: new THREE.Vector2(1.4, 1.4),
-    color: cap ? 0xb8b0a8 : 0xffffff,
+    // marble ashlar is painted faintly lavender; a green-leaning tint neutralises it to cold grey
+    color: cap ? 0xb8b0a8 : wall === 'marble' ? 0xe9f0ea : 0xffffff,
     roughness: wall === 'marble' ? .6 : .9,
   });
 }

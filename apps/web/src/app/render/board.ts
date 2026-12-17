@@ -56,7 +56,8 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   crypt_of_ashes: { void: 0x0c0908, sky: 0xc2c6d4, ground: 0x4e3626, hemi: 1.25, moon: 0xb0c6ee, moonI: 1.6, warm: 0xffa55a, warmI: .95, amb: .5, floor: 0x8f877c, mist: 0xd6cabb },
   // Turquoise #56b5bc carries the key and sky over rust bounce; furnaces and torches stay the warm accents (ART-BIBLE).
   drowned_forges: { void: 0x080a0b, sky: 0x7cc4c8, ground: 0x5c2c16, hemi: 1.2, moon: 0x6cc2c8, moonI: 1.7, warm: 0xff7a30, warmI: .8, amb: .62, floor: 0xc6cdcd, mist: 0xa6ccca },
-  hollow_sanctum: { void: 0x0a0812, sky: 0xbcb2ea, ground: 0x2e2648, hemi: 1.3, moon: 0xcfc6ff, moonI: 1.75, warm: 0xc9a0ff, warmI: .55, amb: .5, floor: 0x9c96a4, mist: 0xc4b8ec },
+  // Cold silver key on grey marble; violet #a685e5 lives in the sky fill, the warm rim and emissives, shadows sink to obsidian #100e18.
+  hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
 const WALL_H = 1.25;

@@ -72,7 +72,14 @@ Abiertos, por orden de impacto:
    - Las salas del jefe de la Cripta y las Forjas pasan de naranja de pared a pared a piedra neutra con charcos cálidos alrededor de cada brasero.
    - Las brasas, las llamas y la magia siguen brillando.
    - El halo de Maelis se quema menos. Está en su GLB y no se ha tocado.
-3. **El mármol del Santuario lleva el violeta en el material (media).** Debería ser gris frío, con el violeta en la luz y las sombras hacia la obsidiana.
+3. ~~**El mármol del Santuario lleva el violeta en el material (media).**~~ **Corregido.** Las texturas apenas tenían violeta, con saturación de 0,07 a 0,1; el lavanda venía del rig. Cambios:
+   - La luz principal pasa a plata fría (#dde3f0).
+   - El violeta #a685e5 queda en la luz de cielo y en el contraluz.
+   - El rebote del suelo baja a obsidiana (#100e18), así que las sombras se hunden.
+   - El suelo pasa a gris frío un 15 % más claro.
+   - Un tinte verdoso neutraliza el lavanda del sillar de mármol.
+   - La sala del jefe ya no lleva el tinte rosado de las otras mazmorras, sino uno gris violáceo.
+   - Rosetones, alfombra, ritual y la túnica de Seradyn conservan el violeta.
 4. **Los muros interiores y los rosetones tapan casillas en la vista de mapa (media).** El recorte solo baja el perímetro.
 5. **Los enemigos se pierden a distancia de mapa (media).** Necesitan luz de contorno o un aro burdeos en la peana.
 6. **Las franjas claras de losas con agujeros atraen la vista** en la entrada de la Cripta y en el Santuario (media).
