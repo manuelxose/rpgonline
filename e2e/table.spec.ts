@@ -24,8 +24,43 @@ async function drag(page:Page,source:Locator,to:{x:number;y:number},cancel=false
   await expect(page.locator('.held-piece')).toHaveCount(0);
   await idle(page);
 }
+async function handVertices(page:Page, hero:string) {
+  return page.evaluate(id=>{
+    const hands={right:0,left:0};
+    (window as any).__aoth.board.units.get(id).mini.root.traverse((m:any)=>{
+      if (!m.isSkinnedMesh) return;
+      const {index,attributes}=m.geometry;
+      for (let i=0;i<index.count;i++) {
+        const bone=m.skeleton.bones[attributes.skinIndex.getX(index.getX(i))];
+        if (bone.name==='WeaponR') hands.right++;
+        if (bone.name==='WeaponL') hands.left++;
+      }
+    });
+    return hands;
+  },hero);
+}
+test('el borde del pergamino se desenrolla y se recoge con el puntero',async({page})=>{
+  const grip=page.getByTestId('act-inventory'), inventory=page.getByTestId('inventory');
+  const before=await center(grip);
+  await page.mouse.move(before.x,before.y);
+  await page.mouse.down();
+  await page.mouse.move(before.x,before.y-120,{steps:10});
+  await expect.poll(async()=> (await center(grip)).y).toBeLessThan(before.y-60);
+  await page.mouse.up();
+  await expect(grip).toHaveAttribute('aria-expanded','true');
+  await expect(inventory).toBeVisible();
+  await grip.hover();
+  await page.mouse.down();
+  await page.mouse.move(before.x,before.y,{steps:12});
+  await page.mouse.up();
+  await expect(inventory).toBeHidden();
+  await expect(grip).toHaveAttribute('aria-expanded','false');
+});
 test('el equipo inicial está sobre el retrato y se puede guardar y volver a equipar',async({page})=>{
   const sheet=page.getByTestId('actionbar');
+  const equipped=await handVertices(page,'kael');
+  expect(equipped.right).toBeGreaterThan(0);
+  expect(equipped.left).toBeGreaterThan(0);
   await expect(sheet.getByTestId('worn-guard_blade')).toBeVisible();
   await expect(sheet.getByTestId('worn-guard_shield')).toBeVisible();
   await sheet.getByTestId('act-inventory').click();
@@ -34,7 +69,9 @@ test('el equipo inicial está sobre el retrato y se puede guardar y volver a equ
   await drag(page,slot.locator('.face'),await center(sheet.locator('[data-pack]')));
   const sword=sheet.getByTestId('gear-guard_blade');
   await expect(sword).toBeVisible();
+  expect(await handVertices(page,'kael')).toEqual({right:0,left:equipped.left});
   await drag(page,sword,await center(slot));
+  expect(await handVertices(page,'kael')).toEqual(equipped);
   await expect(sheet.getByTestId('worn-guard_blade')).toBeVisible();
   await expect(sword).toHaveCount(0);
   expect((await view(page))!.units.kael.ap).toBe(2);

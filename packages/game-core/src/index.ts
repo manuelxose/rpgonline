@@ -16,7 +16,7 @@ export * from './protocol';
 export { validateMapDef } from './validate-map';
 export { ABILITIES, ability, weaponCard, type AbilityDef } from './content/abilities';
 export { HEROES, ENEMIES, UNIT_DEFS, HERO_IDS, type UnitDef, type HeroId } from './content/units';
-export { ITEMS, BARREL_LOOT, restoreClassGear, type ItemDef } from './content/items';
+export { ITEMS, BARREL_LOOT, startingLoadout, restoreClassGear, type ItemDef } from './content/items';
 export { CRYPT_MAP } from './content/crypt';
 export { FORGES_MAP } from './content/forges';
 export { SANCTUM_MAP } from './content/sanctum';

@@ -142,15 +142,27 @@
     </div>
   }
   <div class="actionbar" data-testid="actionbar" [class.playing]="held()" [class.unleashing]="finale()" [class.still]="settings.s.reducedMotion"
-       [class.unfolded]="inventoryOpen()" [class.sorting]="draggingGear()"
+       [class.unfolded]="inventoryOpen()" [class.sorting]="draggingGear()" [class.pulling]="roll()!==null"
        [style.--herald]="tableHero() ? def(tableHero()!).color : null" (pointerdown)="startDrag($event)"
        (pointermove)="drag($event)" (pointerup)="stopDrag($event)" (pointercancel)="stopDrag($event)" (window:blur)="stopDrag()">
     @if (over()) {
     } @else if (!finale() && !inventoryOpen() && phase()!=='camp' && (phase() !== 'heroes' || busy())) {
       <div class="ab-wait">{{ phase() === 'heroes' ? t('resolving') : phase() === 'camp' ? t('campWait') : t('enemyTurn') }}</div>
     } @else if (tableHero(); as u) {
-      @if (inventoryOpen()) {
-        <section class="fold" id="hero-pack" data-testid="inventory" [attr.aria-label]="t('inventory')">
+      @if (!finale() && panel()==='none') {
+        <button type="button" class="spindle" [attr.data-testid]="phase()==='camp'?'camp-inventory':'act-inventory'"
+          aria-controls="hero-pack" [attr.aria-expanded]="inventoryOpen()" [attr.aria-label]="t('inventory')"
+          [title]="inventoryOpen() ? t('close')+' · Esc' : t('inventoryHint')" [disabled]="!canManage()"
+          (pointerdown)="beginPull($event,sheet)" (pointermove)="movePull($event)"
+          (pointerup)="endPull($event)" (pointercancel)="endPull($event)" (lostpointercapture)="endPull($event)"
+          (window:blur)="endPull()" (click)="clickRoll($event)">
+          <span class="roller"></span>
+          <span class="pull-seal"><aoth-icon name="bag" [size]="17"/><i></i></span>
+        </button>
+        <div class="roll-track" [style.grid-template-rows]="roll()===null ? null : roll()+'fr'"
+          [attr.inert]="inventoryOpen() && roll()===null ? null : ''">
+        <div class="roll-window">
+        <section #sheet class="fold" id="hero-pack" data-testid="inventory" [attr.aria-label]="t('inventory')">
           <header>
             <h2>{{t('inventory')}} · {{name(u)}}</h2>
             <nav [attr.aria-label]="t('inventory')">
@@ -162,9 +174,6 @@
               }
             </nav>
             <span class="pack-stats">{{t('hp')}} {{u.hp}}/{{maxHp(u)}} · {{t('def')}} {{defDice(u)}}</span>
-            <button type="button" class="roll-up" (click)="toggleInventory()" [attr.aria-label]="t('close')" [title]="t('close')+' · Esc'">
-              <aoth-icon name="close" [size]="17"/>
-            </button>
           </header>
           <div class="spread">
             <section class="worn">
@@ -231,6 +240,8 @@
           </div>
           <small class="fold-tip">{{t('foldTip')}}</small>
         </section>
+        </div>
+        </div>
       }
       <article class="folio" [attr.inert]="finale() || panel()!=='none' ? '' : null" [attr.aria-label]="name(u)" [attr.data-hero]="u.id">
         <button class="painting" data-testid="inspect-hero" [title]="t('inspectModel')+' · V'" (click)="inspect(u)">
@@ -262,7 +273,6 @@
               <strong>{{t('hp')}} {{levelHp(u.id)}}</strong>
             } @else {
               <button (click)="search()" [disabled]="!selectedCanAct() || !u.ap || !!blockingHero()" [title]="t('searchHint')"><aoth-icon name="search" [size]="15"/>{{t('search')}}</button>
-              <button (click)="toggleInventory()" [title]="t('inventoryHint')" data-testid="act-inventory" aria-controls="hero-pack" [attr.aria-expanded]="inventoryOpen()"><aoth-icon name="bag" [size]="15"/>{{inventoryOpen() ? t('close') : t('inventory')}}</button>
             }
           </div>
         </div>
@@ -307,9 +317,6 @@
                 </button>
               }
             </nav>
-            <button (click)="toggleInventory()" data-testid="camp-inventory" [attr.aria-expanded]="inventoryOpen()">
-              <aoth-icon name="bag" [size]="15"/>{{inventoryOpen() ? t('close') : t('inventory')}}
-            </button>
           </header>
           @if (campaign()?.pending?.includes(u.id)) {
             <div class="camp-choices" [attr.data-testid]="'camp-'+u.id">

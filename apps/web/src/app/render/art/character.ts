@@ -40,7 +40,7 @@ export class Character {
 
   constructor(asset: GLTF, kind: MiniatureKind, paint: (material: THREE.MeshStandardMaterial) => void) {
     this.root = clone(asset.scene);
-    this.gear = new CarriedGear(this.root);
+    this.gear = new CarriedGear(this.root,kind);
     this.mixer = new THREE.AnimationMixer(this.root);
     for (const clip of asset.animations) this.actions.set(clip.name,this.mixer.clipAction(clip));
     let height = 0;

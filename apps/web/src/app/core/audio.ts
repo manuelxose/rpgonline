@@ -5,7 +5,7 @@ import type { TerrainKind } from '@aoth/game-core';
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
-  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error';
+  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment';
 
 /**
  * Fully synthesized audio (no sample files): three independent buses for music, effects and
@@ -134,6 +134,11 @@ export class AudioService {
     switch (name) {
       case 'click': this.tone(660, 0.06, { type: 'triangle', vol: 0.12 }); this.burst(0.03, { freq: 3000, vol: 0.05 }); break;
       case 'hover': this.tone(880, 0.03, { type: 'sine', vol: 0.03 }); break;
+      case 'parchment':
+        this.burst(.29,{freq:1100,sweep:2.6,q:1.4,vol:.09});
+        this.burst(.19,{freq:3400,sweep:.48,q:1,vol:.045,delay:.12});
+        this.burst(.055,{freq:390,type:'lowpass',vol:.13,delay:.31});
+        break;
       case 'step': this.burst(0.07, { freq: 300 + Math.random() * 120, q: 2, vol: 0.12, type: 'lowpass' }); break;
       case 'sword': this.burst(0.18, { freq: 3500, sweep: 0.4, q: 4, vol: 0.18 }); this.tone(1400, 0.25, { type: 'triangle', vol: 0.05, delay: 0.05, detune: 30 }); break;
       case 'heavy': this.tone(70, 0.4, { type: 'sine', vol: 0.5, slide: 0.5 }); this.burst(0.3, { freq: 400, type: 'lowpass', vol: 0.35 }); break;

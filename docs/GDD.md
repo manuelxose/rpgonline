@@ -84,7 +84,7 @@ Las fichas de estamina representan PA. Se pueden arrastrar a una casilla para mo
 
 Las cartas de habilidad se pueden reordenar arrastrando una sobre otra. Cambiar el orden cambia también los atajos numéricos de la mano durante la partida.
 
-**Inventario** o **I** desenrolla la parte superior del pergamino. Arrastra una carta de la mochila al hueco de arma, mano izquierda o abalorio. El equipo sustituido vuelve a la mochila. Para quitar una pieza, devuélvela a la mochila o pulsa su botón. Equipar es gratis. La mano de habilidades permanece a la vista. Se puede cambiar de héroe desde los retratos del pergamino sin gastar acciones.
+Tira del borde superior del pergamino hacia arriba para desplegar el equipo y hacia abajo para recogerlo. También puedes tocar el rodillo o pulsar **I**. Arrastra una carta de la mochila al hueco de arma, mano izquierda o abalorio. El equipo sustituido vuelve a la mochila. Para quitar una pieza, devuélvela a la mochila o pulsa su botón. La miniatura muestra las piezas equipadas. Equipar es gratis. La mano de habilidades permanece a la vista. Se puede cambiar de héroe desde los retratos del pergamino sin gastar acciones.
 
 Pulsa **Jugar** para plegar el inventario y elegir destino, o arrastra directamente la carta a un objetivo. **Esc** cancela primero el arrastre o la selección y después pliega el pergamino. En el campamento, las cartas de mejora ocupan la mano y se puede consultar el equipo en el mismo pergamino.
 

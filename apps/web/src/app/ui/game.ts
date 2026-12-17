@@ -60,6 +60,9 @@ export class GameComponent {
   });
   readonly browsing = signal<string | null>(null);
   readonly inventoryOpen = computed(() => !!this.browsing() && !this.finale() && !this.over());
+  readonly roll = signal<number|null>(null);
+  private pull?: { pointer:number; y:number; travel:number; start:number };
+  private suppressRollClick = false;
   readonly mode = signal<Mode>({ kind: 'move' });
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
@@ -293,6 +296,7 @@ export class GameComponent {
       const shown = p.view();
       if (shown && (shown.phase !== u.snapshot.phase || shown.mapId !== u.snapshot.mapId)) {
         this.browsing.set(null);
+        this.endPull();
         this.stopDrag();
       }
       const ended = shown?.phase === 'victory' || shown?.phase === 'defeat';
@@ -441,12 +445,39 @@ export class GameComponent {
     const gear = this.held() && this.origin?.gear;
     return gear && !this.origin?.worn ? ITEMS[gear]?.slot : undefined;
   });
+  beginPull(e:PointerEvent, sheet:HTMLElement) {
+    if (e.button!==0 || !e.isPrimary || this.origin || !this.canManage()) return;
+    this.suppressRollClick=false;
+    this.pull={pointer:e.pointerId,y:e.clientY,travel:Math.max(1,sheet.getBoundingClientRect().height),start:Number(this.inventoryOpen())};
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  movePull(e:PointerEvent) {
+    const p=this.pull;
+    if (!p || e.pointerId!==p.pointer) return;
+    const delta=p.y-e.clientY;
+    if (Math.abs(delta)<5 && this.roll()===null) return;
+    this.suppressRollClick=true;
+    this.roll.set(Math.min(1,Math.max(0,p.start+delta/p.travel)));
+  }
+  endPull(e?:PointerEvent) {
+    const p=this.pull;
+    if (!p || (e && e.pointerId!==p.pointer)) return;
+    this.pull=undefined;
+    const progress=this.roll();
+    this.roll.set(null);
+    if (e?.type==='pointerup' && progress!==null && Math.abs(progress-p.start)>.22) this.toggleInventory();
+  }
+  clickRoll(e:MouseEvent) {
+    if (!e.detail || !this.suppressRollClick) this.toggleInventory();
+    this.suppressRollClick=false;
+  }
   toggleInventory() {
     if (!this.canManage()) return;
+    this.endPull();
     this.stopDrag();
     this.clearTarget();
     this.browsing.set(this.browsing() ? null : this.selected()?.id ?? this.mine()[0] ?? null);
-    this.audio.play('click');
+    this.audio.play('parchment');
   }
   browseHero(id: string) {
     if (!this.mine().includes(id)) return;
@@ -489,7 +520,7 @@ export class GameComponent {
   }
 
   startDrag(e:PointerEvent) {
-    if (e.button!==0 || !e.isPrimary || this.origin) return;
+    if (e.button!==0 || !e.isPrimary || this.origin || this.pull) return;
     const el=(e.target as Element).closest<HTMLElement>('[data-piece]');
     const id=el?.dataset['piece'], u=this.selected(), s=this.view();
     const gear=el?.dataset['gear'];
@@ -694,6 +725,7 @@ export class GameComponent {
   }
 
   cancel() {
+    if (this.pull) {this.endPull();this.suppressRollClick=true;return;}
     if (this.panel() !== 'none') { this.panel.set('none'); return; }
     const idle = !this.origin && this.mode().kind==='move';
     this.stopDrag();

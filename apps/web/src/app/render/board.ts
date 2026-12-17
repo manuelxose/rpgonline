@@ -818,7 +818,11 @@ export class BoardRenderer {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
     v.mini.root.updateMatrixWorld(true);
-    return v.mini.muzzle.getWorldPosition(new THREE.Vector3());
+    const root=v.mini.root;
+    if (v.unit.side!=='hero') return v.mini.muzzle.getWorldPosition(new THREE.Vector3());
+    const weapon=v.unit.equipment.weapon;
+    const held=weapon ? root.getObjectByName('gear:'+weapon) : root.getObjectByName('WeaponR');
+    return (held ?? v.mini.muzzle).getWorldPosition(new THREE.Vector3());
   }
   cellWorld(c: Cell, y = 0.05): THREE.Vector3 { return new THREE.Vector3(c.x + 0.5, levelOf(this.map.terrainAt(c.x, c.y).kind) + y, c.y + 0.5); }
 

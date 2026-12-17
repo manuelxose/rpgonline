@@ -19,7 +19,7 @@ Tras construir la figura, `bake()` fusiona las mallas hijas de cada articulació
 No se reproducen personajes ni piezas de otros juegos. Las referencias solo orientan proporción y legibilidad. La heráldica (sol hueco, león rampante, runa en cheurón del culto) es propia.
 
 ## D-07 · Equipo y postura
-La figura GLB conserva su arma de clase. El equipo adquirido se monta en los huesos del torso, cinturón y dedos. Los accesorios se fusionan por pieza y solo se reconstruyen al cambiar la carga visible. Cada frasco representa una clase de consumible y la cantidad se lee en el pergamino.
+El modelo GLB integra el equipo de clase en las mallas de cada material. La vista filtra los triángulos de cada mano al cambiar de carta y reutiliza los índices para la misma combinación de equipo. El arco y la flecha de Sylra se retiran juntos. Los objetos de botín se montan sobre las articulaciones de las manos, el torso, el cinturón o los dedos. Cada frasco representa una clase de consumible y la cantidad se lee en el pergamino.
 
 ## D-08 · Mesa y autoridad
 La posición de las cartas y el modo de inspección son locales. El motor compartido decide alcance, bando, visión y gasto. El evento de lanzamiento confirmado activa el sello y la animación del tablero. El final de cada héroe se recarga al resolver la ronda. Las mejoras de arma se guardan por héroe y por carta.

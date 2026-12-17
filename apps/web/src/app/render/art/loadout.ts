@@ -1,11 +1,46 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Unit } from '@aoth/game-core';
+import { HERO_IDS, startingLoadout, type Unit } from '@aoth/game-core';
 
 export type Loadout = Pick<Unit, 'equipment' | 'inventory'>;
 const brass = 0xc98d44, gilt = 0xffde87, steel = 0xb8c9dd, leather = 0x683728, black = 0x281a1c;
 type Point = [number,number,number];
 const origin: Point = [0,0,0];
+
+// Each GLB primitive combines body and weapons by material. Keep the vertex
+// buffers and animated joints intact, switching only the visible triangles.
+const RIGHT = 1, LEFT = 2;
+const variants = new WeakMap<THREE.BufferGeometry,Map<number,THREE.BufferGeometry>>();
+function visibleGeometry(source:THREE.BufferGeometry, skeleton:THREE.Skeleton, hidden:number) {
+  const index = source.index, joints = source.getAttribute('skinIndex');
+  if (!hidden || !index || !joints) return source;
+  let choices = variants.get(source);
+  if (!choices) variants.set(source,choices=new Map());
+  const cached = choices.get(hidden);
+  if (cached) return cached;
+  const excluded = skeleton.bones.map(bone=>{
+    for (let node:THREE.Object3D|null=bone;node;node=node.parent) {
+      if (node.name==='WeaponR') return !!(hidden & RIGHT);
+      if (node.name==='WeaponL') return !!(hidden & LEFT);
+    }
+    return false;
+  });
+  const keep:number[]=[];
+  for (let i=0;i<index.count;i+=3) {
+    const a=index.getX(i), b=index.getX(i+1), c=index.getX(i+2);
+    if (excluded[joints.getX(a)] || excluded[joints.getX(b)] || excluded[joints.getX(c)]) continue;
+    keep.push(a,b,c);
+  }
+  const geometry = keep.length===index.count ? source : new THREE.BufferGeometry();
+  if (geometry!==source) {
+    for (const [name,attr] of Object.entries(source.attributes)) geometry.setAttribute(name,attr);
+    geometry.setIndex(keep);
+    geometry.boundingBox=source.boundingBox;
+    geometry.boundingSphere=source.boundingSphere;
+  }
+  choices.set(hidden,geometry);
+  return geometry;
+}
 
 // Keep the sculptor's units and axes. Bake each accessory to one draw on its socket.
 function sculpt(id: string) {
@@ -44,9 +79,12 @@ function sculpt(id: string) {
       if (!(i%2)) part(new THREE.OctahedronGeometry(35).scale(.27,1,.16),brass,[95*Math.sin(a),95*Math.cos(a),30],[0,0,-a]);
     }
   } else if (id==='iron_sword') {
-    part(new THREE.CylinderGeometry(27,16,395,8).scale(1,1,.58),leather,[0,-198,0]);
-    part(new THREE.CylinderGeometry(17,2,47,8),brass,[0,-414,0]);
-    for (const y of [-346,-106,-40,-14]) part(new THREE.CylinderGeometry(28+y/40,28+y/40,12,12).scale(1,1,.62),brass,[0,y,0]);
+    part(new THREE.CylinderGeometry(25,41,376,4).scale(1,1,.38),steel,[0,-188,0]);
+    part(new THREE.CylinderGeometry(25,1,86,4).scale(1,1,.38),0xe2edff,[0,-419,0]);
+    for (const side of [-1,1]) {
+      cord([[0,-22,side*16],[0,-185,side*13],[0,-340,side*10]],3,0x405166);
+      cord([[side*40,-11,0],[side*31,-215,0],[side*25,-369,0]],2,0xf4f8ff);
+    }
     part(new THREE.CylinderGeometry(13,13,105,14),black,[0,60,0]);
     for (let i=0;i<8;i++) part(new THREE.TorusGeometry(13,2,5,14),brass,[0,18+12*i,0],[1.45,0,0]);
     cord([[-83,-12,0],[-45,11,0],[0,13,0],[45,11,0],[83,-12,0]],10,steel);
@@ -88,7 +126,33 @@ export class CarriedGear {
   private key = '';
   private accessories: THREE.Mesh[] = [];
   private finish = new THREE.MeshStandardMaterial({vertexColors:true,metalness:.43,roughness:.36});
-  constructor(private root: THREE.Object3D) {}
+  private readonly original: Loadout['equipment'];
+  private readonly skins = new Map<THREE.SkinnedMesh,THREE.BufferGeometry>();
+  private readonly scale:number;
+  constructor(private root: THREE.Object3D, private kind:string, classic=false) {
+    const hero=HERO_IDS.find(id=>id===kind);
+    this.original=hero ? startingLoadout(hero).equipment : {};
+    this.scale=classic ? .00084 : (root.getObjectByName('Chest')?.position.y || .1474) / 110;
+    if (hero) root.traverse(obj=>{
+      if (obj instanceof THREE.SkinnedMesh) this.skins.set(obj,obj.geometry);
+    });
+  }
+
+  private showClassPieces(weapon?:string,offhand?:string) {
+    const right = weapon===this.original.weapon;
+    // Sylra holds the bow on the left and the arrow on the right.
+    const left = this.kind==='sylra' ? right : offhand===this.original.offhand;
+    const hidden=(right ? 0 : RIGHT) | (left ? 0 : LEFT);
+    for (const [skin,source] of this.skins) {
+      skin.geometry=visibleGeometry(source,skin.skeleton,hidden);
+    }
+    if (!this.skins.size) {
+      const main=this.root.getObjectByName('class-weapon');
+      const secondary=this.root.getObjectByName('class-offhand');
+      if (main) main.visible=right;
+      if (secondary) secondary.visible=left;
+    }
+  }
 
   update({equipment,inventory}: Loadout) {
     const {weapon,offhand,trinket} = equipment;
@@ -97,7 +161,8 @@ export class CarriedGear {
     if (this.key===key) return;
     this.key = key;
     this.clear();
-    const scale = (this.root.getObjectByName('Chest')?.position.y || .1474) / 110;
+    this.showClassPieces(weapon,offhand);
+    const scale = this.scale;
     const mount = (id:string,socket:string,position:Point,rotation:Point) => {
       const bone = this.root.getObjectByName(socket);
       if (!bone) return;
@@ -111,11 +176,15 @@ export class CarriedGear {
       this.accessories.push(mesh);
       bone.add(mesh);
     };
-    if (weapon==='iron_sword') mount(weapon,'Pelvis',[155,17,2],[.54,-.27,.14]);
-    if (weapon==='enchanted_bow') mount(weapon,'Chest',[0,-50,offhand ? -285 : -237],[-.26,0,.82]);
-    if (offhand==='reinforced_shield') mount(offhand,'Chest',[0,-66,-227],[-.24,Math.PI,0]);
+    if (weapon==='iron_sword') mount(weapon,'WeaponR',[0,59,0],[.15,0,Math.PI]);
+    if (weapon==='enchanted_bow') mount(weapon,offhand==='solar_relic'?'WeaponR':'WeaponL',[0,0,0],[.18,-Math.PI/2,0]);
+    if (offhand==='reinforced_shield') {
+      const bow = weapon==='forest_bow' || weapon==='enchanted_bow';
+      if (bow) mount(offhand,'Chest',[0,-66,-227],[-.24,Math.PI,0]);
+      else mount(offhand,'WeaponL',[0,0,92],[0,.32,0]);
+    }
     if (trinket==='sacred_amulet') mount(trinket,'Chest',[0,18,150],[0,0,0]);
-    if (trinket==='arcane_ring') mount(trinket,'Finger1R',[-3,-4,8],[0,-1.28,0]);
+    if (trinket==='arcane_ring') mount(trinket,this.skins.size?'Finger1R':'WeaponR',[-3,-4,8],[0,-1.28,0]);
     potions.forEach((id,i)=>mount(id,'Pelvis',[i ? 96 : -96,-35,146],[.07,i ? .24 : -.24,i ? .13 : -.16]));
   }
 
@@ -123,5 +192,5 @@ export class CarriedGear {
     this.accessories.forEach(m=>{m.removeFromParent();m.geometry.dispose();});
     this.accessories.length=0;
   }
-  dispose() { this.clear(); this.finish.dispose(); }
+  dispose() { this.clear(); this.skins.clear(); this.finish.dispose(); }
 }

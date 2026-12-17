@@ -16,7 +16,7 @@ Selecciona a tu héroe y pulsa el retrato o **V** para examinarlo. **Esc** sale 
 
 Puedes arrastrar la carta a una miniatura o casilla, o pulsarla y elegir destino. Los retratos de aliados válidos se iluminan al preparar una ayuda. Arrastrar una habilidad sobre otra intercambia su posición y sus atajos durante la partida. Los cambios de orden no se guardan en la campaña.
 
-**Inventario** o **I** despliega el equipo y la mochila sobre el mismo pergamino. Los huecos reciben cartas por arrastre y cada pieza tiene un botón equivalente. El retrato, las fichas y la mano siguen a la vista. Los héroes empiezan con las armas de su miniatura y una provisión. Las cartas de clase usan la ilustración y la acción de la habilidad correspondiente. Las armas de botín añaden ataques. El campamento coloca las mejoras de habilidad y arma en el lugar de la mano. Los finales quedan excluidos. Las decisiones de fin de turno y ronda se presentan en cartas sobre esa misma superficie.
+Tira del rodillo superior hacia arriba para desplegar el equipo y la mochila sobre el mismo pergamino. Un toque o la tecla **I** también abre y cierra el rollo. Los huecos reciben cartas por arrastre y cada pieza tiene un botón equivalente. El retrato, las fichas y la mano siguen a la vista. Los héroes empiezan con las armas de su miniatura y una provisión. Las cartas de clase usan la ilustración y la acción de la habilidad correspondiente. Las armas de botín añaden ataques. El campamento coloca las mejoras de habilidad y arma en el lugar de la mano. Los finales quedan excluidos. Las decisiones de fin de turno y ronda se presentan en cartas sobre esa misma superficie.
 
 | Pieza | Alcance y objetivo | Presentación |
 |---|---|---|
@@ -44,7 +44,7 @@ El cambio de frecuencia frente a la versión anterior y los efectos ofensivos a�
 | Área | Archivos principales | Contenido |
 |---|---|---|
 | Miniaturas | `art/scripts/characters.py`, `character_*.py`, `apps/web/public/assets/models/characters/` | Kael, Sylra, Eldric, Maelis, guardia, arquero, cultista, bruto, Varkhul, Brannoc y Seradyn |
-| Render WebGL | `apps/web/src/app/render/art/character.ts`, `character-paint.ts`, `loadout.ts`, `miniatures.ts` | Esqueletos por figura, 26 clips por modelo, pintura de superficie, desgaste y accesorios por hueso. Se preserva el arma de clase y se lleva el equipo adicional al cinto o a la espalda |
+| Render WebGL | `apps/web/src/app/render/art/character.ts`, `character-paint.ts`, `loadout.ts`, `miniatures.ts` | Esqueletos por figura, 26 clips por modelo, pintura de superficie, desgaste y accesorios por hueso. El arma y la pieza de la otra mano se muestran según las cartas equipadas |
 | Entorno | `environment.ts`, `board.ts`, `art/scripts/environment.py` | Losetas de caliza, basalto, mármol y musgo, normales, rugosidad, muros y detalles de arquitectura de las tres mazmorras. Cámara, recorte y resaltado de objetivos |
 | Cartas | `apps/web/src/app/ui/game.ts`, `game.html`, `hero-sheet.ts`, `table.css`, `parchment.svg`, `public/art/emboss.svg` | Pergamino vectorial, cantos enrollados, fichas con relieve y sombras, ilustraciones locales de habilidades y objetos. Los ataques de arma reutilizan su ilustración |
 | Reglas | `packages/game-core/src/engine.ts`, `content/abilities.ts`, `types.ts`, `bot.ts` | Consumo, alcance, equipo, mejoras, turnos y eventos compartidos entre local y multijugador |

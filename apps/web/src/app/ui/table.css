@@ -66,7 +66,7 @@
 .pouch {display:flex;justify-content:center;gap:5px;margin-bottom:4px}
 .pouch button {display:flex;align-items:center;gap:3px;padding:3px 2px;background:none;border:none;color:#402014;font:bold 13px var(--sans)}
 .pouch button:hover {text-decoration:underline}
-.potions {position:absolute;display:flex;left:16px;top:-21px;gap:4px;z-index:4}
+.potions {position:absolute;display:flex;left:3px;top:0;gap:4px;z-index:4}
 .potions button {position:relative;padding:0;width:42px;height:42px;border-radius:50%;border:2px solid #d6b36f;box-shadow:0 0 0 1px #301204,0 4px #48280f,2px 7px 5px #0009;rotate:-12deg}
 .potions button+button {translate:-8px 8px;rotate:14deg}
 .potions img {width:100%;height:100%;object-fit:cover;border-radius:50%}
@@ -147,10 +147,45 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
   .breakdown .result {animation-delay:.18s}
 }
 /* Opening the pack unrolls the very same skin above the hero's hand. */
-.actionbar.unfolded:has(.folio) {width:1093px;flex-wrap:wrap;row-gap:12px;align-content:end}
-.unfolded.playing:not(.sorting) .fold {position:absolute;visibility:hidden;pointer-events:none}
+.actionbar:has(.folio) {width:1093px;flex-wrap:wrap;row-gap:0;align-content:end}
+.spindle {
+  position:absolute;z-index:5;left:-32px;right:-32px;top:-43px;height:41px;padding:0;
+  background:none;border:0;touch-action:none;user-select:none;cursor:grab;
+}
+.spindle:active {cursor:grabbing}
+.roller {
+  position:absolute;inset:10px 0 5px;border:1px solid #502710;border-radius:6px;pointer-events:none;
+  background:
+    linear-gradient(#48210dbb,#ffd98144 18%,#fff5bdaa 33%,transparent 55%,#6b380e88 78%,#2d100dcc),
+    repeating-linear-gradient(3deg,#9b552c4f 0 1px,transparent 1px 5px,#ffeeb72e 5px 7px,transparent 7px 17px),
+    linear-gradient(90deg,#804520,#d5a261 4%,#eac282 48%,#c89753 96%,#6c361d);
+  box-shadow:0 3px 4px #3919048c,inset 0 2px #f4d296;
+}
+.roller::before,.roller::after {
+  content:"";position:absolute;top:-4px;bottom:-4px;width:32px;border-radius:40% 4px 4px 40%;
+  background:linear-gradient(90deg,#271208 3%,transparent 7% 18%,#563017 21% 28%,transparent 31% 66%,#4a2812 70% 76%,transparent 80%),
+    linear-gradient(#71411a,#f3cb77 17%,#fff3b6 27%,#91632f 55%,#4b290d 81%,#9f6b2b);
+  border:1px solid #371b0a;box-shadow:0 2px 3px #301200ab;
+}
+.roller::before {left:-9px}
+.roller::after {right:-9px;scale:-1 1}
+.pull-seal {
+  position:absolute;left:50%;top:-1px;translate:-50% 0;width:54px;height:42px;border-radius:9px 9px 26px 26px;
+  display:grid;place-content:center;justify-items:center;gap:3px;pointer-events:none;color:#fff0bd;
+  border:3px double #e3b86e;background:radial-gradient(ellipse at 38% 30%,#af4841,#6c171d 68%,#350e12);
+  box-shadow:0 0 0 1px #431507,0 3px 4px #2c0c0a99,inset 0 0 4px #361409;
+}
+.pull-seal i {width:9px;height:9px;border-left:2px solid currentColor;border-top:2px solid currentColor;rotate:45deg;grid-row:1}
+.unfolded .pull-seal i {rotate:225deg;grid-row:2}
+.spindle:is(:hover,:focus-visible) .pull-seal,.pulling .pull-seal {filter:brightness(1.25);box-shadow:0 0 0 1px #73331e,0 3px 8px #f1bd61}
+.roll-track {display:grid;grid-template-rows:0fr;visibility:hidden;flex:0 0 100%;min-width:0}
+.unfolded .roll-track,.pulling .roll-track {visibility:visible}
+.unfolded .roll-track {grid-template-rows:1fr}
+.roll-window {min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.unfolded.playing:not(.sorting) .roll-track {position:absolute;visibility:hidden;pointer-events:none;grid-template-rows:0fr}
+.playing .spindle {pointer-events:none}
 .fold {
-  flex:0 0 100%;min-width:0;max-height:min(350px,calc(100dvh - 258px));overflow:auto;
+  flex:none;min-width:0;max-height:min(350px,calc(100dvh - 258px));overflow:auto;margin:6px 0 14px;
   padding:6px 12px 9px;color:#432311;position:relative;overscroll-behavior:contain;
   scrollbar-color:#895126 #dec58d;border-bottom:3px double #815428;
   background:linear-gradient(transparent 96%,#58290429 99%,#ffefb770);
@@ -160,11 +195,10 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
 .fold header h2,.fold h3,.camp-hand strong {color:#482113;font:700 19px/1.1 var(--serif);margin:0;text-shadow:0 1px #ffefce}
 .fold header button,.camp-hand header button {font:bold 14px var(--serif);color:#4b2514;background:transparent;border:none;border-bottom:2px solid transparent;padding:2px 6px}
 .fold header button:hover,.camp-hand header button:hover {border-color:#83532b}
-.fold header button[aria-pressed=true],.camp-hand button[aria-pressed=true],.fold header .roll-up {
+.fold header button[aria-pressed=true],.camp-hand button[aria-pressed=true] {
   color:#fff1c6;background:linear-gradient(#92392e,#541620);box-shadow:inset 0 0 0 1px #f4d18c,0 1px 3px #37150691;border-radius:4px;
 }
 .fold nav img {width:31px;height:31px;border-radius:50%;border:1px solid #d5ad63;object-fit:cover;box-shadow:0 0 0 1px #492208}
-.fold header .roll-up {width:34px;height:34px;border-radius:50%;border:2px solid #622510;rotate:7deg}
 .pack-stats {font:bold 15px var(--serif)}
 .spread {display:grid;grid-template-columns:46% minmax(0,1fr);gap:14px}
 .worn,.pack {min-width:0;padding:2px 6px;border-radius:8px}
@@ -220,13 +254,19 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
 .turn-slip button:hover {translate:0 -4px;filter:brightness(1.25)}
 .turn-slip button:last-child {background:#782529}
 @media(prefers-reduced-motion:no-preference) {
-  .actionbar:not(.still) .fold {animation:open-scroll .25s ease-out;transform-origin:bottom}
-  .actionbar:not(.still) .object-card,.actionbar:not(.still) .camp-choice {animation:turn-card .24s ease-out backwards}
+  .actionbar:not(.still,.pulling,.playing) .roll-track {
+    transition:grid-template-rows .38s cubic-bezier(.2,.72,.24,1),visibility 0s linear .38s;
+  }
+  .actionbar.unfolded:not(.still,.pulling,.playing) .roll-track {transition-delay:0s}
+  .actionbar:not(.still,.pulling) .roller {transition:background-position .38s ease-out}
+  .unfolded .roller {background-position:0 0,0 -100px,0 0}
+  .actionbar:not(.still) .pull-seal {transition:translate .18s ease-out}
+  .actionbar:not(.still,.pulling,.unfolded) .spindle:hover .pull-seal {translate:-50% -5px}
+  .actionbar.unfolded:not(.still,.pulling) .object-card,.actionbar:not(.still) .camp-choice {animation:turn-card .24s ease-out backwards}
 }
-@keyframes open-scroll {from{opacity:0;transform:translateY(19px) scaleY(.86)}}
 @media(max-height:610px){.fold {max-height:47dvh}.object-card,.slot-print,.empty-stack{min-height:157px}.face img{height:51px}}
 @media(max-width:865px){
-  .actionbar.unfolded:has(.folio){width:91%}
+  .spindle {left:-16px;right:-16px}
   .fold {max-height:48dvh}
   .camp-hand,.turn-slip {max-width:100%}
 }

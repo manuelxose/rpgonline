@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { bake, live } from './bake';
 import { Character, loadCharacter } from './character';
-import type { Loadout } from './loadout';
+import { CarriedGear, type Loadout } from './loadout';
 import { paintModel } from './character-paint';
 import type { AnimHandle, CreateMiniature, Miniature, MiniatureKind, OneShotAnim, Quality } from './contracts';
 import { baseGroundTexture, paintGrain } from './textures';
@@ -571,6 +571,7 @@ function buildKael(baseTop: number): Built {
   add(h,cy(.038,.046,.048,10),C.gold,0,.139,-.004);
   // shield (left arm)
   const shield = joint(j.elL, 0.035, -0.1, 0.03);
+  shield.name='class-offhand';
   shield.rotation.y = .76;
   shield.scale.setScalar(1.16);
   // heater-kite shield: steel rim, burgundy field, gold sun and rampant lion in relief, rivets, rear straps
@@ -589,6 +590,7 @@ function buildKael(baseTop: number): Built {
   for (const y of [.06, -.06]) add(shield, bx(.13, .014, .008), C.darkLeather, 0, y, -.016);
   // sword (right hand)
   const sw = sword(0.34, 0.05, C.steel, C.darkLeather, C.brass);
+  sw.name='class-weapon';
   sw.position.set(0, -0.02, 0.02);
   sw.rotation.x = Math.PI / 2 - 0.35;
   j.handR.add(sw);
@@ -665,6 +667,7 @@ function buildSylra(baseTop: number): Built {
   }
   // bow (left hand)
   const b = bow(0.7, C.wood);
+  b.name='class-weapon';
   b.position.set(0, -0.025, 0.0);
   b.rotation.set(0.26, 0.3, -0.5);
   j.handL.add(b);
@@ -707,6 +710,7 @@ function buildEldric(baseTop: number): Built {
   add(j.spine,cloakGeo('mage',.118,.205,.52,Math.PI*.86,.012),nightBlue,0,.235,-.023);
   // staff (right hand)
   const staff = joint(j.handR, 0, -0.02, 0.01);
+  staff.name='class-weapon';
   staff.rotation.z=.26;
   add(staff, cy(0.012, 0.014, 0.82, 7), C.wood, 0, 0.12, 0);
   for (const y of [0.3, 0.42, 0.5]) add(staff, tor(0.016, 0.005, Math.PI * 2, 8), C.brass, 0, y, 0, Math.PI / 2);
@@ -762,6 +766,7 @@ function buildMaelis(baseTop: number): Built {
   }
   // sacred mace (right hand)
   const mace = joint(j.handR, 0, -0.02, 0.02);
+  mace.name='class-weapon';
   mace.scale.setScalar(1.28);
   mace.rotation.x = Math.PI / 2 - 0.4;
   add(mace, cy(0.011, 0.011, 0.24, 6), C.wood, 0, 0.08, 0);
@@ -770,7 +775,9 @@ function buildMaelis(baseTop: number): Built {
   add(mace, sph(0.016, 6, 5), C.gold, 0, -0.04, 0);
   const muzzle = joint(j.handL, 0, -0.03, 0.03);
   // small relic in left hand
-  add(j.handL, tor(0.025, 0.006, Math.PI * 2, 12), C.holy, 0, -0.03, 0.02);
+  const relic = joint(j.handL,0,-.03,.02);
+  relic.name='class-offhand';
+  add(relic, tor(0.025, 0.006, Math.PI * 2, 12), C.holy, 0, 0, 0);
   const extras = [(dt: number, t: number, a: AnimState) => {
     halo.rotation.z += dt * 0.25;
     skirt.rotation.x = a.moving * 0.1 + Math.sin(t * 1.3) * 0.02;
@@ -1231,6 +1238,7 @@ class MiniatureImpl implements Miniature {
   private plinth: THREE.Group;
   private character?: Character;
   private loadout?: Loadout;
+  private classicGear?: CarriedGear;
   private disposed = false;
   private loco: 'idle' | 'walk' | 'run' = 'idle';
   private moving = 0;
@@ -1256,6 +1264,10 @@ class MiniatureImpl implements Miniature {
     this.b = BUILDERS[kind](base.top);
     if (['kael','sylra','eldric','maelis'].includes(kind)) {
       const j=this.b.j;
+      j.handR.name='WeaponR';
+      j.handL.name='WeaponL';
+      j.hips.name='Pelvis';
+      j.spine.name='Chest';
       // heroic but true-to-life proportions: uniform scale, head at roughly 1/7.5 of the height
       j.body.scale.multiplyScalar(1.2);
       j.neck.scale.setScalar(.98);
@@ -1299,7 +1311,11 @@ class MiniatureImpl implements Miniature {
 
   setLoadout(gear: Loadout) {
     this.loadout = gear;
-    this.character?.gear.update(gear);
+    if (this.character) this.character.gear.update(gear);
+    else {
+      this.classicGear ??= new CarriedGear(this.b.j.body,this.kind,true);
+      this.classicGear.update(gear);
+    }
   }
 
   setLocomotion(mode: 'idle' | 'walk' | 'run') { this.loco = mode; }
@@ -1543,6 +1559,8 @@ class MiniatureImpl implements Miniature {
   }
 
   private releaseClassic() {
+    this.classicGear?.dispose();
+    this.classicGear=undefined;
     this.b.j.body.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh && (m.material as THREE.Material).userData?.['deadCopy']) (m.material as THREE.Material).dispose();
