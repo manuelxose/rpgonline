@@ -9,6 +9,7 @@
  *    The renderer rotates root.rotation.y to face targets; art code must not touch root transform.
  */
 import type * as THREE from 'three';
+import type { Family } from './stone';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -95,6 +96,8 @@ export interface PropOptions {
    */
   rotation?: 0 | 1 | 2 | 3;
   quality?: Quality;
+  /** Stone family of the dungeon, so frames and carvings match its masonry. */
+  family?: Family;
 }
 
 export type CreateProp = (kind: PropKind, opts?: PropOptions) => Prop;

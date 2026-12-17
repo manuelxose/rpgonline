@@ -11,7 +11,9 @@ import type { CreateProp, Prop, PropKind, PropOptions } from './contracts';
 import {
   getBrassMaterial, getIronMaterial, getPlainStone, getStoneMaterial, getWoodMaterial,
 } from './materials';
-import { flameSprite, glyphTexture, softSprite } from './textures';
+import { flameSprite, glyphTexture, paintGrain, softSprite } from './textures';
+import { masonry, type Family } from './stone';
+import { bake } from './bake';
 import { Tweener, ease } from './tween';
 
 // ---------------------------------------------------------------- shared helpers
@@ -128,48 +130,121 @@ function addFlames(b: Builder, parent: THREE.Object3D, y: number, scale: number,
   });
 }
 
+// ---------------------------------------------------------------- carved stone & gothic portals
+const V2 = THREE.Vector2;
+/** Adds a mesh and returns it (Object3D.add returns the parent). */
+const put = (parent: THREE.Object3D, m: THREE.Mesh) => { parent.add(m); return m; };
+/** Light / dark carving tones per dungeon, matched to its masonry atlas. */
+const STONE: Record<Family, [number, number]> = {
+  limestone: [0x7d7366, 0x4a423a], moss: [0x7d7366, 0x4a423a],
+  basalt: [0x4c4952, 0x2b292f], marble: [0xb4b0ba, 0x767082],
+};
+const famOf = (o: PropOptions): Family => o.family ?? 'limestone';
+const matCache = new Map<string, THREE.Material>();
+const cachedMat = <T extends THREE.Material>(k: string, make: () => T): T => (matCache.get(k) ?? matCache.set(k, make()).get(k)!) as T;
+/** Smooth carved stone for statues, reliefs and mouldings. */
+const carved = (f: Family, dark = false) => cachedMat(`carved-${f}-${dark}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: STONE[f][dark ? 1 : 0], roughness: f === 'marble' ? 0.45 : 0.9 }));
+/** The dungeon's own ashlar, tiling so frames continue the walls. */
+const ashlar = (f: Family) => cachedMat(`ashlar-${f}`, () => {
+  const m = masonry(f);
+  for (const t of [m.map, m.normalMap]) if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return m;
+});
+/** Weathered chest wood and blackened iron fittings (the shared ones read as toy-bright up close). */
+const agedWood = () => cachedMat('agedwood', () => { const m = getWoodMaterial('warm').clone() as THREE.MeshStandardMaterial; m.color.setHex(0x8a6c52); m.roughness = 0.85; return m; });
+const blackIron = () => cachedMat('blackiron', () => { const m = getIronMaterial().clone() as THREE.MeshStandardMaterial; m.color.setHex(0x55504c); m.metalness = 0.55; m.roughness = 0.7; return m; });
+const groove = () => cachedMat('groove', () => new THREE.MeshStandardMaterial({ color: 0x140d09, roughness: 1 }));
+
+/** Two-centred pointed arch from (-a, y0) over the apex to (a, y0); r > a sets how sharp it is. */
+function archPoints(a: number, y0: number, r: number, n = 8): THREE.Vector2[] {
+  const ta = Math.acos((a - r) / r), pts: THREE.Vector2[] = [];
+  for (let i = 0; i <= n; i++) { const t = Math.PI + (ta - Math.PI) * i / n; pts.push(new V2(-a + r + r * Math.cos(t), y0 + r * Math.sin(t))); }
+  for (let i = n - 1; i >= 0; i--) pts.push(new V2(-pts[i]!.x, pts[i]!.y));
+  return pts;
+}
+/** Height of that arch above x. */
+const archTop = (x: number, a: number, y0: number, r: number) => y0 + Math.sqrt(r * r - (Math.abs(x) - a + r) ** 2);
+const slab = (key: string, pts: () => THREE.Vector2[], depth: number) =>
+  geo(key, () => new THREE.ExtrudeGeometry(new THREE.Shape(pts()), { depth, bevelEnabled: false, curveSegments: 1 }).translate(0, 0, -depth / 2));
+/** Cylinder whose surface ripples into vertical folds, for carved robes and fluted shafts. */
+function fluted(key: string, rt: number, rb: number, h: number, flutes: number, depth: number) {
+  return geo(key, () => {
+    const g = new THREE.CylinderGeometry(rt, rb, h, flutes * 4, 4, true);
+    const p = g.attributes['position'] as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x);
+      const k = (r + depth * (0.5 + 0.5 * Math.cos(a * flutes))) / r;
+      p.setXYZ(i, x * k, p.getY(i), z * k);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+}
+/** Cylinder spanning two points (limbs, bars). */
+function strut(a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material): THREE.Mesh {
+  const d = b.clone().sub(a);
+  const m = mesh(cyl(r, r, 1, 8), mat);
+  m.scale.y = d.length();
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+}
+
+const PORTAL = { a: 0.38, y0: 0.95, r: 0.52, h: 1.62 };
+const portalApex = archTop(0, PORTAL.a, PORTAL.y0, PORTAL.r);
+/** Ashlar doorway filling the cell, with a carved archivolt, imposts, keystone and threshold on both faces. */
+function portal(b: Builder, f: Family, depth: number) {
+  const { a, y0, r, h } = PORTAL;
+  const frame = mesh(slab(`portal${depth}`, () => [new V2(-0.5, 0), new V2(-a, 0), ...archPoints(a, y0, r), new V2(a, 0), new V2(0.5, 0), new V2(0.5, h), new V2(-0.5, h)], depth), ashlar(f));
+  // shape UVs are in world units; squeeze to the wall's 1 x 1.25 course rhythm
+  const uv = frame.geometry.attributes['uv'] as THREE.BufferAttribute;
+  if (!frame.geometry.userData['wallUv']) { for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / 1.25); frame.geometry.userData['wallUv'] = true; }
+  b.root.add(frame);
+  const light = carved(f), dark = carved(f, true);
+  const band = slab('archivolt', () => [...archPoints(a + 0.09, y0, r + 0.09), ...archPoints(a, y0, r).reverse()], 0.05);
+  for (const s of [-1, 1]) {
+    b.root.add(mesh(band, light, 0, 0, s * (depth / 2 + 0.02)));
+    for (const x of [-1, 1]) b.root.add(mesh(box(0.15, 0.06, 0.06), light, x * (a + 0.05), y0 - 0.02, s * (depth / 2 + 0.025)));
+    b.root.add(mesh(box(0.13, 0.18, 0.06), light, 0, portalApex + 0.06, s * (depth / 2 + 0.035)));
+    const sun = mesh(geo('portalsun', () => new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16).rotateX(Math.PI / 2)), getBrassMaterial(), 0, portalApex + 0.07, s * (depth / 2 + 0.07));
+    b.root.add(sun);
+    for (const x of [-1, 1]) b.root.add(mesh(box(0.13, 0.1, 0.05), dark, x * (a + 0.05), 0.05, s * (depth / 2 + 0.02)));
+  }
+  b.root.add(mesh(box(2 * a + 0.04, 0.025, depth), dark, 0, 0.0125, 0));
+}
+
 // ---------------------------------------------------------------- builders
 function door(opts: PropOptions): Prop {
   const b = base('door', opts);
-  const stone = getStoneMaterial(0xe3c8a9);
-  const wood = getWoodMaterial('dark');
-  const iron = getIronMaterial();
-  // frame: jambs + lintel arch
-  for (const x of [-0.44, 0.44]) b.root.add(mesh(box(0.14, 1.32, 0.5), stone, x, 0.66, 0));
-  b.root.add(mesh(box(1.02, 0.2, 0.52), stone, 0, 1.34, 0));
-  const arch = mesh(geo('arch', () => new THREE.TorusGeometry(0.37, 0.06, 6, 16, Math.PI)), stone, 0, 1.06, 0.22);
-  b.root.add(arch);
-  const keystone = mesh(box(0.14, 0.18, 0.08), stone, 0, 1.43, 0.25);
-  b.root.add(keystone);
-  b.root.add(mesh(box(0.86, 0.04, 0.5), stone, 0, 0.0, 0));
-  for(const z of [-1,1]){
-    for (const x of [-.435,.435]){
-      for (const y of [.13,1.05]) b.root.add(mesh(box(.21,.09,.59),getBrassMaterial(),x,y,0));
-      b.root.add(mesh(box(.047,.85,.047),getBrassMaterial(),x,.6,z*.248));
-    }
-    const boss = mesh(geo('lintel-gem',()=>new THREE.OctahedronGeometry(.088)),emissiveMat(0xff982f,.82),0,1.32,z*.275);
-    boss.scale.y=1.45;b.root.add(boss);
-  }
-  // hinged panel
+  const wood = getWoodMaterial('dark'), iron = getIronMaterial(), brass = getBrassMaterial(), dark = groove();
+  portal(b, famOf(opts), 0.6);
+  const A = PORTAL.a - 0.015, R = PORTAL.r - 0.015, Y0 = PORTAL.y0;
+  // hinged leaf: pointed planks with seams, strap hinges, studs, a barred grille and ring pulls on both faces
   const pivot = new THREE.Group();
-  pivot.position.set(-0.37, 0, 0);
+  pivot.position.set(-A, 0, 0);
   b.root.add(pivot);
   const panel = new THREE.Group();
-  panel.position.x = 0.37;
+  panel.position.x = A;
   pivot.add(panel);
-  for (let i = 0; i < 5; i++) {
-    const w = 0.148;
-    const p = mesh(box(w - 0.008, 1.12 - (i % 2) * 0.02, 0.07), wood, -0.296 + i * w, 0.58, 0);
-    panel.add(p);
+  panel.add(mesh(slab('doorleaf', () => [new V2(-A, 0.035), new V2(A, 0.035), ...archPoints(A, Y0, R).reverse()], 0.07), wood));
+  for (let i = -2; i <= 2; i++) {
+    const x = i * 0.122, top = archTop(x, A, Y0, R) - 0.03;
+    panel.add(mesh(box(0.008, top - 0.05, 0.074), dark, x, (top + 0.05) / 2, 0));
   }
-  // rounded top filler
-  panel.add(mesh(geo('doortop', () => new THREE.CylinderGeometry(0.37, 0.37, 0.07, 18, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2)), wood, 0, 1.12, 0));
-  for (const y of [0.25, 0.85]) panel.add(mesh(box(0.76, 0.06, 0.09), iron, 0, y, 0));
-  for (const y of [0.25, 0.85]) for (const x of [-0.3, -0.1, 0.1, 0.3]) panel.add(mesh(geo('stud', () => new THREE.SphereGeometry(0.018, 6, 4)), iron, x, y, 0.05));
-  const handle = mesh(geo('ring', () => new THREE.TorusGeometry(0.05, 0.011, 6, 14)), iron, 0.24, 0.56, 0.07);
-  handle.material=getBrassMaterial();
-  panel.add(handle);
-  const reverse=handle.clone();reverse.position.z*=-1;panel.add(reverse);
+  for (const y of [0.2, 0.8]) {
+    panel.add(mesh(box(2 * A - 0.05, 0.055, 0.084), iron, 0.01, y, 0));
+    panel.add(mesh(cyl(0.022, 0.022, 0.1, 8), iron, -A + 0.01, y, 0));
+    for (const x of [-0.22, -0.07, 0.08, 0.23]) for (const z of [-1, 1]) panel.add(mesh(geo('stud', () => new THREE.SphereGeometry(0.014, 6, 4)), iron, x, y, z * 0.044));
+  }
+  for (const z of [-1, 1]) {
+    panel.add(mesh(box(0.17, 0.13, 0.004), dark, 0, 1.12, z * 0.037));
+    for (const x of [-0.045, 0, 0.045]) panel.add(mesh(cyl(0.008, 0.008, 0.14, 6), iron, x, 1.12, z * 0.041));
+    panel.add(mesh(box(0.19, 0.02, 0.014), iron, 0, 1.195, z * 0.04));
+    panel.add(mesh(box(0.19, 0.02, 0.014), iron, 0, 1.045, z * 0.04));
+    panel.add(mesh(geo('pullplate', () => new THREE.CylinderGeometry(0.045, 0.045, 0.01, 12).rotateX(Math.PI / 2)), brass, A * 0.62, 0.56, z * 0.038));
+    panel.add(mesh(geo('ring', () => new THREE.TorusGeometry(0.05, 0.011, 6, 14)), brass, A * 0.62, 0.51, z * 0.05));
+  }
+  bake(b.root);
   b.setState = (s, animate) => {
     const target = s === 'open' ? -1.75 : 0;
     if (!animate) { pivot.rotation.y = target; return Promise.resolve(); }
@@ -181,55 +256,80 @@ function door(opts: PropOptions): Prop {
 
 function ironGate(opts: PropOptions): Prop {
   const b = base('iron_gate', opts);
-  const stone = getStoneMaterial(0x6e6862);
   const iron = getIronMaterial();
-  for (const x of [-0.44, 0.44]) b.root.add(mesh(box(0.16, 1.5, 0.56), stone, x, 0.75, 0));
-  b.root.add(mesh(box(1.04, 0.26, 0.58), stone, 0, 1.5, 0));
-  const key = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), new THREE.MeshBasicMaterial({ map: glyphTexture(), color: 0xff7a2a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  key.position.set(0, 1.5, 0.3);
-  b.root.add(key);
-  const key2 = key.clone(); key2.position.z = -0.3; key2.rotation.y = Math.PI; b.root.add(key2);
+  const depth = 0.66;
+  portal(b, famOf(opts), depth);
+  const glyph = new THREE.MeshBasicMaterial({ map: glyphTexture(), color: 0xff7a2a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const s of [-1, 1]) {
+    const key = new THREE.Mesh(geo('gateglyph', () => new THREE.PlaneGeometry(0.12, 0.12)), glyph);
+    key.position.set(0, portalApex + 0.06, s * (depth / 2 + 0.08));
+    key.rotation.y = s < 0 ? Math.PI : 0;
+    b.root.add(key);
+  }
+  // portcullis: pointed bars following the arch, riveted cross-bars, spiked feet
   const bars = new THREE.Group();
   b.root.add(bars);
-  for (let i = 0; i < 6; i++) {
-    const x = -0.31 + i * 0.124;
-    bars.add(mesh(cyl(0.022, 0.022, 1.3, 6), iron, x, 0.68, 0));
-    bars.add(mesh(geo('spike', () => new THREE.ConeGeometry(0.035, 0.1, 6).rotateX(Math.PI)), iron, x, 0.02, 0));
+  const { a, y0, r } = PORTAL;
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.1, top = archTop(x, a, y0, r) - 0.02;
+    bars.add(mesh(cyl(0.017, 0.017, top - 0.06, 6), iron, x, 0.06 + (top - 0.06) / 2, 0));
+    bars.add(mesh(geo('spike', () => new THREE.ConeGeometry(0.03, 0.09, 6).rotateX(Math.PI)), iron, x, 0.035, 0));
   }
-  for (const y of [0.3, 0.75, 1.15]) bars.add(mesh(box(0.74, 0.05, 0.05), iron, 0, y, 0));
-  let glowT = 0;
-  b.onUpdate.push((dt, t) => { glowT += dt; (key.material as THREE.MeshBasicMaterial).opacity = 0.6 + 0.3 * Math.sin(t * 2.2); key2.material = key.material; });
+  for (const y of [0.28, 0.66, 1.04]) {
+    const half = y > y0 ? a - r + Math.sqrt(r * r - (y - y0) ** 2) - 0.02 : a - 0.02;
+    bars.add(mesh(box(2 * half, 0.045, 0.03), iron, 0, y, 0));
+    for (let i = -3; i <= 3; i++) if (Math.abs(i * 0.1) < half) for (const z of [-1, 1]) bars.add(mesh(geo('rivet', () => new THREE.SphereGeometry(0.016, 6, 4)), iron, i * 0.1, y, z * 0.016));
+  }
+  bake(b.root);
+  b.onUpdate.push((_dt, t) => { glyph.opacity = 0.6 + 0.3 * Math.sin(t * 2.2); });
   b.setState = (s, animate) => {
     const target = s === 'open' ? 1.05 : 0;
     if (!animate) { bars.position.y = target; return Promise.resolve(); }
     const from = bars.position.y;
     return b.tw.run(1.3, (k) => { bars.position.y = from + (target - from) * k; bars.position.x = Math.sin(k * 40) * 0.006 * (1 - k); }, ease.inOutCubic);
   };
-  void glowT;
   return finish('iron_gate', b);
 }
 
 function chest(kind: 'chest' | 'trapped_chest', opts: PropOptions): Prop {
   const b = base(kind, opts, 0.44);
-  const wood = getWoodMaterial('warm');
-  const brass = getBrassMaterial();
+  const wood = agedWood(), iron = blackIron(), brass = getBrassMaterial(), dark = groove();
+  const W = 0.62, H = 0.32, D = 0.4, F = 0.03;
   const body = new THREE.Group();
   body.rotation.y = 0.25;
   b.root.add(body);
-  body.add(mesh(box(0.62, 0.34, 0.4), wood, 0, 0.17, 0));
-  for (const x of [-0.24, 0.24]) body.add(mesh(box(0.05, 0.35, 0.42), brass, x, 0.175, 0));
-  body.add(mesh(box(0.1, 0.12, 0.03), brass, 0, 0.29, 0.21));
-  for (const [x, z] of [[-0.3, -0.19], [0.3, -0.19], [-0.3, 0.19], [0.3, 0.19]]) body.add(mesh(box(0.05, 0.36, 0.05), brass, x, 0.18, z));
-  if (kind === 'trapped_chest') body.add(mesh(geo('needle', () => new THREE.SphereGeometry(0.012, 5, 4)), getIronMaterial(), 0.05, 0.3, 0.215));
+  // planked box on iron feet, L-brackets on every corner, wrapping bands, side handles and a lock plate
+  body.add(mesh(box(W, H, D), wood, 0, F + H / 2, 0));
+  for (const y of [F + H / 3, F + 2 * H / 3]) body.add(mesh(box(W + 0.004, 0.006, D + 0.004), dark, 0, y, 0));
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    body.add(mesh(box(0.07, 0.03, 0.07), iron, x * (W / 2 - 0.04), F / 2, z * (D / 2 - 0.04)));
+    body.add(mesh(box(0.06, H + 0.01, 0.012), iron, x * (W / 2 - 0.028), F + H / 2, z * (D / 2 + 0.004)));
+    body.add(mesh(box(0.012, H + 0.01, 0.06), iron, x * (W / 2 + 0.004), F + H / 2, z * (D / 2 - 0.028)));
+  }
+  for (const x of [-0.17, 0.17]) body.add(mesh(box(0.045, H + 0.012, D + 0.012), iron, x, F + H / 2, 0));
+  for (const x of [-1, 1]) {
+    const h = mesh(geo('chesthandle', () => new THREE.TorusGeometry(0.035, 0.007, 6, 12, Math.PI)), iron, x * (W / 2 + 0.014), F + H * 0.62, 0);
+    h.rotation.set(Math.PI, x * Math.PI / 2, 0);
+    body.add(h);
+  }
+  body.add(mesh(box(0.1, 0.11, 0.012), brass, 0, F + H - 0.06, D / 2 + 0.008));
+  body.add(mesh(box(0.012, 0.03, 0.004), dark, 0, F + H - 0.07, D / 2 + 0.015));
+  if (kind === 'trapped_chest') {
+    body.add(mesh(geo('needle', () => new THREE.SphereGeometry(0.012, 5, 4)), iron, 0.035, F + H - 0.045, D / 2 + 0.016));
+    body.add(mesh(box(0.04, 0.04, 0.006), emissiveMat(0x7a1414, 0.6), -0.2, F + H - 0.08, D / 2 + 0.009));
+  }
   const glow = new THREE.Mesh(box(0.54, 0.02, 0.32), goldGlow());
-  glow.position.y = 0.33;
+  glow.position.y = F + H - 0.01;
   body.add(glow);
   const lidPivot = new THREE.Group();
-  lidPivot.position.set(0, 0.34, -0.2);
+  lidPivot.position.set(0, F + H, -D / 2);
   body.add(lidPivot);
-  const lid = mesh(geo('lid', () => new THREE.CylinderGeometry(0.2, 0.2, 0.62, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), wood, 0, 0, 0.2);
-  lidPivot.add(lid);
-  for (const x of [-0.24, 0.24]) lidPivot.add(mesh(geo('lidband', () => new THREE.CylinderGeometry(0.205, 0.205, 0.05, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), brass, x, 0, 0.2));
+  lidPivot.add(mesh(geo('lid', () => new THREE.CylinderGeometry(0.2, 0.2, 0.62, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), wood, 0, 0, D / 2));
+  for (const x of [-0.17, 0.17]) lidPivot.add(mesh(geo('lidband', () => new THREE.CylinderGeometry(0.205, 0.205, 0.045, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2)), iron, x, 0, D / 2));
+  for (const x of [-1, 1]) lidPivot.add(mesh(geo('lidcap', () => new THREE.CylinderGeometry(0.206, 0.206, 0.03, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), brass, x * (W / 2 - 0.012), 0, D / 2));
+  lidPivot.add(mesh(box(W, 0.025, 0.014), brass, 0, 0.012, D + 0.004));
+  lidPivot.add(mesh(box(0.04, 0.07, 0.012), brass, 0, -0.025, D + 0.012));
+  bake(b.root);
   b.setState = (s, animate) => {
     const target = s === 'open' ? -1.95 : 0;
     const glowTo = s === 'open' ? 0.85 : 0;
@@ -277,24 +377,51 @@ function barrel(opts: PropOptions): Prop {
 
 function sarcophagus(opts: PropOptions): Prop {
   const b = base('sarcophagus', opts, 0.5);
-  const stone = getPlainStone(0x8a8378);
-  const dark = getPlainStone(0x5c5650);
+  const f = famOf(opts);
+  const light = carved(f), dark = carved(f, true), brass = getBrassMaterial();
   const g = new THREE.Group();
   g.rotation.y = Math.PI / 2;
   b.root.add(g);
-  g.add(mesh(box(0.9, 0.42, 0.56), dark, 0, 0.21, 0));
-  g.add(mesh(box(0.94, 0.06, 0.6), stone, 0, 0.03, 0));
-  // carved side panels
-  for (const z of [-0.285, 0.285]) for (const x of [-0.25, 0, 0.25]) g.add(mesh(box(0.18, 0.22, 0.01), stone, x, 0.22, z));
+  // stepped plinth, chest with corner colonnettes and an arcade of carved mourners
+  g.add(mesh(box(1.0, 0.06, 0.66), dark, 0, 0.03, 0));
+  g.add(mesh(box(0.96, 0.04, 0.62), light, 0, 0.08, 0));
+  g.add(mesh(box(0.88, 0.36, 0.54), light, 0, 0.28, 0));
+  g.add(mesh(box(0.92, 0.03, 0.58), light, 0, 0.475, 0));
+  for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(mesh(cyl(0.028, 0.028, 0.36, 8), light, x * 0.44, 0.28, z * 0.27));
+  for (const z of [-1, 1]) for (const x of [-0.29, 0, 0.29]) {
+    g.add(mesh(box(0.2, 0.25, 0.012), dark, x, 0.26, z * 0.272));
+    const arch = mesh(geo('sarcarch', () => new THREE.TorusGeometry(0.09, 0.012, 5, 12, Math.PI)), light, x, 0.335, z * 0.276);
+    g.add(arch);
+    g.add(mesh(geo('weeper', () => new THREE.ConeGeometry(0.04, 0.15, 8)), light, x, 0.2, z * 0.276));
+    g.add(mesh(geo('weeperhead', () => new THREE.SphereGeometry(0.022, 8, 6)), light, x, 0.295, z * 0.276));
+  }
+  // a heraldic shield on each end
+  for (const x of [-1, 1]) {
+    const shield = mesh(slab('sarcshield', () => [new V2(-0.08, 0.06), new V2(0.08, 0.06), new V2(0.08, -0.02), new V2(0, -0.1), new V2(-0.08, -0.02)], 0.015), dark, x * 0.447, 0.3, 0);
+    shield.rotation.y = x * Math.PI / 2;
+    g.add(shield);
+  }
   const lid = new THREE.Group();
-  lid.position.y = 0.42;
+  lid.position.y = 0.49;
   g.add(lid);
-  lid.add(mesh(box(0.96, 0.08, 0.6), stone, 0, 0.04, 0));
-  // effigy of a resting knight on the lid
-  lid.add(mesh(geo('effbody', () => new THREE.CapsuleGeometry(0.11, 0.42, 4, 8).rotateZ(Math.PI / 2)), stone, -0.02, 0.15, 0));
-  lid.add(mesh(geo('effhead', () => new THREE.SphereGeometry(0.075, 10, 8)), stone, 0.33, 0.16, 0));
-  lid.add(mesh(box(0.5, 0.03, 0.05), stone, -0.05, 0.27, 0));
-  lid.add(mesh(box(0.06, 0.02, 0.14), stone, 0.12, 0.27, 0));
+  lid.add(mesh(geo('sarclid', () => new THREE.ExtrudeGeometry(new THREE.Shape([new V2(-0.3, 0), new V2(0.3, 0), new V2(0.26, 0.07), new V2(-0.26, 0.07)]), { depth: 0.96, bevelEnabled: false }).translate(0, 0, -0.48).rotateY(Math.PI / 2)), light));
+  // effigy: a knight at rest on a cushion, hands on his sword, a lion at his feet
+  lid.add(mesh(box(0.13, 0.04, 0.22), dark, 0.36, 0.09, 0));
+  put(lid, mesh(geo('effhead', () => new THREE.SphereGeometry(0.06, 12, 10)), light, 0.33, 0.15, 0)).scale.set(1.1, 0.9, 0.95);
+  put(lid, mesh(geo('effcoif', () => new THREE.SphereGeometry(0.064, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), dark, 0.335, 0.155, 0)).rotation.z = -Math.PI / 2;
+  put(lid, mesh(geo('efftorso', () => new THREE.CapsuleGeometry(0.085, 0.2, 4, 10).rotateZ(Math.PI / 2)), light, 0.12, 0.13, 0)).scale.set(1, 0.75, 1.25);
+  for (const z of [-1, 1]) {
+    put(lid, mesh(geo('effleg', () => new THREE.CapsuleGeometry(0.042, 0.3, 4, 8).rotateZ(Math.PI / 2)), light, -0.19, 0.115, z * 0.05)).scale.y = 0.8;
+    put(lid, mesh(geo('effarm', () => new THREE.CapsuleGeometry(0.03, 0.14, 3, 8).rotateZ(Math.PI / 2)), light, 0.17, 0.19, z * 0.085)).rotation.y = z * 0.5;
+    lid.add(mesh(geo('effhand', () => new THREE.SphereGeometry(0.028, 8, 6)), light, 0.22, 0.205, z * 0.022));
+  }
+  lid.add(mesh(box(0.5, 0.012, 0.035), light, -0.04, 0.2, 0));
+  lid.add(mesh(box(0.025, 0.014, 0.15), light, 0.21, 0.205, 0));
+  put(lid, mesh(cyl(0.014, 0.014, 0.08, 6), light, 0.255, 0.205, 0)).rotation.z = Math.PI / 2;
+  lid.add(mesh(geo('effpommel', () => new THREE.SphereGeometry(0.022, 8, 6)), brass, 0.3, 0.205, 0));
+  lid.add(mesh(geo('lionbody', () => new THREE.CapsuleGeometry(0.05, 0.08, 3, 8).rotateZ(Math.PI / 2)), dark, -0.4, 0.12, 0));
+  lid.add(mesh(geo('lionhead', () => new THREE.SphereGeometry(0.05, 10, 8)), dark, -0.38, 0.16, 0.08));
+  bake(b.root);
   b.setState = (s, animate) => {
     const tx = s === 'searched' ? 0.22 : 0, tr = s === 'searched' ? 0.18 : 0;
     if (!animate) { lid.position.x = tx; lid.rotation.y = tr; return Promise.resolve(); }
@@ -338,33 +465,50 @@ function pillar(kind: 'pillar' | 'broken_pillar', opts: PropOptions): Prop {
 
 function statue(opts: PropOptions): Prop {
   const b = base('statue', opts);
-  const stone = getPlainStone(0x9c968c);
-  const dark = getPlainStone(0x6f6a62);
-  b.root.add(mesh(box(0.7, 0.26, 0.7), dark, 0, 0.13, 0));
-  b.root.add(mesh(box(0.6, 0.08, 0.6), stone, 0, 0.3, 0));
+  const f = famOf(opts);
+  const light = carved(f), dark = carved(f, true), cut = groove();
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  // pedestal: base, die with an inscription plaque, cornice
+  b.root.add(mesh(box(0.74, 0.08, 0.74), dark, 0, 0.04, 0));
+  b.root.add(mesh(box(0.6, 0.32, 0.6), light, 0, 0.24, 0));
+  b.root.add(mesh(box(0.68, 0.06, 0.68), dark, 0, 0.43, 0));
+  b.root.add(mesh(box(0.34, 0.12, 0.012), dark, 0, 0.25, 0.302));
+  for (const y of [0.27, 0.23]) b.root.add(mesh(box(0.26, 0.008, 0.004), cut, 0, y, 0.309));
+  put(b.root, mesh(box(0.006, 0.16, 0.004), cut, 0.21, 0.2, 0.301)).rotation.z = 0.35;
+  // hooded warden leaning on a greatsword: fluted robe, breastplate, pauldrons, cloak
   const fig = new THREE.Group();
-  fig.position.y = 0.34;
+  fig.position.y = 0.46;
   b.root.add(fig);
-  // robed knight leaning on a greatsword
-  const robe = [new THREE.Vector2(0, 0), new THREE.Vector2(0.24, 0), new THREE.Vector2(0.2, 0.3), new THREE.Vector2(0.16, 0.6), new THREE.Vector2(0.17, 0.72), new THREE.Vector2(0, 0.74)];
-  fig.add(mesh(geo('srobe', () => new THREE.LatheGeometry(robe, 12)), stone));
-  fig.add(mesh(geo('schest', () => new THREE.CapsuleGeometry(0.15, 0.16, 4, 10)), stone, 0, 0.82, 0));
-  fig.add(mesh(geo('spaul', () => new THREE.SphereGeometry(0.09, 10, 8)), stone, -0.17, 0.92, 0));
-  fig.add(mesh(geo('spaul', () => new THREE.SphereGeometry(0.09, 10, 8)), stone, 0.17, 0.92, 0));
-  fig.add(mesh(geo('shead', () => new THREE.SphereGeometry(0.095, 12, 10)), stone, 0, 1.07, 0));
-  fig.add(mesh(geo('shelm', () => new THREE.CylinderGeometry(0.1, 0.11, 0.1, 12)), dark, 0, 1.1, 0));
-  // arms resting on the sword pommel
+  fig.add(mesh(fluted('statrobe', 0.145, 0.215, 0.58, 9, 0.024), light, 0, 0.29, 0));
+  fig.add(mesh(geo('statbelt', () => new THREE.TorusGeometry(0.15, 0.016, 6, 20).rotateX(Math.PI / 2)), dark, 0, 0.57, 0));
+  put(fig, mesh(geo('statchest', () => new THREE.LatheGeometry([new V2(0, 0), new V2(0.15, 0), new V2(0.17, 0.1), new V2(0.18, 0.2), new V2(0.15, 0.28), new V2(0.08, 0.31), new V2(0, 0.31)], 14)), light, 0, 0.56, 0)).scale.z = 0.75;
+  fig.add(mesh(geo('statcloak', () => new THREE.CylinderGeometry(0.17, 0.27, 0.74, 14, 1, true, Math.PI / 2, Math.PI)), dark, 0, 0.5, -0.03));
   for (const s of [-1, 1]) {
-    const arm = mesh(geo('sarm', () => new THREE.CapsuleGeometry(0.045, 0.24, 3, 8)), stone, s * 0.12, 0.76, 0.1);
-    arm.rotation.x = -0.7; arm.rotation.z = s * 0.4;
-    fig.add(arm);
+    put(fig, mesh(geo('statpaul', () => new THREE.SphereGeometry(0.085, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), light, s * 0.18, 0.81, 0)).scale.set(1.2, 0.9, 1.1);
+    const sh = V(s * 0.19, 0.79, 0), el = V(s * 0.17, 0.61, 0.08), hand = V(s * 0.04, 0.73, 0.2);
+    fig.add(strut(sh, el, 0.042, light));
+    fig.add(strut(el, hand, 0.036, light));
+    fig.add(mesh(geo('statelbow', () => new THREE.SphereGeometry(0.04, 8, 6)), light, el.x, el.y, el.z));
+    fig.add(mesh(geo('stathand', () => new THREE.SphereGeometry(0.037, 8, 6)), light, hand.x, hand.y, hand.z));
   }
-  fig.add(mesh(box(0.05, 0.75, 0.018), stone, 0, 0.36, 0.22));
-  fig.add(mesh(box(0.22, 0.04, 0.04), stone, 0, 0.72, 0.22));
-  fig.add(mesh(geo('spom', () => new THREE.SphereGeometry(0.035, 8, 6)), stone, 0, 0.8, 0.22));
-  // weathering: a broken chunk at the shoulder
-  const chunk = mesh(geo('schunk', () => new THREE.DodecahedronGeometry(0.06, 0)), dark, 0.32, 0.05, 0.18);
-  b.root.add(chunk);
+  // greatsword planted point-down
+  fig.add(mesh(box(0.055, 0.64, 0.014), light, 0, 0.34, 0.22));
+  fig.add(mesh(box(0.012, 0.5, 0.016), cut, 0, 0.36, 0.22));
+  fig.add(mesh(box(0.26, 0.035, 0.045), dark, 0, 0.67, 0.22));
+  fig.add(mesh(cyl(0.017, 0.017, 0.11, 8), dark, 0, 0.74, 0.22));
+  fig.add(mesh(geo('statpommel', () => new THREE.SphereGeometry(0.035, 10, 8)), dark, 0, 0.81, 0.22));
+  // head inside an open hood, face in shadow
+  put(fig, mesh(geo('stathead', () => new THREE.SphereGeometry(0.07, 12, 10)), dark, 0, 0.97, 0.015)).scale.set(0.95, 1.1, 1);
+  fig.add(mesh(box(0.016, 0.04, 0.025), dark, 0, 0.96, 0.08));
+  put(fig, mesh(geo('stathoodc', () => new THREE.SphereGeometry(0.095, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.32)), light, 0, 0.98, -0.01)).scale.set(1, 1.2, 1.15);
+  put(fig, mesh(geo('stathoods', () => new THREE.SphereGeometry(0.095, 14, 10, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.85)), light, 0, 0.98, -0.01)).scale.set(1, 1.2, 1.15);
+  // weathering: crack, fallen chunk, moss in the limestone crypts
+  b.root.add(mesh(geo('schunk', () => new THREE.DodecahedronGeometry(0.06, 0)), dark, 0.32, 0.05, 0.22));
+  if (f === 'limestone' || f === 'moss') {
+    const moss = cachedMat('statmoss', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x3f4a2a, roughness: 1 }));
+    for (const [x, z, s] of [[-0.26, 0.24, 0.07], [0.22, -0.28, 0.05], [-0.1, 0.18, 0.04]] as const) put(b.root, mesh(geo('mosspad', () => new THREE.SphereGeometry(1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2)), moss, x, 0.46, z)).scale.set(s, s * 0.3, s);
+  }
+  bake(b.root);
   return finish('statue', b);
 }
 

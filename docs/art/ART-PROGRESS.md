@@ -19,9 +19,11 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 - **Héroes (M03B-07):** brazos, piernas y torso esculpidos por perfiles, manos con dedos, botas y rostros (ojos, iris, párpados, cejas, labios). Kael con yelmo de cubo y escudo de león y sol; Sylra con capucha abierta y arco recurvo; Eldric anciano; Maelis con melena y aureola.
 - **Enemigos (M03B-08):** esqueleto anatómico (pelvis, costillas, vértebras, huesos largos) y calavera con mandíbula articulada. Guardia con media coraza y escudo de tablas, arquero con capucha raída, cultista con máscara de hueso y velas. Brannoc con mandil curvo, bandolera incandescente y yelmo remachado; Seradyn con capucha abierta, rostro vacío, mangas acampanadas y runas.
 
+- **Props (M03B-05):** puertas y rejas en portal ojival de sillería de la propia mazmorra, con arquivolta, impostas, clave con sol de latón y umbral. Hoja de tablones con juntas, bisagras de banda, mirilla enrejada y aldabas; rastrillo con barrotes que siguen el arco. Cofre de tablones con escuadras de hierro, asas y cerradura. Sarcófago con arquería de plañideras, escudos y yacente con espada y león. Estatua de guardián encapuchado con túnica plisada y espadón. La piedra tallada sigue la familia de cada mazmorra (`PropOptions.family`). El estudio incluye una pestaña Props con sus estados.
+
 ## Pendiente prioritario
 
-1. Props al nivel de la sillería: puertas, rejas, cofres, sarcófagos, estatuas, braseros.
+1. Braseros, tronos, sellos y altares al mismo nivel.
 2. Varkhul y bruto: segunda pasada de detalle.
 3. M03B-12: luces de antorcha con sombras suaves en Ultra y bruma por sala.
 4. M03B-13 a M03B-19: sin revisar en esta sesión. Mantienen el estado que dejó la sesión anterior.

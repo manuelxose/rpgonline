@@ -15,6 +15,8 @@ Los draw calls del estudio incluyen la pasada de sombras.
 
 Cripta, sala inicial con cuatro héroes: 702 draw calls y 129 k triángulos por fotograma (con sombras), 259 geometrías y 27 texturas. La arquitectura añade de 2 a 4 mallas por sala, porque se hornea por sala y lado.
 
+Con los props fusionados (puertas, rejas, cofres, sarcófagos y estatuas pasan por `bake()`), la misma vista baja a 561 draw calls y 152 k triángulos.
+
 ## Pendiente
 
 - Medir FPS reales en partida con el grupo completo y enemigos (`window.__aoth.board`).

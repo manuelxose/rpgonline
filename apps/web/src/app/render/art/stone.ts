@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 
 export const STONE_FAMILIES = ['limestone', 'basalt', 'marble', 'moss'] as const;
-type Family = typeof STONE_FAMILIES[number];
+export type Family = typeof STONE_FAMILIES[number];
 export function stoneFamily(id: string): Family {
   return id === 'drowned_forges' ? 'basalt' : id === 'hollow_sanctum' ? 'marble' : 'limestone';
 }

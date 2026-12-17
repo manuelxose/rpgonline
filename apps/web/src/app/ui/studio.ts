@@ -7,14 +7,19 @@ import { AfterViewInit, Component, ElementRef, OnDestroy, signal, viewChild } fr
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { Miniature, MiniatureKind, OneShotAnim } from '../render/art/contracts';
+import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind } from '../render/art/contracts';
+import { createProp } from '../render/art/props';
 import { createMiniature } from '../render/art/miniatures';
 import { masonry, STONE_FAMILIES, tilePreview } from '../render/art/stone';
 import { MOODS } from '../render/board';
 
 const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'varkhul', 'brannoc', 'seradyn'];
 const ANIMS: OneShotAnim[] = ['select', 'melee', 'heavy', 'critical', 'ranged', 'cast', 'heal', 'block', 'dodge', 'hit', 'stagger', 'knockback', 'interact', 'door', 'chest', 'lever', 'potion', 'victory', 'roar', 'phase', 'entrance', 'death', 'revive'];
-type Section = 'characters' | 'tiles';
+const PROPS: PropKind[] = ['door', 'iron_gate', 'chest', 'trapped_chest', 'sarcophagus', 'statue', 'pillar', 'brazier', 'barrel', 'throne', 'shrine', 'seal', 'lever'];
+const PROP_STATES = ['closed', 'open', 'searched', 'broken'];
+type Section = 'characters' | 'tiles' | 'props';
+type Family = typeof STONE_FAMILIES[number];
+const query = new URLSearchParams(location.search);
 
 @Component({
   selector: 'aoth-art-studio',
@@ -26,6 +31,7 @@ type Section = 'characters' | 'tiles';
       <nav>
         <button [class.on]="section() === 'characters'" (click)="show('characters')">Personajes</button>
         <button [class.on]="section() === 'tiles'" (click)="show('tiles')">Losetas y muros</button>
+        <button [class.on]="section() === 'props'" (click)="show('props')">Props</button>
       </nav>
       <label>Ambiente
         <select (change)="setMood($any($event.target).value)">
@@ -59,6 +65,21 @@ type Section = 'characters' | 'tiles';
           <button (click)="mini?.setDowned(true)">Caído</button>
           <button (click)="mini?.setDowned(false)">En pie</button>
         </div>
+      } @else if (section() === 'props') {
+        <label>Prop
+          <select (change)="setProp($any($event.target).value)">
+            @for (p of propKinds; track p) { <option [value]="p" [selected]="p === propKind()">{{ p }}</option> }
+          </select>
+        </label>
+        <label>Familia
+          <select (change)="family.set($any($event.target).value); setProp(propKind())">
+            @for (f of families; track f) { <option [value]="f" [selected]="f === family()">{{ f }}</option> }
+          </select>
+        </label>
+        <div class="row">
+          @for (s of propStates; track s) { <button (click)="prop?.setState(s, true)">{{ s }}</button> }
+        </div>
+        <p>Entre dos muros de su familia, como en el tablero.</p>
       } @else {
         <label>Familia
           <select (change)="setFamily($any($event.target).value)">
@@ -91,6 +112,10 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
   readonly families = STONE_FAMILIES;
   readonly moods = Object.keys(MOODS);
   readonly locos = ['idle', 'walk', 'run'] as const;
+  readonly propKinds = PROPS;
+  readonly propStates = PROP_STATES;
+  readonly propKind = signal<PropKind>((query.get('prop') as PropKind) || 'door');
+  readonly family = signal<Family>((query.get('family') as Family) || 'limestone');
   readonly section = signal<Section>('characters');
   readonly kind = signal<MiniatureKind>((new URLSearchParams(location.search).get('kind') as MiniatureKind) || 'kael');
   readonly loco = signal<'idle' | 'walk' | 'run'>('idle');
@@ -107,6 +132,7 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
   private lights = new THREE.Group();
   private stage = new THREE.Group();
   mini: Miniature | null = null;
+  prop: Prop | null = null;
   private frame = 0;
   private clock = new THREE.Clock();
   private fps = 0;
@@ -130,7 +156,7 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
     pmrem.dispose();
     this.scene.add(this.lights, this.stage);
     this.setMood(this.moods[0]!);
-    this.show('characters');
+    this.show(query.get('prop') ? 'props' : 'characters');
     const view = new URLSearchParams(location.search).get('view');
     if (view) this.frame3(view as 'full');
     const loop = () => {
@@ -143,6 +169,7 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
         this.mini.update(dt * this.speed(), t);
         if (this.spin()) this.mini.root.rotation.y += dt * 0.6;
       }
+      this.prop?.update(dt, t);
       this.controls.update();
       this.renderer.render(this.scene, this.camera);
       if (Math.round(t * 60) % 30 === 0) this.updateStats();
@@ -161,6 +188,7 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
     this.section.set(s);
     this.clearStage();
     if (s === 'characters') this.setKind(this.kind());
+    else if (s === 'props') this.setProp(this.propKind());
     else this.setFamily('limestone');
   }
 
@@ -226,6 +254,25 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
     this.controls.target.set(0, 0.2, -0.4);
   }
 
+  setProp(k: PropKind) {
+    this.propKind.set(k);
+    this.clearStage();
+    const f = this.family();
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 3).translate(0, -0.05, 0), new THREE.MeshStandardMaterial({ color: 0x2a221c, roughness: 0.95 }));
+    floor.receiveShadow = true;
+    this.stage.add(floor);
+    for (const x of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(1, 1.25, 1).translate(x, 0.625, 0), masonry(f));
+      w.castShadow = w.receiveShadow = true;
+      if (k === 'door' || k === 'iron_gate') this.stage.add(w);
+    }
+    this.prop = createProp(k, { seed: 7, quality: 'ultra', family: f });
+    this.stage.add(this.prop.root);
+    const bb = new THREE.Box3().setFromObject(this.prop.root), c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()).length();
+    this.camera.position.set(c.x + size * 0.55, c.y + size * 0.45, c.z + size * 1.25);
+    this.controls.target.copy(c);
+  }
+
   capture() {
     this.renderer.render(this.scene, this.camera);
     const a = document.createElement('a');
@@ -244,6 +291,8 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
   private clearStage() {
     this.mini?.dispose();
     this.mini = null;
+    this.prop?.dispose();
+    this.prop = null;
     this.stage.clear();
   }
 
