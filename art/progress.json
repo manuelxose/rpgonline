@@ -42,7 +42,7 @@
     "Fusión de mallas rígidas por articulación (~45 % menos draw calls por figura)",
     "Arquitectura por mazmorra: arcada gótica, forja con engranaje, rosetón"
   ],
-  "next": "Huesos, escaleras y suelo rúnico; segunda pasada a Varkhul y al bruto; después M03B-12 iluminación",
+  "next": "Suelo rúnico, saco de botín y antorchas de pared; segunda pasada a Varkhul y al bruto; después M03B-12 iluminación",
   "generated": "docs/art/baseline",
   "pending": [
     "Build de producción",

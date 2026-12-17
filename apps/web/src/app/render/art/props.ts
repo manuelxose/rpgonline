@@ -927,15 +927,28 @@ function rubble(opts: PropOptions): Prop {
 function stairs(opts: PropOptions): Prop {
   const b = base('stairs', opts);
   const r = rng(opts.seed ?? 5);
-  const stone = getPlainStone(0x8a8276);
+  const f = famOf(opts);
+  const tread = carved(f), riser = carved(f, true), cut = groove();
+  const worn = cachedMat(`worn-${f}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: new THREE.Color(STONE[f][0]).multiplyScalar(1.18), roughness: 0.6 }));
+  // full-width steps so a row of stair cells reads as one broad flight going down toward +z
   for (let i = 0; i < 3; i++) {
-    const h = 0.12;
-    const step = mesh(box(0.98, h, 0.32), stone, (r() - 0.5) * 0.03, -0.06 - i * 0.09, -0.33 + i * 0.33);
-    step.rotation.y = (r() - 0.5) * 0.04;
-    b.root.add(step);
+    const top = -i * 0.09, z = -0.33 + i * 0.33;
+    b.root.add(mesh(box(0.98, 0.09, 0.32), tread, 0, top - 0.045, z));
+    b.root.add(mesh(box(0.98, 0.2, 0.3), riser, 0, top - 0.19, z - 0.005));
+    put(b.root, mesh(cyl(0.02, 0.02, 0.98, 6), tread, 0, top - 0.02, z + 0.15)).rotation.z = Math.PI / 2;
+    b.root.add(mesh(box(0.98, 0.006, 0.006), cut, 0, top + 0.001, z - 0.159));
+    // a block joint somewhere along the tread, and a smoother, paler path worn down the middle
+    b.root.add(mesh(box(0.006, 0.006, 0.32), cut, -0.3 + r() * 0.6, top + 0.001, z));
+    b.root.add(mesh(box(0.4, 0.004, 0.2), worn, (r() - 0.5) * 0.1, top + 0.002, z + 0.02));
+    put(b.root, mesh(geo('stdust', () => new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2)), cachedMat(`dust-${f}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: new THREE.Color(STONE[f][1]).lerp(new THREE.Color(0x3a332c), 0.4), roughness: 1 })), (r() - 0.5) * 0.8, top, z - 0.11)).scale.set(0.07, 0.014, 0.06);
   }
-  const chip = mesh(geo('stchip', () => new THREE.DodecahedronGeometry(0.07, 0)), stone, 0.35 * (r() - 0.5), -0.15, 0.36);
-  b.root.add(chip);
+  // one chipped nosing, the chip fallen on the step below
+  if (r() > 0.4) {
+    const x = (r() - 0.5) * 0.7;
+    b.root.add(mesh(box(0.1, 0.05, 0.08), cut, x, -0.11, 0.13));
+    b.root.add(mesh(geo('stchip', () => new THREE.DodecahedronGeometry(0.045, 0)), tread, x + 0.06, -0.15, 0.3));
+  }
+  bake(b.root);
   return finish('stairs', b);
 }
 
@@ -1013,14 +1026,46 @@ function candles(opts: PropOptions): Prop {
 function bones(opts: PropOptions): Prop {
   const b = base('bones', opts);
   const r = rng(opts.seed ?? 17);
-  const bone = new THREE.MeshStandardMaterial({ color: 0xcdc3a8, roughness: 0.8 });
-  for (let i = 0; i < 5; i++) {
-    const m = mesh(geo('bone', () => new THREE.CapsuleGeometry(0.015, 0.16, 2, 5)), bone, (r() - 0.5) * 0.5, 0.02, (r() - 0.5) * 0.5);
-    m.rotation.set(Math.PI / 2, 0, r() * Math.PI);
-    b.root.add(m);
-  }
-  const skull = mesh(geo('skull', () => new THREE.SphereGeometry(0.06, 10, 8).scale(1, 0.9, 1.15)), bone, 0.1, 0.05, 0.08);
+  const bone = cachedMat('bone', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0xb0a284, roughness: 0.8 }));
+  const old = cachedMat('oldbone', () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: 0x8f8268, roughness: 0.9 }));
+  const hole = groove();
+  // skull with sockets, nasal cavity and upper teeth; the jaw lies beside it
+  const skull = new THREE.Group();
+  skull.position.set(0.1, 0.055, 0.06);
+  skull.rotation.set(-0.25, r() * 1.2 - 0.6, 0.35);
   b.root.add(skull);
+  skull.add(mesh(geo('skullcap', () => new THREE.SphereGeometry(0.06, 12, 9).scale(0.95, 0.9, 1.1)), bone, 0, 0.01, -0.01));
+  skull.add(mesh(geo('skullface', () => new THREE.SphereGeometry(0.042, 10, 7).scale(1, 0.85, 0.8)), bone, 0, -0.018, 0.035));
+  for (const s of [-1, 1]) skull.add(mesh(geo('socket', () => new THREE.SphereGeometry(0.015, 8, 6)), hole, s * 0.021, -0.004, 0.058));
+  skull.add(mesh(geo('nasal', () => new THREE.ConeGeometry(0.008, 0.02, 4).rotateX(Math.PI)), hole, 0, -0.026, 0.062));
+  skull.add(mesh(box(0.042, 0.012, 0.012), bone, 0, -0.047, 0.05));
+  for (let i = 0; i < 5; i++) skull.add(mesh(box(0.004, 0.006, 0.003), hole, -0.016 + i * 0.008, -0.047, 0.0565));
+  const jaw = put(b.root, mesh(geo('jaw', () => new THREE.TorusGeometry(0.035, 0.007, 4, 10, Math.PI)), old, 0.21, 0.008, 0.13));
+  jaw.rotation.set(-Math.PI / 2, 0, r() * 3);
+  // long bones with knobbed ends
+  const longBone = (len: number, mat: THREE.Material, x: number, z: number, yaw: number) => {
+    const g = new THREE.Group();
+    g.position.set(x, 0.016, z);
+    g.rotation.set(0, yaw, Math.PI / 2);
+    b.root.add(g);
+    g.add(mesh(cyl(0.011, 0.013, len, 6), mat));
+    for (const s of [-1, 1]) for (const o of [-1, 1]) g.add(mesh(geo('condyle', () => new THREE.SphereGeometry(0.014, 6, 5)), mat, o * 0.008, s * len / 2, 0));
+  };
+  longBone(0.26, bone, -0.12, -0.05, 0.6 + r() * 0.4);
+  longBone(0.22, old, -0.02, 0.12, -0.9 + r() * 0.4);
+  longBone(0.18, bone, -0.2, 0.14, 2.1 + r() * 0.4);
+  // a few ribs and scattered vertebrae
+  for (let i = 0; i < 4; i++) {
+    const rib = put(b.root, mesh(geo('rib', () => new THREE.TorusGeometry(0.07, 0.005, 4, 10, Math.PI * 0.7)), i % 2 ? old : bone, -0.02 + i * 0.035, 0.006, -0.17 + (r() - 0.5) * 0.04));
+    rib.rotation.set(-Math.PI / 2, 0, 0.4 + r() * 0.5);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = r() * Math.PI * 2, d = 0.1 + r() * 0.2;
+    const v = put(b.root, mesh(geo('vert', () => new THREE.CylinderGeometry(0.013, 0.013, 0.014, 7)), old, Math.cos(a) * d, 0.007, Math.sin(a) * d));
+    v.rotation.set(r(), r() * 3, r());
+    put(b.root, mesh(box(0.006, 0.006, 0.018), old, Math.cos(a) * d, 0.012, Math.sin(a) * d + 0.012)).rotation.y = r() * 3;
+  }
+  bake(b.root);
   return finish('bones', b);
 }
 

@@ -24,10 +24,11 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 - **Trono y sellos (M03B-05):** trono sobre estrado de tres gradas, con arquería ciega, cojín raído, apoyabrazos rematados en calaveras de ojos ardientes, respaldo ojival con panel enmarcado en latón, sol hueco con tres rayos perdidos, pináculos con crochets y una grieta que aún arde, más el remate caído. Sello sobre plinto octogonal, con fuste estriado ceñido por una cadena, horquilla de latón, disco rúnico con canto de latón y tachones, y tres piedras rúnicas que orbitan y se encienden al activarse. Corregido: el disco saltaba de golpe al desactivarse; ahora vuelve con transición.
 - **Palancas y barriles (M03B-05):** palanca sobre placa de piedra tallada, con chapa de hierro remachada, ranura, guía de latón graduada, horquilla con eje, mango forrado de cuero y cadena que entra en el muro. Dos gemas indican el estado: ámbar en reposo, turquesa al accionarla. Barril con duelas facetadas, cuatro aros remachados, tapa de tablas, tapón lateral y, en algunos, marcas de tiza. Al romperse, las duelas se parten y caen de espaldas, ruedan dos aros y la tapa se abre en dos mitades.
 - **Escombros y velas (M03B-05):** escombros sobre un montículo de polvo, con tambor de columna estriado caído, capitel roto, sillares desprendidos, una dovela de la bóveda y grava, todo en la piedra de cada mazmorra. Velas agrupadas sobre un charco de cera, con la más alta en un platillo de latón, regueros y labios de cera, mechas, llamas que titilan cada una a su ritmo, una vela volcada y apagada, y un halo cálido en el suelo.
+- **Huesos y escaleras (M03B-05):** huesos con cráneo de cuencas y fosa nasal hundidas, dientes y mandíbula suelta, tres huesos largos con cóndilos, costillas y vértebras dispersas, en dos tonos de hueso envejecido. Escalera de tres peldaños a todo el ancho de la casilla (una fila de casillas se lee como un solo tramo), con bocel redondeado, contrahuella oscura, junta de sillares, camino central desgastado y más claro, polvo en los rincones y, a veces, un bocel desconchado con la lasca caída.
 
 ## Pendiente prioritario
 
-1. Huesos, escaleras y suelo rúnico al mismo nivel.
+1. Suelo rúnico, saco de botín y antorchas de pared al mismo nivel.
 2. Varkhul y bruto: segunda pasada de detalle.
 3. M03B-12: luces de antorcha con sombras suaves en Ultra y bruma por sala.
 4. M03B-13 a M03B-19: sin revisar en esta sesión. Mantienen el estado que dejó la sesión anterior.
