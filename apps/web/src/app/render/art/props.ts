@@ -888,17 +888,39 @@ function lever(opts: PropOptions): Prop {
 function rubble(opts: PropOptions): Prop {
   const b = base('rubble', opts);
   const r = rng(opts.seed ?? 11);
-  const stone = getStoneMaterial(0x7d756b);
-  for (let i = 0; i < 9; i++) {
-    const s = 0.08 + r() * 0.16;
-    const rock = mesh(geo(`rub${i % 4}`, () => new THREE.DodecahedronGeometry(1, 0)), stone, (r() - 0.5) * 0.75, s * 0.6, (r() - 0.5) * 0.75);
-    rock.scale.set(s, s * (0.6 + r() * 0.5), s * (0.8 + r() * 0.4));
+  const f = famOf(opts);
+  const light = carved(f), dark = carved(f, true);
+  const dust = cachedMat(`dust-${f}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: new THREE.Color(STONE[f][1]).lerp(new THREE.Color(0x3a332c), 0.4), roughness: 1 }));
+  // a low mound of grit the pieces sit in
+  put(b.root, mesh(geo('rubmound', () => new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2)), dust, 0, 0, 0)).scale.set(0.46, 0.07, 0.38);
+  // fallen fluted drum with a sheared top, and a broken capital
+  const drum = new THREE.Group();
+  drum.position.set(0.1, 0.13, -0.05);
+  drum.rotation.set(Math.PI / 2, 0, 0.5 + r() * 0.3);
+  b.root.add(drum);
+  drum.add(mesh(fluted('rubdrum', 0.11, 0.12, 0.3, 10, 0.02), dark));
+  drum.add(mesh(cyl(0.112, 0.122, 0.296, 10), dark));
+  const cap = put(b.root, mesh(cyl(0.17, 0.12, 0.09, 8), light, -0.24, 0.06, -0.2));
+  cap.rotation.set(0.35, r() * 3, 0.2);
+  // squared wall blocks, one tilted against the drum
+  let i = 0;
+  for (const [x, z, y, rx, ry, rz] of [[-0.18, 0.18, 0.07, 0, 0.4, 0], [0.32, 0.22, 0.1, 0.5, -0.3, 0.2], [-0.02, -0.32, 0.06, 0, 1.2, 0.1]]) {
+    const s = 0.8 + r() * 0.3;
+    put(b.root, mesh(box(0.26 * s, 0.14 * s, 0.17 * s), i++ % 2 ? light : dark, x, y, z)).rotation.set(rx, ry, rz);
+  }
+  // a voussoir from the vault above
+  const vous = put(b.root, mesh(slab('rubvous', () => [new V2(-0.08, 0), new V2(0.08, 0), new V2(0.11, 0.17), new V2(-0.11, 0.17)], 0.14), dark, 0.36, 0.06, -0.18));
+  vous.rotation.set(-Math.PI / 2 + 0.15, 0, 0.9);
+  // chips and gravel
+  for (i = 0; i < 14; i++) {
+    const s = 0.025 + r() * (i < 5 ? 0.07 : 0.03);
+    const a = r() * Math.PI * 2, d = 0.15 + r() * 0.35;
+    const rock = mesh(geo(`rub${i % 3}`, () => new THREE.DodecahedronGeometry(1, 0)), i % 3 ? light : dark, Math.cos(a) * d, s * 0.5, Math.sin(a) * d);
+    rock.scale.set(s, s * (0.5 + r() * 0.4), s * (0.8 + r() * 0.4));
     rock.rotation.set(r() * 3, r() * 3, r() * 3);
     b.root.add(rock);
   }
-  const col = mesh(cyl(0.2, 0.22, 0.5, 10), getStoneMaterial(0x958c80), 0.1, 0.18, -0.05);
-  col.rotation.set(Math.PI / 2, 0.4, 0);
-  b.root.add(col);
+  bake(b.root);
   return finish('rubble', b);
 }
 
@@ -933,17 +955,58 @@ function runeFloor(opts: PropOptions): Prop {
 function candles(opts: PropOptions): Prop {
   const b = base('candles', opts);
   const r = rng(opts.seed ?? 13);
-  const wax = new THREE.MeshStandardMaterial({ color: 0xe6dcc4, roughness: 0.6 });
+  const wax = cachedMat('wax', () => new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.6, emissive: 0x3a2a10, emissiveIntensity: 0.25 }));
+  const oldWax = cachedMat('oldwax', () => new THREE.MeshStandardMaterial({ color: 0xc9b896, roughness: 0.7 }));
+  const wick = cachedMat('wick', () => new THREE.MeshBasicMaterial({ color: 0x1a120c }));
+  const brass = getBrassMaterial();
+  // pool of melted wax the cluster stands in
+  put(b.root, mesh(geo('waxpool', () => new THREE.CylinderGeometry(1, 1, 1, 18)), oldWax, 0, 0.004, 0)).scale.set(0.3, 0.008, 0.26);
   for (let i = 0; i < 5; i++) {
-    const h = 0.08 + r() * 0.16;
-    const x = (r() - 0.5) * 0.5, z = (r() - 0.5) * 0.5;
-    b.root.add(mesh(cyl(0.025, 0.03, h, 7), wax, x, h / 2, z));
-    const f = flame(0.09);
-    f.position.set(x, h + 0.04, z);
-    b.root.add(f);
-    const ph = r() * 10;
-    b.onUpdate.push((_d, t) => { f.scale.y = 0.09 * (1 + 0.2 * Math.sin(t * 12 + ph)); });
+    const a = r() * Math.PI * 2, d = 0.05 + r() * 0.22;
+    put(b.root, mesh(geo('waxblob', () => new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2)), oldWax, Math.cos(a) * d, 0.006, Math.sin(a) * d)).scale.set(0.05 + r() * 0.04, 0.012, 0.04 + r() * 0.04);
   }
+  // the tallest candle stands on a brass dish
+  put(b.root, mesh(cyl(0.07, 0.05, 0.015, 12), brass, 0, 0.012, 0));
+  b.root.add(mesh(geo('dishrim', () => new THREE.TorusGeometry(0.07, 0.006, 4, 16).rotateX(Math.PI / 2)), brass, 0, 0.02, 0));
+  b.root.add(mesh(cyl(0.012, 0.018, 0.05, 8), brass, 0, 0.045, 0));
+  const spots: [number, number, number, number][] = [[0, 0, 0.07, 0.3]];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + r() * 0.6, d = 0.11 + r() * 0.12;
+    spots.push([Math.cos(a) * d, Math.sin(a) * d, 0, 0.06 + r() * 0.17]);
+  }
+  const flames: { f: THREE.Sprite; ph: number; s: number }[] = [];
+  spots.forEach(([x, z, y0, h], i) => {
+    const rad = i === 0 ? 0.026 : 0.018 + r() * 0.012;
+    b.root.add(mesh(cyl(rad * 0.95, rad, h, 9), wax, x, y0 + h / 2, z));
+    // dished top, a lip of drips and a few runs down the side
+    put(b.root, mesh(geo('waxlip', () => new THREE.TorusGeometry(1, 0.25, 4, 10).rotateX(Math.PI / 2)), wax, x, y0 + h - 0.004, z)).scale.setScalar(rad * 0.85);
+    for (let k = 0; k < 2 + Math.floor(r() * 2); k++) {
+      const a = r() * Math.PI * 2, len = 0.02 + r() * h * 0.5;
+      put(b.root, mesh(geo('waxrun', () => new THREE.CapsuleGeometry(1, 1, 2, 5)), wax, x + Math.cos(a) * rad, y0 + h - len / 2 - 0.005, z + Math.sin(a) * rad)).scale.set(0.006, len / 2, 0.006);
+    }
+    b.root.add(mesh(cyl(0.0025, 0.0025, 0.018, 4), wick, x, y0 + h + 0.009, z));
+    const s = 0.07 + rad * 1.2;
+    const fl = flame(s);
+    fl.position.set(x, y0 + h + 0.03, z);
+    b.root.add(fl);
+    flames.push({ f: fl, ph: r() * 10, s });
+  });
+  // one candle toppled and snuffed
+  const fallen = put(b.root, mesh(cyl(0.017, 0.019, 0.12, 9), oldWax, -0.2, 0.019, 0.17));
+  fallen.rotation.set(0, r() * 3, Math.PI / 2);
+  // warm light pooled on the floor
+  const glow = new THREE.Mesh(geo('candleglow', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: softSprite(), color: 0xffa040, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.scale.set(0.9, 1, 0.9);
+  glow.position.y = 0.012;
+  b.root.add(glow);
+  bake(b.root);
+  b.onUpdate.push((_d, t) => {
+    for (const { f, ph, s } of flames) {
+      const k = 1 + 0.18 * Math.sin(t * 12 + ph) + 0.08 * Math.sin(t * 23 + ph * 2);
+      f.scale.set(s * 0.6 * (2 - k) * 0.95, s * k, 1);
+    }
+    (glow.material as THREE.MeshBasicMaterial).opacity = 0.3 + 0.05 * Math.sin(t * 9);
+  });
   return finish('candles', b);
 }
 

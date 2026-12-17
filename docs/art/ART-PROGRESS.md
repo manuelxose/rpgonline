@@ -23,10 +23,11 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 - **Braseros y altares (M03B-05):** brasero sobre peana octogonal, con columna de collarines de latón, trípode con garras, cuenco con labio y corona de púas, brasas carbonizadas con lecho que late con la llama y ceniza derramada. Altar con dos gradas, columnillas, sol de latón en relieve, paño burdeos, velas encendidas y un relicario de garras que sostiene el cristal flotante. Corregido: el altar no recuperaba la luz al volver a `ready`.
 - **Trono y sellos (M03B-05):** trono sobre estrado de tres gradas, con arquería ciega, cojín raído, apoyabrazos rematados en calaveras de ojos ardientes, respaldo ojival con panel enmarcado en latón, sol hueco con tres rayos perdidos, pináculos con crochets y una grieta que aún arde, más el remate caído. Sello sobre plinto octogonal, con fuste estriado ceñido por una cadena, horquilla de latón, disco rúnico con canto de latón y tachones, y tres piedras rúnicas que orbitan y se encienden al activarse. Corregido: el disco saltaba de golpe al desactivarse; ahora vuelve con transición.
 - **Palancas y barriles (M03B-05):** palanca sobre placa de piedra tallada, con chapa de hierro remachada, ranura, guía de latón graduada, horquilla con eje, mango forrado de cuero y cadena que entra en el muro. Dos gemas indican el estado: ámbar en reposo, turquesa al accionarla. Barril con duelas facetadas, cuatro aros remachados, tapa de tablas, tapón lateral y, en algunos, marcas de tiza. Al romperse, las duelas se parten y caen de espaldas, ruedan dos aros y la tapa se abre en dos mitades.
+- **Escombros y velas (M03B-05):** escombros sobre un montículo de polvo, con tambor de columna estriado caído, capitel roto, sillares desprendidos, una dovela de la bóveda y grava, todo en la piedra de cada mazmorra. Velas agrupadas sobre un charco de cera, con la más alta en un platillo de latón, regueros y labios de cera, mechas, llamas que titilan cada una a su ritmo, una vela volcada y apagada, y un halo cálido en el suelo.
 
 ## Pendiente prioritario
 
-1. Escombros, velas, huesos y escaleras al mismo nivel.
+1. Huesos, escaleras y suelo rúnico al mismo nivel.
 2. Varkhul y bruto: segunda pasada de detalle.
 3. M03B-12: luces de antorcha con sombras suaves en Ultra y bruma por sala.
 4. M03B-13 a M03B-19: sin revisar en esta sesión. Mantienen el estado que dejó la sesión anterior.
