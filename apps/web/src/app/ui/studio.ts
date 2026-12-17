@@ -191,14 +191,14 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
     this.mini = createMiniature(k, { quality: 'ultra' });
     this.mini.setLocomotion(this.loco());
     this.stage.add(this.mini.root);
-    this.controls.target.set(0, this.mini.height * 0.55, 0);
+    this.frame3('full');
     if (this.wire()) this.applyWire(true);
   }
 
   /** Preset inspection cameras: full figure, face close-up, back view, in-game table distance. */
   frame3(v: 'full' | 'face' | 'back' | 'table') {
     const h = this.mini?.height ?? 1.3;
-    const [x, y, z, ty] = { full: [.9, h * .7, 2.6, h * .5], face: [.25, h * .92, 1.0, h * .86], back: [-.6, h * .7, -2.4, h * .5], table: [3.5, 5.2, 5.5, h * .3] }[v];
+    const [x, y, z, ty] = { full: [h * .7, h * .7, h * 2, h * .5], face: [h * .19, h * .92, h * .77, h * .86], back: [-h * .46, h * .7, -h * 1.85, h * .5], table: [3.5, 5.2, 5.5, h * .3] }[v];
     this.mini && (this.mini.root.rotation.y = 0);
     this.spin.set(false);
     this.camera.position.set(x!, y!, z!);

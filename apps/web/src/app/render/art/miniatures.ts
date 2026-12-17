@@ -4,6 +4,7 @@
  * negative X rotation swings a limb forward.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { AnimHandle, CreateMiniature, Miniature, MiniatureKind, OneShotAnim, Quality } from './contracts';
 import { baseGroundTexture, paintGrain } from './textures';
 
@@ -90,6 +91,54 @@ function add(parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material,
   parent.add(mesh);
   return mesh;
 }
+/** Marks a mesh whose own transform is animated, so bake() leaves it alone. */
+const live = (m: THREE.Mesh) => { m.userData['live'] = true; return m; };
+
+/**
+ * Merges the rigid meshes under each joint that share a material into one mesh,
+ * cutting ~200 draw calls per figure to a few dozen. The joint hierarchy stays intact.
+ */
+function bake(root: THREE.Object3D) {
+  const groups: THREE.Object3D[] = [];
+  root.traverse((o) => { if (!(o as THREE.Mesh).isMesh) groups.push(o); });
+  for (const parent of groups) {
+    const buckets = new Map<THREE.Material, THREE.Mesh[]>();
+    for (const c of parent.children) {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh || m.userData['live'] || m.children.length || Array.isArray(m.material)) continue;
+      const list = buckets.get(m.material as THREE.Material) ?? [];
+      list.push(m);
+      buckets.set(m.material as THREE.Material, list);
+    }
+    for (const [mat, list] of buckets) {
+      if (list.length < 2) continue;
+      const parts = list.map((m) => {
+        m.updateMatrix();
+        const g = m.geometry.clone();
+        for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+        if (!g.attributes['normal']) g.computeVertexNormals();
+        if (!g.attributes['uv']) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes['position'].count * 2), 2));
+        if (!g.index) g.setIndex([...Array(g.attributes['position'].count).keys()]);
+        g.clearGroups();
+        g.applyMatrix4(m.matrix);
+        if (m.matrix.determinant() < 0) { // mirrored part: restore winding
+          const idx = g.index!;
+          for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i + 1); idx.setX(i + 1, idx.getX(i + 2)); idx.setX(i + 2, a); }
+        }
+        return g;
+      });
+      const merged = mergeGeometries(parts, false);
+      parts.forEach((p) => p.dispose());
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.userData['baked'] = true;
+      for (const m of list) parent.remove(m);
+      parent.add(mesh);
+    }
+  }
+}
+
 const cap = (r: number, l: number, seg = 8) => G(`cap${r},${l},${seg}`, () => new THREE.CapsuleGeometry(r, l, 3, seg));
 const sph = (r: number, w = 12, h = 10) => G(`sph${r},${w},${h}`, () => new THREE.SphereGeometry(r, w, h));
 const bx = (w: number, h: number, d: number) => G(`bx${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
@@ -226,6 +275,47 @@ function joint(parent: THREE.Object3D, x: number, y: number, z: number): THREE.G
 // Tabletop reads better with figures a bit taller than true scale against 1-cell tiles.
 const FIGURE_SCALE = 1.3;
 
+/** A bone: shaft with knobbed epiphyses, hanging along -Y from its joint. */
+function longBone(parent: THREE.Object3D, len: number, r: number, m: THREE.Material, twin = false) {
+  for (const dx of twin ? [-r * .7, r * .7] : [0]) add(parent, cy(r * (twin ? .38 : .5), r * (twin ? .34 : .44), len * .86, 6), m, dx, -len / 2, 0);
+  add(parent, sph(r * 1.05, 8, 6), m, 0, -r * .4, 0).scale.set(1.25, .85, 1);
+  add(parent, sph(r * .95, 8, 6), m, 0, -len + r * .3, 0).scale.set(1.3, .8, 1.05);
+}
+
+/** Skeleton anatomy: pelvis, vertebrae, ribcage with sternum, clavicles, scapulae, paired forearm and shin bones, bony hands and feet. */
+function buildSkeleton(s: Spec, j: Omit<Joints, 'body'>, upper: number, fore: number, thigh: number, shin: number) {
+  const r = s.limbR, b = s.skin, T = s.torso;
+  for (const side of [-1, 1]) add(j.hips, sph(.042, 10, 8), b, side * .035, .005, -.004, 0, side * .5, side * .25).scale.set(1, .72, .32); // iliac wings
+  add(j.hips, tor(.024, .006, Math.PI, 10), b, 0, -.02, .02, 0, 0, Math.PI);                                 // pubic arch
+  add(j.hips, sph(.022, 8, 6), b, 0, .0, -.03).scale.set(.8, 1.1, .6);                                       // sacrum
+  for (let i = 0; i < 9; i++) add(j.spine, cy(.012, .013, .016, 6), b, 0, .02 + i * T * .1, -.022 - Math.sin(i / 8 * Math.PI) * .012);
+  const rib = G('rib', () => new THREE.TorusGeometry(1, .09, 5, 22, Math.PI * 1.7).rotateZ(Math.PI * .65).rotateX(Math.PI / 2));
+  for (let i = 0; i < 6; i++) {
+    const rw = (.044 + Math.sin((i + 1) / 7 * Math.PI) * .018) * (s.torsoW / .12);
+    add(j.spine, rib, b, 0, T * (.42 + i * .085), -.004, .3).scale.set(rw, rw * .6, rw * .78);
+  }
+  add(j.spine, bx(.012, T * .36, .008), b, 0, T * .68, .048, -.12);                                           // sternum
+  for (const side of [-1, 1]) {
+    add(j.spine, cap(.0055, s.shoulder * .75, 4), b, side * s.shoulder * .5, T * .93, .025, 0, side * .25, Math.PI / 2 + side * .12); // clavicle
+    add(j.spine, sph(.03, 6, 5), b, side * .045, T * .76, -.045, 0, side * .3, 0).scale.set(1, 1.3, .25);  // scapula
+  }
+  add(j.neck, cy(r * .7, r * .8, .05, 6), b, 0, .02, -.004);
+  for (const [sh, el, hd, side] of [[j.shL, j.elL, j.handL, 1], [j.shR, j.elR, j.handR, -1]] as const) {
+    longBone(sh, upper, r, s.armMat);
+    longBone(el, fore, r * .9, s.armMat, true);
+    add(hd, bx(r * 1.1, r * 1.3, r * 1.8), s.handMat, 0, -r * .7, 0);
+    for (let i = 0; i < 4; i++) add(hd, cap(r * .2, r * 1.2, 3), s.handMat, -side * r * .15, -r * 1.8, (i - 1.5) * r * .45, 0, 0, side * .5);
+    add(hd, cap(r * .22, r * .9, 3), s.handMat, -side * r * .35, -r * 1.1, r * .9, .8);
+  }
+  for (const [th, kn] of [[j.thL, j.knL], [j.thR, j.knR]] as const) {
+    longBone(th, thigh, r * 1.15, s.legMat);
+    add(kn, sph(r * .7, 6, 5), s.legMat, 0, 0, r * .9);                                                       // kneecap
+    longBone(kn, shin, r, s.legMat, true);
+    add(kn, bx(r * 1.8, r * .8, r * 2.6), s.footMat, 0, -shin - r * .05, r * .7);
+    for (let i = 0; i < 4; i++) add(kn, cap(r * .22, r * 1.1, 3), s.footMat, (i - 1.5) * r * .45, -shin - r * .2, r * 2.3, Math.PI / 2);
+  }
+}
+
 function buildRig(spec: Spec, baseTop: number): Joints {
   const s = spec;
   const body = new THREE.Group();
@@ -244,29 +334,13 @@ function buildRig(spec: Spec, baseTop: number): Joints {
   const knL = joint(thL, 0, -thigh, 0), knR = joint(thR, 0, -thigh, 0);
   const r = s.limbR;
   // pelvis & torso core
-  add(hips, s.bony ? tor(0.06, 0.018) : sph(s.torsoW * 0.55, 12, 8), s.bony ? s.skin : s.torsoMat, 0, 0, 0, s.bony ? Math.PI / 2 : 0).scale.set(1, s.bony ? 1 : 0.7, s.bony ? 1 : 0.8);
   if (s.bony) {
-    add(spine, cy(0.014, 0.014, s.torso, 6), s.skin, 0, s.torso / 2, -0.02);
-    for (let i = 0; i < 4; i++) add(spine, tor(0.06 - i * 0.004, 0.009, Math.PI * 1.4, 12), s.skin, 0, s.torso * (0.45 + i * 0.13), 0.0, Math.PI / 2, 0, Math.PI * 0.8);
-  } else {
-    const W = s.torsoW / 2, D = s.torsoD / 2;
-    add(spine, sculpt(`torso${W},${D},${s.torso}`, -s.torso, TORSO.map(([t, w, f, b]) => [t, w * W, f * D, b * D] as Row), 14), s.torsoMat);
-  }
-  if (s.bony) {
-    add(neck, cy(r * 0.8, r * 0.9, 0.05, 8), s.skin, 0, 0.02, 0);
-    for (const [sh, el, hd] of [[shL, elL, handL], [shR, elR, handR]] as const) {
-      add(sh, sph(r * 1.25, 10, 8), s.armMat);
-      add(sh, cap(r, upper - r, 6), s.armMat, 0, -upper / 2, 0);
-      add(el, cap(r * 0.9, fore - r, 6), s.armMat, 0, -fore / 2, 0);
-      add(hd, sph(r * 1.05, 8, 6), s.handMat, 0, -r * 0.5, 0).scale.set(1, 1.2, 0.8);
-    }
-    for (const [th, kn] of [[thL, knL], [thR, knR]] as const) {
-      add(th, cap(r * 1.15, thigh - r, 6), s.legMat, 0, -thigh / 2, 0);
-      add(kn, cap(r, shin - r, 6), s.legMat, 0, -shin / 2, 0);
-      add(kn, bx(r * 2.2, r * 1.3, r * 3.6), s.footMat, 0, -shin + r * 0.5, r * 0.9);
-    }
+    buildSkeleton(s, { hips, spine, neck, shL, shR, elL, elR, handL, handR, thL, thR, knL, knR }, upper, fore, thigh, shin);
     return { body, hips, spine, neck, shL, shR, elL, elR, handL, handR, thL, thR, knL, knR };
   }
+  add(hips, sph(s.torsoW * 0.55, 12, 8), s.torsoMat).scale.set(1, 0.7, 0.8);
+  const W = s.torsoW / 2, D = s.torsoD / 2;
+  add(spine, sculpt(`torso${W},${D},${s.torso}`, -s.torso, TORSO.map(([t, w, f, b]) => [t, w * W, f * D, b * D] as Row), 14), s.torsoMat);
   // neck with trapezius flare into the shoulders
   add(neck, sculpt(`neck${r}`, -.07, scaleRows([[0, 1.5, 1.05, 1.5], [.35, .95, .9, 1.0], [1, .82, .82, .86]], r), 10), s.skin, 0, -.012, -r * .1);
   // sculpted limbs: deltoid, biceps/triceps, forearm, wrist; glutes, quadriceps, calves, ankles
@@ -610,13 +684,13 @@ function buildEldric(baseTop: number): Built {
   add(staff, cy(0.012, 0.014, 0.82, 7), C.wood, 0, 0.12, 0);
   for (const y of [0.3, 0.42, 0.5]) add(staff, tor(0.016, 0.005, Math.PI * 2, 8), C.brass, 0, y, 0, Math.PI / 2);
   for (let i = 0; i < 3; i++) add(staff, cone(0.01, 0.08, 4), C.brass, Math.cos(i * 2.1) * 0.025, 0.55, Math.sin(i * 2.1) * 0.025, Math.sin(i * 2.1) * 0.4, 0, -Math.cos(i * 2.1) * 0.4);
-  const crystal = add(staff, G('crys', () => new THREE.OctahedronGeometry(0.038, 0)), C.arcane, 0, 0.6, 0);
+  const crystal = live(add(staff,G('crys', () => new THREE.OctahedronGeometry(0.038, 0)), C.arcane, 0, 0.6, 0));
   crystal.scale.set(1.46, 2.2, 1.46);
   add(staff,tor(.085,.007),C.gold,0,.6,0);
   const muzzle = joint(staff, 0, 0.6, 0);
   // orbiting motes
   const motes: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) motes.push(add(staff, sph(0.008, 6, 4), C.arcane, 0, 0.6, 0));
+  for (let i = 0; i < 4; i++) motes.push(live(add(staff, sph(0.008, 6, 4), C.arcane, 0, 0.6, 0)));
   const extras = [(dt: number, t: number, a: AnimState) => {
     crystal.rotation.y += dt * 1.2;
     motes.forEach((m, i) => { const ang = t * (1.6 + i * 0.3) + i * 1.57; m.position.set(Math.cos(ang) * (0.07 + a.cast * 0.05), 0.6 + Math.sin(t * 2 + i) * 0.04, Math.sin(ang) * (0.07 + a.cast * 0.05)); });
@@ -680,26 +754,47 @@ function skeletonBase(baseTop: number, scale = 1): Joints {
 }
 function skull(j: Joints, r: number): THREE.Group {
   const h = joint(j.neck, 0, 0.05 + r, 0);
-  add(h, sph(r, 12, 10), C.bone).scale.set(0.92, 1.0, 1.08);
-  add(h, bx(r * 1.1, r * 0.45, r * 0.8), C.bone, 0, -r * 0.75, r * 0.25);
-  for (const s of [-1, 1]) add(h, sph(r * 0.2, 6, 5), C.emberGlow, s * r * 0.36, r * 0.05, r * 0.86);
-  add(h, bx(r * 0.15, r * 0.2, r * 0.1), C.dark, 0, -r * 0.3, r * 0.98);
+  add(h, sph(r, 16, 12), C.bone, 0, r * .12, -r * .1).scale.set(.9, .95, 1.08);                       // cranium
+  add(h, sph(r * .7, 12, 8), C.bone, 0, -r * .3, r * .3).scale.set(1.08, .9, .9);                     // maxilla & cheeks
+  for (const s of [-1, 1]) {
+    add(h, sph(r * .27, 10, 8), C.dark, s * r * .36, r * .02, r * .74).scale.set(1, .9, .7);          // orbit
+    add(h, sph(r * .1, 6, 5), C.emberGlow, s * r * .36, r * .01, r * .8);                              // ember pupil
+    add(h, sph(r * .2, 8, 6), C.bone, s * r * .62, -r * .22, r * .5).scale.set(.8, .6, .9);           // zygoma
+  }
+  add(h, cap(r * .09, r * .65, 5), C.bone, 0, r * .26, r * .78, 0, 0, Math.PI / 2);                   // brow ridge
+  add(h, cone(r * .14, r * .26, 3), C.dark, 0, -r * .26, r * .86, Math.PI);                             // nasal cavity
+  for (let i = 0; i < 6; i++) add(h, bx(r * .1, r * .16, r * .08), C.ivory, (i - 2.5) * r * .12, -r * .56, r * .78 - Math.abs(i - 2.5) * r * .05);
+  const jaw = joint(h, 0, -r * .45, -r * .1);
+  jaw.name = 'jaw';
+  add(jaw, tor(r * .42, r * .1, Math.PI, 12), C.bone, 0, -r * .28, r * .32, Math.PI / 2, 0, Math.PI).scale.set(1.1, 1.1, .8);
+  for (let i = 0; i < 6; i++) add(jaw, bx(r * .1, r * .13, r * .08), C.ivory, (i - 2.5) * r * .12, -r * .2, r * .76 - Math.abs(i - 2.5) * r * .05);
+  for (const s of [-1, 1]) add(jaw, bx(r * .12, r * .5, r * .2), C.bone, s * r * .46, -r * .1, r * .02, -.2);
   return h;
 }
 
 function buildHollowGuard(baseTop: number): Built {
   const j = skeletonBase(baseTop);
-  const h = skull(j, 0.058);
-  add(h, G('rhelm', () => new THREE.SphereGeometry(0.066, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), C.rust, 0, 0.01, 0);
-  add(h, bx(0.016, 0.06, 0.02), C.rust, 0, -0.02, 0.06);
-  add(j.spine, bx(0.13, 0.1, 0.1), C.rust, 0, 0.17, 0.0).scale.set(1, 1, 0.9);
-  add(j.hips, bx(0.11, 0.1, 0.012), C.burgundy, 0, -0.06, 0.05, 0.1);
-  for (const sh of [j.shL]) add(sh, G('rpaul', () => new THREE.SphereGeometry(0.04, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2)), C.rust, 0, 0.0, 0);
+  const h = skull(j, 0.06);
+  // open kettle helm with a dented brim and a nasal bar
+  add(h, G('kettle', () => new THREE.SphereGeometry(0.068, 14, 8, 0, Math.PI * 2, 0, Math.PI * .42)), C.rust, 0, 0.022, -0.006);
+  add(h, cy(.092, .096, .008, 18), C.rust, 0, .022, -.004, .12, 0, .06);
+  add(h, bx(.012, .05, .012), C.rust, 0, .0, .068);
+  // broken half-cuirass on the left: the ribs stay visible through the gap
+  add(j.spine, G('halfplate', () => new THREE.CylinderGeometry(.075, .065, .11, 12, 1, true, -.2, Math.PI * .95)), C.rust, 0, .19, 0).scale.set(1, 1, .82);
+  add(j.spine, tor(.06, .009, Math.PI * 2, 14), C.rust, 0, .265, .0, Math.PI / 2).scale.set(1, .8, 1);       // gorget
+  add(j.spine, bx(.012, .14, .006), C.darkLeather, -.035, .17, .06, 0, 0, .55);                              // baldric
+  add(j.hips, tor(.06, .008, Math.PI * 2, 14), C.darkLeather, 0, .015, 0, Math.PI / 2);                      // sword belt
+  add(j.hips, extrude('tattered', [[-.05, 0], [.05, 0], [.055, -.1], [.03, -.08], [.012, -.12], [-.01, -.085], [-.035, -.11], [-.055, -.08]], .006, 0), C.burgundy, 0, -.005, .05, .1);
+  add(j.shL, G('rpaul', () => new THREE.SphereGeometry(0.045, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), C.rust, 0.006, 0.005, 0).scale.set(1.1, .8, 1);
+  for (let i = 0; i < 2; i++) add(j.shL, tor(.042 - i * .006, .004, Math.PI, 10), C.rust, .006, -.012 - i * .012, 0, Math.PI / 2, 0, 0);
+  // rusted round shield with a split plank, iron boss and rim
   const shield = joint(j.elL, 0.03, -0.1, 0.03);
   shield.rotation.y = Math.PI / 2;
-  add(shield, cy(0.1, 0.1, 0.02, 16), C.wood, 0, 0, 0, Math.PI / 2);
-  add(shield, tor(0.1, 0.008, Math.PI * 2, 18), C.rust);
-  add(shield, sph(0.028, 8, 6), C.rust, 0, 0, 0.012);
+  add(shield, cy(0.1, 0.1, 0.02, 20), C.wood, 0, 0, 0, Math.PI / 2);
+  for (let i = -2; i <= 2; i++) add(shield, bx(.003, .19 - Math.abs(i) * .03, .004), C.darkLeather, i * .036, 0, .011);
+  add(shield, tor(0.1, 0.008, Math.PI * 1.7, 20), C.rust, 0, 0, 0, 0, 0, .6);
+  add(shield, G('boss', () => new THREE.SphereGeometry(.03, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), C.rust, 0, 0, 0.01, Math.PI / 2);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(shield, sph(.005, 5, 4), C.rust, Math.cos(a) * .085, Math.sin(a) * .085, .012); }
   const sw = sword(0.26, 0.04, C.rust, C.darkLeather, C.rust);
   sw.position.set(0, -0.02, 0.02);
   sw.rotation.x = Math.PI / 2 - 0.3;
@@ -710,9 +805,14 @@ function buildHollowGuard(baseTop: number): Built {
 
 function buildGraveArcher(baseTop: number): Built {
   const j = skeletonBase(baseTop);
-  const h = skull(j, 0.056);
-  add(h, G('cowl', () => new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6)), C.charcoal, 0, 0.012, -0.012).scale.set(1, 1.1, 1.1);
+  const h = skull(j, 0.058);
+  // torn cowl open at the face, ragged edge and a bone charm
+  add(h, G('cowl', () => new THREE.SphereGeometry(0.078, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.3)), C.charcoal, 0, 0.016, -0.014).scale.set(1, 1.1, 1.1);
+  add(h, G('cowlside', () => new THREE.SphereGeometry(0.078, 14, 8, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, Math.PI * 0.28, Math.PI * 0.46)), C.charcoal, 0, 0.016, -0.014).scale.set(1, 1.1, 1.1);
   add(h, cone(0.04, 0.08, 6), C.charcoal, 0, 0.05, -0.07, -1.1);
+  for (let i = 0; i < 5; i++) add(h, cone(.012, .03 + (i % 2) * .02, 3), C.charcoal, -.06 + i * .03, -.07 - (i % 2) * .01, -.05, Math.PI);
+  add(j.spine, cy(.004, .004, .06, 3), C.darkLeather, .02, .23, .055, 0, 0, .6);
+  add(j.spine, sph(.012, 6, 5), C.bone, .035, .2, .06).scale.set(.8, 1, .8);
   const cloak = joint(j.spine, 0, 0.27, -0.03);
   add(cloak, cloakGeo('archer', 0.08, 0.16, 0.42, Math.PI * 0.95, 0.06), C.charcoal);
   add(j.spine, bx(0.1, 0.1, 0.08), C.darkLeather, 0, 0.16, 0.01);
@@ -737,15 +837,27 @@ function buildCultist(baseTop: number): Built {
   add(j.spine, tor(0.085, 0.016, Math.PI * 2, 16), C.burgundy, 0, 0.05, 0, Math.PI / 2 + 0.2).scale.set(1, 0.8, 1);
   add(j.spine, bx(0.03, 0.22, 0.01), C.burgundy, 0.03, -0.05, 0.07, 0.1);
   const h = joint(j.neck, 0, 0.12, 0);
-  add(h, G('chood', () => new THREE.SphereGeometry(0.085, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.75)), C.charcoal, 0, 0.0, -0.01).scale.set(1, 1.15, 1.15);
+  add(h, G('chood', () => new THREE.SphereGeometry(0.085, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.3)), C.charcoal, 0, 0.0, -0.018).scale.set(1, 1.15, 1.15);
+  add(h, G('choodside', () => new THREE.SphereGeometry(0.085, 14, 8, Math.PI / 2 + 0.8, Math.PI * 2 - 1.6, Math.PI * 0.28, Math.PI * 0.5)), C.charcoal, 0, 0.0, -0.018).scale.set(1, 1.15, 1.15);
   add(h, cone(0.05, 0.12, 8), C.charcoal, 0, 0.08, -0.06, -0.7);
-  add(h, bx(0.08, 0.1, 0.012), paint(0x9a958c), 0, -0.01, 0.07);
-  for (const s of [-1, 1]) add(h, bx(0.022, 0.008, 0.01), C.emberGlow, s * 0.02, 0.01, 0.078);
+  // carved ash-bone mask with ember eyes and a burnt sigil
+  add(h, sph(.05, 12, 10), C.bone, 0, -0.008, 0.05).scale.set(.95, 1.2, .5);
+  for (const s of [-1, 1]) add(h, bx(0.022, 0.007, 0.01), C.emberGlow, s * 0.019, 0.006, 0.075, 0, 0, s * -.2);
+  for (const s of [-1, 1]) add(h, bx(.004, .026, .004), C.charcoal, s * .007, -.028, .075, 0, 0, s * .45); // ash rune: chevron
+  add(h, sph(.004, 5, 4), C.charcoal, 0, -.008, .076);                                                         // and ember dot
+  // chains across the chest, hanging candles, scroll case and ember runes on the robe
+  for (let i = 0; i < 9; i++) add(j.spine, tor(.007, .002, Math.PI * 2, 6), C.darkSteel, -.06 + i * .015, .21 - i * .012, .066 - Math.abs(i - 4) * .003, 0, i % 2 ? Math.PI / 2 : 0, .7);
+  for (const s of [-1, 1]) {
+    add(j.hips, cy(.008, .008, .035, 6), C.ivory, s * .07, -.035, .055);
+    add(j.hips, cone(.005, .014, 5), C.emberGlow, s * .07, -.009, .055);
+  }
+  add(j.hips, cy(.012, .012, .07, 8), C.darkLeather, -.085, -.04, -.02, 0, 0, .3);
+  for (let i = 0; i < 4; i++) add(robe, bx(.016, .004, .004), C.emberGlow, Math.sin(i * 1.7) * .1, -.3 + i * .015, Math.cos(i * 1.7) * .1 + .03, 0, i * 1.7, 0);
   const d = sword(0.11, 0.025, C.darkSteel, C.burgundy, C.brass);
   d.rotation.x = Math.PI / 2 - 0.3;
   j.handR.add(d);
   const muzzle = joint(j.handL, 0, -0.03, 0.03);
-  const ember = add(j.handL, sph(0.03, 8, 6), C.emberGlow, 0, -0.04, 0.02);
+  const ember = live(add(j.handL, sph(0.03, 8, 6), C.emberGlow, 0, -0.04, 0.02));
   const extras = [(dt: number, t: number, a: AnimState) => {
     ember.scale.setScalar(1 + 0.25 * Math.sin(t * 6) + a.cast * 0.6);
     robe.rotation.x = a.moving * 0.12 + Math.sin(t * 0.9) * 0.02;
@@ -828,34 +940,60 @@ function buildBrannoc(baseTop: number): Built {
   const j = buildRig(humanSpec({ torsoMat: iron, legMat: C.darkLeather, armMat: C.skinDark, skin: C.skinDark, handMat: iron, footMat: iron, torsoW: 0.24, torsoD: 0.17, shoulder: 0.15, limbR: 0.038, hip: 0.065, arm: 0.33, scale: 1.75 }), baseTop);
   j.spine.rotation.x = 0.12;
   add(j.spine, lathe('bchest', [[0, 0.05], [0.13, 0.08], [0.14, 0.17], [0.13, 0.25], [0.08, 0.3], [0, 0.31]], 14), iron).scale.set(1, 1, 0.78);
-  // leather apron from chest to knees
-  add(j.spine, bx(0.2, 0.3, 0.02), C.leather, 0, 0.1, 0.11, -0.05);
-  const apron = joint(j.hips, 0, 0, 0.1);
-  add(apron, bx(0.2, 0.26, 0.02), C.leather, 0, -0.14, 0.02, 0.08);
-  // chain wrapped across the torso, links glowing from the forge
-  for (let i = 0; i < 9; i++) {
-    const a = i / 9 * Math.PI * 2;
-    add(j.spine, tor(0.018, 0.006, Math.PI * 2, 8), i % 3 === 0 ? hot : C.darkSteel, Math.cos(a) * 0.13, 0.12 + Math.sin(a) * 0.09, Math.sin(a) * 0.1, a, Math.PI / 2, 0.6);
+  // curved leather apron (bib + skirt), scorched at the hem, held by brass rivets and shoulder straps
+  const bib = G('bbib', () => new THREE.CylinderGeometry(0.15, 0.16, 0.26, 12, 1, true, -0.75, 1.5));
+  add(j.spine, bib, C.leather, 0, 0.13, -0.035).scale.set(1, 1, 1.05);
+  for (const s of [-1, 1]) {
+    add(j.spine, bx(0.03, 0.2, 0.012), C.darkLeather, s * 0.08, 0.32, 0.02, 0.35, 0, s * 0.12);
+    add(j.spine, sph(0.009, 6, 5), C.brass, s * 0.09, 0.24, 0.112);
   }
-  for (const sh of [j.shL, j.shR]) add(sh, G('bpaul', () => new THREE.SphereGeometry(0.08, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), iron, 0, 0.01, 0).scale.set(1.3, 0.9, 1.2);
-  for (const el of [j.elL, j.elR]) add(el, cy(0.045, 0.04, 0.1, 10), iron, 0, -0.1, 0);
-  // smith's mask: plate with a burning slit
+  const apron = joint(j.hips, 0, 0, 0.02);
+  add(apron, G('bskirt', () => new THREE.CylinderGeometry(0.17, 0.2, 0.3, 12, 1, true, -0.8, 1.6)), C.leather, 0, -0.15, -0.05);
+  add(apron, G('bhem', () => new THREE.CylinderGeometry(0.2, 0.205, 0.03, 12, 1, true, -0.8, 1.6)), C.charcoal, 0, -0.29, -0.05);
+  for (const s of [-1, 0, 1]) add(apron, sph(0.008, 6, 5), C.brass, s * 0.11, -0.03, 0.12 - Math.abs(s) * 0.03);
+  // heavy belt with tongs and a quench flask
+  add(j.hips, tor(0.165, 0.018, Math.PI * 2, 18), C.darkLeather, 0, 0.03, 0, Math.PI / 2).scale.set(1, 0.8, 1);
+  add(j.hips, bx(0.06, 0.05, 0.02), C.brass, 0, 0.03, 0.14);
+  for (const s of [-1, 1]) add(j.hips, cy(0.006, 0.006, 0.2, 5), C.darkSteel, 0.15 + s * 0.012, -0.07, 0.02, 0, 0, s * 0.08);
+  add(j.hips, cy(0.025, 0.03, 0.07, 8), C.darkSteel, -0.16, -0.02, 0.03);
+  // bandolier chain across the chest, every third link still glowing from the forge
+  for (let i = 0; i < 9; i++) {
+    const k = i / 8;
+    add(j.spine, tor(0.016, 0.005, Math.PI * 2, 8), i % 3 === 1 ? hot : C.darkSteel, -0.13 + k * 0.26, 0.29 - k * 0.27, 0.125 + Math.sin(k * Math.PI) * 0.025, i % 2 ? Math.PI / 2 : 0, 0, 0.8);
+  }
+  for (const sh of [j.shL, j.shR]) {
+    add(sh, G('bpaul', () => new THREE.SphereGeometry(0.08, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), iron, 0, 0.01, 0).scale.set(1.3, 0.9, 1.2);
+    add(sh, G('bpaul2', () => new THREE.SphereGeometry(0.085, 12, 6, 0, Math.PI * 2, Math.PI * 0.32, Math.PI * 0.16)), C.darkSteel, 0, -0.02, 0).scale.set(1.3, 0.9, 1.2);
+    for (let i = 0; i < 5; i++) add(sh, sph(0.007, 5, 4), C.brass, Math.cos(i * 1.25 - 0.3) * 0.095, 0.035, Math.sin(i * 1.25 - 0.3) * 0.085);
+  }
+  for (const el of [j.elL, j.elR]) {
+    add(el, cy(0.05, 0.042, 0.12, 10), iron, 0, -0.1, 0);
+    add(el, tor(0.05, 0.007, Math.PI * 2, 12), C.brass, 0, -0.045, 0, Math.PI / 2);
+  }
+  // smith's mask: riveted barrel helm with a burning T-slit and a quench-scarred crest
   const h = joint(j.neck, 0, 0.1, 0.01);
-  add(h, cy(0.075, 0.08, 0.13, 12), iron);
-  add(h, G('bdome', () => new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), iron, 0, 0.065, 0);
+  add(h, cy(0.075, 0.08, 0.13, 14), iron);
+  add(h, G('bdome', () => new THREE.SphereGeometry(0.075, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), iron, 0, 0.065, 0);
+  add(h, tor(0.08, 0.008, Math.PI * 2, 18), C.darkSteel, 0, -0.06, 0, Math.PI / 2);
+  add(h, tor(0.077, 0.006, Math.PI * 2, 18), C.darkSteel, 0, 0.06, 0, Math.PI / 2);
+  add(h, bx(0.012, 0.11, 0.16), C.darkSteel, 0, 0.1, -0.005);
   add(h, bx(0.1, 0.012, 0.01), hot, 0, 0.01, 0.078);
   add(h, bx(0.012, 0.06, 0.01), hot, 0, -0.025, 0.078);
+  add(h, bx(0.02, 0.07, 0.012), C.darkSteel, 0, 0.045, 0.079);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(h, sph(0.006, 5, 4), C.brass, Math.sin(a) * 0.081, -0.045, Math.cos(a) * 0.081); }
   // chain whip with a hook (right) and a hammer on the left hand
   const whip = joint(j.handR, 0, -0.03, 0.02);
   whip.rotation.x = Math.PI / 2 - 0.2;
   const links: THREE.Mesh[] = [];
-  for (let i = 0; i < 8; i++) links.push(add(whip, tor(0.02, 0.006, Math.PI * 2, 8), i > 5 ? hot : C.darkSteel, 0, 0.04 + i * 0.04, 0, 0, i % 2 ? Math.PI / 2 : 0, 0));
+  for (let i = 0; i < 8; i++) links.push(live(add(whip, tor(0.02, 0.006, Math.PI * 2, 8), i > 5 ? hot : C.darkSteel, 0, 0.04 + i * 0.04, 0, 0, i % 2 ? Math.PI / 2 : 0, 0)));
   add(whip, tor(0.04, 0.01, Math.PI * 1.3, 10), hot, 0, 0.37, 0.02, 0, 0, Math.PI / 2);
   const hammer = joint(j.handL, 0, -0.03, 0.02);
   hammer.rotation.x = Math.PI / 2 - 0.1;
   add(hammer, cy(0.014, 0.014, 0.26, 6), C.wood, 0, 0.08, 0);
-  add(hammer, bx(0.12, 0.07, 0.07), iron, 0, 0.21, 0);
-  add(hammer, bx(0.02, 0.07, 0.075), hot, 0.06, 0.21, 0);
+  add(hammer, bx(0.12, 0.075, 0.075), iron, 0, 0.22, 0);
+  add(hammer, cy(0.045, 0.045, 0.03, 8), C.darkSteel, -0.07, 0.22, 0, 0, 0, Math.PI / 2);
+  add(hammer, cy(0.045, 0.04, 0.025, 8), hot, 0.07, 0.22, 0, 0, 0, Math.PI / 2);
+  for (const y of [0.04, 0.1]) add(hammer, tor(0.016, 0.004, Math.PI * 2, 8), C.brass, 0, y, 0, Math.PI / 2);
   const muzzle = joint(whip, 0, 0.36, 0);
   const extras = [(dt: number, t: number, a: AnimState) => {
     hot.emissiveIntensity = 2 + 0.6 * Math.sin(t * 2.3) + a.cast * 1.5;
@@ -880,9 +1018,24 @@ function buildSeradyn(baseTop: number): Built {
   add(mantle, cloakGeo('seradyn', 0.11, 0.2, 0.62, Math.PI * 1.3, 0.05), robeMat);
   // hood with a void instead of a face
   const h = joint(j.neck, 0, 0.12, 0);
-  add(h, G('shood', () => new THREE.SphereGeometry(0.085, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.78)), robeMat, 0, 0, -0.01).scale.set(1, 1.25, 1.2);
+  // hood open at the front: a crown cap plus side/back panels
+  add(h, G('shoodc', () => new THREE.SphereGeometry(0.085, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.32)), robeMat, 0, 0, -0.01).scale.set(1, 1.25, 1.2);
+  add(h, G('shoods', () => new THREE.SphereGeometry(0.085, 14, 10, Math.PI * 0.78, Math.PI * 1.44, 0, Math.PI * 0.8)), robeMat, 0, 0, -0.01).scale.set(1, 1.25, 1.2);
   add(h, sph(0.055, 12, 10), C.dark, 0, -0.01, 0.03).scale.set(1, 1.15, 0.6);
-  for (const s of [-1, 1]) add(h, sph(0.009, 6, 5), voidGlow, s * 0.02, 0.0, 0.065);
+  // silver-trimmed face opening so the void reads as a face, two cold eyes and a faint glow beneath
+  add(h, tor(0.058, 0.007, Math.PI * 2, 24), trim, 0, -0.005, 0.072).scale.set(1, 1.3, 1);
+  for (const s of [-1, 1]) add(h, sph(0.011, 8, 6), voidGlow, s * 0.022, 0.008, 0.07).scale.set(1.4, 0.6, 0.5);
+  add(h, sph(0.02, 8, 6), voidGlow, 0, -0.045, 0.06).scale.set(1.2, 0.35, 0.3);
+  // tall standing collar behind the hood
+  add(j.spine, G('scollar', () => new THREE.CylinderGeometry(0.13, 0.09, 0.14, 14, 1, true, Math.PI * 0.6, Math.PI * 0.8)), trim, 0, 0.37, 0);
+  // wide bell sleeves with silver cuffs
+  for (const el of [j.elL, j.elR]) {
+    add(el, G('ssleeve', () => new THREE.CylinderGeometry(0.03, 0.07, 0.17, 12, 1, true)), robeMat, 0, -0.08, 0);
+    add(el, tor(0.068, 0.006, Math.PI * 2, 16), trim, 0, -0.165, 0, Math.PI / 2);
+  }
+  // vertical trim bands and violet runes down the robe
+  for (const s of [-1, 1]) add(robe, bx(0.012, 0.37, 0.008), trim, s * 0.07, -0.22, 0.14, -0.27, 0, 0);
+  for (let i = 0; i < 4; i++) add(robe, bx(0.025, 0.006, 0.006), voidGlow, 0, -0.08 - i * 0.075, 0.13 + i * 0.016, -0.27, 0, (i % 2 ? 1 : -1) * 0.5);
   // halo and orbiting shards
   const halo = joint(h, 0, 0.08, -0.06);
   add(halo, tor(0.11, 0.006, Math.PI * 2, 28), voidGlow, 0, 0, 0, 0.25, 0, 0);
@@ -896,7 +1049,7 @@ function buildSeradyn(baseTop: number): Built {
   staff.rotation.x = Math.PI / 2;
   add(staff, cy(0.012, 0.014, 0.9, 6), paint(0x2a2236, { metal: 0.3 }), 0, 0.2, 0);
   add(staff, tor(0.045, 0.008, Math.PI * 1.6, 12), trim, 0, 0.66, 0, 0, Math.PI / 2, 0);
-  const orb = add(staff, sph(0.035, 12, 10), voidGlow, 0, 0.66, 0);
+  const orb = live(add(staff, sph(0.035, 12, 10), voidGlow, 0, 0.66, 0));
   const muzzle = joint(staff, 0, 0.66, 0);
   const extras = [(dt: number, t: number, a: AnimState) => {
     shards.rotation.y = t * 0.6;
@@ -971,6 +1124,7 @@ class MiniatureImpl implements Miniature {
       add(base.group,tor(radius*.97,.012,Math.PI*2,48),paint(color,{emissive:color,ei:.48}),0,.051,0,Math.PI/2);
       this.b.height*=1.14;
     }
+    bake(this.b.j.body);
     this.root.add(this.b.j.body);
     this.height = this.b.height * FIGURE_SCALE;
     this.muzzle = this.b.muzzle;
@@ -1197,6 +1351,7 @@ class MiniatureImpl implements Miniature {
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh && (m.material as THREE.Material).userData?.['deadCopy']) (m.material as THREE.Material).dispose();
+      if (m.isMesh && m.userData['baked']) m.geometry.dispose();
     });
     this.ringMat.dispose();
     this.root.removeFromParent();
