@@ -42,6 +42,10 @@ export interface MapDef {
   /** Second walkable surface over the ground (bridge decks, upper floors), in the shape of `rows`: a digit is the deck's level,
    *  any other character no deck. A figure on it has z 1; the ground below stays its own surface (MapDef.rows). */
   deck?: string[];
+  /** Solid ground over a cave (lower levels), in the shape of `rows`: a digit is the level of the rock roof, walkable like a
+   *  deck (z 1); the cell's own ground (MapDef.rows, elevation) is the cave floor under it, reached only through the cave's
+   *  mouths. A cell has a deck or a roof, never both. The roof blocks sight and steps between the cave and anything above it. */
+  roof?: string[];
   /** Ground material under every cell in the shape of `rows` (GROUNDS); absent = the dungeon's flagstones. Presentation only. */
   ground?: string[];
   /** Outdoor maps: sun, sky, fog and the landscape beyond the grid. Presentation only; absent = dungeon mood by id. */
@@ -208,6 +212,8 @@ export class GameMap {
   private readonly areaIds: (string | null)[];
   private readonly levels: Uint8Array;
   private readonly decks: Int8Array;
+  /** 1 where the cell's second surface is a cave's rock roof rather than a deck. */
+  private readonly roofs: Uint8Array;
   /** Highest level on the map; 0 on flat dungeons. */
   readonly maxLevel: number;
 
@@ -215,12 +221,13 @@ export class GameMap {
     this.height = def.rows.length;
     this.width = def.rows[0].length;
     for (const r of def.rows) if (r.length !== this.width) throw new Error(`Map row width mismatch: "${r}"`);
-    for (const [k, rows] of [['Elevation', def.elevation], ['Deck', def.deck], ['Ground', def.ground]] as const)
+    for (const [k, rows] of [['Elevation', def.elevation], ['Deck', def.deck], ['Roof', def.roof], ['Ground', def.ground]] as const)
       if (rows && (rows.length !== this.height || rows.some((r) => r.length !== this.width))) throw new Error(`${k} rows must match the layout`);
     this.terrain = [];
     this.areaIds = [];
     this.levels = new Uint8Array(this.width * this.height);
     this.decks = new Int8Array(this.width * this.height).fill(-1);
+    this.roofs = new Uint8Array(this.width * this.height);
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
         const ch = def.rows[y][x];
@@ -234,6 +241,12 @@ export class GameMap {
         this.levels[y * this.width + x] = +lv;
         const dk = def.deck?.[y][x];
         if (dk && dk >= '0' && dk <= '9') this.decks[y * this.width + x] = +dk;
+        const rf = def.roof?.[y][x];
+        if (rf && rf >= '0' && rf <= '9') {
+          if (this.decks[y * this.width + x] >= 0) throw new Error(`Deck and roof on the same cell ${x},${y}`);
+          this.decks[y * this.width + x] = +rf;
+          this.roofs[y * this.width + x] = 1;
+        }
       }
     }
     this.maxLevel = this.levels.reduce((a, b) => Math.max(a, b), 0);
@@ -253,6 +266,10 @@ export class GameMap {
   groundY(x: number, y: number): number { return this.levelAt(x, y) * LEVEL_HEIGHT; }
   /** Is there a deck (z 1) over this cell? */
   hasDeck(x: number, y: number): boolean { return this.inBounds(x, y) && this.decks[y * this.width + x] >= 0; }
+  /** Is the surface over this cell (z 1) a cave's rock roof? Then its ground is a cave floor. */
+  hasRoof(x: number, y: number): boolean { return this.inBounds(x, y) && this.roofs[y * this.width + x] === 1; }
+  /** A surface inside a cave: the ground under a rock roof. */
+  underground(x: number, y: number, z = 0): boolean { return !z && this.hasRoof(x, y); }
   /** Level of a surface: the ground (z 0) or the deck over it (z 1). */
   surfaceLevel(x: number, y: number, z = 0): number { return z && this.hasDeck(x, y) ? this.decks[y * this.width + x] : this.levelAt(x, y); }
   /** Height of a surface in world units: where a figure standing on it has its feet. */
@@ -263,6 +280,8 @@ export class GameMap {
   groundAt(x: number, y: number): string | null { return this.def.ground ? GROUNDS[this.def.ground[y]?.[x] ?? ''] ?? null : null; }
   /** Can a walking figure step between two neighbouring cells? A step climbs one level, stairs and ramps two; anything steeper is a cliff. */
   canClimb(x: number, y: number, nx: number, ny: number, z = 0, nz = 0): boolean {
+    // the rock between a cave and what lies over it is never crossed: caves open only onto ground in the open air
+    if ((this.underground(x, y, z) && nz) || (this.underground(nx, ny, nz) && z)) return false;
     const d = Math.abs(this.surfaceLevel(x, y, z) - this.surfaceLevel(nx, ny, nz));
     if (d <= ELEVATION_RULES.step) return true;
     // stairs and ramps are ground features; a deck is plain floor
@@ -383,9 +402,11 @@ export function cellCost(state: GameState, map: GameMap, x: number, y: number, f
   return 1 + climb;
 }
 
-/** Levels between the cells of two figures (the nearest pair), for melee reach and high ground. */
+/** Levels between the cells of two figures (the nearest pair), for melee reach and high ground. A cave and the surfaces over
+ *  the ground are apart by the rock between them: no level counts across it. */
 export function levelGap(map: GameMap, a: Spot, b: Spot): number {
-  return Math.min(...cellsOf(a).flatMap((p) => cellsOf(b).map((q) => Math.abs(map.surfaceLevel(p.x, p.y, p.z) - map.surfaceLevel(q.x, q.y, q.z)))));
+  const apart = (p: Spot, q: Spot) => (map.underground(p.x, p.y, p.z) && !!q.z) || (map.underground(q.x, q.y, q.z) && !!p.z);
+  return Math.min(...cellsOf(a).flatMap((p) => cellsOf(b).map((q) => apart(p, q) ? Infinity : Math.abs(map.surfaceLevel(p.x, p.y, p.z) - map.surfaceLevel(q.x, q.y, q.z)))));
 }
 /** Can a melee blow land between two adjacent figures? Not across a cliff edge taller than ELEVATION_RULES.meleeLevels. */
 export function meleeReaches(map: GameMap, a: Spot, b: Spot): boolean {
