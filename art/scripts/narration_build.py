@@ -82,7 +82,7 @@ def synth_chatterbox(text: str, out: Path, prof: dict, var: dict):
     best = (-1.0, None)
     for take in range(TAKES):
         torch.manual_seed(seed + take)
-        wav = _model.generate(text, language_id=prof['language'], audio_prompt_path=ref, exaggeration=var['exaggeration'], cfg_weight=var['cfg'], temperature=var.get('temperature', 0.8))
+        wav = _model.generate(text, language_id=prof['language'], audio_prompt_path=ref, exaggeration=var['exaggeration'], cfg_weight=var['cfg'])
         torchaudio.save(str(out), wav, _model.sr)
         score = heard(out, text)
         if score > best[0]: best = (score, wav)

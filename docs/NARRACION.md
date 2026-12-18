@@ -56,7 +56,7 @@ Las demos de voz temporal van a `art/narration/demo/` (fuera de git). Las de la 
 
 | Estado | Detalle |
 |---|---|
-| **Definitiva (en uso en el prólogo)** | `owner`: clonación local con Chatterbox Multilingual. La voz es del propietario, que autorizó su uso para las narraciones de esta campaña el 17-12-2026. |
+| **Definitiva (pendiente de una grabación válida)** | `owner`: clonación local con Chatterbox Multilingual. La voz es del propietario, que autorizó su uso para las narraciones de esta campaña el 17-12-2026. El prólogo está grabado con este perfil (v5), pero el propietario no se reconoce en el resultado: está en revisión. |
 | **Temporal** | `cbx-default`: voz genérica integrada en Chatterbox, marcada `temporary`. Ya no se usa en el libro. |
 
 Para cambiar la referencia o grabar más escenas:
@@ -69,7 +69,7 @@ $py = "$HOME\.venvs\aoth-tts\Scripts\python.exe"
 
 `voice_ref.py` acepta cualquier formato (también las notas de voz de WhatsApp), la comprueba, la limpia y la guarda en `~/rpgonline-voice-private/reference/owner.wav`. Rechaza las que son cortas, ruidosas, saturadas o llevan música bajo la voz.
 
-La referencia actual sale de dos notas de voz de WhatsApp. Una era corta y la otra saturaba en cuatro frases, así que se montaron solo las frases limpias, cortando dentro de las pausas reales (`reference/owner-phrases.wav`), y ese montaje pasó el control. Una toma nueva que cumpla los requisitos de abajo mejoraría el resultado.
+**Estado (18-12-2026).** La referencia sale de dos notas de voz de WhatsApp (16 kbps): una era corta y la otra saturaba en cuatro frases, así que se montaron solo las frases limpias (`reference/owner-phrases.wav`). El prólogo v5 grabado con ella no le suena al propietario. Ninguna medida automática ha explicado la diferencia: el tono de las notas no se deja medir con fiabilidad y el parecido que da el codificador del propio motor no es una prueba. El criterio de aceptación es el oído del propietario; las candidatas para comparar se generan sin tratamiento en `~/rpgonline-voice-private/candidates/`.
 
 **Libro entero.** `--profile owner --all` graba los 103 textos (132 párrafos). Guarda el manifiesto tras cada escena: si se interrumpe, el mismo comando continúa donde estaba. Cada párrafo se repite hasta 4 veces y se queda la toma que Whisper entiende mejor; avisa si la mejor baja de 0,85. Conviene cerrar el navegador antes: con poca memoria libre va mucho más lento.
 
@@ -90,4 +90,4 @@ Instalado en `~/.venvs/aoth-tts` (Chatterbox 0.1.7, PyTorch 2.6 con CUDA, Whispe
 
 ### Requisitos de la grabación de referencia
 
-Una grabación del propietario, hecha para esto: 30–90 s de voz sola, sin música ni efectos, micrófono cercano, habitación seca, sin recortes de pico. Mejor WAV o FLAC a 44,1/48 kHz; sirve una nota de voz de WhatsApp. Lo ideal es leer el propio prólogo. Se guarda en `~/rpgonline-voice-private/reference/` y nunca entra en git ni sale del equipo.
+Una grabación del propietario, hecha para esto: 30–90 s de voz sola, hablada a volumen normal, sin música ni efectos, micrófono cercano, habitación seca, sin recortes de pico. Mejor WAV o FLAC a 44,1/48 kHz; sirve una nota de voz de WhatsApp. Lo ideal es leer el propio prólogo. Se guarda en `~/rpgonline-voice-private/reference/` y nunca entra en git ni sale del equipo.
