@@ -74,7 +74,7 @@ Todo se hace en `ashes-book.ts`. Los tests comprueban que cada referencia del gr
 - **Ruta:** `routes`, con puntos de paso en coordenadas 0–1 sobre el mapa. Con `when` queda oculta hasta que se descubre.
 - **Mazmorra nueva:** crear el mapa, registrarlo y poner su `mapId` en el lugar. Deja de estar pendiente.
 
-El oro de la bolsa se guarda, pero no se gasta: la compra y la venta llegan con el Hito 05. El mercado enseña el género y lo dice.
+El botín encontrado en la mazmorra se convierte en oro al terminar la misión. En el mercado, Garrán saca una carta por héroe más una del mazo del acto; se compra con el oro común, se revende a mitad de precio (el equipo de clase por 25) y se equipa en el campamento o en el mercado.
 
 ## 6. Dirección de arte
 

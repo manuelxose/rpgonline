@@ -63,7 +63,7 @@ export function illustrationOf(id: string): string {
   const a = ABILITIES[id];
   if (a) return a.art ?? a.weapon ?? id;
   const skill = ITEMS[id]?.classSkill;
-  return skill ? illustrationOf(skill) : id;
+  return ITEMS[id]?.art ?? (skill ? illustrationOf(skill) : id);
 }
 
 export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).attributes?.[k] ?? 0; }

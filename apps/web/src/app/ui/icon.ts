@@ -60,7 +60,8 @@ export const ABILITY_ICON: Record<string, string> = {
 };
 export const ITEM_ICON: Record<string, string> = {
   guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',
-twin_axe:'sword', twin_daggers:'double', frost_rod:'frost', light_mace:'hammer', votive_hammer:'hammer',
+ward_charm:'amulet', prayer_beads:'purify', greater_potion:'potion', clean_elixir:'purify', runed_blade:'sword', tower_shield:'shield', longshot_bow:'bow', ember_crown:'ring', vital_band:'amulet',
+  twin_axe:'sword', twin_daggers:'double', frost_rod:'frost', light_mace:'hammer', votive_hammer:'hammer',
     healing_potion: 'potion', antidote: 'purify', iron_sword: 'sword', reinforced_shield: 'shield', enchanted_bow: 'bow', arcane_ring: 'ring', sacred_amulet: 'amulet',
 };
 

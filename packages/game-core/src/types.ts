@@ -157,6 +157,8 @@ export interface GameState {
   telegraphs: Telegraph[];
   stats: Record<string, HeroStats>;
   enemiesKilled: number;
+  /** Loot cards found in this dungeon, worth gold at the end of a campaign mission (REGLAMENTO §20.4.1). */
+  found?: string[];
   log: LogEntry[];
   /** Last AI decision explanations (debug panel). */
   aiTrace: string[];

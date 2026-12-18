@@ -21,7 +21,7 @@ export { OMENS, BASIC_OMENS, type OmenDef, type OmenKind, type OmenWhen } from '
 export { setupHollow, drawOmen } from './omens';
 export { CLASSES, classesOf, type ClassDef } from './content/classes';
 export { HEROES, ENEMIES, UNIT_DEFS, HERO_IDS, type UnitDef, type HeroId } from './content/units';
-export { ITEMS, BARREL_LOOT, gearOf, startingLoadout, restoreClassGear, type ItemDef } from './content/items';
+export { ITEMS, BARREL_LOOT, gearOf, marketDeck, resaleOf, startingLoadout, restoreClassGear, type ItemDef } from './content/items';
 export { CRYPT_MAP } from './content/crypt';
 export { FORGES_MAP } from './content/forges';
 export { SANCTUM_MAP } from './content/sanctum';

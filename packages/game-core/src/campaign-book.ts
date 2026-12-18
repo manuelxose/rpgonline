@@ -1,7 +1,7 @@
 import type { GameState, HeroProgress } from './types';
 import { createGame, partyOf } from './engine';
 import { HERO_IDS, type HeroId } from './content/units';
-import { ITEMS, gearOf, startingLoadout } from './content/items';
+import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES } from './content/classes';
 import { maxHpOf } from './stats';
 
@@ -157,6 +157,8 @@ export interface MissionReport {
   kills: number;
   party: Record<string, HeroProgress>;
   hp: Record<string, { hp: number; max: number }>;
+  /** Loot cards found: they turn into gold and go back to the deck (REGLAMENTO §20.4.1). */
+  loot?: string[];
 }
 
 /** Written once and never edited. Scenes are kept by id, so the page can be read again as it was. */
@@ -205,6 +207,8 @@ export interface BookProgress {
   /** `xp` is only read from books saved before Hito 05: experience now belongs to each hero and to the Hollow (`xp`). */
   purse: { gold: number; xp: number };
   xp: Record<string, number>;
+  /** Market of the current act: cards still in its deck and the ones laid out this visit (REGLAMENTO §20.4.5). */
+  market?: { act: 1 | 2; deck: string[]; shown: string[] };
   journal: JournalEntry[];
   rngState: number;
 }
@@ -275,6 +279,11 @@ export type BookAction =
   | { type: 'class'; hero: string; cls: string }
   /** Buys a card of the hero's class deck with that hero's XP, at camp (REGLAMENTO §20.4.4). */
   | { type: 'learn'; hero: string; ability: string }
+  /** Market (REGLAMENTO §20.4.5): gold is common; what is bought goes to one hero's pack. */
+  | { type: 'buy'; item: string; hero: string }
+  | { type: 'sell'; hero: string; item: string }
+  /** Puts on an item from the pack, or takes off one worn (camp and market). */
+  | { type: 'equip'; hero: string; item: string }
   | { type: 'give'; from: string; to: string; item: string }; // between heroes, at camp or at the market (REGLAMENTO §20.4.5)
 
 /**
@@ -350,8 +359,41 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       const from = p.party[a.from]?.inventory, to = p.party[a.to]?.inventory, i = from?.indexOf(a.item) ?? -1;
       if (p.phase !== 'camp' && p.phase !== 'shop') throw new Error('Los objetos se reparten en el campamento o en el mercado.');
       if (!to || a.from === a.to || i < 0) throw new Error('Ese héroe no lleva ese objeto.');
+      if (ITEMS[a.item]?.classSkill) throw new Error('El equipo de clase no se intercambia.');
       from.splice(i, 1);
       to.push(a.item);
+      break;
+    }
+    case 'buy': {
+      const h = p.party[a.hero], price = ITEMS[a.item]?.price ?? 0;
+      if (p.phase !== 'shop' || !p.market?.shown.includes(a.item)) throw new Error('Ese objeto no está en el puesto.');
+      if (!h) throw new Error('Ese héroe no está en el grupo.');
+      if (p.purse.gold < price) throw new Error('No hay oro suficiente.');
+      p.purse.gold -= price;
+      p.market.shown.splice(p.market.shown.indexOf(a.item), 1);
+      h.inventory.push(a.item);
+      break;
+    }
+    case 'sell': {
+      const h = p.party[a.hero];
+      if (p.phase !== 'shop' || !h) throw new Error('Solo se vende en el mercado.');
+      const i = h.inventory.indexOf(a.item), slot = (Object.keys(h.equipment) as (keyof typeof h.equipment)[]).find((k) => h.equipment[k] === a.item);
+      if (i < 0 && !slot) throw new Error('Ese héroe no lleva ese objeto.');
+      if (i >= 0) h.inventory.splice(i, 1); else delete h.equipment[slot!];
+      p.purse.gold += resaleOf(a.item);
+      // what the market sells goes back to the bottom of its deck
+      if (p.market && ITEMS[a.item]?.market === p.market.act) p.market.deck.push(a.item);
+      break;
+    }
+    case 'equip': {
+      const h = p.party[a.hero], it = ITEMS[a.item];
+      if ((p.phase !== 'camp' && p.phase !== 'shop') || !h || !it?.slot) throw new Error('Ese objeto no se puede equipar ahora.');
+      if (h.equipment[it.slot] === a.item) { delete h.equipment[it.slot]; h.inventory.push(a.item); break; }
+      const i = h.inventory.indexOf(a.item);
+      if (i < 0) throw new Error('Ese héroe no lleva ese objeto.');
+      h.inventory.splice(i, 1);
+      if (h.equipment[it.slot]) h.inventory.push(h.equipment[it.slot]!);
+      h.equipment[it.slot] = a.item;
       break;
     }
   }
@@ -369,7 +411,7 @@ function next(book: CampaignBook, p: BookProgress) {
     if (p.pending.length) throw new Error('Quedan mejoras por elegir.');
     const night = due(book, p, 'camp');
     p.phase = night ? 'night' : 'shop';
-    if (night) tell(book, p, night);
+    if (night) tell(book, p, night); else openStall(p);
   } else if (p.phase === 'shop') toMap(book, p);
   else throw new Error('Esta página no se pasa sola.');
 }
@@ -381,7 +423,7 @@ function turn(book: CampaignBook, p: BookProgress, to?: string) {
   p.scene = p.chosen = undefined;
   switch (p.phase) {
     case 'prologue': case 'event': return toMap(book, p);
-    case 'night': p.phase = 'shop'; return;
+    case 'night': p.phase = 'shop'; openStall(p); return;
     case 'travel':
       if (++p.stop < p.stops.length) return tellStop(book, p);
       return arrive(book, p);
@@ -438,13 +480,23 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   if (r.mapId !== place.mapId) throw new Error('Ese resultado es de otra mazmorra.');
   const heroes = Object.keys(p.party);
   if ((r.by !== 'heroes' && r.by !== 'hollow') || Object.keys(r.party).length !== heroes.length || !heroes.every((h) => r.party[h])) throw new Error('Ese resultado no es válido.');
-  const { party, ...rest } = r;
+  if (r.loot && (!Array.isArray(r.loot) || !r.loot.every((i) => i in ITEMS))) throw new Error('Ese resultado no es válido.');
+  const { party, loot, ...rest } = r;
   p.run = undefined;
   p.results[place.id] = r.by;
   p.reports[place.id] = rest;
   p.journal.push({ kind: 'mission', place: place.id, by: r.by });
   p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
   p.party = structuredClone(party);
+  // loot cards found become gold, used or not, and leave the packs (REGLAMENTO §20.4.1)
+  for (const id of loot ?? []) {
+    p.purse.gold += ITEMS[id]?.gold ?? 0;
+    for (const h of Object.values(p.party)) {
+      const i = h.inventory.indexOf(id), slot = (Object.keys(h.equipment) as (keyof typeof h.equipment)[]).find((k) => h.equipment[k] === id);
+      if (i >= 0) { h.inventory.splice(i, 1); break; }
+      if (slot) { delete h.equipment[slot]; break; }
+    }
+  }
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
   p.phase = 'epilogue';
@@ -487,6 +539,17 @@ const heroesOf = (p: BookProgress, ref: HeroRef): string[] => {
 };
 
 /** Deterministic roll (same LCG idea as the game rng, kept local so progress stays plain JSON). */
+/** Lays out one card per hero plus one from the act's market deck; last visit's unsold cards go back under it. */
+function openStall(p: BookProgress) {
+  if (!p.market) {
+    const deck = marketDeck(1);
+    p.market = { act: 1, deck: [], shown: [] };
+    while (deck.length) p.market.deck.push(...deck.splice(roll(p, deck.length), 1));
+  }
+  p.market.deck.push(...p.market.shown);
+  p.market.shown = p.market.deck.splice(0, Object.keys(p.party).length + 1);
+}
+
 function roll(p: BookProgress, n: number): number {
   p.rngState = (Math.imul(p.rngState, 1664525) + 1013904223) | 0;
   return Math.floor(((p.rngState >>> 0) / 2 ** 32) * n);
@@ -517,7 +580,7 @@ export function missionReport(s: GameState): MissionReport | null {
   if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
   const party = partyOf(s);
   return {
-    seed: s.seed, mapId: s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party,
+    seed: s.seed, mapId: s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
     hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),
   };
 }
@@ -565,6 +628,7 @@ export function restoreBook(book: CampaignBook, raw: unknown): BookProgress | nu
     p.xp ??= { ...Object.fromEntries(Object.keys(p.party).map((h) => [h, p.purse.xp])), hollow: Object.keys(p.results).length };
     p.purse.xp = 0;
     p.pending = [];
+    if (p.phase === 'shop' && !p.market) openStall(p);
     return p;
   }
   // v1 (before the illustrated book): keeps who won each mission and where the party was

@@ -15,6 +15,13 @@ export interface ItemDef {
   mods?: { meleeDice?: number; rangedDice?: number; magicDice?: number; defenseDice?: number; maxHp?: number; range?: number; healBonus?: number };
   /** Consumable effect. */
   use?: { heal?: number; cleanse?: boolean };
+  /** Gold the card is worth when found as loot (REGLAMENTO §12, §20.4.1). */
+  gold?: number;
+  /** Market: the act whose deck holds it and its price (REGLAMENTO §20.4.5). */
+  market?: 1 | 2;
+  price?: number;
+  /** Illustration of another card or item, for gear without a painting of its own. */
+  art?: string;
 }
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -29,14 +36,28 @@ export const ITEMS: Record<string, ItemDef> = {
   frost_rod: {id:'frost_rod', name:'Vara de escarcha', description:'A dos manos. Saeta de escarcha: marfil + 1 ámbar; ✦: Inmovilizado.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'frost_bolt'},
   light_mace: {id:'light_mace', name:'Maza ligera', description:'Mazazo: marfil + 1 carmesí cuerpo a cuerpo.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'mace_blow'},
   votive_hammer: {id:'votive_hammer', name:'Martillo votivo', description:'A dos manos. Martillazo votivo: marfil + 2 carmesí.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'votive_smash'},
-  healing_potion: { id: 'healing_potion', rarity: 'common', name: 'Poción curativa', description: 'Restaura 5 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 5 } },
-  antidote: { id: 'antidote', rarity: 'common', name: 'Antídoto', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 1.', kind: 'consumable', use: { heal: 1, cleanse: true } },
-  iron_sword: { id: 'iron_sword', rarity: 'uncommon', name: 'Espada de hierro', description: '+1 dado carmesí en ataques cuerpo a cuerpo.', kind: 'equipment', slot: 'weapon', mods: { meleeDice: 1 } },
-  reinforced_shield: { id: 'reinforced_shield', rarity: 'uncommon', name: 'Escudo reforzado', description: '+1 dado de defensa de ceniza.', kind: 'equipment', slot: 'offhand', mods: { defenseDice: 1 } },
-  enchanted_bow: { id: 'enchanted_bow', rarity: 'rare', name: 'Arco encantado', description: '+1 dado ámbar y +1 de alcance en ataques a distancia.', kind: 'equipment', slot: 'weapon', mods: { rangedDice: 1, range: 1 } },
-  arcane_ring: { id: 'arcane_ring', rarity: 'rare', name: 'Anillo arcano', description: '+1 dado carmesí en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1 } },
-  sacred_amulet: { id: 'sacred_amulet', rarity: 'relic', name: 'Amuleto sagrado', description: '+2 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2, healBonus: 1 } },
+  healing_potion: { id: 'healing_potion', rarity: 'common', name: 'Poción curativa', description: 'Restaura 5 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 5 }, gold: 25, market: 1, price: 50 },
+  antidote: { id: 'antidote', rarity: 'common', name: 'Antídoto', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 1.', kind: 'consumable', use: { heal: 1, cleanse: true }, gold: 25, market: 1, price: 50 },
+  iron_sword: { id: 'iron_sword', rarity: 'uncommon', name: 'Espada de hierro', description: '+1 dado carmesí en ataques cuerpo a cuerpo.', kind: 'equipment', slot: 'weapon', mods: { meleeDice: 1 }, gold: 50, market: 1, price: 150 },
+  reinforced_shield: { id: 'reinforced_shield', rarity: 'uncommon', name: 'Escudo reforzado', description: '+1 dado de defensa de ceniza.', kind: 'equipment', slot: 'offhand', mods: { defenseDice: 1 }, gold: 50, market: 1, price: 150 },
+  enchanted_bow: { id: 'enchanted_bow', rarity: 'rare', name: 'Arco encantado', description: '+1 dado ámbar y +1 de alcance en ataques a distancia.', kind: 'equipment', slot: 'weapon', mods: { rangedDice: 1, range: 1 }, gold: 75, market: 1, price: 200 },
+  arcane_ring: { id: 'arcane_ring', rarity: 'rare', name: 'Anillo arcano', description: '+1 dado carmesí en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1 }, gold: 75, market: 1, price: 200 },
+  ward_charm: { id: 'ward_charm', rarity: 'uncommon', name: 'Amuleto de guarda', description: '+2 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2 }, gold: 50, market: 1, price: 125, art: 'sacred_amulet' },
+  prayer_beads: { id: 'prayer_beads', rarity: 'uncommon', name: 'Cuentas de oración', description: '+1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { healBonus: 1 }, gold: 50, market: 1, price: 125, art: 'purification' },
+  sacred_amulet: { id: 'sacred_amulet', rarity: 'relic', name: 'Amuleto sagrado', description: '+2 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2, healBonus: 1 }, gold: 100, market: 2, price: 250 },
+  greater_potion: { id: 'greater_potion', rarity: 'uncommon', name: 'Poción mayor', description: 'Restaura 8 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 8 }, gold: 50, market: 2, price: 100, art: 'healing_potion' },
+  clean_elixir: { id: 'clean_elixir', rarity: 'uncommon', name: 'Elixir limpio', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 3.', kind: 'consumable', use: { heal: 3, cleanse: true }, gold: 50, market: 2, price: 100, art: 'antidote' },
+  runed_blade: { id: 'runed_blade', rarity: 'rare', name: 'Hoja rúnica', description: '+2 dados carmesí en ataques cuerpo a cuerpo.', kind: 'equipment', slot: 'weapon', mods: { meleeDice: 2 }, gold: 100, market: 2, price: 350, art: 'iron_sword' },
+  tower_shield: { id: 'tower_shield', rarity: 'rare', name: 'Escudo de torre', description: '+2 dados de defensa de ceniza.', kind: 'equipment', slot: 'offhand', mods: { defenseDice: 2 }, gold: 100, market: 2, price: 350, art: 'reinforced_shield' },
+  longshot_bow: { id: 'longshot_bow', rarity: 'rare', name: 'Arco de largo tiro', description: '+1 dado ámbar y +3 de alcance en ataques a distancia.', kind: 'equipment', slot: 'weapon', mods: { rangedDice: 1, range: 3 }, gold: 100, market: 2, price: 300, art: 'enchanted_bow' },
+  ember_crown: { id: 'ember_crown', rarity: 'rare', name: 'Diadema de brasas', description: '+2 dados carmesí en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 2 }, gold: 100, market: 2, price: 350, art: 'arcane_ring' },
+  vital_band: { id: 'vital_band', rarity: 'rare', name: 'Brazal vital', description: '+4 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 4 }, gold: 100, market: 2, price: 300, art: 'sacred_amulet' },
 };
+
+/** Market deck of an act (REGLAMENTO §20.4.5). */
+export const marketDeck = (act: 1 | 2): string[] => Object.values(ITEMS).filter((i) => i.market === act).map((i) => i.id);
+/** Resale: half the price, rounded down to a multiple of 25; starting class gear sells for 25 (REGLAMENTO §20.4.5). */
+export const resaleOf = (id: string): number => (ITEMS[id]?.classSkill ? 25 : Math.floor((ITEMS[id]?.price ?? ITEMS[id]?.gold ?? 0) / 50) * 25);
 
 const KITS: Record<HeroId, {gear:string[]; supply:string}> = {
   kael: {gear:['guard_blade','guard_shield'], supply:'healing_potion'},

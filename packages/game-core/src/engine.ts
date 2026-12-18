@@ -792,6 +792,7 @@ function pickupLoot(ctx: Ctx, u: Unit): void {
 function giveLoot(ctx: Ctx, hero: Unit, items: string[], objectId?: string): void {
   if (!items.length) return;
   hero.inventory.push(...items);
+  (ctx.s.found ??= []).push(...items);
   ctx.s.stats[hero.id].loot += items.length;
   ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: [...items], objectId });
   pushLog(ctx, 'obtains', { hero: U(hero), items: { list: items.map(I) } }, 'loot');

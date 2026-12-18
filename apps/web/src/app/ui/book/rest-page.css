@@ -28,7 +28,7 @@ article .quiet { display: block; padding: .5em 0; }
 .lesson:hover, .lesson:focus-visible { color: #8e1b12; border-color: #8e1b12; }
 .lesson:focus-visible { outline: 2px solid #7a1f14; outline-offset: 1px; }
 
-footer { position: absolute; left: 4.4%; right: 4.8%; bottom: 3.8%; display: flex; align-items: center; gap: 1em; }
+footer { position: absolute; left: 4.4%; right: 4.8%; bottom: 3.8%; display: flex; flex-wrap: wrap; align-items: center; gap: .4em 1em; }
 footer .note { margin: 0; max-width: 24em; line-height: 1.25; }
 
 /* ---- market: stall on the left page, packs on the right */
@@ -38,7 +38,11 @@ footer .note { margin: 0; max-width: 24em; line-height: 1.25; }
 .line { margin-bottom: .5em; line-height: 1.35; }
 .line b { display: block; font: 700 .86em/1.5 var(--serif); color: #8a3218; }
 .wares { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: .35em 1.6em; align-content: space-evenly; }
-.wares li { display: grid; grid-template-columns: 3.3em 1fr; column-gap: .9em; line-height: 1.18; align-items: start; }
+.wares li { line-height: 1.18; }
+.ware { display: grid; grid-template-columns: 3.3em 1fr; column-gap: .9em; align-items: start; width: 100%; padding: .15em; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: .3em; cursor: pointer; }
+.ware:hover, .ware:focus-visible { background: rgba(122, 31, 20, .08); }
+.ware.on { outline: 2px solid #7a1f14; }
+.ware:disabled { cursor: default; }
 .wares img { grid-row: 1 / 3; width: 3.3em; height: 3.3em; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px #4d2c10, 0 0 0 .18em #b98d45, 0 0 0 calc(.18em + 1px) #4d2c10, 0 .2em .4em rgba(40, 18, 4, .55); filter: saturate(.8); }
 .wares b { font: 700 .95em/1.2 var(--serif); color: #42200d; }
 .wares small { font-size: .88em; color: #6d4c2a; }

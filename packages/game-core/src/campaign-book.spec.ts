@@ -31,6 +31,7 @@ function play(p: BookProgress, to: string, by: Victor, b = built) {
 const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) =>
   bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => k.hero === hero)!.id }), p);
 const opened = (seed = 7) => enlist(toMap(startBook(book, seed)));
+const entrance = () => read(book, bookStep(book, opened(), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
 /** A book with a fixed road, to test one page at a time. */
 const withRoad = (stops: CampaignBook['routes'][number]['stops'], scenes: Record<string, Scene> = {}): CampaignBook =>
   ({ ...book, scenes: { ...book.scenes, ...scenes }, routes: [{ ...book.routes[0], stops }, ...book.routes.slice(1)] });
@@ -159,7 +160,6 @@ describe('campaign book: roads and decisions', () => {
 });
 
 describe('campaign book: missions', () => {
-  const entrance = () => read(book, bookStep(book, opened(), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
 
   it('only the dungeon in progress can resolve a mission, and only once', () => {
     const p = entrance();
@@ -299,5 +299,46 @@ describe('classes (REGLAMENTO §19)', () => {
       for (const id of k.gear) expect(ITEMS[id]?.classSkill, id).toBeTruthy();
       expect(k.deck.every((d) => d.xp >= 1 && d.xp <= 3)).toBe(true);
     }
+  });
+});
+
+describe('gold and market (REGLAMENTO §20.4)', () => {
+  const atShop = (loot: string[] = []) => {
+    const start = bookStep(book, entrance(), { type: 'start', seed: 1 });
+    const party = structuredClone(start.party);
+    party.sylra.inventory.push(...loot.filter((i) => i !== 'healing_potion')); // the potion was drunk in the dungeon
+    return read(book, bookStep(book, start, { type: 'resolve', report: { ...fake(start, 'heroes'), party, loot } }), (x) => x.phase === 'shop');
+  };
+
+  it('loot found turns into gold, used or not, and leaves the packs', () => {
+    const p = atShop(['iron_sword', 'healing_potion']);
+    expect(p.purse.gold).toBe(75);
+    expect(p.party.sylra.inventory).not.toContain('iron_sword');
+  });
+
+  it('lays out one card per hero plus one from the act I deck; buying spends the common purse', () => {
+    let p = atShop(['iron_sword', 'healing_potion', 'enchanted_bow', 'arcane_ring', 'reinforced_shield']);
+    expect(p.purse.gold).toBe(275);
+    expect(p.market!.shown).toHaveLength(5);
+    expect(p.market!.shown.every((i) => ITEMS[i].market === 1)).toBe(true);
+    const cheap = p.market!.shown.find((i) => ITEMS[i].price! <= 275)!;
+    p = bookStep(book, p, { type: 'buy', item: cheap, hero: 'kael' });
+    expect([p.purse.gold, p.party.kael.inventory.includes(cheap), p.market!.shown.includes(cheap)]).toEqual([275 - ITEMS[cheap].price!, true, false]);
+    expect(() => bookStep(book, p, { type: 'buy', item: cheap, hero: 'kael' })).toThrow(/puesto/);
+    const dear = p.market!.shown.find((i) => ITEMS[i].price! > p.purse.gold);
+    if (dear) expect(() => bookStep(book, p, { type: 'buy', item: dear, hero: 'kael' })).toThrow(/oro/);
+  });
+
+  it('resale is half the price rounded down to 25, starting gear sells for 25, and items are worn at camp or market', () => {
+    let p = atShop();
+    p.party.kael.inventory.push('ward_charm');
+    p = bookStep(book, p, { type: 'equip', hero: 'kael', item: 'ward_charm' });
+    expect(p.party.kael.equipment.trinket).toBe('ward_charm');
+    p = bookStep(book, p, { type: 'sell', hero: 'kael', item: 'ward_charm' }); // 125 → 50
+    p = bookStep(book, p, { type: 'sell', hero: 'kael', item: 'guard_shield' });
+    expect(p.purse.gold).toBe(75);
+    expect(p.party.kael.equipment).toEqual({ weapon: 'guard_blade' });
+    expect(p.market!.deck).toContain('ward_charm');
+    expect(() => bookStep(book, p, { type: 'give', from: 'kael', to: 'sylra', item: 'guard_blade' })).toThrow();
   });
 });
