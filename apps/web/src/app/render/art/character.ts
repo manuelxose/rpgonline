@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { CarriedGear } from './loadout';
 import type { MiniatureKind, OneShotAnim } from './contracts';
 
 const loaded = new Map<MiniatureKind, Promise<GLTF>>();
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // GLBs from tools/compress-character.mjs
 
 export function loadCharacter(kind: MiniatureKind, required: string[]) {
   let asset = loaded.get(kind);

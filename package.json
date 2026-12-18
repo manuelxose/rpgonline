@@ -14,7 +14,12 @@
     "blender": "node tools/blender.mjs"
   },
   "devDependencies": {
+    "@gltf-transform/cli": "4.5.1",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
     "@playwright/test": "1.66.0",
+    "meshoptimizer": "1.2.0",
     "typescript": "~6.0.2"
   }
 }

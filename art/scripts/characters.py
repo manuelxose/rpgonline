@@ -1,4 +1,5 @@
 """Build the eleven processional miniatures. Y up, +Z forward, character right at -X."""
+import subprocess
 import sys
 from pathlib import Path
 from math import sin,cos,tau,pi
@@ -686,4 +687,6 @@ class Figure(Sculpture):
 if __name__=='__main__':
     for kind in sys.argv[1:] or PALETTE:
         model=Figure(kind)
-        model.save(ROOT/'apps/web/public/assets/models/characters'/f'{kind}.glb',animate(model))
+        path=ROOT/'apps/web/public/assets/models/characters'/f'{kind}.glb'
+        model.save(path,animate(model))
+        subprocess.run(['node','tools/compress-character.mjs',str(path)],cwd=ROOT,check=True)  # browser copy: meshopt

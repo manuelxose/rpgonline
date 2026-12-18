@@ -14,6 +14,7 @@ import {
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
+import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
 import { propFigure } from './art/stand-in';
@@ -259,6 +260,8 @@ export class BoardRenderer {
     this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
     this.buildEnvironment();
     this.buildBoard();
+    this.addSetPieces();
+    this.addKitWalls();
     this.buildOverlays();
     this.bindInput();
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -394,6 +397,34 @@ export class BoardRenderer {
     this.scene.add(this.grid);
     this.buildStaticProps();
     this.buildAtmosphere();
+  }
+
+  /** Blender set pieces arrive after the first frame and join the wall pieces (fog, facing and cutaway as usual). */
+  private addSetPieces() {
+    loadSetPieces(this.map.def.id, this.renderer, this.opts.quality === 'low').then((pieces) => {
+      for (const p of pieces) {
+        if (this.disposed) { p.mesh.geometry.dispose(); (p.mesh.material as THREE.Material).dispose(); continue; }
+        const r = this.map.def.areas.find((a) => a.id === p.area)?.rect;
+        p.mesh.userData['discovered'] = !!r && this.fog[r.y0 * this.map.width + r.x0]! > 0;
+        this.art.pieces.push(p);
+        this.scene.add(p.mesh);
+      }
+      this.shadowRefresh = true;
+    }).catch((e) => console.error('[set-pieces]', e));
+  }
+
+  /** The family's Blender wall block, when it has one, replaces the painted box in the same InstancedMesh once it arrives. */
+  private addKitWalls() {
+    const detail = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
+    loadKitWall(stoneFamily(this.map.def.id), this.renderer, detail).then((kit) => {
+      if (!kit) return;
+      if (this.disposed) { kit.geometry.dispose(); kit.material.dispose(); return; }
+      this.walls.geometry.dispose();
+      (this.walls.material as THREE.Material).dispose();
+      this.walls.geometry = kit.geometry;
+      this.walls.material = kit.material;
+      this.matricesDirty = this.shadowRefresh = true;
+    }).catch((e) => console.error('[kit-walls]', e));
   }
 
   /** Hidden rooms must not leave a floor plan floating over the table. */
@@ -1234,7 +1265,7 @@ export class BoardRenderer {
 
   private writeMatrices(dt: number) {
     const m = this.map;
-    const mtx = new THREE.Matrix4();
+    const mtx = new THREE.Matrix4(), wallStretch = new THREE.Vector3();
     let animating = false;
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       const i = y * m.width + x;
@@ -1247,7 +1278,8 @@ export class BoardRenderer {
         const ws = this.wallScale[i]!, wt = this.wallTarget[i]!;
         if (Math.abs(ws - wt) > 0.001) { this.wallScale[i] = ws + (wt - ws) * Math.min(1, dt * 8); animating = true; }
         const s = f === 0 ? 0 : this.wallScale[i]!;
-        mtx.makeScale(1, Math.max(0.0001, s), 1).setPosition(x + 0.5, -0.2 + drop, y + 0.5);
+        // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
+        mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s), 1)).setPosition(x + 0.5, -0.2 + drop, y + 0.5);
         if (f === 0) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
         if(f)mtx.makeTranslation(x+.5,-.2+drop+WALL_H*s,y+.5);

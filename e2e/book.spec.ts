@@ -280,7 +280,7 @@ test('un doble clic pasa una sola página', async ({ page }) => {
 
 test('solo con teclado y con movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // followed while the player has saved no settings of their own
-  await page.routeWebSocket(/^ws:\/\/localhost:4200\//, () => {});
+  await page.routeWebSocket(new RegExp(`^ws://localhost:${process.env['ASHES_PORT'] || '4200'}/`), () => {});
   const errors = problems(page);
   await page.goto('/');
   await page.getByTestId('campaign-book').focus();
