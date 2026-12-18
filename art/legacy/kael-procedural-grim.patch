@@ -1,0 +1,405 @@
+diff --git a/apps/web/src/app/render/art/character-paint.ts b/apps/web/src/app/render/art/character-paint.ts
+index 6f8a4c5..3163806 100644
+--- a/apps/web/src/app/render/art/character-paint.ts
++++ b/apps/web/src/app/render/art/character-paint.ts
+@@ -44,6 +44,7 @@ function workshop() {
+ const recipes: Record<string, number[]> = {
+   Burnished: [.44,.56,0,.98], Hide: [.42,.59,.19,.38], Velour: [.37,.44,.74,.05],
+   Bisque: [.24,.28,0,.06], Lumen:[.15,.22,0,0],
++  Worn: [.52,.66,0,1], Mail: [.34,.3,.9,.3],
+ };
+ 
+ /** Project in bind space. Normal weights follow the unposed mesh, including the moving cape. */
+diff --git a/art/scripts/character_mesh.py b/art/scripts/character_mesh.py
+index 3d397f6..e9158c5 100644
+--- a/art/scripts/character_mesh.py
++++ b/art/scripts/character_mesh.py
+@@ -14,6 +14,8 @@ SURFACES = {
+     'c': ('Velour',0,.86),
+     's': ('Bisque',0,.62),
+     'e': ('Lumen',.22,.19),
++    'w': ('Worn',.5,.62),   # battered steel: dents and scratches painted per vertex
++    'k': ('Mail',.62,.46),  # riveted mail: alternating rings in the paint
+ }
+ 
+ 
+@@ -58,6 +60,10 @@ class Sculpture:
+                 wash = (.72+.33*i/(count-1)) * self.rng.uniform(.88,1.10)
+                 if i==count-1 and mat[0]=='m':
+                     wash *= 1.24
++                if mat[0]=='w':
++                    wash *= self.rng.uniform(.7,1.12) * (1.55 if self.rng.random()<.07 else 1)
++                elif mat[0]=='k':
++                    wash *= 1.25 if (i+j)%2 else .62
+                 self.paint.append([min(255,round(value*wash*255)) for value in palette]+[255])
+                 if i:
+                     p = base+(i-1)*n
+diff --git a/art/scripts/characters.py b/art/scripts/characters.py
+index 21a80bb..4c16061 100644
+--- a/art/scripts/characters.py
++++ b/art/scripts/characters.py
+@@ -9,7 +9,7 @@ from character_motion import animate
+ ROOT=Path(__file__).resolve().parents[2]
+ # Scale, enamel, accent, burnished armour, light, skin
+ PALETTE={
+-    'kael':(1.34,'c9a1532','cde3543','m91aabe','effbd5a','sc6865c'),
++    'kael':(1.34,'c4a0e14','c2e0a0e','w62646a','eff9a40','sb27c60'),  # after who-kael: dark worn steel, burgundy
+     'sylra':(1.31,'c126447','c55b387','l8f4527','e57ffb8','sf4ae82'),
+     'eldric':(1.35,'c123277','c4689c3','m5076af','e40ccff','sc78e73'),
+     'maelis':(1.34,'ce0d4ae','cf8eece','meddfbc','effd65f','se6a37e'),
+@@ -29,6 +29,27 @@ HIDE='l613422'
+ BONE='sd9c5a1'
+ STEEL='mb5d4e4'
+ SIDES=((-1,'R'),(1,'L'))
++# Kael follows the painted art (who-kael, shield_bash): old brass, mail, a red heraldic field.
++OLD_BRASS='m8f7040'
++MAIL='k4b4c52'
++HERALD='c8c1a1d'
++DARK_HAIR=['l1c120d','l25180f','l2e1e14','l140e0a']
++
++
++# Face rings: height, half width, half depth, forward offset.
++VISAGE=[(799,18,24,54),(804,31,34,52),(812,43,42,49),
++        (823,55,53,42),(839,65,66,33),(854,71,77,24),(864,77,84,17),
++        (876,81,91,10),(885,83,94,6),(895,86,94,5),(904,86,95,4),
++        (914,86,98,4),(927,85,99,3),(953,87,98,1),(980,77,76,0),(1001,44,44,0)]
++
++
++def face_depth(x,y):
++    """Front surface of the visage at (x, y), for hair laid onto the face."""
++    y=min(max(y,VISAGE[0][0]),VISAGE[-1][0])
++    for (y0,*a),(y1,*b) in zip(VISAGE,VISAGE[1:]):
++        if y<=y1:
++            rx,rz,z=(u+(v-u)*(y-y0)/(y1-y0) for u,v in zip(a,b))
++            return z+rz*max(0,1-(x/rx)**2)**.5
+ 
+ 
+ class Figure(Sculpture):
+@@ -45,6 +66,9 @@ class Figure(Sculpture):
+         self.fine=kind in ('sylra','maelis','seradyn')
+         self.width=1.38 if self.brute else 1.14 if self.heavy else .91 if self.fine else 1
+         self.gold=BRASS if self.bare or self.brute else GOLD
++        self.grim=kind=='kael'  # grounded proportions and weathering instead of the toy-like finish
++        if self.grim:
++            self.gold=OLD_BRASS
+         self.rig()
+         self.plinth()
+         self.legs()
+@@ -53,6 +77,16 @@ class Figure(Sculpture):
+         self.arms()
+         self.head()
+         self.weapons()
++        if self.grim:
++            self.stretch_legs(1.16)
++
++    def stretch_legs(self,k):
++        """Heroic 28 mm proportions: longer legs, the plinth and feet untouched."""
++        lo,hi=105*self.scale,486*self.scale
++        def lift(y):
++            return y if y<=lo else lo+(y-lo)*k if y<=hi else y+(hi-lo)*(k-1)
++        self.vertices=[(x,lift(y),z) for x,y,z in self.vertices]
++        self.bones={name:(parent,V((p.x,lift(p.y),p.z))) for name,(parent,p) in self.bones.items()}
+ 
+     def rig(self):
+         for name,parent,y in [('Pelvis','Root',486),('Spine','Pelvis',540),('Chest','Spine',650),
+@@ -134,7 +168,7 @@ class Figure(Sculpture):
+                     self.joint=shin
+                 self.stroke(self.skin,[b+V((21*s,0,0)),c+V((15*s,0,0))],9)
+             else:
+-                self.stroke(self.cloth if self.robes else 'l462e30',[a,a.lerp(b,.35),a.lerp(b,.8),b],
++                self.stroke(self.cloth if self.robes else MAIL if self.grim else 'l462e30',[a,a.lerp(b,.35),a.lerp(b,.8),b],
+                             [68*self.width,67*self.width,44,40],14,binds=[('Pelvis',leg,.6),leg,leg,(leg,shin,.36)])
+                 self.joint=shin
+                 self.stroke(HIDE,[b,b.lerp(c,.34),b.lerp(c,.79),c],[49,53,35,39],12)
+@@ -197,11 +231,16 @@ class Figure(Sculpture):
+                               (554+j*31,(124+j*9)*w,101+j*6),(575+j*31,(119+j*9)*w,98+j*6)],16)
+                 self.form(self.plate,[(611,86*w,96),(674,159*w,136),(731,168*w,121),
+                                       (769,156*w,94),(791,101,87)],24)
+-                for s,t in SIDES:
+-                    self.stroke(self.gold,[(0,620,104),(s*79*w,670,123),(s*148*w,743,67),(s*113,776,54)],6)
+-                    self.stroke(self.gold,[(0,735,120),(s*61,749,105),(s*115,784,58)],5)
+-                self.sun((0,696,136),46,8)
++                if self.grim:
++                    self.baldric()
++                else:
++                    for s,t in SIDES:
++                        self.stroke(self.gold,[(0,620,104),(s*79*w,670,123),(s*148*w,743,67),(s*113,776,54)],6)
++                        self.stroke(self.gold,[(0,735,120),(s*61,749,105),(s*115,784,58)],5)
++                    self.sun((0,696,136),46,8)
+         self.stroke(self.skin,[(0,744,0),(0,851,0)],[63,53],12,binds=['Chest','Neck'])
++        if self.grim:  # mail coif collar rolled around the throat
++            self.form(MAIL,[(752,104,96),(781,98,92),(806,82,78),(818,70,66)],20,binds=['Chest','Chest','Neck','Neck'])
+         self.joint='Pelvis'
+         for y,h,m,r in [(488,45,HIDE,138),(487,6,BRASS,140),(530,6,BRASS,140)]:
+             self.form(m,[(y,r*w,103),(y+h,r*w,103)],18)
+@@ -232,7 +271,7 @@ class Figure(Sculpture):
+         self.loft(self.cloth,[[fold(j/72,v) for j in range(72)] for v in steps],
+                   [('Skirt','Pelvis',v**3) for v in steps])
+         for v in [.026,.084]:
+-            self.loft(self.gold,[[fold(j/72,t,3) for j in range(72)] for t in (v,v+.018)],capped=False)
++            self.loft(self.trim if self.grim else self.gold,[[fold(j/72,t,3) for j in range(72)] for t in (v,v+.018)],capped=False)
+         self.form(self.trim,[(hem-25,35,r*.07,0,r*.95),(hem,58,r*.09,0,r*.97),
+                              (hem+63,64,23,0,r*.93),(457,58,21,0,142),(496,49,12,0,103)],14)
+         for s,t in SIDES:
+@@ -252,7 +291,8 @@ class Figure(Sculpture):
+                 y=self.rng.uniform(200,420)
+                 self.orb(self.light,(self.rng.uniform(-80,80),y,front(y)+1),(5,4,2),6)
+             return
+-        self.sun((0,hem+47,r*.95+23),26,6)
++        if not self.grim:
++            self.sun((0,hem+47,r*.95+23),26,6)
+ 
+     def mantle(self):
+         w=self.width
+@@ -262,7 +302,7 @@ class Figure(Sculpture):
+             x=(u-.5)*(309*w+v*155)+40*v*v
+             z=-95-184*v+(20+v*21)*sin(u*tau*6+.85*v)+79*(u*2-1)**2
+             y=781-v*(619+39*sin(u*pi)+13*sin(tau*u*6))
+-            if self.bare or self.brute or self.kind=='varkhul':
++            if self.bare or self.brute or self.kind=='varkhul' or self.grim:
+                 y+=v**3*(92+47*sin(u*49))
+             return V((x,y,z))
+         steps=[1,.98,.89,.73,.53,.26,.08,0]
+@@ -273,16 +313,21 @@ class Figure(Sculpture):
+             rings.append(row+[p+V((0,0,9)) for p in reversed(row)])
+         self.loft(self.cloth,rings,binds)
+         for u in [.01,.99,.04,.96]:
+-            self.stroke(self.gold if u in [.01,.99] else self.trim,[point(u,v) for v in steps],5,6,binds)
++            self.stroke(self.trim if self.grim or u not in [.01,.99] else self.gold,[point(u,v) for v in steps],5,6,binds)
+         self.joint='Hem'
+-        self.stroke(self.gold,[point(j/36,.96)-V((0,0,4)) for j in range(37)],5)
++        if not self.grim:
++            self.stroke(self.gold,[point(j/36,.96)-V((0,0,4)) for j in range(37)],5)
+         self.joint='Chest'
+         for i in range(3):
+             self.form(self.trim if i==1 else self.cloth,[(746+i*19,171*w-i*23,128-i*12),
+                       (767+i*19,164*w-i*25,135-i*12),(785+i*19,95,89)],30,7)
+         for s,t in SIDES:
++            if self.grim and s>0:
++                self.brooch(V((s*92,772,146)))
++                continue
+             self.orb(self.gold,(s*107,765,101),(27,28,11))
+-            self.orb(self.light,(s*107,765,111),(13,14,8),8)
++            if not self.grim:
++                self.orb(self.light,(s*107,765,111),(13,14,8),8)
+         if self.kind in ('sylra','varkhul','crypt_brute'):
+             self.pelt()
+         if self.bare or self.boss or self.brute or self.kind=='ashen_cultist':
+@@ -318,10 +363,10 @@ class Figure(Sculpture):
+             if self.bare:
+                 self.stroke(BONE,[a,a.lerp(b,.19),a.lerp(b,.8),b],[31,19,14,23])
+             else:
+-                self.stroke(self.skin if self.brute else self.cloth,[a,a.lerp(b,.38),a.lerp(b,.73),b],
++                self.stroke(self.skin if self.brute else MAIL if self.grim else self.cloth,[a,a.lerp(b,.38),a.lerp(b,.73),b],
+                             [61*w,64*w,54*w,39*w],12,binds=[('Chest',arm,.7),arm,arm,(arm,fore,.24)])
+             if not ((self.bare or self.brute) and s<0):
+-                r=(94 if self.heavy else 66)*w
++                r=(82 if self.grim else 94 if self.heavy else 66)*w
+                 x,y,z=a
+                 for j in range(3 if self.heavy else 2):
+                     at=x+s*(27-j*9)
+@@ -330,7 +375,7 @@ class Figure(Sculpture):
+                     self.form(self.plate,[(y,size,size*.94,at,0),(y+28,size*.98,size,at,0),
+                               (y+64,size*.8,size*.81,at,0),(y+84,size*.48,size*.51,at,0),
+                               (y+92,size*.14,size*.14,at,0)],14)
+-                    self.form(self.gold,[(y,size+2,size*.94+3,at,0),(y+9,size+4,size*.99+2,at,0)],14)
++                    self.form(IRON if self.grim else self.gold,[(y,size+2,size*.94+3,at,0),(y+9,size+4,size*.99+2,at,0)],14)
+                 for j in range(5):
+                     a0=(j+1)*pi/6
+                     self.orb(self.gold,(at+r*cos(a0),y+19,r*sin(a0)),7,6)
+@@ -362,6 +407,14 @@ class Figure(Sculpture):
+                     self.stroke(m,[p,p+V((-s*5,0,21)),p+V((-s*27,1,26)),p+V((-s*37,2,15))],[11,10,9,7],6)
+ 
+     def head(self):
++        start=len(self.vertices)
++        self.sculpt_head()
++        if self.grim:  # heroic 1:6 miniature instead of the big-headed toy: shrink the head about the jaw
++            c=V((0,826,0))*self.scale
++            for i in range(start,len(self.vertices)):
++                self.vertices[i]=tuple(c+(V(self.vertices[i])-c)*.86)
++
++    def sculpt_head(self):
+         self.joint='Head'
+         if self.kind=='brannoc':
+             # Flat-topped forge helm with a single glowing slit and a riveted brim: a smith, not a knight.
+@@ -381,23 +434,6 @@ class Figure(Sculpture):
+                     self.stroke(BRASS,[(x,913-j*38,-66),(x,943-j*38,-66)],37,9)
+                     self.orb(self.light,(x,943-j*38,-66),(27,5,27))
+             return
+-        if self.kind=='kael':
+-            self.form(self.plate,[(807,72,81,0,29),(854,102,105,0,18),(938,111,113),
+-                                 (982,91,93),(1006,52,55),(1014,21,21)],24)
+-            self.form(BLACK,[(881,115,132),(921,117,127)],20)
+-            for s,t in SIDES:
+-                self.stroke(self.light,[(s*5,887,136),(s*46,899,126),(s*93,908,79)],[5,7,3])
+-                self.stroke(GOLD,[(0,914,141),(s*68,929,112),(s*118,940,0),(s*92,944,-62)],10)
+-                self.stroke(self.plate,[(0,830,125),(s*66,852,101),(s*97,885,56)],[32,35,29],9)
+-                for j in range(4):
+-                    p=V((s*(19+j*14),862+6*j,142-5*j))
+-                    self.stroke(BLACK,[p,p+V((-s*4,-25,-7))],3,5)
+-            self.stroke(GOLD,[(0,815,137),(0,912,148),(0,980,83),(0,1017,0),(0,970,-89)],[8,14,10,11,5])
+-            for j in range(12):
+-                x=(j-5.5)*5
+-                self.stroke(self.trim if j%3==1 else self.cloth,[(x,1008,14),(x,1086,7),
+-                      (x,1091+18*sin(j),-77),(x,1054,-153),(x,973+j*6,-181),(x,936+j*6,-186)],[10,17,28,25,11,1])
+-            return
+         skull=self.bare or self.kind=='varkhul'
+         void=self.kind=='seradyn'  # open hood over an empty face: only the eyes burn
+         mask=self.kind=='ashen_cultist' or void
+@@ -407,7 +443,7 @@ class Figure(Sculpture):
+                       (918,92,91,0,3),(956,95,103),(987,75,73),(1003,41,43)],20)
+         else:
+             self.visage(mat)
+-        hair='sd3d3cc' if self.kind=='eldric' else 'la24522' if self.kind=='sylra' else 'l5e3028'
++        hair=DARK_HAIR[0] if self.grim else 'sd3d3cc' if self.kind=='eldric' else 'la24522' if self.kind=='sylra' else 'l5e3028'
+         if not (skull or mask):
+             self.orb(hair,(0,943,-23),(105,83,115),18)
+         for s,t in SIDES:
+@@ -422,12 +458,15 @@ class Figure(Sculpture):
+                     for j in range(4):
+                         self.orb(BONE,(s*(6+j*11),837,102-j*3),(6,11,7),7)
+             else:
+-                self.orb('sf4dec6',(s*35,895,94),(17,7,7),14)
++                self.orb('sf4dec6',(s*35,895,94),(14,5,6) if self.grim else (17,7,7),14)
+                 self.orb('s253e3c',(s*34,895,101),(6,6,2),10)
+                 self.orb('s191421',(s*34,895,103),(3,4,1),8)
+                 self.orb('sfffad8',(s*32,897,104),1.6,6)
+                 self.stroke('s391924',[(s*17,893,101),(s*30,901,103),(s*44,901,100),(s*56,899,93)],[.8,2,2.4,.7])
+-                self.stroke(hair,[(s*16,911,106),(s*37,916,103),(s*48,918,96),(s*65,914,80)],[2.5,4,3,1])
++                if self.grim:  # heavy brows pulled down at the centre: the portrait's hard stare
++                    self.stroke(hair,[(s*13,904,108),(s*34,912,105),(s*48,916,97),(s*66,912,80)],[4,5.5,4,1.5])
++                else:
++                    self.stroke(hair,[(s*16,911,106),(s*37,916,103),(s*48,918,96),(s*65,914,80)],[2.5,4,3,1])
+                 for j in range(14):
+                     x=s*(22+j*4.9)
+                     shade=hair
+@@ -435,6 +474,8 @@ class Figure(Sculpture):
+                         shade=self.rng.choice(['l9b371b','lcb5620','ld87937','l722c18','la74520'])
+                     elif self.kind=='eldric':
+                         shade=self.rng.choice(['sbcbdbd','se2d8c6','sb5b6b9'])
++                    elif self.grim:
++                        shade=self.rng.choice(DARK_HAIR)
+                     self.stroke(shade,[(x*.22,1004,38-j*3),(x,977+9*sin(j),96-j*6),
+                                 (x+s*29,943,85-j*4),(s*(83+sin(j)*9),883,63-j*9),
+                                 (s*(93+sin(j)*12),850,57-j*9),(s*(99+sin(j)*18),800,53-j*14),
+@@ -452,6 +493,8 @@ class Figure(Sculpture):
+             self.orb('sa14b4b',(0,841,102),(21,4,3),14)
+             self.stroke('s853536',[(-24,846,98),(-8,847,104),(0,846,105),(8,847,104),(24,846,98)],[1,3,2,3,1])
+             self.stroke('s3b2026',[(-24,846,99),(0,844,106),(24,846,99)],[.6,1.4,.6])
++            if self.grim:
++                self.beard(hair)
+         if self.kind in ('grave_archer','ashen_cultist','seradyn'):
+             # Framed hood with an open, deeply shadowed cowl; Seradyn's rises to a tall point.
+             k=1.22 if void else 1
+@@ -519,13 +562,76 @@ class Figure(Sculpture):
+                 self.stroke('m2e2240',[p-d*58,p,p+d*84],[7,27,1],5)
+                 self.orb(self.light,p+d*92,(12,12,8),6)
+ 
++    def beard(self,hair):
++        """Short full beard, moustache, sideburns and the cheek scar of the portrait."""
++        for j in range(34):  # two staggered layers of short curling tufts, not a row of slats
++            x=(j%17-8)*10.2+(5 if j>16 else 0)+self.rng.uniform(-3,3)
++            top=838 if abs(x)<24 else 846+(abs(x)-24)*.75  # clears the mouth, rises into the sideburns
++            low=self.rng.uniform(786,800)
++            curl=self.rng.uniform(-6,6)
++            path=[]
++            for u in (0,.4,.75,1):
++                y=top+(low-top)*u
++                px=x*(1-.4*u)+curl*u*u
++                path.append((px,y,face_depth(px,y)+(3 if j<17 else 7)+8*u))
++            self.stroke(self.rng.choice(DARK_HAIR),path,[4,7,6,2],5)
++        for s,t in SIDES:
++            self.stroke(hair,[(x*s,y,face_depth(x,y)+d) for x,y,d in [(3,853,5),(16,851,6),(28,845,6),(34,836,4)]],[3,5,4,1.5],6)
++            self.stroke(hair,[(x*s,y,face_depth(x,y)+d) for x,y,d in [(80,905,1),(78,882,3),(70,858,5)]],[7,9,8],6)
++        self.stroke('s8f3f36',[(x,y,face_depth(x,y)+1.2) for x,y in [(-52,888),(-46,876),(-41,864)]],[.7,1.6,.6],5)
++
++    def baldric(self):
++        """Sword belt from the right shoulder across the breastplate, with an old brass buckle."""
++        self.stroke(HIDE,[(-128,782,64),(-84,742,120),(-30,686,142),(28,624,136),(80,566,120),(118,520,100)],12,6,flat=.4)
++        q=V((-22,680,148))
++        self.stroke(self.gold,[q+V(d) for d in [(-13,-15,0),(13,-15,0),(13,15,0),(-13,15,0),(-13,-15,0)]],3.4,5)
++        self.stroke(self.gold,[q+V((0,-13,2)),q+V((0,13,2))],2.2,5)
++
++    def brooch(self,p):
++        """Round bronze cloak clasp with a lion's mask, as in the portrait."""
++        self.orb(self.gold,p,(25,25,7),14)
++        self.roundel(self.gold,p+V((0,0,4)),23,3,20)
++        for j in range(10):
++            a=tau*j/10
++            self.orb(self.gold,p+V((13*cos(a),13*sin(a),6)),(5,5,3),6)
++        self.orb(self.gold,p+V((0,-1,8)),(9,10,5),10)
++        for s,t in SIDES:
++            self.orb(BLACK,p+V((s*3.5,2,12)),(1.6,1.2,1),6)
++
++    def lion(self,c):
++        """Gold lion rampant facing dexter (-X), as on the shield_bash and relic paintings."""
++        g=self.gold
++        P=lambda x,y,dz=0: c+V((x,y,dz))
++        f=.5
++        self.orb(g,P(-30,70),(34,34,8),12)  # mane mass
++        for j in range(11):  # locks of the mane swept back and down
++            a=pi*(-.55+j*.13)
++            d=V((cos(a),sin(a),0))
++            q=P(-30,70)+d*26
++            self.stroke(g,[q,q+d*14+V((6,-3,0)),q+d*24+V((14,-12,0))],[12,9,1],6,flat=f)
++        self.stroke(g,[P(-26,50),P(-10,12),P(10,-24),P(20,-50)],[30,27,23,24],10,flat=f)
++        self.orb(g,P(24,-52),(26,30,9),10)  # haunch
++        self.orb(g,P(-46,76,5),(18,17,9),10)
++        self.stroke(g,[P(-56,76,7),P(-72,78,7)],[10,7],6,flat=f)  # muzzle
++        self.stroke(g,[P(-56,64,6),P(-70,57,6)],[6,3],6,flat=f)   # open jaw
++        self.stroke(g,[P(-36,92,6),P(-31,104,6)],[6,2],5,flat=f)  # ear
++        self.orb(BLACK,P(-52,82,12),(3,2,1.5),6)
++        for leg,claw in [([P(-22,46),P(-48,56),P(-66,86),P(-78,100)],V((-1,.4,0))),
++                         ([P(-14,22),P(-46,16),P(-66,32),P(-80,38)],V((-1,0,0))),
++                         ([P(14,-60),P(-4,-96),P(-18,-124),P(-38,-132)],V((-1,-.2,0))),
++                         ([P(30,-70),P(52,-100),P(36,-128),P(54,-138)],V((1,-.2,0)))]:
++            hind=leg[0].y<c.y
++            self.stroke(g,leg,[16,13,10,6] if hind else [15,12,9,6],8,flat=f)
++            for u in (-1,0,1):  # three claws at every paw
++                tip=leg[-1]+claw*11+V((0,u*5,0))
++                self.stroke(g,[leg[-1],tip],[3.5,.8],5,flat=f)
++        self.stroke(g,[P(28,-56),P(64,-30),P(70,24),P(84,64)],[7,6,5,5],6,flat=f)
++        self.orb(g,P(88,74),(10,14,6),8)
++
+     def visage(self,mat):
+         from math import exp
+         rings=[]
+-        for y,rx,rz,z in [(799,18,24,54),(804,31,34,52),(812,43,42,49),
+-                          (823,55,53,42),(839,65,66,33),(854,71,77,24),(864,77,84,17),
+-                          (876,81,91,10),(885,83,94,6),(895,86,94,5),(904,86,95,4),
+-                          (914,86,98,4),(927,85,99,3),(953,87,98,1),(980,77,76,0),(1001,44,44,0)]:
++        for y,rx,rz,z in VISAGE:
+             ring=[]
+             for j in range(48):
+                 a=tau*j/48
+@@ -592,7 +698,7 @@ class Figure(Sculpture):
+             return
+         if self.kind in ('kael','hollow_guard'):
+             self.stroke(HIDE,[p+V((0,-97,0)),p+V((0,112,0))],17,10)
+-            self.orb(GOLD,p+V((0,-97,0)),26)
++            self.orb(self.gold if self.grim else GOLD,p+V((0,-97,0)),26)
+             length=553 if not self.bare else 421
+             r=38
+             for s,t in SIDES:
+@@ -606,16 +712,13 @@ class Figure(Sculpture):
+             p=self.hands['L']+V((-30,0,65))
+             for s,t in SIDES:
+                 self.stroke(HIDE,[p+V((s*62,-63,0)),p+V((s*46,0,-87)),p+V((s*62,46,0))],14)
+-            for m,k,d in [(IRON,1,0),(self.gold,.97,17),(self.cloth,.87,26)]:
++            for m,k,d in [(IRON,1,0),(self.gold,.97,17),(HERALD if self.grim else self.cloth,.87,26)]:
+                 self.form(m,[(p.y+h*k,r*k,depth,p.x,p.z+d) for h,r,depth in
+                           [(-301,9,6),(-155,121,26),(47,173,42),(164,164,34),(193,9,13)]],14)
+-            self.sun(p+V((0,12,71)),112,12)
+-            if self.kind=='kael':
+-                for s,t in SIDES:
+-                    self.orb(GOLD,p+V((s*27,45,91)),(14,15,12))
+-                    self.orb(IRON,p+V((s*18,23,96)),(9,5,7))
+-                    self.stroke(GOLD,[p+V((s*23,8,90)),p+V((s*14,-12,92)),p+V((0,-20,92))],[17,14,6])
+-                self.orb(BLACK,p+V((0,5,106)),(12,9,7))
++            if self.grim:
++                self.lion(p+V((0,0,70)))
++            else:
++                self.sun(p+V((0,12,71)),112,12)
+             for s,t in SIDES:
+                 for j in range(6):
+                     self.orb(GOLD,p+V((s*(124-6*j),137-53*j,44)),8,6)
