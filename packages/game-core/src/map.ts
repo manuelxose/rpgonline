@@ -1,3 +1,4 @@
+import { RELLEGAR, SARADYN } from './content/saradyn';
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
 import { ENVIRONMENT_PRESETS, type UndergroundEnvironment } from './environment';
 import { CRYPT_MAP } from './content/crypt';
@@ -8,6 +9,7 @@ import { VAULT_MAP } from './content/vault';
 import { BREACH_MAP } from './content/breach';
 import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
+import { withRavenIslets } from './content/raven-islets';
 import { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
 import { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/scriptorium';
 import { PROCESSION_CAUSEWAY_MAP, PROCESSION_PITS_MAP } from './content/procession';
@@ -199,7 +201,13 @@ export type TerrainKind =
   | 'wall' | 'floor' | 'water' | 'platform' | 'rune' | 'stairs' | 'pit' | 'lava'
   | 'pillar' | 'sarcophagus' | 'statue' | 'rubble' | 'brazier' | 'throne'
   /** Outdoors: trees and boulders block like pillars, thickets like walls, deep water stops feet but not eyes, ramps climb like stairs, low obstacles (crates, logs, fences) stop feet only. */
-  | 'tree' | 'thicket' | 'boulder' | 'deep' | 'ramp' | 'obstacle';
+  | 'tree' | 'thicket' | 'boulder' | 'deep' | 'ramp' | 'obstacle'
+  /** Where a waterfall lands: churning water nobody wades, under a curtain nobody sees through (what lies behind the falls stays hidden). */
+  | 'falls'
+  /** Open air between floating islets: nothing stands there, nothing walks, sight crosses it (raven-islets.ts). */
+  | 'void'
+  /** A stone standing out of a river: walkable, but every jump onto one is an Instinct test, and a miss drops the jumper into the water. */
+  | 'stepstone';
 
 /** `los`: blocks line of sight. Obstacles (pillar, statue, rubble, brazier, sarcophagus, throne) block both (§14). */
 export interface TerrainInfo { kind: TerrainKind; walk: boolean; los: boolean }
@@ -219,6 +227,8 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   'H': T('floor', true, false),
   'O': T('floor', true, false),
   'Z': T('floor', true, false),
+  /** A way down (crypt stair, lower level): an exit like `Z`; outdoors it sinks into the ground as a stairwell. */
+  '>': T('floor', true, false),
   '~': T('water', true, false),
   '=': T('platform', true, false),
   'R': T('rune', true, false),
@@ -235,19 +245,24 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   '&': T('thicket', false, true),
   'o': T('boulder', false, true),
   'w': T('deep', false, false),
+  '|': T('falls', false, true),
+  ' ': T('void', false, false),
   '/': T('ramp', true, false),
   'b': T('obstacle', false, false),
+  ':': T('stepstone', true, false),
+  /** Deep water hiding something on the bottom (a `sunken` object): Search from beside it to pull it out. */
+  '$': T('deep', false, false),
 };
 
 /** Height above a cell's own ground that blocks sight: solid masonry and thickets, obstacles, low cover; walkable ground has none. */
-const TOP: Partial<Record<TerrainKind, number>> = { wall: 3, thicket: 3, tree: 3, pillar: 1.2, sarcophagus: 1.2, statue: 1.2, rubble: 1.2, brazier: 1.2, throne: 1.2, boulder: 1.2, obstacle: 0.6 };
+const TOP: Partial<Record<TerrainKind, number>> = { wall: 3, thicket: 3, tree: 3, pillar: 1.2, sarcophagus: 1.2, statue: 1.2, rubble: 1.2, brazier: 1.2, throne: 1.2, boulder: 1.2, obstacle: 0.6, falls: 3 };
 /** Eye of a standing figure and the top of its head, above its cell's ground. */
 export const EYE_HEIGHT = 1.0, FIGURE_HEIGHT = 1.4;
 /** A deck slab blocks sight in this band under its walking surface. */
 export const DECK_THICKNESS = 0.35;
 
 const CHAR_OBJECT: Record<string, ObjectKind> = {
-  D: 'door', G: 'gate', C: 'chest', X: 'trapped_chest', B: 'barrel', H: 'shrine', O: 'seal', L: 'lever', '^': 'trap', S: 'sarcophagus',
+  D: 'door', G: 'gate', C: 'chest', X: 'trapped_chest', B: 'barrel', H: 'shrine', O: 'seal', L: 'lever', '^': 'trap', S: 'sarcophagus', $: 'sunken',
 };
 
 export class GameMap {
@@ -292,6 +307,8 @@ export class GameMap {
     return x >= 0 && y >= 0 && x < this.width && y < this.height;
   }
   char(x: number, y: number): string { return this.def.rows[y][x]; }
+  /** Exit cells: `Z`, and `>` (a way down to a crypt or a lower level). */
+  isExit(x: number, y: number): boolean { const c = this.def.rows[y][x]; return c === 'Z' || c === '>'; }
   terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x]; }
   areaAt(x: number, y: number): string | null { return this.inBounds(x, y) ? this.areaIds[y * this.width + x] : null; }
   /** Height level of a cell (0 outside the map). */
@@ -361,11 +378,12 @@ function initialState(kind: ObjectKind): string {
     case 'seal': return 'inactive';
     case 'sarcophagus': return 'closed';
     case 'trap': return 'armed';
+    case 'sunken': return 'hidden';
     default: return 'present';
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: RAVEN_PASS_MAP , [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
+export const MAPS: Record<string, MapDef> = { [RELLEGAR.id]: RELLEGAR, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
   MAPS[preset].underground = { preset, ...settings };
 }
@@ -441,7 +459,7 @@ export function meleeReaches(map: GameMap, a: Spot, b: Spot): boolean {
 /** Known dangers the pathfinder avoids when it can: telegraphs, detected traps, pits and lava. */
 export function isHazard(state: GameState, x: number, y: number, map?: GameMap): boolean {
   const k = map?.inBounds(x, y) ? kindAt(state, map, x, y) : undefined;
-  if (k === 'pit' || k === 'lava') return true;
+  if (k === 'pit' || k === 'lava' || k === 'stepstone') return true; // stones only when there is no dry way round
   if (state.telegraphs.some((t) => t.cells.some((c) => c.x === x && c.y === y))) return true;
   const trap = objectAt(state, x, y, ['trap']);
   return !!trap && trap.detected === true && trap.state === 'armed';

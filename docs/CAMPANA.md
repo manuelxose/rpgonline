@@ -61,9 +61,24 @@ Hoy la autoridad es el navegador. El libro **no se comparte en línea**. Está p
 
 Falta: la sala de campaña en Colyseus, quién puede decidir (anfitrión o votación), la persistencia en el servidor y el aviso de «otro jugador ha pasado la página».
 
+## Biblioteca de Saradyn
+
+En la cubierta se elige entre Las Cenizas, el preludio y el Acto I. Cada volumen conserva su propia crónica, grupo y partida táctica local. Las Cenizas mantiene las claves de guardado originales. Los otros dos volúmenes añaden su identificador a cada clave. Se pueden abrir en cualquier orden.
+
+El guion de `packages/game-core/src/content/blood-books.ts` adapta las páginas aportadas. Arrizon, la pluma que recupera recuerdos y las pruebas del heredero enlazan la historia de los Farrow y los Cathori con el grupo de ASHES.
+
+- **La decimotercera vigilia** empieza con la llegada de los héroes a la barrera de poniente. La primera misión es el Paso del Cuervo. Al regreso, Arrizon les enseña a entrar en el recuerdo de Yitharn. La casa Cathori y Tamilir pueden investigarse en cualquier orden. El cáliz reúne las dos historias. Salvar al escriba da acceso a un testimonio adicional.
+- **Herederos de Sangre** empieza con la caravana. Rellegar y el acólito preceden a «De entre los restos». El retrato de Ketyana abre Kethiri, y la torre y el archivo abren Saradyn. Tocar la campana permite viajar en barca al embarcadero del acólito. El desenlace en la capital queda para otro libro.
+
+La carta `valley.webp` comparte posiciones entre los dos tomos. Al terminar el preludio, el botón de continuación abre el Acto I. Una campaña nueva hereda las clases elegidas y empieza con el equipo inicial. Si hay una partida del Acto I, se conserva. Las Cenizas sigue siendo independiente.
+
+En el Acto I se recorre primero Rellegar y luego la isleta del acólito. `content/raven-islets.ts` proporciona los mismos trazados y suelos al Paso del Cuervo y a las misiones de `content/saradyn.ts`. Rellegar usa la isleta del campamento y el acólito la del agua colgante. Los cambios tácticos se limitan a señales, accesos, piedras de paso y rejas. El renderizador usa `MapDef.environment` para el exterior y `MapDef.underground` para los subterráneos. Un combate guardado en un tablero provisional empieza de nuevo en el exterior al entrar en esa misión. Se conserva la crónica.
+
+Las cubiertas y las aperturas de Arrizon y Anochecer tienen ilustraciones propias. Otros encuentros reutilizan parte del arte y los tableros existentes. Las voces grabadas de Las Cenizas corresponden solo a su guion.
+
 ## 5. Añadir contenido
 
-Todo se hace en `ashes-book.ts`. Los tests comprueban que cada referencia del grafo existe.
+Las Cenizas se define en `ashes-book.ts` y los dos volúmenes de Saradyn en `blood-books.ts`. Las pruebas recorren los libros desde el prólogo hasta el cierre.
 
 - **Escena:** entrada en `scenes` con `title`, `layout`, `art` y `beats`. Con `next` sigue en otra escena.
 - **Decisión:** `choices`. Cada una puede tener `when` (si no se cumple, se ve cerrada), `outcome`, `effects` y `next`.

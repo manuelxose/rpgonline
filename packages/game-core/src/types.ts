@@ -115,7 +115,9 @@ export type ObjectKind =
   /** The chains of a prisoner of II-2b: 'locked' until a hero breaks them. */
   | 'shackle'
   /** A skin of lamp oil of II-3a, 'loose' until taken, and the great lantern it is poured into. */
-  | 'oil' | 'lantern';
+  | 'oil' | 'lantern'
+  /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
+  | 'sunken';
 
 export interface MapObject {
   id: string;

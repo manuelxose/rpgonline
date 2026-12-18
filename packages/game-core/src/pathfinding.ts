@@ -54,7 +54,7 @@ const throughDoors = (state: GameState, map: GameMap, x: number, y: number) => m
 
 /** Leaving through an exit with the Ember costs 1 more movement, unless the carrier holds the Seal of Passage (MISIONES INT-A). */
 export const exitCost = (map: GameMap, mover: Unit, x: number, y: number) =>
-  map.def.mission?.ember && map.char(x, y) === 'Z' && mover.inventory.includes('vault_ember') && !mover.inventory.includes('passage_seal') ? 1 : 0;
+  map.def.mission?.ember && map.isExit(x, y) && mover.inventory.includes('vault_ember') && !mover.inventory.includes('passage_seal') ? 1 : 0;
 
 /**
  * Cost-aware reachability (Dijkstra) from the unit's position within `budget` movement points.
@@ -127,7 +127,7 @@ export function pathFromReach(map: GameMap, reach: ReachMap, to: Cell): Cell[] |
 export function pathToExit(state: GameState, map: GameMap, mover: Unit): Cell[] | null {
   let best: Cell[] | null = null;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
-    if (map.char(x, y) !== 'Z') continue;
+    if (!map.isExit(x, y)) continue;
     const p = findPathAStar(state, map, mover, { x, y });
     if (p && (!best || p.length < best.length)) best = p;
   }

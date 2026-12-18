@@ -211,6 +211,16 @@ export const CONTENT_EN: {
     taunting: { name: 'Taunting', description: 'Enemies prefer to attack this unit.' },
   },
   maps: {
+    rellegar_rest: {
+      name: 'Rellegar’s Rest', intro: 'The campfire still smoulders. Two paths wind past the pools.',
+      areas: { camp: 'Caravan Road', bank: 'The Meadow', pools: 'The Pools', lair: 'The Ruined Enclosure' },
+      objectives: { explore: 'Reach the pools', seals: 'Light both beacons', boss: 'Defeat Morvane' },
+    },
+    saradyn_isle: {
+      name: 'The Acolyte of Saradyn', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',
+      areas: { camp: 'The Landing', bank: 'The Stillwater', path: 'Water Trail', lair: 'The Water Crypt' },
+      objectives: { explore: 'Cross the ford', seals: 'Recover both prayer seals', boss: 'Stop Ilvar' },
+    },
     crypt_of_ashes: {
       name: 'The Crypt of Ashes', intro: 'You descend into the Crypt of Ashes. The torches still burn.',
       areas: { entrance: 'The Forgotten Entrance', hall: 'The Burial Hall', gallery: 'The Flooded Gallery', ritual: 'The Ritual Chamber', throne: 'The Ashen Throne' },
@@ -323,7 +333,7 @@ export const CONTENT_EN: {
     },
     raven_pass: {
       name: 'The Raven Pass', intro: 'The pass road drops between black pines down to the river. Across it, on the hill, the Raven Fort is manned again.',
-      areas: { forest: 'The Forest Edge', woodland: 'The High Woodland', valley: 'The River Valley', village: 'The Abandoned Village', camp: "The Hunters' Camp", fort: 'The Raven Fort' },
+      areas: { forest: 'The Forest Edge', woodland: 'The High Woodland', falls: 'The Raven Falls Pool', valley: 'The River Valley', village: 'The Abandoned Village', camp: "The Hunters' Camp", fort: 'The Raven Fort' },
       objectives: { explore: 'Cross the river and reach the abandoned village', seals: 'Light both beacons of the pass', boss: 'Defeat Morvane in the Raven Fort' },
     },
     hollow_tree: {

@@ -247,6 +247,8 @@ export class BoardRenderer {
   private pointerDown: { x: number; y: number; button: number } | null = null;
   private resizeObs: ResizeObserver;
   fps = 0;
+  /** How loud nearby waterfalls are (0–1) for the current view; 0 on maps without terrain. */
+  roar() { return this.terrain?.roarAt(this.target, this.dist) ?? 0; }
   private fill!: THREE.DirectionalLight;
   private fpsAcc = { t: 0, n: 0 };
   private propLightBudget: number;

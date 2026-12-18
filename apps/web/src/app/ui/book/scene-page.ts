@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ABILITIES, ITEMS, beatsAt, bookHealth, choicesOf, classesOf, placeOf, sceneOf, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
-import { BOOK } from '../../core/campaign';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, art, artSet, key, painted, type View } from './desk';
@@ -62,7 +61,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
           } @else if (mission(); as m) {
             @if (m.mapId && muster().length) {
               <div class="muster" role="group" aria-label="Clases">
-                <p class="note">Antes de bajar, cada héroe elige su clase. No se cambia en toda la campaña.</p>
+                <p class="note">Antes de partir, cada héroe elige su clase para la campaña.</p>
                 @for (h of muster(); track h.id) {
                   <p class="pick"><b>{{ h.name }}</b>
                     @for (k of h.options; track k.id) {
@@ -71,12 +70,12 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
                   </p>
                 }
               </div>
-            } @else if (m.mapId) { <button type="button" class="ink seal" data-testid="book-play" (click)="desk.play()">{{ desk.campaign.resumable() ? 'Volver a la mazmorra' : 'Bajar a la mazmorra' }}</button> }
+            } @else if (m.mapId) { <button type="button" class="ink seal" data-testid="book-play" (click)="desk.play()">{{ desk.campaign.resumable() ? 'Reanudar la misión' : 'Iniciar la misión' }}</button> }
             @if (leaving()) {
-              <p class="note lose">Se perderá lo que lleváis jugado de esta mazmorra.</p>
+              <p class="note lose">Se perderá lo que lleváis jugado de esta misión.</p>
               <button type="button" class="quiet" data-testid="retreat-yes" (click)="desk.act({ type: 'retreat' })">Abandonarla</button>
               <button type="button" class="quiet" (click)="leaving.set(false)">Seguir aquí</button>
-            } @else { <button type="button" class="quiet" data-testid="retreat" (click)="desk.campaign.resumable() ? leaving.set(true) : desk.act({ type: 'retreat' })">Regresar a Brasal</button> }
+            } @else { <button type="button" class="quiet" data-testid="retreat" (click)="desk.campaign.resumable() ? leaving.set(true) : desk.act({ type: 'retreat' })">Regresar al refugio</button> }
           } @else if (view().p.phase === 'end') {
             <button type="button" class="ink seal" data-testid="book-finish" (click)="desk.close()">Cerrar el libro</button>
           } @else {
@@ -98,6 +97,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
   `,
 })
 export class ScenePageComponent implements OnDestroy {
+  get book() { return this.desk.campaign.book(); }
   readonly desk = inject(Desk);
   readonly narration = inject(NarrationService);
   private settings = inject(SettingsService);
@@ -107,8 +107,8 @@ export class ScenePageComponent implements OnDestroy {
 
   readonly id = computed(() => { const g = this.view().page; return g.kind === 'scene' ? g.scene : ''; });
   readonly past = computed(() => { const g = this.view().page; return g.kind === 'scene' && g.past !== undefined; });
-  readonly scene = computed(() => sceneOf(BOOK, this.id()));
-  readonly choices = computed(() => choicesOf(BOOK, this.view().p, this.id()));
+  readonly scene = computed(() => sceneOf(this.book, this.id()));
+  readonly choices = computed(() => choicesOf(this.book, this.view().p, this.id()));
   /** The choice made here: now, or back then when the page is read again. */
   readonly chosen = computed(() => {
     const { page: g, p } = this.view();
@@ -122,8 +122,8 @@ export class ScenePageComponent implements OnDestroy {
   });
   readonly deciding = computed(() => !!this.choices().length && !this.chosen());
   readonly beats = computed(() => [...this.scene().beats, ...(this.chosen()?.outcome ?? [])]);
-  readonly mission = computed(() => { const p = this.view().p; return p.phase === 'mission' && !this.past() && p.target ? placeOf(BOOK, p.target) : null; });
-  readonly party = computed(() => Object.keys(this.view().p.party).map((id) => ({ id, name: BOOK.characters[id].name, art: BOOK.characters[id].art, ...bookHealth(this.view().p, id) })));
+  readonly mission = computed(() => { const p = this.view().p; return p.phase === 'mission' && !this.past() && p.target ? placeOf(this.book, p.target) : null; });
+  readonly party = computed(() => Object.keys(this.view().p.party).map((id) => ({ id, name: this.book.characters[id].name, art: this.book.characters[id].art, ...bookHealth(this.view().p, id) })));
 
   /** Paragraphs already written on the page. */
   private count = signal(1);
@@ -135,14 +135,14 @@ export class ScenePageComponent implements OnDestroy {
   readonly ABILITIES = ABILITIES;
   /** Heroes still without a class (REGLAMENTO §19): they pick it at the entrance of their first dungeon. */
   readonly muster = computed(() => Object.entries(this.view().p.party).filter(([, h]) => !h.cls)
-    .map(([id]) => ({ id, name: BOOK.characters[id]?.name ?? id, options: classesOf(id) })));
+    .map(([id]) => ({ id, name: this.book.characters[id]?.name ?? id, options: classesOf(id) })));
   readonly subtitles = signal(true);
   private page = computed(() => key(this.view()));
 
   /** Who is speaking, in the dialogue layout: the last voice heard on the page. */
   readonly face = computed(() => {
     if (this.scene().layout !== 'dialogue') return null;
-    const who = this.beats().slice(0, this.shown()).filter((b) => b.who).at(-1)?.who, c = who ? BOOK.characters[who] : undefined;
+    const who = this.beats().slice(0, this.shown()).filter((b) => b.who).at(-1)?.who, c = who ? this.book.characters[who] : undefined;
     return c && painted(c.art) ? c : null;
   });
 
@@ -210,13 +210,13 @@ export class ScenePageComponent implements OnDestroy {
   private quiet() { if (this.ours()) this.narration.stop(); this.telling.set(null); }
   ngOnDestroy() { clearTimeout(this.timer); this.quiet(); }
 
-  name = (who: string) => BOOK.characters[who]?.name ?? who;
+  name = (who: string) => this.book.characters[who]?.name ?? who;
   private tell(e: Consequence): string[] {
     switch (e.type) {
-      case 'item': return [`${ITEMS[e.item].name}${e.hero in BOOK.characters ? `, para ${this.name(e.hero)}` : ', en una de vuestras mochilas'}`];
-      case 'wound': return [`${e.hero in BOOK.characters ? this.name(e.hero) : e.hero === 'all' ? 'Todo el grupo' : 'Uno de vosotros'} empieza la próxima misión con ${e.n} de vida menos`];
+      case 'item': return [`${ITEMS[e.item].name}${e.hero in this.book.characters ? `, para ${this.name(e.hero)}` : ', en una de vuestras mochilas'}`];
+      case 'wound': return [`${e.hero in this.book.characters ? this.name(e.hero) : e.hero === 'all' ? 'Todo el grupo' : 'Uno de vosotros'} empieza la próxima misión con ${e.n} de vida menos`];
       case 'gold': case 'xp': return [`${e.n} ${GAINED[e.type]}`];
-      case 'discover': return [`Nuevo lugar en el mapa: ${placeOf(BOOK, e.place).name}`];
+      case 'discover': return [`Nuevo lugar en el mapa: ${placeOf(this.book, e.place).name}`];
       case 'detour': return ['El camino se alarga'];
       case 'shortcut': return ['El camino se acorta'];
       case 'world': return [e.text];

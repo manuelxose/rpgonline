@@ -214,7 +214,7 @@ function caveIn(ctx: Ctx): void {
   const standing = heroes(s).filter((h) => !h.downed);
   const carrier = standing.find((h) => h.inventory.includes(PLAN));
   const exits: Cell[] = [];
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'Z') exits.push({ x, y });
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.isExit(x, y)) exits.push({ x, y });
   const chests = Object.values(s.objects).filter((o) => o.kind === 'chest' && o.state !== 'open' && !(o.known && !o.plan) && plan.chests.some((c) => c.x === o.x && c.y === o.y));
   const goals: Cell[] = carrier ? exits : chests;
   const runner = carrier ?? standing.sort((a, b) => Math.min(...goals.map((g) => chebyshev(a, g))) - Math.min(...goals.map((g) => chebyshev(b, g))))[0];
@@ -246,7 +246,7 @@ function palanquinStep(ctx: Ctx): void {
   const p = pal && enemies(s).find((u) => u.defId === pal.defId && !u.dead);
   if (!p || !enemies(s).some((e) => !e.dead && e !== p && chebyshev(e, p) <= 1)) return;
   const exits: Cell[] = [];
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'Z') exits.push({ x, y });
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.isExit(x, y)) exits.push({ x, y });
   const toExit = (c: Cell) => Math.min(...exits.map((z) => chebyshev(c, z)));
   for (let i = 0; i < pal.steps; i++) {
     const ahead = ORTHOGONAL.map((d) => ({ x: p.x + d.x, y: p.y + d.y }))
@@ -259,7 +259,7 @@ function palanquinStep(ctx: Ctx): void {
     p.x = ahead.x; p.y = ahead.y;
     ctx.events.push({ type: 'moved', unitId: p.id, path: [from, ahead], mode: 'walk' });
     if (i === 0) pushLog(ctx, 'palanquinRolls', {}, 'danger');
-    if (map.char(p.x, p.y) === 'Z') {
+    if (map.isExit(p.x, p.y)) {
       p.dead = true; p.escaped = true;
       s.flags['palanquinOut'] = true;
       hollowWins(ctx, 'palanquinEscapes');
@@ -288,7 +288,7 @@ function escortFollows(ctx: Ctx, hero: Unit): void {
   for (const u of npcs(s).filter((x) => x.defId === pr.defId && !x.dead && x.follows === hero.id)) {
     const around = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: hero.x + dx, y: hero.y + dy })))
       .filter((c) => (c.x !== hero.x || c.y !== hero.y) && isWalkable(s, map, c.x, c.y) && kindAt(s, map, c.x, c.y) !== 'pit' && !unitAt(s, c.x, c.y));
-    const exit = around.find((c) => map.char(c.x, c.y) === 'Z');
+    const exit = around.find((c) => map.isExit(c.x, c.y));
     if (!exit && chebyshev(u, hero) <= 1) continue;
     const to = exit ?? around.sort((a, b) => chebyshev(a, u) - chebyshev(b, u))[0];
     if (!to) continue;
@@ -302,7 +302,7 @@ function escortFollows(ctx: Ctx, hero: Unit): void {
 function rescue(ctx: Ctx, u: Unit): boolean {
   const { s, map } = ctx;
   const pr = map.def.mission!.prisoners!;
-  if (map.char(u.x, u.y) !== 'Z') return false;
+  if (!map.isExit(u.x, u.y)) return false;
   u.dead = true; u.escaped = true;
   const n = (Number(s.flags['rescued']) || 0) + 1;
   s.flags['rescued'] = n;
@@ -412,7 +412,7 @@ function emberAfterMove(ctx: Ctx, u: Unit): void {
     pushLog(ctx, 'emberLaid', { unit: U(u) }, 'system');
     return;
   }
-  if (ctx.map.char(u.x, u.y) !== 'Z') return;
+  if (!ctx.map.isExit(u.x, u.y)) return;
   u.inventory.splice(u.inventory.indexOf(EMBER), 1);
   if (u.side === 'hero') {
     pushLog(ctx, 'emberEscapes', { unit: U(u) }, 'system');
@@ -1090,7 +1090,7 @@ function escortStep(ctx: Ctx): boolean {
   cart.x = ahead.x; cart.y = ahead.y;
   ctx.events.push({ type: 'moved', unitId: cart.id, path: [from, ahead], mode: 'walk' });
   setObjective(ctx, s.objective.id, Math.min(s.objective.total, s.objective.progress + 1));
-  if (map.char(ahead.x, ahead.y) !== 'Z') return false;
+  if (!map.isExit(ahead.x, ahead.y)) return false;
   pushLog(ctx, 'escortArrived', { unit: U(cart) }, 'system');
   heroesWin(ctx);
   return true;
@@ -1253,13 +1253,15 @@ export function moveBudgetOf(hero: Unit, s: GameState): number {
 export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'teleport' | 'leap'): void {
   const { s } = ctx;
   let stopAt = path.length - 1;
-  let trap: MapObject | undefined;
+  let trap: MapObject | undefined, fell = false;
   for (let i = 1; i < path.length; i++) {
     if (path[i].z) continue; // traps and pits lie on the ground, not on a deck over it
     const t = u.side === 'hero' ? objectAt(s, path[i].x, path[i].y, ['trap']) : undefined;
     if (t && t.state === 'armed' && (mode === 'walk' || i === path.length - 1)) { stopAt = i; trap = t; break; }
     // falling into a pit ends the movement (§14); a large monster walks over it (§15)
     if (!u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'pit') { stopAt = i; break; }
+    // every jump onto a stepping stone is an Instinct test; a miss ends the move in the river
+    if (mode === 'walk' && !u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'stepstone' && !attributeTest(ctx, u, 'instinct')) { stopAt = i; fell = true; break; }
   }
   const final = path.slice(0, stopAt + 1);
   const last = final[final.length - 1];
@@ -1281,6 +1283,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
     pickupLoot(ctx, u);
   }
   enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
+  if (fell && !u.dead && !u.downed) fallIntoRiver(ctx, u, final.length >= 2 ? final[final.length - 2] : last);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
   if (unitDef(u).trail) {
     const body = cellsOf(u);
@@ -1289,7 +1292,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   emberAfterMove(ctx, u);
   breakOut(ctx, u);
   allOut(ctx, u);
-  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.char(u.x, u.y) === 'Z') {
+  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.isExit(u.x, u.y)) {
     u.inventory.splice(u.inventory.indexOf(PLAN), 1);
     pushLog(ctx, 'planEscapes', { unit: U(u) }, 'system');
     setObjective(ctx, 'plan', 1);
@@ -1305,7 +1308,7 @@ function allOut(ctx: Ctx, u: Unit): void {
   // over the root bridge (MISIONES II-3b) and down the last grate (FIN-A) the far side counts: two exits could never hold the whole party
   const across = m.roots ? (h: Unit) => h.x > bridgeEnd(ctx.map)
     : m.descent ? (h: Unit) => ctx.map.areaAt(h.x, h.y) === m.descent
-      : (h: Unit) => ctx.map.char(h.x, h.y) === 'Z';
+      : (h: Unit) => ctx.map.isExit(h.x, h.y);
   if (!standing.length || !standing.every(across)) return;
   pushLog(ctx, m.roots ? 'gullyCrossed' : m.descent ? 'descentDone' : m.summit ? 'summitReached' : 'allOut', {}, 'system');
   heroesWin(ctx);
@@ -1375,7 +1378,7 @@ function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
 /** A monster (not the herald) on an exit leaves the board through the city gate (MISIONES INT-B). */
 function breakOut(ctx: Ctx, u: Unit): void {
   const total = ctx.map.def.mission?.breakout;
-  if (!total || u.side !== 'enemy' || u.dead || isBoss(u) || ctx.map.char(u.x, u.y) !== 'Z') return;
+  if (!total || u.side !== 'enemy' || u.dead || isBoss(u) || !ctx.map.isExit(u.x, u.y)) return;
   u.dead = true;
   u.escaped = true;
   ctx.s.escaped = (ctx.s.escaped ?? 0) + 1;
@@ -1405,6 +1408,26 @@ function closeFissure(ctx: Ctx, hero: Unit, o: MapObject, choice?: FissureAttrib
   pushLog(ctx, 'fissureCloses', { hero: U(hero), n: closed, total: ctx.map.def.mission?.fissures?.length ?? closed }, 'system');
   setObjective(ctx, 'fissures', closed);
   if (Object.values(s.objects).every((x) => x.kind !== 'fissure' || x.state === 'idle')) heroesWin(ctx);
+}
+
+/** A missed jump onto a stepping stone: the river carries the figure to the nearest free shallows (or back where it jumped
+ *  from), hurts 1, puts out Burning and ends its movement. */
+function fallIntoRiver(ctx: Ctx, u: Unit, from: Cell): void {
+  const { s, map } = ctx;
+  const free = (x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).kind === 'water' && isWalkable(s, map, x, y) && !unitAt(s, x, y);
+  let to: Cell = from;
+  search: for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !free(u.x + dx, u.y + dy)) continue;
+    to = { x: u.x + dx, y: u.y + dy };
+    break search;
+  }
+  ctx.events.push({ type: 'moved', unitId: u.id, path: [{ x: u.x, y: u.y }, to], mode: 'leap' });
+  u.x = to.x; u.y = to.y; delete u.z;
+  pushLog(ctx, 'stoneFall', { unit: U(u) }, 'danger');
+  removeStatus(ctx, u, 'burning');
+  if (u.side === 'hero') u.move = 0;
+  dealDamage(ctx, u, 1, 'river', true);
+  if (isBoss(u) && u.dead) bossDefeated(ctx, u);
 }
 
 /** Entering cells (§14): water puts out Burning, lava burns 1, a pit hurts 2. */
@@ -1821,7 +1844,18 @@ function doSearch(ctx: Ctx, hero: Unit): void {
       if (o.kind === 'trapped_chest') o.detected = true;
     }
   }
-  pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
+  // and the water at hand: whatever lies on the bottom next to the hero is fished out
+  let fished = 0;
+  for (const o of Object.values(ctx.s.objects)) {
+    if (o.kind !== 'sunken' || o.state !== 'hidden' || chebyshev(hero, o) > 1) continue;
+    o.state = 'taken';
+    fished++;
+    ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
+    pushLog(ctx, 'searchSunken', { hero: U(hero) }, 'loot');
+    giveLoot(ctx, hero, o.loot ?? [], o.id);
+    o.loot = [];
+  }
+  if (found || !fished) pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
 }
 
 export function canApplyItem(hero: Unit, itemId: string, target: Unit): boolean {

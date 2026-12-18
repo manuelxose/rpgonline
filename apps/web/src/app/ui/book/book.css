@@ -24,6 +24,7 @@
 .board.back { background: url(/assets/campaign/cover-back.webp) center / 100% 100%; filter: brightness(.6); border-radius: 0 .5em .5em 0; }
 .cover { transform-style: preserve-3d; transform-origin: 0 50%; transform: translateZ(calc(var(--t) * 1.03)) rotateY(0); transition: transform 1.5s cubic-bezier(.5, .02, .25, 1); }
 .open .cover { transform: translateZ(calc(var(--t) * 1.03)) rotateY(-180deg); }
+.cover { pointer-events: none; }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 0 .5em .5em 0; }
 .cover .in { transform: rotateY(180deg); border-radius: .5em 0 0 .5em; }
 .shade { position: absolute; left: 50%; right: -1%; top: 1%; bottom: -3%; background: #000; filter: blur(calc(var(--h) * .03)); opacity: .85; transform: translate3d(1%, 1%, -1px); }
@@ -97,6 +98,19 @@
 
 .caption { position: fixed; left: 0; right: 0; bottom: 4.5vh; text-align: center; color: #ecd9ae; text-shadow: 0 2px 10px #000, 0 0 3px #000; font: 400 clamp(15px, 2vh, 21px)/1.4 var(--book); animation: show .8s .5s both; }
 .caption h1 { font-size: 1.75em; color: #f1d9a0; }
+.caption nav { position: fixed; top: 16vh; left: 3vw; width: min(23vw, 22em); padding: 1em; background: linear-gradient(110deg, #130c07ee, #130c07ae); border-block: 1px solid #ad8a4c88; text-align: left; }
+.caption .series { display: block; padding: .6em 0; color: #caa66d; font: 700 .74em var(--serif); letter-spacing: .12em; text-transform: uppercase; }
+.caption nav .word { display: flex; align-items: center; gap: .9em; text-align: left; width: 100%; padding: .45em; }
+.caption nav img { width: min(5vw, 7vh); box-shadow: .1em .2em .5em #000; }
+.caption nav [aria-pressed=true] { color: #ffda84; background: #d29d4c25; border-color: #bf9958; }
+[data-volume=vigilia] .caption h1 { color: #caddff; }
+[data-volume=sangre] .caption h1 { color: #ffcf9c; }
+@media (max-aspect-ratio: 6/5), (max-width: 860px) {
+  .caption nav { inset: 1vh 2vw auto; width: auto; padding: .25em; display: flex; align-items: center; }
+  .caption .series { display: none; }
+  .caption nav .word { gap: .35em; font-size: .78em; }
+  .caption nav .word:first-of-type { border-right: 1px solid #ad8a4c88; }
+}
 .caption p { margin: .2em 0 .7em; font-style: italic; }
 .word { background: none; border: 0; padding: .4em .9em; color: #ecd9ae; font: 700 .95em/1.2 var(--serif); text-shadow: inherit; border-bottom: 1px solid transparent; }
 .word:hover { color: #fff1cb; border-color: #c9a45c; }

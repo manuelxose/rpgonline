@@ -9,7 +9,10 @@ import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
 import { coniferGeometry, boulderGeometry, type TerrainShape } from './terrain';
 import { fbm, softSprite } from './textures';
+import { riverSource } from './waterfall';
+import { buildOutflowFalls, waterEnds } from './outflows';
 import { buildIsland } from './outdoor-island';
+import { buildIsletProps } from './islet-props';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -22,7 +25,12 @@ export const heightFog = {
 };
 /** Adds a low-lying fog layer to a material: densest at `base`, thinning with height, none right at the camera. */
 export function withHeightFog<T extends THREE.Material>(m: T): T {
-  m.onBeforeCompile = (sh) => {
+  // shared materials come round once per mesh; a material's own shader tweak (e.g. the headwall's see-through) runs first
+  if (m.userData['hfog']) return m;
+  m.userData['hfog'] = true;
+  const own = m.onBeforeCompile, ownKey = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    own.call(m, sh, r);
     Object.assign(sh.uniforms, { hfColor: heightFog.color, hfBase: heightFog.base, hfFalloff: heightFog.falloff, hfDensity: heightFog.density });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHfY;\nvarying float vHfD;')
       .replace('#include <fog_vertex>', `#include <fog_vertex>
@@ -38,7 +46,7 @@ export function withHeightFog<T extends THREE.Material>(m: T): T {
         float hf = hfDensity * exp(-max(vHfY - hfBase, 0.0) * hfFalloff) * (1.0 - exp(-vHfD * 0.035));
         gl_FragColor.rgb = mix(gl_FragColor.rgb, hfColor, clamp(hf, 0.0, 0.85));`);
   };
-  m.customProgramCacheKey = () => 'hfog';
+  m.customProgramCacheKey = () => 'hfog' + ownKey;
   return m;
 }
 
@@ -98,7 +106,9 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     for (let x = 0; x < W; x++) if (['water', 'deep'].includes(map.terrainAt(x, row).kind)) xs.push(x + 0.5);
     return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   };
-  const rivN = riverAt(0), rivS = riverAt(H - 1);
+  // the edge a river comes in from above has a headwall and its own fall (waterfall.ts): no channel, no fall off the board there
+  const src = riverSource(map)?.edge;
+  const rivN = src === 'N' ? null : riverAt(0), rivS = src === 'S' ? null : riverAt(H - 1);
   const edgeH = (wx: number, wz: number) => shape.heightAt(Math.min(W - 1, Math.max(0, Math.floor(wx))), Math.min(H - 1, Math.max(0, Math.floor(wz))));
   const outside = (wx: number, wz: number) => Math.max(0, -wx, wx - W, -wz, wz - H);
   const channel = (wx: number, wz: number) => {
@@ -160,40 +170,19 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   disposables.push(riverMat);
 
-  // where the river leaves a floating board it falls off the edge: streaked sheets scrolling down
-  const falls: THREE.Texture[] = [];
-  if (plateau) {
-    const fc = document.createElement('canvas');
-    fc.width = 64; fc.height = 256;
-    const g2 = fc.getContext('2d')!;
-    for (let x = 0; x < 64; x++) { const v = 150 + Math.random() * 105; g2.fillStyle = `rgba(${v},${v + 8},${v + 12},${0.35 + Math.random() * 0.5})`; g2.fillRect(x, 0, 1, 256); }
-    for (let k = 0; k < 220; k++) { g2.fillStyle = `rgba(255,255,255,${Math.random() * 0.5})`; g2.fillRect(Math.random() * 64, Math.random() * 256, 1, 6 + Math.random() * 30); }
-    for (const [riv, z, dir] of [[rivN, 0, -1], [rivS, H, 1]] as const) {
-      if (riv === null) continue;
-      const t = new THREE.CanvasTexture(fc);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 3); t.colorSpace = THREE.SRGBColorSpace;
-      const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xdfe8ea, vertexColors: true });
-      const g = new THREE.PlaneGeometry(4.2, 30, 1, 12);
-      const p = g.getAttribute('position') as THREE.BufferAttribute;
-      const fade = new Float32Array(p.count * 4).fill(1);
-      for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, (15 - y) * 0.12 * (15 - y) / 30); fade[i * 4 + 3] = smooth(-15, 8, y); } // curves out as it falls, then turns to spray
-      g.setAttribute('color', new THREE.BufferAttribute(fade, 4));
-      const sheet = new THREE.Mesh(g, m);
-      sheet.position.set(riv, -15.3, z + dir * 0.3);
-      if (dir > 0) sheet.rotation.y = Math.PI;
-      sheet.renderOrder = 3;
-      group.add(sheet);
-      falls.push(t);
-      disposables.push(g, m, t);
-    }
-  }
+  // where water leaves a floating board, over its rim or into the air between islets, it falls (outflows.ts); the river's source edge is waterfall.ts's
+  const outflow = plateau ? buildOutflowFalls(map, waterEnds(map, src).flows) : null;
+  if (outflow) { group.add(outflow.group); disposables.push(outflow); }
 
   if (plateau) {
     const island = buildIsland(map, shape, env, quality);
     group.add(island.group);
     disposables.push(island);
   }
-  if (plateau) return { group, update(t) { for (const f of falls) f.offset.y = t * 0.9; }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  // Blender set pieces on the islets: the ruin, the camp, the wreck, the bridge in (islet-props.ts)
+  const props = plateau ? buildIsletProps(map, shape, env) : null;
+  if (props) { group.add(props.group); disposables.push(props); }
+  if (plateau) return { group, update(t) { outflow?.update(t); props?.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // the forest: dense on the valley sides, thinning on the far ridges, never in the river
   const trees: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [];
@@ -263,7 +252,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   return {
     group,
-    update(t) { for (const f of falls) f.offset.y = t * 0.9; },
+    update(t) { outflow?.update(t); },
     dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); },
   };
 }

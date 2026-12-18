@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 54322849,
+  "totalBytes": 58205167,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -304,6 +304,94 @@
       "textureResolution": [
         1254,
         1254
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/anochecer.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/anochecer.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 64374,
+      "sha256": "a931ed997fde7b5b49299b0b3db497e0f3aa6390729599b28788b2a3adb2b9d2",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/anochecer",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/anochecer.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 214474,
+      "sha256": "eef4415f371d56a2a3f8ef30435011c6f6cd97b90715f0d08b9a3e2a4cb0df54",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/arrizon.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/arrizon.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 120972,
+      "sha256": "245f70d19d521988cb5f5e709edbc844273667cb9947e1f1fce6e91c7a87d323",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/arrizon",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/arrizon.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 406972,
+      "sha256": "657882ca643b4567c6f4c6c49838f84760dd020330bf7958fd8c28112571776a",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
       ],
       "clips": {}
     },
@@ -670,6 +758,94 @@
       "license": "Propia del proyecto. Sin licencia pública declarada.",
       "bytes": 676984,
       "sha256": "e6b3422b8b3ed7158a60af383aa98df1725a7acc712004b7fda7dc66387e5510",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/cover-sangre.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/cover-sangre.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 171982,
+      "sha256": "875b4929fd8518a02d48374bab9dae3756a37aacdb0359484ba73e054b03a3a2",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/cover-sangre",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/cover-sangre.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 617108,
+      "sha256": "1645ef0910fa6831a8b1737c23d4e996462f6570e521172f8b165899a4e1770c",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/cover-vigilia.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/cover-vigilia.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 182084,
+      "sha256": "bd4ec03b04624d99fa41c4db80159c0aa45e9f43cca35609ca039c925daf846a",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/cover-vigilia",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/cover-vigilia.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 657862,
+      "sha256": "6ee739ab6bf13a89e1e0683a070d6d023e82d6486a9578066016c7a5704648d9",
       "dimensions": [
         1086,
         1448
@@ -3102,6 +3278,50 @@
       "clips": {}
     },
     {
+      "id": "assets/campaign/valley.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/valley.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 207160,
+      "sha256": "40a995e6b953863563a323303ef2c5a40593498893a4fe55afbdf74a3fbf68d0",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/valley",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/valley.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 844086,
+      "sha256": "30ec5db92c2a0803e83959f354e93a915cc86e5895f3dccd9ca3686f3ddd4c84",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
+      ],
+      "clips": {}
+    },
+    {
       "id": "assets/campaign/vault.sm",
       "category": "campaign",
       "version": "M03-C",
@@ -5215,6 +5435,86 @@
       "textures": 3
     },
     {
+      "id": "assets/models/environment/islet_bridge",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/raven_islet_props.py",
+      "runtime": "assets/models/environment/islet_bridge.glb",
+      "method": "Blender / vertex colours / glTF 2.0 / meshopt",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 53256,
+      "sha256": "e70f12446e5dbf880943309b8eb21d044ec1cf9ffa6d67096aeca14cf3e2ecfe",
+      "dimensions": null,
+      "triangles": 3384,
+      "textureResolution": null,
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 3384
+      },
+      "textures": 0
+    },
+    {
+      "id": "assets/models/environment/islet_camp",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/raven_islet_props.py",
+      "runtime": "assets/models/environment/islet_camp.glb",
+      "method": "Blender / vertex colours / glTF 2.0 / meshopt",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 30600,
+      "sha256": "54e2f0d7e743c919b1510ca59b8c6cf6132cc119b25343222e8b427e73eac03b",
+      "dimensions": null,
+      "triangles": 1480,
+      "textureResolution": null,
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 1480
+      },
+      "textures": 0
+    },
+    {
+      "id": "assets/models/environment/islet_ruin",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/raven_islet_props.py",
+      "runtime": "assets/models/environment/islet_ruin.glb",
+      "method": "Blender / vertex colours / glTF 2.0 / meshopt",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 278144,
+      "sha256": "6117c843bb7c0034018ceae3cb41dca566b28554eb20221133fe4424831ea6a0",
+      "dimensions": null,
+      "triangles": 15896,
+      "textureResolution": null,
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 15896
+      },
+      "textures": 0
+    },
+    {
+      "id": "assets/models/environment/islet_wreck",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/raven_islet_props.py",
+      "runtime": "assets/models/environment/islet_wreck.glb",
+      "method": "Blender / vertex colours / glTF 2.0 / meshopt",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 33244,
+      "sha256": "b06076fe436ed0c966b4836609fff69e5f644a577ab1dc7146468b4d54c0cf85",
+      "dimensions": null,
+      "triangles": 1908,
+      "textureResolution": null,
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 1908
+      },
+      "textures": 0
+    },
+    {
       "id": "assets/models/environment/ossuary_wall",
       "category": "environment",
       "version": "M03-C2",
@@ -5296,11 +5596,11 @@
     },
     {
       "id": "assets/outdoor/raven-below",
-      "category": "legacy",
-      "version": "M03",
-      "source": "apps/web/public/assets/outdoor/raven-below.webp",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/outdoor/source/raven-below.png",
       "runtime": "assets/outdoor/raven-below.webp",
-      "method": "OpenAI / WebP / Hito 03",
+      "method": "OpenAI / WebP",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
       "bytes": 450250,
@@ -5318,11 +5618,11 @@
     },
     {
       "id": "assets/outdoor/raven-sky",
-      "category": "legacy",
-      "version": "M03",
-      "source": "apps/web/public/assets/outdoor/raven-sky.webp",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/outdoor/source/raven-sky.png",
       "runtime": "assets/outdoor/raven-sky.webp",
-      "method": "OpenAI / WebP / Hito 03",
+      "method": "OpenAI / WebP",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
       "bytes": 154528,

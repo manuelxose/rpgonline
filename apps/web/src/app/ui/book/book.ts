@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, ElementRef, afterEveryRender, computed, effect, inject, output, signal } from '@angular/core';
-import { placeOf, sceneOf, type Ambience } from '@aoth/game-core';
-import { BOOK } from '../../core/campaign';
+import { BLOOD_BOOK, VIGIL_BOOK, type CampaignBook, placeOf, sceneOf, type Ambience } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, type Page } from './desk';
@@ -22,7 +21,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
   styleUrl: './book.css',
   host: { '(document:keydown)': 'keys($event)' },
   template: `
-    <div class="desktop" [class.open]="desk.opened()" [class.still]="desk.still()" data-testid="campaign-book" [style.--read]="read()">
+    <div class="desktop" [attr.data-volume]="book.id" [class.open]="desk.opened()" [class.still]="desk.still()" data-testid="campaign-book" [style.--read]="read()">
       <img class="table" src="assets/campaign/table.webp" alt="" draggable="false" />
       <div class="candles" aria-hidden="true"><i></i><i></i><i></i></div>
 
@@ -31,7 +30,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
           <div class="shade" aria-hidden="true"></div>
           <div class="board back" aria-hidden="true"></div>
           <div class="edge spine" aria-hidden="true"></div><div class="edge fore" aria-hidden="true"></div><div class="edge tail" aria-hidden="true"></div>
-          <div class="cover" aria-hidden="true" (transitionend)="lifted($event)"><img class="out" src="assets/campaign/cover-front.webp" alt="" draggable="false" /><img class="in" src="assets/campaign/endpaper.webp" alt="" draggable="false" /></div>
+          <div class="cover" aria-hidden="true" (transitionend)="lifted($event)"><img class="out" [src]="cover(book)" [attr.data-volume]="book.id" alt="" draggable="false" /><img class="in" src="assets/campaign/endpaper.webp" alt="" draggable="false" /></div>
           <div class="stack l" [class.in]="turned()" aria-hidden="true"></div><div class="stack r" aria-hidden="true"></div>
 
           @if (desk.view(); as v) {
@@ -67,20 +66,33 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
             @if (desk.canBack()) { <button type="button" class="corner l" aria-label="Página anterior" data-testid="page-back" (click)="desk.back()"></button> }
             @if (desk.canAhead()) { <button type="button" class="corner r" aria-label="Página siguiente" data-testid="page-ahead" (click)="desk.ahead()"></button> }
           } @else if (!desk.opened()) {
-            <button type="button" class="opener" data-testid="book-open" [attr.aria-label]="'Abrir ' + BOOK.title" (click)="desk.open()"></button>
+            <button type="button" class="opener" data-testid="book-open" [attr.aria-label]="'Abrir ' + book.title" (click)="desk.open()"></button>
           }
         </div>
       </div>
 
       @if (!desk.opened()) {
         <div class="caption">
-          <h1>{{ BOOK.title }}</h1>
+          <h1>{{ book.title }}</h1>
+          @if (!asking()) {
+            <nav aria-label="Libros de campaña">
+              <span class="series">Campaña independiente</span>
+              @for (volume of desk.campaign.books; track volume.id) {
+                @if (volume === vigil) { <span class="series">Ciclo de Saradyn</span> }
+                <button class="word" [attr.data-testid]="'volume-' + volume.id" [attr.aria-pressed]="book === volume"
+                  (click)="select(volume)"><img [src]="cover(volume, true)" alt="" />{{ volume.title }}</button>
+              }
+            </nav>
+          }
           <p>{{ summary() }}</p>
           @if (asking()) {
             <p>La campaña actual se borrará para siempre.</p>
             <div><button type="button" class="word" data-testid="book-new-yes" (click)="restart()">Borrarla y empezar</button><button type="button" class="word" (click)="asking.set(false)">Conservarla</button></div>
           } @else {
             <div>
+              @if (book === vigil && desk.campaign.prog()?.phase === 'end') {
+                <button class="word main" data-testid="next-volume" (click)="continueSaga()">Continuar con Herederos de Sangre</button>
+              }
               <button type="button" class="word main" (click)="desk.open()">Abrir el libro</button>
               @if (desk.campaign.prog()) { <button type="button" class="word" data-testid="book-new" (click)="asking.set(true)">Empezar de nuevo</button> }
               <button type="button" class="word" data-testid="book-menu" (click)="leave.emit('menu')">Menú principal</button>
@@ -93,7 +105,29 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
   `,
 })
 export class BookComponent implements OnDestroy {
-  readonly BOOK = BOOK;
+  readonly vigil = VIGIL_BOOK;
+  cover(book: CampaignBook, small = false) {
+    return 'assets/campaign/cover-' + (book.id === 'ashes' ? 'front' : book.id) + (small ? '.sm' : '') + '.webp';
+  }
+
+  select(volume: CampaignBook) {
+    this.desk.view.set(null);
+    this.desk.campaign.select(volume);
+  }
+
+  continueSaga() {
+    const party = this.desk.campaign.prog()?.party;
+    this.select(BLOOD_BOOK);
+    if (!this.desk.campaign.prog() && !this.desk.campaign.damaged() && party) {
+      this.desk.campaign.begin();
+      for (const [hero, { cls }] of Object.entries(party)) {
+        if (cls) this.desk.campaign.act({ type: 'class', hero, cls });
+      }
+    }
+    if (!this.desk.campaign.damaged()) this.desk.open();
+  }
+
+  get book() { return this.desk.campaign.book(); }
   readonly desk = inject(Desk);
   readonly settings = inject(SettingsService);
   /** Created with the table, so the recordings are known before the cover opens. */
@@ -109,17 +143,17 @@ export class BookComponent implements OnDestroy {
   readonly summary = computed(() => {
     const p = this.desk.campaign.prog();
     if (!p) return this.desk.campaign.damaged() ? 'El libro guardado no se puede leer. Se conserva una copia; al abrirlo empieza una campaña nueva.' : 'Nadie lo ha abierto todavía.';
-    const done = Object.keys(p.results), act = Math.max(0, ...done.map((id) => placeOf(BOOK, id).act ?? 0));
+    const done = Object.keys(p.results), act = Math.max(0, ...done.map((id) => placeOf(this.book, id).act ?? 0));
     if (p.phase === 'end') return 'Esta historia ya está contada.';
     if (!done.length) return 'Apenas habéis pasado las primeras páginas.';
-    return `${ACTS[act]}. ${done.length === 1 ? 'Una mazmorra resuelta' : `${done.length} mazmorras resueltas`}.`;
+    return `${this.book === this.vigil ? 'Preludio' : ACTS[act]}. ${done.length === 1 ? 'Una misión resuelta' : `${done.length} misiones resueltas`}.`;
   });
 
   constructor() {
     this.desk.play = () => { if (this.desk.campaign.play()) this.leave.emit('game'); };
     effect(() => {
       const g = this.desk.view()?.page;
-      this.desk.audio.setScene(!g || !this.desk.opened() ? 'hearth' : g.kind === 'scene' ? sceneOf(BOOK, g.scene).ambience ?? 'wind' : AIR[g.kind] ?? 'hearth');
+      this.desk.audio.setScene(!g || !this.desk.opened() ? 'hearth' : g.kind === 'scene' ? sceneOf(this.book, g.scene).ambience ?? 'wind' : AIR[g.kind] ?? 'hearth');
     });
     for (const id of ['endpaper', 'page-left', 'page-right', 'chapter-1']) new Image().src = `assets/campaign/${id}.webp`;
   }

@@ -1,7 +1,59 @@
 {
   "version": "M03-C",
-  "totalBytes": 34445988,
+  "totalBytes": 37933062,
   "assets": [
+    {
+      "id": "anochecer",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/anochecer.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 214474,
+      "variants": [
+        {
+          "runtime": "assets/campaign/anochecer.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 64374
+        }
+      ],
+      "original": "art/campaign/source/anochecer.png",
+      "prompt": "art/campaign/prompts.json#anochecer",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "arrizon",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/arrizon.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 406972,
+      "variants": [
+        {
+          "runtime": "assets/campaign/arrizon.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 120972
+        }
+      ],
+      "original": "art/campaign/source/arrizon.png",
+      "prompt": "art/campaign/prompts.json#arrizon",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
     {
       "id": "breach",
       "use": "Ilustración de escena o lugar",
@@ -223,6 +275,58 @@
       ],
       "original": "art/campaign/source/cover-a.png",
       "prompt": "art/campaign/prompts.json#cover-a",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "cover-sangre",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/cover-sangre.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 617108,
+      "variants": [
+        {
+          "runtime": "assets/campaign/cover-sangre.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 171982
+        }
+      ],
+      "original": "art/campaign/source/cover-sangre.png",
+      "prompt": "art/campaign/prompts.json#cover-sangre",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "cover-vigilia",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/cover-vigilia.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 657862,
+      "variants": [
+        {
+          "runtime": "assets/campaign/cover-vigilia.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 182084
+        }
+      ],
+      "original": "art/campaign/source/cover-vigilia.png",
+      "prompt": "art/campaign/prompts.json#cover-vigilia",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
@@ -1749,6 +1853,32 @@
       ],
       "original": "art/campaign/source/throne.png",
       "prompt": "art/campaign/prompts.json#throne",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "valley",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/valley.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 844086,
+      "variants": [
+        {
+          "runtime": "assets/campaign/valley.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 207160
+        }
+      ],
+      "original": "art/campaign/source/valley.png",
+      "prompt": "art/campaign/prompts.json#valley",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."

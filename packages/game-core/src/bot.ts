@@ -320,14 +320,14 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   }
   if (m?.summit || m?.roots) {
     // climb while the way is clear; with a monster alongside, fight it first
-    if (m.roots ? hero.x > bridgeEnd(map) : map.char(hero.x, hero.y) === 'Z') return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
+    if (m.roots ? hero.x > bridgeEnd(map) : map.isExit(hero.x, hero.y)) return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
     const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1);
     if (close) return null;
     // on the one-cell bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
     const hunting = enemies(s).some((e) => !e.dead && e.awake && unitDef(e).movement > 0 && e.defId !== m.roots?.grower);
     if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 3) return null;
     // the nearest exit may be taken by a friend: step onto a free one in reach first
-    const top = cells.find((c) => map.char(c.x, c.y) === 'Z' && (c.cost <= hero.move || hero.ap >= 1));
+    const top = cells.find((c) => map.isExit(c.x, c.y) && (c.cost <= hero.move || hero.ap >= 1));
     return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));
   }
   const flow = map.def.mission?.flow;
@@ -341,7 +341,7 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
       if (closer === hero) return use(g);
       free.splice(free.indexOf(closer), 1);
     }
-    return map.char(hero.x, hero.y) === 'Z' ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
+    return map.isExit(hero.x, hero.y) ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
   }
   if (map.def.mission?.fissures) {
     // the party goes together to the open fissure nearest to it; whoever is beside it tries to close it, the rest fight

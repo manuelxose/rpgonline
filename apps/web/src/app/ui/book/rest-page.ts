@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { ABILITIES, CLASSES, ITEMS, OMENS, RELICS, bookHealth, bookLessons, illustrationOf, resaleOf } from '@aoth/game-core';
-import { BOOK } from '../../core/campaign';
 import { Desk, art, artSet, type View } from './desk';
 
 const SLOTS = ['weapon', 'offhand', 'trinket'] as const;
@@ -17,7 +16,7 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
     <div class="picture"><img [src]="art(camp() ? 'camp' : 'market')" [attr.srcset]="artSet(camp() ? 'camp' : 'market')" sizes="(max-width: 900px) 800px, 1600px" alt="" /></div>
     <header class="title">
       <h2>{{ camp() ? 'El campamento' : 'El mercado' }}</h2>
-      <p class="kicker">{{ camp() ? 'Al raso, cerca de Brasal' : 'Plaza de Brasal' }}</p>
+      <p class="kicker">{{ camp() ? 'Al raso' : 'Plaza del mercado' }}</p>
     </header>
 
     @if (!camp()) {
@@ -86,6 +85,7 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
   `,
 })
 export class RestPageComponent {
+  get book() { return this.desk.campaign.book(); }
   readonly desk = inject(Desk);
   readonly view = input.required<View>();
   readonly still = input(false);
@@ -104,7 +104,7 @@ export class RestPageComponent {
   readonly heroes = computed(() => {
     const p = this.view().p;
     return Object.entries(p.party).map(([id, h]) => ({
-      id, ...BOOK.characters[id], ...bookHealth(p, id), cls: h.cls ? CLASSES[h.cls]?.name : undefined, xp: p.xp?.[id] ?? 0,
+      id, ...this.book.characters[id], ...bookHealth(p, id), cls: h.cls ? CLASSES[h.cls]?.name : undefined, xp: p.xp?.[id] ?? 0,
       // cards are bought at camp (REGLAMENTO §20.4.4); the ones already known are not offered again
       lessons: this.camp() ? bookLessons(p, id).filter((c) => !c.owned) : [],
       worn: SLOTS.flatMap((s) => (h.equipment[s] ? [ITEMS[h.equipment[s]!]] : [])),

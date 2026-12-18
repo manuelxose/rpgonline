@@ -2,35 +2,37 @@ import type { MapDef } from '../map';
 
 /**
  * EL PASO DEL CUERVO — first outdoor scenario, 44 x 30, on several heights (Hito 06).
- * Same legend as crypt.ts plus the outdoor cells: Y tree, & thicket, o boulder, w deep water, / ramp, b low obstacle (tent, cart).
- * `elevation` gives each cell's height (0 riverbed, 1 valley, 2 approach, 3 terrace and bluffs, 4 courtyard, 5 ledge, 6 towers and dais);
+ * Same legend as crypt.ts plus the outdoor cells: Y tree, & thicket, o boulder, w deep water, | waterfall curtain, / ramp, b low obstacle (tent, cart).
+ * `elevation` gives each cell's height (0 riverbed, 1 valley, 2 approach, 3 terrace and bluffs, 4 courtyard, 5 ledge, 6 towers and dais,
+ * 9 the upper basin of the falls and the rock spurs flanking it);
  * `deck` the bridge over the gorge (level 3) and the camp's lookout (level 6), each a second surface over the ground below.
  * Regions: A forest edge (start), B river valley (bridge, ford, towpaths under the bridge), C abandoned village (seal),
- * D high woodland (cliffs, stairs, ramp, seal on the ledge), E the Raven Fort (gate, dais, Morvane), F hunters' camp (shrine, lookout).
+ * the Raven Falls at the river's head (the river drops from the upper basin over a ledge into a wide pool; a two-cell ledge runs
+ * behind the curtain from bank to bank, the only crossing north of the bridge, with a chest at the back), D high woodland (cliffs, stairs, ramp, seal on the ledge), E the Raven Fort (gate, dais, Morvane), F hunters' camp (shrine, lookout).
  * Edited in the dungeon editor like any user map; this file is its export.
  */
 export const RAVEN_PASS_MAP: MapDef = {
   id: 'raven_pass',
   name: 'El Paso del Cuervo',
   rows: [
-    'Y&&Y&&Y&&Y&&Y&&Y&ww&&Y&&Y&&Y&&Y&&Y&&Y&&Y&&Y#',
-    '&...............~ww~.............Y..o&Y&YoY#',
-    '&.C....o...Y..s.~ww~.s..Y...........&o&Y&Yo#',
-    'Y...O..........C~ww~...........CB...Yoo&Y&Y#',
-    '&......../..o...~ww~...Y...s.bb.B.Y.&Y&o&Y&#',
-    '&...............~ww~................##Y&o###',
-    'Y.........Y..Y.^~ww~................########',
-    '&.o..s..o.......~ww~........H.......#.....##',
+    'Y&&Y&&Y&&Y&&Y&&owwwwo&&Y&&&Y&&Y&&Y&&Y&&Y&&Y#',
+    '&..............owwwwo............Y..o&Y&YoY#',
+    '&.C....o...Y..s..C...s..Y...........&o&Y&Yo#',
+    'Y...O.........o......o.........CB...Yoo&Y&Y#',
+    '&......../...Y~~||||~~Y....s.bb.B.Y.&Y&o&Y&#',
+    '&...........Y.~wwwwww~.Y............##Y&o###',
+    'Y.........YY..~wwwwww~o.............########',
+    '&.o..s..o....o~~wwww~~..Y...H.......#.....##',
     '&..........Y....~ww~...oB.....F.....#.....##',
     'YY.....Y........~ww~.....bb.....b..o#.,...##',
     '&...............~ww~................#.....##',
     '&..Y............~ww~................#.....##',
     'Y.....Y..Y......~ww~................#.....##',
-    '&Y..............~ww~....Y........Y.##.....##',
+    '&Y..............~$w~....Y........Y.##.....##',
     '&...s...../..Y..~ww~................G.s...##',
     'Y.....&.........~ww~........s......##.....##',
-    '&.Y......Y..&...~ww~....b...........#.....##',
-    '&....Y......./..~ww~../..........b..#.....##',
+    '&.Y......Y..&...~w$~....b...........#.....##',
+    '&....Y......./..~::~../..........b..#.....##',
     'Y..........Y....~ww~.....#####......#.....##',
     '&Y.....Y........~ww~.....#C..#.O...o#.,...##',
     '&.........Y..Y..~ww~^..Y.#...#....Y.#.....##',
@@ -39,20 +41,20 @@ export const RAVEN_PASS_MAP: MapDef = {
     '&..&...........~~~~~~...............##o&Y###',
     'Y.......Y...Y..~~~~~~.........##,#..&Y&o&Y&#',
     '&...Y...........~ww~......b...#.....Y&Y&o&Y#',
-    '&..........Y..Y.~ww~..Y....b..#....YoYYY&o&#',
-    'Y.Y...Y.........~ww~....Y.....##,...YoY&Y&Y#',
+    '&..........Y..Y.~w$~..Y....b..#....YoYYY&o&#',
+    'Y.Y...Y.........~::~....Y.....##,...YoY&Y&Y#',
     '&...............~ww~................&YoY&Y&#',
     '&&&Y&&Y&&Y&&Y&&Y&ww&&Y&&Y&&Y&&Y&&Y&&Y&&Y&&Y#',
   ],
   elevation: [
-    '11111111111111100000011111111111111111111114',
-    '13333333333333300000033333333333332222222224',
-    '13555555533333100000013333333333332222222224',
-    '13555555533333300000033333333333332222222224',
-    '13555555533333300000033333343333332222222224',
-    '13555555533333300000033333333333332266222664',
-    '13555555533333300000033333333333332266444664',
-    '13333333333333300000033333333333332244444444',
+    '11111111111111199999911111111111111111111114',
+    '13333333333333399999933333333333332222222224',
+    '13555555533333111111113333333333332222222224',
+    '13555555533333311111133333333333332222222224',
+    '13555555533333000000003333343333332222222224',
+    '13555555533330000000000333333333332266222664',
+    '13555555533330000000000333333333332266444664',
+    '13333333333333000000003333333333332244444444',
     '13333333333333300000033333333333332244444444',
     '13333333333333300000033333333333332244444444',
     '13333333333333300000033333333333332244444444',
@@ -109,14 +111,14 @@ export const RAVEN_PASS_MAP: MapDef = {
     '............................................',
   ],
   ground: [
-    'gggggggggggggggvwwwwvggggggggggggggggggggggs',
-    'gffffffffffffgrvwwwwvrggffffffffffvgrrrrrrrs',
-    'gfrrrrrrrffffgvvwwwwvvggffffffffffvgrrrrrrrs',
-    'gfrrrrrrrffffgrvwwwwvrggfddffffdffvgrrrrrrrs',
-    'gfrrrrrrrvfffgrvwwwwvrggfddvffffffvgrrrrrrrs',
-    'gfrrrrrrrffffgrvwwwwvrggffffffffffvgssrrrsss',
-    'gfvvvvvvvffffgrvwwwwvrggffffffffffvgssssssss',
-    'gffffvfffffffgrvwwwwvrggffffdfffffvgssssssss',
+    'ggggggggggggggrrwwwwrrgggggggggggggggggggggs',
+    'gffffffffffffgrrwwwwrrgfffffffffffvgrrrrrrrs',
+    'gfrrrrrrrffffgrwwwwwwrgfffffffffffvgrrrrrrrs',
+    'gfrrrrrrrffffgrwwwwwwrgffddffffdffvgrrrrrrrs',
+    'gfrrrrrrrvffgfwwwwwwwwfgfddvffffffvgrrrrrrrs',
+    'gfrrrrrrrffffvwwwwwwwwvfffffffffffvgssrrrsss',
+    'gfvvvvvvvfffgvwwwwwwwwvgffffffffffvgssssssss',
+    'gffffvffffffgrwwwwwwwwggffffdfffffvgssssssss',
     'gffffffffffffgrvwwwwvrggffffffdfffvgssssssss',
     'gffffffffffffgrvwwwwvrggffffffffffvgssssssss',
     'gffffffffffffgrvwwwwvrggffffffffffvgssssssss',
@@ -143,7 +145,8 @@ export const RAVEN_PASS_MAP: MapDef = {
   areas: [
     { id: 'forest', name: 'La Linde del Bosque', rect: { x0: 1, y0: 15, x1: 12, y1: 28 } },
     { id: 'woodland', name: 'La Arboleda Alta', rect: { x0: 1, y0: 1, x1: 12, y1: 14 } },
-    { id: 'valley', name: 'El Valle del Río', rect: { x0: 13, y0: 1, x1: 23, y1: 28 } },
+    { id: 'falls', name: 'El Remanso del Cuervo', rect: { x0: 13, y0: 1, x1: 23, y1: 7 } },
+    { id: 'valley', name: 'El Valle del Río', rect: { x0: 13, y0: 8, x1: 23, y1: 28 } },
     { id: 'village', name: 'La Aldea Abandonada', rect: { x0: 24, y0: 15, x1: 35, y1: 28 } },
     { id: 'camp', name: 'El Campamento de los Cazadores', rect: { x0: 24, y0: 1, x1: 35, y1: 14 } },
     { id: 'fort', name: 'El Fortín del Cuervo', rect: { x0: 36, y0: 1, x1: 42, y1: 28 } },
@@ -175,7 +178,10 @@ export const RAVEN_PASS_MAP: MapDef = {
   ],
   reinforcementSpawns: [{ x: 37, y: 8 }, { x: 41, y: 8 }, { x: 37, y: 20 }, { x: 41, y: 20 }],
   loot: {
-    '15,3': ['healing_potion', 'antidote'],
+    '17,13': ['healing_potion'], // on the river bottom, found by searching beside it
+    '18,16': ['antidote'],
+    '18,26': ['healing_potion', 'antidote'],
+    '17,2': ['healing_potion', 'antidote'],
     '2,2': ['enchanted_bow', 'healing_potion'],
     '31,3': ['reinforced_shield', 'healing_potion'],
     '26,19': ['arcane_ring', 'antidote'],
@@ -183,6 +189,7 @@ export const RAVEN_PASS_MAP: MapDef = {
   decor: [
     { kind: 'wall_torch', x: 35, y: 13, face: 'W' },
     { kind: 'wall_torch', x: 35, y: 15, face: 'W' },
+    { kind: 'bones', x: 19, y: 2, face: 'S' }, // whoever came for the chest behind the falls before the party
     { kind: 'bones', x: 16, y: 23, face: 'S' },
     { kind: 'bones', x: 31, y: 16, face: 'S' },
     { kind: 'bones', x: 37, y: 14, face: 'S' },

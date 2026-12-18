@@ -27,7 +27,9 @@ import { ScenePageComponent } from './scene-page';
       @if (kind() !== 'flyleaf') { <img class="paper l" src="assets/campaign/page-left.webp" alt="" /> }
       <img class="paper r" src="assets/campaign/page-right.webp" alt="" />
       @switch (kind()) {
-        @case ('flyleaf') { <img class="frontis" src="assets/campaign/chapter-1.webp" alt="" /> }
+        @case ('flyleaf') {
+          <img class="frontis" [src]="'assets/campaign/chapter-' + (view().p.bookId === 'vigilia' ? 2 : view().p.bookId === 'sangre' ? 3 : 1) + '.webp'" alt="" />
+        }
         @case ('map') { <aoth-map-page [view]="view()" [still]="still()" /> }
         @case ('scene') { <aoth-scene-page [view]="view()" [still]="still()" /> }
         @case ('chronicle') { <aoth-chronicle-page [view]="view()" [still]="still()" /> }

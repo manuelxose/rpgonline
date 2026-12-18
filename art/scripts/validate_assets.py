@@ -126,7 +126,7 @@ def decoded(raw):
         return out.read_bytes()
 
 
-def validate_environment_glb(raw):
+def validate_environment_glb(raw, islet=False):
     """Browser-optimised set piece (dungeon_section.py + optimize-glb.mjs): LOD0/LOD1, PBR, compressed, embedded."""
     magic, version, size, length, kind = struct.unpack_from('<4sIII4s', raw)
     require((magic, version, size, kind) == (b'glTF', 2, len(raw), b'JSON'), 'Invalid GLB header')
@@ -140,7 +140,11 @@ def validate_environment_glb(raw):
         own = sum(doc['accessors'][p['indices']]['count'] // 3 for p in doc['meshes'][n['mesh']]['primitives']) if 'mesh' in n else 0
         return own + sum(tris(c) for c in n.get('children', []))
     lods = {n['name']: tris(i) for i, n in enumerate(nodes) if n.get('name') in ('LOD0', 'LOD1')}
-    if not lods:  # instanced kit block (stone_kit.py): a box with its detail baked in, drawn once per cell
+    if islet:
+        require(not doc.get('images') and all('COLOR_0' in p['attributes'] for m in doc['meshes'] for p in m['primitives']), 'Expected vertex-coloured islet prop')
+        lods = {'LOD0': sum(tris(i) for i in doc['scenes'][doc.get('scene', 0)]['nodes'])}
+        require(0 < lods['LOD0'] <= 100000, 'Islet prop outside triangle budget')
+    elif not lods:  # instanced kit block (stone_kit.py): a box with its detail baked in, drawn once per cell
         lods = {'LOD0': sum(tris(i) for i, n in enumerate(nodes) if 'mesh' in n)}
         require(0 < lods['LOD0'] <= 64, 'A kit block without LODs must stay a few triangles')
     else:
@@ -184,9 +188,13 @@ def inspect(path):
         source = 'art/narration/profiles.json'
         method = 'art/scripts/narration_build.py / FFmpeg'
     elif path.suffix == '.glb' and 'environment' in relative.parts:
-        fields.update(validate_environment_glb(raw))
+        islet = path.stem in ('islet_bridge', 'islet_camp', 'islet_ruin', 'islet_wreck')
+        fields.update(validate_environment_glb(raw, islet))
         source = 'art/scripts/stone_kit.py' if path.stem in ('crypt_wall', 'forge_wall') else 'art/scripts/dungeon_section.py'
         method = 'Blender / Cycles bake / glTF 2.0 / gltf-transform (KTX2 + meshopt)'
+        if islet:
+            source = 'art/scripts/raven_islet_props.py'
+            method = 'Blender / vertex colours / glTF 2.0 / meshopt'
         if path.stem == 'underground_contour':
             source = 'art/scripts/underground_contour.py'
             method = 'Blender / procedural slate + ambientCG CC0 / glTF 2.0 / KTX2 + meshopt'
@@ -231,6 +239,10 @@ def inspect(path):
                     'defeat','healing_potion','antidote','iron_sword','reinforced_shield',
                     'enchanted_bow','arcane_ring','sacred_amulet','backpack'} else 'abilities'
                 source = 'art/scripts/illustration-source/' + sheet + '.png'
+            elif 'outdoor' in relative.parts:
+                category = 'environment'
+                source = f'art/outdoor/source/{path.stem}.png'
+                method = 'OpenAI / WebP'
             elif 'campaign' in relative.parts:
                 known = CAMPAIGN.get(relative.as_posix())
                 require(known and known['bytes'] == len(raw) and tuple(known['dimensions']) == image.size,

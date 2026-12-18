@@ -13,6 +13,7 @@ export * from './bot';
 export * from './campaign-book';
 export * from './epic';
 export { ASHES_BOOK } from './content/ashes-book';
+export { VIGIL_BOOK, BLOOD_BOOK } from './content/blood-books';
 export * from './narration';
 export { ASHES_NARRATION } from './content/ashes-narration';
 export * from './protocol';

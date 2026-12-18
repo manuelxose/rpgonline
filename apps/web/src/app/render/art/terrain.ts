@@ -9,6 +9,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
+import { buildWaterfalls, riverSource } from './waterfall';
+import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
+import { waterEnds } from './outflows';
+import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
 const GROUND_RGB: Record<string, RGB> = {
@@ -81,16 +85,20 @@ export interface TerrainShape {
   standY(x: number, y: number, z?: number): number;
 }
 
-const SUNK: Record<string, number> = { water: -0.14, deep: -0.45 };
+const SUNK: Record<string, number> = { water: -0.14, deep: -0.45, falls: -0.45, stepstone: -0.45 };
+/** Top of a stepping stone above its river's surface: where a figure stands on it. */
+const STONE_TOP = 0.06;
 const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
 
 /** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
 export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string } {
   const W = map.width, H = map.height;
   const profiles = new Map<number, Profile>();
+  // rim vegetation between water and the end of the board is drawn as the water running on to fall (outflows.ts)
+  const wet = waterEnds(map, riverSource(map)?.edge).spill;
   const groundName = (x: number, y: number) => {
     const k = map.terrainAt(x, y).kind;
-    if (k === 'water' || k === 'deep') return 'bed';
+    if (k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || wet.has(y * W + x)) return 'bed';
     return map.def.ground ? GROUNDS[map.def.ground[y]![x]!] ?? 'grass' : 'stone';
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -122,8 +130,11 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     return (b(x0, z0) * (1 - tx) + b(x0 + 1, z0) * tx) * (1 - tz) + (b(x0, z0 + 1) * (1 - tx) + b(x0 + 1, z0 + 1) * tx) * tz;
   };
   const profile = (x: number, y: number) => profiles.get(y * W + x) ?? null;
+  const descent = descentRuns(map).cells;
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => {
-    if (!map.inBounds(x, y)) return edge;
+    if (!map.inBounds(x, y) || map.terrainAt(x, y).kind === 'void') return edge; // open air between islets drops like the rim
+    const dc = descent.get(y * W + x);
+    if (dc) return descentTread(dc, dc.dx ? (dc.dx > 0 ? u : 1 - u) : (dc.dy > 0 ? v : 1 - v)); // a way down: treads sinking away from its entry
     const p = profile(x, y);
     if (p) {
       // t runs from the low edge (0) to the edge facing the high side (1)
@@ -132,13 +143,14 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
       return (p.lo + (p.hi - p.lo) * k) * LEVEL_HEIGHT;
     }
     const kind = map.terrainAt(x, y).kind;
-    const base = map.groundY(x, y) + (SUNK[kind] ?? 0);
+    const base = map.groundY(x, y) + (SUNK[wet.has(y * W + x) ? 'deep' : kind] ?? 0);
     return NATURAL.has(groundName(x, y)) ? base + latticeBump(x + u, y + v) : base;
   };
   const standY = (x: number, y: number, z = 0) => {
     if (z) return map.surfaceY(x, y, 1);
     const p = profile(x, y);
-    return p ? (p.lo + p.hi) / 2 * LEVEL_HEIGHT : heightAt(x, y);
+    if (p) return (p.lo + p.hi) / 2 * LEVEL_HEIGHT;
+    return map.inBounds(x, y) && map.terrainAt(x, y).kind === 'stepstone' ? map.groundY(x, y) + STONE_TOP : heightAt(x, y);
   };
   return { heightAt, standY, profile, groundName };
 }
@@ -181,6 +193,8 @@ export interface Terrain {
   setTint(tint: Float32Array): void;
   /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible. */
   occlude(eye: THREE.Vector3, targets: THREE.Vector3[]): boolean;
+  /** Loudness 0–1 of the map's waterfalls for a view centred on `at` from `dist` away. */
+  roarAt(at: THREE.Vector3, dist: number): number;
   update(dt: number, t: number): void;
   dispose(): void;
 }
@@ -208,12 +222,29 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   };
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const rockCol = lin(ROCK), ashCol = lin(ASHLAR);
+  const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
+  const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
+  const descent = descentRuns(map).cells;
   const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ci = y * W + x;
-    const p = profile(x, y);
-    if (p && map.terrainAt(x, y).kind === 'stairs') {
+    if (map.terrainAt(x, y).kind === 'void') continue; // nothing there: the walls of the cells around it are the islets' cliffs
+    const p = profile(x, y), dc = descent.get(ci);
+    if (dc) {
+      // a way down: three treads per cell, each a step lower, with a riser where it drops from the one before
+      const st = lin(GROUND_RGB['stone']!).multiplyScalar(0.9);
+      const at = (t: number, s: number) => dc.dx ? V(x + (dc.dx > 0 ? t : 1 - t), 0, y + s) : V(x + s, 0, y + (dc.dy > 0 ? t : 1 - t));
+      for (let k = 0; k < DESCENT_STEPS; k++) {
+        const t0 = k / DESCENT_STEPS, t1 = (k + 1) / DESCENT_STEPS, h = descentTread(dc, (t0 + t1) / 2), above = descentTread(dc, t0 - 0.001 / dc.n);
+        const q = [at(t0, 0), at(t0, 1), at(t1, 1), at(t1, 0)].map((v) => v.setY(h));
+        const ord = q[1]!.clone().sub(q[0]!).cross(q[3]!.clone().sub(q[0]!)).y > 0 ? q : [q[0]!, q[3]!, q[2]!, q[1]!];
+        tops.quad(ord[0]!, ord[1]!, ord[2]!, ord[3]!, ord.flatMap((v) => [v.x * 0.5, v.z * 0.5]), [st, st, st, st].map((c, i) => tint(c, h, x + i)), ci);
+        if (above - h < 0.005) continue;
+        const r0 = at(t0, 0), r1 = at(t0, 1);
+        ashlar.quad(r0.clone().setY(h), r1.clone().setY(h), r1.clone().setY(above), r0.clone().setY(above), [0, h, 1, h, 1, above, 0, above], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.62)), ci);
+      }
+    } else if (p && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
       const st = lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
       for (let k = 0; k < 4; k++) {
@@ -238,6 +269,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const u0 = i / 2, u1 = (i + 1) / 2, v0 = j / 2, v1 = (j + 1) / 2;
         const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!), y + v!));
         const cols = pts.map((q) => blend(q.x, q.z, x, y));
+        if (!isWater(x, y)) cols.forEach((c, i) => { const w = wetness(map, isWater, pts[i]!.x, pts[i]!.z); if (w > 0) c.multiplyScalar(1 - w * 0.5).lerp(MUD, w * 0.35); }); // wet mud at the waterline
         tops.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci);
       }
     }
@@ -250,7 +282,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       let higher = 0;
       for (let k = 0; k <= SEG; k++) { const [u, v, nu, nv] = edge(k / SEG); higher += heightAt(x, y, u, v) - heightAt(nx, ny, nu, nv); }
       if (higher <= 0.02 * (SEG + 1)) continue;
-      const mason = groundName(x, y) === 'stone' || map.terrainAt(x, y).kind === 'wall';
+      const mason = groundName(x, y) === 'stone' || map.terrainAt(x, y).kind === 'wall' || descent.has(ci) || descent.has(ny * W + nx); // a stairwell is lined with ashlar
       const b = mason ? ashlar : rock, base = mason ? ashCol : rockCol;
       for (let k = 0; k < SEG; k++) {
         const [u0, v0, nu0, nv0] = edge(k / SEG), [u1, v1, nu1, nv1] = edge((k + 1) / SEG);
@@ -282,18 +314,22 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.name = 'terrain-ground';
   group.add(ground);
 
-  // ---- river surface: one sheet over every water cell, at the shallow water's surface
-  const wb: number[] = [];
+  // ---- river surface: one sheet over every water cell, at the shallow water's surface, 2 x 2 per cell so the shallows can
+  // clear toward the shore (waterTint)
+  const wb: number[] = [], wc: number[] = [], rivers = riverCells(map, isWater);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const k = map.terrainAt(x, y).kind;
-    if (k !== 'water' && k !== 'deep') continue;
+    if (!isWater(x, y)) continue;
     const s = map.groundY(x, y) - 0.05;
-    wb.push(x, s, y, x, s, y + 1, x + 1, s, y + 1, x, s, y, x + 1, s, y + 1, x + 1, s, y);
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(y * W + x))); }
+    }
   }
   let water: THREE.Mesh | null = null;
   if (wb.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(wb, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(wc, 4));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wb.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 0.25])), 2));
     g.computeVertexNormals();
     water = new THREE.Mesh(g, riverMaterial());
@@ -358,6 +394,13 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const veg = vegetation(map, shape, quality);
   group.add(veg.group);
 
+  const falls = buildWaterfalls(map, quality);
+  group.add(falls.group);
+  const descents = buildDescents(map);
+  group.add(descents.group);
+  const dressing = buildWaterDressing(map, shape, quality, isWater, { pebble: boulderGeometry(9), blades: bladeTexture() });
+  group.add(dressing.group);
+
   const colAttr = groundGeo.getAttribute('color') as THREE.BufferAttribute;
   return {
     group, shape, ground, deck,
@@ -368,11 +411,15 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       veg.setTint(t);
     },
     occlude: (eye, targets) => veg.occlude(eye, targets),
-    update(dt, t) { veg.update(dt, t); if (water) (water.material as THREE.MeshStandardMaterial).normalMap?.offset.set(t * 0.03, t * 0.012); },
+    roarAt: falls.roarAt,
+    update(dt, t) { veg.update(dt, t); falls.update(t); if (water) (water.material as THREE.MeshStandardMaterial).normalMap?.offset.set(t * 0.03, t * 0.012); },
     dispose() {
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       [topMat, rockMat, ashMat, ...woodMats].forEach((m) => m.dispose());
       veg.dispose();
+      falls.dispose();
+      descents.dispose();
+      dressing.dispose();
       group.removeFromParent();
     },
   };
@@ -386,7 +433,8 @@ function riverMaterial() {
     }, 6, true).normalMap);
     return new THREE.MeshStandardMaterial({
       // not mirror-smooth: pin-point glints of the sun and torches turn into discs under bloom and the diorama blur
-      color: 0x2f4a44, transparent: true, opacity: 0.72, roughness: 0.24, metalness: 0.1, normalMap: n,
+      vertexColors: true, transparent: true, opacity: 1, // colour and alpha per vertex: clear shallows, dark deeps (waterTint)
+      roughness: 0.24, metalness: 0.1, normalMap: n,
       normalScale: new THREE.Vector2(0.45, 0.45), depthWrite: false,
     });
   });
@@ -469,6 +517,15 @@ function bushGeometry(seed: number): THREE.BufferGeometry {
   parts.forEach((p) => p.dispose());
   return g;
 }
+/** A stepping stone: a boulder about a cell wide, sheared flat where a figure stands (at scale 1.15 the top is STONE_TOP over the water). */
+function stoneGeometry(): THREE.BufferGeometry {
+  const g = boulderGeometry(12), p = g.getAttribute('position') as THREE.BufferAttribute;
+  const top = (0.45 + 0.03 + STONE_TOP) / 1.15; // from the sunk bed (SUNK.stepstone, planted 0.03 low) up to the stone's top
+  for (let k = 0; k < p.count; k++) p.setY(k, Math.min(p.getY(k), top));
+  g.computeVertexNormals();
+  return g;
+}
+
 export function boulderGeometry(seed: number): THREE.BufferGeometry {
   const g = new THREE.DodecahedronGeometry(0.45, 1);
   const p = g.getAttribute('position') as THREE.BufferAttribute;
@@ -531,14 +588,20 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     broadleaf: { geo: broadleafGeometry(2), list: [], tall: true },
     bush: { geo: bushGeometry(3), list: [], tall: false },
     boulder: { geo: boulderGeometry(4), list: [], tall: false },
+    stone: { geo: stoneGeometry(), list: [], tall: false },
     tent: { geo: tentGeometry(), list: [], tall: false },
     cart: { geo: cartGeometry(), list: [], tall: false },
   };
+  const { banks, spill } = waterEnds(map, riverSource(map)?.edge); // the source edge is the headwall's
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind, h = hash(x, y);
     const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
+    // water falling off the board runs between rocks, never into trees (outflows.ts)
+    if (spill.has(y * W + x)) continue; // drawn as water
+    if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
     if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
     else if (k === 'thicket') { put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3); put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5); if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4); }
+    else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
     else if (k === 'obstacle') put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
   }
@@ -570,7 +633,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     const spots: THREE.Matrix4[] = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
       const gname = map.def.ground ? GROUNDS[map.def.ground[y]![x]!] : '';
-      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '')) continue;
+      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x)) continue;
       const k = map.terrainAt(x, y).kind;
       if (!['floor', 'tree', 'thicket', 'boulder'].includes(k)) continue;
       const n = k === 'floor' ? tuftCount : tuftCount + 2;

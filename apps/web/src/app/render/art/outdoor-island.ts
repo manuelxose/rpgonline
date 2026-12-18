@@ -9,6 +9,7 @@ import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { coniferGeometry, type TerrainShape } from './terrain';
 import { fbm } from './textures';
+import { waterEnds } from './outflows';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -66,24 +67,41 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   const put = (x: number, top: number, z: number, sx: number, depth: number, sz: number, yaw: number) => {
     placed[Math.floor(rand() * variants.length)]!.push(m.compose(new THREE.Vector3(x, top, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(sx, depth, sz)).clone());
   };
-  const water = (x: number, y: number) => ['water', 'deep'].includes(map.terrainAt(x, y).kind);
+  const spilt = waterEnds(map).spill; // rim vegetation drawn as water running off the edge (outflows.ts)
+  const water = (x: number, y: number) => ['water', 'deep'].includes(map.terrainAt(x, y).kind) || spilt.has(y * W + x);
   // every edge of the board: the lip ring, then a deeper ring tucked under it, then the tapering keel
-  const edges: [number, number, number, number][] = [];
+  const edges: [number, number, number, number, boolean?][] = [];
   for (let x = 0; x < W; x++) { edges.push([x, 0, 0, -1], [x, H - 1, 0, 1]); }
   for (let y = 0; y < H; y++) { edges.push([0, y, -1, 0], [W - 1, y, 1, 0]); }
+  // and every edge facing open air inside the grid: islets float on rock of their own
+  const isVoid = (x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).kind === 'void';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!isVoid(x, y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (isVoid(x + dx, y + dy)) edges.push([x, y, dx, dy, true]);
+  // open air narrower than this between pieces stays open: rock tucked under the lips, never across the gap
+  const span = (x: number, y: number, dx: number, dy: number) => { let n = 1; for (const s of [1, -1]) for (let k = 1; k < 6 && isVoid(x + dx * k * s, y + dy * k * s); k++) n++; return n; };
+  const gap = (x: number, y: number) => isVoid(x, y) && (span(x, y, 1, 0) < 6 || span(x, y, 0, 1) < 6);
+  // a crag of this radius round (px, pz) stays out of the narrow gaps
+  const underLand = (px: number, pz: number, r: number) => [0, 1, 2, 3, 4, 5, 6, 7, 8].every((i) => !gap(Math.floor(px + (i < 8 ? Math.cos(i * 0.785) * r : 0)), Math.floor(pz + (i < 8 ? Math.sin(i * 0.785) * r : 0))));
   const cx = W / 2, cz = H / 2;
-  for (const [x, y, dx, dy] of edges) {
-    if (water(x, y)) continue; // the river falls through a notch here
+  for (const [x, y, dx, dy, inner] of edges) {
+    if (water(x, y) || isVoid(x, y)) continue; // the river falls through a notch here; open air hangs from nothing
     const top = shape.heightAt(x, y) - 0.04, ex = x + 0.5 + dx * 0.5, ez = y + 0.5 + dy * 0.5, yaw = rand() * 6.28;
-    put(ex + dx * (0.05 + rand() * 0.2), top - 0.12, ez + dy * (0.05 + rand() * 0.2), 0.75 + rand() * 0.4, 6 + rand() * 5, 0.75 + rand() * 0.4, yaw);
-    if (rand() < 0.6) put(ex + dx * (0.4 + rand() * 0.6), top - 1 - rand() * 1.8, ez + dy * (0.4 + rand() * 0.6), 1 + rand() * 0.8, 7 + rand() * 5, 1 + rand() * 0.8, rand() * 6.28);
+    const tight = !!inner && gap(x + dx, y + dy), out = [0.05 + rand() * 0.2, 0.05 + rand() * 0.2], size = [0.75 + rand() * 0.4, 6 + rand() * 5, 0.75 + rand() * 0.4];
+    if (tight) put(ex - dx * 0.5, top - 0.12, ez - dy * 0.5, size[0]! * 0.62, size[1]!, size[2]! * 0.62, yaw); // a narrow gap: tucked under the lip
+    else put(ex + dx * out[0]!, top - 0.12, ez + dy * out[1]!, size[0]!, size[1]!, size[2]!, yaw);
+    // facing the air between islets only the lip: the wider ring below would bridge the gap
+    if (!inner && rand() < 0.6) put(ex + dx * (0.4 + rand() * 0.6), top - 1 - rand() * 1.8, ez + dy * (0.4 + rand() * 0.6), 1 + rand() * 0.8, 7 + rand() * 5, 1 + rand() * 0.8, rand() * 6.28);
     // pulled in under the board as it goes down, so the mass narrows to a keel
     const inward = 1.5 + rand() * 2.5;
-    if (rand() < 0.55) put(ex - dx * inward + dy * (rand() - 0.5), top - 5 - rand() * 4, ez - dy * inward - dx * (rand() - 0.5), 2.2 + rand() * 1.5, 6 + rand() * 6, 2.2 + rand() * 1.5, rand() * 6.28);
+    if (rand() < 0.55) {
+      const kx = ex - dx * inward + dy * (rand() - 0.5), ky = top - 5 - rand() * 4, kz = ez - dy * inward - dx * (rand() - 0.5), kw = 2.2 + rand() * 1.5, kd = 6 + rand() * 6, kl = 2.2 + rand() * 1.5, kyaw = rand() * 6.28;
+      if (underLand(kx, kz, Math.max(kw, kl) * 1.2)) put(kx, ky, kz, kw, kd, kl, kyaw); // a thin piece keeps its gaps open
+    }
   }
   for (let i = 0; i < 14; i++) {
-    const a = rand() * 6.28, r = rand() * 0.5;
-    put(cx + Math.cos(a) * W * r * 0.5, -7 - rand() * 4, cz + Math.sin(a) * H * r * 0.5, 4 + rand() * 4, 8 + rand() * 6, 4 + rand() * 4, rand() * 6.28);
+    const a = rand() * 6.28, r = rand() * 0.5, kx = cx + Math.cos(a) * W * r * 0.5, kz = cz + Math.sin(a) * H * r * 0.5;
+    const top = -7 - rand() * 4, w = 4 + rand() * 4, d = 8 + rand() * 6, l = 4 + rand() * 4, yaw = rand() * 6.28; // same rolls, same order as before
+    const air = [-1, 1].some((sx) => [-1, 1].some((sz) => isVoid(Math.floor(kx + sx * w / 2), Math.floor(kz + sz * l / 2))));
+    if (!air && !isVoid(Math.floor(kx), Math.floor(kz))) put(kx, top, kz, w, d, l, yaw); // the keel stays under land, never in the air between islets
   }
   // outcrops standing off in the air, some with pines, one with the old watchtower
   const pines: THREE.Matrix4[] = [];
