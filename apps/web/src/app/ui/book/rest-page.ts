@@ -25,9 +25,10 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
         <p class="line"><b>Garrán, maestra del mercado</b>Los puestos huelen a hierro y a sebo. <span data-testid="gold">{{ view().p.purse.gold }} de oro</span> en la bolsa común.</p>
         <ul class="wares">
           @for (w of wares(); track w.id) {
-            <li><button type="button" class="ware" [class.on]="ware() === w.id" [disabled]="still()" [attr.data-testid]="'ware-' + w.id" [title]="w.description" (click)="pickWare(w.id)"><img [src]="picture(w.id)" alt="" /><b>{{ w.name }}</b><small>{{ w.price }} de oro<br />{{ w.description }}</small></button></li>
+            <li><button type="button" class="ware" [class.on]="ware() === w.id" [disabled]="still()" [attr.data-testid]="'ware-' + w.id" [title]="w.description" (click)="pickWare(w.id)"><img [src]="picture(w.id)" alt="" /><b>{{ w.name }}</b><small>{{ w.price }} de oro<br /><span>{{ w.description }}</span></small></button></li>
           }
         </ul>
+        @if (view().p.market?.closing) { <p class="note" data-testid="closing">Garrán saca todo lo que le queda: después de hoy solo venderá género del Acto II.</p> }
         @if (!wares().length) { <p class="note">Garrán no tiene más género hasta la próxima visita.</p> }
         @else if (ware(); as w) { <p class="note">{{ ITEMS[w].name }}: ¿para quién?</p> }
       </section>

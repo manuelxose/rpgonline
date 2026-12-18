@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, destinations, missionReport, placeOf,
-  restoreBook, routesTo, sceneOf, startBook, createGame, OMENS,
+  restoreBook, routesTo, sceneOf, startBook, createGame, OMENS, actOf, attackDiceOf, UNIT_DEFS,
   type BookProgress, type CampaignBook, type Condition, type Consequence, type MissionReport, type Scene, type Victor,
 } from './index';
 
@@ -386,5 +386,37 @@ describe('mission rewards and relics (REGLAMENTO §20.5)', () => {
     const carried = createGame({ seed: 3, owners, mapId: 'drowned_forges', relics: ['slag_heart'] });
     const herald = Object.values(carried.units).find((u) => u.relic)!;
     expect(herald.maxHp - plain.units[herald.id]!.maxHp).toBe(6);
+  });
+});
+
+describe('Act II and the save (REGLAMENTO §20.6–20.7)', () => {
+  const afterInterlude = () => ['crypt', 'i1', 'i2', 'i3', 'intA'].reduce((q, to) => play(q, to, 'heroes'), enlist(toMap(startBook(built, 7), built), built));
+  it('monsters take their second values: +2 health and a power die; heralds +4 base health', () => {
+    const one = createGame({ seed: 3, owners, mapId: 'drowned_forges' });
+    const two = createGame({ seed: 3, owners, mapId: 'drowned_forges', act: 2 });
+    const herald = Object.values(two.units).find((u) => u.defId === 'brannoc')!;
+    const common = Object.values(two.units).find((u) => u.side === 'enemy' && !u.captain && u.defId !== 'brannoc')!;
+    expect(herald.maxHp - one.units[herald.id]!.maxHp).toBe(4);
+    expect(common.maxHp - one.units[common.id]!.maxHp).toBe(2);
+    const blow = ABILITIES[UNIT_DEFS[common.defId]!.abilities[0]!]!;
+    expect(attackDiceOf(common, blow).length - attackDiceOf(one.units[common.id]!, blow).length).toBe(1);
+  });
+
+  it('after the Interlude the market offers all that is left of Act I once, then the Act II deck', () => {
+    let p = afterInterlude();
+    expect(actOf(built, p)).toBe(2);
+    expect(p.market!.closing).toBe(true);
+    expect(p.market!.shown.every((i) => ITEMS[i].market === 1)).toBe(true);
+    expect(p.market!.shown.length).toBeGreaterThan(Object.keys(p.party).length + 1);
+    p = play(p, 'ii1a', 'heroes');
+    expect(p.market!.act).toBe(2);
+    expect(p.market!.shown.every((i) => ITEMS[i].market === 2)).toBe(true);
+  });
+
+  it('the save keeps XP, gold, classes, gear, relics, the Hollow deck and the winners', () => {
+    const p = afterInterlude();
+    const back = restoreBook(built, JSON.parse(JSON.stringify(p)))!;
+    expect(back).toEqual(p);
+    expect(back.hollow).toBeDefined();
   });
 });

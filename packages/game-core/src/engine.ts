@@ -48,6 +48,8 @@ export interface NewGameOptions {
   omens?: readonly string[];
   /** Campaign: relics of the Hollow, handed to the heralds in order, one each (REGLAMENTO §20.5). */
   relics?: readonly string[];
+  /** Campaign: Act II puts every monster on its second values (REGLAMENTO §20.6). */
+  act?: 1 | 2;
   /** 'camp' opens the dungeon with the level-up choice; default 'heroes'. */
   phase?: Phase;
 }
@@ -99,6 +101,7 @@ export function createGame(opts: NewGameOptions): GameState {
       const perHero = UNIT_DEFS[e.defId]!.hpPerHero;
       if (perHero) u.bonusHp = perHero * party.length;
       if (perHero && relics.length) u.relic = relics.shift();
+      if (opts.act === 2) u.act = 2;
       u.maxHp = u.hp = maxHpOf(u);
       s.units[id] = u;
       if (UNIT_DEFS[e.defId]!.large) large.push(u);

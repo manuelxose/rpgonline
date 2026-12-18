@@ -100,6 +100,8 @@ export interface Place {
   lost?: string;
   /** Ends the campaign once resolved. */
   finale?: boolean;
+  /** Resolving it starts Act II: monsters' second values and the Act II market (REGLAMENTO §20.6). */
+  interlude?: boolean;
   /** The winner's prize on top of everyone's 1 XP (MISIONES §6): gold per hero, extra XP or a relic. */
   reward?: Partial<Record<'heroes' | 'hollow', Reward>>;
 }
@@ -220,7 +222,7 @@ export interface BookProgress {
   purse: { gold: number; xp: number };
   xp: Record<string, number>;
   /** Market of the current act: cards still in its deck and the ones laid out this visit (REGLAMENTO §20.4.5). */
-  market?: { act: 1 | 2; deck: string[]; shown: string[] };
+  market?: { act: 1 | 2; deck: string[]; shown: string[]; closing?: boolean };
   /** What the Hollow owns between missions: the omens it bought with its XP (REGLAMENTO §16). */
   hollow?: { omens: string[]; relics?: string[] };
   journal: JournalEntry[];
@@ -426,7 +428,7 @@ function next(book: CampaignBook, p: BookProgress) {
     if (p.pending.length) throw new Error('Quedan mejoras por elegir.');
     const night = due(book, p, 'camp');
     p.phase = night ? 'night' : 'shop';
-    if (night) tell(book, p, night); else openStall(p);
+    if (night) tell(book, p, night); else openStall(book, p);
   } else if (p.phase === 'shop') toMap(book, p);
   else throw new Error('Esta página no se pasa sola.');
 }
@@ -438,7 +440,7 @@ function turn(book: CampaignBook, p: BookProgress, to?: string) {
   p.scene = p.chosen = undefined;
   switch (p.phase) {
     case 'prologue': case 'event': return toMap(book, p);
-    case 'night': p.phase = 'shop'; openStall(p); return;
+    case 'night': p.phase = 'shop'; openStall(book, p); return;
     case 'travel':
       if (++p.stop < p.stops.length) return tellStop(book, p);
       return arrive(book, p);
@@ -597,10 +599,19 @@ export function hollowShops(p: BookProgress) {
 }
 
 /** Lays out one card per hero plus one from the act's market deck; last visit's unsold cards go back under it. */
-function openStall(p: BookProgress) {
-  if (!p.market) {
-    const deck = marketDeck(1);
-    p.market = { act: 1, deck: [], shown: [] };
+/** Act II starts once an Interlude is resolved (REGLAMENTO §20.6). */
+export const actOf = (book: CampaignBook, p: BookProgress): 1 | 2 => (book.places.some((x) => x.interlude && p.results[x.id]) ? 2 : 1);
+
+function openStall(book: CampaignBook, p: BookProgress) {
+  const act = actOf(book, p);
+  if (p.market?.act === 1 && act === 2 && !p.market.closing) {
+    // the first visit of Act II offers everything left of Act I, once (REGLAMENTO §20.6)
+    p.market = { act: 1, deck: [], shown: [...p.market.shown, ...p.market.deck], closing: true };
+    return;
+  }
+  if (!p.market || p.market.act !== act) {
+    const deck = marketDeck(act);
+    p.market = { act, deck: [], shown: [] };
     while (deck.length) p.market.deck.push(...deck.splice(roll(p, deck.length), 1));
   }
   p.market.deck.push(...p.market.shown);
@@ -626,7 +637,7 @@ function drawFor(book: CampaignBook, p: BookProgress, s: Stop): string {
 /** Opens the dungeon of the run in progress, with the party, its gear and its wounds. */
 export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<string, string>): GameState {
   if (!p.run) throw new Error('No hay misión en curso.');
-  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, campaign: { index: 0, party: p.party, pending: [], history: [] }, omens: p.hollow?.omens, relics: p.hollow?.relics });
+  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, campaign: { index: 0, party: p.party, pending: [], history: [] }, omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p) });
   delete s.campaign; // the book, not the three-dungeon campaign, decides what comes next
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
   return s;
@@ -685,7 +696,7 @@ export function restoreBook(book: CampaignBook, raw: unknown): BookProgress | nu
     p.xp ??= { ...Object.fromEntries(Object.keys(p.party).map((h) => [h, p.purse.xp])), hollow: Object.keys(p.results).length };
     p.purse.xp = 0;
     p.pending = [];
-    if (p.phase === 'shop' && !p.market) openStall(p);
+    if (p.phase === 'shop' && !p.market) openStall(book, p);
     return p;
   }
   // v1 (before the illustrated book): keeps who won each mission and where the party was

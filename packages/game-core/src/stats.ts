@@ -28,8 +28,10 @@ export const LEVEL_HP = 2;
 
 /** The Hollow's face of the relic a herald carries (REGLAMENTO §20.5). */
 const relicOf = (u: Unit) => (u.relic ? RELICS[u.relic]?.hollow : undefined);
+/** Act II second values: monsters +2 health, heralds +4 base health, both +1 power die (REGLAMENTO §20.6). */
+const actHp = (u: Unit) => (u.act === 2 ? (unitDef(u).hpPerHero ? 4 : 2) : 0);
 
-export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + (u.bonusHp ?? 0) + (relicOf(u)?.maxHp ?? 0) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
+export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + (u.bonusHp ?? 0) + (relicOf(u)?.maxHp ?? 0) + actHp(u) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
 
 /** Most figures a monster group may have on the board with this many heroes (§15); Infinity for ungrouped monsters. */
 export function groupSize(defId: string, heroCount: number): { commons: number; captains: number } {
@@ -109,6 +111,7 @@ export function attackDiceOf(u: Unit, a: AbilityDef, state?: GameState): DieType
   if (hasStatus(u, 'blessed')) dice.push('crimson');
   const relic = relicOf(u)?.dice;
   if (relic) dice.push(relic);
+  if (u.act === 2) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
   if (isBoss(u) && state?.flags['bossEnraged']) dice.push('crimson');
   if (hasStatus(u, 'weakened') && dice.length) dice.pop();
   return ['ivory', ...dice];

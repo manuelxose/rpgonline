@@ -51,9 +51,9 @@ export const ASHES_BOOK: CampaignBook = {
     { id: 'i3', kind: 'mission', act: 1, name: 'El Bosque de Ceniza Fría', region: 'bosque', x: 0.165, y: 0.43, art: 'forest',
       requires: [{ of: ['crypt'] }], scene: 'forest', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } } },
 
-    { id: 'intA', kind: 'mission', act: 2, name: 'La Bóveda del Relicario', region: 'brasal', x: 0.375, y: 0.56, art: 'vault',
+    { id: 'intA', kind: 'mission', act: 2, interlude: true, name: 'La Bóveda del Relicario', region: 'brasal', x: 0.375, y: 0.56, art: 'vault',
       requires: [{ of: ACT1 }, { of: ACT1, min: 2, by: 'heroes' }], scene: 'vault', reward: { heroes: { relic: 'first_ember' }, hollow: { relic: 'first_ember' } } },
-    { id: 'intB', kind: 'mission', act: 2, name: 'La Brecha de Brasal', region: 'brasal', x: 0.5, y: 0.7, art: 'breach',
+    { id: 'intB', kind: 'mission', act: 2, interlude: true, name: 'La Brecha de Brasal', region: 'brasal', x: 0.5, y: 0.7, art: 'breach',
       requires: [{ of: ACT1 }, { of: ACT1, min: 2, by: 'hollow' }], scene: 'breach', reward: { heroes: { relic: 'first_ember' }, hollow: { relic: 'first_ember' } } },
 
     { id: 'ii1a', kind: 'mission', act: 2, name: 'Las Minas del Lingote', region: 'calderas', x: 0.235, y: 0.125, art: 'mines', requires: branch('i1', 'heroes'), scene: 'mines', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } } },

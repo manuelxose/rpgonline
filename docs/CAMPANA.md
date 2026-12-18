@@ -76,6 +76,7 @@ Todo se hace en `ashes-book.ts`. Los tests comprueban que cada referencia del gr
 
 El botín encontrado en la mazmorra se convierte en oro al terminar la misión. En el mercado, Garrán saca una carta por héroe más una del mazo del acto; se compra con el oro común, se revende a mitad de precio (el equipo de clase por 25) y se equipa en el campamento o en el mercado.
 Cada misión da 1 XP a todos los héroes y al Hueco, más el premio del ganador que fija MISIONES §6: oro por héroe, XP extra o una reliquia. La reliquia de los héroes va a la mochila más ligera y no se vende; la del Hueco la lleva un heraldo en las misiones siguientes (más Vida, un dado de ataque o de defensa, o Velocidad). Con su XP el Hueco compra Presagios de campaña (nivel = coste; el nivel 2 pide dos del 1 de su tipo, el 3 tres de su tipo; los universales no piden nada) y los baraja en su mazo en lugar de básicos del mismo tipo, que sigue en 15 cartas. Ahorra para la mejor carta que puede comprar. El campamento muestra su XP, sus Presagios y sus reliquias.
+Al resolver el Interludio empieza el Acto II: los monstruos de las misiones siguientes usan sus segundos valores (REGLAMENTO §15), y la primera visita al mercado saca todo lo que queda del Acto I. Desde la siguiente, Garrán solo vende el mazo del Acto II. El guardado del libro (`aoth.book.v2`) ya contiene todo lo que pide §20.7: XP, oro, clases, cartas, equipo, reliquias, el mazo del Hueco, los ganadores y la misión actual.
 
 ## 6. Dirección de arte
 

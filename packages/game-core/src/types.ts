@@ -61,6 +61,8 @@ export interface Unit {
   bonusHp?: number;
   /** Heralds: relic of the Hollow carried this mission (REGLAMENTO §20.5). */
   relic?: string;
+  /** Monsters in Act II: second values (REGLAMENTO §20.6). */
+  act?: 2;
   /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
   tail?: Cell;
   /** Speed lent by an omen for this activation only. */
