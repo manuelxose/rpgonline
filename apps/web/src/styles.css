@@ -461,6 +461,8 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .chapter-select .epic {display:flex;align-items:center;gap:8px;margin:14px 0 0;color:var(--text-dim);}
 .chapter-select .epic .btn.on {border-color:var(--gold, #c9a24a);color:var(--gold, #c9a24a);}
 .chapter-choices {display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.dev-maps {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;}
+.dev-maps > span {color:var(--gold-hi);font-size:13px;margin-right:4px;}
 .chapter {position:relative;overflow:hidden;padding:0;height:min(60vh,570px);border:1px solid #816943;background:#0a0a11;}
 .chapter img {width:100%;height:100%;object-fit:cover;transition:transform .32s ease;}
 .chapter:hover,.chapter:focus-visible {border-color:var(--gold-hi);}
