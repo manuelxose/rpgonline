@@ -3,8 +3,8 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
 import {
-  ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
-  abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, isCampaignComplete, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, upgradeOptions, validateAbility,
+  ABILITIES, CRYPT_MAP, HERO_IDS, ITEMS, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
+  abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type EquipSlot, type FissureAttribute, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
@@ -111,11 +111,6 @@ export class GameComponent {
     const mine = this.mine();
     const browse = this.browsing();
     if (browse && mine.includes(browse) && s.units[browse]) return this.effective(s.units[browse]!,s);
-    if (s.phase === 'camp') {
-      const pending = this.campPending().filter(p => p.mine);
-      const id = pending.find(p=>p.id===this.picked())?.id ?? pending[0]?.id ?? mine[0];
-      return id ? s.units[id] ?? null : null;
-    }
     if (s.activeHeroId && mine.includes(s.activeHeroId)) return this.effective(s.units[s.activeHeroId]!, s);
     const p = this.picked();
     if (p && s.units[p] && mine.includes(p)) return this.effective(s.units[p]!, s);
@@ -227,33 +222,7 @@ export class GameComponent {
     return HERO_IDS.filter((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && s.owners[h] !== this.session.you(); }).length;
   });
 
-  // ------------------------------------------------------------------ campaign
-  readonly campaign = computed(() => this.view()?.campaign ?? null);
-  readonly campaignStep = computed(() => { const c = this.campaign(); return c ? t('dungeonStep', { n: c.index + 1, total: CAMPAIGN_MAPS.length }) : ''; });
-  readonly canAdvance = computed(() => { const s = this.view(); return !!s && canAdvanceCampaign(s); });
-  readonly campaignDone = computed(() => { const s = this.view(); return !!s && isCampaignComplete(s); });
-  readonly campaignDefeat = computed(() => !!this.campaign() && this.phase() === 'defeat');
   readonly boss = computed(() => { const e = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss); return e ? UNIT_DEFS[e.defId]! : null; });
-  /** Heroes still choosing in camp: mine get the picker, the rest show who we wait for. */
-  readonly campPending = computed(() => (this.campaign()?.pending ?? []).map((h) => ({ id: h, mine: this.mine().includes(h), owner: this.owners()[h] ?? '' })));
-  upgradeChoices(heroId: string) {
-    const u = this.view()?.units[heroId];
-    if (!u) return [];
-    return upgradeOptions(u).map((a) => {
-      const dice = attackDiceOf(u, a).length, cd = fatigueCostOf(u, a);
-      const effect = a.dice?.length ? t('upgradeDie', { a: dice, b: dice + 1 }) : t('upgradeCd', { a: cd, b: Math.max(0, cd - 1) });
-      const times = (u.upgrades ?? []).filter((x) => x === a.id).length;
-      return { a, effect, times, icon: ABILITY_ICON[a.id] ?? 'arcane' };
-    });
-  }
-  levelHp(heroId: string) { const u = this.view()?.units[heroId]; return u ? `${u.maxHp - LEVEL_HP} → ${u.maxHp}` : ''; }
-  chooseUpgrade(heroId: string, abilityId: string) {
-    this.browsing.set(null);
-    this.picked.set(null);
-    this.send({ type: 'upgrade', heroId, abilityId });
-  }
-  nextDungeon() { this.session.nextDungeon(); }
-  retryDungeon() { this.session.retryDungeon(); }
 
   readonly stats = computed(() => {
     const s = this.view();
@@ -452,7 +421,7 @@ export class GameComponent {
   readonly abilitiesOf = abilitiesOf;
   readonly abilityRange = abilityRange;
   readonly canPlayItem = computed(() => this.selectedCanAct() && !this.blockingHero() && !!this.selected()?.ap);
-  readonly canManage = computed(() => !this.busy() && (this.phase()==='heroes' || this.phase()==='camp'));
+  readonly canManage = computed(() => !this.busy() && this.phase()==='heroes');
   readonly draggingGear = computed(() => !!this.held() && !!this.origin?.gear);
   readonly gearSlot = computed(() => {
     const gear = this.held() && this.origin?.gear;
@@ -870,8 +839,8 @@ export class GameComponent {
     this.go.emit(book ? 'book' : 'menu');
   }
   playAgain() {
-    // a finished campaign starts a new campaign; a single dungeon starts the crypt again
-    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(!!this.campaign(), undefined, this.campaign() ? undefined : this.view()?.mapId, this.view()?.epic); }
+    // the same dungeon again, at the same epic level
+    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(undefined, this.view()?.mapId, this.view()?.epic); }
     else this.session.lobbyAction({ action: 'restart' });
   }
   private rebuildForNewGame() {

@@ -1,17 +1,14 @@
 import { Room, type Client } from '@colyseus/core';
 import {
-  advanceCampaign, applyCommand, autoplay, canAdvanceCampaign, createGame, isCampaignComplete, redactEvents, redactState, resumeCampaign,
-  retryDungeon, renderMsg, startCampaign, HERO_IDS, type Msg, type MsgKey,
+  applyCommand, autoplay, createGame, redactEvents, redactState, renderMsg, HERO_IDS, type Msg, type MsgKey,
   type CommandEnvelope, type GameState, type LobbyAction, type LobbyState, type PlayerInfo,
   type UpdateMessage, type WelcomeMessage, type GameEvent,
 } from '@aoth/game-core';
-import { CampaignStore } from './store';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const usedCodes = new Set<string>();
 
 const randomCode = (n: number) => Array.from({ length: n }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join('');
-const CAMPAIGN_ID = /^[A-HJ-NP-Z2-9]{8}$/;
 
 function generateCode(): string {
   for (;;) {
@@ -37,15 +34,12 @@ export class CryptRoom extends Room {
   private debug = process.env.AOTH_DEBUG === '1';
   /** Reconnection window in seconds. */
   static reconnectSeconds = Number(process.env.AOTH_RECONNECT_SECONDS ?? 120);
-  /** Campaign checkpoints; main.ts opens the file store, tests may swap in ':memory:'. */
-  static store: CampaignStore | null = null;
-  private savedCheckpoint = '';
 
   override onCreate() {
     this.roomId = generateCode();
     this.lobby = {
       roomCode: this.roomId, hostId: '', status: 'lobby', players: [],
-      claims: Object.fromEntries(HERO_IDS.map((h) => [h, null])), debug: this.debug, mode: 'dungeon',
+      claims: Object.fromEntries(HERO_IDS.map((h) => [h, null])), debug: this.debug,
     };
     this.onMessage('lobby', (client, msg) => this.handleLobby(client, msg));
     this.onMessage('cmd', (client, msg) => this.handleCommand(client, msg));
@@ -130,16 +124,6 @@ export class CryptRoom extends Room {
         if (this.game) { this.game.owners[msg.heroId] = msg.playerId ?? me; this.broadcastUpdate([], undefined, me); }
         break;
       case 'ready': { const p = this.player(me); if (p) p.ready = !!msg.ready; break; }
-      case 'mode':
-        if (!isHost || this.lobby.status !== 'lobby' || (msg.mode !== 'dungeon' && msg.mode !== 'campaign')) return;
-        this.lobby.mode = msg.mode;
-        break;
-      case 'nextDungeon': {
-        if (!isHost) return this.notice(client, 'hostOnlyCampaign');
-        if (!this.game || !canAdvanceCampaign(this.game)) return;
-        this.setGame(advanceCampaign(this.game, this.seedFrom(msg)), me);
-        break;
-      }
       case 'start': case 'restart': {
         if (!isHost) return this.notice(client, 'hostOnlyStart');
         if (msg.action === 'start' && this.lobby.status !== 'lobby') return;
@@ -151,22 +135,7 @@ export class CryptRoom extends Room {
           owners[h] = c && this.player(c) ? c : me; // the host controls unclaimed heroes
           this.lobby.claims[h] = owners[h];
         }
-        const seed = this.seedFrom(msg);
-        if (msg.action === 'start' && this.lobby.mode === 'campaign' && msg.campaignId !== undefined) {
-          const id = String(msg.campaignId).trim().toUpperCase();
-          const saved = CAMPAIGN_ID.test(id) ? CryptRoom.store?.load(id) : null;
-          if (!saved) return this.notice(client, 'campaignNotFound');
-          this.lobby.campaignId = id;
-          this.savedCheckpoint = JSON.stringify(saved);
-          this.setGame(resumeCampaign({ seed, owners, campaign: saved }), me);
-          break;
-        }
-        // a campaign defeat retries the same dungeon with the party as it entered; anything else starts over
-        const retry = msg.action === 'restart' && this.game?.campaign && this.game.phase === 'defeat';
-        const next = retry ? retryDungeon(this.game!, seed)
-          : this.lobby.mode === 'campaign' ? startCampaign({ seed, owners }) : createGame({ seed, owners });
-        if (!retry) this.lobby.campaignId = next.campaign ? randomCode(8) : undefined;
-        this.setGame(next, me);
+        this.setGame(createGame({ seed: this.seedFrom(msg), owners }), me);
         break;
       }
       case 'returnToLobby':
@@ -230,19 +199,8 @@ export class CryptRoom extends Room {
     this.broadcastUpdate(res.events, env.id, client.sessionId, before);
   }
 
-  /** Keeps the campaign checkpoint (party at the dungeon entrance, pending upgrades) on disk whenever it changes. */
-  private persistCampaign() {
-    const id = this.lobby.campaignId, c = this.game?.campaign, store = CryptRoom.store;
-    if (!id || !c || !store) return;
-    if (isCampaignComplete(this.game!)) { store.remove(id); this.savedCheckpoint = ''; return; }
-    const json = JSON.stringify(c);
-    if (json === this.savedCheckpoint) return;
-    try { store.save(id, c); this.savedCheckpoint = json; } catch (e) { console.error('[aoth] no se pudo guardar la campaña', e); }
-  }
-
   private broadcastUpdate(events: GameEvent[], cmdId: string | undefined, by: string, before?: GameState) {
     if (!this.game) return;
-    this.persistCampaign();
     const snapshot = redactState(this.game, { debug: this.debug });
     const prev = before ? redactState(before) : snapshot;
     const msg: UpdateMessage = { revision: this.game.revision, events: redactEvents(events, snapshot, prev), snapshot, cmdId, by };

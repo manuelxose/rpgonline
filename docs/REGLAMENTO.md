@@ -460,8 +460,8 @@ Al terminar el Interludio:
 ### 20.7 Guardado
 
 - **Qué se guarda en el punto de control:** XP, oro, clases, habilidades, equipo, reliquias, el mazo del Hueco, el registro de ganadores y la misión actual.
-- **Dónde:** el mismo que hoy, en el navegador en local o en SQLite con código de campaña.
-- **Campañas antiguas:** las guardadas con el sistema de niveles no se migran. Se avisa y se descartan.
+- **Dónde:** en el navegador. El libro se juega en local; las salas en línea juegan mazmorras sueltas hasta que el libro pase al servidor.
+- **Campañas antiguas:** las guardadas con el sistema de niveles no se migran. Se avisa y se descartan. Al abrir el juego, una partida local de esa campaña se borra con un aviso. El servidor ya no lee `aoth.sqlite`: deja el archivo intacto y avisa en el registro si existe.
 
 ## 21. Juego épico
 
@@ -504,7 +504,7 @@ Sirve para jugar una misión suelta con personajes ya avanzados.
 **Tras el Hito 03.** Ya funcionan: dados, cobertura, fatiga y *Descansar*, diagonales, atributos y pruebas, estados, *Levantarse* y *Reanimar*, y el terreno (obstáculos, foso y lava). Quedan para más adelante: Estallido con fuego amigo, puertas que abren los monstruos, el equipo por manos y armadura con intercambio, el mazo de botín con oro, y que el Hueco robe una carta al derribar a un héroe (necesita los Presagios del Hito 04). *Defender* ya no existe como acción general; la protección de Kael vive en sus cartas.
 
 **Tras el Hito 04.** Ya funcionan: grupos con común y capitán y tamaño según los héroes, activación por grupos con 2 acciones y un ataque, el Bruto como monstruo grande de 1×2, los 15 Presagios básicos con mano oculta y la IA que los juega, los heraldos con atributos y Vida por héroe, el reloj de cada misión, la derrota al final de la ronda y la retirada de la fase de entorno. Quedan para el Hito 05: valores de Acto II, reliquias, Presagios de nivel 2 y 3 y la compra entre misiones. El robo al derribar ya funciona.
-**Tras el Hito 05.** Ya funcionan: las ocho clases con su mazo, XP por héroe y del Hueco, oro del botín, mercado de dos actos con compra y reventa, Presagios de nivel 1 a 3 que el Hueco compra con su XP, reliquias de dos caras y premio del ganador, Acto II tras el Interludio y juego épico. Después se añadieron El Bosque de Ceniza Fría (I-3) los dos Interludios, La Bóveda del Relicario y La Brecha de Brasal, las dos misiones de las Calderas, Las Minas del Lingote (II-1a) y La Fundición Desatada (II-1b), El Scriptorium Sumergido (II-2a), La Procesión de los Huecos (II-2b), La Torre del Vigía (II-3a), El Puente de Raíces (II-3b) y los dos Finales, El Último Fuego y El Trono Vacío, con figuras suplentes; ver las notas en MISIONES. Queda: retirar la campaña lineal antigua (*Nueva campaña* y salas en línea). Detalle en [INFORME-HITO-05.md](INFORME-HITO-05.md).
+**Tras el Hito 05.** Ya funcionan: las ocho clases con su mazo, XP por héroe y del Hueco, oro del botín, mercado de dos actos con compra y reventa, Presagios de nivel 1 a 3 que el Hueco compra con su XP, reliquias de dos caras y premio del ganador, Acto II tras el Interludio y juego épico. Después se añadieron El Bosque de Ceniza Fría (I-3) los dos Interludios, La Bóveda del Relicario y La Brecha de Brasal, las dos misiones de las Calderas, Las Minas del Lingote (II-1a) y La Fundición Desatada (II-1b), El Scriptorium Sumergido (II-2a), La Procesión de los Huecos (II-2b), La Torre del Vigía (II-3a), El Puente de Raíces (II-3b) y los dos Finales, El Último Fuego y El Trono Vacío, con figuras suplentes; ver las notas en MISIONES. La campaña lineal antigua por niveles ya no existe (§20.7): el libro es la única campaña. Detalle en [INFORME-HITO-05.md](INFORME-HITO-05.md).
 
 ## 23. Hitos propuestos
 

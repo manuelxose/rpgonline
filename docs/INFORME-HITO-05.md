@@ -60,7 +60,7 @@ El bot gana menos en épico que en básico. El Hueco mejora más que los héroes
 ## Lo que falta y decisiones abiertas
 
 - **Seis misiones nuevas, el Interludio y el Final no tienen mazmorra jugable.** En el libro aparecen como «pendientes»: el Bosque, la Bóveda, la Brecha, las seis del Acto II y los dos Finales. Necesitan mapas, monstruos y heraldos nuevos, y su arte, según AGENTS.md, son modelos realistas hechos sobre MPFB y validados por puertas. Hace falta decidir el orden y si se hace ya ese arte.
-- **La campaña lineal antigua sigue viva.** *Nueva campaña* del menú y las salas en línea con código de campaña (SQLite) usan todavía el sistema de niveles. §20.7 pide avisar y descartar esas partidas. Hacerlo sin romper el modo en línea supone llevar el libro al servidor: es trabajo propio.
+- **Campaña lineal retirada.** Ya no existen *Nueva campaña*, el modo *Campaña* del lobby ni su código en SQLite. Tampoco la fase de campamento con subida de nivel. Las salas en línea juegan la mazmorra suelta. Las partidas guardadas de esa campaña se avisan y se descartan (§20.7). Queda pendiente llevar el libro al servidor para jugarlo en línea: es trabajo propio.
 - **Valores de Acto II.** La documentación no daba cifras. Las elegidas están en REGLAMENTO §15 y se pueden ajustar.
 - **No incluido:** el objeto *Pico de Tavia* de las Minas, que necesita su mazmorra.
 

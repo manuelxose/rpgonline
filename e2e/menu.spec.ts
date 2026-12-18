@@ -64,3 +64,17 @@ test('con movimiento reducido queda la ilustración fija', async ({ page }) => {
   await expect(page.getByTestId('new-game')).toBeVisible();
   await expect(page.locator('aoth-menu-scene')).toHaveCount(0);
 });
+
+test('una partida guardada de la campaña antigua por niveles se avisa y se descarta (§20.7)', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('aoth.localSave.v1', JSON.stringify({ mapId: 'crypt_of_ashes', campaign: { index: 1, party: {}, pending: [], history: [] } }));
+    }
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('toast')).toContainText('campaña antigua');
+  await expect(page.getByTestId('new-campaign')).toHaveCount(0);
+  await expect(page.getByTestId('continue')).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem('aoth.localSave.v1'))).toBeNull();
+});

@@ -2,8 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Client, type Room } from '@colyseus/sdk';
 import {
-  advanceCampaign, applyCommand, autoplay, canAdvanceCampaign, createEpicGame, isCampaignComplete, type EpicLevel, redactEvents, redactState,
-  retryDungeon, startCampaign, restoreClassGear, migrateState, DRAFT_MAP_ID, HERO_IDS, ROOM_NAME, DEFAULT_SERVER_PORT,
+  applyCommand, autoplay, createEpicGame, type EpicLevel, redactEvents, redactState, restoreClassGear, migrateState, DRAFT_MAP_ID, HERO_IDS, ROOM_NAME, DEFAULT_SERVER_PORT,
   type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type UpdateMessage, type WelcomeMessage,
 } from '@aoth/game-core';
 import { t, tm } from './i18n';
@@ -49,6 +48,17 @@ export class SessionService {
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private noticeSeq = 0;
 
+  constructor() {
+    // REGLAMENTO §20.7: a save of the retired linear campaign is not migrated; the player is told and it is dropped
+    try {
+      if ((JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as { campaign?: unknown } | null)?.campaign) {
+        localStorage.removeItem(SAVE_KEY);
+        this.toast(t('oldCampaignDropped'));
+      }
+      localStorage.removeItem('aoth.campaignId');
+    } catch { /* unreadable save: continueLocal drops it */ }
+  }
+
   // ------------------------------------------------------------------ common
   toast(text: string) { this.notice.set({ text, id: ++this.noticeSeq }); }
 
@@ -85,8 +95,8 @@ export class SessionService {
   }
 
   // ------------------------------------------------------------------ local mode
-  startLocal(campaign = false, seed = newSeed(), mapId?: string, epic: EpicLevel = 'basic') {
-    this.playLocal(campaign ? startCampaign({ seed, owners: LOCAL_OWNERS }) : createEpicGame(epic, { seed, owners: LOCAL_OWNERS, mapId }));
+  startLocal(seed = newSeed(), mapId?: string, epic: EpicLevel = 'basic') {
+    this.playLocal(createEpicGame(epic, { seed, owners: LOCAL_OWNERS, mapId }));
   }
 
   /** Puts a prepared game on the table (campaign-book missions bring their own party). */
@@ -102,24 +112,6 @@ export class SessionService {
   /** Seed of the local game saved in a slot, if any. */
   savedSeed(slot: string): number | null {
     try { return (JSON.parse(localStorage.getItem(slot) ?? 'null') as GameState | null)?.seed ?? null; } catch { return null; }
-  }
-
-  /** Campaign: after a victory, on to the next dungeon (online the host asks the server). */
-  nextDungeon() {
-    if (this.mode() === 'online') return this.lobbyAction({ action: 'nextDungeon' });
-    const s = this.localState;
-    if (!s || !canAdvanceCampaign(s)) return;
-    this.localState = advanceCampaign(s, newSeed());
-    this.emitLocal([], undefined);
-  }
-
-  /** Campaign defeat: the same dungeon again with the party as it entered (online: the host's restart). */
-  retryDungeon() {
-    if (this.mode() === 'online') return this.lobbyAction({ action: 'restart' });
-    const s = this.localState;
-    if (!s?.campaign) return;
-    this.localState = retryDungeon(s, newSeed());
-    this.emitLocal([], undefined);
   }
 
   continueLocal(slot = SAVE_KEY): boolean {
@@ -160,8 +152,7 @@ export class SessionService {
     const prev = before ? redactState(before) : snapshot;
     this.localSeed.set(s.seed);
     try {
-      // a campaign keeps its save between dungeons and after a defeat (it can be retried); it ends when completed
-      const finished = s.campaign ? isCampaignComplete(s) : s.phase === 'victory' || s.phase === 'defeat';
+      const finished = s.phase === 'victory' || s.phase === 'defeat';
       if (s.mapId === DRAFT_MAP_ID) { /* editor drafts are not saved: the real save stays */ }
       else if (finished) localStorage.removeItem(this.slot);
       else localStorage.setItem(this.slot, JSON.stringify(s));
@@ -231,7 +222,6 @@ export class SessionService {
     room.onMessage('lobby', (l: LobbyState) => {
       const was = this.lobby()?.status;
       this.lobby.set(l);
-      if (l.campaignId) localStorage.setItem(CAMPAIGN_KEY, l.campaignId); // offered again in the lobby after a server restart
       if (l.status === 'lobby' && was === 'playing') this.latest.set(null);
     });
     room.onMessage('update', (u: UpdateMessage) => {
@@ -271,9 +261,6 @@ export class SessionService {
     return `${location.origin}${location.pathname}?sala=${code}`;
   }
 }
-
-/** Last online campaign code this browser took part in. */
-export const CAMPAIGN_KEY = 'aoth.campaignId';
 
 function newSeed(): number { return (Math.random() * 2 ** 31) | 0; }
 

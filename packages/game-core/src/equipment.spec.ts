@@ -1,14 +1,12 @@
 import {describe,it,expect} from 'vitest';
-import {HERO_IDS,createGame,compareGear,applyCommand,abilityRange,attackDiceOf,ABILITIES,ITEMS,MAPS,restoreClassGear,startCampaign,HEROES} from './index';
+import {HERO_IDS,createGame,compareGear,applyCommand,abilityRange,attackDiceOf,ABILITIES,ITEMS,MAPS,restoreClassGear,HEROES} from './index';
 
 const state = () => createGame({seed:4,owners:Object.fromEntries(HERO_IDS.map(id=>[id,'p1']))});
 describe('Botín de campaña',()=>{
   it('lleva el equipo de cada miniatura y una provisión desde el primer turno',()=>{
-    const solo=state(), campaign=startCampaign({seed:4,owners:solo.owners});
+    const solo=state();
     for (const id of HERO_IDS) {
-      const u=solo.units[id], kit=campaign.campaign!.party[id];
-      expect(u.equipment).toEqual(kit.equipment);
-      expect(u.inventory).toEqual(kit.inventory);
+      const u=solo.units[id];
       expect(u.inventory).toEqual([id==='sylra'?'antidote':'healing_potion']);
       expect(ITEMS[u.equipment.weapon!].classSkill).toBe(HEROES[id].basic);
       for (const [slot,item] of Object.entries(u.equipment)) {
