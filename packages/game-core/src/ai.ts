@@ -1,11 +1,11 @@
 import type { Cell, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
-import { chebyshev, isWalkable } from './map';
-import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
-import { expectedAttack, expectedShields } from './dice';
-import { attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
+import { chebyshev, isWalkable, kindAt } from './map';
+import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
+import { expectedDamage } from './dice';
+import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
 import {
-  type Ctx, addStatus, areaCells, coverBetween, enemies, heal, heroes, name, pushLog, resolveAttack, summon, unitAt,
+  type Ctx, addStatus, areaCells, attackTargets, carriesEmber, enemies, foes, heal, name, neededRange, pushLog, resolveAttack, summon, tailFor, takeEmber, unitAt, walkPath,
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
@@ -27,13 +27,31 @@ interface Option {
 export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const { s, map } = ctx;
   const def = unitDef(e);
-  const targets = heroes(s).filter((h) => !h.downed);
+  const targets = foes(s);
   if (!targets.length) return;
-  const frozen = !!hasStatus(e, 'frozen');
+  const frozen = !!hasStatus(e, 'immobilized');
   const budget = frozen ? 0 : movementOf(e, s);
   const reach = computeReach(s, map, e, budget);
-  const cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach)];
+  // a large monster may only end where its body fits (§15)
+  let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c))];
+  // the Crucible's herald (MISIONES II-1b) tends it: it fights only from beside it, and goes back to it otherwise
+  const cru = map.def.mission?.crucible;
+  const pot = cru?.pourer === e.defId ? enemies(s).find((x) => x.defId === cru.defId && !x.dead) : undefined;
+  if (pot && !frozen) {
+    const near = cells.filter((c) => chebyshev(c, pot) <= 1 && kindAt(s, map, c.x, c.y) !== 'lava');
+    if (!near.length) {
+      const path = findPathAStar(s, map, e, pot, true);
+      if (path) { trace(ctx, `${name(e)} vuelve junto al Crisol.`); walkBudget(ctx, e, path, budget * 2); return; }
+    } else cells = near;
+  }
+  // the Ember (MISIONES INT-A): the thief goes for it or runs with it; everyone hunts its carrier
+  const quest = map.def.mission?.ember;
+  const carrier = quest ? targets.find(carriesEmber) : undefined;
+  if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget)) return;
   const options: Option[] = [];
+  // the ritual clock (Ábside): cultists want to stand on runes
+  const ritual = map.def.clock?.rule === 'ritual' && e.defId === 'ashen_cultist';
+  const onRune = (c: Cell) => ritual && map.terrainAt(c.x, c.y).kind === 'rune';
 
   for (const abId of def.abilities) {
     const a = ABILITIES[abId];
@@ -46,15 +64,15 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
         for (const t of targets) {
           if (chebyshev(c, t) > a.range) continue;
           if (a.los && !hasLineOfSight(s, map, c, t)) continue;
-          const cover = a.style !== 'melee' && coverBetween(s, map, c, t);
-          const exp = Math.max(0.3, expectedAttack(dice) - expectedShields(defenseDiceOf(t) + (cover ? 1 : 0)));
-          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost;
+          const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a), a.pierce ?? 0));
+          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c) + (onRune(c) ? 12 : 0);
           const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
           if (exp >= t.hp) why.push('puede rematar');
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
+          // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
+          if (t.side === 'npc') { score -= 6; why.push('carro'); }
+          if (t === carrier) { score += e.defId === quest!.thief ? 20 : 6; why.push('lleva el Ascua'); }
           if (ranged) {
-            const selfCover = coverBetween(s, map, t, c);
-            if (selfCover) { score += 3; why.push('cobertura'); }
             if (adjacentHeroes) { score -= 4; why.push('trabado'); }
             score += Math.min(chebyshev(c, t), 4) * 0.5;
           }
@@ -63,9 +81,10 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
           options.push({ score, cell: c, ability: a, target: t, why: why.join(', ') });
         }
       }
-    } else if (a.special === 'enemy_heal') {
+    } else if (a.special === 'enemy_heal' || a.special === 'sap') {
       for (const ally of enemies(s)) {
         if (ally.dead || !ally.awake || ally.id === e.id) continue;
+        if (a.special === 'sap' && ally.defId !== 'ash_root') continue;
         const missing = maxHpOf(ally) - ally.hp;
         if (missing < 2) continue;
         for (const c of cells) {
@@ -76,7 +95,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     } else if (a.targeting === 'self' && a.dice) {
       for (const c of cells) {
         const n = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1)).length;
-        if (n >= 2) options.push({ score: n * expectedAttack(dice) * 6 - 0.4 * c.cost, cell: c, ability: a, why: `${n} héroes adyacentes` });
+        if (n >= 2) options.push({ score: n * expectedDamage(dice, ['steel']) * 6 - 0.4 * c.cost - danger(c), cell: c, ability: a, why: `${n} héroes adyacentes` });
       }
     } else if (a.special === 'telegraph') {
       for (const center of targets) {
@@ -92,15 +111,54 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     }
   }
 
+  function danger(c: Cell): number {
+    const k = kindAt(s, map, c.x, c.y);
+    return k === 'pit' || k === 'lava' ? 20 : 0;
+  }
+
   options.sort((p, q) => q.score - p.score);
   const best = options[0];
   if (best) {
     trace(ctx, `${name(e)} → ${best.ability.name}${best.target ? ` sobre ${name(best.target)}` : ''} desde (${best.cell.x},${best.cell.y}) · utilidad ${best.score.toFixed(1)} [${best.why}] · ${options.length} opciones`);
     if (best.cell.x !== e.x || best.cell.y !== e.y) moveAlong(ctx, e, pathFromReach(map, reach, best.cell)!);
+    // a pit or lava on the way may have stopped or felled it
+    if (e.dead || e.x !== best.cell.x || e.y !== best.cell.y) return;
     perform(ctx, e, best);
     return;
   }
-  approach(ctx, e, targets, budget);
+  if (ritual) {
+    if (onRune(e)) { trace(ctx, `${name(e)} sostiene el rito sobre la runa.`); return; }
+    const rune = cells.find((c) => onRune(c) && !unitAt(s, c.x, c.y));
+    if (rune) { trace(ctx, `${name(e)} ocupa una runa del rito.`); moveAlong(ctx, e, pathFromReach(map, reach, rune)!); return; }
+  }
+  // no attack this activation: both actions go to moving (§15)
+  // the breach (MISIONES INT-B): with no one to strike, a monster heads for the city gate
+  if (map.def.mission?.breakout && !isBoss(e)) {
+    const path = pathToExit(s, map, e);
+    // shortcut: one move a turn toward the gate (not two) keeps the breakout at the sheet's pace; tune with playtests
+    if (path) { trace(ctx, `${name(e)} avanza hacia la puerta de la ciudad.`); walkBudget(ctx, e, path, budget); return; }
+  }
+  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * 2);
+}
+
+/** Ilvar's turn while the Ember is not in a hero's hands. Returns false to fight as usual. */
+function thiefTurn(ctx: Ctx, e: Unit, budget: number): boolean {
+  const { s, map } = ctx;
+  const orb = s.objects['ember'];
+  let moves = budget * 2;
+  if (!carriesEmber(e) && orb && chebyshev(e, orb) <= 1) { takeEmber(ctx, e); moves = budget; }
+  if (carriesEmber(e)) {
+    const best = pathToExit(s, map, e);
+    if (!best) { trace(ctx, `${name(e)} lleva el Ascua y no encuentra salida.`); return true; }
+    trace(ctx, `${name(e)} huye con el Ascua hacia la salida.`);
+    walkBudget(ctx, e, best, moves);
+    return true;
+  }
+  const path = orb && findPathAStar(s, map, e, orb, true);
+  if (!path) return false;
+  trace(ctx, `${name(e)} va a por el Ascua.`);
+  walkBudget(ctx, e, path, moves);
+  return true;
 }
 
 function trace(ctx: Ctx, text: string): void {
@@ -109,11 +167,7 @@ function trace(ctx: Ctx, text: string): void {
 }
 
 function moveAlong(ctx: Ctx, e: Unit, path: Cell[]): void {
-  if (path.length < 2) return;
-  const last = path[path.length - 1], prev = path[path.length - 2];
-  e.facing = Math.atan2(last.x - prev.x, last.y - prev.y);
-  e.x = last.x; e.y = last.y;
-  ctx.events.push({ type: 'moved', unitId: e.id, path, mode: 'walk' });
+  if (path.length >= 2) walkPath(ctx, e, path, 'walk');
 }
 
 function perform(ctx: Ctx, e: Unit, o: Option): void {
@@ -125,13 +179,13 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
     if (a.special === 'ember_curse' && !o.target.downed) addStatus(ctx, o.target, 'burning', 2);
     return;
   }
-  if (a.special === 'enemy_heal' && o.target) {
-    const healed = heal(ctx, e, o.target, 3);
+  if ((a.special === 'enemy_heal' || a.special === 'sap') && o.target) {
+    const healed = heal(ctx, e, o.target, a.special === 'sap' ? 2 : 3);
     pushLog(ctx, 'mends', { unit: ref.unit(e.defId), target: ref.unit(o.target.defId), n: healed }, 'combat');
     return;
   }
   if (a.targeting === 'self' && a.dice) {
-    for (const h of heroes(ctx.s)) if (!h.downed && chebyshev(h, e) <= (a.radius ?? 1)) resolveAttack(ctx, e, h, a);
+    attackTargets(ctx, e, foes(ctx.s).filter((h) => chebyshev(h, e) <= (a.radius ?? 1)), a);
     return;
   }
   if (a.special === 'telegraph' && o.center) {
@@ -156,14 +210,20 @@ function approach(ctx: Ctx, e: Unit, targets: Unit[], budget: number): void {
     if (score < bestScore) { bestScore = score; bestPath = path; bestT = t; }
   }
   if (!bestPath || bestPath.length < 2) { trace(ctx, `${name(e)} espera: no hay camino.`); return; }
-  // walk as far as the budget allows, ending on a free cell
+  trace(ctx, `${name(e)} avanza hacia ${name(bestT!)} (${bestPath.length - 1} casillas de distancia)`);
+  walkBudget(ctx, e, bestPath, budget);
+}
+
+/** Walks as far along `path` as the budget allows, ending on a free cell it may stand on. */
+function walkBudget(ctx: Ctx, e: Unit, path: Cell[], budget: number): void {
+  const { s, map } = ctx;
   let spent = 0, end = 0;
-  for (let i = 1; i < bestPath.length; i++) {
-    spent += cellCost(s, map, bestPath[i].x, bestPath[i].y);
+  for (let i = 1; i < path.length; i++) {
+    const c = path[i];
+    spent += cellCost(s, map, c.x, c.y) + exitCost(map, e, c.x, c.y);
     if (spent > budget) break;
-    if (!unitAt(s, bestPath[i].x, bestPath[i].y)) end = i;
+    if (!unitAt(s, c.x, c.y) && isWalkable(s, map, c.x, c.y) && (!e.tail || tailFor(s, map, e, c))) end = i;
   }
   if (end === 0) { trace(ctx, `${name(e)} bloqueado.`); return; }
-  trace(ctx, `${name(e)} avanza hacia ${name(bestT!)} (${bestPath.length - 1} casillas de distancia)`);
-  moveAlong(ctx, e, bestPath.slice(0, end + 1));
+  moveAlong(ctx, e, path.slice(0, end + 1));
 }

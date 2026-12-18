@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ASHES_BOOK as book, ITEMS, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookStep, bookUpgrades, choicesOf, destinations, missionReport, placeOf,
-  restoreBook, routesTo, sceneOf, startBook,
+  ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, destinations, missionReport, placeOf,
+  restoreBook, routesTo, sceneOf, startBook, createGame, OMENS, actOf, attackDiceOf, UNIT_DEFS,
   type BookProgress, type CampaignBook, type Condition, type Consequence, type MissionReport, type Scene, type Victor,
 } from './index';
 
@@ -15,7 +15,6 @@ const fake = (p: BookProgress, by: Victor): MissionReport => ({ seed: p.run!.see
 function read(b: CampaignBook, p: BookProgress, until: (p: BookProgress) => boolean) {
   for (let i = 0; i < 60 && !until(p); i++) {
     const choices = p.scene && !p.chosen ? choicesOf(b, p, p.scene).filter((c) => c.open) : [];
-    if (p.phase === 'camp') for (const h of p.pending) p = bookStep(b, p, { type: 'upgrade', hero: h, ability: bookUpgrades(p, h)[0].id });
     p = bookStep(b, p, choices.length ? { type: 'choose', choice: choices[0].id } : { type: 'next' });
   }
   return p;
@@ -28,7 +27,11 @@ function play(p: BookProgress, to: string, by: Victor, b = built) {
   p = bookStep(b, p, { type: 'start', seed: p.rev });
   return toMap(bookStep(b, p, { type: 'resolve', report: { ...fake(p, by), mapId: placeOf(b, to).mapId! } }), b);
 }
-const opened = (seed = 7) => toMap(startBook(book, seed));
+/** Every hero takes the first class of its pair. */
+const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) =>
+  bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => k.hero === hero)!.id }), p);
+const opened = (seed = 7) => enlist(toMap(startBook(book, seed)));
+const entrance = () => read(book, bookStep(book, opened(), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
 /** A book with a fixed road, to test one page at a time. */
 const withRoad = (stops: CampaignBook['routes'][number]['stops'], scenes: Record<string, Scene> = {}): CampaignBook =>
   ({ ...book, scenes: { ...book.scenes, ...scenes }, routes: [{ ...book.routes[0], stops }, ...book.routes.slice(1)] });
@@ -115,7 +118,7 @@ describe('campaign book: roads and decisions', () => {
 
   it('forks on a decision, keeps it for good and gates choices on what happened before', () => {
     const road = withRoad([{ scene: 'village' }]);
-    let p = bookStep(road, toMap(startBook(road, 1), road), { type: 'go', to: 'crypt' });
+    let p = bookStep(road, enlist(toMap(startBook(road, 1), road), road), { type: 'go', to: 'crypt' });
     p = bookStep(road, p, { type: 'next' });
     expect(p.scene).toBe('village_mirna');
     expect(() => bookStep(road, p, { type: 'next' })).toThrow(/decidir/);
@@ -137,13 +140,13 @@ describe('campaign book: roads and decisions', () => {
       { id: 'short', label: '', outcome: [{ text: '' }], effects: [{ type: 'shortcut', n: 1 }] },
       { id: 'hurt', label: '', outcome: [{ text: '' }], effects: [{ type: 'wound', hero: 'kael', n: 3 }, { type: 'item', item: 'antidote', hero: 'all' }, { type: 'gold', n: 50 }] },
     ]) });
-    const p = bookStep(road, toMap(startBook(road, 1), road), { type: 'go', to: 'crypt' });
+    const p = bookStep(road, enlist(toMap(startBook(road, 1), road), road), { type: 'go', to: 'crypt' });
     const pick = (choice: string) => bookStep(road, p, { type: 'choose', choice });
     expect(pick('detour').stops).toHaveLength(4);
     expect(pick('detour').drawn.filter(Boolean)).toHaveLength(3);
     expect(bookStep(road, pick('short'), { type: 'next' }).phase).toBe('mission');
     const told = withRoad([{ scene: 'a' }, { scene: 'b' }, { icon: 'road' }], { a: road.scenes.a, b: page() });
-    const q = bookStep(told, bookStep(told, toMap(startBook(told, 1), told), { type: 'go', to: 'crypt' }), { type: 'choose', choice: 'short' });
+    const q = bookStep(told, bookStep(told, enlist(toMap(startBook(told, 1), told), told), { type: 'go', to: 'crypt' }), { type: 'choose', choice: 'short' });
     expect(q.stops).toEqual([{ scene: 'a' }, { scene: 'b' }]); // a shortcut never skips a scene written for the road
     const hurt = pick('hurt');
     expect(hurt.purse.gold).toBe(50);
@@ -157,7 +160,6 @@ describe('campaign book: roads and decisions', () => {
 });
 
 describe('campaign book: missions', () => {
-  const entrance = () => read(book, bookStep(book, opened(), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
 
   it('only the dungeon in progress can resolve a mission, and only once', () => {
     const p = entrance();
@@ -180,22 +182,44 @@ describe('campaign book: missions', () => {
   });
 
   it('a dungeon that does not exist yet cannot be entered', () => {
-    const p = read(book, bookStep(book, play(opened(), 'crypt', 'hollow'), { type: 'go', to: 'i3' }), (x) => x.phase === 'mission');
+    // two Hollow wins lead to the Breach; after it, the Act II procession still has no dungeon
+    const act1 = ([['crypt', 'heroes'], ['i1', 'hollow'], ['i2', 'hollow'], ['i3', 'heroes'], ['intB', 'hollow']] as const).reduce((q, [to, by]) => play(q, to, by, book), opened());
+    const p = read(book, bookStep(book, act1, { type: 'go', to: 'ii2b' }), (x) => x.phase === 'mission');
     expect(() => bookStep(book, p, { type: 'start', seed: 1 })).toThrow(/aún no existe/);
   });
 
-  it('a victory gives an upgrade to choose at camp; a defeat goes on without it', () => {
+  it('each hero picks a class before setting out, and keeps it once the campaign is under way', () => {
+    const fresh = read(book, bookStep(book, toMap(startBook(book, 3)), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
+    expect(() => bookStep(book, fresh, { type: 'start', seed: 1 })).toThrow(/clase/);
+    expect(() => bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'arrow' })).toThrow(/no es de ese héroe/);
+    let p = bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'executioner' });
+    expect(p.party.kael).toMatchObject({ cls: 'executioner', skills: [], equipment: { weapon: 'twin_axe' } });
+    expect(p.party.kael.equipment.offhand).toBeUndefined();
+    p = bookStep(book, p, { type: 'class', hero: 'kael', cls: 'bulwark' }); // still free to change before the first mission
+    expect(p.party.kael.equipment).toEqual({ weapon: 'guard_blade', offhand: 'guard_shield' });
+    p = enlist(p);
+    p = bookStep(book, p, { type: 'start', seed: 2 });
+    expect(() => bookStep(book, p, { type: 'class', hero: 'kael', cls: 'executioner' })).toThrow(/ya no/);
+    const done = toMap(bookStep(book, p, { type: 'resolve', report: fake(p, 'hollow') }));
+    expect(() => bookStep(book, done, { type: 'class', hero: 'kael', cls: 'executioner' })).toThrow(/ya no/);
+  });
+
+  it('every mission gives 1 XP to each hero and to the Hollow, spent on class cards at camp', () => {
     const start = bookStep(book, entrance(), { type: 'start', seed: 1 });
     let p = read(book, bookStep(book, start, { type: 'resolve', report: fake(start, 'heroes') }), (x) => x.phase === 'camp');
-    expect(p.pending).toHaveLength(4);
-    expect(() => bookStep(book, p, { type: 'next' })).toThrow(/mejoras/);
-    expect(() => bookStep(book, p, { type: 'upgrade', hero: 'kael', ability: 'fireball' })).toThrow();
-    p = bookStep(book, p, { type: 'upgrade', hero: 'kael', ability: 'sword_strike' });
-    expect(p.party.kael).toMatchObject({ level: 2, upgrades: ['sword_strike'] });
-    expect(() => bookStep(book, p, { type: 'upgrade', hero: 'kael', ability: 'sword_strike' })).toThrow();
+    expect(p.xp).toEqual({ kael: 1, sylra: 1, eldric: 1, maelis: 1, hollow: 1 });
+    expect(bookLessons(p, 'kael').map((c) => [c.ability, c.affordable])).toEqual([['interception', true], ['challenge', true], ['ram', false], ['last_bastion', false]]);
+    expect(() => bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'ram' })).toThrow(/experiencia/);
+    expect(() => bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'fireball' })).toThrow();
+    p = bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'challenge' });
+    expect([p.party.kael.skills, p.xp.kael]).toEqual([['challenge'], 0]);
+    expect(() => bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'challenge' })).toThrow();
     const lost = read(book, bookStep(book, start, { type: 'resolve', report: fake(start, 'hollow') }), (x) => x.phase === 'camp');
-    expect(lost.pending).toEqual([]);
+    expect(lost.xp.hollow).toBe(1);
     expect(ids(toMap(lost))).toEqual(['i1', 'i2', 'i3']); // losing does not stop the campaign (REGLAMENTO §20.2)
+    // the bought card is in the hero's hand in the next dungeon
+    const game = bookGame(built, bookStep(built, read(built, bookStep(built, toMap(p), { type: 'go', to: 'i1' }), (x) => x.phase === 'mission'), { type: 'start', seed: 5 }), owners);
+    expect(abilitiesOf(game.units.kael)).toEqual(['protective_stance', 'sword_strike', 'shield_bash', 'challenge', 'unbreakable']);
   });
 
   it('heroes share what they carry at camp, and nothing is duplicated', () => {
@@ -267,4 +291,160 @@ describe('campaign book: saved games', () => {
   it('refuses what is not a save of this book', () => {
     for (const x of [null, 3, {}, { bookId: 'otro', results: {} }]) expect(restoreBook(book, x)).toBeNull();
   });
+});
+
+describe('classes (REGLAMENTO §19)', () => {
+  it('two per hero, with real cards and gear, and decks that cost 1 to 3 XP', () => {
+    for (const hero of Object.keys(owners)) expect(Object.values(CLASSES).filter((k) => k.hero === hero)).toHaveLength(2);
+    for (const k of Object.values(CLASSES)) {
+      for (const id of [k.basic, ...k.deck.map((d) => d.ability)]) expect(ABILITIES[id], id).toBeTruthy();
+      for (const id of k.gear) expect(ITEMS[id]?.classSkill, id).toBeTruthy();
+      expect(k.deck.every((d) => d.xp >= 1 && d.xp <= 3)).toBe(true);
+    }
+  });
+});
+
+describe('gold and market (REGLAMENTO §20.4)', () => {
+  const atShop = (loot: string[] = []) => {
+    const start = bookStep(book, entrance(), { type: 'start', seed: 1 });
+    const party = structuredClone(start.party);
+    party.sylra.inventory.push(...loot.filter((i) => i !== 'healing_potion')); // the potion was drunk in the dungeon
+    return read(book, bookStep(book, start, { type: 'resolve', report: { ...fake(start, 'heroes'), party, loot } }), (x) => x.phase === 'shop');
+  };
+
+  it('loot found turns into gold, used or not, and leaves the packs', () => {
+    const p = atShop(['iron_sword', 'healing_potion']);
+    expect(p.purse.gold).toBe(75 + 100); // and the Crypt's prize: 25 per hero
+    expect(p.party.sylra.inventory).not.toContain('iron_sword');
+  });
+
+  it('lays out one card per hero plus one from the act I deck; buying spends the common purse', () => {
+    let p = atShop(['iron_sword', 'healing_potion', 'enchanted_bow', 'arcane_ring', 'reinforced_shield']);
+    expect(p.purse.gold).toBe(375);
+    expect(p.market!.shown).toHaveLength(5);
+    expect(p.market!.shown.every((i) => ITEMS[i].market === 1)).toBe(true);
+    const cheap = p.market!.shown.find((i) => ITEMS[i].price! <= 375)!;
+    p = bookStep(book, p, { type: 'buy', item: cheap, hero: 'kael' });
+    expect([p.purse.gold, p.party.kael.inventory.includes(cheap), p.market!.shown.includes(cheap)]).toEqual([375 - ITEMS[cheap].price!, true, false]);
+    expect(() => bookStep(book, p, { type: 'buy', item: cheap, hero: 'kael' })).toThrow(/puesto/);
+    const dear = p.market!.shown.find((i) => ITEMS[i].price! > p.purse.gold);
+    if (dear) expect(() => bookStep(book, p, { type: 'buy', item: dear, hero: 'kael' })).toThrow(/oro/);
+  });
+
+  it('resale is half the price rounded down to 25, starting gear sells for 25, and items are worn at camp or market', () => {
+    let p = atShop();
+    p.party.kael.inventory.push('ward_charm');
+    p = bookStep(book, p, { type: 'equip', hero: 'kael', item: 'ward_charm' });
+    expect(p.party.kael.equipment.trinket).toBe('ward_charm');
+    p = bookStep(book, p, { type: 'sell', hero: 'kael', item: 'ward_charm' }); // 125 → 50
+    p = bookStep(book, p, { type: 'sell', hero: 'kael', item: 'guard_shield' });
+    expect(p.purse.gold).toBe(175);
+    expect(p.party.kael.equipment).toEqual({ weapon: 'guard_blade' });
+    expect(p.market!.deck).toContain('ward_charm');
+    expect(() => bookStep(book, p, { type: 'give', from: 'kael', to: 'sylra', item: 'guard_blade' })).toThrow();
+  });
+});
+
+describe("the Hollow's purchases (REGLAMENTO §16)", () => {
+  it('saves for the best card it may buy, then varies its types; level 2 and 3 need cards of their type', () => {
+    const p = startBook(book, 1);
+    p.xp.hollow = 1;
+    hollowShops(p);
+    expect(p.hollow!.omens).toEqual([]); // a level-2 universal card is open: it saves for it
+    p.xp.hollow = 5;
+    hollowShops(p);
+    expect(p.hollow!.omens).toEqual(['hour_of_ash', 'bone_storm', 'cinder_pit', 'weariness']);
+    p.xp.hollow = 3;
+    hollowShops(p);
+    expect(p.hollow!.omens.slice(4)).toEqual(['ashen_gale', 'grave_tide']); // two level-1 host cards open the level-2 one
+    p.xp.hollow = 2;
+    hollowShops(p);
+    expect(p.hollow!.omens).toHaveLength(6); // three host cards open the level-3 one: it saves for it
+    p.xp.hollow = 3;
+    hollowShops(p);
+    expect(p.hollow!.omens.slice(6)).toEqual(['iron_bones']);
+  });
+});
+
+describe('mission rewards and relics (REGLAMENTO §20.5)', () => {
+  const afterCrypt = () => play(enlist(toMap(startBook(built, 7), built), built), 'crypt', 'heroes');
+
+  it("the winner's prize: the heroes' relic goes to a pack and is never sold; the Hollow keeps its face for a herald", () => {
+    const won = play(afterCrypt(), 'i1', 'heroes');
+    const holder = Object.values(won.party).find((h) => h.inventory.includes('last_flame_hammer'))!;
+    expect(holder).toBeDefined();
+    expect(ITEMS.last_flame_hammer.relic).toBe(true);
+    const lost = play(afterCrypt(), 'i1', 'hollow');
+    expect(lost.hollow!.relics).toEqual(['anvil_chain']);
+    const forest = play(afterCrypt(), 'i3', 'hollow');
+    expect(forest.xp.hollow).toBe(3 - (forest.hollow!.omens.reduce((n, id) => n + OMENS[id]!.level!, 0))); // 1 + 1 + the prize, minus what it bought
+  });
+
+  it('a relic cannot be sold, and the herald carrying one is tougher', () => {
+    const p = { ...afterCrypt(), phase: 'shop' as const };
+    p.party.kael.inventory.push('slag_heart');
+    expect(() => bookStep(book, p, { type: 'sell', hero: 'kael', item: 'slag_heart' })).toThrow(/reliquias/);
+    const plain = createGame({ seed: 3, owners, mapId: 'drowned_forges' });
+    const carried = createGame({ seed: 3, owners, mapId: 'drowned_forges', relics: ['slag_heart'] });
+    const herald = Object.values(carried.units).find((u) => u.relic)!;
+    expect(herald.maxHp - plain.units[herald.id]!.maxHp).toBe(6);
+  });
+});
+
+describe('Act II and the save (REGLAMENTO §20.6–20.7)', () => {
+  const afterInterlude = () => ['crypt', 'i1', 'i2', 'i3', 'intA'].reduce((q, to) => play(q, to, 'heroes'), enlist(toMap(startBook(built, 7), built), built));
+  it('monsters take their second values: +2 health and a power die; heralds +4 base health', () => {
+    const one = createGame({ seed: 3, owners, mapId: 'drowned_forges' });
+    const two = createGame({ seed: 3, owners, mapId: 'drowned_forges', act: 2 });
+    const herald = Object.values(two.units).find((u) => u.defId === 'brannoc')!;
+    const common = Object.values(two.units).find((u) => u.side === 'enemy' && !u.captain && u.defId !== 'brannoc')!;
+    expect(herald.maxHp - one.units[herald.id]!.maxHp).toBe(4);
+    expect(common.maxHp - one.units[common.id]!.maxHp).toBe(2);
+    const blow = ABILITIES[UNIT_DEFS[common.defId]!.abilities[0]!]!;
+    expect(attackDiceOf(common, blow).length - attackDiceOf(one.units[common.id]!, blow).length).toBe(1);
+  });
+
+  it('after the Interlude the market offers all that is left of Act I once, then the Act II deck', () => {
+    let p = afterInterlude();
+    expect(actOf(built, p)).toBe(2);
+    expect(p.market!.closing).toBe(true);
+    expect(p.market!.shown.every((i) => ITEMS[i].market === 1)).toBe(true);
+    expect(p.market!.shown.length).toBeGreaterThan(Object.keys(p.party).length + 1);
+    p = play(p, 'ii1a', 'heroes');
+    expect(p.market!.act).toBe(2);
+    expect(p.market!.shown.every((i) => ITEMS[i].market === 2)).toBe(true);
+  });
+
+  it('the save keeps XP, gold, classes, gear, relics, the Hollow deck and the winners', () => {
+    const p = afterInterlude();
+    const back = restoreBook(built, JSON.parse(JSON.stringify(p)))!;
+    expect(back).toEqual(p);
+    expect(back.hollow).toBeDefined();
+  });
+});
+
+describe('a whole simulated campaign through both branches (Hito 05)', () => {
+  for (const by of ['heroes', 'hollow'] as const) {
+    it(`${by}: nine missions, Act II, rewards and the right finale`, () => {
+      const s = by === 'heroes' ? 'a' : 'b';
+      const route = ['crypt', 'i1', 'i2', 'i3', by === 'heroes' ? 'intA' : 'intB', `ii1${s}`, `ii2${s}`, `ii3${s}`, by === 'heroes' ? 'finA' : 'finB'];
+      const p = route.reduce((q, to) => play(q, to, by), enlist(toMap(startBook(built, 11), built), built));
+      expect(p.phase).toBe('end');
+      expect(Object.keys(p.results)).toEqual(route);
+      expect(actOf(built, p)).toBe(2);
+      const packs = Object.values(p.party).flatMap((h) => [...h.inventory, ...Object.values(h.equipment)]);
+      if (by === 'heroes') {
+        expect(packs).toEqual(expect.arrayContaining(['last_flame_hammer', 'choir_lamp', 'first_ember', 'veiled_mirror', 'watcher_eye']));
+        expect(p.hollow?.relics ?? []).toEqual([]);
+      } else {
+        expect(p.hollow!.relics).toEqual(['anvil_chain', 'seradyn_veil', 'first_ember', 'slag_heart', 'morvane_sickle']);
+        expect(packs.some((i) => ITEMS[i!]?.relic)).toBe(false);
+      }
+      // 9 XP each from the missions, plus the Hollow's prizes on its branch, part of it spent on omens
+      const spent = p.hollow!.omens.reduce((n, id) => n + OMENS[id]!.level!, 0);
+      expect(p.xp.hollow + spent).toBe(9 + (by === 'hollow' ? 2 : 0)); // I-3 and II-2b
+      expect(p.hollow!.omens.length).toBeGreaterThan(2);
+      expect(Object.keys(p.party).every((h) => p.xp[h] === 9)).toBe(true);
+    });
+  }
 });

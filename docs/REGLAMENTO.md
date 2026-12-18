@@ -1,6 +1,6 @@
 # Reglamento — Ashes of the Hollow
 
-**Estado:** diseño objetivo, todavía no implementado. Lo que hoy funciona está en [GDD.md](GDD.md). Este documento dice adónde va el juego. Los huecos entre uno y otro, y los hitos que los cubren, están al final (§22 y §23).
+**Estado:** el núcleo de reglas (§5–§9, §11 y §14) funciona desde el Hito 03, y el Hueco (§3, §15–§17) desde el Hito 04; lo que entró y lo que quedó fuera está en [INFORME-HITO-03.md](INFORME-HITO-03.md) y [INFORME-HITO-04.md](INFORME-HITO-04.md). El resto sigue siendo diseño objetivo, y lo que hoy funciona fuera del núcleo está en [GDD.md](GDD.md). Este documento dice adónde va el juego. Los huecos entre uno y otro, y los hitos que los cubren, están al final (§22 y §23).
 
 ## 0. Origen y límites
 
@@ -47,7 +47,7 @@ Cada héroe tiene:
 - **Heroica:** un efecto potente, **una vez por tramo**. Hoy se usa una vez por mazmorra.
 - **Arquetipo:** decide qué dos clases puede elegir (§19).
 
-Valores propuestos. Son provisionales y se ajustarán con `pnpm simulate` en el Hito 03.
+Estos valores son los del juego desde el Hito 03. Las capacidades de la última columna todavía no están implementadas.
 
 | Héroe | Arquetipo | Vel | Vida | Aliento | Defensa | Fue / Sab / Vol / Ins | Capacidad |
 |---|---|---|---|---|---|---|---|
@@ -145,7 +145,7 @@ Seis dados de seis caras sustituyen a los cinco actuales: se retira el azur, y e
 | **Acero** | Defensa (media) | — · — · ▲ · ▲ · 2▲ · 2▲ | 1,00 ▲ |
 | **Obsidiana** | Defensa (pesada) | — · ▲ · 2▲ · 2▲ · 2▲ · 3▲ | 1,67 ▲ |
 
-Las caras son provisionales. Se ajustarán con el simulador antes de cerrar el Hito 03. El panel *Cómo jugar* seguirá calculando la tabla a partir de los datos.
+El simulador no pidió cambiar ninguna cara, así que el Hito 03 las deja como están. El balance se ajustó con la defensa y la vida de los monstruos (ver el informe). El panel *Cómo jugar* calcula la tabla a partir de los datos.
 
 ### 7.2 Secuencia de un ataque
 
@@ -219,7 +219,7 @@ Una figura no puede tener dos veces el mismo estado.
   |---|---|---|---|---|---|
   | Éxito | 17 % | 44 % | 72 % | 94 % | 100 % |
 
-  Con 5, la prueba no se puede fallar. Si eso resulta demasiado, el Hito 03 limita los atributos a 4 o añade una cara de 3▲ al Acero.
+  Con 5, la prueba no se puede fallar. De momento solo Eldric tiene un 5 (Sabiduría), y ningún estado se quita con Sabiduría, así que se deja así.
 - **Quién hace pruebas:**
   - los **heraldos** tienen atributos y hacen pruebas como los héroes;
   - los monstruos normales y los familiares fallan siempre.
@@ -290,7 +290,7 @@ Sustituye a las ranuras actuales (`weapon`, `offhand` y `trinket`).
 - **Comunes y capitanes:** cada tipo tiene dos versiones. El capitán se distingue en el tablero con un aro y brasas rojas.
 - **Activación:** cada monstruo hace **2 acciones** (mover, atacar, acción propia, puerta, especial), con **un solo ataque** como máximo. Una acción propia que ataca cuenta como ese ataque.
 - **Tamaño del grupo:** depende del número de héroes y va en los datos del monstruo, `group: { 2: [comunes, capitanes], 3: [...], 4: [...] }`.
-- **Acto I y Acto II:** cada monstruo tiene dos fichas de valores. Desde el Acto II se usa la segunda.
+- **Acto I y Acto II:** cada monstruo tiene dos fichas de valores. Desde el Acto II se usa la segunda: los monstruos tienen 2 de Vida más y 1 dado de poder más en sus ataques (ámbar a distancia, carmesí el resto); los heraldos, 4 de Vida base más y también 1 dado de poder más.
 - **Monstruos grandes:** ocupan varias casillas.
   - Mueven como si ocuparan solo una (a elección del Hueco) y al terminar se recolocan con cualquier orientación que quepa.
   - Solo cuenta como «entrada» la casilla final.
@@ -376,7 +376,22 @@ Las habilidades son cartas:
 | Maelis | **Custodia** | Curación y escudos. | Maza ligera (1 mano, Carmesí) y relicario (abalorio) | *Luz sanadora* |
 | Maelis | **Penitente** | Daño sagrado y bendición. | Martillo votivo (2 manos, Carmesí + Carmesí) | *Golpe sagrado* |
 
-Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *Bola de fuego* para el Piromante, *Teletransporte* para el Criomante y *Doble disparo* para la Saeta. Las cartas restantes de cada mazo se escriben en el Hito 05.
+Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *Bola de fuego* para el Piromante, *Teletransporte* para el Criomante y *Doble disparo* para la Saeta.
+
+**Mazos (Hito 05).** Cada clase tiene 4 cartas que se compran en el campamento: dos de 1 XP, una de 2 y una de 3. En la mazmorra, el héroe juega su básica, la carta de cada objeto de clase que lleve equipado, las que haya comprado y su heroica.
+
+| Clase | 1 XP | 1 XP | 2 XP | 3 XP |
+|---|---|---|---|---|
+| Baluarte | *Intercepción* | *Desafío* | *Embestida* | *Último bastión* |
+| Verdugo | *Hacha giratoria* | *Golpe desgarrador* | *Golpe del verdugo* | *Golpe demoledor* |
+| Saeta | *Doble disparo* | *Flecha clavadora* | *Disparo perforante* | *Andanada* |
+| Rastreadora | *Retirada ágil* | *Hoja envenenada* | *Cuchillos arrojadizos* | *Golpe en la sombra* |
+| Piromante | *Bola de fuego* | *Prender* | *Infierno* | *Pira* |
+| Criomante | *Teletransporte* | *Esquirla de hielo* | *Prisión glacial* | *Ventisca* |
+| Custodia | *Escudo divino* | *Purificación* | *Plegaria reparadora* | *Égida radiante* |
+| Penitente | *Bendición* | *Juicio* | *Fuego sagrado* | *Martillo del mártir* |
+
+La clase se elige en la entrada de la primera mazmorra y se puede cambiar hasta que se resuelve la primera misión.
 
 ## 20. Campaña
 
@@ -486,6 +501,11 @@ Sirve para jugar una misión suelta con personajes ya avanzados.
 | Estructura de campaña | 3 mazmorras lineales y reintento | 9 misiones, ramas, actos, Interludio, Final y viaje | 05 |
 | Juego épico | No existe | Niveles de poder | 05 |
 
+**Tras el Hito 03.** Ya funcionan: dados, cobertura, fatiga y *Descansar*, diagonales, atributos y pruebas, estados, *Levantarse* y *Reanimar*, y el terreno (obstáculos, foso y lava). Quedan para más adelante: Estallido con fuego amigo, puertas que abren los monstruos, el equipo por manos y armadura con intercambio, el mazo de botín con oro, y que el Hueco robe una carta al derribar a un héroe (necesita los Presagios del Hito 04). *Defender* ya no existe como acción general; la protección de Kael vive en sus cartas.
+
+**Tras el Hito 04.** Ya funcionan: grupos con común y capitán y tamaño según los héroes, activación por grupos con 2 acciones y un ataque, el Bruto como monstruo grande de 1×2, los 15 Presagios básicos con mano oculta y la IA que los juega, los heraldos con atributos y Vida por héroe, el reloj de cada misión, la derrota al final de la ronda y la retirada de la fase de entorno. Quedan para el Hito 05: valores de Acto II, reliquias, Presagios de nivel 2 y 3 y la compra entre misiones. El robo al derribar ya funciona.
+**Tras el Hito 05.** Ya funcionan: las ocho clases con su mazo, XP por héroe y del Hueco, oro del botín, mercado de dos actos con compra y reventa, Presagios de nivel 1 a 3 que el Hueco compra con su XP, reliquias de dos caras y premio del ganador, Acto II tras el Interludio y juego épico. Después se añadieron El Bosque de Ceniza Fría (I-3) los dos Interludios, La Bóveda del Relicario y La Brecha de Brasal, y La Fundición Desatada (II-1b), con figuras suplentes; ver las notas en MISIONES. Quedan: las mazmorras de las otras cinco misiones del Acto II y de los Finales, y retirar la campaña lineal antigua (*Nueva campaña* y salas en línea). Detalle en [INFORME-HITO-05.md](INFORME-HITO-05.md).
+
 ## 23. Hitos propuestos
 
 ### Hito 03 — Núcleo de reglas
@@ -540,5 +560,5 @@ Sirve para jugar una misión suelta con personajes ya avanzados.
 - **Contenido.** Los mapas, los personajes y el arte de las misiones ya están diseñados en [MISIONES.md](MISIONES.md); falta pasarlos a datos. Siguen pendientes unas 120 cartas: habilidades, botín, mercado, Presagios, reliquias y eventos.
 - **Balance.** El sistema de dados cambia por completo y el simulador es la única medida hasta que haya pruebas con personas.
 - **Guardados.** Las campañas guardadas con el sistema actual dejan de valer (§20.7).
-- **Pruebas E2E.** Dependen de la secuencia de comandos actual y habrá que reescribir parte de ellas en el Hito 03.
+- **Derrota.** Resuelto en el Hito 04: el reloj de cada misión y los Presagios devuelven la derrota (ver el informe).
 - **Propiedad intelectual.** Al escribir las cartas del Hito 05 hay que respetar §0. Se adapta la mecánica, nunca el texto ni los nombres.

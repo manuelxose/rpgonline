@@ -1,7 +1,7 @@
-import {test, expect} from '@playwright/test';
-import {idle, view} from './helpers';
+import { expect } from '@playwright/test';
+import {idle, view, test } from './helpers';
 
-test('la bandeja WebGL respeta las treinta caras y no modifica la partida', async ({page}) => {
+test('la bandeja WebGL respeta las treinta y seis caras y no modifica la partida', async ({page}) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
@@ -13,7 +13,7 @@ test('la bandeja WebGL respeta las treinta caras y no modifica la partida', asyn
     const tray = game.tray;
     const faces = [];
     for (let face = 0; face < 6; face++) {
-      const dice = ['crimson','ivory','azure','steel','amber'].map(die => ({die, face}));
+      const dice = ['ivory','crimson','amber','ash','steel','obsidian'].map(die => ({die, face}));
       await tray.roll([{rolls:dice.slice(0,3),group:'attack'},{rolls:dice.slice(3),group:'defense'}], 0);
       for (const mesh of tray.dice) {
         mesh.updateMatrix();
@@ -25,7 +25,7 @@ test('la bandeja WebGL respeta las treinta caras y no modifica la partida', asyn
     }
     return faces;
   });
-  expect(visible).toEqual(Array(30).fill(true));
+  expect(visible).toEqual(Array(36).fill(true));
   expect((await view(page))!.revision).toBe(revision);
   expect(errors).toEqual([]);
 });

@@ -9,3 +9,8 @@ apps/game-server/data/
 art/campaign/source/
 art/narration/demo/
 *.blend1
+art/library/materials/**/*.jpg
+art/library/materials/**/*.png
+
+# Maestros de Blender: se regeneran con art/scripts/kael_*.py (ver docs/art/kael/ESTADO.md)
+art/blender/**/*.blend

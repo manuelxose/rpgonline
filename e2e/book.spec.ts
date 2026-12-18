@@ -1,6 +1,7 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { BookProgress } from '../packages/game-core/src/index';
-import { fastSettings, idle, playUntilOver, view } from './helpers';
+import { ITEMS } from '../packages/game-core/src/content/items';
+import { fastSettings, idle, playUntilOver, view, test } from './helpers';
 
 const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
 const pages = (p: Page) => p.locator('.pages');
@@ -29,13 +30,20 @@ async function readUntil(p: Page, done: (b: BookProgress) => boolean, prefer: Re
     const options = [
       here.getByTestId('tell-all'),
       want ? here.getByTestId(`choose-${want}`) : here.locator('[data-testid^=choose-]:enabled'),
-      here.locator('[data-testid^=upgrade-]'),
       here.getByTestId('book-next'),
     ];
     for (const o of options) if (await o.count()) { await o.first().click({ timeout: 1500 }).catch(() => {}); break; } // the page may be turning
     await p.waitForTimeout(120);
   }
   throw new Error(`atascado en ${JSON.stringify(await prog(p)).slice(0, 300)}`);
+}
+/** At the entrance of the first dungeon every hero picks a class (REGLAMENTO §19): the first of each pair. */
+async function enlist(p: Page) {
+  await pages(p).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  for (const [hero, cls] of [['kael', 'bulwark'], ['sylra', 'arrow'], ['eldric', 'pyromancer'], ['maelis', 'warden']]) {
+    await pages(p).getByTestId(`class-${hero}-${cls}`).click();
+    await expect.poll(async () => (await prog(p)).party[hero]?.cls).toBe(cls);
+  }
 }
 async function travel(p: Page, to: string) {
   await pages(p).getByTestId(`go-${to}`).click();
@@ -52,6 +60,7 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
 
   // the same page is waiting after a reload
   const before = await prog(page);
@@ -71,6 +80,7 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   await expect(page.locator('.desktop')).toBeVisible();
   expect((await prog(page)).results).toEqual({});
   expect((await prog(page)).run).toEqual(run);
+  await expect(page.getByTestId('book-open').or(pages(page)).first()).toBeVisible(); // the book is still coming back
   if (await page.getByTestId('book-open').isVisible()) await page.getByTestId('book-open').click();
   await pages(page).getByTestId('book-play').click();
 
@@ -96,12 +106,12 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   expect((await prog(page)).results).toEqual(after.results);
   const next = await readUntil(page, (b) => b.phase === 'map');
   await expect(pages(page).getByTestId('go-i1')).toBeVisible();
-  if (state.phase === 'victory') expect(Object.values(next.party).every((h) => h!.level === 2 && h!.upgrades.length === 1)).toBe(true);
+  expect(Object.values(next.xp)).toEqual([1, 1, 1, 1, 1]); // every hero and the Hollow, whoever won
   expect(errors).toEqual([]);
 });
 
 // SIMULATED: the crypt's result is written by `simulate` (development only) to reach Act I quickly.
-test('decisiones, consulta del diario y mazmorra pendiente (resultado de la cripta simulado)', async ({ page }) => {
+test('decisiones, consulta del diario y retirada ante el Bosque (resultado de la cripta simulado)', async ({ page }) => {
   test.setTimeout(6 * 60_000);
   await fastSettings(page);
   await seeded(page);
@@ -111,11 +121,12 @@ test('decisiones, consulta del diario y mazmorra pendiente (resultado de la crip
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
   await page.evaluate(() => (window as any).__aothBook.simulate('heroes'));
   await page.getByTestId('mark-now').click();
   await readUntil(page, (b) => b.phase === 'shop', { night_watch: 'sylra' });
-  await expect(pages(page).getByText('Todavía no se puede comprar ni vender', { exact: false })).toBeVisible();
-  await page.getByTestId('market-closed').or(pages(page).getByTestId('book-next')).first().click();
+  await expect(pages(page).getByTestId('gold')).toBeVisible();
+  await pages(page).getByTestId('book-next').first().click();
   await readUntil(page, (b) => b.phase === 'map');
 
   // Sylra's watch found the short way: two routes to the forges, one of them new
@@ -144,13 +155,64 @@ test('decisiones, consulta del diario y mazmorra pendiente (resultado de la crip
   expect(await prog(page)).toEqual(decided);
   await expect(pages(page).getByTestId('choose-well')).toHaveCount(0);
 
-  // the forest has no dungeon yet: it says so and offers no way to win it
+  // the forest has its dungeon now: it can be entered, or left for later
   await readUntil(page, (b) => b.phase === 'mission');
-  await expect(pages(page).getByTestId('dungeon-pending')).toBeVisible();
-  await expect(pages(page).getByTestId('book-play')).toHaveCount(0);
+  await expect(pages(page).getByTestId('book-play')).toBeVisible();
+  await expect(pages(page).getByTestId('dungeon-pending')).toHaveCount(0);
   await pages(page).getByTestId('retreat').click();
   await expect.poll(async () => (await prog(page)).phase).toBe('map');
   expect((await prog(page)).results).toEqual({ crypt: 'heroes' });
+  expect(errors).toEqual([]);
+});
+
+// SIMULATED: the crypt's result (with two loot cards) is written by `simulate`; the campaign phase is played with real clicks.
+test('fase de campaña: carta de clase, compra, reventa y elección de misión', async ({ page }) => {
+  test.setTimeout(6 * 60_000);
+  await fastSettings(page);
+  await seeded(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'crypt');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
+  await page.evaluate(() => (window as any).__aothBook.simulate('heroes', ['iron_sword', 'enchanted_bow']));
+  await page.getByTestId('mark-now').click();
+  await readUntil(page, (b) => b.phase === 'camp', { night_watch: 'sylra' });
+
+  // camp: every hero earned 1 XP; Kael buys a card of his class
+  // a page that has just turned ignores clicks for a moment: retry until the step lands
+  await expect(async () => {
+    if ((await prog(page)).party.kael.skills?.length === 0) await pages(page).getByTestId('learn-kael-interception').click({ timeout: 1000 });
+    expect((await prog(page)).party.kael.skills).toEqual(['interception']);
+  }).toPass({ timeout: 15_000 });
+  await expect(pages(page).getByTestId('learn-kael-challenge')).toBeDisabled(); // no XP left
+  await readUntil(page, (b) => b.phase === 'shop', { night_watch: 'sylra' });
+
+  // market: the loot became 125 gold, plus the Crypt's prize of 25 per hero; buy the cheapest card laid out, then resell Kael's shield
+  let b = await prog(page);
+  expect(b.purse.gold).toBe(225);
+  const ware = [...b.market!.shown].sort((x, y) => ITEMS[x].price! - ITEMS[y].price!)[0];
+  await expect(async () => {
+    if ((await prog(page)).purse.gold === 225) {
+      if (!(await pages(page).getByTestId('buy-sylra').count())) await pages(page).getByTestId(`ware-${ware}`).click({ timeout: 1000 });
+      await pages(page).getByTestId('buy-sylra').click({ timeout: 1000 });
+    }
+    expect((await prog(page)).market!.shown).not.toContain(ware);
+  }).toPass({ timeout: 15_000 });
+  expect((await prog(page)).party.sylra.inventory.filter((i) => i === ware)).toHaveLength(b.party.sylra.inventory.filter((i) => i === ware).length + 1);
+  expect((await prog(page)).purse.gold).toBe(225 - ITEMS[ware].price!);
+  await pages(page).getByTestId('worn-kael-guard_shield').click();
+  await pages(page).getByTestId('sell-kael').click();
+  await expect.poll(async () => (await prog(page)).purse.gold).toBe(250 - ITEMS[ware].price!);
+  expect((await prog(page)).party.kael.equipment.offhand).toBeUndefined();
+
+  // next mission: the party chooses the Forges
+  await pages(page).getByTestId('book-next').click();
+  await readUntil(page, (x) => x.phase === 'map');
+  await travel(page, 'i1');
+  await expect.poll(async () => (await prog(page)).target).toBe('i1');
   expect(errors).toEqual([]);
 });
 
@@ -170,13 +232,15 @@ test('la mazmorra del libro no toca la partida local, y abandonarla pide confirm
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
   await page.evaluate(() => localStorage.setItem('aoth.localSave.v1', 'otra partida'));
   await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
   await pages(page).getByTestId('book-play').click();
   await idle(page);
   await page.getByTestId('game-menu').click();
   await page.getByTestId('leave-game').click();
-  await page.getByTestId('book-open').click({ timeout: 5000 }).catch(() => {}); // the cover may render a moment after leaving
+  await expect(page.getByTestId('book-open').or(pages(page)).first()).toBeVisible(); // the book is still coming back
+  if (await page.getByTestId('book-open').isVisible()) await page.getByTestId('book-open').click();
   const slots = () => page.evaluate(() => [localStorage.getItem('aoth.localSave.v1'), !!localStorage.getItem('aoth.bookRun.v1')]);
   expect(await slots()).toEqual(['otra partida', true]);
   await pages(page).getByTestId('retreat').click();

@@ -18,8 +18,11 @@ export function redactState(state: GameState, opts: { debug?: boolean } = {}): G
     if (o.kind === 'trap' && !o.detected) delete s.objects[o.id];
     else if (o.kind === 'trapped_chest' && !o.detected) { o.kind = 'chest'; delete o.detected; }
     if ((o.kind === 'chest' || o.kind === 'trapped_chest' || o.kind === 'sarcophagus') && o.loot) o.loot = [];
+    if (o.kind === 'fissure') delete o.attribute; // the attribute that closes it is secret (MISIONES INT-B)
   }
   if (!opts.debug) s.aiTrace = [];
+  // the Hollow's hand and the order of its deck stay secret (§16); only the hand size is public
+  if (s.hollow && !opts.debug) s.hollow = { deck: [], hand: [], discard: s.hollow.discard, usedOn: s.hollow.usedOn, handCount: s.hollow.hand.length };
   return s;
 }
 
@@ -33,6 +36,7 @@ export function redactEvents(events: GameEvent[], visibleAfter: GameState, visib
       case 'attack': return known(e.attackerId) || known(e.targetId);
       case 'status': case 'damage': return known(e.targetId);
       case 'heal': return known(e.targetId);
+      case 'omen': return !e.targetId || known(e.targetId);
       default: return true;
     }
   });

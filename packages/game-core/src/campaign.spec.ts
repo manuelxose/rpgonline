@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES, CAMPAIGN_MAPS, HERO_IDS, advanceCampaign, applyCommand, attackDiceOf, autoplay, canAdvanceCampaign,
-  cooldownOf, isCampaignComplete, maxHpOf, resumeCampaign, retryDungeon, startCampaign, type GameCommand, type GameState,
+  fatigueCostOf, isCampaignComplete, maxHpOf, resumeCampaign, retryDungeon, startCampaign, type GameCommand, type GameState,
 } from './index';
 
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'p1']));
@@ -19,7 +19,7 @@ describe('campaign', () => {
     expect(s.mapId).toBe('crypt_of_ashes');
     expect(s.campaign!.index).toBe(0);
     expect(s.units.kael.level).toBe(1);
-    expect(s.units.kael.maxHp).toBe(16);
+    expect(s.units.kael.maxHp).toBe(14);
   });
 
   it('only a victory advances; the party levels up, keeps its gear and camps in the next dungeon', () => {
@@ -56,11 +56,11 @@ describe('campaign', () => {
     s = ok(s, { type: 'upgrade', heroId: 'sylra', abilityId: 'precise_shot' }, 'p2');
     expect(s.phase).toBe('heroes');
     expect(s.campaign!.pending).toEqual([]);
-    // effects: one more die on dice abilities, one round less on the others
+    // effects: one more die on dice abilities, one less fatigue on the others
     expect(attackDiceOf(s.units.kael, ABILITIES.sword_strike)).toHaveLength(4);
-    expect(attackDiceOf(s.units.maelis, ABILITIES.healing_light)).toHaveLength(3);
-    expect(cooldownOf(s.units.eldric, ABILITIES.teleport)).toBe(1);
-    expect(cooldownOf(s.units.eldric, ABILITIES.fireball)).toBe(2);
+    expect(attackDiceOf(s.units.maelis, ABILITIES.healing_light)).toHaveLength(2);
+    expect(fatigueCostOf(s.units.eldric, ABILITIES.teleport)).toBe(0);
+    expect(fatigueCostOf(s.units.eldric, ABILITIES.fireball)).toBe(1);
     // the party now stored is what a retry restores
     expect(s.campaign!.party.kael.upgrades).toEqual(['sword_strike']);
   });

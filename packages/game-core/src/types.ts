@@ -2,25 +2,28 @@ import type { Msg } from './i18n';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
 
-export type Side = 'hero' | 'enemy';
+/** 'npc': a mission figure on the heroes' side that no player moves, such as an escorted cart (MISIONES §5.3). */
+export type Side = 'hero' | 'enemy' | 'npc';
 /** 'camp' only exists in campaigns, between dungeons: heroes pick their level-up upgrade. */
-export type Phase = 'camp' | 'heroes' | 'enemies' | 'environment' | 'victory' | 'defeat';
+export type Phase = 'camp' | 'heroes' | 'enemies' | 'victory' | 'defeat';
 
 export interface Cell { x: number; y: number }
 
-export type DieType = 'crimson' | 'amber' | 'azure' | 'steel' | 'ivory';
-export type DieSymbol = 'damage' | 'crit' | 'shield' | 'accuracy' | 'magic' | 'heal' | 'miss';
+/** Ivory: the attack die every attack rolls. Crimson/amber: power. Ash/steel/obsidian: light/medium/heavy defence. */
+export type DieType = 'ivory' | 'crimson' | 'amber' | 'ash' | 'steel' | 'obsidian';
+/** damage ♥ · ember ✦ · range (number) · shield ▲ · miss ✕ */
+export type DieSymbol = 'damage' | 'ember' | 'range' | 'shield' | 'miss';
 
 /** One face of a die: symbol counts. */
 export interface DieFace { symbols: Partial<Record<DieSymbol, number>> }
 
 export interface DieRoll { die: DieType; face: number }
 
-export type StatusId = 'burning' | 'frozen' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
+export type StatusId = 'burning' | 'immobilized' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
 
 export interface StatusEffect {
   id: StatusId;
-  /** Rounds remaining; decremented at round resolution, removed at 0. */
+  /** Timed statuses (shielded, taunting): rounds remaining, decremented at round resolution. Others end by tests or on their own turn. */
   rounds: number;
   /** Magnitude (shield points for 'shielded'). */
   value?: number;
@@ -44,24 +47,46 @@ export interface Unit {
   downed: boolean;
   dead: boolean;
   statuses: StatusEffect[];
+  /** Enemy ability recharges (heroes pay fatigue instead). */
   cooldowns: Record<string, number>;
+  /** Heroes: fatigue suffered, never above their Aliento. */
+  fatigue: number;
   equipment: Partial<Record<EquipSlot, string>>;
   inventory: string[];
   heroicUsed: boolean;
   /** Enemies: whether they have been discovered/awakened. */
   awake: boolean;
+  /** Group leader (§15): +2 health and a stronger first defence die. */
+  captain?: boolean;
+  /** Heralds: health added for the party size (§17). */
+  bonusHp?: number;
+  /** Heralds: relic of the Hollow carried this mission (REGLAMENTO §20.5). */
+  relic?: string;
+  /** Left the board through the city gate (INT-B): gone, not killed. */
+  escaped?: boolean;
+  /** Monsters in Act II: second values (REGLAMENTO §20.6). */
+  act?: 2;
+  /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
+  tail?: Cell;
+  /** Speed lent by an omen for this activation only. */
+  surge?: number;
   facing: number; // radians around Y, presentation hint only
   /** Abilities already used during the current activation (prevents repeats). */
   usedThisActivation: string[];
   /** Campaign heroes: level (1 = base) and the ability ids chosen at each level-up (repeats allowed). */
   level?: number;
   upgrades?: string[];
+  /** Campaign class (REGLAMENTO §19) and the cards bought for it with XP. */
+  cls?: string;
+  skills?: string[];
 }
 
 /** What a hero carries from one campaign dungeon to the next. */
 export interface HeroProgress {
   level: number;
   upgrades: string[];
+  cls?: string;
+  skills?: string[];
   equipment: Partial<Record<EquipSlot, string>>;
   inventory: string[];
 }
@@ -79,7 +104,13 @@ export interface CampaignState {
 
 export type ObjectKind =
   | 'door' | 'gate' | 'chest' | 'trapped_chest' | 'barrel' | 'shrine' | 'lever'
-  | 'seal' | 'sarcophagus' | 'loot' | 'trap';
+  | 'seal' | 'sarcophagus' | 'loot' | 'trap'
+  /** The Ember of INT-A, lying on the floor until someone takes it. */
+  | 'ember'
+  /** A rift of INT-B: brings monsters in while open, closed by passing the test of its secret attribute. */
+  | 'fissure'
+  /** Undergrowth a mission grows during play: blocks movement and sight like rubble. */
+  | 'bramble';
 
 export interface MapObject {
   id: string;
@@ -93,7 +124,13 @@ export interface MapObject {
   /** For traps / trapped chests: has the party detected it? */
   detected?: boolean;
   rotation?: 0 | 1;
+  /** Fissures (INT-B): the secret attribute that closes it, those already ruled out and the monster it brings in. */
+  attribute?: FissureAttribute;
+  ruledOut?: FissureAttribute[];
+  spawns?: string;
 }
+
+export type FissureAttribute = 'strength' | 'knowledge' | 'instinct';
 
 export interface HeroStats {
   damageDealt: number;
@@ -131,15 +168,34 @@ export interface GameState {
   /** heroId -> playerId */
   owners: Record<string, string>;
   objective: { id: string; progress: number; total: number };
+  /** The Hollow's clock: reaching the limit wins the mission for the Hollow (MISIONES §1). */
+  clock?: { progress: number; limit: number };
+  /** The Hollow's omen deck and hidden hand (§16); redacted snapshots carry only `handCount`. */
+  hollow?: { deck: string[]; hand: string[]; discard: string[]; usedOn: string[]; handCount?: number };
   flags: Record<string, boolean | number>;
+  /** Monsters that broke out through the city gate (INT-B). */
+  escaped?: number;
+  /** Lava that came after the map was drawn (MISIONES II-1b), by "x,y": the last round it lasts, or 0 for good. */
+  lava?: Record<string, number>;
+  /** Burning cells a Living Slag leaves behind until its next activation (MISIONES §5.1). */
+  trails?: { x: number; y: number; by: string }[];
   telegraphs: Telegraph[];
   stats: Record<string, HeroStats>;
   enemiesKilled: number;
+  /** Loot cards found in this dungeon, worth gold at the end of a campaign mission (REGLAMENTO §20.4.1). */
+  found?: string[];
+  /** Missions in several sections: the first section's map, which names the mission (MISIONES §6). */
+  firstMapId?: string;
+  /** Campaign setup kept for the next section: Act II and the herald relics not yet handed out. */
+  act?: 2;
+  relics?: string[];
   log: LogEntry[];
   /** Last AI decision explanations (debug panel). */
   aiTrace: string[];
   /** Present only in campaign games. */
   campaign?: CampaignState;
+  /** Quick games at an epic level (REGLAMENTO §21), so a restart keeps it. */
+  epic?: 'advanced' | 'expert';
 }
 
 // ---------------------------------------------------------------- commands
@@ -150,18 +206,19 @@ export type GameCommand =
   | { type: 'activate'; heroId: string }
   | { type: 'move'; heroId: string; to: Cell }
   | { type: 'ability'; heroId: string; abilityId: string; target: Target }
-  | { type: 'interact'; heroId: string; objectId: string }
+  | { type: 'interact'; heroId: string; objectId: string; attribute?: FissureAttribute }
   | { type: 'useItem'; heroId: string; itemId: string; targetId?: string }
   | { type: 'equip'; heroId: string; itemId: string }
   | { type: 'unequip'; heroId: string; slot: EquipSlot }
   | { type: 'revive'; heroId: string; targetId: string }
-  | { type: 'defend'; heroId: string }
+  | { type: 'rest'; heroId: string }
+  | { type: 'stand'; heroId: string }
   | { type: 'search'; heroId: string }
   | { type: 'endActivation'; heroId: string }
   | { type: 'endRound' }
   | { type: 'upgrade'; heroId: string; abilityId: string }
   // development-only commands (rejected unless debug is enabled)
-  | { type: 'debug'; op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' };
+  | { type: 'debug'; op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear' };
 
 export interface CommandEnvelope {
   /** Unique id generated by the client; duplicates are ignored. */
@@ -174,13 +231,19 @@ export interface CommandEnvelope {
 export interface AttackBreakdown {
   attackDice: DieRoll[];
   defenseDice: DieRoll[];
+  /** ♥ rolled, plus ember bonuses. */
   attack: number;
+  /** ▲ rolled by the defender. */
   defense: number;
   pierce: number;
-  crit: boolean;
+  embers: number;
+  /** Range rolled, and range the distance asked for (0 for melee). */
+  range: number;
+  needRange: number;
+  /** A ✕ or too little range: no damage at all. */
+  miss: boolean;
   shieldAbsorbed: number;
   damage: number;
-  cover: boolean;
 }
 
 export type GameEvent =
@@ -203,6 +266,11 @@ export type GameEvent =
   | { type: 'bossIntro'; unitId: string }
   | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' }
   | { type: 'objective'; id: string; progress: number; total: number }
+  | { type: 'section'; mapId: string }
+  /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */
+  | { type: 'lava' }
+  | { type: 'clock'; progress: number; limit: number }
+  | { type: 'omen'; omenId: string; targetId?: string }
   | { type: 'itemUsed'; heroId: string; itemId: string; targetId: string }
   | { type: 'equipment'; heroId: string }
   | { type: 'upgrade'; heroId: string; abilityId: string }

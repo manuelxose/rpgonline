@@ -27,7 +27,7 @@ import { ABILITY_ICON, IconComponent } from './icon';
       <li [title]="t('sheetHealth')" class="hp"><span class="ico"><aoth-icon name="heart" [size]="15" /></span><b>{{ h.maxHp }}</b><i>{{ t('sheetHealth') }}</i></li>
       <li [title]="t('sheetActions')"><span class="ico"><aoth-icon name="hourglass" [size]="15" /></span><b>{{ h.ap }}</b><i>{{ t('sheetActions') }}</i></li>
       <li [title]="t('sheetDefense')" class="def"><span class="ico"><aoth-icon name="shield" [size]="15" /></span>
-        <span class="dice">@for (d of defDice(); track $index) { <span class="die" [style.background]="steel"></span> }</span><i>{{ t('sheetDefense') }}</i></li>
+        <span class="dice">@for (d of hero().defense; track $index) { <span class="die" [style.background]="dieColor(d)"></span> }</span><i>{{ t('sheetDefense') }}</i></li>
     </ul>
     <div class="text">
       <section class="box">
@@ -127,11 +127,9 @@ export class HeroSheetComponent {
   readonly heroId = input.required<string>();
   readonly t = t;
   readonly tc = tc;
-  readonly steel = DIE_STYLE.steel.body;
   readonly hero = computed(() => UNIT_DEFS[this.heroId()]!);
   readonly skills = computed(() => this.hero().abilities.map((a) => ABILITIES[a]!).filter((a) => !a.heroic));
   readonly feat = computed(() => this.hero().abilities.map((a) => ABILITIES[a]!).find((a) => a.heroic) ?? null);
-  readonly defDice = computed(() => Array.from({ length: this.hero().defense }));
 
   icon(a: string) { return ABILITY_ICON[a] ?? 'arcane'; }
   pips(n: number) { return Array.from({ length: n }); }

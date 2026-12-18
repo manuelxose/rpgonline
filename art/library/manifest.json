@@ -1,0 +1,542 @@
+{
+ "schema": 1,
+ "licenses_accepted": [
+  "CC0 1.0",
+  "Propia"
+ ],
+ "assets": [
+  {
+   "id": "acg-metal038",
+   "name": "Acero rayado",
+   "category": "materials/metals",
+   "source_url": "https://ambientcg.com/view?id=Metal038",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/metals/steel-scratched",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Metal038_1K-JPG_Color.jpg",
+    "height": "Metal038_1K-JPG_Displacement.jpg",
+    "metalness": "Metal038_1K-JPG_Metalness.jpg",
+    "normal": "Metal038_1K-JPG_NormalGL.jpg",
+    "roughness": "Metal038_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "804a0e45cc923c71277f89b7e1a7b95bd8786899254e43692eb781b8c3981aae",
+   "archive_kb": 5167,
+   "download_url": "https://ambientcg.com/get?file=Metal038_1K-JPG.zip",
+   "tags": [
+    "38",
+    "metal",
+    "scratched",
+    "steel"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-metal056b",
+   "name": "Hierro oxidado y golpeado",
+   "category": "materials/metals",
+   "source_url": "https://ambientcg.com/view?id=Metal056B",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/metals/iron-rusted-damaged",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Metal056B_1K-JPG_Color.jpg",
+    "height": "Metal056B_1K-JPG_Displacement.jpg",
+    "metalness": "Metal056B_1K-JPG_Metalness.jpg",
+    "normal": "Metal056B_1K-JPG_NormalGL.jpg",
+    "roughness": "Metal056B_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "140b9751f6ed2db6663330e7f868ec6887206e853030babf28f0e4a95c771b7e",
+   "archive_kb": 5771,
+   "download_url": "https://ambientcg.com/get?file=Metal056B_1K-JPG.zip",
+   "tags": [
+    "56",
+    "damaged",
+    "iron",
+    "metal",
+    "rusted",
+    "scratched"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-metal054a",
+   "name": "Hierro rayado",
+   "category": "materials/metals",
+   "source_url": "https://ambientcg.com/view?id=Metal054A",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/metals/iron-scratched",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Metal054A_1K-JPG_Color.jpg",
+    "height": "Metal054A_1K-JPG_Displacement.jpg",
+    "metalness": "Metal054A_1K-JPG_Metalness.jpg",
+    "normal": "Metal054A_1K-JPG_NormalGL.jpg",
+    "roughness": "Metal054A_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "7269aa9e54736bcc211ff32425d32c51a262b0dbcb93e6dd709daadb6136fb12",
+   "archive_kb": 3318,
+   "download_url": "https://ambientcg.com/get?file=Metal054A_1K-JPG.zip",
+   "tags": [
+    "54",
+    "iron",
+    "metal",
+    "scratched"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-metal017",
+   "name": "Bronce oscuro erosionado",
+   "category": "materials/metals",
+   "source_url": "https://ambientcg.com/view?id=Metal017",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/metals/bronze-dark-eroded",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Metal017_1K-JPG_Color.jpg",
+    "height": "Metal017_1K-JPG_Displacement.jpg",
+    "metalness": "Metal017_1K-JPG_Metalness.jpg",
+    "normal": "Metal017_1K-JPG_NormalGL.jpg",
+    "roughness": "Metal017_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "a05e42146e81fae1a67178c817d85d106f4e5723a69a0f1dc3ba87291d273ce8",
+   "archive_kb": 6717,
+   "download_url": "https://ambientcg.com/get?file=Metal017_1K-JPG.zip",
+   "tags": [
+    "17",
+    "bronze",
+    "dark",
+    "erode",
+    "erosion",
+    "metal",
+    "old",
+    "scratched",
+    "scratches"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-metal008",
+   "name": "Bronce/latón abollado",
+   "category": "materials/metals",
+   "source_url": "https://ambientcg.com/view?id=Metal008",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/metals/bronze-bumpy",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Metal008_1K-JPG_Color.jpg",
+    "height": "Metal008_1K-JPG_Displacement.jpg",
+    "metalness": "Metal008_1K-JPG_Metalness.jpg",
+    "normal": "Metal008_1K-JPG_NormalGL.jpg",
+    "roughness": "Metal008_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "d8f6b8492944cfdcb9044016b7a73f2a7e7d8c36009778585bd2f88570ca0ba2",
+   "archive_kb": 5083,
+   "download_url": "https://ambientcg.com/get?file=Metal008_1K-JPG.zip",
+   "tags": [
+    "8",
+    "bronze",
+    "bumpy",
+    "copper",
+    "metal",
+    "scratches",
+    "silver",
+    "steel"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-chainmail004",
+   "name": "Cota de malla remachada",
+   "category": "materials/metals",
+   "source_url": "https://ambientcg.com/view?id=Chainmail004",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/metals/chainmail",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Chainmail004_1K-JPG_Color.jpg",
+    "height": "Chainmail004_1K-JPG_Displacement.jpg",
+    "metalness": "Chainmail004_1K-JPG_Metalness.jpg",
+    "normal": "Chainmail004_1K-JPG_NormalGL.jpg",
+    "opacity": "Chainmail004_1K-JPG_Opacity.jpg",
+    "roughness": "Chainmail004_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "d1bdc4e9a4a6da7b66130a2fd2c3b5480b7c6aabea588f601c944f4b05457616",
+   "archive_kb": 8545,
+   "download_url": "https://ambientcg.com/get?file=Chainmail004_1K-JPG.zip",
+   "tags": [
+    "4",
+    "chainmail",
+    "clothing",
+    "fabric",
+    "knight",
+    "medieval",
+    "metal"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-leather034a",
+   "name": "Cuero marrón oscuro cosido",
+   "category": "materials/leather",
+   "source_url": "https://ambientcg.com/view?id=Leather034A",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/leather/dark-brown-stitched",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "ao": "Leather034A_1K-JPG_AmbientOcclusion.jpg",
+    "color": "Leather034A_1K-JPG_Color.jpg",
+    "height": "Leather034A_1K-JPG_Displacement.jpg",
+    "normal": "Leather034A_1K-JPG_NormalGL.jpg",
+    "roughness": "Leather034A_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "e955fb314f1694c05167f8316d55449f97325cebdc1b3329d813eee3e7c4a265",
+   "archive_kb": 8035,
+   "download_url": "https://ambientcg.com/get?file=Leather034A_1K-JPG.zip",
+   "tags": [
+    "34",
+    "black",
+    "brown",
+    "dark",
+    "leather",
+    "stitched"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-leather014",
+   "name": "Cuero marrón viejo con rozaduras",
+   "category": "materials/leather",
+   "source_url": "https://ambientcg.com/view?id=Leather014",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/leather/brown-old-scuffed",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Leather014_1K-JPG_Color.jpg",
+    "height": "Leather014_1K-JPG_Displacement.jpg",
+    "normal": "Leather014_1K-JPG_NormalGL.jpg",
+    "roughness": "Leather014_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "e0d989e5ae4a336cca1b15ca22aca4112722f285d7bdb56061d199b400e60ca4",
+   "archive_kb": 7383,
+   "download_url": "https://ambientcg.com/get?file=Leather014_1K-JPG.zip",
+   "tags": [
+    "14",
+    "brown",
+    "leather",
+    "old",
+    "scratched",
+    "scratches",
+    "scuffs",
+    "used",
+    "vintage"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-leather030",
+   "name": "Cuero marrón oscuro",
+   "category": "materials/leather",
+   "source_url": "https://ambientcg.com/view?id=Leather030",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/leather/dark-brown",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Leather030_1K-JPG_Color.jpg",
+    "height": "Leather030_1K-JPG_Displacement.jpg",
+    "normal": "Leather030_1K-JPG_NormalGL.jpg",
+    "roughness": "Leather030_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "0cdd772843bcaefb15fcec99b49c8d6436ab2f1535f39bf3a00ae65bc1e2aa06",
+   "archive_kb": 7350,
+   "download_url": "https://ambientcg.com/get?file=Leather030_1K-JPG.zip",
+   "tags": [
+    "30",
+    "brown",
+    "dark",
+    "leather"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-fabric031",
+   "name": "Lana gris de trama gruesa",
+   "category": "materials/fabrics",
+   "source_url": "https://ambientcg.com/view?id=Fabric031",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/fabrics/wool-grey-weave",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Fabric031_1K-JPG_Color.jpg",
+    "height": "Fabric031_1K-JPG_Displacement.jpg",
+    "normal": "Fabric031_1K-JPG_NormalGL.jpg",
+    "roughness": "Fabric031_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "66a14ac501a3c238be3fca856415fc02a9e6e061478632fb597d14df8d003b92",
+   "archive_kb": 7947,
+   "download_url": "https://ambientcg.com/get?file=Fabric031_1K-JPG.zip",
+   "tags": [
+    "31",
+    "fabric",
+    "grey",
+    "large",
+    "weave",
+    "wool",
+    "woven"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-fabric016",
+   "name": "Lana roja tejida",
+   "category": "materials/fabrics",
+   "source_url": "https://ambientcg.com/view?id=Fabric016",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/fabrics/wool-red-weave",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "color": "Fabric016_1K-JPG_Color.jpg",
+    "height": "Fabric016_1K-JPG_Displacement.jpg",
+    "normal": "Fabric016_1K-JPG_NormalGL.jpg",
+    "opacity": "Fabric016_1K-JPG_Opacity.jpg",
+    "roughness": "Fabric016_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "afeac28269dba9e65b3307bb008d702ef7df0ccfd71730c6cf7a40260a51f83b",
+   "archive_kb": 7575,
+   "download_url": "https://ambientcg.com/get?file=Fabric016_1K-JPG.zip",
+   "tags": [
+    "16",
+    "fabric",
+    "red",
+    "weave",
+    "wool",
+    "woven"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-fabric061",
+   "name": "Tela basta",
+   "category": "materials/fabrics",
+   "source_url": "https://ambientcg.com/view?id=Fabric061",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/fabrics/rough",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "ao": "Fabric061_1K-JPG_AmbientOcclusion.jpg",
+    "color": "Fabric061_1K-JPG_Color.jpg",
+    "height": "Fabric061_1K-JPG_Displacement.jpg",
+    "normal": "Fabric061_1K-JPG_NormalGL.jpg",
+    "roughness": "Fabric061_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "537a84d3a91d50bc907d2e86f4f024041643eb6a04c10b115cdf308f29508eb2",
+   "archive_kb": 8774,
+   "download_url": "https://ambientcg.com/get?file=Fabric061_1K-JPG.zip",
+   "tags": [
+    "61",
+    "fabric",
+    "rough"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  },
+  {
+   "id": "acg-planks020",
+   "name": "Tablas de madera clavadas",
+   "category": "materials/wood",
+   "source_url": "https://ambientcg.com/view?id=Planks020",
+   "author": "ambientCG (Lennart Demes)",
+   "license": "CC0 1.0",
+   "downloaded": "2026-12-18",
+   "path": "art/library/materials/wood/planks-nailed-rough",
+   "format": "JPG",
+   "resolution": 1024,
+   "physical_size_m": 1.0,
+   "maps": {
+    "ao": "Planks020_1K-JPG_AmbientOcclusion.jpg",
+    "color": "Planks020_1K-JPG_Color.jpg",
+    "height": "Planks020_1K-JPG_Displacement.jpg",
+    "metalness": "Planks020_1K-JPG_Metalness.jpg",
+    "normal": "Planks020_1K-JPG_NormalGL.jpg",
+    "roughness": "Planks020_1K-JPG_Roughness.jpg"
+   },
+   "color_space": {
+    "color": "sRGB",
+    "others": "Non-Color"
+   },
+   "archive_sha256": "b43cd38efc1e33d052f4825576a8975265f274e7354357078f7b9b7b4da22f98",
+   "archive_kb": 7679,
+   "download_url": "https://ambientcg.com/get?file=Planks020_1K-JPG.zip",
+   "tags": [
+    "20",
+    "nailed",
+    "nails",
+    "planks",
+    "rough",
+    "wood"
+   ],
+   "rig_compatibility": null,
+   "game_compatibility": "three.js MeshStandardMaterial (glTF PBR)",
+   "validation": "descargado",
+   "history": [
+    "2026-12-18 descarga 1K-JPG"
+   ]
+  }
+ ]
+}

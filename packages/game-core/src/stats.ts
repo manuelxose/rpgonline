@@ -1,7 +1,9 @@
 import type { DieType, GameState, StatusEffect, StatusId, Unit } from './types';
-import { UNIT_DEFS, type UnitDef } from './content/units';
+import { UNIT_DEFS, type Attribute, type UnitDef } from './content/units';
+import { RELICS } from './content/relics';
 import { ITEMS } from './content/items';
-import type { AbilityDef } from './content/abilities';
+import { ABILITIES, type AbilityDef } from './content/abilities';
+import { CLASSES } from './content/classes';
 
 export function unitDef(u: Unit): UnitDef {
   const d = UNIT_DEFS[u.defId];
@@ -24,17 +26,58 @@ export const isBoss = (u: Unit): boolean => !!unitDef(u).boss;
 /** Max HP gained per campaign level above 1. */
 export const LEVEL_HP = 2;
 
-export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
+/** The Hollow's face of the relic a herald carries (REGLAMENTO §20.5). */
+const relicOf = (u: Unit) => (u.relic ? RELICS[u.relic]?.hollow : undefined);
+/** Act II second values: monsters +2 health, heralds +4 base health, both +1 power die (REGLAMENTO §20.6). */
+const actHp = (u: Unit) => (u.act === 2 ? (unitDef(u).boss ? 4 : 2) : 0);
+
+export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + (u.bonusHp ?? 0) + (relicOf(u)?.maxHp ?? 0) + actHp(u) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
+
+/** Most figures a monster group may have on the board with this many heroes (§15); Infinity for ungrouped monsters. */
+export function groupSize(defId: string, heroCount: number): { commons: number; captains: number } {
+  const g = UNIT_DEFS[defId]?.group;
+  if (!g) return { commons: Infinity, captains: 0 };
+  const [commons, captains] = g[Math.min(4, Math.max(2, heroCount)) as 2 | 3 | 4];
+  return { commons, captains };
+}
+
+const STRONGER: Record<string, DieType> = { ash: 'steel', steel: 'obsidian' };
 
 const upgradeCount = (u: Unit, abilityId: string) => (u.upgrades ?? []).filter((x) => x === abilityId).length;
 
-/** Upgraded abilities without dice recharge one round faster per upgrade (dice abilities get dice instead). */
-export function cooldownOf(u: Unit, a: AbilityDef): number {
-  return a.dice?.length ? a.cooldown : Math.max(0, a.cooldown - upgradeCount(u, a.id));
+/** Fatigue an ability costs. Upgraded abilities without dice cost 1 less per upgrade (dice abilities get dice instead). */
+export function fatigueCostOf(u: Unit, a: AbilityDef): number {
+  const cost = a.fatigue ?? 0;
+  return a.dice?.length ? cost : Math.max(0, cost - upgradeCount(u, a.id));
 }
+/** Aliento: the most fatigue a hero can hold. Monsters have none. */
+export function staminaOf(u: Unit): number { return unitDef(u).stamina ?? 0; }
+/**
+ * Cards a figure can play. A campaign hero with a class (§19) has the class basic, the card of each class item worn,
+ * the cards bought with XP and the hero's own heroic; anyone else has the fixed list of its definition.
+ */
+export function abilitiesOf(u: Unit): string[] {
+  const def = unitDef(u), k = u.cls ? CLASSES[u.cls] : undefined;
+  if (!k) return def.abilities;
+  const worn = Object.values(u.equipment ?? {}).map((id) => ITEMS[id!]?.classSkill).filter((x): x is string => !!x);
+  const heroic = def.abilities.filter((a) => ABILITIES[a]?.heroic);
+  return [...new Set([k.basic, ...worn, ...(u.skills ?? []), ...heroic])];
+}
+
+/** Illustration file (without extension) for a card or an item. */
+export function illustrationOf(id: string): string {
+  const a = ABILITIES[id];
+  if (a) return a.art ?? a.weapon ?? id;
+  const skill = ITEMS[id]?.classSkill;
+  return ITEMS[id]?.art ?? (skill ? illustrationOf(skill) : id);
+}
+
+export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).attributes?.[k] ?? 0; }
+/** Attacks roll the ivory die; support cards (heals) roll only their own dice. */
+export const isAttack = (a: AbilityDef): boolean => a.style !== 'support' && !!a.dice?.length;
 export function healBonusOf(u: Unit): number { return equipmentMods(u).healBonus; }
 export function movementOf(u: Unit, state?: GameState): number {
-  let m = unitDef(u).movement;
+  let m = unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
   return m;
 }
@@ -43,39 +86,49 @@ export function hasStatus(u: Unit, id: StatusId): StatusEffect | undefined {
   return u.statuses.find((s) => s.id === id);
 }
 
-export function defenseDiceOf(u: Unit): number {
-  return unitDef(u).defense + equipmentMods(u).defenseDice;
+/** Defence pool: the base dice plus one light (ash) die per armour bonus. */
+export function defenseDiceOf(u: Unit): DieType[] {
+  const own = [...unitDef(u).defense];
+  // a captain's first die is one step stronger; obsidian cannot rise, so it gains an ash die instead
+  if (u.captain) { if (STRONGER[own[0]]) own[0] = STRONGER[own[0]]; else own.push('ash'); }
+  const relic = relicOf(u)?.defense;
+  return [...own, ...(relic ? [relic] : []), ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
 }
 
 export function abilityRange(u: Unit, a: AbilityDef): number {
   return a.range + (a.style === 'ranged' && a.range > 1 ? equipmentMods(u).range : 0);
 }
 
-/** Final attack dice for an ability, including equipment, Blessed, Weakened and boss enrage. */
+/** Final dice for an ability: ivory (attacks only) plus power dice from the card, upgrades, equipment, Blessed, Weakened and boss enrage. */
 export function attackDiceOf(u: Unit, a: AbilityDef, state?: GameState): DieType[] {
   const dice = [...(a.dice ?? [])];
   if (!dice.length) return dice;
   for (let i = upgradeCount(u, a.id); i > 0; i--) dice.push(dice[0]);
+  if (!isAttack(a)) return dice;
   const m = equipmentMods(u);
   const extra = a.style === 'melee' ? m.meleeDice : a.style === 'ranged' ? m.rangedDice : a.style === 'magic' ? m.magicDice : 0;
-  const base: DieType = a.style === 'melee' ? 'crimson' : a.style === 'ranged' ? 'amber' : 'azure';
-  for (let i = 0; i < extra; i++) dice.push(base);
-  if (hasStatus(u, 'blessed')) dice.push(dice[0]);
+  for (let i = 0; i < extra; i++) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
+  if (hasStatus(u, 'blessed')) dice.push('crimson');
+  const relic = relicOf(u)?.dice;
+  if (relic) dice.push(relic);
+  if (u.act === 2) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
   if (isBoss(u) && state?.flags['bossEnraged']) dice.push('crimson');
-  if (hasStatus(u, 'weakened') && dice.length > 1) dice.pop();
-  return dice;
+  if (hasStatus(u, 'weakened') && dice.length) dice.pop();
+  return ['ivory', ...dice];
 }
 
-export const NEGATIVE_STATUSES: StatusId[] = ['burning', 'frozen', 'poisoned', 'stunned', 'weakened'];
+export const NEGATIVE_STATUSES: StatusId[] = ['burning', 'immobilized', 'poisoned', 'stunned', 'weakened'];
+/** Statuses that count down at round resolution; the rest end through tests or on their bearer's turn (§8). */
+export const TIMED_STATUSES: StatusId[] = ['shielded', 'taunting'];
 
 export const STATUS_INFO: Record<StatusId, { name: string; description: string }> = {
-  burning: { name: 'Ardiendo', description: 'Recibe 1 de daño en cada fase de entorno. No se acumula: renueva la duración.' },
-  frozen: { name: 'Congelado', description: 'No puede moverse mientras dure.' },
-  poisoned: { name: 'Envenenado', description: 'Recibe 1 de daño en cada fase de entorno. No se acumula.' },
-  stunned: { name: 'Aturdido', description: 'Pierde su próxima activación.' },
+  burning: { name: 'Ardiendo', description: 'Al empezar su turno sufre 1 de daño. Se quita con una prueba de Instinto al final del turno o pisando agua.' },
+  immobilized: { name: 'Inmovilizado', description: 'No puede mover. Se quita con una prueba de Fuerza al final de su turno.' },
+  poisoned: { name: 'Envenenado', description: 'Al empezar su turno, prueba de Fuerza: si falla sufre 1 de daño; si la supera, se cura.' },
+  stunned: { name: 'Aturdido', description: 'Su próximo turno tiene 1 acción en vez de 2.' },
   shielded: { name: 'Escudado', description: 'Absorbe tanto daño como su valor. Se queda con el valor más alto.' },
-  blessed: { name: 'Bendecido', description: '+1 dado de ataque.' },
-  weakened: { name: 'Debilitado', description: '-1 dado de ataque (mínimo 1).' },
+  blessed: { name: 'Bendecido', description: '+1 dado carmesí en su próximo ataque.' },
+  weakened: { name: 'Debilitado', description: '-1 dado de potencia al atacar. Se quita con una prueba de Voluntad al final de su turno.' },
   taunting: { name: 'Provocando', description: 'Los enemigos prefieren atacar a esta unidad.' },
 };
 

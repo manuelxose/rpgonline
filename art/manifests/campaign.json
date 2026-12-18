@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 33356348,
+  "totalBytes": 34445988,
   "assets": [
     {
       "id": "breach",
@@ -422,6 +422,83 @@
       ],
       "original": "art/campaign/source/foundry.png",
       "prompt": "art/campaign/prompts.json#foundry",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "gameria-cover",
+      "use": "Pantalla de carga: tapa con el logo de Gameria incrustado",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-cover.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 577802,
+      "variants": [
+        {
+          "runtime": "assets/campaign/gameria-cover.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 147080
+        }
+      ],
+      "original": "art/campaign/source/gameria-cover.png",
+      "prompt": "art/campaign/prompts.json#gameria-cover",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "gameria-glow",
+      "use": "Pantalla de carga: energía del logo",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-glow.webp",
+      "dimensions": [
+        724,
+        965
+      ],
+      "bytes": 36260,
+      "variants": [],
+      "original": "art/campaign/source/gameria-cover.png",
+      "prompt": "art/campaign/prompts.json#gameria-cover",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "gameria-lock",
+      "use": "Pantalla de carga: candado lacrado",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-lock.webp",
+      "dimensions": [
+        640,
+        640
+      ],
+      "bytes": 174778,
+      "variants": [],
+      "original": "art/campaign/source/gameria-lock.png",
+      "prompt": "art/campaign/prompts.json#gameria-lock",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "gameria-strap",
+      "use": "Pantalla de carga: correa",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-strap.webp",
+      "dimensions": [
+        1200,
+        216
+      ],
+      "bytes": 153720,
+      "variants": [],
+      "original": "art/campaign/source/gameria-strap.png",
+      "prompt": "art/campaign/prompts.json#gameria-strap",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."

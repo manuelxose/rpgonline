@@ -3,7 +3,7 @@ import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { t, tc } from '../core/i18n';
-import { CAMPAIGN_MAPS } from '@aoth/game-core';
+import { CAMPAIGN_MAPS, type EpicLevel } from '@aoth/game-core';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
 import { MenuSceneComponent } from './menu-scene';
@@ -38,6 +38,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
       </nav>
       <p class="foot">{{ t('menuFoot') }}</p>
     </div>
+    @if (audio.blocked() && settings.value().music > 0) { <button class="btn sound-hint" data-testid="sound-hint" (click)="audio.unlock()">♪ {{ t('soundHint') }}</button> }
 
     @if (sub() === 'atlas') {
       <div class="scrim" (click)="open('none')"></div>
@@ -47,13 +48,16 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         </header>
         <div class="chapter-choices">
           @for(id of maps; track id; let i = $index) {
-            <button type="button" class="chapter" [attr.data-testid]="'chapter-'+i" (click)="newGame(false,id)">
+            <button type="button" class="chapter" [attr.data-testid]="'chapter-'+i" (click)="newGame(false,id,epic())">
               <img [src]="'art/chapter-'+i+'.webp'" alt=""/>
               <span class="chapter-caption"><b>{{ tc('map:'+id) }}</b><small>{{ tc('intro:'+id) }}</small></span>
             </button>
           }
         </div>
-        <p>{{t('soloMap')}} @if(session.hasLocalSave()){ {{t('saveNotice')}} }</p>
+        <div class="epic" role="radiogroup" [attr.aria-label]="t('epicLevel')"><span>{{ t('epicLevel') }}</span>
+          @for (l of levels; track l) { <button type="button" class="btn" role="radio" [attr.aria-checked]="epic() === l" [class.on]="epic() === l" [attr.data-testid]="'epic-' + l" (click)="epic.set(l)">{{ t($any('epic_' + l)) }}</button> }
+        </div>
+        <p>@if (epic() === 'basic') { {{t('soloMap')}} } @else { {{ t($any('epicHint_' + epic())) }} } @if(session.hasLocalSave()){ {{t('saveNotice')}} }</p>
       </section>
     }
     @if (sub() === 'create' || sub() === 'join') {
@@ -80,7 +84,7 @@ export class MenuComponent {
   readonly maps = CAMPAIGN_MAPS;
   readonly tc = tc;
   readonly settings = inject(SettingsService);
-  private audio = inject(AudioService);
+  readonly audio = inject(AudioService);
   readonly t = t;
   readonly sub = signal<Sub>('none');
   readonly nick = signal(this.settings.s.nickname);
@@ -92,6 +96,7 @@ export class MenuComponent {
 
   constructor() {
     this.audio.setMusic('title');
+    this.audio.unlock();
     queueMicrotask(() => { const c = this.inviteCode(); if (c) { this.code.set(c); this.sub.set('join'); } });
   }
 
@@ -100,10 +105,13 @@ export class MenuComponent {
 
   open(s: Sub) { this.audio.unlock(); this.audio.play('click'); this.sub.set(s); }
 
-  newGame(campaign = false, mapId?:string) {
+  readonly levels: EpicLevel[] = ['basic', 'advanced', 'expert'];
+  readonly epic = signal<EpicLevel>('basic');
+
+  newGame(campaign = false, mapId?:string, epic: EpicLevel = 'basic') {
     this.audio.unlock();
     this.audio.play('click');
-    this.session.startLocal(campaign,undefined,mapId);
+    this.session.startLocal(campaign,undefined,mapId,epic);
     this.go.emit('game');
   }
 

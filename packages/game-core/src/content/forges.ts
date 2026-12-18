@@ -76,6 +76,7 @@ export const FORGES_MAP: MapDef = {
     water: 'cistern', mist: 'cistern', motes: 'anvil',
     runeCircles: [{ x: 20, y: 6, area: 'forge' }],
   },
+  clock: { rule: 'bossFree', limit: 8 },
   objectives: [
     { id: 'explore', text: 'Encuentra la Sala del Yunque', total: 1 },
     { id: 'seals', text: 'Aviva los dos sellos de forja', total: 2 },

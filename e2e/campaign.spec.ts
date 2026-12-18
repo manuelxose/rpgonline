@@ -1,6 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { HERO_IDS } from '../packages/game-core/src/index';
-import { fastSettings, idle, playUntilOver, view } from './helpers';
+import { fastSettings, idle, playUntilOver, view, test } from './helpers';
 
 // The whole campaign in local mode, with NO debug shortcuts: three dungeons played command by command through the
 // client, upgrades chosen by clicking the camp panel, and the local save surviving a reload between dungeons.

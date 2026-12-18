@@ -48,7 +48,7 @@ export class CampaignService {
     this.session.finished$.subscribe((s) => this.collect(s));
     // another tab turned a page: follow it, so two tabs never write over each other
     addEventListener('storage', (e) => { if (e.key === SAVE) this.prog.set(load()); });
-    if (DEV) (window as unknown as { __aothBook?: unknown }).__aothBook = { service: this, book: BOOK, simulate: (by: Victor) => this.simulate(by) };
+    if (DEV) (window as unknown as { __aothBook?: unknown }).__aothBook = { service: this, book: BOOK, simulate: (by: Victor, loot?: string[]) => this.simulate(by, loot) };
   }
 
   begin() { this.forget(); this.damaged.set(false); this.save(startBook(BOOK, seed())); }
@@ -82,13 +82,13 @@ export class CampaignService {
   }
 
   /** Development and tests only: writes an outcome for the current mission without playing it, built or not. */
-  private simulate(by: Victor) {
+  private simulate(by: Victor, loot: string[] = []) {
     const p = this.prog();
     if (!DEV || p?.phase !== 'mission') return;
     const real = placeOf(BOOK, p.target!), mapId = real.mapId ?? 'simulated', n = seed();
     const book = { ...BOOK, places: BOOK.places.map((x) => (x.id === real.id ? { ...x, mapId } : x)) };
     const run = bookStep(book, p, { type: 'start', seed: n });
-    this.save(bookStep(book, run, { type: 'resolve', report: { seed: n, mapId, by, rounds: 0, kills: 0, party: p.party, hp: {} } }));
+    this.save(bookStep(book, run, { type: 'resolve', report: { seed: n, mapId, by, rounds: 0, kills: 0, party: p.party, hp: {}, loot } }));
   }
 
   private save(p: BookProgress) {

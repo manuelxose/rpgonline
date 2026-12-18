@@ -13,14 +13,33 @@ Blender y los generadores de imagen son herramientas de producción offline. El 
 - Los scripts con `bpy` se ejecutan con el Python de Blender, que ya trae NumPy. Los demás (`environment.py`, `validate_assets.py`) usan el Python del sistema con NumPy y Pillow.
 - Servidor de desarrollo: `pnpm dev` (cliente 4200, servidor 2567). Si ya responde en 4200, reutilizarlo.
 
+## Dirección de personajes (obligatoria desde el 2026-12-18)
+
+Los personajes de ASHES son humanos realistas de fantasía oscura cinematográfica: la autoridad visual son las ilustraciones aprobadas (`art/campaign/source/who-*.png`, `apps/web/public/assets/illustrations`). Las 11 figuras procedurales de `characters.py` son **legado**: sirven de prototipo de combate hasta que su sustituta pase todas las puertas, pero no se retocan para «parecerse más» a las láminas. Ese camino ya se probó y se rechazó (`docs/art/kael/rechazado`, `art/legacy/kael-procedural-grim.patch`).
+
+**Rechazo automático** si el resultado tiene cualquiera de estos rasgos, aunque exporte sin errores: proporciones chibi o cabeza grande, extremidades cortas, anatomía de dibujo animado, cara de primitivas, pelo o barba en bloques o tablillas, armadura de cúpulas y cilindros hinchados, materiales lisos de plástico o color plano, ruido procedural como único desgaste, peana decorativa no pedida. Una figura de juguete con mejor luz sigue siendo un fallo.
+
+**Flujo:** base humana con MPFB (extensión de Blender 5.3 instalada desde extensions.blender.org; código GPL, malla y activos de sistema CC0) o malla anatómica con licencia verificada. Nunca anatomía final hecha de primitivas en Python: las primitivas solo valen como blockout. Dos representaciones: maestro de alta resolución editable en `art/blender/<figura>/` y GLB de juego retopologizado con UV, normales horneadas, texturas comprimidas, LOD y esqueleto.
+
+**Puertas, cada una con render revisado antes de pasar a la siguiente:** A hoja de referencia (frente, perfil, espalda, 3/4, cara, detalles; lo que la lámina no muestra se extrapola y se anota) · B anatomía sin armadura · C cara, pelo y barba · D armadura y ropa por capas · E materiales PBR · F render de Blender · G retopología y optimización · H rig y animación · I integración en el navegador · J revisión visual y de rendimiento. Geometría y materiales se juzgan con luz neutra de estudio; la luz cinematográfica solo después. Nada de esconder defectos con oscuridad, niebla, ángulo o posproceso.
+
+**Revisión independiente:** cada puerta la compara contra la lámina un revisor que no ha hecho el modelo (subagente con las imágenes, sin las conclusiones del autor). Si parece una figurita de plástico, se rechaza.
+
+**Servicios de pago** (API de imágenes, Meshy, Tripo, Hunyuan3D en la nube): nunca sin autorización expresa del usuario para ese trabajo concreto.
+
 ## Etapas
 
 | Etapa | Herramienta |
 |---|---|
 | Concepto | `art/campaign/prompts.json` + `campaign-art.mjs`; láminas en `art/scripts/illustration-source` |
-| Modelado, materiales, animación | `characters.py` (paleta y silueta), `character_mesh.py` (esculpido), `character_motion.py` (26 clips) |
+| Personajes realistas | MPFB en Blender (sin interfaz con `pnpm blender`); maestro en `art/blender/<figura>/`, estado por puerta en `docs/art/<figura>/` |
+| Figuras legado: modelado, materiales, animación | `characters.py` (paleta y silueta), `character_mesh.py` (esculpido), `character_motion.py` (26 clips) |
 | Exportación GLB | `character_glb.write_glb`: glTF 2.0 compacto, color por vértice, sin texturas |
 | Comprobación en Blender | `pnpm blender art/scripts/character_import.py` importa los 11 GLB y verifica huesos, clips, pesos y normales. Con `--save` guarda `.blend` editables en `art/blender/characters` |
+| Proyecto Blender | `pnpm blender art/scripts/blender_project.py` reúne las 11 figuras en `art/blender/ashes.blend` (colecciones Héroes/Enemigos/Jefes, clips `<figura>_<clip>`, luces y cámara). Regenerable desde los GLB |
+| Diagnóstico del entorno | `pnpm blender art/scripts/art_doctor.py` clasifica Blender, MPFB, paquetes CC0, exportador glTF, Python, biblioteca y maestros; sale con 1 si falta algo obligatorio. Informe en `docs/art/AUDITORIA-PIPELINE.md` |
+| Biblioteca de materiales PBR | `art/library/manifest.json` (13 conjuntos CC0 de ambientCG, 1K). `python -B art/scripts/library.py list|check|sync`; las texturas no se suben y `sync` las repone con SHA-256. En Blender, `library.pbr_material(nombre, id, tint, scale, rough, metal)` y `library.unwrap_world(objeto)` (1 UV = 1 m) |
+| Kael: puertas D y E | `pnpm blender art/scripts/kael_armour.py [--fast]` (armadura por capas, ~3 min) y `pnpm blender art/scripts/kael_materials.py [--fast]` (UV y PBR de biblioteca, renders en `docs/art/kael/gate-e/`). Hojas de contacto con `python -B art/scripts/contact_sheet.py` |
 | Inventario | `python -B art/scripts/validate_assets.py` (`--check` sin escribir) actualiza `art/manifests/assets.json` |
 | Integración | `render/art/character.ts` carga `/assets/models/characters/<figura>.glb` |
 | Validación en el juego | Ver abajo. Un render de Blender nunca da una figura por terminada |

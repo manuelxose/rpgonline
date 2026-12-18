@@ -4,9 +4,9 @@ import {
 } from '@angular/core';
 import {
   ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
-  computeReach, cooldownOf, getMap, hasStatus, isCampaignComplete, movementOf, pathFromReach, reachableCells, unitDef, upgradeOptions, validateAbility,
+  abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, isCampaignComplete, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, upgradeOptions, validateAbility,
   defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
-  type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
+  type AbilityDef, type Cell, type EquipSlot, type FissureAttribute, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { CampaignService } from '../core/campaign';
@@ -22,7 +22,7 @@ import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
 
 type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string } | { kind: 'none' } | {kind:'token'; id:string};
-const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot']);
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
 const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
 
 @Component({
@@ -69,7 +69,10 @@ export class GameComponent {
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
   readonly hoverAbility = signal<string | null>(null);
-  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound'>('none');
+  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'fissure'>('none');
+  /** The fissure (INT-B) whose attribute the player is choosing. */
+  readonly fissure = signal<MapObject | null>(null);
+  readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
   readonly debugOpen = signal(false);
   readonly inspecting = signal<string | null>(null);
   inspect(u?:Unit | null) {
@@ -126,9 +129,15 @@ export class GameComponent {
     if (s.activeHeroId && s.activeHeroId !== u.id) {
       if (this.inventoryOpen()) return false;
       const cur = s.units[s.activeHeroId]!;
-      if (!(cur.ap === unitDef(cur).ap && cur.move === 0 && cur.usedThisActivation.length === 0)) return false;
+      const startAp = hasStatus(cur, 'stunned') ? 1 : unitDef(cur).ap;
+      if (!(cur.ap === startAp && cur.move === 0 && cur.usedThisActivation.every((x) => x === 'turn'))) return false;
     }
-    return !hasStatus(u, 'stunned');
+    return true;
+  });
+  /** A knocked-down hero of mine whose turn holds only Levantarse. */
+  readonly canStand = computed(() => {
+    const u = this.selected(), s = this.view();
+    return !!u && !!s && this.canAct() && u.downed && !u.activated && (!s.activeHeroId || s.activeHeroId === u.id);
   });
 
   readonly blockingHero = computed(() => {
@@ -139,8 +148,8 @@ export class GameComponent {
 
   readonly reach = computed(() => {
     const u = this.selected(), s = this.view();
-    if (!u || !s || !this.selectedCanAct() || hasStatus(u, 'frozen')) return null;
-    const budget = u.move + (u.ap > 0 ? movementOf(u, s) : 0);
+    if (!u || !s || !this.selectedCanAct()) return null;
+    const budget = moveBudgetOf(u, s);
     if (budget <= 0) return null;
     const hero = s.units[u.id]!;
     return computeReach(s, this.map, hero, budget);
@@ -157,22 +166,22 @@ export class GameComponent {
     const u = this.selected(), s = this.view();
     if (!u || !s) return [];
     const weapon = weaponCard(u.equipment.weapon);
-    const deck = [...unitDef(u).abilities];
+    const deck = [...abilitiesOf(u)];
     if (weapon) deck.push(weapon.id);
     const saved = this.order()[u.id] ?? [];
     const ids = [...saved.filter(id=>deck.includes(id)), ...deck.filter(id=>!saved.includes(id))];
     return ids.map((id, i) => {
       const a = ABILITIES[id]!;
-      const cd = u.cooldowns[id] ?? 0;
+      const fatigue = fatigueCostOf(u, a);
       let reason = '';
       if (!this.selectedCanAct()) reason = t('notAvailable');
       else if (a.heroic && u.heroicUsed) reason = t('usedThisRound');
-      else if (cd > 0) reason = t('rechargeRounds', { n: cd });
+      else if ((u.fatigue ?? 0) + fatigue > staminaOf(u)) reason = t('tooTired');
       else if (u.ap < a.cost) reason = t('notEnoughAp');
       else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
       else if (!this.validTargets(a, u, s).length) reason = t('noValidTargets');
       const rank = u.upgrades?.filter(x => x === id).length ?? 0;
-      return { a, rank, dice: attackDiceOf(u,a,s), recharge: cooldownOf(u,a), key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason, cd };
+      return { a, rank, dice: attackDiceOf(u,a,s), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
     });
   });
 
@@ -188,6 +197,7 @@ export class GameComponent {
     return out;
   });
 
+  readonly clockHint = computed(() => (({ round: 'clockRound', bossFree: 'clockBossFree', ritual: 'clockRitual' } as const)[this.map.def.clock?.rule ?? 'round']));
   readonly objectiveText = computed(() => {
     const s = this.view();
     if (!s) return '';
@@ -206,7 +216,7 @@ export class GameComponent {
   readonly hoverInfo = computed(() => {
     const c = this.hover(), s = this.view();
     if (!c || !s) return null;
-    const unit = Object.values(s.units).find((u) => u.x === c.x && u.y === c.y && !u.dead);
+    const unit = Object.values(s.units).find((u) => !u.dead && cellsOf(u).some((p) => p.x === c.x && p.y === c.y));
     const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
     return { cell: c, unit, obj };
   });
@@ -230,7 +240,7 @@ export class GameComponent {
     const u = this.view()?.units[heroId];
     if (!u) return [];
     return upgradeOptions(u).map((a) => {
-      const dice = attackDiceOf(u, a).length, cd = cooldownOf(u, a);
+      const dice = attackDiceOf(u, a).length, cd = fatigueCostOf(u, a);
       const effect = a.dice?.length ? t('upgradeDie', { a: dice, b: dice + 1 }) : t('upgradeCd', { a: cd, b: Math.max(0, cd - 1) });
       const times = (u.upgrades ?? []).filter((x) => x === a.id).length;
       return { a, effect, times, icon: ABILITY_ICON[a.id] ?? 'arcane' };
@@ -433,12 +443,13 @@ export class GameComponent {
     const ids = this.selected()?.inventory ?? [];
     return [...new Set(ids)].map(id => ({id, item: ITEMS[id]!, count: ids.filter(x=>x===id).length}));
   });
-  readonly consumables = computed(() => this.pack().filter(card => card.item.kind==='consumable'));
+  readonly consumables = computed(() => this.pack().filter(card => card.item.kind==='consumable' && !!card.item.use)); // passive ones (oil flask) are not drunk
   itemAction(id:string) {
     const skill=ITEMS[id]?.classSkill;
     return skill ? ABILITIES[skill] : weaponCard(id);
   }
-  itemArt(id:string) { return ITEMS[id]?.classSkill ?? id; }
+  itemArt(id:string) { return illustrationOf(id); }
+  readonly abilitiesOf = abilitiesOf;
   readonly abilityRange = abilityRange;
   readonly canPlayItem = computed(() => this.selectedCanAct() && !this.blockingHero() && !!this.selected()?.ap);
   readonly canManage = computed(() => !this.busy() && (this.phase()==='heroes' || this.phase()==='camp'));
@@ -622,7 +633,7 @@ export class GameComponent {
       else this.toggleInventory();
       return;
     }
-    const unitHere = Object.values(s.units).find((x) => x.x === c.x && x.y === c.y && !x.dead);
+    const unitHere = Object.values(s.units).find((x) => !x.dead && cellsOf(x).some((p) => p.x === c.x && p.y === c.y));
     const active=this.mode();
     if (active.kind==='token') { this.dropAt(active.id,c); return; }
     // selecting one of my heroes
@@ -657,6 +668,7 @@ export class GameComponent {
     // interact with objects
     const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && INTERACTABLE.has(o.kind));
     if (obj && this.objectActionable(obj)) {
+      if (chebyshev(u, obj) <= 1 && obj.kind === 'fissure') { this.fissure.set(obj); this.panel.set('fissure'); return; }
       if (chebyshev(u, obj) <= 1) { this.send({ type: 'interact', heroId: u.id, objectId: obj.id }); return; }
     }
     // move
@@ -675,6 +687,7 @@ export class GameComponent {
       case 'seal': return o.state === 'inactive';
       case 'gate': return o.state === 'closed';
       case 'loot': return o.state !== 'taken';
+      case 'fissure': return o.state === 'active';
       default: return false;
     }
   }
@@ -684,6 +697,7 @@ export class GameComponent {
     if (!this.objectActionable(o)) return o.kind === 'door' || o.kind === 'gate' ? t('open') : t('alreadyUsed');
     if (o.kind === 'gate') return t('gateHint');
     if (o.kind === 'barrel') return t('barrelHint');
+    if (o.kind === 'fissure') return t('fissureHint');
     return t('interactHint');
   }
 
@@ -701,7 +715,9 @@ export class GameComponent {
 
   isMode(id: string) { const m = this.mode(); return m.kind === 'ability' && m.abilityId === id; }
 
-  defend() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'defend', heroId: u.id }); } }
+  rest() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'rest', heroId: u.id }); } }
+  stand() { const u = this.selected(); if (u && this.canStand()) { this.browsing.set(null); this.send({ type: 'stand', heroId: u.id }); } }
+  stamina(u: Unit) { return staminaOf(u); }
   search() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'search', heroId: u.id }); } }
 
   endActivation(confirmed = false) {
@@ -725,6 +741,14 @@ export class GameComponent {
     this.panel.set('none');
     this.send({ type: 'endRound' });
   }
+
+  /** Tries to close the chosen fissure with one attribute (MISIONES INT-B). */
+  closeFissure(attr: FissureAttribute) {
+    const u = this.selected(), o = this.fissure();
+    this.panel.set('none');
+    if (u && o) this.send({ type: 'interact', heroId: u.id, objectId: o.id, attribute: attr });
+  }
+  attrName(attr: FissureAttribute) { return tm({ key: `attr_${attr}` }); }
 
   cancel() {
     if (this.pull) {this.endPull();this.suppressRollClick=true;return;}
@@ -814,7 +838,7 @@ export class GameComponent {
   // ------------------------------------------------------------------ view helpers
   unit(id: string) { return this.view()?.units[id] ?? null; }
   def(u: Unit) { return UNIT_DEFS[u.defId]!; }
-  name(u: Unit) { return tc('unit:' + u.defId); }
+  name(u: Unit) { return tc('unit:' + u.defId) + (u.captain ? ` · ${t('captain')}` : ''); }
   hpPct(u: Unit) { return Math.max(0, Math.round((u.hp / u.maxHp) * 100)); }
   apPips(u: Unit) { return Array.from({ length: unitDef(u).ap }, (_, i) => i < u.ap); }
   statusName(id: string) { return tc('status:' + id); }
@@ -847,7 +871,7 @@ export class GameComponent {
   }
   playAgain() {
     // a finished campaign starts a new campaign; a single dungeon starts the crypt again
-    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(!!this.campaign(), undefined, this.campaign() ? undefined : this.view()?.mapId); }
+    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(!!this.campaign(), undefined, this.campaign() ? undefined : this.view()?.mapId, this.view()?.epic); }
     else this.session.lobbyAction({ action: 'restart' });
   }
   private rebuildForNewGame() {
@@ -855,7 +879,7 @@ export class GameComponent {
     this.rebuildBoard();
   }
   returnLobby() { this.session.lobbyAction({ action: 'returnToLobby' }); }
-  debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty') { this.session.send({ type: 'debug', op }); }
+  debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear') { this.session.send({ type: 'debug', op }); }
   rotate(d: 1 | -1) { this.board?.rotate(d); }
   zoom(d: number) { this.board?.zoom(d); }
 }

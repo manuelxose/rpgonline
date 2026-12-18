@@ -8,3 +8,5 @@
 6. Al terminar cada subhito, actualizar `art/progress.json` y `docs/art/ART-PROGRESS.md` y crear un commit local.
 
 La [entrega local](ENTREGA-M03B.md) recoge los cambios de miniaturas, mesa y combate. El siguiente paso es M03B-21. El nuevo pergamino y el equipo dinámico quedan fuera de las capturas anteriores.
+
+Personajes realistas (M04): estado por puertas en `kael/ESTADO.md`; siguiente paso, cerrar la puerta D de Kael con la 3.ª revisión y afinar E; después G (presupuesto en navegador con `kael_export.py` y `bench.mjs`). Entorno: `pnpm blender art/scripts/art_doctor.py`; texturas de biblioteca: `python -B art/scripts/library.py sync`.

@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 49312613,
+  "totalBytes": 50483430,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -187,8 +187,8 @@
       "method": "SVG",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 1313,
-      "sha256": "bf119bb13c29c4e97c3515ebed9ee1700e8276ac76bbf2f87ce1082812d555c6",
+      "bytes": 1328,
+      "sha256": "6ae015655973d0cf9f6772fa37d262308d277c8f76adf90c079cf6d007910e83",
       "dimensions": [
         360.0,
         172.0
@@ -1008,6 +1008,116 @@
       "textureResolution": [
         1086,
         1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/gameria-cover.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/gameria-cover.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 147080,
+      "sha256": "70e7755c3721301cc20d4431c8810e33a3dbba5d0e38c2743d2ebdfc32c74e15",
+      "dimensions": [
+        543,
+        724
+      ],
+      "triangles": null,
+      "textureResolution": [
+        543,
+        724
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/gameria-cover",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/gameria-cover.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 577802,
+      "sha256": "ede700beb69cdd1a03485aa53b4fd2cb61289fa2cfe9a01da69ff319b64d516c",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1086,
+        1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/gameria-glow",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/gameria-glow.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 36260,
+      "sha256": "74f598712d3416c23ef42a4334c3367d033ceacd884e4e2978d0fe3577a72ea0",
+      "dimensions": [
+        724,
+        965
+      ],
+      "triangles": null,
+      "textureResolution": [
+        724,
+        965
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/gameria-lock",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/gameria-lock.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 174778,
+      "sha256": "d7a67d73a082c58f8465280db5e017783eddf63d90691c5d6b56f2cfd9623e42",
+      "dimensions": [
+        640,
+        640
+      ],
+      "triangles": null,
+      "textureResolution": [
+        640,
+        640
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/gameria-strap",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/gameria-strap.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 153720,
+      "sha256": "c279d3720a97507acc8812b2894d04c2ccd4253178bf87fd224358d9b7b48391",
+      "dimensions": [
+        1200,
+        216
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1200,
+        216
       ],
       "clips": {}
     },
@@ -5137,8 +5247,8 @@
       "method": "Python / FFmpeg",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 2407437,
-      "sha256": "54c0f0a09766486b9e776a25a829e0d0c584c9a307a689ef77a09b8e94ba8ef9",
+      "bytes": 2428096,
+      "sha256": "626e83f48fced675d7bcf21821c0cbe18d44a1c81a542d4b842c1d89191f904d",
       "dimensions": null,
       "triangles": null,
       "textureResolution": null,
@@ -5153,40 +5263,40 @@
       "method": "art/scripts/narration_build.py / FFmpeg",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 1439,
-      "sha256": "3d0a6147a0c7ce5d5a6434fe7f5be3a52be8a4fed2abe8c809a968909e8b15be",
+      "bytes": 1407,
+      "sha256": "8e18f41a7be2971d2c87e8680c20f9adfdd2a1044490af8654eaec70484130f1",
       "dimensions": null,
       "triangles": null,
       "textureResolution": null,
       "clips": {}
     },
     {
-      "id": "assets/narration/ashes/es/prologue.cbx-default.v3",
+      "id": "assets/narration/ashes/es/prologue.owner.v5",
       "category": "narration",
       "version": "M03-N",
       "source": "art/narration/profiles.json",
-      "runtime": "assets/narration/ashes/es/prologue.cbx-default.v3.ogg",
+      "runtime": "assets/narration/ashes/es/prologue.owner.v5.ogg",
       "method": "art/scripts/narration_build.py / FFmpeg",
       "provenance": "Ashes of the Hollow",
-      "license": "TEMPORAL: voz genérica de Windows sintetizada en local; se sustituye por la del narrador.",
-      "bytes": 193623,
-      "sha256": "09d9786d62de1fe426a0b2d20c2d3edec4526857e4028bc66a0ab22cfea8d233",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 231539,
+      "sha256": "d3675d63369682887eb780be1e489a738e5376ad8c862d86126286d03cf13028",
       "dimensions": null,
       "triangles": null,
       "textureResolution": null,
       "clips": {}
     },
     {
-      "id": "assets/narration/ashes/es/prologue_bells.cbx-default.v3",
+      "id": "assets/narration/ashes/es/prologue_bells.owner.v5",
       "category": "narration",
       "version": "M03-N",
       "source": "art/narration/profiles.json",
-      "runtime": "assets/narration/ashes/es/prologue_bells.cbx-default.v3.ogg",
+      "runtime": "assets/narration/ashes/es/prologue_bells.owner.v5.ogg",
       "method": "art/scripts/narration_build.py / FFmpeg",
       "provenance": "Ashes of the Hollow",
-      "license": "TEMPORAL: voz genérica de Windows sintetizada en local; se sustituye por la del narrador.",
-      "bytes": 147744,
-      "sha256": "1ed8f2d42a5375e999c752df01395639dfd9ba6c696ed1c70bb035c7292e95f3",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 170362,
+      "sha256": "1247b6aa9260305462a0005e7ae47978000efe71d5f4d1f0ebe161b28de4ecfb",
       "dimensions": null,
       "triangles": null,
       "textureResolution": null,
@@ -5597,8 +5707,8 @@
       "method": "SVG",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 369,
-      "sha256": "e003457cd371ab50c46b06d3c0335e22abf5f68d57abf3cdc9612f67ae580255",
+      "bytes": 370,
+      "sha256": "18013682daf2efcec98a702ce9e6a5bf1d255f24c1c07cf7da7af57e46f13a56",
       "dimensions": [
         32.0,
         32.0

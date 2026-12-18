@@ -13,7 +13,7 @@ Las páginas del libro se pueden leer en voz alta. Las grabaciones se preparan a
 | **Reproducción** | `apps/web/src/app/core/narration.ts` | Un único reproductor para toda la aplicación: nunca hay dos voces a la vez. Volumen propio y atenuación de música y ambiente. |
 | **Libro** | `ui/book/scene-page.ts`, `book.ts`, `desk.ts` | El texto aparece cuando la voz empieza cada párrafo. Controles y seguimiento de otros lectores. |
 
-Tipos de escena admitidos: `campaign-intro`, `chapter-opening`, `narrative-scene`, `character-intro`, `encounter`, `campsite`, `merchant`, `incident`, `discovery`, `decision`, `dungeon-entrance`, `boss-intro`, `victory`, `defeat`, `chapter-ending` y `epilogue`. Las escenas sin dirección propia la derivan de su composición. El resultado de una decisión se graba aparte (`escena#decisión`) y suena al elegir.
+Tipos de escena admitidos: `campaign-intro`, `chapter-opening`, `narrative-scene`, `character-intro`, `encounter`, `campsite`, `merchant`, `incident`, `discovery`, `decision`, `dungeon-entrance`, `boss-intro`, `victory`, `defeat`, `chapter-ending`, `epilogue` y `cinematic`. Las escenas sin dirección propia la derivan de su composición. El resultado de una decisión se graba aparte (`escena#decisión`) y suena al elegir.
 
 ## 2. Una grabación (`NarrationCue`)
 
@@ -32,7 +32,9 @@ python art/scripts/narration_build.py --all                                  # e
 
 - Solo se vuelve a grabar lo que ha cambiado (texto, dirección, perfil, variante o masterización). `--force` lo rehace.
 - Cada versión nueva sube `version`, cambia el nombre del archivo (sin cachés de navegador viejas) y borra la anterior.
-- `--profile owner` usa el narrador definitivo; `--variant A|B|C` elige la interpretación que se usa en el juego (por defecto C).
+- `--profile owner` usa el narrador definitivo, con la variante `N`: mismo proceso, pero sin cambiar el tono de la voz. `--variant A|B|C|N` elige otra (por defecto, la del perfil o C).
+- Si cambia la grabación de referencia, se regraban las escenas.
+- El ánimo de la escena (`mood`) ajusta la expresividad de la voz con la tabla `moods` de `profiles.json`.
 
 **Cadena de proceso** (FFmpeg, no altera los tiempos): paso alto, eliminación de clics, reducción de ruido, puerta suave para respiraciones, ecualización, de-esser, compresión, saturación opcional, reverberación ligera y normalización a −18 LUFS / −2 dBTP. Tono y tempo se ajustan por párrafo antes de medir los tiempos.
 
@@ -54,14 +56,26 @@ Las demos de voz temporal van a `art/narration/demo/` (fuera de git). Las de la 
 
 | Estado | Detalle |
 |---|---|
-| **Temporal (en uso)** | `temp-pablo`: voz «Microsoft Pablo» (es-ES) de Windows, local, procesada. Marcada `temporary`. |
-| **Definitiva (pendiente)** | `owner`: clonación local con Chatterbox Multilingual a partir de una grabación del propietario. |
+| **Definitiva (en uso en el prólogo)** | `owner`: clonación local con Chatterbox Multilingual. La voz es del propietario, que autorizó su uso para las narraciones de esta campaña el 17-12-2026. |
+| **Temporal** | `cbx-default`: voz genérica integrada en Chatterbox, marcada `temporary`. Ya no se usa en el libro. |
 
-Sustituirla no requiere cambios de código: se instala el modelo, se apunta `AOTH_VOICE_REF` a la grabación (fuera del repositorio) y se ejecuta `narration_build.py --profile owner --force`. El manifiesto pasa a `final` y la etiqueta desaparece.
+Para cambiar la referencia o grabar más escenas:
+
+```powershell
+$py = "$HOME\.venvs\aoth-tts\Scripts\python.exe"
+& $py art/scripts/voice_ref.py RUTA_DE_LA_GRABACION
+& $py art/scripts/narration_build.py --profile owner --ids prologue,prologue_bells   # o --all para el libro entero
+```
+
+`voice_ref.py` acepta cualquier formato (también las notas de voz de WhatsApp), la comprueba, la limpia y la guarda en `~/rpgonline-voice-private/reference/owner.wav`. Rechaza las que son cortas, ruidosas, saturadas o llevan música bajo la voz.
+
+La referencia actual sale de dos notas de voz de WhatsApp. Una era corta y la otra saturaba en cuatro frases, así que se montaron solo las frases limpias, cortando dentro de las pausas reales (`reference/owner-phrases.wav`), y ese montaje pasó el control. Una toma nueva que cumpla los requisitos de abajo mejoraría el resultado.
+
+**Libro entero.** `--profile owner --all` graba los 103 textos (132 párrafos). Guarda el manifiesto tras cada escena: si se interrumpe, el mismo comando continúa donde estaba. Cada párrafo se repite hasta 4 veces y se queda la toma que Whisper entiende mejor; avisa si la mejor baja de 0,85. Conviene cerrar el navegador antes: con poca memoria libre va mucho más lento.
 
 ### Evaluación de modelos locales (diciembre de 2026)
 
-Equipo: RTX 3070 Laptop 8 GB, i7-12700H, 15,7 GB RAM, 104 GB libres en C:. PyTorch instalado solo para CPU.
+Equipo: RTX 3070 Laptop 8 GB, i7-12700H, 15,7 GB RAM, 104 GB libres en C:. 
 
 | Modelo | Licencia | Español | Clonación | Encaje |
 |---|---|---|---|---|
@@ -72,8 +86,8 @@ Equipo: RTX 3070 Laptop 8 GB, i7-12700H, 15,7 GB RAM, 104 GB libres en C:. PyTor
 | Fish Speech / OpenAudio S1-mini | CC-BY-NC-SA | Sí | Sí | Licencia restrictiva. |
 | CosyVoice 2/3 | Apache 2.0 | Limitado | Sí | Centrado en chino/inglés. |
 
-Instalar Chatterbox requiere PyTorch con CUDA (~2,5 GB) y los pesos (~3 GB): pendiente de aprobación.
+Instalado en `~/.venvs/aoth-tts` (Chatterbox 0.1.7, PyTorch 2.6 con CUDA, Whisper para comprobar las tomas).
 
 ### Requisitos de la grabación de referencia
 
-Una grabación del propietario, hecha para esto: 30–90 s de voz sola, sin música ni efectos, micrófono cercano, habitación seca, sin recortes de pico, WAV o FLAC a 44,1/48 kHz. Se guarda en `~/rpgonline-voice-private/reference/` y nunca entra en git ni sale del equipo.
+Una grabación del propietario, hecha para esto: 30–90 s de voz sola, sin música ni efectos, micrófono cercano, habitación seca, sin recortes de pico. Mejor WAV o FLAC a 44,1/48 kHz; sirve una nota de voz de WhatsApp. Lo ideal es leer el propio prólogo. Se guarda en `~/rpgonline-voice-private/reference/` y nunca entra en git ni sale del equipo.

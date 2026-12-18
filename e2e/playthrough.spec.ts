@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { fastSettings, playUntilOver, view } from './helpers';
+import { expect } from '@playwright/test';
+import { fastSettings, playUntilOver, view, test } from './helpers';
 
 // A complete game from the first room to the Ashen Throne, with NO debug shortcuts:
 // every command goes through the real client (local mode = same simulation as the server).

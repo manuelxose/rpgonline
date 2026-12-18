@@ -7,15 +7,18 @@ import { correctionFor } from './dice-orient';
 import { getWoodMaterial } from './art/materials';
 
 export const DIE_STYLE: Record<DieType, { body: string; edge: string; ink: string; name: string }> = {
-  crimson: { body: '#7a1420', edge: '#4a0a12', ink: '#e9c77a', name: 'Carmesí (ataque)' },
-  amber: { body: '#b5772a', edge: '#6e4512', ink: '#2a1606', name: 'Ámbar (precisión)' },
-  azure: { body: '#1d4a8c', edge: '#0f2a52', ink: '#bfe0ff', name: 'Azur (arcano)' },
-  steel: { body: '#70767d', edge: '#3d4146', ink: '#121416', name: 'Acero (defensa)' },
-  ivory: { body: '#e4d9bf', edge: '#a89c80', ink: '#6e1f2a', name: 'Marfil (apoyo)' },
+  ivory: { body: '#e4d9bf', edge: '#a89c80', ink: '#6e1f2a', name: 'Marfil (ataque)' },
+  crimson: { body: '#7a1420', edge: '#4a0a12', ink: '#e9c77a', name: 'Carmesí (fuerza)' },
+  amber: { body: '#b5772a', edge: '#6e4512', ink: '#2a1606', name: 'Ámbar (agilidad)' },
+  ash: { body: '#9b948a', edge: '#5d5850', ink: '#1d1a17', name: 'Ceniza (defensa ligera)' },
+  steel: { body: '#70767d', edge: '#3d4146', ink: '#121416', name: 'Acero (defensa media)' },
+  obsidian: { body: '#24202b', edge: '#0b0a0e', ink: '#c9b6ee', name: 'Obsidiana (defensa pesada)' },
 };
+/** Metal-looking defence dice; the rest are polished stone or bone. */
+const METAL = new Set<DieType>(['steel']);
 
 // ---------------------------------------------------------------- symbol painting (shared with the HUD)
-export function drawSymbol(g: CanvasRenderingContext2D, sym: DieSymbol, cx: number, cy: number, r: number, ink: string) {
+export function drawSymbol(g: CanvasRenderingContext2D, sym: DieSymbol, cx: number, cy: number, r: number, ink: string, n = 1) {
   g.save();
   g.translate(cx, cy);
   g.fillStyle = ink;
@@ -32,9 +35,9 @@ export function drawSymbol(g: CanvasRenderingContext2D, sym: DieSymbol, cx: numb
       g.beginPath(); g.arc(0, r * 0.92, r * 0.12, 0, Math.PI * 2); g.fill();
       break;
     }
-    case 'crit': { // eight-point burst
+    case 'ember': { // four-point spark ✦
       g.beginPath();
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; const rr = i % 2 ? r * 0.42 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 - Math.PI / 2; const rr = i % 2 ? r * 0.26 : r; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
       g.closePath(); g.fill();
       break;
     }
@@ -43,28 +46,18 @@ export function drawSymbol(g: CanvasRenderingContext2D, sym: DieSymbol, cx: numb
       g.quadraticCurveTo(r * 0.6, r * 0.65, 0, r); g.quadraticCurveTo(-r * 0.6, r * 0.65, -r * 0.72, -r * 0.05); g.closePath(); g.fill();
       break;
     }
-    case 'accuracy': { // crosshair eye
-      g.beginPath(); g.arc(0, 0, r * 0.62, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.arc(0, 0, r * 0.2, 0, Math.PI * 2); g.fill();
-      for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) { g.beginPath(); g.moveTo(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke(); }
+    case 'range': { // the range number over a short arrow
+      g.font = `700 ${Math.round(r * 1.5)}px Georgia, serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(String(n), -r * 0.1, -r * 0.12);
+      g.beginPath(); g.moveTo(-r * 0.7, r * 0.78); g.lineTo(r * 0.55, r * 0.78); g.stroke();
+      g.beginPath(); g.moveTo(r * 0.85, r * 0.78); g.lineTo(r * 0.45, r * 0.55); g.lineTo(r * 0.45, r * 1.01); g.closePath(); g.fill();
       break;
     }
-    case 'magic': { // rune: diamond with inner spiral
-      g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.7, 0); g.lineTo(0, r); g.lineTo(-r * 0.7, 0); g.closePath(); g.stroke();
-      g.beginPath();
-      for (let i = 0; i < 40; i++) { const a = i * 0.32; const rr = (i / 40) * r * 0.45; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-      g.stroke();
-      break;
-    }
-    case 'heal': { // rounded cross
-      const w = r * 0.36;
-      g.beginPath(); g.roundRect(-w, -r * 0.9, w * 2, r * 1.8, w * 0.4); g.fill();
-      g.beginPath(); g.roundRect(-r * 0.9, -w, r * 1.8, w * 2, w * 0.4); g.fill();
-      break;
-    }
-    case 'miss': {
-      g.globalAlpha = 0.35;
-      g.beginPath(); g.arc(0, 0, r * 0.18, 0, Math.PI * 2); g.fill();
+    case 'miss': { // ✕
+      g.lineWidth = r * 0.26;
+      g.beginPath(); g.moveTo(-r * 0.6, -r * 0.6); g.lineTo(r * 0.6, r * 0.6); g.moveTo(r * 0.6, -r * 0.6); g.lineTo(-r * 0.6, r * 0.6); g.stroke();
       break;
     }
   }
@@ -87,7 +80,7 @@ function faceTexture(type: DieType, face: number, relief = false): THREE.Texture
     g.globalAlpha = .15;
     for (let i=0; i<128; i++) {
       g.fillStyle = i % 2 ? '#f5cb92' : '#1a080c';
-      g.fillRect((i*73)%128,(i*i*23+i*11)%127,type==='steel'?16:1.5,.65);
+      g.fillRect((i*73)%128,(i*i*23+i*11)%127,METAL.has(type)?16:1.5,.65);
     }
     g.restore();
     // Fine mineral strands under the polish, interrupted by the engraving.
@@ -99,7 +92,7 @@ function faceTexture(type: DieType, face: number, relief = false): THREE.Texture
       const start = (i*37 + face*13) % 128;
       g.beginPath();
       g.moveTo(0,start);
-      if (type === 'steel') g.lineTo(128,start+2);
+      if (METAL.has(type)) g.lineTo(128,start+2);
       else g.bezierCurveTo(57,start-37,62,start+25,128,start-25);
       g.stroke();
     }
@@ -112,17 +105,20 @@ function faceTexture(type: DieType, face: number, relief = false): THREE.Texture
     g.beginPath();g.moveTo(16,26);g.lineTo(16,16);g.lineTo(26,16);g.closePath();g.stroke();
     g.translate(128,0);g.rotate(Math.PI/2);
   }
-  const syms: DieSymbol[] = [];
+  // one glyph per ♥, ▲ or ✦; range is a single numeral; a blank face stays blank
+  const syms: { s: DieSymbol; n: number }[] = [];
   const f = DICE[type].faces[face]!;
-  for (const [k, n] of Object.entries(f.symbols) as [DieSymbol, number][]) for (let i = 0; i < n; i++) syms.push(k);
-  if (!syms.length) syms.push('miss');
-  const slots = syms.length === 1 ? [[64, 64, 36]] : syms.length === 2 ? [[42, 44, 22], [86, 84, 22]] : [[40, 42, 18], [88, 42, 18], [64, 88, 18]];
-  syms.slice(0, 3).forEach((s, i) => {
+  for (const [k, n] of Object.entries(f.symbols) as [DieSymbol, number][]) {
+    if (k === 'range') syms.push({ s: k, n });
+    else for (let i = 0; i < n; i++) syms.push({ s: k, n: 1 });
+  }
+  const slots = syms.length === 1 ? [[64, 64, 36]] : syms.length === 2 ? [[42, 44, 22], [86, 84, 22]] : syms.length === 3 ? [[40, 42, 18], [88, 42, 18], [64, 88, 18]] : [[40, 40, 16], [88, 40, 16], [40, 88, 16], [88, 88, 16]];
+  syms.slice(0, 4).forEach(({ s, n }, i) => {
     const [x, y, r] = slots[i]!;
     g.shadowColor = 'rgba(0,0,0,0.5)';
     g.shadowBlur = 3;
-    drawSymbol(g, s, x!, y! + 1.5, r!, relief ? '#000' : st.edge);
-    drawSymbol(g, s, x!, y!, r!, relief ? '#080808' : st.ink);
+    drawSymbol(g, s, x!, y! + 1.5, r!, relief ? '#000' : st.edge, n);
+    drawSymbol(g, s, x!, y!, r!, relief ? '#080808' : st.ink, n);
   });
   const tex = new THREE.CanvasTexture(c);
   if (!relief) tex.colorSpace = THREE.SRGBColorSpace;
@@ -134,10 +130,10 @@ const matCache = new Map<DieType, THREE.MeshStandardMaterial[]>();
 export function dieMaterials(type: DieType): THREE.MeshStandardMaterial[] {
   let m = matCache.get(type);
   if (!m) {
-    const gem = type !== 'steel' && type !== 'ivory';
+    const gem = !METAL.has(type) && type !== 'ivory' && type !== 'ash';
     m = Array.from({ length: 6 }, (_, i) => new THREE.MeshPhysicalMaterial({
       map: faceTexture(type, i), bumpMap: faceTexture(type,i,true), bumpScale: .024,
-      roughness: gem ? .24 : .42, metalness: type === 'steel' ? .53 : .08,
+      roughness: gem ? .24 : .42, metalness: METAL.has(type) ? .53 : .08,
       clearcoat: gem ? .68 : .17, clearcoatRoughness: .18,
       transmission: gem ? .12 : 0, thickness: .28, ior: 1.5,
     }));
@@ -297,7 +293,7 @@ export class DiceTray {
     };
     const illuminate = (frames: number) => all.forEach((r,i)=>{
       const top = (this.dice[i].material as THREE.MeshStandardMaterial[])[r.face];
-      top.emissive.setHex(r.die==='steel'?0xbadfff:0xffc477);
+      top.emissive.setHex(r.group==='defense'?0xbadfff:0xffc477);
       const elapsed = Math.max(0, frames - (r.group === 'defense' ? 7 : 0));
       top.emissiveIntensity = .33 * Math.min(elapsed/4, 1) + .36 * Math.sin(Math.PI * Math.min(1, elapsed / 11));
     });

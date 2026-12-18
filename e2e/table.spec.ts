@@ -1,5 +1,5 @@
-import { expect, test, type Page, type Locator } from '@playwright/test';
-import { fastSettings, idle, view } from './helpers';
+import { expect, type Page, type Locator } from '@playwright/test';
+import { fastSettings, idle, view, test } from './helpers';
 
 test.use({viewport:{width:1366,height:768}, hasTouch:true});
 test.beforeEach(async({page})=>{
@@ -49,6 +49,7 @@ test('el borde del pergamino se desenrolla y se recoge con el puntero',async({pa
   await page.mouse.up();
   await expect(grip).toHaveAttribute('aria-expanded','true');
   await expect(inventory).toBeVisible();
+  await page.locator('.roll-track').evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished))); // grab it once it has unrolled
   await grip.hover();
   await page.mouse.down();
   await page.mouse.move(before.x,before.y,{steps:12});
@@ -150,6 +151,8 @@ test('reanimación de un compañero caído con una ficha',async({page})=>{
   });
   await idle(page);
   await drag(page,page.locator('[data-piece=revive]'),await center(page.getByTestId('party-sylra')));
-  await expect.poll(async()=> (await view(page))!.units.sylra.hp).toBe(4);
+  // Reanimar rolls 2 crimson for the ally: back up with at least 1 health (§11)
+  await expect.poll(async()=> (await view(page))!.units.sylra.downed).toBe(false);
+  expect((await view(page))!.units.sylra.hp).toBeGreaterThanOrEqual(1);
   expect((await view(page))!.units.kael.ap).toBe(1);
 });

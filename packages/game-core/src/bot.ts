@@ -2,10 +2,10 @@ import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap } from './map';
-import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
-import { applyCommand, enemies, heroes, isUnitVisible, validateAbility, RuleError } from './engine';
-import { expectedAttack, expectedShields } from './dice';
-import { abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
+import { applyCommand, carriesEmber, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, validateAbility, RuleError } from './engine';
+import { expectedDamage } from './dice';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
 /**
  * Heuristic party bot that plays heroes under the normal rules (used by the simulation tool,
@@ -23,9 +23,12 @@ export function botCommand(s: GameState): GameCommand | null {
   const map = getMap(s.mapId);
   const hero = s.activeHeroId
     ? s.units[s.activeHeroId]
-    : heroes(s).find((h) => !h.downed && !h.activated && !hasStatus(h, 'stunned'));
+    : heroes(s).find((h) => !h.activated);
   if (!hero) return { type: 'endRound' };
   const hid = hero.id;
+  if (hero.downed) return { type: 'stand', heroId: hid };
+  const quest = emberPlan(s, hero);
+  if (quest) return quest;
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
   };
@@ -39,6 +42,10 @@ export function botCommand(s: GameState): GameCommand | null {
   }
 
   const foes = enemies(s).filter((e) => !e.dead && e.awake && isUnitVisible(s, map, e));
+  // what feeds the Hollow's clock is worth more than raw damage
+  const rule = map.def.clock?.rule;
+  const urgent = (f: Unit) => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
+    || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1));
   if (hero.ap > 0) {
     const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
@@ -51,7 +58,7 @@ export function botCommand(s: GameState): GameCommand | null {
     // best attack
     let best: { score: number; cmd: GameCommand } | null = null;
     const weapon = weaponCard(hero.equipment.weapon);
-    const cards = [...unitDef(hero).abilities];
+    const cards = [...abilitiesOf(hero)];
     if (weapon) cards.push(weapon.id);
     for (const abId of cards) {
       const a = ABILITIES[abId];
@@ -59,8 +66,8 @@ export function botCommand(s: GameState): GameCommand | null {
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedAttack(attackDiceOf(hero, a, s)) * (a.special === 'double' ? 2 : 1) - expectedShields(defenseDiceOf(f)));
-          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0);
+          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
+          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
       } else if (a.targeting === 'area') {
@@ -69,13 +76,13 @@ export function botCommand(s: GameState): GameCommand | null {
           if (!can(abId, { cell: center })) continue;
           const n = foes.filter((g) => chebyshev(g, center) <= (a.radius ?? 0)).length;
           if (n < 2 && !(a.heroic && unitDef(f).boss)) continue;
-          const score = n * expectedAttack(attackDiceOf(hero, a, s)) * 0.8;
+          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash'], neededRange(hero, center, a)) * 0.8;
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
         }
       } else if (a.targeting === 'self' && a.radius) {
         const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length;
         if (n >= 1 && can(abId, {})) {
-          const score = n * expectedAttack(attackDiceOf(hero, a, s));
+          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
         }
       }
@@ -83,17 +90,21 @@ export function botCommand(s: GameState): GameCommand | null {
     if (best) return best.cmd;
   }
 
-  // movement toward enemies or objectives
-  const speed = movementOf(hero, s);
-  const budget = hero.move + (hero.ap > 0 && !hasStatus(hero, 'frozen') ? speed : 0);
-  if (budget > 0 && !hasStatus(hero, 'frozen')) {
+  // tired and nothing better to do: rest
+  if (hero.ap > 0 && (hero.fatigue ?? 0) >= staminaOf(hero) - 1 && staminaOf(hero) > 0 && !hero.usedThisActivation.includes('rest') && !foes.some((f) => chebyshev(f, hero) <= 2)) {
+    return { type: 'rest', heroId: hid };
+  }
+
+  // movement toward enemies or objectives (the bot never buys movement with fatigue)
+  const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
+  if (budget > 0) {
     const reach = computeReach(s, map, hero, budget);
     const cells = reachableCells(s, map, hero, reach);
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
     const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake);
     if (awake.length) {
-      const target = awake.sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0];
+      const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
       if (hero.ap > 0) {
         // can we reach a cell to attack from (spending at most the move pool or 1 AP and keeping 1 AP)?
         const attackCells = cells.filter((c) => chebyshev(c, target) <= range && hasLineOfSight(s, map, c, target) && (c.cost <= hero.move || hero.ap >= 2));
@@ -104,7 +115,9 @@ export function botCommand(s: GameState): GameCommand | null {
       }
       const step = stepToward(s, hero, target, cells);
       if (step) return { type: 'move', heroId: hid, to: step };
-    } else {
+    }
+    // no foe, or none reachable (behind water or a closed gate): keep working the objective
+    {
       const goal = objectiveTarget(s, hero);
       if (goal) {
         if (chebyshev(hero, goal) <= 1 && hero.ap > 0) return { type: 'interact', heroId: hid, objectId: goal.id };
@@ -132,6 +145,67 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
     if (c && (c.cost <= hero.move || hero.ap >= 1)) return pick(c);
   }
   return null;
+}
+
+/** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
+function emberPlan(s: GameState, hero: Unit): GameCommand | null {
+  const map = getMap(s.mapId);
+  if (!map.def.mission?.ember && !map.def.mission?.fissures && !map.def.mission?.flow) return null;
+  const hid = hero.id;
+  const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
+  const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
+  const along = (path: Cell[] | null): GameCommand | null => {
+    for (let i = (path?.length ?? 0) - 1; i >= 1; i--) {
+      const c = cells.find((x) => x.x === path![i].x && x.y === path![i].y);
+      if (c && (c.cost <= hero.move || hero.ap >= 1)) return { type: 'move', heroId: hid, to: pick(c) };
+    }
+    return null;
+  };
+  const use = (o: { id: string; x: number; y: number }) => chebyshev(hero, o) <= 1
+    ? (hero.ap > 0 ? { type: 'interact', heroId: hid, objectId: o.id } as GameCommand : null)
+    : along(findPathAStar(s, map, hero, o, true));
+  const exitPath = (u: Unit) => pathToExit(s, map, u);
+  const standing = heroes(s).filter((h) => !h.downed);
+  const flow = map.def.mission?.flow;
+  if (flow) {
+    // the hero nearest an open floodgate goes to shut it; the rest make for the exit
+    const gates = Object.values(s.objects).filter((o) => flow.gates[o.id] && o.state !== 'pulled');
+    const free = [...standing];
+    for (const g of gates) {
+      const closer = free.sort((a, b) => chebyshev(a, g) - chebyshev(b, g))[0];
+      if (!closer) break;
+      if (closer === hero) return use(g);
+      free.splice(free.indexOf(closer), 1);
+    }
+    return map.char(hero.x, hero.y) === 'Z' ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
+  }
+  if (map.def.mission?.fissures) {
+    // the party goes together to the open fissure nearest to it; whoever is beside it tries to close it, the rest fight
+    const rifts = Object.values(s.objects).filter((o) => o.kind === 'fissure' && o.state === 'active');
+    const dist = (o: { x: number; y: number }) => standing.reduce((n, h) => n + chebyshev(h, o), 0);
+    const f = rifts.sort((a, b) => dist(a) - dist(b))[0];
+    if (!f) return null;
+    if (chebyshev(hero, f) <= 1) return hero.ap > 0 ? use(f) : null;
+    return chebyshev(hero, f) > 2 ? use(f) : null;
+  }
+  const carrier = standing.find(carriesEmber);
+  if (carrier === hero) return along(exitPath(hero));
+  const orb = s.objects['ember'];
+  if (orb) {
+    const nearest = standing.sort((a, b) => chebyshev(a, orb) - chebyshev(b, orb))[0];
+    return nearest === hero ? use(orb) : null;
+  }
+  if (!carrier || exitPath(carrier)) return null;
+  // the gates are shut: the hero nearest a lever goes to pull it, opening doors on the way
+  const levers = Object.values(s.objects).filter((o) => o.kind === 'lever' && o.state !== 'pulled' && map.def.mission?.levers?.[o.id]);
+  const helper = standing.filter((h) => h !== carrier).sort((a, b) => Math.min(...levers.map((l) => chebyshev(a, l))) - Math.min(...levers.map((l) => chebyshev(b, l))))[0];
+  if (helper !== hero || !levers.length) return null;
+  const lever = levers.sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero)).find((l) => chebyshev(hero, l) <= 1 || findPathAStar(s, map, hero, l, true));
+  if (lever) return use(lever);
+  const door = Object.values(s.objects).filter((o) => o.kind === 'door' && o.state !== 'open')
+    .sort((a, b) => Math.min(...levers.map((l) => chebyshev(a, l))) - Math.min(...levers.map((l) => chebyshev(b, l))))
+    .find((d) => chebyshev(hero, d) <= 1 || findPathAStar(s, map, hero, d, true));
+  return door ? use(door) : null;
 }
 
 function objectiveTarget(s: GameState, hero: Unit) {

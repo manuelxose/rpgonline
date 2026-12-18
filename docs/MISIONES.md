@@ -235,7 +235,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
   - **Cadenas:** al final de cada turno del Hueco, si Brannoc no tiene ningún héroe adyacente, forja una cadena y el reloj avanza 1.
 - **Victoria:**
   - **H:** derrotar a Brannoc.
-  - **HU:** el reloj llega a 5.
+  - **HU:** el reloj llega a 8. Con 5, el simulador perdía 3 de cada 4 partidas.
 - **Recompensa:** 1 XP para todos.
   - Si ganan los héroes: la reliquia *Martillo de la Última Llama*.
   - Si gana el Hueco: la reliquia *Cadena del Yunque*, que lleva un heraldo.
@@ -353,6 +353,27 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ####################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`cart_road` y `hollow_tree` en `content/forest.ts`). Se hizo así:
+
+- **Tramos:** al acabar el tramo 1, gane quien gane, la misma partida pasa al tramo 2 en el mapa del Árbol. Los héroes caídos se levantan con 1 de Vida y el arrastre se aplica solo. El libro anota la misión entera como I-3.
+- **El Carro:** figura de misión de 1×2 con 12 de Vida y defensa Acero, sin estados. Los monstruos lo atacan cuando no tienen un héroe mejor a mano.
+- **Héroe en el camino:** si un héroe ocupa la casilla siguiente, se aparta a una casilla libre fuera del camino y el Carro avanza. Si es un monstruo, el Carro espera. La ficha no lo decía; sin esta regla un héroe parado podía bloquear la misión.
+- **Límite del tramo 1:** el tramo 1 tiene un límite de **24 rondas**, que gana el Hueco. La ficha no lo tenía: con refuerzos en cada turno, un sabueso pegado al Carro lo podía retener para siempre. Hacen falta 18 rondas sin parar.
+- **Odres de aceite:** pasivos. El siguiente golpe del portador contra una raíz hace +2♥ y gasta el odre.
+- **Figuras suplentes:** hasta que tengan modelo propio, cada figura nueva usa uno que ya existe (AGENTS.md). Los modelos reales siguen el flujo de arte por puertas.
+
+  | Figura | Suplente |
+  |---|---|
+  | Sabueso | arquero esqueleto |
+  | Cuervo | cultista |
+  | Morvane | Seradyn |
+  | Raíz | pilar roto |
+  | Carro | sarcófago |
+  | Maleza | escombros |
+  | Tronco | un pilar roto grande sobre todo el bloque |
+
+- **Simulación con bots** (12 partidas): los héroes ganan el tramo 1 en 11 de 12 y la misión entera en 6 de 12.
+
 ### INT-A — La Bóveda del Relicario (Interludio, héroes ≥2)
 
 **Tramo único.** Plantillas P2, P7 y P11.
@@ -389,6 +410,21 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ######################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`relic_vault` en `content/vault.ts`). Se hizo así:
+
+- **El Ascua:** se coge al terminar un movimiento junto a ella, o con una acción si ya se está al lado. Lo mismo vale para Ilvar. Mientras se lleva cuenta como un objeto del inventario, y el portador brilla en ámbar en el tablero.
+- **Caída del portador:** si cae inconsciente, el Ascua queda en su casilla. Si cae Ilvar, se pierde en las sombras (huye, no muere), suelta el Ascua y la misión sigue.
+- **Fatiga:** el portador héroe sufre 1 de fatiga al empezar su turno. Ilvar no la sufre, porque los monstruos no tienen fatiga.
+- **Palancas:** cada palanca abre y cierra las dos puertas de abajo de su lado. La del oeste mueve (3,9) y (6,10); la del este, (18,9) y (17,10). Esas cuatro puertas son rejas que no se abren a mano. Una reja no se cierra sobre una figura. Ilvar atraviesa puertas y rejas cerradas.
+- **Salida:** con el Ascua, entrar en una `Z` cuesta 1 punto de movimiento más y se sale al llegar. El *Sello de paso* (el cofre del cuarto este) quita ese punto. Si sale un héroe, ganan los héroes; si sale Ilvar, gana el Hueco.
+- **Mapa:**
+  - La fila 6 de la ficha tenía la puerta este dos casillas desviada; está corregida.
+  - Las fichas de búsqueda `2` `3` `4` son cofres que están siempre, sea cual sea el número de héroes.
+  - La ficha no da regla de refuerzos, así que los puntos `r` no se usan.
+- **Monstruos:** los dos grupos libres son Guardias Huecos y Arqueros de Tumba (rasgo Cripta).
+- **Figuras suplentes:** Ilvar usa el modelo de Varkhul y el Ascua un brasero, hasta que tengan los suyos.
+- **Simulación con bots** (12 partidas): los héroes ganan 6. Duran de 2 a 6 rondas.
+
 ### INT-B — La Brecha de Brasal (Interludio, Hueco ≥2)
 
 **Tramo único.** Plantillas P6, P1 y P5.
@@ -423,6 +459,28 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 #........ZZZZ........#
 ######################
 ```
+
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`brasal_breach` en `content/breach.ts`). Se hizo así:
+
+- **Fisuras:** están en las casillas `r` de la ficha.
+  - Al preparar la partida, cada una recibe en secreto un atributo distinto (Fuerza, Saber o Instinto).
+  - Para cerrarla, un héroe a su lado elige atributo (1 acción). Si no es el bueno, queda descartado y la crónica lo dice; si lo es, hace la prueba y, si la pasa, la fisura se cierra.
+  - En partidas en línea el atributo no llega a los jugadores.
+- **Refuerzos:** al empezar el turno del Hueco, cada fisura abierta saca 1 monstruo de su grupo, sobre la propia fisura. Si hay una figura encima, no sale nadie. Ningún grupo pasa de su tamaño (§15), pero los que caen o escapan dejan hueco.
+- **Monstruos:**
+  - Grupos: oeste, Guardias Huecos; centro, Arqueros de Tumba; este, Sabuesos de Ceniza.
+  - Cada grupo empieza con una sola figura y el resto va saliendo por su fisura. Con los grupos completos desde el principio los héroes caían casi siempre.
+  - Las dos `l` junto a la puerta no se usan, porque la ficha pide un grupo por fisura.
+- **La puerta de la ciudad:**
+  - Un monstruo que no tiene a quién atacar avanza un movimiento hacia las casillas `Z`; con dos movimientos salían cinco en dos rondas.
+  - Al terminar su movimiento en una `Z` sale del tablero. Con el quinto, gana el Hueco.
+  - Ilvar no sale nunca: es el heraldo y pelea.
+- **Ilvar:** si cae, se pierde en las sombras y la misión sigue.
+- **Mapa:**
+  - El cuarto este de la ficha estaba desplazado una columna; ahora es simétrico al oeste.
+  - Las fichas de búsqueda son cofres que están siempre.
+- **Figuras suplentes:** cada fisura es una runa encendida mientras está abierta; Ilvar sigue con el modelo de Varkhul.
+- **Simulación con bots** (24 partidas, los héroes van juntos de fisura en fisura): los héroes ganan 12. De las derrotas, 12 son porque caen todos; en un tercio de las partidas escapa algún monstruo.
 
 ### II-1a — Las Minas del Lingote (Acto II, si los héroes ganaron I-1)
 
@@ -537,6 +595,37 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 #..4.....EE.....*..#
 ####################
 ```
+
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`casting_channel` y `foundry_crucible` en `content/foundry.ts`). Se hizo así:
+
+- **La lava del tramo 1:**
+  - Al final de cada turno del Hueco, el frente avanza una columna desde el oeste por las filas 3 a 6 (las de la colada y las dos de al lado) y convierte en lava el suelo que encuentra.
+  - Cada compuerta guarda unas filas: la palanca norte del oeste, la fila 3; la sur, la fila 6; la del este, las filas 4 y 5. Una compuerta cerrada para el frente en su columna, solo en sus filas.
+  - Accionarla cuesta 1 acción y una prueba de Fuerza; si falla, puede repetirse.
+- **Salida:** «todos los héroes en `Z`» necesita una casilla por héroe, así que la salida son las cuatro últimas casillas del pasillo este, no una.
+- **Mapa del tramo 1:**
+  - Las puertas junto a la lava no tenían muro a ese lado; aquí son pasos abiertos.
+  - Se cerró con muro la casilla (19,1).
+  - El grupo libre es un Bruto de Cripta, y las fichas de búsqueda son cofres que están siempre.
+- **Arrastre:** cada compuerta sin cerrar deja una casilla de lava permanente pegada al Crisol en el tramo 2.
+- **El Crisol:**
+  - Es una figura fija de 2×2: no se mueve, no ataca y no le afectan empujones ni tirones.
+  - La ficha no le da defensa; aquí tira dos dados de obsidiana, porque con uno caía en dos rondas.
+  - Brannoc lo cuida: mientras el Crisol sigue en pie, solo se mueve a casillas pegadas a él que no sean lava, y si se aleja vuelve.
+  - Al verter, cada línea recta desde el Crisol hasta el muro pasa a ser lava hasta el final de la ronda siguiente. Se exceptúa la línea en la que está el propio Brannoc. El héroe que queda en la colada se quema como si pisara la lava.
+  - Las dos `r` del norte traen Escoria Viva, una por turno del Hueco, hasta completar su grupo.
+- **Monstruos nuevos:**
+  - La Escoria Viva es grande y deja un rastro: las casillas que abandona queman al héroe que entra en ellas hasta que vuelve a activarse.
+  - El Carcelero de Cadenas atrae al blanco dos casillas hacia él, pero solo con un ✦ de sobra.
+- **Corrección compartida:** el Presagio que repone un grupo corto ya no cuenta las figuras sin grupo (el Crisol o la raíz del Bosque). Antes sacaba Crisoles nuevos en los puntos de refuerzo.
+- **Figuras suplentes:**
+  - Escoria Viva con el modelo del Bruto de Cripta.
+  - Carcelero con el del Guardia Hueco.
+  - El Crisol es un brasero grande.
+  - La lava nueva o vertida se pinta como costra oscura con grietas encendidas.
+- **Simulación con bots** (16 partidas, fuerza del Acto II, como las juega el libro): los héroes ganan 12.
+  - El tramo 1 suele ganarlo el Hueco, porque los héroes no llegan a cerrar las tres compuertas a tiempo.
+  - El tramo 2 suele ganarlo el grupo, rompiendo el Crisol o derribando a Brannoc.
 
 ### II-2a — El Scriptorium Sumergido (Acto II, si los héroes ganaron I-2)
 

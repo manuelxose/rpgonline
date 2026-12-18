@@ -210,7 +210,7 @@ stem = {k: np.zeros((2, N)) for k in STEMS}
 seeds = iter(range(1, 10 ** 6))
 
 
-def at(bar, beat=0., human=.006): return max(0, int((bar * BAR + beat * BEAT + rng.normal(0, human)) * SR) + SR // 2)
+def at(bar, beat=0., human=.006): return max(0, int((bar * BAR + beat * BEAT + rng.normal(0, human)) * SR) + SR // 10)
 def beats(b): return int(b * BEAT * SR)
 
 
@@ -282,10 +282,10 @@ def melody(play, first, line, up=0):
 
 
 def compose():
-    # Intro: wind, a drone, far drums
-    for m, a in ((26, .8), (38, 1), (45, .5)): strings(INTRO, 0, m, 13, a * .4, hi=1100, attack=1.4)
-    for b in (0, 2): hit(b, 0, 2, .34)
-    for b in (2, 3): harp(b, 'Dm', .8)
+    # Intro: one great drum, harp and open strings. It must be heard at once, on small speakers too
+    for m, a in ((26, .5), (38, .9), (50, .9), (57, .75), (62, .6)): strings(INTRO, 0, m, 13, a, hi=2200, attack=.35)
+    hit(0, 0, 2, 1); hit(0, 0, 1, .8); hit(2, 0, 2, .7); hit(2, 0, 1, .5)
+    for b in range(4): harp(b, 'Dm', 1.1)
     sing('men', 1, 0, 38, 9, .5, attack=1.2); sing('men', 1, 0, 45, 9, .35, attack=1.2)
 
     # Verse: the whistle tells the tune; strings, then a lone voice, join it
@@ -395,7 +395,7 @@ def main():
     mix = np.tanh(mix * 1.5) / np.tanh(1.5)  # glue for the peaks of the drums
     fade = int(4 * SR)
     mix[:, -fade:] *= np.cos(np.linspace(0, np.pi / 2, fade)) ** 2
-    mix[:, :SR // 4] *= np.linspace(0, 1, SR // 4)
+    mix[:, :SR // 20] *= np.linspace(0, 1, SR // 20)
     if not np.isfinite(mix).all() or np.abs(mix[:, -10:]).max() > 1e-3: sys.exit('The loop point is not silent')
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:

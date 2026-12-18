@@ -2,6 +2,10 @@ import type { Cell, GameState, MapObject, ObjectKind } from './types';
 import { CRYPT_MAP } from './content/crypt';
 import { FORGES_MAP } from './content/forges';
 import { SANCTUM_MAP } from './content/sanctum';
+import { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
+import { VAULT_MAP } from './content/vault';
+import { BREACH_MAP } from './content/breach';
+import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 
 export interface MapDef {
   id: string;
@@ -15,6 +19,8 @@ export interface MapDef {
   loot: Record<string, string[]>;
   decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W' }[];
   objectives: { id: string; text: string; total: number }[];
+  /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, or each Hollow turn a cultist holds a rune. */
+  clock?: { rule: 'round' | 'bossFree' | 'ritual'; limit: number };
   /** Revealing this area turns 'explore' into 'seals'. */
   keyArea: string;
   /** Area guarded by the boss (summons and the AI count guards here). */
@@ -23,38 +29,74 @@ export interface MapDef {
   intro: string;
   /** Presentation only: which areas get the water surface, mist, magic motes and big rune circles. */
   features?: { water?: string; mist?: string; motes?: string; runeCircles?: { x: number; y: number; area: string }[] };
+  /** Mission rules beyond explore → seals → boss (MISIONES §6). */
+  mission?: MissionDef;
+}
+
+/** What a section hands to the next one, by who won it (MISIONES §6, «Arrastre»). */
+export interface Carry { items?: string[]; fatigue?: number }
+
+export interface MissionDef {
+  /** Hero-side figure escorted along the `=` path; it reaches an exit `Z` to win, and losing it loses. (x, y) is its front cell, the rear one sits west. */
+  escort?: { defId: string; x: number; y: number };
+  /** Heroes win once every figure of this kind is destroyed; a herald felled meanwhile flees instead of ending the mission. */
+  destroy?: string;
+  /** End of each Hollow turn: one free floor cell next to a living figure of this kind grows into bramble. */
+  overgrowth?: string;
+  /** Start of each Hollow turn: one monster of this kind enters at a free reinforcement point, within its group size. */
+  reinforce?: string;
+  /** An objective anyone may carry (MISIONES INT-A): heroes win taking it out through an exit `Z`, the thief herald wins the same way. */
+  ember?: { x: number; y: number; thief: string };
+  /** Mission levers: pulling one opens (and pulling it again closes) these gates, which nobody opens by hand. */
+  levers?: Record<string, string[]>;
+  /** Rifts (MISIONES INT-B), each bringing in one monster of its kind at the start of every Hollow turn while open; closing all wins. */
+  fissures?: { x: number; y: number; defId: string }[];
+  /** The Hollow wins once this many monsters leave through the exits `Z`. */
+  breakout?: number;
+  /** Advancing lava (MISIONES II-1b): one column further east each Hollow turn along these rows; each floodgate lever, once
+   *  pulled with a Strength test, stops it from passing its column on the rows it guards. Pulling all wins, so does every
+   *  standing hero on an exit `Z`. The next section's Crucible starts with one lava cell around it per floodgate left unpulled. */
+  flow?: { rows: number[]; gates: Record<string, number[]> };
+  /** The Crucible (MISIONES II-1b): a 2×2 figure of this kind; its herald pours lava when next to it, and felling the herald also wins. */
+  crucible?: { defId: string; x: number; y: number; pourer: string };
+  /** The mission goes on in another map once this one is decided. */
+  next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
 
 export type TerrainKind =
-  | 'wall' | 'floor' | 'water' | 'platform' | 'rune' | 'stairs'
+  | 'wall' | 'floor' | 'water' | 'platform' | 'rune' | 'stairs' | 'pit' | 'lava'
   | 'pillar' | 'sarcophagus' | 'statue' | 'rubble' | 'brazier' | 'throne';
 
-interface TerrainInfo { kind: TerrainKind; walk: boolean; los: boolean; cover: boolean }
+/** `los`: blocks line of sight. Obstacles (pillar, statue, rubble, brazier, sarcophagus, throne) block both (§14). */
+interface TerrainInfo { kind: TerrainKind; walk: boolean; los: boolean }
 
-const T = (kind: TerrainKind, walk: boolean, los: boolean, cover: boolean): TerrainInfo => ({ kind, walk, los, cover });
+const T = (kind: TerrainKind, walk: boolean, los: boolean): TerrainInfo => ({ kind, walk, los });
 
 const CHAR_TERRAIN: Record<string, TerrainInfo> = {
-  '#': T('wall', false, true, false),
-  'L': T('wall', false, true, false),
-  '.': T('floor', true, false, false),
-  '^': T('floor', true, false, false),
-  'D': T('floor', true, false, false),
-  'G': T('floor', true, false, false),
-  'C': T('floor', true, false, true),
-  'X': T('floor', true, false, true),
-  'B': T('floor', true, false, true),
-  'H': T('floor', true, false, true),
-  'O': T('floor', true, false, true),
-  '~': T('water', true, false, false),
-  '=': T('platform', true, false, false),
-  'R': T('rune', true, false, false),
-  's': T('stairs', true, false, false),
-  'P': T('pillar', false, true, true),
-  'S': T('sarcophagus', false, false, true),
-  'T': T('statue', false, true, true),
-  ',': T('rubble', false, false, true),
-  'F': T('brazier', false, false, true),
-  'K': T('throne', false, true, true),
+  '#': T('wall', false, true),
+  'L': T('wall', false, true),
+  '.': T('floor', true, false),
+  '^': T('floor', true, false),
+  'D': T('floor', true, false),
+  'G': T('floor', true, false),
+  'C': T('floor', true, false),
+  'X': T('floor', true, false),
+  'B': T('floor', true, false),
+  'H': T('floor', true, false),
+  'O': T('floor', true, false),
+  'Z': T('floor', true, false),
+  '~': T('water', true, false),
+  '=': T('platform', true, false),
+  'R': T('rune', true, false),
+  's': T('stairs', true, false),
+  '_': T('pit', true, false),
+  '%': T('lava', true, false),
+  'P': T('pillar', false, true),
+  'S': T('sarcophagus', false, true),
+  'T': T('statue', false, true),
+  ',': T('rubble', false, true),
+  'F': T('brazier', false, true),
+  'K': T('throne', false, true),
 };
 
 const CHAR_OBJECT: Record<string, ObjectKind> = {
@@ -138,7 +180,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';
@@ -169,7 +211,7 @@ export function objectBlocksMove(o: MapObject): boolean {
   switch (o.kind) {
     case 'door': case 'gate': return o.state !== 'open';
     case 'barrel': return o.state !== 'broken';
-    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': return true;
+    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': return true;
     default: return false;
   }
 }
@@ -186,18 +228,7 @@ export function blocksLos(state: GameState, map: GameMap, x: number, y: number):
   if (!map.inBounds(x, y)) return true;
   if (map.terrainAt(x, y).los) return true;
   for (const o of Object.values(state.objects)) {
-    if (o.x === x && o.y === y && (o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') return true;
-  }
-  return false;
-}
-
-export function givesCover(state: GameState, map: GameMap, x: number, y: number): boolean {
-  if (!map.inBounds(x, y)) return false;
-  const t = map.terrainAt(x, y);
-  if (t.kind === 'wall') return true;
-  if (t.cover) {
-    const o = objectAt(state, x, y, ['barrel']);
-    return !o || o.state !== 'broken';
+    if (o.x === x && o.y === y && (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble')) return true;
   }
   return false;
 }
@@ -208,12 +239,35 @@ export function cellCost(state: GameState, map: GameMap, x: number, y: number): 
   return 1;
 }
 
-export function isHazard(state: GameState, x: number, y: number): boolean {
+/** Known dangers the pathfinder avoids when it can: telegraphs, detected traps, pits and lava. */
+export function isHazard(state: GameState, x: number, y: number, map?: GameMap): boolean {
+  const k = map?.inBounds(x, y) ? kindAt(state, map, x, y) : undefined;
+  if (k === 'pit' || k === 'lava') return true;
   if (state.telegraphs.some((t) => t.cells.some((c) => c.x === x && c.y === y))) return true;
   const trap = objectAt(state, x, y, ['trap']);
   return !!trap && trap.detected === true && trap.state === 'armed';
 }
 
-export function chebyshev(a: Cell, b: Cell): number {
-  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+/** A cell or a figure; large monsters (§15) cover a second cell at `tail`. */
+export type Spot = Cell & { tail?: Cell };
+export const cellsOf = (u: Spot): Cell[] => {
+  if (!u.tail) return [{ x: u.x, y: u.y }];
+  // a diagonal tail marks a 2×2 block (the Crucible of II-1b, which never moves)
+  if (u.tail.x && u.tail.y) return [{ x: u.x, y: u.y }, { x: u.x + u.tail.x, y: u.y }, { x: u.x, y: u.y + u.tail.y }, { x: u.x + u.tail.x, y: u.y + u.tail.y }];
+  return [{ x: u.x, y: u.y }, { x: u.x + u.tail.x, y: u.y + u.tail.y }];
+};
+
+/** Terrain kind of a cell, with the lava that spread or was poured during the game (MISIONES II-1b). */
+export function kindAt(state: GameState, map: GameMap, x: number, y: number): TerrainKind {
+  const k = map.terrainAt(x, y).kind;
+  const until = state.lava?.[`${x},${y}`];
+  return until !== undefined && (until === 0 || until >= state.round) ? 'lava' : k;
+}
+export const ORTHOGONAL: Cell[] = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
+
+/** Squares between two cells, or between the nearest cells of two figures. */
+export function chebyshev(a: Spot, b: Spot): number {
+  const d = (p: Cell, q: Cell) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
+  if (!a.tail && !b.tail) return d(a, b);
+  return Math.min(...cellsOf(a).flatMap((p) => cellsOf(b).map((q) => d(p, q))));
 }

@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { fastSettings, idle } from './helpers';
+import { expect } from '@playwright/test';
+import { fastSettings, idle, test } from './helpers';
 
 // Dev-only dungeon editor: live validation with the same rules as the map tests, and the draft played on the real board.
 test('editor de mazmorras: validación en vivo y prueba del borrador en el tablero', async ({ page }) => {

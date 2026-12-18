@@ -1,13 +1,20 @@
+import type { DieType } from '../types';
+
+export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
+
 export interface UnitDef {
   id: string;
   name: string;
   title: string;
-  side: 'hero' | 'enemy';
+  side: 'hero' | 'enemy' | 'npc';
   role: string;
   maxHp: number;
   movement: number;
-  /** Number of steel defense dice. */
-  defense: number;
+  /** Defence dice (ash, steel, obsidian). */
+  defense: DieType[];
+  /** Heroes: Aliento (most fatigue held). Heroes and heralds have attributes for tests; other monsters fail every test. */
+  stamina?: number;
+  attributes?: Record<Attribute, number>;
   defenseLabel?: string;
   ap: number;
   abilities: string[];
@@ -15,6 +22,18 @@ export interface UnitDef {
   basic: string;
   color: string;
   boss?: boolean;
+  /** Flies: ignores terrain and figures while moving, and still ends on a free floor cell. */
+  flying?: boolean;
+  /** Walks through closed doors and gates (Ilvar, MISIONES INT-A). */
+  phasing?: boolean;
+  /** Living Slag: the cells it leaves burn whoever steps in until its next activation. */
+  trail?: boolean;
+  /** Monster group size by number of heroes: [commons, captains] (§15). Bosses form a group of their own. */
+  group?: Record<2 | 3 | 4, [number, number]>;
+  /** Heralds (§17): health is `maxHp` plus this much per hero. */
+  hpPerHero?: number;
+  /** Covers two cells (1×2) and re-places itself after moving (§15). */
+  large?: boolean;
   /** Bosses: unit summoned by the defensive phase, the periodic call and 'summon' abilities. */
   summon?: string;
   /** Bosses: chronicle lines for intro, phase changes and defeat. */
@@ -25,25 +44,29 @@ export interface UnitDef {
 export const HEROES: Record<string, UnitDef> = {
   kael: {
     id: 'kael', name: 'Kael', title: 'El Guardián de Hierro', side: 'hero', role: 'Tanque y combate cuerpo a cuerpo',
-    maxHp: 16, movement: 4, defense: 3, defenseLabel: 'Alta', ap: 2,
+    maxHp: 14, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 2, will: 3, instinct: 2 },
     abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'interception', 'unbreakable'], basic: 'sword_strike',
     color: '#8c2a34', lore: 'Último centinela de la Orden del Umbral. Su escudo lleva las muescas de cien asedios.',
   },
   sylra: {
     id: 'sylra', name: 'Sylra', title: 'La Cazadora Nocturna', side: 'hero', role: 'Daño a distancia y movilidad',
-    maxHp: 10, movement: 6, defense: 1, defenseLabel: 'Baja', ap: 2,
+    maxHp: 10, movement: 5, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
+    attributes: { strength: 2, knowledge: 3, will: 2, instinct: 4 },
     abilities: ['precise_shot', 'double_shot', 'disengage', 'detect_trap', 'rain_of_arrows'], basic: 'precise_shot',
     color: '#3f6a4a', lore: 'Rastreadora de los bosques de Velmorra. Ninguna sombra le es ajena.',
   },
   eldric: {
     id: 'eldric', name: 'Eldric', title: 'El Sabio de las Brasas', side: 'hero', role: 'Daño en área y control',
-    maxHp: 8, movement: 4, defense: 1, defenseLabel: 'Baja', ap: 2,
+    maxHp: 8, movement: 4, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
+    attributes: { strength: 1, knowledge: 5, will: 3, instinct: 2 },
     abilities: ['arcane_bolt', 'fireball', 'frost_nova', 'teleport', 'arcane_cataclysm'], basic: 'arcane_bolt',
     color: '#3b6fb6', lore: 'Archivista exiliado que aprendió a leer el fuego dormido bajo la piedra.',
   },
   maelis: {
     id: 'maelis', name: 'Maelis', title: 'La Guardiana del Alba', side: 'hero', role: 'Curación y apoyo',
-    maxHp: 12, movement: 4, defense: 2, defenseLabel: 'Media', ap: 2,
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 2, knowledge: 3, will: 4, instinct: 2 },
     abilities: ['sacred_strike', 'healing_light', 'divine_shield', 'purification', 'second_dawn'], basic: 'sacred_strike',
     color: '#d8b46a', lore: 'Portadora de la Reliquia Solar. Donde camina, la ceniza vuelve a ser tierra.',
   },
@@ -52,27 +75,31 @@ export const HEROES: Record<string, UnitDef> = {
 export const ENEMIES: Record<string, UnitDef> = {
   hollow_guard: {
     id: 'hollow_guard', name: 'Guardia Hueco', title: 'Guerrero esquelético', side: 'enemy', role: 'Cuerpo a cuerpo',
-    maxHp: 4, movement: 4, defense: 1, ap: 1, abilities: ['rusty_blade'], basic: 'rusty_blade', color: '#bfb49a',
+    maxHp: 5, movement: 4, defense: ['steel'], ap: 1, abilities: ['rusty_blade'], basic: 'rusty_blade', color: '#bfb49a',
+    group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
     lore: 'Huesos atados por juramentos rotos. Avanzan hacia el más débil.',
   },
   grave_archer: {
     id: 'grave_archer', name: 'Arquero de Tumba', title: 'Tirador esquelético', side: 'enemy', role: 'A distancia',
-    maxHp: 3, movement: 4, defense: 1, ap: 1, abilities: ['bone_arrow'], basic: 'bone_arrow', color: '#9a8f7a',
+    maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['bone_arrow'], basic: 'bone_arrow', color: '#9a8f7a',
+    group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
     lore: 'Busca cobertura y mantiene la distancia.',
   },
   ashen_cultist: {
     id: 'ashen_cultist', name: 'Cultista Ceniciento', title: 'Hechicero del culto', side: 'enemy', role: 'Lanzador de maleficios',
-    maxHp: 4, movement: 4, defense: 1, ap: 1, abilities: ['ash_hex', 'ember_curse', 'dark_mending'], basic: 'ash_hex', color: '#6e1f2a',
+    maxHp: 5, movement: 4, defense: ['steel'], ap: 1, abilities: ['ash_hex', 'ember_curse', 'dark_mending'], basic: 'ash_hex', color: '#6e1f2a',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
     lore: 'Siervo de Varkhul. Maldice a los héroes y remienda a sus aliados.',
   },
   crypt_brute: {
     id: 'crypt_brute', name: 'Bruto de la Cripta', title: 'Coloso no muerto', side: 'enemy', role: 'Pesado, ataques en área',
-    maxHp: 9, movement: 3, defense: 2, ap: 1, abilities: ['crushing_maul', 'sweeping_blow'], basic: 'crushing_maul', color: '#5a5048',
+    maxHp: 12, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['crushing_maul', 'sweeping_blow'], basic: 'crushing_maul', color: '#5a5048', large: true,
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
     lore: 'Cosido con huesos de muchos. Golpea hasta que nada queda en pie.',
   },
   varkhul: {
     id: 'varkhul', name: 'Varkhul', title: 'Señor de las Cenizas', side: 'enemy', role: 'Jefe final',
-    maxHp: 26, movement: 3, defense: 2, ap: 1, abilities: ['ash_blade', 'ash_eruption', 'summon_hollow'], basic: 'ash_blade', color: '#d86a2a',
+    maxHp: 12, hpPerHero: 5, attributes: { strength: 4, knowledge: 2, will: 3, instinct: 2 }, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['ash_blade', 'ash_eruption', 'summon_hollow'], basic: 'ash_blade', color: '#d86a2a',
     boss: true, summon: 'hollow_guard', lore: 'Rey caído que ardió sin consumirse. Su trono es la cripta entera.',
     bossText: {
       intro: 'Del trono roto se alza VARKHUL, SEÑOR DE LAS CENIZAS.',
@@ -83,7 +110,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   brannoc: {
     id: 'brannoc', name: 'Brannoc', title: 'El Herrero de Cadenas', side: 'enemy', role: 'Jefe de las Forjas',
-    maxHp: 38, movement: 3, defense: 2, ap: 1, abilities: ['chain_lash', 'molten_pour', 'summon_hollow'], basic: 'chain_lash', color: '#c8782a',
+    maxHp: 16, hpPerHero: 7, attributes: { strength: 5, knowledge: 3, will: 2, instinct: 1 }, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['chain_lash', 'molten_pour', 'summon_hollow'], basic: 'chain_lash', color: '#c8782a',
     boss: true, summon: 'hollow_guard', lore: 'Forjó las cadenas que atan a los huecos. Ahora se las ciñe a sí mismo.',
     bossText: {
       intro: 'Entre chispas y vapor se yergue BRANNOC, EL HERRERO DE CADENAS.',
@@ -94,7 +121,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   seradyn: {
     id: 'seradyn', name: 'Seradyn', title: 'La Voz del Vacío', side: 'enemy', role: 'Jefe final de la campaña',
-    maxHp: 44, movement: 4, defense: 3, ap: 1, abilities: ['void_lance', 'void_collapse', 'summon_acolytes'], basic: 'void_lance', color: '#7a5ac8',
+    maxHp: 20, hpPerHero: 8, attributes: { strength: 1, knowledge: 4, will: 5, instinct: 3 }, movement: 4, defense: ['obsidian', 'ash'], ap: 1, abilities: ['void_lance', 'void_collapse', 'summon_acolytes'], basic: 'void_lance', color: '#7a5ac8',
     boss: true, summon: 'ashen_cultist', lore: 'Fue la primera en escuchar al vacío. Ahora es lo único que habla por él.',
     bossText: {
       intro: 'El silencio se rompe: SERADYN, LA VOZ DEL VACÍO, pronuncia vuestros nombres.',
@@ -102,6 +129,59 @@ export const ENEMIES: Record<string, UnitDef> = {
       enraged: '¡La voz de Seradyn se quiebra en mil ecos! Actúa dos veces por ronda.',
       defeated: 'La voz se apaga. Por primera vez en siglos, el santuario está en paz.',
     },
+  },
+
+  // ---------------- El Bosque de Ceniza Fría (MISIONES §5.1–5.3, I-3)
+  ash_hound: {
+    id: 'ash_hound', name: 'Sabueso de Ceniza', title: 'Bestia de la manada', side: 'enemy', role: 'Rápido, caza en grupo',
+    maxHp: 3, movement: 6, defense: ['ash'], ap: 1, abilities: ['hound_bite'], basic: 'hound_bite', color: '#7a6a5a',
+    group: { 2: [2, 1], 3: [3, 1], 4: [3, 2] },
+    lore: 'Perros de caza de Brasal que la ceniza no dejó morir. Siguen oliendo a sus amos.',
+  },
+  ember_crow: {
+    id: 'ember_crow', name: 'Cuervo de Brasa', title: 'Ave de rescoldo', side: 'enemy', role: 'Volador, prende fuego',
+    maxHp: 2, movement: 5, defense: [], ap: 1, abilities: ['crow_talons'], basic: 'crow_talons', color: '#3a2a26', flying: true,
+    group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
+    lore: 'Anidan en los árboles quemados y llevan brasas en las plumas.',
+  },
+  morvane: {
+    id: 'morvane', name: 'Morvane', title: 'La Cosechadora', side: 'enemy', role: 'Heraldo del Bosque',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 3, will: 4, instinct: 4 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['morvane_scythe', 'morvane_sap'], basic: 'morvane_scythe', color: '#5b6b3a', large: true,
+    boss: true, summon: 'ember_crow', lore: 'Segaba el trigo de Vallegrís. Ahora siega lo que crece del Árbol Hueco.',
+  },
+  ilvar: {
+    id: 'ilvar', name: 'Ilvar', title: 'El Custodio Caído', side: 'enemy', role: 'Heraldo del Relicario',
+    maxHp: 8, hpPerHero: 3, attributes: { strength: 3, knowledge: 4, will: 3, instinct: 4 }, movement: 5, defense: ['steel'], ap: 1,
+    abilities: ['ilvar_blade'], basic: 'ilvar_blade', color: '#8a8f9c', boss: true, phasing: true,
+    lore: 'Guardó el Ascua durante tres siglos. Una noche dejó de guardarla para el pueblo y empezó a guardarla para el Hueco.',
+  },
+  living_slag: {
+    id: 'living_slag', name: 'Escoria Viva', title: 'Masa de la fundición', side: 'enemy', role: 'Grande, deja un rastro ardiente',
+    maxHp: 8, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['slag_fist'], basic: 'slag_fist', color: '#3a2a22', large: true, trail: true,
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
+    lore: 'Escoria que no se enfrió nunca. Donde pisa, el suelo sigue quemando un rato.',
+  },
+  chain_jailer: {
+    id: 'chain_jailer', name: 'Carcelero de Cadenas', title: 'Guardián de la fundición', side: 'enemy', role: 'Largo alcance, arrastra',
+    maxHp: 5, movement: 4, defense: ['steel'], ap: 1, abilities: ['chain_hook'], basic: 'chain_hook', color: '#5c5a58',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
+    lore: 'Ató a los forjadores a sus yunques. Todavía lleva las cadenas, y todavía busca a quién atar.',
+  },
+  crucible: {
+    id: 'crucible', name: 'El Crisol', title: 'Corazón de la fundición', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',
+    maxHp: 10, hpPerHero: 3, movement: 0, defense: ['obsidian', 'obsidian'], ap: 0, abilities: [], basic: '', color: '#a0461e',
+    lore: 'Una olla de hierro del tamaño de una casa. Lo que hierve dentro ya no es metal.',
+  },
+  ash_root: {
+    id: 'ash_root', name: 'Raíz Hueca', title: 'Raíz del Árbol Hueco', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',
+    maxHp: 6, hpPerHero: 2, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#4a3a2a',
+    lore: 'Venas del Árbol Hueco que beben la ceniza del bosque.',
+  },
+  brasal_cart: {
+    id: 'brasal_cart', name: 'El Carro de Brasal', title: 'Carro de suministros', side: 'npc', role: 'Hay que escoltarlo',
+    maxHp: 12, movement: 0, defense: ['steel'], ap: 0, abilities: [], basic: '', color: '#6b4a2a', large: true,
+    lore: 'Lleva grano, aceite y medicinas a Vallegrís. Si no llega, el pueblo no pasa el invierno.',
   },
 };
 

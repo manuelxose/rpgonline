@@ -9,7 +9,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
-  CRYPT_MAP, getMap, HERO_IDS, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
@@ -17,6 +17,8 @@ import { buildEnvironment as buildArchitecture } from './art/environment';
 import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
+import { propFigure } from './art/stand-in';
+import { runeCircleTexture } from './art/textures';
 import { createProp } from './art/props';
 import { mergeable } from './art/bake';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -58,15 +60,63 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // Turquoise #56b5bc carries the key and sky over rust bounce; furnaces and torches stay the warm accents (ART-BIBLE).
   drowned_forges: { void: 0x080a0b, sky: 0x7cc4c8, ground: 0x5c2c16, hemi: 1.2, moon: 0x6cc2c8, moonI: 1.7, warm: 0xff7a30, warmI: .8, amb: .62, floor: 0xc6cdcd, mist: 0xa6ccca },
   // Cold silver key on grey marble; violet #a685e5 lives in the sky fill, the warm rim and emissives, shadows sink to obsidian #100e18.
+  // El Bosque de Ceniza Fría: grey-green dusk under a cold sky, embers as the only warmth (stand-in until its region art)
+  cart_road: { void: 0x08090a, sky: 0xaab8b0, ground: 0x2e3326, hemi: 1.2, moon: 0xc4d2cc, moonI: 1.55, warm: 0xff9a48, warmI: .6, amb: .55, floor: 0x7d7c6c, mist: 0xb9c2b8 },
+  hollow_tree: { void: 0x07080a, sky: 0x9aa89e, ground: 0x2a2c22, hemi: 1.15, moon: 0xb8c8c0, moonI: 1.5, warm: 0xff8a3a, warmI: .65, amb: .5, floor: 0x726f60, mist: 0xaeb8ae },
+  // La Bóveda del Relicario: cold limestone under the Ember's orange heart (stand-in until its own art)
+  brasal_breach: { void: 0x0a0807, sky: 0xb4b0a8, ground: 0x3a2618, hemi: 1.15, moon: 0xb8c0d8, moonI: 1.45, warm: 0xff7a34, warmI: 1.05, amb: .5, floor: 0x857a6e, mist: 0xc8b8a6 },
+  relic_vault: { void: 0x0a0807, sky: 0xb8bccb, ground: 0x3e2c20, hemi: 1.2, moon: 0xaebfe0, moonI: 1.5, warm: 0xff8f3f, warmI: 1.0, amb: .5, floor: 0x8a8279, mist: 0xcfc3b4 },
+  casting_channel: { void: 0x0b0706, sky: 0xb0a090, ground: 0x4a2412, hemi: 1.1, moon: 0xa8b4cc, moonI: 1.3, warm: 0xff6a24, warmI: 1.25, amb: .5, floor: 0x7e7064, mist: 0xc8a88a },
+  foundry_crucible: { void: 0x0b0706, sky: 0xb0a090, ground: 0x4a2412, hemi: 1.1, moon: 0xa8b4cc, moonI: 1.3, warm: 0xff6a24, warmI: 1.3, amb: .5, floor: 0x7e7064, mist: 0xc8a88a },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
+};
+
+/**
+ * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
+ * that do not appear in the same maps, or existing props. Never new primitive figures.
+ */
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard' };
+const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
+  ash_root: { prop: 'broken_pillar', height: 1.1 },
+  brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
+  crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
 };
 
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
 const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true, opacity: 0.85, depthWrite: false });
+// captains (§15): a second, glowing ember ring and a few red sparks on the plinth
+const CAPTAIN_MAT = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
 
 const WALL_H = 1.25;
 const CUT_H = 0.32;
 const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : 0);
+
+/** Lava tile: dark cooled crust broken by glowing cracks; used as colour and glow map so only the cracks shine. */
+function makeLavaTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const base = g.createRadialGradient(64, 64, 10, 64, 64, 90);
+  base.addColorStop(0, '#5a1a06'); base.addColorStop(1, '#2a0c04');
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.lineCap = 'round';
+  for (const [w, col] of [[7, 'rgba(255,90,20,.55)'], [3, '#ffb040'], [1.2, '#fff0a0']] as const) {
+    seed = 7;
+    g.strokeStyle = col; g.lineWidth = w;
+    for (let k = 0; k < 9; k++) {
+      let x = rnd() * 128, y = rnd() * 128;
+      g.beginPath(); g.moveTo(x, y);
+      for (let j = 0; j < 5; j++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.5) * 50; g.lineTo(x, y); }
+      g.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function makeTileTexture(): THREE.Texture {
   const c = document.createElement('canvas');
@@ -129,6 +179,8 @@ export class BoardRenderer {
   private trapMeshes = new Map<string, THREE.Object3D>();
   private ambient: { update(dt: number, t: number): void; dispose(): void; object: THREE.Object3D; area?: string }[] = [];
   private telegraphMeshes = new Map<string, THREE.InstancedMesh>();
+  /** Glowing tiles over every lava cell, the map's own and what spread or was poured (MISIONES II-1b). */
+  private lavaMesh?: THREE.InstancedMesh;
   private state: GameState | null = null;
 
   // overlays
@@ -330,6 +382,7 @@ export class BoardRenderer {
     // large rune circles (key chamber, boss hall…) declared by the map
     // Sapphire belongs to movement highlights: ritual circles take the chapter's own metal (bronze, rust, spectral violet).
     getRuneMaterial().color.set(m.def.id === 'drowned_forges' ? 0x9a4a26 : m.def.id === 'hollow_sanctum' ? 0x7d5bb8 : 0xa3703a);
+    getRuneMaterial().map = runeCircleTexture(m.def.id === 'drowned_forges' ? 'forge' : m.def.id === 'hollow_sanctum' ? 'shrine' : 'crypt');
     for (const { x: cx, y: cy, area } of fx.runeCircles ?? []) {
       const rc = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), getRuneMaterial());
       rc.position.set(cx, 0.011, cy);
@@ -413,15 +466,23 @@ export class BoardRenderer {
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.char(x, y) === 'F') this.addProp('brazier', x, y);
     for (const d of m.def.decor) if (d.kind === 'wall_torch') this.addProp('wall_torch', d.x, d.y, faceRot[d.face]);
     let throneDone = false;
+    // stand-in for the Hollow Tree's trunk until the forest kit exists: one huge broken pillar over the whole 'T' block
+    const trunk: Cell[] = m.def.id === 'hollow_tree' ? [...Array(m.width * m.height).keys()].map((i) => ({ x: i % m.width, y: Math.floor(i / m.width) })).filter((c) => m.char(c.x, c.y) === 'T') : [];
+    if (trunk.length) {
+      const xs = trunk.map((c) => c.x), ys = trunk.map((c) => c.y), x0 = Math.min(...xs), y0 = Math.min(...ys);
+      const w = Math.max(...xs) - x0 + 1, h = Math.max(...ys) - y0 + 1;
+      this.addProp('broken_pillar', x0, y0, 0, undefined, new THREE.Vector3((w - 1) / 2, 0, (h - 1) / 2), Math.min(w, h));
+    }
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
         const ch = m.char(x, y);
         switch (ch) {
           case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
-          case 'T': this.addProp('statue', x, y, 0); break;
+          case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
           case ',': this.addProp('rubble', x, y); break;
           case 's': this.addProp('stairs', x, y, 0); break;
-          case 'R': this.addProp('rune_floor', x, y); break;
+          // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
+          case 'R': if (!m.def.mission?.fissures?.some((f) => f.x === x && f.y === y)) this.addProp('rune_floor', x, y); break;
           case 'K': if (!throneDone) { throneDone = true; this.addProp('throne', x, y, 2, undefined, new THREE.Vector3(0.5, 0, 0.1), 1.35); } break;
         }
       }
@@ -550,6 +611,7 @@ export class BoardRenderer {
     this.syncObjects(s, instant || first);
     this.syncUnits(s);
     this.syncTelegraphs(s.telegraphs);
+    this.syncLava(s);
     if (first) this.focusParty(true);
   }
 
@@ -631,6 +693,9 @@ export class BoardRenderer {
       case 'seal': return 'seal';
       case 'sarcophagus': return 'sarcophagus';
       case 'loot': return 'loot_bag';
+      case 'bramble': return 'rubble';
+      case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
+      case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
       default: return null;
     }
   }
@@ -743,7 +808,7 @@ export class BoardRenderer {
     g.children.slice(1, 10).forEach((c) => (c.position.y = o.state === 'armed' ? 0.08 : 0.0));
   }
 
-  private kindOf(u: Unit): MiniatureKind { return u.defId as MiniatureKind; }
+  private kindOf(u: Unit): MiniatureKind { return (STAND_IN[u.defId] ?? u.defId) as MiniatureKind; }
 
   private syncUnits(s: GameState) {
     const seen = new Set<string>();
@@ -758,7 +823,11 @@ export class BoardRenderer {
       let v = this.units.get(u.id);
       if (!v) v = this.createUnitView(u);
       if (!v.moving) {
-        v.mini.root.position.set(u.x + 0.5, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5);
+        // a large monster (§15) stands in the middle of the two cells it covers, on a long plinth
+        const tx = (u.tail?.x ?? 0) / 2, ty = (u.tail?.y ?? 0) / 2;
+        v.mini.root.position.set(u.x + 0.5 + tx, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + ty);
+        const plinth = v.mini.root.userData['plinth'] as THREE.Mesh | undefined;
+        if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + ty); plinth.rotation.y = u.tail?.x ? 0 : Math.PI / 2; plinth.visible = !u.dead; }
       }
       v.mini.setDowned(u.downed);
       if (u.side === 'hero') v.mini.setLoadout?.(u);
@@ -766,13 +835,20 @@ export class BoardRenderer {
       this.updateBar(v);
       this.updateAura(v);
     }
-    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); this.units.delete(id); }
+    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
     this.refreshRings();
   }
 
   private createUnitView(u: Unit): UnitView {
-    const mini = createMiniature(this.kindOf(u), { quality: this.opts.quality });
-    mini.root.position.set(u.x + 0.5, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5);
+    const standIn = PROP_STAND_IN[u.defId];
+    const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
+    if (u.tail) {
+      // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
+      const plinth = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x722634, transparent: true, opacity: 0.45, depthWrite: false }));
+      mini.root.userData['plinth'] = plinth;
+      this.scene.add(plinth);
+    }
     mini.root.rotation.y = u.side === 'hero' ? 0.6 + (u.x % 3 - 1) * 0.28 : 0;
     mini.root.userData['unitId'] = u.id;
     mini.root.traverse((o) => (o.userData['unitId'] = u.id));
@@ -785,6 +861,15 @@ export class BoardRenderer {
       foe.position.y = 0.014;
       mini.root.userData['foe'] = foe;
       mini.root.add(foe);
+      if (u.captain) {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.2, r * 1.3, 40).rotateX(-Math.PI / 2), CAPTAIN_MAT);
+        ring.position.y = 0.016;
+        const sparks = Array.from({ length: 7 }, (_, i) => { const a = i / 7 * Math.PI * 2; return [Math.cos(a) * r * 1.25, 0.05 + (i % 3) * 0.04, Math.sin(a) * r * 1.25]; }).flat();
+        const embers = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sparks, 3)), EMBER_MAT);
+        const mark = new THREE.Group().add(ring, embers);
+        mini.root.userData['captain'] = mark;
+        mini.root.add(mark);
+      }
     }
     this.scene.add(mini.root);
     const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
@@ -811,7 +896,7 @@ export class BoardRenderer {
     g.fillStyle = 'rgba(10,8,8,0.78)';
     g.beginPath(); g.roundRect(2, 4, 156, 18, 5); g.fill();
     const pct = Math.max(0, u.hp / u.maxHp);
-    g.fillStyle = u.side === 'hero' ? '#4f9a62' : '#a83232';
+    g.fillStyle = u.side === 'hero' ? '#4f9a62' : u.side === 'npc' ? '#c9a23a' : '#a83232';
     if (u.side === 'hero' && pct < 0.35) g.fillStyle = '#c9893a';
     g.beginPath(); g.roundRect(5, 7, 150 * pct, 12, 3); g.fill();
     g.strokeStyle = '#c9a45c';
@@ -821,7 +906,7 @@ export class BoardRenderer {
     g.fillStyle = '#f2e8d4';
     g.textAlign = 'center';
     g.fillText(u.downed ? 'INCONSCIENTE' : `${u.hp}/${u.maxHp}`, 80, 18);
-    const colors: Record<string, string> = { burning: '#ff7a2a', frozen: '#9fdcff', poisoned: '#8fd060', stunned: '#e6d36a', shielded: '#9fc8ff', blessed: '#ffe2a0', weakened: '#9a7aa8', taunting: '#c9a45c' };
+    const colors: Record<string, string> = { burning: '#ff7a2a', immobilized: '#9fdcff', poisoned: '#8fd060', stunned: '#e6d36a', shielded: '#9fc8ff', blessed: '#ffe2a0', weakened: '#9a7aa8', taunting: '#c9a45c' };
     u.statuses.forEach((s, i) => { g.fillStyle = colors[s.id] ?? '#fff'; g.beginPath(); g.arc(10 + i * 11, 28, 4, 0, Math.PI * 2); g.fill(); });
     const old = v.bar.material.map;
     v.bar.material.map = new THREE.CanvasTexture(c);
@@ -832,11 +917,30 @@ export class BoardRenderer {
 
   private updateAura(v: UnitView) {
     const st = v.unit.statuses.map((s) => s.id);
-    const color = st.includes('shielded') ? 0x9fc8ff : st.includes('frozen') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
+    // the Ember's carrier glows first, so everyone sees who holds it (MISIONES INT-A)
+    const color = v.unit.inventory.includes('vault_ember') ? 0xffa040 : st.includes('shielded') ? 0x9fc8ff : st.includes('immobilized') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
     v.aura.visible = color !== null && !v.unit.dead;
     if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
     const h = v.mini.height;
     v.aura.scale.set(0.9, h * 1.1, 0.9);
+  }
+
+  private syncLava(s: GameState) {
+    const m = this.map, cells: Cell[] = [];
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'lava') cells.push({ x, y });
+    if (!cells.length && !this.lavaMesh) return;
+    if (!this.lavaMesh) {
+      const tex = makeLavaTexture();
+      const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.7 });
+      this.lavaMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, m.width * m.height);
+      this.lavaMesh.frustumCulled = false;
+      this.lavaMesh.renderOrder = 2;
+      this.scene.add(this.lavaMesh);
+    }
+    const mtx = new THREE.Matrix4();
+    cells.forEach((c, i) => this.lavaMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, 0.015, c.y + 0.5)));
+    this.lavaMesh.count = cells.length;
+    this.lavaMesh.instanceMatrix.needsUpdate = true;
   }
 
   private syncTelegraphs(ts: Telegraph[]) {
@@ -1349,6 +1453,8 @@ export class BoardRenderer {
       v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.5);
       const foe = v.mini.root.userData['foe'] as THREE.Object3D | undefined;
       if (foe) foe.visible = !v.unit.dead;
+      const lead = v.mini.root.userData['captain'] as THREE.Object3D | undefined;
+      if (lead) lead.visible = !v.unit.dead;
     }
     for (const p of this.props.values()) {
       p.update(dt, t);
@@ -1361,6 +1467,7 @@ export class BoardRenderer {
     this.updateLightPool(dt);
     for (const a of this.ambient) a.update(dt, t);
     for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(t * 6);
+    if (this.lavaMesh) (this.lavaMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.0 + 0.25 * Math.sin(t * 1.7);
     (this.hoverMesh.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);
     updateWater(t);
     const seals = this.state ? Object.values(this.state.objects).filter((o) => o.kind === 'seal' && o.state === 'active').length : 0;

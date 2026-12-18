@@ -53,10 +53,17 @@ export const ABILITY_ICON: Record<string, string> = {
   precise_shot: 'bow', double_shot: 'double', disengage: 'disengage', detect_trap: 'eye', rain_of_arrows: 'rain',
   arcane_bolt: 'arcane', fireball: 'fire', frost_nova: 'frost', teleport: 'teleport', arcane_cataclysm: 'cataclysm',
   sacred_strike: 'hammer', healing_light: 'heal', divine_shield: 'divine', purification: 'purify', second_dawn: 'sun',
+  challenge: 'stance', ram: 'bash', last_bastion: 'unbreakable', brutal_cleave: 'sword', whirling_axe: 'unbreakable', rending_blow: 'sword', headsman_stroke: 'sword', crushing_blow: 'bash',
+  pinning_arrow: 'bow', piercing_shot: 'bow', volley: 'rain', dagger_flurry: 'double', venom_blade: 'sword', throwing_knives: 'double', shadow_strike: 'disengage',
+  kindle: 'fire', inferno: 'fire', pyre: 'cataclysm', frost_bolt: 'frost', ice_shard: 'frost', glacial_prison: 'frost', blizzard: 'cataclysm',
+  mace_blow: 'hammer', mending_prayer: 'heal', radiant_ward: 'divine', votive_smash: 'hammer', blessing: 'sun', judgement: 'hammer', holy_fire: 'fire', martyr_hammer: 'hammer',
 };
 export const ITEM_ICON: Record<string, string> = {
   guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',
-  healing_potion: 'potion', antidote: 'purify', iron_sword: 'sword', reinforced_shield: 'shield', enchanted_bow: 'bow', arcane_ring: 'ring', sacred_amulet: 'amulet',
+ward_charm:'amulet', prayer_beads:'purify', greater_potion:'potion', clean_elixir:'purify', runed_blade:'sword', tower_shield:'shield', longshot_bow:'bow', ember_crown:'ring', vital_band:'amulet',
+last_flame_hammer:'sword', anvil_chain:'shield', choir_lamp:'heal', seradyn_veil:'shield', first_ember:'fire', pocket_anvil:'shield', slag_heart:'fire', veiled_mirror:'ring', watcher_eye:'bow', ash_quill:'purify', white_ash_seed:'amulet', morvane_sickle:'sword',
+  twin_axe:'sword', twin_daggers:'double', frost_rod:'frost', light_mace:'hammer', votive_hammer:'hammer',
+    healing_potion: 'potion', antidote: 'purify', iron_sword: 'sword', reinforced_shield: 'shield', enchanted_bow: 'bow', arcane_ring: 'ring', sacred_amulet: 'amulet',
 };
 
 @Component({
