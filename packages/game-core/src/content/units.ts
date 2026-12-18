@@ -208,6 +208,16 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 6, hpPerHero: 3, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#5a3a6a',
     lore: 'Ébano, velos negros y doce Huecos debajo. Lo que lleva dentro no ha tocado el suelo desde el Santuario.',
   },
+  bridge_root: {
+    id: 'bridge_root', name: 'Raíz del Puente', title: 'Raíz de Morvane', side: 'enemy', role: 'Cierra el puente: no se mueve ni ataca',
+    maxHp: 4, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#4a3a2a',
+    lore: 'Crece de este a oeste, nudo a nudo, al ritmo del canto de Morvane.',
+  },
+  sap_heart: {
+    id: 'sap_heart', name: 'Corazón de Savia', title: 'Latido del Árbol Hueco', side: 'enemy', role: 'Mientras lata, Morvane no recibe daño',
+    maxHp: 5, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#6a8a3a',
+    lore: 'Un nudo de savia que late. Si un monstruo lo toca, vuelve a latir.',
+  },
   ennis: {
     id: 'ennis', name: 'Ennis la Vigía', title: 'Guardiana de la linterna', side: 'npc', role: 'Si cae, gana el Hueco',
     maxHp: 10, movement: 0, defense: ['steel'], ap: 0, abilities: [], basic: '', color: '#6a5a48',

@@ -959,6 +959,27 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ####################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`root_gully` y `sap_heart` en `content/rootbridge.ts`). Se hizo así:
+
+- **El Barranco:**
+  - **Raíces:** al final de cada turno del Hueco, mientras Morvane siga en pie, brota una raíz en la casilla libre más al este del puente. Una casilla con un héroe encima no cuenta como libre. La raíz es una figura nueva: 4 de Vida, sin defensa; no se mueve ni ataca. Si las seis casillas del puente quedan cubiertas de raíces, gana el Hueco.
+  - **Morvane** ni se mueve, ni ataca, ni invoca en este tramo. Si la derriban, huye y deja de crecer.
+  - **Victoria:** el mapa solo tiene dos casillas `Z` y el grupo es de hasta cuatro, así que «todos cruzan a `Z`» se lee como todos los héroes en pie al otro lado del puente. Si pasan 9 rondas, gana el Hueco.
+  - **Arrastre:** cada raíz en pie al acabar el tramo da 2 de Vida a Morvane en el tramo 2, gane quien gane.
+- **El Corazón de Savia:**
+  - Morvane es un bloque fijo de 2×2, como el Crisol, y no recibe daño mientras quede un corazón.
+  - Los corazones son una figura nueva: 5 de Vida (7 con la fuerza del Acto II), sin defensa.
+  - Al empezar cada turno del Hueco, un corazón caído vuelve con 3 de Vida si tiene un monstruo al lado y su casilla está libre. El monstruo móvil más cercano a cada corazón caído vuelve a su lado.
+  - Derrotar a Morvane gana. Si pasan 10 rondas, gana el Hueco.
+- **Figuras suplentes:** Morvane usa el modelo de Seradyn: en las reglas ocupa 2×2, pero la figura se ve de tamaño normal. Las raíces son pilares rotos y los corazones son altares. La ambientación de las dos salas es provisional.
+- **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II): **los héroes ganan las 32. Demasiado fácil, como el tramo 2 de II-2a.**
+  - El Barranco se cruza en 4 a 7 rondas de las 9, casi siempre sin dejar raíces. Solo en 2 partidas llegó Morvane al tramo 2 con +2 de Vida.
+  - El Corazón cae en 3 a 6 rondas de las 10. Los Cuervos (4 de Vida) mueren en dos rondas; después nadie revive los corazones, y Morvane (26 de Vida) cae en una o dos rondas.
+  - Probé dos cambios que no movieron nada (16 de 16 con los dos) y los deshice: un Cuervo de refuerzo por turno, y que la *Savia* de Morvane curase también a los corazones. Hace falta repasar el equilibrio del Acto II entero, en especial la Vida de los heraldos frente a los héroes con equipo de ese acto, en lugar de inventar cifras para esta misión.
+- **Lo que aprendió el bot:**
+  - En el Barranco primero limpia de monstruos su lado y después cruza en grupo, salvo que queden 3 rondas o menos. Ya al otro lado, espera, y solo pelea con lo que tenga pegado.
+  - En el Corazón ataca primero a los corazones.
+
 ### FIN-A — El Último Fuego (Final, héroes ≥2)
 
 **Tramo 1: El Descenso.** Plantillas P6 y P12.

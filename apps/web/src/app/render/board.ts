@@ -87,6 +87,9 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // La Torre del Vigía (stand-in palette until its own kit): cold ridge night, wind-grey stone, the lantern's warm gold
   outer_stair: { void: 0x07090c, sky: 0x7d8ea8, ground: 0x2a2c30, hemi: 1.15, moon: 0xb8c8e6, moonI: 1.6, warm: 0xffb45a, warmI: .8, amb: .5, floor: 0x8a8c90, mist: 0x9aa6b4 },
   great_lantern: { void: 0x0a0908, sky: 0x8a8aa0, ground: 0x2e2a26, hemi: 1.1, moon: 0xaab8d8, moonI: 1.3, warm: 0xffc070, warmI: 1.3, amb: .52, floor: 0x8e8880, mist: 0xa6a09a },
+  // El Puente de Raíces (stand-in palette until its own kit): grey ash forest, sap green, Morvane's harvest gold
+  root_gully: { void: 0x07080a, sky: 0x8a9a88, ground: 0x2a2a26, hemi: 1.1, moon: 0xb0c4b0, moonI: 1.5, warm: 0xd8b060, warmI: .7, amb: .5, floor: 0x8a8a80, mist: 0x9aa89a },
+  sap_heart: { void: 0x080a07, sky: 0x88a078, ground: 0x2a2e24, hemi: 1.1, moon: 0xa8c890, moonI: 1.45, warm: 0x9ad060, warmI: .9, amb: .52, floor: 0x8a9080, mist: 0x9cb08c },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
@@ -99,6 +102,8 @@ const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', emb
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
+  bridge_root: { prop: 'broken_pillar', height: 0.9 }, // II-3b stand-ins: a root on the bridge, a heart of sap as a shrine
+  sap_heart: { prop: 'shrine', height: 1.0 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
   crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
   echo_mirror: { prop: 'seal', height: 1.4 }, // the mirrors of II-2a, standing seals until their own model

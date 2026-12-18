@@ -62,6 +62,8 @@ export const CONTENT_EN: {
     seradyn_echo: { name: 'Seradyn', title: 'The Echo', role: 'Herald of the Scriptorium', lore: 'What is left of Seradyn in the scriptorium is not her: it is her voice, repeated by the water until it took a body.' },
     seradyn_herald: { name: 'Seradyn', title: 'The Voice of the Void', role: 'Herald of the Procession', lore: 'The Hollow bore her on a litter down to the pit. There she sings, and every verse is a name the Hollow keeps.' },
     palanquin: { name: 'The Palanquin', title: 'Seradyn\'s litter', role: 'Objective: rolls along the causeway', lore: 'Ebony, black veils and a dozen Hollow underneath. What it carries has not touched the ground since the Sanctum.' },
+    bridge_root: { name: 'Bridge Root', title: 'Root of Morvane', role: 'Shuts the bridge: neither moves nor attacks', lore: 'It grows from east to west, knot by knot, to the rhythm of Morvane\'s chant.' },
+    sap_heart: { name: 'Heart of Sap', title: 'Heartbeat of the Hollow Tree', role: 'While it beats, Morvane takes no harm', lore: 'A knot of sap that beats. If a monster touches it, it beats again.' },
     ennis: { name: 'Ennis the Watcher', title: 'Keeper of the lantern', role: 'If she falls, the Hollow wins', lore: 'For thirty winters she has not let the lantern on the ridge go out. She does not mean to start tonight.' },
     votary: { name: 'Prisoner of the Vow', title: 'Offering to the Hollow', role: 'Free them and get them out', lore: 'Pilgrims of the Sanctum, chained at the edge of the pit to hear the whole chant.' },
     echo_mirror: { name: 'Mirror of the Echo', title: 'Holds a reflection', role: 'Objective: does not move or attack', lore: 'Old silver under a film of still water. In one of the three, Seradyn breathes.' },
@@ -238,6 +240,16 @@ export const CONTENT_EN: {
       name: 'The Galleries', intro: 'The galleries creak overhead. Tavia swears the Vein Map is still down here, in one of the foremen\'s chests.',
       areas: { galleries: 'The Galleries' },
       objectives: { plan: 'Find the Vein Map and take it out through the exit' },
+    },
+    root_gully: {
+      name: 'The Gully', intro: 'The only bridge over the gully was built by no one: it is braided roots. On the far side Morvane sings, and the roots keep growing.',
+      areas: { gully: 'The Gully' },
+      objectives: { cross: 'Everyone across the gully' },
+    },
+    sap_heart: {
+      name: 'The Heart of Sap', intro: 'Morvane walks no more: the tree has grown through her. Three hearts of sap beat in the room, and while one beats, nothing harms her.',
+      areas: { heart: 'The Heart of Sap' },
+      objectives: { boss: 'Defeat Morvane' },
     },
     drowned_archives: {
       name: 'The Archives', intro: 'The scriptorium sank with its monks inside. The Tomes of the Echo are still on the shelves, two of them under the water of the old wing.',

@@ -73,6 +73,8 @@ export interface Unit {
   tail?: Cell;
   /** The mirror that holds the true Seradyn (MISIONES II-2a); secret to the players. */
   trueMirror?: boolean;
+  /** Grown into the ground (Morvane in the heart of sap, II-3b): never moves. */
+  rooted?: boolean;
   /** A freed prisoner (MISIONES II-2b) follows this hero. */
   follows?: string;
   /** Speed lent by an omen for this activation only. */
