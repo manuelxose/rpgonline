@@ -202,7 +202,7 @@ def make_textures():
 
 # ------------------------------------------------------------------ geometry (built in game axes, turned to Blender's at the end)
 
-STONE, SLATE, VOID, GLOW, ROCK = range(5)
+STONE, SLATE, VOID, GLOW, ROCK, GROUND = range(6)
 
 
 class Mesh:
@@ -268,6 +268,11 @@ class Mesh:
         self.face(pts, mat, tint)
 
 
+RIM_SIDES = 30
+_r = random.Random(5)
+RIM = [20.5 * _r.uniform(0.93, 1.06) for _ in range(RIM_SIDES)]  # the rock's top edge, shared by the spire and the turf
+CAUSEWAY = 21.6  # from the tower's centre to the causeway's end at the rim, where the bridge lands (sky-tower.ts FORECOURT)
+
 TIERS = [(10.0, 7.0), (8.6, 8.0), (7.3, 8.0), (6.1, 7.5), (5.0, 7.0), (4.0, 6.5), (3.1, 6.0)]
 SIDES = 16
 PHASE = math.pi + math.pi / SIDES  # a face (not a corner) looks down game -x, where the gate is
@@ -319,7 +324,7 @@ def tower(m):
         y = top
     # buttress fins on the lowest two rings, clear of the gate
     for k in range(8):
-        a = PHASE + math.pi / SIDES + math.pi / 8 + k * math.pi / 4
+        a = math.pi + math.pi / 8 + k * math.pi / 4  # two either side of the gate (at pi), none in front of it
         ca, sa = math.cos(a), math.sin(a)
         tx, tz = -sa, ca
         prof = [(0, 0), (5.0, 0), (5.0, 1.4), (4.2, 2.2), (0.4, 14.5), (0, 14.5)]
@@ -369,7 +374,18 @@ def gate(m):
         m.box((x - 0.9, 6.6, s * 2.9), (1.5, 0.4, 1.5), STONE, 0)
         m.box((x - 0.9, 0.3, s * 2.9), (1.5, 0.6, 1.5), STONE, 0)
     m.box((x - 0.8, 7.2, 0), (1.2, 0.9, 7.4), STONE, 0)  # the frieze over the columns
-    # forecourt: a terrace in front of the gate where the bridge lands
+    # causeway from the forecourt out to the rock's rim, where the bridge lands, between broken columns
+    m.box((-(CAUSEWAY + 14.9) / 2, -0.45, 0), (CAUSEWAY - 14.9 + 0.2, 0.9, 4.2), STONE, 0)
+    for s in (-1, 1):
+        m.box((-(CAUSEWAY + 14.9) / 2, 0.15, s * 2.0), (CAUSEWAY - 14.9, 0.3, 0.25), STONE, 0)
+    for k, x in enumerate((-16.5, -18.4, -20.3)):
+        for s in (-1, 1):
+            h = (4.2, 1.3, 3.0, 0.7, 4.2, 2.1)[k * 2 + (s > 0)]
+            m.box((x, 0.2, s * 1.65), (0.75, 0.4, 0.75), STONE, 0)
+            m.cylinder((x, 0.4, s * 1.65), 0.28, 0.25, h, STONE, 10)
+            if h > 4:
+                m.box((x, 0.4 + h + 0.15, s * 1.65), (0.7, 0.3, 0.7), STONE, 0)
+    # forecourt: a terrace in front of the gate
     m.box((x - 2.4, -0.4, 0), (4.8, 0.8, 8.0), STONE, 0)
     for s in (-1, 1):
         m.box((x - 2.4, 0.35, s * 3.85), (4.8, 0.7, 0.3), STONE, 0)
@@ -387,32 +403,165 @@ ROCKS = [(0.42, 0.41, 0.39), (0.36, 0.35, 0.33), (0.47, 0.45, 0.41), (0.33, 0.31
 def spire(m):
     """The rock the tower stands on: a ragged spike, wide under the tower, sinking 45 cells into the haze."""
     rnd = m.rnd
-    rings, sides = 14, 22
+    rings, sides = 14, RIM_SIDES
     prev = None
     for i in range(rings + 1):
         t = i / rings
         yy = -0.05 - 45 * t ** 1.1
-        r = 13.5 * (1 - t) ** 0.75 + 0.6
+        r = 20.5 * (1 - t) ** 0.8 + 0.6
         pts = []
         for k in range(sides):
-            a = k * 2 * math.pi / sides + rnd.uniform(-0.08, 0.08)
-            rr = r * rnd.uniform(0.82, 1.12) if i else r * rnd.uniform(0.95, 1.08)
-            pts.append((rr * math.cos(a), yy + rnd.uniform(-1.2, 1.2) * (i > 0), rr * math.sin(a)))
+            a = k * 2 * math.pi / sides + (rnd.uniform(-0.08, 0.08) if i else 0)
+            rr = r * rnd.uniform(0.82, 1.12) if i else RIM[k]
+            pts.append((rr * math.cos(a), yy + rnd.uniform(-1.2, 1.2) * (i > 0) - 0.5 * (i == 0), rr * math.sin(a)))
         if prev:
             for k in range(sides):
                 j = (k + 1) % sides
                 m.face([prev[k], prev[j], pts[j], pts[k]][::-1], ROCK, rnd.choice(ROCKS))
         else:
-            m.face(pts, ROCK, ROCKS[0])
+            pass  # the top is grounds()' turf
         prev = pts
     tip = (0, -48, 0)
     for k in range(sides):
         m.face([prev[k], tip, prev[(k + 1) % sides]][::-1], ROCK, rnd.choice(ROCKS))
 
 
+TURF = [(0.33, 0.35, 0.22), (0.30, 0.32, 0.2), (0.36, 0.36, 0.25), (0.40, 0.37, 0.28)]
+DIRT = (0.42, 0.38, 0.31)
+
+
+def cylinder_axis(m, p0, p1, r, mat, sides=10):
+    """A column lying from p0 to p1."""
+    ax = [p1[i] - p0[i] for i in range(3)]
+    L = math.sqrt(sum(c * c for c in ax))
+    u = [c / L for c in ax]
+    ref = (0, 1, 0) if abs(u[1]) < 0.9 else (1, 0, 0)
+    v = [u[1] * ref[2] - u[2] * ref[1], u[2] * ref[0] - u[0] * ref[2], u[0] * ref[1] - u[1] * ref[0]]
+    n = math.sqrt(sum(c * c for c in v)); v = [c / n for c in v]
+    w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    ring = lambda p: [tuple(p[i] + r * (math.cos(a) * v[i] + math.sin(a) * w[i]) for i in range(3)) for a in (k * 2 * math.pi / sides for k in range(sides))]
+    b, t = ring(p0), ring(p1)
+    m.prism(b, t, mat, (True, True))
+
+
+def rubble(m, x, z, y, spread, count):
+    rnd = m.rnd
+    for _ in range(count):
+        s = rnd.uniform(0.25, 0.7)
+        m.box((x + rnd.uniform(-spread, spread), y + s * 0.3, z + rnd.uniform(-spread, spread)), (s * rnd.uniform(1, 1.8), s * 0.7, s), STONE, rnd.uniform(0, math.pi))
+
+
+def ruined_house(m, cx, cz, yaw, w, d):
+    """Four low walls of a roofless house, broken down to stubs here and there, a doorway, rubble inside."""
+    rnd = m.rnd
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    loc = lambda x, z: (cx + x * ca - z * sa, cz + x * sa + z * ca)
+    for side in range(4):
+        L = w if side % 2 == 0 else d
+        for k in range(int(L / 0.9)):
+            t = -L / 2 + 0.45 + k * 0.9
+            if side == 0 and abs(t) < 0.6:
+                continue  # the doorway
+            h = max(0.3, rnd.choice((2.4, 2.2, 1.8, 1.2, 0.6)) - abs(t) * 0.15)
+            x, z = ((t, -d / 2), (w / 2, t), (-t, d / 2), (-w / 2, -t))[side]
+            px, pz = loc(x, z)
+            m.box((px, h / 2 - 0.3, pz), (0.92, h + 0.3, 0.4) if side % 2 == 0 else (0.4, h + 0.3, 0.92), STONE, -yaw)
+    px, pz = loc(0, 0)
+    rubble(m, px, pz, -0.2, min(w, d) * 0.3, 6)
+
+
+def stump_tower(m, cx, cz, r, h):
+    """A round tower broken off: its wall jagged at the top, blocks fallen at its foot."""
+    rnd = m.rnd
+    n = 14
+    for k in range(n):
+        a0, a1 = k * 2 * math.pi / n, (k + 1) * 2 * math.pi / n
+        top = h * rnd.uniform(0.35, 1.0)
+        for rr, sgn in ((r, 1), (r - 0.55, -1)):
+            p = lambda a, y: (cx + rr * math.cos(a), y, cz + rr * math.sin(a))
+            f = [p(a0, -0.4), p(a1, -0.4), p(a1, top), p(a0, top)]
+            m.face(f[::-1] if sgn > 0 else f, STONE)
+        m.face([(cx + r * math.cos(a0), top, cz + r * math.sin(a0)), (cx + r * math.cos(a1), top, cz + r * math.sin(a1)),
+                (cx + (r - 0.55) * math.cos(a1), top, cz + (r - 0.55) * math.sin(a1)), (cx + (r - 0.55) * math.cos(a0), top, cz + (r - 0.55) * math.sin(a0))][::-1], STONE)
+    rubble(m, cx + r * 1.2, cz, -0.2, 1.0, 7)
+
+
+def grounds(m):
+    """The rock's top round the tower: turf over it, a ruined curtain wall near the rim broken through where the
+    causeway runs, roofless houses and a broken tower between the buttresses, rubble, a fallen column and scrub."""
+    rnd = m.rnd
+    # turf: rings from the tower's foot to the rim, dipping toward it, dirt along the causeway
+    radii = [10.6, 13.0, 15.5, 18.0, None]
+    rings = []
+    for ri, rr in enumerate(radii):
+        ring = []
+        for k in range(RIM_SIDES):
+            a = k * 2 * math.pi / RIM_SIDES
+            r = RIM[k] if rr is None else min(rr, RIM[k] - 0.6)
+            y = -0.08 - 0.12 * ri + (rnd.uniform(-0.12, 0.08) if 0 < ri < len(radii) - 1 else 0)
+            ring.append((r * math.cos(a), y, r * math.sin(a)))  # the rim (-0.56) meets the spire's top ring
+        rings.append(ring)
+    for ri in range(len(rings) - 1):
+        for k in range(RIM_SIDES):
+            j = (k + 1) % RIM_SIDES
+            a = (k + 0.5) * 2 * math.pi / RIM_SIDES
+            path = abs(math.sin(a)) < 0.2 and math.cos(a) < 0
+            m.face([rings[ri][k], rings[ri][j], rings[ri + 1][j], rings[ri + 1][k]][::-1], GROUND, DIRT if path else rnd.choice(TURF))
+    inner = rings[0]
+    m.face([(p[0], p[1], p[2]) for p in inner], GROUND, TURF[0])  # under the tower: never seen, closes the top
+    # the curtain wall near the rim, in segments: whole with merlons, broken down, or gone to a heap of rubble
+    segs, wr = 36, 18.6
+    for k in range(segs):
+        a0, a1 = k * 2 * math.pi / segs, (k + 1) * 2 * math.pi / segs
+        am = (a0 + a1) / 2
+        if abs(math.sin(am)) < 0.16 and math.cos(am) < 0:
+            continue  # the causeway goes through
+        roll = rnd.random()
+        cx, cz = wr * math.cos(am), wr * math.sin(am)
+        L = wr * (a1 - a0) + 0.05
+        if roll < 0.2:
+            rubble(m, cx, cz, -0.5, 0.9, 5)
+            continue
+        h = 2.6 if roll > 0.55 else rnd.uniform(0.5, 1.8)
+        m.box((cx, h / 2 - 0.6, cz), (0.8, h + 0.6, L), STONE, -am)
+        if h > 2:
+            for q in (-0.25, 0.25):
+                m.box((cx + q * L * -math.sin(am), h + 0.25, cz + q * L * math.cos(am)), (0.8, 0.5, L * 0.28), STONE, -am)
+        elif rnd.random() < 0.5:
+            rubble(m, cx * 0.95, cz * 0.95, -0.3, 0.7, 3)
+    # a gatehouse at the breach, its two towers fallen to different heights
+    for sgn, h in ((-1, 5.2), (1, 2.4)):
+        stump_tower(m, -wr + 0.2, sgn * 3.4, 1.45, h)
+    # between the buttresses (at pi/8 + k pi/4): roofless houses, a broken tower, rubble; none on the gate's side
+    for a, kind in ((math.pi / 2, 'house'), (-math.pi / 2, 'house'), (math.pi / 4, 'stump'), (-math.pi / 4, 'house'),
+                    (3 * math.pi / 4, 'house'), (-3 * math.pi / 4, 'stump'), (0, 'house')):
+        cx, cz = 15.3 * math.cos(a), 15.3 * math.sin(a)
+        if kind == 'house':
+            ruined_house(m, cx, cz, a + math.pi / 2, rnd.uniform(3.0, 3.8), rnd.uniform(2.4, 2.9))
+        else:
+            stump_tower(m, cx, cz, 1.2, rnd.uniform(2.5, 4.0))
+    # a column fallen across the turf beside the causeway, its drums parted
+    for i in range(3):
+        p0 = (-17.2 + i * 1.05, -0.05, 3.3 + i * 0.25)
+        cylinder_axis(m, p0, (p0[0] + 0.95, p0[1], p0[2] + 0.2), 0.3, STONE)
+    rubble(m, -12.8, 5.2, -0.1, 1.2, 8)
+    rubble(m, -12.8, -5.6, -0.1, 1.0, 6)
+    # scrub: low dark tufts on the turf, off the causeway and clear of the walls
+    for _ in range(90):
+        a, r = rnd.uniform(0, 2 * math.pi), rnd.uniform(11.2, 19.4)
+        if abs(math.sin(a)) * r < 2.6 and math.cos(a) < 0:
+            continue
+        x, z, s = r * math.cos(a), r * math.sin(a), rnd.uniform(0.25, 0.6)
+        tint = rnd.choice(((0.22, 0.26, 0.14), (0.27, 0.29, 0.16), (0.32, 0.3, 0.18)))
+        tip = (x + rnd.uniform(-0.1, 0.1), -0.25 + s * 1.3, z + rnd.uniform(-0.1, 0.1))
+        base = [(x + s * math.cos(q), -0.3, z + s * math.sin(q)) for q in (rnd.uniform(0, 1) + i * 2.1 for i in range(3))]
+        for i in range(3):
+            m.face([base[i], base[(i + 1) % 3], tip][::-1], GROUND, tint)
+
+
 # ------------------------------------------------------------------ materials, UVs, export
 
-def material(name, paths, emissive=None, color=None):
+def material(name, paths, emissive=None, color=None, vcol=False):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     n, l = mat.node_tree.nodes, mat.node_tree.links
@@ -428,6 +577,8 @@ def material(name, paths, emissive=None, color=None):
     if color:
         bsdf.inputs['Base Color'].default_value = (*color, 1)
         bsdf.inputs['Roughness'].default_value = 0.9
+    if vcol:  # the exporter writes COLOR_0 only for materials that read it
+        vc = n.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; l.new(vc.outputs['Color'], bsdf.inputs['Base Color'])
     if emissive:
         bsdf.inputs['Emission Color'].default_value = (*emissive, 1)
         bsdf.inputs['Emission Strength'].default_value = 1.0
@@ -446,7 +597,7 @@ def uv_and_colors(me, tints):
         for li in poly.loop_indices:
             x, y, z = me.vertices[me.loops[li].vertex_index].co
             uv.data[li].uv = (x * k, z * k) if abs(ny) > 0.65 else ((x * tx + z * tz) * k, y * k)
-            col.data[li].color = (*tint, 1)
+            col.data[li].color_srgb = (*tint, 1)  # tints are sRGB; .color would take them as linear and wash them out
 
 
 def build(name, seed, paths):
@@ -454,6 +605,7 @@ def build(name, seed, paths):
     tower(m)
     gate(m)
     spire(m)
+    grounds(m)
     me = bpy.data.meshes.new(name)
     m.bm.normal_update()
     m.bm.to_mesh(me)
@@ -463,7 +615,8 @@ def build(name, seed, paths):
     mats = [material('tower_ashlar', paths['ashlar']), material('tower_slate', paths['slate']),
             material('tower_void', None, color=(0.012, 0.011, 0.012)),
             material('tower_glow', None, color=(0.9, 0.62, 0.32), emissive=(1.0, 0.62, 0.28)),
-            material('tower_rock', None, color=(0.16, 0.15, 0.135))]  # linear: the islands' crag grey
+            material('tower_rock', None, color=(1, 1, 1), vcol=True),  # the islands' crag greys
+            material('tower_ground', None, color=(1, 1, 1), vcol=True)]  # vertex colours: turf, dirt, scrub
     for mt in mats:
         me.materials.append(mt)
     ob = bpy.data.objects.new('LOD0', me)
@@ -487,7 +640,7 @@ def export(root, kids):
     bpy.context.view_layer.objects.active = root
     path = OUT / 'raven_tower.glb'
     bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
-                              export_tangents=False, export_cameras=False, export_lights=False, export_vertex_color='ACTIVE')
+                              export_tangents=False, export_cameras=False, export_lights=False, export_vertex_color='MATERIAL')
     if '--no-optimize' not in sys.argv:  # meshopt geometry + WebP textures: plain GLTFLoader, no KTX2 transcoder needed
         subprocess.run(['node', 'tools/optimize-glb.mjs', str(path), '--webp'], cwd=ROOT, check=True, capture_output=True)
     return path

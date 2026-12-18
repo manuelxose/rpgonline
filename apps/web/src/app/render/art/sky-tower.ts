@@ -8,8 +8,8 @@ import { woodTextures } from './textures';
 
 /** Cells of void the rope bridge spans before it lands on the tower's forecourt. */
 const SPAN = 14;
-/** From the tower's centre (the GLB's origin) to the forecourt's outer edge, along its gate's axis (art/scripts/raven_tower.py). */
-const FORECOURT = 14.9;
+/** From the tower's centre (the GLB's origin) to where the bridge lands, along its gate's axis (art/scripts/raven_tower.py). */
+const FORECOURT = 21.6; // the causeway's end at the rock's rim (CAUSEWAY there)
 /** The model is built at 1 : 1 with the board; drawn larger it towers over the pass like a city, its gate twice a man's height. */
 const SCALE = 1.4;
 const SAG = 1.3;
@@ -50,6 +50,7 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
         mesh.raycast = () => {};
         for (const m of [mesh.material].flat() as THREE.MeshStandardMaterial[]) {
           if (m.name === 'tower_rock') { m.flatShading = true; sinkIntoHaze(m, haze, a.y - 14, 40); }
+          if (m.name === 'tower_ground') m.flatShading = true;
           if (m.name === 'tower_glow') m.emissiveIntensity = 0.7; // lamplight in the windows, not a lighthouse under bloom
           m.needsUpdate = true;
           disposables.push(m, ...[m.map, m.normalMap, m.roughnessMap].filter((t): t is THREE.Texture => !!t));
@@ -104,10 +105,10 @@ function bridgehead(edge: THREE.Vector3, d: THREE.Vector3, across: THREE.Vector3
   g.name = 'bridgehead';
   const mat = ashlarMaterial(disposables);
   const w = Math.max(2.6, cells + 0.2), yaw = Math.atan2(d.x, d.z) - Math.PI / 2; // local x along d, z across
-  const put = (geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
+  const put = (geo: THREE.BufferGeometry, x: number, y: number, z: number, turn = 0, tilt = 0) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(edge).addScaledVector(d, x).addScaledVector(across, z).setY(edge.y + y);
-    m.rotation.y = yaw;
+    m.rotation.set(0, yaw + turn, tilt, 'YXZ');
     m.castShadow = m.receiveShadow = true;
     m.raycast = () => {};
     g.add(m);
@@ -125,6 +126,24 @@ function bridgehead(edge: THREE.Vector3, d: THREE.Vector3, across: THREE.Vector3
     put(cone, LEDGE - 0.35, 3.47 + 0.375, z);
   }
   put(stoneBox(0.5, 0.42, 2.4 + 0.62), LEDGE - 0.35, 2.75, 0); // the lintel over the bridge's mouth
+  // the old barbican either side, fallen: broken wall stubs stepping down along the cliff on their own corbels,
+  // a toppled pylon drum and rubble heaped on the landing's corners
+  let seed = 23;
+  const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 5; k++) {
+      const z = s * (w / 2 + 0.45 + k * 0.9), h = [2.2, 1.6, 2.0, 0.9, 0.5][k]! * (0.75 + rand() * 0.4);
+      put(stoneBox(0.7, 0.9, 0.92), 0.55, -0.6, z); // its corbel
+      put(stoneBox(0.6, h, 0.9), 0.55, h / 2 - 0.15, z);
+      if (k === 1 || k === 3) put(stoneBox(0.5, 0.3, 0.6), 0.9 + rand() * 0.3, 0.1, z + s * 0.2, rand() * 2, 0.3); // a block fallen off
+    }
+    for (let k = 0; k < 7; k++) {
+      const sz = 0.18 + rand() * 0.3;
+      put(stoneBox(sz * 1.5, sz * 0.8, sz), 0.25 + rand() * (LEDGE - 0.6), sz * 0.35, s * (w / 2 - 0.35 - rand() * 0.4), rand() * 3, (rand() - 0.5) * 0.5);
+    }
+  }
+  const drum = new THREE.CylinderGeometry(0.3, 0.3, 0.9, 10).rotateZ(Math.PI / 2);
+  put(drum, LEDGE + 0.1, -0.1, -(w / 2 + 1.4), 0.6);
   return g;
 }
 
