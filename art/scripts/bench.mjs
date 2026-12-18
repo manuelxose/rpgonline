@@ -61,7 +61,7 @@ const measure = (args) => page.evaluate(async ({ quality, view }) => {
 const VIEWS = (process.env.BENCH_VIEWS || 'start,overview,boss,revealed').split(',');
 const QUALITIES = (process.env.BENCH_QUALITIES || 'low,medium,high,ultra').split(',');
 const rows = [];
-for (const map of ['crypt_of_ashes','drowned_forges', 'hollow_sanctum']) {
+for (const map of (process.env.BENCH_MAPS || 'crypt_of_ashes,drowned_forges,hollow_sanctum').split(',')) {
   await load(map);
   let skipped = false;
   for (const view of VIEWS) {

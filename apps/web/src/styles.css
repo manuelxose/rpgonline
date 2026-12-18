@@ -369,7 +369,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .ed-legend button.on { border-color: var(--gold-hi); background: rgba(255, 200, 96, 0.08); }
 .ed-legend i { width: 20px; height: 20px; display: inline-grid; place-items: center; font-style: normal; font-family: monospace; border-radius: 3px; background: #333; }
 .ed-legend i.hero { background: #2a5aa0; } .ed-legend i.foe { background: #8a2a2a; }
-.ed-grid { display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); gap: 1px; align-content: start; width: min(100%, calc((100vh - 120px) * 24 / 18)); user-select: none; touch-action: none; }
+.ed-grid { display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); gap: 1px; align-content: start; width: min(100%, calc((100vh - 120px) * var(--w) / var(--h, 18))); user-select: none; touch-action: none; }
 .ed-cell { aspect-ratio: 1; min-width: 0; overflow: hidden; display: grid; place-items: center; font: 10px monospace; color: #fff; cursor: crosshair; text-shadow: 0 0 2px #000; }
 .ed-cell span { pointer-events: none; }
 .ed-problems { margin: 0; padding-left: 18px; color: #ffb08a; max-height: 180px; overflow-y: auto; } .ed-problems .ok { color: #8fe8a0; list-style: none; margin-left: -18px; }
@@ -377,6 +377,14 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .ed-area .id { width: 80px; } .ed-area .nm { flex: 1; min-width: 120px; } .ed-area label { display: flex; gap: 2px; align-items: center; } .ed-area input[type=number] { width: 44px; }
 .ed-roles { display: flex; gap: 8px; margin: 6px 0; }
 .ed-json { width: 100%; height: 220px; font: 11px monospace; background: #0c090b; color: inherit; border: 1px solid var(--line); }
+.ed-modes { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 6px; }
+.ed-modes button { flex: 1 0 auto; background: #1c1619; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; cursor: pointer; font-size: 12px; }
+.ed-modes button.on { border-color: var(--gold-hi); color: var(--gold-hi); }
+.ed-brush, .ed-row { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; font-size: 12px; }
+.ed-row input[type=color] { width: 36px; height: 20px; padding: 0; border: 0; background: none; }
+.ed-check { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 2px 0; }
+.ed-hint { font-size: 11px; opacity: 0.7; margin: 6px 0; line-height: 1.35; }
+.ed-cell.deck { outline: 2px dashed #e0b060; outline-offset: -3px; }
 
 /* Chapter III · illuminated manuscript, keeping the board clear */
 .menu-screen, .title-print {

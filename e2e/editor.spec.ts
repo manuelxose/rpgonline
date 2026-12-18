@@ -1,8 +1,8 @@
 import { expect } from '@playwright/test';
 import { fastSettings, idle, test } from './helpers';
 
-// Dev-only dungeon editor: live validation with the same rules as the map tests, and the draft played on the real board.
-test('editor de mazmorras: validación en vivo y prueba del borrador en el tablero', async ({ page }) => {
+// Dev-only world creator: live validation with the same rules as the map tests, and the draft played on the real board.
+test('creador de mundos: validación en vivo y prueba del borrador en el tablero', async ({ page }) => {
   await fastSettings(page);
   await page.addInitScript(() => localStorage.removeItem('aoth.editor.v1'));
   const errors: string[] = [];
@@ -23,6 +23,8 @@ test('editor de mazmorras: validación en vivo y prueba del borrador en el table
   // put one door back and add a guard to the hall
   await page.getByTestId('ed-tool-D').click();
   await page.getByTestId('ed-cell-7-14').click();
+  // a kind the crypt has none of: the crypt already fields as many hollow guards as a group allows (§15), a sixth would be left out
+  await page.locator('.ed-tools select').first().selectOption('ash_hound');
   await page.getByTestId('ed-tool-enemy').click();
   await page.getByTestId('ed-cell-4-6').click();
   await expect(problems).toHaveText('Mazmorra válida.');
@@ -31,7 +33,7 @@ test('editor de mazmorras: validación en vivo y prueba del borrador en el table
   await idle(page);
   const s = await page.evaluate(() => (window as any).__aoth.game.session.localState);
   expect(s.mapId).toBe('editor_draft');
-  expect(Object.values(s.units).some((u: any) => u.defId === 'hollow_guard' && u.x === 4 && u.y === 6)).toBe(true);
+  expect(Object.values(s.units).some((u: any) => u.defId === 'ash_hound' && u.x === 4 && u.y === 6)).toBe(true);
   // drafts are never written over the real local save
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aoth.localSave.v1') ?? 'null')?.mapId ?? null)).not.toBe('editor_draft');
   expect(errors).toEqual([]);
