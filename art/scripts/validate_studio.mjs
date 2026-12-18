@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+const PORT = process.env.ASHES_PORT || '4200'; // dev client port (see tools/dev.mjs)
 
 const output = fileURLToPath(new URL('../../test-results/art-studio/', import.meta.url));
 await mkdir(output, {recursive:true});
@@ -8,7 +9,7 @@ const browser = await chromium.launch({channel:process.env.PW_CHANNEL || 'chrome
 const page = await browser.newPage({viewport:{width:1366,height:768},locale:'es-ES'});
 page.setDefaultTimeout(45000);
 // No dev-server hot reload while changing tabs. The studio never connects to a game room.
-await page.routeWebSocket(/^ws:\/\/localhost:4200\//, () => {});
+await page.routeWebSocket(new RegExp(`^ws://localhost:${PORT}/`), () => {});
 const failures = [];
 page.on('pageerror', e=>failures.push(e.message));
 page.on('console', m=>{if(m.type()==='error') failures.push(m.text())});
@@ -28,7 +29,7 @@ async function download(name) {
   else expect(buffer.length).toBeGreaterThan(10000);
 }
 try {
-  await page.goto('http://localhost:4200/dev/art-studio');
+  await page.goto(`http://localhost:${PORT}/dev/art-studio`);
   await page.getByText('Modelo GLB cargado').waitFor();
   await capture('hero');
   await click('Esqueleto'); await click('Desarmar'); await capture('bones');
