@@ -85,11 +85,13 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   for (const [x, y, dx, dy, inner] of edges) {
     if (water(x, y) || isVoid(x, y)) continue; // the river falls through a notch here; open air hangs from nothing
     const top = shape.heightAt(x, y) - 0.04, ex = x + 0.5 + dx * 0.5, ez = y + 0.5 + dy * 0.5, yaw = rand() * 6.28;
+    // a way off the board (the tower bridge) keeps its mouth clear: no lip or ring there, the keel stays; rand() still runs
+    const lip = map.isExit(x, y) && !map.inBounds(x + dx, y + dy) ? () => {} : put;
     const tight = !!inner && gap(x + dx, y + dy), out = [0.05 + rand() * 0.2, 0.05 + rand() * 0.2], size = [0.75 + rand() * 0.4, 6 + rand() * 5, 0.75 + rand() * 0.4];
-    if (tight) put(ex - dx * 0.5, top - 0.12, ez - dy * 0.5, size[0]! * 0.62, size[1]!, size[2]! * 0.62, yaw); // a narrow gap: tucked under the lip
-    else put(ex + dx * out[0]!, top - 0.12, ez + dy * out[1]!, size[0]!, size[1]!, size[2]!, yaw);
+    if (tight) lip(ex - dx * 0.5, top - 0.12, ez - dy * 0.5, size[0]! * 0.62, size[1]!, size[2]! * 0.62, yaw); // a narrow gap: tucked under the lip
+    else lip(ex + dx * out[0]!, top - 0.12, ez + dy * out[1]!, size[0]!, size[1]!, size[2]!, yaw);
     // facing the air between islets only the lip: the wider ring below would bridge the gap
-    if (!inner && rand() < 0.6) put(ex + dx * (0.4 + rand() * 0.6), top - 1 - rand() * 1.8, ez + dy * (0.4 + rand() * 0.6), 1 + rand() * 0.8, 7 + rand() * 5, 1 + rand() * 0.8, rand() * 6.28);
+    if (!inner && rand() < 0.6) lip(ex + dx * (0.4 + rand() * 0.6), top - 1 - rand() * 1.8, ez + dy * (0.4 + rand() * 0.6), 1 + rand() * 0.8, 7 + rand() * 5, 1 + rand() * 0.8, rand() * 6.28);
     // pulled in under the board as it goes down, so the mass narrows to a keel
     const inward = 1.5 + rand() * 2.5;
     if (rand() < 0.55) {
