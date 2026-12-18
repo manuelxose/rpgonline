@@ -52,7 +52,7 @@ export const ASHES_BOOK: CampaignBook = {
       requires: [{ of: ['crypt'] }], scene: 'forest', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } } },
 
     { id: 'intA', kind: 'mission', act: 2, interlude: true, name: 'La Bóveda del Relicario', region: 'brasal', x: 0.375, y: 0.56, art: 'vault',
-      requires: [{ of: ACT1 }, { of: ACT1, min: 2, by: 'heroes' }], scene: 'vault', reward: { heroes: { relic: 'first_ember' }, hollow: { relic: 'first_ember' } } },
+      requires: [{ of: ACT1 }, { of: ACT1, min: 2, by: 'heroes' }], mapId: 'relic_vault', scene: 'vault', reward: { heroes: { relic: 'first_ember' }, hollow: { relic: 'first_ember' } } },
     { id: 'intB', kind: 'mission', act: 2, interlude: true, name: 'La Brecha de Brasal', region: 'brasal', x: 0.5, y: 0.7, art: 'breach',
       requires: [{ of: ACT1 }, { of: ACT1, min: 2, by: 'hollow' }], scene: 'breach', reward: { heroes: { relic: 'first_ember' }, hollow: { relic: 'first_ember' } } },
 

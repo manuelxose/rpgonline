@@ -28,3 +28,4 @@ export { CRYPT_MAP } from './content/crypt';
 export { FORGES_MAP } from './content/forges';
 export { SANCTUM_MAP } from './content/sanctum';
 export { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
+export { VAULT_MAP } from './content/vault';

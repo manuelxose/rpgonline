@@ -3,6 +3,7 @@ import { CRYPT_MAP } from './content/crypt';
 import { FORGES_MAP } from './content/forges';
 import { SANCTUM_MAP } from './content/sanctum';
 import { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
+import { VAULT_MAP } from './content/vault';
 
 export interface MapDef {
   id: string;
@@ -42,6 +43,10 @@ export interface MissionDef {
   overgrowth?: string;
   /** Start of each Hollow turn: one monster of this kind enters at a free reinforcement point, within its group size. */
   reinforce?: string;
+  /** An objective anyone may carry (MISIONES INT-A): heroes win taking it out through an exit `Z`, the thief herald wins the same way. */
+  ember?: { x: number; y: number; thief: string };
+  /** Mission levers: pulling one opens (and pulling it again closes) these gates, which nobody opens by hand. */
+  levers?: Record<string, string[]>;
   /** The mission goes on in another map once this one is decided. */
   next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
@@ -163,7 +168,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';

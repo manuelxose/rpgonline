@@ -24,6 +24,8 @@ export interface UnitDef {
   boss?: boolean;
   /** Flies: ignores terrain and figures while moving, and still ends on a free floor cell. */
   flying?: boolean;
+  /** Walks through closed doors and gates (Ilvar, MISIONES INT-A). */
+  phasing?: boolean;
   /** Monster group size by number of heroes: [commons, captains] (§15). Bosses form a group of their own. */
   group?: Record<2 | 3 | 4, [number, number]>;
   /** Heralds (§17): health is `maxHp` plus this much per hero. */
@@ -145,6 +147,12 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 3, will: 4, instinct: 4 }, movement: 4, defense: ['steel'], ap: 1,
     abilities: ['morvane_scythe', 'morvane_sap'], basic: 'morvane_scythe', color: '#5b6b3a', large: true,
     boss: true, summon: 'ember_crow', lore: 'Segaba el trigo de Vallegrís. Ahora siega lo que crece del Árbol Hueco.',
+  },
+  ilvar: {
+    id: 'ilvar', name: 'Ilvar', title: 'El Custodio Caído', side: 'enemy', role: 'Heraldo del Relicario',
+    maxHp: 8, hpPerHero: 3, attributes: { strength: 3, knowledge: 4, will: 3, instinct: 4 }, movement: 5, defense: ['steel'], ap: 1,
+    abilities: ['ilvar_blade'], basic: 'ilvar_blade', color: '#8a8f9c', boss: true, phasing: true,
+    lore: 'Guardó el Ascua durante tres siglos. Una noche dejó de guardarla para el pueblo y empezó a guardarla para el Hueco.',
   },
   ash_root: {
     id: 'ash_root', name: 'Raíz Hueca', title: 'Raíz del Árbol Hueco', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',

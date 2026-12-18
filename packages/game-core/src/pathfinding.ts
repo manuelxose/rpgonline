@@ -1,5 +1,5 @@
 import type { Cell, GameState, Unit } from './types';
-import { GameMap, cellCost, cellsOf, isHazard, isWalkable, type Spot } from './map';
+import { GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, type Spot } from './map';
 import { UNIT_DEFS } from './content/units';
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -20,12 +20,20 @@ function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: numb
   const nx = x + dx, ny = y + dy;
   // flyers cross anything but walls and closed doors, and pass over figures (MISIONES §5.1)
   if (UNIT_DEFS[mover.defId]?.flying) return map.inBounds(nx, ny) && map.terrainAt(nx, ny).kind !== 'wall' && (isWalkable(state, map, nx, ny) || !map.terrainAt(nx, ny).walk);
-  if (!isWalkable(state, map, nx, ny)) return false;
+  if (!isWalkable(state, map, nx, ny) && !(UNIT_DEFS[mover.defId]?.phasing && throughDoors(state, map, nx, ny))) return false;
   if (map.terrainAt(x, y).kind === 'pit') return false;
   const other = livingUnitAt(state, nx, ny);
   if (other && other.side !== mover.side && !other.downed) return false;
   return true;
 }
+
+/** Walkable but for closed doors and gates (Ilvar walks through them, MISIONES INT-A). */
+const throughDoors = (state: GameState, map: GameMap, x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).walk
+  && Object.values(state.objects).every((o) => o.x !== x || o.y !== y || !objectBlocksMove(o) || o.kind === 'door' || o.kind === 'gate');
+
+/** Leaving through an exit with the Ember costs 1 more movement, unless the carrier holds the Seal of Passage (MISIONES INT-A). */
+export const exitCost = (map: GameMap, mover: Unit, x: number, y: number) =>
+  map.def.mission?.ember && map.char(x, y) === 'Z' && mover.inventory.includes('vault_ember') && !mover.inventory.includes('passage_seal') ? 1 : 0;
 
 /**
  * Cost-aware reachability (Dijkstra) from the unit's position within `budget` movement points.
@@ -50,7 +58,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
     for (const [dx, dy] of DIRS) {
       if (!canStep(state, map, mover, x, y, dx, dy)) continue;
       const nx = x + dx, ny = y + dy;
-      const cost = ci.cost + (flying ? 1 : cellCost(state, map, nx, ny));
+      const cost = ci.cost + (flying ? 1 : cellCost(state, map, nx, ny)) + exitCost(map, mover, nx, ny);
       if (cost > budget) continue;
       const hazards = ci.hazards + (isHazard(state, nx, ny, map) ? 1 : 0);
       const k = key(map, nx, ny);

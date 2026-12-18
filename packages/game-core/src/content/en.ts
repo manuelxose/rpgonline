@@ -52,11 +52,13 @@ export const CONTENT_EN: {
     },
     ash_hound: { name: 'Ash Hound', title: 'Pack beast', role: 'Fast, hunts in packs', lore: 'Hunting dogs of Brasal the ash would not let die. They still smell their masters.' },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
+    ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     morvane: { name: 'Morvane', title: 'The Reaper', role: 'Herald of the Forest', lore: 'She reaped the wheat of Vallegrís. Now she reaps what grows from the Hollow Tree.' },
     ash_root: { name: 'Hollow Root', title: 'Root of the Hollow Tree', role: 'Objective: neither moves nor attacks', lore: 'Veins of the Hollow Tree that drink the ash of the forest.' },
     brasal_cart: { name: 'The Cart of Brasal', title: 'Supply cart', role: 'Must be escorted', lore: 'It carries grain, oil and medicine to Vallegrís. If it does not arrive, the village will not see out the winter.' },
   },
   abilities: {
+    ilvar_blade: { name: 'Keeper\'s Blade', description: 'Ivory + amber melee.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
@@ -132,6 +134,8 @@ export const CONTENT_EN: {
   items: {
     ward_charm: {name:'Ward Charm', description:'+2 maximum health.'},
     prayer_beads: {name:'Prayer Beads', description:'+1 to your heals.'},
+    vault_ember: {name:'The Ember', description:'Whoever carries it suffers 1 fatigue at the start of their turn. Take it out through an exit.'},
+    passage_seal: {name:'Seal of Passage', description:'You leave through an exit without spending movement.'},
     oil_flask: {name:'Oil Flask', description:'Your next attack on a root deals +2 damage. Used up on its own.'},
     last_flame_hammer: {name:'Hammer of the Last Flame', description:'Relic. +1 crimson melee die and +2 maximum health.'},
     anvil_chain: {name:'Anvil Chain', description:'Relic. +1 ash defense die.'},
@@ -201,6 +205,11 @@ export const CONTENT_EN: {
       name: 'The Cart Road', intro: 'The Cart of Brasal creaks under its load. Among the burnt trees, something sniffs the air.',
       areas: { road: 'The Cart Road' },
       objectives: { escort: 'Bring the Cart of Brasal to the exit' },
+    },
+    relic_vault: {
+      name: 'The Reliquary Vault', intro: 'The Ember breathes in the middle of the vault. Behind a door that no longer stops him, the Fallen Keeper rises.',
+      areas: { vault: 'The Reliquary Vault' },
+      objectives: { ember: 'Take the Ember out through an exit' },
     },
     hollow_tree: {
       name: 'The Hollow Tree', intro: 'The Hollow Tree breathes. Its roots drink the ash and, among them, a figure hones her scythe.',

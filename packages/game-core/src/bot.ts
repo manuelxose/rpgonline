@@ -3,7 +3,7 @@ import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
-import { applyCommand, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, validateAbility, RuleError } from './engine';
+import { applyCommand, carriesEmber, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, validateAbility, RuleError } from './engine';
 import { expectedDamage } from './dice';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
@@ -27,6 +27,8 @@ export function botCommand(s: GameState): GameCommand | null {
   if (!hero) return { type: 'endRound' };
   const hid = hero.id;
   if (hero.downed) return { type: 'stand', heroId: hid };
+  const quest = emberPlan(s, hero);
+  if (quest) return quest;
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
   };
@@ -143,6 +145,53 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
     if (c && (c.cost <= hero.move || hero.ap >= 1)) return pick(c);
   }
   return null;
+}
+
+/** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
+function emberPlan(s: GameState, hero: Unit): GameCommand | null {
+  const map = getMap(s.mapId);
+  if (!map.def.mission?.ember) return null;
+  const hid = hero.id;
+  const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
+  const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
+  const along = (path: Cell[] | null): GameCommand | null => {
+    for (let i = (path?.length ?? 0) - 1; i >= 1; i--) {
+      const c = cells.find((x) => x.x === path![i].x && x.y === path![i].y);
+      if (c && (c.cost <= hero.move || hero.ap >= 1)) return { type: 'move', heroId: hid, to: pick(c) };
+    }
+    return null;
+  };
+  const use = (o: { id: string; x: number; y: number }) => chebyshev(hero, o) <= 1
+    ? (hero.ap > 0 ? { type: 'interact', heroId: hid, objectId: o.id } as GameCommand : null)
+    : along(findPathAStar(s, map, hero, o, true));
+  const exitPath = (u: Unit) => {
+    let best: Cell[] | null = null;
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+      if (map.char(x, y) !== 'Z') continue;
+      const p = findPathAStar(s, map, u, { x, y });
+      if (p && (!best || p.length < best.length)) best = p;
+    }
+    return best;
+  };
+  const standing = heroes(s).filter((h) => !h.downed);
+  const carrier = standing.find(carriesEmber);
+  if (carrier === hero) return along(exitPath(hero));
+  const orb = s.objects['ember'];
+  if (orb) {
+    const nearest = standing.sort((a, b) => chebyshev(a, orb) - chebyshev(b, orb))[0];
+    return nearest === hero ? use(orb) : null;
+  }
+  if (!carrier || exitPath(carrier)) return null;
+  // the gates are shut: the hero nearest a lever goes to pull it, opening doors on the way
+  const levers = Object.values(s.objects).filter((o) => o.kind === 'lever' && o.state !== 'pulled' && map.def.mission?.levers?.[o.id]);
+  const helper = standing.filter((h) => h !== carrier).sort((a, b) => Math.min(...levers.map((l) => chebyshev(a, l))) - Math.min(...levers.map((l) => chebyshev(b, l))))[0];
+  if (helper !== hero || !levers.length) return null;
+  const lever = levers.sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero)).find((l) => chebyshev(hero, l) <= 1 || findPathAStar(s, map, hero, l, true));
+  if (lever) return use(lever);
+  const door = Object.values(s.objects).filter((o) => o.kind === 'door' && o.state !== 'open')
+    .sort((a, b) => Math.min(...levers.map((l) => chebyshev(a, l))) - Math.min(...levers.map((l) => chebyshev(b, l))))
+    .find((d) => chebyshev(hero, d) <= 1 || findPathAStar(s, map, hero, d, true));
+  return door ? use(door) : null;
 }
 
 function objectiveTarget(s: GameState, hero: Unit) {

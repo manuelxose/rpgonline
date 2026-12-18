@@ -130,6 +130,45 @@ function populate(s: GameState, map: GameMap): void {
     s.units[cart.id] = cart;
   }
   for (const o of map.initialObjects()) s.objects[o.id] = o;
+  const ember = map.def.mission?.ember;
+  if (ember) s.objects[EMBER_OBJECT] = { id: EMBER_OBJECT, kind: 'ember', x: ember.x, y: ember.y, state: 'present' };
+}
+
+// THE EMBER (MISIONES INT-A): an item while carried, an object while on the floor
+export const EMBER = 'vault_ember';
+const EMBER_OBJECT = 'ember';
+export const carriesEmber = (u: Unit) => u.inventory.includes(EMBER);
+
+/** `u` takes the Ember from the floor (the board drops its prop with the object). */
+export function takeEmber(ctx: Ctx, u: Unit): void {
+  delete ctx.s.objects[EMBER_OBJECT];
+  u.inventory.push(EMBER);
+  ctx.events.push({ type: 'object', objectId: EMBER_OBJECT, state: 'taken', byId: u.id });
+  pushLog(ctx, 'emberTaken', { unit: U(u) }, u.side === 'hero' ? 'loot' : 'danger');
+}
+
+/** A carrier knocked down or felled lets the Ember fall where it stood. */
+function dropEmber(ctx: Ctx, u: Unit): void {
+  if (!carriesEmber(u)) return;
+  u.inventory.splice(u.inventory.indexOf(EMBER), 1);
+  ctx.s.objects[EMBER_OBJECT] = { id: EMBER_OBJECT, kind: 'ember', x: u.x, y: u.y, state: 'present' };
+  ctx.events.push({ type: 'object', objectId: EMBER_OBJECT, state: 'present' });
+  pushLog(ctx, 'emberDropped', { unit: U(u) }, 'danger');
+}
+
+/** After a move: next to the Ember on the floor a hero or the thief takes it; its carrier on an exit leaves with it. */
+function emberAfterMove(ctx: Ctx, u: Unit): void {
+  const quest = ctx.map.def.mission?.ember;
+  if (!quest || u.dead || u.downed) return;
+  const orb = ctx.s.objects[EMBER_OBJECT];
+  if (orb && chebyshev(u, orb) <= 1 && (u.side === 'hero' || u.defId === quest.thief)) takeEmber(ctx, u);
+  if (!carriesEmber(u) || ctx.map.char(u.x, u.y) !== 'Z') return;
+  u.inventory.splice(u.inventory.indexOf(EMBER), 1);
+  if (u.side === 'hero') {
+    pushLog(ctx, 'emberEscapes', { unit: U(u) }, 'system');
+    setObjective(ctx, 'ember', 1);
+    heroesWin(ctx);
+  } else hollowWins(ctx, 'emberStolen');
 }
 
 /** Saves from before the Hito 03 rules: no fatigue yet and 'frozen' instead of 'immobilized'. */
@@ -338,6 +377,7 @@ function startTurn(ctx: Ctx, hero: Unit, hexes = true): void {
   hero.move = 0;
   hero.usedThisActivation = [TURN];
   if (hero.downed) return;
+  if (carriesEmber(hero)) { hero.fatigue += 1; pushLog(ctx, 'emberBurns', { unit: U(hero) }, 'danger'); }
   if (hasStatus(hero, 'poisoned')) {
     if (attributeTest(ctx, hero, 'strength')) removeStatus(ctx, hero, 'poisoned');
     else { pushLog(ctx, 'statusDamage', { unit: U(hero), status: ref.status('poisoned') }, 'combat'); dealDamage(ctx, hero, 1, 'poisoned', true); }
@@ -445,6 +485,7 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
 function onZeroHp(ctx: Ctx, u: Unit): void {
   if (u.side === 'hero') {
     if (!u.downed) {
+      dropEmber(ctx, u);
       u.downed = true;
       u.statuses = [];
       u.fatigue = staminaOf(u);
@@ -453,6 +494,7 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
       if (ctx.s.activeHeroId === u.id) { ctx.s.activeHeroId = null; finishActivation(ctx, u); }
     }
   } else if (!u.dead) {
+    dropEmber(ctx, u);
     u.dead = true;
     u.statuses = [];
     pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
@@ -638,6 +680,7 @@ function bossDefeated(ctx: Ctx, boss: Unit): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   // where the goal is something else, a felled herald flees and comes back later (MISIONES I-3)
   if (ctx.map.def.mission?.destroy) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
+  if (ctx.map.def.mission?.ember) { pushLog(ctx, 'heraldVanishes', { unit: U(boss) }, 'system'); return; }
   bossLine(ctx, boss, 'defeated', 'bossDefeatedGeneric', 'system');
   setObjective(ctx, 'boss', 1);
   heroesWin(ctx);
@@ -901,6 +944,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   }
   enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
+  emberAfterMove(ctx, u);
 }
 
 /** Entering cells (§14): water puts out Burning, lava burns 1, a pit hurts 2. */
@@ -1124,7 +1168,27 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string): void {
       for (const h of heroes(s)) if (h !== hero && living(h) && chebyshev(h, o) <= 2) heal(ctx, hero, h, 2);
       return;
     }
+    case 'ember':
+      spendAp(hero);
+      takeEmber(ctx, hero);
+      return;
     case 'lever': {
+      const gates = ctx.map.def.mission?.levers?.[o.id];
+      if (gates) {
+        spendAp(hero);
+        o.state = o.state === 'pulled' ? 'idle' : 'pulled';
+        ctx.events.push({ type: 'object', objectId: o.id, state: o.state, byId: hero.id });
+        const open = o.state === 'pulled';
+        for (const id of gates) {
+          const g = s.objects[id];
+          // a gate does not close on a figure standing in it
+          if (!g || (!open && unitAt(s, g.x, g.y))) continue;
+          g.state = open ? 'open' : 'closed';
+          ctx.events.push({ type: 'object', objectId: g.id, state: g.state, byId: hero.id });
+        }
+        pushLog(ctx, open ? 'leverOpens' : 'leverCloses', { hero: U(hero) }, 'info');
+        return;
+      }
       if (o.state === 'pulled') fail('leverDown');
       spendAp(hero);
       o.state = 'pulled';

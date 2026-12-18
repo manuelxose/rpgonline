@@ -62,6 +62,8 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // El Bosque de Ceniza Fría: grey-green dusk under a cold sky, embers as the only warmth (stand-in until its region art)
   cart_road: { void: 0x08090a, sky: 0xaab8b0, ground: 0x2e3326, hemi: 1.2, moon: 0xc4d2cc, moonI: 1.55, warm: 0xff9a48, warmI: .6, amb: .55, floor: 0x7d7c6c, mist: 0xb9c2b8 },
   hollow_tree: { void: 0x07080a, sky: 0x9aa89e, ground: 0x2a2c22, hemi: 1.15, moon: 0xb8c8c0, moonI: 1.5, warm: 0xff8a3a, warmI: .65, amb: .5, floor: 0x726f60, mist: 0xaeb8ae },
+  // La Bóveda del Relicario: cold limestone under the Ember's orange heart (stand-in until its own art)
+  relic_vault: { void: 0x0a0807, sky: 0xb8bccb, ground: 0x3e2c20, hemi: 1.2, moon: 0xaebfe0, moonI: 1.5, warm: 0xff8f3f, warmI: 1.0, amb: .5, floor: 0x8a8279, mist: 0xcfc3b4 },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
@@ -69,7 +71,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul' };
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
@@ -627,6 +629,7 @@ export class BoardRenderer {
       case 'sarcophagus': return 'sarcophagus';
       case 'loot': return 'loot_bag';
       case 'bramble': return 'rubble';
+      case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
       default: return null;
     }
   }
@@ -848,7 +851,8 @@ export class BoardRenderer {
 
   private updateAura(v: UnitView) {
     const st = v.unit.statuses.map((s) => s.id);
-    const color = st.includes('shielded') ? 0x9fc8ff : st.includes('immobilized') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
+    // the Ember's carrier glows first, so everyone sees who holds it (MISIONES INT-A)
+    const color = v.unit.inventory.includes('vault_ember') ? 0xffa040 : st.includes('shielded') ? 0x9fc8ff : st.includes('immobilized') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
     v.aura.visible = color !== null && !v.unit.dead;
     if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
     const h = v.mini.height;

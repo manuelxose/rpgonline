@@ -103,6 +103,8 @@ export interface CampaignState {
 export type ObjectKind =
   | 'door' | 'gate' | 'chest' | 'trapped_chest' | 'barrel' | 'shrine' | 'lever'
   | 'seal' | 'sarcophagus' | 'loot' | 'trap'
+  /** The Ember of INT-A, lying on the floor until someone takes it. */
+  | 'ember'
   /** Undergrowth a mission grows during play: blocks movement and sight like rubble. */
   | 'bramble';
 

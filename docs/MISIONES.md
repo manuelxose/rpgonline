@@ -410,6 +410,21 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ######################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`relic_vault` en `content/vault.ts`). Se hizo así:
+
+- **El Ascua:** se coge al terminar un movimiento junto a ella, o con una acción si ya se está al lado. Lo mismo vale para Ilvar. Mientras se lleva cuenta como un objeto del inventario, y el portador brilla en ámbar en el tablero.
+- **Caída del portador:** si cae inconsciente, el Ascua queda en su casilla. Si cae Ilvar, se pierde en las sombras (huye, no muere), suelta el Ascua y la misión sigue.
+- **Fatiga:** el portador héroe sufre 1 de fatiga al empezar su turno. Ilvar no la sufre, porque los monstruos no tienen fatiga.
+- **Palancas:** cada palanca abre y cierra las dos puertas de abajo de su lado. La del oeste mueve (3,9) y (6,10); la del este, (18,9) y (17,10). Esas cuatro puertas son rejas que no se abren a mano. Una reja no se cierra sobre una figura. Ilvar atraviesa puertas y rejas cerradas.
+- **Salida:** con el Ascua, entrar en una `Z` cuesta 1 punto de movimiento más y se sale al llegar. El *Sello de paso* (el cofre del cuarto este) quita ese punto. Si sale un héroe, ganan los héroes; si sale Ilvar, gana el Hueco.
+- **Mapa:**
+  - La fila 6 de la ficha tenía la puerta este dos casillas desviada; está corregida.
+  - Las fichas de búsqueda `2` `3` `4` son cofres que están siempre, sea cual sea el número de héroes.
+  - La ficha no da regla de refuerzos, así que los puntos `r` no se usan.
+- **Monstruos:** los dos grupos libres son Guardias Huecos y Arqueros de Tumba (rasgo Cripta).
+- **Figuras suplentes:** Ilvar usa el modelo de Varkhul y el Ascua un brasero, hasta que tengan los suyos.
+- **Simulación con bots** (12 partidas): los héroes ganan 6. Duran de 2 a 6 rondas.
+
 ### INT-B — La Brecha de Brasal (Interludio, Hueco ≥2)
 
 **Tramo único.** Plantillas P6, P1 y P5.

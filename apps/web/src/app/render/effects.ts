@@ -29,6 +29,7 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   returning_blade: ['cut', 0xffc878, .56, 2],
   // El Bosque de Ceniza Fría
   hound_bite: ['cut', 0xff8a3a, .46, 2],
+  ilvar_blade: ['cut', 0xc9d2e8, .64, 2],
   crow_talons: ['shards', 0xff6a28, .5, 4],
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
   morvane_sap: ['coil', 0x9fd06a, .5, 3],
