@@ -15,3 +15,5 @@ art/library/materials/**/*.png
 
 # Maestros de Blender: se regeneran con art/scripts/kael_*.py (ver docs/art/kael/ESTADO.md)
 art/blender/**/*.blend
+# owner's cloned narrator voice: generated locally, never committed (docs/NARRACION.md)
+apps/web/public/assets/narration/**/*.owner.*.ogg
