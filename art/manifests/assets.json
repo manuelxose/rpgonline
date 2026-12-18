@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 50483430,
+  "totalBytes": 50686291,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -187,8 +187,8 @@
       "method": "SVG",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 1328,
-      "sha256": "6ae015655973d0cf9f6772fa37d262308d277c8f76adf90c079cf6d007910e83",
+      "bytes": 1313,
+      "sha256": "bf119bb13c29c4e97c3515ebed9ee1700e8276ac76bbf2f87ce1082812d555c6",
       "dimensions": [
         360.0,
         172.0
@@ -5271,35 +5271,47 @@
       "clips": {}
     },
     {
-      "id": "assets/narration/ashes/es/prologue.owner.v5",
-      "category": "narration",
-      "version": "M03-N",
-      "source": "art/narration/profiles.json",
-      "runtime": "assets/narration/ashes/es/prologue.owner.v5.ogg",
-      "method": "art/scripts/narration_build.py / FFmpeg",
+      "id": "assets/outdoor/raven-below",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/assets/outdoor/raven-below.webp",
+      "runtime": "assets/outdoor/raven-below.webp",
+      "method": "OpenAI / WebP / Hito 03",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 231539,
-      "sha256": "d3675d63369682887eb780be1e489a738e5376ad8c862d86126286d03cf13028",
-      "dimensions": null,
+      "bytes": 450250,
+      "sha256": "e2d35db963fe8e9fb59dd1b56ed5176abc44ffc2222fe7d736ae72053719ab0a",
+      "dimensions": [
+        1024,
+        1024
+      ],
       "triangles": null,
-      "textureResolution": null,
+      "textureResolution": [
+        1024,
+        1024
+      ],
       "clips": {}
     },
     {
-      "id": "assets/narration/ashes/es/prologue_bells.owner.v5",
-      "category": "narration",
-      "version": "M03-N",
-      "source": "art/narration/profiles.json",
-      "runtime": "assets/narration/ashes/es/prologue_bells.owner.v5.ogg",
-      "method": "art/scripts/narration_build.py / FFmpeg",
+      "id": "assets/outdoor/raven-sky",
+      "category": "legacy",
+      "version": "M03",
+      "source": "apps/web/public/assets/outdoor/raven-sky.webp",
+      "runtime": "assets/outdoor/raven-sky.webp",
+      "method": "OpenAI / WebP / Hito 03",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 170362,
-      "sha256": "1247b6aa9260305462a0005e7ae47978000efe71d5f4d1f0ebe161b28de4ecfb",
-      "dimensions": null,
+      "bytes": 154528,
+      "sha256": "d0bf26f6611176d254b63ca980e00650bbfaac2cb3134327e1c82014a50aad88",
+      "dimensions": [
+        1536,
+        864
+      ],
       "triangles": null,
-      "textureResolution": null,
+      "textureResolution": [
+        1536,
+        864
+      ],
       "clips": {}
     },
     {
@@ -5707,8 +5719,8 @@
       "method": "SVG",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 370,
-      "sha256": "18013682daf2efcec98a702ce9e6a5bf1d255f24c1c07cf7da7af57e46f13a56",
+      "bytes": 369,
+      "sha256": "e003457cd371ab50c46b06d3c0335e22abf5f68d57abf3cdc9612f67ae580255",
       "dimensions": [
         32.0,
         32.0
