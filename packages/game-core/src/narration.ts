@@ -10,7 +10,7 @@ import type { Lang } from './i18n';
 
 export type NarrationKind =
   | 'campaign-intro' | 'chapter-opening' | 'narrative-scene' | 'character-intro' | 'encounter' | 'campsite' | 'merchant'
-  | 'incident' | 'discovery' | 'decision' | 'dungeon-entrance' | 'boss-intro' | 'victory' | 'defeat' | 'chapter-ending' | 'epilogue';
+  | 'incident' | 'discovery' | 'decision' | 'dungeon-entrance' | 'boss-intro' | 'victory' | 'defeat' | 'chapter-ending' | 'epilogue' | 'cinematic';
 
 export type NarrationMood = 'intimate' | 'solemn' | 'ominous' | 'tense' | 'warm' | 'triumphant' | 'grim';
 
@@ -67,7 +67,7 @@ const BY_LAYOUT: Record<Scene['layout'], NarrationKind> = { chapter: 'chapter-op
 const MOOD: Record<NarrationKind, NarrationMood> = {
   'campaign-intro': 'ominous', 'chapter-opening': 'solemn', 'narrative-scene': 'intimate', 'character-intro': 'intimate', encounter: 'tense',
   campsite: 'warm', merchant: 'warm', incident: 'tense', discovery: 'ominous', decision: 'intimate', 'dungeon-entrance': 'ominous',
-  'boss-intro': 'grim', victory: 'triumphant', defeat: 'grim', 'chapter-ending': 'solemn', epilogue: 'solemn',
+  'boss-intro': 'grim', victory: 'triumphant', defeat: 'grim', 'chapter-ending': 'solemn', epilogue: 'solemn', cinematic: 'solemn',
 };
 
 /** The direction of a scene: the book's own, or one derived from its layout. */

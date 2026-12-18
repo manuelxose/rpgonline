@@ -1,7 +1,8 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './helpers';
 
 // Narration of the campaign book: recording per scene, text following the voice, controls, and two readers at once.
-// The prologue recordings are TEMPORARY (generic Windows voice) until the narrator's own voice is recorded.
+// The prologue is recorded with the final narrator (profile `owner`, docs/NARRACION.md §5).
 
 type Narr = { state: string; time: number; cue: string | null; volume: number; paragraphs: number };
 const narr = (p: Page): Promise<Narr> => p.evaluate(() => {
@@ -33,7 +34,8 @@ test('el prólogo se narra con el texto sincronizado y los controles funcionan',
   await expect(scene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect.poll(async () => (await narr(page)).state).toBe('playing');
   expect((await narr(page)).cue).toBe('prologue');
-  await expect(page.locator('.pages').getByTestId('voice-temporary')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__aothNarration.cue().profile)).toBe('owner');
+  await expect(page.locator('.pages').getByTestId('voice-temporary')).toHaveCount(0);
   expect((await narr(page)).volume).toBeCloseTo(0.7, 2);
   expect((await narr(page)).paragraphs).toBe(1);
 
@@ -43,6 +45,13 @@ test('el prólogo se narra con el texto sincronizado y los controles funcionan',
   await page.waitForTimeout(600);
   expect((await narr(page)).paragraphs).toBe(1);
   await seek(page, second + 0.2);
+  await expect.poll(async () => (await narr(page)).paragraphs).toBe(2);
+
+  // the text can be hidden without stopping the voice
+  await page.locator('.pages').getByTestId('subtitles').click();
+  await expect.poll(async () => (await narr(page)).paragraphs).toBe(0);
+  expect((await narr(page)).state).toBe('playing');
+  await page.locator('.pages').getByTestId('subtitles').click();
   await expect.poll(async () => (await narr(page)).paragraphs).toBe(2);
 
   // pause and resume
@@ -67,7 +76,7 @@ test('el prólogo se narra con el texto sincronizado y los controles funcionan',
   // skip: whole page at once, voice stops
   await page.locator('.pages').getByTestId('tell-all').click();
   await expect.poll(async () => (await narr(page)).state).toBe('idle');
-  expect((await narr(page)).paragraphs).toBe(3);
+  await expect.poll(async () => (await narr(page)).paragraphs).toBe(3);
 
   // next page: its own recording, never two at once (the book ignores clicks for 350 ms after a page changes)
   await page.waitForTimeout(400);

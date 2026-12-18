@@ -18,6 +18,8 @@ CFG = json.loads((ROOT / 'art/narration/profiles.json').read_text(encoding='utf-
 PUBLIC = ROOT / 'apps/web/public/assets/narration'
 DEMO = ROOT / 'art/narration/demo'
 RATE = CFG['encode']['rate']
+PRIVATE = Path(os.environ.get('AOTH_PRIVATE_DIR', Path.home() / 'rpgonline-voice-private'))
+OWNER_REF = PRIVATE / 'reference/owner.wav'  # written by voice_ref.py
 
 
 def run(*cmd: str) -> str:
@@ -42,7 +44,7 @@ def synth_sapi(text: str, out: Path, prof: dict, var: dict):
 
 _model = _asr = None
 SCORES: list[float] = []
-TAKES, GOOD = 4, 0.85
+TAKES, GOOD, POOR = 4, 0.95, 0.85  # stop at a GOOD take, else keep the best; report it when even that is POOR
 
 
 def words(t: str) -> list[str]:
@@ -60,12 +62,18 @@ def heard(wav: Path, text: str) -> float:
     return difflib.SequenceMatcher(None, words(text), words(got)).ratio()
 
 
+def reference(prof: dict) -> str | None:
+    """The consented recording of a cloned profile; None means the model's own generic voice."""
+    if 'reference_env' not in prof: return None
+    ref = Path(os.environ.get(prof['reference_env']) or OWNER_REF)
+    if not ref.is_file(): sys.exit(f'No narrator reference at {ref}. Prepare it with art/scripts/voice_ref.py or set {prof["reference_env"]}.')
+    if ROOT in ref.resolve().parents: sys.exit('The voice reference must live outside the repository, never in git.')
+    return str(ref)
+
+
 def synth_chatterbox(text: str, out: Path, prof: dict, var: dict):
     # runs in its own venv (docs/NARRACION.md §5): C:/Users/Admin/.venvs/aoth-tts/Scripts/python.exe art/scripts/narration_build.py ...
-    ref = os.environ.get(prof['reference_env'], '') if 'reference_env' in prof else None  # no reference: the model's own generic voice
-    if ref is not None and not Path(ref).is_file():
-        sys.exit(f'{prof["reference_env"]} must point to the consented reference recording (kept outside the repository).')
-    if ref and ROOT in Path(ref).resolve().parents: sys.exit('The voice reference must live outside the repository, never in git.')
+    ref = reference(prof)
     global _model
     import torch, torchaudio
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
@@ -74,14 +82,14 @@ def synth_chatterbox(text: str, out: Path, prof: dict, var: dict):
     best = (-1.0, None)
     for take in range(TAKES):
         torch.manual_seed(seed + take)
-        wav = _model.generate(text, language_id=prof['language'], audio_prompt_path=ref, exaggeration=var['exaggeration'], cfg_weight=var['cfg'])
+        wav = _model.generate(text, language_id=prof['language'], audio_prompt_path=ref, exaggeration=var['exaggeration'], cfg_weight=var['cfg'], temperature=var.get('temperature', 0.8))
         torchaudio.save(str(out), wav, _model.sr)
         score = heard(out, text)
         if score > best[0]: best = (score, wav)
         if score >= GOOD: break
     torchaudio.save(str(out), best[1], _model.sr)
     SCORES.append(round(best[0], 3))
-    if best[0] < GOOD: print(f'  WARNING: best of {TAKES} takes only {best[0]:.2f} for «{text[:60]}»')
+    if best[0] < POOR: print(f'  WARNING: best of {TAKES} takes only {best[0]:.2f} for «{text[:60]}»')
 
 
 ENGINES = {'sapi': synth_sapi, 'chatterbox': synth_chatterbox}
@@ -154,6 +162,11 @@ def record(line: dict, prof: dict, var: dict, work: Path) -> tuple[Path, Path, l
     return clean, done, marks, round(duration(done), 3)
 
 
+def directed(var: dict, line: dict) -> dict:
+    """The variant as this scene's mood asks for it: more or less expressive delivery."""
+    return {**var, **{k: round(var[k] + d, 2) for k, d in CFG['moods'][line['direction']['mood']].items()}}
+
+
 def slug(s: str) -> str: return re.sub(r'[^a-z0-9_-]+', '-', s.lower()).strip('-')
 
 
@@ -162,7 +175,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--script', default=str(ROOT / 'art/narration/ashes.es.script.json'))
     ap.add_argument('--profile', default='temp-pablo')
-    ap.add_argument('--variant', default='C', help='variant used in the game')
+    ap.add_argument('--variant', help="variant used in the game (default: the profile's, or C)")
     ap.add_argument('--ids', default='prologue,prologue_bells')
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--demo', action='store_true', help='also write A/B/C clean and mixed versions for listening')
@@ -171,6 +184,9 @@ def main():
 
     script = json.loads(Path(a.script).read_text(encoding='utf-8'))
     prof = CFG['profiles'][a.profile]
+    a.variant = a.variant or prof.get('variant', 'C')
+    ref = reference(prof)
+    voice = [hashlib.sha1(Path(ref).read_bytes()).hexdigest()] if ref else []  # a new reference re-records everything
     lines = script['lines'] if a.all else [l for l in script['lines'] if l['id'] in a.ids.split(',')]
     if not lines: sys.exit('No line matches --ids')
     out = PUBLIC / script['book'] / script['lang']
@@ -178,11 +194,11 @@ def main():
     mpath = out / 'manifest.json'
     manifest = json.loads(mpath.read_text(encoding='utf-8')) if mpath.exists() else {'book': script['book'], 'lang': script['lang'], 'cues': {}}
     # a personal voice never lands in a folder that git or the web build publishes by accident
-    demo = Path(os.environ.get('AOTH_PRIVATE_DIR', Path.home() / 'rpgonline-voice-private')) / 'demo' if prof['status'] == 'final' else DEMO
+    demo = PRIVATE / 'demo' if prof['status'] == 'final' else DEMO
 
     for line in lines:
-        var = CFG['variants'][a.variant]
-        key = hashlib.sha1(json.dumps([line['hash'], line['direction'], prof, var, CFG['loudness'], CFG['encode']], sort_keys=True).encode()).hexdigest()[:12]
+        var = directed(CFG['variants'][a.variant], line)
+        key = hashlib.sha1(json.dumps([line['hash'], line['direction'], prof, var, CFG['loudness'], CFG['encode'], *voice], sort_keys=True).encode()).hexdigest()[:12]
         old = manifest['cues'].get(line['id'])
         fresh = old and old.get('key') == key and (out / old['src']).exists()
         with tempfile.TemporaryDirectory() as tmp:
@@ -211,7 +227,7 @@ def main():
                     d.mkdir(parents=True, exist_ok=True)
                     w = work / vid
                     w.mkdir()
-                    clean, done, _, dur = record(line, prof, v, w)
+                    clean, done, _, dur = record(line, prof, directed(v, line), w)
                     tag = f'{vid}.{a.profile}'
                     ffmpeg('-i', str(clean), '-af', f'loudnorm=I={CFG["loudness"]["I"]}', '-c:a', 'flac', str(d / f'{tag}.clean.flac'))
                     shutil.copy(done, d / f'{tag}.processed.wav')
