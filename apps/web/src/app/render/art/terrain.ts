@@ -10,6 +10,7 @@ import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { buildWaterfalls, riverSource } from './waterfall';
+import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
@@ -126,8 +127,11 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     return (b(x0, z0) * (1 - tx) + b(x0 + 1, z0) * tx) * (1 - tz) + (b(x0, z0 + 1) * (1 - tx) + b(x0 + 1, z0 + 1) * tx) * tz;
   };
   const profile = (x: number, y: number) => profiles.get(y * W + x) ?? null;
+  const descent = descentRuns(map).cells;
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => {
     if (!map.inBounds(x, y) || map.terrainAt(x, y).kind === 'void') return edge; // open air between islets drops like the rim
+    const dc = descent.get(y * W + x);
+    if (dc) return descentTread(dc, dc.dx ? (dc.dx > 0 ? u : 1 - u) : (dc.dy > 0 ? v : 1 - v)); // a way down: treads sinking away from its entry
     const p = profile(x, y);
     if (p) {
       // t runs from the low edge (0) to the edge facing the high side (1)
@@ -214,13 +218,27 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   };
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const rockCol = lin(ROCK), ashCol = lin(ASHLAR);
+  const descent = descentRuns(map).cells;
   const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ci = y * W + x;
     if (map.terrainAt(x, y).kind === 'void') continue; // nothing there: the walls of the cells around it are the islets' cliffs
-    const p = profile(x, y);
-    if (p && map.terrainAt(x, y).kind === 'stairs') {
+    const p = profile(x, y), dc = descent.get(ci);
+    if (dc) {
+      // a way down: three treads per cell, each a step lower, with a riser where it drops from the one before
+      const st = lin(GROUND_RGB['stone']!).multiplyScalar(0.9);
+      const at = (t: number, s: number) => dc.dx ? V(x + (dc.dx > 0 ? t : 1 - t), 0, y + s) : V(x + s, 0, y + (dc.dy > 0 ? t : 1 - t));
+      for (let k = 0; k < DESCENT_STEPS; k++) {
+        const t0 = k / DESCENT_STEPS, t1 = (k + 1) / DESCENT_STEPS, h = descentTread(dc, (t0 + t1) / 2), above = descentTread(dc, t0 - 0.001 / dc.n);
+        const q = [at(t0, 0), at(t0, 1), at(t1, 1), at(t1, 0)].map((v) => v.setY(h));
+        const ord = q[1]!.clone().sub(q[0]!).cross(q[3]!.clone().sub(q[0]!)).y > 0 ? q : [q[0]!, q[3]!, q[2]!, q[1]!];
+        tops.quad(ord[0]!, ord[1]!, ord[2]!, ord[3]!, ord.flatMap((v) => [v.x * 0.5, v.z * 0.5]), [st, st, st, st].map((c, i) => tint(c, h, x + i)), ci);
+        if (above - h < 0.005) continue;
+        const r0 = at(t0, 0), r1 = at(t0, 1);
+        ashlar.quad(r0.clone().setY(h), r1.clone().setY(h), r1.clone().setY(above), r0.clone().setY(above), [0, h, 1, h, 1, above, 0, above], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.62)), ci);
+      }
+    } else if (p && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
       const st = lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
       for (let k = 0; k < 4; k++) {
@@ -257,7 +275,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       let higher = 0;
       for (let k = 0; k <= SEG; k++) { const [u, v, nu, nv] = edge(k / SEG); higher += heightAt(x, y, u, v) - heightAt(nx, ny, nu, nv); }
       if (higher <= 0.02 * (SEG + 1)) continue;
-      const mason = groundName(x, y) === 'stone' || map.terrainAt(x, y).kind === 'wall';
+      const mason = groundName(x, y) === 'stone' || map.terrainAt(x, y).kind === 'wall' || descent.has(ci) || descent.has(ny * W + nx); // a stairwell is lined with ashlar
       const b = mason ? ashlar : rock, base = mason ? ashCol : rockCol;
       for (let k = 0; k < SEG; k++) {
         const [u0, v0, nu0, nv0] = edge(k / SEG), [u1, v1, nu1, nv1] = edge((k + 1) / SEG);
@@ -367,6 +385,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   const falls = buildWaterfalls(map, quality);
   group.add(falls.group);
+  const descents = buildDescents(map);
+  group.add(descents.group);
 
   const colAttr = groundGeo.getAttribute('color') as THREE.BufferAttribute;
   return {
@@ -385,6 +405,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       [topMat, rockMat, ashMat, ...woodMats].forEach((m) => m.dispose());
       veg.dispose();
       falls.dispose();
+      descents.dispose();
       group.removeFromParent();
     },
   };

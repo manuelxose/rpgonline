@@ -268,7 +268,7 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
       if (closer === hero) return use(g);
       free.splice(free.indexOf(closer), 1);
     }
-    return map.char(hero.x, hero.y) === 'Z' ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
+    return map.isExit(hero.x, hero.y) ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
   }
   if (map.def.mission?.fissures) {
     // the party goes together to the open fissure nearest to it; whoever is beside it tries to close it, the rest fight

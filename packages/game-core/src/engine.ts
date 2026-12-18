@@ -198,7 +198,7 @@ function caveIn(ctx: Ctx): void {
   const standing = heroes(s).filter((h) => !h.downed);
   const carrier = standing.find((h) => h.inventory.includes(PLAN));
   const exits: Cell[] = [];
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'Z') exits.push({ x, y });
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.isExit(x, y)) exits.push({ x, y });
   const chests = Object.values(s.objects).filter((o) => o.kind === 'chest' && o.state !== 'open' && !(o.known && !o.plan) && plan.chests.some((c) => c.x === o.x && c.y === o.y));
   const goals: Cell[] = carrier ? exits : chests;
   const runner = carrier ?? standing.sort((a, b) => Math.min(...goals.map((g) => chebyshev(a, g))) - Math.min(...goals.map((g) => chebyshev(b, g))))[0];
@@ -291,7 +291,7 @@ function emberAfterMove(ctx: Ctx, u: Unit): void {
   if (!quest || u.dead || u.downed) return;
   const orb = ctx.s.objects[EMBER_OBJECT];
   if (orb && chebyshev(u, orb) <= 1 && (u.side === 'hero' || u.defId === quest.thief)) takeEmber(ctx, u);
-  if (!carriesEmber(u) || ctx.map.char(u.x, u.y) !== 'Z') return;
+  if (!carriesEmber(u) || !ctx.map.isExit(u.x, u.y)) return;
   u.inventory.splice(u.inventory.indexOf(EMBER), 1);
   if (u.side === 'hero') {
     pushLog(ctx, 'emberEscapes', { unit: U(u) }, 'system');
@@ -932,7 +932,7 @@ function escortStep(ctx: Ctx): boolean {
   cart.x = ahead.x; cart.y = ahead.y;
   ctx.events.push({ type: 'moved', unitId: cart.id, path: [from, ahead], mode: 'walk' });
   setObjective(ctx, s.objective.id, Math.min(s.objective.total, s.objective.progress + 1));
-  if (map.char(ahead.x, ahead.y) !== 'Z') return false;
+  if (!map.isExit(ahead.x, ahead.y)) return false;
   pushLog(ctx, 'escortArrived', { unit: U(cart) }, 'system');
   heroesWin(ctx);
   return true;
@@ -1130,7 +1130,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   emberAfterMove(ctx, u);
   breakOut(ctx, u);
   allOut(ctx, u);
-  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.char(u.x, u.y) === 'Z') {
+  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.isExit(u.x, u.y)) {
     u.inventory.splice(u.inventory.indexOf(PLAN), 1);
     pushLog(ctx, 'planEscapes', { unit: U(u) }, 'system');
     setObjective(ctx, 'plan', 1);
@@ -1142,7 +1142,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
 function allOut(ctx: Ctx, u: Unit): void {
   if (u.side !== 'hero' || !ctx.map.def.mission?.flow) return;
   const standing = heroes(ctx.s).filter((h) => !h.downed);
-  if (!standing.length || !standing.every((h) => ctx.map.char(h.x, h.y) === 'Z')) return;
+  if (!standing.length || !standing.every((h) => ctx.map.isExit(h.x, h.y))) return;
   pushLog(ctx, 'allOut', {}, 'system');
   heroesWin(ctx);
 }
@@ -1211,7 +1211,7 @@ function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
 /** A monster (not the herald) on an exit leaves the board through the city gate (MISIONES INT-B). */
 function breakOut(ctx: Ctx, u: Unit): void {
   const total = ctx.map.def.mission?.breakout;
-  if (!total || u.side !== 'enemy' || u.dead || isBoss(u) || ctx.map.char(u.x, u.y) !== 'Z') return;
+  if (!total || u.side !== 'enemy' || u.dead || isBoss(u) || !ctx.map.isExit(u.x, u.y)) return;
   u.dead = true;
   u.escaped = true;
   ctx.s.escaped = (ctx.s.escaped ?? 0) + 1;

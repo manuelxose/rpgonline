@@ -167,6 +167,8 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   'H': T('floor', true, false),
   'O': T('floor', true, false),
   'Z': T('floor', true, false),
+  /** A way down (crypt stair, lower level): an exit like `Z`; outdoors it sinks into the ground as a stairwell. */
+  '>': T('floor', true, false),
   '~': T('water', true, false),
   '=': T('platform', true, false),
   'R': T('rune', true, false),
@@ -242,6 +244,8 @@ export class GameMap {
     return x >= 0 && y >= 0 && x < this.width && y < this.height;
   }
   char(x: number, y: number): string { return this.def.rows[y][x]; }
+  /** Exit cells: `Z`, and `>` (a way down to a crypt or a lower level). */
+  isExit(x: number, y: number): boolean { const c = this.def.rows[y][x]; return c === 'Z' || c === '>'; }
   terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x]; }
   areaAt(x: number, y: number): string | null { return this.inBounds(x, y) ? this.areaIds[y * this.width + x] : null; }
   /** Height level of a cell (0 outside the map). */
