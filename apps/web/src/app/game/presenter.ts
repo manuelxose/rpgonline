@@ -121,7 +121,6 @@ export class Presenter {
         this.cur!.round = e.round;
         if (e.phase === 'enemies') { this.showBanner(t('phaseEnemies'), `${t('round')} ${e.round}`, 'red', 1300); this.sfx('turn'); await sleep(500 / sp); }
         else if (e.phase === 'heroes') { this.showBanner(`${t('round')} ${e.round}`, t('phaseHeroes'), 'gold', 1300); this.sfx('turn'); }
-        else if (e.phase === 'environment') await sleep(150 / sp);
         break;
       }
       case 'activated': {
@@ -296,6 +295,18 @@ export class Presenter {
         this.board.shake(0.8);
         this.mark(this.cur!.units[e.unitId]!.defId, e.unitId);
         await this.board.play(e.unitId, 'phase', sp).done;
+        break;
+      }
+      case 'omen': {
+        const target = e.targetId ? snap.units[e.targetId] : undefined;
+        this.showBanner(tc(`omen:${e.omenId}`), tc(`omen.desc:${e.omenId}`), 'red', 1900);
+        if (target) this.board.fx.burst(this.board.unitWorld(target.id, 0.5), 'magic');
+        await sleep(450 / sp);
+        break;
+      }
+      case 'clock': {
+        this.cur!.clock = { progress: e.progress, limit: e.limit };
+        if (e.limit - e.progress <= 2) this.showBanner(t('clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
         break;
       }
       case 'objective': {

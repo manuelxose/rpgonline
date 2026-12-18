@@ -78,6 +78,7 @@ export const SANCTUM_MAP: MapDef = {
     motes: 'choir',
     runeCircles: [{ x: 12, y: 3, area: 'apse' }, { x: 12, y: 9, area: 'choir' }],
   },
+  clock: { rule: 'ritual', limit: 6 },
   objectives: [
     { id: 'explore', text: 'Encuentra el Coro de Ecos', total: 1 },
     { id: 'seals', text: 'Silencia los dos sellos del coro', total: 2 },

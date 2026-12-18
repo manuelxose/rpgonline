@@ -1,5 +1,6 @@
 import { UNIT_DEFS } from './content/units';
 import { ABILITIES } from './content/abilities';
+import { OMENS } from './content/omens';
 import { ITEMS } from './content/items';
 import { CONTENT_EN } from './content/en';
 import { STATUS_INFO } from './stats';
@@ -144,6 +145,12 @@ const ES = {
   discoverArea: 'Descubrís {area}.',
   discoverAreaEnemies: 'Descubrís {area}: {n} enemigos acechan.',
   allFallen: 'Todos los héroes han caído. La ceniza os cubre.',
+  clockTick: 'El reloj del Hueco avanza: {n} de {limit}.',
+  omenPlayed: 'El Hueco juega {omen}.',
+  omenPlayedOn: 'El Hueco juega {omen} sobre {unit}.',
+  omenDrawn: 'El Hueco roba un Presagio ({n} en la mano).',
+  loseAction: '{unit} pierde una acción.',
+  clockLost: 'El reloj del Hueco se ha cumplido. El Hueco gana esta misión.',
   eruptsEmpty: '{ability} estalla sin alcanzar a nadie.',
   enemyStunned: '{unit} está aturdido y pierde su turno.',
   statusDamage: '{unit} sufre 1 de daño ({status}).',
@@ -296,6 +303,12 @@ const EN: Record<MsgKey, string> = {
   discoverArea: 'You discover {area}.',
   discoverAreaEnemies: 'You discover {area}: {n} enemies lurk.',
   allFallen: 'Every hero has fallen. The ash covers you.',
+  clockTick: 'The Hollow\'s clock advances: {n} of {limit}.',
+  omenPlayed: 'The Hollow plays {omen}.',
+  omenPlayedOn: 'The Hollow plays {omen} on {unit}.',
+  omenDrawn: 'The Hollow draws an Omen ({n} in hand).',
+  loseAction: '{unit} loses an action.',
+  clockLost: 'The Hollow\'s clock has run out. The Hollow wins this mission.',
   eruptsEmpty: '{ability} erupts without hitting anyone.',
   enemyStunned: '{unit} is stunned and loses its turn.',
   statusDamage: '{unit} takes 1 damage ({status}).',
@@ -320,6 +333,7 @@ export const MESSAGES: Record<Lang, Record<MsgKey, string>> = { es: ES, en: EN }
 export const ref = {
   unit: (defId: string) => ({ ref: `unit:${defId}` }),
   ability: (id: string) => ({ ref: `ability:${id}` }),
+  omen: (id: string) => ({ ref: `omen:${id}` }),
   item: (id: string) => ({ ref: `item:${id}` }),
   status: (id: string) => ({ ref: `status:${id}` }),
   map: (id: string) => ({ ref: `map:${id}` }),
@@ -345,6 +359,8 @@ export function contentText(lang: Lang, r: string): string {
     }
     case 'ability': return en?.abilities[id]?.name ?? ABILITIES[id]?.name ?? id;
     case 'ability.desc': return en?.abilities[id]?.description ?? ABILITIES[id]?.description ?? '';
+    case 'omen': return en?.omens[id]?.name ?? OMENS[id]?.name ?? id;
+    case 'omen.desc': return en?.omens[id]?.description ?? OMENS[id]?.description ?? '';
     case 'item': return en?.items[id]?.name ?? ITEMS[id]?.name ?? id;
     case 'item.desc': return en?.items[id]?.description ?? ITEMS[id]?.description ?? '';
     case 'status': return en?.statuses[id]?.name ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.name ?? id;

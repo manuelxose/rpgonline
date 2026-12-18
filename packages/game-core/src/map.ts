@@ -15,6 +15,8 @@ export interface MapDef {
   loot: Record<string, string[]>;
   decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W' }[];
   objectives: { id: string; text: string; total: number }[];
+  /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, or each Hollow turn a cultist holds a rune. */
+  clock?: { rule: 'round' | 'bossFree' | 'ritual'; limit: number };
   /** Revealing this area turns 'explore' into 'seals'. */
   keyArea: string;
   /** Area guarded by the boss (summons and the AI count guards here). */

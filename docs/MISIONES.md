@@ -235,7 +235,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
   - **Cadenas:** al final de cada turno del Hueco, si Brannoc no tiene ningún héroe adyacente, forja una cadena y el reloj avanza 1.
 - **Victoria:**
   - **H:** derrotar a Brannoc.
-  - **HU:** el reloj llega a 5.
+  - **HU:** el reloj llega a 8. Con 5, el simulador perdía 3 de cada 4 partidas.
 - **Recompensa:** 1 XP para todos.
   - Si ganan los héroes: la reliquia *Martillo de la Última Llama*.
   - Si gana el Hueco: la reliquia *Cadena del Yunque*, que lleva un heraldo.

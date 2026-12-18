@@ -63,6 +63,9 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
 
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
 const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true, opacity: 0.85, depthWrite: false });
+// captains (§15): a second, glowing ember ring and a few red sparks on the plinth
+const CAPTAIN_MAT = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
 
 const WALL_H = 1.25;
 const CUT_H = 0.32;
@@ -756,6 +759,15 @@ export class BoardRenderer {
       foe.position.y = 0.014;
       mini.root.userData['foe'] = foe;
       mini.root.add(foe);
+      if (u.captain) {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.2, r * 1.3, 40).rotateX(-Math.PI / 2), CAPTAIN_MAT);
+        ring.position.y = 0.016;
+        const sparks = Array.from({ length: 7 }, (_, i) => { const a = i / 7 * Math.PI * 2; return [Math.cos(a) * r * 1.25, 0.05 + (i % 3) * 0.04, Math.sin(a) * r * 1.25]; }).flat();
+        const embers = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sparks, 3)), EMBER_MAT);
+        const mark = new THREE.Group().add(ring, embers);
+        mini.root.userData['captain'] = mark;
+        mini.root.add(mark);
+      }
     }
     this.scene.add(mini.root);
     const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
@@ -1319,6 +1331,8 @@ export class BoardRenderer {
       v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.5);
       const foe = v.mini.root.userData['foe'] as THREE.Object3D | undefined;
       if (foe) foe.visible = !v.unit.dead;
+      const lead = v.mini.root.userData['captain'] as THREE.Object3D | undefined;
+      if (lead) lead.visible = !v.unit.dead;
     }
     for (const p of this.props.values()) {
       p.update(dt, t);

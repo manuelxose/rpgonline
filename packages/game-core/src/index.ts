@@ -17,6 +17,8 @@ export { ASHES_NARRATION } from './content/ashes-narration';
 export * from './protocol';
 export { validateMapDef } from './validate-map';
 export { ABILITIES, ability, weaponCard, type AbilityDef } from './content/abilities';
+export { OMENS, BASIC_OMENS, type OmenDef, type OmenKind, type OmenWhen } from './content/omens';
+export { setupHollow, drawOmen } from './omens';
 export { HEROES, ENEMIES, UNIT_DEFS, HERO_IDS, type UnitDef, type HeroId } from './content/units';
 export { ITEMS, BARREL_LOOT, startingLoadout, restoreClassGear, type ItemDef } from './content/items';
 export { CRYPT_MAP } from './content/crypt';

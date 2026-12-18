@@ -182,6 +182,8 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .area-name { color: var(--text-dim); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-center { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; color: var(--gold); min-width: 0; }
 .obj-label { font: 500 12px var(--serif); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+.clock { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; padding: 1px 8px; border: 1px solid rgba(201,141,68,.45); border-radius: 10px; font: 600 13px var(--serif); color: var(--text-dim); }
+.clock.near { color: #ff8a6a; border-color: #ff8a6a; }
 .obj { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-right { display: flex; align-items: center; gap: 4px; }
 .net { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--emerald-hi); margin-right: 6px; }

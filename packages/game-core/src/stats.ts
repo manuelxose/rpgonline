@@ -24,7 +24,17 @@ export const isBoss = (u: Unit): boolean => !!unitDef(u).boss;
 /** Max HP gained per campaign level above 1. */
 export const LEVEL_HP = 2;
 
-export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
+export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
+
+/** Most figures a monster group may have on the board with this many heroes (§15); Infinity for ungrouped monsters. */
+export function groupSize(defId: string, heroCount: number): { commons: number; captains: number } {
+  const g = UNIT_DEFS[defId]?.group;
+  if (!g) return { commons: Infinity, captains: 0 };
+  const [commons, captains] = g[Math.min(4, Math.max(2, heroCount)) as 2 | 3 | 4];
+  return { commons, captains };
+}
+
+const STRONGER: Record<string, DieType> = { ash: 'steel', steel: 'obsidian' };
 
 const upgradeCount = (u: Unit, abilityId: string) => (u.upgrades ?? []).filter((x) => x === abilityId).length;
 
@@ -40,7 +50,7 @@ export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).a
 export const isAttack = (a: AbilityDef): boolean => a.style !== 'support' && !!a.dice?.length;
 export function healBonusOf(u: Unit): number { return equipmentMods(u).healBonus; }
 export function movementOf(u: Unit, state?: GameState): number {
-  let m = unitDef(u).movement;
+  let m = unitDef(u).movement + (u.surge ?? 0);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
   return m;
 }
@@ -51,7 +61,10 @@ export function hasStatus(u: Unit, id: StatusId): StatusEffect | undefined {
 
 /** Defence pool: the base dice plus one light (ash) die per armour bonus. */
 export function defenseDiceOf(u: Unit): DieType[] {
-  return [...unitDef(u).defense, ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
+  const own = [...unitDef(u).defense];
+  // a captain's first die is one step stronger; obsidian cannot rise, so it gains an ash die instead
+  if (u.captain) { if (STRONGER[own[0]]) own[0] = STRONGER[own[0]]; else own.push('ash'); }
+  return [...own, ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
 }
 
 export function abilityRange(u: Unit, a: AbilityDef): number {

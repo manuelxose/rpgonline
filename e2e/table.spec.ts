@@ -151,6 +151,8 @@ test('reanimación de un compañero caído con una ficha',async({page})=>{
   });
   await idle(page);
   await drag(page,page.locator('[data-piece=revive]'),await center(page.getByTestId('party-sylra')));
-  await expect.poll(async()=> (await view(page))!.units.sylra.hp).toBe(4);
+  // Reanimar rolls 2 crimson for the ally: back up with at least 1 health (§11)
+  await expect.poll(async()=> (await view(page))!.units.sylra.downed).toBe(false);
+  expect((await view(page))!.units.sylra.hp).toBeGreaterThanOrEqual(1);
   expect((await view(page))!.units.kael.ap).toBe(1);
 });

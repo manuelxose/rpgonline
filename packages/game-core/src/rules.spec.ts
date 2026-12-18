@@ -30,7 +30,8 @@ afterAll(() => unregisterMap(MAP.id));
 const P = 'p1';
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, P]));
 const map = getMap(MAP.id);
-const game = (seed = 3) => createGame({ seed, owners, mapId: MAP.id });
+// without the Hollow's omens: hollow.spec.ts covers them
+const game = (seed = 3) => { const s = createGame({ seed, owners, mapId: MAP.id }); s.hollow = { deck: [], hand: [], discard: [], usedOn: [] }; return s; };
 const place = (s: GameState, id: string, x: number, y: number) => { s.units[id].x = x; s.units[id].y = y; };
 function ok(s: GameState, cmd: GameCommand) {
   const r = applyCommand(s, P, cmd);

@@ -15,7 +15,6 @@
           @case ('camp') { {{ t('phaseCamp') }} }
           @case ('heroes') { {{ t('phaseHeroes') }} }
           @case ('enemies') { {{ t('phaseEnemies') }} }
-          @case ('environment') { {{ t('phaseEnvironment') }} }
           @case ('victory') { {{ t('victory') }} }
           @case ('defeat') { {{ t('defeat') }} }
         }
@@ -27,6 +26,8 @@
       <aoth-icon name="flag" [size]="16" />
       <span class="obj-label">{{ t('objective') }}</span>
       <span class="obj" data-testid="objective">{{ objectiveText() }}</span>
+      @if (view()?.clock; as c) { <span class="clock" data-testid="hollow-clock" [class.near]="c.limit - c.progress <= 2" [title]="t(clockHint())"><aoth-icon name="hourglass" [size]="15" />{{ c.progress }}/{{ c.limit }}</span> }
+      @if (view()?.hollow; as h) { <span class="clock" data-testid="hollow-hand" [title]="t('omensHint')"><aoth-icon name="skull" [size]="15" />{{ h.handCount ?? h.hand.length }}</span> }
     </div>
     <div class="tb-right">
       @if (session.mode() === 'online') {
@@ -269,7 +270,7 @@
             </div>
             <div class="pool" [title]="t('reviveHint')">
               <strong>{{t('reviveToken')}}</strong>
-              <button class="coin ruby" data-piece="revive" [disabled]="!canPlayItem()" (click)="armToken('revive')" [attr.aria-label]="t('reviveHint')"><aoth-icon name="heal" [size]="18"/>+4</button>
+              <button class="coin ruby" data-piece="revive" [disabled]="!canPlayItem()" (click)="armToken('revive')" [attr.aria-label]="t('reviveHint')"><aoth-icon name="heal" [size]="18"/></button>
             </div>
           </div>
           <div class="pouch">

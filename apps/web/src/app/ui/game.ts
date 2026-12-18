@@ -194,6 +194,7 @@ export class GameComponent {
     return out;
   });
 
+  readonly clockHint = computed(() => (({ round: 'clockRound', bossFree: 'clockBossFree', ritual: 'clockRitual' } as const)[this.map.def.clock?.rule ?? 'round']));
   readonly objectiveText = computed(() => {
     const s = this.view();
     if (!s) return '';
@@ -822,7 +823,7 @@ export class GameComponent {
   // ------------------------------------------------------------------ view helpers
   unit(id: string) { return this.view()?.units[id] ?? null; }
   def(u: Unit) { return UNIT_DEFS[u.defId]!; }
-  name(u: Unit) { return tc('unit:' + u.defId); }
+  name(u: Unit) { return tc('unit:' + u.defId) + (u.captain ? ` · ${t('captain')}` : ''); }
   hpPct(u: Unit) { return Math.max(0, Math.round((u.hp / u.maxHp) * 100)); }
   apPips(u: Unit) { return Array.from({ length: unitDef(u).ap }, (_, i) => i < u.ap); }
   statusName(id: string) { return tc('status:' + id); }
@@ -863,7 +864,7 @@ export class GameComponent {
     this.rebuildBoard();
   }
   returnLobby() { this.session.lobbyAction({ action: 'returnToLobby' }); }
-  debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty') { this.session.send({ type: 'debug', op }); }
+  debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear') { this.session.send({ type: 'debug', op }); }
   rotate(d: 1 | -1) { this.board?.rotate(d); }
   zoom(d: number) { this.board?.zoom(d); }
 }

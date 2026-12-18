@@ -22,6 +22,8 @@ export interface UnitDef {
   basic: string;
   color: string;
   boss?: boolean;
+  /** Monster group size by number of heroes: [commons, captains] (§15). Bosses form a group of their own. */
+  group?: Record<2 | 3 | 4, [number, number]>;
   /** Bosses: unit summoned by the defensive phase, the periodic call and 'summon' abilities. */
   summon?: string;
   /** Bosses: chronicle lines for intro, phase changes and defeat. */
@@ -64,21 +66,25 @@ export const ENEMIES: Record<string, UnitDef> = {
   hollow_guard: {
     id: 'hollow_guard', name: 'Guardia Hueco', title: 'Guerrero esquelético', side: 'enemy', role: 'Cuerpo a cuerpo',
     maxHp: 5, movement: 4, defense: ['steel'], ap: 1, abilities: ['rusty_blade'], basic: 'rusty_blade', color: '#bfb49a',
+    group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
     lore: 'Huesos atados por juramentos rotos. Avanzan hacia el más débil.',
   },
   grave_archer: {
     id: 'grave_archer', name: 'Arquero de Tumba', title: 'Tirador esquelético', side: 'enemy', role: 'A distancia',
     maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['bone_arrow'], basic: 'bone_arrow', color: '#9a8f7a',
+    group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
     lore: 'Busca cobertura y mantiene la distancia.',
   },
   ashen_cultist: {
     id: 'ashen_cultist', name: 'Cultista Ceniciento', title: 'Hechicero del culto', side: 'enemy', role: 'Lanzador de maleficios',
     maxHp: 5, movement: 4, defense: ['steel'], ap: 1, abilities: ['ash_hex', 'ember_curse', 'dark_mending'], basic: 'ash_hex', color: '#6e1f2a',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
     lore: 'Siervo de Varkhul. Maldice a los héroes y remienda a sus aliados.',
   },
   crypt_brute: {
     id: 'crypt_brute', name: 'Bruto de la Cripta', title: 'Coloso no muerto', side: 'enemy', role: 'Pesado, ataques en área',
     maxHp: 12, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['crushing_maul', 'sweeping_blow'], basic: 'crushing_maul', color: '#5a5048',
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
     lore: 'Cosido con huesos de muchos. Golpea hasta que nada queda en pie.',
   },
   varkhul: {

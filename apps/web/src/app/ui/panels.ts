@@ -85,7 +85,7 @@ export const DIE_KEYS: Record<DieType, I18nKey> = { ivory: 'dieIvory', crimson: 
       @if (lang() === 'en') {
       <section>
         <h3>Goal</h3>
-        <p>Each dungeon has its own objectives and a guardian. In the Crypt of Ashes: explore, find the Ritual Chamber, activate both seals to open the Throne gate and defeat Varkhul, Lord of Ashes. If all four heroes fall unconscious, the expedition fails. A campaign chains three dungeons; between them each hero levels up in camp.</p>
+        <p>Each dungeon has its own objectives and a guardian. In the Crypt of Ashes: explore, find the Ritual Chamber, activate both seals to open the Throne gate and defeat Varkhul, Lord of Ashes. The Hollow plays to win too: if its clock, at the top next to the objective, reaches the limit, or if all four heroes are still down when a round ends, the expedition fails. A campaign chains three dungeons; between them each hero levels up in camp.</p>
         <h3>Rounds</h3>
         <ol>
           <li><b>Heroes phase.</b> Heroes take turns in any order, one at a time. Each turn has <b>2 actions</b>: move, attack, use a card, rest, search, open a door… Moving grants the hero's full speed, which can be split before and after another action.</li>
@@ -112,7 +112,7 @@ export const DIE_KEYS: Record<DieType, I18nKey> = { ivory: 'dieIvory', crimson: 
       } @else {
       <section>
         <h3>Objetivo</h3>
-        <p>Cada mazmorra tiene sus objetivos y su guardián. En la Cripta de las Cenizas: explora, encuentra la Cámara Ritual, activa sus dos sellos para abrir la reja del Trono y derrota a Varkhul, Señor de las Cenizas. Si los cuatro héroes caen inconscientes, la expedición fracasa. Una campaña encadena tres mazmorras; entre ellas cada héroe sube de nivel en el campamento.</p>
+        <p>Cada mazmorra tiene sus objetivos y su guardián. En la Cripta de las Cenizas: explora, encuentra la Cámara Ritual, activa sus dos sellos para abrir la reja del Trono y derrota a Varkhul, Señor de las Cenizas. El Hueco también juega para ganar: si su reloj, arriba junto al objetivo, llega al límite, o si los cuatro héroes siguen derribados al acabar una ronda, la expedición fracasa. Una campaña encadena tres mazmorras; entre ellas cada héroe sube de nivel en el campamento.</p>
         <h3>Rondas</h3>
         <ol>
           <li><b>Fase de héroes.</b> Los héroes juegan su turno en el orden que queráis, de uno en uno. Cada turno tiene <b>2 acciones</b>: mover, atacar, usar una carta, descansar, buscar, abrir una puerta… Mover concede la Velocidad completa, que puede gastarse antes y después de otra acción.</li>

@@ -1,9 +1,9 @@
 import type {
-  AttackBreakdown, CampaignState, Cell, CommandResult, DieRoll, GameCommand, GameEvent, GameState, HeroStats, LogEntry, MapObject,
+  AttackBreakdown, CampaignState, Cell, CommandResult, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroStats, LogEntry, MapObject,
   Phase, StatusEffect, StatusId, Target, Unit,
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
-import { HEROES, HERO_IDS, UNIT_DEFS } from './content/units';
+import { HEROES, HERO_IDS, UNIT_DEFS, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
 import { GameMap, chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, hasLineOfSight, pathFromReach } from './pathfinding';
@@ -12,9 +12,10 @@ import type { Attribute } from './content/units';
 import { randomInt } from './rng';
 import {
   NEGATIVE_STATUSES, TIMED_STATUSES, abilityRange, attackDiceOf, attributeOf, defenseDiceOf, fatigueCostOf, hasStatus, healBonusOf,
-  isBoss, maxHpOf, movementOf, staminaOf, unitDef,
+  groupSize, isBoss, maxHpOf, movementOf, staminaOf, unitDef,
 } from './stats';
 import { runEnemyTurn } from './ai';
+import { drawOmen, omenAfterHeroMove, omenAgainstHeroHit, omenAtActivation, omenAtHeroTurn, omenAtInteract, omenAttackDice, omenMonsterMissed, omensAtHollowStart, setupHollow } from './omens';
 import { ref, renderMsg, type Msg, type MsgKey } from './i18n';
 
 export interface Ctx {
@@ -41,6 +42,8 @@ export interface NewGameOptions {
   mapId?: string;
   /** Campaign games: heroes enter with the levels, upgrades and gear stored in `campaign.party`. */
   campaign?: CampaignState;
+  /** Heroes in the party; default all four. Monster groups are sized by this count (§15). */
+  heroes?: readonly HeroId[];
   /** 'camp' opens the dungeon with the level-up choice; default 'heroes'. */
   phase?: Phase;
 }
@@ -53,7 +56,10 @@ export function createGame(opts: NewGameOptions): GameState {
     objective: { id: map.def.objectives[0].id, progress: 0, total: map.def.objectives[0].total },
     flags: {}, telegraphs: [], stats: {}, enemiesKilled: 0, log: [], aiTrace: [],
   };
-  HERO_IDS.forEach((id, i) => {
+  if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit };
+  s.hollow = setupHollow(s, (opts.heroes ?? HERO_IDS).length);
+  const party = opts.heroes ?? HERO_IDS;
+  party.forEach((id, i) => {
     const sp = map.def.heroSpawns[i];
     const u = makeUnit(id, id, sp.x, sp.y);
     const p = opts.campaign?.party[id];
@@ -71,10 +77,21 @@ export function createGame(opts: NewGameOptions): GameState {
     s.campaign = structuredClone(opts.campaign);
     restoreClassGear(s);
   }
-  map.def.enemies.forEach((e, i) => {
-    const id = `e${i + 1}_${e.defId}`;
-    s.units[id] = makeUnit(id, e.defId, e.x, e.y);
-  });
+  // monster groups (§15): each type keeps as many figures as the party size allows; the deepest ones lead as captains
+  const kept = new Map<string, number[]>();
+  map.def.enemies.forEach((e, i) => kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
+  for (const [defId, idx] of kept) {
+    const { commons, captains } = groupSize(defId, party.length);
+    const take = idx.slice(0, commons + captains);
+    const lead = Math.min(captains, take.length);
+    take.forEach((i, k) => {
+      const e = map.def.enemies[i];
+      const id = `e${i + 1}_${e.defId}`;
+      const u = makeUnit(id, e.defId, e.x, e.y);
+      if (k >= take.length - lead) { u.captain = true; u.maxHp = u.hp = maxHpOf(u); }
+      s.units[id] = u;
+    });
+  }
   for (const o of map.initialObjects()) s.objects[o.id] = o;
   const ctx: Ctx = { s, map, events: [], debug: false };
   revealArea(ctx, map.def.startArea);
@@ -86,6 +103,10 @@ export function createGame(opts: NewGameOptions): GameState {
 
 /** Saves from before the Hito 03 rules: no fatigue yet and 'frozen' instead of 'immobilized'. */
 export function migrateState(s: GameState): GameState {
+  if ((s.phase as string) === 'environment') s.phase = 'heroes';
+  const clock = getMap(s.mapId).def.clock;
+  if (!s.clock && clock) s.clock = { progress: 0, limit: clock.limit };
+  s.hollow ??= setupHollow(s, heroes(s).length);
   for (const u of Object.values(s.units)) {
     u.fatigue ??= 0;
     for (const st of u.statuses) if ((st.id as string) === 'frozen') st.id = 'immobilized';
@@ -162,16 +183,15 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   }
   ensureActive(ctx, hero);
   switch (cmd.type) {
-    case 'move': doMove(ctx, hero, cmd.to); break;
+    case 'move': doMove(ctx, hero, cmd.to); omenAfterHeroMove(ctx, hero); break;
     case 'ability': doAbility(ctx, hero, cmd.abilityId, cmd.target); break;
-    case 'interact': doInteract(ctx, hero, cmd.objectId); break;
+    case 'interact': doInteract(ctx, hero, cmd.objectId); omenAtInteract(ctx, hero); break;
     case 'useItem': doUseItem(ctx, hero, cmd.itemId, cmd.targetId); break;
     case 'revive': doRevive(ctx, hero, cmd.targetId); break;
     case 'rest': doRest(ctx, hero); break;
     case 'stand': doStand(ctx, hero); break;
-    case 'search': doSearch(ctx, hero); break;
+    case 'search': doSearch(ctx, hero); omenAtInteract(ctx, hero); break;
   }
-  checkEnd(ctx);
   // a hero with nothing left to do ends automatically
   if (s.phase === 'heroes' && hero.ap <= 0 && hero.move <= 0 && !hero.activated) {
     finishActivation(ctx, hero);
@@ -263,7 +283,7 @@ function ensureActive(ctx: Ctx, hero: Unit): void {
 }
 
 /** Turn start (§4): Stunned leaves 1 action; Poisoned and Burning bite. */
-function startTurn(ctx: Ctx, hero: Unit): void {
+function startTurn(ctx: Ctx, hero: Unit, hexes = true): void {
   hero.ap = startAp(hero);
   hero.move = 0;
   hero.usedThisActivation = [TURN];
@@ -276,11 +296,12 @@ function startTurn(ctx: Ctx, hero: Unit): void {
     pushLog(ctx, 'statusDamage', { unit: U(hero), status: ref.status('burning') }, 'combat');
     dealDamage(ctx, hero, 1, 'burning', true);
   }
+  if (hexes) omenAtHeroTurn(ctx, hero);
 }
 
 /** Turn end (§4, §8): Descansar clears fatigue, tests end Burning, Immobilized and Weakened, Stunned wears off, lava kills. */
 function finishActivation(ctx: Ctx, hero: Unit): void {
-  if (!hero.usedThisActivation.includes(TURN)) startTurn(ctx, hero);
+  if (!hero.usedThisActivation.includes(TURN)) startTurn(ctx, hero, false); // a skipped turn draws no hexes
   hero.activated = true;
   hero.ap = 0;
   hero.move = 0;
@@ -378,6 +399,7 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
       u.statuses = [];
       u.fatigue = staminaOf(u);
       pushLog(ctx, 'fallsUnconscious', { unit: U(u) }, 'danger');
+      drawOmen(ctx); // the Hollow draws for every hero it knocks down (§16)
       if (ctx.s.activeHeroId === u.id) { ctx.s.activeHeroId = null; finishActivation(ctx, u); }
     }
   } else if (!u.dead) {
@@ -409,8 +431,8 @@ export function heal(ctx: Ctx, source: Unit, target: Unit, amount: number, dice?
 // ====================================================================== combat
 
 /** Rolls an attack once: ivory plus power dice. Blessed is spent on the roll (§8). */
-export function rollAttack(ctx: Ctx, attacker: Unit, a: AbilityDef): DieRoll[] {
-  const rolled = rollDice(ctx.s, attackDiceOf(attacker, a, ctx.s));
+export function rollAttack(ctx: Ctx, attacker: Unit, a: AbilityDef, target?: Unit): DieRoll[] {
+  const rolled = rollDice(ctx.s, [...attackDiceOf(attacker, a, ctx.s), ...(target ? omenAttackDice(ctx, attacker, target) : [])]);
   removeStatus(ctx, attacker, 'blessed');
   return rolled;
 }
@@ -454,11 +476,22 @@ function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll
 export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean } = {}): number {
   const { s } = ctx;
   face(attacker, target);
-  const atk = opts.rolled ?? rollAttack(ctx, attacker, a);
-  const ac = countSymbols(atk);
+  let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
   const needRange = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a);
+  // omens on a single-target roll (§16): a missed monster may roll again; a hero's felling blow meets Doubt or Gravestone Skin
+  let omenDefense: DieType[] = [];
+  if (!opts.rolled) {
+    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) atk = rollDice(s, attackDiceOf(attacker, a, s));
+    if (!isMiss(atk, needRange)) {
+      const c = countSymbols(atk);
+      const o = omenAgainstHeroHit(ctx, attacker, target, atk, c.damage + spendEmbers(a, c.ember).damage >= target.hp);
+      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); }
+      omenDefense = o.defense;
+    }
+  }
+  const ac = countSymbols(atk);
   const miss = isMiss(atk, needRange);
-  const def = miss ? [] : rollDice(s, defenseDiceOf(target));
+  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target), ...omenDefense]);
   const fx = spendEmbers(a, miss ? 0 : ac.ember);
   const attack = ac.damage + fx.damage;
   const pierce = (a.pierce ?? 0) + fx.pierce;
@@ -544,12 +577,15 @@ function bossDefeated(ctx: Ctx, boss: Unit): void {
   ctx.events.push({ type: 'gameOver', result: 'victory' });
 }
 
-export function summon(ctx: Ctx, by: Unit, count: number): number {
+export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number {
   const { s, map } = ctx;
-  const defId = unitDef(by).summon ?? 'hollow_guard';
+  const defId = kind ?? unitDef(by).summon ?? 'hollow_guard';
   let n = 0;
+  // reinforcements never take a group past its size for this party (§15)
+  const size = groupSize(defId, heroes(s).length);
+  const onBoard = () => enemies(s).filter((x) => !x.dead && x.defId === defId).length;
   for (const sp of map.def.reinforcementSpawns) {
-    if (n >= count) break;
+    if (n >= count || onBoard() >= size.commons + size.captains) break;
     if (unitAt(s, sp.x, sp.y) || !isWalkable(s, map, sp.x, sp.y)) continue;
     const idx = Object.keys(s.units).length + 1;
     const id = `r${idx}_${defId}`;
@@ -1107,29 +1143,67 @@ function setObjective(ctx: Ctx, id: string, progress: number): void {
 
 // ====================================================================== phases
 
-function checkEnd(ctx: Ctx): void {
+/** The Hollow wins when every hero is down at the end of a round (MISIONES §6), not the moment the last one falls. */
+function checkAllDown(ctx: Ctx): void {
   const { s } = ctx;
   if (s.phase === 'victory' || s.phase === 'defeat') return;
-  if (heroes(s).every((h) => h.downed)) {
-    s.phase = 'defeat';
-    pushLog(ctx, 'allFallen', {}, 'danger');
-    ctx.events.push({ type: 'gameOver', result: 'defeat' });
-  }
+  if (heroes(s).every((h) => h.downed)) hollowWins(ctx, 'allFallen');
+}
+
+function hollowWins(ctx: Ctx, why: MsgKey): void {
+  ctx.s.phase = 'defeat';
+  pushLog(ctx, why, {}, 'danger');
+  ctx.events.push({ type: 'gameOver', result: 'defeat' });
+}
+
+export function advanceClock(ctx: Ctx, n = 1): void {
+  const c = ctx.s.clock;
+  if (!c || ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
+  c.progress = Math.min(c.limit, c.progress + n);
+  ctx.events.push({ type: 'clock', progress: c.progress, limit: c.limit });
+  pushLog(ctx, 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
+  if (c.progress >= c.limit) hollowWins(ctx, 'clockLost');
+}
+
+/** One Hollow-turn tick of the mission clock, by the map's rule. */
+function tickClock(ctx: Ctx, when: 'start' | 'end'): void {
+  const rule = ctx.map.def.clock?.rule;
+  const { s, map } = ctx;
+  if (rule === 'ritual' && when === 'start') {
+    if (enemies(s).some((e) => !e.dead && e.defId === 'ashen_cultist' && map.terrainAt(e.x, e.y).kind === 'rune')) advanceClock(ctx);
+  } else if (rule === 'bossFree' && when === 'end') {
+    const boss = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
+    if (boss && !heroes(s).some((h) => !h.downed && chebyshev(h, boss) <= 1)) advanceClock(ctx);
+  } else if (rule === 'round' && when === 'end') advanceClock(ctx);
 }
 
 function afterHeroAction(ctx: Ctx): void {
   const { s } = ctx;
-  checkEnd(ctx);
   if (s.phase !== 'heroes') return;
-  if (heroes(s).every((h) => h.activated)) runEnemyAndEnvironment(ctx);
+  if (heroes(s).every((h) => h.activated)) runHollowTurn(ctx);
 }
 
-export function runEnemyAndEnvironment(ctx: Ctx): void {
+/** The Hollow activates one whole group before the next (§15): groups nearest the heroes first, a boss on its own. */
+function activationOrder(s: GameState): Unit[] {
+  const groups = new Map<string, Unit[]>();
+  for (const e of enemies(s)) if (!e.dead && e.awake) groups.set(e.defId, [...(groups.get(e.defId) ?? []), e]);
+  const near = (g: Unit[]) => Math.min(...g.flatMap((e) => heroes(s).filter((h) => !h.downed).map((h) => chebyshev(e, h))), 99);
+  return [...groups.values()].sort((a, b) => near(a) - near(b)).flat();
+}
+
+/** The Hollow's turn (§3): clock, announced hazards, then every awake monster; the round ends after it. */
+export function runHollowTurn(ctx: Ctx): void {
   const { s, map } = ctx;
   s.activeHeroId = null;
   s.phase = 'enemies';
   s.aiTrace = [];
   ctx.events.push({ type: 'phase', phase: 'enemies', round: s.round });
+  tickClock(ctx, 'start');
+  if (s.phase !== 'enemies') return;
+  drawOmen(ctx);
+  omensAtHollowStart(ctx);
+  const lord = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
+  if (lord && s.round % 3 === 0) summon(ctx, lord, 1);
 
   // telegraphed attacks resolve first so heroes had a full hero phase to dodge
   for (const t of [...s.telegraphs]) {
@@ -1143,12 +1217,9 @@ export function runEnemyAndEnvironment(ctx: Ctx): void {
     if (!victims.length) pushLog(ctx, 'eruptsEmpty', { ability: A(a.id) }, 'info');
     // one roll for everyone caught; the ability's own `applies` (burning, immobilized…) lands through resolveAttack
     attackTargets(ctx, src, victims, a, { ignoreRange: true });
-    checkEnd(ctx);
-    if (s.phase !== 'enemies') return;
   }
 
-  const order = enemies(s).filter((e) => !e.dead && e.awake);
-  for (const e of order) {
+  for (const e of activationOrder(s)) {
     if (e.dead) continue;
     // monsters fail every test: poison always bites, and their states last until the end of this activation (§8)
     for (const st of ['poisoned', 'burning'] as StatusId[]) {
@@ -1160,27 +1231,22 @@ export function runEnemyAndEnvironment(ctx: Ctx): void {
     if (e.dead) continue;
     if (hasStatus(e, 'stunned')) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
     else {
+      omenAtActivation(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
-      for (let i = 0; i < actions; i++) {
-        runEnemyTurn(ctx, e);
-        checkEnd(ctx);
-        if (s.phase !== 'enemies') return;
-      }
+      for (let i = 0; i < actions; i++) runEnemyTurn(ctx, e);
     }
+    delete e.surge;
     for (const st of NEGATIVE_STATUSES) removeStatus(ctx, e, st);
     endTurnOnLava(ctx, e);
     if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return; }
   }
 
-  // environment phase
-  s.phase = 'environment';
-  ctx.events.push({ type: 'phase', phase: 'environment', round: s.round });
-  checkEnd(ctx);
-  if (s.phase !== 'environment') return;
-  const boss = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
-  if (boss && s.round % 3 === 0) summon(ctx, boss, 1);
+  tickClock(ctx, 'end');
+  checkAllDown(ctx);
+  if (s.phase !== 'enemies') return;
 
-  // round resolution
+  // end of round
+  if (s.hollow) s.hollow.usedOn = [];
   for (const u of Object.values(s.units)) {
     for (const st of [...u.statuses]) {
       if (!TIMED_STATUSES.includes(st.id)) continue;
@@ -1241,7 +1307,10 @@ function debugCommand(ctx: Ctx, playerId: string, op: string): void {
     }
     case 'downParty':
       for (const h of heroes(s)) { h.hp = 0; onZeroHp(ctx, h); }
-      checkEnd(ctx);
+      checkAllDown(ctx);
+      break;
+    case 'clockNear':
+      if (s.clock) s.clock.progress = Math.max(s.clock.progress, s.clock.limit - 1);
       break;
     case 'autoplay':
       // implemented in bot.ts to avoid a circular import; the room calls it directly

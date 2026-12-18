@@ -40,6 +40,10 @@ export function botCommand(s: GameState): GameCommand | null {
   }
 
   const foes = enemies(s).filter((e) => !e.dead && e.awake && isUnitVisible(s, map, e));
+  // what feeds the Hollow's clock is worth more than raw damage
+  const rule = map.def.clock?.rule;
+  const urgent = (f: Unit) => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
+    || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1));
   if (hero.ap > 0) {
     const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
@@ -61,7 +65,7 @@ export function botCommand(s: GameState): GameCommand | null {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
           const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
-          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0);
+          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
       } else if (a.targeting === 'area') {
@@ -98,7 +102,7 @@ export function botCommand(s: GameState): GameCommand | null {
     const range = abilityRange(hero, basic);
     const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake);
     if (awake.length) {
-      const target = awake.sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0];
+      const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
       if (hero.ap > 0) {
         // can we reach a cell to attack from (spending at most the move pool or 1 AP and keeping 1 AP)?
         const attackCells = cells.filter((c) => chebyshev(c, target) <= range && hasLineOfSight(s, map, c, target) && (c.cost <= hero.move || hero.ap >= 2));
@@ -109,7 +113,9 @@ export function botCommand(s: GameState): GameCommand | null {
       }
       const step = stepToward(s, hero, target, cells);
       if (step) return { type: 'move', heroId: hid, to: step };
-    } else {
+    }
+    // no foe, or none reachable (behind water or a closed gate): keep working the objective
+    {
       const goal = objectiveTarget(s, hero);
       if (goal) {
         if (chebyshev(hero, goal) <= 1 && hero.ap > 0) return { type: 'interact', heroId: hid, objectId: goal.id };

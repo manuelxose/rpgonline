@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand, autoplay, computeReach, createGame, DICE, expectedDamage, expectedSymbols, testChance, findPathAStar, getMap, hasLineOfSight,
-  pathFromReach, redactState, runEnemyAndEnvironment, type GameState, type GameCommand, HERO_IDS, ABILITIES,
+  pathFromReach, redactState, runHollowTurn, type GameState, type GameCommand, HERO_IDS, ABILITIES,
   HEROES, ITEMS, countSymbols, maxHpOf, attackDiceOf, defenseDiceOf, MAPS, UNIT_DEFS,
   upgradeOptions, abilityRange, weaponCard,
 } from './index';
 
 const P = 'p1';
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, P]));
-const newGame = (seed = 7) => createGame({ seed, owners });
+// these rules tests run without the Hollow's omens; hollow.spec.ts covers them
+const silent = (s: GameState) => { s.hollow = { deck: [], hand: [], discard: [], usedOn: [] }; return s; };
+const newGame = (seed = 7) => silent(createGame({ seed, owners }));
 const map = getMap('crypt_of_ashes');
 
 function run(s: GameState, cmd: GameCommand, player = P, debug = false) {
@@ -32,7 +34,7 @@ function openAll(s: GameState) {
 
 describe.each(Object.values(MAPS).map((d) => [d.id]))('map %s', (mapId) => {
   const m = getMap(mapId);
-  const game = () => createGame({ seed: 7, owners, mapId });
+  const game = () => silent(createGame({ seed: 7, owners, mapId }));
   it('has a 24x18 layout with five areas, key and boss areas, and the three objectives', () => {
     expect(m.width).toBe(24);
     expect(m.height).toBe(18);
@@ -423,7 +425,7 @@ describe('enemy AI', () => {
     for (const u of Object.values(s.units)) if (u.side === 'enemy' && u.id !== 'e1_hollow_guard') u.dead = true;
     place(s, 'e1_hollow_guard', 3, 10);
     const ctx = { s, map, events: [] as any[], debug: false };
-    runEnemyAndEnvironment(ctx);
+    runHollowTurn(ctx);
     const moved = ctx.events.find((e) => e.type === 'moved' && e.unitId === 'e1_hollow_guard');
     expect(moved).toBeTruthy();
     const path = moved.path as { x: number; y: number }[];
@@ -438,7 +440,7 @@ describe('enemy AI', () => {
     place(s, 'e3_grave_archer', 8, 5);
     place(s, 'kael', 1, 5); place(s, 'sylra', 1, 6); place(s, 'eldric', 1, 7); place(s, 'maelis', 1, 8);
     const ctx = { s, map, events: [] as any[], debug: false };
-    runEnemyAndEnvironment(ctx);
+    runHollowTurn(ctx);
     const atk = ctx.events.find((e) => e.type === 'attack' && e.attackerId === 'e3_grave_archer');
     expect(atk).toBeTruthy();
     expect(Math.max(Math.abs(s.units.e3_grave_archer.x - s.units[atk.targetId].x), Math.abs(s.units.e3_grave_archer.y - s.units[atk.targetId].y))).toBeGreaterThan(1);

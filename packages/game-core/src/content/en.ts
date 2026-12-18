@@ -11,6 +11,7 @@ export const CONTENT_EN: {
   items: Record<string, { name: string; description: string }>;
   statuses: Record<string, { name: string; description: string }>;
   maps: Record<string, MapText>;
+  omens: Record<string, { name: string; description: string }>;
 } = {
   units: {
     kael: { name: 'Kael', title: 'The Iron Warden', role: 'Tank and melee', defenseLabel: 'Steel', lore: 'Last sentinel of the Order of the Threshold. His shield bears the dents of a hundred sieges.' },
@@ -129,5 +130,22 @@ export const CONTENT_EN: {
       areas: { apse: 'The Apse of the Void', west: 'The West Cloister', choir: 'The Choir of Echoes', east: 'The East Cloister', narthex: 'The Narthex' },
       objectives: { explore: 'Find the Choir of Echoes', seals: 'Silence both choir seals', boss: 'Defeat Seradyn, the Voice of the Void' },
     },
+  },
+  omens: {
+    ash_tide: { name: 'Ash Tide', description: 'When a monster starts its activation: +3 Speed this activation.' },
+    bone_chorus: { name: 'Bone Chorus', description: 'When a monster attacks: add 1 crimson die to the roll.' },
+    hollow_call: { name: 'Hollow Call', description: 'When the Hollow\'s turn starts: 1 monster joins an awake group that is not full.' },
+    black_mending: { name: 'Black Mending', description: 'When the Hollow\'s turn starts: a wounded monster recovers 3 health.' },
+    gravestone_skin: { name: 'Gravestone Skin', description: 'When a hero attacks a monster: the monster adds 1 steel die to its defense.' },
+    grasping_ash: { name: 'Grasping Ash', description: 'When a hero ends a move: Instinct test or Immobilized.' },
+    needle_flagstones: { name: 'Needle Flagstones', description: 'When a hero ends a move: Instinct test or 2 damage.' },
+    ember_snare: { name: 'Ember Snare', description: 'When a hero ends a move: Knowledge test or Burning.' },
+    tomb_spores: { name: 'Tomb Spores', description: 'When a hero opens, searches or works something: Strength test or Poisoned.' },
+    false_glyph: { name: 'False Glyph', description: 'When a hero opens, searches or works something: Knowledge test or 2 damage.' },
+    leaden_limbs: { name: 'Leaden Limbs', description: 'When a hero starts their turn: they gain 2 fatigue.' },
+    rotting_whisper: { name: 'Rotting Whisper', description: 'When a hero starts their turn: Will test or Weakened.' },
+    dread: { name: 'Dread', description: 'When a hero starts their turn: Will test or lose 1 action.' },
+    doubt: { name: 'Doubt', description: 'When a hero lands an attack: reroll their ivory die.' },
+    grudge: { name: 'Grudge', description: 'When a monster\'s attack misses: reroll the whole roll.' },
   },
 };

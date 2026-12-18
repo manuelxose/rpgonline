@@ -91,6 +91,7 @@ export const CRYPT_MAP: MapDef = {
     water: 'gallery', mist: 'gallery', motes: 'ritual',
     runeCircles: [{ x: 13, y: 6, area: 'ritual' }, { x: 20, y: 12, area: 'throne' }],
   },
+  clock: { rule: 'round', limit: 16 },
   objectives: [
     { id: 'explore', text: 'Encuentra la Cámara Ritual', total: 1 },
     { id: 'seals', text: 'Activa los dos sellos rituales', total: 2 },

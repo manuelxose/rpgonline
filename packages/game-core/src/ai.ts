@@ -34,6 +34,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const reach = computeReach(s, map, e, budget);
   const cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach)];
   const options: Option[] = [];
+  // the ritual clock (Ábside): cultists want to stand on runes
+  const ritual = map.def.clock?.rule === 'ritual' && e.defId === 'ashen_cultist';
+  const onRune = (c: Cell) => ritual && map.terrainAt(c.x, c.y).kind === 'rune';
 
   for (const abId of def.abilities) {
     const a = ABILITIES[abId];
@@ -47,7 +50,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
           if (chebyshev(c, t) > a.range) continue;
           if (a.los && !hasLineOfSight(s, map, c, t)) continue;
           const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a), a.pierce ?? 0));
-          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c);
+          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c) + (onRune(c) ? 12 : 0);
           const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
           if (exp >= t.hp) why.push('puede rematar');
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
@@ -104,7 +107,13 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     perform(ctx, e, best);
     return;
   }
-  approach(ctx, e, targets, budget);
+  if (ritual) {
+    if (onRune(e)) { trace(ctx, `${name(e)} sostiene el rito sobre la runa.`); return; }
+    const rune = cells.find((c) => onRune(c) && !unitAt(s, c.x, c.y));
+    if (rune) { trace(ctx, `${name(e)} ocupa una runa del rito.`); moveAlong(ctx, e, pathFromReach(map, reach, rune)!); return; }
+  }
+  // no attack this activation: both actions go to moving (§15)
+  approach(ctx, e, targets, budget * 2);
 }
 
 function trace(ctx: Ctx, text: string): void {
