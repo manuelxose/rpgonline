@@ -7,12 +7,10 @@ Resultados reales del 17/12/2026, en Windows 11 con Node 24.18 y el Chrome insta
 | Suite | Pruebas | Qué cubre |
 |---|---|---|
 | `packages/game-core/src/core.spec.ts` | 44 ✔ | Desde el Hito 02, la validación de mapa se repite para las 3 mazmorras (`describe.each(MAPS)`). |
-| `packages/game-core/src/campaign.spec.ts` | 7 ✔ | Inicio de campaña; solo una victoria avanza (niveles, equipo); campamento con propiedad y validación de mejoras y su efecto; reequipar en el campamento; reintento con el grupo de la entrada; retomar un punto de control a mitad del campamento; el bot completa la campaña. |
 | (Hito 01, `core.spec.ts`) | — | Mapa 24×18 con 5 áreas y validación de conectividad. A\* (diagonales, sin cortar esquinas, agua coste 2, puertas, enemigos, ocupación). Presupuesto de movimiento. Línea de visión. Turnos, PA, enfriamientos y propiedad. Dados (6 caras, valores esperados documentados, uniformidad y determinismo por semilla). Fórmula de daño, cobertura, derribo y revivir, Escudado. Las habilidades de los 4 héroes, con las heroicas de un solo uso. Estados (duración, no apilado, Bendecido/Debilitado). IA (acercarse, arqueros a distancia). Puertas, cofres, cofre trampa, equipo, consumibles, palanca, trampas ocultas censuradas. Sellos → reja → trono. Victoria y derrota. Partida completa del bot con reglas normales. |
 | `packages/game-core/src/validate-map.spec.ts` | 6 ✔ | `validateMapDef`, las reglas que usa el editor. Las 3 mazmorras son válidas. Detecta borde abierto, salidas que faltan, enemigo desconocido y área inexistente. Detecta un área del jefe accesible sin la reja y áreas inalcanzables. No deja rastro en el registro de mapas. |
 | `packages/game-core/src/i18n.spec.ts` | 4 ✔ | Los mensajes ES y EN usan los mismos marcadores. El inglés cubre todas las unidades, habilidades, objetos, estados, mapas, áreas y objetivos. La crónica de una campaña completa del bot se traduce entera: en español coincide con el texto original; en inglés no queda español ni marcadores sin rellenar. Un comando rechazado trae su mensaje traducible. |
-| `apps/game-server/src/store.spec.ts` | 1 ✔ | SQLite: guardar, sobrescribir, cerrar y reabrir el archivo (reinicio), cargar, borrar. |
-| `apps/game-server/src/room.spec.ts` | 8 ✔ | Hito 02: campaña en línea con 2 jugadores (solo el anfitrión elige modo y avanza; cada dueño elige su mejora) y una sala nueva que la retoma con el código. Hito 01: Sala privada con código y 4 jugadores (la quinta conexión se rechaza). Propiedad de héroes. Sincronización de movimiento y revisión. Ids de comando duplicados. Acciones simultáneas serializadas. Dados idénticos para todos con el RNG fuera del cliente. Reconexión con el mismo asiento. Autojuego hasta el final, **revancha con revisión monótona** y regreso a la sala. |
+| `apps/game-server/src/room.spec.ts` | 7 ✔ | Hito 01: Sala privada con código y 4 jugadores (la quinta conexión se rechaza). Propiedad de héroes. Sincronización de movimiento y revisión. Ids de comando duplicados. Acciones simultáneas serializadas. Dados idénticos para todos con el RNG fuera del cliente. Reconexión con el mismo asiento. Autojuego hasta el final, **revancha con revisión monótona** y regreso a la sala. |
 | `apps/web/src/app/render/dice-orient.spec.ts` | 5 ✔ | Las 24 rotaciones del cubo. Para cada par (cara caída, cara deseada), la corrección muestra la deseada. 2000 poses aleatorias en reposo. Las 6 caras de los 5 tipos de dado. |
 | `apps/web/src/app/render/cursor.spec.ts` | 1 ✔ | Cursor de teclado: cada flecha avanza una casilla en un eje, flechas opuestas son opuestas, y las cuatro direcciones giran con la cámara. |
 | `apps/web/src/app/render/dice-physics.spec.ts` | 1 ✔ | 25 lanzamientos reales en Rapier (de 1 a 6 dados): todos se detienen dentro de la bandeja, planos, con la cara pedida hacia arriba. |
@@ -68,7 +66,7 @@ Hubo dos ejecuciones. La semilla es aleatoria en cada partida, así que el recor
 
 El bot no necesitó atravesar la Galería Inundada, que es una ruta alternativa. Tampoco abre cofres: persigue objetivos, y por eso la columna «Botín» de los resultados sale 0. El botín y el equipo se prueban en `core.spec.ts`. Captura: `docs/evidencias/06-partida-completa-victory.png`.
 
-### `e2e/campaign.spec.ts` (Hito 02): campaña completa sin atajos → **PASS** (5,5 min)
+### `e2e/campaign.spec.ts` (Hito 02, retirada con la campaña lineal): campaña completa sin atajos → **PASS** (5,5 min)
 
 Local, sin comandos de depuración. Resultados:
 - **Cripta:** victoria en la ronda 15 (133 comandos).

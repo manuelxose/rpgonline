@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ABILITIES, CONTENT_EN, HERO_IDS, ITEMS, MAPS, MESSAGES, STATUS_INFO, UNIT_DEFS, advanceCampaign, applyCommand, autoplay,
-  canAdvanceCampaign, contentText, renderMsg, retryDungeon, startCampaign, type GameState, type LogEntry,
+  ABILITIES, CONTENT_EN, HERO_IDS, ITEMS, MAPS, MESSAGES, STATUS_INFO, UNIT_DEFS, applyCommand, autoplay,
+  contentText, createGame, renderMsg, type GameState, type LogEntry,
 } from './index';
 
 const SPANISH = /[áéíóúñ¿¡]|\b(el|la|los|las|del|que|usa|contra|ataque|ronda)\b/i;
@@ -36,18 +36,13 @@ describe('i18n', () => {
     expect(contentText('es', 'area:hollow_sanctum/choir')).toBe('El Coro de Ecos');
   });
 
-  it('a whole campaign chronicle renders in both languages: Spanish equals the stored text, English has no Spanish left', () => {
+  it('a chronicle of the three first dungeons renders in both languages: Spanish equals the stored text, English has no Spanish left', () => {
     const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'p1']));
-    let s: GameState = startCampaign({ seed: 1, owners });
     const lines: LogEntry[] = [];
-    for (let step = 0; step < 12; step++) {
-      const r = autoplay(s, { maxCommands: 2000 });
-      s = r.state;
-      for (const e of r.events) if (e.type === 'log') lines.push(e.entry);
-      if (canAdvanceCampaign(s)) s = advanceCampaign(s, step);
-      else if (s.phase === 'defeat') s = retryDungeon(s, step);
-      else break;
+    for (const mapId of ['crypt_of_ashes', 'drowned_forges', 'hollow_sanctum']) {
+      const s: GameState = createGame({ seed: 1, owners, mapId });
       lines.push(...s.log);
+      for (const e of autoplay(s, { maxCommands: 2000 }).events) if (e.type === 'log') lines.push(e.entry);
     }
     expect(lines.length).toBeGreaterThan(200);
     const keys = new Set<string>();
@@ -63,7 +58,7 @@ describe('i18n', () => {
   });
 
   it('a refused command carries a message both languages can render', () => {
-    const s = startCampaign({ seed: 1, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p1'])) });
+    const s = createGame({ seed: 1, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p1'])) });
     const r = applyCommand(s, 'p2', { type: 'endActivation', heroId: 'kael' });
     expect(r.ok).toBe(false);
     expect(renderMsg('es', r.errorMsg!)).toBe(r.error);

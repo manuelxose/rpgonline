@@ -316,10 +316,6 @@ export class Presenter {
         if (def && isNew) this.showBanner(t('newObjective'), tc(`objective:${snap.mapId}/${def.id}`), 'blue', 2200);
         break;
       }
-      case 'upgrade': {
-        if (this.board.hasUnit(e.heroId)) { this.sfx('loot'); this.board.fx.burst(this.board.unitWorld(e.heroId, 0.6), 'holy'); }
-        break;
-      }
       case 'itemUsed': {
         if (!this.board.hasUnit(e.heroId)) break;
         const toss=e.targetId!==e.heroId && this.board.hasUnit(e.targetId);

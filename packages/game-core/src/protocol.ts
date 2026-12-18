@@ -19,10 +19,6 @@ export interface LobbyState {
   /** heroId -> playerId (null = unclaimed). */
   claims: Record<string, string | null>;
   debug: boolean;
-  /** 'dungeon': the crypt alone; 'campaign': the three dungeons with progression. */
-  mode: 'dungeon' | 'campaign';
-  /** Code under which the server keeps this campaign's checkpoint (online campaigns only). */
-  campaignId?: string;
 }
 
 export type LobbyAction =
@@ -31,10 +27,8 @@ export type LobbyAction =
   | { action: 'release'; heroId: string }
   | { action: 'assign'; heroId: string; playerId: string | null }
   | { action: 'ready'; ready: boolean }
-  | { action: 'start'; seed?: number; /** resume a saved campaign instead of starting a new one */ campaignId?: string }
+  | { action: 'start'; seed?: number }
   | { action: 'restart'; seed?: number }
-  | { action: 'mode'; mode: 'dungeon' | 'campaign' }
-  | { action: 'nextDungeon'; seed?: number }
   | { action: 'returnToLobby' };
 
 /** Server -> client messages. */

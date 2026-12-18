@@ -12,13 +12,6 @@ import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, stamin
  * by the development "autoplay" command and by end-to-end tests).
  */
 export function botCommand(s: GameState): GameCommand | null {
-  if (s.phase === 'camp') {
-    // level-up: perfect the basic attack (healers: their heal), the most reliable gain
-    const heroId = s.campaign?.pending[0];
-    if (!heroId) return null;
-    const def = unitDef(s.units[heroId]);
-    return { type: 'upgrade', heroId, abilityId: def.abilities.includes('healing_light') ? 'healing_light' : def.basic };
-  }
   if (s.phase !== 'heroes') return null;
   const map = getMap(s.mapId);
   const hero = s.activeHeroId
@@ -418,7 +411,7 @@ export function autoplay(state: GameState, opts: { maxCommands?: number; debug?:
   const events: GameEvent[] = [];
   let n = 0;
   const max = opts.maxCommands ?? 3000;
-  while (n < max && (s.phase === 'heroes' || s.phase === 'camp')) {
+  while (n < max && s.phase === 'heroes') {
     const cmd = botCommand(s);
     if (!cmd) break;
     const heroId = 'heroId' in cmd ? cmd.heroId : heroes(s).find((h) => !h.activated && !h.downed)?.id;

@@ -51,8 +51,7 @@ for (const map of ['crypt_of_ashes','drowned_forges','hollow_sanctum']) {
  }
 }
 await dbg('downParty');await snap('defeat');
-await home();await id('new-campaign').click();await idle();await dbg('autoplay');await snap('result');
-if(await id('next-dungeon').isVisible()){await id('next-dungeon').click();await snap('camp')}
+await home();await id('new-game').click();await idle();await dbg('autoplay');await snap('result');
 await home();await id('open-editor').click();await snap('editor',700);
 await home();await id('create-room').click();await id('nickname').fill('Revisión');await id('submit-room').click();await id('lobby-code').waitFor();await snap('lobby',700);
 } finally {await browser.close()}

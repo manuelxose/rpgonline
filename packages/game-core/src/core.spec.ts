@@ -3,7 +3,7 @@ import {
   applyCommand, autoplay, computeReach, createGame, DICE, expectedDamage, expectedSymbols, testChance, findPathAStar, getMap, hasLineOfSight,
   pathFromReach, redactState, runHollowTurn, type GameState, type GameCommand, HERO_IDS, ABILITIES,
   HEROES, ITEMS, countSymbols, maxHpOf, attackDiceOf, defenseDiceOf, MAPS, UNIT_DEFS,
-  upgradeOptions, abilityRange, weaponCard,
+  abilityRange, weaponCard,
 } from './index';
 
 const P = 'p1';
@@ -448,7 +448,7 @@ describe('enemy AI', () => {
 });
 
 describe('interactions, loot and equipment', () => {
-  it('only the equipped weapon grants its attack and camp upgrade', () => {
+  it('only the equipped weapon grants its attack', () => {
     let s = newGame();
     openAll(s);
     place(s,'kael',3,13);
@@ -458,7 +458,6 @@ describe('interactions, loot and equipment', () => {
     expect(run(s,blade).ok).toBe(false);
     s = ok(s,{type:'equip',heroId:'kael',itemId:'iron_sword'});
     const card = weaponCard('iron_sword')!;
-    expect(upgradeOptions(s.units.kael)).toContain(card);
     expect(abilityRange(s.units.kael,card)).toBe(3);
     expect(run(s,{...blade,target:{unitId:'maelis'}}).ok).toBe(false);
     place(s,'e1_hollow_guard',10,12);
@@ -468,7 +467,6 @@ describe('interactions, loot and equipment', () => {
     expect(s.units.kael.equipment.weapon).toBe('iron_sword');
     s=ok(s,{type:'equip',heroId:'kael',itemId:'enchanted_bow'});
     expect(s.units.kael.inventory).toContain('iron_sword');
-    expect(upgradeOptions(s.units.kael)).not.toContain(card);
     expect(abilityRange(s.units.kael,weaponCard('enchanted_bow')!)).toBe(7);
     expect(run(s,blade).ok).toBe(false);
   });

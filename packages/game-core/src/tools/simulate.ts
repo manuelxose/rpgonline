@@ -1,5 +1,5 @@
 // Headless balance/playthrough simulation: the bot plays under the normal rules.
-// Usage: pnpm simulate [games=50] [mapId|campaign|classes|epic]   (no second argument: every dungeon at level 1, then the campaign)
+// Usage: pnpm simulate [games=50] [mapId|classes|epic]   (no second argument: every dungeon at level 1)
 import { createGame } from '../engine';
 import { createEpicGame } from '../epic';
 import { autoplay } from '../bot';
@@ -7,7 +7,6 @@ import { HERO_IDS } from '../content/units';
 import { MAPS } from '../map';
 import { classesOf } from '../content/classes';
 import { startingLoadout } from '../content/items';
-import { advanceCampaign, canAdvanceCampaign, retryDungeon, startCampaign, isCampaignComplete } from '../campaign';
 
 const games = Number(process.argv[2] ?? 50);
 const only = process.argv[3];
@@ -33,7 +32,7 @@ if (only === 'classes') {
     let wins = 0, rounds = 0;
     for (let seed = 1; seed <= games; seed++) {
       const party = Object.fromEntries(HERO_IDS.map((h) => { const cls = classesOf(h)[set].id; return [h, { level: 1, upgrades: [], cls, skills: [], ...startingLoadout(h, cls) }]; }));
-      const res = autoplay(createGame({ seed, owners, mapId, campaign: { index: 0, party, pending: [], history: [] } }), { maxCommands: 4000 });
+      const res = autoplay(createGame({ seed, owners, mapId, party }), { maxCommands: 4000 });
       if (res.state.phase === 'victory') wins++;
       rounds += res.state.round;
     }
@@ -52,29 +51,4 @@ if (only === 'epic') {
     }
     console.log(JSON.stringify({ level, mapId, games, winRate: wins / games, avgRounds: +(rounds / games).toFixed(1) }));
   }
-}
-
-if (!only || only === 'campaign') {
-  // whole campaign with progression; a defeat retries the same dungeon (up to 3 attempts each)
-  let completed = 0;
-  const perDungeon: { attempts: number; wins: number; rounds: number }[] = [0, 1, 2].map(() => ({ attempts: 0, wins: 0, rounds: 0 }));
-  const t0 = Date.now();
-  for (let seed = 1; seed <= games; seed++) {
-    let s = startCampaign({ seed, owners });
-    let tries = 0;
-    for (;;) {
-      s = autoplay(s, { maxCommands: 4000 }).state;
-      const d = perDungeon[s.campaign!.index];
-      d.attempts++;
-      if (s.phase === 'victory') { d.wins++; d.rounds += s.round; tries = 0; }
-      if (isCampaignComplete(s)) { completed++; break; }
-      if (canAdvanceCampaign(s)) { s = advanceCampaign(s, seed * 101 + s.campaign!.index); continue; }
-      if (++tries >= 3) break;
-      s = retryDungeon(s, seed * 977 + tries);
-    }
-  }
-  console.log(JSON.stringify({
-    campaign: true, games, completed, completionRate: completed / games, ms: Date.now() - t0,
-    dungeons: perDungeon.map((d, i) => ({ dungeon: i + 1, attempts: d.attempts, winRatePerAttempt: d.attempts ? +(d.wins / d.attempts).toFixed(2) : 0, avgRounds: d.wins ? +(d.rounds / d.wins).toFixed(1) : 0 })),
-  }));
 }
