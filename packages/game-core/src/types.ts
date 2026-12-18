@@ -109,8 +109,10 @@ export type ObjectKind =
   | 'ember'
   /** A rift of INT-B: brings monsters in while open, closed by passing the test of its secret attribute. */
   | 'fissure'
-  /** Undergrowth a mission grows during play: blocks movement and sight like rubble. */
-  | 'bramble';
+  /** Undergrowth a mission grows during play, or a cave-in of II-1a: blocks movement and sight like rubble. */
+  | 'bramble'
+  /** A powder charge of II-1a: 'loose' on the floor until someone takes it, or a rune socket, 'empty' until one is 'set'. */
+  | 'charge';
 
 export interface MapObject {
   id: string;
@@ -128,6 +130,9 @@ export interface MapObject {
   attribute?: FissureAttribute;
   ruledOut?: FissureAttribute[];
   spawns?: string;
+  /** II-1a: the chest that hides the Vein Map (secret until opened or read by the guide), and whether its secret is out. */
+  plan?: boolean;
+  known?: boolean;
 }
 
 export type FissureAttribute = 'strength' | 'knowledge' | 'instinct';

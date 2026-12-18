@@ -31,3 +31,4 @@ export { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
 export { VAULT_MAP } from './content/vault';
 export { BREACH_MAP } from './content/breach';
 export { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
+export { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
