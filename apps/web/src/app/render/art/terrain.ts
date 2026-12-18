@@ -12,6 +12,7 @@ import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { buildWaterfalls, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
+import { buildWaterDressing, waterTint, wetness } from './water-dressing';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
 const GROUND_RGB: Record<string, RGB> = {
@@ -218,6 +219,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   };
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const rockCol = lin(ROCK), ashCol = lin(ASHLAR);
+  const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
+  const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || spilled.has(y * W + x); };
   const descent = descentRuns(map).cells;
   const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
 
@@ -263,6 +266,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const u0 = i / 2, u1 = (i + 1) / 2, v0 = j / 2, v1 = (j + 1) / 2;
         const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!), y + v!));
         const cols = pts.map((q) => blend(q.x, q.z, x, y));
+        if (!isWater(x, y)) cols.forEach((c, i) => { const w = wetness(map, isWater, pts[i]!.x, pts[i]!.z); if (w > 0) c.multiplyScalar(1 - w * 0.5).lerp(MUD, w * 0.35); }); // wet mud at the waterline
         tops.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci);
       }
     }
@@ -307,18 +311,22 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.name = 'terrain-ground';
   group.add(ground);
 
-  // ---- river surface: one sheet over every water cell, at the shallow water's surface
-  const wb: number[] = [];
+  // ---- river surface: one sheet over every water cell, at the shallow water's surface, 2 x 2 per cell so the shallows can
+  // clear toward the shore (waterTint)
+  const wb: number[] = [], wc: number[] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const k = map.terrainAt(x, y).kind;
-    if (k !== 'water' && k !== 'deep' && k !== 'falls' && !waterEnds(map, riverSource(map)?.edge).spill.has(y * W + x)) continue;
+    if (!isWater(x, y)) continue;
     const s = map.groundY(x, y) - 0.05;
-    wb.push(x, s, y, x, s, y + 1, x + 1, s, y + 1, x, s, y, x + 1, s, y + 1, x + 1, s, y);
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz)); }
+    }
   }
   let water: THREE.Mesh | null = null;
   if (wb.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(wb, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(wc, 4));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wb.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 0.25])), 2));
     g.computeVertexNormals();
     water = new THREE.Mesh(g, riverMaterial());
@@ -387,6 +395,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   group.add(falls.group);
   const descents = buildDescents(map);
   group.add(descents.group);
+  const dressing = buildWaterDressing(map, shape, quality, isWater, { pebble: boulderGeometry(9), blades: bladeTexture() });
+  group.add(dressing.group);
 
   const colAttr = groundGeo.getAttribute('color') as THREE.BufferAttribute;
   return {
@@ -406,6 +416,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       veg.dispose();
       falls.dispose();
       descents.dispose();
+      dressing.dispose();
       group.removeFromParent();
     },
   };
@@ -419,7 +430,8 @@ function riverMaterial() {
     }, 6, true).normalMap);
     return new THREE.MeshStandardMaterial({
       // not mirror-smooth: pin-point glints of the sun and torches turn into discs under bloom and the diorama blur
-      color: 0x2f4a44, transparent: true, opacity: 0.72, roughness: 0.24, metalness: 0.1, normalMap: n,
+      vertexColors: true, transparent: true, opacity: 1, // colour and alpha per vertex: clear shallows, dark deeps (waterTint)
+      roughness: 0.24, metalness: 0.1, normalMap: n,
       normalScale: new THREE.Vector2(0.45, 0.45), depthWrite: false,
     });
   });
