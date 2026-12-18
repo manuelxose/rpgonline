@@ -58,12 +58,15 @@ export const CONTENT_EN: {
     chain_jailer: { name: 'Chain Jailer', title: 'Foundry Warden', role: 'Long reach, drags', lore: 'It chained the smiths to their anvils. It still carries the chains, and still looks for someone to bind.' },
     crucible: { name: 'The Crucible', title: 'Heart of the Foundry', role: 'Objective: neither moves nor attacks', lore: 'An iron pot the size of a house. What boils inside is no longer metal.' },
     ash_root: { name: 'Hollow Root', title: 'Root of the Hollow Tree', role: 'Objective: neither moves nor attacks', lore: 'Veins of the Hollow Tree that drink the ash of the forest.' },
+    drowned: { name: 'Drowned', title: 'Miner of the Flooded Vein', role: 'Drags with long arms', lore: 'They went down to the mother vein as the water rose. They are still down there, pulling at whoever passes.' },
+    tavia: { name: 'Tavia the Smelter', title: 'Mine guide', role: 'Guide: reads the veins', lore: 'She smelted the first ingot of these mines. She knows every gallery by the noise it makes as it gives.' },
     brasal_cart: { name: 'The Cart of Brasal', title: 'Supply cart', role: 'Must be escorted', lore: 'It carries grain, oil and medicine to Vallegrís. If it does not arrive, the village will not see out the winter.' },
   },
   abilities: {
     ilvar_blade: { name: 'Keeper\'s Blade', description: 'Ivory + amber melee.' },
     slag_fist: { name: 'Slag Fist', description: 'Ivory + crimson melee. ✦: Burning.' },
     chain_hook: { name: 'Chain Hook', description: 'Ivory + crimson up to 3 cells. ✦: Immobilized. Another ✦: drags it 2 cells.' },
+    drowned_drag: { name: 'Drag', description: 'Ivory + crimson within 2 cells; pulls the target 1 closer. ✦: Immobilized.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
@@ -139,6 +142,8 @@ export const CONTENT_EN: {
   items: {
     ward_charm: {name:'Ward Charm', description:'+2 maximum health.'},
     prayer_beads: {name:'Prayer Beads', description:'+1 to your heals.'},
+    vein_map: {name:'Vein Map', description:'Tavia\'s map of the galleries. Take it out through the exit.'},
+    powder_charge: {name:'Powder Charge', description:'Set it on a rune of the mother vein (1 action).'},
     vault_ember: {name:'The Ember', description:'Whoever carries it suffers 1 fatigue at the start of their turn. Take it out through an exit.'},
     passage_seal: {name:'Seal of Passage', description:'You leave through an exit without spending movement.'},
     oil_flask: {name:'Oil Flask', description:'Your next attack on a root deals +2 damage. Used up on its own.'},
@@ -220,6 +225,16 @@ export const CONTENT_EN: {
       name: 'The Casting Channel', intro: 'The foundry woke on its own. The casting channel overflows and the lava runs east, seeking the exit before you do.',
       areas: { channel: 'The Casting Channel' },
       objectives: { floodgates: 'Shut the three floodgates or get everyone out through the exit' },
+    },
+    ingot_galleries: {
+      name: 'The Galleries', intro: 'The galleries creak overhead. Tavia swears the Vein Map is still down here, in one of the foremen\'s chests.',
+      areas: { galleries: 'The Galleries' },
+      objectives: { plan: 'Find the Vein Map and take it out through the exit' },
+    },
+    mother_vein: {
+      name: 'The Mother Vein', intro: 'The mother vein gleams under still water. Three powder charges will blow it, and whatever still walks down there.',
+      areas: { landing: 'The Landing', vein: 'The Mother Vein', gallery: 'The High Gallery' },
+      objectives: { charges: 'Set the three charges and get out of the cavern before the blast' },
     },
     foundry_crucible: {
       name: 'The Crucible', intro: 'In the middle of a ring of lava the Crucible boils. Brannoc tends it with his chains, and each time he tips it the floor catches fire.',

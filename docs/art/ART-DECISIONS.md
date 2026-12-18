@@ -23,3 +23,17 @@ El modelo GLB integra el equipo de clase en las mallas de cada material. La vist
 
 ## D-08 · Mesa y autoridad
 La posición de las cartas y el modo de inspección son locales. El motor compartido decide alcance, bando, visión y gasto. El evento de lanzamiento confirmado activa el sello y la animación del tablero. El final de cada héroe se recarga al resolver la ronda. Las mejoras de arma se guardan por héroe y por carta.
+
+## D-09 · Motor y dirección técnica (2026-12-18)
+No se cambia de motor: se sigue con three.js, Angular para menús y HUD, Colyseus con servidor autoritativo y la cadena Blender → glTF 2.0 → gltf-transform (meshopt, KTX2: UASTC para normales y ETC1S para color), validada con Playwright y `bench.mjs`. Unity o Godot exportados a web se descartan por peso, arranque y por perder lo construido.
+
+Se adopta, por este orden y siempre con una comparación A/B en el banco antes de cambiar el valor por defecto:
+1. `WebGPURenderer` con WebGL2 como respaldo automático; shaders nuevos en TSL.
+2. Menos draw calls: lo que hoy son mallas sueltas por código (columnas, velas, escombros, barriles) pasa a `BatchedMesh` o `InstancedMesh`, como suelos y muros. Meta: la sala del jefe en Ultra deja de ir justa (15,6 ms).
+3. Kits modulares de Blender para todo el escenario (mármol del Santuario, musgo, arcos y puertas), con atlas compartido y luz horneada, como la Cripta y las Forjas.
+4. Objetos de Blender en lugar de código, empezando por los más vistos (puertas, cofres, columnas, estatuas), con LOD y textura compartida; solo se aceptan si ganan en el juego.
+5. Luz horneada en lo fijo y pocas luces dinámicas, limitadas por preset; fuego y chispas con partículas en GPU.
+6. Carga por mazmorra: solo los kits y figuras de la actual, precargando la siguiente en el campamento, para quitar los tirones al entrar.
+7. Posprocesado por preset: GTAO, bloom suave y corrección de color; en Bajo, ninguno.
+
+Se evita: trazado de rayos, iluminación global en tiempo real y sombras de cada antorcha; y montar escenas enteras en Blender. Las mazmorras se siguen montando desde los datos de game-core; Blender fabrica las piezas.

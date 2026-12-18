@@ -6,6 +6,7 @@ import { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
 import { VAULT_MAP } from './content/vault';
 import { BREACH_MAP } from './content/breach';
 import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
+import { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
 
 export interface MapDef {
   id: string;
@@ -59,6 +60,16 @@ export interface MissionDef {
   flow?: { rows: number[]; gates: Record<string, number[]> };
   /** The Crucible (MISIONES II-1b): a 2×2 figure of this kind; its herald pours lava when next to it, and felling the herald also wins. */
   crucible?: { defId: string; x: number; y: number; pourer: string };
+  /** The Vein Map (MISIONES II-1a): one of these chests, drawn at random, hides it; a hero taking it out through an exit
+   *  `Z` wins. At the end of each Hollow turn a cave-in blocks one free gallery cell, where it lengthens the heroes' way most. */
+  plan?: { chests: { x: number; y: number }[] };
+  /** A hero-side guide no player moves (MISIONES §5.3): before the Hollow's turn she walks up to the nearest hero, and
+   *  once a round reads the nearest unread plan chest within 3 cells of her. */
+  guide?: { defId: string; x: number; y: number };
+  /** Powder charges (MISIONES II-1a): taken from the floor and set, standing on them, in the rune sockets; with all set a
+   *  countdown of `rounds` starts, and when it ends every hero must be in the `safe` rectangle. If the section before was
+   *  lost the charges start at `far` instead. */
+  charges?: { loose: { x: number; y: number }[]; far: { x: number; y: number }[]; sockets: { x: number; y: number }[]; rounds: number; safe: { x0: number; y0: number; x1: number; y1: number } };
   /** The mission goes on in another map once this one is decided. */
   next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
@@ -180,7 +191,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';

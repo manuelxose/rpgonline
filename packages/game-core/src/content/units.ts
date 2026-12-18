@@ -178,6 +178,18 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 6, hpPerHero: 2, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#4a3a2a',
     lore: 'Venas del Árbol Hueco que beben la ceniza del bosque.',
   },
+  drowned: {
+    id: 'drowned', name: 'Ahogado', title: 'Minero de la veta inundada', side: 'enemy', role: 'Arrastra con sus brazos largos',
+    // shortcut: the sheet's "water costs it nothing extra" is left out, as no map with water uses it yet
+    maxHp: 5, movement: 3, defense: ['steel'], ap: 1, abilities: ['drowned_drag'], basic: 'drowned_drag', color: '#4a5a56',
+    group: { 2: [2, 1], 3: [2, 1], 4: [3, 1] },
+    lore: 'Bajaron a la veta madre cuando el agua subía. Siguen allí abajo, tirando de quien pasa.',
+  },
+  tavia: {
+    id: 'tavia', name: 'Tavia la Fundidora', title: 'Guía de las minas', side: 'npc', role: 'Guía: lee las vetas',
+    maxHp: 8, movement: 4, defense: ['ash'], ap: 0, abilities: [], basic: '', color: '#7a5a3a',
+    lore: 'Fundió el primer lingote de estas minas. Conoce cada galería por el ruido que hace al ceder.',
+  },
   brasal_cart: {
     id: 'brasal_cart', name: 'El Carro de Brasal', title: 'Carro de suministros', side: 'npc', role: 'Hay que escoltarlo',
     maxHp: 12, movement: 0, defense: ['steel'], ap: 0, abilities: [], basic: '', color: '#6b4a2a', large: true,
