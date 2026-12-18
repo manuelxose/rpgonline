@@ -4,6 +4,7 @@ export * from './types';
 export * from './rng';
 export * from './dice';
 export * from './map';
+export * from './environment';
 export * from './pathfinding';
 export * from './stats';
 export * from './engine';

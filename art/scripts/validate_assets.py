@@ -187,6 +187,9 @@ def inspect(path):
         fields.update(validate_environment_glb(raw))
         source = 'art/scripts/stone_kit.py' if path.stem in ('crypt_wall', 'forge_wall') else 'art/scripts/dungeon_section.py'
         method = 'Blender / Cycles bake / glTF 2.0 / gltf-transform (KTX2 + meshopt)'
+        if path.stem == 'underground_contour':
+            source = 'art/scripts/underground_contour.py'
+            method = 'Blender / procedural slate + ambientCG CC0 / glTF 2.0 / KTX2 + meshopt'
         category = 'environment'
     elif path.suffix in ('.js', '.wasm') and 'basis' in relative.parts:
         category = 'library'
@@ -214,6 +217,12 @@ def inspect(path):
                 require(image.size == ((1024, 1024) if category == 'floors' else (256, 320)), 'Incorrect atlas size')
                 if path.stem.endswith('-normal'):
                     require(np.asarray(image.convert('RGB'))[:,:,2].mean() > 128, 'Inverted Z normals')
+            elif 'underground' in relative.parts:
+                require(image.width == image.height and image.width >= 1024, 'Expected a square dome painting')
+                category = 'environment'
+                source = f'art/underground/source/{path.stem}.png'
+                method = 'OpenAI Imagegen / art/underground/manifest.json / FFmpeg'
+                license = 'OpenAI output terms'
             elif 'illustrations' in relative.parts:
                 require(image.size == (256, 256), 'Incorrect icon size')
                 category = 'illustration'
@@ -280,6 +289,8 @@ def manifest():
             for field in ['color', 'normal'] + (['roughness'] if folder == 'floors' else []):
                 required.add(f'assets/textures/{folder}/{family}-{field}')
     required.update({'assets/models/environment/ossuary_wall', 'assets/models/environment/crypt_wall', 'assets/models/environment/forge_wall'})
+    required.add('assets/models/environment/underground_contour')
+    required.update('assets/underground/' + k for k in ('crypt', 'mine', 'forge', 'sanctum'))
     require(required <= ids, f'Missing assets: {sorted(required-ids)}')
     return dict(version='M03-B', totalBytes=sum(a['bytes'] for a in assets), assets=assets)
 
