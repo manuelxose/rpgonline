@@ -5,7 +5,7 @@ import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCe
 import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
 import {
-  type Ctx, addStatus, areaCells, attackTargets, enemies, heal, heroes, name, neededRange, pushLog, resolveAttack, summon, unitAt, walkPath,
+  type Ctx, addStatus, areaCells, attackTargets, enemies, heal, heroes, name, neededRange, pushLog, resolveAttack, summon, tailFor, unitAt, walkPath,
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
@@ -32,7 +32,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const frozen = !!hasStatus(e, 'immobilized');
   const budget = frozen ? 0 : movementOf(e, s);
   const reach = computeReach(s, map, e, budget);
-  const cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach)];
+  // a large monster may only end where its body fits (§15)
+  const cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c))];
   const options: Option[] = [];
   // the ritual clock (Ábside): cultists want to stand on runes
   const ritual = map.def.clock?.rule === 'ritual' && e.defId === 'ashen_cultist';
@@ -170,7 +171,7 @@ function approach(ctx: Ctx, e: Unit, targets: Unit[], budget: number): void {
   for (let i = 1; i < bestPath.length; i++) {
     spent += cellCost(s, map, bestPath[i].x, bestPath[i].y);
     if (spent > budget) break;
-    if (!unitAt(s, bestPath[i].x, bestPath[i].y)) end = i;
+    if (!unitAt(s, bestPath[i].x, bestPath[i].y) && (!e.tail || tailFor(s, map, e, bestPath[i]))) end = i;
   }
   if (end === 0) { trace(ctx, `${name(e)} bloqueado.`); return; }
   trace(ctx, `${name(e)} avanza hacia ${name(bestT!)} (${bestPath.length - 1} casillas de distancia)`);

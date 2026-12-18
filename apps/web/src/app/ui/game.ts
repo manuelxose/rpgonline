@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import {
   ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
-  computeReach, fatigueCostOf, getMap, hasStatus, isCampaignComplete, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, upgradeOptions, validateAbility,
+  cellsOf, computeReach, fatigueCostOf, getMap, hasStatus, isCampaignComplete, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, upgradeOptions, validateAbility,
   defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
@@ -213,7 +213,7 @@ export class GameComponent {
   readonly hoverInfo = computed(() => {
     const c = this.hover(), s = this.view();
     if (!c || !s) return null;
-    const unit = Object.values(s.units).find((u) => u.x === c.x && u.y === c.y && !u.dead);
+    const unit = Object.values(s.units).find((u) => !u.dead && cellsOf(u).some((p) => p.x === c.x && p.y === c.y));
     const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
     return { cell: c, unit, obj };
   });
@@ -629,7 +629,7 @@ export class GameComponent {
       else this.toggleInventory();
       return;
     }
-    const unitHere = Object.values(s.units).find((x) => x.x === c.x && x.y === c.y && !x.dead);
+    const unitHere = Object.values(s.units).find((x) => !x.dead && cellsOf(x).some((p) => p.x === c.x && p.y === c.y));
     const active=this.mode();
     if (active.kind==='token') { this.dropAt(active.id,c); return; }
     // selecting one of my heroes

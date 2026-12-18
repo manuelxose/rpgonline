@@ -1,6 +1,6 @@
 // Hito 04: the Hollow's clock and the end-of-round defeat (MISIONES §1 and §6).
 import { afterAll, describe, expect, it } from 'vitest';
-import { applyCommand, BASIC_OMENS, createGame, defenseDiceOf, getMap, HERO_IDS, maxHpOf, redactState, registerMap, summon, unregisterMap, type GameCommand, type GameState, type MapDef } from './index';
+import { ABILITIES, applyCommand, attributeTest, BASIC_OMENS, cellsOf, chebyshev, createGame, defenseDiceOf, getMap, hasLineOfSight, HERO_IDS, maxHpOf, redactState, registerMap, summon, unitAt, unregisterMap, validateAbility, walkPath, type GameCommand, type GameState, type MapDef } from './index';
 
 const base = (id: string, clock: MapDef['clock'], enemies: MapDef['enemies']): MapDef => ({
   id, name: id, intro: '',
@@ -201,5 +201,74 @@ describe("the Hollow's omens (§16)", () => {
     const hit = r.events.find((e) => e.type === 'attack' && e.attackerId === guard.id);
     expect(hit && hit.type === 'attack' && hit.breakdown.attackDice.map((d) => d.die)).toEqual(['ivory', 'crimson', 'crimson', 'crimson']);
     expect(r.events.some((e) => e.type === 'omen' && e.omenId === 'bone_chorus' && e.targetId === guard.id)).toBe(true);
+  });
+});
+
+describe('large monsters (§15)', () => {
+  const LARGE: MapDef = {
+    ...base('large_test', undefined, [{ defId: 'crypt_brute', x: 6, y: 2 }]),
+    rows: ['############', '#..........#', '#..........#', '#....__....#', '#..........#', '############'],
+  };
+  registerMap(LARGE);
+  afterAll(() => unregisterMap(LARGE.id));
+  const setup = () => {
+    const s = createGame({ seed: 2, owners, mapId: LARGE.id });
+    s.hollow = { deck: [], hand: [], discard: [], usedOn: [] };
+    const brute = Object.values(s.units).find((u) => u.defId === 'crypt_brute')!;
+    return { s, brute };
+  };
+
+  it('covers two cells: both hold it, and distance counts from the nearest one', () => {
+    const { s, brute } = setup();
+    expect(brute.tail).toEqual({ x: 1, y: 0 });
+    expect(unitAt(s, 6, 2)?.id).toBe(brute.id);
+    expect(unitAt(s, 7, 2)?.id).toBe(brute.id);
+    expect(chebyshev({ x: 9, y: 2 }, brute)).toBe(2);
+  });
+
+  it('a hero cannot step onto its second cell but can strike it from beside that cell', () => {
+    const { s, brute } = setup();
+    s.units.kael.x = 8; s.units.kael.y = 1;
+    const r = applyCommand(s, P, { type: 'move', heroId: 'kael', to: { x: 7, y: 2 } });
+    expect(r.ok).toBe(false);
+    expect(() => validateAbility(s, getMap(s.mapId), s.units.kael, ABILITIES.sword_strike!, { unitId: brute.id })).not.toThrow();
+  });
+
+  it('is seen through either of its cells', () => {
+    const { s, brute } = setup();
+    const map = getMap(s.mapId);
+    // a figure right below the second cell hides it from (7,4); the first cell stays in view, so the brute is seen
+    s.units.sylra.x = 7; s.units.sylra.y = 3;
+    expect(hasLineOfSight(s, map, { x: 7, y: 4 }, { x: 7, y: 2 })).toBe(false);
+    expect(hasLineOfSight(s, map, { x: 7, y: 4 }, brute)).toBe(true);
+  });
+
+  it('suffers a pit only when both its cells are pit, and a push moves its whole body', () => {
+    const { s, brute } = setup();
+    const ctx = { s, map: getMap(s.mapId), events: [], debug: false };
+    const hp = brute.hp;
+    brute.tail = { x: 1, y: 0 };
+    walkPath(ctx, brute, [{ x: 6, y: 2 }, { x: 5, y: 3 }], 'walk');
+    expect(brute.hp).toBe(hp - 2); // (5,3) and (6,3) are both pit
+    const s2 = setup();
+    const ctx2 = { s: s2.s, map: getMap(s2.s.mapId), events: [], debug: false };
+    walkPath(ctx2, s2.brute, [{ x: 6, y: 2 }, { x: 4, y: 3 }], 'walk');
+    expect(cellsOf(s2.brute).every((c) => getMap(LARGE.id).terrainAt(c.x, c.y).kind === 'pit')).toBe(false);
+    expect(s2.brute.hp).toBe(hp);
+  });
+});
+
+describe('heralds (§17)', () => {
+  it('health grows with the party, and heralds take attribute tests', () => {
+    const two = createGame({ seed: 1, owners, mapId: 'crypt_of_ashes', heroes: HERO_IDS.slice(0, 2) });
+    const four = createGame({ seed: 1, owners, mapId: 'crypt_of_ashes' });
+    const hp = (s: GameState) => Object.values(s.units).find((u) => u.defId === 'varkhul')!.maxHp;
+    expect([hp(two), hp(four)]).toEqual([22, 32]);
+    const ctx = { s: four, map: getMap(four.mapId), events: [], debug: false };
+    const varkhul = Object.values(four.units).find((u) => u.defId === 'varkhul')!;
+    const guard = Object.values(four.units).find((u) => u.defId === 'hollow_guard')!;
+    const passes = Array.from({ length: 60 }, () => attributeTest(ctx, varkhul, 'strength')).filter(Boolean).length;
+    expect(passes).toBeGreaterThan(45); // Strength 4: 94 %
+    expect(Array.from({ length: 20 }, () => attributeTest(ctx, guard, 'strength')).some(Boolean)).toBe(false);
   });
 });

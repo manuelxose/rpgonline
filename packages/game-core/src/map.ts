@@ -211,6 +211,14 @@ export function isHazard(state: GameState, x: number, y: number, map?: GameMap):
   return !!trap && trap.detected === true && trap.state === 'armed';
 }
 
-export function chebyshev(a: Cell, b: Cell): number {
-  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+/** A cell or a figure; large monsters (§15) cover a second cell at `tail`. */
+export type Spot = Cell & { tail?: Cell };
+export const cellsOf = (u: Spot): Cell[] => (u.tail ? [{ x: u.x, y: u.y }, { x: u.x + u.tail.x, y: u.y + u.tail.y }] : [{ x: u.x, y: u.y }]);
+export const ORTHOGONAL: Cell[] = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
+
+/** Squares between two cells, or between the nearest cells of two figures. */
+export function chebyshev(a: Spot, b: Spot): number {
+  const d = (p: Cell, q: Cell) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
+  if (!a.tail && !b.tail) return d(a, b);
+  return Math.min(...cellsOf(a).flatMap((p) => cellsOf(b).map((q) => d(p, q))));
 }

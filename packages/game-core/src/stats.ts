@@ -24,7 +24,7 @@ export const isBoss = (u: Unit): boolean => !!unitDef(u).boss;
 /** Max HP gained per campaign level above 1. */
 export const LEVEL_HP = 2;
 
-export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
+export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + (u.bonusHp ?? 0) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
 
 /** Most figures a monster group may have on the board with this many heroes (§15); Infinity for ungrouped monsters. */
 export function groupSize(defId: string, heroCount: number): { commons: number; captains: number } {

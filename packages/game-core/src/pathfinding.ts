@@ -1,5 +1,5 @@
 import type { Cell, GameState, Unit } from './types';
-import { GameMap, cellCost, isHazard, isWalkable } from './map';
+import { GameMap, cellCost, cellsOf, isHazard, isWalkable, type Spot } from './map';
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -10,7 +10,7 @@ const key = (map: GameMap, x: number, y: number) => y * map.width + x;
 export const keyToCell = (map: GameMap, k: number): Cell => ({ x: k % map.width, y: Math.floor(k / map.width) });
 
 function livingUnitAt(state: GameState, x: number, y: number): Unit | undefined {
-  for (const u of Object.values(state.units)) if (!u.dead && u.x === x && u.y === y) return u;
+  for (const u of Object.values(state.units)) if (!u.dead && cellsOf(u).some((c) => c.x === x && c.y === y)) return u;
   return undefined;
 }
 
@@ -141,7 +141,14 @@ function crossesCell(px: number, py: number, qx: number, qy: number, cx: number,
  * obstacle or standing figure. Running along a blocker's edge cuts it; touching only its corner does not.
  * Adjacent cells always see each other; a figure in a pit sees and is seen only from adjacent cells.
  */
-export function hasLineOfSight(state: GameState, map: GameMap, a: Cell, b: Cell): boolean {
+/** A large figure (§15) sees, and is seen, from any of its cells; its own cells never block its sight. */
+export function hasLineOfSight(state: GameState, map: GameMap, a: Spot, b: Spot): boolean {
+  if (!a.tail && !b.tail) return sightBetween(state, map, a, b, []);
+  const own = [...cellsOf(a), ...cellsOf(b)];
+  return cellsOf(a).some((p) => cellsOf(b).some((q) => sightBetween(state, map, p, q, own)));
+}
+
+function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cell[]): boolean {
   const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   if (d <= 1) return true;
   if (map.terrainAt(a.x, a.y).kind === 'pit' || map.terrainAt(b.x, b.y).kind === 'pit') return false;
@@ -149,7 +156,8 @@ export function hasLineOfSight(state: GameState, map: GameMap, a: Cell, b: Cell)
   const x0 = Math.min(a.x, b.x) - 1, x1 = Math.max(a.x, b.x) + 1, y0 = Math.min(a.y, b.y) - 1, y1 = Math.max(a.y, b.y) + 1;
   // figures and closed doors gathered once: this runs for every cell the AI weighs
   const solid = new Set<number>();
-  for (const u of Object.values(state.units)) if (!u.dead && !u.downed) solid.add(u.y * map.width + u.x);
+  for (const u of Object.values(state.units)) if (!u.dead && !u.downed) for (const c of cellsOf(u)) solid.add(c.y * map.width + c.x);
+  for (const c of own) solid.delete(c.y * map.width + c.x);
   for (const o of Object.values(state.objects)) if ((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') solid.add(o.y * map.width + o.x);
   const blockers: Cell[] = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {

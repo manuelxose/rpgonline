@@ -732,7 +732,11 @@ export class BoardRenderer {
       let v = this.units.get(u.id);
       if (!v) v = this.createUnitView(u);
       if (!v.moving) {
-        v.mini.root.position.set(u.x + 0.5, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5);
+        // a large monster (§15) stands in the middle of the two cells it covers, on a long plinth
+        const tx = (u.tail?.x ?? 0) / 2, ty = (u.tail?.y ?? 0) / 2;
+        v.mini.root.position.set(u.x + 0.5 + tx, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + ty);
+        const plinth = v.mini.root.userData['plinth'] as THREE.Mesh | undefined;
+        if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + ty); plinth.rotation.y = u.tail?.x ? 0 : Math.PI / 2; plinth.visible = !u.dead; }
       }
       v.mini.setDowned(u.downed);
       if (u.side === 'hero') v.mini.setLoadout?.(u);
@@ -740,13 +744,19 @@ export class BoardRenderer {
       this.updateBar(v);
       this.updateAura(v);
     }
-    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); this.units.delete(id); }
+    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
     this.refreshRings();
   }
 
   private createUnitView(u: Unit): UnitView {
     const mini = createMiniature(this.kindOf(u), { quality: this.opts.quality });
-    mini.root.position.set(u.x + 0.5, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5);
+    mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
+    if (u.tail) {
+      // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
+      const plinth = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x722634, transparent: true, opacity: 0.45, depthWrite: false }));
+      mini.root.userData['plinth'] = plinth;
+      this.scene.add(plinth);
+    }
     mini.root.rotation.y = u.side === 'hero' ? 0.6 + (u.x % 3 - 1) * 0.28 : 0;
     mini.root.userData['unitId'] = u.id;
     mini.root.traverse((o) => (o.userData['unitId'] = u.id));

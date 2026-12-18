@@ -12,7 +12,7 @@ export interface UnitDef {
   movement: number;
   /** Defence dice (ash, steel, obsidian). */
   defense: DieType[];
-  /** Heroes: Aliento (most fatigue held) and attributes for tests. Monsters have neither and fail every test. */
+  /** Heroes: Aliento (most fatigue held). Heroes and heralds have attributes for tests; other monsters fail every test. */
   stamina?: number;
   attributes?: Record<Attribute, number>;
   defenseLabel?: string;
@@ -24,6 +24,10 @@ export interface UnitDef {
   boss?: boolean;
   /** Monster group size by number of heroes: [commons, captains] (§15). Bosses form a group of their own. */
   group?: Record<2 | 3 | 4, [number, number]>;
+  /** Heralds (§17): health is `maxHp` plus this much per hero. */
+  hpPerHero?: number;
+  /** Covers two cells (1×2) and re-places itself after moving (§15). */
+  large?: boolean;
   /** Bosses: unit summoned by the defensive phase, the periodic call and 'summon' abilities. */
   summon?: string;
   /** Bosses: chronicle lines for intro, phase changes and defeat. */
@@ -83,13 +87,13 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   crypt_brute: {
     id: 'crypt_brute', name: 'Bruto de la Cripta', title: 'Coloso no muerto', side: 'enemy', role: 'Pesado, ataques en área',
-    maxHp: 12, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['crushing_maul', 'sweeping_blow'], basic: 'crushing_maul', color: '#5a5048',
+    maxHp: 12, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['crushing_maul', 'sweeping_blow'], basic: 'crushing_maul', color: '#5a5048', large: true,
     group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
     lore: 'Cosido con huesos de muchos. Golpea hasta que nada queda en pie.',
   },
   varkhul: {
     id: 'varkhul', name: 'Varkhul', title: 'Señor de las Cenizas', side: 'enemy', role: 'Jefe final',
-    maxHp: 32, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['ash_blade', 'ash_eruption', 'summon_hollow'], basic: 'ash_blade', color: '#d86a2a',
+    maxHp: 12, hpPerHero: 5, attributes: { strength: 4, knowledge: 2, will: 3, instinct: 2 }, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['ash_blade', 'ash_eruption', 'summon_hollow'], basic: 'ash_blade', color: '#d86a2a',
     boss: true, summon: 'hollow_guard', lore: 'Rey caído que ardió sin consumirse. Su trono es la cripta entera.',
     bossText: {
       intro: 'Del trono roto se alza VARKHUL, SEÑOR DE LAS CENIZAS.',
@@ -100,7 +104,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   brannoc: {
     id: 'brannoc', name: 'Brannoc', title: 'El Herrero de Cadenas', side: 'enemy', role: 'Jefe de las Forjas',
-    maxHp: 44, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['chain_lash', 'molten_pour', 'summon_hollow'], basic: 'chain_lash', color: '#c8782a',
+    maxHp: 16, hpPerHero: 7, attributes: { strength: 5, knowledge: 3, will: 2, instinct: 1 }, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['chain_lash', 'molten_pour', 'summon_hollow'], basic: 'chain_lash', color: '#c8782a',
     boss: true, summon: 'hollow_guard', lore: 'Forjó las cadenas que atan a los huecos. Ahora se las ciñe a sí mismo.',
     bossText: {
       intro: 'Entre chispas y vapor se yergue BRANNOC, EL HERRERO DE CADENAS.',
@@ -111,7 +115,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   seradyn: {
     id: 'seradyn', name: 'Seradyn', title: 'La Voz del Vacío', side: 'enemy', role: 'Jefe final de la campaña',
-    maxHp: 52, movement: 4, defense: ['obsidian', 'ash'], ap: 1, abilities: ['void_lance', 'void_collapse', 'summon_acolytes'], basic: 'void_lance', color: '#7a5ac8',
+    maxHp: 20, hpPerHero: 8, attributes: { strength: 1, knowledge: 4, will: 5, instinct: 3 }, movement: 4, defense: ['obsidian', 'ash'], ap: 1, abilities: ['void_lance', 'void_collapse', 'summon_acolytes'], basic: 'void_lance', color: '#7a5ac8',
     boss: true, summon: 'ashen_cultist', lore: 'Fue la primera en escuchar al vacío. Ahora es lo único que habla por él.',
     bossText: {
       intro: 'El silencio se rompe: SERADYN, LA VOZ DEL VACÍO, pronuncia vuestros nombres.',

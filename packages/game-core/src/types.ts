@@ -57,6 +57,10 @@ export interface Unit {
   awake: boolean;
   /** Group leader (§15): +2 health and a stronger first defence die. */
   captain?: boolean;
+  /** Heralds: health added for the party size (§17). */
+  bonusHp?: number;
+  /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
+  tail?: Cell;
   /** Speed lent by an omen for this activation only. */
   surge?: number;
   facing: number; // radians around Y, presentation hint only

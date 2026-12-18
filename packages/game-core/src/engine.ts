@@ -5,7 +5,7 @@ import type {
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, UNIT_DEFS, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
-import { GameMap, chebyshev, getMap, isWalkable, objectAt } from './map';
+import { GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, hasLineOfSight, pathFromReach } from './pathfinding';
 import { TEST_DICE, countSymbols, rollDice } from './dice';
 import type { Attribute } from './content/units';
@@ -80,6 +80,7 @@ export function createGame(opts: NewGameOptions): GameState {
   // monster groups (§15): each type keeps as many figures as the party size allows; the deepest ones lead as captains
   const kept = new Map<string, number[]>();
   map.def.enemies.forEach((e, i) => kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
+  const large: Unit[] = [];
   for (const [defId, idx] of kept) {
     const { commons, captains } = groupSize(defId, party.length);
     const take = idx.slice(0, commons + captains);
@@ -88,10 +89,15 @@ export function createGame(opts: NewGameOptions): GameState {
       const e = map.def.enemies[i];
       const id = `e${i + 1}_${e.defId}`;
       const u = makeUnit(id, e.defId, e.x, e.y);
-      if (k >= take.length - lead) { u.captain = true; u.maxHp = u.hp = maxHpOf(u); }
+      if (k >= take.length - lead) u.captain = true;
+      const perHero = UNIT_DEFS[e.defId]!.hpPerHero;
+      if (perHero) u.bonusHp = perHero * party.length;
+      u.maxHp = u.hp = maxHpOf(u);
       s.units[id] = u;
+      if (UNIT_DEFS[e.defId]!.large) large.push(u);
     });
   }
+  for (const u of large) u.tail = tailFor(s, map, u, u) ?? undefined;
   for (const o of map.initialObjects()) s.objects[o.id] = o;
   const ctx: Ctx = { s, map, events: [], debug: false };
   revealArea(ctx, map.def.startArea);
@@ -107,6 +113,7 @@ export function migrateState(s: GameState): GameState {
   const clock = getMap(s.mapId).def.clock;
   if (!s.clock && clock) s.clock = { progress: 0, limit: clock.limit };
   s.hollow ??= setupHollow(s, heroes(s).length);
+  for (const u of enemies(s)) if (UNIT_DEFS[u.defId]?.large && !u.tail && !u.dead) u.tail = tailFor(s, getMap(s.mapId), u, u) ?? undefined;
   for (const u of Object.values(s.units)) {
     u.fatigue ??= 0;
     for (const st of u.statuses) if ((st.id as string) === 'frozen') st.id = 'immobilized';
@@ -256,7 +263,21 @@ export function pushLog(ctx: Ctx, key: MsgKey, args: Msg['args'] = {}, kind: Log
 }
 
 export function unitAt(s: GameState, x: number, y: number): Unit | undefined {
-  return Object.values(s.units).find((u) => !u.dead && u.x === x && u.y === y);
+  return Object.values(s.units).find((u) => !u.dead && cellsOf(u).some((c) => c.x === x && c.y === y));
+}
+
+/** Orientation a large monster (§15) can take with its first cell at `at`: the current one if it still fits, else any that does. */
+export function tailFor(s: GameState, map: GameMap, u: Unit, at: Cell): Cell | null {
+  const free = (c: Cell) => isWalkable(s, map, c.x, c.y) && [undefined, u].includes(unitAt(s, c.x, c.y)) && !(c.x === at.x && c.y === at.y);
+  const dirs = u.tail ? [u.tail, ...ORTHOGONAL] : ORTHOGONAL;
+  return dirs.find((d) => free({ x: at.x + d.x, y: at.y + d.y })) ?? null;
+}
+
+/** Large monsters suffer a pit or lava only when every cell they cover is one (§15). */
+function terrainKindOf(ctx: Ctx, u: Unit, at: Cell): string {
+  const kind = ctx.map.terrainAt(at.x, at.y).kind;
+  if (!u.tail || (kind !== 'pit' && kind !== 'lava')) return kind;
+  return cellsOf(u).every((c) => ctx.map.terrainAt(c.x, c.y).kind === kind) ? kind : 'floor';
 }
 
 function face(u: Unit, to: Cell): void {
@@ -315,7 +336,7 @@ function finishActivation(ctx: Ctx, hero: Unit): void {
 
 /** Attribute test (§9): heroes roll steel + obsidian and pass with no more ▲ than the attribute; monsters always fail. */
 export function attributeTest(ctx: Ctx, u: Unit, attr: Attribute): boolean {
-  if (u.side !== 'hero') return false;
+  if (!unitDef(u).attributes) return false; // plain monsters fail every test (§9)
   const shields = countSymbols(rollDice(ctx.s, TEST_DICE)).shield;
   const ok = shields <= attributeOf(u, attr);
   pushLog(ctx, ok ? 'testPassed' : 'testFailed', { unit: U(u), attribute: { msg: { key: `attr_${attr}` as MsgKey } }, n: shields }, 'info');
@@ -324,7 +345,7 @@ export function attributeTest(ctx: Ctx, u: Unit, attr: Attribute): boolean {
 
 /** Ending a turn in lava defeats the figure (§14); a hero's token goes to the nearest cell without lava. */
 function endTurnOnLava(ctx: Ctx, u: Unit): void {
-  if (u.dead || ctx.map.terrainAt(u.x, u.y).kind !== 'lava') return;
+  if (u.dead || terrainKindOf(ctx, u, u) !== 'lava') return;
   pushLog(ctx, 'lavaDeath', { unit: U(u) }, 'danger');
   if (u.side === 'hero') {
     dealDamage(ctx, u, u.hp, 'lava', true);
@@ -535,7 +556,9 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
 function knockback(ctx: Ctx, from: Unit, target: Unit): void {
   const dx = Math.sign(target.x - from.x), dy = Math.sign(target.y - from.y);
   const nx = target.x + dx, ny = target.y + dy;
-  if (isWalkable(ctx.s, ctx.map, nx, ny) && !unitAt(ctx.s, nx, ny)) {
+  // every cell the figure covers slides one square (§15)
+  const lands = cellsOf(target).every((c) => isWalkable(ctx.s, ctx.map, c.x + dx, c.y + dy) && [undefined, target].includes(unitAt(ctx.s, c.x + dx, c.y + dy)));
+  if (lands) {
     const path = [{ x: target.x, y: target.y }, { x: nx, y: ny }];
     target.x = nx; target.y = ny;
     ctx.events.push({ type: 'moved', unitId: target.id, path, mode: 'knockback' });
@@ -704,8 +727,8 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   for (let i = 1; i < path.length; i++) {
     const t = u.side === 'hero' ? objectAt(s, path[i].x, path[i].y, ['trap']) : undefined;
     if (t && t.state === 'armed' && (mode === 'walk' || i === path.length - 1)) { stopAt = i; trap = t; break; }
-    // falling into a pit ends the movement (§14)
-    if (ctx.map.terrainAt(path[i].x, path[i].y).kind === 'pit') { stopAt = i; break; }
+    // falling into a pit ends the movement (§14); a large monster walks over it (§15)
+    if (!u.tail && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'pit') { stopAt = i; break; }
   }
   const final = path.slice(0, stopAt + 1);
   const last = final[final.length - 1];
@@ -713,6 +736,9 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
     const prev = final[final.length - 2];
     u.facing = Math.atan2(last.x - prev.x, last.y - prev.y);
   }
+  // a large monster moves as one cell and then re-places its body in any orientation that fits (§15)
+  // shortcut: with no orientation free it keeps the old one, which may overlap; the AI only picks ends that fit
+  if (u.tail) u.tail = tailFor(s, ctx.map, u, last) ?? u.tail;
   u.x = last.x; u.y = last.y;
   ctx.events.push({ type: 'moved', unitId: u.id, path: final, mode });
   if (u.side === 'hero') {
@@ -722,7 +748,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
     }
     pickupLoot(ctx, u);
   }
-  enterTerrain(ctx, u, mode === 'walk' ? final.slice(1) : [last]);
+  enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
 }
 
@@ -730,7 +756,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
 function enterTerrain(ctx: Ctx, u: Unit, cells: Cell[]): void {
   for (const c of cells) {
     if (u.dead || u.downed) return;
-    const kind = ctx.map.terrainAt(c.x, c.y).kind;
+    const kind = terrainKindOf(ctx, u, c);
     if (kind === 'water') removeStatus(ctx, u, 'burning');
     else if (kind === 'lava' || kind === 'pit') {
       pushLog(ctx, kind === 'lava' ? 'lavaBurn' : 'pitFall', { unit: U(u) }, 'danger');
@@ -1221,9 +1247,12 @@ export function runHollowTurn(ctx: Ctx): void {
 
   for (const e of activationOrder(s)) {
     if (e.dead) continue;
-    // monsters fail every test: poison always bites, and their states last until the end of this activation (§8)
+    // monsters fail every test: poison always bites, and their states last until the end of this activation (§8);
+    // heralds test like heroes (§17)
+    const herald = !!unitDef(e).attributes;
     for (const st of ['poisoned', 'burning'] as StatusId[]) {
       if (e.dead || !hasStatus(e, st)) continue;
+      if (st === 'poisoned' && herald && attributeTest(ctx, e, 'strength')) { removeStatus(ctx, e, st); continue; }
       pushLog(ctx, 'statusDamage', { unit: U(e), status: ref.status(st) }, 'combat');
       dealDamage(ctx, e, 1, st, true);
       if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return; }
@@ -1236,7 +1265,11 @@ export function runHollowTurn(ctx: Ctx): void {
       for (let i = 0; i < actions; i++) runEnemyTurn(ctx, e);
     }
     delete e.surge;
-    for (const st of NEGATIVE_STATUSES) removeStatus(ctx, e, st);
+    if (herald) {
+      const tests: [StatusId, Attribute][] = [['burning', 'instinct'], ['immobilized', 'strength'], ['weakened', 'will']];
+      for (const [st, attr] of tests) if (hasStatus(e, st) && attributeTest(ctx, e, attr)) removeStatus(ctx, e, st);
+      removeStatus(ctx, e, 'stunned');
+    } else for (const st of NEGATIVE_STATUSES) removeStatus(ctx, e, st);
     endTurnOnLava(ctx, e);
     if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return; }
   }

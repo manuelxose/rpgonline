@@ -89,7 +89,7 @@ export const DIE_KEYS: Record<DieType, I18nKey> = { ivory: 'dieIvory', crimson: 
         <h3>Rounds</h3>
         <ol>
           <li><b>Heroes phase.</b> Heroes take turns in any order, one at a time. Each turn has <b>2 actions</b>: move, attack, use a card, rest, search, open a door… Moving grants the hero's full speed, which can be split before and after another action.</li>
-          <li><b>Enemy phase.</b> Each awake enemy acts by its own intelligence: it looks for the best target and position. Poison and burns bite monsters at the start of their activation.</li>
+          <li><b>The Hollow's turn.</b> It draws an Omen and activates its monsters group by group: each takes 2 actions with a single attack. Captains wear a ring of embers. Poison and burns bite monsters at the start of their activation. Omens are secret cards the Hollow plays at the moment each one names: reinforcements, traps dodged with a test, and hexes.</li>
         </ol>
         <h3>Fatigue and Breath</h3>
         <p>Cards cost <b>fatigue</b>, never more than the hero's <b>Breath</b>. Extra movement can be bought with fatigue too. <b>Rest</b> (1 action) clears all fatigue at the end of the turn, and one ✦ per attack recovers 1.</p>
@@ -116,7 +116,7 @@ export const DIE_KEYS: Record<DieType, I18nKey> = { ivory: 'dieIvory', crimson: 
         <h3>Rondas</h3>
         <ol>
           <li><b>Fase de héroes.</b> Los héroes juegan su turno en el orden que queráis, de uno en uno. Cada turno tiene <b>2 acciones</b>: mover, atacar, usar una carta, descansar, buscar, abrir una puerta… Mover concede la Velocidad completa, que puede gastarse antes y después de otra acción.</li>
-          <li><b>Fase enemiga.</b> Cada enemigo despierto actúa según su inteligencia: busca el mejor objetivo y posición. Venenos y quemaduras muerden a los monstruos al empezar su activación.</li>
+          <li><b>Turno del Hueco.</b> Roba un Presagio y activa a sus monstruos por grupos: cada uno hace 2 acciones con un solo ataque. Los capitanes llevan un aro de brasas. Venenos y quemaduras muerden a los monstruos al empezar su activación. Los Presagios son cartas secretas que el Hueco juega en el momento que dice cada una: refuerzos, trampas que se evitan con una prueba y maleficios.</li>
         </ol>
         <h3>Fatiga y Aliento</h3>
         <p>Las cartas cuestan <b>fatiga</b>, nunca por encima del <b>Aliento</b> del héroe. También se puede comprar movimiento extra con fatiga. <b>Descansar</b> (1 acción) la borra entera al terminar el turno, y una ✦ por ataque recupera 1.</p>
