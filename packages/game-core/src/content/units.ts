@@ -196,6 +196,23 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 5, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#9a90c8',
     lore: 'Plata vieja bajo una capa de agua quieta. En uno de los tres, Seradyn respira.',
   },
+  // LA PROCESIÓN DE LOS HUECOS (MISIONES II-2b)
+  seradyn_herald: {
+    id: 'seradyn_herald', name: 'Seradyn', title: 'La Voz del Vacío', side: 'enemy', role: 'Heraldo de la Procesión',
+    maxHp: 10, hpPerHero: 4, attributes: { strength: 1, knowledge: 4, will: 5, instinct: 3 }, movement: 4, defense: ['steel', 'ash'], ap: 1,
+    abilities: ['echo_lance', 'void_collapse'], basic: 'echo_lance', color: '#7a5ac8', boss: true,
+    lore: 'Los Huecos la llevaron en andas hasta la fosa. Allí canta, y cada verso es un nombre que el Hueco se queda.',
+  },
+  palanquin: {
+    id: 'palanquin', name: 'El Palanquín', title: 'Las andas de Seradyn', side: 'enemy', role: 'Objetivo: avanza por la calzada',
+    maxHp: 6, hpPerHero: 3, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#5a3a6a',
+    lore: 'Ébano, velos negros y doce Huecos debajo. Lo que lleva dentro no ha tocado el suelo desde el Santuario.',
+  },
+  votary: {
+    id: 'votary', name: 'Prisionero del Voto', title: 'Ofrenda al Hueco', side: 'npc', role: 'Hay que liberarlo y sacarlo',
+    maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
+    lore: 'Peregrinos del Santuario. Los encadenaron al borde de la fosa para que oyeran el cántico entero.',
+  },
   tavia: {
     id: 'tavia', name: 'Tavia la Fundidora', title: 'Guía de las minas', side: 'npc', role: 'Guía: lee las vetas',
     maxHp: 8, movement: 4, defense: ['ash'], ap: 0, abilities: [], basic: '', color: '#7a5a3a',

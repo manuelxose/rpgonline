@@ -1,7 +1,7 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
-import { chebyshev, getMap, objectAt } from './map';
+import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError } from './engine';
 import { expectedDamage } from './dice';
@@ -27,6 +27,12 @@ export function botCommand(s: GameState): GameCommand | null {
   if (!hero) return { type: 'endRound' };
   const hid = hero.id;
   if (hero.downed) return { type: 'stand', heroId: hid };
+  // fallen into a pit: climbing out comes first (§14)
+  if (map.terrainAt(hero.x, hero.y).kind === 'pit' && hero.ap > 0) {
+    const out = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: hero.x + dx, y: hero.y + dy })))
+      .find((c) => isWalkable(s, map, c.x, c.y) && map.terrainAt(c.x, c.y).kind !== 'pit' && !unitAt(s, c.x, c.y));
+    if (out) return { type: 'move', heroId: hid, to: out };
+  }
   const quest = emberPlan(s, hero);
   if (quest) return quest;
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
@@ -48,7 +54,8 @@ export function botCommand(s: GameState): GameCommand | null {
   const rule = map.def.clock?.rule;
   const urgent = (f: Unit) => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
     || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1))
-    || (mirrored && f.defId === map.def.mission?.mirrors?.defId);
+    || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
+    || f.defId === map.def.mission?.palanquin?.defId;
   if (hero.ap > 0) {
     const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
@@ -102,7 +109,7 @@ export function botCommand(s: GameState): GameCommand | null {
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   if (budget > 0) {
     const reach = computeReach(s, map, hero, budget);
-    const cells = reachableCells(s, map, hero, reach);
+    const cells = reachableCells(s, map, hero, reach).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit'); // a pit ends the move and costs an action to leave
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
     const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake);
@@ -160,10 +167,10 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const map = getMap(s.mapId);
   const m = map.def.mission;
-  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes) return null;
+  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners) return null;
   const hid = hero.id;
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
-  const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
+  const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit') : [];
   const along = (path: Cell[] | null): GameCommand | null => {
     for (let i = (path?.length ?? 0) - 1; i >= 1; i--) {
       const c = cells.find((x) => same(x, path![i]!));
@@ -187,6 +194,24 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     }
     return undefined;
   };
+  const prisoners = m?.prisoners;
+  if (prisoners) {
+    // a hero followed by a freed prisoner leads them next to the exit (they walk out by themselves); the others free the rest
+    const led = Object.values(s.units).some((u) => u.follows === hid && !u.dead && !u.escaped);
+    if (led) {
+      const out = exitPath(hero);
+      return out && out.length > 2 ? along(out.slice(0, -1)) : null;
+    }
+    // one hero at a time goes for the nearest chained prisoner; the rest fight together
+    const leading = new Set(Object.values(s.units).filter((u) => u.follows && !u.dead).map((u) => u.follows!));
+    const free = standing.filter((h) => !leading.has(h.id));
+    // a prisoner freed among monsters dies at once: free them where none prowls near, unless time runs out
+    const late = !!s.clock && s.clock.limit - s.clock.progress <= 4;
+    const safe = (o: { x: number; y: number }) => late || !enemies(s).some((e) => !e.dead && unitDef(e).movement > 0 && chebyshev(e, o) <= 3);
+    const pairs = Object.values(s.objects).filter((o) => o.kind === 'shackle' && o.state === 'locked' && safe(o))
+      .flatMap((o) => free.map((h) => ({ o, h, d: chebyshev(h, o) }))).sort((a, b) => a.d - b.d);
+    return pairs[0]?.h === hero ? use(pairs[0].o) : null;
+  }
   const tomes = m?.tomes;
   if (tomes) {
     // one hero to each Tome still on its shelf, the nearest one free

@@ -60,6 +60,9 @@ export const CONTENT_EN: {
     ash_root: { name: 'Hollow Root', title: 'Root of the Hollow Tree', role: 'Objective: neither moves nor attacks', lore: 'Veins of the Hollow Tree that drink the ash of the forest.' },
     drowned: { name: 'Drowned', title: 'Miner of the Flooded Vein', role: 'Drags with long arms', lore: 'They went down to the mother vein as the water rose. They are still down there, pulling at whoever passes.' },
     seradyn_echo: { name: 'Seradyn', title: 'The Echo', role: 'Herald of the Scriptorium', lore: 'What is left of Seradyn in the scriptorium is not her: it is her voice, repeated by the water until it took a body.' },
+    seradyn_herald: { name: 'Seradyn', title: 'The Voice of the Void', role: 'Herald of the Procession', lore: 'The Hollow bore her on a litter down to the pit. There she sings, and every verse is a name the Hollow keeps.' },
+    palanquin: { name: 'The Palanquin', title: 'Seradyn\'s litter', role: 'Objective: rolls along the causeway', lore: 'Ebony, black veils and a dozen Hollow underneath. What it carries has not touched the ground since the Sanctum.' },
+    votary: { name: 'Prisoner of the Vow', title: 'Offering to the Hollow', role: 'Free them and get them out', lore: 'Pilgrims of the Sanctum, chained at the edge of the pit to hear the whole chant.' },
     echo_mirror: { name: 'Mirror of the Echo', title: 'Holds a reflection', role: 'Objective: does not move or attack', lore: 'Old silver under a film of still water. In one of the three, Seradyn breathes.' },
     tavia: { name: 'Tavia the Smelter', title: 'Mine guide', role: 'Guide: reads the veins', lore: 'She smelted the first ingot of these mines. She knows every gallery by the noise it makes as it gives.' },
     brasal_cart: { name: 'The Cart of Brasal', title: 'Supply cart', role: 'Must be escorted', lore: 'It carries grain, oil and medicine to Vallegrís. If it does not arrive, the village will not see out the winter.' },
@@ -243,6 +246,16 @@ export const CONTENT_EN: {
       name: 'The Echo Chamber', intro: 'Three mirrors ring the circle of runes. Seradyn moves in each, and only one of those reflections breathes.',
       areas: { chamber: 'The Echo Chamber' },
       objectives: { boss: 'Defeat Seradyn, the Echo' },
+    },
+    procession_causeway: {
+      name: 'The Causeway', intro: 'The Hollow carry Seradyn\'s Palanquin along the causeway, chanting. If it reaches the gate of the pit, she will arrive whole.',
+      areas: { causeway: 'The Causeway' },
+      objectives: { destroy: 'Destroy the Palanquin before it leaves the causeway' },
+    },
+    vow_pits: {
+      name: 'The Pit of Vows', intro: 'Four prisoners wait in chains at the edge of the pits. Seradyn will offer them to the Hollow when the chant ends.',
+      areas: { pits: 'The Pit of Vows' },
+      objectives: { rescue: 'Get two prisoners out through the exit' },
     },
     mother_vein: {
       name: 'The Mother Vein', intro: 'The mother vein gleams under still water. Three powder charges will blow it, and whatever still walks down there.',

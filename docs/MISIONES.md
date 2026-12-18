@@ -798,6 +798,32 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ####################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`procession_causeway` y `vow_pits` en `content/procession.ts`). Se hizo así:
+
+- **El Palanquín:**
+  - Es una figura fija con 8 + 3 por héroe de Vida y sin dados de defensa.
+  - Al final de cada turno del Hueco avanza 2 casillas por el camino `=` hacia la salida si tiene un monstruo al lado. Un héroe que le cierra el paso se aparta, como con el Carro de I-3.
+  - Los Guardias Huecos son sus porteadores: solo atacan desde su lado y, si no tienen a quién, se quedan junto a él.
+  - Si sale por `Z`, gana el Hueco y Seradyn empieza el tramo 2 Escudada 4.
+- **Los prisioneros:**
+  - Usan la ficha de PNJ: 4 de Vida, velocidad 3 y sin defensa.
+  - Se liberan rompiendo sus cadenas desde una casilla adyacente, con prueba de Fuerza, que gasta una acción.
+  - Desde entonces siguen al héroe que los liberó, como los peregrinos de I-2: tras cada movimiento suyo se ponen a su lado y, si a su lado queda una salida libre, salen por ella. Antes del turno del Hueco salen solos si tienen la salida a su alcance.
+  - Encadenados, el Hueco no los ataca, porque son su ofrenda. En cuanto se liberan, sí.
+  - Sacar dos gana. Si mueren dos o pasan 10 rondas, gana el Hueco. Derribar a Seradyn no gana: huye.
+- **Seradyn, la Voz del Vacío:** figura nueva con la ficha de heraldo (10 + 4 por héroe, Acero+Ceniza), *Lanza del eco* y *Colapso del Vacío*. No invoca, porque su ficha no lo dice.
+- **Monstruos:** tres figuras por grupo en la Calzada y dos en la Fosa, porque en las dos salas despierta todo a la vez. El grupo libre son Arqueros de Tumba (Cripta) en la Calzada y Cultistas (Vacío) en la Fosa.
+- **Las figuras fijas** (el Palanquín, los espejos, el Crisol) ya no se mueven aunque un Presagio les dé velocidad.
+- **Figuras suplentes:** Seradyn usa su modelo, los prisioneros el de Maelis y el Palanquín es un sarcófago. El tablero aún no dibujaba fosos: ahora son un hueco oscuro, y la figura que cae en uno se hunde un poco.
+- **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II):
+  - Los héroes ganan la misión 20 veces (62 %).
+  - El tramo 1 lo ganan 31 veces. Con 20 de Vida sin defensa y 21 casillas hasta la puerta, el Hueco solo gana la Calzada si derriba a todo el grupo.
+- **Lo que aprendió el bot:**
+  - Ataca primero al Palanquín.
+  - Libera a un prisionero cada vez: el héroe más cercano y solo si no hay monstruos a 3 casillas, salvo en las 4 últimas rondas.
+  - Quien lleva a un prisionero se acerca a la salida.
+  - Ya no acaba sus movimientos en un foso y, si cae en uno, sale primero.
+
 ### II-3a — La Torre del Vigía (Acto II, si los héroes ganaron I-3)
 
 **Tramo 1: La Escalera Exterior.** Plantillas P1 y P8.

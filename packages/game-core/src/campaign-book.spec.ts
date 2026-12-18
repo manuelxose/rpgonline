@@ -182,9 +182,9 @@ describe('campaign book: missions', () => {
   });
 
   it('a dungeon that does not exist yet cannot be entered', () => {
-    // two Hollow wins lead to the Breach; after it, the Act II procession still has no dungeon
+    // two Hollow wins lead to the Breach; after it, the Act II watchtower still has no dungeon
     const act1 = ([['crypt', 'heroes'], ['i1', 'hollow'], ['i2', 'hollow'], ['i3', 'heroes'], ['intB', 'hollow']] as const).reduce((q, [to, by]) => play(q, to, by, book), opened());
-    const p = read(book, bookStep(book, act1, { type: 'go', to: 'ii2b' }), (x) => x.phase === 'mission');
+    const p = read(book, bookStep(book, act1, { type: 'go', to: 'ii3a' }), (x) => x.phase === 'mission');
     expect(() => bookStep(book, p, { type: 'start', seed: 1 })).toThrow(/aún no existe/);
   });
 

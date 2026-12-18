@@ -79,6 +79,9 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // El Scriptorium Sumergido (paleta Santuario y Scriptorium): washed stone #2b2a33, void #7a5ac8, moss #3f6b55; violet moon and candles (stand-in until its own kit)
   drowned_archives: { void: 0x08090b, sky: 0x8e9cb0, ground: 0x2b2a33, hemi: 1.15, moon: 0xa996e0, moonI: 1.55, warm: 0xffb066, warmI: .7, amb: .5, floor: 0x8a9088, mist: 0x9fb0a8 },
   echo_chamber: { void: 0x0a0812, sky: 0xa996e0, ground: 0x2b2a33, hemi: 1.15, moon: 0xc8b8f0, moonI: 1.7, warm: 0xa685e5, warmI: .75, amb: .5, floor: 0x9a98a4, mist: 0xb2aed0 },
+  // La Procesión de los Huecos (paleta Calzada y Fosa): slate #24202a, void #7a5ac8, worn gold #c9a45c; procession torches
+  procession_causeway: { void: 0x09080c, sky: 0x8a80a8, ground: 0x24202a, hemi: 1.1, moon: 0xa996e0, moonI: 1.4, warm: 0xffa04a, warmI: 1.0, amb: .5, floor: 0x8c8690, mist: 0x9a94a8 },
+  vow_pits: { void: 0x08070b, sky: 0x9a88c8, ground: 0x24202a, hemi: 1.1, moon: 0xb8a6ea, moonI: 1.5, warm: 0xc9a45c, warmI: .9, amb: .5, floor: 0x86808e, mist: 0xa69ec0 },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
@@ -86,7 +89,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -94,6 +97,7 @@ const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?:
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
   crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
   echo_mirror: { prop: 'seal', height: 1.4 }, // the mirrors of II-2a, standing seals until their own model
+  palanquin: { prop: 'sarcophagus', height: 1.0 }, // Seradyn's litter in II-2b, an ebony sarcophagus on the road
 };
 
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
@@ -104,7 +108,7 @@ const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transp
 
 const WALL_H = 1.25;
 const CUT_H = 0.32;
-const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : 0);
+const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : kind === 'pit' ? -0.22 : 0);
 
 /** Lava tile: dark cooled crust broken by glowing cracks; used as colour and glow map so only the cracks shine. */
 function makeLavaTexture(): THREE.Texture {
@@ -195,6 +199,7 @@ export class BoardRenderer {
   private telegraphMeshes = new Map<string, THREE.InstancedMesh>();
   /** Glowing tiles over every lava cell, the map's own and what spread or was poured (MISIONES II-1b). */
   private lavaMesh?: THREE.InstancedMesh;
+  private pitMesh?: THREE.InstancedMesh;
   private state: GameState | null = null;
 
   // overlays
@@ -754,6 +759,7 @@ export class BoardRenderer {
     this.syncUnits(s);
     this.syncTelegraphs(s.telegraphs);
     this.syncLava(s);
+    this.syncPits(s);
     if (first) this.focusParty(true);
   }
 
@@ -1086,6 +1092,24 @@ export class BoardRenderer {
     cells.forEach((c, i) => this.lavaMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, 0.015, c.y + 0.5)));
     this.lavaMesh.count = cells.length;
     this.lavaMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Pits (§14, the Pit of Vows of II-2b): a dark hole over each cell. shortcut: flat stand-in, until the kit has a pit piece. */
+  private syncPits(s: GameState) {
+    const m = this.map, cells: Cell[] = [];
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'pit') cells.push({ x, y });
+    if (!cells.length && !this.pitMesh) return;
+    if (!this.pitMesh) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x040306 });
+      this.pitMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), mat, m.width * m.height);
+      this.pitMesh.frustumCulled = false;
+      this.scene.add(this.pitMesh);
+    }
+    const mtx = new THREE.Matrix4();
+    const shown = cells.slice(0, this.pitMesh.instanceMatrix.count); // sized for the first map that had pits
+    shown.forEach((c, i) => this.pitMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, 0.012, c.y + 0.5)));
+    this.pitMesh.count = shown.length;
+    this.pitMesh.instanceMatrix.needsUpdate = true;
   }
 
   private syncTelegraphs(ts: Telegraph[]) {

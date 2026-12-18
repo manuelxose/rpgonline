@@ -34,14 +34,17 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const reach = computeReach(s, map, e, budget);
   // a large monster may only end where its body fits (§15)
   let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c))];
-  // the Crucible's herald (MISIONES II-1b) tends it: it fights only from beside it, and goes back to it otherwise
+  // the Crucible's herald (MISIONES II-1b) and the Palanquin's bearers (II-2b) tend it: they fight only from beside it,
+  // and go back to it otherwise
   const cru = map.def.mission?.crucible;
-  const pot = cru?.pourer === e.defId ? enemies(s).find((x) => x.defId === cru.defId && !x.dead) : undefined;
+  const pal = map.def.mission?.palanquin;
+  const pot = cru?.pourer === e.defId ? enemies(s).find((x) => x.defId === cru.defId && !x.dead)
+    : pal?.bearer === e.defId ? enemies(s).find((x) => x.defId === pal.defId && !x.dead) : undefined;
   if (pot && !frozen) {
     const near = cells.filter((c) => chebyshev(c, pot) <= 1 && kindAt(s, map, c.x, c.y) !== 'lava');
     if (!near.length) {
       const path = findPathAStar(s, map, e, pot, true);
-      if (path) { trace(ctx, `${name(e)} vuelve junto al Crisol.`); walkBudget(ctx, e, path, budget * 2); return; }
+      if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(pot)}.`); walkBudget(ctx, e, path, budget * 2); return; }
     } else cells = near;
   }
   // the Ember (MISIONES INT-A): the thief goes for it or runs with it; everyone hunts its carrier
@@ -127,6 +130,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     perform(ctx, e, best);
     return;
   }
+  // with no one to strike from beside it, a bearer keeps carrying the Palanquin
+  if (pot && pal?.bearer === e.defId) { trace(ctx, `${name(e)} carga con ${name(pot)}.`); return; }
   if (ritual) {
     if (onRune(e)) { trace(ctx, `${name(e)} sostiene el rito sobre la runa.`); return; }
     const rune = cells.find((c) => onRune(c) && !unitAt(s, c.x, c.y, c.z ?? 0));

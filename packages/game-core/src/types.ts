@@ -73,6 +73,8 @@ export interface Unit {
   tail?: Cell;
   /** The mirror that holds the true Seradyn (MISIONES II-2a); secret to the players. */
   trueMirror?: boolean;
+  /** A freed prisoner (MISIONES II-2b) follows this hero. */
+  follows?: string;
   /** Speed lent by an omen for this activation only. */
   surge?: number;
   facing: number; // radians around Y, presentation hint only
@@ -117,7 +119,9 @@ export type ObjectKind =
   /** Undergrowth a mission grows during play, or a cave-in of II-1a: blocks movement and sight like rubble. */
   | 'bramble'
   /** A powder charge of II-1a: 'loose' on the floor until someone takes it, or a rune socket, 'empty' until one is 'set'. */
-  | 'charge';
+  | 'charge'
+  /** The chains of a prisoner of II-2b: 'locked' until a hero breaks them. */
+  | 'shackle';
 
 export interface MapObject {
   id: string;
