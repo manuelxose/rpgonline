@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const PORT = process.env.ASHES_PORT || '4200'; // dev client port (see tools/dev.mjs)
 
-const output = fileURLToPath(new URL('../../test-results/bench/', import.meta.url));
+const output = fileURLToPath(new URL('../../test-results/' + (process.env.BENCH_DIR || 'bench') + '/', import.meta.url));
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--js-flags=--expose-gc'] });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1.5, locale: 'es-ES' });
@@ -25,15 +25,26 @@ await page.waitForFunction(() => window.__aoth?.game?.board);
 
 const load = (map) => page.evaluate(async (map) => {
   const g = window.__aoth.game;
-  g.rebuildForNewGame(); g.session.startLocal(false, undefined, map); await new Promise((r) => setTimeout(r, 400)); g.rebuildBoard();
+  g.session.startLocal(false, undefined, map); await new Promise((r) => setTimeout(r, 400));
 }, map);
 
-const measure = (args) => page.evaluate(async ({ quality, view }) => {
+const measure = (args) => page.evaluate(async ({ quality, view, table }) => {
   const g = window.__aoth.game, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const def = g.board.map.def, environment = def.environment;
+  if (table) def.environment = undefined;
   g.settings.patch({ quality: quality === 'low' ? 'medium' : 'low' }); await sleep(300); // force a fresh board every row
   g.settings.patch({ quality });
   await sleep(3500);
   const b = g.board, r = b.renderer, gl = r.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), px = new Uint8Array(4);
+  if (table) {
+    def.environment = environment;
+    await b.focusParty(true); // Match the exact framing of the underground variant.
+    await sleep(250);
+  }
+  if (environment?.theme && !table) {
+    for (let i=0; i<200 && (!b.contour?.root.children.length || !b.scene.getObjectByName('underground-dome')?.material.uniforms.backgroundMap.value.image); i++) await sleep(100);
+    if (!b.contour?.root.children.length || !b.scene.getObjectByName('underground-dome')?.material.uniforms.backgroundMap.value.image) throw new Error('Missing layers: ' + def.id);
+  }
   const boss = b.map.def.areas.find((a) => a.id === b.map.def.bossArea)?.rect;
   if (view === 'boss' && boss) { await b.focusOn({ x: (boss.x0 + boss.x1) / 2, y: (boss.y0 + boss.y1) / 2 }, true); await sleep(1200); }
   if (view === 'overview' || view === 'revealed') { await b.focusOn({ x: (b.map.width - 1) / 2, y: (b.map.height - 1) / 2 }, false, 36); await sleep(1200); }
@@ -61,7 +72,7 @@ const measure = (args) => page.evaluate(async ({ quality, view }) => {
 const VIEWS = (process.env.BENCH_VIEWS || 'start,overview,boss,revealed').split(',');
 const QUALITIES = (process.env.BENCH_QUALITIES || 'low,medium,high,ultra').split(',');
 const rows = [];
-for (const map of ['crypt_of_ashes','drowned_forges', 'hollow_sanctum']) {
+for (const map of (process.env.BENCH_MAPS || 'crypt_of_ashes,drowned_forges,hollow_sanctum').split(',')) {
   await load(map);
   let skipped = false;
   for (const view of VIEWS) {
@@ -71,10 +82,14 @@ for (const map of ['crypt_of_ashes','drowned_forges', 'hollow_sanctum']) {
       await page.waitForFunction(() => !window.__aoth.game.busy());
     }
     for (const quality of QUALITIES) {
-      const row = await measure({ quality, view });
-      rows.push(row);
-      if (process.env.BENCH_SHOTS) await page.screenshot({ path: `${output}${map}-${view}-${quality}.png` });
-      console.log(Object.values(row).join('\t'));
+      for (const table of process.env.BENCH_AB ? [true, false] : [false]) {
+        const row = await measure({ quality, view, table });
+        if (row.map !== map) throw new Error('Failed to switch to ' + map);
+        if (process.env.BENCH_AB) row.variant = table ? 'table' : 'underground';
+        rows.push(row);
+        if (process.env.BENCH_SHOTS) await page.screenshot({ path: `${output}${map}-${view}-${quality}${table ? '-table' : ''}.png` });
+        console.log(Object.values(row).join('\t'));
+      }
     }
   }
 }

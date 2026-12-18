@@ -1,5 +1,22 @@
 # Rendimiento de arte
 
+## Subterráneos HD-2D
+
+Chrome, RTX 3070 Laptop, calidad media, 2049 × 1152, apertura, mediana de 40 dibujos por variante. `BENCH_AB=1` alterna mesa y entorno con el mismo encuadre. Resultados locales en `test-results/underground/bench-matched/bench.json`.
+
+| Escenario | Mesa, GPU ms | Entorno, GPU ms |
+|---|---:|---:|
+| Cripta | 6,15 | 10,43 |
+| Forjas | 7,25 | 5,24 |
+| Santuario | 14,01 | 9,91 |
+| Galerías | 13,96 | 12,98 |
+| Veta Madre | 12,30 | 9,44 |
+| Bóveda | 29,08 | 27,45 |
+| Canal | 5,14 | 3,26 |
+| Crisol | 5,13 | 106,72 |
+
+La carga de GPU fue variable y algunas muestras incluyeron el refresco de sombras. El Crisol requiere otra medición aislada. No se da por aprobado el rendimiento global. El GLB y los cuatro WebP suman 3 636 558 bytes. Cada escenario carga solo la pintura de su familia por defecto.
+
 Las secciones de miniaturas y tablero son históricas. La tabla de preajustes mide la versión con figuras GLB, sin pergamino abierto ni efectos de lanzamiento.
 
 Equipo de referencia: RTX 3070 Laptop 8 GB, viewport 1366×768, Chrome del panel integrado.

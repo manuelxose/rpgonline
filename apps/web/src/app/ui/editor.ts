@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { DRAFT_MAP_ID, ENEMIES, MAPS, registerMap, validateMapDef, type Cell, type MapDef } from '@aoth/game-core';
+import {
+  DRAFT_MAP_ID, ENEMIES, MAPS, edgeKey, outerEdges, registerMap, validateEnvironment, validateMapDef,
+  type Cell, type MapDef, type UndergroundEnvironment,
+} from '@aoth/game-core';
 import { SessionService } from '../core/session';
+import { EditorEnvironment, type ContourBrush } from './editor-environment';
 
 /**
  * Dev-only dungeon editor (never in production builds: AppComponent imports it lazily behind DEV).
@@ -19,7 +23,7 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
   { ch: 'B', label: 'Barril', color: '#7a4a2a' }, { ch: 'H', label: 'Santuario', color: '#3aa070' }, { ch: '^', label: 'Trampa oculta', color: '#8a3a3a' },
 ];
 const COLOR = Object.fromEntries(LEGEND.map((l) => [l.ch, l.color]));
-type Tool = { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'erase' };
+type Tool = ContourBrush | { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'erase' };
 
 function blank(): MapDef {
   const w = 24, h = 18;
@@ -34,13 +38,26 @@ function blank(): MapDef {
   };
 }
 
+function parseDraft(text: string, imported = false): MapDef {
+  const d = JSON.parse(text) as MapDef;
+  if (!Array.isArray(d.rows) || !Array.isArray(d.areas)) throw new Error('Faltan rows o areas.');
+  d.environment ??= structuredClone(MAPS[d.id]?.environment);
+  // Saved drafts may still have orphaned contour modules after painting terrain.
+  if (imported) {
+    const errors = validateEnvironment(d.environment, d.rows);
+    if (errors.length) throw new Error(errors.join(' '));
+  }
+  return d;
+}
+
 function load(): MapDef {
-  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw) as MapDef; } catch { /* corrupt draft: start from the crypt */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) return parseDraft(raw); } catch { /* corrupt draft: start from the crypt */ }
   return structuredClone(MAPS['crypt_of_ashes']!);
 }
 
 @Component({
   selector: 'aoth-editor',
+  imports: [EditorEnvironment],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:pointerup)': 'painting = false' },
   template: `
@@ -76,7 +93,7 @@ function load(): MapDef {
             @for (e of enemyDefs; track e.id) { <option [value]="e.id" [selected]="e.id === enemyDef()">{{ e.name }}{{ e.boss ? ' (jefe)' : '' }}</option> }
           </select>
           <button [class.on]="tool().kind === 'reinf'" (click)="tool.set({ kind: 'reinf' })"><i class="foe">r</i>Refuerzo del jefe</button>
-          <button [class.on]="tool().kind === 'erase'" (click)="tool.set({ kind: 'erase' })"><i>✕</i>Quitar unidad</button>
+          <button data-testid="ed-tool-erase" [class.on]="tool().kind === 'erase'" (click)="tool.set({ kind: 'erase' })"><i>✕</i>Quitar unidad</button>
         </div>
       </aside>
 
@@ -91,10 +108,13 @@ function load(): MapDef {
       </section>
 
       <aside class="ed-side">
+        @if (storageError()) { <p role="alert">No se pudo guardar el borrador local. Descarga el JSON antes de salir.</p> }
         <h3>Problemas ({{ problems().length }})</h3>
         <ul class="ed-problems" data-testid="ed-problems">
           @for (p of problems(); track $index) { <li>{{ p }}</li> } @empty { <li class="ok">Mazmorra válida.</li> }
         </ul>
+        <aoth-editor-environment [env]="environment()" [painting]="tool().kind === 'contour'"
+          (brush)="tool.set($event)" (changed)="patch({ environment: $event })" />
         <h3>Áreas</h3>
         @for (a of def().areas; track $index; let i = $index) {
           <div class="ed-area" [style.border-color]="areaColor(i)">
@@ -129,6 +149,9 @@ export class EditorComponent {
   readonly rectKeys = ['x0', 'y0', 'x1', 'y1'] as const;
   readonly roles = [{ key: 'startArea', label: 'Inicio' }, { key: 'keyArea', label: 'Clave' }, { key: 'bossArea', label: 'Jefe' }] as const;
   readonly def = signal<MapDef>(load());
+  readonly storageError = signal(false);
+  readonly environment = computed<UndergroundEnvironment>(() => this.def().environment ?? {});
+  readonly edges = computed(() => new Set(outerEdges(this.def().rows).map(edgeKey)));
   readonly tool = signal<Tool>({ kind: 'char', ch: '#' });
   readonly enemyDef = signal(this.enemyDefs[0]!.id);
   readonly copied = signal(false);
@@ -148,7 +171,10 @@ export class EditorComponent {
   });
 
   constructor() {
-    effect(() => { try { localStorage.setItem(KEY, JSON.stringify(this.def())); } catch { /* storage full: the draft lives until reload */ } });
+    effect(() => {
+      try { localStorage.setItem(KEY, JSON.stringify(this.def())); this.storageError.set(false); }
+      catch { this.storageError.set(true); }
+    });
   }
 
   chars(row: string) { return row.split(''); }
@@ -157,6 +183,17 @@ export class EditorComponent {
   areaColor(i: number) { return `hsl(${(i * 67) % 360} 70% 60%)`; }
   areaAt(x: number, y: number) { return this.def().areas.find((a) => x >= a.rect.x0 && x <= a.rect.x1 && y >= a.rect.y0 && y <= a.rect.y1)?.id ?? null; }
   areaShadow(x: number, y: number) {
+    const tool = this.tool();
+    if (tool.kind === 'contour') {
+      const key = edgeKey({ x, y, face: tool.face });
+      if (this.edges().has(key)) {
+        const placed = this.environment().overrides?.find(o => edgeKey(o) === key);
+        const color = !placed ? 'var(--gold-hi)' : placed.module === 'none' ? '#fa9172' : '#8fe8a0';
+        const side = { N: '0 4px', S: '0 -4px', E: '-4px 0', W: '4px 0' }[tool.face];
+        return 'inset ' + side + ' ' + color;
+      }
+      return 'none';
+    }
     const i = this.def().areas.findIndex((a) => a.id === this.areaAt(x, y));
     return i < 0 ? 'none' : `inset 0 0 0 2px ${this.areaColor(i)}`;
   }
@@ -167,6 +204,14 @@ export class EditorComponent {
 
   paint(x: number, y: number) {
     const t = this.tool(), at = (c: Cell) => c.x === x && c.y === y;
+    if (t.kind === 'contour') {
+      const edge = { x, y, face: t.face }, key = edgeKey(edge);
+      if (!this.edges().has(key)) return;
+      const overrides = (this.environment().overrides ?? []).filter(o => edgeKey(o) !== key);
+      if (t.module !== 'auto') overrides.push({ ...edge, module: t.module });
+      this.patch({ environment: { ...this.environment(), overrides } });
+      return;
+    }
     this.update((d) => {
       if (t.kind === 'char') { const r = d.rows[y]!; d.rows[y] = r.slice(0, x) + t.ch + r.slice(x + 1); return; }
       d.enemies = d.enemies.filter((e) => !at(e));
@@ -195,9 +240,7 @@ export class EditorComponent {
 
   applyJson(text: string) {
     try {
-      const d = JSON.parse(text) as MapDef;
-      if (!Array.isArray(d.rows) || !Array.isArray(d.areas)) throw new Error('Faltan rows o areas.');
-      this.def.set(d);
+      this.def.set(parseDraft(text, true));
       this.jsonError.set('');
     } catch (e) { this.jsonError.set(`JSON no válido: ${(e as Error).message}`); }
   }

@@ -14,6 +14,8 @@ import {
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
+import { undergroundDome } from './art/underground';
+import { buildUndergroundContour } from './art/underground-contour';
 import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
@@ -22,7 +24,7 @@ import { runeCircleTexture } from './art/textures';
 import { createProp } from './art/props';
 import { mergeable } from './art/bake';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createDust, createEmbers, createGroundMist, createMagicMotes } from './art/atmosphere';
+import { createDust, createEmbers, createGroundMist, createMagicMotes, createShaftMist } from './art/atmosphere';
 import {
   getRuneMaterial, getTableMaterial,
   getWaterMaterial, updateRunes, updateWater,
@@ -232,9 +234,18 @@ export class BoardRenderer {
   private acting = 0;
   /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
   private composer: EffectComposer | null = null;
+  private contour?: ReturnType<typeof buildUndergroundContour>;
+  private get visualId() { return this.map.def.environment?.preset ?? this.map.def.id; }
 
   constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
     this.map = getMap(mapId);
+    // Keep a guide standing just south of the party behind the heroes in the opening view.
+    const guide = this.map.def.mission?.guide;
+    if (guide && this.map.def.heroSpawns.every(h => h.y < guide.y)) {
+      this.yawIndex = 1;
+      this.yaw = 3 * Math.PI / 4;
+      this.pitch = 1.04;
+    }
     this.art = chamberArt(this.map);
     this.architecture = buildArchitecture(this.map, this.art.pieces, opts.graphics?.detailedTextures);
     const q = opts.quality;
@@ -279,15 +290,16 @@ export class BoardRenderer {
   // ================================================================== construction
   private buildEnvironment() {
     const s = this.scene;
-    const mood = MOODS[this.map.def.id] ?? MOODS['crypt_of_ashes']!;
+    const env = this.map.def.environment;
+    const mood = MOODS[this.visualId] ?? MOODS['crypt_of_ashes']!;
     s.background = new THREE.Color(mood.void);
-    s.fog = new THREE.FogExp2(mood.void, 0.018);
+    s.fog = new THREE.FogExp2(env?.fogColor ?? mood.void, 0.018 * (env?.fogDensity ?? 1));
     // Soft studio reflections so steel, gold and wet stone read as materials, not black plastic.
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     s.environmentIntensity = 0.22;
     pmrem.dispose();
-    s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi * mood.amb));
+    s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi * mood.amb * (env?.ambient ?? 1)));
     const moon = new THREE.DirectionalLight(mood.moon, mood.moonI * mood.amb);
     moon.position.set(-6, 14, -4);
     moon.target.position.set(this.map.width / 2, 0, this.map.height / 2);
@@ -323,7 +335,14 @@ export class BoardRenderer {
       s.add(light);
       this.lightPool.push({ light, src: null, fade: 0, last: 0 });
     }
-    // table & board slab
+    if (env?.theme && env.theme !== 'none') {
+      if (env.visible !== false && (env.background ?? env.theme) !== 'none') s.add(undergroundDome(this.map, env));
+      const detailed = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
+      this.contour = buildUndergroundContour(this.map, env, detailed, this.renderer, this.opts.quality === 'high' || this.opts.quality === 'ultra');
+      s.add(this.contour.root);
+      return;
+    }
+    // Outdoors and legacy maps keep the original tabletop.
     const table = new THREE.Mesh(new THREE.PlaneGeometry(90, 70).rotateX(-Math.PI / 2), getTableMaterial());
     table.position.set(this.map.width / 2, -0.42, this.map.height / 2);
     table.receiveShadow = true;
@@ -334,15 +353,16 @@ export class BoardRenderer {
     const m = this.map;
     const n = m.width * m.height;
     const detail = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
-    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(stoneFamily(m.def.id), detail), n);
+    const family = stoneFamily(this.visualId);
+    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(family, detail), n);
     // Dry maps share the floor atlas, avoiding an extra three textures.
-    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : stoneFamily(m.def.id), detail), n);
-    const tint = (MOODS[m.def.id] ?? MOODS['crypt_of_ashes']!).floor;
+    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : family, detail), n);
+    const tint = (MOODS[this.visualId] ?? MOODS['crypt_of_ashes']!).floor;
     for (const f of [this.floorDry, this.floorWet]) (f.material as THREE.MeshStandardMaterial).color.setHex(tint);
     for(const p of this.art.pieces) this.scene.add(p.mesh);
     const wallGeo = new THREE.BoxGeometry(1, WALL_H, 1);
     wallGeo.translate(0, WALL_H / 2, 0);
-    const wallMat = masonry(stoneFamily(m.def.id), detail), cap = masonry(stoneFamily(m.def.id), detail, true);
+    const wallMat = masonry(family, detail), cap = masonry(family, detail, true);
     this.walls = new THREE.InstancedMesh(wallGeo, wallMat, n);
     for (const im of [this.floorDry, this.floorWet, this.walls]) {
       im.count = 0;
@@ -421,7 +441,7 @@ export class BoardRenderer {
   /** The family's Blender wall block, when it has one, replaces the painted box in the same InstancedMesh once it arrives. */
   private addKitWalls() {
     const detail = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
-    loadKitWall(stoneFamily(this.map.def.id), this.renderer, detail).then((kit) => {
+    loadKitWall(stoneFamily(this.visualId), this.renderer, detail).then((kit) => {
       if (!kit) return;
       if (this.disposed) { kit.geometry.dispose(); kit.material.dispose(); return; }
       this.walls.geometry.dispose();
@@ -451,7 +471,7 @@ export class BoardRenderer {
   private meshOf(k: 'dry' | 'wet' | 'wall') { return k === 'dry' ? this.floorDry : k === 'wet' ? this.floorWet : this.walls; }
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.map.def.id) });
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId) });
     p.root.position.set(x + 0.5, levelOf(this.map.terrainAt(x, y).kind), y + 0.5);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
@@ -548,10 +568,15 @@ export class BoardRenderer {
     const m = this.map;
     const b = { minX: 0.5, maxX: m.width - 0.5, minZ: 0.5, maxZ: m.height - 0.5 };
     const q = this.opts.quality;
-    const mult = q === 'low' ? 0.3 : q === 'medium' ? 0.65 : 1;
-    if (this.opts.reducedMotion || this.opts.graphics?.particles === false) return;
+    const mult = (q === 'low' ? 0.3 : q === 'medium' ? 0.65 : 1) * (m.def.environment?.particles ?? 1);
+    if (!mult || this.opts.reducedMotion || this.opts.graphics?.particles === false) return;
     const dust = createDust(b, Math.round(260 * mult));
     this.ambient.push(dust);
+    const env = m.def.environment;
+    if (env?.theme && env.theme !== 'none' && q !== 'low') {
+      const mist = { crypt: 0x52667a, forge: 0x407072, mine: 0x48726b, sanctum: 0x746899 };
+      this.ambient.push(createShaftMist(b, mist[env.theme], env.fogDensity ?? 1));
+    }
     // embers rise from every brazier, one system per area so each appears with its room
     const braziers = new Map<string, THREE.Vector3[]>();
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
@@ -569,7 +594,7 @@ export class BoardRenderer {
       this.ambient.push(mist);
     }
     // a thin, mood-tinted haze in every other room keeps the floor from reading as a flat render
-    const tint = (MOODS[m.def.id] ?? MOODS['crypt_of_ashes']!).mist;
+    const tint = (MOODS[this.visualId] ?? MOODS['crypt_of_ashes']!).mist;
     for (const a of m.def.areas) {
       if (a.id === fx.mist) continue;
       const r = a.rect, cells = (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1);
@@ -651,7 +676,10 @@ export class BoardRenderer {
         this.fog[i] = v;
       }
     }
-    if (instant || newly.length) this.drawGrid();
+    if (instant || newly.length) {
+      this.drawGrid();
+      this.contour?.sync(this.fog);
+    }
     // stagger the tile drop-in from the nearest hero
     if (newly.length) {
       const hero = Object.values(s.units).find((u) => u.side === 'hero' && !u.dead);
@@ -1166,7 +1194,13 @@ export class BoardRenderer {
     const cx = hs.reduce((a, v) => a + v.unit.x, 0) / hs.length, cy = hs.reduce((a, v) => a + v.unit.y, 0) / hs.length;
     if (instant) {
       const room = this.map.def.areas.find(a => a.id === this.map.def.startArea)?.rect;
-      if(room) return this.focusOn({ x: (room.x0+room.x1)/2, y: (room.y0+room.y1)/2 }, true);
+      if (room) {
+        const x = (room.x0+room.x1)/2, y = (room.y0+room.y1)/2;
+        const theme = this.map.def.environment?.theme;
+        if (!theme || theme === 'none') return this.focusOn({x,y}, true);
+        // A whole mine can be one room. Its midpoint can put the party entirely off screen.
+        return this.focusOn(Math.hypot(x-cx, y-cy) > 3 ? {x:cx, y:cy} : {x,y}, true, 16.5);
+      }
     }
     return this.focusOn({ x: cx, y: cy }, instant);
   }
@@ -1529,6 +1563,7 @@ export class BoardRenderer {
     this.resizeObs.disconnect();
     window.removeEventListener('keydown', this.keyDown);
     window.removeEventListener('keyup', this.keyUp);
+    this.contour?.dispose();
     // Cached art outlives this board; its 'dispose' listeners point at this renderer and would keep the whole board alive.
     // Runs first: the unit and prop disposers below take their meshes out of the scene.
     this.scene.traverse((o) => {

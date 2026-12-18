@@ -1,6 +1,44 @@
 import { expect } from '@playwright/test';
 import { fastSettings, idle, test } from './helpers';
 
+test('el estilo subterráneo se reutiliza sin copiar las posiciones y se prueba en el tablero real', async ({ page }) => {
+  await fastSettings(page);
+  await page.goto('/');
+  await page.getByTestId('open-editor').click();
+  await page.locator('summary').filter({ hasText: 'Entorno subterráneo' }).click();
+  await page.getByTestId('ed-preset').selectOption('mother_vein');
+  await page.getByTestId('ed-parallax').fill('0.4');
+  await page.getByTestId('ed-foreground').selectOption('forge');
+  await page.getByLabel('Importar Fondo', { exact: true }).setInputFiles({
+    name: 'caverna.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+  });
+  await expect(page.getByAltText('Fondo', { exact: true })).toHaveAttribute('src', /^data:image\/png/);
+  await page.getByTestId('ed-brush').click();
+  await page.getByTestId('ed-cell-1-1').click();
+  await expect(page.getByRole('heading', { name: 'Módulos del contorno · 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Copiar estilo' }).click();
+  await page.getByTestId('ed-load').selectOption('drowned_forges');
+  await page.getByRole('button', { name: 'Pegar estilo' }).click();
+  const json = page.locator('.ed-json');
+  await expect(json).toHaveValue(/"preset": "mother_vein"/);
+  expect(JSON.parse(await json.inputValue()).environment.overrides).toBeUndefined();
+  await page.getByTestId('ed-load').selectOption('crypt_of_ashes');
+  await page.getByRole('button', { name: 'Pegar estilo' }).click();
+  await page.getByTestId('ed-brush').click();
+  await page.getByTestId('ed-cell-1-1').click();
+  await expect(json).toHaveValue(/"overrides": \[/);
+  const env = JSON.parse(await json.inputValue()).environment;
+  expect(env).toMatchObject({ preset: 'mother_vein', theme: 'mine', foreground: 'forge', parallax: 0.4,
+    overrides: [{ x: 1, y: 1, face: 'N', module: 'crypt' }] });
+  await page.reload();
+  await page.getByTestId('open-editor').click();
+  expect(JSON.parse(await json.inputValue()).environment).toEqual(env);
+  await page.getByTestId('ed-play').click();
+  await idle(page);
+  expect(await page.evaluate(() => (window as any).__aoth.board.map.def.environment)).toEqual(env);
+});
+
 // Dev-only dungeon editor: live validation with the same rules as the map tests, and the draft played on the real board.
 test('editor de mazmorras: validación en vivo y prueba del borrador en el tablero', async ({ page }) => {
   await fastSettings(page);
@@ -20,9 +58,11 @@ test('editor de mazmorras: validación en vivo y prueba del borrador en el table
   await expect(problems).toContainText('No se puede llegar al área «hall»');
   await expect(page.getByTestId('ed-play')).toBeDisabled();
 
-  // put one door back and add a guard to the hall
+  // Restore one door and move a guard. A sixth guard would exceed the party's group cap.
   await page.getByTestId('ed-tool-D').click();
   await page.getByTestId('ed-cell-7-14').click();
+  await page.getByTestId('ed-tool-erase').click();
+  await page.getByTestId('ed-cell-5-4').click();
   await page.getByTestId('ed-tool-enemy').click();
   await page.getByTestId('ed-cell-4-6').click();
   await expect(problems).toHaveText('Mazmorra válida.');

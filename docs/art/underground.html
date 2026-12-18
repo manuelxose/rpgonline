@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASHES · Galerías subterráneas</title>
+<style>
+  :root { color-scheme:dark; background:#101416; color:#ede5d7; font:16px/1.5 system-ui,sans-serif }
+  body { max-width:1350px; margin:auto; padding:2% 4% }
+  header,nav,footer { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:1em 0 }
+  h1 { font:normal clamp(1.6rem,4vw,2.4rem) Georgia,serif; margin:0 auto 0 0 }
+  small { font-size:.75rem; letter-spacing:.2em; color:#e4b374 }
+  select,button { padding:.6em 1em; background:#1b2226; color:inherit; border:1px solid #494b48; border-radius:4px; font:inherit }
+  button[aria-pressed=true],button:hover { background:#483727; border-color:#eca950 }
+  figure { position:relative; margin:0; aspect-ratio:16/9; background:#171b20 }
+  img,video { position:absolute; width:100%; height:100%; inset:0 }
+  #line { position:absolute; width:2px; top:0; bottom:0; background:#fce0a4 }
+  input { flex:1; accent-color:#ebb673 }
+  p { color:#b6b9b8; font-size:.92em }
+  [hidden] {display:none}
+</style>
+<small>ASHES &nbsp; / &nbsp; DIRECCIÓN DE ARTE</small>
+<header><h1>Galerías subterráneas</h1><select aria-label="Escenario"></select></header>
+<nav aria-label="Cámara"></nav>
+<figure>
+  <img id="after" alt="Nuevo entorno">
+  <img id="before" alt="Mesa original">
+  <div id="line"></div>
+  <video hidden controls loop muted playsinline></video>
+</figure>
+<footer>Antes<input type="range" min="0" max="100" value="35" aria-label="Comparar la mesa original con el nuevo entorno">Después</footer>
+<p></p>
+<script>
+const maps={crypt_of_ashes:'La Cripta de las Cenizas',drowned_forges:'Las Forjas Anegadas',hollow_sanctum:'El Santuario Hueco',ingot_galleries:'Las Galerías',mother_vein:'La Veta Madre',relic_vault:'La Bóveda del Relicario',casting_channel:'El Canal de Colada',foundry_crucible:'El Crisol'};
+const views={wide:'Vista amplia',start:'Inicio',close:'Zoom máximo',east:'90°',south:'180°',west:'270°',low:'Rasante',overview:'Cenital',detail:'Contorno',full:'Mapa revelado',combat:'Combate',orbit:'Recorrido'};
+const el=s=>document.querySelector(s), map=el('select'), range=el('input'), movie=el('video');
+const root='../../test-results/underground/';
+let view='wide';
+for(const [id,title] of Object.entries(maps)) map.add(new Option(title,id));
+for(const [id,title] of Object.entries(views)) {
+  const b=document.createElement('button');
+  b.textContent=title;
+  b.onclick=()=>{view=id; render()};
+  b.value=id;
+  el('nav').append(b);
+}
+function wipe(){
+  el('#before').style.clipPath='inset(0 '+(100-range.value)+'% 0 0)';
+  el('#line').style.left=range.value+'%';
+}
+function render(){
+  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.value===view)));
+  const compare=!['combat','orbit','full','detail'].includes(view);
+  const name=map.value+'-'+view+'.jpg';
+  movie.pause();
+  movie.hidden=view!=='orbit';
+  el('#after').hidden=!movie.hidden;
+  el('#before').hidden=el('#line').hidden=el('footer').hidden=!compare;
+  if(compare) el('#before').src=root+'before/'+name;
+  if(movie.hidden) el('#after').src=root+'after/'+name;
+  else movie.src=root+'after/'+map.value+'.webm';
+  el('p').textContent=compare?'Desliza para comparar. El nuevo encuadre inicial prioriza al grupo en salas grandes.':
+    view==='orbit'?'Recorrido de la cámara 3D sin interfaz. Pulsa reproducir.':
+    view==='full'?'Vista de desarrollo con todas las salas descubiertas.':'Captura del juego en Chrome con calidad media.';
+  wipe();
+}
+map.onchange=render;
+range.oninput=wipe;
+render();
+</script>
+</html>

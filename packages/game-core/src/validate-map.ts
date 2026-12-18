@@ -1,4 +1,5 @@
 import { createGame } from './engine';
+import { validateEnvironment } from './environment';
 import { GameMap, MAPS, registerMap, unregisterMap, type MapDef } from './map';
 import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
@@ -11,9 +12,9 @@ const LOOT_CHARS = 'CXS';
  * live, by the dev-only dungeon editor. Returns readable problems (Spanish, like the rest of the docs); [] = valid.
  */
 export function validateMapDef(def: MapDef): string[] {
-  const out: string[] = [];
   let m: GameMap;
   try { m = new GameMap(def); } catch (e) { return [(e as Error).message]; }
+  const out = validateEnvironment(def.environment, def.rows);
   const { width: w, height: h } = m;
   const cell = (c: { x: number; y: number }) => `${c.x},${c.y}`;
   const walk = (c: { x: number; y: number }) => m.inBounds(c.x, c.y) && m.terrainAt(c.x, c.y).walk && !'DGCXBHOS'.includes(m.char(c.x, c.y));

@@ -1,4 +1,5 @@
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
+import { ENVIRONMENT_PRESETS, type UndergroundEnvironment } from './environment';
 import { CRYPT_MAP } from './content/crypt';
 import { FORGES_MAP } from './content/forges';
 import { SANCTUM_MAP } from './content/sanctum';
@@ -28,6 +29,7 @@ export interface MapDef {
   bossArea: string;
   /** First chronicle line. */
   intro: string;
+  environment?: UndergroundEnvironment;
   /** Presentation only: which areas get the water surface, mist, magic motes and big rune circles. */
   features?: { water?: string; mist?: string; motes?: string; runeCircles?: { x: number; y: number; area: string }[] };
   /** Mission rules beyond explore → seals → boss (MISIONES §6). */
@@ -192,6 +194,9 @@ function initialState(kind: ObjectKind): string {
 }
 
 export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP };
+for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
+  MAPS[preset].environment = { preset, ...settings };
+}
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';

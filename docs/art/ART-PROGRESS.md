@@ -1,5 +1,7 @@
 # Progreso de arte — M03-B
 
+En `codex/underground-hd2d` se incorporaron [los ocho escenarios subterráneos](UNDERGROUND.md) y la [comparativa local](underground.html). La revisión artística mantiene reservas sobre la continuidad de algunos bordes.
+
 Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/progress.json`.
 
 | Commit | Contenido |
