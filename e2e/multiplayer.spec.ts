@@ -1,5 +1,5 @@
-import { test, expect, type Browser, type Page } from '@playwright/test';
-import { expectSameRevision, fastSettings, idle, liveBoss, playUntilOver, send, view } from './helpers';
+import { expect, type Browser, type Page } from '@playwright/test';
+import { expectSameRevision, fastSettings, idle, liveBoss, playUntilOver, send, view, skipIntro, test } from './helpers';
 
 const HEROES = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 const NICKS = ['Ana', 'Bruno', 'Carla', 'Darío'];
@@ -7,6 +7,7 @@ const shots = 'docs/evidencias';
 
 async function newPlayer(browser: Browser) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } }); // independent storage/session
+  await skipIntro(ctx);
   const page = await ctx.newPage();
   await fastSettings(page);
   page.on('pageerror', (e) => console.error(`[pageerror] ${e.message}`));

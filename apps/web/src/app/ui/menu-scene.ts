@@ -7,12 +7,13 @@ const MAPS = ['citadel', 'citadel-plate', 'citadel-cloth', 'citadel-flow', 'cita
 const SAMPLERS = ['uArt', 'uPlate', 'uCloth', 'uFlow', 'uLight', 'uNoise'];
 
 /**
- * Where the painting sits on screen: the same `58% center / cover` as the still background underneath.
- * Returns the art coordinates of the top left corner and the size of the screen, both 0–1.
+ * Where the painting sits on screen, as the still background underneath (.menu-screen): as wide as the window, so
+ * nobody is cut at the sides; above and below it is cropped or fades to black. Only upright windows crop the sides.
+ * Returns the art coordinates of the top left corner and the size of the screen, where 1 is the whole painting.
  */
-export function cover(width: number, height: number): [number, number, number, number] {
-  const k = Math.max(width / ART.w, height / ART.h), w = ART.w * k, h = ART.h * k;
-  return [((w - width) * 0.58) / w, ((h - height) * 0.5) / h, width / w, height / h];
+export function frame(width: number, height: number): [number, number, number, number] {
+  const k = Math.max(width / ART.w, (height * 0.72) / ART.h), w = ART.w * k, h = ART.h * k;
+  return [((w - width) * 0.8) / w, (h - height) / 2 / h, width / w, height / h];
 }
 
 const VERTEX = `#version 300 es
@@ -54,8 +55,8 @@ vec3 embers(vec2 px, float cell, float speed, float size, float halo) {
 
 void main() {
   // the camera breathes
-  vec2 drift = vec2(sin(t * .11), sin(t * .083 + 1.)) * .0035;
-  vec2 uv = (uView.xy + at * uView.zw - .5) * .988 + .5 + drift, px = uv * SIZE;
+  vec2 drift = vec2(sin(t * .11), sin(t * .083 + 1.)) * .002;
+  vec2 place = uView.xy + at * uView.zw, uv = (place - .5) * .995 + .5 + drift, px = uv * SIZE;
   vec4 light = texture(uLight, uv), cloth = texture(uCloth, uv);
   float heroes = light.b;
 
@@ -146,7 +147,8 @@ void main() {
   float mote = smoothstep(1.5, 0., length(m - (cell + .2 + .6 * vec2(hash(cell), hash(cell + 7.))) * 46.)) * step(.7, hash(cell + 2.));
   col += vec3(.35, .75, .78) * mote * (.5 + .5 * sin(t + hash(cell) * 30.)) * (moon * .8 + high * .12);
 
-  result = vec4(col, 1.);
+  vec2 end = smoothstep(0., .07, vec2(place.y, 1. - place.y));
+  result = vec4(mix(vec3(.035, .039, .051), col, end.x * end.y), 1.);
 }`;
 
 /** The title painting, alive: wind in capes, hair and banners, fire, mist, moonlight and wet stone. One full-screen shader. */
@@ -203,9 +205,9 @@ export class MenuSceneComponent {
     });
 
     const view = gl.getUniformLocation(program, 'uView'), time = gl.getUniformLocation(program, 't');
-    let frame = 0, first = 0, last = 0, slow = 0, detail = 1;
+    let request = 0, first = 0, last = 0, slow = 0, detail = 1;
     const draw = (now: number) => {
-      frame = requestAnimationFrame(draw);
+      request = requestAnimationFrame(draw);
       first ||= now;
       // a machine that cannot keep up gets fewer pixels, never fewer effects
       slow = now - last > 30 && now - last < 400 ? slow + 1 : Math.max(0, slow - 1);
@@ -216,13 +218,13 @@ export class MenuSceneComponent {
       const k = Math.min(devicePixelRatio, 2200 / w) * Math.min(1, this.settings.s.renderScale) * detail;
       const pw = Math.round(w * k), ph = Math.round(h * k);
       if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; gl.viewport(0, 0, pw, ph); }
-      gl.uniform4f(view, ...cover(w, h));
+      gl.uniform4f(view, ...frame(w, h));
       gl.uniform1f(time, (now - first) / 1000 + 20);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       canvas.classList.add('ready');
     };
-    this.stop = () => { cancelAnimationFrame(frame); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
-    canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(frame); canvas.classList.remove('ready'); });
-    frame = requestAnimationFrame(draw);
+    this.stop = () => { cancelAnimationFrame(request); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
+    canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(request); canvas.classList.remove('ready'); });
+    request = requestAnimationFrame(draw);
   }
 }

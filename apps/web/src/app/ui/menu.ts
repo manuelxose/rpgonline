@@ -38,6 +38,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
       </nav>
       <p class="foot">{{ t('menuFoot') }}</p>
     </div>
+    @if (audio.blocked() && settings.value().music > 0) { <button class="btn sound-hint" data-testid="sound-hint" (click)="audio.unlock()">♪ {{ t('soundHint') }}</button> }
 
     @if (sub() === 'atlas') {
       <div class="scrim" (click)="open('none')"></div>
@@ -80,7 +81,7 @@ export class MenuComponent {
   readonly maps = CAMPAIGN_MAPS;
   readonly tc = tc;
   readonly settings = inject(SettingsService);
-  private audio = inject(AudioService);
+  readonly audio = inject(AudioService);
   readonly t = t;
   readonly sub = signal<Sub>('none');
   readonly nick = signal(this.settings.s.nickname);
@@ -92,6 +93,7 @@ export class MenuComponent {
 
   constructor() {
     this.audio.setMusic('title');
+    this.audio.unlock();
     queueMicrotask(() => { const c = this.inviteCode(); if (c) { this.code.set(c); this.sub.set('join'); } });
   }
 

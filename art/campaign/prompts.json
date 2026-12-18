@@ -372,6 +372,27 @@
         "crops/who-maelis.png"
       ],
       "refNote": "it shows this same person in another painting of the book; keep the face, hair, age and clothes"
+    },
+    "gameria-cover": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Perfectly frontal, orthographic, full-bleed scan of the FRONT COVER BOARD of a centuries-old hand-bound book. The board fills the whole canvas edge to edge, no background, no perspective. Antique thick brown leather, umber and dark chestnut, dry, cracked, creased, rubbed pale at the edges, with old water stains, soot and candle-wax marks. Deep blind-tooled borders of interlaced knotwork and thorn branches pressed into the leather all around, traces of lost gilding in the grooves. Four worn, dull iron corner guards with rivets. Slightly above the middle (centre at 43 percent of the height, 46 percent of the board wide) that mark is INLAID flush into the leather, as an old bookbinder would: the G is a flat plate of tarnished silver let into a cut recess, its edge surrounded by a fine darkened groove and swollen, stitched leather, scratched and dented by use; the twenty-sided die is flat amber and old gold marquetry with thin dark joints. It is part of the cover, at the level of the leather: not a sculpture, not floating, no 3D render look. Around it a thin tooled circle. Near the top, centred between the border and the circle, one single word stamped in worn gold leaf in medieval capitals: GAMERIA. No other text. The lower quarter is plain old leather with nothing on it. Raised hinge groove and coarse waxed stitching along the left edge. Warm candlelight raking from the upper left, photographic realism, physically believable materials, extreme detail, dark overall.",
+      "refs": [
+        "source/gameria-ref.png"
+      ],
+      "refNote": "it is the flat outline of the maker's mark; keep exactly its silhouette and proportions: an angular letter G made from a tall hexagon, open on the right, with a twenty-sided die in its heart"
+    },
+    "gameria-strap": {
+      "size": "landscape 3:2",
+      "style": false,
+      "transparent": true,
+      "prompt": "One single wide horizontal strap of thick antique brown leather that closes a centuries-old book, seen perfectly frontal and perfectly straight and level. It runs from the left edge of the canvas to the right edge, touching both edges, its height is 22 percent of the canvas, vertically centred. Coarse waxed stitching along both long sides, two small dull iron plates with rivets near each end, cracked dry grain, creases, rubbed edges. No buckle, nothing in the centre except plain leather. Warm candlelight from the upper left, photographic realism, extreme detail. Isolated on a fully transparent background, no cast shadow, no text."
+    },
+    "gameria-lock": {
+      "size": "square 1:1",
+      "style": false,
+      "transparent": true,
+      "prompt": "A centuries-old round iron lock that closes a book strap, seen perfectly frontal: a thick dull wrought-iron plate with a worn bevelled rim, six rivets, scratches and rust, a keyhole in the middle, and over it a swollen seal of dark crimson wax poured across the keyhole and part of the plate, with drips, hairline cracks and a simple hexagon pressed into it. Warm candlelight from the upper left, photographic realism, physically believable materials, extreme detail. Centred, filling 88 percent of the canvas, isolated on a fully transparent background, no cast shadow, no letters, no text."
     }
   }
 }

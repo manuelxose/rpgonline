@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { fastSettings, idle, view } from './helpers';
+import { expect } from '@playwright/test';
+import { fastSettings, idle, view, test } from './helpers';
 
 // An English-language browser gets the English UI; the board is playable by keyboard alone; colorblind mode swaps the palette.
 test.use({ locale: 'en-US' });

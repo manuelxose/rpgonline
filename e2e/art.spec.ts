@@ -1,5 +1,5 @@
-import {test, expect} from '@playwright/test';
-import {fastSettings, idle, view} from './helpers';
+import { expect } from '@playwright/test';
+import {fastSettings, idle, view, test } from './helpers';
 
 test('ilustraciones locales, plano de exploración, rotación y mochila', async ({page})=>{
   const errors:string[]=[];

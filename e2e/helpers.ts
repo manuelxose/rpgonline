@@ -1,4 +1,8 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
+
+/** The loading screen has its own tests (intro.spec.ts); the rest start at the title. */
+export const skipIntro = (context: BrowserContext) => context.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));
+export const test = base.extend({ context: async ({ context }, use) => { await skipIntro(context); await use(context); } });
 import { botCommand, HERO_IDS, UNIT_DEFS, type GameCommand, type GameState } from '../packages/game-core/src/index';
 
 /** Snapshot the client currently shows (already redacted by the server / local session). */

@@ -1,6 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { BookProgress } from '../packages/game-core/src/index';
-import { fastSettings, idle, playUntilOver, view } from './helpers';
+import { fastSettings, idle, playUntilOver, view, test } from './helpers';
 
 const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
 const pages = (p: Page) => p.locator('.pages');
@@ -71,6 +71,7 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   await expect(page.locator('.desktop')).toBeVisible();
   expect((await prog(page)).results).toEqual({});
   expect((await prog(page)).run).toEqual(run);
+  await expect(page.getByTestId('book-open').or(pages(page)).first()).toBeVisible(); // the book is still coming back
   if (await page.getByTestId('book-open').isVisible()) await page.getByTestId('book-open').click();
   await pages(page).getByTestId('book-play').click();
 
@@ -176,6 +177,7 @@ test('la mazmorra del libro no toca la partida local, y abandonarla pide confirm
   await idle(page);
   await page.getByTestId('game-menu').click();
   await page.getByTestId('leave-game').click();
+  await expect(page.getByTestId('book-open').or(pages(page)).first()).toBeVisible(); // the book is still coming back
   if (await page.getByTestId('book-open').isVisible()) await page.getByTestId('book-open').click();
   const slots = () => page.evaluate(() => [localStorage.getItem('aoth.localSave.v1'), !!localStorage.getItem('aoth.bookRun.v1')]);
   expect(await slots()).toEqual(['otra partida', true]);

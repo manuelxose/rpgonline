@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'art/campaign/source'
@@ -25,6 +25,8 @@ USE = {
     'table': 'Mesa de la pantalla del libro', 'world-map': 'Mapa del mundo, terreno pintado (zonas exploradas)',
     'world-ink': 'Mapa del mundo, boceto a tinta (zonas sin explorar)', 'fog': 'Niebla de guerra', 'map-frame': 'Marco cartográfico',
     'compass': 'Rosa de los vientos', 'party-token': 'Ficha de la expedición',
+    'gameria-cover': 'Pantalla de carga: tapa con el logo de Gameria incrustado', 'gameria-glow': 'Pantalla de carga: energía del logo',
+    'gameria-strap': 'Pantalla de carga: correa', 'gameria-lock': 'Pantalla de carga: candado lacrado',
 }
 PREFIX = {'region-': 'Mapa regional ampliado', 'mk-': 'Marcador o sello del mapa', 'st-': 'Icono de etapa de ruta', 'orn-': 'Ornamento editorial',
           'inc-': 'Encuentro de ruta', 'road-': 'Tramo de camino', 'who-': 'Retrato de personaje', 'chapter-': 'Grabado de portadilla de capítulo'}
@@ -108,6 +110,23 @@ def fog(size=768):
     return Image.fromarray(np.dstack([np.full_like(alpha, 214), np.full_like(alpha, 203), np.full_like(alpha, 182), alpha]).astype('uint8'), 'RGBA')
 
 
+def mark_glow(size):
+    """Energy filling the inlaid mark of Gameria: its outline, traced on gameria-cover.png, and the halo it casts."""
+    letter = [(.8, .66), (0, 1.16), (-.9, .55), (-.9, -.55), (0, -1.16), (.9, -.55), (.9, .12), (.3, .12), (.48, -.1), (.64, -.14), (.64, -.4), (0, -.82), (-.64, -.4), (-.64, .4), (0, .82), (.52, .5)]
+    die = [(-.105 + .345 * np.sin(i * np.pi / 3), .01 + .345 * np.cos(i * np.pi / 3)) for i in range(6)]
+    place = lambda points: [(size[0] * (.4835 + x * .2375), size[1] * (.4095 - y * .1765)) for x, y in points]
+    layers = []
+    for points, colour in ((letter, (150, 255, 248)), (die, (255, 206, 120))):
+        shape = Image.new('L', size)
+        ImageDraw.Draw(shape).polygon(place(points), fill=255)
+        core = np.asarray(shape.filter(ImageFilter.GaussianBlur(2)), float) / 255
+        halo = np.asarray(shape.filter(ImageFilter.GaussianBlur(size[0] * .028)), float) / 255
+        layers.append((np.maximum(core * .85, halo * .9)[..., None], np.array(colour, float)))
+    alpha = np.maximum(layers[0][0], layers[1][0])
+    rgb = sum(a * c for a, c in layers) / np.maximum(sum(a for a, _ in layers), 1e-6)
+    return Image.fromarray(np.dstack([rgb, alpha * 255]).clip(0, 255).astype('uint8'))
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     save(load('cover-a').convert('RGB'), 'cover-front', 'cover-a', 90)
@@ -133,7 +152,11 @@ def build():
     for i, cell in enumerate(cells('ornaments', 1, 4), 1):
         cut = tight(cell)
         save(cut.resize((720, round(720 * cut.height / cut.width)), Image.LANCZOS), f'orn-{i}', 'ornaments', 88)
-    done = {'cover-a', 'cover-back', 'spine', 'endpaper', 'page-left', 'page-right', 'page-edge', 'table-a', 'world-map', 'map-frame', 'compass', 'party-token', 'markers', 'stops', 'ornaments'}
+    save(mark_glow(load('gameria-cover').size).resize((724, 965), Image.LANCZOS), 'gameria-glow', 'gameria-cover', 84)
+    strap = load('gameria-strap')
+    save(strap.crop(strap.getchannel('A').point(lambda a: 255 if a > 24 else 0).getbbox()).resize((1200, 216), Image.LANCZOS), 'gameria-strap', 'gameria-strap', 88, small=False)
+    save(square(tight(load('gameria-lock'), 0)).resize((640, 640), Image.LANCZOS), 'gameria-lock', 'gameria-lock', 90)
+    done = {'gameria-strap', 'gameria-lock', 'cover-a', 'cover-back', 'spine', 'endpaper', 'page-left', 'page-right', 'page-edge', 'table-a', 'world-map', 'map-frame', 'compass', 'party-token', 'markers', 'stops', 'ornaments'}
     missing = []
     for name in PROMPTS:
         if name in done or name in REJECTED:

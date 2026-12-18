@@ -1,5 +1,5 @@
-import {test, expect} from '@playwright/test';
-import {idle, view} from './helpers';
+import { expect } from '@playwright/test';
+import {idle, view, test } from './helpers';
 
 test('la bandeja WebGL respeta las treinta caras y no modifica la partida', async ({page}) => {
   const errors: string[] = [];

@@ -1,7 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './helpers';
 
 /** Every play and pause of the title theme, in order (the player is not in the page). */
 const theme = (page: Page) => page.evaluate(() => (window as unknown as { __theme: string[] }).__theme);
+
+/** What leaves the page for the speakers, in dB. */
+const level = (page: Page) => page.evaluate(() => {
+  const out = (window as unknown as { __out?: AnalyserNode }).__out, wave = new Float32Array(32768);
+  out?.getFloatTimeDomainData(wave);
+  return 10 * Math.log10(wave.reduce((sum, v) => sum + v * v, 0) / wave.length + 1e-12);
+});
+
+test.use({ launchOptions: { args: ['--ignore-gpu-blocklist', '--autoplay-policy=document-user-activation-required'] } });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -13,6 +23,15 @@ test.beforeEach(async ({ page }) => {
         return original.call(this);
       };
     }
+    const connect = AudioNode.prototype.connect as (this: AudioNode, to: unknown, ...rest: unknown[]) => AudioNode;
+    (AudioNode.prototype as unknown as { connect: typeof connect }).connect = function (to, ...rest) {
+      if (to instanceof AudioDestinationNode) {
+        const out = new AnalyserNode(this.context, { fftSize: 32768 });
+        (window as unknown as { __out: AnalyserNode }).__out = out;
+        connect.call(this, out);
+      }
+      return connect.call(this, to, ...rest);
+    };
   });
 });
 
@@ -27,12 +46,15 @@ test('la portada se mueve y su música suena hasta entrar en la partida', async 
   await page.waitForTimeout(700);
   expect(before.equals(await page.screenshot({ clip: cape }))).toBe(false);
 
-  expect(await theme(page)).toEqual([]); // silent until the player touches something
-  await page.keyboard.press('Tab');
-  await expect.poll(() => theme(page)).toEqual(['play']);
+  // the browser keeps it silent until the player touches something, and the page says so
+  expect(await level(page)).toBeLessThan(-90);
+  await page.getByTestId('sound-hint').click();
+  await expect(page.getByTestId('sound-hint')).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  expect(await level(page)).toBeGreaterThan(-32); // heard from the first bar, not only once it grows
   await page.getByTestId('new-game').click();
   await expect(page.locator('aoth-menu-scene')).toHaveCount(0);
-  await expect.poll(() => theme(page)).toEqual(['play', 'pause']);
+  await expect.poll(async () => (await theme(page)).at(-1)).toBe('pause');
   expect(errors).toEqual([]);
 });
 

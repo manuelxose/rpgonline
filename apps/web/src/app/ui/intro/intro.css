@@ -1,0 +1,132 @@
+/*
+ * An old locked book seen from the front, on black. Clock of the opening, in seconds:
+ *   0 the mark fills with energy, the leather cracks · 1.1 blast: the lock bursts, the strap is torn · 1.4 cover
+ *   2.15 three sheets · 3.35 the print comes alive (styles.css) · 3.55 into it · 4.9 end
+ * --s, --w and --h (size of the print, of a page) are in styles.css, shared with the title.
+ */
+:host { position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #000; cursor: pointer; --over: calc(var(--h) * .018); --energy: #58e6e2; --heart: 41%; }
+:host(.open) { pointer-events: none; }
+:host(.still) { transition: opacity .4s; }
+:host(.still.open) { opacity: 0; }
+
+.camera, .camera * { position: absolute; }
+.camera { inset: 0; perspective: calc(var(--h) * 3); opacity: 0; transition: opacity .9s; }
+:host(.shown) .camera { opacity: 1; }
+:host(.rehearsal) .camera { opacity: .01; transition: none; }
+:host(.open:not(.still)) .camera { animation: strain .55s .55s ease-in, shake .45s 1.1s linear, dive 1.35s 3.55s cubic-bezier(.6, 0, .2, 1) forwards; }
+@keyframes strain { 20% { translate: 1px -1px; } 35% { translate: -2px 1px; } 50% { translate: 2px 1px; } 65% { translate: -3px -1px; } 80% { translate: 3px 2px; } 92% { translate: -4px 1px; } }
+@keyframes shake { 12% { translate: -13px 7px; } 30% { translate: 10px -8px; } 50% { translate: -6px -4px; } 72% { translate: 4px 3px; } 88% { translate: -2px 1px; } }
+@keyframes dive { to { scale: calc(1 / var(--s)); } }
+
+/* the spread is centred on the window; shut, only its right half exists, so the book sits half a page to the left */
+.book { left: calc(50% - var(--w)); top: calc(50% - var(--h) / 2); width: calc(var(--w) * 2); height: var(--h); transform-style: preserve-3d; transform: translate(-25%, -3.4%); }
+:host(.open:not(.still)) .book { animation: settle 1.5s 1.4s cubic-bezier(.5, .02, .2, 1) forwards; }
+@keyframes settle { to { transform: none; } }
+
+/* ------------------------------------------------------------------ boards, block and sheets */
+.board { left: 50%; top: calc(var(--over) * -1); width: calc(50% + var(--over)); height: calc(100% + var(--over) * 2); transform-style: preserve-3d; transform-origin: 0 50%; }
+.back.board { background: #120c08; border-radius: 0 .5em .5em 0; box-shadow: 0 0 5vmin 1vmin rgba(88, 60, 34, .16); }
+.cover { transform: translateZ(4px); }
+:host(.open:not(.still)) .cover { animation: cover 1.35s 1.4s cubic-bezier(.5, .02, .25, 1) forwards; }
+@keyframes cover { to { transform: translateZ(0) rotateY(-180deg); } }
+.out, .in { inset: 0; backface-visibility: hidden; border-radius: 0 .6em .6em 0; }
+.out > img { width: 100%; height: 100%; border-radius: inherit; }
+.in { transform: rotateY(180deg); background: url(/assets/campaign/endpaper.webp) center / 100% 100%; filter: brightness(.75); }
+
+.page, .leaf { left: 50%; top: 0; width: 50%; height: 100%; }
+.page, .leaf > * { background: linear-gradient(90deg, rgba(20, 8, 2, .6), transparent 16%), url(/assets/campaign/page-right.webp) center / 100% 100%; }
+.leaf { transform-style: preserve-3d; transform-origin: 0 50%; transform: translateZ(calc((4 - var(--n)) * .7px)); }
+.leaf > * { inset: 0; backface-visibility: hidden; }
+.leaf > .back { transform: rotateY(180deg); background: linear-gradient(-90deg, rgba(20, 8, 2, .5), transparent 16%), url(/assets/campaign/page-left.webp) center / 100% 100%; }
+:host(.open:not(.still)) .leaf { animation: turn 1s calc(1.95s + var(--n) * .2s) cubic-bezier(.42, .04, .3, 1) forwards; }
+@keyframes turn {
+  30% { transform: translateZ(3px) rotateY(-42deg) skewY(-2.2deg); }
+  60% { transform: translateZ(3px) rotateY(-118deg) skewY(1.6deg); }
+  to { transform: translateZ(calc(var(--n) * .7px)) rotateY(-180deg); }
+}
+/* they darken as they stand up */
+.leaf > *::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 8, 2, .75), rgba(20, 8, 2, .1) 60%, rgba(20, 8, 2, .45)); opacity: 0; }
+:host(.open:not(.still)) .leaf > *::after { animation: dusk 1s calc(1.95s + var(--n) * .2s) ease-in-out; }
+@keyframes dusk { 45% { opacity: 1; } }
+/* what is left of the spell shines between the pages */
+.leaf > i::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 10% 45%, #fff 20%, rgba(240, 255, 253, .85) 60%, rgba(190, 250, 246, .6)); opacity: 0; }
+:host(.open:not(.still)) .leaf > i::before { animation: gleam 1.5s 1.35s ease-in; }
+@keyframes gleam { from { opacity: 1; } to { opacity: 0; } }
+/* the title printed across both pages, at the size the live one takes over from */
+.half { top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+.title-print { width: 100vw; height: 100vh; left: calc(100% - 50vw); top: calc(50% - 50vh); scale: var(--s); filter: sepia(.75) contrast(.85) brightness(1.1); }
+.half.r .title-print { left: -50vw; }
+
+/* ------------------------------------------------------------------ the mark, inlaid and beating */
+/* a patch of the same cover, feathered: the leather itself swells with the mark */
+.mark, .mark img { inset: 0; width: 100%; height: 100%; transform-origin: 48.3% var(--heart); }
+.mark img:first-child { mask-image: radial-gradient(circle calc(var(--w) * .46) at 48.3% var(--heart), #000 66%, transparent); filter: brightness(calc(.8 + var(--lit) * .35)); }
+.glow { mix-blend-mode: screen; opacity: calc(var(--lit) * .25); }
+.halo { left: 48.3%; top: var(--heart); width: 150%; aspect-ratio: 1; translate: -50% -50%; mix-blend-mode: screen; opacity: calc(var(--lit) * .15); background: radial-gradient(closest-side, rgba(88, 230, 226, .5), rgba(40, 150, 170, .16) 45%, transparent 75%); }
+:host(.ready:not(.still)) .mark { animation: beat 1.8s infinite; }
+:host(.ready:not(.still)) .glow { animation: glow 1.8s infinite; }
+:host(.ready:not(.still)) .halo { animation: halo 1.8s infinite; }
+@keyframes beat { 0%, 62%, 100% { scale: 1; } 11% { scale: 1.035; } 24% { scale: 1.006; } 36% { scale: 1.024; } }
+@keyframes glow { 0%, 75%, 100% { opacity: .22; } 11% { opacity: .95; } 24% { opacity: .5; } 36% { opacity: .8; } }
+@keyframes halo { 0%, 75%, 100% { opacity: .12; } 11% { opacity: .6; } 24% { opacity: .3; } 36% { opacity: .48; } }
+/* filling up: beats that come closer and harder, until it bursts */
+:host(.open:not(.still)) .mark { animation: charge 1.1s forwards; }
+:host(.open:not(.still)) .glow { animation: flare 1.1s forwards; }
+:host(.open:not(.still)) .halo { animation: flare 1.1s ease-in forwards; }
+@keyframes charge { 10% { scale: 1.04; } 24% { scale: 1.005; } 38% { scale: 1.06; } 49% { scale: 1.015; } 60% { scale: 1.08; } 69% { scale: 1.03; } 78% { scale: 1.1; } 85% { scale: 1.06; } 100% { scale: 1.16; } }
+@keyframes flare { from { opacity: .3; } 10% { opacity: .9; } 24% { opacity: .45; } 38% { opacity: 1; } 49% { opacity: .65; } 60%, 100% { opacity: 1; } }
+
+canvas { inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; }
+
+/* ------------------------------------------------------------------ strap and lock */
+/* over the shut book but outside its space, so that the rising cover does not cut them */
+.clasp { left: calc(50% - var(--w) / 2); top: calc(50% + var(--h) * .286); width: calc(var(--w) + var(--over)); height: calc(var(--w) * .185); translate: 0 -50%; perspective: calc(var(--h) * 2); }
+.strap { left: 0; top: 0; width: 50%; height: 100%; overflow: hidden; transform-origin: 0 50%; filter: drop-shadow(0 .4vmin .5vmin rgba(0, 0, 0, .7)); }
+.strap img { left: 0; top: 0; width: 200%; height: 100%; }
+.strap.r { left: 50%; transform-origin: 100% 50%; }
+.strap.r img { left: -100%; }
+:host(.open:not(.still)) .strap { animation: whip .55s 1.1s cubic-bezier(.2, .3, .6, 1) forwards; --to: -150deg; --tip: 16deg; }
+:host(.open:not(.still)) .strap.r { --to: 150deg; --tip: -16deg; }
+@keyframes whip { 70% { opacity: 1; } to { transform: rotateY(var(--to)) rotateZ(var(--tip)); opacity: 0; } }
+
+.lock { left: 50%; top: 50%; height: 185%; aspect-ratio: 1; translate: -50% -50%; filter: drop-shadow(0 .5vmin .6vmin rgba(0, 0, 0, .85)); }
+:host(.open) :is(.lock, .strap) { filter: none; }
+.shard { inset: 0; }
+.shard img { width: 100%; height: 100%; }
+.heat { inset: 12%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fff, var(--energy) 55%, transparent); }
+:host(.open:not(.still)) .heat { animation: heat .6s .7s forwards; }
+@keyframes heat { 60% { opacity: 1; } 100% { opacity: 0; scale: 1.6; } }
+:host(.open:not(.still)) .shard { animation: split .35s .75s cubic-bezier(.3, 0, .6, 1) forwards, fly 1s 1.1s cubic-bezier(.1, .7, .5, 1) forwards, fall 1s 1.1s cubic-bezier(.6, 0, .9, .6) forwards; }
+@keyframes split { to { translate: calc(var(--x) * .04) calc(var(--y) * .04); } }
+@keyframes fly { from { translate: calc(var(--x) * .04) calc(var(--y) * .04); } to { translate: calc(var(--x) * 2) calc(var(--y) * 1.5); rotate: var(--turn); } }
+@keyframes fall { 65% { opacity: 1; } to { transform: translateY(190%); opacity: 0; } }
+
+/* ------------------------------------------------------------------ the spell bursting out of the mark */
+.spell { left: calc(50% - var(--w) * .017); top: calc(50% - var(--h) * .124); width: 0; height: 0; pointer-events: none; mix-blend-mode: screen; }
+.spell i { left: 0; top: 0; translate: -50% -50%; opacity: 0; border-radius: 50%; }
+.flash { width: calc(var(--w) * 2.4); aspect-ratio: 1; background: radial-gradient(closest-side, #fff, rgba(190, 255, 250, .85) 22%, rgba(88, 230, 226, .35) 50%, transparent); }
+.ring { width: var(--w); aspect-ratio: 1; box-shadow: 0 0 2vmin .4vmin var(--energy), inset 0 0 3vmin .4vmin var(--energy); border: .35vmin solid #eafffd; }
+.rays { width: calc(var(--w) * 3); aspect-ratio: 1; background: repeating-conic-gradient(transparent 0 7deg, rgba(150, 255, 250, .5) 9deg 10deg, transparent 13deg 19deg, rgba(88, 230, 226, .35) 21deg, transparent 24deg 31deg); mask-image: radial-gradient(closest-side, #000 15%, transparent); }
+.spark { aspect-ratio: 1; background: #eafffd; box-shadow: 0 0 8px 2px var(--energy); }
+:host(.open:not(.still)) .flash { animation: flash 1.5s 1s forwards; }
+:host(.open:not(.still)) .ring { animation: ring .8s 1.08s cubic-bezier(.1, .7, .4, 1) forwards; }
+:host(.open:not(.still)) .ring.late { animation-duration: 1.1s; animation-delay: 1.2s; }
+:host(.open:not(.still)) .rays { animation: rays 1.7s .75s ease-out forwards; }
+:host(.open:not(.still)) .spark { animation: spark var(--time) 1.1s cubic-bezier(.1, .7, .4, 1) forwards; }
+@keyframes flash { from { opacity: 0; scale: .2; } 9% { opacity: 1; scale: 1; } 30% { opacity: .55; scale: 1.15; } to { opacity: 0; scale: 1.3; } }
+@keyframes ring { from { opacity: 1; scale: .3; } to { opacity: 0; scale: 3.2; } }
+@keyframes rays { from { opacity: 0; scale: .25; } 25% { opacity: 1; scale: 1; } to { opacity: 0; scale: 1.2; rotate: 26deg; } }
+@keyframes spark { from { opacity: 1; } to { opacity: 0; translate: calc(var(--x) * var(--w) - 50%) calc(var(--y) * var(--w) - 50%); scale: .3; } }
+
+/* painted while it waits, not at the first beat */
+.book, .cover, .leaf { will-change: transform; }
+.strap, .shard, .heat, .spell i { will-change: transform, opacity; }
+
+/* ------------------------------------------------------------------ loading */
+.status { position: absolute; left: 50%; bottom: 2.4vh; translate: -50%; display: grid; justify-items: center; gap: 8px; transition: opacity .2s; }
+:host(.open) .status { opacity: 0; }
+.bar { width: min(52vw, 300px); height: 2px; background: rgba(190, 170, 140, .18); transition: opacity .5s; }
+:host(.ready) .bar { opacity: 0; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #1d5f66, #9ff5ef); transform-origin: 0 50%; transition: scale .35s ease-out; }
+button { border: 0; background: none; color: #e6dccb; font: 500 clamp(15px, 2.3vh, 20px) var(--serif); letter-spacing: .06em; cursor: inherit; }
+button:disabled { color: #938a7c; }

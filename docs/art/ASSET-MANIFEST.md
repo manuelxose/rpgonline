@@ -11,6 +11,7 @@ El [manifiesto generado](../../art/manifests/assets.json) cataloga los archivos 
 | `assets/campaign/*.webp` | `art/campaign/prompts.json`, imágenes de OpenAI con `campaign-art.mjs` y `campaign_assets.py`. Ver [CAMPANA.md](../CAMPANA.md) §6 | Propia |
 | `art/*.webp` | Hito 03, imágenes de OpenAI según `docs/MANIFIESTO-DE-ASSETS.md`. Solo se conserva la versión WebP | Propia |
 | `art/citadel-{plate,cloth,flow,light}.webp` | Capas y mapas de movimiento de la portada, recortados de `art/citadel.webp` con `art/scripts/citadel_motion.py`. Los lee `ui/menu-scene.ts` | Propia |
+| `assets/campaign/gameria-{cover,glow,strap,lock}.webp` | Pantalla de carga (`ui/intro`): tapa de cuero con el logo de Gameria incrustado, su energía, la correa y el candado lacrado. Se pintan y procesan como el resto de la campaña | Propia |
 | `assets/music/title.ogg` | Tema de la portada, partitura original y orquesta sintetizada con `art/scripts/theme_music.py`, sin muestras de terceros | Propia |
 | `favicon.svg`, `art/emboss.svg` | SVG editable en la ruta de uso | Propia |
 | Miniaturas de reserva, arquitectura y objetos | Generación en ejecución desde `render/art/miniatures.ts`, `environment.ts` y `props.ts` | Propia |

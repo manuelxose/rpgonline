@@ -5,7 +5,7 @@ import type { Ambience, TerrainKind } from '@aoth/game-core';
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
-  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp';
+  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell';
 
 type Mood = 'title' | 'explore' | 'boss' | 'none';
 
@@ -31,6 +31,8 @@ export class AudioService {
   private pendingMood: Mood = 'none';
   private title?: { player: HTMLAudioElement; gain: GainNode };
   private titleTimer?: ReturnType<typeof setTimeout>;
+  /** The browser keeps the sound off until the player clicks or presses a key. */
+  readonly blocked = signal(false);
   private sceneGain?: GainNode;
   /** Music and ambience step back while a narrator speaks. */
   private readonly ducked = signal(false);
@@ -48,7 +50,7 @@ export class AudioService {
 
   duck(on: boolean) { this.ducked.set(on); }
 
-  /** Must be called from a user gesture. Safe to call repeatedly. */
+  /** Sound starts for sure from a user gesture; before one, only where the browser allows it. Safe to call repeatedly. */
   unlock() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -59,6 +61,9 @@ export class AudioService {
     if (!Ctor) return;
     const ctx = new Ctor();
     this.ctx = ctx;
+    const tell = () => this.blocked.set(ctx.state !== 'running');
+    ctx.onstatechange = tell;
+    setTimeout(tell, 400); // it also starts suspended where it is allowed, for an instant
     this.master = ctx.createGain();
     const comp = ctx.createDynamicsCompressor();
     this.master.connect(comp).connect(ctx.destination);
@@ -190,6 +195,16 @@ export class AudioService {
       case 'turn': this.tone(392, 0.4, { type: 'triangle', vol: 0.08 }); this.tone(587, 0.5, { type: 'triangle', vol: 0.06, delay: 0.12 }); break;
       case 'cover': this.burst(0.9, { freq: 260, sweep: 2, type: 'lowpass', vol: 0.3, attack: 0.3 }); this.tone(74, 0.5, { vol: 0.3, slide: 0.6, delay: 1 }); this.burst(0.2, { freq: 420, type: 'lowpass', vol: 0.3, delay: 1 }); break;
       case 'stamp': this.tone(92, 0.22, { vol: 0.35, slide: 0.6 }); this.burst(0.12, { freq: 700, type: 'lowpass', vol: 0.25 }); break;
+      case 'spell': // 1.1 s filling up over quickening beats, then the blast, the ring it leaves and the iron coming down
+        this.tone(70, 1.15, { type: 'sawtooth', vol: .09, slide: 5, attack: .9 });
+        this.tone(220, 1.15, { vol: .12, slide: 4, attack: 1 });
+        this.burst(1.15, { freq: 500, sweep: 9, q: 3, vol: .16, attack: 1.05 });
+        for (const at of [0, .34, .6, .8, .95]) this.tone(58, .2, { vol: .3 + at * .25, slide: .6, delay: at });
+        this.burst(.9, { freq: 2400, sweep: .12, type: 'lowpass', vol: .8, delay: 1.1 });
+        this.tone(52, 1.3, { vol: .7, slide: .45, delay: 1.1 });
+        [587, 880, 1319].forEach((f, i) => this.tone(f, 1.9, { vol: .05, delay: 1.12 + i * .03, detune: i * 6 }));
+        for (let i = 0; i < 7; i++) this.burst(.05, { freq: 1500 + Math.random() * 2400, q: 12, vol: .12, delay: 1.45 + Math.random() * .6 });
+        break;
       case 'error': this.tone(180, 0.18, { type: 'square', vol: 0.05 }); break;
     }
   }
@@ -299,7 +314,7 @@ export class AudioService {
     this.ambientTimer = setTimeout(detail, 900);
   }
 
-  /** The title theme streams from its file; it fades in and out, and always starts from the beginning. */
+  /** The title theme streams from its file; it fades out, and always starts from the beginning. */
   private playTitle(on: boolean) {
     const ctx = this.ctx!;
     clearTimeout(this.titleTimer);
@@ -312,7 +327,7 @@ export class AudioService {
     }
     if (!this.title) return;
     const { player, gain } = this.title;
-    gain.gain.setTargetAtTime(on ? 1.8 : 0, ctx.currentTime, 0.5);
+    gain.gain.setTargetAtTime(on ? 2.6 : 0, ctx.currentTime, on ? 0.05 : 0.5);
     if (on) void player.play().catch(() => {}); // refused without a gesture: the next unlock() tries again
     else this.titleTimer = setTimeout(() => { player.pause(); player.currentTime = 0; }, 2500);
   }

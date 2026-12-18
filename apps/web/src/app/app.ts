@@ -8,6 +8,7 @@ import { LobbyComponent } from './ui/lobby';
 import { GameComponent } from './ui/game';
 import { BookComponent } from './ui/book/book';
 import { CampaignService } from './core/campaign';
+import { IntroComponent, introSeen } from './ui/intro/intro';
 
 declare const AOTH_DEV: boolean;
 
@@ -16,17 +17,18 @@ type Screen = 'menu' | 'lobby' | 'game' | 'editor' | 'studio' | 'book';
 @Component({
   selector: 'aoth-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MenuComponent, LobbyComponent, GameComponent, BookComponent, NgComponentOutlet],
+  imports: [IntroComponent, MenuComponent, LobbyComponent, GameComponent, BookComponent, NgComponentOutlet],
   host: { '(document:pointerdown)': 'audio.unlock()', '(document:keydown)': 'audio.unlock()' },
   template: `
     @switch (screen()) {
       @case ('studio') { @if (studio(); as c) { <ng-container *ngComponentOutlet="c" /> } }
-      @case ('menu') { <aoth-menu [inviteCode]="invite" (go)="open($event)" /> }
+      @case ('menu') { @if (intro() !== 'loading') { <div class="title" [class.arriving]="intro() !== 'done' && !settings.s.reducedMotion" [class.go]="intro() === 'opening'" [inert]="intro() !== 'done'"><aoth-menu [inviteCode]="invite" (go)="open($event)" /></div> } }
       @case ('editor') { @if (editor(); as c) { <ng-container *ngComponentOutlet="c; inputs: { go: goFn }" /> } }
       @case ('lobby') { <aoth-lobby (go)="screen.set($event)" /> }
       @case ('game') { <aoth-game (go)="screen.set($event)" /> }
       @case ('book') { @defer (on immediate) { <aoth-book (go)="screen.set($event)" /> } @error { <p class="toast" role="alert">No se ha podido abrir el libro. Recarga la página.</p> } }
     }
+    @if (intro() !== 'done') { <aoth-intro (loaded)="intro.set('waiting')" (opening)="intro.set('opening')" (done)="intro.set('done')" /> }
     @if (toast(); as n) { <div class="toast" role="status" data-testid="toast">{{ n.text }}</div> }
   `,
 })
@@ -35,8 +37,10 @@ export class AppComponent {
   readonly audio = inject(AudioService);
   /** Created with the app: it collects finished dungeons even when the book is closed. */
   private campaign = inject(CampaignService);
-  private settings = inject(SettingsService); // sets the UI language before the first screen renders
+  protected settings = inject(SettingsService); // sets the UI language before the first screen renders
   readonly screen = signal<Screen>('menu');
+  /** The loading screen covers the title until its book has opened. */
+  readonly intro = signal<'loading' | 'waiting' | 'opening' | 'done'>(introSeen() || location.pathname !== '/' ? 'done' : 'loading');
   readonly toast = signal<{ text: string; id: number } | null>(null);
   /** Invite links look like ?sala=ABCDE */
   readonly invite = new URLSearchParams(location.search).get('sala');
