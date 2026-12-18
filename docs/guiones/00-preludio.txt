@@ -12,33 +12,52 @@ REPARTO VARIABLE
 
 Al abrir el libro se usa el grupo de esa partida. Los nombres entre corchetes son indicaciones de reparto, nunca texto para mostrar. Cada jugador presenta a su héroe por su nombre y por una acción. La misma figura conserva su voz, retrato y gesto hasta el final. Si cambia la composición al iniciar otra partida, cambian esas presentaciones y las réplicas personales. Los hechos, las pistas y la llegada a Anochecer permanecen.
 
-Repartir por orden de mesa las intervenciones [VIGILIA], [RASTRO], [MEMORIA] y [AMPARO]. Son acciones de la escena, abiertas a cualquier clase. Con menos de cuatro figuras se continúa desde la primera. Si hay más, cada figura adicional recibe una presentación en la posada y una intervención en la lectura final. Nadie necesita saber magia, sanar ni llevar un arma concreta para hacer avanzar el relato.
+Repartir por orden de mesa las intervenciones [VIGILIA], [RASTRO], [MEMORIA] y [AMPARO]. Son acciones de la escena, abiertas a cualquier clase. Con menos de cuatro figuras se continúa desde la primera. Si hay más, cada figura adicional recibe una presentación en la barrera y una intervención en la lectura final. Nadie necesita saber magia, sanar ni llevar un arma concreta para hacer avanzar el relato.
 
-Cuatro ejemplos de entrada. Usar solo los correspondientes a figuras elegidas.
+PRÓLOGO  /  ANTES DE SER COMPAÑÍA
+COMPAÑÍA · Presente · Exterior, al oeste de Saradyn
 
-KAEL comprueba el pestillo, arrima una silla a la puerta y se queda de pie.
-KAEL —Kael. Dormid si podéis. Yo oigo mejor cuando la casa se calla.
+Al final de la tarde, cuatro caminos se juntan ante la barrera del cruce. Las dos almenaras del Paso del Cuervo llevan dos noches apagadas. Cada héroe ha llegado por su cuenta. Un carro sin conductor baja hacia la barrera. Uno se agarra a las riendas, otro calma a los animales. Los demás apartan al portero de las ruedas. Al detenerse el carro cae una campanilla de enfermería.
 
-SYLRA limpia con el pulgar un círculo de barro seco en la mesa.
-SYLRA —Sylra. Habéis venido del río, maestro. ¿Por qué habéis dado la vuelta a la posada tres veces?
+Mostrar únicamente las entradas de las figuras que estén en la expedición. Para una figura nueva, darle un lugar de procedencia, una razón personal para cruzar y una prueba que pueda compartir con los demás.
 
-ELDRIC acerca el libro a la vela. A la llama le falta su reflejo en el papel.
-ELDRIC —Eldric. Me gano el pan leyendo. Esta noche parece que voy a tener que escuchar.
+KAEL reconoce el escudo que cuelga del pescante.
+KAEL —Soy Kael, el último centinela de la Orden del Umbral. Bajé de la torre de poniente al ver apagarse los dos fuegos. El carro de los relevos ha vuelto solo. Este escudo era de quien lo conducía.
 
-MAELIS parte su pan y deja media hogaza delante del anciano.
-MAELIS —Maelis. La historia puede esperar a que acabéis de masticar.
+SYLRA se arrodilla junto a una huella diminuta.
+SYLRA —Me llamo Sylra. Vengo de los bosques de Velmorra siguiendo las huellas de seis familias. Aquí se juntan en una sola fila. Hasta los niños pisan a la vez. Mirad dónde termina el rastro.
 
-Para una nueva figura, elegir un gesto que muestre qué hace por los demás y una línea que revele algo que le cuesta admitir. Ejemplo para cualquier figura sin presentación propia.
-[HÉROE] cede su sitio junto al fuego. Conserva el abrigo puesto.
-[HÉROE] —Me llamo [NOMBRE]. Me quedo hasta el alba. Después ya veremos.
+ELDRIC toca la calzada con la palma abierta.
+ELDRIC —Eldric. Me echaron del archivo por leer las piedras quemadas. En la calzada aún queda calor. Alguien ha escrito «seguidme» con fuego, una vez por cada paso hasta el río.
+
+MAELIS recoge la campanilla y saca unas mantas de su fardo.
+MAELIS —Soy Maelis. He venido desde el hospicio del Alba. Anoche seis camas se vaciaron a la vez. He traído la Reliquia Solar y seis mantas. Ayudadme a traer de vuelta a quienes las necesitan.
+
+PORTERO —La última vez que abrí, mi hija se marchó descalza detrás de los demás.
+
+De un clavo del carro cuelga una zapatilla. El portero la reconoce. Los viajeros le prometen buscar la otra. El hombre entrega la llave. Acordáis reuniros a la vuelta en la posada junto a la barrera.
 
 
-PRÓLOGO  /  LA MESA DEL RINCÓN
+MISIÓN 1  /  EL PASO DEL CUERVO
+COMPAÑÍA · Exterior · Entrada de poniente
+
+La llave gira y la barrera se alza. Dejáis el carro a resguardo y entráis a pie por los pinos negros. Desde la linde se ve el puente sobre la garganta. En la aldea de la otra orilla, una niña descalza agita una campanilla. El estruendo del agua ahoga el sonido.
+
+JUEGO. Bajar al río, cruzar hasta la aldea, encender las dos almenaras y enfrentarse a Morvane en el fortín.
+
+VICTORIA. Al romperse el canto, la niña guía al grupo por la senda de los carboneros. En el cruce su padre la recibe con una zapatilla en cada mano.
+
+DERROTA. Morvane conserva el fortín. Durante la retirada oís la campanilla bajo el puente. La niña se ha escondido allí. Os enseña una salida entre los pinos. Volvéis con ella y con la lista de quienes siguen desaparecidos.
+
+En la posada, un anciano reconoce el canto que arrastró a las familias. Lo oyó cuando ardía el bosque de Yitharn. Saca una pluma blanca.
+
+
+INTERLUDIO  /  LA MESA DEL RINCÓN
 COMPAÑÍA · Presente · Noche de lluvia
 
 SONIDO. Una gotera cae dentro de un jarro. De vez en cuando, alguien lo vacía.
 
-Un anciano intenta escribir un nombre en un libro vacío. El trazo se borra antes de que pueda poner el punto. Ante él hay tantas tazas como héroes. Entra la compañía. Dar paso a las presentaciones.
+Un anciano intenta escribir un nombre en un libro vacío. El trazo se borra antes de que pueda poner el punto. Ante él hay tantas tazas como héroes. Los viajeros se sientan por primera vez a la misma mesa.
 
 ARRIZON —Ahora decid vuestros nombres otra vez. Más despacio.
 
@@ -68,8 +87,8 @@ Merick siente que algo le hierve bajo las costillas. El fuego sale de su pecho y
 
 SONIDO. El estruendo del incendio se apaga hasta quedar reducido al crujido de un trocito de madera.
 
-COMPAÑÍA · Primera misión
-La pluma permite entrar en la retaguardia del recuerdo. Los héroes protegen el paso de los rezagados. Antes de cruzar, un escriba y la bolsa con la paga de las familias caen al agua.
+COMPAÑÍA · Segunda misión · Primer recuerdo jugable
+La tinta cubre la mesa y el agua os llega a la cintura. El canal del vado conduce a la compuerta rota de las forjas. La cruzáis para alcanzar la retaguardia del recuerdo. Los héroes protegen el paso de los rezagados. Antes de cruzar, un escriba y la bolsa con la paga de las familias caen al agua.
 
 [RASTRO] —¡La corriente los separa! ¿A qué orilla vamos?
 

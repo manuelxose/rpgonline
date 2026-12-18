@@ -76,8 +76,56 @@ La compañía toma su puesto. Quien tenga el primer turno elige qué revisa ante
 OBJETIVO DEL ACTO. Que el muchacho llegue a Saradyn con la posibilidad de decidir por sí mismo qué hacer ante el testamento.
 
 
-MISIÓN 1  ·  DE ENTRE LOS RESTOS
-EXTERIOR. CUESTA DEL MOLINO. PRIMERA TARDE.
+La hija del portero reconoce a quienes la sacaron del Paso del Cuervo. Les trae la llave de la barrera. La escolta de Helena debía esperar en Rellegar. Nadie ha regresado del relevo.
+
+NIÑO —¿También oís a mi madre?
+
+Una voz lo llama desde el otro lado del puente. El sacerdote os confiesa que la madre del chico ha muerto. Dejáis los carros en el cruce. El sacerdote y el niño os acompañan a pie.
+
+
+MISIÓN 1  ·  EL REPOSO DE RELLEGAR
+EXTERIOR. ISLETA DEL CAMPAMENTO VIEJO. ATARDECER.
+
+Cruzáis el puente de madera hasta la primera isleta. Pasáis junto a un carro con el eje roto y os detenéis al sur de la hoguera. El fuego sigue encendido. Los viajeros duermen entre las tiendas. El pecho de todos sube y baja al mismo tiempo. Una cucharilla golpea una taza con cada respiración.
+
+SACERDOTE —Helena me dio esta campana para cuando ya no supiera a quién estaba escuchando.
+
+DECISIÓN. Tocar la campana despierta a los cautivos y delata la posición de quien la toca. Los viajeros ofrecen su barca para llegar al acólito. Pasar en silencio permite recuperar la caja de la escolta. El sueño colectivo continúa.
+
+JUEGO. Separar o reunir al grupo para encender las señales de los dos caminos entre las charcas. Entrar en el recinto amurallado y expulsar a Morvane.
+
+DESPUÉS. El sacerdote lee el registro de los viajeros. Una sola voz responde a todos los nombres. El niño pide la lista y la rasga. Se oyen dos personas llorar, cada una a su ritmo.
+
+[HÉROE] —¿Cómo lo has sabido?
+NIÑO —Yo también sueño a veces con la boca de otra persona.
+
+Un barquero señala la segunda isleta. «Buscad al acólito en el embarcadero. Él sabe callar esa voz».
+
+PISTA. La orden viaja por los nombres escritos. Incluso si el grupo se retira, el niño ha visto cómo se rompe el vínculo.
+
+
+MISIÓN 2  ·  EL ACÓLITO DE SARADYN
+EXTERIOR. ISLETA DEL AGUA COLGANTE. CIELO CUBIERTO.
+
+La barca o la pasarela de los pescadores os dejan en el embarcadero sur. Cruzáis las piedras del vado hacia el norte. El sendero bordea un remanso. El agua rebosa al vacío. Bajo el ruido de la caída se oye media oración repetida sin descanso. Un acólito espera al otro lado. Mantiene los labios apretados.
+
+[HÉROE] —Si no podéis hablar, enseñadnos el camino.
+
+El acólito señala dos marcas de piedra. Luego señala la escalera de la cripta.
+
+JUEGO. Cruzar el vado, recuperar los dos sellos de la plegaria y detener a Ilvar en la bajada.
+
+DESPUÉS. Si vencen, el acólito entrega los dos fragmentos. Si pierden, alcanza a imprimirlos en la ropa mojada de un héroe. El chico los lee al revés, como le enseñaron en la posada. De pronto desaparece la voz de Eliza.
+
+NIÑO —Otra vez, por favor.
+SACERDOTE —¿Ha vuelto?
+NIÑO —No. Quiero oír cómo suena la mía.
+
+Con la plegaria a salvo volvéis al cruce. El sacerdote da la señal de partida. La caravana emprende el camino de Kethiri por la cuesta del molino.
+
+
+MISIÓN 3  ·  DE ENTRE LOS RESTOS
+EXTERIOR. CUESTA DEL MOLINO. TARDE.
 
 Se rompe la lanza del primer carro. El vehículo vuelca en el agua. El sacerdote trata de salvar un arcón mientras una voz llama al niño desde el bosque con la misma entonación que la mujer de la posada.
 
@@ -93,45 +141,6 @@ DESPUÉS. Si el carro llega, se abre el arcón. Si se pierde, la corriente depos
 NIÑO —Ketyana. Cantaba fatal.
 
 En el reverso hay un cuervo grabado entre dos islas. El sacerdote reconoce las dos mitades de una antigua ruta. Se abren Rellegar y el acólito. El orden queda en manos del grupo.
-
-
-MISIÓN 2  ·  EL REPOSO DE RELLEGAR
-EXTERIOR. ISLETA DEL CAMPAMENTO VIEJO. ATARDECER.
-
-El fuego sigue encendido. Los viajeros duermen junto a un carro roto. El pecho de todos sube y baja al mismo tiempo. Una cucharilla golpea una taza con cada respiración.
-
-SACERDOTE —Helena me dio esta campana para cuando ya no supiera a quién estaba escuchando.
-
-DECISIÓN. Tocar la campana despierta a los cautivos y delata la posición de quien la toca. Los viajeros ofrecen su barca si el grupo aún tiene que llegar al acólito. Pasar en silencio permite recuperar la caja de la escolta. El sueño colectivo continúa.
-
-JUEGO. Separar o reunir al grupo para encender las señales de los dos caminos entre las charcas. Entrar en el recinto amurallado y expulsar a Morvane.
-
-DESPUÉS. El sacerdote lee el registro de los viajeros. Una sola voz responde a todos los nombres. El niño pide la lista y la rasga. Se oyen dos personas llorar, cada una a su ritmo.
-
-[HÉROE] —¿Cómo lo has sabido?
-NIÑO —Yo también sueño a veces con la boca de otra persona.
-
-PISTA. La orden viaja por los nombres escritos. Incluso si el grupo se retira, el niño ha visto cómo se rompe el vínculo.
-
-
-MISIÓN 3  ·  EL ACÓLITO DE SARADYN
-EXTERIOR. ISLETA DEL AGUA COLGANTE. CIELO CUBIERTO.
-
-El sendero bordea un remanso. El agua rebosa al vacío. Bajo el ruido de la caída se oye media oración repetida sin descanso. Un acólito espera al otro lado. Mantiene los labios apretados.
-
-[HÉROE] —Si no podéis hablar, enseñadnos el camino.
-
-El acólito señala dos marcas de piedra. Luego señala la escalera de la cripta.
-
-JUEGO. Cruzar el vado, recuperar los dos sellos de la plegaria y detener a Ilvar en la bajada.
-
-DESPUÉS. Si vencen, el acólito entrega los dos fragmentos. Si pierden, alcanza a imprimirlos en la ropa mojada de un héroe. El chico los lee al revés, como le enseñaron en la posada. De pronto desaparece la voz de Eliza.
-
-NIÑO —Otra vez, por favor.
-SACERDOTE —¿Ha vuelto?
-NIÑO —No. Quiero oír cómo suena la mía.
-
-En cuanto se hayan visitado ambas isletas, extender el registro junto a los signos de la plegaria. La línea que los une pasa por Kethiri.
 
 
 MISIÓN 4  ·  RUINAS DE KETHIRI

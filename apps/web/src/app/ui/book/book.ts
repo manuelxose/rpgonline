@@ -146,7 +146,7 @@ export class BookComponent implements OnDestroy {
     const done = Object.keys(p.results), act = Math.max(0, ...done.map((id) => placeOf(this.book, id).act ?? 0));
     if (p.phase === 'end') return 'Esta historia ya está contada.';
     if (!done.length) return 'Apenas habéis pasado las primeras páginas.';
-    return `${ACTS[act]}. ${done.length === 1 ? 'Una mazmorra resuelta' : `${done.length} mazmorras resueltas`}.`;
+    return `${this.book === this.vigil ? 'Preludio' : ACTS[act]}. ${done.length === 1 ? 'Una misión resuelta' : `${done.length} misiones resueltas`}.`;
   });
 
   constructor() {

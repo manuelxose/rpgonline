@@ -67,12 +67,12 @@ En la cubierta se elige entre Las Cenizas, el preludio y el Acto I. Cada volumen
 
 El guion de `packages/game-core/src/content/blood-books.ts` adapta las páginas aportadas. Arrizon, la pluma que recupera recuerdos y las pruebas del heredero enlazan la historia de los Farrow y los Cathori con el grupo de ASHES.
 
-- **La decimotercera vigilia** empieza en Yitharn. La casa Cathori y Tamilir pueden investigarse en cualquier orden. El cáliz reúne las dos historias. Salvar al escriba da acceso a un testimonio adicional.
-- **Herederos de Sangre** empieza con la caravana. Rellegar y el acólito abren Kethiri, y la torre y el archivo abren Saradyn. Tocar la campana permite viajar en barca si el grupo aún tiene que visitar al acólito. El desenlace en la capital queda para otro libro.
+- **La decimotercera vigilia** empieza con la llegada de los héroes a la barrera de poniente. La primera misión es el Paso del Cuervo. Al regreso, Arrizon les enseña a entrar en el recuerdo de Yitharn. La casa Cathori y Tamilir pueden investigarse en cualquier orden. El cáliz reúne las dos historias. Salvar al escriba da acceso a un testimonio adicional.
+- **Herederos de Sangre** empieza con la caravana. Rellegar y el acólito preceden a «De entre los restos». El retrato de Ketyana abre Kethiri, y la torre y el archivo abren Saradyn. Tocar la campana permite viajar en barca al embarcadero del acólito. El desenlace en la capital queda para otro libro.
 
 La carta `valley.webp` comparte posiciones entre los dos tomos. Al terminar el preludio, el botón de continuación abre el Acto I. Una campaña nueva hereda las clases elegidas y empieza con el equipo inicial. Si hay una partida del Acto I, se conserva. Las Cenizas sigue siendo independiente.
 
-Tras «De entre los restos» quedan disponibles las dos isletas en cualquier orden. `content/raven-islets.ts` proporciona los mismos trazados y suelos al Paso del Cuervo y a las misiones de `content/saradyn.ts`. Rellegar usa la isleta del campamento y el acólito la del agua colgante. Los cambios tácticos se limitan a señales, accesos, piedras de paso y rejas. El renderizador usa `MapDef.outdoor` para el exterior y conserva `environment` para los subterráneos. Un combate guardado en un tablero provisional empieza de nuevo en el exterior al entrar en esa misión. Se conserva la crónica.
+En el Acto I se recorre primero Rellegar y luego la isleta del acólito. `content/raven-islets.ts` proporciona los mismos trazados y suelos al Paso del Cuervo y a las misiones de `content/saradyn.ts`. Rellegar usa la isleta del campamento y el acólito la del agua colgante. Los cambios tácticos se limitan a señales, accesos, piedras de paso y rejas. El renderizador usa `MapDef.outdoor` para el exterior y conserva `environment` para los subterráneos. Un combate guardado en un tablero provisional empieza de nuevo en el exterior al entrar en esa misión. Se conserva la crónica.
 
 Las cubiertas y las aperturas de Arrizon y Anochecer tienen ilustraciones propias. Otros encuentros reutilizan parte del arte y los tableros existentes. Las voces grabadas de Las Cenizas corresponden solo a su guion.
 

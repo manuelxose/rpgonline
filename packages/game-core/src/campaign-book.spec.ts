@@ -34,6 +34,22 @@ const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, he
   bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => k.hero === hero)!.id }), p);
 const opened = (seed = 7) => enlist(toMap(startBook(book, seed)));
 
+it('presenta al grupo antes del paso y conduce a las dos isletas antes del carro', () => {
+  const vigil = enlist(toMap(startBook(VIGIL_BOOK, 17), VIGIL_BOOK), VIGIL_BOOK);
+  expect(vigil.met).toEqual(Object.keys(vigil.party));
+  expect(destinations(VIGIL_BOOK, vigil).map(p => p.mapId)).toEqual(['raven_pass']);
+  const crossed = play(vigil, 'paso', 'hollow', VIGIL_BOOK);
+  expect(crossed.journal).toContainEqual(expect.objectContaining({ scene: 'vigilia' }));
+  expect(destinations(VIGIL_BOOK, crossed).map(p => p.id)).toEqual(['memoria']);
+  let p = enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK);
+  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['rellegar_rest']);
+  p = play(p, 'rellegar', 'heroes', BLOOD_BOOK);
+  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['saradyn_isle']);
+  expect(routesTo(BLOOD_BOOK, p, 'acolito').map(r => r.id)).toContain('boat');
+  p = play(p, 'acolito', 'hollow', BLOOD_BOOK);
+  expect(destinations(BLOOD_BOOK, p).map(p => p.id)).toEqual(['restos']);
+});
+
 for (const volume of [VIGIL_BOOK, BLOOD_BOOK]) {
   it.each(['heroes', 'hollow'] as const)(volume.title + ' · recorrido completo de %s', (by) => {
     let p = enlist(toMap(startBook(volume, 17), volume), volume);

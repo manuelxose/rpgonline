@@ -61,7 +61,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
           } @else if (mission(); as m) {
             @if (m.mapId && muster().length) {
               <div class="muster" role="group" aria-label="Clases">
-                <p class="note">Antes de bajar, cada héroe elige su clase. No se cambia en toda la campaña.</p>
+                <p class="note">Antes de partir, cada héroe elige su clase para la campaña.</p>
                 @for (h of muster(); track h.id) {
                   <p class="pick"><b>{{ h.name }}</b>
                     @for (k of h.options; track k.id) {
@@ -70,9 +70,9 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
                   </p>
                 }
               </div>
-            } @else if (m.mapId) { <button type="button" class="ink seal" data-testid="book-play" (click)="desk.play()">{{ desk.campaign.resumable() ? 'Volver a la mazmorra' : 'Bajar a la mazmorra' }}</button> }
+            } @else if (m.mapId) { <button type="button" class="ink seal" data-testid="book-play" (click)="desk.play()">{{ desk.campaign.resumable() ? 'Reanudar la misión' : 'Iniciar la misión' }}</button> }
             @if (leaving()) {
-              <p class="note lose">Se perderá lo que lleváis jugado de esta mazmorra.</p>
+              <p class="note lose">Se perderá lo que lleváis jugado de esta misión.</p>
               <button type="button" class="quiet" data-testid="retreat-yes" (click)="desk.act({ type: 'retreat' })">Abandonarla</button>
               <button type="button" class="quiet" (click)="leaving.set(false)">Seguir aquí</button>
             } @else { <button type="button" class="quiet" data-testid="retreat" (click)="desk.campaign.resumable() ? leaving.set(true) : desk.act({ type: 'retreat' })">Regresar al refugio</button> }

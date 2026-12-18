@@ -55,7 +55,7 @@ test('la biblioteca conserva cada volumen y su mapa', async ({ page }) => {
   const errors = problems(page);
   await page.goto('/');
   await page.getByTestId('campaign-book').click();
-  for (const [id, first] of [['vigilia', 'memoria'], ['sangre', 'restos'], ['vigilia', 'memoria']]) {
+  for (const [id, first] of [['vigilia', 'paso'], ['sangre', 'rellegar'], ['vigilia', 'paso']]) {
     await page.getByTestId('volume-' + id).click();
     await expect(page.locator('.cover .out')).toHaveAttribute('src', 'assets/campaign/cover-' + id + '.webp');
     await page.getByTestId('book-open').click();
@@ -67,6 +67,24 @@ test('la biblioteca conserva cada volumen y su mapa', async ({ page }) => {
     await page.getByTestId('close-book').click();
   }
   expect(errors).toEqual([]);
+});
+
+test('la compañía se presenta en el cruce y entra por el bosque del Paso del Cuervo', async ({ page }) => {
+  await fastSettings(page);
+  await page.goto('/');
+  await page.getByTestId('campaign-book').click();
+  await page.getByTestId('volume-vigilia').click();
+  await page.getByTestId('book-open').click();
+  await expect(page.getByTestId('mark-now')).toBeVisible();
+  const party = await readUntil(page, b => b.phase === 'map');
+  expect(party.met).toEqual(Object.keys(party.party));
+  await travel(page, 'paso');
+  await readUntil(page, b => b.phase === 'mission');
+  await enlist(page);
+  await expect(pages(page).getByTestId('book-play')).toHaveText('Iniciar la misión');
+  await pages(page).getByTestId('book-play').click();
+  await idle(page);
+  expect((await view(page))!.mapId).toBe('raven_pass');
 });
 
 test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I guardado', async ({ page }) => {
@@ -89,7 +107,7 @@ test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I g
       throw new Error(service.prog().phase);
     };
     advance(['map']);
-    for (const to of ['memoria', 'cathori', 'tamilir', 'caliz']) {
+    for (const to of ['paso', 'memoria', 'cathori', 'tamilir', 'caliz']) {
       service.act({ type: 'go', to });
       advance(['mission']);
       simulate('heroes');
@@ -103,7 +121,8 @@ test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I g
   await page.getByTestId('close-book').click();
   await page.getByTestId('volume-vigilia').click();
   await page.getByTestId('next-volume').click();
-  await expect(pages(page).getByTestId('go-restos')).toBeVisible();
+  await expect(pages(page).getByTestId('go-rellegar')).toBeVisible();
+  await expect(pages(page).getByTestId('go-restos')).toHaveCount(0);
 });
 
 // PLAYED FOR REAL: no debug command and no simulated result.

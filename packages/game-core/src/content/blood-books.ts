@@ -1,3 +1,4 @@
+import { HERO_IDS, type HeroId } from './units';
 import type { CampaignBook, Scene, Route } from '../campaign-book';
 import { ASHES_BOOK } from './ashes-book';
 
@@ -38,18 +39,58 @@ function chapter(book: CampaignBook, id: string, mapId: string, [x, y]: [number,
 
 export const VIGIL_BOOK = volume('vigilia', 'Preludio · La decimotercera vigilia',
   page('La tinta de Arrizon', 'arrizon',
-    'En la posada os pagan por custodiar un libro en blanco. Al sonar medianoche aparece una línea en la letra de vuestro huésped. «Si vuelvo a olvidar sus nombres, leedlos en voz alta».',
+    'El anciano abre un libro en blanco y os pide que escribáis los nombres de los desaparecidos. Al sonar medianoche aparece una línea en la letra de vuestro huésped. «Si vuelvo a olvidar sus nombres, leedlos en voz alta».',
     'Arrizon, último erudito de Saradyn, ha enterrado a trece generaciones de amigos. Os presta su pluma. Cada lugar que recorráis devolverá una noche al libro. Podéis entrar en el recuerdo y salvar a quienes quedaron fuera de la historia.'),
   page('La última habitación', 'camp', 'Lográis sacar el registro de la tumba. En la posada, una joven rubia lo lee, sube corriendo y cambia de cuarto a un niño dormido. Al alba saldrá la caravana. Abrid Herederos de Sangre.'),
   page('Una copia al carbón', 'inc-deadcamp', 'El registro arde. Bajo la hoja arrancada queda la presión de una pluma. Un sacerdote la frota con carbón y reconoce el nombre del niño al que debe llevarse al alba. Su viaje empieza en Herederos de Sangre.'));
 
-chapter(VIGIL_BOOK, 'memoria', 'drowned_forges', [.32,.56], [], [[.28,.68]],
-  { ...page('El vado de las voces', 'inc-bridge', 'Hay dos bultos en el agua. Una bolsa de soldadas y un escriba que ya no puede gritar.'),
+// The crossing happens before Arrizon opens the book. Each voice belongs to the expedition.
+const arrivals: Record<HeroId, string> = {
+  kael: 'Soy Kael, el último centinela de la Orden del Umbral. Bajé de la torre de poniente al ver apagarse los dos fuegos. El carro de los relevos ha vuelto solo. Este escudo era de quien lo conducía.',
+  sylra: 'Me llamo Sylra. Vengo de los bosques de Velmorra siguiendo las huellas de seis familias. Aquí se juntan en una sola fila. Hasta los niños pisan a la vez. Mirad dónde termina el rastro.',
+  eldric: 'Eldric. Me echaron del archivo por leer las piedras quemadas. En la calzada aún queda calor. Alguien ha escrito «seguidme» con fuego, una vez por cada paso hasta el río.',
+  maelis: 'Soy Maelis. He venido desde el hospicio del Alba. Anoche seis camas se vaciaron a la vez. He traído la Reliquia Solar y seis mantas. Ayudadme a traer de vuelta a quienes las necesitan.',
+};
+VIGIL_BOOK.prologue = 'llegada';
+VIGIL_BOOK.scenes.llegada = {
+  ...page('Antes de ser compañía', 'inc-crossroads',
+    'Al oeste de Saradyn, cuatro caminos se juntan ante la barrera del cruce. Al otro lado de los pinos, las almenaras del Paso del Cuervo llevan dos noches apagadas.',
+    'Llegáis por separado. Un carro sin conductor baja dando tumbos hacia la barrera. Entre todos conseguís sujetar a los caballos. Del asiento cae una campanilla de enfermería.'),
+  layout: 'panorama', ambience: 'forest', next: [{ to: 'llegada_' + HERO_IDS[0] }],
+};
+HERO_IDS.forEach((who, i) => {
+  const following = HERO_IDS[i + 1];
+  VIGIL_BOOK.scenes['llegada_' + who] = {
+    title: VIGIL_BOOK.characters[who].name, kicker: 'En la barrera del cruce', layout: 'dialogue',
+    art: VIGIL_BOOK.characters[who].art, ambience: 'forest',
+    beats: [{ who, text: arrivals[who] }], effects: [{ type: 'meet', who }],
+    next: following ? [{ to: 'llegada_' + following }] : [{ to: 'pacto' }],
+  };
+});
+VIGIL_BOOK.scenes.pacto = page('El primer acuerdo', 'inc-path',
+  'El portero se niega a levantar la barrera. «La última vez que abrí, mi hija se marchó descalza detrás de los demás». De vuestro carro cuelga una zapatilla. El hombre la reconoce.',
+  'Le prometéis que volveréis a buscar la otra. El portero entrega la llave. Acordáis reuniros a la vuelta en la posada que queda junto a la barrera. Por primera vez cruzáis juntos.');
+
+chapter(VIGIL_BOOK, 'paso', 'raven_pass', [.26,.35], [], [[.28,.6],[.26,.46]],
+  page('La entrada de poniente', 'forest', 'La llave gira y la barrera se alza. Entráis a pie por la linde del bosque, con el carro a resguardo en el cruce.',
+    'Desde los pinos negros veis el puente sobre la garganta. En la aldea de la otra orilla, una niña descalza sacude una campanilla. El estruendo del agua se traga el sonido.'),
+  page('El Paso del Cuervo', 'inc-bridge', 'Bajad al río, cruzad hasta la aldea y encended las dos almenaras para guiar el regreso. En el fortín, Morvane mantiene a los desaparecidos bajo su voz.'),
+  page('La otra zapatilla', 'inc-pilgrims', 'Cuando se rompe el canto, la niña os conduce por la senda de los carboneros. En el cruce su padre la recibe con una zapatilla en cada mano.',
+    'En la posada os espera un anciano. «La última vez que oí ese canto, ardía el bosque de Yitharn». Saca una pluma blanca.'));
+VIGIL_BOOK.scenes.paso_lost = page('El sendero de los carboneros', 'inc-deadcamp',
+  'Morvane conserva el fortín. Durante la retirada oís la campanilla. La hija del portero se ha escondido bajo el puente. Os enseña una senda entre los pinos y volvéis con ella al cruce.',
+  'Lleváis a la posada los nombres de quienes faltan. Un anciano lee la lista dos veces. «También se los llevaron así en Yitharn». Saca una pluma blanca.');
+for (const scene of ['paso_won', 'paso_lost']) VIGIL_BOOK.scenes[scene].next = [{ to: 'vigilia' }];
+// Readers who already passed Yitharn keep their place in the old edition.
+VIGIL_BOOK.places.find(p => p.id === 'paso')!.requires = [{ not: { of: ['memoria'] } }];
+
+chapter(VIGIL_BOOK, 'memoria', 'drowned_forges', [.32,.56], ['paso'], [[.28,.68]],
+  { ...page('El vado de las voces', 'inc-bridge', 'Al tocar la tinta, la mesa se hunde bajo vuestras manos. El agua os llega a la cintura. Estáis en el recuerdo de Yitharn. Una bolsa de soldadas y un escriba que ya no puede gritar se alejan por la corriente.'),
     choices: [
       { id: 'scribe', label: 'Tender la pértiga al escriba', effects: [{ type: 'flag', id: 'scribe' }, { type: 'xp', n: 1 }], outcome: [{ text: 'Tose agua y recita de memoria la contraseña de la torre.' }] },
       { id: 'pay', label: 'Recobrar la paga de las viudas', effects: [{ type: 'gold', n: 75 }], outcome: [{ text: 'Pagáis a las familias. Quedan setenta y cinco monedas para el camino.' }] },
     ] },
-  page('Las ciénagas de Yitharn', 'forges', 'Merick Farrow manda a los magos de Kastellion por el fango. Al norte, su hermano Alric intenta la subida por cuarta vez. Mantened la distracción en las forjas hasta que pase la infantería.'),
+  page('Las ciénagas de Yitharn', 'forges', 'Merick Farrow manda a los magos de Kastellion por el fango. Al norte, su hermano Alric intenta la subida por cuarta vez. Seguid el canal hasta la compuerta rota. Por ahí podéis entrar en las forjas y cubrir a la infantería mientras cruza la ciénaga.'),
   page('Una astilla de abedul', 'prologue-ember', 'Merick incendió el bosque para despejar la ladera. Varios magos murieron al imitarlo. Entre los restos halláis una astilla helada por un extremo y carbonizada por el otro.',
     'De niño alternaba hielo y fuego mientras Alric vencía a Boonsworth con una espada de madera. Mucho antes, las voces que atormentaban a Merick solo callaban cuando dormía junto a la cuna de su hermano.'));
 
@@ -83,27 +124,32 @@ export const BLOOD_BOOK = volume('sangre', 'Acto I · Herederos de Sangre',
   page('Una firma pendiente', 'ending-heroes', 'El niño firma con el nombre de su madre. La cera se abre por fin. Dentro del testamento hay un mapa de la capital y una orden de arresto firmada mañana por Sir Alric. El camino a la capital queda para el libro de conclusión.'),
   page('La tinta robada', 'ending-hollow', 'Eliza se lleva el sello y deja al niño con vida. Helena descubre por qué al intentar escribir su nombre. Cada letra aparece también en la palma de la vampira. La persecución continuará en el libro de conclusión.'));
 
-chapter(BLOOD_BOOK, 'restos', 'cart_road', [.1,.84], [], [[.18,.79]],
-  page('La cuesta del molino', 'inc-ambush', 'Un carro cae al río. En el pescante vacío hay marcas de dientes.'),
-  page('De entre los restos', 'forest', 'La caravana se parte en dos. Escoltad el carro hasta el árbol hueco. En el fondo del arcón, bajo una capa de sal, viaja el único retrato de Ketyana.'),
-  page('El muchacho de la llama', 'inc-find', 'El chico seca el retrato con fuego azul. «Ella cantaba fatal», dice. El sacerdote recoge del barro un broche que hace de llave. Lleva grabados un cuervo y dos islas.'));
+BLOOD_BOOK.scenes.sangre.next = [{ to: 'caravana' }];
+BLOOD_BOOK.scenes.caravana = page('El puente de los carros', 'inc-bridge',
+  'Al amanecer os reunís en la barrera de poniente. Sois la compañía que regresó del Paso del Cuervo con la hija del portero. Ahora ha desaparecido la escolta de Helena. Su último relevo debía esperar en Rellegar.',
+  '«¿También oís a mi madre?», pregunta el niño. Al otro lado del puente una voz lo llama por su nombre. El sacerdote os confiesa que su madre está muerta. Dejáis los carros en el cruce y os adelantáis con ellos dos.');
 
-chapter(BLOOD_BOOK, 'rellegar', 'rellegar_rest', [.44,.365], ['restos'], [[.28,.6],[.3,.46]],
-  { ...page('La senda del cuervo', 'inc-path', 'Las brasas del campamento están calientes. Todos los durmientes respiran al compás.'),
+chapter(BLOOD_BOOK, 'rellegar', 'rellegar_rest', [.44,.365], [], [[.28,.6],[.3,.46]],
+  { ...page('La senda del cuervo', 'inc-path', 'Cruzáis el puente de madera hasta la primera isleta. Pasáis junto a un carro con el eje roto y os detenéis al sur de la hoguera. La escolta duerme. Todos respiran al compás.'),
     choices: [
       { id: 'bell', label: 'Tocar la campana de Helena', effects: [{ type: 'flag', id: 'bell' }, { type: 'wound', hero: 'random', n: 1 }], outcome: [{ text: 'Una flecha roza al campanero. Los cautivos despiertan y señalan una barca bajo el puente.' }] },
       { id: 'quiet', label: 'Pasar entre los carros', effects: [{ type: 'gold', n: 50 }], outcome: [{ text: 'Encontráis la caja de la escolta. El sueño continúa.' }] },
     ] },
   page('El reposo de Rellegar', 'camp', 'Seguid las dos calzadas entre las charcas. Encended las señales del viejo campamento y expulsad a Morvane del recinto amurallado antes de que la manada llegue al carro.'),
-  page('Los nombres de los dormidos', 'inc-pilgrims', 'El sacerdote lee el registro de los viajeros. Una voz contesta a cada nombre, siempre desde la misma garganta. El niño rompe la lista por la mitad. Por primera vez oís llorar a dos personas distintas.'));
+  page('Los nombres de los dormidos', 'inc-pilgrims', 'El sacerdote lee el registro de los viajeros. Una voz contesta a cada nombre, siempre desde la misma garganta. El niño rompe la lista por la mitad. Por primera vez oís llorar a dos personas distintas. Un barquero señala la segunda isleta. «Buscad al acólito en el embarcadero. Él sabe callar esa voz».'));
 
-chapter(BLOOD_BOOK, 'acolito', 'saradyn_isle', [.75,.41], ['restos'], [[.32,.72],[.53,.69],[.66,.68],[.74,.56]],
-  page('La escalera del agua', 'inc-bridge', 'El puente termina en el aire. Bajo él, un arroyo cae hacia las nubes.'),
-  page('El acólito de Saradyn', 'sanctum', 'El acólito escondió las dos mitades de su plegaria a ambos lados del remanso. Activad los sellos, bajad la escalera y detened a Ilvar en la entrada de la cripta.'),
+chapter(BLOOD_BOOK, 'acolito', 'saradyn_isle', [.75,.41], ['rellegar'], [[.32,.72],[.53,.69],[.66,.68],[.74,.56]],
+  page('La escalera del agua', 'inc-bridge', 'Seguís la orilla hasta la pasarela de los pescadores. Al pisar el embarcadero de la segunda isleta veis que el arroyo cae hacia las nubes.'),
+  page('El acólito de Saradyn', 'sanctum', 'Desde el embarcadero sur, cruzad las piedras del vado hacia el norte. Las dos mitades de la plegaria aguardan a ambos lados del remanso. Activad los sellos, bajad la escalera y detened a Ilvar en la entrada de la cripta.'),
   page('Lo que aprende un hijo', 'prologue-ember', 'El acólito entrega al chico la plegaria. La lee al revés, como le enseñó la mujer de la posada. Por un instante la voz de Eliza deja de sonar en su cabeza. «Otra vez», pide. «Quiero saber cómo suena la mía».'));
 BLOOD_BOOK.routes.push({ id: 'boat', to: 'acolito', name: 'La barca de los cautivos', rumour: 'El barquero os debe un favor.', when: [{ flag: 'bell' }], path: [[.39,.8],[.62,.55]], stops: [] });
 
-chapter(BLOOD_BOOK, 'kethiri', 'ingot_galleries', [.44,.64], ['rellegar','acolito'], [[.31,.71]],
+chapter(BLOOD_BOOK, 'restos', 'cart_road', [.1,.84], ['rellegar','acolito'], [[.18,.79]],
+  page('La cuesta del molino', 'inc-ambush', 'De vuelta al cruce, el sacerdote pone la caravana en marcha hacia Kethiri. En la primera curva de la cuesta del molino un carro cae al río. En el pescante vacío hay marcas de dientes.'),
+  page('De entre los restos', 'forest', 'La caravana se parte en dos. Escoltad el carro hasta el árbol hueco. En el fondo del arcón, bajo una capa de sal, viaja el único retrato de Ketyana.'),
+  page('El muchacho de la llama', 'inc-find', 'El chico seca el retrato con fuego azul. «Ella cantaba fatal», dice. Al secarse la sal aparece el sello de los Cathori. Bajo el retrato hay un plano de las galerías de Kethiri.'));
+
+chapter(BLOOD_BOOK, 'kethiri', 'ingot_galleries', [.44,.64], ['restos','rellegar','acolito'], [[.31,.71]],
   page('La sangre hablará', 'inc-ruins', 'Una gota de sangre del niño corre hacia el norte por una losa inclinada al sur.'),
   page('Ruinas de Kethiri', 'mines', 'Bajo la ciudad hay una veta de metal vivo. La usaron para fabricar el sello de los Cathori. Acompañad al guía por las galerías y cerrad el paso a quienes siguen el rastro.'),
   page('Los dos mandatos', 'vault', 'Una inscripción ordena proteger al heredero. La otra exige obedecer al portador del sello. Eliza necesita que ambas órdenes recaigan sobre la misma persona. Helena propone separar al portador del niño.'));
