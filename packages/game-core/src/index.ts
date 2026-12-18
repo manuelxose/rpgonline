@@ -11,6 +11,7 @@ export * from './redact';
 export * from './bot';
 export * from './campaign';
 export * from './campaign-book';
+export * from './epic';
 export { ASHES_BOOK } from './content/ashes-book';
 export * from './narration';
 export { ASHES_NARRATION } from './content/ashes-narration';

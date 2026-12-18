@@ -1,6 +1,7 @@
 // Headless balance/playthrough simulation: the bot plays under the normal rules.
-// Usage: pnpm simulate [games=50] [mapId|campaign]   (no second argument: every dungeon at level 1, then the campaign)
+// Usage: pnpm simulate [games=50] [mapId|campaign|classes|epic]   (no second argument: every dungeon at level 1, then the campaign)
 import { createGame } from '../engine';
+import { createEpicGame } from '../epic';
 import { autoplay } from '../bot';
 import { HERO_IDS } from '../content/units';
 import { MAPS } from '../map';
@@ -37,6 +38,19 @@ if (only === 'classes') {
       rounds += res.state.round;
     }
     console.log(JSON.stringify({ classes: HERO_IDS.map((h) => classesOf(h)[set].id).join('+'), mapId, games, winRate: wins / games, avgRounds: +(rounds / games).toFixed(1) }));
+  }
+}
+
+if (only === 'epic') {
+  // epic play (REGLAMENTO §21): advanced and expert parties and Hollow on every dungeon
+  for (const level of ['advanced', 'expert'] as const) for (const mapId of Object.keys(MAPS)) {
+    let wins = 0, rounds = 0;
+    for (let seed = 1; seed <= games; seed++) {
+      const res = autoplay(createEpicGame(level, { seed, owners, mapId }), { maxCommands: 4000 });
+      if (res.state.phase === 'victory') wins++;
+      rounds += res.state.round;
+    }
+    console.log(JSON.stringify({ level, mapId, games, winRate: wins / games, avgRounds: +(rounds / games).toFixed(1) }));
   }
 }
 

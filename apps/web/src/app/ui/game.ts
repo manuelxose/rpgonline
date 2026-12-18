@@ -857,7 +857,7 @@ export class GameComponent {
   }
   playAgain() {
     // a finished campaign starts a new campaign; a single dungeon starts the crypt again
-    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(!!this.campaign(), undefined, this.campaign() ? undefined : this.view()?.mapId); }
+    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(!!this.campaign(), undefined, this.campaign() ? undefined : this.view()?.mapId, this.view()?.epic); }
     else this.session.lobbyAction({ action: 'restart' });
   }
   private rebuildForNewGame() {

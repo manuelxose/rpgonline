@@ -168,6 +168,8 @@ export interface GameState {
   aiTrace: string[];
   /** Present only in campaign games. */
   campaign?: CampaignState;
+  /** Quick games at an epic level (REGLAMENTO §21), so a restart keeps it. */
+  epic?: 'advanced' | 'expert';
 }
 
 // ---------------------------------------------------------------- commands

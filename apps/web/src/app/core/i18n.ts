@@ -9,6 +9,8 @@ import { contentText, renderMsg, type Lang, type Msg } from '@aoth/game-core';
 export const ES = {
   title: 'Ashes of the Hollow',
   pickMap: 'Elegir mazmorra', soloMap: 'Partida individual con los cuatro héroes de nivel 1.',
+  epicLevel: 'Juego épico', epic_basic: 'Básico', epic_advanced: 'Avanzado', epic_expert: 'Experto',
+  epicHint_basic: 'Héroes recién llegados y el mazo básico del Hueco.', epicHint_advanced: 'Clase, 3 XP en cartas y 150 de oro por héroe. El Hueco, 4 XP en Presagios.', epicHint_expert: 'Clase, 6 XP y 250 de oro por héroe, también del mercado del Acto II. El Hueco, 8 XP y valores de Acto II.',
   saveNotice: 'Al entrar se sustituirá la partida local guardada.',
   common: 'Común', uncommon: 'Poco común', rare: 'Raro', relic: 'Reliquia',
   gearChange: 'Al equipar', equalGear: 'Sin cambios en los atributos',
@@ -270,6 +272,8 @@ export type I18nKey = keyof typeof ES;
 const EN: Record<I18nKey, string> = {
   title: 'Ashes of the Hollow',
   pickMap: 'Choose dungeon', soloMap: 'Solo adventure with all four heroes at level 1.',
+  epicLevel: 'Epic play', epic_basic: 'Basic', epic_advanced: 'Advanced', epic_expert: 'Expert',
+  epicHint_basic: 'Fresh heroes and the Hollow\'s basic deck.', epicHint_advanced: 'A class, 3 XP of cards and 150 gold per hero. The Hollow gets 4 XP of omens.', epicHint_expert: 'A class, 6 XP and 250 gold per hero, Act II market included. The Hollow gets 8 XP and Act II values.',
   saveNotice: 'Entering will replace the local save.',
   common: 'Common', uncommon: 'Uncommon', rare: 'Rare', relic: 'Relic',
   gearChange: 'On equip', equalGear: 'No stat changes',

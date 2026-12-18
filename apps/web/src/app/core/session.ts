@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Client, type Room } from '@colyseus/sdk';
 import {
-  advanceCampaign, applyCommand, autoplay, canAdvanceCampaign, createGame, isCampaignComplete, redactEvents, redactState,
+  advanceCampaign, applyCommand, autoplay, canAdvanceCampaign, createEpicGame, isCampaignComplete, type EpicLevel, redactEvents, redactState,
   retryDungeon, startCampaign, restoreClassGear, migrateState, DRAFT_MAP_ID, HERO_IDS, ROOM_NAME, DEFAULT_SERVER_PORT,
   type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type UpdateMessage, type WelcomeMessage,
 } from '@aoth/game-core';
@@ -85,8 +85,8 @@ export class SessionService {
   }
 
   // ------------------------------------------------------------------ local mode
-  startLocal(campaign = false, seed = newSeed(), mapId?: string) {
-    this.playLocal(campaign ? startCampaign({ seed, owners: LOCAL_OWNERS }) : createGame({ seed, owners: LOCAL_OWNERS, mapId }));
+  startLocal(campaign = false, seed = newSeed(), mapId?: string, epic: EpicLevel = 'basic') {
+    this.playLocal(campaign ? startCampaign({ seed, owners: LOCAL_OWNERS }) : createEpicGame(epic, { seed, owners: LOCAL_OWNERS, mapId }));
   }
 
   /** Puts a prepared game on the table (campaign-book missions bring their own party). */
