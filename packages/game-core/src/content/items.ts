@@ -22,6 +22,8 @@ export interface ItemDef {
   price?: number;
   /** Illustration of another card or item, for gear without a painting of its own. */
   art?: string;
+  /** The heroes' face of a relic (REGLAMENTO §20.5): never bought or sold. */
+  relic?: boolean;
 }
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -44,7 +46,7 @@ export const ITEMS: Record<string, ItemDef> = {
   arcane_ring: { id: 'arcane_ring', rarity: 'rare', name: 'Anillo arcano', description: '+1 dado carmesí en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1 }, gold: 75, market: 1, price: 200 },
   ward_charm: { id: 'ward_charm', rarity: 'uncommon', name: 'Amuleto de guarda', description: '+2 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2 }, gold: 50, market: 1, price: 125, art: 'sacred_amulet' },
   prayer_beads: { id: 'prayer_beads', rarity: 'uncommon', name: 'Cuentas de oración', description: '+1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { healBonus: 1 }, gold: 50, market: 1, price: 125, art: 'purification' },
-  sacred_amulet: { id: 'sacred_amulet', rarity: 'relic', name: 'Amuleto sagrado', description: '+2 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2, healBonus: 1 }, gold: 100, market: 2, price: 250 },
+  sacred_amulet: { id: 'sacred_amulet', rarity: 'rare', name: 'Amuleto sagrado', description: '+2 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2, healBonus: 1 }, gold: 100, market: 2, price: 250 },
   greater_potion: { id: 'greater_potion', rarity: 'uncommon', name: 'Poción mayor', description: 'Restaura 8 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 8 }, gold: 50, market: 2, price: 100, art: 'healing_potion' },
   clean_elixir: { id: 'clean_elixir', rarity: 'uncommon', name: 'Elixir limpio', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 3.', kind: 'consumable', use: { heal: 3, cleanse: true }, gold: 50, market: 2, price: 100, art: 'antidote' },
   runed_blade: { id: 'runed_blade', rarity: 'rare', name: 'Hoja rúnica', description: '+2 dados carmesí en ataques cuerpo a cuerpo.', kind: 'equipment', slot: 'weapon', mods: { meleeDice: 2 }, gold: 100, market: 2, price: 350, art: 'iron_sword' },
@@ -52,6 +54,19 @@ export const ITEMS: Record<string, ItemDef> = {
   longshot_bow: { id: 'longshot_bow', rarity: 'rare', name: 'Arco de largo tiro', description: '+1 dado ámbar y +3 de alcance en ataques a distancia.', kind: 'equipment', slot: 'weapon', mods: { rangedDice: 1, range: 3 }, gold: 100, market: 2, price: 300, art: 'enchanted_bow' },
   ember_crown: { id: 'ember_crown', rarity: 'rare', name: 'Diadema de brasas', description: '+2 dados carmesí en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 2 }, gold: 100, market: 2, price: 350, art: 'arcane_ring' },
   vital_band: { id: 'vital_band', rarity: 'rare', name: 'Brazal vital', description: '+4 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 4 }, gold: 100, market: 2, price: 300, art: 'sacred_amulet' },
+  // ---------------- relics, heroes' face (the Hollow's face is in relics.ts)
+  last_flame_hammer: { id: 'last_flame_hammer', rarity: 'relic', relic: true, name: 'Martillo de la Última Llama', description: 'Reliquia. +1 dado carmesí cuerpo a cuerpo y +2 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { meleeDice: 1, maxHp: 2 }, art: 'sacred_strike' },
+  anvil_chain: { id: 'anvil_chain', rarity: 'relic', relic: true, name: 'Cadena del Yunque', description: 'Reliquia. +1 dado de defensa de ceniza.', kind: 'equipment', slot: 'trinket', mods: { defenseDice: 1 }, art: 'shield_bash' },
+  choir_lamp: { id: 'choir_lamp', rarity: 'relic', relic: true, name: 'Lámpara del Coro', description: 'Reliquia. +1 a tus curaciones y +1 dado carmesí en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { healBonus: 1, magicDice: 1 }, art: 'healing_light' },
+  seradyn_veil: { id: 'seradyn_veil', rarity: 'relic', relic: true, name: 'Velo de Seradyn', description: 'Reliquia. +1 dado de defensa de ceniza y +1 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { defenseDice: 1, maxHp: 1 }, art: 'divine_shield' },
+  first_ember: { id: 'first_ember', rarity: 'relic', relic: true, name: 'Ascua Primera', description: 'Reliquia. +1 dado a todos tus ataques.', kind: 'equipment', slot: 'trinket', mods: { meleeDice: 1, rangedDice: 1, magicDice: 1 }, art: 'second_dawn' },
+  pocket_anvil: { id: 'pocket_anvil', rarity: 'relic', relic: true, name: 'Yunque de Bolsillo', description: 'Reliquia. +1 dado de defensa de ceniza y +2 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { defenseDice: 1, maxHp: 2 }, art: 'reinforced_shield' },
+  slag_heart: { id: 'slag_heart', rarity: 'relic', relic: true, name: 'Corazón de Escoria', description: 'Reliquia. +4 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 4 }, art: 'fireball' },
+  veiled_mirror: { id: 'veiled_mirror', rarity: 'relic', relic: true, name: 'Espejo Velado', description: 'Reliquia. +1 dado carmesí y +1 de alcance en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1, range: 1 }, art: 'teleport' },
+  watcher_eye: { id: 'watcher_eye', rarity: 'relic', relic: true, name: 'Ojo de la Vigía', description: 'Reliquia. +1 dado ámbar y +2 de alcance en ataques a distancia.', kind: 'equipment', slot: 'trinket', mods: { rangedDice: 1, range: 2 }, art: 'detect_trap' },
+  ash_quill: { id: 'ash_quill', rarity: 'relic', relic: true, name: 'Pluma de Ceniza', description: 'Reliquia. +2 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { healBonus: 2 }, art: 'purification' },
+  white_ash_seed: { id: 'white_ash_seed', rarity: 'relic', relic: true, name: 'Semilla de Fresno Blanco', description: 'Reliquia. +3 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 3, healBonus: 1 }, art: 'sacred_amulet' },
+  morvane_sickle: { id: 'morvane_sickle', rarity: 'relic', relic: true, name: 'Hoz de Morvane', description: 'Reliquia. +2 dados carmesí cuerpo a cuerpo.', kind: 'equipment', slot: 'trinket', mods: { meleeDice: 2 }, art: 'sword_strike' },
 };
 
 /** Market deck of an act (REGLAMENTO §20.4.5). */

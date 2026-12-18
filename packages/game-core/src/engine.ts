@@ -44,6 +44,10 @@ export interface NewGameOptions {
   campaign?: CampaignState;
   /** Heroes in the party; default all four. Monster groups are sized by this count (§15). */
   heroes?: readonly HeroId[];
+  /** Campaign: omens the Hollow bought, shuffled into its deck (§16). */
+  omens?: readonly string[];
+  /** Campaign: relics of the Hollow, handed to the heralds in order, one each (REGLAMENTO §20.5). */
+  relics?: readonly string[];
   /** 'camp' opens the dungeon with the level-up choice; default 'heroes'. */
   phase?: Phase;
 }
@@ -57,7 +61,7 @@ export function createGame(opts: NewGameOptions): GameState {
     flags: {}, telegraphs: [], stats: {}, enemiesKilled: 0, log: [], aiTrace: [],
   };
   if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit };
-  s.hollow = setupHollow(s, (opts.heroes ?? HERO_IDS).length);
+  s.hollow = setupHollow(s, (opts.heroes ?? HERO_IDS).length, opts.omens);
   const party = opts.heroes ?? HERO_IDS;
   party.forEach((id, i) => {
     const sp = map.def.heroSpawns[i];
@@ -82,6 +86,7 @@ export function createGame(opts: NewGameOptions): GameState {
   const kept = new Map<string, number[]>();
   map.def.enemies.forEach((e, i) => kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
   const large: Unit[] = [];
+  const relics = [...(opts.relics ?? [])];
   for (const [defId, idx] of kept) {
     const { commons, captains } = groupSize(defId, party.length);
     const take = idx.slice(0, commons + captains);
@@ -93,6 +98,7 @@ export function createGame(opts: NewGameOptions): GameState {
       if (k >= take.length - lead) u.captain = true;
       const perHero = UNIT_DEFS[e.defId]!.hpPerHero;
       if (perHero) u.bonusHp = perHero * party.length;
+      if (perHero && relics.length) u.relic = relics.shift();
       u.maxHp = u.hp = maxHpOf(u);
       s.units[id] = u;
       if (UNIT_DEFS[e.defId]!.large) large.push(u);
@@ -1231,6 +1237,7 @@ export function runHollowTurn(ctx: Ctx): void {
   if (s.phase !== 'enemies') return;
   drawOmen(ctx);
   omensAtHollowStart(ctx);
+  if (s.phase !== 'enemies') return; // an omen may have run the clock out
   const lord = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
   if (lord && s.round % 3 === 0) summon(ctx, lord, 1);
 

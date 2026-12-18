@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, destinations, missionReport, placeOf,
-  restoreBook, routesTo, sceneOf, startBook,
+  ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, destinations, missionReport, placeOf,
+  restoreBook, routesTo, sceneOf, startBook, createGame, OMENS,
   type BookProgress, type CampaignBook, type Condition, type Consequence, type MissionReport, type Scene, type Victor,
 } from './index';
 
@@ -312,18 +312,18 @@ describe('gold and market (REGLAMENTO §20.4)', () => {
 
   it('loot found turns into gold, used or not, and leaves the packs', () => {
     const p = atShop(['iron_sword', 'healing_potion']);
-    expect(p.purse.gold).toBe(75);
+    expect(p.purse.gold).toBe(75 + 100); // and the Crypt's prize: 25 per hero
     expect(p.party.sylra.inventory).not.toContain('iron_sword');
   });
 
   it('lays out one card per hero plus one from the act I deck; buying spends the common purse', () => {
     let p = atShop(['iron_sword', 'healing_potion', 'enchanted_bow', 'arcane_ring', 'reinforced_shield']);
-    expect(p.purse.gold).toBe(275);
+    expect(p.purse.gold).toBe(375);
     expect(p.market!.shown).toHaveLength(5);
     expect(p.market!.shown.every((i) => ITEMS[i].market === 1)).toBe(true);
-    const cheap = p.market!.shown.find((i) => ITEMS[i].price! <= 275)!;
+    const cheap = p.market!.shown.find((i) => ITEMS[i].price! <= 375)!;
     p = bookStep(book, p, { type: 'buy', item: cheap, hero: 'kael' });
-    expect([p.purse.gold, p.party.kael.inventory.includes(cheap), p.market!.shown.includes(cheap)]).toEqual([275 - ITEMS[cheap].price!, true, false]);
+    expect([p.purse.gold, p.party.kael.inventory.includes(cheap), p.market!.shown.includes(cheap)]).toEqual([375 - ITEMS[cheap].price!, true, false]);
     expect(() => bookStep(book, p, { type: 'buy', item: cheap, hero: 'kael' })).toThrow(/puesto/);
     const dear = p.market!.shown.find((i) => ITEMS[i].price! > p.purse.gold);
     if (dear) expect(() => bookStep(book, p, { type: 'buy', item: dear, hero: 'kael' })).toThrow(/oro/);
@@ -336,9 +336,55 @@ describe('gold and market (REGLAMENTO §20.4)', () => {
     expect(p.party.kael.equipment.trinket).toBe('ward_charm');
     p = bookStep(book, p, { type: 'sell', hero: 'kael', item: 'ward_charm' }); // 125 → 50
     p = bookStep(book, p, { type: 'sell', hero: 'kael', item: 'guard_shield' });
-    expect(p.purse.gold).toBe(75);
+    expect(p.purse.gold).toBe(175);
     expect(p.party.kael.equipment).toEqual({ weapon: 'guard_blade' });
     expect(p.market!.deck).toContain('ward_charm');
     expect(() => bookStep(book, p, { type: 'give', from: 'kael', to: 'sylra', item: 'guard_blade' })).toThrow();
+  });
+});
+
+describe("the Hollow's purchases (REGLAMENTO §16)", () => {
+  it('saves for the best card it may buy, then varies its types; level 2 and 3 need cards of their type', () => {
+    const p = startBook(book, 1);
+    p.xp.hollow = 1;
+    hollowShops(p);
+    expect(p.hollow!.omens).toEqual([]); // a level-2 universal card is open: it saves for it
+    p.xp.hollow = 5;
+    hollowShops(p);
+    expect(p.hollow!.omens).toEqual(['hour_of_ash', 'bone_storm', 'cinder_pit', 'weariness']);
+    p.xp.hollow = 3;
+    hollowShops(p);
+    expect(p.hollow!.omens.slice(4)).toEqual(['ashen_gale', 'grave_tide']); // two level-1 host cards open the level-2 one
+    p.xp.hollow = 2;
+    hollowShops(p);
+    expect(p.hollow!.omens).toHaveLength(6); // three host cards open the level-3 one: it saves for it
+    p.xp.hollow = 3;
+    hollowShops(p);
+    expect(p.hollow!.omens.slice(6)).toEqual(['iron_bones']);
+  });
+});
+
+describe('mission rewards and relics (REGLAMENTO §20.5)', () => {
+  const afterCrypt = () => play(enlist(toMap(startBook(built, 7), built), built), 'crypt', 'heroes');
+
+  it("the winner's prize: the heroes' relic goes to a pack and is never sold; the Hollow keeps its face for a herald", () => {
+    const won = play(afterCrypt(), 'i1', 'heroes');
+    const holder = Object.values(won.party).find((h) => h.inventory.includes('last_flame_hammer'))!;
+    expect(holder).toBeDefined();
+    expect(ITEMS.last_flame_hammer.relic).toBe(true);
+    const lost = play(afterCrypt(), 'i1', 'hollow');
+    expect(lost.hollow!.relics).toEqual(['anvil_chain']);
+    const forest = play(afterCrypt(), 'i3', 'hollow');
+    expect(forest.xp.hollow).toBe(3 - (forest.hollow!.omens.reduce((n, id) => n + OMENS[id]!.level!, 0))); // 1 + 1 + the prize, minus what it bought
+  });
+
+  it('a relic cannot be sold, and the herald carrying one is tougher', () => {
+    const p = { ...afterCrypt(), phase: 'shop' as const };
+    p.party.kael.inventory.push('slag_heart');
+    expect(() => bookStep(book, p, { type: 'sell', hero: 'kael', item: 'slag_heart' })).toThrow(/reliquias/);
+    const plain = createGame({ seed: 3, owners, mapId: 'drowned_forges' });
+    const carried = createGame({ seed: 3, owners, mapId: 'drowned_forges', relics: ['slag_heart'] });
+    const herald = Object.values(carried.units).find((u) => u.relic)!;
+    expect(herald.maxHp - plain.units[herald.id]!.maxHp).toBe(6);
   });
 });

@@ -1,5 +1,6 @@
 import type { DieType, GameState, StatusEffect, StatusId, Unit } from './types';
 import { UNIT_DEFS, type Attribute, type UnitDef } from './content/units';
+import { RELICS } from './content/relics';
 import { ITEMS } from './content/items';
 import { ABILITIES, type AbilityDef } from './content/abilities';
 import { CLASSES } from './content/classes';
@@ -25,7 +26,10 @@ export const isBoss = (u: Unit): boolean => !!unitDef(u).boss;
 /** Max HP gained per campaign level above 1. */
 export const LEVEL_HP = 2;
 
-export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + (u.bonusHp ?? 0) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
+/** The Hollow's face of the relic a herald carries (REGLAMENTO §20.5). */
+const relicOf = (u: Unit) => (u.relic ? RELICS[u.relic]?.hollow : undefined);
+
+export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + (u.bonusHp ?? 0) + (relicOf(u)?.maxHp ?? 0) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
 
 /** Most figures a monster group may have on the board with this many heroes (§15); Infinity for ungrouped monsters. */
 export function groupSize(defId: string, heroCount: number): { commons: number; captains: number } {
@@ -71,7 +75,7 @@ export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).a
 export const isAttack = (a: AbilityDef): boolean => a.style !== 'support' && !!a.dice?.length;
 export function healBonusOf(u: Unit): number { return equipmentMods(u).healBonus; }
 export function movementOf(u: Unit, state?: GameState): number {
-  let m = unitDef(u).movement + (u.surge ?? 0);
+  let m = unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
   return m;
 }
@@ -85,7 +89,8 @@ export function defenseDiceOf(u: Unit): DieType[] {
   const own = [...unitDef(u).defense];
   // a captain's first die is one step stronger; obsidian cannot rise, so it gains an ash die instead
   if (u.captain) { if (STRONGER[own[0]]) own[0] = STRONGER[own[0]]; else own.push('ash'); }
-  return [...own, ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
+  const relic = relicOf(u)?.defense;
+  return [...own, ...(relic ? [relic] : []), ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
 }
 
 export function abilityRange(u: Unit, a: AbilityDef): number {
@@ -102,6 +107,8 @@ export function attackDiceOf(u: Unit, a: AbilityDef, state?: GameState): DieType
   const extra = a.style === 'melee' ? m.meleeDice : a.style === 'ranged' ? m.rangedDice : a.style === 'magic' ? m.magicDice : 0;
   for (let i = 0; i < extra; i++) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
   if (hasStatus(u, 'blessed')) dice.push('crimson');
+  const relic = relicOf(u)?.dice;
+  if (relic) dice.push(relic);
   if (isBoss(u) && state?.flags['bossEnraged']) dice.push('crimson');
   if (hasStatus(u, 'weakened') && dice.length) dice.pop();
   return ['ivory', ...dice];

@@ -59,6 +59,8 @@ export interface Unit {
   captain?: boolean;
   /** Heralds: health added for the party size (§17). */
   bonusHp?: number;
+  /** Heralds: relic of the Hollow carried this mission (REGLAMENTO §20.5). */
+  relic?: string;
   /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
   tail?: Cell;
   /** Speed lent by an omen for this activation only. */

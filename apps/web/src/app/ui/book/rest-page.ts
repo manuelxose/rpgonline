@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { ABILITIES, CLASSES, ITEMS, bookHealth, bookLessons, illustrationOf, resaleOf } from '@aoth/game-core';
+import { ABILITIES, CLASSES, ITEMS, OMENS, RELICS, bookHealth, bookLessons, illustrationOf, resaleOf } from '@aoth/game-core';
 import { BOOK } from '../../core/campaign';
 import { Desk, art, artSet, type View } from './desk';
 
@@ -69,11 +69,15 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
       }
     </section>
 
+    @if (camp()) {
+      <p class="note hollow" data-testid="hollow">El Hueco guarda {{ view().p.xp?.['hollow'] ?? 0 }} XP@if (hollowOmens().length) {. Presagios ganados: {{ hollowOmens() }}}@if (hollowRelics().length) {. Reliquias de sus heraldos: {{ hollowRelics() }}}.</p>
+    }
+
     <footer>
       @if (held(); as k) {
         <p class="note held">{{ ITEMS[k.item].name }}@if (!k.worn && !ITEMS[k.item].classSkill) {: ¿para quién?}</p>
         @if (ITEMS[k.item].slot) { <button type="button" class="quiet" [attr.data-testid]="'equip-' + k.from" (click)="equip()">{{ k.worn ? 'Quitárselo' : 'Equiparlo' }}</button> }
-        @if (!camp()) { <button type="button" class="quiet" [attr.data-testid]="'sell-' + k.from" (click)="sell()">Venderlo por {{ resaleOf(k.item) }} de oro</button> }
+        @if (!camp() && !ITEMS[k.item].relic) { <button type="button" class="quiet" [attr.data-testid]="'sell-' + k.from" (click)="sell()">Venderlo por {{ resaleOf(k.item) }} de oro</button> }
       } @else if (view().p.purse.gold) { <p class="note">Bolsa común: {{ view().p.purse.gold }} de oro.</p> }
       <span class="grow"></span>
       <button type="button" class="ink" data-testid="book-next" (click)="desk.act({ type: 'next' })">{{ camp() ? 'Apagar el fuego' : 'Volver al mapa' }}</button>
@@ -86,6 +90,8 @@ export class RestPageComponent {
   readonly still = input(false);
   readonly art = art; readonly artSet = artSet; readonly picture = picture;
   readonly ITEMS = ITEMS; readonly ABILITIES = ABILITIES; readonly resaleOf = resaleOf;
+  readonly hollowOmens = computed(() => (this.view().p.hollow?.omens ?? []).map((id) => OMENS[id]?.name ?? id).join(', '));
+  readonly hollowRelics = computed(() => (this.view().p.hollow?.relics ?? []).map((id) => RELICS[id]?.name ?? id).join(', '));
   /** What Garrán lays out this visit: one card per hero plus one (REGLAMENTO §20.4.5). */
   readonly wares = computed(() => (this.view().p.market?.shown ?? []).map((id) => ITEMS[id]!));
   /** Card of the stall being bought. */

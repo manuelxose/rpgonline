@@ -1,6 +1,6 @@
 // Hito 04: the Hollow's clock and the end-of-round defeat (MISIONES §1 and §6).
 import { afterAll, describe, expect, it } from 'vitest';
-import { ABILITIES, applyCommand, attributeTest, BASIC_OMENS, cellsOf, chebyshev, createGame, defenseDiceOf, getMap, hasLineOfSight, HERO_IDS, maxHpOf, redactState, registerMap, summon, unitAt, unregisterMap, validateAbility, walkPath, type GameCommand, type GameState, type MapDef } from './index';
+import { ABILITIES, applyCommand, attributeTest, BASIC_OMENS, CAMPAIGN_OMENS, OMENS, cellsOf, chebyshev, createGame, defenseDiceOf, getMap, hasLineOfSight, HERO_IDS, maxHpOf, redactState, registerMap, summon, unitAt, unregisterMap, validateAbility, walkPath, type GameCommand, type GameState, type MapDef } from './index';
 
 const base = (id: string, clock: MapDef['clock'], enemies: MapDef['enemies']): MapDef => ({
   id, name: id, intro: '',
@@ -180,6 +180,23 @@ describe("the Hollow's omens (§16)", () => {
     expect(s.hollow!.hand).toEqual([]);
     expect(s.hollow!.discard).toEqual(['leaden_limbs']);
     expect(s.log.some((l) => l.msg?.key === 'omenPlayedOn')).toBe(true);
+  });
+
+  it('campaign cards join the deck in place of basic ones of their type: it stays at 15', () => {
+    const s = createGame({ seed: 9, owners, mapId: 'crypt_of_ashes', omens: ['bone_storm', 'weariness', 'dark_tidings'] });
+    const all = [...s.hollow!.hand, ...s.hollow!.deck];
+    expect(all).toHaveLength(15);
+    expect(all).toEqual(expect.arrayContaining(['bone_storm', 'weariness', 'dark_tidings']));
+    expect(all.filter((id) => OMENS[id]!.kind === 'host')).toHaveLength(5);
+    expect(CAMPAIGN_OMENS.every((id) => OMENS[id]!.level! >= 1 && OMENS[id]!.level! <= 3)).toBe(true);
+  });
+
+  it('a campaign card beats a basic one at the same moment, and universal cards push the clock', () => {
+    let s = ok(rig(calm(), ['leaden_limbs', 'weariness']), { type: 'activate', heroId: 'kael' });
+    expect([s.units.kael.fatigue, s.hollow!.hand]).toEqual([3, ['leaden_limbs']]);
+    s = rig(calm(), ['hour_of_ash'], ['grudge']);
+    s = ok(s, { type: 'endRound' });
+    expect(s.clock!.progress).toBe(2); // one for the round, one for the omen
   });
 
   it('a snare after a move asks for a test, and only one omen hits the same moment and hero per round', () => {

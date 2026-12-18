@@ -3,6 +3,7 @@ import { createGame, partyOf } from './engine';
 import { HERO_IDS, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES } from './content/classes';
+import { CAMPAIGN_OMENS, OMENS } from './content/omens';
 import { maxHpOf } from './stats';
 
 /**
@@ -99,6 +100,17 @@ export interface Place {
   lost?: string;
   /** Ends the campaign once resolved. */
   finale?: boolean;
+  /** The winner's prize on top of everyone's 1 XP (MISIONES §6): gold per hero, extra XP or a relic. */
+  reward?: Partial<Record<'heroes' | 'hollow', Reward>>;
+}
+
+export interface Reward {
+  /** Per hero, into the common purse. */
+  gold?: number;
+  /** To each hero, or to the Hollow. */
+  xp?: number;
+  /** Heroes: the relic's item goes to the lightest pack. Hollow: one of its herald relics. */
+  relic?: string;
 }
 
 /** One page met on the road, in order: a travel incident (drawn by its icon) or a fixed scene (a milestone). */
@@ -209,6 +221,8 @@ export interface BookProgress {
   xp: Record<string, number>;
   /** Market of the current act: cards still in its deck and the ones laid out this visit (REGLAMENTO §20.4.5). */
   market?: { act: 1 | 2; deck: string[]; shown: string[] };
+  /** What the Hollow owns between missions: the omens it bought with its XP (REGLAMENTO §16). */
+  hollow?: { omens: string[]; relics?: string[] };
   journal: JournalEntry[];
   rngState: number;
 }
@@ -379,6 +393,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       if (p.phase !== 'shop' || !h) throw new Error('Solo se vende en el mercado.');
       const i = h.inventory.indexOf(a.item), slot = (Object.keys(h.equipment) as (keyof typeof h.equipment)[]).find((k) => h.equipment[k] === a.item);
       if (i < 0 && !slot) throw new Error('Ese héroe no lleva ese objeto.');
+      if (ITEMS[a.item]?.relic) throw new Error('Las reliquias no se venden.');
       if (i >= 0) h.inventory.splice(i, 1); else delete h.equipment[slot!];
       p.purse.gold += resaleOf(a.item);
       // what the market sells goes back to the bottom of its deck
@@ -499,8 +514,25 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   }
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
+  reward(p, place.reward?.[r.by], r.by);
+  hollowShops(p);
   p.phase = 'epilogue';
   tell(book, p, (r.by === 'heroes' ? place.won : place.lost) ?? book.epilogue[r.by]);
+}
+
+function reward(p: BookProgress, w: Reward | undefined, by: 'heroes' | 'hollow') {
+  if (!w) return;
+  const heroes = Object.keys(p.party);
+  if (by === 'heroes') {
+    p.purse.gold += (w.gold ?? 0) * heroes.length;
+    for (const h of heroes) p.xp[h] = (p.xp[h] ?? 0) + (w.xp ?? 0);
+    const owned = Object.values(p.party).some((h) => h.inventory.includes(w.relic!) || Object.values(h.equipment).includes(w.relic!));
+    if (w.relic && !owned) Object.values(p.party).sort((a, b) => a.inventory.length - b.inventory.length)[0]!.inventory.push(w.relic);
+  } else {
+    p.xp.hollow = (p.xp.hollow ?? 0) + (w.xp ?? 0);
+    const relics = ((p.hollow ??= { omens: [] }).relics ??= []);
+    if (w.relic && !relics.includes(w.relic)) relics.push(w.relic);
+  }
 }
 
 function apply(book: CampaignBook, p: BookProgress, e: Consequence) {
@@ -539,6 +571,31 @@ const heroesOf = (p: BookProgress, ref: HeroRef): string[] => {
 };
 
 /** Deterministic roll (same LCG idea as the game rng, kept local so progress stays plain JSON). */
+/**
+ * The Hollow spends its XP (REGLAMENTO §16): a card costs its level; level 2 needs two level-1 cards of its type,
+ * level 3 three cards of its type; universal cards need nothing. It aims at the highest level it may buy and saves
+ * for it rather than spend on something lesser.
+ */
+export function hollowShops(p: BookProgress) {
+  const owned = (p.hollow ??= { omens: [] }).omens;
+  for (;;) {
+    const of = (kind: string, level?: number) => owned.filter((id) => OMENS[id]!.kind === kind && (!level || OMENS[id]!.level === level)).length;
+    const open = CAMPAIGN_OMENS.filter((id) => {
+      const d = OMENS[id]!;
+      if (owned.includes(id)) return false;
+      if (d.kind === 'universal' || d.level === 1) return true;
+      return d.level === 2 ? of(d.kind, 1) >= 2 : of(d.kind) >= 3;
+    });
+    if (!open.length) return;
+    const top = Math.max(...open.map((id) => OMENS[id]!.level!));
+    // among the best, the type it owns least of, so the deck stays varied
+    const pick = open.filter((id) => OMENS[id]!.level === top).sort((a, b) => of(OMENS[a]!.kind) - of(OMENS[b]!.kind))[0]!;
+    if ((p.xp.hollow ?? 0) < top) return;
+    p.xp.hollow -= top;
+    owned.push(pick);
+  }
+}
+
 /** Lays out one card per hero plus one from the act's market deck; last visit's unsold cards go back under it. */
 function openStall(p: BookProgress) {
   if (!p.market) {
@@ -569,7 +626,7 @@ function drawFor(book: CampaignBook, p: BookProgress, s: Stop): string {
 /** Opens the dungeon of the run in progress, with the party, its gear and its wounds. */
 export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<string, string>): GameState {
   if (!p.run) throw new Error('No hay misión en curso.');
-  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, campaign: { index: 0, party: p.party, pending: [], history: [] } });
+  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, campaign: { index: 0, party: p.party, pending: [], history: [] }, omens: p.hollow?.omens, relics: p.hollow?.relics });
   delete s.campaign; // the book, not the three-dungeon campaign, decides what comes next
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
   return s;
