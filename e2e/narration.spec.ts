@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from './helpers';
+import { ownerVoicePresent, test } from './helpers';
+
+test.skip(!ownerVoicePresent, 'the narrator recordings are generated locally (art/scripts/narration_build.py) and not in git');
 
 // Narration of the campaign book: recording per scene, text following the voice, controls, and two readers at once.
 // The prologue is recorded with the final narrator (profile `owner`, docs/NARRACION.md §5).
