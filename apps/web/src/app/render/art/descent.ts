@@ -17,7 +17,7 @@ export const DESCENT_DEPTH = 1.4;
 /** How high a way up climbs over the ground it starts from (world units). */
 export const ASCENT_RISE = 1.0;
 
-export interface DescentRun { x0: number; y0: number; dx: number; dy: number; width: number; length: number; base: number; up: boolean }
+export interface DescentRun { x0: number; y0: number; dx: number; dy: number; width: number; length: number; base: number; up: boolean; edge: boolean }
 export interface DescentCell { dx: number; dy: number; i: number; n: number; base: number; up: boolean }
 
 /** Each `>` and `<` cell's place in its flight: the direction it goes, its step along it and the run's length. */
@@ -37,6 +37,8 @@ export function descentRuns(map: GameMap): { cells: Map<number, DescentCell>; ru
     if (!entry) continue;
     const dx = -entry[0], dy = -entry[1], base = map.groundY(x, y);
     const n = run(entry[0], entry[1]);
+    // a way up running off the board's edge is a level bridgehead (sky-tower.ts): no treads, it stays plain ground
+    const edge = up && !map.inBounds(x + dx * (n - 1) + dx, y + dy * (n - 1) + dy);
     // the run's width: neighbours across, entered from the same side
     const sx = -dy, sy = dx;
     let a = 0, b = 0;
@@ -44,9 +46,9 @@ export function descentRuns(map: GameMap): { cells: Map<number, DescentCell>; ru
     while (down(x + sx * (b + 1), y + sy * (b + 1))) b++;
     for (let k = -a; k <= b; k++) for (let i = 0; i < n; i++) {
       const cx = x + sx * k + dx * i, cy = y + sy * k + dy * i;
-      if (down(cx, cy)) cells.set(cy * W + cx, { dx, dy, i, n, base, up });
+      if (down(cx, cy) && !edge) cells.set(cy * W + cx, { dx, dy, i, n, base, up });
     }
-    runs.push({ x0: x - sx * a, y0: y - sy * a, dx, dy, width: a + b + 1, length: n, base, up });
+    runs.push({ x0: x - sx * a, y0: y - sy * a, dx, dy, width: a + b + 1, length: n, base, up, edge });
   }
   }
   return { cells, runs };
@@ -88,7 +90,7 @@ export function buildDescents(map: GameMap) {
   disposables.push(mat, voidMat);
   for (const r of runs) {
     // a way up running off the board's edge ends on a bridge to the tower beyond it (sky-tower.ts), not at a door
-    if (r.up && !map.inBounds(r.x0 + r.dx * r.length, r.y0 + r.dy * r.length)) continue;
+    if (r.edge) continue;
     const parts: THREE.BufferGeometry[] = [];
     // a way up: the wall is the tower's doorway, taller than the stairwell's end wall, with a taller door
     const w = r.width, n = r.length, D = r.up ? 2.4 : DESCENT_DEPTH, T = 0.24, course = 0.21;
