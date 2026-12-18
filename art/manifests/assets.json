@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 58205167,
+  "totalBytes": 58233459,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -5387,6 +5387,66 @@
       },
       "joints": 39,
       "opposedNormals": 177
+    },
+    {
+      "id": "assets/models/environment/cave_arch",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/raven_grotto.py",
+      "runtime": "assets/models/environment/cave_arch.glb",
+      "method": "Blender / vertex colours / glTF 2.0 / meshopt",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 10096,
+      "sha256": "99284cef773fb6f7b4f806791a3667d075c76a71b7c17f62c7fc5edf32f2b6bd",
+      "dimensions": null,
+      "triangles": 376,
+      "textureResolution": null,
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 376
+      },
+      "textures": 0
+    },
+    {
+      "id": "assets/models/environment/cave_stalagmites",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/raven_grotto.py",
+      "runtime": "assets/models/environment/cave_stalagmites.glb",
+      "method": "Blender / vertex colours / glTF 2.0 / meshopt",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 9244,
+      "sha256": "819999e7b3c7ff3101bc080f727692ac0f501d225550a53b8055797b535e034d",
+      "dimensions": null,
+      "triangles": 296,
+      "textureResolution": null,
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 296
+      },
+      "textures": 0
+    },
+    {
+      "id": "assets/models/environment/cave_wall",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/raven_grotto.py",
+      "runtime": "assets/models/environment/cave_wall.glb",
+      "method": "Blender / vertex colours / glTF 2.0 / meshopt",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 8952,
+      "sha256": "dd452862e8729cf7f16a481634fe5c88232e07a5d5eeda5b57d9421a12b862f9",
+      "dimensions": null,
+      "triangles": 264,
+      "textureResolution": null,
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 264
+      },
+      "textures": 0
     },
     {
       "id": "assets/models/environment/crypt_wall",
