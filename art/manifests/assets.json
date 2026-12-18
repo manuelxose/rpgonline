@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 50686291,
+  "totalBytes": 54322849,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -5239,6 +5239,30 @@
       "textures": 6
     },
     {
+      "id": "assets/models/environment/underground_contour",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/underground_contour.py",
+      "runtime": "assets/models/environment/underground_contour.glb",
+      "method": "Blender / procedural slate + ambientCG CC0 / glTF 2.0 / KTX2 + meshopt",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 1639888,
+      "sha256": "a383b7ad92074747c9c736518d6301608a6cbe0290ca9789c7b55f4927d6a305",
+      "dimensions": null,
+      "triangles": 9100,
+      "textureResolution": [
+        512,
+        512
+      ],
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 9100,
+        "LOD1": 3440
+      },
+      "textures": 9
+    },
+    {
       "id": "assets/music/title",
       "category": "audio",
       "version": "M03-B",
@@ -5707,6 +5731,94 @@
       "textureResolution": [
         256,
         320
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/underground/crypt",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/underground/source/crypt.png",
+      "runtime": "assets/underground/crypt.webp",
+      "method": "OpenAI Imagegen / art/underground/manifest.json / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "OpenAI output terms",
+      "bytes": 445018,
+      "sha256": "8c6a3fc32702bb1ed40716099bdc3a90b535cd98ed6a8f4873608af8ecf46c63",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1254,
+        1254
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/underground/forge",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/underground/source/forge.png",
+      "runtime": "assets/underground/forge.webp",
+      "method": "OpenAI Imagegen / art/underground/manifest.json / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "OpenAI output terms",
+      "bytes": 499838,
+      "sha256": "9299163176e89c9aacbf4f654e50405bb51cc23719ca6e9f2157e8d05e4d9d08",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1254,
+        1254
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/underground/mine",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/underground/source/mine.png",
+      "runtime": "assets/underground/mine.webp",
+      "method": "OpenAI Imagegen / art/underground/manifest.json / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "OpenAI output terms",
+      "bytes": 598274,
+      "sha256": "58b8ffb6cdda0d902846992c1a87588e15e52043b67273547cb6bf0595b664ef",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1254,
+        1254
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/underground/sanctum",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/underground/source/sanctum.png",
+      "runtime": "assets/underground/sanctum.webp",
+      "method": "OpenAI Imagegen / art/underground/manifest.json / FFmpeg",
+      "provenance": "Ashes of the Hollow",
+      "license": "OpenAI output terms",
+      "bytes": 453540,
+      "sha256": "c1f754900efbc19657fff40f374083ca6b77ffdb7646471a6c1d78e412cd7d0e",
+      "dimensions": [
+        1254,
+        1254
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1254,
+        1254
       ],
       "clips": {}
     },

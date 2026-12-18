@@ -16,7 +16,7 @@ export const hasNorthSetPiece = (mapId: string, area: string, start: number, end
   (SET_PIECES[mapId] ?? []).some((p) => p.area === area && p.side === 0 && p.x <= start && end < p.x + p.cells);
 
 let ktx2: KTX2Loader | null = null;
-function gltfLoader(renderer: THREE.WebGLRenderer) {
+export function gltfLoader(renderer: THREE.WebGLRenderer) {
   // Basis transcoder copied to public/assets/libs/basis (tools/optimize-glb.mjs); one worker pool per session.
   ktx2 ??= new KTX2Loader().setTranscoderPath('/assets/libs/basis/').detectSupport(renderer);
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);

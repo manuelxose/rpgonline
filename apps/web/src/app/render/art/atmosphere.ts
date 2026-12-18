@@ -45,6 +45,29 @@ export function createDust(b: Bounds, count = 260): Atmosphere {
   });
 }
 
+/** Drifting vapour below the floor. One draw call, depth tested against every playable cell. */
+export function createShaftMist(b: Bounds, color: number, strength: number): Atmosphere {
+  const positions = new Float32Array(32 * 3);
+  for (let i = 0; i < positions.length; i += 3) {
+    positions[i] = THREE.MathUtils.randFloat(b.minX - 11, b.maxX + 11);
+    positions[i + 1] = THREE.MathUtils.randFloat(-12, -5);
+    positions[i + 2] = THREE.MathUtils.randFloat(b.minZ - 11, b.maxZ + 11);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({ map: mistTexture(), size: 10, transparent: true,
+    color, opacity: .55 * strength, depthWrite: false, fog: false });
+  const object = new THREE.Points(geo, mat);
+  return {
+    object,
+    update(_, t) {
+      object.position.x = Math.sin(.09*t)*2;
+      object.position.z = Math.cos(.07*t)*1.5;
+    },
+    dispose() { geo.dispose(); mat.dispose(); object.removeFromParent(); },
+  };
+}
+
 /** Embers rising from a set of sources (braziers, throne). */
 export function createEmbers(sources: THREE.Vector3[], perSource = 14): Atmosphere {
   const count = sources.length * perSource;

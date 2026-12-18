@@ -57,9 +57,8 @@
         "decays": "0.16|0.11|0.07"
       },
       "saturation": 0,
-      "exaggeration": 0.4,
-      "cfg": 0.53,
-      "temperature": 0.6
+      "exaggeration": 0.5,
+      "cfg": 0.35
     },
     "A": {
       "name": "Íntima, oscura y contenida",
