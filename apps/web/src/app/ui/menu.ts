@@ -3,7 +3,7 @@ import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { t, tc } from '../core/i18n';
-import { CAMPAIGN_MAPS, MAPS, type EpicLevel } from '@aoth/game-core';
+import { CAMPAIGN_MAPS, MAPS, RAVEN_PASS_MAP, type EpicLevel } from '@aoth/game-core';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
 import { MenuSceneComponent } from './menu-scene';
@@ -34,7 +34,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         <button class="menu-btn" data-testid="continue" [disabled]="!canContinue()" (click)="continueGame()">{{ t('continueGame') }}<small>{{ continueHint() }}</small></button>
         <button class="menu-btn" (click)="open('options')">{{ t('options') }}</button>
         <button class="menu-btn" (click)="open('howto')">{{ t('howToPlay') }}</button>
-        @if (dev) { <button class="menu-btn dev" data-testid="open-editor" (click)="go.emit('editor')">Editor de mazmorras<small>Solo en desarrollo</small></button> }
+        @if (dev) { <button class="menu-btn dev" data-testid="open-editor" (click)="go.emit('editor')">Creador de mundos<small>Solo en desarrollo</small></button> }
       </nav>
       <p class="foot">{{ t('menuFoot') }}</p>
     </div>
@@ -87,8 +87,9 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
 })
 export class MenuComponent {
   readonly session = inject(SessionService);
-  readonly maps = CAMPAIGN_MAPS;
-  readonly devMaps = Object.keys(MAPS).filter((id) => !(CAMPAIGN_MAPS as readonly string[]).includes(id));
+  /** The campaign's three dungeons, then the outdoor scenarios. */
+  readonly maps = [...CAMPAIGN_MAPS, RAVEN_PASS_MAP.id];
+  readonly devMaps = Object.keys(MAPS).filter((id) => !this.maps.includes(id));
   readonly tc = tc;
   readonly settings = inject(SettingsService);
   readonly audio = inject(AudioService);

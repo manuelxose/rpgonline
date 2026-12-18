@@ -7,7 +7,8 @@ export type Side = 'hero' | 'enemy' | 'npc';
 /** 'camp' only exists in campaigns, between dungeons: heroes pick their level-up upgrade. */
 export type Phase = 'camp' | 'heroes' | 'enemies' | 'victory' | 'defeat';
 
-export interface Cell { x: number; y: number }
+/** `z`: walkable surface of the cell, 0 (or absent) the ground, 1 the deck above it (a bridge, an upper floor). */
+export interface Cell { x: number; y: number; z?: number }
 
 /** Ivory: the attack die every attack rolls. Crimson/amber: power. Ash/steel/obsidian: light/medium/heavy defence. */
 export type DieType = 'ivory' | 'crimson' | 'amber' | 'ash' | 'steel' | 'obsidian';
@@ -37,6 +38,8 @@ export interface Unit {
   side: Side;
   x: number;
   y: number;
+  /** Surface it stands on: absent on the ground, 1 on the deck over its cell (MapDef.deck). */
+  z?: number;
   hp: number;
   maxHp: number;
   /** Action points remaining in current activation (heroes). */
