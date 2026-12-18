@@ -85,7 +85,6 @@ export const MINES_VEIN_MAP: MapDef = {
     { defId: 'drowned', x: 6, y: 8 },
     { defId: 'drowned', x: 7, y: 8 },
     { defId: 'living_slag', x: 16, y: 8 },
-    { defId: 'living_slag', x: 16, y: 10 },
   ],
   reinforcementSpawns: [{ x: 16, y: 5 }, { x: 2, y: 11 }, { x: 16, y: 11 }],
   loot: {
@@ -106,7 +105,5 @@ export const MINES_VEIN_MAP: MapDef = {
       rounds: 3,
       safe: { x0: 1, y0: 1, x1: 10, y1: 3 },
     },
-    // the rest of the Drowned rise from the water at the `r` points, one per Hollow turn, up to the group's size
-    reinforce: 'drowned',
   },
 };

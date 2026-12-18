@@ -3,7 +3,7 @@ import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { applyCommand, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, validateAbility, RuleError } from './engine';
+import { applyCommand, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, validateAbility, RuleError } from './engine';
 import { expectedDamage } from './dice';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
@@ -193,10 +193,14 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     const safe = (c: { x: number; y: number }) => c.x >= r.x0 && c.x <= r.x1 && c.y >= r.y0 && c.y <= r.y1;
     const goSafe = (): GameCommand | null => {
       if (safe(hero)) return { type: 'endActivation', heroId: hid };
+      // already within reach: step in and stay
+      const inside = cells.filter(safe).sort((a, b) => a.cost - b.cost)[0];
+      if (inside && (inside.cost <= hero.move || hero.ap >= 1)) return { type: 'move', heroId: hid, to: pick(inside) };
+      // otherwise head for the nearest free spot (one a friend stands on has no path to its own cell)
       const spots: Cell[] = [];
-      for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (map.terrainAt(x, y).walk) spots.push({ x, y });
+      for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (map.terrainAt(x, y).walk && !unitAt(s, x, y)) spots.push({ x, y });
       const best = spots.sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero)).map((c) => findPathAStar(s, map, hero, c)).find((p) => p);
-      return best ? along(best) : null;
+      return best ? along(best) : null; // stuck (immobilized, blocked): fight where it stands
     };
     // nobody is left lying in the cavern: the nearest hero without a charge goes to stand a fallen one up
     const fallen = heroes(s).find((h) => h.downed && !safe(h));
@@ -207,15 +211,22 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
       if (to) return along(to);
     }
     if (s.flags['blast']) return goSafe();
-    // the party goes together, nearest rune to the way out first: the centre of the cavern is left for last
+    // the party goes together, deepest rune first: the last fuse is lit next to the way out
     const fromSafe = (c: { x: number; y: number }) => Math.max(Math.max(r.x0 - c.x, c.x - r.x1, 0), Math.max(r.y0 - c.y, c.y - r.y1, 0));
-    const socket = Object.values(s.objects).filter((o) => o.kind === 'charge' && o.state === 'empty').sort((a, b) => fromSafe(a) - fromSafe(b))[0];
+    const socket = Object.values(s.objects).filter((o) => o.kind === 'charge' && o.state === 'empty').sort((a, b) => fromSafe(b) - fromSafe(a))[0];
     if (!socket) return null;
+    // a rune has to be stood on to set its charge: whoever carries none never blocks one
+    const onRune = Object.values(s.objects).some((o) => o.kind === 'charge' && o.state === 'empty' && o.x === hero.x && o.y === hero.y);
+    if (onRune && !hero.inventory.includes(CHARGE) && standing.some((h) => h.inventory.includes(CHARGE))) {
+      const off = cells.filter((c) => !Object.values(s.objects).some((o) => o.kind === 'charge' && o.x === c.x && o.y === c.y)).sort((a, b) => a.cost - b.cost)[0];
+      if (off && (off.cost <= hero.move || hero.ap >= 1)) return { type: 'move', heroId: hid, to: pick(off) };
+    }
     if (hero.inventory.includes(CHARGE)) {
       if (hero.x !== socket.x || hero.y !== socket.y) return along(findPathAStar(s, map, hero, socket));
       // the last fuse is lit with everyone on their feet and close by
       const last = Object.values(s.objects).filter((o) => o.kind === 'charge' && o.state === 'empty').length === 1;
-      const ready = !last || heroes(s).every((h) => h === hero || (!h.downed && chebyshev(h, hero) <= 3));
+      const late = !!s.clock && s.clock.limit - s.clock.progress <= 2; // waiting any longer loses to the clock
+      const ready = !last || late || heroes(s).every((h) => h === hero || (!h.downed && chebyshev(h, hero) <= 3));
       return hero.ap > 0 && ready ? { type: 'interact', heroId: hid, objectId: socket.id } : null;
     }
     // the sturdiest heroes carry the charges

@@ -541,6 +541,37 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ####################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`ingot_galleries` y `mother_vein` en `content/mines.ts`). Se hizo así:
+
+- **El Plano de vetas:**
+  - Al empezar se esconde al azar en uno de los tres cofres de capataz (`*`). Las fichas de búsqueda son cofres que están siempre.
+  - Quien abre el cofre bueno se lleva el Plano. Si cae, lo conserva y los demás lo levantan.
+- **Tavia:**
+  - Antes de cada turno del Hueco camina hasta el héroe en pie más cercano.
+  - Después lee el cofre de capataz más cercano a 3 casillas o menos y dice si guarda el Plano o no.
+  - Se queda en las galerías: no baja al tramo 2.
+- **Derrumbe:** el escombro cae en la casilla libre del camino del héroe que más lo alarga, hacia los cofres o, si ya lleva el Plano, hacia la salida. Nunca cierra el paso.
+- **Grupo libre del tramo 1:** tres Carceleros de Cadenas.
+- **Las cargas:**
+  - Cogerla cuesta 1 acción, desde una casilla de al lado. Colocarla cuesta 1 acción, estando sobre la runa.
+  - Con la tercera colocada, el reloj de 12 rondas deja de contar.
+  - La ronda en que se enciende no cuenta: siguen tres rondas enteras y estalla al final de la tercera.
+  - «Fuera de la caverna» es el rellano, al norte de la puerta, con la salida `Z` incluida. Un héroe caído dentro cuenta como dentro.
+- **Monstruos del tramo 2:**
+  - Dos Ahogados y una Escoria Viva. Con dos Escorias los héroes ganaban 5 de 16; con una, 18 de 32.
+  - No salen refuerzos cada turno: las `r` son los puntos donde aparecen los monstruos que invoca el Hueco.
+- **El Ahogado:**
+  - *Arrastrar* alcanza 2 casillas. La ficha dice cuerpo a cuerpo, pero acercar 1 a quien ya está al lado no hace nada.
+  - «El agua no le cuesta más» queda fuera, porque ningún mapa tiene agua que cueste más.
+- **Figuras suplentes:**
+  - El Ahogado usa el modelo del Guardia Hueco y Tavia el de Seradyn.
+  - Las cargas son barriles de pólvora y cada runa vacía brilla como una fisura abierta.
+- **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II): los héroes ganan 18.
+  - El tramo 1 suele ganarlo el grupo.
+  - En el tramo 2 los bots ponen la carga más honda primero y la de la galería alta al final, a tres casillas de la puerta del rellano.
+  - Encienden la última mecha con todos cerca, o cuando al reloj le quedan dos rondas.
+- **Falta:** el objeto *Pico de Tavia* de la recompensa; por ahora los héroes cobran solo el oro.
+
 ### II-1b — La Fundición Desatada (Acto II, si el Hueco ganó I-1)
 
 **Tramo 1: El Canal de Colada.** Plantillas P8 y P6.

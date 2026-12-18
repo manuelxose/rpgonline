@@ -32,6 +32,7 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   ilvar_blade: ['cut', 0xc9d2e8, .64, 2],
   slag_fist: ['wave', 0xff6a1a, .7, 2],
   chain_hook: ['cut', 0x9a9690, .6, 2],
+  drowned_drag: ['wave', 0x2f4a52, .6, 2], // black water of the Mines
   crow_talons: ['shards', 0xff6a28, .5, 4],
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
   morvane_sap: ['coil', 0x9fd06a, .5, 3],
