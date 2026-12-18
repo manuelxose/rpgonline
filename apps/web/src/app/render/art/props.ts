@@ -983,8 +983,10 @@ function stairs(opts: PropOptions): Prop {
   const b = base('stairs', opts);
   const r = rng(opts.seed ?? 5);
   const f = famOf(opts);
-  const tread = carved(f), riser = carved(f, true), cut = groove();
-  const worn = cachedMat(`worn-${f}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: new THREE.Color(STONE[f][0]).multiplyScalar(1.18), roughness: 0.6 }));
+  // Treads sit a value below the flagstones: a flight of pale planks used to outshine the miniatures beside it (art review).
+  const tread = cachedMat(`tread-${f}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: new THREE.Color(STONE[f][0]).multiplyScalar(0.74), roughness: 0.9 }));
+  const riser = carved(f, true), cut = groove();
+  const worn = cachedMat(`worn-${f}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: new THREE.Color(STONE[f][0]).multiplyScalar(0.84), roughness: 0.6 }));
   // full-width steps so a row of stair cells reads as one broad flight going down toward +z
   for (let i = 0; i < 3; i++) {
     const top = -i * 0.09, z = -0.33 + i * 0.33;
@@ -995,12 +997,12 @@ function stairs(opts: PropOptions): Prop {
     // a block joint somewhere along the tread, and a smoother, paler path worn down the middle
     b.root.add(mesh(box(0.006, 0.006, 0.32), cut, -0.3 + r() * 0.6, top + 0.001, z));
     b.root.add(mesh(box(0.4, 0.004, 0.2), worn, (r() - 0.5) * 0.1, top + 0.002, z + 0.02));
-    put(b.root, mesh(geo('stdust', () => new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2)), cachedMat(`dust-${f}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: new THREE.Color(STONE[f][1]).lerp(new THREE.Color(0x3a332c), 0.4), roughness: 1 })), (r() - 0.5) * 0.8, top, z - 0.11)).scale.set(0.07, 0.014, 0.06);
+    r(); // the dropped dust mounds read as tokens from the table; keep the seed sequence so chips stay put
   }
   // one chipped nosing, the chip fallen on the step below
   if (r() > 0.4) {
     const x = (r() - 0.5) * 0.7;
-    b.root.add(mesh(box(0.1, 0.05, 0.08), cut, x, -0.11, 0.13));
+    b.root.add(mesh(box(0.1, 0.05, 0.08), riser, x, -0.11, 0.13)); // stone, not the near-black joint: read as a chip, not a hole
     b.root.add(mesh(geo('stchip', () => new THREE.DodecahedronGeometry(0.045, 0)), tread, x + 0.06, -0.15, 0.3));
   }
   bake(b.root);

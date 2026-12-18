@@ -91,7 +91,10 @@ Abiertos, por orden de impacto:
    - La geometría se comparte por radio y el material es único, así que no queda memoria al retirar enemigos.
    - Se descartó la luz de contorno: habría exigido un material por figura.
    - Comprobado de cerca con los tres jefes y contados los aros en todos los enemigos. No se ha capturado un grupo de esbirros vivos a distancia de mapa.
-6. **Las franjas claras de losas con agujeros atraen la vista** en la entrada de la Cripta y en el Santuario (media).
+6. ~~**Las franjas claras de losas con agujeros atraen la vista** en la entrada de la Cripta y en el Santuario (media).~~ **Corregido.** Eran las escaleras de entrada (`s`):
+   - Las huellas usaban la piedra clara tallada, con una banda de desgaste un 18 % más clara todavía. Ahora quedan un 26 % por debajo del tono de la piedra y el desgaste apenas se distingue.
+   - Los «agujeros» redondos eran montoncitos de polvo oscuro y se han quitado.
+   - Los cuadrados negros eran la mella del borde, hecha con el material de junta. Ahora es de piedra.
 7. **La alfombra de la entrada y los círculos del jefe se repiten** con otro color en los tres capítulos (baja).
 
 El encuadre de la sala del jefe, que corta al jefe, sale del salto de depuración. No es la cámara de juego, así que no se cuenta como hallazgo.
