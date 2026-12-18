@@ -1,53 +1,53 @@
 import type { MapDef } from '../map';
 
 /**
- * LAS TIERRAS DE LABOR — two islets of scenery floating south of El Paso del Cuervo, apart from the board and from each
- * other: no areas, units, objects or rules, nobody walks there. Kept out of raven-pass.ts so the two can be edited apart;
- * withRavenIslets lays them under the map at load time, beyond a band of void (' ', open air over the painted backdrop).
- * Same legend as raven-pass.ts. The farm (fields over the brook, west path, furrows, pastures) floats under the forest edge,
- * the fire pit crossing (pond, fire pit, overturned cart, overgrown garden, caravan road) under the village.
+ * Two islets of scenery floating south of El Paso del Cuervo, apart from the board and from each other: no areas, units,
+ * objects or rules, nobody walks there. Kept out of raven-pass.ts so the two can be edited apart; withRavenIslets lays
+ * them under the map at load time, beyond a band of void (' ', open air over the painted backdrop; also inside an islet,
+ * round its arms). Same legend as raven-pass.ts.
+ * West, the islet of hanging water: a path bending down to a river bank, a long track south between pools to an old
+ * stair, a meadow cut by a stream, and a pond off the bank's east end; water runs off its edges on every side
+ * (outflows.ts). East, the fire pit crossing (pond, fire pit, overturned cart, overgrown garden, caravan road).
  */
 const FARM = [
-  'Y&&&&Y&&&&Y&&&&Y',
-  '&&Y&&wwwwww&Y&&&',
-  '&..Y..........Y&',
-  '&............&.&',
-  '&.......Y......&',
-  'Y..............Y',
-  '&..&.....b&&...&',
-  '&..&......&&...&',
-  '&..&......&Y...&',
-  '&.oY......&....&',
-  'Y..&......Y....Y',
-  '&..&......&....&',
-  '&..&Y&&&&Y&o...&',
-  '&..&&&Y&&&&...Y&',
-  '&..Y&&&&Y&&....&',
-  'Y..&&Y&&&&Y....Y',
-  '&..&&&&Y&&&&..&&',
-  '&..&Y&&&&Y&&..Y&',
-  '&Y&&&&Y&&&&Y&&&&',
+  '     owwwww~ &..Y',
+  '     ....&&..~~~&',
+  ' Y.......&&..~ww.',
+  ' ..&...o.&Y..~ww&',
+  ' ..  &&....& ~~w.',
+  ' .&    &..&   ~~ ',
+  ' ..    &...   .& ',
+  ' &.    ~..&   o. ',
+  '&..Y   ~..~      ',
+  '&.&.   ~..~      ',
+  'Y..&   &..&      ',
+  'www~   ~~..      ',
+  'w~w~   ~~.&      ',
+  '&..&   &..&      ',
+  ' ..    Y..&      ',
+  ' &.     ..&      ',
+  ' ..     o..      ',
+  ' .&              ',
 ];
 const FARM_GROUND = [
-  'ffffffffffffffff',
-  'ffffwwwwwwwwffff',
-  'fgggwwwwwwwwgggf',
-  'fggggggggggggggf',
-  'fggggggggggggggf',
-  'fggggggggggggggf',
-  'fddfddddddffgggf',
-  'fddfmmmmmmffgggf',
-  'fddfddddddffgggf',
-  'fddfmmmmmmfgddgf',
-  'fddfddddddfgddgf',
-  'fddfmmmmmmfgddgf',
-  'fddffffffffgddgf',
-  'fddffffffffgddgf',
-  'fddffffffffgddgf',
-  'fddffffffffgddgf',
-  'fvvfffffffffddff',
-  'fvvfffffffffddff',
-  'ffffffffffffffff',
+  'fffffmwwwwwwffmmf',
+  'fffffgmmmffmdwwwf',
+  'ffddddddgffgdwwwm',
+  'fddfdddddffgdwwwf',
+  'fddffffdddgffwwwm',
+  'fdffffffddffffwwf',
+  'fddfffffddgfffmff',
+  'ffdffffwddffffggf',
+  'fggffffwddwffffff',
+  'mgfgfffwddwffffff',
+  'mmmfffffddfffffff',
+  'wwwwfffwwdgffffff',
+  'wwwwfffwwdfffffff',
+  'fmmfffffddfffffff',
+  'fddfffffddfffffff',
+  'ffdfffffssfffffff',
+  'fddfffffsssffffff',
+  'fdfffffffffffffff',
 ];
 const CROSSING = [
   'Y&&&&Y&&&&Y&&&&Y&&&&Y&',
@@ -102,7 +102,7 @@ export function withRavenIslets(base: MapDef): MapDef {
   const w = base.rows[0]!.length, ax = w - CROSSING[0]!.length;
   if (ax < FARM[0]!.length + 2) throw new Error('El Paso del Cuervo is too narrow for its islets');
   // fill outside the islets; isle replaces their own characters (their height, no deck)
-  const part = (row: string | undefined, len: number, fill: string, isle: string | null) => (row ? (isle ? isle.repeat(len) : row) : fill.repeat(len));
+  const part = (row: string | undefined, len: number, fill: string, isle: string | null) => (row ? (isle ? row.replace(/[^ ]/g, isle).replace(/ /g, fill) : row) : fill.repeat(len));
   const band = (farm: string[], crossing: string[], fill: string, isle: string | null) =>
     Array.from({ length: GAP + crossing.length }, (_, i) => i < GAP ? fill.repeat(w)
       : part(farm[i - GAP], FARM[0]!.length, fill, isle) + fill.repeat(ax - FARM[0]!.length) + part(crossing[i - GAP], CROSSING[0]!.length, fill, isle));
