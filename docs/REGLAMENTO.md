@@ -1,6 +1,6 @@
 # Reglamento — Ashes of the Hollow
 
-**Estado:** diseño objetivo, todavía no implementado. Lo que hoy funciona está en [GDD.md](GDD.md). Este documento dice adónde va el juego. Los huecos entre uno y otro, y los hitos que los cubren, están al final (§22 y §23).
+**Estado:** el núcleo de reglas (§5–§9, §11 y §14) funciona desde el Hito 03; lo que entró y lo que quedó fuera está en [INFORME-HITO-03.md](INFORME-HITO-03.md). El resto sigue siendo diseño objetivo, y lo que hoy funciona fuera del núcleo está en [GDD.md](GDD.md). Este documento dice adónde va el juego. Los huecos entre uno y otro, y los hitos que los cubren, están al final (§22 y §23).
 
 ## 0. Origen y límites
 
@@ -47,7 +47,7 @@ Cada héroe tiene:
 - **Heroica:** un efecto potente, **una vez por tramo**. Hoy se usa una vez por mazmorra.
 - **Arquetipo:** decide qué dos clases puede elegir (§19).
 
-Valores propuestos. Son provisionales y se ajustarán con `pnpm simulate` en el Hito 03.
+Estos valores son los del juego desde el Hito 03. Las capacidades de la última columna todavía no están implementadas.
 
 | Héroe | Arquetipo | Vel | Vida | Aliento | Defensa | Fue / Sab / Vol / Ins | Capacidad |
 |---|---|---|---|---|---|---|---|
@@ -145,7 +145,7 @@ Seis dados de seis caras sustituyen a los cinco actuales: se retira el azur, y e
 | **Acero** | Defensa (media) | — · — · ▲ · ▲ · 2▲ · 2▲ | 1,00 ▲ |
 | **Obsidiana** | Defensa (pesada) | — · ▲ · 2▲ · 2▲ · 2▲ · 3▲ | 1,67 ▲ |
 
-Las caras son provisionales. Se ajustarán con el simulador antes de cerrar el Hito 03. El panel *Cómo jugar* seguirá calculando la tabla a partir de los datos.
+El simulador no pidió cambiar ninguna cara, así que el Hito 03 las deja como están. El balance se ajustó con la defensa y la vida de los monstruos (ver el informe). El panel *Cómo jugar* calcula la tabla a partir de los datos.
 
 ### 7.2 Secuencia de un ataque
 
@@ -219,7 +219,7 @@ Una figura no puede tener dos veces el mismo estado.
   |---|---|---|---|---|---|
   | Éxito | 17 % | 44 % | 72 % | 94 % | 100 % |
 
-  Con 5, la prueba no se puede fallar. Si eso resulta demasiado, el Hito 03 limita los atributos a 4 o añade una cara de 3▲ al Acero.
+  Con 5, la prueba no se puede fallar. De momento solo Eldric tiene un 5 (Sabiduría), y ningún estado se quita con Sabiduría, así que se deja así.
 - **Quién hace pruebas:**
   - los **heraldos** tienen atributos y hacen pruebas como los héroes;
   - los monstruos normales y los familiares fallan siempre.
@@ -486,6 +486,8 @@ Sirve para jugar una misión suelta con personajes ya avanzados.
 | Estructura de campaña | 3 mazmorras lineales y reintento | 9 misiones, ramas, actos, Interludio, Final y viaje | 05 |
 | Juego épico | No existe | Niveles de poder | 05 |
 
+**Tras el Hito 03.** Ya funcionan: dados, cobertura, fatiga y *Descansar*, diagonales, atributos y pruebas, estados, *Levantarse* y *Reanimar*, y el terreno (obstáculos, foso y lava). Quedan para más adelante: Estallido con fuego amigo, puertas que abren los monstruos, el equipo por manos y armadura con intercambio, el mazo de botín con oro, y que el Hueco robe una carta al derribar a un héroe (necesita los Presagios del Hito 04). *Defender* ya no existe como acción general; la protección de Kael vive en sus cartas.
+
 ## 23. Hitos propuestos
 
 ### Hito 03 — Núcleo de reglas
@@ -540,5 +542,5 @@ Sirve para jugar una misión suelta con personajes ya avanzados.
 - **Contenido.** Los mapas, los personajes y el arte de las misiones ya están diseñados en [MISIONES.md](MISIONES.md); falta pasarlos a datos. Siguen pendientes unas 120 cartas: habilidades, botín, mercado, Presagios, reliquias y eventos.
 - **Balance.** El sistema de dados cambia por completo y el simulador es la única medida hasta que haya pruebas con personas.
 - **Guardados.** Las campañas guardadas con el sistema actual dejan de valer (§20.7).
-- **Pruebas E2E.** Dependen de la secuencia de comandos actual y habrá que reescribir parte de ellas en el Hito 03.
+- **Derrota.** Con *Levantarse*, un héroe derribado vuelve solo, y el simulador no pierde nunca. La derrota volverá a existir con los objetivos y los Presagios del Hito 04.
 - **Propiedad intelectual.** Al escribir las cartas del Hito 05 hay que respetar §0. Se adapta la mecánica, nunca el texto ni los nombres.

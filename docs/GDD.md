@@ -1,5 +1,7 @@
 # GDD — Ashes of the Hollow · Hito 01: La Cripta de las Cenizas
 
+> Desde el Hito 03, el movimiento, los dados, los estados, la fatiga y el derribo siguen [REGLAMENTO.md](REGLAMENTO.md) §5–§14, no las secciones 3, 6 y 7 de este documento. El balance medido actual está en [INFORME-HITO-03.md](INFORME-HITO-03.md).
+
 Dungeon crawler táctico cooperativo por turnos, de 1 a 4 jugadores, sobre un tablero isométrico que imita un diorama de mesa. Fantasía oscura original: los cuatro héroes descienden a una cripta sellada para detener a Varkhul, Señor de las Cenizas.
 
 Todo el contenido de este documento procede del código (`packages/game-core/src/content/*` y `dice.ts`). Si hay discrepancia, manda el código.

@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import {idle, view, test } from './helpers';
 
-test('la bandeja WebGL respeta las treinta caras y no modifica la partida', async ({page}) => {
+test('la bandeja WebGL respeta las treinta y seis caras y no modifica la partida', async ({page}) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
@@ -25,7 +25,7 @@ test('la bandeja WebGL respeta las treinta caras y no modifica la partida', asyn
     }
     return faces;
   });
-  expect(visible).toEqual(Array(30).fill(true));
+  expect(visible).toEqual(Array(36).fill(true));
   expect((await view(page))!.revision).toBe(revision);
   expect(errors).toEqual([]);
 });
