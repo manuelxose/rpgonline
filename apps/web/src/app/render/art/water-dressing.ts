@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import type { TerrainShape } from './terrain';
+import { riverSource } from './waterfall';
 
 type Pred = (x: number, y: number) => boolean;
 
@@ -44,12 +45,32 @@ export function waterBodies(map: GameMap, isWater: Pred): number[][] {
   return out;
 }
 
-const SHALLOW = new THREE.Color(0x4f6448), DEEP = new THREE.Color(0x0f1d1e), FOAM = new THREE.Color(0xb9c6b0);
+/**
+ * Cells of running water: a body with falls in it, one that reaches the board's edge (where a river comes in or goes
+ * out), a long thin one (a stream, at most 2 wide and 5 or more long) or a big one. The rest is still water: ponds and pools.
+ */
+export function riverCells(map: GameMap, isWater: Pred): Set<number> {
+  const W = map.width, H = map.height, out = new Set<number>();
+  for (const body of waterBodies(map, isWater)) {
+    const xs = body.map((c) => c % W), ys = body.map((c) => Math.floor(c / W));
+    const bw = Math.max(...xs) - Math.min(...xs) + 1, bh = Math.max(...ys) - Math.min(...ys) + 1;
+    const running = body.length >= 40 || (Math.max(bw, bh) >= 5 && Math.min(bw, bh) <= 2)
+      || body.some((c, i) => xs[i] === 0 || ys[i] === 0 || xs[i] === W - 1 || ys[i] === H - 1 || map.terrainAt(xs[i]!, ys[i]!).kind === 'falls');
+    if (running) body.forEach((c) => out.add(c));
+  }
+  return out;
+}
+
+// rivers run blue; ponds are still and darker, a clear peaty teal, never the green of rotten water
+const TINTS = {
+  river: { shallow: new THREE.Color(0x5b8ea8), deep: new THREE.Color(0x0e2a42), foam: new THREE.Color(0xd8e8f0) },
+  pond: { shallow: new THREE.Color(0x46646c), deep: new THREE.Color(0x0d1b22), foam: new THREE.Color(0xbac9cc) },
+};
 /** RGBA per vertex of the water sheet: a pale lip at the very edge, clear shallows, dark and opaque in the middle. */
-export function waterTint(map: GameMap, isWater: Pred, x: number, z: number): [number, number, number, number] {
-  const d = distTo(map, x, z, (cx, cy) => !isWater(cx, cy), 3);
+export function waterTint(map: GameMap, isWater: Pred, x: number, z: number, river = false): [number, number, number, number] {
+  const d = distTo(map, x, z, (cx, cy) => !isWater(cx, cy), 3), k = river ? TINTS.river : TINTS.pond;
   const t = THREE.MathUtils.smoothstep(d, 0, 1.6), lip = 1 - THREE.MathUtils.smoothstep(d, 0, 0.14);
-  const c = SHALLOW.clone().lerp(DEEP, t).lerp(FOAM, lip * 0.35);
+  const c = k.shallow.clone().lerp(k.deep, t).lerp(k.foam, lip * 0.35);
   return [c.r, c.g, c.b, 0.5 + t * 0.4 + lip * 0.08];
 }
 
@@ -183,5 +204,47 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
       disposables.push(g);
     }
   }
+  // ---- the river breaking on its stepping stones: a ring of foam round each stone and a wake trailing downstream
+  const rivers = riverCells(map, isWater), src = riverSource(map)?.edge;
+  const stones = [...rivers].filter((c) => (kind(c % W, Math.floor(c / W)) as string) === 'stepstone'); // stepping stones (':'); the cast keeps this building before the kind lands in game-core
+  if (stones.length) {
+    const mat = breakMaterial();
+    const geo = new THREE.PlaneGeometry(1.9, 3, 1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.55); // +z downstream
+    for (const c of stones) {
+      const x = c % W, y = Math.floor(c / W);
+      // downstream: away from the source edge along a river that runs north-south, else along the body's own run
+      const ns = !isWater(x - 1, y) || !isWater(x + 1, y) || src !== undefined;
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x + 0.5, map.groundY(x, y) - 0.035, y + 0.5);
+      m.rotation.y = ns ? (src === 'S' ? Math.PI : 0) : Math.PI / 2;
+      m.renderOrder = 3;
+      m.raycast = () => {};
+      m.onBeforeRender = () => { mat.uniforms['uTime']!.value = performance.now() / 1000; };
+      group.add(m);
+    }
+    disposables.push(geo, mat);
+  }
   return { group, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+}
+
+/** Foam where running water meets a stone: bunched against its upstream face, torn into streaks that drift off downstream. */
+function breakMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vP; uniform float uTime;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+      void main() {
+        vec2 p = vP;
+        // squashed upstream (the water piles against the stone), stretched downstream into a wake
+        float r = length(vec2(p.x * (1. + max(p.y, 0.) * 0.25), p.y < 0. ? p.y * 1.5 : p.y * 0.42));
+        float ring = smoothstep(0.38, 0.46, r) * (1. - smoothstep(0.46, 0.74, r));
+        float flow = n(vec2(p.x * 7., p.y * 2.6 - uTime * 1.6)) * 0.6 + n(vec2(p.x * 15., p.y * 5. - uTime * 2.4)) * 0.4;
+        float a = ring * smoothstep(0.45, 0.85, flow + ring * 0.2) * 0.55;
+        a *= 1. - smoothstep(0.6, 1.2, p.y); // the wake dies out
+        gl_FragColor = vec4(vec3(0.72, 0.8, 0.85), a); // below bloom's threshold: foam, not a light
+      }`,
+  });
 }

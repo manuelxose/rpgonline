@@ -12,7 +12,7 @@ import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { buildWaterfalls, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
-import { buildWaterDressing, waterTint, wetness } from './water-dressing';
+import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
 const GROUND_RGB: Record<string, RGB> = {
@@ -313,13 +313,13 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   // ---- river surface: one sheet over every water cell, at the shallow water's surface, 2 x 2 per cell so the shallows can
   // clear toward the shore (waterTint)
-  const wb: number[] = [], wc: number[] = [];
+  const wb: number[] = [], wc: number[] = [], rivers = riverCells(map, isWater);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!isWater(x, y)) continue;
     const s = map.groundY(x, y) - 0.05;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
-      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz)); }
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(y * W + x))); }
     }
   }
   let water: THREE.Mesh | null = null;
