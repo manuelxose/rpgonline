@@ -185,6 +185,17 @@ export const ENEMIES: Record<string, UnitDef> = {
     group: { 2: [2, 1], 3: [2, 1], 4: [3, 1] },
     lore: 'Bajaron a la veta madre cuando el agua subía. Siguen allí abajo, tirando de quien pasa.',
   },
+  seradyn_echo: {
+    id: 'seradyn_echo', name: 'Seradyn', title: 'El Eco', side: 'enemy', role: 'Heraldo del Scriptorium',
+    maxHp: 10, hpPerHero: 4, attributes: { strength: 1, knowledge: 4, will: 5, instinct: 3 }, movement: 4, defense: ['steel', 'ash'], ap: 1,
+    abilities: ['echo_lance', 'void_collapse'], basic: 'echo_lance', color: '#7a5ac8', boss: true, summon: 'ashen_cultist',
+    lore: 'Lo que queda de Seradyn en el scriptorium no es ella: es su voz, repetida por el agua hasta tener cuerpo.',
+  },
+  echo_mirror: {
+    id: 'echo_mirror', name: 'Espejo del Eco', title: 'Guarda un reflejo', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',
+    maxHp: 5, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#9a90c8',
+    lore: 'Plata vieja bajo una capa de agua quieta. En uno de los tres, Seradyn respira.',
+  },
   tavia: {
     id: 'tavia', name: 'Tavia la Fundidora', title: 'Guía de las minas', side: 'npc', role: 'Guía: lee las vetas',
     maxHp: 8, movement: 4, defense: ['ash'], ap: 0, abilities: [], basic: '', color: '#7a5a3a',

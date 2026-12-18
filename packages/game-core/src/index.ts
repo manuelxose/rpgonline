@@ -32,3 +32,4 @@ export { VAULT_MAP } from './content/vault';
 export { BREACH_MAP } from './content/breach';
 export { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 export { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
+export { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/scriptorium';

@@ -564,7 +564,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
   - *Arrastrar* alcanza 2 casillas. La ficha dice cuerpo a cuerpo, pero acercar 1 a quien ya está al lado no hace nada.
   - «El agua no le cuesta más» queda fuera, porque ningún mapa tiene agua que cueste más.
 - **Figuras suplentes:**
-  - El Ahogado usa el modelo del Guardia Hueco y Tavia el de Seradyn.
+  - El Ahogado usa el modelo del Arquero de Tumba (el del Guardia Hueco lo lleva el Carcelero, con quien coincide en el Scriptorium) y Tavia el de Seradyn.
   - Las cargas son barriles de pólvora y cada runa vacía brilla como una fisura abierta.
 - **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II): los héroes ganan 18.
   - El tramo 1 suele ganarlo el grupo.
@@ -716,6 +716,32 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 #........EE........#
 ####################
 ```
+
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`drowned_archives` y `echo_chamber` en `content/scriptorium.ts`). Se hizo así:
+
+- **Los Tomos:**
+  - Son tres cofres que están siempre; las fichas de búsqueda también lo son. Se cuentan al abrirlos, no se llevan encima.
+  - Quien busca un tomo desde una casilla de agua sin vaciar gana 1 de fatiga.
+  - El número de tomos encontrados pasa al tramo 2 gane quien gane, y cada uno rompe un espejo falso. Como solo hay dos falsos, el tercer tomo no rompe nada más.
+- **Esclusas:**
+  - Cualquier palanca vacía el ala o la vuelve a inundar, y todas las palancas muestran el mismo estado.
+  - Con el ala vacía, el agua cuesta 1 en vez de 2.
+  - Al final de cada turno del Hueco, con el ala vacía, se tira 1 carmesí: si sale en blanco (una vez de cada seis), el ala se vuelve a inundar.
+- **Monstruos del tramo 1:** grupos completos para el número de héroes. El fijo son Ahogados en la sala de lectura. El libre son Carceleros de Cadenas (rasgo Vacío) en el atrio.
+- **Los espejos:**
+  - Son figuras fijas de 5 Vida, sin defensa, que no se mueven ni atacan.
+  - Al empezar, uno al azar guarda a la Seradyn verdadera. Los jugadores no saben cuál: el servidor no lo envía.
+  - Mientras ese espejo exista, los golpes atraviesan a Seradyn. Al romperlo, la crónica lo anuncia y ya se la puede herir.
+- **Seradyn, el Eco:**
+  - Es una figura nueva con los valores de heraldo de la ficha (10 + 4 por héroe, Acero+Ceniza) y *Lanza del eco* (marfil + carmesí, hasta 5).
+  - Conserva el *Colapso del Vacío* anunciado y llama Cultistas al protegerse.
+- **Figuras suplentes:**
+  - El Eco usa el modelo de Seradyn y los espejos son sellos de pie.
+  - El Ahogado pasa a usar el modelo del Arquero de Tumba, porque el del Guardia Hueco ya lo lleva el Carcelero, que sale con él.
+- **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II):
+  - El tramo 1 lo ganan los héroes 20 veces y el Hueco 12.
+  - El tramo 2 lo ganan siempre: los espejos caen en una o dos rondas y Seradyn poco después.
+  - Probé con más Vida para el Eco y con seis Cultistas, y solo bajaba a 15 de 16. Queda pendiente de decidir si se endurece y cómo.
 
 ### II-2b — La Procesión de los Huecos (Acto II, si el Hueco ganó I-2)
 
