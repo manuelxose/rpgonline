@@ -21,6 +21,7 @@ Blender y los generadores de imagen son herramientas de producción offline. El 
 | Modelado, materiales, animación | `characters.py` (paleta y silueta), `character_mesh.py` (esculpido), `character_motion.py` (26 clips) |
 | Exportación GLB | `character_glb.write_glb`: glTF 2.0 compacto, color por vértice, sin texturas |
 | Comprobación en Blender | `pnpm blender art/scripts/character_import.py` importa los 11 GLB y verifica huesos, clips, pesos y normales. Con `--save` guarda `.blend` editables en `art/blender/characters` |
+| Proyecto Blender | `pnpm blender art/scripts/blender_project.py` reúne las 11 figuras en `art/blender/ashes.blend` (colecciones Héroes/Enemigos/Jefes, clips `<figura>_<clip>`, luces y cámara). Regenerable desde los GLB |
 | Inventario | `python -B art/scripts/validate_assets.py` (`--check` sin escribir) actualiza `art/manifests/assets.json` |
 | Integración | `render/art/character.ts` carga `/assets/models/characters/<figura>.glb` |
 | Validación en el juego | Ver abajo. Un render de Blender nunca da una figura por terminada |
