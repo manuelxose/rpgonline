@@ -21,6 +21,7 @@ export function redactState(state: GameState, opts: { debug?: boolean } = {}): G
     if (o.kind === 'fissure') delete o.attribute; // the attribute that closes it is secret (MISIONES INT-B)
     if (!o.known) delete o.plan; // so is the chest that hides the Vein Map (MISIONES II-1a)
   }
+  if (!opts.debug) for (const u of Object.values(s.units)) delete u.trueMirror; // which mirror holds Seradyn is secret (MISIONES II-2a)
   if (!opts.debug) s.aiTrace = [];
   // the Hollow's hand and the order of its deck stay secret (§16); only the hand size is public
   if (s.hollow && !opts.debug) s.hollow = { deck: [], hand: [], discard: s.hollow.discard, usedOn: s.hollow.usedOn, handCount: s.hollow.hand.length };

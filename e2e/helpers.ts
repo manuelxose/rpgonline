@@ -1,4 +1,12 @@
-import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
+
+/** The owner's narrator voice is generated locally and kept out of git (docs/NARRACION.md): a clean checkout lacks it. */
+const NARRATION = 'apps/web/public/assets/narration/ashes/es/';
+export const ownerVoicePresent = Object.values(JSON.parse(readFileSync(NARRATION + 'manifest.json', 'utf-8')).cues as Record<string, { profile: string; src: string }>)
+  .every((c) => c.profile !== 'owner' || existsSync(NARRATION + c.src));
+/** The browser's 404 for one of those absent recordings: the game falls back to text, so it is not an error. */
+export const missingOwnerVoice = (m: ConsoleMessage) => !ownerVoicePresent && /\/narration\/.*\.owner\.v\d+\.ogg/.test(m.location().url);
 
 /** The loading screen has its own tests (intro.spec.ts); the rest start at the title. */
 export const skipIntro = (context: BrowserContext) => context.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));

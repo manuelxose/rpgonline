@@ -7,7 +7,8 @@ export type Side = 'hero' | 'enemy' | 'npc';
 /** 'camp' only exists in campaigns, between dungeons: heroes pick their level-up upgrade. */
 export type Phase = 'camp' | 'heroes' | 'enemies' | 'victory' | 'defeat';
 
-export interface Cell { x: number; y: number }
+/** `z`: walkable surface of the cell, 0 (or absent) the ground, 1 the deck above it (a bridge, an upper floor). */
+export interface Cell { x: number; y: number; z?: number }
 
 /** Ivory: the attack die every attack rolls. Crimson/amber: power. Ash/steel/obsidian: light/medium/heavy defence. */
 export type DieType = 'ivory' | 'crimson' | 'amber' | 'ash' | 'steel' | 'obsidian';
@@ -37,6 +38,8 @@ export interface Unit {
   side: Side;
   x: number;
   y: number;
+  /** Surface it stands on: absent on the ground, 1 on the deck over its cell (MapDef.deck). */
+  z?: number;
   hp: number;
   maxHp: number;
   /** Action points remaining in current activation (heroes). */
@@ -68,6 +71,10 @@ export interface Unit {
   act?: 2;
   /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
   tail?: Cell;
+  /** The mirror that holds the true Seradyn (MISIONES II-2a); secret to the players. */
+  trueMirror?: boolean;
+  /** A freed prisoner (MISIONES II-2b) follows this hero. */
+  follows?: string;
   /** Speed lent by an omen for this activation only. */
   surge?: number;
   facing: number; // radians around Y, presentation hint only
@@ -112,7 +119,11 @@ export type ObjectKind =
   /** Undergrowth a mission grows during play, or a cave-in of II-1a: blocks movement and sight like rubble. */
   | 'bramble'
   /** A powder charge of II-1a: 'loose' on the floor until someone takes it, or a rune socket, 'empty' until one is 'set'. */
-  | 'charge';
+  | 'charge'
+  /** The chains of a prisoner of II-2b: 'locked' until a hero breaks them. */
+  | 'shackle'
+  /** A skin of lamp oil of II-3a, 'loose' until taken, and the great lantern it is poured into. */
+  | 'oil' | 'lantern';
 
 export interface MapObject {
   id: string;

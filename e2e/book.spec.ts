@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { BookProgress } from '../packages/game-core/src/index';
 import { ITEMS } from '../packages/game-core/src/content/items';
-import { fastSettings, idle, playUntilOver, view, test } from './helpers';
+import { fastSettings, idle, missingOwnerVoice, playUntilOver, view, test } from './helpers';
 
 const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
 const pages = (p: Page) => p.locator('.pages');
@@ -11,7 +11,7 @@ const seeded = (p: Page) => p.addInitScript(() => { let s = 7; Math.random = () 
 const problems = (p: Page) => {
   const out: string[] = [];
   p.on('pageerror', (e) => out.push(e.message));
-  p.on('console', (m) => { if (m.type() === 'error') out.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !missingOwnerVoice(m)) out.push(m.text()); });
   return out;
 };
 async function openBook(p: Page) {

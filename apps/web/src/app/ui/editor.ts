@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import {
-  DRAFT_MAP_ID, ENEMIES, MAPS, edgeKey, outerEdges, registerMap, validateEnvironment, validateMapDef,
-  type Cell, type MapDef, type UndergroundEnvironment,
+  DRAFT_MAP_ID, ENEMIES, OUTDOOR_PRESETS, GROUNDS, MAPS, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
+  validateEnvironment, validateMapDef, walkableFromStart,
+  GameMap, type Cell, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { EditorEnvironment, type ContourBrush } from './editor-environment';
 
 /**
- * Dev-only dungeon editor (never in production builds: AppComponent imports it lazily behind DEV).
- * Paints the same ASCII layout the maps use, places spawns and enemies, edits areas, validates live with
- * `validateMapDef` (the rules the map tests use) and plays the draft on the real board.
+ * Dev-only world creator (never in production builds: AppComponent imports it lazily behind DEV).
+ * Paints the same ASCII layout the maps use, sculpts heights, paints ground and decks, edits the outdoor environment,
+ * places spawns and enemies, edits areas, validates live with `validateMapDef` (the rules the map tests use), shows what a
+ * hero can walk to, undoes and redoes, and plays the draft on the real board. Shipped scenarios load here as plain MapDefs.
  * Spanish only, like the debug panel.
  */
 const KEY = 'aoth.editor.v1';
@@ -21,7 +23,20 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
   { ch: 'G', label: 'Reja (1)', color: '#9a9aa8' }, { ch: 'O', label: 'Sello (2)', color: '#b04ad0' }, { ch: 'L', label: 'Palanca (en muro)', color: '#c0a040' },
   { ch: 'C', label: 'Cofre', color: '#c8962a' }, { ch: 'X', label: 'Cofre trampa', color: '#c86a2a' }, { ch: 'S', label: 'Sarcófago', color: '#8a8078' },
   { ch: 'B', label: 'Barril', color: '#7a4a2a' }, { ch: 'H', label: 'Santuario', color: '#3aa070' }, { ch: '^', label: 'Trampa oculta', color: '#8a3a3a' },
+  { ch: 'Y', label: 'Árbol', color: '#2f5a2a' }, { ch: '&', label: 'Espesura', color: '#1f3a1c' }, { ch: 'o', label: 'Roca', color: '#6a6660' },
+  { ch: 'w', label: 'Agua honda', color: '#1d3f5c' }, { ch: '/', label: 'Rampa', color: '#9a8a62' }, { ch: 'b', label: 'Obstáculo bajo', color: '#6a5030' },
+  { ch: '_', label: 'Foso', color: '#151012' }, { ch: '%', label: 'Lava', color: '#c0401a' }, { ch: 'Z', label: 'Salida', color: '#3a8aa0' },
 ];
+const GROUND_COLOR: Record<string, string> = { g: '#5d7a3a', d: '#7a5f3e', m: '#4e3d2c', r: '#77736c', v: '#8b8474', s: '#9a8f7c', f: '#4a4a2a', w: '#3e5a5a' };
+const GROUND_LABEL: Record<string, string> = { grass: 'Hierba', dirt: 'Tierra', mud: 'Barro', rock: 'Roca', gravel: 'Grava', stone: 'Piedra', forest_floor: 'Hojarasca', wet: 'Orilla mojada' };
+type Mode = 'paint' | 'height' | 'ground' | 'deck' | 'env';
+const HISTORY = 100;
+/** Lighter with each height level so relief reads at a glance. */
+function shade(hex: string, level: number): string {
+  const k = 0.55 + level * 0.11, n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.round(Math.min(255, v * k)).toString(16).padStart(2, '0');
+  return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`;
+}
 const COLOR = Object.fromEntries(LEGEND.map((l) => [l.ch, l.color]));
 type Tool = ContourBrush | { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'erase' };
 
@@ -41,10 +56,10 @@ function blank(): MapDef {
 function parseDraft(text: string, imported = false): MapDef {
   const d = JSON.parse(text) as MapDef;
   if (!Array.isArray(d.rows) || !Array.isArray(d.areas)) throw new Error('Faltan rows o areas.');
-  d.environment ??= structuredClone(MAPS[d.id]?.environment);
+  d.underground ??= structuredClone(MAPS[d.id]?.underground);
   // Saved drafts may still have orphaned contour modules after painting terrain.
   if (imported) {
-    const errors = validateEnvironment(d.environment, d.rows);
+    const errors = validateEnvironment(d.underground, d.rows);
     if (errors.length) throw new Error(errors.join(' '));
   }
   return d;
@@ -59,51 +74,131 @@ function load(): MapDef {
   selector: 'aoth-editor',
   imports: [EditorEnvironment],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:pointerup)': 'painting = false' },
+  host: { '(document:pointerup)': 'painting = false', '(document:keydown)': 'keys($event)' },
   template: `
   <div class="editor" data-testid="editor">
     <header class="ed-top">
-      <h1>Editor de mazmorras <small>solo desarrollo</small></h1>
+      <h1>Creador de mundos <small>solo desarrollo</small></h1>
       <label>Cargar <select data-testid="ed-load" (change)="loadFrom($any($event.target).value); $any($event.target).value = ''">
-        <option value="">—</option><option value="__blank">Vacía 24×18</option>
+        <option value="">—</option><option value="__blank">Mazmorra vacía 24×18</option><option value="__outdoor">Exterior vacío 32×24</option>
         @for (m of shipped; track m.id) { <option [value]="m.id">{{ m.name }}</option> }
       </select></label>
       <label>Id <input [value]="def().id" (change)="patch({ id: $any($event.target).value.trim() })" /></label>
       <label>Nombre <input [value]="def().name" (change)="patch({ name: $any($event.target).value })" /></label>
       <span class="grow"></span>
+      <button class="btn small ghost" data-testid="ed-undo" title="Deshacer (Ctrl+Z)" [disabled]="!undoStack().length" (click)="undo()">↶</button>
+      <button class="btn small ghost" data-testid="ed-redo" title="Rehacer (Ctrl+Y)" [disabled]="!redoStack().length" (click)="redo()">↷</button>
       <button class="btn small" data-testid="ed-play" [disabled]="problems().length > 0" (click)="play()">Probar en el tablero</button>
       <button class="btn small ghost" (click)="copy()">{{ copied() ? 'Copiado' : 'Copiar JSON' }}</button>
       <button class="btn small ghost" (click)="download()">Descargar .json</button>
+      <label class="btn small ghost">Importar .json<input type="file" accept=".json,application/json" hidden (change)="upload($event)" /></label>
       <button class="btn small ghost" (click)="go()('menu')">Menú</button>
     </header>
     <div class="ed-body">
       <aside class="ed-tools">
-        <h3>Terreno y objetos</h3>
-        <div class="ed-legend">
-          @for (l of legend; track l.ch) {
-            <button [class.on]="isTool('char', l.ch)" [attr.data-testid]="'ed-tool-' + l.ch" (click)="tool.set({ kind: 'char', ch: l.ch })">
-              <i [style.background]="l.color">{{ l.ch }}</i>{{ l.label }}</button>
+        <div class="ed-modes">
+          @for (m of modes; track m.id) { <button [class.on]="mode() === m.id" [attr.data-testid]="'ed-mode-' + m.id" (click)="mode.set(m.id)">{{ m.label }}</button> }
+        </div>
+        @if (mode() !== 'env') {
+          <div class="ed-brush">
+            <label>Pincel {{ radius() * 2 + 1 }}×{{ radius() * 2 + 1 }} <input type="range" min="0" max="4" data-testid="ed-radius" [value]="radius()" (input)="radius.set(+$any($event.target).value)" /></label>
+            @if (mode() === 'height') { <label>Fuerza {{ strength() }} <input type="range" min="1" max="3" [value]="strength()" (input)="strength.set(+$any($event.target).value)" /></label> }
+          </div>
+        }
+        @switch (mode()) {
+          @case ('paint') {
+            <h3>Terreno y objetos</h3>
+            <div class="ed-legend">
+              @for (l of legend; track l.ch) {
+                <button [class.on]="isTool('char', l.ch)" [attr.data-testid]="'ed-tool-' + l.ch" (click)="tool.set({ kind: 'char', ch: l.ch })">
+                  <i [style.background]="l.color">{{ l.ch }}</i>{{ l.label }}</button>
+              }
+            </div>
+            <h3>Unidades</h3>
+            <div class="ed-legend">
+              @for (i of [0, 1, 2, 3]; track i) { <button [class.on]="isTool('hero', i)" (click)="tool.set({ kind: 'hero', i })"><i class="hero">{{ i + 1 }}</i>Salida héroe {{ i + 1 }}</button> }
+              <button [class.on]="tool().kind === 'enemy'" [attr.data-testid]="'ed-tool-enemy'" (click)="tool.set({ kind: 'enemy', defId: enemyDef() })"><i class="foe">E</i>Enemigo:</button>
+              <select (change)="enemyDef.set($any($event.target).value); tool.set({ kind: 'enemy', defId: enemyDef() })">
+                @for (e of enemyDefs; track e.id) { <option [value]="e.id" [selected]="e.id === enemyDef()">{{ e.name }}{{ e.boss ? ' (jefe)' : '' }}</option> }
+              </select>
+              <label class="ed-check"><input type="checkbox" [checked]="onDeck()" (change)="onDeck.set($any($event.target).checked)" /> Sobre el tablero (z 1)</label>
+              <button [class.on]="tool().kind === 'reinf'" (click)="tool.set({ kind: 'reinf' })"><i class="foe">r</i>Refuerzo del jefe</button>
+              <button data-testid="ed-tool-erase" [class.on]="tool().kind === 'erase'" (click)="tool.set({ kind: 'erase' })"><i>✕</i>Quitar unidad</button>
+            </div>
           }
-        </div>
-        <h3>Unidades</h3>
-        <div class="ed-legend">
-          @for (i of [0, 1, 2, 3]; track i) { <button [class.on]="isTool('hero', i)" (click)="tool.set({ kind: 'hero', i })"><i class="hero">{{ i + 1 }}</i>Salida héroe {{ i + 1 }}</button> }
-          <button [class.on]="tool().kind === 'enemy'" [attr.data-testid]="'ed-tool-enemy'" (click)="tool.set({ kind: 'enemy', defId: enemyDef() })"><i class="foe">E</i>Enemigo:</button>
-          <select (change)="enemyDef.set($any($event.target).value); tool.set({ kind: 'enemy', defId: enemyDef() })">
-            @for (e of enemyDefs; track e.id) { <option [value]="e.id" [selected]="e.id === enemyDef()">{{ e.name }}{{ e.boss ? ' (jefe)' : '' }}</option> }
-          </select>
-          <button [class.on]="tool().kind === 'reinf'" (click)="tool.set({ kind: 'reinf' })"><i class="foe">r</i>Refuerzo del jefe</button>
-          <button data-testid="ed-tool-erase" [class.on]="tool().kind === 'erase'" (click)="tool.set({ kind: 'erase' })"><i>✕</i>Quitar unidad</button>
-        </div>
+          @case ('height') {
+            <h3>Alturas (0–9, {{ levelHeight }} m por nivel)</h3>
+            <div class="ed-legend">
+              @for (o of sculpts; track o.id) { <button [class.on]="sculptOp() === o.id" [attr.data-testid]="'ed-sculpt-' + o.id" (click)="sculptOp.set(o.id)"><i>{{ o.icon }}</i>{{ o.label }}</button> }
+            </div>
+            <p class="ed-hint">Un paso sube 1 nivel; escaleras (s) y rampas (/) suben 2; más es un acantilado. Allanar iguala a la altura donde empieza el trazo.</p>
+          }
+          @case ('ground') {
+            <h3>Suelo (solo aspecto)</h3>
+            <div class="ed-legend">
+              @for (g of grounds; track g.ch) { <button [class.on]="groundCh() === g.ch" [attr.data-testid]="'ed-ground-' + g.ch" (click)="groundCh.set(g.ch)"><i [style.background]="g.color">{{ g.ch }}</i>{{ g.label }}</button> }
+            </div>
+          }
+          @case ('deck') {
+            <h3>Tableros (puentes, atalayas)</h3>
+            <div class="ed-legend">
+              @for (l of deckLevels; track l) { <button [class.on]="deckCh() === l" [attr.data-testid]="'ed-deck-' + l" (click)="deckCh.set(l)"><i>{{ l }}</i>Tablero a nivel {{ l }}</button> }
+              <button [class.on]="deckCh() === '.'" (click)="deckCh.set('.')"><i>✕</i>Quitar tablero</button>
+            </div>
+            <p class="ed-hint">Una segunda superficie transitable sobre el suelo. Tiene que pasar 3 niveles por encima del suelo transitable. Se sube a ella desde una casilla de su misma altura o con escalera o rampa.</p>
+          }
+          @case ('env') {
+            <h3>Entorno exterior</h3>
+            @if (env(); as e) {
+              <label class="ed-row">Preajuste <select data-testid="ed-preset" (change)="applyPreset($any($event.target).value); $any($event.target).value = ''">
+                <option value="">—</option>@for (p of presets; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
+              </select></label>
+              <h3>Sol o luna</h3>
+              <label class="ed-row">Acimut {{ e.sun.azimuth }}° <input type="range" min="0" max="360" [value]="e.sun.azimuth" (change)="setEnv('sun', 'azimuth', +$any($event.target).value)" /></label>
+              <label class="ed-row">Elevación {{ e.sun.elevation }}° <input type="range" min="3" max="85" [value]="e.sun.elevation" (change)="setEnv('sun', 'elevation', +$any($event.target).value)" /></label>
+              <label class="ed-row">Intensidad {{ e.sun.intensity }} <input type="range" min="0" max="6" step="0.1" [value]="e.sun.intensity" (change)="setEnv('sun', 'intensity', +$any($event.target).value)" /></label>
+              <label class="ed-row">Color <input type="color" [value]="e.sun.color" (change)="setEnv('sun', 'color', $any($event.target).value)" /></label>
+              <h3>Cielo, ambiente y niebla</h3>
+              <label class="ed-row">Cénit <input type="color" [value]="e.sky.zenith" (change)="setEnv('sky', 'zenith', $any($event.target).value)" /> Horizonte <input type="color" [value]="e.sky.horizon" (change)="setEnv('sky', 'horizon', $any($event.target).value)" /></label>
+              <label class="ed-row">Ambiente {{ e.ambient.intensity }} <input type="range" min="0" max="2" step="0.05" [value]="e.ambient.intensity" (change)="setEnv('ambient', 'intensity', +$any($event.target).value)" /></label>
+              <label class="ed-row">Niebla <input type="color" [value]="e.fog.color" (change)="setEnv('fog', 'color', $any($event.target).value)" /> {{ e.fog.density }} <input type="range" min="0" max="0.03" step="0.0005" [value]="e.fog.density" (change)="setEnv('fog', 'density', +$any($event.target).value)" /></label>
+              <label class="ed-row">Niebla baja {{ e.heightFog?.density ?? 0 }} <input type="range" min="0" max="1" step="0.02" [value]="e.heightFog?.density ?? 0" (change)="setEnv('heightFog', 'density', +$any($event.target).value)" /></label>
+              <h3>Alrededores</h3>
+              <label class="ed-check"><input type="checkbox" data-testid="ed-backdrop" [checked]="!!e.backdrop" (change)="toggleBackdrop($any($event.target).checked)" /> Fondo pintado (el mundo visto desde arriba)</label>
+              @if (e.backdrop; as bd) {
+                <label class="ed-row">Pintura de abajo <input [value]="bd.below" (change)="setEnv('backdrop', 'below', $any($event.target).value.trim())" /></label>
+                <label class="ed-row">Cielo <input [value]="bd.sky" (change)="setEnv('backdrop', 'sky', $any($event.target).value.trim())" /></label>
+                <label class="ed-row">Giro {{ bd.rotation ?? 0 }}° <input type="range" min="-180" max="180" [value]="bd.rotation ?? 0" (change)="setEnv('backdrop', 'rotation', +$any($event.target).value)" /></label>
+                <label class="ed-row">Escala {{ bd.scale ?? 1 }} <input type="range" min="0.5" max="2" step="0.05" [value]="bd.scale ?? 1" (change)="setEnv('backdrop', 'scale', +$any($event.target).value)" /></label>
+                <p class="ed-hint">Con fondo pintado el tablero flota como un diorama sobre la pintura del valle (con paralaje al mover la cámara); no se dibujan el valle 3D, las montañas ni las ruinas.</p>
+              }
+              <label class="ed-row">Árboles {{ e.surroundings.trees }} <input type="range" min="0" max="1" step="0.05" [value]="e.surroundings.trees" (change)="setEnv('surroundings', 'trees', +$any($event.target).value)" /></label>
+              <label class="ed-check"><input type="checkbox" [checked]="e.surroundings.mountains" (change)="setEnv('surroundings', 'mountains', $any($event.target).checked)" /> Montañas</label>
+              <label class="ed-check"><input type="checkbox" [checked]="e.surroundings.ruins" (change)="setEnv('surroundings', 'ruins', $any($event.target).checked)" /> Ruinas lejanas</label>
+              <h3>Partículas</h3>
+              @for (p of particleKinds; track p.id) { <label class="ed-check"><input type="checkbox" [checked]="e.particles.includes(p.id)" (change)="toggleParticle(p.id, $any($event.target).checked)" /> {{ p.label }}</label> }
+              <h3>Imagen</h3>
+              <label class="ed-row">Exposición {{ e.grading.exposure }} <input type="range" min="0.4" max="2" step="0.05" [value]="e.grading.exposure" (change)="setEnv('grading', 'exposure', +$any($event.target).value)" /></label>
+              @for (k of postKeys; track k.id) {
+                <label class="ed-row">{{ k.label }} {{ e.post?.[k.id] ?? k.def }} <input type="range" [min]="k.min" [max]="k.max" step="0.01" [value]="e.post?.[k.id] ?? k.def" (change)="setEnv('post', k.id, +$any($event.target).value)" /></label>
+              }
+              <button class="btn small ghost" (click)="patch({ environment: undefined })">Quitar entorno (mazmorra)</button>
+            } @else {
+              <p class="ed-hint">Este mapa es una mazmorra. Con entorno se dibuja al aire libre: terreno, cielo, valle alrededor, niebla y etalonaje.</p>
+              <button class="btn small" data-testid="ed-add-env" (click)="applyPreset('forest_day')">Añadir entorno de bosque</button>
+            }
+          }
+        }
+        <h3>Vista</h3>
+        <label class="ed-check"><input type="checkbox" data-testid="ed-show-reach" [checked]="showReach()" (change)="showReach.set($any($event.target).checked)" /> Marcar lo que queda sin acceso</label>
+        @if (showReach()) { <p class="ed-hint">Rojo: suelo transitable al que no se llega desde la salida 1. Naranja: tablero sin acceso.</p> }
       </aside>
 
-      <section class="ed-grid" [style.--w]="width()" (pointerleave)="painting = false">
-        @for (row of def().rows; track y; let y = $index) {
-          @for (ch of chars(row); track x; let x = $index) {
-            <div class="ed-cell" [style.background]="color(ch)" [style.box-shadow]="areaShadow(x, y)" [title]="x + ',' + y + ' ' + (areaAt(x, y) ?? '')"
-              [attr.data-testid]="'ed-cell-' + x + '-' + y" (pointerdown)="painting = true; paint(x, y); $event.preventDefault()" (pointerenter)="painting && paint(x, y)">
-              <span>{{ marks().get(x + ',' + y) ?? (ch === '.' ? '' : ch) }}</span></div>
-          }
+      <section class="ed-grid" [style.--w]="width()" [style.--h]="def().rows.length" (pointerleave)="painting = false">
+        @for (c of cells(); track c.k) {
+          <div class="ed-cell" [class.deck]="c.deck" [style.background]="c.bg" [style.box-shadow]="c.shadow" [title]="c.title"
+            [attr.data-testid]="'ed-cell-' + c.x + '-' + c.y" (pointerdown)="start(c.x, c.y); $event.preventDefault()" (pointerenter)="painting && paint(c.x, c.y)">
+            <span>{{ c.label }}</span></div>
         }
       </section>
 
@@ -113,8 +208,8 @@ function load(): MapDef {
         <ul class="ed-problems" data-testid="ed-problems">
           @for (p of problems(); track $index) { <li>{{ p }}</li> } @empty { <li class="ok">Mazmorra válida.</li> }
         </ul>
-        <aoth-editor-environment [env]="environment()" [painting]="tool().kind === 'contour'"
-          (brush)="tool.set($event)" (changed)="patch({ environment: $event })" />
+        @if (!env()) { <aoth-editor-environment [env]="underground()" [painting]="tool().kind === 'contour'"
+          (brush)="tool.set($event)" (changed)="patch({ underground: $event })" /> }
         <h3>Áreas</h3>
         @for (a of def().areas; track $index; let i = $index) {
           <div class="ed-area" [style.border-color]="areaColor(i)">
@@ -148,11 +243,31 @@ export class EditorComponent {
   readonly enemyDefs = Object.values(ENEMIES);
   readonly rectKeys = ['x0', 'y0', 'x1', 'y1'] as const;
   readonly roles = [{ key: 'startArea', label: 'Inicio' }, { key: 'keyArea', label: 'Clave' }, { key: 'bossArea', label: 'Jefe' }] as const;
+  readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Tableros' }, { id: 'env', label: 'Entorno' }];
+  readonly sculpts: { id: SculptOp; label: string; icon: string }[] = [{ id: 'raise', label: 'Subir', icon: '▲' }, { id: 'lower', label: 'Bajar', icon: '▼' }, { id: 'smooth', label: 'Suavizar', icon: '≈' }, { id: 'flatten', label: 'Allanar', icon: '▬' }];
+  readonly grounds = Object.entries(GROUNDS).map(([ch, id]) => ({ ch, label: GROUND_LABEL[id] ?? id, color: GROUND_COLOR[ch] ?? '#555' }));
+  readonly deckLevels = ['3', '4', '5', '6', '7', '8', '9'];
+  readonly presets = Object.entries(OUTDOOR_PRESETS).map(([id, p]) => ({ id, name: p.name }));
+  readonly particleKinds: { id: EnvironmentDef['particles'][number]; label: string }[] = [{ id: 'leaves', label: 'Hojas que caen' }, { id: 'fireflies', label: 'Luciérnagas' }, { id: 'mist', label: 'Bruma' }, { id: 'dust', label: 'Polvo' }];
+  readonly postKeys = [{ id: 'bloom', label: 'Resplandor', min: 0, max: 1.5, def: 0.35 }, { id: 'saturation', label: 'Saturación', min: 0.3, max: 1.6, def: 1 }, { id: 'contrast', label: 'Contraste', min: 0.7, max: 1.5, def: 1 }, { id: 'vignette', label: 'Viñeta', min: 0, max: 1, def: 0 }, { id: 'dof', label: 'Diorama (desenfoque de profundidad)', min: 0, max: 1, def: 0 }, { id: 'shafts', label: 'Rayos de sol', min: 0, max: 1, def: 0 }] as const;
+  readonly levelHeight = 0.5;
   readonly def = signal<MapDef>(load());
   readonly storageError = signal(false);
-  readonly environment = computed<UndergroundEnvironment>(() => this.def().environment ?? {});
+  readonly underground = computed<UndergroundEnvironment>(() => this.def().underground ?? {});
   readonly edges = computed(() => new Set(outerEdges(this.def().rows).map(edgeKey)));
   readonly tool = signal<Tool>({ kind: 'char', ch: '#' });
+  readonly mode = signal<Mode>('paint');
+  readonly radius = signal(0);
+  readonly strength = signal(1);
+  readonly sculptOp = signal<SculptOp>('raise');
+  readonly groundCh = signal('d');
+  readonly deckCh = signal('3');
+  readonly onDeck = signal(false);
+  readonly showReach = signal(false);
+  readonly undoStack = signal<MapDef[]>([]);
+  readonly redoStack = signal<MapDef[]>([]);
+  readonly env = computed(() => this.def().environment ?? null);
+  private flatLevel = 0;
   readonly enemyDef = signal(this.enemyDefs[0]!.id);
   readonly copied = signal(false);
   readonly jsonError = signal('');
@@ -160,12 +275,34 @@ export class EditorComponent {
 
   readonly width = computed(() => this.def().rows[0]?.length ?? 0);
   readonly problems = computed(() => validateMapDef(this.def()));
+  /** Walkable surfaces reached from hero spawn 1; only computed while the overlay is on. */
+  readonly reach = computed(() => (this.showReach() ? walkableFromStart(structuredClone(this.def())) : null));
+  /** One view model per cell: colour by the active mode, relief shading, label, deck and area marks. */
+  readonly cells = computed(() => {
+    const d = this.def(), mode = this.mode(), marks = this.marks(), reach = this.reach();
+    let m: GameMap | null = null;
+    try { m = new GameMap(d); } catch { /* mid-edit rows of different length: draw without heights */ }
+    const out: { k: number; x: number; y: number; bg: string; shadow: string; label: string; title: string; deck: boolean }[] = [];
+    d.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      const lv = m ? m.levelAt(x, y) : 0, deck = !!m?.hasDeck(x, y), g = d.ground?.[y]?.[x];
+      const base = mode === 'ground' && g ? GROUND_COLOR[g] ?? '#555' : mode === 'height' ? '#6b6258' : (ch === '.' && g ? GROUND_COLOR[g] : COLOR[ch]) ?? '#000';
+      const shadows = [this.areaShadow(x, y)];
+      if (reach && m) {
+        if (m.terrainAt(x, y).walk && !'DGCXBHOS'.includes(ch) && !reach.has(`${x},${y},0`)) shadows.push('inset 0 0 0 40px rgba(220,40,40,0.45)');
+        if (deck && !reach.has(`${x},${y},1`)) shadows.push('inset 0 0 0 4px rgba(255,140,0,0.9)');
+      }
+      const label = marks.get(`${x},${y}`) ?? (mode === 'height' ? String(lv) : mode === 'deck' && deck ? String(m!.surfaceLevel(x, y, 1)) : ch === '.' ? '' : ch);
+      out.push({ k: y * row.length + x, x, y, deck, bg: d.elevation ? shade(base, lv) : base, shadow: shadows.filter((v) => v !== 'none').join(',') || 'none', label,
+        title: `${x},${y} · nivel ${lv}${deck ? ` · tablero ${m!.surfaceLevel(x, y, 1)}` : ''}${g ? ` · ${GROUNDS[g]}` : ''} ${this.areaAt(x, y) ?? ''}` });
+    }));
+    return out;
+  });
   readonly json = computed(() => JSON.stringify(this.def(), null, 2));
   /** Labels drawn over cells: hero spawns 1–4, enemies (★ boss), reinforcements. */
   readonly marks = computed(() => {
     const d = this.def(), m = new Map<string, string>();
     d.reinforcementSpawns.forEach((c) => m.set(`${c.x},${c.y}`, 'r'));
-    d.enemies.forEach((e) => m.set(`${e.x},${e.y}`, ENEMIES[e.defId]?.boss ? '★' : (ENEMIES[e.defId]?.name ?? e.defId).slice(0, 2)));
+    d.enemies.forEach((e) => m.set(`${e.x},${e.y}`, (ENEMIES[e.defId]?.boss ? '★' : (ENEMIES[e.defId]?.name ?? e.defId).slice(0, 2)) + (e.z ? '↑' : '')));
     d.heroSpawns.forEach((c, i) => m.set(`${c.x},${c.y}`, String(i + 1)));
     return m;
   });
@@ -177,7 +314,6 @@ export class EditorComponent {
     });
   }
 
-  chars(row: string) { return row.split(''); }
   color(ch: string) { return COLOR[ch] ?? '#000'; }
   isTool(kind: Tool['kind'], v: string | number) { const t = this.tool(); return t.kind === kind && ((t.kind === 'char' && t.ch === v) || (t.kind === 'hero' && t.i === v)); }
   areaColor(i: number) { return `hsl(${(i * 67) % 360} 70% 60%)`; }
@@ -187,7 +323,7 @@ export class EditorComponent {
     if (tool.kind === 'contour') {
       const key = edgeKey({ x, y, face: tool.face });
       if (this.edges().has(key)) {
-        const placed = this.environment().overrides?.find(o => edgeKey(o) === key);
+        const placed = this.underground().overrides?.find(o => edgeKey(o) === key);
         const color = !placed ? 'var(--gold-hi)' : placed.module === 'none' ? '#fa9172' : '#8fe8a0';
         const side = { N: '0 4px', S: '0 -4px', E: '-4px 0', W: '4px 0' }[tool.face];
         return 'inset ' + side + ' ' + color;
@@ -195,54 +331,105 @@ export class EditorComponent {
       return 'none';
     }
     const i = this.def().areas.findIndex((a) => a.id === this.areaAt(x, y));
-    return i < 0 ? 'none' : `inset 0 0 0 2px ${this.areaColor(i)}`;
+    return i < 0 ? 'none' : `inset 0 0 0 1px ${this.areaColor(i)}`;
   }
 
   private update(fn: (d: MapDef) => void) { const d = structuredClone(this.def()); fn(d); this.def.set(d); }
+  /** Snapshot before a change so it can be undone; a whole brush stroke is one step. */
+  private remember() {
+    this.undoStack.update((u) => [...u.slice(1 - HISTORY), this.def()]);
+    this.redoStack.set([]);
+  }
+  undo() { const u = this.undoStack(); if (!u.length) return; this.redoStack.update((r) => [...r, this.def()]); this.def.set(u.at(-1)!); this.undoStack.set(u.slice(0, -1)); }
+  redo() { const r = this.redoStack(); if (!r.length) return; this.undoStack.update((u) => [...u, this.def()]); this.def.set(r.at(-1)!); this.redoStack.set(r.slice(0, -1)); }
+  keys(e: KeyboardEvent) {
+    const t = e.target as HTMLElement | null, typing = t?.tagName === 'TEXTAREA' || (t instanceof HTMLInputElement && ['text', 'number', 'search'].includes(t.type));
+    if (!(e.ctrlKey || e.metaKey) || typing) return; // text fields keep their own undo
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { this.undo(); e.preventDefault(); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { this.redo(); e.preventDefault(); }
+  }
+  start(x: number, y: number) {
+    this.remember();
+    this.painting = true;
+    try { this.flatLevel = new GameMap(this.def()).levelAt(x, y); } catch { this.flatLevel = 0; }
+    this.paint(x, y);
+  }
   role(k: 'startArea' | 'keyArea' | 'bossArea', v: string): Partial<MapDef> { return { [k]: v }; }
-  patch(p: Partial<MapDef>) { this.update((d) => Object.assign(d, p)); }
+  patch(p: Partial<MapDef>) { this.remember(); this.update((d) => { Object.assign(d, p); if (!d.environment) delete d.environment; if (!d.underground) delete d.underground; }); }
+  applyPreset(id: string) { if (OUTDOOR_PRESETS[id]) this.patch({ environment: structuredClone(OUTDOOR_PRESETS[id].env) }); }
+  toggleBackdrop(on: boolean) {
+    this.remember();
+    this.update((d) => { if (on) d.environment!.backdrop = { below: 'assets/outdoor/raven-below.webp', sky: 'assets/outdoor/raven-sky.webp' }; else delete d.environment!.backdrop; });
+  }
+  setEnv(group: 'sun' | 'sky' | 'ambient' | 'fog' | 'heightFog' | 'surroundings' | 'grading' | 'post' | 'backdrop', key: string, v: number | string | boolean) {
+    this.remember();
+    this.update((d) => {
+      const e = d.environment!;
+      const g = (e[group] ??= (group === 'heightFog' ? { color: e.fog.color, height: 0, density: 0, falloff: 1.8 } : {}) as never) as Record<string, unknown>;
+      g[key] = v;
+    });
+  }
+  toggleParticle(p: EnvironmentDef['particles'][number], on: boolean) {
+    this.remember();
+    this.update((d) => { const e = d.environment!; e.particles = on ? [...new Set([...e.particles, p])] : e.particles.filter((q) => q !== p); });
+  }
 
   paint(x: number, y: number) {
-    const t = this.tool(), at = (c: Cell) => c.x === x && c.y === y;
-    if (t.kind === 'contour') {
+    const t = this.tool(), at = (c: Cell) => c.x === x && c.y === y, mode = this.mode(), r = this.radius();
+    if (t.kind === 'contour') { // any mode: the brush is picked in the underground panel
       const edge = { x, y, face: t.face }, key = edgeKey(edge);
       if (!this.edges().has(key)) return;
-      const overrides = (this.environment().overrides ?? []).filter(o => edgeKey(o) !== key);
+      const overrides = (this.underground().overrides ?? []).filter(o => edgeKey(o) !== key);
       if (t.module !== 'auto') overrides.push({ ...edge, module: t.module });
-      this.patch({ environment: { ...this.environment(), overrides } });
+      this.update((d) => { d.underground = { ...this.underground(), overrides }; }); // start() already remembered
       return;
     }
+    if (mode === 'env') return;
     this.update((d) => {
-      if (t.kind === 'char') { const r = d.rows[y]!; d.rows[y] = r.slice(0, x) + t.ch + r.slice(x + 1); return; }
+      if (mode === 'height') return sculpt(d, x, y, this.sculptOp(), { radius: r, strength: this.strength() }, this.flatLevel);
+      if (mode === 'ground') return paintLayer(d, 'ground', x, y, r, this.groundCh());
+      if (mode === 'deck') return paintLayer(d, 'deck', x, y, r, this.deckCh());
+      if (t.kind === 'char') return paintLayer(d, 'rows', x, y, r, t.ch);
       d.enemies = d.enemies.filter((e) => !at(e));
       d.reinforcementSpawns = d.reinforcementSpawns.filter((c) => !at(c));
       if (t.kind === 'hero') { d.heroSpawns[t.i] = { x, y }; }
-      else if (t.kind === 'enemy') d.enemies.push({ defId: t.defId, x, y });
+      else if (t.kind === 'enemy') d.enemies.push({ defId: t.defId, x, y, ...(this.onDeck() ? { z: 1 } : {}) });
       else if (t.kind === 'reinf') d.reinforcementSpawns.push({ x, y });
     });
   }
 
   setArea(i: number, p: { id?: string; name?: string }) {
+    this.remember();
     this.update((d) => {
       const old = d.areas[i]!.id;
       Object.assign(d.areas[i]!, p);
       if (p.id) for (const k of ['startArea', 'keyArea', 'bossArea'] as const) if (d[k] === old) d[k] = p.id;
     });
   }
-  setRect(i: number, k: 'x0' | 'y0' | 'x1' | 'y1', v: number) { this.update((d) => { d.areas[i]!.rect[k] = v; }); }
-  addArea() { this.update((d) => d.areas.push({ id: `area${d.areas.length + 1}`, name: 'Nueva área', rect: { x0: 1, y0: 1, x1: 2, y1: 2 } })); }
-  removeArea(i: number) { this.update((d) => d.areas.splice(i, 1)); }
+  setRect(i: number, k: 'x0' | 'y0' | 'x1' | 'y1', v: number) { this.remember(); this.update((d) => { d.areas[i]!.rect[k] = v; }); }
+  addArea() { this.remember(); this.update((d) => d.areas.push({ id: `area${d.areas.length + 1}`, name: 'Nueva área', rect: { x0: 1, y0: 1, x1: 2, y1: 2 } })); }
+  removeArea(i: number) { this.remember(); this.update((d) => d.areas.splice(i, 1)); }
 
   loadFrom(id: string) {
     if (!id) return;
-    this.def.set(id === '__blank' ? blank() : structuredClone(MAPS[id]!));
+    this.remember();
+    this.def.set(id === '__blank' ? blank() : id === '__outdoor' ? outdoorBlank() : structuredClone(MAPS[id]!));
   }
 
   applyJson(text: string) {
     try {
-      this.def.set(parseDraft(text, true));
+      const d = parseDraft(text, true);
+      this.remember();
+      this.def.set(d);
       this.jsonError.set('');
     } catch (e) { this.jsonError.set(`JSON no válido: ${(e as Error).message}`); }
+  }
+
+  async upload(e: Event) {
+    const input = e.target as HTMLInputElement, f = input.files?.[0];
+    if (f) this.applyJson(await f.text());
+    input.value = '';
   }
 
   play() {

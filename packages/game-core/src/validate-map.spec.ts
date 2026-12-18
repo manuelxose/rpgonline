@@ -15,7 +15,7 @@ describe('validateMapDef (map tests and the dev editor share it)', () => {
     d.enemies.push({ defId: 'nope', x: 3, y: 3 });
     d.bossArea = 'missing';
     const p = validateMapDef(d).join('\n');
-    expect(p).toMatch(/borde debe ser muro \(0,5\)/);
+    expect(p).toMatch(/borde debe ser muro o intransitable \(0,5\)/);
     expect(p).toMatch(/4 salidas de héroe; hay 3/);
     expect(p).toMatch(/Enemigo desconocido «nope»/);
     expect(p).toMatch(/área de jefe «missing» no existe/);

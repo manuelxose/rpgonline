@@ -1,0 +1,105 @@
+import type { MapDef } from '../map';
+
+// EL SCRIPTORIUM SUMERGIDO — Act II mission II-2a, two sections. Same legend as crypt.ts.
+// Section 1: three Tomes of the Echo, two of them in the flooded wing; any lever drains the wing or floods it again,
+// and a drained wing may flood back at the end of each Hollow turn. The search tokens are chests that are always there.
+
+export const SCRIPTORIUM_ARCHIVES_MAP: MapDef = {
+  id: 'drowned_archives',
+  name: 'Los Archivos',
+  rows: [
+    '######################',
+    '#...#~~~~~~#......#..#',
+    '#...D~~C~~~D..C...D.C#',
+    '#...#~~~~~~#......#..#',
+    '#.#.#~#~~#~#.#..#.#..#',
+    '#...L~~~~~~L......L..#',
+    '#.#.#~#~~#~#.#..#.#..#',
+    '#.C.#~~~~~~#......#.C#',
+    '#...D~~~~~~D......D..#',
+    '#...#~~C~~~#......#..#',
+    '######################',
+  ],
+  areas: [
+    { id: 'west', name: 'El Atrio', rect: { x0: 1, y0: 1, x1: 3, y1: 9 } },
+    { id: 'wing', name: 'El Ala Inundada', rect: { x0: 5, y0: 1, x1: 10, y1: 9 } },
+    { id: 'reading', name: 'La Sala de Lectura', rect: { x0: 12, y0: 1, x1: 17, y1: 9 } },
+    { id: 'east', name: 'Los Anaqueles', rect: { x0: 19, y0: 1, x1: 20, y1: 9 } },
+  ],
+  startArea: 'west', keyArea: 'wing', bossArea: 'reading',
+  intro: 'El scriptorium se hundió con sus monjes dentro. Los Tomos del Eco siguen en los anaqueles, y dos de ellos bajo el agua del ala vieja.',
+  heroSpawns: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }, { x: 2, y: 2 }],
+  enemies: [
+    // full groups for the party (§15): the fixed Drowned group in the reading room, the free one (Vacío) by the atrium
+    { defId: 'drowned', x: 14, y: 7 },
+    { defId: 'drowned', x: 15, y: 7 },
+    { defId: 'drowned', x: 14, y: 8 },
+    { defId: 'drowned', x: 15, y: 8 },
+    { defId: 'chain_jailer', x: 1, y: 9 },
+    { defId: 'chain_jailer', x: 2, y: 9 },
+    { defId: 'chain_jailer', x: 3, y: 9 },
+  ],
+  reinforcementSpawns: [],
+  loot: {
+    '7,2': [],
+    '20,2': [],
+    '7,9': [],
+    '14,2': ['healing_potion'],
+    '2,7': ['antidote'],
+    '20,7': ['greater_potion'],
+  },
+  decor: [],
+  features: { water: 'wing' },
+  objectives: [{ id: 'tomes', text: 'Encuentra los tres Tomos del Eco', total: 3 }],
+  clock: { rule: 'round', limit: 9 },
+  mission: {
+    tomes: { chests: [{ x: 7, y: 2 }, { x: 20, y: 2 }, { x: 7, y: 9 }] },
+    sluice: true,
+    next: { mapId: 'echo_chamber' },
+  },
+};
+
+/** Section 2: Seradyn's Echo inside the rune ring, three mirrors round it; only one holds the true Seradyn, who takes no damage while it stands. */
+export const SCRIPTORIUM_ECHO_MAP: MapDef = {
+  id: 'echo_chamber',
+  name: 'La Cámara del Eco',
+  rows: [
+    '####################',
+    '#...,.........,....#',
+    '#..P.....RR.....P..#',
+    '#.......RRRR.......#',
+    '#......RRRRR.......#',
+    '#.......RRRR.......#',
+    '#..P.....RR.....P..#',
+    '#..C............C..#',
+    '#..................#',
+    '#.C..............C.#',
+    '#..................#',
+    '####################',
+  ],
+  areas: [{ id: 'chamber', name: 'La Cámara del Eco', rect: { x0: 1, y0: 1, x1: 18, y1: 10 } }],
+  startArea: 'chamber', keyArea: 'chamber', bossArea: 'chamber',
+  intro: 'Tres espejos rodean el círculo de runas. En cada uno se mueve Seradyn, y solo uno de esos reflejos respira.',
+  heroSpawns: [{ x: 9, y: 9 }, { x: 10, y: 9 }, { x: 9, y: 10 }, { x: 10, y: 10 }],
+  enemies: [
+    { defId: 'seradyn_echo', x: 9, y: 4 },
+    { defId: 'echo_mirror', x: 9, y: 1 },
+    { defId: 'echo_mirror', x: 2, y: 4 },
+    { defId: 'echo_mirror', x: 17, y: 4 },
+    { defId: 'ashen_cultist', x: 5, y: 8 },
+    { defId: 'ashen_cultist', x: 14, y: 8 },
+    { defId: 'ashen_cultist', x: 9, y: 7 },
+  ],
+  reinforcementSpawns: [],
+  loot: {
+    '3,7': ['healing_potion'],
+    '16,7': ['antidote'],
+    '2,9': ['healing_potion'],
+    '17,9': ['greater_potion'],
+  },
+  decor: [],
+  features: {},
+  objectives: [{ id: 'boss', text: 'Derrota a Seradyn, el Eco', total: 1 }],
+  clock: { rule: 'round', limit: 10 },
+  mission: { mirrors: { defId: 'echo_mirror', herald: 'seradyn_echo' } },
+};

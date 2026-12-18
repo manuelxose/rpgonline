@@ -564,7 +564,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
   - *Arrastrar* alcanza 2 casillas. La ficha dice cuerpo a cuerpo, pero acercar 1 a quien ya está al lado no hace nada.
   - «El agua no le cuesta más» queda fuera, porque ningún mapa tiene agua que cueste más.
 - **Figuras suplentes:**
-  - El Ahogado usa el modelo del Guardia Hueco y Tavia el de Seradyn.
+  - El Ahogado usa el modelo del Arquero de Tumba (el del Guardia Hueco lo lleva el Carcelero, con quien coincide en el Scriptorium) y Tavia el de Seradyn.
   - Las cargas son barriles de pólvora y cada runa vacía brilla como una fisura abierta.
 - **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II): los héroes ganan 18.
   - El tramo 1 suele ganarlo el grupo.
@@ -717,6 +717,32 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ####################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`drowned_archives` y `echo_chamber` en `content/scriptorium.ts`). Se hizo así:
+
+- **Los Tomos:**
+  - Son tres cofres que están siempre; las fichas de búsqueda también lo son. Se cuentan al abrirlos, no se llevan encima.
+  - Quien busca un tomo desde una casilla de agua sin vaciar gana 1 de fatiga.
+  - El número de tomos encontrados pasa al tramo 2 gane quien gane, y cada uno rompe un espejo falso. Como solo hay dos falsos, el tercer tomo no rompe nada más.
+- **Esclusas:**
+  - Cualquier palanca vacía el ala o la vuelve a inundar, y todas las palancas muestran el mismo estado.
+  - Con el ala vacía, el agua cuesta 1 en vez de 2.
+  - Al final de cada turno del Hueco, con el ala vacía, se tira 1 carmesí: si sale en blanco (una vez de cada seis), el ala se vuelve a inundar.
+- **Monstruos del tramo 1:** grupos completos para el número de héroes. El fijo son Ahogados en la sala de lectura. El libre son Carceleros de Cadenas (rasgo Vacío) en el atrio.
+- **Los espejos:**
+  - Son figuras fijas de 5 Vida, sin defensa, que no se mueven ni atacan.
+  - Al empezar, uno al azar guarda a la Seradyn verdadera. Los jugadores no saben cuál: el servidor no lo envía.
+  - Mientras ese espejo exista, los golpes atraviesan a Seradyn. Al romperlo, la crónica lo anuncia y ya se la puede herir.
+- **Seradyn, el Eco:**
+  - Es una figura nueva con los valores de heraldo de la ficha (10 + 4 por héroe, Acero+Ceniza) y *Lanza del eco* (marfil + carmesí, hasta 5).
+  - Conserva el *Colapso del Vacío* anunciado y llama Cultistas al protegerse.
+- **Figuras suplentes:**
+  - El Eco usa el modelo de Seradyn y los espejos son sellos de pie.
+  - El Ahogado pasa a usar el modelo del Arquero de Tumba, porque el del Guardia Hueco ya lo lleva el Carcelero, que sale con él.
+- **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II):
+  - El tramo 1 lo ganan los héroes 20 veces y el Hueco 12.
+  - El tramo 2 lo ganan siempre: los espejos caen en una o dos rondas y Seradyn poco después.
+  - Probé con más Vida para el Eco y con seis Cultistas, y solo bajaba a 15 de 16. Queda pendiente de decidir si se endurece y cómo.
+
 ### II-2b — La Procesión de los Huecos (Acto II, si el Hueco ganó I-2)
 
 **Tramo 1: La Calzada.** Plantillas P1, P9 y P11.
@@ -771,6 +797,32 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 #Z......__.........#
 ####################
 ```
+
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`procession_causeway` y `vow_pits` en `content/procession.ts`). Se hizo así:
+
+- **El Palanquín:**
+  - Es una figura fija con 8 + 3 por héroe de Vida y sin dados de defensa.
+  - Al final de cada turno del Hueco avanza 2 casillas por el camino `=` hacia la salida si tiene un monstruo al lado. Un héroe que le cierra el paso se aparta, como con el Carro de I-3.
+  - Los Guardias Huecos son sus porteadores: solo atacan desde su lado y, si no tienen a quién, se quedan junto a él.
+  - Si sale por `Z`, gana el Hueco y Seradyn empieza el tramo 2 Escudada 4.
+- **Los prisioneros:**
+  - Usan la ficha de PNJ: 4 de Vida, velocidad 3 y sin defensa.
+  - Se liberan rompiendo sus cadenas desde una casilla adyacente, con prueba de Fuerza, que gasta una acción.
+  - Desde entonces siguen al héroe que los liberó, como los peregrinos de I-2: tras cada movimiento suyo se ponen a su lado y, si a su lado queda una salida libre, salen por ella. Antes del turno del Hueco salen solos si tienen la salida a su alcance.
+  - Encadenados, el Hueco no los ataca, porque son su ofrenda. En cuanto se liberan, sí.
+  - Sacar dos gana. Si mueren dos o pasan 10 rondas, gana el Hueco. Derribar a Seradyn no gana: huye.
+- **Seradyn, la Voz del Vacío:** figura nueva con la ficha de heraldo (10 + 4 por héroe, Acero+Ceniza), *Lanza del eco* y *Colapso del Vacío*. No invoca, porque su ficha no lo dice.
+- **Monstruos:** tres figuras por grupo en la Calzada y dos en la Fosa, porque en las dos salas despierta todo a la vez. El grupo libre son Arqueros de Tumba (Cripta) en la Calzada y Cultistas (Vacío) en la Fosa.
+- **Las figuras fijas** (el Palanquín, los espejos, el Crisol) ya no se mueven aunque un Presagio les dé velocidad.
+- **Figuras suplentes:** Seradyn usa su modelo, los prisioneros el de Maelis y el Palanquín es un sarcófago. El tablero aún no dibujaba fosos: ahora son un hueco oscuro, y la figura que cae en uno se hunde un poco.
+- **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II):
+  - Los héroes ganan la misión 20 veces (62 %).
+  - El tramo 1 lo ganan 31 veces. Con 20 de Vida sin defensa y 21 casillas hasta la puerta, el Hueco solo gana la Calzada si derriba a todo el grupo.
+- **Lo que aprendió el bot:**
+  - Ataca primero al Palanquín.
+  - Libera a un prisionero cada vez: el héroe más cercano y solo si no hay monstruos a 3 casillas, salvo en las 4 últimas rondas.
+  - Quien lleva a un prisionero se acerca a la salida.
+  - Ya no acaba sus movimientos en un foso y, si cae en uno, sale primero.
 
 ### II-3a — La Torre del Vigía (Acto II, si los héroes ganaron I-3)
 
@@ -831,6 +883,26 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 #r..............r#
 ##################
 ```
+
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`outer_stair` y `great_lantern` en `content/watchtower.ts`). Se hizo así:
+
+- **La Escalera Exterior:**
+  - **Viento:** al empezar cada ronda, desde la 2, cada héroe en pie con un foso al lado (también en diagonal) hace una prueba de Instinto. Si falla, cae al foso: 2 de daño, y salir cuesta una acción.
+  - Gana el tramo quien tenga a todos los héroes en pie sobre `Z`. Si pasan 9 rondas o cae todo el grupo, gana el Hueco.
+  - La escalera se divide en dos áreas: los Cuervos del rellano alto despiertan cuando un héroe sube hasta allí. Con una sola área despertaba todo a la vez y el grupo caía entero en la segunda ronda.
+  - **Arrastre:** si gana el Hueco, al llegar a la Linterna los héroes pierden su primer turno y el Hueco juega en seguida.
+- **La Linterna:**
+  - **Ennis la Vigía:** usa la ficha de PNJ (10 de Vida, velocidad 0, Acero). Si cae, gana el Hueco.
+  - **El reloj** cuenta hacia el alba: llegar a 8 da la victoria a los héroes. El Hueco nunca juega *La hora de la ceniza* sobre él.
+  - **Odres de aceite:** recoger uno es una acción. Verterlo en la gran linterna, que está junto a Ennis, es otra acción y acerca el alba una ronda. Entiendo «el reloj retrocede 1» así: el reloj baja hacia 0.
+  - **Refuerzos:** al empezar cada turno del Hueco entra un monstruo en tres de los cuatro `r`; la esquina que descansa va rotando. Con uno en cada `r`, los bots solo ganaban 3 de 16. Los tipos se turnan entre Cuervos (fijos), Sabuesos de Ceniza (Bosque y Ceniza) y Guardias Huecos (Ceniza), siempre dentro del tamaño de grupo.
+- **Figuras suplentes:** Ennis usa el modelo de Maelis, los odres son barriles y la gran linterna es un brasero encendido. La ambientación de las dos salas es provisional.
+- **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II):
+  - Los héroes ganan la misión 18 veces (56 %).
+  - La Escalera la ganan 21 veces. Las 11 que la pierden ganan aun así la Linterna 6 veces.
+- **Lo que aprendió el bot:**
+  - En la Escalera sube; solo se para a pelear si tiene un monstruo pegado. Si la salida más cercana está ocupada, busca otra libre a su alcance.
+  - En la Linterna, quien lleva aceite lo vierte. Si nadie lleva, el héroe más cercano va a por el odre más próximo y los demás defienden la sala.
 
 ### II-3b — El Puente de Raíces (Acto II, si el Hueco ganó I-3)
 

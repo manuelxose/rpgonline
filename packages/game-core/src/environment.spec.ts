@@ -8,21 +8,21 @@ describe('underground environments', () => {
     const mine = MAPS.mother_vein;
     const draft: MapDef = JSON.parse(JSON.stringify(mine));
     draft.id = DRAFT_MAP_ID;
-    draft.environment!.foreground = '/assets/underground/crypt.webp';
-    draft.environment!.overrides = [{ ...outerEdges(draft.rows)[0], module: 'forge' }];
-    expect(mine.environment!.foreground).toBeUndefined();
+    draft.underground!.foreground = '/assets/underground/crypt.webp';
+    draft.underground!.overrides = [{ ...outerEdges(draft.rows)[0], module: 'forge' }];
+    expect(mine.underground!.foreground).toBeUndefined();
     expect(validateMapDef(draft)).toEqual([]);
     registerMap(JSON.parse(JSON.stringify(draft)));
     try {
-      expect(getMap(DRAFT_MAP_ID).def.environment).toEqual({ preset: mine.id, ...ENVIRONMENT_PRESETS[mine.id],
-        foreground: '/assets/underground/crypt.webp', overrides: draft.environment!.overrides });
+      expect(getMap(DRAFT_MAP_ID).def.underground).toEqual({ preset: mine.id, ...ENVIRONMENT_PRESETS[mine.id],
+        foreground: '/assets/underground/crypt.webp', overrides: draft.underground!.overrides });
       expect(getMap(DRAFT_MAP_ID).def.rows).toEqual(mine.rows);
     } finally { unregisterMap(DRAFT_MAP_ID); }
   });
 
   it('leaves legacy maps, forests and the city alone', () => {
-    expect(validateMapDef({ ...MAPS.crypt_of_ashes, environment: undefined })).toEqual([]);
-    for (const id of ['brasal_breach', 'hollow_tree', 'cart_road']) expect(MAPS[id].environment).toBeUndefined();
+    expect(validateMapDef({ ...MAPS.crypt_of_ashes, underground: undefined })).toEqual([]);
+    for (const id of ['brasal_breach', 'hollow_tree', 'cart_road']) expect(MAPS[id].underground).toBeUndefined();
     expect(Object.keys(ENVIRONMENT_PRESETS)).toHaveLength(8);
   });
 
