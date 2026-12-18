@@ -87,6 +87,10 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   great_lantern: { void: 0x0a0908, sky: 0x8a8aa0, ground: 0x2e2a26, hemi: 1.1, moon: 0xaab8d8, moonI: 1.3, warm: 0xffc070, warmI: 1.3, amb: .52, floor: 0x8e8880, mist: 0xa6a09a },
   // El Puente de Raíces (stand-in palette until its own kit): grey ash forest, sap green, Morvane's harvest gold
   root_gully: { void: 0x07080a, sky: 0x8a9a88, ground: 0x2a2a26, hemi: 1.1, moon: 0xb0c4b0, moonI: 1.5, warm: 0xd8b060, warmI: .7, amb: .5, floor: 0x8a8a80, mist: 0x9aa89a },
+  last_descent: { void: 0x060504, sky: 0x8a7a68, ground: 0x2a2420, hemi: 1.0, moon: 0xb0a090, moonI: 1.3, warm: 0xe0904a, warmI: 1.0, amb: .48, floor: 0x86786a, mist: 0x8a7c6c },
+  ember_altar: { void: 0x070403, sky: 0x9a6a50, ground: 0x2e2018, hemi: 1.0, moon: 0xc0a088, moonI: 1.2, warm: 0xff8a3a, warmI: 1.3, amb: .5, floor: 0x8a7464, mist: 0x9a7460 },
+  ashen_city: { void: 0x080402, sky: 0xa06a48, ground: 0x30201a, hemi: 1.05, moon: 0xc8a080, moonI: 1.2, warm: 0xff7a30, warmI: 1.4, amb: .52, floor: 0x8c7666, mist: 0xa07a62 },
+  empty_throne: { void: 0x060304, sky: 0x8a5a58, ground: 0x2a1a1c, hemi: 1.0, moon: 0xb89090, moonI: 1.25, warm: 0xe8603a, warmI: 1.2, amb: .48, floor: 0x847070, mist: 0x8a6a6a },
   sap_heart: { void: 0x080a07, sky: 0x88a078, ground: 0x2a2e24, hemi: 1.1, moon: 0xa8c890, moonI: 1.45, warm: 0x9ad060, warmI: .9, amb: .52, floor: 0x8a9080, mist: 0x9cb08c },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
@@ -95,7 +99,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -106,6 +110,7 @@ const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?:
   crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
   echo_mirror: { prop: 'seal', height: 1.4 }, // the mirrors of II-2a, standing seals until their own model
   palanquin: { prop: 'sarcophagus', height: 1.0 }, // Seradyn's litter in II-2b, an ebony sarcophagus on the road
+  hollow_throne: { prop: 'throne', height: 1.3 }, // FIN-B: the one seat of the throne that can be broken
 };
 
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();

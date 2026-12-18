@@ -1036,6 +1036,34 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ####################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`last_descent` y `ember_altar` en `content/finales.ts`). Se hizo así:
+
+- **El Descenso:**
+  - **Sellos:** avivar un sello es una acción con prueba de Voluntad. Si falla, la acción se gasta y el sello sigue apagado. Con los tres encendidos se abre la reja.
+  - **Puertas:** «aparece un grupo libre al otro lado de cada puerta» se lee con las reglas de siempre: el grupo espera dormido en su sala y despierta cuando alguien abre la puerta. Hay 3 grupos libres: Cuervos en la sala de los sellos, Guardias en la nave y Arqueros en el osario (las dos marcas `l` del mapa más la sala de los sellos). La cripta baja y el ala del este están vacías.
+  - **Ilvar** solo baja si el Hueco tiene la reliquia del Ascua Primera. Si lo derriban, huye.
+  - **Victoria:** como en II-3b, solo hay dos `Z` para hasta cuatro héroes, así que gana tener a todos los héroes en pie en el paso de detrás de la reja. Si pasan 10 rondas, gana el Hueco.
+  - **Arrastre:** si ganan los héroes, la Boca empieza el tramo 2 con la mitad de su Vida.
+- **El Altar del Ascua:**
+  - **La Boca del Hueco** es una figura nueva: 20 + 6 por héroe de Vida, Obsidiana + Ceniza, atributos 5/5/5/2, mueve 2.
+    - Ataca con *Dentellada* (marfil + 2 carmesí + ámbar).
+    - *Estallido* se aproxima con el *Barrido* del Bruto, que golpea a cada héroe adyacente.
+    - *Vaciar*: al empezar su activación, cada héroe a 3 casillas o menos sufre 1 de fatiga, sin pasar de su aguante.
+    - Es grande como las demás (§15): ocupa dos casillas, no 2×2.
+  - **El Ascua:** si un héroe tiene la reliquia del Ascua Primera, entra llevando el Ascua, con la fatiga de cada turno de la Bóveda. Si no, está en el suelo junto a la Boca y se recoge como en la Bóveda.
+  - **Re-sellar:** el portador coloca el Ascua al pisar el altar (`R`), sin gastar acción; es una simplificación. Si al final de 2 rondas seguidas hay un héroe en pie sobre el altar, ganan los héroes. Una ronda sin nadie pone la cuenta a cero.
+  - Derrotar a la Boca también gana. Si pasan 12 rondas, gana el Hueco.
+- **Figuras suplentes:** la Boca usa el Bruto de la Cripta e Ilvar usa a Varkhul (como ya hacía). La ambientación es provisional.
+- **Simulación con bots** (24 partidas por caso, fuerza del Acto II):
+  - Nadie con el Ascua (selector de mazmorras): los héroes ganan 14; el tramo 1, 20.
+  - El Hueco tiene el Ascua (baja Ilvar, el Ascua está junto a la Boca): ganan 10; el tramo 1, 9.
+  - Los héroes tienen el Ascua (la traen al altar): ganan 18; el tramo 1, 20.
+  - Que quien guardó el Ascua llegue con ventaja es lo que cuenta la historia, así que no se igualó.
+- **Lo que aprendió el bot:**
+  - En el Descenso abre primero las puertas que llevan a un sello apagado. Con la reja abierta, todos bajan.
+  - Probé que el grupo se repartiera, un héroe por sello: salió peor (5 de 16), porque los héroes solos caen. El grupo sigue yendo junto.
+  - En el Altar el portador va directo al altar. Ya colocado el Ascua, el héroe más cercano lo sostiene y el resto pelea.
+
 ### FIN-B — El Trono Vacío (Final, Hueco ≥2)
 
 **Tramo 1: La Ciudad Cenicienta.** Plantillas P4, P8 y P5.
@@ -1089,6 +1117,26 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 #........EE........#
 ####################
 ```
+
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`ashen_city` y `empty_throne` en `content/finales.ts`). Se hizo así:
+
+- **La Ciudad Cenicienta:**
+  - **Vecinos:** son los prisioneros de II-2b con otra figura (Vecino de Brasal). Sacarlos de casa es la misma acción con prueba de Fuerza; después siguen al héroe y salen solos por `Z`. Mientras siguen atrapados, el Hueco no los ataca. Salen 3: ganan los héroes. Caen 3 o pasan 9 rondas: gana el Hueco.
+  - **Fuego:** al final de cada turno del Hueco, una casilla de suelo libre (sin figuras ni objetos) junto a la lava pasa a lava, elegida al azar.
+  - **Grupos:** Sabuesos, Guardias, y Cultistas y Cuervos como los dos grupos libres, en las marcas `l`.
+  - **Arrastre:** cada vecino salvado da un *Odre de agua* a los héroes, gane quien gane el tramo. Es un objeto nuevo: cura 2 y quita Ardiendo (como el Antídoto, también Envenenado y Debilitado).
+  - La puerta (4,7) del mapa no lleva a ninguna parte: queda entre la calle y un muro. Se deja como está.
+- **El Trono:**
+  - La Boca empieza en el trono y Varkhul, en `v`. Solo la caída de la Boca gana; si cae Varkhul, la Boca pierde el escudo.
+  - **Escudado 3** mientras Varkhul viva, renovado al empezar cada ronda.
+  - **El trono:** una de las cuatro casillas `K` es una figura nueva de 10 de Vida que no se mueve ni ataca; se ataca desde una casilla de al lado. Mientras siga en pie, la Boca cura 2 al empezar su activación.
+  - **Sin grupos libres:** el texto pone como monstruos solo los dos heraldos, pero el mapa marca dos `l`. Con los dos grupos los héroes perdían 12 de 12, así que se sigue el texto.
+  - Derrotar a la Boca gana. Si pasan 12 rondas, gana el Hueco.
+- **Figuras suplentes:** la Boca usa el Bruto, los vecinos usan a Maelis y el trono que se rompe es un trono más. La ambientación es provisional.
+- **Simulación con bots** (24 partidas de la misión entera, fuerza del Acto II): **los héroes ganan 11.**
+  - El tramo 1 lo ganan solo 2: los bots sacan pocos vecinos a tiempo. Como el arrastre es el mismo gane quien gane (un odre por vecino), pesa poco.
+  - Solo la sala del trono, con héroes frescos: ganan 7 de 16.
+- **Bot:** ataca primero al trono y a Varkhul.
 
 ## 7. Dirección de arte por región
 

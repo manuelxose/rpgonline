@@ -218,6 +218,22 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 5, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#6a8a3a',
     lore: 'Un nudo de savia que late. Si un monstruo lo toca, vuelve a latir.',
   },
+  hollow_maw: {
+    id: 'hollow_maw', name: 'La Boca del Hueco', title: 'El hambre sin cuerpo', side: 'enemy', role: 'Heraldo final, grande',
+    maxHp: 20, hpPerHero: 6, attributes: { strength: 5, knowledge: 5, will: 5, instinct: 2 }, movement: 2, defense: ['obsidian', 'ash'], ap: 1,
+    abilities: ['maw_bite', 'sweeping_blow'], basic: 'maw_bite', color: '#2a2230', boss: true, large: true,
+    lore: 'Un anillo de dientes de obsidiana alrededor de un pozo de nada. Lo que se acerca demasiado se queda sin fuerzas.',
+  },
+  hollow_throne: {
+    id: 'hollow_throne', name: 'El Trono de Brasal', title: 'Asiento del Hueco', side: 'enemy', role: 'Mientras siga en pie, cura a la Boca',
+    maxHp: 10, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#5a4a3a',
+    lore: 'Los reyes de Brasal se sentaron aquí sobre el Ascua. Ahora el Hueco bebe de él.',
+  },
+  townsfolk: {
+    id: 'townsfolk', name: 'Vecino de Brasal', title: 'Atrapado en el incendio', side: 'npc', role: 'Hay que sacarlo por la salida',
+    maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
+    lore: 'Se quedaron en casa porque nadie creyó que el fuego llegaría tan arriba.',
+  },
   ennis: {
     id: 'ennis', name: 'Ennis la Vigía', title: 'Guardiana de la linterna', side: 'npc', role: 'Si cae, gana el Hueco',
     maxHp: 10, movement: 0, defense: ['steel'], ap: 0, abilities: [], basic: '', color: '#6a5a48',

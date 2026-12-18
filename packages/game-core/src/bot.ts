@@ -56,7 +56,8 @@ export function botCommand(s: GameState): GameCommand | null {
     || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1))
     || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
     || f.defId === map.def.mission?.palanquin?.defId
-    || f.defId === map.def.mission?.hearts?.defId; // Morvane takes no harm while a heart beats (MISIONES II-3b)
+    || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
+    || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
   if (hero.ap > 0) {
     const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
@@ -168,7 +169,7 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const map = getMap(s.mapId);
   const m = map.def.mission;
-  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil && !m?.roots) return null;
+  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil && !m?.roots && !m?.descent) return null;
   const hid = hero.id;
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit') : [];
@@ -292,6 +293,38 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     const fetcher = skin && standing.sort((a, b) => chebyshev(a, skin) - chebyshev(b, skin))[0];
     return fetcher === hero ? use(skin!) : null;
   }
+  if (m?.descent) {
+    // until the grate opens the seals and doors come first (objectiveTarget); then everyone goes down, the deepest first
+    if (Object.values(s.objects).some((o) => o.kind === 'gate' && o.state !== 'open')) return null;
+    const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1);
+    if (map.areaAt(hero.x, hero.y) === m.descent) return close ? null : { type: 'endActivation', heroId: hid };
+    if (close) return null;
+    const down = cells.filter((c) => map.areaAt(c.x, c.y) === m.descent && (c.cost <= hero.move || hero.ap >= 1)).sort((a, b) => a.x - b.x)[0];
+    if (down) return { type: 'move', heroId: hid, to: pick(down) };
+    const a = map.def.areas.find((x) => x.id === m.descent)!.rect;
+    for (let x = a.x0; x <= a.x1; x++) for (let y = a.y0; y <= a.y1; y++) {
+      if (!map.terrainAt(x, y).walk || unitAt(s, x, y)) continue;
+      const path = findPathAStar(s, map, hero, { x, y }, true);
+      if (path) return along(path);
+    }
+    return null;
+  }
+  if (m?.altar) {
+    // the carrier takes the Ember to the altar; once laid, the hero nearest the altar holds it and the rest fight
+    const runes: Cell[] = [];
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.terrainAt(x, y).kind === 'rune') runes.push({ x, y });
+    const onAltar = (h: Unit) => map.terrainAt(h.x, h.y).kind === 'rune';
+    const keeper = s.flags['laid'] ? (standing.find(onAltar) ?? standing.sort((p, q) => Math.min(...runes.map((r) => chebyshev(p, r))) - Math.min(...runes.map((r) => chebyshev(q, r))))[0]) : standing.find(carriesEmber);
+    if (keeper === hero) {
+      if (onAltar(hero)) return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
+      const step = cells.find((c) => map.terrainAt(c.x, c.y).kind === 'rune' && (c.cost <= hero.move || hero.ap >= 1));
+      if (step) return { type: 'move', heroId: hid, to: pick(step) };
+      const free = runes.filter((r) => !unitAt(s, r.x, r.y)).sort((p, q) => chebyshev(p, hero) - chebyshev(q, hero));
+      for (const r of free) { const path = findPathAStar(s, map, hero, r, true); if (path) return along(path); }
+      return null;
+    }
+    if (s.flags['laid'] || keeper) return null;
+  }
   if (m?.summit || m?.roots) {
     // climb while the way is clear; with a monster alongside, fight it first
     if (m.roots ? hero.x > bridgeEnd(map) : map.char(hero.x, hero.y) === 'Z') return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
@@ -355,7 +388,9 @@ function objectiveTarget(s: GameState, hero: Unit) {
   if (seals.length) return byDist(seals)[0];
   const doors = byDist(objs.filter((o) => o.kind === 'door' && o.state !== 'open' && map.areasAround(o.x, o.y).some((a) => !s.revealedAreas.includes(a))));
   // prefer doors toward the key chamber (the seals)
-  const d = doors.find((x) => map.areasAround(x.x, x.y).includes(map.def.keyArea)) ?? doors[0];
+  // on the last descent (MISIONES FIN-A) the seals are known: the doors toward an unlit one come first
+  const unlit = new Set(map.def.mission?.descent ? objs.filter((o) => o.kind === 'seal' && o.state !== 'active').map((o) => map.areaAt(o.x, o.y)) : []);
+  const d = doors.find((x) => map.areasAround(x.x, x.y).some((a) => unlit.has(a))) ?? doors.find((x) => map.areasAround(x.x, x.y).includes(map.def.keyArea)) ?? doors[0];
   if (d) return d;
   const chests = objs.filter((o) => (o.kind === 'chest' || (o.kind === 'trapped_chest' && o.detected)) && o.state === 'closed' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
   return byDist(chests)[0];

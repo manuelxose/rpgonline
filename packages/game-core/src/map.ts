@@ -12,6 +12,7 @@ import { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/script
 import { PROCESSION_CAUSEWAY_MAP, PROCESSION_PITS_MAP } from './content/procession';
 import { WATCHTOWER_LANTERN_MAP, WATCHTOWER_STAIR_MAP } from './content/watchtower';
 import { ROOTBRIDGE_GULLY_MAP, ROOTBRIDGE_HEART_MAP } from './content/rootbridge';
+import { LASTFIRE_ALTAR_MAP, LASTFIRE_DESCENT_MAP, THRONE_CITY_MAP, THRONE_HALL_MAP } from './content/finales';
 
 export interface MapDef {
   id: string;
@@ -99,6 +100,10 @@ export interface Carry {
   fatigue?: number;
   /** Every hero loses the first turn of the next section: the Hollow acts first (MISIONES II-3a). */
   lostTurn?: boolean;
+  /** The next section's heralds start at half their health (MISIONES FIN-A). */
+  halfHerald?: boolean;
+  /** One of this item for each prisoner taken out, round the party (MISIONES FIN-B). */
+  perRescued?: string;
 }
 
 export interface MissionDef {
@@ -169,6 +174,20 @@ export interface MissionDef {
   /** The heart of sap (MISIONES II-3b): the `herald`, a fixed 2×2 block, takes no harm while a heart of `defId` lives; at the
    *  start of each Hollow turn one fallen heart with a monster beside it comes back with `regrow` health. */
   hearts?: { defId: string; herald: string; regrow: number };
+  /** The last descent (MISIONES FIN-A): a seal takes a Will test to light, and every standing hero inside area `descent`
+   *  wins. A felled herald flees. */
+  descent?: string;
+  /** This herald only comes if the Hollow holds the First Ember (MISIONES FIN-A: Ilvar, its old custodian). */
+  custodian?: string;
+  /** The Ember's altar (MISIONES FIN-A): its carrier stepping on a rune `R` lays it there; a hero on the runes at the end of
+   *  `rounds` rounds in a row seals it again and wins. A hero holding the First Ember comes in carrying it. */
+  altar?: { rounds: number };
+  /** The Maw of the Hollow (MISIONES FIN-A, FIN-B): at the start of its activation every hero within 3 takes 1 fatigue
+   *  (*Vaciar*); it heals 2 while a `throne` stands and is Shielded 3, renewed each round, while its `guard` lives. Only
+   *  its fall wins: any other herald just falls. */
+  maw?: { defId: string; throne?: string; guard?: string };
+  /** Burning Brasal (MISIONES FIN-B): at the end of each Hollow turn one floor cell beside lava catches fire. */
+  fire?: boolean;
   /** The mission goes on in another map once this one is decided. */
   next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
@@ -343,7 +362,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: RAVEN_PASS_MAP , [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: RAVEN_PASS_MAP , [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';

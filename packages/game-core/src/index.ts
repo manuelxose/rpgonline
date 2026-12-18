@@ -38,3 +38,4 @@ export { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/script
 export { PROCESSION_CAUSEWAY_MAP, PROCESSION_PITS_MAP } from './content/procession';
 export { WATCHTOWER_LANTERN_MAP, WATCHTOWER_STAIR_MAP } from './content/watchtower';
 export { ROOTBRIDGE_GULLY_MAP, ROOTBRIDGE_HEART_MAP } from './content/rootbridge';
+export { LASTFIRE_ALTAR_MAP, LASTFIRE_DESCENT_MAP, THRONE_CITY_MAP, THRONE_HALL_MAP } from './content/finales';
