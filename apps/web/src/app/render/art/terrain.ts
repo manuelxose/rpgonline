@@ -123,7 +123,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   };
   const profile = (x: number, y: number) => profiles.get(y * W + x) ?? null;
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => {
-    if (!map.inBounds(x, y)) return edge;
+    if (!map.inBounds(x, y) || map.terrainAt(x, y).kind === 'void') return edge; // open air between islets drops like the rim
     const p = profile(x, y);
     if (p) {
       // t runs from the low edge (0) to the edge facing the high side (1)
@@ -212,6 +212,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ci = y * W + x;
+    if (map.terrainAt(x, y).kind === 'void') continue; // nothing there: the walls of the cells around it are the islets' cliffs
     const p = profile(x, y);
     if (p && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side

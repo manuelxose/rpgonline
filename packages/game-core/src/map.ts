@@ -7,6 +7,7 @@ import { VAULT_MAP } from './content/vault';
 import { BREACH_MAP } from './content/breach';
 import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
+import { withRavenIslets } from './content/raven-islets';
 import { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
 import { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/scriptorium';
 
@@ -142,7 +143,9 @@ export type TerrainKind =
   | 'wall' | 'floor' | 'water' | 'platform' | 'rune' | 'stairs' | 'pit' | 'lava'
   | 'pillar' | 'sarcophagus' | 'statue' | 'rubble' | 'brazier' | 'throne'
   /** Outdoors: trees and boulders block like pillars, thickets like walls, deep water stops feet but not eyes, ramps climb like stairs, low obstacles (crates, logs, fences) stop feet only. */
-  | 'tree' | 'thicket' | 'boulder' | 'deep' | 'ramp' | 'obstacle';
+  | 'tree' | 'thicket' | 'boulder' | 'deep' | 'ramp' | 'obstacle'
+  /** Open air between floating islets: nothing stands there, nothing walks, sight crosses it (raven-islets.ts). */
+  | 'void';
 
 /** `los`: blocks line of sight. Obstacles (pillar, statue, rubble, brazier, sarcophagus, throne) block both (§14). */
 export interface TerrainInfo { kind: TerrainKind; walk: boolean; los: boolean }
@@ -180,6 +183,7 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   'w': T('deep', false, false),
   '/': T('ramp', true, false),
   'b': T('obstacle', false, false),
+  ' ': T('void', false, false),
 };
 
 /** Height above a cell's own ground that blocks sight: solid masonry and thickets, obstacles, low cover; walkable ground has none. */
@@ -308,7 +312,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: RAVEN_PASS_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP) };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';

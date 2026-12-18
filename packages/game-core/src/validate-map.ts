@@ -118,10 +118,11 @@ export function validateMapDef(def: MapDef): string[] {
       // with heights a neighbouring cell is not enough: some reachable surface must be within a blade's reach of each enemy
       const cells = [...reach.keys()].map((k) => ({ x: k % w, y: Math.floor(k / w) % h, z: Math.floor(k / (w * h)) || undefined }));
       for (const e of def.enemies) if (!cells.some((c) => Math.max(Math.abs(c.x - e.x), Math.abs(c.y - e.y)) <= 1 && levelGap(m, c, e) <= ELEVATION_RULES.meleeLevels)) out.push(`Ningún héroe puede llegar a combatir con ${e.defId} (${cell(e)}): queda tras un desnivel.`);
-      // every walkable surface should be reachable: a platform nobody can climb to is a mistake
+      // every walkable surface should be reachable: a platform nobody can climb to is a mistake; scenery outside every area
+      // (islets floating beyond the void, raven-islets.ts) is not meant to be reached
       const lost: string[] = [];
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const z of m.surfaces(x, y)) {
-        if (!walk({ x, y, z }) || reach.has((z * h + y) * w + x)) continue;
+        if (!walk({ x, y, z }) || reach.has((z * h + y) * w + x) || !m.areaAt(x, y)) continue;
         lost.push(z ? `${x},${y} (tablero)` : `${x},${y}`);
       }
       if (lost.length) out.push(`${lost.length} casillas transitables quedan aisladas, sin escalera ni rampa (por ejemplo ${lost.slice(0, 3).join('; ')}).`);

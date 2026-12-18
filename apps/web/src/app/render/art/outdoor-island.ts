@@ -68,22 +68,28 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   };
   const water = (x: number, y: number) => ['water', 'deep'].includes(map.terrainAt(x, y).kind);
   // every edge of the board: the lip ring, then a deeper ring tucked under it, then the tapering keel
-  const edges: [number, number, number, number][] = [];
+  const edges: [number, number, number, number, boolean?][] = [];
   for (let x = 0; x < W; x++) { edges.push([x, 0, 0, -1], [x, H - 1, 0, 1]); }
   for (let y = 0; y < H; y++) { edges.push([0, y, -1, 0], [W - 1, y, 1, 0]); }
+  // and every edge facing open air inside the grid: islets float on rock of their own
+  const isVoid = (x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).kind === 'void';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!isVoid(x, y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (isVoid(x + dx, y + dy)) edges.push([x, y, dx, dy, true]);
   const cx = W / 2, cz = H / 2;
-  for (const [x, y, dx, dy] of edges) {
-    if (water(x, y)) continue; // the river falls through a notch here
+  for (const [x, y, dx, dy, inner] of edges) {
+    if (water(x, y) || isVoid(x, y)) continue; // the river falls through a notch here; open air hangs from nothing
     const top = shape.heightAt(x, y) - 0.04, ex = x + 0.5 + dx * 0.5, ez = y + 0.5 + dy * 0.5, yaw = rand() * 6.28;
     put(ex + dx * (0.05 + rand() * 0.2), top - 0.12, ez + dy * (0.05 + rand() * 0.2), 0.75 + rand() * 0.4, 6 + rand() * 5, 0.75 + rand() * 0.4, yaw);
-    if (rand() < 0.6) put(ex + dx * (0.4 + rand() * 0.6), top - 1 - rand() * 1.8, ez + dy * (0.4 + rand() * 0.6), 1 + rand() * 0.8, 7 + rand() * 5, 1 + rand() * 0.8, rand() * 6.28);
+    // facing the air between islets only the lip: the wider ring below would bridge the gap
+    if (!inner && rand() < 0.6) put(ex + dx * (0.4 + rand() * 0.6), top - 1 - rand() * 1.8, ez + dy * (0.4 + rand() * 0.6), 1 + rand() * 0.8, 7 + rand() * 5, 1 + rand() * 0.8, rand() * 6.28);
     // pulled in under the board as it goes down, so the mass narrows to a keel
     const inward = 1.5 + rand() * 2.5;
     if (rand() < 0.55) put(ex - dx * inward + dy * (rand() - 0.5), top - 5 - rand() * 4, ez - dy * inward - dx * (rand() - 0.5), 2.2 + rand() * 1.5, 6 + rand() * 6, 2.2 + rand() * 1.5, rand() * 6.28);
   }
   for (let i = 0; i < 14; i++) {
-    const a = rand() * 6.28, r = rand() * 0.5;
-    put(cx + Math.cos(a) * W * r * 0.5, -7 - rand() * 4, cz + Math.sin(a) * H * r * 0.5, 4 + rand() * 4, 8 + rand() * 6, 4 + rand() * 4, rand() * 6.28);
+    const a = rand() * 6.28, r = rand() * 0.5, kx = cx + Math.cos(a) * W * r * 0.5, kz = cz + Math.sin(a) * H * r * 0.5;
+    const top = -7 - rand() * 4, w = 4 + rand() * 4, d = 8 + rand() * 6, l = 4 + rand() * 4, yaw = rand() * 6.28; // same rolls, same order as before
+    const air = [-1, 1].some((sx) => [-1, 1].some((sz) => isVoid(Math.floor(kx + sx * w / 2), Math.floor(kz + sz * l / 2))));
+    if (!air && !isVoid(Math.floor(kx), Math.floor(kz))) put(kx, top, kz, w, d, l, yaw); // the keel stays under land, never in the air between islets
   }
   // outcrops standing off in the air, some with pines, one with the old watchtower
   const pines: THREE.Matrix4[] = [];
