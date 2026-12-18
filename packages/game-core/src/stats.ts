@@ -77,6 +77,7 @@ export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).a
 export const isAttack = (a: AbilityDef): boolean => a.style !== 'support' && !!a.dice?.length;
 export function healBonusOf(u: Unit): number { return equipmentMods(u).healBonus; }
 export function movementOf(u: Unit, state?: GameState): number {
+  if (!unitDef(u).movement) return 0; // fixed figures (the Palanquin, mirrors, the Crucible) never move, whatever the omens
   let m = unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
   return m;

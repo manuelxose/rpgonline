@@ -6,7 +6,7 @@ import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from '.
 import { HEROES, HERO_IDS, UNIT_DEFS, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
 import { GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, objectAt } from './map';
-import { computeReach, findPathAStar, hasLineOfSight, pathFromReach } from './pathfinding';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit } from './pathfinding';
 import { TEST_DICE, countSymbols, rollDice } from './dice';
 import type { Attribute } from './content/units';
 import { randomInt } from './rng';
@@ -157,6 +157,11 @@ function populate(s: GameState, map: GameMap): void {
     const all = Object.values(s.units).filter((u) => u.defId === mirrors.defId);
     if (all.length) all[randomInt(s, all.length)]!.trueMirror = true;
   }
+  const prisoners = map.def.mission?.prisoners;
+  if (prisoners) prisoners.cells.forEach((c, i) => {
+    s.units[`npc_${prisoners.defId}_${i}`] = makeUnit(`npc_${prisoners.defId}_${i}`, prisoners.defId, c.x, c.y);
+    s.objects[`shackle_${i}`] = { id: `shackle_${i}`, kind: 'shackle', x: c.x, y: c.y, state: 'locked' };
+  });
   const charges = map.def.mission?.charges;
   if (charges) {
     charges.loose.forEach((c, i) => (s.objects[`charge_${i}`] = { id: `charge_${i}`, kind: 'charge', x: c.x, y: c.y, state: 'loose' }));
@@ -218,6 +223,101 @@ function caveIn(ctx: Ctx): void {
   s.objects[id] = { id, kind: 'bramble', x: best.c.x, y: best.c.y, state: 'fallen' };
   ctx.events.push({ type: 'object', objectId: id, state: 'fallen' });
   pushLog(ctx, 'caveIn', {}, 'danger');
+}
+
+// LA PROCESIÓN DE LOS HUECOS (MISIONES II-2b): the Palanquin and the prisoners
+/** End of the Hollow's turn: the Palanquin rolls along the road towards the exit while a monster walks beside it. */
+function palanquinStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const pal = map.def.mission?.palanquin;
+  const p = pal && enemies(s).find((u) => u.defId === pal.defId && !u.dead);
+  if (!p || !enemies(s).some((e) => !e.dead && e !== p && chebyshev(e, p) <= 1)) return;
+  const exits: Cell[] = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'Z') exits.push({ x, y });
+  const toExit = (c: Cell) => Math.min(...exits.map((z) => chebyshev(c, z)));
+  for (let i = 0; i < pal.steps; i++) {
+    const ahead = ORTHOGONAL.map((d) => ({ x: p.x + d.x, y: p.y + d.y }))
+      .find((c) => map.inBounds(c.x, c.y) && '=Z'.includes(map.char(c.x, c.y)) && toExit(c) < toExit(p));
+    if (!ahead) return;
+    const blocker = unitAt(s, ahead.x, ahead.y);
+    if (blocker?.side === 'hero') shoveAside(ctx, blocker, ahead, p);
+    if (unitAt(s, ahead.x, ahead.y)) return;
+    const from = { x: p.x, y: p.y };
+    p.x = ahead.x; p.y = ahead.y;
+    ctx.events.push({ type: 'moved', unitId: p.id, path: [from, ahead], mode: 'walk' });
+    if (i === 0) pushLog(ctx, 'palanquinRolls', {}, 'danger');
+    if (map.char(p.x, p.y) === 'Z') {
+      p.dead = true; p.escaped = true;
+      s.flags['palanquinOut'] = true;
+      hollowWins(ctx, 'palanquinEscapes');
+      return;
+    }
+  }
+}
+
+/** A hero standing in the way of a figure that rolls along the road steps off it. */
+function shoveAside(ctx: Ctx, blocker: Unit, at: Cell, by: Unit): void {
+  const { s, map } = ctx;
+  const aside = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: at.x + dx, y: at.y + dy })))
+    .find((c) => isWalkable(s, map, c.x, c.y) && !'=Z'.includes(map.char(c.x, c.y)) && !unitAt(s, c.x, c.y));
+  if (!aside) return;
+  ctx.events.push({ type: 'moved', unitId: blocker.id, path: [{ x: blocker.x, y: blocker.y }, aside], mode: 'knockback' });
+  blocker.x = aside.x; blocker.y = aside.y;
+  pushLog(ctx, 'escortShoves', { unit: U(by), hero: U(blocker) }, 'info');
+}
+
+/** An escorted prisoner keeps by their hero (as the pilgrims of I-2): after each move they step next to them, onto a
+ *  free exit there if there is one, and so get out. */
+function escortFollows(ctx: Ctx, hero: Unit): void {
+  const { s, map } = ctx;
+  const pr = map.def.mission?.prisoners;
+  if (!pr || hero.downed) return;
+  for (const u of npcs(s).filter((x) => x.defId === pr.defId && !x.dead && x.follows === hero.id)) {
+    const around = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: hero.x + dx, y: hero.y + dy })))
+      .filter((c) => (c.x !== hero.x || c.y !== hero.y) && isWalkable(s, map, c.x, c.y) && kindAt(s, map, c.x, c.y) !== 'pit' && !unitAt(s, c.x, c.y));
+    const exit = around.find((c) => map.char(c.x, c.y) === 'Z');
+    if (!exit && chebyshev(u, hero) <= 1) continue;
+    const to = exit ?? around.sort((a, b) => chebyshev(a, u) - chebyshev(b, u))[0];
+    if (!to) continue;
+    ctx.events.push({ type: 'moved', unitId: u.id, path: [{ x: u.x, y: u.y }, to], mode: 'walk' });
+    u.x = to.x; u.y = to.y;
+    if (exit && rescue(ctx, u)) return;
+  }
+}
+
+/** A prisoner on an exit is out (MISIONES II-2b); true once enough are out to win. */
+function rescue(ctx: Ctx, u: Unit): boolean {
+  const { s, map } = ctx;
+  const pr = map.def.mission!.prisoners!;
+  if (map.char(u.x, u.y) !== 'Z') return false;
+  u.dead = true; u.escaped = true;
+  const n = (Number(s.flags['rescued']) || 0) + 1;
+  s.flags['rescued'] = n;
+  setObjective(ctx, 'rescue', n);
+  pushLog(ctx, 'prisonerRescued', { unit: U(u), n, total: pr.needed }, 'system');
+  if (n < pr.needed) return false;
+  heroesWin(ctx);
+  return true;
+}
+
+/** Before the Hollow's turn: each freed prisoner walks out through an exit in reach, or else after the hero who freed them. */
+function prisonerStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const pr = map.def.mission?.prisoners;
+  if (!pr) return;
+  for (const u of npcs(s).filter((x) => x.defId === pr.defId && !x.dead && x.follows)) {
+    const reach = unitDef(u).movement + 1;
+    const out = pathToExit(s, map, u);
+    if (out && out.length <= reach) {
+      walkPath(ctx, u, out, 'walk');
+      if (!u.dead && rescue(ctx, u)) return;
+      continue;
+    }
+    const lead = s.units[u.follows!];
+    if (!lead || lead.downed || chebyshev(lead, u) <= 1) continue;
+    const path = findPathAStar(s, map, u, lead, true);
+    if (path && path.length > 1) walkPath(ctx, u, path.slice(0, reach), 'walk');
+  }
 }
 
 // EL SCRIPTORIUM SUMERGIDO (MISIONES II-2a): the Tomes, the sluices and the mirrors
@@ -446,7 +546,11 @@ export const enemies = (s: GameState) => Object.values(s.units).filter((u) => u.
 export const living = (u: Unit) => !u.dead && !u.downed;
 export const npcs = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'npc');
 /** What monsters attack: heroes on their feet and the mission's figures (MISIONES §5.3). */
-export const foes = (s: GameState) => [...heroes(s).filter((h) => !h.downed), ...npcs(s).filter((u) => !u.dead)];
+/** Who the Hollow attacks. A chained prisoner (MISIONES II-2b) is its offering, left alone until freed. */
+export const foes = (s: GameState) => {
+  const chained = getMap(s.mapId).def.mission?.prisoners?.defId;
+  return [...heroes(s).filter((h) => !h.downed), ...npcs(s).filter((u) => !u.dead && !(u.defId === chained && !u.follows))];
+};
 
 /** Chronicle line: `text` is the Spanish rendering (logs, tests); clients render `msg` in their language. */
 export function pushLog(ctx: Ctx, key: MsgKey, args: Msg['args'] = {}, kind: LogEntry['kind'] = 'info'): void {
@@ -637,6 +741,14 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
     u.statuses = [];
     pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
     if (u.side === 'npc' && ctx.map.def.mission?.escort) { hollowWins(ctx, 'escortLost'); return; }
+    const pr = ctx.map.def.mission?.prisoners;
+    if (u.side === 'npc' && pr && u.defId === pr.defId) {
+      const n = (Number(ctx.s.flags['offered']) || 0) + 1;
+      ctx.s.flags['offered'] = n;
+      pushLog(ctx, 'prisonerDies', { unit: U(u), n, total: pr.needed }, 'danger');
+      if (n >= pr.needed) hollowWins(ctx, 'prisonersLost');
+      return;
+    }
     if (u.side === 'npc') return;
     ctx.s.enemiesKilled++;
     const kind = ctx.map.def.mission?.destroy;
@@ -822,7 +934,7 @@ function bossLine(ctx: Ctx, boss: Unit, line: 'intro' | 'defensive' | 'enraged' 
 function bossDefeated(ctx: Ctx, boss: Unit): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   // where the goal is something else, a felled herald flees and comes back later (MISIONES I-3)
-  if (ctx.map.def.mission?.destroy && !ctx.map.def.mission.crucible) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
+  if ((ctx.map.def.mission?.destroy && !ctx.map.def.mission.crucible) || ctx.map.def.mission?.prisoners) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
   if (ctx.map.def.mission?.ember || ctx.map.def.mission?.fissures) { pushLog(ctx, 'heraldVanishes', { unit: U(boss) }, 'system'); return; }
   bossLine(ctx, boss, 'defeated', 'bossDefeatedGeneric', 'system');
   setObjective(ctx, ctx.map.def.mission?.crucible ? 'crucible' : 'boss', 1);
@@ -858,6 +970,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   s.revealedAreas = [];
   s.telegraphs = [];
   const tomes = Number(s.flags['tomes']) || 0; // each one gives away a false mirror of the next section (MISIONES II-2a)
+  const carried = !!s.flags['palanquinOut']; // Seradyn arrives on her Palanquin, shielded (MISIONES II-2b)
   s.flags = {};
   s.objective = { id: map.def.objectives[0].id, progress: 0, total: map.def.objectives[0].total };
   if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit }; else delete s.clock;
@@ -878,6 +991,10 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
     const fakes = Object.values(s.units).filter((u) => u.defId === mirrors.defId && !u.trueMirror).slice(0, tomes);
     for (const u of fakes) { u.hp = 0; u.dead = true; }
     pushLog(ctx, 'mirrorsRevealed', { n: fakes.length }, 'system');
+  }
+  if (carried) for (const b of enemies(s).filter((u) => isBoss(u))) {
+    addStatus(ctx, b, 'shielded', 99, 4);
+    pushLog(ctx, 'heraldShielded', {}, 'danger');
   }
   const far = map.def.mission?.charges?.far;
   if (far && by === 'hollow') far.forEach((c, i) => Object.assign(s.objects[`charge_${i}`]!, c));
@@ -907,15 +1024,7 @@ function escortStep(ctx: Ctx): boolean {
   if (!ahead) return false;
   // a hero in the way steps off the road; a monster holds it there
   const blocker = unitAt(s, ahead.x, ahead.y);
-  if (blocker?.side === 'hero') {
-    const aside = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: ahead.x + dx, y: ahead.y + dy })))
-      .find((c) => isWalkable(s, map, c.x, c.y) && !'=Z'.includes(map.char(c.x, c.y)) && !unitAt(s, c.x, c.y));
-    if (aside) {
-      ctx.events.push({ type: 'moved', unitId: blocker.id, path: [{ x: blocker.x, y: blocker.y }, aside], mode: 'knockback' });
-      blocker.x = aside.x; blocker.y = aside.y;
-      pushLog(ctx, 'escortShoves', { unit: U(cart), hero: U(blocker) }, 'info');
-    }
-  }
+  if (blocker?.side === 'hero') shoveAside(ctx, blocker, ahead, cart);
   if (unitAt(s, ahead.x, ahead.y)) { pushLog(ctx, 'escortBlocked', { unit: U(cart) }, 'info'); return false; }
   const from = { x: cart.x, y: cart.y };
   cart.tail = { x: from.x - ahead.x, y: from.y - ahead.y };
@@ -1070,6 +1179,7 @@ function doMove(ctx: Ctx, hero: Unit, to: Cell): void {
   if (cost > hero.move) { hero.fatigue += cost - hero.move; hero.move = cost; }
   hero.move -= cost;
   walkPath(ctx, hero, path!, 'walk');
+  escortFollows(ctx, hero);
 }
 
 /** Movement points a hero can still reach this turn: the pool, one more Mover action, and fatigue up to the Aliento. */
@@ -1505,6 +1615,16 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       }
       return;
     }
+    case 'shackle': {
+      if (o.state !== 'locked') fail('shackleBroken');
+      spendAp(hero);
+      const prisoner = npcs(s).find((u) => u.x === o.x && u.y === o.y && !u.dead);
+      if (!attributeTest(ctx, hero, 'strength')) { pushLog(ctx, 'shackleHolds', { hero: U(hero) }, 'info'); return; }
+      o.state = 'broken';
+      ctx.events.push({ type: 'object', objectId: o.id, state: o.state, byId: hero.id });
+      if (prisoner) { prisoner.follows = hero.id; pushLog(ctx, 'prisonerFreed', { hero: U(hero), unit: U(prisoner) }, 'info'); }
+      return;
+    }
     case 'lever': {
       const flow = ctx.map.def.mission?.flow;
       if (flow?.gates[o.id]) {
@@ -1797,6 +1917,8 @@ export function runHollowTurn(ctx: Ctx): void {
   s.aiTrace = [];
   ctx.events.push({ type: 'phase', phase: 'enemies', round: s.round });
   guideStep(ctx);
+  prisonerStep(ctx);
+  if (s.phase !== 'enemies') return;
   tickClock(ctx, 'start');
   if (s.phase !== 'enemies') return;
   drawOmen(ctx);
@@ -1861,6 +1983,8 @@ export function runHollowTurn(ctx: Ctx): void {
   flowStep(ctx);
   caveIn(ctx);
   refluxStep(ctx);
+  palanquinStep(ctx);
+  if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;

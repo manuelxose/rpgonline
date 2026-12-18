@@ -74,6 +74,9 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // El Scriptorium Sumergido (paleta Santuario y Scriptorium): washed stone #2b2a33, void #7a5ac8, moss #3f6b55; violet moon and candles (stand-in until its own kit)
   drowned_archives: { void: 0x08090b, sky: 0x8e9cb0, ground: 0x2b2a33, hemi: 1.15, moon: 0xa996e0, moonI: 1.55, warm: 0xffb066, warmI: .7, amb: .5, floor: 0x8a9088, mist: 0x9fb0a8 },
   echo_chamber: { void: 0x0a0812, sky: 0xa996e0, ground: 0x2b2a33, hemi: 1.15, moon: 0xc8b8f0, moonI: 1.7, warm: 0xa685e5, warmI: .75, amb: .5, floor: 0x9a98a4, mist: 0xb2aed0 },
+  // La Procesión de los Huecos (paleta Calzada y Fosa): slate #24202a, void #7a5ac8, worn gold #c9a45c; procession torches
+  procession_causeway: { void: 0x09080c, sky: 0x8a80a8, ground: 0x24202a, hemi: 1.1, moon: 0xa996e0, moonI: 1.4, warm: 0xffa04a, warmI: 1.0, amb: .5, floor: 0x8c8690, mist: 0x9a94a8 },
+  vow_pits: { void: 0x08070b, sky: 0x9a88c8, ground: 0x24202a, hemi: 1.1, moon: 0xb8a6ea, moonI: 1.5, warm: 0xc9a45c, warmI: .9, amb: .5, floor: 0x86808e, mist: 0xa69ec0 },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
@@ -81,7 +84,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -89,6 +92,7 @@ const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?:
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
   crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
   echo_mirror: { prop: 'seal', height: 1.4 }, // the mirrors of II-2a, standing seals until their own model
+  palanquin: { prop: 'sarcophagus', height: 1.0 }, // Seradyn's litter in II-2b, an ebony sarcophagus on the road
 };
 
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
