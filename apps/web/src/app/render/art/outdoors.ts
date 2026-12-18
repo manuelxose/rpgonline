@@ -9,6 +9,7 @@ import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
 import { coniferGeometry, boulderGeometry, type TerrainShape } from './terrain';
 import { fbm, softSprite } from './textures';
+import { buildIsland } from './outdoor-island';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -105,6 +106,8 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     if (riv === null) return 99;
     return Math.abs(wx - riv - Math.sin(wz * 0.07) * 4 * smooth(0, 20, Math.abs(wz < 0 ? wz : wz - H)));
   };
+  // with a painted backdrop the board floats like a diorama over the painting: no 3D valley, only the river falling off its edges
+  const plateau = !!env.backdrop;
   const heightOut = (wx: number, wz: number) => {
     const d = outside(wx, wz);
     if (d <= 0) return -3;
@@ -135,13 +138,13 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   const groundMat = withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }));
   const land = new THREE.Mesh(geo, groundMat);
   land.receiveShadow = true;
-  group.add(land);
+  if (!plateau) group.add(land); // shortcut: the land is still built (a few ms) when a painting replaces it; skip it if load time matters
   disposables.push(geo, groundMat);
 
   // the river continues past the map, in its channel
   const riverMat = new THREE.MeshStandardMaterial({ color: 0x2f4a44, transparent: true, opacity: 0.75, roughness: 0.06, metalness: 0.2, depthWrite: false });
   for (const [riv, z0, z1] of [[rivN, -170, 0.2], [rivS, H - 0.2, H + 170]] as const) {
-    if (riv === null) continue;
+    if (riv === null || plateau) continue;
     const g = new THREE.PlaneGeometry(10, z1 - z0, 1, 60).rotateX(-Math.PI / 2);
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
@@ -156,6 +159,41 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     disposables.push(g);
   }
   disposables.push(riverMat);
+
+  // where the river leaves a floating board it falls off the edge: streaked sheets scrolling down
+  const falls: THREE.Texture[] = [];
+  if (plateau) {
+    const fc = document.createElement('canvas');
+    fc.width = 64; fc.height = 256;
+    const g2 = fc.getContext('2d')!;
+    for (let x = 0; x < 64; x++) { const v = 150 + Math.random() * 105; g2.fillStyle = `rgba(${v},${v + 8},${v + 12},${0.35 + Math.random() * 0.5})`; g2.fillRect(x, 0, 1, 256); }
+    for (let k = 0; k < 220; k++) { g2.fillStyle = `rgba(255,255,255,${Math.random() * 0.5})`; g2.fillRect(Math.random() * 64, Math.random() * 256, 1, 6 + Math.random() * 30); }
+    for (const [riv, z, dir] of [[rivN, 0, -1], [rivS, H, 1]] as const) {
+      if (riv === null) continue;
+      const t = new THREE.CanvasTexture(fc);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 3); t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xdfe8ea, vertexColors: true });
+      const g = new THREE.PlaneGeometry(4.2, 30, 1, 12);
+      const p = g.getAttribute('position') as THREE.BufferAttribute;
+      const fade = new Float32Array(p.count * 4).fill(1);
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, (15 - y) * 0.12 * (15 - y) / 30); fade[i * 4 + 3] = smooth(-15, 8, y); } // curves out as it falls, then turns to spray
+      g.setAttribute('color', new THREE.BufferAttribute(fade, 4));
+      const sheet = new THREE.Mesh(g, m);
+      sheet.position.set(riv, -15.3, z + dir * 0.3);
+      if (dir > 0) sheet.rotation.y = Math.PI;
+      sheet.renderOrder = 3;
+      group.add(sheet);
+      falls.push(t);
+      disposables.push(g, m, t);
+    }
+  }
+
+  if (plateau) {
+    const island = buildIsland(map, shape, env, quality);
+    group.add(island.group);
+    disposables.push(island);
+  }
+  if (plateau) return { group, update(t) { for (const f of falls) f.offset.y = t * 0.9; }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // the forest: dense on the valley sides, thinning on the far ridges, never in the river
   const trees: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [];
@@ -225,7 +263,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   return {
     group,
-    update() { /* static */ },
+    update(t) { for (const f of falls) f.offset.y = t * 0.9; },
     dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); },
   };
 }
@@ -412,4 +450,68 @@ export function createSunShafts(b: Bounds, env: EnvironmentDef, strength: number
     },
     dispose() { geo.dispose(); mat.dispose(); mesh.removeFromParent(); },
   };
+}
+
+/**
+ * The painted backdrop of an outdoor map (HD-2D), on the same idea as the underground dome: a full-screen pass behind everything
+ * that rebuilds each pixel's view ray. Looking down it meets the painting of the land, laid flat far under the board (so the
+ * camera's own movement gives the parallax); looking up, the sky panorama; at the horizon both melt into the haze.
+ */
+export function buildBackdrop(map: GameMap, env: EnvironmentDef): THREE.Mesh {
+  const bd = env.backdrop!, loader = new THREE.TextureLoader();
+  const load = (p: string) => { const t = loader.load(p.startsWith('/') ? p : `/${p}`); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const below = load(bd.below), sky = load(bd.sky);
+  sky.wrapS = below.wrapS = below.wrapT = THREE.MirroredRepeatWrapping;
+  sky.minFilter = THREE.LinearFilter; // no mipmaps: the azimuth seam would pick the smallest one along a line
+  sky.generateMipmaps = false;
+  const a = THREE.MathUtils.degToRad(bd.rotation ?? 0);
+  const material = new THREE.ShaderMaterial({
+    depthWrite: false, fog: false,
+    uniforms: {
+      belowMap: { value: below }, skyMap: { value: sky },
+      center: { value: new THREE.Vector3(map.width / 2, -6, map.height / 2) },
+      spin: { value: new THREE.Vector2(Math.cos(a), Math.sin(a)) },
+      zoom: { value: bd.scale ?? 1 }, haze: { value: new THREE.Color(env.fog.color) },
+      tint: { value: new THREE.Color(env.sun.color).lerp(new THREE.Color(1, 1, 1), 0.6) },
+      turn: { value: (bd.rotation ?? 0) / 360 },
+    },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        // the view offset that lifts the aim point lives in projectionMatrix[2]
+        vec3 ray = vec3((position.x + projectionMatrix[2][0]) / projectionMatrix[0][0], (position.y + projectionMatrix[2][1]) / projectionMatrix[1][1], -1.);
+        vDir = ray * mat3(viewMatrix);
+        gl_Position = vec4(position.xy, 1., 1.);
+      }`,
+    fragmentShader: `
+      uniform sampler2D belowMap, skyMap; uniform vec3 center, haze, tint; uniform vec2 spin; uniform float zoom, turn;
+      varying vec3 vDir;
+      void main() {
+        vec3 dir = normalize(vDir);
+        // the land below is a flat painting lying DEPTH under the board: the eye's own position gives the parallax
+        const float DEPTH = 110., SIZE = 480.;
+        vec3 eye = cameraPosition - center;
+        float t = (-DEPTH - eye.y) / min(dir.y, -.0001);
+        vec2 flat2 = (eye + dir * t).xz;
+        vec2 uv = .5 + mat2(spin.x, spin.y, -spin.y, spin.x) * flat2 / (SIZE * zoom);
+        float away = length(flat2) / (SIZE * zoom * .5);
+        // past its edge the painting mirrors on (more ridges), thinning into the haze with distance
+        vec3 low = texture2D(belowMap, uv).rgb * tint;
+        low = mix(low, haze, smoothstep(.6, 3., away) * .75);
+        float az = atan(dir.x, -dir.z) / 6.28318 + .5 + turn;
+        float v = .17 + max(asin(clamp(dir.y, -1., 1.)), 0.) / 1.5708 * .83;
+        vec3 high = texture2D(skyMap, vec2(az * 2., v)).rgb;
+        vec3 col = mix(low, haze, smoothstep(-.2, -.01, dir.y) * .7);
+        col = mix(col, mix(haze, high, smoothstep(0., .05, dir.y)), smoothstep(-.025, .01, dir.y));
+        gl_FragColor = vec4(col, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  mesh.name = 'outdoor-backdrop';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 100;
+  material.addEventListener('dispose', () => { below.dispose(); sky.dispose(); });
+  return mesh;
 }

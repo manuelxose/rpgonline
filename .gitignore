@@ -7,6 +7,7 @@ playwright-report/
 *.log
 apps/game-server/data/
 art/campaign/source/
+art/outdoor/source/
 art/narration/demo/
 *.blend1
 art/library/materials/**/*.jpg

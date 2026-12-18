@@ -61,6 +61,11 @@ export interface EnvironmentDef {
   grading: { exposure: number };
   /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */
   heightFog?: { color: string; height: number; density: number; falloff: number };
+  /** Painted HD-2D backdrop, like the underground paintings but seen from above: `below` is a square radial painting of the land
+   *  far below the board, seen straight down; `sky` a panorama with the horizon in its
+   *  lowest fifth. With it the board floats like a diorama over the painting (laid flat far below it, so the camera gives
+   *  parallax) instead of the 3D valley. Paths under /assets/; `rotation` in degrees turns the painting, `scale` zooms it. */
+  backdrop?: { below: string; sky: string; rotation?: number; scale?: number };
   /** HD-2D post-processing, each one optional (off on low quality): bloom strength, colour grade, vignette, `dof` diorama focus
    *  0–1 (the view centre stays sharp, the far valley and close foliage blur) and `shafts` sunbeams 0–1. */
   post?: { bloom?: number; saturation?: number; contrast?: number; vignette?: number; lift?: [number, number, number]; gain?: [number, number, number]; dof?: number; shafts?: number };

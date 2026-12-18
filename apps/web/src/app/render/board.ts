@@ -13,7 +13,7 @@ import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, type Terrain } from './art/terrain';
-import { DioramaPass, GradeShader, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
+import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
@@ -397,7 +397,7 @@ export class BoardRenderer {
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
-    this.terrain = buildTerrain(this.map, this.opts.quality);
+    this.terrain = buildTerrain(this.map, this.opts.quality, env.backdrop ? -5 : undefined);
     this.scene.add(this.terrain.group);
     this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality);
     this.scene.add(this.surroundings.group);
@@ -406,7 +406,8 @@ export class BoardRenderer {
       if (!mesh.isMesh) return;
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !mat.transparent) withHeightFog(mat);
     });
-    this.sky = buildSky(env);
+    // painted backdrop (the land far below the pass, a painted sky) or the procedural sky over the 3D valley
+    this.sky = env.backdrop ? buildBackdrop(this.map, env) : buildSky(env);
     this.scene.add(this.sky);
   }
 
@@ -1584,11 +1585,12 @@ export class BoardRenderer {
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
       if (!this.tween.busy) this.target.y += (this.cellY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
+      this.surroundings?.update(t, this.camera.position);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
       if (this.terrain.occlude(this.camera.position, watch)) this.shadowHot = 0.2;
-      if (this.sky) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }
+      if (this.sky && !this.env?.backdrop) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }
     }
     this.applyCamera();
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }

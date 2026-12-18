@@ -84,7 +84,8 @@ export interface TerrainShape {
 const SUNK: Record<string, number> = { water: -0.14, deep: -0.45 };
 const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
 
-export function terrainShape(map: GameMap): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string } {
+/** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
+export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string } {
   const W = map.width, H = map.height;
   const profiles = new Map<number, Profile>();
   const groundName = (x: number, y: number) => {
@@ -122,7 +123,7 @@ export function terrainShape(map: GameMap): TerrainShape & { profile(x: number, 
   };
   const profile = (x: number, y: number) => profiles.get(y * W + x) ?? null;
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => {
-    if (!map.inBounds(x, y)) return -1.2;
+    if (!map.inBounds(x, y)) return edge;
     const p = profile(x, y);
     if (p) {
       // t runs from the low edge (0) to the edge facing the high side (1)
@@ -184,9 +185,9 @@ export interface Terrain {
   dispose(): void;
 }
 
-export function buildTerrain(map: GameMap, quality: Quality): Terrain {
+export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Terrain {
   const W = map.width, H = map.height;
-  const shape = terrainShape(map);
+  const shape = terrainShape(map, edge);
   const { heightAt, profile, groundName } = shape;
   const tops = new Builder(), rock = new Builder(), ashlar = new Builder();
   const group = new THREE.Group();

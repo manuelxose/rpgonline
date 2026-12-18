@@ -1,0 +1,16 @@
+{
+  "generator": "OpenAI Images API (gpt-image-2.6-sunburst, quality high) via art/scripts/campaign-art.mjs with ART_SET=outdoor and the user's key, 2026-12-18; the script falls back to `codex exec` without a key",
+  "provenance": "Original text-to-image outputs generated for ASHES. No image inputs, stock assets or third-party game artwork.",
+  "runtime": "apps/web/public/assets/outdoor/{id}.webp (PIL, WebP quality 89)",
+  "style": "Style: original hand-painted cinematic dark fantasy matte painting for a premium HD-2D tactics game seen as a tabletop diorama. Painterly, restrained detail, tactile textures, sharp silhouettes, airy depth with translucent haze, warm late-afternoon sunlight from the upper left, natural slightly desaturated palette with gold and ember accents. Absolutely no text, letters, numbers, watermark, signature, interface, grid, frame, border, vignette, people, creatures or characters. Do not imitate any existing game, book or franchise.",
+  "images": {
+    "raven-below": {
+      "size": "square 1:1",
+      "prompt": "A DOME PROJECTION texture that wraps the lower hemisphere under a rotating tabletop camera standing on a high mountain pass. Exact bird's eye view looking STRAIGHT DOWN from very high above into the land far below the pass. Vertical vanishing point in the exact center of the image. Sheer stratified grey cliff faces with clinging dark pines drop away from all four sides toward the center, their verticals radiating to the four edges like a wide-angle photograph taken looking down from a cliff top. Far below, in the middle half of the image: a deep green mountain valley in golden light, dense dark conifer forest, small amber meadows, a winding silver river running from the top edge to the bottom edge through the center, a thin road, a tiny ruined stone watchtower and a few abandoned roofs, white waterfalls pouring off the cliffs, wisps of low cloud and soft haze drifting between the cliff walls. Wall-to-wall interest all the way to the square edges. No horizon, no sky, no black or empty space, no board or regular frame."
+    },
+    "raven-sky": {
+      "size": "landscape 16:9",
+      "prompt": "A wide panoramic sky backdrop seen from a high mountain pass at golden late afternoon, for the upper half of a game skybox. The horizon line sits in the lower fifth of the image: along the very bottom edge, distant layered blue-grey mountain ranges with a few snowy peaks fading into warm atmospheric haze. Above them huge soft cumulus clouds lit gold and peach from the left, thin high cirrus streaks, the upper half a deep clear cerulean blue that darkens slightly toward the top edge. Calm, vast, luminous. The left and right edges must match so the image can wrap around. No sun disc, no birds, no foreground, no trees, no buildings."
+    }
+  }
+}

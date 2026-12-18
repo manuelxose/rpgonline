@@ -149,6 +149,14 @@ function load(): MapDef {
               <label class="ed-row">Niebla <input type="color" [value]="e.fog.color" (change)="setEnv('fog', 'color', $any($event.target).value)" /> {{ e.fog.density }} <input type="range" min="0" max="0.03" step="0.0005" [value]="e.fog.density" (change)="setEnv('fog', 'density', +$any($event.target).value)" /></label>
               <label class="ed-row">Niebla baja {{ e.heightFog?.density ?? 0 }} <input type="range" min="0" max="1" step="0.02" [value]="e.heightFog?.density ?? 0" (change)="setEnv('heightFog', 'density', +$any($event.target).value)" /></label>
               <h3>Alrededores</h3>
+              <label class="ed-check"><input type="checkbox" data-testid="ed-backdrop" [checked]="!!e.backdrop" (change)="toggleBackdrop($any($event.target).checked)" /> Fondo pintado (el mundo visto desde arriba)</label>
+              @if (e.backdrop; as bd) {
+                <label class="ed-row">Pintura de abajo <input [value]="bd.below" (change)="setEnv('backdrop', 'below', $any($event.target).value.trim())" /></label>
+                <label class="ed-row">Cielo <input [value]="bd.sky" (change)="setEnv('backdrop', 'sky', $any($event.target).value.trim())" /></label>
+                <label class="ed-row">Giro {{ bd.rotation ?? 0 }}° <input type="range" min="-180" max="180" [value]="bd.rotation ?? 0" (change)="setEnv('backdrop', 'rotation', +$any($event.target).value)" /></label>
+                <label class="ed-row">Escala {{ bd.scale ?? 1 }} <input type="range" min="0.5" max="2" step="0.05" [value]="bd.scale ?? 1" (change)="setEnv('backdrop', 'scale', +$any($event.target).value)" /></label>
+                <p class="ed-hint">Con fondo pintado el tablero flota como un diorama sobre la pintura del valle (con paralaje al mover la cámara); no se dibujan el valle 3D, las montañas ni las ruinas.</p>
+              }
               <label class="ed-row">Árboles {{ e.surroundings.trees }} <input type="range" min="0" max="1" step="0.05" [value]="e.surroundings.trees" (change)="setEnv('surroundings', 'trees', +$any($event.target).value)" /></label>
               <label class="ed-check"><input type="checkbox" [checked]="e.surroundings.mountains" (change)="setEnv('surroundings', 'mountains', $any($event.target).checked)" /> Montañas</label>
               <label class="ed-check"><input type="checkbox" [checked]="e.surroundings.ruins" (change)="setEnv('surroundings', 'ruins', $any($event.target).checked)" /> Ruinas lejanas</label>
@@ -315,7 +323,11 @@ export class EditorComponent {
   role(k: 'startArea' | 'keyArea' | 'bossArea', v: string): Partial<MapDef> { return { [k]: v }; }
   patch(p: Partial<MapDef>) { this.remember(); this.update((d) => { Object.assign(d, p); if (!d.environment) delete d.environment; }); }
   applyPreset(id: string) { if (ENVIRONMENT_PRESETS[id]) this.patch({ environment: structuredClone(ENVIRONMENT_PRESETS[id].env) }); }
-  setEnv(group: 'sun' | 'sky' | 'ambient' | 'fog' | 'heightFog' | 'surroundings' | 'grading' | 'post', key: string, v: number | string | boolean) {
+  toggleBackdrop(on: boolean) {
+    this.remember();
+    this.update((d) => { if (on) d.environment!.backdrop = { below: 'assets/outdoor/raven-below.webp', sky: 'assets/outdoor/raven-sky.webp' }; else delete d.environment!.backdrop; });
+  }
+  setEnv(group: 'sun' | 'sky' | 'ambient' | 'fog' | 'heightFog' | 'surroundings' | 'grading' | 'post' | 'backdrop', key: string, v: number | string | boolean) {
     this.remember();
     this.update((d) => {
       const e = d.environment!;
