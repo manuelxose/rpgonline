@@ -420,3 +420,29 @@ describe('Act II and the save (REGLAMENTO §20.6–20.7)', () => {
     expect(back.hollow).toBeDefined();
   });
 });
+
+describe('a whole simulated campaign through both branches (Hito 05)', () => {
+  for (const by of ['heroes', 'hollow'] as const) {
+    it(`${by}: nine missions, Act II, rewards and the right finale`, () => {
+      const s = by === 'heroes' ? 'a' : 'b';
+      const route = ['crypt', 'i1', 'i2', 'i3', by === 'heroes' ? 'intA' : 'intB', `ii1${s}`, `ii2${s}`, `ii3${s}`, by === 'heroes' ? 'finA' : 'finB'];
+      const p = route.reduce((q, to) => play(q, to, by), enlist(toMap(startBook(built, 11), built), built));
+      expect(p.phase).toBe('end');
+      expect(Object.keys(p.results)).toEqual(route);
+      expect(actOf(built, p)).toBe(2);
+      const packs = Object.values(p.party).flatMap((h) => [...h.inventory, ...Object.values(h.equipment)]);
+      if (by === 'heroes') {
+        expect(packs).toEqual(expect.arrayContaining(['last_flame_hammer', 'choir_lamp', 'first_ember', 'veiled_mirror', 'watcher_eye']));
+        expect(p.hollow?.relics ?? []).toEqual([]);
+      } else {
+        expect(p.hollow!.relics).toEqual(['anvil_chain', 'seradyn_veil', 'first_ember', 'slag_heart', 'morvane_sickle']);
+        expect(packs.some((i) => ITEMS[i!]?.relic)).toBe(false);
+      }
+      // 9 XP each from the missions, plus the Hollow's prizes on its branch, part of it spent on omens
+      const spent = p.hollow!.omens.reduce((n, id) => n + OMENS[id]!.level!, 0);
+      expect(p.xp.hollow + spent).toBe(9 + (by === 'hollow' ? 2 : 0)); // I-3 and II-2b
+      expect(p.hollow!.omens.length).toBeGreaterThan(2);
+      expect(Object.keys(p.party).every((h) => p.xp[h] === 9)).toBe(true);
+    });
+  }
+});

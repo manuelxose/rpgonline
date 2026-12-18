@@ -190,22 +190,22 @@ test('fase de campaña: carta de clase, compra, reventa y elección de misión',
   await expect(pages(page).getByTestId('learn-kael-challenge')).toBeDisabled(); // no XP left
   await readUntil(page, (b) => b.phase === 'shop', { night_watch: 'sylra' });
 
-  // market: the loot became 125 gold; buy the cheapest card laid out, then resell Kael's shield
+  // market: the loot became 125 gold, plus the Crypt's prize of 25 per hero; buy the cheapest card laid out, then resell Kael's shield
   let b = await prog(page);
-  expect(b.purse.gold).toBe(125);
+  expect(b.purse.gold).toBe(225);
   const ware = [...b.market!.shown].sort((x, y) => ITEMS[x].price! - ITEMS[y].price!)[0];
   await expect(async () => {
-    if ((await prog(page)).purse.gold === 125) {
+    if ((await prog(page)).purse.gold === 225) {
       if (!(await pages(page).getByTestId('buy-sylra').count())) await pages(page).getByTestId(`ware-${ware}`).click({ timeout: 1000 });
       await pages(page).getByTestId('buy-sylra').click({ timeout: 1000 });
     }
     expect((await prog(page)).market!.shown).not.toContain(ware);
   }).toPass({ timeout: 15_000 });
   expect((await prog(page)).party.sylra.inventory.filter((i) => i === ware)).toHaveLength(b.party.sylra.inventory.filter((i) => i === ware).length + 1);
-  expect((await prog(page)).purse.gold).toBe(125 - ITEMS[ware].price!);
+  expect((await prog(page)).purse.gold).toBe(225 - ITEMS[ware].price!);
   await pages(page).getByTestId('worn-kael-guard_shield').click();
   await pages(page).getByTestId('sell-kael').click();
-  await expect.poll(async () => (await prog(page)).purse.gold).toBe(150 - ITEMS[ware].price!);
+  await expect.poll(async () => (await prog(page)).purse.gold).toBe(250 - ITEMS[ware].price!);
   expect((await prog(page)).party.kael.equipment.offhand).toBeUndefined();
 
   // next mission: the party chooses the Forges
