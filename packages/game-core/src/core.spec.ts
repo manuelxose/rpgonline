@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyCommand, autoplay, computeReach, createGame, DICE, expectedAttack, findPathAStar, getMap, hasLineOfSight,
+  applyCommand, autoplay, computeReach, createGame, DICE, expectedDamage, expectedSymbols, testChance, findPathAStar, getMap, hasLineOfSight,
   pathFromReach, redactState, runEnemyAndEnvironment, type GameState, type GameCommand, HERO_IDS, ABILITIES,
-  HEROES, ITEMS, countSymbols, attackValue, maxHpOf, attackDiceOf, defenseDiceOf, MAPS, UNIT_DEFS,
+  HEROES, ITEMS, countSymbols, maxHpOf, attackDiceOf, defenseDiceOf, MAPS, UNIT_DEFS,
   upgradeOptions, abilityRange, weaponCard,
 } from './index';
 
@@ -101,13 +101,12 @@ describe('pathfinding & movement', () => {
     const r2 = computeReach(s, map, k, 4);
     expect(r2.get(14 * 24 + 9)!.cost).toBe(2);
   });
-  it('forbids diagonal corner cutting around walls', () => {
+  it('allows diagonal steps past wall corners (§5)', () => {
     const s = newGame();
     openAll(s);
     place(s, 'kael', 6, 13); // (7,13) is wall; (7,14) door open
     const reach = computeReach(s, map, s.units.kael, 1);
-    // (7,14) is diagonal from (6,13): (7,13) is wall -> must not be reachable in 1
-    expect(reach.has(14 * 24 + 7)).toBe(false);
+    expect(reach.has(14 * 24 + 7)).toBe(true);
   });
   it('closed doors and enemies block, allies can be crossed but not occupied', () => {
     const s = newGame();
@@ -140,7 +139,7 @@ describe('pathfinding & movement', () => {
     s = ok(s, { type: 'move', heroId: 'kael', to: { x: 2, y: 13 } });
     expect(s.units.kael.ap).toBe(1);
     expect(s.units.kael.move).toBe(2);
-    s = ok(s, { type: 'defend', heroId: 'kael' });
+    s = ok(s, { type: 'rest', heroId: 'kael' });
     s = ok(s, { type: 'move', heroId: 'kael', to: { x: 2, y: 12 } });
     expect(s.units.kael.move).toBe(1);
     expect(s.units.kael.ap).toBe(0);
@@ -184,14 +183,15 @@ describe('turns and action points', () => {
     expect(s.phase).toBe('heroes');
     expect(Object.values(s.units).filter((u) => u.side === 'hero').every((h) => !h.activated && h.ap === 2)).toBe(true);
   });
-  it('ability costs, cooldowns and once-per-activation are enforced', () => {
+  it('ability costs, fatigue and once-per-activation are enforced; resting clears fatigue at the end of the turn', () => {
     let s = newGame();
     s = ok(s, { type: 'ability', heroId: 'kael', abilityId: 'protective_stance', target: {} });
     expect(s.units.kael.ap).toBe(1);
-    expect(s.units.kael.cooldowns.protective_stance).toBe(2);
+    expect(s.units.kael.fatigue).toBe(1);
     expect(run(s, { type: 'ability', heroId: 'kael', abilityId: 'protective_stance', target: {} }).ok).toBe(false);
-    s = ok(s, { type: 'defend', heroId: 'kael' });
+    s = ok(s, { type: 'rest', heroId: 'kael' });
     expect(s.units.kael.activated).toBe(true); // auto-ends with no AP and no movement
+    expect(s.units.kael.fatigue).toBe(0);
   });
   it('unauthorized hero control is rejected', () => {
     const s = createGame({ seed: 1, owners: { kael: 'a', sylra: 'b', eldric: 'a', maelis: 'b' } });
@@ -202,11 +202,34 @@ describe('turns and action points', () => {
 });
 
 describe('dice', () => {
-  it('every die has 6 faces and documented expected values', () => {
+  it('six dice of six faces with the averages of REGLAMENTO §7.1', () => {
+    expect(Object.keys(DICE).sort()).toEqual(['amber', 'ash', 'crimson', 'ivory', 'obsidian', 'steel']);
     for (const d of Object.values(DICE)) expect(d.faces).toHaveLength(6);
-    expect(expectedAttack(['crimson'])).toBeCloseTo(7 / 6);
-    expect(expectedAttack(['amber'])).toBeCloseTo(5 / 6);
-    expect(expectedAttack(['azure'])).toBeCloseTo(1);
+    const e = (d: keyof typeof DICE) => expectedSymbols(d);
+    expect(e('ivory').damage).toBeCloseTo(8 / 6);
+    expect(e('ivory').range).toBeCloseTo(17 / 6);
+    expect(e('ivory').ember).toBeCloseTo(2 / 6);
+    expect(e('ivory').miss).toBeCloseTo(1 / 6);
+    expect(e('crimson').damage).toBeCloseTo(1.5);
+    expect(e('crimson').ember).toBeCloseTo(1 / 6);
+    expect(e('amber').damage).toBeCloseTo(1);
+    expect(e('amber').range).toBeCloseTo(0.5);
+    expect(e('amber').ember).toBeCloseTo(2 / 6);
+    expect(e('ash').shield).toBeCloseTo(4 / 6);
+    expect(e('steel').shield).toBeCloseTo(1);
+    expect(e('obsidian').shield).toBeCloseTo(10 / 6);
+    // only the ivory die can miss; power dice never shield and defence dice never hurt
+    for (const d of ['crimson', 'amber', 'ash', 'steel', 'obsidian'] as const) expect(e(d).miss).toBe(0);
+    for (const d of ['ash', 'steel', 'obsidian'] as const) expect(e(d).damage + e(d).ember + e(d).range).toBe(0);
+  });
+  it('attribute tests pass with the probabilities of §9', () => {
+    expect([1, 2, 3, 4, 5].map((a) => Math.round(testChance(a) * 100))).toEqual([17, 44, 72, 94, 100]);
+  });
+  it('expected damage: a ✕ or short range ruins the whole attack, shields cancel hearts, pierce ignores shields', () => {
+    expect(expectedDamage(['ivory'], [])).toBeCloseTo(8 / 6);
+    expect(expectedDamage(['ivory'], [], 6)).toBe(0); // the ivory die alone never reaches 6
+    expect(expectedDamage(['ivory', 'crimson'], ['steel'])).toBeLessThan(expectedDamage(['ivory', 'crimson'], []));
+    expect(expectedDamage(['ivory', 'crimson'], ['steel'], 0, 9)).toBeCloseTo(expectedDamage(['ivory', 'crimson'], []));
   });
   it('rolls are uniform over faces and deterministic per seed', async () => {
     const { rollDice } = await import('./dice');
@@ -239,30 +262,51 @@ describe('combat', () => {
       const atk = res.events.find((e) => e.type === 'attack')!;
       if (atk.type !== 'attack') throw new Error();
       const b = atk.breakdown;
-      expect(b.attack).toBe(attackValue(b.attackDice));
+      const c = countSymbols(b.attackDice);
+      expect(b.miss).toBe(c.miss > 0);
+      // sword strike: ✦ buys +1 damage
+      expect(b.attack).toBe(c.damage + (c.ember > 0 && !b.miss ? 1 : 0));
       expect(b.defense).toBe(countSymbols(b.defenseDice).shield);
-      expect(b.damage).toBe(Math.max(0, b.attack - Math.max(0, b.defense - b.pierce)));
-      expect(atk.hpAfter).toBe(Math.max(0, 4 - b.damage));
-      expect(b.attackDice).toHaveLength(3);
-      expect(b.defenseDice).toHaveLength(1);
+      expect(b.damage).toBe(b.miss ? 0 : Math.max(0, b.attack - Math.max(0, b.defense - b.pierce)));
+      expect(atk.hpAfter).toBe(Math.max(0, UNIT_DEFS.hollow_guard.maxHp - b.damage));
+      expect(b.attackDice.map((d) => d.die)).toEqual(['ivory', 'crimson', 'crimson']);
+      expect(b.defenseDice).toHaveLength(b.miss ? 0 : 1);
     }
   });
-  it('cover adds a defense die against ranged attacks', () => {
-    const s = newGame();
-    openAll(s);
-    place(s, 'sylra', 1, 5);
-    place(s, 'e1_hollow_guard', 4, 3); // sarcophagus at (3,3) between
-    const res = applyCommand(s, P, { type: 'ability', heroId: 'sylra', abilityId: 'precise_shot', target: { unitId: 'e1_hollow_guard' } });
-    const atk = res.events.find((e) => e.type === 'attack');
-    expect(atk && atk.type === 'attack' && atk.breakdown.cover).toBe(true);
-    expect(atk && atk.type === 'attack' && atk.breakdown.defenseDice.length).toBe(2);
+  it('a ranged attack fails when the rolled range is short of the distance from an adjacent cell', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const s = newGame(seed);
+      openAll(s);
+      place(s, 'sylra', 1, 13);
+      place(s, 'e1_hollow_guard', 6, 13);
+      const res = applyCommand(s, P, { type: 'ability', heroId: 'sylra', abilityId: 'precise_shot', target: { unitId: 'e1_hollow_guard' } });
+      const atk = res.events.find((e) => e.type === 'attack');
+      if (!atk || atk.type !== 'attack') throw new Error(res.error);
+      const c = countSymbols(atk.breakdown.attackDice);
+      expect(atk.breakdown.needRange).toBe(4);
+      expect(atk.breakdown.miss).toBe(c.miss > 0 || c.range < 4);
+    }
   });
-  it('heroes reaching 0 HP are downed and can be revived; enemies die', () => {
+  it('heroes reaching 0 HP are knocked down at full fatigue; Reanimar rolls 2 crimson', () => {
     let s = newGame();
-    s.units.kael.hp = 0; s.units.kael.downed = true;
+    s.units.kael.hp = 0; s.units.kael.downed = true; s.units.kael.fatigue = 4;
     s = ok(s, { type: 'revive', heroId: 'sylra', targetId: 'kael' });
+    const ev = s.log.at(-1)!;
     expect(s.units.kael.downed).toBe(false);
-    expect(s.units.kael.hp).toBe(4);
+    expect(s.units.kael.hp).toBeGreaterThanOrEqual(1);
+    expect(s.units.kael.hp).toBeLessThanOrEqual(6);
+    expect(s.units.kael.fatigue).toBeGreaterThanOrEqual(2);
+    expect(ev.msg?.key).toBe('revives');
+  });
+  it('Levantarse is the whole turn of a knocked-down hero', () => {
+    let s = newGame();
+    s.units.kael.hp = 0; s.units.kael.downed = true; s.units.kael.fatigue = 4;
+    expect(run(s, { type: 'move', heroId: 'kael', to: { x: 2, y: 13 } }).ok).toBe(false);
+    s = ok(s, { type: 'stand', heroId: 'kael' });
+    expect(s.units.kael.downed).toBe(false);
+    expect(s.units.kael.activated).toBe(true);
+    expect(s.units.kael.hp).toBeGreaterThanOrEqual(1);
+    expect(run(s, { type: 'stand', heroId: 'sylra' }).ok).toBe(false);
   });
   it('shielded absorbs damage', () => {
     let found = false;
@@ -322,15 +366,31 @@ describe('combat', () => {
 });
 
 describe('status effects', () => {
-  it('burning ticks in the environment phase and expires; frozen prevents movement', () => {
+  it('burning bites at the start of the turn and an Instinct test ends it; immobilized prevents movement', () => {
     let s = newGame();
     s.units.kael.statuses.push({ id: 'burning', rounds: 1 });
-    s.units.sylra.statuses.push({ id: 'frozen', rounds: 1 });
+    s.units.sylra.statuses.push({ id: 'immobilized', rounds: 1 });
     expect(run(s, { type: 'move', heroId: 'sylra', to: { x: 3, y: 14 } }).ok).toBe(false);
-    for (const h of HERO_IDS) s = ok(s, { type: 'endActivation', heroId: h });
-    expect(s.units.kael.hp).toBe(15);
+    s = ok(s, { type: 'activate', heroId: 'kael' });
+    expect(s.units.kael.hp).toBe(13);
+    s = ok(s, { type: 'endActivation', heroId: 'kael' });
+    const test = s.log.filter((l) => l.msg?.key === 'testPassed' || l.msg?.key === 'testFailed').at(-1)!;
+    expect(!!s.units.kael.statuses.find((x) => x.id === 'burning')).toBe(test.msg!.key === 'testFailed');
+  });
+  it('stunned heroes get a single action; monsters lose their states after their activation', () => {
+    let s = newGame();
+    s.units.kael.statuses.push({ id: 'stunned', rounds: 1 });
+    s = ok(s, { type: 'activate', heroId: 'kael' });
+    expect(s.units.kael.ap).toBe(1);
+    s = ok(s, { type: 'endActivation', heroId: 'kael' });
     expect(s.units.kael.statuses).toHaveLength(0);
-    expect(s.units.sylra.statuses).toHaveLength(0);
+    const s2 = newGame();
+    openAll(s2);
+    s2.units.e1_hollow_guard.statuses.push({ id: 'weakened', rounds: 9 }, { id: 'poisoned', rounds: 9 });
+    const hp = s2.units.e1_hollow_guard.hp;
+    const r = ok(s2, { type: 'endRound' });
+    expect(r.units.e1_hollow_guard.statuses).toHaveLength(0);
+    expect(r.units.e1_hollow_guard.hp).toBe(hp - 1); // monsters fail every test: poison always bites
   });
   it('statuses do not stack: duration refreshes to the max', () => {
     const s = newGame();
@@ -343,7 +403,6 @@ describe('status effects', () => {
     expect(r.ok).toBe(true);
     const burns = r.state.units.e1_hollow_guard.statuses.filter((x) => x.id === 'burning');
     expect(burns).toHaveLength(1);
-    expect(burns[0].rounds).toBe(2);
   });
   it('blessed adds and weakened removes an attack die', () => {
     const s = newGame();
@@ -408,7 +467,7 @@ describe('interactions, loot and equipment', () => {
     s=ok(s,{type:'equip',heroId:'kael',itemId:'enchanted_bow'});
     expect(s.units.kael.inventory).toContain('iron_sword');
     expect(upgradeOptions(s.units.kael)).not.toContain(card);
-    expect(abilityRange(s.units.kael,weaponCard('enchanted_bow')!)).toBe(6);
+    expect(abilityRange(s.units.kael,weaponCard('enchanted_bow')!)).toBe(7);
     expect(run(s,blade).ok).toBe(false);
   });
   it('refuses wasted or distant potions, allows cleansing at full health', () => {
@@ -443,7 +502,7 @@ describe('interactions, loot and equipment', () => {
     openAll(s);
     place(s, 'kael', 2, 1);
     s = ok(s, { type: 'interact', heroId: 'kael', objectId: 'trapped_chest_1_1' });
-    expect(s.units.kael.hp).toBeLessThan(16);
+    expect(s.units.kael.hp).toBeLessThan(14);
     expect(s.units.kael.inventory).toContain('arcane_ring');
     const s2 = newGame();
     openAll(s2);
@@ -459,12 +518,12 @@ describe('interactions, loot and equipment', () => {
     e = ok(e, { type: 'equip', heroId: 'kael', itemId: 'iron_sword' });
     expect(attackDiceOf(e.units.kael, ABILITIES.sword_strike)).toHaveLength(4);
     e = ok(e, { type: 'equip', heroId: 'kael', itemId: 'sacred_amulet' });
-    expect(maxHpOf(e.units.kael)).toBe(18);
+    expect(maxHpOf(e.units.kael)).toBe(16);
     e = ok(e, { type: 'unequip', heroId: 'kael', slot: 'weapon' });
     expect(e.units.kael.inventory).toContain('iron_sword');
     e.units.kael.inventory.push('reinforced_shield');
     e = ok(e, { type: 'equip', heroId: 'kael', itemId: 'reinforced_shield' });
-    expect(defenseDiceOf(e.units.kael)).toBe(4);
+    expect(defenseDiceOf(e.units.kael)).toEqual(['steel', 'ash']);
     expect(ITEMS.enchanted_bow.mods?.range).toBe(1);
   });
   it('consumables heal and are consumed', () => {
@@ -493,7 +552,7 @@ describe('interactions, loot and equipment', () => {
     expect(red.rngState).toBe(0);
     s = ok(s, { type: 'move', heroId: 'kael', to: { x: 4, y: 8 } });
     expect([s.units.kael.x, s.units.kael.y]).toEqual([4, 9]);
-    expect(s.units.kael.hp).toBe(13);
+    expect(s.units.kael.hp).toBe(11);
   });
 });
 

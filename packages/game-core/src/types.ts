@@ -8,19 +8,21 @@ export type Phase = 'camp' | 'heroes' | 'enemies' | 'environment' | 'victory' | 
 
 export interface Cell { x: number; y: number }
 
-export type DieType = 'crimson' | 'amber' | 'azure' | 'steel' | 'ivory';
-export type DieSymbol = 'damage' | 'crit' | 'shield' | 'accuracy' | 'magic' | 'heal' | 'miss';
+/** Ivory: the attack die every attack rolls. Crimson/amber: power. Ash/steel/obsidian: light/medium/heavy defence. */
+export type DieType = 'ivory' | 'crimson' | 'amber' | 'ash' | 'steel' | 'obsidian';
+/** damage ♥ · ember ✦ · range (number) · shield ▲ · miss ✕ */
+export type DieSymbol = 'damage' | 'ember' | 'range' | 'shield' | 'miss';
 
 /** One face of a die: symbol counts. */
 export interface DieFace { symbols: Partial<Record<DieSymbol, number>> }
 
 export interface DieRoll { die: DieType; face: number }
 
-export type StatusId = 'burning' | 'frozen' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
+export type StatusId = 'burning' | 'immobilized' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
 
 export interface StatusEffect {
   id: StatusId;
-  /** Rounds remaining; decremented at round resolution, removed at 0. */
+  /** Timed statuses (shielded, taunting): rounds remaining, decremented at round resolution. Others end by tests or on their own turn. */
   rounds: number;
   /** Magnitude (shield points for 'shielded'). */
   value?: number;
@@ -44,7 +46,10 @@ export interface Unit {
   downed: boolean;
   dead: boolean;
   statuses: StatusEffect[];
+  /** Enemy ability recharges (heroes pay fatigue instead). */
   cooldowns: Record<string, number>;
+  /** Heroes: fatigue suffered, never above their Aliento. */
+  fatigue: number;
   equipment: Partial<Record<EquipSlot, string>>;
   inventory: string[];
   heroicUsed: boolean;
@@ -155,7 +160,8 @@ export type GameCommand =
   | { type: 'equip'; heroId: string; itemId: string }
   | { type: 'unequip'; heroId: string; slot: EquipSlot }
   | { type: 'revive'; heroId: string; targetId: string }
-  | { type: 'defend'; heroId: string }
+  | { type: 'rest'; heroId: string }
+  | { type: 'stand'; heroId: string }
   | { type: 'search'; heroId: string }
   | { type: 'endActivation'; heroId: string }
   | { type: 'endRound' }
@@ -174,13 +180,19 @@ export interface CommandEnvelope {
 export interface AttackBreakdown {
   attackDice: DieRoll[];
   defenseDice: DieRoll[];
+  /** ♥ rolled, plus ember bonuses. */
   attack: number;
+  /** ▲ rolled by the defender. */
   defense: number;
   pierce: number;
-  crit: boolean;
+  embers: number;
+  /** Range rolled, and range the distance asked for (0 for melee). */
+  range: number;
+  needRange: number;
+  /** A ✕ or too little range: no damage at all. */
+  miss: boolean;
   shieldAbsorbed: number;
   damage: number;
-  cover: boolean;
 }
 
 export type GameEvent =

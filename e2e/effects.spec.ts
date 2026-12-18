@@ -13,7 +13,7 @@ test('la bandeja WebGL respeta las treinta caras y no modifica la partida', asyn
     const tray = game.tray;
     const faces = [];
     for (let face = 0; face < 6; face++) {
-      const dice = ['crimson','ivory','azure','steel','amber'].map(die => ({die, face}));
+      const dice = ['ivory','crimson','amber','ash','steel','obsidian'].map(die => ({die, face}));
       await tray.roll([{rolls:dice.slice(0,3),group:'attack'},{rolls:dice.slice(3),group:'defense'}], 0);
       for (const mesh of tray.dice) {
         mesh.updateMatrix();

@@ -1,5 +1,5 @@
 import type { Cell, GameState, Unit } from './types';
-import { GameMap, blocksLos, cellCost, isHazard, isWalkable } from './map';
+import { GameMap, cellCost, isHazard, isWalkable } from './map';
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -14,13 +14,11 @@ function livingUnitAt(state: GameState, x: number, y: number): Unit | undefined 
   return undefined;
 }
 
-/** Can `mover` step from (x,y) by (dx,dy)? Enforces walls, objects, enemy units and no corner cutting. */
+/** Can `mover` step from (x,y) by (dx,dy)? Walls, objects and enemy figures block; diagonals are always allowed (§5); a pit is left only by a special action (§14). */
 function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: number, dx: number, dy: number): boolean {
   const nx = x + dx, ny = y + dy;
   if (!isWalkable(state, map, nx, ny)) return false;
-  if (dx !== 0 && dy !== 0) {
-    if (!isWalkable(state, map, x + dx, y) || !isWalkable(state, map, x, y + dy)) return false;
-  }
+  if (map.terrainAt(x, y).kind === 'pit') return false;
   const other = livingUnitAt(state, nx, ny);
   if (other && other.side !== mover.side && !other.downed) return false;
   return true;
@@ -50,7 +48,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
       const nx = x + dx, ny = y + dy;
       const cost = ci.cost + cellCost(state, map, nx, ny);
       if (cost > budget) continue;
-      const hazards = ci.hazards + (isHazard(state, nx, ny) ? 1 : 0);
+      const hazards = ci.hazards + (isHazard(state, nx, ny, map) ? 1 : 0);
       const k = key(map, nx, ny);
       const prev = out.get(k);
       if (!prev || cost < prev.cost || (cost === prev.cost && hazards < prev.hazards)) {
@@ -125,20 +123,43 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
   return null;
 }
 
-/** Line of sight between cell centres; walls, closed doors, pillars, statues and the throne block it. */
-export function hasLineOfSight(state: GameState, map: GameMap, a: Cell, b: Cell): boolean {
-  const ax = a.x + 0.5, ay = a.y + 0.5, bx = b.x + 0.5, by = b.y + 0.5;
-  const dist = Math.hypot(bx - ax, by - ay);
-  const steps = Math.ceil(dist / 0.1);
-  for (let i = 1; i < steps; i++) {
-    const t = i / steps;
-    const px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
-    // test the cell plus a tiny lateral tolerance so lines cannot squeeze through wall corners
-    for (const [ox, oy] of [[0, 0], [0.02, 0.02], [-0.02, -0.02], [0.02, -0.02], [-0.02, 0.02]]) {
-      const cx = Math.floor(px + ox), cy = Math.floor(py + oy);
-      if ((cx === a.x && cy === a.y) || (cx === b.x && cy === b.y)) continue;
-      if (blocksLos(state, map, cx, cy)) return false;
-    }
+/** Positive-length overlap of segment p→q with the closed unit square of cell (cx,cy) (Liang–Barsky). */
+function crossesCell(px: number, py: number, qx: number, qy: number, cx: number, cy: number): boolean {
+  let t0 = 0, t1 = 1;
+  const dx = qx - px, dy = qy - py;
+  for (const [p, q] of [[-dx, px - cx], [dx, cx + 1 - px], [-dy, py - cy], [dy, cy + 1 - py]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
   }
-  return true;
+  return (t1 - t0) * Math.hypot(dx, dy) > 1e-9;
+}
+
+/**
+ * Line of sight (§7.4): some segment from a corner of `a` to a corner of `b` crosses no wall, closed door,
+ * obstacle or standing figure. Running along a blocker's edge cuts it; touching only its corner does not.
+ * Adjacent cells always see each other; a figure in a pit sees and is seen only from adjacent cells.
+ */
+export function hasLineOfSight(state: GameState, map: GameMap, a: Cell, b: Cell): boolean {
+  const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  if (d <= 1) return true;
+  if (map.terrainAt(a.x, a.y).kind === 'pit' || map.terrainAt(b.x, b.y).kind === 'pit') return false;
+  // one cell of margin: a segment along the box edge touches the neighbours' edges
+  const x0 = Math.min(a.x, b.x) - 1, x1 = Math.max(a.x, b.x) + 1, y0 = Math.min(a.y, b.y) - 1, y1 = Math.max(a.y, b.y) + 1;
+  // figures and closed doors gathered once: this runs for every cell the AI weighs
+  const solid = new Set<number>();
+  for (const u of Object.values(state.units)) if (!u.dead && !u.downed) solid.add(u.y * map.width + u.x);
+  for (const o of Object.values(state.objects)) if ((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') solid.add(o.y * map.width + o.x);
+  const blockers: Cell[] = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue;
+    if (!map.inBounds(x, y) || map.terrainAt(x, y).los || solid.has(y * map.width + x)) blockers.push({ x, y });
+  }
+  if (!blockers.length) return true;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const px = a.x + (i & 1), py = a.y + (i >> 1), qx = b.x + (j & 1), qy = b.y + (j >> 1);
+    if (!blockers.some((c) => crossesCell(px, py, qx, qy, c.x, c.y))) return true;
+  }
+  return false;
 }

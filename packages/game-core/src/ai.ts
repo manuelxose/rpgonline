@@ -2,10 +2,10 @@ import type { Cell, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
 import { chebyshev, isWalkable } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
-import { expectedAttack, expectedShields } from './dice';
+import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
 import {
-  type Ctx, addStatus, areaCells, coverBetween, enemies, heal, heroes, name, pushLog, resolveAttack, summon, unitAt,
+  type Ctx, addStatus, areaCells, attackTargets, enemies, heal, heroes, name, neededRange, pushLog, resolveAttack, summon, unitAt, walkPath,
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
@@ -29,7 +29,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const def = unitDef(e);
   const targets = heroes(s).filter((h) => !h.downed);
   if (!targets.length) return;
-  const frozen = !!hasStatus(e, 'frozen');
+  const frozen = !!hasStatus(e, 'immobilized');
   const budget = frozen ? 0 : movementOf(e, s);
   const reach = computeReach(s, map, e, budget);
   const cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach)];
@@ -46,15 +46,12 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
         for (const t of targets) {
           if (chebyshev(c, t) > a.range) continue;
           if (a.los && !hasLineOfSight(s, map, c, t)) continue;
-          const cover = a.style !== 'melee' && coverBetween(s, map, c, t);
-          const exp = Math.max(0.3, expectedAttack(dice) - expectedShields(defenseDiceOf(t) + (cover ? 1 : 0)));
-          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost;
+          const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a), a.pierce ?? 0));
+          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c);
           const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
           if (exp >= t.hp) why.push('puede rematar');
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
           if (ranged) {
-            const selfCover = coverBetween(s, map, t, c);
-            if (selfCover) { score += 3; why.push('cobertura'); }
             if (adjacentHeroes) { score -= 4; why.push('trabado'); }
             score += Math.min(chebyshev(c, t), 4) * 0.5;
           }
@@ -76,7 +73,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     } else if (a.targeting === 'self' && a.dice) {
       for (const c of cells) {
         const n = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1)).length;
-        if (n >= 2) options.push({ score: n * expectedAttack(dice) * 6 - 0.4 * c.cost, cell: c, ability: a, why: `${n} héroes adyacentes` });
+        if (n >= 2) options.push({ score: n * expectedDamage(dice, ['steel']) * 6 - 0.4 * c.cost - danger(c), cell: c, ability: a, why: `${n} héroes adyacentes` });
       }
     } else if (a.special === 'telegraph') {
       for (const center of targets) {
@@ -92,11 +89,18 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     }
   }
 
+  function danger(c: Cell): number {
+    const k = map.terrainAt(c.x, c.y).kind;
+    return k === 'pit' || k === 'lava' ? 20 : 0;
+  }
+
   options.sort((p, q) => q.score - p.score);
   const best = options[0];
   if (best) {
     trace(ctx, `${name(e)} → ${best.ability.name}${best.target ? ` sobre ${name(best.target)}` : ''} desde (${best.cell.x},${best.cell.y}) · utilidad ${best.score.toFixed(1)} [${best.why}] · ${options.length} opciones`);
     if (best.cell.x !== e.x || best.cell.y !== e.y) moveAlong(ctx, e, pathFromReach(map, reach, best.cell)!);
+    // a pit or lava on the way may have stopped or felled it
+    if (e.dead || e.x !== best.cell.x || e.y !== best.cell.y) return;
     perform(ctx, e, best);
     return;
   }
@@ -109,11 +113,7 @@ function trace(ctx: Ctx, text: string): void {
 }
 
 function moveAlong(ctx: Ctx, e: Unit, path: Cell[]): void {
-  if (path.length < 2) return;
-  const last = path[path.length - 1], prev = path[path.length - 2];
-  e.facing = Math.atan2(last.x - prev.x, last.y - prev.y);
-  e.x = last.x; e.y = last.y;
-  ctx.events.push({ type: 'moved', unitId: e.id, path, mode: 'walk' });
+  if (path.length >= 2) walkPath(ctx, e, path, 'walk');
 }
 
 function perform(ctx: Ctx, e: Unit, o: Option): void {
@@ -131,7 +131,7 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
     return;
   }
   if (a.targeting === 'self' && a.dice) {
-    for (const h of heroes(ctx.s)) if (!h.downed && chebyshev(h, e) <= (a.radius ?? 1)) resolveAttack(ctx, e, h, a);
+    attackTargets(ctx, e, heroes(ctx.s).filter((h) => !h.downed && chebyshev(h, e) <= (a.radius ?? 1)), a);
     return;
   }
   if (a.special === 'telegraph' && o.center) {

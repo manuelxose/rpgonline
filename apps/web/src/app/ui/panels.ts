@@ -71,8 +71,8 @@ export class OptionsComponent {
   click() { this.audio.play('click'); }
 }
 
-const SYMBOL_KEYS: Record<DieSymbol, I18nKey> = { damage: 'symDamage', crit: 'symCrit', shield: 'symShield', accuracy: 'symAccuracy', magic: 'symMagic', heal: 'symHeal', miss: 'symMiss' };
-export const DIE_KEYS: Record<DieType, I18nKey> = { crimson: 'dieCrimson', amber: 'dieAmber', azure: 'dieAzure', steel: 'dieSteel', ivory: 'dieIvory' };
+const SYMBOL_KEYS: Record<DieSymbol, I18nKey> = { damage: 'symDamage', ember: 'symEmber', range: 'symRange', shield: 'symShield', miss: 'symMiss' };
+export const DIE_KEYS: Record<DieType, I18nKey> = { ivory: 'dieIvory', crimson: 'dieCrimson', amber: 'dieAmber', ash: 'dieAsh', steel: 'dieSteel', obsidian: 'dieObsidian' };
 
 @Component({
   selector: 'aoth-howto',
@@ -88,14 +88,17 @@ export const DIE_KEYS: Record<DieType, I18nKey> = { crimson: 'dieCrimson', amber
         <p>Each dungeon has its own objectives and a guardian. In the Crypt of Ashes: explore, find the Ritual Chamber, activate both seals to open the Throne gate and defeat Varkhul, Lord of Ashes. If all four heroes fall unconscious, the expedition fails. A campaign chains three dungeons; between them each hero levels up in camp.</p>
         <h3>Rounds</h3>
         <ol>
-          <li><b>Heroes phase.</b> Activate the heroes in any order, one at a time. Each hero has <b>2 AP</b>. Moving costs 1 AP and grants the hero's full movement, which can be split before and after another action.</li>
-          <li><b>Enemy phase.</b> Each awake enemy acts by its own intelligence: it looks for the best target and position.</li>
-          <li><b>Environment phase.</b> Burns and poisons tick, durations and recharges count down.</li>
+          <li><b>Heroes phase.</b> Heroes take turns in any order, one at a time. Each turn has <b>2 actions</b>: move, attack, use a card, rest, search, open a door… Moving grants the hero's full speed, which can be split before and after another action.</li>
+          <li><b>Enemy phase.</b> Each awake enemy acts by its own intelligence: it looks for the best target and position. Poison and burns bite monsters at the start of their activation.</li>
         </ol>
+        <h3>Fatigue and Breath</h3>
+        <p>Cards cost <b>fatigue</b>, never more than the hero's <b>Breath</b>. Extra movement can be bought with fatigue too. <b>Rest</b> (1 action) clears all fatigue at the end of the turn, and one ✦ per attack recovers 1.</p>
         <h3>Movement</h3>
-        <p>Diagonal steps cost 1, the same as straight ones, but you cannot cut wall corners. Deep water costs 2 (until a lever drains it). You cannot pass through enemies.</p>
+        <p>Diagonal steps always cost 1, even past wall corners. Water costs 2 and puts out burns; a pit hurts 2 and stops you; lava burns 1 and kills whoever ends a turn on it. Pillars, statues, rubble and braziers block movement and sight. You cannot pass through enemies.</p>
         <h3>Combat</h3>
-        <p>The attacker rolls their dice; the defender rolls <b>steel</b> dice. Damage = attack − (shields − precision). Criticals count 2. A ranged attack on a target behind an obstacle gives it cover (+1 steel die). The server decides every roll; the physical dice only show the result.</p>
+        <p>Every attack rolls the <b>ivory</b> die plus the weapon's power dice (crimson, amber); the defender rolls their defense (ash, steel, obsidian). Any ✕ misses, and a ranged attack also misses if the rolled range is short of the distance counted from an adjacent square. Embers ✦ pay for the card's effects. Each shield cancels 1 damage; Pierce ignores shields. You see a target if a line from any corner of your square reaches any corner of its square without crossing walls, obstacles or figures. The server decides every roll; the physical dice only show the result.</p>
+        <h3>Conditions and tests</h3>
+        <p>Poison, burns, immobilization and weakness end with attribute tests (Strength, Knowledge, Will, Instinct) on the hero's own turn: roll steel + obsidian and pass with no more shields than the attribute. A knocked-down hero spends the turn <b>standing up</b>: 2 crimson give back health (♥) and shed fatigue (✦). Monsters fail every test.</p>
         <h3>Controls</h3>
         <ul class="keys">
           <li><kbd>Left click</kbd> select / move / attack / interact</li>
@@ -112,14 +115,17 @@ export const DIE_KEYS: Record<DieType, I18nKey> = { crimson: 'dieCrimson', amber
         <p>Cada mazmorra tiene sus objetivos y su guardián. En la Cripta de las Cenizas: explora, encuentra la Cámara Ritual, activa sus dos sellos para abrir la reja del Trono y derrota a Varkhul, Señor de las Cenizas. Si los cuatro héroes caen inconscientes, la expedición fracasa. Una campaña encadena tres mazmorras; entre ellas cada héroe sube de nivel en el campamento.</p>
         <h3>Rondas</h3>
         <ol>
-          <li><b>Fase de héroes.</b> Activad a los héroes en el orden que queráis, de uno en uno. Cada héroe tiene <b>2 PA</b>. Moverse cuesta 1 PA y concede su movimiento completo, que puede gastarse antes y después de otra acción.</li>
-          <li><b>Fase enemiga.</b> Cada enemigo despierto actúa según su inteligencia: busca el mejor objetivo y posición.</li>
-          <li><b>Fase de entorno.</b> Quemaduras y venenos hacen efecto, se reducen duraciones y recargas.</li>
+          <li><b>Fase de héroes.</b> Los héroes juegan su turno en el orden que queráis, de uno en uno. Cada turno tiene <b>2 acciones</b>: mover, atacar, usar una carta, descansar, buscar, abrir una puerta… Mover concede la Velocidad completa, que puede gastarse antes y después de otra acción.</li>
+          <li><b>Fase enemiga.</b> Cada enemigo despierto actúa según su inteligencia: busca el mejor objetivo y posición. Venenos y quemaduras muerden a los monstruos al empezar su activación.</li>
         </ol>
+        <h3>Fatiga y Aliento</h3>
+        <p>Las cartas cuestan <b>fatiga</b>, nunca por encima del <b>Aliento</b> del héroe. También se puede comprar movimiento extra con fatiga. <b>Descansar</b> (1 acción) la borra entera al terminar el turno, y una ✦ por ataque recupera 1.</p>
         <h3>Movimiento</h3>
-        <p>Mover en diagonal cuesta 1, igual que en recto, pero no se pueden cortar esquinas de muros. El agua profunda cuesta 2 (hasta que una palanca la drena). No se puede atravesar a enemigos.</p>
+        <p>Mover en diagonal cuesta siempre 1, también junto a esquinas de muro. El agua cuesta 2 y apaga las quemaduras; el foso hace 2 de daño y te detiene; la lava quema 1 y mata a quien termina su turno en ella. Pilares, estatuas, escombros y braseros bloquean el paso y la visión. No se puede atravesar a enemigos.</p>
         <h3>Combate</h3>
-        <p>El atacante tira sus dados; el defensor tira dados de <b>acero</b>. Daño = ataque − (escudos − precisión). Los críticos valen 2. Atacar a distancia a un objetivo tras un obstáculo le da cobertura (+1 dado de acero). El servidor decide todas las tiradas; los dados físicos solo muestran el resultado.</p>
+        <p>Todo ataque tira el dado <b>marfil</b> más los dados de potencia del arma (carmesí, ámbar); el defensor tira su defensa (ceniza, acero, obsidiana). Cualquier ✕ falla, y un ataque a distancia también falla si el alcance de la tirada no llega a la distancia contada desde una casilla adyacente. Las brasas ✦ pagan los efectos de la carta. Cada escudo anula 1 de daño; Perforante ignora escudos. Ves un objetivo si una recta desde cualquier esquina de tu casilla llega a una esquina de la suya sin cruzar muros, obstáculos ni figuras. El servidor decide todas las tiradas; los dados físicos solo muestran el resultado.</p>
+        <h3>Estados y pruebas</h3>
+        <p>Veneno, quemaduras, inmovilización y debilidad se quitan con pruebas de atributo (Fuerza, Saber, Voluntad, Instinto) en el propio turno: se tiran acero + obsidiana y se supera con tantos escudos o menos que el atributo. Un héroe derribado gasta su turno en <b>levantarse</b>: 2 carmesí devuelven vida (♥) y quitan fatiga (✦). Los monstruos fallan todas las pruebas.</p>
         <h3>Controles</h3>
         <ul class="keys">
           <li><kbd>Clic izq.</kbd> seleccionar / mover / atacar / interactuar</li>
@@ -157,11 +163,11 @@ export class HowToComponent {
   get dice() {
     return (Object.keys(DICE) as DieType[]).map((type) => {
       const faces = DICE[type].faces.map((f) => {
-        const parts = Object.entries(f.symbols).map(([k, n]) => `${n && n > 1 ? n + '× ' : ''}${t(SYMBOL_KEYS[k as DieSymbol])}`);
+        const parts = Object.entries(f.symbols).map(([k, n]) => k === 'range' ? `${t('symRange')} ${n}` : `${n && n > 1 ? n + '× ' : ''}${t(SYMBOL_KEYS[k as DieSymbol])}`);
         return parts.length ? parts.join(' + ') : t('blankFace');
       });
       const e = expectedSymbols(type);
-      const parts = (Object.keys(e) as DieSymbol[]).filter((k) => k !== 'miss' && e[k] > 0).map((k) => `${e[k].toFixed(2)} ${t(SYMBOL_KEYS[k]).toLowerCase()}`);
+      const parts = (Object.keys(e) as DieSymbol[]).filter((k) => e[k] > 0).map((k) => `${e[k].toFixed(2)} ${t(SYMBOL_KEYS[k]).toLowerCase()}`);
       return { type, name: t(DIE_KEYS[type]), color: DIE_STYLE[type].body, faces: faces.join(' · '), expected: parts.join(', ') };
     });
   }

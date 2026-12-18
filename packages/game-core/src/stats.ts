@@ -1,5 +1,5 @@
 import type { DieType, GameState, StatusEffect, StatusId, Unit } from './types';
-import { UNIT_DEFS, type UnitDef } from './content/units';
+import { UNIT_DEFS, type Attribute, type UnitDef } from './content/units';
 import { ITEMS } from './content/items';
 import type { AbilityDef } from './content/abilities';
 
@@ -28,10 +28,16 @@ export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + equipmentMo
 
 const upgradeCount = (u: Unit, abilityId: string) => (u.upgrades ?? []).filter((x) => x === abilityId).length;
 
-/** Upgraded abilities without dice recharge one round faster per upgrade (dice abilities get dice instead). */
-export function cooldownOf(u: Unit, a: AbilityDef): number {
-  return a.dice?.length ? a.cooldown : Math.max(0, a.cooldown - upgradeCount(u, a.id));
+/** Fatigue an ability costs. Upgraded abilities without dice cost 1 less per upgrade (dice abilities get dice instead). */
+export function fatigueCostOf(u: Unit, a: AbilityDef): number {
+  const cost = a.fatigue ?? 0;
+  return a.dice?.length ? cost : Math.max(0, cost - upgradeCount(u, a.id));
 }
+/** Aliento: the most fatigue a hero can hold. Monsters have none. */
+export function staminaOf(u: Unit): number { return unitDef(u).stamina ?? 0; }
+export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).attributes?.[k] ?? 0; }
+/** Attacks roll the ivory die; support cards (heals) roll only their own dice. */
+export const isAttack = (a: AbilityDef): boolean => a.style !== 'support' && !!a.dice?.length;
 export function healBonusOf(u: Unit): number { return equipmentMods(u).healBonus; }
 export function movementOf(u: Unit, state?: GameState): number {
   let m = unitDef(u).movement;
@@ -43,39 +49,42 @@ export function hasStatus(u: Unit, id: StatusId): StatusEffect | undefined {
   return u.statuses.find((s) => s.id === id);
 }
 
-export function defenseDiceOf(u: Unit): number {
-  return unitDef(u).defense + equipmentMods(u).defenseDice;
+/** Defence pool: the base dice plus one light (ash) die per armour bonus. */
+export function defenseDiceOf(u: Unit): DieType[] {
+  return [...unitDef(u).defense, ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
 }
 
 export function abilityRange(u: Unit, a: AbilityDef): number {
   return a.range + (a.style === 'ranged' && a.range > 1 ? equipmentMods(u).range : 0);
 }
 
-/** Final attack dice for an ability, including equipment, Blessed, Weakened and boss enrage. */
+/** Final dice for an ability: ivory (attacks only) plus power dice from the card, upgrades, equipment, Blessed, Weakened and boss enrage. */
 export function attackDiceOf(u: Unit, a: AbilityDef, state?: GameState): DieType[] {
   const dice = [...(a.dice ?? [])];
   if (!dice.length) return dice;
   for (let i = upgradeCount(u, a.id); i > 0; i--) dice.push(dice[0]);
+  if (!isAttack(a)) return dice;
   const m = equipmentMods(u);
   const extra = a.style === 'melee' ? m.meleeDice : a.style === 'ranged' ? m.rangedDice : a.style === 'magic' ? m.magicDice : 0;
-  const base: DieType = a.style === 'melee' ? 'crimson' : a.style === 'ranged' ? 'amber' : 'azure';
-  for (let i = 0; i < extra; i++) dice.push(base);
-  if (hasStatus(u, 'blessed')) dice.push(dice[0]);
+  for (let i = 0; i < extra; i++) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
+  if (hasStatus(u, 'blessed')) dice.push('crimson');
   if (isBoss(u) && state?.flags['bossEnraged']) dice.push('crimson');
-  if (hasStatus(u, 'weakened') && dice.length > 1) dice.pop();
-  return dice;
+  if (hasStatus(u, 'weakened') && dice.length) dice.pop();
+  return ['ivory', ...dice];
 }
 
-export const NEGATIVE_STATUSES: StatusId[] = ['burning', 'frozen', 'poisoned', 'stunned', 'weakened'];
+export const NEGATIVE_STATUSES: StatusId[] = ['burning', 'immobilized', 'poisoned', 'stunned', 'weakened'];
+/** Statuses that count down at round resolution; the rest end through tests or on their bearer's turn (§8). */
+export const TIMED_STATUSES: StatusId[] = ['shielded', 'taunting'];
 
 export const STATUS_INFO: Record<StatusId, { name: string; description: string }> = {
-  burning: { name: 'Ardiendo', description: 'Recibe 1 de daño en cada fase de entorno. No se acumula: renueva la duración.' },
-  frozen: { name: 'Congelado', description: 'No puede moverse mientras dure.' },
-  poisoned: { name: 'Envenenado', description: 'Recibe 1 de daño en cada fase de entorno. No se acumula.' },
-  stunned: { name: 'Aturdido', description: 'Pierde su próxima activación.' },
+  burning: { name: 'Ardiendo', description: 'Al empezar su turno sufre 1 de daño. Se quita con una prueba de Instinto al final del turno o pisando agua.' },
+  immobilized: { name: 'Inmovilizado', description: 'No puede mover. Se quita con una prueba de Fuerza al final de su turno.' },
+  poisoned: { name: 'Envenenado', description: 'Al empezar su turno, prueba de Fuerza: si falla sufre 1 de daño; si la supera, se cura.' },
+  stunned: { name: 'Aturdido', description: 'Su próximo turno tiene 1 acción en vez de 2.' },
   shielded: { name: 'Escudado', description: 'Absorbe tanto daño como su valor. Se queda con el valor más alto.' },
-  blessed: { name: 'Bendecido', description: '+1 dado de ataque.' },
-  weakened: { name: 'Debilitado', description: '-1 dado de ataque (mínimo 1).' },
+  blessed: { name: 'Bendecido', description: '+1 dado carmesí en su próximo ataque.' },
+  weakened: { name: 'Debilitado', description: '-1 dado de potencia al atacar. Se quita con una prueba de Voluntad al final de su turno.' },
   taunting: { name: 'Provocando', description: 'Los enemigos prefieren atacar a esta unidad.' },
 };
 

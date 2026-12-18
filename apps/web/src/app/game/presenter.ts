@@ -180,7 +180,7 @@ export class Presenter {
           u.statuses = [...u.statuses.filter((s) => s.id !== e.status), { id: e.status, rounds: e.rounds ?? 1, value: e.value }];
           if (e.status !== 'taunting') this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.25), tc('status:' + e.status), e.status === 'shielded' || e.status === 'blessed' ? '#bfe0ff' : '#e6b36a');
           if (e.status === 'shielded') { this.sfx('shield'); this.board.fx.burst(this.board.unitWorld(e.targetId, 0.5), 'shield'); }
-          if (e.status === 'frozen') this.board.fx.burst(this.board.unitWorld(e.targetId, 0.5), 'frost');
+          if (e.status === 'immobilized') this.board.fx.burst(this.board.unitWorld(e.targetId, 0.5), 'frost');
           if (e.status === 'poisoned') this.mark('poison', e.targetId);
         } else u.statuses = u.statuses.filter((s) => s.id !== e.status);
         this.board.patchUnit(u);
@@ -438,13 +438,15 @@ export class Presenter {
     this.breakdown.set(null);
     this.rolling.set(true);
     this.sfx('dice');
+    // an ember-charged hit gets the golden flash criticals used to have
+    const surge = !e.breakdown.miss && e.breakdown.embers > 0 && e.breakdown.damage > 0;
     const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'));
     if (!inArea) {
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) void this.board.focusOn({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 });
       await this.board.faceToward(e.attackerId, target, sp);
       const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
-        : e.breakdown.crit ? 'critical' : heavy ? 'heavy' : 'melee';
+        : surge ? 'critical' : heavy ? 'heavy' : 'melee';
       const h = this.board.play(e.attackerId, anim, sp);
       await h.impact;
       this.board.fx.signature(e.abilityId, this.board.unitWorld(e.attackerId, 0), this.board.unitWorld(e.targetId, 0), sp);
@@ -455,7 +457,7 @@ export class Presenter {
           const blade=this.board.releaseItem(e.attackerId,'iron_sword');
           try {
             await this.board.fx.projectile(blade.position,to,'blade',sp);
-            this.board.fx.burst(to,e.breakdown.crit ? 'crit' : 'hit');
+            this.board.fx.burst(to,surge ? 'crit' : 'hit');
             await this.board.fx.projectile(to,blade.position,'blade',sp);
           } finally { blade.restore(); }
           await dice;
@@ -474,13 +476,13 @@ export class Presenter {
     const at = this.board.unitWorld(e.targetId, 0.55);
     const dmg = e.breakdown.damage;
     if (dmg > 0) {
-      this.board.fx.burst(at, e.breakdown.crit ? 'crit' : e.style === 'magic' ? 'magic' : 'hit');
-      this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${dmg}`, e.breakdown.crit ? '#ffd27a' : '#ff8a6a', e.breakdown.crit);
+      this.board.fx.burst(at, surge ? 'crit' : e.style === 'magic' ? 'magic' : 'hit');
+      this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${dmg}`, surge ? '#ffd27a' : '#ff8a6a', surge);
       this.sfx('hit', e.targetId);
-      if (e.breakdown.crit || dmg >= 4) this.board.shake(e.breakdown.crit ? 0.6 : 0.35);
-      if (!e.killed) void this.board.play(e.targetId, e.breakdown.crit || dmg >= 4 ? 'stagger' : 'hit', sp);
+      if (surge || dmg >= 4) this.board.shake(surge ? 0.6 : 0.35);
+      if (!e.killed) void this.board.play(e.targetId, surge || dmg >= 4 ? 'stagger' : 'hit', sp);
     } else {
-      const blocked = e.breakdown.defense > 0 || e.breakdown.shieldAbsorbed > 0;
+      const blocked = !e.breakdown.miss && (e.breakdown.defense > 0 || e.breakdown.shieldAbsorbed > 0);
       this.board.fx.burst(at, blocked ? 'block' : 'dust');
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), blocked ? t('blocked') : t('miss'), '#cfd6dc');
       this.sfx(blocked ? 'shield' : 'miss', e.targetId);

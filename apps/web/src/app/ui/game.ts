@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import {
   ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
-  computeReach, cooldownOf, getMap, hasStatus, isCampaignComplete, movementOf, pathFromReach, reachableCells, unitDef, upgradeOptions, validateAbility,
+  computeReach, fatigueCostOf, getMap, hasStatus, isCampaignComplete, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, upgradeOptions, validateAbility,
   defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
@@ -126,9 +126,15 @@ export class GameComponent {
     if (s.activeHeroId && s.activeHeroId !== u.id) {
       if (this.inventoryOpen()) return false;
       const cur = s.units[s.activeHeroId]!;
-      if (!(cur.ap === unitDef(cur).ap && cur.move === 0 && cur.usedThisActivation.length === 0)) return false;
+      const startAp = hasStatus(cur, 'stunned') ? 1 : unitDef(cur).ap;
+      if (!(cur.ap === startAp && cur.move === 0 && cur.usedThisActivation.every((x) => x === 'turn'))) return false;
     }
-    return !hasStatus(u, 'stunned');
+    return true;
+  });
+  /** A knocked-down hero of mine whose turn holds only Levantarse. */
+  readonly canStand = computed(() => {
+    const u = this.selected(), s = this.view();
+    return !!u && !!s && this.canAct() && u.downed && !u.activated && (!s.activeHeroId || s.activeHeroId === u.id);
   });
 
   readonly blockingHero = computed(() => {
@@ -139,8 +145,8 @@ export class GameComponent {
 
   readonly reach = computed(() => {
     const u = this.selected(), s = this.view();
-    if (!u || !s || !this.selectedCanAct() || hasStatus(u, 'frozen')) return null;
-    const budget = u.move + (u.ap > 0 ? movementOf(u, s) : 0);
+    if (!u || !s || !this.selectedCanAct()) return null;
+    const budget = moveBudgetOf(u, s);
     if (budget <= 0) return null;
     const hero = s.units[u.id]!;
     return computeReach(s, this.map, hero, budget);
@@ -163,16 +169,16 @@ export class GameComponent {
     const ids = [...saved.filter(id=>deck.includes(id)), ...deck.filter(id=>!saved.includes(id))];
     return ids.map((id, i) => {
       const a = ABILITIES[id]!;
-      const cd = u.cooldowns[id] ?? 0;
+      const fatigue = fatigueCostOf(u, a);
       let reason = '';
       if (!this.selectedCanAct()) reason = t('notAvailable');
       else if (a.heroic && u.heroicUsed) reason = t('usedThisRound');
-      else if (cd > 0) reason = t('rechargeRounds', { n: cd });
+      else if ((u.fatigue ?? 0) + fatigue > staminaOf(u)) reason = t('tooTired');
       else if (u.ap < a.cost) reason = t('notEnoughAp');
       else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
       else if (!this.validTargets(a, u, s).length) reason = t('noValidTargets');
       const rank = u.upgrades?.filter(x => x === id).length ?? 0;
-      return { a, rank, dice: attackDiceOf(u,a,s), recharge: cooldownOf(u,a), key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason, cd };
+      return { a, rank, dice: attackDiceOf(u,a,s), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
     });
   });
 
@@ -230,7 +236,7 @@ export class GameComponent {
     const u = this.view()?.units[heroId];
     if (!u) return [];
     return upgradeOptions(u).map((a) => {
-      const dice = attackDiceOf(u, a).length, cd = cooldownOf(u, a);
+      const dice = attackDiceOf(u, a).length, cd = fatigueCostOf(u, a);
       const effect = a.dice?.length ? t('upgradeDie', { a: dice, b: dice + 1 }) : t('upgradeCd', { a: cd, b: Math.max(0, cd - 1) });
       const times = (u.upgrades ?? []).filter((x) => x === a.id).length;
       return { a, effect, times, icon: ABILITY_ICON[a.id] ?? 'arcane' };
@@ -701,7 +707,9 @@ export class GameComponent {
 
   isMode(id: string) { const m = this.mode(); return m.kind === 'ability' && m.abilityId === id; }
 
-  defend() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'defend', heroId: u.id }); } }
+  rest() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'rest', heroId: u.id }); } }
+  stand() { const u = this.selected(); if (u && this.canStand()) { this.browsing.set(null); this.send({ type: 'stand', heroId: u.id }); } }
+  stamina(u: Unit) { return staminaOf(u); }
   search() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'search', heroId: u.id }); } }
 
   endActivation(confirmed = false) {

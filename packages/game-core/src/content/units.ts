@@ -1,3 +1,7 @@
+import type { DieType } from '../types';
+
+export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
+
 export interface UnitDef {
   id: string;
   name: string;
@@ -6,8 +10,11 @@ export interface UnitDef {
   role: string;
   maxHp: number;
   movement: number;
-  /** Number of steel defense dice. */
-  defense: number;
+  /** Defence dice (ash, steel, obsidian). */
+  defense: DieType[];
+  /** Heroes: Aliento (most fatigue held) and attributes for tests. Monsters have neither and fail every test. */
+  stamina?: number;
+  attributes?: Record<Attribute, number>;
   defenseLabel?: string;
   ap: number;
   abilities: string[];
@@ -25,25 +32,29 @@ export interface UnitDef {
 export const HEROES: Record<string, UnitDef> = {
   kael: {
     id: 'kael', name: 'Kael', title: 'El Guardián de Hierro', side: 'hero', role: 'Tanque y combate cuerpo a cuerpo',
-    maxHp: 16, movement: 4, defense: 3, defenseLabel: 'Alta', ap: 2,
+    maxHp: 14, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 2, will: 3, instinct: 2 },
     abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'interception', 'unbreakable'], basic: 'sword_strike',
     color: '#8c2a34', lore: 'Último centinela de la Orden del Umbral. Su escudo lleva las muescas de cien asedios.',
   },
   sylra: {
     id: 'sylra', name: 'Sylra', title: 'La Cazadora Nocturna', side: 'hero', role: 'Daño a distancia y movilidad',
-    maxHp: 10, movement: 6, defense: 1, defenseLabel: 'Baja', ap: 2,
+    maxHp: 10, movement: 5, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
+    attributes: { strength: 2, knowledge: 3, will: 2, instinct: 4 },
     abilities: ['precise_shot', 'double_shot', 'disengage', 'detect_trap', 'rain_of_arrows'], basic: 'precise_shot',
     color: '#3f6a4a', lore: 'Rastreadora de los bosques de Velmorra. Ninguna sombra le es ajena.',
   },
   eldric: {
     id: 'eldric', name: 'Eldric', title: 'El Sabio de las Brasas', side: 'hero', role: 'Daño en área y control',
-    maxHp: 8, movement: 4, defense: 1, defenseLabel: 'Baja', ap: 2,
+    maxHp: 8, movement: 4, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
+    attributes: { strength: 1, knowledge: 5, will: 3, instinct: 2 },
     abilities: ['arcane_bolt', 'fireball', 'frost_nova', 'teleport', 'arcane_cataclysm'], basic: 'arcane_bolt',
     color: '#3b6fb6', lore: 'Archivista exiliado que aprendió a leer el fuego dormido bajo la piedra.',
   },
   maelis: {
     id: 'maelis', name: 'Maelis', title: 'La Guardiana del Alba', side: 'hero', role: 'Curación y apoyo',
-    maxHp: 12, movement: 4, defense: 2, defenseLabel: 'Media', ap: 2,
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 2, knowledge: 3, will: 4, instinct: 2 },
     abilities: ['sacred_strike', 'healing_light', 'divine_shield', 'purification', 'second_dawn'], basic: 'sacred_strike',
     color: '#d8b46a', lore: 'Portadora de la Reliquia Solar. Donde camina, la ceniza vuelve a ser tierra.',
   },
@@ -52,27 +63,27 @@ export const HEROES: Record<string, UnitDef> = {
 export const ENEMIES: Record<string, UnitDef> = {
   hollow_guard: {
     id: 'hollow_guard', name: 'Guardia Hueco', title: 'Guerrero esquelético', side: 'enemy', role: 'Cuerpo a cuerpo',
-    maxHp: 4, movement: 4, defense: 1, ap: 1, abilities: ['rusty_blade'], basic: 'rusty_blade', color: '#bfb49a',
+    maxHp: 5, movement: 4, defense: ['steel'], ap: 1, abilities: ['rusty_blade'], basic: 'rusty_blade', color: '#bfb49a',
     lore: 'Huesos atados por juramentos rotos. Avanzan hacia el más débil.',
   },
   grave_archer: {
     id: 'grave_archer', name: 'Arquero de Tumba', title: 'Tirador esquelético', side: 'enemy', role: 'A distancia',
-    maxHp: 3, movement: 4, defense: 1, ap: 1, abilities: ['bone_arrow'], basic: 'bone_arrow', color: '#9a8f7a',
+    maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['bone_arrow'], basic: 'bone_arrow', color: '#9a8f7a',
     lore: 'Busca cobertura y mantiene la distancia.',
   },
   ashen_cultist: {
     id: 'ashen_cultist', name: 'Cultista Ceniciento', title: 'Hechicero del culto', side: 'enemy', role: 'Lanzador de maleficios',
-    maxHp: 4, movement: 4, defense: 1, ap: 1, abilities: ['ash_hex', 'ember_curse', 'dark_mending'], basic: 'ash_hex', color: '#6e1f2a',
+    maxHp: 5, movement: 4, defense: ['steel'], ap: 1, abilities: ['ash_hex', 'ember_curse', 'dark_mending'], basic: 'ash_hex', color: '#6e1f2a',
     lore: 'Siervo de Varkhul. Maldice a los héroes y remienda a sus aliados.',
   },
   crypt_brute: {
     id: 'crypt_brute', name: 'Bruto de la Cripta', title: 'Coloso no muerto', side: 'enemy', role: 'Pesado, ataques en área',
-    maxHp: 9, movement: 3, defense: 2, ap: 1, abilities: ['crushing_maul', 'sweeping_blow'], basic: 'crushing_maul', color: '#5a5048',
+    maxHp: 12, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['crushing_maul', 'sweeping_blow'], basic: 'crushing_maul', color: '#5a5048',
     lore: 'Cosido con huesos de muchos. Golpea hasta que nada queda en pie.',
   },
   varkhul: {
     id: 'varkhul', name: 'Varkhul', title: 'Señor de las Cenizas', side: 'enemy', role: 'Jefe final',
-    maxHp: 26, movement: 3, defense: 2, ap: 1, abilities: ['ash_blade', 'ash_eruption', 'summon_hollow'], basic: 'ash_blade', color: '#d86a2a',
+    maxHp: 32, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['ash_blade', 'ash_eruption', 'summon_hollow'], basic: 'ash_blade', color: '#d86a2a',
     boss: true, summon: 'hollow_guard', lore: 'Rey caído que ardió sin consumirse. Su trono es la cripta entera.',
     bossText: {
       intro: 'Del trono roto se alza VARKHUL, SEÑOR DE LAS CENIZAS.',
@@ -83,7 +94,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   brannoc: {
     id: 'brannoc', name: 'Brannoc', title: 'El Herrero de Cadenas', side: 'enemy', role: 'Jefe de las Forjas',
-    maxHp: 38, movement: 3, defense: 2, ap: 1, abilities: ['chain_lash', 'molten_pour', 'summon_hollow'], basic: 'chain_lash', color: '#c8782a',
+    maxHp: 44, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['chain_lash', 'molten_pour', 'summon_hollow'], basic: 'chain_lash', color: '#c8782a',
     boss: true, summon: 'hollow_guard', lore: 'Forjó las cadenas que atan a los huecos. Ahora se las ciñe a sí mismo.',
     bossText: {
       intro: 'Entre chispas y vapor se yergue BRANNOC, EL HERRERO DE CADENAS.',
@@ -94,7 +105,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   seradyn: {
     id: 'seradyn', name: 'Seradyn', title: 'La Voz del Vacío', side: 'enemy', role: 'Jefe final de la campaña',
-    maxHp: 44, movement: 4, defense: 3, ap: 1, abilities: ['void_lance', 'void_collapse', 'summon_acolytes'], basic: 'void_lance', color: '#7a5ac8',
+    maxHp: 52, movement: 4, defense: ['obsidian', 'ash'], ap: 1, abilities: ['void_lance', 'void_collapse', 'summon_acolytes'], basic: 'void_lance', color: '#7a5ac8',
     boss: true, summon: 'ashen_cultist', lore: 'Fue la primera en escuchar al vacío. Ahora es lo único que habla por él.',
     bossText: {
       intro: 'El silencio se rompe: SERADYN, LA VOZ DEL VACÍO, pronuncia vuestros nombres.',

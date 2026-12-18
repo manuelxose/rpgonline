@@ -3,9 +3,9 @@ import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
-import { applyCommand, enemies, heroes, isUnitVisible, validateAbility, RuleError } from './engine';
-import { expectedAttack, expectedShields } from './dice';
-import { abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
+import { applyCommand, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, validateAbility, RuleError } from './engine';
+import { expectedDamage } from './dice';
+import { abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
 /**
  * Heuristic party bot that plays heroes under the normal rules (used by the simulation tool,
@@ -23,9 +23,10 @@ export function botCommand(s: GameState): GameCommand | null {
   const map = getMap(s.mapId);
   const hero = s.activeHeroId
     ? s.units[s.activeHeroId]
-    : heroes(s).find((h) => !h.downed && !h.activated && !hasStatus(h, 'stunned'));
+    : heroes(s).find((h) => !h.activated);
   if (!hero) return { type: 'endRound' };
   const hid = hero.id;
+  if (hero.downed) return { type: 'stand', heroId: hid };
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
   };
@@ -59,7 +60,7 @@ export function botCommand(s: GameState): GameCommand | null {
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedAttack(attackDiceOf(hero, a, s)) * (a.special === 'double' ? 2 : 1) - expectedShields(defenseDiceOf(f)));
+          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
           const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
@@ -69,13 +70,13 @@ export function botCommand(s: GameState): GameCommand | null {
           if (!can(abId, { cell: center })) continue;
           const n = foes.filter((g) => chebyshev(g, center) <= (a.radius ?? 0)).length;
           if (n < 2 && !(a.heroic && unitDef(f).boss)) continue;
-          const score = n * expectedAttack(attackDiceOf(hero, a, s)) * 0.8;
+          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash'], neededRange(hero, center, a)) * 0.8;
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
         }
       } else if (a.targeting === 'self' && a.radius) {
         const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length;
         if (n >= 1 && can(abId, {})) {
-          const score = n * expectedAttack(attackDiceOf(hero, a, s));
+          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
         }
       }
@@ -83,10 +84,14 @@ export function botCommand(s: GameState): GameCommand | null {
     if (best) return best.cmd;
   }
 
-  // movement toward enemies or objectives
-  const speed = movementOf(hero, s);
-  const budget = hero.move + (hero.ap > 0 && !hasStatus(hero, 'frozen') ? speed : 0);
-  if (budget > 0 && !hasStatus(hero, 'frozen')) {
+  // tired and nothing better to do: rest
+  if (hero.ap > 0 && (hero.fatigue ?? 0) >= staminaOf(hero) - 1 && staminaOf(hero) > 0 && !hero.usedThisActivation.includes('rest') && !foes.some((f) => chebyshev(f, hero) <= 2)) {
+    return { type: 'rest', heroId: hid };
+  }
+
+  // movement toward enemies or objectives (the bot never buys movement with fatigue)
+  const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
+  if (budget > 0) {
     const reach = computeReach(s, map, hero, budget);
     const cells = reachableCells(s, map, hero, reach);
     const basic = ABILITIES[unitDef(hero).basic];

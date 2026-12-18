@@ -94,7 +94,7 @@
             <div class="pt sm">@if (portraits.images()[hu.defId]; as src) { <img [src]="src" alt="" /> }</div>
             <div><h3>{{ name(hu) }}</h3><p>{{ tc('unit.title:' + hu.defId) }}</p></div>
           </header>
-          <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>{{ t('steelDice', { n: defDice(hu) }) }}</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
+          <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>@for (d of defDice(hu); track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
           <p class="abil-list">@for (a of def(hu).abilities; track a) { <span>{{ abilityName(a) }}</span> }</p>
           @for (st of hu.statuses; track st.id) { <p class="status-line"><b>{{ statusName(st.id) }}</b> ({{ st.rounds }}): {{ statusDesc(st.id) }}</p> }
         </section>
@@ -116,9 +116,9 @@
           <b>{{ bd.b.defense }}</b></div>
         <p class="calc">
           @if (bd.b.pierce) { {{ t('pierceNote', { n: bd.b.pierce }) }} }
-          @if (bd.b.cover) { {{ t('coverNote') }} }
+          @if (bd.b.needRange) { {{ t('rangeNote', { r: bd.b.range, n: bd.b.needRange }) }} }
           @if (bd.b.shieldAbsorbed) { {{ t('shieldNote', { n: bd.b.shieldAbsorbed }) }} }
-          @if (bd.b.crit) { <span class="gold">{{ t('critical') }}</span> }
+          @if (bd.b.miss) { <span class="gold">{{ t('missNote') }}</span> } @else if (bd.b.embers) { <span class="gold">{{ t('emberNote', { n: bd.b.embers }) }}</span> }
         </p>
         <p class="result" [class.zero]="bd.b.damage === 0">{{ t('damage') }}: <b>{{ bd.b.damage }}</b> @if (bd.killed) { · {{ t('slain') }} } @if (bd.downed) { · {{ t('downed') }} }</p>
       </section>
@@ -173,7 +173,7 @@
                 </button>
               }
             </nav>
-            <span class="pack-stats">{{t('hp')}} {{u.hp}}/{{maxHp(u)}} · {{t('def')}} {{defDice(u)}}</span>
+            <span class="pack-stats">{{t('hp')}} {{u.hp}}/{{maxHp(u)}} · {{t('def')}} {{defDice(u).length}}</span>
           </header>
           <div class="spread">
             <section class="worn">
@@ -251,7 +251,11 @@
         <div class="seals">
           <span class="coin ruby" [title]="t('sheetHealth')"><aoth-icon name="heart"/><b>{{u.hp}}</b><small>/{{u.maxHp}}</small></span>
           <button class="coin jade" data-piece="move" (click)="mode.set({kind:'move'})" [title]="t('moveHint')" data-testid="act-move"><aoth-icon name="move"/><b>{{availableMove(u)}}</b></button>
-          <button class="coin steel" (click)="defend()" [disabled]="!selectedCanAct() || !u.ap" [title]="t('defendHint')" [attr.aria-label]="t('defend')"><aoth-icon name="shield"/><b>{{defDice(u)}}</b></button>
+          @if (u.downed) {
+          <button class="coin steel" (click)="stand()" [disabled]="!canStand()" [title]="t('standHint')" [attr.aria-label]="t('stand')" data-testid="act-stand"><aoth-icon name="heart"/></button>
+          } @else {
+          <button class="coin steel" (click)="rest()" [disabled]="!selectedCanAct() || !u.ap" [title]="t('restHint')" [attr.aria-label]="t('rest')" data-testid="act-rest"><aoth-icon name="hourglass"/><b>{{u.fatigue ?? 0}}</b><small>/{{stamina(u)}}</small></button>
+          }
         </div>
         <div class="vellum">
           <h2>{{name(u)}}</h2>
@@ -353,7 +357,6 @@
               <span class="card-name">{{ abilityName(row.a.id) }}</span>
               <b class="price">{{row.a.cost}}</b><kbd>{{ row.key }}</kbd>
               <span class="sigil"><aoth-icon [name]="row.icon" [size]="15"/></span>
-              @if (row.cd > 0) { <em class="cd">{{ row.cd }}</em> }
               <div class="tip" role="tooltip">
                 <b>{{ abilityName(row.a.id) }}</b>@if (row.a.heroic) { <i class="gold"> · {{ t('heroic') }}</i> }
                 <p>{{ tc('ability.desc:' + row.a.id) }}</p>
@@ -366,7 +369,11 @@
           <small class="play-hint">{{mode().kind==='move' ? t('dragTip') : t('targetHint')}}</small>
         </div>
         <div class="ab-end">
-          <button class="btn" (click)="defend()" [disabled]="!selectedCanAct() || !u.ap" [title]="t('defendHint')"><aoth-icon name="shield" [size]="17"/>{{t('defend')}}</button>
+          @if (u.downed) {
+          <button class="btn" (click)="stand()" [disabled]="!canStand()" [title]="t('standHint')"><aoth-icon name="heart" [size]="17"/>{{t('stand')}}</button>
+          } @else {
+          <button class="btn" (click)="rest()" [disabled]="!selectedCanAct() || !u.ap" [title]="t('restHint')"><aoth-icon name="hourglass" [size]="17"/>{{t('rest')}}</button>
+          }
           <button class="btn" (click)="endActivation()" data-testid="end-activation" [disabled]="u.activated">{{ t('endTurn') }} <kbd>{{ t('spaceKey') }}</kbd></button>
           <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0" [title]="pendingOthers() ? t('othersStillActing') : ''">{{ t('endRound') }}</button>
         </div>

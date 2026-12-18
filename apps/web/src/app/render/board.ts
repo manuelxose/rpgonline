@@ -792,7 +792,7 @@ export class BoardRenderer {
     g.fillStyle = '#f2e8d4';
     g.textAlign = 'center';
     g.fillText(u.downed ? 'INCONSCIENTE' : `${u.hp}/${u.maxHp}`, 80, 18);
-    const colors: Record<string, string> = { burning: '#ff7a2a', frozen: '#9fdcff', poisoned: '#8fd060', stunned: '#e6d36a', shielded: '#9fc8ff', blessed: '#ffe2a0', weakened: '#9a7aa8', taunting: '#c9a45c' };
+    const colors: Record<string, string> = { burning: '#ff7a2a', immobilized: '#9fdcff', poisoned: '#8fd060', stunned: '#e6d36a', shielded: '#9fc8ff', blessed: '#ffe2a0', weakened: '#9a7aa8', taunting: '#c9a45c' };
     u.statuses.forEach((s, i) => { g.fillStyle = colors[s.id] ?? '#fff'; g.beginPath(); g.arc(10 + i * 11, 28, 4, 0, Math.PI * 2); g.fill(); });
     const old = v.bar.material.map;
     v.bar.material.map = new THREE.CanvasTexture(c);
@@ -803,7 +803,7 @@ export class BoardRenderer {
 
   private updateAura(v: UnitView) {
     const st = v.unit.statuses.map((s) => s.id);
-    const color = st.includes('shielded') ? 0x9fc8ff : st.includes('frozen') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
+    const color = st.includes('shielded') ? 0x9fc8ff : st.includes('immobilized') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
     v.aura.visible = color !== null && !v.unit.dead;
     if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
     const h = v.mini.height;

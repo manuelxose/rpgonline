@@ -17,18 +17,18 @@ export interface ItemDef {
 }
 
 export const ITEMS: Record<string, ItemDef> = {
-  guard_blade: {id:'guard_blade', name:'Espada del Umbral', description:'Tajo de espada. 3 dados carmesí contra un enemigo adyacente.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sword_strike'},
+  guard_blade: {id:'guard_blade', name:'Espada del Umbral', description:'Tajo de espada. Marfil + 2 carmesí contra un enemigo adyacente.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sword_strike'},
   guard_shield: {id:'guard_shield', name:'Escudo del centinela', description:'Golpe de escudo. Empuja y aturde si causa daño.', kind:'equipment', rarity:'common', slot:'offhand', classSkill:'shield_bash'},
-  forest_bow: {id:'forest_bow', name:'Arco de Velmorra', description:'Disparo preciso. 3 dados ámbar a 7 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'precise_shot'},
-  ember_staff: {id:'ember_staff', name:'Báculo de las Brasas', description:'Proyectil arcano. 3 dados azur a 6 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'arcane_bolt'},
-  dawn_scepter: {id:'dawn_scepter', name:'Cetro del Alba', description:'Golpe sagrado. Ataque adyacente con 2 dados carmesí y 1 marfil.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sacred_strike'},
+  forest_bow: {id:'forest_bow', name:'Arco de Velmorra', description:'Disparo preciso. Marfil + 2 ámbar, hasta 7 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'precise_shot'},
+  ember_staff: {id:'ember_staff', name:'Báculo de las Brasas', description:'Proyectil arcano. Marfil + 1 carmesí + 1 ámbar, hasta 6 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'arcane_bolt'},
+  dawn_scepter: {id:'dawn_scepter', name:'Cetro del Alba', description:'Golpe sagrado. Ataque adyacente con marfil + 1 carmesí.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sacred_strike'},
   solar_relic: {id:'solar_relic', name:'Reliquia solar', description:'Luz sanadora. Cura a un aliado o a la propia portadora a 4 casillas.', kind:'equipment', rarity:'common', slot:'offhand', classSkill:'healing_light'},
   healing_potion: { id: 'healing_potion', rarity: 'common', name: 'Poción curativa', description: 'Restaura 5 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 5 } },
   antidote: { id: 'antidote', rarity: 'common', name: 'Antídoto', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 1.', kind: 'consumable', use: { heal: 1, cleanse: true } },
   iron_sword: { id: 'iron_sword', rarity: 'uncommon', name: 'Espada de hierro', description: '+1 dado carmesí en ataques cuerpo a cuerpo.', kind: 'equipment', slot: 'weapon', mods: { meleeDice: 1 } },
-  reinforced_shield: { id: 'reinforced_shield', rarity: 'uncommon', name: 'Escudo reforzado', description: '+1 dado de defensa.', kind: 'equipment', slot: 'offhand', mods: { defenseDice: 1 } },
+  reinforced_shield: { id: 'reinforced_shield', rarity: 'uncommon', name: 'Escudo reforzado', description: '+1 dado de defensa de ceniza.', kind: 'equipment', slot: 'offhand', mods: { defenseDice: 1 } },
   enchanted_bow: { id: 'enchanted_bow', rarity: 'rare', name: 'Arco encantado', description: '+1 dado ámbar y +1 de alcance en ataques a distancia.', kind: 'equipment', slot: 'weapon', mods: { rangedDice: 1, range: 1 } },
-  arcane_ring: { id: 'arcane_ring', rarity: 'rare', name: 'Anillo arcano', description: '+1 dado azur en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1 } },
+  arcane_ring: { id: 'arcane_ring', rarity: 'rare', name: 'Anillo arcano', description: '+1 dado carmesí en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1 } },
   sacred_amulet: { id: 'sacred_amulet', rarity: 'relic', name: 'Amuleto sagrado', description: '+2 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2, healBonus: 1 } },
 };
 

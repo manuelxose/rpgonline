@@ -26,35 +26,38 @@ export interface MapDef {
 }
 
 export type TerrainKind =
-  | 'wall' | 'floor' | 'water' | 'platform' | 'rune' | 'stairs'
+  | 'wall' | 'floor' | 'water' | 'platform' | 'rune' | 'stairs' | 'pit' | 'lava'
   | 'pillar' | 'sarcophagus' | 'statue' | 'rubble' | 'brazier' | 'throne';
 
-interface TerrainInfo { kind: TerrainKind; walk: boolean; los: boolean; cover: boolean }
+/** `los`: blocks line of sight. Obstacles (pillar, statue, rubble, brazier, sarcophagus, throne) block both (§14). */
+interface TerrainInfo { kind: TerrainKind; walk: boolean; los: boolean }
 
-const T = (kind: TerrainKind, walk: boolean, los: boolean, cover: boolean): TerrainInfo => ({ kind, walk, los, cover });
+const T = (kind: TerrainKind, walk: boolean, los: boolean): TerrainInfo => ({ kind, walk, los });
 
 const CHAR_TERRAIN: Record<string, TerrainInfo> = {
-  '#': T('wall', false, true, false),
-  'L': T('wall', false, true, false),
-  '.': T('floor', true, false, false),
-  '^': T('floor', true, false, false),
-  'D': T('floor', true, false, false),
-  'G': T('floor', true, false, false),
-  'C': T('floor', true, false, true),
-  'X': T('floor', true, false, true),
-  'B': T('floor', true, false, true),
-  'H': T('floor', true, false, true),
-  'O': T('floor', true, false, true),
-  '~': T('water', true, false, false),
-  '=': T('platform', true, false, false),
-  'R': T('rune', true, false, false),
-  's': T('stairs', true, false, false),
-  'P': T('pillar', false, true, true),
-  'S': T('sarcophagus', false, false, true),
-  'T': T('statue', false, true, true),
-  ',': T('rubble', false, false, true),
-  'F': T('brazier', false, false, true),
-  'K': T('throne', false, true, true),
+  '#': T('wall', false, true),
+  'L': T('wall', false, true),
+  '.': T('floor', true, false),
+  '^': T('floor', true, false),
+  'D': T('floor', true, false),
+  'G': T('floor', true, false),
+  'C': T('floor', true, false),
+  'X': T('floor', true, false),
+  'B': T('floor', true, false),
+  'H': T('floor', true, false),
+  'O': T('floor', true, false),
+  '~': T('water', true, false),
+  '=': T('platform', true, false),
+  'R': T('rune', true, false),
+  's': T('stairs', true, false),
+  '_': T('pit', true, false),
+  '%': T('lava', true, false),
+  'P': T('pillar', false, true),
+  'S': T('sarcophagus', false, true),
+  'T': T('statue', false, true),
+  ',': T('rubble', false, true),
+  'F': T('brazier', false, true),
+  'K': T('throne', false, true),
 };
 
 const CHAR_OBJECT: Record<string, ObjectKind> = {
@@ -191,24 +194,16 @@ export function blocksLos(state: GameState, map: GameMap, x: number, y: number):
   return false;
 }
 
-export function givesCover(state: GameState, map: GameMap, x: number, y: number): boolean {
-  if (!map.inBounds(x, y)) return false;
-  const t = map.terrainAt(x, y);
-  if (t.kind === 'wall') return true;
-  if (t.cover) {
-    const o = objectAt(state, x, y, ['barrel']);
-    return !o || o.state !== 'broken';
-  }
-  return false;
-}
-
 export function cellCost(state: GameState, map: GameMap, x: number, y: number): number {
   const t = map.terrainAt(x, y);
   if (t.kind === 'water' && !state.flags['drained']) return 2;
   return 1;
 }
 
-export function isHazard(state: GameState, x: number, y: number): boolean {
+/** Known dangers the pathfinder avoids when it can: telegraphs, detected traps, pits and lava. */
+export function isHazard(state: GameState, x: number, y: number, map?: GameMap): boolean {
+  const k = map?.inBounds(x, y) ? map.terrainAt(x, y).kind : undefined;
+  if (k === 'pit' || k === 'lava') return true;
   if (state.telegraphs.some((t) => t.cells.some((c) => c.x === x && c.y === y))) return true;
   const trap = objectAt(state, x, y, ['trap']);
   return !!trap && trap.detected === true && trap.state === 'armed';
