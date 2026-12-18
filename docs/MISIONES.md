@@ -370,7 +370,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
   | Raíz | pilar roto |
   | Carro | sarcófago |
   | Maleza | escombros |
-  | Tronco | estatuas |
+  | Tronco | un pilar roto grande sobre todo el bloque |
 
 - **Simulación con bots** (12 partidas): los héroes ganan el tramo 1 en 11 de 12 y la misión entera en 6 de 12.
 

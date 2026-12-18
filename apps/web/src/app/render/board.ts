@@ -401,12 +401,19 @@ export class BoardRenderer {
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.char(x, y) === 'F') this.addProp('brazier', x, y);
     for (const d of m.def.decor) if (d.kind === 'wall_torch') this.addProp('wall_torch', d.x, d.y, faceRot[d.face]);
     let throneDone = false;
+    // stand-in for the Hollow Tree's trunk until the forest kit exists: one huge broken pillar over the whole 'T' block
+    const trunk: Cell[] = m.def.id === 'hollow_tree' ? [...Array(m.width * m.height).keys()].map((i) => ({ x: i % m.width, y: Math.floor(i / m.width) })).filter((c) => m.char(c.x, c.y) === 'T') : [];
+    if (trunk.length) {
+      const xs = trunk.map((c) => c.x), ys = trunk.map((c) => c.y), x0 = Math.min(...xs), y0 = Math.min(...ys);
+      const w = Math.max(...xs) - x0 + 1, h = Math.max(...ys) - y0 + 1;
+      this.addProp('broken_pillar', x0, y0, 0, undefined, new THREE.Vector3((w - 1) / 2, 0, (h - 1) / 2), Math.min(w, h));
+    }
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
         const ch = m.char(x, y);
         switch (ch) {
           case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
-          case 'T': this.addProp('statue', x, y, 0); break;
+          case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
           case ',': this.addProp('rubble', x, y); break;
           case 's': this.addProp('stairs', x, y, 0); break;
           case 'R': this.addProp('rune_floor', x, y); break;

@@ -440,7 +440,7 @@ export class GameComponent {
     const ids = this.selected()?.inventory ?? [];
     return [...new Set(ids)].map(id => ({id, item: ITEMS[id]!, count: ids.filter(x=>x===id).length}));
   });
-  readonly consumables = computed(() => this.pack().filter(card => card.item.kind==='consumable'));
+  readonly consumables = computed(() => this.pack().filter(card => card.item.kind==='consumable' && !!card.item.use)); // passive ones (oil flask) are not drunk
   itemAction(id:string) {
     const skill=ITEMS[id]?.classSkill;
     return skill ? ABILITIES[skill] : weaponCard(id);

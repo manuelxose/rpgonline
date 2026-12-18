@@ -295,7 +295,7 @@
         </div>
         <div class="potions">
           @for(card of consumables(); track card.id) {
-            <button [attr.data-piece]="card.id" [disabled]="!canPlayItem()" (click)="playItem(card.id)" [title]="tc('item.desc:'+card.id)"><img draggable="false" [src]="'assets/illustrations/'+card.id+'.webp'" [alt]="tc('item:'+card.id)"/>@if (card.count > 1) {<b>×{{card.count}}</b>}</button>
+            <button [attr.data-piece]="card.id" [disabled]="!canPlayItem()" (click)="playItem(card.id)" [title]="tc('item.desc:'+card.id)"><img draggable="false" [src]="'assets/illustrations/'+itemArt(card.id)+'.webp'" [alt]="tc('item:'+card.id)"/>@if (card.count > 1) {<b>×{{card.count}}</b>}</button>
           }
         </div>
         @if (shield()) {
