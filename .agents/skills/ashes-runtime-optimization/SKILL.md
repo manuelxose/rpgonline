@@ -13,13 +13,13 @@ El jugador solo descarga lo que está en `apps/web/public/assets`. Las fuentes `
 
 - Por defecto: **KTX2** + **meshopt** con cuantización. Normales en UASTC + zstd (ETC1S las llena de facetas) reducidas a 512² (`--normal-size=N` para cambiarlo); color, emisión y ORM en ETC1S. Antes pasa todo a PNG, porque `ktx` ignora en silencio las WebP que exporta Blender. El script falla si queda alguna textura sin convertir. La jerarquía se conserva (`--flatten/--join/--simplify false`), así que los nodos `LOD0`/`LOD1` sobreviven.
 - Osario de referencia: 7,1 MB de Blender → 2,8 MB (WebP + meshopt habría dado 2,6 MB), y texturas en VRAM de ≈ 34 MB sin comprimir a ≈ 3,5 MB.
-- `--webp`: algo menos de descarga, pero texturas sin comprimir en VRAM (≈ 5,6 MB por mapa de 1024² con mipmaps). Para personajes o piezas con muchas texturas, KTX2.
+- **Personajes** (`tools/compress-character.mjs`, lo llama `characters.py`): meshopt con normales, colores y pesos cuantizados, pero **posiciones en float**: `character.ts` y `loadout.ts` leen alturas y cajas de la geometría, y en una malla con esqueleto la cuantización mete la escala en las matrices de enlace. Las 11 figuras: 8,25 → 3,14 MB (−62 %; cuantizando posiciones sería −69 %), ≈ 15 ms de decodificación para todas. No llevan texturas, así que KTX2 no aplica. `--decode` devuelve la copia en float que valida `validate_assets.py`.`n- `--webp`: algo menos de descarga, pero texturas sin comprimir en VRAM (≈ 5,6 MB por mapa de 1024² con mipmaps). Para personajes o piezas con muchas texturas, KTX2.
 - Las posiciones cuantizadas son enteros normalizados: no aplicar `geometry.applyMatrix4` a una malla cargada (las recorta a ±1); colocar con la transformación del `Mesh`.
 - Copia el transcodificador Basis de three a `apps/web/public/assets/libs/basis/`, que es donde `KTX2Loader` lo busca.
 - Herramientas: `@gltf-transform/cli` (devDependency, MIT) y **KTX-Software 4.4.2** (Khronos, Apache-2.0), instalado en `~/.local/KTX-Software` (cambiar con `KTX_SOFTWARE`). Instalación: instalador firmado de la release de GitHub con `/S /D=%USERPROFILE%\.local\KTX-Software`. El servidor de producción no los necesita, solo quien genera los activos.
 - Inspección: `npx gltf-transform inspect <glb>` (extensiones, VRAM estimada, vértices).
 
-El cargador ya acepta ambos formatos: `render/art/set-pieces.ts` usa `GLTFLoader` + `MeshoptDecoder` + `KTX2Loader` (un único KTX2Loader por sesión, `detectSupport(renderer)`).
+El cargador ya acepta ambos formatos: `render/art/character.ts` decodifica meshopt; `render/art/set-pieces.ts` usa `GLTFLoader` + `MeshoptDecoder` + `KTX2Loader` (un único KTX2Loader por sesión, `detectSupport(renderer)`).
 
 ## 2. Presupuestos (RTX 3070 Laptop, 1366×768, DPR 1,5)
 

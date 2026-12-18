@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 53207201,
+  "totalBytes": 48100057,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -4525,11 +4525,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/ashen_cultist.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 669716,
-      "sha256": "e323cb12869711ec4757d99a9318c3935004f35241b9fd3c5429214955cc1a66",
+      "bytes": 259244,
+      "sha256": "23f955860d2caeaea85e97543e0e7b2da6fe5dabfe2ecf2a6b6c8a9eb48344db",
       "dimensions": [
         0.82115,
         1.36252,
@@ -4574,11 +4574,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/brannoc.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 715832,
-      "sha256": "25bbf2cb14ad702f8f96d3be6c6381c3ab43e13b51254343bbc5e5608feebae7",
+      "bytes": 272456,
+      "sha256": "2a70bb3633f50572b216d296e8fee24c162bbff865ff337411c1bb10e57eea06",
       "dimensions": [
         1.33599,
         1.9057,
@@ -4615,7 +4615,7 @@
         "revive": 1.0
       },
       "joints": 39,
-      "opposedNormals": 124
+      "opposedNormals": 126
     },
     {
       "id": "assets/models/characters/crypt_brute",
@@ -4623,11 +4623,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/crypt_brute.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 890400,
-      "sha256": "421fab878d76f4016a54b15603bf469d7e38711dcb6f7f485e88c1f3f6709477",
+      "bytes": 325008,
+      "sha256": "58da4de029039470ae1c525e740be059231bcf3272478c343e82a2b9941935ac",
       "dimensions": [
         1.24078,
         1.54895,
@@ -4664,7 +4664,7 @@
         "revive": 1.0
       },
       "joints": 39,
-      "opposedNormals": 149
+      "opposedNormals": 150
     },
     {
       "id": "assets/models/characters/eldric",
@@ -4672,11 +4672,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/eldric.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 753072,
-      "sha256": "25f2c1dd4ad73c696e1585f2a5d50a4e4f47018053c0199e3b4ec4e5fc44e210",
+      "bytes": 288340,
+      "sha256": "565558258c5976484bf6535ad40afa12ecacc8d3484cdfee553cf86f50262aa2",
       "dimensions": [
         0.8385,
         1.48338,
@@ -4721,11 +4721,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/grave_archer.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 659772,
-      "sha256": "f30a88a0fa26840bceae1e298ac83b95ba25f450a427b1cb79392a1e9f7946d2",
+      "bytes": 257332,
+      "sha256": "cb85261545985af67314cfdeed0206899c9f9cef2b8c8c03ac3ccc376a0a823d",
       "dimensions": [
         0.81872,
         1.30148,
@@ -4770,11 +4770,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/hollow_guard.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 654384,
-      "sha256": "028d1609d0b1d414134692358020076bef9084935460559f426a9f416b9a9d32",
+      "bytes": 254304,
+      "sha256": "d9edbdecda18cbec50c84800cf032207442b3e030b53e05308a90dfd860b5b6c",
       "dimensions": [
         0.8234,
         1.15345,
@@ -4819,11 +4819,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/kael.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 658580,
-      "sha256": "27cd73b57dbbebc1e0aae688d20db58b784aa9b0dcc747cafca4db3b4b4f66e2",
+      "bytes": 257852,
+      "sha256": "2c47ba8c503d3b1afbb02f432041c4ab36dd2bcda3e560a510667a384e58b8fa",
       "dimensions": [
         1.0114,
         1.52167,
@@ -4860,7 +4860,7 @@
         "revive": 1.0
       },
       "joints": 39,
-      "opposedNormals": 124
+      "opposedNormals": 126
     },
     {
       "id": "assets/models/characters/maelis",
@@ -4868,11 +4868,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/maelis.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 788216,
-      "sha256": "fd7b2339a7c566cb1d59d3c173eadc69c6d447fb7a7cc479091a86b8d2f73e2c",
+      "bytes": 300644,
+      "sha256": "4acac67659e8bd142910e5f1c81c28faf2b5cbe3248e6a75ab98d80d43e65891",
       "dimensions": [
         0.84128,
         1.56257,
@@ -4917,11 +4917,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/seradyn.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 685404,
-      "sha256": "5dcf904ebc59379192bb4aa8e441498017981f3b2ee40e596812aa6653e0c9a8",
+      "bytes": 266372,
+      "sha256": "4e2442f6969b31514ed500b3dd03142b983003f345180119bb9ffbf46938925b",
       "dimensions": [
         1.27847,
         2.55278,
@@ -4966,11 +4966,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/sylra.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 979736,
-      "sha256": "9ea49aa0c6126d47e56a4e264d7eb4c512d5b761f06d7673e0c3f4b8397cfb3d",
+      "bytes": 360920,
+      "sha256": "c387e975a421cb5ff25cb45c77b11597a034520f52bff39051c82919bbdfdd33",
       "dimensions": [
         0.81744,
         1.3688,
@@ -5015,11 +5015,11 @@
       "version": "M03-B",
       "source": "art/scripts/characters.py",
       "runtime": "assets/models/characters/varkhul.glb",
-      "method": "Blender / Python / glTF 2.0",
+      "method": "Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 792552,
-      "sha256": "0cb6999a10d15e52657e2d1ca079e925ebed4c605f73b77471ad3e6c2033bafb",
+      "bytes": 298048,
+      "sha256": "262a6f7c763dbca9d3471fa45d9ec87d8e6d74ae0c52ef72b820de885f63f595",
       "dimensions": [
         1.4339,
         2.57479,
@@ -5056,7 +5056,7 @@
         "revive": 1.0
       },
       "joints": 39,
-      "opposedNormals": 175
+      "opposedNormals": 177
     },
     {
       "id": "assets/models/environment/ossuary_wall",
