@@ -82,6 +82,9 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // La Procesión de los Huecos (paleta Calzada y Fosa): slate #24202a, void #7a5ac8, worn gold #c9a45c; procession torches
   procession_causeway: { void: 0x09080c, sky: 0x8a80a8, ground: 0x24202a, hemi: 1.1, moon: 0xa996e0, moonI: 1.4, warm: 0xffa04a, warmI: 1.0, amb: .5, floor: 0x8c8690, mist: 0x9a94a8 },
   vow_pits: { void: 0x08070b, sky: 0x9a88c8, ground: 0x24202a, hemi: 1.1, moon: 0xb8a6ea, moonI: 1.5, warm: 0xc9a45c, warmI: .9, amb: .5, floor: 0x86808e, mist: 0xa69ec0 },
+  // La Torre del Vigía (stand-in palette until its own kit): cold ridge night, wind-grey stone, the lantern's warm gold
+  outer_stair: { void: 0x07090c, sky: 0x7d8ea8, ground: 0x2a2c30, hemi: 1.15, moon: 0xb8c8e6, moonI: 1.6, warm: 0xffb45a, warmI: .8, amb: .5, floor: 0x8a8c90, mist: 0x9aa6b4 },
+  great_lantern: { void: 0x0a0908, sky: 0x8a8aa0, ground: 0x2e2a26, hemi: 1.1, moon: 0xaab8d8, moonI: 1.3, warm: 0xffc070, warmI: 1.3, amb: .52, floor: 0x8e8880, mist: 0xa6a09a },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
@@ -89,7 +92,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -846,6 +849,8 @@ export class BoardRenderer {
       case 'bramble': return 'rubble';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
       case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
+      case 'oil': return 'barrel'; // II-3a stand-ins: a skin of oil, and the great lantern a lit brazier
+      case 'lantern': return 'brazier';
       case 'charge': return o.state === 'empty' ? 'rune_floor' : 'barrel'; // II-1a stand-ins: powder keg loose or set, the rune lit while it waits for one
       default: return null;
     }

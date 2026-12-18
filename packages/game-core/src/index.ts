@@ -36,3 +36,4 @@ export * from './world-edit';
 export { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
 export { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/scriptorium';
 export { PROCESSION_CAUSEWAY_MAP, PROCESSION_PITS_MAP } from './content/procession';
+export { WATCHTOWER_LANTERN_MAP, WATCHTOWER_STAIR_MAP } from './content/watchtower';

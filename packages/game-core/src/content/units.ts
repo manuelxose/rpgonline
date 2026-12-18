@@ -208,6 +208,11 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 6, hpPerHero: 3, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#5a3a6a',
     lore: 'Ébano, velos negros y doce Huecos debajo. Lo que lleva dentro no ha tocado el suelo desde el Santuario.',
   },
+  ennis: {
+    id: 'ennis', name: 'Ennis la Vigía', title: 'Guardiana de la linterna', side: 'npc', role: 'Si cae, gana el Hueco',
+    maxHp: 10, movement: 0, defense: ['steel'], ap: 0, abilities: [], basic: '', color: '#6a5a48',
+    lore: 'Lleva treinta inviernos sin dejar que la linterna de la cresta se apague. Esta noche no piensa empezar.',
+  },
   votary: {
     id: 'votary', name: 'Prisionero del Voto', title: 'Ofrenda al Hueco', side: 'npc', role: 'Hay que liberarlo y sacarlo',
     maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
