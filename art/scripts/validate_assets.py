@@ -188,12 +188,13 @@ def inspect(path):
         source = 'art/narration/profiles.json'
         method = 'art/scripts/narration_build.py / FFmpeg'
     elif path.suffix == '.glb' and 'environment' in relative.parts:
-        islet = path.stem in ('islet_bridge', 'islet_camp', 'islet_ruin', 'islet_wreck')
+        grotto = path.stem in ('cave_wall', 'cave_stalagmites', 'cave_arch')
+        islet = grotto or path.stem in ('islet_bridge', 'islet_camp', 'islet_ruin', 'islet_wreck')
         fields.update(validate_environment_glb(raw, islet))
         source = 'art/scripts/stone_kit.py' if path.stem in ('crypt_wall', 'forge_wall') else 'art/scripts/dungeon_section.py'
         method = 'Blender / Cycles bake / glTF 2.0 / gltf-transform (KTX2 + meshopt)'
         if islet:
-            source = 'art/scripts/raven_islet_props.py'
+            source = 'art/scripts/raven_grotto.py' if grotto else 'art/scripts/raven_islet_props.py'
             method = 'Blender / vertex colours / glTF 2.0 / meshopt'
         if path.stem == 'underground_contour':
             source = 'art/scripts/underground_contour.py'
