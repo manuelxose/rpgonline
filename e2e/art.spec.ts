@@ -35,8 +35,11 @@ test('el selector carga las Forjas como partida independiente', async ({page})=>
   await fastSettings(page);
   await page.goto('/');
   await page.getByTestId('pick-map').click();
-  await expect.poll(()=>page.locator('.chapter img').evaluateAll(imgs=>imgs.filter(i=>(i as HTMLImageElement).naturalWidth>300).length)).toBe(3);
-  await page.getByTestId('chapter-1').click();
+  // shelved by book and act, every dungeon with its picture
+  await expect(page.getByTestId('shelf-ashes')).toContainText('Acto I');
+  await expect(page.getByTestId('shelf-sangre')).toContainText('Herederos de Sangre');
+  await expect.poll(()=>page.locator('.chapter-pick img').evaluateAll(imgs=>imgs.filter(i=>(i as HTMLImageElement).naturalWidth>300).length)).toBeGreaterThanOrEqual(4);
+  await page.getByTestId('chapter-ashes-i1').click();
   await idle(page);
   expect((await view(page))!.mapId).toBe('drowned_forges');
   await expect(page.getByTestId('atlas')).toContainText('Las Forjas Anegadas');

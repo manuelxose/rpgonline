@@ -3,7 +3,8 @@ import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { t, tc } from '../core/i18n';
-import { CRYPT_MAP, FORGES_MAP, MAPS, RAVEN_PASS_MAP, SANCTUM_MAP, type EpicLevel } from '@aoth/game-core';
+import { MAPS, type EpicLevel, type Place } from '@aoth/game-core';
+import { BOOKS } from '../core/campaign';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
 import { MenuSceneComponent } from './menu-scene';
@@ -45,20 +46,39 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         <header><h2>{{ t('pickMap') }}</h2>
           <button class="icon-btn" (click)="open('none')" [attr.aria-label]="t('close')"><aoth-icon name="close"/></button>
         </header>
-        <div class="chapter-choices">
-          @for(id of maps; track id; let i = $index) {
-            <button type="button" class="chapter" [attr.data-testid]="'chapter-'+i" (click)="newGame(id,epic())">
-              <img [src]="'art/chapter-'+i+'.webp'" alt=""/>
-              <span class="chapter-caption"><b>{{ tc('map:'+id) }}</b><small>{{ tc('intro:'+id) }}</small></span>
-            </button>
+        <!-- every playable dungeon, shelved by book and act, each later section on its own -->
+        <div class="shelves">
+          @for (book of shelves; track book.id) {
+            <section class="shelf" [attr.data-testid]="'shelf-' + book.id">
+              <h3>{{ book.title }}</h3>
+              @for (act of book.acts; track act.label) {
+                @if (book.acts.length > 1) { <h4>{{ act.label }}</h4> }
+                <div class="chapter-choices">
+                  @for (p of act.places; track p.id) {
+                    <div class="chapter">
+                      <button type="button" class="chapter-pick" [attr.data-testid]="'chapter-' + p.id" [title]="tc('intro:' + p.sections[0])" (click)="newGame(p.sections[0], epic())">
+                        <img [src]="'assets/campaign/' + p.art + '.sm.webp'" alt="" loading="lazy"/>
+                        <span class="chapter-caption"><b>{{ p.title }}</b>@if (p.title !== tc('map:' + p.sections[0])) { <small>{{ tc('map:' + p.sections[0]) }}</small> }</span>
+                      </button>
+                      @if (p.sections.length > 1) {
+                        <div class="sections">
+                          @for (id of p.sections; track id; let i = $index) {
+                            <button type="button" class="btn" [attr.data-testid]="'section-' + p.id + '-' + (i + 1)" [title]="tc('map:' + id)" (click)="newGame(id, epic())">{{ t('section', { n: i + 1 }) }}</button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          }
+          @if (loose.length) {
+            <section class="shelf" data-testid="shelf-loose"><h3>{{ t('looseMaps') }}</h3>
+              <div class="sections">@for (id of loose; track id) { <button type="button" class="btn" [attr.data-testid]="'loose-' + id" (click)="newGame(id, epic())">{{ tc('map:' + id) }}</button> }</div>
+            </section>
           }
         </div>
-        @if (dev) {
-          <!-- every other playable map (the book's dungeons, each section on its own), to review them without playing the book up to them -->
-          <div class="dev-maps" data-testid="dev-maps"><span>En desarrollo</span>
-            @for (id of devMaps; track id) { <button type="button" class="btn" [attr.data-testid]="'dev-map-' + id" (click)="newGame(id,epic())">{{ tc('map:'+id) }}</button> }
-          </div>
-        }
         <div class="epic" role="radiogroup" [attr.aria-label]="t('epicLevel')"><span>{{ t('epicLevel') }}</span>
           @for (l of levels; track l) { <button type="button" class="btn" role="radio" [attr.aria-checked]="epic() === l" [class.on]="epic() === l" [attr.data-testid]="'epic-' + l" (click)="epic.set(l)">{{ t($any('epic_' + l)) }}</button> }
         </div>
@@ -86,9 +106,9 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
 })
 export class MenuComponent {
   readonly session = inject(SessionService);
-  /** The book's three first dungeons, then the outdoor scenarios. */
-  readonly maps = [CRYPT_MAP.id, FORGES_MAP.id, SANCTUM_MAP.id, RAVEN_PASS_MAP.id];
-  readonly devMaps = Object.keys(MAPS).filter((id) => !this.maps.includes(id));
+  readonly shelves = shelves();
+  /** Playable maps no book reaches, such as editor exports. */
+  readonly loose = Object.keys(MAPS).filter((id) => !this.shelves.some((b) => b.acts.some((a) => a.places.some((p) => p.sections.includes(id)))));
   readonly tc = tc;
   readonly settings = inject(SettingsService);
   readonly audio = inject(AudioService);
@@ -141,4 +161,33 @@ export class MenuComponent {
     if (ok) { this.audio.play('turn'); this.go.emit('lobby'); }
     else this.audio.play('error');
   }
+}
+
+/** A dungeon's sections in play order: the first map, then each `mission.next`. */
+function sectionsOf(mapId: string): string[] {
+  const out = [mapId];
+  for (let n = MAPS[mapId]?.mission?.next?.mapId; n && MAPS[n] && !out.includes(n); n = MAPS[n]!.mission?.next?.mapId) out.push(n);
+  return out;
+}
+
+function actLabel(p: Place): string {
+  if (p.interlude) return t('actInterlude');
+  if (p.act === 0) return t('actPrologue');
+  if (p.act === 3) return t('actFinale');
+  return t('actN', { n: p.act === 2 ? 'II' : 'I' });
+}
+
+/** Every book's missions grouped by act, in the book's own order. */
+function shelves() {
+  return BOOKS.map((book) => {
+    const acts: { label: string; places: { id: string; title: string; art: string; sections: string[] }[] }[] = [];
+    for (const p of book.places) {
+      if (!p.mapId || !MAPS[p.mapId]) continue;
+      const label = actLabel(p);
+      let act = acts.find((a) => a.label === label);
+      if (!act) acts.push((act = { label, places: [] }));
+      act.places.push({ id: `${book.id}-${p.id}`, title: p.name, art: p.art, sections: sectionsOf(p.mapId) });
+    }
+    return { id: book.id, title: book.title, acts };
+  });
 }
