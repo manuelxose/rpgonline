@@ -13,6 +13,7 @@ import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, type Terrain } from './art/terrain';
+import { buildCave, type Cave } from './art/cave';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
@@ -247,6 +248,15 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.outdoor): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
+  /** Caves under the terrain (MapDef.roof) and the level on view: 0 the ground and what stands on it, -1 the caves, the rock over them cut away. */
+  private cave: Cave | null = null;
+  private viewLevel: 0 | -1 = 0;
+  /** Level picked with the V key; cleared when the selection changes, which otherwise decides (a figure in a cave opens it). */
+  private viewOverride: 0 | -1 | null = null;
+  private roofMats: THREE.Material[] | null = null;
+  /** Camera tilt before the caves opened: looking into one needs a steeper view over the rock around it. */
+  private pitchAbove: number | null = null;
+  private readonly cutRoof = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // still casts the cave's shadow
   private surroundings?: Surroundings;
   private sky?: THREE.Mesh;
   private wallH = WALL_H;
@@ -429,6 +439,9 @@ export class BoardRenderer {
   private buildOutdoors(env: EnvironmentDef) {
     this.terrain = buildTerrain(this.map, this.opts.quality, env.backdrop ? -5 : undefined);
     this.scene.add(this.terrain.group);
+    this.cave = buildCave(this.map, this.terrain.shape);
+    if (this.cave) this.terrain.group.add(this.cave.group);
+    if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
     this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality);
     this.scene.add(this.surroundings.group);
     this.terrain.group.traverse((o) => {
@@ -598,7 +611,12 @@ export class BoardRenderer {
     const faceRot = { S: 0, E: 1, N: 2, W: 3 } as const;
     // braziers first so they get the light budget
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.char(x, y) === 'F') this.addProp('brazier', x, y);
-    for (const d of m.def.decor) if (d.kind === 'wall_torch') this.addProp('wall_torch', d.x, d.y, faceRot[d.face]);
+    for (const d of m.def.decor) if (d.kind === 'wall_torch') {
+      // a torch on the rock facing into a cave hangs at the cave's height, not on the ground over it
+      const [dx, dy] = ({ S: [0, 1], E: [1, 0], N: [0, -1], W: [-1, 0] } as const)[d.face];
+      const lift = m.hasRoof(d.x + dx, d.y + dy) ? new THREE.Vector3(0, this.cellY(d.x + dx, d.y + dy) - this.cellY(d.x, d.y), 0) : undefined;
+      this.addProp('wall_torch', d.x, d.y, faceRot[d.face], undefined, lift);
+    }
     let throneDone = false;
     // stand-in for the Hollow Tree's trunk until the forest kit exists: one huge broken pillar over the whole 'T' block
     const trunk: Cell[] = m.def.id === 'hollow_tree' ? [...Array(m.width * m.height).keys()].map((i) => ({ x: i % m.width, y: Math.floor(i / m.width) })).filter((c) => m.char(c.x, c.y) === 'T') : [];
@@ -1143,7 +1161,25 @@ export class BoardRenderer {
     this.pathDots.instanceMatrix.needsUpdate = true;
   }
 
-  setSelected(id: string | null) { this.selectedId = id; this.refreshRings(); }
+  setSelected(id: string | null) { if (id !== this.selectedId) this.viewOverride = null; this.selectedId = id; this.refreshRings(); }
+
+  /** Level on view on maps with caves: -1 cuts the rock over them away, 0 puts it back. Elsewhere it changes nothing. */
+  setViewLevel(level: 0 | -1, manual = true) {
+    if (manual) this.viewOverride = level;
+    if (!this.terrain?.roof || level === this.viewLevel) return;
+    this.viewLevel = level;
+    this.terrain.roof.material = level < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
+    const from = this.pitch, to = level < 0 ? Math.max(from, 1.12) : this.pitchAbove ?? from;
+    this.pitchAbove = level < 0 ? from : null;
+    if (this.opts.reducedMotion) this.pitch = to;
+    else void this.tween.run(0.4, (k) => { this.pitch = from + (to - from) * k; }, ease.inOutCubic);
+  }
+  /** The level the view should show: the player's pick, else the selected figure's (in a cave or not). */
+  private wantedLevel(): 0 | -1 {
+    if (this.viewOverride !== null) return this.viewOverride;
+    const u = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
+    return u && this.map.underground(u.x, u.y, u.z) ? -1 : 0;
+  }
 
   private highlights = new Map<string, number>();
   setUnitHighlights(h: Map<string, number>) { this.highlights = h; this.refreshRings(); }
@@ -1509,6 +1545,7 @@ export class BoardRenderer {
       // with the board focused, arrows drive the cell cursor (GameComponent) instead of panning
       if (k.startsWith('arrow') && e.target === this.container) return;
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { this.keys.add(k); e.preventDefault(); }
+      if (k === 'v' && this.cave) this.setViewLevel(this.viewLevel < 0 ? 0 : -1); // the caves under the ground, or the ground
       if (k === 'q') this.rotate(-1);
       if (k === 'e') this.rotate(1);
       if (k === '+' || k === '=') this.zoom(-0.12);
@@ -1552,7 +1589,10 @@ export class BoardRenderer {
   /** Outdoors: the ground or deck under the pointer. A hit on a cliff face belongs to the cell on top of it. */
   private pickTerrain(): Cell | null {
     const t = this.terrain!, m = this.map;
-    const hit = this.raycaster.intersectObjects(t.deck ? [t.ground, t.deck] : [t.ground], false)[0];
+    // with the caves open the cave floor is picked instead of the rock over it
+    const under = this.viewLevel < 0 && this.cave ? this.cave.floor : null;
+    // and wins over the rock rim in front of it, so a cell half hidden behind the rim can still be clicked
+    const hit = (under && this.raycaster.intersectObject(under, false)[0]) || this.raycaster.intersectObjects([t.ground, ...(t.deck ? [t.deck] : []), ...(t.roof && !under ? [t.roof] : [])], false)[0];
     if (!hit) return null;
     const p = hit.point, n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     let c: Cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
@@ -1562,7 +1602,7 @@ export class BoardRenderer {
       c = h(a) >= h(b) ? a : b;
     }
     if (!m.inBounds(c.x, c.y)) return null;
-    if (hit.object === t.deck && m.hasDeck(c.x, c.y)) c.z = 1;
+    if ((hit.object === t.deck || hit.object === t.roof) && m.hasDeck(c.x, c.y)) c.z = 1;
     return c;
   }
 
@@ -1662,8 +1702,9 @@ export class BoardRenderer {
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.tween.busy) this.target.y += (this.cellY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.tween.busy) this.target.y += (this.cellY(gx, gz, this.viewLevel === 0 && m.hasRoof(gx, gz) ? 1 : 0) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
+      if (this.cave) { this.setViewLevel(this.wantedLevel(), false); this.cave.update(t, this.camera.position, this.viewLevel < 0); }
       this.surroundings?.update(t, this.camera.position);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
@@ -1734,6 +1775,8 @@ export class BoardRenderer {
     this.grid.geometry.dispose();
     this.art.dispose();
     this.architecture.dispose();
+    this.cave?.dispose();
+    this.cutRoof.dispose();
     this.terrain?.dispose();
     this.surroundings?.dispose();
     if (this.sky) { this.sky.geometry.dispose(); (this.sky.material as THREE.Material).dispose(); }

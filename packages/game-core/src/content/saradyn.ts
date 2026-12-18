@@ -37,9 +37,13 @@ export const SARADYN: MapDef = {
     [1, 13, ':'], [2, 13, ':'], [2, 14, ':'],
     [7, 1, 'O'], [17, 0, 'O'],
     [9, 15, '#'], [10, 15, 'G'], [11, 15, '#'],
+    [6, 9, 'C'], // the chest at the back of the cave under the crag
   ]),
   intro: 'El agua se pierde en la niebla. Al otro lado del vado hay escalones tallados en la roca.',
   keyArea: 'bank',
+  // the cave under the crag (MapDef.roof): in through the tunnel at the back of the ledge behind the falls
+  loot: { '7,10': ['healing_potion', 'arcane_ring'] },
+  decor: [{ kind: 'wall_torch', x: 4, y: 10, face: 'E' }, { kind: 'wall_torch', x: 7, y: 8, face: 'S' }, { kind: 'bones', x: 8, y: 9, face: 'S' }],
   areas: [
     { id: 'camp', name: 'El embarcadero', rect: { x0: 1, y0: 14, x1: 5, y1: 22 } },
     { id: 'bank', name: 'El remanso', rect: { x0: 1, y0: 1, x1: 20, y1: 13 } },
@@ -50,7 +54,7 @@ export const SARADYN: MapDef = {
   enemies: [
     { defId: 'hollow_guard', x: 2, y: 9 }, { defId: 'grave_archer', x: 5, y: 4 },
     { defId: 'ashen_cultist', x: 15, y: 3 }, { defId: 'ilvar', x: 11, y: 19 },
-    { defId: 'hollow_guard', x: 12, y: 18 },
+    { defId: 'hollow_guard', x: 12, y: 18 }, { defId: 'grave_archer', x: 6, y: 11 },
   ],
   reinforcementSpawns: [{ x: 11, y: 18 }, { x: 12, y: 19 }],
   objectives: [

@@ -219,6 +219,8 @@ export function hasLineOfSight(state: GameState, map: GameMap, a: Spot, b: Spot)
 
 function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cell[]): boolean {
   const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  // a cave and the surfaces over the ground never see each other, not even next door through the roof
+  if ((map.underground(a.x, a.y, a.z) && b.z) || (map.underground(b.x, b.y, b.z) && a.z)) return false;
   if (d <= 1) return true;
   if ((!a.z && map.terrainAt(a.x, a.y).kind === 'pit') || (!b.z && map.terrainAt(b.x, b.y).kind === 'pit')) return false;
   // one cell of margin: a segment along the box edge touches the neighbours' edges
@@ -245,7 +247,9 @@ function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cel
     if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue;
     if (!map.inBounds(x, y)) { blockers.push({ x, y, bands: [[-Infinity, Infinity]] }); continue; }
     band(x, y, -Infinity, map.topAt(x, y));
-    if (map.hasDeck(x, y)) band(x, y, map.surfaceY(x, y, 1) - DECK_THICKNESS, map.surfaceY(x, y, 1));
+    // a cave's roof is solid rock from just over a standing figure's head up to the ground on top
+    if (map.hasRoof(x, y)) band(x, y, map.groundY(x, y) + FIGURE_HEIGHT, map.surfaceY(x, y, 1));
+    else if (map.hasDeck(x, y)) band(x, y, map.surfaceY(x, y, 1) - DECK_THICKNESS, map.surfaceY(x, y, 1));
     const own = bands.get(y * map.width + x);
     if (own) blockers.push({ x, y, bands: own });
   }
