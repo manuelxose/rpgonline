@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { ABILITIES } from '@aoth/game-core';
+import { Effects } from './effects';
+import { dieGeometry } from './dice-tray';
+import { FACE_NORMALS } from './dice-orient';
+
+vi.mock('./art/textures', () => ({softSprite: () => null, flameSprite: () => null}));
+
+describe('combat presentation', () => {
+  const from = new THREE.Vector3(1,0,1), to = new THREE.Vector3(2,.1,3);
+  it('covers every ability and disposes all transient meshes', () => {
+    const scene = new THREE.Scene();
+    const fx = new Effects(scene, new THREE.PerspectiveCamera());
+    const idle = fx.group.children.length;
+    for (const id of [...Object.keys(ABILITIES), 'varkhul', 'brannoc', 'seradyn', 'revive', 'death', 'poison']) {
+      fx.signature(id, from, to);
+      fx.update(.15);
+      expect(fx.group.children.length, id).toBeGreaterThan(idle);
+      for (const child of fx.group.children) {
+        if (child instanceof THREE.InstancedMesh) {
+          expect(child.instanceMatrix.array.every(Number.isFinite), id).toBe(true);
+        }
+      }
+      fx.update(1);
+      expect(fx.group.children.length, id).toBe(idle);
+    }
+    fx.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('recycles sparks emitted during update and resolves interrupted throws', async () => {
+    const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera());
+    const idle = fx.group.children.length;
+    const shot = fx.projectile(from, to, 'fire');
+    for(let i=0;i<30;i++) fx.update(.04);
+    await shot;
+    expect(fx.group.children.length).toBe(idle);
+    const interrupted = fx.projectile(from, to, 'arrow');
+    fx.dispose();
+    await interrupted;
+  });
+
+  it('suppresses particles and flashes when disabled', () => {
+    const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera());
+    fx.intensity = 0;
+    fx.flash(to, 0xff0000);
+    fx.burst(to, 'fire');
+    fx.update(.1);
+    expect(fx.group.children.every(o=>o instanceof THREE.PointLight && o.intensity===0)).toBe(true);
+    fx.dispose();
+  });
+
+  it('preserves the six material groups and their normals after beveling', () => {
+    const geo = dieGeometry();
+    const normals = geo.getAttribute('normal');
+    expect(geo.groups).toHaveLength(6);
+    for(const group of geo.groups) {
+      const direction = new THREE.Vector3();
+      for (let i=group.start; i<group.start+group.count; i++) {
+        direction.add(new THREE.Vector3().fromBufferAttribute(normals,i));
+      }
+      expect(direction.normalize().dot(FACE_NORMALS[group.materialIndex!])).toBeGreaterThan(.999);
+    }
+    geo.dispose();
+  });
+});

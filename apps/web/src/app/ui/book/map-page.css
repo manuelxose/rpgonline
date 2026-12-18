@@ -1,0 +1,29 @@
+.plate { position: absolute; inset: 2.6% 2.1%; }
+.plate aoth-world { position: absolute; inset: 0; /* the ink fades into the page */
+  -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 5%, #000 95%, transparent); -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 5%, #000 95%, transparent); mask-composite: intersect; }
+.frame { position: absolute; inset: 1% .9%; width: 98.2%; height: 98%; pointer-events: none; }
+.compass { position: absolute; right: 8.6%; bottom: 11%; width: 8.4%; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(60, 30, 10, .5)); }
+
+.cartouche { position: absolute; left: 7.4%; bottom: 9.6%; width: 21%; padding: .9em 1.3em .85em; background: url(/assets/campaign/page-left.webp) 30% 60% / 200%; box-shadow: 0 0 0 1px rgba(98, 54, 20, .6), 0 0 0 4px rgba(240, 218, 168, .55), 0 6px 14px rgba(30, 14, 4, .5); clip-path: polygon(1% 3%, 22% 0, 51% 2%, 78% 0, 99% 2%, 100% 40%, 98.6% 71%, 100% 98%, 70% 100%, 38% 98%, 12% 100%, 0 97%, 1.2% 60%, 0 30%); }
+.cartouche h2 { font-size: 1.35em; }
+.cartouche p { margin: .35em 0 0; font-style: italic; line-height: 1.3; }
+.inspect { position: absolute; right: 19%; bottom: 9.8%; font-size: .92em; }
+
+.note-card { position: absolute; right: 4.6%; top: 7%; width: 30%; max-height: 80%; overflow-y: auto; scrollbar-width: thin; padding: 1em 1.3em 1.2em; rotate: .7deg; z-index: 4; background: url(/assets/campaign/page-right.webp) 50% 40% / 150%; box-shadow: 0 0 0 1px rgba(98, 54, 20, .55), 0 14px 30px rgba(20, 8, 2, .62); animation: pin .28s ease-out; }
+.note-card.left { right: auto; left: 4.6%; rotate: -.7deg; }
+@keyframes pin { from { opacity: 0; translate: 0 -10px; } }
+.view { width: calc(100% + 2.6em); margin: -1em -1.3em .9em; aspect-ratio: 2.15; object-fit: cover; object-position: 50% 42%; display: block; -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); }
+.note-card h3 { font-size: 1.4em; margin-bottom: .55em; }
+.route { display: grid; grid-template-columns: auto 1fr auto; column-gap: .55em; align-items: center; padding: .5em .5em .55em; cursor: pointer; border-top: 1px solid rgba(98, 54, 20, .35); }
+.route b { font: 700 .98em/1.2 var(--serif); color: #42200d; }
+.route span { grid-column: 2 / 4; font-size: .9em; color: #6d4c2a; }
+.route .icons { grid-column: 3; grid-row: 1; display: flex; gap: .15em; }
+.route .icons img { width: 1.75em; }
+.route em { grid-column: 2 / 4; font-size: .95em; line-height: 1.3; }
+.route input { appearance: none; width: 1.15em; height: 1.15em; margin: 0; border: 1.5px solid #7a5426; border-radius: 50%; background: rgba(255, 244, 212, .5); cursor: pointer; }
+.route input:checked { border-color: #4d0f09; background: radial-gradient(circle at 38% 32%, #c04a34, #7a1f14 55%, #4d0f09); } /* a drop of sealing wax */
+.route.on { background: rgba(255, 244, 212, .5); }
+.warn { margin: .5em 0 .9em; color: #7a1f14; font-size: .94em; line-height: 1.35; }
+.note-card .pair { margin-top: .9em; }
+@media (prefers-reduced-motion: reduce) { .note-card { animation: none; } }

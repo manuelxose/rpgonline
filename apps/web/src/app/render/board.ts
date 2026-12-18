@@ -3,17 +3,23 @@
  * Grid (x, y) maps to world (x + 0.5, level, y + 0.5).
  */
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   CRYPT_MAP, getMap, HERO_IDS, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
-import { flagstones, stoneAt, stoneTone, tileGeometry } from './art/stone';
+import { buildEnvironment as buildArchitecture } from './art/environment';
+import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { createMiniature } from './art/miniatures';
 import { createProp } from './art/props';
 import { createDust, createEmbers, createGroundMist, createMagicMotes } from './art/atmosphere';
 import {
-  getRuneMaterial, getTableMaterial, getWallCapMaterial, getWallMaterial,
+  getRuneMaterial, getTableMaterial,
   getWaterMaterial, updateRunes, updateWater,
 } from './art/materials';
 import { Tweener, ease } from './art/tween';
@@ -29,6 +35,7 @@ export const PALETTES: Record<'normal' | 'colorblind', Palette> = {
 };
 
 export interface BoardOptions {
+  graphics?: import('../core/settings').Graphics;
   quality: Quality;
   reducedMotion: boolean;
   cameraShake: boolean;
@@ -41,6 +48,14 @@ export interface BoardOptions {
 
 interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh }
 
+/** Per-dungeon light identity (ART-BIBLE): crypt amber + moon, forge furnace + cold water, sanctum violet.
+ *  `amb` scales the board's ambient rig (the art studio keeps it full) so torches and braziers carry the room; `floor` tints pale flagstones. */
+export const MOODS: Record<string, { void: number; sky: number; ground: number; hemi: number; moon: number; moonI: number; warm: number; warmI: number; amb: number; floor: number; mist: number }> = {
+  crypt_of_ashes: { void: 0x0c0908, sky: 0xc2c6d4, ground: 0x4e3626, hemi: 1.25, moon: 0xb0c6ee, moonI: 1.6, warm: 0xffa55a, warmI: .95, amb: .5, floor: 0x8f877c, mist: 0xd6cabb },
+  drowned_forges: { void: 0x080a0b, sky: 0x9cc0c0, ground: 0x5c2c16, hemi: 1.15, moon: 0x94cccc, moonI: 1.35, warm: 0xff7a30, warmI: 1.35, amb: .62, floor: 0xffffff, mist: 0xb8d0cc },
+  hollow_sanctum: { void: 0x0a0812, sky: 0xbcb2ea, ground: 0x2e2648, hemi: 1.3, moon: 0xcfc6ff, moonI: 1.75, warm: 0xc9a0ff, warmI: .55, amb: .5, floor: 0x9c96a4, mist: 0xc4b8ec },
+};
+
 const WALL_H = 1.25;
 const CUT_H = 0.32;
 const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : 0);
@@ -50,13 +65,17 @@ function makeTileTexture(): THREE.Texture {
   c.width = c.height = 128;
   const g = c.getContext('2d')!;
   g.translate(64,64);
-  g.fillStyle='rgba(255,255,255,.13)'; g.fillRect(-62,-62,124,124);
+  // Engraved, not glazed: light gathers along the inner edge and fades before the centre,
+  // so the stone stays readable under the marker. Corner brackets carry the shape cue.
   for (let i=0;i<4;i++) {
-    g.strokeStyle='rgba(255,255,255,.64)'; g.lineWidth=2.8;
-    g.beginPath();g.moveTo(-43,-60);g.lineTo(43,-60);g.stroke();
-    g.strokeStyle='white';g.lineWidth=3.5;
-    g.beginPath();g.moveTo(-60,-38);g.lineTo(-60,-50);g.lineTo(-50,-60);g.lineTo(-38,-60);g.stroke();
-    g.fillStyle='white';g.fillRect(-54,-54,5,5);
+    const glow = g.createLinearGradient(0,-63,0,-40);
+    glow.addColorStop(0,'rgba(255,255,255,.34)'); glow.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=glow; g.beginPath(); g.moveTo(-63,-63); g.lineTo(63,-63); g.lineTo(40,-40); g.lineTo(-40,-40); g.fill();
+    g.strokeStyle='rgba(255,255,255,.42)'; g.lineWidth=1.4;
+    g.beginPath();g.moveTo(-36,-57);g.lineTo(36,-57);g.stroke();
+    g.strokeStyle='white';g.lineWidth=3;
+    g.beginPath();g.moveTo(-60,-36);g.lineTo(-60,-53);g.lineTo(-53,-60);g.lineTo(-36,-60);g.stroke();
+    g.fillStyle='white';g.beginPath();g.moveTo(-51,-46);g.lineTo(-46,-51);g.lineTo(-41,-46);g.lineTo(-46,-41);g.fill();
     g.rotate(Math.PI/2);
   }
   const t = new THREE.CanvasTexture(c);
@@ -72,6 +91,7 @@ export class BoardRenderer {
   readonly tween = new Tweener();
   private map: GameMap;
   private art: ReturnType<typeof chamberArt>;
+  private architecture: ReturnType<typeof buildArchitecture>;
   private tones: THREE.Color[] = [];
   private cornice!: THREE.InstancedMesh;
   private clock = new THREE.Timer();
@@ -112,6 +132,13 @@ export class BoardRenderer {
   private yawIndex = 0;
   private yaw = Math.PI / 4;
   private pitch = 0.82;
+  private inspection?: {id:string; yaw:number; distance:number; pitch:number};
+  inspectUnit(id?:string) {
+    const mini=id && this.units.get(id)?.mini;
+    this.inspection=mini && id ? {id, yaw:mini.root.rotation.y+.34, distance:mini.height*2.35, pitch:.23} : undefined;
+    this.keys.clear();
+    this.updateCutaway(true);
+  }
   private dist = 13.3;
   private shakeT = 0;
   private shakeAmp = 0;
@@ -127,28 +154,48 @@ export class BoardRenderer {
   private fill!: THREE.DirectionalLight;
   private fpsAcc = { t: 0, n: 0 };
   private propLightBudget: number;
+  /** Real lights that follow the nearest visible prop emitters; the count never changes, so shaders never recompile. */
+  private lightPool: { light: THREE.PointLight; src: THREE.PointLight | null; fade: number; last: number }[] = [];
+  private poolTick = 0;
+  private moon: THREE.DirectionalLight | null = null;
+  /** Shadow maps of the static board: redrawn every frame while something animates, otherwise four times a second. */
+  private shadowRefresh = true;
+  private shadowTick = 0;
+  private shadowHot = 0;
+  private acting = 0;
+  /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
+  private composer: EffectComposer | null = null;
 
   constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
     this.map = getMap(mapId);
     this.art = chamberArt(this.map);
+    this.architecture = buildArchitecture(this.map, this.art.pieces, opts.graphics?.detailedTextures);
     const q = opts.quality;
-    this.propLightBudget = q === 'low' ? 4 : q === 'medium' ? 10 : 99;
-    this.renderer = new THREE.WebGLRenderer({ antialias: q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2));
+    this.propLightBudget = opts.graphics?.dynamicLighting === false ? 0 : q === 'low' ? 3 : q === 'medium' ? 6 : q === 'high' ? 10 : 16;
+    this.renderer = new THREE.WebGLRenderer({ antialias: opts.graphics?.antialias ?? q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2) * (opts.graphics?.renderScale ?? 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.25;
-    this.renderer.shadowMap.enabled = q !== 'low';
+    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.shadowMap.enabled = opts.graphics?.shadows ?? q !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = 'board-canvas';
     container.appendChild(this.renderer.domElement);
+    if (opts.graphics?.bloom) {
+      this.renderer.info.autoReset=false;
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2 });
+      this.composer = new EffectComposer(this.renderer, rt);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.45, 1.05));
+      this.composer.addPass(new OutputPass());
+    }
     const n = this.map.width * this.map.height;
     this.fog = new Uint8Array(n);
     this.rise = new Float32Array(n).fill(1);
     this.wallScale = new Float32Array(n).fill(1);
     this.wallTarget = new Float32Array(n).fill(1);
     this.fx = new Effects(this.scene, this.camera);
-    this.fx.intensity = opts.reducedMotion ? 0.4 : 1;
+    this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
     this.buildEnvironment();
     this.buildBoard();
     this.buildOverlays();
@@ -163,26 +210,50 @@ export class BoardRenderer {
   // ================================================================== construction
   private buildEnvironment() {
     const s = this.scene;
-    s.background = new THREE.Color(0x0b0a0c);
-    s.fog = new THREE.FogExp2(0x0b0a0c, 0.018);
-    s.add(new THREE.HemisphereLight(0xc0d4ff, 0x4c3a39, 1.38));
-    const moon = new THREE.DirectionalLight(0x9ac4ff, 1.82);
+    const mood = MOODS[this.map.def.id] ?? MOODS['crypt_of_ashes']!;
+    s.background = new THREE.Color(mood.void);
+    s.fog = new THREE.FogExp2(mood.void, 0.018);
+    // Soft studio reflections so steel, gold and wet stone read as materials, not black plastic.
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    s.environmentIntensity = 0.22;
+    pmrem.dispose();
+    s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi * mood.amb));
+    const moon = new THREE.DirectionalLight(mood.moon, mood.moonI * mood.amb);
     moon.position.set(-6, 14, -4);
     moon.target.position.set(this.map.width / 2, 0, this.map.height / 2);
-    moon.castShadow = this.opts.quality !== 'low';
-    const sm = this.opts.quality === 'high' ? 2048 : 1024;
+    moon.castShadow = this.renderer.shadowMap.enabled;
+    moon.shadow.autoUpdate = false; // redrawn from the loop only while something animates (see shadowRefresh)
+    this.moon = moon;
+    const sm = this.opts.quality === 'ultra' ? 4096 : this.opts.quality === 'high' ? 2048 : 1024;
     moon.shadow.mapSize.set(sm, sm);
     Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 50 });
     moon.shadow.bias = -0.0008;
     moon.shadow.normalBias = 0.02;
+    moon.shadow.radius = this.opts.quality === 'ultra' || this.opts.quality === 'high' ? 3 : 1;
     moon.position.add(moon.target.position);
     s.add(moon, moon.target);
-    const warm = new THREE.DirectionalLight(0xffb070, 0.5);
+    const warm = new THREE.DirectionalLight(mood.warm, mood.warmI * mood.amb);
     warm.position.set(this.map.width + 6, 8, this.map.height + 8);
     s.add(warm);
     // soft fill from the viewer so painted figures stay readable at any rotation
-    this.fill = new THREE.DirectionalLight(0xffeddb, 1.2);
+    this.fill = new THREE.DirectionalLight(0xffeddb, 1.2 * mood.amb);
     s.add(this.fill, this.fill.target);
+    for (let i = 0; i < this.propLightBudget; i++) {
+      const light = new THREE.PointLight(0xffa050, 0, 5, 2);
+      // Ultra: the two slots handed to the nearest emitters cast soft shadows (slots fill nearest-first)
+      if (i < 2 && this.opts.quality === 'ultra' && this.renderer.shadowMap.enabled) {
+        light.castShadow = true;
+        light.shadow.mapSize.set(512, 512);
+        light.shadow.camera.near = 0.3;
+        light.shadow.bias = -0.004;
+        light.shadow.normalBias = 0.03;
+        light.shadow.radius = 4;
+        light.shadow.autoUpdate = false; // turn-based board: redrawn by updateLightPool only when something moves
+      }
+      s.add(light);
+      this.lightPool.push({ light, src: null, fade: 0, last: 0 });
+    }
     // table & board slab
     const table = new THREE.Mesh(new THREE.PlaneGeometry(90, 70).rotateX(-Math.PI / 2), getTableMaterial());
     table.position.set(this.map.width / 2, -0.42, this.map.height / 2);
@@ -193,13 +264,17 @@ export class BoardRenderer {
   private buildBoard() {
     const m = this.map;
     const n = m.width * m.height;
-    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(false), n);
-    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(true), n);
+    const detail = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
+    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(stoneFamily(m.def.id), detail), n);
+    // Dry maps share the floor atlas, avoiding an extra three textures.
+    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : stoneFamily(m.def.id), detail), n);
+    const tint = (MOODS[m.def.id] ?? MOODS['crypt_of_ashes']!).floor;
+    for (const f of [this.floorDry, this.floorWet]) (f.material as THREE.MeshStandardMaterial).color.setHex(tint);
     for(const p of this.art.pieces) this.scene.add(p.mesh);
     const wallGeo = new THREE.BoxGeometry(1, WALL_H, 1);
     wallGeo.translate(0, WALL_H / 2, 0);
-    const wallMat = getWallMaterial(), cap = getWallCapMaterial();
-    this.walls = new THREE.InstancedMesh(wallGeo, [wallMat, wallMat, cap, cap, wallMat, wallMat], n);
+    const wallMat = masonry(stoneFamily(m.def.id), detail), cap = masonry(stoneFamily(m.def.id), detail, true);
+    this.walls = new THREE.InstancedMesh(wallGeo, wallMat, n);
     for (const im of [this.floorDry, this.floorWet, this.walls]) {
       im.count = 0;
       im.receiveShadow = true;
@@ -207,7 +282,7 @@ export class BoardRenderer {
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(im);
     }
-    const coping = new THREE.BoxGeometry(1.034, 0.105, 1.034);
+    const coping = copingGeometry();
     this.cornice = new THREE.InstancedMesh(coping,cap,n);
     this.cornice.count=0;
     this.cornice.receiveShadow=true;
@@ -221,7 +296,7 @@ export class BoardRenderer {
         else if (t.kind === 'water') entry = { mesh: 'wet', i: this.floorWet.count++ };
         else entry = { mesh: 'dry', i: this.floorDry.count++ };
         this.cellIndex.push(entry);
-        this.tones.push(stoneTone(m,x,y,entry.mesh==='wall',entry.mesh==='wet'));
+        this.tones.push(stoneTone(m,x,y,entry.mesh==='wall',entry.mesh==='wet',this.opts.graphics?.ambientOcclusion));
         if(entry.mesh!=='wall'){
           const {column,row}=stoneAt(x,y);
           this.meshOf(entry.mesh).geometry.getAttribute('slab').setXY(entry.i,column,3-row);
@@ -276,15 +351,12 @@ export class BoardRenderer {
   private meshOf(k: 'dry' | 'wet' | 'wall') { return k === 'dry' ? this.floorDry : k === 'wet' ? this.floorWet : this.walls; }
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality });
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.map.def.id) });
     p.root.position.set(x + 0.5, levelOf(this.map.terrainAt(x, y).kind), y + 0.5);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
-    // shortcut: light budget is fixed at board creation; changing quality rebuilds the board.
-    for (const l of p.lights) {
-      if (this.propLightBudget > 0) this.propLightBudget--;
-      else { l.removeFromParent(); l.intensity = 0; }
-    }
+    // prop lights are emitters only (hidden from the renderer); updateLightPool lends them real lights
+    for (const l of p.lights) l.visible = false;
     this.scene.add(p.root);
     this.propCell.set(p, { x, y });
     if (key) this.props.set(key, p);
@@ -320,7 +392,7 @@ export class BoardRenderer {
     const b = { minX: 0.5, maxX: m.width - 0.5, minZ: 0.5, maxZ: m.height - 0.5 };
     const q = this.opts.quality;
     const mult = q === 'low' ? 0.3 : q === 'medium' ? 0.65 : 1;
-    if (this.opts.reducedMotion) return;
+    if (this.opts.reducedMotion || this.opts.graphics?.particles === false) return;
     const dust = createDust(b, Math.round(260 * mult));
     this.ambient.push(dust);
     // embers rise from every brazier, one system per area so each appears with its room
@@ -338,6 +410,16 @@ export class BoardRenderer {
       const mist = createGroundMist({ minX: misty.x0 + 0.5, maxX: misty.x1 + 0.5, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round(8 * mult) + 2);
       (mist as { area?: string }).area = fx.mist;
       this.ambient.push(mist);
+    }
+    // a thin, mood-tinted haze in every other room keeps the floor from reading as a flat render
+    const tint = (MOODS[m.def.id] ?? MOODS['crypt_of_ashes']!).mist;
+    for (const a of m.def.areas) {
+      if (a.id === fx.mist) continue;
+      const r = a.rect, cells = (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1);
+      const haze = createGroundMist({ minX: r.x0 + 0.5, maxX: r.x1 + 0.5, minZ: r.y0 + 0.5, maxZ: r.y1 + 0.5 }, Math.max(2, Math.round((cells / 8) * mult)), tint, 3);
+      haze.object.position.y = 0.1; // flagstone tops; the water-room mist sits lower on purpose
+      (haze as { area?: string }).area = a.id;
+      this.ambient.push(haze);
     }
     const key = rectOf(fx.motes);
     if (key) {
@@ -498,6 +580,43 @@ export class BoardRenderer {
     for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
   }
 
+  /** Lends the pooled lights to the lit, visible emitters nearest the view centre; slots fade so nothing pops. */
+  private updateLightPool(dt: number) {
+    if (!this.lightPool.length) return;
+    this.poolTick -= dt;
+    if (this.poolTick <= 0) {
+      this.poolTick = 0.25;
+      const c = this.target, v = new THREE.Vector3(), cands: { l: THREE.PointLight; d: number }[] = [];
+      for (const p of this.props.values()) {
+        if (p.root.userData['hidden'] || !p.root.parent) continue;
+        for (const l of p.lights) {
+          if (l.intensity <= 0.01) continue;
+          l.getWorldPosition(v);
+          cands.push({ l, d: Math.hypot(v.x - c.x, v.z - c.z) });
+        }
+      }
+      cands.sort((a, b) => a.d - b.d);
+      const keep = new Set(cands.slice(0, this.lightPool.length).map((x) => x.l));
+      for (const s of this.lightPool) if (s.src && !keep.has(s.src)) s.src = null;
+      const held = new Set(this.lightPool.map((s) => s.src));
+      for (const l of keep) {
+        if (held.has(l)) continue;
+        const free = this.lightPool.find((s) => !s.src && s.fade === 0);
+        if (!free) break;
+        free.src = l;
+        free.light.color.copy(l.color);
+        free.light.distance = l.distance;
+        free.light.decay = l.decay;
+      }
+    }
+    for (const s of this.lightPool) {
+      if (this.shadowRefresh && s.light.castShadow) s.light.shadow.needsUpdate = true;
+      s.fade = Math.max(0, Math.min(1, s.fade + (s.src ? dt : -dt) * 4));
+      if (s.src) { s.src.getWorldPosition(s.light.position); s.last = s.src.intensity; }
+      s.light.intensity = s.last * s.fade;
+    }
+  }
+
   private removeProp(id: string) {
     const p = this.props.get(id);
     if (!p) return;
@@ -550,6 +669,7 @@ export class BoardRenderer {
         v.mini.root.position.set(u.x + 0.5, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5);
       }
       v.mini.setDowned(u.downed);
+      if (u.side === 'hero') v.mini.setLoadout?.(u);
       v.unit = u;
       this.updateBar(v);
       this.updateAura(v);
@@ -678,10 +798,23 @@ export class BoardRenderer {
   }
 
   setGridVisible(v: boolean) { this.grid.visible = v; }
+  setDressing(visible: boolean) {
+    for (const p of this.props.values()) p.root.visible = visible && !p.root.userData['hidden'];
+    for (const piece of this.art.pieces) piece.mesh.visible = visible && piece.mesh.visible;
+  }
   setCutaway(v: boolean) { this.opts.cutaway = v; this.updateCutaway(false); }
 
   // ================================================================== animation API (presenter)
   hasUnit(id: string) { return this.units.has(id); }
+  /** Launch from the animated palm at the release frame. Stowed pieces return after the flight. */
+  releaseItem(id: string, itemId: string) {
+    const root = this.units.get(id)?.mini.root;
+    const item = root?.getObjectByName('gear:'+itemId);
+    const hand = root?.getObjectByName('HandR');
+    const position = hand?.getWorldPosition(new THREE.Vector3()) ?? this.unitWorld(id,.62);
+    if (item) item.visible = false;
+    return { position, restore: () => { if (item) item.visible = true; } };
+  }
   unitWorld(id: string, yOffset = 0.6): THREE.Vector3 {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
@@ -691,7 +824,11 @@ export class BoardRenderer {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
     v.mini.root.updateMatrixWorld(true);
-    return v.mini.muzzle.getWorldPosition(new THREE.Vector3());
+    const root=v.mini.root;
+    if (v.unit.side!=='hero') return v.mini.muzzle.getWorldPosition(new THREE.Vector3());
+    const weapon=v.unit.equipment.weapon;
+    const held=weapon ? root.getObjectByName('gear:'+weapon) : root.getObjectByName('WeaponR');
+    return (held ?? v.mini.muzzle).getWorldPosition(new THREE.Vector3());
   }
   cellWorld(c: Cell, y = 0.05): THREE.Vector3 { return new THREE.Vector3(c.x + 0.5, levelOf(this.map.terrainAt(c.x, c.y).kind) + y, c.y + 0.5); }
 
@@ -750,7 +887,10 @@ export class BoardRenderer {
   play(id: string, anim: OneShotAnim, speed = 1) {
     const v = this.units.get(id);
     if (!v) return { impact: Promise.resolve(), done: Promise.resolve() };
-    return v.mini.play(anim, speed);
+    const h = v.mini.play(anim, speed);
+    this.acting++;
+    void h.done.finally(() => this.acting--);
+    return h;
   }
 
   /** Applies an intermediate unit state during playback (HP bar, downed, statuses). */
@@ -759,6 +899,7 @@ export class BoardRenderer {
     if (!v) return;
     v.unit = u;
     v.mini.setDowned(u.downed);
+    if (u.side === 'hero') v.mini.setLoadout?.(u);
     this.updateBar(v);
     this.updateAura(v);
   }
@@ -768,7 +909,7 @@ export class BoardRenderer {
     if (!v) return;
     v.bar.visible = false;
     v.aura.visible = false;
-    if (!v.mini.root.userData['deadSet']) { v.mini.root.userData['deadSet'] = true; v.mini.setDead(); }
+    if (!v.mini.root.userData['deadSet']) { v.mini.root.userData['deadSet'] = true; v.mini.setDead(); this.shadowHot = 1.5; }
   }
 
   removeUnitView(id: string) {
@@ -782,6 +923,7 @@ export class BoardRenderer {
     const p = this.props.get(objectId);
     if (!p || p.root.userData['state'] === state) return Promise.resolve();
     p.root.userData['state'] = state;
+    this.shadowHot = 1.5; // doors and chests animate outside the board tween
     return p.setState(state, true);
   }
 
@@ -794,6 +936,10 @@ export class BoardRenderer {
   }
 
   // ================================================================== camera
+  saveCamera() {
+    const target={x:this.target.x-.5,y:this.target.z-.5},distance=this.dist;
+    return () => this.focusOn(target,false,distance);
+  }
   focusOn(c: Cell, instant = false, zoom?: number) {
     const to = new THREE.Vector3(c.x + 0.5, 0, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
@@ -820,7 +966,10 @@ export class BoardRenderer {
     setTimeout(() => this.updateCutaway(false), 220);
   }
 
-  zoom(delta: number) { this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta), 6, 30); }
+  zoom(delta: number) {
+    if (this.inspection) this.inspection.distance=THREE.MathUtils.clamp(this.inspection.distance*(1+delta),1.2,9);
+    else this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta), 5, 38);
+  }
 
   pan(dx: number, dz: number) {
     // screen-relative pan on the ground plane
@@ -832,6 +981,17 @@ export class BoardRenderer {
   }
 
   private applyCamera() {
+    const orbit=this.inspection;
+    const mini=orbit && this.units.get(orbit.id)?.mini;
+    if (orbit && mini) {
+      const center=mini.root.position.clone();
+      center.y+=mini.height*.5;
+      this.camera.position.setFromSphericalCoords(orbit.distance, Math.PI/2-orbit.pitch,orbit.yaw).add(center);
+      this.camera.lookAt(center);
+      this.fill.position.copy(this.camera.position);
+      this.fill.target.position.copy(center);
+      return;
+    }
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     this.camera.position.set(
       this.target.x + Math.sin(this.yaw) * cp * this.dist,
@@ -851,7 +1011,11 @@ export class BoardRenderer {
   /** Walls between camera and floor are lowered so the board stays readable. */
   private updateCutaway(instant: boolean) {
     const m = this.map;
-    for(const {mesh} of this.art.pieces) mesh.visible=!!mesh.userData['discovered'] && (!mesh.userData['north'] || Math.cos(this.yaw)>0);
+    // wall-mounted pieces only show while their wall faces the camera
+    for(const {mesh} of this.art.pieces) {
+      const side = mesh.userData['north'] ? 0 : mesh.userData['side'] as number | undefined;
+      mesh.visible = !!mesh.userData['discovered'] && (side === undefined || Math.cos(this.yaw - side) > 0);
+    }
     const sx = Math.sign(Math.round(Math.sin(this.yaw) * 1000)), sz = Math.sign(Math.round(Math.cos(this.yaw) * 1000));
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       const i = y * m.width + x;
@@ -908,30 +1072,49 @@ export class BoardRenderer {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.sign(e.deltaY) * 0.1); }, { passive: false });
     el.addEventListener('pointerdown', (e) => {
-      if (e.button === 1) { this.dragging = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+      if (this.inspection || e.altKey || e.button === 1) { this.dragging = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); e.preventDefault(); return; }
       this.pointerDown = { x: e.clientX, y: e.clientY, button: e.button };
     });
     el.addEventListener('pointermove', (e) => {
       if (this.dragging) {
         const k = this.dist / 700;
-        this.pan(-(e.clientX - this.dragging.x) * k, (e.clientY - this.dragging.y) * k * 1.3);
+        const dx=e.clientX-this.dragging.x, dy=e.clientY-this.dragging.y;
+        if (this.inspection || e.altKey) {
+          const pitch=THREE.MathUtils.clamp((this.inspection?.pitch ?? this.pitch)+dy*.007,.1,1.54);
+          if (this.inspection) {this.inspection.pitch=pitch;this.inspection.yaw-=dx*.009;}
+          else {
+            this.pitch=pitch;this.yaw-=dx*.009;
+            this.yawIndex=Math.round((this.yaw-Math.PI/4)/(Math.PI/2)); this.updateCutaway(true);
+          }
+        } else this.pan(-dx*k,dy*k*1.3);
         this.dragging = { x: e.clientX, y: e.clientY };
         return;
       }
       this.pickHover(e);
     });
     el.addEventListener('pointerup', (e) => {
-      if (this.dragging && e.button === 1) { this.dragging = null; return; }
+      if (this.dragging) { this.dragging = null; return; }
       const d = this.pointerDown;
       this.pointerDown = null;
       if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
       const c = this.pick(e);
       if (c) this.opts.onClick(c, e.button);
     });
+    el.addEventListener('pointercancel',()=>{this.dragging=null;this.pointerDown=null;});
     el.addEventListener('pointerleave', () => { this.hoverCell = null; this.hoverMesh.visible = false; this.opts.onHover(null); });
     this.keyDown = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       const k = e.key.toLowerCase();
+      if (this.inspection) {
+        if (k==='q' || k==='e') this.inspection.yaw+=k==='q'?-.35:.35;
+        if (k==='+' || k==='=') this.zoom(-.1);
+        if (k==='-') this.zoom(.1);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('[role=dialog]')) return;
+      if (k==='t') this.pitch=this.pitch>1.45 ? .82 : 1.55;
+      if (k==='o') void this.focusOn({x:(this.map.width-1)/2,y:(this.map.height-1)/2},false,36);
+      if (k==='[' || k===']') this.pitch=THREE.MathUtils.clamp(this.pitch+(k==='['?-.1:.1),.3,1.55);
       // with the board focused, arrows drive the cell cursor (GameComponent) instead of panning
       if (k.startsWith('arrow') && e.target === this.container) return;
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { this.keys.add(k); e.preventDefault(); }
@@ -947,7 +1130,7 @@ export class BoardRenderer {
   private keyDown!: (e: KeyboardEvent) => void;
   private keyUp!: (e: KeyboardEvent) => void;
 
-  private pick(e: PointerEvent): Cell | null {
+  pick(e: PointerEvent): Cell | null {
     const r = this.renderer.domElement.getBoundingClientRect();
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
@@ -955,7 +1138,9 @@ export class BoardRenderer {
     const roots = [...this.units.values()].filter((v) => !v.unit.dead).map((v) => v.mini.root);
     const hit = this.raycaster.intersectObjects(roots, true)[0];
     if (hit) {
-      const id = hit.object.userData['unitId'] as string | undefined;
+      let node: THREE.Object3D | null = hit.object;
+      while (node && !node.userData['unitId']) node = node.parent;
+      const id = node?.userData['unitId'] as string | undefined;
       const v = id ? this.units.get(id) : undefined;
       if (v) return { x: v.unit.x, y: v.unit.y };
     }
@@ -1006,8 +1191,11 @@ export class BoardRenderer {
   private resize() {
     const w = this.container.clientWidth || 800, h = this.container.clientHeight || 600;
     this.renderer.setSize(w, h, false);
+    this.composer?.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer?.setSize(w, h);
     this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    // The card scroll covers the bottom third: aim point sits 10 % above centre so the focused party stays clear of it.
+    this.camera.setViewOffset(w, h, 0, h * 0.1, w, h);
   }
 
   private loop = () => {
@@ -1039,6 +1227,11 @@ export class BoardRenderer {
       p.update(dt, t);
       if (p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
+    this.shadowTick -= dt; this.shadowHot -= dt;
+    this.shadowRefresh = this.shadowTick <= 0 || this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving);
+    if (this.shadowTick <= 0) this.shadowTick = 0.25;
+    if (this.shadowRefresh && this.moon) this.moon.shadow.needsUpdate = true;
+    this.updateLightPool(dt);
     for (const a of this.ambient) a.update(dt, t);
     for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(t * 6);
     (this.hoverMesh.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);
@@ -1050,9 +1243,11 @@ export class BoardRenderer {
       const target = this.state?.flags['drained'] ? -0.2 : -0.045;
       this.water.position.y += (target - this.water.position.y) * Math.min(1, dt * 0.8);
     }
+    this.architecture.update(t, this.water?.position.y ?? 0);
     this.fx.update(dt);
     this.applyCamera();
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
+    else this.renderer.render(this.scene, this.camera);
   };
 
   /** Renders a hero miniature to an image for HUD portraits (real model, not an illustration). */
@@ -1093,14 +1288,28 @@ export class BoardRenderer {
     this.resizeObs.disconnect();
     window.removeEventListener('keydown', this.keyDown);
     window.removeEventListener('keyup', this.keyUp);
+    // Cached art outlives this board; its 'dispose' listeners point at this renderer and would keep the whole board alive.
+    // Runs first: the unit and prop disposers below take their meshes out of the scene.
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      for (const mat of [m.material].flat()) {
+        if (!mat) continue;
+        mat.dispose();
+        for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.dispose();
+      }
+    });
     for (const v of this.units.values()) v.mini.dispose();
     for (const p of this.props.values()) p.dispose();
     for (const a of this.ambient) a.dispose();
     this.grid.geometry.dispose();
     this.art.dispose();
+    this.architecture.dispose();
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}
-    for(const m of [this.floorDry,this.floorWet]) (m.material as THREE.Material).dispose();
+    for(const m of [this.floorDry,this.floorWet,this.walls,this.cornice]) (m.material as THREE.Material).dispose();
     this.fx.dispose();
+    this.scene.environment?.dispose();
+    this.composer?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

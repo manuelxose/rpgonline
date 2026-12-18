@@ -5,14 +5,31 @@ import { lang, t } from './i18n';
 
 export type DiceSpeed = 'normal' | 'fast' | 'skip';
 
-export interface Settings {
+export function graphicsPreset(quality: Quality) {
+  const full = quality !== 'low';
+  const fine = quality === 'high' || quality === 'ultra';
+  return {
+    renderScale: quality === 'ultra' ? 1.15 : full ? 1 : 0.8,
+    antialias: full, shadows: full, ambientOcclusion: full, bloom: fine,
+    particles: full, detailedTextures: full, dynamicLighting: full, smoothAnimation: full,
+  };
+}
+export type Graphics = ReturnType<typeof graphicsPreset>;
+const fields = Object.keys(graphicsPreset('medium')) as (keyof Graphics)[];
+export function graphicsKey(s: Graphics) { return fields.map(key => s[key]).join('/'); }
+
+export interface Settings extends Graphics {
   nickname: string;
   music: number;
   effects: number;
   ambience: number;
+  /** Narrator of the campaign book: volume, and whether pages are read aloud at all. */
+  voice: number;
+  narration: boolean;
   quality: Quality;
   reducedMotion: boolean;
   cameraShake: boolean;
+  cinematicCamera: boolean;
   diceSpeed: DiceSpeed;
   showGrid: boolean;
   cutawayWalls: boolean;
@@ -23,7 +40,8 @@ export interface Settings {
 
 const KEY = 'aoth.settings.v1';
 const DEFAULTS: Settings = {
-  nickname: '', music: 0.5, effects: 0.8, ambience: 0.6, quality: 'medium',
+  ...graphicsPreset('medium'), cinematicCamera: true,
+  nickname: '', music: 0.5, effects: 0.8, ambience: 0.6, voice: 0.9, narration: true, quality: 'medium',
   reducedMotion: false, cameraShake: true, diceSpeed: 'normal', showGrid: true, cutawayWalls: true,
   lang: typeof navigator !== 'undefined' && !/^es\b/i.test(navigator.language) ? 'en' : 'es', colorblind: false,
 };
@@ -32,7 +50,13 @@ function load(): Settings {
   const prefersReduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      const quality = ['low','medium','high','ultra'].includes(saved.quality) ? saved.quality : DEFAULTS.quality;
+      const result = { ...DEFAULTS, ...graphicsPreset(quality), ...saved, quality };
+      result.renderScale = Number.isFinite(result.renderScale) ? Math.min(1.25, Math.max(.6, result.renderScale)) : graphicsPreset(quality).renderScale;
+      return result;
+    }
   } catch { /* corrupted settings fall back to defaults */ }
   return { ...DEFAULTS, reducedMotion: prefersReduced };
 }
@@ -54,6 +78,6 @@ export class SettingsService {
     });
   }
 
-  patch(p: Partial<Settings>) { this.value.update((v) => ({ ...v, ...p })); }
+  patch(p: Partial<Settings>) { this.value.update((v) => ({ ...v, ...(p.quality ? graphicsPreset(p.quality) : {}), ...p })); }
   get s() { return this.value(); }
 }

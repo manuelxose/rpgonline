@@ -1,6 +1,7 @@
 import type { CampaignState, GameState } from './types';
 import { createGame, partyOf } from './engine';
 import { HERO_IDS } from './content/units';
+import { startingLoadout } from './content/items';
 import { CRYPT_MAP } from './content/crypt';
 import { FORGES_MAP } from './content/forges';
 import { SANCTUM_MAP } from './content/sanctum';
@@ -9,7 +10,7 @@ import { SANCTUM_MAP } from './content/sanctum';
 export const CAMPAIGN_MAPS = [CRYPT_MAP.id, FORGES_MAP.id, SANCTUM_MAP.id] as const;
 
 export function startCampaign(opts: { seed: number; owners: Record<string, string> }): GameState {
-  const party = Object.fromEntries(HERO_IDS.map((h) => [h, { level: 1, upgrades: [], equipment: {}, inventory: [] }]));
+  const party = Object.fromEntries(HERO_IDS.map((h) => [h, { level: 1, upgrades: [], ...startingLoadout(h) }]));
   return createGame({ ...opts, mapId: CAMPAIGN_MAPS[0], campaign: { index: 0, party, pending: [], history: [] } });
 }
 

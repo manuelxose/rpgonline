@@ -1,0 +1,377 @@
+{
+  "style": "Style: original dark medieval fantasy illustration for a premium tabletop-inspired video game. Painterly, professional finish, visible confident brushwork, rich material detail, cinematic light, deep shadows, natural desaturated palette with ember-orange accents. Grim, melancholic, monumental. Absolutely no text, letters, numbers, runes that read as letters, watermark, signature, interface elements, frame or border unless the prompt asks for it. Do not imitate any existing game, book or franchise.",
+  "images": {
+    "cover-a": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Perfectly frontal, orthographic, full-bleed scan of the FRONT COVER BOARD of an ancient hand-bound fantasy campaign tome. The leather board fills the whole canvas edge to edge, no background, no perspective. Very dark, aged oxblood-brown leather, cracked, scuffed, water-stained and soot-marked, with deep blind-tooled relief: concentric borders of thorns and flames. In the centre a large sculpted emblem in tarnished brass: a hollow sun, a ring with eight uneven rays whose heart is an empty black hole with a single dim ember glowing inside it, cracked and partly corroded. Four heavy corroded brass corner guards with rivets and chipped edges, embossed with ash leaves. Coarse waxed stitching along the left edge next to a raised hinge groove. Above the emblem, the title is stamped deep into the leather in worn gold-leaf medieval capitals with flaked gilding: ASHES OF THE HOLLOW, set on two lines (ASHES / OF THE HOLLOW). No other text. Warm candlelight raking from the upper left, realistic specular on the metal, physically believable materials, extreme detail."
+    },
+    "cover-b": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Perfectly frontal, orthographic, full-bleed scan of the FRONT COVER BOARD of an ancient hand-bound fantasy campaign tome. The board fills the whole canvas edge to edge, no background, no perspective. Charred black leather over warped wood; the leather is burnt away near the lower right corner showing scorched oak. A carved relief, pressed into the leather, of a mining town on a hill over a vast hollow cavern where an ember burns. Iron straps and nails cross the board horizontally, rusted. Four battered iron corners. Thick waxed stitching by the left hinge. Title stamped deep in worn gold leaf medieval capitals at the top on two lines: ASHES / OF THE HOLLOW. No other text. Warm candlelight raking from the upper left, believable materials, extreme detail."
+    },
+    "table-a": {
+      "size": "landscape 16:9",
+      "prompt": "Top-down view, looking almost straight down with a very slight tilt, at a massive old dark-oak table in a candlelit medieval chamber at night. The large central area of the table (70 percent of the canvas) is EMPTY bare wood with scars, wax drips, ink stains and grain, because a book will be placed there. Only around the outer edges and corners: melted candles in iron holders with living flames casting warm pools of light, a brass compass, a rolled parchment, a quill with an inkwell, a small leather pouch spilling a few blackened coins, dried ash-grey leaves, a dagger. The outermost edges fall into near-black shadow. Warm amber light from the upper left corner."
+    },
+    "world-map": {
+      "size": "landscape 3:2, the largest size available (about 3000 x 2000 pixels if possible)",
+      "prompt": "A pictorial fantasy world map painted as one continuous elevated bird's-eye landscape, seen from a high oblique angle so that mountains, forests and buildings have volume, height and cast shadows, like a miniature living world painted in gouache and ink on parchment-toned ground. It is a real territory, not a diagram. GEOGRAPHY, respect positions: CENTRE (50% x, 50% y): the fortified mining town of Brasal on a rocky hill: slate roofs, forge chimneys with smoke, a ring wall with towers, a square, mine headframes; below its south flank a hillside graveyard with the arched entrance of an ancient crypt, and a deep glowing fissure in the rock south of town. NORTH (whole top band): a monumental grey-blue snow-dusted mountain range with a pass; at (48% x, 17% y) colossal flooded forges built into the mountainside, steaming black water pouring out of arches; at (27% x, 12% y) mine galleries with timber scaffolds and an ingot hall; at (70% x, 13% y) a foundry with rivers of molten metal flowing down a slope. From the mountains a river is born, descends in waterfalls, passes under a stone bridge east of the town and flows to the EAST: a cold grey-green lake and drowned marshland with reeds, islands and dead trees (right 25% of the map); at (84% x, 47% y) a pale marble ruined sanctuary on a rocky island joined by a causeway; at (88% x, 24% y) a half-sunken library tower with domes; at (82% x, 78% y) an old pilgrim road with rows of standing stones crossing the fen towards a chapel. WEST (left 27%): an immense dense ancient forest whose trees turn from dark green to dead ash-grey in its heart at (15% x, 52% y), with fog between the trunks; at (14% x, 24% y) a lonely tall watchtower on a crag rising above the trees; at (17% x, 82% y) a deep ravine spanned by a gigantic bridge of twisted living roots. SOUTH: rolling ochre moors, cliffs, small hamlets, abandoned farms, a ruined fort, a windmill, low hills, standing stones. Winding dirt roads connect the town in the centre to the north pass, to the stone bridge and the lake causeway in the east, and to the edge of the forest in the west, following valleys and passes. Distinct biomes with natural transitions, coherent light from the upper left, drifting mist, wonderful detail everywhere, no empty zones. Muted slate, ochre, moss and bone colours with small ember-orange lights. The painting goes to all four edges and dissolves slightly into aged parchment at the very rim. No labels, no text, no icons, no compass, no legend, no border, no people larger than the buildings."
+    },
+    "page-left": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Flat, frontal, full-bleed scan of ONE BLANK left-hand page of an ancient hand-made vellum book. Warm ivory and honey parchment, visible fibres and pores, faint mottling, foxing spots, a pale old water stain near the lower left corner, slightly darker and worn outer edges on the left, top and bottom, tiny nicks, a soft shaded curve along the RIGHT edge where the page falls into the binding. Even lighting, light centre so dark ink stays perfectly readable on it. Completely empty: no writing, no drawing, no lines, no border, no background around it. Very high resolution texture."
+    },
+    "page-right": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Flat, frontal, full-bleed scan of ONE BLANK right-hand page of an ancient hand-made vellum book. Warm ivory and honey parchment, visible fibres and follicles, faint veins, subtle cockling, a small scorch mark in the upper right corner, worn slightly darker outer edges on the right, top and bottom, a soft shaded curve along the LEFT edge where the page falls into the binding. Even lighting, light centre so dark ink stays perfectly readable on it. Completely empty: no writing, no drawing, no lines, no border, no background around it. Very high resolution texture."
+    },
+    "cover-back": {
+      "size": "portrait 3:4",
+      "style": false,
+      "refs": [
+        "source/cover-a.png"
+      ],
+      "refNote": "this is the front cover of the same book; match its leather, brass, light and wear exactly",
+      "prompt": "The BACK COVER BOARD of that same ancient tome, perfectly frontal, full-bleed, no background. Same very dark oxblood cracked leather with blind-tooled thorn borders, same corroded brass corners, hinge and waxed stitching now along the RIGHT edge. In the centre, only a small deep blind-stamped hollow sun without metal, and a worn leather clasp strap coming from the left edge. Scratches and burn marks. No text at all."
+    },
+    "spine": {
+      "size": "portrait 1:3, very tall and narrow",
+      "style": false,
+      "refs": [
+        "source/cover-a.png"
+      ],
+      "refNote": "this is the front cover of the same book; match its leather, brass, light and wear exactly",
+      "prompt": "The SPINE of that same ancient tome seen perfectly frontal and full-bleed, as a tall narrow strip with no background: dark oxblood cracked leather, five thick raised bands, waxed cord stitching, tarnished brass caps at head and foot, a small brass hollow-sun stud between two bands, rounded shading darker at the left and right sides. No text."
+    },
+    "endpaper": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Flat, frontal, full-bleed scan of the INNER SIDE OF A BOOK COVER of an ancient tome: dark oxblood and charcoal hand-marbled endpaper pasted on the board, veins of ash grey and dull gold, worn and cracked, with a margin of dark turned-in leather and blind tooling around it, old glue stains and scratches. Dark overall. No text, no letters."
+    },
+    "page-edge": {
+      "size": "landscape 16:9",
+      "style": false,
+      "prompt": "Full-bleed extreme close-up texture of the closed FORE-EDGE of a thick ancient book block: hundreds of irregular hand-cut parchment sheets stacked as perfectly HORIZONTAL fine lines, honey and brown tones, some sheets darker, some slightly protruding, stains, soot. Straight frontal view, even light, edge to edge, no cover, no background, no text."
+    },
+    "party-token": {
+      "size": "square 1:1",
+      "style": false,
+      "transparent": true,
+      "prompt": "A single board-game expedition marker: a small hand-carved and painted pewter miniature of four cloaked adventurers walking in line with a raised tattered crimson banner bearing a brass hollow sun, standing on a round worn brass base. Seen from a high three-quarter angle, light from the upper left, crisp readable silhouette, rich metal and cloth detail. Isolated on a fully transparent background, no cast shadow on the ground, no text."
+    },
+    "markers": {
+      "size": "square 1:1",
+      "style": false,
+      "transparent": true,
+      "prompt": "A sheet of EIGHT separate game marker objects arranged in a strict grid of 4 columns and 2 rows, all the same size, each centred in its cell with generous empty space between them, seen straight from above, light from the upper left, on a fully transparent background. Row 1: (1) round antique brass medallion with a glowing ember-orange dungeon archway enamel; (2) round brass medallion with a burning flame over a red enamel background, wider ornate rim, the chosen destination; (3) a dark green wax seal with a stamped eight-rayed sun; (4) a cracked black and crimson wax seal with a stamped empty broken ring. Row 2: (5) round dark iron medallion with a closed door and chains, dull and unlit; (6) round brass medallion with a small stone tower; (7) round copper medallion with a road sign at a crossroads; (8) round brass medallion with an eight-pointed star. Realistic metal, enamel and wax, scratches and patina. No text."
+    },
+    "stops": {
+      "size": "square 1:1",
+      "style": false,
+      "transparent": true,
+      "prompt": "A sheet of FOUR separate small round worn bone-and-bronze tokens arranged in a strict grid of 2 columns and 2 rows, all the same size, each centred in its cell with empty space between them, seen straight from above, light from the upper left, on a fully transparent background. Each token has a deeply carved and dark-inked relief picture: (1) a winding cart road; (2) a mountain peak; (3) waves under a small bridge; (4) two gnarled trees. Realistic aged bone, bronze rim, scratches. No text."
+    },
+    "map-frame": {
+      "size": "landscape 3:2",
+      "style": false,
+      "transparent": true,
+      "prompt": "An ornate antique cartographic FRAME seen perfectly frontal, for a fantasy atlas: a thin border running along the four edges of the canvas, drawn in sepia ink with dull gold leaf and faded oxblood, thorn branches, small flames and ash leaves, with four richer corner ornaments containing a hollow sun with eight rays. The border is slim, at most 4 percent of the canvas width. The whole interior is completely empty and fully transparent, and nothing exists outside the frame. No text, no compass, no labels."
+    },
+    "ornaments": {
+      "size": "square 1:1",
+      "style": false,
+      "transparent": true,
+      "prompt": "A sheet of FOUR separate manuscript ornaments in strict single-column arrangement, four rows, each centred with clear empty space between rows, hand-drawn in dark sepia ink with touches of dull gold leaf and oxblood, on a fully transparent background: row 1, a wide thin horizontal divider of thorn branches with a small hollow sun in the middle; row 2, a wide thin divider of two ash branches meeting at an ember; row 3, a wide thin divider of chain links and a small hammer; row 4, a wide thin divider of twisted roots and a drop. No text, no letters."
+    },
+    "compass": {
+      "size": "square 1:1",
+      "style": false,
+      "transparent": true,
+      "prompt": "A single antique hand-drawn compass rose for a dark fantasy map: an eight-rayed hollow sun whose rays are the winds, the upper ray longer and tipped with a flame, sepia ink, dull gold leaf and faded oxblood, slightly worn. Seen frontal, isolated on a fully transparent background. No letters, no text."
+    },
+    "prologue-ember": {
+      "size": "landscape 3:2",
+      "prompt": "Deep under a mining town, in a cathedral-sized natural cavern, the First Ember: the last coal of a dead fire god, big as a house, cracked and dimly glowing orange, chained with huge ancient chains to ruined pillars carved as kneeling guardians. Darkness made of smoke leans over it as if it were hungry. Dark lower third. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line."
+    },
+    "prologue-bells": {
+      "size": "landscape 3:2",
+      "prompt": "Night over Brasal, a steep medieval mining town of slate roofs, forge chimneys and timber headframes on a rocky hill. The great bell tower on the right swings its bells alone, nobody pulling the ropes; small frightened people with torches in the wet streets look up; four cloaked adventurers seen from behind at the lower right walk towards an open gate under the hill. Cold moon, ash falling like snow. Dark lower third. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line."
+    },
+    "camp": {
+      "size": "landscape 3:2",
+      "prompt": "A night camp of four fantasy heroes resting around a small fire beside a ruined stone arch in a misty pine forest: on the left page an armoured knight with a crimson cloak sharpening his sword, his shield with a lion beside him, and a red-haired hooded ranger in green mending arrows; on the right page a white-haired old wizard in blue robes reading by the light of his staff and a priestess in ivory and gold robes bandaging her own hand. A patched canvas tent, packs, a hanging kettle, faint stars. Intimate, tired, warm ember light against cold blue night. The darker areas at far left and far right are calm. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line."
+    },
+    "market": {
+      "size": "landscape 3:2",
+      "prompt": "Inside the night market of Brasal, a vaulted stone hall of forges and stalls under a slate town: on the left a heavy wooden counter crowded with weapons, shields, potions in murky glass, rings on velvet, amulets and lanterns; behind it a stern broad-shouldered merchant woman with a leather apron, grey braided hair and a brass monocle. On the right, hanging chains, anvils glowing, shadowy customers, sacks, shelves, smoke and warm lamps. Rich clutter of handmade goods. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line."
+    },
+    "won": {
+      "size": "landscape 3:2",
+      "prompt": "Dawn after a victory: the four heroes of the reference (bearded dark-haired knight in plate with crimson cloak and lion shield; red-haired ranger in a green hood with a bow; white-haired old wizard in blue robes with a staff; blonde priestess in ivory and gold robes), battered and dirty, climb out of a stone crypt stairway on the left page into a cold golden sunrise over a grey valley with a mining town far away on the right page; embers float from the door behind them. Quiet relief, not triumph. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+      "refs": [
+        "source/camp.png"
+      ],
+      "refNote": "it shows the four heroes of this game; paint these same four people"
+    },
+    "lost": {
+      "size": "landscape 3:2",
+      "prompt": "After a defeat: four wounded adventurers drag each other away at night through falling ash, seen small from a distance; behind them a huge ruined gateway breathes out black smoke that takes the faint shape of an open mouth; dead grass, a broken shield in the foreground. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line."
+    },
+    "ending-heroes": {
+      "size": "landscape 3:2",
+      "prompt": "The First Ember burning bright again in its immense cavern, golden light climbing through cracks up to the town above; tiny heroes kneel exhausted on the broken bridge in front of it; chains melted, the darkness torn to rags. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+      "refs": [
+        "source/camp.png"
+      ],
+      "refNote": "it shows the four heroes of this game; if they are recognisable, paint these same four people"
+    },
+    "ending-hollow": {
+      "size": "landscape 3:2",
+      "prompt": "The ash-covered square of a dead mining town under a black sun ring; in the middle an empty-faced figure made of smoke has finally sat down on a huge iron throne; extinguished chimneys, kneeling petrified citizens of ash, silence. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line."
+    },
+    "village": {
+      "size": "landscape 3:2",
+      "prompt": "An abandoned hamlet at the border of a forest where everything is turning ash-grey: seven crooked timber houses with open doors, a cart overturned, tables still set inside, a stone well in the middle with a rope that is moving, fog between the trees, no birds. One single lit window at the upper right. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line."
+    },
+    "village-well": {
+      "size": "landscape 3:2",
+      "prompt": "Looking down into an old stone well in an abandoned grey village at dusk: far below, instead of water, a faint orange glow and a carved stairway spiralling into the rock; a lantern hangs from the rope; four silhouettes lean over the rim. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line."
+    },
+    "crypt": {
+      "size": "portrait 3:4",
+      "prompt": "The entrance of the Crypt of Ashes: an ancient arched tomb doorway in a hillside graveyard under a town, its burial niches broken open from the inside, bronze processional banners, stairs going down towards a distant amber fire, pale slate moonlight, hooded stone guardians. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "forges": {
+      "size": "portrait 3:4",
+      "prompt": "The Drowned Forges: colossal dwarfless medieval foundry halls built in a mountain, half flooded with black turquoise water; giant rusted crucibles, chains and water wheels, boilers still glowing under the surface, steam, stone walkways barely above the water. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "sanctum": {
+      "size": "portrait 3:4",
+      "prompt": "The Hollow Sanctuary: a ruined cathedral of cold pale marble on a lake island, rows of kneeling robed penitents with their faces to the wall, roots breaking the floor, spectral violet light through an empty round window, obsidian altar. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "forest": {
+      "size": "portrait 3:4",
+      "prompt": "The Cold Ash Forest: an immense ancient wood whose trees have turned ash-grey to the root, trunks like pillars, flakes of ash falling, a narrow track with an overturned cart and a lantern still lit, something tall with branching antlers of roots watching in the fog. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "vault": {
+      "size": "portrait 3:4",
+      "prompt": "The Reliquary Vault: a secret circular treasury under the town opened for the first time in centuries, concentric bronze doors ajar, shelves of relics under dusty glass, a thin beam of warm light on an empty pedestal, dust, footprints leading inside. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "breach": {
+      "size": "portrait 3:4",
+      "prompt": "The Breach of Brasal: the main street of a medieval mining town split open by a huge glowing fissure at night, houses leaning into it, chains and ladders thrown across, black smoke hands coming out, people running with buckets. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "mines": {
+      "size": "portrait 3:4",
+      "prompt": "The Ingot Mines: vertical mine shaft galleries with timber scaffolds, rail carts and hanging lamps around a giant ancient ingot of red-gold metal suspended by chains in the void. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "foundry": {
+      "size": "portrait 3:4",
+      "prompt": "The Unchained Foundry: an abandoned foundry on a mountain slope where molten metal runs alone along channels and stairs like a living river, gigantic ladles swinging without workers, sparks, red sky. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "scriptorium": {
+      "size": "portrait 3:4",
+      "prompt": "The Sunken Scriptorium: a domed monastery library half under a green-grey lake, floating pages, bookshelves disappearing under water, a candle burning on a desk below the surface, dim light shafts. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "procession": {
+      "size": "portrait 3:4",
+      "prompt": "The Procession of the Hollow: an endless line of robed faceless penitents with lanterns walking at dusk along an old causeway between standing stones across a fen, towards the viewer, led by a figure with a broken ring halo. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "watchtower": {
+      "size": "portrait 3:4",
+      "prompt": "The Watcher Tower: a lonely slender stone tower on a crag above a sea of grey trees, its signal fire lit by someone at the top after a century, storm clouds, a broken stair winding around the rock. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "rootbridge": {
+      "size": "portrait 3:4",
+      "prompt": "The Bridge of Roots: a gigantic bridge of twisted living roots growing by itself across a deep foggy ravine, lanterns and old bones caught in the roots, a tall scythe-bearing woman of bark and cloth in the middle, far away. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "lastfire": {
+      "size": "portrait 3:4",
+      "prompt": "The Last Fire: a monumental descending stairway in a cavern leading to a dying giant ember, broken bridges, kneeling statues with melted faces, smoke pressing from every side, one thin path of light. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "throne": {
+      "size": "portrait 3:4",
+      "prompt": "The Empty Throne: the ash-buried plaza of a dead town at noon without sun; a tall black iron throne stands empty in the centre, around it kneel ash statues of citizens; footprints go to the throne and none come back. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "inc-ambush": {
+      "size": "landscape 16:9",
+      "prompt": "Ambush on a sunken forest road: crude spears and arrows bursting from ferns, hollow-eyed raiders in ash-painted leather leaping onto four travellers with shields raised. Wide cinematic composition, readable at a glance."
+    },
+    "inc-traveller": {
+      "size": "landscape 16:9",
+      "prompt": "A lone hooded old traveller with a lantern and a crooked staff waiting at the side of a misty road under a dead oak, a crow on the signpost without writing. Wide cinematic composition, readable at a glance."
+    },
+    "inc-peddler": {
+      "size": "landscape 16:9",
+      "prompt": "An itinerant peddler woman with an overloaded two-wheeled cart covered in pans, charms, bottles and cages, pulled by a shaggy donkey, stopped under a rock at dusk, smiling with a lamp. Wide cinematic composition, readable at a glance."
+    },
+    "inc-ruins": {
+      "size": "landscape 16:9",
+      "prompt": "Mossy ruins of an old toll-fort beside the road, a half-buried giant stone head of a guardian, a dark opening between the stones, crows, pale light. Wide cinematic composition, readable at a glance."
+    },
+    "inc-find": {
+      "size": "landscape 16:9",
+      "prompt": "Close view of a discovery by the road: a half-buried iron-bound chest under tree roots, opened by a gloved hand, faint warm light on bottles, a folded cloth and old coins. Wide cinematic composition, readable at a glance."
+    },
+    "inc-crossroads": {
+      "size": "landscape 16:9",
+      "prompt": "An ancient crossroads of three muddy roads on a windswept moor with a tall leaning stone marker and hanging iron lanterns, each road going to a different weather: storm, fog and pale sun. Wide cinematic composition, readable at a glance."
+    },
+    "inc-bridge": {
+      "size": "landscape 16:9",
+      "prompt": "A collapsed stone bridge over a furious mountain river, broken arches, a torn rope handrail, four travellers looking for a way across on the near bank. Wide cinematic composition, readable at a glance."
+    },
+    "inc-storm": {
+      "size": "landscape 16:9",
+      "prompt": "A violent ash storm over an open mountain road, lightning inside black clouds, travellers bent against the wind holding cloaks and a lantern. Wide cinematic composition, readable at a glance."
+    },
+    "inc-deadcamp": {
+      "size": "landscape 16:9",
+      "prompt": "An abandoned camp in a clearing: cold fire still smoking, torn tents, a bowl with food, boots without owners set in a perfect circle. Wide cinematic composition, readable at a glance."
+    },
+    "inc-presence": {
+      "size": "landscape 16:9",
+      "prompt": "A supernatural presence at night: pale translucent silhouettes of miners with unlit lamps crossing the road in silence through the fog, frost on the ground, the living travellers holding their breath. Wide cinematic composition, readable at a glance."
+    },
+    "inc-pilgrims": {
+      "size": "landscape 16:9",
+      "prompt": "A group of exhausted pilgrims with a handcart, bells and lanterns resting at a ford, an old monk raising his hand to ask for help, reeds and pale water. Wide cinematic composition, readable at a glance."
+    },
+    "inc-path": {
+      "size": "landscape 16:9",
+      "prompt": "A hidden old pass discovered behind a curtain of ivy and fallen rock: narrow carved steps climbing between two cliffs towards a warm evening light, worn lion statues at the sides. Wide cinematic composition, readable at a glance."
+    },
+    "road-road": {
+      "size": "landscape 16:9",
+      "prompt": "A quiet winding cart road across ochre moors with dry-stone walls, distant chimneys of a mining town on a hill, four small travellers, calm overcast evening. Wide cinematic composition, readable at a glance."
+    },
+    "road-mountain": {
+      "size": "landscape 16:9",
+      "prompt": "A narrow mountain road among cold abandoned chimneys and boilers built in the cliffs, one of them still smoking, snow and slate, four small travellers. Wide cinematic composition, readable at a glance."
+    },
+    "road-water": {
+      "size": "landscape 16:9",
+      "prompt": "A flat ferry crossing a grey-green lake in fog at dawn, a tall silent boatman with a pole, drowned bell towers coming out of the water. Wide cinematic composition, readable at a glance."
+    },
+    "road-forest": {
+      "size": "landscape 16:9",
+      "prompt": "The grey border of a dead forest: the last green trees on one side and ash-coloured trees on the other, a narrow path going in, no birds, pale mist. Wide cinematic composition, readable at a glance."
+    },
+    "chapter-1": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Three roads leaving a walled mining town on a hill: one to mountains with chimneys, one to a lake with a ruined sanctuary, one to a forest; above them a hollow sun with eight rays. Antique dark-fantasy book plate drawn as a fine sepia and black ink engraving with dense cross-hatching and a few touches of faded oxblood wash, printed on warm aged parchment, the drawing dissolving irregularly into the bare parchment near the edges. Original composition, masterful draughtsmanship. No text, no letters, no numbers, no frame."
+    },
+    "chapter-2": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "A huge circular bronze door half open in the rock under a town, with two possible stairs, one with light and one with smoke. Antique dark-fantasy book plate drawn as a fine sepia and black ink engraving with dense cross-hatching and a few touches of faded oxblood wash, printed on warm aged parchment, the drawing dissolving irregularly into the bare parchment near the edges. Original composition, masterful draughtsmanship. No text, no letters, no numbers, no frame."
+    },
+    "chapter-3": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "A withered giant hand made of smoke closing around a small walled town on a hill while three beacons burn on the horizon. Antique dark-fantasy book plate drawn as a fine sepia and black ink engraving with dense cross-hatching and a few touches of faded oxblood wash, printed on warm aged parchment, the drawing dissolving irregularly into the bare parchment near the edges. Original composition, masterful draughtsmanship. No text, no letters, no numbers, no frame."
+    },
+    "chapter-4": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "An endless spiral stairway descending around a chained burning coal towards an empty throne. Antique dark-fantasy book plate drawn as a fine sepia and black ink engraving with dense cross-hatching and a few touches of faded oxblood wash, printed on warm aged parchment, the drawing dissolving irregularly into the bare parchment near the edges. Original composition, masterful draughtsmanship. No text, no letters, no numbers, no frame."
+    },
+    "who-oda": {
+      "size": "portrait 3:4",
+      "prompt": "Oda, a travelling peddler woman of about fifty, wind-burnt face, missing tooth, sly friendly smile, layered patched shawls, dozens of charms and keys hanging. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by a warm lantern from one side, dark smoky background that fades to near black at the edges. Adult, original character."
+    },
+    "who-ferryman": {
+      "size": "portrait 3:4",
+      "prompt": "The ferryman of the drowned, a very tall gaunt old man with wet grey hair, pale eyes that avoid looking straight, oilskin cloak with coins sewn to it, long pole. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by a warm lantern from one side, dark smoky background that fades to near black at the edges. Adult, original character."
+    },
+    "who-mirna": {
+      "size": "portrait 3:4",
+      "prompt": "Mirna, an old bell-ringer woman of an abandoned village, thin, one eye white, ash on her hair and shoulders, rope-scarred hands holding a small bell without a clapper. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by a warm lantern from one side, dark smoky background that fades to near black at the edges. Adult, original character."
+    },
+    "who-tadeo": {
+      "size": "portrait 3:4",
+      "prompt": "Brother Tadeo, weary leader of pilgrims, a bald bearded man in his sixties, rough brown habit, bandaged feet, a wooden hollow sun on his chest, kind and afraid. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by a warm lantern from one side, dark smoky background that fades to near black at the edges. Adult, original character."
+    },
+    "who-garran": {
+      "size": "portrait 3:4",
+      "prompt": "Garran, mistress of the Brasal market, a stern broad-shouldered woman with grey braided hair, leather apron, brass monocle, burn scars on her forearms, arms crossed. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by a warm lantern from one side, dark smoky background that fades to near black at the edges. Adult, original character.",
+      "refs": [
+        "source/market.png"
+      ],
+      "refNote": "the merchant woman behind the counter is this same character; keep her identity, clothes and brass monocle"
+    },
+    "region-brasal": {
+      "size": "landscape 3:2",
+      "style": false,
+      "refs": [
+        "crops/brasal.png"
+      ],
+      "refNote": "it is an enlarged, soft fragment of a painted fantasy map; this is an EDIT of that exact image",
+      "prompt": "Repaint this exact map fragment at much higher detail and sharpness, as if the cartographer had painted this region as its own large plate. It shows a walled medieval mining town on a hill, the graveyard and crypt arch below it and the glowing fissure to the south. KEEP the same camera, framing, scale and composition, and every landmark, road, river, bridge and coastline in exactly the same position and size; do not move, add or remove landmarks. Only add fine detail: individual roof slates, windows, masonry, bark, reeds, foam, rock strata, small carts and fences, richer light, drifting mist. Same painterly gouache and ink style, same muted slate, ochre and moss palette with ember-orange lights. No text, no labels, no icons, no border."
+    },
+    "region-calderas": {
+      "size": "landscape 3:2",
+      "style": false,
+      "refs": [
+        "crops/calderas.png"
+      ],
+      "refNote": "it is an enlarged, soft fragment of a painted fantasy map; this is an EDIT of that exact image",
+      "prompt": "Repaint this exact map fragment at much higher detail and sharpness, as if the cartographer had painted this region as its own large plate. It shows the grey snow-dusted mountain range with the great flooded forges, the mine galleries on the left and the foundry with rivers of molten metal on the right, waterfalls, and the northern part of the town below. KEEP the same camera, framing, scale and composition, and every landmark, road, river, bridge and coastline in exactly the same position and size; do not move, add or remove landmarks. Only add fine detail: individual roof slates, windows, masonry, bark, reeds, foam, rock strata, small carts and fences, richer light, drifting mist. Same painterly gouache and ink style, same muted slate, ochre and moss palette with ember-orange lights. No text, no labels, no icons, no border."
+    },
+    "region-marjal": {
+      "size": "landscape 3:2",
+      "style": false,
+      "refs": [
+        "crops/marjal.png"
+      ],
+      "refNote": "it is an enlarged, soft fragment of a painted fantasy map; this is an EDIT of that exact image",
+      "prompt": "Repaint this exact map fragment at much higher detail and sharpness, as if the cartographer had painted this region as its own large plate. It shows the grey-green lake and drowned marsh with the marble sanctuary island, the domed sunken library at the top right, the arched stone bridge at the left, the pilgrim road of standing stones and the small chapel. KEEP the same camera, framing, scale and composition, and every landmark, road, river, bridge and coastline in exactly the same position and size; do not move, add or remove landmarks. Only add fine detail: individual roof slates, windows, masonry, bark, reeds, foam, rock strata, small carts and fences, richer light, drifting mist. Same painterly gouache and ink style, same muted slate, ochre and moss palette with ember-orange lights. No text, no labels, no icons, no border."
+    },
+    "region-bosque": {
+      "size": "landscape 3:2",
+      "style": false,
+      "refs": [
+        "crops/bosque.png"
+      ],
+      "refNote": "it is an enlarged, soft fragment of a painted fantasy map; this is an EDIT of that exact image",
+      "prompt": "Repaint this exact map fragment at much higher detail and sharpness, as if the cartographer had painted this region as its own large plate. It shows the immense ancient forest with its dead ash-grey heart full of mist, the lonely watchtower on its crag at the top left and the gigantic bridge of living roots over the ravine at the bottom left, the edge of the town at the right. KEEP the same camera, framing, scale and composition, and every landmark, road, river, bridge and coastline in exactly the same position and size; do not move, add or remove landmarks. Only add fine detail: individual roof slates, windows, masonry, bark, reeds, foam, rock strata, small carts and fences, richer light, drifting mist. Same painterly gouache and ink style, same muted slate, ochre and moss palette with ember-orange lights. No text, no labels, no icons, no border."
+    },
+    "who-kael": {
+      "size": "portrait 3:4",
+      "prompt": "Kael, the guardian: dark-haired bearded man of about forty, bare head, battered steel plate, worn crimson cloak with a round iron brooch. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+      "refs": [
+        "crops/who-kael.png"
+      ],
+      "refNote": "it shows this same person in another painting of the book; keep the face, hair, age and clothes"
+    },
+    "who-sylra": {
+      "size": "portrait 3:4",
+      "prompt": "Sylra, the ranger: young red-haired woman with a long braid and freckles, faded green hood, leather armour, fletchings of arrows over the shoulder. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+      "refs": [
+        "crops/who-sylra.png"
+      ],
+      "refNote": "it shows this same person in another painting of the book; keep the face, hair, age and clothes"
+    },
+    "who-eldric": {
+      "size": "portrait 3:4",
+      "prompt": "Eldric, the arcanist: very old man with long white hair and beard, deep-set eyes, dark blue robes with worn gold embroidery, the faint light of a staff beside him. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+      "refs": [
+        "crops/who-eldric.png"
+      ],
+      "refNote": "it shows this same person in another painting of the book; keep the face, hair, age and clothes"
+    },
+    "who-maelis": {
+      "size": "portrait 3:4",
+      "prompt": "Maelis, the priestess: blonde woman of about thirty with a braided crown, ivory and gold robes with a small embroidered sun, bandaged hand. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+      "refs": [
+        "crops/who-maelis.png"
+      ],
+      "refNote": "it shows this same person in another painting of the book; keep the face, hair, age and clothes"
+    }
+  }
+}

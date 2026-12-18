@@ -1,0 +1,135 @@
+{
+  "_doc": "Narrator profiles and processing chains for art/scripts/narration_build.py. docs/NARRACION.md explains each field.",
+  "profiles": {
+    "temp-pablo": {
+      "status": "temporary",
+      "engine": "sapi",
+      "voice": "Microsoft Pablo",
+      "label": "Voz genérica de Windows (TEMPORAL)",
+      "rate": -12,
+      "pitch": -1.5
+    },
+    "owner": {
+      "status": "final",
+      "engine": "chatterbox",
+      "label": "Narrador de la campaña (voz autorizada del propietario)",
+      "reference_env": "AOTH_VOICE_REF",
+      "language": "es",
+      "rate": 0,
+      "pitch": 0
+    },
+    "cbx-default": {
+      "status": "temporary",
+      "engine": "chatterbox",
+      "label": "Voz genérica integrada en Chatterbox (TEMPORAL)",
+      "language": "es",
+      "rate": 0,
+      "pitch": 0
+    }
+  },
+  "variants": {
+    "A": {
+      "name": "Íntima, oscura y contenida",
+      "tempo": 0.94,
+      "pitch": -0.5,
+      "pause": 1.0,
+      "eq": [
+        [
+          110,
+          2.0
+        ],
+        [
+          3200,
+          1.5
+        ],
+        [
+          7500,
+          -2.0
+        ]
+      ],
+      "compress": {
+        "threshold": -22,
+        "ratio": 2.5
+      },
+      "reverb": {
+        "delays": "38|61",
+        "decays": "0.14|0.09"
+      },
+      "saturation": 0,
+      "exaggeration": 0.35,
+      "cfg": 0.5
+    },
+    "B": {
+      "name": "Épica, cinematográfica y solemne",
+      "tempo": 0.9,
+      "pitch": -1.0,
+      "pause": 1.25,
+      "eq": [
+        [
+          90,
+          2.5
+        ],
+        [
+          2800,
+          2.0
+        ],
+        [
+          9000,
+          -1.0
+        ]
+      ],
+      "compress": {
+        "threshold": -24,
+        "ratio": 3.5
+      },
+      "reverb": {
+        "delays": "55|97|143",
+        "decays": "0.24|0.17|0.11"
+      },
+      "saturation": 1,
+      "exaggeration": 0.6,
+      "cfg": 0.4
+    },
+    "C": {
+      "name": "Misteriosa, inquietante y atmosférica",
+      "tempo": 0.92,
+      "pitch": -0.8,
+      "pause": 1.4,
+      "eq": [
+        [
+          160,
+          1.0
+        ],
+        [
+          1200,
+          -2.0
+        ],
+        [
+          4200,
+          2.5
+        ]
+      ],
+      "compress": {
+        "threshold": -23,
+        "ratio": 3.0
+      },
+      "reverb": {
+        "delays": "70|181|263",
+        "decays": "0.22|0.14|0.08"
+      },
+      "saturation": 0,
+      "exaggeration": 0.5,
+      "cfg": 0.35
+    }
+  },
+  "loudness": {
+    "I": -18,
+    "TP": -2,
+    "LRA": 9
+  },
+  "encode": {
+    "codec": "libopus",
+    "bitrate": "64k",
+    "rate": 48000
+  }
+}

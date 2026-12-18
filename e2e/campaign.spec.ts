@@ -38,7 +38,12 @@ test('campaña completa en modo local: tres mazmorras, campamentos y guardado', 
     await page.getByTestId('continue').click();
     await expect(page.getByTestId('camp')).toBeVisible();
     // each hero takes the first upgrade offered, chosen with a real click
-    for (const h of HERO_IDS) await page.getByTestId(`camp-${h}`).locator('.camp-choice').first().click();
+    const sheet=page.getByTestId('actionbar');
+    await sheet.getByTestId('camp-inventory').click();
+    await expect(sheet.getByTestId('inventory')).toBeVisible();
+    await expect(sheet.getByTestId('camp')).toBeVisible();
+    await sheet.getByTestId('camp-inventory').click();
+    for (const h of HERO_IDS) await sheet.getByTestId(`camp-${h}`).locator('.camp-choice').first().click();
     await expect(page.getByTestId('camp')).toBeHidden();
     const s = (await view(page))!;
     expect(s.mapId).toBe(maps[i + 1]);

@@ -2,9 +2,9 @@ import type {
   AttackBreakdown, CampaignState, Cell, CommandResult, GameCommand, GameEvent, GameState, HeroStats, LogEntry, MapObject,
   Phase, StatusEffect, StatusId, Target, Unit,
 } from './types';
-import { ABILITIES, ability as abilityDef, type AbilityDef } from './content/abilities';
+import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, UNIT_DEFS } from './content/units';
-import { BARREL_LOOT, ITEMS } from './content/items';
+import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
 import { GameMap, chebyshev, getMap, givesCover, isWalkable, objectAt } from './map';
 import { computeReach, hasLineOfSight, pathFromReach } from './pathfinding';
 import { attackValue, countSymbols, rollDice } from './dice';
@@ -62,11 +62,14 @@ export function createGame(opts: NewGameOptions): GameState {
       u.equipment = { ...p.equipment };
       u.inventory = [...p.inventory];
       u.maxHp = u.hp = maxHpOf(u);
-    }
+    } else Object.assign(u,startingLoadout(id));
     s.units[id] = u;
     s.stats[id] = { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 };
   });
-  if (opts.campaign) s.campaign = structuredClone(opts.campaign);
+  if (opts.campaign) {
+    s.campaign = structuredClone(opts.campaign);
+    restoreClassGear(s);
+  }
   map.def.enemies.forEach((e, i) => {
     const id = `e${i + 1}_${e.defId}`;
     s.units[id] = makeUnit(id, e.defId, e.x, e.y);
@@ -169,7 +172,10 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
 
 /** Abilities a hero may perfect at a level-up: everything but the heroic one. */
 export function upgradeOptions(hero: Unit): AbilityDef[] {
-  return unitDef(hero).abilities.map((id) => ABILITIES[id]).filter((a) => !a.heroic);
+  const cards = unitDef(hero).abilities.map((id) => ABILITIES[id]).filter((a) => !a.heroic);
+  const weapon = weaponCard(hero.equipment.weapon);
+  if (weapon) cards.push(weapon);
+  return cards;
 }
 
 function chooseUpgrade(ctx: Ctx, playerId: string, heroId: string, abilityId: string): void {
@@ -456,7 +462,7 @@ export function isUnitVisible(s: GameState, map: GameMap, u: Unit): boolean {
 
 /** Throws a RuleError describing why the ability cannot be used now on that target. */
 export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, target: Target): void {
-  if (!unitDef(hero).abilities.includes(a.id)) fail('unknownToHero');
+  if (a.weapon ? hero.equipment.weapon !== a.weapon : !unitDef(hero).abilities.includes(a.id)) fail('unknownToHero');
   if (a.heroic && hero.heroicUsed) fail('heroicUsed');
   if ((hero.cooldowns[a.id] ?? 0) > 0) fail('cooldown', { ability: A(a.id), n: hero.cooldowns[a.id]! });
   if (hero.ap < a.cost) fail('noAp');
@@ -602,6 +608,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
   const cell = target.cell;
   ctx.events.push({
     type: 'abilityCast', unitId: hero.id, abilityId: a.id, style: a.style,
+    center: a.targeting==='area' && cell ? {x:cell.x,y:cell.y} : undefined,
     targetId: tUnit?.id, cells: a.radius !== undefined ? areaCells(map, a.targeting === 'self' ? hero : cell!, a.radius) : cell ? [cell] : undefined,
   });
   if (a.heroic) pushLog(ctx, 'unleashes', { hero: U(hero), ability: A(a.id) }, 'system');
@@ -627,7 +634,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
       heal(ctx, hero, hero, 6);
       addStatus(ctx, hero, 'shielded', 2, 4);
       addStatus(ctx, hero, 'taunting', 2);
-      return;
+      break;
     case 'disengage': {
       const reach = computeReach(s, map, hero, 3);
       walkPath(ctx, hero, pathFromReach(map, reach, cell!)!, 'walk');
@@ -681,7 +688,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
         } else heal(ctx, hero, h, 4 + healBonusOf(hero));
         addStatus(ctx, h, 'blessed', 2);
       }
-      return;
+      break;
     }
   }
 
@@ -693,12 +700,13 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
   if (a.targeting === 'area' || (a.targeting === 'self' && a.dice)) {
     const center = a.targeting === 'self' ? { x: hero.x, y: hero.y } : cell!;
     const cells = areaCells(map, center, a.radius ?? 0);
-    const victims = enemies(s).filter((e) => !e.dead && cells.some((c) => c.x === e.x && c.y === e.y) && isUnitVisible(s, map, e));
+    const victims = enemies(s).filter((e) => !e.dead && cells.some((c) => c.x === e.x && c.y === e.y) && isUnitVisible(s, map, e)
+      && !(a.targeting==='self' && a.los && !hasLineOfSight(s,map,hero,e)));
     for (const v of victims) resolveAttack(ctx, hero, v, a, { ignoreCover: a.special === 'ignoreCover' });
     for (const o of Object.values(s.objects)) {
       if (o.kind === 'barrel' && o.state === 'intact' && cells.some((c) => c.x === o.x && c.y === o.y) && a.targeting === 'area') breakBarrel(ctx, o, hero, true);
     }
-    if (!victims.length) pushLog(ctx, 'missesAll', { ability: A(a.id) }, 'info');
+    if (!victims.length && !(a.heroic && a.targeting==='self')) pushLog(ctx, 'missesAll', { ability: A(a.id) }, 'info');
     return;
   }
   if (a.applies) {
@@ -844,17 +852,26 @@ function doSearch(ctx: Ctx, hero: Unit): void {
   pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
 }
 
+export function canApplyItem(hero: Unit, itemId: string, target: Unit): boolean {
+  const use = ITEMS[itemId]?.use;
+  if (!use || !hero.inventory.includes(itemId) || target.side !== 'hero' || target.dead || chebyshev(hero,target) > 1) return false;
+  return !!((use.heal && (target.downed || target.hp < maxHpOf(target))) ||
+    (use.cleanse && target.statuses.some(st => ['burning','weakened','poisoned'].includes(st.id))));
+}
+
 function doUseItem(ctx: Ctx, hero: Unit, itemId: string, targetId?: string): void {
   const idx = hero.inventory.indexOf(itemId);
   if (idx < 0) fail('noSuchItem');
   const item = ITEMS[itemId];
   if (item.kind !== 'consumable') fail('notConsumable');
   const target = targetId ? ctx.s.units[targetId] : hero;
-  if (!target || target.side !== 'hero') fail('invalidTarget');
+  if (!target || target.side !== 'hero' || target.dead) fail('invalidTarget');
   if (chebyshev(hero, target!) > 1) fail('allyMustBeAdjacent');
+  if (!canApplyItem(hero,itemId,target!)) fail('invalidTarget');
   spendAp(hero);
   hero.inventory.splice(idx, 1);
   ctx.events.push({ type: 'itemUsed', heroId: hero.id, itemId, targetId: target!.id });
+  if (item.use?.cleanse) for (const st of ['poisoned', 'burning', 'weakened'] as StatusId[]) removeStatus(ctx, target!, st);
   if (target!.downed && item.use?.heal) {
     target!.downed = false;
     target!.hp = Math.min(maxHpOf(target!), item.use.heal);
@@ -862,7 +879,6 @@ function doUseItem(ctx: Ctx, hero: Unit, itemId: string, targetId?: string): voi
     pushLog(ctx, 'revivesWith', { hero: U(hero), target: U(target!), item: I(item.id) }, 'info');
     return;
   }
-  if (item.use?.cleanse) for (const st of ['poisoned', 'burning', 'weakened'] as StatusId[]) removeStatus(ctx, target!, st);
   if (item.use?.heal) heal(ctx, hero, target!, item.use.heal);
   pushLog(ctx, target !== hero ? 'usesItemOn' : 'usesItem', { hero: U(hero), item: I(item.id), target: U(target!) }, 'info');
 }
@@ -1023,6 +1039,7 @@ export function runEnemyAndEnvironment(ctx: Ctx): void {
     for (const k of Object.keys(u.cooldowns)) u.cooldowns[k] = Math.max(0, u.cooldowns[k] - 1);
     if (u.side === 'hero') {
       u.activated = false;
+      u.heroicUsed = false;
       u.ap = HEROES[u.defId].ap;
       u.move = 0;
       u.usedThisActivation = [];

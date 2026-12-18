@@ -1,0 +1,65 @@
+.picture { position: absolute; inset: 0; overflow: hidden; }
+.picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.told { position: absolute; display: flex; flex-direction: column; min-height: 0; }
+.text { flex: 0 1 auto; min-height: 0; margin-top: .9em; padding-right: .4em; }
+.text p { animation: written .9s ease-out; }
+:host(.still) .text p { animation: none; }
+@keyframes written { from { opacity: 0; filter: blur(2px); } }
+.line { padding-left: 1.1em; }
+.line b { display: block; margin-left: -1.1em; font: 700 .86em/1.5 var(--serif); color: #8a3218; }
+.way { display: flex; flex-wrap: wrap; gap: .7em 1em; align-items: center; margin-top: 1.1em; padding: .3em; }
+p.way { margin-bottom: 0; }
+.choices { display: flex; flex-direction: column; gap: .85em; align-items: stretch; width: 100%; }
+.choices .ink { text-align: left; }
+.choices small { display: block; font: italic 400 .86em/1.2 var(--book); margin-top: .2em; }
+.gains { list-style: none; margin: .2em 0 .8em; padding: .55em 0 .6em; border-block: 1px solid rgba(122, 31, 20, .4); color: #7a1f14; font-style: italic; line-height: 1.35; }
+.gains li + li { margin-top: .3em; }
+.decided { color: #7a1f14; }
+.four { list-style: none; margin: .8em 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .7em; text-align: center; line-height: 1.25; }
+.four img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 12%; border-radius: 50%; box-shadow: 0 0 0 2px #7a5426, 0 0 0 4px rgba(255, 238, 196, .5), 0 3px 8px rgba(40, 20, 6, .5); }
+.four b { display: block; margin-top: .5em; font: 700 .9em/1.2 var(--serif); color: #42200d; }
+.four span { font-size: .86em; color: #6d4c2a; }
+.four .hurt { color: #8e1b12; font-weight: 700; }
+.lose { width: 100%; margin: 0; color: #8e1b12; }
+.pending { padding: .6em 0; border-block: 1px solid rgba(98, 54, 20, .4); }
+
+/* ---- plate: painting tipped in on the left page, text on the right */
+:host(.lay-plate) .picture { inset: 4.2% 53.2% 4.2% 3%; box-shadow: 0 0 0 1px #4d2c10, 0 0 0 .35em #e9d19b, 0 0 0 calc(.35em + 1px) #8d6a38, 0 .3em .9em rgba(40, 18, 4, .55); }
+:host(.lay-plate) .told { left: 55%; right: 4.6%; top: 6.5%; bottom: 6%; }
+:host(.lay-plate) h2 { font-size: 2.35em; }
+:host(.lay-plate) .told, :host(.lay-dialogue) .told { font-size: 1.14em; }
+.tail { width: 46%; margin: auto auto 0; opacity: .85; flex: 0 1 auto; min-height: 0; object-fit: contain; }
+
+/* ---- panorama: the painting runs across both pages and the text is a loose sheet laid on it */
+:host(.lay-panorama) .told { right: 3.2%; bottom: 6.2%; width: 34.5%; max-height: 80%; padding: 1.7em 2em 1.3em; rotate: -.35deg;
+  background: url(/assets/campaign/page-right.webp) 60% 45% / 190%; box-shadow: 0 0 0 1px rgba(98, 54, 20, .5), 0 1em 2.2em rgba(10, 4, 0, .6);
+  clip-path: polygon(.6% 1.5%, 14% 0, 33% 1.2%, 58% 0, 80% 1%, 99.4% 0, 100% 22%, 99% 47%, 100% 73%, 99.2% 99%, 76% 100%, 49% 98.8%, 27% 100%, 0 98.8%, .9% 70%, 0 44%, 1% 20%); }
+:host(.lay-panorama) h2 { font-size: 1.85em; }
+
+/* ---- encounter: painting over the upper half of both pages, fading into the paper */
+:host(.lay-encounter) .picture { bottom: 37%; -webkit-mask: linear-gradient(#000 76%, transparent 99%); mask: linear-gradient(#000 76%, transparent 99%); }
+:host(.lay-encounter) .picture img { object-position: 50% 45%; }
+:host(.lay-encounter) .told { left: 5%; right: 5%; top: 60.5%; bottom: 4.4%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 9.5%; }
+:host(.lay-encounter) .told > * { grid-column: 1; }
+:host(.lay-encounter) .text { margin-top: .6em; }
+:host(.lay-encounter) .told > .way { grid-column: 2; grid-row: 1 / 4; align-self: center; margin: 0; }
+
+/* ---- dialogue: the face of whoever speaks fills the left page */
+:host(.lay-dialogue) .portrait { padding: 0; overflow: hidden; }
+:host(.lay-dialogue) .portrait .plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; -webkit-mask: linear-gradient(#000 72%, transparent 97%); mask: linear-gradient(#000 72%, transparent 97%); }
+.who { position: absolute; left: 0; right: 0; bottom: 3.4%; margin: 0; text-align: center; font-style: italic; color: #6d4c2a; }
+.who b { display: block; font: 700 1.7em/1.1 var(--serif); color: #42200d; }
+:host(.lay-dialogue) .picture { right: 50%; -webkit-mask: linear-gradient(#000 80%, transparent 99%); mask: linear-gradient(#000 80%, transparent 99%); }
+:host(.lay-dialogue) .told { left: 55%; right: 4.6%; top: 7%; bottom: 6%; }
+
+/* ---- chapter: engraving printed on the paper, great title opposite */
+:host(.lay-chapter) .picture { inset: 2% 51% 2% 1%; mix-blend-mode: multiply; -webkit-mask: radial-gradient(farthest-side, #000 80%, transparent 100%); mask: radial-gradient(farthest-side, #000 80%, transparent 100%); }
+:host(.lay-chapter) .told { left: 56%; right: 6%; top: 16%; bottom: 8%; text-align: center; }
+:host(.lay-chapter) h2 { font-size: 3.5em; }
+:host(.lay-chapter) .kicker { font-size: 1.5em; }
+:host(.lay-chapter) .text { font-size: 1.14em; text-align: left; }
+:host(.lay-chapter) .way { justify-content: center; }
+
+.drift { animation: drift 26s ease-out both; transform-origin: 46% 42%; }
+@keyframes drift { from { transform: scale(1.055); } }
+.provisional { align-self: center; font: italic 400 .8em/1 var(--book); color: #8a3218; letter-spacing: .02em; }

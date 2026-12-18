@@ -1,6 +1,6 @@
 # Misiones — «La Campaña de las Cenizas»
 
-**Estado:** diseño, todavía no implementado. Las reglas están en [REGLAMENTO.md](REGLAMENTO.md). Este documento recoge:
+**Estado:** diseño. La estructura de la campaña (ramas, rutas, campamento y mercado) ya se juega en el [libro de campaña](CAMPANA.md); de los mapas existen tres. Las reglas están en [REGLAMENTO.md](REGLAMENTO.md). Este documento recoge:
 - las misiones de la campaña, con un mapa por celdas para cada tramo;
 - los personajes nuevos (grupos de monstruos, heraldos y PNJ);
 - la dirección de arte por región;

@@ -9,8 +9,9 @@
  *    The renderer rotates root.rotation.y to face targets; art code must not touch root transform.
  */
 import type * as THREE from 'three';
+import type { Family } from './stone';
 
-export type Quality = 'low' | 'medium' | 'high';
+export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
 // ---------------------------------------------------------------- miniatures
 export type MiniatureKind =
@@ -20,7 +21,8 @@ export type MiniatureKind =
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'
-  | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar';
+  | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar'
+  | 'door' | 'chest' | 'lever' | 'potion' | 'heavy' | 'critical' | 'stagger' | 'knockback' | 'phase' | 'entrance';
 
 export interface AnimHandle {
   /** Resolves at the moment of impact / projectile release / spell release. */
@@ -44,6 +46,7 @@ export interface Miniature {
   play(anim: OneShotAnim, speed?: number): AnimHandle;
   /** Heroes: lie on the base unconscious (true) or stand (false). */
   setDowned(downed: boolean): void;
+  setLoadout?(gear: import('./loadout').Loadout): void;
   /** Enemies: snap to final dead pose (fallen, faded) without animation. */
   setDead(): void;
   setSelected(selected: boolean, color?: number): void;
@@ -52,7 +55,7 @@ export interface Miniature {
   dispose(): void;
 }
 
-export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality }) => Miniature;
+export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; version?: 'classic' | 'current' }) => Miniature;
 
 // ---------------------------------------------------------------- props
 export type PropKind =
@@ -94,6 +97,8 @@ export interface PropOptions {
    */
   rotation?: 0 | 1 | 2 | 3;
   quality?: Quality;
+  /** Stone family of the dungeon, so frames and carvings match its masonry. */
+  family?: Family;
 }
 
 export type CreateProp = (kind: PropKind, opts?: PropOptions) => Prop;

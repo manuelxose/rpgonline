@@ -6,6 +6,7 @@ import { t, tc } from '../core/i18n';
 import { CAMPAIGN_MAPS } from '@aoth/game-core';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
+import { MenuSceneComponent } from './menu-scene';
 import { HowToComponent, OptionsComponent } from './panels';
 
 type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
@@ -13,9 +14,10 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
 @Component({
   selector: 'aoth-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MenuSceneComponent],
   template: `
   <div class="menu-screen">
+    @if (!settings.value().reducedMotion) { <aoth-menu-scene /> }
     <div class="menu-col">
       <div class="brand">
         <div class="brand-mark"><aoth-icon name="flag" [size]="28" /></div>
@@ -25,6 +27,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
       <nav class="menu-list" [attr.aria-label]="t('mainMenu')">
         <button class="menu-btn primary" data-testid="new-game" (click)="newGame()">{{ t('newGame') }}<small>{{ t('newGameHint') }}</small></button>
         <button class="menu-btn" data-testid="pick-map" (click)="open('atlas')">{{ t('pickMap') }}</button>
+        <button class="menu-btn" data-testid="campaign-book" (click)="go.emit('book')">{{ t('campaignBook') }}<small>{{ t('campaignBookHint') }}</small></button>
         <button class="menu-btn" data-testid="new-campaign"  (click)="newGame(true)">{{ t('newCampaign') }}<small>{{ t('newCampaignHint') }}</small></button>
         <button class="menu-btn" data-testid="create-room" (click)="open('create')">{{ t('createRoom') }}<small>{{ t('createRoomHint') }}</small></button>
         <button class="menu-btn" data-testid="join-room" (click)="open('join')">{{ t('joinRoom') }}<small>{{ t('joinRoomHint') }}</small></button>
@@ -76,7 +79,7 @@ export class MenuComponent {
   readonly session = inject(SessionService);
   readonly maps = CAMPAIGN_MAPS;
   readonly tc = tc;
-  private settings = inject(SettingsService);
+  readonly settings = inject(SettingsService);
   private audio = inject(AudioService);
   readonly t = t;
   readonly sub = signal<Sub>('none');
@@ -84,11 +87,11 @@ export class MenuComponent {
   readonly code = signal('');
   readonly busy = signal(false);
   readonly inviteCode = input<string | null>(null);
-  readonly go = output<'game' | 'lobby' | 'editor'>();
+  readonly go = output<'game' | 'lobby' | 'editor' | 'book'>();
   readonly dev = DEV;
 
   constructor() {
-
+    this.audio.setMusic('title');
     queueMicrotask(() => { const c = this.inviteCode(); if (c) { this.code.set(c); this.sub.set('join'); } });
   }
 

@@ -40,6 +40,15 @@ import { IconComponent } from './icon';
       <label class="row check"><input type="checkbox" [checked]="s.value().showGrid" (change)="s.patch({ showGrid: $any($event.target).checked })" /> <span>{{ t('showGrid') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().cutawayWalls" (change)="s.patch({ cutawayWalls: $any($event.target).checked })" /> <span>{{ t('cutawayWalls') }}</span></label>
     </section>
+    <details>
+      <summary>{{t('advanced')}}</summary>
+      <label class="row">{{t('renderScale')}} · {{pct(s.value().renderScale)}}
+        <input type="range" min="0.6" max="1.25" step="0.05" [value]="s.value().renderScale" (change)="s.patch({renderScale:+$any($event.target).value})"/>
+      </label>
+      @for(option of graphics; track option) {
+        <label class="row check"><input type="checkbox" [checked]="s.value()[option]" (change)="toggle(option)"/>{{t(option)}}</label>
+      }
+    </details>
     <p class="hint">{{ t('qualityHint') }}</p>
   </div>`,
 })
@@ -50,7 +59,9 @@ export class OptionsComponent {
   readonly t = t;
   readonly langs = [{ v: 'es' as const, l: 'Español' }, { v: 'en' as const, l: 'English' }];
   get channels() { return (['music', 'effects', 'ambience'] as const).map((key) => ({ key, label: t(key) })); }
-  get qualities(): { v: Quality; l: string }[] { return [{ v: 'low', l: t('qLow') }, { v: 'medium', l: t('qMedium') }, { v: 'high', l: t('qHigh') }]; }
+  readonly graphics=['shadows','antialias','ambientOcclusion','bloom','detailedTextures','particles','dynamicLighting','smoothAnimation','cinematicCamera'] as const;
+  toggle(option:typeof this.graphics[number]) {this.s.patch({[option]:!this.s.s[option]});}
+  get qualities(): { v: Quality; l: string }[] { return [{ v: 'low', l: t('qLow') }, { v: 'medium', l: t('qMedium') }, { v: 'high', l: t('qHigh') }, {v:'ultra',l:'Ultra'}]; }
   get speeds(): { v: DiceSpeed; l: string }[] { return [{ v: 'normal', l: t('diceNormal') }, { v: 'fast', l: t('diceFast') }, { v: 'skip', l: t('diceSkip') }]; }
   pct(v: number) { return `${Math.round(v * 100)}%`; }
   setVol(k: 'music' | 'effects' | 'ambience', e: Event) {

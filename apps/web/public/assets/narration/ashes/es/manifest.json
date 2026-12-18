@@ -1,0 +1,80 @@
+{
+ "book": "ashes",
+ "lang": "es",
+ "cues": {
+  "prologue": {
+   "id": "prologue",
+   "lang": "es",
+   "hash": "5a30d613",
+   "profile": "cbx-default",
+   "status": "temporary",
+   "version": 3,
+   "src": "prologue.cbx-default.v3.ogg",
+   "duration": 24.677,
+   "beats": [
+    [
+     0.4,
+     8.395
+    ],
+    [
+     10.069,
+     17.734
+    ],
+    [
+     19.408,
+     23.214
+    ]
+   ],
+   "direction": {
+    "kind": "campaign-intro",
+    "mood": "ominous",
+    "rate": 0.92,
+    "pause": 1100,
+    "trigger": "enter",
+    "music": "prologue"
+   },
+   "engine": "chatterbox",
+   "variant": "C",
+   "key": "9d0dee7bd4e3",
+   "heard": 0.863,
+   "generatedAt": "2026-12-17T20:25:42+00:00"
+  },
+  "prologue_bells": {
+   "id": "prologue_bells",
+   "lang": "es",
+   "hash": "93c8f724",
+   "profile": "cbx-default",
+   "status": "temporary",
+   "version": 3,
+   "src": "prologue_bells.cbx-default.v3.ogg",
+   "duration": 19.535,
+   "beats": [
+    [
+     0.4,
+     3.541
+    ],
+    [
+     5.063,
+     11.405
+    ],
+    [
+     12.927,
+     18.072
+    ]
+   ],
+   "direction": {
+    "kind": "campaign-intro",
+    "mood": "ominous",
+    "rate": 0.92,
+    "pause": 1000,
+    "trigger": "enter",
+    "music": "prologue"
+   },
+   "engine": "chatterbox",
+   "variant": "C",
+   "key": "106bdbc67254",
+   "heard": 0.938,
+   "generatedAt": "2026-12-17T20:30:53+00:00"
+  }
+ }
+}

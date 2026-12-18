@@ -203,7 +203,9 @@ export function mistTexture(): THREE.Texture {
       const n = fbm(x / S * 3, y / S * 3, 3, 55, 5);
       const i = (y * S + x) * 4;
       img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-      img.data[i + 3] = Math.max(0, n - 0.35) * 255 * 1.4;
+      // radial falloff: sheets are quads, so the noise must die out before the edges or the squares show
+      const d2 = ((x - S / 2) ** 2 + (y - S / 2) ** 2) / (S / 2) ** 2;
+      img.data[i + 3] = Math.max(0, n - 0.35) * 255 * 1.4 * Math.max(0, 1 - d2) ** 1.5;
     }
     g.putImageData(img, 0, 0);
     return toTexture(c, true, true);
@@ -293,6 +295,46 @@ export function glyphTexture(): THREE.Texture {
     g.moveTo(0, -38); g.lineTo(0, 38);
     g.moveTo(-26, -14); g.lineTo(0, 8); g.lineTo(26, -14);
     g.moveTo(-20, 26); g.lineTo(20, 26);
+    g.stroke();
+    return toTexture(c);
+  });
+}
+
+/** Warding circle for rune floors: double ring, a band of runes and a sigil at the centre. */
+export function wardTexture(): THREE.Texture {
+  return cached('ward', () => {
+    const [c, g] = canvas(256);
+    g.translate(128, 128);
+    g.strokeStyle = '#fff';
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.lineWidth = 5;
+    for (const r of [118, 92]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(0, 0, 60, 0, Math.PI * 2); g.stroke();
+    // twelve runes in the band, each built from a seeded set of strokes
+    let s = 7;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.lineWidth = 4;
+    for (let i = 0; i < 12; i++) {
+      g.save();
+      g.rotate((i / 12) * Math.PI * 2);
+      g.translate(0, -105);
+      g.beginPath();
+      g.moveTo(0, -9); g.lineTo(0, 9);
+      const k = Math.floor(rnd() * 4);
+      if (k === 0) { g.moveTo(0, -9); g.lineTo(7, -2); }
+      if (k === 1) { g.moveTo(-6, -4); g.lineTo(6, 4); }
+      if (k === 2) { g.moveTo(0, 0); g.lineTo(-7, -7); g.moveTo(0, 0); g.lineTo(7, -7); }
+      if (k === 3) { g.moveTo(-6, 9); g.lineTo(6, 9); g.moveTo(0, -9); g.lineTo(6, -3); }
+      g.stroke();
+      g.restore();
+    }
+    // sigil: a downward triangle crossed by the vertical stroke
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(-42, -26); g.lineTo(42, -26); g.lineTo(0, 46); g.closePath();
+    g.moveTo(0, -52); g.lineTo(0, 52);
     g.stroke();
     return toTexture(c);
   });

@@ -3,7 +3,7 @@ import { Subject } from 'rxjs';
 import { Client, type Room } from '@colyseus/sdk';
 import {
   advanceCampaign, applyCommand, autoplay, canAdvanceCampaign, createGame, isCampaignComplete, redactEvents, redactState,
-  retryDungeon, startCampaign, DRAFT_MAP_ID, HERO_IDS, ROOM_NAME, DEFAULT_SERVER_PORT,
+  retryDungeon, startCampaign, restoreClassGear, DRAFT_MAP_ID, HERO_IDS, ROOM_NAME, DEFAULT_SERVER_PORT,
   type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type UpdateMessage, type WelcomeMessage,
 } from '@aoth/game-core';
 import { t, tm } from './i18n';
@@ -15,6 +15,7 @@ export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 
 const SAVE_KEY = 'aoth.localSave.v1';
 const RECONNECT_KEY = 'aoth.reconnect.v1';
 const LOCAL_PLAYER = 'local';
+export const LOCAL_OWNERS: Record<string, string> = Object.fromEntries(HERO_IDS.map((h) => [h, LOCAL_PLAYER]));
 
 /**
  * One entry point for both play modes. Local mode runs the same game-core simulation in the
@@ -35,7 +36,14 @@ export class SessionService {
   readonly debugAllowed = computed(() => DEV && (this.mode() === 'local' || !!this.lobby()?.debug));
   readonly isHost = computed(() => this.mode() === 'local' || this.lobby()?.hostId === this.you());
 
+  /** Local game that has just ended, with its full (unredacted) state. Emitted once, when it ends, not when the player leaves. */
+  readonly finished$ = new Subject<GameState>();
+  /** Seed of the local game on the table. Identifies a campaign-book mission across reloads. */
+  readonly localSeed = signal<number | null>(null);
+
   private localState: GameState | null = null;
+  /** Where the game on the table is saved. The campaign book keeps its dungeon apart, so neither game overwrites the other. */
+  private slot = SAVE_KEY;
   private room: Room | null = null;
   private seq = 0;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
@@ -72,17 +80,28 @@ export class SessionService {
     this.lobby.set(null);
     this.latest.set(null);
     this.localState = null;
+    this.localSeed.set(null);
     this.status.set('idle');
   }
 
   // ------------------------------------------------------------------ local mode
   startLocal(campaign = false, seed = newSeed(), mapId?: string) {
-    const owners = Object.fromEntries(HERO_IDS.map((h) => [h, LOCAL_PLAYER]));
+    this.playLocal(campaign ? startCampaign({ seed, owners: LOCAL_OWNERS }) : createGame({ seed, owners: LOCAL_OWNERS, mapId }));
+  }
+
+  /** Puts a prepared game on the table (campaign-book missions bring their own party). */
+  playLocal(state: GameState, slot = SAVE_KEY) {
+    this.slot = slot;
     this.mode.set('local');
     this.you.set(LOCAL_PLAYER);
     this.lobby.set(null);
-    this.localState = campaign ? startCampaign({ seed, owners }) : createGame({ seed, owners, mapId });
+    this.localState = state;
     this.emitLocal([], undefined);
+  }
+
+  /** Seed of the local game saved in a slot, if any. */
+  savedSeed(slot: string): number | null {
+    try { return (JSON.parse(localStorage.getItem(slot) ?? 'null') as GameState | null)?.seed ?? null; } catch { return null; }
   }
 
   /** Campaign: after a victory, on to the next dungeon (online the host asks the server). */
@@ -103,17 +122,19 @@ export class SessionService {
     this.emitLocal([], undefined);
   }
 
-  continueLocal(): boolean {
+  continueLocal(slot = SAVE_KEY): boolean {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(slot);
       if (!raw) return false;
+      this.slot = slot;
       this.localState = JSON.parse(raw) as GameState;
+      restoreClassGear(this.localState);
       this.mode.set('local');
       this.you.set(LOCAL_PLAYER);
       this.emitLocal([], undefined);
       return true;
     } catch {
-      localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(slot);
       return false;
     }
   }
@@ -137,14 +158,17 @@ export class SessionService {
     const s = this.localState!;
     const snapshot = redactState(s, { debug: DEV });
     const prev = before ? redactState(before) : snapshot;
+    this.localSeed.set(s.seed);
     try {
       // a campaign keeps its save between dungeons and after a defeat (it can be retried); it ends when completed
       const finished = s.campaign ? isCampaignComplete(s) : s.phase === 'victory' || s.phase === 'defeat';
       if (s.mapId === DRAFT_MAP_ID) { /* editor drafts are not saved: the real save stays */ }
-      else if (finished) localStorage.removeItem(SAVE_KEY);
-      else localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+      else if (finished) localStorage.removeItem(this.slot);
+      else localStorage.setItem(this.slot, JSON.stringify(s));
     } catch { /* storage full: play continues without save */ }
     const msg: UpdateMessage = { revision: s.revision, events: redactEvents(events, snapshot, prev), snapshot, cmdId, by: LOCAL_PLAYER };
+    const over = (g: GameState) => g.phase === 'victory' || g.phase === 'defeat';
+    if (over(s) && before && !over(before)) this.finished$.next(s);
     this.latest.set(snapshot);
     this.updates$.next(msg);
   }

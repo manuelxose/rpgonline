@@ -1,4 +1,7 @@
-<div class="game-screen" [class.enemy-phase]="phase() === 'enemies'">
+<div class="game-screen" [class.enemy-phase]="phase() === 'enemies'" [class.inspecting]="inspecting()">
+  @if(inspecting(); as id) {
+    <button class="btn close-inspect" data-testid="return-board" (click)="inspect()">{{unitName(id)}} · {{t('returnBoard')}} <kbd>Esc</kbd></button>
+  }
   <div #boardHost class="board-host" data-testid="board" tabindex="0" role="application" [attr.aria-label]="t('boardLabel')"
     (keydown)="onBoardKey($event)" (blur)="kbCursor.set(false)"></div>
   <p class="sr-only" aria-live="polite" data-testid="cursor-desc">{{ kbCursor() ? cursorText() : '' }}</p>
@@ -46,8 +49,8 @@
   <aside class="party" [attr.aria-label]="t('party')">
     @for (h of heroIds; track h) {
       @if (unit(h); as u) {
-        <button class="hero-slot" [class.mine]="mine().includes(h)" [class.active]="view()?.activeHeroId === h" [class.sel]="selected()?.id === h"
-          [class.done]="u.activated" [class.down]="u.downed" (click)="selectHero(h)" [attr.data-testid]="'party-' + h">
+        <button class="hero-slot" [attr.data-hero]="h" [title]="name(u) + ' · ' + u.hp + '/' + u.maxHp" [class.mine]="mine().includes(h)" [class.active]="view()?.activeHeroId === h" [class.sel]="selected()?.id === h"
+          [class.done]="u.activated" [class.down]="u.downed" [class.recipient]="recipients().has(u.id)" (click)="selectHero(h)" [attr.data-testid]="'party-' + h">
           <div class="pt">@if (portraits.images()[h]; as src) { <img [src]="src" alt="" /> }</div>
           <div class="hs-body">
             <div class="hs-name">{{ name(u) }} @if (owners()[h]) { <small>{{ owners()[h] }}</small> }</div>
@@ -131,28 +134,225 @@
     <canvas #tray [attr.aria-label]="t('diceTray')"></canvas>
   </div>
 
-  <!-- action bar -->
-  <div class="actionbar" data-testid="actionbar">
+  @if (held(); as piece) {
+    <div class="held-piece" [class.coin]="!piece.art" [style.left.px]="piece.x" [style.top.px]="piece.y">
+      @if (piece.art) { <img [src]="'assets/illustrations/'+piece.id+'.webp'" alt="" /> }
+      @else { <aoth-icon [name]="piece.icon" [size]="30" /> }
+      <strong>{{ piece.label }}</strong>
+    </div>
+  }
+  <div class="actionbar" data-testid="actionbar" [class.playing]="held()" [class.unleashing]="finale()" [class.still]="settings.s.reducedMotion"
+       [class.unfolded]="inventoryOpen()" [class.sorting]="draggingGear()" [class.pulling]="roll()!==null"
+       [style.--herald]="tableHero() ? def(tableHero()!).color : null" (pointerdown)="startDrag($event)"
+       (pointermove)="drag($event)" (pointerup)="stopDrag($event)" (pointercancel)="stopDrag($event)" (window:blur)="stopDrag()">
     @if (over()) {
-    } @else if (phase() !== 'heroes' || busy()) {
+    } @else if (!finale() && !inventoryOpen() && phase()!=='camp' && (phase() !== 'heroes' || busy())) {
       <div class="ab-wait">{{ phase() === 'heroes' ? t('resolving') : phase() === 'camp' ? t('campWait') : t('enemyTurn') }}</div>
-    } @else if (selected(); as u) {
-      <div class="ab-hero">
-        <div class="pt">@if (portraits.images()[u.id]; as src) { <img [src]="src" alt="" /> }</div>
-        <div>
-          <div class="ab-name">{{ name(u) }}</div>
-          <div class="ab-res">@for (p of apPips(u); track $index) { <span class="pip" [class.on]="p"></span> } <span>{{ u.ap }} {{ t('ap') }}</span> · <span>{{ u.move }} {{ t('mv') }}</span></div>
+    } @else if (tableHero(); as u) {
+      @if (!finale() && panel()==='none') {
+        <button type="button" class="spindle" [attr.data-testid]="phase()==='camp'?'camp-inventory':'act-inventory'"
+          aria-controls="hero-pack" [attr.aria-expanded]="inventoryOpen()" [attr.aria-label]="t('inventory')"
+          [title]="inventoryOpen() ? t('close')+' · Esc' : t('inventoryHint')" [disabled]="!canManage()"
+          (pointerdown)="beginPull($event,sheet)" (pointermove)="movePull($event)"
+          (pointerup)="endPull($event)" (pointercancel)="endPull($event)" (lostpointercapture)="endPull($event)"
+          (window:blur)="endPull()" (click)="clickRoll($event)">
+          <span class="roller"></span>
+          <span class="pull-seal"><aoth-icon name="bag" [size]="17"/><i></i></span>
+        </button>
+        <div class="roll-track" [style.grid-template-rows]="roll()===null ? null : roll()+'fr'"
+          [attr.inert]="inventoryOpen() && roll()===null ? null : ''">
+        <div class="roll-window">
+        <section #sheet class="fold" id="hero-pack" data-testid="inventory" [attr.aria-label]="t('inventory')">
+          <header>
+            <h2>{{t('inventory')}} · {{name(u)}}</h2>
+            <nav [attr.aria-label]="t('inventory')">
+              @for (id of mine(); track id) {
+                <button [attr.aria-pressed]="id===u.id" (click)="browseHero(id)">
+                  @if (portraits.images()[id]; as src) {<img [src]="src" alt="" draggable="false"/>}
+                  {{name(unit(id)!)}}
+                </button>
+              }
+            </nav>
+            <span class="pack-stats">{{t('hp')}} {{u.hp}}/{{maxHp(u)}} · {{t('def')}} {{defDice(u)}}</span>
+          </header>
+          <div class="spread">
+            <section class="worn">
+              <h3>{{t('equipment')}}</h3>
+              <div class="cards">
+                @for (sl of slots; track sl) {
+                  <div class="socket" [attr.data-slot]="sl" [class.accepts]="gearSlot()===sl">
+                    @if (item(u.equipment[sl]); as it) {
+                      <article class="object-card" [attr.data-rarity]="it.rarity">
+                        <button class="face" [attr.data-piece]="itemAction(it.id)?.id ?? it.id" [attr.data-gear]="it.id"
+                          [title]="tc('item.desc:'+it.id)" [disabled]="!canManage()"
+                          (click)="itemAction(it.id) ? playItem(it.id) : changeGear(it.id,true)">
+                          <img [src]="'assets/illustrations/'+itemArt(it.id)+'.webp'" alt="" draggable="false"/>
+                          <small>{{slotName(sl)}}</small>
+                          <b>{{tc('item:'+it.id)}}</b>
+                        </button>
+                        <p>{{tc('item.desc:'+it.id)}}</p>
+                        <footer>
+                          @if (itemAction(it.id); as attack) {
+                            <button [disabled]="!canPlayItem()" (click)="playItem(it.id)" [title]="tc('ability.desc:'+attack.id)">{{t('playCard')}} · {{abilityRange(u,attack)}}</button>
+                          }
+                          <button [disabled]="!canManage()" (click)="changeGear(it.id,true)">{{t('unequip')}}</button>
+                        </footer>
+                      </article>
+                    } @else {
+                      <div class="slot-print">
+                        <aoth-icon [name]="sl==='weapon' ? 'sword' : sl==='offhand' ? 'shield' : 'arcane'" [size]="36"/>
+                        <b>{{slotName(sl)}}</b><small>{{t('empty')}}</small>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+            <section class="pack" data-pack [class.accepts]="draggingGear() && !gearSlot()">
+              <h3>{{t('backpack')}} · {{u.inventory.length}}</h3>
+              <div class="cards">
+                @for (card of pack(); track card.id) {
+                  <article class="object-card" [attr.data-rarity]="card.item.rarity">
+                    <button class="face" [attr.data-piece]="card.id" [attr.data-gear]="card.item.slot ? card.id : null"
+                      [disabled]="card.item.slot ? !canManage() : !canPlayItem()" [attr.data-testid]="'gear-'+card.id"
+                      (click)="card.item.slot ? changeGear(card.id,false) : playItem(card.id)">
+                      <img [src]="'assets/illustrations/'+itemArt(card.id)+'.webp'" alt="" draggable="false"/>
+                      <small>{{t(card.item.rarity)}} @if (card.count>1) { ×{{card.count}} }</small>
+                      <b>{{tc('item:'+card.id)}}</b>
+                    </button>
+                    <p>{{tc('item.desc:'+card.id)}}</p>
+                    @if (card.item.slot; as slot) {
+                      <div class="changes" [title]="t('gearChange')">
+                        @for (delta of compareGear(u,card.id); track delta.stat) {
+                          <span [class.loss]="delta.delta<0">{{ t(delta.stat==='maxHp' ? 'gearHealth' : delta.stat) }} {{delta.delta>0?'+':''}}{{delta.delta}}</span>
+                        } @empty {<span>{{t('equalGear')}}</span>}
+                      </div>
+                      <footer><button [disabled]="!canManage()" (click)="changeGear(card.id,false)">{{u.equipment[slot] ? t('swapGear') : t('equip')}}</button></footer>
+                    } @else {
+                      <footer><button [disabled]="!canPlayItem()" (click)="playItem(card.id)">{{t('playCard')}} · 1 {{t('ap')}}</button></footer>
+                    }
+                  </article>
+                } @empty {
+                  <div class="empty-stack"><aoth-icon name="bag" [size]="36"/><b>{{t('empty')}}</b></div>
+                }
+              </div>
+            </section>
+          </div>
+          <small class="fold-tip">{{t('foldTip')}}</small>
+        </section>
         </div>
-      </div>
-      @if (blockingHero(); as bh) {
+        </div>
+      }
+      <article class="folio" [attr.inert]="finale() || panel()!=='none' ? '' : null" [attr.aria-label]="name(u)" [attr.data-hero]="u.id">
+        <button class="painting" data-testid="inspect-hero" [title]="t('inspectModel')+' · V'" (click)="inspect(u)">
+          @if (portraits.images()[u.id]; as src) { <img [src]="src" [alt]="name(u)" /> }
+          <aoth-icon name="eye" [size]="18" />
+        </button>
+        <div class="seals">
+          <span class="coin ruby" [title]="t('sheetHealth')"><aoth-icon name="heart"/><b>{{u.hp}}</b><small>/{{u.maxHp}}</small></span>
+          <button class="coin jade" data-piece="move" (click)="mode.set({kind:'move'})" [title]="t('moveHint')" data-testid="act-move"><aoth-icon name="move"/><b>{{availableMove(u)}}</b></button>
+          <button class="coin steel" (click)="defend()" [disabled]="!selectedCanAct() || !u.ap" [title]="t('defendHint')" [attr.aria-label]="t('defend')"><aoth-icon name="shield"/><b>{{defDice(u)}}</b></button>
+        </div>
+        <div class="vellum">
+          <h2>{{name(u)}}</h2>
+          <div class="calling">{{tc('unit.title:' + u.defId)}}</div>
+          <div class="resources">
+            <div class="pool" [title]="t('staminaHint')">
+              <strong>{{t('stamina')}} · {{u.ap}} {{t('ap')}}</strong>
+              @for (p of apPips(u); track $index) {
+                <button class="coin amber" data-piece="stamina" [disabled]="!p || !selectedCanAct()" [attr.aria-label]="t('stamina')+' '+($index+1)" (click)="mode.set({kind:'move'})"><aoth-icon name="hourglass" [size]="20"/></button>
+              }
+            </div>
+            <div class="pool" [title]="t('reviveHint')">
+              <strong>{{t('reviveToken')}}</strong>
+              <button class="coin ruby" data-piece="revive" [disabled]="!canPlayItem()" (click)="armToken('revive')" [attr.aria-label]="t('reviveHint')"><aoth-icon name="heal" [size]="18"/>+4</button>
+            </div>
+          </div>
+          <div class="pouch">
+            @if (phase()==='camp') {
+              <strong>{{t('hp')}} {{levelHp(u.id)}}</strong>
+            } @else {
+              <button (click)="search()" [disabled]="!selectedCanAct() || !u.ap || !!blockingHero()" [title]="t('searchHint')"><aoth-icon name="search" [size]="15"/>{{t('search')}}</button>
+            }
+          </div>
+        </div>
+        <div class="carried" [attr.aria-label]="t('equipment')">
+          @for (sl of slots; track sl) {
+            @if (item(u.equipment[sl]); as it) {
+              <button [attr.data-testid]="'worn-'+it.id" [attr.data-piece]="itemAction(it.id)?.id ?? null"
+                [attr.aria-label]="tc('item:'+it.id)" [title]="tc('item:'+it.id)+' · '+tc('item.desc:'+it.id)"
+                (click)="itemAction(it.id) && canPlayItem() ? playItem(it.id) : toggleInventory()">
+                <img [src]="'assets/illustrations/'+itemArt(it.id)+'.webp'" alt="" draggable="false"/>
+                <aoth-icon [name]="itemIcon(it.id)" [size]="12"/>
+              </button>
+            }
+          }
+        </div>
+        <div class="potions">
+          @for(card of consumables(); track card.id) {
+            <button [attr.data-piece]="card.id" [disabled]="!canPlayItem()" (click)="playItem(card.id)" [title]="tc('item.desc:'+card.id)"><img draggable="false" [src]="'assets/illustrations/'+card.id+'.webp'" [alt]="tc('item:'+card.id)"/>@if (card.count > 1) {<b>×{{card.count}}</b>}</button>
+          }
+        </div>
+        @if (shield()) {
+          <div class="coin ward" [title]="statusName('shielded')+' · '+statusDesc('shielded')">
+            <aoth-icon name="shield" [size]="17"/>+{{shield()}}
+          </div>
+        }
+      </article>
+      @if (finale(); as cast) {
+        <div class="finishing" role="status" data-testid="finale" [attr.data-cast]="cast.abilityId">
+          <div class="sunburst"></div>
+          <img [src]="'assets/illustrations/'+cast.abilityId+'.webp'" alt=""/>
+          <div><small>{{t('heroic')}}</small><h2>{{abilityName(cast.abilityId)}}</h2></div>
+        </div>
+      } @else if (phase()==='camp') {
+        <section class="camp-hand" data-testid="camp" [attr.aria-label]="t('phaseCamp')">
+          <header>
+            <strong>{{t('phaseCamp')}} · {{campaignStep()}}</strong>
+            <nav>
+              @for (p of campPending(); track p.id) {
+                <button [disabled]="!p.mine" [attr.aria-pressed]="p.id===u.id" (click)="browseHero(p.id)"
+                  [title]="p.mine ? name(unit(p.id)!) : t('waitingFor',{name:p.owner || t('anotherPlayer')})">
+                  {{name(unit(p.id)!)}}
+                </button>
+              }
+            </nav>
+          </header>
+          @if (campaign()?.pending?.includes(u.id)) {
+            <div class="camp-choices" [attr.data-testid]="'camp-'+u.id">
+              @for (c of upgradeChoices(u.id); track c.a.id) {
+                <button class="camp-choice" [disabled]="busy()" (click)="chooseUpgrade(u.id,c.a.id)"
+                  [attr.data-testid]="'upgrade-'+u.id+'-'+c.a.id" [title]="tc('ability.desc:'+c.a.id)">
+                  <img [src]="'assets/illustrations/'+(c.a.weapon ?? c.a.id)+'.webp'" alt=""/>
+                  <b>{{abilityName(c.a.id)}}</b><small>{{c.effect}}</small>
+                  @if (c.times) {<i>+{{c.times}}</i>}
+                </button>
+              }
+            </div>
+          } @else {
+            <p>{{t('campWait')}}</p>
+          }
+        </section>
+      } @else if (panel()==='confirmEnd' || panel()==='confirmRound') {
+        <div class="turn-slip" role="group">
+          <strong>{{panel()==='confirmEnd' ? t('confirmEndActivation',{name:name(u),ap:u.ap}) : t('confirmRound')}}</strong>
+          <button (click)="cancel()"><aoth-icon name="close" [size]="20"/>{{t('cancel')}}</button>
+          <button [attr.data-testid]="panel()==='confirmEnd' ? 'confirm-end' : 'confirm-round'"
+            (click)="panel()==='confirmEnd' ? endActivation(true) : endRound(true)"><aoth-icon name="hourglass" [size]="20"/>{{t('confirm')}}</button>
+        </div>
+      } @else if (blockingHero(); as bh) {
         <div class="ab-wait">{{ t('finishFirst', { name: name(bh) }) }}</div>
       } @else {
-        <div class="ab-buttons">
-          <button class="act" [class.on]="mode().kind === 'move'" (click)="mode.set({ kind: 'move' })" [title]="t('moveHint')" data-testid="act-move"><aoth-icon name="move" /><span>{{ t('move') }}</span></button>
+        <div class="hand" [class.crowded]="abilities().length > 5" [attr.aria-label]="t('hand')">
           @for (row of abilities(); track row.a.id) {
             <button class="act" [class.on]="isMode(row.a.id)" [class.heroic]="row.a.heroic" [class.off]="!!row.reason" [attr.data-testid]="'ab-' + row.a.id"
-              (click)="pickAbility(row.a.id)" (mouseenter)="hoverAbility.set(row.a.id)" (mouseleave)="hoverAbility.set(null)" [attr.aria-label]="abilityName(row.a.id)">
-              <aoth-icon [name]="row.icon" /><span>{{ abilityName(row.a.id) }}</span><kbd>{{ row.key }}</kbd>
+              [attr.data-piece]="row.a.id" (click)="pickAbility(row.a.id)" (mouseenter)="hoverAbility.set(row.a.id)" (mouseleave)="hoverAbility.set(null)" [attr.aria-label]="abilityName(row.a.id)">
+              <img draggable="false" [src]="'assets/illustrations/'+(row.a.weapon ?? row.a.id)+'.webp'" alt="" />
+              @if (row.a.heroic) {<span class="tag" [class.spent]="u.heroicUsed" [title]="t('heroic')">{{u.heroicUsed ? t('spent') : t('finale')}} · {{u.heroicUsed ? '0' : '1'}}/1</span>}
+              @if (row.rank) {<span class="rank">+{{row.rank}}</span>}
+              <span class="card-name">{{ abilityName(row.a.id) }}</span>
+              <b class="price">{{row.a.cost}}</b><kbd>{{ row.key }}</kbd>
+              <span class="sigil"><aoth-icon [name]="row.icon" [size]="15"/></span>
               @if (row.cd > 0) { <em class="cd">{{ row.cd }}</em> }
               <div class="tip" role="tooltip">
                 <b>{{ abilityName(row.a.id) }}</b>@if (row.a.heroic) { <i class="gold"> · {{ t('heroic') }}</i> }
@@ -163,11 +363,10 @@
               </div>
             </button>
           }
-          <button class="act" (click)="defend()" [class.off]="!selectedCanAct() || u.ap < 1" [title]="t('defendHint')"><aoth-icon name="shield" /><span>{{ t('defend') }}</span></button>
-          <button class="act" (click)="search()" [class.off]="!selectedCanAct() || u.ap < 1" [title]="t('searchHint')"><aoth-icon name="search" /><span>{{ t('search') }}</span></button>
-          <button class="act" (click)="panel.set('inventory')" [title]="t('inventoryHint')" data-testid="act-inventory"><aoth-icon name="bag" /><span>{{ t('inventory') }}</span></button>
+          <small class="play-hint">{{mode().kind==='move' ? t('dragTip') : t('targetHint')}}</small>
         </div>
         <div class="ab-end">
+          <button class="btn" (click)="defend()" [disabled]="!selectedCanAct() || !u.ap" [title]="t('defendHint')"><aoth-icon name="shield" [size]="17"/>{{t('defend')}}</button>
           <button class="btn" (click)="endActivation()" data-testid="end-activation" [disabled]="u.activated">{{ t('endTurn') }} <kbd>{{ t('spaceKey') }}</kbd></button>
           <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0" [title]="pendingOthers() ? t('othersStillActing') : ''">{{ t('endRound') }}</button>
         </div>
@@ -178,7 +377,6 @@
         <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0">{{ t('endRound') }}</button>
       </div>
     }
-    @if (mode().kind === 'ability' && !busy()) { <div class="ab-hint">{{ t('targetHint') }}</div> }
   </div>
 
   <!-- banner -->
@@ -202,103 +400,6 @@
         <button class="menu-btn" (click)="leave()" data-testid="leave-game">{{ session.mode() === 'local' ? t('saveQuit') : t('abandon') }}</button>
       </div>
     }
-    @case ('confirmEnd') {
-      <div class="scrim"></div>
-      <div class="panel confirm" role="alertdialog">
-        <p>{{ t('confirmEndActivation', { name: selected() ? name(selected()!) : '', ap: selected()?.ap ?? 0 }) }}</p>
-        <div class="row-btns"><button class="btn ghost" (click)="panel.set('none')">{{ t('cancel') }}</button><button class="btn primary" data-testid="confirm-end" (click)="endActivation(true)">{{ t('confirm') }}</button></div>
-      </div>
-    }
-    @case ('confirmRound') {
-      <div class="scrim"></div>
-      <div class="panel confirm" role="alertdialog">
-        <p>{{ t('confirmRound') }}</p>
-        <div class="row-btns"><button class="btn ghost" (click)="panel.set('none')">{{ t('cancel') }}</button><button class="btn primary" data-testid="confirm-round" (click)="endRound(true)">{{ t('confirm') }}</button></div>
-      </div>
-    }
-    @case ('inventory') {
-      <div class="scrim" (click)="panel.set('none')"></div>
-      <div class="panel inventory" role="dialog" [attr.aria-label]="t('inventory')" data-testid="inventory">
-        <header><h2>{{ t('inventory') }}</h2><button class="icon-btn" (click)="panel.set('none')" [attr.aria-label]="t('close')"><aoth-icon name="close" /></button></header>
-        <nav class="inv-tabs">
-          @for (h of mine(); track h) { <button [class.on]="invUnit()?.id === h" (click)="invHero.set(h)">{{ name(unit(h)!) }}</button> }
-        </nav>
-        @if (invUnit(); as iu) {
-          <div class="loadout">
-            <img [src]="portraits.images()[iu.id]" alt="" />
-            <div><h2>{{name(iu)}}</h2><span>{{tc('unit.title:' + iu.defId)}}</span></div>
-          </div>
-          <div class="inv-body">
-            <section>
-              <h3>{{ t('equipment') }}</h3>
-              @for (sl of slots; track sl) {
-                <div class="slot">
-                  <span class="slot-name">{{ slotName(sl) }}</span>
-                  @if (item(iu.equipment[sl]); as it) {
-                    <aoth-icon [name]="itemIcon(it.id)" /><div class="it"><span [class]="'rarity '+it.rarity">{{t(it.rarity)}}</span><b>{{ tc('item:' + it.id) }}</b><small>{{ tc('item.desc:' + it.id) }}</small></div>
-                    <button class="btn small ghost" (click)="unequip(sl)">{{ t('unequip') }}</button>
-                  } @else { <span class="dim">{{ t('empty') }}</span> }
-                </div>
-              }
-              <p class="dim stats-line">{{ t('hp') }} {{ iu.hp }}/{{ maxHp(iu) }} · {{ t('def') }} {{ t('steelDice', { n: defDice(iu) }) }}</p>
-            </section>
-            <section>
-              <h3>{{ t('backpack') }}</h3>
-              @for (id of iu.inventory; track $index) {
-                @if (item(id); as it) {
-                  <div class="slot">
-                    <aoth-icon [name]="itemIcon(id)" /><div class="it"><span [class]="'rarity '+it.rarity">{{t(it.rarity)}}</span><b>{{ tc('item:' + it.id) }}</b><small>{{ tc('item.desc:' + it.id) }}</small></div>
-                    @if (it.kind === 'equipment') {
-                      <button class="btn small" (click)="equip(id)">{{ t('equip') }}</button>
-                      <div class="gear-change">{{t('gearChange')}}
-                        @for (change of compareGear(iu,id); track change.stat) {
-                          <span [class.loss]="change.delta<0">{{ t(change.stat==='maxHp' ? 'gearHealth' : change.stat) }} {{change.delta>0?'+':''}}{{change.delta}}</span>
-                        } @empty { <span>{{ t('equalGear') }}</span> }
-                      </div>
-                    }
-                    @else {
-                      <button class="btn small" [disabled]="!canAct() || iu.activated" (click)="useItem(id)">{{ t('use') }}</button>
-                      @for (al of adjacentAllies(iu); track al.id) { <button class="btn small ghost" [disabled]="!canAct() || iu.activated" (click)="useItem(id, al.id)">→ {{ name(al) }}</button> }
-                    }
-                  </div>
-                }
-              } @empty { <p class="dim">{{ t('empty') }}</p> }
-              <p class="hint">{{ t('consumableHint') }}</p>
-            </section>
-          </div>
-        }
-      </div>
-    }
-  }
-
-  <!-- campaign camp: level-up choices -->
-  @if (phase() === 'camp' && !busy() && panel() === 'none') {
-    <div class="scrim dark"></div>
-    <div class="panel camp" role="dialog" [attr.aria-label]="t('phaseCamp')" data-testid="camp">
-      <p class="eyebrow">{{ campaignStep() }} · {{ tc('map:' + map.def.id) }}</p>
-      <h1>{{ t('phaseCamp') }}</h1>
-      <p class="lead">{{ t('campLead', { level: unit('kael')?.level ?? 1 }) }}</p>
-      <div class="camp-heroes">
-        @for (p of campPending(); track p.id) {
-          <section class="camp-hero" [attr.data-testid]="'camp-' + p.id">
-            <header>
-              <div class="pt">@if (portraits.images()[p.id]; as src) { <img [src]="src" alt="" /> }</div>
-              <div><h3>{{ name(unit(p.id)!) }}</h3><p class="dim">{{ t('hp') }} {{ levelHp(p.id) }}</p></div>
-            </header>
-            @if (p.mine) {
-              <div class="camp-choices">
-                @for (c of upgradeChoices(p.id); track c.a.id) {
-                  <button class="camp-choice" (click)="chooseUpgrade(p.id, c.a.id)" [attr.data-testid]="'upgrade-' + p.id + '-' + c.a.id" [title]="tc('ability.desc:' + c.a.id)">
-                    <aoth-icon [name]="c.icon" /><span><b>{{ abilityName(c.a.id) }}</b><small>{{ c.effect }}@if (c.times) { · {{ t('upgradedTimes', { n: c.times }) }} }</small></span>
-                  </button>
-                }
-              </div>
-            } @else { <p class="dim">{{ t('waitingFor', { name: p.owner || t('anotherPlayer') }) }}</p> }
-          </section>
-        }
-      </div>
-      <div class="row-btns"><button class="btn ghost" (click)="panel.set('inventory')" data-testid="camp-inventory">{{ t('inventory') }}</button></div>
-    </div>
   }
 
   <!-- results -->
@@ -321,11 +422,12 @@
         @if (session.mode() === 'local' || session.isHost()) {
           @if (canAdvance()) { <button class="btn primary" data-testid="next-dungeon" (click)="nextDungeon()">{{ t('nextDungeon') }}</button> }
           @else if (campaignDefeat()) { <button class="btn primary" data-testid="retry-dungeon" (click)="retryDungeon()">{{ t('retryDungeon') }}</button> }
+          @else if (campaignBook.atTable()) { <button class="btn primary" data-testid="back-to-book" (click)="leave()">{{ t('backToBook') }}</button> }
           @else { <button class="btn primary" data-testid="play-again" (click)="playAgain()">{{ campaignDone() ? t('newCampaign') : t('playAgain') }}</button> }
         }
         @if (session.mode() === 'online' && session.isHost()) { <button class="btn" data-testid="return-lobby" (click)="returnLobby()">{{ t('returnLobby') }}</button> }
         @if (session.mode() === 'online' && !session.isHost()) { <span class="dim">{{ t('waitingHost') }}</span> }
-        <button class="btn ghost" (click)="leave()">{{ t('mainMenu') }}</button>
+        @if (!campaignBook.atTable()) { <button class="btn ghost" (click)="leave()">{{ t('mainMenu') }}</button> }
       </div>
     </div>
   }

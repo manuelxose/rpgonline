@@ -1,5 +1,5 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
-import { ABILITIES } from './content/abilities';
+import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
@@ -30,10 +30,12 @@ export function botCommand(s: GameState): GameCommand | null {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
   };
 
-  // free action: equip anything useful into empty slots
+  // Prefer found gear with a bonus to the unmodified class item in its slot.
   for (const itemId of hero.inventory) {
     const it = ITEMS[itemId];
-    if (it.kind === 'equipment' && it.slot && !hero.equipment[it.slot]) return { type: 'equip', heroId: hid, itemId };
+    if (!it.slot) continue;
+    const worn = hero.equipment[it.slot];
+    if (!worn || (ITEMS[worn].classSkill && !it.classSkill)) return { type: 'equip', heroId: hid, itemId };
   }
 
   const foes = enemies(s).filter((e) => !e.dead && e.awake && isUnitVisible(s, map, e));
@@ -48,7 +50,10 @@ export function botCommand(s: GameState): GameCommand | null {
 
     // best attack
     let best: { score: number; cmd: GameCommand } | null = null;
-    for (const abId of unitDef(hero).abilities) {
+    const weapon = weaponCard(hero.equipment.weapon);
+    const cards = [...unitDef(hero).abilities];
+    if (weapon) cards.push(weapon.id);
+    for (const abId of cards) {
       const a = ABILITIES[abId];
       if (!a.dice || a.style === 'support') continue;
       if (a.targeting === 'enemy') {
@@ -63,7 +68,7 @@ export function botCommand(s: GameState): GameCommand | null {
           const center = { x: f.x, y: f.y };
           if (!can(abId, { cell: center })) continue;
           const n = foes.filter((g) => chebyshev(g, center) <= (a.radius ?? 0)).length;
-          if (n < (a.heroic ? 3 : 2)) continue;
+          if (n < 2 && !(a.heroic && unitDef(f).boss)) continue;
           const score = n * expectedAttack(attackDiceOf(hero, a, s)) * 0.8;
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
         }

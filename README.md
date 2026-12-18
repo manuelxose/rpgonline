@@ -107,6 +107,7 @@ tools                lanzador de desarrollo
 - [docs/GDD.md](docs/GDD.md): reglas, héroes, enemigos, probabilidades de los dados.
 - [docs/REGLAMENTO.md](docs/REGLAMENTO.md): reglamento objetivo (todavía no implementado) y plan de los Hitos 03 a 05.
 - [docs/MISIONES.md](docs/MISIONES.md): campaña completa: misiones, mapas por celdas, personajes, arte por región y modelado 3D. Los mapas se comprueban con `node tools/check-mission-maps.mjs`.
+- [docs/CAMPANA.md](docs/CAMPANA.md): el libro de campaña: arquitectura, estado, dirección de arte, cómo añadir escenas y qué falta.
 - [docs/DIRECCION-VISUAL.md](docs/DIRECCION-VISUAL.md): estética, paleta, iluminación, audio.
 - [docs/MANIFIESTO-DE-ASSETS.md](docs/MANIFIESTO-DE-ASSETS.md): origen y licencia de cada recurso.
 - [docs/PRUEBAS.md](docs/PRUEBAS.md): qué se prueba y resultados reales.

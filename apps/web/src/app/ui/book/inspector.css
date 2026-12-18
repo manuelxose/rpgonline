@@ -1,0 +1,22 @@
+:host { position: fixed; inset: 0; z-index: 30; background: #17100a; animation: unfold .35s ease-out; }
+@keyframes unfold { from { opacity: 0; scale: .96; } }
+.frame { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+.frame:active { cursor: grabbing; }
+.frame:focus-visible { outline-offset: -4px; }
+.canvas { position: absolute; left: 0; top: 0; }
+.canvas.glide { transition: transform .5s cubic-bezier(.3, .1, .2, 1), width .5s cubic-bezier(.3, .1, .2, 1), height .5s cubic-bezier(.3, .1, .2, 1); }
+:host::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 160px 30px rgba(18, 9, 3, .85); }
+.regions, .tools, .legend { position: absolute; z-index: 1; }
+/* one sheet with the key of the map, not a menu */
+.regions { left: 28px; top: 28px; width: clamp(190px, 17vw, 300px); padding: 16px 20px 12px; rotate: -.5deg; background: url(/assets/campaign/page-left.webp) 50% 20% / 260%; box-shadow: 0 0 0 1px rgba(98, 54, 20, .7), 0 8px 24px rgba(0, 0, 0, .6); }
+.regions h3 { font-size: clamp(14px, 1.15vw, 20px); padding-bottom: 8px; }
+.regions button { display: block; width: 100%; text-align: left; font: italic 400 clamp(13px, 1vw, 18px)/1.25 var(--book); color: #42200d; border: 0; border-top: 1px solid rgba(98, 54, 20, .35); padding: 7px 0; cursor: pointer; background: none; }
+.regions button:hover { color: #8e2419; }
+.regions button:focus-visible { outline: 2px solid #7a1f14; outline-offset: 2px; }
+.regions button:disabled { color: #6b5232; cursor: default; }
+.regions button.on { color: #8e2419; text-decoration: underline; text-underline-offset: .2em; }
+.regions small { display: block; font-size: .86em; color: #6d4c2a; }
+.legend { left: 24px; bottom: 24px; width: min(420px, 60vw); padding: 18px 24px; font-size: 17px; background: url(/assets/campaign/page-right.webp) 50% 50% / 160%; box-shadow: 0 0 0 1px rgba(98, 54, 20, .7), 0 8px 24px rgba(0, 0, 0, .6); }
+.legend p { margin: .4em 0 0; }
+.tools { right: 24px; bottom: 24px; display: flex; gap: 12px; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { :host { animation: none; } .canvas.glide { transition: none; } }

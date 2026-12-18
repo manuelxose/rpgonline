@@ -55,6 +55,7 @@ export const ABILITY_ICON: Record<string, string> = {
   sacred_strike: 'hammer', healing_light: 'heal', divine_shield: 'divine', purification: 'purify', second_dawn: 'sun',
 };
 export const ITEM_ICON: Record<string, string> = {
+  guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',
   healing_potion: 'potion', antidote: 'purify', iron_sword: 'sword', reinforced_shield: 'shield', enchanted_bow: 'bow', arcane_ring: 'ring', sacred_amulet: 'amulet',
 };
 

@@ -1,0 +1,561 @@
+import type { GameState, HeroProgress } from './types';
+import { createGame, partyOf, upgradeOptions } from './engine';
+import { HERO_IDS } from './content/units';
+import { ITEMS, startingLoadout } from './content/items';
+import { maxHpOf } from './stats';
+
+/**
+ * The campaign book: regions, places, routes and scenes joined in a graph, and the pages the party walks through.
+ * Pure data (`CampaignBook`) + pure steps (`bookStep`) over plain JSON (`BookProgress`). Presentation lives in the client.
+ * Structure follows REGLAMENTO §20 and MISIONES §4 (intro, Act I, interlude, Act II, finale, with branches).
+ *
+ * `BookProgress` is the state shared by the whole party. What each reader is looking at (page open, map zoom,
+ * narration position) is local to the client and never goes through `bookStep`.
+ */
+
+/** Who won a mission. */
+export type Victor = 'heroes' | 'hollow';
+export type TravelIcon = 'road' | 'mountain' | 'water' | 'forest';
+export type PlaceKind = 'town' | 'mission' | 'landmark';
+/** Page composition the client uses for a scene. */
+export type SceneLayout = 'plate' | 'panorama' | 'chapter' | 'encounter' | 'dialogue';
+export type Ambience = 'hearth' | 'wind' | 'forest' | 'water' | 'cavern' | 'market';
+
+// ------------------------------------------------------------------ definition (content)
+
+/** At least `min` (default: all) of the missions in `of` resolved, won by `by` when given. */
+export interface Requirement { of: string[]; min?: number; by?: Victor }
+export type Condition = Requirement | { flag: string } | { not: Condition };
+
+export type Consequence =
+  | { type: 'flag'; id: string }
+  | { type: 'meet'; who: string }
+  /** A landmark appears on the map. */
+  | { type: 'discover'; place: string }
+  /** The world changed: written in the chronicle. */
+  | { type: 'world'; text: string }
+  /** More road ahead, right after the current stop. */
+  | { type: 'detour'; stops: Stop[] }
+  /** Skips the next `n` stops of the road. */
+  | { type: 'shortcut'; n: number }
+  /** The hero starts the next mission with fewer hit points (REGLAMENTO §20.4.7). */
+  | { type: 'wound'; hero: HeroRef; n: number }
+  | { type: 'item'; item: string; hero: HeroRef }
+  /** Written down and shown, but nothing spends them until the market of Hito 05 exists. */
+  | { type: 'gold' | 'xp'; n: number };
+export type HeroRef = 'all' | 'random' | string;
+
+export interface Beat { text: string; /** Character speaking; narration when absent. */ who?: string }
+
+export interface Choice {
+  id: string;
+  label: string;
+  when?: Condition[];
+  effects?: Consequence[];
+  /** What happened, read on the same page. */
+  outcome?: Beat[];
+  /** Scene that follows. */
+  next?: string;
+}
+
+export interface Scene {
+  title: string;
+  kicker?: string;
+  layout: SceneLayout;
+  /** Illustration id in the client's campaign art library. */
+  art: string;
+  beats: Beat[];
+  ambience?: Ambience;
+  /** Applied once, on entering. */
+  effects?: Consequence[];
+  choices?: Choice[];
+  /** Scene that follows; the first whose conditions hold. */
+  next?: { to: string; when?: Condition[] }[];
+}
+
+export interface Character { name: string; role: string; art: string }
+
+/** A part of the world: its rectangle on the world map (0–1) is also the view the inspection zooms to. */
+export interface Region { id: string; name: string; art: string; text: string; x: number; y: number; w: number; h: number }
+
+export interface Place {
+  id: string;
+  kind: PlaceKind;
+  name: string;
+  region: string;
+  /** Position on the world map, 0–1 on both axes, whatever the picture's resolution. */
+  x: number;
+  y: number;
+  act?: 0 | 1 | 2 | 3;
+  /** Playable dungeon, when it already exists. */
+  mapId?: string;
+  art: string;
+  requires?: Condition[];
+  /** Read on arrival; for a mission, its briefing. */
+  scene: string;
+  /** Epilogues; the book's common ones when absent. */
+  won?: string;
+  lost?: string;
+  /** Ends the campaign once resolved. */
+  finale?: boolean;
+}
+
+/** One page met on the road, in order: a travel incident (drawn by its icon) or a fixed scene (a milestone). */
+export type Stop = { icon: TravelIcon } | { scene: string };
+
+/** All routes leave the hub town. A place may have several; the first one is the usual road. */
+export interface Route {
+  id: string;
+  to: string;
+  name: string;
+  /** What people say about it. Never spoils the stops. */
+  rumour: string;
+  stops: Stop[];
+  /** Waypoints between the hub and the place (0–1), following the painted terrain. */
+  path: [number, number][];
+  when?: Condition[];
+}
+
+/** A travel event card: one effect per icon, and some icons have none (REGLAMENTO §20.4.7). */
+export interface Incident {
+  id: string;
+  title: string;
+  art: string;
+  effects: Partial<Record<TravelIcon, Pick<Scene, 'beats' | 'choices' | 'effects'>>>;
+}
+
+/** A scene that interrupts the campaign once, as soon as its conditions hold: chapter openings, interludes, camp nights. */
+export interface CampaignEvent { id: string; at: 'map' | 'camp'; when: Condition[]; scene: string }
+
+export interface CampaignBook {
+  id: string;
+  title: string;
+  hub: string;
+  prologue: string;
+  epilogue: Record<Victor, string>;
+  ending: Record<Victor, string>;
+  regions: Region[];
+  places: Place[];
+  routes: Route[];
+  scenes: Record<string, Scene>;
+  characters: Record<string, Character>;
+  incidents: Incident[];
+  events: CampaignEvent[];
+}
+
+// ------------------------------------------------------------------ progress (shared state)
+
+export type BookPhase = 'prologue' | 'map' | 'event' | 'travel' | 'mission' | 'epilogue' | 'camp' | 'night' | 'shop' | 'end';
+
+/** How a dungeon ended, taken from its final GameState. */
+export interface MissionReport {
+  seed: number;
+  mapId: string;
+  by: Victor;
+  rounds: number;
+  kills: number;
+  party: Record<string, HeroProgress>;
+  hp: Record<string, { hp: number; max: number }>;
+}
+
+/** Written once and never edited. Scenes are kept by id, so the page can be read again as it was. */
+export type JournalEntry =
+  | { kind: 'scene'; scene: string; target?: string }
+  | { kind: 'decision'; scene: string; choice: string }
+  | { kind: 'mission'; place: string; by: Victor }
+  | { kind: 'meet'; who: string }
+  | { kind: 'discover'; place: string }
+  | { kind: 'world'; text: string }
+  | { kind: 'travel'; route: string };
+
+export interface BookProgress {
+  v: 2;
+  /** Grows by one with every accepted step: a step sent against an older revision is refused (see `bookStep`). */
+  rev: number;
+  bookId: string;
+  phase: BookPhase;
+  /** Scene being told, in the phases that tell one. */
+  scene?: string;
+  /** Choice already made in the current scene whose outcome is being read. */
+  chosen?: string;
+  /** Mission being travelled to or played, and the route taken. */
+  target?: string;
+  route?: string;
+  /** Pages of the current road (detours and shortcuts change it), the one being read, and the incident drawn for each ('' for scenes). */
+  stops: Stop[];
+  stop: number;
+  drawn: string[];
+  results: Record<string, Victor>;
+  reports: Record<string, Omit<MissionReport, 'party'>>;
+  /** Dungeon in progress. Only a report with this seed can resolve the mission. */
+  run?: { mission: string; seed: number };
+  flags: string[];
+  met: string[];
+  known: string[];
+  /** Routes travelled to the end. */
+  walked: string[];
+  events: string[];
+  /** Incidents already drawn; the deck is reshuffled when it runs out. */
+  spent: string[];
+  party: Record<string, HeroProgress>;
+  /** Heroes that still have to choose an upgrade at camp. */
+  pending: string[];
+  wounds: Record<string, number>;
+  purse: { gold: number; xp: number };
+  journal: JournalEntry[];
+  rngState: number;
+}
+
+export function startBook(book: CampaignBook, seed: number): BookProgress {
+  const p: BookProgress = {
+    v: 2, rev: 0, bookId: book.id, phase: 'prologue', stops: [], stop: 0, drawn: [], results: {}, reports: {},
+    flags: [], met: [], known: [], walked: [], events: [], spent: [],
+    party: Object.fromEntries(HERO_IDS.map((h) => [h, { level: 1, upgrades: [], ...startingLoadout(h) }])),
+    pending: [], wounds: {}, purse: { gold: 0, xp: 0 }, journal: [], rngState: seed | 0,
+  };
+  tell(book, p, book.prologue);
+  return p;
+}
+
+// ------------------------------------------------------------------ reading the graph
+
+export function placeOf(book: CampaignBook, id: string): Place {
+  const p = book.places.find((x) => x.id === id);
+  if (!p) throw new Error(`Lugar desconocido: ${id}`);
+  return p;
+}
+
+export const holds = (p: Pick<BookProgress, 'results' | 'flags'>, c: Condition): boolean =>
+  'not' in c ? !holds(p, c.not)
+    : 'flag' in c ? p.flags.includes(c.flag)
+      : c.of.filter((m) => m in p.results && (!c.by || p.results[m] === c.by)).length >= (c.min ?? c.of.length);
+const all = (p: BookProgress, cs: Condition[] = []) => cs.every((c) => holds(p, c));
+
+/** Missions the party may set out for now. */
+export const destinations = (book: CampaignBook, p: BookProgress): Place[] =>
+  book.places.filter((x) => x.kind === 'mission' && !(x.id in p.results) && all(p, x.requires));
+
+/** Roads to a place that the party knows of. */
+export const routesTo = (book: CampaignBook, p: BookProgress, to: string): Route[] =>
+  book.routes.filter((r) => r.to === to && all(p, r.when));
+
+const QUIET = 'El camino sigue sin sobresaltos.';
+/** A scene by id. Incidents are scenes too: `incident:<card>:<icon>`. */
+export function sceneOf(book: CampaignBook, id: string): Scene {
+  if (id.startsWith('incident:')) {
+    const [, card, icon] = id.split(':');
+    const i = book.incidents.find((x) => x.id === card);
+    const page = i?.effects[icon as TravelIcon];
+    return page
+      ? { title: i!.title, art: i!.art, layout: 'encounter', ...page }
+      : { title: 'Un trecho tranquilo', art: `road-${icon}`, layout: 'encounter', beats: [{ text: QUIET }] };
+  }
+  const s = book.scenes[id];
+  if (!s) throw new Error(`Escena desconocida: ${id}`);
+  return s;
+}
+
+/** Choices of a scene, with the ones whose conditions do not hold marked as closed. */
+export const choicesOf = (book: CampaignBook, p: BookProgress, id: string) =>
+  (sceneOf(book, id).choices ?? []).map((c) => ({ ...c, open: all(p, c.when) }));
+
+// ------------------------------------------------------------------ steps
+
+export type BookAction =
+  | { type: 'next' } // turn the page: scene → next scene, stop → next stop, camp → market → map
+  | { type: 'choose'; choice: string }
+  | { type: 'go'; to: string; route?: string }
+  | { type: 'retreat' } // leave the entrance of a dungeon and go back to the map
+  | { type: 'start'; seed: number } // the party enters the dungeon
+  | { type: 'resolve'; report: MissionReport }
+  | { type: 'upgrade'; hero: string; ability: string }
+  | { type: 'give'; from: string; to: string; item: string }; // between heroes, at camp or at the market (REGLAMENTO §20.4.5)
+
+/**
+ * Applies one step on a copy. Throws when it is not allowed.
+ * Pass `rev` (the revision the reader was looking at) whenever the step can arrive late or twice — a repeated click, a
+ * second player, a network retry: it is refused instead of applied to a page nobody chose.
+ */
+export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, rev = prev.rev): BookProgress {
+  if (rev !== prev.rev) throw new Error('La campaña ya ha pasado esa página.');
+  const p: BookProgress = structuredClone(prev);
+  p.rev++;
+  switch (a.type) {
+    case 'next': next(book, p); break;
+    case 'choose': {
+      const c = p.scene && !p.chosen ? choicesOf(book, p, p.scene).find((x) => x.id === a.choice) : undefined;
+      if (!c) throw new Error('Esa decisión no está en esta página.');
+      if (!c.open) throw new Error('Esa decisión está cerrada.');
+      p.journal.push({ kind: 'decision', scene: p.scene!, choice: c.id });
+      p.chosen = c.id;
+      for (const e of c.effects ?? []) apply(book, p, e);
+      if (!c.outcome?.length) turn(book, p, c.next);
+      break;
+    }
+    case 'go': {
+      if (p.phase !== 'map') throw new Error('Solo se elige destino sobre el mapa.');
+      if (!destinations(book, p).some((x) => x.id === a.to)) throw new Error('Ese camino aún no está abierto.');
+      const roads = routesTo(book, p, a.to), road = a.route ? roads.find((r) => r.id === a.route) : roads[0];
+      if (a.route && !road) throw new Error('El grupo no conoce esa ruta.');
+      p.target = a.to;
+      p.route = road?.id;
+      p.stop = 0;
+      // a road already travelled is not told again: the party walks straight to the entrance
+      p.stops = !road || p.walked.includes(road.id) ? [] : structuredClone(road.stops);
+      p.drawn = p.stops.map((s) => drawFor(book, p, s));
+      if (p.stops.length) { p.phase = 'travel'; tellStop(book, p); } else arrive(book, p);
+      break;
+    }
+    case 'retreat': {
+      if (p.phase !== 'mission') throw new Error('No hay nada de lo que volver.');
+      p.run = undefined;
+      toMap(book, p);
+      break;
+    }
+    case 'start': {
+      if (p.phase !== 'mission' || !p.target) throw new Error('No hay misión en curso.');
+      if (!placeOf(book, p.target).mapId) throw new Error('Esa mazmorra aún no existe.');
+      p.run = { mission: p.target, seed: a.seed };
+      break;
+    }
+    case 'resolve': resolve(book, p, a.report); break;
+    case 'upgrade': {
+      const h = p.party[a.hero];
+      if (p.phase !== 'camp' || !h || !p.pending.includes(a.hero)) throw new Error('Ese héroe no tiene mejoras pendientes.');
+      if (!bookUpgrades(p, a.hero).some((x) => x.id === a.ability)) throw new Error('Esa habilidad no se puede mejorar.');
+      h.upgrades.push(a.ability);
+      p.pending = p.pending.filter((x) => x !== a.hero);
+      break;
+    }
+    case 'give': {
+      const from = p.party[a.from]?.inventory, to = p.party[a.to]?.inventory, i = from?.indexOf(a.item) ?? -1;
+      if (p.phase !== 'camp' && p.phase !== 'shop') throw new Error('Los objetos se reparten en el campamento o en el mercado.');
+      if (!to || a.from === a.to || i < 0) throw new Error('Ese héroe no lleva ese objeto.');
+      from.splice(i, 1);
+      to.push(a.item);
+      break;
+    }
+  }
+  return p;
+}
+
+function next(book: CampaignBook, p: BookProgress) {
+  if (p.scene) {
+    const s = sceneOf(book, p.scene), chosen = s.choices?.find((c) => c.id === p.chosen);
+    if (s.choices?.length && !chosen) throw new Error('Antes hay que decidir.');
+    if (p.phase === 'mission' || p.phase === 'end') throw new Error('Esta página no se pasa sola.');
+    return turn(book, p, chosen?.next);
+  }
+  if (p.phase === 'camp') {
+    if (p.pending.length) throw new Error('Quedan mejoras por elegir.');
+    const night = due(book, p, 'camp');
+    p.phase = night ? 'night' : 'shop';
+    if (night) tell(book, p, night);
+  } else if (p.phase === 'shop') toMap(book, p);
+  else throw new Error('Esta página no se pasa sola.');
+}
+
+/** Leaves the current scene: to `to`, to the scene's own continuation, or on to whatever the phase does next. */
+function turn(book: CampaignBook, p: BookProgress, to?: string) {
+  const follow = to ?? sceneOf(book, p.scene!).next?.find((n) => all(p, n.when))?.to;
+  if (follow) return tell(book, p, follow);
+  p.scene = p.chosen = undefined;
+  switch (p.phase) {
+    case 'prologue': case 'event': return toMap(book, p);
+    case 'night': p.phase = 'shop'; return;
+    case 'travel':
+      if (++p.stop < p.stops.length) return tellStop(book, p);
+      return arrive(book, p);
+    case 'epilogue': {
+      const last = placeOf(book, p.target!);
+      p.phase = last.finale ? 'end' : 'camp';
+      if (last.finale) tell(book, p, book.ending[p.results[last.id]]);
+    }
+  }
+}
+
+function tell(book: CampaignBook, p: BookProgress, id: string) {
+  p.scene = id;
+  p.chosen = undefined;
+  p.journal.push({ kind: 'scene', scene: id, target: p.target });
+  for (const e of sceneOf(book, id).effects ?? []) apply(book, p, e);
+}
+
+function tellStop(book: CampaignBook, p: BookProgress) {
+  const s = p.stops[p.stop];
+  tell(book, p, 'scene' in s ? s.scene : `incident:${p.drawn[p.stop]}:${s.icon}`);
+}
+
+function arrive(book: CampaignBook, p: BookProgress) {
+  if (p.route && !p.walked.includes(p.route)) {
+    p.walked.push(p.route);
+    p.journal.push({ kind: 'travel', route: p.route });
+  }
+  p.phase = 'mission';
+  p.stops = [];
+  p.drawn = [];
+  p.stop = 0;
+  tell(book, p, placeOf(book, p.target!).scene);
+}
+
+function toMap(book: CampaignBook, p: BookProgress) {
+  p.scene = p.chosen = p.target = p.route = undefined;
+  const scene = due(book, p, 'map');
+  p.phase = scene ? 'event' : 'map';
+  if (scene) tell(book, p, scene);
+}
+
+/** Next campaign event of that moment whose conditions hold; it is spent here. */
+function due(book: CampaignBook, p: BookProgress, at: CampaignEvent['at']): string | undefined {
+  const e = book.events.find((x) => x.at === at && !p.events.includes(x.id) && all(p, x.when));
+  if (e) p.events.push(e.id);
+  return e?.scene;
+}
+
+function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
+  // the run is consumed here, so the same result can never be collected twice
+  if (p.phase !== 'mission' || !p.run || p.run.mission !== p.target || p.run.seed !== r.seed) throw new Error('Ese resultado no es de la misión en curso.');
+  const place = placeOf(book, p.target);
+  if (r.mapId !== place.mapId) throw new Error('Ese resultado es de otra mazmorra.');
+  const heroes = Object.keys(p.party);
+  if ((r.by !== 'heroes' && r.by !== 'hollow') || Object.keys(r.party).length !== heroes.length || !heroes.every((h) => r.party[h])) throw new Error('Ese resultado no es válido.');
+  const { party, ...rest } = r;
+  p.run = undefined;
+  p.results[place.id] = r.by;
+  p.reports[place.id] = rest;
+  p.journal.push({ kind: 'mission', place: place.id, by: r.by });
+  p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
+  p.party = structuredClone(party);
+  // same progression as the three-dungeon campaign until the XP of Hito 03 replaces it: a victory is a level and an upgrade
+  if (r.by === 'heroes' && !place.finale) {
+    for (const h of Object.values(p.party)) h.level++;
+    p.pending = Object.keys(p.party);
+  }
+  p.phase = 'epilogue';
+  tell(book, p, (r.by === 'heroes' ? place.won : place.lost) ?? book.epilogue[r.by]);
+}
+
+function apply(book: CampaignBook, p: BookProgress, e: Consequence) {
+  const add = (list: string[], id: string) => { if (list.includes(id)) return false; list.push(id); return true; };
+  switch (e.type) {
+    case 'flag': add(p.flags, e.id); break;
+    case 'meet': if (add(p.met, e.who)) p.journal.push({ kind: 'meet', who: e.who }); break;
+    case 'discover': if (add(p.known, e.place)) p.journal.push({ kind: 'discover', place: e.place }); break;
+    case 'world': p.journal.push({ kind: 'world', text: e.text }); break;
+    case 'detour': {
+      if (p.phase !== 'travel') break;
+      p.stops.splice(p.stop + 1, 0, ...structuredClone(e.stops));
+      p.drawn.splice(p.stop + 1, 0, ...e.stops.map((s) => drawFor(book, p, s)));
+      break;
+    }
+    case 'shortcut':
+      if (p.phase !== 'travel') break;
+      // skips chance meetings only: a scene written for this road is never told again, so it cannot be lost
+      for (let i = p.stop + 1, n = e.n; n > 0 && i < p.stops.length;) {
+        if ('scene' in p.stops[i]) { i++; continue; }
+        p.stops.splice(i, 1);
+        p.drawn.splice(i, 1);
+        n--;
+      }
+      break;
+    case 'wound': for (const h of heroesOf(p, e.hero)) p.wounds[h] = (p.wounds[h] ?? 0) + e.n; break;
+    case 'item': for (const h of heroesOf(p, e.hero)) p.party[h].inventory.push(e.item); break;
+    case 'gold': case 'xp': p.purse[e.type] += e.n; break;
+  }
+}
+
+const heroesOf = (p: BookProgress, ref: HeroRef): string[] => {
+  const ids = Object.keys(p.party);
+  return ref === 'all' ? ids : ref === 'random' ? [ids[roll(p, ids.length)]] : ids.filter((h) => h === ref);
+};
+
+/** Deterministic roll (same LCG idea as the game rng, kept local so progress stays plain JSON). */
+function roll(p: BookProgress, n: number): number {
+  p.rngState = (Math.imul(p.rngState, 1664525) + 1013904223) | 0;
+  return Math.floor(((p.rngState >>> 0) / 2 ** 32) * n);
+}
+
+function drawFor(book: CampaignBook, p: BookProgress, s: Stop): string {
+  if ('scene' in s || !book.incidents.length) return '';
+  let deck = book.incidents.filter((i) => !p.spent.includes(i.id));
+  if (!deck.length) { p.spent = []; deck = book.incidents; }
+  const card = deck[roll(p, deck.length)].id;
+  p.spent.push(card);
+  return card;
+}
+
+// ------------------------------------------------------------------ the dungeon and back
+
+/** Opens the dungeon of the run in progress, with the party, its gear and its wounds. */
+export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<string, string>): GameState {
+  if (!p.run) throw new Error('No hay misión en curso.');
+  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, campaign: { index: 0, party: p.party, pending: [], history: [] } });
+  delete s.campaign; // the book, not the three-dungeon campaign, decides what comes next
+  for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
+  return s;
+}
+
+/** The outcome of a finished dungeon, or null while it is still being played. */
+export function missionReport(s: GameState): MissionReport | null {
+  if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
+  const party = partyOf(s);
+  return {
+    seed: s.seed, mapId: s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party,
+    hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),
+  };
+}
+
+const unitOf = (p: BookProgress, hero: string) => ({ defId: hero, ...p.party[hero] }) as unknown as GameState['units'][string];
+/** Abilities a hero may improve at camp: the same list the dungeon camp offers. */
+export const bookUpgrades = (p: BookProgress, hero: string) => upgradeOptions(unitOf(p, hero));
+/** Hit points the hero will start the next mission with. */
+export const bookHealth = (p: BookProgress, hero: string) => {
+  const max = maxHpOf(unitOf(p, hero));
+  return { max, hp: Math.max(1, max - (p.wounds[hero] ?? 0)) };
+};
+
+// ------------------------------------------------------------------ saved games
+
+/** Every field is there and everything it names still exists in this book. Content changes while the story is being written. */
+function readable(book: CampaignBook, p: BookProgress): boolean {
+  const lists = [p.stops, p.drawn, p.flags, p.met, p.known, p.walked, p.events, p.spent, p.pending, p.journal];
+  const maps = [p.results, p.reports, p.party, p.wounds, p.purse];
+  if (!lists.every(Array.isArray) || !maps.every((x) => x && typeof x === 'object') || !Number.isInteger(p.rev) || !Number.isInteger(p.rngState) || !Number.isInteger(p.stop)) return false;
+  const place = (id?: string) => !id || book.places.some((x) => x.id === id), route = (id?: string) => !id || book.routes.some((x) => x.id === id);
+  const scene = (id?: string) => { try { if (id) sceneOf(book, id); return true; } catch { return false; } };
+  const heroes = Object.entries(p.party);
+  if (!heroes.length || !heroes.every(([h, x]) => HERO_IDS.includes(h as never) && x.level > 0 && Array.isArray(x.upgrades) && x.equipment && Array.isArray(x.inventory)
+    && [...x.inventory, ...Object.values(x.equipment)].every((i) => !i || i in ITEMS))) return false;
+  if (!PHASES.includes(p.phase) || (['mission', 'travel', 'epilogue'].includes(p.phase) && !p.target)) return false;
+  if (!p.scene && !['map', 'camp', 'shop'].includes(p.phase)) return false;
+  return scene(p.scene) && place(p.target) && route(p.route) && [...Object.keys(p.results), ...p.known].every(place) && p.walked.every(route)
+    && p.met.every((c) => c in book.characters) && p.stops.every((s) => !('scene' in s) || scene(s.scene))
+    && p.journal.every((j) => ('scene' in j ? scene(j.scene) : 'place' in j ? place(j.place) : j.kind === 'travel' ? route(j.route) : j.kind === 'meet' ? j.who in book.characters : true));
+}
+const PHASES: BookPhase[] = ['prologue', 'map', 'event', 'travel', 'mission', 'epilogue', 'camp', 'night', 'shop', 'end'];
+
+/** Reads a saved book of any version. Null when it is not a save of this book, or it cannot be read any more. */
+export function restoreBook(book: CampaignBook, raw: unknown): BookProgress | null {
+  const old = raw as Partial<BookProgress> | null;
+  if (!old || typeof old !== 'object' || old.bookId !== book.id || !old.results) return null;
+  if (old.v === 2) return readable(book, old as BookProgress) ? (old as BookProgress) : null;
+  // v1 (before the illustrated book): keeps who won each mission and where the party was
+  let p = startBook(book, old.rngState ?? 1);
+  if ((old.phase as string) === 'prologue') return p;
+  p.results = Object.fromEntries(Object.entries(old.results).filter(([id]) => book.places.some((x) => x.id === id)));
+  for (const [place, by] of Object.entries(p.results)) p.journal.push({ kind: 'mission', place, by });
+  // chapters already behind the party are not announced again, except the one it is in
+  while (due(book, p, 'map'));
+  p.scene = undefined;
+  p.phase = 'map';
+  if ((old.phase === 'travel' || old.phase === 'mission') && old.target && destinations(book, p).some((x) => x.id === old.target)) {
+    p = bookStep(book, p, { type: 'go', to: old.target });
+    while (old.phase === 'mission' && p.phase === 'travel') turn(book, p);
+  } else if (old.phase === 'camp' || old.phase === 'shop') p.phase = old.phase;
+  else if (old.phase === 'end') {
+    p.phase = 'end';
+    const last = book.places.find((x) => x.finale && x.id in p.results);
+    tell(book, p, book.ending[last ? p.results[last.id] : 'hollow']);
+  }
+  return p;
+}

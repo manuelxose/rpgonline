@@ -1,7 +1,10 @@
 node_modules/
+__pycache__/
 dist/
 .angular/
 test-results/
 playwright-report/
 *.log
 apps/game-server/data/
+art/campaign/source/
+art/narration/demo/
