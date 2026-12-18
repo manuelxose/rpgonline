@@ -73,6 +73,7 @@ Todo se hace en `ashes-book.ts`. Los tests comprueban que cada referencia del gr
 - **Ambiente:** `ambience`, sintetizado en `core/audio.ts`.
 - **Ruta:** `routes`, con puntos de paso en coordenadas 0–1 sobre el mapa. Con `when` queda oculta hasta que se descubre.
 - **Mazmorra nueva:** crear el mapa, registrarlo y poner su `mapId` en el lugar. Deja de estar pendiente.
+- **Misión por tramos:** cada mapa nombra el siguiente en `mission.next`, con su arrastre. Solo el primer mapa va en el lugar, como el Bosque (`cart_road` → `hollow_tree`).
 
 El botín encontrado en la mazmorra se convierte en oro al terminar la misión. En el mercado, Garrán saca una carta por héroe más una del mazo del acto; se compra con el oro común, se revende a mitad de precio (el equipo de clase por 25) y se equipa en el campamento o en el mercado.
 Cada misión da 1 XP a todos los héroes y al Hueco, más el premio del ganador que fija MISIONES §6: oro por héroe, XP extra o una reliquia. La reliquia de los héroes va a la mochila más ligera y no se vende; la del Hueco la lleva un heraldo en las misiones siguientes (más Vida, un dado de ataque o de defensa, o Velocidad). Con su XP el Hueco compra Presagios de campaña (nivel = coste; el nivel 2 pide dos del 1 de su tipo, el 3 tres de su tipo; los universales no piden nada) y los baraja en su mazo en lugar de básicos del mismo tipo, que sigue en 15 cartas. Ahorra para la mejor carta que puede comprar. El campamento muestra su XP, sus Presagios y sus reliquias.
@@ -106,5 +107,5 @@ Las imágenes sin pintar se declaran en `UNPAINTED` (`desk.ts`); la página usa 
 | Orden | Qué prueba |
 |---|---|
 | `pnpm --filter @aoth/game-core test` | Reglas del libro. El bot juega las tres mazmorras reales desde el libro. Los actos posteriores usan resultados **simulados**. |
-| `npx playwright test e2e/book.spec.ts` | Cripta **jugada entera** desde el libro, con salida a medias y recargas. Decisiones, diario, mazmorra pendiente (cripta **simulada**), libro antiguo, libro dañado, partida local intacta, doble clic, teclado sin ratón. |
+| `npx playwright test e2e/book.spec.ts` | Cripta **jugada entera** desde el libro, con salida a medias y recargas. Decisiones, diario, retirada ante el Bosque (cripta **simulada**), libro antiguo, libro dañado, partida local intacta, doble clic, teclado sin ratón. |
 | `node art/scripts/campaign-capture.mjs <carpeta>` | 27 capturas del recorrido, con resultados **simulados**. `SIZE=1366x768` cambia el tamaño. |

@@ -27,6 +27,11 @@ interface Live { update(dt: number): boolean; dispose(): void }
 type Motif = 'cut' | 'ward' | 'ray' | 'shell' | 'coil' | 'shards' | 'seal' | 'wave' | 'sun';
 const motifs: Record<string, [Motif, number, number, number]> = {
   returning_blade: ['cut', 0xffc878, .56, 2],
+  // El Bosque de Ceniza Fría
+  hound_bite: ['cut', 0xff8a3a, .46, 2],
+  crow_talons: ['shards', 0xff6a28, .5, 4],
+  morvane_scythe: ['cut', 0xd0471f, .9, 1],
+  morvane_sap: ['coil', 0x9fd06a, .5, 3],
   enchanted_shot: ['ray', 0x8befc6, .11, 3],
   sword_strike: ['cut', 0xffe6ac, .72, 1],
   shield_bash: ['wave', 0xe7d4be, .75, 2],

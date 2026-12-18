@@ -111,7 +111,7 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
 });
 
 // SIMULATED: the crypt's result is written by `simulate` (development only) to reach Act I quickly.
-test('decisiones, consulta del diario y mazmorra pendiente (resultado de la cripta simulado)', async ({ page }) => {
+test('decisiones, consulta del diario y retirada ante el Bosque (resultado de la cripta simulado)', async ({ page }) => {
   test.setTimeout(6 * 60_000);
   await fastSettings(page);
   await seeded(page);
@@ -155,10 +155,10 @@ test('decisiones, consulta del diario y mazmorra pendiente (resultado de la crip
   expect(await prog(page)).toEqual(decided);
   await expect(pages(page).getByTestId('choose-well')).toHaveCount(0);
 
-  // the forest has no dungeon yet: it says so and offers no way to win it
+  // the forest has its dungeon now: it can be entered, or left for later
   await readUntil(page, (b) => b.phase === 'mission');
-  await expect(pages(page).getByTestId('dungeon-pending')).toBeVisible();
-  await expect(pages(page).getByTestId('book-play')).toHaveCount(0);
+  await expect(pages(page).getByTestId('book-play')).toBeVisible();
+  await expect(pages(page).getByTestId('dungeon-pending')).toHaveCount(0);
   await pages(page).getByTestId('retreat').click();
   await expect.poll(async () => (await prog(page)).phase).toBe('map');
   expect((await prog(page)).results).toEqual({ crypt: 'heroes' });

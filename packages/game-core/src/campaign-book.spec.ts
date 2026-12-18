@@ -182,7 +182,8 @@ describe('campaign book: missions', () => {
   });
 
   it('a dungeon that does not exist yet cannot be entered', () => {
-    const p = read(book, bookStep(book, play(opened(), 'crypt', 'hollow'), { type: 'go', to: 'i3' }), (x) => x.phase === 'mission');
+    const act1 = ['crypt', 'i1', 'i2', 'i3'].reduce((q, to) => play(q, to, 'heroes', book), opened());
+    const p = read(book, bookStep(book, act1, { type: 'go', to: 'intA' }), (x) => x.phase === 'mission');
     expect(() => bookStep(book, p, { type: 'start', seed: 1 })).toThrow(/aún no existe/);
   });
 

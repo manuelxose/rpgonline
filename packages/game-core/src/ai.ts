@@ -5,7 +5,7 @@ import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCe
 import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
 import {
-  type Ctx, addStatus, areaCells, attackTargets, enemies, heal, heroes, name, neededRange, pushLog, resolveAttack, summon, tailFor, unitAt, walkPath,
+  type Ctx, addStatus, areaCells, attackTargets, enemies, foes, heal, name, neededRange, pushLog, resolveAttack, summon, tailFor, unitAt, walkPath,
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
@@ -27,7 +27,7 @@ interface Option {
 export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const { s, map } = ctx;
   const def = unitDef(e);
-  const targets = heroes(s).filter((h) => !h.downed);
+  const targets = foes(s);
   if (!targets.length) return;
   const frozen = !!hasStatus(e, 'immobilized');
   const budget = frozen ? 0 : movementOf(e, s);
@@ -55,6 +55,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
           const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
           if (exp >= t.hp) why.push('puede rematar');
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
+          // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
+          if (t.side === 'npc') { score -= 6; why.push('carro'); }
           if (ranged) {
             if (adjacentHeroes) { score -= 4; why.push('trabado'); }
             score += Math.min(chebyshev(c, t), 4) * 0.5;
@@ -64,9 +66,10 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
           options.push({ score, cell: c, ability: a, target: t, why: why.join(', ') });
         }
       }
-    } else if (a.special === 'enemy_heal') {
+    } else if (a.special === 'enemy_heal' || a.special === 'sap') {
       for (const ally of enemies(s)) {
         if (ally.dead || !ally.awake || ally.id === e.id) continue;
+        if (a.special === 'sap' && ally.defId !== 'ash_root') continue;
         const missing = maxHpOf(ally) - ally.hp;
         if (missing < 2) continue;
         for (const c of cells) {
@@ -135,13 +138,13 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
     if (a.special === 'ember_curse' && !o.target.downed) addStatus(ctx, o.target, 'burning', 2);
     return;
   }
-  if (a.special === 'enemy_heal' && o.target) {
-    const healed = heal(ctx, e, o.target, 3);
+  if ((a.special === 'enemy_heal' || a.special === 'sap') && o.target) {
+    const healed = heal(ctx, e, o.target, a.special === 'sap' ? 2 : 3);
     pushLog(ctx, 'mends', { unit: ref.unit(e.defId), target: ref.unit(o.target.defId), n: healed }, 'combat');
     return;
   }
   if (a.targeting === 'self' && a.dice) {
-    attackTargets(ctx, e, heroes(ctx.s).filter((h) => !h.downed && chebyshev(h, e) <= (a.radius ?? 1)), a);
+    attackTargets(ctx, e, foes(ctx.s).filter((h) => chebyshev(h, e) <= (a.radius ?? 1)), a);
     return;
   }
   if (a.special === 'telegraph' && o.center) {

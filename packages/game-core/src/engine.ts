@@ -84,13 +84,28 @@ export function createGame(opts: NewGameOptions): GameState {
     s.campaign = structuredClone(opts.campaign);
     restoreClassGear(s);
   }
-  // monster groups (§15): each type keeps as many figures as the party size allows; the deepest ones lead as captains
+  if (opts.act === 2) s.act = 2;
+  if (opts.relics?.length) s.relics = [...opts.relics];
+  populate(s, map);
+  const ctx: Ctx = { s, map, events: [], debug: false };
+  revealArea(ctx, map.def.startArea);
+  pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
+  if (s.phase === 'camp') pushLog(ctx, 'campIntro', {}, 'system');
+  s.revision = 1;
+  return s;
+}
+
+/**
+ * Puts a map's monsters, mission figures and objects on the board. Monster groups (§15): each type keeps as many
+ * figures as the party size allows; the deepest ones lead as captains. Heralds take the Hollow's relics in order.
+ */
+function populate(s: GameState, map: GameMap): void {
+  const party = heroes(s).length;
   const kept = new Map<string, number[]>();
   map.def.enemies.forEach((e, i) => kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
   const large: Unit[] = [];
-  const relics = [...(opts.relics ?? [])];
   for (const [defId, idx] of kept) {
-    const { commons, captains } = groupSize(defId, party.length);
+    const { commons, captains } = groupSize(defId, party);
     const take = idx.slice(0, commons + captains);
     const lead = Math.min(captains, take.length);
     take.forEach((i, k) => {
@@ -98,23 +113,23 @@ export function createGame(opts: NewGameOptions): GameState {
       const id = `e${i + 1}_${e.defId}`;
       const u = makeUnit(id, e.defId, e.x, e.y);
       if (k >= take.length - lead) u.captain = true;
-      const perHero = UNIT_DEFS[e.defId]!.hpPerHero;
-      if (perHero) u.bonusHp = perHero * party.length;
-      if (perHero && relics.length) u.relic = relics.shift();
-      if (opts.act === 2) u.act = 2;
+      const d = UNIT_DEFS[e.defId]!;
+      if (d.hpPerHero) u.bonusHp = d.hpPerHero * party;
+      if (d.boss && s.relics?.length) u.relic = s.relics.shift();
+      if (s.act === 2 && d.side === 'enemy') u.act = 2;
       u.maxHp = u.hp = maxHpOf(u);
       s.units[id] = u;
-      if (UNIT_DEFS[e.defId]!.large) large.push(u);
+      if (d.large) large.push(u);
     });
   }
   for (const u of large) u.tail = tailFor(s, map, u, u) ?? undefined;
+  const esc = map.def.mission?.escort;
+  if (esc) {
+    const cart = makeUnit(`npc_${esc.defId}`, esc.defId, esc.x, esc.y);
+    cart.tail = { x: -1, y: 0 }; // offset of the rear cell
+    s.units[cart.id] = cart;
+  }
   for (const o of map.initialObjects()) s.objects[o.id] = o;
-  const ctx: Ctx = { s, map, events: [], debug: false };
-  revealArea(ctx, map.def.startArea);
-  pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
-  if (s.phase === 'camp') pushLog(ctx, 'campIntro', {}, 'system');
-  s.revision = 1;
-  return s;
 }
 
 /** Saves from before the Hito 03 rules: no fatigue yet and 'frozen' instead of 'immobilized'. */
@@ -263,6 +278,9 @@ export const name = (u: Unit) => unitDef(u).name;
 export const heroes = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'hero');
 export const enemies = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'enemy');
 export const living = (u: Unit) => !u.dead && !u.downed;
+export const npcs = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'npc');
+/** What monsters attack: heroes on their feet and the mission's figures (MISIONES §5.3). */
+export const foes = (s: GameState) => [...heroes(s).filter((h) => !h.downed), ...npcs(s).filter((u) => !u.dead)];
 
 /** Chronicle line: `text` is the Spanish rendering (logs, tests); clients render `msg` in their language. */
 export function pushLog(ctx: Ctx, key: MsgKey, args: Msg['args'] = {}, kind: LogEntry['kind'] = 'info'): void {
@@ -382,7 +400,7 @@ function spendAp(hero: Unit, n = 1): void {
 }
 
 export function addStatus(ctx: Ctx, u: Unit, id: StatusId, rounds: number, value?: number): void {
-  if (u.dead) return;
+  if (u.dead || u.side === 'npc') return;
   const cur = u.statuses.find((x) => x.id === id);
   if (cur) {
     cur.rounds = Math.max(cur.rounds, rounds);
@@ -437,8 +455,15 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
   } else if (!u.dead) {
     u.dead = true;
     u.statuses = [];
-    ctx.s.enemiesKilled++;
     pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
+    if (u.side === 'npc') { hollowWins(ctx, 'escortLost'); return; }
+    ctx.s.enemiesKilled++;
+    const kind = ctx.map.def.mission?.destroy;
+    if (kind === u.defId) {
+      const left = enemies(ctx.s).filter((e) => !e.dead && e.defId === kind).length;
+      setObjective(ctx, ctx.s.objective.id, ctx.s.objective.total - left);
+      if (!left) heroesWin(ctx);
+    }
   }
 }
 
@@ -529,7 +554,12 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const pierce = (a.pierce ?? 0) + fx.pierce;
   const defense = countSymbols(def).shield;
   const effDef = Math.max(0, defense - pierce);
-  const raw = miss ? 0 : Math.max(0, attack - effDef);
+  // Pack (MISIONES §5.1): +1 when another monster of the same kind stands next to the target
+  const pack = !miss && a.special === 'pack' && enemies(s).some((x) => x.id !== attacker.id && !x.dead && x.defId === attacker.defId && chebyshev(x, target) <= 1) ? 1 : 0;
+  // an oil flask burns into the next hit on a mission target (MISIONES I-3)
+  const oil = !miss && attacker.side === 'hero' && target.defId === ctx.map.def.mission?.destroy ? attacker.inventory.indexOf('oil_flask') : -1;
+  if (oil >= 0) attacker.inventory.splice(oil, 1);
+  const raw = miss ? 0 : Math.max(0, attack + pack + (oil >= 0 ? 2 : 0) - effDef);
   const { taken, absorbed } = dealDamage(ctx, target, raw, attacker.id, false);
   const breakdown: AttackBreakdown = {
     attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range, needRange, miss,
@@ -605,15 +635,124 @@ function bossLine(ctx: Ctx, boss: Unit, line: 'intro' | 'defensive' | 'enraged' 
 }
 
 function bossDefeated(ctx: Ctx, boss: Unit): void {
+  if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
+  // where the goal is something else, a felled herald flees and comes back later (MISIONES I-3)
+  if (ctx.map.def.mission?.destroy) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
   bossLine(ctx, boss, 'defeated', 'bossDefeatedGeneric', 'system');
   setObjective(ctx, 'boss', 1);
+  heroesWin(ctx);
+}
+
+function heroesWin(ctx: Ctx): void {
+  if (ctx.map.def.mission?.next) { nextSection(ctx, 'heroes'); return; }
   ctx.s.phase = 'victory';
   ctx.events.push({ type: 'gameOver', result: 'victory' });
 }
 
-export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number {
+/**
+ * The mission goes on in its next map (MISIONES §6): monsters and objects are those of the new map, heroes keep their
+ * wounds and gear, a fallen one gets up with 1 health, and the winner of the section sets what carries over.
+ */
+function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
+  const { s } = ctx;
+  const next = ctx.map.def.mission!.next!;
+  const carry = next.carry?.[by];
+  pushLog(ctx, by === 'heroes' ? 'sectionWon' : 'sectionLost', {}, by === 'heroes' ? 'system' : 'danger');
+  const map = getMap(next.mapId);
+  s.firstMapId ??= s.mapId;
+  s.mapId = map.def.id;
+  ctx.map = map;
+  for (const [id, u] of Object.entries(s.units)) if (u.side !== 'hero') delete s.units[id];
+  s.objects = {};
+  s.revealedAreas = [];
+  s.telegraphs = [];
+  s.flags = {};
+  s.objective = { id: map.def.objectives[0].id, progress: 0, total: map.def.objectives[0].total };
+  if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit }; else delete s.clock;
+  if (s.hollow) s.hollow.usedOn = [];
+  heroes(s).forEach((h, i) => {
+    const sp = map.def.heroSpawns[i]!;
+    h.x = sp.x; h.y = sp.y;
+    if (h.downed) { h.downed = false; h.hp = 1; }
+    h.activated = false; h.heroicUsed = false; h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
+    if (carry?.fatigue) h.fatigue = Math.min(staminaOf(h), h.fatigue + carry.fatigue);
+  });
+  // carried items go round the party one each
+  const party = heroes(s);
+  (carry?.items ?? []).forEach((it, i) => party[i % party.length]!.inventory.push(it));
+  populate(s, map);
+  s.activeHeroId = null;
+  s.phase = 'heroes';
+  ctx.events.push({ type: 'section', mapId: map.def.id });
+  revealArea(ctx, map.def.startArea);
+  pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
+}
+
+/** End of round: the escorted cart rolls one cell along the path unless a monster stands next to it (MISIONES I-3). */
+function escortStep(ctx: Ctx): boolean {
   const { s, map } = ctx;
+  const esc = map.def.mission?.escort;
+  const cart = esc && npcs(s).find((u) => u.defId === esc.defId && !u.dead);
+  if (!cart) return false;
+  if (enemies(s).some((e) => !e.dead && chebyshev(e, cart) <= 1)) { pushLog(ctx, 'escortHeld', { unit: U(cart) }, 'danger'); return false; }
+  const ahead = ORTHOGONAL.map((d) => ({ x: cart.x + d.x, y: cart.y + d.y }))
+    .find((c) => map.inBounds(c.x, c.y) && '=Z'.includes(map.char(c.x, c.y)) && !cellsOf(cart).some((o) => o.x === c.x && o.y === c.y));
+  if (!ahead) return false;
+  // a hero in the way steps off the road; a monster holds it there
+  const blocker = unitAt(s, ahead.x, ahead.y);
+  if (blocker?.side === 'hero') {
+    const aside = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: ahead.x + dx, y: ahead.y + dy })))
+      .find((c) => isWalkable(s, map, c.x, c.y) && !'=Z'.includes(map.char(c.x, c.y)) && !unitAt(s, c.x, c.y));
+    if (aside) {
+      ctx.events.push({ type: 'moved', unitId: blocker.id, path: [{ x: blocker.x, y: blocker.y }, aside], mode: 'knockback' });
+      blocker.x = aside.x; blocker.y = aside.y;
+      pushLog(ctx, 'escortShoves', { unit: U(cart), hero: U(blocker) }, 'info');
+    }
+  }
+  if (unitAt(s, ahead.x, ahead.y)) { pushLog(ctx, 'escortBlocked', { unit: U(cart) }, 'info'); return false; }
+  const from = { x: cart.x, y: cart.y };
+  cart.tail = { x: from.x - ahead.x, y: from.y - ahead.y };
+  cart.x = ahead.x; cart.y = ahead.y;
+  ctx.events.push({ type: 'moved', unitId: cart.id, path: [from, ahead], mode: 'walk' });
+  setObjective(ctx, s.objective.id, Math.min(s.objective.total, s.objective.progress + 1));
+  if (map.char(ahead.x, ahead.y) !== 'Z') return false;
+  pushLog(ctx, 'escortArrived', { unit: U(cart) }, 'system');
+  heroesWin(ctx);
+  return true;
+}
+
+/** End of each Hollow turn: bramble creeps over one free floor cell next to a living root (MISIONES I-3). */
+function overgrow(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const kind = map.def.mission?.overgrowth;
+  if (!kind) return;
+  const free: Cell[] = [];
+  for (const r of enemies(s)) {
+    if (r.dead || r.defId !== kind) continue;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const x = r.x + dx, y = r.y + dy;
+      if (!map.inBounds(x, y) || map.char(x, y) !== '.' || unitAt(s, x, y) || objectAt(s, x, y) || free.some((c) => c.x === x && c.y === y)) continue;
+      free.push({ x, y });
+    }
+  }
+  if (!free.length) return;
+  const c = free[randomInt(s, free.length)]!;
+  const o: MapObject = { id: `bramble_${c.x}_${c.y}`, kind: 'bramble', x: c.x, y: c.y, state: 'grown' };
+  s.objects[o.id] = o;
+  ctx.events.push({ type: 'object', objectId: o.id, state: o.state });
+  pushLog(ctx, 'brambleGrows', {}, 'danger');
+}
+
+export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number {
   const defId = kind ?? unitDef(by).summon ?? 'hollow_guard';
+  const n = spawnAt(ctx, defId, count);
+  if (n) pushLog(ctx, 'summons', { unit: U(by), n, summon: ref.unit(defId) }, 'danger');
+  return n;
+}
+
+/** Brings up to `count` monsters of a kind in at free reinforcement points, never past the group's size. */
+function spawnAt(ctx: Ctx, defId: string, count: number): number {
+  const { s, map } = ctx;
   let n = 0;
   // reinforcements never take a group past its size for this party (§15)
   const size = groupSize(defId, heroes(s).length);
@@ -625,10 +764,11 @@ export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number
     const id = `r${idx}_${defId}`;
     s.units[id] = makeUnit(id, defId, sp.x, sp.y);
     s.units[id].awake = true;
+    if (s.act === 2) s.units[id].act = 2;
+    s.units[id].maxHp = s.units[id].hp = maxHpOf(s.units[id]);
     ctx.events.push({ type: 'spawned', unitId: id, x: sp.x, y: sp.y });
     n++;
   }
-  if (n) pushLog(ctx, 'summons', { unit: U(by), n, summon: ref.unit(defId) }, 'danger');
   return n;
 }
 
@@ -739,7 +879,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
     const t = u.side === 'hero' ? objectAt(s, path[i].x, path[i].y, ['trap']) : undefined;
     if (t && t.state === 'armed' && (mode === 'walk' || i === path.length - 1)) { stopAt = i; trap = t; break; }
     // falling into a pit ends the movement (§14); a large monster walks over it (§15)
-    if (!u.tail && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'pit') { stopAt = i; break; }
+    if (!u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'pit') { stopAt = i; break; }
   }
   const final = path.slice(0, stopAt + 1);
   const last = final[final.length - 1];
@@ -1169,7 +1309,7 @@ export function revealArea(ctx: Ctx, areaId: string): void {
   if (boss) {
     ctx.events.push({ type: 'bossIntro', unitId: boss.id });
     bossLine(ctx, boss, 'intro', 'bossIntroGeneric', 'danger');
-    if (s.objective.id !== 'boss') setObjective(ctx, 'boss', 0);
+    if (!map.def.mission && s.objective.id !== 'boss') setObjective(ctx, 'boss', 0);
   }
 }
 
@@ -1189,6 +1329,8 @@ function checkAllDown(ctx: Ctx): void {
 }
 
 function hollowWins(ctx: Ctx, why: MsgKey): void {
+  if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
+  if (ctx.map.def.mission?.next) { pushLog(ctx, why, {}, 'danger'); nextSection(ctx, 'hollow'); return; }
   ctx.s.phase = 'defeat';
   pushLog(ctx, why, {}, 'danger');
   ctx.events.push({ type: 'gameOver', result: 'defeat' });
@@ -1240,6 +1382,7 @@ export function runHollowTurn(ctx: Ctx): void {
   if (s.phase !== 'enemies') return;
   drawOmen(ctx);
   omensAtHollowStart(ctx);
+  if (map.def.mission?.reinforce) spawnAt(ctx, map.def.mission.reinforce, 1);
   if (s.phase !== 'enemies') return; // an omen may have run the clock out
   const lord = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
   if (lord && s.round % 3 === 0) summon(ctx, lord, 1);
@@ -1259,6 +1402,7 @@ export function runHollowTurn(ctx: Ctx): void {
   }
 
   for (const e of activationOrder(s)) {
+    if (s.phase !== 'enemies') return; // the mission ended or moved on to its next section
     if (e.dead) continue;
     // monsters fail every test: poison always bites, and their states last until the end of this activation (§8);
     // heralds test like heroes (§17)
@@ -1275,7 +1419,8 @@ export function runHollowTurn(ctx: Ctx): void {
     else {
       omenAtActivation(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
-      for (let i = 0; i < actions; i++) runEnemyTurn(ctx, e);
+      for (let i = 0; i < actions && s.phase === 'enemies'; i++) runEnemyTurn(ctx, e);
+      if (s.phase !== 'enemies') return;
     }
     delete e.surge;
     if (herald) {
@@ -1287,6 +1432,7 @@ export function runHollowTurn(ctx: Ctx): void {
     if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return; }
   }
 
+  overgrow(ctx);
   tickClock(ctx, 'end');
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;
@@ -1308,6 +1454,7 @@ export function runHollowTurn(ctx: Ctx): void {
       u.usedThisActivation = [];
     }
   }
+  if (escortStep(ctx)) return;
   s.round++;
   s.phase = 'heroes';
   ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round });

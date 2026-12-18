@@ -32,13 +32,20 @@ export function validateMapDef(def: MapDef): string[] {
     }
   });
   for (const [k, v] of [['inicio', def.startArea], ['clave', def.keyArea], ['jefe', def.bossArea]] as const) if (!ids.includes(v)) out.push(`El área de ${k} «${v}» no existe.`);
-  if (def.bossArea === def.startArea) out.push('El área del jefe no puede ser la de inicio.');
+  // a map with mission rules (MISIONES §6) sets its own goals; the classic one is explore → seals → boss
+  const classic = !def.mission;
+  if (classic && def.bossArea === def.startArea) out.push('El área del jefe no puede ser la de inicio.');
 
   // objects the objectives need
   const count = (ch: string) => def.rows.join('').split(ch).length - 1;
-  if (count('O') !== 2) out.push(`Hacen falta exactamente 2 sellos (O); hay ${count('O')}.`);
-  if (count('G') !== 1) out.push(`Hace falta exactamente 1 reja (G); hay ${count('G')}.`);
-  if (def.objectives.map((o) => o.id).join() !== 'explore,seals,boss') out.push('Los objetivos deben ser explore, seals y boss, en ese orden.');
+  if (classic && count('O') !== 2) out.push(`Hacen falta exactamente 2 sellos (O); hay ${count('O')}.`);
+  if (classic && count('G') !== 1) out.push(`Hace falta exactamente 1 reja (G); hay ${count('G')}.`);
+  if (classic && def.objectives.map((o) => o.id).join() !== 'explore,seals,boss') out.push('Los objetivos deben ser explore, seals y boss, en ese orden.');
+  if (!classic && !def.objectives.length) out.push('Hace falta al menos un objetivo.');
+  const esc = def.mission?.escort;
+  if (esc && (UNIT_DEFS[esc.defId]?.side !== 'npc' || !'=Z'.includes(m.char(esc.x, esc.y)) || !'=Z'.includes(m.char(esc.x - 1, esc.y)))) out.push('El PNJ escoltado debe ser un PNJ y empezar sobre el camino (=).');
+  if (esc && !def.rows.join('').includes('Z')) out.push('La escolta necesita una salida (Z).');
+  if (def.mission?.next && !MAPS[def.mission.next.mapId]) out.push(`El tramo siguiente «${def.mission.next.mapId}» no existe.`);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if ('DG'.includes(m.char(x, y))) {
       const ew = m.terrainAt(x - 1, y).kind === 'wall' && m.terrainAt(x + 1, y).kind === 'wall';
@@ -62,9 +69,9 @@ export function validateMapDef(def: MapDef): string[] {
     if (!d || d.side !== 'enemy') { out.push(`Enemigo desconocido «${e.defId}».`); continue; }
     place(e, d.name);
     if (d.boss) { bosses++; if (m.areaAt(e.x, e.y) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
-    else if (m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
+    else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }
-  if (bosses !== 1) out.push(`Hace falta exactamente 1 jefe; hay ${bosses}.`);
+  if (classic ? bosses !== 1 : bosses > 1) out.push(`Hace falta exactamente 1 jefe; hay ${bosses}.`);
   for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
   for (const [k, items] of Object.entries(def.loot)) {
     const [x, y] = k.split(',').map(Number) as [number, number];
@@ -80,7 +87,7 @@ export function validateMapDef(def: MapDef): string[] {
     const s = createGame({ seed: 1, owners: {}, mapId: def.id });
     const hero = s.units[HERO_IDS[0]!]!;
     for (const o of Object.values(s.objects)) if (o.kind === 'door') o.state = 'open';
-    const sealed = computeReach(s, m, hero, 999);
+    const sealed = classic ? computeReach(s, m, hero, 999) : new Map();
     const boss = def.areas.find((a) => a.id === def.bossArea)!.rect;
     for (const [i] of sealed) {
       const x = i % w, y = Math.floor(i / w);

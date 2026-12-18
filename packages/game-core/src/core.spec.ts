@@ -32,7 +32,7 @@ function openAll(s: GameState) {
   for (const u of Object.values(s.units)) u.awake = true;
 }
 
-describe.each(Object.values(MAPS).map((d) => [d.id]))('map %s', (mapId) => {
+describe.each(Object.values(MAPS).filter((d) => !d.mission).map((d) => [d.id]))('map %s', (mapId) => {
   const m = getMap(mapId);
   const game = () => silent(createGame({ seed: 7, owners, mapId }));
   it('has a 24x18 layout with five areas, key and boss areas, and the three objectives', () => {

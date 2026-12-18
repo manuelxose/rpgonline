@@ -50,8 +50,17 @@ export const CONTENT_EN: {
         defeated: 'The voice fades. For the first time in centuries, the sanctum is at peace.',
       },
     },
+    ash_hound: { name: 'Ash Hound', title: 'Pack beast', role: 'Fast, hunts in packs', lore: 'Hunting dogs of Brasal the ash would not let die. They still smell their masters.' },
+    ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
+    morvane: { name: 'Morvane', title: 'The Reaper', role: 'Herald of the Forest', lore: 'She reaped the wheat of Vallegrís. Now she reaps what grows from the Hollow Tree.' },
+    ash_root: { name: 'Hollow Root', title: 'Root of the Hollow Tree', role: 'Objective: neither moves nor attacks', lore: 'Veins of the Hollow Tree that drink the ash of the forest.' },
+    brasal_cart: { name: 'The Cart of Brasal', title: 'Supply cart', role: 'Must be escorted', lore: 'It carries grain, oil and medicine to Vallegrís. If it does not arrive, the village will not see out the winter.' },
   },
   abilities: {
+    hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
+    crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
+    morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
+    morvane_sap: { name: 'Sap', description: 'Heals a root within 4 squares for 2.' },
     returning_blade: { name: 'Returning Blade', description: 'Throw the equipped sword at a visible enemy within 3 squares: ivory + 1 crimson. It returns after impact.' },
     enchanted_shot: { name: 'Enchanted Shot', description: 'Fire at a visible enemy within 6 squares: ivory + 2 amber.' },
     sword_strike: { name: 'Sword Strike', description: 'Melee attack with the broadsword: ivory + 2 crimson. ✦: +1 damage.' },
@@ -123,6 +132,7 @@ export const CONTENT_EN: {
   items: {
     ward_charm: {name:'Ward Charm', description:'+2 maximum health.'},
     prayer_beads: {name:'Prayer Beads', description:'+1 to your heals.'},
+    oil_flask: {name:'Oil Flask', description:'Your next attack on a root deals +2 damage. Used up on its own.'},
     last_flame_hammer: {name:'Hammer of the Last Flame', description:'Relic. +1 crimson melee die and +2 maximum health.'},
     anvil_chain: {name:'Anvil Chain', description:'Relic. +1 ash defense die.'},
     choir_lamp: {name:'Choir Lamp', description:'Relic. +1 to your heals and +1 crimson die on magic attacks.'},
@@ -186,6 +196,16 @@ export const CONTENT_EN: {
       name: 'The Hollow Sanctum', intro: 'The doors of the Hollow Sanctum close behind you. Something whispers your names.',
       areas: { apse: 'The Apse of the Void', west: 'The West Cloister', choir: 'The Choir of Echoes', east: 'The East Cloister', narthex: 'The Narthex' },
       objectives: { explore: 'Find the Choir of Echoes', seals: 'Silence both choir seals', boss: 'Defeat Seradyn, the Voice of the Void' },
+    },
+    cart_road: {
+      name: 'The Cart Road', intro: 'The Cart of Brasal creaks under its load. Among the burnt trees, something sniffs the air.',
+      areas: { road: 'The Cart Road' },
+      objectives: { escort: 'Bring the Cart of Brasal to the exit' },
+    },
+    hollow_tree: {
+      name: 'The Hollow Tree', intro: 'The Hollow Tree breathes. Its roots drink the ash and, among them, a figure hones her scythe.',
+      areas: { tree: 'The Hollow Tree' },
+      objectives: { roots: 'Destroy the three roots of the Hollow Tree' },
     },
   },
   omens: {

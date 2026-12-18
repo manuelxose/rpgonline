@@ -4,7 +4,8 @@ import {exploredPlan} from './atlas';
 import {stoneAt} from '../render/art/stone';
 
 it('el atlas no revela habitaciones cerradas ni unidades ocultas',()=>{
-  for(const map of Object.values(MAPS)){
+  // mission maps such as the forest road are one open area, seen whole from the start
+  for(const map of Object.values(MAPS).filter(m=>!m.mission)){
     const state=createGame({seed:2,mapId:map.id,owners:Object.fromEntries(HERO_IDS.map(id=>[id,'p']))});
     const plan=exploredPlan(state);
     expect(plan.units.map(u=>u.id).sort()).toEqual([...HERO_IDS].sort());

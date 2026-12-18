@@ -353,6 +353,27 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ####################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`cart_road` y `hollow_tree` en `content/forest.ts`). Se hizo así:
+
+- **Tramos:** al acabar el tramo 1, gane quien gane, la misma partida pasa al tramo 2 en el mapa del Árbol. Los héroes caídos se levantan con 1 de Vida y el arrastre se aplica solo. El libro anota la misión entera como I-3.
+- **El Carro:** figura de misión de 1×2 con 12 de Vida y defensa Acero, sin estados. Los monstruos lo atacan cuando no tienen un héroe mejor a mano.
+- **Héroe en el camino:** si un héroe ocupa la casilla siguiente, se aparta a una casilla libre fuera del camino y el Carro avanza. Si es un monstruo, el Carro espera. La ficha no lo decía; sin esta regla un héroe parado podía bloquear la misión.
+- **Límite del tramo 1:** el tramo 1 tiene un límite de **24 rondas**, que gana el Hueco. La ficha no lo tenía: con refuerzos en cada turno, un sabueso pegado al Carro lo podía retener para siempre. Hacen falta 18 rondas sin parar.
+- **Odres de aceite:** pasivos. El siguiente golpe del portador contra una raíz hace +2♥ y gasta el odre.
+- **Figuras suplentes:** hasta que tengan modelo propio, cada figura nueva usa uno que ya existe (AGENTS.md). Los modelos reales siguen el flujo de arte por puertas.
+
+  | Figura | Suplente |
+  |---|---|
+  | Sabueso | arquero esqueleto |
+  | Cuervo | cultista |
+  | Morvane | Seradyn |
+  | Raíz | pilar roto |
+  | Carro | sarcófago |
+  | Maleza | escombros |
+  | Tronco | estatuas |
+
+- **Simulación con bots** (12 partidas): los héroes ganan el tramo 1 en 11 de 12 y la misión entera en 6 de 12.
+
 ### INT-A — La Bóveda del Relicario (Interludio, héroes ≥2)
 
 **Tramo único.** Plantillas P2, P7 y P11.

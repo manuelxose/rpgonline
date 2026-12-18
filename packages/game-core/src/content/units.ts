@@ -6,7 +6,7 @@ export interface UnitDef {
   id: string;
   name: string;
   title: string;
-  side: 'hero' | 'enemy';
+  side: 'hero' | 'enemy' | 'npc';
   role: string;
   maxHp: number;
   movement: number;
@@ -22,6 +22,8 @@ export interface UnitDef {
   basic: string;
   color: string;
   boss?: boolean;
+  /** Flies: ignores terrain and figures while moving, and still ends on a free floor cell. */
+  flying?: boolean;
   /** Monster group size by number of heroes: [commons, captains] (§15). Bosses form a group of their own. */
   group?: Record<2 | 3 | 4, [number, number]>;
   /** Heralds (§17): health is `maxHp` plus this much per hero. */
@@ -123,6 +125,36 @@ export const ENEMIES: Record<string, UnitDef> = {
       enraged: '¡La voz de Seradyn se quiebra en mil ecos! Actúa dos veces por ronda.',
       defeated: 'La voz se apaga. Por primera vez en siglos, el santuario está en paz.',
     },
+  },
+
+  // ---------------- El Bosque de Ceniza Fría (MISIONES §5.1–5.3, I-3)
+  ash_hound: {
+    id: 'ash_hound', name: 'Sabueso de Ceniza', title: 'Bestia de la manada', side: 'enemy', role: 'Rápido, caza en grupo',
+    maxHp: 3, movement: 6, defense: ['ash'], ap: 1, abilities: ['hound_bite'], basic: 'hound_bite', color: '#7a6a5a',
+    group: { 2: [2, 1], 3: [3, 1], 4: [3, 2] },
+    lore: 'Perros de caza de Brasal que la ceniza no dejó morir. Siguen oliendo a sus amos.',
+  },
+  ember_crow: {
+    id: 'ember_crow', name: 'Cuervo de Brasa', title: 'Ave de rescoldo', side: 'enemy', role: 'Volador, prende fuego',
+    maxHp: 2, movement: 5, defense: [], ap: 1, abilities: ['crow_talons'], basic: 'crow_talons', color: '#3a2a26', flying: true,
+    group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
+    lore: 'Anidan en los árboles quemados y llevan brasas en las plumas.',
+  },
+  morvane: {
+    id: 'morvane', name: 'Morvane', title: 'La Cosechadora', side: 'enemy', role: 'Heraldo del Bosque',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 3, will: 4, instinct: 4 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['morvane_scythe', 'morvane_sap'], basic: 'morvane_scythe', color: '#5b6b3a', large: true,
+    boss: true, summon: 'ember_crow', lore: 'Segaba el trigo de Vallegrís. Ahora siega lo que crece del Árbol Hueco.',
+  },
+  ash_root: {
+    id: 'ash_root', name: 'Raíz Hueca', title: 'Raíz del Árbol Hueco', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',
+    maxHp: 6, hpPerHero: 2, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#4a3a2a',
+    lore: 'Venas del Árbol Hueco que beben la ceniza del bosque.',
+  },
+  brasal_cart: {
+    id: 'brasal_cart', name: 'El Carro de Brasal', title: 'Carro de suministros', side: 'npc', role: 'Hay que escoltarlo',
+    maxHp: 12, movement: 0, defense: ['steel'], ap: 0, abilities: [], basic: '', color: '#6b4a2a', large: true,
+    lore: 'Lleva grano, aceite y medicinas a Vallegrís. Si no llega, el pueblo no pasa el invierno.',
   },
 };
 

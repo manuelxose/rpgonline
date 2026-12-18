@@ -16,6 +16,7 @@ import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
+import { propFigure } from './art/stand-in';
 import { runeCircleTexture } from './art/textures';
 import { createProp } from './art/props';
 import { mergeable } from './art/bake';
@@ -58,7 +59,20 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // Turquoise #56b5bc carries the key and sky over rust bounce; furnaces and torches stay the warm accents (ART-BIBLE).
   drowned_forges: { void: 0x080a0b, sky: 0x7cc4c8, ground: 0x5c2c16, hemi: 1.2, moon: 0x6cc2c8, moonI: 1.7, warm: 0xff7a30, warmI: .8, amb: .62, floor: 0xc6cdcd, mist: 0xa6ccca },
   // Cold silver key on grey marble; violet #a685e5 lives in the sky fill, the warm rim and emissives, shadows sink to obsidian #100e18.
+  // El Bosque de Ceniza Fría: grey-green dusk under a cold sky, embers as the only warmth (stand-in until its region art)
+  cart_road: { void: 0x08090a, sky: 0xaab8b0, ground: 0x2e3326, hemi: 1.2, moon: 0xc4d2cc, moonI: 1.55, warm: 0xff9a48, warmI: .6, amb: .55, floor: 0x7d7c6c, mist: 0xb9c2b8 },
+  hollow_tree: { void: 0x07080a, sky: 0x9aa89e, ground: 0x2a2c22, hemi: 1.15, moon: 0xb8c8c0, moonI: 1.5, warm: 0xff8a3a, warmI: .65, amb: .5, floor: 0x726f60, mist: 0xaeb8ae },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
+};
+
+/**
+ * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
+ * that do not appear in the same maps, or existing props. Never new primitive figures.
+ */
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn' };
+const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
+  ash_root: { prop: 'broken_pillar', height: 1.1 },
+  brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
 };
 
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
@@ -605,6 +619,7 @@ export class BoardRenderer {
       case 'seal': return 'seal';
       case 'sarcophagus': return 'sarcophagus';
       case 'loot': return 'loot_bag';
+      case 'bramble': return 'rubble';
       default: return null;
     }
   }
@@ -717,7 +732,7 @@ export class BoardRenderer {
     g.children.slice(1, 10).forEach((c) => (c.position.y = o.state === 'armed' ? 0.08 : 0.0));
   }
 
-  private kindOf(u: Unit): MiniatureKind { return u.defId as MiniatureKind; }
+  private kindOf(u: Unit): MiniatureKind { return (STAND_IN[u.defId] ?? u.defId) as MiniatureKind; }
 
   private syncUnits(s: GameState) {
     const seen = new Set<string>();
@@ -749,7 +764,8 @@ export class BoardRenderer {
   }
 
   private createUnitView(u: Unit): UnitView {
-    const mini = createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    const standIn = PROP_STAND_IN[u.defId];
+    const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
       // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
@@ -804,7 +820,7 @@ export class BoardRenderer {
     g.fillStyle = 'rgba(10,8,8,0.78)';
     g.beginPath(); g.roundRect(2, 4, 156, 18, 5); g.fill();
     const pct = Math.max(0, u.hp / u.maxHp);
-    g.fillStyle = u.side === 'hero' ? '#4f9a62' : '#a83232';
+    g.fillStyle = u.side === 'hero' ? '#4f9a62' : u.side === 'npc' ? '#c9a23a' : '#a83232';
     if (u.side === 'hero' && pct < 0.35) g.fillStyle = '#c9893a';
     g.beginPath(); g.roundRect(5, 7, 150 * pct, 12, 3); g.fill();
     g.strokeStyle = '#c9a45c';

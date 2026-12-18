@@ -27,3 +27,4 @@ export { ITEMS, BARREL_LOOT, gearOf, marketDeck, resaleOf, startingLoadout, rest
 export { CRYPT_MAP } from './content/crypt';
 export { FORGES_MAP } from './content/forges';
 export { SANCTUM_MAP } from './content/sanctum';
+export { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';

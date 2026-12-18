@@ -2,6 +2,7 @@ import type { Cell, GameState, MapObject, ObjectKind } from './types';
 import { CRYPT_MAP } from './content/crypt';
 import { FORGES_MAP } from './content/forges';
 import { SANCTUM_MAP } from './content/sanctum';
+import { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
 
 export interface MapDef {
   id: string;
@@ -25,6 +26,24 @@ export interface MapDef {
   intro: string;
   /** Presentation only: which areas get the water surface, mist, magic motes and big rune circles. */
   features?: { water?: string; mist?: string; motes?: string; runeCircles?: { x: number; y: number; area: string }[] };
+  /** Mission rules beyond explore → seals → boss (MISIONES §6). */
+  mission?: MissionDef;
+}
+
+/** What a section hands to the next one, by who won it (MISIONES §6, «Arrastre»). */
+export interface Carry { items?: string[]; fatigue?: number }
+
+export interface MissionDef {
+  /** Hero-side figure escorted along the `=` path; it reaches an exit `Z` to win, and losing it loses. (x, y) is its front cell, the rear one sits west. */
+  escort?: { defId: string; x: number; y: number };
+  /** Heroes win once every figure of this kind is destroyed; a herald felled meanwhile flees instead of ending the mission. */
+  destroy?: string;
+  /** End of each Hollow turn: one free floor cell next to a living figure of this kind grows into bramble. */
+  overgrowth?: string;
+  /** Start of each Hollow turn: one monster of this kind enters at a free reinforcement point, within its group size. */
+  reinforce?: string;
+  /** The mission goes on in another map once this one is decided. */
+  next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
 
 export type TerrainKind =
@@ -48,6 +67,7 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   'B': T('floor', true, false),
   'H': T('floor', true, false),
   'O': T('floor', true, false),
+  'Z': T('floor', true, false),
   '~': T('water', true, false),
   '=': T('platform', true, false),
   'R': T('rune', true, false),
@@ -143,7 +163,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';
@@ -174,7 +194,7 @@ export function objectBlocksMove(o: MapObject): boolean {
   switch (o.kind) {
     case 'door': case 'gate': return o.state !== 'open';
     case 'barrel': return o.state !== 'broken';
-    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': return true;
+    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': return true;
     default: return false;
   }
 }
@@ -191,7 +211,7 @@ export function blocksLos(state: GameState, map: GameMap, x: number, y: number):
   if (!map.inBounds(x, y)) return true;
   if (map.terrainAt(x, y).los) return true;
   for (const o of Object.values(state.objects)) {
-    if (o.x === x && o.y === y && (o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') return true;
+    if (o.x === x && o.y === y && (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble')) return true;
   }
   return false;
 }

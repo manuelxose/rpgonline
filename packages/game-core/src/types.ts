@@ -2,7 +2,8 @@ import type { Msg } from './i18n';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
 
-export type Side = 'hero' | 'enemy';
+/** 'npc': a mission figure on the heroes' side that no player moves, such as an escorted cart (MISIONES §5.3). */
+export type Side = 'hero' | 'enemy' | 'npc';
 /** 'camp' only exists in campaigns, between dungeons: heroes pick their level-up upgrade. */
 export type Phase = 'camp' | 'heroes' | 'enemies' | 'victory' | 'defeat';
 
@@ -101,7 +102,9 @@ export interface CampaignState {
 
 export type ObjectKind =
   | 'door' | 'gate' | 'chest' | 'trapped_chest' | 'barrel' | 'shrine' | 'lever'
-  | 'seal' | 'sarcophagus' | 'loot' | 'trap';
+  | 'seal' | 'sarcophagus' | 'loot' | 'trap'
+  /** Undergrowth a mission grows during play: blocks movement and sight like rubble. */
+  | 'bramble';
 
 export interface MapObject {
   id: string;
@@ -163,6 +166,11 @@ export interface GameState {
   enemiesKilled: number;
   /** Loot cards found in this dungeon, worth gold at the end of a campaign mission (REGLAMENTO §20.4.1). */
   found?: string[];
+  /** Missions in several sections: the first section's map, which names the mission (MISIONES §6). */
+  firstMapId?: string;
+  /** Campaign setup kept for the next section: Act II and the herald relics not yet handed out. */
+  act?: 2;
+  relics?: string[];
   log: LogEntry[];
   /** Last AI decision explanations (debug panel). */
   aiTrace: string[];
@@ -240,6 +248,7 @@ export type GameEvent =
   | { type: 'bossIntro'; unitId: string }
   | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' }
   | { type: 'objective'; id: string; progress: number; total: number }
+  | { type: 'section'; mapId: string }
   | { type: 'clock'; progress: number; limit: number }
   | { type: 'omen'; omenId: string; targetId?: string }
   | { type: 'itemUsed'; heroId: string; itemId: string; targetId: string }

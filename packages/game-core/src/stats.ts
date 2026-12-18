@@ -29,7 +29,7 @@ export const LEVEL_HP = 2;
 /** The Hollow's face of the relic a herald carries (REGLAMENTO §20.5). */
 const relicOf = (u: Unit) => (u.relic ? RELICS[u.relic]?.hollow : undefined);
 /** Act II second values: monsters +2 health, heralds +4 base health, both +1 power die (REGLAMENTO §20.6). */
-const actHp = (u: Unit) => (u.act === 2 ? (unitDef(u).hpPerHero ? 4 : 2) : 0);
+const actHp = (u: Unit) => (u.act === 2 ? (unitDef(u).boss ? 4 : 2) : 0);
 
 export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + (u.bonusHp ?? 0) + (relicOf(u)?.maxHp ?? 0) + actHp(u) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
 

@@ -48,7 +48,7 @@ export const ASHES_BOOK: CampaignBook = {
       requires: [{ of: ['crypt'] }], scene: 'forges', reward: { heroes: { relic: 'last_flame_hammer' }, hollow: { relic: 'anvil_chain' } }, won: 'forges_won', lost: 'forges_lost' },
     { id: 'i2', kind: 'mission', act: 1, name: 'El Santuario Hueco', region: 'marjal', x: 0.875, y: 0.375, mapId: 'hollow_sanctum', art: 'sanctum',
       requires: [{ of: ['crypt'] }], scene: 'sanctum', reward: { heroes: { relic: 'choir_lamp' }, hollow: { relic: 'seradyn_veil' } }, won: 'sanctum_won', lost: 'sanctum_lost' },
-    { id: 'i3', kind: 'mission', act: 1, name: 'El Bosque de Ceniza Fría', region: 'bosque', x: 0.165, y: 0.43, art: 'forest',
+    { id: 'i3', kind: 'mission', act: 1, name: 'El Bosque de Ceniza Fría', region: 'bosque', x: 0.165, y: 0.43, mapId: 'cart_road', art: 'forest',
       requires: [{ of: ['crypt'] }], scene: 'forest', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } } },
 
     { id: 'intA', kind: 'mission', act: 2, interlude: true, name: 'La Bóveda del Relicario', region: 'brasal', x: 0.375, y: 0.56, art: 'vault',

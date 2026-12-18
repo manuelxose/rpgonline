@@ -1,5 +1,6 @@
 import type { Cell, GameState, Unit } from './types';
 import { GameMap, cellCost, cellsOf, isHazard, isWalkable, type Spot } from './map';
+import { UNIT_DEFS } from './content/units';
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -17,6 +18,8 @@ function livingUnitAt(state: GameState, x: number, y: number): Unit | undefined 
 /** Can `mover` step from (x,y) by (dx,dy)? Walls, objects and enemy figures block; diagonals are always allowed (§5); a pit is left only by a special action (§14). */
 function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: number, dx: number, dy: number): boolean {
   const nx = x + dx, ny = y + dy;
+  // flyers cross anything but walls and closed doors, and pass over figures (MISIONES §5.1)
+  if (UNIT_DEFS[mover.defId]?.flying) return map.inBounds(nx, ny) && map.terrainAt(nx, ny).kind !== 'wall' && (isWalkable(state, map, nx, ny) || !map.terrainAt(nx, ny).walk);
   if (!isWalkable(state, map, nx, ny)) return false;
   if (map.terrainAt(x, y).kind === 'pit') return false;
   const other = livingUnitAt(state, nx, ny);
@@ -30,6 +33,7 @@ function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: numb
  */
 export function computeReach(state: GameState, map: GameMap, mover: Unit, budget: number): ReachMap {
   const out: ReachMap = new Map();
+  const flying = !!UNIT_DEFS[mover.defId]?.flying;
   const start = key(map, mover.x, mover.y);
   out.set(start, { cost: 0, hazards: 0, prev: -1 });
   const open: number[] = [start];
@@ -46,7 +50,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
     for (const [dx, dy] of DIRS) {
       if (!canStep(state, map, mover, x, y, dx, dy)) continue;
       const nx = x + dx, ny = y + dy;
-      const cost = ci.cost + cellCost(state, map, nx, ny);
+      const cost = ci.cost + (flying ? 1 : cellCost(state, map, nx, ny));
       if (cost > budget) continue;
       const hazards = ci.hazards + (isHazard(state, nx, ny, map) ? 1 : 0);
       const k = key(map, nx, ny);
@@ -66,7 +70,7 @@ export function reachableCells(state: GameState, map: GameMap, mover: Unit, reac
   for (const [k, info] of reach) {
     const c = keyToCell(map, k);
     if (c.x === mover.x && c.y === mover.y) continue;
-    if (livingUnitAt(state, c.x, c.y)) continue;
+    if (livingUnitAt(state, c.x, c.y) || !isWalkable(state, map, c.x, c.y)) continue;
     out.push({ ...c, cost: info.cost });
   }
   return out;
@@ -158,7 +162,7 @@ function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cel
   const solid = new Set<number>();
   for (const u of Object.values(state.units)) if (!u.dead && !u.downed) for (const c of cellsOf(u)) solid.add(c.y * map.width + c.x);
   for (const c of own) solid.delete(c.y * map.width + c.x);
-  for (const o of Object.values(state.objects)) if ((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') solid.add(o.y * map.width + o.x);
+  for (const o of Object.values(state.objects)) if (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble') solid.add(o.y * map.width + o.x);
   const blockers: Cell[] = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue;
