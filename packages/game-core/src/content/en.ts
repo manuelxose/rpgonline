@@ -196,6 +196,16 @@ export const CONTENT_EN: {
     taunting: { name: 'Taunting', description: 'Enemies prefer to attack this unit.' },
   },
   maps: {
+    rellegar_rest: {
+      name: 'Rellegar’s Rest', intro: 'The campfire still smoulders. Two paths wind past the pools.',
+      areas: { camp: 'Caravan Road', bank: 'The Meadow', pools: 'The Pools', lair: 'The Ruined Enclosure' },
+      objectives: { explore: 'Explore the western meadow', seals: 'Light both beacons', boss: 'Defeat Morvane' },
+    },
+    saradyn_isle: {
+      name: 'The Acolyte of Saradyn', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',
+      areas: { camp: 'The Landing', bank: 'The Stillwater', lair: 'The Water Crypt' },
+      objectives: { explore: 'Cross the ford', seals: 'Recover both prayer seals', boss: 'Stop Ilvar' },
+    },
     crypt_of_ashes: {
       name: 'The Crypt of Ashes', intro: 'You descend into the Crypt of Ashes. The torches still burn.',
       areas: { entrance: 'The Forgotten Entrance', hall: 'The Burial Hall', gallery: 'The Flooded Gallery', ritual: 'The Ritual Chamber', throne: 'The Ashen Throne' },

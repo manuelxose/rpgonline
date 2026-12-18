@@ -35,10 +35,9 @@ function openAll(s: GameState) {
 describe.each(Object.values(MAPS).filter((d) => !d.mission).map((d) => [d.id]))('map %s', (mapId) => {
   const m = getMap(mapId);
   const game = () => silent(createGame({ seed: 7, owners, mapId }));
-  it('has a 24x18 layout with five areas, key and boss areas, and the three objectives', () => {
-    expect(m.width).toBe(24);
-    expect(m.height).toBe(18);
-    expect(m.def.areas).toHaveLength(5);
+  it('has the expected layout, key and boss areas, and the three objectives', () => {
+    const layout = mapId === 'rellegar_rest' ? [17, 16, 4] : mapId === 'saradyn_isle' ? [17, 16, 3] : [24, 18, 5];
+    expect([m.width, m.height, m.def.areas.length]).toEqual(layout);
     const ids = m.def.areas.map((a) => a.id);
     for (const a of [m.def.startArea, m.def.keyArea, m.def.bossArea]) expect(ids).toContain(a);
     expect(m.def.objectives.map((o) => o.id)).toEqual(['explore', 'seals', 'boss']);
