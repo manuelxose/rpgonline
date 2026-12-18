@@ -22,7 +22,7 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
   { ch: 'C', label: 'Cofre', color: '#c8962a' }, { ch: 'X', label: 'Cofre trampa', color: '#c86a2a' }, { ch: 'S', label: 'Sarcófago', color: '#8a8078' },
   { ch: 'B', label: 'Barril', color: '#7a4a2a' }, { ch: 'H', label: 'Santuario', color: '#3aa070' }, { ch: '^', label: 'Trampa oculta', color: '#8a3a3a' },
   { ch: 'Y', label: 'Árbol', color: '#2f5a2a' }, { ch: '&', label: 'Espesura', color: '#1f3a1c' }, { ch: 'o', label: 'Roca', color: '#6a6660' },
-  { ch: 'w', label: 'Agua honda', color: '#1d3f5c' }, { ch: '/', label: 'Rampa', color: '#9a8a62' }, { ch: 'b', label: 'Obstáculo bajo', color: '#6a5030' },
+  { ch: 'w', label: 'Agua honda', color: '#1d3f5c' }, { ch: '|', label: 'Cascada (donde cae)', color: '#cfe3ea' }, { ch: '/', label: 'Rampa', color: '#9a8a62' }, { ch: 'b', label: 'Obstáculo bajo', color: '#6a5030' },
   { ch: '_', label: 'Foso', color: '#151012' }, { ch: '%', label: 'Lava', color: '#c0401a' }, { ch: 'Z', label: 'Salida', color: '#3a8aa0' },
 ];
 const GROUND_COLOR: Record<string, string> = { g: '#5d7a3a', d: '#7a5f3e', m: '#4e3d2c', r: '#77736c', v: '#8b8474', s: '#9a8f7c', f: '#4a4a2a', w: '#3e5a5a' };

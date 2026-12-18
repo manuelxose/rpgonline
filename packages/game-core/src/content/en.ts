@@ -261,7 +261,7 @@ export const CONTENT_EN: {
     },
     raven_pass: {
       name: 'The Raven Pass', intro: 'The pass road drops between black pines down to the river. Across it, on the hill, the Raven Fort is manned again.',
-      areas: { forest: 'The Forest Edge', woodland: 'The High Woodland', valley: 'The River Valley', village: 'The Abandoned Village', camp: "The Hunters' Camp", fort: 'The Raven Fort' },
+      areas: { forest: 'The Forest Edge', woodland: 'The High Woodland', falls: 'The Raven Falls Pool', valley: 'The River Valley', village: 'The Abandoned Village', camp: "The Hunters' Camp", fort: 'The Raven Fort' },
       objectives: { explore: 'Cross the river and reach the abandoned village', seals: 'Light both beacons of the pass', boss: 'Defeat Morvane in the Raven Fort' },
     },
     hollow_tree: {

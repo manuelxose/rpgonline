@@ -144,6 +144,8 @@ export type TerrainKind =
   | 'pillar' | 'sarcophagus' | 'statue' | 'rubble' | 'brazier' | 'throne'
   /** Outdoors: trees and boulders block like pillars, thickets like walls, deep water stops feet but not eyes, ramps climb like stairs, low obstacles (crates, logs, fences) stop feet only. */
   | 'tree' | 'thicket' | 'boulder' | 'deep' | 'ramp' | 'obstacle'
+  /** Where a waterfall lands: churning water nobody wades, under a curtain nobody sees through (what lies behind the falls stays hidden). */
+  | 'falls'
   /** Open air between floating islets: nothing stands there, nothing walks, sight crosses it (raven-islets.ts). */
   | 'void';
 
@@ -181,13 +183,14 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   '&': T('thicket', false, true),
   'o': T('boulder', false, true),
   'w': T('deep', false, false),
+  '|': T('falls', false, true),
   '/': T('ramp', true, false),
   'b': T('obstacle', false, false),
   ' ': T('void', false, false),
 };
 
 /** Height above a cell's own ground that blocks sight: solid masonry and thickets, obstacles, low cover; walkable ground has none. */
-const TOP: Partial<Record<TerrainKind, number>> = { wall: 3, thicket: 3, tree: 3, pillar: 1.2, sarcophagus: 1.2, statue: 1.2, rubble: 1.2, brazier: 1.2, throne: 1.2, boulder: 1.2, obstacle: 0.6 };
+const TOP: Partial<Record<TerrainKind, number>> = { wall: 3, thicket: 3, tree: 3, pillar: 1.2, sarcophagus: 1.2, statue: 1.2, rubble: 1.2, brazier: 1.2, throne: 1.2, boulder: 1.2, obstacle: 0.6, falls: 3 };
 /** Eye of a standing figure and the top of its head, above its cell's ground. */
 export const EYE_HEIGHT = 1.0, FIGURE_HEIGHT = 1.4;
 /** A deck slab blocks sight in this band under its walking surface. */

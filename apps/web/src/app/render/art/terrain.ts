@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
+import { buildWaterfalls } from './waterfall';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
 const GROUND_RGB: Record<string, RGB> = {
@@ -81,7 +82,7 @@ export interface TerrainShape {
   standY(x: number, y: number, z?: number): number;
 }
 
-const SUNK: Record<string, number> = { water: -0.14, deep: -0.45 };
+const SUNK: Record<string, number> = { water: -0.14, deep: -0.45, falls: -0.45 };
 const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
 
 /** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
@@ -90,7 +91,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   const profiles = new Map<number, Profile>();
   const groundName = (x: number, y: number) => {
     const k = map.terrainAt(x, y).kind;
-    if (k === 'water' || k === 'deep') return 'bed';
+    if (k === 'water' || k === 'deep' || k === 'falls') return 'bed';
     return map.def.ground ? GROUNDS[map.def.ground[y]![x]!] ?? 'grass' : 'stone';
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -181,6 +182,8 @@ export interface Terrain {
   setTint(tint: Float32Array): void;
   /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible. */
   occlude(eye: THREE.Vector3, targets: THREE.Vector3[]): boolean;
+  /** Loudness 0–1 of the map's waterfalls for a view centred on `at` from `dist` away. */
+  roarAt(at: THREE.Vector3, dist: number): number;
   update(dt: number, t: number): void;
   dispose(): void;
 }
@@ -287,7 +290,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const wb: number[] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind;
-    if (k !== 'water' && k !== 'deep') continue;
+    if (k !== 'water' && k !== 'deep' && k !== 'falls') continue;
     const s = map.groundY(x, y) - 0.05;
     wb.push(x, s, y, x, s, y + 1, x + 1, s, y + 1, x, s, y, x + 1, s, y + 1, x + 1, s, y);
   }
@@ -359,6 +362,9 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const veg = vegetation(map, shape, quality);
   group.add(veg.group);
 
+  const falls = buildWaterfalls(map, quality);
+  group.add(falls.group);
+
   const colAttr = groundGeo.getAttribute('color') as THREE.BufferAttribute;
   return {
     group, shape, ground, deck,
@@ -369,11 +375,13 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       veg.setTint(t);
     },
     occlude: (eye, targets) => veg.occlude(eye, targets),
-    update(dt, t) { veg.update(dt, t); if (water) (water.material as THREE.MeshStandardMaterial).normalMap?.offset.set(t * 0.03, t * 0.012); },
+    roarAt: falls.roarAt,
+    update(dt, t) { veg.update(dt, t); falls.update(t); if (water) (water.material as THREE.MeshStandardMaterial).normalMap?.offset.set(t * 0.03, t * 0.012); },
     dispose() {
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       [topMat, rockMat, ashMat, ...woodMats].forEach((m) => m.dispose());
       veg.dispose();
+      falls.dispose();
       group.removeFromParent();
     },
   };

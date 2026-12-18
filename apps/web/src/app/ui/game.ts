@@ -318,6 +318,7 @@ export class GameComponent {
     if (cur) p.enqueue({ revision: cur.revision, events: [], snapshot: cur });
     this.presenterRef.set(p);
     this.mirror = setInterval(() => {
+      if (this.board) this.audio.setRoar(this.board.roar());
       if (this.board && this.debugOpen()) {
         const info = this.board.renderer.info.render;
         this.perf.set({ fps: this.board.fps, calls: info.calls, tris: info.triangles });
@@ -339,6 +340,7 @@ export class GameComponent {
   private teardown() {
     this.updatesSub?.unsubscribe();
     if (this.mirror) clearInterval(this.mirror);
+    this.audio.setRoar(0);
     this.board?.dispose();
     this.tray?.dispose();
     this.audio.setMusic('none');
