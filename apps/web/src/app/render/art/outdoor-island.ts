@@ -14,19 +14,19 @@ const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math
 
 /** A stratified, faceted crag: top at y 0, tip at y -1, about 1.25 wide; scaled per instance. */
 function cragGeometry(seed: number): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(0.62, 0.62, 1, 9, 12, false).translate(0, -0.5, 0);
+  const g = new THREE.CylinderGeometry(0.62, 0.62, 1, 11, 16, false).translate(0, -0.5, 0);
   const p = g.getAttribute('position') as THREE.BufferAttribute, col = new Float32Array(p.count * 3);
   const moss = new THREE.Color(0x5f6a36), light = new THREE.Color(0x76695a), dark = new THREE.Color(0x463c33), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = -y, a = Math.atan2(z, x);
     const band = Math.floor(t * 7 + fbm(a * 0.6 + seed, seed, 64, seed, 2) * 2);
     const r = Math.hypot(x, z) > 0.01
-      ? (1 - Math.pow(t, 1.6) * 0.82) * (0.82 + fbm(a * 1.3 + seed * 3, t * 3, 64, seed + 1, 3) * 0.45) * (1 + (band % 2) * 0.07)
+      ? (1 - Math.pow(t, 1.6) * 0.82) * (0.78 + fbm(a * 1.6 + seed * 3, t * 4, 64, seed + 1, 4) * 0.55) * (1 + (band % 2) * 0.09)
       : 0;
     const k = r / Math.max(Math.hypot(x, z), 1e-6);
     p.setXYZ(i, x * k, y + (t < 0.02 ? (fbm(x * 3 + seed, z * 3, 64, seed + 2, 2) - 0.5) * 0.08 : 0), z * k);
     c.copy(band % 3 === 1 ? dark : light).lerp(dark, smooth(0.2, 1, t) * 0.6);
-    if (t < 0.03) c.lerp(moss, 0.35); // a hint of moss on the lip; full green caps read as terraces
+    if (t < 0.03) c.copy(dark).lerp(moss, 0.45); // dark, mossy lips: bright caps read as terraces
     col.set([c.r, c.g, c.b], i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -56,7 +56,8 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   group.name = 'island';
   let seed = 977;
   const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const haze = new THREE.Color(env.fog.color).multiplyScalar(0.62);
+  // the rock sinks into the valley's shadowed depth, not into the bright sky haze (that reads as paper)
+  const haze = new THREE.Color(env.fog.color).lerp(new THREE.Color(0x2c3527), 0.6);
   const variants = [cragGeometry(3), cragGeometry(11), cragGeometry(23)];
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
   sinkIntoHaze(mat, haze, 0, 20);

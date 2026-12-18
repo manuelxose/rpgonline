@@ -318,7 +318,7 @@ export function createFireflies(b: Bounds, count: number, groundAt: (x: number, 
         const x = s.x + Math.sin(t * s.sp + s.ph) * 0.8, z = s.z + Math.cos(t * s.sp * 0.8 + s.ph) * 0.8;
         pos.set([x, groundAt(x, z) + s.h + Math.sin(t * 1.3 + s.ph) * 0.15, z], i * 3);
         const glow = Math.max(0, Math.sin(t * 1.7 + s.ph * 3)) ** 3;
-        col.set([1.0 * glow, 0.85 * glow, 0.35 * glow], i * 3);
+        col.set([0.75 * glow, 0.62 * glow, 0.25 * glow], i * 3); // dim: the diorama blur and bloom swell bright points into discs
       });
       (geo.attributes['position'] as THREE.BufferAttribute).needsUpdate = true;
       (geo.attributes['color'] as THREE.BufferAttribute).needsUpdate = true;

@@ -385,7 +385,8 @@ function riverMaterial() {
       return { c: [128, 128, 255], h: fbm(u * 4, v * 4, 4, 77, 4) };
     }, 6, true).normalMap);
     return new THREE.MeshStandardMaterial({
-      color: 0x2f4a44, transparent: true, opacity: 0.72, roughness: 0.06, metalness: 0.2, normalMap: n,
+      // not mirror-smooth: pin-point glints of the sun and torches turn into discs under bloom and the diorama blur
+      color: 0x2f4a44, transparent: true, opacity: 0.72, roughness: 0.24, metalness: 0.1, normalMap: n,
       normalScale: new THREE.Vector2(0.45, 0.45), depthWrite: false,
     });
   });
@@ -604,11 +605,12 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
         if (!p.tall) continue;
         p.base.forEach((b, i) => {
           b.decompose(pos, rot, scl);
-          const hides = segs.some(({ d, len }) => {
-            rel.copy(pos).setY(pos.y + 1.2).sub(eye);
+          // trunk and crown: from a steep camera the crown crosses the line of sight well above the trunk
+          const hides = segs.some(({ d, len }) => [1.2, 2.7].some((h) => {
+            rel.copy(pos).setY(pos.y + h * scl.y).sub(eye);
             const along = rel.dot(d);
-            return along > 0 && along < len - 0.6 && rel.addScaledVector(d, -along).length() < 1.25;
-          });
+            return along > 0 && along < len - 0.6 && rel.addScaledVector(d, -along).length() < 1.25 * Math.max(1, scl.x);
+          }));
           const want = hides ? 0.14 : 1;
           const cur = p.shrink[i]!;
           if (Math.abs(cur - want) < 0.01) return;

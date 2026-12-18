@@ -202,7 +202,7 @@ export const RAVEN_PASS_MAP: MapDef = {
     sky: { zenith: '#4f6f96', horizon: '#e6c49a' },
     fog: { color: '#c7b9a0', density: 0.0045 },
     surroundings: { terrain: 'valley', trees: 0.85, mountains: true, ruins: true },
-    particles: ['leaves', 'fireflies', 'mist'],
+    particles: ['leaves', 'mist'], // fireflies belong to dusk and night (the presets keep them)
     backdrop: { below: 'assets/outdoor/raven-below.webp', sky: 'assets/outdoor/raven-sky.webp' },
     grading: { exposure: 1.0 },
     heightFog: { color: '#cfc4ab', height: 0, density: 0.1, falloff: 2.2 },
