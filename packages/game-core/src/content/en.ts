@@ -333,8 +333,8 @@ export const CONTENT_EN: {
     },
     raven_pass: {
       name: 'The Raven Pass', intro: 'The pass road drops between black pines down to the river. Across it, on the hill, the Raven Fort is manned again, and over it rises Morvane\'s tower.',
-      areas: { forest: 'The Forest Edge', woodland: 'The High Woodland', falls: 'The Raven Falls Pool', valley: 'The River Valley', village: 'The Abandoned Village', camp: "The Hunters' Camp", fort: 'The Raven Fort' },
-      objectives: { explore: 'Cross the river and reach the abandoned village', seals: 'Light both beacons of the pass', tower: 'Climb the tower stair at the back of the fort, all of you' },
+      areas: { forest: 'The Forest Edge', woodland: 'The High Woodland', falls: 'The Raven Falls Pool', valley: 'The River Valley', village: 'The Abandoned Village', camp: "The Hunters' Camp", fort: 'The Raven Fort', causeway: 'The Tower Causeway' },
+      objectives: { explore: 'Cross the river and reach the abandoned village', seals: 'Light both beacons of the pass', tower: 'Cross the rope bridge and enter the tower, all of you' },
     },
     raven_tower_1: {
       name: 'The Raven Tower — The Guardroom', intro: 'The tower door shuts behind you. Above, in the dark, the stair winds upward; below, someone guards it.',

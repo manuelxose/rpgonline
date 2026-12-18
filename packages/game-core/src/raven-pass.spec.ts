@@ -40,9 +40,15 @@ describe('El Paso del Cuervo', () => {
     const top = getMap(r.state.mapId);
     for (const u of Object.values(r.state.units)) if (!u.dead) expect(top.surfaces(u.x, u.y), u.id).toContain(u.z ?? 0);
   });
-  it('the way up waits at the back of the fort and leads into the tower', () => {
-    expect([13, 14, 15].map((y) => m.char(41, y))).toEqual(['<', '<', '<']);
-    expect(m.isExit(41, 14)).toBe(true);
+  it('a rope bridge leaves the back of the fort over the void to the causeway, and the tower door leads in', () => {
+    expect([13, 14, 15].map((y) => m.char(67, y))).toEqual(['<', '<', '<']);
+    expect(m.isExit(67, 14)).toBe(true);
+    // the bridge: deck over the void, one cell wide, each step within a climb of the last (it sags a level in the middle)
+    for (let x = 44; x <= 51; x++) {
+      expect([m.terrainAt(x, 14).kind, m.hasDeck(x, 14), m.hasDeck(x, 13), m.hasDeck(x, 15)]).toEqual(['void', true, false, false]);
+      expect(m.canClimb(x - 1, 14, x, 14, x === 44 ? 0 : 1, 1)).toBe(true);
+    }
+    expect(m.canClimb(51, 14, 52, 14, 1, 0)).toBe(true);
     expect(MAPS.raven_pass!.mission).toEqual({ ascent: true, next: { mapId: 'raven_tower_1' } });
     expect(validateMapDef(MAPS.raven_tower_1!)).toEqual([]);
   });

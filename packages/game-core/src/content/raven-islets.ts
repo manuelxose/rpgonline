@@ -191,19 +191,20 @@ const GAP = 6;
 /** The map with both islets under it; an export that already has them (from the editor) comes back as it is. */
 export function withRavenIslets(base: MapDef): MapDef {
   if (base.rows.at(-1)?.endsWith(CROSSING.at(-1)!)) return base;
-  const w = base.rows[0]!.length, ax = w - CROSSING[0]!.length;
+  // anchored to the land's width: open air the board runs on past it (the tower's bridge, east) stays open over the islets
+  const W = base.rows[0]!.length, w = base.rows[0]!.trimEnd().length, ax = w - CROSSING[0]!.length;
   if (ax < FARM[0]!.length + 2) throw new Error('El Paso del Cuervo is too narrow for its islets');
   // fill outside the islets; isle replaces their own characters (their height, no deck)
   const part = (row: string | undefined, len: number, fill: string, isle: string | null) => (row ? (isle ? row.replace(/[^ ]/g, isle).replace(/ /g, fill) : row) : fill.repeat(len));
   const band = (farm: string[], crossing: string[], fill: string, isle: string | null) =>
-    Array.from({ length: GAP + Math.max(farm.length, crossing.length) }, (_, i) => i < GAP ? fill.repeat(w)
-      : part(farm[i - GAP], FARM[0]!.length, fill, isle) + fill.repeat(ax - FARM[0]!.length) + part(crossing[i - GAP], CROSSING[0]!.length, fill, isle));
+    Array.from({ length: GAP + Math.max(farm.length, crossing.length) }, (_, i) => i < GAP ? fill.repeat(W)
+      : part(farm[i - GAP], FARM[0]!.length, fill, isle) + fill.repeat(ax - FARM[0]!.length) + part(crossing[i - GAP], CROSSING[0]!.length, fill, isle) + fill.repeat(W - w));
   return {
     ...base,
     rows: [...base.rows, ...band(FARM, CROSSING, ' ', null)],
     ground: base.ground && [...base.ground, ...band(FARM_GROUND, CROSSING_GROUND, 'f', null)],
     elevation: base.elevation && [...base.elevation, ...band(FARM_LEVELS, flat(CROSSING), '0', null)],
     deck: base.deck && [...base.deck, ...band(FARM, CROSSING, '.', '.')],
-    roof: [...(base.roof ?? base.rows.map(() => '.'.repeat(w))), ...band(FARM_ROOF, CROSSING.map(row => '.'.repeat(row.length)), '.', null)],
+    roof: [...(base.roof ?? base.rows.map(() => '.'.repeat(W))), ...band(FARM_ROOF, CROSSING.map(row => '.'.repeat(row.length)), '.', null)],
   };
 }

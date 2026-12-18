@@ -6,21 +6,40 @@ import type { Quality } from './contracts';
 import { descentRuns } from './descent';
 import { woodTextures } from './textures';
 
-/** Cells of void the rope bridge spans before it lands on the tower's forecourt. */
-const SPAN = 14;
-/** From the tower's centre (the GLB's origin) to where the bridge lands, along its gate's axis (art/scripts/raven_tower.py). */
-const FORECOURT = 21.6; // the causeway's end at the rock's rim (CAUSEWAY there)
+/** From the tower's centre (the GLB's origin) to its door, along the gate's axis (art/scripts/raven_tower.py: the lowest ring's face). */
+const GATE = 10.2;
 /** The model is built at 1 : 1 with the board; drawn larger it towers over the pass like a city, its gate twice a man's height. */
 const SCALE = 1.4;
-const SAG = 1.3;
+/** How far the rope bridge sags at its middle: the deck cells under it drop one level there (raven-pass.ts). */
+const SAG = 0.45;
 /** How far the bridgehead's stone landing juts out past the board's edge, over the cliff. */
 const LEDGE = 1.5;
 
+/** The tower's rock, in cells round its centre (raven_tower.py RIM, times SCALE): the board's own rim stops at it. */
+const ROCK = 21.8 * 1.4; // past the causeway's end (CAUSEWAY 21.6), where the bridge lands
+
 /**
- * La Torre del Cuervo from outside: wherever a way up (`<`) runs off the board's edge, a rope bridge sags across the void
- * from a stone bridgehead jutting out of the edge (a landing, two pylons and a lintel) to the forecourt of the tower (art/scripts/raven_tower.py), which stands on its own
- * spire of rock beyond, seventy cells tall, its foot sunk into the haze. Scenery only: the way out is the `<` cells,
- * level with the ground they open from (descent.ts leaves an edge run without treads).
+ * Cells standing on the tower's rock: the causeway and the door, from the rope bridge's end on. outdoor-island.ts hangs no
+ * crags from their edges, which the tower's own rock and turf already close.
+ */
+export function onTowerRock(map: GameMap): Set<number> {
+  const out = new Set<number>();
+  for (const r of descentRuns(map).runs.filter((r) => r.edge)) {
+    const across = { x: -r.dy, z: r.dx }, gate = GATE * SCALE;
+    const cx = r.x0 + 0.5 + across.x * (r.width - 1) / 2 + r.dx * (r.length - 0.5 + 0.5 + gate);
+    const cz = r.y0 + 0.5 + across.z * (r.width - 1) / 2 + r.dy * (r.length - 0.5 + 0.5 + gate);
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++)
+      if (map.terrainAt(x, y).kind !== 'void' && Math.hypot(x + 0.5 - cx, y + 0.5 - cz) < ROCK) out.add(y * map.width + x);
+  }
+  return out;
+}
+
+/**
+ * La Torre del Cuervo from outside. Wherever a way up (`<`) runs off the board's edge, that is the tower's door: the
+ * tower (art/scripts/raven_tower.py) stands beyond it on its own spire of rock, seventy cells tall, its causeway and
+ * forecourt under the cells that lead to the door. Back along that way, the cells of deck over the void are a rope
+ * bridge: it sags across them from a stone bridgehead (a landing, two pylons and a lintel) to the rock's rim. Scenery
+ * only: walking, heights and sight are the cells' own (the deck under the ropes drops a level at its middle).
  */
 export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Quality) {
   const group = new THREE.Group();
@@ -29,27 +48,40 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
   let disposed = false;
   const runs = descentRuns(map).runs.filter((r) => r.edge);
   const haze = new THREE.Color(env.fog.color);
+  const rope = (x: number, y: number) => map.inBounds(x, y) && map.hasDeck(x, y) && map.terrainAt(x, y).kind === 'void';
   for (const r of runs) {
     const d = new THREE.Vector3(r.dx, 0, r.dy), across = new THREE.Vector3(-r.dy, 0, r.dx);
-    // the bridge leaves from the end of the landing past the middle of the run's far edge
     const mid = new THREE.Vector3(r.x0 + 0.5, 0, r.y0 + 0.5).addScaledVector(across, (r.width - 1) / 2).addScaledVector(d, r.length - 0.5);
-    const edge = mid.clone().addScaledVector(d, 0.5).setY(r.base);
-    const a = edge.clone().addScaledVector(d, LEDGE), b = a.clone().addScaledVector(d, SPAN);
-    group.add(bridgehead(edge, d, across, r.width, disposables), bridge(a, b, across, disposables));
+    const door = mid.clone().addScaledVector(d, 0.5).setY(r.base - 0.02); // the model's causeway a hair under the cells'
+    // the rope bridge: back from the door along its axis, the first run of deck over the void
+    const cx = Math.floor(mid.x), cy = Math.floor(mid.z);
+    let k = 1;
+    while (map.inBounds(cx - r.dx * k, cy - r.dy * k) && !rope(cx - r.dx * k, cy - r.dy * k)) k++;
+    const near = k;
+    while (rope(cx - r.dx * k, cy - r.dy * k)) k++;
+    if (k > near) {
+      const cell = (n: number) => new THREE.Vector3(cx - r.dx * n + 0.5, 0, cy - r.dy * n + 0.5);
+      const y = map.surfaceY(cx - r.dx * k, cy - r.dy * k); // the ground the bridge leaves from
+      const edge = cell(k - 1).addScaledVector(d, -0.5).setY(y), b = cell(near).addScaledVector(d, 0.5).setY(y);
+      group.add(bridgehead(edge, d, across, 3, disposables), bridge(edge.clone().addScaledVector(d, LEDGE), b, across, disposables));
+    }
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     loader.loadAsync('/assets/models/environment/raven_tower.glb').then((gltf) => {
       const lod = gltf.scene.getObjectByName(quality === 'low' ? 'LOD1' : 'LOD0');
       if (!lod || disposed) return;
-      lod.position.copy(b).addScaledVector(d, FORECOURT * SCALE);
-      lod.scale.multiplyScalar(SCALE);
-      lod.rotation.y = -Math.atan2(r.dy, r.dx); // the gate (model -x) looks back along the bridge
+      // placed through a pivot: the node keeps its own transform (meshopt's quantization offset and scale live there)
+      const pivot = new THREE.Group();
+      pivot.position.copy(door).addScaledVector(d, GATE * SCALE);
+      pivot.scale.setScalar(SCALE);
+      pivot.rotation.y = -Math.atan2(r.dy, r.dx); // the gate (model -x) looks back along the way in
+      pivot.add(lod);
       lod.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.raycast = () => {};
         for (const m of [mesh.material].flat() as THREE.MeshStandardMaterial[]) {
-          if (m.name === 'tower_rock') { m.flatShading = true; sinkIntoHaze(m, haze, a.y - 14, 40); }
+          if (m.name === 'tower_rock') { m.flatShading = true; sinkIntoHaze(m, haze, door.y - 14, 40); }
           if (m.name === 'tower_ground') m.flatShading = true;
           if (m.name === 'tower_glow') m.emissiveIntensity = 0.7; // lamplight in the windows, not a lighthouse under bloom
           m.needsUpdate = true;
@@ -57,7 +89,7 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
         }
         disposables.push(mesh.geometry);
       });
-      group.add(lod);
+      group.add(pivot);
     }).catch((e) => console.warn('raven_tower.glb', e));
   }
   return { group, dispose() { disposed = true; disposables.forEach((x) => x.dispose()); group.removeFromParent(); } };

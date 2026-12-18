@@ -18,7 +18,8 @@ const yawOf = (dx: number, dy: number) => (dx > 0 ? 0 : dx < 0 ? Math.PI : dy > 
 
 export function bridgeLayout(map: GameMap, groundAt: (x: number, y: number) => number): { cells: Set<number>; pieces: BridgePiece[] } {
   const W = map.width, cells = new Set<number>(), pieces: BridgePiece[] = [];
-  const deck = (x: number, y: number) => map.inBounds(x, y) && map.hasDeck(x, y) && !map.hasRoof(x, y); // a cave's rock roof is no bridge
+  // a cave's rock roof is no bridge, nor a deck over the void: that is a rope bridge (sky-tower.ts)
+  const deck = (x: number, y: number) => map.inBounds(x, y) && map.hasDeck(x, y) && !map.hasRoof(x, y) && map.terrainAt(x, y).kind !== 'void';
   // the cell k steps along (dx, dy) carrying deck at this level, with nothing but open cells between
   const partner = (x: number, y: number, dx: number, dy: number) => {
     for (let k = 2; k <= 4; k++) {

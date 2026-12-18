@@ -9,6 +9,7 @@ import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { coniferGeometry, type TerrainShape } from './terrain';
 import { fbm } from './textures';
+import { onTowerRock } from './sky-tower';
 import { waterEnds } from './outflows';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -67,6 +68,7 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   const put = (x: number, top: number, z: number, sx: number, depth: number, sz: number, yaw: number) => {
     placed[Math.floor(rand() * variants.length)]!.push(m.compose(new THREE.Vector3(x, top, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(sx, depth, sz)).clone());
   };
+  const towerRock = onTowerRock(map);
   const spilt = waterEnds(map).spill; // rim vegetation drawn as water running off the edge (outflows.ts)
   const water = (x: number, y: number) => ['water', 'deep'].includes(map.terrainAt(x, y).kind) || spilt.has(y * W + x);
   // every edge of the board: the lip ring, then a deeper ring tucked under it, then the tapering keel
@@ -86,7 +88,9 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
     if (water(x, y) || isVoid(x, y)) continue; // the river falls through a notch here; open air hangs from nothing
     const top = shape.heightAt(x, y) - 0.04, ex = x + 0.5 + dx * 0.5, ez = y + 0.5 + dy * 0.5, yaw = rand() * 6.28;
     // a way off the board (the tower bridge) keeps its mouth clear: no lip or ring there, the keel stays; rand() still runs
-    const lip = map.isExit(x, y) && !map.inBounds(x + dx, y + dy) ? () => {} : put;
+    // on the tower's rock (its causeway) nothing at all: the tower's own rock and turf close those edges (sky-tower.ts)
+    const rocky = towerRock.has(y * W + x), keel = rocky ? () => {} : put;
+    const lip = rocky || (map.isExit(x, y) && !map.inBounds(x + dx, y + dy)) ? () => {} : put;
     const tight = !!inner && gap(x + dx, y + dy), out = [0.05 + rand() * 0.2, 0.05 + rand() * 0.2], size = [0.75 + rand() * 0.4, 6 + rand() * 5, 0.75 + rand() * 0.4];
     if (tight) lip(ex - dx * 0.5, top - 0.12, ez - dy * 0.5, size[0]! * 0.62, size[1]!, size[2]! * 0.62, yaw); // a narrow gap: tucked under the lip
     else lip(ex + dx * out[0]!, top - 0.12, ez + dy * out[1]!, size[0]!, size[1]!, size[2]!, yaw);
@@ -96,7 +100,7 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
     const inward = 1.5 + rand() * 2.5;
     if (rand() < 0.55) {
       const kx = ex - dx * inward + dy * (rand() - 0.5), ky = top - 5 - rand() * 4, kz = ez - dy * inward - dx * (rand() - 0.5), kw = 2.2 + rand() * 1.5, kd = 6 + rand() * 6, kl = 2.2 + rand() * 1.5, kyaw = rand() * 6.28;
-      if (underLand(kx, kz, Math.max(kw, kl) * 1.2)) put(kx, ky, kz, kw, kd, kl, kyaw); // a thin piece keeps its gaps open
+      if (underLand(kx, kz, Math.max(kw, kl) * 1.2)) keel(kx, ky, kz, kw, kd, kl, kyaw); // a thin piece keeps its gaps open
     }
   }
   for (let i = 0; i < 14; i++) {
