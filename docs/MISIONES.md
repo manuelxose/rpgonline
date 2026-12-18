@@ -814,9 +814,9 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 - **Seradyn, la Voz del Vacío:** figura nueva con la ficha de heraldo (10 + 4 por héroe, Acero+Ceniza), *Lanza del eco* y *Colapso del Vacío*. No invoca, porque su ficha no lo dice.
 - **Monstruos:** tres figuras por grupo en la Calzada y dos en la Fosa, porque en las dos salas despierta todo a la vez. El grupo libre son Arqueros de Tumba (Cripta) en la Calzada y Cultistas (Vacío) en la Fosa.
 - **Las figuras fijas** (el Palanquín, los espejos, el Crisol) ya no se mueven aunque un Presagio les dé velocidad.
-- **Figuras suplentes:** Seradyn usa su modelo, los prisioneros el de Maelis y el Palanquín es un sarcófago.
+- **Figuras suplentes:** Seradyn usa su modelo, los prisioneros el de Maelis y el Palanquín es un sarcófago. El tablero aún no dibujaba fosos: ahora son un hueco oscuro, y la figura que cae en uno se hunde un poco.
 - **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II):
-  - Los héroes ganan la misión 22 veces (69 %).
+  - Los héroes ganan la misión 20 veces (62 %).
   - El tramo 1 lo ganan 31 veces. Con 20 de Vida sin defensa y 21 casillas hasta la puerta, el Hueco solo gana la Calzada si derriba a todo el grupo.
 - **Lo que aprendió el bot:**
   - Ataca primero al Palanquín.

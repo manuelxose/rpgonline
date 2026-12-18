@@ -106,7 +106,7 @@ const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transp
 
 const WALL_H = 1.25;
 const CUT_H = 0.32;
-const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : 0);
+const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : kind === 'pit' ? -0.22 : 0);
 
 /** Lava tile: dark cooled crust broken by glowing cracks; used as colour and glow map so only the cracks shine. */
 function makeLavaTexture(): THREE.Texture {
@@ -197,6 +197,7 @@ export class BoardRenderer {
   private telegraphMeshes = new Map<string, THREE.InstancedMesh>();
   /** Glowing tiles over every lava cell, the map's own and what spread or was poured (MISIONES II-1b). */
   private lavaMesh?: THREE.InstancedMesh;
+  private pitMesh?: THREE.InstancedMesh;
   private state: GameState | null = null;
 
   // overlays
@@ -736,6 +737,7 @@ export class BoardRenderer {
     this.syncUnits(s);
     this.syncTelegraphs(s.telegraphs);
     this.syncLava(s);
+    this.syncPits(s);
     if (first) this.focusParty(true);
   }
 
@@ -1068,6 +1070,24 @@ export class BoardRenderer {
     cells.forEach((c, i) => this.lavaMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, 0.015, c.y + 0.5)));
     this.lavaMesh.count = cells.length;
     this.lavaMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Pits (§14, the Pit of Vows of II-2b): a dark hole over each cell. shortcut: flat stand-in, until the kit has a pit piece. */
+  private syncPits(s: GameState) {
+    const m = this.map, cells: Cell[] = [];
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'pit') cells.push({ x, y });
+    if (!cells.length && !this.pitMesh) return;
+    if (!this.pitMesh) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x040306 });
+      this.pitMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), mat, m.width * m.height);
+      this.pitMesh.frustumCulled = false;
+      this.scene.add(this.pitMesh);
+    }
+    const mtx = new THREE.Matrix4();
+    const shown = cells.slice(0, this.pitMesh.instanceMatrix.count); // sized for the first map that had pits
+    shown.forEach((c, i) => this.pitMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, 0.012, c.y + 0.5)));
+    this.pitMesh.count = shown.length;
+    this.pitMesh.instanceMatrix.needsUpdate = true;
   }
 
   private syncTelegraphs(ts: Telegraph[]) {
