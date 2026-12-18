@@ -36,7 +36,7 @@ it('Raven Pass: the river falls between rocks, the hanging-water islet on every 
   expect(south?.cells.map((c) => c.x)).toEqual([16, 17, 18, 19]);
   expect(outflowBanks(m, [south!]).size).toBeGreaterThan(0);
   // the islet of hanging water sheds its river, stream, pools and pond over its edges on every side
-  const islet = flows.filter((f) => f.cells.every((c) => c.y >= 36 && c.x < 17));
-  expect(islet.find((f) => f.side === 'N' && f.cells[0]!.y === 36)?.cells.map((c) => c.x)).toEqual([6, 7, 8, 9, 10, 11]);
+  const islet = flows.filter((f) => f.cells.every((c) => c.y >= 36 && c.x < 20));
+  expect(islet.find((f) => f.side === 'N' && f.cells[0]!.y === 36)?.cells.map((c) => c.x)).toEqual([8, 9, 10, 11, 12, 13]);
   expect(new Set(islet.map((f) => f.side))).toEqual(new Set(['N', 'S', 'E', 'W']));
 });

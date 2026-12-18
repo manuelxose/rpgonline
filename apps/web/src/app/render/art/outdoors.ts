@@ -12,6 +12,7 @@ import { fbm, softSprite } from './textures';
 import { riverSource } from './waterfall';
 import { buildOutflowFalls, waterEnds } from './outflows';
 import { buildIsland } from './outdoor-island';
+import { buildIsletProps } from './islet-props';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -178,7 +179,10 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     group.add(island.group);
     disposables.push(island);
   }
-  if (plateau) return { group, update(t) { outflow?.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  // Blender set pieces on the islets: the ruin, the camp, the wreck, the bridge in (islet-props.ts)
+  const props = plateau ? buildIsletProps(map, shape, env) : null;
+  if (props) { group.add(props.group); disposables.push(props); }
+  if (plateau) return { group, update(t) { outflow?.update(t); props?.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // the forest: dense on the valley sides, thinning on the far ridges, never in the river
   const trees: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [];

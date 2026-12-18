@@ -1,0 +1,94 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import type { EnvironmentDef, GameMap } from '@aoth/game-core';
+import type { TerrainShape } from './terrain';
+import { softSprite } from './textures';
+
+/** Rock turns to the haze as it sinks below the islet and fades out further down (like the island crags, not instanced). */
+function sinkIntoHaze(mat: THREE.MeshStandardMaterial, haze: THREE.Color, top: number, depth: number) {
+  mat.transparent = true;
+  mat.customProgramCacheKey = () => 'islet-props';
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { isletHaze: { value: haze }, isletTop: { value: top }, isletDepth: { value: depth } });
+    shader.vertexShader = 'varying float isletY;\n' + shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n  isletY = (modelMatrix * vec4(transformed, 1.)).y;');
+    shader.fragmentShader = 'varying float isletY; uniform vec3 isletHaze; uniform float isletTop, isletDepth;\n' +
+      shader.fragmentShader.replace('#include <opaque_fragment>', `
+        float sunk = smoothstep(isletTop, isletTop - isletDepth, isletY);
+        outgoingLight = mix(outgoingLight, isletHaze, sunk * .85);
+        diffuseColor.a *= 1. - smoothstep(isletTop - isletDepth * .55, isletTop - isletDepth * 1.15, isletY);
+        #include <opaque_fragment>`);
+  };
+}
+
+/**
+ * Blender set pieces standing on the islets under a map (art/scripts/raven_islet_props.py): vertex-coloured, no textures.
+ * `at` is the model's origin in cells (x, z); `ground` the cell whose top it stands on. Scenery only: no fog, no rules.
+ * The cells under them are cleared in the islet's rows (raven-islets.ts), except the walls the ruin wraps.
+ */
+type Prop = { model: string; at: [number, number]; ground: [number, number]; yaw?: number; fire?: [number, number]; sink?: boolean };
+const PROPS: Record<string, Prop[]> = {
+  raven_pass: [
+    { model: 'islet_ruin', at: [41, 37], ground: [40, 38] }, // the half fortress closing the lair
+    { model: 'islet_camp', at: [41.5, 58.5], ground: [41, 58], fire: [41.5, 58.5] }, // the camp round the fire pit
+    { model: 'islet_wreck', at: [33, 59], ground: [33, 59] }, // the broken wagon on the caravan road
+    { model: 'islet_bridge', at: [28, 59.5], ground: [28, 59], yaw: -0.25, sink: true }, // the road in, out of the haze
+  ],
+};
+
+export function buildIsletProps(map: GameMap, shape: TerrainShape, env: EnvironmentDef) {
+  const group = new THREE.Group();
+  group.name = 'islet-props';
+  const list = PROPS[map.def.id] ?? [];
+  const disposables: { dispose(): void }[] = [];
+  const fires: { light: THREE.PointLight; flame: THREE.Sprite; base: number }[] = [];
+  let disposed = false;
+  const haze = new THREE.Color(env.fog.color).lerp(new THREE.Color(0x2c3527), 0.6);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  for (const p of list) {
+    const y = shape.heightAt(p.ground[0], p.ground[1]);
+    loader.loadAsync(`/assets/models/environment/${p.model}.glb`).then((gltf) => {
+      gltf.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.raycast = () => {};
+        for (const m of [mesh.material].flat() as THREE.MeshStandardMaterial[]) {
+          m.flatShading = true;
+          if (p.sink) sinkIntoHaze(m, haze, y - 1, 10); // the bridge's spire fades into the haze below
+          disposables.push(m);
+        }
+        disposables.push(mesh.geometry);
+      });
+      if (disposed) { disposables.forEach((d) => d.dispose()); return; }
+      gltf.scene.position.set(p.at[0], y, p.at[1]);
+      gltf.scene.rotation.y = p.yaw ?? 0;
+      group.add(gltf.scene);
+    }).catch((e) => console.error('[islet-props]', p.model, e));
+    if (p.fire) {
+      // the fire itself: a warm flickering light over the embers and a soft flame
+      const light = new THREE.PointLight(0xff8a3a, 6, 6, 1.6);
+      light.position.set(p.fire[0], y + 0.55, p.fire[1]);
+      const mat = new THREE.SpriteMaterial({ map: softSprite(), color: 0xffa24a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+      const flame = new THREE.Sprite(mat);
+      flame.position.set(p.fire[0], y + 0.32, p.fire[1]);
+      flame.scale.set(0.45, 0.6, 1);
+      group.add(light, flame);
+      fires.push({ light, flame, base: y + 0.32 });
+      disposables.push(mat); // the sprite texture is shared (textures.ts)
+    }
+  }
+  return {
+    group,
+    update(t: number) {
+      for (const [i, f] of fires.entries()) {
+        const k = 0.8 + Math.sin(t * 9.1 + i) * 0.1 + Math.sin(t * 23.7 + i * 2) * 0.07 + Math.sin(t * 3.3) * 0.05;
+        f.light.intensity = 6 * k;
+        f.flame.scale.set(0.42 * k, 0.62 * (0.9 + (k - 0.8)), 1);
+        f.flame.position.y = f.base + (k - 0.8) * 0.1;
+      }
+    },
+    dispose() { disposed = true; disposables.forEach((d) => d.dispose()); group.removeFromParent(); },
+  };
+}

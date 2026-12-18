@@ -76,16 +76,26 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   // and every edge facing open air inside the grid: islets float on rock of their own
   const isVoid = (x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).kind === 'void';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!isVoid(x, y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (isVoid(x + dx, y + dy)) edges.push([x, y, dx, dy, true]);
+  // open air narrower than this between pieces stays open: rock tucked under the lips, never across the gap
+  const span = (x: number, y: number, dx: number, dy: number) => { let n = 1; for (const s of [1, -1]) for (let k = 1; k < 6 && isVoid(x + dx * k * s, y + dy * k * s); k++) n++; return n; };
+  const gap = (x: number, y: number) => isVoid(x, y) && (span(x, y, 1, 0) < 6 || span(x, y, 0, 1) < 6);
+  // a crag of this radius round (px, pz) stays out of the narrow gaps
+  const underLand = (px: number, pz: number, r: number) => [0, 1, 2, 3, 4, 5, 6, 7, 8].every((i) => !gap(Math.floor(px + (i < 8 ? Math.cos(i * 0.785) * r : 0)), Math.floor(pz + (i < 8 ? Math.sin(i * 0.785) * r : 0))));
   const cx = W / 2, cz = H / 2;
   for (const [x, y, dx, dy, inner] of edges) {
     if (water(x, y) || isVoid(x, y)) continue; // the river falls through a notch here; open air hangs from nothing
     const top = shape.heightAt(x, y) - 0.04, ex = x + 0.5 + dx * 0.5, ez = y + 0.5 + dy * 0.5, yaw = rand() * 6.28;
-    put(ex + dx * (0.05 + rand() * 0.2), top - 0.12, ez + dy * (0.05 + rand() * 0.2), 0.75 + rand() * 0.4, 6 + rand() * 5, 0.75 + rand() * 0.4, yaw);
+    const tight = !!inner && gap(x + dx, y + dy), out = [0.05 + rand() * 0.2, 0.05 + rand() * 0.2], size = [0.75 + rand() * 0.4, 6 + rand() * 5, 0.75 + rand() * 0.4];
+    if (tight) put(ex - dx * 0.5, top - 0.12, ez - dy * 0.5, size[0]! * 0.62, size[1]!, size[2]! * 0.62, yaw); // a narrow gap: tucked under the lip
+    else put(ex + dx * out[0]!, top - 0.12, ez + dy * out[1]!, size[0]!, size[1]!, size[2]!, yaw);
     // facing the air between islets only the lip: the wider ring below would bridge the gap
     if (!inner && rand() < 0.6) put(ex + dx * (0.4 + rand() * 0.6), top - 1 - rand() * 1.8, ez + dy * (0.4 + rand() * 0.6), 1 + rand() * 0.8, 7 + rand() * 5, 1 + rand() * 0.8, rand() * 6.28);
     // pulled in under the board as it goes down, so the mass narrows to a keel
     const inward = 1.5 + rand() * 2.5;
-    if (rand() < 0.55) put(ex - dx * inward + dy * (rand() - 0.5), top - 5 - rand() * 4, ez - dy * inward - dx * (rand() - 0.5), 2.2 + rand() * 1.5, 6 + rand() * 6, 2.2 + rand() * 1.5, rand() * 6.28);
+    if (rand() < 0.55) {
+      const kx = ex - dx * inward + dy * (rand() - 0.5), ky = top - 5 - rand() * 4, kz = ez - dy * inward - dx * (rand() - 0.5), kw = 2.2 + rand() * 1.5, kd = 6 + rand() * 6, kl = 2.2 + rand() * 1.5, kyaw = rand() * 6.28;
+      if (underLand(kx, kz, Math.max(kw, kl) * 1.2)) put(kx, ky, kz, kw, kd, kl, kyaw); // a thin piece keeps its gaps open
+    }
   }
   for (let i = 0; i < 14; i++) {
     const a = rand() * 6.28, r = rand() * 0.5, kx = cx + Math.cos(a) * W * r * 0.5, kz = cz + Math.sin(a) * H * r * 0.5;
