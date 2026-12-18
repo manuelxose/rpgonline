@@ -154,6 +154,11 @@ function populate(s: GameState, map: GameMap): void {
     const o = Object.values(s.objects).find((x) => x.x === c.x && x.y === c.y);
     if (o) o.plan = true;
   }
+  const mirrors = map.def.mission?.mirrors;
+  if (mirrors) {
+    const all = Object.values(s.units).filter((u) => u.defId === mirrors.defId);
+    if (all.length) all[randomInt(s, all.length)]!.trueMirror = true;
+  }
   const charges = map.def.mission?.charges;
   if (charges) {
     charges.loose.forEach((c, i) => (s.objects[`charge_${i}`] = { id: `charge_${i}`, kind: 'charge', x: c.x, y: c.y, state: 'loose' }));
@@ -215,6 +220,33 @@ function caveIn(ctx: Ctx): void {
   s.objects[id] = { id, kind: 'bramble', x: best.c.x, y: best.c.y, state: 'fallen' };
   ctx.events.push({ type: 'object', objectId: id, state: 'fallen' });
   pushLog(ctx, 'caveIn', {}, 'danger');
+}
+
+// EL SCRIPTORIUM SUMERGIDO (MISIONES II-2a): the Tomes, the sluices and the mirrors
+/** End of the Hollow's turn: a drained wing floods back unless a crimson die shows ♥. */
+function refluxStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  if (!map.def.mission?.sluice || !s.flags['drained']) return;
+  if (countSymbols(rollDice(s, ['crimson'])).damage > 0) return;
+  setSluice(ctx, false);
+  pushLog(ctx, 'sluiceRefloods', {}, 'danger');
+}
+
+/** Every lever of the sluice shows the wing's state. */
+function setSluice(ctx: Ctx, drained: boolean, byId?: string): void {
+  ctx.s.flags['drained'] = drained;
+  for (const o of Object.values(ctx.s.objects)) {
+    if (o.kind !== 'lever') continue;
+    o.state = drained ? 'pulled' : 'idle';
+    ctx.events.push({ type: 'object', objectId: o.id, state: o.state, byId });
+  }
+}
+
+/** While the true mirror stands, Seradyn's Echo is only a reflection. */
+export function echoShielded(s: GameState, map: GameMap, u: Unit): boolean {
+  const m = map.def.mission?.mirrors;
+  if (!m || u.defId !== m.herald) return false;
+  return Object.values(s.units).some((x) => x.trueMirror && !x.dead);
 }
 
 /** End of the round with the charges set: the countdown goes on; on the blast round, everyone out of the cavern wins, anyone inside loses. */
@@ -564,6 +596,11 @@ function stat(s: GameState, id: string): HeroStats | undefined { return s.stats[
 
 /** Applies damage after dice (shielded absorbs first). Returns damage actually taken. */
 export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, emit: boolean): { taken: number; absorbed: number } {
+  if (raw > 0 && echoShielded(ctx.s, ctx.map, target)) {
+    pushLog(ctx, 'echoUnharmed', { unit: U(target) }, 'info');
+    if (emit) ctx.events.push({ type: 'damage', targetId: target.id, amount: 0, hpAfter: target.hp, source, killed: false, downed: false });
+    return { taken: 0, absorbed: 0 };
+  }
   let absorbed = 0;
   const sh = hasStatus(target, 'shielded');
   if (sh && raw > 0) {
@@ -575,6 +612,12 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
   target.hp = Math.max(0, target.hp - taken);
   const killed = target.hp <= 0;
   if (killed) onZeroHp(ctx, target);
+  const mirrors = ctx.map.def.mission?.mirrors;
+  if (killed && mirrors && target.defId === mirrors.defId) {
+    const herald = Object.values(ctx.s.units).find((u) => u.defId === mirrors.herald && !u.dead);
+    if (target.trueMirror && herald) pushLog(ctx, 'mirrorTrue', { unit: U(herald) }, 'system');
+    else if (!target.trueMirror) pushLog(ctx, 'mirrorFalse', {}, 'info');
+  }
   if (emit) ctx.events.push({ type: 'damage', targetId: target.id, amount: taken, hpAfter: target.hp, source, killed: target.dead, downed: target.downed });
   if (target.side === 'hero') { const st = stat(ctx.s, target.id); if (st) st.damageBlocked += absorbed; }
   if (isBoss(target) && !target.dead) checkBossPhases(ctx, target);
@@ -824,6 +867,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   s.objects = {};
   s.revealedAreas = [];
   s.telegraphs = [];
+  const tomes = Number(s.flags['tomes']) || 0; // each one gives away a false mirror of the next section (MISIONES II-2a)
   s.flags = {};
   s.objective = { id: map.def.objectives[0].id, progress: 0, total: map.def.objectives[0].total };
   if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit }; else delete s.clock;
@@ -839,6 +883,12 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   const party = heroes(s);
   (carry?.items ?? []).forEach((it, i) => party[i % party.length]!.inventory.push(it));
   populate(s, map);
+  const mirrors = map.def.mission?.mirrors;
+  if (mirrors && tomes) {
+    const fakes = Object.values(s.units).filter((u) => u.defId === mirrors.defId && !u.trueMirror).slice(0, tomes);
+    for (const u of fakes) { u.hp = 0; u.dead = true; }
+    pushLog(ctx, 'mirrorsRevealed', { n: fakes.length }, 'system');
+  }
   const far = map.def.mission?.charges?.far;
   if (far && by === 'hollow') far.forEach((c, i) => Object.assign(s.objects[`charge_${i}`]!, c));
   const cru = map.def.mission?.crucible;
@@ -1408,6 +1458,18 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
         if (o.plan) hero.inventory.push(PLAN);
         pushLog(ctx, o.plan ? 'planTaken' : 'planNotHere', { hero: U(hero) }, o.plan ? 'loot' : 'info');
       }
+      const tomes = ctx.map.def.mission?.tomes;
+      if (tomes?.chests.some((c) => c.x === o.x && c.y === o.y)) {
+        if (kindAt(s, ctx.map, hero.x, hero.y) === 'water' && !s.flags['drained']) {
+          hero.fatigue = Math.min(staminaOf(hero), hero.fatigue + 1);
+          pushLog(ctx, 'tomeSoaked', { hero: U(hero) }, 'info');
+        }
+        const n = (Number(s.flags['tomes']) || 0) + 1;
+        s.flags['tomes'] = n;
+        setObjective(ctx, 'tomes', n);
+        pushLog(ctx, 'tomeFound', { hero: U(hero), n, total: tomes.chests.length }, 'loot');
+        if (n >= tomes.chests.length) heroesWin(ctx);
+      }
       return;
     }
     case 'barrel':
@@ -1472,6 +1534,13 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
         pushLog(ctx, 'floodgateShut', { hero: U(hero), n: shut, total: Object.keys(flow.gates).length }, 'system');
         setObjective(ctx, 'floodgates', shut);
         if (shut === Object.keys(flow.gates).length) heroesWin(ctx);
+        return;
+      }
+      if (ctx.map.def.mission?.sluice) {
+        spendAp(hero);
+        const drained = !s.flags['drained'];
+        setSluice(ctx, drained, hero.id);
+        pushLog(ctx, drained ? 'sluiceDrains' : 'sluiceFloods', { hero: U(hero) }, 'info');
         return;
       }
       const gates = ctx.map.def.mission?.levers?.[o.id];
@@ -1807,6 +1876,7 @@ export function runHollowTurn(ctx: Ctx): void {
   overgrow(ctx);
   flowStep(ctx);
   caveIn(ctx);
+  refluxStep(ctx);
   tickClock(ctx, 'end');
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;

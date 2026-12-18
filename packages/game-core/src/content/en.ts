@@ -59,6 +59,8 @@ export const CONTENT_EN: {
     crucible: { name: 'The Crucible', title: 'Heart of the Foundry', role: 'Objective: neither moves nor attacks', lore: 'An iron pot the size of a house. What boils inside is no longer metal.' },
     ash_root: { name: 'Hollow Root', title: 'Root of the Hollow Tree', role: 'Objective: neither moves nor attacks', lore: 'Veins of the Hollow Tree that drink the ash of the forest.' },
     drowned: { name: 'Drowned', title: 'Miner of the Flooded Vein', role: 'Drags with long arms', lore: 'They went down to the mother vein as the water rose. They are still down there, pulling at whoever passes.' },
+    seradyn_echo: { name: 'Seradyn', title: 'The Echo', role: 'Herald of the Scriptorium', lore: 'What is left of Seradyn in the scriptorium is not her: it is her voice, repeated by the water until it took a body.' },
+    echo_mirror: { name: 'Mirror of the Echo', title: 'Holds a reflection', role: 'Objective: does not move or attack', lore: 'Old silver under a film of still water. In one of the three, Seradyn breathes.' },
     tavia: { name: 'Tavia the Smelter', title: 'Mine guide', role: 'Guide: reads the veins', lore: 'She smelted the first ingot of these mines. She knows every gallery by the noise it makes as it gives.' },
     brasal_cart: { name: 'The Cart of Brasal', title: 'Supply cart', role: 'Must be escorted', lore: 'It carries grain, oil and medicine to Vallegrís. If it does not arrive, the village will not see out the winter.' },
   },
@@ -66,6 +68,7 @@ export const CONTENT_EN: {
     ilvar_blade: { name: 'Keeper\'s Blade', description: 'Ivory + amber melee.' },
     slag_fist: { name: 'Slag Fist', description: 'Ivory + crimson melee. ✦: Burning.' },
     chain_hook: { name: 'Chain Hook', description: 'Ivory + crimson up to 3 cells. ✦: Immobilized. Another ✦: drags it 2 cells.' },
+    echo_lance: { name: 'Echo Lance', description: 'Magic attack (up to 5): ivory + crimson.' },
     drowned_drag: { name: 'Drag', description: 'Ivory + crimson within 2 cells; pulls the target 1 closer. ✦: Immobilized.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
@@ -230,6 +233,16 @@ export const CONTENT_EN: {
       name: 'The Galleries', intro: 'The galleries creak overhead. Tavia swears the Vein Map is still down here, in one of the foremen\'s chests.',
       areas: { galleries: 'The Galleries' },
       objectives: { plan: 'Find the Vein Map and take it out through the exit' },
+    },
+    drowned_archives: {
+      name: 'The Archives', intro: 'The scriptorium sank with its monks inside. The Tomes of the Echo are still on the shelves, two of them under the water of the old wing.',
+      areas: { west: 'The Atrium', wing: 'The Flooded Wing', reading: 'The Reading Room', east: 'The Stacks' },
+      objectives: { tomes: 'Find the three Tomes of the Echo' },
+    },
+    echo_chamber: {
+      name: 'The Echo Chamber', intro: 'Three mirrors ring the circle of runes. Seradyn moves in each, and only one of those reflections breathes.',
+      areas: { chamber: 'The Echo Chamber' },
+      objectives: { boss: 'Defeat Seradyn, the Echo' },
     },
     mother_vein: {
       name: 'The Mother Vein', intro: 'The mother vein gleams under still water. Three powder charges will blow it, and whatever still walks down there.',

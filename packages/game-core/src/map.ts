@@ -8,6 +8,7 @@ import { BREACH_MAP } from './content/breach';
 import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
 import { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
+import { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/scriptorium';
 
 export interface MapDef {
   id: string;
@@ -125,6 +126,14 @@ export interface MissionDef {
    *  countdown of `rounds` starts, and when it ends every hero must be in the `safe` rectangle. If the section before was
    *  lost the charges start at `far` instead. */
   charges?: { loose: { x: number; y: number }[]; far: { x: number; y: number }[]; sockets: { x: number; y: number }[]; rounds: number; safe: { x0: number; y0: number; x1: number; y1: number } };
+  /** The Tomes of the Echo (MISIONES II-2a): each of these chests holds one; finding all wins. Searching from water still
+   *  flooded costs 1 fatigue. Each tome found breaks one false mirror of the next section. */
+  tomes?: { chests: { x: number; y: number }[] };
+  /** Sluices (MISIONES II-2a): any lever drains the water or floods it again; a drained wing floods back at the end of a
+   *  Hollow turn unless a crimson die shows ♥. */
+  sluice?: boolean;
+  /** Mirrors (MISIONES II-2a): figures of `defId`, one drawn at random holding the true `herald`, who takes no damage while it stands. */
+  mirrors?: { defId: string; herald: string };
   /** The mission goes on in another map once this one is decided. */
   next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
@@ -299,7 +308,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [RAVEN_PASS_MAP.id]: RAVEN_PASS_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: RAVEN_PASS_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';

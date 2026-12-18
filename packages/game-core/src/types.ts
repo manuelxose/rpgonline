@@ -71,6 +71,8 @@ export interface Unit {
   act?: 2;
   /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
   tail?: Cell;
+  /** The mirror that holds the true Seradyn (MISIONES II-2a); secret to the players. */
+  trueMirror?: boolean;
   /** Speed lent by an omen for this activation only. */
   surge?: number;
   facing: number; // radians around Y, presentation hint only
