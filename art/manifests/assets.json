@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 49837811,
+  "totalBytes": 53207201,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -4488,6 +4488,38 @@
       "clips": {}
     },
     {
+      "id": "assets/libs/basis/basis_transcoder.js",
+      "category": "library",
+      "version": "M03-C2",
+      "source": "tools/optimize-glb.mjs",
+      "runtime": "assets/libs/basis/basis_transcoder.js",
+      "method": "Copia de three/examples/jsm/libs/basis",
+      "provenance": "Ashes of the Hollow",
+      "license": "Apache-2.0 (Basis Universal, Binomial)",
+      "bytes": 57529,
+      "sha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+      "dimensions": null,
+      "triangles": null,
+      "textureResolution": null,
+      "clips": {}
+    },
+    {
+      "id": "assets/libs/basis/basis_transcoder.wasm",
+      "category": "library",
+      "version": "M03-C2",
+      "source": "tools/optimize-glb.mjs",
+      "runtime": "assets/libs/basis/basis_transcoder.wasm",
+      "method": "Copia de three/examples/jsm/libs/basis",
+      "provenance": "Ashes of the Hollow",
+      "license": "Apache-2.0 (Basis Universal, Binomial)",
+      "bytes": 527333,
+      "sha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+      "dimensions": null,
+      "triangles": null,
+      "textureResolution": null,
+      "clips": {}
+    },
+    {
       "id": "assets/models/characters/ashen_cultist",
       "category": "enemy",
       "version": "M03-B",
@@ -5025,6 +5057,30 @@
       },
       "joints": 39,
       "opposedNormals": 175
+    },
+    {
+      "id": "assets/models/environment/ossuary_wall",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/dungeon_section.py",
+      "runtime": "assets/models/environment/ossuary_wall.glb",
+      "method": "Blender / Cycles bake / glTF 2.0 / gltf-transform (KTX2 + meshopt)",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 2784528,
+      "sha256": "013ba980e36dc463e727bc3a6f7f929139eceadb320d7aa11bcbdeae7420fe96",
+      "dimensions": null,
+      "triangles": 54508,
+      "textureResolution": [
+        1024,
+        1024
+      ],
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 54508,
+        "LOD1": 19606
+      },
+      "textures": 6
     },
     {
       "id": "assets/music/title",

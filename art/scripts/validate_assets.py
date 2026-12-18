@@ -109,6 +109,34 @@ def validate_glb(raw):
                 joints=len(joints), clips=clips, opposedNormals=inverted)
 
 
+def validate_environment_glb(raw):
+    """Browser-optimised set piece (dungeon_section.py + optimize-glb.mjs): LOD0/LOD1, PBR, compressed, embedded."""
+    magic, version, size, length, kind = struct.unpack_from('<4sIII4s', raw)
+    require((magic, version, size, kind) == (b'glTF', 2, len(raw), b'JSON'), 'Invalid GLB header')
+    doc = json.loads(raw[20:20+length])
+    allowed = {'EXT_meshopt_compression', 'KHR_mesh_quantization', 'KHR_texture_basisu', 'EXT_texture_webp'}
+    require(set(doc.get('extensionsRequired', [])) <= allowed, 'Unsupported required extension')
+    require('EXT_meshopt_compression' in doc.get('extensionsUsed', []), 'Run tools/optimize-glb.mjs')
+    nodes = doc['nodes']
+    def tris(i):
+        n = nodes[i]
+        own = sum(doc['accessors'][p['indices']]['count'] // 3 for p in doc['meshes'][n['mesh']]['primitives']) if 'mesh' in n else 0
+        return own + sum(tris(c) for c in n.get('children', []))
+    lods = {n['name']: tris(i) for i, n in enumerate(nodes) if n.get('name') in ('LOD0', 'LOD1')}
+    require(len(lods) == 2 and 0 < lods['LOD1'] < lods['LOD0'], 'Expected LOD0 > LOD1 nodes')
+    require(all(m.get('pbrMetallicRoughness') for m in doc['materials']), 'Missing PBR material')
+    require(all('bufferView' in im for im in doc.get('images', [])), 'Textures must be embedded')
+    sizes = []
+    for im in doc.get('images', []):
+        view = doc['bufferViews'][im['bufferView']]
+        head = raw[28+length+view.get('byteOffset', 0):][:48]
+        if im['mimeType'] == 'image/ktx2':
+            require(head[:12] == b'\xabKTX 20\xbb\r\n\x1a\n', 'Invalid KTX2')
+            sizes.append(struct.unpack_from('<II', head, 20))
+    return dict(triangles=lods['LOD0'], textureResolution=list(max(sizes)) if sizes else None,
+                lodTriangles=lods, textures=len(doc.get('images', [])))
+
+
 def inspect(path):
     relative = path.relative_to(PUBLIC)
     raw = path.read_bytes()
@@ -133,6 +161,17 @@ def inspect(path):
         category = 'narration'
         source = 'art/narration/profiles.json'
         method = 'art/scripts/narration_build.py / FFmpeg'
+    elif path.suffix == '.glb' and 'environment' in relative.parts:
+        fields.update(validate_environment_glb(raw))
+        source = 'art/scripts/dungeon_section.py'
+        method = 'Blender / Cycles bake / glTF 2.0 / gltf-transform (KTX2 + meshopt)'
+        category = 'environment'
+    elif path.suffix in ('.js', '.wasm') and 'basis' in relative.parts:
+        category = 'library'
+        source = 'tools/optimize-glb.mjs'
+        method = 'Copia de three/examples/jsm/libs/basis'
+        license = 'Apache-2.0 (Basis Universal, Binomial)'
+        require(raw[:4] == b'\0asm' if path.suffix == '.wasm' else b'BASIS' in raw, 'Invalid Basis transcoder')
     elif path.suffix == '.glb':
         require(path.stem in HEROES | BOSSES | ENEMIES, 'Undocumented model')
         fields.update(validate_glb(raw))
@@ -185,7 +224,7 @@ def inspect(path):
     else:
         raise ValueError('Unknown format')
     require((ROOT / source).is_file(), 'Missing source ' + source)
-    return dict(id=relative.with_suffix('').as_posix(), category=category, version={'legacy': 'M03', 'campaign': 'M03-C', 'narration': 'M03-N'}.get(category, 'M03-B'),
+    return dict(id=(relative if category == 'library' else relative.with_suffix('')).as_posix(), category=category, version={'legacy': 'M03', 'campaign': 'M03-C', 'narration': 'M03-N', 'environment': 'M03-C2', 'library': 'M03-C2'}.get(category, 'M03-B'),
                 source=source, runtime=relative.as_posix(), method=method, provenance='Ashes of the Hollow',
                 license=license, bytes=len(raw),
                 sha256=hashlib.sha256(raw).hexdigest(), **fields)
@@ -215,6 +254,7 @@ def manifest():
         for family in ['limestone', 'basalt', 'marble'] + (['moss'] if folder == 'floors' else []):
             for field in ['color', 'normal'] + (['roughness'] if folder == 'floors' else []):
                 required.add(f'assets/textures/{folder}/{family}-{field}')
+    required.add('assets/models/environment/ossuary_wall')
     require(required <= ids, f'Missing assets: {sorted(required-ids)}')
     return dict(version='M03-B', totalBytes=sum(a['bytes'] for a in assets), assets=assets)
 

@@ -14,6 +14,7 @@ import {
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
+import { loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
 import { createProp } from './art/props';
@@ -207,6 +208,7 @@ export class BoardRenderer {
     this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
     this.buildEnvironment();
     this.buildBoard();
+    this.addSetPieces();
     this.buildOverlays();
     this.bindInput();
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -341,6 +343,20 @@ export class BoardRenderer {
     this.scene.add(this.grid);
     this.buildStaticProps();
     this.buildAtmosphere();
+  }
+
+  /** Blender set pieces arrive after the first frame and join the wall pieces (fog, facing and cutaway as usual). */
+  private addSetPieces() {
+    loadSetPieces(this.map.def.id, this.renderer, this.opts.quality === 'low').then((pieces) => {
+      for (const p of pieces) {
+        if (this.disposed) { p.mesh.geometry.dispose(); (p.mesh.material as THREE.Material).dispose(); continue; }
+        const r = this.map.def.areas.find((a) => a.id === p.area)?.rect;
+        p.mesh.userData['discovered'] = !!r && this.fog[r.y0 * this.map.width + r.x0]! > 0;
+        this.art.pieces.push(p);
+        this.scene.add(p.mesh);
+      }
+      this.shadowRefresh = true;
+    }).catch((e) => console.error('[set-pieces]', e));
   }
 
   /** Hidden rooms must not leave a floor plan floating over the table. */

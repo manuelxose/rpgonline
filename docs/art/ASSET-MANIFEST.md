@@ -7,6 +7,8 @@ El [manifiesto generado](../../art/manifests/assets.json) cataloga los archivos 
 | `apps/web/public/assets/textures/floors/{limestone,basalt,marble,moss}-{color,normal,roughness}.webp` | `art/scripts/environment.py` | Propia |
 | `apps/web/public/assets/textures/walls/{limestone,basalt,marble}-{color,normal}.webp` | `art/scripts/environment.py` | Propia |
 | `assets/illustrations/*.webp` | Dos láminas locales en `art/scripts/illustration-source` cortadas con FFmpeg por `illustrations.mjs` | Propia |
+| `assets/models/environment/*.glb` | Secciones de mazmorra procedurales de `art/scripts/dungeon_section.py` (Blender 5.3, horneado PBR en Cycles), comprimidas con `tools/optimize-glb.mjs` (KTX2 + meshopt). Fuente editable `art/blender/environment/*.blend` (LFS) | Propia |
+| `assets/libs/basis/basis_transcoder.{js,wasm}` | Copia de `three/examples/jsm/libs/basis` hecha por `tools/optimize-glb.mjs` | Apache-2.0 (Binomial) |
 | `assets/models/characters/*.glb` | Generador `characters.py`, mallas, animación y exportador `character_*.py` | Propia |
 | `assets/campaign/*.webp` | `art/campaign/prompts.json`, imágenes de OpenAI con `campaign-art.mjs` y `campaign_assets.py`. Ver [CAMPANA.md](../CAMPANA.md) §6 | Propia |
 | `art/*.webp` | Hito 03, imágenes de OpenAI según `docs/MANIFIESTO-DE-ASSETS.md`. Solo se conserva la versión WebP | Propia |

@@ -97,8 +97,54 @@ Draw calls en Medio, en la misma pasada del banco:
 
 La comparación de capturas antes y después (inicio y todo revelado) es idéntica, sin errores en consola. Los tiempos de GPU de esa pasada no sirven: el equipo estaba cargado y daba entre 20 y 170 ms en ambos casos.
 
+## Regresión sospechada: A/B controlado (M03-C2, 18-12-2026)
+
+Mismo `bench.mjs`, vistas `start,boss`, cuatro preajustes, intercalado A/B/A/B. A = rama `feature/m03c-blender-toolchain` sobre `2613fe9`, sin pieza de Blender. B = `5539c90`, la versión de las cifras de arriba, en un árbol de trabajo aparte, servida solo como cliente en el 4610. GPU antes de cada pasada: 0–15 % de uso, 780–1245 MHz, 86 °C. Durante las pasadas, otro Chrome del usuario usaba la GPU (≈ 29 %).
+
+| Caso | A: draw calls / k tris | B: draw calls / k tris | GPU ms A (2 pasadas) | GPU ms B (2 pasadas) |
+|---|---|---|---|---|
+| Cripta · inicio · Medio | 97 / 163 | 229 / 303 | 5,6 · 2,6 | 3,2 · 3,3 |
+| Cripta · inicio · Alto | 113 / 163 | 245 / 303 | 11,6 · 4,9 | 4,7 · 5,2 |
+| Cripta · jefe · Medio | 233 / 253 | 720 / 598 | 5,2 · 4,5 | 7,5 · 7,4 |
+| Forjas · jefe · Medio | 230 / 250 | 683 / 533 | 4,4 · 4,5 | 7,2 · 7,7 |
+| Santuario · jefe · Medio | 180 / 253 | 556 / 505 | 4,4 · 4,4 | 6,2 · 6,0 |
+
+Conclusión: **no hay regresión**. La rama actual dibuja menos (fusión de props estáticos y sombras bajo demanda) y en las salas del jefe gasta menos GPU. Las alarmas anteriores tenían dos causas:
+- **Ruido**: el mismo caso varía hasta 5× entre pasadas (Cripta · inicio · Ultra: 41,5 y 8,4 ms en A) cuando la GPU cambia de reloj o la comparten Blender, E2E u otro Chrome.
+- **Picos de sombras**: el banco mide `renderer.info` del último fotograma, que a veces es uno en el que se redibujan las sombras de las antorchas (≈ 1,1 M triángulos, 471–582 draw calls). Le pasa igual a B (pasada 4: 582 / 1048 k).
+
+Para medir variantes: el procedimiento de la skill `ashes-runtime-optimization` (§5). Si la GPU ya está ocupada antes de empezar, la pasada no vale.
+
+## Primera sección de mazmorra de Blender: osario de la Entrada (M03-C2)
+
+`art/scripts/dungeon_section.py` → `assets/models/environment/ossuary_wall.glb`, en el muro norte de la Entrada de la Cripta (casillas 4–6). Valores deterministas, medidos en el juego:
+
+| | Sin pieza | Con pieza |
+|---|---|---|
+| Cripta · inicio · Bajo (LOD1) | 94 draw calls · 163 k tris | 97 · 178 k |
+| Cripta · inicio · Medio (LOD0) | 97 · 163 k | 100 · 212 k |
+| GLB | — | 2,78 MB (7,1 MB al salir de Blender) |
+| Texturas en VRAM | — | ≈ 3,5 MB (KTX2: normales UASTC 512², resto ETC1S 1024²; en WebP serían ≈ 34 MB) |
+| Transcodificador Basis | — | 527 KB de wasm, una vez por sesión |
+
+La arcada procedural y los estandartes del muro norte desaparecen bajo la pieza, así que en otras vistas el cómputo de draw calls queda igual o baja. Los ms de GPU con y sin pieza no se pudieron aislar: durante esas pasadas, otra sesión ejecutaba E2E con Chrome sin interfaz (≈ 45 % de la GPU) y Blender, e incluso las mazmorras sin pieza salieron 2–5× más lentas. Queda pendiente una medida emparejada con la GPU libre: encender y apagar la pieza en la misma página, seis veces.
+
+## Viabilidad del resto de mejoras (M03-C2)
+
+| Mejora | Estado | Evidencia o motivo |
+|---|---|---|
+| meshopt + KTX2 en piezas de entorno | Hecho | `tools/optimize-glb.mjs`; loader con `MeshoptDecoder` + `KTX2Loader` |
+| LOD de entorno | Hecho | `LOD0`/`LOD1` en el GLB; Bajo usa LOD1 (19,6 k frente a 54,5 k tris) |
+| Carga progresiva | Hecho (decorado) | las piezas llegan después del primer fotograma del tablero |
+| meshopt en personajes | Medido, aplazado | Kael 659 → 201 KB, Varkhul 793 → 228 KB, guardia 654 → 198 KB (−70 %). Los personajes se están rehaciendo sobre MPFB en otra rama y `loadCharacter`/`validate_assets.py` esperan el formato compacto actual: hacerlo al cerrar ese hito |
+| LOD de personajes | Aplazado | mismo motivo; la cámara táctica apenas cambia de distancia |
+| Instancias | No hace falta hoy | piezas repetidas ya fundidas por material en Blender y props fundidos por bloque |
+| WebGPU con WebGL 2 de reserva | Evaluado, no migrado | `WebGPURenderer` exige pasar bloom (`EffectComposer`), `onBeforeCompile` de piedra y muros y las consultas de tiempo a TSL/nodos. Necesita su propio hito con A/B; no se cambia de motor sin autorización |
+
 ## Pendiente
 
+- Repetir la medida emparejada del osario con la GPU libre.
+- meshopt y KTX2 en los personajes cuando se cierre el hito MPFB.
 - Lo que queda en la sala del jefe son objetos con estado, sprites de llama, partes transparentes y figuras.
 - Coste de fragmento en la sala del jefe: probar a reducir luces del grupo en Medio.
 - Ultra: comparar en el banco la escala 1,0 frente a 1,15 y 10 frente a 16 luces.
