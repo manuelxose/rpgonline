@@ -99,6 +99,17 @@ export function pathFromReach(map: GameMap, reach: ReachMap, to: Cell): Cell[] |
  * A* shortest path ignoring the movement budget (used by AI to approach distant targets).
  * `goalAdjacent` stops when adjacent (Chebyshev 1) to `to` instead of on it.
  */
+/** Shortest A* path to any exit `Z`, or null. */
+export function pathToExit(state: GameState, map: GameMap, mover: Unit): Cell[] | null {
+  let best: Cell[] | null = null;
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    if (map.char(x, y) !== 'Z') continue;
+    const p = findPathAStar(state, map, mover, { x, y });
+    if (p && (!best || p.length < best.length)) best = p;
+  }
+  return best;
+}
+
 export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: Cell, goalAdjacent = false): Cell[] | null {
   const h = (x: number, y: number) => Math.max(Math.abs(x - to.x), Math.abs(y - to.y));
   const start = key(map, mover.x, mover.y);

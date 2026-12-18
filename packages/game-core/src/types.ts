@@ -62,6 +62,8 @@ export interface Unit {
   bonusHp?: number;
   /** Heralds: relic of the Hollow carried this mission (REGLAMENTO §20.5). */
   relic?: string;
+  /** Left the board through the city gate (INT-B): gone, not killed. */
+  escaped?: boolean;
   /** Monsters in Act II: second values (REGLAMENTO §20.6). */
   act?: 2;
   /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
@@ -105,6 +107,8 @@ export type ObjectKind =
   | 'seal' | 'sarcophagus' | 'loot' | 'trap'
   /** The Ember of INT-A, lying on the floor until someone takes it. */
   | 'ember'
+  /** A rift of INT-B: brings monsters in while open, closed by passing the test of its secret attribute. */
+  | 'fissure'
   /** Undergrowth a mission grows during play: blocks movement and sight like rubble. */
   | 'bramble';
 
@@ -120,7 +124,13 @@ export interface MapObject {
   /** For traps / trapped chests: has the party detected it? */
   detected?: boolean;
   rotation?: 0 | 1;
+  /** Fissures (INT-B): the secret attribute that closes it, those already ruled out and the monster it brings in. */
+  attribute?: FissureAttribute;
+  ruledOut?: FissureAttribute[];
+  spawns?: string;
 }
+
+export type FissureAttribute = 'strength' | 'knowledge' | 'instinct';
 
 export interface HeroStats {
   damageDealt: number;
@@ -163,6 +173,8 @@ export interface GameState {
   /** The Hollow's omen deck and hidden hand (§16); redacted snapshots carry only `handCount`. */
   hollow?: { deck: string[]; hand: string[]; discard: string[]; usedOn: string[]; handCount?: number };
   flags: Record<string, boolean | number>;
+  /** Monsters that broke out through the city gate (INT-B). */
+  escaped?: number;
   telegraphs: Telegraph[];
   stats: Record<string, HeroStats>;
   enemiesKilled: number;
@@ -190,7 +202,7 @@ export type GameCommand =
   | { type: 'activate'; heroId: string }
   | { type: 'move'; heroId: string; to: Cell }
   | { type: 'ability'; heroId: string; abilityId: string; target: Target }
-  | { type: 'interact'; heroId: string; objectId: string }
+  | { type: 'interact'; heroId: string; objectId: string; attribute?: FissureAttribute }
   | { type: 'useItem'; heroId: string; itemId: string; targetId?: string }
   | { type: 'equip'; heroId: string; itemId: string }
   | { type: 'unequip'; heroId: string; slot: EquipSlot }

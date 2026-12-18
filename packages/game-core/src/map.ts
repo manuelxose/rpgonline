@@ -4,6 +4,7 @@ import { FORGES_MAP } from './content/forges';
 import { SANCTUM_MAP } from './content/sanctum';
 import { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
 import { VAULT_MAP } from './content/vault';
+import { BREACH_MAP } from './content/breach';
 
 export interface MapDef {
   id: string;
@@ -47,6 +48,10 @@ export interface MissionDef {
   ember?: { x: number; y: number; thief: string };
   /** Mission levers: pulling one opens (and pulling it again closes) these gates, which nobody opens by hand. */
   levers?: Record<string, string[]>;
+  /** Rifts (MISIONES INT-B), each bringing in one monster of its kind at the start of every Hollow turn while open; closing all wins. */
+  fissures?: { x: number; y: number; defId: string }[];
+  /** The Hollow wins once this many monsters leave through the exits `Z`. */
+  breakout?: number;
   /** The mission goes on in another map once this one is decided. */
   next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
@@ -168,7 +173,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';

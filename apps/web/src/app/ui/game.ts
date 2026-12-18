@@ -6,7 +6,7 @@ import {
   ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
   abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, isCampaignComplete, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, upgradeOptions, validateAbility,
   defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
-  type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
+  type AbilityDef, type Cell, type EquipSlot, type FissureAttribute, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { CampaignService } from '../core/campaign';
@@ -22,7 +22,7 @@ import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
 
 type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string } | { kind: 'none' } | {kind:'token'; id:string};
-const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot']);
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
 const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
 
 @Component({
@@ -69,7 +69,10 @@ export class GameComponent {
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
   readonly hoverAbility = signal<string | null>(null);
-  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound'>('none');
+  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'fissure'>('none');
+  /** The fissure (INT-B) whose attribute the player is choosing. */
+  readonly fissure = signal<MapObject | null>(null);
+  readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
   readonly debugOpen = signal(false);
   readonly inspecting = signal<string | null>(null);
   inspect(u?:Unit | null) {
@@ -665,6 +668,7 @@ export class GameComponent {
     // interact with objects
     const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && INTERACTABLE.has(o.kind));
     if (obj && this.objectActionable(obj)) {
+      if (chebyshev(u, obj) <= 1 && obj.kind === 'fissure') { this.fissure.set(obj); this.panel.set('fissure'); return; }
       if (chebyshev(u, obj) <= 1) { this.send({ type: 'interact', heroId: u.id, objectId: obj.id }); return; }
     }
     // move
@@ -683,6 +687,7 @@ export class GameComponent {
       case 'seal': return o.state === 'inactive';
       case 'gate': return o.state === 'closed';
       case 'loot': return o.state !== 'taken';
+      case 'fissure': return o.state === 'active';
       default: return false;
     }
   }
@@ -692,6 +697,7 @@ export class GameComponent {
     if (!this.objectActionable(o)) return o.kind === 'door' || o.kind === 'gate' ? t('open') : t('alreadyUsed');
     if (o.kind === 'gate') return t('gateHint');
     if (o.kind === 'barrel') return t('barrelHint');
+    if (o.kind === 'fissure') return t('fissureHint');
     return t('interactHint');
   }
 
@@ -735,6 +741,14 @@ export class GameComponent {
     this.panel.set('none');
     this.send({ type: 'endRound' });
   }
+
+  /** Tries to close the chosen fissure with one attribute (MISIONES INT-B). */
+  closeFissure(attr: FissureAttribute) {
+    const u = this.selected(), o = this.fissure();
+    this.panel.set('none');
+    if (u && o) this.send({ type: 'interact', heroId: u.id, objectId: o.id, attribute: attr });
+  }
+  attrName(attr: FissureAttribute) { return tm({ key: `attr_${attr}` }); }
 
   cancel() {
     if (this.pull) {this.endPull();this.suppressRollClick=true;return;}

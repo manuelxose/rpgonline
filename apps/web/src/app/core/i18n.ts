@@ -259,7 +259,9 @@ export const ES = {
   cellEmpty: 'Casilla {x}, {y}',
   cellWall: 'Casilla {x}, {y}: muro',
   objDoor: 'Puerta de madera', objGate: 'Reja de hierro', objChest: 'Cofre', objTrappedChest: 'Cofre (trampa detectada)', objBarrel: 'Barril',
-  objShrine: 'Santuario de sanación', objLever: 'Palanca', objSeal: 'Sello ritual', objSarcophagus: 'Sarcófago', objLoot: 'Botín', objTrap: 'Trampa de pinchos',
+  objShrine: 'Santuario de sanación', objLever: 'Palanca', objSeal: 'Sello ritual', objSarcophagus: 'Sarcófago', objLoot: 'Botín', objTrap: 'Trampa de pinchos', objFissure: 'Fisura',
+  fissureHint: 'Clic adyacente: ciérrala con Fuerza, Saber o Instinto (1 PA). Solo vale uno, y cada fallo descarta el que no es.',
+  fissurePick: '¿Con qué atributo cierras la fisura?',
   slotWeapon: 'Arma', slotOffhand: 'Mano izquierda', slotTrinket: 'Abalorio',
   dieIvory: 'Marfil (ataque)', dieCrimson: 'Carmesí (fuerza)', dieAmber: 'Ámbar (agilidad)', dieAsh: 'Ceniza (defensa ligera)', dieSteel: 'Acero (defensa media)', dieObsidian: 'Obsidiana (defensa pesada)',
   symDamage: 'Daño', symEmber: 'Brasa', symRange: 'Alcance', symShield: 'Escudo', symMiss: 'Fallo',
@@ -522,7 +524,9 @@ const EN: Record<I18nKey, string> = {
   cellEmpty: 'Square {x}, {y}',
   cellWall: 'Square {x}, {y}: wall',
   objDoor: 'Wooden door', objGate: 'Iron gate', objChest: 'Chest', objTrappedChest: 'Chest (trap detected)', objBarrel: 'Barrel',
-  objShrine: 'Healing shrine', objLever: 'Lever', objSeal: 'Ritual seal', objSarcophagus: 'Sarcophagus', objLoot: 'Loot', objTrap: 'Spike trap',
+  objShrine: 'Healing shrine', objLever: 'Lever', objSeal: 'Ritual seal', objSarcophagus: 'Sarcophagus', objLoot: 'Loot', objTrap: 'Spike trap', objFissure: 'Fissure',
+  fissureHint: 'Click when adjacent: close it with Strength, Knowledge or Instinct (1 AP). Only one works, and each miss rules one out.',
+  fissurePick: 'Which attribute closes the fissure?',
   slotWeapon: 'Weapon', slotOffhand: 'Off hand', slotTrinket: 'Trinket',
   dieIvory: 'Ivory (attack)', dieCrimson: 'Crimson (strength)', dieAmber: 'Amber (agility)', dieAsh: 'Ash (light defense)', dieSteel: 'Steel (medium defense)', dieObsidian: 'Obsidian (heavy defense)',
   symDamage: 'Damage', symEmber: 'Ember', symRange: 'Range', symShield: 'Shield', symMiss: 'Miss',
@@ -549,5 +553,5 @@ export const tm = (m: Msg | undefined, fallback = '') => (m ? renderMsg(lang(), 
 
 export const OBJECT_KEYS: Record<string, I18nKey> = {
   door: 'objDoor', gate: 'objGate', chest: 'objChest', trapped_chest: 'objTrappedChest', barrel: 'objBarrel', shrine: 'objShrine',
-  lever: 'objLever', seal: 'objSeal', sarcophagus: 'objSarcophagus', loot: 'objLoot', trap: 'objTrap',
+  lever: 'objLever', seal: 'objSeal', sarcophagus: 'objSarcophagus', loot: 'objLoot', trap: 'objTrap', fissure: 'objFissure',
 };

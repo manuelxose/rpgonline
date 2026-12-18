@@ -1,6 +1,6 @@
 import type {
   AttackBreakdown, CampaignState, Cell, CommandResult, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroStats, LogEntry, MapObject,
-  Phase, StatusEffect, StatusId, Target, Unit,
+  Phase, StatusEffect, StatusId, Target, Unit, FissureAttribute,
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, UNIT_DEFS, type HeroId } from './content/units';
@@ -130,6 +130,16 @@ function populate(s: GameState, map: GameMap): void {
     s.units[cart.id] = cart;
   }
   for (const o of map.initialObjects()) s.objects[o.id] = o;
+  const rifts = map.def.mission?.fissures;
+  if (rifts) {
+    // each rift is closed by a different attribute, dealt in secret (MISIONES INT-B)
+    const deck: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
+    for (const f of rifts) {
+      const attribute = deck.splice(randomInt(s, deck.length), 1)[0];
+      const id = `fissure_${f.x}_${f.y}`;
+      s.objects[id] = { id, kind: 'fissure', x: f.x, y: f.y, state: 'active', attribute, ruledOut: [], spawns: f.defId };
+    }
+  }
   const ember = map.def.mission?.ember;
   if (ember) s.objects[EMBER_OBJECT] = { id: EMBER_OBJECT, kind: 'ember', x: ember.x, y: ember.y, state: 'present' };
 }
@@ -256,7 +266,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   switch (cmd.type) {
     case 'move': doMove(ctx, hero, cmd.to); omenAfterHeroMove(ctx, hero); break;
     case 'ability': doAbility(ctx, hero, cmd.abilityId, cmd.target); break;
-    case 'interact': doInteract(ctx, hero, cmd.objectId); omenAtInteract(ctx, hero); break;
+    case 'interact': doInteract(ctx, hero, cmd.objectId, cmd.attribute); omenAtInteract(ctx, hero); break;
     case 'useItem': doUseItem(ctx, hero, cmd.itemId, cmd.targetId); break;
     case 'revive': doRevive(ctx, hero, cmd.targetId); break;
     case 'rest': doRest(ctx, hero); break;
@@ -680,7 +690,7 @@ function bossDefeated(ctx: Ctx, boss: Unit): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   // where the goal is something else, a felled herald flees and comes back later (MISIONES I-3)
   if (ctx.map.def.mission?.destroy) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
-  if (ctx.map.def.mission?.ember) { pushLog(ctx, 'heraldVanishes', { unit: U(boss) }, 'system'); return; }
+  if (ctx.map.def.mission?.ember || ctx.map.def.mission?.fissures) { pushLog(ctx, 'heraldVanishes', { unit: U(boss) }, 'system'); return; }
   bossLine(ctx, boss, 'defeated', 'bossDefeatedGeneric', 'system');
   setObjective(ctx, 'boss', 1);
   heroesWin(ctx);
@@ -794,16 +804,17 @@ export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number
 }
 
 /** Brings up to `count` monsters of a kind in at free reinforcement points, never past the group's size. */
-function spawnAt(ctx: Ctx, defId: string, count: number): number {
+function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.map.def.reinforcementSpawns): number {
   const { s, map } = ctx;
   let n = 0;
   // reinforcements never take a group past its size for this party (§15)
   const size = groupSize(defId, heroes(s).length);
   const onBoard = () => enemies(s).filter((x) => !x.dead && x.defId === defId).length;
-  for (const sp of map.def.reinforcementSpawns) {
+  for (const sp of points) {
     if (n >= count || onBoard() >= size.commons + size.captains) break;
-    if (unitAt(s, sp.x, sp.y) || !isWalkable(s, map, sp.x, sp.y)) continue;
-    const idx = Object.keys(s.units).length + 1;
+    if (!map.inBounds(sp.x, sp.y) || unitAt(s, sp.x, sp.y) || !isWalkable(s, map, sp.x, sp.y)) continue;
+    let idx = Object.keys(s.units).length + 1;
+    while (s.units[`r${idx}_${defId}`]) idx++;
     const id = `r${idx}_${defId}`;
     s.units[id] = makeUnit(id, defId, sp.x, sp.y);
     s.units[id].awake = true;
@@ -945,6 +956,42 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
   emberAfterMove(ctx, u);
+  breakOut(ctx, u);
+}
+
+/** A monster (not the herald) on an exit leaves the board through the city gate (MISIONES INT-B). */
+function breakOut(ctx: Ctx, u: Unit): void {
+  const total = ctx.map.def.mission?.breakout;
+  if (!total || u.side !== 'enemy' || u.dead || isBoss(u) || ctx.map.char(u.x, u.y) !== 'Z') return;
+  u.dead = true;
+  u.escaped = true;
+  ctx.s.escaped = (ctx.s.escaped ?? 0) + 1;
+  pushLog(ctx, 'monsterEscapes', { unit: U(u), n: ctx.s.escaped, total }, 'danger');
+  if (ctx.s.escaped >= total) hollowWins(ctx, 'breachLost');
+}
+
+/** Trying to close a fissure (MISIONES INT-B): only its secret attribute works, and a wrong one is ruled out. */
+function closeFissure(ctx: Ctx, hero: Unit, o: MapObject, choice?: FissureAttribute): void {
+  const { s } = ctx;
+  if (o.state !== 'active') fail('fissureClosed');
+  const left = (['strength', 'knowledge', 'instinct'] as const).filter((a) => !o.ruledOut?.includes(a));
+  // without a choice (bots), the hero tries its best attribute not yet ruled out
+  const attr = choice ?? [...left].sort((a, b) => attributeOf(hero, b) - attributeOf(hero, a))[0];
+  if (!left.includes(attr)) fail('fissureRuledOut', { attribute: { msg: { key: `attr_${attr}` as MsgKey } } });
+  spendAp(hero);
+  if (attr !== o.attribute) {
+    (o.ruledOut ??= []).push(attr);
+    pushLog(ctx, 'fissureNot', { hero: U(hero), attribute: { msg: { key: `attr_${attr}` as MsgKey } } }, 'info');
+    ctx.events.push({ type: 'object', objectId: o.id, state: o.state, byId: hero.id });
+    return;
+  }
+  if (!attributeTest(ctx, hero, attr)) { pushLog(ctx, 'fissureResists', { hero: U(hero) }, 'info'); return; }
+  o.state = 'idle';
+  ctx.events.push({ type: 'object', objectId: o.id, state: 'idle', byId: hero.id });
+  const closed = Object.values(s.objects).filter((x) => x.kind === 'fissure' && x.state === 'idle').length;
+  pushLog(ctx, 'fissureCloses', { hero: U(hero), n: closed, total: ctx.map.def.mission?.fissures?.length ?? closed }, 'system');
+  setObjective(ctx, 'fissures', closed);
+  if (Object.values(s.objects).every((x) => x.kind !== 'fissure' || x.state === 'idle')) heroesWin(ctx);
 }
 
 /** Entering cells (§14): water puts out Burning, lava burns 1, a pit hurts 2. */
@@ -1118,7 +1165,7 @@ function breakBarrel(ctx: Ctx, o: MapObject, hero: Unit, dropOnFloor: boolean): 
   } else giveLoot(ctx, hero, [item], o.id);
 }
 
-function doInteract(ctx: Ctx, hero: Unit, objectId: string): void {
+function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureAttribute): void {
   const { s } = ctx;
   const o = s.objects[objectId] ?? fail('unknownObject');
   if (chebyshev(hero, o) > 1) fail('mustBeByObject');
@@ -1168,6 +1215,9 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string): void {
       for (const h of heroes(s)) if (h !== hero && living(h) && chebyshev(h, o) <= 2) heal(ctx, hero, h, 2);
       return;
     }
+    case 'fissure':
+      closeFissure(ctx, hero, o, attribute);
+      return;
     case 'ember':
       spendAp(hero);
       takeEmber(ctx, hero);
@@ -1447,6 +1497,10 @@ export function runHollowTurn(ctx: Ctx): void {
   drawOmen(ctx);
   omensAtHollowStart(ctx);
   if (map.def.mission?.reinforce) spawnAt(ctx, map.def.mission.reinforce, 1);
+  for (const f of Object.values(s.objects)) {
+    if (f.kind !== 'fissure' || f.state !== 'active' || !f.spawns) continue;
+    spawnAt(ctx, f.spawns, 1, [f]); // a figure standing on the fissure keeps it shut
+  }
   if (s.phase !== 'enemies') return; // an omen may have run the clock out
   const lord = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
   if (lord && s.round % 3 === 0) summon(ctx, lord, 1);

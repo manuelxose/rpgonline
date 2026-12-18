@@ -460,6 +460,28 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ######################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`brasal_breach` en `content/breach.ts`). Se hizo así:
+
+- **Fisuras:** están en las casillas `r` de la ficha.
+  - Al preparar la partida, cada una recibe en secreto un atributo distinto (Fuerza, Saber o Instinto).
+  - Para cerrarla, un héroe a su lado elige atributo (1 acción). Si no es el bueno, queda descartado y la crónica lo dice; si lo es, hace la prueba y, si la pasa, la fisura se cierra.
+  - En partidas en línea el atributo no llega a los jugadores.
+- **Refuerzos:** al empezar el turno del Hueco, cada fisura abierta saca 1 monstruo de su grupo, sobre la propia fisura. Si hay una figura encima, no sale nadie. Ningún grupo pasa de su tamaño (§15), pero los que caen o escapan dejan hueco.
+- **Monstruos:**
+  - Grupos: oeste, Guardias Huecos; centro, Arqueros de Tumba; este, Sabuesos de Ceniza.
+  - Cada grupo empieza con una sola figura y el resto va saliendo por su fisura. Con los grupos completos desde el principio los héroes caían casi siempre.
+  - Las dos `l` junto a la puerta no se usan, porque la ficha pide un grupo por fisura.
+- **La puerta de la ciudad:**
+  - Un monstruo que no tiene a quién atacar avanza un movimiento hacia las casillas `Z`; con dos movimientos salían cinco en dos rondas.
+  - Al terminar su movimiento en una `Z` sale del tablero. Con el quinto, gana el Hueco.
+  - Ilvar no sale nunca: es el heraldo y pelea.
+- **Ilvar:** si cae, se pierde en las sombras y la misión sigue.
+- **Mapa:**
+  - El cuarto este de la ficha estaba desplazado una columna; ahora es simétrico al oeste.
+  - Las fichas de búsqueda son cofres que están siempre.
+- **Figuras suplentes:** cada fisura es una runa encendida mientras está abierta; Ilvar sigue con el modelo de Varkhul.
+- **Simulación con bots** (24 partidas, los héroes van juntos de fisura en fisura): los héroes ganan 12. De las derrotas, 12 son porque caen todos; en un tercio de las partidas escapa algún monstruo.
+
 ### II-1a — Las Minas del Lingote (Acto II, si los héroes ganaron I-1)
 
 **Tramo 1: Las Galerías.** Plantillas P7, P8 y P11.

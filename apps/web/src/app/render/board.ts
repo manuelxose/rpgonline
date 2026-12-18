@@ -63,6 +63,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   cart_road: { void: 0x08090a, sky: 0xaab8b0, ground: 0x2e3326, hemi: 1.2, moon: 0xc4d2cc, moonI: 1.55, warm: 0xff9a48, warmI: .6, amb: .55, floor: 0x7d7c6c, mist: 0xb9c2b8 },
   hollow_tree: { void: 0x07080a, sky: 0x9aa89e, ground: 0x2a2c22, hemi: 1.15, moon: 0xb8c8c0, moonI: 1.5, warm: 0xff8a3a, warmI: .65, amb: .5, floor: 0x726f60, mist: 0xaeb8ae },
   // La Bóveda del Relicario: cold limestone under the Ember's orange heart (stand-in until its own art)
+  brasal_breach: { void: 0x0a0807, sky: 0xb4b0a8, ground: 0x3a2618, hemi: 1.15, moon: 0xb8c0d8, moonI: 1.45, warm: 0xff7a34, warmI: 1.05, amb: .5, floor: 0x857a6e, mist: 0xc8b8a6 },
   relic_vault: { void: 0x0a0807, sky: 0xb8bccb, ground: 0x3e2c20, hemi: 1.2, moon: 0xaebfe0, moonI: 1.5, warm: 0xff8f3f, warmI: 1.0, amb: .5, floor: 0x8a8279, mist: 0xcfc3b4 },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
@@ -418,7 +419,8 @@ export class BoardRenderer {
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
           case ',': this.addProp('rubble', x, y); break;
           case 's': this.addProp('stairs', x, y, 0); break;
-          case 'R': this.addProp('rune_floor', x, y); break;
+          // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
+          case 'R': if (!m.def.mission?.fissures?.some((f) => f.x === x && f.y === y)) this.addProp('rune_floor', x, y); break;
           case 'K': if (!throneDone) { throneDone = true; this.addProp('throne', x, y, 2, undefined, new THREE.Vector3(0.5, 0, 0.1), 1.35); } break;
         }
       }
@@ -630,6 +632,7 @@ export class BoardRenderer {
       case 'loot': return 'loot_bag';
       case 'bramble': return 'rubble';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
+      case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
       default: return null;
     }
   }

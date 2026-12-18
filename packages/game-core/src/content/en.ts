@@ -211,6 +211,11 @@ export const CONTENT_EN: {
       areas: { vault: 'The Reliquary Vault' },
       objectives: { ember: 'Take the Ember out through an exit' },
     },
+    brasal_breach: {
+      name: 'The Brasal Breach', intro: 'The ground splits north of Brasal. Three fissures spit ash and claws, and all that crawls out seeks the city gate.',
+      areas: { breach: 'The Brasal Breach' },
+      objectives: { fissures: 'Close the three fissures' },
+    },
     hollow_tree: {
       name: 'The Hollow Tree', intro: 'The Hollow Tree breathes. Its roots drink the ash and, among them, a figure hones her scythe.',
       areas: { tree: 'The Hollow Tree' },

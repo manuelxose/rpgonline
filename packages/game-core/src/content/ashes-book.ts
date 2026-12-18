@@ -54,7 +54,7 @@ export const ASHES_BOOK: CampaignBook = {
     { id: 'intA', kind: 'mission', act: 2, interlude: true, name: 'La Bóveda del Relicario', region: 'brasal', x: 0.375, y: 0.56, art: 'vault',
       requires: [{ of: ACT1 }, { of: ACT1, min: 2, by: 'heroes' }], mapId: 'relic_vault', scene: 'vault', reward: { heroes: { relic: 'first_ember' }, hollow: { relic: 'first_ember' } } },
     { id: 'intB', kind: 'mission', act: 2, interlude: true, name: 'La Brecha de Brasal', region: 'brasal', x: 0.5, y: 0.7, art: 'breach',
-      requires: [{ of: ACT1 }, { of: ACT1, min: 2, by: 'hollow' }], scene: 'breach', reward: { heroes: { relic: 'first_ember' }, hollow: { relic: 'first_ember' } } },
+      requires: [{ of: ACT1 }, { of: ACT1, min: 2, by: 'hollow' }], mapId: 'brasal_breach', scene: 'breach', reward: { heroes: { relic: 'first_ember' }, hollow: { relic: 'first_ember' } } },
 
     { id: 'ii1a', kind: 'mission', act: 2, name: 'Las Minas del Lingote', region: 'calderas', x: 0.235, y: 0.125, art: 'mines', requires: branch('i1', 'heroes'), scene: 'mines', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } } },
     { id: 'ii1b', kind: 'mission', act: 2, name: 'La Fundición Desatada', region: 'calderas', x: 0.725, y: 0.15, art: 'foundry', requires: branch('i1', 'hollow'), scene: 'foundry', reward: { heroes: { relic: 'pocket_anvil' }, hollow: { relic: 'slag_heart' } } },

@@ -1,9 +1,9 @@
 import type { Cell, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
 import { chebyshev, isWalkable } from './map';
-import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
+import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { expectedDamage } from './dice';
-import { attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
+import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
 import {
   type Ctx, addStatus, areaCells, attackTargets, carriesEmber, enemies, foes, heal, name, neededRange, pushLog, resolveAttack, summon, tailFor, takeEmber, unitAt, walkPath,
 } from './engine';
@@ -122,6 +122,12 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     if (rune) { trace(ctx, `${name(e)} ocupa una runa del rito.`); moveAlong(ctx, e, pathFromReach(map, reach, rune)!); return; }
   }
   // no attack this activation: both actions go to moving (§15)
+  // the breach (MISIONES INT-B): with no one to strike, a monster heads for the city gate
+  if (map.def.mission?.breakout && !isBoss(e)) {
+    const path = pathToExit(s, map, e);
+    // shortcut: one move a turn toward the gate (not two) keeps the breakout at the sheet's pace; tune with playtests
+    if (path) { trace(ctx, `${name(e)} avanza hacia la puerta de la ciudad.`); walkBudget(ctx, e, path, budget); return; }
+  }
   approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * 2);
 }
 
@@ -132,12 +138,7 @@ function thiefTurn(ctx: Ctx, e: Unit, budget: number): boolean {
   let moves = budget * 2;
   if (!carriesEmber(e) && orb && chebyshev(e, orb) <= 1) { takeEmber(ctx, e); moves = budget; }
   if (carriesEmber(e)) {
-    let best: Cell[] | null = null;
-    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
-      if (map.char(x, y) !== 'Z') continue;
-      const p = findPathAStar(s, map, e, { x, y });
-      if (p && (!best || p.length < best.length)) best = p;
-    }
+    const best = pathToExit(s, map, e);
     if (!best) { trace(ctx, `${name(e)} lleva el Ascua y no encuentra salida.`); return true; }
     trace(ctx, `${name(e)} huye con el Ascua hacia la salida.`);
     walkBudget(ctx, e, best, moves);

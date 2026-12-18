@@ -345,6 +345,14 @@
           <button [attr.data-testid]="panel()==='confirmEnd' ? 'confirm-end' : 'confirm-round'"
             (click)="panel()==='confirmEnd' ? endActivation(true) : endRound(true)"><aoth-icon name="hourglass" [size]="20"/>{{t('confirm')}}</button>
         </div>
+      } @else if (panel()==='fissure' && fissure()) {
+        <div class="turn-slip" role="group">
+          <strong>{{t('fissurePick')}}</strong>
+          @for (a of fissureAttrs; track a) {
+            <button [attr.data-testid]="'fissure-' + a" [disabled]="fissure()!.ruledOut?.includes(a)" (click)="closeFissure(a)">{{attrName(a)}}</button>
+          }
+          <button (click)="cancel()"><aoth-icon name="close" [size]="20"/>{{t('cancel')}}</button>
+        </div>
       } @else if (blockingHero(); as bh) {
         <div class="ab-wait">{{ t('finishFirst', { name: name(bh) }) }}</div>
       } @else {

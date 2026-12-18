@@ -2,7 +2,7 @@ import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap } from './map';
-import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, carriesEmber, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, validateAbility, RuleError } from './engine';
 import { expectedDamage } from './dice';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
@@ -150,7 +150,7 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 /** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
 function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const map = getMap(s.mapId);
-  if (!map.def.mission?.ember) return null;
+  if (!map.def.mission?.ember && !map.def.mission?.fissures) return null;
   const hid = hero.id;
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
@@ -164,16 +164,17 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const use = (o: { id: string; x: number; y: number }) => chebyshev(hero, o) <= 1
     ? (hero.ap > 0 ? { type: 'interact', heroId: hid, objectId: o.id } as GameCommand : null)
     : along(findPathAStar(s, map, hero, o, true));
-  const exitPath = (u: Unit) => {
-    let best: Cell[] | null = null;
-    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
-      if (map.char(x, y) !== 'Z') continue;
-      const p = findPathAStar(s, map, u, { x, y });
-      if (p && (!best || p.length < best.length)) best = p;
-    }
-    return best;
-  };
+  const exitPath = (u: Unit) => pathToExit(s, map, u);
   const standing = heroes(s).filter((h) => !h.downed);
+  if (map.def.mission?.fissures) {
+    // the party goes together to the open fissure nearest to it; whoever is beside it tries to close it, the rest fight
+    const rifts = Object.values(s.objects).filter((o) => o.kind === 'fissure' && o.state === 'active');
+    const dist = (o: { x: number; y: number }) => standing.reduce((n, h) => n + chebyshev(h, o), 0);
+    const f = rifts.sort((a, b) => dist(a) - dist(b))[0];
+    if (!f) return null;
+    if (chebyshev(hero, f) <= 1) return hero.ap > 0 ? use(f) : null;
+    return chebyshev(hero, f) > 2 ? use(f) : null;
+  }
   const carrier = standing.find(carriesEmber);
   if (carrier === hero) return along(exitPath(hero));
   const orb = s.objects['ember'];
