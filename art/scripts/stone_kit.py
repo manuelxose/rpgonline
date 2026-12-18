@@ -1,20 +1,21 @@
-"""Crypt modular kit (limestone): floor slab atlas and wall block, sculpted as relief and lit in Cycles.
+"""Modular dungeon kit per stone family: floor slab atlas and wall block, sculpted as relief and lit in Cycles.
 
-    pnpm blender art/scripts/crypt_kit.py              # floors + wall into test-results/crypt_kit/ (nothing installed)
-    pnpm blender art/scripts/crypt_kit.py --install    # write them where the game reads them
-    ... --preview                                      # also render test-results/crypt_kit/kit_studio.png
+    pnpm blender art/scripts/stone_kit.py [--family limestone|basalt]   # into test-results/stone_kit/<family>/ only
+    ... --install                                      # write them where the game reads them
+    ... --preview                                      # also render test-results/stone_kit/<family>/kit_studio.png
     ... --no-optimize                                  # keep Blender's WebP GLB (skip tools/optimize-glb.mjs)
     ... --cpu                                          # bake on the CPU (the NVIDIA driver crashes now and then)
 
-Every stone is a height field at 512 px per cell: hand-cut outline, wide worn shoulders, knocked-off arrises, fossil
-pits, bedding lines, cracks, sunk and tilted slabs, gravel where a cobble is lost. Blender turns it into a displaced
+Families: limestone (the Crypt: crypt_wall.glb) and basalt (the Drowned Forges: forge_wall.glb).
+Every stone is a height field at 512 px per cell: hand-cut outline, wide worn shoulders, knocked-off arrises, pits
+(fossils in limestone, gas vesicles in basalt), cracks, sunk and tilted slabs, gravel where a cobble is lost. Blender turns it into a displaced
 mesh and Cycles bakes its sky visibility and occlusion under a uniform sky, so the relief is shaded the same from every
 side (the board turns each tile and wall block). Colour, roughness and tangent normals come from the same field.
-Floor: same contract as art/scripts/environment.py, which it replaces for limestone. A 4x4 atlas, 256 px per cell, in the
-order stone.ts stoneAt() expects (6 and 11 cobbles, 8 carved, 14 damaged): floors/limestone-{color,normal,roughness}.webp.
+Floor: same contract as art/scripts/environment.py, which it replaces for these families. A 4x4 atlas, 256 px per cell,
+in the order stone.ts stoneAt() expects (6 and 11 cobbles, 8 carved, 14 damaged): floors/<family>-{color,normal,roughness}.webp.
 flagstones() has no aoMap, so the light goes into colour.
 Wall: one block, a cell wide and WALL_H tall; its four faces carry different ashlar in the quadrants of one atlas, on a
-12-triangle box: models/environment/crypt_wall.glb (node WALL, origin at the centre of its base).
+12-triangle box: models/environment/<wall>.glb (node WALL, origin at the centre of its base).
 Both colour maps are calibrated to the mean albedo of the painted textures they replace, so each dungeon's light holds.
 The .blend keeps the runtime wall and the baked maps; the relief is rebuilt by this script (deterministic).
 """
@@ -28,16 +29,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dungeon_section import baked_material, deselect, node_mat, use_gpu  # bake helpers shared with the ossuary
 
 ROOT = Path(__file__).resolve().parents[2]
-PREVIEW = ROOT / 'test-results/crypt_kit'
+rgb = lambda *c: np.array(c, float) / 255
+# Per family: painted tones and mortar it keeps, mean sRGB of the painted atlases it replaces (floors/ and walls/), the
+# runtime wall and its .blend, and how much the lit colour's saturation is lifted (the bake greys it a little).
+FAMILIES = {
+    'limestone': dict(
+        floor=[rgb(164, 146, 116), rgb(150, 136, 112), rgb(174, 154, 122), rgb(138, 124, 102), rgb(158, 144, 120)],
+        wall=[rgb(112, 98, 80), rgb(100, 88, 74), rgb(122, 106, 86), rgb(92, 82, 70)],
+        mortar=rgb(40, 33, 27), dust=rgb(80, 66, 52), gather=rgb(96, 84, 70), wall_mortar=rgb(34, 27, 22),
+        floor_srgb=np.array([0.538, 0.478, 0.384]), wall_srgb=np.array([0.313, 0.271, 0.224]),
+        glb='crypt_wall', blend='crypt_kit', saturation=1.25),
+    'basalt': dict(
+        floor=[rgb(84, 86, 92), rgb(74, 76, 84), rgb(96, 92, 90), rgb(68, 70, 78), rgb(80, 80, 86)],
+        wall=[rgb(66, 66, 72), rgb(58, 58, 64), rgb(74, 70, 70), rgb(52, 52, 58)],
+        mortar=rgb(14, 12, 12), dust=rgb(40, 35, 33), gather=rgb(44, 38, 34), wall_mortar=rgb(16, 13, 13),
+        floor_srgb=np.array([0.265, 0.258, 0.269]), wall_srgb=np.array([0.198, 0.174, 0.172]),
+        glb='forge_wall', blend='forge_kit', saturation=1.1),
+}
+FAMILY = sys.argv[sys.argv.index('--family') + 1] if '--family' in sys.argv else 'limestone'
+F = FAMILIES[FAMILY]
+BASALT = FAMILY == 'basalt'
+PREVIEW = ROOT / 'test-results/stone_kit' / FAMILY
 INSTALL = '--install' in sys.argv
 FLOORS = ROOT / 'apps/web/public/assets/textures/floors' if INSTALL else PREVIEW
-GLB = (ROOT / 'apps/web/public/assets/models/environment' if INSTALL else PREVIEW) / 'crypt_wall.glb'
-BLEND = ROOT / 'art/blender/environment/crypt_kit.blend'
+GLB = (ROOT / 'apps/web/public/assets/models/environment' if INSTALL else PREVIEW) / f"{F['glb']}.glb"
+BLEND = ROOT / f"art/blender/environment/{F['blend']}.blend"
 TEX = 1024           # output atlases
 CELL = 512           # generated px per cell (floor) and per face width (wall), averaged 2x down on the way out
 WALL_H = 1.25
-FLOOR_SRGB = np.array([0.538, 0.478, 0.384])  # mean of the painted atlases it replaces (floors/ and walls/ limestone)
-WALL_SRGB = np.array([0.313, 0.271, 0.224])
 
 H, Q, T = .5, .25, 1 / 3
 LAYOUTS = [  # environment.py's cells, y measured from the cell's north edge
@@ -51,9 +70,7 @@ LAYOUTS = [  # environment.py's cells, y measured from the cell's north edge
     [(0, 0, 1, H), (0, H, H, 1), (H, H, 1, 1)], [(0, 0, 1, 1)], [(0, 0, T, 1), (T, 0, 2 * T, 1), (2 * T, 0, 1, 1)],
 ]
 CARVED, DAMAGED, COBBLES, RUBBLE = 8, 14, 6, 11
-rgb = lambda *c: np.array(c, float) / 255
-FLOOR_TONES = [rgb(164, 146, 116), rgb(150, 136, 112), rgb(174, 154, 122), rgb(138, 124, 102), rgb(158, 144, 120)]
-WALL_TONES = [rgb(112, 98, 80), rgb(100, 88, 74), rgb(122, 106, 86), rgb(92, 82, 70)]
+FLOOR_TONES, WALL_TONES = F['floor'], F['wall']
 
 
 # ------------------------------------------------------------------ field helpers (numpy only: Blender has no Pillow)
@@ -197,7 +214,7 @@ def floor_cell(index):
     n = sid.max() + 1
 
     chip = fade(fine * .45 + .25) * .010 + fade(mid - .7) * .014 + fade(grain - 1.6) * .006
-    joint = .015 + chip
+    joint = (.02 if BASALT else .015) + chip  # the forge floor's joints are wider, packed with slag
     w = per_stone(sid, rnd.uniform(.07, .11, n) if cobbles else rnd.uniform(.05, .09, n))
     t, sh = shoulder(edge, joint, w)
     stone = smooth(joint - .002, joint + .002, edge)
@@ -209,12 +226,17 @@ def floor_cell(index):
     tilt = rnd.normal(0, .02 if index in (RUBBLE, DAMAGED) else .011, (n, 2))
     cx, cy = centroids(sid, X, Y)
     top = .022 + per_stone(sid, sink) + per_stone(sid, tilt[:, 0]) * (X - cx[sid]) + per_stone(sid, tilt[:, 1]) * (Y - cy[sid])
-    pits = fade((fine * .6 + grain * .5 + micro * .3 - 1.15) * 2.5)
-    surf = .0035 * low + .002 * mid + .001 * fine + .0005 * grain + .0003 * micro - .0022 * pits
+    if BASALT:  # gas vesicles: fewer, rounder and deeper than limestone's fossil pits
+        pits = fade((grain * .8 + micro * .45 + fine * .3 - 1.3) * 3)
+        surf = .003 * low + .0018 * mid + .0008 * fine + .0004 * grain + .0002 * micro - .0035 * pits
+    else:
+        pits = fade((fine * .6 + grain * .5 + micro * .3 - 1.15) * 2.5)
+        surf = .0035 * low + .002 * mid + .001 * fine + .0005 * grain + .0003 * micro - .0022 * pits
     h_stone = -.02 + (top + .02 + surf) * sh
 
-    # cracks: three across the broken slab, one or none elsewhere
-    crack = fissures(rnd, X, Y, 3 if index == DAMAGED else int(rnd.integers(0, 2)), (.05, .05, .95, .95)) * stone * (t > .3)
+    # cracks: across the broken slab and on a few stones; basalt, cooled fast, crazes far more
+    count = (4 if index == DAMAGED else int(rnd.integers(1, 4))) if BASALT else (3 if index == DAMAGED else int(rnd.integers(0, 2)))
+    crack = fissures(rnd, X, Y, count, (.05, .05, .95, .95)) * stone * (t > .3)
     h_stone -= crack * .007
 
     carve = np.zeros((S, S))
@@ -228,7 +250,7 @@ def floor_cell(index):
             smooth(.005, .002, spoke(8)) * smooth(.07, .09, r) * smooth(.215, .195, r),
             smooth(.004, .0018, spoke(24, .13)) * smooth(.252, .258, r) * smooth(.29, .284, r)])
         carve = groove * stone
-        h_stone -= carve * .007
+        h_stone += carve * .0015 if BASALT else -carve * .007  # basalt: bronze inlaid flush, limestone: cut in
 
     # mortar bed; gravel where a cobble was lost
     gather = fade(1 - edge * 20) * fade(mid * .7 + fine * .3 + .4)
@@ -239,7 +261,7 @@ def floor_cell(index):
         gravel = lost * smooth(.0, .004, pedge)
         peb = pid
         h_mortar = np.where(lost, -.02 + .009 * smooth(0, .014, pedge) * per_stone(pid, rnd.uniform(.5, 1, 70)) + .001 * grain, h_mortar)
-    moss_cell = index in (4, 11)
+    moss_cell = index in (4, 11) and not BASALT
     moss = fade(1 - edge * 16) * fade(mid + fine * .5 - .3) * .75 if moss_cell else np.zeros((S, S))
     height = h_stone * stone + h_mortar * (1 - stone) + .002 * moss
 
@@ -248,20 +270,33 @@ def floor_cell(index):
     tones *= rnd.uniform(.86, 1.1, (n, 1)) * rnd.uniform(.985, 1.015, (n, 3))
     speck = fade((micro - 1.3) * 3) - fade((-micro - 1.4) * 3) * .8  # sandy grain: light and dark specks
     col = tones[sid] * (1 + .025 * low + .03 * mid + .04 * fine + .07 * grain - .1 * speck)[..., None]
-    col = mix(col, rgb(176, 162, 136), fade(.55 * low + .35 * mid - .2) * .15)        # bleached patches
-    a = per_stone(sid, rnd.uniform(0, math.pi, n))                                        # bedding lines
-    bed = np.sin((X * np.cos(a) + Y * np.sin(a)) * 46 + mid * 2.5)
-    col *= (1 - .1 * fade(1 - np.abs(bed) * 7) * fade(fine + .3))[..., None]
-    col = mix(col, rgb(92, 80, 68), pits * .7)                                            # fossil pits
-    col *= (1 + .2 * smooth(.08, .35, t) * smooth(.95, .6, t) * fade(fine + .8))[..., None]  # fresh stone on worn arrises
-    col = mix(col, rgb(80, 66, 52), fade(1 - (edge - joint) * 30) * stone * .45 * fade(mid * .7 + fine * .3 + .5))  # dust in recesses
+    if BASALT:
+        col = mix(col, rgb(120, 70, 44), fade(mid * .6 + fine * .3 - .7) * .4)          # rust bloom from the forges' iron
+        col = mix(col, rgb(24, 21, 22), fade(low * .9 + mid * .3 - .35) * .6)            # soot drifts
+        near = fade(1 - (edge - joint) * 14) * stone                                       # copper salts creep from joints
+        col = mix(col, rgb(64, 112, 106), fade(fine * .5 + grain * .4 - .9) * near * .3)
+        col = mix(col, rgb(30, 28, 30), pits * .75)                                       # vesicles
+    else:
+        col = mix(col, rgb(176, 162, 136), fade(.55 * low + .35 * mid - .2) * .15)    # bleached patches
+        a = per_stone(sid, rnd.uniform(0, math.pi, n))                                    # bedding lines
+        bed = np.sin((X * np.cos(a) + Y * np.sin(a)) * 46 + mid * 2.5)
+        col *= (1 - .1 * fade(1 - np.abs(bed) * 7) * fade(fine + .3))[..., None]
+        col = mix(col, rgb(92, 80, 68), pits * .7)                                        # fossil pits
+    col *= (1 + (.16 if BASALT else .2) * smooth(.08, .35, t) * smooth(.95, .6, t) * fade(fine + .8))[..., None]  # worn arrises
+    col = mix(col, F['dust'], fade(1 - (edge - joint) * 30) * stone * .45 * fade(mid * .7 + fine * .3 + .5))  # dust in recesses
     blot = smooth(.25, 0, np.hypot(X - rnd.uniform(.3, .7), Y - rnd.uniform(.3, .7)) + .08 * mid)
-    if index in (5, 12): col = mix(col, rgb(70, 30, 26), blot * fade(fine + .6) * .55)   # old blood
-    if index in (3, 10): col = mix(col, rgb(62, 58, 56), blot * .6)                      # ash scatter
-    col = mix(col, rgb(34, 28, 26), crack * .85)
-    col = mix(col, rgb(70, 60, 50), carve * .55)
-    mortar = rgb(40, 33, 27) * (1 + .12 * grain)[..., None]
-    mortar = mix(mortar, rgb(96, 84, 70), gather * .4)
+    if BASALT and index in (2, 5, 9, 12, 13):  # scorch: splashed slag, burnt into the joints too
+        burn = fade(blot * 1.6 * fade(fine * .6 + mid * .5 + .55))
+        col = mix(col, rgb(16, 14, 14), burn * .85)
+    if not BASALT and index in (5, 12): col = mix(col, rgb(70, 30, 26), blot * fade(fine + .6) * .55)  # old blood
+    if not BASALT and index in (3, 10): col = mix(col, rgb(62, 58, 56), blot * .6)     # ash scatter
+    col = mix(col, rgb(20, 18, 19) if BASALT else rgb(34, 28, 26), crack * .85)
+    if BASALT:  # bronze inlay, its edges gone green
+        col = mix(col, mix(rgb(150, 96, 56) * (1 + .1 * fine)[..., None], rgb(64, 112, 106), fade(mid * .8 + .1) * .45), carve * .9)
+    else:
+        col = mix(col, rgb(70, 60, 50), carve * .55)
+    mortar = F['mortar'] * (1 + .12 * grain)[..., None]
+    mortar = mix(mortar, F['gather'], gather * .4)
     if peb is not None:
         pt = np.array([FLOOR_TONES[i] for i in rnd.integers(len(FLOOR_TONES), size=70)]) * rnd.uniform(.45, .85, (70, 1))
         mortar = np.where(lost[..., None], pt[peb] * (.6 + .4 * gravel)[..., None], mortar)
@@ -269,7 +304,10 @@ def floor_cell(index):
     col = mix(col, rgb(66, 82, 44) * (1 + .15 * fine)[..., None], moss)
     col *= relief_shade(height)[..., None]
 
-    rough = .9 + .03 * mid + .05 * pits - .05 * smooth(.6, 1, t) * fade(.5 + low)  # feet polish the high faces a little
+    if BASALT:  # fine-grained stone takes a polish; the inlay is metal
+        rough = .82 + .03 * mid + .08 * pits - .1 * smooth(.6, 1, t) * fade(.5 + low) - .4 * carve
+    else:  # feet polish the high faces a little
+        rough = .9 + .03 * mid + .05 * pits - .05 * smooth(.6, 1, t) * fade(.5 + low)
     rough = rough * stone + .97 * (1 - stone)
     rough = rough * (1 - moss) + .95 * moss
     return col, height, rough
@@ -321,7 +359,7 @@ def wall_face(k):
     tilt = rnd.normal(0, .012, (n, 2))
     cu, cv = centroids(sid, U, V)
     top = per_stone(sid, proud) + per_stone(sid, tilt[:, 0]) * (U - cu[sid]) + per_stone(sid, tilt[:, 1]) * (V - cv[sid])
-    pits = fade((fine * .6 + grain * .5 + micro * .3 - 1.15) * 2.5)
+    pits = fade((grain * .8 + micro * .45 + fine * .3 - 1.3) * 3) if BASALT else fade((fine * .6 + grain * .5 + micro * .3 - 1.15) * 2.5)
     surf = .004 * low + .0025 * mid + .0012 * fine + .0005 * grain + .0003 * micro - .002 * pits  # rough-dressed faces
     cracked = [i for i, b in enumerate(blocks) if b[0] > 1 and rnd.random() < .18]
     crack = np.zeros((S, S))
@@ -335,20 +373,24 @@ def wall_face(k):
     tones *= rnd.uniform(.9, 1.08, (n, 1)) * rnd.uniform(.985, 1.015, (n, 3)) * np.where(plinth, .8, 1)[:, None]
     speck = fade((micro - 1.3) * 3) - fade((-micro - 1.4) * 3) * .8
     col = tones[sid] * (1 + .05 * low + .05 * mid + .05 * fine + .07 * grain - .1 * speck)[..., None]
-    a = per_stone(sid, rnd.uniform(-.25, .25, n))  # bedding runs along the course
-    bed = np.sin((V * np.cos(a) - U * np.sin(a)) * 52 + mid * 2.5)
-    col *= (1 - .1 * fade(1 - np.abs(bed) * 7) * fade(fine + .3))[..., None]
-    col = mix(col, rgb(60, 52, 44), pits * .6)
+    if not BASALT:
+        a = per_stone(sid, rnd.uniform(-.25, .25, n))  # bedding runs along the course
+        bed = np.sin((V * np.cos(a) - U * np.sin(a)) * 52 + mid * 2.5)
+        col *= (1 - .1 * fade(1 - np.abs(bed) * 7) * fade(fine + .3))[..., None]
+    col = mix(col, rgb(26, 24, 26) if BASALT else rgb(60, 52, 44), pits * .6)
     col *= (1 + .14 * smooth(.08, .35, t) * smooth(.95, .6, t) * fade(fine + .8))[..., None]
     col = mix(col, rgb(40, 34, 28), crack * .85)
     gather = fade(1 - edge * 22) * fade(mid * .7 + fine * .3 + .4)
     col = mix(col, rgb(58, 50, 42), fade(1 - (edge - joint) * 30) * stone * .4 * fade(mid * .7 + fine * .3 + .5))
-    col = col * stone[..., None] + (rgb(34, 27, 22) * (1 + .12 * grain)[..., None]) * (1 - stone)[..., None]
+    col = col * stone[..., None] + (F['wall_mortar'] * (1 + .12 * grain)[..., None]) * (1 - stone)[..., None]
     col = mix(col, rgb(52, 44, 36), gather * .35)
     damp = smooth(.62, .22, V + .08 * mid + .04 * fine)                     # rising damp above the floor line
-    col = mix(col, rgb(46, 46, 36), damp * .45)
+    col = mix(col, rgb(34, 30, 30) if BASALT else rgb(46, 46, 36), damp * .45)
     streak = fade(vnoise(rnd, (S, S), (3, 14)) * 1.2 - .55) * smooth(.7, 1.2, V)  # a few soot and seepage runs
-    col *= (1 - .2 * streak * fade(mid + .6) * stone)[..., None]
+    if BASALT:  # iron seeping down from the forges above: rust runs
+        col = mix(col, rgb(86, 44, 24), streak * fade(mid + .6) * stone * .45)
+    else:
+        col *= (1 - .2 * streak * fade(mid + .6) * stone)[..., None]
     col *= relief_shade(height)[..., None]
     rough = (.88 + .04 * mid + .05 * pits) * stone + .97 * (1 - stone)
     return col, height, rough
@@ -447,7 +489,7 @@ def lit(col, sky, ao, sun, target):
     sun = np.clip(sun / np.percentile(sun, 75), 0, 1.4)
     shade = (.35 + .65 * np.clip(sky / np.percentile(sky, 90), 0, 1.1)) * (.55 + .45 * ao) * (.45 + .55 * sun)
     out = col * shade[..., None]
-    lum = out.mean(2, keepdims=True); out = lum + (out - lum) * 1.25  # the painted set's warmth, a touch richer
+    lum = out.mean(2, keepdims=True); out = lum + (out - lum) * F['saturation']  # the painted set's colour, a touch richer
     mean = out.reshape(-1, 3).mean(0)
     out = np.clip(out * (target.mean() / mean.mean()) * .97 * (target / mean / (target.mean() / mean.mean())) ** .4, 0, 1)  # keep most of the stone's own hue
     print('albedo mean sRGB', out.reshape(-1, 3).mean(0).round(3), 'target', target, flush=True)
@@ -521,15 +563,15 @@ def main():
     # floor: arrays are top row first (as the file is read); Blender images are bottom row first
     col, height, rough, nrm = floor_atlas()
     sky, ao, sun = bake_light(height[::-1], 4, 4)
-    fcol = lit(col, sky[::-1], ao[::-1], sun[::-1], FLOOR_SRGB)
+    fcol = lit(col, sky[::-1], ao[::-1], sun[::-1], F['floor_srgb'])
     floor = {'color': image('floor-color', fcol[::-1], True), 'normal': image('floor-normal', (nrm[::-1] + 1) / 2),
              'roughness': image('floor-roughness', rough[::-1])}
-    for k, img in floor.items(): save(img, FLOORS / f'limestone-{k}.webp')
+    for k, img in floor.items(): save(img, FLOORS / f'{FAMILY}-{k}.webp')
 
     # wall: Blender row order throughout (row 0 = bottom of each face)
     col, height, rough, nrm = wall_atlas()
     sky, ao, sun = bake_light(height, 2, 2 * WALL_H)
-    wcol = lit(col, sky, ao, sun, WALL_SRGB)
+    wcol = lit(col, sky, ao, sun, F['wall_srgb'])
     orm = np.dstack((np.sqrt(np.clip(ao, 0, 1)), rough, np.zeros_like(rough)))  # ambient only: direct light is in colour
     imgs = [image('MAT-wall-color', wcol, True), image('MAT-wall-orm', orm), image('MAT-wall-normal', (nrm + 1) / 2)]
     for img in imgs: img.pack()
@@ -587,9 +629,9 @@ def check():
     assert all(abs(a + 0.5) < 1e-3 for a in lo[:2]) and all(abs(a - 0.5) < 1e-3 for a in hi[:2]), (lo, hi)
     assert abs(lo[2]) < 1e-3 and abs(hi[2] - WALL_H) < 1e-3, (lo, hi)
     for f in ('color', 'normal', 'roughness'):
-        img = bpy.data.images.load(str(FLOORS / f'limestone-{f}.webp'))
+        img = bpy.data.images.load(str(FLOORS / f'{FAMILY}-{f}.webp'))
         assert tuple(img.size) == (TEX, TEX), (f, tuple(img.size))
-    print(f'crypt_wall.glb ok: {GLB.stat().st_size} bytes; limestone-*.webp {TEX} px -> {GLB.parent}')
+    print(f'{GLB.name} ok: {GLB.stat().st_size} bytes; {FAMILY}-*.webp {TEX} px -> {FLOORS}')
 
 
 if __name__ == '__main__':

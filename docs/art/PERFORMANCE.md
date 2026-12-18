@@ -155,7 +155,7 @@ Comprobado: dimensiones, triángulos, huesos y duración de los 26 clips idénti
 
 ## Kit modular de la Cripta (M03-D, 18-12-2026)
 
-`art/scripts/crypt_kit.py`: suelo de caliza y bloque de muro esculpidos como relieve en Blender y horneados en Cycles.
+`art/scripts/crypt_kit.py` (hoy `stone_kit.py --family limestone`): suelo de caliza y bloque de muro esculpidos como relieve en Blender y horneados en Cycles.
 
 | | Antes (pintado) | Kit de Blender |
 |---|---|---|
@@ -174,6 +174,27 @@ Banco (`bench.mjs`, ms de GPU, mediana) de la Cripta con el kit:
 | Revelada | 4,0 | 4,1 | 4,9 | 8,2 |
 
 Todo queda por debajo de 16,7 ms y dentro de la variación entre pasadas descrita arriba; la sala del jefe en Ultra sigue siendo el caso más justo, como antes del kit. En esta pasada, la vista general en Medio y en Ultra contó 157 y 454 draw calls (95 y 111 en la anterior): la captura cayó mientras el tablero aún cargaba piezas. El kit no puede causarlo, porque no añade draw calls. La textura pintada del muro (≈ 30 KB) se sigue descargando: es la que se ve hasta que llega el GLB.
+
+## Kit modular de las Forjas (M03-D, 18-12-2026)
+
+`stone_kit.py --family basalt`: el mismo método con basalto. Sustituye el suelo pintado de las Forjas Anegadas y su caja de muro.
+
+| | Antes (pintado) | Kit de Blender |
+|---|---|---|
+| Suelo | atlas WebP 1024², 3 mapas: 83 + 233 + 32 KB | mismos archivos y tamaño: 250 + 192 + 83 KB |
+| Muro | caja de 12 tris + WebP 256×320 | `forge_wall.glb`: caja de 12 tris + atlas 2×2 KTX2, 409 KB |
+| Draw calls y triángulos | — | iguales: el bloque sigue en el mismo `InstancedMesh` |
+
+Banco (`bench.mjs`, ms de GPU, mediana) de las Forjas con el kit:
+
+| Vista | Bajo | Medio | Alto | Ultra |
+|---|---|---|---|---|
+| Inicio | 1,7 | 3,1 | 4,9 | 13,3 |
+| General | 1,1 | 3,6 | 3,2 | 9,6 |
+| Jefe | 2,7 | 4,2 | 10,6 | 15,6 |
+| Revelada | 0,6 | 5,0 | 9,0 | 7,2 |
+
+Todo queda por debajo de 16,7 ms. Frente a la medida anterior de las Forjas (inicio 1,3 / 2,5 / 10,4 / 15,4; general 1,8 / 2,5 / 3,2 / 6,0), las diferencias van en los dos sentidos y caben en la variación entre pasadas: el kit no añade draw calls ni triángulos, solo cambia texturas. La sala del jefe en Ultra sigue siendo el caso más justo. Transferencia del banco: WebP 684 KB, GLB 6,05 MB.
 
 ## Pendiente
 

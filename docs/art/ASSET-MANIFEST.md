@@ -4,11 +4,11 @@ El [manifiesto generado](../../art/manifests/assets.json) cataloga los archivos 
 
 | Ruta | Origen | Licencia |
 |---|---|---|
-| `apps/web/public/assets/textures/floors/limestone-{color,normal,roughness}.webp` | Kit de la Cripta modelado y horneado en Blender: `art/scripts/crypt_kit.py` | Propia |
+| `apps/web/public/assets/textures/floors/{limestone,basalt}-{color,normal,roughness}.webp` | Kits de la Cripta y de las Forjas modelados y horneados en Blender: `art/scripts/stone_kit.py` | Propia |
 | `apps/web/public/assets/textures/floors/{basalt,marble,moss}-{color,normal,roughness}.webp` | `art/scripts/environment.py` | Propia |
 | `apps/web/public/assets/textures/walls/{limestone,basalt,marble}-{color,normal}.webp` | `art/scripts/environment.py` | Propia |
 | `assets/illustrations/*.webp` | Dos láminas locales en `art/scripts/illustration-source` cortadas con FFmpeg por `illustrations.mjs` | Propia |
-| `assets/models/environment/*.glb` | Bloque de muro del kit de la Cripta (`crypt_wall`, `art/scripts/crypt_kit.py`) y secciones de mazmorra procedurales de `art/scripts/dungeon_section.py` (Blender 5.3, horneado PBR en Cycles), comprimidas con `tools/optimize-glb.mjs` (KTX2 + meshopt). Fuente editable `art/blender/environment/*.blend` (LFS) | Propia |
+| `assets/models/environment/*.glb` | Bloque de muro del kit de la Cripta (`crypt_wall` y `forge_wall`, `art/scripts/stone_kit.py`) y secciones de mazmorra procedurales de `art/scripts/dungeon_section.py` (Blender 5.3, horneado PBR en Cycles), comprimidas con `tools/optimize-glb.mjs` (KTX2 + meshopt). Fuente editable `art/blender/environment/*.blend` (LFS) | Propia |
 | `assets/libs/basis/basis_transcoder.{js,wasm}` | Copia de `three/examples/jsm/libs/basis` hecha por `tools/optimize-glb.mjs` | Apache-2.0 (Binomial) |
 | `assets/models/characters/*.glb` | Generador `characters.py`, mallas, animación y exportador `character_*.py`; meshopt con `tools/compress-character.mjs` | Propia |
 | `assets/campaign/*.webp` | `art/campaign/prompts.json`, imágenes de OpenAI con `campaign-art.mjs` y `campaign_assets.py`. Ver [CAMPANA.md](../CAMPANA.md) §6 | Propia |
@@ -26,7 +26,7 @@ Desde la raíz, `python -B art/scripts/validate_assets.py` verifica los recursos
 
 Para regenerar una familia, ejecutar solo el comando correspondiente antes de actualizar el manifiesto.
 
-- `python art/scripts/environment.py` genera los atlas de suelo y muro, salvo el suelo de caliza (`pnpm blender art/scripts/crypt_kit.py`).
+- `python art/scripts/environment.py` genera los atlas de suelo y muro, salvo los suelos de caliza y basalto (`pnpm blender art/scripts/stone_kit.py --family <familia>`).
 - `node art/scripts/illustrations.mjs` usa FFmpeg con soporte WebP.
 - `python art/scripts/citadel_motion.py` recorta la portada (NumPy y Pillow). Con `--preview carpeta` guarda las máscaras para revisarlas. Hay que volver a trazar los contornos si cambia `citadel.webp`.
 - `python art/scripts/theme_music.py` compone y mezcla el tema de la portada en unos dos minutos (NumPy, Numba y FFmpeg).

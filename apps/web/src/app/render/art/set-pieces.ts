@@ -22,8 +22,8 @@ function gltfLoader(renderer: THREE.WebGLRenderer) {
   return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
 }
 
-/** Blender wall blocks (art/scripts/crypt_kit.py) per stone family: a cell wide, WALL_H tall, origin at the base. */
-const KIT_WALLS: Partial<Record<string, string>> = { limestone: 'crypt_wall' };
+/** Blender wall blocks (art/scripts/stone_kit.py) per stone family: a cell wide, WALL_H tall, origin at the base. */
+const KIT_WALLS: Partial<Record<string, string>> = { limestone: 'crypt_wall', basalt: 'forge_wall' };
 
 /** The family's wall block as a float geometry in cell units (for the board's InstancedMesh) and its material, or null. */
 export async function loadKitWall(family: string, renderer: THREE.WebGLRenderer, detailed: boolean) {
