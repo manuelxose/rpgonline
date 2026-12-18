@@ -13,6 +13,7 @@ import { riverSource } from './waterfall';
 import { buildOutflowFalls, waterEnds } from './outflows';
 import { buildIsland } from './outdoor-island';
 import { buildIsletProps } from './islet-props';
+import { buildSkyTower } from './sky-tower';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -182,6 +183,10 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   // Blender set pieces on the islets: the ruin, the camp, the wreck, the bridge in (islet-props.ts)
   const props = plateau ? buildIsletProps(map, shape, env) : null;
   if (props) { group.add(props.group); disposables.push(props); }
+  // a way up off the board's edge: the rope bridge and La Torre del Cuervo beyond it (sky-tower.ts)
+  const tower = buildSkyTower(map, env, quality);
+  group.add(tower.group);
+  disposables.push(tower);
   if (plateau) return { group, update(t) { outflow?.update(t); props?.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // the forest: dense on the valley sides, thinning on the far ridges, never in the river

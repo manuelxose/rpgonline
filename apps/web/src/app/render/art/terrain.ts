@@ -409,7 +409,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   const falls = buildWaterfalls(map, quality);
   group.add(falls.group);
-  const descents = buildDescents(map, ashMat);
+  const descents = buildDescents(map);
   group.add(descents.group);
   const dressing = buildWaterDressing(map, shape, quality, isWater, { pebble: boulderGeometry(9), blades: bladeTexture() });
   group.add(dressing.group);

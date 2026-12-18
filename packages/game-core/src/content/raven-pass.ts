@@ -10,7 +10,8 @@ import type { MapDef } from '../map';
  * Regions: A forest edge (start), B river valley (bridge, ford, towpaths under the bridge), C abandoned village (seal),
  * the Raven Falls at the river's head (the river drops from the upper basin over a ledge into a wide pool; a two-cell ledge runs
  * behind the curtain from bank to bank, the only crossing north of the bridge, with a chest at the back), D high woodland (cliffs, stairs, ramp, seal on the ledge), E the Raven Fort (gate, dais, Morvane), F hunters' camp (shrine, lookout).
- * At the back of the fort, `<` is the way up into La Torre del Cuervo (raven-tower.ts): every hero on it climbs to its first floor.
+ * At the back of the fort, `<` is the way up through its east wall onto the rope bridge to La Torre del Cuervo (raven-tower.ts;
+ * the tower and the bridge are drawn beyond the board by sky-tower.ts): every hero on it climbs to the tower's first floor.
  * Edited in the dungeon editor like any user map; this file is its export.
  */
 export const RAVEN_PASS_MAP: MapDef = {
@@ -30,9 +31,9 @@ export const RAVEN_PASS_MAP: MapDef = {
     '&...............~ww~................#.....##',
     '&..Y............~ww~................#.....##',
     'Y.....Y..Y......~ww~................#.....##',
-    '&Y..............~$w~....Y........Y.##....<##',
-    '&...s...../..Y..~ww~................G.s..<##',
-    'Y.....&.........~ww~........s......##....<##',
+    '&Y..............~$w~....Y........Y.##....<<<',
+    '&...s...../..Y..~ww~................G.s..<<<',
+    'Y.....&.........~ww~........s......##....<<<',
     '&.Y......Y..&...~w$~....b...........#.....##',
     '&....Y......./..~::~../..........b..#.....##',
     'Y..........Y....~ww~.....#####......#.....##',
@@ -62,9 +63,9 @@ export const RAVEN_PASS_MAP: MapDef = {
     '13333333333333300000033333333333332244444444',
     '13333333333333300000033333333333332244466644',
     '13333333333333300000033333333333332244466644',
-    '13333333333333300000033333333333332644466644',
-    '13331333331333300000033333333333332234466644',
-    '11111111111113300000033311111111112644466644',
+    '13333333333333300000033333333333332644466666',
+    '13331333331333300000033333333333332234466666',
+    '11111111111113300000033311111111112644466666',
     '11111111111113300000033311111111112244466644',
     '11111111111111100000011111111111112244466644',
     '11111111111111100000011111111111112244444444',

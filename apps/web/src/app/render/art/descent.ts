@@ -1,6 +1,6 @@
 /**
- * Ways up (`<`) climb the same way toward a door in a tower: treads rising to an arched door in the face of a stone tower
- * that stands beyond the run's far end, its foot sunk into the rock below and its crenellated, roofed top high above.
+ * Ways up (`<`) climb the same way toward an arched door; one that runs off the board's edge climbs instead to a rope
+ * bridge across the void to La Torre del Cuervo (sky-tower.ts).
  *
  * Ways down (`>`): an exit that sinks into the ground as a stairwell to a crypt or a lower level. The terrain steps the
  * cells down away from the side they are entered from (`descentRuns`) and lines the pit with ashlar; this module closes
@@ -69,7 +69,7 @@ function block(w: number, h: number, d: number, x: number, y: number, z: number,
   return g;
 }
 
-export function buildDescents(map: GameMap, ashlar?: THREE.Material) {
+export function buildDescents(map: GameMap) {
   const group = new THREE.Group();
   group.name = 'descents';
   const { runs } = descentRuns(map);
@@ -87,6 +87,8 @@ export function buildDescents(map: GameMap, ashlar?: THREE.Material) {
   });
   disposables.push(mat, voidMat);
   for (const r of runs) {
+    // a way up running off the board's edge ends on a bridge to the tower beyond it (sky-tower.ts), not at a door
+    if (r.up && !map.inBounds(r.x0 + r.dx * r.length, r.y0 + r.dy * r.length)) continue;
     const parts: THREE.BufferGeometry[] = [];
     // a way up: the wall is the tower's doorway, taller than the stairwell's end wall, with a taller door
     const w = r.width, n = r.length, D = r.up ? 2.4 : DESCENT_DEPTH, T = 0.24, course = 0.21;
@@ -145,7 +147,6 @@ export function buildDescents(map: GameMap, ashlar?: THREE.Material) {
     // local z = 0 is the far edge of the run, +z points down the stairs: turn it onto (dx, dy)
     const cx = r.x0 + 0.5 + (-r.dy) * (w - 1) / 2 + r.dx * (n - 0.5), cz = r.y0 + 0.5 + r.dx * (w - 1) / 2 + r.dy * (n - 0.5);
     frame.position.set(cx, r.up ? r.base + ASCENT_RISE : r.base - D, cz);
-    if (r.up) { const t = towerMesh(ashlar ?? mat, rand); frame.add(t); disposables.push(t.geometry); }
     frame.rotation.y = Math.atan2(r.dx, r.dy);
     group.add(frame);
     disposables.push(geo, dg);
@@ -153,49 +154,3 @@ export function buildDescents(map: GameMap, ashlar?: THREE.Material) {
   return { group, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 }
 
-/**
- * The tower a way up climbs into, in the doorway's frame (z = 0 its face, +z into it): an octagon of ashlar on a battered
- * plinth sunk into the rock below, string courses, arrow slits, a crenellated parapet and a slate cone.
- */
-function towerMesh(mat: THREE.Material, rand: () => number) {
-  const R = 3, ap = R * Math.cos(Math.PI / 8), parts: THREE.BufferGeometry[] = [];
-  const stone = new THREE.Color(0x8d8576), dark = new THREE.Color(0x2a2522), slate = new THREE.Color(0x3d4148);
-  const oct = (r0: number, r1: number, h: number, y: number, col: THREE.Color) => {
-    const g = new THREE.CylinderGeometry(r1, r0, h, 8, Math.max(1, Math.round(h / 1.2)), true).rotateY(Math.PI / 8).translate(0, y + h / 2, ap);
-    return paint(g, col, rand);
-  };
-  parts.push(oct(R * 1.14, R * 1.04, 9.4, -9.4, stone.clone().multiplyScalar(0.85))); // plinth, battered, down into the rock
-  parts.push(oct(R, R, 10, 0, stone));
-  for (const y of [3.4, 6.8]) parts.push(oct(R * 1.05, R * 1.05, 0.16, y, stone.clone().multiplyScalar(1.1)));
-  parts.push(oct(R * 1.1, R * 1.1, 0.9, 9.4, stone)); // the parapet's wall, corbelled out
-  // merlons round the parapet
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2 + Math.PI / 16;
-    parts.push(block(0.55, 0.55, 0.4, Math.sin(a) * R * 1.07, 10.55, ap + Math.cos(a) * R * 1.07, stone, rand, a));
-  }
-  parts.push(paint(new THREE.ConeGeometry(R * 0.98, 4.6, 8).rotateY(Math.PI / 8).translate(0, 10.3 + 2.3, ap), slate, rand));
-  // arrow slits on every face but the door's, and one high over the door
-  for (let f = 0; f < 8; f++) {
-    const a = Math.PI + (f / 8) * Math.PI * 2; // f = 0 faces the doorway (-z)
-    for (const y of f ? [2.6, 5.6, 8.4] : [5.6, 8.4]) parts.push(block(0.14, 0.7, 0.08, Math.sin(a) * ap * 1.005, y, ap + Math.cos(a) * ap * 1.005, dark, rand, a));
-  }
-  const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!;
-  parts.forEach((g) => g.dispose());
-  // world-scaled UVs for the ashlar: round the octagon and up
-  const pos = geo.getAttribute('position') as THREE.BufferAttribute, uv = new Float32Array(pos.count * 2);
-  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i) - ap; uv[i * 2] = Math.atan2(x, z) * R; uv[i * 2 + 1] = y; } // finer than the board's walls: a tower this tall in big blocks reads as a chimney
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, mat);
-  m.castShadow = m.receiveShadow = true;
-  m.raycast = () => {};
-  m.name = 'tower';
-  return m;
-}
-
-function paint(g: THREE.BufferGeometry, col: THREE.Color, rand: () => number) {
-  const n = g.getAttribute('position').count, c = col.clone().multiplyScalar(0.9 + rand() * 0.15), arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) arr.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  return g;
-}

@@ -3,7 +3,7 @@ import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { t, tc } from '../core/i18n';
-import { CAMPAIGN_MAPS, MAPS, RAVEN_PASS_MAP, type EpicLevel } from '@aoth/game-core';
+import { CAMPAIGN_MAPS, MAPS, RAVEN_PASS_MAP, RAVEN_TOWER_1_MAP, type EpicLevel } from '@aoth/game-core';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
 import { MenuSceneComponent } from './menu-scene';
@@ -88,7 +88,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
 export class MenuComponent {
   readonly session = inject(SessionService);
   /** The campaign's three dungeons, then the outdoor scenarios. */
-  readonly maps = [...CAMPAIGN_MAPS, RAVEN_PASS_MAP.id];
+  readonly maps = [...CAMPAIGN_MAPS, RAVEN_PASS_MAP.id, RAVEN_TOWER_1_MAP.id]; // the tower also plays on its own
   readonly devMaps = Object.keys(MAPS).filter((id) => !this.maps.includes(id));
   readonly tc = tc;
   readonly settings = inject(SettingsService);
