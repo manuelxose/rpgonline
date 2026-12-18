@@ -95,6 +95,14 @@ Abiertos, por orden de impacto:
    - Las huellas usaban la piedra clara tallada, con una banda de desgaste un 18 % más clara todavía. Ahora quedan un 26 % por debajo del tono de la piedra y el desgaste apenas se distingue.
    - Los «agujeros» redondos eran montoncitos de polvo oscuro y se han quitado.
    - Los cuadrados negros eran la mella del borde, hecha con el material de junta. Ahora es de piedra.
-7. **La alfombra de la entrada y los círculos del jefe se repiten** con otro color en los tres capítulos (baja).
+7. ~~**La alfombra de la entrada y los círculos del jefe se repiten** con otro color en los tres capítulos (baja).~~ **Corregido.** Cada capítulo tiene ahora sus propios motivos:
+   - **Emblema de la alfombra y los estandartes:** conservan el marco común, con el centro propio de cada capítulo:
+     - Cripta: sol hueco de ocho rayos sobre una tapa de sarcófago.
+     - Forjas: rueda dentada de doce dientes con un yunque.
+     - Santuario: tubos de órgano bajo un arco apuntado.
+   - **Gran círculo del jefe:** deja el pentagrama genérico por la marca del culto que describe la biblia, el sol de ocho rayos deformado. Lleva anillos rotos en arcos desiguales y púas, y sus rayos son hoces en la Cripta, hojas dentadas en las Forjas y espinas bifurcadas en el Santuario.
+   - **Losas de sello (`R`):** su brillo dejaba de ser zafiro y toma el metal del capítulo.
+
+   El zafiro queda solo para el movimiento.
 
 El encuadre de la sala del jefe, que corta al jefe, sale del salto de depuración. No es la cámara de juego, así que no se cuenta como hallazgo.

@@ -25,13 +25,32 @@ export function insignia(id: string) {
     g.rotate(Math.PI/2);
   }
   g.lineWidth=4;
-  for (const r of [69,139,148]) {g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();}
-  const points = forge ? 12 : shrine ? 6 : 8;
-  for(let i=0;i<points;i++){
-    g.beginPath();g.moveTo(-24,70);g.lineTo(0,i%2 ? 132 : 189);g.lineTo(24,70);g.lineTo(0,98);g.closePath();g.fill();
-    g.rotate(Math.PI*2/points);
+  const poly=(pts:number[][],fill=true)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x!,y!):g.moveTo(x!,y!));g.closePath();if(fill)g.fill();else g.stroke();};
+  // Each chapter's own crest inside the shared border: what its people did before the flame went out.
+  if(forge){
+    // the forge: a twelve-toothed cog around an anvil
+    for (const r of [118,139]) {g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();}
+    for(let i=0;i<12;i++){g.fillRect(-15,-170,30,32);g.rotate(Math.PI/6);}
+    poly([[-74,-30],[62,-30],[96,-46],[84,-12],[40,-4],[28,30],[48,52],[-48,52],[-28,30],[-40,-4],[-74,-8]]);
+  } else if(shrine){
+    // the choir: organ pipes under a pointed arch
+    g.beginPath();g.moveTo(-112,120);g.lineTo(-112,-20);g.quadraticCurveTo(-112,-120,0,-168);g.quadraticCurveTo(112,-120,112,-20);g.lineTo(112,120);g.stroke();
+    g.beginPath();g.moveTo(-124,132);g.lineTo(124,132);g.stroke();
+    [70,98,124,146,124,98,70].forEach((h,i)=>{
+      const x=-84+i*28;
+      g.fillRect(x-9,104-h,18,h);
+      g.fillStyle=velvet;g.fillRect(x-5,92-h*.35,10,7);g.fillStyle=gold; // pipe mouth
+    });
+  } else {
+    // the crypt: the hollow eight-ray sun over a sarcophagus lid
+    for (const r of [69,139,148]) {g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();}
+    for(let i=0;i<8;i++){
+      g.beginPath();g.moveTo(-24,70);g.lineTo(0,i%2 ? 132 : 189);g.lineTo(24,70);g.lineTo(0,98);g.closePath();g.fill();
+      g.rotate(Math.PI/4);
+    }
+    poly([[0,-52],[24,-30],[17,50],[-17,50],[-24,-30]],false);
+    g.fillRect(-2,-32,4,62);g.fillRect(-12,-16,24,4);
   }
-  g.rotate(Math.PI/4);g.strokeRect(-36,-36,72,72);g.fillRect(-18,-18,36,36);
   g.resetTransform();
   for(let i=0;i<512;i+=2){g.fillStyle='rgba(15,6,12,.18)';g.fillRect(0,i,512,1);}
   for(let i=0;i<18000;i++){

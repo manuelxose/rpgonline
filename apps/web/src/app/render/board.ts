@@ -16,6 +16,7 @@ import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
+import { runeCircleTexture } from './art/textures';
 import { createProp } from './art/props';
 import { mergeable } from './art/bake';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -327,6 +328,7 @@ export class BoardRenderer {
     // large rune circles (key chamber, boss hall…) declared by the map
     // Sapphire belongs to movement highlights: ritual circles take the chapter's own metal (bronze, rust, spectral violet).
     getRuneMaterial().color.set(m.def.id === 'drowned_forges' ? 0x9a4a26 : m.def.id === 'hollow_sanctum' ? 0x7d5bb8 : 0xa3703a);
+    getRuneMaterial().map = runeCircleTexture(m.def.id === 'drowned_forges' ? 'forge' : m.def.id === 'hollow_sanctum' ? 'shrine' : 'crypt');
     for (const { x: cx, y: cy, area } of fx.runeCircles ?? []) {
       const rc = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), getRuneMaterial());
       rc.position.set(cx, 0.011, cy);

@@ -246,35 +246,53 @@ export function flameSprite(): THREE.Texture {
 }
 
 /** Ritual circle glyph texture (transparent). */
-export function runeCircleTexture(): THREE.Texture {
-  return cached('runes', () => {
+/** The cult's mark (ART-BIBLE): the hollow eight-ray sun deformed into broken rings and spikes, one deformation per chapter. */
+export function runeCircleTexture(variant: 'crypt' | 'forge' | 'shrine' = 'crypt'): THREE.Texture {
+  return cached('runes-' + variant, () => {
     const S = 512;
     const [c, g] = canvas(S);
     g.translate(S / 2, S / 2);
     g.strokeStyle = 'rgba(255,255,255,0.95)';
     g.lineCap = 'round';
-    g.lineWidth = 6;
-    g.beginPath(); g.arc(0, 0, 230, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 3;
-    g.beginPath(); g.arc(0, 0, 200, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(0, 0, 120, 0, Math.PI * 2); g.stroke();
-    // star
-    g.lineWidth = 4;
-    g.beginPath();
-    for (let i = 0; i <= 7; i++) { const a = (i * 3 * Math.PI * 2) / 7 - Math.PI / 2; const p = [Math.cos(a) * 198, Math.sin(a) * 198]; if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
-    g.stroke();
-    // glyphs on the ring
-    for (let i = 0; i < 21; i++) {
+    g.lineJoin = 'round';
+    // rings broken into uneven arcs, each ring cracked at different angles
+    const broken = (r: number, w: number, arcs: number, gap: number, turn: number) => {
+      g.lineWidth = w;
+      for (let i = 0; i < arcs; i++) {
+        const a0 = turn + (i / arcs) * Math.PI * 2, a1 = a0 + (Math.PI * 2) / arcs - gap * (1 + (i % 3) * 0.6);
+        g.beginPath(); g.arc(0, 0, r, a0, a1); g.stroke();
+      }
+    };
+    broken(230, 6, 8, 0.16, 0.2);
+    broken(198, 3, 5, 0.22, 1.1);
+    broken(112, 4, 3, 0.35, 0.5);
+    // eight rays from the inner ring outward, bent out of true
+    for (let i = 0; i < 8; i++) {
       g.save();
-      g.rotate((i / 21) * Math.PI * 2);
-      g.translate(0, -215);
-      g.lineWidth = 3;
+      g.rotate((i / 8) * Math.PI * 2 + (i % 2) * 0.06);
+      const len = i % 2 ? 196 : 236;
+      g.lineWidth = 5;
       g.beginPath();
-      const k = i % 4;
-      g.moveTo(-6, -8); g.lineTo(k ? 6 : 0, 8);
-      if (k > 1) { g.moveTo(6, -8); g.lineTo(-6, 8); }
-      if (k === 3) { g.moveTo(-8, 0); g.lineTo(8, 0); }
+      g.moveTo(0, -118);
+      if (variant === 'crypt') {
+        // sickle: a ray that curls aside like a reaping blade
+        g.quadraticCurveTo(34, -(118 + len) / 2, 18, -len);
+      } else if (variant === 'forge') {
+        // jagged blade: a ray hammered into teeth
+        for (let k = 1; k <= 5; k++) g.lineTo(k % 2 ? 14 : -8, -118 - ((len - 118) * k) / 5);
+      } else {
+        // forked thorn: the ray splits into two barbs before it reaches the rim
+        const fork = -118 - (len - 118) * 0.6;
+        g.lineTo(0, fork); g.moveTo(0, fork); g.lineTo(-16, -len); g.moveTo(0, fork); g.lineTo(16, -len + 14);
+      }
       g.stroke();
+      g.restore();
+    }
+    // a few spurs on the outer ring, where the cult's points break through
+    g.lineWidth = 3;
+    for (let i = 0; i < 16; i++) {
+      g.save(); g.rotate((i / 16) * Math.PI * 2 + 0.1);
+      g.beginPath(); g.moveTo(0, -222); g.lineTo(i % 2 ? 5 : -5, i % 3 ? -244 : -238); g.stroke();
       g.restore();
     }
     return toTexture(c);

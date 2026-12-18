@@ -1013,7 +1013,9 @@ function runeFloor(opts: PropOptions): Prop {
   const b = base('rune_floor', opts);
   // brass inlay set into the flagstone, with the warding circle glowing inside it
   put(b.root, mesh(geo('runeinlay', () => new THREE.TorusGeometry(0.34, 0.01, 3, 48).rotateX(Math.PI / 2)), getBrassMaterial(), 0, 0.004, 0)).scale.y = 0.4;
-  const mat = new THREE.MeshBasicMaterial({ map: wardTexture(), color: 0x5f9bff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+  // sapphire is reserved for movement highlights: wards glow in the chapter's metal (bronze, rust, spectral violet)
+  const ward = ({ basalt: 0xc0603a, marble: 0x9a74e0 } as Partial<Record<Family, number>>)[famOf(opts)] ?? 0xc89048;
+  const mat = new THREE.MeshBasicMaterial({ map: wardTexture(), color: ward, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
   const p = new THREE.Mesh(geo('rplane2', () => new THREE.PlaneGeometry(0.66, 0.66).rotateX(-Math.PI / 2)), mat);
   p.position.y = 0.012;
   p.rotation.y = (opts.seed ?? 0) * 0.7;
