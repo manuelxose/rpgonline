@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { destinations, placeOf, type Region } from '@aoth/game-core';
-import { BOOK } from '../../core/campaign';
 import { Desk } from './desk';
 import { progress, along, W, H } from './geometry';
 import { WorldComponent, roadOf } from './world';
@@ -20,7 +19,7 @@ import { WorldComponent, roadOf } from './world';
       </div>
     </div>
     <nav class="regions" aria-label="Regiones">
-      <h3>Tierras de Brasal</h3>
+      <h3>{{ book.id === 'ashes' ? 'Tierras de Brasal' : 'Valle de Saradyn' }}</h3>
       @for (r of regions(); track r.r.id) {
         <button type="button" [class.on]="region()?.id === r.r.id" [disabled]="!r.heard" (click)="visit(r.r)" [attr.data-testid]="'region-' + r.r.id">{{ r.heard ? r.r.name : 'Tierra sin nombre' }}<small>{{ r.state }}</small></button>
       }
@@ -35,6 +34,7 @@ import { WorldComponent, roadOf } from './world';
   `,
 })
 export class InspectorComponent {
+  get book() { return this.desk.campaign.book(); }
   readonly desk = inject(Desk);
   private frame = viewChild.required<ElementRef<HTMLElement>>('frame');
   readonly p = computed(() => this.desk.campaign.prog()!);
@@ -56,10 +56,10 @@ export class InspectorComponent {
     return this.regions().filter((r) => r.heard).map((r) => r.r).sort((a, b) => d(a) - d(b))[0] ?? null;
   });
   readonly regions = computed(() => {
-    const p = this.p(), open = destinations(BOOK, p);
-    return BOOK.regions.map((r) => {
-      const here = BOOK.places.filter((x) => x.region === r.id);
-      const been = r.id === 'brasal' || here.some((x) => x.id in p.results || BOOK.routes.some((w) => w.to === x.id && p.walked.includes(w.id)));
+    const p = this.p(), open = destinations(this.book, p);
+    return this.book.regions.map((r) => {
+      const here = this.book.places.filter((x) => x.region === r.id);
+      const been = r.id === placeOf(this.book, this.book.hub).region || here.some((x) => x.id in p.results || this.book.routes.some((w) => w.to === x.id && p.walked.includes(w.id)));
       const heard = been || here.some((x) => open.includes(x) || x.id === p.target || p.known.includes(x.id));
       return { r, heard, state: been ? 'explorada' : heard ? 'de oídas' : 'desconocida' };
     });
@@ -71,7 +71,7 @@ export class InspectorComponent {
   zoom(by: number) { this.cam.update((c) => ({ ...c, k: Math.min(3.2, Math.max(1, c.k * by)) })); }
   visit(r: Region) { this.desk.audio.play('click'); this.cam.set({ x: r.x + r.w / 2, y: r.y + r.h / 2, k: Math.min(2.4, 1 / r.w) }); }
   party() {
-    const p = this.p(), r = BOOK.routes.find((x) => x.id === p.route), hub = placeOf(BOOK, BOOK.hub);
+    const p = this.p(), r = this.book.routes.find((x) => x.id === p.route), hub = placeOf(this.book, this.book.hub);
     const at = r ? along(roadOf(r), progress(p)) : { x: hub.x * W, y: hub.y * H };
     this.cam.set({ x: at.x / W, y: at.y / H, k: 2 });
   }

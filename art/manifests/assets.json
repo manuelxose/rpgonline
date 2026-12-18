@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 54119972,
+  "totalBytes": 55171218,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -3098,6 +3098,50 @@
       "textureResolution": [
         1086,
         1448
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/valley.sm",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/valley.sm.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 207160,
+      "sha256": "40a995e6b953863563a323303ef2c5a40593498893a4fe55afbdf74a3fbf68d0",
+      "dimensions": [
+        768,
+        512
+      ],
+      "triangles": null,
+      "textureResolution": [
+        768,
+        512
+      ],
+      "clips": {}
+    },
+    {
+      "id": "assets/campaign/valley",
+      "category": "campaign",
+      "version": "M03-C",
+      "source": "art/campaign/prompts.json",
+      "runtime": "assets/campaign/valley.webp",
+      "method": "OpenAI / art/scripts/campaign_assets.py",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 844086,
+      "sha256": "30ec5db92c2a0803e83959f354e93a915cc86e5895f3dccd9ca3686f3ddd4c84",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "triangles": null,
+      "textureResolution": [
+        1536,
+        1024
       ],
       "clips": {}
     },

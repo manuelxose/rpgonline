@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, ElementRef, afterEveryRender, computed, effect, inject, output, signal } from '@angular/core';
 import { placeOf, sceneOf, type Ambience } from '@aoth/game-core';
-import { BOOK } from '../../core/campaign';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, type Page } from './desk';
@@ -31,7 +30,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
           <div class="shade" aria-hidden="true"></div>
           <div class="board back" aria-hidden="true"></div>
           <div class="edge spine" aria-hidden="true"></div><div class="edge fore" aria-hidden="true"></div><div class="edge tail" aria-hidden="true"></div>
-          <div class="cover" aria-hidden="true" (transitionend)="lifted($event)"><img class="out" src="assets/campaign/cover-front.webp" alt="" draggable="false" /><img class="in" src="assets/campaign/endpaper.webp" alt="" draggable="false" /></div>
+          <div class="cover" aria-hidden="true" (transitionend)="lifted($event)"><img [style.filter]="book.id === 'vigilia' ? 'hue-rotate(155deg)' : book.id === 'sangre' ? 'hue-rotate(-30deg) saturate(1.7)' : null" class="out" src="assets/campaign/cover-front.webp" alt="" draggable="false" /><img class="in" src="assets/campaign/endpaper.webp" alt="" draggable="false" /></div>
           <div class="stack l" [class.in]="turned()" aria-hidden="true"></div><div class="stack r" aria-hidden="true"></div>
 
           @if (desk.view(); as v) {
@@ -67,14 +66,22 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
             @if (desk.canBack()) { <button type="button" class="corner l" aria-label="Página anterior" data-testid="page-back" (click)="desk.back()"></button> }
             @if (desk.canAhead()) { <button type="button" class="corner r" aria-label="Página siguiente" data-testid="page-ahead" (click)="desk.ahead()"></button> }
           } @else if (!desk.opened()) {
-            <button type="button" class="opener" data-testid="book-open" [attr.aria-label]="'Abrir ' + BOOK.title" (click)="desk.open()"></button>
+            <button type="button" class="opener" data-testid="book-open" [attr.aria-label]="'Abrir ' + book.title" (click)="desk.open()"></button>
           }
         </div>
       </div>
 
       @if (!desk.opened()) {
         <div class="caption">
-          <h1>{{ BOOK.title }}</h1>
+          <h1>{{ book.title }}</h1>
+          @if (!asking()) {
+            <nav aria-label="Libros de campaña">
+              @for (volume of desk.campaign.books; track volume.id) {
+                <button class="word" [attr.data-testid]="'volume-' + volume.id" [attr.aria-pressed]="book === volume"
+                  (click)="desk.view.set(null); desk.campaign.select(volume)">{{ volume.title }}</button>
+              }
+            </nav>
+          }
           <p>{{ summary() }}</p>
           @if (asking()) {
             <p>La campaña actual se borrará para siempre.</p>
@@ -93,7 +100,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
   `,
 })
 export class BookComponent implements OnDestroy {
-  readonly BOOK = BOOK;
+  get book() { return this.desk.campaign.book(); }
   readonly desk = inject(Desk);
   readonly settings = inject(SettingsService);
   /** Created with the table, so the recordings are known before the cover opens. */
@@ -109,7 +116,7 @@ export class BookComponent implements OnDestroy {
   readonly summary = computed(() => {
     const p = this.desk.campaign.prog();
     if (!p) return this.desk.campaign.damaged() ? 'El libro guardado no se puede leer. Se conserva una copia; al abrirlo empieza una campaña nueva.' : 'Nadie lo ha abierto todavía.';
-    const done = Object.keys(p.results), act = Math.max(0, ...done.map((id) => placeOf(BOOK, id).act ?? 0));
+    const done = Object.keys(p.results), act = Math.max(0, ...done.map((id) => placeOf(this.book, id).act ?? 0));
     if (p.phase === 'end') return 'Esta historia ya está contada.';
     if (!done.length) return 'Apenas habéis pasado las primeras páginas.';
     return `${ACTS[act]}. ${done.length === 1 ? 'Una mazmorra resuelta' : `${done.length} mazmorras resueltas`}.`;
@@ -119,7 +126,7 @@ export class BookComponent implements OnDestroy {
     this.desk.play = () => { if (this.desk.campaign.play()) this.leave.emit('game'); };
     effect(() => {
       const g = this.desk.view()?.page;
-      this.desk.audio.setScene(!g || !this.desk.opened() ? 'hearth' : g.kind === 'scene' ? sceneOf(BOOK, g.scene).ambience ?? 'wind' : AIR[g.kind] ?? 'hearth');
+      this.desk.audio.setScene(!g || !this.desk.opened() ? 'hearth' : g.kind === 'scene' ? sceneOf(this.book, g.scene).ambience ?? 'wind' : AIR[g.kind] ?? 'hearth');
     });
     for (const id of ['endpaper', 'page-left', 'page-right', 'chapter-1']) new Image().src = `assets/campaign/${id}.webp`;
   }

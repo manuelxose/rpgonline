@@ -61,9 +61,20 @@ Hoy la autoridad es el navegador. El libro **no se comparte en línea**. Está p
 
 Falta: la sala de campaña en Colyseus, quién puede decidir (anfitrión o votación), la persistencia en el servidor y el aviso de «otro jugador ha pasado la página».
 
+## Biblioteca de Saradyn
+
+En la cubierta se elige entre Las Cenizas, el preludio y el Acto I. Cada volumen conserva su propia crónica, grupo y partida táctica local. Las Cenizas mantiene las claves de guardado originales. Los otros dos volúmenes añaden su identificador a cada clave. Se pueden abrir en cualquier orden.
+
+El guion de `packages/game-core/src/content/blood-books.ts` adapta las páginas aportadas. Arrizon, la pluma que recupera recuerdos y las pruebas del heredero enlazan la historia de los Farrow y los Cathori con el grupo de ASHES.
+
+- **La decimotercera vigilia** empieza en Yitharn. La casa Cathori y Tamilir pueden investigarse en cualquier orden. El cáliz reúne las dos historias. Salvar al escriba da acceso a un testimonio adicional.
+- **Herederos de Sangre** empieza con la caravana. Rellegar y el acólito abren Kethiri, y la torre y el archivo abren Saradyn. Tocar la campana permite viajar en barca si el grupo aún tiene que visitar al acólito. El desenlace en la capital queda para otro libro.
+
+La carta `valley.webp` comparte posiciones entre los dos tomos. Los tableros de `content/saradyn.ts` adaptan la pradera, el campamento y el remanso de Raven Pass a la cuadrícula clásica. Pendiente de integración visual con el renderizador exterior de la rama de Raven Pass. Los otros encuentros reutilizan tableros, objetivos y personajes de Las Cenizas. Las páginas usan las ilustraciones y animaciones de lectura existentes. Las voces grabadas de Las Cenizas corresponden solo a su guion.
+
 ## 5. Añadir contenido
 
-Todo se hace en `ashes-book.ts`. Los tests comprueban que cada referencia del grafo existe.
+Las Cenizas se define en `ashes-book.ts` y los dos volúmenes de Saradyn en `blood-books.ts`. Las pruebas recorren los libros desde el prólogo hasta el cierre.
 
 - **Escena:** entrada en `scenes` con `title`, `layout`, `art` y `beats`. Con `next` sigue en otra escena.
 - **Decisión:** `choices`. Cada una puede tener `when` (si no se cumple, se ve cerrada), `outcome`, `effects` y `next`.

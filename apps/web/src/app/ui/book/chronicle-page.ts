@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { choicesOf, placeOf, sceneOf, type BookProgress, type Victor } from '@aoth/game-core';
-import { BOOK } from '../../core/campaign';
 import { Desk, art, artSet, painted, type View } from './desk';
 
 /** One line of the diary. Scenes carry the decision taken in them and can be read again. */
 interface Entry { kind: 'scene' | 'mission' | 'note'; at: number; title: string; text: string; art?: string; by?: Victor; decided?: string }
 const PER_SPREAD = 8;
 
-function diary(p: BookProgress): Entry[] {
+function diary(BOOK: import('@aoth/game-core').CampaignBook, p: BookProgress): Entry[] {
   const out: Entry[] = [];
   p.journal.forEach((j, at) => {
     switch (j.kind) {
@@ -30,7 +29,7 @@ function diary(p: BookProgress): Entry[] {
   template: `
     @if (at() === 0) {
       <section class="sheet l" data-testid="chronicle">
-        <p class="kicker">Crónica</p><h2>{{ BOOK.title }}</h2>
+        <p class="kicker">Crónica</p><h2>{{ book.title }}</h2>
         <img class="orn" src="assets/campaign/orn-2.webp" alt="" />
         @if (missions().length) {
           <ol class="seals">
@@ -73,15 +72,16 @@ function diary(p: BookProgress): Entry[] {
   `,
 })
 export class ChroniclePageComponent {
+  get book() { return this.desk.campaign.book(); }
   readonly desk = inject(Desk);
   readonly view = input.required<View>();
   readonly still = input(false);
-  readonly BOOK = BOOK; readonly art = art; readonly artSet = artSet;
-  private diary = computed(() => diary(this.view().p));
+  readonly art = art; readonly artSet = artSet;
+  private diary = computed(() => diary(this.book, this.view().p));
   readonly pages = computed(() => 1 + Math.ceil(this.diary().length / PER_SPREAD));
   readonly at = computed(() => { const g = this.view().page; return g.kind === 'chronicle' ? Math.min(g.at, this.pages() - 1) : 0; });
   readonly missions = computed(() => this.diary().filter((e) => e.kind === 'mission'));
-  readonly people = computed(() => this.view().p.met.map((w) => BOOK.characters[w]).map((c) => ({ ...c, art: painted(c.art) ? c.art : 'mk-star' })));
+  readonly people = computed(() => this.view().p.met.map((w) => this.book.characters[w]).map((c) => ({ ...c, art: painted(c.art) ? c.art : 'mk-star' })));
   readonly world = computed(() => [...new Set(this.view().p.journal.flatMap((j) => (j.kind === 'world' ? [j.text] : [])))]);
   readonly sides = computed(() => {
     const from = (this.at() - 1) * PER_SPREAD, e = this.diary().slice(from, from + PER_SPREAD);

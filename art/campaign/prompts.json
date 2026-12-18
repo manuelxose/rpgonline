@@ -1,6 +1,11 @@
 {
   "style": "Style: original dark medieval fantasy illustration for a premium tabletop-inspired video game. Painterly, professional finish, visible confident brushwork, rich material detail, cinematic light, deep shadows, natural desaturated palette with ember-orange accents. Grim, melancholic, monumental. Absolutely no text, letters, numbers, runes that read as letters, watermark, signature, interface elements, frame or border unless the prompt asks for it. Do not imitate any existing game, book or franchise.",
   "images": {
+    "valley": {
+      "size": "landscape 3:2",
+      "style": false,
+      "prompt": "Full bleed hand painted medieval atlas on antique warm parchment. No labels or border. A lush valley between alpine ridges, a river winding from the north east through a bridge to the southwest waterfall. Burning monastery and watchtower on western cliffs, golden inn southwest, ruined walled city south centre, haunted forest clearing centre, stone circle east, black keep northeast and a lighthouse on the east ridge. Dense dark green woodlands, ochre meadow, ivory rock, smoky blue water, rich ink hatching."
+    },
     "cover-a": {
       "size": "portrait 3:4",
       "style": false,

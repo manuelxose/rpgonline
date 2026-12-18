@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { placeOf, sceneOf, type BookAction, type BookProgress, type Scene } from '@aoth/game-core';
-import { BOOK, CampaignService } from '../../core/campaign';
+import { CampaignService } from '../../core/campaign';
 import { AudioService } from '../../core/audio';
 import { SettingsService } from '../../core/settings';
 import { progress } from './geometry';
@@ -160,9 +160,9 @@ export class Desk {
   // ------------------------------------------------------------------ resources
   /** Fetches the pictures of the pages that can come next, so they are ready when the sheet turns. */
   private preload(p: BookProgress) {
-    const ids = new Set<string>(), scene = (id?: string) => { if (id) ids.add(sceneArt(sceneOf(BOOK, id))); };
-    if (p.scene) { const s = sceneOf(BOOK, p.scene); s.next?.forEach((n) => scene(n.to)); s.choices?.forEach((c) => scene(c.next)); }
-    if (p.target) scene(placeOf(BOOK, p.target).scene);
+    const ids = new Set<string>(), scene = (id?: string) => { if (id) ids.add(sceneArt(sceneOf(this.campaign.book(), id))); };
+    if (p.scene) { const s = sceneOf(this.campaign.book(), p.scene); s.next?.forEach((n) => scene(n.to)); s.choices?.forEach((c) => scene(c.next)); }
+    if (p.target) scene(placeOf(this.campaign.book(), p.target).scene);
     p.stops.slice(p.stop + 1, p.stop + 2).forEach((s) => scene('scene' in s ? s.scene : `incident:${p.drawn[p.stop + 1]}:${s.icon}`));
     if (p.phase === 'epilogue') ids.add('camp').add('market');
     for (const id of ids) new Image().src = art(id);

@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 34445988,
+  "totalBytes": 35497234,
   "assets": [
     {
       "id": "breach",
@@ -1749,6 +1749,32 @@
       ],
       "original": "art/campaign/source/throne.png",
       "prompt": "art/campaign/prompts.json#throne",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "valley",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/valley.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 844086,
+      "variants": [
+        {
+          "runtime": "assets/campaign/valley.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 207160
+        }
+      ],
+      "original": "art/campaign/source/valley.png",
+      "prompt": "art/campaign/prompts.json#valley",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."

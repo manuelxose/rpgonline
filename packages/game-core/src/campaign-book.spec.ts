@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { VIGIL_BOOK, BLOOD_BOOK } from './content/blood-books';
 import {
   ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, destinations, missionReport, placeOf,
   restoreBook, routesTo, sceneOf, startBook, createGame, OMENS, actOf, attackDiceOf, UNIT_DEFS,
@@ -9,7 +10,7 @@ const ids = (p: BookProgress) => destinations(book, p).map((x) => x.id).sort();
 const owners = { kael: 'me', sylra: 'me', eldric: 'me', maelis: 'me' };
 
 /** SIMULATED outcome: stands in for a dungeon nobody played. Real ones come from `missionReport(state)`. */
-const fake = (p: BookProgress, by: Victor): MissionReport => ({ seed: p.run!.seed, mapId: placeOf(book, p.target!).mapId ?? '', by, rounds: 9, kills: 7, party: p.party, hp: {} });
+const fake = (p: BookProgress, by: Victor, b = book): MissionReport => ({ seed: p.run!.seed, mapId: placeOf(b, p.target!).mapId ?? '', by, rounds: 9, kills: 7, party: p.party, hp: {} });
 
 /** Reads pages (first open choice when asked) until the phase stops telling scenes. */
 function read(b: CampaignBook, p: BookProgress, until: (p: BookProgress) => boolean) {
@@ -25,12 +26,29 @@ const toMap = (p: BookProgress, b = book) => read(b, p, (x) => x.phase === 'map'
 function play(p: BookProgress, to: string, by: Victor, b = built) {
   p = read(b, bookStep(b, p, { type: 'go', to }), (x) => x.phase === 'mission');
   p = bookStep(b, p, { type: 'start', seed: p.rev });
-  return toMap(bookStep(b, p, { type: 'resolve', report: { ...fake(p, by), mapId: placeOf(b, to).mapId! } }), b);
+  if (b === BLOOD_BOOK || b === VIGIL_BOOK) expect(bookGame(b, p, owners).mapId).toBe(placeOf(b, to).mapId);
+  return toMap(bookStep(b, p, { type: 'resolve', report: fake(p, by, b) }), b);
 }
 /** Every hero takes the first class of its pair. */
 const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) =>
   bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => k.hero === hero)!.id }), p);
 const opened = (seed = 7) => enlist(toMap(startBook(book, seed)));
+
+for (const volume of [VIGIL_BOOK, BLOOD_BOOK]) {
+  it.each(['heroes', 'hollow'] as const)(volume.title + ' · recorrido completo de %s', (by) => {
+    let p = enlist(toMap(startBook(volume, 17), volume), volume);
+    for (const _ of volume.places.filter(place => place.kind === 'mission')) {
+      const options = destinations(volume, p);
+      const target = by === 'heroes' ? options[0] : options.at(-1)!;
+      expect(MAPS[target.mapId!]).toBeDefined();
+      p = play(p, target.id, by, volume);
+      expect(restoreBook(volume, p)).toEqual(p);
+      expect(restoreBook(book, p)).toBeNull();
+    }
+    expect(p.phase).toBe('end');
+    expect(p.scene).toBe(volume.ending[by]);
+  });
+}
 const entrance = () => read(book, bookStep(book, opened(), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
 /** A book with a fixed road, to test one page at a time. */
 const withRoad = (stops: CampaignBook['routes'][number]['stops'], scenes: Record<string, Scene> = {}): CampaignBook =>

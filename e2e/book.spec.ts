@@ -50,6 +50,24 @@ async function travel(p: Page, to: string) {
   await pages(p).getByTestId('set-out').click();
 }
 
+test('la biblioteca conserva cada volumen y su mapa', async ({ page }) => {
+  await fastSettings(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await page.getByTestId('campaign-book').click();
+  for (const [id, first] of [['vigilia', 'memoria'], ['sangre', 'restos'], ['vigilia', 'memoria']]) {
+    await page.getByTestId('volume-' + id).click();
+    await page.getByTestId('book-open').click();
+    await expect(page.getByTestId('mark-now')).toBeVisible();
+    expect((await prog(page)).bookId).toBe(id);
+    await readUntil(page, b => b.phase === 'map');
+    await pages(page).getByTestId('go-' + first).click();
+    await expect(pages(page).getByTestId('set-out')).toBeVisible();
+    await page.getByTestId('close-book').click();
+  }
+  expect(errors).toEqual([]);
+});
+
 // PLAYED FOR REAL: no debug command and no simulated result.
 test('libro → cripta jugada de verdad → libro, saliendo y recargando por el camino', async ({ page }) => {
   test.setTimeout(20 * 60_000);
