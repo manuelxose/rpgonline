@@ -5,7 +5,8 @@ import type { MapDef } from '../map';
  * Same legend as crypt.ts plus the outdoor cells: Y tree, & thicket, o boulder, w deep water, | waterfall curtain, / ramp, b low obstacle (tent, cart).
  * `elevation` gives each cell's height (0 riverbed, 1 valley, 2 approach, 3 terrace and bluffs, 4 courtyard, 5 ledge, 6 towers and dais,
  * 9 the upper basin of the falls and the rock spurs flanking it);
- * `deck` the bridge over the gorge (level 3) and the camp's lookout (level 6), each a second surface over the ground below.
+ * `deck` the bridge over the gorge (level 3), the broken one four rows south of it (its middle fell into the river) and the
+ * camp's lookout (level 6), each a second surface over the ground below.
  * Regions: A forest edge (start), B river valley (bridge, ford, towpaths under the bridge), C abandoned village (seal),
  * the Raven Falls at the river's head (the river drops from the upper basin over a ledge into a wide pool; a two-cell ledge runs
  * behind the curtain from bank to bank, the only crossing north of the bridge, with a chest at the back), D high woodland (cliffs, stairs, ramp, seal on the ledge), E the Raven Fort (gate, dais, Morvane), F hunters' camp (shrine, lookout).
@@ -94,7 +95,7 @@ export const RAVEN_PASS_MAP: MapDef = {
     '............................................',
     '............................................',
     '............................................',
-    '............................................',
+    '...............33..33.......................',
     '............................................',
     '............................................',
     '............................................',

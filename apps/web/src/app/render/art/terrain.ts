@@ -12,6 +12,7 @@ import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { buildWaterfalls, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
+import { buildBridges } from './bridges';
 import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
@@ -338,8 +339,11 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     group.add(water);
   }
 
-  // ---- decks: planks, stringers, posts down to the ground and rails where nobody steps on or off
-  const deckGeos: THREE.BufferGeometry[] = [], postGeos: THREE.BufferGeometry[] = [];
+  // ---- decks: bridges one cell wide are Blender trestle bridges (bridges.ts) over an invisible slab for picking; wider decks
+  // are planks, stringers, posts down to the ground and rails where nobody steps on or off
+  const bridges = buildBridges(map, (x, y) => heightAt(x, y));
+  group.add(bridges.group);
+  const deckGeos: THREE.BufferGeometry[] = [], postGeos: THREE.BufferGeometry[] = [], pickGeos: THREE.BufferGeometry[] = [];
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => {
     const g = new THREE.BoxGeometry(w, h, d);
     if (ry) g.rotateY(ry);
@@ -349,6 +353,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!map.hasDeck(x, y)) continue;
     const top = map.surfaceY(x, y, 1);
+    if (bridges.cells.has(y * W + x)) { pickGeos.push(box(1, 0.07, 1, x + 0.5, top - 0.035, y + 0.5)); continue; }
     const along = map.hasDeck(x + 1, y) || map.hasDeck(x - 1, y) ? 'x' : 'z';
     for (let i = 0; i < 5; i++) {
       const o = -0.4 + i * 0.2 + ((x * 3 + y * 5 + i) % 3 - 1) * 0.004;
@@ -376,18 +381,25 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   }
   let deck: THREE.Mesh | null = null;
   const woodMats: THREE.Material[] = [];
-  if (deckGeos.length) {
+  if (deckGeos.length || pickGeos.length) {
     const wt = woodTextures('warm');
     const planks = new THREE.MeshStandardMaterial({ map: wt.map, normalMap: wt.normalMap, roughness: 0.85, color: 0xc8b49a });
     const beams = new THREE.MeshStandardMaterial({ map: woodTextures('dark').map, roughness: 0.9, color: 0xa08c78 });
     woodMats.push(planks, beams);
-    deck = new THREE.Mesh(mergeGeometries(deckGeos)!, planks);
+    const slab = new THREE.MeshBasicMaterial({ visible: false });
+    woodMats.push(slab);
+    const deckGeo = mergeGeometries([...deckGeos, ...pickGeos], true)!;
+    deckGeo.groups.forEach((g, i) => (g.materialIndex = i < deckGeos.length ? 0 : 1));
+    deck = new THREE.Mesh(deckGeo, [planks, slab]);
     deck.castShadow = deck.receiveShadow = true;
     deck.name = 'terrain-deck';
-    const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
-    frame.castShadow = frame.receiveShadow = true;
-    group.add(deck, frame);
-    [...deckGeos, ...postGeos].forEach((g) => g.dispose());
+    group.add(deck);
+    if (postGeos.length) {
+      const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
+      frame.castShadow = frame.receiveShadow = true;
+      group.add(frame);
+    }
+    [...deckGeos, ...postGeos, ...pickGeos].forEach((g) => g.dispose());
   }
 
   // ---- vegetation and rocks on their cells
@@ -419,6 +431,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       veg.dispose();
       falls.dispose();
       descents.dispose();
+      bridges.dispose();
       dressing.dispose();
       group.removeFromParent();
     },
