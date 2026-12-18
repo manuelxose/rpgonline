@@ -150,7 +150,7 @@ describe('validation of tiered maps', () => {
     const bad = structuredClone(CLIFF);
     bad.id = 't_bad';
     bad.rows[1] = '#.s.....#'; // stairs moved off the cliff
-    bad.deck = ['.........', '.1.......', '.........', '.........', '.........'];
+    bad.deck = ['.........', '.........', '.........', '.1.......', '.........'];
     const p = validateMapDef(bad).join('\n');
     expect(p).toMatch(/no une dos alturas/);
     expect(p).toMatch(/menos de 3 niveles/);

@@ -28,7 +28,7 @@ export function validateMapDef(def: MapDef): string[] {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (m.hasDeck(x, y) && m.terrainAt(x, y).walk && m.surfaceLevel(x, y, 1) - m.levelAt(x, y) < 3) out.push(`El tablero de ${x},${y} pasa a menos de 3 niveles del suelo transitable.`);
     if (tiered && '/s'.includes(m.char(x, y))) {
-      const lv = m.levelAt(x, y), around = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => m.inBounds(x + dx!, y + dy!) && m.terrainAt(x + dx!, y + dy!).walk).map(([dx, dy]) => m.levelAt(x + dx!, y + dy!));
+      const lv = m.levelAt(x, y), around = [[1, 0], [-1, 0], [0, 1], [0, -1]].flatMap(([dx, dy]) => { const nx = x + dx!, ny = y + dy!; return m.inBounds(nx, ny) ? [...(m.terrainAt(nx, ny).walk ? [m.levelAt(nx, ny)] : []), ...(m.hasDeck(nx, ny) ? [m.surfaceLevel(nx, ny, 1)] : [])] : []; });
       if (!around.some((l) => l > lv) && !around.some((l) => l < lv)) out.push(`La escalera o rampa de ${x},${y} no une dos alturas.`);
     }
   }

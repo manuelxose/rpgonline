@@ -1278,7 +1278,8 @@ function breakBarrel(ctx: Ctx, o: MapObject, hero: Unit, dropOnFloor: boolean): 
 function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureAttribute): void {
   const { s } = ctx;
   const o = s.objects[objectId] ?? fail('unknownObject');
-  if (chebyshev(hero, o) > 1) fail('mustBeByObject');
+  // within reach: next to it and not across a cliff edge taller than a blade reaches
+  if (chebyshev(hero, o) > 1 || levelGap(ctx.map, hero, o) > ELEVATION_RULES.meleeLevels) fail('mustBeByObject');
   const area = ctx.map.areaAt(o.x, o.y);
   if (area && !s.revealedAreas.includes(area)) fail('cannotSeeObject');
   switch (o.kind) {
