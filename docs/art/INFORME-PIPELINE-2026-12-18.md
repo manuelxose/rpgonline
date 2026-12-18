@@ -7,7 +7,7 @@ Hito M04-05 sobre la rama `feature/m03b-art-direction-overhaul`. Primer personaj
 | Criterio | Estado |
 |---|---|
 | TECHNICAL PASS | **Sí, parcial.** Entorno auditado y reproducible (`art_doctor.py`), biblioteca de materiales CC0 indexada y sincronizable, UV a escala real, materiales PBR por código, exportación glTF con texturas funcionando. Falta la retopología/LOD, el horneado y el rig con los 26 clips del juego (puertas G y H). |
-| ARTISTIC PASS | **No.** Dos revisiones independientes: D pasó de 24 a 14 hallazgos y sigue en FAIL (bloqueante: la capa inflada); E en FAIL por la capa rosada, los cantos cromados y las tramas a escala de arpillera. Los ajustes de material baratos se aplicaron y renderizaron en esta sesión; quedan por revisar. El personaje ya no es comparable al prototipo procedural (`docs/art/kael/compare/antes-despues.jpg`), pero el revisor lo describe aún como «figura de maqueta bien pintada». |
+| ARTISTIC PASS | **No.** Dos revisiones independientes: D pasó de 24 a 14 hallazgos y sigue en FAIL (bloqueante: la capa inflada); E en FAIL por la capa rosada, los cantos cromados y las tramas a escala de arpillera. Los ajustes de material baratos se aplicaron y renderizaron en esta sesión, y la 3.ª pasada de D corrigió el bloqueante de la capa (el casco de colisión tomaba el cuerpo en pose A) más escudo, guanteletes, codal, cintura del peto y puntera; ambas pasadas quedan pendientes de revisión independiente. El personaje ya no es comparable al prototipo procedural (`docs/art/kael/compare/antes-despues.jpg`), pero el revisor lo describe aún como «figura de maqueta bien pintada». |
 | RUNTIME PASS | **No.** El GLB de prueba exporta y carga sus texturas, pero pesa 67 MB con 1,07 M de triángulos (subdivisión aplicada) y no lleva los clips ni los anclajes `WeaponL/WeaponR/Head/Chest` que exige `render/art/character.ts`. El juego sigue usando el Kael legado. |
 
 ## Entregables
@@ -31,8 +31,8 @@ Hito M04-05 sobre la rama `feature/m03b-art-direction-overhaul`. Primer personaj
 
 | Exportación (`kael_export.py`) | Tamaño | Triángulos | Imágenes | Mallas |
 |---|---|---|---|---|
-| Maestro tal cual, modificadores aplicados, sin pelo | 68,2 MB | 1 095 348 | 37 (JPEG 1K incrustadas) | 95 |
-| Mismo con decimado 0,2 por pieza (prueba, sin hornear) | 43,7 MB | 219 161 | 37 | 95 |
+| Maestro tal cual, modificadores aplicados, sin pelo (3.ª pasada de D) | 69,7 MB | 1 124 788 | 37 (JPEG 1K incrustadas) | 103 |
+| Mismo con decimado 0,2 por pieza (prueba de la 2.ª pasada, sin hornear) | 43,7 MB | 219 161 | 37 | 95 |
 
 El peso lo dominan las texturas (37 mapas de 1K a 80 % de JPEG, unos 35 MB) y la subdivisión de las placas. Sin pelo: las 160 000 hebras no se exportan y pasarán a tarjetas en la puerta G.
 
