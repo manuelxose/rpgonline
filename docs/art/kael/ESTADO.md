@@ -6,7 +6,7 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
 |---|---|---|
 | A · Referencia | **PASS** (revisión independiente): lectura del retrato, hojas ilustradas de cuerpo entero, cabeza y equipo, y una decisión escrita para cada contradicción | `REFERENCIA.md`, `gate-a/` |
 | B · Anatomía | **PASS** en la 3.ª revisión independiente | `gate-b/sheet.jpg` (frente, perfil, espalda, 3/4, perfil sin sombras) |
-| C · Cara, pelo, barba | Pendiente | |
+| C · Cara, pelo, barba | En curso: FAIL en la 1.ª revisión independiente | `gate-c/sheet.jpg` |
 | D · Armadura y ropa | Pendiente | |
 | E · Materiales PBR | Pendiente | |
 | F · Render de Blender | Pendiente | |
@@ -24,6 +24,19 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
 - Revisión 2, FAIL: piernas y dorsales de culturista, cabeza pequeña frente a los trapecios. Una prueba sin sombras confirmó que la marca de la cadera era la sombra de la mano.
 - Revisión 3, **PASS**: hombre pesado y curtido de unos cuarenta, no culturista. Se aplicaron sus dos retoques menores: solo la luz principal proyecta sombra y tobillos algo más gruesos para las grebas. Queda la nota de que los trapecios quedarán bajo la gola.
 
-## Siguiente: puerta C
+## Puerta C (en curso)
 
-Ojos, cejas, pestañas, dientes y piel salen del paquete de activos CC0 de MakeHuman (makehuman_system_assets_cc0.zip, instalado en la carpeta de datos de usuario de MPFB, fuera del repositorio). La cara se ajustará con los targets faciales de MPFB contra `gate-a/cara.jpg`. El pelo y la barba se harán primero con curvas para el maestro y después con tarjetas de pelo para el navegador.
+- `pnpm blender art/scripts/kael_head.py` abre el maestro de la puerta B y hace lo siguiente:
+  - da forma a la cara con targets de MPFB (cara, asimetría, cejas, nariz, mandíbula);
+  - añade ojos, pestañas, dientes, lengua y una piel provisional del paquete CC0 de MakeHuman, instalado en la carpeta de datos de MPFB y fuera del repositorio;
+  - genera con `kael_hair.py` el pelo (50 000 hebras), la barba (40 000) y las cejas (2 600).
+- Las hebras de `kael_hair.py` nacen en máscaras de cuero cabelludo, barba y cejas. Se doblan con la gravedad y no atraviesan la piel. Las raíces en piel oculta, como la cavidad bucal, se descartan.
+- La versión de navegador hará tarjetas de pelo a partir de estas hebras en la puerta G.
+- El maestro se guarda en `art/blender/kael/kael_head.blend`. Es regenerable y no se sube.
+- Revisión 1, FAIL:
+  - parece un MakeHuman genérico de unos 28 años, con ojos redondos y abiertos, sin párpado caído ni arco superciliar;
+  - la barba se lee como un bloque de 4–5 cm;
+  - las cejas son barras uniformes;
+  - el pelo cae lacio, con raya;
+  - la nariz es blanda y faltan los surcos de la edad.
+  Veredicto del revisor: los targets dan caras promedio. El parecido pide un esculpido sobre la base de MPFB, como shape key y contra planos de imagen del retrato. Una cabeza generada desde la imagen solo serviría de referencia.
