@@ -9,6 +9,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
+import { gpuModule, rendererKind } from './renderer-kind';
 import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
@@ -249,6 +251,13 @@ export class BoardRenderer {
   private wallH = WALL_H;
   /** Outdoor fog of war: ground brightness per cell (unseen ground stays visible, only dimmer). */
   private seenTint?: Float32Array;
+  /** A/B only (renderer-kind.ts): WebGPURenderer, its bloom pipeline, and whether its backend has finished init(). */
+  private readonly gpuLib = gpuModule();
+  readonly gpu = this.gpuLib !== null;
+  private pipeline: RenderPipeline | null = null;
+  private gpuReady = false;
+  /** Resolves once the renderer can draw and transcode: at once for WebGL, after init() for WebGPU. */
+  private ready: Promise<void> = Promise.resolve();
 
   constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
     this.map = getMap(mapId);
@@ -259,7 +268,13 @@ export class BoardRenderer {
     if (this.env) { this.camera.far = 900; this.camera.updateProjectionMatrix(); this.wallH = 2.1; this.seenTint = new Float32Array(this.map.width * this.map.height).fill(1); }
     const q = opts.quality;
     this.propLightBudget = opts.graphics?.dynamicLighting === false ? 0 : q === 'low' ? 3 : q === 'medium' ? 6 : q === 'high' ? 10 : 16;
-    this.renderer = new THREE.WebGLRenderer({ antialias: opts.graphics?.antialias ?? q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    const antialias = opts.graphics?.antialias ?? q !== 'low';
+    if (this.gpuLib) {
+      // shortcut: typed as WebGLRenderer for the A/B (the calls used here exist on both); give it a common type if WebGPU is adopted.
+      const gpu = this.gpuLib.createRenderer(antialias, rendererKind() === 'webgpu-gl');
+      this.renderer = gpu as unknown as THREE.WebGLRenderer;
+      this.ready = gpu.init().then(() => { this.gpuReady = true; });
+    } else this.renderer = new THREE.WebGLRenderer({ antialias, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2) * (opts.graphics?.renderScale ?? 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -271,7 +286,9 @@ export class BoardRenderer {
     // outdoor maps get the HD-2D chain unless quality is low: diorama focus, bloom, colour grade (saturation, contrast, lift/gain, vignette)
     const grade = !!this.env && q !== 'low', dof = grade && (this.env!.post?.dof ?? 0) > 0;
     const bloom = !!opts.graphics?.bloom || (grade && (this.env!.post?.bloom ?? 0) > 0);
-    if (bloom || grade) {
+    // shortcut: the WebGPU A/B ports only the dungeon bloom; the outdoor grade and diorama focus stay WebGL-only until adopted.
+    if (this.gpuLib) { if (bloom) this.pipeline = this.gpuLib.bloomPipeline(this.renderer as unknown as WebGPURenderer, this.scene, this.camera); }
+    else if (bloom || grade) {
       this.renderer.info.autoReset=false;
       const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2, ...(dof ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}) });
       this.composer = new EffectComposer(this.renderer, rt);
@@ -298,8 +315,7 @@ export class BoardRenderer {
     this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
     this.buildEnvironment();
     this.buildBoard();
-    this.addSetPieces();
-    this.addKitWalls();
+    void this.ready.then(() => { if (!this.disposed) { this.addSetPieces(); this.addKitWalls(); } }); // KTX2 needs the backend's formats
     this.buildOverlays();
     this.bindInput();
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -317,10 +333,14 @@ export class BoardRenderer {
     s.background = new THREE.Color(mood.void);
     s.fog = new THREE.FogExp2(mood.void, 0.018);
     // Soft studio reflections so steel, gold and wet stone read as materials, not black plastic.
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const lib = this.gpuLib;
+    if (lib) void this.ready.then(() => { if (!this.disposed) s.environment = lib.roomEnvironment(this.renderer as unknown as WebGPURenderer); });
+    else {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
     s.environmentIntensity = 0.22;
-    pmrem.dispose();
     s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi * mood.amb));
     const moon = new THREE.DirectionalLight(mood.moon, mood.moonI * mood.amb);
     moon.position.set(-6, 14, -4);
@@ -432,9 +452,9 @@ export class BoardRenderer {
     const m = this.map;
     const n = m.width * m.height;
     const detail = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
-    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(stoneFamily(m.def.id), detail), n);
+    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(stoneFamily(m.def.id), detail, this.gpu), n);
     // Dry maps share the floor atlas, avoiding an extra three textures.
-    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : stoneFamily(m.def.id), detail), n);
+    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : stoneFamily(m.def.id), detail, this.gpu), n);
     const tint = (MOODS[m.def.id] ?? MOODS['crypt_of_ashes']!).floor;
     for (const f of [this.floorDry, this.floorWet]) (f.material as THREE.MeshStandardMaterial).color.setHex(tint);
     for(const p of this.art.pieces) this.scene.add(p.mesh);
@@ -1637,9 +1657,16 @@ export class BoardRenderer {
     this.applyCamera();
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
     this.updatePieces(); // the view centre pans every frame
-    if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
-    else this.renderer.render(this.scene, this.camera);
+    this.draw(dt);
   };
+
+  /** One frame through whichever path this board uses (art/scripts/bench.mjs calls it too). */
+  draw(dt = 1 / 60) {
+    if (this.gpu && !this.gpuReady) return;
+    if (this.pipeline) this.pipeline.render();
+    else if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
+    else this.renderer.render(this.scene, this.camera);
+  }
 
   /** Renders a hero miniature to an image for HUD portraits (real model, not an illustration). */
   static renderPortraits(kinds: MiniatureKind[], size = 160): Record<string, string> {
@@ -1704,6 +1731,7 @@ export class BoardRenderer {
     this.fx.dispose();
     this.scene.environment?.dispose();
     this.composer?.dispose();
+    this.pipeline?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

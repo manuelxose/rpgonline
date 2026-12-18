@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
+import { gpuModule } from '../renderer-kind';
 
 export const STONE_FAMILIES = ['limestone', 'basalt', 'marble', 'moss'] as const;
 export type Family = typeof STONE_FAMILIES[number];
@@ -47,13 +48,13 @@ function atlas(family: Family, field: string, folder = 'floors') {
 }
 
 /** All 16 variants share a draw, including the PBR fields. Two texels of margin prevent bleed. */
-export function flagstones(family: Family, detailed = true) {
-  const material = new THREE.MeshStandardMaterial({
-    map: atlas(family, 'color'),
-    normalMap: detailed ? atlas(family, 'normal') : null,
-    roughnessMap: detailed ? atlas(family, 'roughness') : null,
-    roughness: detailed ? 1 : family === 'marble' ? .45 : family === 'moss' ? .5 : .85,
-  });
+export function flagstones(family: Family, detailed = true, nodes = false): THREE.MeshStandardMaterial {
+  const maps = { color: atlas(family, 'color'), normal: detailed ? atlas(family, 'normal') : null, roughness: detailed ? atlas(family, 'roughness') : null };
+  const roughness = detailed ? 1 : family === 'marble' ? .45 : family === 'moss' ? .5 : .85;
+  const lib = nodes ? gpuModule() : null;
+  // shortcut: the node material is typed as MeshStandardMaterial for the A/B; only the WebGPU board asks for it.
+  if (lib) return lib.flagstoneNodes(maps, roughness) as unknown as THREE.MeshStandardMaterial;
+  const material = new THREE.MeshStandardMaterial({ map: maps.color, normalMap: maps.normal, roughnessMap: maps.roughness, roughness });
   material.onBeforeCompile = shader => {
     // slab = atlas cell; the board rotates each instance by stoneAt().turn: 16 variants x 4 turns.
     shader.vertexShader = 'attribute vec2 slab;\nvarying vec2 vCell;\n' + shader.vertexShader.replace('#include <uv_vertex>', [
