@@ -8,9 +8,12 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {
-  CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
+import { buildTerrain, type Terrain } from './art/terrain';
+import { GradeShader, buildSky, buildSurroundings, createFireflies, createLeaves, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
@@ -226,29 +229,51 @@ export class BoardRenderer {
   private acting = 0;
   /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
   private composer: EffectComposer | null = null;
+  /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
+  private env?: EnvironmentDef;
+  private terrain: Terrain | null = null;
+  private surroundings?: Surroundings;
+  private sky?: THREE.Mesh;
+  private wallH = WALL_H;
+  /** Outdoor fog of war: ground brightness per cell (unseen ground stays visible, only dimmer). */
+  private seenTint?: Float32Array;
 
   constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
     this.map = getMap(mapId);
-    this.art = chamberArt(this.map);
-    this.architecture = buildArchitecture(this.map, this.art.pieces, opts.graphics?.detailedTextures);
+    this.env = this.map.def.environment;
+    // outdoors the dungeon's wall crests and stonework have nothing to hang on: the terrain carries the scene
+    this.art = this.env ? { pieces: [], dispose() {} } : chamberArt(this.map);
+    this.architecture = this.env ? { update() {}, dispose() {} } : buildArchitecture(this.map, this.art.pieces, opts.graphics?.detailedTextures);
+    if (this.env) { this.camera.far = 900; this.camera.updateProjectionMatrix(); this.wallH = 2.1; this.seenTint = new Float32Array(this.map.width * this.map.height).fill(1); }
     const q = opts.quality;
     this.propLightBudget = opts.graphics?.dynamicLighting === false ? 0 : q === 'low' ? 3 : q === 'medium' ? 6 : q === 'high' ? 10 : 16;
     this.renderer = new THREE.WebGLRenderer({ antialias: opts.graphics?.antialias ?? q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2) * (opts.graphics?.renderScale ?? 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.toneMappingExposure = this.env ? this.env.grading.exposure : 1.2;
     this.renderer.shadowMap.enabled = opts.graphics?.shadows ?? q !== 'low';
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = 'board-canvas';
     container.appendChild(this.renderer.domElement);
-    if (opts.graphics?.bloom) {
+    // outdoor maps grade their colour (saturation, contrast, lift/gain, vignette) unless quality is low
+    const grade = !!this.env && q !== 'low';
+    if (opts.graphics?.bloom || grade) {
       this.renderer.info.autoReset=false;
       const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2 });
       this.composer = new EffectComposer(this.renderer, rt);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.4, 1.35));
+      if (opts.graphics?.bloom) this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), this.env?.post?.bloom ?? 0.5, 0.4, 1.35));
       this.composer.addPass(new OutputPass());
+      if (grade) {
+        const g = new ShaderPass(GradeShader), post = this.env!.post;
+        g.uniforms['saturation']!.value = post?.saturation ?? 1;
+        g.uniforms['contrast']!.value = post?.contrast ?? 1;
+        g.uniforms['vignette']!.value = post?.vignette ?? 0;
+        if (post?.lift) g.uniforms['lift']!.value.set(...post.lift);
+        if (post?.gain) g.uniforms['gain']!.value.set(...post.gain);
+        this.composer.addPass(g);
+      }
     }
     const n = this.map.width * this.map.height;
     this.fog = new Uint8Array(n);
@@ -270,6 +295,7 @@ export class BoardRenderer {
 
   // ================================================================== construction
   private buildEnvironment() {
+    if (this.env) return this.buildOutdoorLight(this.env);
     const s = this.scene;
     const mood = MOODS[this.map.def.id] ?? MOODS['crypt_of_ashes']!;
     s.background = new THREE.Color(mood.void);
@@ -320,6 +346,69 @@ export class BoardRenderer {
     table.position.set(this.map.width / 2, -0.42, this.map.height / 2);
     table.receiveShadow = true;
     s.add(table);
+  }
+
+  /** Sun, sky light and fog from MapDef.environment; the sky dome and valley are built with the terrain. */
+  private buildOutdoorLight(env: EnvironmentDef) {
+    const s = this.scene, m = this.map;
+    s.background = new THREE.Color(env.sky.horizon);
+    s.fog = new THREE.FogExp2(env.fog.color, env.fog.density);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    s.environmentIntensity = 0.18;
+    pmrem.dispose();
+    s.add(new THREE.HemisphereLight(env.ambient.sky, env.ambient.ground, env.ambient.intensity));
+    const sun = new THREE.DirectionalLight(env.sun.color, env.sun.intensity);
+    const centre = new THREE.Vector3(m.width / 2, 0, m.height / 2), r = Math.hypot(m.width, m.height) / 2 + 3;
+    sun.target.position.copy(centre);
+    sun.position.copy(centre).addScaledVector(sunDirection(env), 60);
+    sun.castShadow = this.renderer.shadowMap.enabled;
+    sun.shadow.autoUpdate = false;
+    const sm = this.opts.quality === 'ultra' || this.opts.quality === 'high' ? 4096 : 2048;
+    sun.shadow.mapSize.set(sm, sm);
+    Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 20, far: 110 });
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.035;
+    sun.shadow.radius = this.opts.quality === 'low' ? 1 : 2;
+    this.moon = sun;
+    s.add(sun, sun.target);
+    // bounce from the sunlit ground, opposite the sun, so shaded faces keep some warmth
+    const bounce = new THREE.DirectionalLight(env.ambient.ground, env.ambient.intensity * 0.5);
+    bounce.position.copy(centre).addScaledVector(sunDirection(env).multiply(new THREE.Vector3(-1, 0.2, -1)), 40);
+    bounce.target.position.copy(centre);
+    s.add(bounce, bounce.target);
+    this.fill = new THREE.DirectionalLight(0xffeddb, 0.35);
+    s.add(this.fill, this.fill.target);
+    for (let i = 0; i < this.propLightBudget; i++) {
+      const light = new THREE.PointLight(0xffa050, 0, 5, 2);
+      s.add(light);
+      this.lightPool.push({ light, src: null, fade: 0, last: 0 });
+    }
+    const hf = env.heightFog;
+    heightFog.density.value = hf?.density ?? 0;
+    heightFog.base.value = hf?.height ?? 0;
+    heightFog.falloff.value = hf?.falloff ?? 1.2;
+    heightFog.color.value.set(hf?.color ?? env.fog.color);
+  }
+
+  /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
+  private buildOutdoors(env: EnvironmentDef) {
+    this.terrain = buildTerrain(this.map, this.opts.quality);
+    this.scene.add(this.terrain.group);
+    this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality);
+    this.scene.add(this.surroundings.group);
+    this.terrain.group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !mat.transparent) withHeightFog(mat);
+    });
+    this.sky = buildSky(env);
+    this.scene.add(this.sky);
+  }
+
+  /** World height a figure, overlay or prop stands at on a cell's ground (z 0) or deck (z 1). */
+  private cellY(x: number, y: number, z?: number) {
+    return this.terrain ? this.terrain.shape.standY(x, y, z) : levelOf(this.map.terrainAt(x, y).kind);
   }
 
   private buildBoard() {
@@ -392,6 +481,7 @@ export class BoardRenderer {
       new THREE.LineBasicMaterial({ color: 0x221814, transparent: true, opacity: .63 }));
     this.grid.visible = this.opts.showGrid;
     this.scene.add(this.grid);
+    if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
     this.buildStaticProps();
     this.buildAtmosphere();
   }
@@ -402,6 +492,15 @@ export class BoardRenderer {
     for (let y=0;y<m.height;y++) for(let x=0;x<m.width;x++){
       const kind=m.terrainAt(x,y).kind;
       if(kind==='wall'||!this.fog[y*m.width+x])continue;
+      if(this.terrain){
+        // outdoors every cell draws its own square at its own height (cliffs split shared edges); decks draw theirs too
+        for(const z of m.surfaces(x,y)){
+          if(!z&&!m.terrainAt(x,y).walk)continue;
+          const h=this.cellY(x,y,z)+(z?.01:.012);
+          pts.push(x,h,y,x+1,h,y,x,h,y,x,h,y+1,x+1,h,y,x+1,h,y+1,x,h,y+1,x+1,h,y+1);
+        }
+        continue;
+      }
       const h=levelOf(kind)+.008;
       pts.push(x,h,y,x+1,h,y,x,h,y,x,h,y+1);
       if(!m.inBounds(x+1,y)||m.char(x+1,y)==='#')pts.push(x+1,h,y,x+1,h,y+1);
@@ -416,7 +515,7 @@ export class BoardRenderer {
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.map.def.id) });
-    p.root.position.set(x + 0.5, levelOf(this.map.terrainAt(x, y).kind), y + 0.5);
+    p.root.position.set(x + 0.5, this.cellY(x, y), y + 0.5);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
     // prop lights are emitters only (hidden from the renderer); updateLightPool lends them real lights
@@ -449,7 +548,7 @@ export class BoardRenderer {
           case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
           case ',': this.addProp('rubble', x, y); break;
-          case 's': this.addProp('stairs', x, y, 0); break;
+          case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
           case 'R': if (!m.def.mission?.fissures?.some((f) => f.x === x && f.y === y)) this.addProp('rune_floor', x, y); break;
           case 'K': if (!throneDone) { throneDone = true; this.addProp('throne', x, y, 2, undefined, new THREE.Vector3(0.5, 0, 0.1), 1.35); } break;
@@ -514,8 +613,13 @@ export class BoardRenderer {
     const q = this.opts.quality;
     const mult = q === 'low' ? 0.3 : q === 'medium' ? 0.65 : 1;
     if (this.opts.reducedMotion || this.opts.graphics?.particles === false) return;
-    const dust = createDust(b, Math.round(260 * mult));
-    this.ambient.push(dust);
+    const parts = this.env?.particles;
+    if (!parts || parts.includes('dust')) this.ambient.push(createDust(b, Math.round(260 * mult)));
+    if (parts && this.terrain) {
+      const sh = this.terrain.shape, ground = (x: number, z: number) => sh.heightAt(THREE.MathUtils.clamp(Math.floor(x), 0, m.width - 1), THREE.MathUtils.clamp(Math.floor(z), 0, m.height - 1));
+      if (parts.includes('leaves')) this.ambient.push(createLeaves({ minX: -3, maxX: m.width + 3, minZ: -3, maxZ: m.height + 3 }, Math.round(150 * mult), ground));
+      if (parts.includes('fireflies')) this.ambient.push(createFireflies(b, Math.round(70 * mult), ground));
+    }
     // embers rise from every brazier, one system per area so each appears with its room
     const braziers = new Map<string, THREE.Vector3[]>();
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
@@ -527,7 +631,7 @@ export class BoardRenderer {
     const fx = m.def.features ?? {};
     const rectOf = (id?: string) => m.def.areas.find((a) => a.id === id)?.rect;
     const misty = rectOf(fx.mist);
-    if (misty) {
+    if (misty && (!parts || parts.includes('mist'))) {
       const mist = createGroundMist({ minX: misty.x0 + 0.5, maxX: misty.x1 + 0.5, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round(8 * mult) + 2);
       (mist as { area?: string }).area = fx.mist;
       this.ambient.push(mist);
@@ -535,7 +639,7 @@ export class BoardRenderer {
     // a thin, mood-tinted haze in every other room keeps the floor from reading as a flat render
     const tint = (MOODS[m.def.id] ?? MOODS['crypt_of_ashes']!).mist;
     for (const a of m.def.areas) {
-      if (a.id === fx.mist) continue;
+      if (a.id === fx.mist || this.env) continue; // outdoors the fog and height fog do this job
       const r = a.rect, cells = (r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1);
       const haze = createGroundMist({ minX: r.x0 + 0.5, maxX: r.x1 + 0.5, minZ: r.y0 + 0.5, maxZ: r.y1 + 0.5 }, Math.max(2, Math.round((cells / 8) * mult)), tint, 3);
       haze.object.position.y = 0.1; // flagstone tops; the water-room mist sits lower on purpose
@@ -611,6 +715,7 @@ export class BoardRenderer {
           v = Math.max(v, lit.has(a) ? 2 : 1);
         }
         const i = y * m.width + x;
+        if (this.seenTint) { this.seenTint[i] = v === 2 ? 1 : v === 1 ? 0.8 : 0.56; v = Math.max(v, 1); }
         if (this.fog[i] === 0 && v > 0 && !instant) { this.rise[i] = 0; newly.push(i); }
         this.fog[i] = v;
       }
@@ -630,11 +735,12 @@ export class BoardRenderer {
     for (let i = 0; i < this.cellIndex.length; i++) {
       const e = this.cellIndex[i]!;
       const f = this.fog[i]!;
-      c.copy(this.tones[i]).multiplyScalar(f === 2 ? 1 : f === 1 ? 0.38 : 0);
+      c.copy(this.tones[i]).multiplyScalar(f === 2 ? 1 : f === 1 ? (this.seenTint ? 0.78 * this.seenTint[i]! : 0.38) : 0);
       if(e.mesh==='wall')this.cornice.setColorAt(e.i,c);
       this.meshOf(e.mesh).setColorAt(e.i, c);
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    if (this.terrain && this.seenTint) this.terrain.setTint(this.seenTint);
     this.matricesDirty = true;
     for(const p of this.art.pieces) p.mesh.userData['discovered']=revealed.has(p.area);
     const areaVisible = (a: string) => revealed.has(a);
@@ -770,7 +876,7 @@ export class BoardRenderer {
       const warn = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.47, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.palette.hazard, transparent: true, opacity: 0.8, depthWrite: false }));
       warn.position.y = 0.035;
       g.add(warn);
-      g.position.set(o.x + 0.5, 0, o.y + 0.5);
+      g.position.set(o.x + 0.5, this.cellY(o.x, o.y), o.y + 0.5);
       this.scene.add(g);
       this.trapMeshes.set(o.id, g);
     }
@@ -794,9 +900,9 @@ export class BoardRenderer {
       if (!v.moving) {
         // a large monster (§15) stands in the middle of the two cells it covers, on a long plinth
         const tx = (u.tail?.x ?? 0) / 2, ty = (u.tail?.y ?? 0) / 2;
-        v.mini.root.position.set(u.x + 0.5 + tx, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + ty);
+        v.mini.root.position.set(u.x + 0.5 + tx, this.cellY(u.x, u.y, u.z), u.y + 0.5 + ty);
         const plinth = v.mini.root.userData['plinth'] as THREE.Mesh | undefined;
-        if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + ty); plinth.rotation.y = u.tail?.x ? 0 : Math.PI / 2; plinth.visible = !u.dead; }
+        if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + this.cellY(u.x, u.y, u.z), u.y + 0.5 + ty); plinth.rotation.y = u.tail?.x ? 0 : Math.PI / 2; plinth.visible = !u.dead; }
       }
       v.mini.setDowned(u.downed);
       if (u.side === 'hero') v.mini.setLoadout?.(u);
@@ -811,7 +917,7 @@ export class BoardRenderer {
   private createUnitView(u: Unit): UnitView {
     const standIn = PROP_STAND_IN[u.defId];
     const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
-    mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, levelOf(this.map.terrainAt(u.x, u.y).kind), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
+    mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
       // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
       const plinth = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x722634, transparent: true, opacity: 0.45, depthWrite: false }));
@@ -920,7 +1026,7 @@ export class BoardRenderer {
       const geo = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
       const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: makeTileTexture(), color: this.palette.hazard, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }), t.cells.length);
       const mtx = new THREE.Matrix4();
-      t.cells.forEach((c, i) => im.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, levelOf(this.map.terrainAt(c.x, c.y).kind) + 0.02, c.y + 0.5)));
+      t.cells.forEach((c, i) => im.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, this.cellY(c.x, c.y, c.z) + 0.02, c.y + 0.5)));
       im.renderOrder = 4;
       im.frustumCulled = false;
       this.scene.add(im);
@@ -934,7 +1040,7 @@ export class BoardRenderer {
     const col = new THREE.Color();
     cells = cells.slice(0, this.map.width * this.map.height);
     cells.forEach((o, i) => {
-      const l = levelOf(this.map.terrainAt(o.cell.x, o.cell.y).kind);
+      const l = this.cellY(o.cell.x, o.cell.y, o.cell.z);
       this.overlay.setMatrixAt(i, mtx.makeTranslation(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
       this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
     });
@@ -951,7 +1057,7 @@ export class BoardRenderer {
         const a = path[i - 1]!, b = path[i]!;
         for (const k of [0.5, 1]) {
           const x = a.x + (b.x - a.x) * k + 0.5, y = a.y + (b.y - a.y) * k + 0.5;
-          const l = Math.max(levelOf(this.map.terrainAt(a.x, a.y).kind), levelOf(this.map.terrainAt(b.x, b.y).kind));
+          const l = Math.max(this.cellY(a.x, a.y, a.z), this.cellY(b.x, b.y, b.z));
           this.pathDots.setMatrixAt(n++, mtx.makeScale(k === 1 ? 1.4 : 0.8, 1, k === 1 ? 1.4 : 0.8).setPosition(x, l + 0.02, y));
         }
       }
@@ -1006,7 +1112,7 @@ export class BoardRenderer {
     const held=weapon ? root.getObjectByName('gear:'+weapon) : root.getObjectByName('WeaponR');
     return (held ?? v.mini.muzzle).getWorldPosition(new THREE.Vector3());
   }
-  cellWorld(c: Cell, y = 0.05): THREE.Vector3 { return new THREE.Vector3(c.x + 0.5, levelOf(this.map.terrainAt(c.x, c.y).kind) + y, c.y + 0.5); }
+  cellWorld(c: Cell, y = 0.05): THREE.Vector3 { return new THREE.Vector3(c.x + 0.5, this.cellY(c.x, c.y, c.z) + y, c.y + 0.5); }
 
   /** Creates the unit view if the snapshot shown so far did not contain it. */
   ensureUnit(u: Unit) { if (!this.units.has(u.id)) this.createUnitView(u); }
@@ -1117,7 +1223,7 @@ export class BoardRenderer {
     return () => this.focusOn(target,false,distance);
   }
   focusOn(c: Cell, instant = false, zoom?: number) {
-    const to = new THREE.Vector3(c.x + 0.5, 0, c.y + 0.5);
+    const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.cellY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
     const from = this.target.clone(), d0 = this.dist;
     return this.tween.run(0.6, (k) => { this.target.lerpVectors(from, to, k); if (zoom) this.dist = d0 + (zoom - d0) * k; }, ease.inOutCubic);
@@ -1179,7 +1285,7 @@ export class BoardRenderer {
       this.camera.position.x += (Math.random() - 0.5) * this.shakeAmp * k;
       this.camera.position.y += (Math.random() - 0.5) * this.shakeAmp * k;
     }
-    this.camera.lookAt(this.target.x, 0.3, this.target.z);
+    this.camera.lookAt(this.target.x, this.target.y + 0.3, this.target.z);
     this.fill.position.copy(this.camera.position);
     this.fill.target.position.copy(this.target);
   }
@@ -1247,14 +1353,16 @@ export class BoardRenderer {
         const ws = this.wallScale[i]!, wt = this.wallTarget[i]!;
         if (Math.abs(ws - wt) > 0.001) { this.wallScale[i] = ws + (wt - ws) * Math.min(1, dt * 8); animating = true; }
         const s = f === 0 ? 0 : this.wallScale[i]!;
-        mtx.makeScale(1, Math.max(0.0001, s), 1).setPosition(x + 0.5, -0.2 + drop, y + 0.5);
+        // outdoors a wall stands on its own ground (towers on their rise) and is taller than a dungeon partition
+        const gy = this.terrain ? this.terrain.shape.heightAt(x, y) : 0, hk = this.wallH / WALL_H;
+        mtx.makeScale(1, Math.max(0.0001, s * hk), 1).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
         if (f === 0) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
-        if(f)mtx.makeTranslation(x+.5,-.2+drop+WALL_H*s,y+.5);
+        if(f)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
         this.cornice.setMatrixAt(e.i,mtx);
       } else {
         const l = levelOf(m.terrainAt(x, y).kind);
-        if (f === 0) mtx.makeScale(0, 0, 0);
+        if (f === 0 || this.terrain) mtx.makeScale(0, 0, 0); // outdoors the terrain mesh is the floor
         else mtx.makeRotationY(stoneAt(x,y).turn * Math.PI / 2).setPosition(x + 0.5, l - (m.char(x,y) === 's' ? .31 : .1) + drop, y + 0.5);
         this.meshOf(e.mesh).setMatrixAt(e.i, mtx);
       }
@@ -1339,7 +1447,7 @@ export class BoardRenderer {
       while (node && !node.userData['unitId']) node = node.parent;
       const id = node?.userData['unitId'] as string | undefined;
       const v = id ? this.units.get(id) : undefined;
-      if (v) return { x: v.unit.x, y: v.unit.y };
+      if (v) return v.unit.z ? { x: v.unit.x, y: v.unit.y, z: v.unit.z } : { x: v.unit.x, y: v.unit.y };
     }
     // Doors are taller than one tile. A click on the visible panel belongs to its hinge cell.
     for(const [id,prop] of this.props) {
@@ -1347,10 +1455,28 @@ export class BoardRenderer {
       if(!o || !['door','gate'].includes(o.kind) || o.state==='open' || prop.root.userData['hidden']) continue;
       if(this.raycaster.intersectObject(prop.root,true).length) return {x:o.x,y:o.y};
     }
+    if (this.terrain) return this.pickTerrain();
     const p = new THREE.Vector3();
     if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
     const c = { x: Math.floor(p.x), y: Math.floor(p.z) };
     if (!this.map.inBounds(c.x, c.y) || this.fog[c.y * this.map.width + c.x] === 0) return null;
+    return c;
+  }
+
+  /** Outdoors: the ground or deck under the pointer. A hit on a cliff face belongs to the cell on top of it. */
+  private pickTerrain(): Cell | null {
+    const t = this.terrain!, m = this.map;
+    const hit = this.raycaster.intersectObjects(t.deck ? [t.ground, t.deck] : [t.ground], false)[0];
+    if (!hit) return null;
+    const p = hit.point, n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+    let c: Cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
+    if (Math.abs(n.y) < 0.5) {
+      const a = { x: Math.floor(p.x + n.x * 0.02), y: Math.floor(p.z + n.z * 0.02) }, b = { x: Math.floor(p.x - n.x * 0.02), y: Math.floor(p.z - n.z * 0.02) };
+      const h = (q: Cell) => (m.inBounds(q.x, q.y) ? t.shape.heightAt(q.x, q.y) : -9);
+      c = h(a) >= h(b) ? a : b;
+    }
+    if (!m.inBounds(c.x, c.y)) return null;
+    if (hit.object === t.deck && m.hasDeck(c.x, c.y)) c.z = 1;
     return c;
   }
 
@@ -1375,7 +1501,7 @@ export class BoardRenderer {
   get cursor() { return this.hoverCell; }
 
   private setHover(c: Cell | null, force = false) {
-    if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y) return;
+    if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y && (c?.z ?? 0) === (this.hoverCell?.z ?? 0)) return;
     this.hoverCell = c;
     if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
       this.hoverMesh.position.copy(this.cellWorld(c, 0.018));
@@ -1447,6 +1573,17 @@ export class BoardRenderer {
     }
     this.architecture.update(t, this.water?.position.y ?? 0);
     this.fx.update(dt);
+    if (this.terrain) {
+      // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
+      const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
+      if (!this.tween.busy) this.target.y += (this.cellY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
+      this.terrain.update(dt, t);
+      const watch = [this.target.clone().setY(this.target.y + 0.5)];
+      for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
+      if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
+      if (this.terrain.occlude(this.camera.position, watch)) this.shadowHot = 0.2;
+      if (this.sky) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }
+    }
     this.applyCamera();
     this.updatePieces(); // the view centre pans every frame
     if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
@@ -1508,6 +1645,9 @@ export class BoardRenderer {
     this.grid.geometry.dispose();
     this.art.dispose();
     this.architecture.dispose();
+    this.terrain?.dispose();
+    this.surroundings?.dispose();
+    if (this.sky) { this.sky.geometry.dispose(); (this.sky.material as THREE.Material).dispose(); }
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}
     for(const m of [this.floorDry,this.floorWet,this.walls,this.cornice]) (m.material as THREE.Material).dispose();
     this.fx.dispose();

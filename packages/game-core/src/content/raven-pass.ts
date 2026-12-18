@@ -197,12 +197,14 @@ export const RAVEN_PASS_MAP: MapDef = {
   environment: {
     preset: 'forest',
     timeOfDay: 17.5,
-    sun: { azimuth: 235, elevation: 26, intensity: 2.6, color: '#ffd6a0' },
-    ambient: { sky: '#9db3c9', ground: '#3b3424', intensity: 0.85 },
+    sun: { azimuth: 235, elevation: 32, intensity: 3.2, color: '#ffd3a0' },
+    ambient: { sky: '#a8bfd8', ground: '#5a4a30', intensity: 1.1 },
     sky: { zenith: '#4f6f96', horizon: '#e6c49a' },
-    fog: { color: '#b8b3a3', density: 0.011 },
+    fog: { color: '#c7b9a0', density: 0.0085 },
     surroundings: { terrain: 'valley', trees: 0.85, mountains: true, ruins: true },
     particles: ['leaves', 'fireflies', 'mist'],
     grading: { exposure: 1.0 },
+    heightFog: { color: '#cfc4ab', height: 0, density: 0.22, falloff: 2.2 },
+    post: { bloom: 0.35, saturation: 1.1, contrast: 1.1, vignette: 0.32, lift: [0.02, 0.015, 0.03], gain: [1.03, 1.0, 0.95] },
   },
 };

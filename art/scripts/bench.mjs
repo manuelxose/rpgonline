@@ -1,5 +1,6 @@
 // Frame cost per dungeon and quality preset, in a private Chrome with the real GPU.
 // Needs the dev server on :4200 (window.__aoth is a dev-only hook). Usage: node art/scripts/bench.mjs
+// BENCH_URL=http://localhost:4300/ benches another checkout's server; BENCH_MAPS=raven_pass,crypt_of_ashes picks the maps.
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -9,8 +10,9 @@ await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--js-flags=--expose-gc'] });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1.5, locale: 'es-ES' });
 page.setDefaultTimeout(60000);
-await page.routeWebSocket(/^ws:\/\/localhost:4200\//, () => {});
-await page.goto('http://localhost:4200/');
+const URL_ = process.env.BENCH_URL || 'http://localhost:4200/';
+await page.routeWebSocket(/^ws:\/\/localhost:\d+\//, () => {});
+await page.goto(URL_);
 const intro = page.getByTestId('intro'); // loading book in front of the menu, when present
 if (await intro.count()) { await expectEnabled(); await intro.click(); await intro.waitFor({ state: 'detached' }).catch(() => {}); }
 await page.getByTestId('new-game').click();
@@ -55,7 +57,7 @@ const measure = (args) => page.evaluate(async ({ quality, view }) => {
 const VIEWS = (process.env.BENCH_VIEWS || 'start,overview,boss,revealed').split(',');
 const QUALITIES = (process.env.BENCH_QUALITIES || 'low,medium,high,ultra').split(',');
 const rows = [];
-for (const map of ['crypt_of_ashes','drowned_forges', 'hollow_sanctum']) {
+for (const map of (process.env.BENCH_MAPS || 'crypt_of_ashes,drowned_forges,hollow_sanctum').split(',')) {
   await load(map);
   let skipped = false;
   for (const view of VIEWS) {

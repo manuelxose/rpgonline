@@ -59,10 +59,10 @@ function normalFromHeight(h: Float32Array, size: number, strength: number): HTML
 
 export interface TextureSet { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap?: THREE.Texture }
 
-type RGB = [number, number, number];
-const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export type RGB = [number, number, number];
+export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-function paint(size: number, fn: (x: number, y: number) => { c: RGB; h: number; r?: number }, normalStrength: number, repeat = false): TextureSet {
+export function paint(size: number, fn: (x: number, y: number) => { c: RGB; h: number; r?: number }, normalStrength: number, repeat = false): TextureSet {
   const [c, g] = canvas(size);
   const [rc, rg] = canvas(size);
   const img = g.createImageData(size, size);
@@ -82,7 +82,7 @@ function paint(size: number, fn: (x: number, y: number) => { c: RGB; h: number; 
 }
 
 const cache = new Map<string, unknown>();
-function cached<T>(key: string, make: () => T): T {
+export function cached<T>(key: string, make: () => T): T {
   if (!cache.has(key)) cache.set(key, make());
   return cache.get(key) as T;
 }

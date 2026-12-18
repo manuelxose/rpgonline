@@ -59,6 +59,10 @@ export interface EnvironmentDef {
   surroundings: { terrain: 'valley' | 'none'; trees: number; mountains: boolean; ruins: boolean };
   particles: ('leaves' | 'fireflies' | 'dust' | 'mist')[];
   grading: { exposure: number };
+  /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */
+  heightFog?: { color: string; height: number; density: number; falloff: number };
+  /** Post-processing; each one can be left out: bloom strength (only with the bloom setting), colour grade and vignette. */
+  post?: { bloom?: number; saturation?: number; contrast?: number; vignette?: number; lift?: [number, number, number]; gain?: [number, number, number] };
 }
 
 /** World units per elevation level: a knee-high step; two levels are one stair flight or a cliff. */
