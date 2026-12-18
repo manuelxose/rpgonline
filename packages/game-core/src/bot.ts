@@ -330,6 +330,9 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     const top = cells.find((c) => map.isExit(c.x, c.y) && (c.cost <= hero.move || hero.ap >= 1));
     return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));
   }
+  // up a tower: with the way up open, the party fights what is close and otherwise makes for the stair (MissionDef.ascent)
+  if (map.def.mission?.ascent && s.objective.id === map.def.objectives.at(-1)!.id && !enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 2))
+    return map.isExit(hero.x, hero.y) ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
   const flow = map.def.mission?.flow;
   if (flow) {
     // the hero nearest an open floodgate goes to shut it; the rest make for the exit

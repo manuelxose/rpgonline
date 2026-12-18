@@ -21,7 +21,8 @@ export function validateMapDef(def: MapDef): string[] {
   const tiered = !!(def.elevation || def.deck);
 
   // border (a wall in dungeons; outdoors any impassable edge: thicket, trees, deep water, cliff rock), areas
-  const edge = (x: number, y: number) => { if (m.terrainAt(x, y).walk) out.push(`El borde debe ser muro o intransitable (${x},${y}).`); };
+  // an exit may open on the edge: a way up onto a bridge off the board, a road out
+  const edge = (x: number, y: number) => { if (m.terrainAt(x, y).walk && !m.isExit(x, y)) out.push(`El borde debe ser muro o intransitable (${x},${y}).`); };
   for (let x = 0; x < w; x++) for (const y of [0, h - 1]) edge(x, y);
   for (let y = 1; y < h - 1; y++) for (const x of [0, w - 1]) edge(x, y);
   if (def.ground) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!GROUNDS[def.ground[y]![x]!]) { out.push(`Suelo desconocido «${def.ground[y]![x]}» en ${x},${y}.`); y = h; break; }

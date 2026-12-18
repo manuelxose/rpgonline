@@ -61,7 +61,7 @@ export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; 
 export type PropKind =
   | 'door' | 'iron_gate' | 'chest' | 'trapped_chest' | 'barrel' | 'sarcophagus'
   | 'pillar' | 'broken_pillar' | 'statue' | 'brazier' | 'wall_torch' | 'throne'
-  | 'seal' | 'shrine' | 'lever' | 'rubble' | 'stairs' | 'rune_floor'
+  | 'seal' | 'shrine' | 'lever' | 'rubble' | 'stairs' | 'spiral_stair' | 'rune_floor'
   | 'candles' | 'bones' | 'loot_bag';
 
 /**

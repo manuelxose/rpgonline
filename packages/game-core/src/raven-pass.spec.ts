@@ -29,12 +29,21 @@ describe('El Paso del Cuervo', () => {
     const path = findPathAStar(s, m, hero, { x: 23, y: 2 });
     expect(path?.every((c) => c.y <= 3)).toBe(true); // behind the falls, not round by the bridge
   });
-  it.each([1, 2, 3])('bots cross it, light both beacons and take the fort (seed %i)', (seed) => {
-    const r = autoplay(createGame({ seed, owners, mapId: 'raven_pass' }), { maxCommands: 6000 });
+  it.each([1, 2, 3])('bots cross it, light both beacons, climb into the tower and fell Morvane on top (seed %i)', (seed) => {
+    const r = autoplay(createGame({ seed, owners, mapId: 'raven_pass' }), { maxCommands: 9000 });
     expect(r.state.phase).toBe('victory');
-    expect(r.state.revealedAreas).toEqual(expect.arrayContaining(['camp', 'forest', 'fort', 'valley', 'village', 'woodland']));
+    expect(r.events.some((e) => e.type === 'section' && e.mapId === 'raven_tower_1')).toBe(true); // up the stair at the back of the fort
+    expect(r.state.mapId).toBe('raven_tower_1');
+    expect(r.state.objective).toMatchObject({ id: 'boss', progress: 1 });
     expect(r.events.some((e) => e.type === 'moved' && e.path.some((c) => c.z))).toBe(true); // someone crossed on the bridge or the lookout
     // every figure ends on a surface that exists
-    for (const u of Object.values(r.state.units)) if (!u.dead) expect(m.surfaces(u.x, u.y), u.id).toContain(u.z ?? 0);
+    const top = getMap(r.state.mapId);
+    for (const u of Object.values(r.state.units)) if (!u.dead) expect(top.surfaces(u.x, u.y), u.id).toContain(u.z ?? 0);
+  });
+  it('the way up waits at the back of the fort and leads into the tower', () => {
+    expect([13, 14, 15].map((y) => m.char(41, y))).toEqual(['<', '<', '<']);
+    expect(m.isExit(41, 14)).toBe(true);
+    expect(MAPS.raven_pass!.mission).toEqual({ ascent: true, next: { mapId: 'raven_tower_1' } });
+    expect(validateMapDef(MAPS.raven_tower_1!)).toEqual([]);
   });
 });

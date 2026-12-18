@@ -1303,7 +1303,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
 /** The Casting Channel (MISIONES II-1b): with every standing hero on an exit, the section is won. */
 function allOut(ctx: Ctx, u: Unit): void {
   const m = ctx.map.def.mission;
-  if (u.side !== 'hero' || !(m?.flow || m?.summit || m?.roots || m?.descent)) return;
+  if (u.side !== 'hero' || !(m?.flow || m?.summit || m?.roots || m?.descent || m?.ascent)) return;
   const standing = heroes(ctx.s).filter((h) => !h.downed);
   // over the root bridge (MISIONES II-3b) and down the last grate (FIN-A) the far side counts: two exits could never hold the whole party
   const across = m.roots ? (h: Unit) => h.x > bridgeEnd(ctx.map)
@@ -1801,7 +1801,9 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
           pushLog(ctx, 'gateRises', {}, 'system');
           for (const a of ctx.map.areasAround(g.x, g.y)) revealArea(ctx, a);
         }
-        if (ctx.map.def.objectives.some((x) => x.id === 'boss')) setObjective(ctx, 'boss', 0);
+        // what comes after the beacons: the boss, or the way up a tower (MissionDef.ascent)
+        const objs = ctx.map.def.objectives, after = objs[objs.findIndex((x) => x.id === 'seals') + 1];
+        if (after) setObjective(ctx, after.id, 0);
       }
       return;
     }
