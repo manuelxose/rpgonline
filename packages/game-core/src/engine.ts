@@ -471,7 +471,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   const { s } = ctx;
   if (cmd.type === 'debug') {
     if (!ctx.debug) fail('debugOff');
-    debugCommand(ctx, playerId, cmd.op);
+    debugCommand(ctx, playerId, cmd);
     return;
   }
   if (cmd.type === 'upgrade') return chooseUpgrade(ctx, playerId, cmd.heroId, cmd.abilityId);
@@ -2266,9 +2266,22 @@ function windStep(ctx: Ctx): void {
 
 // ====================================================================== debug
 
-function debugCommand(ctx: Ctx, playerId: string, op: string): void {
-  const { s } = ctx;
+function debugCommand(ctx: Ctx, playerId: string, cmd: Extract<GameCommand, { type: 'debug' }>): void {
+  const { s } = ctx, op = cmd.op;
   switch (op) {
+    case 'place': {
+      if (!('unitId' in cmd)) break;
+      const u = s.units[cmd.unitId], c = cmd.cell, z = c?.z ? 1 : 0;
+      if (!u || u.dead || !c || !Number.isInteger(c.x) || !Number.isInteger(c.y) || !ctx.map.inBounds(c.x, c.y)) fail('invalidAction');
+      const other = unitAt(s, c.x, c.y, z);
+      if (!isWalkable(s, ctx.map, c.x, c.y, z) || (other && other !== u)) fail('cellMustBeFree');
+      if (u.tail) { const tail = tailFor(s, ctx.map, u, c); if (!tail) fail('cellMustBeFree'); u.tail = tail!; }
+      u.x = c.x; u.y = c.y;
+      if (z) u.z = 1; else delete u.z;
+      ctx.events.push({ type: 'moved', unitId: u.id, path: [z ? { x: c.x, y: c.y, z: 1 } : { x: c.x, y: c.y }], mode: 'teleport' });
+      for (const a of ctx.map.areasAround(c.x, c.y)) revealArea(ctx, a);
+      break;
+    }
     case 'revealAll':
       for (const a of ctx.map.def.areas) revealArea(ctx, a.id);
       break;

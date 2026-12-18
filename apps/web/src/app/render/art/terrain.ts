@@ -24,7 +24,7 @@ const lin = (c: RGB) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 
 
 // ---------------------------------------------------------------- tileable detail textures
 /** Ground grain: soil, needles and blades, neutral grey so the vertex colours carry the hue. */
-function groundDetail() {
+export function groundDetail() {
   return cached('terrain-ground', () => paint(256, (x, y) => {
     const u = x / 256, v = y / 256;
     const n = fbm(u * 6, v * 6, 6, 41, 5), m = fbm(u * 24, v * 24, 24, 7, 3);
@@ -35,7 +35,7 @@ function groundDetail() {
   }, 3, true));
 }
 /** Cliff rock: horizontal strata and vertical cracks. */
-function rockDetail() {
+export function rockDetail() {
   return cached('terrain-rock', () => paint(256, (x, y) => {
     const u = x / 256, v = y / 256;
     const strata = Math.sin((v * 7 + fbm(u * 2, v * 3, 2, 5) * 1.6) * Math.PI * 2) * 0.5 + 0.5;
@@ -81,11 +81,18 @@ interface Profile { dx: number; dy: number; lo: number; hi: number }
 export interface TerrainShape {
   /** World height of a cell's ground at local (u, v) in [0, 1]; the visual surface figures stand on. */
   heightAt(x: number, y: number, u?: number, v?: number): number;
-  /** Where a figure stands: ground (z 0) or deck (z 1). */
+  /** Where a figure stands: ground (z 0) or deck (z 1). Under a cave's roof the ground is the cave floor. */
   standY(x: number, y: number, z?: number): number;
+  /** Floor of a cave cell (MapDef.roof) at local (u, v): flat, or the treads of a stair inside the cave. */
+  caveFloor(x: number, y: number, u?: number, v?: number): number;
 }
 
 const SUNK: Record<string, number> = { water: -0.14, deep: -0.45, falls: -0.45, stepstone: -0.45 };
+/** Height of a cave's ceiling over a cell (MapDef.roof): headroom over the floor, under a crust of rock at least 0.3 thick. */
+export function caveCeiling(map: GameMap, x: number, y: number) {
+  const floor = map.groundY(x, y), top = map.surfaceY(x, y, 1);
+  return Math.min(floor + 1.75, top - 0.3);
+}
 /** Top of a stepping stone above its river's surface: where a figure stands on it. */
 const STONE_TOP = 0.06;
 const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
@@ -104,12 +111,13 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind;
     if (k !== 'stairs' && k !== 'ramp') continue;
-    const own = map.levelAt(x, y);
+    const own = map.levelAt(x, y), cave = map.hasRoof(x, y);
     let best: Profile | null = null;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = x + dx, ny = y + dy;
       if (!map.inBounds(nx, ny)) continue;
-      const cands = [...(map.terrainAt(nx, ny).walk ? [map.levelAt(nx, ny)] : []), ...(map.hasDeck(nx, ny) ? [map.surfaceLevel(nx, ny, 1)] : [])];
+      const cands = cave ? (map.terrainAt(nx, ny).walk && map.canClimb(x, y, nx, ny) ? [map.levelAt(nx, ny)] : [])
+        : [...(map.terrainAt(nx, ny).walk ? [map.levelAt(nx, ny)] : []), ...(map.hasDeck(nx, ny) ? [map.surfaceLevel(nx, ny, 1)] : [])];
       for (const hi of cands) {
         if (hi <= own || (best && hi <= best.hi)) continue;
         const ox = x - dx, oy = y - dy;
@@ -131,17 +139,21 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   };
   const profile = (x: number, y: number) => profiles.get(y * W + x) ?? null;
   const descent = descentRuns(map).cells;
+  const stairTread = (p: Profile, x: number, y: number, u: number, v: number) => {
+    // t runs from the low edge (0) to the edge facing the high side (1)
+    const t = p.dx ? (p.dx > 0 ? u : 1 - u) : (p.dy > 0 ? v : 1 - v);
+    const k = map.terrainAt(x, y).kind === 'stairs' ? (Math.min(3, Math.floor(t * 4)) + 1) / 4 : t;
+    return (p.lo + (p.hi - p.lo) * k) * LEVEL_HEIGHT;
+  };
+  const caveFloor = (x: number, y: number, u = 0.5, v = 0.5) => { const p = profile(x, y); return p ? stairTread(p, x, y, u, v) : map.groundY(x, y); };
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => {
     if (!map.inBounds(x, y) || map.terrainAt(x, y).kind === 'void') return edge; // open air between islets drops like the rim
+    // over a cave the ground is its rock roof; the cave itself is drawn apart (cave.ts)
+    if (map.hasRoof(x, y)) return map.surfaceY(x, y, 1) + (NATURAL.has(groundName(x, y)) ? latticeBump(x + u, y + v) : 0);
     const dc = descent.get(y * W + x);
     if (dc) return descentTread(dc, dc.dx ? (dc.dx > 0 ? u : 1 - u) : (dc.dy > 0 ? v : 1 - v)); // a way down: treads sinking away from its entry
     const p = profile(x, y);
-    if (p) {
-      // t runs from the low edge (0) to the edge facing the high side (1)
-      const t = p.dx ? (p.dx > 0 ? u : 1 - u) : (p.dy > 0 ? v : 1 - v);
-      const k = map.terrainAt(x, y).kind === 'stairs' ? (Math.min(3, Math.floor(t * 4)) + 1) / 4 : t;
-      return (p.lo + (p.hi - p.lo) * k) * LEVEL_HEIGHT;
-    }
+    if (p) return stairTread(p, x, y, u, v);
     const kind = map.terrainAt(x, y).kind;
     const base = map.groundY(x, y) + (SUNK[wet.has(y * W + x) ? 'deep' : kind] ?? 0);
     return NATURAL.has(groundName(x, y)) ? base + latticeBump(x + u, y + v) : base;
@@ -149,10 +161,11 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   const standY = (x: number, y: number, z = 0) => {
     if (z) return map.surfaceY(x, y, 1);
     const p = profile(x, y);
+    if (map.hasRoof(x, y)) return p ? (p.lo + p.hi) / 2 * LEVEL_HEIGHT : map.groundY(x, y);
     if (p) return (p.lo + p.hi) / 2 * LEVEL_HEIGHT;
     return map.inBounds(x, y) && map.terrainAt(x, y).kind === 'stepstone' ? map.groundY(x, y) + STONE_TOP : heightAt(x, y);
   };
-  return { heightAt, standY, profile, groundName };
+  return { heightAt, standY, caveFloor, profile, groundName };
 }
 
 // ---------------------------------------------------------------- mesh builder
@@ -186,9 +199,10 @@ class Builder {
 export interface Terrain {
   group: THREE.Group;
   shape: TerrainShape;
-  /** Ground and decks, for picking: a hit on `deck` is the deck surface (z 1). */
+  /** Ground and decks, for picking: a hit on `deck` is the deck surface (z 1), and so is a hit on `roof`, the rock over caves. */
   ground: THREE.Mesh;
   deck: THREE.Mesh | null;
+  roof: THREE.Mesh | null;
   /** Per-cell brightness (fog of war): 1 seen and lit, lower for remembered or unseen ground. Never black. */
   setTint(tint: Float32Array): void;
   /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible. */
@@ -204,6 +218,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const shape = terrainShape(map, edge);
   const { heightAt, profile, groundName } = shape;
   const tops = new Builder(), rock = new Builder(), ashlar = new Builder();
+  // the rock over caves, top and faces, is a mesh of its own: the view of a lower level hides it (cave.ts)
+  const roofTops = new Builder(), roofRock = new Builder();
   const group = new THREE.Group();
   group.name = 'terrain';
   const cellColor = (x: number, y: number) => lin(GROUND_RGB[groundName(x, y)] ?? GROUND_RGB['grass']!);
@@ -230,7 +246,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ci = y * W + x;
     if (map.terrainAt(x, y).kind === 'void') continue; // nothing there: the walls of the cells around it are the islets' cliffs
-    const p = profile(x, y), dc = descent.get(ci);
+    const p = profile(x, y), dc = descent.get(ci), roofed = map.hasRoof(x, y), T = roofed ? roofTops : tops;
     if (dc) {
       // a way down: three treads per cell, each a step lower, with a riser where it drops from the one before
       const st = lin(GROUND_RGB['stone']!).multiplyScalar(0.9);
@@ -244,7 +260,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const r0 = at(t0, 0), r1 = at(t0, 1);
         ashlar.quad(r0.clone().setY(h), r1.clone().setY(h), r1.clone().setY(above), r0.clone().setY(above), [0, h, 1, h, 1, above, 0, above], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.62)), ci);
       }
-    } else if (p && map.terrainAt(x, y).kind === 'stairs') {
+    } else if (p && !roofed && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
       const st = lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
       for (let k = 0; k < 4; k++) {
@@ -270,7 +286,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!), y + v!));
         const cols = pts.map((q) => blend(q.x, q.z, x, y));
         if (!isWater(x, y)) cols.forEach((c, i) => { const w = wetness(map, isWater, pts[i]!.x, pts[i]!.z); if (w > 0) c.multiplyScalar(1 - w * 0.5).lerp(MUD, w * 0.35); }); // wet mud at the waterline
-        tops.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci);
+        T.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci);
       }
     }
     // walls toward every lower neighbour (or the board's edge): rock, or masonry under stone ground
@@ -282,12 +298,14 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       let higher = 0;
       for (let k = 0; k <= SEG; k++) { const [u, v, nu, nv] = edge(k / SEG); higher += heightAt(x, y, u, v) - heightAt(nx, ny, nu, nv); }
       if (higher <= 0.02 * (SEG + 1)) continue;
-      const mason = groundName(x, y) === 'stone' || map.terrainAt(x, y).kind === 'wall' || descent.has(ci) || descent.has(ny * W + nx); // a stairwell is lined with ashlar
-      const b = mason ? ashlar : rock, base = mason ? ashCol : rockCol;
+      const mason = !roofed && (groundName(x, y) === 'stone' || map.terrainAt(x, y).kind === 'wall' || descent.has(ci) || descent.has(ny * W + nx)); // a stairwell is lined with ashlar
+      const b = roofed ? roofRock : mason ? ashlar : rock, base = mason ? ashCol : rockCol;
+      // a cave's mouth: the face over open ground the cave floor steps onto keeps only its lintel, from the cave's ceiling up
+      const lintel = roofed && !map.hasRoof(nx, ny) && map.inBounds(nx, ny) && map.terrainAt(nx, ny).walk && map.canClimb(x, y, nx, ny) ? caveCeiling(map, x, y) : -Infinity;
       for (let k = 0; k < SEG; k++) {
         const [u0, v0, nu0, nv0] = edge(k / SEG), [u1, v1, nu1, nv1] = edge((k + 1) / SEG);
         const t0 = heightAt(x, y, u0, v0), t1 = heightAt(x, y, u1, v1);
-        const b0 = Math.min(t0, heightAt(nx, ny, nu0, nv0)), b1 = Math.min(t1, heightAt(nx, ny, nu1, nv1));
+        const b0 = Math.max(lintel, Math.min(t0, heightAt(nx, ny, nu0, nv0))), b1 = Math.max(lintel, Math.min(t1, heightAt(nx, ny, nu1, nv1)));
         if (t0 - b0 < 0.005 && t1 - b1 < 0.005) continue;
         const p0x = x + u0, p0z = y + v0, p1x = x + u1, p1z = y + v1;
         const along0 = dx ? p0z : p0x, along1 = dx ? p1z : p1x;
@@ -313,6 +331,17 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.castShadow = true;
   ground.name = 'terrain-ground';
   group.add(ground);
+  let roof: THREE.Mesh | null = null, roofCells: number[] = [], roofBase: Float32Array | null = null;
+  if (roofTops.pos.length) {
+    const rg = [roofTops.geometry(), roofRock.geometry()];
+    roof = new THREE.Mesh(mergeGeometries(rg, true)!, [topMat, rockMat]);
+    rg.forEach((g) => g.dispose());
+    roofCells = [...roofTops.cell, ...roofRock.cell];
+    roofBase = Float32Array.from(roof.geometry.getAttribute('color').array as Float32Array);
+    roof.receiveShadow = roof.castShadow = true;
+    roof.name = 'terrain-roof';
+    group.add(roof);
+  }
 
   // ---- river surface: one sheet over every water cell, at the shallow water's surface, 2 x 2 per cell so the shallows can
   // clear toward the shore (waterTint)
@@ -347,7 +376,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     return g;
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!map.hasDeck(x, y)) continue;
+    if (!map.hasDeck(x, y) || map.hasRoof(x, y)) continue; // a cave's roof is rock, not planks
     const top = map.surfaceY(x, y, 1);
     const along = map.hasDeck(x + 1, y) || map.hasDeck(x - 1, y) ? 'x' : 'z';
     for (let i = 0; i < 5; i++) {
@@ -386,7 +415,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     deck.name = 'terrain-deck';
     const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
     frame.castShadow = frame.receiveShadow = true;
-    group.add(deck, frame);
+    deck.add(frame); // hidden with its planks (Board.setLevelFilter); both meshes sit at the origin
+    group.add(deck);
     [...deckGeos, ...postGeos].forEach((g) => g.dispose());
   }
 
@@ -403,11 +433,15 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   const colAttr = groundGeo.getAttribute('color') as THREE.BufferAttribute;
   return {
-    group, shape, ground, deck,
+    group, shape, ground, deck, roof,
     setTint(t) {
-      const a = colAttr.array as Float32Array;
-      for (let i = 0; i < cells.length; i++) { const k = t[cells[i]!] ?? 1; a[i * 3] = baseCol[i * 3]! * k; a[i * 3 + 1] = baseCol[i * 3 + 1]! * k; a[i * 3 + 2] = baseCol[i * 3 + 2]! * k; }
-      colAttr.needsUpdate = true;
+      const tintMesh = (attr: THREE.BufferAttribute, base: Float32Array, ids: number[]) => {
+        const a = attr.array as Float32Array;
+        for (let i = 0; i < ids.length; i++) { const k = t[ids[i]!] ?? 1; a[i * 3] = base[i * 3]! * k; a[i * 3 + 1] = base[i * 3 + 1]! * k; a[i * 3 + 2] = base[i * 3 + 2]! * k; }
+        attr.needsUpdate = true;
+      };
+      tintMesh(colAttr, baseCol, cells);
+      if (roof) tintMesh(roof.geometry.getAttribute('color') as THREE.BufferAttribute, roofBase!, roofCells);
       veg.setTint(t);
     },
     occlude: (eye, targets) => veg.occlude(eye, targets),
@@ -633,7 +667,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     const spots: THREE.Matrix4[] = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
       const gname = map.def.ground ? GROUNDS[map.def.ground[y]![x]!] : '';
-      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x)) continue;
+      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x) || map.hasRoof(x, y)) continue; // none floating over a cut-away cave
       const k = map.terrainAt(x, y).kind;
       if (!['floor', 'tree', 'thicket', 'boulder'].includes(k)) continue;
       const n = k === 'floor' ? tuftCount : tuftCount + 2;
