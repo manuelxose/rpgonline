@@ -127,6 +127,8 @@ function populate(s: GameState, map: GameMap): void {
   for (const u of large) u.tail = tailFor(s, map, u, u) ?? undefined;
   const cru = map.def.mission?.crucible;
   if (cru) for (const u of Object.values(s.units)) if (u.defId === cru.defId) u.tail = { x: 1, y: 1 }; // 2×2 block
+  const hearts = map.def.mission?.hearts;
+  if (hearts) for (const u of Object.values(s.units)) if (u.defId === hearts.herald) Object.assign(u, { tail: { x: 1, y: 1 }, rooted: true }); // grown into the tree
   const esc = map.def.mission?.escort;
   if (esc) {
     const cart = makeUnit(`npc_${esc.defId}`, esc.defId, esc.x, esc.y);
@@ -352,8 +354,9 @@ function setSluice(ctx: Ctx, drained: boolean, byId?: string): void {
 /** While the true mirror stands, Seradyn's Echo is only a reflection. */
 export function echoShielded(s: GameState, map: GameMap, u: Unit): boolean {
   const m = map.def.mission?.mirrors;
-  if (!m || u.defId !== m.herald) return false;
-  return Object.values(s.units).some((x) => x.trueMirror && !x.dead);
+  if (m && u.defId === m.herald) return Object.values(s.units).some((x) => x.trueMirror && !x.dead);
+  const h = map.def.mission?.hearts; // Morvane in the heart of sap (MISIONES II-3b)
+  return !!h && u.defId === h.herald && Object.values(s.units).some((x) => x.defId === h.defId && !x.dead);
 }
 
 /** End of the round with the charges set: the countdown goes on; on the blast round, everyone out of the cavern wins, anyone inside loses. */
@@ -708,7 +711,7 @@ function stat(s: GameState, id: string): HeroStats | undefined { return s.stats[
 /** Applies damage after dice (shielded absorbs first). Returns damage actually taken. */
 export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, emit: boolean): { taken: number; absorbed: number } {
   if (raw > 0 && echoShielded(ctx.s, ctx.map, target)) {
-    pushLog(ctx, 'echoUnharmed', { unit: U(target) }, 'info');
+    pushLog(ctx, ctx.map.def.mission?.hearts ? 'heartUnharmed' : 'echoUnharmed', { unit: U(target) }, 'info');
     if (emit) ctx.events.push({ type: 'damage', targetId: target.id, amount: 0, hpAfter: target.hp, source, killed: false, downed: false });
     return { taken: 0, absorbed: 0 };
   }
@@ -952,7 +955,7 @@ function bossLine(ctx: Ctx, boss: Unit, line: 'intro' | 'defensive' | 'enraged' 
 function bossDefeated(ctx: Ctx, boss: Unit): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   // where the goal is something else, a felled herald flees and comes back later (MISIONES I-3)
-  if ((ctx.map.def.mission?.destroy && !ctx.map.def.mission.crucible) || ctx.map.def.mission?.prisoners) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
+  if ((ctx.map.def.mission?.destroy && !ctx.map.def.mission.crucible) || ctx.map.def.mission?.prisoners || ctx.map.def.mission?.roots) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
   if (ctx.map.def.mission?.ember || ctx.map.def.mission?.fissures) { pushLog(ctx, 'heraldVanishes', { unit: U(boss) }, 'system'); return; }
   bossLine(ctx, boss, 'defeated', 'bossDefeatedGeneric', 'system');
   setObjective(ctx, ctx.map.def.mission?.crucible ? 'crucible' : 'boss', 1);
@@ -975,6 +978,8 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   const carry = next.carry?.[by];
   pushLog(ctx, by === 'heroes' ? 'sectionWon' : 'sectionLost', {}, by === 'heroes' ? 'system' : 'danger');
   const map = getMap(next.mapId);
+  const rootDef = ctx.map.def.mission?.roots;
+  const roots = rootDef ? enemies(s).filter((u) => u.defId === rootDef.defId && !u.dead).length : 0; // each feeds Morvane (MISIONES II-3b)
   // each floodgate left open brings one lava cell round the next section's Crucible (MISIONES II-1b)
   const flow = ctx.map.def.mission?.flow;
   const spilled = flow ? Object.keys(flow.gates).filter((id) => s.objects[id]?.state !== 'pulled').length : 0;
@@ -1010,6 +1015,10 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
     for (const u of fakes) { u.hp = 0; u.dead = true; }
     pushLog(ctx, 'mirrorsRevealed', { n: fakes.length }, 'system');
   }
+  if (roots && rootDef) for (const b of enemies(s).filter((u) => isBoss(u))) {
+    b.maxHp += roots * rootDef.hpBonus; b.hp += roots * rootDef.hpBonus;
+    pushLog(ctx, 'rootsFeed', { n: roots * rootDef.hpBonus }, 'danger');
+  }
   if (carried) for (const b of enemies(s).filter((u) => isBoss(u))) {
     addStatus(ctx, b, 'shielded', 99, 4);
     pushLog(ctx, 'heraldShielded', {}, 'danger');
@@ -1034,6 +1043,45 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
     for (const h of heroes(s)) { h.activated = true; h.ap = 0; }
     runHollowTurn(ctx);
   }
+}
+
+/** The east end of the bridge `=`: beyond it a hero has crossed the gully (MISIONES II-3b). */
+export function bridgeEnd(map: GameMap): number {
+  let end = -1;
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === '=') end = Math.max(end, x);
+  return end;
+}
+
+/** End of the Hollow turn on the root bridge (MISIONES II-3b): a root grows on the easternmost free bridge cell; shut end to end, the Hollow wins. */
+function rootStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const r = map.def.mission?.roots;
+  if (!r || s.phase !== 'enemies' || !enemies(s).some((e) => e.defId === r.grower && !e.dead)) return;
+  const bridge: Cell[] = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === '=') bridge.push({ x, y });
+  bridge.sort((a, b) => b.x - a.x);
+  const c = bridge.find((b) => !unitAt(s, b.x, b.y));
+  if (c) {
+    const id = `${r.defId}_${c.x}_${c.y}_${s.round}`;
+    s.units[id] = makeUnit(id, r.defId, c.x, c.y);
+    s.units[id].awake = true;
+    ctx.events.push({ type: 'spawned', unitId: id, x: c.x, y: c.y });
+    pushLog(ctx, 'rootGrows', {}, 'danger');
+  }
+  if (bridge.every((b) => unitAt(s, b.x, b.y)?.defId === r.defId)) hollowWins(ctx, 'bridgeBlocked');
+}
+
+/** Start of the Hollow turn in the heart of sap (MISIONES II-3b): one fallen heart with a monster beside it beats again. */
+function heartStep(ctx: Ctx): void {
+  const { s } = ctx;
+  const h = ctx.map.def.mission?.hearts;
+  if (!h) return;
+  const heart = enemies(s).find((u) => u.defId === h.defId && u.dead && !unitAt(s, u.x, u.y)
+    && enemies(s).some((e) => !e.dead && e.defId !== h.defId && cellsOf(e).some((c) => chebyshev(c, u) === 1)));
+  if (!heart) return;
+  Object.assign(heart, { dead: false, hp: h.regrow, statuses: [] });
+  ctx.events.push({ type: 'spawned', unitId: heart.id, x: heart.x, y: heart.y });
+  pushLog(ctx, 'heartRegrows', {}, 'danger');
 }
 
 /** End of round: the escorted cart rolls one cell along the path unless a monster stands next to it (MISIONES I-3). */
@@ -1265,10 +1313,12 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
 /** The Casting Channel (MISIONES II-1b): with every standing hero on an exit, the section is won. */
 function allOut(ctx: Ctx, u: Unit): void {
   const m = ctx.map.def.mission;
-  if (u.side !== 'hero' || !(m?.flow || m?.summit)) return;
+  if (u.side !== 'hero' || !(m?.flow || m?.summit || m?.roots)) return;
   const standing = heroes(ctx.s).filter((h) => !h.downed);
-  if (!standing.length || !standing.every((h) => ctx.map.char(h.x, h.y) === 'Z')) return;
-  pushLog(ctx, m.summit ? 'summitReached' : 'allOut', {}, 'system');
+  // over the root bridge (MISIONES II-3b) the far side counts: its two exits could never hold the whole party
+  const across = m.roots ? (h: Unit) => h.x > bridgeEnd(ctx.map) : (h: Unit) => ctx.map.char(h.x, h.y) === 'Z';
+  if (!standing.length || !standing.every(across)) return;
+  pushLog(ctx, m.roots ? 'gullyCrossed' : m.summit ? 'summitReached' : 'allOut', {}, 'system');
   heroesWin(ctx);
 }
 
@@ -1983,7 +2033,8 @@ export function runHollowTurn(ctx: Ctx): void {
   }
   if (s.phase !== 'enemies') return; // an omen may have run the clock out
   const lord = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
-  if (lord && s.round % 3 === 0) summon(ctx, lord, 1);
+  if (lord && s.round % 3 === 0 && !map.def.mission?.roots) summon(ctx, lord, 1); // on the bridge Morvane only sings
+  heartStep(ctx);
 
   // telegraphed attacks resolve first so heroes had a full hero phase to dodge
   for (const t of [...s.telegraphs]) {
@@ -2001,7 +2052,7 @@ export function runHollowTurn(ctx: Ctx): void {
 
   for (const e of activationOrder(s)) {
     if (s.phase !== 'enemies') return; // the mission ended or moved on to its next section
-    if (e.dead) continue;
+    if (e.dead || e.defId === map.def.mission?.roots?.grower) continue;
     // monsters fail every test: poison always bites, and their states last until the end of this activation (§8);
     // heralds test like heroes (§17)
     const herald = !!unitDef(e).attributes;
@@ -2037,6 +2088,7 @@ export function runHollowTurn(ctx: Ctx): void {
   caveIn(ctx);
   refluxStep(ctx);
   palanquinStep(ctx);
+  rootStep(ctx);
   if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
   checkAllDown(ctx);

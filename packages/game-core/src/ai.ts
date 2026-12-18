@@ -1,6 +1,6 @@
-import type { Cell, Unit } from './types';
+import type { Cell, GameState, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
-import { ELEVATION_RULES, chebyshev, isWalkable, kindAt, levelGap } from './map';
+import { ELEVATION_RULES, chebyshev, getMap, isWalkable, kindAt, levelGap } from './map';
 import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
@@ -24,6 +24,22 @@ interface Option {
  * same movement/range/LOS rules as heroes, scores each, and executes the best one.
  * Falls back to approaching the most attractive hero along an A* path.
  */
+/** The heart of sap (MISIONES II-3b): a fallen heart with no monster beside it calls the nearest mobile monster back to it. */
+function fallenHeartFor(s: GameState, e: Unit): Unit | undefined {
+  const h = getMap(s.mapId).def.mission?.hearts;
+  if (!h || e.defId === h.defId || !unitDef(e).movement || e.rooted) return undefined;
+  const keepers = enemies(s).filter((x) => !x.dead && x.defId !== h.defId && unitDef(x).movement && !x.rooted);
+  const free = [...keepers];
+  for (const heart of enemies(s).filter((x) => x.defId === h.defId && x.dead)) {
+    if (keepers.some((k) => chebyshev(k, heart) === 1)) continue;
+    const nearest = free.sort((a, b) => chebyshev(a, heart) - chebyshev(b, heart))[0];
+    if (!nearest) break;
+    if (nearest === e) return heart;
+    free.splice(free.indexOf(nearest), 1);
+  }
+  return undefined;
+}
+
 export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const { s, map } = ctx;
   const def = unitDef(e);
@@ -39,9 +55,10 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const cru = map.def.mission?.crucible;
   const pal = map.def.mission?.palanquin;
   const pot = cru?.pourer === e.defId ? enemies(s).find((x) => x.defId === cru.defId && !x.dead)
-    : pal?.bearer === e.defId ? enemies(s).find((x) => x.defId === pal.defId && !x.dead) : undefined;
+    : pal?.bearer === e.defId ? enemies(s).find((x) => x.defId === pal.defId && !x.dead) : fallenHeartFor(s, e);
   if (pot && !frozen) {
-    const near = cells.filter((c) => chebyshev(c, pot) <= 1 && kindAt(s, map, c.x, c.y) !== 'lava');
+    // beside it, never on it: a fallen heart of sap only beats again on a free cell (MISIONES II-3b)
+    const near = cells.filter((c) => chebyshev(c, pot) <= 1 && !(pot.dead && c.x === pot.x && c.y === pot.y) && kindAt(s, map, c.x, c.y) !== 'lava');
     if (!near.length) {
       const path = findPathAStar(s, map, e, pot, true);
       if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(pot)}.`); walkBudget(ctx, e, path, budget * 2); return; }

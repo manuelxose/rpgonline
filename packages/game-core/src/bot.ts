@@ -3,7 +3,7 @@ import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { applyCommand, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError } from './engine';
+import { applyCommand, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError } from './engine';
 import { expectedDamage } from './dice';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
@@ -55,7 +55,8 @@ export function botCommand(s: GameState): GameCommand | null {
   const urgent = (f: Unit) => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
     || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1))
     || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
-    || f.defId === map.def.mission?.palanquin?.defId;
+    || f.defId === map.def.mission?.palanquin?.defId
+    || f.defId === map.def.mission?.hearts?.defId; // Morvane takes no harm while a heart beats (MISIONES II-3b)
   if (hero.ap > 0) {
     const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
@@ -167,7 +168,7 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const map = getMap(s.mapId);
   const m = map.def.mission;
-  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil) return null;
+  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil && !m?.roots) return null;
   const hid = hero.id;
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit') : [];
@@ -291,11 +292,14 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     const fetcher = skin && standing.sort((a, b) => chebyshev(a, skin) - chebyshev(b, skin))[0];
     return fetcher === hero ? use(skin!) : null;
   }
-  if (m?.summit) {
+  if (m?.summit || m?.roots) {
     // climb while the way is clear; with a monster alongside, fight it first
-    if (map.char(hero.x, hero.y) === 'Z') return { type: 'endActivation', heroId: hid };
+    if (m.roots ? hero.x > bridgeEnd(map) : map.char(hero.x, hero.y) === 'Z') return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
     const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1);
     if (close) return null;
+    // on the one-cell bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
+    const hunting = enemies(s).some((e) => !e.dead && e.awake && unitDef(e).movement > 0 && e.defId !== m.roots?.grower);
+    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 3) return null;
     // the nearest exit may be taken by a friend: step onto a free one in reach first
     const top = cells.find((c) => map.char(c.x, c.y) === 'Z' && (c.cost <= hero.move || hero.ap >= 1));
     return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));
