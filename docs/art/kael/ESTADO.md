@@ -6,7 +6,7 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
 |---|---|---|
 | A · Referencia | **PASS** (revisión independiente): lectura del retrato, hojas ilustradas de cuerpo entero, cabeza y equipo, y una decisión escrita para cada contradicción | `REFERENCIA.md`, `gate-a/` |
 | B · Anatomía | **PASS** en la 3.ª revisión independiente | `gate-b/sheet.jpg` (frente, perfil, espalda, 3/4, perfil sin sombras) |
-| C · Cara, pelo, barba | En curso: FAIL en la 1.ª revisión independiente | `gate-c/sheet.jpg` |
+| C · Cara, pelo, barba | **PASS** en la 6.ª revisión independiente | `gate-c/sheet.jpg` (frente, 3/4, dos perfiles, espalda) |
 | D · Armadura y ropa | Pendiente | |
 | E · Materiales PBR | Pendiente | |
 | F · Render de Blender | Pendiente | |
@@ -24,12 +24,14 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
 - Revisión 2, FAIL: piernas y dorsales de culturista, cabeza pequeña frente a los trapecios. Una prueba sin sombras confirmó que la marca de la cadera era la sombra de la mano.
 - Revisión 3, **PASS**: hombre pesado y curtido de unos cuarenta, no culturista. Se aplicaron sus dos retoques menores: solo la luz principal proyecta sombra y tobillos algo más gruesos para las grebas. Queda la nota de que los trapecios quedarán bajo la gola.
 
-## Puerta C (en curso)
+## Puerta C
 
 - `pnpm blender art/scripts/kael_head.py` abre el maestro de la puerta B y hace lo siguiente:
   - da forma a la cara con targets de MPFB (cara, asimetría, cejas, nariz, mandíbula);
   - añade ojos, pestañas, dientes, lengua y una piel provisional del paquete CC0 de MakeHuman, instalado en la carpeta de datos de MPFB y fuera del repositorio;
-  - genera con `kael_hair.py` el pelo (50 000 hebras), la barba (40 000) y las cejas (2 600).
+  - esculpe la cara por código con `kael_sculpt.py` (shape key `kael_sculpt`, hasta 4,9 mm): ojos hundidos, arco superciliar, párpado caído, pómulo, mejilla hundida, surco nasolabial y ceño;
+  - pinta la cicatriz del pómulo derecho en el sombreador de la piel y acorta las pestañas;
+  - genera con `kael_hair.py` el pelo (60 000 hebras y tres mechones en la frente), la barba (55 000 más 30 000 de barba incipiente), el bigote (14 000) y las cejas (1 500).
 - Las hebras de `kael_hair.py` nacen en máscaras de cuero cabelludo, barba y cejas. Se doblan con la gravedad y no atraviesan la piel. Las raíces en piel oculta, como la cavidad bucal, se descartan.
 - La versión de navegador hará tarjetas de pelo a partir de estas hebras en la puerta G.
 - El maestro se guarda en `art/blender/kael/kael_head.blend`. Es regenerable y no se sube.
@@ -40,3 +42,11 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
   - el pelo cae lacio, con raya;
   - la nariz es blanda y faltan los surcos de la edad.
   Veredicto del revisor: los targets dan caras promedio. El parecido pide un esculpido sobre la base de MPFB, como shape key y contra planos de imagen del retrato. Una cabeza generada desde la imagen solo serviría de referencia.
+- Revisión 2, FAIL: la estructura de la cara ya pasa. Faltaba un bigote denso sobre el labio; la barba caía como una cortina con la piel asomando; el pelo era un casco; las pestañas, largas; las cejas, negras y duras; los labios, gruesos y abiertos.
+- Revisión 3, FAIL: pasan bigote, barba, cejas, pestañas, labios y nuca. El mechón de la frente era una cinta negra y el nacimiento del pelo, un borde de peluca.
+- Revisión 4, FAIL: el nacimiento del pelo parecía ralo, como si empezara a quedarse calvo. Se subió la densidad hasta 4 mm del borde y se bajó en las sienes.
+- Revisión 5, FAIL: los mechones parecían pinceladas planas y había manchas grises en la frente. Un render sin pelo demostró que eran sombras duras de las hebras; se activaron sombras suaves (jitter) en las luces.
+- Revisión 6, **PASS**. Retoques de peinado pendientes para antes de los renders de la puerta E:
+  - los dos mechones de su izquierda son gemelos: uno un 30 % más fino y 1 cm más corto, raíces giradas 10–15°, otra fase de onda y algunas hebras sueltas;
+  - queda una línea gris tenue en la sien derecha, junto al borde del pelo: separar 1–2 mm el pelo lateral o el mechón.
+- Límites conocidos: la piel de MakeHuman es de baja resolución y pálida, y las arrugas finas quedan por debajo de la resolución de la malla. Ambas van en la puerta E (texturas y mapa de normales), igual que el acabado de la cicatriz.

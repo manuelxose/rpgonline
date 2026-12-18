@@ -23,8 +23,9 @@ MASTER = ROOT / 'art/blender/kael/kael_head.blend'
 FACE = {'head-square': .45, 'head-age-incr': .5, 'head-fat-decr': .7, 'neck-double-decr': .6, 'chin-width-incr': .35, 'chin-bones-incr': .7,
         'chin-prominent-incr': .25, 'chin-height-incr': .15, 'forehead-trans-forward': .3, 'forehead-temple-decr': .3,
         'eyebrows-trans-forward': .55, 'eyebrows-trans-down': .3, 'eyebrows-angle-down': .25,
-        'nose-scale-horiz-incr': .25, 'nose-hump-incr': .25, 'nose-width2-incr': .25, 'nose-flaring-incr': .2,
-        'nose-point-width-incr': .2, 'mouth-upperlip-volume-decr': .35, 'mouth-lowerlip-volume-decr': .15,
+        # Review 1: nose small and soft with a bulbous tip; it is straight, slightly broad, with a strong bridge.
+        'nose-scale-horiz-incr': .15, 'nose-hump-incr': .3, 'nose-width1-incr': .35, 'nose-width2-incr': .2,
+        'nose-point-width-decr': .35, 'nose-scale-vert-incr': .15, 'mouth-upperlip-volume-decr': .5, 'mouth-lowerlip-volume-decr': .4, 'mouth-lowerlip-middle-up': .3,  # review 2: thin, closed
         'mouth-scale-horiz-incr': .1, 'mouth-angles-down': .2,
         'asym-brown-1-r': .35, 'asym-eye-2-r': .2, 'asym-jaw-1-l': .15, 'asym-nose-1-l': .2,
         **{f'{s}-{k}': v for s in 'lr' for k, v in {
@@ -44,19 +45,24 @@ from bl_ext.blender_org.mpfb.services.assetservice import AssetService
 
 body = bpy.data.objects['kael_body']
 TargetService.bulk_load_targets(body, [{'target': k, 'value': v} for k, v in FACE.items()])
+sys.path.insert(0, str(Path(__file__).parent))
+import kael_sculpt, kael_hair
+print('MATRIX', [list(map(lambda x: round(x, 3), r)) for r in body.matrix_world])
+kael_sculpt.sculpt(body)
 for part, name in PARTS:
     path = AssetService.find_asset_absolute_path(name, asset_subdir=part)
     assert path, f'missing MakeHuman asset {part}/{name}: install makehuman_system_assets_cc0'
     HumanService.add_mhclo_asset(path, body, asset_type='Eyes' if part == 'eyes' else part.capitalize(), material_type='MAKESKIN')
 HumanService.set_character_skin(AssetService.find_asset_absolute_path(SKIN, asset_subdir='skins'), body, skin_type='ENHANCED_SSS')
 bpy.data.objects['Plane'].hide_render = True
-sys.path.insert(0, str(Path(__file__).parent))
-import kael_hair
+kael_sculpt.lashes(bpy.data.objects['kael_body.eyelashes02'], bpy.data.objects['kael_body.high-poly'])
+kael_sculpt.scar(body, bpy.data.objects['kael_body.high-poly'])
 kael_hair.grow(body)
 
 scene = bpy.context.scene
 scene.render.resolution_x, scene.render.resolution_y = 1000, 1200
 scene.eevee.taa_render_samples = 32  # 115k strands made each close-up take minutes
+scene.render.resolution_percentage = 200  # EEVEE draws strands at least a pixel wide: supersample, then halve
 dg = bpy.context.evaluated_depsgraph_get()
 crown = max((body.matrix_world @ v.co).z for v in body.evaluated_get(dg).to_mesh().vertices)
 target = Vector((0, 0, crown - .13))  # about the eyes
@@ -68,6 +74,8 @@ for name, (offset, energy) in spots.items():
     light = bpy.data.objects[name]
     light.location = target + Vector(offset)
     light.data.energy, light.data.size = energy, 1
+    # Review 5: strands cast hard grey blotches on the forehead; jittered shadows soften them over the light's area.
+    light.data.use_shadow_jitter, light.data.shadow_jitter_overblur = True, 30
     light.rotation_euler = (target - light.location).to_track_quat('-Z', 'Y').to_euler()
 
 cam = scene.camera
