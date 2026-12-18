@@ -9,6 +9,8 @@
   <!-- top bar -->
   <header class="topbar">
     <div class="tb-left">
+      <!-- local games save on leaving, so the way back is one click; online games keep "abandon" behind the pause menu -->
+      @if (session.mode() === 'local') { <button class="icon-btn" data-testid="back-to-menu" (click)="leave()" [title]="campaignBook.atTable() ? t('backToBook') : t('mainMenu')" [attr.aria-label]="campaignBook.atTable() ? t('backToBook') : t('mainMenu')"><aoth-icon name="door" /></button> }
       <div class="round" data-testid="round">{{ t('round') }} {{ view()?.round ?? 1 }}</div>
       <div class="phase" [class.red]="phase() === 'enemies'">
         @switch (phase()) {

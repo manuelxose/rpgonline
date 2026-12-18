@@ -3,7 +3,7 @@ import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { t, tc } from '../core/i18n';
-import { CAMPAIGN_MAPS, type EpicLevel } from '@aoth/game-core';
+import { CAMPAIGN_MAPS, MAPS, type EpicLevel } from '@aoth/game-core';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
 import { MenuSceneComponent } from './menu-scene';
@@ -54,6 +54,12 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
             </button>
           }
         </div>
+        @if (dev) {
+          <!-- every other playable map (the book's dungeons, each section on its own), to review them without playing the book up to them -->
+          <div class="dev-maps" data-testid="dev-maps"><span>En desarrollo</span>
+            @for (id of devMaps; track id) { <button type="button" class="btn" [attr.data-testid]="'dev-map-' + id" (click)="newGame(false,id,epic())">{{ tc('map:'+id) }}</button> }
+          </div>
+        }
         <div class="epic" role="radiogroup" [attr.aria-label]="t('epicLevel')"><span>{{ t('epicLevel') }}</span>
           @for (l of levels; track l) { <button type="button" class="btn" role="radio" [attr.aria-checked]="epic() === l" [class.on]="epic() === l" [attr.data-testid]="'epic-' + l" (click)="epic.set(l)">{{ t($any('epic_' + l)) }}</button> }
         </div>
@@ -82,6 +88,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
 export class MenuComponent {
   readonly session = inject(SessionService);
   readonly maps = CAMPAIGN_MAPS;
+  readonly devMaps = Object.keys(MAPS).filter((id) => !(CAMPAIGN_MAPS as readonly string[]).includes(id));
   readonly tc = tc;
   readonly settings = inject(SettingsService);
   readonly audio = inject(AudioService);
