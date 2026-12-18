@@ -11,12 +11,12 @@ describe('epic play (REGLAMENTO §21)', () => {
 
   it('advanced: 3 XP of cards and 150 gold of Act I gear per hero; the Hollow spends 4 XP on omens', () => {
     const e = epicSetup('advanced', 4);
-    for (const [hero, h] of Object.entries(e.campaign!.party)) {
+    for (const [hero, h] of Object.entries(e.party!)) {
       const k = CLASSES[h.cls!]!;
       expect(k.hero).toBe(hero);
       expect(h.skills!.reduce((n, id) => n + k.deck.find((c) => c.ability === id)!.xp, 0)).toBeLessThanOrEqual(3);
     }
-    const bought = Object.entries(e.campaign!.party).flatMap(([hero, h]) => {
+    const bought = Object.entries(e.party!).flatMap(([hero, h]) => {
       const kit = startingLoadout(hero as HeroId, h.cls);
       const all = [...Object.values(h.equipment), ...h.inventory];
       for (const i of [...Object.values(kit.equipment), ...kit.inventory]) all.splice(all.indexOf(i), 1);
@@ -28,9 +28,9 @@ describe('epic play (REGLAMENTO §21)', () => {
     expect(e.act).toBe(1);
   });
 
-  it('expert: Act II values and a game that keeps its level but is no campaign', () => {
+  it('expert: Act II values and a game that keeps its level', () => {
     const s = createEpicGame('expert', { seed: 2, owners, mapId: 'drowned_forges' });
-    expect([s.epic, s.campaign]).toEqual(['expert', undefined]);
+    expect(s.epic).toBe('expert');
     expect(Object.values(s.units).filter((u) => u.side === 'enemy').every((u) => u.act === 2)).toBe(true);
     expect(s.units.kael!.skills!.length).toBeGreaterThan(1);
     expect(s.hollow!.deck.length + s.hollow!.hand.length).toBe(15);

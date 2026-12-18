@@ -111,11 +111,7 @@ export function startingLoadout(hero:HeroId, cls?:string): Loadout {
 
 /** Backfill missing permanent cards on old saves, never refill a spent consumable. */
 export function restoreClassGear(state:GameState) {
-  for (const id of HERO_IDS) {
-    if (state.units[id]) fillClassGear(id,state.units[id]);
-    const checkpoint = state.campaign?.party[id];
-    if (checkpoint) fillClassGear(id,checkpoint);
-  }
+  for (const id of HERO_IDS) if (state.units[id]) fillClassGear(id,state.units[id]);
 }
 
 /** Barrel loot table: deterministic roll picks one entry (null = nothing). */

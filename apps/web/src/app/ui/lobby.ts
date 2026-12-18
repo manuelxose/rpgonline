@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, output, signal } from '@angular/core';
 import { HEROES, HERO_IDS } from '@aoth/game-core';
-import { CAMPAIGN_KEY, SessionService } from '../core/session';
+import { SessionService } from '../core/session';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { t, tc } from '../core/i18n';
@@ -17,18 +17,7 @@ import { HeroSheetComponent } from './hero-sheet';
     <header class="lobby-head">
       <div>
         <h1>{{ t('lobbyTitle') }}</h1>
-        <p class="tag">{{ l.mode === 'campaign' ? t('campaignThree') : t('subtitle') }} · {{ t('playersCount', { n: l.players.length }) }}</p>
-        <div class="mode-pick" role="radiogroup" [attr.aria-label]="t('gameMode')">
-          <button class="btn small" [class.ghost]="l.mode !== 'dungeon'" role="radio" [attr.aria-checked]="l.mode === 'dungeon'" [disabled]="!isHost()" data-testid="mode-dungeon" (click)="act({ action: 'mode', mode: 'dungeon' })">{{ t('singleDungeon') }}</button>
-          <button class="btn small" [class.ghost]="l.mode !== 'campaign'" role="radio" [attr.aria-checked]="l.mode === 'campaign'" [disabled]="!isHost()" data-testid="mode-campaign" (click)="act({ action: 'mode', mode: 'campaign' })">{{ t('campaign') }}</button>
-        </div>
-        @if (isHost() && l.mode === 'campaign') {
-          <form class="resume" (submit)="$event.preventDefault(); resume(code.value)">
-            <label for="resume-code">{{ t('resumeSaved') }}</label>
-            <input #code id="resume-code" data-testid="resume-code" maxlength="8" autocomplete="off" spellcheck="false" [value]="savedCampaign" [placeholder]="t('campaignCode')" />
-            <button class="btn small" data-testid="resume" [disabled]="!allReady()">{{ t('continue') }}</button>
-          </form>
-        }
+        <p class="tag">{{ t('subtitle') }} · {{ t('playersCount', { n: l.players.length }) }}</p>
       </div>
       <div class="code-box">
         <span class="label">{{ t('roomCode') }}</span>
@@ -120,8 +109,6 @@ export class LobbyComponent {
   act(a: Parameters<SessionService['lobbyAction']>[0]) { this.audio.play('click'); this.session.lobbyAction(a); }
   assign(heroId: string, playerId: string) { if (playerId) this.act({ action: 'assign', heroId, playerId }); }
   start() { this.audio.play('turn'); this.session.lobbyAction({ action: 'start' }); }
-  readonly savedCampaign = localStorage.getItem(CAMPAIGN_KEY) ?? '';
-  resume(code: string) { if (code.trim()) { this.audio.play('turn'); this.session.lobbyAction({ action: 'start', campaignId: code.trim() }); } }
   async leave() { await this.session.leave(); this.go.emit('menu'); }
   async copy() {
     try { await navigator.clipboard.writeText(this.session.inviteLink()); this.copied.set(true); setTimeout(() => this.copied.set(false), 1500); }

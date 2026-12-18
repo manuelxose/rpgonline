@@ -58,9 +58,7 @@ No hay despliegue público: el servidor solo escucha en tu equipo y en tu red lo
 
 ## Campaña
 
-**Nueva campaña** (local) o **Campaña** en el lobby (en línea, lo elige el anfitrión): tres mazmorras seguidas, con campamento entre ellas, subida de nivel y una mejora de habilidad por héroe. Reglas en [docs/GDD.md](docs/GDD.md) §10.
-
-En línea, el servidor guarda cada campaña en `apps/game-server/data/aoth.sqlite` (la ruta se cambia con `AOTH_DB`). Tras reiniciarlo, el anfitrión crea una sala, elige **Campaña** y pulsa **Continuar** con el código de campaña (aparece en el menú de pausa y el navegador lo recuerda).
+**Libro de campaña** en el menú: la campaña de Herederos de Sangre, con mapa, escenas, campamento, mercado y misiones (ver [docs/CAMPANA.md](docs/CAMPANA.md)). Se juega en local. Las salas en línea juegan una mazmorra suelta. La antigua campaña de tres mazmorras con subida de nivel se retiró (REGLAMENTO §20.7).
 
 ## Editor de mazmorras (solo desarrollo)
 
@@ -73,7 +71,7 @@ Con `pnpm dev`, el menú principal muestra **Editor de mazmorras**:
 
 Para añadir la mazmorra exportada al juego:
 1. Crea `packages/game-core/src/content/<nombre>.ts` con `export const X_MAP: MapDef = <JSON>`.
-2. Regístrala en `MAPS` (`map.ts`) y, si es de campaña, en `CAMPAIGN_MAPS` (`campaign.ts`).
+2. Regístrala en `MAPS` (`map.ts`) y, si es del libro, en su lugar de `content/ashes-book.ts` (`mapId`).
 3. Tradúcela en `content/en.ts`.
 4. Ejecuta `pnpm test`: `i18n.spec.ts` avisa si falta la traducción y `validate-map.spec.ts` comprueba la mazmorra.
 

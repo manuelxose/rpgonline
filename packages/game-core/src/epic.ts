@@ -19,7 +19,7 @@ const LEVELS: Record<EpicLevel, { xp: number; gold: number; acts: (1 | 2)[]; hol
  * cheapest deck cards its XP pays for, and the pooled gold spent on the dearest gear that fills an empty slot, then
  * consumables. The Hollow buys omens with its XP as in the campaign.
  */
-export function epicSetup(level: EpicLevel, seed: number, heroes: readonly HeroId[] = HERO_IDS): Pick<NewGameOptions, 'campaign' | 'omens' | 'act'> {
+export function epicSetup(level: EpicLevel, seed: number, heroes: readonly HeroId[] = HERO_IDS): Pick<NewGameOptions, 'party' | 'omens' | 'act'> {
   const L = LEVELS[level];
   if (!L.xp) return {};
   const party: Record<string, HeroProgress> = {};
@@ -44,13 +44,12 @@ export function epicSetup(level: EpicLevel, seed: number, heroes: readonly HeroI
   }
   const hollow = { xp: { hollow: L.hollow }, hollow: { omens: [] as string[] } } as unknown as BookProgress;
   hollowShops(hollow);
-  return { campaign: { index: 0, party, pending: [], history: [] }, omens: hollow.hollow!.omens, act: L.act };
+  return { party, omens: hollow.hollow!.omens, act: L.act };
 }
 
-/** A quick game at an epic level. The party is set at creation; it is not a campaign afterwards. */
+/** A quick game at an epic level: the party is set at creation. */
 export function createEpicGame(level: EpicLevel, opts: NewGameOptions): GameState {
   const s = createGame({ ...opts, ...epicSetup(level, opts.seed, opts.heroes) });
-  delete s.campaign;
   if (level !== 'basic') s.epic = level;
   return s;
 }

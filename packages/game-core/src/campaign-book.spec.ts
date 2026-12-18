@@ -189,7 +189,6 @@ describe('campaign book: roads and decisions', () => {
     const g = bookGame(road, bookStep(road, read(road, hurt, (x) => x.phase === 'mission'), { type: 'start', seed: 9 }), owners);
     expect(g.units.kael.hp).toBe(g.units.kael.maxHp - 3);
     expect(g.units.sylra.inventory).toContain('antidote');
-    expect(g.campaign).toBeUndefined();
   });
 });
 

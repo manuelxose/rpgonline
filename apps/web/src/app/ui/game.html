@@ -14,7 +14,6 @@
       <div class="round" data-testid="round">{{ t('round') }} {{ view()?.round ?? 1 }}</div>
       <div class="phase" [class.red]="phase() === 'enemies'">
         @switch (phase()) {
-          @case ('camp') { {{ t('phaseCamp') }} }
           @case ('heroes') { {{ t('phaseHeroes') }} }
           @case ('enemies') { {{ t('phaseEnemies') }} }
           @case ('victory') { {{ t('victory') }} }
@@ -22,7 +21,6 @@
         }
       </div>
       <div class="area-name">{{ currentArea() }}</div>
-      @if (campaignStep(); as cs) { <div class="camp-step" data-testid="campaign-step">{{ cs }}</div> }
     </div>
     <div class="tb-center">
       <aoth-icon name="flag" [size]="16" />
@@ -149,11 +147,11 @@
        [style.--herald]="tableHero() ? def(tableHero()!).color : null" (pointerdown)="startDrag($event)"
        (pointermove)="drag($event)" (pointerup)="stopDrag($event)" (pointercancel)="stopDrag($event)" (window:blur)="stopDrag()">
     @if (over()) {
-    } @else if (!finale() && !inventoryOpen() && phase()!=='camp' && (phase() !== 'heroes' || busy())) {
-      <div class="ab-wait">{{ phase() === 'heroes' ? t('resolving') : phase() === 'camp' ? t('campWait') : t('enemyTurn') }}</div>
+    } @else if (!finale() && !inventoryOpen() && (phase() !== 'heroes' || busy())) {
+      <div class="ab-wait">{{ phase() === 'heroes' ? t('resolving') : t('enemyTurn') }}</div>
     } @else if (tableHero(); as u) {
       @if (!finale() && panel()==='none') {
-        <button type="button" class="spindle" [attr.data-testid]="phase()==='camp'?'camp-inventory':'act-inventory'"
+        <button type="button" class="spindle" data-testid="act-inventory"
           aria-controls="hero-pack" [attr.aria-expanded]="inventoryOpen()" [attr.aria-label]="t('inventory')"
           [title]="inventoryOpen() ? t('close')+' · Esc' : t('inventoryHint')" [disabled]="!canManage()"
           (pointerdown)="beginPull($event,sheet)" (pointermove)="movePull($event)"
@@ -276,11 +274,7 @@
             </div>
           </div>
           <div class="pouch">
-            @if (phase()==='camp') {
-              <strong>{{t('hp')}} {{levelHp(u.id)}}</strong>
-            } @else {
-              <button (click)="search()" [disabled]="!selectedCanAct() || !u.ap || !!blockingHero()" [title]="t('searchHint')"><aoth-icon name="search" [size]="15"/>{{t('search')}}</button>
-            }
+            <button (click)="search()" [disabled]="!selectedCanAct() || !u.ap || !!blockingHero()" [title]="t('searchHint')"><aoth-icon name="search" [size]="15"/>{{t('search')}}</button>
           </div>
         </div>
         <div class="carried" [attr.aria-label]="t('equipment')">
@@ -312,34 +306,6 @@
           <img [src]="'assets/illustrations/'+itemArt(cast.abilityId)+'.webp'" alt=""/>
           <div><small>{{t('heroic')}}</small><h2>{{abilityName(cast.abilityId)}}</h2></div>
         </div>
-      } @else if (phase()==='camp') {
-        <section class="camp-hand" data-testid="camp" [attr.aria-label]="t('phaseCamp')">
-          <header>
-            <strong>{{t('phaseCamp')}} · {{campaignStep()}}</strong>
-            <nav>
-              @for (p of campPending(); track p.id) {
-                <button [disabled]="!p.mine" [attr.aria-pressed]="p.id===u.id" (click)="browseHero(p.id)"
-                  [title]="p.mine ? name(unit(p.id)!) : t('waitingFor',{name:p.owner || t('anotherPlayer')})">
-                  {{name(unit(p.id)!)}}
-                </button>
-              }
-            </nav>
-          </header>
-          @if (campaign()?.pending?.includes(u.id)) {
-            <div class="camp-choices" [attr.data-testid]="'camp-'+u.id">
-              @for (c of upgradeChoices(u.id); track c.a.id) {
-                <button class="camp-choice" [disabled]="busy()" (click)="chooseUpgrade(u.id,c.a.id)"
-                  [attr.data-testid]="'upgrade-'+u.id+'-'+c.a.id" [title]="tc('ability.desc:'+c.a.id)">
-                  <img [src]="'assets/illustrations/'+itemArt(c.a.id)+'.webp'" alt=""/>
-                  <b>{{abilityName(c.a.id)}}</b><small>{{c.effect}}</small>
-                  @if (c.times) {<i>+{{c.times}}</i>}
-                </button>
-              }
-            </div>
-          } @else {
-            <p>{{t('campWait')}}</p>
-          }
-        </section>
       } @else if (panel()==='confirmEnd' || panel()==='confirmRound') {
         <div class="turn-slip" role="group">
           <strong>{{panel()==='confirmEnd' ? t('confirmEndActivation',{name:name(u),ap:u.ap}) : t('confirmRound')}}</strong>
@@ -414,7 +380,6 @@
         <button class="menu-btn" (click)="panel.set('options')">{{ t('options') }}</button>
         <button class="menu-btn" (click)="panel.set('howto')">{{ t('howToPlay') }}</button>
         @if (session.mode() === 'online' && session.isHost()) { <button class="menu-btn" (click)="returnLobby()">{{ t('returnLobby') }}</button> }
-        @if (session.lobby()?.campaignId; as cid) { <p class="dim campaign-code">{{ t('campaignCode') }}: <b data-testid="campaign-code">{{ cid }}</b> · {{ t('campaignCodeNote') }}</p> }
         <button class="menu-btn" (click)="leave()" data-testid="leave-game">{{ session.mode() === 'local' ? t('saveQuit') : t('abandon') }}</button>
       </div>
     }
@@ -425,11 +390,10 @@
     <div class="scrim dark"></div>
     <div class="panel results" [class.victory]="phase() === 'victory'" data-testid="results">
       <aoth-icon [name]="phase() === 'victory' ? 'crown' : 'skull'" [size]="40" />
-      @if (campaignStep(); as cs) { <p class="eyebrow">{{ cs }} · {{ tc('map:' + map.def.id) }}</p> }
-      <h1>{{ campaignDone() ? t('campaignComplete') : phase() === 'victory' ? t('victoryTitle') : t('defeat') }}</h1>
+      <h1>{{ phase() === 'victory' ? t('victoryTitle') : t('defeat') }}</h1>
       <p class="lead">
-        @if (phase() === 'victory') { {{ boss() ? tc('boss.defeated:' + boss()!.id) : '' }} @if (campaignDone()) { {{ t('campaignOver') }} } @else if (canAdvance()) { {{ t('levelUpNext') }} } }
-        @else { {{ t('darknessClaims') }} @if (campaignDefeat()) { {{ t('retryNote') }} } }
+        @if (phase() === 'victory') { {{ boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
+        @else { {{ t('darknessClaims') }} }
       </p>
       <p class="dim">{{ t('rounds') }}: {{ view()?.round }} · {{ t('enemiesSlain') }}: {{ view()?.enemiesKilled }}</p>
       <table class="res-table">
@@ -438,10 +402,8 @@
       </table>
       <div class="row-btns">
         @if (session.mode() === 'local' || session.isHost()) {
-          @if (canAdvance()) { <button class="btn primary" data-testid="next-dungeon" (click)="nextDungeon()">{{ t('nextDungeon') }}</button> }
-          @else if (campaignDefeat()) { <button class="btn primary" data-testid="retry-dungeon" (click)="retryDungeon()">{{ t('retryDungeon') }}</button> }
-          @else if (campaignBook.atTable()) { <button class="btn primary" data-testid="back-to-book" (click)="leave()">{{ t('backToBook') }}</button> }
-          @else { <button class="btn primary" data-testid="play-again" (click)="playAgain()">{{ campaignDone() ? t('newCampaign') : t('playAgain') }}</button> }
+          @if (campaignBook.atTable()) { <button class="btn primary" data-testid="back-to-book" (click)="leave()">{{ t('backToBook') }}</button> }
+          @else { <button class="btn primary" data-testid="play-again" (click)="playAgain()">{{ t('playAgain') }}</button> }
         }
         @if (session.mode() === 'online' && session.isHost()) { <button class="btn" data-testid="return-lobby" (click)="returnLobby()">{{ t('returnLobby') }}</button> }
         @if (session.mode() === 'online' && !session.isHost()) { <span class="dim">{{ t('waitingHost') }}</span> }

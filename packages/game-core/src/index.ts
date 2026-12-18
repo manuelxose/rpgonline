@@ -10,7 +10,6 @@ export * from './stats';
 export * from './engine';
 export * from './redact';
 export * from './bot';
-export * from './campaign';
 export * from './campaign-book';
 export * from './epic';
 export { ASHES_BOOK } from './content/ashes-book';

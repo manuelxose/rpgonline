@@ -1,5 +1,5 @@
 import type {
-  AttackBreakdown, CampaignState, Cell, CommandResult, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroStats, LogEntry, MapObject,
+  AttackBreakdown, Cell, CommandResult, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroProgress, HeroStats, LogEntry, MapObject,
   Phase, StatusEffect, StatusId, Target, Unit, FissureAttribute,
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
@@ -40,8 +40,8 @@ export interface NewGameOptions {
   seed: number;
   owners: Record<string, string>;
   mapId?: string;
-  /** Campaign games: heroes enter with the levels, upgrades and gear stored in `campaign.party`. */
-  campaign?: CampaignState;
+  /** Book missions and epic games: heroes enter with the class, cards and gear stored here. */
+  party?: Record<string, HeroProgress>;
   /** Heroes in the party; default all four. Monster groups are sized by this count (§15). */
   heroes?: readonly HeroId[];
   /** Campaign: omens the Hollow bought, shuffled into its deck (§16). */
@@ -69,7 +69,7 @@ export function createGame(opts: NewGameOptions): GameState {
     const sp = map.def.heroSpawns[i];
     const u = makeUnit(id, id, sp.x, sp.y);
     if (sp.z) u.z = sp.z;
-    const p = opts.campaign?.party[id];
+    const p = opts.party?.[id];
     if (p) {
       u.level = p.level;
       u.upgrades = [...p.upgrades];
@@ -81,17 +81,13 @@ export function createGame(opts: NewGameOptions): GameState {
     s.units[id] = u;
     s.stats[id] = { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 };
   });
-  if (opts.campaign) {
-    s.campaign = structuredClone(opts.campaign);
-    restoreClassGear(s);
-  }
+  if (opts.party) restoreClassGear(s);
   if (opts.act === 2) s.act = 2;
   if (opts.relics?.length) s.relics = [...opts.relics];
   populate(s, map);
   const ctx: Ctx = { s, map, events: [], debug: false };
   revealArea(ctx, map.def.startArea);
   pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
-  if (s.phase === 'camp') pushLog(ctx, 'campIntro', {}, 'system');
   s.revision = 1;
   return s;
 }
@@ -474,7 +470,6 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     debugCommand(ctx, playerId, cmd);
     return;
   }
-  if (cmd.type === 'upgrade') return chooseUpgrade(ctx, playerId, cmd.heroId, cmd.abilityId);
   if (cmd.type === 'endRound') {
     if (s.phase !== 'heroes') fail('notHeroPhase');
     const pending = heroes(s).filter((h) => !h.activated);
@@ -488,13 +483,9 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   const hero = s.units[cmd.heroId];
   if (!hero || hero.side !== 'hero') fail('unknownHero');
   if (s.owners[hero.id] !== playerId) fail('notYourHero');
-  // inventory management is free, does not activate the hero and also works in camp
-  if (cmd.type === 'equip' || cmd.type === 'unequip') {
-    if (s.phase !== 'heroes' && s.phase !== 'camp') fail('waitEnemyPhase');
-    return cmd.type === 'equip' ? equip(ctx, hero, cmd.itemId) : unequip(ctx, hero, cmd.slot);
-  }
-  if (s.phase === 'camp') fail('campFirst');
   if (s.phase !== 'heroes') fail('waitEnemyPhase');
+  // inventory management is free and does not activate the hero
+  if (cmd.type === 'equip' || cmd.type === 'unequip') return cmd.type === 'equip' ? equip(ctx, hero, cmd.itemId) : unequip(ctx, hero, cmd.slot);
 
   // a knocked-down hero's turn holds only Levantarse (§11)
   if (hero.downed && !['activate', 'stand', 'endActivation'].includes(cmd.type)) fail('heroDowned', { hero: U(hero) });
@@ -525,40 +516,8 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   afterHeroAction(ctx);
 }
 
-// ====================================================================== campaign camp
-
-/** Abilities a hero may perfect at a level-up: everything but the heroic one. */
-export function upgradeOptions(hero: Unit): AbilityDef[] {
-  const cards = abilitiesOf(hero).map((id) => ABILITIES[id]).filter((a) => !a.heroic);
-  const weapon = weaponCard(hero.equipment.weapon);
-  if (weapon) cards.push(weapon);
-  return cards;
-}
-
-function chooseUpgrade(ctx: Ctx, playerId: string, heroId: string, abilityId: string): void {
-  const { s } = ctx;
-  if (s.phase !== 'camp' || !s.campaign) fail('campOnly');
-  const hero = s.units[heroId];
-  if (!hero || hero.side !== 'hero') fail('unknownHero');
-  if (s.owners[heroId] !== playerId) fail('notYourHero');
-  if (!s.campaign!.pending.includes(heroId)) fail('alreadyUpgraded', { hero: U(hero!) });
-  if (!upgradeOptions(hero).some((a) => a.id === abilityId)) fail('cannotUpgrade');
-  hero.upgrades = [...(hero.upgrades ?? []), abilityId];
-  s.campaign!.pending = s.campaign!.pending.filter((h) => h !== heroId);
-  // recorded in the checkpoint at once, so a campaign resumed mid-camp keeps the choices already made
-  const entry = s.campaign!.party[heroId];
-  if (entry) s.campaign!.party[heroId] = { ...entry, upgrades: [...hero.upgrades] };
-  ctx.events.push({ type: 'upgrade', heroId, abilityId });
-  pushLog(ctx, 'upgraded', { hero: U(hero), ability: A(abilityId) }, 'loot');
-  if (s.campaign!.pending.length) return;
-  // the party as it now enters the dungeon is what a retry after defeat restores
-  s.campaign!.party = partyOf(s);
-  s.phase = 'heroes';
-  ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round });
-  pushLog(ctx, 'enterDungeon', { map: ref.map(ctx.map.def.id) }, 'system');
-}
-
-export function partyOf(s: GameState): CampaignState['party'] {
+/** The party as it leaves a dungeon: what the campaign book keeps for the next one. */
+export function partyOf(s: GameState): Record<string, HeroProgress> {
   return Object.fromEntries(heroes(s).map((h) => [h.id, {
     level: h.level ?? 1, upgrades: [...(h.upgrades ?? [])], equipment: { ...h.equipment }, inventory: [...h.inventory],
     ...(h.cls ? { cls: h.cls, skills: [...(h.skills ?? [])] } : {}),

@@ -2,8 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
 import type { LobbyState, UpdateMessage, WelcomeMessage } from '@aoth/game-core';
 import { createServer } from './main';
-import { CryptRoom } from './crypt-room';
-import { CampaignStore } from './store';
 
 process.env.AOTH_DEBUG = '1';
 const PORT = 2591;
@@ -11,7 +9,6 @@ let server: ReturnType<typeof createServer>;
 const url = `http://localhost:${PORT}`;
 
 beforeAll(async () => {
-  CryptRoom.store = new CampaignStore(':memory:');
   server = createServer();
   await server.listen(PORT, '127.0.0.1');
 });
@@ -183,73 +180,5 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     while (lob.status !== 'lobby') lob = await boxes[0].next<LobbyState>('lobby');
     expect(lob.status).toBe('lobby');
     await rooms[0].leave();
-  });
-  it('campaign mode: only the host picks it; victory → next dungeon → each owner chooses an upgrade in camp', async () => {
-    const { rooms, boxes } = await lobbyWith(2);
-    rooms[1].send('lobby', { action: 'mode', mode: 'campaign' });
-    await new Promise((r) => setTimeout(r, 100));
-    rooms[0].send('lobby', { action: 'mode', mode: 'campaign' });
-    let lob = await boxes[0].next<LobbyState>('lobby');
-    while (lob.mode !== 'campaign') lob = await boxes[0].next<LobbyState>('lobby');
-    expect(lob.mode).toBe('campaign');
-    const [start] = await startGame(rooms, boxes);
-    expect(start.snapshot.campaign?.index).toBe(0);
-    expect(start.snapshot.mapId).toBe('crypt_of_ashes');
-
-    rooms[0].send('lobby', { action: 'nextDungeon' });
-    let u = start;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      for (const b of boxes) b.drain('update');
-      cmd(rooms[0], { type: 'debug', op: 'autoplay' });
-      u = await boxes[0].next<UpdateMessage>('update', 15000);
-      if (u.snapshot.phase === 'victory') break;
-      rooms[0].send('lobby', { action: 'restart' }); // campaign defeat: retry the same dungeon
-      u = await boxes[0].next<UpdateMessage>('update');
-      expect(u.snapshot.mapId).toBe('crypt_of_ashes');
-    }
-    expect(u.snapshot.phase).toBe('victory');
-
-    rooms[1].send('lobby', { action: 'nextDungeon' });
-    expect((await boxes[1].next<{ text: string }>('notice')).text).toMatch(/anfitrión/);
-    for (const b of boxes) b.drain('update');
-    rooms[0].send('lobby', { action: 'nextDungeon' });
-    const [camp] = await Promise.all(boxes.map((b) => b.next<UpdateMessage>('update')));
-    expect(camp.snapshot.mapId).toBe('drowned_forges');
-    expect(camp.snapshot.phase).toBe('camp');
-    expect(camp.revision).toBeGreaterThan(u.revision);
-    expect(camp.snapshot.units.kael.level).toBe(2);
-
-    // kael and eldric belong to the host, sylra and maelis to the guest
-    cmd(rooms[1], { type: 'upgrade', heroId: 'kael', abilityId: 'sword_strike' });
-    expect((await boxes[1].next<{ error: string }>('rejected')).error).toMatch(/no te pertenece/);
-    cmd(rooms[0], { type: 'upgrade', heroId: 'kael', abilityId: 'sword_strike' });
-    cmd(rooms[0], { type: 'upgrade', heroId: 'eldric', abilityId: 'arcane_bolt' });
-    cmd(rooms[1], { type: 'upgrade', heroId: 'sylra', abilityId: 'precise_shot' });
-    cmd(rooms[1], { type: 'upgrade', heroId: 'maelis', abilityId: 'healing_light' });
-    let last = camp;
-    while (last.snapshot.phase === 'camp') last = await boxes[1].next<UpdateMessage>('update');
-    expect(last.snapshot.phase).toBe('heroes');
-    expect(last.snapshot.units.sylra.upgrades).toEqual(['precise_shot']);
-
-    // the checkpoint is on the server: a brand-new room resumes it with the campaign code
-    boxes[0].drain('lobby');
-    rooms[0].send('lobby', { action: 'ready', ready: true });
-    const campaignId = (await boxes[0].next<LobbyState>('lobby')).campaignId!;
-    expect(campaignId).toMatch(/^[A-Z2-9]{8}$/);
-    await Promise.all(rooms.map((r) => r.leave()));
-    const solo = await lobbyWith(1);
-    solo.rooms[0].send('lobby', { action: 'mode', mode: 'campaign' });
-    solo.rooms[0].send('lobby', { action: 'start', campaignId: 'NOPE' });
-    const nf = await solo.boxes[0].next<{ text: string; msg: { key: string } }>('notice');
-    expect(nf.text).toMatch(/No se encontró/);
-    expect(nf.msg.key).toBe('campaignNotFound');
-    solo.rooms[0].send('lobby', { action: 'start', campaignId: campaignId.toLowerCase() });
-    const resumed = await solo.boxes[0].next<UpdateMessage>('update');
-    expect(resumed.snapshot.mapId).toBe('drowned_forges');
-    expect(resumed.snapshot.phase).toBe('heroes');
-    expect(resumed.snapshot.units.kael.level).toBe(2);
-    expect(resumed.snapshot.units.sylra.upgrades).toEqual(['precise_shot']);
-    expect(resumed.snapshot.campaign?.history).toHaveLength(1);
-    await solo.rooms[0].leave();
   });
 });

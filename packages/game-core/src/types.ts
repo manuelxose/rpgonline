@@ -4,8 +4,7 @@ import type { Msg } from './i18n';
 
 /** 'npc': a mission figure on the heroes' side that no player moves, such as an escorted cart (MISIONES §5.3). */
 export type Side = 'hero' | 'enemy' | 'npc';
-/** 'camp' only exists in campaigns, between dungeons: heroes pick their level-up upgrade. */
-export type Phase = 'camp' | 'heroes' | 'enemies' | 'victory' | 'defeat';
+export type Phase = 'heroes' | 'enemies' | 'victory' | 'defeat';
 
 /** `z`: walkable surface of the cell, 0 (or absent) the ground, 1 the deck above it (a bridge, an upper floor). */
 export interface Cell { x: number; y: number; z?: number }
@@ -90,7 +89,8 @@ export interface Unit {
   skills?: string[];
 }
 
-/** What a hero carries from one campaign dungeon to the next. */
+/** What a hero brings into a dungeon from the campaign book or an epic setup. `level` and `upgrades` stay at 1 and none
+ *  since the old linear campaign was retired (REGLAMENTO §20.7). */
 export interface HeroProgress {
   level: number;
   upgrades: string[];
@@ -100,16 +100,6 @@ export interface HeroProgress {
   inventory: string[];
 }
 
-export interface CampaignState {
-  /** Position in CAMPAIGN_MAPS. */
-  index: number;
-  /** The party as it entered the current dungeon (a retry after defeat restores it). */
-  party: Record<string, HeroProgress>;
-  /** Heroes that still have to choose their upgrade in the camp phase. */
-  pending: string[];
-  /** Dungeons already cleared. */
-  history: { mapId: string; rounds: number }[];
-}
 
 export type ObjectKind =
   | 'door' | 'gate' | 'chest' | 'trapped_chest' | 'barrel' | 'shrine' | 'lever'
@@ -212,8 +202,6 @@ export interface GameState {
   log: LogEntry[];
   /** Last AI decision explanations (debug panel). */
   aiTrace: string[];
-  /** Present only in campaign games. */
-  campaign?: CampaignState;
   /** Quick games at an epic level (REGLAMENTO §21), so a restart keeps it. */
   epic?: 'advanced' | 'expert';
 }
@@ -236,7 +224,6 @@ export type GameCommand =
   | { type: 'search'; heroId: string }
   | { type: 'endActivation'; heroId: string }
   | { type: 'endRound' }
-  | { type: 'upgrade'; heroId: string; abilityId: string }
   // development-only commands (rejected unless debug is enabled)
   | { type: 'debug'; op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear' }
   /** Map design: drops a figure on any free walkable cell (z 1 = deck/roof top), wherever it is. */
@@ -295,7 +282,6 @@ export type GameEvent =
   | { type: 'omen'; omenId: string; targetId?: string }
   | { type: 'itemUsed'; heroId: string; itemId: string; targetId: string }
   | { type: 'equipment'; heroId: string }
-  | { type: 'upgrade'; heroId: string; abilityId: string }
   | { type: 'log'; entry: LogEntry }
   | { type: 'gameOver'; result: 'victory' | 'defeat' };
 

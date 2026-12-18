@@ -3,7 +3,7 @@ import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { t, tc } from '../core/i18n';
-import { CAMPAIGN_MAPS, MAPS, RAVEN_PASS_MAP, type EpicLevel } from '@aoth/game-core';
+import { CRYPT_MAP, FORGES_MAP, MAPS, RAVEN_PASS_MAP, SANCTUM_MAP, type EpicLevel } from '@aoth/game-core';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
 import { MenuSceneComponent } from './menu-scene';
@@ -28,7 +28,6 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         <button class="menu-btn primary" data-testid="new-game" (click)="newGame()">{{ t('newGame') }}<small>{{ t('newGameHint') }}</small></button>
         <button class="menu-btn" data-testid="pick-map" (click)="open('atlas')">{{ t('pickMap') }}</button>
         <button class="menu-btn" data-testid="campaign-book" (click)="go.emit('book')">{{ t('campaignBook') }}<small>{{ t('campaignBookHint') }}</small></button>
-        <button class="menu-btn" data-testid="new-campaign"  (click)="newGame(true)">{{ t('newCampaign') }}<small>{{ t('newCampaignHint') }}</small></button>
         <button class="menu-btn" data-testid="create-room" (click)="open('create')">{{ t('createRoom') }}<small>{{ t('createRoomHint') }}</small></button>
         <button class="menu-btn" data-testid="join-room" (click)="open('join')">{{ t('joinRoom') }}<small>{{ t('joinRoomHint') }}</small></button>
         <button class="menu-btn" data-testid="continue" [disabled]="!canContinue()" (click)="continueGame()">{{ t('continueGame') }}<small>{{ continueHint() }}</small></button>
@@ -48,7 +47,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         </header>
         <div class="chapter-choices">
           @for(id of maps; track id; let i = $index) {
-            <button type="button" class="chapter" [attr.data-testid]="'chapter-'+i" (click)="newGame(false,id,epic())">
+            <button type="button" class="chapter" [attr.data-testid]="'chapter-'+i" (click)="newGame(id,epic())">
               <img [src]="'art/chapter-'+i+'.webp'" alt=""/>
               <span class="chapter-caption"><b>{{ tc('map:'+id) }}</b><small>{{ tc('intro:'+id) }}</small></span>
             </button>
@@ -57,7 +56,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         @if (dev) {
           <!-- every other playable map (the book's dungeons, each section on its own), to review them without playing the book up to them -->
           <div class="dev-maps" data-testid="dev-maps"><span>En desarrollo</span>
-            @for (id of devMaps; track id) { <button type="button" class="btn" [attr.data-testid]="'dev-map-' + id" (click)="newGame(false,id,epic())">{{ tc('map:'+id) }}</button> }
+            @for (id of devMaps; track id) { <button type="button" class="btn" [attr.data-testid]="'dev-map-' + id" (click)="newGame(id,epic())">{{ tc('map:'+id) }}</button> }
           </div>
         }
         <div class="epic" role="radiogroup" [attr.aria-label]="t('epicLevel')"><span>{{ t('epicLevel') }}</span>
@@ -87,8 +86,8 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
 })
 export class MenuComponent {
   readonly session = inject(SessionService);
-  /** The campaign's three dungeons, then the outdoor scenarios. */
-  readonly maps = [...CAMPAIGN_MAPS, RAVEN_PASS_MAP.id];
+  /** The book's three first dungeons, then the outdoor scenarios. */
+  readonly maps = [CRYPT_MAP.id, FORGES_MAP.id, SANCTUM_MAP.id, RAVEN_PASS_MAP.id];
   readonly devMaps = Object.keys(MAPS).filter((id) => !this.maps.includes(id));
   readonly tc = tc;
   readonly settings = inject(SettingsService);
@@ -116,10 +115,10 @@ export class MenuComponent {
   readonly levels: EpicLevel[] = ['basic', 'advanced', 'expert'];
   readonly epic = signal<EpicLevel>('basic');
 
-  newGame(campaign = false, mapId?:string, epic: EpicLevel = 'basic') {
+  newGame(mapId?: string, epic: EpicLevel = 'basic') {
     this.audio.unlock();
     this.audio.play('click');
-    this.session.startLocal(campaign,undefined,mapId,epic);
+    this.session.startLocal(undefined, mapId, epic);
     this.go.emit('game');
   }
 

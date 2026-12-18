@@ -434,7 +434,7 @@ export class EditorComponent {
 
   play() {
     registerMap({ ...structuredClone(this.def()), id: DRAFT_MAP_ID });
-    this.session.startLocal(false, undefined, DRAFT_MAP_ID);
+    this.session.startLocal(undefined, DRAFT_MAP_ID);
     this.go()('game');
   }
 
