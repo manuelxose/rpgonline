@@ -4,7 +4,7 @@ import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { ITEMS } from './content/items';
 
-const LOOT_CHARS = 'CXS';
+const LOOT_CHARS = 'CXS$'; // chests, trapped chests, sarcophagi and whatever lies on a river bottom
 
 /**
  * Every rule a dungeon must meet for the engine, the AI and the board: used by the map tests and,
@@ -86,7 +86,7 @@ export function validateMapDef(def: MapDef): string[] {
   for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
   for (const [k, items] of Object.entries(def.loot)) {
     const [x, y] = k.split(',').map(Number) as [number, number];
-    if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre ni sarcófago.`);
+    if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre, sarcófago ni nada hundido.`);
     for (const it of items) if (!ITEMS[it]) out.push(`Botín en ${k}: objeto desconocido «${it}».`);
   }
   if (out.length) return out;

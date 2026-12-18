@@ -147,7 +147,9 @@ export type TerrainKind =
   /** Where a waterfall lands: churning water nobody wades, under a curtain nobody sees through (what lies behind the falls stays hidden). */
   | 'falls'
   /** Open air between floating islets: nothing stands there, nothing walks, sight crosses it (raven-islets.ts). */
-  | 'void';
+  | 'void'
+  /** A stone standing out of a river: walkable, but every jump onto one is an Instinct test, and a miss drops the jumper into the water. */
+  | 'stepstone';
 
 /** `los`: blocks line of sight. Obstacles (pillar, statue, rubble, brazier, sarcophagus, throne) block both (§14). */
 export interface TerrainInfo { kind: TerrainKind; walk: boolean; los: boolean }
@@ -189,6 +191,9 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   ' ': T('void', false, false),
   '/': T('ramp', true, false),
   'b': T('obstacle', false, false),
+  ':': T('stepstone', true, false),
+  /** Deep water hiding something on the bottom (a `sunken` object): Search from beside it to pull it out. */
+  '$': T('deep', false, false),
 };
 
 /** Height above a cell's own ground that blocks sight: solid masonry and thickets, obstacles, low cover; walkable ground has none. */
@@ -199,7 +204,7 @@ export const EYE_HEIGHT = 1.0, FIGURE_HEIGHT = 1.4;
 export const DECK_THICKNESS = 0.35;
 
 const CHAR_OBJECT: Record<string, ObjectKind> = {
-  D: 'door', G: 'gate', C: 'chest', X: 'trapped_chest', B: 'barrel', H: 'shrine', O: 'seal', L: 'lever', '^': 'trap', S: 'sarcophagus',
+  D: 'door', G: 'gate', C: 'chest', X: 'trapped_chest', B: 'barrel', H: 'shrine', O: 'seal', L: 'lever', '^': 'trap', S: 'sarcophagus', $: 'sunken',
 };
 
 export class GameMap {
@@ -315,6 +320,7 @@ function initialState(kind: ObjectKind): string {
     case 'seal': return 'inactive';
     case 'sarcophagus': return 'closed';
     case 'trap': return 'armed';
+    case 'sunken': return 'hidden';
     default: return 'present';
   }
 }
@@ -392,7 +398,7 @@ export function meleeReaches(map: GameMap, a: Spot, b: Spot): boolean {
 /** Known dangers the pathfinder avoids when it can: telegraphs, detected traps, pits and lava. */
 export function isHazard(state: GameState, x: number, y: number, map?: GameMap): boolean {
   const k = map?.inBounds(x, y) ? kindAt(state, map, x, y) : undefined;
-  if (k === 'pit' || k === 'lava') return true;
+  if (k === 'pit' || k === 'lava' || k === 'stepstone') return true; // stones only when there is no dry way round
   if (state.telegraphs.some((t) => t.cells.some((c) => c.x === x && c.y === y))) return true;
   const trap = objectAt(state, x, y, ['trap']);
   return !!trap && trap.detected === true && trap.state === 'armed';

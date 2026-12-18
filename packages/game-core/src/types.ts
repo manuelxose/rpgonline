@@ -117,7 +117,9 @@ export type ObjectKind =
   /** Undergrowth a mission grows during play, or a cave-in of II-1a: blocks movement and sight like rubble. */
   | 'bramble'
   /** A powder charge of II-1a: 'loose' on the floor until someone takes it, or a rune socket, 'empty' until one is 'set'. */
-  | 'charge';
+  | 'charge'
+  /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
+  | 'sunken';
 
 export interface MapObject {
   id: string;

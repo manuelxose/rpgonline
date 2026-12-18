@@ -85,7 +85,9 @@ export interface TerrainShape {
   standY(x: number, y: number, z?: number): number;
 }
 
-const SUNK: Record<string, number> = { water: -0.14, deep: -0.45, falls: -0.45 };
+const SUNK: Record<string, number> = { water: -0.14, deep: -0.45, falls: -0.45, stepstone: -0.45 };
+/** Top of a stepping stone above its river's surface: where a figure stands on it. */
+const STONE_TOP = 0.06;
 const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
 
 /** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
@@ -96,7 +98,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   const wet = waterEnds(map, riverSource(map)?.edge).spill;
   const groundName = (x: number, y: number) => {
     const k = map.terrainAt(x, y).kind;
-    if (k === 'water' || k === 'deep' || k === 'falls' || wet.has(y * W + x)) return 'bed';
+    if (k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || wet.has(y * W + x)) return 'bed';
     return map.def.ground ? GROUNDS[map.def.ground[y]![x]!] ?? 'grass' : 'stone';
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -147,7 +149,8 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   const standY = (x: number, y: number, z = 0) => {
     if (z) return map.surfaceY(x, y, 1);
     const p = profile(x, y);
-    return p ? (p.lo + p.hi) / 2 * LEVEL_HEIGHT : heightAt(x, y);
+    if (p) return (p.lo + p.hi) / 2 * LEVEL_HEIGHT;
+    return map.inBounds(x, y) && map.terrainAt(x, y).kind === 'stepstone' ? map.groundY(x, y) + STONE_TOP : heightAt(x, y);
   };
   return { heightAt, standY, profile, groundName };
 }
@@ -220,7 +223,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const rockCol = lin(ROCK), ashCol = lin(ASHLAR);
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
-  const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || spilled.has(y * W + x); };
+  const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
   const descent = descentRuns(map).cells;
   const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
 
@@ -514,6 +517,15 @@ function bushGeometry(seed: number): THREE.BufferGeometry {
   parts.forEach((p) => p.dispose());
   return g;
 }
+/** A stepping stone: a boulder about a cell wide, sheared flat where a figure stands (at scale 1.15 the top is STONE_TOP over the water). */
+function stoneGeometry(): THREE.BufferGeometry {
+  const g = boulderGeometry(12), p = g.getAttribute('position') as THREE.BufferAttribute;
+  const top = (0.45 + 0.03 + STONE_TOP) / 1.15; // from the sunk bed (SUNK.stepstone, planted 0.03 low) up to the stone's top
+  for (let k = 0; k < p.count; k++) p.setY(k, Math.min(p.getY(k), top));
+  g.computeVertexNormals();
+  return g;
+}
+
 export function boulderGeometry(seed: number): THREE.BufferGeometry {
   const g = new THREE.DodecahedronGeometry(0.45, 1);
   const p = g.getAttribute('position') as THREE.BufferAttribute;
@@ -576,6 +588,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     broadleaf: { geo: broadleafGeometry(2), list: [], tall: true },
     bush: { geo: bushGeometry(3), list: [], tall: false },
     boulder: { geo: boulderGeometry(4), list: [], tall: false },
+    stone: { geo: stoneGeometry(), list: [], tall: false },
     tent: { geo: tentGeometry(), list: [], tall: false },
     cart: { geo: cartGeometry(), list: [], tall: false },
   };
@@ -588,6 +601,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
     if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
     else if (k === 'thicket') { put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3); put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5); if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4); }
+    else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
     else if (k === 'obstacle') put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
   }

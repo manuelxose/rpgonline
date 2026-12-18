@@ -1094,13 +1094,15 @@ export function moveBudgetOf(hero: Unit, s: GameState): number {
 export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'teleport' | 'leap'): void {
   const { s } = ctx;
   let stopAt = path.length - 1;
-  let trap: MapObject | undefined;
+  let trap: MapObject | undefined, fell = false;
   for (let i = 1; i < path.length; i++) {
     if (path[i].z) continue; // traps and pits lie on the ground, not on a deck over it
     const t = u.side === 'hero' ? objectAt(s, path[i].x, path[i].y, ['trap']) : undefined;
     if (t && t.state === 'armed' && (mode === 'walk' || i === path.length - 1)) { stopAt = i; trap = t; break; }
     // falling into a pit ends the movement (§14); a large monster walks over it (§15)
     if (!u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'pit') { stopAt = i; break; }
+    // every jump onto a stepping stone is an Instinct test; a miss ends the move in the river
+    if (mode === 'walk' && !u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'stepstone' && !attributeTest(ctx, u, 'instinct')) { stopAt = i; fell = true; break; }
   }
   const final = path.slice(0, stopAt + 1);
   const last = final[final.length - 1];
@@ -1122,6 +1124,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
     pickupLoot(ctx, u);
   }
   enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
+  if (fell && !u.dead && !u.downed) fallIntoRiver(ctx, u, final.length >= 2 ? final[final.length - 2] : last);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
   if (unitDef(u).trail) {
     const body = cellsOf(u);
@@ -1241,6 +1244,26 @@ function closeFissure(ctx: Ctx, hero: Unit, o: MapObject, choice?: FissureAttrib
   pushLog(ctx, 'fissureCloses', { hero: U(hero), n: closed, total: ctx.map.def.mission?.fissures?.length ?? closed }, 'system');
   setObjective(ctx, 'fissures', closed);
   if (Object.values(s.objects).every((x) => x.kind !== 'fissure' || x.state === 'idle')) heroesWin(ctx);
+}
+
+/** A missed jump onto a stepping stone: the river carries the figure to the nearest free shallows (or back where it jumped
+ *  from), hurts 1, puts out Burning and ends its movement. */
+function fallIntoRiver(ctx: Ctx, u: Unit, from: Cell): void {
+  const { s, map } = ctx;
+  const free = (x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).kind === 'water' && isWalkable(s, map, x, y) && !unitAt(s, x, y);
+  let to: Cell = from;
+  search: for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !free(u.x + dx, u.y + dy)) continue;
+    to = { x: u.x + dx, y: u.y + dy };
+    break search;
+  }
+  ctx.events.push({ type: 'moved', unitId: u.id, path: [{ x: u.x, y: u.y }, to], mode: 'leap' });
+  u.x = to.x; u.y = to.y; delete u.z;
+  pushLog(ctx, 'stoneFall', { unit: U(u) }, 'danger');
+  removeStatus(ctx, u, 'burning');
+  if (u.side === 'hero') u.move = 0;
+  dealDamage(ctx, u, 1, 'river', true);
+  if (isBoss(u) && u.dead) bossDefeated(ctx, u);
 }
 
 /** Entering cells (§14): water puts out Burning, lava burns 1, a pit hurts 2. */
@@ -1628,7 +1651,18 @@ function doSearch(ctx: Ctx, hero: Unit): void {
       if (o.kind === 'trapped_chest') o.detected = true;
     }
   }
-  pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
+  // and the water at hand: whatever lies on the bottom next to the hero is fished out
+  let fished = 0;
+  for (const o of Object.values(ctx.s.objects)) {
+    if (o.kind !== 'sunken' || o.state !== 'hidden' || chebyshev(hero, o) > 1) continue;
+    o.state = 'taken';
+    fished++;
+    ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
+    pushLog(ctx, 'searchSunken', { hero: U(hero) }, 'loot');
+    giveLoot(ctx, hero, o.loot ?? [], o.id);
+    o.loot = [];
+  }
+  if (found || !fished) pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
 }
 
 export function canApplyItem(hero: Unit, itemId: string, target: Unit): boolean {

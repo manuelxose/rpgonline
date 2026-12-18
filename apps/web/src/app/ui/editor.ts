@@ -22,7 +22,7 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
   { ch: 'C', label: 'Cofre', color: '#c8962a' }, { ch: 'X', label: 'Cofre trampa', color: '#c86a2a' }, { ch: 'S', label: 'Sarcófago', color: '#8a8078' },
   { ch: 'B', label: 'Barril', color: '#7a4a2a' }, { ch: 'H', label: 'Santuario', color: '#3aa070' }, { ch: '^', label: 'Trampa oculta', color: '#8a3a3a' },
   { ch: 'Y', label: 'Árbol', color: '#2f5a2a' }, { ch: '&', label: 'Espesura', color: '#1f3a1c' }, { ch: 'o', label: 'Roca', color: '#6a6660' },
-  { ch: 'w', label: 'Agua honda', color: '#1d3f5c' }, { ch: '|', label: 'Cascada (donde cae)', color: '#cfe3ea' }, { ch: '/', label: 'Rampa', color: '#9a8a62' }, { ch: 'b', label: 'Obstáculo bajo', color: '#6a5030' },
+  { ch: 'w', label: 'Agua honda', color: '#1d3f5c' }, { ch: ':', label: 'Piedra de paso (salto con Instinto)', color: '#7d8488' }, { ch: '$', label: 'Agua honda con algo hundido', color: '#2b5470' }, { ch: '|', label: 'Cascada (donde cae)', color: '#cfe3ea' }, { ch: '/', label: 'Rampa', color: '#9a8a62' }, { ch: 'b', label: 'Obstáculo bajo', color: '#6a5030' },
   { ch: '_', label: 'Foso', color: '#151012' }, { ch: '%', label: 'Lava', color: '#c0401a' }, { ch: 'Z', label: 'Salida', color: '#3a8aa0' },
   { ch: '>', label: 'Bajada (cripta / nivel inferior)', color: '#3b3346' }, { ch: ' ', label: 'Vacío (aire entre isletas)', color: '#0c0d12' },
 ];
