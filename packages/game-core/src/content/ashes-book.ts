@@ -58,13 +58,13 @@ export const ASHES_BOOK: CampaignBook = {
 
     { id: 'ii1a', kind: 'mission', act: 2, name: 'Las Minas del Lingote', region: 'calderas', x: 0.235, y: 0.125, art: 'mines', mapId: 'ingot_galleries', requires: branch('i1', 'heroes'), scene: 'mines', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } } },
     { id: 'ii1b', kind: 'mission', act: 2, name: 'La Fundición Desatada', region: 'calderas', x: 0.725, y: 0.15, art: 'foundry', requires: branch('i1', 'hollow'), mapId: 'casting_channel', scene: 'foundry', reward: { heroes: { relic: 'pocket_anvil' }, hollow: { relic: 'slag_heart' } } },
-    { id: 'ii2a', kind: 'mission', act: 2, name: 'El Scriptorium Sumergido', region: 'marjal', x: 0.917, y: 0.255, art: 'scriptorium', requires: branch('i2', 'heroes'), scene: 'scriptorium', reward: { heroes: { relic: 'veiled_mirror' }, hollow: { relic: 'seradyn_veil' } } },
-    { id: 'ii2b', kind: 'mission', act: 2, name: 'La Procesión de los Huecos', region: 'marjal', x: 0.82, y: 0.695, art: 'procession', requires: branch('i2', 'hollow'), scene: 'procession', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } } },
-    { id: 'ii3a', kind: 'mission', act: 2, name: 'La Torre del Vigía', region: 'bosque', x: 0.118, y: 0.19, art: 'watchtower', requires: branch('i3', 'heroes'), scene: 'watchtower', reward: { heroes: { relic: 'watcher_eye' }, hollow: { relic: 'ash_quill' } } },
-    { id: 'ii3b', kind: 'mission', act: 2, name: 'El Puente de Raíces', region: 'bosque', x: 0.165, y: 0.695, art: 'rootbridge', requires: branch('i3', 'hollow'), scene: 'rootbridge', reward: { heroes: { relic: 'white_ash_seed' }, hollow: { relic: 'morvane_sickle' } } },
+    { id: 'ii2a', kind: 'mission', act: 2, name: 'El Scriptorium Sumergido', region: 'marjal', x: 0.917, y: 0.255, art: 'scriptorium', mapId: 'drowned_archives', requires: branch('i2', 'heroes'), scene: 'scriptorium', reward: { heroes: { relic: 'veiled_mirror' }, hollow: { relic: 'seradyn_veil' } } },
+    { id: 'ii2b', kind: 'mission', act: 2, name: 'La Procesión de los Huecos', region: 'marjal', x: 0.82, y: 0.695, art: 'procession', mapId: 'procession_causeway', requires: branch('i2', 'hollow'), scene: 'procession', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } } },
+    { id: 'ii3a', kind: 'mission', act: 2, name: 'La Torre del Vigía', mapId: 'outer_stair', region: 'bosque', x: 0.118, y: 0.19, art: 'watchtower', requires: branch('i3', 'heroes'), scene: 'watchtower', reward: { heroes: { relic: 'watcher_eye' }, hollow: { relic: 'ash_quill' } } },
+    { id: 'ii3b', kind: 'mission', act: 2, name: 'El Puente de Raíces', mapId: 'root_gully', region: 'bosque', x: 0.165, y: 0.695, art: 'rootbridge', requires: branch('i3', 'hollow'), scene: 'rootbridge', reward: { heroes: { relic: 'white_ash_seed' }, hollow: { relic: 'morvane_sickle' } } },
 
-    { id: 'finA', kind: 'mission', act: 3, name: 'El Último Fuego', region: 'brasal', x: 0.65, y: 0.75, art: 'lastfire', requires: finale('heroes'), finale: true, scene: 'lastfire' },
-    { id: 'finB', kind: 'mission', act: 3, name: 'El Trono Vacío', region: 'brasal', x: 0.458, y: 0.4, art: 'throne', requires: finale('hollow'), finale: true, scene: 'throne' },
+    { id: 'finA', kind: 'mission', act: 3, name: 'El Último Fuego', region: 'brasal', x: 0.65, y: 0.75, art: 'lastfire', requires: finale('heroes'), finale: true, scene: 'lastfire', mapId: 'last_descent' },
+    { id: 'finB', kind: 'mission', act: 3, name: 'El Trono Vacío', region: 'brasal', x: 0.458, y: 0.4, art: 'throne', requires: finale('hollow'), finale: true, scene: 'throne', mapId: 'ashen_city' },
 
     { id: 'village', kind: 'landmark', name: 'Vallegrís', region: 'bosque', x: 0.295, y: 0.585, art: 'village', scene: 'village' },
     { id: 'lions', kind: 'landmark', name: 'El Paso de los Leones', region: 'calderas', x: 0.572, y: 0.3, art: 'inc-path', scene: 'lions' },

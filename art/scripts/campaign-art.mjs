@@ -9,10 +9,11 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../campaign/', import.meta.url));
+// ART_SET=outdoor paints art/outdoor/prompts.json instead (the outdoor backdrops), same tool and layout
+const root = fileURLToPath(new URL(`../${process.env.ART_SET ?? 'campaign'}/`, import.meta.url));
 const source = join(root, 'source');
 mkdirSync(source, { recursive: true });
-const { style, images } = JSON.parse(readFileSync(join(root, 'prompts.json'), 'utf8'));
+const { style = '', images } = JSON.parse(readFileSync(join(root, 'prompts.json'), 'utf8'));
 const asked = process.argv.slice(2);
 for (const id of asked) if (!images[id]) throw new Error(`Sin prompt: ${id}`);
 const queue = asked.length ? asked : Object.keys(images).filter((id) => !existsSync(join(source, `${id}.png`)));

@@ -1,7 +1,7 @@
 /**
  * Everything around an outdoor playfield (Hito 06): the valley that continues past the board's edge, its forest,
  * the river leaving the map, distant mountains, the sky, height fog, falling leaves and fireflies, and the colour grade.
- * Configured by MapDef.outdoor; every effect can be turned down without touching the tactical board.
+ * Configured by MapDef.environment; every effect can be turned down without touching the tactical board.
  */
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';

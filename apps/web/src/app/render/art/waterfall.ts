@@ -203,7 +203,7 @@ function spireGeometry(seed: number) {
 export function buildWaterfalls(map: GameMap, quality: Quality) {
   const W = map.width, H = map.height, group = new THREE.Group();
   group.name = 'waterfalls';
-  const env = map.def.outdoor;
+  const env = map.def.environment;
   const light = env ? THREE.MathUtils.clamp(0.35 + (env.sun.intensity / 3.2) * 0.45 + env.ambient.intensity * 0.25, 0.3, 1.15) : 0.8;
   const mats: THREE.ShaderMaterial[] = [], disposables: { dispose(): void }[] = [];
   const segs: THREE.Vector4[] = [], dirs: THREE.Vector2[] = [], drops: number[] = [];

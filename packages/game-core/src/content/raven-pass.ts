@@ -201,7 +201,7 @@ export const RAVEN_PASS_MAP: MapDef = {
     { id: 'seals', text: 'Enciende las dos almenaras del paso', total: 2 },
     { id: 'boss', text: 'Derrota a Morvane en el Fortín del Cuervo', total: 1 },
   ],
-  outdoor: {
+  environment: {
     preset: 'forest',
     timeOfDay: 17.5,
     sun: { azimuth: 235, elevation: 32, intensity: 3.2, color: '#ffd3a0' },

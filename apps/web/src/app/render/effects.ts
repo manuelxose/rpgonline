@@ -33,8 +33,10 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   slag_fist: ['wave', 0xff6a1a, .7, 2],
   chain_hook: ['cut', 0x9a9690, .6, 2],
   drowned_drag: ['wave', 0x2f4a52, .6, 2], // black water of the Mines
+  echo_lance: ['ray', 0xa685e5, .15, 3], // Seradyn's Echo, a thinner void lance
   crow_talons: ['shards', 0xff6a28, .5, 4],
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
+  maw_bite: ['wave', 0x5a2a6a, .9, 2], // the Maw of the Hollow (FIN-A, FIN-B)
   morvane_sap: ['coil', 0x9fd06a, .5, 3],
   enchanted_shot: ['ray', 0x8befc6, .11, 3],
   sword_strike: ['cut', 0xffe6ac, .72, 1],

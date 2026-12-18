@@ -71,6 +71,12 @@ export interface Unit {
   act?: 2;
   /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
   tail?: Cell;
+  /** The mirror that holds the true Seradyn (MISIONES II-2a); secret to the players. */
+  trueMirror?: boolean;
+  /** Grown into the ground (Morvane in the heart of sap, II-3b): never moves. */
+  rooted?: boolean;
+  /** A freed prisoner (MISIONES II-2b) follows this hero. */
+  follows?: string;
   /** Speed lent by an omen for this activation only. */
   surge?: number;
   facing: number; // radians around Y, presentation hint only
@@ -116,6 +122,10 @@ export type ObjectKind =
   | 'bramble'
   /** A powder charge of II-1a: 'loose' on the floor until someone takes it, or a rune socket, 'empty' until one is 'set'. */
   | 'charge'
+  /** The chains of a prisoner of II-2b: 'locked' until a hero breaks them. */
+  | 'shackle'
+  /** A skin of lamp oil of II-3a, 'loose' until taken, and the great lantern it is poured into. */
+  | 'oil' | 'lantern'
   /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
   | 'sunken';
 

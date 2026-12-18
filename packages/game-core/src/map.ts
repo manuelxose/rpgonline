@@ -11,6 +11,11 @@ import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
 import { withRavenIslets } from './content/raven-islets';
 import { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
+import { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/scriptorium';
+import { PROCESSION_CAUSEWAY_MAP, PROCESSION_PITS_MAP } from './content/procession';
+import { WATCHTOWER_LANTERN_MAP, WATCHTOWER_STAIR_MAP } from './content/watchtower';
+import { ROOTBRIDGE_GULLY_MAP, ROOTBRIDGE_HEART_MAP } from './content/rootbridge';
+import { LASTFIRE_ALTAR_MAP, LASTFIRE_DESCENT_MAP, THRONE_CITY_MAP, THRONE_HALL_MAP } from './content/finales';
 
 export interface MapDef {
   id: string;
@@ -32,7 +37,8 @@ export interface MapDef {
   bossArea: string;
   /** First chronicle line. */
   intro: string;
-  environment?: UndergroundEnvironment;
+  /** Underground HD-2D backdrop, contour and atmosphere (environment.ts). Presentation only; absent = plain dungeon. */
+  underground?: UndergroundEnvironment;
   /** Presentation only: which areas get the water surface, mist, magic motes and big rune circles. */
   features?: { water?: string; mist?: string; motes?: string; runeCircles?: { x: number; y: number; area: string }[] };
   /** Mission rules beyond explore → seals → boss (MISIONES §6). */
@@ -45,7 +51,7 @@ export interface MapDef {
   /** Ground material under every cell in the shape of `rows` (GROUNDS); absent = the dungeon's flagstones. Presentation only. */
   ground?: string[];
   /** Outdoor maps: sun, sky, fog and the landscape beyond the grid. Presentation only; absent = dungeon mood by id. */
-  outdoor?: EnvironmentDef;
+  environment?: EnvironmentDef;
 }
 
 /** Ground paint characters for `MapDef.ground`. */
@@ -94,7 +100,16 @@ export const ELEVATION_RULES = {
 };
 
 /** What a section hands to the next one, by who won it (MISIONES §6, «Arrastre»). */
-export interface Carry { items?: string[]; fatigue?: number }
+export interface Carry {
+  items?: string[];
+  fatigue?: number;
+  /** Every hero loses the first turn of the next section: the Hollow acts first (MISIONES II-3a). */
+  lostTurn?: boolean;
+  /** The next section's heralds start at half their health (MISIONES FIN-A). */
+  halfHerald?: boolean;
+  /** One of this item for each prisoner taken out, round the party (MISIONES FIN-B). */
+  perRescued?: string;
+}
 
 export interface MissionDef {
   /** Hero-side figure escorted along the `=` path; it reaches an exit `Z` to win, and losing it loses. (x, y) is its front cell, the rear one sits west. */
@@ -129,6 +144,55 @@ export interface MissionDef {
    *  countdown of `rounds` starts, and when it ends every hero must be in the `safe` rectangle. If the section before was
    *  lost the charges start at `far` instead. */
   charges?: { loose: { x: number; y: number }[]; far: { x: number; y: number }[]; sockets: { x: number; y: number }[]; rounds: number; safe: { x0: number; y0: number; x1: number; y1: number } };
+  /** The Tomes of the Echo (MISIONES II-2a): each of these chests holds one; finding all wins. Searching from water still
+   *  flooded costs 1 fatigue. Each tome found breaks one false mirror of the next section. */
+  tomes?: { chests: { x: number; y: number }[] };
+  /** Sluices (MISIONES II-2a): any lever drains the water or floods it again; a drained wing floods back at the end of a
+   *  Hollow turn unless a crimson die shows ♥. */
+  sluice?: boolean;
+  /** Mirrors (MISIONES II-2a): figures of `defId`, one drawn at random holding the true `herald`, who takes no damage while it stands. */
+  mirrors?: { defId: string; herald: string };
+  /** The Palanquin (MISIONES II-2b): at the end of each Hollow turn it rolls `steps` cells along the `=` road towards the
+   *  exit while a monster stands next to it; leaving through the exit wins for the Hollow and Shields the next herald 4.
+   *  Its `bearer` monsters fight only from beside it. */
+  palanquin?: { defId: string; steps: number; bearer: string };
+  /** Prisoners (MISIONES II-2b): figures of `defId` chained at `cells`; a hero next to one breaks the chains with a Strength
+   *  test and is followed from then on. `needed` taken out through an exit win; as many dead lose. */
+  prisoners?: { defId: string; cells: { x: number; y: number }[]; needed: number };
+  /** The outer stair (MISIONES II-3a): at the start of each round a hero beside a pit tests Instinct or is blown into it. */
+  wind?: boolean;
+  /** Every standing hero on an exit `Z` wins the section. */
+  summit?: boolean;
+  /** A hero-side figure of `defId` standing at (x, y); if it falls, the Hollow wins (MISIONES II-3a, Ennis). */
+  ward?: { defId: string; x: number; y: number };
+  /** The mission clock counts down to dawn: running it out wins for the heroes instead of the Hollow. */
+  survive?: boolean;
+  /** Skins of lamp oil lying at these cells (MISIONES II-3a); taking one is an action, and pouring it into the lantern at
+   *  `lantern`, next to the ward, brings the dawn one round closer. */
+  oil?: { cells: { x: number; y: number }[]; lantern: { x: number; y: number } };
+  /** Start of each Hollow turn: one monster at every reinforcement point but one (which one rotates), cycling through these kinds within group size. */
+  waves?: string[];
+  /** The root bridge (MISIONES II-3b): at the end of each Hollow turn, while the `grower` stands, a root of `defId` grows on
+   *  the easternmost free bridge cell `=`; a bridge shut end to end wins for the Hollow. The grower neither moves nor fights,
+   *  and each root left standing gives the next section's herald `hpBonus` health. Every standing hero past the bridge wins. */
+  roots?: { defId: string; grower: string; hpBonus: number };
+  /** The heart of sap (MISIONES II-3b): the `herald`, a fixed 2×2 block, takes no harm while a heart of `defId` lives; at the
+   *  start of each Hollow turn one fallen heart with a monster beside it comes back with `regrow` health. */
+  hearts?: { defId: string; herald: string; regrow: number };
+  /** The last descent (MISIONES FIN-A): a seal takes a Will test to light, and every standing hero inside area `descent`
+   *  wins. A felled herald flees. */
+  descent?: string;
+  /** This herald only comes if the Hollow holds the First Ember (MISIONES FIN-A: Ilvar, its old custodian). */
+  custodian?: string;
+  /** The Ember's altar (MISIONES FIN-A): its carrier stepping on a rune `R` lays it there; a hero on the runes at the end of
+   *  `rounds` rounds in a row seals it again and wins. A hero holding the First Ember comes in carrying it. */
+  altar?: { rounds: number };
+  /** The Maw of the Hollow (MISIONES FIN-A, FIN-B): at the start of its activation every hero within 3 takes 1 fatigue
+   *  (*Vaciar*); it heals 2 while a `throne` stands and is Shielded 3, renewed each round, while its `guard` lives. Only
+   *  its fall wins: any other herald just falls. */
+  maw?: { defId: string; throne?: string; guard?: string };
+  /** Burning Brasal (MISIONES FIN-B): at the end of each Hollow turn one floor cell beside lava catches fire. */
+  fire?: boolean;
   /** The mission goes on in another map once this one is decided. */
   next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
@@ -319,9 +383,9 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [RELLEGAR.id]: RELLEGAR, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP) };
+export const MAPS: Record<string, MapDef> = { [RELLEGAR.id]: RELLEGAR, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
-  MAPS[preset].environment = { preset, ...settings };
+  MAPS[preset].underground = { preset, ...settings };
 }
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
@@ -353,7 +417,7 @@ export function objectBlocksMove(o: MapObject): boolean {
   switch (o.kind) {
     case 'door': case 'gate': return o.state !== 'open';
     case 'barrel': return o.state !== 'broken';
-    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': return true;
+    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': case 'lantern': return true;
     default: return false;
   }
 }

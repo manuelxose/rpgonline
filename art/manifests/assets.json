@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 58607068,
+  "totalBytes": 58205167,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -5589,38 +5589,6 @@
       "license": "Propia del proyecto. Sin licencia pública declarada.",
       "bytes": 1407,
       "sha256": "8e18f41a7be2971d2c87e8680c20f9adfdd2a1044490af8654eaec70484130f1",
-      "dimensions": null,
-      "triangles": null,
-      "textureResolution": null,
-      "clips": {}
-    },
-    {
-      "id": "assets/narration/ashes/es/prologue.owner.v5",
-      "category": "narration",
-      "version": "M03-N",
-      "source": "art/narration/profiles.json",
-      "runtime": "assets/narration/ashes/es/prologue.owner.v5.ogg",
-      "method": "art/scripts/narration_build.py / FFmpeg",
-      "provenance": "Ashes of the Hollow",
-      "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 231539,
-      "sha256": "d3675d63369682887eb780be1e489a738e5376ad8c862d86126286d03cf13028",
-      "dimensions": null,
-      "triangles": null,
-      "textureResolution": null,
-      "clips": {}
-    },
-    {
-      "id": "assets/narration/ashes/es/prologue_bells.owner.v5",
-      "category": "narration",
-      "version": "M03-N",
-      "source": "art/narration/profiles.json",
-      "runtime": "assets/narration/ashes/es/prologue_bells.owner.v5.ogg",
-      "method": "art/scripts/narration_build.py / FFmpeg",
-      "provenance": "Ashes of the Hollow",
-      "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 170362,
-      "sha256": "1247b6aa9260305462a0005e7ae47978000efe71d5f4d1f0ebe161b28de4ecfb",
       "dimensions": null,
       "triangles": null,
       "textureResolution": null,

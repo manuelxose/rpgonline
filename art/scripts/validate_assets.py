@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 import struct
 import subprocess
 import tempfile
@@ -174,7 +175,8 @@ def inspect(path):
         cues = json.loads((path.parent / 'manifest.json').read_text('utf-8'))['cues'].values()
         if path.name == 'manifest.json':
             for c in cues:
-                require((path.parent / c['src']).is_file(), 'Missing recording ' + c['src'])
+                # the owner's cloned voice is generated locally and never committed (docs/NARRACION.md); the game falls back to text
+                require((path.parent / c['src']).is_file() or c.get('profile') == 'owner', 'Missing recording ' + c['src'])
                 require(c['status'] in ('temporary', 'final') and len(c['beats']) > 0, 'Invalid cue ' + c['id'])
         else:
             require(path.suffix == '.ogg' and raw[:4] == b'OggS', 'Invalid recording')
@@ -277,7 +279,8 @@ def manifest():
     assets = []
     hashes = {}
     ids = set()
-    for path in sorted(p for p in PUBLIC.rglob('*') if p.is_file()):
+    # the owner's voice takes exist only on the machines that generated them (git-ignored): the inventory leaves them out
+    for path in sorted(p for p in PUBLIC.rglob('*') if p.is_file() and not re.search(r'\.owner\.v\d+\.ogg$', p.name)):
         try:
             asset = inspect(path)
             require(asset['id'] not in ids, 'Duplicate ID')

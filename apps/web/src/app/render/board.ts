@@ -9,6 +9,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
+import { gpuModule, rendererKind } from './renderer-kind';
 import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
@@ -76,6 +78,22 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // Las Minas del Lingote (MISIONES, paleta Forjas y Minas): soot #3a2f28, red-hot metal #c8782a, black water #2f4a52; warm and low (stand-in until its own kit)
   ingot_galleries: { void: 0x090807, sky: 0x8aa6a8, ground: 0x3a2f28, hemi: 1.1, moon: 0x7fa2aa, moonI: 1.35, warm: 0xff8a36, warmI: 1.1, amb: .5, floor: 0x7a6e62, mist: 0xa8a49a },
   mother_vein: { void: 0x080909, sky: 0x6f9aa0, ground: 0x3a2f28, hemi: 1.1, moon: 0x6aa0aa, moonI: 1.45, warm: 0xff8a36, warmI: 1.05, amb: .52, floor: 0x76706a, mist: 0x98aaa8 },
+  // El Scriptorium Sumergido (paleta Santuario y Scriptorium): washed stone #2b2a33, void #7a5ac8, moss #3f6b55; violet moon and candles (stand-in until its own kit)
+  drowned_archives: { void: 0x08090b, sky: 0x8e9cb0, ground: 0x2b2a33, hemi: 1.15, moon: 0xa996e0, moonI: 1.55, warm: 0xffb066, warmI: .7, amb: .5, floor: 0x8a9088, mist: 0x9fb0a8 },
+  echo_chamber: { void: 0x0a0812, sky: 0xa996e0, ground: 0x2b2a33, hemi: 1.15, moon: 0xc8b8f0, moonI: 1.7, warm: 0xa685e5, warmI: .75, amb: .5, floor: 0x9a98a4, mist: 0xb2aed0 },
+  // La Procesión de los Huecos (paleta Calzada y Fosa): slate #24202a, void #7a5ac8, worn gold #c9a45c; procession torches
+  procession_causeway: { void: 0x09080c, sky: 0x8a80a8, ground: 0x24202a, hemi: 1.1, moon: 0xa996e0, moonI: 1.4, warm: 0xffa04a, warmI: 1.0, amb: .5, floor: 0x8c8690, mist: 0x9a94a8 },
+  vow_pits: { void: 0x08070b, sky: 0x9a88c8, ground: 0x24202a, hemi: 1.1, moon: 0xb8a6ea, moonI: 1.5, warm: 0xc9a45c, warmI: .9, amb: .5, floor: 0x86808e, mist: 0xa69ec0 },
+  // La Torre del Vigía (stand-in palette until its own kit): cold ridge night, wind-grey stone, the lantern's warm gold
+  outer_stair: { void: 0x07090c, sky: 0x7d8ea8, ground: 0x2a2c30, hemi: 1.15, moon: 0xb8c8e6, moonI: 1.6, warm: 0xffb45a, warmI: .8, amb: .5, floor: 0x8a8c90, mist: 0x9aa6b4 },
+  great_lantern: { void: 0x0a0908, sky: 0x8a8aa0, ground: 0x2e2a26, hemi: 1.1, moon: 0xaab8d8, moonI: 1.3, warm: 0xffc070, warmI: 1.3, amb: .52, floor: 0x8e8880, mist: 0xa6a09a },
+  // El Puente de Raíces (stand-in palette until its own kit): grey ash forest, sap green, Morvane's harvest gold
+  root_gully: { void: 0x07080a, sky: 0x8a9a88, ground: 0x2a2a26, hemi: 1.1, moon: 0xb0c4b0, moonI: 1.5, warm: 0xd8b060, warmI: .7, amb: .5, floor: 0x8a8a80, mist: 0x9aa89a },
+  last_descent: { void: 0x060504, sky: 0x8a7a68, ground: 0x2a2420, hemi: 1.0, moon: 0xb0a090, moonI: 1.3, warm: 0xe0904a, warmI: 1.0, amb: .48, floor: 0x86786a, mist: 0x8a7c6c },
+  ember_altar: { void: 0x070403, sky: 0x9a6a50, ground: 0x2e2018, hemi: 1.0, moon: 0xc0a088, moonI: 1.2, warm: 0xff8a3a, warmI: 1.3, amb: .5, floor: 0x8a7464, mist: 0x9a7460 },
+  ashen_city: { void: 0x080402, sky: 0xa06a48, ground: 0x30201a, hemi: 1.05, moon: 0xc8a080, moonI: 1.2, warm: 0xff7a30, warmI: 1.4, amb: .52, floor: 0x8c7666, mist: 0xa07a62 },
+  empty_throne: { void: 0x060304, sky: 0x8a5a58, ground: 0x2a1a1c, hemi: 1.0, moon: 0xb89090, moonI: 1.25, warm: 0xe8603a, warmI: 1.2, amb: .48, floor: 0x847070, mist: 0x8a6a6a },
+  sap_heart: { void: 0x080a07, sky: 0x88a078, ground: 0x2a2e24, hemi: 1.1, moon: 0xa8c890, moonI: 1.45, warm: 0x9ad060, warmI: .9, amb: .52, floor: 0x8a9080, mist: 0x9cb08c },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
@@ -83,13 +101,18 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'hollow_guard', tavia: 'seradyn' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
+  bridge_root: { prop: 'broken_pillar', height: 0.9 }, // II-3b stand-ins: a root on the bridge, a heart of sap as a shrine
+  sap_heart: { prop: 'shrine', height: 1.0 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
   crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
+  echo_mirror: { prop: 'seal', height: 1.4 }, // the mirrors of II-2a, standing seals until their own model
+  palanquin: { prop: 'sarcophagus', height: 1.0 }, // Seradyn's litter in II-2b, an ebony sarcophagus on the road
+  hollow_throne: { prop: 'throne', height: 1.3 }, // FIN-B: the one seat of the throne that can be broken
 };
 
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
@@ -100,7 +123,7 @@ const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transp
 
 const WALL_H = 1.25;
 const CUT_H = 0.32;
-const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : 0);
+const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : kind === 'pit' ? -0.22 : 0);
 
 /** Lava tile: dark cooled crust broken by glowing cracks; used as colour and glow map so only the cracks shine. */
 function makeLavaTexture(): THREE.Texture {
@@ -191,6 +214,7 @@ export class BoardRenderer {
   private telegraphMeshes = new Map<string, THREE.InstancedMesh>();
   /** Glowing tiles over every lava cell, the map's own and what spread or was poured (MISIONES II-1b). */
   private lavaMesh?: THREE.InstancedMesh;
+  private pitMesh?: THREE.InstancedMesh;
   private state: GameState | null = null;
 
   // overlays
@@ -240,11 +264,11 @@ export class BoardRenderer {
   /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
   private composer: EffectComposer | null = null;
   private contour?: ReturnType<typeof buildUndergroundContour>;
-  private get visualId() { return this.map.def.environment?.preset ?? this.map.def.id; }
-
+  /** Underground maps (MapDef.underground) borrow the look (mood, stone, set pieces) of their preset's dungeon. */
+  private get visualId() { return this.map.def.underground?.preset ?? this.map.def.id; }
   /** HD-2D diorama focus (outdoors, medium quality and up). */
   private diorama: DioramaPass | null = null;
-  /** Outdoor maps (MapDef.outdoor): heightfield terrain, sky and valley instead of the dungeon's table and void. */
+  /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
   private surroundings?: Surroundings;
@@ -252,6 +276,13 @@ export class BoardRenderer {
   private wallH = WALL_H;
   /** Outdoor fog of war: ground brightness per cell (unseen ground stays visible, only dimmer). */
   private seenTint?: Float32Array;
+  /** A/B only (renderer-kind.ts): WebGPURenderer, its bloom pipeline, and whether its backend has finished init(). */
+  private readonly gpuLib = gpuModule();
+  readonly gpu = this.gpuLib !== null;
+  private pipeline: RenderPipeline | null = null;
+  private gpuReady = false;
+  /** Resolves once the renderer can draw and transcode: at once for WebGL, after init() for WebGPU. */
+  private ready: Promise<void> = Promise.resolve();
 
   constructor(private container: HTMLElement, private opts: BoardOptions, mapId = CRYPT_MAP.id) {
     this.map = getMap(mapId);
@@ -262,14 +293,20 @@ export class BoardRenderer {
       this.yaw = 3 * Math.PI / 4;
       this.pitch = 1.04;
     }
-    this.env = this.map.def.outdoor;
+    this.env = this.map.def.environment;
     // outdoors the dungeon's wall crests and stonework have nothing to hang on: the terrain carries the scene
     this.art = this.env ? { pieces: [], dispose() {} } : chamberArt(this.map);
     this.architecture = this.env ? { update() {}, dispose() {} } : buildArchitecture(this.map, this.art.pieces, opts.graphics?.detailedTextures);
     if (this.env) { this.camera.far = 900; this.camera.updateProjectionMatrix(); this.wallH = 2.1; this.seenTint = new Float32Array(this.map.width * this.map.height).fill(1); }
     const q = opts.quality;
     this.propLightBudget = opts.graphics?.dynamicLighting === false ? 0 : q === 'low' ? 3 : q === 'medium' ? 6 : q === 'high' ? 10 : 16;
-    this.renderer = new THREE.WebGLRenderer({ antialias: opts.graphics?.antialias ?? q !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    const antialias = opts.graphics?.antialias ?? q !== 'low';
+    if (this.gpuLib) {
+      // shortcut: typed as WebGLRenderer for the A/B (the calls used here exist on both); give it a common type if WebGPU is adopted.
+      const gpu = this.gpuLib.createRenderer(antialias, rendererKind() === 'webgpu-gl');
+      this.renderer = gpu as unknown as THREE.WebGLRenderer;
+      this.ready = gpu.init().then(() => { this.gpuReady = true; });
+    } else this.renderer = new THREE.WebGLRenderer({ antialias, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, q === 'low' ? 1 : q === 'medium' ? 1.5 : 2) * (opts.graphics?.renderScale ?? 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -281,7 +318,9 @@ export class BoardRenderer {
     // outdoor maps get the HD-2D chain unless quality is low: diorama focus, bloom, colour grade (saturation, contrast, lift/gain, vignette)
     const grade = !!this.env && q !== 'low', dof = grade && (this.env!.post?.dof ?? 0) > 0;
     const bloom = !!opts.graphics?.bloom || (grade && (this.env!.post?.bloom ?? 0) > 0);
-    if (bloom || grade) {
+    // shortcut: the WebGPU A/B ports only the dungeon bloom; the outdoor grade and diorama focus stay WebGL-only until adopted.
+    if (this.gpuLib) { if (bloom) this.pipeline = this.gpuLib.bloomPipeline(this.renderer as unknown as WebGPURenderer, this.scene, this.camera); }
+    else if (bloom || grade) {
       this.renderer.info.autoReset=false;
       const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2, ...(dof ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}) });
       this.composer = new EffectComposer(this.renderer, rt);
@@ -308,8 +347,7 @@ export class BoardRenderer {
     this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
     this.buildEnvironment();
     this.buildBoard();
-    this.addSetPieces();
-    this.addKitWalls();
+    void this.ready.then(() => { if (!this.disposed) { this.addSetPieces(); this.addKitWalls(); } }); // KTX2 needs the backend's formats
     this.buildOverlays();
     this.bindInput();
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -323,15 +361,19 @@ export class BoardRenderer {
   private buildEnvironment() {
     if (this.env) return this.buildOutdoorLight(this.env);
     const s = this.scene;
-    const env = this.map.def.environment;
+    const env = this.map.def.underground;
     const mood = MOODS[this.visualId] ?? MOODS['crypt_of_ashes']!;
     s.background = new THREE.Color(mood.void);
     s.fog = new THREE.FogExp2(env?.fogColor ?? mood.void, 0.018 * (env?.fogDensity ?? 1));
     // Soft studio reflections so steel, gold and wet stone read as materials, not black plastic.
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const lib = this.gpuLib;
+    if (lib) void this.ready.then(() => { if (!this.disposed) s.environment = lib.roomEnvironment(this.renderer as unknown as WebGPURenderer); });
+    else {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
     s.environmentIntensity = 0.22;
-    pmrem.dispose();
     s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi * mood.amb * (env?.ambient ?? 1)));
     const moon = new THREE.DirectionalLight(mood.moon, mood.moonI * mood.amb);
     moon.position.set(-6, 14, -4);
@@ -382,7 +424,7 @@ export class BoardRenderer {
     s.add(table);
   }
 
-  /** Sun, sky light and fog from MapDef.outdoor; the sky dome and valley are built with the terrain. */
+  /** Sun, sky light and fog from MapDef.environment; the sky dome and valley are built with the terrain. */
   private buildOutdoorLight(env: EnvironmentDef) {
     const s = this.scene, m = this.map;
     s.background = new THREE.Color(env.sky.horizon);
@@ -451,9 +493,9 @@ export class BoardRenderer {
     const n = m.width * m.height;
     const detail = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
     const family = stoneFamily(this.visualId);
-    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(family, detail), n);
+    this.floorDry = new THREE.InstancedMesh(tileGeometry(n), flagstones(family, detail, this.gpu), n);
     // Dry maps share the floor atlas, avoiding an extra three textures.
-    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : family, detail), n);
+    this.floorWet = new THREE.InstancedMesh(tileGeometry(n), flagstones(m.def.features?.water ? 'moss' : family, detail, this.gpu), n);
     const tint = (MOODS[this.visualId] ?? MOODS['crypt_of_ashes']!).floor;
     for (const f of [this.floorDry, this.floorWet]) (f.material as THREE.MeshStandardMaterial).color.setHex(tint);
     for(const p of this.art.pieces) this.scene.add(p.mesh);
@@ -677,21 +719,21 @@ export class BoardRenderer {
     const m = this.map;
     const b = { minX: 0.5, maxX: m.width - 0.5, minZ: 0.5, maxZ: m.height - 0.5 };
     const q = this.opts.quality;
-    const mult = (q === 'low' ? 0.3 : q === 'medium' ? 0.65 : 1) * (m.def.environment?.particles ?? 1);
+    const ug = m.def.underground;
+    const mult = (q === 'low' ? 0.3 : q === 'medium' ? 0.65 : 1) * (ug?.particles ?? 1);
     if (!mult || this.opts.reducedMotion || this.opts.graphics?.particles === false) return;
     const parts = this.env?.particles;
     if (!parts || parts.includes('dust')) this.ambient.push(createDust(b, Math.round(260 * mult)));
+    if (ug?.theme && ug.theme !== 'none' && q !== 'low') {
+      const mist = { crypt: 0x52667a, forge: 0x407072, mine: 0x48726b, sanctum: 0x746899 };
+      this.ambient.push(createShaftMist(b, mist[ug.theme], ug.fogDensity ?? 1));
+    }
     if (parts && this.terrain) {
       const sh = this.terrain.shape, ground = (x: number, z: number) => sh.heightAt(THREE.MathUtils.clamp(Math.floor(x), 0, m.width - 1), THREE.MathUtils.clamp(Math.floor(z), 0, m.height - 1));
       if (parts.includes('leaves')) this.ambient.push(createLeaves({ minX: -3, maxX: m.width + 3, minZ: -3, maxZ: m.height + 3 }, Math.round(150 * mult), ground));
       if (parts.includes('fireflies')) this.ambient.push(createFireflies(b, Math.round(70 * mult), ground));
       const env = this.env!, shafts = env.post?.shafts ?? 0;
       if (shafts > 0 && env.sun.elevation > 4 && q !== 'low') this.ambient.push(createSunShafts({ minX: 0, maxX: m.width, minZ: 0, maxZ: m.height }, env, shafts, q === 'medium' ? 9 : 14, ground, () => this.camera.position));
-    }
-    const env = m.def.environment;
-    if (env?.theme && env.theme !== 'none' && q !== 'low') {
-      const mist = { crypt: 0x52667a, forge: 0x407072, mine: 0x48726b, sanctum: 0x746899 };
-      this.ambient.push(createShaftMist(b, mist[env.theme], env.fogDensity ?? 1));
     }
     // embers rise from every brazier, one system per area so each appears with its room
     const braziers = new Map<string, THREE.Vector3[]>();
@@ -758,6 +800,7 @@ export class BoardRenderer {
     this.syncUnits(s);
     this.syncTelegraphs(s.telegraphs);
     this.syncLava(s);
+    this.syncPits(s);
     if (first) this.focusParty(true);
   }
 
@@ -847,6 +890,8 @@ export class BoardRenderer {
       case 'bramble': return 'rubble';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
       case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
+      case 'oil': return 'barrel'; // II-3a stand-ins: a skin of oil, and the great lantern a lit brazier
+      case 'lantern': return 'brazier';
       case 'charge': return o.state === 'empty' ? 'rune_floor' : 'barrel'; // II-1a stand-ins: powder keg loose or set, the rune lit while it waits for one
       default: return null;
     }
@@ -1095,6 +1140,24 @@ export class BoardRenderer {
     this.lavaMesh.instanceMatrix.needsUpdate = true;
   }
 
+  /** Pits (§14, the Pit of Vows of II-2b): a dark hole over each cell. shortcut: flat stand-in, until the kit has a pit piece. */
+  private syncPits(s: GameState) {
+    const m = this.map, cells: Cell[] = [];
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'pit') cells.push({ x, y });
+    if (!cells.length && !this.pitMesh) return;
+    if (!this.pitMesh) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x040306 });
+      this.pitMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), mat, m.width * m.height);
+      this.pitMesh.frustumCulled = false;
+      this.scene.add(this.pitMesh);
+    }
+    const mtx = new THREE.Matrix4();
+    const shown = cells.slice(0, this.pitMesh.instanceMatrix.count); // sized for the first map that had pits
+    shown.forEach((c, i) => this.pitMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, 0.012, c.y + 0.5)));
+    this.pitMesh.count = shown.length;
+    this.pitMesh.instanceMatrix.needsUpdate = true;
+  }
+
   private syncTelegraphs(ts: Telegraph[]) {
     const ids = new Set(ts.map((t) => t.id));
     for (const [id, m] of this.telegraphMeshes) if (!ids.has(id)) { m.removeFromParent(); m.dispose(); this.telegraphMeshes.delete(id); }
@@ -1316,7 +1379,7 @@ export class BoardRenderer {
       const room = this.map.def.areas.find(a => a.id === this.map.def.startArea)?.rect;
       if (room) {
         const x = (room.x0+room.x1)/2, y = (room.y0+room.y1)/2;
-        const theme = this.map.def.environment?.theme;
+        const theme = this.map.def.underground?.theme;
         if (!theme || theme === 'none') return this.focusOn({x,y}, true);
         // A whole mine can be one room. Its midpoint can put the party entirely off screen.
         return this.focusOn(Math.hypot(x-cx, y-cy) > 3 ? {x:cx, y:cy} : {x,y}, true, 16.5);
@@ -1674,9 +1737,16 @@ export class BoardRenderer {
     this.applyCamera();
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
     this.updatePieces(); // the view centre pans every frame
-    if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
-    else this.renderer.render(this.scene, this.camera);
+    this.draw(dt);
   };
+
+  /** One frame through whichever path this board uses (art/scripts/bench.mjs calls it too). */
+  draw(dt = 1 / 60) {
+    if (this.gpu && !this.gpuReady) return;
+    if (this.pipeline) this.pipeline.render();
+    else if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
+    else this.renderer.render(this.scene, this.camera);
+  }
 
   /** Renders a hero miniature to an image for HUD portraits (real model, not an illustration). */
   static renderPortraits(kinds: MiniatureKind[], size = 160): Record<string, string> {
@@ -1742,6 +1812,7 @@ export class BoardRenderer {
     this.fx.dispose();
     this.scene.environment?.dispose();
     this.composer?.dispose();
+    this.pipeline?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

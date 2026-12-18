@@ -3,7 +3,7 @@ import { playableIslet } from './raven-islets';
 import { RAVEN_PASS_MAP } from './raven-pass';
 
 export const RELLEGAR: MapDef = {
-  id: 'rellegar_rest', name: 'El reposo de Rellegar', outdoor: RAVEN_PASS_MAP.outdoor,
+  id: 'rellegar_rest', name: 'El reposo de Rellegar', environment: RAVEN_PASS_MAP.environment,
   ...playableIslet('crossing', [
     [3, 3, 'O'], [13, 11, 'O'],
     [8, 3, '#'], [8, 4, 'G'], [8, 5, '#'], [12, 8, '&'], [13, 8, '&'],

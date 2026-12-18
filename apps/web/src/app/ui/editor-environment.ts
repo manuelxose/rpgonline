@@ -31,7 +31,7 @@ const LABELS = {
   <details data-testid="ed-environment">
     <summary>Entorno subterráneo</summary>
     <label>Preajuste
-      <select data-testid="ed-preset" (change)="preset($any($event.target).value); $any($event.target).value = ''">
+      <select data-testid="ed-ug-preset" (change)="preset($any($event.target).value); $any($event.target).value = ''">
         <option value="">{{ currentPreset() }}</option>
         @for (p of presets; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
       </select>
