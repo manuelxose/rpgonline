@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, ElementRef, afterEveryRender, computed, effect, inject, output, signal } from '@angular/core';
-import { placeOf, sceneOf, type Ambience } from '@aoth/game-core';
+import { BLOOD_BOOK, VIGIL_BOOK, type CampaignBook, placeOf, sceneOf, type Ambience } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, type Page } from './desk';
@@ -21,7 +21,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
   styleUrl: './book.css',
   host: { '(document:keydown)': 'keys($event)' },
   template: `
-    <div class="desktop" [class.open]="desk.opened()" [class.still]="desk.still()" data-testid="campaign-book" [style.--read]="read()">
+    <div class="desktop" [attr.data-volume]="book.id" [class.open]="desk.opened()" [class.still]="desk.still()" data-testid="campaign-book" [style.--read]="read()">
       <img class="table" src="assets/campaign/table.webp" alt="" draggable="false" />
       <div class="candles" aria-hidden="true"><i></i><i></i><i></i></div>
 
@@ -30,7 +30,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
           <div class="shade" aria-hidden="true"></div>
           <div class="board back" aria-hidden="true"></div>
           <div class="edge spine" aria-hidden="true"></div><div class="edge fore" aria-hidden="true"></div><div class="edge tail" aria-hidden="true"></div>
-          <div class="cover" aria-hidden="true" (transitionend)="lifted($event)"><img [style.filter]="book.id === 'vigilia' ? 'hue-rotate(155deg)' : book.id === 'sangre' ? 'hue-rotate(-30deg) saturate(1.7)' : null" class="out" src="assets/campaign/cover-front.webp" alt="" draggable="false" /><img class="in" src="assets/campaign/endpaper.webp" alt="" draggable="false" /></div>
+          <div class="cover" aria-hidden="true" (transitionend)="lifted($event)"><img class="out" [src]="cover(book)" [attr.data-volume]="book.id" alt="" draggable="false" /><img class="in" src="assets/campaign/endpaper.webp" alt="" draggable="false" /></div>
           <div class="stack l" [class.in]="turned()" aria-hidden="true"></div><div class="stack r" aria-hidden="true"></div>
 
           @if (desk.view(); as v) {
@@ -76,9 +76,11 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
           <h1>{{ book.title }}</h1>
           @if (!asking()) {
             <nav aria-label="Libros de campaña">
+              <span class="series">Campaña independiente</span>
               @for (volume of desk.campaign.books; track volume.id) {
+                @if (volume === vigil) { <span class="series">Ciclo de Saradyn</span> }
                 <button class="word" [attr.data-testid]="'volume-' + volume.id" [attr.aria-pressed]="book === volume"
-                  (click)="desk.view.set(null); desk.campaign.select(volume)">{{ volume.title }}</button>
+                  (click)="select(volume)"><img [src]="cover(volume, true)" alt="" />{{ volume.title }}</button>
               }
             </nav>
           }
@@ -88,6 +90,9 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
             <div><button type="button" class="word" data-testid="book-new-yes" (click)="restart()">Borrarla y empezar</button><button type="button" class="word" (click)="asking.set(false)">Conservarla</button></div>
           } @else {
             <div>
+              @if (book === vigil && desk.campaign.prog()?.phase === 'end') {
+                <button class="word main" data-testid="next-volume" (click)="continueSaga()">Continuar con Herederos de Sangre</button>
+              }
               <button type="button" class="word main" (click)="desk.open()">Abrir el libro</button>
               @if (desk.campaign.prog()) { <button type="button" class="word" data-testid="book-new" (click)="asking.set(true)">Empezar de nuevo</button> }
               <button type="button" class="word" data-testid="book-menu" (click)="leave.emit('menu')">Menú principal</button>
@@ -100,6 +105,28 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
   `,
 })
 export class BookComponent implements OnDestroy {
+  readonly vigil = VIGIL_BOOK;
+  cover(book: CampaignBook, small = false) {
+    return 'assets/campaign/cover-' + (book.id === 'ashes' ? 'front' : book.id) + (small ? '.sm' : '') + '.webp';
+  }
+
+  select(volume: CampaignBook) {
+    this.desk.view.set(null);
+    this.desk.campaign.select(volume);
+  }
+
+  continueSaga() {
+    const party = this.desk.campaign.prog()?.party;
+    this.select(BLOOD_BOOK);
+    if (!this.desk.campaign.prog() && !this.desk.campaign.damaged() && party) {
+      this.desk.campaign.begin();
+      for (const [hero, { cls }] of Object.entries(party)) {
+        if (cls) this.desk.campaign.act({ type: 'class', hero, cls });
+      }
+    }
+    if (!this.desk.campaign.damaged()) this.desk.open();
+  }
+
   get book() { return this.desk.campaign.book(); }
   readonly desk = inject(Desk);
   readonly settings = inject(SettingsService);

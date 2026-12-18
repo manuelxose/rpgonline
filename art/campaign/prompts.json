@@ -1,6 +1,26 @@
 {
   "style": "Style: original dark medieval fantasy illustration for a premium tabletop-inspired video game. Painterly, professional finish, visible confident brushwork, rich material detail, cinematic light, deep shadows, natural desaturated palette with ember-orange accents. Grim, melancholic, monumental. Absolutely no text, letters, numbers, runes that read as letters, watermark, signature, interface elements, frame or border unless the prompt asks for it. Do not imitate any existing game, book or franchise.",
   "images": {
+    "arrizon": {
+      "size": "landscape 3:2",
+      "style": false,
+      "prompt": "Full bleed illuminated gouache with fine gold leaf, indigo and silver. At left an elderly bearded scholar in a robe embroidered with constellations writes with a white quill in an open codex in an inn. A floating drop of blue ink reflects mountains. Raven on the sill, moonlit valley. Quiet empty tavern on right for text."
+    },
+    "anochecer": {
+      "size": "landscape 3:2",
+      "style": false,
+      "prompt": "Chiaroscuro oil, oxblood and burnt sienna. At left a blonde adult woman in a red hood and her father, an elderly hooded priest with a pewter tankard, whisper beside a just snuffed candle. The empty stairs on the right lead up to a door leaking blue light. No text."
+    },
+    "cover-vigilia": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Full bleed front book board, midnight leather, a tiny gold raven crest, silver celestial chart, crescent moon cradling a city above an open book with a white quill and sapphire ink. Gold title LA DECIMOTERCERA VIGILIA, PRELUDIO below. Blackthorn corner guards."
+    },
+    "cover-sangre": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "Full bleed front book board, oxblood leather, gold raven crest, blackthorn corner guards. A gothic golden chalice supported by two black ravens, blood falling on the cracked wax seal of a castle. Gold title HEREDEROS DE SANGRE, ACTO I below."
+    },
     "valley": {
       "size": "landscape 3:2",
       "style": false,

@@ -70,7 +70,11 @@ El guion de `packages/game-core/src/content/blood-books.ts` adapta las páginas 
 - **La decimotercera vigilia** empieza en Yitharn. La casa Cathori y Tamilir pueden investigarse en cualquier orden. El cáliz reúne las dos historias. Salvar al escriba da acceso a un testimonio adicional.
 - **Herederos de Sangre** empieza con la caravana. Rellegar y el acólito abren Kethiri, y la torre y el archivo abren Saradyn. Tocar la campana permite viajar en barca si el grupo aún tiene que visitar al acólito. El desenlace en la capital queda para otro libro.
 
-La carta `valley.webp` comparte posiciones entre los dos tomos. Los tableros de `content/saradyn.ts` adaptan la pradera, el campamento y el remanso de Raven Pass a la cuadrícula clásica. Pendiente de integración visual con el renderizador exterior de la rama de Raven Pass. Los otros encuentros reutilizan tableros, objetivos y personajes de Las Cenizas. Las páginas usan las ilustraciones y animaciones de lectura existentes. Las voces grabadas de Las Cenizas corresponden solo a su guion.
+La carta `valley.webp` comparte posiciones entre los dos tomos. Al terminar el preludio, el botón de continuación abre el Acto I. Una campaña nueva hereda las clases elegidas y empieza con el equipo inicial. Si hay una partida del Acto I, se conserva. Las Cenizas sigue siendo independiente.
+
+Tras «De entre los restos» quedan disponibles las dos isletas en cualquier orden. `content/raven-islets.ts` proporciona los mismos trazados y suelos al Paso del Cuervo y a las misiones de `content/saradyn.ts`. Rellegar usa la isleta del campamento y el acólito la del agua colgante. Los cambios tácticos se limitan a señales, accesos, piedras de paso y rejas. El renderizador usa `MapDef.outdoor` para el exterior y conserva `environment` para los subterráneos. Un combate guardado en un tablero provisional empieza de nuevo en el exterior al entrar en esa misión. Se conserva la crónica.
+
+Las cubiertas y las aperturas de Arrizon y Anochecer tienen ilustraciones propias. Otros encuentros reutilizan parte del arte y los tableros existentes. Las voces grabadas de Las Cenizas corresponden solo a su guion.
 
 ## 5. Añadir contenido
 

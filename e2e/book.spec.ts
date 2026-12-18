@@ -57,6 +57,7 @@ test('la biblioteca conserva cada volumen y su mapa', async ({ page }) => {
   await page.getByTestId('campaign-book').click();
   for (const [id, first] of [['vigilia', 'memoria'], ['sangre', 'restos'], ['vigilia', 'memoria']]) {
     await page.getByTestId('volume-' + id).click();
+    await expect(page.locator('.cover .out')).toHaveAttribute('src', 'assets/campaign/cover-' + id + '.webp');
     await page.getByTestId('book-open').click();
     await expect(page.getByTestId('mark-now')).toBeVisible();
     expect((await prog(page)).bookId).toBe(id);
@@ -66,6 +67,43 @@ test('la biblioteca conserva cada volumen y su mapa', async ({ page }) => {
     await page.getByTestId('close-book').click();
   }
   expect(errors).toEqual([]);
+});
+
+test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I guardado', async ({ page }) => {
+  await fastSettings(page);
+  await page.goto('/');
+  await page.getByTestId('campaign-book').click();
+  await page.getByTestId('volume-vigilia').click();
+  await page.evaluate(() => {
+    const { service, simulate } = (window as any).__aothBook;
+    service.begin();
+    for (const [hero, cls] of Object.entries({ kael: 'bulwark', sylra: 'arrow', eldric: 'pyromancer', maelis: 'warden' })) {
+      service.act({ type: 'class', hero, cls });
+    }
+    const advance = (until: string[]) => {
+      for (let i = 0; i < 10; i++) {
+        const p = service.prog();
+        if (until.includes(p.phase)) return;
+        service.act(p.scene === 'memoria_road' && !p.chosen ? { type: 'choose', choice: 'scribe' } : { type: 'next' });
+      }
+      throw new Error(service.prog().phase);
+    };
+    advance(['map']);
+    for (const to of ['memoria', 'cathori', 'tamilir', 'caliz']) {
+      service.act({ type: 'go', to });
+      advance(['mission']);
+      simulate('heroes');
+      advance(['map', 'end']);
+    }
+  });
+  await page.getByTestId('next-volume').click();
+  await expect(page.getByTestId('mark-now')).toBeVisible();
+  expect((await prog(page)).party.kael.cls).toBe('bulwark');
+  await readUntil(page, b => b.phase === 'map');
+  await page.getByTestId('close-book').click();
+  await page.getByTestId('volume-vigilia').click();
+  await page.getByTestId('next-volume').click();
+  await expect(pages(page).getByTestId('go-restos')).toBeVisible();
 });
 
 // PLAYED FOR REAL: no debug command and no simulated result.

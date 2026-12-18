@@ -37,7 +37,7 @@ function chapter(book: CampaignBook, id: string, mapId: string, [x, y]: [number,
 }
 
 export const VIGIL_BOOK = volume('vigilia', 'Preludio · La decimotercera vigilia',
-  page('La tinta de Arrizon', 'prologue-bells',
+  page('La tinta de Arrizon', 'arrizon',
     'En la posada os pagan por custodiar un libro en blanco. Al sonar medianoche aparece una línea en la letra de vuestro huésped. «Si vuelvo a olvidar sus nombres, leedlos en voz alta».',
     'Arrizon, último erudito de Saradyn, ha enterrado a trece generaciones de amigos. Os presta su pluma. Cada lugar que recorráis devolverá una noche al libro. Podéis entrar en el recuerdo y salvar a quienes quedaron fuera de la historia.'),
   page('La última habitación', 'camp', 'Lográis sacar el registro de la tumba. En la posada, una joven rubia lo lee, sube corriendo y cambia de cuarto a un niño dormido. Al alba saldrá la caravana. Abrid Herederos de Sangre.'),
@@ -78,7 +78,7 @@ chapter(VIGIL_BOOK, 'caliz', 'crypt_of_ashes', [.75,.41], ['tamilir','cathori'],
   true);
 
 export const BLOOD_BOOK = volume('sangre', 'Acto I · Herederos de Sangre',
-  page('Anochecer', 'market', 'La última vela se apaga en la mesa del rincón. Una mujer de pelo rubio desliza la llave de un cuarto hacia un sacerdote. «Papá, si Helena se equivoca, habremos puesto a un niño en el camino de una vampira».',
+  page('Anochecer', 'anochecer', 'La última vela se apaga en la mesa del rincón. Una mujer de pelo rubio desliza la llave de un cuarto hacia un sacerdote. «Papá, si Helena se equivoca, habremos puesto a un niño en el camino de una vampira».',
     'Arriba, alguien ensaya una llama azul entre los dedos. Al alba, el sacerdote os ofrece sitio en su caravana. En el contrato figura una sola condición. Nadie debe preguntar al chico cómo se apellida.'),
   page('Una firma pendiente', 'ending-heroes', 'El niño firma con el nombre de su madre. La cera se abre por fin. Dentro del testamento hay un mapa de la capital y una orden de arresto firmada mañana por Sir Alric. El camino a la capital queda para el libro de conclusión.'),
   page('La tinta robada', 'ending-hollow', 'Eliza se lleva el sello y deja al niño con vida. Helena descubre por qué al intentar escribir su nombre. Cada letra aparece también en la palma de la vampira. La persecución continuará en el libro de conclusión.'));
