@@ -216,6 +216,24 @@ export class AudioService {
     if (this.ambientSources.length) { this.stopAmbience(); this.startAmbience(); }
   }
 
+  private roar?: { src: AudioBufferSourceNode; gain: GainNode };
+  /** The roar of falling water nearby (0–1, by how close the view is): band-limited noise that swells and fades smoothly. */
+  setRoar(level: number) {
+    if (!this.ctx || (!this.roar && level <= 0)) return;
+    if (!this.roar) {
+      const ctx = this.ctx, src = ctx.createBufferSource(), hi = ctx.createBiquadFilter(), lo = ctx.createBiquadFilter(), gain = ctx.createGain();
+      src.buffer = this.noise;
+      src.loop = true;
+      hi.type = 'highpass'; hi.frequency.value = 140;
+      lo.type = 'lowpass'; lo.frequency.value = 950;
+      gain.gain.value = 0;
+      src.connect(hi).connect(lo).connect(gain).connect(this.bus.ambience);
+      src.start();
+      this.roar = { src, gain };
+    }
+    this.roar.gain.gain.setTargetAtTime(level * 0.45, this.ctx.currentTime, 0.6);
+  }
+
   private stopAmbience() {
     clearTimeout(this.ambientTimer);
     this.ambientSources.forEach(source => source.stop());

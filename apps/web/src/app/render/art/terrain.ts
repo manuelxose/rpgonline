@@ -1,0 +1,696 @@
+/**
+ * Outdoor terrain for maps with heights (Hito 06): the playfield's ground, cliffs, stairs, ramps, river, decks and
+ * vegetation, built from the MapDef (elevation, deck, ground). Pure presentation: walkability, heights and sight are
+ * decided by game-core; this only draws them so that what looks like a cliff is a cliff.
+ * Everything is procedural and original (no external assets): tileable canvas textures, merged and instanced geometry.
+ */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
+import type { Quality } from './contracts';
+import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
+import { buildWaterfalls, riverSource } from './waterfall';
+import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
+import { waterEnds } from './outflows';
+import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
+
+// ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
+const GROUND_RGB: Record<string, RGB> = {
+  grass: [86, 98, 50], dirt: [112, 92, 64], mud: [74, 60, 44], rock: [116, 112, 102], gravel: [106, 98, 82],
+  stone: [138, 132, 118], forest_floor: [76, 66, 46], wet: [60, 64, 50], bed: [70, 70, 56],
+};
+const ROCK: RGB = [138, 130, 118], ASHLAR: RGB = [158, 148, 130];
+const lin = (c: RGB) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+
+// ---------------------------------------------------------------- tileable detail textures
+/** Ground grain: soil, needles and blades, neutral grey so the vertex colours carry the hue. */
+function groundDetail() {
+  return cached('terrain-ground', () => paint(256, (x, y) => {
+    const u = x / 256, v = y / 256;
+    const n = fbm(u * 6, v * 6, 6, 41, 5), m = fbm(u * 24, v * 24, 24, 7, 3);
+    const blade = Math.max(0, fbm(u * 64, v * 8, 64, 13, 2) - 0.55) * 2.4;
+    const g = 0.72 + n * 0.28 + blade * 0.22 - (m < 0.32 ? 0.12 : 0);
+    const c: RGB = [g * 236, g * 236, g * 228];
+    return { c, h: n * 0.6 + blade * 0.4, r: 0.95 };
+  }, 3, true));
+}
+/** Cliff rock: horizontal strata and vertical cracks. */
+function rockDetail() {
+  return cached('terrain-rock', () => paint(256, (x, y) => {
+    const u = x / 256, v = y / 256;
+    const strata = Math.sin((v * 7 + fbm(u * 2, v * 3, 2, 5) * 1.6) * Math.PI * 2) * 0.5 + 0.5;
+    const n = fbm(u * 8, v * 8, 8, 19, 5);
+    const crack = Math.abs(fbm(u * 3, v * 3, 3, 23, 3) - 0.5) < 0.01 ? 0.6 : 1;
+    const ledge = Math.pow(Math.sin(v * Math.PI * 2 * 3.5 + fbm(u * 4, v, 4, 8) * 3) * 0.5 + 0.5, 6);
+    const g = (0.6 + strata * 0.22 + n * 0.28 - ledge * 0.2) * crack;
+    return { c: [g * 240, g * 234, g * 226], h: strata * 0.5 + n * 0.5 - (crack < 1 ? 0.4 : 0), r: 0.92 };
+  }, 3, true));
+}
+/** Fortress masonry: coursed ashlar blocks with recessed mortar. */
+function ashlarDetail() {
+  return cached('terrain-ashlar', () => paint(256, (x, y) => {
+    const u = x / 256, v = y / 256;
+    const row = Math.floor(v * 4), off = row % 2 ? 0.5 : 0;
+    const bu = (u * 2 + off) % 1, bv = (v * 4) % 1;
+    const mortar = bu < 0.04 || bu > 0.96 || bv < 0.07 || bv > 0.93;
+    const n = fbm(u * 10, v * 10, 10, 31 + row, 4);
+    const g = mortar ? 0.42 : 0.7 + n * 0.3 - (Math.floor(u * 2 + off) * 7 + row * 3) % 5 * 0.025;
+    return { c: [g * 240, g * 232, g * 220], h: mortar ? 0 : 0.6 + n * 0.3, r: 0.9 };
+  }, 4, true));
+}
+/** Grass blades for the tufts: alpha-cut strokes. */
+function bladeTexture() {
+  return cached('terrain-blades', () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    for (let i = 0; i < 18; i++) {
+      const x = 6 + (i * 37) % 52, h = 30 + (i * 13) % 30, lean = ((i * 7) % 9 - 4) * 1.6;
+      g.strokeStyle = `rgb(${200 + (i * 11) % 50},${215 + (i * 5) % 40},${150 + (i * 3) % 40})`;
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + lean * 0.4, 64 - h * 0.6, x + lean, 64 - h); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+}
+
+// ---------------------------------------------------------------- cell height model (mirrors game-core, adds the shape of stairs and ramps)
+interface Profile { dx: number; dy: number; lo: number; hi: number }
+export interface TerrainShape {
+  /** World height of a cell's ground at local (u, v) in [0, 1]; the visual surface figures stand on. */
+  heightAt(x: number, y: number, u?: number, v?: number): number;
+  /** Where a figure stands: ground (z 0) or deck (z 1). */
+  standY(x: number, y: number, z?: number): number;
+}
+
+const SUNK: Record<string, number> = { water: -0.14, deep: -0.45, falls: -0.45, stepstone: -0.45 };
+/** Top of a stepping stone above its river's surface: where a figure stands on it. */
+const STONE_TOP = 0.06;
+const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
+
+/** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
+export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string } {
+  const W = map.width, H = map.height;
+  const profiles = new Map<number, Profile>();
+  // rim vegetation between water and the end of the board is drawn as the water running on to fall (outflows.ts)
+  const wet = waterEnds(map, riverSource(map)?.edge).spill;
+  const groundName = (x: number, y: number) => {
+    const k = map.terrainAt(x, y).kind;
+    if (k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || wet.has(y * W + x)) return 'bed';
+    return map.def.ground ? GROUNDS[map.def.ground[y]![x]!] ?? 'grass' : 'stone';
+  };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = map.terrainAt(x, y).kind;
+    if (k !== 'stairs' && k !== 'ramp') continue;
+    const own = map.levelAt(x, y);
+    let best: Profile | null = null;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx, ny = y + dy;
+      if (!map.inBounds(nx, ny)) continue;
+      const cands = [...(map.terrainAt(nx, ny).walk ? [map.levelAt(nx, ny)] : []), ...(map.hasDeck(nx, ny) ? [map.surfaceLevel(nx, ny, 1)] : [])];
+      for (const hi of cands) {
+        if (hi <= own || (best && hi <= best.hi)) continue;
+        const ox = x - dx, oy = y - dy;
+        const opp = map.inBounds(ox, oy) && map.terrainAt(ox, oy).walk ? map.levelAt(ox, oy) : own;
+        best = { dx, dy, lo: Math.min(own, opp), hi };
+      }
+    }
+    if (best) profiles.set(y * W + x, best);
+  }
+  // shared lattice noise (0.5 spacing) so neighbouring tops meet without cracks
+  const bump = (wx: number, wz: number) => {
+    const ix = Math.round(wx * 2), iz = Math.round(wz * 2);
+    return (fbm(ix * 0.23, iz * 0.23, 256, 3, 3) - 0.5) * 0.09;
+  };
+  const latticeBump = (wx: number, wz: number) => {
+    const fx = wx * 2, fz = wz * 2, x0 = Math.floor(fx), z0 = Math.floor(fz), tx = fx - x0, tz = fz - z0;
+    const b = (i: number, j: number) => bump(i / 2, j / 2);
+    return (b(x0, z0) * (1 - tx) + b(x0 + 1, z0) * tx) * (1 - tz) + (b(x0, z0 + 1) * (1 - tx) + b(x0 + 1, z0 + 1) * tx) * tz;
+  };
+  const profile = (x: number, y: number) => profiles.get(y * W + x) ?? null;
+  const descent = descentRuns(map).cells;
+  const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => {
+    if (!map.inBounds(x, y) || map.terrainAt(x, y).kind === 'void') return edge; // open air between islets drops like the rim
+    const dc = descent.get(y * W + x);
+    if (dc) return descentTread(dc, dc.dx ? (dc.dx > 0 ? u : 1 - u) : (dc.dy > 0 ? v : 1 - v)); // a way down: treads sinking away from its entry
+    const p = profile(x, y);
+    if (p) {
+      // t runs from the low edge (0) to the edge facing the high side (1)
+      const t = p.dx ? (p.dx > 0 ? u : 1 - u) : (p.dy > 0 ? v : 1 - v);
+      const k = map.terrainAt(x, y).kind === 'stairs' ? (Math.min(3, Math.floor(t * 4)) + 1) / 4 : t;
+      return (p.lo + (p.hi - p.lo) * k) * LEVEL_HEIGHT;
+    }
+    const kind = map.terrainAt(x, y).kind;
+    const base = map.groundY(x, y) + (SUNK[wet.has(y * W + x) ? 'deep' : kind] ?? 0);
+    return NATURAL.has(groundName(x, y)) ? base + latticeBump(x + u, y + v) : base;
+  };
+  const standY = (x: number, y: number, z = 0) => {
+    if (z) return map.surfaceY(x, y, 1);
+    const p = profile(x, y);
+    if (p) return (p.lo + p.hi) / 2 * LEVEL_HEIGHT;
+    return map.inBounds(x, y) && map.terrainAt(x, y).kind === 'stepstone' ? map.groundY(x, y) + STONE_TOP : heightAt(x, y);
+  };
+  return { heightAt, standY, profile, groundName };
+}
+
+// ---------------------------------------------------------------- mesh builder
+class Builder {
+  pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = []; cell: number[] = [];
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, uvs: number[], cols: THREE.Color[], cell: number) {
+    // a-b-c-d counter-clockwise seen from the front
+    // normal from the diagonals: still right when one edge collapses (a cliff face tapering to a point); a quad with no area is
+    // dropped, its zero normal would turn into NaN light that bloom smears over the whole screen
+    const n = new THREE.Vector3().subVectors(c, a).cross(new THREE.Vector3().subVectors(d, b));
+    if (n.lengthSq() < 1e-12) return;
+    n.normalize();
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      const p = [a, b, c, d][i]!;
+      this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z);
+      this.uv.push(uvs[i * 2]!, uvs[i * 2 + 1]!);
+      const k = cols[i]!; this.col.push(k.r, k.g, k.b);
+      this.cell.push(cell);
+    }
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    return g;
+  }
+}
+
+export interface Terrain {
+  group: THREE.Group;
+  shape: TerrainShape;
+  /** Ground and decks, for picking: a hit on `deck` is the deck surface (z 1). */
+  ground: THREE.Mesh;
+  deck: THREE.Mesh | null;
+  /** Per-cell brightness (fog of war): 1 seen and lit, lower for remembered or unseen ground. Never black. */
+  setTint(tint: Float32Array): void;
+  /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible. */
+  occlude(eye: THREE.Vector3, targets: THREE.Vector3[]): boolean;
+  /** Loudness 0–1 of the map's waterfalls for a view centred on `at` from `dist` away. */
+  roarAt(at: THREE.Vector3, dist: number): number;
+  update(dt: number, t: number): void;
+  dispose(): void;
+}
+
+export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Terrain {
+  const W = map.width, H = map.height;
+  const shape = terrainShape(map, edge);
+  const { heightAt, profile, groundName } = shape;
+  const tops = new Builder(), rock = new Builder(), ashlar = new Builder();
+  const group = new THREE.Group();
+  group.name = 'terrain';
+  const cellColor = (x: number, y: number) => lin(GROUND_RGB[groundName(x, y)] ?? GROUND_RGB['grass']!);
+  // corner colours blend the ground types of the cells sharing that point at the same height
+  const blend = (wx: number, wz: number, x: number, y: number) => {
+    const own = map.levelAt(x, y), out = new THREE.Color(0, 0, 0);
+    const xs = Number.isInteger(wx) ? [wx - 1, wx] : [Math.floor(wx)], zs = Number.isInteger(wz) ? [wz - 1, wz] : [Math.floor(wz)];
+    let cnt = 0;
+    for (const cx of xs) for (const cy of zs) {
+      if (!map.inBounds(cx, cy) || map.levelAt(cx, cy) !== own) continue;
+      out.add(cellColor(cx, cy)); cnt++;
+    }
+    if (!cnt) out.copy(cellColor(x, y)); else out.multiplyScalar(1 / cnt);
+    const n = 0.86 + fbm(wx * 0.35, wz * 0.35, 128, 9, 3) * 0.28;
+    return out.multiplyScalar(n);
+  };
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const rockCol = lin(ROCK), ashCol = lin(ASHLAR);
+  const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
+  const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
+  const descent = descentRuns(map).cells;
+  const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
+
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ci = y * W + x;
+    if (map.terrainAt(x, y).kind === 'void') continue; // nothing there: the walls of the cells around it are the islets' cliffs
+    const p = profile(x, y), dc = descent.get(ci);
+    if (dc) {
+      // a way down: three treads per cell, each a step lower, with a riser where it drops from the one before
+      const st = lin(GROUND_RGB['stone']!).multiplyScalar(0.9);
+      const at = (t: number, s: number) => dc.dx ? V(x + (dc.dx > 0 ? t : 1 - t), 0, y + s) : V(x + s, 0, y + (dc.dy > 0 ? t : 1 - t));
+      for (let k = 0; k < DESCENT_STEPS; k++) {
+        const t0 = k / DESCENT_STEPS, t1 = (k + 1) / DESCENT_STEPS, h = descentTread(dc, (t0 + t1) / 2), above = descentTread(dc, t0 - 0.001 / dc.n);
+        const q = [at(t0, 0), at(t0, 1), at(t1, 1), at(t1, 0)].map((v) => v.setY(h));
+        const ord = q[1]!.clone().sub(q[0]!).cross(q[3]!.clone().sub(q[0]!)).y > 0 ? q : [q[0]!, q[3]!, q[2]!, q[1]!];
+        tops.quad(ord[0]!, ord[1]!, ord[2]!, ord[3]!, ord.flatMap((v) => [v.x * 0.5, v.z * 0.5]), [st, st, st, st].map((c, i) => tint(c, h, x + i)), ci);
+        if (above - h < 0.005) continue;
+        const r0 = at(t0, 0), r1 = at(t0, 1);
+        ashlar.quad(r0.clone().setY(h), r1.clone().setY(h), r1.clone().setY(above), r0.clone().setY(above), [0, h, 1, h, 1, above, 0, above], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.62)), ci);
+      }
+    } else if (p && map.terrainAt(x, y).kind === 'stairs') {
+      // four treads with risers, rising from the low edge toward the high side
+      const st = lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
+      for (let k = 0; k < 4; k++) {
+        const t0 = k / 4, t1 = (k + 1) / 4;
+        const yTop = (p.lo + (p.hi - p.lo) * (k + 1) / 4) * LEVEL_HEIGHT, yLow = (p.lo + (p.hi - p.lo) * k / 4) * LEVEL_HEIGHT;
+        const at = (t: number, s: number) => p.dx ? V(x + (p.dx > 0 ? t : 1 - t), 0, y + s) : V(x + s, 0, y + (p.dy > 0 ? t : 1 - t));
+        const q = [at(t0, 0), at(t0, 1), at(t1, 1), at(t1, 0)].map((v) => v.setY(yTop));
+        const up = q[1]!.clone().sub(q[0]!).cross(q[3]!.clone().sub(q[0]!)).y > 0;
+        const ord = up ? q : [q[0]!, q[3]!, q[2]!, q[1]!];
+        tops.quad(ord[0]!, ord[1]!, ord[2]!, ord[3]!, ord.flatMap((v) => [v.x * 0.5, v.z * 0.5]), [st, st, st, st].map((c, i) => tint(c, yTop, x + i)), ci);
+        // riser facing the low side
+        const r0 = at(t0, 0), r1 = at(t0, 1);
+        const face = [r0.clone().setY(yLow), r1.clone().setY(yLow), r1.clone().setY(yTop), r0.clone().setY(yTop)];
+        const out = new THREE.Vector3(p.dx ? -p.dx : 0, 0, p.dy ? -p.dy : 0);
+        const fwd = face[1]!.clone().sub(face[0]!).cross(face[3]!.clone().sub(face[0]!)).dot(out) > 0;
+        const f = fwd ? face : [face[1]!, face[0]!, face[3]!, face[2]!];
+        rock.quad(f[0]!, f[1]!, f[2]!, f[3]!, [0, yLow, 1, yLow, 1, yTop, 0, yTop], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.7)), ci);
+      }
+    } else {
+      // flat or sloped top, 2 x 2 quads with blended corner colours
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+        const u0 = i / 2, u1 = (i + 1) / 2, v0 = j / 2, v1 = (j + 1) / 2;
+        const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!), y + v!));
+        const cols = pts.map((q) => blend(q.x, q.z, x, y));
+        if (!isWater(x, y)) cols.forEach((c, i) => { const w = wetness(map, isWater, pts[i]!.x, pts[i]!.z); if (w > 0) c.multiplyScalar(1 - w * 0.5).lerp(MUD, w * 0.35); }); // wet mud at the waterline
+        tops.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci);
+      }
+    }
+    // walls toward every lower neighbour (or the board's edge): rock, or masonry under stone ground
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx, ny = y + dy;
+      const SEG = 4;
+      // edge endpoints in local coords of this cell and of the neighbour
+      const edge = (s: number): [number, number, number, number] => dx === 1 ? [1, s, 0, s] : dx === -1 ? [0, 1 - s, 1, 1 - s] : dy === 1 ? [1 - s, 1, 1 - s, 0] : [s, 0, s, 1];
+      let higher = 0;
+      for (let k = 0; k <= SEG; k++) { const [u, v, nu, nv] = edge(k / SEG); higher += heightAt(x, y, u, v) - heightAt(nx, ny, nu, nv); }
+      if (higher <= 0.02 * (SEG + 1)) continue;
+      const mason = groundName(x, y) === 'stone' || map.terrainAt(x, y).kind === 'wall' || descent.has(ci) || descent.has(ny * W + nx); // a stairwell is lined with ashlar
+      const b = mason ? ashlar : rock, base = mason ? ashCol : rockCol;
+      for (let k = 0; k < SEG; k++) {
+        const [u0, v0, nu0, nv0] = edge(k / SEG), [u1, v1, nu1, nv1] = edge((k + 1) / SEG);
+        const t0 = heightAt(x, y, u0, v0), t1 = heightAt(x, y, u1, v1);
+        const b0 = Math.min(t0, heightAt(nx, ny, nu0, nv0)), b1 = Math.min(t1, heightAt(nx, ny, nu1, nv1));
+        if (t0 - b0 < 0.005 && t1 - b1 < 0.005) continue;
+        const p0x = x + u0, p0z = y + v0, p1x = x + u1, p1z = y + v1;
+        const along0 = dx ? p0z : p0x, along1 = dx ? p1z : p1x;
+        b.quad(V(p0x, b0, p0z), V(p1x, b1, p1z), V(p1x, t1, p1z), V(p0x, t0, p0z),
+          [along0 * 0.5, b0 * 0.5, along1 * 0.5, b1 * 0.5, along1 * 0.5, t1 * 0.5, along0 * 0.5, t0 * 0.5],
+          [tint(base, b0, along0), tint(base, b1, along1), tint(base, t1, along1), tint(base, t0, along0)], ci);
+      }
+    }
+  }
+  // walls are double-sided: their winding depends on which side of the edge is higher
+  const gd = groundDetail(), rd = rockDetail(), ad = ashlarDetail();
+  const topMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 });
+  const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
+  const ashMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9, side: THREE.DoubleSide });
+  const parts = [tops, rock, ashlar];
+  const geos = parts.map((p) => p.geometry());
+  const cells = parts.flatMap((p) => p.cell);
+  const groundGeo = mergeGeometries(geos, true)!;
+  geos.forEach((g) => g.dispose());
+  const baseCol = Float32Array.from(groundGeo.getAttribute('color').array as Float32Array);
+  const ground = new THREE.Mesh(groundGeo, [topMat, rockMat, ashMat]);
+  ground.receiveShadow = true;
+  ground.castShadow = true;
+  ground.name = 'terrain-ground';
+  group.add(ground);
+
+  // ---- river surface: one sheet over every water cell, at the shallow water's surface, 2 x 2 per cell so the shallows can
+  // clear toward the shore (waterTint)
+  const wb: number[] = [], wc: number[] = [], rivers = riverCells(map, isWater);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!isWater(x, y)) continue;
+    const s = map.groundY(x, y) - 0.05;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(y * W + x))); }
+    }
+  }
+  let water: THREE.Mesh | null = null;
+  if (wb.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(wb, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(wc, 4));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(wb.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 0.25])), 2));
+    g.computeVertexNormals();
+    water = new THREE.Mesh(g, riverMaterial());
+    water.receiveShadow = true;
+    water.renderOrder = 2;
+    group.add(water);
+  }
+
+  // ---- decks: planks, stringers, posts down to the ground and rails where nobody steps on or off
+  const deckGeos: THREE.BufferGeometry[] = [], postGeos: THREE.BufferGeometry[] = [];
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (ry) g.rotateY(ry);
+    g.translate(x, y, z);
+    return g;
+  };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!map.hasDeck(x, y)) continue;
+    const top = map.surfaceY(x, y, 1);
+    const along = map.hasDeck(x + 1, y) || map.hasDeck(x - 1, y) ? 'x' : 'z';
+    for (let i = 0; i < 5; i++) {
+      const o = -0.4 + i * 0.2 + ((x * 3 + y * 5 + i) % 3 - 1) * 0.004;
+      deckGeos.push(along === 'x' ? box(0.98, 0.07, 0.18, x + 0.5, top - 0.035, y + 0.5 + o) : box(0.18, 0.07, 0.98, x + 0.5 + o, top - 0.035, y + 0.5));
+    }
+    for (const s of [-0.32, 0.32]) postGeos.push(along === 'x' ? box(1, 0.16, 0.12, x + 0.5, top - 0.15, y + 0.5 + s) : box(0.12, 0.16, 1, x + 0.5 + s, top - 0.15, y + 0.5));
+    // posts to the ground below (riverbed included); none on the abutments
+    const below = heightAt(x, y);
+    if (top - below > 0.6 && (x + y) % 2 === 0) for (const s of [-0.38, 0.38]) {
+      const h = top - 0.2 - below + 0.1;
+      postGeos.push(along === 'x' ? box(0.13, h, 0.13, x + 0.5, below - 0.1 + h / 2, y + 0.5 + s) : box(0.13, h, 0.13, x + 0.5 + s, below - 0.1 + h / 2, y + 0.5));
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx, ny = y + dy;
+      if (map.hasDeck(nx, ny)) continue;
+      const step = map.inBounds(nx, ny) && map.terrainAt(nx, ny).walk && Math.abs(map.levelAt(nx, ny) - map.surfaceLevel(x, y, 1)) <= 2;
+      if (step) continue;
+      // rail: two posts and a top rail along this edge
+      const ex = x + 0.5 + dx * 0.45, ez = y + 0.5 + dy * 0.45;
+      const len = 1, horiz = dy !== 0;
+      for (const s of [-0.45, 0.45]) postGeos.push(box(0.08, 0.62, 0.08, horiz ? ex + s : ex, top + 0.31, horiz ? ez : ez + s));
+      postGeos.push(horiz ? box(len, 0.06, 0.07, ex, top + 0.6, ez) : box(0.07, 0.06, len, ex, top + 0.6, ez));
+      postGeos.push(horiz ? box(len, 0.04, 0.05, ex, top + 0.32, ez) : box(0.05, 0.04, len, ex, top + 0.32, ez));
+    }
+  }
+  let deck: THREE.Mesh | null = null;
+  const woodMats: THREE.Material[] = [];
+  if (deckGeos.length) {
+    const wt = woodTextures('warm');
+    const planks = new THREE.MeshStandardMaterial({ map: wt.map, normalMap: wt.normalMap, roughness: 0.85, color: 0xc8b49a });
+    const beams = new THREE.MeshStandardMaterial({ map: woodTextures('dark').map, roughness: 0.9, color: 0xa08c78 });
+    woodMats.push(planks, beams);
+    deck = new THREE.Mesh(mergeGeometries(deckGeos)!, planks);
+    deck.castShadow = deck.receiveShadow = true;
+    deck.name = 'terrain-deck';
+    const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
+    frame.castShadow = frame.receiveShadow = true;
+    group.add(deck, frame);
+    [...deckGeos, ...postGeos].forEach((g) => g.dispose());
+  }
+
+  // ---- vegetation and rocks on their cells
+  const veg = vegetation(map, shape, quality);
+  group.add(veg.group);
+
+  const falls = buildWaterfalls(map, quality);
+  group.add(falls.group);
+  const descents = buildDescents(map);
+  group.add(descents.group);
+  const dressing = buildWaterDressing(map, shape, quality, isWater, { pebble: boulderGeometry(9), blades: bladeTexture() });
+  group.add(dressing.group);
+
+  const colAttr = groundGeo.getAttribute('color') as THREE.BufferAttribute;
+  return {
+    group, shape, ground, deck,
+    setTint(t) {
+      const a = colAttr.array as Float32Array;
+      for (let i = 0; i < cells.length; i++) { const k = t[cells[i]!] ?? 1; a[i * 3] = baseCol[i * 3]! * k; a[i * 3 + 1] = baseCol[i * 3 + 1]! * k; a[i * 3 + 2] = baseCol[i * 3 + 2]! * k; }
+      colAttr.needsUpdate = true;
+      veg.setTint(t);
+    },
+    occlude: (eye, targets) => veg.occlude(eye, targets),
+    roarAt: falls.roarAt,
+    update(dt, t) { veg.update(dt, t); falls.update(t); if (water) (water.material as THREE.MeshStandardMaterial).normalMap?.offset.set(t * 0.03, t * 0.012); },
+    dispose() {
+      group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
+      [topMat, rockMat, ashMat, ...woodMats].forEach((m) => m.dispose());
+      veg.dispose();
+      falls.dispose();
+      descents.dispose();
+      dressing.dispose();
+      group.removeFromParent();
+    },
+  };
+}
+
+function riverMaterial() {
+  return cached('terrain-river', () => {
+    const n = cached('terrain-river-normal', () => paint(128, (x, y) => {
+      const u = x / 128, v = y / 128;
+      return { c: [128, 128, 255], h: fbm(u * 4, v * 4, 4, 77, 4) };
+    }, 6, true).normalMap);
+    return new THREE.MeshStandardMaterial({
+      // not mirror-smooth: pin-point glints of the sun and torches turn into discs under bloom and the diorama blur
+      vertexColors: true, transparent: true, opacity: 1, // colour and alpha per vertex: clear shallows, dark deeps (waterTint)
+      roughness: 0.24, metalness: 0.1, normalMap: n,
+      normalScale: new THREE.Vector2(0.45, 0.45), depthWrite: false,
+    });
+  });
+}
+
+// ---------------------------------------------------------------- trees, thickets, boulders, tents and carts
+/**
+ * Conifer: a trunk and six tiers of branches. Each tier is a cone whose skirt is cut into drooping branch tips
+ * (alternate rim vertices pushed out and down), soft-shaded, darker at the core and lighter at the tips.
+ */
+/** detail 0: far forest (cheap), 1: board at low quality, 2: board. */
+export function coniferGeometry(seed: number, detail: 0 | 1 | 2 = 2): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const trunk = new THREE.CylinderGeometry(0.05, 0.12, 1.3, detail ? 7 : 4);
+  trunk.translate(0, 0.65, 0);
+  paintGeo(trunk, (p) => [0.3 + p.y * 0.03, 0.22, 0.15]);
+  parts.push(trunk.toNonIndexed());
+  const tiers = [3, 4, 6][detail]!, spokes = [5, 7, 9][detail]!, rows = [1, 2, 3][detail]!;
+  for (let i = 0; i < tiers; i++) {
+    const f = i / (tiers - 1);
+    const r = 0.92 - f * 0.72, h = 0.78 - f * 0.22, y0 = 0.42 + i * (2.5 / tiers);
+    const cone = new THREE.ConeGeometry(r, h, spokes * 2, rows, true);
+    const pos = cone.getAttribute('position') as THREE.BufferAttribute;
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
+      const t = Math.min(1, Math.max(0, (h / 2 - y) / h)); // 0 at the apex, 1 at the skirt (clamped: a hair below 0 makes ** NaN)
+      const ang = Math.atan2(z, x), step = (Math.PI * 2) / (spokes * 2);
+      const tip = Math.round(ang / step + i * 0.5) % 2 === 0 ? 1 : -1;
+      const n = fbm(x * 3 + seed, z * 3 + i * 1.7, 64, seed + i, 2) - 0.5;
+      const out = 1 + tip * 0.2 * t ** 1.5 + n * 0.25;
+      pos.setXYZ(k, x * out, y - (tip > 0 ? 0.16 : 0.02) * t ** 2 + n * 0.06, z * out);
+    }
+    cone.computeVertexNormals();
+    cone.translate(0, y0 + h / 2, 0);
+    const shade = 1.3 + ((seed * 7 + i * 3) % 5) * 0.05;
+    paintGeo(cone, (p) => {
+      const tipness = Math.min(1, Math.hypot(p.x, p.z) / r);
+      return [(0.1 + tipness * 0.09) * shade, (0.18 + tipness * 0.13 + f * 0.02) * shade, (0.11 + tipness * 0.04) * shade];
+    });
+    parts.push(cone.toNonIndexed());
+  }
+  const g = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return g;
+}
+/** Dead or broadleaf tree: crooked trunk, a few limbs and sparse crowns of leaves. */
+function broadleafGeometry(seed: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const trunk = new THREE.CylinderGeometry(0.07, 0.14, 1.6, 6, 3);
+  const tp = trunk.getAttribute('position') as THREE.BufferAttribute;
+  for (let k = 0; k < tp.count; k++) tp.setX(k, tp.getX(k) + Math.sin(tp.getY(k) * 2 + seed) * 0.06);
+  trunk.translate(0, 0.8, 0);
+  paintGeo(trunk, () => [0.22, 0.16, 0.11]);
+  parts.push(trunk.toNonIndexed());
+  for (let i = 0; i < 4; i++) {
+    const a = seed + i * 1.7, crown = new THREE.IcosahedronGeometry(0.42 + (i % 2) * 0.12, 1);
+    const cp = crown.getAttribute('position') as THREE.BufferAttribute;
+    for (let k = 0; k < cp.count; k++) { const n = fbm(cp.getX(k) * 4 + a, cp.getZ(k) * 4, 64, i + 3, 2); cp.setXYZ(k, cp.getX(k) * (0.8 + n * 0.5), cp.getY(k) * (0.7 + n * 0.4), cp.getZ(k) * (0.8 + n * 0.5)); }
+    crown.computeVertexNormals();
+    crown.translate(Math.cos(a) * 0.38, 1.5 + (i % 3) * 0.28, Math.sin(a) * 0.38);
+    paintGeo(crown, (p) => [0.2 + (p.y - 1.4) * 0.05, 0.24 + (p.y - 1.4) * 0.06, 0.11]);
+    parts.push(crown.toNonIndexed());
+  }
+  const g = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return g;
+}
+function bushGeometry(seed: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 5; i++) {
+    const a = seed + i * 2.3, b = new THREE.IcosahedronGeometry(0.3 + (i % 3) * 0.08, 1);
+    const bp = b.getAttribute('position') as THREE.BufferAttribute;
+    for (let k = 0; k < bp.count; k++) { const n = fbm(bp.getX(k) * 5 + a, bp.getZ(k) * 5, 64, i, 2); bp.setXYZ(k, bp.getX(k) * (0.8 + n * 0.5), bp.getY(k) * (0.75 + n * 0.4), bp.getZ(k) * (0.8 + n * 0.5)); }
+    b.computeVertexNormals();
+    b.translate(Math.cos(a) * 0.28, 0.25 + (i % 2) * 0.16, Math.sin(a) * 0.28);
+    paintGeo(b, (p) => [0.14 + p.y * 0.08, 0.2 + p.y * 0.1, 0.09]);
+    parts.push(b.toNonIndexed());
+  }
+  const g = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return g;
+}
+/** A stepping stone: a boulder about a cell wide, sheared flat where a figure stands (at scale 1.15 the top is STONE_TOP over the water). */
+function stoneGeometry(): THREE.BufferGeometry {
+  const g = boulderGeometry(12), p = g.getAttribute('position') as THREE.BufferAttribute;
+  const top = (0.45 + 0.03 + STONE_TOP) / 1.15; // from the sunk bed (SUNK.stepstone, planted 0.03 low) up to the stone's top
+  for (let k = 0; k < p.count; k++) p.setY(k, Math.min(p.getY(k), top));
+  g.computeVertexNormals();
+  return g;
+}
+
+export function boulderGeometry(seed: number): THREE.BufferGeometry {
+  const g = new THREE.DodecahedronGeometry(0.45, 1);
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  for (let k = 0; k < p.count; k++) {
+    const x = p.getX(k), y = p.getY(k), z = p.getZ(k), n = fbm(x * 2.5 + seed, y * 2.5 + z * 2.5, 64, seed, 3);
+    p.setXYZ(k, x * (0.75 + n * 0.5), Math.max(-0.12, y * (0.6 + n * 0.4)), z * (0.75 + n * 0.5));
+  }
+  g.computeVertexNormals();
+  g.translate(0, 0.2, 0);
+  const ng = g.toNonIndexed();
+  g.dispose();
+  ng.computeVertexNormals();
+  const nr = ng.getAttribute('normal') as THREE.BufferAttribute;
+  paintGeo(ng, (q, i) => { const moss = Math.max(0, nr.getY(i)) ** 2; return mix([0.34, 0.32, 0.29], [0.2, 0.26, 0.12], moss * 0.8) as RGB; });
+  return ng;
+}
+function tentGeometry(): THREE.BufferGeometry {
+  // a ridge tent of oiled canvas over two poles
+  const shape = new THREE.Shape([new THREE.Vector2(-0.45, 0), new THREE.Vector2(0.45, 0), new THREE.Vector2(0, 0.62)]);
+  const cloth = new THREE.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: false }).translate(0, 0, -0.45);
+  paintGeo(cloth, (p) => [0.5 + p.y * 0.12, 0.44 + p.y * 0.1, 0.32]);
+  const pole = new THREE.CylinderGeometry(0.02, 0.02, 0.78, 5).translate(0, 0.39, 0.47);
+  const pole2 = pole.clone().translate(0, 0, -0.94);
+  for (const g of [pole, pole2]) paintGeo(g, () => [0.25, 0.18, 0.12]);
+  const parts = [cloth.toNonIndexed(), pole.toNonIndexed(), pole2.toNonIndexed()];
+  const g = mergeGeometries(parts)!;
+  parts.forEach((q) => q.dispose());
+  return g;
+}
+function cartGeometry(): THREE.BufferGeometry {
+  // an abandoned handcart: bed, sideboards, one wheel off
+  const parts: THREE.BufferGeometry[] = [];
+  const wood = (g: THREE.BufferGeometry, k = 1) => { paintGeo(g, () => [0.3 * k, 0.21 * k, 0.13 * k]); parts.push(g.index ? g.toNonIndexed() : g); };
+  wood(new THREE.BoxGeometry(0.8, 0.06, 0.5).translate(0, 0.32, 0));
+  wood(new THREE.BoxGeometry(0.8, 0.18, 0.04).translate(0, 0.43, 0.24), 0.9);
+  wood(new THREE.BoxGeometry(0.04, 0.18, 0.5).translate(-0.38, 0.43, 0), 0.9);
+  wood(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 10).rotateX(Math.PI / 2).translate(0.15, 0.22, -0.28), 0.7);
+  wood(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 10).rotateZ(Math.PI / 2.3).translate(-0.5, 0.06, 0.38), 0.7);
+  wood(new THREE.BoxGeometry(0.9, 0.04, 0.04).rotateZ(-0.35).translate(0.65, 0.2, 0), 0.8);
+  const g = mergeGeometries(parts)!;
+  parts.forEach((q) => q.dispose());
+  return g;
+}
+function paintGeo(g: THREE.BufferGeometry, fn: (p: THREE.Vector3, i: number) => number[]) {
+  const p = g.getAttribute('position') as THREE.BufferAttribute, out = new Float32Array(p.count * 3), v = new THREE.Vector3();
+  // authored in sRGB (what the eye sees); vertex colours are linear
+  const L = (c: number) => Math.pow(Math.max(0, c), 2.2);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const c = fn(v, i); out.set([L(c[0]!), L(c[1]!), L(c[2]!)], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(out, 3));
+}
+
+interface Planted { mesh: THREE.InstancedMesh; cells: number[]; scales: number[]; base: THREE.Matrix4[]; tall: boolean; shrink: Float32Array }
+
+function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
+  const W = map.width, group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+  const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const kinds: Record<string, { geo: THREE.BufferGeometry; list: { x: number; y: number; s: number; r: number; dx: number; dz: number }[]; tall: boolean }> = {
+    conifer: { geo: coniferGeometry(1, quality === 'low' ? 1 : 2), list: [], tall: true },
+    broadleaf: { geo: broadleafGeometry(2), list: [], tall: true },
+    bush: { geo: bushGeometry(3), list: [], tall: false },
+    boulder: { geo: boulderGeometry(4), list: [], tall: false },
+    stone: { geo: stoneGeometry(), list: [], tall: false },
+    tent: { geo: tentGeometry(), list: [], tall: false },
+    cart: { geo: cartGeometry(), list: [], tall: false },
+  };
+  const { banks, spill } = waterEnds(map, riverSource(map)?.edge); // the source edge is the headwall's
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
+    const k = map.terrainAt(x, y).kind, h = hash(x, y);
+    const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
+    // water falling off the board runs between rocks, never into trees (outflows.ts)
+    if (spill.has(y * W + x)) continue; // drawn as water
+    if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
+    if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
+    else if (k === 'thicket') { put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3); put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5); if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4); }
+    else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
+    else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
+    else if (k === 'obstacle') put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
+  }
+  const planted: Planted[] = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  for (const { geo, list, tall } of Object.values(kinds)) {
+    if (!list.length) { geo.dispose(); continue; }
+    const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+    const pl: Planted = { mesh, cells: [], scales: [], base: [], tall, shrink: new Float32Array(list.length).fill(1) };
+    list.forEach((it, i) => {
+      const wx = it.x + 0.5 + it.dx, wz = it.y + 0.5 + it.dz;
+      const by = shape.heightAt(it.x, it.y);
+      q.setFromAxisAngle(up, it.r);
+      const s = it.s * (tall ? 1.15 : 1);
+      m4.compose(new THREE.Vector3(wx, by - 0.03, wz), q, new THREE.Vector3(s, s * (tall ? 1 + (it.s - 1) * 0.4 : 1), s));
+      pl.base.push(m4.clone()); pl.cells.push(it.y * W + it.x); pl.scales.push(s);
+      mesh.setMatrixAt(i, m4);
+      mesh.setColorAt(i, new THREE.Color(1, 1, 1));
+    });
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    planted.push(pl);
+    group.add(mesh);
+  }
+  // grass tufts on open natural ground: low, so they never hide a figure's base
+  let tufts: THREE.InstancedMesh | null = null;
+  const tuftCount = quality === 'low' ? 0 : quality === 'medium' ? 2 : 4;
+  if (tuftCount) {
+    const spots: THREE.Matrix4[] = [];
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
+      const gname = map.def.ground ? GROUNDS[map.def.ground[y]![x]!] : '';
+      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x)) continue;
+      const k = map.terrainAt(x, y).kind;
+      if (!['floor', 'tree', 'thicket', 'boulder'].includes(k)) continue;
+      const n = k === 'floor' ? tuftCount : tuftCount + 2;
+      for (let i = 0; i < n; i++) {
+        const u = 0.1 + hash(x, y, 20 + i) * 0.8, v = 0.1 + hash(x, y, 40 + i) * 0.8;
+        if (k === 'floor' && Math.abs(u - 0.5) < 0.22 && Math.abs(v - 0.5) < 0.22) continue; // keep the figure's spot clear
+        const s = 0.18 + hash(x, y, 60 + i) * 0.16;
+        q.setFromAxisAngle(up, hash(x, y, 80 + i) * Math.PI);
+        spots.push(new THREE.Matrix4().compose(new THREE.Vector3(x + u, shape.heightAt(x, y, u, v), y + v), q, new THREE.Vector3(s * 1.4, s, s * 1.4)));
+      }
+    }
+    const cross = mergeGeometries([new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)])!;
+    const tmat = new THREE.MeshStandardMaterial({ map: bladeTexture(), alphaTest: 0.5, side: THREE.DoubleSide, color: 0x6f7c3c, roughness: 1 });
+    tufts = new THREE.InstancedMesh(cross, tmat, spots.length);
+    spots.forEach((m, i) => tufts!.setMatrixAt(i, m));
+    tufts.receiveShadow = true;
+    group.add(tufts);
+  }
+  const tmp = new THREE.Matrix4(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), rot = new THREE.Quaternion();
+  const col = new THREE.Color();
+  return {
+    group,
+    setTint(t: Float32Array) {
+      for (const p of planted) { p.cells.forEach((c, i) => p.mesh.setColorAt(i, col.setScalar(t[c] ?? 1))); if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true; }
+    },
+    /** Shrinks tall plants standing near the line of sight from the eye to the target, in front of the target. */
+    occlude(eye: THREE.Vector3, targets: THREE.Vector3[]): boolean {
+      const segs = targets.map((t) => { const d = new THREE.Vector3().subVectors(t, eye), len = d.length(); return { d: d.normalize(), len }; });
+      let moving = false;
+      const rel = new THREE.Vector3();
+      for (const p of planted) {
+        if (!p.tall) continue;
+        p.base.forEach((b, i) => {
+          b.decompose(pos, rot, scl);
+          // trunk and crown: from a steep camera the crown crosses the line of sight well above the trunk
+          const hides = segs.some(({ d, len }) => [1.2, 2.7].some((h) => {
+            rel.copy(pos).setY(pos.y + h * scl.y).sub(eye);
+            const along = rel.dot(d);
+            return along > 0 && along < len - 0.6 && rel.addScaledVector(d, -along).length() < 1.25 * Math.max(1, scl.x);
+          }));
+          const want = hides ? 0.14 : 1;
+          const cur = p.shrink[i]!;
+          if (Math.abs(cur - want) < 0.01) return;
+          p.shrink[i] = cur + (want - cur) * 0.25;
+          moving = true;
+          tmp.compose(pos, rot, scl.clone().multiply(new THREE.Vector3(1, p.shrink[i]!, 1)));
+          p.mesh.setMatrixAt(i, tmp);
+          p.mesh.instanceMatrix.needsUpdate = true;
+        });
+      }
+      return moving;
+    },
+    update(_dt: number, _t: number) { /* static: wind sway would cost a matrix upload per tree per frame */ },
+    dispose() {
+      for (const p of planted) p.mesh.geometry.dispose();
+      if (tufts) { tufts.geometry.dispose(); (tufts.material as THREE.Material).dispose(); }
+      mat.dispose();
+    },
+  };
+}

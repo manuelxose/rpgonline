@@ -1,7 +1,7 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
-import { chebyshev, getMap } from './map';
+import { chebyshev, getMap, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, validateAbility, RuleError } from './engine';
 import { expectedDamage } from './dice';
@@ -66,7 +66,7 @@ export function botCommand(s: GameState): GameCommand | null {
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
+          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a, getMap(s.mapId)), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
           const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
@@ -123,6 +123,11 @@ export function botCommand(s: GameState): GameCommand | null {
         if (chebyshev(hero, goal) <= 1 && hero.ap > 0) return { type: 'interact', heroId: hid, objectId: goal.id };
         const step = stepToward(s, hero, goal, cells);
         if (step) return { type: 'move', heroId: hid, to: step };
+      } else {
+        // outdoors there are no doors to open: walk into the nearest area nobody has seen yet
+        const far = exploreTarget(s, hero);
+        const step = far && stepToward(s, hero, far, cells);
+        if (step) return { type: 'move', heroId: hid, to: step };
       }
     }
   } else if (hero.ap > 0 && !foes.length) {
@@ -132,7 +137,8 @@ export function botCommand(s: GameState): GameCommand | null {
   return { type: 'endActivation', heroId: hid };
 }
 
-const pick = (c: Cell): Cell => ({ x: c.x, y: c.y });
+const pick = (c: Cell): Cell => (c.z ? { x: c.x, y: c.y, z: c.z } : { x: c.x, y: c.y });
+const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const ability = (heroId: string, abilityId: string, target: { unitId?: string; cell?: Cell }): GameCommand => ({ type: 'ability', heroId, abilityId, target });
 
 function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost: number })[]): Cell | null {
@@ -141,7 +147,7 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
   if (!path || path.length < 2) return null;
   // furthest cell along the A* path that is reachable this activation
   for (let i = path.length - 1; i >= 1; i--) {
-    const c = cells.find((x) => x.x === path[i].x && x.y === path[i].y);
+    const c = cells.find((x) => same(x, path[i]!));
     if (c && (c.cost <= hero.move || hero.ap >= 1)) return pick(c);
   }
   return null;
@@ -157,7 +163,7 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
   const along = (path: Cell[] | null): GameCommand | null => {
     for (let i = (path?.length ?? 0) - 1; i >= 1; i--) {
-      const c = cells.find((x) => x.x === path![i].x && x.y === path![i].y);
+      const c = cells.find((x) => same(x, path![i]!));
       if (c && (c.cost <= hero.move || hero.ap >= 1)) return { type: 'move', heroId: hid, to: pick(c) };
     }
     return null;
@@ -252,7 +258,7 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
       if (closer === hero) return use(g);
       free.splice(free.indexOf(closer), 1);
     }
-    return map.char(hero.x, hero.y) === 'Z' ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
+    return map.isExit(hero.x, hero.y) ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
   }
   if (map.def.mission?.fissures) {
     // the party goes together to the open fissure nearest to it; whoever is beside it tries to close it, the rest fight
@@ -296,6 +302,22 @@ function objectiveTarget(s: GameState, hero: Unit) {
   if (d) return d;
   const chests = objs.filter((o) => (o.kind === 'chest' || (o.kind === 'trapped_chest' && o.detected)) && o.state === 'closed' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
   return byDist(chests)[0];
+}
+
+/** A walkable cell of the nearest unseen area the hero can walk to (the key chamber first), for maps without doors. */
+function exploreTarget(s: GameState, hero: Unit): Cell | undefined {
+  const map = getMap(s.mapId);
+  const centre = (r: { x0: number; y0: number; x1: number; y1: number }) => ({ x: (r.x0 + r.x1) >> 1, y: (r.y0 + r.y1) >> 1 });
+  const areas = map.def.areas.filter((a) => !s.revealedAreas.includes(a.id))
+    .sort((a, b) => Number(b.id === map.def.keyArea) - Number(a.id === map.def.keyArea) || chebyshev(centre(a.rect), hero) - chebyshev(centre(b.rect), hero));
+  for (const a of areas) {
+    const c = centre(a.rect), cells: Cell[] = [];
+    for (let y = a.rect.y0; y <= a.rect.y1; y++) for (let x = a.rect.x0; x <= a.rect.x1; x++) if (map.terrainAt(x, y).walk && !objectAt(s, x, y)) cells.push({ x, y });
+    cells.sort((p, q) => chebyshev(p, c) - chebyshev(q, c));
+    const goal = cells.slice(0, 6).find((g) => findPathAStar(s, map, hero, g, true));
+    if (goal) return goal;
+  }
+  return undefined;
 }
 
 /** Runs bot commands until the game ends or `maxCommands` is reached. */

@@ -1,11 +1,11 @@
 import { createGame } from './engine';
 import { validateEnvironment } from './environment';
-import { GameMap, MAPS, registerMap, unregisterMap, type MapDef } from './map';
+import { ELEVATION_RULES, GROUNDS, GameMap, MAPS, levelGap, registerMap, unregisterMap, type MapDef } from './map';
 import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { ITEMS } from './content/items';
 
-const LOOT_CHARS = 'CXS';
+const LOOT_CHARS = 'CXS$'; // chests, trapped chests, sarcophagi and whatever lies on a river bottom
 
 /**
  * Every rule a dungeon must meet for the engine, the AI and the board: used by the map tests and,
@@ -17,11 +17,22 @@ export function validateMapDef(def: MapDef): string[] {
   const out = validateEnvironment(def.environment, def.rows);
   const { width: w, height: h } = m;
   const cell = (c: { x: number; y: number }) => `${c.x},${c.y}`;
-  const walk = (c: { x: number; y: number }) => m.inBounds(c.x, c.y) && m.terrainAt(c.x, c.y).walk && !'DGCXBHOS'.includes(m.char(c.x, c.y));
+  const walk = (c: { x: number; y: number; z?: number }) => c.z ? m.hasDeck(c.x, c.y) : m.inBounds(c.x, c.y) && m.terrainAt(c.x, c.y).walk && !'DGCXBHOS'.includes(m.char(c.x, c.y));
+  const tiered = !!(def.elevation || def.deck);
 
-  // border, areas
-  for (let x = 0; x < w; x++) for (const y of [0, h - 1]) if (m.terrainAt(x, y).kind !== 'wall') out.push(`El borde debe ser muro (${x},${y}).`);
-  for (let y = 1; y < h - 1; y++) for (const x of [0, w - 1]) if (m.terrainAt(x, y).kind !== 'wall') out.push(`El borde debe ser muro (${x},${y}).`);
+  // border (a wall in dungeons; outdoors any impassable edge: thicket, trees, deep water, cliff rock), areas
+  const edge = (x: number, y: number) => { if (m.terrainAt(x, y).walk) out.push(`El borde debe ser muro o intransitable (${x},${y}).`); };
+  for (let x = 0; x < w; x++) for (const y of [0, h - 1]) edge(x, y);
+  for (let y = 1; y < h - 1; y++) for (const x of [0, w - 1]) edge(x, y);
+  if (def.ground) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!GROUNDS[def.ground[y]![x]!]) { out.push(`Suelo desconocido «${def.ground[y]![x]}» en ${x},${y}.`); y = h; break; }
+  // vertical structure: decks clear the ground below, stairs and ramps join two heights
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (m.hasDeck(x, y) && m.terrainAt(x, y).walk && m.surfaceLevel(x, y, 1) - m.levelAt(x, y) < 3) out.push(`El tablero de ${x},${y} pasa a menos de 3 niveles del suelo transitable.`);
+    if (tiered && '/s'.includes(m.char(x, y))) {
+      const lv = m.levelAt(x, y), around = [[1, 0], [-1, 0], [0, 1], [0, -1]].flatMap(([dx, dy]) => { const nx = x + dx!, ny = y + dy!; return m.inBounds(nx, ny) ? [...(m.terrainAt(nx, ny).walk ? [m.levelAt(nx, ny)] : []), ...(m.hasDeck(nx, ny) ? [m.surfaceLevel(nx, ny, 1)] : [])] : []; });
+      if (!around.some((l) => l > lv) && !around.some((l) => l < lv)) out.push(`La escalera o rampa de ${x},${y} no une dos alturas.`);
+    }
+  }
   const ids = def.areas.map((a) => a.id);
   if (new Set(ids).size !== ids.length) out.push('Hay áreas con el mismo id.');
   def.areas.forEach((a, i) => {
@@ -76,7 +87,7 @@ export function validateMapDef(def: MapDef): string[] {
   for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
   for (const [k, items] of Object.entries(def.loot)) {
     const [x, y] = k.split(',').map(Number) as [number, number];
-    if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre ni sarcófago.`);
+    if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre, sarcófago ni nada hundido.`);
     for (const it of items) if (!ITEMS[it]) out.push(`Botín en ${k}: objeto desconocido «${it}».`);
   }
   if (out.length) return out;
@@ -99,11 +110,24 @@ export function validateMapDef(def: MapDef): string[] {
     const reach = computeReach(s, m, hero, 999);
     for (const a of def.areas) {
       let ok = false;
-      for (let y = a.rect.y0; y <= a.rect.y1 && !ok; y++) for (let x = a.rect.x0; x <= a.rect.x1 && !ok; x++) ok = reach.has(y * w + x);
+      for (let y = a.rect.y0; y <= a.rect.y1 && !ok; y++) for (let x = a.rect.x0; x <= a.rect.x1 && !ok; x++) ok = reach.has(y * w + x) || reach.has((h + y) * w + x);
       if (!ok) out.push(`No se puede llegar al área «${a.id}».`);
     }
     for (const o of Object.values(s.objects)) if (o.kind !== 'trap' && !findPathAStar(s, m, hero, o, true)) out.push(`No se puede llegar a ${o.kind} (${cell(o)}).`);
     for (const u of Object.values(s.units)) if (u.side === 'enemy' && !findPathAStar(s, m, hero, u, true)) out.push(`No se puede llegar a ${u.defId} (${cell(u)}).`);
+    if (tiered) {
+      // with heights a neighbouring cell is not enough: some reachable surface must be within a blade's reach of each enemy
+      const cells = [...reach.keys()].map((k) => ({ x: k % w, y: Math.floor(k / w) % h, z: Math.floor(k / (w * h)) || undefined }));
+      for (const e of def.enemies) if (!cells.some((c) => Math.max(Math.abs(c.x - e.x), Math.abs(c.y - e.y)) <= 1 && levelGap(m, c, e) <= ELEVATION_RULES.meleeLevels)) out.push(`Ningún héroe puede llegar a combatir con ${e.defId} (${cell(e)}): queda tras un desnivel.`);
+      // every walkable surface should be reachable: a platform nobody can climb to is a mistake; scenery outside every area
+      // (islets floating beyond the void, raven-islets.ts) is not meant to be reached
+      const lost: string[] = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const z of m.surfaces(x, y)) {
+        if (!walk({ x, y, z }) || reach.has((z * h + y) * w + x) || !m.areaAt(x, y)) continue;
+        lost.push(z ? `${x},${y} (tablero)` : `${x},${y}`);
+      }
+      if (lost.length) out.push(`${lost.length} casillas transitables quedan aisladas, sin escalera ni rampa (por ejemplo ${lost.slice(0, 3).join('; ')}).`);
+    }
   } finally {
     if (prev) registerMap(prev); else unregisterMap(def.id);
   }

@@ -1,85 +1,58 @@
 import type { MapDef } from '../map';
-
-// Raven Pass's hanging water and old camp, compressed to tactical scale.
-// The north/south necks of the camp lead to separate beacons. The ford loops back down to the crypt.
-const camp = [
-  '#################',
-  '#..O..#####.....#',
-  '#.,...#####..R..#',
-  '#.....#####.....#',
-  '#..~..#####..,..#',
-  '###.#########G###',
-  '##...######....O#',
-  '##.~~######..,..#',
-  '##..~######~...~#',
-  '###.#########.###',
-  '###D#########D###',
-  '#.....#####.....#',
-  '#..F..#####..~..#',
-  '#...............#',
-  '#.,...=====...B.#',
-  '#################',
-];
-
-const ford = [
-  '#################',
-  '######~~~~~###.O#',
-  '#.O...~..~....~~#',
-  '#.~............~#',
-  '##.######..######',
-  '##.#####~..~#####',
-  '##.#####~..~#####',
-  '#...#####ss######',
-  '#~~~#####.#######',
-  '##.######G#######',
-  '##D####.....#####',
-  '#...###..R..#####',
-  '#...###.....#####',
-  '#...###..,..#####',
-  '#...#############',
-  '#################',
-];
+import { playableIslet } from './raven-islets';
+import { RAVEN_PASS_MAP } from './raven-pass';
 
 export const RELLEGAR: MapDef = {
-  id: 'rellegar_rest', name: 'El reposo de Rellegar', rows: camp,
+  id: 'rellegar_rest', name: 'El reposo de Rellegar', outdoor: RAVEN_PASS_MAP.outdoor,
+  ...playableIslet('crossing', [
+    [3, 3, 'O'], [13, 11, 'O'],
+    [8, 3, '#'], [8, 4, 'G'], [8, 5, '#'], [12, 8, '&'], [13, 8, '&'],
+  ]),
   intro: 'El fuego del campamento aún humea. Dos senderos bordean las charcas.',
-  startArea: 'camp', keyArea: 'bank', bossArea: 'lair',
+  startArea: 'camp', keyArea: 'pools', bossArea: 'lair',
   areas: [
-    { id: 'camp', name: 'Camino de la caravana', rect: { x0: 1, y0: 11, x1: 15, y1: 14 } },
-    { id: 'bank', name: 'La pradera', rect: { x0: 1, y0: 1, x1: 6, y1: 9 } },
-    { id: 'pools', name: 'Las charcas', rect: { x0: 10, y0: 6, x1: 15, y1: 9 } },
-    { id: 'lair', name: 'El recinto en ruinas', rect: { x0: 11, y0: 1, x1: 15, y1: 4 } },
+    { id: 'camp', name: 'Camino de la caravana', rect: { x0: 1, y0: 21, x1: 16, y1: 26 } },
+    { id: 'pools', name: 'Las charcas', rect: { x0: 1, y0: 10, x1: 16, y1: 20 } },
+    { id: 'bank', name: 'La pradera', rect: { x0: 1, y0: 1, x1: 8, y1: 9 } },
+    { id: 'lair', name: 'El recinto en ruinas', rect: { x0: 10, y0: 1, x1: 16, y1: 9 } },
   ],
-  heroSpawns: [{ x: 6, y: 13 }, { x: 7, y: 13 }, { x: 8, y: 13 }, { x: 9, y: 13 }],
+  heroSpawns: [{ x: 8, y: 24 }, { x: 9, y: 24 }, { x: 10, y: 24 }, { x: 11, y: 24 }],
   enemies: [
-    { defId: 'ash_hound', x: 3, y: 7 }, { defId: 'grave_archer', x: 4, y: 2 },
-    { defId: 'ashen_cultist', x: 14, y: 6 }, { defId: 'ash_hound', x: 13, y: 8 },
-    { defId: 'morvane', x: 13, y: 2 }, { defId: 'ember_crow', x: 11, y: 3 },
+    { defId: 'ash_hound', x: 5, y: 16 }, { defId: 'grave_archer', x: 5, y: 4 },
+    { defId: 'ashen_cultist', x: 13, y: 14 }, { defId: 'ash_hound', x: 14, y: 16 },
+    { defId: 'morvane', x: 13, y: 4 }, { defId: 'ember_crow', x: 13, y: 6 },
   ],
-  reinforcementSpawns: [{ x: 11, y: 1 }, { x: 15, y: 1 }],
-  loot: {}, decor: [], clock: { rule: 'round', limit: 18 },
+  reinforcementSpawns: [{ x: 12, y: 3 }, { x: 14, y: 7 }],
+  loot: {}, decor: [], clock: { rule: 'round', limit: 26 },
   objectives: [
-    { id: 'explore', text: 'Explora la pradera occidental', total: 1 },
+    { id: 'explore', text: 'Llega a las charcas', total: 1 },
     { id: 'seals', text: 'Enciende las dos señales', total: 2 },
     { id: 'boss', text: 'Derrota a Morvane', total: 1 },
   ],
 };
 
 export const SARADYN: MapDef = {
-  ...RELLEGAR, id: 'saradyn_isle', name: 'El acólito de Saradyn', rows: ford,
+  ...RELLEGAR, id: 'saradyn_isle', name: 'El acólito de Saradyn',
+  ...playableIslet('farm', [
+    [1, 13, ':'], [2, 13, ':'], [2, 14, ':'],
+    [7, 1, 'O'], [17, 0, 'O'],
+    [9, 15, '#'], [10, 15, 'G'], [11, 15, '#'],
+  ]),
   intro: 'El agua se pierde en la niebla. Al otro lado del vado hay escalones tallados en la roca.',
+  keyArea: 'bank',
   areas: [
-    { id: 'camp', name: 'El embarcadero', rect: { x0: 1, y0: 11, x1: 3, y1: 14 } },
-    { id: 'bank', name: 'El remanso', rect: { x0: 1, y0: 1, x1: 15, y1: 8 } },
-    { id: 'lair', name: 'La cripta del agua', rect: { x0: 7, y0: 10, x1: 11, y1: 13 } },
+    { id: 'camp', name: 'El embarcadero', rect: { x0: 1, y0: 14, x1: 5, y1: 22 } },
+    { id: 'bank', name: 'El remanso', rect: { x0: 1, y0: 1, x1: 20, y1: 13 } },
+    { id: 'path', name: 'El sendero del agua', rect: { x0: 6, y0: 14, x1: 20, y1: 15 } },
+    { id: 'lair', name: 'La cripta del agua', rect: { x0: 6, y0: 17, x1: 20, y1: 22 } },
   ],
-  heroSpawns: [{ x: 1, y: 11 }, { x: 2, y: 11 }, { x: 3, y: 11 }, { x: 2, y: 12 }],
+  heroSpawns: [{ x: 2, y: 21 }, { x: 3, y: 21 }, { x: 3, y: 20 }, { x: 2, y: 22 }],
   enemies: [
-    { defId: 'hollow_guard', x: 2, y: 7 }, { defId: 'grave_archer', x: 4, y: 3 },
-    { defId: 'ashen_cultist', x: 12, y: 2 }, { defId: 'ilvar', x: 9, y: 11 },
-    { defId: 'hollow_guard', x: 7, y: 12 },
+    { defId: 'hollow_guard', x: 2, y: 9 }, { defId: 'grave_archer', x: 5, y: 4 },
+    { defId: 'ashen_cultist', x: 15, y: 3 }, { defId: 'ilvar', x: 11, y: 19 },
+    { defId: 'hollow_guard', x: 12, y: 18 },
   ],
-  reinforcementSpawns: [{ x: 7, y: 13 }, { x: 11, y: 13 }],
+  reinforcementSpawns: [{ x: 11, y: 18 }, { x: 12, y: 19 }],
   objectives: [
     { id: 'explore', text: 'Cruza el vado', total: 1 },
     { id: 'seals', text: 'Recupera los dos sellos de la plegaria', total: 2 },

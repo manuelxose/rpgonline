@@ -39,7 +39,11 @@ export class CampaignService {
   readonly books = BOOKS;
   readonly book = signal(ASHES_BOOK);
   private get saveKey() { return slot(this.book(), SAVE); }
-  private get runKey() { return slot(this.book(), RUN); }
+  private get runKey() {
+    // The older indoor boards have incompatible positions. Keep their snapshots separate.
+    const island = this.book() === BLOOD_BOOK && ['rellegar', 'acolito'].includes(this.prog()?.target ?? '');
+    return slot(this.book(), island ? RUN + '.islands' : RUN);
+  }
 
   select(book: CampaignBook) {
     this.book.set(book);
@@ -77,8 +81,9 @@ export class CampaignService {
     const p = this.prog();
     if (!p) return false;
     try {
-      this.save(bookStep(this.book(), p, a, rev));
+      const next = bookStep(this.book(), p, a, rev);
       if (a.type === 'retreat') this.forget();
+      this.save(next);
       return true;
     } catch (e) { this.session.toast((e as Error).message); return false; }
   }

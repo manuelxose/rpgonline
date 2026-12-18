@@ -5,8 +5,8 @@ import type {
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, UNIT_DEFS, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
-import { GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, objectAt } from './map';
-import { computeReach, findPathAStar, hasLineOfSight, pathFromReach } from './pathfinding';
+import { ELEVATION_RULES, GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, objectAt } from './map';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachKey } from './pathfinding';
 import { TEST_DICE, countSymbols, rollDice } from './dice';
 import type { Attribute } from './content/units';
 import { randomInt } from './rng';
@@ -68,6 +68,7 @@ export function createGame(opts: NewGameOptions): GameState {
   party.forEach((id, i) => {
     const sp = map.def.heroSpawns[i];
     const u = makeUnit(id, id, sp.x, sp.y);
+    if (sp.z) u.z = sp.z;
     const p = opts.campaign?.party[id];
     if (p) {
       u.level = p.level;
@@ -112,6 +113,7 @@ function populate(s: GameState, map: GameMap): void {
       const e = map.def.enemies[i];
       const id = `e${i + 1}_${e.defId}`;
       const u = makeUnit(id, e.defId, e.x, e.y);
+      if (e.z) u.z = e.z;
       if (k >= take.length - lead) u.captain = true;
       const d = UNIT_DEFS[e.defId]!;
       if (d.hpPerHero) u.bonusHp = d.hpPerHero * party;
@@ -191,7 +193,7 @@ function caveIn(ctx: Ctx): void {
   const standing = heroes(s).filter((h) => !h.downed);
   const carrier = standing.find((h) => h.inventory.includes(PLAN));
   const exits: Cell[] = [];
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'Z') exits.push({ x, y });
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.isExit(x, y)) exits.push({ x, y });
   const chests = Object.values(s.objects).filter((o) => o.kind === 'chest' && o.state !== 'open' && !(o.known && !o.plan) && plan.chests.some((c) => c.x === o.x && c.y === o.y));
   const goals: Cell[] = carrier ? exits : chests;
   const runner = carrier ?? standing.sort((a, b) => Math.min(...goals.map((g) => chebyshev(a, g))) - Math.min(...goals.map((g) => chebyshev(b, g))))[0];
@@ -257,7 +259,7 @@ function emberAfterMove(ctx: Ctx, u: Unit): void {
   if (!quest || u.dead || u.downed) return;
   const orb = ctx.s.objects[EMBER_OBJECT];
   if (orb && chebyshev(u, orb) <= 1 && (u.side === 'hero' || u.defId === quest.thief)) takeEmber(ctx, u);
-  if (!carriesEmber(u) || ctx.map.char(u.x, u.y) !== 'Z') return;
+  if (!carriesEmber(u) || !ctx.map.isExit(u.x, u.y)) return;
   u.inventory.splice(u.inventory.indexOf(EMBER), 1);
   if (u.side === 'hero') {
     pushLog(ctx, 'emberEscapes', { unit: U(u) }, 'system');
@@ -425,8 +427,9 @@ export function pushLog(ctx: Ctx, key: MsgKey, args: Msg['args'] = {}, kind: Log
   ctx.events.push({ type: 'log', entry });
 }
 
-export function unitAt(s: GameState, x: number, y: number): Unit | undefined {
-  return Object.values(s.units).find((u) => !u.dead && cellsOf(u).some((c) => c.x === x && c.y === y));
+/** Living figure covering (x,y); with `z`, only on that surface (ground 0, deck 1), else on either. */
+export function unitAt(s: GameState, x: number, y: number, z?: number): Unit | undefined {
+  return Object.values(s.units).find((u) => !u.dead && (z === undefined || (u.z ?? 0) === z) && cellsOf(u).some((c) => c.x === x && c.y === y));
 }
 
 /** Orientation a large monster (§15) can take with its first cell at `at`: the current one if it still fits, else any that does. */
@@ -438,6 +441,7 @@ export function tailFor(s: GameState, map: GameMap, u: Unit, at: Cell): Cell | n
 
 /** Large monsters suffer a pit or lava only when every cell they cover is one (§15). */
 function terrainKindOf(ctx: Ctx, u: Unit, at: Cell): string {
+  if (at.z) return 'floor'; // a deck stands clear of the water, lava or pit below it
   const kind = kindAt(ctx.s, ctx.map, at.x, at.y);
   if (!u.tail || (kind !== 'pit' && kind !== 'lava')) return kind;
   return cellsOf(u).every((c) => kindAt(ctx.s, ctx.map, c.x, c.y) === kind) ? kind : 'floor';
@@ -633,8 +637,11 @@ export function rollAttack(ctx: Ctx, attacker: Unit, a: AbilityDef, target?: Uni
 }
 
 /** Range an attack needs: distance counted from a cell adjacent to the attacker (§7.2); melee and own-area attacks need none. */
-export function neededRange(attacker: Cell, target: Cell, a: AbilityDef): number {
-  return a.style === 'melee' || a.targeting === 'self' ? 0 : Math.max(0, chebyshev(attacker, target) - 1);
+export function neededRange(attacker: Cell, target: Cell, a: AbilityDef, map?: GameMap): number {
+  if (a.style === 'melee' || a.targeting === 'self') return 0;
+  // high ground (ELEVATION_RULES.highGroundRange, 0 by default: REGLAMENTO sets no bonus) shortens the range a shot needs
+  const high = map && map.levelAt(attacker.x, attacker.y) > map.levelAt(target.x, target.y) ? ELEVATION_RULES.highGroundRange : 0;
+  return Math.max(0, chebyshev(attacker, target) - 1 - high);
 }
 
 /** One roll against several targets (§7.2): each defends on its own; the ✦ fatigue recovery happens once. */
@@ -664,7 +671,7 @@ function isMiss(rolled: DieRoll[], need: number): boolean {
 /** A hero may spend one leftover ✦ per attack to recover 1 fatigue (§7.2). */
 function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll[], target: Cell, ignoreRange?: boolean): void {
   if (attacker.side !== 'hero' || attacker.fatigue <= 0) return;
-  if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a))) return;
+  if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a, ctx.map))) return;
   if (spendEmbers(a, countSymbols(rolled).ember).left > 0) attacker.fatigue--;
 }
 
@@ -672,7 +679,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const { s } = ctx;
   face(attacker, target);
   let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
-  const needRange = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a);
+  const needRange = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
   // omens on a single-target roll (§16): a missed monster may roll again; a hero's felling blow meets Doubt or Gravestone Skin
   let omenDefense: DieType[] = [];
   if (!opts.rolled) {
@@ -740,14 +747,17 @@ function knockback(ctx: Ctx, from: Unit, target: Unit): void {
   const dx = Math.sign(target.x - from.x), dy = Math.sign(target.y - from.y);
   const nx = target.x + dx, ny = target.y + dy;
   // every cell the figure covers slides one square (§15)
-  const lands = cellsOf(target).every((c) => isWalkable(ctx.s, ctx.map, c.x + dx, c.y + dy) && [undefined, target].includes(unitAt(ctx.s, c.x + dx, c.y + dy)));
+  // it slides along its own surface, never over a cliff edge or off a deck
+  const z = target.z ?? 0;
+  const lands = cellsOf(target).every((c) => isWalkable(ctx.s, ctx.map, c.x + dx, c.y + dy, z) && ctx.map.canClimb(c.x, c.y, c.x + dx, c.y + dy, z, z)
+    && [undefined, target].includes(unitAt(ctx.s, c.x + dx, c.y + dy, z)));
   if (lands) {
-    const path = [{ x: target.x, y: target.y }, { x: nx, y: ny }];
+    const path = [{ x: target.x, y: target.y, ...(z ? { z } : {}) }, { x: nx, y: ny, ...(z ? { z } : {}) }];
     target.x = nx; target.y = ny;
     ctx.events.push({ type: 'moved', unitId: target.id, path, mode: 'knockback' });
     pushLog(ctx, 'knockedBack', { unit: U(target) }, 'combat');
     pickupLoot(ctx, target);
-    enterTerrain(ctx, target, [{ x: nx, y: ny }]);
+    enterTerrain(ctx, target, [path[1]!]);
   } else {
     pushLog(ctx, 'slams', { unit: U(target) }, 'combat');
     dealDamage(ctx, target, 1, from.id, true);
@@ -872,7 +882,7 @@ function escortStep(ctx: Ctx): boolean {
   cart.x = ahead.x; cart.y = ahead.y;
   ctx.events.push({ type: 'moved', unitId: cart.id, path: [from, ahead], mode: 'walk' });
   setObjective(ctx, s.objective.id, Math.min(s.objective.total, s.objective.progress + 1));
-  if (map.char(ahead.x, ahead.y) !== 'Z') return false;
+  if (!map.isExit(ahead.x, ahead.y)) return false;
   pushLog(ctx, 'escortArrived', { unit: U(cart) }, 'system');
   heroesWin(ctx);
   return true;
@@ -954,6 +964,8 @@ export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: Abili
       if (!t || t.side !== 'enemy' || t.dead) fail('pickEnemy');
       if (!isUnitVisible(s, map, t!)) fail('cannotSeeEnemy');
       if (chebyshev(hero, t!) > range) fail('targetOutOfRange');
+      // a blade does not reach over a cliff edge taller than ELEVATION_RULES.meleeLevels
+      if (a.style === 'melee' && levelGap(map, hero, t!) > ELEVATION_RULES.meleeLevels) fail('targetOutOfRange');
       if (a.los && !hasLineOfSight(s, map, hero, t!)) fail('noLos');
       break;
     }
@@ -974,11 +986,11 @@ export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: Abili
       const area = map.areaAt(c!.x, c!.y);
       if (area && !s.revealedAreas.includes(area)) fail('unexplored');
       if (a.special === 'teleport') {
-        if (!isWalkable(s, map, c!.x, c!.y) || unitAt(s, c!.x, c!.y)) fail('cellMustBeFree');
+        if (!isWalkable(s, map, c!.x, c!.y, c!.z) || unitAt(s, c!.x, c!.y, c!.z ?? 0)) fail('cellMustBeFree');
       }
       if (a.special === 'disengage') {
         const reach = computeReach(s, map, hero, 3);
-        if (!pathFromReach(map, reach, c!) || unitAt(s, c!.x, c!.y)) fail('cannotReach');
+        if (!pathFromReach(map, reach, c!) || unitAt(s, c!.x, c!.y, c!.z ?? 0)) fail('cannotReach');
       }
       break;
     }
@@ -1010,8 +1022,8 @@ function doMove(ctx: Ctx, hero: Unit, to: Cell): void {
   const reach = computeReach(s, map, hero, budget);
   const path = pathFromReach(map, reach, to);
   if (!path || path.length < 2) fail('unreachable');
-  if (unitAt(s, to.x, to.y)) fail('occupied');
-  const cost = reach.get(to.y * map.width + to.x)!.cost;
+  if (unitAt(s, to.x, to.y, to.z ?? 0)) fail('occupied');
+  const cost = reach.get(reachKey(map, to))!.cost;
   if (cost > hero.move && hero.ap > 0) {
     spendAp(hero);
     hero.move += speed;
@@ -1032,12 +1044,15 @@ export function moveBudgetOf(hero: Unit, s: GameState): number {
 export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'teleport' | 'leap'): void {
   const { s } = ctx;
   let stopAt = path.length - 1;
-  let trap: MapObject | undefined;
+  let trap: MapObject | undefined, fell = false;
   for (let i = 1; i < path.length; i++) {
+    if (path[i].z) continue; // traps and pits lie on the ground, not on a deck over it
     const t = u.side === 'hero' ? objectAt(s, path[i].x, path[i].y, ['trap']) : undefined;
     if (t && t.state === 'armed' && (mode === 'walk' || i === path.length - 1)) { stopAt = i; trap = t; break; }
     // falling into a pit ends the movement (§14); a large monster walks over it (§15)
     if (!u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'pit') { stopAt = i; break; }
+    // every jump onto a stepping stone is an Instinct test; a miss ends the move in the river
+    if (mode === 'walk' && !u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'stepstone' && !attributeTest(ctx, u, 'instinct')) { stopAt = i; fell = true; break; }
   }
   const final = path.slice(0, stopAt + 1);
   const last = final[final.length - 1];
@@ -1049,6 +1064,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   // shortcut: with no orientation free it keeps the old one, which may overlap; the AI only picks ends that fit
   if (u.tail) u.tail = tailFor(s, ctx.map, u, last) ?? u.tail;
   u.x = last.x; u.y = last.y;
+  if (last.z) u.z = last.z; else delete u.z;
   ctx.events.push({ type: 'moved', unitId: u.id, path: final, mode });
   if (u.side === 'hero') {
     for (const c of final) {
@@ -1058,6 +1074,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
     pickupLoot(ctx, u);
   }
   enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
+  if (fell && !u.dead && !u.downed) fallIntoRiver(ctx, u, final.length >= 2 ? final[final.length - 2] : last);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
   if (unitDef(u).trail) {
     const body = cellsOf(u);
@@ -1066,7 +1083,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   emberAfterMove(ctx, u);
   breakOut(ctx, u);
   allOut(ctx, u);
-  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.char(u.x, u.y) === 'Z') {
+  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.isExit(u.x, u.y)) {
     u.inventory.splice(u.inventory.indexOf(PLAN), 1);
     pushLog(ctx, 'planEscapes', { unit: U(u) }, 'system');
     setObjective(ctx, 'plan', 1);
@@ -1078,7 +1095,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
 function allOut(ctx: Ctx, u: Unit): void {
   if (u.side !== 'hero' || !ctx.map.def.mission?.flow) return;
   const standing = heroes(ctx.s).filter((h) => !h.downed);
-  if (!standing.length || !standing.every((h) => ctx.map.char(h.x, h.y) === 'Z')) return;
+  if (!standing.length || !standing.every((h) => ctx.map.isExit(h.x, h.y))) return;
   pushLog(ctx, 'allOut', {}, 'system');
   heroesWin(ctx);
 }
@@ -1130,12 +1147,13 @@ function pour(ctx: Ctx, pourer: Unit): void {
 /** Chain Jailer (MISIONES §5.1): drags the target up to `n` cells towards it. */
 function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
   if (!unitDef(target).movement) return;
-  const path = [{ x: target.x, y: target.y }];
+  const z = target.z ?? 0, at = (x: number, y: number): Cell => (z ? { x, y, z } : { x, y });
+  const path = [at(target.x, target.y)];
   for (let i = 0; i < n && chebyshev(from, target) > 1; i++) {
     const nx = target.x + Math.sign(from.x - target.x), ny = target.y + Math.sign(from.y - target.y);
-    if (!isWalkable(ctx.s, ctx.map, nx, ny) || unitAt(ctx.s, nx, ny)) break;
+    if (!isWalkable(ctx.s, ctx.map, nx, ny, z) || !ctx.map.canClimb(target.x, target.y, nx, ny, z, z) || unitAt(ctx.s, nx, ny, z)) break;
     target.x = nx; target.y = ny;
-    path.push({ x: nx, y: ny });
+    path.push(at(nx, ny));
   }
   if (path.length < 2) return;
   ctx.events.push({ type: 'moved', unitId: target.id, path, mode: 'knockback' });
@@ -1146,7 +1164,7 @@ function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
 /** A monster (not the herald) on an exit leaves the board through the city gate (MISIONES INT-B). */
 function breakOut(ctx: Ctx, u: Unit): void {
   const total = ctx.map.def.mission?.breakout;
-  if (!total || u.side !== 'enemy' || u.dead || isBoss(u) || ctx.map.char(u.x, u.y) !== 'Z') return;
+  if (!total || u.side !== 'enemy' || u.dead || isBoss(u) || !ctx.map.isExit(u.x, u.y)) return;
   u.dead = true;
   u.escaped = true;
   ctx.s.escaped = (ctx.s.escaped ?? 0) + 1;
@@ -1176,6 +1194,26 @@ function closeFissure(ctx: Ctx, hero: Unit, o: MapObject, choice?: FissureAttrib
   pushLog(ctx, 'fissureCloses', { hero: U(hero), n: closed, total: ctx.map.def.mission?.fissures?.length ?? closed }, 'system');
   setObjective(ctx, 'fissures', closed);
   if (Object.values(s.objects).every((x) => x.kind !== 'fissure' || x.state === 'idle')) heroesWin(ctx);
+}
+
+/** A missed jump onto a stepping stone: the river carries the figure to the nearest free shallows (or back where it jumped
+ *  from), hurts 1, puts out Burning and ends its movement. */
+function fallIntoRiver(ctx: Ctx, u: Unit, from: Cell): void {
+  const { s, map } = ctx;
+  const free = (x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).kind === 'water' && isWalkable(s, map, x, y) && !unitAt(s, x, y);
+  let to: Cell = from;
+  search: for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !free(u.x + dx, u.y + dy)) continue;
+    to = { x: u.x + dx, y: u.y + dy };
+    break search;
+  }
+  ctx.events.push({ type: 'moved', unitId: u.id, path: [{ x: u.x, y: u.y }, to], mode: 'leap' });
+  u.x = to.x; u.y = to.y; delete u.z;
+  pushLog(ctx, 'stoneFall', { unit: U(u) }, 'danger');
+  removeStatus(ctx, u, 'burning');
+  if (u.side === 'hero') u.move = 0;
+  dealDamage(ctx, u, 1, 'river', true);
+  if (isBoss(u) && u.dead) bossDefeated(ctx, u);
 }
 
 /** Entering cells (§14): water puts out Burning, lava burns 1, a pit hurts 2. */
@@ -1255,10 +1293,10 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     case 'interception': {
       if (chebyshev(hero, tUnit!) > 1) {
         const free = areaCells(map, tUnit!, 1)
-          .filter((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y))
+          .filter((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y, 0))
           .sort((p, q) => chebyshev(hero, p) - chebyshev(hero, q))[0];
         if (!free) fail('noRoomByAlly');
-        walkPath(ctx, hero, [{ x: hero.x, y: hero.y }, free], 'leap');
+        walkPath(ctx, hero, [{ x: hero.x, y: hero.y, z: hero.z }, free], 'leap');
       }
       addStatus(ctx, tUnit!, 'shielded', a.applies!.rounds, a.applies!.value);
       pushLog(ctx, 'intercepts', { hero: U(hero), target: U(tUnit!) }, 'info');
@@ -1356,7 +1394,8 @@ function breakBarrel(ctx: Ctx, o: MapObject, hero: Unit, dropOnFloor: boolean): 
 function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureAttribute): void {
   const { s } = ctx;
   const o = s.objects[objectId] ?? fail('unknownObject');
-  if (chebyshev(hero, o) > 1) fail('mustBeByObject');
+  // within reach: next to it and not across a cliff edge taller than a blade reaches
+  if (chebyshev(hero, o) > 1 || levelGap(ctx.map, hero, o) > ELEVATION_RULES.meleeLevels) fail('mustBeByObject');
   const area = ctx.map.areaAt(o.x, o.y);
   if (area && !s.revealedAreas.includes(area)) fail('cannotSeeObject');
   switch (o.kind) {
@@ -1543,7 +1582,18 @@ function doSearch(ctx: Ctx, hero: Unit): void {
       if (o.kind === 'trapped_chest') o.detected = true;
     }
   }
-  pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
+  // and the water at hand: whatever lies on the bottom next to the hero is fished out
+  let fished = 0;
+  for (const o of Object.values(ctx.s.objects)) {
+    if (o.kind !== 'sunken' || o.state !== 'hidden' || chebyshev(hero, o) > 1) continue;
+    o.state = 'taken';
+    fished++;
+    ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
+    pushLog(ctx, 'searchSunken', { hero: U(hero) }, 'loot');
+    giveLoot(ctx, hero, o.loot ?? [], o.id);
+    o.loot = [];
+  }
+  if (found || !fished) pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
 }
 
 export function canApplyItem(hero: Unit, itemId: string, target: Unit): boolean {

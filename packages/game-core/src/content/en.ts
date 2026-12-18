@@ -199,11 +199,11 @@ export const CONTENT_EN: {
     rellegar_rest: {
       name: 'Rellegar’s Rest', intro: 'The campfire still smoulders. Two paths wind past the pools.',
       areas: { camp: 'Caravan Road', bank: 'The Meadow', pools: 'The Pools', lair: 'The Ruined Enclosure' },
-      objectives: { explore: 'Explore the western meadow', seals: 'Light both beacons', boss: 'Defeat Morvane' },
+      objectives: { explore: 'Reach the pools', seals: 'Light both beacons', boss: 'Defeat Morvane' },
     },
     saradyn_isle: {
       name: 'The Acolyte of Saradyn', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',
-      areas: { camp: 'The Landing', bank: 'The Stillwater', lair: 'The Water Crypt' },
+      areas: { camp: 'The Landing', bank: 'The Stillwater', path: 'Water Trail', lair: 'The Water Crypt' },
       objectives: { explore: 'Cross the ford', seals: 'Recover both prayer seals', boss: 'Stop Ilvar' },
     },
     crypt_of_ashes: {
@@ -255,6 +255,11 @@ export const CONTENT_EN: {
       name: 'The Brasal Breach', intro: 'The ground splits north of Brasal. Three fissures spit ash and claws, and all that crawls out seeks the city gate.',
       areas: { breach: 'The Brasal Breach' },
       objectives: { fissures: 'Close the three fissures' },
+    },
+    raven_pass: {
+      name: 'The Raven Pass', intro: 'The pass road drops between black pines down to the river. Across it, on the hill, the Raven Fort is manned again.',
+      areas: { forest: 'The Forest Edge', woodland: 'The High Woodland', falls: 'The Raven Falls Pool', valley: 'The River Valley', village: 'The Abandoned Village', camp: "The Hunters' Camp", fort: 'The Raven Fort' },
+      objectives: { explore: 'Cross the river and reach the abandoned village', seals: 'Light both beacons of the pass', boss: 'Defeat Morvane in the Raven Fort' },
     },
     hollow_tree: {
       name: 'The Hollow Tree', intro: 'The Hollow Tree breathes. Its roots drink the ash and, among them, a figure hones her scythe.',
