@@ -10,7 +10,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'test-results/report' }]],
   outputDir: 'test-results/artifacts',
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL: `http://localhost:${process.env['ASHES_PORT'] || 4200}`, // ASHES_PORT: see tools/dev.mjs
     locale: 'es-ES', // the UI follows the browser language; specs assert Spanish text unless they set their own
     viewport: { width: 1920, height: 1080 },
     trace: 'retain-on-failure',
@@ -22,7 +22,7 @@ export default defineConfig({
   projects: [{ name: 'chrome', use: { ...devices['Desktop Chrome'], channel: process.env['PW_CHANNEL'] ?? 'chrome', viewport: { width: 1920, height: 1080 }, locale: 'es-ES' } }],
   webServer: {
     command: 'node tools/dev.mjs',
-    url: 'http://localhost:4200',
+    url: `http://localhost:${process.env['ASHES_PORT'] || 4200}`,
     reuseExistingServer: true,
     timeout: 180_000,
   },

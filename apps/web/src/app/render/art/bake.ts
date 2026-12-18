@@ -4,6 +4,22 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 /** Marks a mesh whose own transform is animated, so bake() leaves it alone. */
 export const live = (m: THREE.Mesh) => { m.userData['live'] = true; return m; };
 
+/** A copy of the mesh's geometry moved by `matrix`, reduced to position/normal/uv and indexed, so any two can be merged. */
+export function mergeable(m: THREE.Mesh, matrix: THREE.Matrix4) {
+  const g = m.geometry.clone();
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+  if (!g.attributes['normal']) g.computeVertexNormals();
+  if (!g.attributes['uv']) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes['position'].count * 2), 2));
+  if (!g.index) g.setIndex([...Array(g.attributes['position'].count).keys()]);
+  g.clearGroups();
+  g.applyMatrix4(matrix);
+  if (matrix.determinant() < 0) { // mirrored part: restore winding
+    const idx = g.index!;
+    for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i + 1); idx.setX(i + 1, idx.getX(i + 2)); idx.setX(i + 2, a); }
+  }
+  return g;
+}
+
 /**
  * Merges the rigid meshes under each joint that share a material into one mesh,
  * cutting ~200 draw calls per figure to a few dozen. The joint hierarchy stays intact.
@@ -22,21 +38,7 @@ export function bake(root: THREE.Object3D) {
     }
     for (const [mat, list] of buckets) {
       if (list.length < 2) continue;
-      const parts = list.map((m) => {
-        m.updateMatrix();
-        const g = m.geometry.clone();
-        for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
-        if (!g.attributes['normal']) g.computeVertexNormals();
-        if (!g.attributes['uv']) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes['position'].count * 2), 2));
-        if (!g.index) g.setIndex([...Array(g.attributes['position'].count).keys()]);
-        g.clearGroups();
-        g.applyMatrix4(m.matrix);
-        if (m.matrix.determinant() < 0) { // mirrored part: restore winding
-          const idx = g.index!;
-          for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i + 1); idx.setX(i + 1, idx.getX(i + 2)); idx.setX(i + 2, a); }
-        }
-        return g;
-      });
+      const parts = list.map((m) => { m.updateMatrix(); return mergeable(m, m.matrix); });
       const merged = mergeGeometries(parts, false);
       parts.forEach((p) => p.dispose());
       if (!merged) continue;

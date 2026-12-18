@@ -1204,7 +1204,7 @@ const BUILDERS: Record<MiniatureKind, (baseTop: number) => Built> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
   crypt_brute: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn,
 };
-const BASE_RADIUS: Record<MiniatureKind, number> = { kael: 0.41, sylra: 0.41, eldric: 0.41, maelis: 0.41, hollow_guard: 0.4, grave_archer: 0.4, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6 };
+export const BASE_RADIUS: Record<MiniatureKind, number> = { kael: 0.41, sylra: 0.41, eldric: 0.41, maelis: 0.41, hollow_guard: 0.4, grave_archer: 0.4, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6 };
 
 // ---------------------------------------------------------------- animation
 interface OneShot { name: OneShotAnim; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }

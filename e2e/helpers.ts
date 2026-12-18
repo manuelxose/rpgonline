@@ -18,7 +18,7 @@ export async function send(p: Page, cmd: GameCommand) {
 /** Make dice/animations fast so long playthroughs stay within CI time. Must run before the app boots. */
 export async function fastSettings(p: Page) {
   // Ignore live-reload notifications during long campaigns. Game sockets use port 2567.
-  await p.routeWebSocket(/^ws:\/\/localhost:4200\//,()=>{});
+  await p.routeWebSocket(new RegExp(`^ws://localhost:${process.env['ASHES_PORT'] || '4200'}/`),()=>{});
   await p.addInitScript(() => {
     const k = 'aoth.settings.v1';
     const cur = JSON.parse(localStorage.getItem(k) ?? '{}');

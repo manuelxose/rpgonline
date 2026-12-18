@@ -176,7 +176,7 @@ test('la mazmorra del libro no toca la partida local, y abandonarla pide confirm
   await idle(page);
   await page.getByTestId('game-menu').click();
   await page.getByTestId('leave-game').click();
-  if (await page.getByTestId('book-open').isVisible()) await page.getByTestId('book-open').click();
+  await page.getByTestId('book-open').click({ timeout: 5000 }).catch(() => {}); // the cover may render a moment after leaving
   const slots = () => page.evaluate(() => [localStorage.getItem('aoth.localSave.v1'), !!localStorage.getItem('aoth.bookRun.v1')]);
   expect(await slots()).toEqual(['otra partida', true]);
   await pages(page).getByTestId('retreat').click();
@@ -216,7 +216,7 @@ test('un doble clic pasa una sola página', async ({ page }) => {
 
 test('solo con teclado y con movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // followed while the player has saved no settings of their own
-  await page.routeWebSocket(/^ws:\/\/localhost:4200\//, () => {});
+  await page.routeWebSocket(new RegExp(`^ws://localhost:${process.env['ASHES_PORT'] || '4200'}/`), () => {});
   const errors = problems(page);
   await page.goto('/');
   await page.getByTestId('campaign-book').focus();

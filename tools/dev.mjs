@@ -12,7 +12,10 @@ function run(name, cmd, args, env = {}) {
   procs.push(p);
 }
 
-run('servidor', 'pnpm', ['--filter', '@aoth/game-server', 'dev'], { AOTH_DEBUG: '1', PORT: '2567' });
-run('cliente', 'pnpm', ['--filter', '@aoth/web', 'dev'], { PORT: '4200' });
-console.log('[dev] Cliente: http://localhost:4200 · Servidor: ws://localhost:2567');
+// ASHES_PORT lets a second worktree run its own stack (4300 → server 2667); the client applies the same offset.
+const client = Number(process.env.ASHES_PORT || 4200);
+const server = String(client - 1633);
+run('servidor', 'pnpm', ['--filter', '@aoth/game-server', 'dev'], { AOTH_DEBUG: '1', PORT: server });
+run('cliente', 'pnpm', ['--filter', '@aoth/web', 'exec', 'ng', 'serve', '--host', '0.0.0.0', '--port', String(client)]);
+console.log(`[dev] Cliente: http://localhost:${client} · Servidor: ws://localhost:${server}`);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const p of procs) p.kill(); process.exit(0); });

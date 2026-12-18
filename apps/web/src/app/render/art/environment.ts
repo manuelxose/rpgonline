@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { fbm } from './textures';
+import { hasNorthSetPiece } from './set-pieces';
 import type { GameMap } from '@aoth/game-core';
 
 type Point = [number, number, number];
@@ -52,6 +53,12 @@ class Stonework {
     this.add(g,c,mid.x,mid.y,mid.z);
   }
 
+  /** Appends another kit scaled by s and moved by (x,y,z); a uniform scale keeps its normals valid. */
+  place(o: Stonework, s: number, x: number, y: number, z: number) {
+    for (let i=0;i<o.positions.length;i+=3) this.positions.push(o.positions[i]!*s+x,o.positions[i+1]!*s+y,o.positions[i+2]!*s+z);
+    this.normals.push(...o.normals); this.uv.push(...o.uv); this.colors.push(...o.colors);
+  }
+
   ring(c: number, x: number, y: number, z: number, r: number, t: number, arc = Math.PI*2) {
     this.add(new THREE.TorusGeometry(r,t,5,20,arc),c,x,y,z);
   }
@@ -69,6 +76,78 @@ class Stonework {
     pieces.push({mesh,area});
     return mesh;
   }
+}
+
+// Roots of the hollow tree break through the sanctum's wall footings and creep along the cell margin.
+// Kept under the cutaway height (0.32) and out of the cell centre so the grid still reads.
+function roots(a: Stonework, glow: Stonework, map: GameMap, x: number, y: number) {
+  for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]] as const) {
+    if (!map.inBounds(x+dx,y+dy) || map.char(x+dx,y+dy)!=='#' || (x*13+y*29+dx*5+dy*7+70)%7>2) continue;
+    const n=new THREE.Vector3(-dx,0,-dy), t=new THREE.Vector3(dy,0,dx);
+    const foot=new THREE.Vector3(x+.5+.5*dx,0,y+.5+.5*dy);
+    const at=(across: number, out: number, up: number): Point =>
+      foot.clone().addScaledVector(t,across).addScaledVector(n,out).setY(up).toArray() as Point;
+    const lean=((x+y)%2?1:-1)*.07;
+    // pale, dead bark: dark roots vanish against the violet slate
+    const bark=0xb2a59a;
+    a.add(new THREE.DodecahedronGeometry(.085).scale(1.7,.8,1.05),bark,...at(lean,.06,.12));
+    // A root drops down the footing, then winds over the floor margin with a gentle taper.
+    const tendril=(s: number, w: number, reach: number, top: number, r0: number, phase: number, n=7) => {
+      const pts: Point[] = [], radii: number[] = [];
+      for (let i=0;i<n;i++) {
+        const u=i/(n-1);
+        pts.push(at(s*(.6+u)+w*u+.035*Math.sin(u*8+phase),.03+reach*u**1.3,.018+top*(1-u)**2.4));
+        radii.push(r0*(1-u)**.8+.003);
+      }
+      for (let i=0;i<n-1;i++) a.bar(bark,pts[i]!,pts[i+1]!,radii[i]!,radii[i+1]!);
+      return pts;
+    };
+    for (let k=0;k<4;k++) {
+      const s=(k-1.5)*.19+lean, w=((x*7+y*3+k)%3-1)*.07, reach=.24+((x+y*5+k)%4)*.03;
+      const pts=tendril(s,w,reach,.27-k%2*.07,.045,k*2.1+x);
+      if (k===1 || k===2) { // a side shoot from the middle of the root
+        const [bx,,bz]=pts[3]!, side=k===1?-1:1;
+        a.bar(bark,pts[3]!,[bx+t.x*.09*side+n.x*.05,.02,bz+t.z*.09*side+n.z*.05],.016,.004);
+      }
+      if (k%2) glow.add(new THREE.OctahedronGeometry(.022).scale(1,.7,1),0xa685e5,...pts[2]!.map((v,i)=>i===1?v+.03:v) as Point);
+    }
+  }
+}
+
+// Work dropped mid-shift at the foot of a north wall (the side facing the table camera), z growing into the room.
+// Built at the wall-foot origin and placed 1.4x so it reads at table distance; tops stay under the cutaway height.
+function unfinished(kit: Stonework, glow: Stonework, x: number, wall: number, pick: number) {
+  const a=new Stonework(), hot=new Stonework(), wood=0x6b4a32, steel=0x9aa0a6;
+  switch (pick%3) {
+    case 2: { // quench trough with a blade still glowing where it leaves the water
+      a.block(iron,0,.07,.13,.64,.14,.2);
+      a.block(0x1f3534,0,.13,.13,.56,.012,.14);
+      for (const s of [-1,1]) a.block(brass,s*.3,.145,.13,.04,.02,.22);
+      a.bar(steel,[-.2,.125,.12],[.02,.18,.145],.022,.018);
+      hot.bar(0xff7a30,[.02,.18,.145],[.18,.22,.17],.018,.006);
+      for (const s of [-1,1]) a.bar(iron,[.18,.22,.17+s*.012],[.34,.012,.24+s*.04],.008);
+      break;
+    }
+    case 1: { // crucible tipped on its side, its pour cooling on the flags, ingots stacked by the wall
+      a.add(new THREE.CylinderGeometry(.085,.06,.15,10,1,true).rotateZ(Math.PI/2.4),copper,-.12,.08,.15);
+      a.ring(brass,-.06,.1,.15,.08,.012);
+      a.add(new THREE.CircleGeometry(.15,14).scale(1.7,1,1).rotateX(-Math.PI/2),coal,.07,.004,.2);
+      hot.add(new THREE.CircleGeometry(.12,14).scale(1.6,1,1).rotateX(-Math.PI/2),0xff6a20,.06,.006,.2);
+      for (let i=0;i<5;i++) a.block(i%2?copper:brass,.24,.025+Math.floor(i/3)*.045,.06+(i%3)*.065,.13,.04,.055);
+      break;
+    }
+    case 0: { // anvil with a bar still glowing on its face, the hammer dropped beside it
+      a.block(iron,0,.04,.16,.22,.08,.16);
+      a.block(iron,0,.12,.16,.12,.08,.1);
+      a.block(iron,0,.19,.16,.32,.06,.15);
+      a.add(new THREE.ConeGeometry(.06,.15,8).rotateZ(-Math.PI/2),iron,.23,.19,.16);
+      hot.bar(0xff7a30,[-.13,.23,.14],[.1,.23,.19],.016,.012);
+      a.bar(wood,[-.36,.018,.3],[-.14,.018,.18],.014);
+      a.block(iron,-.36,.035,.3,.06,.06,.12);
+    }
+  }
+  kit.place(a,1.4,x,0,wall);
+  glow.place(hot,1.4,x,0,wall);
 }
 
 // Nested archivolts with a central keystone. The door itself remains a separate interactive prop.
@@ -254,9 +333,11 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
   const light = new THREE.MeshBasicMaterial({vertexColors:true});
   const updates: Animation[] = [];
   const stone=foundry?iron:shrine?ivory:0xb5a089, metal=shrine?silver:brass;
+  let work=0; // cycles the forges' interrupted-work vignettes so neighbours differ
   for (const {id,rect:{x0,y0,x1,y1}} of map.def.areas) {
     const ground=new Stonework(), water=new Stonework(), glow=new Stonework();
     for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) edgeDetail(ground,water,map,x,y);
+    if (shrine) for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) if(map.terrainAt(x,y).kind==='floor') roots(ground,glow,map,x,y);
     const foam=water.bake(light,pieces,id);
     if (foam) updates.push((t,h)=>foam.position.y=h+.002*Math.sin(t*2.7));
 
@@ -271,6 +352,7 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
       spans.push({start,end:i});
     }
     for (const {start,end} of spans) {
+      if (hasNorthSetPiece(map.def.id,id,start,end)) continue; // a Blender section (set-pieces.ts) dresses this wall
       const span=end-start+1, x=(start+end+1)/2;
       if (span>=3 && foundry) {
         forge(north,lit,x,span);
@@ -304,6 +386,16 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
         }
         buttress(north,start+.091,1.81,stone,metal);
         buttress(north,end+.909,1.81,stone,metal);
+      }
+    }
+    if (foundry && y0>0) {
+      // Interrupted work on the free stretches of the north footing: clear of doors, furnaces, their gears and the corner ember channels.
+      const furnaces=spans.filter(s=>s.end-s.start>=2).map(s=>(s.start+s.end+1)/2);
+      for (let x=x0+1;x<x1;x++) {
+        const cx=x+.5;
+        if (map.char(x,y0-1)!=='#' || map.char(x,y0)!=='.') continue;
+        if (furnaces.some(f=>cx>f-1.25 && cx<f+1.9)) continue;
+        unfinished(ground,glow,cx,y0,work++);
       }
     }
     if (id===map.def.startArea || id===map.def.bossArea || id===map.def.keyArea) {
@@ -351,11 +443,12 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
     if(foundry && length>3){
       for(const side of [-1,1]){
         const x=side<0?x0+.14:x1+.86;
+        // Drainage channel: full-length segments join into one sunken run of dark turquoise water between rusted lips.
         for(let y=y0;y<=y1;y++){
           if(map.char(Math.floor(x),y)!=='.') continue;
-          ground.block(iron,x,.014,y+.5,.154,.033,.985);
-          glow.block(0xff6725,x,.034,y+.5,.082,.009,.968);
-          for(const d of [.14,.39,.64,.89]) ground.block(iron,x,.044,y+d,.163,.019,.042);
+          ground.block(iron,x,.006,y+.5,.2,.012,1);
+          for(const s of [-1,1]) ground.block(0x904d32,x+s*.088,.026,y+.5,.026,.028,1);
+          glow.block(0x1f6f74,x,.016,y+.5,.15,.004,1);
         }
       }
     }

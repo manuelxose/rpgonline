@@ -42,6 +42,56 @@ En 768×1024 en vertical, el pergamino se escala por anchura y deja la letra de 
 
 Se revisaron Kael, Sylra, Eldric, Maelis, Varkhul, Brannoc y Seradyn de frente, en primer plano, de espaldas y a distancia de mesa. No hay cruces visibles del equipo con las capas ni las hombreras: la capa cae detrás de las hombreras, y espadas, bastones y el martillo no la atraviesan.
 
-Hallazgo: los tres jefes GLB reutilizan piezas reconocibles de los héroes. Seradyn es Maelis en violeta, con el mismo halo solar, el mismo bastón y la misma trenza. Varkhul lleva el escudo del león y el sol de Kael, y el yelmo de Brannoc comparte forma con el de Kael. A distancia de mesa se leen como recoloreados y no como figuras propias. Además, no coinciden con la descripción de la biblia de arte: Seradyn debería tener capucha abierta y rostro vacío. Los modelos GLB vienen de la otra edición (scripts `character_*`), así que queda anotado para decidir quién lo corrige.
+Hallazgo: los tres jefes GLB reutilizan piezas reconocibles de los héroes. Seradyn es Maelis en violeta, con el mismo halo solar, el mismo bastón y la misma trenza. Varkhul lleva el escudo del león y el sol de Kael, y el yelmo de Brannoc comparte forma con el de Kael. A distancia de mesa se leen como recoloreados y no como figuras propias. Además, no coinciden con la descripción de la biblia de arte: Seradyn debería tener capucha abierta y rostro vacío. **Corregido el mismo día** en `art/scripts/characters.py`. Los tres jefes conservan el esqueleto, las 26 animaciones y las rutas de archivo:
+- **Seradyn:** capucha alta y abierta, con un rostro vacío en el que solo arden los ojos. No lleva trenza, corona ni halo solar; en su lugar, un halo roto de esquirlas oscuras. Lleva mangas acampanadas y un bastón con una esfera oscura entre dos anillos cruzados, que ya no comparte con Eldric.
+- **Varkhul:** yelmo de obsidiana sobre la calavera, con dos cuernos hacia atrás. No lleva escudo: empuña un espadón más largo y ancho con la acanaladura encendida, y tiene fuego vivo en la mano izquierda.
+- **Brannoc:** yelmo de forja de copa plana, con una sola rendija encendida y ala remachada. Lleva mandil de cuero chamuscado, una cadena con gancho que cuelga de la mano izquierda hasta la peana, y martillo sin sol.
 
-Pendiente: valoración artística independiente.
+Kael, Maelis y Eldric se regeneraron byte a byte idénticos. `validate_assets.py` pasa: pesos, árbol de huesos, clips y triángulos.
+
+### Valoración artística independiente (tablero 3D)
+
+Un revisor sin contexto previo comparó 12 capturas con la biblia: inicio, grupo de cerca, sala del jefe y mapa completo de cada mazmorra, a 1366×768 y en calidad Alta. Su veredicto:
+- **Cripta:** cumple, pero el ámbar se come la luna de pizarra.
+- **Forjas:** cumplen a medias. El turquesa no ilumina y los cauces no se reconocen.
+- **Santuario:** cumple en los motivos, pero el material parece ladrillo lavanda y no mármol frío.
+
+Corregido el mismo día:
+- **Las juntas tapaban la rejilla** en Forjas y Santuario (alta). Cada casilla se partía en 4 a 8 sillares con juntas tan oscuras como el borde de la casilla. Ahora la mitad de los aparejos menudos pasan a losa grande, de una, dos o tres piezas. Además, el sombreado oscurece una banda en el borde de cada losa, de modo que el límite de la casilla queda siempre más oscuro que cualquier junta interior. Las 16 losas siguen apareciendo.
+- **Los círculos rituales usaban el zafiro de las zonas de paso** (alta). Ahora llevan el metal del capítulo: bronce en la Cripta, óxido en las Forjas y violeta apagado en el Santuario. El zafiro queda solo para el movimiento.
+
+Abiertos, por orden de impacto:
+1. ~~**Las Forjas no siguen su paleta (alta).**~~ **Corregido:**
+   - La luz principal y el cielo del rig pasan a turquesa (#6cc2c8 a 1,7), y la luz cálida direccional baja de 1,35 a 0,8.
+   - El basalto se oscurece un 20 %.
+   - Los cauces de las esquinas eran guiones naranjas cortados por travesaños. Ahora son un canal hundido y continuo de agua turquesa oscura entre bordes de óxido.
+   - Hornos y antorchas siguen siendo los acentos cálidos.
+2. ~~**Los braseros queman el bloom en las salas del jefe (alta).**~~ **Corregido:**
+   - La luz de cada brasero baja de 9 a 5,4 de intensidad y de 6,5 a 4,5 casillas de alcance.
+   - El resplandor sube su umbral de 1,05 a 1,35, con algo menos de fuerza y de radio.
+   - Las salas del jefe de la Cripta y las Forjas pasan de naranja de pared a pared a piedra neutra con charcos cálidos alrededor de cada brasero.
+   - Las brasas, las llamas y la magia siguen brillando.
+   - El halo de Maelis se quema menos. Está en su GLB y no se ha tocado.
+3. ~~**El mármol del Santuario lleva el violeta en el material (media).**~~ **Corregido.** Las texturas apenas tenían violeta, con saturación de 0,07 a 0,1; el lavanda venía del rig. Cambios:
+   - La luz principal pasa a plata fría (#dde3f0).
+   - El violeta #a685e5 queda en la luz de cielo y en el contraluz.
+   - El rebote del suelo baja a obsidiana (#100e18), así que las sombras se hunden.
+   - El suelo pasa a gris frío un 15 % más claro.
+   - Un tinte verdoso neutraliza el lavanda del sillar de mármol.
+   - La sala del jefe ya no lleva el tinte rosado de las otras mazmorras, sino uno gris violáceo.
+   - Rosetones, alfombra, ritual y la túnica de Seradyn conservan el violeta.
+4. ~~**Los muros interiores y los rosetones tapan casillas en la vista de mapa (media).**~~ **Corregido.** El muro interior ya se recortaba; lo que tapaba la sala de atrás era la arquitectura montada encima: rosetones, hornos, estandartes y contrafuertes, que seguía a toda altura. Con el recorte activo, una pieza mural se oculta en dos casos:
+   - Cuando el centro de la vista queda más allá de su muro, a más de media casilla.
+   - Con la cámara alejada (distancia de más de 20), cuando su muro está bajado.
+
+   En el Santuario, con todo revelado y vista de mapa, se ven 18 de 45 piezas. Las de los muros exteriores del fondo se conservan, y la vista de juego no cambia.
+5. ~~**Los enemigos se pierden a distancia de mapa (media).**~~ **Corregido:**
+   - Cada enemigo vivo lleva, justo fuera de la peana, un aro burdeos de peligro (#722634 aclarado a #b03a4e para que se lea sobre piedra oscura).
+   - El aro mide un 15 % del radio de la peana y se oculta al morir el enemigo.
+   - La geometría se comparte por radio y el material es único, así que no queda memoria al retirar enemigos.
+   - Se descartó la luz de contorno: habría exigido un material por figura.
+   - Comprobado de cerca con los tres jefes y contados los aros en todos los enemigos. No se ha capturado un grupo de esbirros vivos a distancia de mapa.
+6. **Las franjas claras de losas con agujeros atraen la vista** en la entrada de la Cripta y en el Santuario (media).
+7. **La alfombra de la entrada y los círculos del jefe se repiten** con otro color en los tres capítulos (baja).
+
+El encuadre de la sala del jefe, que corta al jefe, sale del salto de depuración. No es la cámara de juego, así que no se cuenta como hallazgo.
