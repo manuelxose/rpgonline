@@ -565,6 +565,8 @@ export class BoardRenderer {
     p.root.scale.setScalar(scale);
     // prop lights are emitters only (hidden from the renderer); updateLightPool lends them real lights
     for (const l of p.lights) l.visible = false;
+    // in daylight a flame's halo is all but invisible; left at dungeon strength, bloom and the diorama blur swell it into a disc
+    if (this.env && this.env.sun.elevation > 12) p.root.traverse((o) => { if (o instanceof THREE.Sprite && o.material.blending === THREE.AdditiveBlending) o.material.opacity *= 0.3; });
     this.scene.add(p.root);
     this.propCell.set(p, { x, y });
     if (key) this.props.set(key, p);
@@ -1281,6 +1283,8 @@ export class BoardRenderer {
     const hs = [...this.units.values()].filter((v) => v.unit.side === 'hero' && !v.unit.dead);
     if (!hs.length) return Promise.resolve();
     const cx = hs.reduce((a, v) => a + v.unit.x, 0) / hs.length, cy = hs.reduce((a, v) => a + v.unit.y, 0) / hs.length;
+    // outdoors the start area is a whole stretch of country: frame the party itself, from a little further back
+    if (instant && this.env) return this.focusOn({ x: cx, y: cy }, true, 18);
     if (instant) {
       const room = this.map.def.areas.find(a => a.id === this.map.def.startArea)?.rect;
       if(room) return this.focusOn({ x: (room.x0+room.x1)/2, y: (room.y0+room.y1)/2 }, true);
