@@ -426,6 +426,13 @@
         <button class="btn small" (click)="debug('downParty')">Derribar grupo</button>
         <button class="btn small" (click)="debug('autoplay')" data-testid="dbg-autoplay">Autojugar</button>
       </div>
+      <h3>Diseño de mapa</h3>
+      <p>Arrastra una figura a cualquier casilla libre para colocarla.</p>
+      <div class="dbg-btns" role="group" aria-label="Niveles visibles">
+        @for (f of levelFilters; track f.id) {
+          <button class="btn small" [class.primary]="levelFilter() === f.id" [attr.aria-pressed]="levelFilter() === f.id" (click)="setLevelFilter(f.id)" [attr.data-testid]="'dbg-level-' + f.id">{{ f.label }}</button>
+        }
+      </div>
       <h3>Decisiones de la IA</h3>
       <ol class="mono ai">@for (l of view()?.aiTrace ?? []; track $index) { <li>{{ l }}</li> }</ol>
     </div>

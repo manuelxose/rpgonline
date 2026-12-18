@@ -5,7 +5,8 @@ import type { MapDef } from '../map';
  * objects or rules, nobody walks there. Kept out of raven-pass.ts so the two can be edited apart; withRavenIslets lays
  * them under the map at load time, beyond a band of void (' ', open air over the painted backdrop). Inside each islet the
  * pieces float apart too, over the same void, joined only by narrow necks of path. Same legend as raven-pass.ts.
- * West, the islet of hanging water: a path bending down to a river bank, a long track south between pools to an old
+ * West, the islet of hanging water: a path bending down to a river bank; under the bank a crag whose pool falls in a curtain
+ * over a ledge, and at the back of the ledge a tunnel down into a cave under the crag (a lower level: MapDef.roof); a long track south between pools to an old
  * stair going down into a crypt (`>`), a meadow cut by a stream, and a pond off the bank's east end; water runs off its edges on every side
  * (outflows.ts). East, the islet of the old camp: a field and a lair inside a ruined wall, a track between pools
  * and a meadow below them, and at the foot a caravan road with a broken wagon beside a camp round a fire pit.
@@ -14,15 +15,15 @@ const FARM = [
   '       owwwww~  &..Y',
   '       ....&&.  ~~~&',
   ' Y.........&&...~ww.',
-  ' ..&.....o.&Y...~ww&',
-  ' ..    &&....&  ~~w.',
-  ' .&       ..     ~~ ',
-  ' ..       ..     .& ',
-  ' &.      &..&    o. ',
-  ' ..      &...       ',
-  ' ..      ~..&       ',
-  '&..Y     ~..~       ',
-  '&.&.     ~..~       ',
+  ' ..&~w~..o.&Y...~ww&',
+  ' ..&|||&&....&  ~~w.',
+  ' .&o........     ~~ ',
+  ' ..&.www.&..     .& ',
+  ' &..s...Y&..&    o. ',
+  ' ..&.....&...       ',
+  ' ........~..&       ',
+  '&..s.....~..~       ',
+  '&.&&o...&~..~       ',
   'Y..&     &..&       ',
   'www~     ~~..       ',
   'w~w~     ~~.&       ',
@@ -38,15 +39,15 @@ const FARM_GROUND = [
   'fffffffmwwwwwwfffmmf',
   'fffffffgmmmffmffwwwf',
   'ffddddddddgffgddwwwm',
-  'fddfdddddddffgddwwwf',
-  'fddffffffdddgfffwwwm',
-  'fdffffffffddfffffwwf',
-  'fddfffffffddfffffmff',
-  'ffdfffffffddfffffggf',
-  'fddfffffffddgfffffff',
-  'fddffffffwddffffffff',
-  'fggffffffwddwfffffff',
-  'mgfgfffffwddwfffffff',
+  'fddfwwwddddffgddwwwf',
+  'fddfwwwffdddgfffwwwm',
+  'fdffrrrrrrddfffffwwf',
+  'fddrrwwwrfddfffffmff',
+  'ffdrrgggrfddfffffggf',
+  'fddrggggrfddgfffffff',
+  'fddrggggrwddffffffff',
+  'fggvggggrwddwfffffff',
+  'mgfgrgggrwddwfffffff',
   'mmmfffffffddffffffff',
   'wwwwfffffwwdgfffffff',
   'wwwwfffffwwdffffffff',
@@ -57,6 +58,57 @@ const FARM_GROUND = [
   'ffdfffffffssffffffff',
   'fddfffffffsssfffffff',
   'fdffffffffffffffffff',
+];
+/** Heights of the islet of hanging water: its land at 1, the crag at 5 with its pool, the stair up its west face at 3, and under the
+ *  crag the cave (floor 0) with the tunnel (1) that opens on the ledge behind the falls. */
+const FARM_LEVELS = [
+  '00000001111111001111',
+  '00000001111111001111',
+  '01111111111111111111',
+  '01111111111111111111',
+  '01111111111111001111',
+  '01111111111100000110',
+  '01151555511100000110',
+  '01150555511110000110',
+  '01150000511110000000',
+  '01150000511110000000',
+  '11130000511110000000',
+  '11115555511110000000',
+  '11110000011110000000',
+  '11110000011110000000',
+  '11110000011110000000',
+  '11110000011110000000',
+  '01100000011110000000',
+  '01100000001100000000',
+  '01100000001100000000',
+  '01100000001110000000',
+  '01100000001110000000',
+  '01100000000000000000',
+];
+/** The crag's rock over the cave: walkable on top at level 5 (MapDef.roof). */
+const FARM_ROOF = [
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....5...............',
+  '....5...............',
+  '....5555............',
+  '....5555............',
+  '....5555............',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
+  '....................',
 ];
 const CROSSING = [
   '   ..           ',
@@ -117,7 +169,7 @@ const CROSSING_GROUND = [
 /** Same terrain as the scenery on the pass, with one cell of open air around the playable board.
  * Edits use the source tile coordinates so paths and props stay aligned with the two original islands. */
 export function playableIslet(id: 'farm' | 'crossing', edits: [number, number, string][]) {
-  const [tiles, soil] = id === 'farm' ? [FARM, FARM_GROUND] : [CROSSING, CROSSING_GROUND];
+  const [tiles, soil, levels, roof] = id === 'farm' ? [FARM, FARM_GROUND, FARM_LEVELS, FARM_ROOF] : [CROSSING, CROSSING_GROUND, flat(CROSSING), null];
   const pad = (lines: string[], fill: string) => {
     const rim = fill.repeat(lines[0].length + 2);
     return [rim, ...lines.map(line => fill + line + fill), rim];
@@ -127,8 +179,11 @@ export function playableIslet(id: 'farm' | 'crossing', edits: [number, number, s
     const row = rows[y + 1];
     rows[y + 1] = row.slice(0, x + 1) + tile + row.slice(x + 2);
   }
-  return { rows, ground: pad(soil, 'f'), elevation: rows.map(row => row.replace(/[^ ]/g, '1').replace(/ /g, '0')) };
+  return { rows, ground: pad(soil, 'f'), elevation: pad(levels, '0'), ...(roof ? { roof: pad(roof, '.') } : {}) };
 }
+
+/** Level 1 on land, 0 in the open air around it. */
+const flat = (tiles: string[]) => tiles.map(row => row.replace(/[^ ]/g, '1').replace(/ /g, '0'));
 
 /** Rows of open air between the board and the islets. */
 const GAP = 6;
@@ -147,7 +202,8 @@ export function withRavenIslets(base: MapDef): MapDef {
     ...base,
     rows: [...base.rows, ...band(FARM, CROSSING, ' ', null)],
     ground: base.ground && [...base.ground, ...band(FARM_GROUND, CROSSING_GROUND, 'f', null)],
-    elevation: base.elevation && [...base.elevation, ...band(FARM, CROSSING, '0', '1')],
+    elevation: base.elevation && [...base.elevation, ...band(FARM_LEVELS, flat(CROSSING), '0', null)],
     deck: base.deck && [...base.deck, ...band(FARM, CROSSING, '.', '.')],
+    roof: [...(base.roof ?? base.rows.map(() => '.'.repeat(w))), ...band(FARM_ROOF, CROSSING.map(row => '.'.repeat(row.length)), '.', null)],
   };
 }

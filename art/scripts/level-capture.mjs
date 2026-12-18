@@ -1,0 +1,47 @@
+// Captures a map from chosen views on the real dev board (fog of war lifted), for multilevel work (docs/art/NIVELES.md).
+// node art/scripts/level-capture.mjs <mapId> <name> [x,y,dist,yawSteps,pitch[,level]]...   → test-results/levels/<mapId>-<name>-<i>.jpg
+// level: 'surface' or 'under' forces the view level; omitted, the board picks it.
+import { chromium } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+const [mapId = 'saradyn_isle', name = 'view', ...shots] = process.argv.slice(2);
+const dir = fileURLToPath(new URL('../../test-results/levels/', import.meta.url));
+const port = process.env.ASHES_PORT || 4200;
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'es-ES' });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.setDefaultTimeout(90000);
+  await page.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));
+  await page.routeWebSocket(new RegExp('^ws://localhost:' + port + '/'), () => {});
+  await page.goto('http://localhost:' + port);
+  await page.getByTestId('new-game').click();
+  await page.waitForFunction(() => window.__aoth?.game?.board);
+  await page.evaluate(async (id) => { window.__aoth.game.session.startLocal(false, undefined, id); await new Promise((r) => setTimeout(r, 400)); }, mapId);
+  await page.waitForFunction((id) => window.__aoth.game.board?.map.def.id === id && !window.__aoth.game.busy(), mapId);
+  await page.evaluate(() => { const b = window.__aoth.game.board; b.fog.fill(2); b.matricesDirty = true; });
+  if (!process.env.LEVEL_HUD) await page.addStyleTag({ content: '* { visibility: hidden } canvas.board-canvas { visibility: visible }' });
+  await page.waitForTimeout(2500);
+  await mkdir(dir, { recursive: true });
+  for (const [i, shot] of (shots.length ? shots : ['']).entries()) {
+    if (shot) {
+      const [x, y, dist, yaw, pitch, level] = shot.split(',');
+      await page.evaluate(({ x, y, dist, yaw, pitch, level }) => {
+        const b = window.__aoth.game.board;
+        if (level) b.setViewLevel?.(level === 'under' ? -1 : 0);
+        b.yaw = Math.PI / 4 + (+yaw || 0) * Math.PI / 2; b.yawIndex = +yaw || 0;
+        if (pitch) b.pitch = +pitch;
+        b.focusOn({ x: +x, y: +y }, true, +dist || 18);
+      }, { x, y, dist, yaw, pitch, level });
+      await page.waitForTimeout(1500);
+    }
+    const file = `${dir}${mapId}-${name}-${i}.jpg`;
+    await page.screenshot({ path: file, quality: 88 });
+    console.log(file);
+  }
+  if (errors.length) console.log('errores:', errors.slice(0, 8).join('\n'));
+} finally {
+  await browser.close();
+}

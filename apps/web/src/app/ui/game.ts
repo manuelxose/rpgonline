@@ -15,7 +15,7 @@ import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { DEV } from '../core/env';
 import { OBJECT_KEYS, t, tc, tm } from '../core/i18n';
-import { BoardRenderer, type OverlayKind } from '../render/board';
+import { BoardRenderer, type LevelFilter, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE } from '../render/dice-tray';
 import { Presenter } from '../game/presenter';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
@@ -74,6 +74,8 @@ export class GameComponent {
   readonly fissure = signal<MapObject | null>(null);
   readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
   readonly debugOpen = signal(false);
+  readonly levelFilter = signal<LevelFilter>('auto');
+  readonly levelFilters: { id: LevelFilter; label: string }[] = [{ id: 'auto', label: 'Niveles: auto' }, { id: 'upper', label: 'Solo superior' }, { id: 'lower', label: 'Solo inferior' }];
   readonly inspecting = signal<string | null>(null);
   inspect(u?:Unit | null) {
     this.inspecting.set(u?.id ?? null);
@@ -266,7 +268,10 @@ export class GameComponent {
       quality: st.quality, reducedMotion: st.reducedMotion, cameraShake: st.cameraShake, showGrid: st.showGrid, cutaway: st.cutawayWalls, colorblind: st.colorblind,
       onHover: (c) => this.hover.set(c),
       onClick: (c, b) => this.onCellClick(c, b),
+      canDragUnits: () => this.dev && this.debugOpen() && this.session.debugAllowed(),
+      onDropUnit: (unitId, cell) => this.session.send({ type: 'debug', op: 'place', unitId, cell }),
     }, cur?.mapId ?? CRYPT_MAP.id);
+    this.board.setLevelFilter(this.levelFilter());
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement);
@@ -851,6 +856,7 @@ export class GameComponent {
   }
   returnLobby() { this.session.lobbyAction({ action: 'returnToLobby' }); }
   debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear') { this.session.send({ type: 'debug', op }); }
+  setLevelFilter(f: LevelFilter) { this.levelFilter.set(f); this.board?.setLevelFilter(f); }
   rotate(d: 1 | -1) { this.board?.rotate(d); }
   zoom(d: number) { this.board?.zoom(d); }
 }
