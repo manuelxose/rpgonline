@@ -16,14 +16,42 @@ export const hasNorthSetPiece = (mapId: string, area: string, start: number, end
   (SET_PIECES[mapId] ?? []).some((p) => p.area === area && p.side === 0 && p.x <= start && end < p.x + p.cells);
 
 let ktx2: KTX2Loader | null = null;
+function gltfLoader(renderer: THREE.WebGLRenderer) {
+  // Basis transcoder copied to public/assets/libs/basis (tools/optimize-glb.mjs); one worker pool per session.
+  ktx2 ??= new KTX2Loader().setTranscoderPath('/assets/libs/basis/').detectSupport(renderer);
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
+}
+
+/** Blender wall blocks (art/scripts/crypt_kit.py) per stone family: a cell wide, WALL_H tall, origin at the base. */
+const KIT_WALLS: Partial<Record<string, string>> = { limestone: 'crypt_wall' };
+
+/** The family's wall block as a float geometry in cell units (for the board's InstancedMesh) and its material, or null. */
+export async function loadKitWall(family: string, renderer: THREE.WebGLRenderer, detailed: boolean) {
+  const model = KIT_WALLS[family];
+  if (!model) return null;
+  const gltf = await gltfLoader(renderer).loadAsync(`/assets/models/environment/${model}.glb`);
+  const mesh = gltf.scene.getObjectByName('WALL') as THREE.Mesh | undefined;
+  if (!mesh?.isMesh) throw new Error(`${model}.glb has no WALL mesh`);
+  gltf.scene.updateMatrixWorld(true);
+  // Instances need the dequantized block itself: read every attribute back as float, then bake the node transform in.
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(mesh.geometry.attributes)) {
+    const a = attr as THREE.BufferAttribute, out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
+    geometry.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  geometry.setIndex(mesh.geometry.index);
+  geometry.applyMatrix4(mesh.matrixWorld);
+  const material = mesh.material as THREE.MeshStandardMaterial;
+  if (!detailed) material.normalMap = null; // same rule as the painted masonry it replaces
+  return { geometry, material };
+}
 
 /** Loads the map's set pieces as wall pieces ({area, mesh}); `low` takes the LOD1 node. */
 export async function loadSetPieces(mapId: string, renderer: THREE.WebGLRenderer, low: boolean) {
   const list = SET_PIECES[mapId] ?? [];
   if (!list.length) return [];
-  // Basis transcoder copied to public/assets/libs/basis (tools/optimize-glb.mjs); one worker pool per session.
-  ktx2 ??= new KTX2Loader().setTranscoderPath('/assets/libs/basis/').detectSupport(renderer);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
+  const loader = gltfLoader(renderer);
   const out: { area: string; mesh: THREE.Mesh }[] = [];
   for (const p of list) {
     const gltf = await loader.loadAsync(`/assets/models/environment/${p.model}.glb`);

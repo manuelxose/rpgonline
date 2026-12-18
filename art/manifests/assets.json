@@ -1,6 +1,6 @@
 {
   "version": "M03-B",
-  "totalBytes": 48100057,
+  "totalBytes": 48726265,
   "assets": [
     {
       "id": "art/chapter-0",
@@ -5059,6 +5059,29 @@
       "opposedNormals": 177
     },
     {
+      "id": "assets/models/environment/crypt_wall",
+      "category": "environment",
+      "version": "M03-C2",
+      "source": "art/scripts/crypt_kit.py",
+      "runtime": "assets/models/environment/crypt_wall.glb",
+      "method": "Blender / Cycles bake / glTF 2.0 / gltf-transform (KTX2 + meshopt)",
+      "provenance": "Ashes of the Hollow",
+      "license": "Propia del proyecto. Sin licencia pública declarada.",
+      "bytes": 414264,
+      "sha256": "2a93a0e132dbcb1025b319373a2e0ed055170bb4407fcfc3a2fdca8a49023772",
+      "dimensions": null,
+      "triangles": 12,
+      "textureResolution": [
+        512,
+        512
+      ],
+      "clips": {},
+      "lodTriangles": {
+        "LOD0": 12
+      },
+      "textures": 3
+    },
+    {
       "id": "assets/models/environment/ossuary_wall",
       "category": "environment",
       "version": "M03-C2",
@@ -5216,13 +5239,13 @@
       "id": "assets/textures/floors/limestone-color",
       "category": "floors",
       "version": "M03-B",
-      "source": "art/scripts/environment.py",
+      "source": "art/scripts/crypt_kit.py",
       "runtime": "assets/textures/floors/limestone-color.webp",
-      "method": "Python / Pillow / NumPy",
+      "method": "Blender / relieve en malla desplazada / horneado Cycles",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 129360,
-      "sha256": "5a6713c5c36b23f4fb9f66f89f494b4d84b1524088a9192c141f909dada68696",
+      "bytes": 370418,
+      "sha256": "bb562c44a2f53b38453933db02bf0862199097788174acf4a99ee889902cca99",
       "dimensions": [
         1024,
         1024
@@ -5238,13 +5261,13 @@
       "id": "assets/textures/floors/limestone-normal",
       "category": "floors",
       "version": "M03-B",
-      "source": "art/scripts/environment.py",
+      "source": "art/scripts/crypt_kit.py",
       "runtime": "assets/textures/floors/limestone-normal.webp",
-      "method": "Python / Pillow / NumPy",
+      "method": "Blender / relieve en malla desplazada / horneado Cycles",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 231882,
-      "sha256": "fdec401bd3a4bfdcd68a84bdfd7e4deecdf993f11433ea135f91a01dc503bc0b",
+      "bytes": 184314,
+      "sha256": "03ba53f211630b32fd5153d3c1a2f068516e6530e3d73cdf555bbecd90835cdc",
       "dimensions": [
         1024,
         1024
@@ -5260,13 +5283,13 @@
       "id": "assets/textures/floors/limestone-roughness",
       "category": "floors",
       "version": "M03-B",
-      "source": "art/scripts/environment.py",
+      "source": "art/scripts/crypt_kit.py",
       "runtime": "assets/textures/floors/limestone-roughness.webp",
-      "method": "Python / Pillow / NumPy",
+      "method": "Blender / relieve en malla desplazada / horneado Cycles",
       "provenance": "Ashes of the Hollow",
       "license": "Propia del proyecto. Sin licencia pública declarada.",
-      "bytes": 25794,
-      "sha256": "bb730da1cbe75311b33db5fdb2714097262beee826f821bdb948ccf1188fa229",
+      "bytes": 44248,
+      "sha256": "3a0a3105c3c24856f7ffee4e64b2b05c513aab72426ce86dcd1cf72dae0c62c8",
       "dimensions": [
         1024,
         1024
