@@ -66,7 +66,7 @@ export function botCommand(s: GameState): GameCommand | null {
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
+          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a, getMap(s.mapId)), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
           const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }

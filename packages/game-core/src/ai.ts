@@ -1,6 +1,6 @@
 import type { Cell, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
-import { chebyshev, isWalkable, kindAt } from './map';
+import { ELEVATION_RULES, chebyshev, isWalkable, kindAt, levelGap } from './map';
 import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
@@ -63,8 +63,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
         const adjacentHeroes = targets.filter((h) => chebyshev(h, c) <= 1).length;
         for (const t of targets) {
           if (chebyshev(c, t) > a.range) continue;
+          if (a.style === 'melee' && levelGap(map, c, t) > ELEVATION_RULES.meleeLevels) continue;
           if (a.los && !hasLineOfSight(s, map, c, t)) continue;
-          const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a), a.pierce ?? 0));
+          const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a, map), a.pierce ?? 0));
           let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c) + (onRune(c) ? 12 : 0);
           const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
           if (exp >= t.hp) why.push('puede rematar');
@@ -128,7 +129,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   }
   if (ritual) {
     if (onRune(e)) { trace(ctx, `${name(e)} sostiene el rito sobre la runa.`); return; }
-    const rune = cells.find((c) => onRune(c) && !unitAt(s, c.x, c.y));
+    const rune = cells.find((c) => onRune(c) && !unitAt(s, c.x, c.y, c.z ?? 0));
     if (rune) { trace(ctx, `${name(e)} ocupa una runa del rito.`); moveAlong(ctx, e, pathFromReach(map, reach, rune)!); return; }
   }
   // no attack this activation: both actions go to moving (§15)
@@ -220,9 +221,10 @@ function walkBudget(ctx: Ctx, e: Unit, path: Cell[], budget: number): void {
   let spent = 0, end = 0;
   for (let i = 1; i < path.length; i++) {
     const c = path[i];
-    spent += cellCost(s, map, c.x, c.y) + exitCost(map, e, c.x, c.y);
+    const from = path[i - 1]!;
+    spent += cellCost(s, map, c.x, c.y, map.surfaceLevel(from.x, from.y, from.z), c.z) + exitCost(map, e, c.x, c.y);
     if (spent > budget) break;
-    if (!unitAt(s, c.x, c.y) && isWalkable(s, map, c.x, c.y) && (!e.tail || tailFor(s, map, e, c))) end = i;
+    if (!unitAt(s, c.x, c.y, c.z ?? 0) && isWalkable(s, map, c.x, c.y, c.z) && (!e.tail || tailFor(s, map, e, c))) end = i;
   }
   if (end === 0) { trace(ctx, `${name(e)} bloqueado.`); return; }
   moveAlong(ctx, e, path.slice(0, end + 1));
