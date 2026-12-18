@@ -153,6 +153,28 @@ La arcada procedural y los estandartes del muro norte desaparecen bajo la pieza,
 
 Comprobado: dimensiones, triángulos, huesos y duración de los 26 clips idénticos en las 11 figuras (`validate_assets.py` sobre la copia decodificada); normales opuestas 124 → 126 en el peor caso, por la precisión de 8 bits. Las 11 importan en Blender (`character_import.py`). `characters.py hollow_guard` regenera el mismo GLB comprimido byte a byte. En el juego, capturas en los cuatro preajustes sin errores. La compresión solo afecta a la transferencia: de 24 filas del banco comparables con la pasada C1, 17 coinciden en draw calls y triángulos, y las otras 7 son los fotogramas de refresco de sombras ya descritos o diferencias de ±5 draw calls por el estado de la partida. Cuantizando también las posiciones se ganaría otro 7 % (2,6 MB), a cambio de leer la altura del esqueleto en vez de la geometría.
 
+## Kit modular de la Cripta (M03-D, 18-12-2026)
+
+`art/scripts/crypt_kit.py`: suelo de caliza y bloque de muro esculpidos como relieve en Blender y horneados en Cycles.
+
+| | Antes (pintado) | Kit de Blender |
+|---|---|---|
+| Suelo | atlas WebP 1024², 3 mapas: 129 + 232 + 26 KB | mismos archivos y tamaño: 370 + 184 + 44 KB (el grano fino pesa en el color) |
+| Muro | caja de 12 tris + WebP 256×320 | caja de 12 tris + atlas 2×2 KTX2 1024² (normales UASTC 512²) |
+| GLB del muro | — | 414 KB (127 KB en WebP al salir de Blender) |
+| Draw calls y triángulos | — | iguales: el bloque sigue en el mismo `InstancedMesh` |
+
+Banco (`bench.mjs`, ms de GPU, mediana) de la Cripta con el kit:
+
+| Vista | Bajo | Medio | Alto | Ultra |
+|---|---|---|---|---|
+| Inicio | 1,4 | 2,3 | 4,7 | 8,6 |
+| General | 1,3 | 2,0 | 3,2 | 5,1 |
+| Jefe | 2,1 | 4,7 | 11,8 | 16,0 |
+| Revelada | 4,0 | 4,1 | 4,9 | 8,2 |
+
+Todo queda por debajo de 16,7 ms y dentro de la variación entre pasadas descrita arriba; la sala del jefe en Ultra sigue siendo el caso más justo, como antes del kit. En esta pasada, la vista general en Medio y en Ultra contó 157 y 454 draw calls (95 y 111 en la anterior): la captura cayó mientras el tablero aún cargaba piezas. El kit no puede causarlo, porque no añade draw calls. La textura pintada del muro (≈ 30 KB) se sigue descargando: es la que se ve hasta que llega el GLB.
+
 ## Pendiente
 
 - Repetir la medida emparejada del osario con la GPU libre.

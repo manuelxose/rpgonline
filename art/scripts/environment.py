@@ -305,6 +305,7 @@ def build():
             print(path.name, path.stat().st_size)
     OUT.mkdir(exist_ok=True, parents=True)
     for family in FAMILY:
+        if family == 'limestone': continue  # the Crypt's floor is modelled and baked in Blender: art/scripts/crypt_kit.py
         tiles = [make_cell(family, i) for i in range(16)]
         assert len({t[0].tobytes() for t in tiles}) == 16, 'variants must be distinct'
         for layers, suffix in zip(zip(*tiles), ['color', 'normal', 'roughness']):
