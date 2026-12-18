@@ -34,7 +34,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         <button class="menu-btn" data-testid="continue" [disabled]="!canContinue()" (click)="continueGame()">{{ t('continueGame') }}<small>{{ continueHint() }}</small></button>
         <button class="menu-btn" (click)="open('options')">{{ t('options') }}</button>
         <button class="menu-btn" (click)="open('howto')">{{ t('howToPlay') }}</button>
-        @if (dev) { <button class="menu-btn dev" data-testid="open-editor" (click)="go.emit('editor')">Editor de mazmorras<small>Solo en desarrollo</small></button> }
+        @if (dev) { <button class="menu-btn dev" data-testid="open-editor" (click)="go.emit('editor')">Creador de mundos<small>Solo en desarrollo</small></button> }
       </nav>
       <p class="foot">{{ t('menuFoot') }}</p>
     </div>
