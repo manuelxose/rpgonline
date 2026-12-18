@@ -62,6 +62,7 @@ export const CONTENT_EN: {
     seradyn_echo: { name: 'Seradyn', title: 'The Echo', role: 'Herald of the Scriptorium', lore: 'What is left of Seradyn in the scriptorium is not her: it is her voice, repeated by the water until it took a body.' },
     seradyn_herald: { name: 'Seradyn', title: 'The Voice of the Void', role: 'Herald of the Procession', lore: 'The Hollow bore her on a litter down to the pit. There she sings, and every verse is a name the Hollow keeps.' },
     palanquin: { name: 'The Palanquin', title: 'Seradyn\'s litter', role: 'Objective: rolls along the causeway', lore: 'Ebony, black veils and a dozen Hollow underneath. What it carries has not touched the ground since the Sanctum.' },
+    ennis: { name: 'Ennis the Watcher', title: 'Keeper of the lantern', role: 'If she falls, the Hollow wins', lore: 'For thirty winters she has not let the lantern on the ridge go out. She does not mean to start tonight.' },
     votary: { name: 'Prisoner of the Vow', title: 'Offering to the Hollow', role: 'Free them and get them out', lore: 'Pilgrims of the Sanctum, chained at the edge of the pit to hear the whole chant.' },
     echo_mirror: { name: 'Mirror of the Echo', title: 'Holds a reflection', role: 'Objective: does not move or attack', lore: 'Old silver under a film of still water. In one of the three, Seradyn breathes.' },
     tavia: { name: 'Tavia the Smelter', title: 'Mine guide', role: 'Guide: reads the veins', lore: 'She smelted the first ingot of these mines. She knows every gallery by the noise it makes as it gives.' },
@@ -149,6 +150,7 @@ export const CONTENT_EN: {
     ward_charm: {name:'Ward Charm', description:'+2 maximum health.'},
     prayer_beads: {name:'Prayer Beads', description:'+1 to your heals.'},
     vein_map: {name:'Vein Map', description:'Tavia\'s map of the galleries. Take it out through the exit.'},
+    lamp_oil: {name:'Skin of Oil', description:'Pour it into the great lantern, beside Ennis (1 action).'},
     powder_charge: {name:'Powder Charge', description:'Set it on a rune of the mother vein (1 action).'},
     vault_ember: {name:'The Ember', description:'Whoever carries it suffers 1 fatigue at the start of their turn. Take it out through an exit.'},
     passage_seal: {name:'Seal of Passage', description:'You leave through an exit without spending movement.'},
@@ -251,6 +253,16 @@ export const CONTENT_EN: {
       name: 'The Causeway', intro: 'The Hollow carry Seradyn\'s Palanquin along the causeway, chanting. If it reaches the gate of the pit, she will arrive whole.',
       areas: { causeway: 'The Causeway' },
       objectives: { destroy: 'Destroy the Palanquin before it leaves the causeway' },
+    },
+    outer_stair: {
+      name: 'The Outer Stair', intro: 'The stair winds round the outside of the tower with no rail. The wind off the ridge pushes towards the drop, and up above someone keeps the lantern lit.',
+      areas: { stair: 'The Outer Stair', landing: 'The High Landing' },
+      objectives: { summit: 'Everyone up to the top of the stair' },
+    },
+    great_lantern: {
+      name: 'The Lantern', intro: 'Ennis has not let the lantern go out all night. Now the whole night is climbing the stair to get her.',
+      areas: { lantern: 'The Lantern' },
+      objectives: { dawn: 'Hold out beside Ennis until dawn' },
     },
     vow_pits: {
       name: 'The Pit of Vows', intro: 'Four prisoners wait in chains at the edge of the pits. Seradyn will offer them to the Hollow when the chant ends.',

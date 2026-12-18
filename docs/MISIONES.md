@@ -884,6 +884,26 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ##################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`outer_stair` y `great_lantern` en `content/watchtower.ts`). Se hizo así:
+
+- **La Escalera Exterior:**
+  - **Viento:** al empezar cada ronda, desde la 2, cada héroe en pie con un foso al lado (también en diagonal) hace una prueba de Instinto. Si falla, cae al foso: 2 de daño, y salir cuesta una acción.
+  - Gana el tramo quien tenga a todos los héroes en pie sobre `Z`. Si pasan 9 rondas o cae todo el grupo, gana el Hueco.
+  - La escalera se divide en dos áreas: los Cuervos del rellano alto despiertan cuando un héroe sube hasta allí. Con una sola área despertaba todo a la vez y el grupo caía entero en la segunda ronda.
+  - **Arrastre:** si gana el Hueco, al llegar a la Linterna los héroes pierden su primer turno y el Hueco juega en seguida.
+- **La Linterna:**
+  - **Ennis la Vigía:** usa la ficha de PNJ (10 de Vida, velocidad 0, Acero). Si cae, gana el Hueco.
+  - **El reloj** cuenta hacia el alba: llegar a 8 da la victoria a los héroes. El Hueco nunca juega *La hora de la ceniza* sobre él.
+  - **Odres de aceite:** recoger uno es una acción. Verterlo en la gran linterna, que está junto a Ennis, es otra acción y acerca el alba una ronda. Entiendo «el reloj retrocede 1» así: el reloj baja hacia 0.
+  - **Refuerzos:** al empezar cada turno del Hueco entra un monstruo en tres de los cuatro `r`; la esquina que descansa va rotando. Con uno en cada `r`, los bots solo ganaban 3 de 16. Los tipos se turnan entre Cuervos (fijos), Sabuesos de Ceniza (Bosque y Ceniza) y Guardias Huecos (Ceniza), siempre dentro del tamaño de grupo.
+- **Figuras suplentes:** Ennis usa el modelo de Maelis, los odres son barriles y la gran linterna es un brasero encendido. La ambientación de las dos salas es provisional.
+- **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II):
+  - Los héroes ganan la misión 18 veces (56 %).
+  - La Escalera la ganan 21 veces. Las 11 que la pierden ganan aun así la Linterna 6 veces.
+- **Lo que aprendió el bot:**
+  - En la Escalera sube; solo se para a pelear si tiene un monstruo pegado. Si la salida más cercana está ocupada, busca otra libre a su alcance.
+  - En la Linterna, quien lleva aceite lo vierte. Si nadie lleva, el héroe más cercano va a por el odre más próximo y los demás defienden la sala.
+
 ### II-3b — El Puente de Raíces (Acto II, si el Hueco ganó I-3)
 
 **Tramo 1: El Barranco.** Plantillas P8, P9 y P1.

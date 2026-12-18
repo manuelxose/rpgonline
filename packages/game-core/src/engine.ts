@@ -164,6 +164,13 @@ function populate(s: GameState, map: GameMap): void {
     s.units[`npc_${prisoners.defId}_${i}`] = makeUnit(`npc_${prisoners.defId}_${i}`, prisoners.defId, c.x, c.y);
     s.objects[`shackle_${i}`] = { id: `shackle_${i}`, kind: 'shackle', x: c.x, y: c.y, state: 'locked' };
   });
+  const ward = map.def.mission?.ward;
+  if (ward) s.units[`npc_${ward.defId}`] = makeUnit(`npc_${ward.defId}`, ward.defId, ward.x, ward.y);
+  const oil = map.def.mission?.oil;
+  if (oil) {
+    oil.cells.forEach((c, i) => (s.objects[`oil_${i}`] = { id: `oil_${i}`, kind: 'oil', x: c.x, y: c.y, state: 'loose' }));
+    s.objects['lantern'] = { id: 'lantern', kind: 'lantern', x: oil.lantern.x, y: oil.lantern.y, state: 'lit' };
+  }
   const charges = map.def.mission?.charges;
   if (charges) {
     charges.loose.forEach((c, i) => (s.objects[`charge_${i}`] = { id: `charge_${i}`, kind: 'charge', x: c.x, y: c.y, state: 'loose' }));
@@ -745,6 +752,7 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
     u.statuses = [];
     pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
     if (u.side === 'npc' && ctx.map.def.mission?.escort) { hollowWins(ctx, 'escortLost'); return; }
+    if (u.side === 'npc' && u.defId === ctx.map.def.mission?.ward?.defId) { hollowWins(ctx, 'wardLost'); return; }
     const pr = ctx.map.def.mission?.prisoners;
     if (u.side === 'npc' && pr && u.defId === pr.defId) {
       const n = (Number(ctx.s.flags['offered']) || 0) + 1;
@@ -1020,6 +1028,12 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   ctx.events.push({ type: 'section', mapId: map.def.id });
   revealArea(ctx, map.def.startArea);
   pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
+  if (carry?.lostTurn) {
+    // every hero loses the first turn: the Hollow plays straight away (MISIONES II-3a)
+    pushLog(ctx, 'lostTurn', {}, 'danger');
+    for (const h of heroes(s)) { h.activated = true; h.ap = 0; }
+    runHollowTurn(ctx);
+  }
 }
 
 /** End of round: the escorted cart rolls one cell along the path unless a monster stands next to it (MISIONES I-3). */
@@ -1250,10 +1264,11 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
 
 /** The Casting Channel (MISIONES II-1b): with every standing hero on an exit, the section is won. */
 function allOut(ctx: Ctx, u: Unit): void {
-  if (u.side !== 'hero' || !ctx.map.def.mission?.flow) return;
+  const m = ctx.map.def.mission;
+  if (u.side !== 'hero' || !(m?.flow || m?.summit)) return;
   const standing = heroes(ctx.s).filter((h) => !h.downed);
   if (!standing.length || !standing.every((h) => ctx.map.char(h.x, h.y) === 'Z')) return;
-  pushLog(ctx, 'allOut', {}, 'system');
+  pushLog(ctx, m.summit ? 'summitReached' : 'allOut', {}, 'system');
   heroesWin(ctx);
 }
 
@@ -1631,6 +1646,24 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       }
       return;
     }
+    case 'oil': {
+      spendAp(hero);
+      delete s.objects[o.id];
+      hero.inventory.push('lamp_oil');
+      ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
+      pushLog(ctx, 'oilTaken', { hero: U(hero) }, 'loot');
+      return;
+    }
+    case 'lantern': {
+      if (!hero.inventory.includes('lamp_oil')) fail('noOil');
+      spendAp(hero);
+      hero.inventory.splice(hero.inventory.indexOf('lamp_oil'), 1);
+      ctx.events.push({ type: 'object', objectId: o.id, state: 'lit', byId: hero.id });
+      pushLog(ctx, 'oilPoured', { hero: U(hero) }, 'info');
+      s.flags['oil'] = (Number(s.flags['oil']) || 0) + 1;
+      advanceClock(ctx);
+      return;
+    }
     case 'shackle': {
       if (o.state !== 'locked') fail('shackleBroken');
       spendAp(hero);
@@ -1896,7 +1929,8 @@ export function advanceClock(ctx: Ctx, n = 1): void {
   c.progress = Math.min(c.limit, c.progress + n);
   ctx.events.push({ type: 'clock', progress: c.progress, limit: c.limit });
   pushLog(ctx, 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
-  if (c.progress >= c.limit) hollowWins(ctx, 'clockLost');
+  if (c.progress < c.limit) return;
+  if (ctx.map.def.mission?.survive) { pushLog(ctx, 'dawnBreaks', {}, 'system'); heroesWin(ctx); } else hollowWins(ctx, 'clockLost');
 }
 
 /** One Hollow-turn tick of the mission clock, by the map's rule. */
@@ -1940,6 +1974,9 @@ export function runHollowTurn(ctx: Ctx): void {
   drawOmen(ctx);
   omensAtHollowStart(ctx);
   if (map.def.mission?.reinforce) spawnAt(ctx, map.def.mission.reinforce, 1);
+  const waves = map.def.mission?.waves;
+  // balance: one point rests each turn, round the room (MISIONES II-3a)
+  if (waves) map.def.reinforcementSpawns.forEach((p, i) => i !== s.round % map.def.reinforcementSpawns.length && spawnAt(ctx, waves[(s.round + i) % waves.length]!, 1, [p]));
   for (const f of Object.values(s.objects)) {
     if (f.kind !== 'fissure' || f.state !== 'active' || !f.spawns) continue;
     spawnAt(ctx, f.spawns, 1, [f]); // a figure standing on the fissure keeps it shut
@@ -2031,6 +2068,22 @@ export function runHollowTurn(ctx: Ctx): void {
   s.phase = 'heroes';
   ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round });
   pushLog(ctx, 'roundHeader', { n: s.round }, 'system');
+  windStep(ctx);
+}
+
+/** Start of the round on the outer stair (MISIONES II-3a): a hero beside a pit tests Instinct or the wind throws them in. */
+function windStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  if (!map.def.mission?.wind) return;
+  for (const h of heroes(s)) {
+    if (h.downed || map.terrainAt(h.x, h.y).kind === 'pit') continue;
+    const pit = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([dx, dy]) => ({ x: h.x + dx!, y: h.y + dy! }))
+      .find((c) => map.inBounds(c.x, c.y) && map.terrainAt(c.x, c.y).kind === 'pit' && !unitAt(s, c.x, c.y));
+    if (!pit || attributeTest(ctx, h, 'instinct')) continue;
+    pushLog(ctx, 'windGust', { hero: U(h) }, 'danger');
+    walkPath(ctx, h, [{ x: h.x, y: h.y }, pit], 'leap');
+  }
+  checkAllDown(ctx);
 }
 
 // ====================================================================== debug

@@ -167,7 +167,7 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const map = getMap(s.mapId);
   const m = map.def.mission;
-  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners) return null;
+  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil) return null;
   const hid = hero.id;
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit') : [];
@@ -281,6 +281,24 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     if (chebyshev(hero, lead) > 2) return along(findPathAStar(s, map, hero, lead, true));
     // beside the carrier: fight what comes near, never wander off
     return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 3) ? null : { type: 'endActivation', heroId: hid };
+  }
+  if (m?.oil) {
+    // whoever carries oil pours it into the lantern; the hero nearest a loose skin fetches it, the rest hold the room
+    const lantern = s.objects['lantern'];
+    if (lantern && hero.inventory.includes('lamp_oil')) return use(lantern);
+    if (standing.some((h) => h.inventory.includes('lamp_oil'))) return null;
+    const skin = Object.values(s.objects).filter((o) => o.kind === 'oil').sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0];
+    const fetcher = skin && standing.sort((a, b) => chebyshev(a, skin) - chebyshev(b, skin))[0];
+    return fetcher === hero ? use(skin!) : null;
+  }
+  if (m?.summit) {
+    // climb while the way is clear; with a monster alongside, fight it first
+    if (map.char(hero.x, hero.y) === 'Z') return { type: 'endActivation', heroId: hid };
+    const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1);
+    if (close) return null;
+    // the nearest exit may be taken by a friend: step onto a free one in reach first
+    const top = cells.find((c) => map.char(c.x, c.y) === 'Z' && (c.cost <= hero.move || hero.ap >= 1));
+    return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));
   }
   const flow = map.def.mission?.flow;
   if (flow) {

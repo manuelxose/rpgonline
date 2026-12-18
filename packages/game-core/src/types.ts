@@ -121,7 +121,9 @@ export type ObjectKind =
   /** A powder charge of II-1a: 'loose' on the floor until someone takes it, or a rune socket, 'empty' until one is 'set'. */
   | 'charge'
   /** The chains of a prisoner of II-2b: 'locked' until a hero breaks them. */
-  | 'shackle';
+  | 'shackle'
+  /** A skin of lamp oil of II-3a, 'loose' until taken, and the great lantern it is poured into. */
+  | 'oil' | 'lantern';
 
 export interface MapObject {
   id: string;
