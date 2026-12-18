@@ -3,6 +3,7 @@
     pnpm blender art/scripts/stone_kit.py [--family limestone|basalt]   # into test-results/stone_kit/<family>/ only
     ... --install                                      # write them where the game reads them
     ... --preview                                      # also render test-results/stone_kit/<family>/kit_studio.png
+    ... --blend                                        # also save art/blender/environment/<kit>.blend (implied by --install)
     ... --no-optimize                                  # keep Blender's WebP GLB (skip tools/optimize-glb.mjs)
     ... --cpu                                          # bake on the CPU (the NVIDIA driver crashes now and then)
 
@@ -17,13 +18,14 @@ flagstones() has no aoMap, so the light goes into colour.
 Wall: one block, a cell wide and WALL_H tall; its four faces carry different ashlar in the quadrants of one atlas, on a
 12-triangle box: models/environment/<wall>.glb (node WALL, origin at the centre of its base).
 Both colour maps are calibrated to the mean albedo of the painted textures they replace, so each dungeon's light holds.
-The .blend keeps the runtime wall and the baked maps; the relief is rebuilt by this script (deterministic).
+The .blend keeps the runtime WALL at the origin and, beside it, a SHOWROOM collection that opens in material view: the
+floor slabs as real relief and a corner of wall blocks. The script rebuilds everything (deterministic).
 """
 import math, subprocess, sys
 from pathlib import Path
 
 import bpy, numpy as np
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dungeon_section import baked_material, deselect, node_mat, use_gpu  # bake helpers shared with the ossuary
@@ -562,6 +564,7 @@ def main():
 
     # floor: arrays are top row first (as the file is read); Blender images are bottom row first
     col, height, rough, nrm = floor_atlas()
+    height_floor = height
     sky, ao, sun = bake_light(height[::-1], 4, 4)
     fcol = lit(col, sky[::-1], ao[::-1], sun[::-1], F['floor_srgb'])
     floor = {'color': image('floor-color', fcol[::-1], True), 'normal': image('floor-normal', (nrm[::-1] + 1) / 2),
@@ -581,9 +584,10 @@ def main():
     bpy.ops.export_scene.gltf(filepath=str(GLB), export_format='GLB', use_selection=True, export_image_format='WEBP',
                               export_image_quality=90, export_yup=True, export_apply=True, export_tangents=False,
                               export_cameras=False, export_lights=False)
-    if '--preview' in sys.argv: preview(scene, wall, floor)
     for img in floor.values(): img.pack()
-    if INSTALL:
+    showroom(scene, wall, floor, half(height_floor[::-1]))
+    if '--preview' in sys.argv: preview(scene)
+    if INSTALL or '--blend' in sys.argv:
         BLEND.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(BLEND), compress=True)
     check()
@@ -591,30 +595,47 @@ def main():
         subprocess.run(['node', 'tools/optimize-glb.mjs', str(GLB)], cwd=ROOT, check=True)
 
 
-def preview(scene, wall, floor):
-    """Studio render of a corner of wall blocks on the floor atlas, to judge the kit before the game does."""
-    floor_mat, n, l, bsdf = node_mat('PREVIEW-floor')
+SHOW_X = 1.5  # the showroom sits beside the runtime WALL, which stays at the origin
+
+
+def showroom(scene, wall, floor, h):
+    """What the .blend opens on: the 16 sculpted slabs as real relief (one vertex per 2 output px, baked colour and
+    roughness) and a corner of wall blocks turned as the board turns them, in material view. Not exported."""
+    coll = bpy.data.collections.new('SHOWROOM'); scene.collection.children.link(coll)
+    mat, n, l, bsdf = node_mat('SHOWROOM-floor')
     t = n.new('ShaderNodeTexImage'); t.image = floor['color']; l.new(t.outputs['Color'], bsdf.inputs['Base Color'])
     t = n.new('ShaderNodeTexImage'); t.image = floor['roughness']; l.new(t.outputs['Color'], bsdf.inputs['Roughness'])
-    t = n.new('ShaderNodeTexImage'); t.image = floor['normal']
-    nm = n.new('ShaderNodeNormalMap'); l.new(t.outputs['Color'], nm.inputs['Color']); l.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
-    quad_obj('PREVIEW-floor', [(0, 0, 0), (4, 0, 0), (4, 4, 0), (0, 4, 0)], [(0, 0), (1, 0), (1, 1), (0, 1)], floor_mat)
-    copies = []
+    ob = relief_mesh('SHOWROOM-floor', h, 4, 4)  # the geometry carries the relief: no normal map on top
+    ob.data.materials.append(mat); ob.location.x = SHOW_X
+    scene.collection.objects.unlink(ob); coll.objects.link(ob)
     for i, (x, y, rz) in enumerate(((0.5, 3.5, 0), (1.5, 3.5, 1), (2.5, 3.5, 2), (3.5, 3.5, 3), (3.5, 2.5, 1), (3.5, 1.5, 0))):
-        c = wall.copy(); c.name = f'PREVIEW-wall{i}'; scene.collection.objects.link(c)
-        c.location = (x, y, -0.2); c.rotation_euler = (0, 0, rz * math.pi / 2); copies.append(c)
+        c = wall.copy(); c.name = f'SHOWROOM-wall{i}'; coll.objects.link(c)
+        c.location = (SHOW_X + x, y, -0.2); c.rotation_euler = (0, 0, rz * math.pi / 2)
+    for screen in bpy.data.screens:  # open in material view, framed on the showroom
+        for area in screen.areas:
+            for space in area.spaces:
+                if space.type == 'VIEW_3D':
+                    space.shading.type = 'MATERIAL'
+                    r3d = space.region_3d
+                    r3d.view_location = (SHOW_X + 2, 2, 0.3); r3d.view_distance = 7.5
+                    r3d.view_rotation = Euler((math.radians(55), 0, math.radians(-25))).to_quaternion()
+
+
+def preview(scene):
+    """Studio render of the showroom, to judge the kit before the game does."""
     cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); scene.collection.objects.link(cam)
-    cam.location = (0.6, -2.2, 3.4); cam.rotation_euler = (math.radians(52), 0, math.radians(-28)); cam.data.lens = 30
+    cam.location = (SHOW_X + 0.6, -2.2, 3.4); cam.rotation_euler = (math.radians(52), 0, math.radians(-28)); cam.data.lens = 30
     scene.camera = cam
     key = bpy.data.objects.new('KEY', bpy.data.lights.new('KEY', 'AREA')); scene.collection.objects.link(key)
-    key.data.energy, key.data.size = 90, 3; key.location = (0.5, 0.5, 3.5); key.rotation_euler = (math.radians(20), 0, math.radians(-30))
+    key.data.energy, key.data.size = 90, 3; key.location = (SHOW_X + 0.5, 0.5, 3.5); key.rotation_euler = (math.radians(20), 0, math.radians(-30))
     torch = bpy.data.objects.new('TORCH', bpy.data.lights.new('TORCH', 'POINT')); scene.collection.objects.link(torch)
-    torch.data.energy, torch.data.color = 25, (1, 0.6, 0.3); torch.location = (2.6, 2.6, 0.9)
+    torch.data.energy, torch.data.color = 25, (1, 0.6, 0.3); torch.location = (SHOW_X + 2.6, 2.6, 0.9)
     bg = scene.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (1, 1, 1, 1); bg.inputs['Strength'].default_value = 0.15
     scene.view_settings.view_transform = 'AgX'
     scene.render.resolution_x, scene.render.resolution_y = 1600, 1000; scene.cycles.samples = 64
     scene.render.filepath = str(PREVIEW / 'kit_studio.png'); bpy.ops.render.render(write_still=True)
-    for o in (*copies, cam, key, torch, bpy.data.objects['PREVIEW-floor']): bpy.data.objects.remove(o)
+    for o in (cam, key, torch): bpy.data.objects.remove(o)
+    scene.camera = None
 
 
 def check():
