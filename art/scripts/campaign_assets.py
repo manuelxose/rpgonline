@@ -159,7 +159,7 @@ def build():
     done = {'gameria-strap', 'gameria-lock', 'cover-a', 'cover-back', 'spine', 'endpaper', 'page-left', 'page-right', 'page-edge', 'table-a', 'world-map', 'map-frame', 'compass', 'party-token', 'markers', 'stops', 'ornaments'}
     missing = []
     for name in PROMPTS:
-        if name in done or name in REJECTED:
+        if name in done or name in REJECTED or name.startswith('ref-'):  # ref-*: production reference sheets, never shipped
             continue
         if not (SOURCE / f'{name}.png').exists():
             missing.append(name)

@@ -4,7 +4,7 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
 
 | Puerta | Estado | Evidencia |
 |---|---|---|
-| A · Referencia | Parcial: lectura del retrato, extrapolación razonada, paleta y recortes. Faltan las vistas ilustradas de cuerpo entero, que necesitan generación de imágenes autorizada | `REFERENCIA.md`, `gate-a/` |
+| A · Referencia | **PASS** (revisión independiente): lectura del retrato, hojas ilustradas de cuerpo entero, cabeza y equipo, y una decisión escrita para cada contradicción | `REFERENCIA.md`, `gate-a/` |
 | B · Anatomía | **PASS** en la 3.ª revisión independiente | `gate-b/sheet.jpg` (frente, perfil, espalda, 3/4, perfil sin sombras) |
 | C · Cara, pelo, barba | Pendiente | |
 | D · Armadura y ropa | Pendiente | |
@@ -26,4 +26,4 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
 
 ## Siguiente: puerta C
 
-Ojos, cejas, piel y pelo de MPFB vienen en los paquetes de activos de MakeHuman (CC0), que se descargan aparte. La cara se ajustará con los targets faciales de MPFB contra `gate-a/cara.jpg`. El pelo y la barba se harán primero con curvas para el maestro y después con tarjetas de pelo para el navegador.
+Ojos, cejas, pestañas, dientes y piel salen del paquete de activos CC0 de MakeHuman (makehuman_system_assets_cc0.zip, instalado en la carpeta de datos de usuario de MPFB, fuera del repositorio). La cara se ajustará con los targets faciales de MPFB contra `gate-a/cara.jpg`. El pelo y la barba se harán primero con curvas para el maestro y después con tarjetas de pelo para el navegador.

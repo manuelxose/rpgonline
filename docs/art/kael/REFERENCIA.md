@@ -44,6 +44,28 @@ Las muestras están teñidas por la luz anaranjada; el albedo final se calibra c
 | Cuero | #3d281e | Grano, grietas en los pliegues, cantos más claros |
 | Latón y bronce | #38261d en sombra | Pátina oscura en los huecos, brillo en el relieve |
 
-## Pendiente de la puerta A
+## Hojas ilustradas (aprobadas en la revisión independiente)
 
-Las vistas ilustradas de cuerpo entero (frente, perfil, espalda y 3/4), con la misma cara y el mismo equipo, necesitan generación de imágenes. Esa herramienta consume el plan del usuario o la API de pago. Queda en espera de su autorización. Mientras tanto, esta tabla y los recortes de `gate-a/` son la referencia, y las vistas ortográficas saldrán del propio modelo en cada puerta.
+Las generó Codex a partir del retrato, con permiso del usuario. Los prompts están en `art/campaign/prompts.json` (`ref-kael-*`). Los originales viven en `art/campaign/source/`, que no se sube al repositorio. Las copias de trabajo están en `gate-a/`:
+
+- `ref-turnaround.jpg`: cuerpo entero visto de frente, de 3/4, de perfil y de espalda.
+- `ref-head.jpg`: cabeza vista de frente, de 3/4, de perfil y de nuca.
+- `ref-equipment.jpg`: desglose del equipo y los materiales.
+
+Son vistas en perspectiva con pose relajada, no ortográficas, y el óxido uniforme difumina los cantos de las placas. Los solapes de las placas se leen en `ref-equipment.jpg`.
+
+### Cómo se resuelven las contradicciones
+
+| Pieza | Decisión |
+|---|---|
+| Escudo | Cometa larga, como en `ref-equipment`. El león mira hacia la derecha del portador (diestra heráldica). Se lleva al brazo con los tirantes de esa hoja. Se ignora el escudo corto de la vista de espalda |
+| Correas | Solo el tahalí, que baja del hombro derecho a la cadera izquierda. Se quita la correa que baja del hombro izquierdo en la vista de espalda |
+| Piernas | Grebas que cubren solo la espinilla, atadas sobre botas altas de cuero, con la pantorrilla de cuero a la vista. Rodilleras con aleta, como en `ref-equipment` |
+| Espada | Hoja de 90 cm de mano y media, como dice este documento, con la empuñadura de `ref-equipment`. La hoja corta de la vista de cuerpo entero no se sigue |
+| Hombreras | Casquete y 3 láminas. La izquierda es espejo de la derecha, porque la capa la tapa en todas las vistas |
+| Espaldar | Misma arista y mismos remaches que el peto |
+| Peto | La placa lisa con arista suave de `ref-equipment`, con el cuello de gambesón gris del retrato y no el de piel |
+| Bolsa | En la cadera derecha |
+| Capa | Hasta media pantorrilla por detrás, más corta y raída en el lado del escudo, cruzada delante y sujeta con el broche |
+| Proporciones | 7,5 cabezas y 1,77 m (las hojas dibujan unas 8). Los hombros se miden bajo la capa |
+| Cara | Mandan el retrato y el frente y el 3/4 de `ref-head`. Las caras de la vista de cuerpo entero salen demasiado jóvenes y guapas. El pelo es ondulado, no rizado, y hay canas en la barba del mentón |
