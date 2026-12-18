@@ -415,7 +415,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     deck.name = 'terrain-deck';
     const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
     frame.castShadow = frame.receiveShadow = true;
-    group.add(deck, frame);
+    deck.add(frame); // hidden with its planks (Board.setLevelFilter); both meshes sit at the origin
+    group.add(deck);
     [...deckGeos, ...postGeos].forEach((g) => g.dispose());
   }
 

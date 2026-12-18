@@ -1,6 +1,6 @@
 // Lower levels (MapDef.roof): the cave under the crag of El acólito de Saradyn, reached behind the falls.
 import { describe, expect, it } from 'vitest';
-import { GameMap, HERO_IDS, createGame, findPathAStar, getMap, hasLineOfSight, levelGap, validateMapDef, type MapDef } from './index';
+import { GameMap, HERO_IDS, applyCommand, createGame, findPathAStar, getMap, hasLineOfSight, levelGap, validateMapDef, type MapDef } from './index';
 
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'p1']));
 
@@ -44,6 +44,18 @@ describe('cave under the crag (Saradyn)', () => {
     expect(hasLineOfSight(s, m, cave, { x: 5, y: 11, z: 0 })).toBe(true); // inside the cave
     expect(levelGap(m, cave, top)).toBe(Infinity);
     expect(m.canClimb(5, 9, 5, 9, 0, 1)).toBe(false);
+  });
+  it('debug place drops a figure on either stacked level, only with debug on', () => {
+    const s = fresh(), id = HERO_IDS[0]!, P = s.owners[id]!;
+    const place = (cell: { x: number; y: number; z?: number }, debug = true) => applyCommand(s, P, { type: 'debug', op: 'place', unitId: id, cell }, { debug });
+    expect(place({ x: 6, y: 10, z: 1 }, false).ok).toBe(false);
+    const top = place({ x: 6, y: 10, z: 1 });
+    expect(top.ok && top.state.units[id]).toMatchObject({ x: 6, y: 10, z: 1 });
+    const cave = place({ x: 6, y: 10 });
+    expect(cave.ok && cave.state.units[id]!.z).toBeUndefined();
+    expect(place({ x: 5, y: 5 }).ok).toBe(false); // the falls are not walkable
+    const other = HERO_IDS[1]!;
+    expect(applyCommand(cave.state, P, { type: 'debug', op: 'place', unitId: other, cell: { x: 6, y: 10 } }, { debug: true }).ok).toBe(false); // taken
   });
   it('rejects a cell with both a deck and a roof', () => {
     const def = getMap('saradyn_isle').def;

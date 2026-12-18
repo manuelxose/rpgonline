@@ -55,7 +55,13 @@ export interface BoardOptions {
   colorblind: boolean;
   onHover: (c: Cell | null) => void;
   onClick: (c: Cell, button: number) => void;
+  /** Debug map design: while it answers true, a left drag carries a figure and `onDropUnit` gets the cell it lands on. */
+  canDragUnits?: () => boolean;
+  onDropUnit?: (unitId: string, c: Cell) => void;
 }
+
+/** Debug map design: which of two stacked levels shows. 'upper' decks and the rock over caves, 'lower' what lies under them. */
+export type LevelFilter = 'auto' | 'upper' | 'lower';
 
 interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh }
 
@@ -253,6 +259,8 @@ export class BoardRenderer {
   private viewLevel: 0 | -1 = 0;
   /** Level picked with the V key; cleared when the selection changes, which otherwise decides (a figure in a cave opens it). */
   private viewOverride: 0 | -1 | null = null;
+  private levelFilter: LevelFilter = 'auto';
+  private carrying: string | null = null;
   private roofMats: THREE.Material[] | null = null;
   /** Camera tilt before the caves opened: looking into one needs a steeper view over the rock around it. */
   private pitchAbove: number | null = null;
@@ -439,6 +447,7 @@ export class BoardRenderer {
   private buildOutdoors(env: EnvironmentDef) {
     this.terrain = buildTerrain(this.map, this.opts.quality, env.backdrop ? -5 : undefined);
     this.scene.add(this.terrain.group);
+    if (this.terrain.deck) this.terrain.deck.visible = this.levelFilter !== 'lower';
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
@@ -1174,6 +1183,17 @@ export class BoardRenderer {
     if (this.opts.reducedMotion) this.pitch = to;
     else void this.tween.run(0.4, (k) => { this.pitch = from + (to - from) * k; }, ease.inOutCubic);
   }
+  setLevelFilter(f: LevelFilter) {
+    this.levelFilter = f;
+    if (this.terrain?.deck) this.terrain.deck.visible = f !== 'lower';
+    if (f === 'auto') this.viewOverride = null;
+    else this.setViewLevel(f === 'lower' ? -1 : 0);
+  }
+  /** A figure on the level the filter hides: on a deck or rock top under 'lower', under one under 'upper'. */
+  private levelHidden(u: Unit): boolean {
+    if (this.levelFilter === 'auto') return false;
+    return this.levelFilter === 'lower' ? !!u.z : !u.z && this.map.surfaces(u.x, u.y).length > 1;
+  }
   /** The level the view should show: the player's pick, else the selected figure's (in a cave or not). */
   private wantedLevel(): 0 | -1 {
     if (this.viewOverride !== null) return this.viewOverride;
@@ -1500,6 +1520,10 @@ export class BoardRenderer {
     el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.sign(e.deltaY) * 0.1); }, { passive: false });
     el.addEventListener('pointerdown', (e) => {
       if (this.inspection || e.altKey || e.button === 1) { this.dragging = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+      if (e.button === 0 && this.opts.canDragUnits?.()) {
+        const id = this.unitUnder(e);
+        if (id) { this.carrying = id; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; return; }
+      }
       this.pointerDown = { x: e.clientX, y: e.clientY, button: e.button };
     });
     el.addEventListener('pointermove', (e) => {
@@ -1521,13 +1545,19 @@ export class BoardRenderer {
     });
     el.addEventListener('pointerup', (e) => {
       if (this.dragging) { this.dragging = null; return; }
+      if (this.carrying) {
+        const id = this.carrying, c = this.pick(e);
+        this.carrying = null; el.style.cursor = '';
+        if (c) this.opts.onDropUnit?.(id, c);
+        return;
+      }
       const d = this.pointerDown;
       this.pointerDown = null;
       if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
       const c = this.pick(e);
       if (c) this.opts.onClick(c, e.button);
     });
-    el.addEventListener('pointercancel',()=>{this.dragging=null;this.pointerDown=null;});
+    el.addEventListener('pointercancel',()=>{this.dragging=null;this.pointerDown=null;this.carrying=null;el.style.cursor='';});
     el.addEventListener('pointerleave', () => { this.hoverCell = null; this.hoverMesh.visible = false; this.opts.onHover(null); });
     this.keyDown = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
@@ -1558,20 +1588,21 @@ export class BoardRenderer {
   private keyDown!: (e: KeyboardEvent) => void;
   private keyUp!: (e: KeyboardEvent) => void;
 
-  pick(e: PointerEvent): Cell | null {
+  /** Aims the raycaster at the pointer and returns the figure under it, if any. */
+  private unitUnder(e: PointerEvent): string | undefined {
     const r = this.renderer.domElement.getBoundingClientRect();
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
+    const roots = [...this.units.values()].filter((v) => !v.unit.dead && v.mini.root.visible).map((v) => v.mini.root);
+    let node: THREE.Object3D | null = this.raycaster.intersectObjects(roots, true)[0]?.object ?? null;
+    while (node && !node.userData['unitId']) node = node.parent;
+    return node?.userData['unitId'] as string | undefined;
+  }
+
+  pick(e: PointerEvent): Cell | null {
     // units first (clicking a figure's body selects its cell)
-    const roots = [...this.units.values()].filter((v) => !v.unit.dead).map((v) => v.mini.root);
-    const hit = this.raycaster.intersectObjects(roots, true)[0];
-    if (hit) {
-      let node: THREE.Object3D | null = hit.object;
-      while (node && !node.userData['unitId']) node = node.parent;
-      const id = node?.userData['unitId'] as string | undefined;
-      const v = id ? this.units.get(id) : undefined;
-      if (v) return v.unit.z ? { x: v.unit.x, y: v.unit.y, z: v.unit.z } : { x: v.unit.x, y: v.unit.y };
-    }
+    const id = this.unitUnder(e), v = id && id !== this.carrying ? this.units.get(id) : undefined;
+    if (v) return v.unit.z ? { x: v.unit.x, y: v.unit.y, z: v.unit.z } : { x: v.unit.x, y: v.unit.y };
     // Doors are taller than one tile. A click on the visible panel belongs to its hinge cell.
     for(const [id,prop] of this.props) {
       const o=this.state?.objects[id];
@@ -1592,7 +1623,7 @@ export class BoardRenderer {
     // with the caves open the cave floor is picked instead of the rock over it
     const under = this.viewLevel < 0 && this.cave ? this.cave.floor : null;
     // and wins over the rock rim in front of it, so a cell half hidden behind the rim can still be clicked
-    const hit = (under && this.raycaster.intersectObject(under, false)[0]) || this.raycaster.intersectObjects([t.ground, ...(t.deck ? [t.deck] : []), ...(t.roof && !under ? [t.roof] : [])], false)[0];
+    const hit = (under && this.raycaster.intersectObject(under, false)[0]) || this.raycaster.intersectObjects([t.ground, ...(t.deck?.visible ? [t.deck] : []), ...(t.roof && !under ? [t.roof] : [])], false)[0];
     if (!hit) return null;
     const p = hit.point, n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     let c: Cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
@@ -1667,8 +1698,9 @@ export class BoardRenderer {
     if (this.matricesDirty) this.writeMatrices(dt);
     for (const v of this.units.values()) {
       v.mini.update(dt, t);
+      v.mini.root.visible = !this.levelHidden(v.unit);
       v.bar.position.copy(v.mini.root.position).add(new THREE.Vector3(0, v.mini.height + 0.22, 0));
-      v.bar.visible = !v.unit.dead && v.mini.root.scale.x > 0.5 &&
+      v.bar.visible = !v.unit.dead && v.mini.root.visible && v.mini.root.scale.x > 0.5 &&
         (v.unit.side === 'enemy' || v.unit.hp < v.unit.maxHp || !!v.unit.statuses.length);
       v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.5);
       const foe = v.mini.root.userData['foe'] as THREE.Object3D | undefined;
