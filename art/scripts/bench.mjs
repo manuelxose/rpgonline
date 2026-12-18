@@ -16,11 +16,11 @@ page.on('requestfinished', async (req) => {
   if (m) transfer[m[1]] = (transfer[m[1]] || 0) + ((await req.sizes().catch(() => null))?.responseBodySize ?? 0);
 });
 await page.routeWebSocket(new RegExp(`^ws://localhost:${PORT}/`), () => {});
-await page.goto(`http://localhost:${PORT}/`);
-const intro = page.getByTestId('intro'); // loading book in front of the menu, when present
-if (await intro.count()) { await expectEnabled(); await intro.click(); await intro.waitFor({ state: 'detached' }).catch(() => {}); }
+// BENCH_RENDERER=webgpu|webgpu-gl measures three's WebGPURenderer instead of WebGLRenderer (render/renderer-kind.ts).
+const RENDERER = process.env.BENCH_RENDERER || 'webgl';
+await page.addInitScript(() => sessionStorage.setItem('aoth.intro', '1')); // skip the loading book, as e2e/helpers.ts does
+await page.goto(`http://localhost:${PORT}/?renderer=${RENDERER}`);
 await page.getByTestId('new-game').click();
-function expectEnabled() { return page.waitForFunction(() => !document.querySelector('[data-testid="intro"]')?.disabled); }
 await page.waitForFunction(() => window.__aoth?.game?.board);
 
 const load = (map) => page.evaluate(async (map) => {
@@ -33,28 +33,41 @@ const measure = (args) => page.evaluate(async ({ quality, view }) => {
   g.settings.patch({ quality: quality === 'low' ? 'medium' : 'low' }); await sleep(300); // force a fresh board every row
   g.settings.patch({ quality });
   await sleep(3500);
-  const b = g.board, r = b.renderer, gl = r.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), px = new Uint8Array(4);
+  const b = g.board, r = b.renderer;
   const boss = b.map.def.areas.find((a) => a.id === b.map.def.bossArea)?.rect;
   if (view === 'boss' && boss) { await b.focusOn({ x: (boss.x0 + boss.x1) / 2, y: (boss.y0 + boss.y1) / 2 }, true); await sleep(1200); }
   if (view === 'overview' || view === 'revealed') { await b.focusOn({ x: (b.map.width - 1) / 2, y: (b.map.height - 1) / 2 }, false, 36); await sleep(1200); }
-  const draw = () => { if (b.composer) { r.info.reset(); b.composer.render(1 / 60); } else r.render(b.scene, b.camera); };
-  for (let i = 0; i < 10; i++) draw();
-  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  const cpu = [], qs = [];
-  for (let i = 0; i < 40; i++) {
-    const q = ext && gl.createQuery();
-    if (q) gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
-    const t = performance.now(); draw(); cpu.push(performance.now() - t);
-    if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); qs.push(q); }
+  const cpu = [], gpu = [];
+  let calls;
+  if (r.isWebGPURenderer) { // timestamp queries, resolved per frame: info.render.timestamp is that frame's GPU time in ms
+    for (let i = 0; i < 10; i++) b.draw();
+    await r.resolveTimestampsAsync('render');
+    for (let i = 0; i < 40; i++) {
+      const t = performance.now(); b.draw(); cpu.push(performance.now() - t);
+      calls = r.info.render.drawCalls;
+      await r.resolveTimestampsAsync('render');
+      if (r.info.render.timestamp > 0) gpu.push(r.info.render.timestamp);
+    }
+  } else {
+    const gl = r.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), px = new Uint8Array(4), qs = [];
+    for (let i = 0; i < 10; i++) b.draw();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    for (let i = 0; i < 40; i++) {
+      const q = ext && gl.createQuery();
+      if (q) gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+      const t = performance.now(); b.draw(); cpu.push(performance.now() - t);
+      if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); qs.push(q); }
+    }
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    for (let k = 0; k < 100 && qs.length && !gl.getQueryParameter(qs.at(-1), gl.QUERY_RESULT_AVAILABLE); k++) await sleep(20);
+    if (qs.length && !gl.getParameter(ext.GPU_DISJOINT_EXT)) gpu.push(...qs.map((q) => gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6));
+    calls = r.info.render.calls;
   }
-  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  for (let k = 0; k < 100 && qs.length && !gl.getQueryParameter(qs.at(-1), gl.QUERY_RESULT_AVAILABLE); k++) await sleep(20);
-  const gpu = qs.length && !gl.getParameter(ext.GPU_DISJOINT_EXT) ? qs.map((q) => gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6) : [];
   const med = (a) => (a.length ? +a.sort((x, y) => x - y)[a.length >> 1].toFixed(2) : null);
   window.gc?.(); await sleep(200);
   let lights = 0; b.scene.traverse((o) => { if (o.isPointLight && o.visible) lights++; });
-  return { map: b.state?.mapId,quality, view, gpuMs: med(gpu), cpuMs: med(cpu), calls: r.info.render.calls, tris: r.info.render.triangles,
-    buffer: `${r.domElement.width}x${r.domElement.height}`, lights, bloom: !!b.composer, heapMB: Math.round(performance.memory.usedJSHeapSize / 1048576) };
+  return { map: b.state?.mapId,quality, view, gpuMs: med(gpu), cpuMs: med(cpu), calls, tris: r.info.render.triangles,
+    buffer: `${r.domElement.width}x${r.domElement.height}`, lights, bloom: !!(b.composer || b.pipeline), heapMB: Math.round(performance.memory.usedJSHeapSize / 1048576) };
 }, args);
 
 // BENCH_VIEWS=boss,revealed and BENCH_QUALITIES=medium narrow a run while iterating.
@@ -79,5 +92,5 @@ for (const map of (process.env.BENCH_MAPS || 'crypt_of_ashes,drowned_forges,holl
   }
 }
 console.log('transfer bytes', JSON.stringify(transfer));
-await writeFile(output + 'bench.json', JSON.stringify({ rows, transfer }, null, 2));
+await writeFile(output + `bench-${RENDERER}.json`, JSON.stringify({ renderer: RENDERER, rows, transfer }, null, 2));
 await browser.close();

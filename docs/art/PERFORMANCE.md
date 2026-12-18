@@ -36,7 +36,7 @@ Los FPS salen de contar `requestAnimationFrame` durante 3 s con el panel visible
 
 ## Banco reproducible
 
-`node art/scripts/bench.mjs`, con el servidor de desarrollo en el 4200. Abre su propio Chrome con la GPU real, sin depender del panel, a 1366×768 y densidad 1,5. Mide las tres mazmorras y los cuatro preajustes en dos vistas: la sala inicial y una vista general. Para cada caso guarda la mediana de GPU de 40 fotogramas y los demás datos en `test-results/bench/bench.json`.
+`node art/scripts/bench.mjs`, con el servidor de desarrollo en el 4200. Abre su propio Chrome con la GPU real, sin depender del panel, a 1366×768 y densidad 1,5. Mide las tres mazmorras y los cuatro preajustes en dos vistas: la sala inicial y una vista general. Para cada caso guarda la mediana de GPU de 40 fotogramas y los demás datos en `test-results/bench/bench-webgl.json` (`bench-webgpu.json` con `BENCH_RENDERER=webgpu`).
 
 Segunda pasada (ms de GPU, mediana):
 
@@ -139,7 +139,7 @@ La arcada procedural y los estandartes del muro norte desaparecen bajo la pieza,
 | meshopt en personajes | Hecho (M03-C3) | ver «Personajes con meshopt» abajo |
 | LOD de personajes | Aplazado | mismo motivo; la cámara táctica apenas cambia de distancia |
 | Instancias | No hace falta hoy | piezas repetidas ya fundidas por material en Blender y props fundidos por bloque |
-| WebGPU con WebGL 2 de reserva | Evaluado, no migrado | `WebGPURenderer` exige pasar bloom (`EffectComposer`), `onBeforeCompile` de piedra y muros y las consultas de tiempo a TSL/nodos. Necesita su propio hito con A/B; no se cambia de motor sin autorización |
+| WebGPU con WebGL 2 de reserva | A/B hecho en M07 (ver abajo), no migrado | `WebGPURenderer` exige pasar bloom (`EffectComposer`), `onBeforeCompile` de piedra y muros y las consultas de tiempo a TSL/nodos. Necesita su propio hito con A/B; no se cambia de motor sin autorización |
 
 ## Personajes con meshopt (M03-C3, 18-12-2026)
 
@@ -195,6 +195,36 @@ Banco (`bench.mjs`, ms de GPU, mediana) de las Forjas con el kit:
 | Revelada | 0,6 | 5,0 | 9,0 | 7,2 |
 
 Todo queda por debajo de 16,7 ms. Frente a la medida anterior de las Forjas (inicio 1,3 / 2,5 / 10,4 / 15,4; general 1,8 / 2,5 / 3,2 / 6,0), las diferencias van en los dos sentidos y caben en la variación entre pasadas: el kit no añade draw calls ni triángulos, solo cambia texturas. La sala del jefe en Ultra sigue siendo el caso más justo. Transferencia del banco: WebP 684 KB, GLB 6,05 MB.
+
+## A/B de WebGPURenderer (M07, 18-12-2026)
+
+En desarrollo, el tablero se puede dibujar con el `WebGPURenderer` de three (r187): `?renderer=webgpu`, o `webgpu-gl` para el mismo renderer sobre su reserva WebGL 2. Medir: `BENCH_RENDERER=webgpu node art/scripts/bench.mjs`. En producción siempre es `WebGLRenderer`. Todo lo que importa `three/webgpu` y TSL vive en `render/gpu.ts`, un chunk perezoso de 144 KB (632 KB sin comprimir) que solo se descarga si se pide. La descarga inicial sigue en 1,66 MB, igual que `main`.
+
+Qué se portó: bloom (`RenderPipeline` + `BloomNode`, mismos parámetros), el entorno PMREM y el suelo de losas (`onBeforeCompile` → material de nodos con la misma celda de atlas, banda de borde y tinte por mazmorra). Los muros, figuras y props pasan solos a nodos.
+
+Banco, 3 mazmorras × 4 preajustes × 4 vistas, 48 casos (segunda pasada, con la GPU libre):
+
+| Preajuste | GPU WebGL (mediana / máx.) | GPU WebGPU (mediana / máx.) | CPU WebGL | CPU WebGPU |
+|---|---|---|---|---|
+| Bajo | 3,6 / 11,6 | 0,5 / 0,9 | 2,9 | 3,0 |
+| Medio | 5,8 / 12,5 | 3,8 / 8,1 | 4,0 | 4,8 |
+| Alto | 9,3 / 18,9 | 4,1 / 9,8 | 4,5 | 7,4 |
+| Ultra | 16,6 / 34,3 | 8,6 / 14,6 | 5,0 | 6,5 |
+| Todos | 6,8 (10 casos > 16,7 ms) | 3,5 (ninguno > 16,7 ms) | 3,9 | 5,0 |
+
+En la primera pasada, con otra carga en la GPU, las medianas fueron 6,5 ms (WebGL) frente a 6,6 ms (WebGPU), con la CPU en 3,4 frente a 5,5 ms. WebGPU sobre WebGL 2 dio 15,1 ms de GPU, con picos de 204 ms en Ultra, y queda descartado. Los dos relojes de GPU no son idénticos: el temporizador de WebGL incluye esperas entre envíos y los timestamps de WebGPU cubren solo los pases. La lectura honesta es «GPU igual o mejor y CPU entre un 30 y un 60 % peor», no «el doble de rápido».
+
+Imagen en Medio, en luminancia media de la captura: Forjas 57,1 frente a 58,7 y Santuario 71,4 frente a 71,9, con 2,6–3,1 de diferencia media por píxel. Un suelo más claro en WebGPU venía del tinte por mazmorra (`material.color`): `colorNode` lo sustituía. Ya está corregido con `materialColor`.
+
+Lo que WebGPU aún no reproduce (necesita TSL o rehacerse):
+
+- `onBeforeCompile` de la pintura de miniaturas (`miniatures.ts`), de los personajes (`character-paint.ts`) y de los efectos (`effects.ts`): salen con el material base.
+- Partículas `Points` con textura: WebGPU solo dibuja puntos de 1 px (de ahí el aviso «Vertex attribute "uv" not found»). Habría que pasarlas a sprites instanciados.
+- La primera mazmorra tarda más de 5 s en dar su primer fotograma, porque se compilan todos los pipelines. Haría falta `compileAsync` detrás de la pantalla de carga.
+- `info.render.triangles` vale 0 en WebGPU y `drawCalls` cuenta pases extra (hasta 957 frente a 577).
+- Siguen en WebGL la bandeja de dados, el Estudio, el menú y los retratos.
+
+Decisión: se queda `WebGLRenderer`. WebGPU no está bloqueado por rendimiento de GPU, sino por la CPU y por los cuatro huecos visuales. El A/B queda en el código, solo en desarrollo, para repetir la medida cuando se porten esos materiales a TSL.
 
 ## Pendiente
 
