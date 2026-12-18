@@ -139,7 +139,7 @@ def validate_environment_glb(raw):
         own = sum(doc['accessors'][p['indices']]['count'] // 3 for p in doc['meshes'][n['mesh']]['primitives']) if 'mesh' in n else 0
         return own + sum(tris(c) for c in n.get('children', []))
     lods = {n['name']: tris(i) for i, n in enumerate(nodes) if n.get('name') in ('LOD0', 'LOD1')}
-    if not lods:  # instanced kit block (crypt_kit.py): a box with its detail baked in, drawn once per cell
+    if not lods:  # instanced kit block (stone_kit.py): a box with its detail baked in, drawn once per cell
         lods = {'LOD0': sum(tris(i) for i, n in enumerate(nodes) if 'mesh' in n)}
         require(0 < lods['LOD0'] <= 64, 'A kit block without LODs must stay a few triangles')
     else:
@@ -183,7 +183,7 @@ def inspect(path):
         method = 'art/scripts/narration_build.py / FFmpeg'
     elif path.suffix == '.glb' and 'environment' in relative.parts:
         fields.update(validate_environment_glb(raw))
-        source = 'art/scripts/crypt_kit.py' if path.stem == 'crypt_wall' else 'art/scripts/dungeon_section.py'
+        source = 'art/scripts/stone_kit.py' if path.stem in ('crypt_wall', 'forge_wall') else 'art/scripts/dungeon_section.py'
         method = 'Blender / Cycles bake / glTF 2.0 / gltf-transform (KTX2 + meshopt)'
         category = 'environment'
     elif path.suffix in ('.js', '.wasm') and 'basis' in relative.parts:
@@ -207,8 +207,8 @@ def inspect(path):
                 category = path.parent.name
                 source = 'art/scripts/environment.py'
                 method = 'Python / Pillow / NumPy'
-                if category == 'floors' and path.stem.startswith('limestone-'):  # the Crypt's kit
-                    source, method = 'art/scripts/crypt_kit.py', 'Blender / relieve en malla desplazada / horneado Cycles'
+                if category == 'floors' and path.stem.split('-')[0] in ('limestone', 'basalt'):  # stone kits
+                    source, method = 'art/scripts/stone_kit.py', 'Blender / relieve en malla desplazada / horneado Cycles'
                 require(image.size == ((1024, 1024) if category == 'floors' else (256, 320)), 'Incorrect atlas size')
                 if path.stem.endswith('-normal'):
                     require(np.asarray(image.convert('RGB'))[:,:,2].mean() > 128, 'Inverted Z normals')
@@ -276,7 +276,7 @@ def manifest():
         for family in ['limestone', 'basalt', 'marble'] + (['moss'] if folder == 'floors' else []):
             for field in ['color', 'normal'] + (['roughness'] if folder == 'floors' else []):
                 required.add(f'assets/textures/{folder}/{family}-{field}')
-    required.update({'assets/models/environment/ossuary_wall', 'assets/models/environment/crypt_wall'})
+    required.update({'assets/models/environment/ossuary_wall', 'assets/models/environment/crypt_wall', 'assets/models/environment/forge_wall'})
     require(required <= ids, f'Missing assets: {sorted(required-ids)}')
     return dict(version='M03-B', totalBytes=sum(a['bytes'] for a in assets), assets=assets)
 
