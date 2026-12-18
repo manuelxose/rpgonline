@@ -29,13 +29,20 @@ async function readUntil(p: Page, done: (b: BookProgress) => boolean, prefer: Re
     const options = [
       here.getByTestId('tell-all'),
       want ? here.getByTestId(`choose-${want}`) : here.locator('[data-testid^=choose-]:enabled'),
-      here.locator('[data-testid^=upgrade-]'),
       here.getByTestId('book-next'),
     ];
     for (const o of options) if (await o.count()) { await o.first().click({ timeout: 1500 }).catch(() => {}); break; } // the page may be turning
     await p.waitForTimeout(120);
   }
   throw new Error(`atascado en ${JSON.stringify(await prog(p)).slice(0, 300)}`);
+}
+/** At the entrance of the first dungeon every hero picks a class (REGLAMENTO §19): the first of each pair. */
+async function enlist(p: Page) {
+  await pages(p).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  for (const [hero, cls] of [['kael', 'bulwark'], ['sylra', 'arrow'], ['eldric', 'pyromancer'], ['maelis', 'warden']]) {
+    await pages(p).getByTestId(`class-${hero}-${cls}`).click();
+    await expect.poll(async () => (await prog(p)).party[hero]?.cls).toBe(cls);
+  }
 }
 async function travel(p: Page, to: string) {
   await pages(p).getByTestId(`go-${to}`).click();
@@ -52,6 +59,7 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
 
   // the same page is waiting after a reload
   const before = await prog(page);
@@ -97,7 +105,7 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   expect((await prog(page)).results).toEqual(after.results);
   const next = await readUntil(page, (b) => b.phase === 'map');
   await expect(pages(page).getByTestId('go-i1')).toBeVisible();
-  if (state.phase === 'victory') expect(Object.values(next.party).every((h) => h!.level === 2 && h!.upgrades.length === 1)).toBe(true);
+  expect(Object.values(next.xp)).toEqual([1, 1, 1, 1, 1]); // every hero and the Hollow, whoever won
   expect(errors).toEqual([]);
 });
 
@@ -112,6 +120,7 @@ test('decisiones, consulta del diario y mazmorra pendiente (resultado de la crip
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
   await page.evaluate(() => (window as any).__aothBook.simulate('heroes'));
   await page.getByTestId('mark-now').click();
   await readUntil(page, (b) => b.phase === 'shop', { night_watch: 'sylra' });
@@ -171,6 +180,7 @@ test('la mazmorra del libro no toca la partida local, y abandonarla pide confirm
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
   await page.evaluate(() => localStorage.setItem('aoth.localSave.v1', 'otra partida'));
   await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
   await pages(page).getByTestId('book-play').click();

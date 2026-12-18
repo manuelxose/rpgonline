@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { ITEMS, beatsAt, bookHealth, choicesOf, placeOf, sceneOf, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
+import { ABILITIES, ITEMS, beatsAt, bookHealth, choicesOf, classesOf, placeOf, sceneOf, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
 import { BOOK } from '../../core/campaign';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
@@ -60,7 +60,18 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
               }
             </div>
           } @else if (mission(); as m) {
-            @if (m.mapId) { <button type="button" class="ink seal" data-testid="book-play" (click)="desk.play()">{{ desk.campaign.resumable() ? 'Volver a la mazmorra' : 'Bajar a la mazmorra' }}</button> }
+            @if (m.mapId && muster().length) {
+              <div class="muster" role="group" aria-label="Clases">
+                <p class="note">Antes de bajar, cada héroe elige su clase. No se cambia en toda la campaña.</p>
+                @for (h of muster(); track h.id) {
+                  <p class="pick"><b>{{ h.name }}</b>
+                    @for (k of h.options; track k.id) {
+                      <button type="button" class="ink" [disabled]="still()" [title]="k.idea + ' Básica: ' + ABILITIES[k.basic].name + '.'" [attr.data-testid]="'class-' + h.id + '-' + k.id" (click)="desk.act({ type: 'class', hero: h.id, cls: k.id })">{{ k.name }}<small>{{ k.idea }}</small></button>
+                    }
+                  </p>
+                }
+              </div>
+            } @else if (m.mapId) { <button type="button" class="ink seal" data-testid="book-play" (click)="desk.play()">{{ desk.campaign.resumable() ? 'Volver a la mazmorra' : 'Bajar a la mazmorra' }}</button> }
             @if (leaving()) {
               <p class="note lose">Se perderá lo que lleváis jugado de esta mazmorra.</p>
               <button type="button" class="quiet" data-testid="retreat-yes" (click)="desk.act({ type: 'retreat' })">Abandonarla</button>
@@ -121,6 +132,10 @@ export class ScenePageComponent implements OnDestroy {
   readonly paused = signal(false);
   /** Asking before giving up a dungeon left half-way. */
   readonly leaving = signal(false);
+  readonly ABILITIES = ABILITIES;
+  /** Heroes still without a class (REGLAMENTO §19): they pick it at the entrance of their first dungeon. */
+  readonly muster = computed(() => Object.entries(this.view().p.party).filter(([, h]) => !h.cls)
+    .map(([id]) => ({ id, name: BOOK.characters[id]?.name ?? id, options: classesOf(id) })));
   readonly subtitles = signal(true);
   private page = computed(() => key(this.view()));
 

@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import {
   ABILITIES, CAMPAIGN_MAPS, CRYPT_MAP, HERO_IDS, ITEMS, LEVEL_HP, UNIT_DEFS, areaCells, attackDiceOf, canAdvanceCampaign, chebyshev,
-  cellsOf, computeReach, fatigueCostOf, getMap, hasStatus, isCampaignComplete, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, upgradeOptions, validateAbility,
+  abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, isCampaignComplete, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, upgradeOptions, validateAbility,
   defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type EquipSlot, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
@@ -163,7 +163,7 @@ export class GameComponent {
     const u = this.selected(), s = this.view();
     if (!u || !s) return [];
     const weapon = weaponCard(u.equipment.weapon);
-    const deck = [...unitDef(u).abilities];
+    const deck = [...abilitiesOf(u)];
     if (weapon) deck.push(weapon.id);
     const saved = this.order()[u.id] ?? [];
     const ids = [...saved.filter(id=>deck.includes(id)), ...deck.filter(id=>!saved.includes(id))];
@@ -445,7 +445,8 @@ export class GameComponent {
     const skill=ITEMS[id]?.classSkill;
     return skill ? ABILITIES[skill] : weaponCard(id);
   }
-  itemArt(id:string) { return ITEMS[id]?.classSkill ?? id; }
+  itemArt(id:string) { return illustrationOf(id); }
+  readonly abilitiesOf = abilitiesOf;
   readonly abilityRange = abilityRange;
   readonly canPlayItem = computed(() => this.selectedCanAct() && !this.blockingHero() && !!this.selected()?.ap);
   readonly canManage = computed(() => !this.busy() && (this.phase()==='heroes' || this.phase()==='camp'));

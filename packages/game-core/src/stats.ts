@@ -1,7 +1,8 @@
 import type { DieType, GameState, StatusEffect, StatusId, Unit } from './types';
 import { UNIT_DEFS, type Attribute, type UnitDef } from './content/units';
 import { ITEMS } from './content/items';
-import type { AbilityDef } from './content/abilities';
+import { ABILITIES, type AbilityDef } from './content/abilities';
+import { CLASSES } from './content/classes';
 
 export function unitDef(u: Unit): UnitDef {
   const d = UNIT_DEFS[u.defId];
@@ -45,6 +46,26 @@ export function fatigueCostOf(u: Unit, a: AbilityDef): number {
 }
 /** Aliento: the most fatigue a hero can hold. Monsters have none. */
 export function staminaOf(u: Unit): number { return unitDef(u).stamina ?? 0; }
+/**
+ * Cards a figure can play. A campaign hero with a class (§19) has the class basic, the card of each class item worn,
+ * the cards bought with XP and the hero's own heroic; anyone else has the fixed list of its definition.
+ */
+export function abilitiesOf(u: Unit): string[] {
+  const def = unitDef(u), k = u.cls ? CLASSES[u.cls] : undefined;
+  if (!k) return def.abilities;
+  const worn = Object.values(u.equipment ?? {}).map((id) => ITEMS[id!]?.classSkill).filter((x): x is string => !!x);
+  const heroic = def.abilities.filter((a) => ABILITIES[a]?.heroic);
+  return [...new Set([k.basic, ...worn, ...(u.skills ?? []), ...heroic])];
+}
+
+/** Illustration file (without extension) for a card or an item. */
+export function illustrationOf(id: string): string {
+  const a = ABILITIES[id];
+  if (a) return a.art ?? a.weapon ?? id;
+  const skill = ITEMS[id]?.classSkill;
+  return skill ? illustrationOf(skill) : id;
+}
+
 export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).attributes?.[k] ?? 0; }
 /** Attacks roll the ivory die; support cards (heals) roll only their own dice. */
 export const isAttack = (a: AbilityDef): boolean => a.style !== 'support' && !!a.dice?.length;

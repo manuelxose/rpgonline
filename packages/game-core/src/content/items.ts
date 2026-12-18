@@ -1,5 +1,6 @@
 import type { EquipSlot, GameState, HeroProgress } from '../types';
 import { HERO_IDS, type HeroId } from './units';
+import { CLASSES } from './classes';
 
 export interface ItemDef {
   id: string;
@@ -23,6 +24,11 @@ export const ITEMS: Record<string, ItemDef> = {
   ember_staff: {id:'ember_staff', name:'Báculo de las Brasas', description:'Proyectil arcano. Marfil + 1 carmesí + 1 ámbar, hasta 6 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'arcane_bolt'},
   dawn_scepter: {id:'dawn_scepter', name:'Cetro del Alba', description:'Golpe sagrado. Ataque adyacente con marfil + 1 carmesí.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sacred_strike'},
   solar_relic: {id:'solar_relic', name:'Reliquia solar', description:'Luz sanadora. Cura a un aliado o a la propia portadora a 4 casillas.', kind:'equipment', rarity:'common', slot:'offhand', classSkill:'healing_light'},
+  twin_axe: {id:'twin_axe', name:'Hacha de doble filo', description:'A dos manos. Tajo brutal: marfil + 1 carmesí + 1 ámbar.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'brutal_cleave'},
+  twin_daggers: {id:'twin_daggers', name:'Dagas gemelas', description:'Ráfaga de dagas: dos ataques de marfil + 1 ámbar.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'dagger_flurry'},
+  frost_rod: {id:'frost_rod', name:'Vara de escarcha', description:'A dos manos. Saeta de escarcha: marfil + 1 ámbar; ✦: Inmovilizado.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'frost_bolt'},
+  light_mace: {id:'light_mace', name:'Maza ligera', description:'Mazazo: marfil + 1 carmesí cuerpo a cuerpo.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'mace_blow'},
+  votive_hammer: {id:'votive_hammer', name:'Martillo votivo', description:'A dos manos. Martillazo votivo: marfil + 2 carmesí.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'votive_smash'},
   healing_potion: { id: 'healing_potion', rarity: 'common', name: 'Poción curativa', description: 'Restaura 5 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 5 } },
   antidote: { id: 'antidote', rarity: 'common', name: 'Antídoto', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 1.', kind: 'consumable', use: { heal: 1, cleanse: true } },
   iron_sword: { id: 'iron_sword', rarity: 'uncommon', name: 'Espada de hierro', description: '+1 dado carmesí en ataques cuerpo a cuerpo.', kind: 'equipment', slot: 'weapon', mods: { meleeDice: 1 } },
@@ -39,10 +45,13 @@ const KITS: Record<HeroId, {gear:string[]; supply:string}> = {
   maelis: {gear:['dawn_scepter','solar_relic'], supply:'healing_potion'},
 };
 
-type Loadout = Pick<HeroProgress,'equipment'|'inventory'>;
+type Loadout = Pick<HeroProgress,'equipment'|'inventory'> & {cls?:string};
+
+/** Starting gear of a class, or the hero's fixed kit outside class campaigns. */
+export const gearOf = (hero:HeroId, cls?:string): string[] => (cls ? CLASSES[cls]?.gear : undefined) ?? KITS[hero].gear;
 
 function fillClassGear(hero:HeroId, loadout:Loadout) {
-  for (const id of KITS[hero].gear) {
+  for (const id of gearOf(hero, loadout.cls)) {
     const slot = ITEMS[id].slot!;
     if (loadout.equipment[slot]===id || loadout.inventory.includes(id)) continue;
     if (loadout.equipment[slot]) loadout.inventory.push(id);
@@ -50,9 +59,10 @@ function fillClassGear(hero:HeroId, loadout:Loadout) {
   }
 }
 
-export function startingLoadout(hero:HeroId): Loadout {
-  const loadout = {equipment:{}, inventory:[KITS[hero].supply]};
+export function startingLoadout(hero:HeroId, cls?:string): Loadout {
+  const loadout: Loadout = {equipment:{}, inventory:[KITS[hero].supply], cls};
   fillClassGear(hero,loadout);
+  delete loadout.cls;
   return loadout;
 }
 

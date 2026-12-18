@@ -376,7 +376,22 @@ Las habilidades son cartas:
 | Maelis | **Custodia** | Curación y escudos. | Maza ligera (1 mano, Carmesí) y relicario (abalorio) | *Luz sanadora* |
 | Maelis | **Penitente** | Daño sagrado y bendición. | Martillo votivo (2 manos, Carmesí + Carmesí) | *Golpe sagrado* |
 
-Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *Bola de fuego* para el Piromante, *Teletransporte* para el Criomante y *Doble disparo* para la Saeta. Las cartas restantes de cada mazo se escriben en el Hito 05.
+Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *Bola de fuego* para el Piromante, *Teletransporte* para el Criomante y *Doble disparo* para la Saeta.
+
+**Mazos (Hito 05).** Cada clase tiene 4 cartas que se compran en el campamento: dos de 1 XP, una de 2 y una de 3. En la mazmorra, el héroe juega su básica, la carta de cada objeto de clase que lleve equipado, las que haya comprado y su heroica.
+
+| Clase | 1 XP | 1 XP | 2 XP | 3 XP |
+|---|---|---|---|---|
+| Baluarte | *Intercepción* | *Desafío* | *Embestida* | *Último bastión* |
+| Verdugo | *Hacha giratoria* | *Golpe desgarrador* | *Golpe del verdugo* | *Golpe demoledor* |
+| Saeta | *Doble disparo* | *Flecha clavadora* | *Disparo perforante* | *Andanada* |
+| Rastreadora | *Retirada ágil* | *Hoja envenenada* | *Cuchillos arrojadizos* | *Golpe en la sombra* |
+| Piromante | *Bola de fuego* | *Prender* | *Infierno* | *Pira* |
+| Criomante | *Teletransporte* | *Esquirla de hielo* | *Prisión glacial* | *Ventisca* |
+| Custodia | *Escudo divino* | *Purificación* | *Plegaria reparadora* | *Égida radiante* |
+| Penitente | *Bendición* | *Juicio* | *Fuego sagrado* | *Martillo del mártir* |
+
+La clase se elige en la entrada de la primera mazmorra y se puede cambiar hasta que se resuelve la primera misión.
 
 ## 20. Campaña
 

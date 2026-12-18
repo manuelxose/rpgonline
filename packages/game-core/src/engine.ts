@@ -12,7 +12,7 @@ import type { Attribute } from './content/units';
 import { randomInt } from './rng';
 import {
   NEGATIVE_STATUSES, TIMED_STATUSES, abilityRange, attackDiceOf, attributeOf, defenseDiceOf, fatigueCostOf, hasStatus, healBonusOf,
-  groupSize, isBoss, maxHpOf, movementOf, staminaOf, unitDef,
+  abilitiesOf, groupSize, isBoss, maxHpOf, movementOf, staminaOf, unitDef,
 } from './stats';
 import { runEnemyTurn } from './ai';
 import { drawOmen, omenAfterHeroMove, omenAgainstHeroHit, omenAtActivation, omenAtHeroTurn, omenAtInteract, omenAttackDice, omenMonsterMissed, omensAtHollowStart, setupHollow } from './omens';
@@ -66,6 +66,7 @@ export function createGame(opts: NewGameOptions): GameState {
     if (p) {
       u.level = p.level;
       u.upgrades = [...p.upgrades];
+      if (p.cls) { u.cls = p.cls; u.skills = [...(p.skills ?? [])]; }
       u.equipment = { ...p.equipment };
       u.inventory = [...p.inventory];
       u.maxHp = u.hp = maxHpOf(u);
@@ -211,7 +212,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
 
 /** Abilities a hero may perfect at a level-up: everything but the heroic one. */
 export function upgradeOptions(hero: Unit): AbilityDef[] {
-  const cards = unitDef(hero).abilities.map((id) => ABILITIES[id]).filter((a) => !a.heroic);
+  const cards = abilitiesOf(hero).map((id) => ABILITIES[id]).filter((a) => !a.heroic);
   const weapon = weaponCard(hero.equipment.weapon);
   if (weapon) cards.push(weapon);
   return cards;
@@ -243,6 +244,7 @@ function chooseUpgrade(ctx: Ctx, playerId: string, heroId: string, abilityId: st
 export function partyOf(s: GameState): CampaignState['party'] {
   return Object.fromEntries(heroes(s).map((h) => [h.id, {
     level: h.level ?? 1, upgrades: [...(h.upgrades ?? [])], equipment: { ...h.equipment }, inventory: [...h.inventory],
+    ...(h.cls ? { cls: h.cls, skills: [...(h.skills ?? [])] } : {}),
   }]));
 }
 
@@ -633,7 +635,7 @@ export function isUnitVisible(s: GameState, map: GameMap, u: Unit): boolean {
 
 /** Throws a RuleError describing why the ability cannot be used now on that target. */
 export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, target: Target): void {
-  if (a.weapon ? hero.equipment.weapon !== a.weapon : !unitDef(hero).abilities.includes(a.id)) fail('unknownToHero');
+  if (a.weapon ? hero.equipment.weapon !== a.weapon : !abilitiesOf(hero).includes(a.id)) fail('unknownToHero');
   if (a.heroic && hero.heroicUsed) fail('heroicUsed');
   if ((hero.fatigue ?? 0) + fatigueCostOf(hero, a) > staminaOf(hero)) fail('tooTired', { ability: A(a.id) });
   if (hero.ap < a.cost) fail('noAp');

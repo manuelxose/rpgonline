@@ -96,7 +96,7 @@
             <div><h3>{{ name(hu) }}</h3><p>{{ tc('unit.title:' + hu.defId) }}</p></div>
           </header>
           <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>@for (d of defDice(hu); track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
-          <p class="abil-list">@for (a of def(hu).abilities; track a) { <span>{{ abilityName(a) }}</span> }</p>
+          <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>
           @for (st of hu.statuses; track st.id) { <p class="status-line"><b>{{ statusName(st.id) }}</b> ({{ st.rounds }}): {{ statusDesc(st.id) }}</p> }
         </section>
       } @else if (hi.obj; as ho) {
@@ -307,7 +307,7 @@
       @if (finale(); as cast) {
         <div class="finishing" role="status" data-testid="finale" [attr.data-cast]="cast.abilityId">
           <div class="sunburst"></div>
-          <img [src]="'assets/illustrations/'+cast.abilityId+'.webp'" alt=""/>
+          <img [src]="'assets/illustrations/'+itemArt(cast.abilityId)+'.webp'" alt=""/>
           <div><small>{{t('heroic')}}</small><h2>{{abilityName(cast.abilityId)}}</h2></div>
         </div>
       } @else if (phase()==='camp') {
@@ -328,7 +328,7 @@
               @for (c of upgradeChoices(u.id); track c.a.id) {
                 <button class="camp-choice" [disabled]="busy()" (click)="chooseUpgrade(u.id,c.a.id)"
                   [attr.data-testid]="'upgrade-'+u.id+'-'+c.a.id" [title]="tc('ability.desc:'+c.a.id)">
-                  <img [src]="'assets/illustrations/'+(c.a.weapon ?? c.a.id)+'.webp'" alt=""/>
+                  <img [src]="'assets/illustrations/'+itemArt(c.a.id)+'.webp'" alt=""/>
                   <b>{{abilityName(c.a.id)}}</b><small>{{c.effect}}</small>
                   @if (c.times) {<i>+{{c.times}}</i>}
                 </button>
@@ -352,7 +352,7 @@
           @for (row of abilities(); track row.a.id) {
             <button class="act" [class.on]="isMode(row.a.id)" [class.heroic]="row.a.heroic" [class.off]="!!row.reason" [attr.data-testid]="'ab-' + row.a.id"
               [attr.data-piece]="row.a.id" (click)="pickAbility(row.a.id)" (mouseenter)="hoverAbility.set(row.a.id)" (mouseleave)="hoverAbility.set(null)" [attr.aria-label]="abilityName(row.a.id)">
-              <img draggable="false" [src]="'assets/illustrations/'+(row.a.weapon ?? row.a.id)+'.webp'" alt="" />
+              <img draggable="false" [src]="'assets/illustrations/'+itemArt(row.a.id)+'.webp'" alt="" />
               @if (row.a.heroic) {<span class="tag" [class.spent]="u.heroicUsed" [title]="t('heroic')">{{u.heroicUsed ? t('spent') : t('finale')}} · {{u.heroicUsed ? '0' : '1'}}/1</span>}
               @if (row.rank) {<span class="rank">+{{row.rank}}</span>}
               <span class="card-name">{{ abilityName(row.a.id) }}</span>

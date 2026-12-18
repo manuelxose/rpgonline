@@ -1,7 +1,8 @@
 import type { GameState, HeroProgress } from './types';
-import { createGame, partyOf, upgradeOptions } from './engine';
-import { HERO_IDS } from './content/units';
-import { ITEMS, startingLoadout } from './content/items';
+import { createGame, partyOf } from './engine';
+import { HERO_IDS, type HeroId } from './content/units';
+import { ITEMS, gearOf, startingLoadout } from './content/items';
+import { CLASSES } from './content/classes';
 import { maxHpOf } from './stats';
 
 /**
@@ -41,7 +42,7 @@ export type Consequence =
   /** The hero starts the next mission with fewer hit points (REGLAMENTO §20.4.7). */
   | { type: 'wound'; hero: HeroRef; n: number }
   | { type: 'item'; item: string; hero: HeroRef }
-  /** Written down and shown, but nothing spends them until the market of Hito 05 exists. */
+  /** Gold goes to the common purse; XP to every hero (REGLAMENTO §20.4.4). */
   | { type: 'gold' | 'xp'; n: number };
 export type HeroRef = 'all' | 'random' | string;
 
@@ -201,7 +202,9 @@ export interface BookProgress {
   /** Heroes that still have to choose an upgrade at camp. */
   pending: string[];
   wounds: Record<string, number>;
+  /** `xp` is only read from books saved before Hito 05: experience now belongs to each hero and to the Hollow (`xp`). */
   purse: { gold: number; xp: number };
+  xp: Record<string, number>;
   journal: JournalEntry[];
   rngState: number;
 }
@@ -211,7 +214,7 @@ export function startBook(book: CampaignBook, seed: number): BookProgress {
     v: 2, rev: 0, bookId: book.id, phase: 'prologue', stops: [], stop: 0, drawn: [], results: {}, reports: {},
     flags: [], met: [], known: [], walked: [], events: [], spent: [],
     party: Object.fromEntries(HERO_IDS.map((h) => [h, { level: 1, upgrades: [], ...startingLoadout(h) }])),
-    pending: [], wounds: {}, purse: { gold: 0, xp: 0 }, journal: [], rngState: seed | 0,
+    pending: [], wounds: {}, purse: { gold: 0, xp: 0 }, xp: { ...Object.fromEntries(HERO_IDS.map((h) => [h, 0])), hollow: 0 }, journal: [], rngState: seed | 0,
   };
   tell(book, p, book.prologue);
   return p;
@@ -268,7 +271,10 @@ export type BookAction =
   | { type: 'retreat' } // leave the entrance of a dungeon and go back to the map
   | { type: 'start'; seed: number } // the party enters the dungeon
   | { type: 'resolve'; report: MissionReport }
-  | { type: 'upgrade'; hero: string; ability: string }
+  /** The class of a hero (REGLAMENTO §19): chosen before the first mission, never changed. */
+  | { type: 'class'; hero: string; cls: string }
+  /** Buys a card of the hero's class deck with that hero's XP, at camp (REGLAMENTO §20.4.4). */
+  | { type: 'learn'; hero: string; ability: string }
   | { type: 'give'; from: string; to: string; item: string }; // between heroes, at camp or at the market (REGLAMENTO §20.4.5)
 
 /**
@@ -315,16 +321,29 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     case 'start': {
       if (p.phase !== 'mission' || !p.target) throw new Error('No hay misión en curso.');
       if (!placeOf(book, p.target).mapId) throw new Error('Esa mazmorra aún no existe.');
+      if (Object.values(p.party).some((h) => !h.cls)) throw new Error('Antes cada héroe elige su clase.');
       p.run = { mission: p.target, seed: a.seed };
       break;
     }
     case 'resolve': resolve(book, p, a.report); break;
-    case 'upgrade': {
-      const h = p.party[a.hero];
-      if (p.phase !== 'camp' || !h || !p.pending.includes(a.hero)) throw new Error('Ese héroe no tiene mejoras pendientes.');
-      if (!bookUpgrades(p, a.hero).some((x) => x.id === a.ability)) throw new Error('Esa habilidad no se puede mejorar.');
-      h.upgrades.push(a.ability);
-      p.pending = p.pending.filter((x) => x !== a.hero);
+    case 'class': {
+      const h = p.party[a.hero], k = CLASSES[a.cls];
+      if (!h || k?.hero !== a.hero) throw new Error('Esa clase no es de ese héroe.');
+      if (p.run || (h.cls && Object.keys(p.results).length)) throw new Error('La clase ya no se puede cambiar.');
+      // books from before Hito 05 keep consumables and bought gear; levels, upgrades and the old class kit go
+      const kit = new Set([...gearOf(a.hero as HeroId), ...(h.cls ? gearOf(a.hero as HeroId, h.cls) : [])]);
+      const kept = [...h.inventory, ...Object.values(h.equipment)].filter((i): i is string => !!i && !kit.has(i));
+      const start = startingLoadout(a.hero as HeroId, a.cls);
+      p.party[a.hero] = { level: 1, upgrades: [], cls: a.cls, skills: [], equipment: start.equipment, inventory: [...kept, ...start.inventory.filter((i) => !kept.includes(i) || ITEMS[i]?.kind !== 'consumable')] };
+      break;
+    }
+    case 'learn': {
+      const h = p.party[a.hero], card = bookLessons(p, a.hero).find((x) => x.ability === a.ability);
+      if (p.phase !== 'camp' || !h || !card) throw new Error('Esa carta no se puede aprender ahora.');
+      if (card.owned) throw new Error('Ese héroe ya tiene esa carta.');
+      if (!card.affordable) throw new Error('No hay experiencia suficiente.');
+      p.xp[a.hero] -= card.xp;
+      h.skills = [...(h.skills ?? []), a.ability];
       break;
     }
     case 'give': {
@@ -426,11 +445,8 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   p.journal.push({ kind: 'mission', place: place.id, by: r.by });
   p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
   p.party = structuredClone(party);
-  // same progression as the three-dungeon campaign until the XP of Hito 03 replaces it: a victory is a level and an upgrade
-  if (r.by === 'heroes' && !place.finale) {
-    for (const h of Object.values(p.party)) h.level++;
-    p.pending = Object.keys(p.party);
-  }
+  // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
+  for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
   p.phase = 'epilogue';
   tell(book, p, (r.by === 'heroes' ? place.won : place.lost) ?? book.epilogue[r.by]);
 }
@@ -460,7 +476,8 @@ function apply(book: CampaignBook, p: BookProgress, e: Consequence) {
       break;
     case 'wound': for (const h of heroesOf(p, e.hero)) p.wounds[h] = (p.wounds[h] ?? 0) + e.n; break;
     case 'item': for (const h of heroesOf(p, e.hero)) p.party[h].inventory.push(e.item); break;
-    case 'gold': case 'xp': p.purse[e.type] += e.n; break;
+    case 'gold': p.purse.gold += e.n; break;
+    case 'xp': for (const h of Object.keys(p.party)) p.xp[h] = (p.xp[h] ?? 0) + e.n; break;
   }
 }
 
@@ -506,8 +523,11 @@ export function missionReport(s: GameState): MissionReport | null {
 }
 
 const unitOf = (p: BookProgress, hero: string) => ({ defId: hero, ...p.party[hero] }) as unknown as GameState['units'][string];
-/** Abilities a hero may improve at camp: the same list the dungeon camp offers. */
-export const bookUpgrades = (p: BookProgress, hero: string) => upgradeOptions(unitOf(p, hero));
+/** The hero's class deck with what each card costs, whether it is already known and whether the hero can pay it. */
+export const bookLessons = (p: BookProgress, hero: string) => {
+  const h = p.party[hero], k = h?.cls ? CLASSES[h.cls] : undefined;
+  return (k?.deck ?? []).map((d) => ({ ...d, owned: !!h.skills?.includes(d.ability), affordable: (p.xp[hero] ?? 0) >= d.xp }));
+};
 /** Hit points the hero will start the next mission with. */
 export const bookHealth = (p: BookProgress, hero: string) => {
   const max = maxHpOf(unitOf(p, hero));
@@ -538,7 +558,15 @@ const PHASES: BookPhase[] = ['prologue', 'map', 'event', 'travel', 'mission', 'e
 export function restoreBook(book: CampaignBook, raw: unknown): BookProgress | null {
   const old = raw as Partial<BookProgress> | null;
   if (!old || typeof old !== 'object' || old.bookId !== book.id || !old.results) return null;
-  if (old.v === 2) return readable(book, old as BookProgress) ? (old as BookProgress) : null;
+  if (old.v === 2) {
+    if (!readable(book, old as BookProgress)) return null;
+    const p = old as BookProgress;
+    // before Hito 05 experience was one common pool: every hero gets it, and the Hollow starts at what it would have earned
+    p.xp ??= { ...Object.fromEntries(Object.keys(p.party).map((h) => [h, p.purse.xp])), hollow: Object.keys(p.results).length };
+    p.purse.xp = 0;
+    p.pending = [];
+    return p;
+  }
   // v1 (before the illustrated book): keeps who won each mission and where the party was
   let p = startBook(book, old.rngState ?? 1);
   if ((old.phase as string) === 'prologue') return p;

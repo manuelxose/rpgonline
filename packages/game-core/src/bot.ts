@@ -5,7 +5,7 @@ import { chebyshev, getMap } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachableCells } from './pathfinding';
 import { applyCommand, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, validateAbility, RuleError } from './engine';
 import { expectedDamage } from './dice';
-import { abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
 /**
  * Heuristic party bot that plays heroes under the normal rules (used by the simulation tool,
@@ -56,7 +56,7 @@ export function botCommand(s: GameState): GameCommand | null {
     // best attack
     let best: { score: number; cmd: GameCommand } | null = null;
     const weapon = weaponCard(hero.equipment.weapon);
-    const cards = [...unitDef(hero).abilities];
+    const cards = [...abilitiesOf(hero)];
     if (weapon) cards.push(weapon.id);
     for (const abId of cards) {
       const a = ABILITIES[abId];

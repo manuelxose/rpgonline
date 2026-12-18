@@ -31,7 +31,6 @@ const until = async (done, prefer = {}) => {
     const scene = p.scene && !p.chosen ? prefer[p.scene] : undefined;
     if (scene) await id(`choose-${scene}`).click();
     else if (await page.locator('[data-testid^=choose-]:enabled').count()) await page.locator('[data-testid^=choose-]:enabled').first().click();
-    else if (await page.locator('[data-testid^=upgrade-]').count()) await page.locator('[data-testid^=upgrade-]').first().click();
     else if (await id('book-next').count()) await id('book-next').first().click();
     else throw new Error(`sin salida en ${p.phase} ${p.scene}`);
     await wait(1250);
@@ -41,7 +40,9 @@ const until = async (done, prefer = {}) => {
   throw new Error('no llega');
 };
 const go = async (to) => { await id(`go-${to}`).click(); await wait(400); await id('set-out').click(); };
-const simulate = async (by) => { await page.evaluate((b) => window.__aothBook.simulate(b), by); await id('mark-now').click(); await turn(); };
+/** The first dungeon asks each hero for a class (REGLAMENTO §19): the first of each pair. */
+const enlist = async () => { await tell(); for (const b of ['kael-bulwark', 'sylra-arrow', 'eldric-pyromancer', 'maelis-warden']) if (await id(`class-${b}`).count()) { await id(`class-${b}`).click(); await wait(400); } };
+const simulate = async (by) => { await enlist(); await page.evaluate((b) => window.__aothBook.simulate(b), by); await id('mark-now').click(); await turn(); };
 
 await page.goto('http://localhost:4200');
 await page.evaluate(() => localStorage.clear());

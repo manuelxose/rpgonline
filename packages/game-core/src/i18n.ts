@@ -1,6 +1,7 @@
 import { UNIT_DEFS } from './content/units';
 import { ABILITIES } from './content/abilities';
 import { OMENS } from './content/omens';
+import { CLASSES } from './content/classes';
 import { ITEMS } from './content/items';
 import { CONTENT_EN } from './content/en';
 import { STATUS_INFO } from './stats';
@@ -361,6 +362,8 @@ export function contentText(lang: Lang, r: string): string {
     case 'ability.desc': return en?.abilities[id]?.description ?? ABILITIES[id]?.description ?? '';
     case 'omen': return en?.omens[id]?.name ?? OMENS[id]?.name ?? id;
     case 'omen.desc': return en?.omens[id]?.description ?? OMENS[id]?.description ?? '';
+    case 'class': return en?.classes[id]?.name ?? CLASSES[id]?.name ?? id;
+    case 'class.idea': return en?.classes[id]?.idea ?? CLASSES[id]?.idea ?? '';
     case 'item': return en?.items[id]?.name ?? ITEMS[id]?.name ?? id;
     case 'item.desc': return en?.items[id]?.description ?? ITEMS[id]?.description ?? '';
     case 'status': return en?.statuses[id]?.name ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.name ?? id;

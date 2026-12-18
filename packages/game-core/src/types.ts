@@ -69,12 +69,17 @@ export interface Unit {
   /** Campaign heroes: level (1 = base) and the ability ids chosen at each level-up (repeats allowed). */
   level?: number;
   upgrades?: string[];
+  /** Campaign class (REGLAMENTO §19) and the cards bought for it with XP. */
+  cls?: string;
+  skills?: string[];
 }
 
 /** What a hero carries from one campaign dungeon to the next. */
 export interface HeroProgress {
   level: number;
   upgrades: string[];
+  cls?: string;
+  skills?: string[];
   equipment: Partial<Record<EquipSlot, string>>;
   inventory: string[];
 }

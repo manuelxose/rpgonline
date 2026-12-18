@@ -4,6 +4,8 @@ import { createGame } from '../engine';
 import { autoplay } from '../bot';
 import { HERO_IDS } from '../content/units';
 import { MAPS } from '../map';
+import { classesOf } from '../content/classes';
+import { startingLoadout } from '../content/items';
 import { advanceCampaign, canAdvanceCampaign, retryDungeon, startCampaign, isCampaignComplete } from '../campaign';
 
 const games = Number(process.argv[2] ?? 50);
@@ -22,6 +24,20 @@ for (const mapId of Object.keys(MAPS).filter((m) => !only || m === only)) {
     else { stuck++; console.log(`${mapId} seed ${seed}: stuck at round ${res.state.round}, objective ${res.state.objective.id}, revealed ${res.state.revealedAreas.join(',')}`); }
   }
   console.log(JSON.stringify({ mapId, level: 1, games, wins, losses, stuck, winRate: wins / games, avgRounds: +(rounds / games).toFixed(1), avgCommands: Math.round(commands / games), ms: Date.now() - t0 }));
+}
+
+if (only === 'classes') {
+  // fresh campaign heroes (REGLAMENTO §19): class basic, class gear and the heroic, no cards bought yet
+  for (const set of [0, 1]) for (const mapId of Object.keys(MAPS)) {
+    let wins = 0, rounds = 0;
+    for (let seed = 1; seed <= games; seed++) {
+      const party = Object.fromEntries(HERO_IDS.map((h) => { const cls = classesOf(h)[set].id; return [h, { level: 1, upgrades: [], cls, skills: [], ...startingLoadout(h, cls) }]; }));
+      const res = autoplay(createGame({ seed, owners, mapId, campaign: { index: 0, party, pending: [], history: [] } }), { maxCommands: 4000 });
+      if (res.state.phase === 'victory') wins++;
+      rounds += res.state.round;
+    }
+    console.log(JSON.stringify({ classes: HERO_IDS.map((h) => classesOf(h)[set].id).join('+'), mapId, games, winRate: wins / games, avgRounds: +(rounds / games).toFixed(1) }));
+  }
 }
 
 if (!only || only === 'campaign') {

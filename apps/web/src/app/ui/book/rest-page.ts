@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { ITEMS, bookHealth, bookUpgrades } from '@aoth/game-core';
+import { ABILITIES, CLASSES, ITEMS, bookHealth, bookLessons, illustrationOf } from '@aoth/game-core';
 import { BOOK } from '../../core/campaign';
 import { Desk, art, artSet, type View } from './desk';
 
@@ -7,7 +7,7 @@ const SLOTS = ['weapon', 'offhand', 'trinket'] as const;
 /** What Garrán lays out: the gear that exists in the game and is not class equipment nor a relic. */
 const WARES = Object.values(ITEMS).filter((i) => !i.classSkill && i.rarity !== 'relic');
 /** Class gear is drawn with the card of its skill, as in the dungeon. */
-const picture = (id: string) => `assets/illustrations/${ITEMS[id]?.classSkill ?? id}.webp`;
+const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp`;
 
 /** Camp and market: the painting over both pages, and the real party under it. */
 @Component({
@@ -37,15 +37,16 @@ const picture = (id: string) => `assets/illustrations/${ITEMS[id]?.classSkill ??
         <article [attr.data-testid]="'hero-' + h.id">
           <img class="face" [src]="art(h.art)" alt="" />
           <h3>{{ h.name }}</h3>
-          <p class="state">{{ h.role }}, nivel {{ h.level }}<br /><span [class.hurt]="h.hp < h.max">{{ h.hp }} de {{ h.max }} de vida</span></p>
-          @if (h.upgrades.length) {
-            <p class="ask">¿Qué ha aprendido?</p>
+          <p class="state">{{ h.cls ?? h.role }} · <span data-testid="xp">{{ h.xp }} XP</span><br /><span [class.hurt]="h.hp < h.max">{{ h.hp }} de {{ h.max }} de vida</span></p>
+          @if (h.lessons.length) {
+            <p class="ask">Cartas de su clase</p>
             <div class="learn">
-              @for (u of h.upgrades; track u.id) {
-                <button type="button" class="lesson" [disabled]="still()" [title]="u.description" [attr.data-testid]="'upgrade-' + h.id + '-' + u.id" (click)="learn(h.id, u.id)"><img [src]="'assets/illustrations/' + (u.weapon ?? u.id) + '.webp'" alt="" />{{ u.name }}</button>
+              @for (u of h.lessons; track u.ability) {
+                <button type="button" class="lesson" [disabled]="still() || !u.affordable" [title]="ABILITIES[u.ability].description" [attr.data-testid]="'learn-' + h.id + '-' + u.ability" (click)="learn(h.id, u.ability)"><img [src]="picture(u.ability)" alt="" />{{ ABILITIES[u.ability].name }} <small>{{ u.xp }} XP</small></button>
               }
             </div>
-          } @else {
+          }
+          @if (!camp() || !h.lessons.length) {
             <div class="pack">
               @for (i of h.worn; track $index) { <span class="item worn" [title]="i.name + ': ' + i.description"><img [src]="picture(i.id)" [alt]="i.name + ' (equipado)'" /></span> }
               @for (i of h.items; track i.id) {
@@ -62,10 +63,9 @@ const picture = (id: string) => `assets/illustrations/${ITEMS[id]?.classSkill ??
     </section>
 
     <footer>
-      @if (view().p.purse.gold || view().p.purse.xp) { <p class="note">Bolsa común: {{ view().p.purse.gold }} de oro y {{ view().p.purse.xp }} de experiencia. Se gastarán cuando abra el mercado.</p> }
+      @if (view().p.purse.gold) { <p class="note">Bolsa común: {{ view().p.purse.gold }} de oro.</p> }
       <span class="grow"></span>
-      @if (view().p.pending.length && camp()) { <p class="note">Faltan mejoras por elegir.</p> }
-      @else { <button type="button" class="ink" data-testid="book-next" (click)="desk.act({ type: 'next' })">{{ camp() ? 'Apagar el fuego' : 'Volver al mapa' }}</button> }
+      <button type="button" class="ink" data-testid="book-next" (click)="desk.act({ type: 'next' })">{{ camp() ? 'Apagar el fuego' : 'Volver al mapa' }}</button>
     </footer>
   `,
 })
@@ -74,7 +74,7 @@ export class RestPageComponent {
   readonly view = input.required<View>();
   readonly still = input(false);
   readonly art = art; readonly artSet = artSet; readonly picture = picture;
-  readonly WARES = WARES; readonly ITEMS = ITEMS;
+  readonly WARES = WARES; readonly ITEMS = ITEMS; readonly ABILITIES = ABILITIES;
   readonly camp = computed(() => this.view().page.kind === 'camp');
   /** Item being handed over. */
   readonly held = signal<{ from: string; item: string } | null>(null);
@@ -82,8 +82,9 @@ export class RestPageComponent {
   readonly heroes = computed(() => {
     const p = this.view().p;
     return Object.entries(p.party).map(([id, h]) => ({
-      id, ...BOOK.characters[id], level: h.level, ...bookHealth(p, id),
-      upgrades: this.camp() && p.pending.includes(id) ? bookUpgrades(p, id) : [],
+      id, ...BOOK.characters[id], ...bookHealth(p, id), cls: h.cls ? CLASSES[h.cls]?.name : undefined, xp: p.xp?.[id] ?? 0,
+      // cards are bought at camp (REGLAMENTO §20.4.4); the ones already known are not offered again
+      lessons: this.camp() ? bookLessons(p, id).filter((c) => !c.owned) : [],
       worn: SLOTS.flatMap((s) => (h.equipment[s] ? [ITEMS[h.equipment[s]!]] : [])),
       items: [...new Set(h.inventory)].map((i) => ({ ...ITEMS[i], n: h.inventory.filter((x) => x === i).length })),
     }));
@@ -91,11 +92,11 @@ export class RestPageComponent {
 
   constructor() {
     effect(() => {
-      const p = this.view().p, blocked = p.pending.length && this.camp();
-      if (!this.still()) this.desk.forward.set(blocked ? null : () => this.desk.act({ type: 'next' }));
+      this.view();
+      if (!this.still()) this.desk.forward.set(() => this.desk.act({ type: 'next' }));
     });
   }
-  learn(hero: string, ability: string) { this.desk.audio.play('stamp'); this.desk.act({ type: 'upgrade', hero, ability }); }
+  learn(hero: string, ability: string) { this.desk.audio.play('stamp'); this.desk.act({ type: 'learn', hero, ability }); }
   hold(from: string, item: string) {
     const k = this.held();
     this.desk.audio.play('click');
