@@ -9,6 +9,7 @@ import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { coniferGeometry, type TerrainShape } from './terrain';
 import { fbm } from './textures';
+import { waterEnds } from './outflows';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -66,7 +67,8 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   const put = (x: number, top: number, z: number, sx: number, depth: number, sz: number, yaw: number) => {
     placed[Math.floor(rand() * variants.length)]!.push(m.compose(new THREE.Vector3(x, top, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(sx, depth, sz)).clone());
   };
-  const water = (x: number, y: number) => ['water', 'deep'].includes(map.terrainAt(x, y).kind);
+  const spilt = waterEnds(map).spill; // rim vegetation drawn as water running off the edge (outflows.ts)
+  const water = (x: number, y: number) => ['water', 'deep'].includes(map.terrainAt(x, y).kind) || spilt.has(y * W + x);
   // every edge of the board: the lip ring, then a deeper ring tucked under it, then the tapering keel
   const edges: [number, number, number, number, boolean?][] = [];
   for (let x = 0; x < W; x++) { edges.push([x, 0, 0, -1], [x, H - 1, 0, 1]); }

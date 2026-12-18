@@ -9,7 +9,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
-import { buildWaterfalls } from './waterfall';
+import { buildWaterfalls, riverSource } from './waterfall';
+import { waterEnds } from './outflows';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
 const GROUND_RGB: Record<string, RGB> = {
@@ -89,9 +90,11 @@ const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel'
 export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string } {
   const W = map.width, H = map.height;
   const profiles = new Map<number, Profile>();
+  // rim vegetation between water and the end of the board is drawn as the water running on to fall (outflows.ts)
+  const wet = waterEnds(map, riverSource(map)?.edge).spill;
   const groundName = (x: number, y: number) => {
     const k = map.terrainAt(x, y).kind;
-    if (k === 'water' || k === 'deep' || k === 'falls') return 'bed';
+    if (k === 'water' || k === 'deep' || k === 'falls' || wet.has(y * W + x)) return 'bed';
     return map.def.ground ? GROUNDS[map.def.ground[y]![x]!] ?? 'grass' : 'stone';
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -133,7 +136,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
       return (p.lo + (p.hi - p.lo) * k) * LEVEL_HEIGHT;
     }
     const kind = map.terrainAt(x, y).kind;
-    const base = map.groundY(x, y) + (SUNK[kind] ?? 0);
+    const base = map.groundY(x, y) + (SUNK[wet.has(y * W + x) ? 'deep' : kind] ?? 0);
     return NATURAL.has(groundName(x, y)) ? base + latticeBump(x + u, y + v) : base;
   };
   const standY = (x: number, y: number, z = 0) => {
@@ -290,7 +293,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const wb: number[] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind;
-    if (k !== 'water' && k !== 'deep' && k !== 'falls') continue;
+    if (k !== 'water' && k !== 'deep' && k !== 'falls' && !waterEnds(map, riverSource(map)?.edge).spill.has(y * W + x)) continue;
     const s = map.groundY(x, y) - 0.05;
     wb.push(x, s, y, x, s, y + 1, x + 1, s, y + 1, x, s, y, x + 1, s, y + 1, x + 1, s, y);
   }
@@ -543,9 +546,13 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     tent: { geo: tentGeometry(), list: [], tall: false },
     cart: { geo: cartGeometry(), list: [], tall: false },
   };
+  const { banks, spill } = waterEnds(map, riverSource(map)?.edge); // the source edge is the headwall's
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind, h = hash(x, y);
     const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
+    // water falling off the board runs between rocks, never into trees (outflows.ts)
+    if (spill.has(y * W + x)) continue; // drawn as water
+    if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
     if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
     else if (k === 'thicket') { put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3); put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5); if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4); }
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
@@ -579,7 +586,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     const spots: THREE.Matrix4[] = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
       const gname = map.def.ground ? GROUNDS[map.def.ground[y]![x]!] : '';
-      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '')) continue;
+      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x)) continue;
       const k = map.terrainAt(x, y).kind;
       if (!['floor', 'tree', 'thicket', 'boulder'].includes(k)) continue;
       const n = k === 'floor' ? tuftCount : tuftCount + 2;

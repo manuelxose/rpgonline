@@ -184,9 +184,9 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   'o': T('boulder', false, true),
   'w': T('deep', false, false),
   '|': T('falls', false, true),
+  ' ': T('void', false, false),
   '/': T('ramp', true, false),
   'b': T('obstacle', false, false),
-  ' ': T('void', false, false),
 };
 
 /** Height above a cell's own ground that blocks sight: solid masonry and thickets, obstacles, low cover; walkable ground has none. */

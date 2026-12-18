@@ -10,6 +10,7 @@ import type { Atmosphere, Quality } from './contracts';
 import { coniferGeometry, boulderGeometry, type TerrainShape } from './terrain';
 import { fbm, softSprite } from './textures';
 import { riverSource } from './waterfall';
+import { buildOutflowFalls, waterEnds } from './outflows';
 import { buildIsland } from './outdoor-island';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -168,40 +169,16 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   disposables.push(riverMat);
 
-  // where the river leaves a floating board it falls off the edge: streaked sheets scrolling down
-  const falls: THREE.Texture[] = [];
-  if (plateau) {
-    const fc = document.createElement('canvas');
-    fc.width = 64; fc.height = 256;
-    const g2 = fc.getContext('2d')!;
-    for (let x = 0; x < 64; x++) { const v = 150 + Math.random() * 105; g2.fillStyle = `rgba(${v},${v + 8},${v + 12},${0.35 + Math.random() * 0.5})`; g2.fillRect(x, 0, 1, 256); }
-    for (let k = 0; k < 220; k++) { g2.fillStyle = `rgba(255,255,255,${Math.random() * 0.5})`; g2.fillRect(Math.random() * 64, Math.random() * 256, 1, 6 + Math.random() * 30); }
-    for (const [riv, z, dir] of [[rivN, 0, -1], [rivS, H, 1]] as const) {
-      if (riv === null) continue;
-      const t = new THREE.CanvasTexture(fc);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 3); t.colorSpace = THREE.SRGBColorSpace;
-      const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xdfe8ea, vertexColors: true });
-      const g = new THREE.PlaneGeometry(4.2, 30, 1, 12);
-      const p = g.getAttribute('position') as THREE.BufferAttribute;
-      const fade = new Float32Array(p.count * 4).fill(1);
-      for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, (15 - y) * 0.12 * (15 - y) / 30); fade[i * 4 + 3] = smooth(-15, 8, y); } // curves out as it falls, then turns to spray
-      g.setAttribute('color', new THREE.BufferAttribute(fade, 4));
-      const sheet = new THREE.Mesh(g, m);
-      sheet.position.set(riv, -15.3, z + dir * 0.3);
-      if (dir > 0) sheet.rotation.y = Math.PI;
-      sheet.renderOrder = 3;
-      group.add(sheet);
-      falls.push(t);
-      disposables.push(g, m, t);
-    }
-  }
+  // where water leaves a floating board, over its rim or into the air between islets, it falls (outflows.ts); the river's source edge is waterfall.ts's
+  const outflow = plateau ? buildOutflowFalls(map, waterEnds(map, src).flows) : null;
+  if (outflow) { group.add(outflow.group); disposables.push(outflow); }
 
   if (plateau) {
     const island = buildIsland(map, shape, env, quality);
     group.add(island.group);
     disposables.push(island);
   }
-  if (plateau) return { group, update(t) { for (const f of falls) f.offset.y = t * 0.9; }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  if (plateau) return { group, update(t) { outflow?.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // the forest: dense on the valley sides, thinning on the far ridges, never in the river
   const trees: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [];
@@ -271,7 +248,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   return {
     group,
-    update(t) { for (const f of falls) f.offset.y = t * 0.9; },
+    update(t) { outflow?.update(t); },
     dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); },
   };
 }
