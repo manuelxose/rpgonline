@@ -23,7 +23,7 @@ description: Model, rig, animate, equip and validate ASHES characters and creatu
 | Inventario y métricas | `python -B art/scripts/validate_assets.py --check` |
 | Proyecto Blender con todas las figuras | `pnpm blender art/scripts/blender_project.py` (rama principal) |
 | Modelado interactivo | skill `blender-mcp`; recetas en `.agents/skills/blender-modeling`, `blender-rigging`, `blender-animation`, `animation-quality-gate` |
-| Optimizar para el navegador | skill `ashes-runtime-optimization` (`node tools/optimize-glb.mjs`) |
+| Optimizar para el navegador | Automático al regenerar: `characters.py` pasa cada GLB por `node tools/compress-character.mjs` (meshopt, posiciones en float). Un GLB de personaje nuevo (MPFB) debe pasar por la misma herramienta; `validate_assets.py` rechaza los que no lleven `EXT_meshopt_compression`. Con texturas, además KTX2 (skill `ashes-runtime-optimization`) |
 
 Criaturas: mismo contrato de huesos y clips; si una criatura no puede llevar armas, los huesos `WeaponL/WeaponR` existen igualmente (vacíos) para que `loadout.ts` no falle. Armas y escudos nuevos: malla propia en el GLB de la figura o pieza en `loadout.ts`; se ajustan en el estudio.
 

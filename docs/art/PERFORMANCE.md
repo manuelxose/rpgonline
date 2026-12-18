@@ -136,15 +136,27 @@ La arcada procedural y los estandartes del muro norte desaparecen bajo la pieza,
 | meshopt + KTX2 en piezas de entorno | Hecho | `tools/optimize-glb.mjs`; loader con `MeshoptDecoder` + `KTX2Loader` |
 | LOD de entorno | Hecho | `LOD0`/`LOD1` en el GLB; Bajo usa LOD1 (19,6 k frente a 54,5 k tris) |
 | Carga progresiva | Hecho (decorado) | las piezas llegan después del primer fotograma del tablero |
-| meshopt en personajes | Medido, aplazado | Kael 659 → 201 KB, Varkhul 793 → 228 KB, guardia 654 → 198 KB (−70 %). Los personajes se están rehaciendo sobre MPFB en otra rama y `loadCharacter`/`validate_assets.py` esperan el formato compacto actual: hacerlo al cerrar ese hito |
+| meshopt en personajes | Hecho (M03-C3) | ver «Personajes con meshopt» abajo |
 | LOD de personajes | Aplazado | mismo motivo; la cámara táctica apenas cambia de distancia |
 | Instancias | No hace falta hoy | piezas repetidas ya fundidas por material en Blender y props fundidos por bloque |
 | WebGPU con WebGL 2 de reserva | Evaluado, no migrado | `WebGPURenderer` exige pasar bloom (`EffectComposer`), `onBeforeCompile` de piedra y muros y las consultas de tiempo a TSL/nodos. Necesita su propio hito con A/B; no se cambia de motor sin autorización |
 
+## Personajes con meshopt (M03-C3, 18-12-2026)
+
+`tools/compress-character.mjs`, llamado por `characters.py`: meshopt (`EXT_meshopt_compression` + `KHR_mesh_quantization`) con normales octaédricas de 8 bits, colores y pesos de 8 bits, rotaciones de 16 bits y animación remuestreada. Las posiciones se quedan en float: `character.ts` y `loadout.ts` sacan la altura y las cajas de la geometría, y cuantizar una malla con esqueleto pasa esa escala a las matrices de enlace. Las 11 figuras no tienen texturas (color por vértice), así que KTX2 no aplica.
+
+| Medida | Antes | Después |
+|---|---|---|
+| 11 GLB de personajes | 8 247 664 B | 3 140 520 B (−62 %) |
+| GLB descargados en una partida (los 11 + osario) | 11,0 MB | 5,93 MB |
+| Decodificación meshopt de los 11 | — | ≈ 15 ms (Node, mismo WASM) |
+
+Comprobado: dimensiones, triángulos, huesos y duración de los 26 clips idénticos en las 11 figuras (`validate_assets.py` sobre la copia decodificada); normales opuestas 124 → 126 en el peor caso, por la precisión de 8 bits. Las 11 importan en Blender (`character_import.py`). `characters.py hollow_guard` regenera el mismo GLB comprimido byte a byte. En el juego, capturas en los cuatro preajustes sin errores. La compresión solo afecta a la transferencia: de 24 filas del banco comparables con la pasada C1, 17 coinciden en draw calls y triángulos, y las otras 7 son los fotogramas de refresco de sombras ya descritos o diferencias de ±5 draw calls por el estado de la partida. Cuantizando también las posiciones se ganaría otro 7 % (2,6 MB), a cambio de leer la altura del esqueleto en vez de la geometría.
+
 ## Pendiente
 
 - Repetir la medida emparejada del osario con la GPU libre.
-- meshopt y KTX2 en los personajes cuando se cierre el hito MPFB.
+- KTX2 en los personajes MPFB cuando lleven texturas.
 - Lo que queda en la sala del jefe son objetos con estado, sprites de llama, partes transparentes y figuras.
 - Coste de fragmento en la sala del jefe: probar a reducir luces del grupo en Medio.
 - Ultra: comparar en el banco la escala 1,0 frente a 1,15 y 10 frente a 16 luces.

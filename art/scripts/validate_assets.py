@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import struct
+import subprocess
+import tempfile
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -26,7 +28,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def validate_glb(raw):
+def validate_glb(raw, normal_atol=.005):
     magic, version, size, length, kind = struct.unpack_from('<4sIII4s', raw)
     require((magic, version, size, kind) == (b'glTF', 2, len(raw), b'JSON'), 'Invalid GLB header')
     doc = json.loads(raw[20:20+length])
@@ -40,12 +42,12 @@ def validate_glb(raw):
         view = doc['bufferViews'][a['bufferView']]
         cols = {'VEC3': 3, 'SCALAR': 1, 'VEC4': 4, 'MAT4': 16}[a['type']]
         dtype = np.dtype({5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: 'u1'}[a['componentType']])
-        offset = view.get('byteOffset', 0)
+        start = a.get('byteOffset', 0)
         count = a['count'] * cols
-        require(count > 0 and offset >= 0 and view['buffer'] == 0 and
-                view['byteLength'] == count*dtype.itemsize and not a.get('byteOffset') and
-                not view.get('byteStride'), 'Expected packed data from character_glb.py')
-        data = np.frombuffer(binary, dtype, count, offset).reshape(-1, cols)
+        require(count > 0 and start >= 0 and view['buffer'] == 0 and
+                start + count*dtype.itemsize <= view['byteLength'] and
+                view.get('byteStride', cols*dtype.itemsize) == cols*dtype.itemsize, 'Expected packed data')
+        data = np.frombuffer(binary, dtype, count, view.get('byteOffset', 0) + start).reshape(-1, cols)
         require(np.isfinite(data).all(), 'Non-finite data')
         return data / np.iinfo(dtype).max if a.get('normalized') else data
 
@@ -67,6 +69,7 @@ def validate_glb(raw):
     mesh, = doc['meshes']
     triangles = 0
     inverted = 0
+    points = []
     for part in mesh['primitives']:
         require(part.get('mode', 4) == 4 and 0 <= part['material'] < len(doc['materials'])
                 and doc['materials'][part['material']].get('pbrMetallicRoughness'), 'Missing PBR material')
@@ -74,7 +77,7 @@ def validate_glb(raw):
         pos, normals, bones, weights, colors = [read(attrs[k]) for k in
             ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0', 'COLOR_0')]
         require(normals.shape == pos.shape == (len(pos), 3) and np.allclose(
-            np.linalg.norm(normals, axis=1), 1, atol=.005), 'Invalid vertex normals')
+            np.linalg.norm(normals, axis=1), 1, atol=normal_atol), 'Invalid vertex normals')
         require(weights.shape == bones.shape == colors.shape == (len(pos), 4) and
                 bones.max() < len(joints) and np.allclose(weights.sum(1), 1, atol=.005), 'Invalid skinning')
         faces = read(part['indices']).reshape(-1, 3)
@@ -84,7 +87,9 @@ def validate_glb(raw):
         require((np.linalg.norm(cross, axis=1) > 1e-12).all(), 'Degenerate triangle')
         inverted += int((np.sum(cross * normals[faces].mean(1), axis=1) < 0).sum())
         triangles += len(faces)
+        points.append(pos)
     require(triangles and inverted / triangles < .02, 'Normals disagree with face winding')
+    pos = np.concatenate(points)  # primitives may share one vertex buffer or each carry their own
     require(-.01 < pos[:, 1].min() < .05 and 1 < pos[:, 1].max() < 3.2, 'Invalid height or base')
     clips = {}
     for anim in doc['animations']:
@@ -107,6 +112,17 @@ def validate_glb(raw):
     require(CLIPS <= clips.keys(), f'Missing clips: {CLIPS - clips.keys()}')
     return dict(dimensions=np.ptp(pos.astype(float), axis=0).round(5).tolist(), triangles=triangles,
                 joints=len(joints), clips=clips, opposedNormals=inverted)
+
+
+def decoded(raw):
+    """Character GLBs ship with EXT_meshopt_compression; the checks run on the float copy the decoder gives back."""
+    require(b'EXT_meshopt_compression' in raw[:28 + struct.unpack_from('<I', raw, 12)[0]], 'Run tools/compress-character.mjs')
+    with tempfile.TemporaryDirectory() as tmp:
+        src, out = Path(tmp, 'in.glb'), Path(tmp, 'out.glb')
+        src.write_bytes(raw)
+        subprocess.run(['node', 'tools/compress-character.mjs', '--decode', str(src), str(out)], cwd=ROOT, check=True,
+                       capture_output=True)
+        return out.read_bytes()
 
 
 def validate_environment_glb(raw):
@@ -174,9 +190,9 @@ def inspect(path):
         require(raw[:4] == b'\0asm' if path.suffix == '.wasm' else b'BASIS' in raw, 'Invalid Basis transcoder')
     elif path.suffix == '.glb':
         require(path.stem in HEROES | BOSSES | ENEMIES, 'Undocumented model')
-        fields.update(validate_glb(raw))
+        fields.update(validate_glb(decoded(raw), normal_atol=1/127))  # meshopt stores normals as 8-bit octahedral
         source = 'art/scripts/characters.py'
-        method = 'Blender / Python / glTF 2.0'
+        method = 'Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)'
         category = 'hero' if path.stem in HEROES else 'boss' if path.stem in BOSSES else 'enemy'
     elif path.suffix == '.webp':
         with Image.open(path) as image:

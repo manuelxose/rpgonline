@@ -9,7 +9,7 @@ El [manifiesto generado](../../art/manifests/assets.json) cataloga los archivos 
 | `assets/illustrations/*.webp` | Dos láminas locales en `art/scripts/illustration-source` cortadas con FFmpeg por `illustrations.mjs` | Propia |
 | `assets/models/environment/*.glb` | Secciones de mazmorra procedurales de `art/scripts/dungeon_section.py` (Blender 5.3, horneado PBR en Cycles), comprimidas con `tools/optimize-glb.mjs` (KTX2 + meshopt). Fuente editable `art/blender/environment/*.blend` (LFS) | Propia |
 | `assets/libs/basis/basis_transcoder.{js,wasm}` | Copia de `three/examples/jsm/libs/basis` hecha por `tools/optimize-glb.mjs` | Apache-2.0 (Binomial) |
-| `assets/models/characters/*.glb` | Generador `characters.py`, mallas, animación y exportador `character_*.py` | Propia |
+| `assets/models/characters/*.glb` | Generador `characters.py`, mallas, animación y exportador `character_*.py`; meshopt con `tools/compress-character.mjs` | Propia |
 | `assets/campaign/*.webp` | `art/campaign/prompts.json`, imágenes de OpenAI con `campaign-art.mjs` y `campaign_assets.py`. Ver [CAMPANA.md](../CAMPANA.md) §6 | Propia |
 | `art/*.webp` | Hito 03, imágenes de OpenAI según `docs/MANIFIESTO-DE-ASSETS.md`. Solo se conserva la versión WebP | Propia |
 | `art/citadel-{plate,cloth,flow,light}.webp` | Capas y mapas de movimiento de la portada, recortados de `art/citadel.webp` con `art/scripts/citadel_motion.py`. Los lee `ui/menu-scene.ts` | Propia |
