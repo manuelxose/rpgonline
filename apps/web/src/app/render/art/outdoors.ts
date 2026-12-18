@@ -4,6 +4,7 @@
  * Configured by MapDef.environment; every effect can be turned down without touching the tactical board.
  */
 import * as THREE from 'three';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
 import { coniferGeometry, boulderGeometry, type TerrainShape } from './terrain';
@@ -309,3 +310,106 @@ export const GradeShader = {
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
     }`,
 };
+
+/**
+ * HD-2D diorama focus, depth based: around the view centre (`focus` ± `range`, world units) everything is sharp; beyond, blur
+ * grows over `ramp` up to `maxBlur` pixels, so the far valley, the sky and close foliage melt like a tilt-shift miniature
+ * while the tactical area keeps its edges. A 24-tap golden-angle gather; sharp neighbours never bleed into the blur.
+ */
+export const DioramaShader = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null }, tDepth: { value: null as THREE.Texture | null },
+    near: { value: 0.1 }, far: { value: 900 }, focus: { value: 30 }, range: { value: 8 }, ramp: { value: 18 }, maxBlur: { value: 6 }, nearScale: { value: 0.55 },
+    texel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+  },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    #include <packing>
+    uniform sampler2D tDiffuse, tDepth; uniform float near, far, focus, range, ramp, maxBlur, nearScale; uniform vec2 texel; varying vec2 vUv;
+    // nearer than the focus blurs less: figures low on screen, closer to the eye, keep their read
+    float coc(vec2 uv) { float d = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, near, far) - focus; return smoothstep(range, range + ramp, d < 0.0 ? -d * nearScale : d); }
+    void main() {
+      vec4 base = texture2D(tDiffuse, vUv);
+      float c = coc(vUv);
+      if (c < 0.02) { gl_FragColor = base; return; }
+      vec3 acc = base.rgb; float sum = 1.0;
+      for (int i = 0; i < 24; i++) {
+        float f = float(i) + 0.5, a = f * 2.39996, r = sqrt(f / 24.0) * c * maxBlur;
+        vec2 uv = vUv + vec2(cos(a), sin(a)) * r * texel;
+        float w = smoothstep(0.0, 0.3, coc(uv));
+        acc += texture2D(tDiffuse, uv).rgb * w; sum += w;
+      }
+      gl_FragColor = vec4(acc / sum, base.a);
+    }`,
+};
+
+/** The diorama pass reads the depth the scene pass left in the composer's buffer. */
+export class DioramaPass extends ShaderPass {
+  constructor() { super(DioramaShader); }
+  override render(renderer: THREE.WebGLRenderer, write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget, dt?: number, mask?: boolean) {
+    this.uniforms['tDepth']!.value = read.depthTexture;
+    super.render(renderer, write, read, dt ?? 0, mask ?? false);
+  }
+  /** Keeps the focus on the view centre at the camera's distance; strength 0–1 scales the blur. */
+  aim(camera: THREE.PerspectiveCamera, target: THREE.Vector3, strength: number, width: number, height: number) {
+    const u = this.uniforms, focus = camera.position.distanceTo(target);
+    u['near']!.value = camera.near; u['far']!.value = camera.far; u['focus']!.value = focus;
+    u['range']!.value = focus * 0.18; u['ramp']!.value = focus * 0.4;
+    u['maxBlur']!.value = strength * 13 * (height / 1080);
+    (u['texel']!.value as THREE.Vector2).set(1 / width, 1 / height);
+  }
+}
+
+let shaftTex: THREE.Texture | null = null;
+/** Soft beam: gaussian across, fading in at the ground and out toward the sky. */
+function shaftTexture(): THREE.Texture {
+  if (shaftTex) return shaftTex;
+  const w = 64, h = 256, c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d')!, img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = x / (w - 1) - 0.5, v = 1 - y / (h - 1); // v 0 at the ground
+    const across = Math.exp(-(u * u) / 0.03), along = Math.min(1, v / 0.18) * Math.pow(1 - v, 1.4);
+    const a = Math.round(255 * across * along), i = (y * w + x) * 4;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = a;
+  }
+  g.putImageData(img, 0, 0);
+  shaftTex = new THREE.CanvasTexture(c);
+  shaftTex.colorSpace = THREE.SRGBColorSpace;
+  return shaftTex;
+}
+
+/**
+ * Sunbeams slanting down the sun's direction onto clearings: additive soft planes turned toward the eye about their own axis,
+ * slowly breathing. Faint on purpose (`strength` 0–1 tops out at a low alpha): they set the light, never hide a cell.
+ */
+export function createSunShafts(b: Bounds, env: EnvironmentDef, strength: number, count: number, groundAt: (x: number, z: number) => number, eye: () => THREE.Vector3): Atmosphere {
+  const geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const mat = new THREE.MeshBasicMaterial({ map: shaftTexture(), color: env.sun.color, transparent: true, opacity: 0.28 * strength, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  const axis = sunDirection(env).normalize();
+  const seeds = Array.from({ length: count }, (_, i) => {
+    const x = b.minX + ((i * 0.618034 + 0.31) % 1) * (b.maxX - b.minX), z = b.minZ + ((i * 0.414214 + 0.17) % 1) * (b.maxZ - b.minZ);
+    return { base: new THREE.Vector3(x, groundAt(x, z) - 0.2, z), w: 1.4 + (i % 3) * 0.8, len: 12 + (i % 4) * 3, ph: i * 1.7 };
+  });
+  const m = new THREE.Matrix4(), right = new THREE.Vector3(), normal = new THREE.Vector3(), to = new THREE.Vector3(), tint = new THREE.Color();
+  return {
+    object: mesh,
+    update(_dt, t) {
+      const e = eye();
+      seeds.forEach((s, i) => {
+        to.subVectors(e, s.base);
+        right.crossVectors(axis, to).normalize();
+        normal.crossVectors(right, axis).normalize();
+        m.makeBasis(right.clone().multiplyScalar(s.w), axis.clone().multiplyScalar(s.len), normal).setPosition(s.base);
+        mesh.setMatrixAt(i, m);
+        mesh.setColorAt(i, tint.setScalar(0.55 + 0.45 * Math.sin(t * 0.35 + s.ph)));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    },
+    dispose() { geo.dispose(); mat.dispose(); mesh.removeFromParent(); },
+  };
+}

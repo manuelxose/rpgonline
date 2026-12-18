@@ -13,7 +13,7 @@ import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, type Terrain } from './art/terrain';
-import { GradeShader, buildSky, buildSurroundings, createFireflies, createLeaves, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
+import { DioramaPass, GradeShader, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
@@ -229,6 +229,8 @@ export class BoardRenderer {
   private acting = 0;
   /** Only when the "bloom" setting is on: HDR pass whose threshold catches flames, coals and magic, not lit stone. */
   private composer: EffectComposer | null = null;
+  /** HD-2D diorama focus (outdoors, medium quality and up). */
+  private diorama: DioramaPass | null = null;
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
@@ -256,14 +258,16 @@ export class BoardRenderer {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = 'board-canvas';
     container.appendChild(this.renderer.domElement);
-    // outdoor maps grade their colour (saturation, contrast, lift/gain, vignette) unless quality is low
-    const grade = !!this.env && q !== 'low';
-    if (opts.graphics?.bloom || grade) {
+    // outdoor maps get the HD-2D chain unless quality is low: diorama focus, bloom, colour grade (saturation, contrast, lift/gain, vignette)
+    const grade = !!this.env && q !== 'low', dof = grade && (this.env!.post?.dof ?? 0) > 0;
+    const bloom = !!opts.graphics?.bloom || (grade && (this.env!.post?.bloom ?? 0) > 0);
+    if (bloom || grade) {
       this.renderer.info.autoReset=false;
-      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2 });
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2, ...(dof ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}) });
       this.composer = new EffectComposer(this.renderer, rt);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      if (opts.graphics?.bloom) this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), this.env?.post?.bloom ?? 0.5, 0.4, 1.35));
+      if (dof) this.composer.addPass(this.diorama = new DioramaPass());
+      if (bloom) this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), this.env?.post?.bloom ?? 0.5, 0.4, 1.35));
       this.composer.addPass(new OutputPass());
       if (grade) {
         const g = new ShaderPass(GradeShader), post = this.env!.post;
@@ -619,6 +623,8 @@ export class BoardRenderer {
       const sh = this.terrain.shape, ground = (x: number, z: number) => sh.heightAt(THREE.MathUtils.clamp(Math.floor(x), 0, m.width - 1), THREE.MathUtils.clamp(Math.floor(z), 0, m.height - 1));
       if (parts.includes('leaves')) this.ambient.push(createLeaves({ minX: -3, maxX: m.width + 3, minZ: -3, maxZ: m.height + 3 }, Math.round(150 * mult), ground));
       if (parts.includes('fireflies')) this.ambient.push(createFireflies(b, Math.round(70 * mult), ground));
+      const env = this.env!, shafts = env.post?.shafts ?? 0;
+      if (shafts > 0 && env.sun.elevation > 4 && q !== 'low') this.ambient.push(createSunShafts({ minX: 0, maxX: m.width, minZ: 0, maxZ: m.height }, env, shafts, q === 'medium' ? 9 : 14, ground, () => this.camera.position));
     }
     // embers rise from every brazier, one system per area so each appears with its room
     const braziers = new Map<string, THREE.Vector3[]>();
@@ -1585,6 +1591,7 @@ export class BoardRenderer {
       if (this.sky) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }
     }
     this.applyCamera();
+    if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
     this.updatePieces(); // the view centre pans every frame
     if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
     else this.renderer.render(this.scene, this.camera);

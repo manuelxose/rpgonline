@@ -223,7 +223,7 @@ export class EditorComponent {
   readonly deckLevels = ['3', '4', '5', '6', '7', '8', '9'];
   readonly presets = Object.entries(ENVIRONMENT_PRESETS).map(([id, p]) => ({ id, name: p.name }));
   readonly particleKinds: { id: EnvironmentDef['particles'][number]; label: string }[] = [{ id: 'leaves', label: 'Hojas que caen' }, { id: 'fireflies', label: 'Luciérnagas' }, { id: 'mist', label: 'Bruma' }, { id: 'dust', label: 'Polvo' }];
-  readonly postKeys = [{ id: 'bloom', label: 'Resplandor', min: 0, max: 1.5, def: 0.35 }, { id: 'saturation', label: 'Saturación', min: 0.3, max: 1.6, def: 1 }, { id: 'contrast', label: 'Contraste', min: 0.7, max: 1.5, def: 1 }, { id: 'vignette', label: 'Viñeta', min: 0, max: 1, def: 0 }] as const;
+  readonly postKeys = [{ id: 'bloom', label: 'Resplandor', min: 0, max: 1.5, def: 0.35 }, { id: 'saturation', label: 'Saturación', min: 0.3, max: 1.6, def: 1 }, { id: 'contrast', label: 'Contraste', min: 0.7, max: 1.5, def: 1 }, { id: 'vignette', label: 'Viñeta', min: 0, max: 1, def: 0 }, { id: 'dof', label: 'Diorama (desenfoque de profundidad)', min: 0, max: 1, def: 0 }, { id: 'shafts', label: 'Rayos de sol', min: 0, max: 1, def: 0 }] as const;
   readonly levelHeight = 0.5;
   readonly def = signal<MapDef>(load());
   readonly tool = signal<Tool>({ kind: 'char', ch: '#' });

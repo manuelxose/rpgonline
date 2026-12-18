@@ -205,6 +205,6 @@ export const RAVEN_PASS_MAP: MapDef = {
     particles: ['leaves', 'fireflies', 'mist'],
     grading: { exposure: 1.0 },
     heightFog: { color: '#cfc4ab', height: 0, density: 0.22, falloff: 2.2 },
-    post: { bloom: 0.35, saturation: 1.1, contrast: 1.1, vignette: 0.32, lift: [0.02, 0.015, 0.03], gain: [1.03, 1.0, 0.95] },
+    post: { bloom: 0.35, saturation: 1.1, contrast: 1.1, vignette: 0.32, lift: [0.02, 0.015, 0.03], gain: [1.03, 1.0, 0.95], dof: 0.75, shafts: 0.6 },
   },
 };

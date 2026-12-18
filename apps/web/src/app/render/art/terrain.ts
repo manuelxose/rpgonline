@@ -147,7 +147,11 @@ class Builder {
   pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = []; cell: number[] = [];
   quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, uvs: number[], cols: THREE.Color[], cell: number) {
     // a-b-c-d counter-clockwise seen from the front
-    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(d, a)).normalize();
+    // normal from the diagonals: still right when one edge collapses (a cliff face tapering to a point); a quad with no area is
+    // dropped, its zero normal would turn into NaN light that bloom smears over the whole screen
+    const n = new THREE.Vector3().subVectors(c, a).cross(new THREE.Vector3().subVectors(d, b));
+    if (n.lengthSq() < 1e-12) return;
+    n.normalize();
     for (const i of [0, 1, 2, 0, 2, 3]) {
       const p = [a, b, c, d][i]!;
       this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z);

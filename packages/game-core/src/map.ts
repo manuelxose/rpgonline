@@ -61,8 +61,9 @@ export interface EnvironmentDef {
   grading: { exposure: number };
   /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */
   heightFog?: { color: string; height: number; density: number; falloff: number };
-  /** Post-processing; each one can be left out: bloom strength (only with the bloom setting), colour grade and vignette. */
-  post?: { bloom?: number; saturation?: number; contrast?: number; vignette?: number; lift?: [number, number, number]; gain?: [number, number, number] };
+  /** HD-2D post-processing, each one optional (off on low quality): bloom strength, colour grade, vignette, `dof` diorama focus
+   *  0–1 (the view centre stays sharp, the far valley and close foliage blur) and `shafts` sunbeams 0–1. */
+  post?: { bloom?: number; saturation?: number; contrast?: number; vignette?: number; lift?: [number, number, number]; gain?: [number, number, number]; dof?: number; shafts?: number };
 }
 
 /** World units per elevation level: a knee-high step; two levels are one stair flight or a cliff. */

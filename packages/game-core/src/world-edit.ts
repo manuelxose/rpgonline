@@ -91,12 +91,12 @@ export const ENVIRONMENT_PRESETS: Record<string, { name: string; env: Environmen
     sun: { azimuth: 250, elevation: 9, intensity: 2.2, color: '#ff9a5c' }, ambient: { sky: '#6f7fa8', ground: '#3a2c22', intensity: 0.8 },
     sky: { zenith: '#2d3c66', horizon: '#f0a070' }, fog: { color: '#a8908a', density: 0.011 },
     heightFog: { color: '#b49a94', height: 0, density: 0.35, falloff: 1.8 }, particles: ['leaves', 'fireflies', 'mist'],
-    post: { bloom: 0.5, saturation: 1.05, contrast: 1.12, vignette: 0.38, lift: [0.03, 0.01, 0.04], gain: [1.06, 0.98, 0.92] } } },
+    post: { bloom: 0.5, saturation: 1.05, contrast: 1.12, vignette: 0.38, lift: [0.03, 0.01, 0.04], gain: [1.06, 0.98, 0.92], dof: 0.7, shafts: 0.8 } } },
   forest_night: { name: 'Bosque, luna', env: { ...structuredClone(forestDay), timeOfDay: 1,
     sun: { azimuth: 140, elevation: 38, intensity: 1.1, color: '#a8c0ff' }, ambient: { sky: '#3a4a78', ground: '#1a1c24', intensity: 0.75 },
     sky: { zenith: '#0b1230', horizon: '#33456e' }, fog: { color: '#2a3450', density: 0.012 },
     heightFog: { color: '#4a5878', height: 0, density: 0.4, falloff: 1.6 }, particles: ['fireflies', 'mist'], grading: { exposure: 1.15 },
-    post: { bloom: 0.6, saturation: 0.85, contrast: 1.08, vignette: 0.4, lift: [0.01, 0.02, 0.05], gain: [0.95, 1.0, 1.08] } } },
+    post: { bloom: 0.6, saturation: 0.85, contrast: 1.08, vignette: 0.4, lift: [0.01, 0.02, 0.05], gain: [0.95, 1.0, 1.08], dof: 0.6, shafts: 0.25 } } },
 };
 
 /** An empty outdoor map: grass ringed by thicket, flat, forest light; the starting point of a new world in the editor. */
