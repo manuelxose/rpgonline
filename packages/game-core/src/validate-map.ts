@@ -83,7 +83,8 @@ export function validateMapDef(def: MapDef): string[] {
     if (d.boss) { bosses++; if (m.areaAt(e.x, e.y) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
     else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }
-  if (classic ? bosses !== 1 : bosses > 1) out.push(`Hace falta exactamente 1 jefe; hay ${bosses}.`);
+  const heralds = def.mission?.maw?.guard ? 2 : 1; // the Maw keeps a second herald as its guard (MISIONES FIN-B)
+  if (classic ? bosses !== heralds : bosses > heralds) out.push(`Hace falta exactamente ${heralds} jefe${heralds > 1 ? 's' : ''}; hay ${bosses}.`);
   for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
   for (const [k, items] of Object.entries(def.loot)) {
     const [x, y] = k.split(',').map(Number) as [number, number];

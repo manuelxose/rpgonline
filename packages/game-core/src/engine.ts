@@ -103,7 +103,9 @@ export function createGame(opts: NewGameOptions): GameState {
 function populate(s: GameState, map: GameMap): void {
   const party = heroes(s).length;
   const kept = new Map<string, number[]>();
-  map.def.enemies.forEach((e, i) => kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
+  // the Ember's old custodian comes only with the Hollow holding it (MISIONES FIN-A)
+  const absent = map.def.mission?.custodian && !s.relics?.includes('first_ember') ? map.def.mission.custodian : undefined;
+  map.def.enemies.forEach((e, i) => e.defId !== absent && kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
   const large: Unit[] = [];
   for (const [defId, idx] of kept) {
     const { commons, captains } = groupSize(defId, party);
@@ -129,6 +131,7 @@ function populate(s: GameState, map: GameMap): void {
   if (cru) for (const u of Object.values(s.units)) if (u.defId === cru.defId) u.tail = { x: 1, y: 1 }; // 2×2 block
   const hearts = map.def.mission?.hearts;
   if (hearts) for (const u of Object.values(s.units)) if (u.defId === hearts.herald) Object.assign(u, { tail: { x: 1, y: 1 }, rooted: true }); // grown into the tree
+  mawGuard(s, map);
   const esc = map.def.mission?.escort;
   if (esc) {
     const cart = makeUnit(`npc_${esc.defId}`, esc.defId, esc.x, esc.y);
@@ -147,7 +150,10 @@ function populate(s: GameState, map: GameMap): void {
     }
   }
   const ember = map.def.mission?.ember;
-  if (ember) s.objects[EMBER_OBJECT] = { id: EMBER_OBJECT, kind: 'ember', x: ember.x, y: ember.y, state: 'present' };
+  // the heroes kept the First Ember: one of them brings it down to the altar (MISIONES FIN-A)
+  const keeper = map.def.mission?.altar ? heroes(s).find((h) => h.inventory.includes('first_ember') || Object.values(h.equipment).includes('first_ember')) : undefined;
+  if (keeper) keeper.inventory.push(EMBER);
+  else if (ember) s.objects[EMBER_OBJECT] = { id: EMBER_OBJECT, kind: 'ember', x: ember.x, y: ember.y, state: 'present' };
   const guide = map.def.mission?.guide;
   if (guide) s.units[`npc_${guide.defId}`] = makeUnit(`npc_${guide.defId}`, guide.defId, guide.x, guide.y);
   const plan = map.def.mission?.plan;
@@ -401,7 +407,16 @@ function emberAfterMove(ctx: Ctx, u: Unit): void {
   if (!quest || u.dead || u.downed) return;
   const orb = ctx.s.objects[EMBER_OBJECT];
   if (orb && chebyshev(u, orb) <= 1 && (u.side === 'hero' || u.defId === quest.thief)) takeEmber(ctx, u);
-  if (!carriesEmber(u) || ctx.map.char(u.x, u.y) !== 'Z') return;
+  if (!carriesEmber(u)) return;
+  if (ctx.map.def.mission?.altar) {
+    // laid on the altar it stays there; what is left is to hold the altar (MISIONES FIN-A)
+    if (u.side !== 'hero' || ctx.map.terrainAt(u.x, u.y).kind !== 'rune') return;
+    u.inventory.splice(u.inventory.indexOf(EMBER), 1);
+    ctx.s.flags['laid'] = true;
+    pushLog(ctx, 'emberLaid', { unit: U(u) }, 'system');
+    return;
+  }
+  if (ctx.map.char(u.x, u.y) !== 'Z') return;
   u.inventory.splice(u.inventory.indexOf(EMBER), 1);
   if (u.side === 'hero') {
     pushLog(ctx, 'emberEscapes', { unit: U(u) }, 'system');
@@ -955,8 +970,15 @@ function bossLine(ctx: Ctx, boss: Unit, line: 'intro' | 'defensive' | 'enraged' 
 function bossDefeated(ctx: Ctx, boss: Unit): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   // where the goal is something else, a felled herald flees and comes back later (MISIONES I-3)
-  if ((ctx.map.def.mission?.destroy && !ctx.map.def.mission.crucible) || ctx.map.def.mission?.prisoners || ctx.map.def.mission?.roots) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
-  if (ctx.map.def.mission?.ember || ctx.map.def.mission?.fissures) { pushLog(ctx, 'heraldVanishes', { unit: U(boss) }, 'system'); return; }
+  if ((ctx.map.def.mission?.destroy && !ctx.map.def.mission.crucible) || ctx.map.def.mission?.prisoners || ctx.map.def.mission?.roots || ctx.map.def.mission?.descent) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
+  const maw = ctx.map.def.mission?.maw;
+  if (maw && boss.defId !== maw.defId) {
+    // only the Maw's fall ends the campaign; with its guard dead the Maw loses its shield (MISIONES FIN-B)
+    bossLine(ctx, boss, 'defeated', 'bossDefeatedGeneric', 'system');
+    if (boss.defId === maw.guard) for (const u of enemies(ctx.s)) if (u.defId === maw.defId) removeStatus(ctx, u, 'shielded');
+    return;
+  }
+  if (!maw && (ctx.map.def.mission?.ember || ctx.map.def.mission?.fissures)) { pushLog(ctx, 'heraldVanishes', { unit: U(boss) }, 'system'); return; }
   bossLine(ctx, boss, 'defeated', 'bossDefeatedGeneric', 'system');
   setObjective(ctx, ctx.map.def.mission?.crucible ? 'crucible' : 'boss', 1);
   heroesWin(ctx);
@@ -994,6 +1016,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   s.telegraphs = [];
   const tomes = Number(s.flags['tomes']) || 0; // each one gives away a false mirror of the next section (MISIONES II-2a)
   const carried = !!s.flags['palanquinOut']; // Seradyn arrives on her Palanquin, shielded (MISIONES II-2b)
+  const rescued = Number(s.flags['rescued']) || 0; // each neighbour saved brings a water skin (MISIONES FIN-B)
   s.flags = {};
   s.objective = { id: map.def.objectives[0].id, progress: 0, total: map.def.objectives[0].total };
   if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit }; else delete s.clock;
@@ -1008,6 +1031,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   // carried items go round the party one each
   const party = heroes(s);
   (carry?.items ?? []).forEach((it, i) => party[i % party.length]!.inventory.push(it));
+  if (carry?.perRescued) for (let i = 0; i < rescued; i++) party[i % party.length]!.inventory.push(carry.perRescued);
   populate(s, map);
   const mirrors = map.def.mission?.mirrors;
   if (mirrors && tomes) {
@@ -1018,6 +1042,10 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   if (roots && rootDef) for (const b of enemies(s).filter((u) => isBoss(u))) {
     b.maxHp += roots * rootDef.hpBonus; b.hp += roots * rootDef.hpBonus;
     pushLog(ctx, 'rootsFeed', { n: roots * rootDef.hpBonus }, 'danger');
+  }
+  if (carry?.halfHerald) for (const b of enemies(s).filter((u) => isBoss(u))) {
+    b.hp = Math.ceil(b.maxHp / 2);
+    pushLog(ctx, 'heraldHalved', { unit: U(b) }, 'system');
   }
   if (carried) for (const b of enemies(s).filter((u) => isBoss(u))) {
     addStatus(ctx, b, 'shielded', 99, 4);
@@ -1313,12 +1341,14 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
 /** The Casting Channel (MISIONES II-1b): with every standing hero on an exit, the section is won. */
 function allOut(ctx: Ctx, u: Unit): void {
   const m = ctx.map.def.mission;
-  if (u.side !== 'hero' || !(m?.flow || m?.summit || m?.roots)) return;
+  if (u.side !== 'hero' || !(m?.flow || m?.summit || m?.roots || m?.descent)) return;
   const standing = heroes(ctx.s).filter((h) => !h.downed);
-  // over the root bridge (MISIONES II-3b) the far side counts: its two exits could never hold the whole party
-  const across = m.roots ? (h: Unit) => h.x > bridgeEnd(ctx.map) : (h: Unit) => ctx.map.char(h.x, h.y) === 'Z';
+  // over the root bridge (MISIONES II-3b) and down the last grate (FIN-A) the far side counts: two exits could never hold the whole party
+  const across = m.roots ? (h: Unit) => h.x > bridgeEnd(ctx.map)
+    : m.descent ? (h: Unit) => ctx.map.areaAt(h.x, h.y) === m.descent
+      : (h: Unit) => ctx.map.char(h.x, h.y) === 'Z';
   if (!standing.length || !standing.every(across)) return;
-  pushLog(ctx, m.roots ? 'gullyCrossed' : m.summit ? 'summitReached' : 'allOut', {}, 'system');
+  pushLog(ctx, m.roots ? 'gullyCrossed' : m.descent ? 'descentDone' : m.summit ? 'summitReached' : 'allOut', {}, 'system');
   heroesWin(ctx);
 }
 
@@ -1773,6 +1803,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
     case 'seal': {
       if (o.state === 'active') fail('sealActive');
       spendAp(hero);
+      if (ctx.map.def.mission?.descent && !attributeTest(ctx, hero, 'will')) { pushLog(ctx, 'sealResists', { hero: U(hero) }, 'info'); return; } // MISIONES FIN-A
       o.state = 'active';
       ctx.events.push({ type: 'object', objectId: o.id, state: 'active', byId: hero.id });
       const active = Object.values(s.objects).filter((x) => x.kind === 'seal' && x.state === 'active').length;
@@ -1788,7 +1819,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
           pushLog(ctx, 'gateRises', {}, 'system');
           for (const a of ctx.map.areasAround(g.x, g.y)) revealArea(ctx, a);
         }
-        setObjective(ctx, 'boss', 0);
+        if (ctx.map.def.objectives.some((x) => x.id === 'boss')) setObjective(ctx, 'boss', 0);
       }
       return;
     }
@@ -2009,6 +2040,63 @@ function activationOrder(s: GameState): Unit[] {
   return [...groups.values()].sort((a, b) => near(a) - near(b)).flat();
 }
 
+// THE FINALES (MISIONES FIN-A, FIN-B): the Maw of the Hollow, the Ember's altar and burning Brasal
+/** The Maw is Shielded 3 while its guard lives, renewed at the start of every round. */
+function mawGuard(s: GameState, map: GameMap): void {
+  const maw = map.def.mission?.maw;
+  if (!maw?.guard || !enemies(s).some((u) => u.defId === maw.guard && !u.dead)) return;
+  for (const u of enemies(s)) if (u.defId === maw.defId && !u.dead) {
+    u.statuses = u.statuses.filter((st) => st.id !== 'shielded');
+    u.statuses.push({ id: 'shielded', rounds: 1, value: 3 });
+  }
+}
+
+/** Start of the Maw's activation: *Vaciar* tires every hero within 3, and the standing throne heals it 2. */
+function mawStep(ctx: Ctx, e: Unit): void {
+  const { s, map } = ctx;
+  const maw = map.def.mission?.maw;
+  if (!maw || e.defId !== maw.defId) return;
+  for (const h of heroes(s)) if (!h.downed && chebyshev(e, h) <= 3) h.fatigue = Math.min(staminaOf(h), h.fatigue + 1);
+  pushLog(ctx, 'mawEmpties', {}, 'danger');
+  if (!maw.throne || !enemies(s).some((u) => u.defId === maw.throne && !u.dead) || e.hp >= e.maxHp) return;
+  const healed = Math.min(2, e.maxHp - e.hp);
+  e.hp += healed;
+  ctx.events.push({ type: 'heal', sourceId: e.id, targetId: e.id, amount: healed, hpAfter: e.hp });
+  pushLog(ctx, 'throneHeals', { unit: U(e), n: healed }, 'danger');
+}
+
+/** End of the Hollow turn: with the Ember laid, a hero on the altar at the end of `rounds` rounds in a row seals it. */
+function altarStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const altar = map.def.mission?.altar;
+  if (!altar || !s.flags['laid'] || s.phase !== 'enemies') return;
+  const held = heroes(s).some((h) => !h.downed && map.terrainAt(h.x, h.y).kind === 'rune');
+  const n = held ? (Number(s.flags['held']) || 0) + 1 : 0;
+  s.flags['held'] = n;
+  if (!held) { pushLog(ctx, 'altarEmpty', {}, 'danger'); return; }
+  pushLog(ctx, 'altarHeld', { n, total: altar.rounds }, 'system');
+  if (n < altar.rounds) return;
+  setObjective(ctx, 'boss', 1);
+  heroesWin(ctx);
+}
+
+/** End of the Hollow turn: the houses burn, one free floor cell beside the lava catches fire. */
+function fireStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  if (!map.def.mission?.fire || s.phase !== 'enemies') return;
+  const lava = (x: number, y: number) => kindAt(s, map, x, y) === 'lava';
+  const cells: { x: number; y: number }[] = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    if (map.char(x, y) !== '.' || lava(x, y) || unitAt(s, x, y) || objectAt(s, x, y)) continue;
+    if (ORTHOGONAL.some((d) => lava(x + d.x, y + d.y))) cells.push({ x, y });
+  }
+  if (!cells.length) return;
+  const c = cells[randomInt(s, cells.length)]!;
+  (s.lava ??= {})[`${c.x},${c.y}`] = 0;
+  pushLog(ctx, 'fireSpreads', {}, 'danger');
+  ctx.events.push({ type: 'lava' });
+}
+
 /** The Hollow's turn (§3): clock, announced hazards, then every awake monster; the round ends after it. */
 export function runHollowTurn(ctx: Ctx): void {
   const { s, map } = ctx;
@@ -2067,6 +2155,7 @@ export function runHollowTurn(ctx: Ctx): void {
     if (hasStatus(e, 'stunned')) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
     else {
       omenAtActivation(ctx, e);
+      mawStep(ctx, e);
       if (s.trails && unitDef(e).trail) s.trails = s.trails.filter((t) => t.by !== e.id);
       if (map.def.mission?.crucible?.pourer === e.defId) pour(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
@@ -2089,6 +2178,8 @@ export function runHollowTurn(ctx: Ctx): void {
   refluxStep(ctx);
   palanquinStep(ctx);
   rootStep(ctx);
+  fireStep(ctx);
+  altarStep(ctx);
   if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
   checkAllDown(ctx);
@@ -2115,6 +2206,7 @@ export function runHollowTurn(ctx: Ctx): void {
   blastStep(ctx);
   if (s.phase !== 'enemies') return;
   s.round++;
+  mawGuard(s, map);
   // poured lava that has run its course cools (MISIONES II-1b)
   if (s.lava) for (const [k, until] of Object.entries(s.lava)) if (until && until < s.round) delete s.lava[k];
   s.phase = 'heroes';

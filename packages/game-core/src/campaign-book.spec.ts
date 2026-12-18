@@ -181,11 +181,13 @@ describe('campaign book: missions', () => {
     expect(() => bookStep(book, run, { type: 'start', seed: 2 }, p.rev)).toThrow(/pasado/);
   });
 
-  it('a dungeon that does not exist yet cannot be entered', () => {
-    // through both acts to the finale, which still has no dungeon
+  it('the finale opens its own dungeon', () => {
+    // through both acts to the heroes' finale (the Hollow kept the Ember: its custodian Ilvar comes down too)
     const acts = ([['crypt', 'heroes'], ['i1', 'heroes'], ['i2', 'hollow'], ['i3', 'hollow'], ['intB', 'heroes'], ['ii1a', 'heroes'], ['ii2b', 'heroes'], ['ii3b', 'hollow']] as const).reduce((q, [to, by]) => play(q, to, by, book), opened());
     const p = read(book, bookStep(book, acts, { type: 'go', to: 'finA' }), (x) => x.phase === 'mission');
-    expect(() => bookStep(book, p, { type: 'start', seed: 1 })).toThrow(/aún no existe/);
+    const g = bookGame(book, bookStep(book, p, { type: 'start', seed: 1 }), owners);
+    expect(g.mapId).toBe('last_descent');
+    expect(Object.values(g.units).some((u) => u.defId === 'ilvar')).toBe(acts.hollow?.relics?.includes('first_ember') ?? false);
   });
 
   it('each hero picks a class before setting out, and keeps it once the campaign is under way', () => {
