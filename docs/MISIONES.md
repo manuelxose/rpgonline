@@ -596,6 +596,37 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 ####################
 ```
 
+**Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`casting_channel` y `foundry_crucible` en `content/foundry.ts`). Se hizo así:
+
+- **La lava del tramo 1:**
+  - Al final de cada turno del Hueco, el frente avanza una columna desde el oeste por las filas 3 a 6 (las de la colada y las dos de al lado) y convierte en lava el suelo que encuentra.
+  - Cada compuerta guarda unas filas: la palanca norte del oeste, la fila 3; la sur, la fila 6; la del este, las filas 4 y 5. Una compuerta cerrada para el frente en su columna, solo en sus filas.
+  - Accionarla cuesta 1 acción y una prueba de Fuerza; si falla, puede repetirse.
+- **Salida:** «todos los héroes en `Z`» necesita una casilla por héroe, así que la salida son las cuatro últimas casillas del pasillo este, no una.
+- **Mapa del tramo 1:**
+  - Las puertas junto a la lava no tenían muro a ese lado; aquí son pasos abiertos.
+  - Se cerró con muro la casilla (19,1).
+  - El grupo libre es un Bruto de Cripta, y las fichas de búsqueda son cofres que están siempre.
+- **Arrastre:** cada compuerta sin cerrar deja una casilla de lava permanente pegada al Crisol en el tramo 2.
+- **El Crisol:**
+  - Es una figura fija de 2×2: no se mueve, no ataca y no le afectan empujones ni tirones.
+  - La ficha no le da defensa; aquí tira dos dados de obsidiana, porque con uno caía en dos rondas.
+  - Brannoc lo cuida: mientras el Crisol sigue en pie, solo se mueve a casillas pegadas a él que no sean lava, y si se aleja vuelve.
+  - Al verter, cada línea recta desde el Crisol hasta el muro pasa a ser lava hasta el final de la ronda siguiente. Se exceptúa la línea en la que está el propio Brannoc. El héroe que queda en la colada se quema como si pisara la lava.
+  - Las dos `r` del norte traen Escoria Viva, una por turno del Hueco, hasta completar su grupo.
+- **Monstruos nuevos:**
+  - La Escoria Viva es grande y deja un rastro: las casillas que abandona queman al héroe que entra en ellas hasta que vuelve a activarse.
+  - El Carcelero de Cadenas atrae al blanco dos casillas hacia él, pero solo con un ✦ de sobra.
+- **Corrección compartida:** el Presagio que repone un grupo corto ya no cuenta las figuras sin grupo (el Crisol o la raíz del Bosque). Antes sacaba Crisoles nuevos en los puntos de refuerzo.
+- **Figuras suplentes:**
+  - Escoria Viva con el modelo del Bruto de Cripta.
+  - Carcelero con el del Guardia Hueco.
+  - El Crisol es un brasero grande.
+  - La lava nueva o vertida se pinta como costra oscura con grietas encendidas.
+- **Simulación con bots** (16 partidas, fuerza del Acto II, como las juega el libro): los héroes ganan 12.
+  - El tramo 1 suele ganarlo el Hueco, porque los héroes no llegan a cerrar las tres compuertas a tiempo.
+  - El tramo 2 suele ganarlo el grupo, rompiendo el Crisol o derribando a Brannoc.
+
 ### II-2a — El Scriptorium Sumergido (Acto II, si los héroes ganaron I-2)
 
 **Tramo 1: Los Archivos.** Plantillas P7, P8 y P3.

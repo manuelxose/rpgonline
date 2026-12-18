@@ -9,7 +9,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
-  CRYPT_MAP, getMap, HERO_IDS, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
@@ -65,6 +65,8 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   // La Bóveda del Relicario: cold limestone under the Ember's orange heart (stand-in until its own art)
   brasal_breach: { void: 0x0a0807, sky: 0xb4b0a8, ground: 0x3a2618, hemi: 1.15, moon: 0xb8c0d8, moonI: 1.45, warm: 0xff7a34, warmI: 1.05, amb: .5, floor: 0x857a6e, mist: 0xc8b8a6 },
   relic_vault: { void: 0x0a0807, sky: 0xb8bccb, ground: 0x3e2c20, hemi: 1.2, moon: 0xaebfe0, moonI: 1.5, warm: 0xff8f3f, warmI: 1.0, amb: .5, floor: 0x8a8279, mist: 0xcfc3b4 },
+  casting_channel: { void: 0x0b0706, sky: 0xb0a090, ground: 0x4a2412, hemi: 1.1, moon: 0xa8b4cc, moonI: 1.3, warm: 0xff6a24, warmI: 1.25, amb: .5, floor: 0x7e7064, mist: 0xc8a88a },
+  foundry_crucible: { void: 0x0b0706, sky: 0xb0a090, ground: 0x4a2412, hemi: 1.1, moon: 0xa8b4cc, moonI: 1.3, warm: 0xff6a24, warmI: 1.3, amb: .5, floor: 0x7e7064, mist: 0xc8a88a },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
@@ -72,10 +74,11 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard' };
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
+  crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
 };
 
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
@@ -87,6 +90,32 @@ const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transp
 const WALL_H = 1.25;
 const CUT_H = 0.32;
 const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : 0);
+
+/** Lava tile: dark cooled crust broken by glowing cracks; used as colour and glow map so only the cracks shine. */
+function makeLavaTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const base = g.createRadialGradient(64, 64, 10, 64, 64, 90);
+  base.addColorStop(0, '#5a1a06'); base.addColorStop(1, '#2a0c04');
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.lineCap = 'round';
+  for (const [w, col] of [[7, 'rgba(255,90,20,.55)'], [3, '#ffb040'], [1.2, '#fff0a0']] as const) {
+    seed = 7;
+    g.strokeStyle = col; g.lineWidth = w;
+    for (let k = 0; k < 9; k++) {
+      let x = rnd() * 128, y = rnd() * 128;
+      g.beginPath(); g.moveTo(x, y);
+      for (let j = 0; j < 5; j++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.5) * 50; g.lineTo(x, y); }
+      g.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function makeTileTexture(): THREE.Texture {
   const c = document.createElement('canvas');
@@ -149,6 +178,8 @@ export class BoardRenderer {
   private trapMeshes = new Map<string, THREE.Object3D>();
   private ambient: { update(dt: number, t: number): void; dispose(): void; object: THREE.Object3D; area?: string }[] = [];
   private telegraphMeshes = new Map<string, THREE.InstancedMesh>();
+  /** Glowing tiles over every lava cell, the map's own and what spread or was poured (MISIONES II-1b). */
+  private lavaMesh?: THREE.InstancedMesh;
   private state: GameState | null = null;
 
   // overlays
@@ -549,6 +580,7 @@ export class BoardRenderer {
     this.syncObjects(s, instant || first);
     this.syncUnits(s);
     this.syncTelegraphs(s.telegraphs);
+    this.syncLava(s);
     if (first) this.focusParty(true);
   }
 
@@ -860,6 +892,24 @@ export class BoardRenderer {
     if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
     const h = v.mini.height;
     v.aura.scale.set(0.9, h * 1.1, 0.9);
+  }
+
+  private syncLava(s: GameState) {
+    const m = this.map, cells: Cell[] = [];
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'lava') cells.push({ x, y });
+    if (!cells.length && !this.lavaMesh) return;
+    if (!this.lavaMesh) {
+      const tex = makeLavaTexture();
+      const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.7 });
+      this.lavaMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, m.width * m.height);
+      this.lavaMesh.frustumCulled = false;
+      this.lavaMesh.renderOrder = 2;
+      this.scene.add(this.lavaMesh);
+    }
+    const mtx = new THREE.Matrix4();
+    cells.forEach((c, i) => this.lavaMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, 0.015, c.y + 0.5)));
+    this.lavaMesh.count = cells.length;
+    this.lavaMesh.instanceMatrix.needsUpdate = true;
   }
 
   private syncTelegraphs(ts: Telegraph[]) {
@@ -1385,6 +1435,7 @@ export class BoardRenderer {
     this.updateLightPool(dt);
     for (const a of this.ambient) a.update(dt, t);
     for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(t * 6);
+    if (this.lavaMesh) (this.lavaMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.0 + 0.25 * Math.sin(t * 1.7);
     (this.hoverMesh.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);
     updateWater(t);
     const seals = this.state ? Object.values(this.state.objects).filter((o) => o.kind === 'seal' && o.state === 'active').length : 0;

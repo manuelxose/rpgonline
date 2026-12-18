@@ -1,6 +1,6 @@
 import type { Cell, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
-import { chebyshev, isWalkable } from './map';
+import { chebyshev, isWalkable, kindAt } from './map';
 import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
@@ -33,7 +33,17 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const budget = frozen ? 0 : movementOf(e, s);
   const reach = computeReach(s, map, e, budget);
   // a large monster may only end where its body fits (§15)
-  const cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c))];
+  let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c))];
+  // the Crucible's herald (MISIONES II-1b) tends it: it fights only from beside it, and goes back to it otherwise
+  const cru = map.def.mission?.crucible;
+  const pot = cru?.pourer === e.defId ? enemies(s).find((x) => x.defId === cru.defId && !x.dead) : undefined;
+  if (pot && !frozen) {
+    const near = cells.filter((c) => chebyshev(c, pot) <= 1 && kindAt(s, map, c.x, c.y) !== 'lava');
+    if (!near.length) {
+      const path = findPathAStar(s, map, e, pot, true);
+      if (path) { trace(ctx, `${name(e)} vuelve junto al Crisol.`); walkBudget(ctx, e, path, budget * 2); return; }
+    } else cells = near;
+  }
   // the Ember (MISIONES INT-A): the thief goes for it or runs with it; everyone hunts its carrier
   const quest = map.def.mission?.ember;
   const carrier = quest ? targets.find(carriesEmber) : undefined;
@@ -102,7 +112,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   }
 
   function danger(c: Cell): number {
-    const k = map.terrainAt(c.x, c.y).kind;
+    const k = kindAt(s, map, c.x, c.y);
     return k === 'pit' || k === 'lava' ? 20 : 0;
   }
 

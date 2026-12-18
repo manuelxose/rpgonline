@@ -175,6 +175,10 @@ export interface GameState {
   flags: Record<string, boolean | number>;
   /** Monsters that broke out through the city gate (INT-B). */
   escaped?: number;
+  /** Lava that came after the map was drawn (MISIONES II-1b), by "x,y": the last round it lasts, or 0 for good. */
+  lava?: Record<string, number>;
+  /** Burning cells a Living Slag leaves behind until its next activation (MISIONES §5.1). */
+  trails?: { x: number; y: number; by: string }[];
   telegraphs: Telegraph[];
   stats: Record<string, HeroStats>;
   enemiesKilled: number;
@@ -263,6 +267,8 @@ export type GameEvent =
   | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' }
   | { type: 'objective'; id: string; progress: number; total: number }
   | { type: 'section'; mapId: string }
+  /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */
+  | { type: 'lava' }
   | { type: 'clock'; progress: number; limit: number }
   | { type: 'omen'; omenId: string; targetId?: string }
   | { type: 'itemUsed'; heroId: string; itemId: string; targetId: string }

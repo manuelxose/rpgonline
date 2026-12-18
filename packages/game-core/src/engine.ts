@@ -5,7 +5,7 @@ import type {
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, UNIT_DEFS, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
-import { GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, objectAt } from './map';
+import { GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, objectAt } from './map';
 import { computeReach, hasLineOfSight, pathFromReach } from './pathfinding';
 import { TEST_DICE, countSymbols, rollDice } from './dice';
 import type { Attribute } from './content/units';
@@ -123,6 +123,8 @@ function populate(s: GameState, map: GameMap): void {
     });
   }
   for (const u of large) u.tail = tailFor(s, map, u, u) ?? undefined;
+  const cru = map.def.mission?.crucible;
+  if (cru) for (const u of Object.values(s.units)) if (u.defId === cru.defId) u.tail = { x: 1, y: 1 }; // 2×2 block
   const esc = map.def.mission?.escort;
   if (esc) {
     const cart = makeUnit(`npc_${esc.defId}`, esc.defId, esc.x, esc.y);
@@ -353,9 +355,9 @@ export function tailFor(s: GameState, map: GameMap, u: Unit, at: Cell): Cell | n
 
 /** Large monsters suffer a pit or lava only when every cell they cover is one (§15). */
 function terrainKindOf(ctx: Ctx, u: Unit, at: Cell): string {
-  const kind = ctx.map.terrainAt(at.x, at.y).kind;
+  const kind = kindAt(ctx.s, ctx.map, at.x, at.y);
   if (!u.tail || (kind !== 'pit' && kind !== 'lava')) return kind;
-  return cellsOf(u).every((c) => ctx.map.terrainAt(c.x, c.y).kind === kind) ? kind : 'floor';
+  return cellsOf(u).every((c) => kindAt(ctx.s, ctx.map, c.x, c.y) === kind) ? kind : 'floor';
 }
 
 function face(u: Unit, to: Cell): void {
@@ -428,7 +430,7 @@ function endTurnOnLava(ctx: Ctx, u: Unit): void {
   pushLog(ctx, 'lavaDeath', { unit: U(u) }, 'danger');
   if (u.side === 'hero') {
     dealDamage(ctx, u, u.hp, 'lava', true);
-    const spot = nearestFree(ctx, u, (c) => ctx.map.terrainAt(c.x, c.y).kind !== 'lava');
+    const spot = nearestFree(ctx, u, (c) => kindAt(ctx.s, ctx.map, c.x, c.y) !== 'lava');
     if (spot) { ctx.events.push({ type: 'moved', unitId: u.id, path: [{ x: u.x, y: u.y }, spot], mode: 'teleport' }); u.x = spot.x; u.y = spot.y; }
   } else dealDamage(ctx, u, u.hp, 'lava', true);
 }
@@ -641,12 +643,15 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
     if (ally) heal(ctx, attacker, ally, fx.heal + healBonusOf(attacker));
   }
   if (a.special === 'knockback' && taken > 0 && !target.dead && !target.downed) knockback(ctx, attacker, target);
+  // ✦ Atraer: a second ember left over after the status drags the target in
+  if (a.special === 'pull' && fx.left > 0 && taken > 0 && !target.dead && !target.downed) pull(ctx, attacker, target, 2);
   if (isBoss(target) && target.dead) bossDefeated(ctx, target);
   if (!opts.rolled) recoverByEmber(ctx, attacker, a, atk, opts.center ?? target, opts.ignoreRange);
   return taken;
 }
 
 function knockback(ctx: Ctx, from: Unit, target: Unit): void {
+  if (!unitDef(target).movement) return; // fixed figures (a root, the Crucible) do not budge
   const dx = Math.sign(target.x - from.x), dy = Math.sign(target.y - from.y);
   const nx = target.x + dx, ny = target.y + dy;
   // every cell the figure covers slides one square (§15)
@@ -689,10 +694,10 @@ function bossLine(ctx: Ctx, boss: Unit, line: 'intro' | 'defensive' | 'enraged' 
 function bossDefeated(ctx: Ctx, boss: Unit): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   // where the goal is something else, a felled herald flees and comes back later (MISIONES I-3)
-  if (ctx.map.def.mission?.destroy) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
+  if (ctx.map.def.mission?.destroy && !ctx.map.def.mission.crucible) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
   if (ctx.map.def.mission?.ember || ctx.map.def.mission?.fissures) { pushLog(ctx, 'heraldVanishes', { unit: U(boss) }, 'system'); return; }
   bossLine(ctx, boss, 'defeated', 'bossDefeatedGeneric', 'system');
-  setObjective(ctx, 'boss', 1);
+  setObjective(ctx, ctx.map.def.mission?.crucible ? 'crucible' : 'boss', 1);
   heroesWin(ctx);
 }
 
@@ -712,6 +717,11 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   const carry = next.carry?.[by];
   pushLog(ctx, by === 'heroes' ? 'sectionWon' : 'sectionLost', {}, by === 'heroes' ? 'system' : 'danger');
   const map = getMap(next.mapId);
+  // each floodgate left open brings one lava cell round the next section's Crucible (MISIONES II-1b)
+  const flow = ctx.map.def.mission?.flow;
+  const spilled = flow ? Object.keys(flow.gates).filter((id) => s.objects[id]?.state !== 'pulled').length : 0;
+  delete s.lava;
+  delete s.trails;
   s.firstMapId ??= s.mapId;
   s.mapId = map.def.id;
   ctx.map = map;
@@ -734,6 +744,13 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   const party = heroes(s);
   (carry?.items ?? []).forEach((it, i) => party[i % party.length]!.inventory.push(it));
   populate(s, map);
+  const cru = map.def.mission?.crucible;
+  if (cru && spilled) {
+    const ring = [[-1, 0], [2, 0], [-1, 1], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]].map(([dx, dy]) => ({ x: cru.x + dx!, y: cru.y + dy! }));
+    const free = ring.filter((c) => map.char(c.x, c.y) === '.' && !unitAt(s, c.x, c.y)).slice(0, spilled);
+    for (const c of free) (s.lava ??= {})[`${c.x},${c.y}`] = 0;
+    pushLog(ctx, 'crucibleSpilled', { n: free.length }, 'danger');
+  }
   s.activeHeroId = null;
   s.phase = 'heroes';
   ctx.events.push({ type: 'section', mapId: map.def.id });
@@ -955,8 +972,82 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   }
   enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
+  if (unitDef(u).trail) {
+    const body = cellsOf(u);
+    for (const c of final.slice(0, -1)) if (!body.some((b) => b.x === c.x && b.y === c.y)) (s.trails ??= []).push({ x: c.x, y: c.y, by: u.id });
+  }
   emberAfterMove(ctx, u);
   breakOut(ctx, u);
+  allOut(ctx, u);
+}
+
+/** The Casting Channel (MISIONES II-1b): with every standing hero on an exit, the section is won. */
+function allOut(ctx: Ctx, u: Unit): void {
+  if (u.side !== 'hero' || !ctx.map.def.mission?.flow) return;
+  const standing = heroes(ctx.s).filter((h) => !h.downed);
+  if (!standing.length || !standing.every((h) => ctx.map.char(h.x, h.y) === 'Z')) return;
+  pushLog(ctx, 'allOut', {}, 'system');
+  heroesWin(ctx);
+}
+
+/** End of the Hollow turn (MISIONES II-1b): the lava front moves one column east on its rows, unless a floodgate holds it. */
+function flowStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const flow = map.def.mission?.flow;
+  if (!flow) return;
+  const front = (Number(s.flags['lavaFront']) || 0) + 1;
+  s.flags['lavaFront'] = front;
+  let spread = false;
+  for (const row of flow.rows) {
+    const held = Object.entries(flow.gates).some(([id, rows]) => rows.includes(row) && s.objects[id]?.state === 'pulled' && s.objects[id]!.x <= front);
+    if (held || !map.inBounds(front, row) || map.char(front, row) !== '.' || kindAt(s, map, front, row) === 'lava') continue;
+    (s.lava ??= {})[`${front},${row}`] = 0;
+    spread = true;
+  }
+  if (spread) { pushLog(ctx, 'lavaAdvances', {}, 'danger'); ctx.events.push({ type: 'lava' }); }
+}
+
+/** The Crucible pours (MISIONES II-1b): straight lines from its sides to the wall turn to lava until the end of next round. */
+function pour(ctx: Ctx, pourer: Unit): void {
+  const { s, map } = ctx;
+  const cru = map.def.mission?.crucible;
+  const pot = cru && enemies(s).find((e) => e.defId === cru.defId && !e.dead);
+  if (!pot || chebyshev(pourer, pot) > 1) return;
+  const body = cellsOf(pot), mine = cellsOf(pourer);
+  const xs = [...new Set(body.map((c) => c.x))], ys = [...new Set(body.map((c) => c.y))];
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const lines: Cell[][] = [];
+  const run = (x: number, y: number, dx: number, dy: number) => {
+    const line: Cell[] = [];
+    for (let cx = x, cy = y; map.inBounds(cx, cy) && map.terrainAt(cx, cy).walk; cx += dx, cy += dy) line.push({ x: cx, y: cy });
+    lines.push(line);
+  };
+  for (const x of xs) { run(x, minY - 1, 0, -1); run(x, maxY + 1, 0, 1); }
+  for (const y of ys) { run(minX - 1, y, -1, 0); run(maxX + 1, y, 1, 0); }
+  // the herald never pours onto the line it stands in
+  const cells = lines.filter((l) => !l.some((c) => mine.some((m) => m.x === c.x && m.y === c.y))).flat();
+  if (!cells.length) return;
+  for (const c of cells) if (map.terrainAt(c.x, c.y).kind !== 'lava') (s.lava ??= {})[`${c.x},${c.y}`] = s.round + 1;
+  pushLog(ctx, 'cruciblePours', { unit: U(pourer) }, 'danger');
+  ctx.events.push({ type: 'lava' });
+  // whoever stands in the stream is caught as if stepping on lava
+  for (const h of heroes(s)) if (!h.downed && cells.some((c) => c.x === h.x && c.y === h.y)) enterTerrain(ctx, h, [{ x: h.x, y: h.y }]);
+}
+
+/** Chain Jailer (MISIONES §5.1): drags the target up to `n` cells towards it. */
+function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
+  if (!unitDef(target).movement) return;
+  const path = [{ x: target.x, y: target.y }];
+  for (let i = 0; i < n && chebyshev(from, target) > 1; i++) {
+    const nx = target.x + Math.sign(from.x - target.x), ny = target.y + Math.sign(from.y - target.y);
+    if (!isWalkable(ctx.s, ctx.map, nx, ny) || unitAt(ctx.s, nx, ny)) break;
+    target.x = nx; target.y = ny;
+    path.push({ x: nx, y: ny });
+  }
+  if (path.length < 2) return;
+  ctx.events.push({ type: 'moved', unitId: target.id, path, mode: 'knockback' });
+  pushLog(ctx, 'pulledIn', { unit: U(target), by: U(from) }, 'combat');
+  enterTerrain(ctx, target, path.slice(1));
 }
 
 /** A monster (not the herald) on an exit leaves the board through the city gate (MISIONES INT-B). */
@@ -999,6 +1090,10 @@ function enterTerrain(ctx: Ctx, u: Unit, cells: Cell[]): void {
   for (const c of cells) {
     if (u.dead || u.downed) return;
     const kind = terrainKindOf(ctx, u, c);
+    if (u.side === 'hero' && ctx.s.trails?.some((t) => t.x === c.x && t.y === c.y)) {
+      pushLog(ctx, 'slagTrailBurns', { unit: U(u) }, 'danger');
+      addStatus(ctx, u, 'burning', 2);
+    }
     if (kind === 'water') removeStatus(ctx, u, 'burning');
     else if (kind === 'lava' || kind === 'pit') {
       pushLog(ctx, kind === 'lava' ? 'lavaBurn' : 'pitFall', { unit: U(u) }, 'danger');
@@ -1223,6 +1318,20 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       takeEmber(ctx, hero);
       return;
     case 'lever': {
+      const flow = ctx.map.def.mission?.flow;
+      if (flow?.gates[o.id]) {
+        // a floodgate (MISIONES II-1b) needs a Strength test to shut
+        if (o.state === 'pulled') fail('leverDown');
+        spendAp(hero);
+        if (!attributeTest(ctx, hero, 'strength')) { pushLog(ctx, 'floodgateStuck', { hero: U(hero) }, 'info'); return; }
+        o.state = 'pulled';
+        ctx.events.push({ type: 'object', objectId: o.id, state: 'pulled', byId: hero.id });
+        const shut = Object.keys(flow.gates).filter((id) => s.objects[id]?.state === 'pulled').length;
+        pushLog(ctx, 'floodgateShut', { hero: U(hero), n: shut, total: Object.keys(flow.gates).length }, 'system');
+        setObjective(ctx, 'floodgates', shut);
+        if (shut === Object.keys(flow.gates).length) heroesWin(ctx);
+        return;
+      }
       const gates = ctx.map.def.mission?.levers?.[o.id];
       if (gates) {
         spendAp(hero);
@@ -1536,6 +1645,8 @@ export function runHollowTurn(ctx: Ctx): void {
     if (hasStatus(e, 'stunned')) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
     else {
       omenAtActivation(ctx, e);
+      if (s.trails && unitDef(e).trail) s.trails = s.trails.filter((t) => t.by !== e.id);
+      if (map.def.mission?.crucible?.pourer === e.defId) pour(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
       for (let i = 0; i < actions && s.phase === 'enemies'; i++) runEnemyTurn(ctx, e);
       if (s.phase !== 'enemies') return;
@@ -1551,6 +1662,7 @@ export function runHollowTurn(ctx: Ctx): void {
   }
 
   overgrow(ctx);
+  flowStep(ctx);
   tickClock(ctx, 'end');
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;
@@ -1574,6 +1686,8 @@ export function runHollowTurn(ctx: Ctx): void {
   }
   if (escortStep(ctx)) return;
   s.round++;
+  // poured lava that has run its course cools (MISIONES II-1b)
+  if (s.lava) for (const [k, until] of Object.entries(s.lava)) if (until && until < s.round) delete s.lava[k];
   s.phase = 'heroes';
   ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round });
   pushLog(ctx, 'roundHeader', { n: s.round }, 'system');

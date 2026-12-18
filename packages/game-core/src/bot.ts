@@ -150,7 +150,7 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 /** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
 function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const map = getMap(s.mapId);
-  if (!map.def.mission?.ember && !map.def.mission?.fissures) return null;
+  if (!map.def.mission?.ember && !map.def.mission?.fissures && !map.def.mission?.flow) return null;
   const hid = hero.id;
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
@@ -166,6 +166,19 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     : along(findPathAStar(s, map, hero, o, true));
   const exitPath = (u: Unit) => pathToExit(s, map, u);
   const standing = heroes(s).filter((h) => !h.downed);
+  const flow = map.def.mission?.flow;
+  if (flow) {
+    // the hero nearest an open floodgate goes to shut it; the rest make for the exit
+    const gates = Object.values(s.objects).filter((o) => flow.gates[o.id] && o.state !== 'pulled');
+    const free = [...standing];
+    for (const g of gates) {
+      const closer = free.sort((a, b) => chebyshev(a, g) - chebyshev(b, g))[0];
+      if (!closer) break;
+      if (closer === hero) return use(g);
+      free.splice(free.indexOf(closer), 1);
+    }
+    return map.char(hero.x, hero.y) === 'Z' ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
+  }
   if (map.def.mission?.fissures) {
     // the party goes together to the open fissure nearest to it; whoever is beside it tries to close it, the rest fight
     const rifts = Object.values(s.objects).filter((o) => o.kind === 'fissure' && o.state === 'active');

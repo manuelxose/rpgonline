@@ -26,6 +26,8 @@ export interface UnitDef {
   flying?: boolean;
   /** Walks through closed doors and gates (Ilvar, MISIONES INT-A). */
   phasing?: boolean;
+  /** Living Slag: the cells it leaves burn whoever steps in until its next activation. */
+  trail?: boolean;
   /** Monster group size by number of heroes: [commons, captains] (§15). Bosses form a group of their own. */
   group?: Record<2 | 3 | 4, [number, number]>;
   /** Heralds (§17): health is `maxHp` plus this much per hero. */
@@ -153,6 +155,23 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 8, hpPerHero: 3, attributes: { strength: 3, knowledge: 4, will: 3, instinct: 4 }, movement: 5, defense: ['steel'], ap: 1,
     abilities: ['ilvar_blade'], basic: 'ilvar_blade', color: '#8a8f9c', boss: true, phasing: true,
     lore: 'Guardó el Ascua durante tres siglos. Una noche dejó de guardarla para el pueblo y empezó a guardarla para el Hueco.',
+  },
+  living_slag: {
+    id: 'living_slag', name: 'Escoria Viva', title: 'Masa de la fundición', side: 'enemy', role: 'Grande, deja un rastro ardiente',
+    maxHp: 8, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['slag_fist'], basic: 'slag_fist', color: '#3a2a22', large: true, trail: true,
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
+    lore: 'Escoria que no se enfrió nunca. Donde pisa, el suelo sigue quemando un rato.',
+  },
+  chain_jailer: {
+    id: 'chain_jailer', name: 'Carcelero de Cadenas', title: 'Guardián de la fundición', side: 'enemy', role: 'Largo alcance, arrastra',
+    maxHp: 5, movement: 4, defense: ['steel'], ap: 1, abilities: ['chain_hook'], basic: 'chain_hook', color: '#5c5a58',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
+    lore: 'Ató a los forjadores a sus yunques. Todavía lleva las cadenas, y todavía busca a quién atar.',
+  },
+  crucible: {
+    id: 'crucible', name: 'El Crisol', title: 'Corazón de la fundición', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',
+    maxHp: 10, hpPerHero: 3, movement: 0, defense: ['obsidian', 'obsidian'], ap: 0, abilities: [], basic: '', color: '#a0461e',
+    lore: 'Una olla de hierro del tamaño de una casa. Lo que hierve dentro ya no es metal.',
   },
   ash_root: {
     id: 'ash_root', name: 'Raíz Hueca', title: 'Raíz del Árbol Hueco', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',

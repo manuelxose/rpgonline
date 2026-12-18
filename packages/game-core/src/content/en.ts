@@ -54,11 +54,16 @@ export const CONTENT_EN: {
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     morvane: { name: 'Morvane', title: 'The Reaper', role: 'Herald of the Forest', lore: 'She reaped the wheat of Vallegrís. Now she reaps what grows from the Hollow Tree.' },
+    living_slag: { name: 'Living Slag', title: 'Foundry Mass', role: 'Large, leaves a burning trail', lore: 'Slag that never cooled. Where it treads, the ground keeps burning a while.' },
+    chain_jailer: { name: 'Chain Jailer', title: 'Foundry Warden', role: 'Long reach, drags', lore: 'It chained the smiths to their anvils. It still carries the chains, and still looks for someone to bind.' },
+    crucible: { name: 'The Crucible', title: 'Heart of the Foundry', role: 'Objective: neither moves nor attacks', lore: 'An iron pot the size of a house. What boils inside is no longer metal.' },
     ash_root: { name: 'Hollow Root', title: 'Root of the Hollow Tree', role: 'Objective: neither moves nor attacks', lore: 'Veins of the Hollow Tree that drink the ash of the forest.' },
     brasal_cart: { name: 'The Cart of Brasal', title: 'Supply cart', role: 'Must be escorted', lore: 'It carries grain, oil and medicine to Vallegrís. If it does not arrive, the village will not see out the winter.' },
   },
   abilities: {
     ilvar_blade: { name: 'Keeper\'s Blade', description: 'Ivory + amber melee.' },
+    slag_fist: { name: 'Slag Fist', description: 'Ivory + crimson melee. ✦: Burning.' },
+    chain_hook: { name: 'Chain Hook', description: 'Ivory + crimson up to 3 cells. ✦: Immobilized. Another ✦: drags it 2 cells.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
@@ -210,6 +215,16 @@ export const CONTENT_EN: {
       name: 'The Reliquary Vault', intro: 'The Ember breathes in the middle of the vault. Behind a door that no longer stops him, the Fallen Keeper rises.',
       areas: { vault: 'The Reliquary Vault' },
       objectives: { ember: 'Take the Ember out through an exit' },
+    },
+    casting_channel: {
+      name: 'The Casting Channel', intro: 'The foundry woke on its own. The casting channel overflows and the lava runs east, seeking the exit before you do.',
+      areas: { channel: 'The Casting Channel' },
+      objectives: { floodgates: 'Shut the three floodgates or get everyone out through the exit' },
+    },
+    foundry_crucible: {
+      name: 'The Crucible', intro: 'In the middle of a ring of lava the Crucible boils. Brannoc tends it with his chains, and each time he tips it the floor catches fire.',
+      areas: { crucible: 'The Crucible' },
+      objectives: { crucible: 'Destroy the Crucible or defeat Brannoc' },
     },
     brasal_breach: {
       name: 'The Brasal Breach', intro: 'The ground splits north of Brasal. Three fissures spit ash and claws, and all that crawls out seeks the city gate.',

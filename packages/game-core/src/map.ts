@@ -5,6 +5,7 @@ import { SANCTUM_MAP } from './content/sanctum';
 import { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
 import { VAULT_MAP } from './content/vault';
 import { BREACH_MAP } from './content/breach';
+import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 
 export interface MapDef {
   id: string;
@@ -52,6 +53,12 @@ export interface MissionDef {
   fissures?: { x: number; y: number; defId: string }[];
   /** The Hollow wins once this many monsters leave through the exits `Z`. */
   breakout?: number;
+  /** Advancing lava (MISIONES II-1b): one column further east each Hollow turn along these rows; each floodgate lever, once
+   *  pulled with a Strength test, stops it from passing its column on the rows it guards. Pulling all wins, so does every
+   *  standing hero on an exit `Z`. The next section's Crucible starts with one lava cell around it per floodgate left unpulled. */
+  flow?: { rows: number[]; gates: Record<string, number[]> };
+  /** The Crucible (MISIONES II-1b): a 2×2 figure of this kind; its herald pours lava when next to it, and felling the herald also wins. */
+  crucible?: { defId: string; x: number; y: number; pourer: string };
   /** The mission goes on in another map once this one is decided. */
   next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
@@ -173,7 +180,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';
@@ -234,7 +241,7 @@ export function cellCost(state: GameState, map: GameMap, x: number, y: number): 
 
 /** Known dangers the pathfinder avoids when it can: telegraphs, detected traps, pits and lava. */
 export function isHazard(state: GameState, x: number, y: number, map?: GameMap): boolean {
-  const k = map?.inBounds(x, y) ? map.terrainAt(x, y).kind : undefined;
+  const k = map?.inBounds(x, y) ? kindAt(state, map, x, y) : undefined;
   if (k === 'pit' || k === 'lava') return true;
   if (state.telegraphs.some((t) => t.cells.some((c) => c.x === x && c.y === y))) return true;
   const trap = objectAt(state, x, y, ['trap']);
@@ -243,7 +250,19 @@ export function isHazard(state: GameState, x: number, y: number, map?: GameMap):
 
 /** A cell or a figure; large monsters (§15) cover a second cell at `tail`. */
 export type Spot = Cell & { tail?: Cell };
-export const cellsOf = (u: Spot): Cell[] => (u.tail ? [{ x: u.x, y: u.y }, { x: u.x + u.tail.x, y: u.y + u.tail.y }] : [{ x: u.x, y: u.y }]);
+export const cellsOf = (u: Spot): Cell[] => {
+  if (!u.tail) return [{ x: u.x, y: u.y }];
+  // a diagonal tail marks a 2×2 block (the Crucible of II-1b, which never moves)
+  if (u.tail.x && u.tail.y) return [{ x: u.x, y: u.y }, { x: u.x + u.tail.x, y: u.y }, { x: u.x, y: u.y + u.tail.y }, { x: u.x + u.tail.x, y: u.y + u.tail.y }];
+  return [{ x: u.x, y: u.y }, { x: u.x + u.tail.x, y: u.y + u.tail.y }];
+};
+
+/** Terrain kind of a cell, with the lava that spread or was poured during the game (MISIONES II-1b). */
+export function kindAt(state: GameState, map: GameMap, x: number, y: number): TerrainKind {
+  const k = map.terrainAt(x, y).kind;
+  const until = state.lava?.[`${x},${y}`];
+  return until !== undefined && (until === 0 || until >= state.round) ? 'lava' : k;
+}
 export const ORTHOGONAL: Cell[] = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
 
 /** Squares between two cells, or between the nearest cells of two figures. */
