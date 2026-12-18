@@ -27,14 +27,23 @@ function livingUnitAt(state: GameState, x: number, y: number, z = 0): Unit | und
  * Can `mover` step from surface (x,y,z) to the neighbouring surface (nx,ny,nz)? Walls, objects, cliffs and enemy figures block;
  * diagonals are always allowed (§5); a pit is left only by a special action (§14). A deck joins only surfaces within a step of it.
  */
-function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
+/** Who stands where and which ground cells objects block, taken once per search instead of scanning every figure and object per step. */
+interface Occupancy { units: Map<number, Unit>; blocked: Set<number> }
+function occupancy(state: GameState, map: GameMap): Occupancy {
+  const units = new Map<number, Unit>(), blocked = new Set<number>();
+  for (const u of Object.values(state.units)) if (!u.dead) for (const c of cellsOf(u)) { const k = key(map, c.x, c.y, u.z ?? 0); if (!units.has(k)) units.set(k, u); }
+  for (const o of Object.values(state.objects)) if (objectBlocksMove(o)) blocked.add(key(map, o.x, o.y));
+  return { units, blocked };
+}
+
+function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: number, z: number, nx: number, ny: number, nz: number, occ = occupancy(state, map)): boolean {
   // flyers cross anything but walls and closed doors, and pass over figures (MISIONES §5.1); they keep to the ground surface
   if (UNIT_DEFS[mover.defId]?.flying) return !nz && map.inBounds(nx, ny) && map.terrainAt(nx, ny).kind !== 'wall' && (isWalkable(state, map, nx, ny) || !map.terrainAt(nx, ny).walk);
   if (nz) { if (mover.tail || !map.hasDeck(nx, ny)) return false; } // large figures never fit on a deck
-  else if (!isWalkable(state, map, nx, ny) && !(UNIT_DEFS[mover.defId]?.phasing && throughDoors(state, map, nx, ny))) return false;
+  else if (!(map.inBounds(nx, ny) && map.terrainAt(nx, ny).walk && !occ.blocked.has(key(map, nx, ny))) && !(UNIT_DEFS[mover.defId]?.phasing && throughDoors(state, map, nx, ny))) return false;
   if (!z && map.terrainAt(x, y).kind === 'pit') return false;
   if (!map.canClimb(x, y, nx, ny, z, nz)) return false;
-  const other = livingUnitAt(state, nx, ny, nz);
+  const other = map.inBounds(nx, ny) ? occ.units.get(key(map, nx, ny, nz)) : undefined;
   if (other && other.side !== mover.side && !other.downed) return false;
   return true;
 }
@@ -56,6 +65,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
   const flying = !!UNIT_DEFS[mover.defId]?.flying;
   const start = key(map, mover.x, mover.y, mover.z ?? 0);
   out.set(start, { cost: 0, hazards: 0, prev: -1 });
+  const occ = occupancy(state, map);
   const open: number[] = [start];
   while (open.length) {
     // small grids: linear extraction is fine
@@ -70,7 +80,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy;
       for (const nz of map.surfaces(nx, ny)) {
-        if (!canStep(state, map, mover, x, y, z, nx, ny, nz)) continue;
+        if (!canStep(state, map, mover, x, y, z, nx, ny, nz, occ)) continue;
         const cost = ci.cost + (flying ? 1 : cellCost(state, map, nx, ny, map.surfaceLevel(x, y, z), nz)) + exitCost(map, mover, nx, ny);
         if (cost > budget) continue;
         const hazards = ci.hazards + (!nz && isHazard(state, nx, ny, map) ? 1 : 0);
@@ -129,15 +139,34 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
   const start = key(map, mover.x, mover.y, mover.z ?? 0);
   const g = new Map<number, number>([[start, 0]]);
   const prev = new Map<number, number>();
-  const open = new Set<number>([start]);
-  while (open.size) {
-    let cur = -1, best = Infinity;
-    for (const k of open) {
-      const c = keyToCell(map, k);
-      const f = g.get(k)! + h(c.x, c.y);
-      if (f < best) { best = f; cur = k; }
+  // binary heap of [f, key]; stale entries (a better g was found later) are skipped when popped
+  const heap: [number, number][] = [[h(mover.x, mover.y), start]];
+  const push = (e: [number, number]) => {
+    let i = heap.push(e) - 1;
+    while (i > 0) { const up = (i - 1) >> 1; if (heap[up]![0] <= e[0]) break; heap[i] = heap[up]!; i = up; }
+    heap[i] = e;
+  };
+  const pop = () => {
+    const top = heap[0]!, last = heap.pop()!;
+    if (heap.length) {
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i, mv = last[0];
+        if (l < heap.length && heap[l]![0] < mv) { m = l; mv = heap[l]![0]; }
+        if (r < heap.length && heap[r]![0] < mv) m = r;
+        if (m === i) break;
+        heap[i] = heap[m]!; i = m;
+      }
+      heap[i] = last;
     }
-    open.delete(cur);
+    return top;
+  };
+  const closed = new Set<number>(), occ = occupancy(state, map);
+  while (heap.length) {
+    const cur = pop()[1];
+    if (closed.has(cur)) continue;
+    closed.add(cur);
     const c = keyToCell(map, cur);
     const done = goalAdjacent ? h(c.x, c.y) <= 1 && !(livingUnitAt(state, c.x, c.y, c.z) && cur !== start) : c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0);
     if (done) {
@@ -149,13 +178,13 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
     for (const [dx, dy] of DIRS) {
       const nx = c.x + dx, ny = c.y + dy;
       for (const nz of map.surfaces(nx, ny)) {
-        if (!canStep(state, map, mover, c.x, c.y, c.z ?? 0, nx, ny, nz)) continue;
+        if (!canStep(state, map, mover, c.x, c.y, c.z ?? 0, nx, ny, nz, occ)) continue;
         const nk = key(map, nx, ny, nz);
         const ng = g.get(cur)! + cellCost(state, map, nx, ny, map.surfaceLevel(c.x, c.y, c.z), nz);
         if (ng < (g.get(nk) ?? Infinity)) {
           g.set(nk, ng);
           prev.set(nk, cur);
-          open.add(nk);
+          push([ng + h(nx, ny), nk]);
         }
       }
     }

@@ -2,13 +2,14 @@
 // Mission results here are simulated (window.__aothBook.simulate). The real dungeon is played in e2e/book.spec.ts.
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+const PORT = process.env.ASHES_PORT || '4200'; // dev client port (see tools/dev.mjs)
 
 const [out = 'test-results/book', ...only] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number);
 const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width, height }, locale: 'es-ES' });
-await page.routeWebSocket(/^ws:\/\/localhost:4200\//, () => {}); // no live reload half-way: other people work on the same server
+await page.routeWebSocket(new RegExp(`^ws://localhost:${PORT}/`), () => {}); // no live reload half-way: other people work on the same server
 // same roads on every run
 await page.addInitScript((n) => { let s = n; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; }, Number(process.env.SEED ?? 7));
 const errors = [];
@@ -44,7 +45,7 @@ const go = async (to) => { await id(`go-${to}`).click(); await wait(400); await 
 const enlist = async () => { await tell(); for (const b of ['kael-bulwark', 'sylra-arrow', 'eldric-pyromancer', 'maelis-warden']) if (await id(`class-${b}`).count()) { await id(`class-${b}`).click(); await wait(400); } };
 const simulate = async (by) => { await enlist(); await page.evaluate((b) => window.__aothBook.simulate(b), by); await id('mark-now').click(); await turn(); };
 
-await page.goto('http://localhost:4200');
+await page.goto(`http://localhost:${PORT}`);
 await page.evaluate(() => localStorage.clear());
 await page.reload();
 await id('campaign-book').click();

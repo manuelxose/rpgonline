@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import {
-  DRAFT_MAP_ID, ENEMIES, ENVIRONMENT_PRESETS, GROUNDS, MAPS, outdoorBlank, paintLayer, registerMap, sculpt, validateMapDef, walkableFromStart,
+  DRAFT_MAP_ID, ENEMIES, OUTDOOR_PRESETS, GROUNDS, MAPS, outdoorBlank, paintLayer, registerMap, sculpt, validateMapDef, walkableFromStart,
   GameMap, type Cell, type EnvironmentDef, type MapDef, type SculptOp,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
@@ -229,7 +229,7 @@ export class EditorComponent {
   readonly sculpts: { id: SculptOp; label: string; icon: string }[] = [{ id: 'raise', label: 'Subir', icon: '▲' }, { id: 'lower', label: 'Bajar', icon: '▼' }, { id: 'smooth', label: 'Suavizar', icon: '≈' }, { id: 'flatten', label: 'Allanar', icon: '▬' }];
   readonly grounds = Object.entries(GROUNDS).map(([ch, id]) => ({ ch, label: GROUND_LABEL[id] ?? id, color: GROUND_COLOR[ch] ?? '#555' }));
   readonly deckLevels = ['3', '4', '5', '6', '7', '8', '9'];
-  readonly presets = Object.entries(ENVIRONMENT_PRESETS).map(([id, p]) => ({ id, name: p.name }));
+  readonly presets = Object.entries(OUTDOOR_PRESETS).map(([id, p]) => ({ id, name: p.name }));
   readonly particleKinds: { id: EnvironmentDef['particles'][number]; label: string }[] = [{ id: 'leaves', label: 'Hojas que caen' }, { id: 'fireflies', label: 'Luciérnagas' }, { id: 'mist', label: 'Bruma' }, { id: 'dust', label: 'Polvo' }];
   readonly postKeys = [{ id: 'bloom', label: 'Resplandor', min: 0, max: 1.5, def: 0.35 }, { id: 'saturation', label: 'Saturación', min: 0.3, max: 1.6, def: 1 }, { id: 'contrast', label: 'Contraste', min: 0.7, max: 1.5, def: 1 }, { id: 'vignette', label: 'Viñeta', min: 0, max: 1, def: 0 }, { id: 'dof', label: 'Diorama (desenfoque de profundidad)', min: 0, max: 1, def: 0 }, { id: 'shafts', label: 'Rayos de sol', min: 0, max: 1, def: 0 }] as const;
   readonly levelHeight = 0.5;
@@ -322,7 +322,7 @@ export class EditorComponent {
   }
   role(k: 'startArea' | 'keyArea' | 'bossArea', v: string): Partial<MapDef> { return { [k]: v }; }
   patch(p: Partial<MapDef>) { this.remember(); this.update((d) => { Object.assign(d, p); if (!d.environment) delete d.environment; }); }
-  applyPreset(id: string) { if (ENVIRONMENT_PRESETS[id]) this.patch({ environment: structuredClone(ENVIRONMENT_PRESETS[id].env) }); }
+  applyPreset(id: string) { if (OUTDOOR_PRESETS[id]) this.patch({ environment: structuredClone(OUTDOOR_PRESETS[id].env) }); }
   toggleBackdrop(on: boolean) {
     this.remember();
     this.update((d) => { if (on) d.environment!.backdrop = { below: 'assets/outdoor/raven-below.webp', sky: 'assets/outdoor/raven-sky.webp' }; else delete d.environment!.backdrop; });

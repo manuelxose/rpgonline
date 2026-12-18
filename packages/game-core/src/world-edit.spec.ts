@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENVIRONMENT_PRESETS, outdoorBlank, paintLayer, sculpt, walkableFromStart } from './world-edit';
+import { OUTDOOR_PRESETS, outdoorBlank, paintLayer, sculpt, walkableFromStart } from './world-edit';
 import { GameMap, RAVEN_PASS_MAP } from './index';
 
 describe('world creator operations', () => {
@@ -49,6 +49,6 @@ describe('world creator operations', () => {
   it('the Raven Pass decks are reachable and every preset is a full environment', () => {
     const r = walkableFromStart(structuredClone(RAVEN_PASS_MAP));
     expect(r.has('18,11,1')).toBe(true);
-    for (const p of Object.values(ENVIRONMENT_PRESETS)) expect(Object.keys(p.env)).toEqual(expect.arrayContaining(['sun', 'sky', 'fog', 'surroundings', 'heightFog', 'post']));
+    for (const p of Object.values(OUTDOOR_PRESETS)) expect(Object.keys(p.env)).toEqual(expect.arrayContaining(['sun', 'sky', 'fog', 'surroundings', 'heightFog', 'post']));
   });
 });

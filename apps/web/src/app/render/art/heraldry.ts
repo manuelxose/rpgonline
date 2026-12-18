@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { hasNorthSetPiece } from './set-pieces';
 
 /** One woven insignia per chapter. The artwork stops at the tile margins. */
 export function insignia(id: string) {
@@ -111,7 +112,7 @@ export function chamberArt(m: GameMap) {
     // Standards at the ends of the north wall, clear of doors and sconces.
     if(y0<1)continue;
     for(const x of new Set([x0+1,x1-1])){
-      if(x<x0 || x>x1 || m.char(x,y0-1)!=='#' || m.def.decor.some(d=>d.x===x && d.y===y0-1))continue;
+      if(x<x0 || x>x1 || m.char(x,y0-1)!=='#' || m.def.decor.some(d=>d.x===x && d.y===y0-1) || hasNorthSetPiece(m.def.id,area.id,x,x))continue;
       const mesh=new THREE.Mesh(standard(.61,.88),cloth);
       mesh.position.set(x+.5,.67,y0+.035);
       mesh.receiveShadow=true;

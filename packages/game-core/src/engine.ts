@@ -6,7 +6,7 @@ import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from '.
 import { HEROES, HERO_IDS, UNIT_DEFS, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
 import { ELEVATION_RULES, GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, objectAt } from './map';
-import { computeReach, hasLineOfSight, pathFromReach, reachKey } from './pathfinding';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, reachKey } from './pathfinding';
 import { TEST_DICE, countSymbols, rollDice } from './dice';
 import type { Attribute } from './content/units';
 import { randomInt } from './rng';
@@ -146,6 +146,89 @@ function populate(s: GameState, map: GameMap): void {
   }
   const ember = map.def.mission?.ember;
   if (ember) s.objects[EMBER_OBJECT] = { id: EMBER_OBJECT, kind: 'ember', x: ember.x, y: ember.y, state: 'present' };
+  const guide = map.def.mission?.guide;
+  if (guide) s.units[`npc_${guide.defId}`] = makeUnit(`npc_${guide.defId}`, guide.defId, guide.x, guide.y);
+  const plan = map.def.mission?.plan;
+  if (plan) {
+    const c = plan.chests[randomInt(s, plan.chests.length)]!;
+    const o = Object.values(s.objects).find((x) => x.x === c.x && x.y === c.y);
+    if (o) o.plan = true;
+  }
+  const charges = map.def.mission?.charges;
+  if (charges) {
+    charges.loose.forEach((c, i) => (s.objects[`charge_${i}`] = { id: `charge_${i}`, kind: 'charge', x: c.x, y: c.y, state: 'loose' }));
+    charges.sockets.forEach((c, i) => (s.objects[`socket_${i}`] = { id: `socket_${i}`, kind: 'charge', x: c.x, y: c.y, state: 'empty' }));
+  }
+}
+
+// LAS MINAS DEL LINGOTE (MISIONES II-1a): the Vein Map, the cave-ins, Tavia and the powder charges
+export const PLAN = 'vein_map';
+export const CHARGE = 'powder_charge';
+
+/** Before the Hollow's turn: the guide walks up to the nearest standing hero, then reads one plan chest within 3 cells. */
+function guideStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const g = map.def.mission?.guide;
+  const tavia = g && npcs(s).find((u) => u.defId === g.defId && !u.dead);
+  if (!tavia) return;
+  const near = heroes(s).filter((h) => !h.downed).sort((a, b) => chebyshev(a, tavia) - chebyshev(b, tavia))[0];
+  if (near && chebyshev(near, tavia) > 1) {
+    const path = findPathAStar(s, map, tavia, near, true);
+    if (path && path.length > 1) walkPath(ctx, tavia, path.slice(0, unitDef(tavia).movement + 1), 'walk');
+  }
+  if (tavia.dead) return;
+  const chest = Object.values(s.objects).filter((o) => o.kind === 'chest' && o.state !== 'open' && !o.known && map.def.mission?.plan?.chests.some((c) => c.x === o.x && c.y === o.y) && chebyshev(o, tavia) <= 3)
+    .sort((a, b) => chebyshev(a, tavia) - chebyshev(b, tavia))[0];
+  if (!chest) return;
+  chest.known = true;
+  ctx.events.push({ type: 'object', objectId: chest.id, state: chest.state });
+  pushLog(ctx, chest.plan ? 'veinFound' : 'veinEmpty', { unit: U(tavia) }, 'info');
+}
+
+/** End of the Hollow's turn: the gallery caves in on the free cell that lengthens the heroes' way the most, never sealing it. */
+function caveIn(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const plan = map.def.mission?.plan;
+  if (!plan) return;
+  const standing = heroes(s).filter((h) => !h.downed);
+  const carrier = standing.find((h) => h.inventory.includes(PLAN));
+  const exits: Cell[] = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'Z') exits.push({ x, y });
+  const chests = Object.values(s.objects).filter((o) => o.kind === 'chest' && o.state !== 'open' && !(o.known && !o.plan) && plan.chests.some((c) => c.x === o.x && c.y === o.y));
+  const goals: Cell[] = carrier ? exits : chests;
+  const runner = carrier ?? standing.sort((a, b) => Math.min(...goals.map((g) => chebyshev(a, g))) - Math.min(...goals.map((g) => chebyshev(b, g))))[0];
+  if (!runner || !goals.length) return;
+  const way = () => goals.map((g) => findPathAStar(s, map, runner, g, !carrier)).filter((p): p is Cell[] => !!p).sort((a, b) => a.length - b.length)[0];
+  const base = way();
+  if (!base) return;
+  let best: { c: Cell; len: number } | undefined;
+  for (const c of base.slice(1, -1)) {
+    if (!'.='.includes(map.char(c.x, c.y)) || unitAt(s, c.x, c.y) || objectAt(s, c.x, c.y)) continue;
+    const id = `bramble_${c.x}_${c.y}`;
+    s.objects[id] = { id, kind: 'bramble', x: c.x, y: c.y, state: 'fallen' };
+    const len = way()?.length;
+    delete s.objects[id];
+    if (len && (!best || len > best.len)) best = { c, len };
+  }
+  if (!best) return;
+  const id = `bramble_${best.c.x}_${best.c.y}`;
+  s.objects[id] = { id, kind: 'bramble', x: best.c.x, y: best.c.y, state: 'fallen' };
+  ctx.events.push({ type: 'object', objectId: id, state: 'fallen' });
+  pushLog(ctx, 'caveIn', {}, 'danger');
+}
+
+/** End of the round with the charges set: the countdown goes on; on the blast round, everyone out of the cavern wins, anyone inside loses. */
+function blastStep(ctx: Ctx): void {
+  const { s, map } = ctx;
+  const ch = map.def.mission?.charges;
+  const at = Number(s.flags['blast']) || 0;
+  if (!ch || !at) return;
+  // the round the fuses are lit does not count: three whole rounds follow it
+  if (s.round < at) { pushLog(ctx, 'blastCountdown', { n: at - s.round }, 'danger'); return; }
+  const r = ch.safe;
+  const inside = heroes(s).filter((h) => h.x < r.x0 || h.x > r.x1 || h.y < r.y0 || h.y > r.y1);
+  pushLog(ctx, inside.length ? 'blastCaught' : 'blastClear', {}, inside.length ? 'danger' : 'system');
+  if (inside.length) hollowWins(ctx, 'blastLost'); else { setObjective(ctx, 'charges', ch.sockets.length); heroesWin(ctx); }
 }
 
 // THE EMBER (MISIONES INT-A): an item while carried, an object while on the floor
@@ -514,7 +597,8 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
     u.dead = true;
     u.statuses = [];
     pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
-    if (u.side === 'npc') { hollowWins(ctx, 'escortLost'); return; }
+    if (u.side === 'npc' && ctx.map.def.mission?.escort) { hollowWins(ctx, 'escortLost'); return; }
+    if (u.side === 'npc') return;
     ctx.s.enemiesKilled++;
     const kind = ctx.map.def.mission?.destroy;
     if (kind === u.defId) {
@@ -651,7 +735,8 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   }
   if (a.special === 'knockback' && taken > 0 && !target.dead && !target.downed) knockback(ctx, attacker, target);
   // ✦ Atraer: a second ember left over after the status drags the target in
-  if (a.special === 'pull' && fx.left > 0 && taken > 0 && !target.dead && !target.downed) pull(ctx, attacker, target, 2);
+  // the Jailer's hook needs a spare ✦; the Drowned's long arms always drag (MISIONES §5.1)
+  if (((a.special === 'pull' && fx.left > 0) || a.special === 'drag') && taken > 0 && !target.dead && !target.downed) pull(ctx, attacker, target, a.special === 'drag' ? 1 : 2);
   if (isBoss(target) && target.dead) bossDefeated(ctx, target);
   if (!opts.rolled) recoverByEmber(ctx, attacker, a, atk, opts.center ?? target, opts.ignoreRange);
   return taken;
@@ -754,6 +839,8 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   const party = heroes(s);
   (carry?.items ?? []).forEach((it, i) => party[i % party.length]!.inventory.push(it));
   populate(s, map);
+  const far = map.def.mission?.charges?.far;
+  if (far && by === 'hollow') far.forEach((c, i) => Object.assign(s.objects[`charge_${i}`]!, c));
   const cru = map.def.mission?.crucible;
   if (cru && spilled) {
     const ring = [[-1, 0], [2, 0], [-1, 1], [2, 1], [0, -1], [1, -1], [0, 2], [1, 2]].map(([dx, dy]) => ({ x: cru.x + dx!, y: cru.y + dy! }));
@@ -993,6 +1080,12 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   emberAfterMove(ctx, u);
   breakOut(ctx, u);
   allOut(ctx, u);
+  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.char(u.x, u.y) === 'Z') {
+    u.inventory.splice(u.inventory.indexOf(PLAN), 1);
+    pushLog(ctx, 'planEscapes', { unit: U(u) }, 'system');
+    setObjective(ctx, 'plan', 1);
+    heroesWin(ctx);
+  }
 }
 
 /** The Casting Channel (MISIONES II-1b): with every standing hero on an exit, the section is won. */
@@ -1309,6 +1402,12 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       }
       if (!hero.downed) giveLoot(ctx, hero, o.loot ?? [], o.id);
       o.loot = [];
+      if (ctx.map.def.mission?.plan?.chests.some((c) => c.x === o.x && c.y === o.y)) {
+        o.known = true;
+        // shortcut: a carrier knocked down keeps the Map (no dropping), the others stand him up; add a drop if it matters
+        if (o.plan) hero.inventory.push(PLAN);
+        pushLog(ctx, o.plan ? 'planTaken' : 'planNotHere', { hero: U(hero) }, o.plan ? 'loot' : 'info');
+      }
       return;
     }
     case 'barrel':
@@ -1333,6 +1432,33 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       spendAp(hero);
       takeEmber(ctx, hero);
       return;
+    case 'charge': {
+      if (o.state === 'loose') {
+        spendAp(hero);
+        delete s.objects[o.id];
+        hero.inventory.push(CHARGE);
+        ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
+        pushLog(ctx, 'chargeTaken', { hero: U(hero) }, 'loot');
+        return;
+      }
+      if (o.state === 'set') fail('chargeAlreadySet');
+      if (!hero.inventory.includes(CHARGE)) fail('noCharge');
+      if (hero.x !== o.x || hero.y !== o.y) fail('standOnRune');
+      spendAp(hero);
+      hero.inventory.splice(hero.inventory.indexOf(CHARGE), 1);
+      o.state = 'set';
+      ctx.events.push({ type: 'object', objectId: o.id, state: 'set', byId: hero.id });
+      const ch = ctx.map.def.mission!.charges!;
+      const set = Object.values(s.objects).filter((x) => x.kind === 'charge' && x.state === 'set').length;
+      setObjective(ctx, 'charges', set);
+      pushLog(ctx, 'chargeSet', { hero: U(hero), n: set, total: ch.sockets.length }, 'system');
+      if (set === ch.sockets.length) {
+        s.flags['blast'] = s.round + ch.rounds; // the round the blast goes off, at its end
+        delete s.clock; // the twelve rounds no longer matter: the countdown does
+        pushLog(ctx, 'blastLit', { n: ch.rounds }, 'danger');
+      }
+      return;
+    }
     case 'lever': {
       const flow = ctx.map.def.mission?.flow;
       if (flow?.gates[o.id]) {
@@ -1617,6 +1743,7 @@ export function runHollowTurn(ctx: Ctx): void {
   s.phase = 'enemies';
   s.aiTrace = [];
   ctx.events.push({ type: 'phase', phase: 'enemies', round: s.round });
+  guideStep(ctx);
   tickClock(ctx, 'start');
   if (s.phase !== 'enemies') return;
   drawOmen(ctx);
@@ -1679,6 +1806,7 @@ export function runHollowTurn(ctx: Ctx): void {
 
   overgrow(ctx);
   flowStep(ctx);
+  caveIn(ctx);
   tickClock(ctx, 'end');
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;
@@ -1701,6 +1829,8 @@ export function runHollowTurn(ctx: Ctx): void {
     }
   }
   if (escortStep(ctx)) return;
+  blastStep(ctx);
+  if (s.phase !== 'enemies') return;
   s.round++;
   // poured lava that has run its course cools (MISIONES II-1b)
   if (s.lava) for (const [k, until] of Object.entries(s.lava)) if (until && until < s.round) delete s.lava[k];

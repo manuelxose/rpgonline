@@ -17,6 +17,7 @@ import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, c
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
+import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
 import { propFigure } from './art/stand-in';
@@ -70,6 +71,9 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   relic_vault: { void: 0x0a0807, sky: 0xb8bccb, ground: 0x3e2c20, hemi: 1.2, moon: 0xaebfe0, moonI: 1.5, warm: 0xff8f3f, warmI: 1.0, amb: .5, floor: 0x8a8279, mist: 0xcfc3b4 },
   casting_channel: { void: 0x0b0706, sky: 0xb0a090, ground: 0x4a2412, hemi: 1.1, moon: 0xa8b4cc, moonI: 1.3, warm: 0xff6a24, warmI: 1.25, amb: .5, floor: 0x7e7064, mist: 0xc8a88a },
   foundry_crucible: { void: 0x0b0706, sky: 0xb0a090, ground: 0x4a2412, hemi: 1.1, moon: 0xa8b4cc, moonI: 1.3, warm: 0xff6a24, warmI: 1.3, amb: .5, floor: 0x7e7064, mist: 0xc8a88a },
+  // Las Minas del Lingote (MISIONES, paleta Forjas y Minas): soot #3a2f28, red-hot metal #c8782a, black water #2f4a52; warm and low (stand-in until its own kit)
+  ingot_galleries: { void: 0x090807, sky: 0x8aa6a8, ground: 0x3a2f28, hemi: 1.1, moon: 0x7fa2aa, moonI: 1.35, warm: 0xff8a36, warmI: 1.1, amb: .5, floor: 0x7a6e62, mist: 0xa8a49a },
+  mother_vein: { void: 0x080909, sky: 0x6f9aa0, ground: 0x3a2f28, hemi: 1.1, moon: 0x6aa0aa, moonI: 1.45, warm: 0xff8a36, warmI: 1.05, amb: .52, floor: 0x76706a, mist: 0x98aaa8 },
   hollow_sanctum: { void: 0x0a0812, sky: 0xa996e0, ground: 0x100e18, hemi: 1.15, moon: 0xdde3f0, moonI: 1.85, warm: 0xa685e5, warmI: .7, amb: .5, floor: 0xb3b6bb, mist: 0xb2aed0 },
 };
 
@@ -77,7 +81,9 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'hollow_guard', tavia: 'seradyn' };
+/** A rune of II-1a still waiting for its charge glows like an open fissure. */
+const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
@@ -288,6 +294,8 @@ export class BoardRenderer {
     this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
     this.buildEnvironment();
     this.buildBoard();
+    this.addSetPieces();
+    this.addKitWalls();
     this.buildOverlays();
     this.bindInput();
     this.resizeObs = new ResizeObserver(() => this.resize());
@@ -489,6 +497,34 @@ export class BoardRenderer {
     if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
     this.buildStaticProps();
     this.buildAtmosphere();
+  }
+
+  /** Blender set pieces arrive after the first frame and join the wall pieces (fog, facing and cutaway as usual). */
+  private addSetPieces() {
+    loadSetPieces(this.map.def.id, this.renderer, this.opts.quality === 'low').then((pieces) => {
+      for (const p of pieces) {
+        if (this.disposed) { p.mesh.geometry.dispose(); (p.mesh.material as THREE.Material).dispose(); continue; }
+        const r = this.map.def.areas.find((a) => a.id === p.area)?.rect;
+        p.mesh.userData['discovered'] = !!r && this.fog[r.y0 * this.map.width + r.x0]! > 0;
+        this.art.pieces.push(p);
+        this.scene.add(p.mesh);
+      }
+      this.shadowRefresh = true;
+    }).catch((e) => console.error('[set-pieces]', e));
+  }
+
+  /** The family's Blender wall block, when it has one, replaces the painted box in the same InstancedMesh once it arrives. */
+  private addKitWalls() {
+    const detail = this.opts.graphics?.detailedTextures ?? this.opts.quality !== 'low';
+    loadKitWall(stoneFamily(this.map.def.id), this.renderer, detail).then((kit) => {
+      if (!kit) return;
+      if (this.disposed) { kit.geometry.dispose(); kit.material.dispose(); return; }
+      this.walls.geometry.dispose();
+      (this.walls.material as THREE.Material).dispose();
+      this.walls.geometry = kit.geometry;
+      this.walls.material = kit.material;
+      this.matricesDirty = this.shadowRefresh = true;
+    }).catch((e) => console.error('[kit-walls]', e));
   }
 
   /** Hidden rooms must not leave a floor plan floating over the table. */
@@ -778,6 +814,7 @@ export class BoardRenderer {
       case 'bramble': return 'rubble';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
       case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
+      case 'charge': return o.state === 'empty' ? 'rune_floor' : 'barrel'; // II-1a stand-ins: powder keg loose or set, the rune lit while it waits for one
       default: return null;
     }
   }
@@ -806,13 +843,13 @@ export class BoardRenderer {
         else if (kind === 'lever') rot = this.map.terrainAt(o.x - 1, o.y).walk ? 3 : 1;
         else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || kind === 'sarcophagus') rot = this.freeSideRotation(o.x, o.y);
         p = this.addProp(kind, o.x, o.y, rot, o.id);
-        void p.setState(o.state, false);
+        void p.setState(propState(o), false);
         p.root.userData['state'] = o.state;
         const vis = this.fog[o.y * this.map.width + o.x]! > 0;
         for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
       } else if (p.root.userData['state'] !== o.state) {
         p.root.userData['state'] = o.state;
-        void p.setState(o.state, !instant);
+        void p.setState(propState(o), !instant);
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
@@ -1347,7 +1384,7 @@ export class BoardRenderer {
 
   private writeMatrices(dt: number) {
     const m = this.map;
-    const mtx = new THREE.Matrix4();
+    const mtx = new THREE.Matrix4(), wallStretch = new THREE.Vector3();
     let animating = false;
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       const i = y * m.width + x;
@@ -1362,7 +1399,8 @@ export class BoardRenderer {
         const s = f === 0 ? 0 : this.wallScale[i]!;
         // outdoors a wall stands on its own ground (towers on their rise) and is taller than a dungeon partition
         const gy = this.terrain ? this.terrain.shape.heightAt(x, y) : 0, hk = this.wallH / WALL_H;
-        mtx.makeScale(1, Math.max(0.0001, s * hk), 1).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
+        // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
+        mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
         if (f === 0) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
         if(f)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);

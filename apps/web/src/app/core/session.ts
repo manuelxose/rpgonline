@@ -176,8 +176,8 @@ export class SessionService {
   // ------------------------------------------------------------------ online mode
   private endpoint(): string {
     const proto = location.protocol === 'https:' ? 'https' : 'http';
-    // Production server serves the client itself; in dev the Angular server runs on 4200.
-    const port = location.port === '4200' || !location.port ? DEFAULT_SERVER_PORT : location.port;
+    // Production server serves the client itself; in dev the game server sits 1633 below the Angular port (4200 → 2567, see tools/dev.mjs).
+    const port = DEV && location.port ? String(Number(location.port) - 1633) : location.port || DEFAULT_SERVER_PORT;
     return `${proto}://${location.hostname}:${port}`;
   }
 

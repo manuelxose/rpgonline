@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import struct
+import subprocess
+import tempfile
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -26,7 +28,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def validate_glb(raw):
+def validate_glb(raw, normal_atol=.005):
     magic, version, size, length, kind = struct.unpack_from('<4sIII4s', raw)
     require((magic, version, size, kind) == (b'glTF', 2, len(raw), b'JSON'), 'Invalid GLB header')
     doc = json.loads(raw[20:20+length])
@@ -40,12 +42,12 @@ def validate_glb(raw):
         view = doc['bufferViews'][a['bufferView']]
         cols = {'VEC3': 3, 'SCALAR': 1, 'VEC4': 4, 'MAT4': 16}[a['type']]
         dtype = np.dtype({5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: 'u1'}[a['componentType']])
-        offset = view.get('byteOffset', 0)
+        start = a.get('byteOffset', 0)
         count = a['count'] * cols
-        require(count > 0 and offset >= 0 and view['buffer'] == 0 and
-                view['byteLength'] == count*dtype.itemsize and not a.get('byteOffset') and
-                not view.get('byteStride'), 'Expected packed data from character_glb.py')
-        data = np.frombuffer(binary, dtype, count, offset).reshape(-1, cols)
+        require(count > 0 and start >= 0 and view['buffer'] == 0 and
+                start + count*dtype.itemsize <= view['byteLength'] and
+                view.get('byteStride', cols*dtype.itemsize) == cols*dtype.itemsize, 'Expected packed data')
+        data = np.frombuffer(binary, dtype, count, view.get('byteOffset', 0) + start).reshape(-1, cols)
         require(np.isfinite(data).all(), 'Non-finite data')
         return data / np.iinfo(dtype).max if a.get('normalized') else data
 
@@ -67,6 +69,7 @@ def validate_glb(raw):
     mesh, = doc['meshes']
     triangles = 0
     inverted = 0
+    points = []
     for part in mesh['primitives']:
         require(part.get('mode', 4) == 4 and 0 <= part['material'] < len(doc['materials'])
                 and doc['materials'][part['material']].get('pbrMetallicRoughness'), 'Missing PBR material')
@@ -74,7 +77,7 @@ def validate_glb(raw):
         pos, normals, bones, weights, colors = [read(attrs[k]) for k in
             ('POSITION', 'NORMAL', 'JOINTS_0', 'WEIGHTS_0', 'COLOR_0')]
         require(normals.shape == pos.shape == (len(pos), 3) and np.allclose(
-            np.linalg.norm(normals, axis=1), 1, atol=.005), 'Invalid vertex normals')
+            np.linalg.norm(normals, axis=1), 1, atol=normal_atol), 'Invalid vertex normals')
         require(weights.shape == bones.shape == colors.shape == (len(pos), 4) and
                 bones.max() < len(joints) and np.allclose(weights.sum(1), 1, atol=.005), 'Invalid skinning')
         faces = read(part['indices']).reshape(-1, 3)
@@ -84,7 +87,9 @@ def validate_glb(raw):
         require((np.linalg.norm(cross, axis=1) > 1e-12).all(), 'Degenerate triangle')
         inverted += int((np.sum(cross * normals[faces].mean(1), axis=1) < 0).sum())
         triangles += len(faces)
+        points.append(pos)
     require(triangles and inverted / triangles < .02, 'Normals disagree with face winding')
+    pos = np.concatenate(points)  # primitives may share one vertex buffer or each carry their own
     require(-.01 < pos[:, 1].min() < .05 and 1 < pos[:, 1].max() < 3.2, 'Invalid height or base')
     clips = {}
     for anim in doc['animations']:
@@ -107,6 +112,49 @@ def validate_glb(raw):
     require(CLIPS <= clips.keys(), f'Missing clips: {CLIPS - clips.keys()}')
     return dict(dimensions=np.ptp(pos.astype(float), axis=0).round(5).tolist(), triangles=triangles,
                 joints=len(joints), clips=clips, opposedNormals=inverted)
+
+
+def decoded(raw):
+    """Character GLBs ship with EXT_meshopt_compression; the checks run on the float copy the decoder gives back."""
+    require(b'EXT_meshopt_compression' in raw[:28 + struct.unpack_from('<I', raw, 12)[0]], 'Run tools/compress-character.mjs')
+    with tempfile.TemporaryDirectory() as tmp:
+        src, out = Path(tmp, 'in.glb'), Path(tmp, 'out.glb')
+        src.write_bytes(raw)
+        subprocess.run(['node', 'tools/compress-character.mjs', '--decode', str(src), str(out)], cwd=ROOT, check=True,
+                       capture_output=True)
+        return out.read_bytes()
+
+
+def validate_environment_glb(raw):
+    """Browser-optimised set piece (dungeon_section.py + optimize-glb.mjs): LOD0/LOD1, PBR, compressed, embedded."""
+    magic, version, size, length, kind = struct.unpack_from('<4sIII4s', raw)
+    require((magic, version, size, kind) == (b'glTF', 2, len(raw), b'JSON'), 'Invalid GLB header')
+    doc = json.loads(raw[20:20+length])
+    allowed = {'EXT_meshopt_compression', 'KHR_mesh_quantization', 'KHR_texture_basisu', 'EXT_texture_webp'}
+    require(set(doc.get('extensionsRequired', [])) <= allowed, 'Unsupported required extension')
+    require('EXT_meshopt_compression' in doc.get('extensionsUsed', []), 'Run tools/optimize-glb.mjs')
+    nodes = doc['nodes']
+    def tris(i):
+        n = nodes[i]
+        own = sum(doc['accessors'][p['indices']]['count'] // 3 for p in doc['meshes'][n['mesh']]['primitives']) if 'mesh' in n else 0
+        return own + sum(tris(c) for c in n.get('children', []))
+    lods = {n['name']: tris(i) for i, n in enumerate(nodes) if n.get('name') in ('LOD0', 'LOD1')}
+    if not lods:  # instanced kit block (stone_kit.py): a box with its detail baked in, drawn once per cell
+        lods = {'LOD0': sum(tris(i) for i, n in enumerate(nodes) if 'mesh' in n)}
+        require(0 < lods['LOD0'] <= 64, 'A kit block without LODs must stay a few triangles')
+    else:
+        require(len(lods) == 2 and 0 < lods['LOD1'] < lods['LOD0'], 'Expected LOD0 > LOD1 nodes')
+    require(all(m.get('pbrMetallicRoughness') for m in doc['materials']), 'Missing PBR material')
+    require(all('bufferView' in im for im in doc.get('images', [])), 'Textures must be embedded')
+    sizes = []
+    for im in doc.get('images', []):
+        view = doc['bufferViews'][im['bufferView']]
+        head = raw[28+length+view.get('byteOffset', 0):][:48]
+        if im['mimeType'] == 'image/ktx2':
+            require(head[:12] == b'\xabKTX 20\xbb\r\n\x1a\n', 'Invalid KTX2')
+            sizes.append(struct.unpack_from('<II', head, 20))
+    return dict(triangles=lods['LOD0'], textureResolution=list(max(sizes)) if sizes else None,
+                lodTriangles=lods, textures=len(doc.get('images', [])))
 
 
 def inspect(path):
@@ -133,11 +181,22 @@ def inspect(path):
         category = 'narration'
         source = 'art/narration/profiles.json'
         method = 'art/scripts/narration_build.py / FFmpeg'
+    elif path.suffix == '.glb' and 'environment' in relative.parts:
+        fields.update(validate_environment_glb(raw))
+        source = 'art/scripts/stone_kit.py' if path.stem in ('crypt_wall', 'forge_wall') else 'art/scripts/dungeon_section.py'
+        method = 'Blender / Cycles bake / glTF 2.0 / gltf-transform (KTX2 + meshopt)'
+        category = 'environment'
+    elif path.suffix in ('.js', '.wasm') and 'basis' in relative.parts:
+        category = 'library'
+        source = 'tools/optimize-glb.mjs'
+        method = 'Copia de three/examples/jsm/libs/basis'
+        license = 'Apache-2.0 (Basis Universal, Binomial)'
+        require(raw[:4] == b'\0asm' if path.suffix == '.wasm' else b'BASIS' in raw, 'Invalid Basis transcoder')
     elif path.suffix == '.glb':
         require(path.stem in HEROES | BOSSES | ENEMIES, 'Undocumented model')
-        fields.update(validate_glb(raw))
+        fields.update(validate_glb(decoded(raw), normal_atol=1/127))  # meshopt stores normals as 8-bit octahedral
         source = 'art/scripts/characters.py'
-        method = 'Blender / Python / glTF 2.0'
+        method = 'Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)'
         category = 'hero' if path.stem in HEROES else 'boss' if path.stem in BOSSES else 'enemy'
     elif path.suffix == '.webp':
         with Image.open(path) as image:
@@ -148,6 +207,8 @@ def inspect(path):
                 category = path.parent.name
                 source = 'art/scripts/environment.py'
                 method = 'Python / Pillow / NumPy'
+                if category == 'floors' and path.stem.split('-')[0] in ('limestone', 'basalt'):  # stone kits
+                    source, method = 'art/scripts/stone_kit.py', 'Blender / relieve en malla desplazada / horneado Cycles'
                 require(image.size == ((1024, 1024) if category == 'floors' else (256, 320)), 'Incorrect atlas size')
                 if path.stem.endswith('-normal'):
                     require(np.asarray(image.convert('RGB'))[:,:,2].mean() > 128, 'Inverted Z normals')
@@ -185,7 +246,7 @@ def inspect(path):
     else:
         raise ValueError('Unknown format')
     require((ROOT / source).is_file(), 'Missing source ' + source)
-    return dict(id=relative.with_suffix('').as_posix(), category=category, version={'legacy': 'M03', 'campaign': 'M03-C', 'narration': 'M03-N'}.get(category, 'M03-B'),
+    return dict(id=(relative if category == 'library' else relative.with_suffix('')).as_posix(), category=category, version={'legacy': 'M03', 'campaign': 'M03-C', 'narration': 'M03-N', 'environment': 'M03-C2', 'library': 'M03-C2'}.get(category, 'M03-B'),
                 source=source, runtime=relative.as_posix(), method=method, provenance='Ashes of the Hollow',
                 license=license, bytes=len(raw),
                 sha256=hashlib.sha256(raw).hexdigest(), **fields)
@@ -215,6 +276,7 @@ def manifest():
         for family in ['limestone', 'basalt', 'marble'] + (['moss'] if folder == 'floors' else []):
             for field in ['color', 'normal'] + (['roughness'] if folder == 'floors' else []):
                 required.add(f'assets/textures/{folder}/{family}-{field}')
+    required.update({'assets/models/environment/ossuary_wall', 'assets/models/environment/crypt_wall', 'assets/models/environment/forge_wall'})
     require(required <= ids, f'Missing assets: {sorted(required-ids)}')
     return dict(version='M03-B', totalBytes=sum(a['bytes'] for a in assets), assets=assets)
 

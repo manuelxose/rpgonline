@@ -46,6 +46,8 @@ export const ITEMS: Record<string, ItemDef> = {
   arcane_ring: { id: 'arcane_ring', rarity: 'rare', name: 'Anillo arcano', description: '+1 dado carmesí en ataques mágicos.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1 }, gold: 75, market: 1, price: 200 },
   ward_charm: { id: 'ward_charm', rarity: 'uncommon', name: 'Amuleto de guarda', description: '+2 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2 }, gold: 50, market: 1, price: 125, art: 'sacred_amulet' },
   vault_ember: { id: 'vault_ember', rarity: 'common', name: 'El Ascua', description: 'Quien la lleva sufre 1 de fatiga al empezar su turno. Sácala por una salida.', kind: 'consumable', art: 'second_dawn' },
+  vein_map: { id: 'vein_map', rarity: 'common', name: 'Plano de vetas', description: 'El mapa de las galerías de Tavia. Sácalo por la salida.', kind: 'consumable', art: 'purification' },
+  powder_charge: { id: 'powder_charge', rarity: 'common', name: 'Carga de pólvora', description: 'Colócala sobre una runa de la veta madre (1 acción).', kind: 'consumable', art: 'healing_potion' },
   passage_seal: { id: 'passage_seal', rarity: 'common', name: 'Sello de paso', description: 'Sales por una salida sin gastar movimiento.', kind: 'consumable', art: 'purification' },
   oil_flask: { id: 'oil_flask', rarity: 'common', name: 'Odre de aceite', description: 'Tu siguiente ataque contra una raíz hace +2 de daño. Se gasta solo.', kind: 'consumable', art: 'healing_potion' },
   prayer_beads: { id: 'prayer_beads', rarity: 'uncommon', name: 'Cuentas de oración', description: '+1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { healBonus: 1 }, gold: 50, market: 1, price: 125, art: 'purification' },

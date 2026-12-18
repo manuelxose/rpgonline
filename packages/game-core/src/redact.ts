@@ -19,6 +19,7 @@ export function redactState(state: GameState, opts: { debug?: boolean } = {}): G
     else if (o.kind === 'trapped_chest' && !o.detected) { o.kind = 'chest'; delete o.detected; }
     if ((o.kind === 'chest' || o.kind === 'trapped_chest' || o.kind === 'sarcophagus') && o.loot) o.loot = [];
     if (o.kind === 'fissure') delete o.attribute; // the attribute that closes it is secret (MISIONES INT-B)
+    if (!o.known) delete o.plan; // so is the chest that hides the Vein Map (MISIONES II-1a)
   }
   if (!opts.debug) s.aiTrace = [];
   // the Hollow's hand and the order of its deck stay secret (§16); only the hand size is public

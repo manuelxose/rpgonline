@@ -110,10 +110,10 @@ for s in 'lr':
     axis = (w - e) / np.linalg.norm(w - e)
     cuff = w - axis * .07
     near = (B.w[f'lowerarm_{s}'] > .1) & (np.linalg.norm(B.co - w, axis=1) < .14)
-    g = G.extract(f'kael_glove_{s}', B, (hands[s] > .3) | near, .004, cuts=[(cuff, -axis)], smooth_iters=5, mat=LEATHER)
+    g = G.extract(f'kael_glove_{s}', B, (hands[s] > .3) | near, .0025, cuts=[(cuff, -axis)], smooth_iters=2, mat=LEATHER)  # review 2: tubular fingers
     built.append(G.plate(g, .002, rim=0, subdiv=1, bevel=False))
     under |= (hands[s] > .5) | (near & (((B.co - cuff) @ axis) > .004))
-under |= (legs > .3) & (B.co[:, 2] < .14)
+under |= B.co[:, 2] < .14  # review 2: toes and nails have little leg weight and showed through the toe cap
 # Gate D review 1 (blocking): hands and feet showed through gloves and boots. Masked off under them.
 vg = body_ob.vertex_groups.new(name='under_gear')
 vg.add([int(i) for i in np.where(under)[0]], 1., 'REPLACE')
@@ -174,7 +174,7 @@ def torso_plate(name, th, top, bottom, offset, nu=56, ridge=0.):
     org, d = torso_rays(Z, TH)
     r = G.cast(bvh_torso, org, d)
     R = G.forge(r, offset, smooth=(5, 5), dilate=3)
-    R += ridge * np.exp(-(np.angle(np.exp(1j * TH)) / D(9)) ** 2)
+    R += ridge * np.exp(-(np.angle(np.exp(1j * TH)) / D(13)) ** 2) * smoothstep(U, .15, .5)
     pts = org + d * R[..., None]
     ob = G.grid_mesh(name, pts, mat=STEEL)
     G.plate(ob, .003, rim=.003)
@@ -187,7 +187,9 @@ def torso_plate(name, th, top, bottom, offset, nu=56, ridge=0.):
 ath = lambda t: np.abs(np.angle(np.exp(1j * t)))
 breast_top = lambda t: 1.462 + .03 * smoothstep(ath(t), 0, D(32)) - .2 * smoothstep(ath(t), D(52), D(98))
 breast_bot = lambda t: 1.035 + .025 * smoothstep(ath(t), 0, D(70))
-breast, bpts = torso_plate('kael_breastplate', np.linspace(-D(104), D(104), 72), breast_top, breast_bot, .026, ridge=.004)
+# Review 2: breast and faulds read as one cylinder. The plate tucks in towards the waist (the faulds flare out
+# from under it) and the central ridge is a visible crease.
+breast, bpts = torso_plate('kael_breastplate', np.linspace(-D(104), D(104), 72), breast_top, breast_bot, (.012 + .014 * smoothstep(np.linspace(0, 1, 56), .1, .55))[:, None], ridge=.011)
 back_top = lambda t: 1.49 + .02 * smoothstep(np.pi - ath(t), 0, D(35)) * 0 - .03 * np.exp(-((np.pi - ath(t)) / D(25)) ** 2) - .19 * smoothstep(np.pi - ath(t), D(55), D(100))
 back_bot = lambda t: 1.05 + 0 * t
 back, _ = torso_plate('kael_backplate', np.linspace(D(76), D(284), 72), back_top, back_bot, .023)
@@ -249,9 +251,9 @@ for s, sign in (('l', 1), ('r', -1)):
     # Couter: a cop over the point of the elbow.
     b = (wr - el) / np.linalg.norm(wr - el)
     tip = a - b; tip /= np.linalg.norm(tip)
-    org, d = G.sphere(el, tip, a, D(np.linspace(0, 55, 16)), D(np.linspace(0, 360, 48, endpoint=False)))
+    org, d = G.sphere(el, tip, a, D(np.linspace(0, 68, 18)), D(np.linspace(0, 360, 48, endpoint=False)))
     r = G.cast(B.bvh([f'upperarm_{s}', f'lowerarm_{s}']), org, d, reach=.25)
-    pts = org + d * G.forge(r, .02, smooth=(2, 3), wrap_v=True)[..., None]
+    pts = org + d * G.forge(r, .03, smooth=(2, 3), wrap_v=True)[..., None]  # review 2: at .02 it sat flush with the mail sleeve
     cop = G.grid_mesh(f'kael_couter_{s}', pts, wrap_v=True, mat=STEEL)
     G.plate(cop, .003, rim=.003)
     G.bone_parent(cop, rig, f'lowerarm_{s}')
@@ -506,6 +508,16 @@ for s_, sgn in (('l', -1), ('r', 1)):
     ob = G.grid_mesh(f'kael_gauntlet_back_{s_}', org + d * R[..., None], mat=STEEL)
     G.plate(ob, .0018, rim=.0015, mat_rim=STEEL)
     G.bone_parent(ob, rig, f'hand_{s_}')
+    # Review 2: a mitten is not a gauntlet. One lame over the first phalanx of each finger, cast on the glove
+    # with the hand's own dorsal direction so it cannot float off (the thumb's frame came out sideways: no lame).
+    for fn in ('index', 'middle', 'ring', 'pinky'):
+        fb = f'{fn}_01_{s_}'
+        fh, ft = bone_ht(fb)
+        org, d = G.cylinder(fh + (ft - fh) * .12, fh + (ft - fh) * .88, dorsal, np.linspace(0, 1, 8), np.radians(np.linspace(-60, 60, 14)))
+        R = G.forge(G.cast(gb, org, d, reach=.06), .0015, smooth=(1, 1))
+        lame = G.grid_mesh(f'kael_gauntlet_{fn}_{s_}', org + d * R[..., None], mat=STEEL)
+        G.plate(lame, .0015, rim=.0012, mat_rim=STEEL)
+        G.bone_parent(lame, rig, fb)
 
 # ---------------------------------------------------------------- shield
 # Long kite shield on the left forearm: a curved board (red field in front, bare planks behind), an iron
@@ -518,9 +530,9 @@ hw = lambda t: SW / 2 * (1 - t ** 1.8) ** .75
 pb = rig.pose.bones['lowerarm_l']
 elbow, wrist = np.array(rig.matrix_world @ pb.head), np.array(rig.matrix_world @ pb.tail)
 Dd = wrist - elbow; Dd /= np.linalg.norm(Dd)                         # down the shield, along the forearm
-nn = np.array([1., 0, 0]) - Dd[0] * Dd; nn /= np.linalg.norm(nn)    # the face looks out from his left side
+nn = np.array([math.cos(D(35)), -math.sin(D(35)), 0.]); nn -= (nn @ Dd) * Dd; nn /= np.linalg.norm(nn)  # review 2: faces front-left, so it covers the hip and the hilt hangs behind it
 Ss = np.cross(Dd, nn)
-SO = elbow + nn * .067 - Dd * .2 * SL                                # elbow strap at t=.2, 5.5 cm off the board
+SO = elbow + nn * .085 - Dd * .15 * SL                               # review 2: straps clear the vambrace, top edge clear of the pauldron
 def shield_pt(s_, t_, depth_off=0.):
     a = s_ * hw(t_)
     along = t_ * SL - .035 * (1 - s_ ** 2) * (1 - t_) ** 2              # the top edge arches up
@@ -585,23 +597,22 @@ print('SHIELD', len(shield_obs), 'parts; pouch at', pc.round(3))
 WOOLRED = G.material('cloak_wool', (.16, .035, .028), .95, sheen=.5)
 bpy.context.view_layer.update()
 dg = bpy.context.evaluated_depsgraph_get()
-hull_obs = [o for o in bpy.data.objects if o.name.startswith(('kael_breastplate', 'kael_backplate', 'kael_pauldron', 'kael_mail_sleeve', 'kael_couter'))
-            and o.type == 'MESH' and not o.name.endswith('rivets')]
-hull_pts = np.concatenate([np.array([o.matrix_world @ v.co for v in o.evaluated_get(dg).to_mesh().vertices]) for o in hull_obs])
 nu, nv = 72, 64
 U = np.linspace(0, 1, nu)
 V = np.linspace(0, 1, nv)
 brooch = np.array([-.075, yc(1.43) - .17, 1.43])
 # Thrown back over the shoulders: the front edges start at the throat (the left one crossing to the brooch)
 # and sweep behind the arms lower down, so the armour stays in view.
-th_left = lambda v: D(-22) + D(175) * smoothstep(v, 0, .22)      # thrown back over the shield shoulder, clear of the shield
+th_left = lambda v: D(-22) + D(175) * smoothstep(v, .02, .42)    # review 2: the flap crosses the chest from the brooch to the left hip
 th_right = lambda v: D(-38) - D(70) * smoothstep(v, .05, .3)
-hem = lambda t: .33 + .12 * smoothstep(np.cos(t), -1, .2) + .1 * smoothstep(np.sin(t), .2, 1)  # mid-calf behind, short on the shield side
+hem = lambda t: .33 + .12 * smoothstep(np.cos(t), -1, .2) + .18 * smoothstep(np.sin(t), .2, 1)  # mid-calf behind, short on the shield side
 # The cloak drapes against one coarse
 # star-shaped hull instead: per height and angle, the outermost body or gear point around the torso axis.
 gear = [o for o in bpy.data.objects if o.name.startswith(('kael_breastplate', 'kael_backplate', 'kael_pauldron', 'kael_fauld', 'kael_mail', 'kael_cuisse', 'kael_belt', 'kael_greave', 'kael_boot', 'kael_baldric', 'kael_scabbard'))
         and o.type == 'MESH' and not o.name.endswith('rivets')]
-allp = np.concatenate([B.co] + [np.array([o.matrix_world @ v.co for v in o.evaluated_get(dg).to_mesh().vertices]) for o in gear])
+# Review 2 (blocking): the hull took the body in its A-pose rest coordinates, so the A-pose hands at
+# ±58 cm set the cloak's width at elbow height. Body and gear are both read posed here.
+allp = np.concatenate([np.array([o.matrix_world @ v.co for v in o.evaluated_get(dg).to_mesh().vertices]) for o in [body_ob] + gear])
 pz = np.linspace(1.56, .25, 45)                                     # top to bottom: outward normals
 pt = np.linspace(0, 2 * np.pi, 64, endpoint=False)
 prad = np.full((len(pz), len(pt)), .12)
@@ -617,26 +628,22 @@ for k, z in enumerate(pz):
         if near.any():
             prad[k, m] = rr[near].max()
 prad = np.maximum.reduce([np.roll(prad, d, 1) for d in (-1, 0, 1)])  # widen across angle only
-def proxy_r(z, t):
+# Cloth hangs straight off the widest point above it (the arms); it does not tuck in under them.
+phang = prad.copy()
+phang[pz <= 1.47] = np.maximum.accumulate(prad[pz <= 1.47], axis=0)
+def proxy_r(z, t, rad=None):
     k = np.clip(np.round((1.56 - z) / (1.31 / 44)).astype(int), 0, len(pz) - 1)
     m = np.round((t % (2 * np.pi)) / (2 * np.pi / len(pt))).astype(int) % len(pt)
-    return prad[k, m]
+    return (prad if rad is None else rad)[k, m]
 cloak_pts = np.zeros((nv, nu, 3))
 for j, v in enumerate(V):
     t0, t1 = th_left(v), th_right(v) + 2 * np.pi
     th = t0 + U * (t1 - t0)
     z_top = 1.52 + .03 * smoothstep(-np.cos(th), 0, 1)                  # higher at the nape
     zr = z_top - v * (z_top - hem(th))
-    # radius: hug the neck at the top, clear shoulders and arms below them
-    d2 = np.stack([np.sin(th), -np.cos(th)], 1)
-    rad = []
-    for k in range(nu):
-        sl = hull_pts[np.abs(hull_pts[:, 2] - max(zr[k], 1.40)) < .05] if zr[k] < 1.45 else hull_pts[np.abs(hull_pts[:, 2] - 1.45) < .04]  # falls straight from the shoulders
-        proj = (sl[:, :2] - [0, yc(zr[k])]) @ d2[k] if len(sl) else np.array([.2])
-        rad.append(proj.max() if len(proj) else .2)
-    rad = np.array(rad)
-    shoulder = smoothstep(z_top - zr, 0, .09)
-    r = .085 + (rad + .025 - .085) * shoulder  # review 1: it stood 4.5 cm off the armour like a sail
+    # Review 2 (blocking): the rest shape fell straight from the convex hull of the pauldrons and the drape
+    # swelled it to 16 cm outside the arms. Now it is the star hull at the row's own height, 2 cm proud.
+    r = proxy_r(zr, th, phang) + .02
     cloak_pts[j] = np.stack([np.sin(th) * r, yc(zr) - np.cos(th) * r, zr], 1)
 tb = np.arctan2(brooch[0], -(brooch[1] - yc(1.43)))
 rb = max(np.hypot(brooch[0], brooch[1] - yc(1.43)), float(proxy_r(np.array(1.43), np.array(tb))) + .02)
@@ -659,7 +666,13 @@ cloak_pts = collide(cloak_pts.reshape(-1, 3)).reshape(cloak_pts.shape)
 pinned = np.zeros((nv, nu), bool)
 pinned[:2] = True
 pinned[2:7, :5] = True
-cloak_pts = G.drape(cloak_pts, pinned, collide, rest_pts, slack=.03, steps=int(next((a.split('=')[1] for a in ARGS if a.startswith('--frames=')), 400)))
+cloak_pts = G.drape(cloak_pts, pinned, collide, rest_pts, slack=0., steps=int(next((a.split('=')[1] for a in ARGS if a.startswith('--frames=')), 400)))
+# Gravity folds: a coarse PBD grid never buckles, so vertical pleats grow towards the hem, then clear the armour.
+d2 = np.stack([np.sin(np.arctan2(cloak_pts[..., 0], -(cloak_pts[..., 1] - yc(cloak_pts[..., 2])))),
+               -np.cos(np.arctan2(cloak_pts[..., 0], -(cloak_pts[..., 1] - yc(cloak_pts[..., 2]))))], -1)
+pleat = (.016 * smoothstep(V, .12, .6))[:, None] * np.sin(U[None] * 2 * np.pi * 9 + .4)
+cloak_pts[..., :2] += d2 * pleat[..., None]
+cloak_pts = collide(cloak_pts.reshape(-1, 3)).reshape(cloak_pts.shape)
 cloak = G.grid_mesh('kael_cloak', cloak_pts.transpose(1, 0, 2), mat=WOOLRED)
 _c = np.array([v.co for v in cloak.data.vertices]); print('CLOAKBOX', _c.min(0).round(3), _c.max(0).round(3))
 # Ragged hem: one continuous torn edge with a few deeper rips, no punched holes (review 1: the per-face

@@ -33,3 +33,4 @@ export { BREACH_MAP } from './content/breach';
 export { RAVEN_PASS_MAP } from './content/raven-pass';
 export { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 export * from './world-edit';
+export { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { fbm } from './textures';
+import { hasNorthSetPiece } from './set-pieces';
 import type { GameMap } from '@aoth/game-core';
 
 type Point = [number, number, number];
@@ -351,6 +352,7 @@ export function buildEnvironment(map: GameMap, pieces: Piece[], detailed=true) {
       spans.push({start,end:i});
     }
     for (const {start,end} of spans) {
+      if (hasNorthSetPiece(map.def.id,id,start,end)) continue; // a Blender section (set-pieces.ts) dresses this wall
       const span=end-start+1, x=(start+end+1)/2;
       if (span>=3 && foundry) {
         forge(north,lit,x,span);

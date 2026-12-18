@@ -3,7 +3,7 @@ import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { applyCommand, carriesEmber, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, validateAbility, RuleError } from './engine';
+import { applyCommand, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, validateAbility, RuleError } from './engine';
 import { expectedDamage } from './dice';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
@@ -156,7 +156,8 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 /** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
 function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const map = getMap(s.mapId);
-  if (!map.def.mission?.ember && !map.def.mission?.fissures && !map.def.mission?.flow) return null;
+  const m = map.def.mission;
+  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges) return null;
   const hid = hero.id;
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
@@ -172,6 +173,80 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     : along(findPathAStar(s, map, hero, o, true));
   const exitPath = (u: Unit) => pathToExit(s, map, u);
   const standing = heroes(s).filter((h) => !h.downed);
+  // one hero for each target, the nearest one still free
+  const assign = <T extends { x: number; y: number }>(targets: T[], who = standing): T | undefined => {
+    const free = [...who];
+    for (const t of targets) {
+      const closer = free.sort((a, b) => chebyshev(a, t) - chebyshev(b, t))[0];
+      if (!closer) break;
+      if (closer === hero) return t;
+      free.splice(free.indexOf(closer), 1);
+    }
+    return undefined;
+  };
+  const plan = m?.plan;
+  if (plan) {
+    // the Map's carrier runs for the exit; otherwise one hero to each chest that may still hide it
+    if (hero.inventory.includes(PLAN)) return along(exitPath(hero));
+    if (standing.some((h) => h.inventory.includes(PLAN))) return null;
+    const chests = Object.values(s.objects).filter((o) => o.kind === 'chest' && o.state !== 'open' && !(o.known && !o.plan) && plan.chests.some((c) => c.x === o.x && c.y === o.y));
+    const sure = chests.find((o) => o.known && o.plan);
+    const mine = sure ? assign([sure]) : assign(chests);
+    return mine ? use(mine) : null;
+  }
+  if (m?.charges) {
+    const r = m.charges.safe;
+    const safe = (c: { x: number; y: number }) => c.x >= r.x0 && c.x <= r.x1 && c.y >= r.y0 && c.y <= r.y1;
+    const goSafe = (): GameCommand | null => {
+      if (safe(hero)) return { type: 'endActivation', heroId: hid };
+      // already within reach: step in and stay
+      const inside = cells.filter(safe).sort((a, b) => a.cost - b.cost)[0];
+      if (inside && (inside.cost <= hero.move || hero.ap >= 1)) return { type: 'move', heroId: hid, to: pick(inside) };
+      // otherwise head for the nearest free spot (one a friend stands on has no path to its own cell)
+      const spots: Cell[] = [];
+      for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (map.terrainAt(x, y).walk && !unitAt(s, x, y)) spots.push({ x, y });
+      const best = spots.sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero)).map((c) => findPathAStar(s, map, hero, c)).find((p) => p);
+      return best ? along(best) : null; // stuck (immobilized, blocked): fight where it stands
+    };
+    // nobody is left lying in the cavern: the nearest hero without a charge goes to stand a fallen one up
+    const fallen = heroes(s).find((h) => h.downed && !safe(h));
+    const medic = fallen && standing.filter((h) => !h.inventory.includes(CHARGE)).sort((a, b) => chebyshev(a, fallen) - chebyshev(b, fallen))[0];
+    if (fallen && medic === hero) {
+      if (chebyshev(hero, fallen) <= 1) return hero.ap > 0 ? { type: 'revive', heroId: hid, targetId: fallen.id } : null;
+      const to = findPathAStar(s, map, hero, fallen, true);
+      if (to) return along(to);
+    }
+    if (s.flags['blast']) return goSafe();
+    // the party goes together, deepest rune first: the last fuse is lit next to the way out
+    const fromSafe = (c: { x: number; y: number }) => Math.max(Math.max(r.x0 - c.x, c.x - r.x1, 0), Math.max(r.y0 - c.y, c.y - r.y1, 0));
+    const socket = Object.values(s.objects).filter((o) => o.kind === 'charge' && o.state === 'empty').sort((a, b) => fromSafe(b) - fromSafe(a))[0];
+    if (!socket) return null;
+    // a rune has to be stood on to set its charge: whoever carries none never blocks one
+    const onRune = Object.values(s.objects).some((o) => o.kind === 'charge' && o.state === 'empty' && o.x === hero.x && o.y === hero.y);
+    if (onRune && !hero.inventory.includes(CHARGE) && standing.some((h) => h.inventory.includes(CHARGE))) {
+      const off = cells.filter((c) => !Object.values(s.objects).some((o) => o.kind === 'charge' && o.x === c.x && o.y === c.y)).sort((a, b) => a.cost - b.cost)[0];
+      if (off && (off.cost <= hero.move || hero.ap >= 1)) return { type: 'move', heroId: hid, to: pick(off) };
+    }
+    if (hero.inventory.includes(CHARGE)) {
+      if (hero.x !== socket.x || hero.y !== socket.y) return along(findPathAStar(s, map, hero, socket));
+      // the last fuse is lit with everyone on their feet and close by
+      const last = Object.values(s.objects).filter((o) => o.kind === 'charge' && o.state === 'empty').length === 1;
+      const late = !!s.clock && s.clock.limit - s.clock.progress <= 2; // waiting any longer loses to the clock
+      const ready = !last || late || heroes(s).every((h) => h === hero || (!h.downed && chebyshev(h, hero) <= 3));
+      return hero.ap > 0 && ready ? { type: 'interact', heroId: hid, objectId: socket.id } : null;
+    }
+    // the sturdiest heroes carry the charges
+    const loose = Object.values(s.objects).filter((o) => o.kind === 'charge' && o.state === 'loose');
+    const porters = standing.filter((h) => !h.inventory.includes(CHARGE)).sort((a, b) => maxHpOf(b) - maxHpOf(a)).slice(0, loose.length);
+    const mine = assign(loose, porters);
+    if (mine) return use(mine);
+    // the others keep by the nearest carrier instead of running ahead
+    const lead = standing.filter((h) => h.inventory.includes(CHARGE)).sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0];
+    if (!lead) return loose.length ? { type: 'endActivation', heroId: hid } : null;
+    if (chebyshev(hero, lead) > 2) return along(findPathAStar(s, map, hero, lead, true));
+    // beside the carrier: fight what comes near, never wander off
+    return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 3) ? null : { type: 'endActivation', heroId: hid };
+  }
   const flow = map.def.mission?.flow;
   if (flow) {
     // the hero nearest an open floodgate goes to shut it; the rest make for the exit

@@ -1,18 +1,22 @@
 // Frame cost per dungeon and quality preset, in a private Chrome with the real GPU.
-// Needs the dev server on :4200 (window.__aoth is a dev-only hook). Usage: node art/scripts/bench.mjs
-// BENCH_URL=http://localhost:4300/ benches another checkout's server; BENCH_MAPS=raven_pass,crypt_of_ashes picks the maps.
+// Needs the dev server (ASHES_PORT, default 4200) (window.__aoth is a dev-only hook). Usage: node art/scripts/bench.mjs
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+const PORT = process.env.ASHES_PORT || '4200'; // dev client port (see tools/dev.mjs)
 
 const output = fileURLToPath(new URL('../../test-results/bench/', import.meta.url));
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--js-flags=--expose-gc'] });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1.5, locale: 'es-ES' });
 page.setDefaultTimeout(60000);
-const URL_ = process.env.BENCH_URL || 'http://localhost:4200/';
-await page.routeWebSocket(/^ws:\/\/localhost:\d+\//, () => {});
-await page.goto(URL_);
+const transfer = {}; // bytes per asset type, as sent by the dev server (BENCH_SHOTS=1 also saves a capture per row)
+page.on('requestfinished', async (req) => {
+  const m = /\/assets\/.*\.(glb|webp|ogg|wasm|ktx2)$/.exec(new URL(req.url()).pathname);
+  if (m) transfer[m[1]] = (transfer[m[1]] || 0) + ((await req.sizes().catch(() => null))?.responseBodySize ?? 0);
+});
+await page.routeWebSocket(new RegExp(`^ws://localhost:${PORT}/`), () => {});
+await page.goto(`http://localhost:${PORT}/`);
 const intro = page.getByTestId('intro'); // loading book in front of the menu, when present
 if (await intro.count()) { await expectEnabled(); await intro.click(); await intro.waitFor({ state: 'detached' }).catch(() => {}); }
 await page.getByTestId('new-game').click();
@@ -69,9 +73,11 @@ for (const map of (process.env.BENCH_MAPS || 'crypt_of_ashes,drowned_forges,holl
     for (const quality of QUALITIES) {
       const row = await measure({ quality, view });
       rows.push(row);
+      if (process.env.BENCH_SHOTS) await page.screenshot({ path: `${output}${map}-${view}-${quality}.png` });
       console.log(Object.values(row).join('\t'));
     }
   }
 }
-await writeFile(output + 'bench.json', JSON.stringify(rows, null, 2));
+console.log('transfer bytes', JSON.stringify(transfer));
+await writeFile(output + 'bench.json', JSON.stringify({ rows, transfer }, null, 2));
 await browser.close();
