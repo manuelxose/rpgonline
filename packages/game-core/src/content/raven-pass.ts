@@ -10,6 +10,7 @@ import type { MapDef } from '../map';
  * Regions: A forest edge (start), B river valley (bridge, ford, towpaths under the bridge), C abandoned village (seal),
  * the Raven Falls at the river's head (the river drops from the upper basin over a ledge into a wide pool; a two-cell ledge runs
  * behind the curtain from bank to bank, the only crossing north of the bridge, with a chest at the back), D high woodland (cliffs, stairs, ramp, seal on the ledge), E the Raven Fort (gate, dais, Morvane), F hunters' camp (shrine, lookout).
+ * At the back of the fort, `<` is the way up into La Torre del Cuervo (raven-tower.ts): every hero on it climbs to its first floor.
  * Edited in the dungeon editor like any user map; this file is its export.
  */
 export const RAVEN_PASS_MAP: MapDef = {
@@ -29,9 +30,9 @@ export const RAVEN_PASS_MAP: MapDef = {
     '&...............~ww~................#.....##',
     '&..Y............~ww~................#.....##',
     'Y.....Y..Y......~ww~................#.....##',
-    '&Y..............~$w~....Y........Y.##.....##',
-    '&...s...../..Y..~ww~................G.s...##',
-    'Y.....&.........~ww~........s......##.....##',
+    '&Y..............~$w~....Y........Y.##....<##',
+    '&...s...../..Y..~ww~................G.s..<##',
+    'Y.....&.........~ww~........s......##....<##',
     '&.Y......Y..&...~w$~....b...........#.....##',
     '&....Y......./..~::~../..........b..#.....##',
     'Y..........Y....~ww~.....#####......#.....##',
@@ -155,7 +156,7 @@ export const RAVEN_PASS_MAP: MapDef = {
   startArea: 'forest',
   keyArea: 'village',
   bossArea: 'fort',
-  intro: 'El camino del paso baja entre pinos negros hasta el río. Al otro lado, sobre la colina, el Fortín del Cuervo vuelve a tener guardia.',
+  intro: 'El camino del paso baja entre pinos negros hasta el río. Al otro lado, sobre la colina, el Fortín del Cuervo vuelve a tener guardia, y sobre él se alza la torre de Morvane.',
   heroSpawns: [{ x: 2, y: 21 }, { x: 3, y: 21 }, { x: 2, y: 22 }, { x: 3, y: 22 }],
   enemies: [
     { defId: 'grave_archer', x: 13, y: 9 },
@@ -171,7 +172,6 @@ export const RAVEN_PASS_MAP: MapDef = {
     { defId: 'ash_hound', x: 27, y: 9 },
     { defId: 'ash_hound', x: 29, y: 10 },
     { defId: 'grave_archer', x: 25, y: 3, z: 1 },
-    { defId: 'morvane', x: 40, y: 14 },
     { defId: 'grave_archer', x: 40, y: 11 },
     { defId: 'grave_archer', x: 40, y: 17 },
     { defId: 'hollow_guard', x: 38, y: 10 },
@@ -197,10 +197,12 @@ export const RAVEN_PASS_MAP: MapDef = {
   ],
   features: { mist: 'valley' },
   clock: { rule: 'round', limit: 30 },
+  // the beacons raise the fort's gate; the way up at its back climbs into La Torre del Cuervo, where the finale waits on top
+  mission: { ascent: true, next: { mapId: 'raven_tower_1' } },
   objectives: [
     { id: 'explore', text: 'Cruza el río y llega a la aldea abandonada', total: 1 },
     { id: 'seals', text: 'Enciende las dos almenaras del paso', total: 2 },
-    { id: 'boss', text: 'Derrota a Morvane en el Fortín del Cuervo', total: 1 },
+    { id: 'tower', text: 'Subid todos por la escalera de la torre, al fondo del Fortín', total: 1 },
   ],
   environment: {
     preset: 'forest',

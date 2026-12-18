@@ -257,6 +257,9 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     // beside the carrier: fight what comes near, never wander off
     return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 3) ? null : { type: 'endActivation', heroId: hid };
   }
+  // up a tower: with the way up open, the party fights what is close and otherwise makes for the stair (MissionDef.ascent)
+  if (map.def.mission?.ascent && s.objective.id === map.def.objectives.at(-1)!.id && !enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 2))
+    return map.isExit(hero.x, hero.y) ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
   const flow = map.def.mission?.flow;
   if (flow) {
     // the hero nearest an open floodgate goes to shut it; the rest make for the exit

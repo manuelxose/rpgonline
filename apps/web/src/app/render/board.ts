@@ -598,6 +598,7 @@ export class BoardRenderer {
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
           case ',': this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
+          case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
           case 'R': if (!m.def.mission?.fissures?.some((f) => f.x === x && f.y === y)) this.addProp('rune_floor', x, y); break;
           case 'K': if (!throneDone) { throneDone = true; this.addProp('throne', x, y, 2, undefined, new THREE.Vector3(0.5, 0, 0.1), 1.35); } break;

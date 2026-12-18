@@ -4,6 +4,7 @@ import { FORGES_MAP } from './content/forges';
 import { SANCTUM_MAP } from './content/sanctum';
 import { FOREST_ROAD_MAP, FOREST_TREE_MAP } from './content/forest';
 import { VAULT_MAP } from './content/vault';
+import { RAVEN_TOWER_1_MAP } from './content/raven-tower';
 import { BREACH_MAP } from './content/breach';
 import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
@@ -120,6 +121,9 @@ export interface MissionDef {
   /** The Vein Map (MISIONES II-1a): one of these chests, drawn at random, hides it; a hero taking it out through an exit
    *  `Z` wins. At the end of each Hollow turn a cave-in blocks one free gallery cell, where it lengthens the heroes' way most. */
   plan?: { chests: { x: number; y: number }[] };
+  /** A floor on the way up a tower: once the objective before the last is done, every standing hero on a way up `<` wins
+   *  the floor, and with `next` the party climbs on to it (wounds and gear kept). The finale waits on the top floor. */
+  ascent?: true;
   /** A hero-side guide no player moves (MISIONES §5.3): before the Hollow's turn she walks up to the nearest hero, and
    *  once a round reads the nearest unread plan chest within 3 cells of her. */
   guide?: { defId: string; x: number; y: number };
@@ -171,6 +175,8 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   'Z': T('floor', true, false),
   /** A way down (crypt stair, lower level): an exit like `Z`; outdoors it sinks into the ground as a stairwell. */
   '>': T('floor', true, false),
+  /** A way up (tower stair): an exit like `Z`; outdoors it climbs to a door in the tower, indoors it is a spiral stair. */
+  '<': T('floor', true, false),
   '~': T('water', true, false),
   '=': T('platform', true, false),
   'R': T('rune', true, false),
@@ -249,8 +255,8 @@ export class GameMap {
     return x >= 0 && y >= 0 && x < this.width && y < this.height;
   }
   char(x: number, y: number): string { return this.def.rows[y][x]; }
-  /** Exit cells: `Z`, and `>` (a way down to a crypt or a lower level). */
-  isExit(x: number, y: number): boolean { const c = this.def.rows[y][x]; return c === 'Z' || c === '>'; }
+  /** Exit cells: `Z`, `>` (a way down to a crypt or a lower level) and `<` (a way up a tower). */
+  isExit(x: number, y: number): boolean { const c = this.def.rows[y][x]; return c === 'Z' || c === '>' || c === '<'; }
   terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x]; }
   areaAt(x: number, y: number): string | null { return this.inBounds(x, y) ? this.areaIds[y * this.width + x] : null; }
   /** Height level of a cell (0 outside the map). */
@@ -325,7 +331,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP) };
+export const MAPS: Record<string, MapDef> = { [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP };
 const cache = new Map<string, GameMap>();
 /** Map id the dev-only editor plays its draft under (never shipped, never saved). */
 export const DRAFT_MAP_ID = 'editor_draft';

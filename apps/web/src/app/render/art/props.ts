@@ -979,6 +979,24 @@ function rubble(opts: PropOptions): Prop {
   return finish('rubble', b);
 }
 
+/** A way up (`<`) indoors: a spiral stair winding round a newel out of the cell, its treads climbing past the walls' tops. */
+function spiralStair(opts: PropOptions): Prop {
+  const b = base('spiral_stair', opts);
+  const f = famOf(opts);
+  const tread = cachedMat(`tread-${f}`, () => new THREE.MeshStandardMaterial({ map: paintGrain(), color: new THREE.Color(STONE[f][0]).multiplyScalar(0.74), roughness: 0.9 }));
+  const riser = carved(f, true);
+  b.root.add(mesh(cyl(0.08, 0.1, 3.1, 10), riser, 0, 1.55 - 0.1, 0)); // the newel
+  for (let k = 0; k < 16; k++) {
+    const a = k * (Math.PI * 2 / 11), y = 0.05 + k * 0.18;
+    const step = put(b.root, mesh(box(0.4, 0.08, 0.2), tread, Math.cos(a) * 0.27, y, Math.sin(a) * 0.27));
+    step.rotation.y = -a;
+    const under = put(b.root, mesh(box(0.38, 0.1, 0.16), riser, Math.cos(a) * 0.27, y - 0.09, Math.sin(a) * 0.27));
+    under.rotation.y = -a;
+  }
+  bake(b.root);
+  return finish('spiral_stair', b);
+}
+
 function stairs(opts: PropOptions): Prop {
   const b = base('stairs', opts);
   const r = rng(opts.seed ?? 5);
@@ -1193,6 +1211,7 @@ export const createProp: CreateProp = (kind, opts = {}) => {
     case 'lever': return lever(opts);
     case 'rubble': return rubble(opts);
     case 'stairs': return stairs(opts);
+    case 'spiral_stair': return spiralStair(opts);
     case 'rune_floor': return runeFloor(opts);
     case 'candles': return candles(opts);
     case 'bones': return bones(opts);

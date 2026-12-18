@@ -241,9 +241,10 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const q = [at(t0, 0), at(t0, 1), at(t1, 1), at(t1, 0)].map((v) => v.setY(h));
         const ord = q[1]!.clone().sub(q[0]!).cross(q[3]!.clone().sub(q[0]!)).y > 0 ? q : [q[0]!, q[3]!, q[2]!, q[1]!];
         tops.quad(ord[0]!, ord[1]!, ord[2]!, ord[3]!, ord.flatMap((v) => [v.x * 0.5, v.z * 0.5]), [st, st, st, st].map((c, i) => tint(c, h, x + i)), ci);
-        if (above - h < 0.005) continue;
+        const lo = Math.min(h, above), hi = Math.max(h, above); // a way down drops from the tread before, a way up climbs from it
+        if (hi - lo < 0.005) continue;
         const r0 = at(t0, 0), r1 = at(t0, 1);
-        ashlar.quad(r0.clone().setY(h), r1.clone().setY(h), r1.clone().setY(above), r0.clone().setY(above), [0, h, 1, h, 1, above, 0, above], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.62)), ci);
+        ashlar.quad(r0.clone().setY(lo), r1.clone().setY(lo), r1.clone().setY(hi), r0.clone().setY(hi), [0, lo, 1, lo, 1, hi, 0, hi], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.62)), ci);
       }
     } else if (p && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
@@ -408,7 +409,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   const falls = buildWaterfalls(map, quality);
   group.add(falls.group);
-  const descents = buildDescents(map);
+  const descents = buildDescents(map, ashMat);
   group.add(descents.group);
   const dressing = buildWaterDressing(map, shape, quality, isWater, { pebble: boulderGeometry(9), blades: bladeTexture() });
   group.add(dressing.group);
