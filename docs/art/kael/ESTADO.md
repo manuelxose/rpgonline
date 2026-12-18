@@ -7,8 +7,8 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
 | A · Referencia | **PASS** (revisión independiente): lectura del retrato, hojas ilustradas de cuerpo entero, cabeza y equipo, y una decisión escrita para cada contradicción | `REFERENCIA.md`, `gate-a/` |
 | B · Anatomía | **PASS** en la 3.ª revisión independiente | `gate-b/sheet.jpg` (frente, perfil, espalda, 3/4, perfil sin sombras) |
 | C · Cara, pelo, barba | **PASS** en la 6.ª revisión independiente | `gate-c/sheet.jpg` (frente, 3/4, dos perfiles, espalda) |
-| D · Armadura y ropa | Pendiente | |
-| E · Materiales PBR | Pendiente | |
+| D · Armadura y ropa | **FAIL** en dos revisiones independientes (24 → 14 hallazgos; queda 1 bloqueante: la capa) | `gate-d/sheet.jpg`, `gate-d/REVISION-1.md` |
+| E · Materiales PBR | **FAIL** en la 1.ª revisión (capa rosa, cantos cromados, tramas a escala de arpillera); ajustes aplicados, pendiente de 2.ª revisión | `gate-e/sheet.jpg`, `gate-e/REVISION-1.md`, `compare/antes-despues.jpg` |
 | F · Render de Blender | Pendiente | |
 | G · Retopología y optimización | Pendiente | |
 | H · Rig y animación | Pendiente | |
@@ -50,3 +50,16 @@ Primera figura del nuevo método de personajes (skill `ashes-art-pipeline`, «Di
   - los dos mechones de su izquierda son gemelos: uno un 30 % más fino y 1 cm más corto, raíces giradas 10–15°, otra fase de onda y algunas hebras sueltas;
   - queda una línea gris tenue en la sien derecha, junto al borde del pelo: separar 1–2 mm el pelo lateral o el mechón.
 - Límites conocidos: la piel de MakeHuman es de baja resolución y pálida, y las arrugas finas quedan por debajo de la resolución de la malla. Ambas van en la puerta E (texturas y mapa de normales), igual que el acabado de la cicatriz.
+
+## Puerta D
+
+- `pnpm blender art/scripts/kael_armour.py [--fast]` (unos 2,5 min) abre el maestro de la puerta C y construye con `kael_gear.py` las capas: calzas, botas con suela y tacón, guantes con placa dorsal, mangas y falda de malla, gambesón de cuerpo entero y cuello, peto y espaldar con remaches, faldar de tres lamas, cinturón con hebilla, hombreras de casquete y tres lamas, codales, brazales, quijotes, rodilleras, grebas, tahalí con hebilla, espada envainada con dos tirantes, faltriquera, capa drapeada con broche y escudo de cometa con canto, remaches y enarmes. Materiales neutros. Maestro en `art/blender/kael/kael_gear.blend`.
+- Revisión 1, **FAIL** (`gate-d/REVISION-1.md`): el pie y la mano de MPFB atravesaban bota y guante (bloqueantes); botas sin suela; chips de nudillos flotando; capa como vela con agujeros troquelados; hombros desnudos; falda de malla en cono; pantorrillas como muslos; arriaz dentro del guante; canto del escudo abierto en las esquinas; enarmes sin holgura; pieza suelta en el campo del escudo; y siete menores.
+- 2.ª pasada (este commit): cuerpo enmascarado bajo guantes y botas; suela cosida con tacón; greba cortada en el tobillo y 7 mm más ajustada; una sola placa de guantelete; falda de malla recta; gambesón bajo todas las placas; capa 2 cm más pegada, con menos holgura y bajo rasgado continuo sin agujeros; arriaz con 3 cm de holgura; tablero del escudo de 16 mm con normales recalculadas. Quedan abiertos (ver tabla de la revisión): caída y cruce de la capa, dedos, canto y enarmes del escudo, la pieza suelta del campo (no la localizan ni el render aislado ni la búsqueda de vértices por delante de la cara; se revisará con el león de la puerta E) y los menores.
+
+## Puerta E
+
+- `pnpm blender art/scripts/kael_materials.py [--fast]` abre `kael_gear.blend`, desenvuelve las 87 piezas de equipo con `library.unwrap_world` (proyección inteligente escalada para que 1 unidad UV sea 1 m: la textura conserva su tamaño físico en cada pieza) y sustituye los marcadores por conjuntos PBR de `art/library/manifest.json` (ambientCG, CC0, 1K): acero rayado ennegrecido para las placas, hierro rayado para la hoja, latón abollado para hebillas y broche, cuero viejo con rozaduras para botas, guantes y faltriquera, cuero oscuro para correas y vaina, cota de malla con opacidad (anillas de unos 6 mm) para mangas y falda, lana gris para las calzas, tela basta para el gambesón y, teñida de burdeos, para la capa, y tablas clavadas para el escudo (campo rojo sobre la veta). La piel de MakeHuman se tuesta hacia el retrato (mezcla de color, contraste y poros). Maestro en `art/blender/kael/kael_pbr.blend`; renders en `gate-e/` (frente, 3/4, perfil, espalda, torso, manos, cara, botas, hombrera, escudo al brazo).
+- Decisiones al ver los renders: la lana de punto (Fabric016) se leía como bufanda y se cambió por tela basta teñida; el cuero cosido (Leather034A) se leía como acolchado en las correas; las anillas de 15 mm se bajaron a 6 mm; el burdeos necesita tinte de 0,2 y brillo sedoso bajo para no salir rosa.
+- Límites conocidos: sin león en el escudo ni en el broche, sin suciedad ni ceniza por zonas, sin agujeros ni deshilachado en la capa (máscara alfa pendiente), sin mapa de normales fino en la piel. Todo ello es trabajo de textura por pieza, no de biblioteca.
+- `pnpm blender art/scripts/kael_export.py` exporta el maestro a GLB con las texturas incrustadas (sin pelo) para medir el presupuesto de la puerta G. `pnpm blender art/scripts/kael_compare.py` renderiza el Kael legado en el mismo estudio para `compare/antes-despues.jpg`.

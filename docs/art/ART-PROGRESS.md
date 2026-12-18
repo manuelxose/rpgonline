@@ -54,6 +54,10 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 
 M03B-21 sigue en PARTIAL por dos cosas: el E2E, bloqueado por el libro de carga del menú, y repetir el banco de rendimiento con estos cambios.
 
+## M04-05 · Pipeline profesional de personajes (2026-12-18)
+
+Auditoría ejecutable del entorno (`art_doctor.py`, `AUDITORIA-PIPELINE.md`), biblioteca de materiales PBR CC0 con manifiesto y sincronización (`art/library`, `library.py`), puerta D de Kael revisada (FAIL con 24 hallazgos) y corregida en 2.ª pasada, puerta E con UV a escala real y materiales de biblioteca, sonda de exportación glTF, y hoja antes/después contra el Kael legado. Informe: `INFORME-PIPELINE-2026-12-18.md`. Estado por puertas: `kael/ESTADO.md`.
+
 ## Pendiente prioritario
 
 1. Retomar M03B-21 cuando el usuario autorice las verificaciones. La [entrega local](ENTREGA-M03B.md) distingue los resultados previos de los cambios posteriores.

@@ -37,6 +37,9 @@ Los personajes de ASHES son humanos realistas de fantasía oscura cinematográfi
 | Exportación GLB | `character_glb.write_glb`: glTF 2.0 compacto, color por vértice, sin texturas |
 | Comprobación en Blender | `pnpm blender art/scripts/character_import.py` importa los 11 GLB y verifica huesos, clips, pesos y normales. Con `--save` guarda `.blend` editables en `art/blender/characters` |
 | Proyecto Blender | `pnpm blender art/scripts/blender_project.py` reúne las 11 figuras en `art/blender/ashes.blend` (colecciones Héroes/Enemigos/Jefes, clips `<figura>_<clip>`, luces y cámara). Regenerable desde los GLB |
+| Diagnóstico del entorno | `pnpm blender art/scripts/art_doctor.py` clasifica Blender, MPFB, paquetes CC0, exportador glTF, Python, biblioteca y maestros; sale con 1 si falta algo obligatorio. Informe en `docs/art/AUDITORIA-PIPELINE.md` |
+| Biblioteca de materiales PBR | `art/library/manifest.json` (13 conjuntos CC0 de ambientCG, 1K). `python -B art/scripts/library.py list|check|sync`; las texturas no se suben y `sync` las repone con SHA-256. En Blender, `library.pbr_material(nombre, id, tint, scale, rough, metal)` y `library.unwrap_world(objeto)` (1 UV = 1 m) |
+| Kael: puertas D y E | `pnpm blender art/scripts/kael_armour.py [--fast]` (armadura por capas, ~3 min) y `pnpm blender art/scripts/kael_materials.py [--fast]` (UV y PBR de biblioteca, renders en `docs/art/kael/gate-e/`). Hojas de contacto con `python -B art/scripts/contact_sheet.py` |
 | Inventario | `python -B art/scripts/validate_assets.py` (`--check` sin escribir) actualiza `art/manifests/assets.json` |
 | Integración | `render/art/character.ts` carga `/assets/models/characters/<figura>.glb` |
 | Validación en el juego | Ver abajo. Un render de Blender nunca da una figura por terminada |
