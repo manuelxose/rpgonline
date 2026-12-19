@@ -78,7 +78,7 @@ Cada héroe dispone de 2 PA y de un ataque final por ronda. El final cuesta 1 PA
 | Kael | Espada del Umbral y Escudo del centinela | Poción curativa |
 | Sylra | Arco de Velmorra | Antídoto |
 | Eldric | Báculo de las Brasas | Poción curativa |
-| Maelis | Cetro del Alba y Reliquia solar | Poción curativa |
+| Maelis | Maza del Alba y Escudo solar | Poción curativa |
 
 Las cartas iniciales permiten jugar las habilidades de clase que ya conoce el héroe, con el mismo coste, dados, mejoras y recarga. Cambiar de equipo conserva las habilidades aprendidas. El botín puede añadir bonificaciones y ataques. La provisión se entrega una sola vez al comenzar la partida o campaña.
 

@@ -1,13 +1,14 @@
-"""Eldric (mage) and Maelis (healer) from Tripo-style image-to-3D (fal Trellis multi, from generated front/side/back views) on the legacy rig and its 26 clips.
+"""The four heroes from Tripo v2.5 multiview (tripo-multi.mjs, from hero-views.mjs turnarounds of the title painting) on the legacy rig and its 26 clips.
 
-    pnpm blender art/scripts/hero_tripo.py -- <eldric|maelis> <hero-multi.glb> [--tris 30000] [--render]
+    pnpm blender art/scripts/hero_tripo.py -- <kael|sylra|eldric|maelis> docs/art/<hero>/title/<hero>-tripo.glb [--tris 30000] [--render]
 
-Adapted from sylra_tripo.py. Joints are the legacy rig's, nudged to the measured figure (JFIX); held items (Eldric's staff, Maelis's mace
-and shield) are rigid on the hand/forearm that carries them; cloth is whatever hangs clear of the body and arms.
+Joints are the legacy rig's, nudged to the figure measured on a 10 cm grid (JFIX); hands are empty in the views, because weapons, shields
+and bows are the legacy class gear grafted on WeaponR/WeaponL (legacy_gear.py) for the game to show or hide. Cloth is whatever hangs
+clear of the body and arms; ROBE heroes also hang as one piece below the hips.
 Outputs: art/blender/<hero>/<hero>_tripo.blend and apps/web/public/assets/models/characters/<hero>.glb (meshopt).
 """
 import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils
-import legacy_gear, texture_grade
+import legacy_gear
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -18,20 +19,23 @@ GLB = os.path.join(ROOT, f'apps/web/public/assets/models/characters/{NAME}.glb')
 OUT = os.path.join(ROOT, f'art/blender/{NAME}')
 TMP = os.path.join(OUT, f'.{NAME}_legacy_plain.glb')
 
-# Per hero: HEIGHT = bounding-box height of the figure incl. what it carries (Trellis cut Eldric's staff off at the hand, so it is the body);
-# JFIX = measured joints (Blender space, front faces -y, +x is its left); WEAPONS = (bone, mask(co)) rigid to that bone.
+# Per hero: HEIGHT = bounding-box height (plume and halo included); DY = depth shift that puts the torso on the spine (the torso median
+# leans toward the cape); JFIX = measured joints (Blender space, front faces -y, +x is its left).
 CFG = {
-    'eldric': dict(HEIGHT=1.35, JFIX={'Neck': (0, -.01, 1.12), 'Head': (0, -.02, 1.17),
-        'ArmR': (-.2, 0, 1.1), 'ForearmR': (-.27, -.1, .99), 'HandR': (-.32, -.24, .92),
-        'ArmL': (.2, 0, 1.1), 'ForearmL': (.3, 0, .88), 'HandL': (.34, -.02, .68)},
-        WEAPONS=[],  # the staff is a weapon: the game attaches it to WeaponR, so it is cut from the mesh below the fist
-        REMOVE=[lambda c: (c[:, 0] < -.29) & (abs(c[:, 1] + .17) < .08) & (c[:, 2] < .85)]),
-    'maelis': dict(HEIGHT=1.34, JFIX={'Neck': (0, -.01, 1.1), 'Head': (0, -.02, 1.17),
-        'ArmR': (-.17, 0, 1.07), 'ForearmR': (-.24, -.04, .88), 'HandR': (-.27, -.18, .69),
-        'ArmL': (.17, 0, 1.07), 'ForearmL': (.23, -.02, .87), 'HandL': (.23, -.02, .68)},
-        WEAPONS=[],  # mace and shield are gear: the game attaches them, so they are cut from the mesh (hand and forearm stay)
-        REMOVE=[lambda c: (c[:, 0] < -.255) & (c[:, 2] < .6) & (abs(c[:, 1] + .2) < .16),
-                lambda c: (c[:, 0] > .235) & (abs(c[:, 1]) < .2) & (c[:, 2] > .35) & (c[:, 2] < 1.05)]),
+    'kael': dict(HEIGHT=1.53, DY=.065, JFIX={'Neck': (0, 0, 1.17), 'Head': (0, -.01, 1.23),
+        'ArmR': (-.153, 0, 1.09), 'ForearmR': (-.223, .02, .9), 'HandR': (-.267, .01, .79),
+        'ArmL': (.153, 0, 1.09), 'ForearmL': (.229, .02, .9), 'HandL': (.3, .01, .79)}),
+    'sylra': dict(HEIGHT=1.31, DY=.05, JFIX={'Neck': (0, 0, 1.054), 'Head': (0, -.01, 1.11),
+        'ArmR': (-.149, 0, .974), 'ForearmR': (-.2, 0, .78), 'HandR': (-.233, -.01, .689),
+        'ArmL': (.155, 0, .974), 'ForearmL': (.206, 0, .78), 'HandL': (.233, -.01, .689)}),
+    'eldric': dict(HEIGHT=1.37, DY=.02, ROBE=True, JFIX={'Neck': (0, 0, 1.11), 'Head': (0, -.01, 1.15),
+        'ArmR': (-.15, 0, 1.02), 'ForearmR': (-.25, -.03, .837), 'HandR': (-.3, -.07, .77),
+        'ArmL': (.15, 0, 1.02), 'ForearmL': (.26, -.03, .837), 'HandL': (.33, -.07, .77)}),
+    'maelis': dict(HEIGHT=1.45, DY=.02, ROBE=True,  # the scepter and relic slots look like her painting's mace and sun shield
+        PROPS=[('docs/art/maelis/title/gear-mace.glb', 'WeaponR', 'haft', (-.262, -.198, .58), .62),
+               ('docs/art/maelis/title/gear-shield.glb', 'WeaponL', 'shield', (.3, -.34, .86), .42)], JFIX={'Neck': (0, 0, 1.157), 'Head': (0, -.01, 1.214),
+        'ArmR': (-.137, 0, 1.1), 'ForearmR': (-.21, 0, .894), 'HandR': (-.274, -.02, .78),
+        'ArmL': (.137, 0, 1.1), 'ForearmL': (.217, 0, .894), 'HandL': (.263, -.02, .78)}),
 }[NAME]
 HEIGHT = CFG['HEIGHT']
 CAPE_BONES = {'Spine', 'Chest', 'Neck', 'Cape', 'Hem', 'ClavicleR', 'ClavicleL'}
@@ -50,6 +54,11 @@ def legacy_rig():
     os.remove(TMP)
     arm = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
     global GEAR; GEAR = legacy_gear.take(arm)  # class gear stays, apart from the body, for the game to show or hide
+    if CFG.get('PROPS'):  # new class pieces in place of the legacy ones
+        bpy.data.objects.remove(GEAR)
+        props = [legacy_gear.prop(os.path.join(ROOT, f), *rest) for f, *rest in CFG['PROPS']]
+        for o in bpy.context.scene.objects: o.select_set(o in props)
+        bpy.context.view_layer.objects.active = props[0]; bpy.ops.object.join(); GEAR = props[0]
     return arm
 
 
@@ -67,14 +76,7 @@ def figure():
     s = HEIGHT / (hi[2] - lo[2])
     body = co[(co[:, 2] > lo[2] + .45 * (hi[2] - lo[2])) & (co[:, 2] < lo[2] + .7 * (hi[2] - lo[2]))]  # the staff, shield and hem skew the box: centre on the torso
     c = mathutils.Vector((np.median(body[:, 0]), np.median(body[:, 1]), lo[2]))
-    for v in t.data.vertices: v.co = (v.co - c) * s
-    co = np.array([v.co for v in t.data.vertices])
-    cut = np.zeros(len(co), bool)
-    for f in CFG.get('REMOVE', []): cut |= f(co)
-    if cut.any():
-        bm = bmesh.new(); bm.from_mesh(t.data); bm.verts.ensure_lookup_table()
-        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.flatnonzero(cut)], context='VERTS'); bm.to_mesh(t.data); bm.free()
-        print('REMOVED', int(cut.sum()))
+    for v in t.data.vertices: p = (v.co - c) * s; v.co = (p.y, -p.x + CFG['DY'], p.z)  # Tripo faces +x
     m = t.modifiers.new('decimate', 'DECIMATE'); m.ratio = min(1, TRIS / len(t.data.polygons))
     bpy.ops.object.modifier_apply(modifier=m.name)
     t.name = t.data.name = NAME
@@ -127,16 +129,11 @@ def skin(t, arm):
     x = co[:, 0][:, None]
     D[(side[None] < 0) & (x > .03)] = np.inf
     D[(side[None] > 0) & (x < -.03)] = np.inf
-    cape |= (co[:, 2] > .14) & (co[:, 2] < .62)  # robes hang as one piece below the hips: legs do not shear them, only the feet below the hem move
-    held = [(bone, f(co)) for bone, f in CFG['WEAPONS']]
-    if held: cape &= ~np.any([m for _, m in held], axis=0)
+    if CFG.get('ROBE'): cape |= (co[:, 2] > .14) & (co[:, 2] < .62)  # robes hang as one piece below the hips: legs do not shear them, only the feet below the hem move
     behind = (co[:, 1] > .04) & (co[:, 2] > .7) & ~cape  # hair and hood sit behind the torso: arms swing beside it, never pull it
     D[np.ix_(behind, np.flatnonzero(limb))] = np.inf
     D[np.ix_(cape, [j for j, n in enumerate(names) if n not in CAPE_BONES])] = np.inf
     D[np.ix_(~cape, [j for j, n in enumerate(names) if n in ('Cape', 'Hem')])] = np.inf  # wide cloth bones
-    for bone, m in held:  # what she carries follows its hand or forearm however far it reaches
-        D[np.ix_(m, [j for j, n in enumerate(names) if n != bone])] = np.inf
-        D[np.ix_(m, [names.index(bone)])] = 0
     D[~np.isfinite(D).any(1), names.index('Chest')] = 1  # vertices every rule excluded ride the chest
     W = 1 / (D + .25) ** 3  # softer than Kael: the long cloak over moving legs needs blended weights
     top = np.argsort(-W, axis=1)[:, :3]
@@ -159,7 +156,7 @@ def skin(t, arm):
     print('ARMCUT', len(bad), 'faces')
     t.parent = arm
     t.modifiers.new('armature', 'ARMATURE').object = arm
-    print(f'SKIN {len(co)} verts, cape {cape.mean():.0%}, held {[(b, int(m.sum())) for b, m in held]}')
+    print(f'SKIN {len(co)} verts, cape {cape.mean():.0%}')
 
 
 def textures(t):
@@ -170,9 +167,6 @@ def textures(t):
         if n.type == 'TEX_IMAGE':
             img = n.image; size = 2048 if n.outputs[0].links[0].to_socket.name == 'Base Color' else 1024
             if img.size[0] > size: img.scale(size, size)
-            if size == 2048:  # base colour: regrade toward the title painting
-                px = np.empty(img.size[0] * img.size[1] * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)
-                px[:, :3] = texture_grade.grade(px[:, :3], NAME); img.pixels.foreach_set(px.ravel()); img.pack()
             print('TEX', img.name, tuple(img.size))
     mat.name = NAME.capitalize() + 'Tripo'
 
