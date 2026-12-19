@@ -23,7 +23,8 @@ CFG = {
     'eldric': dict(HEIGHT=1.35, JFIX={'Neck': (0, -.01, 1.12), 'Head': (0, -.02, 1.17),
         'ArmR': (-.2, 0, 1.1), 'ForearmR': (-.27, -.1, .99), 'HandR': (-.32, -.24, .92),
         'ArmL': (.2, 0, 1.1), 'ForearmL': (.3, 0, .88), 'HandL': (.34, -.02, .68)},
-        WEAPONS=[('HandR', lambda c: (c[:, 0] < -.31) & (abs(c[:, 1] + .17) < .07))]),
+        WEAPONS=[],  # the staff is a weapon: the game attaches it to WeaponR, so it is cut from the mesh below the fist
+        REMOVE=[lambda c: (c[:, 0] < -.29) & (abs(c[:, 1] + .17) < .08) & (c[:, 2] < .85)]),
     'maelis': dict(HEIGHT=1.34, JFIX={'Neck': (0, -.01, 1.1), 'Head': (0, -.02, 1.17),
         'ArmR': (-.17, 0, 1.07), 'ForearmR': (-.24, -.04, .88), 'HandR': (-.27, -.18, .69),
         'ArmL': (.17, 0, 1.07), 'ForearmL': (.23, -.02, .87), 'HandL': (.23, -.02, .68)},
@@ -65,6 +66,13 @@ def figure():
     body = co[(co[:, 2] > lo[2] + .45 * (hi[2] - lo[2])) & (co[:, 2] < lo[2] + .7 * (hi[2] - lo[2]))]  # the staff, shield and hem skew the box: centre on the torso
     c = mathutils.Vector((np.median(body[:, 0]), np.median(body[:, 1]), lo[2]))
     for v in t.data.vertices: v.co = (v.co - c) * s
+    co = np.array([v.co for v in t.data.vertices])
+    cut = np.zeros(len(co), bool)
+    for f in CFG.get('REMOVE', []): cut |= f(co)
+    if cut.any():
+        bm = bmesh.new(); bm.from_mesh(t.data); bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.flatnonzero(cut)], context='VERTS'); bm.to_mesh(t.data); bm.free()
+        print('REMOVED', int(cut.sum()))
     m = t.modifiers.new('decimate', 'DECIMATE'); m.ratio = min(1, TRIS / len(t.data.polygons))
     bpy.ops.object.modifier_apply(modifier=m.name)
     t.name = t.data.name = NAME
@@ -119,7 +127,7 @@ def skin(t, arm):
     D[(side[None] > 0) & (x < -.03)] = np.inf
     cape |= (co[:, 2] > .14) & (co[:, 2] < .62)  # robes hang as one piece below the hips: legs do not shear them, only the feet below the hem move
     held = [(bone, f(co)) for bone, f in CFG['WEAPONS']]
-    cape &= ~np.any([m for _, m in held], axis=0)
+    if held: cape &= ~np.any([m for _, m in held], axis=0)
     behind = (co[:, 1] > .04) & (co[:, 2] > .7) & ~cape  # hair and hood sit behind the torso: arms swing beside it, never pull it
     D[np.ix_(behind, np.flatnonzero(limb))] = np.inf
     D[np.ix_(cape, [j for j, n in enumerate(names) if n not in CAPE_BONES])] = np.inf
