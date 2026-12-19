@@ -40,7 +40,7 @@ function heroic(m: THREE.MeshStandardMaterial) {
   };
   m.customProgramCacheKey = () => 'heroic';
 }
-const SATURATION = 2.2;
+const SATURATION = 1.3; // the textures are regraded at build time (art/scripts/texture_grade.py)
 
 type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
 

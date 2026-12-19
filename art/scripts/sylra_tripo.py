@@ -7,7 +7,7 @@ nudged to the measured figure; cloth is the green cloak (green in the texture) a
 Outputs: art/blender/sylra/sylra_tripo.blend and apps/web/public/assets/models/characters/sylra.glb (meshopt).
 """
 import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils
-import legacy_gear
+import legacy_gear, texture_grade
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -159,6 +159,9 @@ def textures(t):
         if n.type == 'TEX_IMAGE':
             img = n.image; size = 2048 if n.outputs[0].links[0].to_socket.name == 'Base Color' else 1024
             if img.size[0] > size: img.scale(size, size)
+            if size == 2048:  # base colour: regrade toward the title painting
+                px = np.empty(img.size[0] * img.size[1] * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)
+                px[:, :3] = texture_grade.grade(px[:, :3], 'sylra'); img.pixels.foreach_set(px.ravel()); img.pack()
             print('TEX', img.name, tuple(img.size))
     mat.name = 'SylraTripo'
 
