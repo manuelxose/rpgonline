@@ -191,8 +191,10 @@ bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'art/blender/kael/kael_tripo.blend'))
 for o in bpy.context.scene.objects: o.select_set(o in (t, arm))
 bpy.ops.export_scene.gltf(filepath=GLB, use_selection=True, export_format='GLB', export_image_format='WEBP',
-                          export_animations=True, export_animation_mode='ACTIONS', export_skins=True,
+                          export_animations=True, export_animation_mode='ACTIONS', export_optimize_animation_size=False,
+                          export_force_sampling=True, export_frame_step=1, export_skins=True,
                           export_yup=True, export_apply=False, export_extras=False)
+import shutil; shutil.copy(GLB, os.path.join(ROOT, 'art/blender/kael/.precompress.glb'))
 subprocess.run(['node', os.path.join(ROOT, 'tools/compress-character.mjs'), GLB], check=True, shell=os.name == 'nt')
 
 if RENDER:
