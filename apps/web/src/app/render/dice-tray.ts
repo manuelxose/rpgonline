@@ -1,6 +1,7 @@
 /** Dice tray: its own small WebGL view where recorded Rapier throws are played back. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { DICE, type DieRoll, type DieSymbol, type DieType } from '@aoth/game-core';
 import { DIE_SIZE, TRAY, initPhysics, simulateThrow } from './dice-physics';
 import { correctionFor } from './dice-orient';
@@ -146,6 +147,70 @@ export interface TrayRoll { rolls: DieRoll[]; group: 'attack' | 'defense' | 'sup
 
 export function dieGeometry() { return new RoundedBoxGeometry(DIE_SIZE,DIE_SIZE,DIE_SIZE,3,.066); }
 
+/** Radial glow sprite, white so a material colour tints it. */
+function glowTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.25, 'rgba(255,255,255,.55)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+/** Summoning circle the dice land on: rings, a rune band and an eight-point star, white for tinting. */
+function runeTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1024;
+  const g = c.getContext('2d')!;
+  g.translate(512, 512);
+  const pool = g.createRadialGradient(0, 0, 0, 0, 0, 500);
+  pool.addColorStop(0, 'rgba(255,255,255,.22)');
+  pool.addColorStop(0.7, 'rgba(255,255,255,.05)');
+  pool.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = pool;
+  g.fillRect(-512, -512, 1024, 1024);
+  g.strokeStyle = '#fff';
+  g.lineCap = 'round';
+  for (const [r, w] of [[492, 5], [474, 2], [392, 2], [378, 5], [250, 2]] as const) {
+    g.lineWidth = w;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke();
+  }
+  // deterministic angular glyphs in the band between the rings
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.lineWidth = 4;
+  for (let i = 0; i < 36; i++) {
+    g.save();
+    g.rotate((i / 36) * Math.PI * 2);
+    g.translate(0, -433);
+    g.beginPath();
+    g.moveTo(0, -22); g.lineTo(0, 22);
+    for (let k = 0; k < 2; k++) { const y = (rnd() - 0.5) * 36, s = rnd() < 0.5 ? -1 : 1; g.moveTo(0, y); g.lineTo(s * (8 + rnd() * 9), y + (rnd() - 0.5) * 22); }
+    g.stroke();
+    g.restore();
+  }
+  g.lineWidth = 3;
+  for (const off of [0, Math.PI / 4]) {
+    g.beginPath();
+    for (let i = 0; i <= 4; i++) { const a = off + (i / 4) * Math.PI * 2; g.lineTo(Math.cos(a) * 378, Math.sin(a) * 378); }
+    g.stroke();
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    g.beginPath(); g.arc(Math.cos(a) * 378, Math.sin(a) * 378, 14, 0, Math.PI * 2); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 8;
+  return t;
+}
+
+const GROUP_GLOW = { attack: 0xffb347, defense: 0x8fc8ff, support: 0x9ff0a8 } as const;
+const SPARKS = 96;
+
 export class DiceTray {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -156,25 +221,131 @@ export class DiceTray {
   private raf = 0;
   private ready = initPhysics();
   private disposed = false;
+  // stage-only dressing (centre-screen throw)
+  private rune?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private flare?: THREE.PointLight;
+  private glows: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  private glowTex?: THREE.Texture;
+  private sparks?: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+  private sparkVel = new Float32Array(SPARKS * 3);
+  private sparkAge = new Float32Array(SPARKS).fill(9);
   private readonly observer = new ResizeObserver(() => {
     if (this.disposed) return;
     this.resize();
     this.render();
   });
 
-  constructor(private canvas: HTMLCanvasElement) {
+  /** stage: transparent centre-screen arena (summoning circle, glows, sparks) instead of the wooden tray. */
+  constructor(private canvas: HTMLCanvasElement, private stage = false) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.camera.position.set(0, 9.5, 6.2);
-    this.camera.lookAt(0, 0, 0.3);
-    this.buildTray();
+    this.renderer.shadowMap.type = stage ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    if (stage) {
+      this.camera.fov = 30;
+      this.camera.position.set(0, 8.4, 6.6);
+      this.camera.lookAt(0, 0, 0.15);
+      this.buildStage();
+    } else {
+      this.camera.position.set(0, 9.5, 6.2);
+      this.camera.lookAt(0, 0, 0.3);
+      this.buildTray();
+    }
     this.resize();
     this.render();
     this.observer.observe(canvas);
+  }
+
+  private buildStage() {
+    const s = this.scene;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    s.environmentIntensity = 0.6;
+    pmrem.dispose();
+    this.renderer.toneMappingExposure = 1.15;
+    s.add(new THREE.HemisphereLight(0xffe6c4, 0x2a1520, 0.8));
+    const key = new THREE.DirectionalLight(0xffd29a, 3.2);
+    key.position.set(-3, 9, 4);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.radius = 4;
+    key.shadow.bias = -0.0004;
+    Object.assign(key.shadow.camera, { left: -5, right: 5, top: 4, bottom: -4 });
+    s.add(key);
+    const rim = new THREE.DirectionalLight(0x9fc4ff, 2.6);
+    rim.position.set(3, 3, -5);
+    s.add(rim);
+    this.flare = new THREE.PointLight(0xffb45e, 0, 9, 1.6);
+    this.flare.position.set(0, 2.2, 0.4);
+    s.add(this.flare);
+    // invisible floor that only catches the dice shadows over the board behind
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(TRAY.w + 6, TRAY.d + 6).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.62 }));
+    floor.receiveShadow = true;
+    s.add(floor);
+    const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+    this.rune = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 4.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: runeTexture(), color: 0xffa24a, opacity: 0, ...additive }));
+    this.rune.position.y = 0.004;
+    s.add(this.rune);
+    this.glowTex = glowTexture();
+    const pos = new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3);
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', pos);
+    sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
+    this.sparks = new THREE.Points(sg, new THREE.PointsMaterial({ map: this.glowTex, vertexColors: true, size: 0.16, ...additive }));
+    this.sparks.frustumCulled = false;
+    s.add(this.sparks);
+  }
+
+  /** Rune breathes in on the throw, flares on impact and when the faces show; sparks rise off settled dice. */
+  private animateStage(t: number, impactT: number, settleT: number, dt: number) {
+    if (!this.rune) return;
+    const since = (x: number) => (x < 0 || t < x ? Infinity : t - x);
+    this.rune.rotation.y = t * 0.12;
+    this.rune.material.opacity = Math.min(1, t * 3) * 0.42 + 0.55 * Math.exp(-since(impactT) * 3) + 0.45 * Math.exp(-since(settleT) * 1.6);
+    this.flare!.intensity = 14 * Math.exp(-since(settleT) * 1.8) + 5 * Math.exp(-since(impactT) * 4);
+    const p = this.sparks!.geometry.attributes['position'] as THREE.BufferAttribute;
+    const c = this.sparks!.geometry.attributes['color'] as THREE.BufferAttribute;
+    for (let i = 0; i < SPARKS; i++) {
+      const age = (this.sparkAge[i]! += dt);
+      // additive blending: fading the vertex colour to black fades the spark out
+      const k = age < 0 || age > 1.6 ? 0 : Math.min(1, age * 8) * (1 - age / 1.6);
+      c.setXYZ(i, k, k * 0.8, k * 0.55);
+      if (!k) continue;
+      this.sparkVel[i * 3 + 1]! -= dt * 1.4;
+      p.setXYZ(i, p.getX(i) + this.sparkVel[i * 3]! * dt, p.getY(i) + this.sparkVel[i * 3 + 1]! * dt, p.getZ(i) + this.sparkVel[i * 3 + 2]! * dt);
+    }
+    p.needsUpdate = c.needsUpdate = true;
+  }
+
+  private burst() {
+    if (!this.sparks) return;
+    const p = this.sparks.geometry.attributes['position'] as THREE.BufferAttribute;
+    this.sparkAge.fill(9);
+    for (let i = 0; i < SPARKS && this.dice.length; i++) {
+      const d = this.dice[i % this.dice.length]!.position;
+      p.setXYZ(i, d.x + (Math.random() - 0.5) * 0.5, d.y + 0.2, d.z + (Math.random() - 0.5) * 0.5);
+      this.sparkVel.set([(Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 1.6, (Math.random() - 0.5) * 1.2], i * 3);
+      this.sparkAge[i] = -Math.random() * 0.35; // staggered, so they stream rather than pop
+    }
+  }
+
+  /** Light pool on the floor under each die, tinted by who rolled it. */
+  private showGlows(all: { group: TrayRoll['group'] }[], k: number) {
+    if (!this.glowTex) return;
+    all.forEach((r, i) => {
+      let g = this.glows[i];
+      if (!g) {
+        g = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ map: this.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        this.scene.add((this.glows[i] = g));
+      }
+      const d = this.dice[i]!.position;
+      g.position.set(d.x, 0.008, d.z);
+      g.material.color.setHex(GROUP_GLOW[r.group]).multiplyScalar(k * 0.9);
+      g.visible = k > 0;
+    });
   }
 
   private buildTray() {
@@ -245,7 +416,7 @@ export class DiceTray {
     const w = Math.round(r.width) || 320, h = Math.round(r.height) || 200;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.camera.zoom = Math.min(1.09, this.camera.aspect / 1.45);
+    this.camera.zoom = this.stage ? Math.min(1.3, this.camera.aspect * 0.68) : Math.min(1.09, this.camera.aspect / 1.45);
     this.camera.updateProjectionMatrix();
   }
 
@@ -259,6 +430,7 @@ export class DiceTray {
       for (const mat of d.material as THREE.Material[]) mat.dispose();
     }
     this.dice = [];
+    for (const g of this.glows) g.visible = false;
   }
 
   /**
@@ -283,10 +455,13 @@ export class DiceTray {
       return m;
     });
     const q = new THREE.Quaternion();
+    // on the stage the dice come to rest on the centre of the circle (the tray keeps its walls in view instead)
+    let cx = 0, cz = 0;
+    if (this.stage) for (const tr of sim.tracks) { cx += tr[(sim.frameCount - 1) * 7]! / all.length; cz += tr[(sim.frameCount - 1) * 7 + 2]! / all.length; }
     const place = (frame: number) => {
       this.dice.forEach((m, i) => {
         const tr = sim.tracks[i]!, o = frame * 7;
-        m.position.set(tr[o]!, tr[o + 1]!, tr[o + 2]!);
+        m.position.set(tr[o]! - cx, tr[o + 1]!, tr[o + 2]! - cz);
         q.set(tr[o + 3]!, tr[o + 4]!, tr[o + 5]!, tr[o + 6]!);
         m.quaternion.copy(q).multiply(corrections[i]!);
       });
@@ -297,22 +472,39 @@ export class DiceTray {
       const elapsed = Math.max(0, frames - (r.group === 'defense' ? 7 : 0));
       top.emissiveIntensity = .33 * Math.min(elapsed/4, 1) + .36 * Math.sin(Math.PI * Math.min(1, elapsed / 11));
     });
-    if (speed <= 0) { place(sim.frameCount - 1); illuminate(18); this.render(); onImpact?.(); return; }
+    if (speed <= 0) {
+      place(sim.frameCount - 1); illuminate(18);
+      this.showGlows(all, 1);
+      if (this.rune) { this.rune.material.opacity = 0.5; this.flare!.intensity = 4; }
+      this.render(); onImpact?.(); return;
+    }
+    this.showGlows(all, 0);
     // Trigger felt impact on actual first contact, independently of throw length.
     let impact = 0;
     while (impact < sim.frameCount-1 && sim.tracks.every(track=>track[impact*7+1] > DIE_SIZE*.72)) impact++;
+    const settle = sim.frameCount - 6;
+    // the stage keeps its sparks and rune alive while the overlay fades out; the promise still resolves on settle
+    const tail = this.stage ? 120 : 12;
     return new Promise<void>((resolve) => {
       this.finish = resolve;
       const start = performance.now();
-      let impacted = false;
+      let impacted = false, burst = false, last = start;
       const tick = () => {
         if (this.disposed) return resolve();
-        const f = Math.floor(((performance.now() - start) / 1000) * 60 * speed);
+        const now = performance.now();
+        const f = Math.floor(((now - start) / 1000) * 60 * speed);
         place(Math.min(sim.frameCount - 1, f));
-        if(f>=sim.frameCount-6) illuminate(f-sim.frameCount+6);
+        if (f >= settle) {
+          if (!burst) { burst = true; this.burst(); }
+          illuminate(f - settle);
+          this.showGlows(all, Math.min(1, (f - settle) / 8));
+        }
+        this.animateStage((now - start) / 1000, impact / 60 / speed, settle / 60 / speed, (now - last) / 1000);
+        last = now;
         this.render();
         if (!impacted && f >= impact) { impacted = true; onImpact?.(); }
-        if (f >= sim.frameCount + 12) return resolve();
+        if (f >= sim.frameCount + 12) resolve();
+        if (f >= sim.frameCount + tail) return;
         this.raf = requestAnimationFrame(tick);
       };
       tick();
@@ -332,6 +524,10 @@ export class DiceTray {
       }
       if(o instanceof THREE.DirectionalLight) o.shadow.dispose();
     });
+    this.sparks?.geometry.dispose();
+    this.sparks?.material.dispose();
+    this.glowTex?.dispose();
+    this.scene.environment?.dispose();
     this.renderer.dispose();
   }
 }

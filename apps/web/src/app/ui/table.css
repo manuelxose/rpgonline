@@ -139,7 +139,7 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
 .inspecting > :not(.board-host,.close-inspect) {display:none!important}
 .inspecting .board-host {cursor:grab;touch-action:none}
 .close-inspect {position:absolute;z-index:20;bottom:30px;left:50%;transform:translateX(-50%)}
-.tray.rolling {bottom:184px;z-index:25}
+
 @keyframes tally {from{opacity:0;transform:translateY(4px)}}
 @media(prefers-reduced-motion:no-preference) {
   .breakdown .dice-row,.breakdown .calc,.breakdown .result {animation:tally .25s backwards}

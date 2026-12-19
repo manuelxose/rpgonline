@@ -308,7 +308,7 @@ export class GameComponent {
     this.shownFloor.set(this.board.shownFloor);
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
-    this.tray ??= new DiceTray(this.trayCanvas().nativeElement);
+    this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
     const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value());
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
