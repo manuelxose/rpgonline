@@ -51,7 +51,7 @@ export class Character {
       obj.castShadow = obj.receiveShadow = true;
       const material = obj.material = obj.material.clone() as THREE.MeshStandardMaterial;
       this.materials.add(material);
-      paint(material);
+      if (!material.map) paint(material); // textured figures (Tripo Kael) carry their own surface
       height = Math.max(height, obj.geometry.boundingBox!.max.y);
       // The material groups share the position buffer. Use a fixed envelope for motion.
       obj.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,height*.45,0),height*1.1);
