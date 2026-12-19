@@ -299,7 +299,12 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     });
     return r * (0.55 + 0.45 * THREE.MathUtils.clamp((40 - dist) / 30, 0, 1));
   };
-  if (!segs.length) return { group, roarAt, update() {}, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  /** Thins the curtains to see through them (the lower floor on view under the falls); 1 is as painted. */
+  const fade = (k: number) => {
+    for (const m of mats) { const a = m.uniforms['uAlpha']; if (a) a.value = (m.userData['alpha'] ??= a.value) * k; }
+    group.traverse((o) => { if ((o as THREE.Points).isPoints) o.visible = k > 0.5; });
+  };
+  if (!segs.length) return { group, roarAt, fade, update() {}, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // foam and ripples over the water near every landing
   const dist = (x: number, z: number) => Math.min(...segs.map((s) => {
@@ -384,6 +389,7 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
   return {
     group,
     roarAt,
+    fade,
     update(t: number) {
       const dt = Math.min(0.1, Math.max(0, t - last));
       last = t;

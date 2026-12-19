@@ -290,6 +290,8 @@ export class BoardRenderer {
   /** Camera tilt before the caves opened: looking into one needs a steeper view over the rock around it. */
   private pitchAbove: number | null = null;
   private targetAbove: THREE.Vector3 | null = null; // where the camera looked before it went down to the lower floor
+  private distAbove: number | null = null; // and from how far
+  private nearLower: Uint8Array | null = null; // cells within two of the lower floor, whose trees fold away while it is on view
   private readonly cutRoof = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // still casts the cave's shadow
   private surroundings?: Surroundings;
   private sky?: THREE.Mesh;
@@ -1240,11 +1242,15 @@ export class BoardRenderer {
 
   /** The floor on view. */
   get shownFloor(): Floor { return this.viewLevel; }
-  /** Shows a floor of the map, or 'auto': the selected figure's. A floor the map lacks shows the ground. */
-  setFloorView(f: FloorView) {
+  /** Shows a floor of the map, or 'auto': the selected figure's. A floor the map lacks shows the ground. `at`: the cell the camera
+   *  goes to on the way, such as where a figure was just put. */
+  setFloorView(f: FloorView, at?: { x: number; y: number; z?: number }) {
     this.floorView = f !== 'auto' && !this.map.floors().includes(f) ? 0 : f;
+    this.floorFocus = at ? new THREE.Vector3(at.x + 0.5, this.cellY(at.x, at.y, at.z ?? 0), at.y + 0.5) : null;
     this.showFloor(this.wantedFloor(), true);
+    this.floorFocus = null;
   }
+  private floorFocus: THREE.Vector3 | null = null;
   /** Key V: the next floor down, round to the top. */
   cycleFloor() {
     const fl = this.map.floors();
@@ -1263,21 +1269,37 @@ export class BoardRenderer {
     this.viewLevel = f;
     if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
     if (this.terrain?.deck) this.terrain.deck.visible = !(f === 0 && this.floorView === 0);
+    this.terrain?.fadeFalls(f < 0 ? 0.15 : 1); // the curtains hang over the lower floor too
     this.tintTerrain();
     if (f !== was) this.opts.onFloor?.(f);
     if (!this.cave || (f < 0) === (was < 0)) return;
     // going down the camera flies to the lower floor and sinks to it; coming back up it returns to where it looked from
     const from = this.pitch, to = f < 0 ? Math.max(from, 1.12) : this.pitchAbove ?? from;
-    const t0 = this.target.clone(), t1 = f < 0 ? this.lowerFloorCentre() : this.targetAbove;
+    const t0 = this.target.clone(), t1 = this.floorFocus ?? (f < 0 ? this.lowerFloorCentre() : this.targetAbove);
+    const d0 = this.dist, d1 = f < 0 ? Math.min(d0, 10) : this.distAbove ?? d0; // close in: down at the floor, not hovering over the rock
     this.pitchAbove = f < 0 ? from : null;
     this.targetAbove = f < 0 && t1 ? t0 : null;
-    const step = (k: number) => { this.pitch = from + (to - from) * k; if (t1) this.target.lerpVectors(t0, t1, k); };
+    this.distAbove = f < 0 ? d0 : null;
+    const step = (k: number) => { this.pitch = from + (to - from) * k; this.dist = d0 + (d1 - d0) * k; if (t1) this.target.lerpVectors(t0, t1, k); };
     if (this.opts.reducedMotion) step(1);
-    else void this.tween.run(t1 ? 0.7 : 0.4, step, ease.inOutCubic);
+    else void this.tween.run(0.8, step, ease.inOutCubic);
   }
-  /** The middle of the lower floor nearest the view, at its floor; null when the view is already over it. */
+  /** Cells within two of the lower floor: the trees there fold away while it is on view. */
+  private lowerSurrounds(): Uint8Array {
+    if (this.nearLower) return this.nearLower;
+    const m = this.map, near = new Uint8Array(m.width * m.height);
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      if (!m.hasRoof(x, y)) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (m.inBounds(x + dx, y + dy)) near[(y + dy) * m.width + x + dx] = 1;
+    }
+    return (this.nearLower = near);
+  }
+  /** Where the camera goes down to: the selected figure if it stands on the lower floor, else the middle of the lower floor nearest
+   *  the view, at its floor; null when the view is already over it. */
   private lowerFloorCentre(): THREE.Vector3 | null {
     const m = this.map, W = m.width, at = (x: number, y: number) => y * W + x;
+    const u = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
+    if (u && m.floorOf(u.x, u.y, u.z) < 0) return new THREE.Vector3(u.x + 0.5, this.cellY(u.x, u.y, 0), u.y + 0.5);
     const tx = Math.floor(this.target.x), ty = Math.floor(this.target.z);
     if (m.hasRoof(tx, ty)) return null;
     let seed = -1, best = Infinity;
@@ -1855,7 +1877,8 @@ export class BoardRenderer {
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
-      if (this.terrain.occlude(this.camera.position, watch)) this.shadowHot = 0.2;
+      const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
+      if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;
       if (this.sky && !this.env?.backdrop) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }
     }
     this.applyCamera();

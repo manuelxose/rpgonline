@@ -106,7 +106,7 @@ export class GameComponent {
     const u = this.selected(), cell = this.floorMove(dir);
     if (!u || !cell) return;
     this.session.send({ type: 'debug', op: 'place', unitId: u.id, cell });
-    this.setFloorView(getMap(this.view()!.mapId).floorOf(cell.x, cell.y, cell.z));
+    this.setFloorView(getMap(this.view()!.mapId).floorOf(cell.x, cell.y, cell.z), cell); // the camera follows the figure there
   }
   readonly inspecting = signal<string | null>(null);
   inspect(u?:Unit | null) {
@@ -892,7 +892,7 @@ export class GameComponent {
   }
   returnLobby() { this.session.lobbyAction({ action: 'returnToLobby' }); }
   debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear') { this.session.send({ type: 'debug', op }); }
-  setFloorView(f: FloorView) { this.floorView.set(f); this.board?.setFloorView(f); }
+  setFloorView(f: FloorView, at?: { x: number; y: number; z?: number }) { this.floorView.set(f); this.board?.setFloorView(f, at); }
   rotate(d: 1 | -1) { this.board?.rotate(d); }
   zoom(d: number) { this.board?.zoom(d); }
 }

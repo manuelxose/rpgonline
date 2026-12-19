@@ -207,8 +207,11 @@ export interface Terrain {
   roof: THREE.Mesh | null;
   /** Per-cell brightness (fog of war): 1 seen and lit, lower for remembered or unseen ground. Never black. */
   setTint(tint: Float32Array): void;
-  /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible. */
-  occlude(eye: THREE.Vector3, targets: THREE.Vector3[]): boolean;
+  /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible, and so
+   *  do those standing where `clear` (cell x, y) says, such as round the lower floor on view. */
+  occlude(eye: THREE.Vector3, targets: THREE.Vector3[], clear?: (x: number, y: number) => boolean): boolean;
+  /** Thins the waterfalls' curtains, 1 as painted: they hang over the lower floor when it is on view. */
+  fadeFalls(k: number): void;
   /** Loudness 0–1 of the map's waterfalls for a view centred on `at` from `dist` away. */
   roarAt(at: THREE.Vector3, dist: number): number;
   update(dt: number, t: number): void;
@@ -458,8 +461,9 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       if (roof) tintMesh(roof.geometry.getAttribute('color') as THREE.BufferAttribute, roofBase!, roofCells);
       veg.setTint(t);
     },
-    occlude: (eye, targets) => veg.occlude(eye, targets),
+    occlude: (eye, targets, clear) => veg.occlude(eye, targets, clear),
     roarAt: falls.roarAt,
+    fadeFalls: falls.fade,
     update(dt, t) { veg.update(dt, t); falls.update(t); if (water) (water.material as THREE.MeshStandardMaterial).normalMap?.offset.set(t * 0.03, t * 0.012); },
     dispose() {
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
@@ -709,7 +713,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
       for (const p of planted) { p.cells.forEach((c, i) => p.mesh.setColorAt(i, col.setScalar(t[c] ?? 1))); if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true; }
     },
     /** Shrinks tall plants standing near the line of sight from the eye to the target, in front of the target. */
-    occlude(eye: THREE.Vector3, targets: THREE.Vector3[]): boolean {
+    occlude(eye: THREE.Vector3, targets: THREE.Vector3[], clear?: (x: number, y: number) => boolean): boolean {
       const segs = targets.map((t) => { const d = new THREE.Vector3().subVectors(t, eye), len = d.length(); return { d: d.normalize(), len }; });
       let moving = false;
       const rel = new THREE.Vector3();
@@ -718,7 +722,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
         p.base.forEach((b, i) => {
           b.decompose(pos, rot, scl);
           // trunk and crown: from a steep camera the crown crosses the line of sight well above the trunk
-          const hides = segs.some(({ d, len }) => [1.2, 2.7].some((h) => {
+          const hides = !!clear?.(Math.floor(pos.x), Math.floor(pos.z)) || segs.some(({ d, len }) => [1.2, 2.7].some((h) => {
             rel.copy(pos).setY(pos.y + h * scl.y).sub(eye);
             const along = rel.dot(d);
             return along > 0 && along < len - 0.6 && rel.addScaledVector(d, -along).length() < 1.25 * Math.max(1, scl.x);
