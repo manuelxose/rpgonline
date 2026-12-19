@@ -1,5 +1,5 @@
 import { createGame } from './engine';
-import { GameMap, MAPS, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
+import { GameMap, MAPS, ROOF_CLEARANCE, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
 import { computeReach } from './pathfinding';
 import { HERO_IDS } from './content/units';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
@@ -59,8 +59,29 @@ export function paintLayer(def: MapDef, layer: Layer, cx: number, cy: number, ra
   if (layer === 'ground') withLayers(def);
   if (layer === 'deck') def.deck ??= fill(def, '.');
   const rows = def[layer]!;
-  for (const { x, y } of brushCells(def, cx, cy, radius)) setChar(rows, x, y, ch);
+  for (const { x, y } of brushCells(def, cx, cy, radius)) if (layer !== 'deck' || !/\d/.test(def.roof?.[y]?.[x] ?? '.')) setChar(rows, x, y, ch); // a deck never over a lower level
   if (layer === 'deck' && def.deck!.every((r) => !/\d/.test(r))) delete def.deck;
+}
+
+/**
+ * Digs a lower level (floor -1) under the brush, its floor at `level`: the ground there becomes the rock over it (MapDef.roof)
+ * and the cell's height drops to the new floor, at least ROOF_CLEARANCE levels under the rock. `null` fills it back in.
+ * Cells with a deck, or ground too low to leave room under it, are left as they are.
+ */
+export function dig(def: MapDef, cx: number, cy: number, radius: number, level: number | null): void {
+  withLayers(def);
+  def.roof ??= fill(def, '.');
+  const rows = def.elevation!, roof = def.roof;
+  for (const { x, y } of brushCells(def, cx, cy, radius)) {
+    if (/\d/.test(def.deck?.[y]?.[x] ?? '.')) continue;
+    const top = /\d/.test(roof[y]![x]!) ? +roof[y]![x]! : null, ground = +rows[y]![x]!;
+    if (level === null) { if (top !== null) { setChar(rows, x, y, String(top)); setChar(roof, x, y, '.'); } continue; }
+    const rock = top ?? ground;
+    if (rock < ROOF_CLEARANCE) continue;
+    setChar(roof, x, y, String(rock));
+    setChar(rows, x, y, String(Math.max(0, Math.min(level, rock - ROOF_CLEARANCE))));
+  }
+  if (roof.every((r) => !/\d/.test(r))) delete def.roof;
 }
 
 /**

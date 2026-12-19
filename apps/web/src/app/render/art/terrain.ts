@@ -427,7 +427,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     if (postGeos.length) {
       const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
       frame.castShadow = frame.receiveShadow = true;
-      deck.add(frame); // hidden with its planks (Board.setLevelFilter); both meshes sit at the origin
+      deck.add(frame); // hidden with its planks (Board.setFloorView); both meshes sit at the origin
     }
     [...deckGeos, ...postGeos, ...pickGeos].forEach((g) => g.dispose());
   }

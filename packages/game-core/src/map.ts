@@ -90,6 +90,12 @@ export interface EnvironmentDef {
 /** World units per elevation level: a knee-high step; two levels are one stair flight or a cliff. */
 export const LEVEL_HEIGHT = 0.5;
 
+/** Floors of a map, stacked: 1 the decks over the ground (bridges, watchtowers), 0 the ground, -1 the level under a roof. */
+export type Floor = -1 | 0 | 1;
+export const FLOOR_NAMES: Record<Floor, string> = { 1: 'Planta alta', 0: 'Suelo', [-1]: 'Subsuelo' };
+/** Levels of rock a lower level needs over its floor: a standing figure fits under 2 m. */
+export const ROOF_CLEARANCE = 4;
+
 /** Elevation rules, configurable: REGLAMENTO defines no height bonuses, so the defaults change nothing on flat maps. */
 export const ELEVATION_RULES = {
   /** Levels a figure climbs in one step on open ground. */
@@ -340,6 +346,20 @@ export class GameMap {
   hasRoof(x: number, y: number): boolean { return this.inBounds(x, y) && this.roofs[y * this.width + x] === 1; }
   /** A surface inside a cave: the ground under a rock roof. */
   underground(x: number, y: number, z = 0): boolean { return !z && this.hasRoof(x, y); }
+  /** The floor a surface belongs to: 1 a deck over the ground, 0 the ground (the rock over a lower level included), -1 under a roof. */
+  floorOf(x: number, y: number, z = 0): Floor { return z ? (this.hasRoof(x, y) ? 0 : 1) : this.hasRoof(x, y) ? -1 : 0; }
+  /** The surface (z) of a cell on a floor, or null when the cell has none there. */
+  surfaceOn(x: number, y: number, floor: Floor): 0 | 1 | null {
+    if (!this.inBounds(x, y)) return null;
+    const roof = this.hasRoof(x, y), deck = this.hasDeck(x, y) && !roof;
+    return floor === 1 ? (deck ? 1 : null) : floor === -1 ? (roof ? 0 : null) : roof ? 1 : 0;
+  }
+  /** The floors this map has, top first: always the ground, the upper one with decks, the lower one with roofs. */
+  floors(): Floor[] {
+    let up = false, down = false;
+    for (let i = 0; i < this.roofs.length; i++) { if (this.roofs[i]) down = true; else if (this.decks[i]! >= 0) up = true; }
+    return [...(up ? [1 as const] : []), 0, ...(down ? [-1 as const] : [])];
+  }
   /** Level of a surface: the ground (z 0) or the deck over it (z 1). */
   surfaceLevel(x: number, y: number, z = 0): number { return z && this.hasDeck(x, y) ? this.decks[y * this.width + x] : this.levelAt(x, y); }
   /** Height of a surface in world units: where a figure standing on it has its feet. */

@@ -9,6 +9,38 @@ El motor apila superficies por casilla. Cada casilla tiene su suelo (`rows` + `e
 
 Un dígito da el nivel de la superficie y cualquier otro carácter indica que no hay. Una casilla tiene `deck` o `roof`, nunca los dos. El `roof` debe quedar al menos 4 niveles (2 m) por encima del suelo de abajo para que quepa una figura de pie. Para poner un nivel inferior bajo un terreno, se sube el terreno (la isleta grande está a nivel 4) y el subsuelo queda en 0.
 
+## Plantas
+
+Cada superficie pertenece a una **planta**, con nombre propio (`Floor`, `FLOOR_NAMES` en `map.ts`):
+
+| Planta | Qué superficies | `floorOf(x, y, z)` |
+|---|---|---|
+| Planta alta (1) | Un `deck`: puentes y atalayas | z 1 sin `roof` |
+| Suelo (0) | El suelo, y la roca transitable sobre el subsuelo | z 0 sin `roof`, o z 1 con `roof` |
+| Subsuelo (−1) | El suelo bajo un `roof` | z 0 con `roof` |
+
+- `GameMap.floors()` da las plantas que tiene el mapa, de arriba abajo.
+- `surfaceOn(x, y, planta)` da qué superficie de una casilla está en esa planta, o `null` si no tiene.
+- El validador exige `ROOF_CLEARANCE` (4 niveles) de roca sobre el subsuelo.
+
+**En la partida.** Cuando el mapa tiene más de una planta, la barra superior muestra **Auto · Planta alta · Suelo · Subsuelo** (solo las que existen); la tecla **V** pasa a la siguiente.
+- **Auto:** sigue a la figura seleccionada.
+- **Subsuelo:** recorta la roca y atenúa el resto.
+- **Suelo:** oculta los tableros para ver lo que hay debajo.
+- **Planta alta:** atenúa el terreno para que destaquen los tableros.
+
+En Auto, la planta que se está mostrando lleva un subrayado dorado.
+
+**En depuración.** El panel repite el selector y añade **Subir / Bajar figura de planta**: lleva la figura seleccionada a la casilla libre más cercana de la planta de arriba o de abajo, y la vista cambia a esa planta. Arrastrar una figura la coloca en la planta que está a la vista.
+
+**En el creador de mundos.** El modo **Subsuelo** excava (con el suelo de abajo al nivel elegido) o rellena (`dig` en `world-edit.ts`). Lo que había arriba queda como roca transitable.
+- Solo se excava bajo suelo a nivel 4 o más, y nunca bajo un tablero.
+- En la rejilla, el subsuelo lleva un borde violeta rayado y la planta alta un borde dorado discontinuo; en los modos Planta alta y Subsuelo se atenúa lo que no es de esa planta.
+- La sección Vista lista las plantas del mapa.
+
+![Depuración: figura bajada al subsuelo](niveles/depuracion-plantas.jpg)
+![El creador de mundos en el modo Subsuelo](niveles/editor-subsuelo.jpg)
+
 ## Reglas (game-core)
 
 - `GameMap.hasRoof`, `underground(x, y, z)`: la superficie de una cueva es el suelo bajo un `roof`.

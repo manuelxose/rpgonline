@@ -186,6 +186,10 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .clock.near { color: #ff8a6a; border-color: #ff8a6a; }
 .obj { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-right { display: flex; align-items: center; gap: 4px; }
+/* floor on view (maps with decks or a lower floor): the floor shown under Auto carries an underline */
+.floors { display: inline-flex; gap: 2px; margin-right: 8px; }
+.floors .btn.small { padding: 4px 8px; font-size: 13px; }
+.floors .btn.shown { box-shadow: inset 0 -2px 0 var(--gold); }
 .net { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--emerald-hi); margin-right: 6px; }
 .net.warn { color: var(--amber); }
 .room { font: 700 13px var(--serif); letter-spacing: 0.18em; color: var(--text-dim); margin-right: 6px; }
@@ -385,6 +389,8 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .ed-check { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 2px 0; }
 .ed-hint { font-size: 11px; opacity: 0.7; margin: 6px 0; line-height: 1.35; }
 .ed-cell.deck { outline: 2px dashed #e0b060; outline-offset: -3px; }
+.ed-cell.under { outline: 2px solid #9d7ce0; outline-offset: -3px; background-image: repeating-linear-gradient(135deg, rgba(20,10,40,0.45) 0 3px, transparent 3px 7px); }
+.ed-cell.faded { filter: brightness(0.45) saturate(0.5); }
 
 /* Chapter III · illuminated manuscript, keeping the board clear */
 .menu-screen, .title-print {
