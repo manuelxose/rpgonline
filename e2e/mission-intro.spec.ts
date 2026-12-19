@@ -1,0 +1,48 @@
+import { expect, type Page } from '@playwright/test';
+import { fastSettings, test, view } from './helpers';
+
+const rellegar = async (page: Page) => {
+  await page.goto('/');
+  await page.getByTestId('pick-map').click();
+  await page.locator('.chapter', { hasText: 'El reposo de Rellegar' }).first().click();
+};
+
+test('la cinemática de Rellegar cubre la carga del tablero y se puede saltar', async ({ page }) => {
+  await fastSettings(page);
+  await rellegar(page);
+  const intro = page.getByTestId('mission-intro');
+  await expect(intro).toBeVisible();
+  await expect(intro).toContainText('El reposo de Rellegar');
+  await expect(intro).toContainText('Misión');
+  await expect(intro).toContainText('Llega a las charcas');
+  await expect.poll(() => page.locator('[data-testid="mission-intro"] video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.5);
+  await page.getByTestId('mission-intro-skip').click();
+  await expect(intro).toHaveCount(0);
+  await expect(page.getByTestId('board')).toBeVisible();
+  expect((await view(page))!.mapId).toBe('rellegar_rest');
+});
+
+test('la Torre del Cuervo abre con su cinemática y su cartela', async ({ page }) => {
+  await fastSettings(page);
+  await page.goto('/');
+  await page.getByTestId('pick-map').click();
+  await page.locator('button[title="La Torre del Cuervo — El Cuerpo de Guardia"]').first().click();
+  const intro = page.getByTestId('mission-intro');
+  await expect(intro).toBeVisible();
+  await expect(intro).toContainText('La Torre del Cuervo — El Cuerpo de Guardia');
+  await expect.poll(() => page.locator('[data-testid="mission-intro"] video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.5);
+  await page.keyboard.press('Escape');
+  await expect(intro).toHaveCount(0);
+  expect((await view(page))!.mapId).toBe('raven_tower_1');
+});
+
+test('con movimiento reducido la misión empieza sin cinemática', async ({ page }) => {
+  await fastSettings(page);
+  await page.addInitScript(() => {
+    const k = 'aoth.settings.v1';
+    localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), reducedMotion: true }));
+  });
+  await rellegar(page);
+  await expect(page.getByTestId('board')).toBeVisible();
+  await expect(page.getByTestId('mission-intro')).toHaveCount(0);
+});

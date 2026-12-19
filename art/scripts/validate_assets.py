@@ -258,6 +258,12 @@ def inspect(path):
             else:
                 category = 'legacy'
                 method = 'OpenAI / WebP / Hito 03'
+    elif path.suffix == '.webm' and 'intros' in relative.parts:
+        # mission cinematics (ui/mission-intro.ts): WebM (EBML) and small enough to start while the board loads
+        require(raw[:4] == b'\x1a\x45\xdf\xa3' and len(raw) <= 4 * 1024 * 1024, 'Invalid or oversized mission intro')
+        category = 'cinematic'
+        source = 'art/scripts/mission_intro.py'
+        method = 'art/scripts/board-to-glb.mjs / Blender EEVEE / FFmpeg VP9'
     elif path.suffix == '.svg':
         svg = ElementTree.fromstring(raw)
         fields['dimensions'] = list(map(float, svg.attrib['viewBox'].split()))[2:]

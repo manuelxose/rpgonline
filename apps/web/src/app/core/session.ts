@@ -25,6 +25,8 @@ export const LOCAL_OWNERS: Record<string, string> = Object.fromEntries(HERO_IDS.
 export class SessionService {
   readonly mode = signal<Mode>('none');
   readonly you = signal<string>(LOCAL_PLAYER);
+  /** Map of a game just started from nothing (not resumed) or just entered from the previous section: its mission intro may play over the first view. */
+  readonly opening = signal<string | null>(null);
   readonly lobby = signal<LobbyState | null>(null);
   /** Newest authoritative (redacted) snapshot. The presenter exposes the animated view. */
   readonly latest = signal<GameState | null>(null);
@@ -91,6 +93,7 @@ export class SessionService {
     this.latest.set(null);
     this.localState = null;
     this.localSeed.set(null);
+    this.opening.set(null);
     this.status.set('idle');
   }
 
@@ -106,6 +109,7 @@ export class SessionService {
     this.you.set(LOCAL_PLAYER);
     this.lobby.set(null);
     this.localState = state;
+    this.opening.set(state.mapId);
     this.emitLocal([], undefined);
   }
 
@@ -121,6 +125,7 @@ export class SessionService {
       this.slot = slot;
       this.localState = migrateState(JSON.parse(raw) as GameState);
       restoreClassGear(this.localState);
+      this.opening.set(null);
       this.mode.set('local');
       this.you.set(LOCAL_PLAYER);
       this.emitLocal([], undefined);
