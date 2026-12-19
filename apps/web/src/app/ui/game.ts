@@ -20,6 +20,7 @@ import { DiceTray, DIE_STYLE } from '../render/dice-tray';
 import { Presenter } from '../game/presenter';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
+import { MISSION_INTROS, MissionIntroComponent } from './mission-intro';
 
 type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string } | { kind: 'none' } | {kind:'token'; id:string};
 const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
@@ -28,7 +29,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -54,6 +55,8 @@ export class GameComponent {
   private updatesSub: { unsubscribe(): void } | null = null;
 
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
+  /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
+  readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id] } : null; });
   readonly busy = computed(() => this.presenterRef()?.busy() ?? false);
   readonly finale = computed(() => this.presenterRef()?.finale() ?? null);
   readonly tableHero = computed(() => {
@@ -764,6 +767,7 @@ export class GameComponent {
 
   onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
+    if (this.cinematic()) return; // the cinematic takes Escape; nothing reaches the table under it
     const k = e.key;
     if (this.inspecting()) {
       if (k==='Escape' || k.toLowerCase()==='v') this.inspect();
