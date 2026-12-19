@@ -28,8 +28,9 @@ CFG = {
     'maelis': dict(HEIGHT=1.34, JFIX={'Neck': (0, -.01, 1.1), 'Head': (0, -.02, 1.17),
         'ArmR': (-.17, 0, 1.07), 'ForearmR': (-.24, -.04, .88), 'HandR': (-.27, -.18, .69),
         'ArmL': (.17, 0, 1.07), 'ForearmL': (.23, -.02, .87), 'HandL': (.23, -.02, .68)},
-        WEAPONS=[('HandR', lambda c: (c[:, 0] < -.255) & (c[:, 2] < .72) & (abs(c[:, 1] + .2) < .16)),
-                 ('ForearmL', lambda c: (c[:, 0] > .215) & (abs(c[:, 1]) < .17) & (c[:, 2] > .4) & (c[:, 2] < 1.0))]),
+        WEAPONS=[],  # mace and shield are gear: the game attaches them, so they are cut from the mesh (hand and forearm stay)
+        REMOVE=[lambda c: (c[:, 0] < -.255) & (c[:, 2] < .6) & (abs(c[:, 1] + .2) < .16),
+                lambda c: (c[:, 0] > .235) & (abs(c[:, 1]) < .2) & (c[:, 2] > .35) & (c[:, 2] < 1.05)]),
 }[NAME]
 HEIGHT = CFG['HEIGHT']
 CAPE_BONES = {'Spine', 'Chest', 'Neck', 'Cape', 'Hem', 'ClavicleR', 'ClavicleL'}

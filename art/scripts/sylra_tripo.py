@@ -136,6 +136,10 @@ def skin(t, arm):
     bad = [f for f in bm.faces if len({armled[v.index] for v in f.verts}) > 1
            and abs(f.calc_center_median().x) > .16 and f.calc_center_median().z < 1.0]
     bmesh.ops.delete(bm, geom=bad, context='FACES_ONLY')
+    # The bow is gear: the game attaches it, so it is cut from the mesh (her hand, z .5-.75, stays).
+    bm.verts.ensure_lookup_table()
+    cut = np.flatnonzero((co[:, 0] > BOW_X) & ((co[:, 2] < .5) | (co[:, 2] > .75)))  # by position: the geometric cloak rule files the bow under cloth
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in cut], context='VERTS')
     bm.to_mesh(t.data); bm.free()
     print('ARMCUT', len(bad), 'faces')
     t.parent = arm
