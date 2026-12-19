@@ -29,7 +29,7 @@ function heroic(m: THREE.MeshStandardMaterial) {
   m.metalness *= .35;
   m.color.setScalar(1.75);
   m.emissiveMap = m.map;
-  m.emissive.setScalar(.52);
+  m.emissive.setScalar(.7);
   m.roughness = Math.min(1, m.roughness);
   // Image-to-3D bakes muted, greyed colour; the title painting is saturated (red cape, royal blue, white and gold).
   m.onBeforeCompile = shader => {
@@ -40,7 +40,7 @@ function heroic(m: THREE.MeshStandardMaterial) {
   };
   m.customProgramCacheKey = () => 'heroic';
 }
-const SATURATION = 1.8;
+const SATURATION = 2.2;
 
 type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
 
