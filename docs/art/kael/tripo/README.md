@@ -1,5 +1,7 @@
 # Kael desde Tripo 3D
 
+> Sustituido por [heroes-titulo.md](../../heroes-titulo.md) (2026-12-19).
+
 El dueño del proyecto generó el modelo con su propia cuenta de Tripo, a partir de la hoja de giro aprobada de la puerta A (`gate-a/ref-turnaround.jpg`). Las vistas recortadas que se subieron son `kael-front.png`, `kael-left.png` y `kael-back.png`.
 
 - **Archivo fuente:** `902a7e9d6df8c6d249098977cf8cd24a.glb`, de 71 MB y SHA-256 `de45f51add3c79512e2d108ed447dadf5f09e6452d3a41719dc7ed0c275d610e`. No se sube al repositorio por su tamaño. Hay que guardarlo fuera, porque es la única fuente.

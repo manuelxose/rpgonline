@@ -1,5 +1,7 @@
 # Sylra desde fal Trellis (varias vistas)
 
+> Sustituido por [heroes-titulo.md](../heroes-titulo.md) (2026-12-19).
+
 Hecha con la API de imágenes de OpenAI y la de fal, no con la cuenta web de Tripo como Kael.
 
 1. `sylra-front.png`: cuerpo entero generado a partir del recorte aprobado del libro (`art/campaign/crops/who-sylra.png`).

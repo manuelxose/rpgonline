@@ -27,20 +27,11 @@ export function loadCharacter(kind: MiniatureKind, required: string[]) {
 /** Tripo textures are painted for a studio: metal reads black in a dim dungeon. Keep the painting, lift it to the concept art. */
 function heroic(m: THREE.MeshStandardMaterial) {
   m.metalness *= .35;
-  m.color.setScalar(1.75);
-  m.emissiveMap = m.map;
-  m.emissive.setScalar(.7);
+  m.color.setScalar(1.2);
+  m.emissiveMap = m.map;  // the turnarounds are painted bright (title painting): a little self-light keeps them so in the crypt
+  m.emissive.setScalar(.35);
   m.roughness = Math.min(1, m.roughness);
-  // Image-to-3D bakes muted, greyed colour; the title painting is saturated (red cape, royal blue, white and gold).
-  m.onBeforeCompile = shader => {
-    const sat = (v:string) => `${v}.rgb = max(vec3(0.), mix(vec3(dot(${v}.rgb, vec3(.2126,.7152,.0722))), ${v}.rgb, ${SATURATION.toFixed(2)}));`;
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <map_fragment>', '#include <map_fragment>\n' + sat('diffuseColor'))
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + sat('totalEmissiveRadiance'));
-  };
-  m.customProgramCacheKey = () => 'heroic';
 }
-const SATURATION = 1.3; // the textures are regraded at build time (art/scripts/texture_grade.py)
 
 type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
 
