@@ -31,7 +31,16 @@ function heroic(m: THREE.MeshStandardMaterial) {
   m.emissiveMap = m.map;
   m.emissive.setScalar(.52);
   m.roughness = Math.min(1, m.roughness);
+  // Image-to-3D bakes muted, greyed colour; the title painting is saturated (red cape, royal blue, white and gold).
+  m.onBeforeCompile = shader => {
+    const sat = (v:string) => `${v}.rgb = max(vec3(0.), mix(vec3(dot(${v}.rgb, vec3(.2126,.7152,.0722))), ${v}.rgb, ${SATURATION.toFixed(2)}));`;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + sat('diffuseColor'))
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + sat('totalEmissiveRadiance'));
+  };
+  m.customProgramCacheKey = () => 'heroic';
 }
+const SATURATION = 1.8;
 
 type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
 
