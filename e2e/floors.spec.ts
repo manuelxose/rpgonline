@@ -14,7 +14,7 @@ test('Plantas: selector en la barra, bajar y subir una figura en depuración, su
   await page.waitForFunction(() => (window as any).__aoth.game.board?.map.def.id === 'saradyn_isle');
   await idle(page);
   const shown = () => page.evaluate(() => (window as any).__aoth.game.board.shownFloor);
-  await expect(page.getByTestId('floor-view').locator('button')).toHaveText(['Auto', 'Suelo', 'Subsuelo']);
+  await expect(page.getByTestId('floor-view').locator('button')).toHaveText(['Auto', 'Nivel 0', 'Nivel −1']);
   await page.getByTestId('floor--1').click();
   expect(await shown()).toBe(-1);
   await page.getByTestId('floor-auto').click();
@@ -35,13 +35,13 @@ test('Plantas: selector en la barra, bajar y subir una figura en depuración, su
   await page.getByTestId('open-editor').click();
   await page.getByTestId('ed-load').selectOption('saradyn_isle');
   await page.getByTestId('ed-mode-under').click();
-  await expect(page.getByTestId('ed-floors')).toContainText('Suelo · Subsuelo');
+  await expect(page.getByTestId('ed-floors')).toContainText('Nivel 0 (suelo) · Nivel −1 (subsuelo)');
   const dug = page.locator('.ed-cell.under');
   await expect(dug).toHaveCount(32);
   await page.getByTestId('ed-under-fill').click();
   await page.getByTestId('ed-cell-11-11').dispatchEvent('pointerdown');
   await expect(dug).toHaveCount(31);
-  await page.getByTestId('ed-under-0').click();
+  await page.getByTestId('ed-under-4').click();
   await page.getByTestId('ed-cell-11-11').dispatchEvent('pointerdown');
   await expect(dug).toHaveCount(32);
   expect(errors).toEqual([]);

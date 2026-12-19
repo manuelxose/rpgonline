@@ -15,9 +15,12 @@ describe('the level under the islet (Saradyn)', () => {
   it('stacks the crypt under the walkable ground of the islet', () => {
     expect(m.hasRoof(10, 10)).toBe(true);
     expect(m.surfaces(10, 10)).toEqual([0, 1]);
-    expect(m.surfaceLevel(10, 10, 0)).toBe(0);
-    expect(m.surfaceLevel(10, 10, 1)).toBe(4);
-    expect(m.levelAt(2, 9)).toBe(4); // the land round it, at the level of the rock over it
+    expect(m.surfaceLevel(10, 10, 0)).toBe(-3); // under the ground, not the ground raised round it
+    expect(m.surfaceLevel(10, 10, 1)).toBe(1);
+    expect(m.levelAt(2, 9)).toBe(1); // the islet's land at its own height
+    expect(m.minLevel).toBe(-3);
+    expect(m.floors()).toEqual([0, -1]);
+    expect([m.floorOf(10, 10, 0), m.floorOf(10, 10, 1), m.floorOf(2, 9, 0)]).toEqual([-1, 0, 0]);
     expect(m.underground(10, 10, 0)).toBe(true);
     expect(m.underground(10, 10, 1)).toBe(false);
     expect(m.terrainAt(5, 6).kind).toBe('falls');
@@ -50,8 +53,8 @@ describe('the level under the islet (Saradyn)', () => {
     expect(m.canClimb(10, 10, 10, 10, 0, 1)).toBe(false);
   });
   it('a stair down ends at the rock over the lower level, not on top of it', () => {
-    const def = m.def, roof = def.roof!.map((row, y) => (y === 5 ? row.slice(0, 8) + '4' + row.slice(9) : row));
-    const elevation = def.elevation!.map((row, y) => (y === 5 ? row.slice(0, 8) + '0' + row.slice(9) : row));
+    const def = m.def, roof = def.roof!.map((row, y) => (y === 5 ? row.slice(0, 8) + '1' + row.slice(9) : row));
+    const elevation = def.elevation!.map((row, y) => (y === 5 ? row.slice(0, 8) + 'c' + row.slice(9) : row));
     const cut = new GameMap({ ...def, id: 'cut', roof, elevation }); // the pit under rock: the stair meets the lower level's ceiling
     expect(cut.canClimb(8, 6, 8, 5, 0, 0)).toBe(true); // down into the lower level
     expect(cut.canClimb(8, 6, 8, 5, 0, 1)).toBe(false); // not up two levels onto the rock

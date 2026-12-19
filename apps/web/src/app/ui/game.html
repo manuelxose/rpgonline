@@ -437,16 +437,16 @@
       <h3>Diseño de mapa</h3>
       <p>Arrastra una figura a cualquier casilla libre para colocarla.</p>
       @if (floors().length > 1) {
-        <h3>Plantas</h3>
-        <p>A la vista: {{ floorName(shownFloor()) }}. Con una planta a la vista, arrastrar coloca la figura en ella.</p>
-        <div class="dbg-btns" role="group" aria-label="Planta a la vista">
+        <h3>Niveles</h3>
+        <p>Niveles del mapa: {{ floorsText() }}. A la vista: <b>{{ floorName(shownFloor()) }}</b>. @if (selected(); as u) { {{ name(u) }} está en el {{ floorName(floorOfUnit(u)) }}. } Arrastrar coloca la figura en el nivel a la vista.</p>
+        <div class="dbg-btns" role="group" aria-label="Nivel a la vista">
           @for (f of floorChoices(); track f.id) {
             <button class="btn small" [class.primary]="floorView() === f.id" [attr.aria-pressed]="floorView() === f.id" (click)="setFloorView(f.id)" [attr.data-testid]="'dbg-floor-' + f.id">{{ f.label }}</button>
           }
         </div>
-        <div class="dbg-btns" role="group" aria-label="Mover figura de planta">
-          <button class="btn small" [disabled]="!selected() || !floorMove(1)" (click)="moveFloor(1)" data-testid="dbg-floor-up">▲ Subir figura de planta</button>
-          <button class="btn small" [disabled]="!selected() || !floorMove(-1)" (click)="moveFloor(-1)" data-testid="dbg-floor-down">▼ Bajar figura de planta</button>
+        <div class="dbg-btns" role="group" aria-label="Mover figura de nivel">
+          <button class="btn small" [disabled]="!selected() || !floorMove(1)" (click)="moveFloor(1)" data-testid="dbg-floor-up">▲ Subir figura a nivel {{ floorOfUnit(selected()) + 1 }}</button>
+          <button class="btn small" [disabled]="!selected() || !floorMove(-1)" (click)="moveFloor(-1)" data-testid="dbg-floor-down">▼ Bajar figura a nivel {{ floorOfUnit(selected()) - 1 }}</button>
         </div>
       }
       <h3>Decisiones de la IA</h3>

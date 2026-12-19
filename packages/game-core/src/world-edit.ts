@@ -1,5 +1,5 @@
 import { createGame } from './engine';
-import { GameMap, MAPS, ROOF_CLEARANCE, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
+import { GameMap, MAPS, ROOF_CLEARANCE, levelChar, levelOf, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
 import { computeReach } from './pathfinding';
 import { HERO_IDS } from './content/units';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
@@ -36,9 +36,9 @@ export function brushCells(def: MapDef, cx: number, cy: number, radius: number):
 /** Raises, lowers, smooths or flattens heights (0–9) under the brush; flatten pulls toward `target` (the level where the stroke began). */
 export function sculpt(def: MapDef, cx: number, cy: number, op: SculptOp, brush: Brush, target?: number): void {
   withLayers(def);
-  const rows = def.elevation!, lv = (x: number, y: number) => +(rows[y]?.[x] ?? rows[cy]![cx]!);
+  const rows = def.elevation!, lv = (x: number, y: number) => levelOf(rows[y]?.[x] ?? rows[cy]![cx]!) ?? 0;
   const before = rows.map((r) => r); // read old heights so the stroke does not feed on itself
-  const old = (x: number, y: number) => +(before[y]?.[x] ?? before[cy]![cx]!);
+  const old = (x: number, y: number) => levelOf(before[y]?.[x] ?? before[cy]![cx]!) ?? 0;
   const goal = target ?? lv(cx, cy);
   for (const { x, y, w } of brushCells(def, cx, cy, brush.radius)) {
     const v = old(x, y);
@@ -50,7 +50,7 @@ export function sculpt(def: MapDef, cx: number, cy: number, op: SculptOp, brush:
       if (op === 'smooth') { let s = 0, k = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (before[y + dy]?.[x + dx] !== undefined) { s += old(x + dx, y + dy); k++; } to = s / k; }
       n = Math.round(v + (to - v) * Math.min(1, w * brush.strength * 0.5));
     }
-    setChar(rows, x, y, String(Math.max(0, Math.min(9, n))));
+    setChar(rows, x, y, levelChar(Math.max(Math.min(0, v), Math.min(9, n)))); // never under 0 unless dug there (dig)
   }
 }
 
@@ -59,29 +59,29 @@ export function paintLayer(def: MapDef, layer: Layer, cx: number, cy: number, ra
   if (layer === 'ground') withLayers(def);
   if (layer === 'deck') def.deck ??= fill(def, '.');
   const rows = def[layer]!;
-  for (const { x, y } of brushCells(def, cx, cy, radius)) if (layer !== 'deck' || !/\d/.test(def.roof?.[y]?.[x] ?? '.')) setChar(rows, x, y, ch); // a deck never over a lower level
-  if (layer === 'deck' && def.deck!.every((r) => !/\d/.test(r))) delete def.deck;
+  for (const { x, y } of brushCells(def, cx, cy, radius)) if (layer !== 'deck' || levelOf(def.roof?.[y]?.[x] ?? '.') === null) setChar(rows, x, y, ch); // a deck never over a lower level
+  if (layer === 'deck' && def.deck!.every((r) => [...r].every((c) => levelOf(c) === null))) delete def.deck;
 }
 
 /**
- * Digs a lower level (floor -1) under the brush, its floor at `level`: the ground there becomes the rock over it (MapDef.roof)
- * and the cell's height drops to the new floor, at least ROOF_CLEARANCE levels under the rock. `null` fills it back in.
- * Cells with a deck, or ground too low to leave room under it, are left as they are.
+ * Digs the lower floor (-1) under the brush, `depth` levels under the ground (at least ROOF_CLEARANCE, so a figure stands in it):
+ * the ground there becomes the rock over it (MapDef.roof) and the cell's height drops below it, under 0 if need be (levelOf).
+ * `null` fills it back in. Cells with a deck, or that would go deeper than -9, are left as they are.
  */
-export function dig(def: MapDef, cx: number, cy: number, radius: number, level: number | null): void {
+export function dig(def: MapDef, cx: number, cy: number, radius: number, depth: number | null): void {
   withLayers(def);
   def.roof ??= fill(def, '.');
   const rows = def.elevation!, roof = def.roof;
   for (const { x, y } of brushCells(def, cx, cy, radius)) {
-    if (/\d/.test(def.deck?.[y]?.[x] ?? '.')) continue;
-    const top = /\d/.test(roof[y]![x]!) ? +roof[y]![x]! : null, ground = +rows[y]![x]!;
-    if (level === null) { if (top !== null) { setChar(rows, x, y, String(top)); setChar(roof, x, y, '.'); } continue; }
-    const rock = top ?? ground;
-    if (rock < ROOF_CLEARANCE) continue;
-    setChar(roof, x, y, String(rock));
-    setChar(rows, x, y, String(Math.max(0, Math.min(level, rock - ROOF_CLEARANCE))));
+    if (levelOf(def.deck?.[y]?.[x] ?? '.') !== null) continue;
+    const top = levelOf(roof[y]![x]!), ground = levelOf(rows[y]![x]!) ?? 0;
+    if (depth === null) { if (top !== null) { setChar(rows, x, y, levelChar(top)); setChar(roof, x, y, '.'); } continue; }
+    const rock = top ?? ground, floor = rock - Math.max(depth, ROOF_CLEARANCE);
+    if (floor < -9) continue;
+    setChar(roof, x, y, levelChar(rock));
+    setChar(rows, x, y, levelChar(floor));
   }
-  if (roof.every((r) => !/\d/.test(r))) delete def.roof;
+  if (roof.every((r) => [...r].every((c) => levelOf(c) === null))) delete def.roof;
 }
 
 /**

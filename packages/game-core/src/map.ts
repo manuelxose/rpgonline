@@ -44,13 +44,14 @@ export interface MapDef {
   features?: { water?: string; mist?: string; motes?: string; runeCircles?: { x: number; y: number; area: string }[] };
   /** Mission rules beyond explore → seals → boss (MISIONES §6). */
   mission?: MissionDef;
-  /** Height level of every cell, one digit 0–9 per character in the shape of `rows`; absent = flat. One level is LEVEL_HEIGHT world units. */
+  /** Height level of every cell, one character in the shape of `rows` (levelOf): 0–9, and a–i for -1 to -9 under the ground; absent
+   *  = flat. One level is LEVEL_HEIGHT world units. */
   elevation?: string[];
   /** Second walkable surface over the ground (bridge decks, upper floors), in the shape of `rows`: a digit is the deck's level,
    *  any other character no deck. A figure on it has z 1; the ground below stays its own surface (MapDef.rows). */
   deck?: string[];
-  /** Solid ground over a cave (lower levels), in the shape of `rows`: a digit is the level of the rock roof, walkable like a
-   *  deck (z 1); the cell's own ground (MapDef.rows, elevation) is the cave floor under it, reached only through the cave's
+  /** Solid ground over the lower floor (-1), in the shape of `rows`: a level character (levelOf) is the ground on top, walkable like
+   *  a deck (z 1); the cell's own ground (MapDef.rows, elevation, usually under 0) is the lower floor under it, reached only through the cave's
    *  mouths. A cell has a deck or a roof, never both. The roof blocks sight and steps between the cave and anything above it. */
   roof?: string[];
   /** Ground material under every cell in the shape of `rows` (GROUNDS); absent = the dungeon's flagstones. Presentation only. */
@@ -90,9 +91,21 @@ export interface EnvironmentDef {
 /** World units per elevation level: a knee-high step; two levels are one stair flight or a cliff. */
 export const LEVEL_HEIGHT = 0.5;
 
+/** Height levels as map characters: '0'–'9', and under the ground 'a' (-1) to 'i' (-9), for a floor dug below level 0. */
+export function levelOf(ch: string): number | null {
+  if (ch >= '0' && ch <= '9') return +ch;
+  if (ch >= 'a' && ch <= 'i') return 96 - ch.charCodeAt(0);
+  return null;
+}
+export function levelChar(level: number): string {
+  const n = Math.max(-9, Math.min(9, Math.round(level)));
+  return n >= 0 ? String(n) : String.fromCharCode(96 - n);
+}
+const NO_DECK = -128;
+
 /** Floors of a map, stacked: 1 the decks over the ground (bridges, watchtowers), 0 the ground, -1 the level under a roof. */
 export type Floor = -1 | 0 | 1;
-export const FLOOR_NAMES: Record<Floor, string> = { 1: 'Planta alta', 0: 'Suelo', [-1]: 'Subsuelo' };
+export const FLOOR_NAMES: Record<Floor, string> = { 1: 'Nivel 1 (tableros)', 0: 'Nivel 0 (suelo)', [-1]: 'Nivel −1 (subsuelo)' };
 /** Levels of rock a lower level needs over its floor: a standing figure fits under 2 m. */
 export const ROOF_CLEARANCE = 4;
 
@@ -286,12 +299,14 @@ export class GameMap {
   readonly height: number;
   private readonly terrain: TerrainInfo[];
   private readonly areaIds: (string | null)[];
-  private readonly levels: Uint8Array;
+  private readonly levels: Int8Array;
   private readonly decks: Int8Array;
   /** 1 where the cell's second surface is a cave's rock roof rather than a deck. */
   private readonly roofs: Uint8Array;
   /** Highest level on the map; 0 on flat dungeons. */
   readonly maxLevel: number;
+  /** The lowest ground level, 0 or under (a floor dug below the ground). */
+  readonly minLevel: number;
 
   constructor(readonly def: MapDef) {
     this.height = def.rows.length;
@@ -301,8 +316,8 @@ export class GameMap {
       if (rows && (rows.length !== this.height || rows.some((r) => r.length !== this.width))) throw new Error(`${k} rows must match the layout`);
     this.terrain = [];
     this.areaIds = [];
-    this.levels = new Uint8Array(this.width * this.height);
-    this.decks = new Int8Array(this.width * this.height).fill(-1);
+    this.levels = new Int8Array(this.width * this.height);
+    this.decks = new Int8Array(this.width * this.height).fill(NO_DECK);
     this.roofs = new Uint8Array(this.width * this.height);
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
@@ -312,20 +327,21 @@ export class GameMap {
         this.terrain.push(info);
         const area = def.areas.find((a) => x >= a.rect.x0 && x <= a.rect.x1 && y >= a.rect.y0 && y <= a.rect.y1);
         this.areaIds.push(area ? area.id : null);
-        const lv = def.elevation ? def.elevation[y][x] : '0';
-        if (lv < '0' || lv > '9') throw new Error(`Elevation must be a digit at ${x},${y}`);
-        this.levels[y * this.width + x] = +lv;
-        const dk = def.deck?.[y][x];
-        if (dk && dk >= '0' && dk <= '9') this.decks[y * this.width + x] = +dk;
-        const rf = def.roof?.[y][x];
-        if (rf && rf >= '0' && rf <= '9') {
-          if (this.decks[y * this.width + x] >= 0) throw new Error(`Deck and roof on the same cell ${x},${y}`);
-          this.decks[y * this.width + x] = +rf;
+        const lv = levelOf(def.elevation ? def.elevation[y][x] : '0');
+        if (lv === null) throw new Error(`Elevation must be a digit, or a-i under 0, at ${x},${y}`);
+        this.levels[y * this.width + x] = lv;
+        const dk = levelOf(def.deck?.[y][x] ?? '.');
+        if (dk !== null) this.decks[y * this.width + x] = dk;
+        const rf = levelOf(def.roof?.[y][x] ?? '.');
+        if (rf !== null) {
+          if (this.decks[y * this.width + x] !== NO_DECK) throw new Error(`Deck and roof on the same cell ${x},${y}`);
+          this.decks[y * this.width + x] = rf;
           this.roofs[y * this.width + x] = 1;
         }
       }
     }
     this.maxLevel = this.levels.reduce((a, b) => Math.max(a, b), 0);
+    this.minLevel = this.levels.reduce((a, b) => Math.min(a, b), 0);
   }
 
   inBounds(x: number, y: number): boolean {
@@ -341,7 +357,7 @@ export class GameMap {
   /** Ground height of a cell in world units. */
   groundY(x: number, y: number): number { return this.levelAt(x, y) * LEVEL_HEIGHT; }
   /** Is there a deck (z 1) over this cell? */
-  hasDeck(x: number, y: number): boolean { return this.inBounds(x, y) && this.decks[y * this.width + x] >= 0; }
+  hasDeck(x: number, y: number): boolean { return this.inBounds(x, y) && this.decks[y * this.width + x] !== NO_DECK; }
   /** Is the surface over this cell (z 1) a cave's rock roof? Then its ground is a cave floor. */
   hasRoof(x: number, y: number): boolean { return this.inBounds(x, y) && this.roofs[y * this.width + x] === 1; }
   /** A surface inside a cave: the ground under a rock roof. */
@@ -357,7 +373,7 @@ export class GameMap {
   /** The floors this map has, top first: always the ground, the upper one with decks, the lower one with roofs. */
   floors(): Floor[] {
     let up = false, down = false;
-    for (let i = 0; i < this.roofs.length; i++) { if (this.roofs[i]) down = true; else if (this.decks[i]! >= 0) up = true; }
+    for (let i = 0; i < this.roofs.length; i++) { if (this.roofs[i]) down = true; else if (this.decks[i]! !== NO_DECK) up = true; }
     return [...(up ? [1 as const] : []), 0, ...(down ? [-1 as const] : [])];
   }
   /** Level of a surface: the ground (z 0) or the deck over it (z 1). */

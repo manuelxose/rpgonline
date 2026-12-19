@@ -34,7 +34,7 @@ type Mode = 'paint' | 'height' | 'ground' | 'deck' | 'under' | 'env';
 const HISTORY = 100;
 /** Lighter with each height level so relief reads at a glance. */
 function shade(hex: string, level: number): string {
-  const k = 0.55 + level * 0.11, n = parseInt(hex.slice(1), 16);
+  const k = Math.max(0.2, 0.55 + level * 0.11), n = parseInt(hex.slice(1), 16);
   const c = (v: number) => Math.round(Math.min(255, v * k)).toString(16).padStart(2, '0');
   return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`;
 }
@@ -141,7 +141,7 @@ function load(): MapDef {
             </div>
           }
           @case ('deck') {
-            <h3>Tableros (puentes, atalayas)</h3>
+            <h3>Nivel 1 (tableros: puentes, atalayas)</h3>
             <div class="ed-legend">
               @for (l of deckLevels; track l) { <button [class.on]="deckCh() === l" [attr.data-testid]="'ed-deck-' + l" (click)="deckCh.set(l)"><i>{{ l }}</i>Tablero a nivel {{ l }}</button> }
               <button [class.on]="deckCh() === '.'" (click)="deckCh.set('.')"><i>✕</i>Quitar tablero</button>
@@ -149,12 +149,12 @@ function load(): MapDef {
             <p class="ed-hint">Una segunda superficie transitable sobre el suelo. Tiene que pasar 3 niveles por encima del suelo transitable. Se sube a ella desde una casilla de su misma altura o con escalera o rampa.</p>
           }
           @case ('under') {
-            <h3>Subsuelo (planta inferior)</h3>
+            <h3>Nivel −1 (subsuelo)</h3>
             <div class="ed-legend">
-              @for (l of underLevels; track l) { <button [class.on]="underCh() === l" [attr.data-testid]="'ed-under-' + l" (click)="underCh.set(l)"><i>{{ l }}</i>Excavar con el suelo a nivel {{ l }}</button> }
+              @for (l of underDepths; track l) { <button [class.on]="underCh() === l" [attr.data-testid]="'ed-under-' + l" (click)="underCh.set(l)"><i>−{{ l }}</i>Excavar {{ l }} niveles bajo el suelo</button> }
               <button [class.on]="underCh() === '.'" data-testid="ed-under-fill" (click)="underCh.set('.')"><i>✕</i>Rellenar</button>
             </div>
-            <p class="ed-hint">Excava una planta bajo el suelo: lo que había arriba queda como roca transitable y la casilla baja al nivel elegido, al menos {{ roofClearance }} niveles por debajo. Solo bajo suelo a nivel {{ roofClearance }} o más (súbelo antes en Alturas) y nunca bajo un tablero. Se entra por una escalera desde el aire libre.</p>
+            <p class="ed-hint">Excava el nivel −1 bajo el suelo, sin subir el terreno: el suelo queda como roca transitable encima y la casilla baja por debajo de él, bajo 0 si hace falta (a = −1 … i = −9 en las alturas). Mínimo {{ roofClearance }} niveles, para que quepa una figura de pie; nunca bajo un tablero. Se entra por una escalera desde el aire libre.</p>
           }
           @case ('env') {
             <h3>Entorno exterior</h3>
@@ -199,7 +199,7 @@ function load(): MapDef {
           }
         }
         <h3>Vista</h3>
-        <p class="ed-hint" data-testid="ed-floors">Plantas: {{ floorsLabel() }}. Borde discontinuo dorado: planta alta (tablero). Borde violeta rayado: subsuelo bajo roca.</p>
+        <p class="ed-hint" data-testid="ed-floors">Plantas: {{ floorsLabel() }}. Borde discontinuo dorado: nivel 1 (tablero). Borde violeta rayado: nivel −1 (subsuelo bajo roca).</p>
         <label class="ed-check"><input type="checkbox" data-testid="ed-show-reach" [checked]="showReach()" (change)="showReach.set($any($event.target).checked)" /> Marcar lo que queda sin acceso</label>
         @if (showReach()) { <p class="ed-hint">Rojo: suelo transitable al que no se llega desde la salida 1. Naranja: tablero sin acceso.</p> }
       </aside>
@@ -253,11 +253,11 @@ export class EditorComponent {
   readonly enemyDefs = Object.values(ENEMIES);
   readonly rectKeys = ['x0', 'y0', 'x1', 'y1'] as const;
   readonly roles = [{ key: 'startArea', label: 'Inicio' }, { key: 'keyArea', label: 'Clave' }, { key: 'bossArea', label: 'Jefe' }] as const;
-  readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Planta alta' }, { id: 'under', label: 'Subsuelo' }, { id: 'env', label: 'Entorno' }];
+  readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Nivel 1' }, { id: 'under', label: 'Nivel −1' }, { id: 'env', label: 'Entorno' }];
   readonly sculpts: { id: SculptOp; label: string; icon: string }[] = [{ id: 'raise', label: 'Subir', icon: '▲' }, { id: 'lower', label: 'Bajar', icon: '▼' }, { id: 'smooth', label: 'Suavizar', icon: '≈' }, { id: 'flatten', label: 'Allanar', icon: '▬' }];
   readonly grounds = Object.entries(GROUNDS).map(([ch, id]) => ({ ch, label: GROUND_LABEL[id] ?? id, color: GROUND_COLOR[ch] ?? '#555' }));
   readonly deckLevels = ['3', '4', '5', '6', '7', '8', '9'];
-  readonly underLevels = ['0', '1', '2', '3', '4', '5'];
+  readonly underDepths = ['4', '5', '6'];
   readonly roofClearance = ROOF_CLEARANCE;
   readonly presets = Object.entries(OUTDOOR_PRESETS).map(([id, p]) => ({ id, name: p.name }));
   readonly particleKinds: { id: EnvironmentDef['particles'][number]; label: string }[] = [{ id: 'leaves', label: 'Hojas que caen' }, { id: 'fireflies', label: 'Luciérnagas' }, { id: 'mist', label: 'Bruma' }, { id: 'dust', label: 'Polvo' }];
@@ -274,7 +274,7 @@ export class EditorComponent {
   readonly sculptOp = signal<SculptOp>('raise');
   readonly groundCh = signal('d');
   readonly deckCh = signal('3');
-  readonly underCh = signal('0');
+  readonly underCh = signal('4');
   readonly onDeck = signal(false);
   readonly showReach = signal(false);
   readonly undoStack = signal<MapDef[]>([]);
@@ -309,7 +309,7 @@ export class EditorComponent {
       const label = marks.get(`${x},${y}`) ?? (mode === 'height' ? String(under ? m!.surfaceLevel(x, y, 1) : lv) : mode === 'deck' && deck ? String(m!.surfaceLevel(x, y, 1)) : mode === 'under' && under ? String(lv) : ch === '.' ? '' : ch);
       // each mode on a floor: the cells off it fade (planta alta: no deck; subsuelo: nothing dug)
       const faded = (mode === 'deck' && !deck) || (mode === 'under' && !under);
-      out.push({ k: y * row.length + x, x, y, deck, under, faded, bg: d.elevation ? shade(base, lv) : base, shadow: shadows.filter((v) => v !== 'none').join(',') || 'none', label,
+      out.push({ k: y * row.length + x, x, y, deck, under, faded, bg: d.elevation ? shade(base, under ? m!.surfaceLevel(x, y, 1) : lv) : base, shadow: shadows.filter((v) => v !== 'none').join(',') || 'none', label,
         title: `${x},${y} · ${under ? `subsuelo a nivel ${lv} bajo roca a ${m!.surfaceLevel(x, y, 1)}` : `nivel ${lv}`}${deck ? ` · tablero ${m!.surfaceLevel(x, y, 1)}` : ''}${g ? ` · ${GROUNDS[g]}` : ''} ${this.areaAt(x, y) ?? ''}` });
     }));
     return out;

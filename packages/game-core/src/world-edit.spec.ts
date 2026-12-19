@@ -51,29 +51,27 @@ describe('world creator operations', () => {
     expect(r.has('18,11,1')).toBe(true);
     for (const p of Object.values(OUTDOOR_PRESETS)) expect(Object.keys(p.env)).toEqual(expect.arrayContaining(['sun', 'sky', 'fog', 'surroundings', 'heightFog', 'post']));
   });
-  it('digs a lower level under raised ground and fills it back in, never under a deck', () => {
+  it('digs the lower floor under the ground, below 0, and fills it back in, never under a deck', () => {
     const d = outdoorBlank(12, 10);
-    sculpt(d, 5, 5, 'raise', { radius: 3, strength: 3 });
-    for (let i = 0; i < 2; i++) sculpt(d, 5, 5, 'raise', { radius: 1, strength: 3 }); // a hill: 4 or more round its top
+    sculpt(d, 5, 5, 'raise', { radius: 0, strength: 1 }); // one cell at 1
     paintLayer(d, 'deck', 1, 1, 0, '4');
-    dig(d, 5, 5, 1, 0);
-    dig(d, 1, 1, 0, 0); // under the deck: nothing
-    dig(d, 9, 9, 0, 0); // ground too low: nothing
+    dig(d, 5, 5, 0, 4);
+    dig(d, 6, 5, 0, 5);
+    dig(d, 1, 1, 0, 4); // under the deck: nothing
+    dig(d, 7, 5, 0, 2); // too shallow for a figure: dug to the least depth that fits one
     const m = new GameMap(d);
     expect(m.floors()).toEqual([1, 0, -1]);
-    expect(m.hasRoof(5, 5) && m.levelAt(5, 5)).toBe(0);
-    expect(m.surfaceLevel(5, 5, 1)).toBeGreaterThanOrEqual(4);
+    expect([m.levelAt(5, 5), m.surfaceLevel(5, 5, 1), m.levelAt(6, 5), m.levelAt(7, 5)]).toEqual([-3, 1, -5, -4]);
+    expect(d.elevation![5]!.slice(5, 8)).toBe('ced');
     expect([m.floorOf(5, 5, 0), m.floorOf(5, 5, 1), m.floorOf(1, 1, 1), m.floorOf(1, 1, 0)]).toEqual([-1, 0, 1, 0]);
     expect([m.surfaceOn(5, 5, -1), m.surfaceOn(5, 5, 0), m.surfaceOn(5, 5, 1), m.surfaceOn(1, 1, 1), m.surfaceOn(1, 1, -1)]).toEqual([0, 1, null, 1, null]);
-    expect(m.hasRoof(1, 1) || m.hasRoof(9, 9)).toBe(false);
+    expect(m.hasRoof(1, 1)).toBe(false);
     expect(validateMapDef(d).filter((p) => p.includes('subsuelo'))).toEqual([]);
-    const top = m.surfaceLevel(5, 5, 1);
-    dig(d, 5, 5, 1, null);
-    expect(new GameMap(d).levelAt(5, 5)).toBe(top);
+    sculpt(d, 5, 5, 'raise', { radius: 0, strength: 1 }); // sculpting a dug cell reads it under 0
+    expect(new GameMap(d).levelAt(5, 5)).toBe(-2);
+    dig(d, 5, 5, 2, null);
+    expect(new GameMap(d).levelAt(5, 5)).toBe(1);
     expect(d.roof).toBeUndefined();
-    paintLayer(d, 'deck', 5, 5, 0, '9');
-    dig(d, 5, 5, 0, 0);
-    expect(new GameMap(d).floors()).toEqual([1, 0]);
   });
   it('flags a lower level with too little rock over it', () => {
     const d = outdoorBlank(12, 10);

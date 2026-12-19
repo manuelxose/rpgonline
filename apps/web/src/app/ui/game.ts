@@ -79,6 +79,8 @@ export class GameComponent {
   readonly floorView = signal<FloorView>('auto');
   readonly shownFloor = signal<Floor>(0);
   readonly floorChoices = computed<{ id: FloorView; label: string }[]>(() => [{ id: 'auto', label: this.t('floorAuto') }, ...this.floors().map((f) => ({ id: f, label: this.floorName(f) }))]);
+  readonly floorsText = computed(() => this.floors().map((f) => this.floorName(f)).join(' · '));
+  floorOfUnit(u: Unit | null) { const s = this.view(); return u && s ? getMap(s.mapId).floorOf(u.x, u.y, u.z) : 0; }
   floorName(f: Floor) { return this.t(f === 1 ? 'floorUp' : f === 0 ? 'floorGround' : 'floorDown'); }
   /** Debug: where the selected figure lands one floor up or down, the free surface nearest to it on that floor (or null). */
   readonly floorMoves = computed(() => ({ 1: this.floorTarget(1), [-1]: this.floorTarget(-1) }) as Record<1 | -1, Cell | null>);
