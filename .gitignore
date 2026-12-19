@@ -17,3 +17,6 @@ art/library/materials/**/*.png
 art/blender/**/*.blend
 # owner's cloned narrator voice: generated locally, never committed (docs/NARRACION.md)
 apps/web/public/assets/narration/**/*.owner.*.ogg
+
+# fal API key (art/scripts/trellis.mjs): local only
+.env
