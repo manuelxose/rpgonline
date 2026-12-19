@@ -289,6 +289,7 @@ export class BoardRenderer {
   private roofMats: THREE.Material[] | null = null;
   /** Camera tilt before the caves opened: looking into one needs a steeper view over the rock around it. */
   private pitchAbove: number | null = null;
+  private targetAbove: THREE.Vector3 | null = null; // where the camera looked before it went down to the lower floor
   private readonly cutRoof = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // still casts the cave's shadow
   private surroundings?: Surroundings;
   private sky?: THREE.Mesh;
@@ -1265,10 +1266,35 @@ export class BoardRenderer {
     this.tintTerrain();
     if (f !== was) this.opts.onFloor?.(f);
     if (!this.cave || (f < 0) === (was < 0)) return;
+    // going down the camera flies to the lower floor and sinks to it; coming back up it returns to where it looked from
     const from = this.pitch, to = f < 0 ? Math.max(from, 1.12) : this.pitchAbove ?? from;
+    const t0 = this.target.clone(), t1 = f < 0 ? this.lowerFloorCentre() : this.targetAbove;
     this.pitchAbove = f < 0 ? from : null;
-    if (this.opts.reducedMotion) this.pitch = to;
-    else void this.tween.run(0.4, (k) => { this.pitch = from + (to - from) * k; }, ease.inOutCubic);
+    this.targetAbove = f < 0 && t1 ? t0 : null;
+    const step = (k: number) => { this.pitch = from + (to - from) * k; if (t1) this.target.lerpVectors(t0, t1, k); };
+    if (this.opts.reducedMotion) step(1);
+    else void this.tween.run(t1 ? 0.7 : 0.4, step, ease.inOutCubic);
+  }
+  /** The middle of the lower floor nearest the view, at its floor; null when the view is already over it. */
+  private lowerFloorCentre(): THREE.Vector3 | null {
+    const m = this.map, W = m.width, at = (x: number, y: number) => y * W + x;
+    const tx = Math.floor(this.target.x), ty = Math.floor(this.target.z);
+    if (m.hasRoof(tx, ty)) return null;
+    let seed = -1, best = Infinity;
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < W; x++) {
+      const d = (x - tx) ** 2 + (y - ty) ** 2;
+      if (m.hasRoof(x, y) && d < best) { best = d; seed = at(x, y); }
+    }
+    if (seed < 0) return null;
+    const seen = new Set([seed]), queue = [seed];
+    for (const i of queue) {
+      const x = i % W, y = (i - x) / W;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const)
+        if (m.hasRoof(nx, ny) && !seen.has(at(nx, ny))) { seen.add(at(nx, ny)); queue.push(at(nx, ny)); }
+    }
+    const cx = queue.reduce((a, i) => a + (i % W), 0) / queue.length, cy = queue.reduce((a, i) => a + Math.floor(i / W), 0) / queue.length;
+    const near = queue.reduce((a, i) => ((i % W) - cx) ** 2 + (Math.floor(i / W) - cy) ** 2 < ((a % W) - cx) ** 2 + (Math.floor(a / W) - cy) ** 2 ? i : a);
+    return new THREE.Vector3(cx + 0.5, this.cellY(near % W, Math.floor(near / W), 0), cy + 0.5);
   }
   /** Fog of war on the terrain; the floors not on view dim like layers laid over it. */
   private tintTerrain() {

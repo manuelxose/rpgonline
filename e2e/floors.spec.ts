@@ -15,10 +15,15 @@ test('Plantas: selector en la barra, bajar y subir una figura en depuración, su
   await idle(page);
   const shown = () => page.evaluate(() => (window as any).__aoth.game.board.shownFloor);
   await expect(page.getByTestId('floor-view').locator('button')).toHaveText(['Auto', 'Nivel 0', 'Nivel −1']);
+  const view = () => page.evaluate(() => { const b = (window as any).__aoth.game.board; return { x: Math.floor(b.target.x), y: Math.floor(b.target.z), under: b.map.hasRoof(Math.floor(b.target.x), Math.floor(b.target.z)) }; });
+  const start = await view();
+  expect(start.under).toBe(false);
   await page.getByTestId('floor--1').click();
   expect(await shown()).toBe(-1);
+  await expect.poll(async () => (await view()).under).toBe(true); // the camera goes down to the lower floor
   await page.getByTestId('floor-auto').click();
   expect(await shown()).toBe(0);
+  await expect.poll(view).toEqual(start); // and back to where it looked from
 
   const hero = () => page.evaluate(() => { const g = (window as any).__aoth.game, u = g.selected(); return { floor: g.board.map.floorOf(u.x, u.y, u.z), x: u.x, y: u.y }; });
   await page.getByTestId('debug-toggle').click();
