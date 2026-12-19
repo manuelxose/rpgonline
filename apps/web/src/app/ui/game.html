@@ -438,3 +438,4 @@
     </div>
   }
 </div>
+@if (cinematic(); as c) { <aoth-mission-intro [mapId]="c.id" [src]="c.src" (done)="session.opening.set(null)" /> }
