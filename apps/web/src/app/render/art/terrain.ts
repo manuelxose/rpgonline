@@ -6,6 +6,8 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
@@ -632,14 +634,22 @@ function paintGeo(g: THREE.BufferGeometry, fn: (p: THREE.Vector3, i: number) => 
 
 interface Planted { mesh: THREE.InstancedMesh; cells: number[]; scales: number[]; base: THREE.Matrix4[]; tall: boolean; shrink: Float32Array }
 
+const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conifer_b', broadleaf: 'broadleaf_a', broadleaf_b: 'broadleaf_b', broadleaf_c: 'broadleaf_c', bush: 'bush_a', bush_b: 'bush_b' };
+
 function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
   const W = map.width, group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  /** Each plant kind is drawn as several species; the first is the procedural stand-in until its model (MODELS) has loaded. */
+  const VARIANTS: Record<string, string[]> = { conifer: ['conifer', 'conifer_b'], broadleaf: ['broadleaf', 'broadleaf_b', 'broadleaf_c'], bush: ['bush', 'bush_b'] };
   const kinds: Record<string, { geo: THREE.BufferGeometry; list: { x: number; y: number; s: number; r: number; dx: number; dz: number }[]; tall: boolean }> = {
     conifer: { geo: coniferGeometry(1, quality === 'low' ? 1 : 2), list: [], tall: true },
+    conifer_b: { geo: coniferGeometry(5, quality === 'low' ? 1 : 2), list: [], tall: true },
     broadleaf: { geo: broadleafGeometry(2), list: [], tall: true },
+    broadleaf_b: { geo: broadleafGeometry(6), list: [], tall: true },
+    broadleaf_c: { geo: broadleafGeometry(7), list: [], tall: true },
     bush: { geo: bushGeometry(3), list: [], tall: false },
+    bush_b: { geo: bushGeometry(9), list: [], tall: false },
     boulder: { geo: boulderGeometry(4), list: [], tall: false },
     stone: { geo: stoneGeometry(), list: [], tall: false },
     tent: { geo: tentGeometry(), list: [], tall: false },
@@ -648,7 +658,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
   const { banks, spill } = waterEnds(map, riverSource(map)?.edge); // the source edge is the headwall's
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind, h = hash(x, y);
-    const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
+    const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[VARIANTS[kind] ? VARIANTS[kind]![Math.floor(hash(x, y, 90 + n) * VARIANTS[kind]!.length)]! : kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
     // water falling off the board runs between rocks, never into trees (outflows.ts)
     if (spill.has(y * W + x)) continue; // drawn as water
     if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
@@ -678,6 +688,32 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     mesh.receiveShadow = true;
     planted.push(pl);
     group.add(mesh);
+  }
+  // Trellis models of the first forest stage (tools/forest-prep.mjs) replace the procedural stand-ins as they load
+  let gone = false;
+  const loaded: { dispose(): void }[] = [];
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  for (const p of planted) {
+    const key = Object.keys(kinds).find((k) => kinds[k]!.geo === p.mesh.geometry)!, file = MODELS[key];
+    if (!file) continue;
+    loader.loadAsync(`/assets/models/environment/forest/${file}.glb`).then((gltf) => {
+      let src: THREE.Mesh | undefined;
+      gltf.scene.traverse((o) => { if (!src && (o as THREE.Mesh).isMesh) src = o as THREE.Mesh; });
+      if (!src) return;
+      gltf.scene.updateMatrixWorld(true);
+      // meshopt quantisation keeps the real size in the node's transform; positions are normalised ints, so go through floats first
+      const pa = src.geometry.getAttribute('position'), fp = new Float32Array(pa.count * 3);
+      for (let i = 0; i < pa.count; i++) { fp[i * 3] = pa.getX(i); fp[i * 3 + 1] = pa.getY(i); fp[i * 3 + 2] = pa.getZ(i); }
+      src.geometry.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+      src.geometry.applyMatrix4(src.matrixWorld);
+      const m = src.material as THREE.MeshStandardMaterial;
+      m.roughness = 0.95; m.metalness = 0;
+      loaded.push(src.geometry, m);
+      if (gone) { loaded.forEach((d) => d.dispose()); return; }
+      p.mesh.geometry.dispose();
+      p.mesh.geometry = src.geometry; p.mesh.material = m;
+      p.mesh.boundingSphere = null; p.mesh.boundingBox = null; // cached from the stand-in
+    }).catch((e) => console.error('[forest]', file, e));
   }
   // grass tufts on open natural ground: low, so they never hide a figure's base
   let tufts: THREE.InstancedMesh | null = null;
@@ -741,7 +777,9 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     },
     update(_dt: number, _t: number) { /* static: wind sway would cost a matrix upload per tree per frame */ },
     dispose() {
+      gone = true;
       for (const p of planted) p.mesh.geometry.dispose();
+      loaded.forEach((d) => d.dispose());
       if (tufts) { tufts.geometry.dispose(); (tufts.material as THREE.Material).dispose(); }
       mat.dispose();
     },
