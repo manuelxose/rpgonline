@@ -1,6 +1,6 @@
 // Captures a map from chosen views on the real dev board (fog of war lifted), for multilevel work (docs/art/NIVELES.md).
-// node art/scripts/level-capture.mjs <mapId> <name> [x,y,dist,yawSteps,pitch[,level]]...   → test-results/levels/<mapId>-<name>-<i>.jpg
-// level: 'surface' or 'under' forces the view level; omitted, the board picks it.
+// node art/scripts/level-capture.mjs <mapId> <name> [x,y,dist,yawSteps,pitch[,under|surface|upper]]...   → test-results/levels/<mapId>-<name>-<i>.jpg
+// level: 'under', 'surface' or 'upper' forces the floor on view; omitted, the board picks it.
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +19,7 @@ try {
   await page.goto('http://localhost:' + port);
   await page.getByTestId('new-game').click();
   await page.waitForFunction(() => window.__aoth?.game?.board);
-  await page.evaluate(async (id) => { window.__aoth.game.session.startLocal(false, undefined, id); await new Promise((r) => setTimeout(r, 400)); }, mapId);
+  await page.evaluate(async (id) => { window.__aoth.game.session.startLocal(undefined, id); await new Promise((r) => setTimeout(r, 400)); }, mapId);
   await page.waitForFunction((id) => window.__aoth.game.board?.map.def.id === id && !window.__aoth.game.busy(), mapId);
   await page.evaluate(() => { const b = window.__aoth.game.board; b.fog.fill(2); b.matricesDirty = true; });
   if (!process.env.LEVEL_HUD) await page.addStyleTag({ content: '* { visibility: hidden } canvas.board-canvas { visibility: visible }' });
@@ -30,7 +30,7 @@ try {
       const [x, y, dist, yaw, pitch, level] = shot.split(',');
       await page.evaluate(({ x, y, dist, yaw, pitch, level }) => {
         const b = window.__aoth.game.board;
-        if (level) b.setViewLevel?.(level === 'under' ? -1 : 0);
+        if (level) b.setFloorView(level === 'under' ? -1 : level === 'upper' ? 1 : 0);
         b.yaw = Math.PI / 4 + (+yaw || 0) * Math.PI / 2; b.yawIndex = +yaw || 0;
         if (pitch) b.pitch = +pitch;
         b.focusOn({ x: +x, y: +y }, true, +dist || 18);

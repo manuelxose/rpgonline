@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { OUTDOOR_PRESETS, outdoorBlank, paintLayer, sculpt, walkableFromStart } from './world-edit';
-import { GameMap, RAVEN_PASS_MAP } from './index';
+import { OUTDOOR_PRESETS, dig, outdoorBlank, paintLayer, sculpt, walkableFromStart } from './world-edit';
+import { GameMap, RAVEN_PASS_MAP, validateMapDef } from './index';
 
 describe('world creator operations', () => {
   it('raises a hill, lowers it, flattens and smooths, always within 0–9', () => {
@@ -50,5 +50,33 @@ describe('world creator operations', () => {
     const r = walkableFromStart(structuredClone(RAVEN_PASS_MAP));
     expect(r.has('18,11,1')).toBe(true);
     for (const p of Object.values(OUTDOOR_PRESETS)) expect(Object.keys(p.env)).toEqual(expect.arrayContaining(['sun', 'sky', 'fog', 'surroundings', 'heightFog', 'post']));
+  });
+  it('digs the lower floor under the ground, below 0, and fills it back in, never under a deck', () => {
+    const d = outdoorBlank(12, 10);
+    sculpt(d, 5, 5, 'raise', { radius: 0, strength: 1 }); // one cell at 1
+    paintLayer(d, 'deck', 1, 1, 0, '4');
+    dig(d, 5, 5, 0, 4);
+    dig(d, 6, 5, 0, 5);
+    dig(d, 1, 1, 0, 4); // under the deck: nothing
+    dig(d, 7, 5, 0, 2); // too shallow for a figure: dug to the least depth that fits one
+    const m = new GameMap(d);
+    expect(m.floors()).toEqual([1, 0, -1]);
+    expect([m.levelAt(5, 5), m.surfaceLevel(5, 5, 1), m.levelAt(6, 5), m.levelAt(7, 5)]).toEqual([-3, 1, -5, -4]);
+    expect(d.elevation![5]!.slice(5, 8)).toBe('ced');
+    expect([m.floorOf(5, 5, 0), m.floorOf(5, 5, 1), m.floorOf(1, 1, 1), m.floorOf(1, 1, 0)]).toEqual([-1, 0, 1, 0]);
+    expect([m.surfaceOn(5, 5, -1), m.surfaceOn(5, 5, 0), m.surfaceOn(5, 5, 1), m.surfaceOn(1, 1, 1), m.surfaceOn(1, 1, -1)]).toEqual([0, 1, null, 1, null]);
+    expect(m.hasRoof(1, 1)).toBe(false);
+    expect(validateMapDef(d).filter((p) => p.includes('subsuelo'))).toEqual([]);
+    sculpt(d, 5, 5, 'raise', { radius: 0, strength: 1 }); // sculpting a dug cell reads it under 0
+    expect(new GameMap(d).levelAt(5, 5)).toBe(-2);
+    dig(d, 5, 5, 2, null);
+    expect(new GameMap(d).levelAt(5, 5)).toBe(1);
+    expect(d.roof).toBeUndefined();
+  });
+  it('flags a lower level with too little rock over it', () => {
+    const d = outdoorBlank(12, 10);
+    d.elevation = d.elevation!.map((r, y) => (y === 5 ? r.slice(0, 5) + '1' + r.slice(6) : r));
+    d.roof = d.rows.map((r, y) => (y === 5 ? '.'.repeat(5) + '3' + '.'.repeat(r.length - 6) : '.'.repeat(r.length)));
+    expect(validateMapDef(d)).toContain('El subsuelo de 5,5 tiene menos de 4 niveles de roca encima.');
   });
 });

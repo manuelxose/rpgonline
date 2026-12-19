@@ -6,7 +6,7 @@ import {
   ABILITIES, CRYPT_MAP, HERO_IDS, ITEMS, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
-  type AbilityDef, type Cell, type EquipSlot, type FissureAttribute, type GameState, type MapObject, type Target, type Unit,
+  type AbilityDef, type Cell, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { CampaignService } from '../core/campaign';
@@ -15,7 +15,7 @@ import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { DEV } from '../core/env';
 import { OBJECT_KEYS, t, tc, tm } from '../core/i18n';
-import { BoardRenderer, type LevelFilter, type OverlayKind } from '../render/board';
+import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE } from '../render/dice-tray';
 import { Presenter } from '../game/presenter';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
@@ -74,8 +74,37 @@ export class GameComponent {
   readonly fissure = signal<MapObject | null>(null);
   readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
   readonly debugOpen = signal(false);
-  readonly levelFilter = signal<LevelFilter>('auto');
-  readonly levelFilters: { id: LevelFilter; label: string }[] = [{ id: 'auto', label: 'Niveles: auto' }, { id: 'upper', label: 'Solo superior' }, { id: 'lower', label: 'Solo inferior' }];
+  /** Floors of the map on the board (GameMap.floors), the one picked to show ('auto' follows the selected figure) and the one shown. */
+  readonly floors = computed<Floor[]>(() => { const id = this.view()?.mapId; try { return id ? getMap(id).floors() : [0]; } catch { return [0]; } });
+  readonly floorView = signal<FloorView>('auto');
+  readonly shownFloor = signal<Floor>(0);
+  readonly floorChoices = computed<{ id: FloorView; label: string }[]>(() => [{ id: 'auto', label: this.t('floorAuto') }, ...this.floors().map((f) => ({ id: f, label: this.floorName(f) }))]);
+  readonly floorsText = computed(() => this.floors().map((f) => this.floorName(f)).join(' · '));
+  floorOfUnit(u: Unit | null) { const s = this.view(); return u && s ? getMap(s.mapId).floorOf(u.x, u.y, u.z) : 0; }
+  floorName(f: Floor) { return this.t(f === 1 ? 'floorUp' : f === 0 ? 'floorGround' : 'floorDown'); }
+  /** Debug: where the selected figure lands one floor up or down, the free surface nearest to it on that floor (or null). */
+  readonly floorMoves = computed(() => ({ 1: this.floorTarget(1), [-1]: this.floorTarget(-1) }) as Record<1 | -1, Cell | null>);
+  floorMove(dir: 1 | -1) { return this.floorMoves()[dir]; }
+  private floorTarget(dir: 1 | -1): Cell | null {
+    const u = this.selected(), s = this.view();
+    if (!u || !s) return null;
+    const m = getMap(s.mapId), to = m.floorOf(u.x, u.y, u.z) + dir;
+    if (to < -1 || to > 1) return null;
+    const taken = new Set(Object.values(s.units).filter((o) => !o.dead && o.id !== u.id).map((o) => `${o.x},${o.y},${o.z ?? 0}`));
+    for (let r = 0; r < Math.max(m.width, m.height); r++) for (let y = u.y - r; y <= u.y + r; y++) for (let x = u.x - r; x <= u.x + r; x++) {
+      if (Math.max(Math.abs(x - u.x), Math.abs(y - u.y)) !== r) continue;
+      const z = m.surfaceOn(x, y, to as Floor);
+      if (z === null || (!z && !m.terrainAt(x, y).walk) || m.isExit(x, y) || taken.has(`${x},${y},${z}`)) continue;
+      return z ? { x, y, z } : { x, y };
+    }
+    return null;
+  }
+  moveFloor(dir: 1 | -1) {
+    const u = this.selected(), cell = this.floorMove(dir);
+    if (!u || !cell) return;
+    this.session.send({ type: 'debug', op: 'place', unitId: u.id, cell });
+    this.setFloorView(getMap(this.view()!.mapId).floorOf(cell.x, cell.y, cell.z));
+  }
   readonly inspecting = signal<string | null>(null);
   inspect(u?:Unit | null) {
     this.inspecting.set(u?.id ?? null);
@@ -270,8 +299,10 @@ export class GameComponent {
       onClick: (c, b) => this.onCellClick(c, b),
       canDragUnits: () => this.dev && this.debugOpen() && this.session.debugAllowed(),
       onDropUnit: (unitId, cell) => this.session.send({ type: 'debug', op: 'place', unitId, cell }),
+      onFloor: (f) => this.shownFloor.set(f),
     }, cur?.mapId ?? CRYPT_MAP.id);
-    this.board.setLevelFilter(this.levelFilter());
+    this.board.setFloorView(this.floorView());
+    this.shownFloor.set(this.board.shownFloor);
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement);
@@ -856,7 +887,7 @@ export class GameComponent {
   }
   returnLobby() { this.session.lobbyAction({ action: 'returnToLobby' }); }
   debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear') { this.session.send({ type: 'debug', op }); }
-  setLevelFilter(f: LevelFilter) { this.levelFilter.set(f); this.board?.setLevelFilter(f); }
+  setFloorView(f: FloorView) { this.floorView.set(f); this.board?.setFloorView(f); }
   rotate(d: 1 | -1) { this.board?.rotate(d); }
   zoom(d: number) { this.board?.zoom(d); }
 }

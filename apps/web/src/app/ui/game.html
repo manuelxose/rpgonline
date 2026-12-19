@@ -37,6 +37,14 @@
         </span>
         <span class="room">{{ session.lobby()?.roomCode }}</span>
       } @else { <span class="room">{{ t('local') }}</span> }
+      @if (floors().length > 1) {
+        <div class="floors" role="group" [attr.aria-label]="t('floorView')" [title]="t('floorView')" data-testid="floor-view">
+          @for (f of floorChoices(); track f.id) {
+            <button class="btn small" [class.primary]="floorView() === f.id" [class.shown]="f.id === shownFloor()" [attr.aria-pressed]="floorView() === f.id"
+              (click)="setFloorView(f.id)" [attr.data-testid]="'floor-' + f.id">{{ f.label }}</button>
+          }
+        </div>
+      }
       <button class="icon-btn" (click)="rotate(-1)" [title]="t('rotateLeft')" [attr.aria-label]="t('rotateLeft')"><aoth-icon name="rotl" /></button>
       <button class="icon-btn" (click)="rotate(1)" [title]="t('rotateRight')" [attr.aria-label]="t('rotateRight')"><aoth-icon name="rotr" /></button>
       <button class="icon-btn" (click)="focusSelected()" [title]="t('centerCamera')" [attr.aria-label]="t('centerCamera')"><aoth-icon name="focus" /></button>
@@ -428,11 +436,19 @@
       </div>
       <h3>Diseño de mapa</h3>
       <p>Arrastra una figura a cualquier casilla libre para colocarla.</p>
-      <div class="dbg-btns" role="group" aria-label="Niveles visibles">
-        @for (f of levelFilters; track f.id) {
-          <button class="btn small" [class.primary]="levelFilter() === f.id" [attr.aria-pressed]="levelFilter() === f.id" (click)="setLevelFilter(f.id)" [attr.data-testid]="'dbg-level-' + f.id">{{ f.label }}</button>
-        }
-      </div>
+      @if (floors().length > 1) {
+        <h3>Niveles</h3>
+        <p>Niveles del mapa: {{ floorsText() }}. A la vista: <b>{{ floorName(shownFloor()) }}</b>. @if (selected(); as u) { {{ name(u) }} está en el {{ floorName(floorOfUnit(u)) }}. } Arrastrar coloca la figura en el nivel a la vista.</p>
+        <div class="dbg-btns" role="group" aria-label="Nivel a la vista">
+          @for (f of floorChoices(); track f.id) {
+            <button class="btn small" [class.primary]="floorView() === f.id" [attr.aria-pressed]="floorView() === f.id" (click)="setFloorView(f.id)" [attr.data-testid]="'dbg-floor-' + f.id">{{ f.label }}</button>
+          }
+        </div>
+        <div class="dbg-btns" role="group" aria-label="Mover figura de nivel">
+          <button class="btn small" [disabled]="!selected() || !floorMove(1)" (click)="moveFloor(1)" data-testid="dbg-floor-up">▲ Subir figura a nivel {{ floorOfUnit(selected()) + 1 }}</button>
+          <button class="btn small" [disabled]="!selected() || !floorMove(-1)" (click)="moveFloor(-1)" data-testid="dbg-floor-down">▼ Bajar figura a nivel {{ floorOfUnit(selected()) - 1 }}</button>
+        </div>
+      }
       <h3>Decisiones de la IA</h3>
       <ol class="mono ai">@for (l of view()?.aiTrace ?? []; track $index) { <li>{{ l }}</li> }</ol>
     </div>

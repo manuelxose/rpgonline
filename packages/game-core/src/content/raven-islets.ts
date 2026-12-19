@@ -6,7 +6,8 @@ import type { MapDef } from '../map';
  * them under the map at load time, beyond a band of void (' ', open air over the painted backdrop). Inside each islet the
  * pieces float apart too, over the same void, joined only by narrow necks of path. Same legend as raven-pass.ts.
  * West, the islet of hanging water: a path bending down to a river bank; under the bank a crag whose pool falls in a curtain
- * over a ledge, and at the back of the ledge a tunnel down into a cave under the crag (a lower level: MapDef.roof); a long track south between pools to an old
+ * over a ledge, and beside the curtain a stairwell down to a second level under the islet's ground (MapDef.roof): a passage
+ * behind the falls, a hall round a pillar and a crypt; a long track south between pools to an old
  * stair going down into a crypt (`>`), a meadow cut by a stream, and a pond off the bank's east end; water runs off its edges on every side
  * (outflows.ts). East, the islet of the old camp: a field and a lair inside a ruined wall, a track between pools
  * and a meadow below them, and at the foot a caravan road with a broken wagon beside a camp round a fire pit.
@@ -15,14 +16,14 @@ const FARM = [
   '       owwwww~  &..Y',
   '       ....&&.  ~~~&',
   ' Y.........&&...~ww.',
-  ' ..&~w~..o.&Y...~ww&',
-  ' ..&|||&&....&  ~~w.',
-  ' .&o........     ~~ ',
-  ' ..&.www.&..     .& ',
-  ' &..s...Y&..&    o. ',
-  ' ..&.....&...       ',
-  ' ........~..&       ',
-  '&..s.....~..~       ',
+  ' ..&ww&o.o.&Y...~ww&',
+  ' ............&  ~~w.',
+  ' ...||ss....     ~~ ',
+  ' ...ww...&..     .& ',
+  ' &.........o&    o. ',
+  ' ............       ',
+  ' ...........&       ',
+  '&...........~       ',
   '&.&&o...&~..~       ',
   'Y..&     &..&       ',
   'www~     ~~..       ',
@@ -39,14 +40,14 @@ const FARM_GROUND = [
   'fffffffmwwwwwwfffmmf',
   'fffffffgmmmffmffwwwf',
   'ffddddddddgffgddwwwm',
-  'fddfwwwddddffgddwwwf',
-  'fddfwwwffdddgfffwwwm',
-  'fdffrrrrrrddfffffwwf',
-  'fddrrwwwrfddfffffmff',
-  'ffdrrgggrfddfffffggf',
-  'fddrggggrfddgfffffff',
-  'fddrggggrwddffffffff',
-  'fggvggggrwddwfffffff',
+  'fddrwwrrdddffgddwwwf',
+  'fddssssssdddgfffwwwm',
+  'fddrwwsssdddfffffwwf',
+  'fddgwwssgfddfffffmff',
+  'ffdgggggggddgffffggf',
+  'fddgggggggddgfffffff',
+  'fddgggggggddffffffff',
+  'fgggggggggddwfffffff',
   'mgfgrgggrwddwfffffff',
   'mmmfffffffddffffffff',
   'wwwwfffffwwdgfffffff',
@@ -59,21 +60,21 @@ const FARM_GROUND = [
   'fddfffffffsssfffffff',
   'fdffffffffffffffffff',
 ];
-/** Heights of the islet of hanging water: its land at 1, the crag at 5 with its pool, the stair up its west face at 3, and under the
- *  crag the cave (floor 0) with the tunnel (1) that opens on the ledge behind the falls. */
+/** Heights of the islet of hanging water: its land at 1, the crag at 5 with its pool, and under the land the lower floor at -3 ('c';
+ *  levelOf), reached by the two-wide stair (-1, 'a') into the open pit (-3) beside the falls. */
 const FARM_LEVELS = [
   '00000001111111001111',
   '00000001111111001111',
   '01111111111111111111',
-  '01111111111111111111',
-  '01111111111111001111',
-  '01111111111100000110',
-  '01151555511100000110',
-  '01150555511110000110',
-  '01150000511110000000',
-  '01150000511110000000',
-  '11130000511110000000',
-  '11115555511110000000',
+  '01155555111111111111',
+  '011ccccc111111001111',
+  '011c11aa111100000110',
+  '011c1111111100000110',
+  '01cccc1cccc110000110',
+  '01cc1ccc1cc110000000',
+  '01cccc1cccc110000000',
+  '1111111cccc110000000',
+  '11111111111110000000',
   '11110000011110000000',
   '11110000011110000000',
   '11110000011110000000',
@@ -85,19 +86,19 @@ const FARM_LEVELS = [
   '01100000001110000000',
   '01100000000000000000',
 ];
-/** The crag's rock over the cave: walkable on top at level 5 (MapDef.roof). */
+/** The islet's ground over the lower floor: walkable on top at level 1 (MapDef.roof). */
 const FARM_ROOF = [
   '....................',
   '....................',
   '....................',
   '....................',
-  '....................',
-  '....................',
-  '....5...............',
-  '....5...............',
-  '....5555............',
-  '....5555............',
-  '....5555............',
+  '...111..............',
+  '...1................',
+  '...1................',
+  '..1111.1111.........',
+  '..11.111.11.........',
+  '..1111.1111.........',
+  '.......1111.........',
   '....................',
   '....................',
   '....................',

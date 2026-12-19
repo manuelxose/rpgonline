@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, type Terrain } from './art/terrain';
 import { buildCave, type Cave } from './art/cave';
@@ -60,10 +60,12 @@ export interface BoardOptions {
   /** Debug map design: while it answers true, a left drag carries a figure and `onDropUnit` gets the cell it lands on. */
   canDragUnits?: () => boolean;
   onDropUnit?: (unitId: string, c: Cell) => void;
+  /** The floor on view changed (the player's pick, or the selected figure's under 'auto'). */
+  onFloor?: (f: Floor) => void;
 }
 
-/** Debug map design: which of two stacked levels shows. 'upper' decks and the rock over caves, 'lower' what lies under them. */
-export type LevelFilter = 'auto' | 'upper' | 'lower';
+/** Floor to show: one of the map's floors (GameMap.floors), or 'auto', the selected figure's (one under a roof opens the lower floor). */
+export type FloorView = 'auto' | Floor;
 
 interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh }
 
@@ -278,12 +280,11 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
-  /** Caves under the terrain (MapDef.roof) and the level on view: 0 the ground and what stands on it, -1 the caves, the rock over them cut away. */
+  /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
+   *  rock over it cut away. */
   private cave: Cave | null = null;
-  private viewLevel: 0 | -1 = 0;
-  /** Level picked with the V key; cleared when the selection changes, which otherwise decides (a figure in a cave opens it). */
-  private viewOverride: 0 | -1 | null = null;
-  private levelFilter: LevelFilter = 'auto';
+  private viewLevel: Floor = 0;
+  private floorView: FloorView = 'auto';
   private carrying: string | null = null;
   private roofMats: THREE.Material[] | null = null;
   /** Camera tilt before the caves opened: looking into one needs a steeper view over the rock around it. */
@@ -489,7 +490,7 @@ export class BoardRenderer {
   private buildOutdoors(env: EnvironmentDef) {
     this.terrain = buildTerrain(this.map, this.opts.quality, env.backdrop ? -5 : undefined);
     this.scene.add(this.terrain.group);
-    if (this.terrain.deck) this.terrain.deck.visible = this.levelFilter !== 'lower';
+    if (this.terrain.deck) this.terrain.deck.visible = this.floorView !== 0;
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
@@ -887,7 +888,7 @@ export class BoardRenderer {
       this.meshOf(e.mesh).setColorAt(e.i, c);
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    if (this.terrain && this.seenTint) this.terrain.setTint(this.seenTint);
+    this.tintTerrain();
     this.matricesDirty = true;
     for(const p of this.art.pieces) p.mesh.userData['discovered']=revealed.has(p.area);
     const areaVisible = (a: string) => revealed.has(a);
@@ -1234,35 +1235,57 @@ export class BoardRenderer {
     this.pathDots.instanceMatrix.needsUpdate = true;
   }
 
-  setSelected(id: string | null) { if (id !== this.selectedId) this.viewOverride = null; this.selectedId = id; this.refreshRings(); }
+  setSelected(id: string | null) { this.selectedId = id; this.refreshRings(); }
 
-  /** Level on view on maps with caves: -1 cuts the rock over them away, 0 puts it back. Elsewhere it changes nothing. */
-  setViewLevel(level: 0 | -1, manual = true) {
-    if (manual) this.viewOverride = level;
-    if (!this.terrain?.roof || level === this.viewLevel) return;
-    this.viewLevel = level;
-    this.terrain.roof.material = level < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
-    const from = this.pitch, to = level < 0 ? Math.max(from, 1.12) : this.pitchAbove ?? from;
-    this.pitchAbove = level < 0 ? from : null;
+  /** The floor on view. */
+  get shownFloor(): Floor { return this.viewLevel; }
+  /** Shows a floor of the map, or 'auto': the selected figure's. A floor the map lacks shows the ground. */
+  setFloorView(f: FloorView) {
+    this.floorView = f !== 'auto' && !this.map.floors().includes(f) ? 0 : f;
+    this.showFloor(this.wantedFloor(), true);
+  }
+  /** Key V: the next floor down, round to the top. */
+  cycleFloor() {
+    const fl = this.map.floors();
+    if (fl.length > 1) this.setFloorView(fl[(fl.indexOf(this.viewLevel) + 1) % fl.length]!);
+  }
+  private wantedFloor(): Floor {
+    if (this.floorView !== 'auto') return this.floorView;
+    const u = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
+    return u && this.map.underground(u.x, u.y, u.z) ? -1 : 0;
+  }
+  /** -1 cuts the rock over the lower floor away and tilts the camera to look in; 0 picked by hand hides the decks to show what lies
+   *  under them; 1 picked by hand dims the ground so the decks stand out. */
+  private showFloor(f: Floor, force = false) {
+    if (f === this.viewLevel && !force) return;
+    const was = this.viewLevel;
+    this.viewLevel = f;
+    if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
+    if (this.terrain?.deck) this.terrain.deck.visible = !(f === 0 && this.floorView === 0);
+    this.tintTerrain();
+    if (f !== was) this.opts.onFloor?.(f);
+    if (!this.cave || (f < 0) === (was < 0)) return;
+    const from = this.pitch, to = f < 0 ? Math.max(from, 1.12) : this.pitchAbove ?? from;
+    this.pitchAbove = f < 0 ? from : null;
     if (this.opts.reducedMotion) this.pitch = to;
     else void this.tween.run(0.4, (k) => { this.pitch = from + (to - from) * k; }, ease.inOutCubic);
   }
-  setLevelFilter(f: LevelFilter) {
-    this.levelFilter = f;
-    if (this.terrain?.deck) this.terrain.deck.visible = f !== 'lower';
-    if (f === 'auto') this.viewOverride = null;
-    else this.setViewLevel(f === 'lower' ? -1 : 0);
+  /** Fog of war on the terrain; the floors not on view dim like layers laid over it. */
+  private tintTerrain() {
+    if (!this.terrain || !this.seenTint) return;
+    const lower = this.viewLevel < 0, upper = this.viewLevel === 1 && this.floorView === 1;
+    if (!lower && !upper) { this.terrain.setTint(this.seenTint); return; }
+    const W = this.map.width, t = (this.layerTint ??= new Float32Array(this.seenTint.length));
+    for (let i = 0; i < t.length; i++) t[i] = this.seenTint[i]! * (upper ? 0.55 : this.map.hasRoof(i % W, Math.floor(i / W)) ? 1 : 0.45);
+    this.terrain.setTint(t);
   }
-  /** A figure on the level the filter hides: on a deck or rock top under 'lower', under one under 'upper'. */
+  private layerTint: Float32Array | null = null;
+  /** A figure the floor on view leaves out: on the rock cut away over the lower floor, on a hidden deck, or under a deck on view. */
   private levelHidden(u: Unit): boolean {
-    if (this.levelFilter === 'auto') return false;
-    return this.levelFilter === 'lower' ? !!u.z : !u.z && this.map.surfaces(u.x, u.y).length > 1;
-  }
-  /** The level the view should show: the player's pick, else the selected figure's (in a cave or not). */
-  private wantedLevel(): 0 | -1 {
-    if (this.viewOverride !== null) return this.viewOverride;
-    const u = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
-    return u && this.map.underground(u.x, u.y, u.z) ? -1 : 0;
+    if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
+    if (this.floorView === 0) return this.map.floorOf(u.x, u.y, u.z) === 1;
+    if (this.floorView === 1) return !u.z && this.map.surfaceOn(u.x, u.y, 1) !== null;
+    return false;
   }
 
   private highlights = new Map<string, number>();
@@ -1639,7 +1662,7 @@ export class BoardRenderer {
       // with the board focused, arrows drive the cell cursor (GameComponent) instead of panning
       if (k.startsWith('arrow') && e.target === this.container) return;
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { this.keys.add(k); e.preventDefault(); }
-      if (k === 'v' && this.cave) this.setViewLevel(this.viewLevel < 0 ? 0 : -1); // the caves under the ground, or the ground
+      if (k === 'v') this.cycleFloor();
       if (k === 'q') this.rotate(-1);
       if (k === 'e') this.rotate(1);
       if (k === '+' || k === '=') this.zoom(-0.12);
@@ -1798,9 +1821,10 @@ export class BoardRenderer {
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.tween.busy) this.target.y += (this.cellY(gx, gz, this.viewLevel === 0 && m.hasRoof(gx, gz) ? 1 : 0) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.tween.busy) this.target.y += (this.cellY(gx, gz, this.viewLevel >= 0 && m.hasRoof(gx, gz) ? 1 : 0) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
-      if (this.cave) { this.setViewLevel(this.wantedLevel(), false); this.cave.update(t, this.camera.position, this.viewLevel < 0); }
+      this.showFloor(this.wantedFloor());
+      if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       this.surroundings?.update(t, this.camera.position);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import {
-  DRAFT_MAP_ID, ENEMIES, OUTDOOR_PRESETS, GROUNDS, MAPS, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
+  DRAFT_MAP_ID, ENEMIES, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
   validateEnvironment, validateMapDef, walkableFromStart,
   GameMap, type Cell, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
 } from '@aoth/game-core';
@@ -30,11 +30,11 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
 ];
 const GROUND_COLOR: Record<string, string> = { g: '#5d7a3a', d: '#7a5f3e', m: '#4e3d2c', r: '#77736c', v: '#8b8474', s: '#9a8f7c', f: '#4a4a2a', w: '#3e5a5a' };
 const GROUND_LABEL: Record<string, string> = { grass: 'Hierba', dirt: 'Tierra', mud: 'Barro', rock: 'Roca', gravel: 'Grava', stone: 'Piedra', forest_floor: 'Hojarasca', wet: 'Orilla mojada' };
-type Mode = 'paint' | 'height' | 'ground' | 'deck' | 'env';
+type Mode = 'paint' | 'height' | 'ground' | 'deck' | 'under' | 'env';
 const HISTORY = 100;
 /** Lighter with each height level so relief reads at a glance. */
 function shade(hex: string, level: number): string {
-  const k = 0.55 + level * 0.11, n = parseInt(hex.slice(1), 16);
+  const k = Math.max(0.2, 0.55 + level * 0.11), n = parseInt(hex.slice(1), 16);
   const c = (v: number) => Math.round(Math.min(255, v * k)).toString(16).padStart(2, '0');
   return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`;
 }
@@ -122,7 +122,7 @@ function load(): MapDef {
               <select (change)="enemyDef.set($any($event.target).value); tool.set({ kind: 'enemy', defId: enemyDef() })">
                 @for (e of enemyDefs; track e.id) { <option [value]="e.id" [selected]="e.id === enemyDef()">{{ e.name }}{{ e.boss ? ' (jefe)' : '' }}</option> }
               </select>
-              <label class="ed-check"><input type="checkbox" [checked]="onDeck()" (change)="onDeck.set($any($event.target).checked)" /> Sobre el tablero (z 1)</label>
+              <label class="ed-check"><input type="checkbox" [checked]="onDeck()" (change)="onDeck.set($any($event.target).checked)" /> En la planta de arriba (z 1: tablero o roca sobre el subsuelo)</label>
               <button [class.on]="tool().kind === 'reinf'" (click)="tool.set({ kind: 'reinf' })"><i class="foe">r</i>Refuerzo del jefe</button>
               <button data-testid="ed-tool-erase" [class.on]="tool().kind === 'erase'" (click)="tool.set({ kind: 'erase' })"><i>✕</i>Quitar unidad</button>
             </div>
@@ -141,12 +141,20 @@ function load(): MapDef {
             </div>
           }
           @case ('deck') {
-            <h3>Tableros (puentes, atalayas)</h3>
+            <h3>Nivel 1 (tableros: puentes, atalayas)</h3>
             <div class="ed-legend">
               @for (l of deckLevels; track l) { <button [class.on]="deckCh() === l" [attr.data-testid]="'ed-deck-' + l" (click)="deckCh.set(l)"><i>{{ l }}</i>Tablero a nivel {{ l }}</button> }
               <button [class.on]="deckCh() === '.'" (click)="deckCh.set('.')"><i>✕</i>Quitar tablero</button>
             </div>
             <p class="ed-hint">Una segunda superficie transitable sobre el suelo. Tiene que pasar 3 niveles por encima del suelo transitable. Se sube a ella desde una casilla de su misma altura o con escalera o rampa.</p>
+          }
+          @case ('under') {
+            <h3>Nivel −1 (subsuelo)</h3>
+            <div class="ed-legend">
+              @for (l of underDepths; track l) { <button [class.on]="underCh() === l" [attr.data-testid]="'ed-under-' + l" (click)="underCh.set(l)"><i>−{{ l }}</i>Excavar {{ l }} niveles bajo el suelo</button> }
+              <button [class.on]="underCh() === '.'" data-testid="ed-under-fill" (click)="underCh.set('.')"><i>✕</i>Rellenar</button>
+            </div>
+            <p class="ed-hint">Excava el nivel −1 bajo el suelo, sin subir el terreno: el suelo queda como roca transitable encima y la casilla baja por debajo de él, bajo 0 si hace falta (a = −1 … i = −9 en las alturas). Mínimo {{ roofClearance }} niveles, para que quepa una figura de pie; nunca bajo un tablero. Se entra por una escalera desde el aire libre.</p>
           }
           @case ('env') {
             <h3>Entorno exterior</h3>
@@ -191,13 +199,14 @@ function load(): MapDef {
           }
         }
         <h3>Vista</h3>
+        <p class="ed-hint" data-testid="ed-floors">Plantas: {{ floorsLabel() }}. Borde discontinuo dorado: nivel 1 (tablero). Borde violeta rayado: nivel −1 (subsuelo bajo roca).</p>
         <label class="ed-check"><input type="checkbox" data-testid="ed-show-reach" [checked]="showReach()" (change)="showReach.set($any($event.target).checked)" /> Marcar lo que queda sin acceso</label>
         @if (showReach()) { <p class="ed-hint">Rojo: suelo transitable al que no se llega desde la salida 1. Naranja: tablero sin acceso.</p> }
       </aside>
 
       <section class="ed-grid" [style.--w]="width()" [style.--h]="def().rows.length" (pointerleave)="painting = false">
         @for (c of cells(); track c.k) {
-          <div class="ed-cell" [class.deck]="c.deck" [style.background]="c.bg" [style.box-shadow]="c.shadow" [title]="c.title"
+          <div class="ed-cell" [class.deck]="c.deck" [class.under]="c.under" [class.faded]="c.faded" [style.background]="c.bg" [style.box-shadow]="c.shadow" [title]="c.title"
             [attr.data-testid]="'ed-cell-' + c.x + '-' + c.y" (pointerdown)="start(c.x, c.y); $event.preventDefault()" (pointerenter)="painting && paint(c.x, c.y)">
             <span>{{ c.label }}</span></div>
         }
@@ -244,10 +253,12 @@ export class EditorComponent {
   readonly enemyDefs = Object.values(ENEMIES);
   readonly rectKeys = ['x0', 'y0', 'x1', 'y1'] as const;
   readonly roles = [{ key: 'startArea', label: 'Inicio' }, { key: 'keyArea', label: 'Clave' }, { key: 'bossArea', label: 'Jefe' }] as const;
-  readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Tableros' }, { id: 'env', label: 'Entorno' }];
+  readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Nivel 1' }, { id: 'under', label: 'Nivel −1' }, { id: 'env', label: 'Entorno' }];
   readonly sculpts: { id: SculptOp; label: string; icon: string }[] = [{ id: 'raise', label: 'Subir', icon: '▲' }, { id: 'lower', label: 'Bajar', icon: '▼' }, { id: 'smooth', label: 'Suavizar', icon: '≈' }, { id: 'flatten', label: 'Allanar', icon: '▬' }];
   readonly grounds = Object.entries(GROUNDS).map(([ch, id]) => ({ ch, label: GROUND_LABEL[id] ?? id, color: GROUND_COLOR[ch] ?? '#555' }));
   readonly deckLevels = ['3', '4', '5', '6', '7', '8', '9'];
+  readonly underDepths = ['4', '5', '6'];
+  readonly roofClearance = ROOF_CLEARANCE;
   readonly presets = Object.entries(OUTDOOR_PRESETS).map(([id, p]) => ({ id, name: p.name }));
   readonly particleKinds: { id: EnvironmentDef['particles'][number]; label: string }[] = [{ id: 'leaves', label: 'Hojas que caen' }, { id: 'fireflies', label: 'Luciérnagas' }, { id: 'mist', label: 'Bruma' }, { id: 'dust', label: 'Polvo' }];
   readonly postKeys = [{ id: 'bloom', label: 'Resplandor', min: 0, max: 1.5, def: 0.35 }, { id: 'saturation', label: 'Saturación', min: 0.3, max: 1.6, def: 1 }, { id: 'contrast', label: 'Contraste', min: 0.7, max: 1.5, def: 1 }, { id: 'vignette', label: 'Viñeta', min: 0, max: 1, def: 0 }, { id: 'dof', label: 'Diorama (desenfoque de profundidad)', min: 0, max: 1, def: 0 }, { id: 'shafts', label: 'Rayos de sol', min: 0, max: 1, def: 0 }] as const;
@@ -263,6 +274,7 @@ export class EditorComponent {
   readonly sculptOp = signal<SculptOp>('raise');
   readonly groundCh = signal('d');
   readonly deckCh = signal('3');
+  readonly underCh = signal('4');
   readonly onDeck = signal(false);
   readonly showReach = signal(false);
   readonly undoStack = signal<MapDef[]>([]);
@@ -276,6 +288,8 @@ export class EditorComponent {
 
   readonly width = computed(() => this.def().rows[0]?.length ?? 0);
   readonly problems = computed(() => validateMapDef(this.def()));
+  /** The map's floors, top first (GameMap.floors), named as the game names them. */
+  readonly floorsLabel = computed(() => { try { return new GameMap(this.def()).floors().map((f) => FLOOR_NAMES[f]).join(' · '); } catch { return FLOOR_NAMES[0]; } });
   /** Walkable surfaces reached from hero spawn 1; only computed while the overlay is on. */
   readonly reach = computed(() => (this.showReach() ? walkableFromStart(structuredClone(this.def())) : null));
   /** One view model per cell: colour by the active mode, relief shading, label, deck and area marks. */
@@ -283,18 +297,20 @@ export class EditorComponent {
     const d = this.def(), mode = this.mode(), marks = this.marks(), reach = this.reach();
     let m: GameMap | null = null;
     try { m = new GameMap(d); } catch { /* mid-edit rows of different length: draw without heights */ }
-    const out: { k: number; x: number; y: number; bg: string; shadow: string; label: string; title: string; deck: boolean }[] = [];
+    const out: { k: number; x: number; y: number; bg: string; shadow: string; label: string; title: string; deck: boolean; under: boolean; faded: boolean }[] = [];
     d.rows.forEach((row, y) => [...row].forEach((ch, x) => {
-      const lv = m ? m.levelAt(x, y) : 0, deck = !!m?.hasDeck(x, y), g = d.ground?.[y]?.[x];
+      const lv = m ? m.levelAt(x, y) : 0, under = !!m?.hasRoof(x, y), deck = !!m?.hasDeck(x, y) && !under, g = d.ground?.[y]?.[x];
       const base = mode === 'ground' && g ? GROUND_COLOR[g] ?? '#555' : mode === 'height' ? '#6b6258' : (ch === '.' && g ? GROUND_COLOR[g] : COLOR[ch]) ?? '#000';
       const shadows = [this.areaShadow(x, y)];
       if (reach && m) {
         if (m.terrainAt(x, y).walk && !'DGCXBHOS'.includes(ch) && !reach.has(`${x},${y},0`)) shadows.push('inset 0 0 0 40px rgba(220,40,40,0.45)');
         if (deck && !reach.has(`${x},${y},1`)) shadows.push('inset 0 0 0 4px rgba(255,140,0,0.9)');
       }
-      const label = marks.get(`${x},${y}`) ?? (mode === 'height' ? String(lv) : mode === 'deck' && deck ? String(m!.surfaceLevel(x, y, 1)) : ch === '.' ? '' : ch);
-      out.push({ k: y * row.length + x, x, y, deck, bg: d.elevation ? shade(base, lv) : base, shadow: shadows.filter((v) => v !== 'none').join(',') || 'none', label,
-        title: `${x},${y} · nivel ${lv}${deck ? ` · tablero ${m!.surfaceLevel(x, y, 1)}` : ''}${g ? ` · ${GROUNDS[g]}` : ''} ${this.areaAt(x, y) ?? ''}` });
+      const label = marks.get(`${x},${y}`) ?? (mode === 'height' ? String(under ? m!.surfaceLevel(x, y, 1) : lv) : mode === 'deck' && deck ? String(m!.surfaceLevel(x, y, 1)) : mode === 'under' && under ? String(lv) : ch === '.' ? '' : ch);
+      // each mode on a floor: the cells off it fade (planta alta: no deck; subsuelo: nothing dug)
+      const faded = (mode === 'deck' && !deck) || (mode === 'under' && !under);
+      out.push({ k: y * row.length + x, x, y, deck, under, faded, bg: d.elevation ? shade(base, under ? m!.surfaceLevel(x, y, 1) : lv) : base, shadow: shadows.filter((v) => v !== 'none').join(',') || 'none', label,
+        title: `${x},${y} · ${under ? `subsuelo a nivel ${lv} bajo roca a ${m!.surfaceLevel(x, y, 1)}` : `nivel ${lv}`}${deck ? ` · tablero ${m!.surfaceLevel(x, y, 1)}` : ''}${g ? ` · ${GROUNDS[g]}` : ''} ${this.areaAt(x, y) ?? ''}` });
     }));
     return out;
   });
@@ -391,6 +407,7 @@ export class EditorComponent {
       if (mode === 'height') return sculpt(d, x, y, this.sculptOp(), { radius: r, strength: this.strength() }, this.flatLevel);
       if (mode === 'ground') return paintLayer(d, 'ground', x, y, r, this.groundCh());
       if (mode === 'deck') return paintLayer(d, 'deck', x, y, r, this.deckCh());
+      if (mode === 'under') return dig(d, x, y, r, this.underCh() === '.' ? null : +this.underCh());
       if (t.kind === 'char') return paintLayer(d, 'rows', x, y, r, t.ch);
       d.enemies = d.enemies.filter((e) => !at(e));
       d.reinforcementSpawns = d.reinforcementSpawns.filter((c) => !at(c));

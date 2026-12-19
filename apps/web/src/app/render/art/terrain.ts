@@ -48,7 +48,7 @@ export function rockDetail() {
   }, 3, true));
 }
 /** Fortress masonry: coursed ashlar blocks with recessed mortar. */
-function ashlarDetail() {
+export function ashlarDetail() {
   return cached('terrain-ashlar', () => paint(256, (x, y) => {
     const u = x / 256, v = y / 256;
     const row = Math.floor(v * 4), off = row % 2 ? 0.5 : 0;
@@ -101,6 +101,7 @@ const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel'
 /** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
 export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string } {
   const W = map.width, H = map.height;
+  edge = Math.min(edge, map.minLevel * LEVEL_HEIGHT - 1.2); // the rim and the islets' cliffs drop below a floor dug under 0
   const profiles = new Map<number, Profile>();
   // rim vegetation between water and the end of the board is drawn as the water running on to fall (outflows.ts)
   const wet = waterEnds(map, riverSource(map)?.edge).spill;
@@ -428,7 +429,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     if (postGeos.length) {
       const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
       frame.castShadow = frame.receiveShadow = true;
-      deck.add(frame); // hidden with its planks (Board.setLevelFilter); both meshes sit at the origin
+      deck.add(frame); // hidden with its planks (Board.setFloorView); both meshes sit at the origin
     }
     [...deckGeos, ...postGeos, ...pickGeos].forEach((g) => g.dispose());
   }
