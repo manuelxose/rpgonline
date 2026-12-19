@@ -248,6 +248,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
   const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
   const descent = descentRuns(map).cells;
+  const pieces = PIECES[map.def.id] ?? [], covered = new Set<number>();
+  for (const [, x0, y0, , size = 4] of pieces) for (let y = y0; y < y0 + size; y++) for (let x = x0; x < x0 + size; x++) covered.add(y * W + x);
   const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -291,7 +293,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       // flat or sloped top, 2 x 2 quads with blended corner colours
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
         const u0 = i / 2, u1 = (i + 1) / 2, v0 = j / 2, v1 = (j + 1) / 2;
-        const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!), y + v!));
+        const sunk = covered.has(ci) ? 0.12 : 0; // under a terrain piece: just below its ground, still there for picking
+        const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!) - sunk, y + v!));
         const cols = pts.map((q) => blend(q.x, q.z, x, y));
         if (!isWater(x, y)) cols.forEach((c, i) => { const w = wetness(map, isWater, pts[i]!.x, pts[i]!.z); if (w > 0) c.multiplyScalar(1 - w * 0.5).lerp(MUD, w * 0.35); }); // wet mud at the waterline
         T.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci);
@@ -353,13 +356,18 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   // ---- river surface: one sheet over every water cell, at the shallow water's surface, 2 x 2 per cell so the shallows can
   // clear toward the shore (waterTint)
-  const wb: number[] = [], wc: number[] = [], rivers = riverCells(map, isWater);
+  const wb: number[] = [], wc: number[] = [], wf: number[] = [], rivers = riverCells(map, isWater);
+  const flow = flowField(map, isWater);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!isWater(x, y)) continue;
     const s = map.groundY(x, y) - 0.05;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
-      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(y * W + x))); }
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) {
+        const c = waterTint(map, isWater, vx, vz, rivers.has(y * W + x));
+        if (covered.has(y * W + x)) c[3] = c[3]! * 0.5; // clearer over a piece's bed, which shows through
+        wb.push(vx, s, vz); wc.push(...c); wf.push(...flow(vx, vz));
+      }
     }
   }
   let water: THREE.Mesh | null = null;
@@ -367,6 +375,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(wb, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(wc, 4));
+    g.setAttribute('flow', new THREE.Float32BufferAttribute(wf, 2));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wb.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 0.25])), 2));
     g.computeVertexNormals();
     water = new THREE.Mesh(g, riverMaterial());
@@ -440,7 +449,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   }
 
   // ---- vegetation and rocks on their cells
-  const veg = vegetation(map, shape, quality);
+  const veg = vegetation(map, shape, quality, covered);
   group.add(veg.group);
 
   const falls = buildWaterfalls(map, quality);
@@ -466,7 +475,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     occlude: (eye, targets, clear) => veg.occlude(eye, targets, clear),
     roarAt: falls.roarAt,
     fadeFalls: falls.fade,
-    update(dt, t) { veg.update(dt, t); falls.update(t); if (water) (water.material as THREE.MeshStandardMaterial).normalMap?.offset.set(t * 0.03, t * 0.012); },
+    update(dt, t) { veg.update(dt, t); falls.update(t); FLOW_TIME.value = t; },
     dispose() {
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       [topMat, rockMat, ashMat, ...woodMats].forEach((m) => m.dispose());
@@ -486,13 +495,63 @@ function riverMaterial() {
       const u = x / 128, v = y / 128;
       return { c: [128, 128, 255], h: fbm(u * 4, v * 4, 4, 77, 4) };
     }, 6, true).normalMap);
-    return new THREE.MeshStandardMaterial({
+    const m = new THREE.MeshStandardMaterial({
       // not mirror-smooth: pin-point glints of the sun and torches turn into discs under bloom and the diorama blur
       vertexColors: true, transparent: true, opacity: 1, // colour and alpha per vertex: clear shallows, dark deeps (waterTint)
       roughness: 0.24, metalness: 0.1, normalMap: n,
       normalScale: new THREE.Vector2(0.45, 0.45), depthWrite: false,
     });
+    // flow map: the ripples run along each vertex's `flow` (downstream, cells per second), two phases cross-faded so the
+    // stretch never shows
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms['uFlowTime'] = FLOW_TIME;
+      sh.vertexShader = 'attribute vec2 flow;\nvarying vec2 vFlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = flow;');
+      sh.fragmentShader = 'uniform float uFlowTime;\nvarying vec2 vFlow;\n' + sh.fragmentShader.replace(
+        'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+        `float fp0 = fract(uFlowTime * 0.5), fp1 = fract(uFlowTime * 0.5 + 0.5);
+        vec2 fd = vFlow * vec2(1.0, -1.0) * 0.5; // world z runs against the texture's v
+        vec3 mapN = mix(texture2D(normalMap, vNormalMapUv - fd * fp0).xyz, texture2D(normalMap, vNormalMapUv - fd * fp1 + 0.37).xyz, abs(1.0 - 2.0 * fp0)) * 2.0 - 1.0;`);
+    };
+    return m;
   });
+}
+const FLOW_TIME = { value: 0 };
+
+/** Downstream direction at any point of the water: away from the waterfalls along the water cells (breadth-first distance),
+ *  averaged over the cells round the point. Water with no falls drifts gently one way, as it always did. */
+function flowField(map: GameMap, isWater: (x: number, y: number) => boolean) {
+  const W = map.width, H = map.height, dist = new Int32Array(W * H).fill(-1), queue: number[] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!isWater(x, y) || map.terrainAt(x, y).kind === 'falls') continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map.inBounds(x + dx!, y + dy!) && map.terrainAt(x + dx!, y + dy!).kind === 'falls')) { dist[y * W + x] = 0; queue.push(y * W + x); }
+  }
+  for (let h = 0; h < queue.length; h++) {
+    const c = queue[h]!, x = c % W, y = (c - x) / W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx, ny = y + dy, n = ny * W + nx;
+      if (!map.inBounds(nx, ny) || dist[n] !== -1 || !isWater(nx, ny) || map.terrainAt(nx, ny).kind === 'falls') continue;
+      dist[n] = dist[c]! + 1; queue.push(n);
+    }
+  }
+  const cell = new Float32Array(W * H * 2);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = y * W + x;
+    let fx = 0.6, fz = 0.25; // no falls upstream: the old drift
+    if (dist[c]! >= 0) {
+      fx = 0; fz = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const n = (y + dy) * W + x + dx; if (map.inBounds(x + dx, y + dy) && dist[n]! >= 0) { fx += dx * (dist[n]! - dist[c]!); fz += dy * (dist[n]! - dist[c]!); } }
+      const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+    }
+    cell[c * 2] = fx; cell[c * 2 + 1] = fz;
+  }
+  return (px: number, pz: number): [number, number] => {
+    let fx = 0, fz = 0, k = 0;
+    for (const cx of [Math.floor(px - 0.5), Math.floor(px + 0.5)]) for (const cz of [Math.floor(pz - 0.5), Math.floor(pz + 0.5)]) {
+      if (!map.inBounds(cx, cz) || !isWater(cx, cz)) continue;
+      fx += cell[(cz * W + cx) * 2]!; fz += cell[(cz * W + cx) * 2 + 1]!; k++;
+    }
+    return k ? [fx / k, fz / k] : [0, 0];
+  };
 }
 
 // ---------------------------------------------------------------- trees, thickets, boulders, tents and carts
@@ -634,14 +693,32 @@ function paintGeo(g: THREE.BufferGeometry, fn: (p: THREE.Vector3, i: number) => 
 
 interface Planted { mesh: THREE.InstancedMesh; cells: number[]; scales: number[]; base: THREE.Matrix4[]; tall: boolean; shrink: Float32Array }
 
-const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conifer_b', broadleaf: 'broadleaf_a', broadleaf_b: 'broadleaf_b', broadleaf_c: 'broadleaf_c', bush: 'bush_a', bush_b: 'bush_b' };
+// shortcut: a hand-placed layout per map id; move it into the MapDef once the editor places pieces
+/** A terrain piece: file, top-left cell, quarter turns (0-3, counter-clockwise from above), size in cells, height scale, and
+ *  lift of its ground over the cells' (under the water's surface for river beds, so the flowing sheet runs over them). */
+type Piece = [file: string, x0: number, y0: number, turns?: number, size?: number, height?: number, lift?: number];
+const PIECES: Record<string, Piece[]> = {
+  raven_pass: [
+    // The Forest Edge (cells 1-12, 16-27): the path runs east from the heroes' spawn past a camp, a branch south to a broken wagon
+    ['bosque-grande-2', 1, 16], ['campamento-1', 5, 16], ['bosque-grande-3', 9, 16],
+    ['caminos-bosque-1', 1, 20], ['caminos-bosque-5', 5, 20], ['caminos-bosque-3', 9, 20, 1],
+    ['bosque-grande-5', 1, 24], ['caminos-bosque-6', 5, 24], ['carromatos-3', 9, 24],
+    // the river: bed and banks are pieces under the drawn water, which flows over them in one sheet; the stepping stones stay
+    // cells of their own (rows 17 and 27: a roll to cross, a fall into the river), so these pieces have none painted
+    ['rio-recto-2', 16, 8, 1, 4, 4, -0.12], ['rio-recto-1', 16, 12, 1, 4, 4, -0.12], ['rio-recto-4', 16, 16, 1, 4, 4, -0.12],
+    ['rio-recto-2', 16, 20, 3, 4, 4, -0.12], ['rio-recto-1', 16, 24, 1, 4, 4, -0.12], ['rio-recto-4', 16, 26, 3, 4, 4, -0.14], // the last over the board's edge rows
+    // the Raven Falls: 9 levels from the upper basin into the pool, a piece 6 cells wide stretched to the cliff's height
+    ['cascadas-1', 15, 2, 0, 6, 8.7, -0.12],
+  ],
+};
+const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conifer_b', broadleaf: 'broadleaf_a', broadleaf_b: 'broadleaf_b', broadleaf_c: 'broadleaf_c', bush: 'bush_a', bush_b: 'bush_b', stone: 'stone_1', stone_b: 'stone_2', stone_c: 'stone_3' };
 
-function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
+function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, covered: Set<number>) {
   const W = map.width, group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   /** Each plant kind is drawn as several species; the first is the procedural stand-in until its model (MODELS) has loaded. */
-  const VARIANTS: Record<string, string[]> = { conifer: ['conifer', 'conifer_b'], broadleaf: ['broadleaf', 'broadleaf_b', 'broadleaf_c'], bush: ['bush', 'bush_b'] };
+  const VARIANTS: Record<string, string[]> = { conifer: ['conifer', 'conifer_b'], broadleaf: ['broadleaf', 'broadleaf_b', 'broadleaf_c'], bush: ['bush', 'bush_b'], stone: ['stone', 'stone_b', 'stone_c'] };
   const kinds: Record<string, { geo: THREE.BufferGeometry; list: { x: number; y: number; s: number; r: number; dx: number; dz: number }[]; tall: boolean }> = {
     conifer: { geo: coniferGeometry(1, quality === 'low' ? 1 : 2), list: [], tall: true },
     conifer_b: { geo: coniferGeometry(5, quality === 'low' ? 1 : 2), list: [], tall: true },
@@ -652,6 +729,8 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     bush_b: { geo: bushGeometry(9), list: [], tall: false },
     boulder: { geo: boulderGeometry(4), list: [], tall: false },
     stone: { geo: stoneGeometry(), list: [], tall: false },
+    stone_b: { geo: stoneGeometry(), list: [], tall: false },
+    stone_c: { geo: stoneGeometry(), list: [], tall: false },
     tent: { geo: tentGeometry(), list: [], tall: false },
     cart: { geo: cartGeometry(), list: [], tall: false },
   };
@@ -661,6 +740,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[VARIANTS[kind] ? VARIANTS[kind]![Math.floor(hash(x, y, 90 + n) * VARIANTS[kind]!.length)]! : kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
     // water falling off the board runs between rocks, never into trees (outflows.ts)
     if (spill.has(y * W + x)) continue; // drawn as water
+    if (covered.has(y * W + x) && k !== 'tree' && k !== 'stepstone') continue; // a piece brings its own rocks and plants; trees and stepping stones are cells of play
     if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
     if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
     else if (k === 'thicket') { put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3); put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5); if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4); }
@@ -706,6 +786,10 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
       for (let i = 0; i < pa.count; i++) { fp[i * 3] = pa.getX(i); fp[i * 3 + 1] = pa.getY(i); fp[i * 3 + 2] = pa.getZ(i); }
       src.geometry.setAttribute('position', new THREE.BufferAttribute(fp, 3));
       src.geometry.applyMatrix4(src.matrixWorld);
+      if (key.startsWith('stone')) { // a stepping stone fills its cell, its flat top where the stand-in's is (STONE_TOP over the water)
+        const b = new THREE.Box3().setFromBufferAttribute(src.geometry.getAttribute('position') as THREE.BufferAttribute), k = 0.92 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
+        src.geometry.translate(-(b.min.x + b.max.x) / 2, -b.max.y, -(b.min.z + b.max.z) / 2).scale(k, k, k).translate(0, (0.45 + 0.03 + STONE_TOP) / 1.15, 0);
+      }
       const m = src.material as THREE.MeshStandardMaterial;
       m.roughness = 0.95; m.metalness = 0;
       loaded.push(src.geometry, m);
@@ -715,6 +799,25 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
       p.mesh.boundingSphere = null; p.mesh.boundingBox = null; // cached from the stand-in
     }).catch((e) => console.error('[forest]', file, e));
   }
+  // terrain pieces: 4 x 4-cell slabs of ground (art/scripts/piece-square.py) laid over the drawn ground; cells only place figures
+  for (const [file, x0, y0, turns = 0, size = 4, height = size, lift = 0.08] of PIECES[map.def.id] ?? []) {
+    loader.loadAsync(`/assets/models/environment/forest/pieces/${file}.glb`).then((gltf) => {
+      if (gone) return;
+      const level = map.levelAt(x0 + size / 2, y0 + size / 2);
+      gltf.scene.scale.set(size, height, size);
+      gltf.scene.rotation.y = turns * Math.PI / 2;
+      gltf.scene.position.set(x0 + size / 2, level * LEVEL_HEIGHT + lift, y0 + size / 2); // just over the drawn ground (sunk under it), which it hides
+      gltf.scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.receiveShadow = true;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        mat.roughness = 0.95; mat.metalness = 0;
+        loaded.push(m.geometry, mat, ...(mat.map ? [mat.map] : []));
+      });
+      group.add(gltf.scene);
+    }).catch((e) => console.error('[pieces]', file, e));
+  }
   // grass tufts on open natural ground: low, so they never hide a figure's base
   let tufts: THREE.InstancedMesh | null = null;
   const tuftCount = quality === 'low' ? 0 : quality === 'medium' ? 2 : 4;
@@ -722,7 +825,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     const spots: THREE.Matrix4[] = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
       const gname = map.def.ground ? GROUNDS[map.def.ground[y]![x]!] : '';
-      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x) || map.hasRoof(x, y)) continue; // none floating over a cut-away cave
+      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x) || map.hasRoof(x, y) || covered.has(y * W + x)) continue; // none floating over a cut-away cave
       const k = map.terrainAt(x, y).kind;
       if (!['floor', 'tree', 'thicket', 'boulder'].includes(k)) continue;
       const n = k === 'floor' ? tuftCount : tuftCount + 2;
