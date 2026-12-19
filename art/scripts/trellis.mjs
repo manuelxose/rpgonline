@@ -24,7 +24,7 @@ const imageUrl = /^https?:\/\//.test(source)
   : await fal.storage.upload(new Blob([await readFile(source)], { type: extname(source).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg' }));
 const out = resolve(outArg ?? `test-results/trellis/${basename(source).replace(/\.[^.]+$/, '')}.glb`);
 
-const input = { image_url: imageUrl, texture_size: values.texture, ...(values.seed ? { seed: Number(values.seed) } : {}) };
+const input = { image_url: imageUrl, texture_size: Number(values.texture), ...(values.seed ? { seed: Number(values.seed) } : {}) };
 const result = await fal.subscribe('fal-ai/trellis', {
   input,
   logs: true,
