@@ -87,6 +87,24 @@ test('la compañía se presenta en el cruce y entra por el bosque del Paso del C
   expect((await view(page))!.mapId).toBe('raven_pass');
 });
 
+test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', async ({ page }) => {
+  await fastSettings(page);
+  await page.goto('/');
+  await page.getByTestId('campaign-book').click();
+  await page.getByTestId('volume-sangre').click();
+  await page.getByTestId('book-open').click();
+  await expect(page.getByTestId('mark-now')).toBeVisible();
+  await readUntil(page, b => b.phase === 'map');
+  await travel(page, 'rellegar');
+  await readUntil(page, b => b.phase === 'mission');
+  await enlist(page);
+  await pages(page).getByTestId('book-play').click();
+  await expect(page.getByTestId('mission-intro')).toContainText('Acto I · Herederos de Sangre');
+  await page.getByTestId('mission-intro-skip').click();
+  await expect(page.getByTestId('mission-intro')).toHaveCount(0);
+  expect((await view(page))!.mapId).toBe('rellegar_rest');
+});
+
 test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I guardado', async ({ page }) => {
   await fastSettings(page);
   await page.goto('/');

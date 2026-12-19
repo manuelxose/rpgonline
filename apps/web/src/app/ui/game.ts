@@ -56,7 +56,7 @@ export class GameComponent {
 
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
-  readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id] } : null; });
+  readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión' } : null; });
   readonly busy = computed(() => this.presenterRef()?.busy() ?? false);
   readonly finale = computed(() => this.presenterRef()?.finale() ?? null);
   readonly tableHero = computed(() => {
