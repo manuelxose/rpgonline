@@ -323,7 +323,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .campaign-code { font-size: 13px; text-align: center; margin: 10px 0 0; }
 .campaign-code b { color: var(--gold-hi); letter-spacing: 0.12em; }
 .camp-step { color: var(--gold); font-size: 13px; white-space: nowrap; border-left: 1px solid var(--line); padding-left: 10px; }
-.debug { left: auto; right: 330px; top: 70px; transform: none; width: 380px; max-height: 70vh; z-index: 30; }
+.debug { left: auto; right: 330px; top: 70px; transform: none; width: 380px; max-height: 70vh; z-index: 24; } /* under the dice overlay (25), so test throws stay visible */
 .dbg-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .debug h3 { font-size: 13px; color: var(--arcane); margin-top: 8px; }
 .debug .ai { padding-left: 18px; max-height: 240px; overflow: auto; }

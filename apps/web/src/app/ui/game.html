@@ -434,6 +434,19 @@
         <button class="btn small" (click)="debug('downParty')">Derribar grupo</button>
         <button class="btn small" (click)="debug('autoplay')" data-testid="dbg-autoplay">Autojugar</button>
       </div>
+      <h3>Tiradas de prueba</h3>
+      <p>Lanzan dados al azar en el centro para revisar animación, luces y sonido. No tocan la partida.</p>
+      <div class="dbg-btns" role="group" aria-label="Tiradas de prueba">
+        <button class="btn small" [disabled]="busy() || presenterRef()?.rolling()" (click)="testRoll('attack')" data-testid="dbg-roll-attack">Ataque y defensa</button>
+        <button class="btn small" [disabled]="busy() || presenterRef()?.rolling()" (click)="testRoll('support')" data-testid="dbg-roll-support">Apoyo</button>
+        <button class="btn small" [disabled]="busy() || presenterRef()?.rolling()" (click)="testRoll('all')" data-testid="dbg-roll-all">Los seis dados</button>
+        <button class="btn small" [disabled]="busy() || presenterRef()?.rolling()" (click)="testRoll('max')" data-testid="dbg-roll-max">Doce dados</button>
+      </div>
+      <div class="dbg-btns" role="group" aria-label="Velocidad de la tirada de prueba">
+        @for (s of [{ v: 1, l: 'Normal' }, { v: 2.5, l: 'Rápida' }, { v: 0, l: 'Al instante' }]; track s.v) {
+          <button class="btn small" [class.primary]="dbgDiceSpeed() === s.v" [attr.aria-pressed]="dbgDiceSpeed() === s.v" (click)="dbgDiceSpeed.set(s.v)">{{ s.l }}</button>
+        }
+      </div>
       <h3>Diseño de mapa</h3>
       <p>Arrastra una figura a cualquier casilla libre para colocarla.</p>
       @if (floors().length > 1) {

@@ -9,7 +9,7 @@ import {
 } from '@aoth/game-core';
 import { t, tc } from '../core/i18n';
 import type { BoardRenderer } from '../render/board';
-import type { DiceTray } from '../render/dice-tray';
+import type { DiceTray, TrayRoll } from '../render/dice-tray';
 import type { AudioService, Sfx } from '../core/audio';
 import type { Settings } from '../core/settings';
 import type { BurstKind, ProjectileKind } from '../render/effects';
@@ -93,6 +93,15 @@ export class Presenter {
   private sfx(s: Sfx, sourceId?: string) {
     const pan = sourceId && this.board.hasUnit(sourceId) ? this.board.unitWorld(sourceId).project(this.board.camera).x : 0;
     this.audio.play(s, pan);
+  }
+
+  /** Development only: a throw that changes nothing in the game, to review the dice presentation. */
+  async previewRoll(groups: TrayRoll[], speed: number) {
+    if (this.running || this.rolling()) return;
+    this.rolling.set(true);
+    this.sfx('dice');
+    try { await this.tray.roll(groups, speed, () => this.sfx('diceSettle')); }
+    finally { this.rolling.set(false); }
   }
 
   private mark(id: string, unitId: string) {
