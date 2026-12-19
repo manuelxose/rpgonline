@@ -17,7 +17,7 @@ El script hace lo siguiente:
 2. Mueve el esqueleto antiguo, de 39 huesos, a las articulaciones medidas en la figura. Las 26 animaciones se conservan.
 3. Calcula los pesos con segmentos entre articulaciones:
    - la capa, que se detecta por el rojo de la textura, solo sigue a los huesos del torso y de la capa;
-   - la espada envainada solo sigue a la pelvis;
+   - la espada envainada se recorta de la malla;
    - la malla se corta donde Tripo fundió el forro de la capa con el brazo.
 4. Exporta un GLB con texturas WebP (2048 px el color, 1024 px el resto) y lo comprime con meshopt.
 
@@ -27,7 +27,7 @@ La hoja de contacto `sheet.jpg` muestra la figura en reposo de frente, de perfil
 
 ## Limitaciones conocidas
 
-- **Espada:** forma parte de la malla y está envainada en la cadera, así que en los ataques golpea con la mano vacía. Para arreglarlo habría que modelar una espada aparte y unirla al hueso `WeaponR`.
+- **Espada:** el script la recorta de la malla (es equipo y la monta el juego); quedan restos pequeños en la cadera. El escudo a la espalda no se ve en la figura: queda bajo la capa, si existe.
 - **Capa:** se mueve rígida con los huesos `Cape` y `Hem` y no tiene simulación de tela. En la pose de victoria se ve de canto junto al brazo derecho.
 - **Pelo y barba:** forman parte de la malla y no se mueven. El hueso `Hair` no tiene pesos.
 - **Malla:** es la de Tripo reducida, no una retopología. Las proporciones y los materiales son los que interpretó Tripo, sin la revisión independiente por puertas de la skill de arte.

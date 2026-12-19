@@ -6,10 +6,11 @@ Tripo returned the whole turnaround as four separate figures; the front one (x <
 on the back included. It is cut out, scaled to the legacy height, decimated and skinned to the legacy skeleton.
 Every legacy bone is a vertical stub with the same orientation, so moving bone heads onto the new joints keeps
 the clips valid. Weights come from joint-to-joint segments; cape cloth (red in the texture) only follows the
-torso and cape bones, the sword on the hip only the pelvis.
+torso and cape bones. The sheathed sword is cut out (it is gear).
 Outputs: art/blender/kael/kael_tripo.blend and apps/web/public/assets/models/characters/kael.glb (meshopt).
 """
 import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils
+import legacy_gear
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -53,7 +54,7 @@ def legacy_rig():
     bpy.ops.import_scene.gltf(filepath=TMP)
     os.remove(TMP)
     arm = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
-    for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']: bpy.data.objects.remove(o)
+    global GEAR; GEAR = legacy_gear.take(arm)  # class gear stays, apart from the body, for the game to show or hide
     return arm
 
 
@@ -72,10 +73,34 @@ def figure():
     assert hi[0] - lo[0] < .6 * (hi[2] - lo[2]), 'cut kept more than one figure'
     s = HEIGHT / (hi[2] - lo[2]); c = mathutils.Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]))
     for v in t.data.vertices: v.co = (v.co - c) * s
+    drop_sword(t)
     m = t.modifiers.new('decimate', 'DECIMATE'); m.ratio = min(1, TRIS / len(t.data.polygons))
     bpy.ops.object.modifier_apply(modifier=m.name)
     t.name = t.data.name = 'kael'
     return t
+
+
+def drop_sword(t):
+    """The sword is gear the game attaches itself: cut the sheathed one, which stands proud (-y) of the tabard."""
+    co = np.array([v.co for v in t.data.vertices]); xz = co[:, [0, 2]]; y, z = co[:, 1], co[:, 2]
+    def near(a, b, r):
+        a, b = np.array(a), np.array(b); ab = b - a; u = np.clip(((xz - a) @ ab) / (ab @ ab), 0, 1)
+        return np.linalg.norm(xz - (a + u[:, None] * ab), axis=1) < r
+    front = np.where(z < .43, y < -.02, np.where(z < .86, y < -.075, y < -.118))
+    cut = (near((.13, .98), (.23, .27), .032) | near((.095, .83), (.205, .85), .02)) & front & (z > .25) & (z < .97)
+    bm = bmesh.new(); bm.from_mesh(t.data); bm.verts.ensure_lookup_table()
+    before = {e for e in bm.edges if len(e.link_faces) == 1}
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.flatnonzero(cut)], context='VERTS')
+    # close what the cut opened (not the holes Tripo left elsewhere)
+    fill = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if len(e.link_faces) == 1 and e not in before], sides=0)['faces']
+    uv = bm.loops.layers.uv.active
+    for f in fill:  # borrow each corner's UV from the surrounding cloth or plate
+        for l in f.loops:
+            other = next((o for o in l.vert.link_loops if o.face not in fill), None)
+            if other: l[uv].uv = other[uv].uv
+    bmesh.ops.triangulate(bm, faces=fill)
+    print('FILLED', len(fill)); bm.to_mesh(t.data); bm.free()
+    print('SWORD removed', int(cut.sum()))
 
 
 def fit(arm):
@@ -139,11 +164,8 @@ def skin(t, arm):
     x = co[:, 0][:, None]
     D[(side[None] < 0) & (x > .03)] = np.inf
     D[(side[None] > 0) & (x < -.03)] = np.inf
-    sword = (co[:, 0] > .14) & (co[:, 0] < .235) & (co[:, 2] > .28) & (co[:, 2] < .95) & (co[:, 1] < 0)
-    cape &= ~sword  # the scabbard leather is reddish too
     D[np.ix_(cape, [j for j, n in enumerate(names) if n not in CAPE_BONES])] = np.inf
     D[np.ix_(~cape, [j for j, n in enumerate(names) if n in ('Cape', 'Hem')])] = np.inf  # wide cloth bones
-    D[np.ix_(sword, [j for j, n in enumerate(names) if n != 'Pelvis'])] = np.inf
     W = 1 / (D + .25) ** 6
     top = np.argsort(-W, axis=1)[:, :3]
     keep = np.zeros_like(W, bool); np.put_along_axis(keep, top, True, axis=1)
@@ -164,7 +186,7 @@ def skin(t, arm):
     print('ARMCUT', len(cut))
     t.parent = arm
     t.modifiers.new('armature', 'ARMATURE').object = arm
-    print(f'SKIN {len(co)} verts, cape {cape.mean():.0%}, sword {sword.sum()}')
+    print(f'SKIN {len(co)} verts, cape {cape.mean():.0%}')
 
 
 def textures(t):
@@ -181,10 +203,12 @@ def textures(t):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 arm = legacy_rig()
+HEADS = legacy_gear.rest_heads(arm)
 t = figure()
 textures(t)
 fit(arm)
 skin(t, arm)
+legacy_gear.attach(GEAR, arm, HEADS, t)
 print('TRIS', len(t.data.polygons))
 os.makedirs(os.path.join(ROOT, 'art/blender/kael'), exist_ok=True)
 bpy.ops.file.pack_all()

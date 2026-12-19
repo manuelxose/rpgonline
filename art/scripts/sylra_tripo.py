@@ -7,6 +7,7 @@ nudged to the measured figure; cloth is the green cloak (green in the texture) a
 Outputs: art/blender/sylra/sylra_tripo.blend and apps/web/public/assets/models/characters/sylra.glb (meshopt).
 """
 import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils
+import legacy_gear
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -56,7 +57,7 @@ def legacy_rig():
     bpy.ops.import_scene.gltf(filepath=TMP)
     os.remove(TMP)
     arm = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
-    for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']: bpy.data.objects.remove(o)
+    global GEAR; GEAR = legacy_gear.take(arm)  # class gear stays, apart from the body, for the game to show or hide
     return arm
 
 
@@ -136,6 +137,10 @@ def skin(t, arm):
     bad = [f for f in bm.faces if len({armled[v.index] for v in f.verts}) > 1
            and abs(f.calc_center_median().x) > .16 and f.calc_center_median().z < 1.0]
     bmesh.ops.delete(bm, geom=bad, context='FACES_ONLY')
+    # The bow is gear: the game attaches it, so it is cut from the mesh (her hand, z .5-.75, stays).
+    bm.verts.ensure_lookup_table()
+    cut = np.flatnonzero((co[:, 0] > BOW_X) & ((co[:, 2] < .5) | (co[:, 2] > .75)))  # by position: the geometric cloak rule files the bow under cloth
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in cut], context='VERTS')
     bm.to_mesh(t.data); bm.free()
     print('ARMCUT', len(bad), 'faces')
     t.parent = arm
@@ -160,10 +165,12 @@ def textures(t):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 arm = legacy_rig()
+HEADS = legacy_gear.rest_heads(arm)
 t = figure()
 textures(t)
 fit(arm)
 skin(t, arm)
+legacy_gear.attach(GEAR, arm, HEADS, t)
 print('TRIS', len(t.data.polygons))
 os.makedirs(os.path.join(ROOT, 'art/blender/sylra'), exist_ok=True)
 bpy.ops.file.pack_all()

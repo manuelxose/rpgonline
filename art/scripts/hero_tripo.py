@@ -7,6 +7,7 @@ and shield) are rigid on the hand/forearm that carries them; cloth is whatever h
 Outputs: art/blender/<hero>/<hero>_tripo.blend and apps/web/public/assets/models/characters/<hero>.glb (meshopt).
 """
 import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils
+import legacy_gear
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -28,8 +29,9 @@ CFG = {
     'maelis': dict(HEIGHT=1.34, JFIX={'Neck': (0, -.01, 1.1), 'Head': (0, -.02, 1.17),
         'ArmR': (-.17, 0, 1.07), 'ForearmR': (-.24, -.04, .88), 'HandR': (-.27, -.18, .69),
         'ArmL': (.17, 0, 1.07), 'ForearmL': (.23, -.02, .87), 'HandL': (.23, -.02, .68)},
-        WEAPONS=[('HandR', lambda c: (c[:, 0] < -.255) & (c[:, 2] < .72) & (abs(c[:, 1] + .2) < .16)),
-                 ('ForearmL', lambda c: (c[:, 0] > .215) & (abs(c[:, 1]) < .17) & (c[:, 2] > .4) & (c[:, 2] < 1.0))]),
+        WEAPONS=[],  # mace and shield are gear: the game attaches them, so they are cut from the mesh (hand and forearm stay)
+        REMOVE=[lambda c: (c[:, 0] < -.255) & (c[:, 2] < .6) & (abs(c[:, 1] + .2) < .16),
+                lambda c: (c[:, 0] > .235) & (abs(c[:, 1]) < .2) & (c[:, 2] > .35) & (c[:, 2] < 1.05)]),
 }[NAME]
 HEIGHT = CFG['HEIGHT']
 CAPE_BONES = {'Spine', 'Chest', 'Neck', 'Cape', 'Hem', 'ClavicleR', 'ClavicleL'}
@@ -47,7 +49,7 @@ def legacy_rig():
     bpy.ops.import_scene.gltf(filepath=TMP)
     os.remove(TMP)
     arm = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
-    for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']: bpy.data.objects.remove(o)
+    global GEAR; GEAR = legacy_gear.take(arm)  # class gear stays, apart from the body, for the game to show or hide
     return arm
 
 
@@ -174,12 +176,14 @@ def textures(t):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 arm = legacy_rig()
+HEADS = legacy_gear.rest_heads(arm)
 J.update({b.name: tuple(arm.matrix_world @ b.head_local) for b in arm.data.bones})
 J.update(CFG['JFIX'])
 t = figure()
 textures(t)
 fit(arm)
 skin(t, arm)
+legacy_gear.attach(GEAR, arm, HEADS, t)
 print('TRIS', len(t.data.polygons))
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.file.pack_all()

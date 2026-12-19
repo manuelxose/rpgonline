@@ -6,7 +6,7 @@ import {
   ABILITIES, CRYPT_MAP, HERO_IDS, ITEMS, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
-  type AbilityDef, type Cell, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
+  type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { CampaignService } from '../core/campaign';
@@ -16,7 +16,7 @@ import { PortraitService } from '../core/portraits';
 import { DEV } from '../core/env';
 import { OBJECT_KEYS, t, tc, tm } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
-import { DiceTray, DIE_STYLE } from '../render/dice-tray';
+import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Presenter } from '../game/presenter';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
@@ -308,7 +308,7 @@ export class GameComponent {
     this.shownFloor.set(this.board.shownFloor);
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
-    this.tray ??= new DiceTray(this.trayCanvas().nativeElement);
+    this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
     const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value());
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
@@ -892,6 +892,17 @@ export class GameComponent {
   }
   returnLobby() { this.session.lobbyAction({ action: 'returnToLobby' }); }
   debug(op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear') { this.session.send({ type: 'debug', op }); }
+  /** Debug dice speed: 1 normal, 2.5 fast, 0 already settled (same scale as the tray). */
+  readonly dbgDiceSpeed = signal(1);
+  /** Debug only: a random throw to review the dice presentation; nothing reaches the game. */
+  testRoll(kind: 'attack' | 'support' | 'all' | 'max') {
+    const atk: DieType[] = ['ivory', 'crimson', 'amber'], def: DieType[] = ['ash', 'steel', 'obsidian'];
+    // 'all' shows each die type once; the rest draw types at random
+    const pick = (types: DieType[], n: number) => Array.from({ length: n }, (_, i) => ({ die: types[kind === 'all' ? i : Math.floor(Math.random() * 3)]!, face: Math.floor(Math.random() * 6) }));
+    const groups: TrayRoll[] = kind === 'support' ? [{ rolls: pick(atk, 2), group: 'support' }]
+      : [{ rolls: pick(atk, kind === 'max' ? 8 : 3), group: 'attack' }, { rolls: pick(def, kind === 'max' ? 4 : kind === 'all' ? 3 : 2), group: 'defense' }];
+    void this.presenterRef()?.previewRoll(groups, this.dbgDiceSpeed());
+  }
   setFloorView(f: FloorView, at?: { x: number; y: number; z?: number }) { this.floorView.set(f); this.board?.setFloorView(f, at); }
   rotate(d: 1 | -1) { this.board?.rotate(d); }
   zoom(d: number) { this.board?.zoom(d); }
