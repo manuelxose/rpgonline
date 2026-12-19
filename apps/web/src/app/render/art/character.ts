@@ -38,6 +38,10 @@ export class Character {
   private actions = new Map<string, THREE.AnimationAction>();
   private materials = new Set<THREE.MeshStandardMaterial>();
   private skeletons = new Set<THREE.Skeleton>();
+  /** The board crosses a cell in 0.28 s or less: a textured, life-size figure keeps its feet on the floor only if the gait follows its real speed. */
+  private readonly paced: boolean;
+  private last = new THREE.Vector3();
+  private speed = 0;
 
   constructor(asset: GLTF, kind: MiniatureKind, paint: (material: THREE.MeshStandardMaterial) => void) {
     this.root = clone(asset.scene);
@@ -57,6 +61,7 @@ export class Character {
       obj.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,height*.45,0),height*1.1);
     });
     this.height = height;
+    this.paced = [...this.materials].some(m=>m.map);
     this.muzzle = this.root.getObjectByName('Orrery') ??
       this.root.getObjectByName(kind==='sylra' || kind==='grave_archer'?'WeaponL':'WeaponR')!;
   }
@@ -79,6 +84,15 @@ export class Character {
       if (previous && next!==previous) next.crossFadeFrom(previous, Math.min(.13,(shot?.dur ?? 1)*.15), false);
       this.current = next.play();
       this.state = state;
+    }
+    if (this.paced) {
+      const at = this.root.parent?.position;
+      if (at && dt > 0) {
+        this.speed += (Math.hypot(at.x - this.last.x, at.z - this.last.z) / dt - this.speed) * Math.min(1, dt * 12);
+        this.last.copy(at);
+      }
+      // metres per second of one authored cycle: walk ~0.9 m in 0.83 s, run ~1.2 m in 0.58 s
+      if (this.current && (state === 'walk' || state === 'run')) this.current.timeScale = Math.min(5, Math.max(1, this.speed / (state === 'walk' ? 1.1 : 2.1)));
     }
     this.mixer.update(dt);
   }
