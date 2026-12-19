@@ -887,7 +887,7 @@ export class BoardRenderer {
       this.meshOf(e.mesh).setColorAt(e.i, c);
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    if (this.terrain && this.seenTint) this.terrain.setTint(this.seenTint);
+    this.tintTerrain();
     this.matricesDirty = true;
     for(const p of this.art.pieces) p.mesh.userData['discovered']=revealed.has(p.area);
     const areaVisible = (a: string) => revealed.has(a);
@@ -1242,11 +1242,21 @@ export class BoardRenderer {
     if (!this.terrain?.roof || level === this.viewLevel) return;
     this.viewLevel = level;
     this.terrain.roof.material = level < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
+    this.tintTerrain();
     const from = this.pitch, to = level < 0 ? Math.max(from, 1.12) : this.pitchAbove ?? from;
     this.pitchAbove = level < 0 ? from : null;
     if (this.opts.reducedMotion) this.pitch = to;
     else void this.tween.run(0.4, (k) => { this.pitch = from + (to - from) * k; }, ease.inOutCubic);
   }
+  /** Fog of war on the terrain; with the lower level on view, the ground round it dims like a layer laid over it. */
+  private tintTerrain() {
+    if (!this.terrain || !this.seenTint) return;
+    if (this.viewLevel === 0) { this.terrain.setTint(this.seenTint); return; }
+    const W = this.map.width, t = (this.layerTint ??= new Float32Array(this.seenTint.length));
+    for (let i = 0; i < t.length; i++) t[i] = this.seenTint[i]! * (this.map.hasRoof(i % W, Math.floor(i / W)) ? 1 : 0.45);
+    this.terrain.setTint(t);
+  }
+  private layerTint: Float32Array | null = null;
   setLevelFilter(f: LevelFilter) {
     this.levelFilter = f;
     if (this.terrain?.deck) this.terrain.deck.visible = f !== 'lower';
@@ -1255,6 +1265,7 @@ export class BoardRenderer {
   }
   /** A figure on the level the filter hides: on a deck or rock top under 'lower', under one under 'upper'. */
   private levelHidden(u: Unit): boolean {
+    if (this.viewLevel < 0 && u.z && this.map.hasRoof(u.x, u.y)) return true; // standing on the rock cut away over the lower level
     if (this.levelFilter === 'auto') return false;
     return this.levelFilter === 'lower' ? !!u.z : !u.z && this.map.surfaces(u.x, u.y).length > 1;
   }

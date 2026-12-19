@@ -356,7 +356,9 @@ export class GameMap {
     if (d <= ELEVATION_RULES.step) return true;
     // stairs and ramps are ground features; a deck is plain floor
     const stairs = (cx: number, cy: number, cz: number) => !cz && (this.terrainAt(cx, cy).kind === 'stairs' || this.terrainAt(cx, cy).kind === 'ramp');
-    return d <= ELEVATION_RULES.stairs && (stairs(x, y, z) || stairs(nx, ny, nz));
+    // a stair down to a lower level ends at the rock over it: the ground on top is reached only by a plain step
+    const rock = (z && this.hasRoof(x, y)) || (nz && this.hasRoof(nx, ny));
+    return !rock && d <= ELEVATION_RULES.stairs && (stairs(x, y, z) || stairs(nx, ny, nz));
   }
   /** Top of what stands in a cell, in world units: its ground plus masonry, obstacle or nothing. */
   topAt(x: number, y: number): number { return this.groundY(x, y) + (TOP[this.terrainAt(x, y).kind] ?? 0); }

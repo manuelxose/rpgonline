@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { GameMap } from '@aoth/game-core';
-import { caveCeiling, rockDetail, type TerrainShape } from './terrain';
+import { ashlarDetail, caveCeiling, rockDetail, type TerrainShape } from './terrain';
 
 /** One side of a cave cell facing solid rock (a wall) or the open air it steps out to (a mouth). */
 interface Side { x: number; y: number; dx: number; dy: number; floor: number; ceil: number; top: number }
@@ -83,7 +83,8 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   floorGeo.setAttribute('color', new THREE.Float32BufferAttribute(fcol, 3));
   floorGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2));
   floorGeo.computeVertexNormals();
-  const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: rd.normalMap, roughness: 0.82, color: 0xb8ad9c, side: THREE.DoubleSide });
+  const fd = ashlarDetail(); // flagstones: the rock's strata laid flat read as planks
+  const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a, side: THREE.DoubleSide });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.name = 'cave-floor';
   floor.receiveShadow = floor.castShadow = true;
@@ -170,15 +171,16 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
     return new THREE.Matrix4().compose(V(s.x + 0.5 + s.dx * 0.5, s.floor, s.y + 0.5 + s.dy * 0.5), q, V(1, (s.ceil - s.floor) / 1.75, 1));
   }));
 
-  // ---- light: a cool fill from the mouths and a warm glow at the back, on only while the cave is open to view
+  // ---- light: a warm glow at the back while the cave is open to view, and torchlight at each mouth, always on so the way in
+  // shows from outside
   let cx = 0, cy = 0, cz = 0;
   for (const [x, y] of cells) { cx += x + 0.5; cz += y + 0.5; cy += caveCeiling(map, x, y) - 0.4; }
   const fill = new THREE.PointLight(0xffb070, 0, 7, 1.4);
   fill.position.set(cx / cells.length, cy / cells.length, cz / cells.length);
   group.add(fill);
   const glows = mouths.map((s) => {
-    const l = new THREE.PointLight(0x9ec4d8, 0, 3.5, 1.6);
-    l.position.set(s.x + 0.5 + s.dx * 0.2, s.floor + 0.9, s.y + 0.5 + s.dy * 0.2);
+    const l = new THREE.PointLight(0xffa860, 0, 4, 1.5);
+    l.position.set(s.x + 0.5 + s.dx * 0.35, s.floor + 0.9, s.y + 0.5 + s.dy * 0.35);
     group.add(l);
     return l;
   });
@@ -188,7 +190,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
     group, floor,
     update(t, eye, open) {
       fill.intensity = open ? 3.2 * (0.92 + Math.sin(t * 2.3) * 0.05 + Math.sin(t * 7.1) * 0.03) : 0;
-      for (const l of glows) l.intensity = open ? 1.6 : 0;
+      for (const l of glows) l.intensity = (open ? 1.6 : 2.4) * (0.9 + Math.sin(t * 5.3 + l.position.x) * 0.06);
       // boulders on a wall the camera looks at from behind would stand in front of the cave: fold them away
       for (const p of panels) {
         for (let i = 0; i < p.base.length; i++) {

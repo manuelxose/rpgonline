@@ -48,7 +48,7 @@ export function rockDetail() {
   }, 3, true));
 }
 /** Fortress masonry: coursed ashlar blocks with recessed mortar. */
-function ashlarDetail() {
+export function ashlarDetail() {
   return cached('terrain-ashlar', () => paint(256, (x, y) => {
     const u = x / 256, v = y / 256;
     const row = Math.floor(v * 4), off = row % 2 ? 0.5 : 0;

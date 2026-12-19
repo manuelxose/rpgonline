@@ -19,7 +19,7 @@ try {
   await page.goto('http://localhost:' + port);
   await page.getByTestId('new-game').click();
   await page.waitForFunction(() => window.__aoth?.game?.board);
-  await page.evaluate(async (id) => { window.__aoth.game.session.startLocal(false, undefined, id); await new Promise((r) => setTimeout(r, 400)); }, mapId);
+  await page.evaluate(async (id) => { window.__aoth.game.session.startLocal(undefined, id); await new Promise((r) => setTimeout(r, 400)); }, mapId);
   await page.waitForFunction((id) => window.__aoth.game.board?.map.def.id === id && !window.__aoth.game.busy(), mapId);
   await page.evaluate(() => { const b = window.__aoth.game.board; b.fog.fill(2); b.matricesDirty = true; });
   if (!process.env.LEVEL_HUD) await page.addStyleTag({ content: '* { visibility: hidden } canvas.board-canvas { visibility: visible }' });
