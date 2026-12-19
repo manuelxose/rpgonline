@@ -25,7 +25,7 @@ export const LOCAL_OWNERS: Record<string, string> = Object.fromEntries(HERO_IDS.
 export class SessionService {
   readonly mode = signal<Mode>('none');
   readonly you = signal<string>(LOCAL_PLAYER);
-  /** Map of a local game just started from nothing (not resumed): its mission intro may play over the first view. */
+  /** Map of a game just started from nothing (not resumed) or just entered from the previous section: its mission intro may play over the first view. */
   readonly opening = signal<string | null>(null);
   readonly lobby = signal<LobbyState | null>(null);
   /** Newest authoritative (redacted) snapshot. The presenter exposes the animated view. */

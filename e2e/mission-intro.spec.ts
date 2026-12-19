@@ -22,6 +22,20 @@ test('la cinemática de Rellegar cubre la carga del tablero y se puede saltar', 
   expect((await view(page))!.mapId).toBe('rellegar_rest');
 });
 
+test('la Torre del Cuervo abre con su cinemática y su cartela', async ({ page }) => {
+  await fastSettings(page);
+  await page.goto('/');
+  await page.getByTestId('pick-map').click();
+  await page.locator('button[title="La Torre del Cuervo — El Cuerpo de Guardia"]').first().click();
+  const intro = page.getByTestId('mission-intro');
+  await expect(intro).toBeVisible();
+  await expect(intro).toContainText('La Torre del Cuervo — El Cuerpo de Guardia');
+  await expect.poll(() => page.locator('[data-testid="mission-intro"] video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.5);
+  await page.keyboard.press('Escape');
+  await expect(intro).toHaveCount(0);
+  expect((await view(page))!.mapId).toBe('raven_tower_1');
+});
+
 test('con movimiento reducido la misión empieza sin cinemática', async ({ page }) => {
   await fastSettings(page);
   await page.addInitScript(() => {
