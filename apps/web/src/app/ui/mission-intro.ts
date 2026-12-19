@@ -2,8 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { getMap } from '@aoth/game-core';
 import { tc } from '../core/i18n';
 
-/** Rendered in Blender (art/scripts/mission_intro.py): a flight that ends on the board's own opening view. */
-export const MISSION_INTROS: Record<string, string> = { rellegar_rest: 'assets/intros/rellegar_rest.webm' };
+/**
+ * rellegar_rest: rendered in Blender (art/scripts/mission_intro.py), a flight that ends on the board's own opening view.
+ * raven_tower_1: generated with Kling (docs/art/CINEMATICA-TORRE.md), the crossing to the tower; it plays on the way in from the bridge.
+ */
+export const MISSION_INTROS: Record<string, string> = { rellegar_rest: 'assets/intros/rellegar_rest.webm', raven_tower_1: 'assets/intros/raven_tower_1.webm' };
 
 /**
  * The cinematic over a mission's first view: it plays while the board loads underneath, then fades out onto the same framing.
