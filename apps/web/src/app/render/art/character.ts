@@ -24,6 +24,15 @@ export function loadCharacter(kind: MiniatureKind, required: string[]) {
   return asset;
 }
 
+/** Tripo textures are painted for a studio: metal reads black in a dim dungeon. Keep the painting, lift it to the concept art. */
+function heroic(m: THREE.MeshStandardMaterial) {
+  m.metalness *= .35;
+  m.color.setScalar(1.75);
+  m.emissiveMap = m.map;
+  m.emissive.setScalar(.52);
+  m.roughness = Math.min(1, m.roughness);
+}
+
 type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
 
 /** Shared geometry, separate skeletons and materials for each animated combatant. */
@@ -56,6 +65,7 @@ export class Character {
       const material = obj.material = obj.material.clone() as THREE.MeshStandardMaterial;
       this.materials.add(material);
       if (!material.map) paint(material); // textured figures (Tripo Kael) carry their own surface
+      else heroic(material);
       height = Math.max(height, obj.geometry.boundingBox!.max.y);
       // The material groups share the position buffer. Use a fixed envelope for motion.
       obj.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,height*.45,0),height*1.1);
