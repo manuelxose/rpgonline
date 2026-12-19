@@ -147,6 +147,9 @@ def textures(t):
     mat = t.data.materials[0]
     bsdf = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     bsdf.inputs['Specular IOR Level'].default_value = .5  # Tripo writes specular x2: plastic sheen
+    # Trellis leaves metallic and roughness unset, which glTF reads as fully metallic and fully rough: black under the game's lighting.
+    bsdf.inputs['Metallic'].default_value = 0; bsdf.inputs['Roughness'].default_value = .85
+    mat.use_backface_culling = False  # the cloak is a single sheet
     for n in mat.node_tree.nodes:
         if n.type == 'TEX_IMAGE':
             img = n.image; size = 2048 if n.outputs[0].links[0].to_socket.name == 'Base Color' else 1024

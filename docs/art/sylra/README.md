@@ -13,5 +13,5 @@ Cómo se calcula el montaje (adaptado de `kael_tripo.py`): las articulaciones de
 - **Capa:** rígida, sin simulación. En ataques y marcha quedan picos de tela junto a los pies y rasgones junto al brazo del arco.
 - **Arco:** forma parte de la malla y sigue a la mano izquierda. No usa los huesos `WeaponL`, `Nock` ni `Arrow` de las animaciones de disparo.
 - **Cara y pelo:** blandos y sin detalle; el pelo no se mueve (el hueso `Hair` no tiene pesos).
-- **Textura:** oscura y apagada respecto a la ilustración.
+- **Textura:** apagada respecto a la ilustración. El material va con metálico 0 y rugosidad 0,85 porque Trellis no los fija y glTF los lee como metal total: en el juego salía negra.
 - **Sin revisión independiente por puertas:** es una malla reducida de Trellis, no una retopología. No se ha probado dentro del juego, solo en Blender.
