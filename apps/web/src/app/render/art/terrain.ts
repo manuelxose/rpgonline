@@ -224,6 +224,8 @@ export interface Terrain {
   ground: THREE.Mesh;
   deck: THREE.Mesh | null;
   roof: THREE.Mesh | null;
+  /** Cuts away (or brings back) the terrain pieces' ground over the caves, with the roof the board hides to look in. */
+  cutRoof(on: boolean): void;
   /** Per-cell brightness (fog of war): 1 seen and lit, lower for remembered or unseen ground. Never black. */
   setTint(tint: Float32Array): void;
   /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible, and so
@@ -482,6 +484,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const colAttr = groundGeo.getAttribute('color') as THREE.BufferAttribute;
   return {
     group, shape, ground, deck, roof,
+    cutRoof(on) { ROOF_CUT.value = on ? 1 : 0; },
     setTint(t) {
       const tintMesh = (attr: THREE.BufferAttribute, base: Float32Array, ids: number[]) => {
         const a = attr.array as Float32Array;
@@ -744,6 +747,10 @@ const PIECES: Record<string, Piece[]> = {
 };
 /** The pieces a map can lay and the cells under them. Whoever places them (this list today, the world editor tomorrow), none
  *  goes where water falls (fallPaths: the sheet and the ledge behind it are the map's) nor over a piece already laid. */
+/** Level of a cell's open-air ground: over a cave (MapDef.roof) that is the rock roof, not the cave's floor. */
+const topLevel = (map: GameMap, x: number, y: number) => map.hasRoof(x, y) ? map.surfaceLevel(x, y, 1) : map.levelAt(x, y);
+/** 1 while the lower floor is on view: the pieces' ground over a cave is cut away with its rock (Terrain.cutRoof). */
+const ROOF_CUT = { value: 0 };
 function fittingPieces(map: GameMap) {
   const W = map.width, falls = fallPaths(map), taken = new Set(falls), covered = new Set<number>(), cut = new Set<number>(), descent = descentRuns(map).cells;
   const pieces = (PIECES[map.def.id] ?? []).filter(([file, x0, y0, , size, , , cutting]) => {
@@ -751,11 +758,11 @@ function fittingPieces(map: GameMap) {
     for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) cells.push(y * W + x);
     if (cutting) {
       // plain open ground at the piece's level (the commonest under it): anything else under the slab is cut away
-      const plain = (c: number) => { const x = c % W, y = (c - x) / W; return map.inBounds(x, y) && ['floor', 'tree', 'thicket', 'boulder', 'rubble', 'obstacle'].includes(map.terrainAt(x, y).kind) && !map.hasRoof(x, y) && !descent.has(c) && !taken.has(c); };
+      const plain = (c: number) => { const x = c % W, y = (c - x) / W; return map.inBounds(x, y) && ['floor', 'tree', 'thicket', 'boulder', 'rubble', 'obstacle'].includes(map.terrainAt(x, y).kind) && !descent.has(c) && !taken.has(c); };
       const land = cells.filter(plain), count = new Map<number, number>();
-      for (const c of land) { const l = map.levelAt(c % W, (c - c % W) / W); count.set(l, (count.get(l) ?? 0) + 1); }
+      for (const c of land) { const l = topLevel(map, c % W, (c - c % W) / W); count.set(l, (count.get(l) ?? 0) + 1); }
       const level = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
-      for (const c of land) if (map.levelAt(c % W, (c - c % W) / W) === level) { taken.add(c); covered.add(c); cut.add(c); }
+      for (const c of land) if (topLevel(map, c % W, (c - c % W) / W) === level) { taken.add(c); covered.add(c); cut.add(c); }
       return land.length > 0;
     }
     if (cells.some((c) => taken.has(c))) { console.warn('[pieces]', file, x0, y0, 'not laid: over a waterfall or another piece'); return false; }
@@ -856,7 +863,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
   let cutMask: THREE.DataTexture | null = null;
   if (cut.size) {
     const data = new Uint8Array(W * map.height);
-    cut.forEach((c) => { data[c] = 255; });
+    cut.forEach((c) => { data[c] = map.hasRoof(c % W, Math.floor(c / W)) ? 128 : 255; }); // 128: ground over a cave, gone with its roof
     cutMask = new THREE.DataTexture(data, W, map.height, THREE.RedFormat);
     cutMask.needsUpdate = true;
   }
@@ -865,7 +872,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
       if (gone) return;
       const [w, h] = span(size), odd = turns % 2 === 1, cells: number[] = [];
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (!cutting || cut.has(y * W + x)) cells.push(y * W + x);
-      const level = cutting ? map.levelAt(cells[0]! % W, Math.floor(cells[0]! / W)) : map.levelAt(x0 + w / 2, y0 + h / 2);
+      const level = cutting ? topLevel(map, cells[0]! % W, Math.floor(cells[0]! / W)) : map.levelAt(x0 + w / 2, y0 + h / 2);
       gltf.scene.scale.set(odd ? h : w, height ?? 2 / (1 / w + 1 / h), odd ? w : h); // the height a square-fitted slab had before it was fitted
       gltf.scene.rotation.y = turns * Math.PI / 2;
       gltf.scene.position.set(x0 + w / 2, level * LEVEL_HEIGHT + lift, y0 + h / 2); // just over the drawn ground (sunk under it), which it hides
@@ -878,9 +885,9 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
         if (cutting && cutMask) {
           // shortcut: the cut is a WebGL shader patch; under the WebGPU renderer the slab shows whole until it gets a node material
           mat.onBeforeCompile = (sh) => {
-            sh.uniforms['uCut'] = { value: cutMask }; sh.uniforms['uCutSize'] = { value: new THREE.Vector2(W, map.height) };
+            sh.uniforms['uCut'] = { value: cutMask }; sh.uniforms['uRoofCut'] = ROOF_CUT; sh.uniforms['uCutSize'] = { value: new THREE.Vector2(W, map.height) };
             sh.vertexShader = 'varying vec2 vCell;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCell = (modelMatrix * vec4(transformed, 1.0)).xz;');
-            sh.fragmentShader = 'uniform sampler2D uCut;\nuniform vec2 uCutSize;\nvarying vec2 vCell;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (texture2D(uCut, vCell / uCutSize).r < 0.5) discard;');
+            sh.fragmentShader = 'uniform sampler2D uCut;\nuniform float uRoofCut;\nuniform vec2 uCutSize;\nvarying vec2 vCell;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat cutM = texture2D(uCut, vCell / uCutSize).r;\nif (cutM < 0.25 || (cutM < 0.75 && uRoofCut > 0.5)) discard;');
           };
         }
         loaded.push(m.geometry, mat, ...(mat.map ? [mat.map] : []));

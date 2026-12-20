@@ -1280,6 +1280,7 @@ export class BoardRenderer {
     const was = this.viewLevel;
     this.viewLevel = f;
     if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
+    this.terrain?.cutRoof(f < 0);
     if (this.terrain?.deck) this.terrain.deck.visible = !(f === 0 && this.floorView === 0);
     this.terrain?.fadeFalls(f < 0 ? 0.15 : 1); // the curtains hang over the lower floor too
     this.tintTerrain();
