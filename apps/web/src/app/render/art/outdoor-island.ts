@@ -9,7 +9,7 @@ import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { coniferGeometry, type TerrainShape } from './terrain';
 import { fbm } from './textures';
-import { onTowerRock } from './sky-tower';
+import { onTowerRock, towerBases } from './sky-tower';
 import { waterEnds } from './outflows';
 import { gltfLoader } from './set-pieces';
 
@@ -70,7 +70,7 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   const put = (x: number, top: number, z: number, sx: number, depth: number, sz: number, yaw: number) => {
     placed[Math.floor(rand() * variants.length)]!.push(m.compose(new THREE.Vector3(x, top, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(sx, depth, sz)).clone());
   };
-  const towerRock = onTowerRock(map);
+  const bases = towerBases(map), towerRock = onTowerRock(map, bases);
   const spilt = waterEnds(map).spill; // rim vegetation drawn as water running off the edge (outflows.ts)
   const water = (x: number, y: number) => ['water', 'deep'].includes(map.terrainAt(x, y).kind) || spilt.has(y * W + x);
   // every edge of the board: the lip ring, then a deeper ring tucked under it, then the tapering keel
@@ -138,6 +138,21 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
       const inset = Math.abs(i) * .35;
       put(x + .5 - dx * inset + dy * i * .88, top - rand() * .45, y + .5 - dy * inset - dx * i * .88,
         1.65 + rand(), 11 + rand() * 3, 1.65 + rand(), rand() * Math.PI);
+    }
+  }
+  // Overlapping strata around the tower share the board's three instanced cliff batches.
+  for (const { centre, radius, dx, dz } of bases) {
+    const count = quality === 'low' ? 84 : 120;
+    for (let i = 0; i < count; i++) {
+      const a = i * Math.PI * 2 / count, x = Math.cos(a), z = Math.sin(a);
+      // Recess the rim at the bridge so the last few boards still hang over open air.
+      const recess = smooth(.972, .999, -x * dx - z * dz);
+      const r = radius + .55 + .44 * Math.sin(7 * a) + rand() * .6 - 1.65 * recess;
+      const width = (quality === 'low' ? 2.7 : 1.95) + rand() * .65;
+      put(centre.x + x * r, centre.y - .52 - rand() * .64 - .65 * recess, centre.z + z * r,
+        width, 10 + rand() * 4, 2.8 + rand(), Math.atan2(x, z) + rand() * .35 - .175);
+      if (i % 3 === 0) put(centre.x + x * (r + 1), centre.y - 2 - rand() * 2, centre.z + z * (r + 1),
+        3 + rand(), 10 + rand() * 3, 3 + rand(), a);
     }
   }
   const disposables: { dispose(): void }[] = [...variants, mat];

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
-import { coniferGeometry, boulderGeometry, type TerrainShape } from './terrain';
+import { coniferGeometry, boulderGeometry, groundDetail, rockDetail, type TerrainShape } from './terrain';
 import { fbm, mistTexture, softSprite } from './textures';
 import { riverSource } from './waterfall';
 import { buildOutflowFalls, waterEnds } from './outflows';
@@ -184,7 +184,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   const props = plateau ? buildIsletProps(map, shape, env) : null;
   if (props) { group.add(props.group); disposables.push(props); }
   // a way up off the board's edge: the rope bridge and La Torre del Cuervo beyond it (sky-tower.ts)
-  const tower = buildSkyTower(map, env, quality);
+  const tower = buildSkyTower(map, env, quality, rockDetail().map, groundDetail().map);
   group.add(tower.group);
   disposables.push(tower);
   if (plateau) return { group, update(t) { outflow?.update(t); props?.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };

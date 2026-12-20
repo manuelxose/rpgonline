@@ -1,15 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { GameMap, MAPS } from '@aoth/game-core';
 import { descentRuns } from './descent';
-import { onTowerRock, ropeSpan } from './sky-tower';
+import { bridgeTimber, onTowerRock, ropeSpan, towerBases } from './sky-tower';
 import { terrainShape } from './terrain';
 
 describe('sky tower', () => {
+  it('keeps at least three boards under each step, with the snapped ends resting on opposite ropes', () => {
+    const pieces = bridgeTimber(7);
+    const intact = new Set<number>();
+    const ends: number[] = [];
+    for (const { index, board } of pieces) {
+      board.computeBoundingBox();
+      const { min, max } = board.boundingBox!;
+      if (min.z < -.45 && max.z > .45) intact.add(index);
+      if (min.z > 0 || max.z < 0) ends.push(Math.sign(min.z));
+      board.dispose();
+    }
+    expect(ends.sort()).toEqual([-1, 1]);
+    for (let x = 0; x < 7; x++) {
+      expect([0, 1, 2, 3].filter(i => intact.has(x * 4 + i)).length).toBeGreaterThanOrEqual(3);
+    }
+  });
   it('builds one crossing and keeps the camera and feet on the eight deck cells', () => {
     const map = new GameMap(MAPS.raven_pass!), shape = terrainShape(map, -5);
     const gates = descentRuns(map).runs.filter(r => r.edge);
     expect(gates).toHaveLength(1);
     const span = ropeSpan(map, gates[0]!)!;
+    const base = towerBases(map)[0]!;
+    expect(base.centre.z).toBe(span.b.z);
+    expect(base.centre.x - base.radius).toBeCloseTo(span.b.x + 1.58);
     expect([span.edge.x, span.a.x, span.b.x, span.a.z]).toEqual([44, 45, 52, 14.5]);
     expect(shape.ropeDeck.size).toBe(8);
     for (let x = 44; x <= 51; x++) {
