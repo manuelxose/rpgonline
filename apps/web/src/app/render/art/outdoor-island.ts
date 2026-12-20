@@ -129,6 +129,17 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   // the broken watchtower's outcrop, far off to the north-east as in the painting
   const tx = W + 14, tz = -9;
   put(tx, -1.6, tz, 3.2, 12, 3, 0.4);
+  // The straight causeway projects past the tower's round rock. Buttress the far anchorage
+  // below the masonry without raising stone through the sloping deck.
+  for (const [x, y, dx, dy] of edges) {
+    if (!towerRock.has(y * W + x) || !map.inBounds(x + dx, y + dy) || !shape.ropeDeck.has((y + dy) * W + x + dx)) continue;
+    const top = shape.standY(x, y) - 1.3;
+    for (let i = -3; i <= 3; i++) {
+      const inset = Math.abs(i) * .35;
+      put(x + .5 - dx * inset + dy * i * .88, top - rand() * .45, y + .5 - dy * inset - dx * i * .88,
+        1.65 + rand(), 11 + rand() * 3, 1.65 + rand(), rand() * Math.PI);
+    }
+  }
   const disposables: { dispose(): void }[] = [...variants, mat];
   const cliffs = variants.map((g, i) => {
     const list = placed[i]!, inst = new THREE.InstancedMesh(g, mat, list.length);

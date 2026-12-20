@@ -514,6 +514,13 @@ export class BoardRenderer {
     return this.terrain ? this.terrain.shape.standY(x, y, z) : levelOf(this.map.terrainAt(x, y).kind);
   }
 
+  private aimY(x: number, y: number) {
+    const m = this.map;
+    // Panning off a narrow span must not send the camera to the bottom of the gorge.
+    if (m.terrainAt(x, y).kind === 'void' && !m.hasDeck(x, y)) return m.groundY(x, y);
+    return this.cellY(x, y, this.viewLevel >= 0 && m.hasRoof(x, y) ? 1 : 0);
+  }
+
   private buildBoard() {
     const m = this.map;
     const n = m.width * m.height;
@@ -629,7 +636,10 @@ export class BoardRenderer {
         for(const z of m.surfaces(x,y)){
           if(!z&&!m.terrainAt(x,y).walk)continue;
           const h=this.cellY(x,y,z)+(z?.01:.012);
-          pts.push(x,h,y,x+1,h,y,x,h,y,x,h,y+1,x+1,h,y,x+1,h,y+1,x,h,y+1,x+1,h,y+1);
+          const slope = this.terrain.shape.ropeDeck.get(y*m.width+x);
+          const dx = (slope?.dx ?? 0)/2, dz = (slope?.dz ?? 0)/2;
+          pts.push(x,h-dx-dz,y,x+1,h+dx-dz,y,x,h-dx-dz,y,x,h-dx+dz,y+1,
+            x+1,h+dx-dz,y,x+1,h+dx+dz,y+1,x,h-dx+dz,y+1,x+1,h+dx+dz,y+1);
         }
         continue;
       }
@@ -1213,7 +1223,9 @@ export class BoardRenderer {
     cells = cells.slice(0, this.map.width * this.map.height);
     cells.forEach((o, i) => {
       const l = this.cellY(o.cell.x, o.cell.y, o.cell.z);
-      this.overlay.setMatrixAt(i, mtx.makeTranslation(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
+      const slope = this.terrain?.shape.ropeDeck.get(o.cell.y * this.map.width + o.cell.x);
+      mtx.makeShear(slope?.dx ?? 0, 0, 0, 0, 0, slope?.dz ?? 0);
+      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
       this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
     });
     this.overlay.count = cells.length;
@@ -1491,7 +1503,7 @@ export class BoardRenderer {
     return () => this.focusOn(target,false,distance);
   }
   focusOn(c: Cell, instant = false, zoom?: number) {
-    const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.cellY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
+    const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.aimY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
     const from = this.target.clone(), d0 = this.dist;
     return this.tween.run(0.6, (k) => { this.target.lerpVectors(from, to, k); if (zoom) this.dist = d0 + (zoom - d0) * k; }, ease.inOutCubic);
@@ -1762,6 +1774,13 @@ export class BoardRenderer {
     if (!hit) return null;
     const p = hit.point, n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     let c: Cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
+    // The ends of the transverse planks overhang the single walkable lane.
+    if (hit.object === t.deck && !m.hasDeck(c.x, c.y)) {
+      for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+        const x = c.x + dx, y = c.y + dy;
+        if (m.inBounds(x, y) && t.shape.ropeDeck.get(y * m.width + x)?.alongX === !!dy) return { x, y, z: 1 };
+      }
+    }
     if (Math.abs(n.y) < 0.5) {
       const a = { x: Math.floor(p.x + n.x * 0.02), y: Math.floor(p.z + n.z * 0.02) }, b = { x: Math.floor(p.x - n.x * 0.02), y: Math.floor(p.z - n.z * 0.02) };
       const h = (q: Cell) => (m.inBounds(q.x, q.y) ? t.shape.heightAt(q.x, q.y) : -9);
@@ -1797,6 +1816,8 @@ export class BoardRenderer {
     this.hoverCell = c;
     if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
       this.hoverMesh.position.copy(this.cellWorld(c, 0.018));
+      const slope = this.terrain?.shape.ropeDeck.get(c.y * this.map.width + c.x);
+      this.hoverMesh.rotation.set(-Math.atan(slope?.dz ?? 0), 0, Math.atan(slope?.dx ?? 0));
       this.hoverMesh.visible = true;
     } else this.hoverMesh.visible = false;
     this.opts.onHover(c);
@@ -1869,7 +1890,7 @@ export class BoardRenderer {
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.tween.busy) this.target.y += (this.cellY(gx, gz, this.viewLevel >= 0 && m.hasRoof(gx, gz) ? 1 : 0) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);

@@ -52,4 +52,12 @@ describe('El Paso del Cuervo', () => {
     expect(MAPS.raven_pass!.mission).toEqual({ ascent: true, next: { mapId: 'raven_tower_1' } });
     expect(validateMapDef(MAPS.raven_tower_1!)).toEqual([]);
   });
+  it.each([[43, 52], [52, 43]])('routes a hero across the suspended deck from %i to %i', (from, to) => {
+    const state = createGame({ seed: 1, owners, mapId: 'raven_pass' });
+    const hero = state.units[HERO_IDS[0]!]!;
+    Object.assign(hero, { x: from, y: 14, z: 0 });
+    const path = findPathAStar(state, m, hero, { x: to, y: 14 });
+    const deck = path?.filter(c => c.z === 1).map(c => [c.x, c.y]);
+    expect(deck).toEqual(Array.from({ length: 8 }, (_, i) => [from + Math.sign(to - from) * (i + 1), 14]));
+  });
 });

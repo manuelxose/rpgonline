@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
-import { descentRuns } from './descent';
+import { descentRuns, type DescentRun } from './descent';
 import { woodTextures } from './textures';
 
 /** From the tower's centre (the GLB's origin) to its door, along the gate's axis (art/scripts/raven_tower.py: the lowest ring's face). */
@@ -13,10 +14,39 @@ const SCALE = 1.4;
 /** How far the rope bridge sags at its middle: the deck cells under it drop one level there (raven-pass.ts). */
 const SAG = 0.45;
 /** How far the bridgehead's stone landing juts out past the board's edge, over the cliff. */
-const LEDGE = 1.5;
+const LEDGE = 1;
+export const PLANK_WIDTH = 1.24;
+
+/** Centre of the last cell, half a cell before the gate. */
+function gateCell(r: DescentRun) {
+  const along = r.length - 1, side = (r.width - 1) / 2;
+  return new THREE.Vector3(r.x0 + .5 + r.dx * along - r.dy * side, 0, r.y0 + .5 + r.dy * along + r.dx * side);
+}
+
+/** One profile for the visible boards, picking, tactical highlights and feet. */
+export function ropeSpan(map: GameMap, r: DescentRun) {
+  const d = new THREE.Vector3(r.dx, 0, r.dy), across = new THREE.Vector3(-r.dy, 0, r.dx);
+  const mid = gateCell(r);
+  const cx = Math.floor(mid.x), cy = Math.floor(mid.z);
+  const rope = (x: number, y: number) => map.hasDeck(x, y) && map.terrainAt(x, y).kind === 'void';
+  let k = 1;
+  while (map.inBounds(cx - r.dx * k, cy - r.dy * k) && !rope(cx - r.dx * k, cy - r.dy * k)) k++;
+  const near = k;
+  while (rope(cx - r.dx * k, cy - r.dy * k)) k++;
+  if (k - near <= LEDGE || !map.inBounds(cx - r.dx * k, cy - r.dy * k)) return null;
+  const edge = mid.clone().addScaledVector(d, .5 - k).setY(map.surfaceY(cx - r.dx * k, cy - r.dy * k));
+  const a = edge.clone().addScaledVector(d, LEDGE);
+  const b = mid.clone().addScaledVector(d, .5 - near).setY(map.surfaceY(cx - r.dx * (near - 1), cy - r.dy * (near - 1)));
+  const length = k - near - LEDGE;
+  const height = (s: number) => {
+    const t = THREE.MathUtils.clamp(s / length, 0, 1);
+    return THREE.MathUtils.lerp(a.y, b.y, t) - SAG * 4 * t * (1 - t);
+  };
+  return { edge, a, b, d, across, length, height };
+}
 
 /** The tower's rock, in cells round its centre (raven_tower.py RIM, times SCALE): the board's own rim stops at it. */
-const ROCK = 21.8 * 1.4; // past the causeway's end (CAUSEWAY 21.6), where the bridge lands
+const ROCK = 21.8 * SCALE; // past the causeway's end (CAUSEWAY 21.6), where the bridge lands
 
 /**
  * Cells standing on the tower's rock: the causeway and the door, from the rope bridge's end on. outdoor-island.ts hangs no
@@ -25,9 +55,8 @@ const ROCK = 21.8 * 1.4; // past the causeway's end (CAUSEWAY 21.6), where the b
 export function onTowerRock(map: GameMap): Set<number> {
   const out = new Set<number>();
   for (const r of descentRuns(map).runs.filter((r) => r.edge)) {
-    const across = { x: -r.dy, z: r.dx }, gate = GATE * SCALE;
-    const cx = r.x0 + 0.5 + across.x * (r.width - 1) / 2 + r.dx * (r.length - 0.5 + 0.5 + gate);
-    const cz = r.y0 + 0.5 + across.z * (r.width - 1) / 2 + r.dy * (r.length - 0.5 + 0.5 + gate);
+    const mid = gateCell(r), gate = .5 + GATE * SCALE;
+    const cx = mid.x + r.dx * gate, cz = mid.z + r.dy * gate;
     for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++)
       if (map.terrainAt(x, y).kind !== 'void' && Math.hypot(x + 0.5 - cx, y + 0.5 - cz) < ROCK) out.add(y * map.width + x);
   }
@@ -48,23 +77,12 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
   let disposed = false;
   const runs = descentRuns(map).runs.filter((r) => r.edge);
   const haze = new THREE.Color(env.fog.color);
-  const rope = (x: number, y: number) => map.inBounds(x, y) && map.hasDeck(x, y) && map.terrainAt(x, y).kind === 'void';
   for (const r of runs) {
     const d = new THREE.Vector3(r.dx, 0, r.dy), across = new THREE.Vector3(-r.dy, 0, r.dx);
-    const mid = new THREE.Vector3(r.x0 + 0.5, 0, r.y0 + 0.5).addScaledVector(across, (r.width - 1) / 2).addScaledVector(d, r.length - 0.5);
+    const mid = gateCell(r);
     const door = mid.clone().addScaledVector(d, 0.5).setY(r.base - 0.02); // the model's causeway a hair under the cells'
-    // the rope bridge: back from the door along its axis, the first run of deck over the void
-    const cx = Math.floor(mid.x), cy = Math.floor(mid.z);
-    let k = 1;
-    while (map.inBounds(cx - r.dx * k, cy - r.dy * k) && !rope(cx - r.dx * k, cy - r.dy * k)) k++;
-    const near = k;
-    while (rope(cx - r.dx * k, cy - r.dy * k)) k++;
-    if (k > near) {
-      const cell = (n: number) => new THREE.Vector3(cx - r.dx * n + 0.5, 0, cy - r.dy * n + 0.5);
-      const y = map.surfaceY(cx - r.dx * k, cy - r.dy * k); // the ground the bridge leaves from
-      const edge = cell(k - 1).addScaledVector(d, -0.5).setY(y), b = cell(near).addScaledVector(d, 0.5).setY(y);
-      group.add(bridgehead(edge, d, across, 3, disposables), bridge(edge.clone().addScaledVector(d, LEDGE), b, across, disposables));
-    }
+    const span = ropeSpan(map, r);
+    if (span) group.add(bridgehead(span.edge, d, across, 3, disposables), bridge(span, disposables));
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     loader.loadAsync('/assets/models/environment/raven_tower.glb').then((gltf) => {
       const lod = gltf.scene.getObjectByName(quality === 'low' ? 'LOD1' : 'LOD0');
@@ -147,7 +165,7 @@ function bridgehead(edge: THREE.Vector3, d: THREE.Vector3, across: THREE.Vector3
     disposables.push(geo);
   };
   put(stoneBox(LEDGE, 0.5, w), LEDGE / 2, -0.255, 0); // the landing, its top a hair under the ground's
-  for (let k = 1; k <= 3; k++) put(stoneBox(LEDGE - k * 0.4, 0.45, w - k * 0.3), (LEDGE - k * 0.4) / 2, -0.5 - k * 0.45 + 0.2, 0); // corbels
+  for (let k = 1; k <= 3; k++) put(stoneBox(LEDGE - k * 0.25, 0.45, w - k * 0.3), (LEDGE - k * 0.25) / 2, -0.5 - k * 0.45 + 0.2, 0); // corbels
   for (const s of [-1, 1]) {
     put(stoneBox(LEDGE - 0.55, 0.5, 0.28), (LEDGE - 0.55) / 2, 0.25, s * (w / 2 - 0.14)); // parapet
     const z = s * 1.2;
@@ -179,51 +197,53 @@ function bridgehead(edge: THREE.Vector3, d: THREE.Vector3, across: THREE.Vector3
   return g;
 }
 
-/** A rope bridge from a to b: planks across two deck ropes, hand ropes with hangers, anchored to the bridgehead's pylons. */
-function bridge(a: THREE.Vector3, b: THREE.Vector3, across: THREE.Vector3, disposables: { dispose(): void }[]) {
+/** Timber boards and lashings follow the same curve as the walkable deck. */
+function bridge(span: NonNullable<ReturnType<typeof ropeSpan>>, disposables: { dispose(): void }[]) {
+  const { a, d, across, length, height } = span;
   const g = new THREE.Group();
   g.name = 'rope-bridge';
-  let seed = 9;
-  const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const along = (t: number, side: number, lift: number, sag: number) =>
-    a.clone().lerp(b, t).addScaledVector(across, side).setY(THREE.MathUtils.lerp(a.y, b.y, t) + lift - sag * 4 * t * (1 - t));
-  const deckY = (t: number) => THREE.MathUtils.lerp(a.y, b.y, t) - SAG * 4 * t * (1 - t);
-  // planks: one every 0.24, each across the deck and tilted with the rope's slope, a few gone, a few askew
-  const wood = woodTextures('dark');
-  const plankMat = new THREE.MeshStandardMaterial({ map: wood.map, normalMap: wood.normalMap, roughness: 0.95, color: 0xcabda8 });
-  const plankGeo = new THREE.BoxGeometry(0.2, 0.06, 1.5); // x along the bridge, z across it
-  const len = a.distanceTo(b), n = Math.floor(len / 0.24), yaw = Math.atan2(across.x, across.z);
+  const point = (s: number, side: number, lift: number) =>
+    a.clone().addScaledVector(d, s).addScaledVector(across, side).setY(height(s) + lift);
+  const wood = woodTextures('warm');
+  const plankMat = new THREE.MeshStandardMaterial({ map: wood.map, normalMap: wood.normalMap, roughness: .88 });
+  const plankGeo = new THREE.BoxGeometry(.237, .09, PLANK_WIDTH);
+  // One strip of the four-board atlas per plank.
+  const uv = plankGeo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setX(i, .01 + uv.getX(i) * .23);
+  const n = length * 4, yaw = Math.atan2(across.x, across.z);
   const planks = new THREE.InstancedMesh(plankGeo, plankMat, n);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  let k = 0;
+  const m = new THREE.Matrix4(), tint = new THREE.Color();
   for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    if (rand() < 0.05 && t > 0.15 && t < 0.85) continue;
-    const slope = Math.atan2(deckY(t + 0.01) - deckY(t - 0.01), len * 0.02);
-    e.set(0, yaw + (rand() - 0.5) * 0.08, slope + (rand() - 0.5) * 0.05, 'YXZ');
-    m4.compose(along(t, (rand() - 0.5) * 0.06, -0.03, SAG), q.setFromEuler(e), new THREE.Vector3(1, 1, 0.9 + rand() * 0.12));
-    planks.setMatrixAt(k++, m4);
+    const s = (i + .5) / 4, slope = Math.atan((height(s + .125) - height(s - .125)) * 4);
+    m.makeRotationFromEuler(new THREE.Euler(0, yaw, slope, 'YXZ'))
+      .scale(new THREE.Vector3(1 / Math.cos(slope), 1, 1 + .045 * Math.sin(i * 7.3)))
+      .setPosition(point(s, .022 * Math.cos(i * 3.8), -.045));
+    planks.setMatrixAt(i, m);
+    planks.setColorAt(i, tint.setHex(0xe4ddca).multiplyScalar(1.05 + .22 * Math.sin(i * 2.4)));
   }
-  planks.count = k;
   planks.castShadow = planks.receiveShadow = true;
   planks.raycast = () => {};
   g.add(planks);
-  // ropes: two under the deck's edges, two hand ropes from the pylons; hangers tie them every half cell
-  const ropeMat = new THREE.MeshStandardMaterial({ color: 0x5e4e38, roughness: 1 });
-  const rope = (pts: THREE.Vector3[], r: number) => {
-    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 2), r, 5);
-    const mesh = new THREE.Mesh(geo, ropeMat);
-    mesh.castShadow = true;
-    mesh.raycast = () => {};
-    g.add(mesh);
-    disposables.push(geo);
-  };
-  const N = 24;
-  for (const s of [-1, 1]) {
-    rope(Array.from({ length: N + 1 }, (_, i) => along(i / N, s * 0.76, -0.07, SAG)), 0.04);
-    rope([along(-0.35 / len, s * 1.2, 1.15, 0), ...Array.from({ length: N + 1 }, (_, i) => along(i / N, s * 0.92, 1.15, SAG - 0.15))], 0.045); // from inside the pylon
-    for (let t = 0.04; t < 0.97; t += 0.5 / len) rope([along(t, s * 0.76, -0.07, SAG), along(t, s * 0.92, 1.15, SAG - 0.15)], 0.016);
+  const cords: THREE.BufferGeometry[] = [];
+  const rope = (pts: THREE.Vector3[], radius: number) =>
+    cords.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length === 2 ? 1 : n, radius, 6));
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.16, 1.46, .16), plankMat, 2);
+  for (const sign of [-1, 1]) {
+    const base = (s: number) => point(s, sign * .53, -.095);
+    const rail = (s: number) => point(s, sign * .65, .88 + .25 * (2 * s / length - 1) ** 2);
+    rope(Array.from({ length: n + 1 }, (_, i) => base(i / 4)), .055);
+    rope([point(-.32, sign * 1.2, 1.18), ...Array.from({ length: n + 1 }, (_, i) => rail(i / 4))], .042);
+    for (let i = 0; i <= n; i += 2) {
+      const s = i / 4;
+      rope([base(s), rail(s)], .021);
+      if (i < n) rope([base(s), rail(s + .5)], .012);
+    }
+    posts.setMatrixAt(sign < 0 ? 0 : 1, m.makeTranslation(point(length, sign * .65, .54)));
   }
-  disposables.push(plankGeo, plankMat, ropeMat);
+  const lines = new THREE.Mesh(mergeGeometries(cords), new THREE.MeshStandardMaterial({ color: 0x896a45, roughness: 1 }));
+  cords.forEach(c => c.dispose());
+  posts.castShadow = lines.castShadow = true;
+  g.add(posts, lines);
+  disposables.push(planks, plankGeo, plankMat, posts, posts.geometry, lines.geometry, lines.material);
   return g;
 }

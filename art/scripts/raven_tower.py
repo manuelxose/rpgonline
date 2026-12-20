@@ -378,14 +378,15 @@ def gate(m):
     m.box((-(CAUSEWAY + 14.9) / 2, -0.45, 0), (CAUSEWAY - 14.9 + 0.2, 0.9, 4.2), STONE, 0)
     for s in (-1, 1):
         m.box((-(CAUSEWAY + 14.9) / 2, 0.15, s * 2.0), (CAUSEWAY - 14.9, 0.3, 0.25), STONE, 0)
-    for k, x in enumerate((-16.5, -18.4, -20.3)):
+    for k, column_x in enumerate((-16.5, -18.4, -20.3)):
         for s in (-1, 1):
             h = (4.2, 1.3, 3.0, 0.7, 4.2, 2.1)[k * 2 + (s > 0)]
-            m.box((x, 0.2, s * 1.65), (0.75, 0.4, 0.75), STONE, 0)
-            m.cylinder((x, 0.4, s * 1.65), 0.28, 0.25, h, STONE, 10)
+            m.box((column_x, 0.2, s * 1.65), (0.75, 0.4, 0.75), STONE, 0)
+            m.cylinder((column_x, 0.4, s * 1.65), 0.28, 0.25, h, STONE, 10)
             if h > 4:
-                m.box((x, 0.4 + h + 0.15, s * 1.65), (0.7, 0.3, 0.7), STONE, 0)
+                m.box((column_x, 0.4 + h + 0.15, s * 1.65), (0.7, 0.3, 0.7), STONE, 0)
     # forecourt: a terrace in front of the gate
+    assert abs(x - 4.8 + 14.9) < 0.15, 'Forecourt must meet the inner end of the causeway'
     m.box((x - 2.4, -0.4, 0), (4.8, 0.8, 8.0), STONE, 0)
     for s in (-1, 1):
         m.box((x - 2.4, 0.35, s * 3.85), (4.8, 0.7, 0.3), STONE, 0)

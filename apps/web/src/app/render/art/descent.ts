@@ -25,10 +25,11 @@ export function descentRuns(map: GameMap): { cells: Map<number, DescentCell>; ru
   const W = map.width, cells = new Map<number, DescentCell>(), runs: DescentRun[] = [];
   for (const ch of ['>', '<']) {
   const up = ch === '<';
+  const landings = new Set<number>();
   const down = (x: number, y: number) => map.inBounds(x, y) && map.char(x, y) === ch;
   const walk = (x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).walk;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
-    if (!down(x, y) || cells.has(y * W + x)) continue;
+    if (!down(x, y) || cells.has(y * W + x) || landings.has(y * W + x)) continue;
     // entered from a walkable neighbour that is not itself part of the flight, the one whose flight ends against
     // something nobody walks (the wall with the door, the islet's edge)
     const run = (ex: number, ey: number) => { let n = 1; while (down(x - ex * n, y - ey * n)) n++; return n; };
@@ -46,7 +47,9 @@ export function descentRuns(map: GameMap): { cells: Map<number, DescentCell>; ru
     while (down(x + sx * (b + 1), y + sy * (b + 1))) b++;
     for (let k = -a; k <= b; k++) for (let i = 0; i < n; i++) {
       const cx = x + sx * k + dx * i, cy = y + sy * k + dy * i;
-      if (down(cx, cy) && !edge) cells.set(cy * W + cx, { dx, dy, i, n, base, up });
+      if (!down(cx, cy)) continue;
+      if (edge) landings.add(cy * W + cx);
+      else cells.set(cy * W + cx, { dx, dy, i, n, base, up });
     }
     runs.push({ x0: x - sx * a, y0: y - sy * a, dx, dy, width: a + b + 1, length: n, base, up, edge });
   }
