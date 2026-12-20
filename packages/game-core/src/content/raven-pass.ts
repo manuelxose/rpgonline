@@ -219,6 +219,6 @@ export const RAVEN_PASS_MAP: MapDef = {
     backdrop: { below: 'assets/outdoor/raven-below.webp', sky: 'assets/outdoor/raven-sky.webp' },
     grading: { exposure: 1.0 },
     heightFog: { color: '#cfc4ab', height: 0, density: 0.1, falloff: 2.2 },
-    post: { bloom: 0.35, saturation: 1.1, contrast: 1.1, vignette: 0.32, lift: [0.02, 0.015, 0.03], gain: [1.03, 1.0, 0.95], dof: 0.75, shafts: 0.6 },
+    post: { bloom: 0.24, saturation: 1.04, contrast: 1.06, vignette: 0.32, lift: [0.02, 0.015, 0.03], gain: [1.03, 1.0, 0.95], dof: 0.38, shafts: 0.6 },
   },
 };

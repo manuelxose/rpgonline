@@ -497,7 +497,7 @@ export class BoardRenderer {
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
-    this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality);
+    this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality, this.renderer);
     this.scene.add(this.surroundings.group);
     this.terrain.group.traverse((o) => {
       const mesh = o as THREE.Mesh;

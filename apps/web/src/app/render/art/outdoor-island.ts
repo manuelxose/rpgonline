@@ -11,6 +11,7 @@ import { coniferGeometry, type TerrainShape } from './terrain';
 import { fbm } from './textures';
 import { onTowerRock } from './sky-tower';
 import { waterEnds } from './outflows';
+import { gltfLoader } from './set-pieces';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -46,23 +47,24 @@ function sinkIntoHaze(mat: THREE.MeshStandardMaterial, haze: THREE.Color, top: n
       '#include <project_vertex>\n  islandY = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).y;');
     shader.fragmentShader = 'varying float islandY; uniform vec3 islandHaze; uniform float islandTop, islandDepth;\n' +
       shader.fragmentShader.replace('#include <opaque_fragment>', `
-        float sunk = smoothstep(islandTop, islandTop - islandDepth, islandY);
+        float depth = (islandTop - islandY) / islandDepth;
+        float sunk = smoothstep(0., 1., depth);
         outgoingLight = mix(outgoingLight, islandHaze, sunk * .85);
-        diffuseColor.a *= 1. - smoothstep(islandTop - islandDepth * .55, islandTop - islandDepth * 1.15, islandY);
+        diffuseColor.a *= 1. - smoothstep(.42, 1., depth);
         #include <opaque_fragment>`);
   };
 }
 
-export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentDef, quality: Quality) {
+export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentDef, quality: Quality, renderer: THREE.WebGLRenderer) {
   const W = map.width, H = map.height, group = new THREE.Group();
   group.name = 'island';
   let seed = 977;
   const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   // the rock sinks into the valley's shadowed depth, not into the bright sky haze (that reads as paper)
-  const haze = new THREE.Color(env.fog.color).lerp(new THREE.Color(0x2c3527), 0.6);
+  const haze = new THREE.Color(0x536e76).lerp(new THREE.Color(env.fog.color), 0.12);
   const variants = [cragGeometry(3), cragGeometry(11), cragGeometry(23)];
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
-  sinkIntoHaze(mat, haze, 0, 20);
+  sinkIntoHaze(mat, haze, 0, 9);
   const placed: THREE.Matrix4[][] = variants.map(() => []);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const put = (x: number, top: number, z: number, sx: number, depth: number, sz: number, yaw: number) => {
@@ -85,14 +87,15 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   const underLand = (px: number, pz: number, r: number) => [0, 1, 2, 3, 4, 5, 6, 7, 8].every((i) => !gap(Math.floor(px + (i < 8 ? Math.cos(i * 0.785) * r : 0)), Math.floor(pz + (i < 8 ? Math.sin(i * 0.785) * r : 0))));
   const cx = W / 2, cz = H / 2;
   for (const [x, y, dx, dy, inner] of edges) {
-    if (water(x, y) || isVoid(x, y)) continue; // the river falls through a notch here; open air hangs from nothing
+    if (water(x, y) || isVoid(x, y)) continue; // leave a clear notch for the falling water
     const top = shape.heightAt(x, y) - 0.04, ex = x + 0.5 + dx * 0.5, ez = y + 0.5 + dy * 0.5, yaw = rand() * 6.28;
     // a way off the board (the tower bridge) keeps its mouth clear: no lip or ring there, the keel stays; rand() still runs
     // on the tower's rock (its causeway) nothing at all: the tower's own rock and turf close those edges (sky-tower.ts)
     const rocky = towerRock.has(y * W + x), keel = rocky ? () => {} : put;
     const lip = rocky || (map.isExit(x, y) && !map.inBounds(x + dx, y + dy)) ? () => {} : put;
     const tight = !!inner && gap(x + dx, y + dy), out = [0.05 + rand() * 0.2, 0.05 + rand() * 0.2], size = [0.75 + rand() * 0.4, 6 + rand() * 5, 0.75 + rand() * 0.4];
-    if (tight) lip(ex - dx * 0.5, top - 0.12, ez - dy * 0.5, size[0]! * 0.62, size[1]!, size[2]! * 0.62, yaw); // a narrow gap: tucked under the lip
+    // Keep a full cell of coverage along the wall, flattening only across the gap.
+    if (tight) lip(ex - dx * .14, top - .12, ez - dy * .14, .95, size[1]!, .46, Math.atan2(dx, dy));
     else lip(ex + dx * out[0]!, top - 0.12, ez + dy * out[1]!, size[0]!, size[1]!, size[2]!, yaw);
     // facing the air between islets only the lip: the wider ring below would bridge the gap
     if (!inner && rand() < 0.6) lip(ex + dx * (0.4 + rand() * 0.6), top - 1 - rand() * 1.8, ez + dy * (0.4 + rand() * 0.6), 1 + rand() * 0.8, 7 + rand() * 5, 1 + rand() * 0.8, rand() * 6.28);
@@ -127,13 +130,47 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   const tx = W + 14, tz = -9;
   put(tx, -1.6, tz, 3.2, 12, 3, 0.4);
   const disposables: { dispose(): void }[] = [...variants, mat];
-  variants.forEach((g, i) => {
+  const cliffs = variants.map((g, i) => {
     const list = placed[i]!, inst = new THREE.InstancedMesh(g, mat, list.length);
     list.forEach((mm, k) => inst.setMatrixAt(k, mm));
     inst.receiveShadow = true;
     inst.raycast = () => {};
     group.add(inst);
+    disposables.push(inst);
+    return inst;
   });
+  // Keep the procedural silhouette while the dungeon's textured cliff kit loads.
+  let disposed = false;
+  const high = quality === 'high' || quality === 'ultra';
+  void gltfLoader(renderer).loadAsync('/assets/models/environment/underground_contour.glb').then(({ scene }) => {
+    scene.updateMatrixWorld(true);
+    const resources = new Set<{ dispose(): void }>();
+    scene.traverse(o => {
+      if (!(o instanceof THREE.Mesh)) return;
+      resources.add(o.geometry);
+      resources.add(o.material);
+      for (const value of Object.values(o.material)) if (value instanceof THREE.Texture) resources.add(value);
+    });
+    if (disposed) { resources.forEach(r => r.dispose()); return; }
+    disposables.push(...resources);
+    cliffs.forEach((batch, i) => {
+      const rock = scene.getObjectByName('cliff' + i + (high && i !== 2 ? '' : '_low'));
+      if (!(rock instanceof THREE.Mesh)) return;
+      sinkIntoHaze(rock.material, haze, 0, 9);
+      batch.geometry = rock.geometry;
+      batch.material = rock.material;
+      // The kit is five cells deep. Include the node transform to unpack quantised positions.
+      const fit = new THREE.Matrix4().makeScale(.93, .2, .93).multiply(rock.matrixWorld);
+      const tint = new THREE.Color();
+      placed[i]!.forEach((pose, k) => {
+        batch.setMatrixAt(k, m.multiplyMatrices(pose, fit));
+        const ledge = pose.elements[13]! > -1;
+        batch.setColorAt(k, tint.setHex(ledge ? 0xd5dbb2 : 0xb9c7ce).multiplyScalar(1.65 + .45 * Math.sin(k)));
+      });
+      batch.instanceMatrix.needsUpdate = true;
+      batch.computeBoundingSphere();
+    });
+  }).catch(error => console.warn('Outdoor cliff kit unavailable', error));
   if (pines.length) {
     const pg = coniferGeometry(5, 1), pm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
     sinkIntoHaze(pm, haze, 0, 16);
@@ -154,5 +191,5 @@ export function buildIsland(map: GameMap, shape: TerrainShape, env: EnvironmentD
   tw.setMatrixAt(0, new THREE.Matrix4().makeTranslation(tx, 0.4, tz));
   group.add(tw);
   disposables.push(tower, tm);
-  return { group, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  return { group, dispose() { disposed = true; disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 }
