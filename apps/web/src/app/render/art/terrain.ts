@@ -11,7 +11,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
-import { buildWaterfalls, riverSource } from './waterfall';
+import { buildWaterfalls, fallPaths, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { buildBridges } from './bridges';
@@ -248,8 +248,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
   const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
   const descent = descentRuns(map).cells;
-  const pieces = PIECES[map.def.id] ?? [], covered = new Set<number>();
-  for (const [, x0, y0, , size = 4] of pieces) for (let y = y0; y < y0 + size; y++) for (let x = x0; x < x0 + size; x++) covered.add(y * W + x);
+  const { pieces, covered } = fittingPieces(map);
   const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -363,11 +362,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     const s = map.groundY(x, y) - 0.05;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
-      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) {
-        const c = waterTint(map, isWater, vx, vz, rivers.has(y * W + x));
-        if (covered.has(y * W + x)) c[3] = c[3]! * 0.5; // clearer over a piece's bed, which shows through
-        wb.push(vx, s, vz); wc.push(...c); wf.push(...flow(vx, vz));
-      }
+      // one tint for the whole river, piece under it or not: a clearer sheet over the pieces showed each one's edges
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(y * W + x))); wf.push(...flow(vx, vz)); }
     }
   }
   let water: THREE.Mesh | null = null;
@@ -449,7 +445,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   }
 
   // ---- vegetation and rocks on their cells
-  const veg = vegetation(map, shape, quality, covered);
+  const veg = vegetation(map, shape, quality, pieces, covered);
   group.add(veg.group);
 
   const falls = buildWaterfalls(map, quality);
@@ -705,15 +701,27 @@ const PIECES: Record<string, Piece[]> = {
     ['bosque-grande-5', 1, 24], ['caminos-bosque-6', 5, 24], ['carromatos-3', 9, 24],
     // the river: bed and banks are pieces under the drawn water, which flows over them in one sheet; the stepping stones stay
     // cells of their own (rows 17 and 27: a roll to cross, a fall into the river), so these pieces have none painted
-    ['rio-recto-2', 16, 8, 1, 4, 4, -0.12], ['rio-recto-1', 16, 12, 1, 4, 4, -0.12], ['rio-recto-4', 16, 16, 1, 4, 4, -0.12],
-    ['rio-recto-2', 16, 20, 3, 4, 4, -0.12], ['rio-recto-1', 16, 24, 1, 4, 4, -0.12], ['rio-recto-4', 16, 26, 3, 4, 4, -0.14], // the last over the board's edge rows
-    // the Raven Falls: 9 levels from the upper basin into the pool, a piece 6 cells wide stretched to the cliff's height
-    ['cascadas-1', 15, 2, 0, 6, 8.7, -0.12],
+    // five in a row from under the bridge to the board's edge; the pool of the Raven Falls and its outlet keep the drawn bed
+    ['rio-recto-2', 16, 10, 1, 4, 4, -0.12], ['rio-recto-1', 16, 14, 1, 4, 4, -0.12], ['rio-recto-4', 16, 18, 1, 4, 4, -0.12],
+    ['rio-recto-2', 16, 22, 3, 4, 4, -0.12], ['rio-recto-1', 16, 26, 3, 4, 4, -0.12],
   ],
 };
+/** The pieces a map can lay and the cells under them. Whoever places them (this list today, the world editor tomorrow), none
+ *  goes where water falls (fallPaths: the sheet and the ledge behind it are the map's) nor over a piece already laid. */
+function fittingPieces(map: GameMap) {
+  const taken = fallPaths(map), covered = new Set<number>();
+  const pieces = (PIECES[map.def.id] ?? []).filter(([file, x0, y0, , size = 4]) => {
+    const cells: number[] = [];
+    for (let y = y0; y < y0 + size; y++) for (let x = x0; x < x0 + size; x++) cells.push(y * map.width + x);
+    if (cells.some((c) => taken.has(c))) { console.warn('[pieces]', file, x0, y0, 'not laid: over a waterfall or another piece'); return false; }
+    cells.forEach((c) => { taken.add(c); covered.add(c); });
+    return true;
+  });
+  return { pieces, covered };
+}
 const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conifer_b', broadleaf: 'broadleaf_a', broadleaf_b: 'broadleaf_b', broadleaf_c: 'broadleaf_c', bush: 'bush_a', bush_b: 'bush_b', stone: 'stone_1', stone_b: 'stone_2', stone_c: 'stone_3' };
 
-function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, covered: Set<number>) {
+function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces: Piece[], covered: Set<number>) {
   const W = map.width, group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -800,7 +808,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, covered
     }).catch((e) => console.error('[forest]', file, e));
   }
   // terrain pieces: 4 x 4-cell slabs of ground (art/scripts/piece-square.py) laid over the drawn ground; cells only place figures
-  for (const [file, x0, y0, turns = 0, size = 4, height = size, lift = 0.08] of PIECES[map.def.id] ?? []) {
+  for (const [file, x0, y0, turns = 0, size = 4, height = size, lift = 0.08] of pieces) {
     loader.loadAsync(`/assets/models/environment/forest/pieces/${file}.glb`).then((gltf) => {
       if (gone) return;
       const level = map.levelAt(x0 + size / 2, y0 + size / 2);
