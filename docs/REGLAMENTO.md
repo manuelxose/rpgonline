@@ -70,6 +70,18 @@ Las heroicas actuales se conservan (*Inquebrantable*, *Lluvia de flechas*, *Cata
 
 Desaparece la *fase de entorno* actual: quemaduras y venenos se resuelven en el turno de quien los sufre (§8).
 
+## 3 bis. Orden de turnos (iniciativa)
+
+Sustituye a «todos los héroes y después todos los monstruos».
+
+- **Iniciativa:** cada héroe tira 1d4 + Instinto; cada grupo de monstruos tira una vez para todas sus figuras, 1d4 + (Movimiento − 2); los heraldos, como los héroes. La tirada se hace una vez y vale para toda la misión.
+- **Orden:** de mayor a menor; en los empates van primero los héroes. Las figuras de un mismo grupo de monstruos van seguidas (§15).
+- **Turno compartido:** los héroes que quedan seguidos en el orden comparten el turno y actúan en el orden que quieran.
+- **Primera ronda:** la primera ronda de cada tablero es de los héroes; desde la segunda manda la iniciativa.
+- **Monstruos que despiertan o llegan** a mitad de ronda actúan al final de esa ronda y entran por su iniciativa en la siguiente.
+- **Paso del Hueco:** reloj, Presagios, refuerzos y ataques anunciados se resuelven cuando ha jugado el último héroe de la ronda, y el cierre de ronda cuando han jugado todos.
+- **Terminar ronda** hace pasar a todos los héroes que no han jugado.
+
 ## 4. Turno del héroe
 
 1. **Inicio.**

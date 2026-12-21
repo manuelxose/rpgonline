@@ -6,7 +6,7 @@ import {
 import {
   ABILITIES, CRYPT_MAP, HERO_IDS, ITEMS, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
-  defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
+  defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
@@ -149,13 +149,31 @@ export class GameComponent {
     if (s.activeHeroId && mine.includes(s.activeHeroId)) return this.effective(s.units[s.activeHeroId]!, s);
     const p = this.picked();
     if (p && s.units[p] && mine.includes(p)) return this.effective(s.units[p]!, s);
-    const next = mine.map((h) => s.units[h]!).find((u) => u && !u.activated && !u.downed);
+    const ready = mine.map((h) => s.units[h]!).filter((u) => u && !u.activated && !u.downed);
+    const next = ready.find((u) => this.inTurn().includes(u.id)) ?? ready[0]; // whoever's turn it is comes up first
     return next ? this.effective(next, s) : null;
   });
 
+  /** Heroes whose turn it is by initiative (§5): allies in a row in the order share it. */
+  readonly inTurn = computed(() => { const s = this.view(); return s?.order ? turnBlock(s) : [...HERO_IDS]; });
+  /** The turn bar: everyone in this round's order, shown once a monster is in it. */
+  readonly turnBar = computed(() => {
+    const s = this.view();
+    if (!s?.order) return [];
+    // while turns play back the table still shows the board as it was: the bar follows whoever is acting
+    const acting = this.busy() ? this.presenterRef()?.acting() ?? null : null, at = acting ? s.order.indexOf(acting) : -1;
+    const now = at >= 0 ? [acting] : this.phase() === 'heroes' ? this.inTurn() : [s.order[s.turn ?? 0]];
+    const bar = s.order.map((id, i) => ({ id, i, unit: s.units[id]! })).filter((e) => e.unit && !e.unit.dead).map((e) => {
+      const foe = e.unit.side === 'enemy', done = e.i < at || (foe ? e.i < (s.turn ?? 0) : e.unit.activated);
+      return { ...e, foe, done, now: !done && now.includes(e.id), init: s.init?.[foe ? e.unit.defId : e.id] ?? 0 };
+    });
+    return bar.some((e) => e.foe) ? bar : [];
+  });
+  barClick(e: { id: string; foe: boolean; unit: Unit }) { if (e.foe) this.toggleFoe(e.unit.defId); else this.selectHero(e.id); }
+
   readonly selectedCanAct = computed(() => {
     const u = this.selected(), s = this.view();
-    if (!u || !s || !this.canAct() || u.activated || u.downed) return false;
+    if (!u || !s || !this.canAct() || u.activated || u.downed || !this.inTurn().includes(u.id)) return false;
     if (s.activeHeroId && s.activeHeroId !== u.id) {
       if (this.inventoryOpen()) return false;
       const cur = s.units[s.activeHeroId]!;
