@@ -73,7 +73,7 @@ export class Character {
     this.height = height;
     this.paced = [...this.materials].some(m=>m.map);
     this.muzzle = this.root.getObjectByName('Orrery') ??
-      this.root.getObjectByName(kind==='sylra' || kind==='grave_archer'?'WeaponL':'WeaponR')!;
+      this.root.getObjectByName(kind==='sylra' || kind==='grave_archer' || kind==='goblin_archer'?'WeaponL':'WeaponR')!;
   }
 
   update(dt: number, state: State, shot?: {dur: number; t: number} | null) {

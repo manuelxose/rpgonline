@@ -43,6 +43,17 @@ const PROPS: Record<string, Prop[]> = {
   ],
 };
 
+/** A static rendered figure of a mission (forest/<name>.glb): someone wounded on the ground, the escorted beside their hero.
+ *  shortcut: its geometry and texture are not disposed with the board (two small models), track them if more figures come. */
+export function staticFigure(name: string): THREE.Group {
+  const g = new THREE.Group();
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/models/environment/forest/${name}.glb`).then((gltf) => {
+    gltf.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.raycast = () => {}; } });
+    g.add(gltf.scene);
+  }).catch((e) => console.error('[figure]', name, e));
+  return g;
+}
+
 export function buildIsletProps(map: GameMap, shape: TerrainShape, env: EnvironmentDef) {
   const group = new THREE.Group();
   group.name = 'islet-props';

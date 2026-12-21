@@ -27,7 +27,7 @@ export const RELLEGAR: MapDef = {
   mission: {
     destroy: 'barghest',
     relief: {
-      wounded: [{ x: 13, y: 22 }, { x: 15, y: 22 }, { x: 13, y: 24 }, { x: 15, y: 24 }],
+      wounded: [{ x: 13, y: 22 }, { x: 15, y: 22 }, { x: 12, y: 23 }, { x: 14, y: 24 }],
       tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
     },
   },

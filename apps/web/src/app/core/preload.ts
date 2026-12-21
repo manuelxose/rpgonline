@@ -7,7 +7,7 @@ const FILES = [
   ...list('assets/campaign/*.webp', 'endpaper page-left page-right page-edge page-edge-v cover-front cover-back spine'),
   ...list('assets/textures/floors/*.webp', 'limestone-color limestone-normal limestone-roughness'),
   ...list('assets/textures/walls/*.webp', 'limestone-color limestone-normal'),
-  ...list('assets/models/characters/*.glb', 'kael sylra eldric maelis hollow_guard grave_archer ashen_cultist crypt_brute varkhul'),
+  ...list('assets/models/characters/*.glb', 'kael sylra eldric maelis hollow_guard grave_archer ashen_cultist crypt_brute varkhul goblin_archer barghest'),
 ];
 const FONTS = ['600 20px Cinzel', '400 16px "Alegreya Sans"'];
 
