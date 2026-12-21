@@ -726,9 +726,10 @@ function readable(book: CampaignBook, p: BookProgress): boolean {
 const PHASES: BookPhase[] = ['prologue', 'map', 'event', 'travel', 'mission', 'epilogue', 'camp', 'night', 'shop', 'end'];
 
 /** Reads a saved book of any version. Null when it is not a save of this book, or it cannot be read any more. */
-export function restoreBook(book: CampaignBook, raw: unknown): BookProgress | null {
+export function restoreBook(written: CampaignBook, raw: unknown): BookProgress | null {
   const old = raw as Partial<BookProgress> | null;
-  if (!old || typeof old !== 'object' || old.bookId !== book.id || !old.results) return null;
+  if (!old || typeof old !== 'object' || old.bookId !== written.id || !old.results) return null;
+  const book = old.v === 2 && old.party ? castBook(written, Object.keys(old.party)) : written;
   if (old.v === 2) {
     if (!readable(book, old as BookProgress)) return null;
     const p = old as BookProgress;

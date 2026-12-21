@@ -97,6 +97,24 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     await Promise.all(rooms.map((r) => r.leave()));
   });
 
+  it('plays the heroes that were claimed, refuses a third of one archetype and fills the party to four', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    for (const heroId of ['torvald', 'jarek', 'kael']) rooms[0].send('lobby', { action: 'claim', heroId });
+    expect(await boxes[0].next<unknown>('notice')).toBeTruthy(); // Kael would be the third warrior
+    rooms[1].send('lobby', { action: 'claim', heroId: 'vesna' });
+    rooms[1].send('lobby', { action: 'ready', ready: true });
+    await new Promise((r) => setTimeout(r, 150));
+    rooms[0].send('lobby', { action: 'start', seed: 7 });
+    const [a, b] = await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')));
+    const party = Object.values(a.snapshot.units).filter((u) => u.side === 'hero').map((u) => u.id);
+    expect(party).toHaveLength(4);
+    expect(party).toEqual(expect.arrayContaining(['torvald', 'jarek', 'vesna']));
+    expect(party).not.toContain('kael');
+    expect(a.snapshot.owners['torvald']).not.toBe(a.snapshot.owners['vesna']);
+    expect(b.snapshot.units).toEqual(a.snapshot.units);
+    await Promise.all(rooms.map((r) => r.leave()));
+  });
+
   it('ignores duplicate command ids', async () => {
     const { rooms, boxes } = await lobbyWith(1);
     await startGame(rooms, boxes);

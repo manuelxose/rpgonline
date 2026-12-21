@@ -5,7 +5,7 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
 import {
-  ABILITIES, CRYPT_MAP, HERO_IDS, ITEMS, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
+  ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
@@ -24,7 +24,7 @@ import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
 import { MISSION_INTROS, MissionIntroComponent } from './mission-intro';
 
-type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string } | { kind: 'none' } | {kind:'token'; id:string};
+type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: string } | { kind: 'none' } | {kind:'token'; id:string};
 const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
 const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
 
@@ -119,12 +119,13 @@ export class GameComponent {
   private boardQuality = this.settings.s.quality;
   private graphics = graphicsKey(this.settings.s);
   private boardColorblind = this.settings.s.colorblind;
+  private boardVfx = this.settings.s.vfx;
   /** True while the board has keyboard focus and the cursor was moved: drives the spoken cell description. */
   readonly kbCursor = signal(false);
 
   /** The dungeon being shown: follows the snapshot, so campaigns switch maps. */
   get map() { return getMap(this.view()?.mapId ?? this.session.latest()?.mapId ?? CRYPT_MAP.id); }
-  readonly heroIds = HERO_IDS;
+  readonly heroIds = computed(() => { const s = this.view(); return s ? rosterOf(s) : []; });
   readonly plan = computed(() => { const s=this.view(); return s ? exploredPlan(s) : null; });
   locate(event: MouseEvent) {
     const svg = event.currentTarget as SVGSVGElement;
@@ -147,6 +148,8 @@ export class GameComponent {
     const mine = this.mine();
     const browse = this.browsing();
     if (browse && mine.includes(browse) && s.units[browse]) return this.effective(s.units[browse]!,s);
+    const marcher = this.marcher();
+    if (marcher && this.picked() === marcher.id) return marcher;
     if (s.activeHeroId && mine.includes(s.activeHeroId)) return this.effective(s.units[s.activeHeroId]!, s);
     const p = this.picked();
     if (p && s.units[p] && mine.includes(p)) return this.effective(s.units[p]!, s);
@@ -155,8 +158,10 @@ export class GameComponent {
     return next ? this.effective(next, s) : null;
   });
 
+  /** My hero with steps given by the active one's feat (hold_the_line): it may walk out of turn. */
+  readonly marcher = computed(() => { const s = this.view(); return this.mine().map((h) => s!.units[h]!).find((u) => u.march && u.march.by === s!.activeHeroId) ?? null; });
   /** Heroes whose turn it is by initiative (§5): allies in a row in the order share it. */
-  readonly inTurn = computed(() => { const s = this.view(); return s?.order ? turnBlock(s) : [...HERO_IDS]; });
+  readonly inTurn = computed(() => { const s = this.view(); return s?.order ? turnBlock(s) : s ? rosterOf(s) : []; });
   /** The turn bar: everyone in this round's order, shown once a monster is in it. */
   readonly turnBar = computed(() => {
     const s = this.view();
@@ -197,8 +202,10 @@ export class GameComponent {
 
   readonly reach = computed(() => {
     const u = this.selected(), s = this.view();
-    if (!u || !s || !this.selectedCanAct()) return null;
-    const budget = moveBudgetOf(u, s);
+    if (!u || !s) return null;
+    const marching = u === this.marcher();
+    if (marching ? !this.canAct() : !this.selectedCanAct() || u.hidden) return null;
+    const budget = marching ? u.march!.points : moveBudgetOf(u, s);
     if (budget <= 0) return null;
     const hero = s.units[u.id]!;
     return computeReach(s, this.map, hero, budget);
@@ -239,7 +246,7 @@ export class GameComponent {
     const s = this.view();
     const out: Record<string, string> = {};
     if (!s) return out;
-    for (const h of HERO_IDS) {
+    for (const h of rosterOf(s)) {
       const pid = s.owners[h];
       out[h] = this.session.mode() === 'local' ? '' : l?.players.find((p) => p.id === pid)?.nickname ?? '—';
     }
@@ -256,7 +263,7 @@ export class GameComponent {
 
   readonly currentArea = computed(() => {
     const u = this.selected();
-    const a = u ? this.map.areaAt(u.x, u.y) : null;
+    const at = u?.hidden ?? u, a = at ? this.map.areaAt(at.x, at.y) : null;
     return a ? tc(`area:${this.map.def.id}/${a}`) : tc('map:' + this.map.def.id);
   });
 
@@ -288,7 +295,7 @@ export class GameComponent {
   readonly pendingOthers = computed(() => {
     const s = this.view();
     if (!s) return 0;
-    return HERO_IDS.filter((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && s.owners[h] !== this.session.you(); }).length;
+    return rosterOf(s).filter((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && s.owners[h] !== this.session.you(); }).length;
   });
 
   readonly boss = computed(() => { const e = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss); return e ? UNIT_DEFS[e.defId]! : null; });
@@ -296,7 +303,7 @@ export class GameComponent {
   readonly stats = computed(() => {
     const s = this.view();
     if (!s) return [];
-    return HERO_IDS.map((h) => ({ id: h, name: tc('unit:' + h), st: s.stats[h] ?? { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 } }));
+    return rosterOf(s).map((h) => ({ id: h, name: tc('unit:' + h), st: s.stats[h] ?? { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 } }));
   });
 
   constructor() {
@@ -308,7 +315,7 @@ export class GameComponent {
       untracked(() => {
         this.board?.setGridVisible(st.showGrid);
         this.board?.setCutaway(st.cutawayWalls);
-        if (this.board && (st.quality !== this.boardQuality || st.colorblind !== this.boardColorblind || this.graphics !== graphicsKey(st))) this.rebuildBoard();
+        if (this.board && (st.quality !== this.boardQuality || st.colorblind !== this.boardColorblind || st.vfx !== this.boardVfx || this.graphics !== graphicsKey(st))) this.rebuildBoard();
       });
     });
     // overlays follow selection, mode, hover and state
@@ -329,10 +336,11 @@ export class GameComponent {
     this.boardQuality = st.quality;
     this.graphics = graphicsKey(st);
     this.boardColorblind = st.colorblind;
+    this.boardVfx = st.vfx;
     const cur = this.session.latest();
     this.board = new BoardRenderer(this.boardHost().nativeElement, {
       graphics: st,
-      quality: st.quality, reducedMotion: st.reducedMotion, cameraShake: st.cameraShake, showGrid: st.showGrid, cutaway: st.cutawayWalls, colorblind: st.colorblind,
+      quality: st.quality, reducedMotion: st.reducedMotion, vfx: st.vfx, onFootfall: (id) => this.presenterRef()?.footfall(id), cameraShake: st.cameraShake, showGrid: st.showGrid, cutaway: st.cutawayWalls, colorblind: st.colorblind,
       onHover: (c) => this.hover.set(c),
       onClick: (c, b) => this.onCellClick(c, b),
       canDragUnits: () => this.dev && this.debugOpen() && this.session.debugAllowed(),
@@ -404,9 +412,9 @@ export class GameComponent {
       for (const x of Object.values(s.units)) if (!x.dead && ok({ unitId: x.id })) out.push({ unitId: x.id });
       return out;
     }
-    const reach=abilityRange(u,a);
-    for (let y = Math.max(0, u.y - reach); y <= Math.min(this.map.height - 1, u.y + reach); y++)
-      for (let x = Math.max(0, u.x - reach); x <= Math.min(this.map.width - 1, u.x + reach); x++)
+    const reach=abilityRange(u,a), o=u.hidden ?? u;
+    for (let y = Math.max(0, o.y - reach); y <= Math.min(this.map.height - 1, o.y + reach); y++)
+      for (let x = Math.max(0, o.x - reach); x <= Math.min(this.map.width - 1, o.x + reach); x++)
         if (ok({ cell: { x, y } })) out.push({ cell: { x, y } });
     return out;
   }
@@ -446,13 +454,13 @@ export class GameComponent {
       if (m.kind === 'ability' && h && a.radius !== undefined && a.targeting === 'area' && targets.some((tg) => tg.cell?.x === h.x && tg.cell?.y === h.y)) {
         for (const c of areaCells(this.map, h, a.radius)) cells.push({ cell: c, kind: 'target' });
       }
-    } else if (u && m.kind === 'move' && this.selectedCanAct()) {
+    } else if (u && m.kind === 'move' && (this.selectedCanAct() || this.reach())) {
       for (const c of this.reachCells()) cells.push({ cell: c, kind: 'reach' });
       const h = this.hover(), r = this.reach();
       if (h && r && r.has(h.y * this.map.width + h.x) && !(h.x === u.x && h.y === u.y)) path = pathFromReach(this.map, r, h);
       // basic attack targets in reach of the default attack
       const basic = ABILITIES[unitDef(u).basic];
-      if (basic) for (const tg of this.validTargets(basic, u, s)) if (tg.unitId) hl.set(tg.unitId, pal.attack);
+      if (basic && this.selectedCanAct()) for (const tg of this.validTargets(basic, u, s)) if (tg.unitId) hl.set(tg.unitId, pal.attack);
     }
     b.setOverlay(cells);
     b.setPath(path);
@@ -543,7 +551,7 @@ export class GameComponent {
     this.stopDrag();
     this.clearTarget();
     if (this.inventoryOpen()) this.browsing.set(id);
-    if (!this.view()?.activeHeroId) this.picked.set(id);
+    if (!this.view()?.activeHeroId || this.marcher()?.id === id || this.selected() === this.marcher()) this.picked.set(id);
   }
   private clearTarget() {
     this.mode.set({kind:'move'});
@@ -692,8 +700,18 @@ export class GameComponent {
       const a = ABILITIES[m.abilityId]!;
       const tg = this.validTargets(a, u, s).find((x) => (x.unitId && unitHere && x.unitId === unitHere.id) || (x.cell && x.cell.x === c.x && x.cell.y === c.y));
       if (!tg) { this.audio.play('error'); this.session.toast(t('invalidTargetFor', { name: tc('ability:' + a.id) })); return; }
-      this.send({ type: 'ability', heroId: u.id, abilityId: a.id, target: tg });
+      if (a.special === 'two_targets') {
+        // first click marks one name, the second the other; the same enemy twice leaves the second to the nearest
+        if (!m.first && this.validTargets(a, u, s).length > 1) { this.mode.set({ ...m, first: tg.unitId }); this.audio.play('click'); this.session.toast(t('pickSecond')); return; }
+        const first = m.first ?? tg.unitId!;
+        this.send({ type: 'ability', heroId: u.id, abilityId: a.id, target: { unitId: first, ...(tg.unitId !== first ? { second: tg.unitId } : {}) } });
+      } else this.send({ type: 'ability', heroId: u.id, abilityId: a.id, target: tg });
       this.mode.set({ kind: 'move' });
+      return;
+    }
+    if (u === this.marcher()) {
+      if (this.reachCells().some((x) => x.x === c.x && x.y === c.y)) this.send({ type: 'move', heroId: u.id, to: c });
+      else this.audio.play('error');
       return;
     }
     if (!this.selectedCanAct()) {
@@ -782,7 +800,7 @@ export class GameComponent {
     const s = this.view();
     if (!s || !this.canAct()) return;
     this.browsing.set(null);
-    const pending = HERO_IDS.filter((h) => s.units[h] && !s.units[h]!.activated && !s.units[h]!.downed);
+    const pending = rosterOf(s).filter((h) => !s.units[h]!.activated && !s.units[h]!.downed);
     if (!confirmed && pending.length) { this.panel.set('confirmRound'); return; }
     this.panel.set('none');
     this.send({ type: 'endRound' });
@@ -796,7 +814,7 @@ export class GameComponent {
   }
   readonly attributes = ATTRIBUTES;
   attrName(attr: (typeof ATTRIBUTES)[number]['id']) { return tm({ key: `attr_${attr}` }); }
-  capacity(id: string, part: '' | 'Desc' = '') { return t(`capacity${part}_${id}` as I18nKey); }
+  capacity(id: string, part: '' | 'Desc' = '', hero = '') { return t(`capacity${part}_${id}` as I18nKey, { n: hero && tc('unit:' + hero) }); }
 
   cancel() {
     if (this.pull) {this.endPull();this.suppressRollClick=true;return;}
@@ -831,7 +849,7 @@ export class GameComponent {
   focusSelected(id?: string) {
     const s = this.view();
     const u = id ? s?.units[id] : this.selected();
-    if (u) void this.board?.focusOn(u);
+    if (u) void this.board?.focusOn(u.hidden ?? u);
   }
 
   onKey(e: KeyboardEvent) {
@@ -921,7 +939,7 @@ export class GameComponent {
   }
   playAgain() {
     // the same dungeon again, at the same epic level
-    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(undefined, this.view()?.mapId, this.view()?.epic); }
+    if (this.session.mode() === 'local') { this.rebuildForNewGame(); const s = this.view(); this.session.startLocal(undefined, s?.mapId, s?.epic, s ? rosterOf(s) : undefined); }
     else this.session.lobbyAction({ action: 'restart' });
   }
   private rebuildForNewGame() {

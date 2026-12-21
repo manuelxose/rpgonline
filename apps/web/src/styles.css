@@ -499,3 +499,9 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 /* the whole menu fits without scrolling */
 @media (max-height:720px){.menu-col {gap:8px; padding-block:10px;} .menu-list {gap:2px;} .menu-list .menu-btn{padding-top:3px;padding-bottom:3px;} .brand .tag {margin-top:6px;} }
 @media (min-width:2200px) and (min-height:1500px){.menu-col {zoom:1.33;} }
+.company { width: min(1500px, 95vw); height: 92vh; display: grid; grid-template-rows: auto 1fr; gap: 12px; }
+.company header { display: flex; align-items: baseline; gap: 18px; }
+.company header p { flex: 1; margin: 0; color: var(--text-dim); }
+.company aoth-roster { min-height: 0; overflow: auto; }
+.assigns { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
+.hero-pick { min-width: 0; }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { CarriedGear } from './loadout';
+import { heroic } from './hero-figure';
 import type { MiniatureKind, OneShotAnim } from './contracts';
 
 const loaded = new Map<MiniatureKind, Promise<GLTF>>();
@@ -24,15 +24,6 @@ export function loadCharacter(kind: MiniatureKind, required: string[]) {
   return asset;
 }
 
-/** Tripo textures are painted for a studio: metal reads black in a dim dungeon. Keep the painting, lift it to the concept art. */
-function heroic(m: THREE.MeshStandardMaterial) {
-  m.metalness *= .35;
-  m.color.setScalar(1.2);
-  m.emissiveMap = m.map;  // the turnarounds are painted bright (title painting): a little self-light keeps them so in the crypt
-  m.emissive.setScalar(.35);
-  m.roughness = Math.min(1, m.roughness);
-}
-
 type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
 
 /** Shared geometry, separate skeletons and materials for each animated combatant. */
@@ -40,7 +31,6 @@ export class Character {
   readonly root: THREE.Object3D;
   readonly muzzle: THREE.Object3D;
   readonly height: number;
-  readonly gear: CarriedGear;
   private mixer: THREE.AnimationMixer;
   private state?: State;
   private current?: THREE.AnimationAction;
@@ -54,7 +44,6 @@ export class Character {
 
   constructor(asset: GLTF, kind: MiniatureKind, paint: (material: THREE.MeshStandardMaterial) => void) {
     this.root = clone(asset.scene);
-    this.gear = new CarriedGear(this.root,kind);
     this.mixer = new THREE.AnimationMixer(this.root);
     for (const clip of asset.animations) this.actions.set(clip.name,this.mixer.clipAction(clip));
     let height = 0;
@@ -64,7 +53,7 @@ export class Character {
       obj.castShadow = obj.receiveShadow = true;
       const material = obj.material = obj.material.clone() as THREE.MeshStandardMaterial;
       this.materials.add(material);
-      if (!material.map) paint(material); // textured figures (Tripo Kael) carry their own surface
+      if (!material.map) paint(material); // textured figures (Tripo) carry their own surface
       else heroic(material);
       height = Math.max(height, obj.geometry.boundingBox!.max.y);
       // The material groups share the position buffer. Use a fixed envelope for motion.
@@ -73,7 +62,7 @@ export class Character {
     this.height = height;
     this.paced = [...this.materials].some(m=>m.map);
     this.muzzle = this.root.getObjectByName('Orrery') ??
-      this.root.getObjectByName(kind==='sylra' || kind==='grave_archer' || kind==='goblin_archer'?'WeaponL':'WeaponR')!;
+      this.root.getObjectByName(kind==='grave_archer' || kind==='goblin_archer'?'WeaponL':'WeaponR')!;
   }
 
   update(dt: number, state: State, shot?: {dur: number; t: number} | null) {
@@ -112,7 +101,6 @@ export class Character {
   }
 
   dispose() {
-    this.gear.dispose();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
     this.skeletons.forEach(s=>s.dispose());

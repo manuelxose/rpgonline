@@ -79,7 +79,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
               <span class="series">Campaña independiente</span>
               @for (volume of desk.campaign.books; track volume.id) {
                 @if (volume === vigil) { <span class="series">Ciclo de Saradyn</span> }
-                <button class="word" [attr.data-testid]="'volume-' + volume.id" [attr.aria-pressed]="book === volume"
+                <button class="word" [attr.data-testid]="'volume-' + volume.id" [attr.aria-pressed]="book.id === volume.id"
                   (click)="select(volume)"><img [src]="cover(volume, true)" alt="" />{{ volume.title }}</button>
               }
             </nav>
@@ -90,7 +90,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
             <div><button type="button" class="word" data-testid="book-new-yes" (click)="restart()">Borrarla y empezar</button><button type="button" class="word" (click)="asking.set(false)">Conservarla</button></div>
           } @else {
             <div>
-              @if (book === vigil && desk.campaign.prog()?.phase === 'end') {
+              @if (book.id === vigil.id && desk.campaign.prog()?.phase === 'end') {
                 <button class="word main" data-testid="next-volume" (click)="continueSaga()">Continuar con Herederos de Sangre</button>
               }
               <button type="button" class="word main" (click)="desk.open()">Abrir el libro</button>
@@ -146,7 +146,7 @@ export class BookComponent implements OnDestroy {
     const done = Object.keys(p.results), act = Math.max(0, ...done.map((id) => placeOf(this.book, id).act ?? 0));
     if (p.phase === 'end') return 'Esta historia ya está contada.';
     if (!done.length) return 'Apenas habéis pasado las primeras páginas.';
-    return `${this.book === this.vigil ? 'Preludio' : ACTS[act]}. ${done.length === 1 ? 'Una misión resuelta' : `${done.length} misiones resueltas`}.`;
+    return `${this.book.id === this.vigil.id ? 'Preludio' : ACTS[act]}. ${done.length === 1 ? 'Una misión resuelta' : `${done.length} misiones resueltas`}.`;
   });
 
   constructor() {

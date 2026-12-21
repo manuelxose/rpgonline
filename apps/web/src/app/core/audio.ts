@@ -5,7 +5,7 @@ import type { Ambience, TerrainKind } from '@aoth/game-core';
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
-  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell';
+  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell';
 
 type Mood = 'title' | 'explore' | 'boss' | 'none';
 
@@ -154,6 +154,7 @@ export class AudioService {
   private cue(name: Sfx) {
     if (!this.ctx) return;
     switch (name) {
+      case 'bell': for (const [f, d] of [[392, 2.2], [588, 1.6], [987, 1]] as const) this.tone(f, d, { type: 'sine', vol: 0.09 }); break;
       case 'click': this.tone(660, 0.06, { type: 'triangle', vol: 0.12 }); this.burst(0.03, { freq: 3000, vol: 0.05 }); break;
       case 'hover': this.tone(880, 0.03, { type: 'sine', vol: 0.03 }); break;
       case 'parchment':

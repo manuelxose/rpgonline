@@ -37,6 +37,9 @@ import { IconComponent } from './icon';
       <label class="row check"><input type="checkbox" data-testid="colorblind" [checked]="s.value().colorblind" (change)="s.patch({ colorblind: $any($event.target).checked })" /> <span>{{ t('colorblind') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().reducedMotion" (change)="s.patch({ reducedMotion: $any($event.target).checked })" /> <span>{{ t('reducedMotion') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().cameraShake" (change)="s.patch({ cameraShake: $any($event.target).checked })" /> <span>{{ t('cameraShake') }}</span></label>
+      <label class="row">{{t('vfx')}} · {{pct(s.value().vfx)}}
+        <input type="range" min="0" max="1" step="0.1" data-testid="opt-vfx" [value]="s.value().vfx" (change)="s.patch({vfx:+$any($event.target).value})"/>
+      </label>
       <label class="row check"><input type="checkbox" [checked]="s.value().showGrid" (change)="s.patch({ showGrid: $any($event.target).checked })" /> <span>{{ t('showGrid') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().cutawayWalls" (change)="s.patch({ cutawayWalls: $any($event.target).checked })" /> <span>{{ t('cutawayWalls') }}</span></label>
     </section>

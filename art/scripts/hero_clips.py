@@ -301,7 +301,7 @@ def action(arm, name):
         for i in range(3): curve(f'pose.bones["{bone}"].location', i, d[:, i])
     moved('Pelvis', [(b[1] - OFF['Pelvis']) * arm.get('leg', 1) for b in baked])
     if 'Nock' in arm.pose.bones:
-        moved('Nock', [b[2] if b[2] is not None else V(0, 0, 0) for b in baked])
+        moved('Nock', [b[2] - V(0, 0, -.12) * f['draw'] if b[2] is not None else V(0, 0, 0) for b, f in zip(baked, c['frames'])])  # from its rest behind the grip
         for i in range(3): curve('pose.bones["Arrow"].scale', i, [1 if b[2] is not None else .001 for b in baked])
     c['miss'] = {k: round(max(b[3][k] for b in baked), 3) for k in ('R', 'L', 'fR', 'fL')}
     return a, slot

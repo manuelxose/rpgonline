@@ -399,3 +399,9 @@ export function validParty(ids: readonly unknown[]): ids is HeroId[] {
   return ids.length > 0 && ids.length <= 4 && new Set(ids).size === ids.length && ids.every(isHeroId)
     && ids.every((id) => ids.filter((x) => HEROES[x as string]!.archetype === HEROES[id as string]!.archetype).length <= 2);
 }
+/** A party completed to four with the default heroes first, then anyone who fits, in roster order. */
+export function fillParty(ids: readonly HeroId[]): HeroId[] {
+  const party = [...ids];
+  for (const h of ROSTER) if (party.length < 4 && validParty([...party, h])) party.push(h);
+  return ROSTER.filter((h) => party.includes(h));
+}

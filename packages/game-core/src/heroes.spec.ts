@@ -2,7 +2,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   ABILITIES, ASHES_BOOK, HERO_IDS, ITEMS, ROSTER, UNIT_DEFS, abilitiesOf, applyCommand, autoplay, classesOf, createGame, registerMap,
-  startBook, startingLoadout, unregisterMap, validParty, castBook,
+  startBook, startingLoadout, unregisterMap, validParty, castBook, fillParty,
   type GameCommand, type GameEvent, type GameState, type HeroId, type MapDef,
 } from './index';
 import { VIGIL_BOOK } from './content/blood-books';
@@ -72,6 +72,9 @@ describe('roster', () => {
     expect(validParty(['kael', 'torvald', 'liss'])).toBe(true);
     expect(validParty(['kael', 'torvald', 'ingrith'])).toBe(false);
     expect(validParty(['kael', 'kael'])).toBe(false);
+    expect(fillParty(['torvald', 'jarek'])).toEqual(expect.arrayContaining(['torvald', 'jarek', 'sylra', 'eldric']));
+    expect(validParty(fillParty(['torvald', 'jarek']))).toBe(true);
+    expect(fillParty([])).toEqual(HERO_IDS);
     expect(validParty(['nadie'])).toBe(false);
     expect(validParty([])).toBe(false);
   });

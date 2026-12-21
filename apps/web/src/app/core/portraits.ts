@@ -1,10 +1,10 @@
 import { Injectable, signal } from '@angular/core';
 import { BoardRenderer } from '../render/board';
+import { LOOKS } from '../render/art/archetypes';
 import type { MiniatureKind } from '../render/art/contracts';
 
-const party = {
-  kael: 'art/hero-0.webp', sylra: 'art/hero-1.webp',
-  eldric: 'art/hero-2.webp', maelis: 'art/hero-3.webp',
+const party: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(LOOKS).map(([id, l]) => [id, l.portrait])),
   goblin_archer: 'art/unit-goblin_archer.webp', barghest: 'art/unit-barghest.webp',
 };
 

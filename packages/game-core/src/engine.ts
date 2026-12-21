@@ -3,7 +3,7 @@ import type {
   Phase, StatusEffect, StatusId, Target, Unit, FissureAttribute,
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
-import { HEROES, HERO_IDS, UNIT_DEFS, type Capacity, type HeroId } from './content/units';
+import { HEROES, HERO_IDS, ROSTER, UNIT_DEFS, type Capacity, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
 import { ELEVATION_RULES, GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachKey } from './pathfinding';
@@ -545,6 +545,8 @@ export function partyOf(s: GameState): Record<string, HeroProgress> {
 // ====================================================================== helpers
 
 export const name = (u: Unit) => unitDef(u).name;
+/** The heroes on the table, in roster order. */
+export const rosterOf = (s: GameState): HeroId[] => ROSTER.filter((h) => s.units[h]);
 export const heroes = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'hero');
 export const enemies = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'enemy');
 export const living = (u: Unit) => !u.dead && !u.downed && !u.hidden;

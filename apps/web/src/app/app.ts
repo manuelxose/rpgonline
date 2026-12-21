@@ -57,6 +57,10 @@ export class AppComponent {
   }
 
   constructor() {
+    if (AOTH_DEV && location.pathname === '/dev/animation-lab') {
+      this.screen.set('studio');
+      void import('./ui/lab').then(m=>this.studio.set(m.AnimationLab));
+    }
     if (AOTH_DEV && location.pathname === '/dev/art-studio') {
       this.screen.set('studio');
       void import('./ui/studio').then(m=>this.studio.set(m.ArtStudio));
