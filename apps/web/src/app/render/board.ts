@@ -1286,17 +1286,23 @@ export class BoardRenderer {
   private wantedFloor(): Floor {
     if (this.floorView !== 'auto') return this.floorView;
     const u = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
+    if (u?.z && this.map.def.id.startsWith('raven_tower_')) return 1;
     return u && this.map.underground(u.x, u.y, u.z) ? -1 : 0;
   }
   /** -1 cuts the rock over the lower floor away and tilts the camera to look in; 0 picked by hand hides the decks to show what lies
    *  under them; 1 picked by hand dims the ground so the decks stand out. */
   private showFloor(f: Floor, force = false) {
+    // Entering an arcade changes the overhead cover even when the hero stays on floor 0.
+    if (this.terrain?.deck) {
+      const autoCut = this.floorView === 'auto' && this.map.def.id.startsWith('raven_tower_');
+      const hero = autoCut && this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
+      this.terrain.deck.visible = this.floorView !== 0 && !(hero && !hero.z && this.map.hasDeck(hero.x, hero.y));
+    }
     if (f === this.viewLevel && !force) return;
     const was = this.viewLevel;
     this.viewLevel = f;
     if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
     this.terrain?.cutRoof(f < 0);
-    if (this.terrain?.deck) this.terrain.deck.visible = !(f === 0 && this.floorView === 0);
     this.terrain?.fadeFalls(f < 0 ? 0.15 : 1); // the curtains hang over the lower floor too
     this.tintTerrain();
     if (f !== was) this.opts.onFloor?.(f);
@@ -1359,7 +1365,7 @@ export class BoardRenderer {
   /** A figure the floor on view leaves out: on the rock cut away over the lower floor, on a hidden deck, or under a deck on view. */
   private levelHidden(u: Unit): boolean {
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
-    if (this.floorView === 0) return this.map.floorOf(u.x, u.y, u.z) === 1;
+    if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
     if (this.floorView === 1) return !u.z && this.map.surfaceOn(u.x, u.y, 1) !== null;
     return false;
   }
@@ -1764,9 +1770,18 @@ export class BoardRenderer {
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const roots = [...this.units.values()].filter((v) => !v.unit.dead && v.mini.root.visible).map((v) => v.mini.root);
-    let node: THREE.Object3D | null = this.raycaster.intersectObjects(roots, true)[0]?.object ?? null;
-    while (node && !node.userData['unitId']) node = node.parent;
-    return node?.userData['unitId'] as string | undefined;
+    for (const hit of this.raycaster.intersectObjects(roots, true)) {
+      let node: THREE.Object3D | null = hit.object;
+      while (node && !node.userData['unitId']) node = node.visible ? node.parent : null;
+      const id = node?.userData['unitId'] as string | undefined;
+      if (!id) continue;
+      const u = this.units.get(id)?.unit;
+      // Bows, cloaks and selection rings can span an entire neighbouring gallery tile.
+      if (u?.z && this.map.def.id.startsWith('raven_tower_') &&
+          Math.hypot(hit.point.x - u.x - .5, hit.point.z - u.y - .5) > .55) continue;
+      return id;
+    }
+    return undefined;
   }
 
   pick(e: PointerEvent): Cell | null {

@@ -4,8 +4,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { GameMap } from '@aoth/game-core';
 import type { Prop } from './contracts';
 
-type Model = 'warden' | 'winch' | 'bell' | 'throne' | 'portal';
-type Placement = { model: Model; width: number; yaw: number; dz?: number };
+type Model = 'warden' | 'winch' | 'bell' | 'throne' | 'portal' | 'curtain' | 'vault' | 'flight' | 'maingate' | 'spire';
+type Placement = { model: Model; width: number; yaw: number; dz?: number; height?: number; depth?: number };
 
 /** A contiguous 3×2 cluster carries one large piece. Its six cells all block movement. */
 export function towerPiece(map: GameMap, x: number, y: number): Placement | null {
@@ -31,6 +31,11 @@ async function loadModel(model: Model) {
     for (const mat of [o.material].flat() as THREE.MeshStandardMaterial[]) {
       mat.roughness = .86;
       mat.metalness = .05;
+      if (model === 'curtain' || model === 'maingate' || model === 'vault') {
+        mat.color.multiplyScalar(1.55);
+        mat.emissiveMap = mat.map;
+        mat.emissive.setHex(0xf0cdac).multiplyScalar(.23);
+      }
     }
   });
   const bounds = new THREE.Box3().setFromObject(scene, true);
@@ -39,7 +44,9 @@ async function loadModel(model: Model) {
   const pivot = new THREE.Group();
   pivot.name = 'raven-' + model;
   pivot.add(scene);
-  pivot.scale.setScalar(1 / (bounds.max.x - bounds.min.x));
+  const size = bounds.getSize(new THREE.Vector3());
+  pivot.scale.setScalar(1 / size.x);
+  pivot.userData.size = size.toArray();
   return pivot;
 }
 
@@ -54,7 +61,7 @@ function disposeModel(root: THREE.Group) {
   });
 }
 
-export function mountTowerPiece(parent: THREE.Group, fallback: THREE.Object3D, piece: Placement) {
+export function mountTowerPiece(parent: THREE.Group, fallback: THREE.Object3D | null, piece: Placement) {
   const { model } = piece;
   const entry = library.get(model) ?? { users: 0, ready: loadModel(model) };
   library.set(model, entry);
@@ -65,10 +72,13 @@ export function mountTowerPiece(parent: THREE.Group, fallback: THREE.Object3D, p
     const pivot = template.clone();
     pivot.traverse(o => { o.raycast = () => {}; });
     pivot.scale.multiplyScalar(piece.width);
+    const [, height, depth] = template.userData.size;
+    if (piece.height) pivot.scale.y = piece.height / height;
+    if (piece.depth) pivot.scale.z = piece.depth / depth;
     pivot.rotation.y = piece.yaw;
     pivot.position.set(0, -.025, piece.dz ?? 0);
     parent.add(pivot);
-    fallback.visible = false;
+    if (fallback) fallback.visible = false;
   }).catch(error => console.warn('Raven Tower', model, error));
   return () => {
     if (gone) return;

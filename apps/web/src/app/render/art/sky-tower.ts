@@ -6,6 +6,7 @@ import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { descentRuns, type DescentRun } from './descent';
 import { cached, woodTextures } from './textures';
+import { mountTowerPiece } from './tower-pieces';
 
 /** From the tower's centre (the GLB's origin) to its door, along the gate's axis (art/scripts/raven_tower.py: the lowest ring's face). */
 const GATE = 10.2;
@@ -98,16 +99,24 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
       pivot.rotation.y = yaw;
       pivot.add(lod);
       pivot.updateMatrixWorld(true);
+      const local = pivot.matrixWorld.clone().invert();
       lod.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
-        if (cut !== undefined) {
+        // Keep the forecourt, but recess the original portal behind the new west facade.
+        if (cut !== undefined || runs.length) {
           // Decode meshopt's node transform before cutting. Keep the lower rings and their
           // battlements, without the upper spire blocking the camera or casting shadows.
           const geometry = mesh.geometry, pos = geometry.getAttribute('position'), index = geometry.index;
           const point = new THREE.Vector3(), below = new Uint8Array(pos.count);
-          for (let i = 0; i < pos.count; i++)
-            below[i] = Number(point.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).y <= cut);
+          for (let i = 0; i < pos.count; i++) {
+            point.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+            if (cut !== undefined) below[i] = Number(point.y <= cut);
+            else {
+              point.applyMatrix4(local);
+              below[i] = Number(!(point.x < -9.93 && point.x > -12.35 && Math.abs(point.z) < 3.94 && point.y > .025 && point.y < 7.8));
+            }
+          }
           const keep: number[] = [];
           for (let i = 0; i < (index?.count ?? pos.count); i += 3) {
             const a = index?.getX(i) ?? i, b = index?.getX(i + 1) ?? i + 1, c = index?.getX(i + 2) ?? i + 2;
@@ -134,6 +143,13 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
     const span = ropeSpan(map, r);
     if (span) group.add(bridgehead(span.edge, d, across, 3, disposables), bridge(span, disposables));
     place(towerCentre(r), SCALE, -Math.atan2(r.dy, r.dx));
+    const entrance = new THREE.Group();
+    entrance.position.copy(gateCell(r)).addScaledVector(d, .99);
+    entrance.position.y = r.base - .16;
+    group.add(entrance);
+    disposables.push({ dispose: mountTowerPiece(entrance, null, {
+      model: 'maingate', width: 11.6, height: 11.3, depth: 3.05, yaw: Math.atan2(-r.dx, -r.dy),
+    }) });
   }
   // Heights of the terraces in raven_tower.py. Nest the current floor inside the next wider ring.
   const terraces: Record<string, [number, number]> = {

@@ -2,7 +2,8 @@ import type { EnvironmentDef, MapDef } from '../map';
 import { RAVEN_PASS_MAP } from './raven-pass';
 
 // Keep the same valley below the parapets as the approach, turning the view as the party climbs.
-function floor(rows: string[], level: (x: number, y: number) => number, rotation: number, sunlight: number) {
+function floor(rows: string[], level: (x: number, y: number) => number, rotation: number, sunlight: number,
+  gallery: (x: number, y: number) => number | null) {
   const pass = RAVEN_PASS_MAP.environment!;
   const environment: EnvironmentDef = {
     ...pass, sun: { ...pass.sun, intensity: sunlight },
@@ -12,6 +13,7 @@ function floor(rows: string[], level: (x: number, y: number) => number, rotation
   };
   return {
     rows, environment,
+    deck: rows.map((row, y) => Array.from(row, (_, x) => gallery(x, y) ?? '.').join('')),
     ground: rows.map(row => 's'.repeat(row.length)),
     elevation: rows.map((row, y) => Array.from(row, (_, x) => level(x, y)).join('')),
   };
@@ -25,7 +27,7 @@ export const RAVEN_TOWER_1_MAP: MapDef = {
     '         ...         ',
     '      .#......#      ',
     '     #.#..O.....     ',
-    '    .#.#.........    ',
+    '    .#.s.........    ',
     '   F.s.#..P.T.TTT.   ',
     '  ...#.s......TTT..  ',
     '  ...#.s.........C.  ',
@@ -37,12 +39,19 @@ export const RAVEN_TOWER_1_MAP: MapDef = {
     '  ...#.s.........C.  ',
     '  ...#.s......TTT..  ',
     '   F.s.#..P.T.TTT.   ',
-    '    .#.#.........    ',
+    '    .#.s.........    ',
     '     #.#..O.....     ',
     '      .#......#      ',
     '         ...         ',
     '                     ',
-  ], (x, y) => x <= 5 ? 1 : x <= 7 ? 3 : x >= 16 && y >= 9 && y <= 11 ? 7 : 5, 0, 1.25),
+  ], (x, y) => x <= 5 ? 1 : x === 7 && (y === 4 || y === 16) ? 5 : x <= 7 ? 3 : x >= 16 && y >= 9 && y <= 11 ? 7 : 5, 0, 1.25, (x, y) => {
+    // Horseshoe gallery above the vestibule. Both wings return to the armoury.
+    const d = Math.abs(y - 10);
+    if (d >= 5 && d <= 6 && x >= d - 2 && x <= 6) return 7;
+    if (d === 4 && x >= 2 && x <= 6) return 7;
+    if (d === 3 && x >= 2 && x <= 4) return 7;
+    return d <= 2 && (x === 1 || x === 2) ? 7 : null;
+  }),
   areas: [
     { id: 'entry', name: 'El Vestíbulo', rect: { x0: 0, y0: 0, x1: 7, y1: 20 } },
     { id: 'north', name: 'La Galería Norte', rect: { x0: 8, y0: 0, x1: 20, y1: 7 } },
@@ -51,10 +60,10 @@ export const RAVEN_TOWER_1_MAP: MapDef = {
     { id: 'stair', name: 'La Escalera del Este', rect: { x0: 15, y0: 8, x1: 20, y1: 12 } },
   ],
   startArea: 'entry', keyArea: 'north', bossArea: 'stair',
-  heroSpawns: [{ x: 2, y: 9 }, { x: 3, y: 9 }, { x: 2, y: 11 }, { x: 3, y: 11 }],
+  heroSpawns: [{ x: 3, y: 9 }, { x: 4, y: 9 }, { x: 3, y: 11 }, { x: 4, y: 11 }],
   enemies: [
     { defId: 'hollow_guard', x: 4, y: 6 },
-    { defId: 'grave_archer', x: 12, y: 4 },
+    { defId: 'grave_archer', x: 4, y: 5, z: 1 },
     { defId: 'ash_hound', x: 9, y: 15 },
     { defId: 'hollow_guard', x: 12, y: 10 },
   ],
@@ -82,10 +91,10 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
     ' ...#..###..##...  ',
     ' sss#..#<<..s..... ',
     ' ...#.C#<<..s..... ',
-    ' ...#..#<<..s..... ',
+    ' ......#<<..s..... ',
     ' ...#..###..##.... ',
     ' sss#T....F.##ss#  ',
-    ' ...##########...  ',
+    ' ...##.###.###...  ',
     '  ..........#TF..  ',
     '   ...P.....#.C.   ',
     '    ........#..    ',
@@ -98,7 +107,13 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
     if (x <= 4) return y >= 11 ? 1 : y >= 7 ? 3 : 5;
     if (y <= 4 || (x >= 14 && y === 5)) return 5;
     return x >= 5 && x <= 11 && y <= 12 ? 9 : 7;
-  }, 110, 3.1),
+  }, 110, 3.1, (x, y) => {
+    // Balcony over the starting terrace and a return along the open wind stair.
+    if (y === 13 && x >= 4 && x <= 11) return 9;
+    if (y === 14 && x >= 5 && x <= 11) return 9;
+    if (x >= 2 && x <= 4 && y >= 8 && y <= 12) return 9;
+    return null;
+  }),
   areas: [
     { id: 'ledge', name: 'El Balcón Sur', rect: { x0: 0, y0: 13, x1: 12, y1: 18 } },
     { id: 'wind', name: 'La Escalera del Viento', rect: { x0: 0, y0: 5, x1: 4, y1: 12 } },
@@ -107,10 +122,10 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
     { id: 'spire', name: 'La Aguja', rect: { x0: 5, y0: 5, x1: 12, y1: 12 } },
   ],
   startArea: 'ledge', keyArea: 'wind', bossArea: 'spire',
-  heroSpawns: [{ x: 9, y: 14 }, { x: 10, y: 14 }, { x: 9, y: 15 }, { x: 10, y: 15 }],
+  heroSpawns: [{ x: 9, y: 15 }, { x: 10, y: 15 }, { x: 9, y: 16 }, { x: 10, y: 16 }],
   enemies: [
     { defId: 'hollow_guard', x: 2, y: 9 },
-    { defId: 'grave_archer', x: 6, y: 2 },
+    { defId: 'grave_archer', x: 3, y: 9, z: 1 },
     { defId: 'ashen_cultist', x: 15, y: 7 },
   ],
   reinforcementSpawns: [{ x: 11, y: 6 }, { x: 11, y: 10 }],
@@ -134,14 +149,20 @@ export const RAVEN_TOWER_3_MAP: MapDef = {
     ' ######sss###### ',
     ' #######G####### ',
     ' ..F.........F.. ',
-    ' ..O.TP...PT.O.. ',
+    ' .sO.TP...PT.Os. ',
     '  .............  ',
     '  #sF##sss##Fs#  ',
     '   .....R.....   ',
     '    ..P...P..    ',
     '      .....      ',
     '                 ',
-  ], (_, y) => y >= 12 ? 0 : y >= 7 ? 2 : y >= 4 ? 4 : 6, 210, 2.45),
+  ], (x, y) => y === 10 && (x === 2 || x === 14) ? 4 : y >= 12 ? 0 : y >= 7 ? 2 : y >= 4 ? 4 : 6, 210, 2.45, (x, y) => {
+    // Choir loft over the approach, reached from either seal.
+    const d = Math.abs(x - 8);
+    if (y === 11 && d <= 6) return 6;
+    if (y === 12 && d >= 2 && d <= 6) return 6;
+    return y === 13 && d >= 2 && d <= 5 ? 6 : null;
+  }),
   areas: [
     { id: 'landing', name: 'El Último Rellano', rect: { x0: 0, y0: 12, x1: 16, y1: 16 } },
     // Opening the gate reveals its neighbours. Keep its top stair in the atrium so Morvane
@@ -153,7 +174,7 @@ export const RAVEN_TOWER_3_MAP: MapDef = {
   heroSpawns: [{ x: 7, y: 14 }, { x: 9, y: 14 }, { x: 7, y: 15 }, { x: 9, y: 15 }],
   enemies: [
     { defId: 'hollow_guard', x: 4, y: 11 },
-    { defId: 'grave_archer', x: 12, y: 10 },
+    { defId: 'grave_archer', x: 12, y: 11, z: 1 },
     { defId: 'morvane', x: 8, y: 3 },
     { defId: 'hollow_guard', x: 6, y: 3 },
     { defId: 'hollow_guard', x: 10, y: 3 },

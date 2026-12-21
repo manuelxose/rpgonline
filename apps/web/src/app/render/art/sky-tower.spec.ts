@@ -8,6 +8,25 @@ import { fortPart, lowerFort } from './raven-fort';
 
 describe('sky tower', () => {
   it.each([
+    ['raven_tower_1', 7, 4, 6, 4],
+    ['raven_tower_2', 6, 12, 6, 13],
+    ['raven_tower_3', 2, 10, 2, 11],
+  ] as const)('joins a playable upper floor to the stair landing on %s', (id, x, y, u, v) => {
+    const map = new GameMap(MAPS[id]!);
+    const shape = terrainShape(map);
+    expect(map.hasDeck(u, v)).toBe(true);
+    expect(map.canClimb(x, y, u, v, 0, 1)).toBe(true);
+    expect(map.canClimb(u, v, x, y, 1, 0)).toBe(true);
+    expect(map.def.enemies.some(e => e.z === 1 && map.hasDeck(e.x, e.y))).toBe(true);
+    let overlap = 0;
+    for (let j = 0; j < map.height; j++) for (let i = 0; i < map.width; i++) {
+      if (!map.hasDeck(i, j) || !map.terrainAt(i, j).walk) continue;
+      expect(shape.standY(i, j, 1) - shape.standY(i, j)).toBeGreaterThanOrEqual(1.5);
+      overlap++;
+    }
+    expect(overlap).toBeGreaterThan(15);
+  });
+  it.each([
     ['raven_tower_1', 15, 5, 'winch'],
     ['raven_tower_1', 15, 14, 'winch'],
     ['raven_tower_2', 9, 2, 'bell'],

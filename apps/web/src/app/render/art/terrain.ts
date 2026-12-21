@@ -16,7 +16,7 @@ import { buildWaterfalls, fallPaths, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { buildBridges } from './bridges';
-import { ashlarMaterial, onTowerRock, PLANK_WIDTH, ropeSpan } from './sky-tower';
+import { ashlarMaterial, onTowerRock, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
 import { towerDrum } from './tower-drum';
 import { flagstones, stoneAt, tileGeometry } from './stone';
 import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
@@ -129,6 +129,8 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
         : [...(map.terrainAt(nx, ny).walk ? [map.levelAt(nx, ny)] : []), ...(map.hasDeck(nx, ny) ? [map.surfaceLevel(nx, ny, 1)] : [])];
       for (const hi of cands) {
         if (hi <= own || (best && hi <= best.hi)) continue;
+        // A gallery passing overhead is not a landing for the stair below.
+        if (map.hasDeck(nx, ny) && hi === map.surfaceLevel(nx, ny, 1) && !map.canClimb(x, y, nx, ny, 0, 1)) continue;
         const ox = x - dx, oy = y - dy;
         const opp = map.inBounds(ox, oy) && map.terrainAt(ox, oy).walk ? map.levelAt(ox, oy) : own;
         best = { dx, dy, lo: Math.min(own, opp), hi };
@@ -314,7 +316,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       }
     } else if (p && !roofed && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
-      const st = tower ? ashCol : lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
+      const st = tower ? new THREE.Color(0x706557) : lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
       for (let k = 0; k < 4; k++) {
         const t0 = k / 4, t1 = (k + 1) / 4;
         const yTop = (p.lo + (p.hi - p.lo) * (k + 1) / 4) * LEVEL_HEIGHT, yLow = (p.lo + (p.hi - p.lo) * k / 4) * LEVEL_HEIGHT;
@@ -468,6 +470,27 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!map.hasDeck(x, y) || map.hasRoof(x, y)) continue; // a cave's roof is rock, not planks
     const top = shape.standY(x, y, 1);
+    if (tower) {
+      const slab = stoneBox(.998, .32, .998);
+      const uv = slab.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + x / 4, uv.getY(i) - y / 4);
+      deckGeos.push(slab.translate(x + .5, top - .16, y + .5));
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx, ny = y + dy;
+        if (map.hasDeck(nx, ny) || (map.inBounds(nx, ny) && map.terrainAt(nx, ny).walk && map.canClimb(x, y, nx, ny, 1, 0))) continue;
+        const edge = (length: number, height: number, depth: number, rise: number, offset = 0) => {
+          const g = stoneBox(dx ? depth : length, height, dy ? depth : length);
+          postGeos.push(g.translate(x + .5 + dx * .46 + dy * offset, top + rise, y + .5 + dy * .46 + dx * offset));
+        };
+        edge(1, .22, .21, -.09);
+        edge(.96, .1, .29, -.25);
+        if ((x * 7 + y * 3 + dx + dy) % 5 !== 0) {
+          edge(.99, .09, .16, .43);
+          for (const t of [-.38, 0, .38]) edge(.095, .38, .11, .2, t);
+        } else edge(.23, .16, .2, .095, -.32);
+      }
+      continue;
+    }
     const span = shape.ropeDeck.get(y * W + x);
     if (span) {
       const slab = new THREE.BoxGeometry(span.alongX ? 1 : PLANK_WIDTH, .07, span.alongX ? PLANK_WIDTH : 1);
@@ -505,18 +528,18 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   let deck: THREE.Mesh | null = null;
   const woodMats: THREE.Material[] = [];
   if (deckGeos.length || pickGeos.length) {
-    const wt = woodTextures('warm');
-    const planks = new THREE.MeshStandardMaterial({ map: wt.map, normalMap: wt.normalMap, roughness: 0.85, color: 0xc8b49a });
-    const beams = new THREE.MeshStandardMaterial({ map: woodTextures('dark').map, roughness: 0.9, color: 0xa08c78 });
+    const planks = tower ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: woodTextures('warm').map, normalMap: woodTextures('warm').normalMap, roughness: 0.85, color: 0xc8b49a });
+    const beams = tower ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: woodTextures('dark').map, roughness: 0.9, color: 0xa08c78 });
     woodMats.push(planks, beams);
     const slab = new THREE.MeshBasicMaterial({ visible: false });
     woodMats.push(slab);
-    const deckGeo = mergeGeometries([...deckGeos, ...pickGeos], true)!;
+    const deckGeo = mergeGeometries([...deckGeos, ...pickGeos], !tower)!;
     deckGeo.groups.forEach((g, i) => (g.materialIndex = i < deckGeos.length ? 0 : 1));
-    deck = new THREE.Mesh(deckGeo, [planks, slab]);
+    deck = new THREE.Mesh(deckGeo, tower ? planks : [planks, slab]);
     deck.castShadow = deck.receiveShadow = true;
     deck.name = 'terrain-deck';
     group.add(deck);
+    if (drum) deck.add(drum.arcade);
     if (postGeos.length) {
       const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
       frame.castShadow = frame.receiveShadow = true;

@@ -152,7 +152,12 @@ export function buildDescents(map: GameMap) {
     frame.add(mesh, door);
     if (r.up && map.def.id.startsWith('raven_tower_')) {
       const dispose = mountTowerPiece(frame, mesh, { model: 'portal', width: w + .42, yaw: Math.PI, dz: .14 });
-      disposables.push({ dispose });
+      const stairs = new THREE.Group();
+      stairs.position.set(0, -ASCENT_RISE + .05, -n / 2);
+      frame.add(stairs);
+      disposables.push({ dispose }, { dispose: mountTowerPiece(stairs, null, {
+        model: 'flight', width: w + .16, depth: n + .1, height: ASCENT_RISE + .18, yaw: Math.PI,
+      }) });
     }
     // local z = 0 is the far edge of the run, +z points down the stairs: turn it onto (dx, dy)
     const cx = r.x0 + 0.5 + (-r.dy) * (w - 1) / 2 + r.dx * (n - 0.5), cz = r.y0 + 0.5 + r.dx * (w - 1) / 2 + r.dy * (n - 0.5);

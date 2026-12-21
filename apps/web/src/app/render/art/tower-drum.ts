@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { GameMap } from '@aoth/game-core';
-import type { TerrainShape } from './terrain';
+import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
+import { mountTowerPiece } from './tower-pieces';
+import type { terrainShape } from './terrain';
 import { ashlarMaterial, stoneBox } from './sky-tower';
 
 /** A continuous drum outside the square movement grid. Each sector meets its own landing.
  * Only the wall above the parapet drops away on the camera side. */
-export function towerDrum(map: GameMap, shape: TerrainShape) {
+export function towerDrum(map: GameMap, shape: ReturnType<typeof terrainShape>) {
   const cx = map.width / 2, cz = map.height / 2, radius = cx - .32;
   const guard = map.def.id === 'raven_tower_1', walk = map.def.id === 'raven_tower_2';
   const count = 64, arc = Math.PI * 2 / count;
@@ -17,8 +18,16 @@ export function towerDrum(map: GameMap, shape: TerrainShape) {
   const group = new THREE.Group();
   group.name = 'raven-tower-drum';
   group.position.set(cx, 0, cz);
-  const blocks: THREE.BufferGeometry[] = [];
-  const walls: { mesh: THREE.Mesh; angle: number }[] = [];
+  const walls: { mesh: THREE.Group; angle: number }[] = [];
+  const releases: (() => void)[] = [];
+  function place(parent: THREE.Group, model: Parameters<typeof mountTowerPiece>[2]['model'], x: number, y: number, z: number,
+    width: number, height: number, depth: number, yaw: number) {
+    const holder = new THREE.Group();
+    holder.position.set(x, y, z);
+    parent.add(holder);
+    releases.push(mountTowerPiece(holder, null, { model, width, height, depth, yaw }));
+    return holder;
+  }
   const shade = (geo: THREE.BufferGeometry, color: number) => {
     const c = new THREE.Color(color), attr = new THREE.BufferAttribute(new Float32Array(geo.getAttribute('position').count * 3), 3);
     for (let i = 0; i < attr.count; i++) attr.setXYZ(i, c.r, c.g, c.b);
@@ -71,70 +80,71 @@ export function towerDrum(map: GameMap, shape: TerrainShape) {
       block(parts, radius, foot - .78, .78, .24, .69, 0xf3e7d2);
       block(parts, radius, foot - .54, .88, .22, .78, 0xc5c093);
     }
-    // A tall gallery in the guardroom, broken piers on the roof and an open parapet on the wind stair.
-    if (!walk && (guard || i % 4 === 0)) {
-      const first = blocks.length;
-      block(blocks, radius, 0, radius * arc + .025, 1.94, .42, 0xe1d7bc);
-      block(blocks, radius, 1.94, radius * arc + .04, .18, .58, 0xf4e7ca);
-      if (i % 4 === 0) {
-        block(blocks, radius, 0, .61, 2.27, .7, 0xc0bca9);
-        block(blocks, radius, 2.26, .83, .16, .86, 0xf5ebca);
-      } else if (i % 2 === 0) {
-        block(blocks, radius - .22, .49, .24, 1.06, .05, 0x271f19);
-        block(blocks, radius - .25, .39, .51, .12, .17, 0xd6c6a9);
+    // The cut follows the camera. The lower courses and the parapet stay in silhouette.
+    if (i % 4 === 0) {
+      const bay = i / 4, pitch = arc * 4;
+      const at = (model: 'curtain' | 'vault' | 'spire' | 'maingate', w: number, h: number, d: number, base: number, angle: number, dist: number) => {
+        const mesh = place(group, model, Math.sin(angle) * dist, base, Math.cos(angle) * dist, w, h, d, angle + Math.PI);
+        walls.push({ mesh, angle });
+      };
+      const width = 2 * radius * Math.tan(pitch / 2);
+      const entry = guard && bay === 12;
+      if (guard || (walk && bay >= 4 && bay <= 7)) {
+        const height = entry ? 6.8 : 3.9 + (bay % 3) * .43;
+        at(entry ? 'maingate' : 'curtain', entry ? width * 1.65 : width + .24, height, entry ? 1.25 : .91,
+          foot - .18, a, radius + .14);
+      } else if (!walk && (bay >= 6 && bay <= 10 || bay === 2 || bay === 14)) {
+        at('vault', width + .14, 4.2 + (bay % 2) * .34, .68, foot + .12, a, radius);
       }
-      for (let k = first; k < blocks.length; k++) blocks[k]!.translate(0, foot + .25, 0);
-    }
-    if (i % 4 === 3 && blocks.length) {
-      walls.push({ mesh: batch(blocks), angle: a - 1.5 * arc });
+      if (guard || bay % 2 === 0 || (!walk && bay >= 5 && bay <= 10)) {
+        at('spire', guard ? 1.45 : 1.12, (guard ? 5.3 : walk ? 2.4 : 4.1) + (bay % 3) * .61,
+          1.1, foot - .28, a + pitch / 2, radius + .02);
+      }
     }
   }
-  if (walk) {
-    // At the foot of the inner keep the southern and western approaches are three
-    // and four metres below its landing. Build the reveals into that exposed masonry.
-    for (const west of [false, true]) {
-      const facade = (u: number, y: number, offset: number, w: number, h: number, d: number, color: number, tilt = 0) => {
-        const piece = stoneBox(w, h, d).rotateZ(tilt).translate(u - cx, y, 13 - cz + offset);
-        if (west) piece.rotateY(-Math.PI / 2).translate(-1, 0, 0);
-        parts.push(shade(piece, color));
-      };
-      const top = west ? 2.5 : 4.5;
-      const start = west ? 8 : 5;
-      for (let u = start; u <= (west ? 12 : 11); u += 2) {
-        const base = west && u < 11 ? 1.5 : .5;
-        facade(u, (top + base) / 2, .06, .35, top - base, .22, 0xe9ddc3);
-        facade(u, top - .19, .09, .54, .25, .31, 0xcac1ab);
-        facade(u, base + .17, .08, .51, .34, .32, 0x9ca57e);
-        if (west) continue;
-        const x = u + 1;
-        if (u % 4 === 1) {
-          facade(x, 2.53, .02, .38, 1.48, .06, 0x211c1e);
-          facade(x, 2.53, .06, .07, 1.48, .08, 0xb48c52);
-          facade(x, 1.7, .07, .79, .16, .3, 0xeee3d1);
-          for (const sign of [-1, 1]) {
-            facade(x + sign * .255, 2.53, .04, .14, 1.5, .15, 0xe4d6ba);
-            facade(x + sign * .15, 3.38, .05, .45, .16, .18, 0xefe1c9, -sign * .62);
-          }
-        } else {
-          // Faded red standards with a brass border and a split hem.
-          facade(x, 3.83, .12, 1.37, .08, .12, 0xf0b564);
-          facade(x, 2.86, .08, .98, 1.86, .1, 0xa62c2e);
-          for (const sign of [-1, 1]) {
-            facade(x + sign * .4, 2.86, .15, .043, 1.86, .03, 0xfbc56d);
-            facade(x + sign * .255, 1.79, .09, .45, .32, .09, 0x832227);
-            facade(x + sign * .15, 3.03, .15, .39, .13, .04, 0xffcd74, sign * .55);
-          }
-          facade(x, 2.82, .15, .1, .47, .04, 0xffcd74);
-        }
-      }
-    }
+
+  // Stone ribs below the playable galleries. The upper floor and its supports cut away together.
+  const arcade = new THREE.Group();
+  const arch = (x: number, z: number, base: number, top: number, width: number, yaw = 0) =>
+    place(arcade, 'vault', x, base, z, width, top - base - .17, .55, yaw);
+  if (guard) {
+    for (const z of [5.5, 15.5]) arch(5, z, .5, 3.5, 4.2);
+    for (const z of [8.25, 12.75]) arch(2.1, z, .5, 3.5, 4.6, Math.PI / 2);
+    place(group, 'vault', 5.5 - cx, .5, 0, 4.65, 4.75, .76, Math.PI / 2);
+    for (const z of [6.9, 14.1]) place(group, 'vault', 7.5 - cx, 1.5, z - cz, 3.8, 3.65, .71, Math.PI / 2);
+  } else if (walk) {
+    for (const x of [6, 10]) arch(x, 13.65, .5, 4.5, 4.12);
+    arch(3.84, 11, .5, 4.5, 5.4, -Math.PI / 2);
+    place(group, 'curtain', 8.5 - cx, .45, 13 - cz, 7.1, 4.14, .56, 0);
+    place(group, 'vault', 12.5 - cx, 3.5, 8.5 - cz, 5.06, 3.9, .74, Math.PI / 2);
+  } else {
+    for (const x of [4.5, 8.5, 12.5]) arch(x, 11.6, .96, 3, 4.1);
+    for (const x of [4, 13]) arch(x, 13, 0, 3, 3.4);
+    place(group, 'vault', 0, 1, 8.5 - cz, 5.25, 5.35, 1.06, 0);
+  }
+
+  // Adjacent stair cells form one flight, with rails only on the two outside edges.
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    const p = shape.profile(x, y);
+    if (!p || map.char(x, y) !== 's') continue;
+    const sx = Math.abs(p.dy), sy = Math.abs(p.dx);
+    const same = (i: number) => {
+      const u = x + sx * i, v = y + sy * i;
+      const q = shape.profile(u, v);
+      return map.inBounds(u, v) && q && q.dx === p.dx && q.dy === p.dy && q.lo === p.lo && q.hi === p.hi;
+    };
+    if (same(-1)) continue;
+    let width = 1;
+    while (same(width)) width++;
+    place(group, 'flight', x + .5 + sx * (width - 1) / 2 - cx, p.lo * LEVEL_HEIGHT + .03,
+      y + .5 + sy * (width - 1) / 2 - cz, width + .12, (p.hi - p.lo) * LEVEL_HEIGHT + .16, 1.13, Math.atan2(-p.dx, -p.dy));
   }
   batch(parts);
   return {
-    group,
+    group, arcade,
     cutaway(sx: number, sz: number) {
       for (const { mesh, angle } of walls) mesh.visible = sx * Math.sin(angle) + sz * Math.cos(angle) <= .08;
     },
-    dispose() { stone.dispose(); },
+    dispose() { releases.forEach(release => release()); stone.dispose(); },
   };
 }
