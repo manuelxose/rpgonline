@@ -106,7 +106,7 @@ const STONE_TOP = 0.06;
 const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
 
 /** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
-export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string } {
+export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string; banked(x: number, y: number): boolean } {
   const W = map.width, H = map.height;
   edge = Math.min(edge, map.minLevel * LEVEL_HEIGHT - 1.2); // the rim and the islets' cliffs drop below a floor dug under 0
   const profiles = new Map<number, Profile>();
@@ -170,6 +170,21 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     return (p.lo + (p.hi - p.lo) * k) * LEVEL_HEIGHT;
   };
   const caveFloor = (x: number, y: number, u = 0.5, v = 0.5) => { const p = profile(x, y); return p ? stairTread(p, x, y, u, v) : map.groundY(x, y); };
+  // How far a point lies under its cell's level. Water sinks its bed; between water and natural ground at the same level the
+  // drop is a slope across the two cells instead of a step along the grid, so the waterline curves and rounds its corners.
+  const sunkOf = (x: number, y: number) => SUNK[wet.has(y * W + x) ? 'deep' : map.terrainAt(x, y).kind] ?? 0;
+  const banked = (x: number, y: number) => {
+    if (!map.inBounds(x, y) || map.hasRoof(x, y) || descent.has(y * W + x) || profile(x, y)) return false;
+    const k = map.terrainAt(x, y).kind, g = groundName(x, y);
+    return k !== 'falls' && k !== 'void' && (g === 'bed' || (NATURAL.has(g) && map.terrainAt(x, y).walk));
+  };
+  const sunkAt = (x: number, y: number, u: number, v: number) => {
+    const own = sunkOf(x, y);
+    if (!banked(x, y)) return own;
+    const gx = x + u - 0.5, gz = y + v - 0.5, i0 = Math.floor(gx), j0 = Math.floor(gz), fx = gx - i0, fz = gz - j0, lv = map.levelAt(x, y);
+    const at = (cx: number, cy: number) => Math.abs(cx - x) <= 1 && Math.abs(cy - y) <= 1 && banked(cx, cy) && map.levelAt(cx, cy) === lv ? sunkOf(cx, cy) : own;
+    return (at(i0, j0) * (1 - fx) + at(i0 + 1, j0) * fx) * (1 - fz) + (at(i0, j0 + 1) * (1 - fx) + at(i0 + 1, j0 + 1) * fx) * fz;
+  };
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => {
     if (!map.inBounds(x, y) || map.terrainAt(x, y).kind === 'void') return edge; // open air between islets drops like the rim
     // over a cave the ground is its rock roof; the cave itself is drawn apart (cave.ts)
@@ -179,7 +194,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     const p = profile(x, y);
     if (p) return stairTread(p, x, y, u, v);
     const kind = map.terrainAt(x, y).kind;
-    const base = map.groundY(x, y) + (SUNK[wet.has(y * W + x) ? 'deep' : kind] ?? 0);
+    const base = map.groundY(x, y) + sunkAt(x, y, u, v);
     return NATURAL.has(groundName(x, y)) ? base + latticeBump(x + u, y + v) : base;
   };
   const standY = (x: number, y: number, z = 0) => {
@@ -191,7 +206,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     if (p) return (p.lo + p.hi) / 2 * LEVEL_HEIGHT;
     return map.inBounds(x, y) && map.terrainAt(x, y).kind === 'stepstone' ? map.groundY(x, y) + STONE_TOP : heightAt(x, y);
   };
-  return { heightAt, standY, caveFloor, profile, groundName, ropeDeck };
+  return { heightAt, standY, caveFloor, profile, groundName, ropeDeck, banked };
 }
 
 // ---------------------------------------------------------------- mesh builder
@@ -272,19 +287,27 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const roofTops = new Builder(), roofRock = new Builder();
   const group = new THREE.Group();
   group.name = 'terrain';
-  const cellColor = (x: number, y: number) => lin(GROUND_RGB[groundName(x, y)] ?? GROUND_RGB['grass']!);
-  // corner colours blend the ground types of the cells sharing that point at the same height
+  // Ground types meet along lines of their own, not along the grid: each point weighs the four cells around it (those at its
+  // own height), the weights of a same ground add up and are sharpened, and a slow noise bends where the point looks from.
+  // So a path three cells wide reads as one path, its corners rounded and its edge wandering.
   const blend = (wx: number, wz: number, x: number, y: number) => {
-    const own = map.levelAt(x, y), out = new THREE.Color(0, 0, 0);
-    const xs = Number.isInteger(wx) ? [wx - 1, wx] : [Math.floor(wx)], zs = Number.isInteger(wz) ? [wz - 1, wz] : [Math.floor(wz)];
-    let cnt = 0;
-    for (const cx of xs) for (const cy of zs) {
-      if (!map.inBounds(cx, cy) || map.levelAt(cx, cy) !== own) continue;
-      out.add(cellColor(cx, cy)); cnt++;
+    const own = map.levelAt(x, y), mine = groundName(x, y), out = new THREE.Color(0, 0, 0);
+    const gx = wx + (fbm(wx * 0.8, wz * 0.8, 64, 21, 2) - 0.5) * 0.9 - 0.5, gz = wz + (fbm(wx * 0.8, wz * 0.8, 64, 37, 2) - 0.5) * 0.9 - 0.5;
+    const i0 = Math.floor(gx), j0 = Math.floor(gz), fx = gx - i0, fz = gz - j0, sum = new Map<string, number>();
+    for (const [cx, cy, w] of [[i0, j0, (1 - fx) * (1 - fz)], [i0 + 1, j0, fx * (1 - fz)], [i0, j0 + 1, (1 - fx) * fz], [i0 + 1, j0 + 1, fx * fz]] as const) {
+      const g = map.inBounds(cx, cy) && map.levelAt(cx, cy) === own && Math.abs(cx - x) <= 1 && Math.abs(cy - y) <= 1 ? groundName(cx, cy) : mine;
+      sum.set(g, (sum.get(g) ?? 0) + w);
     }
-    if (!cnt) out.copy(cellColor(x, y)); else out.multiplyScalar(1 / cnt);
+    let tot = 0;
+    for (const [g, w] of sum) { const k = w * w * w; tot += k; out.add(lin(GROUND_RGB[g] ?? GROUND_RGB['grass']!).multiplyScalar(k)); }
     const n = 0.86 + fbm(wx * 0.35, wz * 0.35, 128, 9, 3) * 0.28;
-    return out.multiplyScalar(n);
+    return out.multiplyScalar(n / tot);
+  };
+  // cells where two grounds meet are cut finer, so the line between them can curve
+  const mixed = (x: number, y: number) => {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
+      if (map.inBounds(x + dx, y + dy) && map.levelAt(x + dx, y + dy) === map.levelAt(x, y) && groundName(x + dx, y + dy) !== groundName(x, y)) return true;
+    return false;
   };
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const tower = map.def.id.startsWith('raven_tower_');
@@ -334,9 +357,10 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         rock.quad(f[0]!, f[1]!, f[2]!, f[3]!, [0, yLow, 1, yLow, 1, yTop, 0, yTop], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.7)), ci);
       }
     } else {
-      // flat or sloped top, 2 x 2 quads with blended corner colours
-      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
-        const u0 = i / 2, u1 = (i + 1) / 2, v0 = j / 2, v1 = (j + 1) / 2;
+      // flat or sloped top, 2 x 2 quads (4 x 4 where grounds meet) with blended corner colours
+      const N = mixed(x, y) && !covered.has(ci) ? 4 : 2;
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const u0 = i / N, u1 = (i + 1) / N, v0 = j / N, v1 = (j + 1) / N;
         const sunk = covered.has(ci) ? 0.12 : 0; // under a terrain piece: just below its ground, still there for picking
         const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!) - sunk, y + v!));
         const cols = pts.map((q) => blend(q.x, q.z, x, y));
@@ -434,12 +458,17 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const wb: number[] = [], wc: number[] = [], wf: number[] = [], rivers = riverCells(map, isWater);
   const flow = flowField(map, isWater);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!isWater(x, y)) continue;
+    // the sheet runs a cell past the water over sloping banks: where the ground rises through it is the waterline
+    let src = isWater(x, y) ? y * W + x : -1;
+    if (src < 0 && NATURAL.has(groundName(x, y)) && !map.hasRoof(x, y) && map.terrainAt(x, y).kind !== 'void')
+      for (let dy = -1; dy <= 1 && src < 0; dy++) for (let dx = -1; dx <= 1; dx++)
+        if (map.inBounds(x + dx, y + dy) && isWater(x + dx, y + dy) && map.levelAt(x + dx, y + dy) === map.levelAt(x, y)) { src = (y + dy) * W + x + dx; break; }
+    if (src < 0) continue;
     const s = map.groundY(x, y) - 0.05;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
       // one tint for the whole river, piece under it or not: a clearer sheet over the pieces showed each one's edges
-      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(y * W + x))); wf.push(...flow(vx, vz)); }
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W)))); wf.push(...flow(vx, vz)); }
     }
   }
   let water: THREE.Mesh | null = null;
