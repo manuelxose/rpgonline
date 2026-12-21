@@ -4,6 +4,7 @@ import { getMap } from './map';
 import { movementOf } from './stats';
 import { missionReport } from './campaign-book';
 import { redactState } from './redact';
+import { autoplay } from './bot';
 import { validateMapDef } from './validate-map';
 import { RELLEGAR } from './content/saradyn';
 import type { GameCommand, GameState } from './types';
@@ -66,6 +67,12 @@ describe('escort and rescue (MissionDef.relief)', () => {
     const before = far(s);
     s = pass(s);
     expect(far(s)).toBeLessThan(before);
+  });
+
+  it('is played by the bot: the carrier reaches the wounded', () => {
+    const { state } = autoplay(createGame({ seed: 2, owners: { kael: 'p', sylra: 'p', eldric: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra', 'eldric'] }), { maxCommands: 3000 });
+    expect(['victory', 'defeat']).toContain(state.phase);
+    expect(Number(state.flags['rescued'])).toBeGreaterThan(0);
   });
 
   it('is won when no hound is left', () => {

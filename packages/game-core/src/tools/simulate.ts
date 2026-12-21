@@ -1,5 +1,6 @@
 // Headless balance/playthrough simulation: the bot plays under the normal rules.
-// Usage: pnpm simulate [games=50] [mapId|classes|epic]   (no second argument: every dungeon at level 1)
+// Usage: pnpm simulate [games=50] [mapId|classes|epic|relief]   (no second argument: every dungeon at level 1)
+//   relief: the escort-and-rescue missions (MissionDef.relief) with 2, 3 and 4 heroes, with what the mission itself counts
 import { createGame } from '../engine';
 import { createEpicGame } from '../epic';
 import { autoplay } from '../bot';
@@ -50,5 +51,22 @@ if (only === 'epic') {
       rounds += res.state.round;
     }
     console.log(JSON.stringify({ level, mapId, games, winRate: wins / games, avgRounds: +(rounds / games).toFixed(1) }));
+  }
+}
+
+if (only === 'relief') {
+  for (const [mapId, def] of Object.entries(MAPS)) for (const size of def.mission?.relief ? [2, 3, 4] : []) {
+    const heroes = HERO_IDS.slice(0, size);
+    let wins = 0, stuck = 0, rounds = 0, rescued = 0, clock = 0, chests = 0, downs = 0, byClock = 0;
+    for (let seed = 1; seed <= games; seed++) {
+      const { state: s } = autoplay(createGame({ seed, owners, mapId, heroes }), { maxCommands: 4000 });
+      if (s.phase === 'victory') wins++; else if (s.phase !== 'defeat') stuck++;
+      if (s.phase === 'defeat' && s.clock && s.clock.progress >= s.clock.limit) byClock++;
+      rounds += s.round; rescued += Number(s.flags['rescued']) || 0; clock += s.clock?.progress ?? 0;
+      chests += Object.values(s.objects).filter((o) => o.kind === 'chest' && o.state === 'open').length;
+      downs += Object.values(s.units).filter((u) => u.side === 'hero' && u.downed).length;
+    }
+    const avg = (n: number) => +(n / games).toFixed(2);
+    console.log(JSON.stringify({ mapId, heroes: size, games, winRate: wins / games, lostByClock: byClock / games, stuck, avgRounds: avg(rounds), avgRescued: avg(rescued), avgClock: avg(clock), avgChests: avg(chests), avgDownedAtEnd: avg(downs) }));
   }
 }
