@@ -11,6 +11,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
+import { ISLET_CROSSING, ISLET_FARM, type Laid } from './islet-pieces';
 import { buildWaterfalls, fallPaths, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
@@ -773,10 +774,8 @@ type Piece = [file: string, x0: number, y0: number, turns?: number, size?: numbe
 const span = (size: Piece[4] = 4): [number, number] => typeof size === 'number' ? [size, size] : size;
 /** Pieces painted from a map's own layout (art/scripts/islet-pieces.py), `[file, x, y, w, h, turns]` moved to where the map has
  *  that ground: cut to the cells that are plain ground at their level, so open air, water, stairs and pits stay the map's. */
-const laid = (list: [string, number, number, number, number, number][], dx: number, dy: number): Piece[] =>
+const laid = (list: Laid[], dx: number, dy: number): Piece[] =>
   list.map(([file, x, y, w, h, turns]) => [file, x + dx, y + dy, turns, [w, h], undefined, undefined, true]);
-const ISLET_FARM: Parameters<typeof laid>[0] = [['isla-f1', 0, 0, 7, 6, 2], ['isla-f2', 7, 0, 7, 6, 2], ['isla-f3', 14, 0, 6, 8, 0], ['isla-f4', 0, 6, 7, 6, 3], ['isla-f5', 7, 6, 7, 6, 2], ['isla-f6', 0, 12, 4, 10, 1], ['isla-f7', 9, 12, 4, 10, 0]];
-const ISLET_CROSSING: Parameters<typeof laid>[0] = [['isla-c1', 0, 0, 8, 8, 1], ['isla-c2', 8, 0, 8, 8, 0], ['isla-c3', 3, 8, 4, 12, 2], ['isla-c4', 10, 8, 6, 12, 2], ['isla-c5', 0, 20, 9, 6, 2], ['isla-c6', 9, 20, 7, 6, 2]];
 const PIECES: Record<string, Piece[]> = {
   raven_pass: [
     // The Forest Edge (cells 1-12, 16-27): the path runs east from the heroes' spawn past a camp, a branch south to a broken wagon
