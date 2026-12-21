@@ -17,3 +17,14 @@ Enano sanador y primer héroe no humano, hecho a partir de una foto que no está
 2. Malla: `tripo-multi.mjs`. Con las vistas, costó alrededor de 1,15 $ a precio de tarifa.
 3. Textura: `hero_texture.py` y `hero_texture_align.py`, como en Silvia. Quitan los ojos que Tripo pintó tras las gafas y rehacen el sol del peto.
 4. Montaje: `pnpm blender art/scripts/hero_rig.py -- dorrin --tris 45000`. En cuerpos anchos, `gap` separa el brazo del tronco por el hueco que hay entre ellos y `grip` ajusta el puño al tamaño de la mano.
+
+## Los ocho héroes con su raza (2026-12-22)
+
+Torvald, Runa, Aldous, Ingrith, Nilo, Vesna, Kerra y Sabeth se pintaron primero como humanos, aunque su ficha era de otra raza. Conservan ropa, colores y carácter sobre un cuerpo nuevo.
+
+1. Vistas: `photo-hero-views.mjs <héroe> race` repinta `docs/art/<héroe>/<héroe>-front.webp` con la raza de `RACES`; luego `sides`. Conviene revisar el frente antes de pagar el resto: hubo que repetir a Torvald (parecía un forzudo humano), a los gnomos (cabeza de muñeco) y a Kerra.
+2. Malla: `tripo-multi.mjs`. Quien no es simétrico (piel de oso, hombrera, cuerda, pelo, trenza) va sin perfil izquierdo: `-` en su lugar.
+3. Textura y montaje como Dorrin: `hero_texture.py` y `hero_rig.py -- <héroe> --tris 45000`.
+4. Retratos: `photo-hero-finish.py <héroe>`, recortados del frente, sin coste.
+
+Las vistas y las mallas costaron unos 7,70 $ a precio de tarifa. Las vistas humanas siguen en `docs/art/<héroe>/`.

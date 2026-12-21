@@ -23,20 +23,27 @@ FIG = {
     'eldric':  fig(1.37, .015, .84, .865, (-.1, .125, .78), (-.19, .2, .63), (-.23, .25, .555), (-.045, .06, .48), (-.07, .08, .27), (-.1, .115, .05), robe=.05),
     'maelis':  fig(1.45, 0, .81, .83, (-.095, .095, .76), (-.145, .145, .63), (-.175, .175, .54), (-.045, .045, .46), (-.05, .05, .25), (-.05, .05, .05), robe=.11),
     'ismere':  fig(1.37, .005, .875, .9, (-.09, .095, .81), (-.15, .16, .665), (-.205, .215, .565), (-.05, .06, .51), (-.08, .085, .27), (-.1, .105, .045), robe=.055),
-    'nilo':    fig(1.22, -.045, .855, .88, (-.135, .045, .8), (-.2, .105, .655), (-.24, .15, .545), (-.09, 0, .5), (-.14, .02, .3), (-.18, .045, .06)),
-    'vesna':   fig(1.33, 0, .85, .885, (-.095, .095, .81), (-.135, .135, .68), (-.17, .17, .565), (-.05, .05, .5), (-.08, .08, .27), (-.11, .115, .055)),
-    'torvald': fig(1.22, 0, .89, .91, (-.17, .17, .8), (-.23, .23, .67), (-.275, .275, .545), (-.08, .08, .42), (-.115, .115, .25), (-.14, .135, .08), belly=.13, wide=1.5),
-    'runa':    fig(1.28, 0, .85, .885, (-.095, .095, .79), (-.145, .145, .655), (-.19, .19, .55), (-.055, .055, .5), (-.09, .095, .29), (-.125, .125, .06)),
-    'aldous':  fig(1.39, -.015, .875, .9, (-.1, .09, .8), (-.155, .135, .65), (-.195, .175, .55), (-.065, .035, .5), (-.1, .06, .27), (-.115, .08, .05)),
-    'kerra':   fig(1.31, -.01, .85, .885, (-.115, .095, .79), (-.165, .145, .66), (-.205, .19, .545), (-.06, .045, .5), (-.1, .08, .28), (-.13, .095, .06)),
-    'sabeth':  fig(1.26, -.01, .84, .88, (-.13, .12, .78), (-.195, .18, .645), (-.235, .225, .52), (-.065, .05, .47), (-.11, .08, .26), (-.14, .09, .07), robe=.13),
+    'nilo':     fig(1.0, -.045, .77, .805, (-.133, .055, .735), (-.188, .111, .605), (-.265, .197, .473), (-.1, .003, .42), (-.128, .034, .24), (-.15, .048, .055), tex=3072, gap=((.345, .45, .48, .5, .52, .54, .56, .6, .7), (.17, .165, .15, .14, .12, .11, .102, .093, .08))),
+    'vesna':    fig(1.0, 0, .805, .835, (-.1, .1, .765), (-.14, .14, .632), (-.188, .185, .525), (-.05, .05, .47), (-.1, .1, .268), (-.12, .11, .055), tex=3072, gap=((.43, .46, .5, .54, .56, .6, .64, .7), (.15, .144, .15, .135, .126, .102, .099, .085), (.137, .129, .138, .132, .12, .102, .087, .08))),
+    'torvald':  fig(1.08, 0, .85, .875, (-.2, .2, .74), (-.256, .26, .576), (-.338, .345, .448), (-.11, .11, .33), (-.13, .13, .19), (-.15, .155, .08), belly=.175, wide=1.9, tex=3072, grip=1.4, back=.07,
+                    gap=((.28, .4, .45, .5, .55, .6, .66), (.265, .275, .262, .235, .19, .165, .16))),
+    'runa':     fig(1.36, 0, .855, .885, (-.085, .085, .815), (-.145, .145, .645), (-.19, .19, .54), (-.05, .05, .5), (-.09, .097, .277), (-.123, .123, .055), tex=3072, gap=((.47, .54, .56, .58, .6, .62, .64, .66, .7), (.145, .138, .13, .123, .116, .105, .088, .08, .078))),
+    'aldous':   fig(1.46, 0, .85, .875, (-.1, .085, .8), (-.135, .145, .655), (-.193, .208, .542), (-.045, .05, .5), (-.073, .085, .26), (-.094, .097, .046), tex=3072, palms='front', gap=((.465, .5, .56, .58, .6, .62, .64, .66, .7), (.15, .148, .142, .138, .129, .113, .105, .092, .08))),
+    'kerra':    fig(1.36, -.005, .833, .863, (-.123, .105, .782), (-.167, .15, .64), (-.209, .185, .539), (-.055, .055, .463), (-.106, .085, .258), (-.137, .09, .055), tex=3072, gap=((.43, .46, .5, .56, .58, .6, .64, .68, .7), (.163, .159, .156, .15, .141, .126, .108, .102, .095), (.15, .135, .138, .132, .117, .111, .093, .088, .085))),
+    'sabeth':   fig(1.36, 0, .83, .87, (-.13, .13, .77), (-.165, .17, .63), (-.214, .222, .516), (-.06, .06, .47), (-.1, .1, .26), (-.111, .106, .072), robe=.125, tex=3072,
+                    gap=((.405, .44, .46, .48, .5, .52, .54, .56, .6, .66, .7), (.183, .172, .183, .159, .159, .159, .159, .156, .15, .14, .13), (.204, .2, .2, .195, .19, .183, .188, .18, .17, .155, .145))),
     'jarek':   fig(1.37, -.035, .87, .895, (-.135, .07, .82), (-.2, .125, .665), (-.245, .16, .56), (-.085, .015, .49), (-.13, .05, .29), (-.165, .07, .06)),
-    # a dwarf (grip: hand size against a man's; gap: heights and half-widths of the clear space between arm and trunk): about four and a half heads tall, limbs twice as thick for their length; texture from hero_texture.py
+    'ingrith': fig(1.42, 0, .845, .875, (-.1, .1, .8), (-.157, .157, .66), (-.205, .202, .567), (-.05, .05, .5), (-.1, .094, .32), (-.128, .12, .055), tex=3072, gap=((.47, .56, .58, .6, .62, .64, .66, .68, .7), (.165, .152, .145, .129, .12, .108, .099, .087, .082))),
+    # a dwarf (back: how far behind the middle an arm still reaches; grip: hand size against a man's; gap: heights (from the fingertips up) and half-widths, right and left where they differ, of the clear space between arm and trunk): about four and a half heads tall, limbs twice as thick for their length; texture from hero_texture.py
     'dorrin':  fig(1.06, 0, .75, .785, (-.195, .195, .655), (-.25, .253, .525), (-.283, .28, .385), (-.095, .095, .34), (-.137, .127, .18), (-.15, .14, .085), belly=.17, wide=1.9, tex=3072, grip=1.4,
                     gap=((.24, .3, .38, .45, .55, .62, .66), (.222, .2, .2, .178, .17, .155, .15))),
 }[NAME]
 H, ROBE, WIDE, GRIP = FIG['H'], FIG.get('robe'), FIG.get('wide', 1), FIG.get('grip', 1)
 A = lambda *v: np.array(v, float)
+
+
+def centre(co):
+    lo, hi = co.min(0), co.max(0); z = (co[:, 2] - lo[2]) / (hi[2] - lo[2]); b = co[(z > .45) & (z < .7)]; return A(np.median(b[:, 0]), np.median(b[:, 1]), lo[2])
 
 
 def figure():
@@ -46,8 +53,13 @@ def figure():
     bpy.context.view_layer.objects.active = t; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     for o in [o for o in bpy.context.scene.objects if o != t]: bpy.data.objects.remove(o)
     bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(t.data); bm.free()
-    co = verts(t); lo, hi = co.min(0), co.max(0); s = H / (hi[2] - lo[2]); b = co[(co[:, 2] > lo[2] + .45 / s * H) & (co[:, 2] < lo[2] + .7 / s * H)]  # the same torso centring the joints were measured with
-    q = (co - A(np.median(b[:, 0]), np.median(b[:, 1]), lo[2])) * s; q = np.stack([q[:, 1] - FIG['cx'] * H, -q[:, 0], q[:, 2]], 1)
+    co = verts(t); s = H / np.ptp(co[:, 2]); c = centre(co)  # the torso centring the joints were measured with
+    if src.endswith('-hd.glb') and NAME != 'dorrin':  # measured on Tripo's own mesh: the lighter one has its vertices, and so its median, elsewhere
+        was = set(bpy.context.scene.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, src.replace('-hd', '-tripo'))); new = [o for o in bpy.context.scene.objects if o not in was]
+        raw = next(o for o in new if o.type == 'MESH'); own = centre(np.array([raw.matrix_world @ v.co for v in raw.data.vertices])); print('CENTRE', NAME, np.round((own - c) * s / H, 3)); c[:2] = own[:2]
+        for o in new: bpy.data.objects.remove(o)
+        bpy.context.view_layer.objects.active = t; t.select_set(True)
+    q = (co - c) * s; q = np.stack([q[:, 1] - FIG['cx'] * H, -q[:, 0], q[:, 2]], 1)
     t.data.vertices.foreach_set('co', q.reshape(-1)); t.data.update()
     m = t.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, TRIS / len(t.data.polygons)); bpy.ops.object.modifier_apply(modifier=m.name); t.name = t.data.name = NAME; return t
 def verts(t): co = np.empty(len(t.data.vertices) * 3); t.data.vertices.foreach_get('co', co); return co.reshape(-1, 3)
@@ -73,10 +85,10 @@ def joints(co):
 
 
 def fists(t, J):
-    """Bend the fingers round an imaginary haft: palms face the thigh in the turnarounds."""
+    """Bend the fingers round an imaginary haft: palms face the thigh in the turnarounds, or the viewer (palms='front')."""
     co = verts(t)
     for sd, k in (('R', -1), ('L', 1)):
-        w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); palm = unit(A(-k, 0, 0) - f * (f @ A(-k, 0, 0))); d = co - w; s = d @ f; near = (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * GRIP * H)
+        w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); p0 = A(0, -1, 0) if FIG.get('palms') == 'front' else A(-k, 0, 0); palm = unit(p0 - f * (f @ p0)); d = co - w; s = d @ f; near = (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * GRIP * H)
         k0, r = .038 * GRIP * H, .014 * GRIP * H; u = s[near] - k0; p = d[near] @ palm; side = d[near] - np.outer(s[near], f) - np.outer(p, palm); a = np.clip(u / (r * 1.6), 0, 3.0); rest = np.maximum(u - 3.0 * r * 1.6, 0); R = np.maximum(r - (p - np.median(p)), .002)
         go = u > 0; x = k0 + R * np.sin(a) + rest * np.cos(a); y = np.median(p) + r - R * np.cos(a) + rest * np.sin(a); new = w + np.outer(x, f) + np.outer(y, palm) + side; c = co[near]; c[go] = new[go]; co[near] = c
     t.data.vertices.foreach_set('co', co.reshape(-1)); t.data.update()
@@ -114,10 +126,11 @@ def skin(t, arm, J):
     for s in 'RL':
         behind = y > mid + .06 * H * WIDE; d['arm' + s][behind & (z > J['Forearm' + s][2])] *= 1.6  # hood, hair and cloak beside the arm
         shin = np.interp(z, [J['Foot' + s][2], J['Shin' + s][2], J['Thigh' + s][2]], [J['Foot' + s][1], J['Shin' + s][1], mid]); d['leg' + s][(y > shin + .062 * H * WIDE)] *= 2.2  # cloth hanging behind the calves
-    if 'gap' in FIG:  # thick arms beside a thick trunk: the gap between them decides, not the distance to the bones
-        side = np.interp(z / H, *FIG['gap']) * H; low = z < J['ArmR'][2] - .02 * H
+    if 'gap' in FIG:  # hands beside a skirt, thick arms beside a thick trunk: the gap between them decides, not the distance to the bones
+        low = (z < J['ArmR'][2] - .02 * H) & (z > FIG['gap'][0][0] * H)
         for s, k in (('R', -1), ('L', 1)):
-            mine = low & (x * k > side) & (y < mid + .115 * H); d['arm' + s][low & ~mine] = np.inf
+            side = np.interp(z / H, FIG['gap'][0], FIG['gap'][-1 if s == 'L' else 1]) * H
+            mine = low & (x * k > side) & (y < mid + FIG.get('back', .115) * H); d['arm' + s][low & ~mine] = np.inf
             for n in d: d[n][mine] = 0 if n == 'arm' + s else np.inf
     fam = np.array(list(d)); lab = fam[np.argmin(np.stack(list(d.values())), 0)]; near = np.minimum.reduce(list(d.values())); hip = J['Thigh' + 'R'][2]
     cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)

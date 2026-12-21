@@ -40,7 +40,7 @@ export const LOOKS: Record<HeroId, Look> = {
   sylra: { color: 0x24cb81, portrait: 'art/hero-1.webp', victory: 'flourish', fidgets: ['listen', 'select'], tempo: 1.15 },
   eldric: { color: 0x458fff, portrait: 'art/hero-2.webp', victory: 'omen', fidgets: ['show'], tempo: .8 },
   maelis: { color: 0xffcd5a, portrait: 'art/hero-3.webp', victory: 'thanks', fidgets: ['bless', 'select'], tempo: .9 },
-  orsen: { color: 0xd9a441, portrait: 'art/hero-orsen.webp', victory: 'toll', fidgets: ['select'], tempo: .85, stand: 'aldous' },
+  orsen: { color: 0xd9a441, portrait: 'art/hero-orsen.webp', victory: 'toll', fidgets: ['select'], tempo: .85, stand: 'kael' },
   ismere: { color: 0xa2487f, portrait: 'art/hero-ismere.webp', victory: 'omen', fidgets: ['read'], tempo: .75 },
   nilo: { color: 0xe0a92c, portrait: 'art/hero-nilo.webp', victory: 'flourish', fidgets: ['show', 'listen'], tempo: 1.3 },
   vesna: { color: 0x4fc3d9, portrait: 'art/hero-vesna.webp', victory: 'cheer', fidgets: ['conjure'], tempo: 1.1 },
@@ -50,7 +50,7 @@ export const LOOKS: Record<HeroId, Look> = {
   liss: { color: 0x5b7fb5, portrait: 'art/hero-liss.webp', victory: 'thanks', fidgets: ['listen'], tempo: .8, stand: 'sylra' },
   kerra: { color: 0xd8502a, portrait: 'art/hero-kerra.webp', victory: 'cheer', fidgets: ['show', 'select'], tempo: 1.25 },
   sabeth: { color: 0x8f86a8, portrait: 'art/hero-sabeth.webp', victory: 'omen', fidgets: ['omen'], tempo: .7 },
-  ingrith: { color: 0xc8ccd6, portrait: 'art/hero-ingrith.webp', victory: 'thanks', fidgets: ['select'], tempo: .95, stand: 'kael' },
+  ingrith: { color: 0xc8ccd6, portrait: 'art/hero-ingrith.webp', victory: 'thanks', fidgets: ['select'], tempo: .95 },
   jarek: { color: 0xc4622d, portrait: 'art/hero-jarek.webp', victory: 'taunt_axe', fidgets: ['select', 'show'], tempo: 1.1 },
   dorrin: { color: 0xff8a2a, portrait: 'art/hero-dorrin.webp', victory: 'thanks', fidgets: ['select', 'show'], tempo: .85 },
 };
