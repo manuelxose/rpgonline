@@ -45,7 +45,7 @@ export const VIGIL_BOOK = volume('vigilia', 'Preludio · La decimotercera vigili
   page('Una copia al carbón', 'inc-deadcamp', 'El registro arde. Bajo la hoja arrancada queda la presión de una pluma. Un sacerdote la frota con carbón y reconoce el nombre del niño al que debe llevarse al alba. Su viaje empieza en Herederos de Sangre.'));
 
 // The crossing happens before Arrizon opens the book. Each voice belongs to the expedition.
-const arrivals: Record<HeroId, string> = {
+const arrivals: Record<(typeof HERO_IDS)[number], string> = {
   kael: 'Soy Kael, el último centinela de la Orden del Umbral. Bajé de la torre de poniente al ver apagarse los dos fuegos. El carro de los relevos ha vuelto solo. Este escudo era de quien lo conducía.',
   sylra: 'Me llamo Sylra. Vengo de los bosques de Velmorra siguiendo las huellas de seis familias. Aquí se juntan en una sola fila. Hasta los niños pisan a la vez. Mirad dónde termina el rastro.',
   eldric: 'Eldric. Me echaron del archivo por leer las piedras quemadas. En la calzada aún queda calor. Alguien ha escrito «seguidme» con fuego, una vez por cada paso hasta el río.',

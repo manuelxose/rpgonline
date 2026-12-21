@@ -41,7 +41,8 @@ function fallenHeartFor(s: GameState, e: Unit): Unit | undefined {
   return undefined;
 }
 
-export function runEnemyTurn(ctx: Ctx, e: Unit): void {
+/** `oneAction`: the monster strikes from where it stands or, with no one in reach, makes a single move. */
+export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const { s, map } = ctx;
   const def = unitDef(e);
   const targets = foes(s);
@@ -50,7 +51,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const budget = frozen ? 0 : movementOf(e, s);
   const reach = computeReach(s, map, e, budget);
   // a large monster may only end where its body fits (§15)
-  let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c))];
+  let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...(oneAction ? [] : reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c)))];
   // the Crucible's herald (MISIONES II-1b) and the Palanquin's bearers (II-2b) tend it: they fight only from beside it,
   // and go back to it otherwise
   const cru = map.def.mission?.crucible;
@@ -186,7 +187,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     const path = goal && findPathAStar(s, map, e, goal);
     if (path) { trace(ctx, `${name(e)} avanza hacia la caravana.`); walkBudget(ctx, e, path, budget * 2); return; }
   }
-  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * 2);
+  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * (oneAction ? 1 : 2));
 }
 
 /** Ilvar's turn while the Ember is not in a hero's hands. Returns false to fight as usual. */

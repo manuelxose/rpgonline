@@ -1,6 +1,6 @@
 import type { GameState, HeroProgress } from './types';
 import { createGame, partyOf } from './engine';
-import { HERO_IDS, type HeroId } from './content/units';
+import { HEROES, HERO_IDS, isHeroId, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES } from './content/classes';
 import { CAMPAIGN_OMENS, OMENS } from './content/omens';
@@ -234,12 +234,44 @@ export interface BookProgress {
   rngState: number;
 }
 
-export function startBook(book: CampaignBook, seed: number): BookProgress {
+// The books were written for the default four. Any other party of four plays them with each voice, wound and gift handed to the
+// member that stands in for the absent one: the same archetype first, then whoever is left.
+export function standIns(party: readonly string[]): Record<string, string> {
+  const free = party.filter((h) => !(HERO_IDS as readonly string[]).includes(h)), out: Record<string, string> = {};
+  const absent = HERO_IDS.filter((h) => !party.includes(h));
+  for (const same of [true, false]) for (const role of absent) {
+    const i = out[role] ? -1 : free.findIndex((h) => !same || HEROES[h]?.archetype === HEROES[role]!.archetype);
+    if (i >= 0) out[role] = free.splice(i, 1)[0]!;
+  }
+  return out;
+}
+const casts = new WeakMap<CampaignBook, Map<string, CampaignBook>>();
+/** The book as this party reads it. */
+export function castBook(book: CampaignBook, party: readonly string[]): CampaignBook {
+  const roles = Object.entries(standIns(party));
+  if (!roles.length) return book;
+  const known = casts.get(book) ?? casts.set(book, new Map()).get(book)!, key = roles.join();
+  const ready = known.get(key);
+  if (ready) return ready;
+  // one pass for every role, so a stand-in is never recast. Scene ids such as "llegada_kael" are one word and stay
+  const by = Object.fromEntries(roles.flatMap(([from, to]) => [[from, to], [HEROES[from]!.name, HEROES[to]!.name]]));
+  const cast = JSON.parse(JSON.stringify(book).replace(new RegExp(`\\b(${Object.keys(by).join('|')})\\b`, 'g'), (w) => by[w]!)) as CampaignBook;
+  for (const [from, to] of roles) {
+    cast.characters[to] = { name: HEROES[to]!.name, role: HEROES[to]!.title, art: 'who-' + to };
+    const arrival = cast.scenes['llegada_' + from];
+    if (arrival) { arrival.art = 'who-' + to; arrival.beats = [{ who: to, text: HEROES[to]!.lore }]; }
+  }
+  known.set(key, cast);
+  return cast;
+}
+
+export function startBook(written: CampaignBook, seed: number, heroes: readonly HeroId[] = HERO_IDS): BookProgress {
+  const book = castBook(written, heroes);
   const p: BookProgress = {
     v: 2, rev: 0, bookId: book.id, phase: 'prologue', stops: [], stop: 0, drawn: [], results: {}, reports: {},
     flags: [], met: [], known: [], walked: [], events: [], spent: [],
-    party: Object.fromEntries(HERO_IDS.map((h) => [h, { level: 1, upgrades: [], ...startingLoadout(h) }])),
-    pending: [], wounds: {}, purse: { gold: 0, xp: 0 }, xp: { ...Object.fromEntries(HERO_IDS.map((h) => [h, 0])), hollow: 0 }, journal: [], rngState: seed | 0,
+    party: Object.fromEntries(heroes.map((h) => [h, { level: 1, upgrades: [], ...startingLoadout(h) }])),
+    pending: [], wounds: {}, purse: { gold: 0, xp: 0 }, xp: { ...Object.fromEntries(heroes.map((h) => [h, 0])), hollow: 0 }, journal: [], rngState: seed | 0,
   };
   tell(book, p, book.prologue);
   return p;
@@ -358,7 +390,8 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     case 'resolve': resolve(book, p, a.report); break;
     case 'class': {
       const h = p.party[a.hero], k = CLASSES[a.cls];
-      if (!h || k?.hero !== a.hero) throw new Error('Esa clase no es de ese héroe.');
+      if (!h || !k || k.archetype !== HEROES[a.hero]?.archetype) throw new Error('Esa clase no es de ese héroe.');
+      if (Object.entries(p.party).some(([id, x]) => id !== a.hero && x.cls === a.cls)) throw new Error('Otro héroe del grupo ya tiene esa clase.');
       if (p.run || (h.cls && Object.keys(p.results).length)) throw new Error('La clase ya no se puede cambiar.');
       // books from before Hito 05 keep consumables and bought gear; levels, upgrades and the old class kit go
       const kit = new Set([...gearOf(a.hero as HeroId), ...(h.cls ? gearOf(a.hero as HeroId, h.cls) : [])]);
@@ -682,7 +715,7 @@ function readable(book: CampaignBook, p: BookProgress): boolean {
   const place = (id?: string) => !id || book.places.some((x) => x.id === id), route = (id?: string) => !id || book.routes.some((x) => x.id === id);
   const scene = (id?: string) => { try { if (id) sceneOf(book, id); return true; } catch { return false; } };
   const heroes = Object.entries(p.party);
-  if (!heroes.length || !heroes.every(([h, x]) => HERO_IDS.includes(h as never) && x.level > 0 && Array.isArray(x.upgrades) && x.equipment && Array.isArray(x.inventory)
+  if (!heroes.length || !heroes.every(([h, x]) => isHeroId(h) && x.level > 0 && Array.isArray(x.upgrades) && x.equipment && Array.isArray(x.inventory)
     && [...x.inventory, ...Object.values(x.equipment)].every((i) => !i || i in ITEMS))) return false;
   if (!PHASES.includes(p.phase) || (['mission', 'travel', 'epilogue'].includes(p.phase) && !p.target)) return false;
   if (!p.scene && !['map', 'camp', 'shop'].includes(p.phase)) return false;

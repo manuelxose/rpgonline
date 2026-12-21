@@ -362,10 +362,11 @@ export class GameMap {
   inBounds(x: number, y: number): boolean {
     return x >= 0 && y >= 0 && x < this.width && y < this.height;
   }
-  char(x: number, y: number): string { return this.def.rows[y][x]; }
+  /** Outside the map (a hero off the board) everything is wall. */
+  char(x: number, y: number): string { return this.def.rows[y]?.[x] ?? '#'; }
   /** Exit cells: `Z`, `>` (a way down to a crypt or a lower level) and `<` (a way up a tower). */
-  isExit(x: number, y: number): boolean { const c = this.def.rows[y][x]; return c === 'Z' || c === '>' || c === '<'; }
-  terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x]; }
+  isExit(x: number, y: number): boolean { const c = this.char(x, y); return c === 'Z' || c === '>' || c === '<'; }
+  terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x] ?? CHAR_TERRAIN['#']!; }
   areaAt(x: number, y: number): string | null { return this.inBounds(x, y) ? this.areaIds[y * this.width + x] : null; }
   /** Height level of a cell (0 outside the map). */
   levelAt(x: number, y: number): number { return this.inBounds(x, y) ? this.levels[y * this.width + x] : 0; }
