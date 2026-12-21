@@ -12,7 +12,7 @@ import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import { rendererKind } from '../renderer-kind';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
-import { buildWaterfalls, fallPaths, riverSource } from './waterfall';
+import { buildWaterfalls, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { buildBridges } from './bridges';
@@ -299,7 +299,6 @@ export interface Terrain {
   ground: THREE.Mesh;
   deck: THREE.Mesh | null;
   roof: THREE.Mesh | null;
-  /** Cuts away (or brings back) the terrain pieces' ground over the caves, with the roof the board hides to look in. */
   /** Per-cell brightness (fog of war): 1 seen and lit, lower for remembered or unseen ground. Never black. */
   setTint(tint: Float32Array): void;
   /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible, and so
@@ -377,7 +376,6 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
   const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
   const descent = descentRuns(map).cells;
-  const { pieces, covered } = fittingPieces(map);
   const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -419,11 +417,10 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       }
     } else {
       // flat or sloped top, 2 x 2 quads (4 x 4 where grounds meet) with blended corner colours
-      const N = mixed(x, y) && !covered.has(ci) ? 4 : 2;
+      const N = mixed(x, y) ? 4 : 2;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const u0 = i / N, u1 = (i + 1) / N, v0 = j / N, v1 = (j + 1) / N;
-        const sunk = covered.has(ci) ? 0.12 : 0; // under a terrain piece: just below its ground, still there for picking
-        const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!) - sunk, y + v!));
+        const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!), y + v!));
         const mix = pts.map((q) => blend(q.x, q.z, x, y)), cols = mix.map((m) => m.c);
         if (!isWater(x, y)) cols.forEach((c, i) => { const w = wetness(map, isWater, pts[i]!.x, pts[i]!.z); if (w > 0) c.multiplyScalar(1 - w * 0.5).lerp(MUD, w * 0.35); }); // wet mud at the waterline
         T.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci, mix.map((m) => m.gw));
@@ -528,7 +525,6 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     const s = map.groundY(x, y) - 0.05;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
-      // one tint for the whole river, piece under it or not: a clearer sheet over the pieces showed each one's edges
       for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W)))); wf.push(...flow(vx, vz)); }
     }
   }
@@ -640,7 +636,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   }
 
   // ---- vegetation and rocks on their cells
-  const veg = vegetation(map, shape, quality, pieces, covered);
+  const veg = vegetation(map, shape, quality);
   group.add(veg.group);
 
   const falls = buildWaterfalls(map, quality);
@@ -896,40 +892,13 @@ function paintGeo(g: THREE.BufferGeometry, fn: (p: THREE.Vector3, i: number) => 
 
 interface Planted { mesh: THREE.InstancedMesh; cells: number[]; scales: number[]; base: THREE.Matrix4[]; tall: boolean; shrink: Float32Array }
 
-// shortcut: a hand-placed layout per map id; move it into the MapDef once the editor places pieces
-/** A terrain piece: file, top-left cell, quarter turns (0-3, counter-clockwise from above), size in cells, height scale, and
- *  lift of its ground over the cells' (under the water's surface for river beds, so the flowing sheet runs over them). */
-type Piece = [file: string, x0: number, y0: number, turns?: number, size?: number | [w: number, h: number], height?: number, lift?: number];
-const span = (size: Piece[4] = 4): [number, number] => typeof size === 'number' ? [size, size] : size;
-const PIECES: Record<string, Piece[]> = {
-  raven_pass: [
-    // the river: bed and banks are pieces under the drawn water, which flows over them in one sheet; the stepping stones stay
-    // cells of their own (rows 17 and 27: a roll to cross, a fall into the river), so these pieces have none painted
-    // five in a row from under the bridge to the board's edge; the pool of the Raven Falls and its outlet keep the drawn bed
-    ['rio-recto-2', 16, 10, 1, 4, 4, -0.12], ['rio-recto-1', 16, 14, 1, 4, 4, -0.12], ['rio-recto-4', 16, 18, 1, 4, 4, -0.12],
-    ['rio-recto-2', 16, 22, 3, 4, 4, -0.12], ['rio-recto-1', 16, 26, 3, 4, 4, -0.12],
-  ],
-};
-/** The pieces a map can lay and the cells under them. Whoever places them (this list today, the world editor tomorrow), none
- *  goes where water falls (fallPaths: the sheet and the ledge behind it are the map's) nor over a piece already laid. */
-function fittingPieces(map: GameMap) {
-  const W = map.width, taken = new Set(fallPaths(map)), covered = new Set<number>();
-  const pieces = (PIECES[map.def.id] ?? []).filter(([file, x0, y0, , size]) => {
-    const [w, h] = span(size), cells: number[] = [];
-    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) cells.push(y * W + x);
-    if (cells.some((c) => taken.has(c))) { console.warn('[pieces]', file, x0, y0, 'not laid: over a waterfall or another piece'); return false; }
-    cells.forEach((c) => { taken.add(c); covered.add(c); });
-    return true;
-  });
-  return { pieces, covered };
-}
 /** Small things lying about (art/scripts/forest-props.sh): they dress a cell and block nothing. */
 const LITTER = ['stump', 'log', 'roots', 'fern', 'deadwood', 'mushrooms', 'rubble_pile', 'rock_slab'];
 const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conifer_b', broadleaf: 'broadleaf_a', broadleaf_b: 'broadleaf_b', broadleaf_c: 'broadleaf_c', bush: 'bush_a', bush_b: 'bush_b', stone: 'stone_1', stone_b: 'stone_2', stone_c: 'stone_3',
   boulder: 'boulder_a', boulder_b: 'boulder_fern', boulder_c: 'rock_pair', boulder_d: 'rock_tall',
   ...Object.fromEntries(LITTER.map((k) => [k, k])) };
 
-function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces: Piece[], covered: Set<number>) {
+function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
   const W = map.width, group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -961,7 +930,6 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
     const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[VARIANTS[kind] ? VARIANTS[kind]![Math.floor(hash(x, y, 90 + n) * VARIANTS[kind]!.length)]! : kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
     // water falling off the board runs between rocks, never into trees (outflows.ts)
     if (spill.has(y * W + x)) continue; // drawn as water
-    if (covered.has(y * W + x) && k !== 'tree' && k !== 'stepstone') continue; // a piece brings its own rocks and plants; trees and stepping stones are cells of play
     if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
     if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
     else if (k === 'thicket') { put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3); put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5); if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4); }
@@ -1029,25 +997,6 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
       p.mesh.boundingSphere = null; p.mesh.boundingBox = null; // cached from the stand-in
     }).catch((e) => console.error('[forest]', file, e));
   }
-  // terrain pieces: slabs of ground (art/scripts/piece-square.py) laid over the drawn ground; cells only place figures
-  for (const [file, x0, y0, turns = 0, size, height, lift = 0.08] of pieces) {
-    loader.loadAsync(`/assets/models/environment/forest/pieces/${file}.glb`).then((gltf) => {
-      if (gone) return;
-      const [w, h] = span(size), odd = turns % 2 === 1, level = map.levelAt(x0 + w / 2, y0 + h / 2);
-      gltf.scene.scale.set(odd ? h : w, height ?? 2 / (1 / w + 1 / h), odd ? w : h); // the height a square-fitted slab had before it was fitted
-      gltf.scene.rotation.y = turns * Math.PI / 2;
-      gltf.scene.position.set(x0 + w / 2, level * LEVEL_HEIGHT + lift, y0 + h / 2); // just over the drawn ground (sunk under it), which it hides
-      gltf.scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        m.receiveShadow = true;
-        const mat = m.material as THREE.MeshStandardMaterial;
-        mat.roughness = 0.95; mat.metalness = 0;
-        loaded.push(m.geometry, mat, ...(mat.map ? [mat.map] : []));
-      });
-      group.add(gltf.scene);
-    }).catch((e) => console.error('[pieces]', file, e));
-  }
   // grass tufts on open natural ground: low, so they never hide a figure's base
   let tufts: THREE.InstancedMesh | null = null;
   const tuftCount = quality === 'low' ? 0 : quality === 'medium' ? 2 : 4;
@@ -1055,7 +1004,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
     const spots: THREE.Matrix4[] = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
       const gname = map.groundAt(x, y) ?? '';
-      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x) || map.hasRoof(x, y) || covered.has(y * W + x)) continue; // none floating over a cut-away cave
+      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x) || map.hasRoof(x, y)) continue; // none floating over a cut-away cave
       const k = map.terrainAt(x, y).kind;
       if (!['floor', 'tree', 'thicket', 'boulder'].includes(k)) continue;
       const n = k === 'floor' ? tuftCount : tuftCount + 2;
