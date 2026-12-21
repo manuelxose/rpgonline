@@ -1,0 +1,172 @@
+"""The sixteen heroes: a Tripo multiview figure (hero-views / figure-views turnarounds) on the shared hero skeleton.
+
+    pnpm blender art/scripts/hero_rig.py -- <hero> [--tris 30000]
+
+Joints are read off the figure on a grid (J below: fractions of its height, front view, +x its left). Every limb bone rests along its
+own limb but is oriented so that the reference directions of clip_rig.OFF map onto it: the clips of hero_clips.py then play unchanged
+on any build. Fingers are curled in the mesh, since hands always hold something; weapons are separate pieces (class_gear.py).
+Outputs: art/blender/<hero>/<hero>_rig.blend and apps/web/public/assets/models/characters/<hero>.glb (meshopt, no clips inside).
+"""
+import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils
+sys.path.insert(0, os.path.dirname(__file__))
+from clip_rig import OFF, PARENT, turn, unit
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+argv = sys.argv[sys.argv.index('--') + 1:]
+NAME = argv[0]; TRIS = int(argv[argv.index('--tris') + 1]) if '--tris' in argv else 30000
+
+# height in metres (plume and halo included), centre line, neck and head base, then (x right, x left, z) of every limb joint.
+def fig(h, cx, neck, head, arm, elbow, wrist, hip, knee, ankle, **o): return dict(H=h, cx=cx, neck=neck, head=head, Arm=arm, Forearm=elbow, Hand=wrist, Thigh=hip, Shin=knee, Foot=ankle, **o)
+FIG = {
+    'kael':    fig(1.53, .03, .8, .83, (-.085, .145, .745), (-.135, .19, .63), (-.165, .21, .54), (-.025, .085, .47), (-.05, .1, .29), (-.075, .115, .075)),
+    'sylra':   fig(1.33, -.005, .83, .855, (-.095, .09, .76), (-.14, .135, .625), (-.17, .165, .53), (-.05, .04, .47), (-.07, .065, .27), (-.1, .085, .07)),
+    'eldric':  fig(1.37, .015, .84, .865, (-.1, .125, .78), (-.19, .2, .63), (-.23, .25, .555), (-.045, .06, .48), (-.07, .08, .27), (-.1, .115, .05), robe=.05),
+    'maelis':  fig(1.45, 0, .81, .83, (-.095, .095, .76), (-.145, .145, .63), (-.175, .175, .54), (-.045, .045, .46), (-.05, .05, .25), (-.05, .05, .05), robe=.11),
+    'ismere':  fig(1.37, .005, .875, .9, (-.09, .095, .81), (-.15, .16, .665), (-.205, .215, .565), (-.05, .06, .51), (-.08, .085, .27), (-.1, .105, .045), robe=.055),
+    'nilo':    fig(1.22, -.045, .855, .88, (-.135, .045, .8), (-.2, .105, .655), (-.24, .15, .545), (-.09, 0, .5), (-.14, .02, .3), (-.18, .045, .06)),
+    'vesna':   fig(1.33, 0, .85, .885, (-.095, .095, .81), (-.135, .135, .68), (-.17, .17, .565), (-.05, .05, .5), (-.08, .08, .27), (-.11, .115, .055)),
+    'torvald': fig(1.22, 0, .89, .91, (-.17, .17, .8), (-.23, .23, .67), (-.275, .275, .545), (-.08, .08, .42), (-.115, .115, .25), (-.14, .135, .08), belly=.13, wide=1.5),
+    'runa':    fig(1.28, 0, .85, .885, (-.095, .095, .79), (-.145, .145, .655), (-.19, .19, .55), (-.055, .055, .5), (-.09, .095, .29), (-.125, .125, .06)),
+    'aldous':  fig(1.39, -.015, .875, .9, (-.1, .09, .8), (-.155, .135, .65), (-.195, .175, .55), (-.065, .035, .5), (-.1, .06, .27), (-.115, .08, .05)),
+    'kerra':   fig(1.31, -.01, .85, .885, (-.115, .095, .79), (-.165, .145, .66), (-.205, .19, .545), (-.06, .045, .5), (-.1, .08, .28), (-.13, .095, .06)),
+    'sabeth':  fig(1.26, -.01, .84, .88, (-.13, .12, .78), (-.195, .18, .645), (-.235, .225, .52), (-.065, .05, .47), (-.11, .08, .26), (-.14, .09, .07), robe=.13),
+    'jarek':   fig(1.37, -.035, .87, .895, (-.135, .07, .82), (-.2, .125, .665), (-.245, .16, .56), (-.085, .015, .49), (-.13, .05, .29), (-.165, .07, .06)),
+}[NAME]
+H, ROBE, WIDE = FIG['H'], FIG.get('robe'), FIG.get('wide', 1)
+A = lambda *v: np.array(v, float)
+
+
+def figure():
+    src = next(p for p in (f'docs/art/{NAME}/{NAME}-tripo.glb', f'docs/art/{NAME}/title/{NAME}-tripo.glb') if os.path.exists(os.path.join(ROOT, p)))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, src)); t = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
+    for o in bpy.context.scene.objects: o.select_set(o == t)
+    bpy.context.view_layer.objects.active = t; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in [o for o in bpy.context.scene.objects if o != t]: bpy.data.objects.remove(o)
+    bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(t.data); bm.free()
+    co = verts(t); lo, hi = co.min(0), co.max(0); s = H / (hi[2] - lo[2]); b = co[(co[:, 2] > lo[2] + .45 / s * H) & (co[:, 2] < lo[2] + .7 / s * H)]  # the same torso centring the joints were measured with
+    q = (co - A(np.median(b[:, 0]), np.median(b[:, 1]), lo[2])) * s; q = np.stack([q[:, 1] - FIG['cx'] * H, -q[:, 0], q[:, 2]], 1)
+    t.data.vertices.foreach_set('co', q.reshape(-1)); t.data.update()
+    m = t.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, TRIS / len(t.data.polygons)); bpy.ops.object.modifier_apply(modifier=m.name); t.name = t.data.name = NAME; return t
+def verts(t): co = np.empty(len(t.data.vertices) * 3); t.data.vertices.foreach_get('co', co); return co.reshape(-1, 3)
+
+
+def joints(co):
+    front = lambda x, z, r=.022: co[(abs(co[:, 0] - x) < r * H) & (abs(co[:, 2] - z) < .02 * H)][:, 1]
+    at = lambda x, z, deep: float(np.quantile(front(x, z), .04)) + deep * H if len(front(x, z)) else 0.
+    mid = at(0, .62 * H, FIG.get('belly', .075)); J = {}
+    z0, zn = FIG['Thigh'][2] + .01, FIG['neck']; J['Pelvis'] = A(0, mid, z0 * H); up = lambda f: A(0, mid, (z0 + (zn - z0) * f) * H)
+    J['Spine'], J['Chest'], J['Neck'], J['Head'] = up(.139), up(.423), up(1), A(0, mid - .005, FIG['head'] * H)
+    J['Hair'] = A(0, mid + .05 * H, (FIG['head'] + .07) * H); J['Locks'] = A(0, mid + .07 * H, (FIG['head'] - .02) * H)
+    J['Cape'] = A(0, mid + .08 * H, (zn - .09) * H); J['Hem'] = A(0, mid + .1 * H, (z0 + .04) * H); J['Skirt'] = A(0, mid, (z0 - .02) * H)
+    deep = dict(Forearm=.032, Hand=.02, Shin=.038, Foot=.034)
+    for sd, i in (('R', 0), ('L', 1)):
+        for n in ('Arm', 'Forearm', 'Hand', 'Thigh', 'Shin', 'Foot'):
+            x, z = (FIG[n][i] - FIG['cx']) * H, FIG[n][2] * H; y = mid if n in ('Arm', 'Thigh') or (ROBE and n == 'Shin') else at(x, max(z, .1 * H if n == 'Foot' and not ROBE else 0), deep[n] * (1.25 if WIDE > 1 else 1))
+            J[n + sd] = A(x, y, z)
+        J['Foot' + sd][1] = max(J['Foot' + sd][1], float(np.quantile(front(J['Foot' + sd][0], .02 * H, .03), .03)) + .06 * H)
+        J['Clavicle' + sd] = A(J['Arm' + sd][0] * .4, mid, J['Arm' + sd][2] - .005 * H); J['Toes' + sd] = J['Foot' + sd] + A(0, -.055 * H, -J['Foot' + sd][2] * .6)
+        f = unit(J['Hand' + sd] - J['Forearm' + sd]); J['Weapon' + sd] = J['Hand' + sd] + f * .047 * H
+    J['Nock'] = J['WeaponL'] + A(0, .12, 0); J['Arrow'] = J['Nock'].copy(); return J
+
+
+def fists(t, J):
+    """Bend the fingers round an imaginary haft: palms face the thigh in the turnarounds."""
+    co = verts(t)
+    for sd, k in (('R', -1), ('L', 1)):
+        w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); palm = unit(A(-k, 0, 0) - f * (f @ A(-k, 0, 0))); d = co - w; s = d @ f; near = (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * H)
+        k0, r = .038 * H, .014 * H; u = s[near] - k0; p = d[near] @ palm; side = d[near] - np.outer(s[near], f) - np.outer(p, palm); a = np.clip(u / (r * 1.6), 0, 3.0); rest = np.maximum(u - 3.0 * r * 1.6, 0); R = np.maximum(r - (p - np.median(p)), .002)
+        go = u > 0; x = k0 + R * np.sin(a) + rest * np.cos(a); y = np.median(p) + r - R * np.cos(a) + rest * np.sin(a); new = w + np.outer(x, f) + np.outer(y, palm) + side; c = co[near]; c[go] = new[go]; co[near] = c
+    t.data.vertices.foreach_set('co', co.reshape(-1)); t.data.update()
+
+
+def armature(J):
+    data = bpy.data.armatures.new('HeroRig'); arm = bpy.data.objects.new('HeroRig', data); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+    Q = A([1, 0, 0], [0, 0, -1], [0, 1, 0]); gl = lambda v: Q.T @ v; rest = {}  # reference direction → limb direction, glTF axes
+    chain = {'Clavicle': 'Arm', 'Arm': 'Forearm', 'Forearm': 'Hand', 'Thigh': 'Shin', 'Shin': 'Foot'}
+    for sd in 'RL':
+        for b, c in chain.items(): rest[b + sd] = turn(unit(OFF[c + sd]), unit(gl(J[c + sd] - J[b + sd])))
+        rest['Hand' + sd] = rest['Forearm' + sd]
+    parent = {**PARENT, 'Nock': 'WeaponL', 'Arrow': 'Nock'}
+    for b, p in parent.items():
+        e = data.edit_bones.new(b); e.head = (0, 0, 0); e.tail = (0, 0, .06); m = np.eye(4); m[:3, :3] = Q @ rest.get(b, np.eye(3)); m[:3, 3] = J[b]  # a bone matrix of Q is an identity node in the GLB
+        e.matrix = mathutils.Matrix(m); e.length = .06
+        if p: e.parent = data.edit_bones[p]
+    bpy.ops.object.mode_set(mode='OBJECT'); return arm
+
+
+def skin(t, arm, J):
+    co = verts(t); h = H / 1.4; up = lambda b, d: J[b] + A(*d) * H
+    SEG = {'Pelvis': (up('Pelvis', (0, 0, -.05)), J['Spine'], .125 * WIDE), 'Spine': (J['Spine'], J['Chest'], .12 * WIDE), 'Chest': (J['Chest'], up('Neck', (0, 0, -.05)), .13 * WIDE), 'Neck': (up('Neck', (0, 0, -.03)), J['Head'], .055 * WIDE), 'Head': (up('Head', (0, -.01, .02)), up('Head', (0, 0, .09)), .1)}
+    for s in 'RL':
+        SEG.update({'Clavicle' + s: (J['Clavicle' + s], J['Arm' + s], .07 * WIDE), 'Arm' + s: (J['Arm' + s], J['Forearm' + s], .062 * WIDE), 'Forearm' + s: (J['Forearm' + s], J['Hand' + s], .055 * WIDE), 'Hand' + s: (J['Hand' + s], J['Weapon' + s], .05 * WIDE),
+                    'Thigh' + s: (J['Thigh' + s], J['Shin' + s], .085 * WIDE), 'Shin' + s: (J['Shin' + s], J['Foot' + s], .068 * WIDE), 'Foot' + s: (up('Foot' + s, (0, .015, -.02)), J['Toes' + s], .06 * WIDE), 'Toes' + s: (J['Toes' + s], up('Toes' + s, (0, -.05, 0)), .05 * WIDE)})
+    names = [*SEG, 'Cape', 'Hem', 'Hair', 'Skirt']; ix = {n: i for i, n in enumerate(names)}; D = np.full((len(co), len(names)), np.inf)
+    for n, (a, b, r) in SEG.items():
+        ab = b - a; u = np.clip((co - a) @ ab / (ab @ ab), 0, 1); D[:, ix[n]] = np.linalg.norm(co - (a + u[:, None] * ab), axis=1) / (r * h)
+    pick = lambda *k: [ix[n] for n in SEG if n.startswith(k)]
+    ARM, LEG = {s: [ix[n + s] for n in ('Arm', 'Forearm', 'Hand')] for s in 'RL'}, {s: [ix[n + s] for n in ('Thigh', 'Shin', 'Foot', 'Toes')] for s in 'RL'}
+    TRUNK = [ix[n] for n in ('Pelvis', 'Spine', 'Chest', 'Neck', 'Head', 'ClavicleR', 'ClavicleL')]; x, y, z = co.T; mid = J['Pelvis'][1]
+    d = {**{'arm' + s: D[:, ARM[s]].min(1) for s in 'RL'}, **{'leg' + s: D[:, LEG[s]].min(1) for s in 'RL'}, 'trunk': D[:, TRUNK].min(1)}
+    d['armR'][x > -.03 * H] = d['armL'][x < .03 * H] = np.inf; d['legR'][x > .012 * H] = d['legL'][x < -.012 * H] = np.inf
+    for s in 'RL':
+        behind = y > mid + .06 * H * WIDE; d['arm' + s][behind & (z > J['Forearm' + s][2])] *= 1.6  # hood, hair and cloak beside the arm
+        shin = np.interp(z, [J['Foot' + s][2], J['Shin' + s][2], J['Thigh' + s][2]], [J['Foot' + s][1], J['Shin' + s][1], mid]); d['leg' + s][(y > shin + .062 * H * WIDE)] *= 2.2  # cloth hanging behind the calves
+    fam = np.array(list(d)); lab = fam[np.argmin(np.stack(list(d.values())), 0)]; near = np.minimum.reduce(list(d.values())); hip = J['Thigh' + 'R'][2]
+    cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)
+    if ROBE: cloth |= (z < hip) & (z > ROBE * H) & ~np.isin(lab, ['armR', 'armL'])
+    hair = (z > J['Neck'][2]) & (y > J['Head'][1] + .075 * H) & (z < J['Head'][2] + .12 * H); lab[cloth] = 'cloth'
+
+    # Cloth fused to a limb tears into sheets when the limb moves: open the seam.
+    lz = lambda s: J['Arm' + s][2] - .065 * H; bm = bmesh.new(); bm.from_mesh(t.data); bad = []
+    for f in bm.faces:
+        s = {lab[v.index] for v in f.verts}
+        if len(s) < 2: continue
+        c = f.calc_center_median()
+        if ('armR' in s and c.z < lz('R')) or ('armL' in s and c.z < lz('L')) or ({'legR', 'legL'} <= s and c.z < hip - .05 * H) or ('cloth' in s and s & {'legR', 'legL'} and c.z < (ROBE + .03 if ROBE else J['ShinR'][2] / H + .03) * H): bad.append(f)
+    foot = [v for v in bm.verts if v.co.z < .008 * H and min(np.hypot(v.co.x - J[b][0], v.co.y - J[b][1]) for b in ('FootR', 'FootL', 'ToesR', 'ToesL')) > .085 * H * WIDE]  # shadow discs some figures stand on
+    gone = {v.index for v in foot} if not ROBE else set()
+    bmesh.ops.delete(bm, geom=bad, context='FACES_ONLY'); bmesh.ops.delete(bm, geom=foot, context='VERTS') if foot and not ROBE else None
+    keep = np.array([i for i in range(len(co)) if i not in gone]); bm.to_mesh(t.data); bm.free()
+    co, lab, D, hair = co[keep], lab[keep], D[keep], hair[keep]; x, y, z = co.T
+
+    W = np.zeros_like(D)
+    def put(mask, cols, p=3):
+        w = 1 / (D[np.ix_(mask, cols)] + .12) ** p; W[np.ix_(mask, cols)] = w / w.sum(1, keepdims=True)
+    for s in 'RL':
+        put(lab == 'arm' + s, ARM[s] + [ix['Clavicle' + s], ix['Chest']], 4); put(lab == 'leg' + s, LEG[s] + [ix['Pelvis']], 4)
+    put(lab == 'trunk', TRUNK + [ix['ThighR'], ix['ThighL']], 4)
+    m = lab == 'cloth'; back = np.clip((y - J['Pelvis'][1]) / (.1 * H) + .3, 0, 1); low = np.clip((J['Hem'][2] + .06 * H - z) / (.16 * H), 0, 1); st = lambda v: v * v * (3 - 2 * v)
+    if ROBE: back = back * 0 + np.clip((z - hip) / (.12 * H), 0, 1)  # a robe hangs from the hips and the knees push it
+    capeW, hemW, sk = back * (1 - st(low)), back * st(low), 1 - back; L = st(np.clip(x / (.14 * H) + .5, 0, 1)); down = np.clip((hip - z) / (hip - .1 * H), 0, 1)
+    legs = sk * down * (.62 if ROBE else .5); knee = np.clip((J['ShinR'][2] + .05 * H - z) / (.12 * H), 0, 1)
+    for n, w in (('Cape', capeW), ('Hem', hemW), ('Skirt', sk - legs), ('ThighR', legs * (1 - L) * (1 - knee)), ('ThighL', legs * L * (1 - knee)), ('ShinR', legs * (1 - L) * knee), ('ShinL', legs * L * knee)): W[m, ix[n]] = w[m]
+    high = np.clip((z - J['Chest'][2]) / (.1 * H), 0, 1); W[m] *= (1 - high[m, None]); W[m, ix['Chest']] += high[m]
+    W[hair] *= .45; W[hair, ix['Hair']] += .55
+    e = np.empty(len(t.data.edges) * 2, int); t.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); deg = np.bincount(e.ravel(), minlength=len(co)).clip(1)[:, None]
+    for _ in range(7):
+        S = np.zeros_like(W); np.add.at(S, e[:, 0], W[e[:, 1]]); np.add.at(S, e[:, 1], W[e[:, 0]]); W = W * .45 + S / deg * .55; W /= W.sum(1, keepdims=True).clip(1e-9)
+    top = np.argsort(-W, 1)[:, :4]; k = np.zeros_like(W, bool); np.put_along_axis(k, top, True, 1); W = np.where(k, W, 0); W /= W.sum(1, keepdims=True); R = np.round(W, 3)
+    for n, j in ix.items():
+        g = t.vertex_groups.new(name=n)
+        for w in np.unique(R[:, j]):
+            if w > 0: g.add(np.flatnonzero(R[:, j] == w).tolist(), float(w), 'REPLACE')
+    t.parent = arm; t.modifiers.new('armature', 'ARMATURE').object = arm; print('SKIN', NAME, {f: int((lab == f).sum()) for f in np.unique(lab)}, 'seams', len(bad))
+
+
+def textures(t):
+    mat = t.data.materials[0]; next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = .5  # Tripo writes specular x2: plastic sheen
+    for n in mat.node_tree.nodes:
+        if n.type == 'TEX_IMAGE':
+            size = 2048 if n.outputs[0].links[0].to_socket.name == 'Base Color' else 1024
+            if n.image.size[0] > size: n.image.scale(size, size)
+    mat.name = NAME.capitalize() + 'Tripo'; mat.use_backface_culling = False
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+t = figure(); J = joints(verts(t)); textures(t); fists(t, J); arm = armature(J); skin(t, arm, J)
+print('JOINTS', NAME, {k: tuple(np.round(v, 2)) for k, v in J.items() if k[:-1] in ('Forearm', 'Hand', 'Shin', 'Foot') or k == 'Pelvis'})
+out = os.path.join(ROOT, 'art/blender', NAME); os.makedirs(out, exist_ok=True); bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, NAME + '_rig.blend'), compress=True)
+glb = os.path.join(ROOT, f'apps/web/public/assets/models/characters/{NAME}.glb')
+for o in bpy.context.scene.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=glb, use_selection=True, export_format='GLB', export_image_format='WEBP', export_animations=False, export_skins=True, export_yup=True, export_apply=False, export_extras=False)
+subprocess.run(['node', os.path.join(ROOT, 'tools/compress-character.mjs'), glb], check=True, shell=os.name == 'nt')
