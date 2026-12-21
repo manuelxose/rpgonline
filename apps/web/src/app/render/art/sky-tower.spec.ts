@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { GameMap, MAPS } from '@aoth/game-core';
 import { descentRuns } from './descent';
+import { towerPiece } from './tower-pieces';
 import { bridgeTimber, onTowerRock, ropeSpan, towerBases } from './sky-tower';
 import { causewayCells, fortPaving, terrainShape } from './terrain';
 import { fortPart, lowerFort } from './raven-fort';
 
 describe('sky tower', () => {
+  it.each([
+    ['raven_tower_1', 15, 5, 'winch'],
+    ['raven_tower_1', 15, 14, 'winch'],
+    ['raven_tower_2', 9, 2, 'bell'],
+    ['raven_tower_3', 8, 1, 'throne'],
+  ] as const)('anchors one model per solid footprint in %s at %i,%i', (id, x, y, model) => {
+    const map = new GameMap(MAPS[id]!);
+    for (let i = x - 1; i <= x + 1; i++) for (let j = y; j <= y + 1; j++) {
+      expect(map.char(i, j)).toBe(model === 'throne' ? 'K' : 'T');
+      expect(towerPiece(map, i, j)?.model).toBe(i === x && j === y ? model : undefined);
+    }
+  });
   it.each(['raven_tower_1', 'raven_tower_2'])('keeps the whole party on one rising stair inside %s', id => {
     const map = new GameMap(MAPS[id]!);
     const { runs, cells } = descentRuns(map);

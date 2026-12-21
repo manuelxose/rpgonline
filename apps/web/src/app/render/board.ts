@@ -16,6 +16,7 @@ import {
 } from '@aoth/game-core';
 import { buildTerrain, type Terrain } from './art/terrain';
 import { buildFort, lowerFort } from './art/raven-fort';
+import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
@@ -700,6 +701,11 @@ export class BoardRenderer {
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
         const ch = m.char(x, y);
+        if (m.def.id.startsWith('raven_tower_') && (ch === 'T' || ch === 'K')) {
+          const piece = towerPiece(m, x, y);
+          if (piece) dressTowerProp(this.addProp(ch === 'K' ? 'throne' : 'statue', x, y, 0, `static_tower_${x}_${y}`), piece);
+          continue;
+        }
         switch (ch) {
           case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
@@ -725,7 +731,7 @@ export class BoardRenderer {
     const sig = (o: THREE.Object3D) => o.matrixWorld.elements.join() + o.visible;
     const buckets = new Map<string, { cell: number; meshes: THREE.Mesh[] }>();
     for (const [key, p] of this.props) {
-      if (!key.startsWith('static_')) continue;
+      if (!key.startsWith('static_') || key.startsWith('static_tower_')) continue;
       const parts: THREE.Mesh[] = [];
       p.root.traverseVisible((o) => {
         const mesh = o as THREE.Mesh;

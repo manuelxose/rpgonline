@@ -36,6 +36,8 @@ export interface MapDef {
   keyArea: string;
   /** Area guarded by the boss (summons and the AI count guards here). */
   bossArea: string;
+  /** A defending boss holds the room even if targets retreat down the stairs. */
+  holdBossArea?: boolean;
   /** First chronicle line. */
   intro: string;
   /** Underground HD-2D backdrop, contour and atmosphere (environment.ts). Presentation only; absent = plain dungeon. */

@@ -37,6 +37,7 @@ function occupancy(state: GameState, map: GameMap): Occupancy {
 }
 
 function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: number, z: number, nx: number, ny: number, nz: number, occ = occupancy(state, map)): boolean {
+  if (map.def.holdBossArea && UNIT_DEFS[mover.defId]?.boss && map.areaAt(x, y) === map.def.bossArea && map.areaAt(nx, ny) !== map.def.bossArea) return false;
   // flyers cross anything but walls and closed doors, and pass over figures (MISIONES §5.1); they keep to the ground surface
   if (UNIT_DEFS[mover.defId]?.flying) return !nz && map.inBounds(nx, ny) && map.terrainAt(nx, ny).kind !== 'wall' && (isWalkable(state, map, nx, ny) || !map.terrainAt(nx, ny).walk);
   if (nz) { if (mover.tail || !map.hasDeck(nx, ny)) return false; } // large figures never fit on a deck

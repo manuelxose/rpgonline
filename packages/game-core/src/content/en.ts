@@ -337,17 +337,17 @@ export const CONTENT_EN: {
       objectives: { explore: 'Cross the river and reach the abandoned village', seals: 'Light both beacons of the pass', tower: 'Cross the rope bridge and enter the tower, all of you' },
     },
     raven_tower_1: {
-      name: 'The Raven Tower — The Guardroom', intro: 'The gate closes behind you. Climb to the mezzanine and take the stairs on either side of the central wall. Light the beacons in both galleries to raise the eastern gate.',
+      name: 'The Raven Tower — The Guardroom', intro: 'The gate closes behind you. Climb to the mezzanine and take the stairs on either side of the central wall. Light the beacons beside the hoists in both galleries to raise the eastern gate.',
       areas: { entry: 'The Vestibule', north: 'The North Gallery', south: 'The South Gallery', hall: 'The Armoury', stair: 'The Eastern Stair' },
       objectives: { explore: 'Climb to the guardroom galleries', seals: 'Light the north and south beacons', climb: 'Gather on the stair beyond the eastern gate' },
     },
     raven_tower_2: {
-      name: 'The Raven Tower — The Battlements', intro: 'Wind sweeps the steps. Follow the western wall and re-enter through the eastern arch. The stair to the crown lies beyond.',
+      name: 'The Raven Tower — The Battlements', intro: 'Wind sweeps the steps. Follow the western wall, cross the belfry and re-enter through the eastern arch. The stair to the crown lies beyond.',
       areas: { ledge: 'The South Balcony', wind: 'The Wind Stair', walk: 'The North Battlements', arch: 'The Eastern Arch', spire: 'The Spire' },
       objectives: { climb: 'Follow the battlements and climb the inner stair together' },
     },
     raven_tower_3: {
-      name: 'The Raven Tower — The Crown', intro: 'Above the clouds stands one last gate, bound by two seals. Morvane waits beyond it beside the stone throne.',
+      name: 'The Raven Tower — The Crown', intro: 'Above the clouds stands one last gate, bound by two seals. The side stairs lead to either flank of the throne. Morvane waits above beside the stone throne.',
       areas: { landing: 'The Last Landing', seals: 'The Court of Seals', crown: 'The Raven Throne' },
       objectives: { explore: 'Climb to the Court of Seals', seals: 'Break both seals of the crown', boss: 'Defeat Morvane atop the tower' },
     },

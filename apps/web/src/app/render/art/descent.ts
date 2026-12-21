@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GameMap } from '@aoth/game-core';
+import { mountTowerPiece } from './tower-pieces';
 
 /** How far a way down sinks below the ground it opens from (world units). */
 export const DESCENT_DEPTH = 1.4;
@@ -149,6 +150,10 @@ export function buildDescents(map: GameMap) {
     door.raycast = () => {};
     const frame = new THREE.Group();
     frame.add(mesh, door);
+    if (r.up && map.def.id.startsWith('raven_tower_')) {
+      const dispose = mountTowerPiece(frame, mesh, { model: 'portal', width: w + .42, yaw: Math.PI, dz: .14 });
+      disposables.push({ dispose });
+    }
     // local z = 0 is the far edge of the run, +z points down the stairs: turn it onto (dx, dy)
     const cx = r.x0 + 0.5 + (-r.dy) * (w - 1) / 2 + r.dx * (n - 0.5), cz = r.y0 + 0.5 + r.dx * (w - 1) / 2 + r.dy * (n - 0.5);
     frame.position.set(cx, r.up ? r.base + ASCENT_RISE : r.base - D, cz);
