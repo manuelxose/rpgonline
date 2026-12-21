@@ -384,7 +384,8 @@ function blastStep(ctx: Ctx): void {
   // the round the fuses are lit does not count: three whole rounds follow it
   if (s.round < at) { pushLog(ctx, 'blastCountdown', { n: at - s.round }, 'danger'); return; }
   const r = ch.safe;
-  const inside = heroes(s).filter((h) => h.x < r.x0 || h.x > r.x1 || h.y < r.y0 || h.y > r.y1);
+  // a vanished hero is where its token lies
+  const inside = heroes(s).map((h) => h.hidden ?? h).filter((h) => h.x < r.x0 || h.x > r.x1 || h.y < r.y0 || h.y > r.y1);
   pushLog(ctx, inside.length ? 'blastCaught' : 'blastClear', {}, inside.length ? 'danger' : 'system');
   if (inside.length) hollowWins(ctx, 'blastLost'); else { setObjective(ctx, 'charges', ch.sockets.length); heroesWin(ctx); }
 }
@@ -526,8 +527,8 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     case 'stand': doStand(ctx, hero); break;
     case 'search': doSearch(ctx, hero); omenAtInteract(ctx, hero); break;
   }
-  // a hero with nothing left to do ends automatically, but not with a free feat still in hand
-  if (s.phase === 'heroes' && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero)) {
+  // a hero with nothing left to do ends automatically, but not with a free feat still in hand or a companion yet to march
+  if (s.phase === 'heroes' && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
     finishActivation(ctx, hero);
     s.activeHeroId = null;
   }
@@ -909,7 +910,7 @@ function sidestep(ctx: Ctx, hero: Unit, attacker: Unit): void {
     .filter((c) => (c.x !== hero.x || c.y !== hero.y) && isWalkable(s, map, c.x, c.y, z) && map.canClimb(hero.x, hero.y, c.x, c.y, z, z) && !unitAt(s, c.x, c.y, z)
       && !['pit', 'lava', 'stepstone', 'water'].includes(kindAt(s, map, c.x, c.y)) && !objectAt(s, c.x, c.y, ['trap'])?.detected)
     .sort((a, b) => score(a) - score(b))[0];
-  if (!to || score(to) >= score(hero)) return;
+  if (!to || crowd(to) >= crowd(hero)) return;
   capacity(ctx, hero, 'capSidestep');
   walkPath(ctx, hero, [{ x: hero.x, y: hero.y, ...(z ? { z } : {}) }, { x: to.x, y: to.y, ...(z ? { z } : {}) }], 'walk');
 }
@@ -985,15 +986,15 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   let defense = countSymbols(def).shield;
   // Storm ward (§2): a blank face among the defence dice is worth 1 ▲
   if (has(target, 'storm_ward') && def.some((r) => !countSymbols([r]).shield)) { defense++; capacity(ctx, target, 'capWard'); }
-  if (target.armed === 'eye_of_storm' && !miss && attack > Math.max(0, defense - pierce)) {
+  // Pack (MISIONES §5.1): +1 when another monster of the same kind stands next to the target
+  const pack = !miss && a.special === 'pack' && enemies(s).some((x) => x.id !== attacker.id && !x.dead && x.defId === attacker.defId && chebyshev(x, target) <= 1) ? 1 : 0;
+  if (target.armed === 'eye_of_storm' && !miss && attack + pack > Math.max(0, defense - pierce)) {
     delete target.armed;
     ctx.events.push({ type: 'abilityCast', unitId: target.id, abilityId: 'eye_of_storm', style: 'support' });
     for (const attr of ['knowledge', 'instinct'] as const) if (attributeTest(ctx, target, attr)) defense += 3;
     pushLog(ctx, 'stormEye', { hero: U(target), n: defense }, 'system');
   }
   const effDef = Math.max(0, defense - pierce);
-  // Pack (MISIONES §5.1): +1 when another monster of the same kind stands next to the target
-  const pack = !miss && a.special === 'pack' && enemies(s).some((x) => x.id !== attacker.id && !x.dead && x.defId === attacker.defId && chebyshev(x, target) <= 1) ? 1 : 0;
   // an oil flask burns into the next hit on a mission target (MISIONES I-3)
   const oil = !miss && attacker.side === 'hero' && target.defId === ctx.map.def.mission?.destroy ? attacker.inventory.indexOf('oil_flask') : -1;
   if (oil >= 0) attacker.inventory.splice(oil, 1);
@@ -1387,6 +1388,7 @@ function doMove(ctx: Ctx, hero: Unit, to: Cell): void {
   if (map.terrainAt(hero.x, hero.y).kind === 'pit') {
     if (chebyshev(hero, to) !== 1 || !isWalkable(s, map, to.x, to.y) || unitAt(s, to.x, to.y)) fail('climbAdjacent');
     spendAp(hero);
+    hero.usedThisActivation.push('moved');
     walkPath(ctx, hero, [{ x: hero.x, y: hero.y }, to], 'leap');
     return;
   }
@@ -1419,8 +1421,10 @@ function marchMove(ctx: Ctx, hero: Unit, to: Cell): void {
   if (!path || path.length < 2) fail('unreachable');
   if (unitAt(s, to.x, to.y, to.z ?? 0)) fail('occupied');
   m.points -= reach.get(reachKey(map, to))!.cost;
-  if (m.points <= 0) delete hero.march;
+  const before = ctx.events.length;
   walkPath(ctx, hero, path!, 'walk');
+  // a trap or a fall ends the march, as it ends any move
+  if (m.points <= 0 || hero.x !== to.x || hero.y !== to.y || ctx.events.slice(before).some((e) => e.type === 'trap')) delete hero.march;
   escortFollows(ctx, hero);
   omenAfterHeroMove(ctx, hero);
   afterHeroAction(ctx);
@@ -1709,6 +1713,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
           .filter((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y, 0))
           .sort((p, q) => chebyshev(hero, p) - chebyshev(hero, q))[0];
         if (!free) fail('noRoomByAlly');
+        hero.usedThisActivation.push('moved');
         walkPath(ctx, hero, [{ x: hero.x, y: hero.y, z: hero.z }, free], 'leap');
       }
       addStatus(ctx, tUnit!, 'shielded', a.applies!.rounds, a.applies!.value);
@@ -2209,8 +2214,8 @@ function doRest(ctx: Ctx, hero: Unit): void {
   spendAp(hero);
   hero.usedThisActivation.push('rest');
   pushLog(ctx, 'rests', { hero: U(hero) }, 'info');
-  // Shake off (§2): resting also ends one state, the worst first
-  const st = has(hero, 'shake_off') && (['stunned', 'immobilized', 'poisoned', 'burning', 'weakened'] as StatusId[]).find((x) => hasStatus(hero, x));
+  // Shake off (§2): resting also ends one state, the worst first; Stunned last, it wears off with the turn anyway
+  const st = has(hero, 'shake_off') && (['immobilized', 'poisoned', 'burning', 'weakened', 'stunned'] as StatusId[]).find((x) => hasStatus(hero, x));
   if (st) { removeStatus(ctx, hero, st); capacity(ctx, hero, 'capShake', { status: ref.status(st) }); }
 }
 

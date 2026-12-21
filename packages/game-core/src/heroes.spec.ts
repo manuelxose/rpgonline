@@ -102,6 +102,12 @@ describe('capacities', () => {
     const r = struck('runa', 4);
     expect(cap(r.ev, 'crow_eyes')).toBe(true);
     expect(foes(r.s)[0]).toMatchObject({ x: 7, y: 4 });
+    // a barghest howls and bites beside anyone else; beside her there is one action, the bite
+    const howl = (hero: HeroId) => struck(hero, 4, (s) => { const g = foes(s)[0]!; g.defId = 'barghest'; }).ev;
+    const howled = (ev: GameEvent[]) => ev.some((e) => e.type === 'abilityCast' && e.abilityId === 'howl');
+    expect(howled(howl('orsen'))).toBe(true);
+    expect(howled(howl('runa'))).toBe(false);
+    expect(howl('runa').some((e) => e.type === 'attack')).toBe(true);
   });
   it('aldous: reviving someone pays him back', () => {
     const s = game('aldous'); at(s, 'aldous', 5, 4); at(s, 'kael', 6, 4);
@@ -138,6 +144,43 @@ describe('capacities', () => {
   });
 });
 
+describe('capacities and feats at their edges', () => {
+  it('sidestep needs a less crowded cell: a lone archer far away moves nobody', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const r = struck('jarek', seed, (s) => { const g = foes(s)[0]!; g.defId = 'grave_archer'; at(s, g.id, 11, 4); });
+      expect(cap(r.ev, 'sidestep')).toBe(false);
+    }
+  });
+  it('steady guard does not pay after a leap', () => {
+    const s = game('ingrith'); at(s, 'ingrith', 3, 4); at(s, 'kael', 6, 4);
+    Object.assign(s.units.ingrith!, { cls: 'bulwark', skills: ['interception'], fatigue: 1 });
+    const r = applyCommand(s, P, { type: 'ability', heroId: 'ingrith', abilityId: 'interception', target: { unitId: 'kael' } });
+    if (!r.ok) throw new Error(r.error);
+    const before = r.state.units.ingrith!.fatigue;
+    expect(play(r.state, { type: 'endActivation', heroId: 'ingrith' }).s.units.ingrith!.fatigue).toBe(before);
+  });
+  it('resting stunned and poisoned ends the poison: the stun leaves with the turn', () => {
+    const s = game('torvald');
+    s.units.torvald!.statuses = [{ id: 'stunned', rounds: 1 }, { id: 'poisoned', rounds: 3 }] as never;
+    const r = applyCommand(s, P, { type: 'rest', heroId: 'torvald' });
+    if (r.ok) expect(r.state.units.torvald!.statuses.some((x) => x.id === 'poisoned')).toBe(false);
+  });
+  it('hold the line: the companion can still march after Ingrith has walked her own', () => {
+    const s = game('ingrith'); at(s, 'ingrith', 3, 4); at(s, 'kael', 4, 4); s.units.ingrith!.ap = 0;
+    let r = cast(s, 'ingrith', 'hold_the_line', { unitId: 'kael' }).s;
+    const n = r.units.ingrith!.move;
+    r = play(r, { type: 'move', heroId: 'ingrith', to: { x: 3 + n, y: 5 } }).s;
+    expect(r.units.ingrith).toMatchObject({ activated: false, move: 0 });
+    expect(play(r, { type: 'move', heroId: 'kael', to: { x: 5, y: 3 } }).s.units.kael).toMatchObject({ x: 5, y: 3, ap: 2 });
+  });
+  it('the river run pays for the weapon in hand even if the class has no card for it', () => {
+    const s = game('liss'), g = foes(s)[0]!; at(s, 'liss', 3, 4); at(s, g.id, 7, 4); g.hp = 90;
+    Object.assign(s.units.liss!, { cls: 'tracker', skills: [] }); s.units.liss!.equipment.weapon = 'longshot_bow';
+    const r = cast(s, 'liss', 'river_run').s;
+    expect(cast(r, 'liss', 'precise_shot', { unitId: g.id }).s.units.liss!.freeAttack).toBeUndefined();
+  });
+});
+
 describe('feats: once per section', () => {
   it('stay spent when the round turns and come back in the next section; jarek has none', () => {
     const s = game('runa'); at(s, 'runa', 6, 4); at(s, foes(s)[0]!.id, 8, 4);
@@ -149,8 +192,7 @@ describe('feats: once per section', () => {
     expect(UNIT_DEFS.jarek!.abilities.some((a) => ABILITIES[a]!.heroic)).toBe(false);
   });
   it('orsen heals everyone near with one roll', () => {
-    const s = game('orsen'); s.units.orsen!.hp = 2; s.units.kael!.hp = 2;
-    const r = cast(s, 'orsen', 'bell_of_mercy').s;
+    const r = some((seed) => { const s = game('orsen', seed); s.units.orsen!.hp = 2; s.units.kael!.hp = 2; return cast(s, 'orsen', 'bell_of_mercy').s; }, (x) => x.units.kael!.hp > 3);
     expect(r.units.orsen!.hp).toBe(r.units.kael!.hp);
   });
   it('ismere strikes allies too', () => {

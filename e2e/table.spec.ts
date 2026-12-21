@@ -27,14 +27,11 @@ async function drag(page:Page,source:Locator,to:{x:number;y:number},cancel=false
 async function handVertices(page:Page, hero:string) {
   return page.evaluate(id=>{
     const hands={right:0,left:0};
+    // the heroes' weapons are pieces hung from the hand bones
     (window as any).__aoth.board.units.get(id).mini.root.traverse((m:any)=>{
-      if (!m.isSkinnedMesh) return;
-      const {index,attributes}=m.geometry;
-      for (let i=0;i<index.count;i++) {
-        const bone=m.skeleton.bones[attributes.skinIndex.getX(index.getX(i))];
-        if (bone.name==='WeaponR') hands.right++;
-        if (bone.name==='WeaponL') hands.left++;
-      }
+      if (!m.name.startsWith('gear:')) return;
+      const side=m.parent.name==='WeaponR' ? 'right' : m.parent.name==='WeaponL' ? 'left' : null;
+      if (side) m.traverse((p:any)=>{ hands[side]+=p.geometry?.attributes.position.count ?? 0; });
     });
     return hands;
   },hero);

@@ -108,6 +108,12 @@ export class HeroStage {
   dispose() {
     cancelAnimationFrame(this.raf); this.resize.disconnect();
     this.canvas.removeEventListener('pointerdown', this.down); this.canvas.removeEventListener('pointermove', this.drag); this.canvas.removeEventListener('wheel', this.wheel);
-    this.mini?.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
+    // shared art outlives the stage: its 'dispose' listeners would keep this renderer alive (see BoardRenderer.dispose)
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      for (const mat of [m.material].flat()) if (mat) { mat.dispose(); for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.dispose(); }
+    });
+    this.mini?.dispose(); this.fx.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();
   }
 }

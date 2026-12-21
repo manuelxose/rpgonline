@@ -379,12 +379,12 @@
               @if (row.a.heroic) {<span class="tag" [class.spent]="u.heroicUsed" [title]="t(row.a.perSection ? 'oncePerSection' : 'heroic')">{{u.heroicUsed ? t('spent') : t(row.a.perSection ? 'sheetFeatSection' : 'finale')}} · {{u.heroicUsed ? '0' : '1'}}/1</span>}
               @if (row.rank) {<span class="rank">+{{row.rank}}</span>}
               <span class="card-name">{{ abilityName(row.a.id) }}</span>
-              <b class="price">{{row.a.cost}}</b><kbd>{{ row.key }}</kbd>
+              <b class="price">{{row.cost}}</b><kbd>{{ row.key }}</kbd>
               <span class="sigil"><aoth-icon [name]="row.icon" [size]="15"/></span>
               <div class="tip" role="tooltip">
                 <b>{{ abilityName(row.a.id) }}</b>@if (row.a.heroic) { <i class="gold"> · {{ t('heroic') }}</i> }
                 <p>{{ tc('ability.desc:' + row.a.id) }}</p>
-                <p class="dim">{{ t('cost') }}: {{ row.a.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('cooldown') }}: {{ row.recharge }} } </p>
+                <p class="dim">{{ t('cost') }}: {{ row.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('cooldown') }}: {{ row.recharge }} } </p>
                 @if (row.dice.length) { <p class="dice-mini">@for (d of row.dice; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</p> }
                 @if (row.reason) { <p class="warn">{{ row.reason }}</p> }
               </div>

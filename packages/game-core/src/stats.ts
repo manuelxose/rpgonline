@@ -2,7 +2,7 @@ import type { DieType, GameState, StatusEffect, StatusId, Unit } from './types';
 import { UNIT_DEFS, type Attribute, type MonsterTier, type Trait, type UnitDef } from './content/units';
 import { RELICS } from './content/relics';
 import { ITEMS } from './content/items';
-import { ABILITIES, type AbilityDef } from './content/abilities';
+import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
 import { CLASSES } from './content/classes';
 
 export function unitDef(u: Unit): UnitDef {
@@ -66,11 +66,13 @@ export function abilitiesOf(u: Unit): string[] {
   if (!k) return def.abilities;
   const worn = Object.values(u.equipment ?? {}).map((id) => ITEMS[id!]?.classSkill).filter((x): x is string => !!x);
   const heroic = def.abilities.filter((a) => ABILITIES[a]?.heroic);
-  return [...new Set([k.basic, ...worn, ...(u.skills ?? []), ...heroic])];
+  // the attack a feat has paid for is made with the weapon in hand, even one the class has no card for
+  const paid = u.freeAttack && !ABILITIES[weaponSkillOf(u)]?.weapon ? [weaponSkillOf(u)] : [];
+  return [...new Set([k.basic, ...worn, ...(u.skills ?? []), ...paid, ...heroic])];
 }
 
 /** The card of the weapon in hand, or the hero's basic attack without class gear. */
-export const weaponSkillOf = (u: Unit): string => ITEMS[u.equipment?.weapon ?? '']?.classSkill ?? unitDef(u).basic;
+export const weaponSkillOf = (u: Unit): string => ITEMS[u.equipment?.weapon ?? '']?.classSkill ?? weaponCard(u.equipment?.weapon)?.id ?? unitDef(u).basic;
 /** A card as this figure plays it: a weapon attack takes the dice, ✦, piercing and states of the weapon's own card. */
 export function castAs(u: Unit, a: AbilityDef): AbilityDef {
   if (!a.weaponAttack) return a;
