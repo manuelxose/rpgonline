@@ -55,11 +55,11 @@ if (only === 'epic') {
 }
 
 if (only === 'relief') {
-  for (const [mapId, def] of Object.entries(MAPS)) for (const size of def.mission?.relief ? [2, 3, 4] : []) {
+  for (const [mapId, def] of Object.entries(MAPS)) for (const act of [1, 2] as const) for (const size of def.mission?.relief ? [2, 3, 4] : []) {
     const heroes = HERO_IDS.slice(0, size);
     let wins = 0, stuck = 0, rounds = 0, rescued = 0, clock = 0, chests = 0, downs = 0, byClock = 0;
     for (let seed = 1; seed <= games; seed++) {
-      const { state: s } = autoplay(createGame({ seed, owners, mapId, heroes }), { maxCommands: 4000 });
+      const { state: s } = autoplay(createGame({ seed, owners, mapId, heroes, act: act === 2 ? 2 : undefined }), { maxCommands: 4000 });
       if (s.phase === 'victory') wins++; else if (s.phase !== 'defeat') stuck++;
       if (s.phase === 'defeat' && s.clock && s.clock.progress >= s.clock.limit) byClock++;
       rounds += s.round; rescued += Number(s.flags['rescued']) || 0; clock += s.clock?.progress ?? 0;
@@ -67,6 +67,6 @@ if (only === 'relief') {
       downs += Object.values(s.units).filter((u) => u.side === 'hero' && u.downed).length;
     }
     const avg = (n: number) => +(n / games).toFixed(2);
-    console.log(JSON.stringify({ mapId, heroes: size, games, winRate: wins / games, lostByClock: byClock / games, stuck, avgRounds: avg(rounds), avgRescued: avg(rescued), avgClock: avg(clock), avgChests: avg(chests), avgDownedAtEnd: avg(downs) }));
+    console.log(JSON.stringify({ mapId, act, heroes: size, games, winRate: wins / games, lostByClock: byClock / games, stuck, avgRounds: avg(rounds), avgRescued: avg(rescued), avgClock: avg(clock), avgChests: avg(chests), avgDownedAtEnd: avg(downs) }));
   }
 }

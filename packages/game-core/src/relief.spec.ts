@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand, createGame } from './engine';
+import { applyCommand, createGame, howl } from './engine';
 import { getMap } from './map';
-import { movementOf } from './stats';
+import { attackDiceOf, defenseDiceOf, maxHpOf, movementOf } from './stats';
+import { ABILITIES } from './content/abilities';
+import { UNIT_DEFS } from './content/units';
+import { computeReach } from './pathfinding';
 import { missionReport } from './campaign-book';
 import { redactState } from './redact';
 import { autoplay } from './bot';
@@ -53,7 +56,7 @@ describe('escort and rescue (MissionDef.relief)', () => {
     expect(getMap('rellegar_rest').areaAt(5, 23)).toBe('caravan');
     s = pass(s);
     expect(s.clock).toEqual({ progress: 2, limit: 7 });
-    expect(archers().length).toBe(2); // one came in: the group of two heroes holds two
+    expect(archers().length).toBe(3); // two came in: the group of two heroes holds three
   });
 
   it('lets the first hero choose who escorts for free in round 1, and sends idle archers to the caravan', () => {
@@ -73,6 +76,42 @@ describe('escort and rescue (MissionDef.relief)', () => {
     const { state } = autoplay(createGame({ seed: 2, owners: { kael: 'p', sylra: 'p', eldric: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra', 'eldric'] }), { maxCommands: 3000 });
     expect(['victory', 'defeat']).toContain(state.phase);
     expect(Number(state.flags['rescued'])).toBeGreaterThan(0);
+  });
+
+  it('plays monsters from their own sheets by act and rank (§15)', () => {
+    const mk = (act?: 2) => createGame({ seed: 1, owners: { kael: 'p', sylra: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra'], act });
+    const of = (s: ReturnType<typeof mk>, defId: string, captain: boolean) => Object.values(s.units).find((u) => u.defId === defId && !!u.captain === captain)!;
+    const s1 = mk(), s2 = mk(2);
+    expect(Object.values(s1.units).filter((u) => u.defId === 'goblin_archer').map((u) => !!u.captain).sort()).toEqual([false, false, true]);
+    // the mission's own +2 on barghests rides on top of the sheet
+    expect([of(s1, 'goblin_archer', false), of(s1, 'goblin_archer', true), of(s2, 'goblin_archer', false), of(s2, 'goblin_archer', true)].map(maxHpOf)).toEqual([2, 4, 4, 6]);
+    expect([of(s1, 'barghest', false), of(s1, 'barghest', true), of(s2, 'barghest', false), of(s2, 'barghest', true)].map(maxHpOf)).toEqual([6, 8, 8, 10]);
+    expect(attackDiceOf(of(s2, 'goblin_archer', true), ABILITIES['goblin_arrow']!, s2)).toEqual(['ivory', 'amber', 'amber']);
+    expect(attackDiceOf(of(s2, 'barghest', false), ABILITIES['barghest_bite']!, s2)).toEqual(['ivory', 'crimson']);
+    // night hunter: the captain rolls one more light die against a hero who is not beside it
+    const lead = of(s1, 'barghest', true), kael = s1.units['kael']!;
+    expect(defenseDiceOf(lead, kael)).toEqual(['steel', 'ash']);
+    expect(defenseDiceOf(lead, { ...kael, x: lead.x + 1, y: lead.y })).toEqual(['steel']);
+    expect(defenseDiceOf(of(s1, 'barghest', false), kael)).toEqual(['steel']);
+  });
+
+  it('howls: heroes within 3 who fail Will tire, and a full Aliento turns it into harm', () => {
+    const s = createGame({ seed: 5, owners: { kael: 'p', sylra: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra'] });
+    const b = Object.values(s.units).find((u) => u.defId === 'barghest')!, kael = s.units['kael']!, sylra = s.units['sylra']!;
+    Object.assign(kael, { x: b.x + 2, y: b.y, fatigue: 0 }); Object.assign(sylra, { x: b.x + 9, y: b.y + 9, fatigue: 0 });
+    const attrs = UNIT_DEFS['kael']!.attributes!, will = attrs.will;
+    attrs.will = -1; // no roll can pass
+    try { howl({ s, map: getMap(s.mapId), events: [] } as never, b); } finally { attrs.will = will; }
+    expect([kael.fatigue, sylra.fatigue]).toEqual([1, 0]);
+  });
+
+  it('lets a slippery goblin run through a hero, never a barghest', () => {
+    const s = createGame({ seed: 5, owners: { kael: 'p', sylra: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra'] });
+    const map = getMap(s.mapId), g = Object.values(s.units).find((u) => u.defId === 'goblin_archer')!, b = Object.values(s.units).find((u) => u.defId === 'barghest')!;
+    Object.assign(s.units['kael']!, { x: 4, y: 4 });
+    const enters = (m: typeof g) => { const at = { x: m.x, y: m.y }; Object.assign(m, { x: 3, y: 4 }); const ok = computeReach(s, map, m, 1).has(4 * map.width + 4); Object.assign(m, at); return ok; };
+    Object.assign(g, { x: 6, y: 3 });
+    expect([enters(g), enters(b)]).toEqual([true, false]);
   });
 
   it('is won when no hound is left', () => {

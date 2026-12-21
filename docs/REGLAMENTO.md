@@ -291,6 +291,8 @@ Sustituye a las ranuras actuales (`weapon`, `offhand` y `trinket`).
 - **Activación:** cada monstruo hace **2 acciones** (mover, atacar, acción propia, puerta, especial), con **un solo ataque** como máximo. Una acción propia que ataca cuenta como ese ataque.
 - **Tamaño del grupo:** depende del número de héroes y va en los datos del monstruo, `group: { 2: [comunes, capitanes], 3: [...], 4: [...] }`.
 - **Acto I y Acto II:** cada monstruo tiene dos fichas de valores. Desde el Acto II se usa la segunda: los monstruos tienen 2 de Vida más y 1 dado de poder más en sus ataques (ámbar a distancia, carmesí el resto); los heraldos, 4 de Vida base más y también 1 dado de poder más.
+- **Ficha propia:** un monstruo puede traer sus cuatro caras escritas (común y capitán, Acto I y II) en `sheet`: Vida, dados de defensa, dados de poder, lo que compra una ✦ (daño o alcance) y sus capacidades. Con ficha propia no se aplican los bonos generales de capitán ni de Acto II. La llevan el Arquero Goblin y el Barghest.
+- **Capacidades de ficha:** *Aullido* (acción: cada héroe a 3 casillas o menos prueba Voluntad y, si falla, sufre 1 de fatiga), *Depredador nocturno* (1 dado de ceniza más en defensa contra un héroe no adyacente), *Cobarde* (no gasta ✦ si no tiene un capitán o un heraldo a 3 casillas o menos) y *Escurridizo* (atraviesa casillas con héroes).
 - **Monstruos grandes:** ocupan varias casillas.
   - Mueven como si ocuparan solo una (a elección del Hueco) y al terminar se recolocan con cualquier orientación que quepa.
   - Solo cuenta como «entrada» la casilla final.

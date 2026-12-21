@@ -13,6 +13,7 @@ import { randomInt } from './rng';
 import {
   NEGATIVE_STATUSES, TIMED_STATUSES, abilityRange, attackDiceOf, attributeOf, defenseDiceOf, fatigueCostOf, hasStatus, healBonusOf,
   abilitiesOf, groupSize, isBoss, maxHpOf, movementOf, staminaOf, unitDef,
+  hasTrait, tierOf,
 } from './stats';
 import { runEnemyTurn } from './ai';
 import { drawOmen, omenAfterHeroMove, omenAgainstHeroHit, omenAtActivation, omenAtHeroTurn, omenAtInteract, omenAttackDice, omenMonsterMissed, omensAtHollowStart, setupHollow } from './omens';
@@ -820,13 +821,13 @@ export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: Abil
 }
 
 /** ✦ effects paid in order damage, pierce, status, heal; returns what is bought and the embers left. */
-function spendEmbers(a: AbilityDef, embers: number) {
+function spendEmbers(a: AbilityDef, embers: number, em: { damage?: number; pierce?: number; heal?: number } | undefined = a.ember) {
   let left = embers;
   const buy = (want: boolean) => (want && left > 0 ? (left--, true) : false);
-  const damage = buy(!!a.ember?.damage) ? a.ember!.damage! : 0;
-  const pierce = buy(!!a.ember?.pierce) ? a.ember!.pierce! : 0;
+  const damage = buy(!!em?.damage) ? em!.damage! : 0;
+  const pierce = buy(!!em?.pierce) ? em!.pierce! : 0;
   const status = a.applies?.ember ? buy(true) : true;
-  const heal = buy(!!a.ember?.heal) ? a.ember!.heal! : 0;
+  const heal = buy(!!em?.heal) ? em!.heal! : 0;
   return { damage, pierce, status, heal, left };
 }
 
@@ -842,26 +843,51 @@ function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll
   if (spendEmbers(a, countSymbols(rolled).ember).left > 0) attacker.fatigue--;
 }
 
+/** What a ✦ buys for this attacker: its own sheet's (§15) or the card's. A craven monster spends none away from a captain or a herald. */
+function embersFor(s: GameState, attacker: Unit, a: AbilityDef): { damage?: number; pierce?: number; heal?: number; range?: number; mute?: boolean } | undefined {
+  const tier = tierOf(attacker);
+  if (!tier) return a.ember;
+  if (hasTrait(attacker, 'craven') && !enemies(s).some((x) => !x.dead && x.id !== attacker.id && (x.captain || isBoss(x)) && chebyshev(x, attacker) <= 3)) return { mute: true };
+  return tier.ember;
+}
+/** Reach bought with one ✦ when the shot would fall short and that ✦ makes it arrive. */
+function stretch(em: ReturnType<typeof embersFor>, rolled: DieRoll[], need: number): number {
+  const c = countSymbols(rolled), r = em?.range ?? 0;
+  return r && c.ember > 0 && c.range < need && c.range + r >= need ? r : 0;
+}
+
+/** Howl (§15): every hero within 3 cells tests Will; forced fatigue that does not fit becomes harm (§6). */
+export function howl(ctx: Ctx, e: Unit): void {
+  ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: 'howl', style: 'support' });
+  pushLog(ctx, 'howls', { unit: U(e) }, 'danger');
+  for (const h of heroes(ctx.s)) {
+    if (!living(h) || chebyshev(h, e) > (ABILITIES['howl'].radius ?? 3) || attributeTest(ctx, h, 'will')) continue;
+    if (h.fatigue < staminaOf(h)) h.fatigue++; else dealDamage(ctx, h, 1, e.id, true);
+  }
+}
+
 export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean } = {}): number {
   const { s } = ctx;
   face(attacker, target);
   let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
-  const needRange = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
+  const em = embersFor(s, attacker, a);
+  const reach = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
+  let needRange = reach - stretch(em, atk, reach);
   // omens on a single-target roll (§16): a missed monster may roll again; a hero's felling blow meets Doubt or Gravestone Skin
   let omenDefense: DieType[] = [];
   if (!opts.rolled) {
-    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) atk = rollDice(s, attackDiceOf(attacker, a, s));
+    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) { atk = rollDice(s, attackDiceOf(attacker, a, s)); needRange = reach - stretch(em, atk, reach); }
     if (!isMiss(atk, needRange)) {
       const c = countSymbols(atk);
       const o = omenAgainstHeroHit(ctx, attacker, target, atk, c.damage + spendEmbers(a, c.ember).damage >= target.hp);
-      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); }
+      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); needRange = reach - stretch(em, atk, reach); }
       omenDefense = o.defense;
     }
   }
   const ac = countSymbols(atk);
   const miss = isMiss(atk, needRange);
-  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target), ...omenDefense]);
-  const fx = spendEmbers(a, miss ? 0 : ac.ember);
+  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target, attacker), ...omenDefense]);
+  const fx = spendEmbers(a, miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0), em);
   const attack = ac.damage + fx.damage;
   const pierce = (a.pierce ?? 0) + fx.pierce;
   const defense = countSymbols(def).shield;
@@ -874,7 +900,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const raw = miss ? 0 : Math.max(0, attack + pack + (oil >= 0 ? 2 : 0) - effDef);
   const { taken, absorbed } = dealDamage(ctx, target, raw, attacker.id, false);
   const breakdown: AttackBreakdown = {
-    attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range, needRange, miss,
+    attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
     shieldAbsorbed: absorbed, damage: taken,
   };
   ctx.events.push({

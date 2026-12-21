@@ -6,6 +6,7 @@ import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
 import {
   type Ctx, addStatus, areaCells, attackTargets, carriesEmber, enemies, foes, heal, name, neededRange, pushLog, resolveAttack, summon, tailFor, takeEmber, unitAt, walkPath,
+  howl,
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
@@ -139,6 +140,18 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
 
   options.sort((p, q) => q.score - p.score);
   const best = options[0];
+  // two actions (§15): one that strikes without moving howls first; one with no one to strike moves and howls
+  const howls = def.abilities.includes('howl') && !frozen ? (c: Cell) => targets.filter((h) => h.side === 'hero' && chebyshev(h, c) <= 3).length : undefined;
+  if (howls && best && best.cell.x === e.x && best.cell.y === e.y && howls(e)) howl(ctx, e);
+  if (howls && !best) {
+    const spot = cells.filter((c) => howls(c)).sort((p, q) => howls(q) - howls(p) || p.cost - q.cost)[0];
+    if (spot) {
+      trace(ctx, `${name(e)} aúlla desde (${spot.x},${spot.y}).`);
+      if (spot.x !== e.x || spot.y !== e.y) moveAlong(ctx, e, pathFromReach(map, reach, spot)!);
+      if (!e.dead && e.x === spot.x && e.y === spot.y) howl(ctx, e);
+      return;
+    }
+  }
   if (best) {
     trace(ctx, `${name(e)} → ${best.ability.name}${best.target ? ` sobre ${name(best.target)}` : ''} desde (${best.cell.x},${best.cell.y}) · utilidad ${best.score.toFixed(1)} [${best.why}] · ${options.length} opciones`);
     if (best.cell.x !== e.x || best.cell.y !== e.y) moveAlong(ctx, e, pathFromReach(map, reach, best.cell)!);

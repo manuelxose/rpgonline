@@ -2,6 +2,19 @@ import type { DieType } from '../types';
 
 export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 
+/** Standing capacities of a monster sheet (§15). */
+export type Trait = 'night_hunter' | 'craven' | 'slippery';
+/** One side of a monster sheet: the values of a common or a captain in one act (§15). */
+export interface MonsterTier {
+  hp: number;
+  defense: DieType[];
+  /** Power dice of its attacks, on top of the ivory die. */
+  dice: DieType[];
+  /** What one ✦ buys: more damage, or reach when the shot falls short. */
+  ember?: { damage?: number; range?: number };
+  traits?: Trait[];
+}
+
 export interface UnitDef {
   id: string;
   name: string;
@@ -30,6 +43,8 @@ export interface UnitDef {
   trail?: boolean;
   /** Monster group size by number of heroes: [commons, captains] (§15). Bosses form a group of their own. */
   group?: Record<2 | 3 | 4, [number, number]>;
+  /** Own sheet (§15): [common, captain] for Act I and Act II. Without it the general captain and Act II bonuses apply. */
+  sheet?: Record<1 | 2, [MonsterTier, MonsterTier]>;
   /** Heralds (§17): health is `maxHp` plus this much per hero. */
   hpPerHero?: number;
   /** Covers two cells (1×2) and re-places itself after moving (§15). */
@@ -134,14 +149,26 @@ export const ENEMIES: Record<string, UnitDef> = {
   // ---------------- El Bosque de Ceniza Fría (MISIONES §5.1–5.3, I-3)
   goblin_archer: {
     id: 'goblin_archer', name: 'Arquero Goblin', title: 'Saqueador del bosque', side: 'enemy', role: 'A distancia, saquea',
-    maxHp: 3, movement: 5, defense: ['ash'], ap: 1, abilities: ['bone_arrow'], basic: 'bone_arrow', color: '#6f8a3c',
-    group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
+    maxHp: 2, movement: 5, defense: ['steel'], ap: 1, abilities: ['goblin_arrow'], basic: 'goblin_arrow', color: '#6f8a3c',
+    group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
+    sheet: {
+      1: [{ hp: 2, defense: ['steel'], dice: ['amber'], ember: { range: 1, damage: 1 }, traits: ['slippery', 'craven'] },
+        { hp: 4, defense: ['steel'], dice: ['amber'], ember: { range: 2, damage: 2 }, traits: ['slippery'] }],
+      2: [{ hp: 4, defense: ['steel'], dice: ['amber'], ember: { range: 2, damage: 2 }, traits: ['slippery', 'craven'] },
+        { hp: 6, defense: ['steel'], dice: ['amber', 'amber'], ember: { range: 3, damage: 2 }, traits: ['slippery'] }],
+    },
     lore: 'Dispara desde la espesura y corre hacia lo que pueda llevarse.',
   },
   barghest: {
     id: 'barghest', name: 'Barghest', title: 'Bestia de la guarida', side: 'enemy', role: 'Fuerte, guía a la partida',
-    maxHp: 6, movement: 4, defense: ['steel'], ap: 1, abilities: ['hound_bite'], basic: 'hound_bite', color: '#3b3440',
-    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
+    maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['barghest_bite', 'howl'], basic: 'barghest_bite', color: '#3b3440',
+    group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
+    sheet: {
+      1: [{ hp: 4, defense: ['steel'], dice: ['crimson'], ember: { damage: 1 } },
+        { hp: 6, defense: ['steel'], dice: ['crimson'], ember: { damage: 2 }, traits: ['night_hunter'] }],
+      2: [{ hp: 6, defense: ['obsidian'], dice: ['crimson'], ember: { damage: 2 } },
+        { hp: 8, defense: ['obsidian'], dice: ['crimson', 'amber'], ember: { damage: 2 }, traits: ['night_hunter'] }],
+    },
     lore: 'Los goblins lo siguen mientras viva. Sin él, huyen.',
   },
   ash_hound: {

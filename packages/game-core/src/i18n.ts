@@ -246,6 +246,7 @@ const ES = {
   autoplayServer: 'autoplay se ejecuta desde el servidor.',
   debugOp: '[debug] {op}',
   mends: '{unit} remienda a {target} (+{n}).',
+  howls: '{unit} aúlla.',
   prepares: '{unit} prepara {ability}. ¡Apartaos antes de su próximo turno!',
   // room notices (server → one client)
   heroTaken: 'Ese héroe ya está elegido.',
@@ -488,6 +489,7 @@ const EN: Record<MsgKey, string> = {
   autoplayServer: 'autoplay runs on the server.',
   debugOp: '[debug] {op}',
   mends: '{unit} mends {target} (+{n}).',
+  howls: '{unit} howls.',
   prepares: '{unit} prepares {ability}. Get clear before its next turn!',
   heroTaken: 'That hero is already taken.',
   hostOnlyStart: 'Only the host can start.',
