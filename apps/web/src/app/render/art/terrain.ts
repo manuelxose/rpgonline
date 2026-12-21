@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
+import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
+import { rendererKind } from '../renderer-kind';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { ISLET_CROSSING, ISLET_FARM, type Laid } from './islet-pieces';
@@ -209,10 +210,62 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   return { heightAt, standY, caveFloor, profile, groundName, ropeDeck, banked };
 }
 
+// ---------------------------------------------------------------- painted grounds
+/** Grounds with a painted material of their own (assets/textures/ground), in the order of the texture's layers. */
+const GROUND_LAYERS = ['grass', 'dirt', 'mud', 'rock', 'gravel', 'forest_floor', 'wet', 'bed'];
+const NO_GROUND = [0, 0, 0, 0, 0, 0, 0, 0];
+/** Painted file and darkening of each layer: the wet bank is the mud again, the riverbed the gravel under water. */
+const GROUND_FILES: [string, number][] = [['grass', 1], ['dirt', 1], ['mud', 1], ['rock', 1], ['gravel', 1], ['forest_floor', 1], ['mud', 0.72], ['gravel', 0.6]];
+let groundArray: THREE.DataArrayTexture | null = null;
+/** One texture with a layer per painted ground. It starts as flat colours and takes the paintings as they load; it lives as long as the page. */
+function groundLayers(): THREE.DataArrayTexture {
+  if (groundArray) return groundArray;
+  const S = 512, data = new Uint8Array(S * S * 4 * GROUND_LAYERS.length);
+  GROUND_LAYERS.forEach((g, l) => { const [r, gr, b] = GROUND_RGB[g]!; for (let i = 0; i < S * S; i++) data.set([r, gr, b, 255], (l * S * S + i) * 4); });
+  const t = groundArray = new THREE.DataArrayTexture(data, S, S, GROUND_LAYERS.length);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
+  t.needsUpdate = true;
+  if (typeof document === 'undefined') return t;
+  GROUND_FILES.forEach(([file, dark], l) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const x = c.getContext('2d')!; x.drawImage(img, 0, 0, S, S);
+      const px = x.getImageData(0, 0, S, S).data;
+      for (let i = 0; i < px.length; i++) data[l * S * S * 4 + i] = i % 4 === 3 ? 255 : px[i]! * dark;
+      t.needsUpdate = true;
+    };
+    img.src = `assets/textures/ground/${file}.webp`;
+  });
+  return t;
+}
+/** The ground material shows, per point, its painted grounds by weight (attributes gw0, gw1) and the plain detail under the rest. */
+function paintedGround<T extends THREE.MeshStandardMaterial>(m: T): T {
+  // shortcut: a WebGL shader patch, the WebGPU A/B keeps the flat colours (buildTerrain); port it as a node material if WebGPU ships
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms['uGround'] = { value: groundLayers() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 gw0; attribute vec4 gw1; varying vec4 vGw0; varying vec4 vGw1; varying vec2 vGuv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGw0 = gw0; vGw1 = gw1; vGuv = position.xz * 0.27;');
+    const layer = (i: number) => `vGw${i < 4 ? 0 : 1}.${'xyzw'[i % 4]} * texture(uGround, vec3(vGuv, ${i}.0)).rgb`;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uGround; varying vec4 vGw0; varying vec4 vGw1; varying vec2 vGuv;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float gwAll = dot(vGw0, vec4(1.0)) + dot(vGw1, vec4(1.0));
+        if (gwAll > 0.001) {
+          vec3 gwCol = ${GROUND_LAYERS.map((_, i) => layer(i)).join(' + ')};
+          // the detail texture was multiplied in above: take it back out of the painted share
+          diffuseColor.rgb = diffuseColor.rgb * (1.0 - gwAll) + gwCol;
+        }`);
+  };
+  m.customProgramCacheKey = () => 'painted-ground';
+  return m;
+}
+
 // ---------------------------------------------------------------- mesh builder
 class Builder {
-  pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = []; cell: number[] = [];
-  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, uvs: number[], cols: THREE.Color[], cell: number) {
+  pos: number[] = []; nor: number[] = []; uv: number[] = []; col: number[] = []; cell: number[] = []; gw: number[] = [];
+  /** `gw`: per corner, how much of each painted ground (GROUND_LAYERS) shows there; none = the plain detail texture. */
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, uvs: number[], cols: THREE.Color[], cell: number, gw?: number[][]) {
     // a-b-c-d counter-clockwise seen from the front
     // normal from the diagonals: still right when one edge collapses (a cliff face tapering to a point); a quad with no area is
     // dropped, its zero normal would turn into NaN light that bloom smears over the whole screen
@@ -224,6 +277,7 @@ class Builder {
       this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z);
       this.uv.push(uvs[i * 2]!, uvs[i * 2 + 1]!);
       const k = cols[i]!; this.col.push(k.r, k.g, k.b);
+      this.gw.push(...(gw?.[i] ?? NO_GROUND));
       this.cell.push(cell);
     }
   }
@@ -233,6 +287,8 @@ class Builder {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('gw0', new THREE.Float32BufferAttribute(this.gw.filter((_, i) => i % 8 < 4), 4));
+    g.setAttribute('gw1', new THREE.Float32BufferAttribute(this.gw.filter((_, i) => i % 8 >= 4), 4));
     return g;
   }
 }
@@ -290,6 +346,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   // Ground types meet along lines of their own, not along the grid: each point weighs the four cells around it (those at its
   // own height), the weights of a same ground add up and are sharpened, and a slow noise bends where the point looks from.
   // So a path three cells wide reads as one path, its corners rounded and its edge wandering.
+  const painted = rendererKind() === 'webgl';
   const blend = (wx: number, wz: number, x: number, y: number) => {
     const own = map.levelAt(x, y), mine = groundName(x, y), out = new THREE.Color(0, 0, 0);
     const gx = wx + (fbm(wx * 0.8, wz * 0.8, 64, 21, 2) - 0.5) * 0.9 - 0.5, gz = wz + (fbm(wx * 0.8, wz * 0.8, 64, 37, 2) - 0.5) * 0.9 - 0.5;
@@ -299,9 +356,15 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       sum.set(g, (sum.get(g) ?? 0) + w);
     }
     let tot = 0;
-    for (const [g, w] of sum) { const k = w * w * w; tot += k; out.add(lin(GROUND_RGB[g] ?? GROUND_RGB['grass']!).multiplyScalar(k)); }
+    for (const w of sum.values()) tot += w * w * w;
+    // a painted ground brings its own colour (its share goes to the weights, its tint stays white); the others keep their flat one
+    const gw = [...NO_GROUND];
+    for (const [g, w] of sum) {
+      const k = w * w * w / tot, l = painted ? GROUND_LAYERS.indexOf(g) : -1;
+      if (l < 0) out.add(lin(GROUND_RGB[g] ?? GROUND_RGB['grass']!).multiplyScalar(k)); else { gw[l] = k; out.addScalar(k); }
+    }
     const n = 0.86 + fbm(wx * 0.35, wz * 0.35, 128, 9, 3) * 0.28;
-    return out.multiplyScalar(n / tot);
+    return { c: out.multiplyScalar(n), gw };
   };
   // cells where two grounds meet are cut finer, so the line between them can curve
   const mixed = (x: number, y: number) => {
@@ -363,9 +426,9 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const u0 = i / N, u1 = (i + 1) / N, v0 = j / N, v1 = (j + 1) / N;
         const sunk = covered.has(ci) ? 0.12 : 0; // under a terrain piece: just below its ground, still there for picking
         const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!) - sunk, y + v!));
-        const cols = pts.map((q) => blend(q.x, q.z, x, y));
+        const mix = pts.map((q) => blend(q.x, q.z, x, y)), cols = mix.map((m) => m.c);
         if (!isWater(x, y)) cols.forEach((c, i) => { const w = wetness(map, isWater, pts[i]!.x, pts[i]!.z); if (w > 0) c.multiplyScalar(1 - w * 0.5).lerp(MUD, w * 0.35); }); // wet mud at the waterline
-        T.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci);
+        T.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci, mix.map((m) => m.gw));
       }
     }
     // walls toward every lower neighbour (or the board's edge): rock, or masonry under stone ground
@@ -398,7 +461,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const drum = tower ? towerDrum(map, shape) : null;
   if (drum) group.add(drum.group);
   const gd = groundDetail(), rd = rockDetail(), ad = ashlarDetail();
-  const topMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 });
+  const topMat = paintedGround(new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 }));
   const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
   const ashMat = raven ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9 });
   ashMat.vertexColors = true;
