@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
-import { coniferGeometry, boulderGeometry, type TerrainShape } from './terrain';
-import { fbm, softSprite } from './textures';
+import { coniferGeometry, boulderGeometry, groundDetail, rockDetail, type TerrainShape } from './terrain';
+import { fbm, mistTexture, softSprite } from './textures';
 import { riverSource } from './waterfall';
 import { buildOutflowFalls, waterEnds } from './outflows';
 import { buildIsland } from './outdoor-island';
@@ -96,7 +96,7 @@ export function sunDirection(env: EnvironmentDef): THREE.Vector3 {
 // ---------------------------------------------------------------- the valley beyond the board
 export interface Surroundings { group: THREE.Group; update(t: number, eye: THREE.Vector3): void; dispose(): void }
 
-export function buildSurroundings(map: GameMap, shape: TerrainShape, env: EnvironmentDef, quality: Quality): Surroundings {
+export function buildSurroundings(map: GameMap, shape: TerrainShape, env: EnvironmentDef, quality: Quality, renderer: THREE.WebGLRenderer): Surroundings {
   const W = map.width, H = map.height, cx = W / 2, cz = H / 2;
   const group = new THREE.Group();
   group.name = 'surroundings';
@@ -175,8 +175,8 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   const outflow = plateau ? buildOutflowFalls(map, waterEnds(map, src).flows) : null;
   if (outflow) { group.add(outflow.group); disposables.push(outflow); }
 
-  if (plateau) {
-    const island = buildIsland(map, shape, env, quality);
+  if (plateau && !map.def.id.startsWith('raven_tower_')) {
+    const island = buildIsland(map, shape, env, quality, renderer);
     group.add(island.group);
     disposables.push(island);
   }
@@ -184,7 +184,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   const props = plateau ? buildIsletProps(map, shape, env) : null;
   if (props) { group.add(props.group); disposables.push(props); }
   // a way up off the board's edge: the rope bridge and La Torre del Cuervo beyond it (sky-tower.ts)
-  const tower = buildSkyTower(map, env, quality);
+  const tower = buildSkyTower(map, env, quality, rockDetail().map, groundDetail().map);
   group.add(tower.group);
   disposables.push(tower);
   if (plateau) return { group, update(t) { outflow?.update(t); props?.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
@@ -462,7 +462,7 @@ export function buildBackdrop(map: GameMap, env: EnvironmentDef): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     depthWrite: false, fog: false,
     uniforms: {
-      belowMap: { value: below }, skyMap: { value: sky },
+      belowMap: { value: below }, skyMap: { value: sky }, mistMap: { value: mistTexture() },
       center: { value: new THREE.Vector3(map.width / 2, -6, map.height / 2) },
       spin: { value: new THREE.Vector2(Math.cos(a), Math.sin(a)) },
       zoom: { value: bd.scale ?? 1 }, haze: { value: new THREE.Color(env.fog.color) },
@@ -478,12 +478,12 @@ export function buildBackdrop(map: GameMap, env: EnvironmentDef): THREE.Mesh {
         gl_Position = vec4(position.xy, 1., 1.);
       }`,
     fragmentShader: `
-      uniform sampler2D belowMap, skyMap; uniform vec3 center, haze, tint; uniform vec2 spin; uniform float zoom, turn;
+      uniform sampler2D belowMap, skyMap, mistMap; uniform vec3 center, haze, tint; uniform vec2 spin; uniform float zoom, turn;
       varying vec3 vDir;
       void main() {
         vec3 dir = normalize(vDir);
         // the land below is a flat painting lying DEPTH under the board: the eye's own position gives the parallax
-        const float DEPTH = 110., SIZE = 480.;
+        const float DEPTH = 110., SIZE = 365.;
         vec3 eye = cameraPosition - center;
         float t = (-DEPTH - eye.y) / min(dir.y, -.0001);
         vec2 flat2 = (eye + dir * t).xz;
@@ -491,7 +491,12 @@ export function buildBackdrop(map: GameMap, env: EnvironmentDef): THREE.Mesh {
         float away = length(flat2) / (SIZE * zoom * .5);
         // past its edge the painting mirrors on (more ridges), thinning into the haze with distance
         vec3 low = texture2D(belowMap, uv).rgb * tint;
-        low = mix(low, haze, smoothstep(.6, 3., away) * .75);
+        // A nearer bank of valley mist slides across the painted treetops as the camera moves.
+        vec2 bank = eye.xz + dir.xz * ((-32. - eye.y) / min(dir.y, -.0001));
+        float wisps = texture2D(mistMap, bank * vec2(.012, .023)).a;
+        vec3 valley = vec3(.16, .24, .28);
+        low = mix(low * vec3(.62, .78, .9), valley, .17 + .44 * wisps);
+        low = mix(low, haze, smoothstep(.85, 3., away) * .65);
         float az = atan(dir.x, -dir.z) / 6.28318 + .5 + turn;
         float v = .17 + max(asin(clamp(dir.y, -1., 1.)), 0.) / 1.5708 * .83;
         vec3 high = texture2D(skyMap, vec2(az * 2., v)).rgb;

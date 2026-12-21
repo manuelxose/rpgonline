@@ -34,7 +34,8 @@ test('El Paso del Cuervo: clic sobre el terreno y partida completa sin atajos', 
   const towerCinematic = page.getByTestId('mission-intro').filter({ hasText: 'La Torre del Cuervo' })
     .waitFor({ state: 'attached', timeout: 600_000 }).then(() => true, () => false);
   const { state, commands } = await playUntilOver([page], () => page, page, 1500);
-  if (state.mapId === 'raven_tower_1') expect(await towerCinematic).toBe(true);
+  if (state.mapId.startsWith('raven_tower_')) expect(await towerCinematic).toBe(true);
+  if (state.phase === 'victory') expect(state.mapId).toBe('raven_tower_3');
   console.log(`[raven] resultado=${state.phase} rondas=${state.round} comandos=${commands} áreas=${state.revealedAreas.length}`);
   await expect(page.getByTestId('results')).toBeVisible({ timeout: 60_000 });
   await page.screenshot({ path: `docs/evidencias/10-paso-del-cuervo-${state.phase}.png` });

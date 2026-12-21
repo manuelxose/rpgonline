@@ -31,6 +31,27 @@ export function riverSource(map: GameMap): { edge: 'N' | 'S'; x: number; width: 
   return hi && hi.level - low >= 2 ? hi : null;
 }
 
+/** Where the water of a `falls` cell comes from: the nearest higher water behind it, up to three cells back (`k`). */
+function fallSource(map: GameMap, x: number, y: number) {
+  for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) for (let k = 1; k <= 3; k++) {
+    const sx = x - dx * k, sy = y - dy * k;
+    if (!map.inBounds(sx, sy)) break;
+    if (WET.has(map.terrainAt(sx, sy).kind) && map.levelAt(sx, sy) > map.levelAt(x, y)) return { dx, dy, k };
+  }
+  return null;
+}
+
+/** Every cell a fall passes over (as y * width + x): its source, the ledge behind its curtain and where it lands. Nothing
+ *  solid may be laid there: the sheet and the way behind it are the map's. */
+export function fallPaths(map: GameMap): Set<number> {
+  const out = new Set<number>();
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    const s = map.terrainAt(x, y).kind === 'falls' && fallSource(map, x, y);
+    if (s) for (let i = 0; i <= s.k; i++) out.add((y - s.dy * i) * map.width + x - s.dx * i);
+  }
+  return out;
+}
+
 const NOISE = /* glsl */ `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -230,18 +251,10 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
   // runs of landing cells, each fed from the nearest higher water behind it
   const runs = new Map<string, { x: number; y: number; dx: number; dy: number; k: number }[]>();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (map.terrainAt(x, y).kind !== 'falls') continue;
-    found: for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
-      for (let k = 1; k <= 3; k++) {
-        const sx = x - dx * k, sy = y - dy * k;
-        if (!map.inBounds(sx, sy)) break;
-        if (WET.has(map.terrainAt(sx, sy).kind) && map.levelAt(sx, sy) > map.levelAt(x, y)) {
-          const key = `${dx},${dy},${k},${map.levelAt(sx, sy)},${dx ? x : y}`;
-          (runs.get(key) ?? runs.set(key, []).get(key)!).push({ x, y, dx, dy, k });
-          break found;
-        }
-      }
-    }
+    const s = map.terrainAt(x, y).kind === 'falls' && fallSource(map, x, y);
+    if (!s) continue;
+    const { dx, dy, k } = s, key = `${dx},${dy},${k},${map.levelAt(x - dx * k, y - dy * k)},${dx ? x : y}`;
+    (runs.get(key) ?? runs.set(key, []).get(key)!).push({ x, y, dx, dy, k });
   }
   for (const cells of runs.values()) {
     cells.sort((a, b) => a.x + a.y - b.x - b.y);

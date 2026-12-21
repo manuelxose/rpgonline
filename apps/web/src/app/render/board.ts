@@ -15,6 +15,8 @@ import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, type Terrain } from './art/terrain';
+import { buildFort, lowerFort } from './art/raven-fort';
+import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
@@ -280,6 +282,7 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
+  private fort?: ReturnType<typeof buildFort>;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
    *  rock over it cut away. */
   private cave: Cave | null = null;
@@ -491,13 +494,18 @@ export class BoardRenderer {
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
-    this.terrain = buildTerrain(this.map, this.opts.quality, env.backdrop ? -5 : undefined);
+    const tower = this.map.def.id.startsWith('raven_tower_');
+    this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop ? -5 : undefined);
+    if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id)) {
+      this.fort = buildFort(this.map);
+      this.scene.add(this.fort.group);
+    }
     this.scene.add(this.terrain.group);
-    if (this.terrain.deck) this.terrain.deck.visible = this.floorView !== 0;
+    if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
-    this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality);
+    this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality, this.renderer);
     this.scene.add(this.surroundings.group);
     this.terrain.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -512,6 +520,14 @@ export class BoardRenderer {
   /** World height a figure, overlay or prop stands at on a cell's ground (z 0) or deck (z 1). */
   private cellY(x: number, y: number, z?: number) {
     return this.terrain ? this.terrain.shape.standY(x, y, z) : levelOf(this.map.terrainAt(x, y).kind);
+  }
+
+  private aimY(x: number, y: number) {
+    const m = this.map;
+    // Panning off a narrow span must not send the camera to the bottom of the gorge.
+    if (m.def.storeyLevel != null && this.viewLevel === 1 && m.hasDeck(x, y)) return m.surfaceY(x, y, 1);
+    if (m.terrainAt(x, y).kind === 'void' && !m.hasDeck(x, y)) return m.groundY(x, y);
+    return this.cellY(x, y, this.viewLevel >= 0 && m.hasRoof(x, y) ? 1 : 0);
   }
 
   private buildBoard() {
@@ -629,7 +645,10 @@ export class BoardRenderer {
         for(const z of m.surfaces(x,y)){
           if(!z&&!m.terrainAt(x,y).walk)continue;
           const h=this.cellY(x,y,z)+(z?.01:.012);
-          pts.push(x,h,y,x+1,h,y,x,h,y,x,h,y+1,x+1,h,y,x+1,h,y+1,x,h,y+1,x+1,h,y+1);
+          const slope = this.terrain.shape.ropeDeck.get(y*m.width+x);
+          const dx = (slope?.dx ?? 0)/2, dz = (slope?.dz ?? 0)/2;
+          pts.push(x,h-dx-dz,y,x+1,h+dx-dz,y,x,h-dx-dz,y,x,h-dx+dz,y+1,
+            x+1,h+dx-dz,y,x+1,h+dx+dz,y+1,x,h-dx+dz,y+1,x+1,h+dx+dz,y+1);
         }
         continue;
       }
@@ -683,6 +702,11 @@ export class BoardRenderer {
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
         const ch = m.char(x, y);
+        if (m.def.id.startsWith('raven_tower_') && (ch === 'T' || ch === 'K')) {
+          const piece = towerPiece(m, x, y);
+          if (piece) dressTowerProp(this.addProp(ch === 'K' ? 'throne' : 'statue', x, y, 0, `static_tower_${x}_${y}`), piece);
+          continue;
+        }
         switch (ch) {
           case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
@@ -708,7 +732,7 @@ export class BoardRenderer {
     const sig = (o: THREE.Object3D) => o.matrixWorld.elements.join() + o.visible;
     const buckets = new Map<string, { cell: number; meshes: THREE.Mesh[] }>();
     for (const [key, p] of this.props) {
-      if (!key.startsWith('static_')) continue;
+      if (!key.startsWith('static_') || key.startsWith('static_tower_')) continue;
       const parts: THREE.Mesh[] = [];
       p.root.traverseVisible((o) => {
         const mesh = o as THREE.Mesh;
@@ -888,6 +912,8 @@ export class BoardRenderer {
       const f = this.fog[i]!;
       c.copy(this.tones[i]).multiplyScalar(f === 2 ? 1 : f === 1 ? (this.seenTint ? 0.78 * this.seenTint[i]! : 0.38) : 0);
       if(e.mesh==='wall')this.cornice.setColorAt(e.i,c);
+      const fort = this.fort?.entries.get(i);
+      if (fort) fort.mesh.setColorAt(fort.index, c);
       this.meshOf(e.mesh).setColorAt(e.i, c);
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -1213,7 +1239,9 @@ export class BoardRenderer {
     cells = cells.slice(0, this.map.width * this.map.height);
     cells.forEach((o, i) => {
       const l = this.cellY(o.cell.x, o.cell.y, o.cell.z);
-      this.overlay.setMatrixAt(i, mtx.makeTranslation(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
+      const slope = this.terrain?.shape.ropeDeck.get(o.cell.y * this.map.width + o.cell.x);
+      mtx.makeShear(slope?.dx ?? 0, 0, 0, 0, 0, slope?.dz ?? 0);
+      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
       this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
     });
     this.overlay.count = cells.length;
@@ -1259,16 +1287,30 @@ export class BoardRenderer {
   private wantedFloor(): Floor {
     if (this.floorView !== 'auto') return this.floorView;
     const u = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
+    if (u && this.map.def.storeyLevel != null) {
+      if (u.z) return 1;
+      // Reveal the upper landing while it can be reached from this stair.
+      if (this.map.char(u.x, u.y) === 's') {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const x = u.x + dx, y = u.y + dy;
+          if (this.map.hasDeck(x, y) && this.map.canClimb(u.x, u.y, x, y, 0, 1)) return 1;
+        }
+      }
+    }
     return u && this.map.underground(u.x, u.y, u.z) ? -1 : 0;
   }
   /** -1 cuts the rock over the lower floor away and tilts the camera to look in; 0 picked by hand hides the decks to show what lies
    *  under them; 1 picked by hand dims the ground so the decks stand out. */
   private showFloor(f: Floor, force = false) {
     if (f === this.viewLevel && !force) return;
+    if (this.terrain?.deck) {
+      this.terrain.deck.visible = this.map.def.storeyLevel != null ? f === 1 : this.floorView !== 0;
+      this.matricesDirty = true;
+    }
     const was = this.viewLevel;
     this.viewLevel = f;
     if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
-    if (this.terrain?.deck) this.terrain.deck.visible = !(f === 0 && this.floorView === 0);
+    this.terrain?.cutRoof(f < 0);
     this.terrain?.fadeFalls(f < 0 ? 0.15 : 1); // the curtains hang over the lower floor too
     this.tintTerrain();
     if (f !== was) this.opts.onFloor?.(f);
@@ -1321,7 +1363,7 @@ export class BoardRenderer {
   /** Fog of war on the terrain; the floors not on view dim like layers laid over it. */
   private tintTerrain() {
     if (!this.terrain || !this.seenTint) return;
-    const lower = this.viewLevel < 0, upper = this.viewLevel === 1 && this.floorView === 1;
+    const lower = this.viewLevel < 0, upper = this.viewLevel === 1 && (this.floorView === 1 || this.map.def.storeyLevel != null);
     if (!lower && !upper) { this.terrain.setTint(this.seenTint); return; }
     const W = this.map.width, t = (this.layerTint ??= new Float32Array(this.seenTint.length));
     for (let i = 0; i < t.length; i++) t[i] = this.seenTint[i]! * (upper ? 0.55 : this.map.hasRoof(i % W, Math.floor(i / W)) ? 1 : 0.45);
@@ -1331,8 +1373,9 @@ export class BoardRenderer {
   /** A figure the floor on view leaves out: on the rock cut away over the lower floor, on a hidden deck, or under a deck on view. */
   private levelHidden(u: Unit): boolean {
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
-    if (this.floorView === 0) return this.map.floorOf(u.x, u.y, u.z) === 1;
-    if (this.floorView === 1) return !u.z && this.map.surfaceOn(u.x, u.y, 1) !== null;
+    if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
+    if (this.floorView === 1 || (this.viewLevel === 1 && this.map.def.storeyLevel != null))
+      return !u.z && (this.map.hasDeck(u.x, u.y) || this.map.def.deck?.[u.y]?.[u.x] === '#');
     return false;
   }
 
@@ -1491,7 +1534,7 @@ export class BoardRenderer {
     return () => this.focusOn(target,false,distance);
   }
   focusOn(c: Cell, instant = false, zoom?: number) {
-    const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.cellY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
+    const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.aimY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
     const from = this.target.clone(), d0 = this.dist;
     return this.tween.run(0.6, (k) => { this.target.lerpVectors(from, to, k); if (zoom) this.dist = d0 + (zoom - d0) * k; }, ease.inOutCubic);
@@ -1596,6 +1639,7 @@ export class BoardRenderer {
     const m = this.map;
     this.updatePieces();
     const sx = Math.sign(Math.round(Math.sin(this.yaw) * 1000)), sz = Math.sign(Math.round(Math.cos(this.yaw) * 1000));
+    this.terrain?.cutDrum(this.opts.cutaway ? sx : 0, this.opts.cutaway ? sz : 0);
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       const i = y * m.width + x;
       if (m.terrainAt(x, y).kind !== 'wall') continue;
@@ -1603,11 +1647,15 @@ export class BoardRenderer {
       if (this.opts.cutaway) {
         for (const [dx, dy] of [[-sx, 0], [0, -sz], [-sx, -sz]]) {
           const nx = x + dx!, ny = y + dy!;
-          if (m.inBounds(nx, ny) && m.terrainAt(nx, ny).kind !== 'wall' && this.fog[ny * m.width + nx]! > 0) lower = true;
+          if (!m.inBounds(nx, ny) || !this.fog[ny * m.width + nx]) continue;
+          const kind = m.terrainAt(nx, ny).kind;
+          if (kind !== 'wall' && !(kind === 'void' && m.def.id.startsWith('raven_tower_'))) lower = true;
         }
         // outer rim walls facing the camera are always low
         if ((sz > 0 && y === m.height - 1) || (sz < 0 && y === 0) || (sx > 0 && x === m.width - 1) || (sx < 0 && x === 0)) lower = true;
       }
+      const fort = this.fort?.entries.get(i);
+      if (fort && this.opts.cutaway && m.def.id === 'raven_pass') lower = lowerFort(fort.part, sx, sz);
       this.wallTarget[i] = lower ? CUT_H / WALL_H : 1;
       if (instant) this.wallScale[i] = this.wallTarget[i]!;
     }
@@ -1633,9 +1681,11 @@ export class BoardRenderer {
         const gy = this.terrain ? this.terrain.shape.heightAt(x, y) : 0, hk = this.wallH / WALL_H;
         // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
-        if (f === 0) mtx.makeScale(0, 0, 0);
+        const replaced = this.fort?.update(i, gy + drop, s);
+        const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
+        if (f === 0 || replaced || covered) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
-        if(f)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
+        if(f && !replaced && !covered)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
         this.cornice.setMatrixAt(e.i,mtx);
       } else {
         const l = levelOf(m.terrainAt(x, y).kind);
@@ -1645,6 +1695,7 @@ export class BoardRenderer {
       }
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
+    this.fort?.flush();
     this.matricesDirty = animating;
   }
 
@@ -1729,9 +1780,18 @@ export class BoardRenderer {
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const roots = [...this.units.values()].filter((v) => !v.unit.dead && v.mini.root.visible).map((v) => v.mini.root);
-    let node: THREE.Object3D | null = this.raycaster.intersectObjects(roots, true)[0]?.object ?? null;
-    while (node && !node.userData['unitId']) node = node.parent;
-    return node?.userData['unitId'] as string | undefined;
+    for (const hit of this.raycaster.intersectObjects(roots, true)) {
+      let node: THREE.Object3D | null = hit.object;
+      while (node && !node.userData['unitId']) node = node.visible ? node.parent : null;
+      const id = node?.userData['unitId'] as string | undefined;
+      if (!id) continue;
+      const u = this.units.get(id)?.unit;
+      // Bows, cloaks and selection rings can span an entire neighbouring gallery tile.
+      if (u?.z && this.map.def.id.startsWith('raven_tower_') &&
+          Math.hypot(hit.point.x - u.x - .5, hit.point.z - u.y - .5) > .55) continue;
+      return id;
+    }
+    return undefined;
   }
 
   pick(e: PointerEvent): Cell | null {
@@ -1741,10 +1801,14 @@ export class BoardRenderer {
     // Doors are taller than one tile. A click on the visible panel belongs to its hinge cell.
     for(const [id,prop] of this.props) {
       const o=this.state?.objects[id];
-      if(!o || !['door','gate'].includes(o.kind) || o.state==='open' || prop.root.userData['hidden']) continue;
+      if(!o || !['door','gate'].includes(o.kind) || o.state==='open' || !prop.root.visible || prop.root.userData['hidden']) continue;
       if(this.raycaster.intersectObject(prop.root,true).length) return {x:o.x,y:o.y};
     }
-    if (this.terrain) return this.pickTerrain();
+    if (this.terrain) {
+      const cell = this.pickTerrain();
+      if (cell && this.viewLevel === 1 && this.map.def.storeyLevel != null && this.map.def.deck?.[cell.y]?.[cell.x] === '#') return null;
+      return cell;
+    }
     const p = new THREE.Vector3();
     if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
     const c = { x: Math.floor(p.x), y: Math.floor(p.z) };
@@ -1762,6 +1826,13 @@ export class BoardRenderer {
     if (!hit) return null;
     const p = hit.point, n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     let c: Cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
+    // The ends of the transverse planks overhang the single walkable lane.
+    if (hit.object === t.deck && !m.hasDeck(c.x, c.y)) {
+      for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+        const x = c.x + dx, y = c.y + dy;
+        if (m.inBounds(x, y) && t.shape.ropeDeck.get(y * m.width + x)?.alongX === !!dy) return { x, y, z: 1 };
+      }
+    }
     if (Math.abs(n.y) < 0.5) {
       const a = { x: Math.floor(p.x + n.x * 0.02), y: Math.floor(p.z + n.z * 0.02) }, b = { x: Math.floor(p.x - n.x * 0.02), y: Math.floor(p.z - n.z * 0.02) };
       const h = (q: Cell) => (m.inBounds(q.x, q.y) ? t.shape.heightAt(q.x, q.y) : -9);
@@ -1797,6 +1868,8 @@ export class BoardRenderer {
     this.hoverCell = c;
     if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
       this.hoverMesh.position.copy(this.cellWorld(c, 0.018));
+      const slope = this.terrain?.shape.ropeDeck.get(c.y * this.map.width + c.x);
+      this.hoverMesh.rotation.set(-Math.atan(slope?.dz ?? 0), 0, Math.atan(slope?.dx ?? 0));
       this.hoverMesh.visible = true;
     } else this.hoverMesh.visible = false;
     this.opts.onHover(c);
@@ -1845,7 +1918,12 @@ export class BoardRenderer {
     }
     for (const p of this.props.values()) {
       p.update(dt, t);
-      if (p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
+      if (this.map.def.storeyLevel != null) {
+        const c = this.propCell.get(p);
+        const covered = c && this.viewLevel === 1 && this.map.def.deck?.[c.y]?.[c.x] !== ' ';
+        p.root.visible = this.staticKit.visible && !covered && !p.root.userData['hidden'];
+      }
+      if (!p.root.visible || p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
     this.shadowTick -= dt; this.shadowHot -= dt;
     this.shadowRefresh = this.shadowTick <= 0 || this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving);
@@ -1869,7 +1947,7 @@ export class BoardRenderer {
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.tween.busy) this.target.y += (this.cellY(gx, gz, this.viewLevel >= 0 && m.hasRoof(gx, gz) ? 1 : 0) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
@@ -1954,6 +2032,7 @@ export class BoardRenderer {
     this.cave?.dispose();
     this.cutRoof.dispose();
     this.terrain?.dispose();
+    this.fort?.dispose();
     this.surroundings?.dispose();
     if (this.sky) { this.sky.geometry.dispose(); (this.sky.material as THREE.Material).dispose(); }
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}

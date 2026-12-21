@@ -13,6 +13,15 @@ describe('El Paso del Cuervo', () => {
     expect(m.surfaceLevel(17, 11, 1)).toBe(3);
     expect(m.surfaces(25, 3)).toEqual([0, 1]);
   });
+  it('the upper armoury partition stops shots and leaves its doorway open', () => {
+    const map = getMap('raven_tower_1');
+    const state = createGame({ seed: 1, owners, mapId: map.def.id });
+    const across = (y: number) => hasLineOfSight(state, map, { x: 11, y, z: 1 }, { x: 13, y, z: 1 });
+    expect(map.hasDeck(12, 6)).toBe(false);
+    expect(across(6)).toBe(false);
+    expect(map.hasDeck(12, 4)).toBe(true);
+    expect(across(4)).toBe(true);
+  });
   it('the bridge guard and the lookout archer start on their decks', () => {
     const s = createGame({ seed: 1, owners, mapId: 'raven_pass' });
     const on = Object.values(s.units).filter((u) => u.z === 1).map((u) => `${u.defId}@${u.x},${u.y}`);
@@ -32,8 +41,14 @@ describe('El Paso del Cuervo', () => {
   it.each([1, 2, 3])('bots cross it, light both beacons, climb into the tower and fell Morvane on top (seed %i)', (seed) => {
     const r = autoplay(createGame({ seed, owners, mapId: 'raven_pass' }), { maxCommands: 9000 });
     expect(r.state.phase).toBe('victory');
-    expect(r.events.some((e) => e.type === 'section' && e.mapId === 'raven_tower_1')).toBe(true); // up the stair at the back of the fort
-    expect(r.state.mapId).toBe('raven_tower_1');
+    // A defeat in the pass also advances the campaign. Both tower climbs must be won on the steps.
+    const sections = r.events.flatMap(e => e.type === 'log' && ['sectionWon', 'sectionLost'].includes(e.entry.msg?.key ?? '') ? [e.entry.msg!.key] : []);
+    if (seed === 1) expect(sections[0]).toBe('sectionWon');
+    expect(sections.slice(1)).toEqual(['sectionWon', 'sectionWon']);
+    expect(r.events.flatMap(e => e.type === 'section' ? [e.mapId] : [])).toEqual(['raven_tower_1', 'raven_tower_2', 'raven_tower_3']);
+    expect(r.state.mapId).toBe('raven_tower_3');
+    const boss = Object.values(r.state.units).find(u => u.defId === 'morvane')!;
+    expect(getMap(r.state.mapId).areaAt(boss.x, boss.y)).toBe('crown');
     expect(r.state.objective).toMatchObject({ id: 'boss', progress: 1 });
     expect(r.events.some((e) => e.type === 'moved' && e.path.some((c) => c.z))).toBe(true); // someone crossed on the bridge or the lookout
     // every figure ends on a surface that exists
@@ -43,6 +58,10 @@ describe('El Paso del Cuervo', () => {
   it('a rope bridge leaves the back of the fort over the void to the causeway, and the tower door leads in', () => {
     expect([13, 14, 15].map((y) => m.char(67, y))).toEqual(['<', '<', '<']);
     expect(m.isExit(67, 14)).toBe(true);
+    for (const id of ['raven_pass', 'raven_tower_1', 'raven_tower_2']) {
+      const slots = MAPS[id]!.rows.join('').split('<').length - 1;
+      expect(slots, id).toBeGreaterThanOrEqual(HERO_IDS.length);
+    }
     // the bridge: deck over the void, one cell wide, each step within a climb of the last (it sags a level in the middle)
     for (let x = 44; x <= 51; x++) {
       expect([m.terrainAt(x, 14).kind, m.hasDeck(x, 14), m.hasDeck(x, 13), m.hasDeck(x, 15)]).toEqual(['void', true, false, false]);
@@ -50,6 +69,14 @@ describe('El Paso del Cuervo', () => {
     }
     expect(m.canClimb(51, 14, 52, 14, 1, 0)).toBe(true);
     expect(MAPS.raven_pass!.mission).toEqual({ ascent: true, next: { mapId: 'raven_tower_1' } });
-    expect(validateMapDef(MAPS.raven_tower_1!)).toEqual([]);
+    for (const id of ['raven_tower_1', 'raven_tower_2', 'raven_tower_3']) expect(validateMapDef(MAPS[id]!), id).toEqual([]);
+  });
+  it.each([[43, 52], [52, 43]])('routes a hero across the suspended deck from %i to %i', (from, to) => {
+    const state = createGame({ seed: 1, owners, mapId: 'raven_pass' });
+    const hero = state.units[HERO_IDS[0]!]!;
+    Object.assign(hero, { x: from, y: 14, z: 0 });
+    const path = findPathAStar(state, m, hero, { x: to, y: 14 });
+    const deck = path?.filter(c => c.z === 1).map(c => [c.x, c.y]);
+    expect(deck).toEqual(Array.from({ length: 8 }, (_, i) => [from + Math.sign(to - from) * (i + 1), 14]));
   });
 });

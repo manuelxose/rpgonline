@@ -3,10 +3,10 @@
     pnpm blender art/scripts/raven_tower.py [--no-optimize] [--preview]
 
 Procedural and deterministic. Writes:
-  apps/web/public/assets/textures/tower/{ashlar,slate}-{color,normal,roughness}.webp   tileable, 4 x 4 cells (ashlar)
+  apps/web/public/assets/textures/tower/{ashlar,slate,oak}-{color,normal,roughness}.webp   tileable, 4 x 4 cells (ashlar)
       and 2 x 2 cells (slate) per tile; numpy height fields (Blender has no Pillow), normals from the stones' shape only,
       grain, lichen, rain streaks and crevice grime in the colour (ashes-environments).
-  apps/web/public/assets/models/environment/raven_tower.glb   LOD0 / LOD1 under one root, origin on the gate's threshold,
+  apps/web/public/assets/models/environment/raven_tower.glb   LOD0 / LOD1 under one root, origin at the tower centre,
       the gate facing game -x (where the bridge comes in). render/art/sky-tower.ts places it.
 
 Shape (game units = cells; axes x, up, z): seven rings stepping back from radius 10 to 3.1 over 50 cells, each with a
@@ -88,7 +88,7 @@ def save(name, rgb, data=False):
 
 
 def ashlar(n=1024, seed=7):
-    """Pale granite in big courses: 8 courses per tile, blocks 0.8 to 1.6 cells long, worn shoulders, chips and cracks."""
+    """Weathered courses, with chipped corners, fissures and moss rooted in the joints."""
     rng = np.random.default_rng(seed)
     courses, joint = 8, 5
     ch = n // courses
@@ -96,7 +96,6 @@ def ashlar(n=1024, seed=7):
     shoulder = np.zeros((n, n), np.float32)
     tone = np.zeros((n, n, 3), np.float32)
     edge_noise = fbm(n, 32, 3, seed + 1)
-    yy, xx = np.mgrid[0:ch, 0:n]
     for c in range(courses):
         y0 = c * ch
         x = int(rng.integers(0, n))
@@ -111,34 +110,36 @@ def ashlar(n=1024, seed=7):
             lx = np.arange(L)[None, :].astype(np.float32)
             ly = np.arange(ch)[:, None].astype(np.float32)
             d = np.minimum(np.minimum(lx - joint / 2, L - 1 - joint / 2 - lx), np.minimum(ly - joint / 2, ch - 1 - joint / 2 - ly))
-            d = d + (edge_noise[np.ix_(rows, cols)] - 0.5) * 9
-            s = np.clip(d / 9.0, 0, 1) ** 0.55
+            d += (edge_noise[np.ix_(rows, cols)] - 0.5) * 21
+            # Diagonal spalls expose the mortar beneath broken corners.
+            for u, v in ((lx, ly), (L - lx, ly), (lx, ch - ly), (L - lx, ch - ly)):
+                if rng.random() < .44:
+                    d = np.minimum(d, (u + v * rng.uniform(.55, 1.6) - rng.uniform(10, 44)) * .7)
+            s = np.clip(d / 14.0, 0, 1) ** 0.65
             bulge = 0.08 * (1 - ((lx / L - 0.5) * 2) ** 2) * (1 - ((ly / ch - 0.5) * 2) ** 2) * rng.uniform(0.3, 1)
             tilt = (lx / L - 0.5) * rng.uniform(-0.05, 0.05) + (ly / ch - 0.5) * rng.uniform(-0.05, 0.05)
             block = (0.55 + 0.45 * s + (bulge + tilt) * s) * (s > 0)
             h[np.ix_(rows, cols)] = block
             shoulder[np.ix_(rows, cols)] = s
-            v = rng.normal(1.0, 0.07)
+            v = rng.normal(.89, .095)
             warm = rng.uniform(-0.03, 0.03)
             tone[np.ix_(rows, cols)] = np.array([0.60 + warm, 0.585, 0.55 - warm], np.float32) * v
             x += L
-    # chips knocked out of the arrises, a few hairline cracks
-    for _ in range(140):
-        cy, cx, r = int(rng.integers(0, n)), int(rng.integers(0, n)), float(rng.uniform(3, 9))
-        ys, xs = np.ogrid[-12:13, -12:13]
-        m = (ys ** 2 + xs ** 2) < r * r
-        rr, cc = (np.arange(cy - 12, cy + 13) % n)[:, None], (np.arange(cx - 12, cx + 13) % n)[None, :]
-        sel = m & (shoulder[rr, cc] < 0.9)
-        h[rr, cc] = np.where(sel, h[rr, cc] * 0.75, h[rr, cc])
-    for _ in range(26):
-        y, x = float(rng.integers(0, n)), float(rng.integers(0, n))
-        a = rng.uniform(0, math.pi)
-        for _k in range(int(rng.integers(20, 70))):
-            a += rng.normal(0, 0.35)
-            y, x = y + math.sin(a), x + math.cos(a)
-            iy, ix = int(y) % n, int(x) % n
-            if shoulder[iy, ix] > 0.5:
-                h[iy, ix] -= 0.12
+    # Branch from the beds into the blocks. Bake the fault into colour too so it survives mipmapping.
+    cracks = np.zeros_like(h)
+    def fault(x, y, angle, steps, width):
+        for i in range(steps):
+            a = angle + rng.normal(0, .48)
+            angle += rng.normal(0, .10)
+            for _ in range(7):
+                x, y = x + math.cos(a), y + math.sin(a)
+                cracks[int(y) % n, int(x) % n] = width * (1 - .75 * i / steps)
+            if i == steps // 3 and width > 1:
+                fault(x, y, a + rng.choice([-1, 1]) * .94, steps // 2, .8)
+    for _ in range(24):
+        fault(rng.uniform(0, n), rng.integers(courses) * ch, rng.uniform(.52, 2.62), int(rng.integers(12, 34)), 1.8)
+    cracks = np.clip(blur(cracks, 8) * 5, 0, 1)
+    h *= 1 - .48 * cracks
     fine = fbm(n, 64, 3, seed + 2)
     h = h + (fine - 0.5) * 0.06 * (shoulder > 0)
     # colour: per-block tone, granite speckle, lichen, rain streaks, grime in the joints and on the worn shoulders
@@ -146,15 +147,19 @@ def ashlar(n=1024, seed=7):
     col = tone * (0.9 + 0.2 * fbm(n, 16, 3, seed + 4))[..., None]
     col *= np.where(speck > 0.8, 0.78, 1.0)[..., None]
     col *= np.where(speck < 0.08, 1.12, 1.0)[..., None]
-    lichen = np.clip((fbm(n, 4, 4, seed + 5) - 0.6) * 6, 0, 1) * (shoulder > 0.3)
-    col = col * (1 - lichen[..., None] * 0.55) + np.array([0.5, 0.49, 0.33], np.float32) * lichen[..., None] * 0.55
+    damp = fbm(n, 4, 5, seed + 5) + .36 * (fine - .5) + .22 * (1 - shoulder)
+    moss = np.clip((damp - .59) * 9, 0, 1)
     streak = np.clip((fbm(n, 4, 4, seed + 6, aspect=8) - 0.45) * 2.2, 0, 1)
-    col *= (1 - streak * 0.22)[..., None]
-    grime = 0.5 + 0.5 * shoulder
-    col = col * grime[..., None]
+    col *= (1 - streak * .38)[..., None]
+    # Side light catches chipped shoulders even at the tactical camera distance.
+    relief = np.clip(blur(h, 2) - np.roll(blur(h, 6), (4, -3), (0, 1)), -.45, .45)
+    col *= ((.55 + .45 * shoulder) * (1 - .72 * cracks) * (1 + relief * .65))[..., None]
     mortar = shoulder <= 0
     col[mortar] = np.array([0.15, 0.14, 0.13], np.float32)
-    rough = np.clip(0.8 + (fine - 0.5) * 0.15 + lichen * 0.08 + mortar * 0.15, 0, 1)
+    growth = np.array([.30, .345, .155]) * (.46 + fine * .76 + .31 * speck)[..., None]
+    col = col * (1 - moss[..., None] * .9) + growth * moss[..., None] * .9
+    h += moss * (.16 + fine * .22)
+    rough = np.clip(.81 + (fine - .5) * .15 + moss * .15 + mortar * .12, 0, 1)
     nrm = normals(blur(h, 3), 5.0)
     return col, nrm, rough
 
@@ -191,10 +196,20 @@ def slate(n=512, seed=17):
     return col, normals(blur(h, 1), 6.0), rough
 
 
+def oak():
+    n = 256
+    fibres = fbm(n, 5, 4, 176, aspect=12)
+    wave = np.arange(n)[None, :] / n * 36 + fbm(n, 2, 4, 47, aspect=4) * 2
+    grain = .5 + .5 * np.cos(wave * math.tau)
+    tone = .44 + .91 * fibres + .22 * grain
+    color = np.array([.50, .305, .163]) * tone[..., None]
+    return color, normals(.28 * fibres + .06 * grain, 3), .84 - .16 * grain
+
+
 def make_textures():
     TEX.mkdir(parents=True, exist_ok=True)
     paths = {}
-    for name, fn in (('ashlar', ashlar), ('slate', slate)):
+    for name, fn in (('ashlar', ashlar), ('slate', slate), ('oak', oak)):
         c, nm, r = fn()
         paths[name] = (save(f'{name}-color', c), save(f'{name}-normal', nm, True), save(f'{name}-roughness', r, True))
         print(f'[tower] {name}: mean sRGB {c.reshape(-1, 3).mean(0).round(3)}')
@@ -202,7 +217,7 @@ def make_textures():
 
 # ------------------------------------------------------------------ geometry (built in game axes, turned to Blender's at the end)
 
-STONE, SLATE, VOID, GLOW, ROCK, GROUND = range(6)
+STONE, SLATE, VOID, GLOW, ROCK, GROUND, OAK, BRASS = range(8)
 
 
 class Mesh:
@@ -229,11 +244,19 @@ class Mesh:
         if caps[1]:
             self.face(pts_top, mat, tint)
 
-    def ring(self, r0, r1, y0, y1, mat, sides=16, phase=0.0, caps=(False, True), tint=(1, 1, 1)):
+    def ring(self, r0, r1, y0, y1, mat, sides=16, phase=0.0, caps=(False, True), tint=(1, 1, 1), open_west=False):
         ang = [phase + i * 2 * math.pi / sides for i in range(sides)]
         b = [(r0 * math.cos(a), y0, r0 * math.sin(a)) for a in ang]
         t = [(r1 * math.cos(a), y1, r1 * math.sin(a)) for a in ang]
         # faces wound outward: bottom i -> i+1 goes counter-clockwise seen from above (+y)
+        if open_west:
+            # PHASE puts the threshold between the final and first vertices.
+            for i in range(sides - 1):
+                self.face([b[i + 1], b[i], t[i], t[i + 1]], mat, tint)
+                if caps[1]:
+                    inner = lambda p: (p[0] * .94, p[1], p[2] * .94)
+                    self.face([t[i + 1], t[i], inner(t[i]), inner(t[i + 1])], mat, tint)
+            return
         self.prism(list(reversed(b)), list(reversed(t)), mat, caps, tint)
 
     def annulus(self, r_in, r_out, y, mat, sides=16, phase=0.0, tint=(1, 1, 1)):
@@ -285,8 +308,8 @@ def tower(m):
     face_yaw = [PHASE + math.pi / SIDES + i * 2 * math.pi / SIDES for i in range(SIDES)]  # outward direction of each face
     for ti, (r, h) in enumerate(TIERS):
         tint = tuple(1 - 0.03 * ti + rnd.uniform(-0.02, 0.02) for _ in range(3))
-        m.ring(r * 1.035, r, y, y + h, STONE, SIDES, PHASE, caps=(False, False), tint=tint)
-        m.ring(r * 1.07, r * 1.06, y, y + 0.6, STONE, SIDES, PHASE, caps=(False, True), tint=tint)  # plinth course
+        m.ring(r * 1.035, r, y, y + h, STONE, SIDES, PHASE, caps=(False, False), tint=tint, open_west=ti == 0)
+        m.ring(r * 1.07, r * 1.06, y, y + 0.6, STONE, SIDES, PHASE, caps=(False, True), tint=tint, open_west=ti == 0)  # plinth course
         nxt = TIERS[ti + 1][0] if ti + 1 < len(TIERS) else 0.0
         top = y + h
         # cornice, parapet with merlons, terrace floor
@@ -297,7 +320,11 @@ def tower(m):
         m.annulus(r * 1.03, r * 1.09, top + 0.7, STONE, SIDES, PHASE, tint)
         for k in range(SIDES * 2):
             a = PHASE + (k + 0.5) * math.pi / SIDES
-            m.box((r * 1.06 * math.cos(a), top + 0.7 + 0.3, r * 1.06 * math.sin(a)), (0.32, 0.6, 0.45), STONE, -a, tint)
+            wear = (k * 17 + ti * 13) % 31
+            if wear < 2:
+                continue
+            height = .6 if wear > 7 else .11 + .045 * wear
+            m.box((r * 1.06 * math.cos(a), top + .7 + height / 2, r * 1.06 * math.sin(a)), (.32, height, .45), STONE, -a, tint)
         # pilasters at the corners
         for k in range(SIDES):
             a = PHASE + k * 2 * math.pi / SIDES
@@ -358,43 +385,165 @@ def tower(m):
     return sy + 8.5
 
 
+def hanging_ivy(m, rnd, x, y, z, length, side):
+    """Leafy runners over a lip. Side 0 faces the bridge, the other two face the gorge."""
+    for j in range(5):
+        run = length * rnd.uniform(.38, 1)
+        for i in range(int(run / .065) + 1):
+            u = (j - 2) * .115 + .065 * math.sin(i * .6 + j)
+            v = y - i * .065
+            out = .05 + rnd.random() * .08
+            px, pz = (x, z + side * out) if side else (x - out, z)
+            def leaf(a, b, d):
+                return (px + u + a, v + b, pz + side * d) if side else (px - d, v + b, pz + u + a)
+            w = rnd.uniform(.055, .125) * (1 - .38 * i * .065 / run)
+            tilt = w * (-1 if i % 2 else 1)
+            shade = rnd.choice(((.24, .33, .10), (.39, .46, .14), (.28, .38, .13), (.46, .50, .20)))
+            pts = [leaf(0, .04, 0), leaf(-w, 0, .035), leaf(tilt, -1.55 * w, .075), leaf(w, 0, .035)]
+            m.face(pts, GROUND, shade)
+            m.face(pts[::-1], GROUND, shade)
+
+
+def tuft(m, rnd, x, y, z, size):
+    """A rosette of bent blades, darker at the centre, rooted in the joint."""
+    for i in range(9):
+        a = i * 2.4 + rnd.uniform(-.2, .2)
+        dx, dz = math.cos(a), math.sin(a)
+        h = size * rnd.uniform(.54, 1.14)
+        w = h * .13
+        leaf = [(x, y, z), (x + .27*h*dx + w*dz, y + .53*h, z + .27*h*dz - w*dx),
+                (x + .77*h*dx, y + .74*h, z + .77*h*dz),
+                (x + .27*h*dx - w*dz, y + .53*h, z + .27*h*dz + w*dx)]
+        tint = rnd.choice(((.24, .32, .105), (.43, .47, .16), (.34, .38, .13), (.30, .34, .14)))
+        m.face(leaf, GROUND, tint)
+        m.face(leaf[::-1], GROUND, tint)
+
+
+def portal(m, x):
+    """West opening, with a vaulted passage and a pair of inward-opening oak doors."""
+    # The first ring omits the whole west face. Close the spandrels above the vault.
+    back = x + 3.2
+    m.box((back, 2.7, 0), (.1, 5.5, 4.4), VOID)
+    m.box((x + 1.6, -.12, 0), (3.3, .24, 4.2), STONE)
+    for s in (-1, 1):
+        m.box((x + 1.6, 1.8, s * 1.83), (3.2, 3.6, .46), STONE)
+        for k in range(8):
+            m.box((x - .1, .225 + k * .45, s * 1.93), (.54, .438, .66), STONE)
+    def arc(depth, angle, radius):
+        return (x + depth, 3.6 + radius * math.sin(angle), radius * math.cos(angle))
+    for i in range(15):
+        a, b = math.pi * i / 15, math.pi * (i + 1) / 15
+        m.face([arc(0, a, 1.6), arc(0, b, 1.6), arc(3.2, b, 1.6), arc(3.2, a, 1.6)], STONE)
+        def wedge(depth):
+            r = 2.39 if i == 7 else 2.24
+            return [arc(depth, a + .004, 1.59), arc(depth, a + .004, r),
+                    arc(depth, b - .004, r), arc(depth, b - .004, 1.59)][::-1]
+        m.prism(wedge(-.52 if i == 7 else -.38), wedge(.32), STONE, (True, True))
+        m.face([arc(.28, a, 1.6), arc(.28, b, 1.6),
+                (x + .28, 7, 1.6 * math.cos(b)), (x + .28, 7, 1.6 * math.cos(a))][::-1], STONE)
+    for s in (-1, 1):
+        m.box((x + .39, 5.3, s * 1.83), (.32, 3.4, .46), STONE)
+        # Exposed nail heads, forged straps and bronze ring pulls follow the leaf.
+        angle = s * math.radians(49)
+        def point(u, y, d=0):
+            return (x + .13 + u * s * math.sin(angle) - d * math.cos(angle), y,
+                    s * (1.55 - u * math.cos(angle)) - d * math.sin(angle))
+        for j in range(6):
+            u = (j + .5) * .255
+            h = 3.55 + math.sqrt(1.55 ** 2 - (1.55 - u) ** 2)
+            m.box(point(u, h / 2 + .03), (.14, h, .248), OAK, angle)
+        for u, h in ((.09, 3.9), (1.43, 5.02)):
+            m.box(point(u, h / 2, .08), (.06, h, .13), VOID, angle)
+        for y in (.44, 2.42, 3.72):
+            m.box(point(.76, y, .115), (.08, .17, 1.51), VOID, angle)
+            for u in (.105, .52, .98, 1.42):
+                m.box(point(u, y, .17), (.05, .07, .07), BRASS, angle)
+        m.box(point(1.14, 1.61, .09), (.09, .43, .32), VOID, angle)
+        m.box(point(1.14, 1.72, .17), (.17, .13, .13), BRASS, angle)
+        loop = [point(1.14 + .165 * math.sin(i * math.tau / 12), 1.56 + .165 * math.cos(i * math.tau / 12), .24) for i in range(12)]
+        for i in range(12):
+            cylinder_axis(m, loop[i - 1], loop[i], .035, BRASS, 6)
+        # Caged amber lanterns on the outer jambs.
+        z = s * 1.93
+        m.box((x - .57, 2.14, z), (.31, .49, .31), GLOW)
+        for y in (1.86, 2.42):
+            m.box((x - .54, y, z), (.48, .09, .46), VOID)
+        for dz in (-.16, .16):
+            m.box((x - .74, 2.14, z + dz), (.045, .5, .045), VOID)
+    for i in range(5):
+        m.box((x + 1.52 + i * .34, .1 * i, 0), (.35, .2, 2.94), STONE)
+
+
 def gate(m):
     """The gate on the west face of the lowest ring, its columns, the forecourt where the bridge lands and two beacons."""
     ap = 10.0 * 1.035 * math.cos(math.pi / SIDES)
+    wear = random.Random(127)
     x = -ap
-    m.arch_plane((x, 0, 0), math.pi, 3.2, 3.6, VOID, segs=10, out=0.05)
-    for v in range(13):
-        t = math.pi * v / 12
-        oz, oy = math.cos(t) * 1.95, 3.6 + math.sin(t) * 1.95
-        m.box((x - 0.2, oy, oz), (0.5, 0.5, 0.42 if v != 6 else 0.6), STONE, 0)
+    portal(m, x)
     for s in (-1, 1):
-        for k in range(8):
-            m.box((x - 0.2, 0.25 + k * 0.45, s * 1.95), (0.5, 0.43, 0.6), STONE, 0)
         m.cylinder((x - 0.9, 0, s * 2.9), 0.6, 0.5, 6.4, STONE, 12)
         m.box((x - 0.9, 6.6, s * 2.9), (1.5, 0.4, 1.5), STONE, 0)
         m.box((x - 0.9, 0.3, s * 2.9), (1.5, 0.6, 1.5), STONE, 0)
+        hanging_ivy(m, wear, x - 1.65, 6.8, s * 2.85, 2.1, 0)
+        for i in range(8):
+            tuft(m, wear, x - wear.uniform(1.7, 3.8), .01, s * wear.uniform(1.53, 2.48), wear.uniform(.21, .53))
     m.box((x - 0.8, 7.2, 0), (1.2, 0.9, 7.4), STONE, 0)  # the frieze over the columns
+    for z, length in ((-3.1, 2.4), (-2.5, 1.3), (.85, .72), (2.9, 1.65)):
+        hanging_ivy(m, wear, x - 1.4, 7.65, z, length, 0)
     # causeway from the forecourt out to the rock's rim, where the bridge lands, between broken columns
     m.box((-(CAUSEWAY + 14.9) / 2, -0.45, 0), (CAUSEWAY - 14.9 + 0.2, 0.9, 4.2), STONE, 0)
     for s in (-1, 1):
-        m.box((-(CAUSEWAY + 14.9) / 2, 0.15, s * 2.0), (CAUSEWAY - 14.9, 0.3, 0.25), STONE, 0)
-    for k, x in enumerate((-16.5, -18.4, -20.3)):
+        for i in range(10):
+            if i == (3 if s > 0 else 7):
+                continue
+            height = wear.uniform(.09, .18) if i % 4 == 2 else wear.uniform(.26, .33)
+            m.box((-15.235 - i * .67, height / 2, s * 2), (.65, height, .26), STONE, wear.uniform(-.06, .06))
+        for lip in (-20.9, -18.7, -16.3):
+            hanging_ivy(m, wear, lip + wear.uniform(-.25, .25), .31, s * 2.13, wear.uniform(.85, 1.85), s)
+        hanging_ivy(m, wear, -21.7, .03, s * 1.48, 1.2, 0)
+        # Loose stones and grass stay beyond the three walkable lanes (1.5 / SCALE).
+        for _ in range(28):
+            px, pz = wear.uniform(-21.46, -15.0), s * wear.uniform(1.25, 1.84)
+            size = wear.uniform(.045, .18)
+            m.box((px, size * .26, pz), (size * 1.34, size * .63, size), STONE, wear.uniform(0, math.pi), (.76, .73, .66))
+            if wear.random() < .72:
+                tuft(m, wear, px, .005, pz, wear.uniform(.16, .40))
+    for k, column_x in enumerate((-16.5, -18.4, -20.3)):
         for s in (-1, 1):
             h = (4.2, 1.3, 3.0, 0.7, 4.2, 2.1)[k * 2 + (s > 0)]
-            m.box((x, 0.2, s * 1.65), (0.75, 0.4, 0.75), STONE, 0)
-            m.cylinder((x, 0.4, s * 1.65), 0.28, 0.25, h, STONE, 10)
+            m.box((column_x, 0.2, s * 1.65), (0.75, 0.4, 0.75), STONE, 0)
             if h > 4:
-                m.box((x, 0.4 + h + 0.15, s * 1.65), (0.7, 0.3, 0.7), STONE, 0)
+                m.cylinder((column_x, .4, s * 1.65), .28, .25, h, STONE, 10)
+                m.box((column_x, h + .55, s * 1.65), (.7, .3, .7), STONE, 0)
+                hanging_ivy(m, wear, column_x - .35, h + .70, s * 1.65, 1.38, 0)
+            else:
+                # Broken column drums end on a chipped slant.
+                angles = [-i * math.tau / 10 for i in range(10)]
+                bottom = [(column_x + .28 * math.cos(a), .4, s * 1.65 + .28 * math.sin(a)) for a in angles]
+                crown = [(column_x + .25 * math.cos(a), .4 + h + .18 * math.sin(a) - wear.random() * .15,
+                          s * 1.65 + .25 * math.sin(a)) for a in angles]
+                m.prism(bottom, crown, STONE, (False, True), (.78, .76, .69))
     # forecourt: a terrace in front of the gate
+    assert abs(x - 4.8 + 14.9) < 0.15, 'Forecourt must meet the inner end of the causeway'
     m.box((x - 2.4, -0.4, 0), (4.8, 0.8, 8.0), STONE, 0)
     for s in (-1, 1):
         m.box((x - 2.4, 0.35, s * 3.85), (4.8, 0.7, 0.3), STONE, 0)
+        hanging_ivy(m, wear, x - 4.8, .03, s * 2.7, 1.16, 0)
+        hanging_ivy(m, wear, x - 2.4, .71, s * 4, 1.52, s)
         # tall beacon pillars at the forecourt's outer corners
         m.cylinder((x - 4.4, 0, s * 3.4), 0.45, 0.3, 5.0, STONE, 8)
         m.cylinder((x - 4.4, 5.0, s * 3.4), 0.55, 0.65, 0.4, STONE, 8)
-        cy = 5.6
-        m.face([(x - 4.4, cy + 0.6, s * 3.4), (x - 4.15, cy, s * 3.4 + 0.25), (x - 4.65, cy, s * 3.4 + 0.25)], GLOW)
-        m.face([(x - 4.4, cy + 0.6, s * 3.4), (x - 4.65, cy, s * 3.4 - 0.25), (x - 4.15, cy, s * 3.4 - 0.25)], GLOW)
+        # A blackened brazier with embers held behind the rim.
+        m.cylinder((x - 4.4, 5.4, s * 3.4), .31, .49, .24, VOID, 10)
+        coals = random.Random(72 + s)
+        for i in range(22):
+            a, r = i * 2.4, .36 * math.sqrt(i / 22)
+            m.box((x - 4.4 + r * math.cos(a), 5.74 - r * .26, s * 3.4 + r * math.sin(a)),
+                  (.17, coals.uniform(.09, .18), .12), VOID if i % 3 else GLOW, a)
+        for i in range(9):
+            a = math.tau * i / 9
+            m.box((x - 4.4 + .44 * math.cos(a), 5.71, s * 3.4 + .44 * math.sin(a)), (.09, .22, .09), VOID, a)
+        hanging_ivy(m, wear, x - 4.95, 5.39, s * 3.4, 1.27, 0)
 
 
 ROCKS = [(0.42, 0.41, 0.39), (0.36, 0.35, 0.33), (0.47, 0.45, 0.41), (0.33, 0.31, 0.29)]
@@ -552,11 +701,7 @@ def grounds(m):
         if abs(math.sin(a)) * r < 2.6 and math.cos(a) < 0:
             continue
         x, z, s = r * math.cos(a), r * math.sin(a), rnd.uniform(0.25, 0.6)
-        tint = rnd.choice(((0.22, 0.26, 0.14), (0.27, 0.29, 0.16), (0.32, 0.3, 0.18)))
-        tip = (x + rnd.uniform(-0.1, 0.1), -0.25 + s * 1.3, z + rnd.uniform(-0.1, 0.1))
-        base = [(x + s * math.cos(q), -0.3, z + s * math.sin(q)) for q in (rnd.uniform(0, 1) + i * 2.1 for i in range(3))]
-        for i in range(3):
-            m.face([base[i], base[(i + 1) % 3], tip][::-1], GROUND, tint)
+        tuft(m, rnd, x, -.16 - .046 * (r - 10.6), z, s * 1.6)
 
 
 # ------------------------------------------------------------------ materials, UVs, export
@@ -591,12 +736,14 @@ def uv_and_colors(me, tints):
     for poly, tint in zip(me.polygons, tints):
         # game axes here: (x, y up, z); tile: ashlar 4 cells, slate 2
         nx, ny, nz = poly.normal
-        k = 0.5 if poly.material_index == SLATE else 0.25
+        k = 0.5 if poly.material_index in (SLATE, OAK) else 0.25
         tlen = math.hypot(nx, nz) or 1.0
         tx, tz = -nz / tlen, nx / tlen
+        # Offset whole faces, keeping the horizontal bed joints at the same height.
+        shift = ((math.floor(poly.center.x * .8) * 7 + math.floor(poly.center.z * .8) * 3) % 13) / 13
         for li in poly.loop_indices:
             x, y, z = me.vertices[me.loops[li].vertex_index].co
-            uv.data[li].uv = (x * k, z * k) if abs(ny) > 0.65 else ((x * tx + z * tz) * k, y * k)
+            uv.data[li].uv = (x * k, z * k) if abs(ny) > 0.65 else ((x * tx + z * tz) * k + (shift if poly.material_index == STONE else 0), y * k)
             col.data[li].color_srgb = (*tint, 1)  # tints are sRGB; .color would take them as linear and wash them out
 
 
@@ -616,7 +763,9 @@ def build(name, seed, paths):
             material('tower_void', None, color=(0.012, 0.011, 0.012)),
             material('tower_glow', None, color=(0.9, 0.62, 0.32), emissive=(1.0, 0.62, 0.28)),
             material('tower_rock', None, color=(1, 1, 1), vcol=True),  # the islands' crag greys
-            material('tower_ground', None, color=(1, 1, 1), vcol=True)]  # vertex colours: turf, dirt, scrub
+            material('tower_ground', None, color=(1, 1, 1), vcol=True),  # vertex colours: turf, dirt, scrub
+            material('tower_oak', paths['oak']),
+            material('tower_brass', None, color=(.58, .32, .105))]
     for mt in mats:
         me.materials.append(mt)
     ob = bpy.data.objects.new('LOD0', me)
@@ -653,11 +802,15 @@ def check(path):
     bpy.ops.import_scene.gltf(filepath=str(path))
     names = {o.name for o in bpy.data.objects}
     assert {'LOD0', 'LOD1', 'raven_tower'} <= names, names
+    for name in ('LOD0', 'LOD1'):
+        assert any(mat.name.startswith('tower_oak') for mat in bpy.data.objects[name].data.materials), name
     lod0 = bpy.data.objects['LOD0']
     tris = sum(len(p.vertices) - 2 for p in lod0.data.polygons)
     imgs = [i for i in bpy.data.images if i.size[0] > 0]
     assert len(imgs) >= 6, [i.name for i in imgs]
-    xs = [v.co.x for v in lod0.data.vertices]
+    # Meshopt stores a scale on the node. Check the actual width in board units.
+    xs = [(lod0.matrix_world @ v.co).x for v in lod0.data.vertices]
+    assert 37 < max(xs) - min(xs) < 52, 'Unexpected tower footprint'
     print(f'[tower] {path.name}: LOD0 {tris} triangles, {len(imgs)} textures, {path.stat().st_size / 1024:.0f} KiB, width {max(xs) - min(xs):.1f} cells')
 
 

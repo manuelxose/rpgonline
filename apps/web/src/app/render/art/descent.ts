@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GameMap } from '@aoth/game-core';
+import { mountTowerPiece } from './tower-pieces';
 
 /** How far a way down sinks below the ground it opens from (world units). */
 export const DESCENT_DEPTH = 1.4;
@@ -25,10 +26,11 @@ export function descentRuns(map: GameMap): { cells: Map<number, DescentCell>; ru
   const W = map.width, cells = new Map<number, DescentCell>(), runs: DescentRun[] = [];
   for (const ch of ['>', '<']) {
   const up = ch === '<';
+  const landings = new Set<number>();
   const down = (x: number, y: number) => map.inBounds(x, y) && map.char(x, y) === ch;
   const walk = (x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).walk;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
-    if (!down(x, y) || cells.has(y * W + x)) continue;
+    if (!down(x, y) || cells.has(y * W + x) || landings.has(y * W + x)) continue;
     // entered from a walkable neighbour that is not itself part of the flight, the one whose flight ends against
     // something nobody walks (the wall with the door, the islet's edge)
     const run = (ex: number, ey: number) => { let n = 1; while (down(x - ex * n, y - ey * n)) n++; return n; };
@@ -46,7 +48,9 @@ export function descentRuns(map: GameMap): { cells: Map<number, DescentCell>; ru
     while (down(x + sx * (b + 1), y + sy * (b + 1))) b++;
     for (let k = -a; k <= b; k++) for (let i = 0; i < n; i++) {
       const cx = x + sx * k + dx * i, cy = y + sy * k + dy * i;
-      if (down(cx, cy) && !edge) cells.set(cy * W + cx, { dx, dy, i, n, base, up });
+      if (!down(cx, cy)) continue;
+      if (edge) landings.add(cy * W + cx);
+      else cells.set(cy * W + cx, { dx, dy, i, n, base, up });
     }
     runs.push({ x0: x - sx * a, y0: y - sy * a, dx, dy, width: a + b + 1, length: n, base, up, edge });
   }
@@ -146,6 +150,15 @@ export function buildDescents(map: GameMap) {
     door.raycast = () => {};
     const frame = new THREE.Group();
     frame.add(mesh, door);
+    if (r.up && map.def.id.startsWith('raven_tower_')) {
+      const dispose = mountTowerPiece(frame, mesh, { model: 'portal', width: w + .42, yaw: Math.PI, dz: .14 });
+      const stairs = new THREE.Group();
+      stairs.position.set(0, -ASCENT_RISE + .05, -n / 2);
+      frame.add(stairs);
+      disposables.push({ dispose }, { dispose: mountTowerPiece(stairs, null, {
+        model: 'flight', width: w + .16, depth: n + .1, height: ASCENT_RISE + .18, yaw: Math.PI,
+      }) });
+    }
     // local z = 0 is the far edge of the run, +z points down the stairs: turn it onto (dx, dy)
     const cx = r.x0 + 0.5 + (-r.dy) * (w - 1) / 2 + r.dx * (n - 0.5), cz = r.y0 + 0.5 + r.dx * (w - 1) / 2 + r.dy * (n - 0.5);
     frame.position.set(cx, r.up ? r.base + ASCENT_RISE : r.base - D, cz);

@@ -1,5 +1,6 @@
 // Captures a map from chosen views on the real dev board (fog of war lifted), for multilevel work (docs/art/NIVELES.md).
 // node art/scripts/level-capture.mjs <mapId> <name> [x,y,dist,yawSteps,pitch[,under|surface|upper]]...   → test-results/levels/<mapId>-<name>-<i>.jpg
+// LEVEL_NO_OVERLAY=1 clears the move/attack overlay so the ground shows.
 // level: 'under', 'surface' or 'upper' forces the floor on view; omitted, the board picks it.
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -28,13 +29,14 @@ try {
   for (const [i, shot] of (shots.length ? shots : ['']).entries()) {
     if (shot) {
       const [x, y, dist, yaw, pitch, level] = shot.split(',');
-      await page.evaluate(({ x, y, dist, yaw, pitch, level }) => {
+      await page.evaluate(({ x, y, dist, yaw, pitch, level, noOverlay }) => {
         const b = window.__aoth.game.board;
         if (level) b.setFloorView(level === 'under' ? -1 : level === 'upper' ? 1 : 0);
         b.yaw = Math.PI / 4 + (+yaw || 0) * Math.PI / 2; b.yawIndex = +yaw || 0;
         if (pitch) b.pitch = +pitch;
+        if (noOverlay) b.setOverlay([]);
         b.focusOn({ x: +x, y: +y }, true, +dist || 18);
-      }, { x, y, dist, yaw, pitch, level });
+      }, { x, y, dist, yaw, pitch, level, noOverlay: !!process.env.LEVEL_NO_OVERLAY });
       await page.waitForTimeout(1500);
     }
     const file = `${dir}${mapId}-${name}-${i}.jpg`;

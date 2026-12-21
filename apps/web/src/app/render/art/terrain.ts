@@ -6,13 +6,19 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GROUNDS, LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
-import { buildWaterfalls, riverSource } from './waterfall';
+import { ISLET_CROSSING, ISLET_FARM, type Laid } from './islet-pieces';
+import { buildWaterfalls, fallPaths, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { buildBridges } from './bridges';
+import { ashlarMaterial, onTowerRock, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
+import { towerDrum } from './tower-drum';
+import { flagstones, stoneAt, tileGeometry } from './stone';
 import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
@@ -80,6 +86,7 @@ function bladeTexture() {
 // ---------------------------------------------------------------- cell height model (mirrors game-core, adds the shape of stairs and ramps)
 interface Profile { dx: number; dy: number; lo: number; hi: number }
 export interface TerrainShape {
+  ropeDeck: Map<number, { height: number; dx: number; dz: number; alongX: boolean }>;
   /** World height of a cell's ground at local (u, v) in [0, 1]; the visual surface figures stand on. */
   heightAt(x: number, y: number, u?: number, v?: number): number;
   /** Where a figure stands: ground (z 0) or deck (z 1). Under a cave's roof the ground is the cave floor. */
@@ -122,6 +129,8 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
         : [...(map.terrainAt(nx, ny).walk ? [map.levelAt(nx, ny)] : []), ...(map.hasDeck(nx, ny) ? [map.surfaceLevel(nx, ny, 1)] : [])];
       for (const hi of cands) {
         if (hi <= own || (best && hi <= best.hi)) continue;
+        // A gallery passing overhead is not a landing for the stair below.
+        if (map.hasDeck(nx, ny) && hi === map.surfaceLevel(nx, ny, 1) && !map.canClimb(x, y, nx, ny, 0, 1)) continue;
         const ox = x - dx, oy = y - dy;
         const opp = map.inBounds(ox, oy) && map.terrainAt(ox, oy).walk ? map.levelAt(ox, oy) : own;
         best = { dx, dy, lo: Math.min(own, opp), hi };
@@ -140,7 +149,20 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     return (b(x0, z0) * (1 - tx) + b(x0 + 1, z0) * tx) * (1 - tz) + (b(x0, z0 + 1) * (1 - tx) + b(x0 + 1, z0 + 1) * tx) * tz;
   };
   const profile = (x: number, y: number) => profiles.get(y * W + x) ?? null;
-  const descent = descentRuns(map).cells;
+  const { cells: descent, runs } = descentRuns(map);
+  const ropeDeck: TerrainShape['ropeDeck'] = new Map();
+  for (const run of runs) {
+    if (!run.edge) continue;
+    const span = ropeSpan(map, run);
+    if (!span) continue;
+    for (let s = -1; s < span.length; s++) {
+      const p = span.a.clone().addScaledVector(span.d, s + .5);
+      const slope = span.height(s + 1) - span.height(s);
+      ropeDeck.set(Math.floor(p.z) * W + Math.floor(p.x), {
+        height: span.height(s + .5), dx: slope * run.dx, dz: slope * run.dy, alongX: !!run.dx,
+      });
+    }
+  }
   const stairTread = (p: Profile, x: number, y: number, u: number, v: number) => {
     // t runs from the low edge (0) to the edge facing the high side (1)
     const t = p.dx ? (p.dx > 0 ? u : 1 - u) : (p.dy > 0 ? v : 1 - v);
@@ -161,13 +183,15 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     return NATURAL.has(groundName(x, y)) ? base + latticeBump(x + u, y + v) : base;
   };
   const standY = (x: number, y: number, z = 0) => {
+    const deck = ropeDeck.get(y * W + x);
+    if (deck) return deck.height;
     if (z) return map.surfaceY(x, y, 1);
     const p = profile(x, y);
     if (map.hasRoof(x, y)) return p ? (p.lo + p.hi) / 2 * LEVEL_HEIGHT : map.groundY(x, y);
     if (p) return (p.lo + p.hi) / 2 * LEVEL_HEIGHT;
     return map.inBounds(x, y) && map.terrainAt(x, y).kind === 'stepstone' ? map.groundY(x, y) + STONE_TOP : heightAt(x, y);
   };
-  return { heightAt, standY, caveFloor, profile, groundName };
+  return { heightAt, standY, caveFloor, profile, groundName, ropeDeck };
 }
 
 // ---------------------------------------------------------------- mesh builder
@@ -205,17 +229,38 @@ export interface Terrain {
   ground: THREE.Mesh;
   deck: THREE.Mesh | null;
   roof: THREE.Mesh | null;
+  /** Cuts away (or brings back) the terrain pieces' ground over the caves, with the roof the board hides to look in. */
+  cutRoof(on: boolean): void;
   /** Per-cell brightness (fog of war): 1 seen and lit, lower for remembered or unseen ground. Never black. */
   setTint(tint: Float32Array): void;
   /** Trees between the camera and what it looks at (view centre, heroes, selection) fold down so figures stay visible, and so
    *  do those standing where `clear` (cell x, y) says, such as round the lower floor on view. */
   occlude(eye: THREE.Vector3, targets: THREE.Vector3[], clear?: (x: number, y: number) => boolean): boolean;
   /** Thins the waterfalls' curtains, 1 as painted: they hang over the lower floor when it is on view. */
+  cutDrum(sx: number, sz: number): void;
   fadeFalls(k: number): void;
   /** Loudness 0–1 of the map's waterfalls for a view centred on `at` from `dist` away. */
   roarAt(at: THREE.Vector3, dist: number): number;
   update(dt: number, t: number): void;
   dispose(): void;
+}
+
+/** Only flat, paved cells on the tower side of the suspended bridge. */
+export function causewayCells(map: GameMap, shape: ReturnType<typeof terrainShape>) {
+  return [...onTowerRock(map)].filter(i => {
+    const x = i % map.width, y = Math.floor(i / map.width);
+    return map.terrainAt(x, y).walk && shape.groundName(x, y) === 'stone' && !shape.profile(x, y) && !map.hasDeck(x, y);
+  });
+}
+
+export function fortPaving(map: GameMap, shape: ReturnType<typeof terrainShape>) {
+  const cells: number[] = [];
+  if (map.def.id !== 'raven_pass') return cells;
+  for (let y = 7; y <= 21; y++) for (let x = 36; x <= 43; x++) {
+    if (map.terrainAt(x, y).walk && shape.groundName(x, y) === 'stone' && !shape.profile(x, y) && !map.hasDeck(x, y))
+      cells.push(y * map.width + x);
+  }
+  return cells;
 }
 
 export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Terrain {
@@ -242,10 +287,13 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     return out.multiplyScalar(n);
   };
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const rockCol = lin(ROCK), ashCol = lin(ASHLAR);
+  const tower = map.def.id.startsWith('raven_tower_');
+  const raven = tower || map.def.id === 'raven_pass';
+  const rockCol = lin(ROCK), ashCol = raven ? new THREE.Color(0xd0cec6) : lin(ASHLAR);
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
   const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
   const descent = descentRuns(map).cells;
+  const { pieces, covered, cut } = fittingPieces(map);
   const tint = (c: THREE.Color, wy: number, wx: number) => c.clone().multiplyScalar(0.78 + fbm(wx * 0.5, wy * 0.7, 64, 51, 3) * 0.4);
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -268,7 +316,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       }
     } else if (p && !roofed && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
-      const st = lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
+      const st = tower ? new THREE.Color(0x706557) : lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
       for (let k = 0; k < 4; k++) {
         const t0 = k / 4, t1 = (k + 1) / 4;
         const yTop = (p.lo + (p.hi - p.lo) * (k + 1) / 4) * LEVEL_HEIGHT, yLow = (p.lo + (p.hi - p.lo) * k / 4) * LEVEL_HEIGHT;
@@ -289,7 +337,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       // flat or sloped top, 2 x 2 quads with blended corner colours
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
         const u0 = i / 2, u1 = (i + 1) / 2, v0 = j / 2, v1 = (j + 1) / 2;
-        const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!), y + v!));
+        const sunk = covered.has(ci) ? 0.12 : 0; // under a terrain piece: just below its ground, still there for picking
+        const pts = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]].map(([u, v]) => V(x + u!, heightAt(x, y, u!, v!) - sunk, y + v!));
         const cols = pts.map((q) => blend(q.x, q.z, x, y));
         if (!isWater(x, y)) cols.forEach((c, i) => { const w = wetness(map, isWater, pts[i]!.x, pts[i]!.z); if (w > 0) c.multiplyScalar(1 - w * 0.5).lerp(MUD, w * 0.35); }); // wet mud at the waterline
         T.quad(pts[0]!, pts[1]!, pts[2]!, pts[3]!, pts.flatMap((q) => [q.x * 0.5, q.z * 0.5]), cols, ci);
@@ -316,16 +365,20 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const p0x = x + u0, p0z = y + v0, p1x = x + u1, p1z = y + v1;
         const along0 = dx ? p0z : p0x, along1 = dx ? p1z : p1x;
         b.quad(V(p0x, b0, p0z), V(p1x, b1, p1z), V(p1x, t1, p1z), V(p0x, t0, p0z),
-          [along0 * 0.5, b0 * 0.5, along1 * 0.5, b1 * 0.5, along1 * 0.5, t1 * 0.5, along0 * 0.5, t0 * 0.5],
+          [along0, b0, along1, b1, along1, t1, along0, t0].map(v => v * (raven && mason ? .25 : .5)),
           [tint(base, b0, along0), tint(base, b1, along1), tint(base, t1, along1), tint(base, t0, along0)], ci);
       }
     }
   }
   // walls are double-sided: their winding depends on which side of the edge is higher
+  const drum = tower ? towerDrum(map, shape) : null;
+  if (drum) group.add(drum.group);
   const gd = groundDetail(), rd = rockDetail(), ad = ashlarDetail();
   const topMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 });
   const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
-  const ashMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9, side: THREE.DoubleSide });
+  const ashMat = raven ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9 });
+  ashMat.vertexColors = true;
+  ashMat.side = THREE.DoubleSide;
   const parts = [tops, rock, ashlar];
   const geos = parts.map((p) => p.geometry());
   const cells = parts.flatMap((p) => p.cell);
@@ -337,6 +390,33 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.castShadow = true;
   ground.name = 'terrain-ground';
   group.add(ground);
+  // Preserve the terrain for picking. The bevelled tops sit below the tactical overlays.
+  const paving = [...causewayCells(map, shape), ...fortPaving(map, shape)];
+  if (tower) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!descent.has(y * W + x) && !profile(x, y) && !['wall', 'void'].includes(map.terrainAt(x, y).kind))
+        paving.push(y * W + x);
+    }
+  }
+  const road = paving.length ? new THREE.InstancedMesh(tileGeometry(paving.length), flagstones('limestone', quality !== 'low'), paving.length) : null;
+  const tones: THREE.Color[] = [];
+  if (road) {
+    road.name = 'tower-causeway';
+    road.receiveShadow = true;
+    const pose = new THREE.Matrix4();
+    paving.forEach((cell, i) => {
+      const x = cell % W, y = Math.floor(cell / W);
+      const { column, row, turn } = stoneAt(x, y);
+      const verge = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) =>
+        map.inBounds(x + dx, y + dy) && ['void', 'wall'].includes(map.terrainAt(x + dx, y + dy).kind) && !map.hasDeck(x + dx, y + dy));
+      const damp = fbm(x * .37, y * .37, 32, 113);
+      const chipped = verge && damp > .62 && turn % 2 === 0;
+      road.geometry.getAttribute('slab').setXY(i, chipped ? 2 : column, chipped ? 0 : 3 - row);
+      tones.push(new THREE.Color(0xb9cfe5).lerp(new THREE.Color(0x87a069), verge ? damp : 0));
+      road.setMatrixAt(i, pose.makeRotationY(turn * Math.PI / 2).setPosition(x + .5, heightAt(x, y) - .095, y + .5));
+    });
+    group.add(road);
+  }
   let roof: THREE.Mesh | null = null, roofCells: number[] = [], roofBase: Float32Array | null = null;
   if (roofTops.pos.length) {
     const rg = [roofTops.geometry(), roofRock.geometry()];
@@ -351,13 +431,15 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   // ---- river surface: one sheet over every water cell, at the shallow water's surface, 2 x 2 per cell so the shallows can
   // clear toward the shore (waterTint)
-  const wb: number[] = [], wc: number[] = [], rivers = riverCells(map, isWater);
+  const wb: number[] = [], wc: number[] = [], wf: number[] = [], rivers = riverCells(map, isWater);
+  const flow = flowField(map, isWater);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!isWater(x, y)) continue;
     const s = map.groundY(x, y) - 0.05;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
-      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(y * W + x))); }
+      // one tint for the whole river, piece under it or not: a clearer sheet over the pieces showed each one's edges
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(y * W + x))); wf.push(...flow(vx, vz)); }
     }
   }
   let water: THREE.Mesh | null = null;
@@ -365,6 +447,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(wb, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(wc, 4));
+    g.setAttribute('flow', new THREE.Float32BufferAttribute(wf, 2));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wb.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 0.25])), 2));
     g.computeVertexNormals();
     water = new THREE.Mesh(g, riverMaterial());
@@ -386,7 +469,36 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!map.hasDeck(x, y) || map.hasRoof(x, y)) continue; // a cave's roof is rock, not planks
-    const top = map.surfaceY(x, y, 1);
+    const top = shape.standY(x, y, 1);
+    if (tower) {
+      const slab = stoneBox(.998, .32, .998);
+      const uv = slab.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + x / 4, uv.getY(i) - y / 4);
+      deckGeos.push(slab.translate(x + .5, top - .16, y + .5));
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx, ny = y + dy;
+        if (map.def.deck?.[ny]?.[nx] !== ' ' || map.terrainAt(nx, ny).kind === 'void') continue;
+        if (map.terrainAt(nx, ny).walk && map.canClimb(x, y, nx, ny, 1, 0)) continue;
+        const edge = (length: number, height: number, depth: number, rise: number, offset = 0) => {
+          const g = stoneBox(dx ? depth : length, height, dy ? depth : length);
+          postGeos.push(g.translate(x + .5 + dx * .46 + dy * offset, top + rise, y + .5 + dy * .46 + dx * offset));
+        };
+        edge(1, .22, .21, -.09);
+        edge(.96, .1, .29, -.25);
+        if ((x * 7 + y * 3 + dx + dy) % 5 !== 0) {
+          edge(.99, .09, .16, .43);
+          for (const t of [-.38, 0, .38]) edge(.095, .38, .11, .2, t);
+        } else edge(.23, .16, .2, .095, -.32);
+      }
+      continue;
+    }
+    const span = shape.ropeDeck.get(y * W + x);
+    if (span) {
+      const slab = new THREE.BoxGeometry(span.alongX ? 1 : PLANK_WIDTH, .07, span.alongX ? PLANK_WIDTH : 1);
+      slab.applyMatrix4(new THREE.Matrix4().makeShear(span.dx, 0, 0, 0, 0, span.dz));
+      pickGeos.push(slab.translate(x + .5, top - .035, y + .5));
+      continue;
+    }
     // trestle bridges (bridges.ts) and rope bridges over the void (sky-tower.ts) draw themselves: only the slab for picking
     if (bridges.cells.has(y * W + x) || map.terrainAt(x, y).kind === 'void') { pickGeos.push(box(1, 0.07, 1, x + 0.5, top - 0.035, y + 0.5)); continue; }
     const along = map.hasDeck(x + 1, y) || map.hasDeck(x - 1, y) ? 'x' : 'z';
@@ -417,18 +529,18 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   let deck: THREE.Mesh | null = null;
   const woodMats: THREE.Material[] = [];
   if (deckGeos.length || pickGeos.length) {
-    const wt = woodTextures('warm');
-    const planks = new THREE.MeshStandardMaterial({ map: wt.map, normalMap: wt.normalMap, roughness: 0.85, color: 0xc8b49a });
-    const beams = new THREE.MeshStandardMaterial({ map: woodTextures('dark').map, roughness: 0.9, color: 0xa08c78 });
+    const planks = tower ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: woodTextures('warm').map, normalMap: woodTextures('warm').normalMap, roughness: 0.85, color: 0xc8b49a });
+    const beams = tower ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: woodTextures('dark').map, roughness: 0.9, color: 0xa08c78 });
     woodMats.push(planks, beams);
     const slab = new THREE.MeshBasicMaterial({ visible: false });
     woodMats.push(slab);
-    const deckGeo = mergeGeometries([...deckGeos, ...pickGeos], true)!;
+    const deckGeo = mergeGeometries([...deckGeos, ...pickGeos], !tower)!;
     deckGeo.groups.forEach((g, i) => (g.materialIndex = i < deckGeos.length ? 0 : 1));
-    deck = new THREE.Mesh(deckGeo, [planks, slab]);
+    deck = new THREE.Mesh(deckGeo, tower ? planks : [planks, slab]);
     deck.castShadow = deck.receiveShadow = true;
     deck.name = 'terrain-deck';
     group.add(deck);
+    if (drum) deck.add(drum.arcade);
     if (postGeos.length) {
       const frame = new THREE.Mesh(mergeGeometries(postGeos)!, beams);
       frame.castShadow = frame.receiveShadow = true;
@@ -438,7 +550,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   }
 
   // ---- vegetation and rocks on their cells
-  const veg = vegetation(map, shape, quality);
+  const veg = vegetation(map, shape, quality, pieces, covered, cut);
   group.add(veg.group);
 
   const falls = buildWaterfalls(map, quality);
@@ -451,6 +563,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const colAttr = groundGeo.getAttribute('color') as THREE.BufferAttribute;
   return {
     group, shape, ground, deck, roof,
+    cutRoof(on) { ROOF_CUT.value = on ? 1 : 0; },
     setTint(t) {
       const tintMesh = (attr: THREE.BufferAttribute, base: Float32Array, ids: number[]) => {
         const a = attr.array as Float32Array;
@@ -458,16 +571,28 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         attr.needsUpdate = true;
       };
       tintMesh(colAttr, baseCol, cells);
+      if (road) {
+        const color = new THREE.Color();
+        paving.forEach((cell, i) => road.setColorAt(i, color.copy(tones[i]!).multiplyScalar(t[cell]!)));
+        road.instanceColor!.needsUpdate = true;
+      }
       if (roof) tintMesh(roof.geometry.getAttribute('color') as THREE.BufferAttribute, roofBase!, roofCells);
       veg.setTint(t);
     },
     occlude: (eye, targets, clear) => veg.occlude(eye, targets, clear),
+    cutDrum(sx, sz) { drum?.cutaway(sx, sz); },
     roarAt: falls.roarAt,
     fadeFalls: falls.fade,
-    update(dt, t) { veg.update(dt, t); falls.update(t); if (water) (water.material as THREE.MeshStandardMaterial).normalMap?.offset.set(t * 0.03, t * 0.012); },
+    update(dt, t) {
+      if (drum) drum.downstairs.visible = !deck?.visible;
+      veg.update(dt, t); falls.update(t); FLOW_TIME.value = t;
+    },
     dispose() {
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       [topMat, rockMat, ashMat, ...woodMats].forEach((m) => m.dispose());
+      drum?.dispose();
+      road?.material.dispose();
+      road?.dispose();
       veg.dispose();
       falls.dispose();
       descents.dispose();
@@ -484,13 +609,63 @@ function riverMaterial() {
       const u = x / 128, v = y / 128;
       return { c: [128, 128, 255], h: fbm(u * 4, v * 4, 4, 77, 4) };
     }, 6, true).normalMap);
-    return new THREE.MeshStandardMaterial({
+    const m = new THREE.MeshStandardMaterial({
       // not mirror-smooth: pin-point glints of the sun and torches turn into discs under bloom and the diorama blur
       vertexColors: true, transparent: true, opacity: 1, // colour and alpha per vertex: clear shallows, dark deeps (waterTint)
       roughness: 0.24, metalness: 0.1, normalMap: n,
       normalScale: new THREE.Vector2(0.45, 0.45), depthWrite: false,
     });
+    // flow map: the ripples run along each vertex's `flow` (downstream, cells per second), two phases cross-faded so the
+    // stretch never shows
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms['uFlowTime'] = FLOW_TIME;
+      sh.vertexShader = 'attribute vec2 flow;\nvarying vec2 vFlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = flow;');
+      sh.fragmentShader = 'uniform float uFlowTime;\nvarying vec2 vFlow;\n' + sh.fragmentShader.replace(
+        'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+        `float fp0 = fract(uFlowTime * 0.5), fp1 = fract(uFlowTime * 0.5 + 0.5);
+        vec2 fd = vFlow * vec2(1.0, -1.0) * 0.5; // world z runs against the texture's v
+        vec3 mapN = mix(texture2D(normalMap, vNormalMapUv - fd * fp0).xyz, texture2D(normalMap, vNormalMapUv - fd * fp1 + 0.37).xyz, abs(1.0 - 2.0 * fp0)) * 2.0 - 1.0;`);
+    };
+    return m;
   });
+}
+const FLOW_TIME = { value: 0 };
+
+/** Downstream direction at any point of the water: away from the waterfalls along the water cells (breadth-first distance),
+ *  averaged over the cells round the point. Water with no falls drifts gently one way, as it always did. */
+function flowField(map: GameMap, isWater: (x: number, y: number) => boolean) {
+  const W = map.width, H = map.height, dist = new Int32Array(W * H).fill(-1), queue: number[] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!isWater(x, y) || map.terrainAt(x, y).kind === 'falls') continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map.inBounds(x + dx!, y + dy!) && map.terrainAt(x + dx!, y + dy!).kind === 'falls')) { dist[y * W + x] = 0; queue.push(y * W + x); }
+  }
+  for (let h = 0; h < queue.length; h++) {
+    const c = queue[h]!, x = c % W, y = (c - x) / W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx, ny = y + dy, n = ny * W + nx;
+      if (!map.inBounds(nx, ny) || dist[n] !== -1 || !isWater(nx, ny) || map.terrainAt(nx, ny).kind === 'falls') continue;
+      dist[n] = dist[c]! + 1; queue.push(n);
+    }
+  }
+  const cell = new Float32Array(W * H * 2);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = y * W + x;
+    let fx = 0.6, fz = 0.25; // no falls upstream: the old drift
+    if (dist[c]! >= 0) {
+      fx = 0; fz = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const n = (y + dy) * W + x + dx; if (map.inBounds(x + dx, y + dy) && dist[n]! >= 0) { fx += dx * (dist[n]! - dist[c]!); fz += dy * (dist[n]! - dist[c]!); } }
+      const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+    }
+    cell[c * 2] = fx; cell[c * 2 + 1] = fz;
+  }
+  return (px: number, pz: number): [number, number] => {
+    let fx = 0, fz = 0, k = 0;
+    for (const cx of [Math.floor(px - 0.5), Math.floor(px + 0.5)]) for (const cz of [Math.floor(pz - 0.5), Math.floor(pz + 0.5)]) {
+      if (!map.inBounds(cx, cz) || !isWater(cx, cz)) continue;
+      fx += cell[(cz * W + cx) * 2]!; fz += cell[(cz * W + cx) * 2 + 1]!; k++;
+    }
+    return k ? [fx / k, fz / k] : [0, 0];
+  };
 }
 
 // ---------------------------------------------------------------- trees, thickets, boulders, tents and carts
@@ -632,25 +807,113 @@ function paintGeo(g: THREE.BufferGeometry, fn: (p: THREE.Vector3, i: number) => 
 
 interface Planted { mesh: THREE.InstancedMesh; cells: number[]; scales: number[]; base: THREE.Matrix4[]; tall: boolean; shrink: Float32Array }
 
-function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
+// shortcut: a hand-placed layout per map id; move it into the MapDef once the editor places pieces
+/** A terrain piece: file, top-left cell, quarter turns (0-3, counter-clockwise from above), size in cells, height scale, and
+ *  lift of its ground over the cells' (under the water's surface for river beds, so the flowing sheet runs over them). */
+type Piece = [file: string, x0: number, y0: number, turns?: number, size?: number | [w: number, h: number], height?: number, lift?: number, cut?: boolean];
+const span = (size: Piece[4] = 4): [number, number] => typeof size === 'number' ? [size, size] : size;
+/** Pieces painted from a map's own layout (art/scripts/islet-pieces.py), `[file, x, y, w, h, turns]` moved to where the map has
+ *  that ground: cut to the cells that are plain ground at their level, so open air, water, stairs and pits stay the map's. */
+const laid = (list: Laid[], dx: number, dy: number): Piece[] =>
+  list.map(([file, x, y, w, h, turns]) => [file, x + dx, y + dy, turns, [w, h], undefined, undefined, true]);
+const PIECES: Record<string, Piece[]> = {
+  raven_pass: [
+    // The Forest Edge (cells 1-12, 16-27): the path runs east from the heroes' spawn past a camp, a branch south to a broken wagon
+    ['bosque-grande-2', 1, 16], ['campamento-1', 5, 16], ['bosque-grande-3', 9, 16],
+    ['caminos-bosque-1', 1, 20], ['caminos-bosque-5', 5, 20], ['caminos-bosque-3', 9, 20, 1],
+    ['bosque-grande-5', 1, 24], ['caminos-bosque-6', 5, 24], ['carromatos-3', 9, 24],
+    // the river: bed and banks are pieces under the drawn water, which flows over them in one sheet; the stepping stones stay
+    // cells of their own (rows 17 and 27: a roll to cross, a fall into the river), so these pieces have none painted
+    // five in a row from under the bridge to the board's edge; the pool of the Raven Falls and its outlet keep the drawn bed
+    ['rio-recto-2', 16, 10, 1, 4, 4, -0.12], ['rio-recto-1', 16, 14, 1, 4, 4, -0.12], ['rio-recto-4', 16, 18, 1, 4, 4, -0.12],
+    ['rio-recto-2', 16, 22, 3, 4, 4, -0.12], ['rio-recto-1', 16, 26, 3, 4, 4, -0.12],
+    // the two islets floating south of the pass (raven-islets.ts: six rows of open air under the board's 30)
+    ...laid(ISLET_FARM, 0, 36), ...laid(ISLET_CROSSING, 28, 36),
+  ],
+  // the islets as boards of their own, one cell of open air round them
+  rellegar_rest: laid(ISLET_CROSSING, 1, 1),
+  saradyn_isle: laid(ISLET_FARM, 1, 1),
+};
+/** The pieces a map can lay and the cells under them. Whoever places them (this list today, the world editor tomorrow), none
+ *  goes where water falls (fallPaths: the sheet and the ledge behind it are the map's) nor over a piece already laid. */
+/** Level of a cell's open-air ground: over a cave (MapDef.roof) that is the rock roof, not the cave's floor. */
+const topLevel = (map: GameMap, x: number, y: number) => map.hasRoof(x, y) ? map.surfaceLevel(x, y, 1) : map.levelAt(x, y);
+/** Half a cell of its painting that a cut piece keeps round its cells (art/scripts/islet-pieces.py EDGE): neighbours overlap there. */
+const PIECE_EDGE = 0.5;
+/** Fragment code of a cut piece: gone off the map's piece ground (uCut: 1 ground, 0.5 ground over a cave), and dissolved into
+ *  its neighbour over their shared edge. Both draw the overlap; a noise over the world says which one keeps each point, so the
+ *  join is a ragged line with exactly one piece on it, never a straight seam, a gap or two surfaces fighting. */
+const PIECE_CUT = `uniform sampler2D uCut;
+uniform float uRoofCut;
+uniform vec2 uCutSize;
+uniform vec4 uCore;
+varying vec2 vCell;
+float pcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pcNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(pcHash(i), pcHash(i + vec2(1.0, 0.0)), f.x), mix(pcHash(i + vec2(0.0, 1.0)), pcHash(i + 1.0), f.x), f.y); }
+bool pcGround(vec2 p) { float m = texture2D(uCut, p / uCutSize).r; return m > 0.75 || (m > 0.25 && uRoofCut < 0.5); }
+void pieceCut() {
+  if (!pcGround(vCell)) discard;
+  float t = (pcNoise(vCell * 2.3) * 0.7 + pcNoise(vCell * 7.0) * 0.3 - 0.5) * ${(PIECE_EDGE * 1.7).toFixed(2)};
+  // a side with ground beyond it has a neighbour there: west and north keep from the line t on, east and south up to it
+  // (0.07 over it each: where their grounds differ in height the higher laps the lower, with no crack between them)
+  if (pcGround(vec2(uCore.x - 0.5, vCell.y)) ? vCell.x < uCore.x + t - 0.07 : vCell.x < uCore.x) discard;
+  if (pcGround(vec2(uCore.z + 0.5, vCell.y)) ? vCell.x >= uCore.z + t + 0.07 : vCell.x >= uCore.z) discard;
+  if (pcGround(vec2(vCell.x, uCore.y - 0.5)) ? vCell.y < uCore.y + t - 0.07 : vCell.y < uCore.y) discard;
+  if (pcGround(vec2(vCell.x, uCore.w + 0.5)) ? vCell.y >= uCore.w + t + 0.07 : vCell.y >= uCore.w) discard;
+}
+`;
+/** 1 while the lower floor is on view: the pieces' ground over a cave is cut away with its rock (Terrain.cutRoof). */
+const ROOF_CUT = { value: 0 };
+function fittingPieces(map: GameMap) {
+  const W = map.width, falls = fallPaths(map), taken = new Set(falls), covered = new Set<number>(), cut = new Set<number>(), descent = descentRuns(map).cells;
+  const pieces = (PIECES[map.def.id] ?? []).filter(([file, x0, y0, , size, , , cutting]) => {
+    const [w, h] = span(size), cells: number[] = [];
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) cells.push(y * W + x);
+    if (cutting) {
+      // plain open ground at the piece's level (the commonest under it): anything else under the slab is cut away
+      const plain = (c: number) => { const x = c % W, y = (c - x) / W; return map.inBounds(x, y) && ['floor', 'tree', 'thicket', 'boulder', 'rubble', 'obstacle'].includes(map.terrainAt(x, y).kind) && !descent.has(c) && !taken.has(c); };
+      const land = cells.filter(plain), count = new Map<number, number>();
+      for (const c of land) { const l = topLevel(map, c % W, (c - c % W) / W); count.set(l, (count.get(l) ?? 0) + 1); }
+      const level = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+      for (const c of land) if (topLevel(map, c % W, (c - c % W) / W) === level) { taken.add(c); covered.add(c); cut.add(c); }
+      return land.length > 0;
+    }
+    if (cells.some((c) => taken.has(c))) { console.warn('[pieces]', file, x0, y0, 'not laid: over a waterfall or another piece'); return false; }
+    cells.forEach((c) => { taken.add(c); covered.add(c); });
+    return true;
+  });
+  return { pieces, covered, cut };
+}
+const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conifer_b', broadleaf: 'broadleaf_a', broadleaf_b: 'broadleaf_b', broadleaf_c: 'broadleaf_c', bush: 'bush_a', bush_b: 'bush_b', stone: 'stone_1', stone_b: 'stone_2', stone_c: 'stone_3' };
+
+function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces: Piece[], covered: Set<number>, cut: Set<number>) {
   const W = map.width, group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  /** Each plant kind is drawn as several species; the first is the procedural stand-in until its model (MODELS) has loaded. */
+  const VARIANTS: Record<string, string[]> = { conifer: ['conifer', 'conifer_b'], broadleaf: ['broadleaf', 'broadleaf_b', 'broadleaf_c'], bush: ['bush', 'bush_b'], stone: ['stone', 'stone_b', 'stone_c'] };
   const kinds: Record<string, { geo: THREE.BufferGeometry; list: { x: number; y: number; s: number; r: number; dx: number; dz: number }[]; tall: boolean }> = {
     conifer: { geo: coniferGeometry(1, quality === 'low' ? 1 : 2), list: [], tall: true },
+    conifer_b: { geo: coniferGeometry(5, quality === 'low' ? 1 : 2), list: [], tall: true },
     broadleaf: { geo: broadleafGeometry(2), list: [], tall: true },
+    broadleaf_b: { geo: broadleafGeometry(6), list: [], tall: true },
+    broadleaf_c: { geo: broadleafGeometry(7), list: [], tall: true },
     bush: { geo: bushGeometry(3), list: [], tall: false },
+    bush_b: { geo: bushGeometry(9), list: [], tall: false },
     boulder: { geo: boulderGeometry(4), list: [], tall: false },
     stone: { geo: stoneGeometry(), list: [], tall: false },
+    stone_b: { geo: stoneGeometry(), list: [], tall: false },
+    stone_c: { geo: stoneGeometry(), list: [], tall: false },
     tent: { geo: tentGeometry(), list: [], tall: false },
     cart: { geo: cartGeometry(), list: [], tall: false },
   };
   const { banks, spill } = waterEnds(map, riverSource(map)?.edge); // the source edge is the headwall's
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind, h = hash(x, y);
-    const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
+    const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[VARIANTS[kind] ? VARIANTS[kind]![Math.floor(hash(x, y, 90 + n) * VARIANTS[kind]!.length)]! : kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
     // water falling off the board runs between rocks, never into trees (outflows.ts)
     if (spill.has(y * W + x)) continue; // drawn as water
+    if (covered.has(y * W + x) && k !== 'tree' && k !== 'stepstone') continue; // a piece brings its own rocks and plants; trees and stepping stones are cells of play
     if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
     if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
     else if (k === 'thicket') { put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3); put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5); if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4); }
@@ -679,6 +942,73 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     planted.push(pl);
     group.add(mesh);
   }
+  // Trellis models of the first forest stage (tools/forest-prep.mjs) replace the procedural stand-ins as they load
+  let gone = false;
+  const loaded: { dispose(): void }[] = [];
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  for (const p of planted) {
+    const key = Object.keys(kinds).find((k) => kinds[k]!.geo === p.mesh.geometry)!, file = MODELS[key];
+    if (!file) continue;
+    loader.loadAsync(`/assets/models/environment/forest/${file}.glb`).then((gltf) => {
+      let src: THREE.Mesh | undefined;
+      gltf.scene.traverse((o) => { if (!src && (o as THREE.Mesh).isMesh) src = o as THREE.Mesh; });
+      if (!src) return;
+      gltf.scene.updateMatrixWorld(true);
+      // meshopt quantisation keeps the real size in the node's transform; positions are normalised ints, so go through floats first
+      const pa = src.geometry.getAttribute('position'), fp = new Float32Array(pa.count * 3);
+      for (let i = 0; i < pa.count; i++) { fp[i * 3] = pa.getX(i); fp[i * 3 + 1] = pa.getY(i); fp[i * 3 + 2] = pa.getZ(i); }
+      src.geometry.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+      src.geometry.applyMatrix4(src.matrixWorld);
+      if (key.startsWith('stone')) { // a stepping stone fills its cell, its flat top where the stand-in's is (STONE_TOP over the water)
+        const b = new THREE.Box3().setFromBufferAttribute(src.geometry.getAttribute('position') as THREE.BufferAttribute), k = 0.92 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
+        src.geometry.translate(-(b.min.x + b.max.x) / 2, -b.max.y, -(b.min.z + b.max.z) / 2).scale(k, k, k).translate(0, (0.45 + 0.03 + STONE_TOP) / 1.15, 0);
+      }
+      const m = src.material as THREE.MeshStandardMaterial;
+      m.roughness = 0.95; m.metalness = 0;
+      loaded.push(src.geometry, m);
+      if (gone) { loaded.forEach((d) => d.dispose()); return; }
+      p.mesh.geometry.dispose();
+      p.mesh.geometry = src.geometry; p.mesh.material = m;
+      p.mesh.boundingSphere = null; p.mesh.boundingBox = null; // cached from the stand-in
+    }).catch((e) => console.error('[forest]', file, e));
+  }
+  // terrain pieces: slabs of ground (art/scripts/piece-square.py) laid over the drawn ground; cells only place figures
+  let cutMask: THREE.DataTexture | null = null;
+  if (cut.size) {
+    const data = new Uint8Array(W * map.height);
+    cut.forEach((c) => { data[c] = map.hasRoof(c % W, Math.floor(c / W)) ? 128 : 255; }); // 128: ground over a cave, gone with its roof
+    cutMask = new THREE.DataTexture(data, W, map.height, THREE.RedFormat);
+    cutMask.needsUpdate = true;
+  }
+  for (const [file, x0, y0, turns = 0, size, height, lift = 0.08, cutting] of pieces) {
+    loader.loadAsync(`/assets/models/environment/forest/pieces/${file}.glb`).then((gltf) => {
+      if (gone) return;
+      const [w, h] = span(size), odd = turns % 2 === 1, cells: number[] = [];
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (!cutting || cut.has(y * W + x)) cells.push(y * W + x);
+      const level = cutting ? topLevel(map, cells[0]! % W, Math.floor(cells[0]! / W)) : map.levelAt(x0 + w / 2, y0 + h / 2);
+      const e = cutting ? PIECE_EDGE : 0, sw = w + 2 * e, sh = h + 2 * e;
+      gltf.scene.scale.set(odd ? sh : sw, height ?? 2 / (1 / sw + 1 / sh), odd ? sw : sh); // the height a square-fitted slab had before it was fitted
+      gltf.scene.rotation.y = turns * Math.PI / 2;
+      gltf.scene.position.set(x0 + w / 2, level * LEVEL_HEIGHT + lift, y0 + h / 2); // just over the drawn ground (sunk under it), which it hides
+      gltf.scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.receiveShadow = true;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        mat.roughness = 0.95; mat.metalness = 0;
+        if (cutting && cutMask) {
+          // shortcut: the cut is a WebGL shader patch; under the WebGPU renderer the slab shows whole until it gets a node material
+          mat.onBeforeCompile = (sh) => {
+            sh.uniforms['uCut'] = { value: cutMask }; sh.uniforms['uRoofCut'] = ROOF_CUT; sh.uniforms['uCutSize'] = { value: new THREE.Vector2(W, map.height) }; sh.uniforms['uCore'] = { value: new THREE.Vector4(x0, y0, x0 + w, y0 + h) };
+            sh.vertexShader = 'varying vec2 vCell;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCell = (modelMatrix * vec4(transformed, 1.0)).xz;');
+            sh.fragmentShader = PIECE_CUT + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\npieceCut();');
+          };
+        }
+        loaded.push(m.geometry, mat, ...(mat.map ? [mat.map] : []));
+      });
+      group.add(gltf.scene);
+    }).catch((e) => console.error('[pieces]', file, e));
+  }
   // grass tufts on open natural ground: low, so they never hide a figure's base
   let tufts: THREE.InstancedMesh | null = null;
   const tuftCount = quality === 'low' ? 0 : quality === 'medium' ? 2 : 4;
@@ -686,7 +1016,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     const spots: THREE.Matrix4[] = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
       const gname = map.def.ground ? GROUNDS[map.def.ground[y]![x]!] : '';
-      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x) || map.hasRoof(x, y)) continue; // none floating over a cut-away cave
+      if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x) || map.hasRoof(x, y) || covered.has(y * W + x)) continue; // none floating over a cut-away cave
       const k = map.terrainAt(x, y).kind;
       if (!['floor', 'tree', 'thicket', 'boulder'].includes(k)) continue;
       const n = k === 'floor' ? tuftCount : tuftCount + 2;
@@ -741,9 +1071,11 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     },
     update(_dt: number, _t: number) { /* static: wind sway would cost a matrix upload per tree per frame */ },
     dispose() {
+      gone = true;
       for (const p of planted) p.mesh.geometry.dispose();
+      loaded.forEach((d) => d.dispose());
       if (tufts) { tufts.geometry.dispose(); (tufts.material as THREE.Material).dispose(); }
-      mat.dispose();
+      mat.dispose(); cutMask?.dispose();
     },
   };
 }
