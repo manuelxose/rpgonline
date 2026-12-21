@@ -31,6 +31,7 @@ export const CONTENT_EN: {
     sabeth: { name: 'Sabeth', title: "The Bog Widow", role: "Control and rerolls", defenseLabel: 'Steel', lore: "She buried three husbands in the peat and all three answer her. She reads every omen twice, in case the first one lied." },
     ingrith: { name: 'Ingrith', title: "The Bridge Sergeant", role: "Defense and group maneuver", defenseLabel: 'Steel', lore: "She held the bridge of Tamilir with eleven soldiers and came back with eleven. She still inspects them by letter." },
     jarek: { name: 'Jarek', title: "The Battlement Runner", role: "Mobility and area attacks", defenseLabel: 'Ash', lore: "He carried messages along the top of the wall while it was being battered. No stone ever hit twice." },
+    dorrin: { name: 'Dorrin', title: 'The Sunsmith', role: 'Sacred hammer and protection', defenseLabel: 'Steel', lore: 'A dwarf master of the deep forges. He looked into the furnace where the sun is tempered, and has not taken off his smoked lenses since.' },
     hollow_guard: { name: 'Hollow Guard', title: 'Skeletal warrior', role: 'Melee', lore: 'Bones bound by broken oaths. They advance on the weakest.' },
     grave_archer: { name: 'Grave Archer', title: 'Skeletal marksman', role: 'Ranged', lore: 'Seeks cover and keeps its distance.' },
     ashen_cultist: { name: 'Ashen Cultist', title: 'Cult sorcerer', role: 'Hex caster', lore: 'Servant of Varkhul. Curses the heroes and mends its allies.' },

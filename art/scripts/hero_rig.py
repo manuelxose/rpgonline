@@ -31,13 +31,16 @@ FIG = {
     'kerra':   fig(1.31, -.01, .85, .885, (-.115, .095, .79), (-.165, .145, .66), (-.205, .19, .545), (-.06, .045, .5), (-.1, .08, .28), (-.13, .095, .06)),
     'sabeth':  fig(1.26, -.01, .84, .88, (-.13, .12, .78), (-.195, .18, .645), (-.235, .225, .52), (-.065, .05, .47), (-.11, .08, .26), (-.14, .09, .07), robe=.13),
     'jarek':   fig(1.37, -.035, .87, .895, (-.135, .07, .82), (-.2, .125, .665), (-.245, .16, .56), (-.085, .015, .49), (-.13, .05, .29), (-.165, .07, .06)),
+    # a dwarf (grip: hand size against a man's; gap: heights and half-widths of the clear space between arm and trunk): about four and a half heads tall, limbs twice as thick for their length; texture from hero_texture.py
+    'dorrin':  fig(1.06, 0, .75, .785, (-.195, .195, .655), (-.25, .253, .525), (-.283, .28, .385), (-.095, .095, .34), (-.137, .127, .18), (-.15, .14, .085), belly=.17, wide=1.9, tex=3072, grip=1.4,
+                    gap=((.24, .3, .38, .45, .55, .62, .66), (.222, .2, .2, .178, .17, .155, .15))),
 }[NAME]
-H, ROBE, WIDE = FIG['H'], FIG.get('robe'), FIG.get('wide', 1)
+H, ROBE, WIDE, GRIP = FIG['H'], FIG.get('robe'), FIG.get('wide', 1), FIG.get('grip', 1)
 A = lambda *v: np.array(v, float)
 
 
 def figure():
-    src = next(p for p in (f'docs/art/{NAME}/{NAME}-tripo.glb', f'docs/art/{NAME}/title/{NAME}-tripo.glb') if os.path.exists(os.path.join(ROOT, p)))
+    src = next(p for p in (f'docs/art/{NAME}/title/{NAME}-hd.glb', f'docs/art/{NAME}/{NAME}-tripo.glb', f'docs/art/{NAME}/title/{NAME}-tripo.glb') if os.path.exists(os.path.join(ROOT, p)))
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, src)); t = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
     for o in bpy.context.scene.objects: o.select_set(o == t)
     bpy.context.view_layer.objects.active = t; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -65,7 +68,7 @@ def joints(co):
             J[n + sd] = A(x, y, z)
         J['Foot' + sd][1] = max(J['Foot' + sd][1], float(np.quantile(front(J['Foot' + sd][0], .02 * H, .03), .03)) + .06 * H)
         J['Clavicle' + sd] = A(J['Arm' + sd][0] * .4, mid, J['Arm' + sd][2] - .005 * H); J['Toes' + sd] = J['Foot' + sd] + A(0, -.055 * H, -J['Foot' + sd][2] * .6)
-        f = unit(J['Hand' + sd] - J['Forearm' + sd]); J['Weapon' + sd] = J['Hand' + sd] + f * .047 * H
+        f = unit(J['Hand' + sd] - J['Forearm' + sd]); J['Weapon' + sd] = J['Hand' + sd] + f * .047 * GRIP * H
     J['Nock'] = J['WeaponL'] + A(0, .12, 0); J['Arrow'] = J['Nock'].copy(); return J
 
 
@@ -73,8 +76,8 @@ def fists(t, J):
     """Bend the fingers round an imaginary haft: palms face the thigh in the turnarounds."""
     co = verts(t)
     for sd, k in (('R', -1), ('L', 1)):
-        w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); palm = unit(A(-k, 0, 0) - f * (f @ A(-k, 0, 0))); d = co - w; s = d @ f; near = (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * H)
-        k0, r = .038 * H, .014 * H; u = s[near] - k0; p = d[near] @ palm; side = d[near] - np.outer(s[near], f) - np.outer(p, palm); a = np.clip(u / (r * 1.6), 0, 3.0); rest = np.maximum(u - 3.0 * r * 1.6, 0); R = np.maximum(r - (p - np.median(p)), .002)
+        w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); palm = unit(A(-k, 0, 0) - f * (f @ A(-k, 0, 0))); d = co - w; s = d @ f; near = (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * GRIP * H)
+        k0, r = .038 * GRIP * H, .014 * GRIP * H; u = s[near] - k0; p = d[near] @ palm; side = d[near] - np.outer(s[near], f) - np.outer(p, palm); a = np.clip(u / (r * 1.6), 0, 3.0); rest = np.maximum(u - 3.0 * r * 1.6, 0); R = np.maximum(r - (p - np.median(p)), .002)
         go = u > 0; x = k0 + R * np.sin(a) + rest * np.cos(a); y = np.median(p) + r - R * np.cos(a) + rest * np.sin(a); new = w + np.outer(x, f) + np.outer(y, palm) + side; c = co[near]; c[go] = new[go]; co[near] = c
     t.data.vertices.foreach_set('co', co.reshape(-1)); t.data.update()
 
@@ -111,6 +114,11 @@ def skin(t, arm, J):
     for s in 'RL':
         behind = y > mid + .06 * H * WIDE; d['arm' + s][behind & (z > J['Forearm' + s][2])] *= 1.6  # hood, hair and cloak beside the arm
         shin = np.interp(z, [J['Foot' + s][2], J['Shin' + s][2], J['Thigh' + s][2]], [J['Foot' + s][1], J['Shin' + s][1], mid]); d['leg' + s][(y > shin + .062 * H * WIDE)] *= 2.2  # cloth hanging behind the calves
+    if 'gap' in FIG:  # thick arms beside a thick trunk: the gap between them decides, not the distance to the bones
+        side = np.interp(z / H, *FIG['gap']) * H; low = z < J['ArmR'][2] - .02 * H
+        for s, k in (('R', -1), ('L', 1)):
+            mine = low & (x * k > side) & (y < mid + .115 * H); d['arm' + s][low & ~mine] = np.inf
+            for n in d: d[n][mine] = 0 if n == 'arm' + s else np.inf
     fam = np.array(list(d)); lab = fam[np.argmin(np.stack(list(d.values())), 0)]; near = np.minimum.reduce(list(d.values())); hip = J['Thigh' + 'R'][2]
     cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)
     if ROBE: cloth |= (z < hip) & (z > ROBE * H) & ~np.isin(lab, ['armR', 'armL'])
@@ -157,7 +165,7 @@ def textures(t):
     mat = t.data.materials[0]; next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = .5  # Tripo writes specular x2: plastic sheen
     for n in mat.node_tree.nodes:
         if n.type == 'TEX_IMAGE':
-            size = 2048 if n.outputs[0].links[0].to_socket.name == 'Base Color' else 1024
+            size = FIG.get('tex', 2048) if n.outputs[0].links[0].to_socket.name == 'Base Color' else 1024
             if n.image.size[0] > size: n.image.scale(size, size)
     mat.name = NAME.capitalize() + 'Tripo'; mat.use_backface_culling = False
 

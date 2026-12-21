@@ -82,7 +82,7 @@ export interface LabRow { hero: string; ability: string; expected: string; playe
     <ol class="mono log">@for (e of log(); track $index) { <li>{{ e }}</li> }</ol>
 
     <h2>Revisión completa</h2>
-    <div class="row"><button [disabled]="busy()" (click)="playAll([hero()])" data-testid="lab-all-hero">Este héroe</button><button [disabled]="busy()" (click)="playAll()" data-testid="lab-all">Los dieciséis</button></div>
+    <div class="row"><button [disabled]="busy()" (click)="playAll([hero()])" data-testid="lab-all-hero">Este héroe</button><button [disabled]="busy()" (click)="playAll()" data-testid="lab-all">Todos</button></div>
     <p data-testid="lab-report">{{ rows().length }} habilidades probadas, {{ failures().length }} con fallo.</p>
     @for (r of failures(); track $index) { <p class="bad">{{ r.hero }} · {{ r.ability }}: {{ r.error }}</p> }
   </aside>`,

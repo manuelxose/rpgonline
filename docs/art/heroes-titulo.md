@@ -8,3 +8,12 @@ Los cuatro héroes se rehicieron para parecerse a `apps/web/public/art/citadel.w
 4. Maelis: su maza y su escudo solar se generaron con `gear-views.mjs` y Tripo a partir de una sola imagen. Ocupan los huecos del Cetro del Alba y de la Reliquia solar, renombrados «Maza del Alba» y «Escudo solar», así que sus reglas (golpe sagrado y luz sanadora) no cambian.
 
 Sustituye a los montajes anteriores con Trellis y Tripo (`docs/art/kael/tripo`, `docs/art/sylra`, `docs/art/eldric`, `docs/art/maelis`). Sus scripts se borraron y quedan en el historial de git.
+
+## Dorrin (2026-12-21)
+
+Enano sanador y primer héroe no humano, hecho a partir de una foto que no está en el repositorio.
+
+1. Vistas: `node art/scripts/photo-hero-views.mjs dorrin front <foto>` y luego `sides` (frente, espalda y un perfil). `photo-hero-finish.py` saca el otro perfil en espejo y recorta los retratos.
+2. Malla: `tripo-multi.mjs`. Con las vistas, costó alrededor de 1,15 $ a precio de tarifa.
+3. Textura: `hero_texture.py` y `hero_texture_align.py`, como en Silvia. Quitan los ojos que Tripo pintó tras las gafas y rehacen el sol del peto.
+4. Montaje: `pnpm blender art/scripts/hero_rig.py -- dorrin --tris 45000`. En cuerpos anchos, `gap` separa el brazo del tronco por el hueco que hay entre ellos y `grip` ajusta el puño al tamaño de la mano.

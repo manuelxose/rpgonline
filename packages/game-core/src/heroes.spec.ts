@@ -56,8 +56,8 @@ function struck(hero: HeroId, seed: number, prep: (s: GameState) => void = () =>
 }
 
 describe('roster', () => {
-  it('sixteen heroes, each with cards, gear of its archetype and a basic attack its own weapon gives', () => {
-    expect(ROSTER).toHaveLength(16);
+  it('seventeen heroes, each with cards, gear of its archetype and a basic attack its own weapon gives', () => {
+    expect(ROSTER).toHaveLength(17);
     for (const id of ROSTER) {
       const d = UNIT_DEFS[id]!;
       expect(classesOf(id), id).toHaveLength(2);

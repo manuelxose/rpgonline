@@ -177,6 +177,13 @@ export const HEROES: Record<string, UnitDef> = {
     abilities: ['brutal_cleave', 'whirling_axe', 'ram', 'rending_blow'], basic: 'brutal_cleave',
     color: '#c65a1e', lore: 'Llevaba mensajes por lo alto de la muralla mientras la batían. Ninguna piedra acertó dos veces.',
   },
+  dorrin: {
+    id: 'dorrin', name: 'Dorrin', title: 'El Forjasoles', side: 'hero', archetype: 'healer', role: 'Martillo sagrado y protección',
+    maxHp: 14, movement: 3, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 3, will: 3, instinct: 1 }, capacity: 'steady_guard',
+    abilities: ['votive_smash', 'healing_light', 'divine_shield', 'holy_fire', 'second_dawn'], basic: 'votive_smash',
+    color: '#c2451e', lore: 'Maestro enano de las forjas hondas. Miró dentro del horno donde se templa el sol, y desde entonces no se quita las lentes ahumadas.',
+  },
 };
 
 export const ENEMIES: Record<string, UnitDef> = {
@@ -391,7 +398,7 @@ export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
 /** The default party. */
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 /** Every playable hero; HERO_IDS stays the party a game starts with when nobody picks one. */
-export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek'] as const;
+export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin'] as const;
 export type HeroId = (typeof ROSTER)[number];
 export const isHeroId = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
 /** Party composition: 1 to 4 different heroes, no more than two of an archetype (each has two classes and no class is played twice). */
