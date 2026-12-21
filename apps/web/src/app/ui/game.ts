@@ -1,3 +1,4 @@
+import { MonsterCardComponent } from './monster-card';
 import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
@@ -29,7 +30,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -241,6 +242,21 @@ export class GameComponent {
   });
 
   readonly log = computed(() => (this.view()?.log ?? []).slice(-40).reverse());
+
+  /** Monster kinds in sight, for the rail under the party; clicking one lays its card on the table. */
+  readonly foes = computed(() => {
+    const out = new Map<string, { unit: Unit; counts: [number, number] }>();
+    for (const u of Object.values(this.view()?.units ?? {})) {
+      if (u.side !== 'enemy' || u.dead) continue;
+      const f = out.get(u.defId) ?? { unit: u, counts: [0, 0] as [number, number] };
+      f.counts[u.captain ? 1 : 0]++;
+      out.set(u.defId, f);
+    }
+    return [...out.values()];
+  });
+  readonly foeCard = signal<string | null>(null);
+  readonly foeShown = computed(() => this.foes().find((f) => f.unit.defId === this.foeCard()) ?? null);
+  toggleFoe(id: string) { this.foeCard.update((v) => (v === id ? null : id)); }
 
   readonly hoverInfo = computed(() => {
     const c = this.hover(), s = this.view();
@@ -808,6 +824,7 @@ export class GameComponent {
     if (!e.ctrlKey && !e.metaKey && k.toLowerCase()==='v' && this.panel()==='none') {
       this.inspect(this.hoverInfo()?.unit ?? this.selected());return;
     }
+    if (k === 'Escape' && this.foeCard()) { this.foeCard.set(null); return; }
     if (k === 'Escape') { this.cancel(); return; }
     if (k === '`' && this.session.debugAllowed()) { this.debugOpen.update((v) => !v); return; }
     if (this.over() || this.panel() !== 'none' || this.held() || this.busy()) return;

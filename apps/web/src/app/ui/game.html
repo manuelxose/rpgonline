@@ -74,7 +74,23 @@
         </button>
       }
     }
+    @if (foes().length) {
+      <div class="foe-rail" [attr.aria-label]="t('foes')">
+        @for (f of foes(); track f.unit.defId) {
+          <button class="foe-chip" [class.on]="foeCard() === f.unit.defId" [title]="tc('unit:' + f.unit.defId)" [attr.data-testid]="'foe-' + f.unit.defId" (click)="toggleFoe(f.unit.defId)">
+            <div class="pt">@if (portraits.images()[f.unit.defId]; as src) { <img [src]="src" alt="" /> } @else { <span>{{ tc('unit:' + f.unit.defId).charAt(0) }}</span> }</div>
+            <b>{{ f.counts[0] + f.counts[1] }}</b>
+          </button>
+        }
+      </div>
+    }
   </aside>
+  @if (foeShown(); as f) {
+    <section class="foe-card">
+      <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
+      <aoth-monster-card [unit]="f.unit" [counts]="f.counts" />
+    </section>
+  }
 
   <!-- right column -->
   <aside class="side" [attr.aria-label]="t('information')">
