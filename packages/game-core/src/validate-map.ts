@@ -1,6 +1,6 @@
 import { createGame } from './engine';
 import { validateEnvironment } from './environment';
-import { ELEVATION_RULES, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, levelGap, registerMap, unregisterMap, type MapDef } from './map';
+import { AUTO_GROUND, ELEVATION_RULES, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, levelGap, registerMap, unregisterMap, type MapDef } from './map';
 import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { ITEMS } from './content/items';
@@ -25,7 +25,7 @@ export function validateMapDef(def: MapDef): string[] {
   const edge = (x: number, y: number) => { if (m.terrainAt(x, y).walk && !m.isExit(x, y)) out.push(`El borde debe ser muro o intransitable (${x},${y}).`); };
   for (let x = 0; x < w; x++) for (const y of [0, h - 1]) edge(x, y);
   for (let y = 1; y < h - 1; y++) for (const x of [0, w - 1]) edge(x, y);
-  if (def.ground) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!GROUNDS[def.ground[y]![x]!]) { out.push(`Suelo desconocido «${def.ground[y]![x]}» en ${x},${y}.`); y = h; break; }
+  if (def.ground) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!GROUNDS[def.ground[y]![x]!] && def.ground[y]![x] !== AUTO_GROUND) { out.push(`Suelo desconocido «${def.ground[y]![x]}» en ${x},${y}.`); y = h; break; }
   // vertical structure: decks clear the ground below, stairs and ramps join two heights
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (m.hasRoof(x, y)) { if (m.surfaceLevel(x, y, 1) - m.levelAt(x, y) < ROOF_CLEARANCE) out.push(`El subsuelo de ${x},${y} tiene menos de ${ROOF_CLEARANCE} niveles de roca encima.`); }

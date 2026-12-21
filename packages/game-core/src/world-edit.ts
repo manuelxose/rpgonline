@@ -1,5 +1,5 @@
 import { createGame } from './engine';
-import { GameMap, MAPS, ROOF_CLEARANCE, levelChar, levelOf, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
+import { AUTO_GROUND, GameMap, MAPS, ROOF_CLEARANCE, levelChar, levelOf, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
 import { computeReach } from './pathfinding';
 import { HERO_IDS } from './content/units';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
@@ -61,6 +61,27 @@ export function paintLayer(def: MapDef, layer: Layer, cx: number, cy: number, ra
   const rows = def[layer]!;
   for (const { x, y } of brushCells(def, cx, cy, radius)) if (layer !== 'deck' || levelOf(def.roof?.[y]?.[x] ?? '.') === null) setChar(rows, x, y, ch); // a deck never over a lower level
   if (layer === 'deck' && def.deck!.every((r) => [...r].every((c) => levelOf(c) === null))) delete def.deck;
+}
+
+/** River brush: water under the brush, deep along the middle of a wide one; the ground around goes back to working itself out (banks, mud). */
+export function paintRiver(def: MapDef, cx: number, cy: number, radius: number): void {
+  withLayers(def);
+  const h = def.rows.length, w = def.rows[0]!.length;
+  for (const { x, y } of brushCells(def, cx, cy, radius)) {
+    const ch = def.rows[y]![x]!, rim = !x || !y || x === w - 1 || y === h - 1; // the board's edge is never walkable: the river leaves it deep
+    if ('.Y&o,~w'.includes(ch)) setChar(def.rows, x, y, rim || ch === 'w' || (radius >= 2 && Math.hypot(x - cx, y - cy) <= radius - 1) ? 'w' : '~');
+  }
+  for (const { x, y } of brushCells(def, cx, cy, radius + 2)) setChar(def.ground!, x, y, AUTO_GROUND);
+}
+
+/** Path brush: bare ground under the brush, cleared of what grew or lay on it; water is left for a bridge or stepping stones. */
+export function paintPath(def: MapDef, cx: number, cy: number, radius: number, ground = 'd'): void {
+  withLayers(def);
+  for (const { x, y } of brushCells(def, cx, cy, radius)) {
+    const ch = def.rows[y]![x]!;
+    if ('Y&o,'.includes(ch)) setChar(def.rows, x, y, '.');
+    if (!'~w$:|'.includes(ch)) setChar(def.ground!, x, y, ground);
+  }
 }
 
 /**
@@ -131,5 +152,5 @@ export function outdoorBlank(w = 32, h = 24): MapDef {
     enemies: [], reinforcementSpawns: [], loot: {}, decor: [],
     objectives: [{ id: 'explore', text: 'Explora el lugar', total: 1 }, { id: 'seals', text: 'Enciende las dos almenaras', total: 2 }, { id: 'boss', text: 'Derrota al guardián', total: 1 }],
     environment: structuredClone(forestDay),
-  });
+  }, AUTO_GROUND);
 }

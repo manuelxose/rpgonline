@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import {
-  DRAFT_MAP_ID, ENEMIES, createGame, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
+  AUTO_GROUND, DRAFT_MAP_ID, ENEMIES, createGame, paintPath, paintRiver, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
   validateEnvironment, validateMapDef, walkableFromStart,
   GameMap, type Cell, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
 } from '@aoth/game-core';
@@ -31,6 +31,7 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
   { ch: '>', label: 'Bajada (cripta / nivel inferior)', color: '#3b3346' }, { ch: '<', label: 'Subida (torre / nivel superior)', color: '#c9b98a' }, { ch: ' ', label: 'Vacío (aire entre isletas)', color: '#0c0d12' },
 ];
 const GROUND_COLOR: Record<string, string> = { g: '#5d7a3a', d: '#7a5f3e', m: '#4e3d2c', r: '#77736c', v: '#8b8474', s: '#9a8f7c', f: '#4a4a2a', w: '#3e5a5a' };
+const GROUND_CH = Object.fromEntries(Object.entries(GROUNDS).map(([ch, id]) => [id, ch]));
 const GROUND_LABEL: Record<string, string> = { grass: 'Hierba', dirt: 'Tierra', mud: 'Barro', rock: 'Roca', gravel: 'Grava', stone: 'Piedra', forest_floor: 'Hojarasca', wet: 'Orilla mojada' };
 type Mode = 'paint' | 'height' | 'ground' | 'deck' | 'under' | 'env';
 const HISTORY = 100;
@@ -41,7 +42,7 @@ function shade(hex: string, level: number): string {
   return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`;
 }
 const COLOR = Object.fromEntries(LEGEND.map((l) => [l.ch, l.color]));
-type Tool = ContourBrush | { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'erase' };
+type Tool = ContourBrush | { kind: 'river' } | { kind: 'path' } | { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'erase' };
 
 function blank(): MapDef {
   const w = 24, h = 18;
@@ -111,6 +112,12 @@ function load(): MapDef {
         }
         @switch (mode()) {
           @case ('paint') {
+            <h3>Pinceles de terreno</h3>
+            <div class="ed-legend">
+              <button [class.on]="tool().kind === 'river'" data-testid="ed-tool-river" (click)="tool.set({ kind: 'river' })"><i [style.background]="color('~')">≈</i>Río (orillas solas)</button>
+              <button [class.on]="tool().kind === 'path'" data-testid="ed-tool-path" (click)="tool.set({ kind: 'path' })"><i [style.background]="groundColor.d">╱</i>Camino (despeja el paso)</button>
+            </div>
+            <p class="ed-hint">Arrastra para trazarlos; el pincel marca el ancho. El suelo de alrededor se deduce solo.</p>
             <h3>Terreno y objetos</h3>
             <div class="ed-legend">
               @for (l of legend; track l.ch) {
@@ -139,6 +146,7 @@ function load(): MapDef {
           }
           @case ('ground') {
             <h3>Suelo (solo aspecto)</h3>
+            <p class="ed-hint">Automático: orilla junto al agua, hojarasca bajo los árboles, grava junto a la roca. Lo demás lo fuerza.</p>
             <div class="ed-legend">
               @for (g of grounds; track g.ch) { <button [class.on]="groundCh() === g.ch" [attr.data-testid]="'ed-ground-' + g.ch" (click)="groundCh.set(g.ch)"><i [style.background]="g.color">{{ g.ch }}</i>{{ g.label }}</button> }
             </div>
@@ -211,14 +219,14 @@ function load(): MapDef {
       <section class="ed-grid" [style.--w]="width()" [style.--h]="def().rows.length" (pointerleave)="painting = false">
         @for (c of cells(); track c.k) {
           <div class="ed-cell" [class.deck]="c.deck" [class.under]="c.under" [class.faded]="c.faded" [style.background]="c.bg" [style.box-shadow]="c.shadow" [title]="c.title"
-            [attr.data-testid]="'ed-cell-' + c.x + '-' + c.y" (pointerdown)="start(c.x, c.y); $event.preventDefault()" (pointerenter)="painting && paint(c.x, c.y)">
+            [attr.data-testid]="'ed-cell-' + c.x + '-' + c.y" (pointerdown)="start(c.x, c.y); $event.preventDefault()" (pointerenter)="painting && drag(c.x, c.y)">
             <span>{{ c.label }}</span></div>
         }
       </section>
       @if (view3d()) {
         <div class="ed-view3d" data-testid="ed-view3d-pane">
           <div #view3dHost class="ed-view3d-host"></div>
-          <p class="ed-view3d-note">{{ problems().length ? 'Corrige los problemas para ver el mapa en 3D.' : 'Arrastra con el botón derecho para girar, rueda para acercar, WASD para moverte.' }}</p>
+          <p class="ed-view3d-note">{{ previewError() ? 'Este mapa aún no se puede montar en 3D: revisa los problemas.' : 'Arrastra con el botón derecho para girar, rueda para acercar, WASD para moverte.' }}</p>
         </div>
       }
       </div>
@@ -266,7 +274,8 @@ export class EditorComponent {
   readonly roles = [{ key: 'startArea', label: 'Inicio' }, { key: 'keyArea', label: 'Clave' }, { key: 'bossArea', label: 'Jefe' }] as const;
   readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Nivel 1' }, { id: 'under', label: 'Nivel −1' }, { id: 'env', label: 'Entorno' }];
   readonly sculpts: { id: SculptOp; label: string; icon: string }[] = [{ id: 'raise', label: 'Subir', icon: '▲' }, { id: 'lower', label: 'Bajar', icon: '▼' }, { id: 'smooth', label: 'Suavizar', icon: '≈' }, { id: 'flatten', label: 'Allanar', icon: '▬' }];
-  readonly grounds = Object.entries(GROUNDS).map(([ch, id]) => ({ ch, label: GROUND_LABEL[id] ?? id, color: GROUND_COLOR[ch] ?? '#555' }));
+  readonly grounds = [{ ch: AUTO_GROUND, label: 'Automático', color: '#3d4a3a' }, ...Object.entries(GROUNDS).map(([ch, id]) => ({ ch, label: GROUND_LABEL[id] ?? id, color: GROUND_COLOR[ch] ?? '#555' }))];
+  readonly groundColor = GROUND_COLOR;
   readonly deckLevels = ['3', '4', '5', '6', '7', '8', '9'];
   readonly underDepths = ['4', '5', '6'];
   readonly roofClearance = ROOF_CLEARANCE;
@@ -296,6 +305,7 @@ export class EditorComponent {
   private view3dHost = viewChild<ElementRef<HTMLDivElement>>('view3dHost');
   private preview: BoardRenderer | null = null;
   private previewTimer = 0;
+  readonly previewError = signal(false);
   private flatLevel = 0;
   readonly enemyDef = signal(this.enemyDefs[0]!.id);
   readonly copied = signal(false);
@@ -315,7 +325,7 @@ export class EditorComponent {
     try { m = new GameMap(d); } catch { /* mid-edit rows of different length: draw without heights */ }
     const out: { k: number; x: number; y: number; bg: string; shadow: string; label: string; title: string; deck: boolean; under: boolean; faded: boolean }[] = [];
     d.rows.forEach((row, y) => [...row].forEach((ch, x) => {
-      const lv = m ? m.levelAt(x, y) : 0, under = !!m?.hasRoof(x, y), deck = !!m?.hasDeck(x, y) && !under, g = d.ground?.[y]?.[x];
+      const lv = m ? m.levelAt(x, y) : 0, under = !!m?.hasRoof(x, y), deck = !!m?.hasDeck(x, y) && !under, g = d.ground?.[y]?.[x] === AUTO_GROUND ? GROUND_CH[m?.groundAt(x, y) ?? 'grass'] : d.ground?.[y]?.[x];
       const base = mode === 'ground' && g ? GROUND_COLOR[g] ?? '#555' : mode === 'height' ? '#6b6258' : (ch === '.' && g ? GROUND_COLOR[g] : COLOR[ch]) ?? '#000';
       const shadows = [this.areaShadow(x, y)];
       if (reach && m) {
@@ -346,13 +356,13 @@ export class EditorComponent {
       catch { this.storageError.set(true); }
     });
     effect(() => {
-      const host = this.view3dHost()?.nativeElement, def = this.def(), ok = !this.problems().length;
+      const host = this.view3dHost()?.nativeElement, def = this.def();
       clearTimeout(this.previewTimer);
       if (!host) { this.preview?.dispose(); this.preview = null; return; }
       // shortcut: the whole board is rebuilt per edit, rebuild only the terrain if big maps make this slow
       // a big map takes seconds to build: never in the middle of a brush stroke
       const run = () => { if (this.painting) this.previewTimer = window.setTimeout(run, 150); else this.rebuildPreview(host, def); };
-      if (ok) this.previewTimer = window.setTimeout(run, this.preview ? 350 : 0);
+      this.previewTimer = window.setTimeout(run, this.preview ? 350 : 0);
     });
     inject(DestroyRef).onDestroy(() => { clearTimeout(this.previewTimer); this.preview?.dispose(); });
   }
@@ -360,7 +370,13 @@ export class EditorComponent {
   private rebuildPreview(host: HTMLElement, def: MapDef) {
     const pose = this.preview?.pose;
     this.preview?.dispose();
+    this.preview = null;
     host.replaceChildren();
+    // an unfinished map (no boss, no seals yet) still shows; only one the board cannot build at all does not
+    try { this.buildPreview(host, def, pose); this.previewError.set(false); } catch { this.previewError.set(true); }
+  }
+
+  private buildPreview(host: HTMLElement, def: MapDef, pose?: BoardRenderer['pose']) {
     registerMap({ ...structuredClone(def), id: DRAFT_MAP_ID });
     this.preview = new BoardRenderer(host, {
       graphics: graphicsPreset('medium'), quality: 'medium', reducedMotion: false, cameraShake: false, showGrid: true, colorblind: false, cutaway: true,
@@ -412,6 +428,14 @@ export class EditorComponent {
     this.painting = true;
     try { this.flatLevel = new GameMap(this.def()).levelAt(x, y); } catch { this.flatLevel = 0; }
     this.paint(x, y);
+    this.last = { x, y };
+  }
+  private last = { x: 0, y: 0 };
+  /** A stroke carried to another cell: every cell on the way is painted, so a quick drag leaves no gaps in a river or a path. */
+  drag(x: number, y: number) {
+    const { x: x0, y: y0 } = this.last, n = Math.max(Math.abs(x - x0), Math.abs(y - y0), 1);
+    for (let i = 1; i <= n; i++) this.paint(Math.round(x0 + (x - x0) * i / n), Math.round(y0 + (y - y0) * i / n));
+    this.last = { x, y };
   }
   role(k: 'startArea' | 'keyArea' | 'bossArea', v: string): Partial<MapDef> { return { [k]: v }; }
   patch(p: Partial<MapDef>) { this.remember(); this.update((d) => { Object.assign(d, p); if (!d.environment) delete d.environment; if (!d.underground) delete d.underground; }); }
@@ -449,6 +473,8 @@ export class EditorComponent {
       if (mode === 'ground') return paintLayer(d, 'ground', x, y, r, this.groundCh());
       if (mode === 'deck') return paintLayer(d, 'deck', x, y, r, this.deckCh());
       if (mode === 'under') return dig(d, x, y, r, this.underCh() === '.' ? null : +this.underCh());
+      if (t.kind === 'river') return paintRiver(d, x, y, r);
+      if (t.kind === 'path') return paintPath(d, x, y, r, this.groundCh() === AUTO_GROUND ? 'd' : this.groundCh());
       if (t.kind === 'char') return paintLayer(d, 'rows', x, y, r, t.ch);
       d.enemies = d.enemies.filter((e) => !at(e));
       d.reinforcementSpawns = d.reinforcementSpawns.filter((c) => !at(c));
