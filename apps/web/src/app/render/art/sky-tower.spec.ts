@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { GameMap, MAPS } from '@aoth/game-core';
 import { descentRuns } from './descent';
 import { bridgeTimber, onTowerRock, ropeSpan, towerBases } from './sky-tower';
-import { terrainShape } from './terrain';
+import { causewayCells, terrainShape } from './terrain';
 
 describe('sky tower', () => {
+  it('paves all three lanes from the bridge to the tower threshold and leaves the ropes clear', () => {
+    const map = new GameMap(MAPS.raven_pass!);
+    const paving = causewayCells(map, terrainShape(map));
+    expect(paving).toHaveLength(48);
+    for (let x = 52; x <= 67; x++) for (let y = 13; y <= 15; y++) expect(paving).toContain(y * map.width + x);
+  });
   it('keeps at least three boards under each step, with the snapped ends resting on opposite ropes', () => {
     const pieces = bridgeTimber(7);
     const intact = new Set<number>();

@@ -15,7 +15,8 @@ import { buildWaterfalls, fallPaths, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { buildBridges } from './bridges';
-import { PLANK_WIDTH, ropeSpan } from './sky-tower';
+import { onTowerRock, PLANK_WIDTH, ropeSpan } from './sky-tower';
+import { flagstones, stoneAt, tileGeometry } from './stone';
 import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
@@ -239,6 +240,14 @@ export interface Terrain {
   dispose(): void;
 }
 
+/** Only flat, paved cells on the tower side of the suspended bridge. */
+export function causewayCells(map: GameMap, shape: ReturnType<typeof terrainShape>) {
+  return [...onTowerRock(map)].filter(i => {
+    const x = i % map.width, y = Math.floor(i / map.width);
+    return map.terrainAt(x, y).walk && shape.groundName(x, y) === 'stone' && !shape.profile(x, y) && !map.hasDeck(x, y);
+  });
+}
+
 export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Terrain {
   const W = map.width, H = map.height;
   const shape = terrainShape(map, edge);
@@ -360,6 +369,27 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.castShadow = true;
   ground.name = 'terrain-ground';
   group.add(ground);
+  // Preserve the terrain for picking. The bevelled tops sit below the tactical overlays.
+  const paving = causewayCells(map, shape);
+  const road = paving.length ? new THREE.InstancedMesh(tileGeometry(paving.length), flagstones('limestone', quality !== 'low'), paving.length) : null;
+  const tones: THREE.Color[] = [];
+  if (road) {
+    road.name = 'tower-causeway';
+    road.receiveShadow = true;
+    const pose = new THREE.Matrix4();
+    paving.forEach((cell, i) => {
+      const x = cell % W, y = Math.floor(cell / W);
+      const { column, row, turn } = stoneAt(x, y);
+      const verge = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) =>
+        map.inBounds(x + dx, y + dy) && map.terrainAt(x + dx, y + dy).kind === 'void' && !map.hasDeck(x + dx, y + dy));
+      const damp = fbm(x * .37, y * .37, 32, 113);
+      const chipped = verge && damp > .62 && turn % 2 === 0;
+      road.geometry.getAttribute('slab').setXY(i, chipped ? 2 : column, chipped ? 0 : 3 - row);
+      tones.push(new THREE.Color(0xb9cfe5).lerp(new THREE.Color(0x87a069), verge ? damp : 0));
+      road.setMatrixAt(i, pose.makeRotationY(turn * Math.PI / 2).setPosition(x + .5, heightAt(x, y) - .095, y + .5));
+    });
+    group.add(road);
+  }
   let roof: THREE.Mesh | null = null, roofCells: number[] = [], roofBase: Float32Array | null = null;
   if (roofTops.pos.length) {
     const rg = [roofTops.geometry(), roofRock.geometry()];
@@ -492,6 +522,11 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         attr.needsUpdate = true;
       };
       tintMesh(colAttr, baseCol, cells);
+      if (road) {
+        const color = new THREE.Color();
+        paving.forEach((cell, i) => road.setColorAt(i, color.copy(tones[i]!).multiplyScalar(t[cell]!)));
+        road.instanceColor!.needsUpdate = true;
+      }
       if (roof) tintMesh(roof.geometry.getAttribute('color') as THREE.BufferAttribute, roofBase!, roofCells);
       veg.setTint(t);
     },
@@ -502,6 +537,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     dispose() {
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       [topMat, rockMat, ashMat, ...woodMats].forEach((m) => m.dispose());
+      road?.material.dispose();
+      road?.dispose();
       veg.dispose();
       falls.dispose();
       descents.dispose();
