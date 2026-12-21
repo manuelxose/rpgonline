@@ -811,6 +811,30 @@ const PIECES: Record<string, Piece[]> = {
  *  goes where water falls (fallPaths: the sheet and the ledge behind it are the map's) nor over a piece already laid. */
 /** Level of a cell's open-air ground: over a cave (MapDef.roof) that is the rock roof, not the cave's floor. */
 const topLevel = (map: GameMap, x: number, y: number) => map.hasRoof(x, y) ? map.surfaceLevel(x, y, 1) : map.levelAt(x, y);
+/** Half a cell of its painting that a cut piece keeps round its cells (art/scripts/islet-pieces.py EDGE): neighbours overlap there. */
+const PIECE_EDGE = 0.5;
+/** Fragment code of a cut piece: gone off the map's piece ground (uCut: 1 ground, 0.5 ground over a cave), and dissolved into
+ *  its neighbour over their shared edge. Both draw the overlap; a noise over the world says which one keeps each point, so the
+ *  join is a ragged line with exactly one piece on it, never a straight seam, a gap or two surfaces fighting. */
+const PIECE_CUT = `uniform sampler2D uCut;
+uniform float uRoofCut;
+uniform vec2 uCutSize;
+uniform vec4 uCore;
+varying vec2 vCell;
+float pcHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pcNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(pcHash(i), pcHash(i + vec2(1.0, 0.0)), f.x), mix(pcHash(i + vec2(0.0, 1.0)), pcHash(i + 1.0), f.x), f.y); }
+bool pcGround(vec2 p) { float m = texture2D(uCut, p / uCutSize).r; return m > 0.75 || (m > 0.25 && uRoofCut < 0.5); }
+void pieceCut() {
+  if (!pcGround(vCell)) discard;
+  float t = (pcNoise(vCell * 2.3) * 0.7 + pcNoise(vCell * 7.0) * 0.3 - 0.5) * ${(PIECE_EDGE * 1.7).toFixed(2)};
+  // a side with ground beyond it has a neighbour there: west and north keep from the line t on, east and south up to it
+  // (0.07 over it each: where their grounds differ in height the higher laps the lower, with no crack between them)
+  if (pcGround(vec2(uCore.x - 0.5, vCell.y)) ? vCell.x < uCore.x + t - 0.07 : vCell.x < uCore.x) discard;
+  if (pcGround(vec2(uCore.z + 0.5, vCell.y)) ? vCell.x >= uCore.z + t + 0.07 : vCell.x >= uCore.z) discard;
+  if (pcGround(vec2(vCell.x, uCore.y - 0.5)) ? vCell.y < uCore.y + t - 0.07 : vCell.y < uCore.y) discard;
+  if (pcGround(vec2(vCell.x, uCore.w + 0.5)) ? vCell.y >= uCore.w + t + 0.07 : vCell.y >= uCore.w) discard;
+}
+`;
 /** 1 while the lower floor is on view: the pieces' ground over a cave is cut away with its rock (Terrain.cutRoof). */
 const ROOF_CUT = { value: 0 };
 function fittingPieces(map: GameMap) {
@@ -935,7 +959,8 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
       const [w, h] = span(size), odd = turns % 2 === 1, cells: number[] = [];
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (!cutting || cut.has(y * W + x)) cells.push(y * W + x);
       const level = cutting ? topLevel(map, cells[0]! % W, Math.floor(cells[0]! / W)) : map.levelAt(x0 + w / 2, y0 + h / 2);
-      gltf.scene.scale.set(odd ? h : w, height ?? 2 / (1 / w + 1 / h), odd ? w : h); // the height a square-fitted slab had before it was fitted
+      const e = cutting ? PIECE_EDGE : 0, sw = w + 2 * e, sh = h + 2 * e;
+      gltf.scene.scale.set(odd ? sh : sw, height ?? 2 / (1 / sw + 1 / sh), odd ? sw : sh); // the height a square-fitted slab had before it was fitted
       gltf.scene.rotation.y = turns * Math.PI / 2;
       gltf.scene.position.set(x0 + w / 2, level * LEVEL_HEIGHT + lift, y0 + h / 2); // just over the drawn ground (sunk under it), which it hides
       gltf.scene.traverse((o) => {
@@ -947,9 +972,9 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
         if (cutting && cutMask) {
           // shortcut: the cut is a WebGL shader patch; under the WebGPU renderer the slab shows whole until it gets a node material
           mat.onBeforeCompile = (sh) => {
-            sh.uniforms['uCut'] = { value: cutMask }; sh.uniforms['uRoofCut'] = ROOF_CUT; sh.uniforms['uCutSize'] = { value: new THREE.Vector2(W, map.height) };
+            sh.uniforms['uCut'] = { value: cutMask }; sh.uniforms['uRoofCut'] = ROOF_CUT; sh.uniforms['uCutSize'] = { value: new THREE.Vector2(W, map.height) }; sh.uniforms['uCore'] = { value: new THREE.Vector4(x0, y0, x0 + w, y0 + h) };
             sh.vertexShader = 'varying vec2 vCell;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCell = (modelMatrix * vec4(transformed, 1.0)).xz;');
-            sh.fragmentShader = 'uniform sampler2D uCut;\nuniform float uRoofCut;\nuniform vec2 uCutSize;\nvarying vec2 vCell;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfloat cutM = texture2D(uCut, vCell / uCutSize).r;\nif (cutM < 0.25 || (cutM < 0.75 && uRoofCut > 0.5)) discard;');
+            sh.fragmentShader = PIECE_CUT + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\npieceCut();');
           };
         }
         loaded.push(m.geometry, mat, ...(mat.map ? [mat.map] : []));

@@ -1,13 +1,19 @@
 """Terrain pieces of the two Raven islets, laid out from the map itself so paths, pools and rocks sit where the game has them.
 
-  python art/scripts/islet-pieces.py layout          draws each piece's colour-coded layout (docs/art/tiles-trees/islas/)
-  python art/scripts/islet-pieces.py paint           one OpenAI image per piece from its layout (paid)
-  python art/scripts/islet-pieces.py mesh            fal Trellis (paid), squares, orients and optimises each piece
+Each islet is painted in zones of up to 8 x 8 cells (one continuous painting each, a cell of margin round it) and every zone is
+cut into pieces of about 4 x 4 cells for Trellis: a bigger slab comes out of it flat, and pieces painted one by one do not match.
+Pieces keep half a cell of the painting round them, so neighbours overlap and the game dissolves one into the other.
+
+  python art/scripts/islet-pieces.py layout          draws each zone's colour-coded layout (docs/art/tiles-trees/islas/)
+  python art/scripts/islet-pieces.py paint           one OpenAI image per zone from its layout (paid)
+  python art/scripts/islet-pieces.py mesh            cuts the pieces, fal Trellis (paid), squares, orients and optimises each
 Each step keeps what it already made. The last writes the pieces' places to apps/web/src/app/render/art/islet-pieces.ts.
 """
 import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
+
+PAD, EDGE = 1, 0.5  # cells of margin painted round a zone, and kept round a piece (terrain.ts PIECE_EDGE)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')).replace('\\', '/')
 SRC = open(f'{ROOT}/packages/game-core/src/content/raven-islets.ts', encoding='utf8').read()
@@ -54,60 +60,95 @@ def iso(im):
     return sheet.convert('RGB')
 
 PROMPT = open(os.path.join(os.path.dirname(__file__), 'islet-pieces.prompt.txt'), encoding='utf8').read()
+cuts = lambda n, size: [n // -(-n // size) + (i < n % -(-n // size)) for i in range(-(-n // size))]
+
+def blocks(x0, y0, w, h, size):
+    y = y0
+    for bh in cuts(h, size):
+        x = x0
+        for bw in cuts(w, size): yield x, y, bw, bh; x += bw
+        y += bh
+
+ground = lambda isl, r: any(cell(isl, r[0] + i, r[1] + j)[0] not in ' ~w|' for j in range(r[3]) for i in range(r[2]))
+
+def zones():
+    for k, isl in ISLETS.items():
+        for r in blocks(0, 0, len(isl['tiles'][0]), len(isl['tiles']), 8):
+            if ground(isl, r): yield f'zona-{k}-{r[0]}-{r[1]}', k, isl, r
 
 def pieces():
-    # blocks of about 4 x 4 cells (a bigger slab comes out of Trellis flat, its relief shared over too much ground), any with ground
-    cuts = lambda n: [n // -(-n // 4) + (i < n % -(-n // 4)) for i in range(-(-n // 4))]
-    for k, isl in ISLETS.items():
-        y = 0
-        for h in cuts(len(isl['tiles'])):
-            x = 0
-            for w in cuts(len(isl['tiles'][0])):
-                if any(cell(isl, x + i, y + j)[0] not in ' ~w|' for j in range(h) for i in range(w)): yield f'isla-{k}-{x}-{y}', isl, (x, y, w, h)
-                x += w
-            y += h
+    for zone, k, isl, z in zones():
+        for r in blocks(*z, 4):
+            if ground(isl, r): yield f'isleta-{k}-{r[0]}-{r[1]}', zone, z, r
+
+padded = lambda r: (r[0] - PAD, r[1] - PAD, r[2] + 2 * PAD, r[3] + 2 * PAD)
 
 def run(*cmd): return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, shell=os.name == 'nt')
 
 def step_layout():
     os.makedirs(DOC, exist_ok=True)
-    for name, isl, rect in pieces():
-        top = layout(isl, rect); top.save(f'{DOC}/{name}-plano.png'); iso(top).save(f'{DOC}/{name}-guia.png')
-    open(f'{DOC}/prompt.txt', 'w', encoding='utf8').write(PROMPT)
+    for name, _, isl, z in zones(): iso(layout(isl, padded(z))).save(f'{DOC}/{name}-guia.png')
 
 def step_paint():
-    def one(p):
-        r = run('node', 'art/scripts/image-edit.mjs', f'{DOC}/{p[0]}.png', f'{DOC}/prompt.txt', f'{DOC}/{p[0]}-guia.png', f'{ROOT}/docs/art/tiles-trees/piezas-campamento.png')
+    def one(zn):
+        r = run('node', 'art/scripts/image-edit.mjs', f'{DOC}/{zn[0]}.png', f'{ROOT}/art/scripts/islet-pieces.prompt.txt', f'{DOC}/{zn[0]}-guia.png', f'{ROOT}/docs/art/tiles-trees/piezas-campamento.png')
         print((r.stdout + r.stderr).strip())
-    with ThreadPoolExecutor(6) as ex: list(ex.map(one, pieces()))
+    with ThreadPoolExecutor(6) as ex: list(ex.map(one, zones()))
+
+def face(paint):
+    """Corners of the slab's top face in a painting: NW (leftmost), NE (topmost) and SE (rightmost) of its silhouette. The
+    painter keeps the layout's content but not its exact frame, so the frame is read back from the painting."""
+    px = paint.load(); W, H = paint.size
+    solid = lambda x, y: max(px[x, y]) - min(px[x, y]) > 28  # the sheet is grey, the slab is not
+    cols = [[y for y in range(0, H, 2) if solid(x, y)] for x in range(0, W, 2)]
+    xs = [i for i, c in enumerate(cols) if len(c) > 3]
+    l, r = xs[0] + 2, xs[-1] - 2
+    top = min(min(c) for c in cols if c)
+    tx = [i for i, c in enumerate(cols) if c and min(c) <= top + 3]
+    return (l * 2, min(cols[l])), (sum(tx) / len(tx) * 2, top), (r * 2, min(cols[r]))
+
+def cut(paint, zone, rect):
+    """A piece's part of its zone's painting (its cells and EDGE round them): alone on the sheet for Trellis, and seen from above."""
+    nw, ne, se = face(paint); bg = paint.getpixel((8, 8)); zx, zy, zw, zh = padded(zone)
+    at = lambda x, y: (nw[0] + (x - zx) / zw * (ne[0] - nw[0]) + (y - zy) / zh * (se[0] - ne[0]), nw[1] + (x - zx) / zw * (ne[1] - nw[1]) + (y - zy) / zh * (se[1] - ne[1]))
+    x0, y0, x1, y1 = rect[0] - EDGE, rect[1] - EDGE, rect[0] + rect[2] + EDGE, rect[1] + rect[3] + EDGE
+    quad = [at(x0, y0), at(x0, y1), at(x1, y1), at(x1, y0)]
+    mask = Image.new('L', paint.size, 0); ImageDraw.Draw(mask).polygon(quad, fill=255)
+    alone = Image.composite(paint, Image.new('RGB', paint.size, bg), mask)
+    box = mask.getbbox(); crop = alone.crop((box[0] - 30, box[1] - 30, box[2] + 30, box[3] + 30))
+    k = min(1400 / crop.width, 940 / crop.height); crop = crop.resize((int(crop.width * k), int(crop.height * k)), Image.LANCZOS)
+    sheet = Image.new('RGB', (1536, 1024), bg); sheet.paste(crop, ((1536 - crop.width) // 2, (1024 - crop.height) // 2))
+    return sheet, paint.transform((256, 256), Image.QUAD, [c for p in quad for c in p], Image.BILINEAR)
 
 def feat(im):
-    """Coarse chroma (red-green, blue-green) of a picture, to compare a render with its layout."""
-    px = list(im.convert('RGB').resize((24, 24), Image.BILINEAR).getdata())
-    v = [c for r, g, b in px for c in (r - g, b - g)]
+    """A picture's colours, coarse and without their mean, to compare a render with its painting."""
+    v = [c for p in im.convert('RGB').resize((32, 32), Image.BILINEAR).getdata() for c in p]
     m = sum(v) / len(v)
     return [a - m for a in v]
 
 def step_mesh():
-    os.makedirs(WORK, exist_ok=True); os.makedirs(OUT, exist_ok=True)
+    for d in (WORK, f'{WORK}/sq', f'{WORK}/ref', OUT): os.makedirs(d, exist_ok=True)
+    paints = {}
+    for name, zone, z, r in pieces():
+        paints[zone] = paints.get(zone) or Image.open(f'{DOC}/{zone}.png').convert('RGB')
+        sheet, above = cut(paints[zone], z, r); sheet.save(f'{DOC}/{name}.png'); above.save(f'{WORK}/ref/{name}.png')
     def one(p):
         name = p[0]; raw, sq = f'{WORK}/{name}-raw.glb', f'{WORK}/sq/{name}.glb'
-        os.makedirs(f'{WORK}/sq', exist_ok=True)
         if not os.path.exists(raw): run('node', 'art/scripts/trellis.mjs', f'{DOC}/{name}.png', raw, '--texture', '1024')
         if not os.path.exists(sq): run('pnpm', 'blender', 'art/scripts/piece-square.py', '--', raw, sq)
         return os.path.exists(sq) or print('FALLO', name)
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, pieces()))
     run('pnpm', 'blender', 'art/scripts/piece-top.py', '--', f'{WORK}/sq', f'{WORK}/top')
     entries = []
-    for name, isl, rect in pieces():
-        want = feat(Image.open(f'{DOC}/{name}-plano.png'))
-        top = Image.open(f'{WORK}/top/{name}.png')
+    for name, _, _, rect in pieces():
+        want = feat(Image.open(f'{WORK}/ref/{name}.png'))
+        top = Image.open(f'{WORK}/top/{name}.png').convert('RGB'); m = int(top.width * 0.025 / 1.05); top = top.crop((m, m, top.width - m, top.height - m))
         score = lambda k: sum(a * b for a, b in zip(feat(top.rotate(90 * k)), want))  # terrain.ts turns pieces counter-clockwise from above
         turns = max(range(4), key=score)
         run('node', 'tools/optimize-glb.mjs', f'{WORK}/sq/{name}.glb', f'{OUT}/{name}.glb', '--webp')
         entries.append([name, *rect, turns])
         print(name, rect, 'turns', turns, [round(score(k) / 1e4) for k in range(4)])
-    rows = lambda k: ', '.join(json.dumps(e) for e in entries if e[0].startswith(f'isla-{k}-'))
+    rows = lambda k: ', '.join(json.dumps(e) for e in entries if e[0].startswith(f'isleta-{k}-'))
     open(f'{ROOT}/apps/web/src/app/render/art/islet-pieces.ts', 'w', encoding='utf8', newline='\n').write(
         '// Written by art/scripts/islet-pieces.py (mesh): the terrain pieces of the two Raven islets, [file, x, y, w, h, turns] in islet cells.\n'
         f'export type Laid = [string, number, number, number, number, number];\nexport const ISLET_FARM: Laid[] = [{rows("f")}];\nexport const ISLET_CROSSING: Laid[] = [{rows("c")}];\n')
