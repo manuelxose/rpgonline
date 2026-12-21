@@ -25,32 +25,38 @@ function sinkIntoHaze(mat: THREE.MeshStandardMaterial, haze: THREE.Color, top: n
 /**
  * Blender set pieces standing on the islets under a map (art/scripts/raven_islet_props.py): vertex-coloured, no textures.
  * `at` is the model's origin in cells (x, z); `ground` the cell whose top it stands on. Scenery only: no fog, no rules.
- * The cells under them are cleared in the islet's rows (raven-islets.ts), except the walls the ruin wraps.
+ * The fire and wagon occupy low obstacle cells in raven-islets.ts.
  */
-type Prop = { model: string; at: [number, number]; ground: [number, number]; yaw?: number; fire?: [number, number]; sink?: boolean };
+type Prop = { model: string; at: [number, number]; ground: [number, number]; yaw?: number; fire?: [number, number]; sink?: boolean; footprint?: number };
 const PROPS: Record<string, Prop[]> = {
   raven_pass: [
     { model: 'islet_ruin', at: [41, 37], ground: [40, 38] }, // the half fortress closing the lair
-    { model: 'islet_camp', at: [41.5, 58.5], ground: [41, 58], fire: [41.5, 58.5] }, // the camp round the fire pit
-    { model: 'islet_wreck', at: [33, 59], ground: [33, 59] }, // the broken wagon on the caravan road
+    { model: 'islet_camp', at: [41.5, 58.5], ground: [41, 58], fire: [41.5, 58.5], footprint: 1 },
+    { model: 'islet_wreck', at: [33, 59], ground: [33, 59], footprint: 2 },
     { model: 'islet_bridge', at: [28, 59.5], ground: [28, 59], yaw: -0.25, sink: true }, // the road in, out of the haze
   ],
 };
+// Crossing starts at (28,36) on Raven Pass and (1,1) on the standalone board.
+const local = ([x, z]: [number, number]): [number, number] => [x - 27, z - 35];
+PROPS['rellegar_rest'] = PROPS['raven_pass']!.map(p => ({
+  ...p, at: local(p.at), ground: local(p.ground), fire: p.fire && local(p.fire),
+}));
+
+/** Low obstacles already drawn by the fire pit and broken wagon need no generic tent or cart. */
+export function hasIsletProp(map: GameMap, x: number, y: number) {
+  return PROPS[map.def.id]?.some(({ ground: [u, v], footprint: n }) =>
+    n && x >= u && x < u + n && y >= v && y < v + n) ?? false;
+}
 
 export function buildIsletProps(map: GameMap, shape: TerrainShape, env: EnvironmentDef) {
   const group = new THREE.Group();
   group.name = 'islet-props';
-  // Crossing starts at (28,36) on Raven Pass and (1,1) on the standalone board.
-  const local = map.def.id === 'rellegar_rest';
-  const list = PROPS[local ? 'raven_pass' : map.def.id] ?? [];
   const disposables: { dispose(): void }[] = [];
   const fires: { light: THREE.PointLight; flame: THREE.Sprite; base: number }[] = [];
   let disposed = false;
   const haze = new THREE.Color(env.fog.color).lerp(new THREE.Color(0x2c3527), 0.6);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const point = ([x, z]: [number, number]): [number, number] => [x - 27, z - 35];
-  for (const prop of list) {
-    const p = local ? { ...prop, at: point(prop.at), ground: point(prop.ground), fire: prop.fire && point(prop.fire) } : prop;
+  for (const p of PROPS[map.def.id] ?? []) {
     const y = shape.heightAt(p.ground[0], p.ground[1]);
     loader.loadAsync(`/assets/models/environment/${p.model}.glb`).then((gltf) => {
       gltf.scene.traverse((o) => {

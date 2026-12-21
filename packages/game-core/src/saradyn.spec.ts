@@ -1,7 +1,17 @@
 import { expect, it } from 'vitest';
-import { BLOOD_BOOK, HERO_IDS, autoplay, createGame, getMap, placeOf } from './index';
+import { BLOOD_BOOK, HERO_IDS, autoplay, createGame, getMap, placeOf, validateMapDef } from './index';
 
 const owners = Object.fromEntries(HERO_IDS.map(id => [id, 'p1']));
+
+it('Rellegar conserva calzada y camino de tierra entre orillas y bosque automáticos', () => {
+  const m = getMap('rellegar_rest');
+  expect(validateMapDef(m.def)).toEqual([]);
+  expect(m.groundAt(5, 13)).toBe('stone');
+  expect(m.groundAt(14, 14)).toBe('dirt');
+  expect(m.groundAt(4, 12)).toBe('wet');
+  expect(m.groundAt(4, 10)).toBe('mud');
+  expect(m.groundAt(3, 7)).toBe('forest_floor');
+});
 
 it.each(['rellegar', 'acolito'])('Acto I · %s conserva el terreno de Raven Pass y es jugable', id => {
   const mapId = placeOf(BLOOD_BOOK, id).mapId!;

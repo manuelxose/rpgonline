@@ -7,6 +7,7 @@ export const RELLEGAR: MapDef = {
   ...playableIslet('crossing', [
     [3, 3, 'O'], [13, 11, 'O'],
     [8, 3, '#'], [8, 4, 'G'], [8, 5, '#'], [12, 8, '&'], [13, 8, '&'],
+    [11, 21, 'b'], [14, 20, 'b'], [12, 24, 'b'], // tents around the fire
   ]),
   intro: 'El fuego del campamento aún humea. Dos senderos bordean las charcas.',
   startArea: 'camp', keyArea: 'pools', bossArea: 'lair',
