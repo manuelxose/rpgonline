@@ -1,0 +1,15 @@
+A prop sheet for a realistic dark-fantasy game: SIX separate set pieces of an abandoned forest camp and ruin in a strict 3 x 2 grid, each one alone and centred in its own cell (a third of the width, half of the height), with generous empty margin around it so nothing touches or crosses into a neighbouring cell. Plain flat light grey background everywhere, no ground plane, no cast shadow on the background, no borders, no labels, no text.
+
+Each object is seen from a three-quarter view slightly above, whole and complete, lit by soft even overcast daylight, bright and clear, with realistic painted detail. Temperate old forest, weathered wood, mossy stone, natural colours. No people, no animals.
+
+Top row, left to right:
+1. A campfire: a ring of rounded stones around charred logs and grey ash with a few glowing embers, a blackened iron pot beside it.
+2. A wrecked wooden caravan wagon lying broken on its side, long, with a snapped axle, one wheel fallen off, torn canvas cover and spilled crates and sacks.
+3. A small traveller's camp kit: a low patched canvas lean-to tent with two bedrolls, a wooden crate and a pair of sacks.
+
+Bottom row, left to right:
+4. A long straight stretch of ruined old fortress wall of big grey stone blocks, crumbled at the top and at both ends, overgrown with moss and ivy.
+5. A beast's den: a heap of huge collapsed boulders and fallen masonry forming a dark low cave mouth, with old bones scattered in front.
+6. A rough bench made of a split log on two stumps, with a stack of chopped firewood beside it.
+
+Use the reference image only for the colour palette and painted-realistic finish.

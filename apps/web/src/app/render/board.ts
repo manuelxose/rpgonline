@@ -14,7 +14,7 @@ import { gpuModule, rendererKind } from './renderer-kind';
 import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
-import { buildTerrain, type Terrain } from './art/terrain';
+import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
@@ -710,7 +710,7 @@ export class BoardRenderer {
         switch (ch) {
           case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
-          case ',': this.addProp('rubble', x, y); break;
+          case ',': if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one

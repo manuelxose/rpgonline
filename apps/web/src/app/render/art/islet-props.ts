@@ -23,16 +23,22 @@ function sinkIntoHaze(mat: THREE.MeshStandardMaterial, haze: THREE.Color, top: n
 }
 
 /**
- * Blender set pieces standing on the islets under a map (art/scripts/raven_islet_props.py): vertex-coloured, no textures.
+ * Set pieces standing on the islets under a map: Blender ones (art/scripts/raven_islet_props.py, vertex-coloured) and rendered ones.
  * `at` is the model's origin in cells (x, z); `ground` the cell whose top it stands on. Scenery only: no fog, no rules.
  * The cells under them are cleared in the islet's rows (raven-islets.ts), except the walls the ruin wraps.
  */
-type Prop = { model: string; at: [number, number]; ground: [number, number]; yaw?: number; fire?: [number, number]; sink?: boolean };
+type Prop = { model: string; at: [number, number]; ground: [number, number]; yaw?: number; scale?: number | [number, number, number]; fire?: [number, number]; sink?: boolean };
 const PROPS: Record<string, Prop[]> = {
   raven_pass: [
-    { model: 'islet_ruin', at: [41, 37], ground: [40, 38] }, // the half fortress closing the lair
-    { model: 'islet_camp', at: [41.5, 58.5], ground: [41, 58], fire: [41.5, 58.5] }, // the camp round the fire pit
-    { model: 'islet_wreck', at: [33, 59], ground: [33, 59] }, // the broken wagon on the caravan road
+    // painted and rendered set pieces (art/scripts/forest-props.sh, sheet `camp`)
+    { model: 'forest/ruin_wall', at: [42.5, 37.5], ground: [42, 37], scale: [0.75, 1.3, 1.1] }, // the old wall closing the lair: north side
+    { model: 'forest/ruin_wall', at: [43.5, 39.6], ground: [43, 39], yaw: Math.PI / 2, scale: [0.84, 1.3, 1.1] }, // and east side, two stretches
+    { model: 'forest/ruin_wall', at: [43.5, 42.6], ground: [43, 42], yaw: -Math.PI / 2, scale: [0.84, 1.3, 1.1] },
+    { model: 'forest/ruin_den', at: [41.6, 38.7], ground: [41, 38], yaw: Math.PI, scale: 0.8 }, // the beast's den in the corner of the ruin
+    { model: 'forest/camp_fire', at: [41.5, 58.5], ground: [41, 58], fire: [41.5, 58.5] }, // the camp round the fire pit
+    { model: 'forest/camp_tent', at: [41.9, 56.9], ground: [41, 56], yaw: -0.5 },
+    { model: 'forest/camp_bench', at: [40.1, 59.3], ground: [40, 59], yaw: 0.9, scale: 0.8 },
+    { model: 'forest/camp_wagon', at: [34.2, 60.5], ground: [34, 60], yaw: 0.15 + Math.PI }, // the broken wagon by the caravan road
     { model: 'islet_bridge', at: [28, 59.5], ground: [28, 59], yaw: -0.25, sink: true }, // the road in, out of the haze
   ],
 };
@@ -59,7 +65,7 @@ export function buildIsletProps(map: GameMap, shape: TerrainShape, env: Environm
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.raycast = () => {};
         for (const m of [mesh.material].flat() as THREE.MeshStandardMaterial[]) {
-          m.flatShading = true;
+          m.flatShading = !m.map; // the Blender pieces are vertex-coloured low-poly; the rendered ones carry a texture
           if (p.sink) sinkIntoHaze(m, haze, y - 1, 10); // the bridge's spire fades into the haze below
           disposables.push(m);
         }
@@ -68,6 +74,7 @@ export function buildIsletProps(map: GameMap, shape: TerrainShape, env: Environm
       if (disposed) { disposables.forEach((d) => d.dispose()); return; }
       gltf.scene.position.set(p.at[0], y, p.at[1]);
       gltf.scene.rotation.y = p.yaw ?? 0;
+      gltf.scene.scale.set(...(typeof p.scale === 'object' ? p.scale : [p.scale ?? 1, p.scale ?? 1, p.scale ?? 1] as const));
       group.add(gltf.scene);
     }).catch((e) => console.error('[islet-props]', p.model, e));
     if (p.fire) {
