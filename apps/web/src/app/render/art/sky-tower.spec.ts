@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GameMap, MAPS } from '@aoth/game-core';
 import { descentRuns } from './descent';
-import { towerPiece } from './tower-pieces';
+import { FURNITURE, towerFurniture, towerPiece } from './tower-pieces';
 import { bridgeTimber, onTowerRock, ropeSpan, towerBases } from './sky-tower';
 import { causewayCells, fortPaving, terrainShape } from './terrain';
 import { fortPart, lowerFort } from './raven-fort';
@@ -20,12 +20,18 @@ describe('sky tower', () => {
     expect(map.def.enemies.some(e => e.z === 1 && map.hasDeck(e.x, e.y))).toBe(true);
     let overlap = 0;
     for (let j = 0; j < map.height; j++) for (let i = 0; i < map.width; i++) {
-      if (!map.hasDeck(i, j) || !map.terrainAt(i, j).walk) continue;
-      expect(shape.standY(i, j, 1) - shape.standY(i, j)).toBeGreaterThanOrEqual(1.5);
-      overlap++;
+      if (!map.terrainAt(i, j).walk) continue;
+      if (map.hasDeck(i, j)) expect(shape.standY(i, j, 1) - shape.standY(i, j)).toBeGreaterThanOrEqual(1.5);
+      // a furnished cell is still floor of the storey
+      if (map.hasDeck(i, j) || FURNITURE[map.def.deck![j]![i]!]) overlap++;
     }
     expect(overlap).toBeGreaterThan(65);
     expect(map.def.deck!.join('').split('#').length - 1).toBeGreaterThan(15);
+    // every letter of the plan is a known piece, and a bed or table takes its whole run
+    const letters = [...map.def.deck!.join('').replace(/[ +#]/g, '')];
+    expect(letters.filter(ch => !FURNITURE[ch])).toEqual([]);
+    const runs = towerFurniture(map).reduce((n, { piece }) => n + Math.round(piece.width - FURNITURE[letters.find(ch => FURNITURE[ch]!.model === piece.model)!]!.width) + 1, 0);
+    expect(runs).toBe(letters.length);
   });
   it.each([
     ['raven_tower_1', 15, 5, 'winch'],

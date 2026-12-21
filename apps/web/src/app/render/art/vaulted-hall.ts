@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import { ashlarMaterial, stoneBox } from './sky-tower';
 import { flagstones, stoneAt, tileGeometry } from './stone';
+import { mountTowerPiece, towerFurniture } from './tower-pieces';
 
 /** The wall and ceiling share one cut per bay. Coordinates are local to the drum;
  * the upper chambers, like the pick mesh, use board coordinates. */
@@ -152,7 +153,7 @@ export function vaultedHall(map: GameMap, drum: THREE.Group, radius: number, upp
         caps.push(new THREE.CylinderGeometry(.28, .18, .28, 8).translate(x + .5, level + 1.77, y + .5));
         lanterns.push(new THREE.SphereGeometry(.163, 8, 6).scale(1, 1.42, 1).translate(x + .5, level + 1.98, y + .5));
       }
-    } else if (map.hasDeck(x, y)) {
+    } else if (map.hasDeck(x, y) || map.storeySolid(x, y)) {
       floorCells.push([x, y]);
       for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
         if (!wall(x + dx, y + dy) || !wall(x - dx, y - dy)) continue;
@@ -176,11 +177,19 @@ export function vaultedHall(map: GameMap, drum: THREE.Group, radius: number, upp
     tiles.setMatrixAt(i, pose.makeRotationY(turn * Math.PI / 2).setPosition(x + .5, level - .09, y + .5));
     const cx = Math.floor(map.width / 2), cy = Math.floor(map.height / 2);
     const edge = wall(x - 1, y) || wall(x + 1, y) || wall(x, y - 1) || wall(x, y + 1);
-    const tone = edge ? 0x6a6859 : Math.abs(x - cx) < 3 ? 0xd3c6aa : y < cy ? 0x9db3c7 : 0xb3a38a;
+    // The rot stains the flagstones around every root.
+    const rot = [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => plan[y + dy]?.[x + dx] === 'P'));
+    const tone = rot ? 0x4f3f52 : edge ? 0x6a6859 : Math.abs(x - cx) < 3 ? 0xd3c6aa : y < cy ? 0x9db3c7 : 0xb3a38a;
     tiles.setColorAt(i, new THREE.Color(tone));
   });
   upper.add(tiles);
   dispose.push(tiles, tiles.material);
+  for (const { x, z, piece } of towerFurniture(map)) {
+    const holder = new THREE.Group();
+    holder.position.set(x, level, z);
+    upper.add(holder);
+    dispose.push({ dispose: mountTowerPiece(holder, null, piece) });
+  }
   return {
     cutaway(sx: number, sz: number) {
       for (const { root, angle } of bays) root.visible = sx * Math.sin(angle) + sz * Math.cos(angle) <= .1;

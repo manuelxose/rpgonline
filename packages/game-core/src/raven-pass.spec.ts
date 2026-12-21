@@ -1,6 +1,6 @@
 // El Paso del Cuervo (Hito 06): the outdoor map on several heights plays end to end.
 import { describe, expect, it } from 'vitest';
-import { HERO_IDS, MAPS, autoplay, createGame, findPathAStar, getMap, hasLineOfSight, validateMapDef } from './index';
+import { GameMap, HERO_IDS, MAPS, autoplay, createGame, findPathAStar, getMap, hasLineOfSight, validateMapDef } from './index';
 
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'p1']));
 
@@ -21,6 +21,40 @@ describe('El Paso del Cuervo', () => {
     expect(across(6)).toBe(false);
     expect(map.hasDeck(12, 4)).toBe(true);
     expect(across(4)).toBe(true);
+  });
+  it.each(['raven_tower_1', 'raven_tower_2', 'raven_tower_3'])('the furniture of %s upstairs blocks no room and no stair landing', (id) => {
+    const def = MAPS[id]!, map = getMap(id);
+    const bare = new GameMap({ ...def, deck: def.deck!.map((row) => row.replace(/[A-Z]/g, '+')) });
+    const around = (x: number, y: number) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [x + dx, y + dy] as const));
+    const rooms = (m: typeof map) => {
+      const seen = new Set<number>();
+      let count = 0;
+      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+        if (!m.hasDeck(x, y) || seen.has(y * m.width + x)) continue;
+        count++;
+        const open = [[x, y] as const];
+        seen.add(y * m.width + x);
+        for (const [cx, cy] of open) for (const [nx, ny] of around(cx, cy)) {
+          if (!m.hasDeck(nx, ny) || seen.has(ny * m.width + nx)) continue;
+          seen.add(ny * m.width + nx);
+          open.push([nx, ny]);
+        }
+      }
+      return count;
+    };
+    expect(rooms(map)).toBe(rooms(bare));
+    let pieces = 0;
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+      if (map.hasDeck(x, y) || !bare.hasDeck(x, y)) continue;
+      pieces++;
+      expect(map.storeySolid(x, y)).toBe(true);
+      for (const [gx, gy] of around(x, y)) {
+        expect(bare.inBounds(gx, gy) && bare.terrainAt(gx, gy).walk && bare.canClimb(gx, gy, x, y, 0, 1), `${x},${y}`).toBe(false);
+      }
+    }
+    expect(pieces).toBeGreaterThan(20);
+    const state = createGame({ seed: 1, owners, mapId: id });
+    for (const u of Object.values(state.units)) expect(map.surfaces(u.x, u.y), u.id).toContain(u.z ?? 0);
   });
   it('the bridge guard and the lookout archer start on their decks', () => {
     const s = createGame({ seed: 1, owners, mapId: 'raven_pass' });

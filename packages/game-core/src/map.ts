@@ -52,7 +52,8 @@ export interface MapDef {
   /** Second walkable surface over the ground (bridge decks, upper floors), in the shape of `rows`: a digit is the deck's level,
    *  any other character no deck. A figure on it has z 1; the ground below stays its own surface (MapDef.rows). */
   deck?: string[];
-  /** A full upper storey uses + for walkable rooms and # for solid masonry in deck. */
+  /** A full upper storey uses + for walkable rooms and # for solid masonry in deck. A capital letter is a piece of
+   *  furniture on the storey floor (render/art/tower-pieces.ts): nobody stands there, sight passes over it. */
   storeyLevel?: number;
   /** Solid ground over the lower floor (-1), in the shape of `rows`: a level character (levelOf) is the ground on top, walkable like
    *  a deck (z 1); the cell's own ground (MapDef.rows, elevation, usually under 0) is the lower floor under it, reached only through the cave's
@@ -363,6 +364,10 @@ export class GameMap {
   groundY(x: number, y: number): number { return this.levelAt(x, y) * LEVEL_HEIGHT; }
   /** Is there a deck (z 1) over this cell? */
   hasDeck(x: number, y: number): boolean { return this.inBounds(x, y) && this.decks[y * this.width + x] !== NO_DECK; }
+  /** A cell of an upper storey that has a floor but no room to stand: masonry (#) or furniture (a letter). */
+  storeySolid(x: number, y: number): boolean {
+    return this.def.storeyLevel != null && !this.hasDeck(x, y) && (this.def.deck?.[y]?.[x] ?? ' ') !== ' ';
+  }
   /** Is the surface over this cell (z 1) a cave's rock roof? Then its ground is a cave floor. */
   hasRoof(x: number, y: number): boolean { return this.inBounds(x, y) && this.roofs[y * this.width + x] === 1; }
   /** A surface inside a cave: the ground under a rock roof. */
