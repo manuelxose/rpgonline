@@ -477,7 +477,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       deckGeos.push(slab.translate(x + .5, top - .16, y + .5));
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const nx = x + dx, ny = y + dy;
-        if (map.hasDeck(nx, ny) || (map.inBounds(nx, ny) && map.terrainAt(nx, ny).walk && map.canClimb(x, y, nx, ny, 1, 0))) continue;
+        if (map.def.deck?.[ny]?.[nx] !== ' ' || map.terrainAt(nx, ny).kind === 'void') continue;
+        if (map.terrainAt(nx, ny).walk && map.canClimb(x, y, nx, ny, 1, 0)) continue;
         const edge = (length: number, height: number, depth: number, rise: number, offset = 0) => {
           const g = stoneBox(dx ? depth : length, height, dy ? depth : length);
           postGeos.push(g.translate(x + .5 + dx * .46 + dy * offset, top + rise, y + .5 + dy * .46 + dx * offset));
@@ -582,7 +583,10 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     cutDrum(sx, sz) { drum?.cutaway(sx, sz); },
     roarAt: falls.roarAt,
     fadeFalls: falls.fade,
-    update(dt, t) { veg.update(dt, t); falls.update(t); FLOW_TIME.value = t; },
+    update(dt, t) {
+      if (drum) drum.downstairs.visible = !deck?.visible;
+      veg.update(dt, t); falls.update(t); FLOW_TIME.value = t;
+    },
     dispose() {
       group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       [topMat, rockMat, ashMat, ...woodMats].forEach((m) => m.dispose());

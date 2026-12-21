@@ -501,7 +501,7 @@ export class BoardRenderer {
       this.scene.add(this.fort.group);
     }
     this.scene.add(this.terrain.group);
-    if (this.terrain.deck) this.terrain.deck.visible = this.floorView !== 0;
+    if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
@@ -525,6 +525,7 @@ export class BoardRenderer {
   private aimY(x: number, y: number) {
     const m = this.map;
     // Panning off a narrow span must not send the camera to the bottom of the gorge.
+    if (m.def.storeyLevel != null && this.viewLevel === 1 && m.hasDeck(x, y)) return m.surfaceY(x, y, 1);
     if (m.terrainAt(x, y).kind === 'void' && !m.hasDeck(x, y)) return m.groundY(x, y);
     return this.cellY(x, y, this.viewLevel >= 0 && m.hasRoof(x, y) ? 1 : 0);
   }
@@ -1286,19 +1287,26 @@ export class BoardRenderer {
   private wantedFloor(): Floor {
     if (this.floorView !== 'auto') return this.floorView;
     const u = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
-    if (u?.z && this.map.def.id.startsWith('raven_tower_')) return 1;
+    if (u && this.map.def.storeyLevel != null) {
+      if (u.z) return 1;
+      // Reveal the upper landing while it can be reached from this stair.
+      if (this.map.char(u.x, u.y) === 's') {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const x = u.x + dx, y = u.y + dy;
+          if (this.map.hasDeck(x, y) && this.map.canClimb(u.x, u.y, x, y, 0, 1)) return 1;
+        }
+      }
+    }
     return u && this.map.underground(u.x, u.y, u.z) ? -1 : 0;
   }
   /** -1 cuts the rock over the lower floor away and tilts the camera to look in; 0 picked by hand hides the decks to show what lies
    *  under them; 1 picked by hand dims the ground so the decks stand out. */
   private showFloor(f: Floor, force = false) {
-    // Entering an arcade changes the overhead cover even when the hero stays on floor 0.
-    if (this.terrain?.deck) {
-      const autoCut = this.floorView === 'auto' && this.map.def.id.startsWith('raven_tower_');
-      const hero = autoCut && this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
-      this.terrain.deck.visible = this.floorView !== 0 && !(hero && !hero.z && this.map.hasDeck(hero.x, hero.y));
-    }
     if (f === this.viewLevel && !force) return;
+    if (this.terrain?.deck) {
+      this.terrain.deck.visible = this.map.def.storeyLevel != null ? f === 1 : this.floorView !== 0;
+      this.matricesDirty = true;
+    }
     const was = this.viewLevel;
     this.viewLevel = f;
     if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
@@ -1355,7 +1363,7 @@ export class BoardRenderer {
   /** Fog of war on the terrain; the floors not on view dim like layers laid over it. */
   private tintTerrain() {
     if (!this.terrain || !this.seenTint) return;
-    const lower = this.viewLevel < 0, upper = this.viewLevel === 1 && this.floorView === 1;
+    const lower = this.viewLevel < 0, upper = this.viewLevel === 1 && (this.floorView === 1 || this.map.def.storeyLevel != null);
     if (!lower && !upper) { this.terrain.setTint(this.seenTint); return; }
     const W = this.map.width, t = (this.layerTint ??= new Float32Array(this.seenTint.length));
     for (let i = 0; i < t.length; i++) t[i] = this.seenTint[i]! * (upper ? 0.55 : this.map.hasRoof(i % W, Math.floor(i / W)) ? 1 : 0.45);
@@ -1366,7 +1374,8 @@ export class BoardRenderer {
   private levelHidden(u: Unit): boolean {
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
     if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
-    if (this.floorView === 1) return !u.z && this.map.surfaceOn(u.x, u.y, 1) !== null;
+    if (this.floorView === 1 || (this.viewLevel === 1 && this.map.def.storeyLevel != null))
+      return !u.z && (this.map.hasDeck(u.x, u.y) || this.map.def.deck?.[u.y]?.[u.x] === '#');
     return false;
   }
 
@@ -1673,9 +1682,10 @@ export class BoardRenderer {
         // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
         const replaced = this.fort?.update(i, gy + drop, s);
-        if (f === 0 || replaced) mtx.makeScale(0, 0, 0);
+        const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
+        if (f === 0 || replaced || covered) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
-        if(f && !replaced)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
+        if(f && !replaced && !covered)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
         this.cornice.setMatrixAt(e.i,mtx);
       } else {
         const l = levelOf(m.terrainAt(x, y).kind);
@@ -1791,10 +1801,14 @@ export class BoardRenderer {
     // Doors are taller than one tile. A click on the visible panel belongs to its hinge cell.
     for(const [id,prop] of this.props) {
       const o=this.state?.objects[id];
-      if(!o || !['door','gate'].includes(o.kind) || o.state==='open' || prop.root.userData['hidden']) continue;
+      if(!o || !['door','gate'].includes(o.kind) || o.state==='open' || !prop.root.visible || prop.root.userData['hidden']) continue;
       if(this.raycaster.intersectObject(prop.root,true).length) return {x:o.x,y:o.y};
     }
-    if (this.terrain) return this.pickTerrain();
+    if (this.terrain) {
+      const cell = this.pickTerrain();
+      if (cell && this.viewLevel === 1 && this.map.def.storeyLevel != null && this.map.def.deck?.[cell.y]?.[cell.x] === '#') return null;
+      return cell;
+    }
     const p = new THREE.Vector3();
     if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
     const c = { x: Math.floor(p.x), y: Math.floor(p.z) };
@@ -1904,7 +1918,12 @@ export class BoardRenderer {
     }
     for (const p of this.props.values()) {
       p.update(dt, t);
-      if (p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
+      if (this.map.def.storeyLevel != null) {
+        const c = this.propCell.get(p);
+        const covered = c && this.viewLevel === 1 && this.map.def.deck?.[c.y]?.[c.x] !== ' ';
+        p.root.visible = this.staticKit.visible && !covered && !p.root.userData['hidden'];
+      }
+      if (!p.root.visible || p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
     this.shadowTick -= dt; this.shadowHot -= dt;
     this.shadowRefresh = this.shadowTick <= 0 || this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving);

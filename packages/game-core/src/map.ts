@@ -52,6 +52,8 @@ export interface MapDef {
   /** Second walkable surface over the ground (bridge decks, upper floors), in the shape of `rows`: a digit is the deck's level,
    *  any other character no deck. A figure on it has z 1; the ground below stays its own surface (MapDef.rows). */
   deck?: string[];
+  /** A full upper storey uses + for walkable rooms and # for solid masonry in deck. */
+  storeyLevel?: number;
   /** Solid ground over the lower floor (-1), in the shape of `rows`: a level character (levelOf) is the ground on top, walkable like
    *  a deck (z 1); the cell's own ground (MapDef.rows, elevation, usually under 0) is the lower floor under it, reached only through the cave's
    *  mouths. A cell has a deck or a roof, never both. The roof blocks sight and steps between the cave and anything above it. */
@@ -332,7 +334,8 @@ export class GameMap {
         const lv = levelOf(def.elevation ? def.elevation[y][x] : '0');
         if (lv === null) throw new Error(`Elevation must be a digit, or a-i under 0, at ${x},${y}`);
         this.levels[y * this.width + x] = lv;
-        const dk = levelOf(def.deck?.[y][x] ?? '.');
+        const tile = def.deck?.[y][x] ?? '.';
+        const dk = tile === '+' && def.storeyLevel != null ? def.storeyLevel : levelOf(tile);
         if (dk !== null) this.decks[y * this.width + x] = dk;
         const rf = levelOf(def.roof?.[y][x] ?? '.');
         if (rf !== null) {

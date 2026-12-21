@@ -13,6 +13,15 @@ describe('El Paso del Cuervo', () => {
     expect(m.surfaceLevel(17, 11, 1)).toBe(3);
     expect(m.surfaces(25, 3)).toEqual([0, 1]);
   });
+  it('the upper armoury partition stops shots and leaves its doorway open', () => {
+    const map = getMap('raven_tower_1');
+    const state = createGame({ seed: 1, owners, mapId: map.def.id });
+    const across = (y: number) => hasLineOfSight(state, map, { x: 11, y, z: 1 }, { x: 13, y, z: 1 });
+    expect(map.hasDeck(12, 6)).toBe(false);
+    expect(across(6)).toBe(false);
+    expect(map.hasDeck(12, 4)).toBe(true);
+    expect(across(4)).toBe(true);
+  });
   it('the bridge guard and the lookout archer start on their decks', () => {
     const s = createGame({ seed: 1, owners, mapId: 'raven_pass' });
     const on = Object.values(s.units).filter((u) => u.z === 1).map((u) => `${u.defId}@${u.x},${u.y}`);

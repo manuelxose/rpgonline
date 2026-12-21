@@ -1,5 +1,5 @@
 import type { Cell, GameState, Unit } from './types';
-import { DECK_THICKNESS, EYE_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, type Spot } from './map';
+import { DECK_THICKNESS, EYE_HEIGHT, LEVEL_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, type Spot } from './map';
 import { UNIT_DEFS } from './content/units';
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -248,6 +248,9 @@ function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cel
     if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue;
     if (!map.inBounds(x, y)) { blockers.push({ x, y, bands: [[-Infinity, Infinity]] }); continue; }
     band(x, y, -Infinity, map.topAt(x, y));
+    if (map.def.storeyLevel != null && map.def.deck?.[y]?.[x] === '#') {
+      band(x, y, map.def.storeyLevel * LEVEL_HEIGHT - DECK_THICKNESS, Infinity);
+    }
     // a cave's roof is solid rock from just over a standing figure's head up to the ground on top
     if (map.hasRoof(x, y)) band(x, y, map.groundY(x, y) + FIGURE_HEIGHT, map.surfaceY(x, y, 1));
     else if (map.hasDeck(x, y)) band(x, y, map.surfaceY(x, y, 1) - DECK_THICKNESS, map.surfaceY(x, y, 1));

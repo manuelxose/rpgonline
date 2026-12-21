@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import { mountTowerPiece } from './tower-pieces';
+import { vaultedHall } from './vaulted-hall';
 import type { terrainShape } from './terrain';
 import { ashlarMaterial, stoneBox } from './sky-tower';
 
@@ -89,38 +90,30 @@ export function towerDrum(map: GameMap, shape: ReturnType<typeof terrainShape>) 
       };
       const width = 2 * radius * Math.tan(pitch / 2);
       const entry = guard && bay === 12;
-      if (guard || (walk && bay >= 4 && bay <= 7)) {
-        const height = entry ? 6.8 : 3.9 + (bay % 3) * .43;
-        at(entry ? 'maingate' : 'curtain', entry ? width * 1.65 : width + .24, height, entry ? 1.25 : .91,
-          foot - .18, a, radius + .14);
-      } else if (!walk && (bay >= 6 && bay <= 10 || bay === 2 || bay === 14)) {
+      if (entry) {
+        at('maingate', width * 1.65, 6.8, 1.25, foot - .18, a, radius + .14);
+      } else if (!guard && !walk && (bay >= 6 && bay <= 10 || bay === 2 || bay === 14)) {
         at('vault', width + .14, 4.2 + (bay % 2) * .34, .68, foot + .12, a, radius);
       }
-      if (guard || bay % 2 === 0 || (!walk && bay >= 5 && bay <= 10)) {
-        at('spire', guard ? 1.45 : 1.12, (guard ? 5.3 : walk ? 2.4 : 4.1) + (bay % 3) * .61,
+      if (!guard && ((!walk && (bay % 2 === 0 || bay >= 5 && bay <= 10)) || (walk && (bay === 10 || bay === 13)))) {
+        at('spire', 1.12, (walk ? 2.4 : 4.1) + (bay % 3) * .61,
           1.1, foot - .28, a + pitch / 2, radius + .02);
       }
     }
   }
 
-  // Stone ribs below the playable galleries. The upper floor and its supports cut away together.
   const arcade = new THREE.Group();
-  const arch = (x: number, z: number, base: number, top: number, width: number, yaw = 0) =>
-    place(arcade, 'vault', x, base, z, width, top - base - .17, .55, yaw);
+  const hall = vaultedHall(map, group, radius, arcade);
+  const downstairs = new THREE.Group();
+  group.add(downstairs);
   if (guard) {
-    for (const z of [5.5, 15.5]) arch(5, z, .5, 3.5, 4.2);
-    for (const z of [8.25, 12.75]) arch(2.1, z, .5, 3.5, 4.6, Math.PI / 2);
-    place(group, 'vault', 5.5 - cx, .5, 0, 4.65, 4.75, .76, Math.PI / 2);
-    for (const z of [6.9, 14.1]) place(group, 'vault', 7.5 - cx, 1.5, z - cz, 3.8, 3.65, .71, Math.PI / 2);
+    place(downstairs, 'vault', 5.5 - cx, .5, 0, 4.65, 4.75, .76, Math.PI / 2);
+    for (const z of [6.9, 14.1]) place(downstairs, 'vault', 7.5 - cx, 1.5, z - cz, 3.8, 3.65, .71, Math.PI / 2);
   } else if (walk) {
-    for (const x of [6, 10]) arch(x, 13.65, .5, 4.5, 4.12);
-    arch(3.84, 11, .5, 4.5, 5.4, -Math.PI / 2);
-    place(group, 'curtain', 8.5 - cx, .45, 13 - cz, 7.1, 4.14, .56, 0);
-    place(group, 'vault', 12.5 - cx, 3.5, 8.5 - cz, 5.06, 3.9, .74, Math.PI / 2);
+    place(downstairs, 'curtain', 8.5 - cx, .45, 13 - cz, 7.1, 4.14, .56, 0);
+    place(downstairs, 'vault', 12.5 - cx, 3.5, 8.5 - cz, 5.06, 3.9, .74, Math.PI / 2);
   } else {
-    for (const x of [4.5, 8.5, 12.5]) arch(x, 11.6, .96, 3, 4.1);
-    for (const x of [4, 13]) arch(x, 13, 0, 3, 3.4);
-    place(group, 'vault', 0, 1, 8.5 - cz, 5.25, 5.35, 1.06, 0);
+    place(downstairs, 'vault', 0, 1, 8.5 - cz, 5.25, 5.35, 1.06, 0);
   }
 
   // Adjacent stair cells form one flight, with rails only on the two outside edges.
@@ -141,10 +134,11 @@ export function towerDrum(map: GameMap, shape: ReturnType<typeof terrainShape>) 
   }
   batch(parts);
   return {
-    group, arcade,
+    group, arcade, downstairs,
     cutaway(sx: number, sz: number) {
+      hall.cutaway(sx, sz);
       for (const { mesh, angle } of walls) mesh.visible = sx * Math.sin(angle) + sz * Math.cos(angle) <= .08;
     },
-    dispose() { releases.forEach(release => release()); stone.dispose(); },
+    dispose() { releases.forEach(release => release()); hall.dispose(); stone.dispose(); },
   };
 }

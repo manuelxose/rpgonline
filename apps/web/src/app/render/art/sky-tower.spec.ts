@@ -10,7 +10,7 @@ describe('sky tower', () => {
   it.each([
     ['raven_tower_1', 7, 4, 6, 4],
     ['raven_tower_2', 6, 12, 6, 13],
-    ['raven_tower_3', 2, 10, 2, 11],
+    ['raven_tower_3', 2, 11, 3, 11],
   ] as const)('joins a playable upper floor to the stair landing on %s', (id, x, y, u, v) => {
     const map = new GameMap(MAPS[id]!);
     const shape = terrainShape(map);
@@ -24,7 +24,8 @@ describe('sky tower', () => {
       expect(shape.standY(i, j, 1) - shape.standY(i, j)).toBeGreaterThanOrEqual(1.5);
       overlap++;
     }
-    expect(overlap).toBeGreaterThan(15);
+    expect(overlap).toBeGreaterThan(65);
+    expect(map.def.deck!.join('').split('#').length - 1).toBeGreaterThan(15);
   });
   it.each([
     ['raven_tower_1', 15, 5, 'winch'],

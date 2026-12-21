@@ -3,17 +3,18 @@ import { RAVEN_PASS_MAP } from './raven-pass';
 
 // Keep the same valley below the parapets as the approach, turning the view as the party climbs.
 function floor(rows: string[], level: (x: number, y: number) => number, rotation: number, sunlight: number,
-  gallery: (x: number, y: number) => number | null) {
+  storeyLevel: number, deck: string[]) {
   const pass = RAVEN_PASS_MAP.environment!;
   const environment: EnvironmentDef = {
     ...pass, sun: { ...pass.sun, intensity: sunlight },
+    post: { ...pass.post, shafts: 0 },
     ambient: { sky: '#b5c2dc', ground: '#725241', intensity: 1.15 },
     particles: ['dust'], backdrop: { ...pass.backdrop!, rotation },
     heightFog: { color: '#9997ae', height: -17, density: .86, falloff: .13 },
   };
   return {
     rows, environment,
-    deck: rows.map((row, y) => Array.from(row, (_, x) => gallery(x, y) ?? '.').join('')),
+    storeyLevel, deck,
     ground: rows.map(row => 's'.repeat(row.length)),
     elevation: rows.map((row, y) => Array.from(row, (_, x) => level(x, y)).join('')),
   };
@@ -44,14 +45,29 @@ export const RAVEN_TOWER_1_MAP: MapDef = {
     '      .#......#      ',
     '         ...         ',
     '                     ',
-  ], (x, y) => x <= 5 ? 1 : x === 7 && (y === 4 || y === 16) ? 5 : x <= 7 ? 3 : x >= 16 && y >= 9 && y <= 11 ? 7 : 5, 0, 1.25, (x, y) => {
-    // Horseshoe gallery above the vestibule. Both wings return to the armoury.
-    const d = Math.abs(y - 10);
-    if (d >= 5 && d <= 6 && x >= d - 2 && x <= 6) return 7;
-    if (d === 4 && x >= 2 && x <= 6) return 7;
-    if (d === 3 && x >= 2 && x <= 4) return 7;
-    return d <= 2 && (x === 1 || x === 2) ? 7 : null;
-  }),
+  ], (x, y) => x <= 5 ? 1 : x === 7 && (y === 4 || y === 16) ? 7 : x <= 7 ? 3 : x >= 16 && y >= 9 && y <= 11 ? 7 : 5, 0, 1.25, 9, [
+    '                     ',
+    '         +++         ',
+    '      #+++++#++      ',
+    '     +#+++++#+++     ',
+    '    +++  ++++++++    ',
+    '   +++#  +++#+++++   ',
+    '  ++++#+++++#++++++  ',
+    '  ##+###+####+##+##  ',
+    '  ++++#+++++#++      ',
+    ' +++++#+    #++      ',
+    ' +++++++    +++      ',
+    ' +++++#+    #++      ',
+    '  ++++#+++++#++      ',
+    '  ##+###+####+##+##  ',
+    '  ++++#+++++#++++++  ',
+    '   +++#  +++#+++++   ',
+    '    +++  ++++++++    ',
+    '     +#+++++#+++     ',
+    '      #+++++#++      ',
+    '         +++         ',
+    '                     ',
+  ]),
   areas: [
     { id: 'entry', name: 'El Vestíbulo', rect: { x0: 0, y0: 0, x1: 7, y1: 20 } },
     { id: 'north', name: 'La Galería Norte', rect: { x0: 8, y0: 0, x1: 20, y1: 7 } },
@@ -94,7 +110,7 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
     ' ......#<<..s..... ',
     ' ...#..###..##.... ',
     ' sss#T....F.##ss#  ',
-    ' ...##.###.###...  ',
+    ' ...##s###s###...  ',
     '  ..........#TF..  ',
     '   ...P.....#.C.   ',
     '    ........#..    ',
@@ -107,13 +123,27 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
     if (x <= 4) return y >= 11 ? 1 : y >= 7 ? 3 : 5;
     if (y <= 4 || (x >= 14 && y === 5)) return 5;
     return x >= 5 && x <= 11 && y <= 12 ? 9 : 7;
-  }, 110, 3.1, (x, y) => {
-    // Balcony over the starting terrace and a return along the open wind stair.
-    if (y === 13 && x >= 4 && x <= 11) return 9;
-    if (y === 14 && x >= 5 && x <= 11) return 9;
-    if (x >= 2 && x <= 4 && y >= 8 && y <= 12) return 9;
-    return null;
-  }),
+  }, 110, 1.6, 11, [
+    '                   ',
+    '       #+++#       ',
+    '     ++++++#++     ',
+    '    +++#+++++++    ',
+    '   ++++#+++#+++++  ',
+    '  +#+##########+#  ',
+    ' ++++########++++  ',
+    ' ++++       ++++++ ',
+    ' ++++       ++++++ ',
+    ' ++++       ++++++ ',
+    ' ++++       ++++++ ',
+    ' ++++       +++++  ',
+    ' ##+#       +      ',
+    '  +++++#+++#+      ',
+    '   ++++#+++++      ',
+    '    +++++++#+      ',
+    '     ++++++#+      ',
+    '       #+++#       ',
+    '                   ',
+  ]),
   areas: [
     { id: 'ledge', name: 'El Balcón Sur', rect: { x0: 0, y0: 13, x1: 12, y1: 18 } },
     { id: 'wind', name: 'La Escalera del Viento', rect: { x0: 0, y0: 5, x1: 4, y1: 12 } },
@@ -150,19 +180,31 @@ export const RAVEN_TOWER_3_MAP: MapDef = {
     ' #######G####### ',
     ' ..F.........F.. ',
     ' .sO.TP...PT.Os. ',
-    '  .............  ',
+    '  s...........s  ',
     '  #sF##sss##Fs#  ',
     '   .....R.....   ',
     '    ..P...P..    ',
     '      .....      ',
     '                 ',
-  ], (x, y) => y === 10 && (x === 2 || x === 14) ? 4 : y >= 12 ? 0 : y >= 7 ? 2 : y >= 4 ? 4 : 6, 210, 2.45, (x, y) => {
-    // Choir loft over the approach, reached from either seal.
-    const d = Math.abs(x - 8);
-    if (y === 11 && d <= 6) return 6;
-    if (y === 12 && d >= 2 && d <= 6) return 6;
-    return y === 13 && d >= 2 && d <= 5 ? 6 : null;
-  }),
+  ], (x, y) => y === 11 && (x === 2 || x === 14) ? 6 : y === 10 && (x === 2 || x === 14) ? 4 : y >= 12 ? 0 : y >= 7 ? 2 : y >= 4 ? 4 : 6, 210, 2.45, 8, [
+    '                 ',
+    '                 ',
+    '                 ',
+    '                 ',
+    '                 ',
+    '  +++#+++++#+++  ',
+    ' +++++++++++++++ ',
+    ' ++++#+   +#++++ ',
+    ' ++++#+   +#++++ ',
+    ' ##++##   ##++## ',
+    ' + +++++++++++ + ',
+    '   +++++++++++   ',
+    '  ##+###+###+##  ',
+    '   +++++++++++   ',
+    '    +#+++++#+    ',
+    '      +++++      ',
+    '                 ',
+  ]),
   areas: [
     { id: 'landing', name: 'El Último Rellano', rect: { x0: 0, y0: 12, x1: 16, y1: 16 } },
     // Opening the gate reveals its neighbours. Keep its top stair in the atrium so Morvane
