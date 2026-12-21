@@ -976,14 +976,18 @@ function fittingPieces(map: GameMap) {
   });
   return { pieces, covered, cut };
 }
-const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conifer_b', broadleaf: 'broadleaf_a', broadleaf_b: 'broadleaf_b', broadleaf_c: 'broadleaf_c', bush: 'bush_a', bush_b: 'bush_b', stone: 'stone_1', stone_b: 'stone_2', stone_c: 'stone_3' };
+/** Small things lying about (art/scripts/forest-props.sh): they dress a cell and block nothing. */
+const LITTER = ['stump', 'log', 'roots', 'fern', 'deadwood', 'mushrooms', 'rubble_pile', 'rock_slab'];
+const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conifer_b', broadleaf: 'broadleaf_a', broadleaf_b: 'broadleaf_b', broadleaf_c: 'broadleaf_c', bush: 'bush_a', bush_b: 'bush_b', stone: 'stone_1', stone_b: 'stone_2', stone_c: 'stone_3',
+  boulder: 'boulder_a', boulder_b: 'boulder_fern', boulder_c: 'rock_pair', boulder_d: 'rock_tall',
+  ...Object.fromEntries(LITTER.map((k) => [k, k])) };
 
 function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces: Piece[], covered: Set<number>, cut: Set<number>) {
   const W = map.width, group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   /** Each plant kind is drawn as several species; the first is the procedural stand-in until its model (MODELS) has loaded. */
-  const VARIANTS: Record<string, string[]> = { conifer: ['conifer', 'conifer_b'], broadleaf: ['broadleaf', 'broadleaf_b', 'broadleaf_c'], bush: ['bush', 'bush_b'], stone: ['stone', 'stone_b', 'stone_c'] };
+  const VARIANTS: Record<string, string[]> = { conifer: ['conifer', 'conifer_b'], broadleaf: ['broadleaf', 'broadleaf_b', 'broadleaf_c'], bush: ['bush', 'bush_b'], stone: ['stone', 'stone_b', 'stone_c'], boulder: ['boulder', 'boulder_b', 'boulder_c', 'boulder_d'] };
   const kinds: Record<string, { geo: THREE.BufferGeometry; list: { x: number; y: number; s: number; r: number; dx: number; dz: number }[]; tall: boolean }> = {
     conifer: { geo: coniferGeometry(1, quality === 'low' ? 1 : 2), list: [], tall: true },
     conifer_b: { geo: coniferGeometry(5, quality === 'low' ? 1 : 2), list: [], tall: true },
@@ -993,6 +997,11 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
     bush: { geo: bushGeometry(3), list: [], tall: false },
     bush_b: { geo: bushGeometry(9), list: [], tall: false },
     boulder: { geo: boulderGeometry(4), list: [], tall: false },
+    boulder_b: { geo: boulderGeometry(11), list: [], tall: false },
+    boulder_c: { geo: boulderGeometry(12), list: [], tall: false },
+    boulder_d: { geo: boulderGeometry(13), list: [], tall: false },
+    // nothing to show for these until their model loads: a pebble too small to notice
+    ...Object.fromEntries(LITTER.map((k) => [k, { geo: stoneGeometry().scale(0.05, 0.05, 0.05), list: [], tall: false }])),
     stone: { geo: stoneGeometry(), list: [], tall: false },
     stone_b: { geo: stoneGeometry(), list: [], tall: false },
     stone_c: { geo: stoneGeometry(), list: [], tall: false },
@@ -1012,6 +1021,15 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
     else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
     else if (k === 'obstacle') put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
+    // the forest's litter: old wood and ferns where it is thick, a little of it on the open ground, by what that ground is
+    const pick = (list: string[], n: number) => list[Math.floor(hash(x, y, n) * list.length)]!, g = map.groundAt(x, y), l = hash(x, y, 40);
+    if (k === 'thicket' && l < 0.45) put(pick(['stump', 'log', 'roots', 'fern', 'fern'], 41), 0.9 + hash(x, y, 42) * 0.3, 5, 0.5);
+    else if (k === 'tree' && l < 0.4) put(pick(['fern', 'mushrooms', 'roots'], 41), 0.7 + hash(x, y, 42) * 0.3, 5, 0.7);
+    else if (k === 'floor' && !map.hasRoof(x, y) && !map.hasDeck(x, y)) {
+      if (g === 'forest_floor' && l < 0.3) put(pick(['fern', 'mushrooms', 'deadwood', 'roots'], 41), 0.5 + hash(x, y, 42) * 0.25, 5, 0.7);
+      else if ((g === 'gravel' || g === 'rock') && l < 0.3) put(pick(['rubble_pile', 'rock_slab'], 41), 0.5 + hash(x, y, 42) * 0.3, 5, 0.7);
+      else if ((g === 'wet' || g === 'mud') && l < 0.15) put('deadwood', 0.55 + hash(x, y, 42) * 0.25, 5, 0.7);
+    }
   }
   const planted: Planted[] = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
