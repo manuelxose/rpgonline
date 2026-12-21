@@ -2,9 +2,10 @@ import type { MapDef } from '../map';
 import { playableIslet } from './raven-islets';
 import { RAVEN_PASS_MAP } from './raven-pass';
 
-/** The islet with the camp, the wagon and the ruined lair: a test of escort and rescue (MissionDef.relief), with no story. */
+/** Names and ids are crossed on purpose: the ids are the old ones (tests, props and the intro film hang from them), the names are what
+ *  the menu and the book show. The islet with the camp, the wagon and the ruined lair: a test of escort and rescue (MissionDef.relief), with no story. */
 export const RELLEGAR: MapDef = {
-  id: 'rellegar_rest', name: 'El reposo de Rellegar', environment: RAVEN_PASS_MAP.environment,
+  id: 'rellegar_rest', name: 'El acólito de Saradyn', environment: RAVEN_PASS_MAP.environment,
   ...playableIslet('crossing', []),
   intro: 'Prueba de dinámica: escolta y rescate.',
   startArea: 'caravan', keyArea: 'camp', bossArea: 'lair',
@@ -34,7 +35,7 @@ export const RELLEGAR: MapDef = {
 };
 
 export const SARADYN: MapDef = {
-  id: 'saradyn_isle', name: 'El acólito de Saradyn', environment: RAVEN_PASS_MAP.environment,
+  id: 'saradyn_isle', name: 'El reposo de Rellegar', environment: RAVEN_PASS_MAP.environment,
   startArea: 'camp', bossArea: 'lair', clock: { rule: 'round', limit: 26 },
   ...playableIslet('farm', [
     [1, 13, ':'], [2, 13, ':'], [2, 14, ':'],

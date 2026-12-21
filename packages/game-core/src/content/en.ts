@@ -215,12 +215,12 @@ export const CONTENT_EN: {
   },
   maps: {
     rellegar_rest: {
-      name: 'Rellegar’s Rest', intro: 'Mechanics test: escort and rescue.',
+      name: 'The Acolyte of Saradyn', intro: 'Mechanics test: escort and rescue.',
       areas: { caravan: 'The Caravan', camp: 'The Camp', bank: 'The Battlefield', pools: 'The Pools', lair: 'The Lair' },
       objectives: { beasts: 'Finish off the barghests' },
     },
     saradyn_isle: {
-      name: 'The Acolyte of Saradyn', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',
+      name: 'Rellegar’s Rest', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',
       areas: { camp: 'The Landing', bank: 'The Stillwater', path: 'Water Trail', lair: 'The Water Crypt' },
       objectives: { explore: 'Cross the ford', seals: 'Recover both prayer seals', boss: 'Stop Ilvar' },
     },
