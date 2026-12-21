@@ -15,6 +15,7 @@ import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, type Terrain } from './art/terrain';
+import { buildFort, lowerFort } from './art/raven-fort';
 import { buildCave, type Cave } from './art/cave';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
@@ -280,6 +281,7 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
+  private fort?: ReturnType<typeof buildFort>;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
    *  rock over it cut away. */
   private cave: Cave | null = null;
@@ -492,6 +494,10 @@ export class BoardRenderer {
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
     this.terrain = buildTerrain(this.map, this.opts.quality, env.backdrop ? -5 : undefined);
+    if (this.map.def.id === 'raven_pass') {
+      this.fort = buildFort(this.map);
+      this.scene.add(this.fort.group);
+    }
     this.scene.add(this.terrain.group);
     if (this.terrain.deck) this.terrain.deck.visible = this.floorView !== 0;
     this.cave = buildCave(this.map, this.terrain.shape);
@@ -898,6 +904,8 @@ export class BoardRenderer {
       const f = this.fog[i]!;
       c.copy(this.tones[i]).multiplyScalar(f === 2 ? 1 : f === 1 ? (this.seenTint ? 0.78 * this.seenTint[i]! : 0.38) : 0);
       if(e.mesh==='wall')this.cornice.setColorAt(e.i,c);
+      const fort = this.fort?.entries.get(i);
+      if (fort) fort.mesh.setColorAt(fort.index, c);
       this.meshOf(e.mesh).setColorAt(e.i, c);
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -1621,6 +1629,8 @@ export class BoardRenderer {
         // outer rim walls facing the camera are always low
         if ((sz > 0 && y === m.height - 1) || (sz < 0 && y === 0) || (sx > 0 && x === m.width - 1) || (sx < 0 && x === 0)) lower = true;
       }
+      const fort = this.fort?.entries.get(i);
+      if (fort && this.opts.cutaway) lower = lowerFort(fort.part, sx, sz);
       this.wallTarget[i] = lower ? CUT_H / WALL_H : 1;
       if (instant) this.wallScale[i] = this.wallTarget[i]!;
     }
@@ -1646,9 +1656,10 @@ export class BoardRenderer {
         const gy = this.terrain ? this.terrain.shape.heightAt(x, y) : 0, hk = this.wallH / WALL_H;
         // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
-        if (f === 0) mtx.makeScale(0, 0, 0);
+        const replaced = this.fort?.update(i, gy + drop, s);
+        if (f === 0 || replaced) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
-        if(f)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
+        if(f && !replaced)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
         this.cornice.setMatrixAt(e.i,mtx);
       } else {
         const l = levelOf(m.terrainAt(x, y).kind);
@@ -1658,6 +1669,7 @@ export class BoardRenderer {
       }
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
+    this.fort?.flush();
     this.matricesDirty = animating;
   }
 
@@ -1976,6 +1988,7 @@ export class BoardRenderer {
     this.cave?.dispose();
     this.cutRoof.dispose();
     this.terrain?.dispose();
+    this.fort?.dispose();
     this.surroundings?.dispose();
     if (this.sky) { this.sky.geometry.dispose(); (this.sky.material as THREE.Material).dispose(); }
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}

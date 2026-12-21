@@ -15,7 +15,7 @@ import { buildWaterfalls, fallPaths, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { buildBridges } from './bridges';
-import { onTowerRock, PLANK_WIDTH, ropeSpan } from './sky-tower';
+import { ashlarMaterial, onTowerRock, PLANK_WIDTH, ropeSpan } from './sky-tower';
 import { flagstones, stoneAt, tileGeometry } from './stone';
 import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
 
@@ -248,6 +248,16 @@ export function causewayCells(map: GameMap, shape: ReturnType<typeof terrainShap
   });
 }
 
+export function fortPaving(map: GameMap, shape: ReturnType<typeof terrainShape>) {
+  const cells: number[] = [];
+  if (map.def.id !== 'raven_pass') return cells;
+  for (let y = 7; y <= 21; y++) for (let x = 36; x <= 43; x++) {
+    if (map.terrainAt(x, y).walk && shape.groundName(x, y) === 'stone' && !shape.profile(x, y) && !map.hasDeck(x, y))
+      cells.push(y * map.width + x);
+  }
+  return cells;
+}
+
 export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Terrain {
   const W = map.width, H = map.height;
   const shape = terrainShape(map, edge);
@@ -272,7 +282,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     return out.multiplyScalar(n);
   };
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const rockCol = lin(ROCK), ashCol = lin(ASHLAR);
+  const raven = map.def.id === 'raven_pass';
+  const rockCol = lin(ROCK), ashCol = raven ? new THREE.Color(0xd0cec6) : lin(ASHLAR);
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
   const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
   const descent = descentRuns(map).cells;
@@ -348,7 +359,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const p0x = x + u0, p0z = y + v0, p1x = x + u1, p1z = y + v1;
         const along0 = dx ? p0z : p0x, along1 = dx ? p1z : p1x;
         b.quad(V(p0x, b0, p0z), V(p1x, b1, p1z), V(p1x, t1, p1z), V(p0x, t0, p0z),
-          [along0 * 0.5, b0 * 0.5, along1 * 0.5, b1 * 0.5, along1 * 0.5, t1 * 0.5, along0 * 0.5, t0 * 0.5],
+          [along0, b0, along1, b1, along1, t1, along0, t0].map(v => v * (raven && mason ? .25 : .5)),
           [tint(base, b0, along0), tint(base, b1, along1), tint(base, t1, along1), tint(base, t0, along0)], ci);
       }
     }
@@ -357,7 +368,9 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const gd = groundDetail(), rd = rockDetail(), ad = ashlarDetail();
   const topMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 });
   const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
-  const ashMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9, side: THREE.DoubleSide });
+  const ashMat = raven ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9 });
+  ashMat.vertexColors = true;
+  ashMat.side = THREE.DoubleSide;
   const parts = [tops, rock, ashlar];
   const geos = parts.map((p) => p.geometry());
   const cells = parts.flatMap((p) => p.cell);
@@ -370,7 +383,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.name = 'terrain-ground';
   group.add(ground);
   // Preserve the terrain for picking. The bevelled tops sit below the tactical overlays.
-  const paving = causewayCells(map, shape);
+  const paving = [...causewayCells(map, shape), ...fortPaving(map, shape)];
   const road = paving.length ? new THREE.InstancedMesh(tileGeometry(paving.length), flagstones('limestone', quality !== 'low'), paving.length) : null;
   const tones: THREE.Color[] = [];
   if (road) {
@@ -381,7 +394,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       const x = cell % W, y = Math.floor(cell / W);
       const { column, row, turn } = stoneAt(x, y);
       const verge = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) =>
-        map.inBounds(x + dx, y + dy) && map.terrainAt(x + dx, y + dy).kind === 'void' && !map.hasDeck(x + dx, y + dy));
+        map.inBounds(x + dx, y + dy) && ['void', 'wall'].includes(map.terrainAt(x + dx, y + dy).kind) && !map.hasDeck(x + dx, y + dy));
       const damp = fbm(x * .37, y * .37, 32, 113);
       const chipped = verge && damp > .62 && turn % 2 === 0;
       road.geometry.getAttribute('slab').setXY(i, chipped ? 2 : column, chipped ? 0 : 3 - row);

@@ -2,9 +2,34 @@ import { describe, expect, it } from 'vitest';
 import { GameMap, MAPS } from '@aoth/game-core';
 import { descentRuns } from './descent';
 import { bridgeTimber, onTowerRock, ropeSpan, towerBases } from './sky-tower';
-import { causewayCells, terrainShape } from './terrain';
+import { causewayCells, fortPaving, terrainShape } from './terrain';
+import { fortPart, lowerFort } from './raven-fort';
 
 describe('sky tower', () => {
+  it('paves the courtyard and raised bridge approach without covering the steps or rope deck', () => {
+    const map = new GameMap(MAPS.raven_pass!);
+    const paving = fortPaving(map, terrainShape(map));
+    for (const [x, y] of [[37, 8], [41, 20], [39, 14], [43, 14]] as const) expect(paving).toContain(y * map.width + x);
+    expect(paving).not.toContain(14 * map.width + 38);
+    expect(paving).not.toContain(14 * map.width + 44);
+    for (const i of paving) expect(map.terrainAt(i % map.width, Math.floor(i / map.width)).walk).toBe(true);
+  });
+
+  it('lowers the near curtain and keeps each round tower together during camera turns', () => {
+    const map = new GameMap(MAPS.raven_pass!);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      expect(lowerFort(fortPart(36, 10)!, sx, sz)).toBe(sx < 0);
+      expect(lowerFort(fortPart(42, 10)!, sx, sz)).toBe(sx > 0);
+      for (const cx of [37, 42]) for (const cz of [6, 23]) {
+        for (const x of [cx - 1, cx]) for (const y of [cz - 1, cz]) {
+          expect(map.terrainAt(x, y).kind).toBe('wall');
+          const part = fortPart(x, y)!;
+          expect(part).toMatchObject({ kind: 'drum', cx, cz });
+          expect(lowerFort(part, sx, sz)).toBe(cz === 23 ? sz > 0 : sz < 0);
+        }
+      }
+    }
+  });
   it('paves all three lanes from the bridge to the tower threshold and leaves the ropes clear', () => {
     const map = new GameMap(MAPS.raven_pass!);
     const paving = causewayCells(map, terrainShape(map));

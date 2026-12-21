@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { descentRuns, type DescentRun } from './descent';
-import { woodTextures } from './textures';
+import { cached, woodTextures } from './textures';
 
 /** From the tower's centre (the GLB's origin) to its door, along the gate's axis (art/scripts/raven_tower.py: the lowest ring's face). */
 const GATE = 10.2;
@@ -144,18 +144,21 @@ function dressRock(mat: THREE.MeshStandardMaterial, haze: THREE.Color, top: numb
 }
 
 /** Ashlar of the tower (art/scripts/raven_tower.py), one tile per 4 cells. */
-function ashlarMaterial(disposables: { dispose(): void }[]) {
-  const tl = new THREE.TextureLoader();
-  const tex = (f: string) => { const t = tl.load(`/assets/textures/tower/ashlar-${f}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; disposables.push(t); return t; };
+export function ashlarMaterial(disposables?: { dispose(): void }[]) {
+  const tex = (f: string) => cached(`raven-ashlar-${f}`, () => {
+    const t = new THREE.TextureLoader().load(`/assets/textures/tower/ashlar-${f}.webp`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  });
   const map = tex('color');
   map.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshStandardMaterial({ map, normalMap: tex('normal'), roughnessMap: tex('roughness'), color: 0xd8d2c8 });
-  disposables.push(mat);
+  disposables?.push(mat);
   return mat;
 }
 
 /** A box whose texture keeps its scale (a tile per 4 units) whatever its size, so blocks read the same on every piece. */
-function stoneBox(w: number, h: number, d: number) {
+export function stoneBox(w: number, h: number, d: number) {
   const g = new THREE.BoxGeometry(w, h, d), uv = g.getAttribute('uv') as THREE.BufferAttribute;
   const faces: [number, number][] = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // px nx py ny pz nz
   for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * faces[f]![0] / 4, uv.getY(i) * faces[f]![1] / 4); }
