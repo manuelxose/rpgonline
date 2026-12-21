@@ -96,17 +96,27 @@ function moduleGeometry(kind: string) {
   return geometry;
 }
 
+/** Match the wind stair and the roof to the battlements below the bridge. */
+function towerPart(map: GameMap, x: number, y: number) {
+  const horizontal = [1, -1].some(dx => map.inBounds(x + dx, y) && map.terrainAt(x + dx, y).kind === 'wall');
+  const corner = horizontal && [1, -1].some(dy => map.inBounds(x, y + dy) && map.terrainAt(x, y + dy).kind === 'wall');
+  const kind = corner ? 'pier' : (x + 3 * y) % 5 === 1 ? 'ruin' : 'wall';
+  return { kind, angle: horizontal ? Math.PI / 2 : 0, cx: x + .5, cz: y + .5 };
+}
+
 export function buildFort(map: GameMap) {
   const group = new THREE.Group(), material = ashlarMaterial();
   material.vertexColors = true;
   const batches = new Map<string, THREE.InstancedMesh>();
   const entries = new Map<number, { part: NonNullable<ReturnType<typeof fortPart>>; mesh: THREE.InstancedMesh; index: number }>();
-  for (let y = 5; y <= 23; y++) for (let x = 35; x <= 43; x++) {
+  const tower = map.def.id.startsWith('raven_tower_');
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     if (map.terrainAt(x, y).kind !== 'wall') continue;
-    const part = fortPart(x, y)!;
+    const part = tower ? towerPart(map, x, y) : fortPart(x, y);
+    if (!part) continue;
     let mesh = batches.get(part.kind);
     if (!mesh) {
-      mesh = new THREE.InstancedMesh(moduleGeometry(part.kind), material, 19 * 9);
+      mesh = new THREE.InstancedMesh(moduleGeometry(part.kind), material, tower ? map.width * map.height : 19 * 9);
       mesh.name = 'fort-' + part.kind;
       mesh.count = 0;
       mesh.castShadow = mesh.receiveShadow = true;

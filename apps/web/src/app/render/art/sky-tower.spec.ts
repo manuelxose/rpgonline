@@ -6,6 +6,25 @@ import { causewayCells, fortPaving, terrainShape } from './terrain';
 import { fortPart, lowerFort } from './raven-fort';
 
 describe('sky tower', () => {
+  it.each(['raven_tower_1', 'raven_tower_2'])('keeps the whole party on one rising stair inside %s', id => {
+    const map = new GameMap(MAPS[id]!);
+    const { runs, cells } = descentRuns(map);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ up: true, edge: false, width: 3, length: 2 });
+    expect(cells.size).toBe(6);
+    const shape = terrainShape(map);
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+      if (map.char(x, y) === 's') expect(shape.profile(x, y), [x, y].join(',')).toBeTruthy();
+    }
+  });
+  it('climbs the three exposed flights before entering the upper stair', () => {
+    const map = new GameMap(MAPS.raven_tower_2!);
+    const shape = terrainShape(map);
+    for (const [x, y, dy] of [[1, 11, -1], [1, 7, -1], [16, 5, 1]] as const) {
+      expect(shape.profile(x, y)).toMatchObject({ dx: 0, dy });
+      expect(map.terrainAt(x === 1 ? 0 : 17, y).kind).toBe('void');
+    }
+  });
   it('paves the courtyard and raised bridge approach without covering the steps or rope deck', () => {
     const map = new GameMap(MAPS.raven_pass!);
     const paving = fortPaving(map, terrainShape(map));

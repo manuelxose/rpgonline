@@ -162,7 +162,7 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   const map = getMap(s.mapId);
   const m = map.def.mission;
-  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil && !m?.roots && !m?.descent) return null;
+  if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil && !m?.roots && !m?.descent && !m?.ascent) return null;
   const hid = hero.id;
   const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit') : [];
@@ -318,10 +318,11 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     }
     if (s.flags['laid'] || keeper) return null;
   }
-  if (m?.summit || m?.roots) {
+  const ascending = m.ascent && s.objective.id === map.def.objectives.at(-1)!.id;
+  if (m.summit || m.roots || ascending) {
     // climb while the way is clear; with a monster alongside, fight it first
     if (m.roots ? hero.x > bridgeEnd(map) : map.isExit(hero.x, hero.y)) return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
-    const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1);
+    const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= (ascending ? 2 : 1));
     if (close) return null;
     // on the one-cell bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
     const hunting = enemies(s).some((e) => !e.dead && e.awake && unitDef(e).movement > 0 && e.defId !== m.roots?.grower);
@@ -330,9 +331,6 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     const top = cells.find((c) => map.isExit(c.x, c.y) && (c.cost <= hero.move || hero.ap >= 1));
     return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));
   }
-  // up a tower: with the way up open, the party fights what is close and otherwise makes for the stair (MissionDef.ascent)
-  if (map.def.mission?.ascent && s.objective.id === map.def.objectives.at(-1)!.id && !enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 2))
-    return map.isExit(hero.x, hero.y) ? { type: 'endActivation', heroId: hid } : along(exitPath(hero));
   const flow = map.def.mission?.flow;
   if (flow) {
     // the hero nearest an open floodgate goes to shut it; the rest make for the exit

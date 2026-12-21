@@ -175,7 +175,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   const outflow = plateau ? buildOutflowFalls(map, waterEnds(map, src).flows) : null;
   if (outflow) { group.add(outflow.group); disposables.push(outflow); }
 
-  if (plateau) {
+  if (plateau && !map.def.id.startsWith('raven_tower_')) {
     const island = buildIsland(map, shape, env, quality, renderer);
     group.add(island.group);
     disposables.push(island);

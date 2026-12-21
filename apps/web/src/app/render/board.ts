@@ -494,7 +494,7 @@ export class BoardRenderer {
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
     this.terrain = buildTerrain(this.map, this.opts.quality, env.backdrop ? -5 : undefined);
-    if (this.map.def.id === 'raven_pass') {
+    if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id)) {
       this.fort = buildFort(this.map);
       this.scene.add(this.fort.group);
     }
@@ -1624,13 +1624,15 @@ export class BoardRenderer {
       if (this.opts.cutaway) {
         for (const [dx, dy] of [[-sx, 0], [0, -sz], [-sx, -sz]]) {
           const nx = x + dx!, ny = y + dy!;
-          if (m.inBounds(nx, ny) && m.terrainAt(nx, ny).kind !== 'wall' && this.fog[ny * m.width + nx]! > 0) lower = true;
+          if (!m.inBounds(nx, ny) || !this.fog[ny * m.width + nx]) continue;
+          const kind = m.terrainAt(nx, ny).kind;
+          if (kind !== 'wall' && !(kind === 'void' && m.def.id.startsWith('raven_tower_'))) lower = true;
         }
         // outer rim walls facing the camera are always low
         if ((sz > 0 && y === m.height - 1) || (sz < 0 && y === 0) || (sx > 0 && x === m.width - 1) || (sx < 0 && x === 0)) lower = true;
       }
       const fort = this.fort?.entries.get(i);
-      if (fort && this.opts.cutaway) lower = lowerFort(fort.part, sx, sz);
+      if (fort && this.opts.cutaway && m.def.id === 'raven_pass') lower = lowerFort(fort.part, sx, sz);
       this.wallTarget[i] = lower ? CUT_H / WALL_H : 1;
       if (instant) this.wallScale[i] = this.wallTarget[i]!;
     }

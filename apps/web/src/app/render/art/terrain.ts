@@ -16,7 +16,7 @@ import { buildWaterfalls, fallPaths, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { buildBridges } from './bridges';
-import { ashlarMaterial, onTowerRock, PLANK_WIDTH, ropeSpan } from './sky-tower';
+import { ashlarMaterial, onTowerRock, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
 import { flagstones, stoneAt, tileGeometry } from './stone';
 import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
 
@@ -219,6 +219,43 @@ class Builder {
   }
 }
 
+/** Each exposed face follows the actual height of its landing, including the three flights on the west and east walls. */
+function towerRim(map: GameMap, shape: TerrainShape, masonry: Builder) {
+  const block = (x: number, y: number, z: number, w: number, h: number, d: number, cell: number, tint: number) => {
+    const g = stoneBox(w, h, d).translate(x, y, z);
+    const p = g.getAttribute('position'), uv = g.getAttribute('uv'), n = g.getAttribute('normal');
+    const c = new THREE.Color(tint);
+    for (const i of g.index!.array) {
+      masonry.pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      masonry.nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      masonry.uv.push(uv.getX(i) + (cell % 4) / 4, uv.getY(i) + .25);
+      masonry.col.push(c.r, c.g, c.b);
+      masonry.cell.push(cell);
+    }
+    g.dispose();
+  };
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    const kind = map.terrainAt(x, y).kind;
+    if (kind === 'void') continue;
+    const cell = y * map.width + x, level = shape.heightAt(x, y);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      if (map.inBounds(x + dx, y + dy) && map.terrainAt(x + dx, y + dy).kind !== 'void') continue;
+      const stone = (offset: number, rise: number, span: number, h: number, depth: number, color: number) =>
+        block(x + .5 + dx * offset, level + rise, y + .5 + dy * offset, dx ? depth : span, h, dx ? span : depth, cell, color);
+      // A projecting cornice, stepped corbels and buttresses descending into the mist.
+      stone(.53, -.23, 1, .32, .33, 0xd4cbb2);
+      stone(.53, -.55, .52, .35, .24, 0xaaa18b);
+      if ((x + y) % 3 === 0) {
+        stone(.53, -3.64, .48, 5.84, .19, 0xbeb9a3);
+        stone(.56, -.88, .66, .32, .28, 0xe7dabe);
+      }
+      if (kind === 'wall' || kind === 'stairs') continue;
+      stone(.48, .11, .99, .28, .22, 0xd6cfb2);
+      stone(.48, .34, .58, cell % 5 === 0 ? .19 : .47, .26, 0xc3caab);
+    }
+  }
+}
+
 export interface Terrain {
   group: THREE.Group;
   shape: TerrainShape;
@@ -283,7 +320,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     return out.multiplyScalar(n);
   };
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const raven = map.def.id === 'raven_pass';
+  const tower = map.def.id.startsWith('raven_tower_');
+  const raven = tower || map.def.id === 'raven_pass';
   const rockCol = lin(ROCK), ashCol = raven ? new THREE.Color(0xd0cec6) : lin(ASHLAR);
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
   const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
@@ -311,7 +349,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       }
     } else if (p && !roofed && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
-      const st = lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
+      const st = tower ? ashCol : lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
       for (let k = 0; k < 4; k++) {
         const t0 = k / 4, t1 = (k + 1) / 4;
         const yTop = (p.lo + (p.hi - p.lo) * (k + 1) / 4) * LEVEL_HEIGHT, yLow = (p.lo + (p.hi - p.lo) * k / 4) * LEVEL_HEIGHT;
@@ -366,6 +404,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     }
   }
   // walls are double-sided: their winding depends on which side of the edge is higher
+  if (tower) towerRim(map, shape, ashlar);
   const gd = groundDetail(), rd = rockDetail(), ad = ashlarDetail();
   const topMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 });
   const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
@@ -385,6 +424,12 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   group.add(ground);
   // Preserve the terrain for picking. The bevelled tops sit below the tactical overlays.
   const paving = [...causewayCells(map, shape), ...fortPaving(map, shape)];
+  if (tower) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!descent.has(y * W + x) && !profile(x, y) && !['wall', 'void'].includes(map.terrainAt(x, y).kind))
+        paving.push(y * W + x);
+    }
+  }
   const road = paving.length ? new THREE.InstancedMesh(tileGeometry(paving.length), flagstones('limestone', quality !== 'low'), paving.length) : null;
   const tones: THREE.Color[] = [];
   if (road) {
