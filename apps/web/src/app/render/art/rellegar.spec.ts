@@ -1,10 +1,18 @@
 import { expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { getMap } from '@aoth/game-core';
-import { hasIsletProp } from './islet-props';
+import { hasIsletProp, ruinOccluder } from './islet-props';
 import { findOutflows } from './outflows';
 import { paintedPaving, terrainShape } from './terrain';
 import { spligFigure } from './splig';
+
+it('cuts away only walls between the camera and the fight in Rellegar', () => {
+  const blocks = ruinOccluder(14, .5, 2);
+  const boss = new THREE.Vector3(13.5, 1.1, 4.5);
+  expect(blocks(new THREE.Vector3(19, 5, .5), boss)).toBe(true);
+  expect(blocks(new THREE.Vector3(13.5, 6, 10), boss)).toBe(false);
+  expect(blocks(new THREE.Vector3(15, 2, 4.5), boss)).toBe(false);
+});
 
 it('keeps Splig facing the camera through combat turns and removes the counter on defeat', () => {
   const camera = new THREE.PerspectiveCamera();

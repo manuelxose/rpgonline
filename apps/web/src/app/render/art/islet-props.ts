@@ -48,6 +48,20 @@ export function hasIsletProp(map: GameMap, x: number, y: number) {
     n && x >= u && x < u + n && y >= v && y < v + n) ?? false;
 }
 
+/** The ruin is one decorative mesh around two ordinary walls. Leave the game's cutaway
+ * walls visible when the north curtain, corner tower or east curtain crosses the sightline. */
+export function ruinOccluder(x: number, y: number, z: number) {
+  const box = (dx: number, dz: number, width: number, height: number, depth: number) =>
+    new THREE.Box3(new THREE.Vector3(x + dx, y, z + dz), new THREE.Vector3(x + dx + width, y + height, z + dz + depth));
+  const walls = [box(0, 0, 2, 3, 1), box(2, 0, 1, 5, 1), box(2, 1, 1, 3.4, 6)];
+  const ray = new THREE.Ray(), hit = new THREE.Vector3();
+  return (eye: THREE.Vector3, target: THREE.Vector3) => {
+    ray.origin.copy(eye);
+    ray.direction.subVectors(target, eye).normalize();
+    return walls.some(w => ray.intersectBox(w, hit) && eye.distanceToSquared(hit) < eye.distanceToSquared(target));
+  };
+}
+
 export function buildIsletProps(map: GameMap, shape: TerrainShape, env: EnvironmentDef) {
   const group = new THREE.Group();
   group.name = 'islet-props';
@@ -56,6 +70,7 @@ export function buildIsletProps(map: GameMap, shape: TerrainShape, env: Environm
   let disposed = false;
   const haze = new THREE.Color(env.fog.color).lerp(new THREE.Color(0x2c3527), 0.6);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  let ruin: { mesh: THREE.Group; blocks: ReturnType<typeof ruinOccluder> } | undefined;
   for (const p of PROPS[map.def.id] ?? []) {
     const y = shape.heightAt(p.ground[0], p.ground[1]);
     loader.loadAsync(`/assets/models/environment/${p.model}.glb`).then((gltf) => {
@@ -74,6 +89,8 @@ export function buildIsletProps(map: GameMap, shape: TerrainShape, env: Environm
       if (disposed) { disposables.forEach((d) => d.dispose()); return; }
       gltf.scene.position.set(p.at[0], y, p.at[1]);
       gltf.scene.rotation.y = p.yaw ?? 0;
+      if (map.def.id === 'rellegar_rest' && p.model === 'islet_ruin')
+        ruin = { mesh: gltf.scene, blocks: ruinOccluder(p.at[0], y, p.at[1]) };
       group.add(gltf.scene);
     }).catch((e) => console.error('[islet-props]', p.model, e));
     if (p.fire) {
@@ -91,7 +108,8 @@ export function buildIsletProps(map: GameMap, shape: TerrainShape, env: Environm
   }
   return {
     group,
-    update(t: number) {
+    update(t: number, eye: THREE.Vector3, watch?: THREE.Vector3[]) {
+      if (ruin) ruin.mesh.visible = !watch?.some(target => ruin!.blocks(eye, target));
       for (const [i, f] of fires.entries()) {
         const k = 0.8 + Math.sin(t * 9.1 + i) * 0.1 + Math.sin(t * 23.7 + i * 2) * 0.07 + Math.sin(t * 3.3) * 0.05;
         f.light.intensity = 6 * k;
