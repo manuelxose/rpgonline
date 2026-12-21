@@ -3,6 +3,7 @@ import { applyCommand, createGame } from './engine';
 import { getMap } from './map';
 import { movementOf } from './stats';
 import { missionReport } from './campaign-book';
+import { redactState } from './redact';
 import { validateMapDef } from './validate-map';
 import { RELLEGAR } from './content/saradyn';
 import type { GameCommand, GameState } from './types';
@@ -16,6 +17,8 @@ describe('escort and rescue (MissionDef.relief)', () => {
   it('sets the board: wounded per hero, tougher hounds, everyone awake, the token on the first hero', () => {
     const s = createGame({ seed: 3, owners: { kael: 'p', sylra: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra'] });
     expect(Object.values(s.objects).filter((o) => o.kind === 'wounded')).toHaveLength(2);
+    expect(Object.values(s.objects).filter((o) => o.kind === 'chest')).toHaveLength(2);
+    expect(Object.values(redactState(s).units).filter((u) => u.side === 'enemy').length).toBeGreaterThan(0); // seen from the start
     const all = Object.values(s.units).filter((u) => u.side === 'enemy');
     expect(all.every((u) => u.awake)).toBe(true);
     expect(all.filter((u) => u.defId === 'barghest' && !u.captain).every((u) => u.bonusHp === 2)).toBe(true);

@@ -1,6 +1,6 @@
 import { createGame } from './engine';
 import { validateEnvironment } from './environment';
-import { AUTO_GROUND, ELEVATION_RULES, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, levelGap, registerMap, unregisterMap, type MapDef } from './map';
+import { AUTO_GROUND, ELEVATION_RULES, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, isWalkable, levelGap, registerMap, unregisterMap, type MapDef } from './map';
 import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { ITEMS } from './content/items';
@@ -126,7 +126,7 @@ export function validateMapDef(def: MapDef): string[] {
       // (islets floating beyond the void, raven-islets.ts) is not meant to be reached
       const lost: string[] = [];
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const z of m.surfaces(x, y)) {
-        if (!walk({ x, y, z }) || reach.has((z * h + y) * w + x) || !m.areaAt(x, y)) continue;
+        if (!walk({ x, y, z }) || reach.has((z * h + y) * w + x) || !m.areaAt(x, y) || (!z && !isWalkable(s, m, x, y))) continue; // a chest stands on its cell
         lost.push(z ? `${x},${y} (tablero)` : `${x},${y}`);
       }
       if (lost.length) out.push(`${lost.length} casillas transitables quedan aisladas, sin escalera ni rampa (por ejemplo ${lost.slice(0, 3).join('; ')}).`);

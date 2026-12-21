@@ -173,6 +173,7 @@ function populate(s: GameState, map: GameMap): void {
   if (relief) {
     s.objective.total = enemies(s).filter((u) => u.defId === relief.tough).length;
     relief.wounded.slice(0, party).forEach((c, i) => (s.objects[`wounded_${i}`] = { id: `wounded_${i}`, kind: 'wounded', x: c.x, y: c.y, state: 'waiting' }));
+    relief.search.slice(0, party).forEach((c, i) => (s.objects[`search_${i}`] = { id: `search_${i}`, kind: 'chest', x: c.x, y: c.y, state: 'closed', loot: [...c.loot] }));
     const lead = heroes(s)[0];
     if (lead && !heroes(s).some((h) => h.inventory.includes('ward_token'))) lead.inventory.push('ward_token');
     s.revealedAreas = map.def.areas.map((a) => a.id); // an ambush in the open: nothing is hidden and everyone acts
@@ -1177,7 +1178,7 @@ function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.ma
 // ====================================================================== targeting (shared with UI previews)
 
 export function isUnitVisible(s: GameState, map: GameMap, u: Unit): boolean {
-  if (u.side === 'hero') return true;
+  if (u.side === 'hero' || map.def.mission?.relief) return true; // an ambush in the open hides no one
   const area = map.areaAt(u.x, u.y);
   if (area && !s.revealedAreas.includes(area)) return false;
   if (u.dead) return true;

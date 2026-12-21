@@ -205,7 +205,7 @@ export interface MissionDef {
    *  health, the whole board starts revealed, and at the end of each Hollow turn up to `reinforce[1]` of `reinforce[0]`
    *  come in. With the clock rule 'raid', a `raider` standing in the `raid` area ticks it at the start and again at the
    *  end of the Hollow's turn. */
-  relief?: { wounded: { x: number; y: number }[]; tough: string; reinforce: [string, number]; raider: string; raid: string };
+  relief?: { wounded: { x: number; y: number }[]; /** Chests to search, one per hero, in this order. */ search: { x: number; y: number; loot: string[] }[]; tough: string; reinforce: [string, number]; raider: string; raid: string };
   /** The mission clock counts down to dawn: running it out wins for the heroes instead of the Hollow. */
   survive?: boolean;
   /** Skins of lamp oil lying at these cells (MISIONES II-3a); taking one is an action, and pouring it into the lantern at
