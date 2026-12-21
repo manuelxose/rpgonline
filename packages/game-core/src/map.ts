@@ -406,10 +406,10 @@ export class GameMap {
       if (!this.inBounds(x + dx, y + dy)) continue;
       const k = this.terrainAt(x + dx, y + dy).kind, d = Math.max(Math.abs(dx), Math.abs(dy));
       if (k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone') water = Math.min(water, d);
-      else if (d <= 1 && (k === 'tree' || k === 'thicket')) trees += d ? 1 : 2; // a lone tree in a meadow keeps its grass
+      else if (d <= 1 && (k === 'tree' || k === 'thicket')) trees += d ? 1 : 2; // a lone tree, or the edge of a thicket, keeps its grass
       else if (d <= 1 && (k === 'boulder' || k === 'rubble' || k === 'wall')) stone++;
     }
-    return water <= 1 ? 'wet' : water === 2 ? 'mud' : trees >= 2 ? 'forest_floor' : stone ? 'gravel' : 'grass';
+    return water <= 1 ? 'wet' : water === 2 ? 'mud' : trees >= 3 ? 'forest_floor' : stone ? 'gravel' : 'grass';
   }
   /** Can a walking figure step between two neighbouring cells? A step climbs one level, stairs and ramps two; anything steeper is a cliff. */
   canClimb(x: number, y: number, nx: number, ny: number, z = 0, nz = 0): boolean {

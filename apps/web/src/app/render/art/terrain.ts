@@ -104,6 +104,8 @@ export function caveCeiling(map: GameMap, x: number, y: number) {
 /** Top of a stepping stone above its river's surface: where a figure stands on it. */
 const STONE_TOP = 0.06;
 const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
+/** Rubble lying on natural ground is a heap of mossy stones among the plants (vegetation), not the dungeon's masonry prop. */
+export const wildRubble = (map: GameMap, x: number, y: number) => map.terrainAt(x, y).kind === 'rubble' && NATURAL.has(map.groundAt(x, y) ?? '');
 
 /** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
 export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string; banked(x: number, y: number): boolean } {
@@ -936,6 +938,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
     else if (k === 'obstacle') put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
+    else if (wildRubble(map, x, y)) { put('rubble_pile', 1.7 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('rock_slab', 0.7, 1, 0.5); }
     // the forest's litter: old wood and ferns where it is thick, a little of it on the open ground, by what that ground is
     const pick = (list: string[], n: number) => list[Math.floor(hash(x, y, n) * list.length)]!, g = map.groundAt(x, y), l = hash(x, y, 40);
     if (k === 'thicket' && l < 0.45) put(pick(['stump', 'log', 'roots', 'fern', 'fern'], 41), 0.9 + hash(x, y, 42) * 0.3, 5, 0.5);
