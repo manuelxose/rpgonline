@@ -50,6 +50,8 @@ export const CONTENT_EN: {
         defeated: 'The voice fades. For the first time in centuries, the sanctum is at peace.',
       },
     },
+    goblin_archer: { name: 'Goblin Archer', title: 'Forest raider', role: 'Ranged, loots', lore: 'Shoots from the thicket and runs for whatever it can carry off.' },
+    barghest: { name: 'Barghest', title: 'Beast of the lair', role: 'Strong, leads the raid', lore: 'The goblins follow it while it lives. Without it, they flee.' },
     ash_hound: { name: 'Ash Hound', title: 'Pack beast', role: 'Fast, hunts in packs', lore: 'Hunting dogs of Brasal the ash would not let die. They still smell their masters.' },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
@@ -215,7 +217,7 @@ export const CONTENT_EN: {
     rellegar_rest: {
       name: 'Rellegar’s Rest', intro: 'Mechanics test: escort and rescue.',
       areas: { caravan: 'The Caravan', camp: 'The Camp', bank: 'The Battlefield', pools: 'The Pools', lair: 'The Lair' },
-      objectives: { hounds: 'Finish off the hounds' },
+      objectives: { beasts: 'Finish off the barghests' },
     },
     saradyn_isle: {
       name: 'The Acolyte of Saradyn', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',

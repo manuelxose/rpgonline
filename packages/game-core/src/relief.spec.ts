@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyCommand, createGame } from './engine';
 import { getMap } from './map';
 import { movementOf } from './stats';
+import { missionReport } from './campaign-book';
 import { validateMapDef } from './validate-map';
 import { RELLEGAR } from './content/saradyn';
 import type { GameCommand, GameState } from './types';
@@ -17,7 +18,7 @@ describe('escort and rescue (MissionDef.relief)', () => {
     expect(Object.values(s.objects).filter((o) => o.kind === 'wounded')).toHaveLength(2);
     const all = Object.values(s.units).filter((u) => u.side === 'enemy');
     expect(all.every((u) => u.awake)).toBe(true);
-    expect(all.filter((u) => u.defId === 'ash_hound' && !u.captain).every((u) => u.bonusHp === 2)).toBe(true);
+    expect(all.filter((u) => u.defId === 'barghest' && !u.captain).every((u) => u.bonusHp === 2)).toBe(true);
     const free = createGame({ seed: 3, owners: {}, mapId: 'crypt_of_ashes', heroes: ['kael', 'sylra'] });
     expect(s.units['kael']!.inventory).toContain('ward_token');
     expect(movementOf(s.units['kael']!, s)).toBe(movementOf(free.units['kael']!, free) - 1);
@@ -40,7 +41,7 @@ describe('escort and rescue (MissionDef.relief)', () => {
 
   it('ticks the clock twice a Hollow turn while an archer holds the caravan, and brings in archers at its end', () => {
     let s = createGame({ seed: 3, owners: { kael: 'p', sylra: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra'] });
-    const archers = () => Object.values(s.units).filter((u) => u.defId === 'grave_archer' && !u.dead);
+    const archers = () => Object.values(s.units).filter((u) => u.defId === 'goblin_archer' && !u.dead);
     for (const u of archers().slice(1)) u.dead = true;
     for (const u of Object.values(s.units)) if (u.side === 'hero') Object.assign(u, { x: 14, y: 12 }); // far away, in the clearing
     Object.assign(s.units['sylra']!, { x: 13, y: 12 });
@@ -51,9 +52,26 @@ describe('escort and rescue (MissionDef.relief)', () => {
     expect(archers().length).toBe(2); // one came in: the group of two heroes holds two
   });
 
+  it('lets the first hero choose who escorts for free in round 1, and sends idle archers to the caravan', () => {
+    let s = createGame({ seed: 3, owners: { kael: 'p', sylra: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra'] });
+    const ap = s.units['kael']!.ap;
+    s = play(s, { type: 'useItem', heroId: 'kael', itemId: 'ward_token', targetId: 'sylra' });
+    expect(s.units['kael']!.ap).toBe(ap);
+    for (const u of Object.values(s.units)) if (u.side === 'hero') Object.assign(u, { x: 14, y: 12 });
+    Object.assign(s.units['sylra']!, { x: 13, y: 12 });
+    const far = (st: GameState) => Math.min(...Object.values(st.units).filter((u) => u.defId === 'goblin_archer' && !u.dead).map((u) => 21 - u.y));
+    const before = far(s);
+    s = pass(s);
+    expect(far(s)).toBeLessThan(before);
+  });
+
   it('is won when no hound is left', () => {
     let s = createGame({ seed: 3, owners: { kael: 'p', sylra: 'p' }, mapId: 'rellegar_rest', heroes: ['kael', 'sylra'] });
     s = play(s, { type: 'debug', op: 'killEnemies' });
     expect(s.phase).toBe('victory');
+    s.flags['rescued'] = 2;
+    const r = missionReport(s)!;
+    expect(r.rescued).toBe(2);
+    expect(r.party['kael']!.inventory).not.toContain('ward_token');
   });
 });

@@ -171,6 +171,7 @@ function populate(s: GameState, map: GameMap): void {
   });
   const relief = map.def.mission?.relief;
   if (relief) {
+    s.objective.total = enemies(s).filter((u) => u.defId === relief.tough).length;
     relief.wounded.slice(0, party).forEach((c, i) => (s.objects[`wounded_${i}`] = { id: `wounded_${i}`, kind: 'wounded', x: c.x, y: c.y, state: 'waiting' }));
     const lead = heroes(s)[0];
     if (lead && !heroes(s).some((h) => h.inventory.includes('ward_token'))) lead.inventory.push('ward_token');
@@ -766,7 +767,9 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
     const kind = ctx.map.def.mission?.destroy;
     if (kind === u.defId) {
       const left = enemies(ctx.s).filter((e) => !e.dead && e.defId === kind).length;
-      setObjective(ctx, ctx.s.objective.id, ctx.s.objective.total - left);
+      const total = ctx.s.objective.total;
+      setObjective(ctx, ctx.s.objective.id, total - left);
+      ctx.s.objective.total = total; // a group sized by the party (MissionDef.relief) keeps its own count
       if (!left) heroesWin(ctx);
     }
   }
@@ -1900,7 +1903,8 @@ function doUseItem(ctx: Ctx, hero: Unit, itemId: string, targetId?: string): voi
   if (!target || target.side !== 'hero' || target.dead) fail('invalidTarget');
   if (chebyshev(hero, target!) > 1) fail('allyMustBeAdjacent');
   if (!canApplyItem(hero,itemId,target!)) fail('invalidTarget');
-  spendAp(hero);
+  // choosing who escorts: in round 1, handing the token over before doing anything else is free
+  if (!(item.use?.pass && ctx.s.round === 1 && hero.ap === HEROES[hero.defId].ap && !hero.move)) spendAp(hero);
   hero.inventory.splice(idx, 1);
   ctx.events.push({ type: 'itemUsed', heroId: hero.id, itemId, targetId: target!.id });
   if (item.use?.pass) { target!.inventory.push(itemId); pushLog(ctx, 'tokenPassed', { hero: U(hero), target: U(target!) }, 'info'); return; }

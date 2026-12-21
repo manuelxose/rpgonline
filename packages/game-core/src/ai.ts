@@ -161,6 +161,18 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     // shortcut: one move a turn toward the gate (not two) keeps the breakout at the sheet's pace; tune with playtests
     if (path) { trace(ctx, `${name(e)} avanza hacia la puerta de la ciudad.`); walkBudget(ctx, e, path, budget); return; }
   }
+  // the raid (MissionDef.relief): with no one to shoot, a raider makes for the raided area and holds it
+  const relief = map.def.mission?.relief;
+  if (relief?.raider === e.defId) {
+    if (map.areaAt(e.x, e.y) === relief.raid) { trace(ctx, `${name(e)} saquea la caravana.`); return; }
+    const r = map.def.areas.find((a) => a.id === relief.raid)!.rect;
+    let goal: Cell | undefined;
+    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
+      if (isWalkable(s, map, x, y) && !unitAt(s, x, y) && (!goal || chebyshev(e, { x, y }) < chebyshev(e, goal))) goal = { x, y };
+    }
+    const path = goal && findPathAStar(s, map, e, goal);
+    if (path) { trace(ctx, `${name(e)} avanza hacia la caravana.`); walkBudget(ctx, e, path, budget * 2); return; }
+  }
   approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * 2);
 }
 

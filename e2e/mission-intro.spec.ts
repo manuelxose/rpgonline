@@ -14,7 +14,7 @@ test('la cinemática de Rellegar cubre la carga del tablero y se puede saltar', 
   await expect(intro).toBeVisible();
   await expect(intro).toContainText('El reposo de Rellegar');
   await expect(intro).toContainText('Misión');
-  await expect(intro).toContainText('Acaba con los sabuesos');
+  await expect(intro).toContainText('Acaba con los barghests');
   await expect.poll(() => page.locator('[data-testid="mission-intro"] video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.5);
   await page.getByTestId('mission-intro-skip').click();
   await expect(intro).toHaveCount(0);

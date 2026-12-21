@@ -15,20 +15,20 @@ export const RELLEGAR: MapDef = {
     { id: 'bank', name: 'El campo de batalla', rect: { x0: 1, y0: 1, x1: 8, y1: 9 } },
     { id: 'lair', name: 'La guarida', rect: { x0: 9, y0: 1, x1: 16, y1: 9 } },
   ],
-  heroSpawns: [{ x: 1, y: 24 }, { x: 2, y: 24 }, { x: 2, y: 23 }, { x: 3, y: 24 }],
+  heroSpawns: [{ x: 2, y: 24 }, { x: 1, y: 24 }, { x: 2, y: 23 }, { x: 3, y: 24 }],
   // more than any party needs: the groups keep what their size allows (§15)
   enemies: [
-    { defId: 'grave_archer', x: 3, y: 3 }, { defId: 'grave_archer', x: 6, y: 3 }, { defId: 'grave_archer', x: 4, y: 4 }, { defId: 'grave_archer', x: 5, y: 6 },
-    { defId: 'ash_hound', x: 12, y: 3 }, { defId: 'ash_hound', x: 11, y: 4 }, { defId: 'ash_hound', x: 13, y: 7 }, { defId: 'ash_hound', x: 14, y: 8 }, { defId: 'ash_hound', x: 10, y: 7 },
+    { defId: 'goblin_archer', x: 3, y: 3 }, { defId: 'goblin_archer', x: 6, y: 3 }, { defId: 'goblin_archer', x: 4, y: 4 }, { defId: 'goblin_archer', x: 5, y: 6 },
+    { defId: 'barghest', x: 12, y: 3 }, { defId: 'barghest', x: 13, y: 7 }, { defId: 'barghest', x: 11, y: 4 },
   ],
   reinforcementSpawns: [{ x: 11, y: 2 }, { x: 13, y: 2 }],
   loot: {}, decor: [], clock: { rule: 'raid', limit: 7 },
-  objectives: [{ id: 'hounds', text: 'Acaba con los sabuesos', total: 5 }],
+  objectives: [{ id: 'beasts', text: 'Acaba con los barghests', total: 3 }],
   mission: {
-    destroy: 'ash_hound',
+    destroy: 'barghest',
     relief: {
       wounded: [{ x: 13, y: 22 }, { x: 15, y: 22 }, { x: 13, y: 24 }, { x: 15, y: 24 }],
-      tough: 'ash_hound', reinforce: ['grave_archer', 2], raider: 'grave_archer', raid: 'caravan',
+      tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
     },
   },
 };
