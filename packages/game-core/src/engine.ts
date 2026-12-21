@@ -115,6 +115,7 @@ function populate(s: GameState, map: GameMap): void {
       if (k >= take.length - lead) u.captain = true;
       const d = UNIT_DEFS[e.defId]!;
       if (d.hpPerHero) u.bonusHp = d.hpPerHero * party;
+      if (e.defId === map.def.mission?.relief?.tough) u.bonusHp = 2;
       if (d.boss && s.relics?.length) u.relic = s.relics.shift();
       if (s.act === 2 && d.side === 'enemy') u.act = 2;
       u.maxHp = u.hp = maxHpOf(u);
@@ -168,6 +169,14 @@ function populate(s: GameState, map: GameMap): void {
     s.units[`npc_${prisoners.defId}_${i}`] = makeUnit(`npc_${prisoners.defId}_${i}`, prisoners.defId, c.x, c.y);
     s.objects[`shackle_${i}`] = { id: `shackle_${i}`, kind: 'shackle', x: c.x, y: c.y, state: 'locked' };
   });
+  const relief = map.def.mission?.relief;
+  if (relief) {
+    relief.wounded.slice(0, party).forEach((c, i) => (s.objects[`wounded_${i}`] = { id: `wounded_${i}`, kind: 'wounded', x: c.x, y: c.y, state: 'waiting' }));
+    const lead = heroes(s)[0];
+    if (lead && !heroes(s).some((h) => h.inventory.includes('ward_token'))) lead.inventory.push('ward_token');
+    s.revealedAreas = map.def.areas.map((a) => a.id); // an ambush in the open: nothing is hidden and everyone acts
+    for (const u of enemies(s)) u.awake = true;
+  }
   const ward = map.def.mission?.ward;
   if (ward) s.units[`npc_${ward.defId}`] = makeUnit(`npc_${ward.defId}`, ward.defId, ward.x, ward.y);
   const oil = map.def.mission?.oil;
@@ -608,6 +617,19 @@ function startTurn(ctx: Ctx, hero: Unit, hexes = true): void {
   if (hexes) omenAtHeroTurn(ctx, hero);
 }
 
+/** The hero carrying the ward token, ending a turn next to the wounded, lifts one of them (MissionDef.relief). */
+function liftWounded(ctx: Ctx, hero: Unit): void {
+  const { s } = ctx;
+  if (!hero.inventory.includes('ward_token')) return;
+  const o = Object.values(s.objects).find((x) => x.kind === 'wounded' && chebyshev(x, hero) <= 1);
+  if (!o) return;
+  delete s.objects[o.id];
+  const n = (Number(s.flags['rescued']) || 0) + 1;
+  s.flags['rescued'] = n;
+  ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
+  pushLog(ctx, 'woundedLifted', { hero: U(hero), n, total: n + Object.values(s.objects).filter((x) => x.kind === 'wounded').length }, 'loot');
+}
+
 /** Turn end (§4, §8): Descansar clears fatigue, tests end Burning, Immobilized and Weakened, Stunned wears off, lava kills. */
 function finishActivation(ctx: Ctx, hero: Unit): void {
   if (!hero.usedThisActivation.includes(TURN)) startTurn(ctx, hero, false); // a skipped turn draws no hexes
@@ -615,6 +637,7 @@ function finishActivation(ctx: Ctx, hero: Unit): void {
   hero.ap = 0;
   hero.move = 0;
   if (hero.downed) return;
+  liftWounded(ctx, hero);
   if (hero.usedThisActivation.includes('rest')) hero.fatigue = 0;
   const tests: [StatusId, Attribute][] = [['burning', 'instinct'], ['immobilized', 'strength'], ['weakened', 'will']];
   for (const [st, attr] of tests) if (hasStatus(hero, st) && attributeTest(ctx, hero, attr)) removeStatus(ctx, hero, st);
@@ -1863,6 +1886,7 @@ function doSearch(ctx: Ctx, hero: Unit): void {
 export function canApplyItem(hero: Unit, itemId: string, target: Unit): boolean {
   const use = ITEMS[itemId]?.use;
   if (!use || !hero.inventory.includes(itemId) || target.side !== 'hero' || target.dead || chebyshev(hero,target) > 1) return false;
+  if (use.pass) return target !== hero && !target.downed;
   return !!((use.heal && (target.downed || target.hp < maxHpOf(target))) ||
     (use.cleanse && target.statuses.some(st => ['burning','weakened','poisoned'].includes(st.id))));
 }
@@ -1879,6 +1903,7 @@ function doUseItem(ctx: Ctx, hero: Unit, itemId: string, targetId?: string): voi
   spendAp(hero);
   hero.inventory.splice(idx, 1);
   ctx.events.push({ type: 'itemUsed', heroId: hero.id, itemId, targetId: target!.id });
+  if (item.use?.pass) { target!.inventory.push(itemId); pushLog(ctx, 'tokenPassed', { hero: U(hero), target: U(target!) }, 'info'); return; }
   if (item.use?.cleanse) for (const st of ['poisoned', 'burning', 'weakened'] as StatusId[]) removeStatus(ctx, target!, st);
   if (target!.downed && item.use?.heal) {
     target!.downed = false;
@@ -2019,6 +2044,10 @@ function tickClock(ctx: Ctx, when: 'start' | 'end'): void {
     const boss = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
     if (boss && !heroes(s).some((h) => !h.downed && chebyshev(h, boss) <= 1)) advanceClock(ctx);
   } else if (rule === 'round' && when === 'end') advanceClock(ctx);
+  else if (rule === 'raid') {
+    const r = map.def.mission?.relief;
+    if (r && enemies(s).some((e) => !e.dead && e.defId === r.raider && map.areaAt(e.x, e.y) === r.raid)) advanceClock(ctx);
+  }
 }
 
 function afterHeroAction(ctx: Ctx): void {
@@ -2177,6 +2206,7 @@ export function runHollowTurn(ctx: Ctx): void {
   altarStep(ctx);
   if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
+  if (s.phase === 'enemies' && map.def.mission?.relief) spawnAt(ctx, ...map.def.mission.relief.reinforce);
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;
 

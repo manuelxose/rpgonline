@@ -950,6 +950,7 @@ export class BoardRenderer {
       case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
       case 'oil': return 'barrel'; // II-3a stand-ins: a skin of oil, and the great lantern a lit brazier
       case 'lantern': return 'brazier';
+      case 'wounded': return 'loot_bag'; // shortcut: stand-in bundle for someone hurt, give them a figure once the dynamic stays
       case 'charge': return o.state === 'empty' ? 'rune_floor' : 'barrel'; // II-1a stand-ins: powder keg loose or set, the rune lit while it waits for one
       default: return null;
     }
