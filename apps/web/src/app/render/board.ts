@@ -1375,7 +1375,7 @@ export class BoardRenderer {
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
     if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
     if (this.floorView === 1 || (this.viewLevel === 1 && this.map.def.storeyLevel != null))
-      return !u.z && (this.map.hasDeck(u.x, u.y) || this.map.def.deck?.[u.y]?.[u.x] === '#');
+      return !u.z && (this.map.hasDeck(u.x, u.y) || this.map.storeySolid(u.x, u.y));
     return false;
   }
 
@@ -1806,7 +1806,7 @@ export class BoardRenderer {
     }
     if (this.terrain) {
       const cell = this.pickTerrain();
-      if (cell && this.viewLevel === 1 && this.map.def.storeyLevel != null && this.map.def.deck?.[cell.y]?.[cell.x] === '#') return null;
+      if (cell && this.viewLevel === 1 && this.map.storeySolid(cell.x, cell.y)) return null;
       return cell;
     }
     const p = new THREE.Vector3();
