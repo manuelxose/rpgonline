@@ -47,13 +47,13 @@ Cada héroe tiene:
 - **Heroica:** un efecto potente, **una vez por tramo**. Hoy se usa una vez por mazmorra.
 - **Arquetipo:** decide qué dos clases puede elegir (§19).
 
-Estos valores son los del juego desde el Hito 03. Las capacidades de la última columna todavía no están implementadas.
+Estos valores son los del juego desde el Hito 03. De las capacidades de la última columna solo está implementada la de Eldric; las otras tres no aparecen todavía en la ficha.
 
 | Héroe | Arquetipo | Vel | Vida | Aliento | Defensa | Fue / Sab / Vol / Ins | Capacidad |
 |---|---|---|---|---|---|---|---|
 | **Kael** | Guerrero | 4 | 14 | 4 | Acero | 4 / 2 / 3 / 2 | *Mole:* una vez por ronda, cuando un héroe adyacente sufre daño, Kael puede recibir 1 de ese daño en su lugar. |
 | **Sylra** | Exploradora | 5 | 10 | 5 | Ceniza | 2 / 3 / 2 / 4 | *Ojo de rastro:* al buscar, roba 2 cartas de botín, se queda 1 y devuelve la otra al fondo del mazo. |
-| **Eldric** | Mago | 4 | 8 | 5 | Ceniza | 1 / 5 / 3 / 2 | *Ascuas:* cuando derriba a un monstruo con un ataque, recupera 1 de fatiga. |
+| **Eldric** | Mago | 4 | 8 | 5 | Ceniza | 1 / 5 / 3 / 2 | *Rescoldo:* los monstruos a 3 casillas o menos de Eldric restan 1 ♥ a cada ataque, sin bajar de 1. |
 | **Maelis** | Sanadora | 4 | 12 | 4 | Acero | 2 / 3 / 4 / 2 | *Vela:* al empezar su turno, un héroe a 2 casillas o menos recupera 1 de daño. |
 
 Las heroicas actuales se conservan (*Inquebrantable*, *Lluvia de flechas*, *Cataclismo arcano* y *Segundo amanecer*), con su efecto traducido a los dados nuevos.

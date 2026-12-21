@@ -57,6 +57,16 @@ test('el borde del pergamino se desenrolla y se recoge con el puntero',async({pa
   await expect(inventory).toBeHidden();
   await expect(grip).toHaveAttribute('aria-expanded','false');
 });
+test('la ficha de cartón del héroe se abre desde su nombre, con atributos y capacidad',async({page})=>{
+  await page.getByTestId('party-eldric').click();
+  await page.getByTestId('open-sheet').click();
+  const sheet=page.getByTestId('hero-sheet');
+  await expect(sheet.getByTestId('sheet-attrs').locator('b')).toHaveText(['1','5','3','2']);
+  await expect(sheet.getByTestId('sheet-capacity')).toContainText('Rescoldo');
+  await expect(sheet.locator('.hand .card')).toHaveCount(4);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+});
 test('el equipo inicial está sobre el retrato y se puede guardar y volver a equipar',async({page})=>{
   const sheet=page.getByTestId('actionbar');
   const equipped=await handVertices(page,'kael');

@@ -103,6 +103,11 @@
       <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
       <aoth-monster-card [unit]="f.unit" [counts]="f.counts" />
     </section>
+  } @else if (heroSheet(); as h) {
+    <section class="foe-card" data-testid="hero-sheet">
+      <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
+      <aoth-hero-sheet [heroId]="h" />
+    </section>
   }
 
   <!-- right column -->
@@ -296,7 +301,7 @@
           }
         </div>
         <div class="vellum">
-          <h2>{{name(u)}}</h2>
+          <h2><button class="sheet-link" [title]="t('sheetOpen')" (click)="toggleFoe(u.defId)" data-testid="open-sheet">{{name(u)}}</button></h2>
           <div class="calling">{{tc('unit.title:' + u.defId)}}</div>
           <div class="resources">
             <div class="pool" [title]="t('staminaHint')">

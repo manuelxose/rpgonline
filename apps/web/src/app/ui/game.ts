@@ -1,4 +1,5 @@
 import { MonsterCardComponent } from './monster-card';
+import { HeroSheetComponent } from './hero-sheet';
 import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
@@ -30,7 +31,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, HeroSheetComponent],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -274,6 +275,8 @@ export class GameComponent {
   });
   readonly foeCard = signal<string | null>(null);
   readonly foeShown = computed(() => this.foes().find((f) => f.unit.defId === this.foeCard()) ?? null);
+  /** The same slot shows a hero's sheet when the id is a hero's. */
+  readonly heroSheet = computed(() => this.heroIds.find((h) => h === this.foeCard()) ?? null);
   toggleFoe(id: string) { this.foeCard.update((v) => (v === id ? null : id)); }
 
   readonly hoverInfo = computed(() => {
