@@ -102,7 +102,7 @@ test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', 
   await expect(page.getByTestId('mission-intro')).toContainText('Acto I · Herederos de Sangre');
   await page.getByTestId('mission-intro-skip').click();
   await expect(page.getByTestId('mission-intro')).toHaveCount(0);
-  expect((await view(page))!.mapId).toBe('rellegar_rest');
+  expect((await view(page))!.mapId).toBe('saradyn_isle');
 });
 
 test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I guardado', async ({ page }) => {

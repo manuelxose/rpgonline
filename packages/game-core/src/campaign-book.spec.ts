@@ -42,9 +42,9 @@ it('presenta al grupo antes del paso y conduce a las dos isletas antes del carro
   expect(crossed.journal).toContainEqual(expect.objectContaining({ scene: 'vigilia' }));
   expect(destinations(VIGIL_BOOK, crossed).map(p => p.id)).toEqual(['memoria']);
   let p = enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK);
-  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['rellegar_rest']);
-  p = play(p, 'rellegar', 'heroes', BLOOD_BOOK);
   expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['saradyn_isle']);
+  p = play(p, 'rellegar', 'heroes', BLOOD_BOOK);
+  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['rellegar_rest']);
   expect(routesTo(BLOOD_BOOK, p, 'acolito').map(r => r.id)).toContain('boat');
   p = play(p, 'acolito', 'hollow', BLOOD_BOOK);
   expect(destinations(BLOOD_BOOK, p).map(p => p.id)).toEqual(['restos']);
