@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import { ashlarMaterial, stoneBox } from './sky-tower';
-import { flagstones, stoneAt, tileGeometry } from './stone';
+import { stoneAt, tileGeometry } from './stone';
+import { palaceFloor } from './palace-floor';
 import { mountTowerPiece, towerFurniture } from './tower-pieces';
 
 /** The wall and ceiling share one cut per bay. Coordinates are local to the drum;
@@ -168,7 +169,7 @@ export function vaultedHall(map: GameMap, drum: THREE.Group, radius: number, upp
   batch(upper, partitions, masonry);
   batch(upper, caps, trim);
   batch(upper, lanterns, flame);
-  const tiles = new THREE.InstancedMesh(tileGeometry(floorCells.length), flagstones('limestone'), floorCells.length);
+  const tiles = new THREE.InstancedMesh(tileGeometry(floorCells.length), palaceFloor(), floorCells.length);
   tiles.receiveShadow = true;
   const pose = new THREE.Matrix4();
   floorCells.forEach(([x, y], i) => {

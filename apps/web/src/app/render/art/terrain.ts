@@ -19,6 +19,7 @@ import { buildBridges } from './bridges';
 import { ashlarMaterial, onTowerRock, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
 import { towerDrum } from './tower-drum';
 import { flagstones, stoneAt, tileGeometry } from './stone';
+import { palaceFloor } from './palace-floor';
 import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
@@ -398,7 +399,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         paving.push(y * W + x);
     }
   }
-  const road = paving.length ? new THREE.InstancedMesh(tileGeometry(paving.length), flagstones('limestone', quality !== 'low'), paving.length) : null;
+  const road = paving.length ? new THREE.InstancedMesh(tileGeometry(paving.length), tower ? palaceFloor() : flagstones('limestone', quality !== 'low'), paving.length) : null;
   const tones: THREE.Color[] = [];
   if (road) {
     road.name = 'tower-causeway';
