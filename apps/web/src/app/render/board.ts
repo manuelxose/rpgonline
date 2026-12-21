@@ -1533,6 +1533,10 @@ export class BoardRenderer {
     const target={x:this.target.x-.5,y:this.target.z-.5},distance=this.dist;
     return () => this.focusOn(target,false,distance);
   }
+  /** Camera pose and floor on view, to carry over a rebuild of the board (the world editor's live preview). */
+  get pose() { return { target: this.target.clone(), yawIndex: this.yawIndex, yaw: this.yaw, pitch: this.pitch, dist: this.dist, floor: this.floorView }; }
+  set pose(p) { this.target.copy(p.target); this.yawIndex = p.yawIndex; this.yaw = p.yaw; this.pitch = p.pitch; this.dist = p.dist; this.setFloorView(p.floor); }
+
   focusOn(c: Cell, instant = false, zoom?: number) {
     const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.aimY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }

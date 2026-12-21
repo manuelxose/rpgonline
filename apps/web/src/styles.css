@@ -374,6 +374,11 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .ed-legend button.on { border-color: var(--gold-hi); background: rgba(255, 200, 96, 0.08); }
 .ed-legend i { width: 20px; height: 20px; display: inline-grid; place-items: center; font-style: normal; font-family: monospace; border-radius: 3px; background: #333; }
 .ed-legend i.hero { background: #2a5aa0; } .ed-legend i.foe { background: #8a2a2a; }
+.ed-stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; }
+.ed-stage.split .ed-grid { width: min(100%, calc((50vh - 70px) * var(--w) / var(--h, 18))); }
+.ed-view3d { position: relative; flex: 1; min-height: 42vh; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.ed-view3d-host { position: absolute; inset: 0; }
+.ed-view3d-note { position: absolute; left: 8px; bottom: 6px; margin: 0; font-size: 11px; opacity: .7; pointer-events: none; }
 .ed-grid { display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); gap: 1px; align-content: start; width: min(100%, calc((100vh - 120px) * var(--w) / var(--h, 18))); user-select: none; touch-action: none; }
 .ed-cell { aspect-ratio: 1; min-width: 0; overflow: hidden; display: grid; place-items: center; font: 10px monospace; color: #fff; cursor: crosshair; text-shadow: 0 0 2px #000; }
 .ed-cell span { pointer-events: none; }
