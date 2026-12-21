@@ -66,6 +66,8 @@ export interface MapDef {
 }
 
 /** Ground paint characters for `MapDef.ground`. */
+/** `MapDef.ground` character for a cell left to take its ground from what stands around it (GameMap.groundAt). */
+export const AUTO_GROUND = 'a';
 export const GROUNDS: Record<string, string> = { g: 'grass', d: 'dirt', m: 'mud', r: 'rock', v: 'gravel', s: 'stone', f: 'forest_floor', w: 'wet' };
 
 /** Light, sky, fog and surroundings of an outdoor map; every field is editable in the world creator. */
@@ -393,7 +395,22 @@ export class GameMap {
   /** Walkable surfaces of a cell, ground first. */
   surfaces(x: number, y: number): number[] { return this.hasDeck(x, y) ? [0, 1] : [0]; }
   /** Ground paint of a cell, or null where the map leaves the dungeon's flagstones. */
-  groundAt(x: number, y: number): string | null { return this.def.ground ? GROUNDS[this.def.ground[y]?.[x] ?? ''] ?? null : null; }
+  groundAt(x: number, y: number): string | null {
+    const ch = this.def.ground?.[y]?.[x];
+    return ch === AUTO_GROUND ? this.autoGround(x, y) : GROUNDS[ch ?? ''] ?? null;
+  }
+  /** Ground of an unpainted cell: wet banks by the water, mud behind them, litter under trees, gravel around rock, grass elsewhere. */
+  private autoGround(x: number, y: number): string {
+    let water = 9, trees = 0, stone = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (!this.inBounds(x + dx, y + dy)) continue;
+      const k = this.terrainAt(x + dx, y + dy).kind, d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone') water = Math.min(water, d);
+      else if (d <= 1 && (k === 'tree' || k === 'thicket')) trees += d ? 1 : 2; // a lone tree in a meadow keeps its grass
+      else if (d <= 1 && (k === 'boulder' || k === 'rubble' || k === 'wall')) stone++;
+    }
+    return water <= 1 ? 'wet' : water === 2 ? 'mud' : trees >= 2 ? 'forest_floor' : stone ? 'gravel' : 'grass';
+  }
   /** Can a walking figure step between two neighbouring cells? A step climbs one level, stairs and ramps two; anything steeper is a cliff. */
   canClimb(x: number, y: number, nx: number, ny: number, z = 0, nz = 0): boolean {
     // the rock between a cave and what lies over it is never crossed: caves open only onto ground in the open air

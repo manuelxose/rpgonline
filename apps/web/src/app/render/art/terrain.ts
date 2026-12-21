@@ -115,7 +115,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   const groundName = (x: number, y: number) => {
     const k = map.terrainAt(x, y).kind;
     if (k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || wet.has(y * W + x)) return 'bed';
-    return map.def.ground ? GROUNDS[map.def.ground[y]![x]!] ?? 'grass' : 'stone';
+    return map.def.ground ? map.groundAt(x, y) ?? 'grass' : 'stone';
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind;
@@ -1015,7 +1015,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality, pieces:
   if (tuftCount) {
     const spots: THREE.Matrix4[] = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
-      const gname = map.def.ground ? GROUNDS[map.def.ground[y]![x]!] : '';
+      const gname = map.groundAt(x, y) ?? '';
       if (!['grass', 'forest_floor', 'mud'].includes(gname ?? '') || spill.has(y * W + x) || map.hasRoof(x, y) || covered.has(y * W + x)) continue; // none floating over a cut-away cave
       const k = map.terrainAt(x, y).kind;
       if (!['floor', 'tree', 'thicket', 'boulder'].includes(k)) continue;

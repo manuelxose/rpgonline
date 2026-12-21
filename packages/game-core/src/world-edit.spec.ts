@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OUTDOOR_PRESETS, dig, outdoorBlank, paintLayer, sculpt, walkableFromStart } from './world-edit';
+import { OUTDOOR_PRESETS, dig, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
 import { GameMap, RAVEN_PASS_MAP, validateMapDef } from './index';
 
 describe('world creator operations', () => {
@@ -78,5 +78,15 @@ describe('world creator operations', () => {
     d.elevation = d.elevation!.map((r, y) => (y === 5 ? r.slice(0, 5) + '1' + r.slice(6) : r));
     d.roof = d.rows.map((r, y) => (y === 5 ? '.'.repeat(5) + '3' + '.'.repeat(r.length - 6) : '.'.repeat(r.length)));
     expect(validateMapDef(d)).toContain('El subsuelo de 5,5 tiene menos de 4 niveles de roca encima.');
+  });
+  it('traces a river and a path, and the ground around them works itself out', () => {
+    const d = outdoorBlank(16, 12);
+    paintLayer(d, 'rows', 12, 3, 1, 'Y');
+    for (let y = 1; y <= 10; y++) paintRiver(d, 6, y, 2);
+    paintPath(d, 12, 3, 0);
+    const m = new GameMap(d);
+    expect([d.rows[5]!.slice(4, 9), d.rows[3]![12]]).toEqual(['~www~', '.']); // deep in the middle, the tree on the path cleared
+    expect([m.groundAt(3, 5), m.groundAt(2, 5), m.groundAt(11, 8), m.groundAt(12, 3), m.groundAt(12, 2)]).toEqual(['wet', 'mud', 'grass', 'dirt', 'forest_floor']);
+    expect(validateMapDef(d).filter((p) => p.includes('Suelo'))).toEqual([]);
   });
 });
