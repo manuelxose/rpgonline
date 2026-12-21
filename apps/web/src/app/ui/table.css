@@ -283,6 +283,29 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
 }
 
 .party {width:186px}
+.turn-bar {position:absolute;z-index:6;top:46px;left:50%;translate:-50% 0;display:flex;align-items:flex-end;gap:5px;margin:0;padding:5px 10px 6px;list-style:none;max-width:calc(100vw - 460px);overflow-x:auto;scrollbar-width:none;border-radius:0 0 12px 12px;background:linear-gradient(#120d11e6,#120d1199);box-shadow:inset 0 -1px #9e764558}
+.turn-bar li {flex:none;transition:scale .2s,opacity .2s;transform-origin:50% 0}
+.turn-bar button {display:block;padding:0;border:0;background:none;cursor:pointer}
+.turn-bar .pt {display:grid;place-items:center;width:38px;height:46px;overflow:hidden;border:2px solid #b3925e;border-radius:5px;background:#1a1114;color:#e7c9a0;font:700 16px var(--serif);box-shadow:0 2px 5px #000a}
+.turn-bar .pt img {width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.turn-bar .foe .pt {border-color:#9a3326}
+.turn-bar .cap .pt {border-color:#ff7a4d;box-shadow:0 0 8px #ff5a2a99}
+.turn-bar .hp {display:block;height:4px;margin-top:2px;border-radius:2px;background:#000a;overflow:hidden}
+.turn-bar .hp i {display:block;height:100%;background:#5fae6a}
+.turn-bar .foe .hp i {background:#c2413a}
+.turn-bar .now {scale:1.22;margin:0 5px}
+.turn-bar .now .pt {border-color:#ffe2a0;box-shadow:0 0 12px #ffb44d}
+.turn-bar .done {opacity:.38;filter:grayscale(.8)}
+.turn-bar .next {align-self:center;margin-left:4px;padding-left:9px;border-left:1px solid #9e7645;font:600 11px var(--serif);letter-spacing:.08em;text-transform:uppercase;color:#cdb88e;white-space:nowrap}
+.party .hero-slot.waiting {opacity:.6}
+.foe-rail {display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #9e764558}
+.foe-chip {position:relative;padding:0;border:0;background:none;cursor:pointer}
+.foe-chip .pt {display:grid;place-items:center;width:44px;height:44px;border:2px solid #8a3a2a;border-radius:50%;overflow:hidden;background:#1a1114;box-shadow:0 0 0 2px #291712,0 3px 6px #0009;color:#e7c9a0;font:700 18px var(--serif)}
+.foe-chip .pt img {width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.foe-chip b {position:absolute;right:-4px;bottom:-3px;min-width:18px;height:18px;border-radius:9px;font:700 11px/18px var(--sans);text-align:center;color:#fff4dc;background:#7a1c26;box-shadow:0 0 0 1px #291712}
+.foe-chip.on .pt,.foe-chip:hover .pt {border-color:#ffb27a;box-shadow:0 0 12px #ff7a4d}
+.foe-card {position:absolute;z-index:15;left:206px;top:58px;width:min(480px,calc(100vw - 230px))}
+.foe-close {position:absolute;z-index:1;top:-8px;right:-8px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid #b3925e;background:#2c1c16;color:#f3dfae;cursor:pointer}
 .party .hero-slot {grid-template-columns:55px 1fr;border-radius:42px 4px 4px 42px;border:0;gap:7px;padding:2px 10px 2px 0;background:linear-gradient(90deg,#2c1c16,#110d11cf);box-shadow:inset 0 1px #9e764558,inset 0 -1px #9e764558}
 .hero-slot .pt {border:2px solid #b3925e;border-radius:50%;width:56px;height:56px;box-shadow:0 0 0 2px #291712,0 3px 6px #0009}
 .party .sel {background:linear-gradient(90deg,#963327,#371721);box-shadow:inset 0 1px #dbb268,inset 0 -1px #dbb268}

@@ -3,7 +3,7 @@ import { ABILITIES, weaponCard } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { applyCommand, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError } from './engine';
+import { applyCommand, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
 import { expectedDamage } from './dice';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
@@ -16,7 +16,7 @@ export function botCommand(s: GameState): GameCommand | null {
   const map = getMap(s.mapId);
   const hero = s.activeHeroId
     ? s.units[s.activeHeroId]
-    : heroes(s).find((h) => !h.activated);
+    : turnBlock(s).map((id) => s.units[id]!).find((h) => !h.activated); // only those whose turn it is (§5)
   if (!hero) return { type: 'endRound' };
   const hid = hero.id;
   if (hero.downed) return { type: 'stand', heroId: hid };
@@ -49,6 +49,7 @@ export function botCommand(s: GameState): GameCommand | null {
     || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1))
     || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
     || f.defId === map.def.mission?.palanquin?.defId
+    || (rule === 'raid' && f.defId === map.def.mission?.relief?.raider && map.areaAt(f.x, f.y) === map.def.mission.relief.raid) // it is running the clock
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
   if (hero.ap > 0) {
@@ -107,6 +108,13 @@ export function botCommand(s: GameState): GameCommand | null {
     const cells = reachableCells(s, map, hero, reach).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit'); // a pit ends the move and costs an action to leave
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
+    // escort and rescue (MissionDef.relief): whoever carries the token walks to the nearest wounded and ends the turn beside them
+    const hurt = hero.inventory.includes('ward_token') ? Object.values(s.objects).filter((o) => o.kind === 'wounded').sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0] : undefined;
+    if (hurt) {
+      if (chebyshev(hurt, hero) <= 1) return { type: 'endActivation', heroId: hid };
+      const step = stepToward(s, hero, hurt, cells);
+      if (step) return { type: 'move', heroId: hid, to: step };
+    }
     const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake);
     if (awake.length) {
       const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
@@ -415,7 +423,7 @@ export function autoplay(state: GameState, opts: { maxCommands?: number; debug?:
   while (n < max && s.phase === 'heroes') {
     const cmd = botCommand(s);
     if (!cmd) break;
-    const heroId = 'heroId' in cmd ? cmd.heroId : heroes(s).find((h) => !h.activated && !h.downed)?.id;
+    const heroId = 'heroId' in cmd ? cmd.heroId : heroes(s).find((h) => !h.activated)?.id;
     const player = heroId ? s.owners[heroId] : Object.values(s.owners)[0];
     let res = applyCommand(s, player, cmd, { debug: opts.debug });
     if (!res.ok && 'heroId' in cmd) res = applyCommand(s, player, { type: 'endActivation', heroId: cmd.heroId }, { debug: opts.debug });

@@ -70,6 +70,18 @@ Las heroicas actuales se conservan (*Inquebrantable*, *Lluvia de flechas*, *Cata
 
 Desaparece la *fase de entorno* actual: quemaduras y venenos se resuelven en el turno de quien los sufre (§8).
 
+## 3 bis. Orden de turnos (iniciativa)
+
+Sustituye a «todos los héroes y después todos los monstruos».
+
+- **Iniciativa:** cada héroe tira 1d4 + Instinto; cada grupo de monstruos tira una vez para todas sus figuras, 1d4 + (Movimiento − 2); los heraldos, como los héroes. La tirada se hace una vez y vale para toda la misión.
+- **Orden:** de mayor a menor; en los empates van primero los héroes. Las figuras de un mismo grupo de monstruos van seguidas (§15).
+- **Turno compartido:** los héroes que quedan seguidos en el orden comparten el turno y actúan en el orden que quieran.
+- **Primera ronda:** la primera ronda de cada tablero es de los héroes; desde la segunda manda la iniciativa.
+- **Monstruos que despiertan o llegan** a mitad de ronda actúan al final de esa ronda y entran por su iniciativa en la siguiente.
+- **Paso del Hueco:** reloj, Presagios, refuerzos y ataques anunciados se resuelven cuando ha jugado el último héroe de la ronda, y el cierre de ronda cuando han jugado todos.
+- **Terminar ronda** hace pasar a todos los héroes que no han jugado.
+
 ## 4. Turno del héroe
 
 1. **Inicio.**
@@ -291,6 +303,8 @@ Sustituye a las ranuras actuales (`weapon`, `offhand` y `trinket`).
 - **Activación:** cada monstruo hace **2 acciones** (mover, atacar, acción propia, puerta, especial), con **un solo ataque** como máximo. Una acción propia que ataca cuenta como ese ataque.
 - **Tamaño del grupo:** depende del número de héroes y va en los datos del monstruo, `group: { 2: [comunes, capitanes], 3: [...], 4: [...] }`.
 - **Acto I y Acto II:** cada monstruo tiene dos fichas de valores. Desde el Acto II se usa la segunda: los monstruos tienen 2 de Vida más y 1 dado de poder más en sus ataques (ámbar a distancia, carmesí el resto); los heraldos, 4 de Vida base más y también 1 dado de poder más.
+- **Ficha propia:** un monstruo puede traer sus cuatro caras escritas (común y capitán, Acto I y II) en `sheet`: Vida, dados de defensa, dados de poder, lo que compra una ✦ (daño o alcance) y sus capacidades. Con ficha propia no se aplican los bonos generales de capitán ni de Acto II. La llevan el Arquero Goblin y el Barghest.
+- **Capacidades de ficha:** *Aullido* (acción: cada héroe a 3 casillas o menos prueba Voluntad y, si falla, sufre 1 de fatiga), *Depredador nocturno* (1 dado de ceniza más en defensa contra un héroe no adyacente), *Cobarde* (no gasta ✦ si no tiene un capitán o un heraldo a 3 casillas o menos) y *Escurridizo* (atraviesa casillas con héroes).
 - **Monstruos grandes:** ocupan varias casillas.
   - Mueven como si ocuparan solo una (a elección del Hueco) y al terminar se recolocan con cualquier orientación que quepa.
   - Solo cuenta como «entrada» la casilla final.

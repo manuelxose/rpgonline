@@ -55,11 +55,24 @@
   </header>
 
   <!-- party -->
+  @if (turnBar().length) {
+    <ol class="turn-bar" data-testid="turn-bar" [attr.aria-label]="t('turnOrder')">
+      @for (e of turnBar(); track e.id) {
+        <li [class.foe]="e.foe" [class.now]="e.now" [class.done]="e.done" [class.cap]="e.unit.captain" [attr.data-unit]="e.id">
+          <button [title]="name(e.unit) + ' · ' + t('initiative') + ' ' + e.init" (click)="barClick(e)">
+            <span class="pt">@if (portraits.images()[e.unit.defId]; as src) { <img [src]="src" alt="" /> } @else { <span>{{ tc('unit:' + e.unit.defId).charAt(0) }}</span> }</span>
+            <i class="hp"><i [style.width.%]="100 * e.unit.hp / maxHp(e.unit)"></i></i>
+          </button>
+        </li>
+      }
+      <li class="next">{{ t('nextRound', { n: (view()?.round ?? 1) + 1 }) }}</li>
+    </ol>
+  }
   <aside class="party" [attr.aria-label]="t('party')">
     @for (h of heroIds; track h) {
       @if (unit(h); as u) {
         <button class="hero-slot" [attr.data-hero]="h" [title]="name(u) + ' · ' + u.hp + '/' + u.maxHp" [class.mine]="mine().includes(h)" [class.active]="view()?.activeHeroId === h" [class.sel]="selected()?.id === h"
-          [class.done]="u.activated" [class.down]="u.downed" [class.recipient]="recipients().has(u.id)" (click)="selectHero(h)" [attr.data-testid]="'party-' + h">
+          [class.done]="u.activated" [class.waiting]="!u.activated && !inTurn().includes(h)" [class.down]="u.downed" [class.recipient]="recipients().has(u.id)" (click)="selectHero(h)" [attr.data-testid]="'party-' + h">
           <div class="pt">@if (portraits.images()[h]; as src) { <img [src]="src" alt="" /> }</div>
           <div class="hs-body">
             <div class="hs-name">{{ name(u) }} @if (owners()[h]) { <small>{{ owners()[h] }}</small> }</div>
@@ -74,7 +87,23 @@
         </button>
       }
     }
+    @if (foes().length) {
+      <div class="foe-rail" [attr.aria-label]="t('foes')">
+        @for (f of foes(); track f.unit.defId) {
+          <button class="foe-chip" [class.on]="foeCard() === f.unit.defId" [title]="tc('unit:' + f.unit.defId)" [attr.data-testid]="'foe-' + f.unit.defId" (click)="toggleFoe(f.unit.defId)">
+            <div class="pt">@if (portraits.images()[f.unit.defId]; as src) { <img [src]="src" alt="" /> } @else { <span>{{ tc('unit:' + f.unit.defId).charAt(0) }}</span> }</div>
+            <b>{{ f.counts[0] + f.counts[1] }}</b>
+          </button>
+        }
+      </div>
+    }
   </aside>
+  @if (foeShown(); as f) {
+    <section class="foe-card">
+      <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
+      <aoth-monster-card [unit]="f.unit" [counts]="f.counts" />
+    </section>
+  }
 
   <!-- right column -->
   <aside class="side" [attr.aria-label]="t('information')">

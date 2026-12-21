@@ -1,4 +1,5 @@
 import type { Cell, GameState, Unit } from './types';
+import { hasTrait } from './stats';
 import { DECK_THICKNESS, EYE_HEIGHT, LEVEL_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, type Spot } from './map';
 import { UNIT_DEFS } from './content/units';
 
@@ -45,7 +46,7 @@ function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: numb
   if (!z && map.terrainAt(x, y).kind === 'pit') return false;
   if (!map.canClimb(x, y, nx, ny, z, nz)) return false;
   const other = map.inBounds(nx, ny) ? occ.units.get(key(map, nx, ny, nz)) : undefined;
-  if (other && other.side !== mover.side && !other.downed) return false;
+  if (other && other.side !== mover.side && !other.downed && !(other.side === 'hero' && hasTrait(mover, 'slippery'))) return false; // the slippery run between heroes' legs (§15)
   return true;
 }
 

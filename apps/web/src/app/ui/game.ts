@@ -1,3 +1,4 @@
+import { MonsterCardComponent } from './monster-card';
 import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
@@ -5,7 +6,7 @@ import {
 import {
   ABILITIES, CRYPT_MAP, HERO_IDS, ITEMS, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
-  defenseDiceOf, maxHpOf, compareGear, abilityRange, weaponCard, canApplyItem,
+  defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
@@ -29,7 +30,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -148,13 +149,31 @@ export class GameComponent {
     if (s.activeHeroId && mine.includes(s.activeHeroId)) return this.effective(s.units[s.activeHeroId]!, s);
     const p = this.picked();
     if (p && s.units[p] && mine.includes(p)) return this.effective(s.units[p]!, s);
-    const next = mine.map((h) => s.units[h]!).find((u) => u && !u.activated && !u.downed);
+    const ready = mine.map((h) => s.units[h]!).filter((u) => u && !u.activated && !u.downed);
+    const next = ready.find((u) => this.inTurn().includes(u.id)) ?? ready[0]; // whoever's turn it is comes up first
     return next ? this.effective(next, s) : null;
   });
 
+  /** Heroes whose turn it is by initiative (§5): allies in a row in the order share it. */
+  readonly inTurn = computed(() => { const s = this.view(); return s?.order ? turnBlock(s) : [...HERO_IDS]; });
+  /** The turn bar: everyone in this round's order, shown once a monster is in it. */
+  readonly turnBar = computed(() => {
+    const s = this.view();
+    if (!s?.order) return [];
+    // while turns play back the table still shows the board as it was: the bar follows whoever is acting
+    const acting = this.busy() ? this.presenterRef()?.acting() ?? null : null, at = acting ? s.order.indexOf(acting) : -1;
+    const now = at >= 0 ? [acting] : this.phase() === 'heroes' ? this.inTurn() : [s.order[s.turn ?? 0]];
+    const bar = s.order.map((id, i) => ({ id, i, unit: s.units[id]! })).filter((e) => e.unit && !e.unit.dead).map((e) => {
+      const foe = e.unit.side === 'enemy', done = e.i < at || (foe ? e.i < (s.turn ?? 0) : e.unit.activated);
+      return { ...e, foe, done, now: !done && now.includes(e.id), init: s.init?.[foe ? e.unit.defId : e.id] ?? 0 };
+    });
+    return bar.some((e) => e.foe) ? bar : [];
+  });
+  barClick(e: { id: string; foe: boolean; unit: Unit }) { if (e.foe) this.toggleFoe(e.unit.defId); else this.selectHero(e.id); }
+
   readonly selectedCanAct = computed(() => {
     const u = this.selected(), s = this.view();
-    if (!u || !s || !this.canAct() || u.activated || u.downed) return false;
+    if (!u || !s || !this.canAct() || u.activated || u.downed || !this.inTurn().includes(u.id)) return false;
     if (s.activeHeroId && s.activeHeroId !== u.id) {
       if (this.inventoryOpen()) return false;
       const cur = s.units[s.activeHeroId]!;
@@ -241,6 +260,21 @@ export class GameComponent {
   });
 
   readonly log = computed(() => (this.view()?.log ?? []).slice(-40).reverse());
+
+  /** Monster kinds in sight, for the rail under the party; clicking one lays its card on the table. */
+  readonly foes = computed(() => {
+    const out = new Map<string, { unit: Unit; counts: [number, number] }>();
+    for (const u of Object.values(this.view()?.units ?? {})) {
+      if (u.side !== 'enemy' || u.dead) continue;
+      const f = out.get(u.defId) ?? { unit: u, counts: [0, 0] as [number, number] };
+      f.counts[u.captain ? 1 : 0]++;
+      out.set(u.defId, f);
+    }
+    return [...out.values()];
+  });
+  readonly foeCard = signal<string | null>(null);
+  readonly foeShown = computed(() => this.foes().find((f) => f.unit.defId === this.foeCard()) ?? null);
+  toggleFoe(id: string) { this.foeCard.update((v) => (v === id ? null : id)); }
 
   readonly hoverInfo = computed(() => {
     const c = this.hover(), s = this.view();
@@ -808,6 +842,7 @@ export class GameComponent {
     if (!e.ctrlKey && !e.metaKey && k.toLowerCase()==='v' && this.panel()==='none') {
       this.inspect(this.hoverInfo()?.unit ?? this.selected());return;
     }
+    if (k === 'Escape' && this.foeCard()) { this.foeCard.set(null); return; }
     if (k === 'Escape') { this.cancel(); return; }
     if (k === '`' && this.session.debugAllowed()) { this.debugOpen.update((v) => !v); return; }
     if (this.over() || this.panel() !== 'none' || this.held() || this.busy()) return;

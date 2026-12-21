@@ -19,8 +19,8 @@ export const RELLEGAR: MapDef = {
   heroSpawns: [{ x: 2, y: 24 }, { x: 1, y: 24 }, { x: 2, y: 23 }, { x: 3, y: 24 }],
   // more than any party needs: the groups keep what their size allows (§15)
   enemies: [
-    { defId: 'goblin_archer', x: 3, y: 3 }, { defId: 'goblin_archer', x: 6, y: 3 }, { defId: 'goblin_archer', x: 4, y: 4 }, { defId: 'goblin_archer', x: 5, y: 6 },
-    { defId: 'barghest', x: 12, y: 3 }, { defId: 'barghest', x: 13, y: 7 }, { defId: 'barghest', x: 11, y: 4 },
+    { defId: 'goblin_archer', x: 3, y: 3 }, { defId: 'goblin_archer', x: 6, y: 3 }, { defId: 'goblin_archer', x: 4, y: 4 }, { defId: 'goblin_archer', x: 5, y: 6 }, { defId: 'goblin_archer', x: 4, y: 7 },
+    { defId: 'barghest', x: 12, y: 3 }, { defId: 'barghest', x: 13, y: 7 }, { defId: 'barghest', x: 11, y: 4 }, { defId: 'barghest', x: 14, y: 8 },
   ],
   reinforcementSpawns: [{ x: 11, y: 2 }, { x: 13, y: 2 }],
   loot: {}, decor: [], clock: { rule: 'raid', limit: 7 },

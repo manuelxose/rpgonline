@@ -40,6 +40,9 @@ export class Presenter {
     private settings: () => Settings,
   ) {}
 
+  /** Whose turn is being shown while events play back, for the turn bar. */
+  readonly acting = signal<string | null>(null);
+
   enqueue(u: UpdateMessage) {
     this.queue.push(u);
     if (!this.running) void this.drain();
@@ -66,6 +69,7 @@ export class Presenter {
       this.view.set(u.snapshot);
     }
     this.running = false;
+    this.acting.set(null);
     this.busy.set(false);
   }
 
@@ -134,6 +138,7 @@ export class Presenter {
       }
       case 'activated': {
         if (!this.ensure(e.unitId, snap)) break;
+        this.acting.set(e.unitId);
         const u = this.cur!.units[e.unitId]!;
         if (u.side === 'hero') { this.cur!.activeHeroId = e.unitId; this.board.setSelected(e.unitId); void this.board.play(e.unitId, 'select', sp); }
         if (this.cinematic) void this.board.focusOn(u);

@@ -1,5 +1,5 @@
 import type { DieType, GameState, StatusEffect, StatusId, Unit } from './types';
-import { UNIT_DEFS, type Attribute, type UnitDef } from './content/units';
+import { UNIT_DEFS, type Attribute, type MonsterTier, type Trait, type UnitDef } from './content/units';
 import { RELICS } from './content/relics';
 import { ITEMS } from './content/items';
 import { ABILITIES, type AbilityDef } from './content/abilities';
@@ -31,7 +31,11 @@ const relicOf = (u: Unit) => (u.relic ? RELICS[u.relic]?.hollow : undefined);
 /** Act II second values: monsters +2 health, heralds +4 base health, both +1 power die (REGLAMENTO §20.6). */
 const actHp = (u: Unit) => (u.act === 2 ? (unitDef(u).boss ? 4 : 2) : 0);
 
-export function maxHpOf(u: Unit): number { return unitDef(u).maxHp + (u.captain ? 2 : 0) + (u.bonusHp ?? 0) + (relicOf(u)?.maxHp ?? 0) + actHp(u) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
+/** The side of its own sheet a monster plays with: by act, common or captain (§15). */
+export const tierOf = (u: Unit): MonsterTier | undefined => UNIT_DEFS[u.defId]?.sheet?.[u.act ?? 1][u.captain ? 1 : 0];
+export const hasTrait = (u: Unit, t: Trait): boolean => !!tierOf(u)?.traits?.includes(t);
+
+export function maxHpOf(u: Unit): number { const t = tierOf(u); return (t ? t.hp : unitDef(u).maxHp + (u.captain ? 2 : 0) + actHp(u)) + (u.bonusHp ?? 0) + (relicOf(u)?.maxHp ?? 0) + equipmentMods(u).maxHp + ((u.level ?? 1) - 1) * LEVEL_HP; }
 
 /** Most figures a monster group may have on the board with this many heroes (§15); Infinity for ungrouped monsters. */
 export function groupSize(defId: string, heroCount: number): { commons: number; captains: number } {
@@ -89,10 +93,13 @@ export function hasStatus(u: Unit, id: StatusId): StatusEffect | undefined {
 }
 
 /** Defence pool: the base dice plus one light (ash) die per armour bonus. */
-export function defenseDiceOf(u: Unit): DieType[] {
-  const own = [...unitDef(u).defense];
+export function defenseDiceOf(u: Unit, from?: Unit): DieType[] {
+  const tier = tierOf(u);
+  const own = [...(tier?.defense ?? unitDef(u).defense)];
+  // night hunter: one more light die against a hero who strikes from beyond its side
+  if (from?.side === 'hero' && hasTrait(u, 'night_hunter') && Math.max(Math.abs(from.x - u.x), Math.abs(from.y - u.y)) > 1) own.push('ash');
   // a captain's first die is one step stronger; obsidian cannot rise, so it gains an ash die instead
-  if (u.captain) { if (STRONGER[own[0]]) own[0] = STRONGER[own[0]]; else own.push('ash'); }
+  if (u.captain && !tier) { if (STRONGER[own[0]]) own[0] = STRONGER[own[0]]; else own.push('ash'); }
   const relic = relicOf(u)?.defense;
   return [...own, ...(relic ? [relic] : []), ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
 }
@@ -103,7 +110,8 @@ export function abilityRange(u: Unit, a: AbilityDef): number {
 
 /** Final dice for an ability: ivory (attacks only) plus power dice from the card, upgrades, equipment, Blessed, Weakened and boss enrage. */
 export function attackDiceOf(u: Unit, a: AbilityDef, state?: GameState): DieType[] {
-  const dice = [...(a.dice ?? [])];
+  const tier = isAttack(a) ? tierOf(u) : undefined;
+  const dice = [...(tier?.dice ?? a.dice ?? [])];
   if (!dice.length) return dice;
   for (let i = upgradeCount(u, a.id); i > 0; i--) dice.push(dice[0]);
   if (!isAttack(a)) return dice;
@@ -113,7 +121,7 @@ export function attackDiceOf(u: Unit, a: AbilityDef, state?: GameState): DieType
   if (hasStatus(u, 'blessed')) dice.push('crimson');
   const relic = relicOf(u)?.dice;
   if (relic) dice.push(relic);
-  if (u.act === 2) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
+  if (u.act === 2 && !tier) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
   if (isBoss(u) && state?.flags['bossEnraged']) dice.push('crimson');
   if (hasStatus(u, 'weakened') && dice.length) dice.pop();
   return ['ivory', ...dice];

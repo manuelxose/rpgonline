@@ -5,6 +5,7 @@ import type { MiniatureKind } from '../render/art/contracts';
 const party = {
   kael: 'art/hero-0.webp', sylra: 'art/hero-1.webp',
   eldric: 'art/hero-2.webp', maelis: 'art/hero-3.webp',
+  goblin_archer: 'art/unit-goblin_archer.webp', barghest: 'art/unit-barghest.webp',
 };
 
 @Injectable({ providedIn: 'root' })

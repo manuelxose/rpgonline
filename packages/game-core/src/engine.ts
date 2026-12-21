@@ -13,6 +13,7 @@ import { randomInt } from './rng';
 import {
   NEGATIVE_STATUSES, TIMED_STATUSES, abilityRange, attackDiceOf, attributeOf, defenseDiceOf, fatigueCostOf, hasStatus, healBonusOf,
   abilitiesOf, groupSize, isBoss, maxHpOf, movementOf, staminaOf, unitDef,
+  hasTrait, tierOf,
 } from './stats';
 import { runEnemyTurn } from './ai';
 import { drawOmen, omenAfterHeroMove, omenAgainstHeroHit, omenAtActivation, omenAtHeroTurn, omenAtInteract, omenAttackDice, omenMonsterMissed, omensAtHollowStart, setupHollow } from './omens';
@@ -88,6 +89,7 @@ export function createGame(opts: NewGameOptions): GameState {
   const ctx: Ctx = { s, map, events: [], debug: false };
   revealArea(ctx, map.def.startArea);
   pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
+  turnOrder(s);
   s.revision = 1;
   return s;
 }
@@ -97,6 +99,7 @@ export function createGame(opts: NewGameOptions): GameState {
  * figures as the party size allows; the deepest ones lead as captains. Heralds take the Hollow's relics in order.
  */
 function populate(s: GameState, map: GameMap): void {
+  delete s.order;
   const party = heroes(s).length;
   const kept = new Map<string, number[]>();
   // the Ember's old custodian comes only with the Hollow holding it (MISIONES FIN-A)
@@ -466,6 +469,7 @@ export function applyCommand(state: GameState, playerId: string, cmd: GameComman
   try {
     if (s.phase === 'victory' || s.phase === 'defeat') fail('gameOver');
     execute(ctx, playerId, cmd);
+    turnOrder(s);
     s.revision++;
     return { ok: true, events: ctx.events, state: s };
   } catch (e) {
@@ -591,6 +595,7 @@ function ensureActive(ctx: Ctx, hero: Unit): void {
   const { s } = ctx;
   if (hero.activated) fail('alreadyActed', { hero: U(hero) });
   if (s.activeHeroId === hero.id) return;
+  if (!turnBlock(s).includes(hero.id)) fail('notYourTurn', { hero: U(hero) });
   if (s.activeHeroId) {
     const cur = s.units[s.activeHeroId];
     const untouched = cur.ap === startAp(cur) && cur.move === 0 && cur.usedThisActivation.every((x) => x === TURN);
@@ -820,13 +825,13 @@ export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: Abil
 }
 
 /** ✦ effects paid in order damage, pierce, status, heal; returns what is bought and the embers left. */
-function spendEmbers(a: AbilityDef, embers: number) {
+function spendEmbers(a: AbilityDef, embers: number, em: { damage?: number; pierce?: number; heal?: number } | undefined = a.ember) {
   let left = embers;
   const buy = (want: boolean) => (want && left > 0 ? (left--, true) : false);
-  const damage = buy(!!a.ember?.damage) ? a.ember!.damage! : 0;
-  const pierce = buy(!!a.ember?.pierce) ? a.ember!.pierce! : 0;
+  const damage = buy(!!em?.damage) ? em!.damage! : 0;
+  const pierce = buy(!!em?.pierce) ? em!.pierce! : 0;
   const status = a.applies?.ember ? buy(true) : true;
-  const heal = buy(!!a.ember?.heal) ? a.ember!.heal! : 0;
+  const heal = buy(!!em?.heal) ? em!.heal! : 0;
   return { damage, pierce, status, heal, left };
 }
 
@@ -842,26 +847,51 @@ function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll
   if (spendEmbers(a, countSymbols(rolled).ember).left > 0) attacker.fatigue--;
 }
 
+/** What a ✦ buys for this attacker: its own sheet's (§15) or the card's. A craven monster spends none away from a captain or a herald. */
+function embersFor(s: GameState, attacker: Unit, a: AbilityDef): { damage?: number; pierce?: number; heal?: number; range?: number; mute?: boolean } | undefined {
+  const tier = tierOf(attacker);
+  if (!tier) return a.ember;
+  if (hasTrait(attacker, 'craven') && !enemies(s).some((x) => !x.dead && x.id !== attacker.id && (x.captain || isBoss(x)) && chebyshev(x, attacker) <= 3)) return { mute: true };
+  return tier.ember;
+}
+/** Reach bought with one ✦ when the shot would fall short and that ✦ makes it arrive. */
+function stretch(em: ReturnType<typeof embersFor>, rolled: DieRoll[], need: number): number {
+  const c = countSymbols(rolled), r = em?.range ?? 0;
+  return r && c.ember > 0 && c.range < need && c.range + r >= need ? r : 0;
+}
+
+/** Howl (§15): every hero within 3 cells tests Will; forced fatigue that does not fit becomes harm (§6). */
+export function howl(ctx: Ctx, e: Unit): void {
+  ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: 'howl', style: 'support' });
+  pushLog(ctx, 'howls', { unit: U(e) }, 'danger');
+  for (const h of heroes(ctx.s)) {
+    if (!living(h) || chebyshev(h, e) > (ABILITIES['howl'].radius ?? 3) || attributeTest(ctx, h, 'will')) continue;
+    if (h.fatigue < staminaOf(h)) h.fatigue++; else dealDamage(ctx, h, 1, e.id, true);
+  }
+}
+
 export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean } = {}): number {
   const { s } = ctx;
   face(attacker, target);
   let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
-  const needRange = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
+  const em = embersFor(s, attacker, a);
+  const reach = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
+  let needRange = reach - stretch(em, atk, reach);
   // omens on a single-target roll (§16): a missed monster may roll again; a hero's felling blow meets Doubt or Gravestone Skin
   let omenDefense: DieType[] = [];
   if (!opts.rolled) {
-    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) atk = rollDice(s, attackDiceOf(attacker, a, s));
+    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) { atk = rollDice(s, attackDiceOf(attacker, a, s)); needRange = reach - stretch(em, atk, reach); }
     if (!isMiss(atk, needRange)) {
       const c = countSymbols(atk);
       const o = omenAgainstHeroHit(ctx, attacker, target, atk, c.damage + spendEmbers(a, c.ember).damage >= target.hp);
-      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); }
+      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); needRange = reach - stretch(em, atk, reach); }
       omenDefense = o.defense;
     }
   }
   const ac = countSymbols(atk);
   const miss = isMiss(atk, needRange);
-  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target), ...omenDefense]);
-  const fx = spendEmbers(a, miss ? 0 : ac.ember);
+  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target, attacker), ...omenDefense]);
+  const fx = spendEmbers(a, miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0), em);
   const attack = ac.damage + fx.damage;
   const pierce = (a.pierce ?? 0) + fx.pierce;
   const defense = countSymbols(def).shield;
@@ -874,7 +904,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const raw = miss ? 0 : Math.max(0, attack + pack + (oil >= 0 ? 2 : 0) - effDef);
   const { taken, absorbed } = dealDamage(ctx, target, raw, attacker.id, false);
   const breakdown: AttackBreakdown = {
-    attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range, needRange, miss,
+    attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
     shieldAbsorbed: absorbed, damage: taken,
   };
   ctx.events.push({
@@ -2058,7 +2088,70 @@ function tickClock(ctx: Ctx, when: 'start' | 'end'): void {
 function afterHeroAction(ctx: Ctx): void {
   const { s } = ctx;
   if (s.phase !== 'heroes') return;
-  if (heroes(s).every((h) => h.activated)) runHollowTurn(ctx);
+  advanceTurns(ctx);
+}
+
+// INITIATIVE (§5): one order for heroes and monsters, rolled once and kept; allies next to each other in it share the turn
+const hash = (seed: number, key: string) => { let h = seed | 0; for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 0x9e3779b1); return (h ^ (h >>> 15)) >>> 0; };
+/** d4 + Instinct for heroes and heralds; a monster group rolls once for all, d4 + its movement over 2. It does not touch the dice stream. */
+function initiativeOf(s: GameState, u: Unit): number {
+  const key = u.side === 'enemy' ? u.defId : u.id, d = unitDef(u);
+  return ((s.init ??= {})[key] ??= 1 + (hash(s.seed, key) % 4) + (d.attributes?.instinct ?? Math.max(0, d.movement - 2)));
+}
+/** This round's order, built when missing: by initiative, heroes ahead on ties; the first round of a board is the heroes'. */
+export function turnOrder(s: GameState): string[] {
+  if (s.order) return s.order;
+  const all = Object.values(s.units).filter((u) => !u.dead && (u.side === 'hero' || (u.side === 'enemy' && u.awake)));
+  const rank = (u: Unit) => (s.round === 1 && u.side === 'hero' ? 99 : initiativeOf(s, u)) * 2 + Number(u.side === 'hero');
+  all.sort((a, b) => rank(b) - rank(a) || a.defId.localeCompare(b.defId) || a.id.localeCompare(b.id));
+  s.turn = 0;
+  return (s.order = all.map((u) => u.id));
+}
+/** Heroes whose turn it is: the run of heroes at the head of what is left of the order. */
+export function turnBlock(s: GameState): string[] {
+  const order = turnOrder(s), out: string[] = [];
+  let i = s.turn ?? 0;
+  while (i < order.length && (!s.units[order[i]!] || s.units[order[i]!]!.dead)) i++;
+  for (; i < order.length && s.units[order[i]!]?.side === 'hero'; i++) out.push(order[i]!);
+  return out;
+}
+
+/**
+ * Plays every turn that needs no player: monsters in order, then what closes the round. The Hollow's own step (clock, omens,
+ * reinforcements) comes once the last hero has played, as it always did, so the party has had its say before the clock looks.
+ */
+function advanceTurns(ctx: Ctx): void {
+  const { s } = ctx;
+  const toHollow = () => { if (s.phase === 'heroes') { s.activeHeroId = null; s.phase = 'enemies'; ctx.events.push({ type: 'phase', phase: 'enemies', round: s.round }); } };
+  for (let rounds = 0; rounds < 2 && (s.phase === 'heroes' || s.phase === 'enemies'); rounds++) {
+    const order = turnOrder(s);
+    // monsters that woke or arrived since the order was set act last this round, each group together
+    const join = () => { for (const e of activationOrder(s)) if (!order.includes(e.id)) order.push(e.id); };
+    let stepped = false;
+    const step = () => {
+      if (stepped || !heroes(s).every((h) => h.activated)) return true;
+      toHollow();
+      stepped = true;
+      const on = hollowStep(ctx);
+      join();
+      return on;
+    };
+    join();
+    for (; s.turn! < order.length; s.turn!++) {
+      const u = s.units[order[s.turn!]!];
+      if (!u || u.dead || (u.side === 'hero' && u.activated)) continue;
+      if (u.side === 'hero') {
+        if (s.phase === 'enemies') { s.phase = 'heroes'; ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round }); }
+        return;
+      }
+      if (!step()) return;
+      toHollow();
+      ctx.events.push({ type: 'activated', unitId: u.id });
+      if (!activateEnemy(ctx, u) || s.phase !== 'enemies') return;
+    }
+    if (!step()) return;
+    closeRound(ctx);
+  }
 }
 
 /** The Hollow activates one whole group before the next (§15): groups nearest the heroes first, a boss on its own. */
@@ -2127,17 +2220,27 @@ function fireStep(ctx: Ctx): void {
 }
 
 /** The Hollow's turn (§3): clock, announced hazards, then every awake monster; the round ends after it. */
+/** A whole turn of the Hollow at once, every monster in a row: for boards that take the heroes' turn away. */
 export function runHollowTurn(ctx: Ctx): void {
-  const { s, map } = ctx;
+  const { s } = ctx;
   s.activeHeroId = null;
   s.phase = 'enemies';
-  s.aiTrace = [];
   ctx.events.push({ type: 'phase', phase: 'enemies', round: s.round });
+  s.turn = turnOrder(s).length;
+  if (!hollowStep(ctx)) return;
+  for (const e of activationOrder(s)) if (!activateEnemy(ctx, e) || s.phase !== 'enemies') return;
+  closeRound(ctx);
+}
+
+/** The Hollow's own step: clock, omens, reinforcements and what it had announced. False when the mission ended in it. */
+function hollowStep(ctx: Ctx): boolean {
+  const { s, map } = ctx;
+  s.aiTrace = [];
   guideStep(ctx);
   prisonerStep(ctx);
-  if (s.phase !== 'enemies') return;
+  if (s.phase !== 'enemies') return false;
   tickClock(ctx, 'start');
-  if (s.phase !== 'enemies') return;
+  if (s.phase !== 'enemies') return false;
   drawOmen(ctx);
   omensAtHollowStart(ctx);
   if (map.def.mission?.reinforce) spawnAt(ctx, map.def.mission.reinforce, 1);
@@ -2148,7 +2251,7 @@ export function runHollowTurn(ctx: Ctx): void {
     if (f.kind !== 'fissure' || f.state !== 'active' || !f.spawns) continue;
     spawnAt(ctx, f.spawns, 1, [f]); // a figure standing on the fissure keeps it shut
   }
-  if (s.phase !== 'enemies') return; // an omen may have run the clock out
+  if (s.phase !== 'enemies') return false; // an omen may have run the clock out
   const lord = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
   if (lord && s.round % 3 === 0 && !map.def.mission?.roots) summon(ctx, lord, 1); // on the bridge Morvane only sings
   heartStep(ctx);
@@ -2166,10 +2269,14 @@ export function runHollowTurn(ctx: Ctx): void {
     // one roll for everyone caught; the ability's own `applies` (burning, immobilized…) lands through resolveAttack
     attackTargets(ctx, src, victims, a, { ignoreRange: true });
   }
+  return s.phase === 'enemies';
+}
 
-  for (const e of activationOrder(s)) {
-    if (s.phase !== 'enemies') return; // the mission ended or moved on to its next section
-    if (e.dead || e.defId === map.def.mission?.roots?.grower) continue;
+/** One monster's turn. False when it ended the mission. */
+function activateEnemy(ctx: Ctx, e: Unit): boolean {
+  const { s, map } = ctx;
+  {
+    if (e.dead || e.defId === map.def.mission?.roots?.grower) return true;
     // monsters fail every test: poison always bites, and their states last until the end of this activation (§8);
     // heralds test like heroes (§17)
     const herald = !!unitDef(e).attributes;
@@ -2178,9 +2285,9 @@ export function runHollowTurn(ctx: Ctx): void {
       if (st === 'poisoned' && herald && attributeTest(ctx, e, 'strength')) { removeStatus(ctx, e, st); continue; }
       pushLog(ctx, 'statusDamage', { unit: U(e), status: ref.status(st) }, 'combat');
       dealDamage(ctx, e, 1, st, true);
-      if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return; }
+      if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return false; }
     }
-    if (e.dead) continue;
+    if (e.dead) return true;
     if (hasStatus(e, 'stunned')) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
     else {
       omenAtActivation(ctx, e);
@@ -2189,7 +2296,7 @@ export function runHollowTurn(ctx: Ctx): void {
       if (map.def.mission?.crucible?.pourer === e.defId) pour(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
       for (let i = 0; i < actions && s.phase === 'enemies'; i++) runEnemyTurn(ctx, e);
-      if (s.phase !== 'enemies') return;
+      if (s.phase !== 'enemies') return false;
     }
     delete e.surge;
     if (herald) {
@@ -2198,9 +2305,14 @@ export function runHollowTurn(ctx: Ctx): void {
       removeStatus(ctx, e, 'stunned');
     } else for (const st of NEGATIVE_STATUSES) removeStatus(ctx, e, st);
     endTurnOnLava(ctx, e);
-    if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return; }
+    if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return false; }
   }
+  return true;
+}
 
+/** What the board does once everyone has played, and the start of the next round. */
+function closeRound(ctx: Ctx): void {
+  const { s, map } = ctx;
   overgrow(ctx);
   flowStep(ctx);
   caveIn(ctx);
@@ -2236,6 +2348,7 @@ export function runHollowTurn(ctx: Ctx): void {
   blastStep(ctx);
   if (s.phase !== 'enemies') return;
   s.round++;
+  delete s.order;
   mawGuard(s, map);
   // poured lava that has run its course cools (MISIONES II-1b)
   if (s.lava) for (const [k, until] of Object.entries(s.lava)) if (until && until < s.round) delete s.lava[k];

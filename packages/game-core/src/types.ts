@@ -171,6 +171,11 @@ export interface GameState {
   mapId: string;
   seed: number;
   rngState: number;
+  /** Turn order of this round by initiative (§5): unit ids, heroes and awake monsters together; `turn` is whose turn it is. */
+  order?: string[];
+  turn?: number;
+  /** Initiative rolled once per hero and per monster group, kept for the whole mission. */
+  init?: Record<string, number>;
   round: number;
   phase: Phase;
   activeHeroId: string | null;
