@@ -1,5 +1,5 @@
 import { MonsterCardComponent } from './monster-card';
-import { HeroSheetComponent } from './hero-sheet';
+import { ATTRIBUTES } from './hero-sheet';
 import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
@@ -16,7 +16,7 @@ import { graphicsKey, SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { DEV } from '../core/env';
-import { OBJECT_KEYS, t, tc, tm } from '../core/i18n';
+import { OBJECT_KEYS, t, tc, tm, type I18nKey } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Presenter } from '../game/presenter';
@@ -31,7 +31,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, HeroSheetComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -275,8 +275,6 @@ export class GameComponent {
   });
   readonly foeCard = signal<string | null>(null);
   readonly foeShown = computed(() => this.foes().find((f) => f.unit.defId === this.foeCard()) ?? null);
-  /** The same slot shows a hero's sheet when the id is a hero's. */
-  readonly heroSheet = computed(() => this.heroIds.find((h) => h === this.foeCard()) ?? null);
   toggleFoe(id: string) { this.foeCard.update((v) => (v === id ? null : id)); }
 
   readonly hoverInfo = computed(() => {
@@ -796,7 +794,9 @@ export class GameComponent {
     this.panel.set('none');
     if (u && o) this.send({ type: 'interact', heroId: u.id, objectId: o.id, attribute: attr });
   }
-  attrName(attr: FissureAttribute) { return tm({ key: `attr_${attr}` }); }
+  readonly attributes = ATTRIBUTES;
+  attrName(attr: (typeof ATTRIBUTES)[number]['id']) { return tm({ key: `attr_${attr}` }); }
+  capacity(id: string, part: '' | 'Desc' = '') { return t(`capacity${part}_${id}` as I18nKey); }
 
   cancel() {
     if (this.pull) {this.endPull();this.suppressRollClick=true;return;}

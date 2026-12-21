@@ -6,6 +6,8 @@
 @import '@fontsource/alegreya-sans/400-italic.css';
 
 :root {
+  /* paper grain of the cardboard sheets and cards, multiplied over their print */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .14 0 0 0 0 .08 0 0 0 .9 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --obsidian: #0b0a0c;
   --char: #17141a;
   --char-2: #221d22;

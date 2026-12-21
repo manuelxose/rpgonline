@@ -5,7 +5,7 @@ import { DIE_STYLE } from '../render/dice-tray';
 import { t, tc, tm, type I18nKey } from '../core/i18n';
 import { ABILITY_ICON, IconComponent } from './icon';
 
-const ATTRIBUTES = [
+export const ATTRIBUTES = [
   { id: 'strength', icon: 'hand' }, { id: 'knowledge', icon: 'book' }, { id: 'will', icon: 'sun' }, { id: 'instinct', icon: 'eye' },
 ] as const;
 
@@ -72,8 +72,7 @@ const ATTRIBUTES = [
     </ul>
   </article>`,
   styles: [`
-  :host { display: block; container-type: inline-size;
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .14 0 0 0 0 .08 0 0 0 .9 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  :host { display: block; container-type: inline-size; }
   .sheet { --accent: #c9a45c; color: #2a1d14; padding-bottom: 6px; }
   /* cardboard: a cream cut edge around the printed face, and a stack of hard shadows for its thickness */
   .board {

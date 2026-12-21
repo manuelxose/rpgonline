@@ -103,11 +103,6 @@
       <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
       <aoth-monster-card [unit]="f.unit" [counts]="f.counts" />
     </section>
-  } @else if (heroSheet(); as h) {
-    <section class="foe-card" data-testid="hero-sheet">
-      <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
-      <aoth-hero-sheet [heroId]="h" />
-    </section>
   }
 
   <!-- right column -->
@@ -286,23 +281,34 @@
         </div>
         </div>
       }
+      <div class="slab">
       <article class="folio" [attr.inert]="finale() || panel()!=='none' ? '' : null" [attr.aria-label]="name(u)" [attr.data-hero]="u.id">
         <button class="painting" data-testid="inspect-hero" [title]="t('inspectModel')+' · V'" (click)="inspect(u)">
           @if (portraits.images()[u.id]; as src) { <img [src]="src" [alt]="name(u)" /> }
-          <aoth-icon name="eye" [size]="18" />
+          <aoth-icon name="eye" [size]="16" />
         </button>
+        <header class="plate"><h2>{{name(u)}}</h2><div class="calling">{{tc('unit.title:' + u.defId)}}</div></header>
+        @if (def(u).attributes; as at) {
+          <ul class="attrs" data-testid="sheet-attrs">
+            @for (a of attributes; track a.id) {
+              <li [title]="attrName(a.id)" [attr.aria-label]="attrName(a.id)+' '+at[a.id]"><aoth-icon [name]="a.icon" [size]="11"/><b>{{at[a.id]}}</b></li>
+            }
+          </ul>
+        }
         <div class="seals">
-          <span class="coin ruby" [title]="t('sheetHealth')"><aoth-icon name="heart"/><b>{{u.hp}}</b><small>/{{u.maxHp}}</small></span>
-          <button class="coin jade" data-piece="move" (click)="mode.set({kind:'move'})" [title]="t('moveHint')" data-testid="act-move"><aoth-icon name="move"/><b>{{availableMove(u)}}</b></button>
+          <span class="coin ruby" [title]="t('sheetHealth')"><aoth-icon name="heart" [size]="12"/><b>{{u.hp}}</b><small>/{{u.maxHp}}</small></span>
+          <button class="coin jade" data-piece="move" (click)="mode.set({kind:'move'})" [title]="t('moveHint')" data-testid="act-move"><aoth-icon name="move" [size]="12"/><b>{{availableMove(u)}}</b></button>
           @if (u.downed) {
-          <button class="coin steel" (click)="stand()" [disabled]="!canStand()" [title]="t('standHint')" [attr.aria-label]="t('stand')" data-testid="act-stand"><aoth-icon name="heart"/></button>
+          <button class="coin steel" (click)="stand()" [disabled]="!canStand()" [title]="t('standHint')" [attr.aria-label]="t('stand')" data-testid="act-stand"><aoth-icon name="heart" [size]="12"/></button>
           } @else {
-          <button class="coin steel" (click)="rest()" [disabled]="!selectedCanAct() || !u.ap" [title]="t('restHint')" [attr.aria-label]="t('rest')" data-testid="act-rest"><aoth-icon name="hourglass"/><b>{{u.fatigue ?? 0}}</b><small>/{{stamina(u)}}</small></button>
+          <button class="coin steel" (click)="rest()" [disabled]="!selectedCanAct() || !u.ap" [title]="t('restHint')" [attr.aria-label]="t('rest')" data-testid="act-rest"><aoth-icon name="hourglass" [size]="12"/><b>{{u.fatigue ?? 0}}</b><small>/{{stamina(u)}}</small></button>
           }
+          <span class="coin slate" [title]="t('sheetDefense')" [attr.aria-label]="t('sheetDefense')+' '+defDice(u).length"><aoth-icon name="shield" [size]="12"/>@for (d of defDice(u); track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</span>
         </div>
         <div class="vellum">
-          <h2><button class="sheet-link" [title]="t('sheetOpen')" (click)="toggleFoe(u.defId)" data-testid="open-sheet">{{name(u)}}</button></h2>
-          <div class="calling">{{tc('unit.title:' + u.defId)}}</div>
+          @if (def(u).capacity; as c) {
+            <p class="knack" data-testid="sheet-capacity"><b>{{capacity(c)}}.</b> {{capacity(c,'Desc')}}</p>
+          }
           <div class="resources">
             <div class="pool" [title]="t('staminaHint')">
               <strong>{{t('stamina')}} · {{u.ap}} {{t('ap')}}</strong>
@@ -319,10 +325,11 @@
             <button (click)="search()" [disabled]="!selectedCanAct() || !u.ap || !!blockingHero()" [title]="t('searchHint')"><aoth-icon name="search" [size]="15"/>{{t('search')}}</button>
           </div>
         </div>
-        <div class="carried" [attr.aria-label]="t('equipment')">
+        <!-- gear and items tucked under the sheet's top edge: each one slides out on hover, all of them when the tray is pulled -->
+        <div class="tucked" [attr.aria-label]="t('inventory')">
           @for (sl of slots; track sl) {
             @if (item(u.equipment[sl]); as it) {
-              <button [attr.data-testid]="'worn-'+it.id" [attr.data-piece]="itemAction(it.id)?.id ?? null"
+              <button class="stub" [attr.data-testid]="'worn-'+it.id" [attr.data-piece]="itemAction(it.id)?.id ?? null"
                 [attr.aria-label]="tc('item:'+it.id)" [title]="tc('item:'+it.id)+' · '+tc('item.desc:'+it.id)"
                 (click)="itemAction(it.id) && canPlayItem() ? playItem(it.id) : toggleInventory()">
                 <img [src]="'assets/illustrations/'+itemArt(it.id)+'.webp'" alt="" draggable="false"/>
@@ -330,10 +337,8 @@
               </button>
             }
           }
-        </div>
-        <div class="potions">
           @for(card of consumables(); track card.id) {
-            <button [attr.data-piece]="card.id" [disabled]="!canPlayItem()" (click)="playItem(card.id)" [title]="tc('item.desc:'+card.id)"><img draggable="false" [src]="'assets/illustrations/'+itemArt(card.id)+'.webp'" [alt]="tc('item:'+card.id)"/>@if (card.count > 1) {<b>×{{card.count}}</b>}</button>
+            <button class="stub loose" [attr.data-piece]="card.id" [disabled]="!canPlayItem()" (click)="playItem(card.id)" [title]="tc('item:'+card.id)+' · '+tc('item.desc:'+card.id)"><img draggable="false" [src]="'assets/illustrations/'+itemArt(card.id)+'.webp'" [alt]="tc('item:'+card.id)"/>@if (card.count > 1) {<b>×{{card.count}}</b>}</button>
           }
         </div>
         @if (shield()) {
@@ -397,6 +402,7 @@
           <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0" [title]="pendingOthers() ? t('othersStillActing') : ''">{{ t('endRound') }}</button>
         </div>
       }
+      </div>
     } @else {
       <div class="ab-wait">
         @if (pendingOthers() > 0) { {{ t('waitingOthers') }} } @else { {{ t('allActed') }} }
