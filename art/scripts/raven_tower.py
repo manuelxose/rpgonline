@@ -3,10 +3,10 @@
     pnpm blender art/scripts/raven_tower.py [--no-optimize] [--preview]
 
 Procedural and deterministic. Writes:
-  apps/web/public/assets/textures/tower/{ashlar,slate}-{color,normal,roughness}.webp   tileable, 4 x 4 cells (ashlar)
+  apps/web/public/assets/textures/tower/{ashlar,slate,oak}-{color,normal,roughness}.webp   tileable, 4 x 4 cells (ashlar)
       and 2 x 2 cells (slate) per tile; numpy height fields (Blender has no Pillow), normals from the stones' shape only,
       grain, lichen, rain streaks and crevice grime in the colour (ashes-environments).
-  apps/web/public/assets/models/environment/raven_tower.glb   LOD0 / LOD1 under one root, origin on the gate's threshold,
+  apps/web/public/assets/models/environment/raven_tower.glb   LOD0 / LOD1 under one root, origin at the tower centre,
       the gate facing game -x (where the bridge comes in). render/art/sky-tower.ts places it.
 
 Shape (game units = cells; axes x, up, z): seven rings stepping back from radius 10 to 3.1 over 50 cells, each with a
@@ -196,10 +196,20 @@ def slate(n=512, seed=17):
     return col, normals(blur(h, 1), 6.0), rough
 
 
+def oak():
+    n = 256
+    fibres = fbm(n, 5, 4, 176, aspect=12)
+    wave = np.arange(n)[None, :] / n * 36 + fbm(n, 2, 4, 47, aspect=4) * 2
+    grain = .5 + .5 * np.cos(wave * math.tau)
+    tone = .44 + .91 * fibres + .22 * grain
+    color = np.array([.50, .305, .163]) * tone[..., None]
+    return color, normals(.28 * fibres + .06 * grain, 3), .84 - .16 * grain
+
+
 def make_textures():
     TEX.mkdir(parents=True, exist_ok=True)
     paths = {}
-    for name, fn in (('ashlar', ashlar), ('slate', slate)):
+    for name, fn in (('ashlar', ashlar), ('slate', slate), ('oak', oak)):
         c, nm, r = fn()
         paths[name] = (save(f'{name}-color', c), save(f'{name}-normal', nm, True), save(f'{name}-roughness', r, True))
         print(f'[tower] {name}: mean sRGB {c.reshape(-1, 3).mean(0).round(3)}')
@@ -207,7 +217,7 @@ def make_textures():
 
 # ------------------------------------------------------------------ geometry (built in game axes, turned to Blender's at the end)
 
-STONE, SLATE, VOID, GLOW, ROCK, GROUND = range(6)
+STONE, SLATE, VOID, GLOW, ROCK, GROUND, OAK, BRASS = range(8)
 
 
 class Mesh:
@@ -234,11 +244,19 @@ class Mesh:
         if caps[1]:
             self.face(pts_top, mat, tint)
 
-    def ring(self, r0, r1, y0, y1, mat, sides=16, phase=0.0, caps=(False, True), tint=(1, 1, 1)):
+    def ring(self, r0, r1, y0, y1, mat, sides=16, phase=0.0, caps=(False, True), tint=(1, 1, 1), open_west=False):
         ang = [phase + i * 2 * math.pi / sides for i in range(sides)]
         b = [(r0 * math.cos(a), y0, r0 * math.sin(a)) for a in ang]
         t = [(r1 * math.cos(a), y1, r1 * math.sin(a)) for a in ang]
         # faces wound outward: bottom i -> i+1 goes counter-clockwise seen from above (+y)
+        if open_west:
+            # PHASE puts the threshold between the final and first vertices.
+            for i in range(sides - 1):
+                self.face([b[i + 1], b[i], t[i], t[i + 1]], mat, tint)
+                if caps[1]:
+                    inner = lambda p: (p[0] * .94, p[1], p[2] * .94)
+                    self.face([t[i + 1], t[i], inner(t[i]), inner(t[i + 1])], mat, tint)
+            return
         self.prism(list(reversed(b)), list(reversed(t)), mat, caps, tint)
 
     def annulus(self, r_in, r_out, y, mat, sides=16, phase=0.0, tint=(1, 1, 1)):
@@ -290,8 +308,8 @@ def tower(m):
     face_yaw = [PHASE + math.pi / SIDES + i * 2 * math.pi / SIDES for i in range(SIDES)]  # outward direction of each face
     for ti, (r, h) in enumerate(TIERS):
         tint = tuple(1 - 0.03 * ti + rnd.uniform(-0.02, 0.02) for _ in range(3))
-        m.ring(r * 1.035, r, y, y + h, STONE, SIDES, PHASE, caps=(False, False), tint=tint)
-        m.ring(r * 1.07, r * 1.06, y, y + 0.6, STONE, SIDES, PHASE, caps=(False, True), tint=tint)  # plinth course
+        m.ring(r * 1.035, r, y, y + h, STONE, SIDES, PHASE, caps=(False, False), tint=tint, open_west=ti == 0)
+        m.ring(r * 1.07, r * 1.06, y, y + 0.6, STONE, SIDES, PHASE, caps=(False, True), tint=tint, open_west=ti == 0)  # plinth course
         nxt = TIERS[ti + 1][0] if ti + 1 < len(TIERS) else 0.0
         top = y + h
         # cornice, parapet with merlons, terrace floor
@@ -401,19 +419,68 @@ def tuft(m, rnd, x, y, z, size):
         m.face(leaf[::-1], GROUND, tint)
 
 
+def portal(m, x):
+    """West opening, with a vaulted passage and a pair of inward-opening oak doors."""
+    # The first ring omits the whole west face. Close the spandrels above the vault.
+    back = x + 3.2
+    m.box((back, 2.7, 0), (.1, 5.5, 4.4), VOID)
+    m.box((x + 1.6, -.12, 0), (3.3, .24, 4.2), STONE)
+    for s in (-1, 1):
+        m.box((x + 1.6, 1.8, s * 1.83), (3.2, 3.6, .46), STONE)
+        for k in range(8):
+            m.box((x - .1, .225 + k * .45, s * 1.93), (.54, .438, .66), STONE)
+    def arc(depth, angle, radius):
+        return (x + depth, 3.6 + radius * math.sin(angle), radius * math.cos(angle))
+    for i in range(15):
+        a, b = math.pi * i / 15, math.pi * (i + 1) / 15
+        m.face([arc(0, a, 1.6), arc(0, b, 1.6), arc(3.2, b, 1.6), arc(3.2, a, 1.6)], STONE)
+        def wedge(depth):
+            r = 2.39 if i == 7 else 2.24
+            return [arc(depth, a + .004, 1.59), arc(depth, a + .004, r),
+                    arc(depth, b - .004, r), arc(depth, b - .004, 1.59)][::-1]
+        m.prism(wedge(-.52 if i == 7 else -.38), wedge(.32), STONE, (True, True))
+        m.face([arc(.28, a, 1.6), arc(.28, b, 1.6),
+                (x + .28, 7, 1.6 * math.cos(b)), (x + .28, 7, 1.6 * math.cos(a))][::-1], STONE)
+    for s in (-1, 1):
+        m.box((x + .39, 5.3, s * 1.83), (.32, 3.4, .46), STONE)
+        # Exposed nail heads, forged straps and bronze ring pulls follow the leaf.
+        angle = s * math.radians(49)
+        def point(u, y, d=0):
+            return (x + .13 + u * s * math.sin(angle) - d * math.cos(angle), y,
+                    s * (1.55 - u * math.cos(angle)) - d * math.sin(angle))
+        for j in range(6):
+            u = (j + .5) * .255
+            h = 3.55 + math.sqrt(1.55 ** 2 - (1.55 - u) ** 2)
+            m.box(point(u, h / 2 + .03), (.14, h, .248), OAK, angle)
+        for u, h in ((.09, 3.9), (1.43, 5.02)):
+            m.box(point(u, h / 2, .08), (.06, h, .13), VOID, angle)
+        for y in (.44, 2.42, 3.72):
+            m.box(point(.76, y, .115), (.08, .17, 1.51), VOID, angle)
+            for u in (.105, .52, .98, 1.42):
+                m.box(point(u, y, .17), (.05, .07, .07), BRASS, angle)
+        m.box(point(1.14, 1.61, .09), (.09, .43, .32), VOID, angle)
+        m.box(point(1.14, 1.72, .17), (.17, .13, .13), BRASS, angle)
+        loop = [point(1.14 + .165 * math.sin(i * math.tau / 12), 1.56 + .165 * math.cos(i * math.tau / 12), .24) for i in range(12)]
+        for i in range(12):
+            cylinder_axis(m, loop[i - 1], loop[i], .035, BRASS, 6)
+        # Caged amber lanterns on the outer jambs.
+        z = s * 1.93
+        m.box((x - .57, 2.14, z), (.31, .49, .31), GLOW)
+        for y in (1.86, 2.42):
+            m.box((x - .54, y, z), (.48, .09, .46), VOID)
+        for dz in (-.16, .16):
+            m.box((x - .74, 2.14, z + dz), (.045, .5, .045), VOID)
+    for i in range(5):
+        m.box((x + 1.52 + i * .34, .1 * i, 0), (.35, .2, 2.94), STONE)
+
+
 def gate(m):
     """The gate on the west face of the lowest ring, its columns, the forecourt where the bridge lands and two beacons."""
     ap = 10.0 * 1.035 * math.cos(math.pi / SIDES)
     wear = random.Random(127)
     x = -ap
-    m.arch_plane((x, 0, 0), math.pi, 3.2, 3.6, VOID, segs=10, out=0.05)
-    for v in range(13):
-        t = math.pi * v / 12
-        oz, oy = math.cos(t) * 1.95, 3.6 + math.sin(t) * 1.95
-        m.box((x - 0.2, oy, oz), (0.5, 0.5, 0.42 if v != 6 else 0.6), STONE, 0)
+    portal(m, x)
     for s in (-1, 1):
-        for k in range(8):
-            m.box((x - 0.2, 0.25 + k * 0.45, s * 1.95), (0.5, 0.43, 0.6), STONE, 0)
         m.cylinder((x - 0.9, 0, s * 2.9), 0.6, 0.5, 6.4, STONE, 12)
         m.box((x - 0.9, 6.6, s * 2.9), (1.5, 0.4, 1.5), STONE, 0)
         m.box((x - 0.9, 0.3, s * 2.9), (1.5, 0.6, 1.5), STONE, 0)
@@ -669,7 +736,7 @@ def uv_and_colors(me, tints):
     for poly, tint in zip(me.polygons, tints):
         # game axes here: (x, y up, z); tile: ashlar 4 cells, slate 2
         nx, ny, nz = poly.normal
-        k = 0.5 if poly.material_index == SLATE else 0.25
+        k = 0.5 if poly.material_index in (SLATE, OAK) else 0.25
         tlen = math.hypot(nx, nz) or 1.0
         tx, tz = -nz / tlen, nx / tlen
         # Offset whole faces, keeping the horizontal bed joints at the same height.
@@ -696,7 +763,9 @@ def build(name, seed, paths):
             material('tower_void', None, color=(0.012, 0.011, 0.012)),
             material('tower_glow', None, color=(0.9, 0.62, 0.32), emissive=(1.0, 0.62, 0.28)),
             material('tower_rock', None, color=(1, 1, 1), vcol=True),  # the islands' crag greys
-            material('tower_ground', None, color=(1, 1, 1), vcol=True)]  # vertex colours: turf, dirt, scrub
+            material('tower_ground', None, color=(1, 1, 1), vcol=True),  # vertex colours: turf, dirt, scrub
+            material('tower_oak', paths['oak']),
+            material('tower_brass', None, color=(.58, .32, .105))]
     for mt in mats:
         me.materials.append(mt)
     ob = bpy.data.objects.new('LOD0', me)
@@ -733,6 +802,8 @@ def check(path):
     bpy.ops.import_scene.gltf(filepath=str(path))
     names = {o.name for o in bpy.data.objects}
     assert {'LOD0', 'LOD1', 'raven_tower'} <= names, names
+    for name in ('LOD0', 'LOD1'):
+        assert any(mat.name.startswith('tower_oak') for mat in bpy.data.objects[name].data.materials), name
     lod0 = bpy.data.objects['LOD0']
     tris = sum(len(p.vertices) - 2 for p in lod0.data.polygons)
     imgs = [i for i in bpy.data.images if i.size[0] > 0]
