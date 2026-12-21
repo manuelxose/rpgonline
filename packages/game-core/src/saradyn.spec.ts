@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { BLOOD_BOOK, HERO_IDS, autoplay, createGame, getMap, placeOf, validateMapDef } from './index';
+import { BLOOD_BOOK, HERO_IDS, UNIT_DEFS, autoplay, createGame, getMap, placeOf, validateMapDef } from './index';
 
 const owners = Object.fromEntries(HERO_IDS.map(id => [id, 'p1']));
 
@@ -20,6 +20,10 @@ it.each(['rellegar', 'acolito'])('Acto I · %s conserva el terreno de Raven Pass
   const x = id === 'rellegar' ? 28 : 0;
   const soil = m.def.ground!.slice(1, -1).map(row => row.slice(1, -1));
   expect(soil).toEqual(pass.def.ground!.slice(36, 36 + soil.length).map(row => row.slice(x, x + m.width - 2)));
-  const { state } = autoplay(createGame({ seed: 1, owners, mapId }), { maxCommands: 3000 });
+  const game = createGame({ seed: 1, owners, mapId });
+  const bosses = Object.values(game.units).filter(u => UNIT_DEFS[u.defId]?.boss);
+  expect(bosses.map(u => u.defId)).toEqual([id === 'rellegar' ? 'splig' : 'ilvar']);
+  const { state } = autoplay(game, { maxCommands: 3000 });
+  expect(state.units[bosses[0]!.id]?.dead).toBe(true);
   expect(state.phase, JSON.stringify([state.round, state.revealedAreas, state.objective])).toBe('victory');
 }, 30000);

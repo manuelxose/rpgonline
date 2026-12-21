@@ -28,6 +28,7 @@ import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
 import { propFigure } from './art/stand-in';
+import { spligFigure } from './art/splig';
 import { runeCircleTexture } from './art/textures';
 import { createProp } from './art/props';
 import { mergeable } from './art/bake';
@@ -1096,7 +1097,9 @@ export class BoardRenderer {
 
   private createUnitView(u: Unit): UnitView {
     const standIn = PROP_STAND_IN[u.defId];
-    const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    const mini = u.defId === 'splig' ? spligFigure(this.camera)
+      : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation })
+      : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
       // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it

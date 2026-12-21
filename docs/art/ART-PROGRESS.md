@@ -4,6 +4,8 @@
 
 La misión y la isleta visible desde el Paso del Cuervo comparten `CROSSING_LAYOUT`. La letra `d` marca el camino de tierra y `+` las losas de caliza. El resto del suelo se calcula a partir de las charcas, las rocas y los árboles. La ruta oeste atraviesa la calzada rota y la este sube por la pradera. El carro y la hoguera bloquean el paso sin tapar la visión.
 
+Splig ocupa una casilla en el recinto y llama a sabuesos. Su ficha usa un retrato reinterpretado a partir del contador circular que aparece en la foto de la misión. El original ampliado queda en `art/campaign/source/splig.png` (local) y el juego usa `assets/illustrations/splig.webp` de 512 px. Las costuras del casco, los remaches y los colmillos son detalles interpretados. La ficha de latón se orienta hacia la cámara y comparte retrato con la tarjeta de unidad.
+
 Se comprobó la victoria en simulación, el acceso con y sin cinemática y la alineación del decorado en los dos mapas. La cinemática conserva el paisaje anterior. [Mediciones de la escena](PERFORMANCE.md).
 
 ## Subterráneos

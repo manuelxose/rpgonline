@@ -1,8 +1,32 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import * as THREE from 'three';
 import { getMap } from '@aoth/game-core';
 import { hasIsletProp } from './islet-props';
 import { findOutflows } from './outflows';
 import { paintedPaving, terrainShape } from './terrain';
+import { spligFigure } from './splig';
+
+it('keeps Splig facing the camera through combat turns and removes the counter on defeat', () => {
+  const camera = new THREE.PerspectiveCamera();
+  const texture = new THREE.Texture();
+  const loader = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockReturnValue(texture);
+  const disposed = vi.spyOn(texture, 'dispose');
+  const mini = spligFigure(camera);
+  try {
+    const counter = mini.root.getObjectByName('splig-counter')!;
+    const face = counter.getObjectByName('splig-portrait')!;
+    mini.root.rotation.y = Math.PI;
+    camera.rotation.set(-.7, 1.2, 0, 'YXZ');
+    mini.update(0, 0);
+    expect(face.getWorldDirection(new THREE.Vector3()).dot(camera.getWorldDirection(new THREE.Vector3()))).toBeCloseTo(-1);
+    mini.setDead();
+    expect(counter.visible).toBe(false);
+  } finally {
+    mini.dispose();
+    loader.mockRestore();
+  }
+  expect(disposed).toHaveBeenCalledOnce();
+});
 
 it.each(['rellegar_rest', 'raven_pass'])('keeps the old camp aligned on %s', id => {
   const map = getMap(id);

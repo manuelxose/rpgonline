@@ -144,6 +144,18 @@ export const ENEMIES: Record<string, UnitDef> = {
     group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
     lore: 'Anidan en los árboles quemados y llevan brasas en las plumas.',
   },
+  splig: {
+    id: 'splig', name: 'Splig', title: 'Rey de todos los goblins', side: 'enemy', role: 'Jefe de Rellegar',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 2, will: 3, instinct: 5 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['splig_chop'], basic: 'splig_chop', color: '#b35227', boss: true, summon: 'ash_hound',
+    lore: 'Desde que encontró la llave del recinto, Splig cobra peaje por las dos calzadas. Nadie le ha dicho que la puerta lleva años sin cerradura.',
+    bossText: {
+      intro: 'Splig se cala el casco. «¡Un peaje por cabeza! Y otro por cada espada».',
+      defensive: 'Splig silba entre los colmillos. Los sabuesos acuden a proteger a su rey.',
+      enraged: '«¡Se acabaron las rebajas!» Splig ataca dos veces por ronda.',
+      defeated: 'Splig pierde el casco y sale corriendo. La llave tintinea sobre las losas.',
+    },
+  },
   morvane: {
     id: 'morvane', name: 'Morvane', title: 'La Cosechadora', side: 'enemy', role: 'Heraldo del Bosque',
     maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 3, will: 4, instinct: 4 }, movement: 4, defense: ['steel'], ap: 1,

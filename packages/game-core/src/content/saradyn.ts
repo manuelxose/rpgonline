@@ -21,14 +21,14 @@ export const RELLEGAR: MapDef = {
   enemies: [
     { defId: 'ash_hound', x: 5, y: 16 }, { defId: 'grave_archer', x: 5, y: 4 },
     { defId: 'ashen_cultist', x: 13, y: 14 }, { defId: 'ash_hound', x: 14, y: 16 },
-    { defId: 'morvane', x: 13, y: 4 }, { defId: 'ember_crow', x: 13, y: 6 },
+    { defId: 'splig', x: 13, y: 4 }, { defId: 'ember_crow', x: 13, y: 6 },
   ],
   reinforcementSpawns: [{ x: 12, y: 3 }, { x: 14, y: 7 }],
   loot: {}, decor: [], clock: { rule: 'round', limit: 26 },
   objectives: [
     { id: 'explore', text: 'Llega a las charcas', total: 1 },
     { id: 'seals', text: 'Enciende las dos señales', total: 2 },
-    { id: 'boss', text: 'Derrota a Morvane', total: 1 },
+    { id: 'boss', text: 'Derrota a Splig', total: 1 },
   ],
 };
 
