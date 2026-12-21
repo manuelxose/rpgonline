@@ -29,6 +29,7 @@ export const RELLEGAR: MapDef = {
     destroy: 'barghest',
     relief: {
       wounded: [{ x: 13, y: 22 }, { x: 15, y: 22 }, { x: 12, y: 23 }, { x: 14, y: 24 }],
+      search: [{ x: 4, y: 13, loot: ['healing_potion'] }, { x: 15, y: 12, loot: ['clean_elixir'] }, { x: 6, y: 7, loot: ['healing_potion'] }, { x: 15, y: 5, loot: ['greater_potion'] }],
       tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
     },
   },
