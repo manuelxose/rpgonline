@@ -1,0 +1,15 @@
+A prop sheet for a realistic dark-fantasy game: SIX separate natural objects in a strict 3 x 2 grid, each one alone and centred in its own cell (a third of the width, half of the height), with generous empty margin around it so nothing touches or crosses into a neighbouring cell. Plain flat light grey background everywhere, no ground plane, no cast shadow on the background, no borders, no labels, no text.
+
+Each object is seen from a three-quarter view slightly above, whole and complete, lit by soft even overcast daylight, bright and clear, with realistic painted detail. Temperate old forest, natural colours.
+
+Top row, left to right:
+1. A large rounded granite boulder, weathered grey, with moss on its top and lichen patches.
+2. A tall angular standing rock, cracked, taller than wide, with moss in the cracks.
+3. A broad low slab of flat layered rock, like a natural step, with a little moss.
+
+Bottom row, left to right:
+4. A compact pile of small stones and rubble of mixed sizes.
+5. A medium boulder with a clump of ferns growing at its base.
+6. Two medium rocks leaning against each other, one mossy.
+
+Use the reference image only for the colour palette and painted-realistic finish.

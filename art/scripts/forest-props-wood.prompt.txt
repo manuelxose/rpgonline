@@ -1,0 +1,15 @@
+A prop sheet for a realistic dark-fantasy game: SIX separate natural objects of wood and plants in a strict 3 x 2 grid, each one alone and centred in its own cell (a third of the width, half of the height), with generous empty margin around it so nothing touches or crosses into a neighbouring cell. Plain flat light grey background everywhere, no ground plane, no cast shadow on the background, no borders, no labels, no text.
+
+Each object is seen from a three-quarter view slightly above, whole and complete, lit by soft even overcast daylight, bright and clear, with realistic painted detail. Temperate old forest, natural colours.
+
+Top row, left to right:
+1. An old cut tree stump with spreading roots, moss on top and bark peeling.
+2. A fallen rotting log lying on its side, mossy, with bracket mushrooms growing on it.
+3. A tangle of thick gnarled exposed tree roots, as if left by a toppled tree.
+
+Bottom row, left to right:
+4. A lush clump of green forest ferns.
+5. A small heap of dead broken branches and sticks.
+6. A cluster of brown and ochre mushrooms growing on a small mossy mound.
+
+Use the reference image only for the colour palette and painted-realistic finish.

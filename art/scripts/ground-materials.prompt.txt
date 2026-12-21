@@ -1,0 +1,15 @@
+A texture sheet for a realistic dark-fantasy game: SIX square ground material swatches in a strict 3 x 2 grid that fills the whole image edge to edge, each swatch exactly one third of the width and one half of the height, with no borders, no gaps, no labels and no text.
+
+Every swatch is a flat, perfectly top-down (orthographic, straight down) photograph-like texture of natural ground about three metres across, evenly covered from edge to edge with the same density everywhere, so it can be tiled. No horizon, no perspective, no objects standing up, no large unique features, no shadows cast by anything outside the swatch. Soft even overcast daylight, bright and clear, natural colours, not dark.
+
+Top row, left to right:
+1. GRASS: short meadow grass of a temperate forest clearing, mixed greens, a few clover leaves and tiny dry blades.
+2. DIRT: a trodden earth path, compact warm brown soil with small stones, fine cracks and a few cart ruts worn faint.
+3. MUD: wet dark mud by a river, glistening, with small puddles, a few pebbles and bits of rotting leaf.
+
+Bottom row, left to right:
+4. ROCK: bare weathered grey bedrock, cracked into slabs, with lichen and thin moss in the cracks.
+5. GRAVEL: river gravel and pebbles of mixed grey, ochre and brown, with coarse sand between them.
+6. FOREST FLOOR: leaf litter under old trees, brown and ochre fallen leaves, pine needles, small twigs, patches of moss and dark humus.
+
+Use the reference image only for the colour palette and the painted-realistic finish of its ground.

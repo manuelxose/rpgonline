@@ -67,9 +67,9 @@ const TINTS = {
   pond: { shallow: new THREE.Color(0x46646c), deep: new THREE.Color(0x0d1b22), foam: new THREE.Color(0xbac9cc) },
 };
 /** RGBA per vertex of the water sheet: a pale lip at the very edge, clear shallows, dark and opaque in the middle. */
-export function waterTint(map: GameMap, isWater: Pred, x: number, z: number, river = false): [number, number, number, number] {
+export function waterTint(map: GameMap, isWater: Pred, x: number, z: number, river = false, edged = true): [number, number, number, number] {
   const d = distTo(map, x, z, (cx, cy) => !isWater(cx, cy), 3), k = river ? TINTS.river : TINTS.pond;
-  const t = THREE.MathUtils.smoothstep(d, 0, 1.6), lip = 1 - THREE.MathUtils.smoothstep(d, 0, 0.14);
+  const t = THREE.MathUtils.smoothstep(d, 0, 1.6), lip = edged ? 1 - THREE.MathUtils.smoothstep(d, 0, 0.14) : 0; // no lip along the grid where the bank slopes into the water
   const c = k.shallow.clone().lerp(k.deep, t).lerp(k.foam, lip * 0.35);
   return [c.r, c.g, c.b, 0.5 + t * 0.4 + lip * 0.08];
 }
