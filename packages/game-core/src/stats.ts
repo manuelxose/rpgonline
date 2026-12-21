@@ -80,6 +80,7 @@ export function movementOf(u: Unit, state?: GameState): number {
   if (!unitDef(u).movement || u.rooted) return 0; // fixed figures (the Palanquin, mirrors, the Crucible) never move, whatever the omens
   let m = unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
+  if (u.inventory.includes('ward_token')) m -= 1; // escorting slows (MissionDef.relief)
   return m;
 }
 

@@ -36,6 +36,10 @@ CFG = {
                ('docs/art/maelis/title/gear-shield.glb', 'WeaponL', 'shield', (.3, -.34, .86), .42)], JFIX={'Neck': (0, 0, 1.157), 'Head': (0, -.01, 1.214),
         'ArmR': (-.137, 0, 1.1), 'ForearmR': (-.21, 0, .894), 'HandR': (-.274, -.02, .78),
         'ArmL': (.137, 0, 1.1), 'ForearmL': (.217, 0, .894), 'HandL': (.263, -.02, .78)}),
+    # Creatures (figure-views.mjs): BASE is the legacy figure whose rig and clips they borrow, SCALE the size of the whole figure in the
+    # game against that rig, NOGEAR drops the base's weapon, NOCAPE keeps fur and hides on the body bones.
+    'goblin_archer': dict(BASE='grave_archer', HEIGHT=1.19, DY=.0, SCALE=.84, NOCAPE=True, JFIX={}),
+    'barghest': dict(BASE='crypt_brute', HEIGHT=1.51, DY=.0, SCALE=1.12, ARMX=.24, NOGEAR=True, NOCAPE=True, JFIX={}),
 }[NAME]
 HEIGHT = CFG['HEIGHT']
 CAPE_BONES = {'Spine', 'Chest', 'Neck', 'Cape', 'Hem', 'ClavicleR', 'ClavicleL'}
@@ -45,7 +49,8 @@ J = {}  # filled from the legacy rig in main, then JFIX
 def legacy_rig():
     src = GLB
     legacy = os.path.join(ROOT, f'art/legacy/{NAME}-procedural.glb')
-    if not os.path.exists(legacy):  # first run: keep the procedural figure for the gate record
+    if CFG.get('BASE'): legacy = os.path.join(ROOT, f"apps/web/public/assets/models/characters/{CFG['BASE']}.glb")  # still the procedural figure
+    elif not os.path.exists(legacy):  # first run: keep the procedural figure for the gate record
         os.makedirs(os.path.dirname(legacy), exist_ok=True)
         with open(src, 'rb') as a, open(legacy, 'wb') as b: b.write(a.read())
     os.makedirs(OUT, exist_ok=True)
@@ -53,7 +58,12 @@ def legacy_rig():
     bpy.ops.import_scene.gltf(filepath=TMP)
     os.remove(TMP)
     arm = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
-    global GEAR; GEAR = legacy_gear.take(arm)  # class gear stays, apart from the body, for the game to show or hide
+    print('BONES', ' '.join(f'{b.name}:{(arm.matrix_world @ b.head_local).x:.2f},{(arm.matrix_world @ b.head_local).y:.2f},{(arm.matrix_world @ b.head_local).z:.2f}' for b in arm.data.bones))
+    global GEAR
+    if CFG.get('NOGEAR'):
+        for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']: bpy.data.objects.remove(o)
+        GEAR = None; return arm
+    GEAR = legacy_gear.take(arm)  # class gear stays, apart from the body, for the game to show or hide
     if CFG.get('PROPS'):  # new class pieces in place of the legacy ones
         bpy.data.objects.remove(GEAR)
         props = [legacy_gear.prop(os.path.join(ROOT, f), *rest) for f, *rest in CFG['PROPS']]
@@ -129,6 +139,7 @@ def skin(t, arm):
     x = co[:, 0][:, None]
     D[(side[None] < 0) & (x > .03)] = np.inf
     D[(side[None] > 0) & (x < -.03)] = np.inf
+    if CFG.get('NOCAPE'): cape[:] = False
     if CFG.get('ROBE'): cape |= (co[:, 2] > .14) & (co[:, 2] < .62)  # robes hang as one piece below the hips: legs do not shear them, only the feet below the hem move
     behind = (co[:, 1] > .04) & (co[:, 2] > .7) & ~cape  # hair and hood sit behind the torso: arms swing beside it, never pull it
     D[np.ix_(behind, np.flatnonzero(limb))] = np.inf
@@ -177,10 +188,20 @@ HEADS = legacy_gear.rest_heads(arm)
 J.update({b.name: tuple(arm.matrix_world @ b.head_local) for b in arm.data.bones})
 J.update(CFG['JFIX'])
 t = figure()
+if CFG.get('BASE'):  # creatures: arm joints read off the A-pose mesh (shoulder, elbow and wrist of whatever hangs clear of the trunk)
+    co = np.array([v.co for v in t.data.vertices])
+    for sd, k in (('R', -1), ('L', 1)):
+        a = co[(k * co[:, 0] > CFG.get('ARMX', .12)) & (co[:, 2] > .3 * HEIGHT) & (co[:, 2] < .8 * HEIGHT) & (co[:, 1] < .08)]
+        lo, hi = np.quantile(a[:, 2], .02), np.quantile(a[:, 2], .98)
+        at = lambda f: tuple(np.round(a[np.abs(a[:, 2] - (lo + f * (hi - lo))) < .025].mean(0), 3))
+        J.update({'Arm' + sd: at(.95), 'Forearm' + sd: at(.55), 'Hand' + sd: at(.2)})
+        CFG['JFIX'].update({n + sd: J[n + sd] for n in ('Arm', 'Forearm', 'Hand')})
+        print('ARM' + sd, J['Arm' + sd], J['Forearm' + sd], J['Hand' + sd])
 textures(t)
 fit(arm)
 skin(t, arm)
-legacy_gear.attach(GEAR, arm, HEADS, t)
+if GEAR: legacy_gear.attach(GEAR, arm, HEADS, t)
+if CFG.get('SCALE'): arm.scale = (CFG['SCALE'],) * 3
 print('TRIS', len(t.data.polygons))
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.file.pack_all()

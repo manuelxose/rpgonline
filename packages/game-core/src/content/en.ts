@@ -50,6 +50,8 @@ export const CONTENT_EN: {
         defeated: 'The voice fades. For the first time in centuries, the sanctum is at peace.',
       },
     },
+    goblin_archer: { name: 'Goblin Archer', title: 'Forest raider', role: 'Ranged, loots', lore: 'Shoots from the thicket and runs for whatever it can carry off.' },
+    barghest: { name: 'Barghest', title: 'Beast of the lair', role: 'Strong, leads the raid', lore: 'The goblins follow it while it lives. Without it, they flee.' },
     ash_hound: { name: 'Ash Hound', title: 'Pack beast', role: 'Fast, hunts in packs', lore: 'Hunting dogs of Brasal the ash would not let die. They still smell their masters.' },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
@@ -156,6 +158,7 @@ export const CONTENT_EN: {
     ward_charm: {name:'Ward Charm', description:'+2 maximum health.'},
     prayer_beads: {name:'Prayer Beads', description:'+1 to your heals.'},
     vein_map: {name:'Vein Map', description:'Tavia\'s map of the galleries. Take it out through the exit.'},
+    ward_token: {name:'Escorted', description:'Stays with you: -1 Speed. Hand it to an adjacent hero (1 action). End your turn next to a wounded to lift them.'},
     lamp_oil: {name:'Skin of Oil', description:'Pour it into the great lantern, beside Ennis (1 action).'},
     powder_charge: {name:'Powder Charge', description:'Set it on a rune of the mother vein (1 action).'},
     vault_ember: {name:'The Ember', description:'Whoever carries it suffers 1 fatigue at the start of their turn. Take it out through an exit.'},
@@ -212,9 +215,9 @@ export const CONTENT_EN: {
   },
   maps: {
     rellegar_rest: {
-      name: 'Rellegar’s Rest', intro: 'The campfire still smoulders. Two paths wind past the pools.',
-      areas: { camp: 'Caravan Road', bank: 'The Meadow', pools: 'The Pools', lair: 'The Ruined Enclosure' },
-      objectives: { explore: 'Reach the pools', seals: 'Light both beacons', boss: 'Defeat Morvane' },
+      name: 'Rellegar’s Rest', intro: 'Mechanics test: escort and rescue.',
+      areas: { caravan: 'The Caravan', camp: 'The Camp', bank: 'The Battlefield', pools: 'The Pools', lair: 'The Lair' },
+      objectives: { beasts: 'Finish off the barghests' },
     },
     saradyn_isle: {
       name: 'The Acolyte of Saradyn', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',

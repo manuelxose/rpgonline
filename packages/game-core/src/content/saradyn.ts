@@ -2,37 +2,40 @@ import type { MapDef } from '../map';
 import { playableIslet } from './raven-islets';
 import { RAVEN_PASS_MAP } from './raven-pass';
 
+/** The islet with the camp, the wagon and the ruined lair: a test of escort and rescue (MissionDef.relief), with no story. */
 export const RELLEGAR: MapDef = {
   id: 'rellegar_rest', name: 'El reposo de Rellegar', environment: RAVEN_PASS_MAP.environment,
-  ...playableIslet('crossing', [
-    [3, 3, 'O'], [13, 11, 'O'],
-    [8, 3, '#'], [8, 4, 'G'], [8, 5, '#'], [12, 8, '&'], [13, 8, '&'],
-  ]),
-  intro: 'El fuego del campamento aún humea. Dos senderos bordean las charcas.',
-  startArea: 'camp', keyArea: 'pools', bossArea: 'lair',
+  ...playableIslet('crossing', []),
+  intro: 'Prueba de dinámica: escolta y rescate.',
+  startArea: 'caravan', keyArea: 'camp', bossArea: 'lair',
   areas: [
-    { id: 'camp', name: 'Camino de la caravana', rect: { x0: 1, y0: 21, x1: 16, y1: 26 } },
+    { id: 'caravan', name: 'La caravana', rect: { x0: 1, y0: 21, x1: 9, y1: 26 } },
+    { id: 'camp', name: 'El campamento', rect: { x0: 10, y0: 21, x1: 16, y1: 26 } },
     { id: 'pools', name: 'Las charcas', rect: { x0: 1, y0: 10, x1: 16, y1: 20 } },
-    { id: 'bank', name: 'La pradera', rect: { x0: 1, y0: 1, x1: 8, y1: 9 } },
-    { id: 'lair', name: 'El recinto en ruinas', rect: { x0: 10, y0: 1, x1: 16, y1: 9 } },
+    { id: 'bank', name: 'El campo de batalla', rect: { x0: 1, y0: 1, x1: 8, y1: 9 } },
+    { id: 'lair', name: 'La guarida', rect: { x0: 9, y0: 1, x1: 16, y1: 9 } },
   ],
-  heroSpawns: [{ x: 8, y: 24 }, { x: 9, y: 24 }, { x: 10, y: 24 }, { x: 11, y: 24 }],
+  heroSpawns: [{ x: 2, y: 24 }, { x: 1, y: 24 }, { x: 2, y: 23 }, { x: 3, y: 24 }],
+  // more than any party needs: the groups keep what their size allows (§15)
   enemies: [
-    { defId: 'ash_hound', x: 5, y: 16 }, { defId: 'grave_archer', x: 5, y: 4 },
-    { defId: 'ashen_cultist', x: 13, y: 14 }, { defId: 'ash_hound', x: 14, y: 16 },
-    { defId: 'morvane', x: 13, y: 4 }, { defId: 'ember_crow', x: 13, y: 6 },
+    { defId: 'goblin_archer', x: 3, y: 3 }, { defId: 'goblin_archer', x: 6, y: 3 }, { defId: 'goblin_archer', x: 4, y: 4 }, { defId: 'goblin_archer', x: 5, y: 6 },
+    { defId: 'barghest', x: 12, y: 3 }, { defId: 'barghest', x: 13, y: 7 }, { defId: 'barghest', x: 11, y: 4 },
   ],
-  reinforcementSpawns: [{ x: 12, y: 3 }, { x: 14, y: 7 }],
-  loot: {}, decor: [], clock: { rule: 'round', limit: 26 },
-  objectives: [
-    { id: 'explore', text: 'Llega a las charcas', total: 1 },
-    { id: 'seals', text: 'Enciende las dos señales', total: 2 },
-    { id: 'boss', text: 'Derrota a Morvane', total: 1 },
-  ],
+  reinforcementSpawns: [{ x: 11, y: 2 }, { x: 13, y: 2 }],
+  loot: {}, decor: [], clock: { rule: 'raid', limit: 7 },
+  objectives: [{ id: 'beasts', text: 'Acaba con los barghests', total: 3 }],
+  mission: {
+    destroy: 'barghest',
+    relief: {
+      wounded: [{ x: 13, y: 22 }, { x: 15, y: 22 }, { x: 12, y: 23 }, { x: 14, y: 24 }],
+      tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
+    },
+  },
 };
 
 export const SARADYN: MapDef = {
-  ...RELLEGAR, id: 'saradyn_isle', name: 'El acólito de Saradyn',
+  id: 'saradyn_isle', name: 'El acólito de Saradyn', environment: RAVEN_PASS_MAP.environment,
+  startArea: 'camp', bossArea: 'lair', clock: { rule: 'round', limit: 26 },
   ...playableIslet('farm', [
     [1, 13, ':'], [2, 13, ':'], [2, 14, ':'],
     [7, 1, 'O'], [17, 0, 'O'],

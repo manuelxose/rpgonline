@@ -132,6 +132,18 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
 
   // ---------------- El Bosque de Ceniza Fría (MISIONES §5.1–5.3, I-3)
+  goblin_archer: {
+    id: 'goblin_archer', name: 'Arquero Goblin', title: 'Saqueador del bosque', side: 'enemy', role: 'A distancia, saquea',
+    maxHp: 3, movement: 5, defense: ['ash'], ap: 1, abilities: ['bone_arrow'], basic: 'bone_arrow', color: '#6f8a3c',
+    group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
+    lore: 'Dispara desde la espesura y corre hacia lo que pueda llevarse.',
+  },
+  barghest: {
+    id: 'barghest', name: 'Barghest', title: 'Bestia de la guarida', side: 'enemy', role: 'Fuerte, guía a la partida',
+    maxHp: 6, movement: 4, defense: ['steel'], ap: 1, abilities: ['hound_bite'], basic: 'hound_bite', color: '#3b3440',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
+    lore: 'Los goblins lo siguen mientras viva. Sin él, huyen.',
+  },
   ash_hound: {
     id: 'ash_hound', name: 'Sabueso de Ceniza', title: 'Bestia de la manada', side: 'enemy', role: 'Rápido, caza en grupo',
     maxHp: 3, movement: 6, defense: ['ash'], ap: 1, abilities: ['hound_bite'], basic: 'hound_bite', color: '#7a6a5a',

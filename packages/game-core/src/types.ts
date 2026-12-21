@@ -117,7 +117,9 @@ export type ObjectKind =
   /** A skin of lamp oil of II-3a, 'loose' until taken, and the great lantern it is poured into. */
   | 'oil' | 'lantern'
   /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
-  | 'sunken';
+  | 'sunken'
+  /** Someone hurt waiting to be lifted by the hero who carries the ward token (MissionDef.relief); blocks nothing. */
+  | 'wounded';
 
 export interface MapObject {
   id: string;

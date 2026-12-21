@@ -15,6 +15,7 @@ import {
   CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
+import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
@@ -216,6 +217,9 @@ export class BoardRenderer {
 
   // dynamic content
   private units = new Map<string, UnitView>();
+  /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
+  private figures = new Map<string, THREE.Group>();
+  private escorted?: THREE.Group;
   private props = new Map<string, Prop>();
   private propCell = new Map<Prop, Cell>();
   /** Rigid parts of static props merged per material and fog group; each child shows with the cell in userData.cell. */
@@ -969,6 +973,14 @@ export class BoardRenderer {
     for (const o of Object.values(s.objects)) {
       seen.add(o.id);
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
+      if (o.kind === 'wounded') {
+        if (!this.figures.has(o.id)) {
+          const f = staticFigure('wounded_cleric');
+          f.position.copy(this.cellWorld(o)); f.rotation.y = (o.x * 7 + o.y * 3) % 6;
+          this.scene.add(f); this.figures.set(o.id, f);
+        }
+        continue;
+      }
       let p = this.props.get(o.id);
       const kind = this.objectPropKind(o);
       if (!kind) continue;
@@ -989,6 +1001,7 @@ export class BoardRenderer {
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
+    for (const [id, f] of this.figures) if (!seen.has(id)) { f.removeFromParent(); this.figures.delete(id); }
     for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
   }
 
@@ -1092,6 +1105,10 @@ export class BoardRenderer {
     }
     for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
     this.refreshRings();
+    const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
+    const lead = carrier && this.units.get(carrier.id)?.mini.root;
+    if (lead) { this.escorted ??= staticFigure('acolyte'); this.escorted.position.set(-0.4, 0, -0.28); if (this.escorted.parent !== lead) lead.add(this.escorted); }
+    else this.escorted?.removeFromParent();
   }
 
   private createUnitView(u: Unit): UnitView {

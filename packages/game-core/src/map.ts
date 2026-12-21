@@ -30,8 +30,9 @@ export interface MapDef {
   loot: Record<string, string[]>;
   decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W' }[];
   objectives: { id: string; text: string; total: number }[];
-  /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, or each Hollow turn a cultist holds a rune. */
-  clock?: { rule: 'round' | 'bossFree' | 'ritual'; limit: number };
+  /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, each Hollow turn a cultist
+   *  holds a rune, or twice each Hollow turn while a raider holds the raided area (MissionDef.relief). */
+  clock?: { rule: 'round' | 'bossFree' | 'ritual' | 'raid'; limit: number };
   /** Revealing this area turns 'explore' into 'seals'. */
   keyArea: string;
   /** Area guarded by the boss (summons and the AI count guards here). */
@@ -199,6 +200,12 @@ export interface MissionDef {
   summit?: boolean;
   /** A hero-side figure of `defId` standing at (x, y); if it falls, the Hollow wins (MISIONES II-3a, Ennis). */
   ward?: { defId: string; x: number; y: number };
+  /** Escort and rescue: the first hero carries the `ward_token` item (-1 Speed, handed to an adjacent hero as an action)
+   *  and, ending a turn next to a wounded, lifts one; one wounded per hero lies at `wounded`. Figures of `tough` have +2
+   *  health, the whole board starts revealed, and at the end of each Hollow turn up to `reinforce[1]` of `reinforce[0]`
+   *  come in. With the clock rule 'raid', a `raider` standing in the `raid` area ticks it at the start and again at the
+   *  end of the Hollow's turn. */
+  relief?: { wounded: { x: number; y: number }[]; tough: string; reinforce: [string, number]; raider: string; raid: string };
   /** The mission clock counts down to dawn: running it out wins for the heroes instead of the Hollow. */
   survive?: boolean;
   /** Skins of lamp oil lying at these cells (MISIONES II-3a); taking one is an action, and pouring it into the lantern at

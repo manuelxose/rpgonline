@@ -19,7 +19,7 @@ CAMPAIGN = {f['runtime']: f for a in json.loads((ROOT / 'art/manifests/campaign.
             for f in (a, *a.get('variants', []))}
 HEROES = {'kael', 'sylra', 'eldric', 'maelis'}
 BOSSES = {'varkhul', 'brannoc', 'seradyn'}
-ENEMIES = {'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute'}
+ENEMIES = {'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'goblin_archer', 'barghest'}
 CLIPS = set(('idle walk run melee critical heavy ranged cast heal block hit stagger knockback dodge '
              'interact lever door chest potion select roar phase entrance victory death revive').split())
 
