@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import {
-  DRAFT_MAP_ID, ENEMIES, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
+  DRAFT_MAP_ID, ENEMIES, createGame, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
   validateEnvironment, validateMapDef, walkableFromStart,
   GameMap, type Cell, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
+import { graphicsPreset } from '../core/settings';
+import { BoardRenderer } from '../render/board';
 import { EditorEnvironment, type ContourBrush } from './editor-environment';
 
 /**
@@ -89,6 +91,7 @@ function load(): MapDef {
       <span class="grow"></span>
       <button class="btn small ghost" data-testid="ed-undo" title="Deshacer (Ctrl+Z)" [disabled]="!undoStack().length" (click)="undo()">↶</button>
       <button class="btn small ghost" data-testid="ed-redo" title="Rehacer (Ctrl+Y)" [disabled]="!redoStack().length" (click)="redo()">↷</button>
+      <button class="btn small ghost" data-testid="ed-view3d" [class.on]="view3d()" (click)="view3d.set(!view3d())">Vista 3D</button>
       <button class="btn small" data-testid="ed-play" [disabled]="problems().length > 0" (click)="play()">Probar en el tablero</button>
       <button class="btn small ghost" (click)="copy()">{{ copied() ? 'Copiado' : 'Copiar JSON' }}</button>
       <button class="btn small ghost" (click)="download()">Descargar .json</button>
@@ -204,6 +207,7 @@ function load(): MapDef {
         @if (showReach()) { <p class="ed-hint">Rojo: suelo transitable al que no se llega desde la salida 1. Naranja: tablero sin acceso.</p> }
       </aside>
 
+      <div class="ed-stage" [class.split]="view3d()">
       <section class="ed-grid" [style.--w]="width()" [style.--h]="def().rows.length" (pointerleave)="painting = false">
         @for (c of cells(); track c.k) {
           <div class="ed-cell" [class.deck]="c.deck" [class.under]="c.under" [class.faded]="c.faded" [style.background]="c.bg" [style.box-shadow]="c.shadow" [title]="c.title"
@@ -211,6 +215,13 @@ function load(): MapDef {
             <span>{{ c.label }}</span></div>
         }
       </section>
+      @if (view3d()) {
+        <div class="ed-view3d" data-testid="ed-view3d-pane">
+          <div #view3dHost class="ed-view3d-host"></div>
+          <p class="ed-view3d-note">{{ problems().length ? 'Corrige los problemas para ver el mapa en 3D.' : 'Arrastra con el botón derecho para girar, rueda para acercar, WASD para moverte.' }}</p>
+        </div>
+      }
+      </div>
 
       <aside class="ed-side">
         @if (storageError()) { <p role="alert">No se pudo guardar el borrador local. Descarga el JSON antes de salir.</p> }
@@ -280,6 +291,11 @@ export class EditorComponent {
   readonly undoStack = signal<MapDef[]>([]);
   readonly redoStack = signal<MapDef[]>([]);
   readonly env = computed(() => this.def().environment ?? null);
+  /** Live 3D preview: the game's own board, rebuilt a moment after the last edit. */
+  readonly view3d = signal(false);
+  private view3dHost = viewChild<ElementRef<HTMLDivElement>>('view3dHost');
+  private preview: BoardRenderer | null = null;
+  private previewTimer = 0;
   private flatLevel = 0;
   readonly enemyDef = signal(this.enemyDefs[0]!.id);
   readonly copied = signal(false);
@@ -329,6 +345,31 @@ export class EditorComponent {
       try { localStorage.setItem(KEY, JSON.stringify(this.def())); this.storageError.set(false); }
       catch { this.storageError.set(true); }
     });
+    effect(() => {
+      const host = this.view3dHost()?.nativeElement, def = this.def(), ok = !this.problems().length;
+      clearTimeout(this.previewTimer);
+      if (!host) { this.preview?.dispose(); this.preview = null; return; }
+      // shortcut: the whole board is rebuilt per edit, rebuild only the terrain if big maps make this slow
+      // a big map takes seconds to build: never in the middle of a brush stroke
+      const run = () => { if (this.painting) this.previewTimer = window.setTimeout(run, 150); else this.rebuildPreview(host, def); };
+      if (ok) this.previewTimer = window.setTimeout(run, this.preview ? 350 : 0);
+    });
+    inject(DestroyRef).onDestroy(() => { clearTimeout(this.previewTimer); this.preview?.dispose(); });
+  }
+
+  private rebuildPreview(host: HTMLElement, def: MapDef) {
+    const pose = this.preview?.pose;
+    this.preview?.dispose();
+    host.replaceChildren();
+    registerMap({ ...structuredClone(def), id: DRAFT_MAP_ID });
+    this.preview = new BoardRenderer(host, {
+      graphics: graphicsPreset('medium'), quality: 'medium', reducedMotion: false, cameraShake: false, showGrid: true, colorblind: false, cutaway: true,
+      onClick: () => {}, onHover: () => {},
+    }, DRAFT_MAP_ID);
+    const state = createGame({ seed: 1, mapId: DRAFT_MAP_ID, owners: {} });
+    state.revealedAreas = def.areas.map((a) => a.id);
+    this.preview.sync(state, true);
+    if (pose) this.preview.pose = pose; else { void this.preview.focusParty(true); this.preview.pose = { ...this.preview.pose, dist: 30 }; }
   }
 
   color(ch: string) { return COLOR[ch] ?? '#000'; }
