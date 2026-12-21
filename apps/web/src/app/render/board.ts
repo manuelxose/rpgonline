@@ -493,7 +493,8 @@ export class BoardRenderer {
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
-    this.terrain = buildTerrain(this.map, this.opts.quality, env.backdrop ? -5 : undefined);
+    const tower = this.map.def.id.startsWith('raven_tower_');
+    this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop ? -5 : undefined);
     if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id)) {
       this.fort = buildFort(this.map);
       this.scene.add(this.fort.group);
@@ -1617,6 +1618,7 @@ export class BoardRenderer {
     const m = this.map;
     this.updatePieces();
     const sx = Math.sign(Math.round(Math.sin(this.yaw) * 1000)), sz = Math.sign(Math.round(Math.cos(this.yaw) * 1000));
+    this.terrain?.cutDrum(this.opts.cutaway ? sx : 0, this.opts.cutaway ? sz : 0);
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       const i = y * m.width + x;
       if (m.terrainAt(x, y).kind !== 'wall') continue;

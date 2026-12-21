@@ -337,7 +337,7 @@ export const CONTENT_EN: {
       objectives: { explore: 'Cross the river and reach the abandoned village', seals: 'Light both beacons of the pass', tower: 'Cross the rope bridge and enter the tower, all of you' },
     },
     raven_tower_1: {
-      name: 'The Raven Tower — The Guardroom', intro: 'The gate closes behind you. Stairs flank the central wall. Light the beacons in both galleries to raise the eastern gate.',
+      name: 'The Raven Tower — The Guardroom', intro: 'The gate closes behind you. Climb to the mezzanine and take the stairs on either side of the central wall. Light the beacons in both galleries to raise the eastern gate.',
       areas: { entry: 'The Vestibule', north: 'The North Gallery', south: 'The South Gallery', hall: 'The Armoury', stair: 'The Eastern Stair' },
       objectives: { explore: 'Climb to the guardroom galleries', seals: 'Light the north and south beacons', climb: 'Gather on the stair beyond the eastern gate' },
     },

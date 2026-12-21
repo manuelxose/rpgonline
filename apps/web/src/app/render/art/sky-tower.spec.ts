@@ -17,6 +17,21 @@ describe('sky tower', () => {
       if (map.char(x, y) === 's') expect(shape.profile(x, y), [x, y].join(',')).toBeTruthy();
     }
   });
+  it.each([
+    ['raven_tower_1', [[5, 10], [7, 6], [15, 10]]],
+    ['raven_tower_2', [[1, 11], [1, 7], [16, 5], [12, 8]]],
+    ['raven_tower_3', [[8, 12], [8, 7], [8, 4]]],
+  ] as const)('climbs successive landings without leaving %s', (id, steps) => {
+    const map = new GameMap(MAPS[id]!);
+    const shape = terrainShape(map);
+    let level = map.levelAt(map.def.heroSpawns[0]!.x, map.def.heroSpawns[0]!.y);
+    for (const [x, y] of steps) {
+      expect(shape.profile(x, y)).toMatchObject({ lo: level, hi: level + 2 });
+      level += 2;
+    }
+    expect(map.maxLevel).toBe(level);
+  });
+
   it('climbs the three exposed flights before entering the upper stair', () => {
     const map = new GameMap(MAPS.raven_tower_2!);
     const shape = terrainShape(map);

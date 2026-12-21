@@ -86,11 +86,7 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
   let disposed = false;
   const runs = descentRuns(map).runs.filter((r) => r.edge);
   const haze = new THREE.Color(0x536e76).lerp(new THREE.Color(env.fog.color), .12);
-  for (const r of runs) {
-    const d = new THREE.Vector3(r.dx, 0, r.dy), across = new THREE.Vector3(-r.dy, 0, r.dx);
-    const centre = towerCentre(r);
-    const span = ropeSpan(map, r);
-    if (span) group.add(bridgehead(span.edge, d, across, 3, disposables), bridge(span, disposables));
+  function place(centre: THREE.Vector3, scale: number, yaw: number, cut?: number) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     loader.loadAsync('/assets/models/environment/raven_tower.glb').then((gltf) => {
       const lod = gltf.scene.getObjectByName(quality === 'low' ? 'LOD1' : 'LOD0');
@@ -98,12 +94,28 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
       // placed through a pivot: the node keeps its own transform (meshopt's quantization offset and scale live there)
       const pivot = new THREE.Group();
       pivot.position.copy(centre);
-      pivot.scale.setScalar(SCALE);
-      pivot.rotation.y = -Math.atan2(r.dy, r.dx); // the gate (model -x) looks back along the way in
+      pivot.scale.setScalar(scale);
+      pivot.rotation.y = yaw;
       pivot.add(lod);
+      pivot.updateMatrixWorld(true);
       lod.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
+        if (cut !== undefined) {
+          // Decode meshopt's node transform before cutting. Keep the lower rings and their
+          // battlements, without the upper spire blocking the camera or casting shadows.
+          const geometry = mesh.geometry, pos = geometry.getAttribute('position'), index = geometry.index;
+          const point = new THREE.Vector3(), below = new Uint8Array(pos.count);
+          for (let i = 0; i < pos.count; i++)
+            below[i] = Number(point.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).y <= cut);
+          const keep: number[] = [];
+          for (let i = 0; i < (index?.count ?? pos.count); i += 3) {
+            const a = index?.getX(i) ?? i, b = index?.getX(i + 1) ?? i + 1, c = index?.getX(i + 2) ?? i + 2;
+            if (below[a] && below[b] && below[c]) keep.push(a, b, c);
+          }
+          geometry.setIndex(keep);
+          mesh.visible = keep.length > 0;
+        }
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.raycast = () => {};
         for (const m of [mesh.material].flat() as THREE.MeshStandardMaterial[]) {
@@ -116,6 +128,21 @@ export function buildSkyTower(map: GameMap, env: EnvironmentDef, quality: Qualit
       });
       group.add(pivot);
     }).catch((e) => console.warn('raven_tower.glb', e));
+  }
+  for (const r of runs) {
+    const d = new THREE.Vector3(r.dx, 0, r.dy), across = new THREE.Vector3(-r.dy, 0, r.dx);
+    const span = ropeSpan(map, r);
+    if (span) group.add(bridgehead(span.edge, d, across, 3, disposables), bridge(span, disposables));
+    place(towerCentre(r), SCALE, -Math.atan2(r.dy, r.dx));
+  }
+  // Heights of the terraces in raven_tower.py. Nest the current floor inside the next wider ring.
+  const terraces: Record<string, [number, number]> = {
+    raven_tower_1: [7, 1.28], raven_tower_2: [15, 1.4], raven_tower_3: [30.5, 1.62],
+  };
+  const lower = terraces[map.def.id];
+  if (lower) {
+    const [top, scale] = lower;
+    place(new THREE.Vector3(map.width / 2, -2.45 - top * scale, map.height / 2), scale, 0, -2.45 + 1.36 * scale);
   }
   return { group, dispose() { disposed = true; disposables.forEach((x) => x.dispose()); group.removeFromParent(); } };
 }
