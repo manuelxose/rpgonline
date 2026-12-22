@@ -129,16 +129,16 @@ BLOOD_BOOK.scenes.caravana = page('El puente de los carros', 'inc-bridge',
   'Al amanecer os reunís en la barrera de poniente. Sois la compañía que regresó del Paso del Cuervo con la hija del portero. Ahora ha desaparecido la escolta de Helena. Su último relevo debía esperar en Rellegar.',
   '«¿También oís a mi madre?», pregunta el niño. Al otro lado del puente una voz lo llama por su nombre. El sacerdote os confiesa que su madre está muerta. Dejáis los carros en el cruce y os adelantáis con ellos dos.');
 
-chapter(BLOOD_BOOK, 'rellegar', 'saradyn_isle', [.44,.365], [], [[.28,.6],[.3,.46]],
+chapter(BLOOD_BOOK, 'rellegar', 'rellegar_rest', [.44,.365], [], [[.28,.6],[.3,.46]],
   { ...page('La senda del cuervo', 'inc-path', 'Cruzáis el puente de madera hasta la primera isleta. Pasáis junto a un carro con el eje roto y os detenéis al sur de la hoguera. La escolta duerme. Todos respiran al compás.'),
     choices: [
       { id: 'bell', label: 'Tocar la campana de Helena', effects: [{ type: 'flag', id: 'bell' }, { type: 'wound', hero: 'random', n: 1 }], outcome: [{ text: 'Una flecha roza al campanero. Los cautivos despiertan y señalan una barca bajo el puente.' }] },
       { id: 'quiet', label: 'Pasar entre los carros', effects: [{ type: 'gold', n: 50 }], outcome: [{ text: 'Encontráis la caja de la escolta. El sueño continúa.' }] },
     ] },
-  page('El reposo de Rellegar', 'camp', 'Desde el embarcadero sur, cruzad las piedras del vado hacia el norte. Las dos mitades de la plegaria aguardan a ambos lados del remanso. Activad los sellos, bajad la escalera y detened a Ilvar en la entrada de la cripta.'),
+  page('El reposo de Rellegar', 'camp', 'Seguid las dos calzadas entre las charcas. Encended las señales del viejo campamento y expulsad a Splig del recinto amurallado antes de que la manada llegue al carro.'),
   page('Los nombres de los dormidos', 'inc-pilgrims', 'El sacerdote lee el registro de los viajeros. Una voz contesta a cada nombre, siempre desde la misma garganta. El niño rompe la lista por la mitad. Por primera vez oís llorar a dos personas distintas. Un barquero señala la segunda isleta. «Buscad al acólito en el embarcadero. Él sabe callar esa voz».'));
 
-chapter(BLOOD_BOOK, 'acolito', 'rellegar_rest', [.75,.41], ['rellegar'], [[.32,.72],[.53,.69],[.66,.68],[.74,.56]],
+chapter(BLOOD_BOOK, 'acolito', 'saradyn_escort', [.75,.41], ['rellegar'], [[.32,.72],[.53,.69],[.66,.68],[.74,.56]],
   page('La escalera del agua', 'inc-bridge', 'Seguís la orilla hasta la pasarela de los pescadores. Al pisar el embarcadero de la segunda isleta veis que el arroyo cae hacia las nubes.'),
   page('El acólito de Saradyn', 'sanctum', 'Llevad al escoltado hasta los heridos del campamento y acabad con las bestias de la guarida antes de que los arqueros saqueen la caravana.'),
   page('Lo que aprende un hijo', 'prologue-ember', 'El acólito entrega al chico la plegaria. La lee al revés, como le enseñó la mujer de la posada. Por un instante la voz de Eliza deja de sonar en su cabeza. «Otra vez», pide. «Quiero saber cómo suena la mía».'));

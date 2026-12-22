@@ -137,7 +137,7 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
   const perCell = quality === 'low' ? 2 : quality === 'medium' ? 4 : 7;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
     const wet = isWater(x, y), k = kind(x, y);
-    if (wet ? k !== 'water' : !['floor', 'tree', 'thicket', 'boulder'].includes(k) || k === 'void') continue;
+    if (wet ? k !== 'water' : !['floor', 'tree', 'thicket', 'boulder'].includes(k) || map.groundAt(x, y) === 'stone') continue;
     if (!wet && distTo(map, x + 0.5, y + 0.5, isWater, 1) > 0.6) continue;
     const walk = map.terrainAt(x, y).walk;
     for (let i = 0; i < perCell; i++) {

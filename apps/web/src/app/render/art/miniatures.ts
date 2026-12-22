@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { bake, live } from './bake';
+import { SPLIG_PORTRAIT } from './splig';
 import { HEROES, isHeroId, type HeroId } from '@aoth/game-core';
 import { clipFor, LOOKS, stanceOf } from './archetypes';
 import { Character, loadCharacter } from './character';
@@ -322,7 +323,7 @@ function buildSkeleton(s: Spec, j: Omit<Joints, 'body'>, upper: number, fore: nu
   }
 }
 
-function buildRig(spec: Spec, baseTop: number): Joints {
+function joints(spec: Pick<Spec, 'scale' | 'leg' | 'torso' | 'shoulder' | 'hip' | 'arm'>, baseTop: number): Joints {
   const s = spec;
   const body = new THREE.Group();
   body.position.y = baseTop;
@@ -336,8 +337,14 @@ function buildRig(spec: Spec, baseTop: number): Joints {
   const elL = joint(shL, 0, -upper, 0), elR = joint(shR, 0, -upper, 0);
   const handL = joint(elL, 0, -fore, 0), handR = joint(elR, 0, -fore, 0);
   const thL = joint(hips, s.hip, 0, 0), thR = joint(hips, -s.hip, 0, 0);
-  const thigh = s.leg * 0.5, shin = s.leg * 0.5;
+  const thigh = s.leg * 0.5;
   const knL = joint(thL, 0, -thigh, 0), knR = joint(thR, 0, -thigh, 0);
+  return { body, hips, spine, neck, shL, shR, elL, elR, handL, handR, thL, thR, knL, knR };
+}
+
+function buildRig(s: Spec, baseTop: number): Joints {
+  const { body, hips, spine, neck, shL, shR, elL, elR, handL, handR, thL, thR, knL, knR } = joints(s, baseTop);
+  const upper = s.arm * 0.5, fore = s.arm * 0.48, thigh = s.leg * 0.5, shin = thigh;
   const r = s.limbR;
   // pelvis & torso core
   if (s.bony) {
@@ -443,6 +450,7 @@ function quiver(len: number, leather: THREE.Material): THREE.Group {
 
 // ---------------------------------------------------------------- figure definitions
 interface Built {
+  dispose?: () => void;
   j: Joints;
   muzzle: THREE.Object3D;
   height: number;
@@ -1203,14 +1211,27 @@ function buildSeradyn(baseTop: number): Built {
   return { j, muzzle, height: 2.05, baseRadius: 0.6, extras, gait: 0.6, weaponArm: 'L' };
 }
 
+// The portrait is only needed while the GLB loads or if the download fails.
+function buildSplig(baseTop: number): Built {
+  const j = joints({scale: 1, leg: .3, torso: .32, shoulder: .16, hip: .09, arm: .3}, baseTop);
+  const map = new THREE.TextureLoader().load(SPLIG_PORTRAIT);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const token = new THREE.Sprite(new THREE.SpriteMaterial({map, toneMapped: false}));
+  token.position.y = .34;
+  token.scale.setScalar(.66);
+  j.body.add(token);
+  return { j, height: .7, muzzle: j.handR, baseRadius: FOE_RADIUS.splig, extras: [], gait: 1, weaponArm: 'R',
+    dispose: () => { map.dispose(); token.material.dispose(); } };
+}
+
 type Foe = Exclude<MiniatureKind, HeroId>;
 /** What stands on the board while a hero's figure loads. */
 const HERO_STAND = { warrior: buildKael, scout: buildSylra, mage: buildEldric, healer: buildMaelis };
 const BUILDERS: Record<Foe, (baseTop: number) => Built> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
-  crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn,
+  crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, splig: buildSplig,
 };
-const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6 };
+const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6, splig: 0.44 };
 export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : FOE_RADIUS[kind] ?? .4;
 
 // ---------------------------------------------------------------- animation
@@ -1610,6 +1631,7 @@ class MiniatureImpl implements Miniature {
   }
 
   private releaseClassic() {
+    this.b.dispose?.();
     this.classicGear?.dispose();
     this.classicGear=undefined;
     this.b.j.body.traverse((o) => {

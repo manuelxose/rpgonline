@@ -69,6 +69,16 @@ export const CONTENT_EN: {
     ash_hound: { name: 'Ash Hound', title: 'Pack beast', role: 'Fast, hunts in packs', lore: 'Hunting dogs of Brasal the ash would not let die. They still smell their masters.' },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
+    splig: {
+      name: 'Splig', title: 'King of All Goblins', role: 'Boss of Rellegar',
+      lore: 'Ever since he found the key to the enclosure, Splig has charged a toll on both roads. Nobody has told him the gate lost its lock years ago.',
+      bossText: {
+        intro: 'Splig pulls down his helmet. “A toll for every head! And another for every sword.”',
+        defensive: 'Splig whistles through his fangs. The hounds rush to protect their king.',
+        enraged: '“No more discounts!” Splig attacks twice per round.',
+        defeated: 'Splig loses his helmet and bolts. The key clatters on the flagstones.',
+      },
+    },
     morvane: { name: 'Morvane', title: 'The Reaper', role: 'Herald of the Forest', lore: 'She reaped the wheat of Vallegrís. Now she reaps what grows from the Hollow Tree.' },
     living_slag: { name: 'Living Slag', title: 'Foundry Mass', role: 'Large, leaves a burning trail', lore: 'Slag that never cooled. Where it treads, the ground keeps burning a while.' },
     chain_jailer: { name: 'Chain Jailer', title: 'Foundry Warden', role: 'Long reach, drags', lore: 'It chained the smiths to their anvils. It still carries the chains, and still looks for someone to bind.' },
@@ -100,6 +110,7 @@ export const CONTENT_EN: {
     howl: { name: 'Howl', description: 'Action. Every hero within 3 cells tests Will; whoever fails suffers 1 fatigue.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
+    splig_chop: { name: 'Royal Smash', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
     maw_bite: { name: 'Bite', description: 'Ivory + 2 crimson + amber melee. ✦: +1 damage.' },
     morvane_sap: { name: 'Sap', description: 'Heals a root within 4 squares for 2.' },
@@ -264,12 +275,17 @@ export const CONTENT_EN: {
   },
   maps: {
     rellegar_rest: {
+      name: 'Rellegar’s Rest', intro: 'The campfire still smoulders. Two paths wind past the pools.',
+      areas: { camp: 'Caravan Road', bank: 'The Meadow', pools: 'The Pools', lair: 'The Ruined Enclosure' },
+      objectives: { explore: 'Reach the pools', seals: 'Light both beacons', boss: 'Defeat Splig' },
+    },
+    saradyn_escort: {
       name: 'The Acolyte of Saradyn', intro: 'Mechanics test: escort and rescue.',
       areas: { caravan: 'The Caravan', camp: 'The Camp', bank: 'The Battlefield', pools: 'The Pools', lair: 'The Lair' },
       objectives: { beasts: 'Finish off the barghests' },
     },
     saradyn_isle: {
-      name: 'Rellegar’s Rest', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',
+      name: 'The Water Crypt', intro: 'The water vanishes into mist. Stone steps lie beyond the ford.',
       areas: { camp: 'The Landing', bank: 'The Stillwater', path: 'Water Trail', lair: 'The Water Crypt' },
       objectives: { explore: 'Cross the ford', seals: 'Recover both prayer seals', boss: 'Stop Ilvar' },
     },
