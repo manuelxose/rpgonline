@@ -33,7 +33,7 @@ La corrección de Torvald alcanza a todos los héroes: cada uno conserva ahora s
 Las figuras se montaron de nuevo con las mallas de `main`. Lo que sigue lo comprobó el autor, no un revisor independiente:
 
 - Eldric corre con la túnica cerrada, y él, Torvald e Ismere tienen las manos limpias.
-- Maelis tiene cerrados los costados del vestido. Le quedan restos pequeños de dedos junto a la cadera.
+- Maelis tiene cerrados los costados del vestido. Los restos de dedos junto a la cadera desaparecieron después: el puño se cerraba antes de separar el brazo de la falda. La corrección vale para todos.
 - Sylra conserva algo de capa abierta al disparar.
 
 ## Pendiente antes de unir `main`

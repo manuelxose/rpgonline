@@ -45,3 +45,9 @@ Kael, Sylra, Eldric, Maelis, Jarek e Ismere se habían exportado con 30.000 tri�
 textura de 3072 y la ilustración frontal proyectada, como los demás: `hero_texture.py` y `hero_rig.py -- <héroe> --tris 45000` sobre las
 mismas mallas de Tripo, sin pedidos nuevos. La ilustración frontal, de 1152×1536, se amplía antes a 1792×2400, que es lo que espera el proceso.
 Cada modelo pasa de 0,7–0,95 MB a 1,6–2,4 MB. Mientras carga un héroe se ve la peana vacía, ya no la figura de juguete.
+
+## Orsen y Liss (2026-12-22)
+
+Humanos, como en su ficha. Vistas de `hero-views`/`figure-views` en `docs/art/<héroe>/`, malla con `tripo-multi.mjs` (unos 0,35 $ cada una a precio de tarifa), textura con `hero_texture.py` y montaje con `hero_rig.py`. En Liss, el ajuste automático perdía la cara: `HEADS` la coloca a mano y sus mechones sueltos se oscurecen, porque Tripo los pintó de color piel.
+
+`hero_rig.py` monta ya a 45.000 triángulos sin pasar `--tris`.
