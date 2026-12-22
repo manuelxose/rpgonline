@@ -413,7 +413,8 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
       src.material.color.setScalar(/rock|boulder|rubble|ruin/.test(file) ? 0.62 : 0.85); // painted for daylight
       const im = own(new THREE.InstancedMesh(own(src.geometry), own(src.material), list.length));
       list.forEach((p, i) => im.setMatrixAt(i, place.compose(V(p.x, (p.lift ?? landY(p.x, p.z)) - base * p.s - 0.04 * p.s, p.z), q.setFromAxisAngle(UP, p.rot ?? (p.x * 12.9 + p.z * 7.7) % 6.283), V(p.s, p.s, p.s))));
-      im.castShadow = im.receiveShadow = true; im.name = file;
+      im.castShadow = !/fern|mushrooms/.test(file); // the smallest and most numerous: their shadows cost more than they show
+      im.receiveShadow = true; im.name = file;
       group.add(im);
     }).catch((e) => console.error('[gorge]', file, e));
   }
@@ -455,7 +456,7 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   // ---------------------------------------------------------------- torches driven into the ground beside the bridge and the ruins
   const torches: Prop[] = [];
   const poles: THREE.BufferGeometry[] = [];
-  for (const [x, z] of [[3.02, 1.98], [18.98, 6.98], [1.02, 5.98], [18.98, 2.02], [3.02, 8.98], [20.98, 8.02]] as const) {
+  for (const [x, z] of [[3.35, 0.85], [18.98, 6.98], [1.02, 5.98], [18.98, 2.02], [3.02, 8.98], [20.98, 8.02]] as const) {
     const y = landY(x, z), h = 0.98 + r() * 0.2, lean = (r() - 0.5) * 0.16, top = V(x + lean, y + h, z + lean * 0.5);
     poles.push(rootTube([V(x, y - 0.2, z), V(x + lean * 0.3 + 0.02, y + h * 0.5, z), top], { r0: 0.045, r1: 0.036, seed: Math.floor(r() * 999), sides: 7, density: 6 }));
     for (let i = 0; i < 3; i++) { const a = i * 2.1; poles.push(rootTube([V(top.x, top.y - 0.12, top.z), V(top.x + Math.cos(a) * 0.075, top.y - 0.02, top.z + Math.sin(a) * 0.075), V(top.x + Math.cos(a) * 0.06, top.y + 0.1, top.z + Math.sin(a) * 0.06)], { r0: 0.018, r1: 0.01, seed: i + 5, sides: 5, density: 12 })); }
@@ -664,7 +665,7 @@ function ragGeometry(at: THREE.Vector3[], r: () => number): THREE.BufferGeometry
 }
 
 /** The hanging iron lantern of the illustration: hexagonal cage, domed hood and ring. Hangs from its origin, 0.36 tall. */
-function lanternGeometry(): THREE.BufferGeometry {
+export function lanternGeometry(): THREE.BufferGeometry {
   const parts = [
     new THREE.TorusGeometry(0.028, 0.007, 5, 10).translate(0, -0.028, 0), new THREE.ConeGeometry(0.028, 0.04, 6).translate(0, -0.07, 0),
     new THREE.CylinderGeometry(0.03, 0.105, 0.06, 6, 1).translate(0, -0.115, 0), new THREE.CylinderGeometry(0.112, 0.112, 0.014, 6).translate(0, -0.15, 0),

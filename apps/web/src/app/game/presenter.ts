@@ -179,7 +179,7 @@ export class Presenter {
         this.acting.set(e.unitId);
         const u = this.cur!.units[e.unitId]!;
         if (u.side === 'hero') { this.cur!.activeHeroId = e.unitId; this.board.setSelected(e.unitId); void this.board.play(e.unitId, 'select', sp); this.say(e.unitId, 'select', .4); }
-        if (this.cinematic) void this.board.focusOn(u);
+        if (this.cinematic) this.board.follow(e.unitId);
         break;
       }
       case 'moved': {
@@ -187,7 +187,7 @@ export class Presenter {
         const end = e.path[e.path.length - 1]!;
         if (e.mode === 'teleport') this.sfx('magic');
         const unit = this.cur!.units[e.unitId]!;
-        if (this.cinematic && unit.side === 'enemy') void this.board.focusOn(end);
+        if (this.cinematic) this.board.follow(e.unitId);
         const map = getMap(snap.mapId);
         if (e.mode === 'knockback') void this.board.play(e.unitId, 'knockback', sp);
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
@@ -301,7 +301,7 @@ export class Presenter {
         this.cur!.units[e.unitId] = structuredClone(u);
         this.board.ensureUnit(u);
         if (isPlant(u.defId)) { // it screws itself out of the wood it grows on
-          if (this.cinematic) void this.board.focusOn(u);
+          if (this.cinematic) this.board.follow({ x: u.x, y: (e.y + getMap(snap.mapId).height / 2) / 2 }, 1, 2.4);
           this.sfx('grow', u.id);
           this.board.fx.burst(this.board.cellWorld(e, 0.1), 'dust');
           this.board.shake(0.45);
@@ -534,7 +534,10 @@ export class Presenter {
     const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'));
     if (!inArea) {
       this.say(e.attackerId, 'attack', .35);
-      if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) void this.board.focusOn({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 });
+      if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) { // both of them in the frame, closer the nearer they stand
+        const gap = Math.hypot(attacker.x - target.x, attacker.y - target.y);
+        this.board.follow({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 }, Math.min(1.1, 0.72 + gap * 0.05), 2.2);
+      }
       await this.board.faceToward(e.attackerId, target, sp);
       const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'

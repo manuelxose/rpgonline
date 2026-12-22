@@ -20,6 +20,7 @@ import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { buildGorge, type Gorge } from './art/gorge';
+import { beltLantern, type BeltLantern } from './art/belt-lantern';
 import { xray } from './art/roots';
 import { isPlant, plantFigure } from './art/root-figures';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
@@ -258,6 +259,14 @@ export class BoardRenderer {
     this.updateCutaway(true);
   }
   private dist = 13.3;
+  /** Distance the player likes: what the camera returns to after closing in on a blow. */
+  private homeDist = 13.3;
+  /** What the camera eases toward by itself; the player's hand lets go of it where it stands. */
+  private aim: { at: string | Cell; close: number; hold: number } | null = null;
+  private readonly aimV = new THREE.Vector3(); // x, z of the view centre and distance
+  private handsOff = 0;
+  private readonly lanterns = new Map<string, BeltLantern>();
+  private grade: ShaderPass | null = null;
   private shakeT = 0;
   private shakeAmp = 0;
   private keys = new Set<string>();
@@ -360,11 +369,12 @@ export class BoardRenderer {
     this.renderer.domElement.className = 'board-canvas';
     container.appendChild(this.renderer.domElement);
     // outdoor maps get the HD-2D chain unless quality is low: diorama focus, bloom, colour grade (saturation, contrast, lift/gain, vignette)
-    const grade = !!this.env && q !== 'low', dof = grade && (this.env!.post?.dof ?? 0) > 0;
-    const bloom = !!opts.graphics?.bloom || (grade && (this.env!.post?.bloom ?? 0) > 0);
+    const G = opts.graphics, dof = !!this.env && (G?.tiltShift ?? q !== 'low') && (this.env.post?.dof ?? 0) > 0;
+    const grade = !!this.env && (G ? G.colorGrading || G.vignette || G.filmGrain || G.dither : q !== 'low');
+    const bloom = G?.bloom ?? (!!this.env && q !== 'low' && (this.env.post?.bloom ?? 0) > 0);
     // shortcut: the WebGPU A/B ports only the dungeon bloom; the outdoor grade and diorama focus stay WebGL-only until adopted.
     if (this.gpuLib) { if (bloom) this.pipeline = this.gpuLib.bloomPipeline(this.renderer as unknown as WebGPURenderer, this.scene, this.camera); }
-    else if (bloom || grade) {
+    else if (bloom || grade || dof) {
       this.renderer.info.autoReset=false;
       const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2, ...(dof ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}) });
       this.composer = new EffectComposer(this.renderer, rt);
@@ -374,12 +384,16 @@ export class BoardRenderer {
       this.composer.addPass(new OutputPass());
       if (grade) {
         const g = new ShaderPass(GradeShader), post = this.env!.post;
-        g.uniforms['saturation']!.value = post?.saturation ?? 1;
-        g.uniforms['contrast']!.value = post?.contrast ?? 1;
-        g.uniforms['vignette']!.value = post?.vignette ?? 0;
-        if (post?.lift) g.uniforms['lift']!.value.set(...post.lift);
-        if (post?.gain) g.uniforms['gain']!.value.set(...post.gain);
-        this.composer.addPass(g);
+        if (G?.colorGrading ?? true) {
+          g.uniforms['saturation']!.value = post?.saturation ?? 1;
+          g.uniforms['contrast']!.value = post?.contrast ?? 1;
+          if (post?.lift) g.uniforms['lift']!.value.set(...post.lift);
+          if (post?.gain) g.uniforms['gain']!.value.set(...post.gain);
+        }
+        g.uniforms['vignette']!.value = G?.vignette ?? true ? post?.vignette ?? 0 : 0;
+        g.uniforms['grain']!.value = G?.filmGrain ?? true ? post?.grain ?? 0 : 0;
+        g.uniforms['dither']!.value = G?.dither ?? true ? post?.dither ?? 0 : 0;
+        this.composer.addPass(this.grade = g);
       }
     }
     const n = this.map.width * this.map.height;
@@ -1040,7 +1054,7 @@ export class BoardRenderer {
     if (this.poolTick <= 0) {
       this.poolTick = 0.25;
       const c = this.target, v = new THREE.Vector3(), cands: { l: THREE.PointLight; d: number }[] = [];
-      for (const p of [...this.props.values(), ...(this.gorge?.torches ?? [])]) {
+      for (const p of [...this.props.values(), ...(this.gorge?.torches ?? []), ...this.lanterns.values()]) {
         if (p.root.userData['hidden'] || !p.root.parent) continue;
         for (const l of p.lights) {
           if (l.intensity <= 0.01) continue;
@@ -1133,7 +1147,7 @@ export class BoardRenderer {
       this.updateBar(v);
       this.updateAura(v);
     }
-    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); v.token?.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
+    for (const [id, v] of this.units) if (!seen.has(id)) { this.lanterns.get(id)?.dispose(); this.lanterns.delete(id); v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); v.token?.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
     this.refreshRings();
     const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
     const lead = carrier && this.units.get(carrier.id)?.mini.root;
@@ -1192,6 +1206,10 @@ export class BoardRenderer {
         mini.root.add(mark);
       }
     }
+    if (this.gorge) mini.root.traverse((o) => { // rings lie flat and the bridge is arched: they win over the wood just under them
+      const x = o as THREE.Mesh;
+      if (x.geometry?.type === 'RingGeometry') Object.assign(x.material as THREE.Material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -600 });
+    });
     this.scene.add(mini.root);
     const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
     bar.renderOrder = 15;
@@ -1204,6 +1222,18 @@ export class BoardRenderer {
     mini.onEvent = (e) => this.onFigure(v, e);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
     this.updateBar(v); // or it would hang blank until the next sync
+    const env = this.env;
+    if (env?.figureLight != null || env?.lanterns) mini.onSettle = () => { // the real model has replaced its stand-in
+      const k = env.figureLight, seen = new Set<THREE.Material>();
+      if (k != null) mini.root.traverse((o) => { // painted bright for the crypt; at night the lanterns do that work
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!m?.emissiveMap || m.emissiveMap !== m.map || seen.has(m)) return;
+        seen.add(m); m.emissiveIntensity = k; m.color.multiplyScalar(0.62);
+      });
+      if (!env.lanterns || u.side !== 'hero' || this.disposed || this.units.get(u.id) !== v) return;
+      const l = beltLantern(mini.root, this.lanterns.size * 2.3);
+      if (l) { this.lanterns.get(u.id)?.dispose(); this.lanterns.set(u.id, l); this.scene.add(l.root); }
+    };
     this.units.set(u.id, v);
     return v;
   }
@@ -1617,7 +1647,34 @@ export class BoardRenderer {
   get pose() { return { target: this.target.clone(), yawIndex: this.yawIndex, yaw: this.yaw, pitch: this.pitch, dist: this.dist, floor: this.floorView }; }
   set pose(p) { this.target.copy(p.target); this.yawIndex = p.yawIndex; this.yaw = p.yaw; this.pitch = p.pitch; this.dist = p.dist; this.setFloorView(p.floor); }
 
+  /** Eases toward a figure (and stays with it) or a spot, `close` × the player's distance; `hold` seconds later goes back to the hero in play. */
+  follow(at: string | Cell, close = 1, hold = Infinity) {
+    if (this.handsOff > 0 || this.dragging) return;
+    if (this.opts.reducedMotion) { const c = typeof at === 'string' ? this.units.get(at)?.unit : at; if (c) void this.focusOn(c, true); return; }
+    this.aim = { at, close, hold };
+  }
+
+  private updateAim(dt: number) {
+    if (this.handsOff > 0) this.handsOff -= dt;
+    const a = this.aim;
+    if (!a || this.inspection) return;
+    const p = typeof a.at === 'string' ? this.units.get(a.at)?.mini.root.position : { x: a.at.x + 0.5, z: a.at.y + 0.5 };
+    if (!p) { this.aim = null; return; }
+    // critically damped: starts and stops softly and never overshoots, however often the aim changes
+    const v = this.aimV, to = [p.x, p.z, this.homeDist * a.close], at = [this.target.x, this.target.z, this.dist], w = [4, 4, 2.6];
+    for (let i = 0; i < 3; i++) {
+      const s = v.getComponent(i) + ((to[i]! - at[i]!) * w[i]! ** 2 - 2 * w[i]! * v.getComponent(i)) * dt;
+      v.setComponent(i, s); at[i]! += s * dt;
+    }
+    this.target.x = at[0]!; this.target.z = at[1]!; this.dist = at[2]!;
+    if ((a.hold -= dt) <= 0) this.aim = { at: this.selectedId ?? a.at, close: 1, hold: Infinity };
+  }
+
+  private letGo(seconds = 0) { this.aim = null; this.aimV.set(0, 0, 0); this.handsOff = Math.max(this.handsOff, seconds); }
+
   focusOn(c: Cell, instant = false, zoom?: number) {
+    this.letGo();
+    if (instant && zoom) this.homeDist = zoom;
     const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.aimY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
     const from = this.target.clone(), d0 = this.dist;
@@ -1629,7 +1686,7 @@ export class BoardRenderer {
     if (!hs.length) return Promise.resolve();
     const cx = hs.reduce((a, v) => a + v.unit.x, 0) / hs.length, cy = hs.reduce((a, v) => a + v.unit.y, 0) / hs.length;
     // outdoors the start area is a whole stretch of country: frame the party itself, from a little further back
-    if (instant && this.env) return this.focusOn({ x: cx, y: cy }, true, 18);
+    if (instant && this.env) return this.focusOn({ x: cx, y: cy }, true, this.env.view ?? 18);
     if (instant) {
       const room = this.map.def.areas.find(a => a.id === this.map.def.startArea)?.rect;
       if (room) {
@@ -1653,11 +1710,12 @@ export class BoardRenderer {
 
   zoom(delta: number) {
     if (this.inspection) this.inspection.distance=THREE.MathUtils.clamp(this.inspection.distance*(1+delta),1.2,9);
-    else this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta), 5, 38);
+    else { this.dist = this.homeDist = THREE.MathUtils.clamp(this.dist * (1 + delta), 5, 38); this.letGo(4); }
   }
 
   pan(dx: number, dz: number) {
     // screen-relative pan on the ground plane
+    this.letGo(4);
     const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
     this.target.addScaledVector(right, dx).addScaledVector(fwd, dz);
@@ -1988,6 +2046,7 @@ export class BoardRenderer {
     if (this.keys.has('a') || this.keys.has('arrowleft')) this.pan(-sp, 0);
     if (this.keys.has('d') || this.keys.has('arrowright')) this.pan(sp, 0);
     this.tween.update(dt);
+    this.updateAim(dt);
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.matricesDirty) this.writeMatrices(dt);
     for (const v of this.units.values()) {
@@ -2033,9 +2092,10 @@ export class BoardRenderer {
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.tween.busy || this.aim) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       for (const p of this.gorge?.torches ?? []) p.update(dt, t);
+      for (const [id, l] of this.lanterns) { const v = this.units.get(id)!; l.update(dt, t, !v.unit.dead && !v.unit.downed && v.mini.root.visible, id === this.selectedId); }
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       this.surroundings?.update(t, this.camera.position);
@@ -2049,6 +2109,7 @@ export class BoardRenderer {
     }
     this.applyCamera();
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
+    if (this.grade && !this.opts.reducedMotion) this.grade.uniforms['time']!.value = t % 60;
     this.updatePieces(); // the view centre pans every frame
     this.draw(dt);
   };

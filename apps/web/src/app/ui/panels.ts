@@ -62,7 +62,7 @@ export class OptionsComponent {
   readonly t = t;
   readonly langs = [{ v: 'es' as const, l: 'Español' }, { v: 'en' as const, l: 'English' }];
   get channels() { return (['music', 'effects', 'ambience', 'voice'] as const).map((key) => ({ key, label: t(key) })); }
-  readonly graphics=['shadows','antialias','ambientOcclusion','bloom','detailedTextures','particles','dynamicLighting','smoothAnimation','cinematicCamera'] as const;
+  readonly graphics=['shadows','antialias','ambientOcclusion','bloom','detailedTextures','particles','dynamicLighting','smoothAnimation','colorGrading','tiltShift','vignette','filmGrain','dither','cinematicCamera'] as const;
   toggle(option:typeof this.graphics[number]) {this.s.patch({[option]:!this.s.s[option]});}
   get qualities(): { v: Quality; l: string }[] { return [{ v: 'low', l: t('qLow') }, { v: 'medium', l: t('qMedium') }, { v: 'high', l: t('qHigh') }, {v:'ultra',l:'Ultra'}]; }
   get speeds(): { v: DiceSpeed; l: string }[] { return [{ v: 'normal', l: t('diceNormal') }, { v: 'fast', l: t('diceFast') }, { v: 'skip', l: t('diceSkip') }]; }

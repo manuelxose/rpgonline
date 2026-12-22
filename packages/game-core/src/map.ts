@@ -94,7 +94,12 @@ export interface EnvironmentDef {
   backdrop?: { below: string; sky: string; rotation?: number; scale?: number };
   /** HD-2D post-processing, each one optional (off on low quality): bloom strength, colour grade, vignette, `dof` diorama focus
    *  0–1 (the view centre stays sharp, the far valley and close foliage blur) and `shafts` sunbeams 0–1. */
-  post?: { bloom?: number; saturation?: number; contrast?: number; vignette?: number; lift?: [number, number, number]; gain?: [number, number, number]; dof?: number; shafts?: number };
+  post?: { bloom?: number; saturation?: number; contrast?: number; vignette?: number; lift?: [number, number, number]; gain?: [number, number, number]; dof?: number; shafts?: number; grain?: number; dither?: number };
+  /** Distance the camera opens at; closer than the usual 18 for a map played near the figures. */
+  view?: number;
+  /** Night maps: every hero carries a lit lantern at the belt, and figures keep only this share of their own light (1 = as painted). */
+  lanterns?: boolean;
+  figureLight?: number;
 }
 
 /** World units per elevation level: a knee-high step; two levels are one stair flight or a cliff. */

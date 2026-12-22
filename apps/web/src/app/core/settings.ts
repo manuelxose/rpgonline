@@ -10,8 +10,10 @@ export function graphicsPreset(quality: Quality) {
   const fine = quality === 'high' || quality === 'ultra';
   return {
     renderScale: quality === 'ultra' ? 1.15 : full ? 1 : 0.8,
-    antialias: full, shadows: full, ambientOcclusion: full, bloom: fine,
+    antialias: full, shadows: full, ambientOcclusion: full, bloom: full,
     particles: full, detailedTextures: full, dynamicLighting: full, smoothAnimation: full,
+    // the lens of the outdoor maps, each part on its own switch
+    colorGrading: full, tiltShift: full, vignette: full, filmGrain: fine, dither: full,
   };
 }
 export type Graphics = ReturnType<typeof graphicsPreset>;
@@ -58,6 +60,8 @@ function load(): Settings {
       const saved = JSON.parse(raw);
       const quality = ['low','medium','high','ultra'].includes(saved.quality) ? saved.quality : DEFAULTS.quality;
       const result = { ...DEFAULTS, ...graphicsPreset(quality), ...saved, quality };
+      // saved before the bloom switch reached the outdoor maps, which glowed on medium whatever it said
+      if (quality === 'medium' && !('colorGrading' in saved)) result.bloom = true;
       result.renderScale = Number.isFinite(result.renderScale) ? Math.min(1.25, Math.max(.6, result.renderScale)) : graphicsPreset(quality).renderScale;
       if (!Array.isArray(result.party) || !validParty(result.party)) result.party = [...HERO_IDS];
       result.vfx = Number.isFinite(result.vfx) ? Math.min(1, Math.max(0, result.vfx)) : 1;

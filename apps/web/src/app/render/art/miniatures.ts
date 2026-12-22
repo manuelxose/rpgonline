@@ -1252,6 +1252,7 @@ class MiniatureImpl implements Miniature {
   private statuses: readonly string[] = [];
   private frozen = 0;
   onEvent?: (e: FigureEvent) => void;
+  onSettle?: () => void;
   private loadout?: Loadout;
   private classicGear?: CarriedGear;
   private disposed = false;
@@ -1310,6 +1311,7 @@ class MiniatureImpl implements Miniature {
     this.muzzle = figure.muzzle;
     figure.root.traverse(o=>o.userData['unitId']=this.root.userData['unitId']);
     this.root.add(figure.root);
+    this.onSettle?.();
     if (this.dead) figure.markDead();
   }
 

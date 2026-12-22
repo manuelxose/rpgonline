@@ -37,6 +37,7 @@ for (const [name, x, y, dist, yaw, pitch] of shots) {
   await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88 });
 }
 console.log(JSON.stringify(await page.evaluate(() => { const i = window.__aoth.board.renderer.info; return { fps: window.__aoth.board.fps, calls: i.render.calls, tris: i.render.triangles, tex: i.memory.textures, geo: i.memory.geometries }; })));
+if (process.env.BENCH) console.log(JSON.stringify(await page.evaluate(process.env.BENCH))); // a script whose result is worth printing
 if (errors.length) console.log('ERRORS', [...new Set(errors)].slice(0, 12).join('\n'));
 await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 4000))]); // closing can hang for a minute after a heavy scene
 process.exit(0);
