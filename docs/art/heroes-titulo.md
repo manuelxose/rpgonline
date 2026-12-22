@@ -69,3 +69,13 @@ Explorador humano, hecho a partir de una foto que no está en el repositorio. A 
 2. Malla: `tripo-multi.mjs` sin perfil izquierdo (`-`), porque la capa y la hombrera no son simétricas. Con las cuatro imágenes, unos 0,95 $ a precio de tarifa.
 3. Textura: `hero_texture.py`. Tripo dejó escamas finas en la sien y el cuello; `flakes` las pinta también.
 4. Retratos: `photo-hero-finish.py`. `pockets` quita el fondo gris encerrado entre los brazos y el abrigo.
+
+## Martiño (2026-12-22)
+
+Guerrero humano de espada y escudo, hecho a partir de una foto que no está en el repositorio. A fal.ai se envió solo un recorte de la persona. El usuario aprobó el frente antes de seguir.
+
+1. Vistas: `photo-hero-views.mjs martino front <foto>` y luego `sides`, con el frente de Kael como referencia de detalle (`PEER`). Emblema: las placas de su compañía colgadas al pecho y un círculo roto en la capa.
+2. Malla: `tripo-multi.mjs` sin perfil izquierdo. Con las tres imágenes, unos 0,85 $ a precio de tarifa.
+3. Alineación: el flujo óptico aplastaba el pie derecho; `STILL` lo apaga en la parte baja de la lámina.
+4. Textura: la capa y el espaldar compartían sitio en las UV y la capa salía con dibujo de armadura. `hero_texture.py` separa las caras que se ven por detrás antes de desplegar y las vuelve a soldar. Tripo perdió el círculo roto: se recorta de la lámina (`martino-sigil.png`, lo saca `photo-hero-finish.py`) y se estampa en la capa.
+5. Montaje: la capa cuelga a un palmo de la espalda, así que `cape` la decide por profundidad y no por cercanía a los huesos. El faldón del tabardo va con los muslos, y de rodilla para abajo solo es tela lo que hay entre las piernas. `belly` y `calf` cuentan el grosor de las placas y las grebas.

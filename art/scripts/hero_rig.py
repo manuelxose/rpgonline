@@ -46,6 +46,9 @@ FIG = {
     # height includes his straw hat; hem: no loose cloth below it, and his turned-out boots stand on no disc; hat: from this height up everything is stiff on the head, and nothing behind it sways as hair
     'inigo':   fig(1.45, 0, .8, .84, (-.112, .112, .765), (-.172, .172, .64), (-.232, .232, .535), (-.05, .05, .47), (-.0855, .0855, .275), (-.108, .11, .06), tex=3072, hat=.885, hem=.33,
                     gap=((.42, .46, .5, .54, .56, .58, .6, .62, .64, .66, .68, .7), (.19, .182, .167, .158, .149, .138, .131, .127, .113, .11, .107, .105))),
+    # full plate: arms straight down beside the tassets, the cape a hand behind them; belly counts the plaques, calf: how far behind the shin line the greaves reach; cape: half-widths and the depth behind which all is cape, above and below the hips
+    'martino': fig(1.46, 0, .83, .855, (-.13, .13, .775), (-.181, .184, .64), (-.2, .202, .505), (-.055, .06, .475), (-.097, .105, .315), (-.123, .133, .085), tex=3072, splay=.045, hem=.1, belly=.1, back=.072, calf=.09, cape=((.15, .17, .185, .2), (.072, .045, .042, .042), (.04, .04, .03, 0)),
+                    gap=((.395, .41, .42, .44, .45, .46, .48, .5, .52, .54, .56, .58, .6, .62, .64, .66, .7), (.166, .165, .159, .163, .148, .1475, .149, .158, .156, .1485, .143, .1325, .126, .12, .118, .1175, .117), (.171, .17, .165, .163, .155, .1545, .159, .153, .146, .1395, .1335, .126, .1205, .1195, .118, .118, .117))),
 }[NAME]
 H, ROBE, WIDE, GRIP = FIG['H'], FIG.get('robe'), FIG.get('wide', 1), FIG.get('grip', 1)
 SOLE = .038 * WIDE  # half a sole, in heights
@@ -140,7 +143,7 @@ def skin(t, arm, J, open_):
     d['armR'][x > -.03 * H] = d['armL'][x < .03 * H] = np.inf; d['legR'][x > .012 * H] = d['legL'][x < -.012 * H] = np.inf
     for s in 'RL':
         behind = y > mid + .06 * H * WIDE; d['arm' + s][behind & (z > J['Forearm' + s][2])] *= 1.6  # hood, hair and cloak beside the arm
-        shin = np.interp(z, [J['Foot' + s][2], J['Shin' + s][2], J['Thigh' + s][2]], [J['Foot' + s][1], J['Shin' + s][1], mid]); d['leg' + s][(y > shin + .062 * H * WIDE)] *= 2.2  # cloth hanging behind the calves
+        shin = np.interp(z, [J['Foot' + s][2], J['Shin' + s][2], J['Thigh' + s][2]], [J['Foot' + s][1], J['Shin' + s][1], mid]); d['leg' + s][(y > shin + FIG.get('calf', .062 * WIDE) * H)] *= 2.2  # cloth hanging behind the calves
     if 'gap' in FIG:  # hands beside a skirt, thick arms beside a thick trunk: the gap between them decides, not the distance to the bones
         gx, gz = open_[:, 0], open_[:, 2]; low = (gz < J['ArmR'][2] - .02 * H) & (gz > FIG['gap'][0][0] * H)  # as sculpted: a closed fist reaches over the gap
         for s, k in (('R', -1), ('L', 1)):
@@ -151,6 +154,7 @@ def skin(t, arm, J, open_):
     cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)
     if ROBE: cloth |= (z < hip) & ((z > ROBE * H) | (D[:, pick('Foot', 'Toes')].min(1) > .8)) & ~np.isin(lab, ['armR', 'armL'])
     if 'hem' in FIG: cloth &= z > FIG['hem'] * H
+    if 'cape' in FIG: k, hi, lo = FIG['cape']; a = abs(x) / H; cape = (z < .72 * H) & (y / H > np.where(z < hip - .03 * H, np.interp(a, k, lo), np.interp(a, k, hi))); cloth = cape | cloth & ~((z < .34 * H) & (a > .057))  # below the knees only the tabard, between the legs, is cloth
     hair = (z > J['Neck'][2]) & (y > J['Head'][1] + .075 * H) & (z < J['Head'][2] + .12 * H); lab[cloth] = 'cloth'
 
     # Cloth fused to a limb tears into sheets when the limb moves: open the seam. The body keeps the bridging faces (its side stays closed).
@@ -190,6 +194,7 @@ def skin(t, arm, J, open_):
         put(lab == 'arm' + s, ARM[s] + [ix['Clavicle' + s], ix['Chest']], 4); put(lab == 'leg' + s, LEG[s] + [ix['Pelvis']], 4)
     put(lab == 'trunk', TRUNK + [ix['ThighR'], ix['ThighL']], 4)
     m = lab == 'cloth'; back = np.clip((y - J['Pelvis'][1]) / (.1 * H) + .3, 0, 1); low = np.clip((J['Hem'][2] + .06 * H - z) / (.16 * H), 0, 1); st = lambda v: v * v * (3 - 2 * v)
+    if 'cape' in FIG: back[(abs(x) < FIG['cape'][0][0] * H) & (y < FIG['cape'][1][0] * H)] = 0  # the tabard's tail goes with the thighs
     if ROBE: back = back * 0 + np.clip((z - hip) / (.12 * H), 0, 1)  # a robe hangs from the hips and the knees push it
     capeW, hemW, sk = back * (1 - st(low)), back * st(low), 1 - back; L = st(np.clip(x / (.14 * H) + .5, 0, 1)); down = np.clip((hip - z) / (hip - .1 * H), 0, 1)
     legs = sk * down * (.62 if ROBE else .5); knee = np.clip((J['ShinR'][2] + .05 * H - z) / (.12 * H), 0, 1)
