@@ -9,6 +9,7 @@ import { createProp } from './props';
  */
 export function propFigure(kind: string, prop: PropKind, opts: { quality?: Quality; height: number; rotation?: 0 | 1 | 2 | 3 }): Miniature {
   const p = createProp(prop, { quality: opts.quality, rotation: opts.rotation });
+  const height = opts.height;
   const root = new THREE.Group();
   root.add(p.root);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
@@ -17,17 +18,17 @@ export function propFigure(kind: string, prop: PropKind, opts: { quality?: Quali
   ring.visible = false;
   root.add(ring);
   const muzzle = new THREE.Object3D();
-  muzzle.position.y = opts.height * 0.6;
+  muzzle.position.y = height * 0.6;
   root.add(muzzle);
   const still = { impact: Promise.resolve(), done: Promise.resolve() };
   let selected = false;
   return {
-    kind: kind as MiniatureKind, root, ring, height: opts.height, muzzle,
+    kind: kind as MiniatureKind, root, ring, height, muzzle,
     update: (dt, time) => p.update(dt, time),
     setLocomotion: () => undefined,
     play: () => still, leadTime: () => 0,
     setDowned: () => undefined,
-    setDead: () => { root.visible = false; },
+    setDead: () => { p.root.visible = false; ring.visible = false; },
     setSelected: (on, color) => { selected = on; ring.visible = on; if (color !== undefined) mat.color.setHex(color); },
     setHighlight: (color) => { ring.visible = selected || color !== null; if (color !== null) mat.color.setHex(color); },
     dispose: () => { p.dispose(); ring.geometry.dispose(); mat.dispose(); root.removeFromParent(); },

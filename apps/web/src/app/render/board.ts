@@ -1146,7 +1146,8 @@ export class BoardRenderer {
 
   private createUnitView(u: Unit): UnitView {
     const standIn = PROP_STAND_IN[u.defId];
-    const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation })
+      : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
       // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
@@ -1187,6 +1188,8 @@ export class BoardRenderer {
     this.scene.add(aura);
     const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
     mini.onEvent = (e) => this.onFigure(v, e);
+    // Encounter reinforcements can render before the next full unit sync.
+    this.updateBar(v);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
     this.units.set(u.id, v);
     return v;
@@ -2023,10 +2026,10 @@ export class BoardRenderer {
       this.terrain.update(dt, t);
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
-      this.surroundings?.update(t, this.camera.position);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
+      this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
       if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;
       if (this.sky && !this.env?.backdrop) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }

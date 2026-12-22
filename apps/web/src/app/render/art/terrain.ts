@@ -16,7 +16,8 @@ import { buildWaterfalls, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { buildBridges } from './bridges';
-import { ashlarMaterial, onTowerRock, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
+import { ashlarMaterial, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
+import { hasIsletProp } from './islet-props';
 import { towerDrum } from './tower-drum';
 import { flagstones, stoneAt, tileGeometry } from './stone';
 import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
@@ -315,19 +316,12 @@ export interface Terrain {
   dispose(): void;
 }
 
-/** Only flat, paved cells on the tower side of the suspended bridge. */
-export function causewayCells(map: GameMap, shape: ReturnType<typeof terrainShape>) {
-  return [...onTowerRock(map)].filter(i => {
-    const x = i % map.width, y = Math.floor(i / map.width);
-    return map.terrainAt(x, y).walk && shape.groundName(x, y) === 'stone' && !shape.profile(x, y) && !map.hasDeck(x, y);
-  });
-}
-
-export function fortPaving(map: GameMap, shape: ReturnType<typeof terrainShape>) {
+/** Follow the stone brush on exposed, flat ground, including paths painted in the world editor. */
+export function paintedPaving(map: GameMap, shape: ReturnType<typeof terrainShape>) {
   const cells: number[] = [];
-  if (map.def.id !== 'raven_pass') return cells;
-  for (let y = 7; y <= 21; y++) for (let x = 36; x <= 43; x++) {
-    if (map.terrainAt(x, y).walk && shape.groundName(x, y) === 'stone' && !shape.profile(x, y) && !map.hasDeck(x, y))
+  if (!map.def.ground) return cells;
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    if (map.def.ground[y]![x] === 's' && map.terrainAt(x, y).walk && shape.groundName(x, y) === 'stone' && !shape.profile(x, y) && !map.hasDeck(x, y))
       cells.push(y * map.width + x);
   }
   return cells;
@@ -475,7 +469,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.name = 'terrain-ground';
   group.add(ground);
   // Preserve the terrain for picking. The bevelled tops sit below the tactical overlays.
-  const paving = [...causewayCells(map, shape), ...fortPaving(map, shape)];
+  const paving = tower ? [] : paintedPaving(map, shape);
   if (tower) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (!descent.has(y * W + x) && !profile(x, y) && !['wall', 'void'].includes(map.terrainAt(x, y).kind))
@@ -858,14 +852,34 @@ export function boulderGeometry(seed: number): THREE.BufferGeometry {
   return ng;
 }
 function tentGeometry(): THREE.BufferGeometry {
-  // a ridge tent of oiled canvas over two poles
-  const shape = new THREE.Shape([new THREE.Vector2(-0.45, 0), new THREE.Vector2(0.45, 0), new THREE.Vector2(0, 0.62)]);
-  const cloth = new THREE.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: false }).translate(0, 0, -0.45);
-  paintGeo(cloth, (p) => [0.5 + p.y * 0.12, 0.44 + p.y * 0.1, 0.32]);
-  const pole = new THREE.CylinderGeometry(0.02, 0.02, 0.78, 5).translate(0, 0.39, 0.47);
-  const pole2 = pole.clone().translate(0, 0, -0.94);
-  for (const g of [pole, pole2]) paintGeo(g, () => [0.25, 0.18, 0.12]);
-  const parts = [cloth.toNonIndexed(), pole.toNonIndexed(), pole2.toNonIndexed()];
+  // Canvas sags between ridge and hem. A pair of oxblood bands follows the creases.
+  const parts: THREE.BufferGeometry[] = [];
+  const cloth = new THREE.PlaneGeometry(.96, 1, 24, 16);
+  const pos = cloth.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getX(i), t = pos.getY(i) * 2, sag = Math.sin(Math.abs(t) * Math.PI);
+    const fold = sag * (.054 + .014 * Math.cos(z * 32 + t * 3));
+    pos.setXYZ(i, t * .46, .71 * (1 - Math.abs(t)) - fold, z);
+  }
+  cloth.computeVertexNormals();
+  paintGeo(cloth, p => {
+    const light = .61 + p.y * .6 + .06 * Math.sin(43 * p.z);
+    const dye = Math.abs(Math.abs(p.z) - .36) < .025 ? [.48, .16, .08] : [.65, .53, .34];
+    return dye.map(c => c * light);
+  });
+  parts.push(cloth.toNonIndexed());
+  for (const side of [-1, 1]) {
+    const flap = new THREE.Shape([new THREE.Vector2(-.43, 0), new THREE.Vector2(0, .69), new THREE.Vector2(.43, 0),
+      new THREE.Vector2(.2, 0), new THREE.Vector2(0, .52), new THREE.Vector2(-.2, 0)]);
+    const end = new THREE.ShapeGeometry(flap).rotateY(side < 0 ? Math.PI : 0).translate(0, 0, side * .43);
+    paintGeo(end, p => [.45 + p.y * .24, .33 + p.y * .21, .19 + p.y * .18]);
+    const pole = new THREE.CylinderGeometry(.017, .024, .79, 6).translate(0, .395, side * .46);
+    paintGeo(pole, () => [.25, .16, .08]);
+    parts.push(end.toNonIndexed(), pole.toNonIndexed());
+  }
+  const lining = new THREE.ConeGeometry(.39, .62, 4).translate(0, .28, 0);
+  paintGeo(lining, () => [.15, .09, .04]);
+  parts.push(lining.toNonIndexed());
   const g = mergeGeometries(parts)!;
   parts.forEach((q) => q.dispose());
   return g;
@@ -934,10 +948,14 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     if (spill.has(y * W + x)) continue; // drawn as water
     if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
     if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
-    else if (k === 'thicket') { put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3); put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5); if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4); }
+    else if (k === 'thicket') {
+      put('bush', 1.1 + hash(x, y, 1) * 0.5, 0, 0.3);
+      if (quality === 'high' || quality === 'ultra') put('bush', 0.8 + hash(x, y, 2) * 0.4, 1, 0.5);
+      if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4);
+    }
     else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
-    else if (k === 'obstacle') put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
+    else if (k === 'obstacle' && !hasIsletProp(map, x, y)) put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
     else if (wildRubble(map, x, y)) { put('rubble_pile', 1.7 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('rock_slab', 0.7, 1, 0.5); }
     // the forest's litter: old wood and ferns where it is thick, a little of it on the open ground, by what that ground is
     const pick = (list: string[], n: number) => list[Math.floor(hash(x, y, n) * list.length)]!, g = map.groundAt(x, y), l = hash(x, y, 40);

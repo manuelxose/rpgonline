@@ -1,4 +1,4 @@
-// Lower levels (MapDef.roof): the crypt under the ground of El acólito de Saradyn, reached down a stairwell beside the falls.
+// Lower levels (MapDef.roof): the crypt under the ground of La cripta del agua (saradyn_isle), reached down a stairwell beside the falls.
 import { describe, expect, it } from 'vitest';
 import { GameMap, HERO_IDS, applyCommand, createGame, findPathAStar, getMap, hasLineOfSight, levelGap, validateMapDef, type MapDef } from './index';
 
