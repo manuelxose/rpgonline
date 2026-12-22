@@ -107,9 +107,9 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
     '  ..#T.###F###sss  ',
     ' ...#..###..##...  ',
     ' sss#..#<<..s..... ',
-    ' ...#.C#<<..s..... ',
-    ' ......#<<..s..... ',
-    ' ...#..###..##.... ',
+    ' .ss#.C#<<..s..... ',
+    ' .s.#..#<<..s..... ',
+    ' .s.#..###..##.... ',
     ' sss#T....F.##ss#  ',
     ' ...##s###s###...  ',
     '  ..........#TF..  ',
@@ -119,6 +119,7 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
     '       .....       ',
     '                   ',
   ], (x, y) => {
+    if (x <= 3 && y >= 8 && y <= 11) return 1 + (12 - y) * 2;
     if (y >= 13 && x < 12) return 1;
     if (y >= 12 && x >= 13) return 9;
     if (x <= 4) return y >= 11 ? 1 : y >= 7 ? 3 : 5;
@@ -133,11 +134,11 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
     '   B++P#+HP#P+++N  ',
     '  +#+##########+#  ',
     ' +++B########CC++  ',
-    ' B+++       +++++H ',
-    ' B+++       +++++C ',
-    ' P++L       +++++C ',
-    ' B+++       +++++P ',
-    ' B++H       +++CC  ',
+    ' ++++       +++++H ',
+    '    +       +++++C ',
+    '            +++++C ',
+    '            +++++P ',
+    '            +++CC  ',
     ' ##+#       +      ',
     '  Q++++#+++#+      ',
     '   B+++#+++++      ',
@@ -157,7 +158,7 @@ export const RAVEN_TOWER_2_MAP: MapDef = {
   heroSpawns: [{ x: 9, y: 15 }, { x: 10, y: 15 }, { x: 9, y: 16 }, { x: 10, y: 16 }],
   enemies: [
     { defId: 'hollow_guard', x: 2, y: 9 },
-    { defId: 'grave_archer', x: 3, y: 9, z: 1 },
+    { defId: 'grave_archer', x: 9, y: 3, z: 1 },
     { defId: 'ashen_cultist', x: 15, y: 7 },
   ],
   reinforcementSpawns: [{ x: 11, y: 6 }, { x: 11, y: 10 }],
