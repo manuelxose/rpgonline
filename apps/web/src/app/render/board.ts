@@ -21,6 +21,9 @@ import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { buildGorge, type Gorge } from './art/gorge';
 import { beltLantern, type BeltLantern } from './art/belt-lantern';
+import { asHound } from './art/hound';
+import { crowFigure } from './art/crow-figure';
+import { pathWalk } from './path-walk';
 import { xray } from './art/roots';
 import { isPlant, plantFigure } from './art/root-figures';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
@@ -122,7 +125,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -1176,7 +1179,7 @@ export class BoardRenderer {
 
   private createUnitView(u: Unit): UnitView {
     const standIn = PROP_STAND_IN[u.defId];
-    const mini = isPlant(u.defId) ? plantFigure(u.defId, { quality: this.opts.quality, seed: u.x * 7 + u.y }) : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    const mini = isPlant(u.defId) ? plantFigure(u.defId, { quality: this.opts.quality, seed: u.x * 7 + u.y }) : u.defId === 'ember_crow' ? crowFigure({ seed: u.x * 5 + u.y }) : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
       // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
@@ -1208,7 +1211,7 @@ export class BoardRenderer {
     }
     if (this.gorge) mini.root.traverse((o) => { // rings lie flat and the bridge is arched: they win over the wood just under them
       const x = o as THREE.Mesh;
-      if (x.geometry?.type === 'RingGeometry') Object.assign(x.material as THREE.Material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -600 });
+      if (x.geometry?.type === 'RingGeometry') Object.assign(x.material as THREE.Material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1600 });
     });
     this.scene.add(mini.root);
     const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
@@ -1223,7 +1226,9 @@ export class BoardRenderer {
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
     this.updateBar(v); // or it would hang blank until the next sync
     const env = this.env;
-    if (env?.figureLight != null || env?.lanterns) mini.onSettle = () => { // the real model has replaced its stand-in
+    if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound') mini.onSettle = () => { // the real model has replaced its stand-in
+      if (u.defId === 'ash_hound' && mini.creature) { asHound(mini.creature); mini.height = 1.05; }
+      if (!env) return;
       const k = env.figureLight, seen = new Set<THREE.Material>();
       if (k != null) mini.root.traverse((o) => { // painted bright for the crypt; at night the lanterns do that work
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
@@ -1559,18 +1564,23 @@ export class BoardRenderer {
       this.fx.burst(to.clone().setY(0.1), 'dust');
     } else {
       v.mini.setLocomotion(mode === 'leap' ? 'run' : 'walk');
-      let prev = { x: Math.floor(root.position.x), y: Math.floor(root.position.z) };
-      for (const c of path) {
-        if (c.x === prev.x && c.y === prev.y) continue;
-        await this.faceToward(id, c, speed * 2);
-        const from = root.position.clone(), to = this.cellWorld(c, 0);
-        const diag = c.x !== prev.x && c.y !== prev.y;
-        await this.tween.run(((diag ? 0.36 : 0.28) / speed) * (mode === 'leap' ? 0.7 : 1), (k) => {
-          root.position.lerpVectors(from, to, k);
-          if (mode === 'leap') root.position.y += Math.sin(k * Math.PI) * 0.4;
+      const walk = pathWalk([root.position.clone(), ...path.map((c) => this.cellWorld(c, 0))]);
+      if (walk.length > 0.01) {
+        const yaw = (d: THREE.Vector3) => { const by = Math.atan2(d.x, d.z) - root.rotation.y; return Math.atan2(Math.sin(by), Math.cos(by)); };
+        if (Math.abs(yaw(walk.at(0).way)) > 1.6) await this.faceToward(id, path.find((c) => Math.hypot(c.x + 0.5 - root.position.x, c.y + 0.5 - root.position.z) > 0.1)!, speed * 1.4); // about-turn first, any other turn is made on the move
+        const pace = (mode === 'leap' ? 5.1 : 3.57) * speed, ramp = Math.min(0.42, walk.length / 2), seconds = (walk.length + 2 * ramp) / pace;
+        let step = 0, last = 0;
+        await this.tween.run(seconds, (k) => {
+          const t = k * seconds, up = (2 * ramp) / pace, left = seconds - t; // speed rises over `ramp`, holds, and falls the same way
+          const gone = t < up ? (pace * t * t) / (2 * up) : left < up ? walk.length - (pace * left * left) / (2 * up) : pace * t - ramp;
+          const { point, way } = walk.at(gone);
+          root.position.copy(point);
+          root.rotation.y += yaw(way) * (1 - Math.exp(-(t - last) * 15 * speed));
+          last = t;
+          if (mode === 'leap') root.position.y += Math.abs(Math.sin(walk.progress(gone) * Math.PI)) * 0.4;
+          for (; step < walk.stops.length && gone >= walk.stops[step]! - 0.01; step++) onStep?.();
         }, ease.linear);
-        onStep?.();
-        prev = c;
+        root.position.copy(this.cellWorld(end, 0));
       }
       v.mini.setLocomotion('idle');
     }

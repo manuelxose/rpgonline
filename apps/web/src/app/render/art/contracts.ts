@@ -57,6 +57,8 @@ export interface Miniature {
   setStatuses?(ids: readonly string[]): void;
   /** Heroes: footfalls and weapon swings of the clip on show. */
   onEvent?: (e: FigureEvent) => void;
+  /** The rigged figure of a foe, once loaded. */
+  readonly creature?: import('./character').Character;
   /** The final model has just taken the place of its stand-in. */
   onSettle?: () => void;
   /** Heroes, once loaded: the figure itself, for the laboratory. */

@@ -14,13 +14,20 @@ import type { BoardRenderer } from '../render/board';
 import type { DiceTray, TrayRoll } from '../render/dice-tray';
 import type { AudioService, Sfx } from '../core/audio';
 import type { Settings } from '../core/settings';
-import type { BurstKind, ProjectileKind } from '../render/effects';
+import type { BurstKind, ProjectileKind, Stuff } from '../render/effects';
 import type { Barks, Situation } from './barks';
 
 export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'blue'; id: number }
 export interface Breakdown { attacker: string; target: string; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
 
 const MAX_ANIMATED_EVENTS = 220;
+/** The cult's spells tell themselves apart by the light they gather: ash, ember or rot. */
+const HEX: Record<string, number> = { ash_hex: 0xc9b8a8, ember_curse: 0xff4a1c, dark_mending: 0x8fd060 };
+/** What comes off each creature when it is struck; anyone else bleeds. */
+const STUFF_OF: Record<string, Stuff> = {
+  hollow_guard: 'bone', grave_archer: 'bone', crypt_brute: 'bone', hollow_maw: 'bone', hollow_throne: 'bone', ash_hound: 'ember', ember_crow: 'feather', living_slag: 'stone', crucible: 'stone', echo_mirror: 'stone',
+  bridge_root: 'wood', ash_root: 'wood', sap_heart: 'sap', brasal_cart: 'wood', palanquin: 'wood',
+};
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class Presenter {
@@ -485,6 +492,7 @@ export class Presenter {
       if (!this.settings().reducedMotion) this.board.fx.flash(this.board.unitWorld(e.unitId,.58),hue,4,.65/sp);
     }
     if (e.style === 'magic') this.board.fx.flash(this.board.unitWorld(e.unitId, .25), 0x759cff, 2.5, .45 / sp);
+    if (HEX[e.abilityId]) this.board.fx.gather(() => this.board.muzzleWorld(e.unitId), HEX[e.abilityId]!, .5 / sp);
     const h = this.board.play(e.unitId, v.anim, sp, { ability: e.abilityId });
     await h.impact;
     this.sfx(v.sfx, e.unitId);
@@ -531,7 +539,9 @@ export class Presenter {
     const look = attacker.side === 'hero' ? CASTS[e.abilityId] : undefined, melee = e.style === 'melee' && !look?.proj;
     const key = e.attackerId + e.abilityId;
     this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
-    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'));
+    let landed!: (left: number) => void;
+    const left = new Promise<number>((ok) => (landed = ok));
+    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, (left) => { this.sfx('diceSettle'); landed(left); });
     if (!inArea) {
       this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) { // both of them in the frame, closer the nearer they stand
@@ -539,9 +549,12 @@ export class Presenter {
         this.board.follow({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 }, Math.min(1.1, 0.72 + gap * 0.05), 2.2);
       }
       await this.board.faceToward(e.attackerId, target, sp);
+      // the blow lands as the dice come to rest, so body, sparks and damage answer it at once
+      await Promise.race([dice, left.then((s) => sleep(Math.max(0, s * 1000 - (melee ? 380 : 620) / sp)))]);
       const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
         : surge ? 'critical' : heavy ? 'heavy' : 'melee';
+      if (HEX[e.abilityId]) this.board.fx.gather(() => this.board.muzzleWorld(e.attackerId), HEX[e.abilityId]!, .5 / sp);
       const h = this.board.play(e.attackerId, anim, sp, { ability: e.abilityId, blow: this.blow.n });
       await h.impact;
       this.board.fx.signature(e.abilityId, this.board.unitWorld(e.attackerId, 0), this.board.unitWorld(e.targetId, 0), sp);
@@ -572,6 +585,7 @@ export class Presenter {
     const dmg = e.breakdown.damage;
     if (dmg > 0) {
       this.board.fx.burst(at, surge ? 'crit' : look?.burst ?? (look?.proj === 'fire' || look?.proj === 'frost' || look?.proj === 'holy' ? look.proj : e.style === 'magic' ? 'magic' : 'hit'));
+      this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), STUFF_OF[target.defId] ?? 'blood', surge || e.killed ? 1.6 : .6 + dmg * .15);
       if (melee) this.board.hitStop([e.attackerId, e.targetId], surge || dmg >= 4 ? .1 : .055);
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${dmg}`, surge ? '#ffd27a' : '#ff8a6a', surge);
       this.sfx('hit', e.targetId);
@@ -582,7 +596,7 @@ export class Presenter {
       this.board.fx.burst(at, blocked ? 'block' : 'dust');
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), blocked ? t('blocked') : t('miss'), '#cfd6dc');
       this.sfx(blocked ? 'shield' : 'miss', e.targetId);
-      if (blocked && melee) this.board.hitStop([e.attackerId], .05); // steel met steel
+      if (blocked && melee) { this.board.hitStop([e.attackerId], .05); this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), isPlant(target.defId) ? 'wood' : 'metal', .8); } // steel met steel
       void this.board.play(e.targetId, blocked ? 'block' : 'dodge', sp);
     }
     this.patch(e.targetId, { hp: e.hpAfter, downed: e.downed, dead: e.killed });

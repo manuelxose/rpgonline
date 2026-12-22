@@ -96,6 +96,13 @@ export class Character {
     this.mixer.update(dt);
   }
 
+  /** Replaces the figure's clips by others of the same names on the same rig (hound-clips.ts). */
+  restage(clips: THREE.AnimationClip[]) {
+    this.mixer.stopAllAction();
+    for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
+    this.state = this.current = undefined;
+  }
+
   markDead() {
     this.materials.forEach(m=>{m.color.setScalar(.45);m.emissiveIntensity=0;});
   }

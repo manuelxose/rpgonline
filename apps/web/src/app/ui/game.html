@@ -168,7 +168,7 @@
   </aside>
 
   <!-- dice tray -->
-  <div class="tray" [class.rolling]="presenterRef()?.rolling()">
+  <div class="tray" [class.aside]="map.def.environment?.view" [class.rolling]="presenterRef()?.rolling()">
     <canvas #tray [attr.aria-label]="t('diceTray')"></canvas>
   </div>
 

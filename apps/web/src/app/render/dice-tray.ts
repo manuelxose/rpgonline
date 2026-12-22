@@ -437,7 +437,7 @@ export class DiceTray {
    * Plays a throw ending on the given (server-decided) faces.
    * speed: 1 normal, 2.5 accelerated, 0 = skip (dice appear already settled).
    */
-  async roll(roll: TrayRoll[], speed: number, onImpact?: () => void): Promise<void> {
+  async roll(roll: TrayRoll[], speed: number, onImpact?: (left: number) => void): Promise<void> {
     await this.ready;
     if (this.disposed) return;
     cancelAnimationFrame(this.raf);
@@ -476,7 +476,7 @@ export class DiceTray {
       place(sim.frameCount - 1); illuminate(18);
       this.showGlows(all, 1);
       if (this.rune) { this.rune.material.opacity = 0.5; this.flare!.intensity = 4; }
-      this.render(); onImpact?.(); return;
+      this.render(); onImpact?.(0); return;
     }
     this.showGlows(all, 0);
     // Trigger felt impact on actual first contact, independently of throw length.
@@ -502,7 +502,7 @@ export class DiceTray {
         this.animateStage((now - start) / 1000, impact / 60 / speed, settle / 60 / speed, (now - last) / 1000);
         last = now;
         this.render();
-        if (!impacted && f >= impact) { impacted = true; onImpact?.(); }
+        if (!impacted && f >= impact) { impacted = true; onImpact?.((sim.frameCount + 12 - f) / 60 / speed); }
         if (f >= sim.frameCount + 12) resolve();
         if (f >= sim.frameCount + tail) return;
         this.raf = requestAnimationFrame(tick);
