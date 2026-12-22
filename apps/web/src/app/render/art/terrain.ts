@@ -68,7 +68,7 @@ export function ashlarDetail() {
   }, 4, true));
 }
 /** Grass blades for the tufts: alpha-cut strokes. */
-function bladeTexture() {
+export function bladeTexture() {
   return cached('terrain-blades', () => {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
@@ -215,13 +215,13 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
 
 // ---------------------------------------------------------------- painted grounds
 /** Grounds with a painted material of their own (assets/textures/ground), in the order of the texture's layers. */
-const GROUND_LAYERS = ['grass', 'dirt', 'mud', 'rock', 'gravel', 'forest_floor', 'wet', 'bed'];
+export const GROUND_LAYERS = ['grass', 'dirt', 'mud', 'rock', 'gravel', 'forest_floor', 'wet', 'bed'];
 const NO_GROUND = [0, 0, 0, 0, 0, 0, 0, 0];
 /** Painted file and darkening of each layer: the wet bank is the mud again, the riverbed the gravel under water. */
 const GROUND_FILES: [string, number][] = [['grass', 1], ['dirt', 1], ['mud', 1], ['rock', 1], ['gravel', 1], ['forest_floor', 1], ['mud', 0.72], ['gravel', 0.6]];
 let groundArray: THREE.DataArrayTexture | null = null;
 /** One texture with a layer per painted ground. It starts as flat colours and takes the paintings as they load; it lives as long as the page. */
-function groundLayers(): THREE.DataArrayTexture {
+export function groundLayers(): THREE.DataArrayTexture {
   if (groundArray) return groundArray;
   const S = 512, data = new Uint8Array(S * S * 4 * GROUND_LAYERS.length);
   GROUND_LAYERS.forEach((g, l) => { const [r, gr, b] = GROUND_RGB[g]!; for (let i = 0; i < S * S; i++) data.set([r, gr, b, 255], (l * S * S + i) * 4); });
@@ -915,6 +915,24 @@ const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conif
   boulder: 'boulder_a', boulder_b: 'boulder_fern', boulder_c: 'rock_pair', boulder_d: 'rock_tall',
   ...Object.fromEntries(LITTER.map((k) => [k, k])) };
 
+const forestLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+/** One mesh of assets/models/environment/forest with its geometry in real size. The caller owns and disposes it. */
+export async function forestModel(file: string): Promise<THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>> {
+  const gltf = await forestLoader.loadAsync(`/assets/models/environment/forest/${file}.glb`);
+  let src: THREE.Mesh | undefined;
+  gltf.scene.traverse((o) => { if (!src && (o as THREE.Mesh).isMesh) src = o as THREE.Mesh; });
+  if (!src) throw Error('No mesh in ' + file);
+  gltf.scene.updateMatrixWorld(true);
+  // meshopt quantisation keeps the real size in the node's transform; positions are normalised ints, so go through floats first
+  const pa = src.geometry.getAttribute('position'), fp = new Float32Array(pa.count * 3);
+  for (let i = 0; i < pa.count; i++) { fp[i * 3] = pa.getX(i); fp[i * 3 + 1] = pa.getY(i); fp[i * 3 + 2] = pa.getZ(i); }
+  src.geometry.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+  src.geometry.applyMatrix4(src.matrixWorld);
+  const m = src.material as THREE.MeshStandardMaterial;
+  m.roughness = 0.95; m.metalness = 0;
+  return src as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+}
+
 function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
   const W = map.width, group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
@@ -992,26 +1010,15 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
   // Trellis models of the first forest stage (tools/forest-prep.mjs) replace the procedural stand-ins as they load
   let gone = false;
   const loaded: { dispose(): void }[] = [];
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   for (const p of planted) {
     const key = Object.keys(kinds).find((k) => kinds[k]!.geo === p.mesh.geometry)!, file = MODELS[key];
     if (!file) continue;
-    loader.loadAsync(`/assets/models/environment/forest/${file}.glb`).then((gltf) => {
-      let src: THREE.Mesh | undefined;
-      gltf.scene.traverse((o) => { if (!src && (o as THREE.Mesh).isMesh) src = o as THREE.Mesh; });
-      if (!src) return;
-      gltf.scene.updateMatrixWorld(true);
-      // meshopt quantisation keeps the real size in the node's transform; positions are normalised ints, so go through floats first
-      const pa = src.geometry.getAttribute('position'), fp = new Float32Array(pa.count * 3);
-      for (let i = 0; i < pa.count; i++) { fp[i * 3] = pa.getX(i); fp[i * 3 + 1] = pa.getY(i); fp[i * 3 + 2] = pa.getZ(i); }
-      src.geometry.setAttribute('position', new THREE.BufferAttribute(fp, 3));
-      src.geometry.applyMatrix4(src.matrixWorld);
+    forestModel(file).then((src) => {
       if (key.startsWith('stone')) { // a stepping stone fills its cell, its flat top where the stand-in's is (STONE_TOP over the water)
         const b = new THREE.Box3().setFromBufferAttribute(src.geometry.getAttribute('position') as THREE.BufferAttribute), k = 0.92 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
         src.geometry.translate(-(b.min.x + b.max.x) / 2, -b.max.y, -(b.min.z + b.max.z) / 2).scale(k, k, k).translate(0, (0.45 + 0.03 + STONE_TOP) / 1.15, 0);
       }
       const m = src.material as THREE.MeshStandardMaterial;
-      m.roughness = 0.95; m.metalness = 0;
       loaded.push(src.geometry, m);
       if (gone) { loaded.forEach((d) => d.dispose()); return; }
       p.mesh.geometry.dispose();

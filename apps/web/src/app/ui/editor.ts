@@ -19,7 +19,7 @@ import { EditorEnvironment, type ContourBrush } from './editor-environment';
 const KEY = 'aoth.editor.v1';
 const LEGEND: { ch: string; label: string; color: string }[] = [
   { ch: '#', label: 'Muro', color: '#2a2328' }, { ch: '.', label: 'Suelo', color: '#6b6258' }, { ch: '~', label: 'Agua profunda', color: '#2d5a78' },
-  { ch: '=', label: 'Pasarela', color: '#7d6a4e' }, { ch: 'R', label: 'Runa', color: '#5b4a8a' }, { ch: 's', label: 'Escalera', color: '#8a7d6a' },
+  { ch: '=', label: 'Pasarela', color: '#7d6a4e' }, { ch: '-', label: 'Pasarela (sin regla de misión)', color: '#6d5a42' }, { ch: 'R', label: 'Runa', color: '#5b4a8a' }, { ch: 's', label: 'Escalera', color: '#8a7d6a' },
   { ch: 'P', label: 'Columna', color: '#4a4248' }, { ch: 'T', label: 'Estatua', color: '#585058' }, { ch: ',', label: 'Escombros', color: '#55504a' },
   { ch: 'F', label: 'Brasero', color: '#a0522d' }, { ch: 'K', label: 'Trono', color: '#7a5a20' }, { ch: 'D', label: 'Puerta', color: '#8b5a2b' },
   { ch: 'G', label: 'Reja (1)', color: '#9a9aa8' }, { ch: 'O', label: 'Sello (2)', color: '#b04ad0' }, { ch: 'L', label: 'Palanca (en muro)', color: '#c0a040' },

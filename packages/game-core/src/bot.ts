@@ -11,11 +11,15 @@ import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, moveme
  *  escort to the wounded and the rest to the raid. The balance tool compares them; the bot splits. */
 export type ReliefPlan = 'raid' | 'rescue' | 'split';
 
+/** How a party likes to play. `haste`: rounds it sets off early on a crossing; `healAt`: share of health under which a friend is healed;
+ *  `plan`: how it takes an escort-and-rescue board. */
+export interface BotStyle { haste?: number; healAt?: number; plan?: ReliefPlan }
+
 /**
  * Heuristic party bot that plays heroes under the normal rules (used by the simulation tool,
  * by the development "autoplay" command and by end-to-end tests).
  */
-export function botCommand(s: GameState, plan: ReliefPlan = 'split'): GameCommand | null {
+export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | null {
   if (s.phase !== 'heroes') return null;
   const map = getMap(s.mapId);
   const hero = s.activeHeroId
@@ -39,7 +43,7 @@ export function botCommand(s: GameState, plan: ReliefPlan = 'split'): GameComman
       .find((c) => isWalkable(s, map, c.x, c.y) && map.terrainAt(c.x, c.y).kind !== 'pit' && !unitAt(s, c.x, c.y));
     if (out) return { type: 'move', heroId: hid, to: out };
   }
-  const quest = emberPlan(s, hero);
+  const quest = emberPlan(s, hero, style.haste);
   if (quest) return quest;
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
@@ -75,7 +79,7 @@ export function botCommand(s: GameState, plan: ReliefPlan = 'split'): GameComman
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
     if (hero.hp <= maxHpOf(hero) * 0.4 && hero.inventory.includes('healing_potion')) return { type: 'useItem', heroId: hid, itemId: 'healing_potion' };
     if (heroes(s).filter((h) => h.downed).length >= 2 && can('second_dawn', {})) return ability(hid, 'second_dawn', {});
-    const hurt = heroes(s).filter((h) => !h.downed && h.hp <= maxHpOf(h) * 0.5).sort((a, b) => a.hp - b.hp)[0];
+    const hurt = heroes(s).filter((h) => !h.downed && h.hp <= maxHpOf(h) * (style.healAt ?? 0.5)).sort((a, b) => a.hp - b.hp)[0];
     if (hurt && can('healing_light', { unitId: hurt.id })) return ability(hid, 'healing_light', { unitId: hurt.id });
     if (hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
 
@@ -129,7 +133,7 @@ export function botCommand(s: GameState, plan: ReliefPlan = 'split'): GameComman
     const cells = reachableCells(s, map, hero, reach).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit'); // a pit ends the move and costs an action to leave
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
-    if (map.def.mission?.relief) return reliefMove(s, hero, foes, cells, plan);
+    if (map.def.mission?.relief) return reliefMove(s, hero, foes, cells, style.plan ?? 'split');
     const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake && !e.still);
     if (awake.length) {
       const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
@@ -235,7 +239,7 @@ function reliefMove(s: GameState, hero: Unit, foes: Unit[], cells: (Cell & { cos
 }
 
 /** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
-function emberPlan(s: GameState, hero: Unit): GameCommand | null {
+function emberPlan(s: GameState, hero: Unit, haste = 0): GameCommand | null {
   const map = getMap(s.mapId);
   const m = map.def.mission;
   if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil && !m?.roots && !m?.descent && !m?.ascent) return null;
@@ -405,11 +409,11 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   if (m.summit || m.roots || ascending) {
     // climb while the way is clear; with a monster alongside, fight it first
     if (m.roots ? hero.x > bridgeEnd(map) : map.isExit(hero.x, hero.y)) return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
-    const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= (ascending ? 2 : 1));
+    const close = enemies(s).some((e) => !e.dead && e.awake && e.defId !== m.roots?.defId && chebyshev(e, hero) <= (ascending ? 2 : 1)); // a root is only in the way when no path is left
     if (close) return null;
-    // on the one-cell bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
+    // on the root bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
     const hunting = enemies(s).some((e) => !e.dead && e.awake && unitDef(e).movement > 0 && e.defId !== m.roots?.grower);
-    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 3) return null;
+    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 1 + haste + Math.ceil((bridgeEnd(map) + 1 - hero.x) / 5)) return null;
     // the nearest exit may be taken by a friend: step onto a free one in reach first
     const top = cells.find((c) => map.isExit(c.x, c.y) && (c.cost <= hero.move || hero.ap >= 1));
     return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));
@@ -499,7 +503,7 @@ export function autoplay(state: GameState, opts: { maxCommands?: number; debug?:
   let n = 0;
   const max = opts.maxCommands ?? 3000;
   while (n < max && s.phase === 'heroes') {
-    const cmd = botCommand(s, opts.plan);
+    const cmd = botCommand(s, { plan: opts.plan });
     if (!cmd) break;
     const heroId = 'heroId' in cmd ? cmd.heroId : heroes(s).find((h) => !h.activated)?.id;
     const player = heroId ? s.owners[heroId] : Object.values(s.owners)[0];
