@@ -14,7 +14,7 @@ SRC = f'{ROOT}/docs/art/{NAME}/title/{NAME}-tripo.glb'
 WORK = f'{ROOT}/test-results/hero-texture/'; os.makedirs(WORK, exist_ok=True)
 W, H = 1792, 2400
 TRIS, SIZE, HEAD = 45000, 3072, 2.2  # HEAD: linear UV scale of the head against the rest
-CHIN = {'dorrin': .76, 'nilo': .79, 'vesna': .82}.get(NAME, .845)  # where the head starts, as a fraction of the height
+CHIN = {'dorrin': .76, 'nilo': .79, 'vesna': .82, 'inigo': .825}.get(NAME, .845)  # where the head starts, as a fraction of the height
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -92,6 +92,22 @@ else:
     hsv.mode, h.attribute_name, dark.data_type = 'HSV', 'hair', 'RGBA'; tree.links.new(mix.outputs[2], hsv.inputs[0])
     tree.links.new(math_('MULTIPLY', h.outputs['Fac'], math_('MULTIPLY', math_('LESS_THAN', hsv.outputs[1], 1.1 if NAME == 'liss' else .35), math_('GREATER_THAN', hsv.outputs[2], .1))), dark.inputs['Factor'])
     tree.links.new(mix.outputs[2], dark.inputs[6]); dark.inputs[7].default_value = (.012, .012, .016, 1); tree.links.new(dark.outputs[2], emit.inputs[0])
+    if NAME == 'inigo':  # the hat ribbon, clean all the way round: a ring tilted backwards, measured on the mesh in fractions of its height, half as wide again as painted: the board is seen from afar
+        dx, dy = co[:, 0] + .0046 * size, co[:, 1] + .0049 * size; up = (z - .9295 - .165 * dx / size) / .032; turn = np.arctan2(dy, dx) / (np.pi / 2)
+        near = np.clip((.078 - np.hypot(dx, dy) / size) / .006, 0, 1)
+        first = np.empty(len(me.polygons), int); me.polygons.foreach_get('loop_start', first); count = np.empty(len(first), int); me.polygons.foreach_get('loop_total', count)
+        t = turn[loops]; t0 = np.repeat(t[first], count); t = t - 4 * np.round((t - t0) / 4)  # no jump inside a face behind the head
+        wrap = me.uv_layers.new(name='ribbon_uv'); wrap.data.foreach_set('uv', np.stack([t + .5, up[loops]], 1).astype(np.float32).ravel())
+        me.attributes.new('ribbon', 'FLOAT', 'POINT').data.foreach_set('value', near.astype(np.float32))
+        band, bm_, ba, over, sep = n.new('ShaderNodeTexImage'), n.new('ShaderNodeUVMap'), n.new('ShaderNodeAttribute'), n.new('ShaderNodeMix'), n.new('ShaderNodeSeparateXYZ')
+        band.image = bpy.data.images.load(f'{ROOT}/docs/art/{NAME}/title/{NAME}-ribbon.png'); bm_.uv_map, ba.attribute_name, over.data_type = 'ribbon_uv', 'ribbon', 'RGBA'
+        tree.links.new(bm_.outputs[0], band.inputs[0]); tree.links.new(bm_.outputs[0], sep.inputs[0])
+        inside = math_('MULTIPLY', math_('GREATER_THAN', sep.outputs[1], 0), math_('LESS_THAN', sep.outputs[1], 1))
+        tree.links.new(math_('MULTIPLY', inside, math_('GREATER_THAN', ba.outputs['Fac'], .5)), over.inputs['Factor'])
+        straw = (up > 0) | ((np.hypot(dx, dy) > .078 * size) & (z > .88)); me.attributes.new('straw', 'FLOAT', 'POINT').data.foreach_set('value', straw.astype(np.float32))
+        sa, tan = n.new('ShaderNodeAttribute'), n.new('ShaderNodeMix'); sa.attribute_name, tan.data_type, tan.blend_type = 'straw', 'RGBA', 'MULTIPLY'  # pale straw burns to white under the board's light
+        tree.links.new(sa.outputs['Fac'], tan.inputs['Factor']); tree.links.new(dark.outputs[2], tan.inputs[6]); tan.inputs[7].default_value = (.5, .4, .24, 1)
+        tree.links.new(tan.outputs[2], over.inputs[6]); tree.links.new(band.outputs[0], over.inputs[7]); tree.links.new(over.outputs[2], emit.inputs[0])
 
     low = hi.copy(); low.data = hi.data.copy(); sc.collection.objects.link(low)
     for o in (hi, low): o.select_set(o == low)
@@ -105,7 +121,7 @@ else:
     # the face (front of the head) gets its texels: scale its islands, then pack again
     uvs = low.data.uv_layers[0].data; head = lo[2] + CHIN * size; front = np.quantile(co[co[:, 2] > head][:, 0], .5)
     for p in low.data.polygons:
-        if p.center.z > head and p.center.x > front:
+        if p.center.z > head and (p.center.x > front or NAME == 'inigo' and p.center.z > lo[2] + .87 * size):  # the hat is read from every side
             for l in p.loop_indices: uvs[l].uv = uvs[l].uv * HEAD
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, margin=.0015); bpy.ops.object.mode_set(mode='OBJECT')

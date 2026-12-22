@@ -43,6 +43,9 @@ FIG = {
     # rigged from her finished mesh with open hands (free): her magic comes out of the tattoos, nothing is held
     'silvia':  fig(1.4, 0, .832, .868, (-.104, .104, .775), (-.145, .145, .638), (-.184, .184, .543), (-.05, .05, .471), (-.089, .089, .264), (-.098, .098, .071), tex=3072, open=True, back=.047,
                     gap=((.42, .44, .47, .5, .53, .56, .6, .64, .7), (.14, .14, .165, .157, .147, .135, .121, .118, .1), (.142, .142, .17, .165, .142, .135, .112, .1, .1))),
+    # height includes his straw hat; hem: no loose cloth below it, and his turned-out boots stand on no disc; hat: from this height up everything is stiff on the head, and nothing behind it sways as hair
+    'inigo':   fig(1.45, 0, .8, .84, (-.112, .112, .765), (-.172, .172, .64), (-.232, .232, .535), (-.05, .05, .47), (-.0855, .0855, .275), (-.108, .11, .06), tex=3072, hat=.885, hem=.33,
+                    gap=((.42, .46, .5, .54, .56, .58, .6, .62, .64, .66, .68, .7), (.19, .182, .167, .158, .149, .138, .131, .127, .113, .11, .107, .105))),
 }[NAME]
 H, ROBE, WIDE, GRIP = FIG['H'], FIG.get('robe'), FIG.get('wide', 1), FIG.get('grip', 1)
 SOLE = .038 * WIDE  # half a sole, in heights
@@ -147,6 +150,7 @@ def skin(t, arm, J, open_):
     fam = np.array(list(d)); lab = fam[np.argmin(np.stack(list(d.values())), 0)]; near = np.minimum.reduce(list(d.values())); hip = J['Thigh' + 'R'][2]
     cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)
     if ROBE: cloth |= (z < hip) & ((z > ROBE * H) | (D[:, pick('Foot', 'Toes')].min(1) > .8)) & ~np.isin(lab, ['armR', 'armL'])
+    if 'hem' in FIG: cloth &= z > FIG['hem'] * H
     hair = (z > J['Neck'][2]) & (y > J['Head'][1] + .075 * H) & (z < J['Head'][2] + .12 * H); lab[cloth] = 'cloth'
 
     # Cloth fused to a limb tears into sheets when the limb moves: open the seam. The body keeps the bridging faces (its side stays closed).
@@ -162,7 +166,7 @@ def skin(t, arm, J, open_):
             a, b = J['Foot' + k][:2] + A(0, .02 * H), J['Toes' + k][:2] - A(0, .035 * H); ab = b - a; u = np.clip((A(v.co.x, v.co.y) - a) @ ab / (ab @ ab), 0, 1); d.append(np.hypot(*(A(v.co.x, v.co.y) - a - u * ab)))
         return min(d)
     foot = [v for v in bm.verts if v.co.z < .014 * H and sole(v) > SOLE * H]  # shadow discs some figures stand on
-    gone = {v.index for v in foot} if not ROBE else set()
+    gone = {v.index for v in foot} if not ROBE and 'hem' not in FIG else set()
     rank = {'trunk': 0, 'cloth': 1, 'legR': 2, 'legL': 3, 'armR': 4, 'armL': 5}; src = bm.verts.layers.int.new('src'); own = bm.verts.layers.int.new('own')
     for v in bm.verts: v[src] = v.index; v[own] = list(fam).index(lab[v.index]) if lab[v.index] in fam else len(fam)
     uvs, twin, made, drop = bm.loops.layers.uv.active, {}, 0, []
@@ -191,6 +195,7 @@ def skin(t, arm, J, open_):
     legs = sk * down * (.62 if ROBE else .5); knee = np.clip((J['ShinR'][2] + .05 * H - z) / (.12 * H), 0, 1)
     for n, w in (('Cape', capeW), ('Hem', hemW), ('Skirt', sk - legs), ('ThighR', legs * (1 - L) * (1 - knee)), ('ThighL', legs * L * (1 - knee)), ('ShinR', legs * (1 - L) * knee), ('ShinL', legs * L * knee)): W[m, ix[n]] = w[m]
     high = np.clip((z - J['Chest'][2]) / (.1 * H), 0, 1); W[m] *= (1 - high[m, None]); W[m, ix['Chest']] += high[m]
+    if 'hat' in FIG: hair[:] = False; W[z > FIG['hat'] * H] = np.eye(len(names))[ix['Head']]
     W[hair] *= .45; W[hair, ix['Hair']] += .55
     e = np.empty(len(t.data.edges) * 2, int); t.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); deg = np.bincount(e.ravel(), minlength=len(co)).clip(1)[:, None]
     for _ in range(7):

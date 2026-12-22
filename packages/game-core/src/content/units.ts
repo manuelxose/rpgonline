@@ -191,6 +191,13 @@ export const HEROES: Record<string, UnitDef> = {
     abilities: ['tide_lash', 'undertow', 'tide_break', 'living_water', 'dragon_unbound'], basic: 'tide_lash',
     color: '#1fb5b0', lore: 'El mar la devolvió con un dragón tatuado en los brazos. Cuando lo llama, la tinta se vuelve agua.',
   },
+  inigo: {
+    id: 'inigo', name: 'Íñigo', title: 'El Segador', side: 'hero', archetype: 'warrior', role: 'Hacha en área y provocación',
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 2, will: 3, instinct: 2 },
+    abilities: ['brutal_cleave', 'whirling_axe', 'rending_blow', 'challenge', 'unbreakable'], basic: 'brutal_cleave',
+    color: '#d9a520', lore: 'Vino de tierras de sol para una sola cosecha. No se quita el sombrero ni bajo tierra: dice que la cinta le recuerda por dónde se vuelve a casa.',
+  },
   manveth: {
     id: 'manveth', name: 'Manveth', title: 'El Último en Irse', side: 'hero', archetype: 'scout', role: 'Dagas y ánimo del grupo',
     maxHp: 10, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
@@ -424,7 +431,7 @@ export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
 /** The default party. */
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 /** Every playable hero; HERO_IDS stays the party a game starts with when nobody picks one. */
-export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia', 'manveth'] as const;
+export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia', 'inigo', 'manveth'] as const;
 export type HeroId = (typeof ROSTER)[number];
 export const isHeroId = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
 /** Party composition: 1 to 4 different heroes, no more than two of an archetype (each has two classes and no class is played twice). */

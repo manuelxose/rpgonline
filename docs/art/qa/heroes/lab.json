@@ -347,6 +347,79 @@
   "error": ""
  },
  {
+  "hero": "inigo",
+  "ability": "brutal_cleave",
+  "expected": "cleave",
+  "played": [
+   "select",
+   "idle_axe",
+   "cleave",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 3503,
+  "error": ""
+ },
+ {
+  "hero": "inigo",
+  "ability": "whirling_axe",
+  "expected": "whirl",
+  "played": [
+   "whirl",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2434,
+  "error": ""
+ },
+ {
+  "hero": "inigo",
+  "ability": "rending_blow",
+  "expected": "hew",
+  "played": [
+   "select",
+   "idle_axe",
+   "hew",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2066,
+  "error": ""
+ },
+ {
+  "hero": "inigo",
+  "ability": "challenge",
+  "expected": "taunt_axe",
+  "played": [
+   "taunt_axe",
+   "idle_axe"
+  ],
+  "events": [],
+  "ms": 632,
+  "error": ""
+ },
+ {
+  "hero": "inigo",
+  "ability": "unbreakable",
+  "expected": "whirl",
+  "played": [
+   "select",
+   "whirl",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 4668,
+  "error": ""
+ },
+ {
   "hero": "ismere",
   "ability": "arcane_bolt",
   "expected": "bolt",

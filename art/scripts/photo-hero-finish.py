@@ -3,7 +3,7 @@ and WebP copies of the views for the repository.   python -B art/scripts/photo-h
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 # face = square box of the table portrait, bust = 3:4 box of the card art, both in pixels of the front view; dark and glow colour the ground
@@ -18,20 +18,28 @@ for hero, (fx, fy, fr), (bx, by, br) in (
         ('ingrith', (669, 0, 1123), (508, 0, 1284)),
         ('kerra', (657, 18, 1111), (508, 12, 1272)),
         ('sabeth', (645, 0, 1147), (478, 0, 1314)),
+        ('inigo', (640, 76, 1156), (424, 60, 1370)),  # human, painted from a photo
         ('manveth', (660, 10, 1150), (480, 10, 1330)),  # human, painted from a photo
 ): HEROES[hero] = dict(face=(fx, fy, fr, fy + fr - fx), bust=(bx, by, br, 0), dark=(5, 20, 21), glow=(12, 78, 70))
 HEROES['manveth']['pockets'] = [(1150, 1016), (600, 1115)]  # ground closed in between his arm and the coat
-ONE_SIDED = {'torvald', 'aldous', 'nilo', 'vesna', 'kerra', 'manveth'}  # bear head, shoulder guard, rope, hair, braid, half-cape: a mirrored profile would lie
+ONE_SIDED = {'torvald', 'aldous', 'nilo', 'vesna', 'kerra', 'inigo', 'manveth'}  # bear head, shoulder guard, rope, hair, braid, sash, half-cape: a mirrored profile would lie
 name = sys.argv[1]; cfg = HEROES[name]; D = ROOT / 'docs/art' / name / 'title'
 if name not in ONE_SIDED: ImageOps.mirror(Image.open(D / f'{name}-right.png').convert('RGB')).save(D / f'{name}-left.png')
 for v in ('front', 'left', 'back', 'right'):
     if (D / f'{name}-{v}.png').exists(): Image.open(D / f'{name}-{v}.png').convert('RGB').save(D / f'{name}-{v}.webp', quality=88)
 
+if name == 'inigo':  # his hat ribbon, a quarter turn of it: hero_texture.py wraps it four times round the crown (Tripo smears it)
+    w, h = 1200, 400; strip = Image.new('RGB', (w, h), (168, 12, 20)); d = ImageDraw.Draw(strip)
+    d.rectangle((0, h * .2, w, h * .8), fill=(236, 172, 8))
+    d.text((w / 2, h * .51), 'ESPAÑA', font=ImageFont.truetype('ariblk.ttf', 212), fill=(150, 6, 16), anchor='mm')
+    weave = 1 + .05 * np.sin(np.arange(w) * 2 * np.pi / 6)[None, :, None] - .12 * np.abs(np.linspace(-1, 1, h))[:, None, None] ** 4
+    Image.fromarray((np.asarray(strip) * weave).clip(0, 255).astype('uint8')).save(D / 'inigo-ribbon.png')
+
 img = Image.open(D / f'{name}-front.png').convert('RGB'); rgb = np.asarray(img).astype(float); flood = img.copy()
 for seed in ((4, 4), *cfg.get('pockets', ())): ImageDraw.floodfill(flood, seed, (255, 0, 255), thresh=30)
 bg = (np.asarray(flood) == (255, 0, 255)).all(2)
-near = np.abs(rgb - rgb[4:40, 4:40].reshape(-1, 3).mean(0)).max(2) < 14  # grey caught between curls, only right beside the open ground (Ingrith's steel is that same grey)
-if name != 'ingrith': bg |= near & (np.asarray(Image.fromarray(bg.astype('uint8') * 255).filter(ImageFilter.MaxFilter(41))) > 0)
+near = np.abs(rgb - rgb[4:40, 4:40].reshape(-1, 3).mean(0)).max(2) < 14  # grey caught between curls, only right beside the open ground (Ingrith's and Íñigo's steel is that same grey)
+if name not in ('ingrith', 'inigo'): bg |= near & (np.asarray(Image.fromarray(bg.astype('uint8') * 255).filter(ImageFilter.MaxFilter(41))) > 0)
 a = np.asarray(Image.fromarray(bg.astype('uint8') * 255).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.2)))[..., None] / 255.
 cloud = np.asarray(Image.fromarray(np.random.default_rng(3).integers(0, 255, (9, 7)).astype('uint8')).resize(img.size, Image.BICUBIC)) / 255.
 ground = np.array(cfg['dark'], float) + cloud[..., None] * np.array(cfg['glow'], float)

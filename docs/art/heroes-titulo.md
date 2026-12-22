@@ -28,6 +28,15 @@ Enano sanador y primer héroe no humano, hecho a partir de una foto que no está
 3. Textura: `hero_texture.py` y `hero_texture_align.py`, como en Silvia. Quitan los ojos que Tripo pintó tras las gafas y rehacen el sol del peto.
 4. Montaje: `pnpm blender art/scripts/hero_rig.py -- dorrin --tris 45000`. En cuerpos anchos, `gap` separa el brazo del tronco por el hueco que hay entre ellos y `grip` ajusta el puño al tamaño de la mano.
 
+## Íñigo (2026-12-22)
+
+Guerrero humano, hecho a partir de una foto que no está en el repositorio. Su seña es el sombrero de paja con la cinta de España.
+
+1. Vistas: `photo-hero-views.mjs inigo front <foto>` y luego `sides`. El fondo del frente salió degradado y se dejó plano a mano antes de pedir las otras dos. Sin perfil izquierdo, porque el fajín solo cae por un lado.
+2. Malla: `tripo-multi.mjs`, con `-` en el lugar del perfil izquierdo. Con las vistas, unos 0,85 $ a precio de tarifa.
+3. Cinta: Tripo la emborrona. `photo-hero-finish.py inigo` dibuja la tira y `hero_texture.py` la enrolla cuatro veces en la copa, más ancha que en la pintura para que se lea desde la cámara del tablero. También oscurece la paja, que con la luz del juego se quemaba.
+4. Montaje: `hero_rig.py -- inigo --tris 45000`. `hat` deja el sombrero rígido con la cabeza y `hem` evita que las botas se traten como tela o como peana.
+
 ## Los ocho héroes con su raza (2026-12-22)
 
 Torvald, Runa, Aldous, Ingrith, Nilo, Vesna, Kerra y Sabeth se pintaron primero como humanos, aunque su ficha era de otra raza. Conservan ropa, colores y carácter sobre un cuerpo nuevo.

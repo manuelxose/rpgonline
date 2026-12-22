@@ -33,6 +33,7 @@ export const CONTENT_EN: {
     jarek: { name: 'Jarek', title: "The Battlement Runner", role: "Mobility and area attacks", defenseLabel: 'Ash', lore: "He carried messages along the top of the wall while it was being battered. No stone ever hit twice." },
     dorrin: { name: 'Dorrin', title: 'The Sunsmith', role: 'Sacred hammer and protection', defenseLabel: 'Steel', lore: 'A dwarf master of the deep forges. He looked into the furnace where the sun is tempered, and has not taken off his smoked lenses since.' },
     silvia: { name: 'Silvia', title: 'The Daughter of the Tide', role: 'Control and tide magic', defenseLabel: 'Ash', lore: 'The sea gave her back with a dragon tattooed on her arms. When she calls it, ink turns to water.' },
+    inigo: { name: 'Íñigo', title: 'The Reaper', role: 'Sweeping axe and taunts', defenseLabel: 'Steel', lore: 'He came from sunlit lands for a single harvest. The hat stays on even underground: he says the ribbon reminds him which way home is.' },
     manveth: { name: 'Manveth', title: 'The Last One Out', role: 'Daggers and party morale', defenseLabel: 'Steel', lore: 'He has closed every tavern in Brasal and two of its walls. He laughs before the fight, because afterwards you never know.' },
     hollow_guard: { name: 'Hollow Guard', title: 'Skeletal warrior', role: 'Melee', lore: 'Bones bound by broken oaths. They advance on the weakest.' },
     grave_archer: { name: 'Grave Archer', title: 'Skeletal marksman', role: 'Ranged', lore: 'Seeks cover and keeps its distance.' },
