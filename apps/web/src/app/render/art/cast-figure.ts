@@ -19,7 +19,7 @@ const robed = (stance: string, deeds: Partial<Deeds>): Deeds => ({
 /** Kinds drawn by this file: their GLB and which of the shared clips each gesture is. */
 export const CAST: Record<string, { file: string; deeds: Deeds }> = {
   ashen_cultist: { file: 'cultist', deeds: robed('staff', {}) },
-  morvane: { file: 'morvane', deeds: robed('hammer', { melee: 'judge', heavy: 'smash', critical: 'judge', ranged: 'invoke', cast: 'invoke', phase: 'invoke' }) },
+  morvane: { file: 'morvane', deeds: robed('hammer', { melee: 'judge', heavy: 'smash', critical: 'judge', ranged: 'omen', cast: 'omen', phase: 'omen' }) },
 };
 
 /** Stretches a clip so that its moment of contact falls at `share` of its length, where the board expects this gesture's impact. */

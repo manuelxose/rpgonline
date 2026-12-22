@@ -133,7 +133,7 @@ def gown(b, ids, J):
     drape(S, 24 if FAST else 60, 'pin', stiff=6.)
     if WOMAN: fray(S, .88)
     # girdle: a twisted sash that hides the seam
-    def sash(v, a): t = v * 2 * math.pi; z = waist + .012 + .008 * math.sin(a * 2 + 1); r = (.03 if WOMAN else .017) + .004 * math.sin(a * (9 if WOMAN else 18) + t * 2); return (math.sin(a) * (rx + .022 + r * .5 * math.cos(t)), cy - math.cos(a) * (ry + .022 + r * .5 * math.cos(t)), z + r * (1.25 if WOMAN else 1.7) * math.sin(t))
+    def sash(v, a): t = v * 2 * math.pi; z = waist + .012 + .008 * math.sin(a * 2 + 1); r = (.03 if WOMAN else .017) + .004 * math.sin(a * (9 if WOMAN else 18) + t * 2); return (math.sin(a) * (rx + (.022 if WOMAN else .036) + r * .5 * math.cos(t)), cy - math.cos(a) * (ry + (.022 if WOMAN else .036) + r * .5 * math.cos(t)), z + r * (1.25 if WOMAN else 1.7) * math.sin(t))
     G, v, a = loft('sash', 9, 144, sash)
     for n, k in (('hem', 0), ('low', 0), ('slv', 0)): attribute(G, n, np.full(len(v), k))
     return [T, S], G
@@ -370,7 +370,7 @@ if WOMAN:
     dress(layers[0], ivory); dress(layers[1], ivory); dress(sash, wine); dress(M, wine); dress(eyes, paint('Sap', lambda k: ((.28, .95, .62), None), .2))
 else:
     red, deep = paint('Red', cloth((.23, .014, .014), (.1, .007, .009))), paint('Deep', cloth((.075, .012, .014), (.035, .007, .009), True))
-    dress(B, paint('Ashen', ashen)); B.data.materials.append(paint('Shade', ember, 1.)); B.data.polygons.foreach_set('material_index', [int(f.center[2] > J['neck_01'][2]) for f in B.data.polygons]); dress(layers[0], deep); dress(layers[1], deep); dress(sash, paint('Rope', cloth((.3, .2, .1), (.14, .09, .045), False))); dress(M, red); dress(mask, paint('Bone', bone, .6))
+    dress(B, paint('Ashen', ashen)); B.data.materials.append(paint('Shade', ember, 1.)); B.data.polygons.foreach_set('material_index', [int(f.center[2] > J['neck_01'][2]) for f in B.data.polygons]); dress(layers[0], deep); dress(layers[1], deep); dress(sash, paint('Rope', cloth((.1, .042, .018), (.045, .018, .008), False))); dress(M, red); dress(mask, paint('Bone', bone, .6))
 for o in parts:  # cloth has a thickness at its edges
     if o in (*layers, M): only(o); m = o.modifiers.new('t', 'SOLIDIFY'); m.thickness = .006; m.offset = -1; bpy.ops.object.modifier_apply(modifier='t')
 views('robes', parts, close=J['head'][2] + .07)

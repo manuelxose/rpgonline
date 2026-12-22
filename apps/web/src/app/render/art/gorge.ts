@@ -153,7 +153,8 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   };
   const walls = [-1, 1].map((side) => sheet(wallV, wallZ, (t, z) => wallAt(side, t, z), side < 0, false));
   const floorU = Array.from({ length: low ? 9 : 25 }, (_, i) => i / (low ? 8 : 24)), bed0 = (z: number) => 0.5 + Math.sin(z * 0.32) * 0.17; // where the stream runs
-  const floor = sheet(floorU, wallZ, (u, z) => { const a = wallAt(-1, 1, z), b = wallAt(1, 1, z); return a.lerp(b, u).setY(lerp(a.y, b.y, u) - Math.sin(u * Math.PI) * 0.6 + smooth(0.03, 0.16, Math.abs(u - bed0(z))) * smooth(0, 0.12, u) * smooth(1, 0.88, u) * (0.5 + 3.4 * Math.pow(fbm(a.x * 0.42 + 9, z * 0.42, 256, 83, 4), 1.7))); }, true, false);
+  const floorAt = (u: number, z: number) => { const a = wallAt(-1, 1, z), b = wallAt(1, 1, z); return a.lerp(b, u).setY(lerp(a.y, b.y, u) - Math.sin(u * Math.PI) * 0.6 + smooth(0.03, 0.16, Math.abs(u - bed0(z))) * smooth(0, 0.12, u) * smooth(1, 0.88, u) * (0.5 + 3.4 * Math.pow(fbm(a.x * 0.42 + 9, z * 0.42, 256, 83, 4), 1.7))); };
+  const floor = sheet(floorU, wallZ, floorAt, true, false);
 
   const gridOn = { value: 0 };
   const groundMat = own(groundMaterial(gridOn, W, H));
@@ -338,7 +339,7 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   // roots of those trees running onto the board, low enough to step over and always along cell edges
   for (const [x, z, dx, dz] of [[0.4, 3.0, 1.9, 0.1], [0.7, 4.0, 1.6, 0.35], [1.9, 0.7, 0.4, 1.5], [20.4, 0.7, -0.5, 1.4], [21.4, 2.9, -1.7, 0.2], [1.6, 9.4, 0.5, -1.4], [20.2, 9.3, -0.6, -1.4], [21.5, 8.9, -1.8, -0.9]] as const) {
     const pts: THREE.Vector3[] = [], rad = 0.11 + r() * 0.07;
-    for (let i = -2; i <= 6; i++) { const t = i / 6, px = x + dx * t + Math.sin(t * 5 + x) * 0.16, pz = z + dz * t + Math.cos(t * 4 + z) * 0.14; pts.push(V(px, landY(px, pz) + rad * (0.35 - 0.75 * Math.max(0, t)) + (i < 0 ? -i * 0.2 : 0), pz)); }
+    for (let i = -2; i <= 6; i++) { const t = i / 6, px = x + dx * t + Math.sin(t * 5 + x) * 0.16, pz = z + dz * t + Math.cos(t * 4 + z) * 0.14; pts.push(V(px, landY(px, pz) + rad * (0.35 - 0.75 * Math.max(0, t)) + (i < 0 ? i * 0.3 : 0), pz)); } // it comes up out of the ground
     tube(wood, pts, { r0: rad * 1.6, r1: rad * 0.35, sides, density: 7, ridge: 0.2 });
   }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (kindAt(x, y) === 'pillar') { if (onDeck(x, y)) { // on the bridge a knot of roots as tall as a man
@@ -398,6 +399,11 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     const side = r() < 0.5 ? -1 : 1, z = lerp(-9, H + 9, r()), t = 0.05 + Math.pow(r(), 0.8) * 0.9, w = wallAt(side, t, z);
     if (Math.abs(z - bz) < 0.9 && t < 0.12) continue;
     plants[r() < 0.78 ? 'fern' : 'bush']!.push({ x: w.x + side * 0.06, z, s: 0.4 + r() * 0.6, lift: w.y - 0.05 });
+  }
+  // what has fallen to the bottom, big enough to be read from the bridge
+  for (let i = 0; i < Math.round(44 * k); i++) {
+    const p = floorAt(0.1 + r() * 0.8, lerp(-9, H + 11, r()));
+    plants[['boulder_a', 'rock_tall', 'boulder_fern', 'boulder_a', 'log', 'stump'][i % 6]!]!.push({ x: p.x, z: p.z, s: 1.5 + r() * 1.7, lift: p.y - 0.25 });
   }
   // stones broken off the lip, half sunk in it
   for (let i = 0; i < Math.round(38 * k); i++) {
@@ -614,7 +620,7 @@ export function groundMaterial(gridOn: { value: number }, W: number, H: number) 
         alb *= mix(1.0, 0.6, smoothstep(-1.5, -9.5, vP.y)); // light does not reach the bottom
         diffuseColor.rgb = alb;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.8, 1.5, 1.6) * smoothstep(-2.5, -8.0, vP.y) * (0.06 + 0.94 * pow(max(vN.y, 0.0), 3.0));') // sky light on the ledges, where the moon cannot reach: tied to the stone, or it reads as a flat veil
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, gWet); roughnessFactor = mix(roughnessFactor, 0.06, smoothstep(0.62, 1.0, gWet));')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, gWet); roughnessFactor = mix(roughnessFactor, mix(0.06, 0.4, steep), smoothstep(0.62, 1.0, gWet)); // a mirror only where water lies: on a cliff it would sparkle')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
         vec2 dB = vec2(dFdx(gBump), dFdy(gBump)) * 0.085 / max(1.0, length(vViewPosition) * 0.07);
@@ -637,7 +643,11 @@ function leafMaterial() {
     }
     leafTex = new THREE.CanvasTexture(c); leafTex.colorSpace = THREE.SRGBColorSpace; leafTex.anisotropy = 4;
   }
-  return forestMaterial(new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }), { xray: true });
+  const m = new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 });
+  // the normals are the crown's, not the card's: seen from behind they must not turn round, or half the leaves go black
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+  m.customProgramCacheKey = () => 'leaf';
+  return forestMaterial(m, { xray: true });
 }
 
 /** An old tree: a flared, leaning trunk, boughs that twist and droop, roots that grip the ground, ragged crown. About 5 units tall. */

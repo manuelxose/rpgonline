@@ -2059,6 +2059,7 @@ export class BoardRenderer {
   private loop = () => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
+    if (!this.shadersReady()) return;
     this.clock.update();
     const elapsed = this.clock.getDelta();
     const dt = Math.min(0.05, elapsed) * this.timeScale + this.nudge;
@@ -2153,6 +2154,23 @@ export class BoardRenderer {
     const rest = [...this.units.values()].filter((v) => v !== sel && !v.unit.dead).sort((a, b) => a.mini.root.position.distanceToSquared(this.target) - b.mini.root.position.distanceToSquared(this.target));
     for (const v of rest) spots.push([v.mini.root.position, 1.3]);
     xray.spots.value.forEach((s, i) => { const p = spots[i]; if (p) s.set(p[0].x, p[0].y + 0.5, p[0].z, this.opts.cutaway ? p[1] : 0); else s.w = 0; });
+  }
+
+  private shaders: 'new' | 'asked' | 'ready' = 'new';
+  /** Asks for every shader at once, so the driver builds them in parallel: met one by one in the first frame they freeze the page for many seconds. */
+  private shadersReady() {
+    if (this.shaders === 'new' && !this.gpu) {
+      this.shaders = 'asked';
+      const done = () => { this.shaders = 'ready'; };
+      requestAnimationFrame(() => { // the figures are put on the board right after it is built
+        if (this.disposed) return;
+        this.renderer.setRenderTarget(this.composer?.renderTarget2 ?? null); // the shaders differ with what they draw into
+        void this.renderer.compileAsync(this.scene, this.camera).then(done, done);
+        this.renderer.setRenderTarget(null);
+        setTimeout(done, 20_000);
+      });
+    }
+    return this.gpu || this.shaders === 'ready';
   }
 
   /** One frame through whichever path this board uses (art/scripts/bench.mjs calls it too). */

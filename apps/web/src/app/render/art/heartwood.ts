@@ -86,7 +86,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
     tube(tall, pts, { r0: rad * 1.35, r1: rad * 0.75, density: fine ? 3.4 : 2.2, ridge: 0.27 });
     // what it sends over the stones: along the wall, then toward the middle, half sunk
     const reach = r() * 1.7, b = a + (r() - 0.5) * 0.5, bend = r() * 6, run: THREE.Vector3[] = [], thick = 0.13 + r() * 0.15;
-    for (let k = 0; k <= 7; k++) { const t = k / 7, p = round(lerp(a, b, t) + Math.sin(t * 5 + bend) * 0.085 * t + Math.sin(t * 11 + bend) * 0.025, d - (d + reach) * t); run.push(p.setY(landY(p.x, p.z) + lerp(0.5, thick * 0.15, Math.min(1, t * 2.6)) + Math.max(0, Math.sin(t * 9 + bend)) * 0.09 * (1 - t) - (k === 7 ? thick : 0))); }
+    for (let k = 0; k <= 7; k++) { const t = k / 7, p = round(lerp(a, b, t) + Math.sin(t * 5 + bend) * 0.085 * t + Math.sin(t * 11 + bend) * 0.025, d - (d + reach) * t); run.push(p.setY(landY(p.x, p.z) + lerp(0.5, thick * 0.15, Math.min(1, t * 2.6)) + Math.max(0, Math.sin(t * 9 + bend)) * 0.09 * (1 - t) - (k === 7 ? thick : k === 0 ? 0.6 + thick * 3 : 0))); }
     tube(wood, run, { r0: thick * 2.1, r1: thick * 0.4, density: 5, ridge: 0.22, sides: sides - 2 });
   }
   // what encloses the floor: roots as thick as a man lying round the hall, row over row up the bowl, diving under one another
@@ -95,7 +95,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
     const a0 = ((i + r() * 0.6) / arcs) * 6.283, sweep = (6.283 / arcs) * (1.25 + r() * 0.35), thick = (0.2 + l * 0.05) * (0.7 + r() * 0.95), ph = r() * 6, drift = (r() - 0.5) * 2.2, pts: THREE.Vector3[] = [];
     for (let k = 0; k <= 12; k++) {
       const t = k / 12, end = Math.pow(Math.abs(t * 2 - 1), 5), p = round(a0 + sweep * t, 1.15 + l * 0.76 + drift * (t - 0.5) * Math.min(1, 0.4 + l * 0.3) + Math.sin(t * 8 + ph) * 0.26), near = Math.max(0, 3.6 - Math.hypot(p.x - seat.x, p.z + 2.3));
-      pts.push(p.setY(landY(p.x, p.z) + thick * (0.45 + 0.3 * Math.sin(t * 6 + ph)) - end * thick * 2.4 - near));
+      pts.push(p.setY(landY(p.x, p.z) + thick * (0.45 + 0.3 * Math.sin(t * 6 + ph)) - end * thick * 5 - near));
     }
     tube(rim, pts, { r0: thick * 1.1, r1: thick * 0.8, density: fine ? 3.2 : 2.2, ridge: 0.3 });
   }
@@ -133,7 +133,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
   }
   // columns of the old hall: broken off at different heights, gripped
   const drums: THREE.BufferGeometry[] = [];
-  const column = (x: number, z: number, h: number, lying = false) => {
+  const column = (x: number, z: number, h: number) => {
     const g = new THREE.CylinderGeometry(0.29, 0.34, h, low ? 20 : 40, Math.round(h * 9) + 2, false), p = g.getAttribute('position'), uv = g.getAttribute('uv'), a0 = r() * 6;
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i) + h / 2, a = Math.atan2(p.getZ(i), p.getX(i)), rad = Math.hypot(p.getX(i), p.getZ(i)), joint = Math.abs(((y / 0.62) % 1) - 0.5) * 2;
@@ -142,12 +142,10 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
       p.setXYZ(i, p.getX(i) * s, y + top, p.getZ(i) * s); uv.setXY(i, (a / 6.283) * 2, y * 0.8);
     }
     g.computeVertexNormals();
-    if (lying) g.rotateZ(1.5).rotateY(r() * 6);
-    drums.push(g.translate(x, landY(x, z) - 0.05 + (lying ? 0.3 : 0), z));
+    drums.push(g.translate(x, landY(x, z) - 0.05, z));
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (map.terrainAt(x, y).kind === 'pillar') column(x + 0.5, y + 0.5, 1.25 + r() * 0.8);
   for (const [x, z] of [[3.6, -1.2], [15.4, -0.7], [-1.1, 5.8], [W + 0.9, 5.9]] as const) column(x, z, 2 + r() * 1.6);
-  for (const [x, z] of [[2.4, -0.5], [W - 0.3, 3.2], [-0.4, 9.6]] as const) column(x, z, 1.3, true);
   const st = stoneFloorTextures(), stone = new THREE.Mesh(own(merged(drums)), own(forestMaterial(new THREE.MeshStandardMaterial({ map: st.map, normalMap: st.normalMap, roughnessMap: st.roughnessMap, color: 0xffffff }), { moss: 0.45, xray: true })));
   stone.castShadow = stone.receiveShadow = true; group.add(stone);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (map.terrainAt(x, y).kind === 'pillar') for (let i = 0; i < 3; i++) {
