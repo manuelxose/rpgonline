@@ -21,6 +21,6 @@ export function stageOf(beats: readonly Beat[]): Stage {
 
 /** Handwriting of each voice. The Hollow borrows the one of whoever said the words first (Beat.echo). */
 const HANDS: Record<string, string> = Object.fromEntries(Object.entries({
-  court: 'bastian eldric aldous ismere ingrith sabeth', mine: 'noa jimena lope nilo orsen dorrin elias', wax: 'candela maelis vesna silvia anselmo', steel: 'kael torvald jarek sylra liss kerra runa tiso garran portero varkhul',
+  court: 'bastian eldric aldous ismere ingrith sabeth', mine: 'noa jimena lope nilo orsen dorrin elias', wax: 'candela maelis vesna silvia anselmo', steel: 'kael torvald jarek sylra liss kerra runa inigo manveth martino tiso garran portero varkhul',
 }).flatMap(([hand, who]) => who.split(' ').map((w) => [w, hand])));
 export const handOf = (b: Beat): string | undefined => (b.who === 'hueco' ? (b.echo && HANDS[b.echo]) || 'nobody' : HANDS[b.who ?? '']);
