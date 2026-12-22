@@ -57,12 +57,14 @@ export const ABILITY_ICON: Record<string, string> = {
   pinning_arrow: 'bow', piercing_shot: 'bow', volley: 'rain', dagger_flurry: 'double', venom_blade: 'sword', throwing_knives: 'double', shadow_strike: 'disengage',
   kindle: 'fire', inferno: 'fire', pyre: 'cataclysm', frost_bolt: 'frost', ice_shard: 'frost', glacial_prison: 'frost', blizzard: 'cataclysm',
   mace_blow: 'hammer', mending_prayer: 'heal', radiant_ward: 'divine', votive_smash: 'hammer', blessing: 'sun', judgement: 'hammer', holy_fire: 'fire', martyr_hammer: 'hammer',
+  storm_lash: 'arcane', crook_sweep: 'hammer', hatchet_chop: 'sword', bell_of_mercy: 'sun', open_page: 'book', vanish: 'disengage', reappear: 'eye', eye_of_storm: 'unbreakable',
+  one_more_tree: 'sword', murder_of_crows: 'rain', last_stitch: 'heal', river_run: 'move', between_steps: 'teleport', two_names: 'double', hold_the_line: 'intercept',
 };
 export const ITEM_ICON: Record<string, string> = {
   guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',
 ward_charm:'amulet', prayer_beads:'purify', greater_potion:'potion', clean_elixir:'purify', runed_blade:'sword', tower_shield:'shield', longshot_bow:'bow', ember_crown:'ring', vital_band:'amulet',
 last_flame_hammer:'sword', anvil_chain:'shield', choir_lamp:'heal', seradyn_veil:'shield', first_ember:'fire', pocket_anvil:'shield', slag_heart:'fire', veiled_mirror:'ring', watcher_eye:'bow', ash_quill:'purify', white_ash_seed:'amulet', morvane_sickle:'sword',
-  twin_axe:'sword', twin_daggers:'double', frost_rod:'frost', light_mace:'hammer', votive_hammer:'hammer',
+  twin_axe:'sword', twin_daggers:'double', frost_rod:'frost', storm_rod:'arcane', crow_crook:'hammer', road_hatchet:'sword', light_mace:'hammer', votive_hammer:'hammer',
     healing_potion: 'potion', antidote: 'purify', iron_sword: 'sword', reinforced_shield: 'shield', enchanted_bow: 'bow', arcane_ring: 'ring', sacred_amulet: 'amulet',
 };
 

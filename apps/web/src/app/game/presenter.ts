@@ -4,15 +4,17 @@
  */
 import { signal } from '@angular/core';
 import {
-  ABILITIES, UNIT_DEFS, getMap,
+  ABILITIES, ROSTER, UNIT_DEFS, getMap,
   type AttackBreakdown, type GameEvent, type GameState, type UpdateMessage,
 } from '@aoth/game-core';
-import { t, tc } from '../core/i18n';
+import { t, tc, type I18nKey } from '../core/i18n';
+import { CASTS } from '../render/art/archetypes';
 import type { BoardRenderer } from '../render/board';
 import type { DiceTray, TrayRoll } from '../render/dice-tray';
 import type { AudioService, Sfx } from '../core/audio';
 import type { Settings } from '../core/settings';
 import type { BurstKind, ProjectileKind } from '../render/effects';
+import type { Barks, Situation } from './barks';
 
 export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'blue'; id: number }
 export interface Breakdown { attacker: string; target: string; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
@@ -32,17 +34,31 @@ export class Presenter {
   private bannerSeq = 0;
   private cur: GameState | null = null;
   private areaCast: { unitId: string; abilityId: string } | null = null;
+  /** Blows already shown of the card being played, so a second arrow or stab gets its own gesture. */
+  private blow = { key: '', n: 0 };
 
   constructor(
     private board: BoardRenderer,
     private tray: DiceTray,
     private audio: AudioService,
     private settings: () => Settings,
+    readonly barks?: Barks,
   ) {}
+
+  /** Whose turn is being shown while events play back, for the turn bar. */
+  readonly acting = signal<string | null>(null);
 
   enqueue(u: UpdateMessage) {
     this.queue.push(u);
     if (!this.running) void this.drain();
+  }
+
+  /** A hero's foot touched the ground (called by the board, from the clip on show). */
+  footfall(unitId: string) {
+    const u = this.cur?.units[unitId];
+    if (!u || !this.cur) return;
+    const at = this.board.unitWorld(unitId, 0);
+    this.audio.footstep(getMap(this.cur.mapId).terrainAt(Math.floor(at.x), Math.floor(at.z)).kind, u.defId, at.project(this.board.camera).x);
   }
 
   private get speed() { const d = this.settings().diceSpeed; return d === 'fast' ? 2 : d === 'skip' ? 3 : 1; }
@@ -66,6 +82,7 @@ export class Presenter {
       this.view.set(u.snapshot);
     }
     this.running = false;
+    this.acting.set(null);
     this.busy.set(false);
   }
 
@@ -104,6 +121,26 @@ export class Presenter {
     finally { this.rolling.set(false); }
   }
 
+  private say(unitId: string | undefined, situation: Situation, chance: number | 'must' = 1) {
+    const u = unitId && this.cur!.units[unitId];
+    if (u) this.barks?.say(u.defId, situation, chance);
+  }
+
+  /** Someone still standing on the heroes' side speaks, other than `but`. */
+  private partySays(situation: Situation, chance: number | 'must', but?: string) {
+    const up = Object.values(this.cur!.units).filter((u) => u.side === 'hero' && !u.downed && !u.dead && u.id !== but);
+    this.say(up[Math.floor(Math.random() * up.length)]?.id, situation, chance);
+  }
+
+  /** What a wound makes the wounded say. Enemies only speak when they fall (see kill). */
+  private cry(id: string, damage: number, downed: boolean) {
+    const u = this.cur!.units[id];
+    if (!u || u.side === 'enemy' || damage <= 0) return;
+    if (downed) { this.say(id, 'down', 'must'); setTimeout(() => { if (this.cur?.units[id]?.downed) this.partySays('ally', 'must', id); }, 3500); }
+    else if (u.side === 'hero' && u.hp <= u.maxHp * .3) this.say(id, 'low', .7);
+    else this.say(id, 'hurt', damage >= 3 ? .6 : .2);
+  }
+
   private mark(id: string, unitId: string) {
     const at = this.board.unitWorld(unitId, 0);
     this.board.fx.signature(id, at, at, this.speed);
@@ -134,8 +171,9 @@ export class Presenter {
       }
       case 'activated': {
         if (!this.ensure(e.unitId, snap)) break;
+        this.acting.set(e.unitId);
         const u = this.cur!.units[e.unitId]!;
-        if (u.side === 'hero') { this.cur!.activeHeroId = e.unitId; this.board.setSelected(e.unitId); void this.board.play(e.unitId, 'select', sp); }
+        if (u.side === 'hero') { this.cur!.activeHeroId = e.unitId; this.board.setSelected(e.unitId); void this.board.play(e.unitId, 'select', sp); this.say(e.unitId, 'select', .4); }
         if (this.cinematic) void this.board.focusOn(u);
         break;
       }
@@ -148,11 +186,12 @@ export class Presenter {
         const map = getMap(snap.mapId);
         if (e.mode === 'knockback') void this.board.play(e.unitId, 'knockback', sp);
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
+          if (this.board.hasFootfalls(e.unitId)) return;
           const pos = this.board.unitWorld(e.unitId, 0);
           const terrain = map.terrainAt(Math.floor(pos.x), Math.floor(pos.z)).kind;
           this.audio.footstep(terrain, unit.defId, pos.project(this.board.camera).x);
         });
-        this.patch(e.unitId, { x: end.x, y: end.y });
+        this.patch(e.unitId, { x: end.x, y: end.y, hidden: undefined });
         break;
       }
       case 'abilityCast': await this.playCast(e, snap); break;
@@ -165,6 +204,7 @@ export class Presenter {
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `+${e.amount}`, '#8fe8a0');
         this.sfx('heal');
         this.patch(e.targetId, { hp: e.hpAfter, downed: false });
+        this.say(e.targetId, 'heal', .4);
         await sleep(350 / sp);
         break;
       }
@@ -175,8 +215,9 @@ export class Presenter {
         this.board.fx.burst(at, kind);
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${e.amount}`, '#ff8a6a');
         this.sfx('hit');
-        void this.board.play(e.targetId, 'hit', sp);
+        if (!e.downed && !e.killed) void this.board.play(e.targetId, 'hit', sp);
         this.patch(e.targetId, { hp: e.hpAfter, downed: e.downed, dead: e.killed });
+        this.cry(e.targetId, e.amount, e.downed);
         if (e.killed) await this.kill(e.targetId);
         else await sleep(300 / sp);
         break;
@@ -217,6 +258,7 @@ export class Presenter {
         if (!this.cur!.revealedAreas.includes(e.areaId)) this.cur!.revealedAreas = [...this.cur!.revealedAreas, e.areaId];
         for (const id of e.enemyIds) this.ensure(id, snap);
         this.board.revealFogNow(this.cur!);
+        this.say(e.enemyIds.find((id) => !UNIT_DEFS[this.cur!.units[id]?.defId ?? '']?.boss), 'spot', .8);
         const mapDef = getMap(snap.mapId).def;
         const area = mapDef.areas.find((a) => a.id === e.areaId);
         if (area && e.areaId !== mapDef.startArea) this.showBanner(tc(`area:${mapDef.id}/${area.id}`), e.enemyIds.length ? t('areaEnemies', { n: e.enemyIds.length }) : t('areaExplored'), 'gold', 2000);
@@ -226,13 +268,14 @@ export class Presenter {
       case 'loot': {
         if (!this.board.hasUnit(e.heroId)) break;
         const names = e.itemIds.map((i) => tc('item:' + i)).join(', ');
-        if (names) { this.board.fx.floatText(this.board.unitWorld(e.heroId, 1.3), names, '#ffd27a'); this.sfx('loot'); }
+        if (names) { this.say(e.heroId, 'loot', .6); this.board.fx.floatText(this.board.unitWorld(e.heroId, 1.3), names, '#ffd27a'); this.sfx('loot'); }
         await sleep(400 / sp);
         break;
       }
       case 'trap': {
         if (!this.ensure(e.unitId, snap)) break;
         this.sfx('trap');
+        this.say(e.unitId, 'trap', 'must');
         this.board.fx.burst(this.board.unitWorld(e.unitId, 0.2), 'crit');
         this.board.shake(0.5);
         break;
@@ -242,6 +285,7 @@ export class Presenter {
         this.patch(e.unitId, { hp: e.hpAfter, downed: false });
         this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy');
         this.mark('revive', e.unitId);
+        this.say(e.unitId, 'revived', 'must');
         this.sfx('heal');
         await this.board.play(e.unitId, 'revive', sp).done;
         break;
@@ -289,6 +333,8 @@ export class Presenter {
         this.showBanner(`${tc('unit:' + b.defId)}, ${tc('unit.title:' + b.defId)}`, t('bossAwakens'), 'red', 3200);
         this.sfx('roar');
         this.board.shake(1.2);
+        this.say(e.unitId, 'spot', 'must');
+        setTimeout(() => this.partySays('boss', 'must'), 5500);
         this.board.fx.burst(this.board.unitWorld(e.unitId, 0.5), 'summon');
         this.mark(b.defId, e.unitId);
         await this.board.play(e.unitId, 'entrance', 1).done;
@@ -301,6 +347,7 @@ export class Presenter {
         const bn = { name: tc('unit:' + this.cur!.units[e.unitId]!.defId) };
         this.showBanner(e.phase === 'enraged' ? t('bossEnraged', bn) : t('bossShielded', bn), e.phase === 'enraged' ? t('bossEnragedSub') : t('bossShieldedSub'), 'red', 2200);
         this.sfx('roar');
+        this.say(e.unitId, 'phase', 'must');
         this.board.shake(0.8);
         this.mark(this.cur!.units[e.unitId]!.defId, e.unitId);
         await this.board.play(e.unitId, 'phase', sp).done;
@@ -330,7 +377,7 @@ export class Presenter {
         const toss=e.targetId!==e.heroId && this.board.hasUnit(e.targetId);
         const ally=this.cur!.units[e.targetId];
         if (toss && ally) await this.board.faceToward(e.heroId,ally,sp);
-        const hand=this.board.play(e.heroId,toss?'ranged':'potion',sp);
+        const hand=this.board.play(e.heroId,toss?'toss':'potion',sp);
         await hand.impact;
         const landing=this.board.unitWorld(e.targetId,.48);
         if (toss && !this.settings().reducedMotion) {
@@ -346,6 +393,13 @@ export class Presenter {
         await hand.done;
         break;
       }
+      case 'capacity': {
+        if (!this.ensure(e.unitId, snap)) break;
+        this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), t(`capacity_${e.capacity}` as I18nKey), '#e8cf8a');
+        this.board.fx.ring(this.board.unitWorld(e.unitId, .02), .55, 0xe8cf8a, .4 / sp);
+        await sleep(160 / sp);
+        break;
+      }
       case 'gameOver': this.onGameOver(e); await sleep(600); break;
       default: break;
     }
@@ -354,14 +408,17 @@ export class Presenter {
   private onGameOver(e: Extract<GameEvent, { type: 'gameOver' }>) {
     this.audio.setMusic('none');
     this.sfx(e.result === 'victory' ? 'victory' : 'defeat');
-    if (e.result === 'victory') for (const h of ['kael', 'sylra', 'eldric', 'maelis']) void this.board.play(h, 'victory', 1);
+    if (e.result === 'victory' && this.cur) this.partySays('victory', 'must');
+    if (e.result === 'victory') for (const h of ROSTER) if (this.cur?.units[h] && !this.cur.units[h]!.downed) void this.board.play(h, 'victory', 1);
   }
 
   private async kill(id: string) {
     this.sfx('death', id);
     const u = this.cur!.units[id];
     if (u?.side === 'enemy') {
-      if (UNIT_DEFS[u.defId]?.boss) this.mark(u.defId, id);
+      const boss = UNIT_DEFS[u.defId]?.boss;
+      if (boss) this.mark(u.defId, id);
+      this.say(id, 'death', boss ? 'must' : .5);
       await this.board.play(id, 'death', this.speed).done;
       this.mark('death', id);
       this.board.fx.burst(this.board.unitWorld(id, 0.2), 'death');
@@ -370,21 +427,9 @@ export class Presenter {
   }
 
   private castVisual(abilityId: string): { anim: 'cast' | 'heal' | 'melee' | 'ranged' | 'block' | 'roar' | 'interact'; proj?: ProjectileKind; burst?: BurstKind; sfx: Sfx } {
+    const own = CASTS[abilityId];
+    if (own) return { anim: ({ magic: 'cast', support: 'heal', melee: 'melee', ranged: 'ranged' } as const)[ABILITIES[abilityId]!.style], proj: own.proj, burst: own.burst, sfx: own.sfx };
     switch (abilityId) {
-      case 'fireball': return { anim: 'cast', proj: 'fire', burst: 'fire', sfx: 'fire' };
-      case 'frost_nova': return { anim: 'cast', burst: 'frost', sfx: 'frost' };
-      case 'arcane_cataclysm': return { anim: 'cast', burst: 'magic', sfx: 'magic' };
-      case 'teleport': return { anim: 'cast', sfx: 'magic' };
-      case 'rain_of_arrows': return { anim: 'ranged', proj: 'arrow', sfx: 'arrow' };
-      case 'healing_light': return { anim: 'heal', burst: 'heal', sfx: 'heal' };
-      case 'divine_shield': return { anim: 'heal', burst: 'shield', sfx: 'shield' };
-      case 'purification': return { anim: 'heal', burst: 'holy', sfx: 'heal' };
-      case 'second_dawn': return { anim: 'heal', burst: 'holy', sfx: 'heal' };
-      case 'protective_stance': return { anim: 'block', burst: 'shield', sfx: 'shield' };
-      case 'unbreakable': return { anim: 'melee', burst: 'shield', sfx: 'heavy' };
-      case 'interception': return { anim: 'block', sfx: 'shield' };
-      case 'detect_trap': return { anim: 'interact', burst: 'magic', sfx: 'magic' };
-      case 'disengage': return { anim: 'block', burst: 'dust', sfx: 'step' };
       case 'sweeping_blow': return { anim: 'melee', burst: 'hit', sfx: 'heavy' };
       case 'ash_eruption': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
       case 'summon_hollow': case 'summon_acolytes': return { anim: 'roar', burst: 'summon', sfx: 'roar' };
@@ -399,6 +444,7 @@ export class Presenter {
     const a = ABILITIES[e.abilityId];
     if (!a || !this.ensure(e.unitId, snap)) return;
     // Single-target attacks are animated by their attack events.
+    this.blow = { key: '', n: 0 };
     if (a.targeting === 'enemy' && a.style !== 'support') { this.areaCast = null; return; }
     const sp = a.heroic ? Math.min(this.speed,1.5) : this.speed;
     const v = this.castVisual(e.abilityId);
@@ -406,21 +452,23 @@ export class Presenter {
     if (focus && (a.targeting !== 'self')) await this.board.faceToward(e.unitId, focus, sp);
     if (a.heroic) {
       this.finale.set({unitId:e.unitId,abilityId:a.id});
+      this.say(e.unitId, 'heroic', 'must');
       this.showBanner(tc('ability:' + a.id), tc('unit:' + this.cur!.units[e.unitId]!.defId), 'gold', 1800);
       if (!this.settings().reducedMotion) await sleep(220 / sp);
       const origin=this.board.unitWorld(e.unitId,.02);
-      const hue=({unbreakable:0xff8539,rain_of_arrows:0x90ffd0,arcane_cataclysm:0x9775ff,second_dawn:0xffdb77} as Record<string,number>)[a.id];
+      const hue=CASTS[a.id]?.hue ?? 0xffdb77;
       this.board.fx.ring(origin,1.05,hue,.55/sp);
       if (!this.settings().reducedMotion) this.board.fx.flash(this.board.unitWorld(e.unitId,.58),hue,4,.65/sp);
     }
     if (e.style === 'magic') this.board.fx.flash(this.board.unitWorld(e.unitId, .25), 0x759cff, 2.5, .45 / sp);
-    const h = this.board.play(e.unitId, v.anim, sp);
+    const h = this.board.play(e.unitId, v.anim, sp, { ability: e.abilityId });
     await h.impact;
     this.sfx(v.sfx, e.unitId);
     if (v.proj && focus) {
       const to = this.board.cellWorld(focus, 0.3);
-      if (e.abilityId === 'rain_of_arrows' && e.cells) {
-        await Promise.all(e.cells.slice(0, 9).map((c, i) => sleep(i * 40).then(() => this.board.fx.projectile(this.board.muzzleWorld(e.unitId).setY(2), this.board.cellWorld(c, 0.1), 'arrow', sp))));
+      if (v.proj === 'arrow' && e.cells) {
+        const high = e.abilityId === 'rain_of_arrows'; // loosed at the sky, or straight at the mark
+        await Promise.all(e.cells.slice(0, 9).map((c, i) => sleep(i * 40).then(() => this.board.fx.projectile(high ? this.board.muzzleWorld(e.unitId).setY(2) : this.board.muzzleWorld(e.unitId), this.board.cellWorld(c, 0.1), 'arrow', sp))));
       } else await this.board.fx.projectile(this.board.muzzleWorld(e.unitId), to, v.proj, sp);
     }
     const from = this.board.unitWorld(e.unitId, 0);
@@ -432,7 +480,7 @@ export class Presenter {
     }
     if (e.cells && e.cells.length > 1) {
       const center = this.board.cellWorld(focus ?? e.cells[Math.floor(e.cells.length / 2)]!, .03);
-      const color = a.id==='rain_of_arrows' ? 0x75edaf : a.id==='unbreakable' ? 0xffbe61 : a.id==='arcane_cataclysm' ? 0x9966ff : v.burst === 'fire' ? 0xff7a2a : v.burst === 'frost' ? 0xbfe6ff : v.burst === 'holy' ? 0xffe2a0 : 0x7fb0ff;
+      const color = CASTS[a.id]?.hue ?? (v.burst === 'fire' ? 0xff7a2a : v.burst === 'frost' ? 0xbfe6ff : v.burst === 'holy' ? 0xffe2a0 : 0x7fb0ff);
       this.board.fx.ring(center, Math.sqrt(e.cells.length) * 0.6, color, 0.7);
       if (v.burst === 'fire' || e.abilityId === 'arcane_cataclysm') { this.board.fx.flash(center, color, 9); this.board.shake(e.abilityId === 'arcane_cataclysm' ? 1.2 : 0.7); }
     }
@@ -456,14 +504,18 @@ export class Presenter {
     this.sfx('dice');
     // an ember-charged hit gets the golden flash criticals used to have
     const surge = !e.breakdown.miss && e.breakdown.embers > 0 && e.breakdown.damage > 0;
+    const look = attacker.side === 'hero' ? CASTS[e.abilityId] : undefined, melee = e.style === 'melee' && !look?.proj;
+    const key = e.attackerId + e.abilityId;
+    this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
     const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'));
     if (!inArea) {
+      this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) void this.board.focusOn({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 });
       await this.board.faceToward(e.attackerId, target, sp);
       const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
         : surge ? 'critical' : heavy ? 'heavy' : 'melee';
-      const h = this.board.play(e.attackerId, anim, sp);
+      const h = this.board.play(e.attackerId, anim, sp, { ability: e.abilityId, blow: this.blow.n });
       await h.impact;
       this.board.fx.signature(e.abilityId, this.board.unitWorld(e.attackerId, 0), this.board.unitWorld(e.targetId, 0), sp);
       if (e.abilityId==='returning_blade') {
@@ -479,11 +531,11 @@ export class Presenter {
           await dice;
         } else await dice;
       } else if (e.style !== 'melee') {
-        this.sfx(e.style === 'ranged' ? 'arrow' : 'magic', e.attackerId);
-        const kind: ProjectileKind = e.style === 'ranged' ? 'arrow' : e.abilityId === 'ember_curse' || e.abilityId === 'ash_hex' ? 'ember' : 'bolt';
+        this.sfx(look?.sfx ?? (e.style === 'ranged' ? 'arrow' : 'magic'), e.attackerId);
+        const kind: ProjectileKind = look?.proj ?? (e.style === 'ranged' ? 'arrow' : e.abilityId === 'ember_curse' || e.abilityId === 'ash_hex' ? 'ember' : 'bolt');
         await Promise.all([dice, this.board.fx.projectile(this.board.muzzleWorld(e.attackerId), this.board.unitWorld(e.targetId, 0.55), kind, sp)]);
       } else {
-        this.sfx(heavy ? 'heavy' : 'sword', e.attackerId);
+        this.sfx(look?.sfx ?? (heavy ? 'heavy' : 'sword'), e.attackerId);
         await dice;
       }
     } else await dice;
@@ -492,19 +544,24 @@ export class Presenter {
     const at = this.board.unitWorld(e.targetId, 0.55);
     const dmg = e.breakdown.damage;
     if (dmg > 0) {
-      this.board.fx.burst(at, surge ? 'crit' : e.style === 'magic' ? 'magic' : 'hit');
+      this.board.fx.burst(at, surge ? 'crit' : look?.burst ?? (look?.proj === 'fire' || look?.proj === 'frost' || look?.proj === 'holy' ? look.proj : e.style === 'magic' ? 'magic' : 'hit'));
+      if (melee) this.board.hitStop([e.attackerId, e.targetId], surge || dmg >= 4 ? .1 : .055);
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${dmg}`, surge ? '#ffd27a' : '#ff8a6a', surge);
       this.sfx('hit', e.targetId);
       if (surge || dmg >= 4) this.board.shake(surge ? 0.6 : 0.35);
-      if (!e.killed) void this.board.play(e.targetId, surge || dmg >= 4 ? 'stagger' : 'hit', sp);
+      if (!e.killed && !e.downed) void this.board.play(e.targetId, surge || dmg >= 4 ? 'stagger' : 'hit', sp);
     } else {
       const blocked = !e.breakdown.miss && (e.breakdown.defense > 0 || e.breakdown.shieldAbsorbed > 0);
       this.board.fx.burst(at, blocked ? 'block' : 'dust');
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), blocked ? t('blocked') : t('miss'), '#cfd6dc');
       this.sfx(blocked ? 'shield' : 'miss', e.targetId);
+      if (blocked && melee) this.board.hitStop([e.attackerId], .05); // steel met steel
       void this.board.play(e.targetId, blocked ? 'block' : 'dodge', sp);
     }
     this.patch(e.targetId, { hp: e.hpAfter, downed: e.downed, dead: e.killed });
+    this.cry(e.targetId, dmg, e.downed);
+    if (e.killed || e.downed) this.say(e.attackerId, 'kill', .5);
+    else if (e.breakdown.miss) this.say(e.attackerId, 'miss', .3);
     if (e.killed) await this.kill(e.targetId);
     else await sleep(320 / sp);
   }

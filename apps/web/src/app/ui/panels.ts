@@ -37,6 +37,9 @@ import { IconComponent } from './icon';
       <label class="row check"><input type="checkbox" data-testid="colorblind" [checked]="s.value().colorblind" (change)="s.patch({ colorblind: $any($event.target).checked })" /> <span>{{ t('colorblind') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().reducedMotion" (change)="s.patch({ reducedMotion: $any($event.target).checked })" /> <span>{{ t('reducedMotion') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().cameraShake" (change)="s.patch({ cameraShake: $any($event.target).checked })" /> <span>{{ t('cameraShake') }}</span></label>
+      <label class="row">{{t('vfx')}} · {{pct(s.value().vfx)}}
+        <input type="range" min="0" max="1" step="0.1" data-testid="opt-vfx" [value]="s.value().vfx" (change)="s.patch({vfx:+$any($event.target).value})"/>
+      </label>
       <label class="row check"><input type="checkbox" [checked]="s.value().showGrid" (change)="s.patch({ showGrid: $any($event.target).checked })" /> <span>{{ t('showGrid') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().cutawayWalls" (change)="s.patch({ cutawayWalls: $any($event.target).checked })" /> <span>{{ t('cutawayWalls') }}</span></label>
     </section>
@@ -58,13 +61,13 @@ export class OptionsComponent {
   readonly closed = output<void>();
   readonly t = t;
   readonly langs = [{ v: 'es' as const, l: 'Español' }, { v: 'en' as const, l: 'English' }];
-  get channels() { return (['music', 'effects', 'ambience'] as const).map((key) => ({ key, label: t(key) })); }
+  get channels() { return (['music', 'effects', 'ambience', 'voice'] as const).map((key) => ({ key, label: t(key) })); }
   readonly graphics=['shadows','antialias','ambientOcclusion','bloom','detailedTextures','particles','dynamicLighting','smoothAnimation','cinematicCamera'] as const;
   toggle(option:typeof this.graphics[number]) {this.s.patch({[option]:!this.s.s[option]});}
   get qualities(): { v: Quality; l: string }[] { return [{ v: 'low', l: t('qLow') }, { v: 'medium', l: t('qMedium') }, { v: 'high', l: t('qHigh') }, {v:'ultra',l:'Ultra'}]; }
   get speeds(): { v: DiceSpeed; l: string }[] { return [{ v: 'normal', l: t('diceNormal') }, { v: 'fast', l: t('diceFast') }, { v: 'skip', l: t('diceSkip') }]; }
   pct(v: number) { return `${Math.round(v * 100)}%`; }
-  setVol(k: 'music' | 'effects' | 'ambience', e: Event) {
+  setVol(k: 'music' | 'effects' | 'ambience' | 'voice', e: Event) {
     this.s.patch({ [k]: Number((e.target as HTMLInputElement).value) });
     if (k === 'effects') this.audio.play('click');
   }

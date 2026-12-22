@@ -23,7 +23,7 @@ export { OMENS, BASIC_OMENS, CAMPAIGN_OMENS, type OmenDef, type OmenKind, type O
 export { RELICS, type RelicDef } from './content/relics';
 export { setupHollow, drawOmen } from './omens';
 export { CLASSES, classesOf, type ClassDef } from './content/classes';
-export { HEROES, ENEMIES, UNIT_DEFS, HERO_IDS, type UnitDef, type HeroId } from './content/units';
+export { HEROES, ENEMIES, UNIT_DEFS, HERO_IDS, ROSTER, isHeroId, validParty, fillParty, type UnitDef, type HeroId, type Archetype, type Capacity } from './content/units';
 export { ITEMS, BARREL_LOOT, gearOf, marketDeck, resaleOf, startingLoadout, restoreClassGear, type ItemDef } from './content/items';
 export { CRYPT_MAP } from './content/crypt';
 export { FORGES_MAP } from './content/forges';

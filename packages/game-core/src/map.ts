@@ -1,4 +1,4 @@
-import { RELLEGAR, SARADYN } from './content/saradyn';
+import { ESCORT, RELLEGAR, SARADYN } from './content/saradyn';
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
 import { ENVIRONMENT_PRESETS, type UndergroundEnvironment } from './environment';
 import { CRYPT_MAP } from './content/crypt';
@@ -30,8 +30,9 @@ export interface MapDef {
   loot: Record<string, string[]>;
   decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W' }[];
   objectives: { id: string; text: string; total: number }[];
-  /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, or each Hollow turn a cultist holds a rune. */
-  clock?: { rule: 'round' | 'bossFree' | 'ritual'; limit: number };
+  /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, each Hollow turn a cultist
+   *  holds a rune, or twice each Hollow turn while a raider holds the raided area (MissionDef.relief). */
+  clock?: { rule: 'round' | 'bossFree' | 'ritual' | 'raid'; limit: number };
   /** Revealing this area turns 'explore' into 'seals'. */
   keyArea: string;
   /** Area guarded by the boss (summons and the AI count guards here). */
@@ -199,6 +200,12 @@ export interface MissionDef {
   summit?: boolean;
   /** A hero-side figure of `defId` standing at (x, y); if it falls, the Hollow wins (MISIONES II-3a, Ennis). */
   ward?: { defId: string; x: number; y: number };
+  /** Escort and rescue: the first hero carries the `ward_token` item (-1 Speed, handed to an adjacent hero as an action)
+   *  and, ending a turn next to a wounded, lifts one; one wounded per hero lies at `wounded`. Figures of `tough` have +2
+   *  health, the whole board starts revealed, and at the end of each Hollow turn up to `reinforce[1]` of `reinforce[0]`
+   *  come in. With the clock rule 'raid', a `raider` standing in the `raid` area ticks it at the start and again at the
+   *  end of the Hollow's turn. */
+  relief?: { wounded: { x: number; y: number }[]; /** Chests to search, one per hero, in this order. */ search: { x: number; y: number; loot: string[] }[]; tough: string; reinforce: [string, number]; raider: string; raid: string };
   /** The mission clock counts down to dawn: running it out wins for the heroes instead of the Hollow. */
   survive?: boolean;
   /** Skins of lamp oil lying at these cells (MISIONES II-3a); taking one is an action, and pouring it into the lantern at
@@ -355,10 +362,11 @@ export class GameMap {
   inBounds(x: number, y: number): boolean {
     return x >= 0 && y >= 0 && x < this.width && y < this.height;
   }
-  char(x: number, y: number): string { return this.def.rows[y][x]; }
+  /** Outside the map (a hero off the board) everything is wall. */
+  char(x: number, y: number): string { return this.def.rows[y]?.[x] ?? '#'; }
   /** Exit cells: `Z`, `>` (a way down to a crypt or a lower level) and `<` (a way up a tower). */
-  isExit(x: number, y: number): boolean { const c = this.def.rows[y][x]; return c === 'Z' || c === '>' || c === '<'; }
-  terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x]; }
+  isExit(x: number, y: number): boolean { const c = this.char(x, y); return c === 'Z' || c === '>' || c === '<'; }
+  terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x] ?? CHAR_TERRAIN['#']!; }
   areaAt(x: number, y: number): string | null { return this.inBounds(x, y) ? this.areaIds[y * this.width + x] : null; }
   /** Height level of a cell (0 outside the map). */
   levelAt(x: number, y: number): number { return this.inBounds(x, y) ? this.levels[y * this.width + x] : 0; }
@@ -406,10 +414,10 @@ export class GameMap {
       if (!this.inBounds(x + dx, y + dy)) continue;
       const k = this.terrainAt(x + dx, y + dy).kind, d = Math.max(Math.abs(dx), Math.abs(dy));
       if (k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone') water = Math.min(water, d);
-      else if (d <= 1 && (k === 'tree' || k === 'thicket')) trees += d ? 1 : 2; // a lone tree in a meadow keeps its grass
+      else if (d <= 1 && (k === 'tree' || k === 'thicket')) trees += d ? 1 : 2; // a lone tree, or the edge of a thicket, keeps its grass
       else if (d <= 1 && (k === 'boulder' || k === 'rubble' || k === 'wall')) stone++;
     }
-    return water <= 1 ? 'wet' : water === 2 ? 'mud' : trees >= 2 ? 'forest_floor' : stone ? 'gravel' : 'grass';
+    return water <= 1 ? 'wet' : water === 2 ? 'mud' : trees >= 3 ? 'forest_floor' : stone ? 'gravel' : 'grass';
   }
   /** Can a walking figure step between two neighbouring cells? A step climbs one level, stairs and ramps two; anything steeper is a cliff. */
   canClimb(x: number, y: number, nx: number, ny: number, z = 0, nz = 0): boolean {
@@ -473,7 +481,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [RELLEGAR.id]: RELLEGAR, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
+export const MAPS: Record<string, MapDef> = { [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
   MAPS[preset].underground = { preset, ...settings };
 }

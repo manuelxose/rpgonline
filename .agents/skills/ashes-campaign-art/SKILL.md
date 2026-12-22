@@ -12,7 +12,7 @@ Todo se produce offline y el juego solo lee los archivos optimizados de `apps/we
 | Láminas del libro | `art/campaign/prompts.json` → `art/campaign/source/<id>.png` (no versionado) | `node art/scripts/campaign-art.mjs [ids]`; luego `python -B art/scripts/campaign_assets.py` (WebP + `art/manifests/campaign.json`) |
 | Ilustraciones de objetos | `art/scripts/illustration-source` | `node art/scripts/illustrations.mjs` (FFmpeg con WebP) |
 | Portada animada | `apps/web/public/art/citadel.webp` | `python art/scripts/citadel_motion.py [--preview dir]` |
-| Cinemática de misión | el tablero tal como lo dibuja el juego | con `pnpm dev`: `node art/scripts/board-to-glb.mjs "<capítulo del atlas>" test-results/<id>`; luego `pnpm blender art/scripts/mission_intro.py test-results/<id>` (`--still F`, `--fast`) → `assets/intros/<mapId>.webm`, registrada en `ui/mission-intro.ts` |
+| Cinemática de misión | el tablero tal como lo dibuja el juego | con `pnpm dev`: `node art/scripts/intro-capture.mjs "<capítulo del atlas>"` (`--still S`) filma el vuelo en el propio juego, con su agua, niebla y roca. Antes se hacía en Blender: `node art/scripts/board-to-glb.mjs "<capítulo del atlas>" test-results/<id>`; luego `pnpm blender art/scripts/mission_intro.py test-results/<id>` (`--still F`, `--fast`) → `assets/intros/<mapId>.webm`, registrada en `ui/mission-intro.ts` |
 | Pantalla de carga / intro | `apps/web/src/app/ui/intro`, `ui/menu-scene.ts` | código Angular; capturas con `e2e/intro.spec.ts` |
 | Narración | guion de `game-core` | `python art/scripts/narration_build.py` (ver su cabecera) |
 | Tema del título | partitura en el script | `python art/scripts/theme_music.py` |

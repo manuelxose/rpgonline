@@ -12,21 +12,23 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
-import { buildTerrain, type Terrain } from './art/terrain';
+import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
+import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
-import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
+import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
 import { undergroundDome } from './art/underground';
 import { buildUndergroundContour } from './art/underground-contour';
 import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
-import { BASE_RADIUS, createMiniature } from './art/miniatures';
+import { baseRadius, createMiniature } from './art/miniatures';
+import { LOOKS } from './art/archetypes';
 import { propFigure } from './art/stand-in';
 import { runeCircleTexture } from './art/textures';
 import { createProp } from './art/props';
@@ -53,6 +55,10 @@ export interface BoardOptions {
   graphics?: import('../core/settings').Graphics;
   quality: Quality;
   reducedMotion: boolean;
+  /** Strength of the combat effects, 0 to 1. */
+  vfx?: number;
+  /** A hero's foot touched the ground. */
+  onFootfall?: (unitId: string) => void;
   cameraShake: boolean;
   showGrid: boolean;
   cutaway: boolean;
@@ -69,7 +75,7 @@ export interface BoardOptions {
 /** Floor to show: one of the map's floors (GameMap.floors), or 'auto', the selected figure's (one under a roof opens the lower floor). */
 export type FloorView = 'auto' | Floor;
 
-interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh }
+interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh; token?: THREE.Mesh }
 
 /** Per-dungeon light identity (ART-BIBLE): crypt amber + moon, forge furnace + cold water, sanctum violet.
  *  `amb` scales the board's ambient rig (the art studio keeps it full) so torches and braziers carry the room; `floor` tints pale flagstones. */
@@ -126,6 +132,7 @@ const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?:
   hollow_throne: { prop: 'throne', height: 1.3 }, // FIN-B: the one seat of the throne that can be broken
 };
 
+const TOKEN_GEO = new THREE.CylinderGeometry(0.17, 0.19, 0.07, 28);
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
 const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true, opacity: 0.85, depthWrite: false });
 // captains (§15): a second, glowing ember ring and a few red sparks on the plinth
@@ -216,6 +223,9 @@ export class BoardRenderer {
 
   // dynamic content
   private units = new Map<string, UnitView>();
+  /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
+  private figures = new Map<string, THREE.Group>();
+  private escorted?: THREE.Group;
   private props = new Map<string, Prop>();
   private propCell = new Map<Prop, Cell>();
   /** Rigid parts of static props merged per material and fog group; each child shows with the cell in userData.cell. */
@@ -258,6 +268,12 @@ export class BoardRenderer {
   private pointerDown: { x: number; y: number; button: number } | null = null;
   private resizeObs: ResizeObserver;
   fps = 0;
+  /** Laboratory: 0 pauses the scene, below 1 slows it down. */
+  timeScale = 1;
+  /** Laboratory: seconds to advance on the next frame while paused. */
+  nudge = 0;
+  /** Laboratory: called after each frame with its real length. */
+  onFrame?: (elapsed: number) => void;
   /** How loud nearby waterfalls are (0–1) for the current view; 0 on maps without terrain. */
   roar() { return this.terrain?.roarAt(this.target, this.dist) ?? 0; }
   private fill!: THREE.DirectionalLight;
@@ -369,7 +385,7 @@ export class BoardRenderer {
     this.wallScale = new Float32Array(n).fill(1);
     this.wallTarget = new Float32Array(n).fill(1);
     this.fx = new Effects(this.scene, this.camera);
-    this.fx.intensity = opts.graphics?.particles === false ? 0 : opts.reducedMotion ? 0.4 : 1;
+    this.fx.intensity = opts.graphics?.particles === false ? 0 : (opts.reducedMotion ? 0.4 : 1) * (opts.vfx ?? 1);
     this.buildEnvironment();
     this.buildBoard();
     void this.ready.then(() => { if (!this.disposed) { this.addSetPieces(); this.addKitWalls(); } }); // KTX2 needs the backend's formats
@@ -710,7 +726,7 @@ export class BoardRenderer {
         switch (ch) {
           case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
-          case ',': this.addProp('rubble', x, y); break;
+          case ',': if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
@@ -862,9 +878,9 @@ export class BoardRenderer {
 
   private areasLit(s: GameState): Set<string> {
     const lit = new Set<string>();
-    for (const h of HERO_IDS) {
+    for (const h of ROSTER) {
       const u = s.units[h];
-      if (u && !u.dead) { const a = this.map.areaAt(u.x, u.y); if (a) lit.add(a); }
+      if (u && !u.dead) { const at = u.hidden ?? u, a = this.map.areaAt(at.x, at.y); if (a) lit.add(a); }
     }
     return lit;
   }
@@ -874,7 +890,7 @@ export class BoardRenderer {
     const revealed = new Set(s.revealedAreas);
     const lit = this.areasLit(s);
     // corridor/door cells between areas count as lit if a hero stands on them
-    for (const h of HERO_IDS) { const u = s.units[h]; if (u && !m.areaAt(u.x, u.y)) for (const a of m.areasAround(u.x, u.y)) lit.add(a); }
+    for (const h of ROSTER) { const h0 = s.units[h], u = h0?.hidden ?? h0; if (u && !m.areaAt(u.x, u.y)) for (const a of m.areasAround(u.x, u.y)) lit.add(a); }
     const newly: number[] = [];
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
@@ -969,6 +985,14 @@ export class BoardRenderer {
     for (const o of Object.values(s.objects)) {
       seen.add(o.id);
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
+      if (o.kind === 'wounded') {
+        if (!this.figures.has(o.id)) {
+          const f = staticFigure('wounded_cleric');
+          f.position.copy(this.cellWorld(o)); f.rotation.y = (o.x * 7 + o.y * 3) % 6;
+          this.scene.add(f); this.figures.set(o.id, f);
+        }
+        continue;
+      }
       let p = this.props.get(o.id);
       const kind = this.objectPropKind(o);
       if (!kind) continue;
@@ -989,6 +1013,7 @@ export class BoardRenderer {
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
+    for (const [id, f] of this.figures) if (!seen.has(id)) { f.removeFromParent(); this.figures.delete(id); }
     for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
   }
 
@@ -1080,18 +1105,43 @@ export class BoardRenderer {
       if (!v.moving) {
         // a large monster (§15) stands in the middle of the two cells it covers, on a long plinth
         const tx = (u.tail?.x ?? 0) / 2, ty = (u.tail?.y ?? 0) / 2;
-        v.mini.root.position.set(u.x + 0.5 + tx, this.cellY(u.x, u.y, u.z), u.y + 0.5 + ty);
+        const at = u.hidden ?? u; // a vanished hero waits where its token lies
+        v.mini.root.position.set(at.x + 0.5 + tx, this.cellY(at.x, at.y, at.z), at.y + 0.5 + ty);
         const plinth = v.mini.root.userData['plinth'] as THREE.Mesh | undefined;
         if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + this.cellY(u.x, u.y, u.z), u.y + 0.5 + ty); plinth.rotation.y = u.tail?.x ? 0 : Math.PI / 2; plinth.visible = !u.dead; }
       }
       v.mini.setDowned(u.downed);
-      if (u.side === 'hero') v.mini.setLoadout?.(u);
+      v.mini.setStatuses?.(u.statuses.map((x) => x.id));
+      if (u.side === 'hero') { v.mini.setLoadout?.(u); this.syncToken(v, u); }
       v.unit = u;
       this.updateBar(v);
       this.updateAura(v);
     }
-    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
+    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); v.token?.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
     this.refreshRings();
+    const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
+    const lead = carrier && this.units.get(carrier.id)?.mini.root;
+    if (lead) { this.escorted ??= staticFigure('acolyte'); this.escorted.position.set(-0.4, 0, -0.28); if (this.escorted.parent !== lead) lead.add(this.escorted); }
+    else this.escorted?.removeFromParent();
+  }
+
+  /** The counter a vanished hero leaves on its cell. */
+  private syncToken(v: UnitView, u: Unit) {
+    if (!u.hidden) { v.token?.removeFromParent(); return; }
+    if (!v.token) {
+      v.token = new THREE.Mesh(TOKEN_GEO, new THREE.MeshStandardMaterial({ color: isHeroId(u.defId) ? LOOKS[u.defId].color : 0xc9a45c, metalness: 0.5, roughness: 0.4, emissive: 0x2a1d08 }));
+      v.token.castShadow = true;
+    }
+    v.token.position.copy(this.cellWorld(u.hidden, 0.04));
+    if (!v.token.parent) this.scene.add(v.token);
+  }
+
+  /** What a hero's own clip brings about: dust and sound under the feet, a ribbon behind the weapon. */
+  private onFigure(v: UnitView, e: FigureEvent) {
+    if (e.type === 'step') {
+      this.opts.onFootfall?.(v.unit.id);
+      if (e.heavy) this.fx.puff(v.mini.root.position.clone());
+    } else if (!this.opts.reducedMotion) this.fx.trail(e.edge, e.seconds, 0xffe6c0);
   }
 
   private createUnitView(u: Unit): UnitView {
@@ -1110,7 +1160,7 @@ export class BoardRenderer {
     mini.root.traverse((o) => (o.userData['unitId'] = u.id));
     if (u.side === 'enemy') {
       // Danger burgundy #722634 band just outside the plinth: dark figures on dark stone still read as foes from the map view.
-      const r = BASE_RADIUS[mini.kind] ?? 0.4;
+      const r = baseRadius(mini.kind);
       // shared per radius and never disposed: a handful of tiny buffers for the whole session
       const geo = FOE_RINGS.get(r) ?? FOE_RINGS.set(r, new THREE.RingGeometry(r, r * 1.15, 40).rotateX(-Math.PI / 2)).get(r)!;
       const foe = new THREE.Mesh(geo, FOE_MAT);
@@ -1136,6 +1186,7 @@ export class BoardRenderer {
     aura.visible = false;
     this.scene.add(aura);
     const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
+    mini.onEvent = (e) => this.onFigure(v, e);
     // Encounter reinforcements can render before the next full unit sync.
     this.updateBar(v);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
@@ -1374,6 +1425,7 @@ export class BoardRenderer {
   private layerTint: Float32Array | null = null;
   /** A figure the floor on view leaves out: on the rock cut away over the lower floor, on a hidden deck, or under a deck on view. */
   private levelHidden(u: Unit): boolean {
+    if (u.hidden) return true;
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
     if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
     if (this.floorView === 1 || (this.viewLevel === 1 && this.map.def.storeyLevel != null))
@@ -1410,6 +1462,7 @@ export class BoardRenderer {
     if (item) item.visible = false;
     return { position, restore: () => { if (item) item.visible = true; } };
   }
+  miniature(id: string) { return this.units.get(id)?.mini; }
   unitWorld(id: string, yOffset = 0.6): THREE.Vector3 {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
@@ -1479,10 +1532,19 @@ export class BoardRenderer {
     v.moving = false;
   }
 
-  play(id: string, anim: OneShotAnim, speed = 1) {
+  /** Heroes tell their own footfalls, so a sound per cell would double them. */
+  hasFootfalls(id: string) { return this.units.get(id)?.unit.side === 'hero'; }
+
+  /** A beat of stillness on both figures when a blow lands. */
+  hitStop(ids: string[], seconds: number) {
+    if (this.opts.reducedMotion || this.fx.intensity < 0.5) return;
+    for (const id of ids) this.units.get(id)?.mini.freeze?.(seconds);
+  }
+
+  play(id: string, anim: OneShotAnim, speed = 1, deed?: Deed) {
     const v = this.units.get(id);
     if (!v) return { impact: Promise.resolve(), done: Promise.resolve() };
-    const h = v.mini.play(anim, speed);
+    const h = v.mini.play(anim, speed, deed);
     this.acting++;
     void h.done.finally(() => this.acting--);
     return h;
@@ -1494,7 +1556,8 @@ export class BoardRenderer {
     if (!v) return;
     v.unit = u;
     v.mini.setDowned(u.downed);
-    if (u.side === 'hero') v.mini.setLoadout?.(u);
+    v.mini.setStatuses?.(u.statuses.map((x) => x.id));
+    if (u.side === 'hero') { v.mini.setLoadout?.(u); this.syncToken(v, u); }
     this.updateBar(v);
     this.updateAura(v);
   }
@@ -1897,7 +1960,9 @@ export class BoardRenderer {
     this.raf = requestAnimationFrame(this.loop);
     this.clock.update();
     const elapsed = this.clock.getDelta();
-    const dt = Math.min(0.05, elapsed);
+    const dt = Math.min(0.05, elapsed) * this.timeScale + this.nudge;
+    this.nudge = 0;
+    this.onFrame?.(elapsed);
     const t = this.clock.getElapsed();
     this.fpsAcc.t += elapsed; this.fpsAcc.n++;
     if (this.fpsAcc.t >= 0.5) { this.fps = Math.round(this.fpsAcc.n / this.fpsAcc.t); this.fpsAcc = { t: 0, n: 0 }; }

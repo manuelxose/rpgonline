@@ -47,14 +47,15 @@ Cada héroe tiene:
 - **Heroica:** un efecto potente, **una vez por tramo**. Hoy se usa una vez por mazmorra.
 - **Arquetipo:** decide qué dos clases puede elegir (§19).
 
-Estos valores son los del juego desde el Hito 03. Las capacidades de la última columna todavía no están implementadas.
+Estos valores son los del juego desde el Hito 03. De las capacidades de la última columna solo está implementada la de Eldric; las otras tres no aparecen todavía en la ficha.
 
 | Héroe | Arquetipo | Vel | Vida | Aliento | Defensa | Fue / Sab / Vol / Ins | Capacidad |
 |---|---|---|---|---|---|---|---|
 | **Kael** | Guerrero | 4 | 14 | 4 | Acero | 4 / 2 / 3 / 2 | *Mole:* una vez por ronda, cuando un héroe adyacente sufre daño, Kael puede recibir 1 de ese daño en su lugar. |
 | **Sylra** | Exploradora | 5 | 10 | 5 | Ceniza | 2 / 3 / 2 / 4 | *Ojo de rastro:* al buscar, roba 2 cartas de botín, se queda 1 y devuelve la otra al fondo del mazo. |
-| **Eldric** | Mago | 4 | 8 | 5 | Ceniza | 1 / 5 / 3 / 2 | *Ascuas:* cuando derriba a un monstruo con un ataque, recupera 1 de fatiga. |
+| **Eldric** | Mago | 4 | 8 | 5 | Ceniza | 1 / 5 / 3 / 2 | *Rescoldo:* los monstruos a 3 casillas o menos de Eldric restan 1 ♥ a cada ataque, sin bajar de 1. |
 | **Maelis** | Sanadora | 4 | 12 | 4 | Acero | 2 / 3 / 4 / 2 | *Vela:* al empezar su turno, un héroe a 2 casillas o menos recupera 1 de daño. |
+| **Silvia** | Control | 4 | 9 | 5 | Ceniza | 2 / 4 / 3 / 2 | Por decidir. Es una quinta heroína: el grupo sigue siendo de cuatro y ella ocupa el sitio de otro. |
 
 Las heroicas actuales se conservan (*Inquebrantable*, *Lluvia de flechas*, *Cataclismo arcano* y *Segundo amanecer*), con su efecto traducido a los dados nuevos.
 
@@ -69,6 +70,18 @@ Las heroicas actuales se conservan (*Inquebrantable*, *Lluvia de flechas*, *Cata
 3. **Fin de ronda.** Los héroes quedan listos para la ronda siguiente.
 
 Desaparece la *fase de entorno* actual: quemaduras y venenos se resuelven en el turno de quien los sufre (§8).
+
+## 3 bis. Orden de turnos (iniciativa)
+
+Sustituye a «todos los héroes y después todos los monstruos».
+
+- **Iniciativa:** cada héroe tira 1d4 + Instinto; cada grupo de monstruos tira una vez para todas sus figuras, 1d4 + (Movimiento − 2); los heraldos, como los héroes. La tirada se hace una vez y vale para toda la misión.
+- **Orden:** de mayor a menor; en los empates van primero los héroes. Las figuras de un mismo grupo de monstruos van seguidas (§15).
+- **Turno compartido:** los héroes que quedan seguidos en el orden comparten el turno y actúan en el orden que quieran.
+- **Primera ronda:** la primera ronda de cada tablero es de los héroes; desde la segunda manda la iniciativa.
+- **Monstruos que despiertan o llegan** a mitad de ronda actúan al final de esa ronda y entran por su iniciativa en la siguiente.
+- **Paso del Hueco:** reloj, Presagios, refuerzos y ataques anunciados se resuelven cuando ha jugado el último héroe de la ronda, y el cierre de ronda cuando han jugado todos.
+- **Terminar ronda** hace pasar a todos los héroes que no han jugado.
 
 ## 4. Turno del héroe
 
@@ -291,6 +304,8 @@ Sustituye a las ranuras actuales (`weapon`, `offhand` y `trinket`).
 - **Activación:** cada monstruo hace **2 acciones** (mover, atacar, acción propia, puerta, especial), con **un solo ataque** como máximo. Una acción propia que ataca cuenta como ese ataque.
 - **Tamaño del grupo:** depende del número de héroes y va en los datos del monstruo, `group: { 2: [comunes, capitanes], 3: [...], 4: [...] }`.
 - **Acto I y Acto II:** cada monstruo tiene dos fichas de valores. Desde el Acto II se usa la segunda: los monstruos tienen 2 de Vida más y 1 dado de poder más en sus ataques (ámbar a distancia, carmesí el resto); los heraldos, 4 de Vida base más y también 1 dado de poder más.
+- **Ficha propia:** un monstruo puede traer sus cuatro caras escritas (común y capitán, Acto I y II) en `sheet`: Vida, dados de defensa, dados de poder, lo que compra una ✦ (daño o alcance) y sus capacidades. Con ficha propia no se aplican los bonos generales de capitán ni de Acto II. La llevan el Arquero Goblin y el Barghest.
+- **Capacidades de ficha:** *Aullido* (acción: cada héroe a 3 casillas o menos prueba Voluntad y, si falla, sufre 1 de fatiga), *Depredador nocturno* (1 dado de ceniza más en defensa contra un héroe no adyacente), *Cobarde* (no gasta ✦ si no tiene un capitán o un heraldo a 3 casillas o menos) y *Escurridizo* (atraviesa casillas con héroes).
 - **Monstruos grandes:** ocupan varias casillas.
   - Mueven como si ocuparan solo una (a elección del Hueco) y al terminar se recolocan con cualquier orientación que quepa.
   - Solo cuenta como «entrada» la casilla final.
@@ -375,6 +390,8 @@ Las habilidades son cartas:
 | Eldric | **Criomante** | Control e inmovilización. | Vara de escarcha (2 manos, a distancia, Ámbar, ✦: Inmovilizado) | *Nova de escarcha* |
 | Maelis | **Custodia** | Curación y escudos. | Maza ligera (1 mano, Carmesí) y relicario (abalorio) | *Luz sanadora* |
 | Maelis | **Penitente** | Daño sagrado y bendición. | Martillo votivo (2 manos, Carmesí + Carmesí) | *Golpe sagrado* |
+| Silvia | **Mareante** | Control a distancia. | Tinta de marea (tatuaje, Carmesí + Ámbar, hasta 5) | *Resaca* |
+| Silvia | **Pielmarcada** | El dragón pelea cuerpo a cuerpo. | Tinta del dragón (tatuaje, Carmesí + Ámbar) | *Piel de escamas* |
 
 Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *Bola de fuego* para el Piromante, *Teletransporte* para el Criomante y *Doble disparo* para la Saeta.
 
@@ -390,6 +407,8 @@ Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *B
 | Criomante | *Teletransporte* | *Esquirla de hielo* | *Prisión glacial* | *Ventisca* |
 | Custodia | *Escudo divino* | *Purificación* | *Plegaria reparadora* | *Égida radiante* |
 | Penitente | *Bendición* | *Juicio* | *Fuego sagrado* | *Martillo del mártir* |
+| Mareante | *Rompiente* | *Agua viva* | *Vorágine* | *Mordisco del leviatán* |
+| Pielmarcada | *Zarpazo de sal* | *Rompiente* | *Piel de tormenta* | *Abrazo del dragón* |
 
 La clase se elige en la entrada de la primera mazmorra y se puede cambiar hasta que se resuelve la primera misión.
 

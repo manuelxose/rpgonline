@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { flameSprite, softSprite } from './art/textures';
 
-export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'potion' | 'antidote';
+export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
 export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
@@ -29,6 +29,9 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   returning_blade: ['cut', 0xffc878, .56, 2],
   // El Bosque de Ceniza Fría
   hound_bite: ['cut', 0xff8a3a, .46, 2],
+  barghest_bite: ['cut', 0xd9422a, .5, 2],
+  howl: ['wave', 0x9aa4c8, 1.4, 3],
+  goblin_arrow: ['ray', 0xb9c46a, .08, 1],
   ilvar_blade: ['cut', 0xc9d2e8, .64, 2],
   slag_fist: ['wave', 0xff6a1a, .7, 2],
   chain_hook: ['cut', 0x9a9690, .6, 2],
@@ -91,6 +94,19 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   judgement: ['cut', 0xfff0a0, .74, 2],
   holy_fire: ['coil', 0xffc060, .48, 3],
   martyr_hammer: ['sun', 0xffd070, 1.05, 7],
+  // Silvia: her ink turned to water
+  tide_lash: ['ray', 0x35e0d0, .2, 4],
+  undertow: ['coil', 0x1fb5b0, .62, 4],
+  tide_break: ['wave', 0x5ff0e0, 1.35, 4],
+  living_water: ['coil', 0x8ffbea, .46, 4],
+  dragon_unbound: ['sun', 0x2ff0dc, 1.3, 10],
+  maelstrom: ['coil', 0x2aa8c0, 1.1, 7],
+  leviathan_bite: ['shards', 0x39d8d8, .8, 8],
+  ink_claws: ['cut', 0x35e0d0, .62, 3],
+  scale_skin: ['shell', 0x4fd8d0, .61, 6],
+  salt_rend: ['cut', 0xc8fff6, .74, 2],
+  storm_skin: ['ward', 0x3fc8e0, .72, 6],
+  dragon_coil: ['wave', 0x2ff0dc, 1.2, 4],
   rusty_blade: ['cut', 0xba946d, .64, 1],
   bone_arrow: ['ray', 0xcdce93, .08, 1],
   ash_hex: ['seal', 0x8857d4, .48, 3],
@@ -112,6 +128,22 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   revive: ['coil', 0xffe3a2, .36, 4],
   poison: ['coil', 0xa4ec45, .32, 2],
   death: ['shards', 0xc7976b, .65, 7],
+  // the twelve of the second roster
+  storm_lash: ['ray', 0x8fe4ff, .13, 4],
+  crook_sweep: ['cut', 0xc7d0ff, .68, 1],
+  hatchet_chop: ['cut', 0xffb088, .52, 1],
+  bell_of_mercy: ['wave', 0xffd37a, 1.5, 4],
+  open_page: ['seal', 0xe07fc0, .6, 9],
+  vanish: ['coil', 0xb9a06a, .4, 3],
+  reappear: ['cut', 0xe8cf8a, .5, 2],
+  eye_of_storm: ['ward', 0x6fe0ff, .7, 5],
+  one_more_tree: ['cut', 0xffa050, .95, 2],
+  murder_of_crows: ['shards', 0x4a5bb0, .7, 9],
+  last_stitch: ['coil', 0x8fe8a0, .36, 5],
+  river_run: ['wave', 0x7fb4e8, .9, 3],
+  between_steps: ['cut', 0xff7a4a, .6, 3],
+  two_names: ['seal', 0xb9b0e0, .5, 5],
+  hold_the_line: ['shell', 0xdfe6f5, .6, 4],
 };
 
 export class Effects {
@@ -278,9 +310,10 @@ export class Effects {
   projectile(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1): Promise<void> {
     const obj = new THREE.Group();
     let lightSlot: ReturnType<Effects['acquireLight']> = null;
-    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,potion:0xff394c,antidote:0x50ffa3 }[kind];
+    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,knife:0xd8e8c0,potion:0xff394c,antidote:0x50ffa3 }[kind];
     const vial=kind==='potion' || kind==='antidote';
-    if (vial || kind==='blade') {
+    const thrown=kind==='blade' || kind==='knife';
+    if (vial || thrown) {
       const part=(geometry:THREE.BufferGeometry,tint:number,y:number,metalness=.5)=>{
         const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:tint,metalness,roughness:.27,emissive:tint,emissiveIntensity:metalness ? .1 : .6}));
         mesh.position.y=y;obj.add(mesh);
@@ -295,6 +328,7 @@ export class Effects {
         part(new THREE.BoxGeometry(.27,.038,.049),0xffbd63,-.16);
         part(new THREE.CylinderGeometry(.023,.026,.18,7),0x623720,-.255);
         part(new THREE.OctahedronGeometry(.048),0xe2a348,-.354);
+        if (kind==='knife') obj.scale.setScalar(.55);
       }
     } else if (kind === 'arrow') {
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 5).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6a4a2e }));
@@ -311,8 +345,8 @@ export class Effects {
     }
     this.group.add(obj);
     const dist = a.distanceTo(b);
-    const dur = (vial ? .55 : kind==='blade' ? .4 : Math.max(0.18, dist / (kind === 'arrow' ? 14 : 8))) / speed;
-    const arc = vial ? .58 : kind==='blade' ? .39 : kind === 'arrow' ? dist * 0.08 : kind === 'fire' ? dist * 0.18 : 0.1;
+    const dur = (vial ? .55 : kind==='blade' ? .4 : kind==='knife' ? .26 : Math.max(0.18, dist / (kind === 'arrow' ? 14 : 8))) / speed;
+    const arc = vial ? .58 : kind==='blade' ? .39 : kind==='knife' ? .08 : kind === 'arrow' ? dist * 0.08 : kind === 'fire' ? dist * 0.18 : 0.1;
     let t = 0, trail = 0;
     const p = new THREE.Vector3(), prev = a.clone();
     return new Promise<void>((resolve) => {
@@ -323,7 +357,7 @@ export class Effects {
           p.lerpVectors(a, b, k);
           p.y += Math.sin(k * Math.PI) * arc;
           obj.position.copy(p);
-          if(vial || kind==='blade') {
+          if(vial || thrown) {
             obj.rotation.order='YXZ';
             obj.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
             obj.rotation.x=k*Math.PI*(vial?2:3.5);
@@ -347,6 +381,37 @@ export class Effects {
       });
     });
   }
+
+  /** The path of a weapon's edge, as a ribbon that fades from its tail. `edge` writes both ends in world space each frame. */
+  trail(edge: (a: THREE.Vector3, b: THREE.Vector3) => boolean, seconds: number, color: number) {
+    if (this.intensity < .5) return;
+    const N = 14, pos = new Float32Array(N * 6), rgb = new Float32Array(N * 6), idx: number[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), tint = new THREE.Color(color).multiplyScalar(.3 * this.intensity);
+    for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    const geo = new THREE.BufferGeometry().setIndex(idx).setAttribute('position', new THREE.BufferAttribute(pos, 3)).setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false; mesh.visible = false;
+    this.group.add(mesh);
+    let t = 0, n = 0;
+    this.live.push({
+      update: (dt) => {
+        t += dt;
+        if (t < seconds && edge(a, b)) {
+          if (!n) for (let i = 0; i < N; i++) pos.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6);
+          pos.copyWithin(6, 0, (N - 1) * 6); pos.set([a.x, a.y, a.z, b.x, b.y, b.z], 0); n++;
+        }
+        const out = t < seconds ? 1 : Math.max(0, 1 - (t - seconds) / .16);
+        for (let i = 0; i < N; i++) { const k = i < n ? (1 - i / N) ** 1.6 * out : 0; rgb.set([0, 0, 0, tint.r * k, tint.g * k, tint.b * k], i * 6); }
+        geo.attributes['position']!.needsUpdate = geo.attributes['color']!.needsUpdate = true;
+        mesh.visible = n > 1;
+        return out > 0;
+      },
+      dispose: () => { mesh.removeFromParent(); geo.dispose(); mat.dispose(); },
+    });
+  }
+
+  /** A little dust under a running foot. */
+  puff(at: THREE.Vector3) { if (this.intensity > .5) this.spark(at, 0x4a4238); }
 
   private spark(at: THREE.Vector3, color: number) {
     const spr = this.sparks.pop() ?? new THREE.Sprite(new THREE.SpriteMaterial({ map: softSprite(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));

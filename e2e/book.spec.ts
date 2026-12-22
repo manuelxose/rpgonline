@@ -100,8 +100,7 @@ test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', 
   await enlist(page);
   await pages(page).getByTestId('book-play').click();
   await expect(page.getByTestId('mission-intro')).toContainText('Acto I · Herederos de Sangre');
-  await page.getByTestId('mission-intro-skip').click();
-  await expect(page.getByTestId('mission-intro')).toHaveCount(0);
+  await expect(page.getByTestId('mission-intro')).toHaveCount(0, { timeout: 60_000 }); // left to end by itself; mission-intro.spec.ts skips it
   expect((await view(page))!.mapId).toBe('rellegar_rest');
 });
 

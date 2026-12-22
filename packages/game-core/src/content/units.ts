@@ -2,6 +2,24 @@ import type { DieType } from '../types';
 
 export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 
+/** Standing capacities of a monster sheet (§15). */
+export type Trait = 'night_hunter' | 'craven' | 'slippery';
+/** Standing capacity of a hero sheet (§2). */
+export type Capacity = 'ember_hush' | 'war_litany' | 'borrowed_cover' | 'storm_ward' | 'shake_off' | 'crow_eyes' | 'field_surgeon'
+  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep';
+/** What a hero is trained as (§19): decides the two classes on offer. */
+export type Archetype = 'warrior' | 'scout' | 'mage' | 'healer';
+/** One side of a monster sheet: the values of a common or a captain in one act (§15). */
+export interface MonsterTier {
+  hp: number;
+  defense: DieType[];
+  /** Power dice of its attacks, on top of the ivory die. */
+  dice: DieType[];
+  /** What one ✦ buys: more damage, or reach when the shot falls short. */
+  ember?: { damage?: number; range?: number };
+  traits?: Trait[];
+}
+
 export interface UnitDef {
   id: string;
   name: string;
@@ -15,6 +33,8 @@ export interface UnitDef {
   /** Heroes: Aliento (most fatigue held). Heroes and heralds have attributes for tests; other monsters fail every test. */
   stamina?: number;
   attributes?: Record<Attribute, number>;
+  capacity?: Capacity;
+  archetype?: Archetype;
   defenseLabel?: string;
   ap: number;
   abilities: string[];
@@ -30,6 +50,8 @@ export interface UnitDef {
   trail?: boolean;
   /** Monster group size by number of heroes: [commons, captains] (§15). Bosses form a group of their own. */
   group?: Record<2 | 3 | 4, [number, number]>;
+  /** Own sheet (§15): [common, captain] for Act I and Act II. Without it the general captain and Act II bonuses apply. */
+  sheet?: Record<1 | 2, [MonsterTier, MonsterTier]>;
   /** Heralds (§17): health is `maxHp` plus this much per hero. */
   hpPerHero?: number;
   /** Covers two cells (1×2) and re-places itself after moving (§15). */
@@ -43,32 +65,131 @@ export interface UnitDef {
 
 export const HEROES: Record<string, UnitDef> = {
   kael: {
-    id: 'kael', name: 'Kael', title: 'El Guardián de Hierro', side: 'hero', role: 'Tanque y combate cuerpo a cuerpo',
+    id: 'kael', name: 'Kael', title: 'El Guardián de Hierro', side: 'hero', archetype: 'warrior', role: 'Tanque y combate cuerpo a cuerpo',
     maxHp: 14, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 4, knowledge: 2, will: 3, instinct: 2 },
     abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'interception', 'unbreakable'], basic: 'sword_strike',
     color: '#8c2a34', lore: 'Último centinela de la Orden del Umbral. Su escudo lleva las muescas de cien asedios.',
   },
   sylra: {
-    id: 'sylra', name: 'Sylra', title: 'La Cazadora Nocturna', side: 'hero', role: 'Daño a distancia y movilidad',
+    id: 'sylra', name: 'Sylra', title: 'La Cazadora Nocturna', side: 'hero', archetype: 'scout', role: 'Daño a distancia y movilidad',
     maxHp: 10, movement: 5, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
     attributes: { strength: 2, knowledge: 3, will: 2, instinct: 4 },
     abilities: ['precise_shot', 'double_shot', 'disengage', 'detect_trap', 'rain_of_arrows'], basic: 'precise_shot',
     color: '#3f6a4a', lore: 'Rastreadora de los bosques de Velmorra. Ninguna sombra le es ajena.',
   },
   eldric: {
-    id: 'eldric', name: 'Eldric', title: 'El Sabio de las Brasas', side: 'hero', role: 'Daño en área y control',
+    id: 'eldric', name: 'Eldric', title: 'El Sabio de las Brasas', side: 'hero', archetype: 'mage', role: 'Daño en área y control',
     maxHp: 8, movement: 4, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
-    attributes: { strength: 1, knowledge: 5, will: 3, instinct: 2 },
+    attributes: { strength: 1, knowledge: 5, will: 3, instinct: 2 }, capacity: 'ember_hush',
     abilities: ['arcane_bolt', 'fireball', 'frost_nova', 'teleport', 'arcane_cataclysm'], basic: 'arcane_bolt',
     color: '#3b6fb6', lore: 'Archivista exiliado que aprendió a leer el fuego dormido bajo la piedra.',
   },
   maelis: {
-    id: 'maelis', name: 'Maelis', title: 'La Guardiana del Alba', side: 'hero', role: 'Curación y apoyo',
+    id: 'maelis', name: 'Maelis', title: 'La Guardiana del Alba', side: 'hero', archetype: 'healer', role: 'Curación y apoyo',
     maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 2, knowledge: 3, will: 4, instinct: 2 },
     abilities: ['sacred_strike', 'healing_light', 'divine_shield', 'purification', 'second_dawn'], basic: 'sacred_strike',
     color: '#d8b46a', lore: 'Portadora de la Reliquia Solar. Donde camina, la ceniza vuelve a ser tierra.',
+  },
+  // ---------------- roster (docs/HEROES.md): numbers and mechanics of the supplied sheets, characters of this world
+  orsen: {
+    id: 'orsen', name: 'Orsen', title: 'El Capellán del Asedio', side: 'hero', archetype: 'healer', role: 'Curación en grupo y primera línea',
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 2, knowledge: 3, will: 4, instinct: 2 }, capacity: 'war_litany',
+    abilities: ['mace_blow', 'healing_light', 'divine_shield', 'blessing', 'bell_of_mercy'], basic: 'mace_blow',
+    color: '#c98a1e', lore: 'Tocó la campana durante los noventa días del cerco de Halden. Cuando cayó la torre, siguió tocándola a pie.',
+  },
+  ismere: {
+    id: 'ismere', name: 'Ismere', title: 'La Archivista Púrpura', side: 'hero', archetype: 'mage', role: 'Daño en área a corta distancia',
+    maxHp: 8, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 5,
+    attributes: { strength: 1, knowledge: 5, will: 2, instinct: 3 }, capacity: 'ember_hush',
+    abilities: ['arcane_bolt', 'fireball', 'ice_shard', 'teleport', 'open_page'], basic: 'arcane_bolt',
+    color: '#6d2450', lore: 'Lleva encima los rollos que no se atreve a dejar en ningún estante. Algunos todavía hablan.',
+  },
+  nilo: {
+    id: 'nilo', name: 'Nilo', title: 'El Ladrón de Tejados', side: 'hero', archetype: 'scout', role: 'Emboscada y evasión',
+    maxHp: 8, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 5,
+    attributes: { strength: 1, knowledge: 2, will: 3, instinct: 5 }, capacity: 'borrowed_cover',
+    abilities: ['dagger_flurry', 'throwing_knives', 'disengage', 'detect_trap', 'vanish'], basic: 'dagger_flurry',
+    color: '#b8862b', lore: 'Conoce cada chimenea de Brasal. Sostiene que nunca ha robado nada que estuviera bien vigilado.',
+  },
+  vesna: {
+    id: 'vesna', name: 'Vesna', title: 'La Llamatormentas', side: 'hero', archetype: 'mage', role: 'Daño a distancia y defensa propia',
+    maxHp: 8, movement: 4, defense: ['obsidian'], defenseLabel: 'Obsidiana', ap: 2, stamina: 5,
+    attributes: { strength: 1, knowledge: 4, will: 2, instinct: 4 }, capacity: 'storm_ward',
+    abilities: ['storm_lash', 'kindle', 'frost_nova', 'teleport', 'eye_of_storm'], basic: 'storm_lash',
+    color: '#1f6f73', lore: 'Un rayo la alcanzó a los nueve años y no terminó de irse. El aire huele a lluvia cuando se enfada.',
+  },
+  torvald: {
+    id: 'torvald', name: 'Torvald', title: 'El Leñador del Norte', side: 'hero', archetype: 'warrior', role: 'Daño sostenido y aguante',
+    maxHp: 14, movement: 3, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 5, knowledge: 2, will: 3, instinct: 1 }, capacity: 'shake_off',
+    abilities: ['brutal_cleave', 'whirling_axe', 'rending_blow', 'challenge', 'one_more_tree'], basic: 'brutal_cleave',
+    color: '#7a5230', lore: 'Bajó del bosque para devolver un hacha prestada. El dueño había muerto, así que se quedó con la deuda.',
+  },
+  runa: {
+    id: 'runa', name: 'Runa', title: 'La Pastora de Cuervos', side: 'hero', archetype: 'healer', role: 'Control de grupos y curación',
+    maxHp: 10, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 2, knowledge: 2, will: 3, instinct: 4 }, capacity: 'crow_eyes',
+    abilities: ['crook_sweep', 'mending_prayer', 'purification', 'blessing', 'murder_of_crows'], basic: 'crook_sweep',
+    color: '#a33a2c', lore: 'Los cuervos del paso bajan cuando silba. Dice que ella no los manda, que solo les pide las cosas por favor.',
+  },
+  aldous: {
+    id: 'aldous', name: 'Aldous', title: 'El Cirujano de Campaña', side: 'hero', archetype: 'healer', role: 'Reanimación y curación',
+    maxHp: 10, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 2, knowledge: 3, will: 5, instinct: 1 }, capacity: 'field_surgeon',
+    abilities: ['votive_smash', 'healing_light', 'purification', 'divine_shield', 'last_stitch'], basic: 'votive_smash',
+    color: '#2f6b43', lore: 'Ha cosido a los dos bandos de tres guerras. Nunca pregunta el nombre hasta que el paciente despierta.',
+  },
+  liss: {
+    id: 'liss', name: 'Liss', title: 'La Guardiana del Vado', side: 'hero', archetype: 'scout', role: 'Disparo a distancia y movilidad',
+    maxHp: 8, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 5,
+    attributes: { strength: 2, knowledge: 3, will: 2, instinct: 4 }, capacity: 'river_calm',
+    abilities: ['precise_shot', 'double_shot', 'pinning_arrow', 'disengage', 'river_run'], basic: 'precise_shot',
+    color: '#33507a', lore: 'Vigila el vado de Kethiri desde hace quince inviernos. El río le enseñó a ceder sin romperse.',
+  },
+  kerra: {
+    id: 'kerra', name: 'Kerra', title: 'La Forajida del Camino', side: 'hero', archetype: 'scout', role: 'Cuerpo a cuerpo y persecución',
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 3, knowledge: 2, will: 3, instinct: 3 }, capacity: 'blood_rush',
+    abilities: ['hatchet_chop', 'throwing_knives', 'venom_blade', 'disengage', 'between_steps'], basic: 'hatchet_chop',
+    color: '#8f2f2a', lore: 'Tiene cartel en cuatro ciudades. En el quinto camino la esperan con pan caliente.',
+  },
+  sabeth: {
+    id: 'sabeth', name: 'Sabeth', title: 'La Viuda del Cenagal', side: 'hero', archetype: 'mage', role: 'Control y repetición de tiradas',
+    maxHp: 10, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 2, knowledge: 4, will: 3, instinct: 2 }, capacity: 'second_reading',
+    abilities: ['frost_bolt', 'ice_shard', 'frost_nova', 'glacial_prison', 'two_names'], basic: 'frost_bolt',
+    color: '#5b5a2a', lore: 'Enterró a tres maridos en la turba y los tres le contestan. Lee dos veces cada presagio, por si el primero mentía.',
+  },
+  ingrith: {
+    id: 'ingrith', name: 'Ingrith', title: 'La Sargento del Puente', side: 'hero', archetype: 'warrior', role: 'Defensa y maniobra del grupo',
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 3, will: 2, instinct: 2 }, capacity: 'steady_guard',
+    abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'challenge', 'hold_the_line'], basic: 'sword_strike',
+    color: '#b03038', lore: 'Defendió el puente de Tamilir con once hombres y volvió con once. Todavía les pasa revista por carta.',
+  },
+  jarek: {
+    id: 'jarek', name: 'Jarek', title: 'El Corredor de Almenas', side: 'hero', archetype: 'warrior', role: 'Movilidad y ataque en área',
+    maxHp: 10, movement: 5, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
+    attributes: { strength: 4, knowledge: 1, will: 2, instinct: 4 }, capacity: 'sidestep',
+    abilities: ['brutal_cleave', 'whirling_axe', 'ram', 'rending_blow'], basic: 'brutal_cleave',
+    color: '#c65a1e', lore: 'Llevaba mensajes por lo alto de la muralla mientras la batían. Ninguna piedra acertó dos veces.',
+  },
+  dorrin: {
+    id: 'dorrin', name: 'Dorrin', title: 'El Forjasoles', side: 'hero', archetype: 'healer', role: 'Martillo sagrado y protección',
+    maxHp: 14, movement: 3, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 3, will: 3, instinct: 1 }, capacity: 'steady_guard',
+    abilities: ['votive_smash', 'healing_light', 'divine_shield', 'holy_fire', 'second_dawn'], basic: 'votive_smash',
+    color: '#c2451e', lore: 'Maestro enano de las forjas hondas. Miró dentro del horno donde se templa el sol, y desde entonces no se quita las lentes ahumadas.',
+  },
+  silvia: {
+    id: 'silvia', name: 'Silvia', title: 'La Hija de la Marea', side: 'hero', archetype: 'mage', role: 'Control y magia de marea',
+    maxHp: 9, movement: 4, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
+    attributes: { strength: 2, knowledge: 4, will: 3, instinct: 2 },
+    abilities: ['tide_lash', 'undertow', 'tide_break', 'living_water', 'dragon_unbound'], basic: 'tide_lash',
+    color: '#1fb5b0', lore: 'El mar la devolvió con un dragón tatuado en los brazos. Cuando lo llama, la tinta se vuelve agua.',
   },
 };
 
@@ -132,6 +253,30 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
 
   // ---------------- El Bosque de Ceniza Fría (MISIONES §5.1–5.3, I-3)
+  goblin_archer: {
+    id: 'goblin_archer', name: 'Arquero Goblin', title: 'Saqueador del bosque', side: 'enemy', role: 'A distancia, saquea',
+    maxHp: 2, movement: 5, defense: ['steel'], ap: 1, abilities: ['goblin_arrow'], basic: 'goblin_arrow', color: '#6f8a3c',
+    group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
+    sheet: {
+      1: [{ hp: 2, defense: ['steel'], dice: ['amber'], ember: { range: 1, damage: 1 }, traits: ['slippery', 'craven'] },
+        { hp: 4, defense: ['steel'], dice: ['amber'], ember: { range: 2, damage: 2 }, traits: ['slippery'] }],
+      2: [{ hp: 4, defense: ['steel'], dice: ['amber'], ember: { range: 2, damage: 2 }, traits: ['slippery', 'craven'] },
+        { hp: 6, defense: ['steel'], dice: ['amber', 'amber'], ember: { range: 3, damage: 2 }, traits: ['slippery'] }],
+    },
+    lore: 'Dispara desde la espesura y corre hacia lo que pueda llevarse.',
+  },
+  barghest: {
+    id: 'barghest', name: 'Barghest', title: 'Bestia de la guarida', side: 'enemy', role: 'Fuerte, guía a la partida',
+    maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['barghest_bite', 'howl'], basic: 'barghest_bite', color: '#3b3440',
+    group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
+    sheet: {
+      1: [{ hp: 4, defense: ['steel'], dice: ['crimson'], ember: { damage: 1 } },
+        { hp: 6, defense: ['steel'], dice: ['crimson'], ember: { damage: 2 }, traits: ['night_hunter'] }],
+      2: [{ hp: 6, defense: ['obsidian'], dice: ['crimson'], ember: { damage: 2 } },
+        { hp: 8, defense: ['obsidian'], dice: ['crimson', 'amber'], ember: { damage: 2 }, traits: ['night_hunter'] }],
+    },
+    lore: 'Los goblins lo siguen mientras viva. Sin él, huyen.',
+  },
   ash_hound: {
     id: 'ash_hound', name: 'Sabueso de Ceniza', title: 'Bestia de la manada', side: 'enemy', role: 'Rápido, caza en grupo',
     maxHp: 3, movement: 6, defense: ['ash'], ap: 1, abilities: ['hound_bite'], basic: 'hound_bite', color: '#7a6a5a',
@@ -269,5 +414,20 @@ export const ENEMIES: Record<string, UnitDef> = {
 };
 
 export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
+/** The default party. */
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
-export type HeroId = (typeof HERO_IDS)[number];
+/** Every playable hero; HERO_IDS stays the party a game starts with when nobody picks one. */
+export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia'] as const;
+export type HeroId = (typeof ROSTER)[number];
+export const isHeroId = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
+/** Party composition: 1 to 4 different heroes, no more than two of an archetype (each has two classes and no class is played twice). */
+export function validParty(ids: readonly unknown[]): ids is HeroId[] {
+  return ids.length > 0 && ids.length <= 4 && new Set(ids).size === ids.length && ids.every(isHeroId)
+    && ids.every((id) => ids.filter((x) => HEROES[x as string]!.archetype === HEROES[id as string]!.archetype).length <= 2);
+}
+/** A party completed to four with the default heroes first, then anyone who fits, in roster order. */
+export function fillParty(ids: readonly HeroId[]): HeroId[] {
+  const party = [...ids];
+  for (const h of ROSTER) if (party.length < 4 && validParty([...party, h])) party.push(h);
+  return ROSTER.filter((h) => party.includes(h));
+}

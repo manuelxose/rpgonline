@@ -17,9 +17,9 @@ PUBLIC = ROOT / 'apps/web/public'
 MANIFEST = ROOT / 'art/manifests/assets.json'
 CAMPAIGN = {f['runtime']: f for a in json.loads((ROOT / 'art/manifests/campaign.json').read_text('utf-8'))['assets']
             for f in (a, *a.get('variants', []))}
-HEROES = {'kael', 'sylra', 'eldric', 'maelis'}
+HEROES = {'kael', 'sylra', 'eldric', 'maelis', 'silvia'}
 BOSSES = {'varkhul', 'brannoc', 'seradyn'}
-ENEMIES = {'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute'}
+ENEMIES = {'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'goblin_archer', 'barghest'}
 CLIPS = set(('idle walk run melee critical heavy ranged cast heal block hit stagger knockback dodge '
              'interact lever door chest potion select roar phase entrance victory death revive').split())
 
@@ -262,8 +262,8 @@ def inspect(path):
         # mission cinematics (ui/mission-intro.ts): WebM (EBML) and small enough to start while the board loads
         require(raw[:4] == b'\x1a\x45\xdf\xa3' and len(raw) <= 4 * 1024 * 1024, 'Invalid or oversized mission intro')
         category = 'cinematic'
-        source = 'art/scripts/mission_intro.py'
-        method = 'art/scripts/board-to-glb.mjs / Blender EEVEE / FFmpeg VP9'
+        source = 'art/scripts/intro-capture.mjs' if path.stem == 'saradyn_isle' else 'art/scripts/mission_intro.py'
+        method = 'three.js / FFmpeg VP9' if path.stem == 'saradyn_isle' else 'art/scripts/board-to-glb.mjs / Blender EEVEE / FFmpeg VP9'
     elif path.suffix == '.svg':
         svg = ElementTree.fromstring(raw)
         fields['dimensions'] = list(map(float, svg.attrib['viewBox'].split()))[2:]

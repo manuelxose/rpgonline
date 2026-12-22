@@ -9,20 +9,21 @@
  *    The renderer rotates root.rotation.y to face targets; art code must not touch root transform.
  */
 import type * as THREE from 'three';
+import type { HeroId } from '@aoth/game-core';
 import type { Family } from './stone';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
 // ---------------------------------------------------------------- miniatures
 export type MiniatureKind =
-  | 'kael' | 'sylra' | 'eldric' | 'maelis'
-  | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute'
+  | HeroId
+  | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute' | 'goblin_archer' | 'barghest'
   | 'varkhul' | 'brannoc' | 'seradyn' | 'splig';
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'
   | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar'
-  | 'door' | 'chest' | 'lever' | 'potion' | 'heavy' | 'critical' | 'stagger' | 'knockback' | 'phase' | 'entrance';
+  | 'door' | 'chest' | 'lever' | 'potion' | 'toss' | 'heavy' | 'critical' | 'stagger' | 'knockback' | 'phase' | 'entrance';
 
 export interface AnimHandle {
   /** Resolves at the moment of impact / projectile release / spell release. */
@@ -30,6 +31,14 @@ export interface AnimHandle {
   /** Resolves when the animation (including recovery) is finished. */
   done: Promise<void>;
 }
+
+/** Moments of a clip the board gives a sound or an effect. `edge` writes the world ends of the weapon in motion. */
+export type FigureEvent =
+  | { type: 'step'; heavy: boolean }
+  | { type: 'swing'; seconds: number; edge(a: THREE.Vector3, b: THREE.Vector3): boolean };
+
+/** The ability behind a one-shot (and which of its blows this is), so each hero moves as its card says. */
+export interface Deed { ability?: string; blow?: number; /** Laboratory: this clip and no other. */ clip?: string }
 
 export interface Miniature {
   kind: MiniatureKind;
@@ -43,7 +52,15 @@ export interface Miniature {
   update(dt: number, time: number): void;
   setLocomotion(mode: 'idle' | 'walk' | 'run'): void;
   /** speed multiplier: 1 normal, 2 accelerated. */
-  play(anim: OneShotAnim, speed?: number): AnimHandle;
+  play(anim: OneShotAnim, speed?: number, deed?: Deed): AnimHandle;
+  /** Heroes: conditions shown while nothing else happens. */
+  setStatuses?(ids: readonly string[]): void;
+  /** Heroes: footfalls and weapon swings of the clip on show. */
+  onEvent?: (e: FigureEvent) => void;
+  /** Heroes, once loaded: the figure itself, for the laboratory. */
+  readonly figure?: import('./hero-figure').HeroFigure;
+  /** Holds the figure for an instant when a blow lands. */
+  freeze?(seconds: number): void;
   /** Heroes: lie on the base unconscious (true) or stand (false). */
   setDowned(downed: boolean): void;
   setLoadout?(gear: import('./loadout').Loadout): void;

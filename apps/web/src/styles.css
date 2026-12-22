@@ -6,6 +6,8 @@
 @import '@fontsource/alegreya-sans/400-italic.css';
 
 :root {
+  /* paper grain of the cardboard sheets and cards, multiplied over their print */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .14 0 0 0 0 .08 0 0 0 .9 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --obsidian: #0b0a0c;
   --char: #17141a;
   --char-2: #221d22;
@@ -128,7 +130,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 @keyframes appear { from { opacity: 0; transform: translateY(20px); } }
 
 /* ---------------------------------------------------------------- lobby */
-.lobby-screen { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 24px 4vw; gap: 18px; background: radial-gradient(90% 80% at 50% 0%, #221a1d 0%, #0d0b0e 70%); overflow: auto; }
+.lobby-screen { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(420px, 1fr) auto; padding: 24px 4vw; gap: 18px; background: radial-gradient(90% 80% at 50% 0%, #221a1d 0%, #0d0b0e 70%); overflow: auto; }
 .lobby-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .lobby-head h1 { font-size: 30px; color: #efe1c0; }
 .lobby-head .tag { margin: 4px 0 0; color: var(--gold); }
@@ -138,7 +140,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .code-box { display: grid; grid-template-columns: auto auto; gap: 4px 14px; align-items: center; }
 .code-box .label { grid-column: 1 / -1; color: var(--text-dim); font-size: 13px; }
 .code-box strong { font: 700 34px var(--serif); letter-spacing: 0.3em; color: var(--gold-hi); }
-.lobby-body { display: grid; grid-template-columns: 300px 1fr; gap: 22px; min-height: 0; }
+.lobby-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 22px; min-height: 0; }
 .lobby-body h2 { font-size: 16px; color: var(--gold); margin-bottom: 10px; letter-spacing: 0.08em; }
 .players ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .players li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(0, 0, 0, 0.25); }
@@ -306,6 +308,8 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .banner p { margin: 6px 0 0; color: var(--gold); font: 500 16px var(--serif); letter-spacing: 0.06em; }
 .banner.red h2 { color: #ffc2b0; text-shadow: 0 2px 0 #000, 0 0 30px rgba(208, 56, 58, 0.45); }
 .banner.blue p { color: #bcd2ff; }
+.speech { position: absolute; left: 50%; bottom: 252px; transform: translateX(-50%); z-index: 7; max-width: min(560px, 90vw); margin: 0; padding: 6px 18px; text-align: center; pointer-events: none; font: italic 500 18px var(--serif); color: #f3e8cf; background: rgba(8, 6, 8, 0.78); border-radius: 4px; }
+.speech b { margin-right: 6px; font-style: normal; color: var(--gold); }
 @keyframes banner { from { opacity: 0; transform: translate(-50%, -10px) scale(0.98); } }
 
 .confirm { width: min(420px, 92vw); text-align: center; }
@@ -497,3 +501,10 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 /* the whole menu fits without scrolling */
 @media (max-height:720px){.menu-col {gap:8px; padding-block:10px;} .menu-list {gap:2px;} .menu-list .menu-btn{padding-top:3px;padding-bottom:3px;} .brand .tag {margin-top:6px;} }
 @media (min-width:2200px) and (min-height:1500px){.menu-col {zoom:1.33;} }
+.hero-pick { min-height: 0; container-type: inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.company { container-type: inline-size; width: min(1500px, 95vw); height: 92vh; display: grid; grid-template-rows: auto 1fr; gap: 12px; }
+.company header { display: flex; align-items: baseline; gap: 18px; }
+.company header p { flex: 1; margin: 0; color: var(--text-dim); }
+.company aoth-roster { min-height: 0; overflow: auto; }
+.assigns { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
+.hero-pick { min-width: 0; }

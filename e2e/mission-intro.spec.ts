@@ -4,22 +4,22 @@ import { fastSettings, test, view } from './helpers';
 const rellegar = async (page: Page) => {
   await page.goto('/');
   await page.getByTestId('pick-map').click();
-  await page.locator('.chapter', { hasText: 'El reposo de Rellegar' }).first().click();
+  await page.locator('.chapter', { hasText: 'El acólito de Saradyn' }).first().click();
 };
 
-test('la cinemática de Rellegar cubre la carga del tablero y se puede saltar', async ({ page }) => {
+test('la cinemática de la isleta cubre la carga del tablero y se puede saltar', async ({ page }) => {
   await fastSettings(page);
   await rellegar(page);
   const intro = page.getByTestId('mission-intro');
   await expect(intro).toBeVisible();
-  await expect(intro).toContainText('El reposo de Rellegar');
+  await expect(intro).toContainText('El acólito de Saradyn');
   await expect(intro).toContainText('Misión');
-  await expect(intro).toContainText('Llega a las charcas');
+  await expect(intro).toContainText('Acaba con los barghests');
   await expect.poll(() => page.locator('[data-testid="mission-intro"] video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.5);
   await page.getByTestId('mission-intro-skip').click();
   await expect(intro).toHaveCount(0);
   await expect(page.getByTestId('board')).toBeVisible();
-  expect((await view(page))!.mapId).toBe('rellegar_rest');
+  expect((await view(page))!.mapId).toBe('saradyn_escort');
 });
 
 test('la Torre del Cuervo abre con su cinemática y su cartela', async ({ page }) => {

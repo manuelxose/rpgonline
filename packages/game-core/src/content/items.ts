@@ -1,5 +1,5 @@
 import type { EquipSlot, GameState, HeroProgress } from '../types';
-import { HERO_IDS, type HeroId } from './units';
+import { ROSTER, type HeroId } from './units';
 import { CLASSES } from './classes';
 
 export interface ItemDef {
@@ -14,7 +14,7 @@ export interface ItemDef {
   /** Equipment modifiers. */
   mods?: { meleeDice?: number; rangedDice?: number; magicDice?: number; defenseDice?: number; maxHp?: number; range?: number; healBonus?: number };
   /** Consumable effect. */
-  use?: { heal?: number; cleanse?: boolean };
+  use?: { heal?: number; cleanse?: boolean; /** Not spent: handed to an adjacent hero. */ pass?: boolean };
   /** Gold the card is worth when found as loot (REGLAMENTO §12, §20.4.1). */
   gold?: number;
   /** Market: the act whose deck holds it and its price (REGLAMENTO §20.4.5). */
@@ -38,6 +38,11 @@ export const ITEMS: Record<string, ItemDef> = {
   frost_rod: {id:'frost_rod', name:'Vara de escarcha', description:'A dos manos. Saeta de escarcha: marfil + 1 ámbar; ✦: Inmovilizado.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'frost_bolt'},
   light_mace: {id:'light_mace', name:'Maza ligera', description:'Mazazo: marfil + 1 carmesí cuerpo a cuerpo.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'mace_blow'},
   votive_hammer: {id:'votive_hammer', name:'Martillo votivo', description:'A dos manos. Martillazo votivo: marfil + 2 carmesí.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'votive_smash'},
+  storm_rod: {id:'storm_rod', name:'Vara de tormenta', description:'A dos manos. Latigazo de tormenta: marfil + 2 ámbar; ✦: Perforante 2.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'storm_lash'},
+  crow_crook: {id:'crow_crook', name:'Cayado de los cuervos', description:'A dos manos. Golpe de cayado: marfil + 1 carmesí; ✦: Debilitado.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'crook_sweep'},
+  road_hatchet: {id:'road_hatchet', name:'Hachuela del camino', description:'Tajo de hachuela: marfil + 2 ámbar cuerpo a cuerpo. Perforante 1.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'hatchet_chop'},
+  tide_ink: {id:'tide_ink', name:'Tinta de marea', description:'Tatuaje. Latigazo de marea: marfil + 1 carmesí + 1 ámbar, hasta 5 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'tide_lash', art:'arcane_bolt'},
+  dragon_ink: {id:'dragon_ink', name:'Tinta del dragón', description:'Tatuaje. Garras de tinta: marfil + 1 carmesí + 1 ámbar cuerpo a cuerpo.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'ink_claws', art:'unbreakable'},
   healing_potion: { id: 'healing_potion', rarity: 'common', name: 'Poción curativa', description: 'Restaura 5 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 5 }, gold: 25, market: 1, price: 50 },
   water_skin: { id: 'water_skin', rarity: 'common', name: 'Odre de agua', description: 'Apaga Ardiendo (y quita Envenenado y Debilitado) y cura 2.', kind: 'consumable', use: { heal: 2, cleanse: true }, gold: 10 },
   antidote: { id: 'antidote', rarity: 'common', name: 'Antídoto', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 1.', kind: 'consumable', use: { heal: 1, cleanse: true }, gold: 25, market: 1, price: 50 },
@@ -48,6 +53,7 @@ export const ITEMS: Record<string, ItemDef> = {
   ward_charm: { id: 'ward_charm', rarity: 'uncommon', name: 'Amuleto de guarda', description: '+2 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2 }, gold: 50, market: 1, price: 125, art: 'sacred_amulet' },
   vault_ember: { id: 'vault_ember', rarity: 'common', name: 'El Ascua', description: 'Quien la lleva sufre 1 de fatiga al empezar su turno. Sácala por una salida.', kind: 'consumable', art: 'second_dawn' },
   vein_map: { id: 'vein_map', rarity: 'common', name: 'Plano de vetas', description: 'El mapa de las galerías de Tavia. Sácalo por la salida.', kind: 'consumable', art: 'purification' },
+  ward_token: { id: 'ward_token', rarity: 'common', name: 'Escoltado', description: 'Va contigo: -1 a tu Velocidad. Pásalo a un héroe adyacente (1 acción). Si acabas el turno junto a un herido, lo recoges.', kind: 'consumable', use: { pass: true }, art: 'healing_potion' },
   lamp_oil: { id: 'lamp_oil', rarity: 'common', name: 'Odre de aceite', description: 'Viértelo en la gran linterna, junto a Ennis (1 acción).', kind: 'consumable', art: 'healing_potion' },
   powder_charge: { id: 'powder_charge', rarity: 'common', name: 'Carga de pólvora', description: 'Colócala sobre una runa de la veta madre (1 acción).', kind: 'consumable', art: 'healing_potion' },
   passage_seal: { id: 'passage_seal', rarity: 'common', name: 'Sello de paso', description: 'Sales por una salida sin gastar movimiento.', kind: 'consumable', art: 'purification' },
@@ -86,6 +92,20 @@ const KITS: Record<HeroId, {gear:string[]; supply:string}> = {
   sylra: {gear:['forest_bow'], supply:'antidote'},
   eldric: {gear:['ember_staff'], supply:'healing_potion'},
   maelis: {gear:['dawn_scepter','solar_relic'], supply:'healing_potion'},
+  orsen: {gear:['light_mace','solar_relic'], supply:'healing_potion'},
+  ismere: {gear:['ember_staff'], supply:'healing_potion'},
+  nilo: {gear:['twin_daggers'], supply:'antidote'},
+  vesna: {gear:['storm_rod'], supply:'healing_potion'},
+  torvald: {gear:['twin_axe'], supply:'healing_potion'},
+  runa: {gear:['crow_crook'], supply:'healing_potion'},
+  aldous: {gear:['votive_hammer'], supply:'healing_potion'},
+  liss: {gear:['forest_bow'], supply:'antidote'},
+  kerra: {gear:['road_hatchet'], supply:'antidote'},
+  sabeth: {gear:['frost_rod'], supply:'healing_potion'},
+  ingrith: {gear:['guard_blade','guard_shield'], supply:'healing_potion'},
+  jarek: {gear:['twin_axe'], supply:'healing_potion'},
+  dorrin: {gear:['votive_hammer'], supply:'healing_potion'},
+  silvia: {gear:['tide_ink'], supply:'healing_potion'},
 };
 
 type Loadout = Pick<HeroProgress,'equipment'|'inventory'> & {cls?:string};
@@ -111,7 +131,7 @@ export function startingLoadout(hero:HeroId, cls?:string): Loadout {
 
 /** Backfill missing permanent cards on old saves, never refill a spent consumable. */
 export function restoreClassGear(state:GameState) {
-  for (const id of HERO_IDS) if (state.units[id]) fillClassGear(id,state.units[id]);
+  for (const id of ROSTER) if (state.units[id]) fillClassGear(id,state.units[id]);
 }
 
 /** Barrel loot table: deterministic roll picks one entry (null = nothing). */

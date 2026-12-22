@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VIGIL_BOOK, BLOOD_BOOK } from './content/blood-books';
 import {
-  ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, destinations, missionReport, placeOf,
+  ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, missionReport, placeOf,
   restoreBook, routesTo, sceneOf, startBook, createGame, OMENS, actOf, attackDiceOf, UNIT_DEFS,
   type BookProgress, type CampaignBook, type Condition, type Consequence, type MissionReport, type Scene, type Victor,
 } from './index';
@@ -31,7 +31,7 @@ function play(p: BookProgress, to: string, by: Victor, b = built) {
 }
 /** Every hero takes the first class of its pair. */
 const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) =>
-  bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => k.hero === hero)!.id }), p);
+  bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => classesOf(hero).includes(k))!.id }), p);
 const opened = (seed = 7) => enlist(toMap(startBook(book, seed)));
 
 it('presenta al grupo antes del paso y conduce a las dos isletas antes del carro', () => {
@@ -44,7 +44,7 @@ it('presenta al grupo antes del paso y conduce a las dos isletas antes del carro
   let p = enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK);
   expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['rellegar_rest']);
   p = play(p, 'rellegar', 'heroes', BLOOD_BOOK);
-  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['saradyn_isle']);
+  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['saradyn_escort']);
   expect(routesTo(BLOOD_BOOK, p, 'acolito').map(r => r.id)).toContain('boat');
   p = play(p, 'acolito', 'hollow', BLOOD_BOOK);
   expect(destinations(BLOOD_BOOK, p).map(p => p.id)).toEqual(['restos']);
@@ -330,7 +330,7 @@ describe('campaign book: saved games', () => {
 
 describe('classes (REGLAMENTO §19)', () => {
   it('two per hero, with real cards and gear, and decks that cost 1 to 3 XP', () => {
-    for (const hero of Object.keys(owners)) expect(Object.values(CLASSES).filter((k) => k.hero === hero)).toHaveLength(2);
+    for (const hero of Object.keys(owners)) expect(classesOf(hero)).toHaveLength(2);
     for (const k of Object.values(CLASSES)) {
       for (const id of [k.basic, ...k.deck.map((d) => d.ability)]) expect(ABILITIES[id], id).toBeTruthy();
       for (const id of k.gear) expect(ITEMS[id]?.classSkill, id).toBeTruthy();

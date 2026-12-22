@@ -63,7 +63,7 @@ En Auto, la planta que se está mostrando lleva un subrayado dorado.
 
 ## La mazmorra bajo la isleta grande
 
-La isleta del agua colgante, la que se ve bajo The Forest Edge en El Paso del Cuervo y que se juega en El acólito de Saradyn (`raven-islets.ts`), está a su altura de siempre (nivel de terreno 1). Debajo, excavado hasta −3, está el nivel −1: un pasadizo detrás de la cascada, una sala con un pilar y una cripta con otro pilar.
+La isleta del agua colgante, la que se ve bajo The Forest Edge en El Paso del Cuervo y que se juega en La cripta del agua (`saradyn_isle`) (`raven-islets.ts`), está a su altura de siempre (nivel de terreno 1). Debajo, excavado hasta −3, está el nivel −1: un pasadizo detrás de la cascada, una sala con un pilar y una cripta con otro pilar.
 
 - **La cascada:** un risco a nivel 5 con un estanque deja caer el agua sobre la cornisa.
 - **La entrada:** junto a la cortina de agua se abre un foso al aire libre, revestido de sillería. Una escalera de dos casillas de ancho (−1) baja hasta el fondo (−3). En la pared del foso, un arco iluminado lleva al pasadizo que corre por detrás del agua.

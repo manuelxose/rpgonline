@@ -25,6 +25,7 @@ const strike = (s: GameState, target: string) => {
     .find((c) => isWalkable(s, map, c.x, c.y) && !taken(c.x, c.y))!;
   Object.assign(s.units.kael!, spot);
   s.units.kael!.ap = 2; s.units.kael!.cooldowns = {};
+  s.order = ['kael', ...(s.order ?? []).filter((id) => id !== 'kael')]; s.turn = 0; // his turn, whatever the initiative says
   return ok(s, { type: 'ability', heroId: 'kael', abilityId: 'sword_strike', target: { unitId: target } });
 };
 

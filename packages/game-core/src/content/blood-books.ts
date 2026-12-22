@@ -1,4 +1,4 @@
-import { HERO_IDS, type HeroId } from './units';
+import { HERO_IDS } from './units';
 import type { CampaignBook, Scene, Route } from '../campaign-book';
 import { ASHES_BOOK } from './ashes-book';
 
@@ -45,7 +45,7 @@ export const VIGIL_BOOK = volume('vigilia', 'Preludio · La decimotercera vigili
   page('Una copia al carbón', 'inc-deadcamp', 'El registro arde. Bajo la hoja arrancada queda la presión de una pluma. Un sacerdote la frota con carbón y reconoce el nombre del niño al que debe llevarse al alba. Su viaje empieza en Herederos de Sangre.'));
 
 // The crossing happens before Arrizon opens the book. Each voice belongs to the expedition.
-const arrivals: Record<HeroId, string> = {
+const arrivals: Record<(typeof HERO_IDS)[number], string> = {
   kael: 'Soy Kael, el último centinela de la Orden del Umbral. Bajé de la torre de poniente al ver apagarse los dos fuegos. El carro de los relevos ha vuelto solo. Este escudo era de quien lo conducía.',
   sylra: 'Me llamo Sylra. Vengo de los bosques de Velmorra siguiendo las huellas de seis familias. Aquí se juntan en una sola fila. Hasta los niños pisan a la vez. Mirad dónde termina el rastro.',
   eldric: 'Eldric. Me echaron del archivo por leer las piedras quemadas. En la calzada aún queda calor. Alguien ha escrito «seguidme» con fuego, una vez por cada paso hasta el río.',
@@ -138,9 +138,9 @@ chapter(BLOOD_BOOK, 'rellegar', 'rellegar_rest', [.44,.365], [], [[.28,.6],[.3,.
   page('El reposo de Rellegar', 'camp', 'Seguid las dos calzadas entre las charcas. Encended las señales del viejo campamento y expulsad a Splig del recinto amurallado antes de que la manada llegue al carro.'),
   page('Los nombres de los dormidos', 'inc-pilgrims', 'El sacerdote lee el registro de los viajeros. Una voz contesta a cada nombre, siempre desde la misma garganta. El niño rompe la lista por la mitad. Por primera vez oís llorar a dos personas distintas. Un barquero señala la segunda isleta. «Buscad al acólito en el embarcadero. Él sabe callar esa voz».'));
 
-chapter(BLOOD_BOOK, 'acolito', 'saradyn_isle', [.75,.41], ['rellegar'], [[.32,.72],[.53,.69],[.66,.68],[.74,.56]],
+chapter(BLOOD_BOOK, 'acolito', 'saradyn_escort', [.75,.41], ['rellegar'], [[.32,.72],[.53,.69],[.66,.68],[.74,.56]],
   page('La escalera del agua', 'inc-bridge', 'Seguís la orilla hasta la pasarela de los pescadores. Al pisar el embarcadero de la segunda isleta veis que el arroyo cae hacia las nubes.'),
-  page('El acólito de Saradyn', 'sanctum', 'Desde el embarcadero sur, cruzad las piedras del vado hacia el norte. Las dos mitades de la plegaria aguardan a ambos lados del remanso. Activad los sellos, bajad la escalera y detened a Ilvar en la entrada de la cripta.'),
+  page('El acólito de Saradyn', 'sanctum', 'Llevad al escoltado hasta los heridos del campamento y acabad con las bestias de la guarida antes de que los arqueros saqueen la caravana.'),
   page('Lo que aprende un hijo', 'prologue-ember', 'El acólito entrega al chico la plegaria. La lee al revés, como le enseñó la mujer de la posada. Por un instante la voz de Eliza deja de sonar en su cabeza. «Otra vez», pide. «Quiero saber cómo suena la mía».'));
 BLOOD_BOOK.routes.push({ id: 'boat', to: 'acolito', name: 'La barca de los cautivos', rumour: 'El barquero os debe un favor.', when: [{ flag: 'bell' }], path: [[.39,.8],[.62,.55]], stops: [] });
 

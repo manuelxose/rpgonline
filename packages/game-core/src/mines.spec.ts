@@ -88,5 +88,8 @@ describe('Las Minas del Lingote', () => {
     const s = lit();
     Object.assign(s.units.eldric!, { x: 5, y: 6 });
     expect(ok(s, { type: 'endRound' }).phase).toBe('defeat');
+    const gone = lit(), k = gone.units.eldric!; // a vanished hero counts where the token lies
+    Object.assign(k, { hidden: { x: k.x, y: k.y }, x: -99, y: -99 });
+    expect(ok(gone, { type: 'endRound' }).phase).toBe('victory');
   });
 });

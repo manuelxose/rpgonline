@@ -1,14 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
-  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, missionReport, placeOf, restoreBook, startBook,
+  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, fillParty, missionReport, placeOf, restoreBook, startBook, type HeroId,
   type BookAction, type BookProgress, type GameState, type Victor,
 } from '@aoth/game-core';
 import { DEV } from './env';
-import { LOCAL_OWNERS, SessionService } from './session';
+import { localOwners, SessionService } from './session';
+import { SettingsService } from './settings';
 
 export const BOOKS = [ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK];
 function slot(book: CampaignBook, key: string) {
-  return book === ASHES_BOOK ? key : key + '.' + book.id;
+  return book.id === ASHES_BOOK.id ? key : key + '.' + book.id;
 }
 const SAVE = 'aoth.book.v2';
 /** Books from before the illustrated version. Read once and left in place. */
@@ -22,7 +23,7 @@ function load(book: CampaignBook): BookProgress | null {
   const read = (key: string) => { try { return restoreBook(book, JSON.parse(localStorage.getItem(slot(book, key)) ?? 'null')); } catch { return null; } };
   try {
     const raw = localStorage.getItem(slot(book, SAVE)), p = read(SAVE);
-    if (p || !raw) return p ?? (book === ASHES_BOOK ? read(OLD_SAVE) : null);
+    if (p || !raw) return p ?? (book.id === ASHES_BOOK.id ? read(OLD_SAVE) : null);
     localStorage.setItem(slot(book, DAMAGED), raw);
   } catch { /* storage blocked: play without saving */ }
   return null;
@@ -37,23 +38,26 @@ const seed = () => (Math.random() * 2 ** 31) | 0;
 export class CampaignService {
   private session = inject(SessionService);
   readonly books = BOOKS;
-  readonly book = signal(ASHES_BOOK);
-  private get saveKey() { return slot(this.book(), SAVE); }
+  private settings = inject(SettingsService);
+  private written = signal(ASHES_BOOK);
+  private get saveKey() { return slot(this.written(), SAVE); }
   private get runKey() {
     // The older indoor boards have incompatible positions. Keep their snapshots separate.
-    const island = this.book() === BLOOD_BOOK && ['rellegar', 'acolito'].includes(this.prog()?.target ?? '');
-    return slot(this.book(), island ? RUN + '.islands' : RUN);
+    const island = this.written() === BLOOD_BOOK && ['rellegar', 'acolito'].includes(this.prog()?.target ?? '');
+    return slot(this.written(), island ? RUN + '.islands' : RUN);
   }
 
   select(book: CampaignBook) {
-    this.book.set(book);
     const p = load(book);
+    this.written.set(book);
     this.prog.set(p);
     this.opened.set(p?.run?.seed ?? null);
     this.damaged.set(!p && this.stored(this.saveKey));
   }
 
-  readonly prog = signal<BookProgress | null>(load(this.book()));
+  readonly prog = signal<BookProgress | null>(load(this.written()));
+  /** The open book as its party reads it: each absent hero's part belongs to a stand-in. */
+  readonly book = computed(() => { const p = this.prog(); return p ? castBook(this.written(), Object.keys(p.party)) : this.written(); });
   /** There was a saved book, but it cannot be read. */
   readonly damaged = signal(!this.prog() && this.stored(this.saveKey));
   /** Seed of the last mission opened from the book: still known after its result has been collected. */
@@ -67,12 +71,12 @@ export class CampaignService {
   constructor() {
     this.session.finished$.subscribe((s) => this.collect(s));
     // another tab turned a page: follow it, so two tabs never write over each other
-    addEventListener('storage', (e) => { if (e.key === this.saveKey) this.prog.set(load(this.book())); });
+    addEventListener('storage', (e) => { if (e.key === this.saveKey) this.prog.set(load(this.written())); });
     const active = this.book;
     if (DEV) (window as unknown as { __aothBook?: unknown }).__aothBook = { service: this, get book() { return active(); }, simulate: (by: Victor, loot?: string[]) => this.simulate(by, loot) };
   }
 
-  begin() { this.forget(); this.damaged.set(false); this.save(startBook(this.book(), seed())); }
+  begin(heroes: readonly HeroId[] = fillParty(this.settings.s.party)) { this.forget(); this.damaged.set(false); this.save(startBook(this.written(), seed(), heroes)); }
   /** Drops the dungeon left half-way: nobody can finish it any more. */
   private forget() { this.opened.set(null); try { localStorage.removeItem(this.runKey); } catch { /* nothing was saved */ } }
 
@@ -94,7 +98,7 @@ export class CampaignService {
     if (!this.act({ type: 'start', seed: seed() })) return false;
     const p = this.prog()!;
     this.opened.set(p.run!.seed);
-    this.session.playLocal(bookGame(this.book(), p, LOCAL_OWNERS), this.runKey);
+    this.session.playLocal(bookGame(this.book(), p, localOwners(Object.keys(p.party))), this.runKey);
     return true;
   }
 

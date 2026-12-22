@@ -24,7 +24,8 @@ export function epicSetup(level: EpicLevel, seed: number, heroes: readonly HeroI
   if (!L.xp) return {};
   const party: Record<string, HeroProgress> = {};
   heroes.forEach((hero, i) => {
-    const cls = classesOf(hero)[(seed + i) % 2]!.id;
+    const options = classesOf(hero), pick = options[(seed + i) % 2]!.id;
+    const cls = Object.values(party).some((h) => h.cls === pick) ? options[(seed + i + 1) % 2]!.id : pick; // no class is played twice
     const start = startingLoadout(hero, cls);
     let xp = L.xp;
     const skills: string[] = [];

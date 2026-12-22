@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, ITEMS, OMENS, createEpicGame, epicSetup, startingLoadout, type HeroId } from './index';
+import { CLASSES, classesOf, ITEMS, OMENS, createEpicGame, epicSetup, startingLoadout, type HeroId } from './index';
 
 const owners = { kael: 'me', sylra: 'me', eldric: 'me', maelis: 'me' };
 
@@ -13,7 +13,7 @@ describe('epic play (REGLAMENTO §21)', () => {
     const e = epicSetup('advanced', 4);
     for (const [hero, h] of Object.entries(e.party!)) {
       const k = CLASSES[h.cls!]!;
-      expect(k.hero).toBe(hero);
+      expect(classesOf(hero)).toContain(k);
       expect(h.skills!.reduce((n, id) => n + k.deck.find((c) => c.ability === id)!.xp, 0)).toBeLessThanOrEqual(3);
     }
     const bought = Object.entries(e.party!).flatMap(([hero, h]) => {

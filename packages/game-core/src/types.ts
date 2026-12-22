@@ -56,6 +56,14 @@ export interface Unit {
   equipment: Partial<Record<EquipSlot, string>>;
   inventory: string[];
   heroicUsed: boolean;
+  /** Off the board until its next turn; its token waits on this cell (vanish). The figure itself stands at OFF_BOARD. */
+  hidden?: Cell;
+  /** Reaction feat ready to fire (eye_of_storm). */
+  armed?: string;
+  /** One weapon attack that costs no action (river_run), this turn only. */
+  freeAttack?: boolean;
+  /** Movement a hero may spend out of turn while `by` is active (hold_the_line). */
+  march?: { by: string; points: number };
   /** Enemies: whether they have been discovered/awakened. */
   awake: boolean;
   /** Group leader (§15): +2 health and a stronger first defence die. */
@@ -117,7 +125,9 @@ export type ObjectKind =
   /** A skin of lamp oil of II-3a, 'loose' until taken, and the great lantern it is poured into. */
   | 'oil' | 'lantern'
   /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
-  | 'sunken';
+  | 'sunken'
+  /** Someone hurt waiting to be lifted by the hero who carries the ward token (MissionDef.relief); blocks nothing. */
+  | 'wounded';
 
 export interface MapObject {
   id: string;
@@ -169,6 +179,11 @@ export interface GameState {
   mapId: string;
   seed: number;
   rngState: number;
+  /** Turn order of this round by initiative (§5): unit ids, heroes and awake monsters together; `turn` is whose turn it is. */
+  order?: string[];
+  turn?: number;
+  /** Initiative rolled once per hero and per monster group, kept for the whole mission. */
+  init?: Record<string, number>;
   round: number;
   phase: Phase;
   activeHeroId: string | null;
@@ -208,7 +223,8 @@ export interface GameState {
 
 // ---------------------------------------------------------------- commands
 
-export type Target = { unitId?: string; cell?: Cell; objectId?: string };
+/** `second`: the other monster of an attack on two. */
+export type Target = { unitId?: string; second?: string; cell?: Cell; objectId?: string };
 
 export type GameCommand =
   | { type: 'activate'; heroId: string }
@@ -261,6 +277,8 @@ export type GameEvent =
   | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' }
   | { type: 'attack'; attackerId: string; targetId: string; abilityId: string; style: 'melee' | 'ranged' | 'magic'; breakdown: AttackBreakdown; hpAfter: number; killed: boolean; downed: boolean }
   | { type: 'abilityCast'; unitId: string; abilityId: string; cells?: Cell[]; center?: Cell; targetId?: string; style: 'melee' | 'ranged' | 'magic' | 'support' }
+  /** A hero's standing capacity made a difference (§2). */
+  | { type: 'capacity'; unitId: string; capacity: string; targetId?: string }
   | { type: 'heal'; sourceId: string; targetId: string; amount: number; hpAfter: number; dice?: DieRoll[] }
   | { type: 'damage'; targetId: string; amount: number; hpAfter: number; source: string; killed: boolean; downed: boolean }
   | { type: 'status'; targetId: string; status: StatusId; added: boolean; rounds?: number; value?: number }

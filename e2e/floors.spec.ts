@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { fastSettings, idle, test } from './helpers';
 
 // Floors (GameMap.floors) through the real client: the floor selector on the top bar, the debug panel carrying a figure down to the
-// lower floor of El acólito de Saradyn and back up, and the world creator's lower-floor mode.
+// lower floor of La cripta del agua (saradyn_isle) and back up, and the world creator's lower-floor mode.
 test('Plantas: selector en la barra, bajar y subir una figura en depuración, subsuelo en el creador', async ({ page }) => {
   await fastSettings(page);
   const errors: string[] = [];

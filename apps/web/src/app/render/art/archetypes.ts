@@ -1,0 +1,182 @@
+/**
+ * How each hero and each ability looks: figure, colour, temper, and which clip of the shared library plays with which weapon.
+ * The rules (game-core `HEROES`, `ABILITIES`, `ITEMS`) never read this file, and nothing here changes a result.
+ */
+import type { HeroId } from '@aoth/game-core';
+import type { Sfx } from '../../core/audio';
+import type { BurstKind, ProjectileKind } from '../effects';
+import type { OneShotAnim } from './contracts';
+import { CLIPS } from './clips';
+
+export type Stance = 'guard' | 'axe' | 'dagger' | 'bow' | 'staff' | 'mace' | 'hammer' | 'crook' | 'hatchet';
+
+/** Item → how it is held, and the piece of class-gear.glb that shows it (a piece may dress several items). */
+export const HELD: Record<string, { stance?: Stance; piece?: string }> = {
+  guard_blade: { stance: 'guard', piece: 'guard_blade' }, runed_blade: { stance: 'guard', piece: 'guard_blade' }, iron_sword: { stance: 'guard' },
+  twin_axe: { stance: 'axe', piece: 'twin_axe' },
+  forest_bow: { stance: 'bow', piece: 'forest_bow' }, longshot_bow: { stance: 'bow', piece: 'forest_bow' }, enchanted_bow: { stance: 'bow' },
+  twin_daggers: { stance: 'dagger', piece: 'twin_daggers' }, road_hatchet: { stance: 'hatchet', piece: 'road_hatchet' },
+  ember_staff: { stance: 'staff', piece: 'ember_staff' }, frost_rod: { stance: 'staff', piece: 'frost_rod' }, storm_rod: { stance: 'staff', piece: 'storm_rod' },
+  dawn_scepter: { stance: 'mace', piece: 'dawn_scepter' }, light_mace: { stance: 'mace', piece: 'light_mace' },
+  votive_hammer: { stance: 'hammer', piece: 'votive_hammer' }, crow_crook: { stance: 'crook', piece: 'crow_crook' },
+  tide_ink: { stance: 'staff' }, dragon_ink: { stance: 'dagger' }, // tattoos: how the bare hands move, nothing held
+  guard_shield: { piece: 'guard_shield' }, tower_shield: { piece: 'guard_shield' }, solar_relic: { piece: 'solar_relic' },
+};
+export const stanceOf = (weapon?: string): Stance => HELD[weapon ?? '']?.stance ?? 'guard';
+
+export interface Look {
+  /** Accent of rings and cards. */
+  color: number;
+  portrait: string;
+  victory: string;
+  /** Gestures between breaths, when nothing happens. */
+  fidgets: string[];
+  /** Idle tempo: a wary scout breathes faster than an old mage. */
+  tempo: number;
+  /** Figure borrowed from another hero while this one has no mesh of its own. */
+  stand?: HeroId;
+}
+export const LOOKS: Record<HeroId, Look> = {
+  kael: { color: 0xe32a35, portrait: 'art/hero-0.webp', victory: 'cheer', fidgets: ['select', 'taunt'], tempo: 1 },
+  sylra: { color: 0x24cb81, portrait: 'art/hero-1.webp', victory: 'flourish', fidgets: ['listen', 'select'], tempo: 1.15 },
+  eldric: { color: 0x458fff, portrait: 'art/hero-2.webp', victory: 'omen', fidgets: ['show'], tempo: .8 },
+  maelis: { color: 0xffcd5a, portrait: 'art/hero-3.webp', victory: 'thanks', fidgets: ['bless', 'select'], tempo: .9 },
+  orsen: { color: 0xd9a441, portrait: 'art/hero-orsen.webp', victory: 'toll', fidgets: ['select'], tempo: .85, stand: 'kael' },
+  ismere: { color: 0xa2487f, portrait: 'art/hero-ismere.webp', victory: 'omen', fidgets: ['read'], tempo: .75 },
+  nilo: { color: 0xe0a92c, portrait: 'art/hero-nilo.webp', victory: 'flourish', fidgets: ['show', 'listen'], tempo: 1.3 },
+  vesna: { color: 0x4fc3d9, portrait: 'art/hero-vesna.webp', victory: 'cheer', fidgets: ['conjure'], tempo: 1.1 },
+  torvald: { color: 0xa9703c, portrait: 'art/hero-torvald.webp', victory: 'taunt_axe', fidgets: ['taunt_axe', 'select'], tempo: .85 },
+  runa: { color: 0x5568c9, portrait: 'art/hero-runa.webp', victory: 'whistle', fidgets: ['whistle'], tempo: .95 },
+  aldous: { color: 0x3f8f63, portrait: 'art/hero-aldous.webp', victory: 'thanks', fidgets: ['select', 'show'], tempo: .95 },
+  liss: { color: 0x5b7fb5, portrait: 'art/hero-liss.webp', victory: 'thanks', fidgets: ['listen'], tempo: .8, stand: 'sylra' },
+  kerra: { color: 0xd8502a, portrait: 'art/hero-kerra.webp', victory: 'cheer', fidgets: ['show', 'select'], tempo: 1.25 },
+  sabeth: { color: 0x8f86a8, portrait: 'art/hero-sabeth.webp', victory: 'omen', fidgets: ['omen'], tempo: .7 },
+  ingrith: { color: 0xc8ccd6, portrait: 'art/hero-ingrith.webp', victory: 'thanks', fidgets: ['select'], tempo: .95 },
+  jarek: { color: 0xc4622d, portrait: 'art/hero-jarek.webp', victory: 'taunt_axe', fidgets: ['select', 'show'], tempo: 1.1 },
+  dorrin: { color: 0xff8a2a, portrait: 'art/hero-dorrin.webp', victory: 'thanks', fidgets: ['select', 'show'], tempo: .85 },
+  silvia: { color: 0x2ff0dc, portrait: 'art/hero-4.webp', victory: 'cheer', fidgets: ['select'], tempo: 1 },
+};
+
+/** What one ability plays. `clip` may name one clip per blow of the same card; `by` replaces it for a given weapon. */
+export interface Cast { clip: string | string[]; by?: Partial<Record<Stance, string>>; proj?: ProjectileKind; burst?: BurstKind; sfx: Sfx; hue?: number }
+const invoke = { hammer: 'invoke', crook: 'soothe' } as const;
+export const CASTS: Record<string, Cast> = {
+  // warriors
+  sword_strike: { clip: 'slash', sfx: 'sword' },
+  returning_blade: { clip: 'throw_sword', proj: 'blade', sfx: 'sword' },
+  shield_bash: { clip: 'bash', sfx: 'heavy' },
+  protective_stance: { clip: 'brace', burst: 'shield', sfx: 'shield' },
+  interception: { clip: 'dash', sfx: 'shield' },
+  unbreakable: { clip: 'last_stand', by: { axe: 'whirl' }, burst: 'shield', sfx: 'heavy', hue: 0xff8539 },
+  challenge: { clip: 'taunt', by: { axe: 'taunt_axe' }, sfx: 'shield' },
+  ram: { clip: 'ram', by: { axe: 'ram_axe' }, burst: 'dust', sfx: 'heavy' },
+  last_bastion: { clip: 'brace', by: { axe: 'taunt_axe' }, burst: 'shield', sfx: 'shield' },
+  brutal_cleave: { clip: 'cleave', by: { guard: 'sweep' }, sfx: 'heavy' },
+  whirling_axe: { clip: 'whirl', by: { guard: 'sweep' }, burst: 'hit', sfx: 'heavy' },
+  rending_blow: { clip: 'hew', by: { guard: 'backslash' }, sfx: 'sword' },
+  headsman_stroke: { clip: 'execute', by: { guard: 'slash' }, sfx: 'heavy' },
+  crushing_blow: { clip: 'hew', by: { guard: 'bash' }, sfx: 'heavy' },
+  one_more_tree: { clip: 'execute', sfx: 'heavy', hue: 0xff9a4a },
+  hold_the_line: { clip: 'point', burst: 'shield', sfx: 'shield', hue: 0xdfe6f5 },
+  // scouts
+  precise_shot: { clip: 'shoot', proj: 'arrow', sfx: 'arrow' },
+  enchanted_shot: { clip: 'shoot', proj: 'arrow', sfx: 'arrow' },
+  double_shot: { clip: 'shoot', proj: 'arrow', sfx: 'arrow' },
+  pinning_arrow: { clip: 'shoot_low', proj: 'arrow', sfx: 'arrow' },
+  piercing_shot: { clip: 'shoot_far', proj: 'arrow', sfx: 'arrow' },
+  volley: { clip: 'shoot_twice', proj: 'arrow', sfx: 'arrow' },
+  rain_of_arrows: { clip: 'shoot_sky', proj: 'arrow', sfx: 'arrow', hue: 0x90ffd0 },
+  disengage: { clip: 'slip', burst: 'dust', sfx: 'step' },
+  detect_trap: { clip: 'listen', burst: 'magic', sfx: 'magic' },
+  dagger_flurry: { clip: ['flurry', 'stab'], by: { hatchet: 'chop' }, sfx: 'sword' },
+  venom_blade: { clip: 'stab', by: { hatchet: 'hook_chop' }, burst: 'poison', sfx: 'sword' },
+  throwing_knives: { clip: 'throw', by: { hatchet: 'throw_hatchet' }, proj: 'knife', sfx: 'sword' },
+  shadow_strike: { clip: 'shadow_stab', by: { hatchet: 'hook_chop' }, sfx: 'sword' },
+  hatchet_chop: { clip: 'chop', sfx: 'sword' },
+  vanish: { clip: 'smoke', burst: 'dust', sfx: 'step', hue: 0xe0a92c },
+  reappear: { clip: 'slip', burst: 'dust', sfx: 'step' },
+  river_run: { clip: 'dash', burst: 'dust', sfx: 'step', hue: 0x7fb4e8 },
+  between_steps: { clip: 'dash', burst: 'dust', sfx: 'magic', hue: 0xff7a4a },
+  // mages
+  arcane_bolt: { clip: 'bolt', proj: 'bolt', sfx: 'magic' },
+  fireball: { clip: 'hurl', proj: 'fire', burst: 'fire', sfx: 'fire' },
+  frost_nova: { clip: 'nova', burst: 'frost', sfx: 'frost' },
+  teleport: { clip: 'blink', sfx: 'magic' },
+  arcane_cataclysm: { clip: 'cataclysm', burst: 'magic', sfx: 'magic', hue: 0x9775ff },
+  kindle: { clip: 'bolt_sweep', proj: 'fire', sfx: 'fire' },
+  inferno: { clip: 'hurl', proj: 'fire', burst: 'fire', sfx: 'fire' },
+  pyre: { clip: 'conjure', proj: 'fire', sfx: 'fire' },
+  frost_bolt: { clip: 'bolt', proj: 'frost', sfx: 'frost' },
+  ice_shard: { clip: 'bolt_sweep', proj: 'frost', sfx: 'frost' },
+  glacial_prison: { clip: 'conjure', proj: 'frost', sfx: 'frost' },
+  blizzard: { clip: 'cataclysm', burst: 'frost', sfx: 'frost' },
+  storm_lash: { clip: 'lash', proj: 'bolt', sfx: 'magic' },
+  eye_of_storm: { clip: 'storm_eye', burst: 'magic', sfx: 'magic', hue: 0x6fe0ff },
+  open_page: { clip: 'read', burst: 'magic', sfx: 'magic', hue: 0xe07fc0 },
+  two_names: { clip: 'twin_hex', proj: 'frost', sfx: 'frost', hue: 0xb9b0e0 },
+  // Silvia: ink turned to water
+  tide_lash: { clip: 'lash', by: { dagger: 'flurry' }, proj: 'frost', sfx: 'frost' },
+  undertow: { clip: 'conjure', by: { dagger: 'throw' }, proj: 'frost', sfx: 'frost' },
+  tide_break: { clip: 'nova', burst: 'frost', sfx: 'frost' },
+  living_water: { clip: 'conjure', burst: 'heal', sfx: 'heal' },
+  dragon_unbound: { clip: 'cataclysm', burst: 'frost', sfx: 'frost', hue: 0x2ff0dc },
+  maelstrom: { clip: 'cataclysm', burst: 'frost', sfx: 'frost' },
+  leviathan_bite: { clip: 'hurl', by: { dagger: 'shadow_stab' }, proj: 'frost', sfx: 'frost' },
+  ink_claws: { clip: ['flurry', 'stab'], sfx: 'sword' },
+  scale_skin: { clip: 'storm_eye', burst: 'shield', sfx: 'shield' },
+  salt_rend: { clip: 'shadow_stab', sfx: 'sword' },
+  storm_skin: { clip: 'storm_eye', burst: 'shield', sfx: 'shield' },
+  dragon_coil: { clip: 'flurry', burst: 'frost', sfx: 'heavy' },
+  // healers
+  sacred_strike: { clip: 'mace', by: { hammer: 'smash' }, sfx: 'sword' },
+  mace_blow: { clip: 'mace', by: { hammer: 'smash' }, sfx: 'sword' },
+  votive_smash: { clip: 'smash', by: { mace: 'smite' }, sfx: 'heavy' },
+  crook_sweep: { clip: 'crook', by: { mace: 'mace', hammer: 'smash' }, sfx: 'sword' },
+  judgement: { clip: 'smite', by: { hammer: 'judge' }, sfx: 'heavy' },
+  martyr_hammer: { clip: 'smite', by: { hammer: 'judge' }, sfx: 'heavy' },
+  holy_fire: { clip: 'heal', by: invoke, proj: 'holy', sfx: 'fire' },
+  healing_light: { clip: 'heal', by: invoke, burst: 'heal', sfx: 'heal' },
+  mending_prayer: { clip: 'heal', by: invoke, burst: 'heal', sfx: 'heal' },
+  divine_shield: { clip: 'ward', by: invoke, burst: 'shield', sfx: 'shield' },
+  radiant_ward: { clip: 'ward', by: invoke, burst: 'shield', sfx: 'shield' },
+  purification: { clip: 'cleanse', by: invoke, burst: 'holy', sfx: 'heal' },
+  blessing: { clip: 'bless', by: { hammer: 'invoke', crook: 'whistle' }, burst: 'holy', sfx: 'heal' },
+  second_dawn: { clip: 'dawn', by: invoke, burst: 'holy', sfx: 'heal', hue: 0xffdb77 },
+  bell_of_mercy: { clip: 'toll', burst: 'heal', sfx: 'bell', hue: 0xffd37a },
+  murder_of_crows: { clip: 'whistle', burst: 'death', sfx: 'step', hue: 0x7f8fe0 },
+  last_stitch: { clip: 'mend', burst: 'heal', sfx: 'heal', hue: 0x8fe8a0 },
+};
+
+/** The plain blow of each weapon, for a card its hands cannot play as written. */
+export const BASIC: Record<Stance, string> = { guard: 'slash', axe: 'cleave', dagger: 'stab', bow: 'shoot', staff: 'bolt', mace: 'mace', hammer: 'smash', crook: 'crook', hatchet: 'chop' };
+/** Clips that only make sense with one weapon in hand; every other clip works with any. */
+const OWN: Record<Stance, string> = {
+  guard: 'slash backslash sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe', dagger: 'flurry stab shadow_stab throw',
+  bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash storm_eye twin_hex',
+  mace: 'mace smite heal ward cleanse dawn bless toll', hammer: 'smash judge invoke', crook: 'crook whistle soothe', hatchet: 'chop hook_chop throw_hatchet',
+};
+export const CLIP_STANCE: Record<string, Stance> = Object.fromEntries(Object.entries(OWN).flatMap(([s, names]) => names.split(' ').map((n) => [n, s as Stance])));
+
+const REACTIONS = ['hit', 'stagger', 'knockback', 'dodge', 'block'];
+const DEEDS: Partial<Record<OneShotAnim, string>> = { door: 'push', chest: 'search', interact: 'search', lever: 'lever', potion: 'drink', toss: 'toss', select: 'select', revive: 'rise', death: 'down' };
+
+/** The clip a hero plays for an ability card (its `blow`-th attack), or for a plain deed or reaction. */
+export function clipFor(hero: HeroId, stance: Stance, anim: OneShotAnim, ability?: string, blow = 0): string {
+  const cast = ability ? CASTS[ability] : undefined;
+  if (cast) {
+    const clip = cast.by?.[stance] ?? (Array.isArray(cast.clip) ? cast.clip[blow % cast.clip.length]! : cast.clip);
+    if ((CLIP_STANCE[clip] ?? stance) === stance) return clip;
+    return cast.proj || !cast.burst ? BASIC[stance] : 'point';
+  }
+  if (REACTIONS.includes(anim)) return `${anim}_${stance}`;
+  if (anim === 'victory') { const v = LOOKS[hero].victory; return (CLIP_STANCE[v] ?? stance) === stance ? v : 'cheer'; }
+  return DEEDS[anim] ?? BASIC[stance];
+}
+
+/** Everything the registry names that the clip library lacks. Empty is healthy; the test and the laboratory read it. */
+export function missingClips(): string[] {
+  const want = new Set([...Object.keys(CLIP_STANCE), ...Object.values(BASIC), ...Object.values(DEEDS), ...Object.values(LOOKS).flatMap((l) => [l.victory, ...l.fidgets]),
+    ...Object.values(CASTS).flatMap((c) => [c.clip, Object.values(c.by ?? {})].flat(2)),
+    ...Object.keys(BASIC).flatMap((s) => ['idle', 'walk', 'run', 'climb', 'descend', 'turn', 'stunned', 'held', 'sick', ...REACTIONS].map((n) => `${n}_${s}`)), 'downed']);
+  return [...want].filter((n) => !CLIPS[n]);
+}

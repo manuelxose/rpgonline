@@ -1,16 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, output, signal } from '@angular/core';
-import { HEROES, HERO_IDS } from '@aoth/game-core';
+import { ROSTER } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { t, tc } from '../core/i18n';
 import { IconComponent } from './icon';
-import { HeroSheetComponent } from './hero-sheet';
+import { RosterComponent } from './roster';
 
 @Component({
   selector: 'aoth-lobby',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, HeroSheetComponent],
+  imports: [IconComponent, RosterComponent],
   template: `
   @if (lobby(); as l) {
   <div class="lobby-screen">
@@ -46,27 +46,17 @@ import { HeroSheetComponent } from './hero-sheet';
 
       <section class="hero-pick">
         <h2>{{ t('heroes') }}</h2>
-        <div class="hero-cards">
-          @for (h of heroes; track h.id) {
-            <aoth-hero-sheet class="hero-card" [heroId]="h.id" [class.mine]="l.claims[h.id] === me()" [class.taken]="l.claims[h.id] && l.claims[h.id] !== me()" [attr.data-testid]="'hero-' + h.id">
-                <div class="claim">
-                  @if (l.claims[h.id]; as owner) {
-                    <span class="owner">{{ t('controlledBy') }}: {{ nickOf(owner) }}</span>
-                    @if (owner === me() || isHost()) { <button class="btn small ghost" (click)="act({ action: 'release', heroId: h.id })">{{ t('release') }}</button> }
-                  } @else {
-                    <button class="btn small" [attr.data-testid]="'claim-' + h.id" (click)="act({ action: 'claim', heroId: h.id })">{{ t('claim') }}</button>
-                  }
-                  @if (isHost() && l.players.length > 1) {
-                    <select class="assign" [attr.aria-label]="t('assignTo')" (change)="assign(h.id, $any($event.target).value)">
-                      <option value="">{{ t('assignTo') }}…</option>
-                      @for (p of l.players; track p.id) { <option [value]="p.id">{{ p.nickname }}</option> }
-                    </select>
-                  }
-                </div>
-            </aoth-hero-sheet>
-          }
-        </div>
-        <p class="hint">{{ t('hostControls') }}</p>
+        <aoth-roster [taken]="owners()" [mine]="myClaims()" [free]="isHost()" (take)="act({ action: 'claim', heroId: $event })" (drop)="act({ action: 'release', heroId: $event })" />
+        @if (isHost() && l.players.length > 1 && claimed().length) {
+          <div class="assigns">
+            @for (h of claimed(); track h) {
+              <label>{{ tc('unit:' + h) }} <select class="assign" [attr.aria-label]="t('assignTo') + ' ' + tc('unit:' + h)" (change)="assign(h, $any($event.target).value)">
+                @for (p of l.players; track p.id) { <option [value]="p.id" [selected]="p.id === l.claims[h]">{{ p.nickname }}</option> }
+              </select></label>
+            }
+          </div>
+        }
+        <p class="hint">{{ t('companyHint') }} {{ t('hostFills') }}</p>
       </section>
     </div>
 
@@ -89,10 +79,12 @@ export class LobbyComponent {
   readonly portraits = inject(PortraitService);
   readonly t = t;
   readonly tc = tc;
-  readonly heroes = HERO_IDS.map((h) => HEROES[h]!);
   readonly lobby = this.session.lobby;
   readonly me = this.session.you;
   readonly isHost = this.session.isHost;
+  readonly claimed = computed(() => ROSTER.filter((h) => this.lobby()?.claims[h]));
+  readonly owners = computed(() => Object.fromEntries(this.claimed().map((h) => [h, this.nickOf(this.lobby()!.claims[h]!)])));
+  readonly myClaims = computed(() => this.claimed().filter((h) => this.lobby()!.claims[h] === this.me()));
   readonly copied = signal(false);
   readonly go = output<'game' | 'menu'>();
   readonly meReady = computed(() => !!this.lobby()?.players.find((p) => p.id === this.me())?.ready);

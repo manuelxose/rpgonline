@@ -1,0 +1,46 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UNIT_DEFS } from '@aoth/game-core';
+import { Barks } from './barks';
+import type { Settings } from '../core/settings';
+
+const lines = { kael: { attack: [['uno', 'one'], ['dos', 'two']], down: [['cae', 'falls']] } };
+const make = async (lang = 'es') => {
+  const b = new Barks(() => ({ lang, voice: 0 }) as Settings, async (f) => (f === 'lines.json' ? lines : {}));
+  await Promise.resolve(); await Promise.resolve();
+  return b;
+};
+
+describe('barks', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('one at a time, big moments cut in, and a line does not repeat', async () => {
+    const b = await make();
+    b.say('kael', 'attack');
+    const first = b.speech()!.text;
+    b.say('kael', 'attack');
+    expect(b.speech()!.text).toBe(first);
+    b.say('kael', 'down', 'must');
+    expect(b.speech()!.text).toBe('cae');
+    vi.advanceTimersByTime(20_000);
+    expect(b.speech()).toBeNull();
+    b.say('kael', 'attack');
+    expect(b.speech()!.text).not.toBe(first);
+  });
+
+  it('speaks the language of the game and stays silent without lines', async () => {
+    const b = await make('en');
+    b.say('barghest', 'attack', 'must');
+    expect(b.speech()).toBeNull();
+    b.say('kael', 'down', 'must');
+    expect(b.speech()!.text).toBe('falls');
+  });
+
+  it('whoever speaks has a line for every situation, in both languages', () => {
+    const all = JSON.parse(readFileSync('public/assets/voice/lines.json', 'utf-8')) as Record<string, Record<string, string[][]>>;
+    expect(Object.keys(all).filter((k) => !UNIT_DEFS[k])).toEqual([]);
+    for (const h of ['sylra', 'eldric', 'maelis', 'silvia']) expect(Object.keys(all[h]!).sort()).toEqual(Object.keys(all['kael']!).sort());
+    for (const who of Object.values(all)) for (const o of Object.values(who)) for (const l of o) expect(l.filter(Boolean)).toHaveLength(2);
+  });
+});

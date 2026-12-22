@@ -3,7 +3,7 @@ import type {
   Phase, StatusEffect, StatusId, Target, Unit, FissureAttribute,
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
-import { HEROES, HERO_IDS, UNIT_DEFS, type HeroId } from './content/units';
+import { HEROES, HERO_IDS, ROSTER, UNIT_DEFS, type Capacity, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
 import { ELEVATION_RULES, GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachKey } from './pathfinding';
@@ -13,6 +13,7 @@ import { randomInt } from './rng';
 import {
   NEGATIVE_STATUSES, TIMED_STATUSES, abilityRange, attackDiceOf, attributeOf, defenseDiceOf, fatigueCostOf, hasStatus, healBonusOf,
   abilitiesOf, groupSize, isBoss, maxHpOf, movementOf, staminaOf, unitDef,
+  hasTrait, tierOf, actionCostOf, castAs, weaponSkillOf,
 } from './stats';
 import { runEnemyTurn } from './ai';
 import { drawOmen, omenAfterHeroMove, omenAgainstHeroHit, omenAtActivation, omenAtHeroTurn, omenAtInteract, omenAttackDice, omenMonsterMissed, omensAtHollowStart, setupHollow } from './omens';
@@ -88,6 +89,7 @@ export function createGame(opts: NewGameOptions): GameState {
   const ctx: Ctx = { s, map, events: [], debug: false };
   revealArea(ctx, map.def.startArea);
   pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
+  turnOrder(s);
   s.revision = 1;
   return s;
 }
@@ -97,6 +99,7 @@ export function createGame(opts: NewGameOptions): GameState {
  * figures as the party size allows; the deepest ones lead as captains. Heralds take the Hollow's relics in order.
  */
 function populate(s: GameState, map: GameMap): void {
+  delete s.order;
   const party = heroes(s).length;
   const kept = new Map<string, number[]>();
   // the Ember's old custodian comes only with the Hollow holding it (MISIONES FIN-A)
@@ -115,6 +118,7 @@ function populate(s: GameState, map: GameMap): void {
       if (k >= take.length - lead) u.captain = true;
       const d = UNIT_DEFS[e.defId]!;
       if (d.hpPerHero) u.bonusHp = d.hpPerHero * party;
+      if (e.defId === map.def.mission?.relief?.tough) u.bonusHp = 2;
       if (d.boss && s.relics?.length) u.relic = s.relics.shift();
       if (s.act === 2 && d.side === 'enemy') u.act = 2;
       u.maxHp = u.hp = maxHpOf(u);
@@ -168,6 +172,16 @@ function populate(s: GameState, map: GameMap): void {
     s.units[`npc_${prisoners.defId}_${i}`] = makeUnit(`npc_${prisoners.defId}_${i}`, prisoners.defId, c.x, c.y);
     s.objects[`shackle_${i}`] = { id: `shackle_${i}`, kind: 'shackle', x: c.x, y: c.y, state: 'locked' };
   });
+  const relief = map.def.mission?.relief;
+  if (relief) {
+    s.objective.total = enemies(s).filter((u) => u.defId === relief.tough).length;
+    relief.wounded.slice(0, party).forEach((c, i) => (s.objects[`wounded_${i}`] = { id: `wounded_${i}`, kind: 'wounded', x: c.x, y: c.y, state: 'waiting' }));
+    relief.search.slice(0, party).forEach((c, i) => (s.objects[`search_${i}`] = { id: `search_${i}`, kind: 'chest', x: c.x, y: c.y, state: 'closed', loot: [...c.loot] }));
+    const lead = heroes(s)[0];
+    if (lead && !heroes(s).some((h) => h.inventory.includes('ward_token'))) lead.inventory.push('ward_token');
+    s.revealedAreas = map.def.areas.map((a) => a.id); // an ambush in the open: nothing is hidden and everyone acts
+    for (const u of enemies(s)) u.awake = true;
+  }
   const ward = map.def.mission?.ward;
   if (ward) s.units[`npc_${ward.defId}`] = makeUnit(`npc_${ward.defId}`, ward.defId, ward.x, ward.y);
   const oil = map.def.mission?.oil;
@@ -370,7 +384,8 @@ function blastStep(ctx: Ctx): void {
   // the round the fuses are lit does not count: three whole rounds follow it
   if (s.round < at) { pushLog(ctx, 'blastCountdown', { n: at - s.round }, 'danger'); return; }
   const r = ch.safe;
-  const inside = heroes(s).filter((h) => h.x < r.x0 || h.x > r.x1 || h.y < r.y0 || h.y > r.y1);
+  // a vanished hero is where its token lies
+  const inside = heroes(s).map((h) => h.hidden ?? h).filter((h) => h.x < r.x0 || h.x > r.x1 || h.y < r.y0 || h.y > r.y1);
   pushLog(ctx, inside.length ? 'blastCaught' : 'blastClear', {}, inside.length ? 'danger' : 'system');
   if (inside.length) hollowWins(ctx, 'blastLost'); else { setObjective(ctx, 'charges', ch.sockets.length); heroesWin(ctx); }
 }
@@ -455,6 +470,7 @@ export function applyCommand(state: GameState, playerId: string, cmd: GameComman
   try {
     if (s.phase === 'victory' || s.phase === 'defeat') fail('gameOver');
     execute(ctx, playerId, cmd);
+    turnOrder(s);
     s.revision++;
     return { ok: true, events: ctx.events, state: s };
   } catch (e) {
@@ -489,6 +505,9 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
 
   // a knocked-down hero's turn holds only Levantarse (§11)
   if (hero.downed && !['activate', 'stand', 'endActivation'].includes(cmd.type)) fail('heroDowned', { hero: U(hero) });
+  // off the board nothing can be done but come back (vanish)
+  if (hero.hidden && !['activate', 'endActivation'].includes(cmd.type) && !(cmd.type === 'ability' && cmd.abilityId === 'reappear')) fail('hiddenFirst', { hero: U(hero) });
+  if (cmd.type === 'move' && hero.march && s.activeHeroId === hero.march.by) return marchMove(ctx, hero, cmd.to);
   if (cmd.type === 'activate') { ensureActive(ctx, hero); return; }
   if (cmd.type === 'endActivation') {
     if (hero.activated) fail('alreadyActed', { hero: U(hero) });
@@ -508,8 +527,8 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     case 'stand': doStand(ctx, hero); break;
     case 'search': doSearch(ctx, hero); omenAtInteract(ctx, hero); break;
   }
-  // a hero with nothing left to do ends automatically
-  if (s.phase === 'heroes' && hero.ap <= 0 && hero.move <= 0 && !hero.activated) {
+  // a hero with nothing left to do ends automatically, but not with a free feat still in hand or a companion yet to march
+  if (s.phase === 'heroes' && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
     finishActivation(ctx, hero);
     s.activeHeroId = null;
   }
@@ -527,15 +546,20 @@ export function partyOf(s: GameState): Record<string, HeroProgress> {
 // ====================================================================== helpers
 
 export const name = (u: Unit) => unitDef(u).name;
+/** The heroes on the table, in roster order. */
+export const rosterOf = (s: GameState): HeroId[] => ROSTER.filter((h) => s.units[h]);
 export const heroes = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'hero');
 export const enemies = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'enemy');
-export const living = (u: Unit) => !u.dead && !u.downed;
+export const living = (u: Unit) => !u.dead && !u.downed && !u.hidden;
+/** Where a hidden hero stands: far from everything, so no range, sight or area ever reaches it (`Unit.hidden`). */
+export const OFF_BOARD: Cell = { x: -99, y: -99 };
+const has = (u: Unit, c: Capacity) => unitDef(u).capacity === c;
 export const npcs = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'npc');
 /** What monsters attack: heroes on their feet and the mission's figures (MISIONES §5.3). */
 /** Who the Hollow attacks. A chained prisoner (MISIONES II-2b) is its offering, left alone until freed. */
 export const foes = (s: GameState) => {
   const chained = getMap(s.mapId).def.mission?.prisoners?.defId;
-  return [...heroes(s).filter((h) => !h.downed), ...npcs(s).filter((u) => !u.dead && !(u.defId === chained && !u.follows))];
+  return [...heroes(s).filter((h) => !h.downed && !h.hidden), ...npcs(s).filter((u) => !u.dead && !(u.defId === chained && !u.follows))];
 };
 
 /** Chronicle line: `text` is the Spanish rendering (logs, tests); clients render `msg` in their language. */
@@ -580,6 +604,7 @@ function ensureActive(ctx: Ctx, hero: Unit): void {
   const { s } = ctx;
   if (hero.activated) fail('alreadyActed', { hero: U(hero) });
   if (s.activeHeroId === hero.id) return;
+  if (!turnBlock(s).includes(hero.id)) fail('notYourTurn', { hero: U(hero) });
   if (s.activeHeroId) {
     const cur = s.units[s.activeHeroId];
     const untouched = cur.ap === startAp(cur) && cur.move === 0 && cur.usedThisActivation.every((x) => x === TURN);
@@ -588,6 +613,17 @@ function ensureActive(ctx: Ctx, hero: Unit): void {
   s.activeHeroId = hero.id;
   ctx.events.push({ type: 'activated', unitId: hero.id });
   if (!hero.usedThisActivation.includes(TURN)) startTurn(ctx, hero);
+}
+
+/** A free weapon attack, or a feat that costs no action and has something to act on. */
+function freeFeatLeft(ctx: Ctx, hero: Unit): boolean {
+  if (hero.freeAttack) return true;
+  if (hero.heroicUsed || hero.downed || hero.hidden) return false;
+  const a = abilitiesOf(hero).map((id) => ABILITIES[id]!).find((x) => x.heroic && !x.cost && x.special !== 'arm');
+  if (!a) return false;
+  return a.targeting === 'cell' || Object.values(ctx.s.units).some((t) => {
+    try { validateAbility(ctx.s, ctx.map, hero, a, { unitId: t.id }); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
+  });
 }
 
 /** Turn start (§4): Stunned leaves 1 action; Poisoned and Burning bite. */
@@ -608,13 +644,35 @@ function startTurn(ctx: Ctx, hero: Unit, hexes = true): void {
   if (hexes) omenAtHeroTurn(ctx, hero);
 }
 
+/** The hero carrying the ward token, ending a turn next to the wounded, lifts one of them (MissionDef.relief). */
+function liftWounded(ctx: Ctx, hero: Unit): void {
+  const { s } = ctx;
+  if (!hero.inventory.includes('ward_token')) return;
+  const o = Object.values(s.objects).find((x) => x.kind === 'wounded' && chebyshev(x, hero) <= 1);
+  if (!o) return;
+  delete s.objects[o.id];
+  const n = (Number(s.flags['rescued']) || 0) + 1;
+  s.flags['rescued'] = n;
+  ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
+  pushLog(ctx, 'woundedLifted', { hero: U(hero), n, total: n + Object.values(s.objects).filter((x) => x.kind === 'wounded').length }, 'loot');
+}
+
 /** Turn end (§4, §8): Descansar clears fatigue, tests end Burning, Immobilized and Weakened, Stunned wears off, lava kills. */
 function finishActivation(ctx: Ctx, hero: Unit): void {
   if (!hero.usedThisActivation.includes(TURN)) startTurn(ctx, hero, false); // a skipped turn draws no hexes
+  // a skipped turn still brings a hidden hero back, on its token or beside it
+  if (hero.hidden && !hero.usedThisActivation.includes('vanish')) reappear(ctx, hero);
   hero.activated = true;
   hero.ap = 0;
   hero.move = 0;
+  delete hero.freeAttack;
+  for (const h of heroes(ctx.s)) if (h.march?.by === hero.id) delete h.march;
   if (hero.downed) return;
+  if (has(hero, 'steady_guard') && !hero.usedThisActivation.includes('moved') && hero.fatigue > 0) {
+    hero.fatigue = Math.max(0, hero.fatigue - 2);
+    capacity(ctx, hero, 'capGuard');
+  }
+  liftWounded(ctx, hero);
   if (hero.usedThisActivation.includes('rest')) hero.fatigue = 0;
   const tests: [StatusId, Attribute][] = [['burning', 'instinct'], ['immobilized', 'strength'], ['weakened', 'will']];
   for (const [st, attr] of tests) if (hasStatus(hero, st) && attributeTest(ctx, hero, attr)) removeStatus(ctx, hero, st);
@@ -680,6 +738,20 @@ function removeStatus(ctx: Ctx, u: Unit, id: StatusId): void {
   ctx.events.push({ type: 'status', targetId: u.id, status: id, added: false });
 }
 
+/** Tells the board and the chronicle that a standing capacity counted (§2). */
+function capacity(ctx: Ctx, u: Unit, key: MsgKey, args: Msg['args'] = {}, target?: Unit): void {
+  ctx.events.push({ type: 'capacity', unitId: u.id, capacity: unitDef(u).capacity!, targetId: target?.id });
+  pushLog(ctx, key, { unit: U(u), ...args }, 'info');
+}
+
+/** Field surgeon (§2): whoever this hero brings round, the surgeon recovers 2 ♥ and 2 fatigue. */
+function surgeon(ctx: Ctx, by: Unit, target: Unit): void {
+  if (by === target || !has(by, 'field_surgeon') || !living(by)) return;
+  by.fatigue = Math.max(0, by.fatigue - 2);
+  capacity(ctx, by, 'capSurgeon');
+  heal(ctx, by, by, 2);
+}
+
 function stat(s: GameState, id: string): HeroStats | undefined { return s.stats[id]; }
 
 /** Applies damage after dice (shielded absorbs first). Returns damage actually taken. */
@@ -743,7 +815,9 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
     const kind = ctx.map.def.mission?.destroy;
     if (kind === u.defId) {
       const left = enemies(ctx.s).filter((e) => !e.dead && e.defId === kind).length;
-      setObjective(ctx, ctx.s.objective.id, ctx.s.objective.total - left);
+      const total = ctx.s.objective.total;
+      setObjective(ctx, ctx.s.objective.id, total - left);
+      ctx.s.objective.total = total; // a group sized by the party (MissionDef.relief) keeps its own count
       if (!left) heroesWin(ctx);
     }
   }
@@ -757,6 +831,7 @@ export function heal(ctx: Ctx, source: Unit, target: Unit, amount: number, dice?
     target.downed = false;
     target.hp = 0;
     ctx.events.push({ type: 'revived', unitId: target.id, byId: source.id, hpAfter: Math.min(maxHpOf(target), amount) });
+    surgeon(ctx, source, target);
   }
   const before = target.hp;
   target.hp = Math.min(maxHpOf(target), target.hp + amount);
@@ -787,19 +862,20 @@ export function neededRange(attacker: Cell, target: Cell, a: AbilityDef, map?: G
 /** One roll against several targets (§7.2): each defends on its own; the ✦ fatigue recovery happens once. */
 export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityDef, opts: { center?: Cell; ignoreRange?: boolean } = {}): void {
   if (!victims.length) return;
-  const rolled = rollAttack(ctx, attacker, a);
+  const first = opts.center ?? victims[0]!;
+  const rolled = secondReading(ctx, attacker, rollAttack(ctx, attacker, a), opts.ignoreRange ? 0 : neededRange(attacker, first, a, ctx.map));
   for (const v of victims) if (!v.dead) resolveAttack(ctx, attacker, v, a, { ...opts, rolled });
   recoverByEmber(ctx, attacker, a, rolled, opts.center ?? victims[0], opts.ignoreRange);
 }
 
 /** ✦ effects paid in order damage, pierce, status, heal; returns what is bought and the embers left. */
-function spendEmbers(a: AbilityDef, embers: number) {
+function spendEmbers(a: AbilityDef, embers: number, em: { damage?: number; pierce?: number; heal?: number } | undefined = a.ember) {
   let left = embers;
   const buy = (want: boolean) => (want && left > 0 ? (left--, true) : false);
-  const damage = buy(!!a.ember?.damage) ? a.ember!.damage! : 0;
-  const pierce = buy(!!a.ember?.pierce) ? a.ember!.pierce! : 0;
+  const damage = buy(!!em?.damage) ? em!.damage! : 0;
+  const pierce = buy(!!em?.pierce) ? em!.pierce! : 0;
   const status = a.applies?.ember ? buy(true) : true;
-  const heal = buy(!!a.ember?.heal) ? a.ember!.heal! : 0;
+  const heal = buy(!!em?.heal) ? em!.heal! : 0;
   return { damage, pierce, status, heal, left };
 }
 
@@ -808,46 +884,129 @@ function isMiss(rolled: DieRoll[], need: number): boolean {
   return c.miss > 0 || c.range < need;
 }
 
+/**
+ * Second reading (§2): once per round, after rolling an attack, one of its dice is rolled again and the new face stays.
+ * Used on its own when it helps: a ✕, a shot that falls short, or a power die that came up empty.
+ */
+function secondReading(ctx: Ctx, attacker: Unit, rolled: DieRoll[], need: number): DieRoll[] {
+  if (attacker.side !== 'hero' || !has(attacker, 'second_reading') || attacker.usedThisActivation.includes('second_reading')) return rolled;
+  const c = countSymbols(rolled), of = (r: DieRoll) => countSymbols([r]);
+  const i = c.miss ? rolled.findIndex((r) => of(r).miss > 0)
+    : c.range < need ? rolled.reduce((low, r, k) => (of(r).range < of(rolled[low]!).range ? k : low), 0)
+    : rolled.findIndex((r) => r.die !== 'ivory' && !of(r).damage && !of(r).ember && c.range - of(r).range >= need);
+  if (i < 0) return rolled;
+  attacker.usedThisActivation.push('second_reading');
+  capacity(ctx, attacker, 'capReread');
+  return rolled.map((r, k) => (k === i ? rollDice(ctx.s, [r.die])[0]! : r));
+}
+
+/** Sidestep (§2): hurt by a monster, the hero slips to the neighbouring cell with the fewest monsters beside it, if that is better. */
+function sidestep(ctx: Ctx, hero: Unit, attacker: Unit): void {
+  const { s, map } = ctx, z = hero.z ?? 0;
+  if (hasStatus(hero, 'immobilized')) return;
+  const crowd = (c: Cell) => enemies(s).filter((e) => !e.dead && e.awake && chebyshev(e, c) <= 1).length;
+  const score = (c: Cell) => crowd(c) * 10 - Math.min(9, chebyshev(attacker, c));
+  const to = areaCells(map, hero, 1)
+    .filter((c) => (c.x !== hero.x || c.y !== hero.y) && isWalkable(s, map, c.x, c.y, z) && map.canClimb(hero.x, hero.y, c.x, c.y, z, z) && !unitAt(s, c.x, c.y, z)
+      && !['pit', 'lava', 'stepstone', 'water'].includes(kindAt(s, map, c.x, c.y)) && !objectAt(s, c.x, c.y, ['trap'])?.detected)
+    .sort((a, b) => score(a) - score(b))[0];
+  if (!to || crowd(to) >= crowd(hero)) return;
+  capacity(ctx, hero, 'capSidestep');
+  walkPath(ctx, hero, [{ x: hero.x, y: hero.y, ...(z ? { z } : {}) }, { x: to.x, y: to.y, ...(z ? { z } : {}) }], 'walk');
+}
+
 /** A hero may spend one leftover ✦ per attack to recover 1 fatigue (§7.2). */
 function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll[], target: Cell, ignoreRange?: boolean): void {
-  if (attacker.side !== 'hero' || attacker.fatigue <= 0) return;
+  if (attacker.side !== 'hero') return;
   if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a, ctx.map))) return;
-  if (spendEmbers(a, countSymbols(rolled).ember).left > 0) attacker.fatigue--;
+  let left = spendEmbers(a, countSymbols(rolled).ember).left;
+  // War litany (§2): near the chaplain a ✦ also buys 1 ♥ back
+  const chaplain = left > 0 && attacker.hp < maxHpOf(attacker) && heroes(ctx.s).find((h) => living(h) && has(h, 'war_litany') && chebyshev(h, attacker) <= 3);
+  if (chaplain) { left--; capacity(ctx, chaplain, 'capLitany', { target: U(attacker) }, attacker); heal(ctx, chaplain, attacker, 1); }
+  if (left > 0 && attacker.fatigue > 0) attacker.fatigue--;
 }
+
+/** What a ✦ buys for this attacker: its own sheet's (§15) or the card's. A craven monster spends none away from a captain or a herald. */
+function embersFor(s: GameState, attacker: Unit, a: AbilityDef): { damage?: number; pierce?: number; heal?: number; range?: number; mute?: boolean } | undefined {
+  const tier = tierOf(attacker);
+  if (!tier) return a.ember;
+  if (hasTrait(attacker, 'craven') && !enemies(s).some((x) => !x.dead && x.id !== attacker.id && (x.captain || isBoss(x)) && chebyshev(x, attacker) <= 3)) return { mute: true };
+  return tier.ember;
+}
+/** Reach bought with one ✦ when the shot would fall short and that ✦ makes it arrive. */
+function stretch(em: ReturnType<typeof embersFor>, rolled: DieRoll[], need: number): number {
+  const c = countSymbols(rolled), r = em?.range ?? 0;
+  return r && c.ember > 0 && c.range < need && c.range + r >= need ? r : 0;
+}
+
+/** Howl (§15): every hero within 3 cells tests Will; forced fatigue that does not fit becomes harm (§6). */
+export function howl(ctx: Ctx, e: Unit): void {
+  ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: 'howl', style: 'support' });
+  pushLog(ctx, 'howls', { unit: U(e) }, 'danger');
+  for (const h of heroes(ctx.s)) {
+    if (!living(h) || chebyshev(h, e) > (ABILITIES['howl'].radius ?? 3) || attributeTest(ctx, h, 'will')) continue;
+    if (h.fatigue < staminaOf(h)) h.fatigue++; else dealDamage(ctx, h, 1, e.id, true);
+  }
+}
+
+const weight = (dice: DieType[]) => dice.reduce((n, d) => n + ({ ash: 1, steel: 2, obsidian: 3 } as Partial<Record<DieType, number>>)[d]!, 0);
 
 export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean } = {}): number {
   const { s } = ctx;
   face(attacker, target);
   let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
-  const needRange = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
+  const em = embersFor(s, attacker, a);
+  const reach = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
+  if (!opts.rolled) atk = secondReading(ctx, attacker, atk, reach);
+  let needRange = reach - stretch(em, atk, reach);
   // omens on a single-target roll (§16): a missed monster may roll again; a hero's felling blow meets Doubt or Gravestone Skin
   let omenDefense: DieType[] = [];
   if (!opts.rolled) {
-    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) atk = rollDice(s, attackDiceOf(attacker, a, s));
+    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) { atk = rollDice(s, attackDiceOf(attacker, a, s)); needRange = reach - stretch(em, atk, reach); }
     if (!isMiss(atk, needRange)) {
       const c = countSymbols(atk);
       const o = omenAgainstHeroHit(ctx, attacker, target, atk, c.damage + spendEmbers(a, c.ember).damage >= target.hp);
-      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); }
+      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); needRange = reach - stretch(em, atk, reach); }
       omenDefense = o.defense;
     }
   }
   const ac = countSymbols(atk);
   const miss = isMiss(atk, needRange);
-  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target), ...omenDefense]);
-  const fx = spendEmbers(a, miss ? 0 : ac.ember);
-  const attack = ac.damage + fx.damage;
+  // Borrowed cover (§2): next to another hero, its best neighbour's defence dice are added to its own
+  const cover = !miss && has(target, 'borrowed_cover')
+    ? heroes(s).filter((h) => h !== target && living(h) && chebyshev(h, target) <= 1).map((h) => ({ h, dice: defenseDiceOf(h, attacker) })).sort((p, q) => weight(q.dice) - weight(p.dice))[0] : undefined;
+  if (cover) capacity(ctx, target, 'capCover', { hero: U(cover.h) }, cover.h);
+  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target, attacker), ...omenDefense, ...(cover?.dice ?? [])]);
+  const fx = spendEmbers(a, miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0), em);
+  // Rescoldo (§2): a monster within 3 cells of its bearer loses 1 ♥ from its attack, never below 1; two bearers do not add up
+  const hushed = attacker.side === 'enemy' && heroes(s).some((h) => living(h) && has(h, 'ember_hush') && chebyshev(h, attacker) <= 3);
+  const rolledHarm = ac.damage + fx.damage;
+  const attack = hushed && rolledHarm > 1 ? rolledHarm - 1 : rolledHarm;
   const pierce = (a.pierce ?? 0) + fx.pierce;
-  const defense = countSymbols(def).shield;
-  const effDef = Math.max(0, defense - pierce);
+  let defense = countSymbols(def).shield;
+  // Storm ward (§2): a blank face among the defence dice is worth 1 ▲
+  if (has(target, 'storm_ward') && def.some((r) => !countSymbols([r]).shield)) { defense++; capacity(ctx, target, 'capWard'); }
   // Pack (MISIONES §5.1): +1 when another monster of the same kind stands next to the target
   const pack = !miss && a.special === 'pack' && enemies(s).some((x) => x.id !== attacker.id && !x.dead && x.defId === attacker.defId && chebyshev(x, target) <= 1) ? 1 : 0;
+  if (target.armed === 'eye_of_storm' && !miss && attack + pack > Math.max(0, defense - pierce)) {
+    delete target.armed;
+    ctx.events.push({ type: 'abilityCast', unitId: target.id, abilityId: 'eye_of_storm', style: 'support' });
+    for (const attr of ['knowledge', 'instinct'] as const) if (attributeTest(ctx, target, attr)) defense += 3;
+    pushLog(ctx, 'stormEye', { hero: U(target), n: defense }, 'system');
+  }
+  const effDef = Math.max(0, defense - pierce);
   // an oil flask burns into the next hit on a mission target (MISIONES I-3)
   const oil = !miss && attacker.side === 'hero' && target.defId === ctx.map.def.mission?.destroy ? attacker.inventory.indexOf('oil_flask') : -1;
   if (oil >= 0) attacker.inventory.splice(oil, 1);
-  const raw = miss ? 0 : Math.max(0, attack + pack + (oil >= 0 ? 2 : 0) - effDef);
+  let raw = miss ? 0 : Math.max(0, attack + pack + (oil >= 0 ? 2 : 0) - effDef);
+  // River calm (§2): harm from an attack is taken as fatigue while any Aliento is left
+  if (has(target, 'river_calm')) {
+    const soaked = Math.min(Math.max(0, raw - (hasStatus(target, 'shielded')?.value ?? 0)), staminaOf(target) - target.fatigue);
+    if (soaked > 0) { raw -= soaked; target.fatigue += soaked; capacity(ctx, target, 'capRiver', { n: soaked }); }
+  }
   const { taken, absorbed } = dealDamage(ctx, target, raw, attacker.id, false);
   const breakdown: AttackBreakdown = {
-    attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range, needRange, miss,
+    attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
     shieldAbsorbed: absorbed, damage: taken,
   };
   ctx.events.push({
@@ -858,6 +1017,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
     const st = stat(s, attacker.id)!;
     st.damageDealt += taken;
     if (target.dead) st.kills++;
+    if (target.dead && has(attacker, 'blood_rush') && attacker.fatigue > 0) { attacker.fatigue--; capacity(ctx, attacker, 'capRush'); }
   }
   if (target.side === 'hero' && !miss) {
     const st = stat(s, target.id);
@@ -879,6 +1039,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   if (((a.special === 'pull' && fx.left > 0) || a.special === 'drag') && taken > 0 && !target.dead && !target.downed) pull(ctx, attacker, target, a.special === 'drag' ? 1 : 2);
   if (isBoss(target) && target.dead) bossDefeated(ctx, target);
   if (!opts.rolled) recoverByEmber(ctx, attacker, a, atk, opts.center ?? target, opts.ignoreRange);
+  if (taken > 0 && attacker.side === 'enemy' && living(target) && has(target, 'sidestep') && s.phase === 'enemies') sidestep(ctx, target, attacker);
   return taken;
 }
 
@@ -984,7 +1145,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
     const sp = map.def.heroSpawns[i]!;
     h.x = sp.x; h.y = sp.y;
     if (h.downed) { h.downed = false; h.hp = 1; }
-    h.activated = false; h.heroicUsed = false; h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
+    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
     if (carry?.fatigue) h.fatigue = Math.min(staminaOf(h), h.fatigue + carry.fatigue);
   });
   // carried items go round the party one each
@@ -1151,11 +1312,11 @@ function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.ma
 // ====================================================================== targeting (shared with UI previews)
 
 export function isUnitVisible(s: GameState, map: GameMap, u: Unit): boolean {
-  if (u.side === 'hero') return true;
+  if (u.side === 'hero' || map.def.mission?.relief) return true; // an ambush in the open hides no one
   const area = map.areaAt(u.x, u.y);
   if (area && !s.revealedAreas.includes(area)) return false;
   if (u.dead) return true;
-  return heroes(s).some((h) => !h.downed && ((area && map.areaAt(h.x, h.y) === area) || hasLineOfSight(s, map, h, u)));
+  return heroes(s).some((h) => !h.downed && !h.hidden && ((area && map.areaAt(h.x, h.y) === area) || hasLineOfSight(s, map, h, u)));
 }
 
 /** Throws a RuleError describing why the ability cannot be used now on that target. */
@@ -1163,8 +1324,13 @@ export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: Abili
   if (a.weapon ? hero.equipment.weapon !== a.weapon : !abilitiesOf(hero).includes(a.id)) fail('unknownToHero');
   if (a.heroic && hero.heroicUsed) fail('heroicUsed');
   if ((hero.fatigue ?? 0) + fatigueCostOf(hero, a) > staminaOf(hero)) fail('tooTired', { ability: A(a.id) });
-  if (hero.ap < a.cost) fail('noAp');
+  if (hero.ap < actionCostOf(hero, a)) fail('noAp');
   if (a.oncePerActivation !== false && hero.usedThisActivation.includes(a.id)) fail('oncePerActivation', { ability: A(a.id) });
+  validateTarget(s, map, hero, a, target);
+}
+
+/** The target half of `validateAbility`, without costs or uses. */
+function validateTarget(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, target: Target): void {
   const range = abilityRange(hero, a);
   switch (a.targeting) {
     case 'enemy': {
@@ -1175,13 +1341,14 @@ export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: Abili
       // a blade does not reach over a cliff edge taller than ELEVATION_RULES.meleeLevels
       if (a.style === 'melee' && levelGap(map, hero, t!) > ELEVATION_RULES.meleeLevels) fail('targetOutOfRange');
       if (a.los && !hasLineOfSight(s, map, hero, t!)) fail('noLos');
+      if (a.special === 'flock' && isBoss(t!)) fail('notHerald');
       break;
     }
     case 'ally': case 'allyOrSelf': {
       const t = target.unitId ? s.units[target.unitId] : undefined;
       if (!t || t.side !== 'hero') fail('pickAlly');
       if (a.targeting === 'ally' && t!.id === hero.id) fail('otherAlly');
-      if (t!.downed && a.special !== 'heal') fail('allyDowned', { hero: U(t!) });
+      if (a.special === 'full_revive' ? !t!.downed : t!.downed && a.special !== 'heal') fail(a.special === 'full_revive' ? 'reviveOnlyDowned' : 'allyDowned', { hero: U(t!) });
       if (chebyshev(hero, t!) > range) fail('allyOutOfRange');
       if (a.los && t!.id !== hero.id && !hasLineOfSight(s, map, hero, t!)) fail('noLos');
       break;
@@ -1189,11 +1356,11 @@ export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: Abili
     case 'cell': case 'area': {
       const c = target.cell;
       if (!c || !map.inBounds(c.x, c.y)) fail('pickCell');
-      if (chebyshev(hero, c!) > range) fail('cellOutOfRange');
+      if (chebyshev(a.special === 'reappear' ? hero.hidden! : hero, c!) > range) fail('cellOutOfRange');
       if (a.los && !(c!.x === hero.x && c!.y === hero.y) && !hasLineOfSight(s, map, hero, c!)) fail('noLos');
       const area = map.areaAt(c!.x, c!.y);
       if (area && !s.revealedAreas.includes(area)) fail('unexplored');
-      if (a.special === 'teleport') {
+      if (a.special === 'teleport' || a.special === 'reappear') {
         if (!isWalkable(s, map, c!.x, c!.y, c!.z) || unitAt(s, c!.x, c!.y, c!.z ?? 0)) fail('cellMustBeFree');
       }
       if (a.special === 'disengage') {
@@ -1221,6 +1388,7 @@ function doMove(ctx: Ctx, hero: Unit, to: Cell): void {
   if (map.terrainAt(hero.x, hero.y).kind === 'pit') {
     if (chebyshev(hero, to) !== 1 || !isWalkable(s, map, to.x, to.y) || unitAt(s, to.x, to.y)) fail('climbAdjacent');
     spendAp(hero);
+    hero.usedThisActivation.push('moved');
     walkPath(ctx, hero, [{ x: hero.x, y: hero.y }, to], 'leap');
     return;
   }
@@ -1239,8 +1407,38 @@ function doMove(ctx: Ctx, hero: Unit, to: Cell): void {
   // points still missing are bought with fatigue (§5)
   if (cost > hero.move) { hero.fatigue += cost - hero.move; hero.move = cost; }
   hero.move -= cost;
+  hero.usedThisActivation.push('moved');
   walkPath(ctx, hero, path!, 'walk');
   escortFollows(ctx, hero);
+}
+
+/** A move out of turn, paid with the points another hero's feat gave (hold_the_line). */
+function marchMove(ctx: Ctx, hero: Unit, to: Cell): void {
+  const { s, map } = ctx, m = hero.march!;
+  if (hasStatus(hero, 'immobilized')) fail('immobilizedNoMove', { hero: U(hero) });
+  if (map.terrainAt(hero.x, hero.y).kind === 'pit') fail('unreachable');
+  const reach = computeReach(s, map, hero, m.points), path = pathFromReach(map, reach, to);
+  if (!path || path.length < 2) fail('unreachable');
+  if (unitAt(s, to.x, to.y, to.z ?? 0)) fail('occupied');
+  m.points -= reach.get(reachKey(map, to))!.cost;
+  const before = ctx.events.length;
+  walkPath(ctx, hero, path!, 'walk');
+  // a trap or a fall ends the march, as it ends any move
+  if (m.points <= 0 || hero.x !== to.x || hero.y !== to.y || ctx.events.slice(before).some((e) => e.type === 'trap')) delete hero.march;
+  escortFollows(ctx, hero);
+  omenAfterHeroMove(ctx, hero);
+  afterHeroAction(ctx);
+}
+
+/** Back on the board (vanish): on `to`, or on the token's own cell or the nearest free one. */
+function reappear(ctx: Ctx, hero: Unit, to?: Cell): void {
+  const token = hero.hidden!;
+  delete hero.hidden;
+  const free = isWalkable(ctx.s, ctx.map, token.x, token.y, token.z ?? 0) && !unitAt(ctx.s, token.x, token.y, token.z ?? 0);
+  const cell = to ?? (free ? token : nearestFree(ctx, token) ?? token);
+  hero.x = token.x; hero.y = token.y; if (token.z) hero.z = token.z;
+  pushLog(ctx, 'reappears', { hero: U(hero) }, 'info');
+  walkPath(ctx, hero, [token, cell], 'teleport');
 }
 
 /** Movement points a hero can still reach this turn: the pool, one more Mover action, and fatigue up to the Aliento. */
@@ -1479,7 +1677,8 @@ function giveLoot(ctx: Ctx, hero: Unit, items: string[], objectId?: string): voi
 }
 
 function markUsed(hero: Unit, a: AbilityDef): void {
-  hero.ap -= a.cost;
+  hero.ap -= actionCostOf(hero, a);
+  if (a.id === weaponSkillOf(hero)) delete hero.freeAttack;
   hero.fatigue = (hero.fatigue ?? 0) + fatigueCostOf(hero, a);
   if (a.heroic) hero.heroicUsed = true;
   hero.usedThisActivation.push(a.id);
@@ -1487,8 +1686,12 @@ function markUsed(hero: Unit, a: AbilityDef): void {
 
 function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): void {
   const { s, map } = ctx;
-  const a = ABILITIES[abilityId] ?? fail('unknownAbility');
+  const a = castAs(hero, ABILITIES[abilityId] ?? fail('unknownAbility'));
   validateAbility(s, map, hero, a, target);
+  if (target.second) {
+    if (a.special !== 'two_targets' || target.second === target.unitId) fail('pickEnemy');
+    validateAbility(s, map, hero, a, { unitId: target.second });
+  }
   markUsed(hero, a);
   const tUnit = target.unitId ? s.units[target.unitId] : undefined;
   const cell = target.cell;
@@ -1510,6 +1713,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
           .filter((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y, 0))
           .sort((p, q) => chebyshev(hero, p) - chebyshev(hero, q))[0];
         if (!free) fail('noRoomByAlly');
+        hero.usedThisActivation.push('moved');
         walkPath(ctx, hero, [{ x: hero.x, y: hero.y, z: hero.z }, free], 'leap');
       }
       addStatus(ctx, tUnit!, 'shielded', a.applies!.rounds, a.applies!.value);
@@ -1529,6 +1733,59 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     case 'teleport':
       walkPath(ctx, hero, [{ x: hero.x, y: hero.y }, cell!], 'teleport');
       return;
+    // ---- feats of the roster (docs/HEROES.md)
+    case 'bell': {
+      const dice = rollDice(s, a.dice!), n = countSymbols(dice).damage;
+      for (const h of heroes(s)) if (!h.dead && !h.hidden && chebyshev(h, hero) <= a.radius!) heal(ctx, hero, h, n, dice);
+      pushLog(ctx, 'bellTolls', { hero: U(hero), n }, 'info');
+      return;
+    }
+    case 'open_page': {
+      // every figure beside the caster, friend or foe, under one roll
+      const near = Object.values(s.units).filter((u) => u !== hero && !u.dead && !u.downed && u.side !== 'npc' && chebyshev(u, hero) <= 1 && isUnitVisible(s, map, u));
+      attackTargets(ctx, hero, near, a, { ignoreRange: true });
+      if (!near.length) pushLog(ctx, 'missesAll', { ability: A(a.id) }, 'info');
+      return;
+    }
+    case 'vanish':
+      hero.hidden = { x: hero.x, y: hero.y, ...(hero.z ? { z: hero.z } : {}) };
+      Object.assign(hero, OFF_BOARD);
+      delete hero.z;
+      hero.ap = 0; hero.move = 0;
+      pushLog(ctx, 'vanishes', { hero: U(hero) }, 'info');
+      return;
+    case 'reappear':
+      reappear(ctx, hero, cell!);
+      return;
+    case 'arm':
+      hero.armed = a.id;
+      return;
+    case 'flock':
+      for (const e of enemies(s)) if (!e.dead && e.awake && e.defId === tUnit!.defId) addStatus(ctx, e, 'stunned', 1);
+      return;
+    case 'full_revive':
+      tUnit!.downed = false;
+      tUnit!.hp = maxHpOf(tUnit!);
+      tUnit!.fatigue = 0;
+      ctx.events.push({ type: 'revived', unitId: tUnit!.id, byId: hero.id, hpAfter: tUnit!.hp });
+      surgeon(ctx, hero, tUnit!);
+      return;
+    case 'river_run':
+      hero.move += 2 * movementOf(hero, s);
+      hero.freeAttack = true;
+      return;
+    case 'march':
+      hero.move += movementOf(hero, s);
+      tUnit!.march = { by: hero.id, points: movementOf(tUnit!, s) };
+      pushLog(ctx, 'holdLine', { hero: U(hero), target: U(tUnit!) }, 'info');
+      return;
+    case 'two_targets': {
+      // without a second choice, the nearest other monster in range and sight
+      const legal = (id: string) => { try { validateTarget(s, map, hero, a, { unitId: id }); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; } };
+      const other = target.second ? s.units[target.second] : enemies(s).filter((e) => e !== tUnit && legal(e.id)).sort((p, q) => chebyshev(p, tUnit!) - chebyshev(q, tUnit!))[0];
+      attackTargets(ctx, hero, [tUnit!, ...(other ? [other] : [])], a);
+      return;
+    }
     case 'detect': {
       let found = 0;
       for (const o of Object.values(s.objects)) {
@@ -1863,6 +2120,7 @@ function doSearch(ctx: Ctx, hero: Unit): void {
 export function canApplyItem(hero: Unit, itemId: string, target: Unit): boolean {
   const use = ITEMS[itemId]?.use;
   if (!use || !hero.inventory.includes(itemId) || target.side !== 'hero' || target.dead || chebyshev(hero,target) > 1) return false;
+  if (use.pass) return target !== hero && !target.downed;
   return !!((use.heal && (target.downed || target.hp < maxHpOf(target))) ||
     (use.cleanse && target.statuses.some(st => ['burning','weakened','poisoned'].includes(st.id))));
 }
@@ -1876,14 +2134,17 @@ function doUseItem(ctx: Ctx, hero: Unit, itemId: string, targetId?: string): voi
   if (!target || target.side !== 'hero' || target.dead) fail('invalidTarget');
   if (chebyshev(hero, target!) > 1) fail('allyMustBeAdjacent');
   if (!canApplyItem(hero,itemId,target!)) fail('invalidTarget');
-  spendAp(hero);
+  // choosing who escorts: in round 1, handing the token over before doing anything else is free
+  if (!(item.use?.pass && ctx.s.round === 1 && hero.ap === HEROES[hero.defId].ap && !hero.move)) spendAp(hero);
   hero.inventory.splice(idx, 1);
   ctx.events.push({ type: 'itemUsed', heroId: hero.id, itemId, targetId: target!.id });
+  if (item.use?.pass) { target!.inventory.push(itemId); pushLog(ctx, 'tokenPassed', { hero: U(hero), target: U(target!) }, 'info'); return; }
   if (item.use?.cleanse) for (const st of ['poisoned', 'burning', 'weakened'] as StatusId[]) removeStatus(ctx, target!, st);
   if (target!.downed && item.use?.heal) {
     target!.downed = false;
     target!.hp = Math.min(maxHpOf(target!), item.use.heal);
     ctx.events.push({ type: 'revived', unitId: target!.id, byId: hero.id, hpAfter: target!.hp });
+    surgeon(ctx, hero, target!);
     pushLog(ctx, 'revivesWith', { hero: U(hero), target: U(target!), item: I(item.id) }, 'info');
     return;
   }
@@ -1927,6 +2188,7 @@ function rise(ctx: Ctx, t: Unit, by: Unit): void {
   t.hp = Math.min(maxHpOf(t), Math.max(1, c.damage));
   t.fatigue = Math.max(0, staminaOf(t) - c.ember);
   ctx.events.push({ type: 'revived', unitId: t.id, byId: by.id, hpAfter: t.hp });
+  surgeon(ctx, by, t);
   pushLog(ctx, t === by ? 'standsUp' : 'revives', { hero: U(by), target: U(t), n: t.hp }, 'info');
 }
 
@@ -1952,6 +2214,9 @@ function doRest(ctx: Ctx, hero: Unit): void {
   spendAp(hero);
   hero.usedThisActivation.push('rest');
   pushLog(ctx, 'rests', { hero: U(hero) }, 'info');
+  // Shake off (§2): resting also ends one state, the worst first; Stunned last, it wears off with the turn anyway
+  const st = has(hero, 'shake_off') && (['immobilized', 'poisoned', 'burning', 'weakened', 'stunned'] as StatusId[]).find((x) => hasStatus(hero, x));
+  if (st) { removeStatus(ctx, hero, st); capacity(ctx, hero, 'capShake', { status: ref.status(st) }); }
 }
 
 // ====================================================================== exploration and objectives
@@ -2019,12 +2284,79 @@ function tickClock(ctx: Ctx, when: 'start' | 'end'): void {
     const boss = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
     if (boss && !heroes(s).some((h) => !h.downed && chebyshev(h, boss) <= 1)) advanceClock(ctx);
   } else if (rule === 'round' && when === 'end') advanceClock(ctx);
+  else if (rule === 'raid') {
+    const r = map.def.mission?.relief;
+    if (r && enemies(s).some((e) => !e.dead && e.defId === r.raider && map.areaAt(e.x, e.y) === r.raid)) advanceClock(ctx);
+  }
 }
 
 function afterHeroAction(ctx: Ctx): void {
   const { s } = ctx;
   if (s.phase !== 'heroes') return;
-  if (heroes(s).every((h) => h.activated)) runHollowTurn(ctx);
+  advanceTurns(ctx);
+}
+
+// INITIATIVE (§5): one order for heroes and monsters, rolled once and kept; allies next to each other in it share the turn
+const hash = (seed: number, key: string) => { let h = seed | 0; for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 0x9e3779b1); return (h ^ (h >>> 15)) >>> 0; };
+/** d4 + Instinct for heroes and heralds; a monster group rolls once for all, d4 + its movement over 2. It does not touch the dice stream. */
+function initiativeOf(s: GameState, u: Unit): number {
+  const key = u.side === 'enemy' ? u.defId : u.id, d = unitDef(u);
+  return ((s.init ??= {})[key] ??= 1 + (hash(s.seed, key) % 4) + (d.attributes?.instinct ?? Math.max(0, d.movement - 2)));
+}
+/** This round's order, built when missing: by initiative, heroes ahead on ties; the first round of a board is the heroes'. */
+export function turnOrder(s: GameState): string[] {
+  if (s.order) return s.order;
+  const all = Object.values(s.units).filter((u) => !u.dead && (u.side === 'hero' || (u.side === 'enemy' && u.awake)));
+  const rank = (u: Unit) => (s.round === 1 && u.side === 'hero' ? 99 : initiativeOf(s, u)) * 2 + Number(u.side === 'hero');
+  all.sort((a, b) => rank(b) - rank(a) || a.defId.localeCompare(b.defId) || a.id.localeCompare(b.id));
+  s.turn = 0;
+  return (s.order = all.map((u) => u.id));
+}
+/** Heroes whose turn it is: the run of heroes at the head of what is left of the order. */
+export function turnBlock(s: GameState): string[] {
+  const order = turnOrder(s), out: string[] = [];
+  let i = s.turn ?? 0;
+  while (i < order.length && (!s.units[order[i]!] || s.units[order[i]!]!.dead)) i++;
+  for (; i < order.length && s.units[order[i]!]?.side === 'hero'; i++) out.push(order[i]!);
+  return out;
+}
+
+/**
+ * Plays every turn that needs no player: monsters in order, then what closes the round. The Hollow's own step (clock, omens,
+ * reinforcements) comes once the last hero has played, as it always did, so the party has had its say before the clock looks.
+ */
+function advanceTurns(ctx: Ctx): void {
+  const { s } = ctx;
+  const toHollow = () => { if (s.phase === 'heroes') { s.activeHeroId = null; s.phase = 'enemies'; ctx.events.push({ type: 'phase', phase: 'enemies', round: s.round }); } };
+  for (let rounds = 0; rounds < 2 && (s.phase === 'heroes' || s.phase === 'enemies'); rounds++) {
+    const order = turnOrder(s);
+    // monsters that woke or arrived since the order was set act last this round, each group together
+    const join = () => { for (const e of activationOrder(s)) if (!order.includes(e.id)) order.push(e.id); };
+    let stepped = false;
+    const step = () => {
+      if (stepped || !heroes(s).every((h) => h.activated)) return true;
+      toHollow();
+      stepped = true;
+      const on = hollowStep(ctx);
+      join();
+      return on;
+    };
+    join();
+    for (; s.turn! < order.length; s.turn!++) {
+      const u = s.units[order[s.turn!]!];
+      if (!u || u.dead || (u.side === 'hero' && u.activated)) continue;
+      if (u.side === 'hero') {
+        if (s.phase === 'enemies') { s.phase = 'heroes'; ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round }); }
+        return;
+      }
+      if (!step()) return;
+      toHollow();
+      ctx.events.push({ type: 'activated', unitId: u.id });
+      if (!activateEnemy(ctx, u) || s.phase !== 'enemies') return;
+    }
+    if (!step()) return;
+    closeRound(ctx);
+  }
 }
 
 /** The Hollow activates one whole group before the next (§15): groups nearest the heroes first, a boss on its own. */
@@ -2093,17 +2425,27 @@ function fireStep(ctx: Ctx): void {
 }
 
 /** The Hollow's turn (§3): clock, announced hazards, then every awake monster; the round ends after it. */
+/** A whole turn of the Hollow at once, every monster in a row: for boards that take the heroes' turn away. */
 export function runHollowTurn(ctx: Ctx): void {
-  const { s, map } = ctx;
+  const { s } = ctx;
   s.activeHeroId = null;
   s.phase = 'enemies';
-  s.aiTrace = [];
   ctx.events.push({ type: 'phase', phase: 'enemies', round: s.round });
+  s.turn = turnOrder(s).length;
+  if (!hollowStep(ctx)) return;
+  for (const e of activationOrder(s)) if (!activateEnemy(ctx, e) || s.phase !== 'enemies') return;
+  closeRound(ctx);
+}
+
+/** The Hollow's own step: clock, omens, reinforcements and what it had announced. False when the mission ended in it. */
+function hollowStep(ctx: Ctx): boolean {
+  const { s, map } = ctx;
+  s.aiTrace = [];
   guideStep(ctx);
   prisonerStep(ctx);
-  if (s.phase !== 'enemies') return;
+  if (s.phase !== 'enemies') return false;
   tickClock(ctx, 'start');
-  if (s.phase !== 'enemies') return;
+  if (s.phase !== 'enemies') return false;
   drawOmen(ctx);
   omensAtHollowStart(ctx);
   if (map.def.mission?.reinforce) spawnAt(ctx, map.def.mission.reinforce, 1);
@@ -2114,7 +2456,7 @@ export function runHollowTurn(ctx: Ctx): void {
     if (f.kind !== 'fissure' || f.state !== 'active' || !f.spawns) continue;
     spawnAt(ctx, f.spawns, 1, [f]); // a figure standing on the fissure keeps it shut
   }
-  if (s.phase !== 'enemies') return; // an omen may have run the clock out
+  if (s.phase !== 'enemies') return false; // an omen may have run the clock out
   const lord = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
   if (lord && s.round % 3 === 0 && !map.def.mission?.roots) summon(ctx, lord, 1); // on the bridge Morvane only sings
   heartStep(ctx);
@@ -2132,10 +2474,14 @@ export function runHollowTurn(ctx: Ctx): void {
     // one roll for everyone caught; the ability's own `applies` (burning, immobilized…) lands through resolveAttack
     attackTargets(ctx, src, victims, a, { ignoreRange: true });
   }
+  return s.phase === 'enemies';
+}
 
-  for (const e of activationOrder(s)) {
-    if (s.phase !== 'enemies') return; // the mission ended or moved on to its next section
-    if (e.dead || e.defId === map.def.mission?.roots?.grower) continue;
+/** One monster's turn. False when it ended the mission. */
+function activateEnemy(ctx: Ctx, e: Unit): boolean {
+  const { s, map } = ctx;
+  {
+    if (e.dead || e.defId === map.def.mission?.roots?.grower) return true;
     // monsters fail every test: poison always bites, and their states last until the end of this activation (§8);
     // heralds test like heroes (§17)
     const herald = !!unitDef(e).attributes;
@@ -2144,18 +2490,21 @@ export function runHollowTurn(ctx: Ctx): void {
       if (st === 'poisoned' && herald && attributeTest(ctx, e, 'strength')) { removeStatus(ctx, e, st); continue; }
       pushLog(ctx, 'statusDamage', { unit: U(e), status: ref.status(st) }, 'combat');
       dealDamage(ctx, e, 1, st, true);
-      if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return; }
+      if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return false; }
     }
-    if (e.dead) continue;
+    if (e.dead) return true;
     if (hasStatus(e, 'stunned')) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
     else {
       omenAtActivation(ctx, e);
       mawStep(ctx, e);
       if (s.trails && unitDef(e).trail) s.trails = s.trails.filter((t) => t.by !== e.id);
       if (map.def.mission?.crucible?.pourer === e.defId) pour(ctx, e);
+      // Crow eyes (§2): a common monster that starts beside the shepherdess keeps 1 of its 2 actions, so it strikes or steps, not both
+      const crows = !e.captain && !isBoss(e) && heroes(s).find((h) => living(h) && has(h, 'crow_eyes') && chebyshev(h, e) <= 1);
+      if (crows) capacity(ctx, crows, 'capCrows', { target: U(e) }, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
-      for (let i = 0; i < actions && s.phase === 'enemies'; i++) runEnemyTurn(ctx, e);
-      if (s.phase !== 'enemies') return;
+      for (let i = 0; i < actions && s.phase === 'enemies'; i++) runEnemyTurn(ctx, e, !!crows);
+      if (s.phase !== 'enemies') return false;
     }
     delete e.surge;
     if (herald) {
@@ -2164,9 +2513,14 @@ export function runHollowTurn(ctx: Ctx): void {
       removeStatus(ctx, e, 'stunned');
     } else for (const st of NEGATIVE_STATUSES) removeStatus(ctx, e, st);
     endTurnOnLava(ctx, e);
-    if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return; }
+    if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return false; }
   }
+  return true;
+}
 
+/** What the board does once everyone has played, and the start of the next round. */
+function closeRound(ctx: Ctx): void {
+  const { s, map } = ctx;
   overgrow(ctx);
   flowStep(ctx);
   caveIn(ctx);
@@ -2177,6 +2531,7 @@ export function runHollowTurn(ctx: Ctx): void {
   altarStep(ctx);
   if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
+  if (s.phase === 'enemies' && map.def.mission?.relief) spawnAt(ctx, ...map.def.mission.relief.reinforce);
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;
 
@@ -2191,7 +2546,7 @@ export function runHollowTurn(ctx: Ctx): void {
     for (const k of Object.keys(u.cooldowns)) u.cooldowns[k] = Math.max(0, u.cooldowns[k] - 1);
     if (u.side === 'hero') {
       u.activated = false;
-      u.heroicUsed = false;
+      if (!unitDef(u).abilities.some((x) => ABILITIES[x]?.perSection)) u.heroicUsed = false; // a feat comes back with the next section
       u.ap = HEROES[u.defId].ap;
       u.move = 0;
       u.usedThisActivation = [];
@@ -2201,6 +2556,7 @@ export function runHollowTurn(ctx: Ctx): void {
   blastStep(ctx);
   if (s.phase !== 'enemies') return;
   s.round++;
+  delete s.order;
   mawGuard(s, map);
   // poured lava that has run its course cools (MISIONES II-1b)
   if (s.lava) for (const [k, until] of Object.entries(s.lava)) if (until && until < s.round) delete s.lava[k];
