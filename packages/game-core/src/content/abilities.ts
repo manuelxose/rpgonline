@@ -1,5 +1,6 @@
 import type { DieType, StatusId, Stance, ZoneKind } from '../types';
 import { SPEC_CARDS } from './spec-cards';
+import { CATALOG_CARDS } from './catalog';
 
 export type AbilityStyle = 'melee' | 'ranged' | 'magic' | 'support';
 export type Targeting = 'enemy' | 'ally' | 'allyOrSelf' | 'self' | 'cell' | 'area';
@@ -61,6 +62,7 @@ export interface AbilityDef {
 const a = (d: AbilityDef) => d;
 
 export const ABILITIES: Record<string, AbilityDef> = {
+  ...CATALOG_CARDS,
   returning_blade: a({id:'returning_blade', weapon:'iron_sword', name:'Hoja de retorno', description: 'Lanza la espada a un enemigo visible a 3 casillas: marfil + 1 carmesí. Regresa a la mano tras el impacto.',cost:1,cooldown:0,style:'ranged',targeting:'enemy',range:3,los:true,dice: ['crimson'],oncePerActivation:false,hint:'attack'}),
   enchanted_shot: a({id:'enchanted_shot', weapon:'enchanted_bow', name:'Flecha encantada',description: 'Dispara a un enemigo visible a 6 casillas: marfil + 2 ámbar.',cost:1,cooldown:0,style:'ranged',targeting:'enemy',range:6,los:true,dice: ['amber', 'amber'],oncePerActivation:false,hint:'attack'}),
   // ---------------- class decks (REGLAMENTO §19, Hito 05)

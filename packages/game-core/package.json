@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "simulate": "tsx src/tools/simulate.ts"
+    "simulate": "tsx src/tools/simulate.ts",
+    "items": "tsx src/tools/items.ts"
   },
   "devDependencies": {
     "tsx": "^4.20.0",

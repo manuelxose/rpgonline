@@ -23,7 +23,7 @@ export function redactState(state: GameState, opts: { debug?: boolean } = {}): G
   }
   if (!opts.debug) for (const u of Object.values(s.units)) delete u.trueMirror; // which mirror holds Seradyn is secret (MISIONES II-2a)
   if (s.order) { const at = s.order[s.turn ?? 0]; s.order = s.order.filter((id) => s.units[id]); s.turn = Math.max(0, s.order.indexOf(at!)); } // hidden monsters stay out of the turn bar
-  if (!opts.debug) s.aiTrace = [];
+  if (!opts.debug) { s.aiTrace = []; delete s.bags; if (s.arsenal) s.arsenal.why = []; } // nor what is left in a chest's bag, nor why the Hollow chose its relics
   // the Hollow's hand and the order of its deck stay secret (§16); only the hand size is public
   if (s.hollow && !opts.debug) s.hollow = { deck: [], hand: [], discard: s.hollow.discard, usedOn: s.hollow.usedOn, handCount: s.hollow.hand.length };
   return s;
@@ -34,7 +34,7 @@ export function redactEvents(events: GameEvent[], visibleAfter: GameState, visib
   const known = (id: string) => !!visibleAfter.units[id] || !!visibleBefore.units[id];
   return events.filter((e) => {
     switch (e.type) {
-      case 'moved': case 'spawned': case 'activated': return known(e.unitId);
+      case 'moved': case 'spawned': case 'activated': case 'gear': return known(e.unitId);
       case 'abilityCast': return known(e.unitId);
       case 'attack': return known(e.attackerId) || known(e.targetId);
       case 'status': case 'damage': return known(e.targetId);
