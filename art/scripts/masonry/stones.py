@@ -21,6 +21,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mend import mend
 from sculpt import BLENDS, ROOT, SRC, applied, coords, fresh, image_array, load_grey, noise3, sample, save_webp, select, set_coords, smooth, weather
 
 FAST = '--fast' in sys.argv
@@ -281,10 +282,11 @@ def main():
     grey = color.mean(-1)
     # worn faces shine a little, grime does not
     rough = np.clip((0.78 if TIMBER else 0.9) - (grey - grey[used].mean()) * (1.6 if TIMBER else 0.5) - metal * 0.26, 0.38, 1)
+    (normal, color, second, orm), _ = mend(normal, color, color if second is None else second, np.dstack([ao, rough, metal]))
     save_webp(f'{FILE}-color', srgb(color), quality=90)
-    if second is not None: save_webp('stone-dark', srgb(second), quality=90)
+    if not TIMBER: save_webp('stone-dark', srgb(second), quality=90)
     save_webp(f'{FILE}-normal', normal, quality=92)
-    save_webp(f'{FILE}-orm', np.dstack([ao, rough, metal]), quality=88)
+    save_webp(f'{FILE}-orm', orm, quality=88)
     print('mean sRGB', srgb(color)[used].mean(0).round(3), 'cover', used.mean().round(3))
     # the light copies keep the baked look in the master file
     bpy.data.objects.remove(lo)

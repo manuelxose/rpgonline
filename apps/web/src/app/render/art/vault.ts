@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 import { KIT, isKit, loadKit } from './kit-props';
 import { heightFog, withHeightFog } from './height-fog';
-import { bakeLamps, bedrockMaterial, flames, lampField, lampLit, masonSlot, type Flame, type Lamp } from './masonry';
+import { bakeLamps, bedrockMaterial, flames, lampField, lampLit, masonSlot, veiled, type Flame, type Lamp } from './masonry';
 import { buildPavement, quarterOwner } from './pavement';
 import type { TerrainShape } from './terrain';
 
@@ -253,7 +253,7 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
       const px = nx + 0.5, pz = ny + 0.5, lone = n < 2 || h - bed < 3 || (lead === 1 && before === n - 1);
       if (lone) stack(px, pz, turn, cell, low - (wet ? 0.5 : 0), h);
       else {
-        if (i % 2 === 0) put(hash(x, y + d) < 0.4 && wet ? 'tunnel' : 'arcade', { x: px + dy / 2, y: bed, z: pz - dx / 2, turn, cell });
+        if (i % 2 === 0) put(wet ? 'tunnel' : 'arcade', { x: px + dy / 2, y: bed, z: pz - dx / 2, turn, cell });
         stack(px, pz, turn, cell, bed + 3, h);
       }
       if (h - bed >= 2.9) for (const [on, s] of [[before === 0, -0.5], [i % 2 === 1 || lone, 0.5]] as const) if (on) { const k = `b${(px + dy * s).toFixed(1)},${(pz - dx * s).toFixed(1)}`; if (!posts.has(k)) { posts.add(k); put('buttress', { x: px + dy * s, y: bed, z: pz - dx * s, turn, cell }); } }
@@ -274,18 +274,19 @@ export function vaultLamps(map: GameMap, places: Record<string, Place[]>): Lamp[
   const from = (kind: string, at: [number, number, number], color: THREE.ColorRepresentation, power: number, reach: number) => {
     for (const p of places[kind] ?? []) { const c = Math.cos(p.turn), s = Math.sin(p.turn); out.push({ x: p.x + at[0] * c + at[2] * s, y: p.y + at[1], z: p.z - at[0] * s + at[2] * c, color, power, reach }); }
   };
-  from('newel_lamp', [0, 1.45, 0], 0xff9038, 3.4, 6.5);
-  from('bay_shelf', [0, 1.95, 0.75], 0xffa04a, 2.6, 5.5); from('bay_window', [0, 1.6, 0.85], 0xffa550, 3.6, 7); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.6, 4); from('bay_hearth', [0, 0.6, 0.85], 0xff7a28, 7, 9);
-  from('tunnel', [0, 0.9, 0.5], water, 2.4, 5.5);
+  // pools of light with the dark between them: only the great fires reach far
+  from('newel_lamp', [0, 1.45, 0], 0xff9640, 3.6, 5.2);
+  from('bay_shelf', [0, 1.95, 0.75], 0xffa04a, 1.3, 3.8); from('bay_window', [0, 1.6, 0.85], 0xffa550, 2.1, 4.8); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.3, 3.2); from('bay_hearth', [0, 0.6, 0.85], 0xff7a28, 7, 8);
+  from('tunnel', [0, 0.8, -0.1], water, 3.4, 4.6);
   for (const d of map.def.decor) {
     if (d.kind.startsWith('bay_') || !isKit(d.kind)) continue;
     const spec = KIT[d.kind], a = FACE[d.face] * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), y = map.groundY(d.x, d.y);
-    for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 1.6, spec.blaze ? 8.5 : 4.5], [spec.warm, 0xffa550, 3, 6], [spec.rune, 0x4fdcff, 2, 5]] as const)
+    for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 1.6, 3.4 + (spec.blaze ?? 0.6)], [spec.warm, 0xffa550, 3, 6], [spec.rune, 0x4fdcff, 2, 5]] as const)
       if (at) out.push({ x: d.x + 0.5 + at[0] * c + at[2] * s, y: y + at[1] + 0.2, z: d.y + 0.5 - at[0] * s + at[2] * c, color, power, reach });
   }
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'F') out.push({ x: x + 0.5, y: map.groundY(x, y) + 1.2, z: y + 0.5, color: 0xff9038, power: 4.5, reach: 8.5 });
   if (fires) for (const l of out) if (l.color !== water) { l.color = fires.color; l.power *= fires.power; }
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isWet(map, x, y) && (x + y * 2) % 4 === 0) out.push({ x: x + 0.5, y: map.groundY(x, y) + 0.12, z: y + 0.5, color: water, power: 0.62, reach: 5, water: true });
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isWet(map, x, y) && (x + y * 2) % 4 === 0) out.push({ x: x + 0.5, y: map.groundY(x, y) + 0.12, z: y + 0.5, color: water, power: 0.5, reach: 5, water: true });
   return out;
 }
 
@@ -309,7 +310,7 @@ function solidity(map: GameMap, shape: Pick<TerrainShape, 'profile'>) {
 function vaultFlames(map: GameMap, places: Record<string, Place[]>): Flame[] {
   const out: Flame[] = [];
   for (const [kind, y, z, size] of [['newel_lamp', 1.25, 0, 0.42], ['bay_hearth', 0.16, 0.3, 0.55]] as const)
-    for (const p of places[kind] ?? []) out.push({ x: p.x + z * Math.sin(p.turn), y: p.y + y, z: p.z + z * Math.cos(p.turn), size, tongue: 1 });
+    for (const p of places[kind] ?? []) out.push({ x: p.x + z * Math.sin(p.turn), y: p.y + y, z: p.z + z * Math.cos(p.turn), size, tongue: 1, cell: p.fold === undefined ? undefined : p.cell });
   for (const d of map.def.decor) {
     const fire = !d.kind.startsWith('bay_') && isKit(d.kind) ? KIT[d.kind].fire : undefined, basket = d.kind === 'fire_basket';
     if (fire) out.push({ x: d.x + 0.5, y: map.groundY(d.x, d.y) + fire[1], z: d.y + 0.5, size: basket ? 0.55 : 0.3, tongue: basket ? 1 : 0 });
@@ -384,7 +385,7 @@ export function buildVault(map: GameMap, shape: TerrainShape) {
 
   // ---- floors, rock, light
   const pavement = buildPavement(map), rock = bedrock(map);
-  const fire = flames(vaultFlames(map, all), map.def.environment?.fires?.color);
+  const burning = vaultFlames(map, all), fire = flames(burning, map.def.environment?.fires?.color), tongues = fire.geometry.getAttribute('at') as THREE.InstancedBufferAttribute;
   group.add(pavement.group, rock, fire);
   owned.push(pavement, rock.geometry, fire.geometry, fire.material as THREE.Material);
   lampField.lmWater.value = waterTop(map);
@@ -396,14 +397,17 @@ export function buildVault(map: GameMap, shape: TerrainShape) {
   owned.push(seen);
 
   return {
-    group, light, lamps,
+    group, light, lamps, fires: burning,
     /** How far up a wall cell stands: 1 whole, 0 down to its parapet. */
-    update(cell: number, t: number) { for (const { pose, p, i } of byCell.get(cell) ?? []) lay(pose, i, p, t); },
+    update(cell: number, t: number) {
+      for (const { pose, p, i } of byCell.get(cell) ?? []) lay(pose, i, p, t);
+      burning.forEach((f, i) => { if (f.cell === cell) { tongues.setW(i, f.size * Math.max(0, t * 2 - 1)); tongues.needsUpdate = true; } });
+    },
     flush() { for (const k of kinds) k.pose.needsUpdate = true; },
     /** Fog of war, a brightness per cell; it spreads softly between them. */
     setSeen(tint: Float32Array) { const d = seen.image.data as Uint8Array; for (let i = 0; i < d.length; i++) d[i] = Math.min(255, tint[i]! * 255); seen.needsUpdate = true; },
-    /** `watch`: who and what must not be hidden from the `eye`: an arch in between goes down. */
-    animate(t: number, scene: THREE.Scene, eye: THREE.Vector3, watch: THREE.Vector3[]) {
+    /** `watch`: who and what must not be hidden from the `eye`: an arch in between goes down, and a pillar thins out. */
+    animate(t: number, scene: THREE.Scene, eye: THREE.Vector3, watch: THREE.Vector3[], pillars: THREE.Object3D[]) {
       const dt = Math.min(0.1, Math.max(0, t - lampField.lmTime.value));
       lampField.lmTime.value = t;
       for (const a of arches) {
@@ -418,6 +422,15 @@ export function buildVault(map: GameMap, shape: TerrainShape) {
         if (a.t === to) continue;
         a.t += THREE.MathUtils.clamp(to - a.t, -dt * 4, dt * 2.5);
         lay(a.pose, a.i, a.p, a.t); a.pose.needsUpdate = true;
+      }
+      for (const p of pillars) {
+        const at = p.position, left = (p.userData['left'] ??= { value: new THREE.Vector2(1, at.y + 0.5) }) as { value: THREE.Vector2 };
+        p.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData['veil'] && o.material.isMeshStandardMaterial && o.material.userData['lamp']) { o.userData['veil'] = true; o.material = veiled(o.material as THREE.MeshStandardMaterial, left); owned.push(o.material as THREE.Material); } });
+        const hides = watch.some((v) => { // nearer to it than half a cell somewhere along the look, below its head
+          const dx = eye.x - v.x, dz = eye.z - v.z, k = THREE.MathUtils.clamp(((at.x - v.x) * dx + (at.z - v.z) * dz) / (dx * dx + dz * dz), 0, 1);
+          return k > 0.01 && Math.hypot(v.x + dx * k - at.x, v.z + dz * k - at.z) < 0.62 && v.y + (eye.y - v.y) * k < at.y + 3.8;
+        });
+        left.value.x += THREE.MathUtils.clamp((hides ? 0.26 : 1) - left.value.x, -dt * 4, dt * 2.5);
       }
       if (t - looked > 0.5) { looked = t; lampLit(scene); } // figures and props come in as they load
     },

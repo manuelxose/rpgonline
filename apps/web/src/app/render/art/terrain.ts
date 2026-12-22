@@ -801,6 +801,10 @@ function twilightWater(m: THREE.MeshStandardMaterial) {
       float cloud = hfNoise(wp * 1.5 + warp * 2.2) * .62 + hfNoise(wp * 3.7 + warp * 3.) * .38;
       float lit = 1. + hfUnder * (hfSpread > 1. ? 1.1 : 2.2); // under the vault the canal is a lamp
       if (hfSpread > 1.) cloud = mix(.34, cloud, .62) + smoothstep(.3, .75, hfNoise(wp * .3 + 4.)) * .34 - .13 + (hfNoise(wp * 9. + warp * 4.) - .5) * .16; // an open pool: banks of milk over dark water, and ripples
+      if (hfSpread > 1.) { // under a roof the light comes up in places, and the rest is deep and black: it stays put while the clouds go by
+        lit *= mix(.1, .74, smoothstep(.36, .74, hfNoise(vWp.xz * .31 + 21.) * .7 + hfNoise(vWp.xz * .83 + 5.) * .3));
+        diffuseColor.rgb *= .5;
+      }
       float vein = pow(1. - abs(2. * hfNoise(wp * 2.1 + warp * 1.7) - 1.), 9.);
       float bank = 1. - smoothstep(.5, .6, vColor.a);
       totalEmissiveRadiance += (mix(vec3(.008, .085, .12), vec3(.006, .15, .14), hfUnder) * smoothstep(.34, .78, cloud) + vec3(.03, .12, .14) * vein * .3 * (1. - hfUnder)) * lit;
@@ -810,7 +814,7 @@ function twilightWater(m: THREE.MeshStandardMaterial) {
       if (lmOn > 0.) { // the fires on the quays, drawn out over the ripples: the light volume read along the reflected ray
         vec3 toW = normalize(vWp - cameraPosition), ripple = normalize(vec3(hfNoise(wp * 6. + uFlowTime * .7) - .5, 2.6, hfNoise(wp * 6. + 9. - uFlowTime * .6) - .5)), way = reflect(toW, ripple), caught = vec3(0.);
         for (int i = 0; i < 4; i++) { float s = .3 + float(i * i) * .28 + float(i) * .3; caught = max(caught, texture(lmTex, (vWp + way * s - lmO) / lmS).rgb * (1. - s * .2)); }
-        totalEmissiveRadiance += vec3(1., .5, .16) * max(caught.r - caught.b * 1.2, 0.) * (.02 + .9 * pow(1. - max(dot(-toW, ripple), 0.), 3.)) * (.3 + 1.6 * smoothstep(.5, .8, hfNoise(wp * vec2(9., 5.) + warp * 3.)));
+        totalEmissiveRadiance += vec3(1., .5, .16) * max(caught.r - caught.b * 1.2, 0.) * (.03 + 1.25 * pow(1. - max(dot(-toW, ripple), 0.), 3.)) * (.45 + 1.5 * smoothstep(.52, .86, hfNoise(vec2(dot(wp, vec2(.71, -.71)) * 5., dot(wp, vec2(.71, .71)) * 17. + uFlowTime * .5) + warp * 2.)));
       }`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
       if (hfUnder > 0.) { float k = hfDark(vWp); gl_FragColor = vec4(mix(gl_FragColor.rgb, hfMist(vWp), k), mix(gl_FragColor.a, 1., k)); }`);

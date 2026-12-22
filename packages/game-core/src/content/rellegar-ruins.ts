@@ -263,11 +263,11 @@ export const VALLEY_LIGHT: EnvironmentDef = {
 export const VAULT_LIGHT: EnvironmentDef = {
   preset: 'dungeon', look: 'vault', timeOfDay: 0,
   sun: { azimuth: 128, elevation: 52, intensity: 0.8, color: '#6fb6d2' }, ambient: { sky: '#4a8fa8', ground: '#1c3f4a', intensity: 0.85 },
-  water: { shallow: '#2fb9ae', deep: '#0a6a6c' },
+  water: { shallow: '#22a59f', deep: '#06484f' },
   sky: { zenith: '#04161b', horizon: '#061f26' }, fog: { color: '#0a2c34', density: 0.006 },
   heightFog: { color: '#12505a', height: 0, density: 0.3, falloff: 1.1 }, particles: ['dust', 'mist'],
-  surroundings: { terrain: 'none', trees: 0, mountains: false, ruins: false }, grading: { exposure: 1.15 },
-  post: { bloom: 0.7, saturation: 1.08, contrast: 1.12, vignette: 0.5, lift: [0, 0.008, 0.014], gain: [1.03, 1, 0.98], dof: 0.3 },
+  surroundings: { terrain: 'none', trees: 0, mountains: false, ruins: false }, grading: { exposure: 0.8 },
+  post: { bloom: 0.55, saturation: 1.08, contrast: 1.12, vignette: 0.5, lift: [0, 0.008, 0.014], gain: [1.03, 1, 0.98], dof: 0.3 },
 };
 
 // ================================================================ I · El vado de las ruinas
@@ -463,9 +463,9 @@ const ARCHIVES: EncounterDef = {
     { id: 'pursuit', on: { type: 'hollow' }, when: [{ type: 'round', from: 4 }], do: [say('pursuit', 'danger'), { type: 'survivors', at: 'behind' }] },
     { id: 'stragglers', on: { type: 'hollow' }, when: [{ type: 'party', min: 3 }, { type: 'round', from: 6, every: 3 }], repeat: true, do: [{ type: 'spawn', defId: 'goblin_archer', at: 'behind', n: 1 }] },
     // the roof: it gives a little every few turns of the Hollow, and faster once the book is out of its place; fewer heroes, more time
-    { id: 'settling', on: { type: 'hollow' }, when: [{ type: 'party', min: 4 }, { type: 'round', from: 2, every: 2 }], repeat: true, do: [{ type: 'crack', support: 'random' }] },
-    { id: 'settling_few', on: { type: 'hollow' }, when: [{ type: 'party', max: 3 }, { type: 'round', from: 3, every: 3 }], repeat: true, do: [{ type: 'crack', support: 'random' }] },
-    { id: 'settling_fast', on: { type: 'hollow' }, when: [{ type: 'party', min: 3 }, { type: 'round', from: 3, every: 2 }, { type: 'flag', id: 'taken' }], repeat: true, do: [{ type: 'crack', support: 'random' }] },
+    { id: 'settling', on: { type: 'hollow' }, when: [{ type: 'party', min: 4 }, { type: 'round', from: 4, every: 3 }], repeat: true, do: [{ type: 'crack', support: 'random' }] },
+    { id: 'settling_few', on: { type: 'hollow' }, when: [{ type: 'party', max: 3 }, { type: 'round', from: 5, every: 4 }], repeat: true, do: [{ type: 'crack', support: 'random' }] },
+    { id: 'settling_fast', on: { type: 'hollow' }, when: [{ type: 'party', min: 3 }, { type: 'round', from: 3, every: 3 }, { type: 'flag', id: 'taken' }], repeat: true, do: [{ type: 'crack', support: 'random' }] },
     { id: 'first_fall', on: { type: 'collapsed' }, do: [say('first_fall', 'danger'), { type: 'flag', id: 'broken' }] },
     { id: 'buried', on: { type: 'collapsed' }, when: [{ type: 'supports', max: 0 }], do: [say('buried', 'danger'), { type: 'end', by: 'hollow', outcome: 'buried' }] },
     // lord Merick Farrow: he reads, he burns the pillars, he comes for the book. Beaten, he steps out of the nearest fire once more

@@ -28,8 +28,10 @@ export const LAMP_GLSL = /* glsl */ `
     return pow(a * b, 5.) * 2.2;
   }`;
 
+/** The edge of light that lifts a figure off a floor of its own colour: cold for the party, ember for what hunts it. */
+const RIM = { hero: 'vec3(.30, .50, .66)', foe: 'vec3(.95, .26, .09)' };
 /** Puts the volume's light, the wet and the fog of war into a standard material. `wet`: 0 what never gets wet. */
-export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet = 1): T {
+export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet = 1, rim?: keyof typeof RIM): T {
   m.userData['lamp'] = true;
   const own = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
@@ -59,9 +61,14 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .085, .035) * (.6 + dot(diffuseColor.rgb, vec3(1.2))), algae * .8);
           roughnessFactor = mix(roughnessFactor, .2 + algae * .4, lmDamp * .85);
         }
-        if (${wet.toFixed(2)} > .9) { // lime the seepage leaves on a wall over the waterline, in runs
+        if (${wet.toFixed(2)} > .9) {
+          float wall = 1. - smoothstep(.3, .6, abs(normalize(cross(dFdx(vLmP), dFdy(vLmP))).y)), own = dot(diffuseColor.rgb, vec3(1.1)); // the painted stone breaks every stain up
+          diffuseColor.rgb *= mix(vec3(.70, .84, .92), vec3(1.), smoothstep(.5, 2.8, lmUp)); // cold with damp below, dry above
+          float tide = lmUp - .46 - (lmNoise(vec2((vLmP.x + vLmP.z) * 1.7, 3.)) - .5) * .16; // where the water once stood
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .36, .31), smoothstep(.07, .01, abs(tide)) * (.2 + own * 1.1) * step(-8., lmUp) * .75);
+          // lime the seepage leaves on a wall over the waterline, in runs
           float lime = smoothstep(.62, .8, lmNoise(vec2((vLmP.x + vLmP.z) * 5.5, vLmP.y * .7)) * .75 + lmNoise(vec2((vLmP.x + vLmP.z) * 17., vLmP.y * 2.3)) * .3) * smoothstep(.15, .7, lmUp) * (1. - smoothstep(1.3, 2.9, lmUp)) * (1. - smoothstep(.3, .6, abs(normalize(cross(dFdx(vLmP), dFdy(vLmP))).y)));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40, .41, .36), lime * .5);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .44, .39), lime * (.35 + own * .9) * wall);
         }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if (lmOn > 0.) {
@@ -78,31 +85,47 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
           vec3 lamp = lmC.rgb * facing + lmC.rgb * web * 1.6;
           reflectedLight.directDiffuse += lamp * material.diffuseColor;
           vec3 V = normalize(cameraPosition - vLmP), Hh = normalize(V + d);
-          float gloss = 1. - material.roughness, sharp = exp2(2. + gloss * 8.5);
-          reflectedLight.directSpecular += lmC.rgb * k * pow(max(dot(lmN, Hh), 0.), sharp) * (sharp + 8.) * .011 * (.35 + gloss * gloss * 1.6) * step(0., dot(lmG, d) + .2);
+          float gloss = 1. - material.roughness, sharp = exp2(2. + min(gloss, .5) * 7.); // a puddle gives a fire back as a glow, not as a sun
+          vec3 glint = lmC.rgb * k * pow(max(dot(lmN, Hh), 0.), sharp) * (sharp + 8.) * .011 * (.35 + gloss * gloss * 1.6) * step(0., dot(lmG, d) + .2);
+          reflectedLight.directSpecular += glint / (1. + 3.5 * max(glint.r, max(glint.g, glint.b))); // held down whole, so that it keeps the fire's colour
           float open = mix(.3, 1., lmC.a);
           reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open;
         }`)
-      .replace('#include <opaque_fragment>', `if (lmOn > 0.) outgoingLight *= texture2D(lmSeen, vLmP.xz / lmS.xz).r;
+      .replace('#include <opaque_fragment>', `${rim ? `if (lmOn > 0.) outgoingLight += (${RIM[rim]} * .85 + diffuseColor.rgb * .8) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6) * smoothstep(-.35, .5, normal.y);` : ''}
+        if (lmOn > 0.) outgoingLight *= texture2D(lmSeen, vLmP.xz / lmS.xz).r;
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `mason-${key}`;
+  m.customProgramCacheKey = () => `mason-${key}${rim ?? ''}`;
   return withHeightFog(m);
+}
+
+/** A copy of a kit material that can thin out from a height up, for a pillar that stands before somebody. `left`: x how much of it is left, y that height. */
+export function veiled(m: THREE.MeshStandardMaterial, left: { value: THREE.Vector2 }) {
+  const v = m.clone(), key = m.customProgramCacheKey();
+  v.onBeforeCompile = (sh, r) => {
+    m.onBeforeCompile.call(v, sh, r);
+    sh.uniforms['lmLeft'] = left;
+    sh.fragmentShader = 'uniform vec2 lmLeft;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+      if (lmLeft.x < .99 && vLmP.y > lmLeft.y && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > lmLeft.x) discard;
+      #include <map_fragment>`);
+  };
+  v.customProgramCacheKey = () => `${key}-veiled`;
+  return v;
 }
 
 /** Figures, props and whatever else stands in the halls: the same light on materials that are not the kit's. */
 export function lampLit(root: THREE.Object3D) {
-  root.traverse((o) => {
+  for (const top of root.children) top.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.MeshStandardMaterial[]) {
       if (!m.isMeshStandardMaterial || m.transparent || m.userData['lamp']) continue;
-      lit(m, m.customProgramCacheKey(), 0);
+      lit(m, m.customProgramCacheKey(), 0, top.userData['rim'] as keyof typeof RIM | undefined);
       m.needsUpdate = true;
     }
   });
 }
 
-export interface Flame { x: number; y: number; z: number; /** Height of the tongue. */ size: number; /** 0: only the glow in the air, for candles that have their own. */ tongue: number }
+export interface Flame { x: number; y: number; z: number; /** Height of the tongue. */ size: number; /** 0: only the glow in the air, for candles that have their own. */ tongue: number; /** The wall cell it burns in: it goes out when that wall goes down. */ cell?: number }
 /** Every fire of a map in one draw: tongues that lick and breathe, and the glow they put in the damp air. Unseen ones stay dark. */
 export function flames(all: Flame[], color: THREE.ColorRepresentation = '#ff9a40') {
   const g = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1);
@@ -156,6 +179,8 @@ const set = (name: string, down: boolean) => {
 };
 
 const made = new Map<string, THREE.Material>();
+/** The baked limestone, a shade darker and colder: its warmth has to come from the fires. */
+const STONE = new THREE.Color(0.74, 0.79, 0.88);
 /** The material a slot of a mason_ piece stands for (lay.py). Tints are stored at half there. `fold`: for walls that go down. */
 export function masonSlot(name: string, fold = false): THREE.MeshStandardMaterial {
   const key = name + (fold ? '-fold' : '');
@@ -165,7 +190,7 @@ export function masonSlot(name: string, fold = false): THREE.MeshStandardMateria
   if (name === 'glow') { // light itself; the folded walls' own is clipped with them
     m = new THREE.MeshStandardMaterial({ ...base, color: 0x000000, roughness: 1 });
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vColor.rgb * 5.;'); };
-  } else if (name === 'stone' || name === 'wood') m = new THREE.MeshStandardMaterial({ ...base, ...set(name, true) });
+  } else if (name === 'stone' || name === 'wood') m = new THREE.MeshStandardMaterial({ ...base, ...set(name, true), ...(name === 'stone' && { color: STONE.clone().multiplyScalar(2) }) });
   else if (name === 'cloth') m = new THREE.MeshStandardMaterial({ ...base, map: tex('cloth', true), roughness: 0.92, side: THREE.DoubleSide });
   else if (name === 'ceremonial') m = new THREE.MeshStandardMaterial({ ...base, ...set('pave-ceremonial', false) });
   else if (name === 'rock') return bedrockMaterial();
@@ -177,7 +202,7 @@ export function masonSlot(name: string, fold = false): THREE.MeshStandardMateria
 export function pavingMaterial(kind: string) {
   const key = `pave-${kind}`;
   // the two darkest rocks are lifted a little: a floor has to show who stands on it
-  if (!made.has(key)) made.set(key, lit(new THREE.MeshStandardMaterial({ ...set(key, false), color: new THREE.Color().setScalar(kind === 'setts' ? 1.9 : kind === 'quayside' ? 1.35 : 1) }), key, 0.6));
+  if (!made.has(key)) made.set(key, lit(new THREE.MeshStandardMaterial({ ...set(key, false), color: STONE.clone().multiplyScalar(kind === 'setts' ? 1.9 : kind === 'quayside' ? 1.35 : 1) }), key, 0.6));
   return made.get(key) as THREE.MeshStandardMaterial;
 }
 export function bedrockMaterial() {

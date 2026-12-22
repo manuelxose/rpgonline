@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from pieces import FIRE, F, KIT, PALE, PI, books, candle, piece, plank, shield, spear, sword, timber
+from pieces import FIRE, F, KIT, PALE, PI, books, candle, capital, piece, plank, shield, spear, sword, timber
 
 
 def boards(p, x0, x1, y0, y1, z, t=0.05, along='x', n=3, tint=1.0):
@@ -125,7 +125,7 @@ def brazier(p):
 @piece
 def armillary(p):
     """The archive's heart: a sphere of rings turning about a small light, on a carved drum."""
-    p.put('ring', (0, 0, 0.1), (0.9, 0.9, 0.22), tint=PALE); p.put('drum', (0, 0, 0.42), (0.6, 0.6, 0.46)); p.put('capital', (0, 0, 0.78), (0.72, 0.72, 0.32), tint=PALE)
+    p.put('ring', (0, 0, 0.1), (0.9, 0.9, 0.22), tint=PALE); p.put('drum', (0, 0, 0.42), (0.6, 0.6, 0.46)); capital(p, (0, 0, 0.78), (0.72, 0.72, 0.32))
     timber(p, 'bar', (0, 0, 0.9), (0, 0, 1.12), 0.06, 0.06)
     for k, (d, tx, ty) in enumerate(((0.86, 0, 0), (0.82, PI / 2, 0), (0.78, PI / 2, PI / 2), (0.7, 0.42, 0.3), (0.6, 1.1, -0.5))):
         p.put('hoop', (0, 0, 1.5), (d, d, 0.055), tilt=(tx, ty), tint=(1.7, 1.25, 0.7), jitter=0)

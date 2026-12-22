@@ -49,22 +49,29 @@ def laid(rnd, unit, sizes, warp):
     return out
 
 
-def courses(rnd, rows, lengths, warp):
-    """Running courses of setts, each row with its own joints."""
-    h, out = S / rows, []
+def courses(rnd, rows, lengths, warp, repairs=0):
+    """Running courses of setts, each row of its own height and with its own joints. `repairs`: slabs two rows high let in later."""
+    out, edge = [], np.r_[0, np.cumsum(rnd.uniform(0.66, 1.42, rows))]; edge *= S / edge[-1]
     lift = [rnd.normal(0, warp, 65) for _ in range(rows)]
-    y = lambda r, x: r * h + np.interp((x % S) / S * 64, np.arange(65), np.r_[lift[r % rows][:-1], lift[r % rows][0]])
+    y = lambda r, x: edge[r % rows] + S * (r // rows) + np.interp((x % S) / S * 64, np.arange(65), np.r_[lift[r % rows][:-1], lift[r % rows][0]])
+    big = [[] for _ in range(rows)]
+    for r in rnd.permutation(np.arange(0, rows - 1))[:repairs]:
+        a = rnd.uniform(0.3, S - 1.6); b = a + rnd.uniform(0.5, 1.05)
+        if any(p < b + 0.3 and q > a - 0.3 for p, q in big[r] + big[r + 1]): continue
+        big[r].append((a, b)); big[r + 1].append((a, b)); m = (a + b) / 2
+        out.append(np.array([(a, y(r, a)), (m, y(r, m)), (b, y(r, b)), (b, y(r + 2, b)), (m, y(r + 2, m)), (a, y(r + 2, a))]))
     for r in range(rows):
-        x, cuts = rnd.uniform(0, 0.4), []
-        start = x
-        while x < start + S - 0.2:
-            cuts.append(x); x += rnd.uniform(*lengths)
-        cuts.append(start + S)
-        if cuts[-1] - cuts[-2] < 0.16: cuts.pop(-2)
-        tilt = [rnd.normal(0, 0.012) for _ in cuts]; tilt[-1] = tilt[0]
-        for (a, ta), (b, tb) in zip(zip(cuts, tilt), zip(cuts[1:], tilt[1:])):
-            m = (a + b) / 2
-            out.append(np.array([(a - ta, y(r, a)), (m, y(r, m)), (b - tb, y(r, b)), (b + tb, y(r + 1, b)), (m, y(r + 1, m)), (a + ta, y(r + 1, a))]))
+        gaps = sorted(big[r]); free = list(zip([q for _, q in gaps], [p for p, _ in gaps[1:]] + [gaps[0][0] + S])) if gaps else [(o := rnd.uniform(0, 0.4), o + S)]
+        for lo, hi in free:
+            cuts, x, fixed = [], lo, bool(gaps)
+            while x < hi - 0.2: cuts.append(x); x += rnd.uniform(*lengths) * (1.6 if rnd.random() < 0.14 else 1)
+            cuts.append(hi)
+            if len(cuts) > 2 and cuts[-1] - cuts[-2] < 0.16: cuts.pop(-2)
+            tilt = [rnd.normal(0, 0.02) for _ in cuts]; tilt[-1] = tilt[0]
+            if fixed: tilt[0] = tilt[-1] = 0
+            for (a, ta), (b, tb) in zip(zip(cuts, tilt), zip(cuts[1:], tilt[1:])):
+                m = (a + b) / 2
+                out.append(np.array([(a - ta, y(r, a)), (m, y(r, m)), (b - tb, y(r, b)), (b + tb, y(r + 1, b)), (m, y(r + 1, m)), (a + ta, y(r + 1, a))]))
     return out
 
 
@@ -111,8 +118,8 @@ KINDS = {
     'flagstone': dict(seed=3, lay=lambda r: laid(r, 0.4, [(3, 2), (2, 2), (4, 2), (2, 3), (3, 3), (2, 1), (3, 1), (1, 2), (4, 3)], 0.05), src='src_limestone', tint=(0.66, 0.60, 0.53), joint=0.026, sink=0.02, tilt=0.012, dome=0.004, damage=0.6, moss=0.06, wet=0.12, lost=0.015),
     'quayside': dict(seed=5, lay=lambda r: scattered(r, 92, 1), src='src_limestone', src2='src_darkstone', tint=(0.50, 0.49, 0.46), joint=0.045, sink=0.032, tilt=0.02, dome=0.006, damage=1.0, moss=0.55, wet=0.5, lost=0.03),
     'cobble': dict(seed=7, lay=lambda r: scattered(r, 760, 2), src='src_darkstone', src2='src_limestone', tint=(0.92, 0.86, 0.78), joint=0.035, sink=0.014, tilt=0.012, dome=0.024, damage=0.35, moss=0.22, wet=0.18, lost=0.02),
-    'ceremonial': dict(seed=9, lay=lambda r: octagons(r, 8 / 6), src='src_limestone', tint=(0.80, 0.72, 0.62), joint=0.022, sink=0.008, tilt=0.006, dome=0.001, damage=0.5, moss=0, wet=0.05, lost=0.008, carved=0.34, inlay=(0.42, 0.36, 0.34)),
-    'setts': dict(seed=11, lay=lambda r: courses(r, 26, (0.34, 0.66), 0.012), src='src_darkstone', tint=(1.05, 0.96, 0.88), joint=0.028, sink=0.014, tilt=0.018, dome=0.01, damage=0.45, moss=0, wet=0.12, lost=0.01, rust=0.6),
+    'ceremonial': dict(seed=9, lay=lambda r: octagons(r, 8 / 6), src='src_limestone', tint=(0.80, 0.72, 0.62), joint=0.022, sink=0.008, tilt=0.006, dome=0.001, damage=0.85, moss=0, wet=0.12, lost=0.02, carved=0.36, settle=0.012, trodden=0.35, inlay=(0.42, 0.36, 0.34)),
+    'setts': dict(seed=11, lay=lambda r: courses(r, 23, (0.28, 0.74), 0.022, 15), src='src_darkstone', src2='src_limestone', second=0.12, tint=(1.05, 0.96, 0.88), joint=0.03, sink=0.03, tilt=0.03, dome=0.01, damage=0.9, moss=0, wet=0.3, lost=0.022, rust=0.6, settle=0.03, trodden=0.5),
     'ruined': dict(seed=13, lay=lambda r: laid(r, 0.4, [(3, 2), (2, 2), (4, 2), (2, 3), (2, 1), (3, 1), (1, 2)], 0.05), src='src_limestone', src2='src_darkstone', tint=(0.56, 0.52, 0.46), joint=0.05, sink=0.04, tilt=0.035, dome=0.004, damage=1.5, moss=0.3, wet=0.2, lost=0.34),
 }
 
@@ -150,6 +157,39 @@ def segments(px, py, a, b):
     return np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1])
 
 
+def shattered(rnd, poly):
+    """The pieces a stone broke into, most of them still where they lay."""
+    parts = [poly]
+    for _ in range(4):
+        i = int(np.argmax([np.ptp(q, 0).prod() for q in parts])); q = parts.pop(i)
+        a, m = rnd.uniform(0, math.pi), q.mean(0) + rnd.normal(0, 0.05, 2); nrm = np.array((math.cos(a), math.sin(a)))
+        for sg in (1, -1):
+            out, s = [], ((q - m) @ nrm) * sg
+            for k in range(len(q)):
+                j = (k + 1) % len(q)
+                if s[k] >= 0: out.append(q[k])
+                if (s[k] < 0) != (s[j] < 0): out.append(q[k] + (q[j] - q[k]) * s[k] / (s[k] - s[j]))
+            if len(out) >= 3: parts.append(np.array(out))
+    return [q for q in parts if rnd.random() < 0.8 and np.ptp(q, 0).min() > 0.05]
+
+
+def figure(k, q, d, medal):
+    """What a slab was carved with: the painted star, a six-petalled rose, a cross in a ring, a labyrinth of rings. About -0.5 to 0.5, `d` 0 to 1."""
+    if k == 0: return sample(medal, q[..., 0] + 0.5, q[..., 1] + 0.5) - 0.55
+    a, x, y = np.arctan2(q[..., 1], q[..., 0]), q[..., 0] * 2, q[..., 1] * 2
+    cut = lambda dist, w=0.028: -0.5 * smooth(w, w * 0.35, np.abs(dist))  # a chisel's groove
+    rim = np.minimum(cut(d - 0.93), cut(d - 0.82))
+    if k == 1:
+        petals = [np.hypot(x - 0.78 * math.cos(t), y - 0.78 * math.sin(t)) - 0.78 for t in np.arange(6) * math.pi / 3]
+        return np.minimum(rim, np.minimum.reduce([np.where(d < 0.8, cut(p), 0) for p in petals]))
+    if k == 2:
+        arm = np.minimum(np.abs(x), np.abs(y)) - 0.11 - 0.16 * np.maximum(np.abs(x), np.abs(y)) ** 2
+        return np.minimum(np.minimum(rim, np.where(d < 0.8, cut(arm), 0)), np.minimum(cut(d - 0.5), cut(d - 0.12)))
+    turn = np.minimum.reduce([np.where((np.abs(((a + 2.1 * i) % (2 * math.pi)) - math.pi) > 0.22), cut(d - r), 0) for i, r in enumerate((0.2, 0.36, 0.52, 0.67))])
+    walls = np.minimum.reduce([np.where((d > r0) & (d < r1), cut(((a + b + math.pi) % (2 * math.pi) - math.pi) * d), 0) for b, r0, r1 in ((0.5, 0.2, 0.36), (2.4, 0.36, 0.52), (4.4, 0.52, 0.67), (1.2, 0.52, 0.82))])
+    return np.minimum(rim, np.minimum(turn, walls))
+
+
 def carve(kind):
     """The whole macro slab: height, colour, roughness and the stones as laid (polygon, top height, tilt)."""
     o = KINDS[kind]; rnd = np.random.default_rng(o['seed'])
@@ -168,11 +208,17 @@ def carve(kind):
     top = np.zeros((N, N), np.float32)  # how much of a stone's face a texel is
     medal = load_grey('hm_compass') if o.get('carved') else None
     laid_ = []
-    for poly in stones:
-        c = poly.mean(0); lost = rnd.random() < o['lost']; small = len(poly) == 4 and 'inlay' in o
+    whole, stones = stones, []
+    for poly in whole:
+        if rnd.random() < o['lost'] and np.ptp(poly, 0).max() > 0.25: stones += [(q, True) for q in shattered(rnd, poly)]
+        else: stones.append((poly, False))
+    for poly, shard in stones:
+        c = poly.mean(0); small = len(poly) == 4 and 'inlay' in o
         h0 = rnd.normal(0, o['sink'] * 0.5) - (o['sink'] if rnd.random() < 0.12 else 0); h0 = float(np.clip(h0, -2.2 * o['sink'], 0.012))
         tilt = rnd.normal(0, o['tilt'], 2)
-        if lost: continue
+        at = tuple((c[::-1] * PX).astype(int) % N)
+        h0 -= o.get('settle', 0) * smooth(0.2, 1.3, broad[at])  # whole stretches have gone down together
+        if shard: h0, tilt = h0 - rnd.uniform(0.008, 0.034), rnd.normal(0, 0.09, 2)
         laid_.append((poly, h0, tilt))
         lo, hi = np.floor(poly.min(0) * PX).astype(int) - 2, np.ceil(poly.max(0) * PX).astype(int) + 2
         ix, iy = np.arange(lo[0], hi[0]) % N, np.arange(lo[1], hi[1]) % N
@@ -200,12 +246,13 @@ def carve(kind):
         h = h0 + tilt[0] * (px - c[0]) + tilt[1] * (py - c[1]) + o['dome'] * (np.sqrt(np.clip(1 - (1 - round_) ** 2, 0, 1)) - 1) + m * 0.0035 + low[win] * 0.004 + f * 0.0012
         h -= bite * (0.028 + 0.012 * f)
         worn = np.zeros_like(px)
-        if medal is not None and not small and rnd.random() < o['carved']:
+        if medal is not None and not small and not shard and rnd.random() < o['carved']:
             q = (np.stack([px, py], -1) - c) / (size * 0.86)
             d = np.hypot(q[..., 0], q[..., 1]) * 2
             t = rnd.integers(4) * math.pi / 2; q = q @ np.array([[math.cos(t), -math.sin(t)], [math.sin(t), math.cos(t)]])
-            rel = sample(medal, q[..., 0] + 0.5, q[..., 1] + 0.5) - 0.55
-            keep = smooth(1.0, 0.96, d) * (1 - 0.7 * smooth(-0.2, 1.1, m))  # feet have rubbed parts of it away
+            rel = figure(rnd.integers(4), q, d, medal)
+            gone = rnd.uniform(-1.3, 0.9)  # some are as cut, some a shadow
+            keep = smooth(1.0, 0.96, d) * (1 - 0.85 * smooth(gone, gone + 1.1, m + low[win] * 0.5))  # feet have rubbed parts of it away
             h += rel * 0.03 * keep; worn = keep * smooth(0.05, -0.12, rel)
         for k in range(rnd.poisson(o['damage'] * (0.34 if size > 0.6 else 0.1))):  # broken right across, one half lower
             a = rnd.uniform(0, math.pi); nx, ny = math.cos(a), math.sin(a)
@@ -215,7 +262,7 @@ def carve(kind):
         pit = smooth(1.5, 2.6, f + g * 0.4) * 0.006
         h -= pit
         # its own piece of rock, turned its own way
-        rock = rocks[-1 if len(rocks) == 2 and rnd.random() < 0.38 else 0]
+        rock = rocks[-1 if len(rocks) == 2 and rnd.random() < o.get('second', 0.38) else 0]
         t, s0, u0, v0 = rnd.uniform(0, 6.28), rnd.uniform(0.62, 0.9), *rnd.uniform(0, 1, 2)
         dx, dy = (px - c[0]) * s0, (py - c[1]) * s0
         col = lookup(rock, dx * math.cos(t) - dy * math.sin(t) + u0, dx * math.sin(t) + dy * math.cos(t) + v0)
@@ -225,6 +272,8 @@ def carve(kind):
         col *= (0.72 + 0.28 * smooth(0.0, 0.16, e))[..., None]           # grime gathers at the edge
         col *= (1 + 0.10 * smooth(0.1, 0.3, e) * smooth(-0.6, 0.9, low[win]))[..., None]  # and feet polish the middle
         col = col * (1 - worn[..., None] * 0.55) * (1 - bite[..., None] * 0.18) * (1 - smooth(0.001, 0.006, pit)[..., None] * 0.4)
+        if o.get('trodden'):  # the way across the room, rubbed pale and smooth
+            col = col * (1 + o['trodden'] * smooth(0.3, -0.7, broad[win]) * smooth(0.02, 0.12, e))[..., None]
         lift = smooth(w * 0.2, w * 0.9, e) * smooth(w * 2.4, w * 1.1, e)
         col = col * (1 + lift[..., None] * 0.22)                         # the bruised arris is paler
         if o.get('rust'):

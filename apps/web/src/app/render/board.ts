@@ -1198,6 +1198,7 @@ export class BoardRenderer {
         mini.root.add(mark);
       }
     }
+    mini.root.userData['rim'] = u.side === 'enemy' ? 'foe' : 'hero';
     this.scene.add(mini.root);
     const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
     bar.renderOrder = 15;
@@ -2088,7 +2089,7 @@ export class BoardRenderer {
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (this.vault || v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
-      this.vault?.animate(t, this.scene, this.camera.position, this.opts.cutaway ? watch.slice(1) : []); // all but the view's own centre
+      this.vault?.animate(t, this.scene, this.camera.position, this.opts.cutaway ? watch.slice(1) : [], [...this.props.values()].filter((p) => p.kind === 'vault_support').map((p) => p.root)); // all but the view's own centre
       this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
       if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;

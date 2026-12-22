@@ -24,7 +24,7 @@ from sculpt import BLENDS, ROOT, fresh
 
 H, F, PI = 3.1, -0.24, math.pi
 MORTAR, HOLLOW, FIRE, WATER = (0.10, 0.085, 0.07), (0.012, 0.012, 0.014), (1.0, 0.55, 0.16), (0.10, 0.85, 0.72)
-PALE, DIM, WET = 1.08, 0.62, (0.62, 0.70, 0.62)
+PALE, DIM, WET = np.array((1.2, 1.12, 0.99)), 0.62, (0.62, 0.70, 0.62)
 BOOKS = json.loads((Path(__file__).parent / 'books.json').read_text())
 KIT = {}
 
@@ -51,10 +51,23 @@ def head(p, x0, x1, frieze=None):
 
 
 def half_wall(p, x0=-0.5, x1=0.5, hole=None, top=None, frieze=None, sill=0.0):
-    p.box(((x0 + x1) / 2 + 0.065, -0.04, 1.45), (x1 - x0 - 0.21, 0.08, 2.9), MORTAR)  # kept back from both ends, where the courses are toothed
+    p.box(((x0 + x1) / 2 + 0.065, -0.04, 1.45), (x1 - x0 - 0.21, 0.08, 2.9), MORTAR)
+    p.box(((x0 + x1) / 2, -0.012, 1.45), (x1 - x0, 0.02, 2.9), MORTAR)  # closed behind; the core is kept back from both ends, where the courses are toothed
     if sill <= 0.3: p.row('plinth', x0, x1, 0.15, F + 0.07, 0.30, 0.30, tint=0.94)
     p.leaf(x0, x1, 0.3, 2.46 if frieze else 2.72, F, hole=hole, top=top)
     if top is None: head(p, x0, x1, frieze)
+
+
+def capital(p, at, size, turn=0.0, tint=PALE):
+    """A cushion under a square abacus; the big ones have a crocket at each corner. Plain, as the order's rule asked."""
+    (x, y, z), (w, d, h) = at, size
+    p.put('ring', (x, y, z - h * 0.40), (w * 0.66, d * 0.66, h * 0.18), tint=tint, jitter=0.002)
+    p.put('ring', (x, y, z - h * 0.06), (w * 0.9, d * 0.9, h * 0.54), tilt=(PI, 0), tint=tint, jitter=0.002)
+    p.put('block', (x, y, z + h * 0.35), (w, d, h * 0.28), turn=turn, tint=tint, jitter=0.002)
+    if w > 0.55:
+        for i in range(4):
+            a = turn + PI / 4 + i * PI / 2
+            p.put('finial', (x + math.cos(a) * w * 0.47, y + math.sin(a) * d * 0.47, z - h * 0.04), (w * 0.2, w * 0.2, h * 0.62), tilt=(PI, 0), tint=tint, jitter=0.02)
 
 
 def shafts(p, xs, z0, z1, y, cap=0.24, base=0.14, w=0.15, tint=1.06):
@@ -63,7 +76,7 @@ def shafts(p, xs, z0, z1, y, cap=0.24, base=0.14, w=0.15, tint=1.06):
         p.put('ring', (x, y, z0 + base / 2), (w * 1.9, w * 1.9, base), tint=tint, jitter=0.002)
         n = max(1, round((z1 - z0 - cap - base) / 0.62)); h = (z1 - z0 - cap - base) / n
         for i in range(n): p.put('shaft', (x, y, z0 + base + (i + 0.5) * h), (w, w, h - 0.004), tint=tint, jitter=0.002)
-        p.put('capital', (x, y, z1 - cap / 2), (w * 2.1, w * 2.1, cap), tint=tint, jitter=0.002)
+        capital(p, (x, y, z1 - cap / 2), (w * 2.1, w * 2.1, cap))
 
 
 def books(p, x0, x1, z, y, height=0.3, full=0.86, depth=0.17):
@@ -171,7 +184,7 @@ def pier_foot(p):
 def rib(p):
     """The stub of a vault rib on its corbel, against a pier: the hall was roofed once."""
     y0 = -0.36
-    p.put('capital', (0, y0 - 0.03, 2.2), (0.42, 0.36, 0.36), tint=PALE)
+    capital(p, (0, y0 - 0.03, 2.2), (0.42, 0.36, 0.36))
     p.put('finial', (0, y0 + 0.02, 1.9), (0.26, 0.26, 0.42), tilt=(PI, 0), tint=PALE)
     rr, n = 1.55, 7
     for i in range(n):
@@ -209,28 +222,14 @@ def bay(p, r=0.68, spring=1.42, sill=0.3, frieze=None, back=(0.05, 0.043, 0.036)
     if jambs: shafts(p, (-r - 0.09, r + 0.09), 0.02 if sill <= 0.3 else sill, spring - 0.09, F - 0.05)
 
 
-def tracery(p, r, z, y, col, mullions=2):
-    """Leaded light behind iron: a glowing pane that fills the arch head, and its bars."""
-    n = 14
-    for i in range(n):
-        a0, a1 = PI * i / n, PI * (i + 1) / n
-        p.sheet(((0, y, z), (r * math.cos(a0), y, z + r * math.sin(a0)), (r * math.cos(a1), y, z + r * math.sin(a1)), (0, y, z + 0.001)), ((0, 0),) * 4, 'glow', col=np.array(col) * p.rnd.uniform(0.75, 1.1))
-    for i in range(-mullions, mullions + 1):
-        x = i * r / (mullions + 0.5); h = math.sqrt(max(r * r - x * x, 0))
-        timber(p, 'bar', (x, y - 0.02, z - 0.02), (x, y - 0.02, z + h), 0.03, 0.03)
-    for h in (0.02, 0.3):
-        w = math.sqrt(r * r - h * h); timber(p, 'bar', (-w, y - 0.025, z + h), (w, y - 0.025, z + h), 0.03, 0.03)
-    for i in range(6):
-        a0, a1 = PI * i / 6, PI * (i + 1) / 6; q = r * 0.55
-        timber(p, 'bar', (q * math.cos(a0), y - 0.03, z + q * math.sin(a0)), (q * math.cos(a1), y - 0.03, z + q * math.sin(a1)), 0.022, 0.022)
-
-
 @piece
 def bay_shelf(p):
-    """Shelves built into the wall from the plinth to the spring of the arch, and a lit window in its head."""
+    """Shelves built into the wall from the plinth to the spring of the arch, and candles on the top one, under a blind head."""
     r, z = 0.72, 1.62
     bay(p, r, z)
-    tracery(p, r - 0.02, z + 0.02, -0.1, (1.0, 0.62, 0.22))
+    p.leaf(-r + 0.02, r - 0.02, z - 0.1, z + r, F + 0.1, depth=0.08, tint=0.8, tooth=0, course=0.2)
+    p.put('ring', (0, F + 0.09, z + 0.36), (0.4, 0.4, 0.08), tilt=(PI / 2, 0), tint=PALE); p.put('ring', (0, F + 0.05, z + 0.36), (0.2, 0.2, 0.07), tilt=(PI / 2, 0), tint=PALE)
+    for i, x in enumerate((-0.5, -0.4, 0.36, 0.47, 0.55)): candle(p, x, F - 0.02, z + 0.02, 0.09 + (i * 31 % 5) * 0.022)
     for x in (-r + 0.02, 0, r - 0.02): timber(p, 'beam_0', (x, F + 0.06, 0.28), (x, F + 0.06, z), 0.06, 0.3)
     for i, zz in enumerate((0.3, 0.63, 0.96, 1.29, 1.6)):
         timber(p, 'board', (-r, F + 0.05, zz), (r, F + 0.05, zz), 0.34, 0.035)
@@ -243,10 +242,20 @@ def bay_window(p):
     """A tall barred window with the light of the next room in it, over a sloping sill."""
     r, z = 0.56, 1.75
     bay(p, r, z, sill=0.98)
-    p.sheet(((-r, -0.1, 0.98), (r, -0.1, 0.98), (r, -0.1, z), (-r, -0.1, z)), ((0, 0),) * 4, 'glow', col=np.array((1.0, 0.6, 0.2)) * 0.85)
-    tracery(p, r, z, -0.1, (1.0, 0.6, 0.2))
-    for x in (-0.224 * 1.0, 0.0, 0.224 * 1.0): timber(p, 'bar', (x, -0.12, 0.98), (x, -0.12, z), 0.03, 0.03)
-    for zz in (1.2, 1.45): timber(p, 'bar', (-r, -0.125, zz), (r, -0.125, zz), 0.03, 0.03)
+    p.box((0, -0.075, 1.6), (2 * r, 0.02, 1.4), (0.02, 0.016, 0.012))  # the leads
+    q, tones = 0.105, np.array(((1.0, 0.60, 0.20), (1.0, 0.70, 0.32), (0.92, 0.48, 0.13), (0.78, 0.66, 0.34), (0.55, 0.62, 0.36)))
+    for i in range(-9, 10):
+        for j in range(26):
+            x, zz = (i + (j % 2) * 0.5) * q, 0.98 + j * q * 0.62
+            if abs(x) > r - 0.03 or (zz > z and math.hypot(x, zz - z) > r - 0.03): continue
+            w, h = q * 0.46, q * 0.56  # a lozenge
+            k = p.rnd.uniform(0.34, 0.74) * (1.12 - 0.5 * abs(x) / r)
+            p.sheet(((x, -0.09, zz - h), (x + w, -0.09, zz), (x, -0.09, zz + h), (x - w, -0.09, zz)), ((0, 0),) * 4, 'glow', col=tones[p.rnd.choice(5, p=(0.34, 0.26, 0.2, 0.12, 0.08))] * k)
+    y, m = F + 0.02, z - 0.06
+    p.put('shaft', (0, y + 0.03, (0.98 + m) / 2), (0.13, 0.13, m - 0.98), tint=PALE)
+    for sg in (-1, 1): p.arch(sg * r / 2, m, r / 2 - 0.05, 0.075, y - 0.01, 0.1, tint=PALE, count=7)
+    p.arch(0, z + r * 0.5, 0.11, 0.065, y - 0.01, 0.1, tint=PALE, end=2 * PI, count=11)
+    for zz in (1.24, 1.5): timber(p, 'bar', (-r, -0.115, zz), (r, -0.115, zz), 0.024, 0.024)
     p.row(('tread_0', 'tread_2'), -r - 0.12, r + 0.12, 0.93, F - 0.0, 0.42, 0.13, length=0.7, tint=PALE)
 
 
@@ -337,7 +346,7 @@ def bay_hearth(p):
     p.arch(0, z, r, 0.24, F - 0.24, 0.46, tint=0.9)
     for sg in (-1, 1):
         p.shaftwork(sg * 0.66, F - 0.08, 0, z, 0.27, course=0.24)
-        p.put('capital', (sg * 0.66, F - 0.12, z + 0.02), (0.4, 0.42, 0.22), tint=PALE)
+        capital(p, (sg * 0.66, F - 0.12, z + 0.02), (0.4, 0.42, 0.22))
     p.row('cornice', -0.92, 0.92, 1.62, F - 0.16, 0.5, 0.2, length=0.61, tint=PALE)
     for k in range(4):  # the hood, drawing in as it climbs
         w = 1.5 - k * 0.24; zz = 1.82 + k * 0.23
@@ -360,7 +369,7 @@ def portal(p, n):
     m = round(z / 0.33)
     for sg in (-1, 1):  # the jambs, bonded right through
         for i in range(m): p.put(p.pick(0.68), (sg * (w - 0.02), 0, (i + 0.5) * z / m), (0.70 if i % 2 else 0.62, 2 * (w - r) + 0.04, z / m - 0.006), turn=PI / 2, tint=1.02)
-    for sg in (-1, 1): p.put('capital', (sg * (r + 0.12), 0, z - 0.12), (0.4, 0.7, 0.26), tint=PALE)
+    for sg in (-1, 1): capital(p, (sg * (r + 0.12), 0, z - 0.12), (0.4, 0.7, 0.26))
     shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, -0.2, cap=0.02); shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, 0.2, cap=0.02)
 
 
@@ -387,7 +396,7 @@ E = 0.5
 @piece
 def retain(p):
     """One unit of retaining wall."""
-    p.box((0.065, E + 0.14, 0.5), (0.79, 0.1, 1), MORTAR)
+    p.box((0, E + 0.14, 0.5), (1, 0.1, 1), MORTAR)
     p.leaf(-0.5, 0.5, 0, 1, E - 0.1, tint=0.9)
 
 
@@ -399,7 +408,7 @@ def core(p):
 
 @piece
 def retain_half(p):
-    p.box((0.065, E + 0.14, 0.25), (0.79, 0.1, 0.5), MORTAR)
+    p.box((0, E + 0.14, 0.25), (1, 0.1, 0.5), MORTAR)
     p.leaf(-0.5, 0.5, 0, 0.5, E - 0.1, tint=0.9)
 
 
@@ -409,8 +418,9 @@ def vaulted(p, z=1.62, r=0.66):
     p.arch(0, z, r, 0.28, face - 0.05, 0.3)
     p.row('string', -1, -r + 0.05, z - 0.05, face + 0.04, 0.22, 0.12, length=0.4); p.row('string', r - 0.05, 1, z - 0.05, face + 0.04, 0.22, 0.12, length=0.4)
     p.row('plinth', -1, -r + 0.04, 0.16, face + 0.02, 0.3, 0.32, length=0.4); p.row('plinth', r - 0.04, 1, 0.16, face + 0.02, 0.3, 0.32, length=0.4)
-    for x in (-1, 1): p.box((x * 0.86, E + 0.12, 1.5), (0.3, 0.1, 3), MORTAR)
-    p.box((0, E + 0.12, 2.72), (2, 0.1, 0.56), MORTAR)
+    for k in range(10):  # closed behind its stones, down to the back of the arch
+        x = -0.9 + k * 0.2; low = z + math.sqrt(max(0, (r + 0.12) ** 2 - x * x)) if abs(x) < r + 0.1 else 0
+        p.box((x, E + 0.12, (low + 3) / 2), (0.2, 0.1, 3 - low), MORTAR)
     for x in (-1, 1): p.box((x * (r + 0.04), E + 0.2, z / 2), (0.06, 0.5, z), (0.05, 0.043, 0.038))
 
 
@@ -427,15 +437,23 @@ def tunnel(p):
     """The same arch, open: a barred conduit with the glow of the water that feeds the canal."""
     vaulted(p)
     r, z, y = 0.66, 1.62, E + 0.2
-    p.box((0, E + 0.62, 1.3), (1.7, 0.06, 2.6), (0.004, 0.02, 0.02))
-    p.sheet(((-r, E + 0.56, 0), (r, E + 0.56, 0), (r, E + 0.56, 1.5), (-r, E + 0.56, 1.5)), ((0, 0),) * 4, 'glow', col=np.array(WATER) * 0.42)
-    n = 12
-    for i in range(n):
-        a0, a1 = PI * i / n, PI * (i + 1) / n
-        p.sheet(((0, E + 0.56, z - 0.12), (r * math.cos(a0), E + 0.56, z - 0.12 + r * math.sin(a0)), (r * math.cos(a1), E + 0.56, z - 0.12 + r * math.sin(a1)), (0, E + 0.56, z - 0.119)), ((0, 0),) * 4, 'glow', col=np.array(WATER) * 0.22)
-    for i in range(-2, 3):
-        x = i * 0.25; timber(p, 'bar', (x, y, 0), (x, y, z + math.sqrt(r * r - x * x)), 0.045, 0.045)
-    for zz in (0.7, 1.35): timber(p, 'strap', (-r, y - 0.03, zz), (r, y - 0.03, zz), 0.07, 0.03)
+    # ring behind ring down to the light: nothing in there is lit but by it, so each is as bright as it is far
+    for i, (yy, k) in enumerate(((0.3, 0.05), (0.62, 0.11), (0.94, 0.2), (1.26, 0.32))):
+        rr, col = r - 0.02 - i * 0.055, np.array(WATER) * k
+        n = 9
+        for j in range(n):
+            a = PI * (j + 0.5) / n; w = (rr + 0.12) * PI / n
+            basis = np.array(((math.sin(a), 0, math.cos(a)), (0, 1, 0), (-math.cos(a), 0, math.sin(a))))
+            p.put(f'wedge_{j % 2}', (math.cos(a) * (rr + 0.12), E + yy, z + math.sin(a) * (rr + 0.12)), (w - 0.012, 0.1, 0.24), basis=basis, tint=col, slot='glow')
+        for sg in (-1, 1):
+            for j in range(4): p.put(p.pick(0.3), (sg * (rr + 0.12), E + yy, (j + 0.5) * z / 4), (0.24, 0.1, z / 4 - 0.012), tint=col, slot='glow')
+    p.box((0, E + 1.5, 1.2), (1.6, 0.04, 2.6), np.array(WATER) * 0.42, slot='glow')
+    p.box((0, E + 0.95, 2.45), (1.9, 1.3, 0.06), HOLLOW)
+    for sg in (-1, 1): p.box((sg * 0.93, E + 0.95, 1.2), (0.06, 1.3, 2.5), HOLLOW)
+    # what is left of the grille
+    for i, low in ((-2, 0.0), (-1, 0.0), (0, 0.95), (1, 1.2), (2, 0.0)):
+        x = i * 0.25; timber(p, 'bar', (x, y, low), (x, y, z + math.sqrt(r * r - x * x)), 0.045, 0.045)
+    timber(p, 'strap', (-r, y - 0.03, 1.4), (r, y - 0.03, 1.4), 0.07, 0.03); timber(p, 'strap', (-r, y - 0.03, 0.7), (-0.2, y - 0.03, 0.66), 0.07, 0.03)
 
 
 @piece
@@ -474,12 +492,15 @@ def water_light(p):
     for x, y, h in ((0, 0, 0.14), (0.07, 0.05, 0.08), (-0.07, 0.04, 0.1), (0.02, -0.08, 0.06)): candle(p, x, y, 0.08, h, 0.022)
 
 
+def baluster(p, x, y): p.put('shaft', (x, y, 0.295), (0.13, 0.13, 0.35), turn=x * 9, tint=PALE, jitter=0.012)
+
+
 @piece
 def parapet_a(p):
-    """Pierced parapet on that lip."""
+    """A balustrade on that lip."""
     y = -0.4
     p.row(('slab_1', 'tread_0', 'tread_2'), -0.5, 0.5, 0.08, y, 0.26, 0.1, length=0.5)
-    p.put('frieze_arch', (0, y, 0.295), (0.99, 0.15, 0.34), tint=PALE); p.put('frieze_arch', (0, y + 0.02, 0.295), (0.99, 0.15, 0.34), turn=PI, tint=PALE)
+    for i in range(5): baluster(p, -0.4 + i * 0.2, y)
     p.row(('tread_0', 'tread_2'), -0.5, 0.5, 0.52, y, 0.29, 0.12, length=1.0, tint=PALE)
 
 
@@ -488,8 +509,9 @@ def parapet_b(p):
     """The same, broken."""
     y = -0.4
     p.row(('slab_1', 'tread_0', 'tread_2'), -0.5, 0.5, 0.08, y, 0.26, 0.1, length=0.5)
-    p.put('frieze_arch', (-0.33, y, 0.26), (0.34, 0.15, 0.28), tilt=(0, 0.05), tint=PALE)
-    p.put('slab_1', (-0.36, y, 0.45), (0.3, 0.28, 0.11), tilt=(0, 0.12), tint=PALE)
+    for x in (-0.4, -0.2): baluster(p, x, y)
+    p.put('shaft', (0.24, y + 0.26, 0.05), (0.12, 0.12, 0.34), tilt=(PI / 2, 0.4), turn=0.5, tint=PALE)
+    p.put('slab_1', (-0.33, y, 0.52), (0.42, 0.28, 0.11), tilt=(0, 0.05), tint=PALE)
     for x, z, k in ((-0.05, 0.17, 0.8), (0.12, 0.14, 0.6), (0.33, 0.2, 1.0), (0.42, 0.16, 0.7)): p.put(f'rubble_{p.rnd.integers(3)}', (x, y + p.rnd.uniform(-0.03, 0.05), z), np.array((0.26, 0.22, 0.18)) * k, turn=x * 20, jitter=0.2)
     p.put('mid_2', (0.2, y + 0.3, 0.09), (0.36, 0.2, 0.16), turn=0.7, jitter=0.1)
 
@@ -524,16 +546,17 @@ def newel_lamp(p): stele(p, 0.38, 0.98, lamp=True)
 # ------------------------------------------------------------------ stairs: one cell climbs a whole unit toward +y
 @piece
 def steps_a(p, order=0):
-    """Five treads, each of its own stones, hollowed by feet; the joints never fall in line."""
-    cuts = [((-0.5, 0.5),), ((-0.5, -0.05), (-0.05, 0.5)), ((-0.5, 0.22), (0.22, 0.5)), ((-0.5, 0.5),), ((-0.5, -0.2), (-0.2, 0.5))]
+    """Five long pale treads hollowed by feet over dark risers; a joint only here and there."""
+    joints = (None, -0.08, None, 0.2, None)
     p.box((0, 0.25, 0.2), (1, 0.5, 0.3), MORTAR)
     p.box((0, -0.36, -0.17), (1, 0.3, 0.2), MORTAR)  # its foot, under the edge of the paving
     for k in range(5):
-        y, z = -0.5 + k * 0.2, (k + 1) * 0.2
-        p.box((0, y + 0.32, z - 0.13), (1, 0.4, 0.12), MORTAR)
-        for a, b in cuts[(k + order) % 5]:
-            p.put(('tread_0', 'tread_2')[p.rnd.integers(2)], ((a + b) / 2, y + 0.125 + p.rnd.normal(0, 0.006), z - 0.055 + p.rnd.normal(0, 0.005)), (b - a - 0.008, 0.33, 0.11), tint=1.04)
-        p.row(('long_0', 'mid_0', 'mid_1'), -0.5, 0.5, z - 0.155, y + 0.1, 0.16, 0.1, length=(0.5, 0.34)[k % 2], tint=0.72)
+        y, z, at = -0.5 + k * 0.2, (k + 1) * 0.2, joints[(k + order) % 5]
+        p.box((0, y + 0.32, z - 0.115), (1, 0.4, 0.15), MORTAR)
+        for a, b in ((-0.53, 0.53),) if at is None else ((-0.53, at), (at, 0.53)):  # into its neighbours: no joint where one cell meets the next
+            p.put(f'tread_{p.rnd.integers(3)}', ((a + b) / 2, y + 0.12, z - 0.045 + p.rnd.normal(0, 0.003)), (b - a - 0.004, 0.34, 0.09), turn=PI * p.rnd.integers(2), tint=PALE * 1.06, jitter=0.002, vary=0.2)  # one tone: a step has to read right across the flight
+            pos, *_, col = p.parts['stone'][-1]; col[:, :3] *= np.clip(1.12 - (pos[:, 1:2] - y + 0.02) * 3.4, 0.42, 1.12)  # in shade at the back, under the next: from above, all that tells a step from a slab
+        p.row(('long_0', 'long_1', 'long_2'), -0.5, 0.5, z - 0.15, y + 0.13, 0.16, 0.12, length=1.0, tint=0.42)  # set back: a line of shade under every nosing
 
 
 @piece
@@ -622,12 +645,13 @@ def sluice(p):
 def pillar(p, state):
     r = p.rnd
     p.collar('plinth', 0, 0, 0.14, 0.72, 0.12, 0.28); p.shaftwork(0, 0, 0, 0.3, 0.72, course=0.3)
+    p.put('block', (0, 0, 0.25), (0.9, 0.9, 0.12), tint=PALE)
     p.put('ring', (0, 0, 0.41), (0.76, 0.76, 0.22), tint=PALE)
     if state == 'fallen':
         for i in range(2): p.put('drum', (0.02 * i, 0, 0.64 + i * 0.36), (0.6, 0.6, 0.36), turn=i * 0.4, tilt=(0.05 * i, 0.1 * i))
         p.put('rubble_0', (0.02, 0, 1.2), (0.5, 0.46, 0.26), jitter=0.4)
         for x, y, t in ((0.42, -0.42, 0.4), (-0.46, -0.3, 1.9), (0.3, 0.46, 2.6)): p.put('drum', (x, y, 0.27), (0.54, 0.54, 0.4), tilt=(PI / 2, t), turn=t, jitter=0.1)
-        p.put('capital', (-0.35, 0.44, 0.24), (0.7, 0.7, 0.46), tilt=(1.9, 0.3), turn=0.9)
+        p.put('cap', (-0.35, 0.44, 0.2), (0.72, 0.72, 0.3), tilt=(1.9, 0.3), turn=0.9, tint=PALE)
         for i in range(14): a = r.uniform(0, 6.3); d = r.uniform(0.3, 0.62); p.put(f'rubble_{i % 3}', (math.cos(a) * d, math.sin(a) * d, 0.06), np.array((0.26, 0.22, 0.17)) * r.uniform(0.5, 1.1), turn=a, jitter=0.4)
         return
     z = 0.52
@@ -638,9 +662,19 @@ def pillar(p, state):
             t = PI / 4 + a * PI / 2
             if state == 'cracked' and (i + a) % 3 == 0: continue
             p.put('shaft', (math.cos(t) * 0.33 + off, math.sin(t) * 0.33 + off * 0.6, z - h / 2), (0.15, 0.15, h), jitter=0.004, tint=PALE)
-    p.put('capital', (0, 0, z + 0.22), (0.98, 0.98, 0.48), tint=PALE, jitter=0.02 if state == 'cracked' else 0.004)
-    p.put('block', (0, 0, z + 0.6), (0.7, 0.7, 0.3), tint=PALE)  # the impost the vault sprang from, broken off above
-    p.put('rubble_1', (0.05, 0.03, z + 0.77), (0.6, 0.56, 0.2), tint=0.95, jitter=0.12); p.put('rubble_2', (-0.16, -0.1, z + 0.84), (0.34, 0.3, 0.2), turn=1.0, jitter=0.3)
+    capital(p, (0, 0, z + 0.22), (0.98, 0.98, 0.48))
+    p.put('block', (0, 0, z + 0.58), (0.66, 0.66, 0.26), tint=PALE)
+    p.put('block', (0, 0, z + 0.84), (0.46, 0.46, 0.3), turn=PI / 4, tint=PALE)
+    # the ribs of the vault it carried, broken off where they leaned out
+    rr = 1.7
+    for k, n in enumerate((3, 2, 3, 2)):
+        t = k * PI / 2 + PI / 4; out = np.array((math.cos(t), math.sin(t), 0.0)); side = np.array((-out[1], out[0], 0.0))
+        for i in range(n):
+            a = PI - (i + 0.5) * 0.125; c, s_ = math.cos(a - PI / 2), math.sin(a - PI / 2)
+            basis = np.column_stack([out * c + (0, 0, s_), side, out * -s_ + (0, 0, c)])
+            at = out * (0.2 + rr + math.cos(a) * rr) + (0, 0, z + 0.5 + math.sin(a) * rr)
+            p.put(f'wedge_{i % 2}', at, (rr * 0.13 * (1.0 if i < n - 1 else 0.8), 0.27, 0.3 * (1 if i < n - 1 else 0.8)), basis=basis, tint=PALE)
+    p.put('rubble_1', (0.02, 0.0, z + 1.0), (0.42, 0.4, 0.16), tint=0.9, jitter=0.1)
     if state == 'cracked':
         for zz in (1.15, 1.9): p.put('hoop', (0.02, 0.01, zz), (0.84, 0.84, 0.09))
         for i in range(7): a = r.uniform(0, 6.3); p.put(f'rubble_{i % 3}', (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.05), np.array((0.22, 0.2, 0.15)) * r.uniform(0.5, 1), turn=a, jitter=0.4)

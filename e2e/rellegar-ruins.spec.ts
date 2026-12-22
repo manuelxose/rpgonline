@@ -28,6 +28,7 @@ const look = (page: Page, x: number, y: number, dist: number, floor: 'auto' | -1
   await new Promise((r) => setTimeout(r, 700)); // the camera may still be on its way to who was just put down
   b.setFloorView(v.floor); b.setOverlay([]); b.focusOn({ x: v.x, y: v.y }, true, v.dist);
   await new Promise((r) => setTimeout(r, 1200));
+  for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r)); // on a loaded machine the first frame of a new view may take longer than that
 }, { x, y, dist, floor });
 
 test('I → II: la llave abre la puerta, el grupo baja y el archivo lo recibe', async ({ page }) => {
@@ -147,6 +148,7 @@ test('II: se apunta, se baja y se combate entre la terraza, la escalinata y el m
   expect((await view(page))!.log.length).toBeGreaterThan(before);
   expect((await view(page))!.units['sylra']!.ap).toBeLessThan(2);
   await place(page, 'eldric', 9, 20); await place(page, 'maelis', 12, 14);
+  await page.evaluate(() => { const b = (window as any).__aoth.board; b.setPath(null); b.setSelected('sylra'); });
   await look(page, 10, 18, 21);
   await page.screenshot(shot('combate-alturas'));
   expect(errors).toEqual([]);

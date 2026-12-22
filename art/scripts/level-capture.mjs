@@ -23,7 +23,7 @@ try {
   await page.waitForFunction(() => window.__aoth?.game?.board);
   await page.evaluate(async (id) => { window.__aoth.game.session.startLocal(undefined, id); await new Promise((r) => setTimeout(r, 400)); }, mapId);
   await page.waitForFunction((id) => window.__aoth.game.board?.map.def.id === id && !window.__aoth.game.busy(), mapId);
-  await page.evaluate(() => { const b = window.__aoth.game.board; b.fog.fill(2); b.matricesDirty = true; });
+  await page.evaluate(() => { const b = window.__aoth.game.board; b.fog.fill(2); b.matricesDirty = true; if (b.seenTint) { b.seenTint.fill(1); b.tintTerrain(); } });
   if (process.env.LEVEL_EVAL) console.log(await page.evaluate((code) => new Function('board', code)(window.__aoth.game.board), process.env.LEVEL_EVAL));
   if (!process.env.LEVEL_HUD) await page.addStyleTag({ content: '* { visibility: hidden } canvas.board-canvas { visibility: visible }' });
   await page.waitForTimeout(2500);

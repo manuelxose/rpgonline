@@ -8,6 +8,7 @@ if (!mapId || !out) { console.error('usage: vault-scene.mjs <mapId> <out.json>')
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 }, locale: 'es-ES' });
+  page.setDefaultTimeout(120000); // the machine may be busy
   await page.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));
   await page.goto('http://localhost:' + port);
   await page.getByTestId('new-game').click();
@@ -20,14 +21,14 @@ try {
     b.updateCutaway(true);
     b.vault.group.traverse((o) => {
       if (o.isInstancedMesh) pieces[o.name.slice(6)] ??= { at: list(o.instanceMatrix.array), fold: o.geometry.attributes.fold ? list(o.geometry.attributes.fold.array) : null };
-      else if (o.isMesh) sheets[o.name] = { position: list(o.geometry.attributes.position.array), index: o.geometry.index ? Array.from(o.geometry.index.array) : null };
+      else if (o.isMesh && o.name !== 'vault-flames') sheets[o.name] = { position: list(o.geometry.attributes.position.array), index: o.geometry.index ? Array.from(o.geometry.index.array) : null };
     });
     const water = [], beds = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (['water', 'deep'].includes(map.terrainAt(x, y).kind)) water.push([x, y, map.groundY(x, y)]);
     const props = map.def.decor.filter((d) => !d.kind.startsWith('bay_')).map((d) => ({ kind: d.kind, x: d.x, y: d.y, face: d.face, h: map.groundY(d.x, d.y) }));
     for (const s of map.def.mission?.encounter?.supports ?? []) props.push({ kind: 'vault_support', x: s.x, y: s.y, face: 'S', h: map.groundY(s.x, s.y) });
     for (const o of Object.values(window.__aoth.game.session.localState.objects)) if (o.look === 'sunken') props.push({ kind: 'cache_sunken', x: o.x, y: o.y, face: 'S', h: map.groundY(o.x, o.y) });
-    return { mapId: map.def.id, width: map.width, height: map.height, pieces, sheets, water, props, lamps: b.vault.lamps, environment: map.def.environment };
+    return { mapId: map.def.id, width: map.width, height: map.height, pieces, sheets, water, props, lamps: b.vault.lamps, fires: b.vault.fires, environment: map.def.environment };
   });
   writeFileSync(out, JSON.stringify(scene));
   console.log(out, Object.entries(scene.pieces).map(([k, v]) => `${k} ${v.at.length / 16}`).join(', '), '|', scene.lamps.length, 'lamps');

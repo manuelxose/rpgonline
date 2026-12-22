@@ -39,6 +39,9 @@ def load_banks():
             NOMINAL[name] = np.ptp(f[:, :3], axis=0)
 
 
+WALL = np.array((0.84, 0.92, 1.02))  # the walls are of a colder quarry than what dresses them
+
+
 class Piece:
     def __init__(self, name, seed=0, tone=(1, 1, 1)):
         self.name, self.rnd, self.tone = name, np.random.default_rng(seed), np.array(tone, float)
@@ -47,8 +50,8 @@ class Piece:
     def add(self, slot, pos, nrm, uv, tri, col):
         self.parts.setdefault(slot, []).append((np.asarray(pos, np.float32), np.asarray(nrm, np.float32), np.asarray(uv, np.float32), np.asarray(tri, np.int32), np.asarray(col, np.float32)))
 
-    def put(self, stone, at, size=None, turn=0.0, tilt=(0, 0), tint=1.0, jitter=0.01, bend=None, slot=None, basis=None):
-        """One stone: `size` its full extents once laid, `turn` about the vertical, `tilt` about x and y, `bend(p)` shapes it last."""
+    def put(self, stone, at, size=None, turn=0.0, tilt=(0, 0), tint=1.0, jitter=0.01, bend=None, slot=None, basis=None, vary=1.0):
+        """One stone: `size` its full extents once laid, `turn` about the vertical, `tilt` about x and y, `bend(p)` shapes it last. `vary`: how far its tone may stray."""
         p, n, uv, tri, own = _bank[stone]
         r = self.rnd
         k = np.ones(3) if size is None else np.array(size, float) / NOMINAL[stone]
@@ -58,7 +61,7 @@ class Piece:
             q = bend(q)
         q, nn = q @ m.T, nn @ m.T
         nn /= np.linalg.norm(nn, axis=1)[:, None]
-        t = (np.array(tint) if np.ndim(tint) else np.full(3, tint)) * self.tone * (1 + r.normal(0, 0.075)) * (1 + r.normal(0, 0.018, 3))
+        t = (np.array(tint) if np.ndim(tint) else np.full(3, tint)) * self.tone * (1 + r.normal(0, 0.075) * vary) * (1 + r.normal(0, 0.018, 3) * vary)
         self.add(slot or own, q + np.array(at), nn, uv, tri, np.tile(t, (len(q), 1)))
 
     def pick(self, w):
@@ -102,7 +105,7 @@ class Piece:
         """Bonded ashlar in the plane y = face, seen from -y. Odd courses overrun to the right by `tooth`, and the next piece
         leaves them the room: joints never line up at a cell's edge. `hole(z)` is the half width of an opening about x = hole_at;
         `top(x)` the broken height of a ruined stretch. `turn` swings the whole leaf about `centre`."""
-        r = self.rnd
+        r, tint = self.rnd, np.array(tint) * WALL
         rows = max(1, round((z1 - z0) / course)); h = (z1 - z0) / rows
         cs, sn = math.cos(turn), math.sin(turn)
         for k in range(rows):
@@ -151,6 +154,8 @@ class Piece:
 
     def shaftwork(self, x, y, z0, z1, w, tint=1.0, course=0.33):
         """A square pier in courses of one or two stones, turned at each course."""
+        tint = np.array(tint) * WALL
+        self.box((x, y, (z0 + z1) / 2), (w * 0.84, w * 0.84, z1 - z0 - 0.02), (0.10, 0.085, 0.07))  # its core, dark in the joints
         n = max(1, round((z1 - z0) / course)); h = (z1 - z0) / n
         for i in range(n):
             z = z0 + (i + 0.5) * h
