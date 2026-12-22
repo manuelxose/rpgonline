@@ -15,7 +15,7 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
-| 01 | garran | Monóculo puesto · sin mirar | D | | market_saved | Dije que abría y abro. Tres puestos. Hoy no se regatea, hoy se compra. |
+| 01 | garran | Monóculo puesto · sin mirar | D |  | market_saved | He abierto. Tres puestos. Hoy no se regatea, hoy se compra. |
 | 02 | garran | Entre tablas quemadas | D | Seca | !market_saved | Queda este puesto. Lo que veis es lo que hay. No me digáis lo siento, que no lo vendo. |
 | 03 | garran | Alza la vista por fin | D | | | Si bajáis, atad lo que brille. Y contad los escalones. Mi madre decía que a la vuelta hay uno más. |
 | 04 | garran | Mira a Nilo un rato largo | D | | party:nilo | Tú. Me debes once manzanas y un disgusto. Las manzanas te las perdono. |
@@ -48,9 +48,10 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 |---|---|---|---|---|---|---|
 | 01 | narrador | — | — | Íntimo | | Hay una olla, cuatro cucharas y nada que hacer hasta que sea de noche del todo. |
 | 02 | tiso | Remueve la olla · Migas a los pies | D | | migas_alive | No le deis de comer. No come. Pero le gusta que se lo ofrezcan. |
-| 03 | sylra | A Kael, sin rodeos | I | Pinchando con motivo | lead_hidden | Sabías lo que era el plomo desde el primer momento y te lo callaste dos días. |
+| 03 | sylra | A Kael, sin rodeos | I | Pinchando con motivo | lead_hidden | Dijiste lo que era el plomo. No dijiste para qué puerta. Y te lo has callado dos días. |
 | 04 | kael | Mirada al fuego | D | | lead_hidden | Pensé que, si no lo decía, sería solo un plomo. |
-| 05 | eldric | Las manos alrededor de una taza | I | Quitándole hierro | | He estado haciendo números. Si uno baja cada siete inviernos y se tarda un día en olvidarlo, este pueblo ha tenido dos mil quinientos días de descanso por cada mal día. Es un precio magnífico. Por eso da asco. |
+| 05 | eldric | Las manos alrededor de una taza | I | Quitándole hierro | went_vigil | He estado haciendo números. Si uno baja cada siete inviernos y se tarda un día en olvidarlo, este pueblo ha tenido dos mil quinientos días de descanso por cada mal día. Es un precio magnífico. Por eso da asco. |
+| 05b | eldric | Las manos alrededor de una taza | I | Quitándole hierro | !went_vigil | He estado haciendo números. Un pueblo en la nieve, sin un tejado blanco y sin una factura de leña. Alguien está pagando eso. Me gustaría saber si se lo han preguntado. |
 | 06 | jarek | Imita a Bastián · retira una silla invisible | D | Muy exagerado | party:jarek+party:vesna | «Siéntense, por favor.» Ese hombre me ofrece una silla más y me caso con él. |
 | 07 | vesna | Se ríe; salta una chispa y apaga la vela | I | | party:jarek+party:vesna | ¡No me hagas reír bajo techo! |
 | 08 | ingrith | Reparte guardias con ramitas | D | | party:ingrith+party:kael | ¿Mandas tú o mando yo? |
@@ -151,6 +152,7 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 | 03 | sylra | Al papel, no a ella | D | | knows_formula | Y luego, ¿quién se queda? Porque la frase no acaba en «y nos vamos a casa». |
 | 04 | kael | La mano en el barril | I | | siete_ally | Bajamos. Salimos. Jimena vuela la escalera. No vuelve a subir nada. |
 | 05 | eldric | Seco | D | | siete_ally | Ni nadie. |
+| 05b | kael | No aparta la mano del barril | I | Necesita creérselo | siete_ally+noa_missing | Jimena dice que el paso de Noa baja lejos de la escalera. Que si no fuera así, no encendía. Se lo he hecho repetir. |
 | 06 | eldric | Gira la ficha entre los dedos | D | | has_lot | O despertamos al pueblo y se lo contamos. Tengo entendido que la verdad es muy sana. Suele matar a quien la lleva. |
 | 07 | maelis | | I | | has_lot | Es la vida de Noa. No es nuestra para contarla. |
 | 08 | sylra | Comprueba la cuerda del arco | D | | | O bajamos y punto. Lo que se mueva, deja de moverse. |
@@ -175,7 +177,8 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 | relief.1 | maelis | Dobla el papel | I | | | La digo yo. Que no la diga nadie por hacerme un favor. |
 | relief.2 | narrador | — | — | | | Candela os espera en la verja con una vela sin estrenar. |
 | seal.1 | kael | Al hombro el barril | I | | | Cuarenta pasos de mecha. Jimena dice que sobran. Jimena dice siempre que sobran. |
-| truth.1 | eldric | Se pone en pie con esfuerzo | D | | | Voy a llamar a unas cuantas puertas. Siempre quise que me echaran de otro sitio. |
+| truth.1 | eldric | Se pone en pie con esfuerzo | D |  | party:eldric | Voy a llamar a unas cuantas puertas. Siempre quise que me echaran de otro sitio. |
+| truth.1b | eldric | Se pone en pie con esfuerzo | D |  | !party:eldric | Voy a llamar a unas cuantas puertas. Alguna se abrirá, aunque sea para cerrármela. |
 | truth.2 | narrador | — | — | Creciente | | La primera puerta tarda en abrirse. La décima ya estaba abierta. |
 | steel.1 | sylra | Medio sonrisa | D | | | Lo sencillo. Me gusta lo sencillo. Nunca sale bien, pero se explica rápido. |
 
@@ -224,8 +227,8 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 - **2 Lugar.** Verja del camposanto.
 - **3 Propósito.** Que el hombre que quería que no bajasen les abra la puerta.
 - **4 Entrada.** `noa_missing`, sin `plan_truth`.
-- **5 Presentes.** Bastián, los cuatro héroes.
-- **6 Entorno.** Verja abierta. Bastián solo, con el abrigo de su hija y un farol demasiado grande.
+- **5 Presentes.** Bastián, los cuatro héroes; Candela, con `plan_relief`.
+- **6 Entorno.** Verja abierta. Bastián, con el abrigo de su hija y un farol demasiado grande.
 
 **7–8 Narración y diálogo.**
 
@@ -237,6 +240,7 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 | 04 | bastian | Asiente, agotado | D | | lot_known | Entonces sabrá que llevo tres inviernos ganando. |
 | 05 | kael | | I | | !lot_known | ¿Por qué no quería que bajáramos? |
 | 06 | bastian | Mira la escalera | D | | !lot_known | Porque ahí abajo se acuerdan de todo. |
+| 06b | candela | Junto a la verja, una vela sin estrenar | D | Serena | plan_relief | Esta no la enciendo hasta que subáis. O hasta que no. |
 
 - **9 Emociones.** Un hombre que pierde lo que protegió con una mentira.
 - **10 Cámara.** Diálogo; Bastián, por primera vez, a la izquierda: ha cambiado de lado.
@@ -255,7 +259,7 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 - **2 Lugar.** Verja del camposanto.
 - **3 Propósito.** Último intento de Bastián de parar aquello con educación.
 - **4 Entrada.** Noa no está desaparecida y no se ha contado nada.
-- **5 Presentes.** Bastián, los cuatro héroes.
+- **5 Presentes.** Bastián, los cuatro héroes; Candela, con `plan_relief`.
 - **6 Entorno.** Verja cerrada con una cadena nueva. Bastián, impecable, con una silla plegable y una manta: pensaba pasar aquí la noche.
 
 **7–8 Narración y diálogo.**
@@ -264,10 +268,12 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 |---|---|---|---|---|---|---|
 | 01 | bastian | Se levanta de la silla | D | Cortés, derrotado | | No voy a impedírselo. Solo quería pedírselo una vez más, mirándoles a la cara. |
 | 02 | bastian | | D | Herido | fuero_paid | Su palabra valía cien. La mía tampoco vale mucho más, si le consuela. |
+| 02b | bastian | Se endereza la cadena; no hace falta | D | Agotado, casi aliviado | noa_knows | Mi hija me ha dicho esta noche todo lo que tenía que decirme. Ha tardado poco. Yo llevaba tres inviernos. |
 | 03 | eldric | | I | | lot_known | ¿A quién se lo diría usted, señor Arce, si fuera la hija de otro? |
 | 04 | bastian | Tarda | D | | lot_known | A nadie. Haría exactamente lo mismo que ha hecho usted. Bajar. |
 | 05 | kael | Señala la silla | I | | !lot_known | ¿Pensaba quedarse aquí? |
 | 06 | bastian | Mira la silla, como si no la hubiera traído él | D | | !lot_known | Todas las noches desde hace tres inviernos. Alguien tendrá que estar. |
+| 06b | candela | Junto a la verja, una vela sin estrenar | D | Serena | plan_relief | Esta no la enciendo hasta que subáis. O hasta que no. |
 | 07 | narrador | — | — | | | Quita la cadena. Cuando ya estáis abajo, oís que la vuelve a poner. |
 
 - **9 Emociones.** Respeto entre adversarios.
@@ -298,7 +304,7 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 | 02 | hueco | — (sin retrato) | C | Con la voz exacta de Bastián, sin aire: `c1_supper.01` | | Siéntense, por favor. Han venido de muy lejos. |
 | 03 | sylra | Arco a medio tensar | I | | | Bastián está arriba. |
 | 04 | hueco | — | C | Con la voz de quien lo dijo, sin aire: `c1_vigil.promise.1` | | Alguien se quedará. |
-| 05 | maelis | Se lleva la mano a la boca | I | Apenas | | Esa soy yo. |
+| 05 | maelis | Se lleva la mano a la boca | I | Apenas |  | Esa es mi voz. |
 | 06 | eldric | Muy despierto | D | Bajo, rápido | bond_told | No inventa nada. Fijaos: solo sabe decir lo que ya hemos dicho. No le contestéis. |
 | 07 | dorrin | Los dedos en el cerrojo | D | Desconcierto profesional | party:dorrin | Este hierro fue otra cosa. Esto lo soldó alguien llorando. |
 

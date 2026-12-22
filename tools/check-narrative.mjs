@@ -226,6 +226,10 @@ const generated = {};
   for (const l of Object.values(lines)) if (l.who !== 'cronica') (by[l.who] ??= []).push(l);
   const spoken = Object.values(by).flat(), chars = (ls) => ls.reduce((a, l) => a + l.text.length, 0);
   let md = `# Hoja de grabación por voz\n\n> Generada por \`node tools/check-narrative.mjs --write\`. No editar: el texto vive en las escenas.\n\n${spoken.length} líneas, ${chars(spoken)} caracteres. El nombre de cada archivo de audio es el id de la línea.\n\n| Voz | Líneas | Caracteres |\n|---|---|---|\n`;
+  // castBook gives an absent canonical hero's part to someone else: whoever names that hero, or lends the Hollow a phrase, needs another take
+  const named = spoken.filter((l) => !l.scene.startsWith('hv_') && /\b(Kael|Sylra|Eldric|Maelis)\b/.test(l.text));
+  const echoed = Object.values(lines).filter((l) => l.who !== 'hueco' && spoken.some((h) => h.who === 'hueco' && h.text === l.text));
+  md += `\n## Tomas adicionales por suplente\n\nCuando falta un héroe canónico, otro ocupa su papel. Estas líneas lo nombran y necesitan una toma por cada nombre posible, o se leen sin voz:\n\n${named.map((l) => `- \`${l.id}\` (${l.who}): ${l.text}`).join('\n')}\n\nEstas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas, la normal y «sin aire»:\n\n${echoed.map((l) => `- \`${l.id}\` (${l.who}): ${l.text}`).join('\n')}\n`;
   const order = Object.keys(by).sort((a, b) => by[b].length - by[a].length || a.localeCompare(b));
   for (const w of order) md += `| [${w}](#${slug(w)}) | ${by[w].length} | ${chars(by[w])} |\n`;
   for (const w of order) {

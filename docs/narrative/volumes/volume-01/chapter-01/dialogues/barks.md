@@ -1,6 +1,6 @@
 # Voces de combate
 
-Líneas que suenan sobre el tablero. Las de Varkhul y el guardia hueco **se suman** a las ya grabadas en `lines.json`; no las sustituyen. Disparar una línea por bandera del libro es **[falta]**; las que no llevan condición encajan en el sistema de voces actual **[hay]**.
+Líneas que suenan sobre el tablero. Las de Varkhul y el guardia hueco **se suman** a las ya grabadas en `lines.json`, salvo unas que en la misión `crypt` se callan **[falta]** porque contradicen el capítulo: del cultista, `spot` («¡Carne nueva para la ceniza!») y `attack` («¡Varkhul te reclama!», «¡Arde y da las gracias!»); de Varkhul, `spot` («Arrodillaos. La ceniza os recordará.»). En las demás misiones siguen igual. Disparar una línea por bandera del libro es **[falta]**; las que no llevan condición encajan en el sistema de voces actual **[hay]**.
 
 ## `bk_varkhul` — Varkhul, en la cripta
 
@@ -52,10 +52,11 @@ Líneas que suenan sobre el tablero. Las de Varkhul y el guardia hueco **se suma
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
 | start | jimena | Desde la boca | — | Eco | | ¡Contad en voz alta, que os oiga! |
-| free_rufo | rufo | Pierna libre | — | Se ríe de miedo | | ¡La noto! ¡Me duele! ¡Qué bien, me duele! |
-| free_chata | chata | Coge un puntal | — | Práctica | | Yo voy detrás aguantando esto. No corráis, que se nota. |
-| free_elias | elias | | — | Cascarrabias | | A mí el último no. Bueno, el penúltimo. |
-| free_noa | noa | Candil en alto | — | | | Id saliendo. Yo salgo la última. Es la norma. |
+| free | minero | Aún atrapado, tiende los brazos | — | Cualquiera de los cuatro, al liberarlo | | ¡Las manos! ¡Dame las manos! |
+| out_1 | rufo | Primero en salir; cojea | — | Se ríe de miedo | | ¡La noto! ¡Me duele! ¡Qué bien, me duele! |
+| out_2 | chata | Segunda en salir; suelta un puntal | — | Práctica | | Ya podéis correr. Esto lo aguantaba yo. |
+| out_3 | elias | Tercero en salir | — | Cascarrabias | | El último no quería ser. El penúltimo me vale. |
+| noa_call | noa | Candil en alto, al fondo | — | Ronda 5 | | Id saliendo. Yo salgo la última. Es la norma. |
 | drowned | drowned | Tiende la mano | — | Gorgoteo; casi amable | | Por aquí… por aquí se sale… |
 | water | jimena | — | — | Cada tres rondas | | ¡Sube otro palmo! |
 

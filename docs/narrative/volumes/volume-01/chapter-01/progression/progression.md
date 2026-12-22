@@ -35,7 +35,7 @@ Las heridas (`wound`) quitan vida al empezar la siguiente misión, y resolver un
 | Quietos, abridles, torre y cerería | 1 en Maelis y 1 al azar | Amuleto, poción de la olla |
 | Mina perdida y espiar la escalera | 1 en todos y 1 más en uno | Antídoto |
 
-El peor caso real es 2 de vida menos en un héroe y 1 en el resto. Con las páginas provisionales, sin tablero, las heridas sí se acumulan: hasta 6 en un héroe con muy mala suerte.
+El peor caso real es 3 de vida menos en un solo héroe: `carry`, `open` y `scout` sin pasar por ningún tablero. Con las páginas provisionales, las heridas se acumulan: hasta 5 en un héroe con muy mala suerte.
 
 ## Objetos gratis por elección
 
@@ -43,6 +43,7 @@ El peor caso real es 2 de vida menos en un héroe y 1 en el resto. Con las pági
 |---|---|---|
 | Poción | `c1_oda` | `help` |
 | Antídoto | `c1_migas` | `rest` |
+| Antídoto | `c1_vigil` | `refuse` |
 | Amuleto de guarda | `c1_vigil` | `promise` |
 | Poción o antídoto | `c1_eve` | `rest` / `scout` |
 | Poción | `c1_plan` | `seal` |
@@ -57,6 +58,6 @@ El peor caso real es 2 de vida menos en un héroe y 1 en el resto. Con las pági
 |---|---|---|
 | XP | 1 | 1 |
 | Oro nuevo de la cripta | 100 + botín | 0 + botín |
-| Vida | Completa tras el campamento | Completa tras el campamento |
+| Vida | Completa, menos 1 en un héroe si fue costosa | Completa, menos 1 si `c1_e4` no fue completa (en uno o en todos) |
 | Mercado | 5 cartas | 5 cartas; 3 con `streets_lost` **[falta]** |
 | Misiones abiertas | `i1`, `i2`, `i3` | Las mismas |

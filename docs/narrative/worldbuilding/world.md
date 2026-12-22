@@ -24,7 +24,7 @@ Los cinco oficios forman una sola máquina: aire, hora, comida, puerta y fuego. 
 
 ### En el camino
 
-- **La Posta Vieja.** Casa de postas abandonada, a media jornada al sur. Techo entero, establo vacío.
+- **La Posta Vieja.** Casa de postas abandonada, a una jornada al sur. Techo entero, establo vacío.
 - **El collado y su garita.** Doscientas once muescas en la pared.
 
 ## 2. Pueblos y gentes

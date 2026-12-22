@@ -76,7 +76,7 @@ Precios, objetos y reventa son los de `items.ts` y `REGLAMENTO §20`. Aquí no s
 
 - 200 compran, como mucho, un arma de 150 y una poción, a cambio de haber cobrado del Fuero. Por debajo, consumibles.
 - Quien pierde la cripta entra en el Acto I con unos 100 de oro menos y, como mucho, 50 de la colecta: nota la derrota y no queda fuera de juego.
-- Objetos gratis en una sola partida: como mucho, tres pociones, dos antídotos y un amuleto. La tabla por ruta está en [progresión](../progression/progression.md).
+- Objetos gratis en una sola partida: como mucho, cuatro pociones o tres antídotos, y un amuleto; nunca todo a la vez. La tabla por ruta está en [progresión](../progression/progression.md).
 
 ## Campamentos
 

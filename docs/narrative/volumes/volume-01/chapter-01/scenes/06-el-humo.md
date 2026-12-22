@@ -72,12 +72,13 @@ Perder la cripta no repite nada: abre una noche que quien gana no ve.
 
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
-| 01 | candela | Los mira contar cabezas | D | | | ¿Se lo dijisteis? ¿Lo del relevo? |
+| 01 | candela | Los mira contar cabezas | D |  |  | Esta noche alguien iba a bajar a relevarlos. Me lo dijisteis. |
 | 02 | maelis | Sin aire | I | | | Sí. |
 | 03 | candela | | D | Sin reproche; es peor | | Y habéis subido los cuatro. |
 | 04 | narrador | — | — | | | Se coloca bien el velo. Comprueba que lleva cerillas. |
 | 05 | maelis | La agarra de la muñeca | I | | | Candela, no. |
 | 06 | candela | Le abre los dedos uno por uno | D | Tranquila | | Hija, que alguien lo ha prometido. Y a mí me esperan. Lo tengo todo cantado. |
+| 06b | candela | Ya de espaldas | D | Práctica; se le nota ahí |  | El niño está con Garrán. No le digáis que he bajado. Decidle que he ido a encenderlas. |
 | 07 | narrador | — | — | Dejar el silencio | | Baja despacio, por la derecha, agarrándose a la pared como en casa. La luz tarda mucho en dejar de verse. |
 
 - **9 Emociones.** Nadie tiene fuerzas para impedirlo, y lo recordarán.
@@ -111,7 +112,8 @@ Perder la cripta no repite nada: abre una noche que quien gana no ve.
 | 05 | narrador | — | — | Sonido apagado, como con agua en los oídos | | La encontráis sentada contra una cruz, entera, sacudiendo la cabeza. Os ve mover la boca y os dice que habléis más alto. |
 | 06 | jimena | Grita sin saberlo | D | Demasiado alto | | ¡¿Y EL SIETE?! |
 | 07 | narrador | — | — | | | La galería se ha ido con la escalera. Nadie se lo dice. Lo lee en vuestras caras. |
-| 08 | lope | Entre las tumbas | I | | went_tower | Ya no tira. |
+| 08 | lope | En una ventana de la plaza, lejos | I |  | went_tower+!rope_cut | Ya no tira. |
+| 08b | lope | En una ventana de la plaza, lejos | I |  | went_tower+rope_cut | Ahora ya no hay por dónde contestarle. |
 
 - **9 Emociones.** Victoria amarga dentro de una derrota.
 - **10 Cámara.** Tras la explosión, un segundo de página en blanco. Vuelve el dibujo sin color.
@@ -143,6 +145,7 @@ Perder la cripta no repite nada: abre una noche que quien gana no ve.
 | 04 | garran | Señala puertas que ya se abren | D | | streets_saved+!town_knows | A vosotros os abren. Se acuerdan de anoche. Aprovechadlo. |
 | 05 | maelis | | I | | | ¿Quién va primero? |
 | 06 | garran | | D | Dura, porque le toca | | En Cereros hay viejos. En Pozo Tibio hay críos y están los del Siete. Elige tú, que a mí luego me tienen que comprar. |
+| 06b | garran | Señala la calle Mayor con la barbilla | D |  |  | El nieto de Anselmo ya está en la Mayor, contando mantas. Lo he mandado yo, que así no vuelve. |
 | 07 | kerra | Se arremanga | I | | party:kerra | Id tirando. Yo vuelvo a por el que se deje las botas. |
 | 08 | jarek | Ya corriendo | I | De lejos | party:jarek | ¡Aviso en Sin Salida y vuelvo! ¡Esta vez lo entrego! |
 | 08b | aldous | Remangándose | I | Exacto | party:aldous+party:maelis | Primero el que no grita. |
@@ -259,7 +262,7 @@ Perder la cripta no repite nada: abre una noche que quien gana no ve.
 - **3 Propósito.** Epílogo de derrota. Queda pueblo, queda gente y queda trabajo.
 - **4 Entrada.** Cierre de cualquier derrota.
 - **5 Presentes.** Bastián, los cuatro héroes; Noa si está a salvo.
-- **6 Entorno.** Puertas y mesas clavadas de lado a lado. Tras ellas, humo quieto. Aquí la nieve se funde más que nunca: hace calor.
+- **6 Entorno.** Puertas y mesas clavadas de lado a lado. Tras ellas, humo quieto. Aquí la nieve se funde más que nunca: hace calor. Con `crypt_sealed`, al revés: humo ya frío, casas vacías y la primera nieve entera sobre las tablas.
 
 **7–8 Narración y diálogo.**
 
@@ -268,9 +271,10 @@ Perder la cripta no repite nada: abre una noche que quien gana no ve.
 | 01 | narrador | — | — | Sobrio | | Han clavado la mesa de la Casa del Fuero en mitad de la calle. Con sus siete platos de ancho, tapa bastante. |
 | 02 | bastian | En mangas de camisa, clavos en la boca | D | Por fin útil | !fuero_fallen | He abierto la Casa. Caben setenta, si nadie es exigente con las sillas. |
 | 03 | bastian | En mangas de camisa, clava sin que nadie se lo mande | D | | fuero_fallen | No me han dicho que ayude. Tampoco que no. |
-| 04 | noa | Reparte candiles | I | | noa_safe | Uno por casa. Y si llaman a la puerta con los nudillos, no se abre. Se les dice «hoy no». |
+| 04 | noa | Reparte candiles | I |  | noa_safe+!crypt_sealed | Uno por casa. Y si llaman a la puerta con los nudillos, no se abre. Se les dice «hoy no». |
+| 04b | noa | Reparte candiles | I |  | noa_safe+crypt_sealed | Uno por casa. Que hoy el suelo no va a dar luz ni calor. |
 | 05 | narrador | — | — | | noa_missing | En la barricada hay un abrigo de mujer colgado de un clavo, por la parte de fuera. Por si vuelve y tiene frío. |
-| 06 | eldric | Contempla el humo | D | | | Señaló la puerta, pero no estaba solo. Alguien le da aire a ese fuego. Alguien le lleva la cuenta. Alguien le da de comer. |
+| 06 | eldric | Contempla el humo | D |  |  | Ese guarda la puerta. Pero una puerta no calienta a nadie. Alguien le da aire a ese fuego. Alguien le lleva la cuenta. Alguien le da de comer. |
 | 07 | sylra | | I | | | Entonces se empieza por ahí. |
 | 08 | narrador | — | — | Cierre | | De las calderas llega un golpe. Luego, otro. Contáis hasta siete. |
 

@@ -14,7 +14,7 @@ Resultado: las 64 escenas se leen y se deciden, con las alternativas provisional
 2. Llegar a la cripta desde la última `c1_voice_*`. Hoy el prólogo acaba en el mapa y la cripta es su único destino: se conserva; el mapa se abre tras la voz.
 3. `epilogue` de `crypt`: `crypt_won` y `crypt_lost` siguen con los desenlaces por plan.
 4. `characters`: añadir `bastian`, `noa`, `lope`, `tiso`, `jimena`, `candela`, `anselmo`, `varkhul`, `portero` y `elias`.
-5. Las líneas con condición se omiten, salvo donde la escena se queda sin sentido: ahí se duplica la escena con otra condición en `next`.
+5. Las líneas con condición se omiten, salvo donde la escena se queda sin sentido: ahí se duplica la escena con otra condición en `next`. `c1_eve › stories` se oculta hasta la fase 2: sin las historias no tiene sentido.
 6. Pruebas: ampliar `campaign-book.spec.ts` con un recorrido por cada final (V1–V4, D1–D3).
 
 **Guardados:** una partida empezada tiene `prologue_bells` ya leído. No se la obliga a volver: solo las campañas nuevas empiezan por el Capítulo I. Los ids existentes no cambian.
@@ -25,6 +25,7 @@ Resultado: las 64 escenas se leen y se deciden, con las alternativas provisional
 |---|---|---|
 | `Beat.when?: Condition[]` | `campaign-book.ts`, y quien pinta las líneas en `scene-page.ts` | Pequeño |
 | `{ party: string }` en `Condition` | `campaign-book.ts` | Pequeño |
+| `castBook` no toca los valores de `party`, y una línea con `party:X` positivo no se reparte | `campaign-book.ts`: hoy sustituye el nombre en todo el JSON del libro, y `party:kael` pasaría a `party:torvald`, siempre cierto. Prueba con un grupo sin Kael | Pequeño, imprescindible |
 | `{ grade: [misión, grado] }` en `Condition`, función pura del informe guardado en `reports` | `campaign-book.ts` | Medio |
 | Rescatados y vida del PNJ en `MissionReport` | motor y servidor | Pequeño |
 
@@ -34,7 +35,7 @@ Cuidado: hoy la narración es **una toma por escena**, atada por `narrationHash`
 
 | Cambio | Notas |
 |---|---|
-| `skirmish: true` en `Place` | Sin XP, Presagios comprados, botín, campamento ni tienda; vuelve a la escena siguiente |
+| `skirmish: true` en `Place` | Sin XP, oro por rescatado, Presagios comprados, botín, campamento ni tienda; vuelve a la escena siguiente |
 | Misión lanzada desde una escena | Hoy solo se llega por viaje |
 | Mapas `c1_e1` a `c1_e4` | Los ASCII ya pasan `check-mission-maps.mjs` |
 | `summit` + reloj; `prisoners` + reloj | Sin precedente: prueba propia para cada una |

@@ -67,7 +67,7 @@
 
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
-| 01 | varkhul | De rodillas, yelmo fuera · un viejo | D | Rey sin fuerza. Pausas largas | | El último pasó por aquí siendo un crío. Llevaba las botas de otro. Le dije que siguiera, que al fondo haría más calor. |
+| 01 | varkhul | De rodillas, yelmo fuera · un viejo | D | Rey sin fuerza. Pausas largas |  | El primero que mandaron era un crío. Llevaba las botas de otro. Le dije que siguiera, que al fondo haría más calor. |
 | 02 | maelis | Se arrodilla a su altura | I | | | ¿Cómo se llamaba? |
 | 03 | varkhul | | D | Sonríe al acordarse | | Ilvar. Ha guardado lo que yo no supe. Si todavía os oye, no le habléis de mí. |
 | 04 | varkhul | Mira a los cuatro | D | Extrañeza | | Cuatro. Siempre mandaban uno. |
@@ -167,10 +167,11 @@
 | 02 | kael | Tarda demasiado | I | | | Nadie que pueda subir. |
 | 03 | jimena | Lo mira. Enciende | D | | | No te he preguntado eso. |
 | 04 | narrador | — | — | Sin música | | La escalera se cierra como una boca. Después no hay eco. |
-| 05 | lope | En camisón, descalzo en la nieve | I | | went_tower | ¿Y mi abuelo? |
+| 05 | lope | Llega de la plaza cuando ya se ha posado el polvo, las botas sin atar | I |  | went_tower | ¿Y mi abuelo? |
 | 06 | jimena | Se quita el pañuelo; no lo mira | D | | went_tower | Chico. Tu abuelo no… |
-| 07 | lope | | I | Que conste | went_tower | Estaba tirando. Hace un rato estaba tirando. |
-| 08 | bastian | De pie ante el derrumbe, el abrigo en el brazo | D | Correcto, vacío | noa_missing | Lo entiendo. Era lo sensato. |
+| 07 | lope |  | I | Que conste | went_tower+!rope_cut | Estaba tirando. Hace un rato estaba tirando. |
+| 07b | lope |  | I | Que conste | went_tower+rope_cut | Tenía la soga. Se la tirasteis vosotros. Todavía la tenía. |
+| 08 | bastian | De pie ante el derrumbe; le han devuelto el abrigo | D | Correcto, vacío | noa_missing | Lo entiendo. Era lo sensato. |
 | 09 | narrador | — | — | | | A media mañana, en la plaza, la nieve ha empezado a cuajar. |
 
 - **9 Emociones.** Alivio que se agria en tres frases.
@@ -198,11 +199,12 @@
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
 | 01 | narrador | — | — | | | No se ha ido nadie. |
-| 02 | garran | Con una manta de más | D | | | Cuatro. Os he contado al bajar. |
+| 02 | garran | Con una manta de más | D |  |  | Salen los mismos que bajaron. Lo llevaba apuntado. |
 | 03 | candela | Afónica | D | | | Los hemos dicho todos. Cuarenta y tres. Al doce no lo conocía nadie, así que lo hemos dicho dos veces. |
 | 04 | noa | Sentada en el último escalón, dándole la espalda a su padre | I | | noa_safe | Me ha pedido perdón. Le he dicho que haga cola. |
-| 05 | bastian | De pie, sin sitio donde sentarse | D | | | He dejado la cadena encima de la mesa. No la ha cogido nadie. |
-| 06 | narrador | — | — | Dos segundos de humor seco | | Al mediodía hay ya tres concejos distintos y una pelea. Brasal lleva ochenta años de retraso en discutir. |
+| 05 | bastian | De pie, sin sitio donde sentarse | D |  | !noa_missing | He dejado la cadena encima de la mesa. No la ha cogido nadie. |
+| 05b | bastian | Mira la escalera, no a ellos | D | Muy bajo | noa_missing | Son cuatro. Los he contado tres veces, por si me equivocaba. |
+| 06 | narrador | — | — | Dos segundos de humor seco |  | Antes de que acabe de salir el sol hay ya tres concejos distintos y una pelea. Brasal lleva ochenta años de retraso en discutir. |
 
 - **9 Emociones.** Comunidad. También el principio de un lío.
 - **10 Cámara.** Se sale de la escalera con la cámara a la altura del héroe: primero pies, luego sillas, luego caras.
@@ -232,7 +234,7 @@
 | 02 | sylra | Limpia una flecha | I | | | Ya está. Se acabó. ¿Por qué no parece que se haya acabado? |
 | 03 | eldric | Recoge una ficha del suelo, luego otra | D | | | Porque todos llevan número. Este era el diecisiete. Este, el treinta. Alguien los contaba. |
 | 04 | kael | Ante una armadura más nueva que las otras | I | Plano | | Cuarenta y tres. |
-| 05 | narrador | — | — | | | Al salir, los cuatro evitáis dar la espalda al banco. Nadie lo comenta. |
+| 05 | narrador | — | — |  |  | Al salir, los cuatro evitáis dar la espalda al banco. |
 
 - **9 Emociones.** Eficacia y mal cuerpo.
 - **10 Cámara.** La cámara se queda cuando los héroes se van. El banco. Un poco de ceniza se asienta en una de las dos plazas, no en la otra.
@@ -264,9 +266,9 @@
 | 04 | narrador | — | — | Muy despacio | | Se le aflojan las manos. Se vuelve. Mira detrás de vosotros, por si venía alguien más bajito. |
 | 05 | narrador | — | — | Elipsis | | Lo enterráis esa misma mañana. |
 | 06 | narrador | — | — | | coffin_carried | En su ataúd. Lope había sacado ya las piedras y las había puesto en fila, por tamaños. |
-| 07 | lope | Gorra en la mano | I | Entero | !rope_cut | Pesa menos que con las piedras. Eso es que es él. |
+| 07 | lope | Gorra en la mano | I | Entero | !rope_cut | Pesa distinto que la otra vez. Eso es que es él. |
 | 08 | lope | Gorra puesta, mirando a otro lado | I | | rope_cut | No me habléis. Que conste que he venido por él. |
-| 09 | narrador | — | — | Final suave | | A las siete de la tarde, Lope sube a la torre, espera un rato y baja. |
+| 09 | narrador | — | — | Final suave |  | Esa tarde, a las siete, Lope subirá a la torre, esperará un rato y bajará. |
 | 10 | orsen | El sombrero contra el pecho | D | Sin voz grande, por una vez | party:orsen | Descansa, compañero. Ya se ha oído. |
 
 - **9 Emociones.** Duelo pequeño y concreto. Aquí es donde el capítulo debe hacer llorar, si lo hace en algún sitio.
@@ -323,9 +325,10 @@
 
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
-| 01 | narrador | — | — | Sereno | | Brasal ha dormido. Es lo que se quería. |
+| 01 | narrador | — | — | Sereno | !town_knows | Brasal ha dormido. Es lo que se quería. |
+| 01b | narrador | — | — | Sereno | town_knows | Brasal no ha dormido. Hacía mucho que no lo elegía. |
 | 02 | narrador | — | — | | | Una mujer pone la mano en su escalón antes de sentarse, como todas las mañanas. «Hace fresco», dice. Se sienta igual. |
-| 03 | narrador | — | — | | bell_cracked | Nadie pregunta por la campana. La miran. |
+| 03 | narrador | — | — |  | bell_cracked | La campana tiene una raja que se ve desde la plaza. La gente pasa por debajo más deprisa. |
 | 04 | eldric | Contempla la fuente | D | | | Un guardián en la puerta. Señaló tres sitios. Alguien daba aire a ese fuego, alguien le llevaba la cuenta y alguien le daba de comer. |
 | 05 | sylra | Se ajusta la bota | I | | | ¿Y cuánto aguanta un fuego sin nadie que haga nada de eso? |
 | 06 | narrador | — | — | Cierre | | De las calderas llega un golpe. Luego, otro. Contáis hasta siete. |

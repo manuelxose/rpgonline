@@ -1,0 +1,82 @@
+# Informe de continuidad y calidad
+
+Fecha: 22 de diciembre de 2026. Alcance: Capítulo I y lo que el Volumen I necesita de él.
+
+## Qué se ha comprobado
+
+| Comprobación | Cómo | Resultado |
+|---|---|---|
+| Los nodos citados existen | `check-narrative.mjs` | Sí: 68 nodos, 64 escenas, 653 líneas |
+| Toda rama sigue o termina | Exploración de todos los estados | 36 955 estados; todos llegan a `act1` |
+| También con las alternativas provisionales | La misma, con lo que el motor hace hoy | 11 726 estados; todos llegan a `act1` |
+| Nadie habla ni se exige después de irse | La misma | Sin casos |
+| Cada línea, elección y transición se usa alguna vez | La misma | Sin líneas mudas |
+| Cada bandera se escribe y se lee donde dice | Script | 63 banderas. Para capítulos posteriores solo se comprueba que el destino existe |
+| Mercaderes y premios del Acto I | Script, contra `items.ts` | Sin objetos del Acto II |
+| Guion y grafo dicen lo mismo | Script: condiciones, estado, transiciones, recursos | Sí |
+| El validador detecta fallos | Seis errores introducidos a propósito | Los seis |
+| Mapas | `check-mission-maps.mjs` | 4 de 4 |
+| El texto existente no cambia | Comparación con `ashes-book.ts` | Las 8 escenas, idénticas |
+| Esquema del grafo | Validador de JSON Schema externo | Sin errores |
+| Nombres de terceros en texto nuevo | Búsqueda | Solo en la auditoría, que los señala |
+
+## Revisión independiente
+
+La hizo un agente que no escribió el material ni recibió conclusiones previas. Leyó entero el capítulo y lo contrastó con el código. Encontró 30 puntos; **se aceptaron los 30**.
+
+| Nº | Hallazgo | Arreglo |
+|---|---|---|
+| 1 | `castBook` reescribiría las condiciones `party:` | Requisito y prueba en la hoja de ruta |
+| 2 | Sylra reprochaba a Kael callar lo que había dicho | `c1_eve.03` |
+| 3 | Noa dormía en casa y amanecía enterrada; el recuento daba cinco | `c1_morning.07` |
+| 4 | Lope, cerca de dos explosiones y olvidado en la evacuación | Nuevas `c1_lost_relief.06b`, `c1_streets.06b`; dos poses |
+| 5 | La soga «tiraba» después de cortarla | Condiciones y dos variantes |
+| 6 | Sellar con Noa dentro, sin que nadie lo dijera | `c1_plan.05b` |
+| 7 | El ataúd cargado desaparecía | Se deja en el cruce y lo sube un carro: `c1_coffin.carry.2`, `c1_morning.09b`. Motivo de Bastián en su ficha |
+| 8 | Candela moría por unas palabras que quizá nadie dijo | `c1_lost_relief.01` |
+| 9 | Bastián no preguntaba por su hija | `c1_won_truth.05b` |
+| 10 | Candela prometida en la verja y ausente | `c1_gate_father.06b`, `c1_gate_formal.06b` |
+| 11 | Hora de la soga | `c1_tower.05`, `.07` |
+| 12 | En la derrota se citaba un gesto que no ocurrió | `c1_smoke.06` |
+| 13 | Eldric sabía la regla de los siete inviernos sin oírla | Condición y variante |
+| 14 | Ilvar, «el último» | `c1_won_full.01` |
+| 15 | Encargo de audio con la frase equivocada | Manifiesto |
+| 16 | La mañana de la victoria iba hacia atrás | Tres líneas y una variante |
+| 17 | Puerta abierta a medianoche | `c1_square.01b`: lo manda el reglamento |
+| 18 | El mercado ardía fuera de plano | `c1_hounds_open.04b`, `c1_market.01` |
+| 19 | «Abridles» ganaba a defender las calles; rechazar a Candela no daba nada | `open` ya no da reputación; `refuse` da un antídoto |
+| 20 | Tras sellar en derrota, epílogo de otra noche | Condición y variante |
+| 21 | La muerte de Elías no pesaba y el tablero podía contradecirla | `c1_mine_full.02b`; el nombre se asigna al salir |
+| 22 | La mina se cobraría dos veces | `skirmish` anula el pago del motor |
+| 23 | Líneas que solo valen para un héroe | Cinco cambios, y tomas por suplente en la hoja de grabación |
+| 24 | Parecido con obras conocidas | Anotado en la auditoría; decisión del proyecto |
+| 25 | Voces grabadas que contradicen a los cultistas | Lista de las que se callan |
+| 26–30 | Citas, sumas, consecuencias que faltaban y muletillas | Corregidas |
+
+Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto creaba otro problema: no se cruza una persecución con un ataúd al hombro, y un rastrillo que falla se cierra, no se abre.
+
+**Los arreglos no han pasado una segunda revisión independiente**, solo las comprobaciones automáticas.
+
+## Coherencia por preguntas
+
+| Pregunta | Respuesta |
+|---|---|
+| ¿Alguna elección no cambia nada? | Dos, a propósito: `leave` en el ataúd y en la torre |
+| ¿Hay una opción siempre mejor? | No se conoce ninguna tras el arreglo 19. Falta verlo con jugadores |
+| ¿Alguna derrota obliga a repetir? | No |
+| ¿Puede un jugador solo cerrar la campaña? | No, según las reglas. La votación aún no existe |
+| ¿Se acaba el capítulo sin combatir antes de la cripta? | Sí, y también habiendo perdido todo |
+
+## Lo que no está comprobado
+
+- **Equilibrio.** Ningún encuentro nuevo se ha jugado ni simulado. Las metas de victoria de la hoja de ruta son metas.
+- **Duración.** 42 minutos de voz si sonase todo; los 90 a 150 del capítulo son una estimación.
+- **Lectura en voz alta** por actores, y prueba con jugadores.
+- **Combinaciones del motor** `summit` + reloj y `prisoners` + reloj.
+- **Láminas y sonido:** encargados, no producidos.
+
+## Pendiente de decisión
+
+1. Nombres de terceros que siguen en el código y en `docs/guiones/`: [auditoría](../canon/canon-audit.md).
+2. Renombrar o no *huecos*.
+3. Presupuesto de láminas y voces.

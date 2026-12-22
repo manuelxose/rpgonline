@@ -73,7 +73,7 @@ Las tres misiones se juegan siempre; el orden y los resultados deciden el resto.
 
 | Id | Resolución | Exige | Coste | Página actual a la que lleva |
 |---|---|---|---|---|
-| `end_turns` | **Turnos.** El pueblo entero vela, una noche cada uno, y se levanta por la mañana | FIN-A ganada; que Brasal sepa la verdad (`town_knows`, del Capítulo I o del III); ninguna `oath_broken` sin reparar | Nadie es héroe. El calor baja a la mitad | `ending_heroes` |
+| `end_turns` | **Turnos.** El pueblo entero vela, una noche cada uno, y se levanta por la mañana | FIN-A ganada; que Brasal sepa la verdad (`town_knows`, del Capítulo I o del III); ninguna `oath_broken` sin reparar | Nadie es héroe. El calor baja a la mitad | `ending_heroes`, con una variante propia: la página actual dice que Brasal no lo sabrá nunca, y aquí lo sabe |
 | `end_one` | **Uno.** Se queda un héroe, Candela o Bastián | FIN-A ganada | Dentro de siete inviernos, otra vez | `ending_heroes` |
 | `end_out` | **Apagarlo.** Se da la guardia por terminada y se dice el nombre | FIN-A ganada y el nombre (II-2a) | El valle se queda sin calor: éxodo | `ending_heroes`, variante fría |
 | `end_empty_throne` | **Nadie.** Se vence a la Boca, pero la silla queda | FIN-B ganada | Brasal se abandona | `ending_heroes`, variante fría |

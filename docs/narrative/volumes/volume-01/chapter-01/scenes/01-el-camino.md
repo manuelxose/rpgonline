@@ -33,7 +33,7 @@ Primera noche y segunda tarde. De la Posta Vieja a la puerta de Brasal.
 ## `c1_lead` — Cuatro plomos
 
 - **1 Id.** `c1_lead`
-- **2 Lugar.** La Posta Vieja, media jornada al sur de Brasal. Noche, víspera del toque.
+- **2 Lugar.** La Posta Vieja, una jornada al sur de Brasal. Noche, víspera del toque.
 - **3 Propósito.** Presentar a los cuatro por lo que callan. Plantar el objeto que los une.
 - **4 Entrada.** Tras `prologue`.
 - **5 Presentes.** Los cuatro héroes.
@@ -53,7 +53,7 @@ Primera noche y segunda tarde. De la Posta Vieja a la puerta de Brasal.
 | 08 | narrador | — | — | Deja aire antes | | Alguien pone queso. Al sacarlo del zurrón, algo cae al suelo y rueda hasta el hogar. |
 | 09 | narrador | — | — | Bajando | | Una ficha de plomo, del tamaño de una moneda grande. Un sol de ocho rayos con el centro vacío. En el canto, muescas. |
 | 10 | sylra | Seria · se lleva la mano al cuello | D | Ya sin broma | | ¿De dónde has sacado eso? |
-| 11 | maelis | Extrañada · la recoge | I | | | Me la dejaron en la mesa del hospital. Sin nota. ¿Por qué? |
+| 11 | maelis | Extrañada · la recoge | I |  |  | Me la dejaron en la mesa. Sin nota. ¿Por qué? |
 | 12 | narrador | — | — | Muy despacio | | Sylra saca la suya. Eldric, la suya. Kael tarda un poco más que los otros. |
 | 13 | eldric | Fascinado · cuatro fichas en la palma | C | Contando | | Cuarenta y cuatro muescas. Las cuatro. No es una moneda, y desde luego no es un adorno. |
 | 14 | kael | Cerrado · mira la lluvia | I | Le cuesta | | Es una contraseña de guardia. Se entrega al que viene a sustituirte. |
@@ -128,7 +128,7 @@ Primera noche y segunda tarde. De la Posta Vieja a la puerta de Brasal.
 | open.2 | eldric | Ya no bromea | D | | | Quien lo hizo sabía que habría gente mirando. |
 | open.3 | narrador | — | — | | | Entre las piedras alguien dejó también unas monedas. Como si a las piedras hubiera que pagarles el paso. |
 | carry.1 | kael | Hombro bajo la caja | I | Esfuerzo | | Vuelve con nosotros. Lo que haya dentro, que lo abra su familia. |
-| carry.2 | narrador | — | — | | | Pesa poco. A media tarde pesa mucho. |
+| carry.2 | narrador | — | — |  |  | Pesa poco. A media tarde pesa mucho. Se queda en el cruce, con la placa hacia arriba, para que lo suba el primer carro. |
 | leave.1 | maelis | Toca la placa | I | | | Perdona, Anselmo. Vamos justos de luz. |
 | leave.2 | narrador | — | — | | | Al doblar la curva, Sylra se vuelve. Uno de los perros está sentado junto al carro. |
 
@@ -242,7 +242,8 @@ Primera noche y segunda tarde. De la Posta Vieja a la puerta de Brasal.
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
 | 01 | narrador | — | — | Contenido | | En la pared de la garita hay muescas. Días, quizá. Quien las hizo empezó con letra de soldado y acabó arañando. |
-| 02 | kael | Pasa el guante por la piedra | I | Bajo | | Doscientas once. Este era de los míos. |
+| 02 | kael | Pasa el guante por la piedra | I | Bajo | party:kael | Doscientas once. Este era de los míos. |
+| 02b | kael | Pasa el guante por la piedra | I | Bajo | !party:kael | Doscientas once. Y nadie subió a decirle que bajara. |
 | 03 | sylra | Mano alzada | D | Susurro | | Quietos. |
 | 04 | narrador | — | — | | | Salen de entre los pinos sin ladrar. Tienen el pelo de ceniza y brasas donde deberían tener la lengua. |
 | 05 | narrador | — | — | Extrañeza | | Uno lleva collar. Uno lleva una cinta roja. |
@@ -280,7 +281,7 @@ Primera noche y segunda tarde. De la Posta Vieja a la puerta de Brasal.
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
 | 01 | narrador | — | — | Un hilo de voz | | Pasan entre vosotros como se pasa entre los árboles. |
-| 02 | narrador | — | — | | | Uno se detiene delante de Maelis, le huele la mano vendada y suspira. La venda humea. Maelis no la aparta. |
+| 02 | narrador | — | — |  |  | Uno se detiene delante de Maelis, le huele la mano y suspira. La manga humea. Maelis no la aparta. |
 | 03 | maelis | Dolor contenido · mano quieta | I | Apenas | | No busca a nadie de aquí. |
 | 04 | sylra | Por fin respira | D | | | Conozco esa forma de andar. Es la de un perro que se ha portado mal y quiere que le abran. |
 | 05 | narrador | — | — | Seco | | Abajo, la puerta de Brasal se cierra. |

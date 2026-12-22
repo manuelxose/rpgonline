@@ -139,7 +139,7 @@
    "size": "landscape 3:2",
    "priority": 1,
    "use": "Los perros en la plaza",
-   "prompt": "High view over a night square: a dozen shepherd dogs made of ash and embers walk one by one, each to a different house door, and scratch; the wood smoulders where they scratch; frightened people with buckets behind half-open doors; market arcades on the left, three narrow streets on the right. No fighting. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "prompt": "High view over a night square: seven shepherd dogs made of ash and embers walk one by one, each to a different house door, and scratch; the wood smoulders where they scratch; frightened people with buckets behind half-open doors; market arcades on the left, three narrow streets on the right. No fighting. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
    "refs": [
     "c1-square"
    ],
@@ -1298,7 +1298,7 @@
    "status": "missing",
    "loop": false,
    "seconds": 4,
-   "brief": "La primera frase («Quédate un poco»), por una voz que no se oye en ningún otro sitio del capítulo. Mezclada casi bajo el umbral"
+   "brief": "La primera frase («¿Hay alguien?», `c1_voice_plain.04`), por una voz que no se oye en ningún otro sitio del capítulo. Mezclada casi bajo el umbral"
   }
  }
 }

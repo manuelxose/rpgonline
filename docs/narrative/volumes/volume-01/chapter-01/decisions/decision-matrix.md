@@ -11,7 +11,7 @@ Qué se elige, qué se ve al momento, qué vuelve después y qué no se cuenta. 
 | `c1_lead` | `table` | Hablan claro | `c1_supper`: enseñar el plomo | Bastián queda avisado si se enseña | El secreto |
 | | `keep` | Cada cual calla | `c1_eve`: reproche a Kael | — | La confianza, y una opción en la cena |
 | `c1_coffin` | `open` | 25 de oro; el entierro era falso | `c1_supper`: acorralar a Bastián | — | Profanar |
-| | `carry` | Herida a Kael | — | `c1_anselmo`: el ataúd recibe a su dueño | Cansancio |
+| | `carry` | Herida a Kael | `c1_morning`: Lope lee la placa | `c1_anselmo`: el ataúd recibe a su dueño | Cansancio |
 | | `leave` | Nada | — | — | No saber |
 | `c1_fork` | `ridge` | Perros | `c1_ridge` | Se puede aprender qué son | Riesgo |
 | | `wheel` | Oda; llegar tarde | Tienda, regalo o mentira | Sin `hound_truth`, la plaza solo se defiende | La luz del día |
@@ -26,7 +26,7 @@ Qué se elige, qué se ve al momento, qué vuelve después y qué no se cuenta. 
 | | `refuse` | Camas y un aviso | El reproche de la mañana es una súplica | — | 100 de oro |
 | `c1_square` | `market` | `c1_e2` | Garrán con más género | Las tres calles tardarán en abrir (`c1_streets`) | Calles chamuscadas |
 | | `streets` | `c1_e2` | `c1_e4` con dos rondas más | Solo importa si se pierde la cripta | Un puesto en vez de tres |
-| | `open` | Herida; sin combate | Las calles se fían | — | Doce suelos quemados y convencer a un pueblo |
+| | `open` | Herida; sin combate y sin riesgo de perder a Tiso | Garrán, con un solo puesto | Nadie queda en deuda: ni mercado ni calles | Los soportales arden; siete suelos quemados |
 | `c1_migas` | `call` | La perra entra | Compañía; `c1_noa_lamp`, I-3 | — | Un hueco en casa |
 | | `rest` | Antídoto | — | — | Migas |
 | | `free` | Nada | — | En I-3 se la ve de lejos | No saber |
@@ -52,7 +52,7 @@ Tres sitios, dos visitas. Ninguna pareja es la buena.
 | `c1_lot` | `take` | La prueba | Plan `truth` | — | Quitársela a un niño |
 | | `leave` | La prueba se queda | — | — | El plan `truth` |
 | `c1_vigil` | `promise` | Fórmula y amuleto | Plan `relief`; I-2 | `c1_voice_promise` | Alguien tendrá que quedarse |
-| | `refuse` | Candela se cierra | I-2: no ayuda | — | Fórmula y tienda |
+| | `refuse` | Un antídoto; Candela se cierra | I-2: no ayuda | Nada que el Hueco pueda devolver | Fórmula y tienda |
 | | `read` | La fórmula, gratis | I-2 y Final: los nombres sirven | Quien lo elige pierde medio día | Media jornada: mina o torre |
 
 ## La víspera y la cripta
@@ -62,7 +62,7 @@ Tres sitios, dos visitas. Ninguna pareja es la buena.
 | `c1_eve` | `stories` | Cuatro historias | `c1_voice_*`: Eldric entiende que el Hueco solo repite | — | Poción o información |
 | | `rest` | Poción | — | — | Conocerse |
 | | `scout` | Antídoto, herida | La entrada de la cripta, revelada | — | Una quemadura |
-| `c1_noa` | `tell` | Se enfada con razón | `c1_gate_truth`; decide por sí misma en el Final | — | La paz de los Arce |
+| `c1_noa` | `tell` | Se enfada con razón | `c1_gate_truth` o `c1_gate_formal`; decide por sí misma en el Final | — | La paz de los Arce |
 | | `lie` | Se tranquiliza | — | `c1_voice_noa`; Final B | Una mentira que el Hueco guarda |
 | | `wait` | Se va | Interludio: se lo pregunta a su padre | — | Su confianza |
 | `c1_plan` | `relief` | Acción contra Varkhul | Victoria: `watch_owed`. Derrota: Candela baja | — | Alguien queda en deuda |

@@ -2,26 +2,44 @@
 
 > Generada por `node tools/check-narrative.mjs --write`. No editar: el texto vive en las escenas.
 
-615 líneas, 37746 caracteres. El nombre de cada archivo de audio es el id de la línea.
+635 líneas, 39601 caracteres. El nombre de cada archivo de audio es el id de la línea.
 
 | Voz | Líneas | Caracteres |
 |---|---|---|
-| [narrador](#narrador) | 136 | 10448 |
-| [kael](#kael) | 45 | 1780 |
-| [maelis](#maelis) | 43 | 1617 |
-| [sylra](#sylra) | 43 | 2092 |
-| [bastian](#bastian) | 32 | 2117 |
-| [eldric](#eldric) | 32 | 2659 |
-| [garran](#garran) | 27 | 1801 |
-| [noa](#noa) | 25 | 1563 |
-| [jimena](#jimena) | 23 | 1117 |
-| [candela](#candela) | 17 | 1265 |
-| [varkhul](#varkhul) | 17 | 625 |
-| [lope](#lope) | 16 | 779 |
+
+## Tomas adicionales por suplente
+
+Cuando falta un héroe canónico, otro ocupa su papel. Estas líneas lo nombran y necesitan una toma por cada nombre posible, o se leen sin voz:
+
+- `c1_lead.12` (narrador): Sylra saca la suya. Eldric, la suya. Kael tarda un poco más que los otros.
+- `c1_coffin.leave.2` (narrador): Al doblar la curva, Sylra se vuelve. Uno de los perros está sentado junto al carro.
+- `c1_ridge_still.02` (narrador): Uno se detiene delante de Maelis, le huele la mano y suspira. La manga humea. Maelis no la aparta.
+- `c1_lead.07` (maelis): Interesante es que nadie haya dicho su nombre. Yo soy Maelis. Hay pan para cuatro si alguien pone queso.
+
+Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas, la normal y «sin aire»:
+
+- `c1_supper.01` (bastian): Siéntense, por favor. Han venido de muy lejos.
+- `c1_mine_partial.04` (noa): Yo salgo la última. Es la norma.
+- `c1_mine_partial.promise.1` (kael): Volvemos a por vosotros.
+- `c1_mine_lost.promise.1` (kael): Volvemos a por vosotros.
+- `c1_vigil.promise.1` (maelis): Alguien se quedará.
+- `c1_noa.lie.1` (maelis): No vas a tener que bajar.
+| [narrador](#narrador) | 140 | 11024 |
+| [kael](#kael) | 47 | 1954 |
+| [maelis](#maelis) | 43 | 1607 |
+| [sylra](#sylra) | 43 | 2101 |
+| [bastian](#bastian) | 34 | 2282 |
+| [eldric](#eldric) | 34 | 2928 |
+| [garran](#garran) | 28 | 1903 |
+| [noa](#noa) | 26 | 1619 |
+| [jimena](#jimena) | 24 | 1226 |
+| [candela](#candela) | 21 | 1545 |
+| [lope](#lope) | 18 | 902 |
+| [varkhul](#varkhul) | 17 | 622 |
 | [tiso](#tiso) | 16 | 783 |
 | [aldous](#aldous) | 9 | 680 |
 | [hueco](#hueco) | 9 | 297 |
-| [nilo](#nilo) | 9 | 740 |
+| [nilo](#nilo) | 9 | 726 |
 | [orsen](#orsen) | 9 | 670 |
 | [jarek](#jarek) | 8 | 660 |
 | [kerra](#kerra) | 8 | 546 |
@@ -38,9 +56,10 @@
 | [ingrith](#ingrith) | 6 | 346 |
 | [portero](#portero) | 6 | 305 |
 | [ashen_cultist](#ashen_cultist) | 2 | 34 |
-| [elias](#elias) | 2 | 87 |
-| [chata](#chata) | 1 | 55 |
+| [elias](#elias) | 2 | 94 |
+| [chata](#chata) | 1 | 39 |
 | [drowned](#drowned) | 1 | 27 |
+| [minero](#minero) | 1 | 28 |
 | [rufo](#rufo) | 1 | 41 |
 
 ## narrador
@@ -61,7 +80,7 @@
 | `c1_coffin.05` | — | — | En la tapa hay una placa de latón: «Anselmo Cañas, campanero». Tres inviernos de verdín, y tierra fresca en las juntas. |
 | `c1_coffin.open.1` | — | Plano, sin subrayar | Piedras. Escogidas con cuidado, para que pesaran lo que un hombre delgado. |
 | `c1_coffin.open.3` | — | — | Entre las piedras alguien dejó también unas monedas. Como si a las piedras hubiera que pagarles el paso. |
-| `c1_coffin.carry.2` | — | — | Pesa poco. A media tarde pesa mucho. |
+| `c1_coffin.carry.2` | — | — | Pesa poco. A media tarde pesa mucho. Se queda en el cruce, con la placa hacia arriba, para que lo suba el primer carro. |
 | `c1_coffin.leave.2` | — | — | Al doblar la curva, Sylra se vuelve. Uno de los perros está sentado junto al carro. |
 | `c1_fork.01` | — | Abre el paisaje | Desde aquí se ve Brasal. Ha nevado en todo el valle menos en sus tejados. |
 | `c1_oda.05` | — | — | Entre cuatro, la rueda vuelve a su sitio. Oda manda mucho y empuja poco. |
@@ -70,7 +89,7 @@
 | `c1_ridge.04` | — | — | Salen de entre los pinos sin ladrar. Tienen el pelo de ceniza y brasas donde deberían tener la lengua. |
 | `c1_ridge.05` | — | Extrañeza | Uno lleva collar. Uno lleva una cinta roja. |
 | `c1_ridge_still.01` | — | Un hilo de voz | Pasan entre vosotros como se pasa entre los árboles. |
-| `c1_ridge_still.02` | — | — | Uno se detiene delante de Maelis, le huele la mano vendada y suspira. La venda humea. Maelis no la aparta. |
+| `c1_ridge_still.02` | — | — | Uno se detiene delante de Maelis, le huele la mano y suspira. La manga humea. Maelis no la aparta. |
 | `c1_ridge_still.05` | — | Seco | Abajo, la puerta de Brasal se cierra. |
 | `c1_ridge_won.02` | — | — | Pasáis por debajo del rastrillo con la ropa llena de ceniza. |
 | `c1_ridge_won.03` | — | Extrañeza | Los perros no intentan entrar. Se sientan. Esperan, como quien sabe que tarde o temprano alguien abre. |
@@ -86,23 +105,26 @@
 | `prologue_bells.02` | — | Canon | El campanero lleva tres inviernos muerto. Nadie en la plaza ha querido mirar hacia la torre. |
 | `prologue_bells.03` | — | Canon | Cuatro forasteros han preguntado por la escalera del cementerio. Sois vosotros. |
 | `c1_square.01` | — | Tenso | Los perros no aúllan en la plaza. Se reparten. Cada uno se planta delante de una puerta y empieza a rascar. |
+| `c1_square.01b` | — | Seco | Entraron por la puerta. Si toca la campana, se abre: lo dice el reglamento del portero, y nadie se había acordado de tacharlo. |
 | `c1_square.03` | — | — | Donde rascan, la madera se prende. |
 | `c1_hounds_open.02` | — | — | Nadie abre. Luego, en la calle Cereros, se oye un pestillo. |
 | `c1_hounds_open.03` | — | Contenido | La perra que llaman Loba entra, da tres vueltas sobre una estera y se tumba. La estera se quema. Loba también, despacio, y ya no está. |
-| `c1_hounds_open.05` | — | — | Doce puertas después ha clareado. Hay doce manchas de ceniza en doce suelos, y nadie las barre. |
+| `c1_hounds_open.04b` | — | — | Los soportales no tienen dueño que abra. Arden solos hasta el alba. |
+| `c1_hounds_open.05` | — | — | Siete puertas después ha clareado. Hay siete manchas de ceniza en siete suelos. Las escobas se quedan donde están. |
 | `c1_hounds_won.01` | — | Bajando | Con la primera luz, los que quedan se deshacen a media carrera. |
 | `c1_hounds_lost.01` | — | Roto | Cuando ya no podéis levantar los brazos, los perros paran. No por vosotros. |
 | `c1_hounds_lost.05` | — | Dejar aire al final | Sale sin cojear. Los perros van a su paso, y la de la cinta, la primera. |
 | `c1_migas.02` | — | — | La perra os mira a vosotros. Como si fuerais de los que deciden. |
-| `c1_migas.call.2` | — | — | Entra sin tocar el pan. La estera no se quema. Nadie sabe explicarlo, y Tiso no lo pregunta. |
+| `c1_migas.call.2` | — | — | Entra sin tocar el pan. La estera no se quema. Tiso no pregunta por qué. |
 | `c1_migas.rest.1` | — | Muy bajo | Tarda una hora. Tiso le cuenta una cacería entera, con el final cambiado. |
 | `c1_migas.free.1` | — | — | En la puerta se vuelve una vez. Luego echa a andar hacia la colina, por la cuneta, como la enseñaron. |
 | `c1_morning.01` | — | Frío | Las losas de los nichos están en el suelo, con la cara buena hacia arriba. Quien las ha tirado estaba dentro. |
+| `c1_morning.09b` | — | Sin subrayar | Junto a la verja hay un ataúd que ha subido el carro del pan. Lope lee la placa. No dice nada. Bastián lo ve leerla. |
 | `c1_hub.01` | — | Neutro | Queda un día de luz. Da para dos sitios, si nadie se entretiene. |
 | `c1_mine_partial.05` | — | — | La luz del candil se aparta del hueco. |
 | `c1_mine_partial.promise.2` | — | — | Al otro lado, alguien repite la frase en voz baja. No parece Noa. |
 | `c1_mine_lost.01` | — | Sin adorno | El agua os saca a vosotros. Un rato después escupe a Rufo y a la Chata, azules y vivos. Y a nadie más. |
-| `c1_mine_lost.05` | — | — | Por la rendija todavía llega una voz, pequeña y muy clara: «Yo salgo la última». |
+| `c1_mine_lost.05` | — | — | Por la rendija todavía llega una voz, pequeña y muy clara: «Yo salgo la última. Es la norma». |
 | `c1_mine_lost.silent.1` | — | — | Pasa un cuarto de hora. |
 | `c1_tower.02` | — | Asombro | La campana está arriba. La soga, en lugar de acabar en el suelo, lo atraviesa. |
 | `c1_tower.04` | — | Muy quieto | La soga se tensa. Dos tirones. Se afloja. |
@@ -110,7 +132,7 @@
 | `c1_tower.cut.1` | — | Seco | La soga cae. Tarda tanto en llegar abajo que a Lope le da tiempo a daros la espalda. |
 | `c1_lot.06` | — | — | La ficha tiene cuarenta y cuatro muescas. Sobre el plomo alguien ha rayado un candil pequeño, como el que llevan las lampareras del Siete. |
 | `c1_vigil.promise.3` | — | Lento | La llama de la vela más alta se inclina hacia vosotros. No hay corriente. |
-| `c1_vigil.read.2` | — | Elipsis | Al número veinte ha dejado de sonar a oración. Al treinta tiene que parar. |
+| `c1_vigil.read.2` | — | Elipsis | Al número veinte ha dejado de sonar a oración. En el veintinueve, Aldara, la que se tragó la ficha, no se ríe nadie. Al treinta tiene que parar. |
 | `c1_vigil.read.4` | — | — | Cuando acaba es de noche. Os escribe la fórmula en un papel, sin pedir nada a cambio. |
 | `c1_hub_late.01` | — | — | Queda luz para un sitio más. En el otro van a esperaros en vano. |
 | `c1_dusk.01` | — | — | Brasal cierra temprano. Nadie os pregunta qué habéis averiguado. Os miran los pies, por si traéis ceniza. |
@@ -147,20 +169,21 @@
 | `c1_won_seal.04` | — | Sin música | La escalera se cierra como una boca. Después no hay eco. |
 | `c1_won_seal.09` | — | — | A media mañana, en la plaza, la nieve ha empezado a cuajar. |
 | `c1_won_truth.01` | — | — | No se ha ido nadie. |
-| `c1_won_truth.06` | — | Dos segundos de humor seco | Al mediodía hay ya tres concejos distintos y una pelea. Brasal lleva ochenta años de retraso en discutir. |
+| `c1_won_truth.06` | — | Dos segundos de humor seco | Antes de que acabe de salir el sol hay ya tres concejos distintos y una pelea. Brasal lleva ochenta años de retraso en discutir. |
 | `c1_won_steel.01` | — | — | Donde estaba el rey hay un banco. Es demasiado ancho para una persona. |
-| `c1_won_steel.05` | — | — | Al salir, los cuatro evitáis dar la espalda al banco. Nadie lo comenta. |
+| `c1_won_steel.05` | — | — | Al salir, los cuatro evitáis dar la espalda al banco. |
 | `c1_anselmo.01` | — | — | Sigue tirando. Despacio, sin fuerza. Como quien ya no espera, pero tiene costumbre. |
 | `c1_anselmo.02` | — | — | La soga cortada le ha caído encima. La ha recogido y la ha enrollado bien, y espera con ella en los brazos. |
 | `c1_anselmo.04` | — | Muy despacio | Se le aflojan las manos. Se vuelve. Mira detrás de vosotros, por si venía alguien más bajito. |
 | `c1_anselmo.05` | — | Elipsis | Lo enterráis esa misma mañana. |
 | `c1_anselmo.06` | — | — | En su ataúd. Lope había sacado ya las piedras y las había puesto en fila, por tamaños. |
-| `c1_anselmo.09` | — | Final suave | A las siete de la tarde, Lope sube a la torre, espera un rato y baja. |
+| `c1_anselmo.09` | — | Final suave | Esa tarde, a las siete, Lope subirá a la torre, esperará un rato y bajará. |
 | `c1_noa_lamp.01` | — | — | El candil está en mitad del paso, para que se vea. Sigue encendido. |
 | `c1_noa_lamp.03` | — | — | Migas huele el candil, os mira y echa a andar por la galería. En el borde de la luz se vuelve, por si os decidís. |
 | `c1_dawn.01` | — | Sereno | Brasal ha dormido. Es lo que se quería. |
+| `c1_dawn.01b` | — | Sereno | Brasal no ha dormido. Hacía mucho que no lo elegía. |
 | `c1_dawn.02` | — | — | Una mujer pone la mano en su escalón antes de sentarse, como todas las mañanas. «Hace fresco», dice. Se sienta igual. |
-| `c1_dawn.03` | — | — | Nadie pregunta por la campana. La miran. |
+| `c1_dawn.03` | — | — | La campana tiene una raja que se ve desde la plaza. La gente pasa por debajo más deprisa. |
 | `c1_dawn.06` | — | Cierre | De las calderas llega un golpe. Luego, otro. Contáis hasta siete. |
 | `crypt_lost.01` | — | Canon | Varkhul no os persigue. No le hace falta. |
 | `crypt_lost.02` | — | Canon | Cuando miráis atrás, el humo de la cripta ya llega a las primeras casas. |
@@ -197,6 +220,7 @@
 | `c1_fork.03` | Señala con la barbilla | — | Cierran la puerta al anochecer. Por el collado llegamos. |
 | `c1_fork.wheel.1` | Suspira por la nariz | — | Una rueda. Después, la puerta. |
 | `c1_ridge.02` | Pasa el guante por la piedra | Bajo | Doscientas once. Este era de los míos. |
+| `c1_ridge.02b` | Pasa el guante por la piedra | Bajo | Doscientas once. Y nadie subió a decirle que bajara. |
 | `c1_ridge_won.04` | Cuenta a los suyos | — | Uno cojea. Vamos despacio. |
 | `c1_gate.04` | De pie en mitad de la plaza | Sin mala intención | La escalera del cementerio. ¿Por dónde se va? |
 | `c1_morning.03` | Mira la escalera | — | Han venido a ver si llegaba alguien. |
@@ -212,6 +236,7 @@
 | `c1_eve.04` | Mirada al fuego | — | Pensé que, si no lo decía, sería solo un plomo. |
 | `c1_eve.09` | — | Alivio | Esperaba que lo quisieras tú. |
 | `c1_plan.04` | La mano en el barril | — | Bajamos. Salimos. Jimena vuela la escalera. No vuelve a subir nada. |
+| `c1_plan.05b` | No aparta la mano del barril | Necesita creérselo | Jimena dice que el paso de Noa baja lejos de la escalera. Que si no fuera así, no encendía. Se lo he hecho repetir. |
 | `c1_plan.09` | Mira a los otros tres | — | Decidimos los cuatro. Y luego nadie dice «yo ya lo dije». |
 | `c1_plan.seal.1` | Al hombro el barril | — | Cuarenta pasos de mecha. Jimena dice que sobran. Jimena dice siempre que sobran. |
 | `c1_gate_father.05` | — | — | ¿Por qué no quería que bajáramos? |
@@ -231,7 +256,7 @@
 | `hv_intro.kael` | De pie, espalda a la pared | Parte de guardia | Kael. Orden del Umbral. Ya no hay Orden, así que con Kael basta. |
 | `hv_eve.kael` | Los codos en las rodillas | Sin defenderse | Acompañé a un hombre hasta esa puerta. Me preguntó si hacía frío abajo. Le dije que no lo sabía. Era verdad. No le dije nada más, y nada más era mentira. |
 | `hv_choice.kael` | Se ajusta el escudo | — | No es lo que haría yo. Voy delante. |
-| `hv_won.kael` | Cuenta con la mirada | — | Cuatro. Bien. |
+| `hv_won.kael` | Cuenta con la mirada | — | Estamos todos. Bien. |
 | `hv_lost.kael` | Se aprieta una correa que ya estaba apretada | — | Cuatro. Eso no nos lo ha quitado. |
 
 ## maelis
@@ -239,7 +264,7 @@
 | Id | Gesto | Dirección | Texto |
 |---|---|---|---|
 | `c1_lead.07` | Atenta · parte pan | Cálida, práctica | Interesante es que nadie haya dicho su nombre. Yo soy Maelis. Hay pan para cuatro si alguien pone queso. |
-| `c1_lead.11` | Extrañada · la recoge | — | Me la dejaron en la mesa del hospital. Sin nota. ¿Por qué? |
+| `c1_lead.11` | Extrañada · la recoge | — | Me la dejaron en la mesa. Sin nota. ¿Por qué? |
 | `c1_lead.15` | Grave | — | ¿Y a quién venimos a sustituir? |
 | `c1_coffin.03` | Inquieta | — | ¿Entonces de qué corrían? |
 | `c1_coffin.leave.1` | Toca la placa | — | Perdona, Anselmo. Vamos justos de luz. |
@@ -263,7 +288,7 @@
 | `c1_plan.07` | — | — | Es la vida de Noa. No es nuestra para contarla. |
 | `c1_plan.relief.1` | Dobla el papel | — | La digo yo. Que no la diga nadie por hacerme un favor. |
 | `c1_gate_father.03` | Coge el abrigo | — | Sabemos lo de la ficha, Bastián. |
-| `c1_voice_promise.05` | Se lleva la mano a la boca | Apenas | Esa soy yo. |
+| `c1_voice_promise.05` | Se lleva la mano a la boca | Apenas | Esa es mi voz. |
 | `c1_voice_noa.04` | Pálida | — | Eso se lo he dicho a ella. Hace una hora. |
 | `c1_won_full.02` | Se arrodilla a su altura | — | ¿Cómo se llamaba? |
 | `c1_won_costly.05` | Los mira uno a uno | Agotada | No falta nadie. Todavía no me lo creo. |
@@ -308,7 +333,7 @@
 | `c1_vigil.07` | Señala la repisa | — | Lo pone en la cera. Alguien lo ha escrito con la uña muchas veces. |
 | `c1_hub_late.03` | Mira hacia la torre | — | El crío está sentado en la escalera de la torre. Se ha traído merienda para cinco. |
 | `c1_dusk.04` | Olfatea el aire | — | Esta noche suben. Se huele. |
-| `c1_eve.03` | A Kael, sin rodeos | Pinchando con motivo | Sabías lo que era el plomo desde el primer momento y te lo callaste dos días. |
+| `c1_eve.03` | A Kael, sin rodeos | Pinchando con motivo | Dijiste lo que era el plomo. No dijiste para qué puerta. Y te lo has callado dos días. |
 | `c1_eve.scout.1` | Vuelve con la manga chamuscada | Parte | Nueve de pie en la primera sala, en fila. No vigilan la escalera. La miran. |
 | `c1_eve.scout.2` | Se mira el brazo | — | Uno ha dado un paso. Yo he dado más. |
 | `c1_plan.03` | Al papel, no a ella | — | Y luego, ¿quién se queda? Porque la frase no acaba en «y nos vamos a casa». |
@@ -359,10 +384,12 @@
 | `c1_gate_father.06` | Mira la escalera | — | Porque ahí abajo se acuerdan de todo. |
 | `c1_gate_formal.01` | Se levanta de la silla | Cortés, derrotado | No voy a impedírselo. Solo quería pedírselo una vez más, mirándoles a la cara. |
 | `c1_gate_formal.02` | — | Herido | Su palabra valía cien. La mía tampoco vale mucho más, si le consuela. |
+| `c1_gate_formal.02b` | Se endereza la cadena; no hace falta | Agotado, casi aliviado | Mi hija me ha dicho esta noche todo lo que tenía que decirme. Ha tardado poco. Yo llevaba tres inviernos. |
 | `c1_gate_formal.04` | Tarda | — | A nadie. Haría exactamente lo mismo que ha hecho usted. Bajar. |
 | `c1_gate_formal.06` | Mira la silla, como si no la hubiera traído él | — | Todas las noches desde hace tres inviernos. Alguien tendrá que estar. |
-| `c1_won_seal.08` | De pie ante el derrumbe, el abrigo en el brazo | Correcto, vacío | Lo entiendo. Era lo sensato. |
+| `c1_won_seal.08` | De pie ante el derrumbe; le han devuelto el abrigo | Correcto, vacío | Lo entiendo. Era lo sensato. |
 | `c1_won_truth.05` | De pie, sin sitio donde sentarse | — | He dejado la cadena encima de la mesa. No la ha cogido nadie. |
+| `c1_won_truth.05b` | Mira la escalera, no a ellos | Muy bajo | Son cuatro. Los he contado tres veces, por si me equivocaba. |
 | `c1_noa_lamp.05` | El candil entre las manos | Casi alegre, y asusta | Lo ha dejado encendido. Nunca deja uno encendido si no piensa volver. |
 | `c1_smoke.02` | En mangas de camisa, clavos en la boca | Por fin útil | He abierto la Casa. Caben setenta, si nadie es exigente con las sillas. |
 | `c1_smoke.03` | En mangas de camisa, clava sin que nadie se lo mande | — | No me han dicho que ayude. Tampoco que no. |
@@ -386,9 +413,11 @@
 | `c1_vigil.11` | Ha contado las velas dos veces | Muy bajo | Tuve esta lista en las manos. Hace mucho. No me aprendí ni uno. |
 | `c1_vigil.11c` | Cierra los ojos para verlo | — | Una mancha de agua. Creí que era un descuido. |
 | `c1_eve.05` | Las manos alrededor de una taza | Quitándole hierro | He estado haciendo números. Si uno baja cada siete inviernos y se tarda un día en olvidarlo, este pueblo ha tenido dos mil quinientos días de descanso por cada mal día. Es un precio magnífico. Por eso da asco. |
+| `c1_eve.05b` | Las manos alrededor de una taza | Quitándole hierro | He estado haciendo números. Un pueblo en la nieve, sin un tejado blanco y sin una factura de leña. Alguien está pagando eso. Me gustaría saber si se lo han preguntado. |
 | `c1_plan.05` | Seco | — | Ni nadie. |
 | `c1_plan.06` | Gira la ficha entre los dedos | — | O despertamos al pueblo y se lo contamos. Tengo entendido que la verdad es muy sana. Suele matar a quien la lleva. |
 | `c1_plan.truth.1` | Se pone en pie con esfuerzo | — | Voy a llamar a unas cuantas puertas. Siempre quise que me echaran de otro sitio. |
+| `c1_plan.truth.1b` | Se pone en pie con esfuerzo | — | Voy a llamar a unas cuantas puertas. Alguna se abrirá, aunque sea para cerrármela. |
 | `c1_gate_formal.03` | — | — | ¿A quién se lo diría usted, señor Arce, si fuera la hija de otro? |
 | `c1_voice_promise.06` | Muy despierto | Bajo, rápido | No inventa nada. Fijaos: solo sabe decir lo que ya hemos dicho. No le contestéis. |
 | `c1_voice_mine.06` | Muy despierto | Bajo, rápido | No inventa nada. Solo sabe decir lo que ya se ha dicho. No le contestéis. |
@@ -396,7 +425,7 @@
 | `c1_voice_plain.06` | Muy despierto | Bajo, rápido | No inventa nada. Repite a alguien. ¿A quién? No le contestéis. |
 | `c1_won_steel.03` | Recoge una ficha del suelo, luego otra | — | Porque todos llevan número. Este era el diecisiete. Este, el treinta. Alguien los contaba. |
 | `c1_dawn.04` | Contempla la fuente | — | Un guardián en la puerta. Señaló tres sitios. Alguien daba aire a ese fuego, alguien le llevaba la cuenta y alguien le daba de comer. |
-| `c1_smoke.06` | Contempla el humo | — | Señaló la puerta, pero no estaba solo. Alguien le da aire a ese fuego. Alguien le lleva la cuenta. Alguien le da de comer. |
+| `c1_smoke.06` | Contempla el humo | — | Ese guarda la puerta. Pero una puerta no calienta a nadie. Alguien le da aire a ese fuego. Alguien le lleva la cuenta. Alguien le da de comer. |
 | `night_watch.01` | Mirada en la brasa | Canon | Un fuego que lleva siglos ardiendo sin leña. ¿Nadie más se pregunta de qué se alimenta? |
 | `hv_intro.eldric` | Se levanta a medias, cortesía antigua | Académico | Eldric, archivista. Expulsado. Discrepamos sobre si un documento sigue existiendo después de leerlo. |
 | `hv_eve.eldric` | Las manos abiertas sobre el fuego | Sin subordinadas | Quemé una lista para poder leerla. Cuarenta y tres nombres. Entendí el sistema, las fechas, la tinta. Me preguntaron cuál era el primero. No lo sabía. |
@@ -414,16 +443,17 @@
 | `c1_square.06` | Hierro en mano | Práctica | Si arde el mercado, no hay pan mañana. Si arden las tres calles, no hay quien se lo coma. Y sois cuatro. |
 | `c1_hounds_won.03` | Le tiende un cubo a Kael | — | Los soportales siguen ahí. Esta noche abro tarde. Para vosotros. |
 | `c1_hounds_won.04` | Mira los puestos negros | Sin reproche | Tres puestos menos. Ahora, que en Cereros no ha faltado nadie al recuento. |
-| `c1_market.01` | Monóculo puesto · sin mirar | — | Dije que abría y abro. Tres puestos. Hoy no se regatea, hoy se compra. |
+| `c1_market.01` | Monóculo puesto · sin mirar | — | He abierto. Tres puestos. Hoy no se regatea, hoy se compra. |
 | `c1_market.02` | Entre tablas quemadas | Seca | Queda este puesto. Lo que veis es lo que hay. No me digáis lo siento, que no lo vendo. |
 | `c1_market.03` | Alza la vista por fin | — | Si bajáis, atad lo que brille. Y contad los escalones. Mi madre decía que a la vuelta hay uno más. |
 | `c1_market.04` | Mira a Nilo un rato largo | — | Tú. Me debes once manzanas y un disgusto. Las manzanas te las perdono. |
 | `c1_market.06` | Cierra el libro | La única vez que duda | Yo vendo cuerda, hija. No digo a la gente dónde atarla. |
-| `c1_won_truth.02` | Con una manta de más | — | Cuatro. Os he contado al bajar. |
+| `c1_won_truth.02` | Con una manta de más | — | Salen los mismos que bajaron. Lo llevaba apuntado. |
 | `c1_streets.01` | Al pescante, trapo en la boca | Órdenes | El carro cabe por una. Subo por aquí, recojo y salgo por la Mayor. No doy dos vueltas. |
 | `c1_streets.03` | Mira los faroles en fila | Alivio que disimula | Están saliendo solos. Con las sillas a cuestas, mira tú. Solo hay que abrirles paso. |
 | `c1_streets.04` | Señala puertas que ya se abren | — | A vosotros os abren. Se acuerdan de anoche. Aprovechadlo. |
 | `c1_streets.06` | — | Dura, porque le toca | En Cereros hay viejos. En Pozo Tibio hay críos y están los del Siete. Elige tú, que a mí luego me tienen que comprar. |
+| `c1_streets.06b` | Señala la calle Mayor con la barbilla | — | El nieto de Anselmo ya está en la Mayor, contando mantas. Lo he mandado yo, que así no vuelve. |
 | `c1_streets_won.01` | Lista en mano, monóculo tiznado | — | Sesenta y uno. Eran sesenta y uno. No me lo creo ni yo, lo cuento otra vez. |
 | `c1_streets_won.04` | Le echa una manta por encima, sin delicadeza | — | Ya. Cuando quieras te enseño lo que es perder. Come algo. |
 | `c1_streets_partial.01` | No mira la lista | — | Cuarenta y ocho. De sesenta y uno. |
@@ -464,17 +494,19 @@
 | `c1_gate_truth.05` | Se detiene al oírlo | Se entera ahora | ¿Cómo que la mía? |
 | `c1_won_truth.04` | Sentada en el último escalón, dándole la espalda a su padre | — | Me ha pedido perdón. Le he dicho que haga cola. |
 | `c1_smoke.04` | Reparte candiles | — | Uno por casa. Y si llaman a la puerta con los nudillos, no se abre. Se les dice «hoy no». |
-| `bk_mine.free_noa` | Candil en alto | — | Id saliendo. Yo salgo la última. Es la norma. |
+| `c1_smoke.04b` | Reparte candiles | — | Uno por casa. Que hoy el suelo no va a dar luz ni calor. |
+| `bk_mine.noa_call` | Candil en alto, al fondo | Ronda 5 | Id saliendo. Yo salgo la última. Es la norma. |
 
 ## jimena
 
 | Id | Gesto | Dirección | Texto |
 |---|---|---|---|
-| `c1_morning.07` | Llega a zancadas · pañuelo rojo | Sin saludo | Fiel. Se ha venido abajo el Siete. Con el temblor de anoche. Cuatro dentro. Y tu hija. |
+| `c1_morning.07` | Llega a zancadas · pañuelo rojo | Sin saludo | Fiel. Se ha venido abajo el Siete. El temblor de anoche lo dejó tocado y se ha caído con el turno del alba dentro. Son cuatro. Una es tu hija. |
 | `c1_mine.01` | Pasa la mano por las chapas | Al grano | Noa. Rufo, que tiene una pierna debajo de una viga. La Chata. Y Elías, que se jubilaba en marzo. |
 | `c1_mine.02` | Señala el agua | — | Eso que sube no es solo agua. Hace años se nos ahogó una veta con gente dentro. Siguen queriendo sacar a alguien. A quien sea. |
 | `c1_mine.04` | Cierra los ojos un segundo | — | Esa es. |
 | `c1_mine.06` | Le da un pico | — | El agua sube a golpes. Diez más, y no hay galería. Si queréis pensároslo, pensáoslo andando. |
+| `c1_mine_full.02b` | Tiende la mano hacia el tablero | Seca; no la mira | Se jubilaba en marzo. Dame su chapa. No, dámela a mí. |
 | `c1_mine_full.03` | Le da a Noa un golpe en la nuca, y no aparta la mano | — | La próxima vez sales cuando yo lo diga. |
 | `c1_mine_full.05` | Mira a los héroes | Le cuesta | Lo mandé cegar yo. Da a la cripta. Tengo pólvora para cegarla mejor. Cuando queráis hablarlo, sé dónde vivo. |
 | `c1_mine_partial.02` | Los dedos metidos en el hueco | — | ¡No te muevas de ahí! |
@@ -506,21 +538,48 @@
 | `c1_vigil.09` | — | — | Eso los calma. Llevan mucho tiempo esperando oírlo. Pero no se dice de mentira, hijos. Lo de mentira también lo oyen. |
 | `c1_vigil.promise.2` | Le besa las manos | — | Dios te lo pague. No, Dios no. Te lo pagaremos nosotros. |
 | `c1_vigil.refuse.1` | Sopla la cerilla | Sin enfado | Entonces bajad con hierro, como todos los que no saben qué decir. |
-| `c1_vigil.refuse.2` | Da la espalda | — | Cerrad al salir. Que luego se me apagan. |
-| `c1_vigil.read.1` | Abre un cuaderno que no necesita | Al principio, segura | Ilvar, hijo de la Tejera. Diecisiete años. Sancha Romero. Pedro el Mozo. Aldara, la que se tragó la ficha… |
+| `c1_vigil.refuse.2` | Deja un frasco en la silla vacía | — | Llevaos esto, para la fiebre. Eso no se lo niego a nadie. |
+| `c1_vigil.refuse.3` | Da la espalda | — | Cerrad al salir. Que luego se me apagan. |
+| `c1_vigil.read.1` | Abre un cuaderno que no necesita | Al principio, segura | Ilvar, hijo de la Tejera. Diecisiete años. Sancha Romero. Pedro el Mozo. Luis del Horno, que no sabía silbar… |
 | `c1_vigil.read.3` | Mira las velas como si las contase por primera vez | Rota | Yo les canté. A nueve de ellos les canté yo. |
 | `c1_gate_truth.07` | Entre la gente · en voz alta | Tiembla al empezar | Hernán Urz. Bajó hace diez inviernos. Era mi hermano. ¿Alguien quiere decir otro? |
+| `c1_gate_father.06b` | Junto a la verja, una vela sin estrenar | Serena | Esta no la enciendo hasta que subáis. O hasta que no. |
+| `c1_gate_formal.06b` | Junto a la verja, una vela sin estrenar | Serena | Esta no la enciendo hasta que subáis. O hasta que no. |
 | `c1_won_relief.10` | En la verja, a la vuelta | Lo pregunta sin mirarlos | ¿Dijo algo Hernán? |
 | `c1_won_truth.03` | Afónica | — | Los hemos dicho todos. Cuarenta y tres. Al doce no lo conocía nadie, así que lo hemos dicho dos veces. |
-| `c1_lost_relief.01` | Los mira contar cabezas | — | ¿Se lo dijisteis? ¿Lo del relevo? |
+| `c1_lost_relief.01` | Los mira contar cabezas | — | Esta noche alguien iba a bajar a relevarlos. Me lo dijisteis. |
 | `c1_lost_relief.03` | — | Sin reproche; es peor | Y habéis subido los cuatro. |
 | `c1_lost_relief.06` | Le abre los dedos uno por uno | Tranquila | Hija, que alguien lo ha prometido. Y a mí me esperan. Lo tengo todo cantado. |
+| `c1_lost_relief.06b` | Ya de espaldas | Práctica; se le nota ahí | El niño está con Garrán. No le digáis que he bajado. Decidle que he ido a encenderlas. |
+
+## lope
+
+| Id | Gesto | Dirección | Texto |
+|---|---|---|---|
+| `c1_gate.09` | Se cuelga de la fuente · gorra enorme | Con toda naturalidad | ¿La de los que bajan? |
+| `c1_morning.09` | Tira de la capa a Maelis | En secreto | La soga de la torre se mueve. Si os lo enseño, ¿me decís vosotros por qué? |
+| `c1_tower.01` | Sube delante, de dos en dos | Guía profesional | Cuidado con el once, que está suelto. Mi abuelo decía que era para los ladrones. |
+| `c1_tower.05` | Se cruza de brazos, desafiante | Que no se note | Eso lo hace a las horas en punto. Yo le contesto. Dos también. Nunca se lo he dicho a nadie porque luego te miran raro. |
+| `c1_tower.07` | Se ajusta la gorra | — | Mi abuelo daba las horas. A las siete, que era cuando cenaba, tira más flojo. No sé. Vosotros sois los mayores. |
+| `c1_tower.answer.2` | Le brillan los ojos | — | Eso no lo había hecho nunca. |
+| `c1_tower.cut.2` | De espaldas | Pequeño | Era la única cosa que contestaba. |
+| `c1_lot.01` | Saca la caja como quien enseña un nido | — | Era de él. No sé leer su letra. Bueno, sí. Pero no la entiendo. |
+| `c1_lot.05` | No llora | — | ¿Cuándo pensaba avisarme? |
+| `c1_lot.take.1` | Le cierra los dedos a Maelis sobre el plomo | Muy serio | Os la presto. Que conste que es prestada. |
+| `c1_lot.leave.2` | Se sienta encima de la tabla | — | Tengo once años. ¿A mí quién me va a hacer caso? |
+| `c1_won_seal.05` | Llega de la plaza cuando ya se ha posado el polvo, las botas sin atar | — | ¿Y mi abuelo? |
+| `c1_won_seal.07` | — | Que conste | Estaba tirando. Hace un rato estaba tirando. |
+| `c1_won_seal.07b` | — | Que conste | Tenía la soga. Se la tirasteis vosotros. Todavía la tenía. |
+| `c1_anselmo.07` | Gorra en la mano | Entero | Pesa distinto que la otra vez. Eso es que es él. |
+| `c1_anselmo.08` | Gorra puesta, mirando a otro lado | — | No me habléis. Que conste que he venido por él. |
+| `c1_lost_seal.08` | En una ventana de la plaza, lejos | — | Ya no tira. |
+| `c1_lost_seal.08b` | En una ventana de la plaza, lejos | — | Ahora ya no hay por dónde contestarle. |
 
 ## varkhul
 
 | Id | Gesto | Dirección | Texto |
 |---|---|---|---|
-| `c1_won_full.01` | De rodillas, yelmo fuera · un viejo | Rey sin fuerza. Pausas largas | El último pasó por aquí siendo un crío. Llevaba las botas de otro. Le dije que siguiera, que al fondo haría más calor. |
+| `c1_won_full.01` | De rodillas, yelmo fuera · un viejo | Rey sin fuerza. Pausas largas | El primero que mandaron era un crío. Llevaba las botas de otro. Le dije que siguiera, que al fondo haría más calor. |
 | `c1_won_full.03` | — | Sonríe al acordarse | Ilvar. Ha guardado lo que yo no supe. Si todavía os oye, no le habléis de mí. |
 | `c1_won_full.04` | Mira a los cuatro | Extrañeza | Cuatro. Siempre mandaban uno. |
 | `c1_won_relief.01` | Se pone en pie; le cuesta | Oficio antiguo, sin emoción | ¿Quién va? |
@@ -537,27 +596,6 @@
 | `bk_varkhul.hero_down` | Mira al caído | Sin crueldad | Ese ya puede descansar. |
 | `bk_varkhul.clock_near` | Vuelve la cabeza hacia la escalera | A dos rondas del final | Es la hora. Hay que subir a ver si viene alguien. |
 | `bk_varkhul.defeated` | De rodillas | Alivio | Ya… ya no me toca. |
-
-## lope
-
-| Id | Gesto | Dirección | Texto |
-|---|---|---|---|
-| `c1_gate.09` | Se cuelga de la fuente · gorra enorme | Con toda naturalidad | ¿La de los que bajan? |
-| `c1_morning.09` | Tira de la capa a Maelis | En secreto | La soga de la torre se mueve. Si os lo enseño, ¿me decís vosotros por qué? |
-| `c1_tower.01` | Sube delante, de dos en dos | Guía profesional | Cuidado con el once, que está suelto. Mi abuelo decía que era para los ladrones. |
-| `c1_tower.05` | Se cruza de brazos, desafiante | Que no se note | Eso lo hace a esta hora. Yo le contesto. Dos también. Nunca se lo he dicho a nadie porque luego te miran raro. |
-| `c1_tower.07` | Se ajusta la gorra | — | A mi abuelo le tocaba cenar a las siete. A las siete tira. No sé. Vosotros sois los mayores. |
-| `c1_tower.answer.2` | Le brillan los ojos | — | Eso no lo había hecho nunca. |
-| `c1_tower.cut.2` | De espaldas | Pequeño | Era la única cosa que contestaba. |
-| `c1_lot.01` | Saca la caja como quien enseña un nido | — | Era de él. No sé leer su letra. Bueno, sí. Pero no la entiendo. |
-| `c1_lot.05` | No llora | — | ¿Cuándo pensaba avisarme? |
-| `c1_lot.take.1` | Le cierra los dedos a Maelis sobre el plomo | Muy serio | Os la presto. Que conste que es prestada. |
-| `c1_lot.leave.2` | Se sienta encima de la tabla | — | Tengo once años. ¿A mí quién me va a hacer caso? |
-| `c1_won_seal.05` | En camisón, descalzo en la nieve | — | ¿Y mi abuelo? |
-| `c1_won_seal.07` | — | Que conste | Estaba tirando. Hace un rato estaba tirando. |
-| `c1_anselmo.07` | Gorra en la mano | Entero | Pesa menos que con las piedras. Eso es que es él. |
-| `c1_anselmo.08` | Gorra puesta, mirando a otro lado | — | No me habléis. Que conste que he venido por él. |
-| `c1_lost_seal.08` | Entre las tumbas | — | Ya no tira. |
 
 ## tiso
 
@@ -614,11 +652,11 @@
 |---|---|---|---|
 | `c1_lead.16` | Demasiado sonriente · guarda algo en la manga | Ligero en exceso | Conozco ese dibujo. Está en una fuente, en Brasal. De niños metíamos el dedo en el agujero. Traía suerte, decían. |
 | `c1_oda.04` | Se quita un sombrero que no lleva | — | ¿Qué cucharas? |
-| `c1_gate.08` | Capucha calada | Entre dientes | Yo no he preguntado nada. Que conste en algún sitio que yo no he preguntado nada. |
+| `c1_gate.08` | Capucha calada | Entre dientes | Yo no he preguntado nada. Apuntadlo donde queráis, pero yo no he preguntado nada. |
 | `c1_lot.07` | Sentado en el suelo, blanco | Sin adornos, por una vez | Yo estaba en ese tejado. Vi cómo se la guardaba. Creí que era la mía, y me fui de Brasal esa misma noche. No dije nada a nadie. |
 | `hv_intro.nilo` | Aparece donde no estaba | Encantador | Nilo. Comerciante. De lo que se tercie. Esa bolsa estaba abierta cuando yo llegué. |
 | `hv_eve.nilo` | Las manos vacías, a la vista | Sin gracia | Nací aquí. A dos calles. Me fui una noche porque vi una cosa desde un tejado y pensé que iba conmigo. Nadie ha venido a decirme que me echó de menos. Yo tampoco he preguntado. |
-| `hv_choice.nilo` | — | — | Que conste que yo tenía una tercera idea y era buenísima. |
+| `hv_choice.nilo` | — | — | Yo tenía una tercera idea, y era buenísima. |
 | `hv_won.nilo` | Bolsillos tintineantes | — | No he cogido nada. Se me ha pegado. |
 | `hv_lost.nilo` | — | — | Por la tapia de los curtidores. No preguntéis. Seguidme. |
 
@@ -818,13 +856,13 @@
 | Id | Gesto | Dirección | Texto |
 |---|---|---|---|
 | `c1_mine_full.02` | Sentado en un cubo, sin botas | — | Con lo bien que me venía a mí morirme en martes. |
-| `bk_mine.free_elias` | — | Cascarrabias | A mí el último no. Bueno, el penúltimo. |
+| `bk_mine.out_3` | Tercero en salir | Cascarrabias | El último no quería ser. El penúltimo me vale. |
 
 ## chata
 
 | Id | Gesto | Dirección | Texto |
 |---|---|---|---|
-| `bk_mine.free_chata` | Coge un puntal | Práctica | Yo voy detrás aguantando esto. No corráis, que se nota. |
+| `bk_mine.out_2` | Segunda en salir; suelta un puntal | Práctica | Ya podéis correr. Esto lo aguantaba yo. |
 
 ## drowned
 
@@ -832,8 +870,14 @@
 |---|---|---|---|
 | `bk_mine.drowned` | Tiende la mano | Gorgoteo; casi amable | Por aquí… por aquí se sale… |
 
+## minero
+
+| Id | Gesto | Dirección | Texto |
+|---|---|---|---|
+| `bk_mine.free` | Aún atrapado, tiende los brazos | Cualquiera de los cuatro, al liberarlo | ¡Las manos! ¡Dame las manos! |
+
 ## rufo
 
 | Id | Gesto | Dirección | Texto |
 |---|---|---|---|
-| `bk_mine.free_rufo` | Pierna libre | Se ríe de miedo | ¡La noto! ¡Me duele! ¡Qué bien, me duele! |
+| `bk_mine.out_1` | Primero en salir; cojea | Se ríe de miedo | ¡La noto! ¡Me duele! ¡Qué bien, me duele! |

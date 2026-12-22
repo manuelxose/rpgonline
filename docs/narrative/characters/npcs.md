@@ -12,7 +12,7 @@
 - **Relaciones:** Noa; Candela, que lo bautizó; Garrán, que le lee la cara; Anselmo, que bajó en lugar de su hija y al que no pudo dar las gracias.
 - **Miedo:** que lo que hizo haya sido lo correcto.
 - **Límite:** no hará bajar a otro a la fuerza. (Y por eso Brasal se queda sin relevo.)
-- **Secreto:** el sorteo; el ataúd de piedras; que paga a los enterradores.
+- **Secreto:** el sorteo; el ataúd de piedras; que paga a los enterradores. Saca el ataúd ahora porque el suelo, cada vez más caliente, está abriendo las tumbas, y la de Anselmo se iba a ver.
 - **Contradicción:** el único que se negó a sacrificar a alguien es el que más daño ha hecho.
 - **Habla:** de usted, frases acabadas, cortesías. Cuando miente es más amable. Tutea solo a Noa.
 - **Objetivos:** que los forasteros se marchen → que bajen y no vuelvan a preguntar → que vuelvan, si Noa está abajo.

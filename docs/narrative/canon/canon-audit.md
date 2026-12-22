@@ -49,6 +49,12 @@ Las campañas de `blood-books.ts` y `saradyn.ts`, los guiones de `docs/guiones/`
 | Liss | «el vado de Kethiri» | «el vado de Almarga» |
 | Ingrith | «el puente de Tamilir» | «el puente de Corvera» |
 
+### Parecidos que conviene decidir
+
+La revisión independiente señaló, de memoria y sin contrastarlo, un parecido de conjunto con *Dark Souls*: un fuego primero, gente enviada abajo a sostenerlo que acaba «hueca», un rey de ceniza y unas campanas que lo ponen todo en marcha. También recuerda, por el sorteo, a «La lotería», de Shirley Jackson. *El Ascua Primera*, *huecos* y *Varkhul* son nombres del canon que el juego ya tiene; este paquete no los cambia.
+
+Lo que lo separa es lo que el capítulo pone delante: un puesto vacío, una fórmula de relevo y la solución por turnos, no el sacrificio de nadie. En texto nuevo se prefiere «los que bajaron» y «la guardia vieja» a «huecos». Si el proyecto va a publicarse, quien lo dirige debería decidir si renombra *huecos*.
+
 ## 4. Lagunas que este paquete rellena
 
 - Por qué suenan las campanas y por qué vienen cuatro forasteros.

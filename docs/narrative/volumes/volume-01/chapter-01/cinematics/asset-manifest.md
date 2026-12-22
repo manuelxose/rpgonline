@@ -173,7 +173,7 @@ Mientras falte una lámina, su escena usa la existente más cercana: `prologue-b
 
 | Id | s | Encargo | Escenas |
 |---|---|---|---|
-| `vo-first-watch` | 4 | La primera frase («Quédate un poco»), por una voz que no se oye en ningún otro sitio del capítulo. Mezclada casi bajo el umbral | `c1_voice_plain` |
+| `vo-first-watch` | 4 | La primera frase («¿Hay alguien?», `c1_voice_plain.04`), por una voz que no se oye en ningún otro sitio del capítulo. Mezclada casi bajo el umbral | `c1_voice_plain` |
 
 El motor tiene hoy seis ambientes (`hearth`, `wind`, `forest`, `water`, `cavern`, `market`) sintetizados. Provisional: `amb-hearth`, `amb-candles` → `hearth`; `amb-mine`, `amb-rain` → `water`; `amb-cavern`, `amb-tower` → `cavern`; `amb-market*`, `amb-square` → `market`; el resto → `wind`. Los efectos y la música por escena son **[falta]**.
 

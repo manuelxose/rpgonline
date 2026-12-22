@@ -64,7 +64,7 @@ Columnas como en las escenas; el número es el id del héroe.
 | ingrith | ingrith | Saluda | I | | party:ingrith | Objeción anotada. En marcha. |
 | jarek | jarek | | I | | party:jarek | Vale. Mal, pero rápido. |
 | sylra | sylra | Se encoge de hombros | D | | party:sylra | Por ahí también se llega. Peor. |
-| nilo | nilo | | D | | party:nilo | Que conste que yo tenía una tercera idea y era buenísima. |
+| nilo | nilo | | D | | party:nilo | Yo tenía una tercera idea, y era buenísima. |
 | liss | liss | | D | | party:liss | Si mañana puede deshacerse, vamos. Si no, acordaos de que lo pregunté. |
 | kerra | kerra | | D | | party:kerra | He votado que no. Ahora dadme el sitio de delante. |
 | eldric | eldric | | D | | party:eldric | Un error de método. Los he visto prosperar. |
@@ -82,7 +82,7 @@ Columnas como en las escenas; el número es el id del héroe.
 
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
-| kael | kael | Cuenta con la mirada | I | | party:kael | Cuatro. Bien. |
+| kael | kael | Cuenta con la mirada | I | | party:kael | Estamos todos. Bien. |
 | torvald | torvald | Saca queso de algún sitio | I | | party:torvald | Se come. Ganar sin comer es media ganancia. |
 | ingrith | ingrith | | I | | party:ingrith | Sin bajas. Voy a tener que escribirlo dos veces para creérmelo. |
 | jarek | jarek | Ya lo está contando | I | | party:jarek | ¿Habéis visto lo del salto? Era más alto. Luego lo cuento bien. |

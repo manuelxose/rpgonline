@@ -11,7 +11,7 @@ Todos llevan a `night_watch`, `market` y `act1`: el Acto I se abre siempre, con 
 | **V3 · Con luces** | Victoria + `plan_truth` | `c1_won_truth` | Despierto y peleándose | `town_knows`, `fuero_fallen`: nadie gobierna |
 | **V4 · Hierro** | Victoria + `plan_steel` | `c1_won_steel` | Igual que ayer | `post_empty`: un sitio libre |
 | **D1 · Palabra rota** | Derrota o retirada + `plan_relief` | `c1_lost_relief`, `c1_e4` | Sin Candela | `oath_broken`: pesa hasta el Final |
-| **D2 · Mecha corta** | Derrota o retirada + `plan_seal` | `c1_lost_seal` | Con las tres calles en pie y sin mina | `seven_lost` |
+| **D2 · Mecha corta** | Derrota o retirada + `plan_seal` | `c1_lost_seal` | Con las tres calles cerradas, vacías a tiempo, y sin mina | `seven_lost` |
 | **D3 · Sesenta y uno** | Derrota, `c1_e4` completa | `c1_streets_won` | Apretado, entero | Tres calles perdidas, nadie muerto |
 | **D4 · Cuarenta y ocho** | Derrota, `c1_e4` parcial | `c1_streets_partial` | Con dos abrigos de más | `streets_partial`: trece en la procesión |
 | **D5 · La fila** | Derrota, `c1_e4` perdida | `c1_streets_lost` | En silencio | `streets_lost` |

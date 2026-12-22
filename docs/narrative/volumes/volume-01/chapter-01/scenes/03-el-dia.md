@@ -21,9 +21,10 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | 04 | bastian | Abrigo negro, impecable, sin dormir | D | De usted, más bajo | fuero_paid | Creí que teníamos un acuerdo. |
 | 05 | bastian | Igual | D | De usted, más bajo | !fuero_paid | Ya lo han visto. Ahora les pido que no lo cuenten. |
 | 06 | eldric | Palma en la piedra | D | | | Esta noche volverán a subir, y con más ganas. Lo que está caliente dilata, señor Arce. |
-| 07 | jimena | Llega a zancadas · pañuelo rojo | D | Sin saludo | | Fiel. Se ha venido abajo el Siete. Con el temblor de anoche. Cuatro dentro. Y tu hija. |
+| 07 | jimena | Llega a zancadas · pañuelo rojo | D | Sin saludo |  | Fiel. Se ha venido abajo el Siete. El temblor de anoche lo dejó tocado y se ha caído con el turno del alba dentro. Son cuatro. Una es tu hija. |
 | 08 | bastian | Se agarra a la verja | D | Sin voz | | ¿Cuántos turnos…? ¿Quién está con ella? |
 | 09 | lope | Tira de la capa a Maelis | I | En secreto | | La soga de la torre se mueve. Si os lo enseño, ¿me decís vosotros por qué? |
+| 09b | narrador | — | — | Sin subrayar | coffin_carried | Junto a la verja hay un ataúd que ha subido el carro del pan. Lope lee la placa. No dice nada. Bastián lo ve leerla. |
 | 10 | candela | Junto a los nichos vacíos · vela apagada en la mano | D | Serena | | Hijos. Yo os puedo enseñar cómo se les habla. Pero se aprende sentada y con tiempo. |
 
 - **9 Emociones.** Bastián se rompe un instante; hay que verlo. El resto tira de los héroes en tres direcciones.
@@ -120,6 +121,7 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 |---|---|---|---|---|---|---|
 | 01 | noa | Empapada · señala uno por uno | I | Jadeo, triunfo | !grade:costly | Rufo. Chata. Elías. Y yo la última. Cuadra. |
 | 01b | noa | Empapada · el dedo se le queda en el aire | I | Se atasca al contar | grade:costly | Rufo. Chata. Yo. Falta Elías. No cuadra. Dejadme contar otra vez. |
+| 02b | jimena | Tiende la mano hacia el tablero | D | Seca; no la mira | grade:costly | Se jubilaba en marzo. Dame su chapa. No, dámela a mí. |
 | 02 | elias | Sentado en un cubo, sin botas | D | | !grade:costly | Con lo bien que me venía a mí morirme en martes. |
 | 03 | jimena | Le da a Noa un golpe en la nuca, y no aparta la mano | D | | | La próxima vez sales cuando yo lo diga. |
 | 04 | noa | Se le va la risa | I | Baja | | Jimena. Al fondo hay un tabique nuestro. De hace un año. Se oye rezar detrás. |
@@ -198,7 +200,7 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | 02 | jimena | Ante el tablero, no toca las chapas | D | Hueca | | Se han metido hacia dentro. Los he oído. Hacia dentro, Dios bendito, donde el tabique. |
 | 03 | maelis | De rodillas en el barro | I | | | Entonces siguen vivos. |
 | 04 | jimena | Se vuelve | D | Fría | | Eso es lo que me preocupa. |
-| 05 | narrador | — | — | | | Por la rendija todavía llega una voz, pequeña y muy clara: «Yo salgo la última». |
+| 05 | narrador | — | — |  |  | Por la rendija todavía llega una voz, pequeña y muy clara: «Yo salgo la última. Es la norma». |
 
 - **9 Emociones.** Rabia contenida; Jimena necesita a alguien a quien culpar y los tiene delante.
 - **10 Cámara.** Plano corto de cuatro chapas del revés; dos se enderezan, dos no. Gotas.
@@ -220,7 +222,7 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | silent.2 | jimena | Se guarda las chapas en el bolsillo | D | | | Idos. Mañana os odiaré con más orden. |
 
 - **12 Juego.** Herida 1 a todos.
-- **13 Resultados.** Derrota. Los cuatro bajan hacia la cripta; los del Siete rescatarán a Rufo y a la Chata al día siguiente por el tabique. Noa y Elías, no.
+- **13 Resultados.** Derrota. Rufo y la Chata, fuera. Noa y Elías bajan hacia la cripta.
 - **14 Estado.** `noa_missing`, `siete_grudge`; con `promise`, `said_return`.
 - **15 Transición.** Lluvia. → `c1_hub_late` o `c1_dusk`
 - **16 Recursos.** Arte `c1-mine`. Sonido `amb-rain`, `sfx-tag-turn` (seco).
@@ -242,9 +244,9 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | 02 | narrador | — | — | Asombro | | La campana está arriba. La soga, en lugar de acabar en el suelo, lo atraviesa. |
 | 03 | eldric | Asomado al agujero | D | | | Treinta brazas. Quizá más. Esto no es una torre, es un pozo con sombrero. |
 | 04 | narrador | — | — | Muy quieto | | La soga se tensa. Dos tirones. Se afloja. |
-| 05 | lope | Se cruza de brazos, desafiante | I | Que no se note | | Eso lo hace a esta hora. Yo le contesto. Dos también. Nunca se lo he dicho a nadie porque luego te miran raro. |
+| 05 | lope | Se cruza de brazos, desafiante | I | Que no se note |  | Eso lo hace a las horas en punto. Yo le contesto. Dos también. Nunca se lo he dicho a nadie porque luego te miran raro. |
 | 06 | maelis | A su altura | D | | | ¿Quién crees que es, Lope? |
-| 07 | lope | Se ajusta la gorra | I | | | A mi abuelo le tocaba cenar a las siete. A las siete tira. No sé. Vosotros sois los mayores. |
+| 07 | lope | Se ajusta la gorra | I |  |  | Mi abuelo daba las horas. A las siete, que era cuando cenaba, tira más flojo. No sé. Vosotros sois los mayores. |
 | 08 | orsen | La mano en el bronce, sin tocarla fuerte | D | Oficio | party:orsen | Anoche no fue a muerto. Nueve, pausa. Eso es a relevo. Este hombre lleva tres años pidiendo que lo sustituyan. |
 | 08b | liss | Mira el agujero | D | Pausada | party:orsen+party:liss | Yo también guardaba sola. Uno solo no es una guardia. Es un castigo. |
 | 08c | orsen | Se rasca la oreja mala | I | Se le ocurre mientras lo dice | party:orsen+party:liss | En Halden éramos seis para la misma cuerda. Y dormíamos. |
@@ -372,13 +374,14 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | promise.2 | candela | Le besa las manos | D | | | Dios te lo pague. No, Dios no. Te lo pagaremos nosotros. |
 | promise.3 | narrador | — | — | Lento | | La llama de la vela más alta se inclina hacia vosotros. No hay corriente. |
 | refuse.1 | candela | Sopla la cerilla | D | Sin enfado | | Entonces bajad con hierro, como todos los que no saben qué decir. |
-| refuse.2 | candela | Da la espalda | D | | | Cerrad al salir. Que luego se me apagan. |
-| read.1 | candela | Abre un cuaderno que no necesita | D | Al principio, segura | | Ilvar, hijo de la Tejera. Diecisiete años. Sancha Romero. Pedro el Mozo. Aldara, la que se tragó la ficha… |
-| read.2 | narrador | — | — | Elipsis | | Al número veinte ha dejado de sonar a oración. Al treinta tiene que parar. |
+| refuse.2 | candela | Deja un frasco en la silla vacía | D |  |  | Llevaos esto, para la fiebre. Eso no se lo niego a nadie. |
+| refuse.3 | candela | Da la espalda | D |  |  | Cerrad al salir. Que luego se me apagan. |
+| read.1 | candela | Abre un cuaderno que no necesita | D | Al principio, segura |  | Ilvar, hijo de la Tejera. Diecisiete años. Sancha Romero. Pedro el Mozo. Luis del Horno, que no sabía silbar… |
+| read.2 | narrador | — | — | Elipsis |  | Al número veinte ha dejado de sonar a oración. En el veintinueve, Aldara, la que se tragó la ficha, no se ríe nadie. Al treinta tiene que parar. |
 | read.3 | candela | Mira las velas como si las contase por primera vez | D | Rota | | Yo les canté. A nueve de ellos les canté yo. |
 | read.4 | narrador | — | — | | | Cuando acaba es de noche. Os escribe la fórmula en un papel, sin pedir nada a cambio. |
 
-- **12 Juego.** `promise` da un amuleto de guarda a Maelis (o suplente) **[hay]**.
+- **12 Juego.** `promise` da un amuleto de guarda a Maelis (o suplente) y `refuse`, un antídoto **[hay]**.
 - **13 Resultados.** Fórmula con deuda, sin fórmula, o fórmula a cambio del día.
 - **14 Estado.** `went_vigil`; `vela_promise` + `knows_formula`, `vela_refused`, o `names_read` + `knows_formula`.
 - **15 Transición.** `read` lleva directamente a `c1_dusk`; las otras, según quede luz. → `c1_hub_late` o `c1_dusk`

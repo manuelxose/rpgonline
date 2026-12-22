@@ -179,7 +179,7 @@
   },
   "c1_lead.11": {
    "who": "maelis",
-   "text": "Me la dejaron en la mesa del hospital. Sin nota. ¿Por qué?"
+   "text": "Me la dejaron en la mesa. Sin nota. ¿Por qué?"
   },
   "c1_lead.12": {
    "who": "narrador",
@@ -275,7 +275,7 @@
   },
   "c1_coffin.carry.2": {
    "who": "narrador",
-   "text": "Pesa poco. A media tarde pesa mucho."
+   "text": "Pesa poco. A media tarde pesa mucho. Se queda en el cruce, con la placa hacia arriba, para que lo suba el primer carro."
   },
   "c1_coffin.leave.1": {
    "who": "maelis",
@@ -373,6 +373,10 @@
    "who": "kael",
    "text": "Doscientas once. Este era de los míos."
   },
+  "c1_ridge.02b": {
+   "who": "kael",
+   "text": "Doscientas once. Y nadie subió a decirle que bajara."
+  },
   "c1_ridge.03": {
    "who": "sylra",
    "text": "Quietos."
@@ -403,7 +407,7 @@
   },
   "c1_ridge_still.02": {
    "who": "narrador",
-   "text": "Uno se detiene delante de Maelis, le huele la mano vendada y suspira. La venda humea. Maelis no la aparta."
+   "text": "Uno se detiene delante de Maelis, le huele la mano y suspira. La manga humea. Maelis no la aparta."
   },
   "c1_ridge_still.03": {
    "who": "maelis",
@@ -487,7 +491,7 @@
   },
   "c1_gate.08": {
    "who": "nilo",
-   "text": "Yo no he preguntado nada. Que conste en algún sitio que yo no he preguntado nada."
+   "text": "Yo no he preguntado nada. Apuntadlo donde queráis, pero yo no he preguntado nada."
   },
   "c1_gate.09": {
    "who": "lope",
@@ -609,6 +613,10 @@
    "who": "narrador",
    "text": "Los perros no aúllan en la plaza. Se reparten. Cada uno se planta delante de una puerta y empieza a rascar."
   },
+  "c1_square.01b": {
+   "who": "narrador",
+   "text": "Entraron por la puerta. Si toca la campana, se abre: lo dice el reglamento del portero, y nadie se había acordado de tacharlo."
+  },
   "c1_square.02": {
    "who": "tiso",
    "text": "Esa es Trueno. Esa, la de los Vela, es Loba. Y esa de la cinta… Esa es mía."
@@ -653,9 +661,13 @@
    "who": "tiso",
    "text": "Eso hacía de cachorra. Las tres vueltas."
   },
+  "c1_hounds_open.04b": {
+   "who": "narrador",
+   "text": "Los soportales no tienen dueño que abra. Arden solos hasta el alba."
+  },
   "c1_hounds_open.05": {
    "who": "narrador",
-   "text": "Doce puertas después ha clareado. Hay doce manchas de ceniza en doce suelos, y nadie las barre."
+   "text": "Siete puertas después ha clareado. Hay siete manchas de ceniza en siete suelos. Las escobas se quedan donde están."
   },
   "c1_hounds_won.01": {
    "who": "narrador",
@@ -727,7 +739,7 @@
   },
   "c1_migas.call.2": {
    "who": "narrador",
-   "text": "Entra sin tocar el pan. La estera no se quema. Nadie sabe explicarlo, y Tiso no lo pregunta."
+   "text": "Entra sin tocar el pan. La estera no se quema. Tiso no pregunta por qué."
   },
   "c1_migas.rest.1": {
    "who": "narrador",
@@ -771,7 +783,7 @@
   },
   "c1_morning.07": {
    "who": "jimena",
-   "text": "Fiel. Se ha venido abajo el Siete. Con el temblor de anoche. Cuatro dentro. Y tu hija."
+   "text": "Fiel. Se ha venido abajo el Siete. El temblor de anoche lo dejó tocado y se ha caído con el turno del alba dentro. Son cuatro. Una es tu hija."
   },
   "c1_morning.08": {
    "who": "bastian",
@@ -780,6 +792,10 @@
   "c1_morning.09": {
    "who": "lope",
    "text": "La soga de la torre se mueve. Si os lo enseño, ¿me decís vosotros por qué?"
+  },
+  "c1_morning.09b": {
+   "who": "narrador",
+   "text": "Junto a la verja hay un ataúd que ha subido el carro del pan. Lope lee la placa. No dice nada. Bastián lo ve leerla."
   },
   "c1_morning.10": {
    "who": "candela",
@@ -840,6 +856,10 @@
   "c1_mine_full.01b": {
    "who": "noa",
    "text": "Rufo. Chata. Yo. Falta Elías. No cuadra. Dejadme contar otra vez."
+  },
+  "c1_mine_full.02b": {
+   "who": "jimena",
+   "text": "Se jubilaba en marzo. Dame su chapa. No, dámela a mí."
   },
   "c1_mine_full.02": {
    "who": "elias",
@@ -915,7 +935,7 @@
   },
   "c1_mine_lost.05": {
    "who": "narrador",
-   "text": "Por la rendija todavía llega una voz, pequeña y muy clara: «Yo salgo la última»."
+   "text": "Por la rendija todavía llega una voz, pequeña y muy clara: «Yo salgo la última. Es la norma»."
   },
   "c1_mine_lost.promise.1": {
    "who": "kael",
@@ -951,7 +971,7 @@
   },
   "c1_tower.05": {
    "who": "lope",
-   "text": "Eso lo hace a esta hora. Yo le contesto. Dos también. Nunca se lo he dicho a nadie porque luego te miran raro."
+   "text": "Eso lo hace a las horas en punto. Yo le contesto. Dos también. Nunca se lo he dicho a nadie porque luego te miran raro."
   },
   "c1_tower.06": {
    "who": "maelis",
@@ -959,7 +979,7 @@
   },
   "c1_tower.07": {
    "who": "lope",
-   "text": "A mi abuelo le tocaba cenar a las siete. A las siete tira. No sé. Vosotros sois los mayores."
+   "text": "Mi abuelo daba las horas. A las siete, que era cuando cenaba, tira más flojo. No sé. Vosotros sois los mayores."
   },
   "c1_tower.08": {
    "who": "orsen",
@@ -1123,15 +1143,19 @@
   },
   "c1_vigil.refuse.2": {
    "who": "candela",
+   "text": "Llevaos esto, para la fiebre. Eso no se lo niego a nadie."
+  },
+  "c1_vigil.refuse.3": {
+   "who": "candela",
    "text": "Cerrad al salir. Que luego se me apagan."
   },
   "c1_vigil.read.1": {
    "who": "candela",
-   "text": "Ilvar, hijo de la Tejera. Diecisiete años. Sancha Romero. Pedro el Mozo. Aldara, la que se tragó la ficha…"
+   "text": "Ilvar, hijo de la Tejera. Diecisiete años. Sancha Romero. Pedro el Mozo. Luis del Horno, que no sabía silbar…"
   },
   "c1_vigil.read.2": {
    "who": "narrador",
-   "text": "Al número veinte ha dejado de sonar a oración. Al treinta tiene que parar."
+   "text": "Al número veinte ha dejado de sonar a oración. En el veintinueve, Aldara, la que se tragó la ficha, no se ríe nadie. Al treinta tiene que parar."
   },
   "c1_vigil.read.3": {
    "who": "candela",
@@ -1187,7 +1211,7 @@
   },
   "c1_market.01": {
    "who": "garran",
-   "text": "Dije que abría y abro. Tres puestos. Hoy no se regatea, hoy se compra."
+   "text": "He abierto. Tres puestos. Hoy no se regatea, hoy se compra."
   },
   "c1_market.02": {
    "who": "garran",
@@ -1219,7 +1243,7 @@
   },
   "c1_eve.03": {
    "who": "sylra",
-   "text": "Sabías lo que era el plomo desde el primer momento y te lo callaste dos días."
+   "text": "Dijiste lo que era el plomo. No dijiste para qué puerta. Y te lo has callado dos días."
   },
   "c1_eve.04": {
    "who": "kael",
@@ -1228,6 +1252,10 @@
   "c1_eve.05": {
    "who": "eldric",
    "text": "He estado haciendo números. Si uno baja cada siete inviernos y se tarda un día en olvidarlo, este pueblo ha tenido dos mil quinientos días de descanso por cada mal día. Es un precio magnífico. Por eso da asco."
+  },
+  "c1_eve.05b": {
+   "who": "eldric",
+   "text": "He estado haciendo números. Un pueblo en la nieve, sin un tejado blanco y sin una factura de leña. Alguien está pagando eso. Me gustaría saber si se lo han preguntado."
   },
   "c1_eve.06": {
    "who": "jarek",
@@ -1341,6 +1369,10 @@
    "who": "eldric",
    "text": "Ni nadie."
   },
+  "c1_plan.05b": {
+   "who": "kael",
+   "text": "Jimena dice que el paso de Noa baja lejos de la escalera. Que si no fuera así, no encendía. Se lo he hecho repetir."
+  },
   "c1_plan.06": {
    "who": "eldric",
    "text": "O despertamos al pueblo y se lo contamos. Tengo entendido que la verdad es muy sana. Suele matar a quien la lleva."
@@ -1372,6 +1404,10 @@
   "c1_plan.truth.1": {
    "who": "eldric",
    "text": "Voy a llamar a unas cuantas puertas. Siempre quise que me echaran de otro sitio."
+  },
+  "c1_plan.truth.1b": {
+   "who": "eldric",
+   "text": "Voy a llamar a unas cuantas puertas. Alguna se abrirá, aunque sea para cerrármela."
   },
   "c1_plan.truth.2": {
    "who": "narrador",
@@ -1437,6 +1473,10 @@
    "who": "bastian",
    "text": "Porque ahí abajo se acuerdan de todo."
   },
+  "c1_gate_father.06b": {
+   "who": "candela",
+   "text": "Esta no la enciendo hasta que subáis. O hasta que no."
+  },
   "c1_gate_formal.01": {
    "who": "bastian",
    "text": "No voy a impedírselo. Solo quería pedírselo una vez más, mirándoles a la cara."
@@ -1444,6 +1484,10 @@
   "c1_gate_formal.02": {
    "who": "bastian",
    "text": "Su palabra valía cien. La mía tampoco vale mucho más, si le consuela."
+  },
+  "c1_gate_formal.02b": {
+   "who": "bastian",
+   "text": "Mi hija me ha dicho esta noche todo lo que tenía que decirme. Ha tardado poco. Yo llevaba tres inviernos."
   },
   "c1_gate_formal.03": {
    "who": "eldric",
@@ -1460,6 +1504,10 @@
   "c1_gate_formal.06": {
    "who": "bastian",
    "text": "Todas las noches desde hace tres inviernos. Alguien tendrá que estar."
+  },
+  "c1_gate_formal.06b": {
+   "who": "candela",
+   "text": "Esta no la enciendo hasta que subáis. O hasta que no."
   },
   "c1_gate_formal.07": {
    "who": "narrador",
@@ -1483,7 +1531,7 @@
   },
   "c1_voice_promise.05": {
    "who": "maelis",
-   "text": "Esa soy yo."
+   "text": "Esa es mi voz."
   },
   "c1_voice_promise.06": {
    "who": "eldric",
@@ -1587,7 +1635,7 @@
   },
   "c1_won_full.01": {
    "who": "varkhul",
-   "text": "El último pasó por aquí siendo un crío. Llevaba las botas de otro. Le dije que siguiera, que al fondo haría más calor."
+   "text": "El primero que mandaron era un crío. Llevaba las botas de otro. Le dije que siguiera, que al fondo haría más calor."
   },
   "c1_won_full.02": {
    "who": "maelis",
@@ -1697,6 +1745,10 @@
    "who": "lope",
    "text": "Estaba tirando. Hace un rato estaba tirando."
   },
+  "c1_won_seal.07b": {
+   "who": "lope",
+   "text": "Tenía la soga. Se la tirasteis vosotros. Todavía la tenía."
+  },
   "c1_won_seal.08": {
    "who": "bastian",
    "text": "Lo entiendo. Era lo sensato."
@@ -1711,7 +1763,7 @@
   },
   "c1_won_truth.02": {
    "who": "garran",
-   "text": "Cuatro. Os he contado al bajar."
+   "text": "Salen los mismos que bajaron. Lo llevaba apuntado."
   },
   "c1_won_truth.03": {
    "who": "candela",
@@ -1725,9 +1777,13 @@
    "who": "bastian",
    "text": "He dejado la cadena encima de la mesa. No la ha cogido nadie."
   },
+  "c1_won_truth.05b": {
+   "who": "bastian",
+   "text": "Son cuatro. Los he contado tres veces, por si me equivocaba."
+  },
   "c1_won_truth.06": {
    "who": "narrador",
-   "text": "Al mediodía hay ya tres concejos distintos y una pelea. Brasal lleva ochenta años de retraso en discutir."
+   "text": "Antes de que acabe de salir el sol hay ya tres concejos distintos y una pelea. Brasal lleva ochenta años de retraso en discutir."
   },
   "c1_won_steel.01": {
    "who": "narrador",
@@ -1747,7 +1803,7 @@
   },
   "c1_won_steel.05": {
    "who": "narrador",
-   "text": "Al salir, los cuatro evitáis dar la espalda al banco. Nadie lo comenta."
+   "text": "Al salir, los cuatro evitáis dar la espalda al banco."
   },
   "c1_anselmo.01": {
    "who": "narrador",
@@ -1775,7 +1831,7 @@
   },
   "c1_anselmo.07": {
    "who": "lope",
-   "text": "Pesa menos que con las piedras. Eso es que es él."
+   "text": "Pesa distinto que la otra vez. Eso es que es él."
   },
   "c1_anselmo.08": {
    "who": "lope",
@@ -1783,7 +1839,7 @@
   },
   "c1_anselmo.09": {
    "who": "narrador",
-   "text": "A las siete de la tarde, Lope sube a la torre, espera un rato y baja."
+   "text": "Esa tarde, a las siete, Lope subirá a la torre, esperará un rato y bajará."
   },
   "c1_anselmo.10": {
    "who": "orsen",
@@ -1813,13 +1869,17 @@
    "who": "narrador",
    "text": "Brasal ha dormido. Es lo que se quería."
   },
+  "c1_dawn.01b": {
+   "who": "narrador",
+   "text": "Brasal no ha dormido. Hacía mucho que no lo elegía."
+  },
   "c1_dawn.02": {
    "who": "narrador",
    "text": "Una mujer pone la mano en su escalón antes de sentarse, como todas las mañanas. «Hace fresco», dice. Se sienta igual."
   },
   "c1_dawn.03": {
    "who": "narrador",
-   "text": "Nadie pregunta por la campana. La miran."
+   "text": "La campana tiene una raja que se ve desde la plaza. La gente pasa por debajo más deprisa."
   },
   "c1_dawn.04": {
    "who": "eldric",
@@ -1863,7 +1923,7 @@
   },
   "c1_lost_relief.01": {
    "who": "candela",
-   "text": "¿Se lo dijisteis? ¿Lo del relevo?"
+   "text": "Esta noche alguien iba a bajar a relevarlos. Me lo dijisteis."
   },
   "c1_lost_relief.02": {
    "who": "maelis",
@@ -1884,6 +1944,10 @@
   "c1_lost_relief.06": {
    "who": "candela",
    "text": "Hija, que alguien lo ha prometido. Y a mí me esperan. Lo tengo todo cantado."
+  },
+  "c1_lost_relief.06b": {
+   "who": "candela",
+   "text": "El niño está con Garrán. No le digáis que he bajado. Decidle que he ido a encenderlas."
   },
   "c1_lost_relief.07": {
    "who": "narrador",
@@ -1921,6 +1985,10 @@
    "who": "lope",
    "text": "Ya no tira."
   },
+  "c1_lost_seal.08b": {
+   "who": "lope",
+   "text": "Ahora ya no hay por dónde contestarle."
+  },
   "c1_streets.01": {
    "who": "garran",
    "text": "El carro cabe por una. Subo por aquí, recojo y salgo por la Mayor. No doy dos vueltas."
@@ -1944,6 +2012,10 @@
   "c1_streets.06": {
    "who": "garran",
    "text": "En Cereros hay viejos. En Pozo Tibio hay críos y están los del Siete. Elige tú, que a mí luego me tienen que comprar."
+  },
+  "c1_streets.06b": {
+   "who": "garran",
+   "text": "El nieto de Anselmo ya está en la Mayor, contando mantas. Lo he mandado yo, que así no vuelve."
   },
   "c1_streets.07": {
    "who": "kerra",
@@ -2029,13 +2101,17 @@
    "who": "noa",
    "text": "Uno por casa. Y si llaman a la puerta con los nudillos, no se abre. Se les dice «hoy no»."
   },
+  "c1_smoke.04b": {
+   "who": "noa",
+   "text": "Uno por casa. Que hoy el suelo no va a dar luz ni calor."
+  },
   "c1_smoke.05": {
    "who": "narrador",
    "text": "En la barricada hay un abrigo de mujer colgado de un clavo, por la parte de fuera. Por si vuelve y tiene frío."
   },
   "c1_smoke.06": {
    "who": "eldric",
-   "text": "Señaló la puerta, pero no estaba solo. Alguien le da aire a ese fuego. Alguien le lleva la cuenta. Alguien le da de comer."
+   "text": "Ese guarda la puerta. Pero una puerta no calienta a nadie. Alguien le da aire a ese fuego. Alguien le lleva la cuenta. Alguien le da de comer."
   },
   "c1_smoke.07": {
    "who": "sylra",
@@ -2243,7 +2319,7 @@
   },
   "hv_choice.nilo": {
    "who": "nilo",
-   "text": "Que conste que yo tenía una tercera idea y era buenísima."
+   "text": "Yo tenía una tercera idea, y era buenísima."
   },
   "hv_choice.liss": {
    "who": "liss",
@@ -2295,7 +2371,7 @@
   },
   "hv_won.kael": {
    "who": "kael",
-   "text": "Cuatro. Bien."
+   "text": "Estamos todos. Bien."
   },
   "hv_won.torvald": {
    "who": "torvald",
@@ -2541,19 +2617,23 @@
    "who": "jimena",
    "text": "¡Contad en voz alta, que os oiga!"
   },
-  "bk_mine.free_rufo": {
+  "bk_mine.free": {
+   "who": "minero",
+   "text": "¡Las manos! ¡Dame las manos!"
+  },
+  "bk_mine.out_1": {
    "who": "rufo",
    "text": "¡La noto! ¡Me duele! ¡Qué bien, me duele!"
   },
-  "bk_mine.free_chata": {
+  "bk_mine.out_2": {
    "who": "chata",
-   "text": "Yo voy detrás aguantando esto. No corráis, que se nota."
+   "text": "Ya podéis correr. Esto lo aguantaba yo."
   },
-  "bk_mine.free_elias": {
+  "bk_mine.out_3": {
    "who": "elias",
-   "text": "A mí el último no. Bueno, el penúltimo."
+   "text": "El último no quería ser. El penúltimo me vale."
   },
-  "bk_mine.free_noa": {
+  "bk_mine.noa_call": {
    "who": "noa",
    "text": "Id saliendo. Yo salgo la última. Es la norma."
   },

@@ -22,7 +22,7 @@ De la puerta de Brasal al amanecer siguiente.
 | 05 | sylra | Mira al que ha preguntado, luego a la verja | I | Lo dice alto para que lo oigan | party:nilo | Buscamos la escalera del cementerio. |
 | 06 | narrador | — | — | Detiene el ritmo | | La carretilla se para. Se para también el martillo del herrero, y una mujer que cantaba en una ventana. |
 | 07 | narrador | — | — | Casi divertido | | La escalera se ve desde donde estáis. Nadie la señala. |
-| 08 | nilo | Capucha calada | I | Entre dientes | party:nilo | Yo no he preguntado nada. Que conste en algún sitio que yo no he preguntado nada. |
+| 08 | nilo | Capucha calada | I | Entre dientes | party:nilo | Yo no he preguntado nada. Apuntadlo donde queráis, pero yo no he preguntado nada. |
 | 09 | lope | Se cuelga de la fuente · gorra enorme | D | Con toda naturalidad | | ¿La de los que bajan? |
 | 10 | bastian | Le quita la gorra y se la vuelve a poner, con cariño | D | Tranquilo, cortés | | Lope, a casa. Candela te estará buscando. |
 | 11 | bastian | Se inclina apenas · mano abierta hacia los soportales | D | Encantador | | Bastián Arce, Fiel del Fuero, que es una manera antigua de decir que guardo las llaves. Vienen helados. ¿Han cenado? |
@@ -167,13 +167,14 @@ De la puerta de Brasal al amanecer siguiente.
 - **3 Propósito.** Elegir qué se protege cuando no se llega a todo.
 - **4 Entrada.** Tras `prologue_bells`.
 - **5 Presentes.** Los cuatro héroes, Tiso, Garrán, Bastián en un balcón.
-- **6 Entorno.** La puerta del pueblo está abierta: nadie ha querido acercarse a cerrarla con las campanas sonando. Los sabuesos entran de uno en uno y van cada cual a una casa.
+- **6 Entorno.** La puerta del pueblo está abierta: el portero la abrió con la primera campanada, porque lo manda un reglamento más viejo que él. Los sabuesos entran de uno en uno y van cada cual a una casa.
 
 **7–8 Narración y diálogo.**
 
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
 | 01 | narrador | — | — | Tenso | | Los perros no aúllan en la plaza. Se reparten. Cada uno se planta delante de una puerta y empieza a rascar. |
+| 01b | narrador | — | — | Seco |  | Entraron por la puerta. Si toca la campana, se abre: lo dice el reglamento del portero, y nadie se había acordado de tacharlo. |
 | 02 | tiso | En camisa · silbato en la mano, cojea | D | Ronco | | Esa es Trueno. Esa, la de los Vela, es Loba. Y esa de la cinta… Esa es mía. |
 | 03 | narrador | — | — | | | Donde rascan, la madera se prende. |
 | 04 | sylra | Flecha puesta, sin tensar | I | | | Abuelo. ¿Muerden? |
@@ -216,7 +217,8 @@ De la puerta de Brasal al amanecer siguiente.
 | 02 | narrador | — | — | | | Nadie abre. Luego, en la calle Cereros, se oye un pestillo. |
 | 03 | narrador | — | — | Contenido | | La perra que llaman Loba entra, da tres vueltas sobre una estera y se tumba. La estera se quema. Loba también, despacio, y ya no está. |
 | 04 | tiso | Descubierto | D | | | Eso hacía de cachorra. Las tres vueltas. |
-| 05 | narrador | — | — | | | Doce puertas después ha clareado. Hay doce manchas de ceniza en doce suelos, y nadie las barre. |
+| 04b | narrador | — | — |  |  | Los soportales no tienen dueño que abra. Arden solos hasta el alba. |
+| 05 | narrador | — | — |  |  | Siete puertas después ha clareado. Hay siete manchas de ceniza en siete suelos. Las escobas se quedan donde están. |
 
 - **9 Emociones.** Duelo aplazado. La gente llora por perros lo que no puede llorar por otros.
 - **10 Cámara.** Tres viñetas encadenadas: pestillo, vueltas, mancha.
@@ -225,7 +227,7 @@ De la puerta de Brasal al amanecer siguiente.
 
 - **12 Juego.** Herida 1 a un héroe al azar: alguien tuvo que apagar una puerta con las manos.
 - **13 Resultados.** Equivale a resolver `c1_e2` sin combate.
-- **14 Estado.** `streets_saved` (fue Cereros quien abrió primero).
+- **14 Estado.** Sin cambios: ni el mercado ni las calles quedan en deuda.
 - **15 Transición.** Queda una perra sin entrar. → `c1_migas`
 - **16 Recursos.** Arte `c1-hounds`. Sonido `sfx-latch`, `sfx-embers-settle`, `mus-home`.
 
@@ -325,7 +327,7 @@ De la puerta de Brasal al amanecer siguiente.
 | Nº | Voz | Retrato y pose | Pos. | Dirección | Si | Texto |
 |---|---|---|---|---|---|---|
 | call.1 | tiso | La voz le sale de joven | D | | | Migas. Adentro. Adentro, sinvergüenza. |
-| call.2 | narrador | — | — | | | Entra sin tocar el pan. La estera no se quema. Nadie sabe explicarlo, y Tiso no lo pregunta. |
+| call.2 | narrador | — | — |  |  | Entra sin tocar el pan. La estera no se quema. Tiso no pregunta por qué. |
 | rest.1 | narrador | — | — | Muy bajo | | Tarda una hora. Tiso le cuenta una cacería entera, con el final cambiado. |
 | rest.2 | tiso | Desata la cinta · se la guarda | D | | | Tomad esto. Era para las mordeduras. Ya no tengo a quién. |
 | free.1 | narrador | — | — | | | En la puerta se vuelve una vez. Luego echa a andar hacia la colina, por la cuneta, como la enseñaron. |

@@ -13,7 +13,7 @@ Cinco encuentros: la cripta, que ya existe, y cuatro escaramuzas. **Ninguna part
 ## Reglas comunes
 
 - **Dificultad.** Tamaños de grupo por número de héroes, de `units.ts`. Nivel de campaña 0: sin clase todavía. Las cifras de esta página son el punto de partida; se ajustan con `pnpm simulate` cuando existan los mapas. **No están simuladas.**
-- **Escaramuza.** Cada misión resuelta da hoy 1 XP a los héroes y otro al Hueco. Cuatro encuentros extra romperían la progresión, así que las cuatro llevan `skirmish: true`: sin XP, sin compra de Presagios, sin cartas de botín y **sin campamento ni tienda al acabar**: hoy toda misión resuelta lleva a los dos **[falta]**.
+- **Escaramuza.** Cada misión resuelta da hoy 1 XP a los héroes y otro al Hueco. Cuatro encuentros extra romperían la progresión, así que las cuatro llevan `skirmish: true`: sin XP, sin oro por rescatado, sin compra de Presagios, sin cartas de botín y **sin campamento ni tienda al acabar**: hoy toda misión resuelta lleva a los dos **[falta]**.
 - **Combinaciones.** Las mecánicas existen por separado. `summit` con reloj y `prisoners` con reloj no se usan juntas en ninguna misión actual: hay que probarlas al hacer el mapa.
 - **Heridas.** Las de las escenas (`wound`) se aplican a la siguiente misión; resolver una misión borra las anteriores, como hoy.
 - **Provisional sin mapa [hay].** Hasta que exista el tablero, el nodo del encuentro es una página que resuelve en victoria: costosa en `c1_e1` y `c1_e2`, completa en `c1_e3` y `c1_e4`. Las ramas de derrota de las escaramuzas quedan entonces fuera de juego; la cripta conserva las suyas.
@@ -137,10 +137,10 @@ Sin grados, `heroes` equivale a *completa* y `hollow` a *derrota*. En la cripta,
 | **Alternativas** | *Puntal:* un guerrero sostiene la puerta central y no actúa mientras tanto; a cambio, los liberados mueven 1 más **[falta]** |
 | **Victoria** | Noa a salvo, la Cuadrilla ofrece pólvora. Costosa: Elías no sale |
 | **Derrota** | Con 2 fuera (parcial), la Cuadrilla ayuda y Noa se pierde. Con menos, además, guarda rencor y no se puede sellar |
-| **Recompensa** | 25 de oro por rescatado, como en `relief` |
+| **Recompensa** | 75 en victoria y 50 en parcial, que da la escena. `skirmish` anula el pago de 25 por rescatado que hoy hace el motor al resolver la misión; si no, se cobraría dos veces |
 | **Progresión** | Enseña pruebas de atributo y reparto de tareas |
 
-**Quién es quién.** En el tablero los cuatro son «Minero», sin nombre. Lo reciben por orden al liberarlos: Rufo, la Chata, Elías y Noa, que sale la última. Si muere uno, el que falta es Elías. Así el texto cuadra siempre, sin una regla nueva.
+**Quién es quién.** En el tablero los cuatro son «Minero», sin nombre. Lo reciben **al salir por `Z`**, por orden: Rufo, la Chata y Elías; Noa sale detrás, la última. Si alguno ha muerto en el tablero, el que falta es Elías y la tercera en salir es Noa. Al liberarlos, la voz es la misma para todos (`bk_mine.free`). Así el texto cuadra siempre.
 
 ```mapa c1_e3 La galería del Siete
 ######################

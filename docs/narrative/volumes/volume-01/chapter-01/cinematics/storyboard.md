@@ -26,7 +26,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | 1 | 01–02 | I | General de la Posta, desde la lluvia hacia dentro | Hogar único; lluvia por delante del dibujo | 14 |
 | 2 | 03–08 | D | Retratos por turnos, cada uno en su rincón de la página | Luz del lado del hogar | 31 |
 | 3 | 09 | C | Primer plano: la ficha gira y se tumba | Todo lo demás cae a negro | 9 |
-| 4 | 10–17 | D | Los retratos se acercan al centro línea a línea | El hogar sube un punto | 45 |
+| 4 | 10–17 | D | Los retratos se acercan al centro línea a línea | El hogar sube un punto | 44 |
 | 5 | table | C | Las cuatro fichas juntas; funde a la mañana | Brillo tibio en el plomo | 10 |
 | 6 | keep | I | Cuatro capas colgadas, muy separadas; se apaga el hogar | Negro | 8 |
 
@@ -39,7 +39,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | 1 | 01–04 | I | Carro inclinado; barrido por el barro siguiendo huellas | Gris de mañana | 16 |
 | 2 | 05–09 | C | Placa de latón; retratos a la derecha | Reflejo mate en el latón | 33 |
 | 3 | open | C | Una pala entra por abajo; la tapa se abre hacia la cámara | Dentro no hay sombra de cuerpo: piedras | 17 |
-| 4 | carry | DP | El carro vuelve a ponerse en marcha, de espaldas | La luz cae mientras se lee | 8 |
+| 4 | carry | DP | El carro vuelve a ponerse en marcha, de espaldas | La luz cae mientras se lee | 14 |
 | 5 | leave | I | Último vistazo atrás: el perro sentado | Dos brasas pequeñas | 10 |
 
 ### sb_c1_fork
@@ -69,7 +69,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–02 | I | Detalle de muescas en la garita | Última luz rasante | 12 |
+| 1 | 01–02 | I | Detalle de muescas en la garita | Última luz rasante | 16 |
 | 2 | 03–06 | DP | Plano fijo. Solo se mueve el humo de los lomos | Las brasas de los ojos, sin parpadeo | 15 |
 | 3 | 07–08 | D | Retrato pequeño, abajo | — | 12 |
 
@@ -146,7 +146,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–03 | DP | Cenital de la plaza; un perro por puerta | Prende un borde de cada puerta | 17 |
+| 1 | 01–03 | DP | Cenital de la plaza; un perro por puerta | Prende un borde de cada puerta | 26 |
 | 2 | 04–08 | D | Tiso mira a la plaza, no a quien le habla | Fuego bajo, de abajo arriba | 23 |
 | 3 | market, streets, open | DP | La zona enfocada se ilumina; el resto se enfría | — | — |
 
@@ -157,8 +157,8 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
 | 1 | 01–02 | I | Un pestillo, muy grande | Rendija de luz | 8 |
-| 2 | 03–04 | C | Tres viñetas: entra, da vueltas, se tumba | La brasa se asienta y se apaga | 13 |
-| 3 | 05 | DP | Doce puertas abiertas al alba | Frío; doce manchas negras | 7 |
+| 2 | 03–04 | C | Tres viñetas: entra, da vueltas, se tumba | La brasa se asienta y se apaga | 19 |
+| 3 | 05 | DP | Siete puertas abiertas al alba | Frío; siete manchas negras; soportales quemados | 9 |
 
 ### sb_c1_hounds_won
 
@@ -186,7 +186,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
 | 1 | 01–04 | C | Lámina pequeña con mucho pergamino alrededor. Migas mira a quien lee | Luz por debajo de la puerta | 27 |
-| 2 | call | C | La puerta se abre y la lámina crece | Entra luz cálida | 10 |
+| 2 | call | C | La puerta se abre y la lámina crece | Entra luz cálida | 9 |
 | 3 | rest | C | La lámina se queda igual; se apagan los ojos, despacio | De ámbar a gris | 10 |
 | 4 | free | C | Migas sale por el borde de la página | Queda la puerta | 11 |
 
@@ -198,7 +198,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 |---|---|---|---|---|---|
 | 1 | 01–03 | DP | De la losa caída a la escalera, siguiendo pisadas | Mañana sin sol | 15 |
 | 2 | 04–06 | D | Bastián, muy recto | — | 13 |
-| 3 | 07–10 | C | Tres rostros entran por tres bordes y piden a la vez | Cada uno con su luz: gris, fría, cera | 22 |
+| 3 | 07–10 | C | Tres rostros entran por tres bordes y piden a la vez | Cada uno con su luz: gris, fría, cera | 35 |
 
 ### sb_c1_hub
 
@@ -225,7 +225,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01, 01b, 02 | DP | Panorama abierto; Noa cuenta con el dedo | La luz más clara del capítulo | 13 |
+| 1 | 01–02 | DP | Panorama abierto; Noa cuenta con el dedo | La luz más clara del capítulo | 17 |
 | 2 | 03–06 | D | La mano de Jimena en la nuca de Noa | Tarde dorada | 24 |
 
 ### sb_c1_mine_partial
@@ -245,7 +245,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
 | 1 | 01–02 | I | Agua que sale; chapas detrás | Lluvia | 14 |
-| 2 | 03–05 | C | Cuatro chapas: dos se enderezan, dos no | Gota | 11 |
+| 2 | 03–05 | C | Cuatro chapas: dos se enderezan, dos no | Gota | 12 |
 | 3 | promise, silent | I | Jimena de espaldas | — | 10 |
 
 ### sb_c1_tower
@@ -256,7 +256,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 |---|---|---|---|---|---|
 | 1 | 01–03 | I | Página vertical; subida con la escalera de caracol | Luz gris de la ventana alta | 18 |
 | 2 | 04–05 | I | La soga se tensa: tiembla el borde de la página | Un hilo ámbar desde el agujero | 12 |
-| 3 | 06–09 | D | Lope, sentado, a su altura | — | 32 |
+| 3 | 06–09 | D | Lope, sentado, a su altura | — | 33 |
 | 4 | answer | I | La soga tiembla y no para | Sube el ámbar | 8 |
 | 5 | cut | I | La soga cae por la página hasta salir por abajo | Se apaga el hilo | 9 |
 | 6 | leave | I | Nada se mueve | — | 3 |
@@ -280,8 +280,8 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | 1 | 01–03 | DP | La repisa entera; las velas se encienden con las frases | Cuarenta y tres llamas | 19 |
 | 2 | 04–12 | D | Candela, sentada; la silla de al lado, siempre en cuadro | Cera | 62 |
 | 3 | promise | C | La llama más alta se inclina hacia la cámara | Sin viento | 12 |
-| 4 | refuse | D | Candela, de espaldas | Baja un tercio | 8 |
-| 5 | read | DP | Las velas pasan de una en una mientras lee | La tarde se va por la ventana | 24 |
+| 4 | refuse | D | Candela, de espaldas | Baja un tercio | 13 |
+| 5 | read | DP | Las velas pasan de una en una mientras lee | La tarde se va por la ventana | 29 |
 
 ### sb_c1_hub_late
 
@@ -314,7 +314,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–02 | DP | Travelling por los puestos; se enciende uno o tres | Faroles de hierro | 12 |
+| 1 | 01–02 | DP | Travelling por los puestos; se enciende uno o tres | Faroles de hierro | 11 |
 | 2 | 03–06 | D | Garrán no levanta la vista hasta la 06 | El monóculo, sin reflejo | 19 |
 
 ### sb_c1_eve
@@ -324,7 +324,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
 | 1 | 01–02 | DP | Plano fijo de la hoguera; retratos alrededor del fuego | Fuego bajo | 11 |
-| 2 | 03–09 | C | Parejas: se habla de un lado a otro de las llamas | Sombras sobre la pared | 47 |
+| 2 | 03–09 | C | Parejas: se habla de un lado a otro de las llamas | Sombras sobre la pared | 60 |
 | 3 | stories | C | El fuego ocupa la página; las voces entran una a una | Un rostro por historia | 12 |
 | 4 | rest, scout | DP | Se apaga; vuelve de noche cerrada | Brasas | 20 |
 
@@ -345,9 +345,9 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–08 | C | Plano dibujado en la ceniza; cada propuesta enciende su objeto | Brasas | 39 |
+| 1 | 01–08 | C | Plano dibujado en la ceniza; cada propuesta enciende su objeto | Brasas | 48 |
 | 2 | 09 | C | Cuatro retratos, dos por página, a la misma altura | Luz pareja | 5 |
-| 3 | relief, seal, truth, steel | C | El objeto elegido se coge; los otros se quedan | — | 32 |
+| 3 | relief, seal, truth, steel | C | El objeto elegido se coge; los otros se quedan | — | 39 |
 
 ### sb_c1_gate_truth
 
@@ -365,7 +365,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–06 | I | Bastián a la izquierda por primera vez | El farol le queda grande | 26 |
+| 1 | 01–06 | I | Bastián a la izquierda por primera vez | El farol le queda grande | 31 |
 
 ### sb_c1_gate_formal
 
@@ -373,7 +373,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–06 | D | Verja en primer término; Bastián detrás | Luna | 29 |
+| 1 | 01–06 | D | Verja en primer término; Bastián detrás | Luna | 41 |
 | 2 | 07 | I | La silla vacía junto a la verja | — | 5 |
 
 ### sb_c1_voice_promise
@@ -469,7 +469,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 |---|---|---|---|---|---|
 | 1 | 01–03 | D | Jimena con la mecha en la mano | Nieve limpia | 6 |
 | 2 | 04 | DP | No se ve la explosión: cae nieve de los árboles | Polvo | 4 |
-| 3 | 05–08 | I | Lope de pie, solo, frente a los escombros | — | 10 |
+| 3 | 05–08 | I | Lope de pie, solo, frente a los escombros | — | 14 |
 | 4 | 09 | DP | Copos que no se derriten | Blanco | 5 |
 
 ### sb_c1_won_truth
@@ -478,9 +478,9 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–02 | DP | Subida: pies, sillas, caras | Faroles que mueren, cielo que clarea | 5 |
-| 2 | 03–05 | D | Retratos sentados | — | 16 |
-| 3 | 06 | DP | La plaza al mediodía, llena de sillas discutiendo | Día pleno | 8 |
+| 1 | 01–02 | DP | Subida: pies, sillas, caras | Faroles que mueren, cielo que clarea | 6 |
+| 2 | 03–05 | D | Retratos sentados | — | 21 |
+| 3 | 06 | DP | La plaza al salir el sol, llena de sillas discutiendo | Primer sol | 10 |
 
 ### sb_c1_won_steel
 
@@ -489,7 +489,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
 | 1 | 01–04 | DP | Armaduras con ficha al hombro | Frío | 19 |
-| 2 | 05 | DP | Los héroes salen; la cámara se queda. Se asienta ceniza en una mitad | — | 6 |
+| 2 | 05 | DP | Los héroes salen; la cámara se queda. Se asienta ceniza en una mitad | — | 4 |
 
 ### sb_c1_anselmo
 
@@ -499,7 +499,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 |---|---|---|---|---|---|
 | 1 | 01–04 | I | Página vertical: la torre invertida; él, abajo | Hilo de luz desde arriba | 24 |
 | 2 | 05–08 | DP | Exterior; ataúd, soga enrollada, gorra | Sol bajo | 17 |
-| 3 | 09–10 | I | La torre desde fuera; Lope baja | Siete de la tarde | 8 |
+| 3 | 09–10 | I | La torre desde fuera; Lope baja | Siete de la tarde | 9 |
 
 ### sb_c1_noa_lamp
 
@@ -516,7 +516,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–03 | DP | La plaza de la llegada, de mañana | Clara; menos vapor | 16 |
+| 1 | 01–03 | DP | La plaza de la llegada, de mañana | Clara; menos vapor | 23 |
 | 2 | 04–05 | D | Retratos con pan en la mano | — | 15 |
 | 3 | 06 | DP | Siete vibraciones del papel | — | 5 |
 
@@ -544,7 +544,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–06 | D | Candela y Maelis, muy cerca | Una vela | 18 |
+| 1 | 01–06 | D | Candela y Maelis, muy cerca | Una vela | 26 |
 | 2 | 07 | I | Página vertical: la vela baja como un punto | Humo que la tapa | 8 |
 
 ### sb_c1_lost_seal
@@ -555,7 +555,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 |---|---|---|---|---|---|
 | 1 | 01–04 | D | Jimena mira la mecha; echa a correr hacia la cámara | Chispa | 8 |
 | 2 | 05 | DP | Página en blanco un segundo; vuelve el dibujo sin color | Pitido | 9 |
-| 3 | 06–08 | D | Jimena grita; nadie contesta | Gris | 9 |
+| 3 | 06–08 | D | Jimena grita; nadie contesta | Gris | 12 |
 
 ### sb_c1_streets
 
@@ -563,7 +563,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–06 | DP | Cenital; el humo avanza de izquierda a derecha | Ventanas | 33 |
+| 1 | 01–06 | DP | Cenital; el humo avanza de izquierda a derecha | Ventanas | 41 |
 | 2 | 07–08 | D | Retratos en marcha | — | 13 |
 | 3 | cereros, pozo | DP | La calle elegida se ilumina | — | — |
 
@@ -598,8 +598,8 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | s |
 |---|---|---|---|---|---|
-| 1 | 01–05 | DP | Mismo encuadre que el amanecer de victoria, con la barricada | Mañana sucia | 32 |
-| 2 | 06–07 | D | Retratos sentados en el suelo | — | 12 |
+| 1 | 01–05 | DP | Mismo encuadre que el amanecer de victoria, con la barricada | Mañana sucia | 37 |
+| 2 | 06–07 | D | Retratos sentados en el suelo | — | 13 |
 | 3 | 08 | DP | Siete vibraciones del papel | — | 5 |
 
 ### sb_night_watch
