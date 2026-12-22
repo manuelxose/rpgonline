@@ -43,7 +43,7 @@ export const VAULT_MAP: MapDef = {
   reinforcementSpawns: [],
   loot: {
     '2,2': ['healing_potion'],
-    '19,2': ['antidote'],
+    '19,2': ['pool:chest_act1'],
     '2,8': ['greater_potion'],
     '11,12': ['healing_potion'],
     '19,8': ['passage_seal'],

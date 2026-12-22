@@ -38,7 +38,7 @@ export const MINES_GALLERIES_MAP: MapDef = {
     '19,1': ['healing_potion'],
     '8,3': ['antidote'],
     '18,3': ['greater_potion'],
-    '3,7': ['healing_potion'],
+    '3,7': ['pool:chest_act2'],
     '13,7': ['healing_potion'],
     '3,11': [],
     '11,11': ['antidote'],
@@ -89,7 +89,7 @@ export const MINES_VEIN_MAP: MapDef = {
   reinforcementSpawns: [{ x: 16, y: 5 }, { x: 2, y: 11 }, { x: 16, y: 11 }],
   loot: {
     '15,6': ['healing_potion'],
-    '2,8': ['antidote'],
+    '2,8': ['pool:chest_hollow'],
     '15,10': ['greater_potion'],
     '10,11': ['healing_potion'],
   },

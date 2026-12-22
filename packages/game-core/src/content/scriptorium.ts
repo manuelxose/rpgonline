@@ -45,7 +45,7 @@ export const SCRIPTORIUM_ARCHIVES_MAP: MapDef = {
     '20,2': [],
     '7,9': [],
     '14,2': ['healing_potion'],
-    '2,7': ['antidote'],
+    '2,7': ['pool:chest_act2'],
     '20,7': ['greater_potion'],
   },
   decor: [],
@@ -92,7 +92,7 @@ export const SCRIPTORIUM_ECHO_MAP: MapDef = {
   ],
   reinforcementSpawns: [],
   loot: {
-    '3,7': ['healing_potion'],
+    '3,7': ['pool:chest_hollow'],
     '16,7': ['antidote'],
     '2,9': ['healing_potion'],
     '17,9': ['greater_potion'],
