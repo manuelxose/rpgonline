@@ -893,12 +893,13 @@ export class BoardRenderer {
     if (first) this.focusParty(true);
   }
 
-  /** Heaps of stone where the ground is now rubble, none where a breach has cleared it (GameState.terrain). */
+  /** Heaps of stone where the ground is now rubble, none where a breach has cleared it (GameState.terrain); a broken wall leaves a low scatter to walk over. */
   private syncRubble(s: GameState) {
     for (const [at, ch] of Object.entries(s.terrain ?? {})) {
       const [x, y] = at.split(',').map(Number) as [number, number], id = `static_${x}_${y}_rubble`, p = this.props.get(id);
-      if (ch === ',' && !p) { this.addProp('rubble', x, y); this.shadowHot = 0.5; }
-      else if (ch !== ',' && p) {
+      const scatter = ch !== ',' && ch !== '#' && this.map.terrainAt(x, y).kind === 'wall';
+      if ((ch === ',' || scatter) && !p) { this.addProp('rubble', x, y, 0, undefined, scatter ? new THREE.Vector3(x % 2 ? -0.3 : 0.3, 0, y % 2 ? 0.3 : -0.3) : undefined, scatter ? 0.45 : 1); this.shadowHot = 0.5; }
+      else if (ch !== ',' && !scatter && p) {
         this.scene.remove(p.root); p.dispose(); this.props.delete(id); this.propCell.delete(p);
         this.shadowHot = 0.5;
       }
@@ -2077,7 +2078,7 @@ export class BoardRenderer {
       if (this.fortress) p.root.visible = this.staticKit.visible && !p.root.userData['cut'] && !p.root.userData['hidden'];
       if (!p.root.visible || p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
-    this.shadowTick -= dt; this.shadowHot -= dt;
+    this.shadowTick -= dt; this.shadowHot -= Math.min(dt, 0.1); // at least one redraw after the last move, however slow the frames
     this.shadowRefresh = this.shadowTick <= 0 || this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving);
     if (this.shadowTick <= 0) this.shadowTick = 0.25;
     if (this.shadowRefresh && this.moon) this.moon.shadow.needsUpdate = true;

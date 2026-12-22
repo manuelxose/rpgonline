@@ -1,5 +1,6 @@
 // The siege of the Broken Tower as data: the board is sound, each gate turns the attack, floors cross without touching.
 import { describe, expect, it } from 'vitest';
+import { boardEvents } from './siege';
 import { HERO_IDS, MAPS, applyCommand, autoplay, computeReach, createGame, findPathAStar, getMap, linkBetween, pathToExit, reachKey, unitAt, validateMapDef, type Cell, type GameState, type Unit } from './index';
 
 const P = 'p1', owners = Object.fromEntries(HERO_IDS.map((h) => [h, P])), ID = 'broken_tower';
@@ -49,6 +50,20 @@ describe('El asedio a la Torre Quebrada', () => {
     expect(path.slice(1).some((c, i) => linkBetween(m, path[i]!, c)?.kind === 'tunnel')).toBe(true);
     expect(path.some((c) => m.underground(c.x, c.y, c.z))).toBe(true);
     expect(computeReach(s, m, ysmar, 20).has(reachKey(m, { x: 34, y: 5, z: 3 }))).toBe(true);
+  });
+
+  it('the breach opens the wall below and cuts the wall-walk above, and whoever stood there comes down with it', () => {
+    const s = game(), guard = put(foe(s, 'hollow_guard'), { x: 16, y: 21 }), kael = put(s.units['kael']!, { x: 18, y: 21, z: 1 });
+    for (const u of Object.values(s.units)) if (u !== guard && u !== kael) u.dead = true;
+    const ctx = { s, map: m, events: [] } as unknown as Parameters<typeof boardEvents>[0], inside = { x: 20, y: 21 };
+    const steps = () => findPathAStar(s, m, guard, inside)?.length ?? Infinity, before = steps(), hp = kael.hp;
+    s.clock!.progress = 3;
+    boardEvents(ctx);
+    expect(s.fired).toContain('brecha');
+    expect(before - steps()).toBeGreaterThan(6);
+    expect([kael.x, kael.y, kael.z ?? 0]).toEqual([18, 21, 0]);
+    expect(kael.hp).toBeLessThan(hp);
+    expect(s.gone).toContain('17,22,1');
   });
 
   it('bots play it to an end', () => {

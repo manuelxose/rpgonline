@@ -341,6 +341,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   floors.name = 'fortress-floors';
   group.add(floors);
 
+  const breached = new Set<number>();
   // ---- buildings: cells joined by masonry or floors, opened together
   const built = (x: number, y: number) => map.inBounds(x, y) && (map.terrainAt(x, y).kind === 'wall' || map.surfaces(x, y).some((z) => claimed(x, y, z)));
   /** What hangs over a surface: the lowest thing above a figure standing there. */
@@ -351,11 +352,12 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
 
   return {
     group, floors, stone, load, withCut,
-    /** Is this height over the cell cut away? */
-    hides: (x: number, y: number, h: number) => map.inBounds(x, y) && h > goal[y * W + x]! + 0.05,
+    /** Is this height over the cell cut away? Where a wall has come down nothing is: what stands there shows. */
+    hides: (x: number, y: number, h: number) => map.inBounds(x, y) && h > goal[y * W + x]! + 0.05 && !(breached.has(y * W + x) && goal[y * W + x]! > shape.heightAt(x, y) - 0.1),
     /** `floor`: the floor on view picked by hand (everything over it opens), or null: only what stands over or before `watched`. */
     aim(floor: number | null, watched: { cell: Cell; main: boolean }[], eye: THREE.Vector3, state: GameState | null) {
       goal.fill(OPEN);
+      breached.clear();
       const lower = (x: number, y: number, h: number) => { if (map.inBounds(x, y)) goal[y * W + x] = Math.min(goal[y * W + x]!, h); };
       const open = (x: number, y: number, base: number) => { if (built(x, y)) lower(x, y, base + (map.terrainAt(x, y).kind === 'wall' || solidAt(x, y, base + 0.5) ? 1.05 : 1.95)); };
       if (floor !== null && floor < 0) goal.set(under);
@@ -400,8 +402,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
           }
         }
       }
-      // a wall broken through is down to its footing
-      for (const [k, ch] of Object.entries(state?.terrain ?? {})) { const [x, y] = k.split(',').map(Number) as [number, number]; if (map.terrainAt(x, y).kind === 'wall' && ch !== '#') lower(x, y, shape.heightAt(x, y) + 0.12); }
+      // a wall broken through is down to the ground under it
+      for (const [k, ch] of Object.entries(state?.terrain ?? {})) { const [x, y] = k.split(',').map(Number) as [number, number]; if (map.terrainAt(x, y).kind === 'wall' && ch !== '#') { lower(x, y, shape.heightAt(x, y) - 0.02); breached.add(y * W + x); } }
       for (const k of state?.gone ?? []) { const [x, y, z] = k.split(',').map(Number) as [number, number, number]; lower(x, y, map.surfaceY(x, y, z) - 0.36); }
     },
     update(dt: number) {

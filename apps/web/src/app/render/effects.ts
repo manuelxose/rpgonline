@@ -326,7 +326,7 @@ export class Effects {
   /** Masonry coming down: chunks fall from each `from` to the ground at `floor`, bounce once or twice and sink out of sight. */
   stones(from: THREE.Vector3[], floor: number, each = 14) {
     const n = Math.round(from.length * each * Math.max(0.4, this.intensity));
-    const geo = new THREE.DodecahedronGeometry(0.13, 0), mat = new THREE.MeshStandardMaterial({ color: 0x8b867a, roughness: 0.95, flatShading: true });
+    const geo = new THREE.DodecahedronGeometry(0.13, 0), mat = new THREE.MeshStandardMaterial({ color: 0x5e594f, roughness: 0.95, flatShading: true });
     const mesh = new THREE.InstancedMesh(geo, mat, n);
     mesh.castShadow = true; mesh.frustumCulled = false; mesh.raycast = () => {};
     this.group.add(mesh);
