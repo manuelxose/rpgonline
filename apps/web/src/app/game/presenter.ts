@@ -9,6 +9,7 @@ import {
 } from '@aoth/game-core';
 import { t, tc, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
+import { isPlant } from '../render/art/root-figures';
 import type { BoardRenderer } from '../render/board';
 import type { DiceTray, TrayRoll } from '../render/dice-tray';
 import type { AudioService, Sfx } from '../core/audio';
@@ -32,6 +33,8 @@ export class Presenter {
   private queue: UpdateMessage[] = [];
   private running = false;
   private bannerSeq = 0;
+  /** Roots still coming up: nothing else happens until they stand. */
+  private growing: Promise<unknown>[] = [];
   private cur: GameState | null = null;
   private areaCast: { unitId: string; abilityId: string } | null = null;
   /** Blows already shown of the card being played, so a second arrow or stab gets its own gesture. */
@@ -99,6 +102,7 @@ export class Presenter {
       await this.playEvent(e, u.snapshot);
       this.view.set({ ...this.cur!, log: u.snapshot.log, revision: this.cur!.revision });
     }
+    await Promise.all(this.growing.splice(0));
   }
 
   private showBanner(title: string, sub?: string, tone: Banner['tone'] = 'gold', ms = 1600) {
@@ -161,6 +165,7 @@ export class Presenter {
 
   private async playEvent(e: GameEvent, snap: GameState) {
     const sp = this.speed;
+    if (e.type !== 'spawned' && this.growing.length) await Promise.all(this.growing.splice(0));
     switch (e.type) {
       case 'phase': {
         this.cur!.phase = e.phase;
@@ -295,6 +300,17 @@ export class Presenter {
         if (!u) break;
         this.cur!.units[e.unitId] = structuredClone(u);
         this.board.ensureUnit(u);
+        if (isPlant(u.defId)) { // it screws itself out of the wood it grows on
+          if (this.cinematic) void this.board.focusOn(u);
+          this.sfx('grow', u.id);
+          this.board.fx.burst(this.board.cellWorld(e, 0.1), 'dust');
+          this.board.shake(0.45);
+          const grown = this.board.play(u.id, 'entrance', sp);
+          void grown.impact.then(() => this.board.fx.burst(this.board.cellWorld(e, 0.7), 'sap'));
+          this.growing.push(grown.done);
+          await sleep(260 / sp); // a whole row comes up almost at once
+          break;
+        }
         this.board.fx.burst(this.board.cellWorld(e, 0.3), 'summon');
         this.sfx('fire');
         await sleep(450 / sp);
@@ -413,8 +429,16 @@ export class Presenter {
   }
 
   private async kill(id: string) {
-    this.sfx('death', id);
     const u = this.cur!.units[id];
+    if (u && isPlant(u.defId)) { // it bursts: splinters, fibres and sap, and the cell is free
+      this.sfx('snap', id);
+      this.board.shake(0.7);
+      this.board.fx.flash(this.board.unitWorld(id, 0.6), u.defId === 'sap_heart' ? 0x46ffc2 : 0xb9e86a, 7);
+      await this.board.play(id, 'death', this.speed).done;
+      this.board.killUnit(id);
+      return;
+    }
+    this.sfx('death', id);
     if (u?.side === 'enemy') {
       const boss = UNIT_DEFS[u.defId]?.boss;
       if (boss) this.mark(u.defId, id);

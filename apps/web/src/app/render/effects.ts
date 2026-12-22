@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { flameSprite, softSprite } from './art/textures';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
-export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death';
+export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death' | 'sap';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
   hit: { color: 0xd8a070, count: 14, speed: 1.6, life: 0.45, size: 0.09, up: 0.6 },
@@ -18,6 +18,7 @@ const BURST: Record<BurstKind, { color: number; count: number; speed: number; li
   poison: { color: 0x8fd060, count: 14, speed: 0.5, life: 0.9, size: 0.12, up: 0.7 },
   shield: { color: 0x9fc8ff, count: 16, speed: 0.9, life: 0.6, size: 0.1, up: 0.5 },
   summon: { color: 0xff6a1a, count: 30, speed: 1.0, life: 1.2, size: 0.18, up: 1.6, tex: 'flame' },
+  sap: { color: 0x9fdc6a, count: 18, speed: 0.9, life: 1.1, size: 0.08, up: 1.1 },
   death: { color: 0x5a5048, count: 20, speed: 0.7, life: 1.2, size: 0.2, up: 0.6 },
 };
 

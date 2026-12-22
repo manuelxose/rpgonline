@@ -48,6 +48,32 @@ export const ROOTBRIDGE_GULLY_MAP: MapDef = {
   objectives: [{ id: 'cross', text: 'Cruzad todos el barranco', total: 1 }],
   clock: { rule: 'round', limit: 9 },
   mission: { roots: { defId: 'bridge_root', grower: 'morvane', hpBonus: 2 }, next: { mapId: 'sap_heart' } },
+  // Presentation only (gorge.ts): a trodden, muddy way to the bridge through the moss, bare rock along the ravine.
+  ground: [
+    'ffgffffrrrrrrfffgffggf',
+    'fffdfffrrrrrrvffffgggf',
+    'ffddmfffrrrrrffgfffggf',
+    'fgfddmffrrrrrvffgfffff',
+    'ggffddmmrrrrrmmddfffff',
+    'gffvvddmdddddmdddddddd',
+    'ffffdmmfrrrrrmffddfddd',
+    'fgfddmffrrrrrffgffffgf',
+    'ffdmffvrrrrrrvffffgggf',
+    'ffgfffrrrrrrrvffgfgggf',
+  ],
+  environment: {
+    preset: 'forest',
+    timeOfDay: 23,
+    sun: { azimuth: 318, elevation: 44, intensity: 3.4, color: '#9dbdf2' },
+    ambient: { sky: '#456288', ground: '#1a1a16', intensity: 0.7 },
+    sky: { zenith: '#0b1424', horizon: '#2c4258' },
+    fog: { color: '#1d2f3c', density: 0.013 },
+    surroundings: { terrain: 'gorge', trees: 1, mountains: true, ruins: true },
+    particles: ['fireflies', 'leaves'],
+    grading: { exposure: 1.15 },
+    heightFog: { color: '#27434c', height: -9, density: 0.95, falloff: 0.2 },
+    post: { bloom: 0.42, saturation: 1.06, contrast: 1.05, vignette: 0.34, lift: [0.008, 0.012, 0.022], gain: [1.03, 1.0, 0.97], dof: 0.5 },
+  },
 };
 
 /** Section 2: Morvane, grown into the tree, cannot be hurt while one of its three hearts beats. */

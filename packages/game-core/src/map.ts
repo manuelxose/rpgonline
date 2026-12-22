@@ -80,8 +80,9 @@ export interface EnvironmentDef {
   ambient: { sky: string; ground: string; intensity: number };
   sky: { zenith: string; horizon: string };
   fog: { color: string; density: number };
-  /** Landscape outside the grid: rolling terrain, tree density 0–1, mountain silhouettes, scattered ruins. */
-  surroundings: { terrain: 'valley' | 'none'; trees: number; mountains: boolean; ruins: boolean };
+  /** Landscape outside the grid: rolling terrain, tree density 0–1, mountain silhouettes, scattered ruins. `gorge`: a ravine under
+   *  the pit cells, crossed by the living root bridge on the platform cells (gorge.ts); `heartwood`: a chamber inside a tree. */
+  surroundings: { terrain: 'valley' | 'none' | 'gorge' | 'heartwood'; trees: number; mountains: boolean; ruins: boolean };
   particles: ('leaves' | 'fireflies' | 'dust' | 'mist')[];
   grading: { exposure: number };
   /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */

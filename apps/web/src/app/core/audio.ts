@@ -5,7 +5,7 @@ import type { Ambience, TerrainKind } from '@aoth/game-core';
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
-  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell';
+  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell' | 'grow' | 'wood' | 'snap' | 'beat';
 
 type Mood = 'title' | 'explore' | 'boss' | 'none';
 
@@ -171,6 +171,19 @@ export class AudioService {
         break;
       case 'magic': this.tone(520, 0.5, { type: 'sine', vol: 0.12, slide: 2 }); this.tone(780, 0.5, { type: 'triangle', vol: 0.06, slide: 2, detune: 8 }); this.burst(0.4, { freq: 5000, q: 8, vol: 0.05 }); break;
       case 'fire': this.burst(0.8, { freq: 600, sweep: 0.3, type: 'lowpass', vol: 0.45, attack: 0.02 }); this.tone(90, 0.6, { vol: 0.3, slide: 0.6 }); break;
+      case 'grow': // wood under strain: a groan that climbs, fibres giving way one by one, earth falling
+        this.tone(46, 1.9, { type: 'sawtooth', vol: .1, slide: 1.7, attack: .35 });
+        this.tone(71, 1.7, { type: 'triangle', vol: .13, slide: 1.45, attack: .3, detune: 14 });
+        for (let i = 0; i < 11; i++) this.burst(.045, { freq: 420 + Math.random() * 900, q: 9, vol: .2, delay: .08 + i * .15 + Math.random() * .08 });
+        this.burst(1.5, { freq: 340, type: 'lowpass', vol: .26, attack: .25 });
+        break;
+      case 'wood': this.burst(.07, { freq: 760, q: 5, vol: .42 }); this.tone(172, .12, { type: 'triangle', vol: .24, slide: .6 }); this.burst(.05, { freq: 1500, q: 9, vol: .16, delay: .05 }); break;
+      case 'snap': // a trunk breaking: the crack, the splinters, the weight coming down, the sap
+        this.burst(.09, { freq: 1300, q: 2, vol: .7 }); this.burst(.3, { freq: 520, sweep: .4, vol: .5, delay: .03 });
+        for (let i = 0; i < 9; i++) this.burst(.04, { freq: 700 + Math.random() * 1900, q: 8, vol: .2, delay: .08 + Math.random() * .55 });
+        this.tone(64, .7, { vol: .34, slide: .5, delay: .16 }); this.burst(.6, { freq: 240, type: 'lowpass', vol: .24, delay: .3, attack: .08 });
+        break;
+      case 'beat': this.tone(52, .2, { vol: .3, slide: .7 }); this.tone(46, .26, { vol: .22, slide: .7, delay: .24 }); break;
       case 'frost': this.burst(0.6, { freq: 6000, q: 3, vol: 0.12, sweep: 0.5 }); this.tone(1800, 0.5, { type: 'sine', vol: 0.05, slide: 0.7 }); break;
       case 'heal': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.6, { type: 'sine', vol: 0.08, delay: i * 0.07, attack: 0.02 })); break;
       case 'shield': this.tone(300, 0.35, { type: 'triangle', vol: 0.15, slide: 1.5 }); this.tone(600, 0.35, { type: 'sine', vol: 0.06, delay: 0.04 }); break;

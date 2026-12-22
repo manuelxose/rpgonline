@@ -19,6 +19,9 @@ import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
+import { buildGorge, type Gorge } from './art/gorge';
+import { xray } from './art/roots';
+import { isPlant, plantFigure } from './art/root-figures';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
@@ -123,8 +126,6 @@ const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', emb
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
-  bridge_root: { prop: 'broken_pillar', height: 0.9 }, // II-3b stand-ins: a root on the bridge, a heart of sap as a shrine
-  sap_heart: { prop: 'shrine', height: 1.0 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
   crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
   echo_mirror: { prop: 'seal', height: 1.4 }, // the mirrors of II-2a, standing seals until their own model
@@ -298,6 +299,8 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
+  /** The ravine of root_gully (gorge.ts): it is the terrain, and also carries its own torches, grid and see-through. */
+  private gorge: Gorge | null = null;
   private fort?: ReturnType<typeof buildFort>;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
    *  rock over it cut away. */
@@ -510,6 +513,15 @@ export class BoardRenderer {
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
+    if (env.surroundings.terrain === 'gorge') {
+      this.gorge = this.terrain = buildGorge(this.map, env, this.opts.quality);
+      this.gorge.setGrid(this.opts.showGrid);
+      this.pitch = 0.7; this.dist = 11;
+      this.scene.add(this.gorge.group);
+      this.sky = buildSky(env);
+      this.scene.add(this.sky);
+      return;
+    }
     const tower = this.map.def.id.startsWith('raven_tower_');
     this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop ? -5 : undefined);
     if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id)) {
@@ -537,6 +549,9 @@ export class BoardRenderer {
   private cellY(x: number, y: number, z?: number) {
     return this.terrain ? this.terrain.shape.standY(x, y, z) : levelOf(this.map.terrainAt(x, y).kind);
   }
+
+  /** Height of a tile marker: over the ravine it hangs level with the banks, where it can be read. */
+  private markY(c: Cell) { const y = this.cellY(c.x, c.y, c.z); return this.gorge ? Math.max(y, 0.03) + 0.02 : y; }
 
   private aimY(x: number, y: number) {
     const m = this.map;
@@ -615,7 +630,7 @@ export class BoardRenderer {
     }
     this.grid = new THREE.LineSegments(new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0x221814, transparent: true, opacity: .63 }));
-    this.grid.visible = this.opts.showGrid;
+    this.grid.visible = this.opts.showGrid && this.env?.surroundings.terrain !== 'gorge'; // the ravine's ground draws its own worn grid
     this.scene.add(this.grid);
     if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
     this.buildStaticProps();
@@ -724,7 +739,7 @@ export class BoardRenderer {
           continue;
         }
         switch (ch) {
-          case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
+          case 'P': if (!this.gorge) this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
           case ',': if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
@@ -847,6 +862,7 @@ export class BoardRenderer {
     const tex = makeTileTexture();
     const geo = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2);
     this.overlay = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.83, depthWrite: false, blending: THREE.AdditiveBlending }), n);
+    if (this.gorge) (this.overlay.material as THREE.MeshBasicMaterial).opacity = 0.42; // night: at full strength the reach would drown the ground
     this.overlay.count = 0;
     this.overlay.renderOrder = 5;
     this.overlay.frustumCulled = false;
@@ -1024,7 +1040,7 @@ export class BoardRenderer {
     if (this.poolTick <= 0) {
       this.poolTick = 0.25;
       const c = this.target, v = new THREE.Vector3(), cands: { l: THREE.PointLight; d: number }[] = [];
-      for (const p of this.props.values()) {
+      for (const p of [...this.props.values(), ...(this.gorge?.torches ?? [])]) {
         if (p.root.userData['hidden'] || !p.root.parent) continue;
         for (const l of p.lights) {
           if (l.intensity <= 0.01) continue;
@@ -1146,7 +1162,7 @@ export class BoardRenderer {
 
   private createUnitView(u: Unit): UnitView {
     const standIn = PROP_STAND_IN[u.defId];
-    const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    const mini = isPlant(u.defId) ? plantFigure(u.defId, { quality: this.opts.quality, seed: u.x * 7 + u.y }) : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
       // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
@@ -1187,6 +1203,7 @@ export class BoardRenderer {
     const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
     mini.onEvent = (e) => this.onFigure(v, e);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
+    this.updateBar(v); // or it would hang blank until the next sync
     this.units.set(u.id, v);
     return v;
   }
@@ -1253,6 +1270,7 @@ export class BoardRenderer {
   private syncPits(s: GameState) {
     const m = this.map, cells: Cell[] = [];
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'pit') cells.push({ x, y });
+    if (this.gorge) { this.gorge.nests(Object.values(s.units).filter((u) => !u.dead && kindAt(s, m, u.x, u.y) === 'pit')); return; }
     if (!cells.length && !this.pitMesh) return;
     if (!this.pitMesh) {
       const mat = new THREE.MeshBasicMaterial({ color: 0x040306 });
@@ -1289,7 +1307,7 @@ export class BoardRenderer {
     const col = new THREE.Color();
     cells = cells.slice(0, this.map.width * this.map.height);
     cells.forEach((o, i) => {
-      const l = this.cellY(o.cell.x, o.cell.y, o.cell.z);
+      const l = this.markY(o.cell);
       const slope = this.terrain?.shape.ropeDeck.get(o.cell.y * this.map.width + o.cell.x);
       mtx.makeShear(slope?.dx ?? 0, 0, 0, 0, 0, slope?.dz ?? 0);
       this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
@@ -1749,9 +1767,9 @@ export class BoardRenderer {
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
         const replaced = this.fort?.update(i, gy + drop, s);
         const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
-        if (f === 0 || replaced || covered) mtx.makeScale(0, 0, 0);
+        if (f === 0 || replaced || covered || this.gorge) mtx.makeScale(0, 0, 0); // the ravine's rim is living land, not masonry
         this.walls.setMatrixAt(e.i, mtx);
-        if(f && !replaced && !covered)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
+        if(f && !replaced && !covered && !this.gorge)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
         this.cornice.setMatrixAt(e.i,mtx);
       } else {
         const l = levelOf(m.terrainAt(x, y).kind);
@@ -1933,7 +1951,7 @@ export class BoardRenderer {
     if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y && (c?.z ?? 0) === (this.hoverCell?.z ?? 0)) return;
     this.hoverCell = c;
     if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
-      this.hoverMesh.position.copy(this.cellWorld(c, 0.018));
+      this.hoverMesh.position.copy(this.cellWorld(c, 0.018)).setY(this.markY(c) + 0.018);
       const slope = this.terrain?.shape.ropeDeck.get(c.y * this.map.width + c.x);
       this.hoverMesh.rotation.set(-Math.atan(slope?.dz ?? 0), 0, Math.atan(slope?.dx ?? 0));
       this.hoverMesh.visible = true;
@@ -2017,6 +2035,7 @@ export class BoardRenderer {
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
       if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
+      for (const p of this.gorge?.torches ?? []) p.update(dt, t);
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       this.surroundings?.update(t, this.camera.position);
@@ -2024,7 +2043,8 @@ export class BoardRenderer {
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
-      if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;
+      if (this.gorge) this.seeThrough();
+      else if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;
       if (this.sky && !this.env?.backdrop) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }
     }
     this.applyCamera();
@@ -2032,6 +2052,19 @@ export class BoardRenderer {
     this.updatePieces(); // the view centre pans every frame
     this.draw(dt);
   };
+
+  /** What stands before the view centre, the hero in play, the cursor and the figures nearest the centre melts (roots.ts, xray). */
+  private seeThrough() {
+    xray.eye.value.copy(this.camera.position);
+    xray.board.value.set(this.opts.cutaway ? this.map.width : 0, this.map.height);
+    const spots: [THREE.Vector3, number][] = [[this.target, 2.4]];
+    const sel = this.selectedId ? this.units.get(this.selectedId) : undefined;
+    if (sel) spots.push([sel.mini.root.position, 1.5]);
+    if (this.hoverCell) spots.push([this.cellWorld(this.hoverCell, 0), 1.2]);
+    const rest = [...this.units.values()].filter((v) => v !== sel && !v.unit.dead).sort((a, b) => a.mini.root.position.distanceToSquared(this.target) - b.mini.root.position.distanceToSquared(this.target));
+    for (const v of rest) spots.push([v.mini.root.position, 1.3]);
+    xray.spots.value.forEach((s, i) => { const p = spots[i]; if (p) s.set(p[0].x, p[0].y + 0.5, p[0].z, this.opts.cutaway ? p[1] : 0); else s.w = 0; });
+  }
 
   /** One frame through whichever path this board uses (art/scripts/bench.mjs calls it too). */
   draw(dt = 1 / 60) {
