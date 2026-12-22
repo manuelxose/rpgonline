@@ -36,7 +36,7 @@ export { RAVEN_PASS_MAP } from './content/raven-pass';
 export { RAVEN_TOWER_1_MAP, RAVEN_TOWER_2_MAP, RAVEN_TOWER_3_MAP } from './content/raven-tower';
 export { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 export * from './world-edit';
-export { outdoorTemplate, undergroundTemplate } from './world-templates';
+export { dungeonTemplate, outdoorTemplate, undergroundTemplate } from './world-templates';
 export { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
 export { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/scriptorium';
 export { PROCESSION_CAUSEWAY_MAP, PROCESSION_PITS_MAP } from './content/procession';

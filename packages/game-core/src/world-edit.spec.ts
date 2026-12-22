@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OUTDOOR_PRESETS, dig, duplicateMap, regrow, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
-import { GameMap, HERO_IDS, MAPS, RAVEN_PASS_MAP, autoplay, createGame, outdoorTemplate, registerMap, undergroundTemplate, unregisterMap, validateMapDef } from './index';
+import { GameMap, HERO_IDS, MAPS, RAVEN_PASS_MAP, autoplay, createGame, dungeonTemplate, outdoorTemplate, registerMap, undergroundTemplate, unregisterMap, validateMapDef } from './index';
 
 describe('world creator operations', () => {
   it('raises a hill, lowers it, flattens and smooths, always within 0–9', () => {
@@ -92,7 +92,7 @@ describe('world creator operations', () => {
 });
 
 describe('vegetación, plantillas y copias', () => {
-  it.each([['exterior', outdoorTemplate], ['subsuelo', undergroundTemplate]] as const)('la plantilla de %s es un encuentro válido que un grupo puede terminar', (_n, make) => {
+  it.each([['exterior', outdoorTemplate], ['subsuelo', undergroundTemplate], ['mazmorra', dungeonTemplate]] as const)('la plantilla de %s es un encuentro válido que un grupo puede terminar', (_n, make) => {
     const d = make();
     expect(validateMapDef(d)).toEqual([]);
     expect(JSON.parse(JSON.stringify(d))).toEqual(JSON.parse(JSON.stringify(make()))); // no hidden randomness

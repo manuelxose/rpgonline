@@ -1,4 +1,4 @@
-import { dig, grow, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt } from './world-edit';
+import { dig, dungeonBlank, grow, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt } from './world-edit';
 import type { MapDef } from './map';
 
 /**
@@ -130,5 +130,135 @@ export function undergroundTemplate(): MapDef {
     },
   } };
   grow(d, 13, 11, 40, 'grove', 0.34, 3);
+  return d;
+}
+
+/** Dressed stone on several heights, in the vault look: a library over a canal, the stair between them and an armoury on a
+ *  terrace of its own. Walls, arches, parapets, arcades and quays come from the cells and their levels. */
+export function dungeonTemplate(): MapDef {
+  const d = dungeonBlank();
+  Object.assign(d, {
+    id: 'plantilla_mazmorra', name: 'Plantilla: mazmorra de cantería',
+    rows: [
+      '#########################',
+      '#b.....................b#',
+      '#.......................#',
+      '#........b.....b........#',
+      '#.......................#',
+      '#.......................#',
+      '#b.....................b#',
+      '#########ssss############',
+      '#.~~~~~~~ssss...b########',
+      '#.~~~~~~~ssss....#b....b#',
+      '#.~~~~~~~........#......#',
+      '#.~~~~~~~........#......#',
+      '#.~~~~~~~........s......#',
+      '#.~~~~~~~........s......#',
+      '#.~~~~~~~........#......#',
+      '#.~~~~~~~........#......#',
+      '#.~~~~~~~........#......#',
+      '#................#b....b#',
+      '#b..............b########',
+      '#########################',
+    ],
+    elevation: [
+      '6666666666666666666666666',
+      '6666666666666666666666666',
+      '6666666666666666666666666',
+      '6666666666666666666666666',
+      '6666666666666666666666666',
+      '6666666666666666666666666',
+      '6666666666666666666666666',
+      '6666666664444666666666666',
+      '00aaaaaaa2222000022222222',
+      '00aaaaaaa0000000022222222',
+      '00aaaaaaa0000000022222222',
+      '00aaaaaaa0000000022222222',
+      '00aaaaaaa0000000002222222',
+      '00aaaaaaa0000000002222222',
+      '00aaaaaaa0000000022222222',
+      '00aaaaaaa0000000022222222',
+      '00aaaaaaa0000000022222222',
+      '0000000000000000022222222',
+      '0000000000000000022222222',
+      '0000000000000000000000000',
+    ],
+    ground: [
+      'lllllllllllllllllllllllll',
+      'leeeeeeeeeeeeeeeeeeeeeeel',
+      'leeeeeeeeeeeeeeeeeeeeeeel',
+      'leeeeeeeeeeeeeeeeeeeeeeel',
+      'leeeeeeeeeeeeeeeeeeeeeeel',
+      'leeeeeeeeeeeeeeeeeeeeeeel',
+      'leeeeeeeeeeeeeeeeeeeeeeel',
+      'lllllllllllllllllllllllll',
+      'lqqqqqqqqllllqqqqtttttttt',
+      'lqqqqqqqqllllqqqqtttttttt',
+      'lqqqqqqqqqqqqqqqqtttttttt',
+      'lqqqqqqqqqqqqqqqqtttttttt',
+      'lqqqqqqqqqqqqqqqqlttttttt',
+      'lqqqqqqqqqqqqqqqqlttttttt',
+      'lqqqqqqqqqqqqqqqqtttttttt',
+      'lqqqqqqqqqqqqqqqqtttttttt',
+      'lqqqqqqqqqqqqqqqqtttttttt',
+      'lqqqqqqqqqqqqqqqqtttttttt',
+      'lqqqqqqqqqqqqqqqqtttttttt',
+      'lllllllllllllllllllllllll',
+    ],
+    areas: [
+      { id: 'muelle', name: 'El muelle', rect: { x0: 1, y0: 17, x1: 16, y1: 18 } },
+      { id: 'canal', name: 'El canal', rect: { x0: 1, y0: 8, x1: 16, y1: 16 } },
+      { id: 'biblioteca', name: 'La biblioteca', rect: { x0: 1, y0: 1, x1: 23, y1: 7 } },
+      { id: 'armeria', name: 'La armería', rect: { x0: 17, y0: 9, x1: 23, y1: 17 } },
+    ],
+    startArea: 'muelle', keyArea: 'biblioteca', bossArea: 'biblioteca',
+    heroSpawns: [{ x: 10, y: 17 }, { x: 11, y: 17 }, { x: 10, y: 18 }, { x: 11, y: 18 }],
+    enemies: [{ defId: 'hollow_guard', x: 11, y: 4 }, { defId: 'grave_archer', x: 17, y: 5 }, { defId: 'hollow_guard', x: 20, y: 12, party: 3 }, { defId: 'grave_archer', x: 4, y: 5, party: 4 }],
+    reinforcementSpawns: [{ x: 2, y: 5 }, { x: 22, y: 5 }],
+    decor: [
+      { kind: 'bay_shelf', x: 2, y: 1, face: 'S' }, { kind: 'bay_shelf', x: 4, y: 1, face: 'S' }, { kind: 'bay_window', x: 8, y: 1, face: 'S' }, { kind: 'bay_saint', x: 12, y: 1, face: 'S' }, { kind: 'bay_window', x: 16, y: 1, face: 'S' },
+      { kind: 'bay_shelf', x: 19, y: 1, face: 'S' }, { kind: 'bay_shelf', x: 21, y: 1, face: 'S' }, { kind: 'bay_cloth', x: 1, y: 4, face: 'E' },
+      { kind: 'candelabrum', x: 1, y: 1, face: 'S' }, { kind: 'candelabrum', x: 23, y: 1, face: 'S' }, { kind: 'candelabrum', x: 1, y: 6, face: 'S' }, { kind: 'fire_basket', x: 23, y: 6, face: 'S' },
+      { kind: 'study_table', x: 9, y: 3, face: 'S' }, { kind: 'study_table', x: 15, y: 3, face: 'S' }, { kind: 'carpet', x: 12, y: 4, face: 'S' },
+      { kind: 'bay_window', x: 1, y: 12, face: 'E' }, { kind: 'sunk_column', x: 4, y: 10, face: 'S' }, { kind: 'sunk_stump', x: 7, y: 14, face: 'S' }, { kind: 'water_light', x: 5, y: 13, face: 'S' }, { kind: 'water_light', x: 3, y: 15, face: 'S' },
+      { kind: 'crates', x: 1, y: 18, face: 'S' }, { kind: 'barrel_group', x: 16, y: 8, face: 'S' }, { kind: 'fire_basket', x: 16, y: 18, face: 'S' },
+      { kind: 'bay_arms', x: 19, y: 9, face: 'S' }, { kind: 'bay_hearth', x: 21, y: 9, face: 'S' }, { kind: 'workbench', x: 23, y: 9, face: 'S' }, { kind: 'store_shelf', x: 18, y: 9, face: 'S' }, { kind: 'fire_basket', x: 18, y: 17, face: 'S' }, { kind: 'crates', x: 23, y: 17, face: 'S' },
+    ],
+    objectives: [{ id: 'explore', text: 'Sube a la biblioteca', total: 1 }, { id: 'find', text: 'Encuentra la reliquia', total: 1 }, { id: 'leave', text: 'Vuelve con todo el grupo al muelle', total: 1 }],
+    intro: 'La barca os deja en un muelle bajo tierra. Arriba de la escalera hay luz.',
+  } satisfies Partial<MapDef>);
+  d.mission = { encounter: {
+    props: [
+      { id: 'arca_1', look: 'coffer', x: 21, y: 4, name: 'arca', pool: 'arcas', test: 'strength', solid: true },
+      { id: 'arca_2', look: 'coffer', x: 3, y: 3, name: 'arca', pool: 'arcas', test: 'instinct', solid: true },
+      { id: 'arca_3', look: 'coffer', x: 22, y: 14, name: 'arca', pool: 'arcas', test: 'strength', solid: true },
+      { id: 'indice', look: 'lectern', x: 12, y: 2, name: 'indice', test: 'knowledge', holds: 'pista' },
+    ],
+    pools: { arcas: ['reliquia', 'frasco', 'polvo'] },
+    contents: {
+      reliquia: { text: 'hay_reliquia', do: [{ type: 'flag', id: 'reliquia' }, { type: 'objective', id: 'find', n: 1 }] },
+      frasco: { text: 'hay_frasco', do: [{ type: 'give', item: 'healing_potion' }] },
+      polvo: { text: 'hay_polvo' }, pista: { text: 'hay_pista', do: [{ type: 'ruleOut', pool: 'arcas', n: 1 }] },
+    },
+    supports: [
+      { id: 'pilar_o', x: 6, y: 3, integrity: 3, fall: [{ type: 'say', text: 'cae', tone: 'danger' }, { type: 'block', cells: [{ x: 5, y: 3 }, { x: 6, y: 4 }] }] },
+      { id: 'pilar_e', x: 18, y: 3, integrity: 3, fall: [{ type: 'say', text: 'cae', tone: 'danger' }, { type: 'block', cells: [{ x: 19, y: 3 }, { x: 18, y: 4 }] }] },
+      { id: 'pilar_m', x: 14, y: 15, integrity: 3, fall: [{ type: 'say', text: 'cae', tone: 'danger' }, { type: 'flood', cells: [{ x: 13, y: 15 }, { x: 14, y: 16 }, { x: 13, y: 16 }] }] },
+    ],
+    points: { fondo: [{ x: 2, y: 4 }, { x: 22, y: 5 }, { x: 20, y: 11 }] },
+    triggers: [
+      { id: 'cruje', on: { type: 'hollow' }, when: [{ type: 'flag', id: 'reliquia' }], repeat: true, do: [{ type: 'crack', support: 'weakest', n: 1 }] },
+      { id: 'despiertan', on: { type: 'flag', id: 'reliquia' }, do: [{ type: 'say', text: 'despiertan', tone: 'danger' }, { type: 'spawn', defId: 'hollow_guard', at: 'fondo', n: 1, perHero: 1 }] },
+      { id: 'sepultados', on: { type: 'collapsed' }, when: [{ type: 'supports', max: 0 }], do: [{ type: 'end', by: 'hollow', outcome: 'sepultados' }] },
+      { id: 'fuera', on: { type: 'enters', area: 'muelle', all: true }, when: [{ type: 'flag', id: 'reliquia' }], do: [{ type: 'objective', id: 'leave', n: 1 }, { type: 'end', by: 'heroes', outcome: 'fuera' }] },
+    ],
+    texts: {
+      arca: { es: 'Arca sellada', en: 'Sealed coffer' }, indice: { es: 'Atril con un índice', en: 'Lectern with an index' },
+      hay_reliquia: { es: 'La reliquia. En cuanto la levantáis, la bóveda se queja.', en: 'The relic. As soon as you lift it, the vault complains.' },
+      hay_frasco: { es: 'Un frasco lacrado.', en: 'A sealed flask.' }, hay_polvo: { es: 'Solo polvo.', en: 'Only dust.' }, hay_pista: { es: 'El índice descarta una de las arcas.', en: 'The index rules out one of the coffers.' },
+      cae: { es: 'Un pilar se viene abajo y la sala cambia de forma.', en: 'A pillar comes down and the hall changes shape.' },
+      despiertan: { es: 'Los que guardaban la sala se levantan.', en: 'Those who kept the hall rise.' },
+    },
+  } };
   return d;
 }

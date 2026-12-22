@@ -2,7 +2,7 @@ import { createGame } from './engine';
 import { AUTO_GROUND, GameMap, MAPS, ROOF_CLEARANCE, levelChar, levelOf, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
 import { computeReach } from './pathfinding';
 import { HERO_IDS } from './content/units';
-import { VALLEY_LIGHT } from './content/rellegar-ruins';
+import { VALLEY_LIGHT, VAULT_LIGHT } from './content/rellegar-ruins';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
 
 /**
@@ -130,6 +130,8 @@ const forestDay = structuredClone(RAVEN_PASS_MAP.environment!);
 /** Environment presets for the world creator; the forest day is the Raven Pass's own light. */
 export const OUTDOOR_PRESETS: Record<string, { name: string; env: EnvironmentDef }> = {
   twilight: { name: 'Valle encantado, crepúsculo', env: VALLEY_LIGHT },
+  vault: { name: 'Mazmorra de cantería, antorchas', env: VAULT_LIGHT },
+  vault_cold: { name: 'Mazmorra de cantería, abandonada', env: { ...structuredClone(VAULT_LIGHT), fires: { color: '#ffb36a', power: 0.45 }, sun: { azimuth: 128, elevation: 52, intensity: 1.5, color: '#8fb8dc' } } },
   forest_day: { name: 'Bosque, tarde soleada', env: forestDay },
   forest_dusk: { name: 'Bosque, anochecer', env: { ...structuredClone(forestDay), timeOfDay: 20, backdrop: undefined, // the painting is lit for the afternoon
     sun: { azimuth: 250, elevation: 9, intensity: 2.2, color: '#ff9a5c' }, ambient: { sky: '#6f7fa8', ground: '#3a2c22', intensity: 0.8 },
@@ -155,6 +157,20 @@ export function outdoorBlank(w = 32, h = 24): MapDef {
     objectives: [{ id: 'explore', text: 'Explora el lugar', total: 1 }, { id: 'seals', text: 'Enciende las dos almenaras', total: 2 }, { id: 'boss', text: 'Derrota al guardián', total: 1 }],
     environment: structuredClone(forestDay),
   }, AUTO_GROUND);
+}
+
+/** An empty dungeon: one hall of dressed stone under the ground, ready to be cut into rooms, terraces and canals. */
+export function dungeonBlank(w = 24, h = 18): MapDef {
+  return withLayers({
+    id: 'nueva_mazmorra', name: 'Nueva mazmorra', intro: 'Descendéis a un lugar olvidado.',
+    rows: Array.from({ length: h }, (_, y) => (y === 0 || y === h - 1 ? '#'.repeat(w) : `#${'.'.repeat(w - 2)}#`)),
+    areas: [{ id: 'inicio', name: 'Entrada', rect: { x0: 1, y0: 1, x1: w - 2, y1: h - 2 } }],
+    startArea: 'inicio', keyArea: 'inicio', bossArea: 'inicio',
+    heroSpawns: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 1 }, { x: 4, y: 1 }],
+    enemies: [], reinforcementSpawns: [], loot: {}, decor: [],
+    objectives: [{ id: 'explore', text: 'Encuentra la cámara clave', total: 1 }, { id: 'seals', text: 'Activa los dos sellos', total: 2 }, { id: 'boss', text: 'Derrota al guardián', total: 1 }],
+    environment: structuredClone(VAULT_LIGHT),
+  }, 'l');
 }
 
 /** What the vegetation brush grows, by weight. */

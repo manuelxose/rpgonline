@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import {
-  GROWTH, ITEMS, PROP_LOOKS, duplicateMap, grow, outdoorTemplate, regrow, undergroundTemplate, type Growth, type PropLook,
+  GROWTH, ITEMS, PROP_LOOKS, dungeonBlank, dungeonTemplate, duplicateMap, grow, outdoorTemplate, regrow, undergroundTemplate, type Growth, type PropLook,
   AUTO_GROUND, DRAFT_MAP_ID, ENEMIES, createGame, paintPath, paintRiver, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
   checkMapDef, validateEnvironment, validateMapDef, walkableFromStart,
   GameMap, type Cell, type Floor, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
@@ -27,8 +27,12 @@ const SAVED_KEY = 'aoth.editor.maps.v1';
 const SHIPPED = Object.values(MAPS).filter((m) => m.id !== DRAFT_MAP_ID);
 const DECOR_LABEL: Record<DecorKind, string> = {
   archive_shelf: 'Anaquel de libros', archive_table: 'Mesa de escriba con vela', weapon_rack: 'Panoplia', armour_stand: 'Armadura', barrels: 'Barriles',
-  rune_circle: 'Círculo de runas (3 × 3)', standing_stone: 'Menhir con runas', rib_arch: 'Costillas de bóveda (4 de ancho)', lamp: 'Farol de piedra', hearth: 'Chimenea', vault_window: 'Ventana de bóveda (en el muro)', vault_niche: 'Nicho de libros (en el muro)', cask: 'Cuba', jars: 'Tinajas', book_pile: 'Libros apilados', rosette: 'Rosa de los vientos (3 × 3)', water_lantern: 'Farol en el agua', water_plinth: 'Bloque en el agua', window: 'Ventana encendida', newel: 'Poste de escalera con vela',
+  rune_circle: 'Círculo de runas (3 × 3)', standing_stone: 'Menhir con runas', rib_arch: 'Costillas de bóveda (4 de ancho)', lamp: 'Farol de piedra', hearth: 'Chimenea', window: 'Ventana encendida', newel: 'Poste de escalera con vela',
   camp_tent: 'Tienda', camp_fire: 'Hoguera', camp_bench: 'Banco', camp_wagon: 'Carro', sunken_boat: 'Barca hundida', portico: 'Pórtico (4 casillas de ancho)',
+  bay_shelf: 'Muro: estantería con ventana (2)', bay_window: 'Muro: ventana enrejada (2)', bay_saint: 'Muro: hornacina tallada (2)', bay_cloth: 'Muro: tapiz (2)', bay_arms: 'Muro: trofeo de armas (2)', bay_hearth: 'Muro: chimenea (2)',
+  rosette: 'Rosa de los vientos (3 × 3)', carpet: 'Alfombra (3 × 2)', armillary: 'Esfera armilar', study_table: 'Mesa de estudio', study_bench: 'Banco de estudio', reading_desk: 'Atril con vela', bookcase: 'Librería exenta', ladder: 'Escalera de mano', candelabrum: 'Candelabro', fire_basket: 'Brasero de hierro',
+  arms_rack: 'Armero', workbench: 'Banco de trabajo', grindstone: 'Muela', crates: 'Cajas', barrel_group: 'Toneles', store_shelf: 'Estante de almacén', rubble_heap: 'Montón de escombros',
+  sunk_column: 'Columna hundida', sunk_stump: 'Columna hundida, rota', water_light: 'Velas a flote', sluice: 'Compuerta con torno (2)', chain: 'Postes con cadena (2)',
 };
 const LOOK_LABEL: Record<PropLook, { es: string; en: string }> = {
   bundle: { es: 'Fardo', en: 'Bundle' }, coffer: { es: 'Arca', en: 'Coffer' }, shelf: { es: 'Anaquel', en: 'Shelf' }, rack: { es: 'Panoplia', en: 'Rack' }, tracks: { es: 'Huellas', en: 'Tracks' },
@@ -55,9 +59,9 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
   { ch: '_', label: 'Foso', color: '#151012' }, { ch: '%', label: 'Lava', color: '#c0401a' }, { ch: 'Z', label: 'Salida', color: '#3a8aa0' },
   { ch: '>', label: 'Bajada (cripta / nivel inferior)', color: '#3b3346' }, { ch: '<', label: 'Subida (torre / nivel superior)', color: '#c9b98a' }, { ch: ' ', label: 'Vacío (aire entre isletas)', color: '#0c0d12' },
 ];
-const GROUND_COLOR: Record<string, string> = { g: '#5d7a3a', d: '#7a5f3e', m: '#4e3d2c', r: '#77736c', v: '#8b8474', s: '#9a8f7c', f: '#4a4a2a', w: '#3e5a5a' };
+const GROUND_COLOR: Record<string, string> = { g: '#5d7a3a', d: '#7a5f3e', m: '#4e3d2c', r: '#77736c', v: '#8b8474', s: '#9a8f7c', f: '#4a4a2a', w: '#3e5a5a', l: '#8c7b62', q: '#6f6a5c', c: '#4e463a', e: '#a08a68', t: '#54504c', x: '#5e5646' };
 const GROUND_CH = Object.fromEntries(Object.entries(GROUNDS).map(([ch, id]) => [id, ch]));
-const GROUND_LABEL: Record<string, string> = { grass: 'Hierba', dirt: 'Tierra', mud: 'Barro', rock: 'Roca', gravel: 'Grava', stone: 'Piedra', forest_floor: 'Hojarasca', wet: 'Orilla mojada' };
+const GROUND_LABEL: Record<string, string> = { grass: 'Hierba', dirt: 'Tierra', mud: 'Barro', rock: 'Roca', gravel: 'Grava', stone: 'Piedra', forest_floor: 'Hojarasca', wet: 'Orilla mojada', flagstone: 'Losas irregulares', quayside: 'Muelle: lajas', cobble: 'Guijarro', ceremonial: 'Solería ceremonial', setts: 'Adoquín', ruined: 'Solado en ruina' };
 type Mode = 'decor' | 'mission' | 'paint' | 'height' | 'ground' | 'deck' | 'under' | 'env';
 const HISTORY = 100;
 /** Lighter with each height level so relief reads at a glance. */
@@ -72,19 +76,6 @@ type Tool = ContourBrush | { kind: 'river' } | { kind: 'path' } | { kind: 'char'
 /** Tools that belong to a mode of their own; the rest are terrain and units (paint). */
 const TOOL_MODE: Partial<Record<Tool['kind'], Mode>> = { decor: 'decor', undecor: 'decor', pick: 'mission', prop: 'mission', support: 'mission', cells: 'mission', unplace: 'mission' };
 const valueAt = (d: unknown, path: Path) => path.reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], d);
-
-function blank(): MapDef {
-  const w = 24, h = 18;
-  return {
-    id: 'nueva_mazmorra', name: 'Nueva mazmorra', intro: 'Descendéis a un lugar olvidado.',
-    rows: Array.from({ length: h }, (_, y) => (y === 0 || y === h - 1 ? '#'.repeat(w) : `#${'.'.repeat(w - 2)}#`)),
-    areas: [{ id: 'inicio', name: 'Entrada', rect: { x0: 1, y0: 1, x1: 22, y1: 16 } }],
-    startArea: 'inicio', keyArea: 'inicio', bossArea: 'inicio',
-    heroSpawns: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 1 }, { x: 4, y: 1 }],
-    enemies: [], reinforcementSpawns: [], loot: {}, decor: [],
-    objectives: [{ id: 'explore', text: 'Encuentra la cámara clave', total: 1 }, { id: 'seals', text: 'Activa los dos sellos', total: 2 }, { id: 'boss', text: 'Derrota al guardián', total: 1 }],
-  };
-}
 
 function parseDraft(text: string, imported = false): MapDef {
   const d = JSON.parse(text) as MapDef;
@@ -119,7 +110,7 @@ function load(): MapDef {
       <h1>Creador de mundos <small>solo desarrollo</small></h1>
       <label>Cargar <select data-testid="ed-load" (change)="loadFrom($any($event.target).value); $any($event.target).value = ''">
         <option value="">—</option><option value="__blank">Mazmorra vacía 24×18</option><option value="__outdoor">Exterior vacío 32×24</option>
-        <optgroup label="Plantillas de encuentro"><option value="__tpl_out">Encuentro exterior</option><option value="__tpl_under">Encuentro subterráneo</option></optgroup>
+        <optgroup label="Plantillas de encuentro"><option value="__tpl_dungeon">Mazmorra de cantería, a varias alturas</option><option value="__tpl_out">Encuentro exterior</option><option value="__tpl_under">Encuentro subterráneo</option></optgroup>
         @if (savedList().length) { <optgroup label="Mis mundos">@for (m of savedList(); track m.id) { <option [value]="'saved:' + m.id">{{ m.name }}</option> }</optgroup> }
         <optgroup label="Del juego">@for (m of shipped; track m.id) { <option [value]="m.id">{{ m.name }}</option> }</optgroup>
       </select></label>
@@ -253,6 +244,12 @@ function load(): MapDef {
               <label class="ed-row">Elevación {{ e.sun.elevation }}° <input type="range" min="3" max="85" [value]="e.sun.elevation" (change)="setEnv('sun', 'elevation', +$any($event.target).value)" /></label>
               <label class="ed-row">Intensidad {{ e.sun.intensity }} <input type="range" min="0" max="6" step="0.1" [value]="e.sun.intensity" (change)="setEnv('sun', 'intensity', +$any($event.target).value)" /></label>
               <label class="ed-row">Color <input type="color" [value]="e.sun.color" (change)="setEnv('sun', 'color', $any($event.target).value)" /></label>
+              @if (e.look === 'vault') {
+                <h3>Antorchas, velas y ventanas</h3>
+                <label class="ed-row">Fuerza {{ e.fires?.power ?? 1 }} <input type="range" data-testid="ed-fires" min="0" max="2.5" step="0.05" [value]="e.fires?.power ?? 1" (change)="setEnv('fires', 'power', +$any($event.target).value)" /></label>
+                <label class="ed-row">Color <input type="color" [value]="e.fires?.color ?? '#ff9a40'" (change)="setEnv('fires', 'color', $any($event.target).value)" /></label>
+                <p class="ed-hint">Los muros, arcos, pretiles y escaleras salen solos de las casillas y sus alturas. Lo que va dentro de un muro («Muro: …», en Decoración) se pone en la casilla de delante y ocupa dos de ancho.</p>
+              }
               <h3>Cielo, ambiente y niebla</h3>
               <label class="ed-row">Cénit <input type="color" [value]="e.sky.zenith" (change)="setEnv('sky', 'zenith', $any($event.target).value)" /> Horizonte <input type="color" [value]="e.sky.horizon" (change)="setEnv('sky', 'horizon', $any($event.target).value)" /></label>
               <label class="ed-row">Ambiente {{ e.ambient.intensity }} <input type="range" min="0" max="2" step="0.05" [value]="e.ambient.intensity" (change)="setEnv('ambient', 'intensity', +$any($event.target).value)" /></label>
@@ -283,6 +280,7 @@ function load(): MapDef {
             } @else {
               <p class="ed-hint">Este mapa es una mazmorra. Con entorno se dibuja al aire libre: terreno, cielo, valle alrededor, niebla y etalonaje.</p>
               <button class="btn small" data-testid="ed-add-env" (click)="applyPreset('forest_day')">Añadir entorno de bosque</button>
+              <button class="btn small" data-testid="ed-add-vault" (click)="applyPreset('vault')">Pasar a mazmorra de cantería</button>
             }
           }
         }
@@ -550,11 +548,11 @@ export class EditorComponent {
     this.remember();
     this.update((d) => { if (on) d.environment!.backdrop = { below: 'assets/outdoor/raven-below.webp', sky: 'assets/outdoor/raven-sky.webp' }; else delete d.environment!.backdrop; });
   }
-  setEnv(group: 'sun' | 'sky' | 'ambient' | 'fog' | 'heightFog' | 'surroundings' | 'grading' | 'post' | 'backdrop' | 'water', key: string, v: number | string | boolean) {
+  setEnv(group: 'sun' | 'fires' | 'sky' | 'ambient' | 'fog' | 'heightFog' | 'surroundings' | 'grading' | 'post' | 'backdrop' | 'water', key: string, v: number | string | boolean) {
     this.remember();
     this.update((d) => {
       const e = d.environment!;
-      const g = (e[group] ??= (group === 'heightFog' ? { color: e.fog.color, height: 0, density: 0, falloff: 1.8 } : group === 'water' ? { shallow: '#46646c', deep: '#0d1b22' } : {}) as never) as Record<string, unknown>;
+      const g = (e[group] ??= (group === 'heightFog' ? { color: e.fog.color, height: 0, density: 0, falloff: 1.8 } : group === 'fires' ? { color: '#ff9a40', power: 1 } : group === 'water' ? { shallow: '#46646c', deep: '#0d1b22' } : {}) as never) as Record<string, unknown>;
       g[key] = v;
     });
   }
@@ -706,7 +704,7 @@ export class EditorComponent {
     if (!id) return;
     this.remember();
     this.focus.set(null);
-    this.def.set(id === '__blank' ? blank() : id === '__outdoor' ? outdoorBlank() : id === '__tpl_out' ? outdoorTemplate() : id === '__tpl_under' ? undergroundTemplate()
+    this.def.set(id === '__blank' ? dungeonBlank() : id === '__outdoor' ? outdoorBlank() : id === '__tpl_out' ? outdoorTemplate() : id === '__tpl_under' ? undergroundTemplate() : id === '__tpl_dungeon' ? dungeonTemplate()
       : structuredClone(id.startsWith('saved:') ? this.saved()[id.slice(6)]! : MAPS[id]!));
   }
 
