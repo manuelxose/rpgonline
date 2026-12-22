@@ -131,6 +131,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
   const splashes: Splash[] = [];
   for (const s of strands) {
     const { g, splashes: at } = strandGeometry(spec, s), mesh = new THREE.Mesh(g, mats[s.layer]);
+    mesh.name = `cascade-${s.layer}`;
     mesh.renderOrder = 3 + s.layer * 0.1;
     mesh.raycast = () => {};
     group.add(mesh);
@@ -156,6 +157,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
   for (const k of [-0.55, 0.12, 0.5]) stone(pool.clone().addScaledVector(side, k * w).addScaledVector(dir, 0.35 + rand() * 0.45), 0.24 + rand() * 0.2, 0.2 + rand() * 0.12, 0.26);
   const rocks = new THREE.InstancedMesh(lump, rock, stones.length);
   stones.forEach((m, i) => rocks.setMatrixAt(i, m));
+  rocks.name = 'cascade-rocks';
   rocks.castShadow = rocks.receiveShadow = true;
   rocks.raycast = () => {};
   group.add(rocks);

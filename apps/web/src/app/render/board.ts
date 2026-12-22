@@ -120,7 +120,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', hadrac: 'brannoc', ysmar: 'seradyn', ash_weaver: 'barghest' };
+export const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', hadrac: 'brannoc', ysmar: 'seradyn', ash_weaver: 'barghest' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {

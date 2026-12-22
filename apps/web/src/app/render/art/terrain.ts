@@ -1026,9 +1026,10 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
   }
   const planted: Planted[] = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  for (const { geo, list, tall } of Object.values(kinds)) {
+  for (const [kind, { geo, list, tall }] of Object.entries(kinds)) {
     if (!list.length) { geo.dispose(); continue; }
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+    mesh.name = `plant-${kind}`;
     const pl: Planted = { mesh, cells: [], scales: [], base: [], tall, shrink: new Float32Array(list.length).fill(1) };
     list.forEach((it, i) => {
       const wx = it.x + 0.5 + it.dx, wz = it.y + 0.5 + it.dz;

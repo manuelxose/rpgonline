@@ -110,6 +110,7 @@ export function buildSiege(map: GameMap, quality: Quality, cut?: <T extends THRE
           const x = Math.round(d.x), y = Math.round(d.y), s = d.scale ?? 1;
           mesh.setMatrixAt(i, at.compose(new THREE.Vector3(d.x + 0.5, map.surfaceY(x, y, d.z ?? 0), d.y + 0.5), q.setFromAxisAngle(up, turnOf(d)), new THREE.Vector3(s, s, s)));
         });
+        mesh.name = `siege-${kind}`;
         mesh.castShadow = kind !== 'web';
         mesh.receiveShadow = true;
         mesh.raycast = () => {};

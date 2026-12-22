@@ -140,6 +140,7 @@ function farForest(trees: THREE.Matrix4[], cx: number, cz: number, hash: (a: num
         if (!slice.length) return;
         const mesh = new THREE.InstancedMesh(geo, mat, slice.length);
         slice.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setScalar(0.7 + hash(i, k + s * 3, 6) * 0.45)); });
+        mesh.name = `tree-${name}`;
         mesh.receiveShadow = true;
         made.push(mesh);
         group.add(mesh);
@@ -217,6 +218,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const groundMat = withHeightFog(crags && quality !== 'low' ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), groundDetail().map)) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }));
   const land = new THREE.Mesh(geo, groundMat);
+  land.name = 'land';
   land.receiveShadow = true;
   if (!plateau) group.add(land); // shortcut: the land is still built (a few ms) when a painting replaces it; skip it if load time matters
   disposables.push(geo, groundMat);
@@ -243,6 +245,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     }
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, riverMat);
+    m.name = 'river';
     m.renderOrder = 2;
     group.add(m);
     disposables.push(g);

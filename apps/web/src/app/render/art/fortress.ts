@@ -143,6 +143,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   const put = (piece: PieceName, x: number, y: number, z: number, turn = 0, sy = 1, sx = 1, yaw = 0, sz = sx) => puts.push({ piece, x, y, z, turn, sy, sx, yaw, sz });
   const hash = (x: number, y: number, k = 0) => { const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
   const solidAt = (x: number, y: number, h: number) => masonry(map, x, y).some(([a, b]) => h > a && h < b);
+  const at = (x: number, y: number) => y * W + x;
+  const breaks = new Set((map.def.mission?.events ?? []).flatMap((e) => e.effects).flatMap((f) => (f.type === 'terrain' && f.char !== '#' ? f.cells.map((c) => at(c.x, c.y)) : [])));
   const claimed = (x: number, y: number, z: number) => (z === 1 ? stone.has(y * W + x) : z > 1 && map.hasSurface(x, y, z));
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -153,7 +155,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
         const n = Math.max(1, Math.round(hi - lo)), step = (hi - lo) / n;
         for (let i = 0; i < n; i++) {
           const mid = lo + (i + 0.5) * step;
-          if (solidAt(x + dx, y + dy, mid)) continue;
+          if (solidAt(x + dx, y + dy, mid) && (breaks.has(at(x, y)) || !breaks.has(at(x + dx, y + dy)))) continue; // what a breach will bare is dressed too
           if (map.inBounds(x + dx, y + dy) && shape.heightAt(x + dx, y + dy) > mid + step / 2) continue; // buried
           const r = hash(x * 4 + turn, y, i), outer = i === n - 1 && n > 2;
           put(outer && r > 0.7 ? 'slit' : i > 1 && r < 0.09 ? 'window' : !i && n > 2 ? 'plinth' : r > 0.62 ? 'panel_b' : r < 0.14 ? 'panel_c' : 'panel', cx + dx * 0.5, lo + i * step, cz + dy * 0.5, turn, step);
@@ -215,7 +217,14 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
           put((along % 2 === 0) !== mirrored ? 'arch_l' : 'arch_r', cx + dx * 0.5, top - 0.02, cz + dy * 0.5, turn);
           if (along % 2 === 0) for (let h = below - 0.2; h < top - 0.9; h += 1) put('pier', cx + dx * 0.36 - Math.abs(dy) * 0.5, h, cz + dy * 0.36 - Math.abs(dx) * 0.5, turn);
         });
-        if (z > 1) put('beam', cx, top - 0.3, cz, (x + y) % 2 ? 1 : 0);
+        if (z > 1) {
+          put('beam', cx, top - 0.3, cz, (x + y) % 2 ? 1 : 0);
+          // a storey stands on piers at its outer corners
+          for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+            if (claimed(x + dx, y, z) || claimed(x, y + dy, z)) continue;
+            for (let h = below - 0.1; h < top - 0.5; h += 1) put('pier', cx + dx * 0.3, Math.min(h, top - 1.3), cz + dy * 0.3, 0);
+          }
+        }
       }
     }
   }

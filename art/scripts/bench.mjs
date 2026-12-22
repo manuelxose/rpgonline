@@ -77,7 +77,7 @@ const measure = (args) => page.evaluate(async ({ quality, view, table }) => {
     calls = r.info.render.calls;
   }
   const med = (a) => (a.length ? +a.sort((x, y) => x - y)[a.length >> 1].toFixed(2) : null);
-  window.gc?.(); await sleep(200);
+  await window.gc?.({ type: 'major', execution: 'async' }); await sleep(200); // the synchronous one crashes the tab
   let lights = 0; b.scene.traverse((o) => { if (o.isPointLight && o.visible) lights++; });
   return { map: b.state?.mapId,quality, view, gpuMs: med(gpu), cpuMs: med(cpu), calls, tris: r.info.render.triangles,
     buffer: `${r.domElement.width}x${r.domElement.height}`, lights, bloom: !!(b.composer || b.pipeline), heapMB: Math.round(performance.memory.usedJSHeapSize / 1048576) };
