@@ -102,7 +102,7 @@ export interface Surroundings { group: THREE.Group; update(t: number, eye: THREE
 
 /** The board's own trees, in light versions (tools: gltf-transform simplify), for the slopes around it. Those that come between
  *  the camera and what it looks at dissolve. */
-function farForest(trees: THREE.Matrix4[], hash: (a: number, b: number, k: number) => number) {
+function farForest(trees: THREE.Matrix4[], cx: number, cz: number, hash: (a: number, b: number, k: number) => number) {
   const group = new THREE.Group(), made: { dispose(): void }[] = [];
   const eye = { value: new THREE.Vector3(0, 1e4, 0) }, look = { value: new THREE.Vector3() };
   let gone = false;
@@ -131,11 +131,19 @@ function farForest(trees: THREE.Matrix4[], hash: (a: number, b: number, k: numbe
             if (k < .98 && off < wide * (.8 + n * .4)) discard; }`);
       };
       mat.customProgramCacheKey = () => 'far-tree';
-      const mesh = new THREE.InstancedMesh(geo, mat, list.length), c = new THREE.Color();
-      list.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setScalar(0.7 + hash(i, k, 6) * 0.45)); });
-      mesh.receiveShadow = true;
-      made.push(geo, mat, mesh);
-      group.add(mesh);
+      made.push(geo, mat);
+      // eight slices around the board, so the ones behind the camera are not drawn
+      const slices: THREE.Matrix4[][] = Array.from({ length: 8 }, () => []);
+      for (const m of list) slices[Math.floor((Math.atan2(m.elements[14]! - cz, m.elements[12]! - cx) / Math.PI + 1) * 4) % 8]!.push(m);
+      const c = new THREE.Color();
+      slices.forEach((slice, s) => {
+        if (!slice.length) return;
+        const mesh = new THREE.InstancedMesh(geo, mat, slice.length);
+        slice.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setScalar(0.7 + hash(i, k + s * 3, 6) * 0.45)); });
+        mesh.receiveShadow = true;
+        made.push(mesh);
+        group.add(mesh);
+      });
     }).catch((e) => console.error('[forest]', name, e));
   });
   return {
@@ -279,7 +287,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   // the nearest ones first: the cap must not spend itself on one far corner
   const far = (m: THREE.Matrix4) => outside(m.elements[12]!, m.elements[14]!);
   trees = trees.sort((a, b) => far(a) - far(b)).slice(0, cap);
-  const stands = crags && quality !== 'low' ? farForest(trees, hash) : null;
+  const stands = crags && quality !== 'low' ? farForest(trees, cx, cz, hash) : null;
   if (stands) { group.add(stands.group); disposables.push(stands); trees = []; }
   const treeGeo = coniferGeometry(7, 0), vegMat = withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   const forest3d = new THREE.InstancedMesh(treeGeo, vegMat, trees.length);
