@@ -69,6 +69,17 @@ export const CONTENT_EN: {
     ash_hound: { name: 'Ash Hound', title: 'Pack beast', role: 'Fast, hunts in packs', lore: 'Hunting dogs of Brasal the ash would not let die. They still smell their masters.' },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
+    goblin_cutter: { name: 'Goblin Cutter', title: 'Thief of Rellegar', role: 'Light, carries the loot', lore: 'Fights just enough to keep what it is carrying.' },
+    veyr: {
+      name: 'Osmund Veyr', title: 'The Archivist', role: 'Keeper of the archives of Rellegar',
+      lore: 'He wrote down the three hundred sleepers of Rellegar so that no one would forget them. The Hollow let him keep writing, and he stopped asking who brought them in.',
+      bossText: {
+        intro: 'OSMUND VEYR raises his quill without turning. “One moment. I am finishing a line.”',
+        defensive: 'Veyr writes his own name in the air. The ink covers him like mail.',
+        enraged: '“Silence in the hall!” The walls obey.',
+        defeated: 'Veyr\'s quill rolls across the floor and leaves a crooked line, the only one in the archive.',
+      },
+    },
     splig: {
       name: 'Splig', title: 'King of All Goblins', role: 'Boss of Rellegar',
       lore: 'Ever since he found the key to the enclosure, Splig has charged a toll on both roads. Nobody has told him the gate lost its lock years ago.',
@@ -110,6 +121,9 @@ export const CONTENT_EN: {
     howl: { name: 'Howl', description: 'Action. Every hero within 3 cells tests Will; whoever fails suffers 1 fatigue.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
+    goblin_cut: { name: 'Low Cut', description: 'Ivory + amber melee. ✦: +1 damage.' },
+    veyr_quill: { name: 'Veyr\'s Quill', description: 'Ivory + crimson within 4 squares. ✦: Weakened for one round.' },
+    veyr_tremor: { name: 'Striking Out', description: 'Marks a 3x3 area and strikes it out at the start of the next enemy phase: ivory + 2 crimson. Pillars it touches lose 1 integrity.' },
     splig_chop: { name: 'Royal Smash', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
     maw_bite: { name: 'Bite', description: 'Ivory + 2 crimson + amber melee. ✦: +1 damage.' },
@@ -214,6 +228,8 @@ export const CONTENT_EN: {
     prayer_beads: {name:'Prayer Beads', description:'+1 to your heals.'},
     vein_map: {name:'Vein Map', description:'Tavia\'s map of the galleries. Take it out through the exit.'},
     ward_token: {name:'Escorted', description:'Stays with you: -1 Speed. Hand it to an adjacent hero (1 action). End your turn next to a wounded to lift them.'},
+    bronze_key: {name:'Bronze Key', description:'Opens the door under the portico. A closed eye is engraved on it. If its bearer falls, the key falls too.'},
+    sleepers_register: {name:'Register of Sleepers', description:'Three hundred names in a single hand. Take it out of the archives. If its bearer falls, the book falls too.'},
     lamp_oil: {name:'Skin of Oil', description:'Pour it into the great lantern, beside Ennis (1 action).'},
     powder_charge: {name:'Powder Charge', description:'Set it on a rune of the mother vein (1 action).'},
     vault_ember: {name:'The Ember', description:'Whoever carries it suffers 1 fatigue at the start of their turn. Take it out through an exit.'},
@@ -274,6 +290,16 @@ export const CONTENT_EN: {
     taunting: { name: 'Taunting', description: 'Enemies prefer to attack this unit.' },
   },
   maps: {
+    rellegar_ford: {
+      name: 'The Ford of the Ruins', intro: 'The road ends in the water. On the far side, among the trees, raiders turn over what is left of Rellegar abbey.',
+      areas: { camino: 'Forest Road', orilla: 'South Shore', vado: 'The Ford', estanque: 'The Deep Pond', ribera: 'The Abbey\'s Bank', atrio: 'The Court', umbral: 'The Sunken Stair', toma: 'The Intake', campamento: 'The Raiders\' Camp', nave: 'The Roofless Nave', claustro: 'The Cloister' },
+      objectives: { explore: 'Reach the ford', way: 'Win a way in: the key, the intake or Splig', down: 'Take the whole party down to the archives' },
+    },
+    rellegar_archives: {
+      name: 'The Archives Under the Ruins', intro: 'Under the abbey there is more abbey: stone halls, black water and shelves up to the vault. Someone still keeps the register.',
+      areas: { umbral: 'The Sunken Stair', sala: 'The Hall of Pillars', armeria: 'The Armoury', biblioteca: 'The Library', escribania: 'The Scriptorium', nombres: 'The Chamber of Names', canal: 'The Canal', toma: 'The Intake', valle: 'The Valley' },
+      objectives: { explore: 'Find the library', register: 'Find the Register of Sleepers', escape: 'Take the Register out by the stair or the intake' },
+    },
     rellegar_rest: {
       name: 'Rellegar’s Rest', intro: 'The campfire still smoulders. Two paths wind past the pools.',
       areas: { camp: 'Caravan Road', bank: 'The Meadow', pools: 'The Pools', lair: 'The Ruined Enclosure' },

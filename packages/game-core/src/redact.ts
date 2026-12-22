@@ -19,11 +19,12 @@ export function redactState(state: GameState, opts: { debug?: boolean } = {}): G
     else if (o.kind === 'trapped_chest' && !o.detected) { o.kind = 'chest'; delete o.detected; }
     if ((o.kind === 'chest' || o.kind === 'trapped_chest' || o.kind === 'sarcophagus') && o.loot) o.loot = [];
     if (o.kind === 'fissure') delete o.attribute; // the attribute that closes it is secret (MISIONES INT-B)
+    if (!o.known) delete o.holds; // what an encounter's prop hides (encounter.ts)
     if (!o.known) delete o.plan; // so is the chest that hides the Vein Map (MISIONES II-1a)
   }
   if (!opts.debug) for (const u of Object.values(s.units)) delete u.trueMirror; // which mirror holds Seradyn is secret (MISIONES II-2a)
   if (s.order) { const at = s.order[s.turn ?? 0]; s.order = s.order.filter((id) => s.units[id]); s.turn = Math.max(0, s.order.indexOf(at!)); } // hidden monsters stay out of the turn bar
-  if (!opts.debug) s.aiTrace = [];
+  if (!opts.debug) { s.aiTrace = []; delete s.pending; }
   // the Hollow's hand and the order of its deck stay secret (§16); only the hand size is public
   if (s.hollow && !opts.debug) s.hollow = { deck: [], hand: [], discard: s.hollow.discard, usedOn: s.hollow.usedOn, handCount: s.hollow.hand.length };
   return s;

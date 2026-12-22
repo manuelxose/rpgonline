@@ -1,6 +1,6 @@
 import type { Cell, GameState, Unit } from './types';
 import { hasTrait } from './stats';
-import { DECK_THICKNESS, EYE_HEIGHT, LEVEL_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, type Spot } from './map';
+import { ELEVATION_RULES, levelGap, DECK_THICKNESS, EYE_HEIGHT, LEVEL_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, type Spot } from './map';
 import { UNIT_DEFS } from './content/units';
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -170,7 +170,7 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
     if (closed.has(cur)) continue;
     closed.add(cur);
     const c = keyToCell(map, cur);
-    const done = goalAdjacent ? h(c.x, c.y) <= 1 && !(livingUnitAt(state, c.x, c.y, c.z) && cur !== start) : c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0);
+    const done = goalAdjacent ? h(c.x, c.y) <= 1 && (map.floorOf(c.x, c.y, c.z) === map.floorOf(to.x, to.y, to.z) || levelGap(map, c, to) <= ELEVATION_RULES.meleeLevels) && !(livingUnitAt(state, c.x, c.y, c.z) && cur !== start) : c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0);
     if (done) {
       const path: Cell[] = [c];
       let k = cur;
@@ -223,7 +223,9 @@ function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cel
   const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   // a cave and the surfaces over the ground never see each other, not even next door through the roof
   if ((map.underground(a.x, a.y, a.z) && b.z) || (map.underground(b.x, b.y, b.z) && a.z)) return false;
-  if (d <= 1) return true;
+  // from the open ground into a cave only through its mouth: the rock beside it and over it counts at both ends too
+  const across = map.underground(a.x, a.y, a.z) !== map.underground(b.x, b.y, b.z);
+  if (d <= 1) return !across || levelGap(map, a, b) <= ELEVATION_RULES.meleeLevels;
   if ((!a.z && map.terrainAt(a.x, a.y).kind === 'pit') || (!b.z && map.terrainAt(b.x, b.y).kind === 'pit')) return false;
   // one cell of margin: a segment along the box edge touches the neighbours' edges
   const x0 = Math.min(a.x, b.x) - 1, x1 = Math.max(a.x, b.x) + 1, y0 = Math.min(a.y, b.y) - 1, y1 = Math.max(a.y, b.y) + 1;
@@ -243,10 +245,10 @@ function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cel
   for (const u of Object.values(state.units)) if (!u.dead && !u.downed) for (const c of cellsOf(u)) {
     if (!mine.has(`${c.x},${c.y},${c.z ?? 0}`)) band(c.x, c.y, map.surfaceY(c.x, c.y, c.z), map.surfaceY(c.x, c.y, c.z) + FIGURE_HEIGHT);
   }
-  for (const o of Object.values(state.objects)) if (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble') band(o.x, o.y, -Infinity, map.groundY(o.x, o.y) + 3);
+  for (const o of Object.values(state.objects)) if (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble' || o.kind === 'support') band(o.x, o.y, -Infinity, map.groundY(o.x, o.y) + 3);
   const blockers: (Cell & { bands: [number, number][] })[] = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue;
+    if (!across && ((x === a.x && y === a.y) || (x === b.x && y === b.y))) continue;
     if (!map.inBounds(x, y)) { blockers.push({ x, y, bands: [[-Infinity, Infinity]] }); continue; }
     band(x, y, -Infinity, map.topAt(x, y));
     if (map.def.storeyLevel != null && map.def.deck?.[y]?.[x] === '#') {

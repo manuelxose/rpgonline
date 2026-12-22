@@ -4,6 +4,7 @@ import { AUTO_GROUND, ELEVATION_RULES, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, i
 import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { ITEMS } from './content/items';
+import { encounterProblems } from './encounter';
 
 const LOOT_CHARS = 'CXS$'; // chests, trapped chests, sarcophagi and whatever lies on a river bottom
 
@@ -42,6 +43,7 @@ export function validateMapDef(def: MapDef): string[] {
     if (!a.id) out.push(`El área ${i + 1} no tiene id.`);
     if (r.x0 > r.x1 || r.y0 > r.y1 || r.x0 < 0 || r.y0 < 0 || r.x1 >= w || r.y1 >= h) out.push(`El rectángulo del área «${a.id}» está fuera del mapa o invertido.`);
     for (const b of def.areas.slice(i + 1)) {
+      if ((a.floor ?? b.floor) !== (b.floor ?? a.floor)) continue; // one over the other
       if (r.x0 <= b.rect.x1 && b.rect.x0 <= r.x1 && r.y0 <= b.rect.y1 && b.rect.y0 <= r.y1) out.push(`Las áreas «${a.id}» y «${b.id}» se solapan.`);
     }
   });
@@ -62,9 +64,7 @@ export function validateMapDef(def: MapDef): string[] {
   if (def.mission?.next && !MAPS[def.mission.next.mapId]) out.push(`El tramo siguiente «${def.mission.next.mapId}» no existe.`);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if ('DG'.includes(m.char(x, y))) {
-      const ew = m.terrainAt(x - 1, y).kind === 'wall' && m.terrainAt(x + 1, y).kind === 'wall';
-      const ns = m.terrainAt(x, y - 1).kind === 'wall' && m.terrainAt(x, y + 1).kind === 'wall';
-      if (!ew && !ns) out.push(`La puerta o reja de ${x},${y} debe estar entre dos muros.`);
+      if (m.doorAxis(x, y) === null) out.push(`La puerta o reja de ${x},${y} debe estar entre dos muros.`);
     }
   }
 
@@ -76,23 +76,24 @@ export function validateMapDef(def: MapDef): string[] {
     taken.add(cell(c));
   };
   if (def.heroSpawns.length !== HERO_IDS.length) out.push(`Hacen falta ${HERO_IDS.length} salidas de héroe; hay ${def.heroSpawns.length}.`);
-  def.heroSpawns.forEach((c, i) => { place(c, `La salida del héroe ${i + 1}`); if (m.areaAt(c.x, c.y) !== def.startArea) out.push(`La salida del héroe ${i + 1} no está en el área de inicio.`); });
+  def.heroSpawns.forEach((c, i) => { place(c, `La salida del héroe ${i + 1}`); if (m.areaAt(c.x, c.y, c.z) !== def.startArea) out.push(`La salida del héroe ${i + 1} no está en el área de inicio.`); });
   let bosses = 0;
   for (const e of def.enemies) {
     const d = UNIT_DEFS[e.defId];
     if (!d || d.side !== 'enemy') { out.push(`Enemigo desconocido «${e.defId}».`); continue; }
     place(e, d.name);
-    if (d.boss) { bosses++; if (m.areaAt(e.x, e.y) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
+    if (d.boss) { bosses++; if (m.areaAt(e.x, e.y, e.z) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
     else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }
   const heralds = def.mission?.maw?.guard ? 2 : 1; // the Maw keeps a second herald as its guard (MISIONES FIN-B)
   if (classic ? bosses !== heralds : bosses > heralds) out.push(`Hace falta exactamente ${heralds} jefe${heralds > 1 ? 's' : ''}; hay ${bosses}.`);
-  for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
+  for (const c of def.reinforcementSpawns) if (!walk(c) || (!def.mission?.encounter && m.areaAt(c.x, c.y) !== def.bossArea)) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
   for (const [k, items] of Object.entries(def.loot)) {
     const [x, y] = k.split(',').map(Number) as [number, number];
     if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre, sarcófago ni nada hundido.`);
     for (const it of items) if (!ITEMS[it]) out.push(`Botín en ${k}: objeto desconocido «${it}».`);
   }
+  out.push(...encounterProblems(m));
   if (out.length) return out;
 
   // connectivity, on a real game state (needs the def registered for createGame/getMap; restored afterwards)

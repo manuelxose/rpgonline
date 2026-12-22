@@ -265,6 +265,24 @@ export const ENEMIES: Record<string, UnitDef> = {
     },
     lore: 'Dispara desde la espesura y corre hacia lo que pueda llevarse.',
   },
+  goblin_cutter: {
+    id: 'goblin_cutter', name: 'Tajador Goblin', title: 'Ratero de Rellegar', side: 'enemy', role: 'Ligero, carga con el botín',
+    maxHp: 3, movement: 5, defense: ['steel'], ap: 1, abilities: ['goblin_cut'], basic: 'goblin_cut', color: '#8a6a3a',
+    group: { 2: [3, 0], 3: [3, 1], 4: [4, 1] },
+    lore: 'Pelea lo justo para que no le quiten lo que lleva.',
+  },
+  veyr: {
+    id: 'veyr', name: 'Osmund Veyr', title: 'El Archivero', side: 'enemy', role: 'Custodio de los archivos de Rellegar',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 2, knowledge: 5, will: 4, instinct: 3 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['veyr_quill', 'veyr_tremor'], basic: 'veyr_quill', color: '#5f7f86', boss: true,
+    lore: 'Anotó a los trescientos dormidos de Rellegar para que nadie los olvidara. El Hueco le dejó seguir escribiendo, y él dejó de preguntar quién se los traía.',
+    bossText: {
+      intro: 'OSMUND VEYR levanta la pluma sin volverse. «Un momento. Estoy terminando una línea».',
+      defensive: 'Veyr escribe su propio nombre en el aire. La tinta lo cubre como una cota.',
+      enraged: '«¡Silencio en la sala!» Las paredes obedecen.',
+      defeated: 'La pluma de Veyr rueda por el suelo y deja una línea torcida, la única del archivo.',
+    },
+  },
   barghest: {
     id: 'barghest', name: 'Barghest', title: 'Bestia de la guarida', side: 'enemy', role: 'Fuerte, guía a la partida',
     maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['barghest_bite', 'howl'], basic: 'barghest_bite', color: '#3b3440',

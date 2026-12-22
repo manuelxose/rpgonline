@@ -1,4 +1,5 @@
 import type { Msg } from './i18n';
+import type { ActionDef, PropLook, RoleDef } from './encounter';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
 
@@ -82,6 +83,9 @@ export interface Unit {
   trueMirror?: boolean;
   /** Grown into the ground (Morvane in the heart of sap, II-3b): never moves. */
   rooted?: boolean;
+  /** What it does besides fighting, and the prop it carries (encounter.ts). */
+  role?: RoleDef;
+  carries?: string;
   /** A freed prisoner (MISIONES II-2b) follows this hero. */
   follows?: string;
   /** Speed lent by an omen for this activation only. */
@@ -127,7 +131,9 @@ export type ObjectKind =
   /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
   | 'sunken'
   /** Someone hurt waiting to be lifted by the hero who carries the ward token (MissionDef.relief); blocks nothing. */
-  | 'wounded';
+  | 'wounded'
+  /** Something to search, open or work, and a structural pillar (encounter.ts). */
+  | 'cache' | 'support';
 
 export interface MapObject {
   id: string;
@@ -148,6 +154,14 @@ export interface MapObject {
   /** II-1a: the chest that hides the Vein Map (secret until opened or read by the guide), and whether its secret is out. */
   plan?: boolean;
   known?: boolean;
+  /** Encounter props: how it looks, whether it stands in the way, the pool it was dealt from and what it hides (secret until `known`). */
+  look?: PropLook;
+  solid?: boolean;
+  pool?: string;
+  holds?: string;
+  /** Pillars: integrity left. */
+  hp?: number;
+  maxHp?: number;
 }
 
 export type FissureAttribute = 'strength' | 'knowledge' | 'instinct';
@@ -198,6 +212,17 @@ export interface GameState {
   /** The Hollow's omen deck and hidden hand (§16); redacted snapshots carry only `handCount`. */
   hollow?: { deck: string[]; hand: string[]; discard: string[]; usedOn: string[]; handCount?: number };
   flags: Record<string, boolean | number>;
+  /** Encounters (encounter.ts): side objectives, triggers already spent, actions put off, flooded cells by "x,y". */
+  goals?: Record<string, number>;
+  fired?: string[];
+  pending?: { round: number; do: ActionDef[] }[];
+  flood?: Record<string, true>;
+  /** How the section before ended, how each one did (`mapId:outcome`, and `mapId:goal:id`), and the monsters left standing in it. */
+  entered?: string;
+  /** Round this section began (missions in several sections keep counting rounds). */
+  since?: number;
+  outcomes?: string[];
+  left?: Record<string, number>;
   /** Monsters that broke out through the city gate (INT-B). */
   escaped?: number;
   /** Lava that came after the map was drawn (MISIONES II-1b), by "x,y": the last round it lasts, or 0 for good. */
@@ -294,6 +319,11 @@ export type GameEvent =
   | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' }
   | { type: 'objective'; id: string; progress: number; total: number }
   | { type: 'section'; mapId: string }
+  /** A side objective of the encounter moved on. */
+  | { type: 'goal'; id: string; progress: number; total: number }
+  /** A pillar came down there; water covered those cells. */
+  | { type: 'collapse'; x: number; y: number }
+  | { type: 'flood'; cells: Cell[] }
   /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */
   | { type: 'lava' }
   | { type: 'clock'; progress: number; limit: number }

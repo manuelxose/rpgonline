@@ -1,4 +1,4 @@
-import type { Cell, GameState, Unit } from './types';
+import type { Cell, GameState, MapObject, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
 import { ELEVATION_RULES, chebyshev, getMap, isWalkable, kindAt, levelGap } from './map';
 import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
@@ -10,6 +10,7 @@ import {
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
+import { besideSupport, crack, dropLoad, fire } from './encounter';
 
 interface Option {
   score: number;
@@ -67,6 +68,10 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     } else cells = near;
   }
   // the Ember (MISIONES INT-A): the thief goes for it or runs with it; everyone hunts its carrier
+  if (e.role && !frozen && roleTurn(ctx, e, targets, budget, oneAction)) return;
+  // a guard fights from inside its area and leaves it to no one
+  const post = e.role?.kind === 'guard' ? e.role.area : undefined;
+  if (post && map.areaAt(e.x, e.y, e.z) === post) cells = cells.filter((c) => map.areaAt(c.x, c.y, c.z) === post);
   const quest = map.def.mission?.ember;
   const carrier = quest ? targets.find(carriesEmber) : undefined;
   if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
@@ -187,7 +192,48 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     const path = goal && findPathAStar(s, map, e, goal);
     if (path) { trace(ctx, `${name(e)} avanza hacia la caravana.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
   }
+  if (post && map.areaAt(e.x, e.y, e.z) === post && !targets.some((t) => map.areaAt(t.x, t.y, t.z) === post)) { trace(ctx, `${name(e)} guarda su puesto.`); return; }
   approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * (oneAction ? 1 : 2));
+}
+
+/** What a bearer or a wrecker does instead of fighting (encounter.ts). False: it fights as usual. */
+function roleTurn(ctx: Ctx, e: Unit, targets: Unit[], budget: number, oneAction: boolean): boolean {
+  const { s, map } = ctx, role = e.role!;
+  let moves = budget * (oneAction ? 1 : 2);
+  if (role.kind === 'wrecker') {
+    if (targets.some((t) => chebyshev(t, e) <= 1)) return false; // whoever stands in its way comes first
+    const up = Object.values(s.objects).filter((o) => o.kind === 'support' && o.state !== 'fallen');
+    const strike = (o: MapObject) => { pushLog(ctx, 'supportStrikes', { unit: ref.unit(e.defId) }, 'danger'); crack(ctx, o, 1); };
+    const near = up.find((o) => chebyshev(o, e) <= 1);
+    if (near) { trace(ctx, `${name(e)} golpea un pilar.`); strike(near); return true; }
+    const goals = up.flatMap((o) => besideSupport(s, map, o).map((c) => ({ o, path: findPathAStar(s, map, e, c) }))).filter((g) => g.path).sort((a, b) => a.path!.length - b.path!.length);
+    if (!goals.length) return false;
+    trace(ctx, `${name(e)} va a por un pilar.`);
+    walkBudget(ctx, e, goals[0]!.path!, budget);
+    if (!oneAction && !e.dead && chebyshev(goals[0]!.o, e) <= 1) strike(goals[0]!.o);
+    return true;
+  }
+  if (role.kind !== 'bearer') return false;
+  if (!e.carries) {
+    const loads = Object.values(s.objects).filter((o) => o.pool === role.pool && o.state === 'closed' && map.areaAt(o.x, o.y) !== role.area
+      && !enemies(s).some((x) => x.carries === o.id));
+    const lift = (o: MapObject) => { o.state = 'carried'; e.carries = o.id; o.x = e.x; o.y = e.y; ctx.events.push({ type: 'object', objectId: o.id, state: 'carried', byId: e.id }); pushLog(ctx, 'bearerLifts', { unit: ref.unit(e.defId) }, 'danger'); };
+    const to = loads.map((o) => ({ o, path: chebyshev(o, e) <= 1 ? [] : findPathAStar(s, map, e, o, true) })).filter((g) => g.path).sort((a, b) => a.path!.length - b.path!.length)[0];
+    if (!to) return false; // nothing left to carry: it fights
+    trace(ctx, `${name(e)} va a por un fardo.`);
+    if (to.path!.length) { walkBudget(ctx, e, to.path!, budget); moves = oneAction ? 0 : budget; }
+    if (e.dead || chebyshev(to.o, e) > 1) return true;
+    if (to.path!.length) { if (!oneAction) lift(to.o); return true; }
+    lift(to.o);
+    moves = oneAction ? 0 : budget;
+  }
+  const r = map.def.areas.find((a) => a.id === role.area)!.rect;
+  let goal: Cell | undefined;
+  for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (isWalkable(s, map, x, y) && !unitAt(s, x, y) && (!goal || chebyshev(e, { x, y }) < chebyshev(e, goal))) goal = { x, y };
+  const path = goal && findPathAStar(s, map, e, goal);
+  if (path && moves) { trace(ctx, `${name(e)} se lleva un fardo.`); walkBudget(ctx, e, path, moves); }
+  if (!e.dead && map.areaAt(e.x, e.y) === role.area) { dropLoad(ctx, e); pushLog(ctx, 'bearerArrives', { unit: ref.unit(e.defId) }, 'danger'); fire(ctx, { type: 'delivered', pool: role.pool }); }
+  return true;
 }
 
 /** Ilvar's turn while the Ember is not in a hero's hands. Returns false to fight as usual. */

@@ -24,6 +24,8 @@ export interface ItemDef {
   art?: string;
   /** The heroes' face of a relic (REGLAMENTO §20.5): never bought or sold. */
   relic?: boolean;
+  /** An encounter's prize (encounter.ts): it falls where its bearer falls, and stays behind when the mission ends. */
+  quest?: boolean;
 }
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -54,6 +56,8 @@ export const ITEMS: Record<string, ItemDef> = {
   vault_ember: { id: 'vault_ember', rarity: 'common', name: 'El Ascua', description: 'Quien la lleva sufre 1 de fatiga al empezar su turno. Sácala por una salida.', kind: 'consumable', art: 'second_dawn' },
   vein_map: { id: 'vein_map', rarity: 'common', name: 'Plano de vetas', description: 'El mapa de las galerías de Tavia. Sácalo por la salida.', kind: 'consumable', art: 'purification' },
   ward_token: { id: 'ward_token', rarity: 'common', name: 'Escoltado', description: 'Va contigo: -1 a tu Velocidad. Pásalo a un héroe adyacente (1 acción). Si acabas el turno junto a un herido, lo recoges.', kind: 'consumable', use: { pass: true }, art: 'healing_potion' },
+  bronze_key: { id: 'bronze_key', rarity: 'common', name: 'Llave de bronce', description: 'Abre la puerta bajo el pórtico. Tiene grabado un ojo cerrado. Si su portador cae, la llave cae con él.', kind: 'consumable', quest: true, art: 'arcane_ring' },
+  sleepers_register: { id: 'sleepers_register', rarity: 'common', name: 'Registro de los Dormidos', description: 'Trescientos nombres y una sola letra. Sácalo de los archivos. Si su portador cae, el libro cae con él.', kind: 'consumable', quest: true, art: 'purification' },
   lamp_oil: { id: 'lamp_oil', rarity: 'common', name: 'Odre de aceite', description: 'Viértelo en la gran linterna, junto a Ennis (1 acción).', kind: 'consumable', art: 'healing_potion' },
   powder_charge: { id: 'powder_charge', rarity: 'common', name: 'Carga de pólvora', description: 'Colócala sobre una runa de la veta madre (1 acción).', kind: 'consumable', art: 'healing_potion' },
   passage_seal: { id: 'passage_seal', rarity: 'common', name: 'Sello de paso', description: 'Sales por una salida sin gastar movimiento.', kind: 'consumable', art: 'purification' },

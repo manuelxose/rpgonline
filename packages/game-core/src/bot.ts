@@ -1,7 +1,8 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
 import { ITEMS } from './content/items';
-import { chebyshev, getMap, isWalkable, objectAt } from './map';
+import { chebyshev, getMap, isWalkable, levelGap, objectAt } from './map';
+import { encounterOf, holds } from './encounter';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
 import { expectedDamage } from './dice';
@@ -109,6 +110,8 @@ export function botCommand(s: GameState): GameCommand | null {
     }
     if (best) return best.cmd;
   }
+  const aim = encounterPlan(s, hero, foes);
+  if (aim) return aim;
 
   // tired and nothing better to do: rest
   if (hero.ap > 0 && (hero.fatigue ?? 0) >= staminaOf(hero) - 1 && staminaOf(hero) > 0 && !hero.usedThisActivation.includes('rest') && !foes.some((f) => chebyshev(f, hero) <= 2)) {
@@ -426,6 +429,46 @@ function exploreTarget(s: GameState, hero: Unit): Cell | undefined {
     if (goal) return goal;
   }
   return undefined;
+}
+
+/** What an encounter asks for next (encounter.ts): the way out once it would count, a bundle or coffer not yet opened otherwise. */
+function encounterPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
+  const map = getMap(s.mapId), enc = encounterOf(map);
+  if (!enc) return null;
+  const ctx = { s, map, events: [], debug: false }, hid = hero.id;
+  const far = reachableCells(s, map, hero, computeReach(s, map, hero, 99));
+  const go = (to: Cell): GameCommand | null => {
+    const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
+    const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
+    const step = cells.find((c) => c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0)) ?? stepToward(s, hero, to, cells);
+    return step ? { type: 'move', heroId: hid, to: { x: step.x, y: step.y, ...(step.z ? { z: step.z } : {}) } } : null;
+  };
+  const exits = (enc.triggers ?? []).filter((t) => t.on.type === 'enters' && t.on.all && t.do.some((a) => a.type === 'end') && (t.when ?? []).every((c) => holds(ctx, c)))
+    .flatMap((t) => [(t.on as { area: string | string[] }).area].flat());
+  if (exits.length) {
+    if (exits.includes(map.areaAt(hero.x, hero.y, hero.z) ?? '')) return { type: 'endActivation', heroId: hid };
+    // not the first cell of the way out, so whoever comes behind still fits
+    const cells = far.filter((c) => exits.includes(map.areaAt(c.x, c.y, c.z) ?? '')).sort((a, b) => a.cost - b.cost);
+    const goal = cells[Math.min(cells.length - 1, 3)];
+    const step = goal && go(goal);
+    if (step) return step;
+  }
+  if (foes.some((f) => chebyshev(f, hero) <= 4)) return null;
+  const props = Object.values(s.objects).filter((o) => (o.kind === 'cache' || o.kind === 'door') && o.state === 'closed' && !enc.props?.find((p) => p.id === o.id && p.needs && !hero.inventory.includes(p.needs)))
+    .map((o) => {
+      // beside it on its own floor, never on the roof over it, and inside its room, or it stays out of sight
+      const area = o.kind === 'door' ? null : map.areaAt(o.x, o.y), seen = !area || s.revealedAreas.includes(area);
+      if (seen && chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= 2) return { o, n: 0, at: o as Cell };
+      const best = far.filter((c) => chebyshev(c, o) <= 1 && levelGap(map, c, o) <= 2 && (seen || map.areaAt(c.x, c.y, c.z) === area)).sort((a, b) => a.cost - b.cost)[0];
+      return { o, n: best?.cost ?? Infinity, at: best ?? (o as Cell) };
+    }).filter((p) => p.n < Infinity)
+    .sort((a, b) => Number(!!b.o.pool) - Number(!!a.o.pool) || Number(b.o.kind === 'door') - Number(a.o.kind === 'door') || a.n - b.n);
+  for (const { o, n, at } of props) {
+    if (!n) return hero.ap > 0 ? { type: 'interact', heroId: hid, objectId: o.id } : { type: 'endActivation', heroId: hid }; // out of actions: it waits here for its next turn
+    const step = go(at);
+    if (step) return step;
+  }
+  return null;
 }
 
 /** Runs bot commands until the game ends or `maxCommands` is reached. */

@@ -178,6 +178,8 @@ export interface MissionReport {
   loot?: string[];
   /** Wounded lifted in an escort-and-rescue mission (MissionDef.relief): gold for each, one at most if the Hollow won. */
   rescued?: number;
+  /** How its encounters ended and the side objectives done (GameState.outcomes): each becomes a flag of the book. */
+  outcomes?: string[];
 }
 
 /** Written once and never edited. Scenes are kept by id, so the page can be read again as it was. */
@@ -566,6 +568,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
       if (slot) { delete h.equipment[slot]; break; }
     }
   }
+  for (const o of r.outcomes ?? []) if (typeof o === 'string' && !p.flags.includes(o)) p.flags.push(o);
   p.purse.gold += RESCUE_GOLD * (r.by === 'heroes' ? r.rescued ?? 0 : Math.min(1, r.rescued ?? 0));
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
@@ -699,9 +702,10 @@ export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<str
 export function missionReport(s: GameState): MissionReport | null {
   if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
   const party = partyOf(s);
-  for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => i !== 'ward_token'); // the escorted stays behind
+  for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => i !== 'ward_token' && !ITEMS[i]?.quest); // the escorted stays behind, and so does an encounter's prize
   return {
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
+    ...(s.outcomes?.length ? { outcomes: [...s.outcomes] } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
     hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),
   };

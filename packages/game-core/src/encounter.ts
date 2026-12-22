@@ -1,0 +1,500 @@
+import type { Cell, GameState, MapObject, StatusId, Unit } from './types';
+import type { Attribute } from './content/units';
+import { UNIT_DEFS } from './content/units';
+import { ITEMS } from './content/items';
+import { ORTHOGONAL, chebyshev, isWalkable, objectAt, type GameMap } from './map';
+import {
+  type Ctx, addStatus, advanceClock, attributeTest, dealDamage, endMission, enemies, heroes, nearestFree, pushLog, revealArea, setObjective, spawnAt, unitAt,
+} from './engine';
+import { randomInt } from './rng';
+import { maxHpOf } from './stats';
+import { ref } from './i18n';
+
+/**
+ * Declarative encounters (MapDef.mission.encounter): what can be searched, what holds the roof up, and what happens when.
+ * Everything here is plain JSON, so a map keeps its rules when it is exported, duplicated or edited, and a new chapter
+ * needs content, not engine code. The server runs it; clients only see what `redact.ts` lets through.
+ */
+export interface EncounterDef {
+  /** Objects to search, open or work, each an action. */
+  props?: PropDef[];
+  /** What a prop can hold, by id. */
+  contents?: Record<string, ContentDef>;
+  /** Contents dealt in secret among the props of a pool; the first one is always dealt. */
+  pools?: Record<string, string[]>;
+  /** Structural pillars: they lose integrity and, at 0, fall and change the map. */
+  supports?: SupportDef[];
+  /** Cells already full of debris when the section starts; `clear` opens them. */
+  rubble?: Cell[];
+  /** Named groups of cells: where reinforcements come in, where the party starts by how it got here. */
+  points?: Record<string, Cell[]>;
+  /** Party start (an id of `points`) by the outcome of the section before; without one, MapDef.heroSpawns. */
+  entries?: Record<string, string>;
+  /** Side objectives, shown next to the main one and reported to the campaign once done. */
+  goals?: { id: string; text: string; total?: number }[];
+  triggers?: TriggerDef[];
+  /** Chronicle, names and goals, by id. */
+  texts: Record<string, { es: string; en: string }>;
+}
+
+/** Look of a prop: which model the board draws. */
+export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel'] as const;
+export type PropLook = typeof PROP_LOOKS[number];
+
+export interface PropDef {
+  id: string;
+  look: PropLook;
+  x: number;
+  y: number;
+  /** Text id of its name. */
+  name: string;
+  /** Attribute test that opens it; failing still costs the action. */
+  test?: Attribute;
+  /** What failing the test does. */
+  fail?: ActionDef[];
+  /** Fixed content, or a pool dealt in secret. */
+  holds?: string;
+  pool?: string;
+  /** Stands in the way like a chest. */
+  solid?: boolean;
+  /** An item the hero must carry to use it. */
+  needs?: string;
+  /** Can be worked again and again (a winch). */
+  repeat?: boolean;
+}
+
+export interface ContentDef {
+  /** Text id told when found. */
+  text: string;
+  do?: ActionDef[];
+}
+
+export interface SupportDef {
+  id: string;
+  x: number;
+  y: number;
+  integrity: number;
+  /** What its fall does to the map: debris, new gaps, water. */
+  fall?: ActionDef[];
+}
+
+export type TriggerOn =
+  | { type: 'start' }
+  /** A new round begins / the Hollow's turn begins. */
+  | { type: 'round' } | { type: 'hollow' }
+  | { type: 'opened'; prop: string }
+  /** A figure of this kind falls, or drops to this share of its health. */
+  | { type: 'killed'; defId: string } | { type: 'hurt'; defId: string; below: number }
+  /** A hero ends a move there; `all`: every hero on their feet stands in one of the areas. */
+  | { type: 'enters'; area: string | string[]; all?: boolean }
+  | { type: 'collapsed'; support?: string }
+  /** A bearer leaves its load in its area. */
+  | { type: 'delivered'; pool: string }
+  | { type: 'flag'; id: string }
+  /** The clock runs out: replaces the usual defeat. */
+  | { type: 'clock' };
+
+export type ConditionDef =
+  | { type: 'flag'; id: string; not?: boolean }
+  /** Rounds of this section, the first one being 1. */
+  | { type: 'round'; from?: number; to?: number; every?: number }
+  | { type: 'party'; min?: number; max?: number }
+  | { type: 'act'; act: 1 | 2 }
+  | { type: 'supports'; min?: number; max?: number }
+  | { type: 'clock'; min: number }
+  /** How the section before ended. */
+  | { type: 'entered'; by: string[]; not?: boolean }
+  | { type: 'alive'; defId: string; not?: boolean }
+  /** Some hero carries it. */
+  | { type: 'holding'; item: string; not?: boolean };
+
+export type ActionDef =
+  | { type: 'say'; text: string; tone?: 'info' | 'danger' | 'system' | 'loot' }
+  | { type: 'flag'; id: string; value?: boolean }
+  /** `n` figures plus `perHero` for each hero beyond the second, within the size of their group. */
+  | { type: 'spawn'; defId: string; at: string; n?: number; perHero?: number; role?: RoleDef; hp?: number }
+  /** Whoever was left standing in the section before arrives. */
+  | { type: 'survivors'; at: string }
+  | { type: 'reveal'; area: string }
+  | { type: 'wake'; defId: string }
+  /** Doors, gates and levers by object id. */
+  | { type: 'open'; object: string } | { type: 'close'; object: string }
+  | { type: 'objective'; id: string; n?: number }
+  | { type: 'goal'; id: string; n?: number }
+  | { type: 'clock'; n: number }
+  | { type: 'end'; by: 'heroes' | 'hollow'; outcome: string }
+  | { type: 'crack'; support: string | 'weakest' | 'random'; n?: number }
+  | { type: 'block'; cells: Cell[] } | { type: 'clear'; cells: Cell[] } | { type: 'flood'; cells: Cell[] }
+  /** On whoever set it off, or on everyone. */
+  | { type: 'hurt'; n: number; all?: boolean } | { type: 'tire'; n: number; all?: boolean }
+  | { type: 'status'; status: StatusId; rounds: number; all?: boolean }
+  | { type: 'give'; item: string }
+  /** `n` closed props of the pool turn out not to hold its first content. */
+  | { type: 'ruleOut'; pool: string; n: number }
+  | { type: 'role'; defId: string; role: RoleDef }
+  | { type: 'later'; rounds: number; do: ActionDef[] };
+
+export interface TriggerDef { id: string; on: TriggerOn; when?: ConditionDef[]; do: ActionDef[]; /** Every time, not only the first. */ repeat?: boolean }
+
+/** What a monster does besides fighting. */
+export type RoleDef =
+  /** Holds an area: it fights from inside it and does not chase anyone out of it. */
+  | { kind: 'guard'; area: string }
+  /** Picks up props of a pool and takes them to an area. */
+  | { kind: 'bearer'; pool: string; area: string }
+  /** Goes for the pillars. */
+  | { kind: 'wrecker' };
+
+export const encounterOf = (map: GameMap): EncounterDef | undefined => map.def.mission?.encounter;
+/** Quest items fall where their bearer falls (ITEMS[..].quest). */
+export const questItems = (u: Unit) => u.inventory.filter((i) => ITEMS[i]?.quest);
+const T = (ctx: Ctx, id: string) => ref.text(ctx.map.def.id, id);
+const standing = (s: GameState) => Object.values(s.objects).filter((o) => o.kind === 'support' && o.state !== 'fallen');
+export const supportsLeft = (s: GameState) => standing(s).length;
+
+// ---------------------------------------------------------------- setup
+
+/** Puts the encounter's objects on the board. The dealing uses the game's own dice stream, so a seed always hides things alike. */
+export function setupEncounter(s: GameState, map: GameMap): void {
+  delete s.fired; delete s.pending; delete s.goals; delete s.flood;
+  const enc = encounterOf(map);
+  if (!enc) return;
+  s.fired = [];
+  if (enc.goals?.length) s.goals = Object.fromEntries(enc.goals.map((g) => [g.id, 0]));
+  const dealt: Record<string, string[]> = {};
+  for (const [pool, ids] of Object.entries(enc.pools ?? {})) {
+    const slots = (enc.props ?? []).filter((p) => p.pool === pool).length;
+    const rest = ids.slice(1), hand = ids.slice(0, 1);
+    while (hand.length < slots && rest.length) hand.push(rest.splice(randomInt(s, rest.length), 1)[0]!);
+    dealt[pool] = [];
+    while (hand.length) dealt[pool].push(hand.splice(randomInt(s, hand.length), 1)[0]!);
+  }
+  for (const p of enc.props ?? []) {
+    const holds = p.holds ?? (p.pool ? dealt[p.pool]?.pop() : undefined);
+    s.objects[p.id] = { id: p.id, kind: 'cache', x: p.x, y: p.y, state: 'closed', look: p.look, ...(p.solid ? { solid: true } : {}), ...(p.pool ? { pool: p.pool } : {}), ...(holds ? { holds } : {}) };
+  }
+  for (const p of enc.supports ?? []) s.objects[p.id] = { id: p.id, kind: 'support', x: p.x, y: p.y, state: 'whole', hp: p.integrity, maxHp: p.integrity };
+  for (const c of enc.rubble ?? []) s.objects[`bramble_${c.x}_${c.y}`] = { id: `bramble_${c.x}_${c.y}`, kind: 'bramble', x: c.x, y: c.y, state: 'fallen' };
+}
+
+/** Where hero `i` starts, by how the section before ended. */
+export function entryCell(s: GameState, map: GameMap, i: number): Cell {
+  const enc = encounterOf(map), id = s.entered ? enc?.entries?.[s.entered] : undefined;
+  return (id ? enc!.points?.[id]?.[i] : undefined) ?? map.def.heroSpawns[i]!;
+}
+
+// ---------------------------------------------------------------- triggers
+
+type Fact = { type: 'start' | 'round' | 'hollow' | 'clock' } | { type: 'opened'; prop: string } | { type: 'killed'; defId: string } | { type: 'hurt'; defId: string; from: number; to: number }
+  | { type: 'enters'; unit: Unit } | { type: 'collapsed'; support: string } | { type: 'delivered'; pool: string } | { type: 'flag'; id: string };
+
+const over = (s: GameState) => s.phase === 'victory' || s.phase === 'defeat';
+
+function matches(ctx: Ctx, on: TriggerOn, f: Fact): boolean {
+  if (on.type !== f.type) return false;
+  switch (on.type) {
+    case 'opened': return on.prop === (f as { prop: string }).prop;
+    case 'killed': return on.defId === (f as { defId: string }).defId;
+    case 'hurt': { const h = f as { defId: string; from: number; to: number }; return on.defId === h.defId && h.from > on.below && h.to <= on.below; }
+    case 'collapsed': return !on.support || on.support === (f as { support: string }).support;
+    case 'delivered': return on.pool === (f as { pool: string }).pool;
+    case 'flag': return on.id === (f as { id: string }).id;
+    case 'enters': {
+      const areas = [on.area].flat(), inside = (u: Unit) => areas.includes(ctx.map.areaAt(u.x, u.y, u.z) ?? '');
+      const up = heroes(ctx.s).filter((h) => !h.downed && !h.hidden);
+      return on.all ? up.length > 0 && up.every(inside) : inside((f as { unit: Unit }).unit);
+    }
+    default: return true;
+  }
+}
+
+export function holds(ctx: Ctx, c: ConditionDef): boolean {
+  const { s } = ctx;
+  switch (c.type) {
+    case 'flag': return !!s.flags[c.id] !== !!c.not;
+    case 'round': { const n = s.round - (s.since ?? 1) + 1; return n >= (c.from ?? 1) && n <= (c.to ?? Infinity) && (!c.every || (n - (c.from ?? 0)) % c.every === 0); }
+    case 'party': { const n = heroes(s).length; return n >= (c.min ?? 0) && n <= (c.max ?? Infinity); }
+    case 'act': return (s.act ?? 1) === c.act;
+    case 'supports': { const n = supportsLeft(s); return n >= (c.min ?? 0) && n <= (c.max ?? Infinity); }
+    case 'clock': return (s.clock?.progress ?? 0) >= c.min;
+    case 'entered': return c.by.includes(s.entered ?? '') !== !!c.not;
+    case 'alive': return enemies(s).some((e) => !e.dead && e.defId === c.defId) !== !!c.not;
+    case 'holding': return heroes(s).some((h) => h.inventory.includes(c.item)) !== !!c.not;
+  }
+}
+
+/** Runs every trigger the fact sets off. True when one of them answered it. */
+export function fire(ctx: Ctx, f: Fact, by?: Unit): boolean {
+  const enc = encounterOf(ctx.map);
+  if (!enc?.triggers || over(ctx.s)) return false;
+  const map = ctx.map, fired = (ctx.s.fired ??= []);
+  let any = false;
+  for (const t of enc.triggers) {
+    if ((!t.repeat && fired.includes(t.id)) || !matches(ctx, t.on, f) || !(t.when ?? []).every((c) => holds(ctx, c))) continue;
+    if (!t.repeat) fired.push(t.id);
+    any = true;
+    run(ctx, t.do, by);
+    if (over(ctx.s) || ctx.map !== map) return true; // the section ended in it
+  }
+  return any;
+}
+
+/** Actions put off for some rounds, at the start of the round they fall due. */
+export function runPending(ctx: Ctx): void {
+  const due = (ctx.s.pending ?? []).filter((p) => p.round <= ctx.s.round), map = ctx.map;
+  if (!due.length) return;
+  ctx.s.pending = ctx.s.pending!.filter((p) => p.round > ctx.s.round);
+  for (const p of due) { if (over(ctx.s) || ctx.map !== map) return; run(ctx, p.do); }
+}
+
+export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
+  const { s } = ctx, map = ctx.map, enc = encounterOf(map)!;
+  const onto = (all?: boolean) => (all ? heroes(s).filter((h) => !h.downed && !h.hidden) : by && by.side === 'hero' && !by.downed ? [by] : []);
+  for (const a of actions) {
+    if (over(s) || ctx.map !== map) return;
+    switch (a.type) {
+      case 'say': pushLog(ctx, 'story', { text: T(ctx, a.text) }, a.tone ?? 'info'); break;
+      case 'flag': {
+        const was = !!s.flags[a.id];
+        s.flags[a.id] = a.value ?? true;
+        if (!was && s.flags[a.id]) fire(ctx, { type: 'flag', id: a.id }, by);
+        break;
+      }
+      case 'spawn': {
+        const n = (a.n ?? 0) + (a.perHero ?? 0) * Math.max(0, heroes(s).length - 2);
+        const before = new Set(Object.keys(s.units));
+        spawnAt(ctx, a.defId, n, enc.points?.[a.at] ?? map.def.reinforcementSpawns);
+        for (const u of Object.values(s.units)) if (!before.has(u.id)) {
+          if (a.role) u.role = a.role;
+          if (UNIT_DEFS[u.defId]?.hpPerHero) { u.bonusHp = UNIT_DEFS[u.defId]!.hpPerHero! * heroes(s).length; u.maxHp = u.hp = maxHpOf(u); }
+          if (a.hp) u.hp = Math.max(1, Math.ceil(u.maxHp * a.hp));
+        }
+        break;
+      }
+      case 'survivors':
+        for (const [defId, n] of Object.entries(s.left ?? {})) spawnAt(ctx, defId, n, enc.points?.[a.at] ?? []);
+        delete s.left;
+        break;
+      case 'reveal': revealArea(ctx, a.area); break;
+      case 'wake': for (const e of enemies(s)) if (e.defId === a.defId) e.awake = true; break;
+      case 'open': case 'close': {
+        const o = s.objects[a.object];
+        if (!o || (a.type === 'close' && unitAt(s, o.x, o.y, 0))) break;
+        o.state = a.type === 'open' ? 'open' : 'closed';
+        ctx.events.push({ type: 'object', objectId: o.id, state: o.state });
+        if (a.type === 'open') for (const id of map.areasAround(o.x, o.y)) revealArea(ctx, id);
+        break;
+      }
+      case 'objective': {
+        // once done, the next one of the list takes its place; one already behind stays behind
+        const list = map.def.objectives, i = list.findIndex((o) => o.id === a.id);
+        if (i < list.findIndex((o) => o.id === s.objective.id)) break;
+        setObjective(ctx, a.id, a.n ?? 0);
+        if ((a.n ?? 0) >= list[i]!.total && list[i + 1]) setObjective(ctx, list[i + 1]!.id, 0);
+        break;
+      }
+      case 'goal': {
+        const g = enc.goals?.find((x) => x.id === a.id), total = g?.total ?? 1;
+        if (!g || !s.goals || s.goals[g.id]! >= total) break;
+        s.goals[g.id] = Math.min(total, s.goals[g.id]! + (a.n ?? 1));
+        ctx.events.push({ type: 'goal', id: g.id, progress: s.goals[g.id]!, total });
+        if (s.goals[g.id] === total) pushLog(ctx, 'goalDone', { goal: T(ctx, g.text) }, 'system');
+        break;
+      }
+      case 'clock': advanceClock(ctx, a.n); break;
+      case 'end': endMission(ctx, a.by, a.outcome); return;
+      case 'crack': {
+        const up = standing(s);
+        const o = a.support === 'weakest' ? up.sort((p, q) => p.hp! - q.hp!)[0] : a.support === 'random' ? up[up.length ? randomInt(s, up.length) : 0] : up.find((x) => x.id === a.support);
+        if (o) crack(ctx, o, a.n ?? 1);
+        break;
+      }
+      case 'block': for (const c of a.cells) dropRubble(ctx, c); break;
+      case 'clear': for (const c of a.cells) {
+        const id = `bramble_${c.x}_${c.y}`;
+        if (!s.objects[id]) continue;
+        delete s.objects[id];
+        ctx.events.push({ type: 'object', objectId: id, state: 'cleared' });
+      } break;
+      case 'flood':
+        for (const c of a.cells) (s.flood ??= {})[`${c.x},${c.y}`] = true;
+        ctx.events.push({ type: 'flood', cells: a.cells });
+        break;
+      case 'hurt': for (const h of onto(a.all)) dealDamage(ctx, h, a.n, 'encounter', true); break;
+      case 'tire': for (const h of onto(a.all)) h.fatigue = Math.min(UNIT_DEFS[h.defId]!.stamina ?? 0, h.fatigue + a.n); break;
+      case 'status': for (const h of onto(a.all)) addStatus(ctx, h, a.status, a.rounds); break;
+      case 'give': {
+        const h = by?.side === 'hero' ? by : heroes(s).find((x) => !x.downed);
+        if (!h) break;
+        h.inventory.push(a.item);
+        if (!ITEMS[a.item]?.quest) (s.found ??= []).push(a.item); // loot cards turn into gold at the end (REGLAMENTO §20.4.1)
+        ctx.events.push({ type: 'loot', heroId: h.id, itemIds: [a.item] });
+        pushLog(ctx, 'obtains', { hero: ref.unit(h.defId), items: { list: [ref.item(a.item)] } }, 'loot');
+        break;
+      }
+      case 'ruleOut': {
+        const prize = enc.pools?.[a.pool]?.[0];
+        const blind = Object.values(s.objects).filter((o) => o.pool === a.pool && o.state === 'closed' && !o.known && o.holds !== prize);
+        for (let i = 0; i < a.n && blind.length; i++) {
+          const o = blind.splice(randomInt(s, blind.length), 1)[0]!;
+          o.known = true;
+          ctx.events.push({ type: 'object', objectId: o.id, state: o.state });
+        }
+        break;
+      }
+      case 'role': for (const e of enemies(s)) if (e.defId === a.defId && !e.dead) e.role = a.role; break;
+      case 'later': (s.pending ??= []).push({ round: s.round + a.rounds, do: a.do }); break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- objects
+
+/** A hero searches a prop: the action is spent, the test decides, and what it holds happens. */
+export function openCache(ctx: Ctx, hero: Unit, o: MapObject): void {
+  const enc = encounterOf(ctx.map)!, def = enc.props?.find((p) => p.id === o.id);
+  if (def?.test && !attributeTest(ctx, hero, def.test)) {
+    pushLog(ctx, 'cacheResists', { hero: ref.unit(hero.defId), name: T(ctx, def.name) }, 'info');
+    if (def.fail) run(ctx, def.fail, hero);
+    return;
+  }
+  const content = o.holds ? enc.contents?.[o.holds] : undefined;
+  if (!def?.repeat) { o.state = 'open'; o.known = true; }
+  ctx.events.push({ type: 'object', objectId: o.id, state: o.state, byId: hero.id });
+  if (content) {
+    pushLog(ctx, 'story', { text: T(ctx, content.text) }, content.do?.some((a) => a.type === 'give') ? 'loot' : 'info');
+    run(ctx, content.do ?? [], hero);
+  } else if (!def?.repeat && o.holds && ITEMS[o.holds]) {
+    // a quest item that fell with its bearer
+    hero.inventory.push(o.holds);
+    ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: [o.holds] });
+    pushLog(ctx, 'obtains', { hero: ref.unit(hero.defId), items: { list: [ref.item(o.holds)] } }, 'loot');
+    delete ctx.s.objects[o.id];
+  }
+  fire(ctx, { type: 'opened', prop: o.id }, hero);
+}
+
+/** Quest items a felled hero carried lie where they fell, for anyone to pick up. */
+export function dropQuestItems(ctx: Ctx, u: Unit): void {
+  for (const item of questItems(u)) {
+    u.inventory.splice(u.inventory.indexOf(item), 1);
+    // shortcut: on a deck or a roof it lies on the ground below; no encounter carries one up there
+    ctx.s.objects[`drop_${item}`] = { id: `drop_${item}`, kind: 'cache', x: u.x, y: u.y, state: 'closed', look: 'satchel', holds: item, known: true };
+    ctx.events.push({ type: 'object', objectId: `drop_${item}`, state: 'closed' });
+    pushLog(ctx, 'questDropped', { unit: ref.unit(u.defId), item: ref.item(item) }, 'danger');
+  }
+}
+
+/** A pillar loses integrity; at 0 it comes down. */
+export function crack(ctx: Ctx, o: MapObject, n: number): void {
+  if (o.kind !== 'support' || o.state === 'fallen') return;
+  o.hp = Math.max(0, o.hp! - n);
+  o.state = o.hp === 0 ? 'fallen' : o.hp <= o.maxHp! / 2 ? 'cracked' : 'whole';
+  ctx.events.push({ type: 'object', objectId: o.id, state: o.state });
+  if (o.hp > 0) { pushLog(ctx, 'supportCracks', { n: o.hp, total: o.maxHp! }, 'danger'); return; }
+  pushLog(ctx, 'supportFalls', {}, 'danger');
+  ctx.events.push({ type: 'collapse', x: o.x, y: o.y });
+  for (const u of Object.values(ctx.s.units)) if (!u.dead && !u.downed && !u.z && !u.hidden && chebyshev(u, o) <= 1 && !attributeTest(ctx, u, 'instinct')) dealDamage(ctx, u, 2, 'collapse', true);
+  const map = ctx.map;
+  run(ctx, encounterOf(map)?.supports?.find((p) => p.id === o.id)?.fall ?? []);
+  if (ctx.map === map) fire(ctx, { type: 'collapsed', support: o.id });
+}
+
+/** A hero props a pillar up: a Strength test gives it back one point of integrity. */
+export function shore(ctx: Ctx, hero: Unit, o: MapObject): void {
+  if (!attributeTest(ctx, hero, 'strength')) { pushLog(ctx, 'shoreFails', { hero: ref.unit(hero.defId) }, 'info'); return; }
+  o.hp = Math.min(o.maxHp!, o.hp! + 1);
+  o.state = o.hp <= o.maxHp! / 2 ? 'cracked' : 'whole';
+  ctx.events.push({ type: 'object', objectId: o.id, state: o.state, byId: hero.id });
+  pushLog(ctx, 'shored', { hero: ref.unit(hero.defId), n: o.hp, total: o.maxHp! }, 'info');
+}
+
+/** Debris fills a cell: whoever stood there is hurt and pushed out, and nobody walks or sees through it. */
+function dropRubble(ctx: Ctx, c: Cell): void {
+  const { s, map } = ctx, id = `bramble_${c.x}_${c.y}`;
+  if (s.objects[id] || objectAt(s, c.x, c.y, ['support'])) return;
+  const u = unitAt(s, c.x, c.y, 0);
+  s.objects[id] = { id, kind: 'bramble', x: c.x, y: c.y, state: 'fallen' };
+  ctx.events.push({ type: 'object', objectId: id, state: 'fallen' });
+  if (!u) return;
+  const to = nearestFree(ctx, u, (k) => map.floorOf(k.x, k.y) === map.floorOf(u.x, u.y));
+  if (to) { ctx.events.push({ type: 'moved', unitId: u.id, path: [{ x: u.x, y: u.y }, to], mode: 'knockback' }); u.x = to.x; u.y = to.y; }
+  if (!u.downed) dealDamage(ctx, u, 2, 'collapse', true);
+}
+
+/** A bearer's load goes where it goes. */
+export function carryLoad(ctx: Ctx, u: Unit): void {
+  const o = u.carries ? ctx.s.objects[u.carries] : undefined;
+  if (o) { o.x = u.x; o.y = u.y; }
+}
+/** Dropped by a bearer that falls or gets where it was going. */
+export function dropLoad(ctx: Ctx, u: Unit): void {
+  const o = u.carries ? ctx.s.objects[u.carries] : undefined;
+  delete u.carries;
+  if (!o) return;
+  o.x = u.x; o.y = u.y; o.state = 'closed';
+  ctx.events.push({ type: 'object', objectId: o.id, state: 'closed' });
+}
+
+/** Free cells beside a pillar a wrecker can strike it from. */
+export const besideSupport = (s: GameState, map: GameMap, o: MapObject): Cell[] =>
+  ORTHOGONAL.map((d) => ({ x: o.x + d.x, y: o.y + d.y })).filter((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y));
+
+/** Everything a map's encounter names must exist; readable problems for the editor and the tests. */
+export function encounterProblems(map: GameMap): string[] {
+  const enc = encounterOf(map), out: string[] = [];
+  if (!enc) return out;
+  const areas = new Set(map.def.areas.map((a) => a.id)), goals = new Set((enc.goals ?? []).map((g) => g.id)), supports = new Set((enc.supports ?? []).map((x) => x.id));
+  const need = (ok: boolean, what: string) => { if (!ok) out.push(`Encuentro: ${what}.`); };
+  const text = (id: string) => need(!!enc.texts?.[id]?.es && !!enc.texts[id]!.en, `falta el texto «${id}» en español o en inglés`);
+  const area = (id: string) => need(areas.has(id), `el área «${id}» no existe`);
+  const unit = (id: string) => need(UNIT_DEFS[id]?.side === 'enemy', `enemigo desconocido «${id}»`);
+  const cells = (cs: Cell[]) => { for (const c of cs) need(map.inBounds(c.x, c.y), `la casilla ${c.x},${c.y} está fuera del mapa`); };
+  const role = (r?: RoleDef) => { if (r && r.kind !== 'wrecker') area(r.area); if (r?.kind === 'bearer') need(!!enc.pools?.[r.pool], `el grupo «${r.pool}» no existe`); };
+  const actions = (list: ActionDef[] = []): void => { for (const a of list) switch (a.type) {
+    case 'say': text(a.text); break;
+    case 'spawn': unit(a.defId); need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); role(a.role); break;
+    case 'survivors': need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
+    case 'reveal': area(a.area); break;
+    case 'wake': unit(a.defId); break;
+    case 'role': unit(a.defId); role(a.role); break;
+    case 'open': case 'close': need(map.initialObjects().some((o) => o.id === a.object), `el objeto «${a.object}» no existe`); break;
+    case 'objective': need(map.def.objectives.some((o) => o.id === a.id), `el objetivo «${a.id}» no existe`); break;
+    case 'goal': need(goals.has(a.id), `el objetivo opcional «${a.id}» no existe`); break;
+    case 'crack': need(['weakest', 'random'].includes(a.support) || supports.has(a.support), `el pilar «${a.support}» no existe`); break;
+    case 'block': case 'clear': case 'flood': cells(a.cells); break;
+    case 'give': need(!!ITEMS[a.item], `objeto desconocido «${a.item}»`); break;
+    case 'ruleOut': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); break;
+    case 'later': actions(a.do); break;
+  } };
+  const ids = [...(enc.props ?? []), ...(enc.supports ?? [])];
+  need(new Set(ids.map((x) => x.id)).size === ids.length, 'hay objetos con el mismo id');
+  need(new Set((enc.triggers ?? []).map((t) => t.id)).size === (enc.triggers ?? []).length, 'hay disparadores con el mismo id');
+  for (const p of ids) need(map.inBounds(p.x, p.y) && map.terrainAt(p.x, p.y).walk, `«${p.id}» no está sobre una casilla transitable`);
+  for (const p of enc.props ?? []) {
+    text(p.name); actions(p.fail);
+    if (p.holds) need(!!enc.contents?.[p.holds], `el contenido «${p.holds}» no existe`);
+    if (p.pool) need(!!enc.pools?.[p.pool], `el grupo «${p.pool}» no existe`);
+    if (p.needs) need(!!ITEMS[p.needs], `objeto desconocido «${p.needs}»`);
+  }
+  for (const [id, list] of Object.entries(enc.pools ?? {})) {
+    need(list.length > 0, `el grupo «${id}» está vacío`);
+    for (const c of list) need(!!enc.contents?.[c], `el contenido «${c}» no existe`);
+  }
+  for (const c of Object.values(enc.contents ?? {})) { text(c.text); actions(c.do); }
+  for (const g of enc.goals ?? []) text(g.text);
+  for (const x of enc.supports ?? []) actions(x.fall);
+  for (const [id, cs] of Object.entries(enc.points ?? {})) for (const c of cs) need(map.inBounds(c.x, c.y) && (c.z ? map.hasDeck(c.x, c.y) : map.terrainAt(c.x, c.y).walk), `el punto «${id}» (${c.x},${c.y}) no es transitable`);
+  for (const id of Object.values(enc.entries ?? {})) need((enc.points?.[id]?.length ?? 0) >= 4, `la entrada «${id}» necesita 4 casillas`);
+  cells(enc.rubble ?? []);
+  for (const t of enc.triggers ?? []) {
+    if (t.on.type === 'enters') [t.on.area].flat().forEach(area);
+    if (t.on.type === 'opened') need(!!enc.props?.some((p) => p.id === (t.on as { prop: string }).prop), `el objeto «${t.on.prop}» no existe`);
+    if (t.on.type === 'killed' || t.on.type === 'hurt') unit(t.on.defId);
+    if (t.on.type === 'collapsed' && t.on.support) need(supports.has(t.on.support), `el pilar «${t.on.support}» no existe`);
+    for (const c of t.when ?? []) { if (c.type === 'alive') unit(c.defId); if (c.type === 'holding') need(!!ITEMS[c.item], `objeto desconocido «${c.item}»`); }
+    actions(t.do);
+  }
+  for (const e of map.def.enemies) role(e.role);
+  return out;
+}
