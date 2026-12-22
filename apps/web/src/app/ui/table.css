@@ -1,26 +1,41 @@
-/* The folio, its loose counters and the hand rest directly on the table. */
+/* The hero sheet is a slab of die-cut cardboard on the table: portrait, tokens and the hand on its face, gear tucked under its top edge. */
 .actionbar:has(.folio) {
   --rim: linear-gradient(135deg,#fff1b5,#8d5a28 26%,#efc477 46%,#573416 70%,#dfb26c);
-  display:flex; flex-wrap:nowrap; align-items:center; gap:22px; background:none; border:0;
-  bottom:14px; padding:0; box-shadow:none; max-width:100%; pointer-events:none; zoom:1;
+  display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; background:none; border:0;
+  bottom:26px; padding:0; box-shadow:none; max-width:100%; pointer-events:none; zoom:1;
   font-family:var(--sans);
 }
 .actionbar > * {pointer-events:auto}
-.actionbar:has(.folio)::before {
-  content:"";position:absolute;inset:-22px -52px -20px;z-index:-1;
-  background:url('./parchment.svg') center/100% 100% no-repeat;
-  filter:drop-shadow(1px 5px 2px #190e0bde) drop-shadow(2px 6px 12px #100905ac);
+.slab {position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:22px}
+/* cream cut edge around the printed face, and a stack of hard shadows for the board's thickness */
+.slab::before {
+  content:"";position:absolute;inset:-12px -18px;z-index:-1;border:3px solid #e6d9b8;border-radius:16px;
+  background:var(--grain),linear-gradient(135deg,#5d3620,#2f1b11 45%,#4d2b1a);background-blend-mode:multiply;
+  box-shadow:inset 0 0 0 2px #23130b,inset 0 0 0 3px #b68a4c,inset 0 0 24px #0009,
+    0 1px 0 #cfc09a,0 2px 0 #b3a27a,0 4px 0 #7b6a48,0 5px 0 #4a3d28,0 14px 22px #000a;
 }
 .folio {
-  isolation:isolate; display:grid; grid-template-columns:145px 186px; position:relative;
-  height:174px;color:#301d12;grid-template-rows:100%;
+  display:grid; grid-template-columns:128px 44px 1fr; column-gap:12px; position:relative;
+  width:410px;height:174px;color:#301d12;grid-template-rows:100%;
 }
-.folio::after {content:"";position:absolute;inset:0 181px 0 -3px;background:url('/art/emboss.svg') center/100% 100%;pointer-events:none;border-radius:8px;z-index:1}
-.painting {padding:0;background:#20141a;overflow:hidden;border:4px double #d0ad6b;border-radius:48% 48% 18% 18%;position:relative;box-shadow:0 0 0 2px #573420,0 3px 7px #43200599}
-.painting img {width:100%;height:100%;object-fit:cover;transition:transform .28s}
+.painting {padding:0;background:#20141a;overflow:hidden;border:0;border-radius:6px;position:relative;box-shadow:0 0 0 2px #d4a95e,0 0 0 4px #2a170e}
+.painting img {width:100%;height:100%;object-fit:cover;object-position:50% 18%;transition:transform .28s}
+.painting::after {content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,#0a0604e0 88%);pointer-events:none}
 .painting:hover img {transform:scale(1.09)}
-.painting aoth-icon {position:absolute;left:15px;bottom:15px;padding:4px;background:#1a110edd;color:#ffe4a7;border-radius:50%;border:1px solid #c8a05b}
-.seals {position:absolute;left:115px;top:8px;display:grid;gap:6px;z-index:3}
+.painting aoth-icon {position:absolute;z-index:1;right:4px;top:46px;padding:3px;background:#1a110edd;color:#ffe4a7;border-radius:50%;border:1px solid #c8a05b}
+.plate {position:absolute;z-index:2;left:6px;top:6px;width:116px;padding:3px 4px 4px;text-align:center;border-radius:4px;pointer-events:none;
+  background:linear-gradient(#f2e6c8,#d9c59a);box-shadow:0 0 0 1px #6a4524,0 0 0 3px #c99d55,0 3px 8px #0008}
+.plate h2 {font:700 15px/1.05 var(--serif);letter-spacing:.07em;text-transform:uppercase;color:#3a1a10;margin:0}
+.calling {font:italic 11px/1.05 var(--sans);color:#6a4a30}
+/* attribute plate: four small medallions riveted on a brass strip */
+.attrs {position:absolute;z-index:2;left:5px;bottom:5px;width:118px;display:flex;justify-content:space-around;list-style:none;margin:0;padding:8px 1px 3px;
+  border-radius:16px;background:linear-gradient(#7a5a2c,#4a3317);box-shadow:inset 0 0 0 1px #e0bb72,inset 0 0 0 2px #2a170e,0 2px 6px #0009;pointer-events:none}
+.attrs li {position:relative;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;pointer-events:auto;
+  background:radial-gradient(circle at 40% 32%,#4a3a2c,#17100b 72%);box-shadow:inset 0 0 0 1.5px #d4a95e,inset 0 0 6px #000c}
+.attrs b {font:700 14px/1 var(--serif);color:#fff4dc;text-shadow:0 1px 2px #000}
+.attrs aoth-icon {position:absolute;top:-8px;left:50%;translate:-50%;display:grid;place-items:center;width:14px;height:14px;border-radius:50%;
+  color:#3a1a10;background:radial-gradient(circle at 40% 35%,#fff1c8,#c9a45c);box-shadow:0 0 0 1px #2a170e}
+.seals {display:grid;gap:3px;align-content:center;justify-items:center;z-index:3}
 .coin {
   --tint:#6f441a;display:inline-flex;align-items:center;justify-content:center;gap:2px;line-height:1;
   width:47px;height:47px;border-radius:50%;border:3px solid transparent; padding:0;
@@ -30,29 +45,34 @@
 }
 .coin small {font-size:10px;align-self:center}
 .coin aoth-icon {display:flex;color:#fff4cf;filter:drop-shadow(0 1px 1px #000)}
-.seals aoth-icon {position:absolute;left:-9px;bottom:auto;background:#321f18;border:1px solid #d6aa59;border-radius:50%;padding:3px}
-.seals .coin {position:relative;padding-left:9px}
-.seals .ruby {gap:0;font-size:15px;flex-direction:column;line-height:1}
-.seals .ruby small {font-size:11px}
-.seals aoth-icon {left:-14px}
-.seals .ruby aoth-icon {top:8px}
+.seals .coin {position:relative;width:41px;height:41px;font-size:15px}
+.seals aoth-icon {position:absolute;left:-9px;top:-2px;background:#321f18;border:1px solid #d6aa59;border-radius:50%;padding:2px}
+.seals .ruby {gap:0;font-size:14px;flex-direction:column;line-height:1}
+.seals .ruby small {font-size:10px}
+.seals .die {width:14px;height:14px;margin:0 1px;box-shadow:0 0 0 1px #f3dfaeb0,0 1px 2px #000}
 .coin.amber {--tint:#aa661d}
 .coin.ruby {--tint:#8c1d28}
 .coin.jade {--tint:#215548}
 .coin.steel {--tint:#344b69}
-.folio .ward {--tint:#196477;position:absolute;z-index:5;left:72px;bottom:47px;rotate:-13deg;font-size:15px;width:43px;height:43px;pointer-events:none}
-.carried {position:absolute;bottom:-4px;left:39px;display:flex;z-index:4}
-.carried button {width:34px;height:46px;position:relative;padding:2px;border-radius:4px;rotate:-9deg;border:1px solid #e6be75;background:#3a2016;box-shadow:0 1px 0 1px #351906,2px 4px 4px #120604ac}
-.carried button+button {margin-left:-7px;rotate:4deg;translate:0 -3px}
-.carried button:nth-child(3) {rotate:14deg;translate:0 2px}
-.carried button:is(:hover,:focus-visible) {translate:0 -11px;scale:1.28;z-index:2}
-.carried img {width:100%;height:100%;object-fit:cover;border-radius:2px}
-.carried aoth-icon {display:grid;place-items:center;position:absolute;bottom:0;left:1px;width:18px;height:18px;border-radius:50%;border:1px solid #c8a562;background:#331b12;color:#fff0c4}
-.painting aoth-icon {left:4px;bottom:20px}
-.vellum {padding:12px 12px 8px 22px;text-align:center;display:flex;flex-direction:column;align-items:stretch}
-.vellum h2 {font:700 22px/1.05 var(--serif);color:#441b13;margin:0;text-shadow:0 1px #fff5cb}
-.calling {font-size:14px;font-style:italic;line-height:1.04;min-height:17px}
-.resources {display:flex;align-items:start;justify-content:space-between;margin:auto 0;border-block:1px solid #9a6c38;padding:4px 0 8px}
+.coin.slate {--tint:#3a3c44}
+.folio .ward {--tint:#196477;position:absolute;z-index:5;left:92px;bottom:38px;rotate:-13deg;font-size:15px;width:43px;height:43px;pointer-events:none}
+/* tucked gear: only the top of each card shows above the board's edge until it is hovered or the tray is pulled */
+.tucked {position:absolute;z-index:6;left:2px;bottom:calc(100% + 15px);height:74px;display:flex;align-items:flex-end;gap:5px;padding:0 6px;overflow:hidden}
+.stub {position:relative;flex:none;width:46px;height:64px;padding:2px;border:0;border-radius:5px;background:#efe5c9;translate:0 30px;
+  box-shadow:inset 0 0 0 1px #b9a574,0 0 0 1px #2a170e,0 -2px 6px #0008;transition:translate .22s cubic-bezier(.2,.72,.24,1)}
+.stub:nth-child(odd) {rotate:-2deg}
+.stub:nth-child(even) {rotate:1.5deg}
+.stub:is(:hover,:focus-visible) {translate:0 6px;z-index:1}
+.stub img {width:100%;height:100%;object-fit:cover;border-radius:3px;pointer-events:none}
+.stub aoth-icon {display:grid;place-items:center;position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;border:1px solid #c8a562;background:#331b12;color:#fff0c4}
+.stub b {position:absolute;top:1px;right:1px;padding:1px 3px;border-radius:7px;font:700 11px var(--sans);color:#ffefb4;background:#331508}
+.unfolded .tucked,.pulling .tucked {visibility:hidden}
+/* the printed parchment box of the sheet: capacity, action tokens and the search */
+.vellum {position:relative;align-self:center;max-height:100%;padding:8px 10px 3px;text-align:center;display:flex;flex-direction:column;align-items:stretch;gap:3px;border-radius:4px;
+  background:radial-gradient(120% 90% at 30% 20%,#f4e9cf,#e2cfa4 70%,#cdb383);box-shadow:inset 0 0 0 1px #8a6236,inset 0 0 14px #78501e59,0 0 0 2px #2a170e}
+.knack {margin:0;text-align:left;font:12.5px/1.18 var(--sans);color:#3a2416}
+.knack b {font-family:var(--serif);color:#6e1f2a}
+.resources {display:flex;align-items:start;justify-content:space-between;border-block:1px solid #9a6c38;padding:4px 0 8px}
 .pool strong {display:block;font:700 12px/1.2 var(--sans);margin-bottom:4px}
 .pool .coin {width:36px;height:36px;position:relative;font-size:12px;gap:0}
 .pool .coin {box-shadow:inset 1px 1px 1px #ffefb0,0 0 0 1px #381807,1px 2px #8e5828,1px 4px #492b0e,3px 6px 4px #290c089e;rotate:-17deg;translate:-2px 4px;transition:translate .18s}
@@ -60,20 +80,12 @@
 .pool .coin + .coin {margin-left:-6px;rotate:18deg;translate:0 -1px}
 .pool .coin.ruby {width:40px;height:40px;rotate:11deg;translate:-4px 2px}
 .pool .coin:disabled {box-shadow:inset 0 3px 5px #1a0804;rotate:-35deg}
-.seals .jade {translate:6px -1px;rotate:6deg}
-.seals .steel {translate:-3px -3px;rotate:-8deg}
-.seals .ruby {translate:-3px 0;rotate:-5deg}
-.pouch {display:flex;justify-content:center;gap:5px;margin-bottom:4px}
+.pouch {display:flex;justify-content:center;gap:5px}
 .pouch button {display:flex;align-items:center;gap:3px;padding:3px 2px;background:none;border:none;color:#402014;font:bold 13px var(--sans)}
 .pouch button:hover {text-decoration:underline}
-.potions {position:absolute;display:flex;left:3px;top:0;gap:4px;z-index:4}
-.potions button {position:relative;padding:0;width:42px;height:42px;border-radius:50%;border:2px solid #d6b36f;box-shadow:0 0 0 1px #301204,0 4px #48280f,2px 7px 5px #0009;rotate:-12deg}
-.potions button+button {translate:-8px 8px;rotate:14deg}
-.potions img {width:100%;height:100%;object-fit:cover;border-radius:50%}
-.potions b {position:absolute;bottom:-4px;right:-5px;color:#ffefb4;background:#331508;border-radius:50%;padding:2px}
 [data-piece] {touch-action:none;user-select:none;cursor:grab}
 .folio button:disabled {filter:grayscale(1);opacity:.62;cursor:not-allowed}
-button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3px);filter:brightness(1.25);z-index:5}
+button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1.25);z-index:5}
 .hand {display:flex;gap:6px;position:relative;padding:0 0 20px;align-items:center;justify-content:center;width:544px}
 .hand.crowded {gap:3px}
 .hand.crowded .act {min-width:0}
@@ -102,13 +114,13 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
 .hand .act .cd {top:30%;left:30%;width:40%;aspect-ratio:1;font-size:20px}
 .hand .act:is(:hover,:focus-visible,.on) {transform:translateY(-15px) scale(1.07);z-index:6;box-shadow:0 0 0 2px #f6d780,0 6px 15px #0008}
 .hand .act:hover img {filter:none}
-.play-hint {position:absolute;width:100%;text-align:center;bottom:-3px;color:#482112;text-shadow:0 1px #ffefbd;font:italic 700 14px Georgia,serif}
+.play-hint {position:absolute;width:100%;text-align:center;bottom:-3px;color:#e9d3a2;text-shadow:0 1px 2px #000;font:italic 700 14px Georgia,serif}
 .hand .act .tag,.hand .rank {position:absolute;top:24px;right:-4px;padding:3px 6px;border:1px solid #e6ba71;color:#fff4c4;background:linear-gradient(110deg,#823323,#47121b);font:bold 12px Georgia,serif;box-shadow:0 2px 4px #150705aa;rotate:4deg}
 .hand .act .tag.spent {background:#302624}
 .hand .rank {top:28px;left:-4px;right:auto;rotate:-7deg;background:#225048}
-.actionbar:has(.folio) .ab-wait {color:#371608;text-shadow:0 1px #f7e3ad}
-.finishing {width:740px;min-height:164px;position:relative;display:flex;align-items:center;justify-content:center;gap:40px;color:#42160c;isolation:isolate;text-shadow:0 1px #fff3c8}
-.finishing h2 {font:700 29px var(--serif);margin:4px 0;color:#3e170d}
+.actionbar:has(.folio) .ab-wait {color:#f1dfb6;text-shadow:0 1px 2px #000}
+.finishing {width:740px;min-height:164px;position:relative;display:flex;align-items:center;justify-content:center;gap:40px;color:#e9d3a2;isolation:isolate;text-shadow:0 1px 3px #000}
+.finishing h2 {font:700 29px var(--serif);margin:4px 0;color:#fff1cf}
 .finishing small {letter-spacing:.13em;text-transform:uppercase;font:bold 13px var(--sans)}
 .finishing img {width:132px;height:166px;object-fit:cover;rotate:-6deg;box-shadow:0 6px 9px #1e0a0599,0 0 35px var(--herald);border:5px double #edcc8f;border-radius:9px}
 .sunburst {position:absolute;inset:-45px 0 -40px;z-index:-1;background:radial-gradient(ellipse closest-side,#fff5bc 5%,color-mix(in srgb,var(--herald) 55%,transparent),transparent)}
@@ -146,54 +158,45 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
   .breakdown .calc {animation-delay:.1s}
   .breakdown .result {animation-delay:.18s}
 }
-/* Opening the pack unrolls the very same skin above the hero's hand. */
-.actionbar:has(.folio) {width:1093px;flex-wrap:wrap;row-gap:0;align-content:end}
+/* Pulling the tab slides the gear and the pack out from under the sheet's top edge, onto a felt tray. */
+.actionbar:has(.folio) {width:1172px}
 .spindle {
-  position:absolute;z-index:5;left:-32px;right:-32px;top:-43px;height:41px;padding:0;
+  position:absolute;z-index:5;left:calc(50% - 46px);width:92px;top:-47px;height:32px;padding:0; /* only the tab: a full-width strip would lie over the tucked cards */
   background:none;border:0;touch-action:none;user-select:none;cursor:grab;
 }
 .spindle:active {cursor:grabbing}
-.roller {
-  position:absolute;inset:10px 0 5px;border:1px solid #502710;border-radius:6px;pointer-events:none;
-  background:
-    linear-gradient(#48210dbb,#ffd98144 18%,#fff5bdaa 33%,transparent 55%,#6b380e88 78%,#2d100dcc),
-    repeating-linear-gradient(3deg,#9b552c4f 0 1px,transparent 1px 5px,#ffeeb72e 5px 7px,transparent 7px 17px),
-    linear-gradient(90deg,#804520,#d5a261 4%,#eac282 48%,#c89753 96%,#6c361d);
-  box-shadow:0 3px 4px #3919048c,inset 0 2px #f4d296;
-}
-.roller::before,.roller::after {
-  content:"";position:absolute;top:-4px;bottom:-4px;width:32px;border-radius:40% 4px 4px 40%;
-  background:linear-gradient(90deg,#271208 3%,transparent 7% 18%,#563017 21% 28%,transparent 31% 66%,#4a2812 70% 76%,transparent 80%),
-    linear-gradient(#71411a,#f3cb77 17%,#fff3b6 27%,#91632f 55%,#4b290d 81%,#9f6b2b);
-  border:1px solid #371b0a;box-shadow:0 2px 3px #301200ab;
-}
-.roller::before {left:-9px}
-.roller::after {right:-9px;scale:-1 1}
+.unfolded .spindle,.pulling .spindle {top:-31px}
+.roller {display:none}
+/* the tab: a tongue of the same cardboard sticking out from under the sheet */
 .pull-seal {
-  position:absolute;left:50%;top:-1px;translate:-50% 0;width:54px;height:42px;border-radius:9px 9px 26px 26px;
-  display:grid;place-content:center;justify-items:center;gap:3px;pointer-events:none;color:#fff0bd;
-  border:3px double #e3b86e;background:radial-gradient(ellipse at 38% 30%,#af4841,#6c171d 68%,#350e12);
-  box-shadow:0 0 0 1px #431507,0 3px 4px #2c0c0a99,inset 0 0 4px #361409;
+  position:absolute;left:50%;top:0;translate:-50% 0;width:92px;height:32px;border-radius:12px 12px 0 0;
+  display:flex;align-items:flex-start;justify-content:center;gap:7px;padding-top:6px;pointer-events:none;color:#f3dfae;
+  border:3px solid #e6d9b8;border-bottom:0;background:var(--grain),linear-gradient(#6a3d22,#3a2014);background-blend-mode:multiply;
+  box-shadow:inset 0 0 0 1px #23130b,inset 0 0 0 2px #b68a4c,0 -2px 6px #0007;
 }
-.pull-seal i {width:9px;height:9px;border-left:2px solid currentColor;border-top:2px solid currentColor;rotate:45deg;grid-row:1}
-.unfolded .pull-seal i {rotate:225deg;grid-row:2}
-.spindle:is(:hover,:focus-visible) .pull-seal,.pulling .pull-seal {filter:brightness(1.25);box-shadow:0 0 0 1px #73331e,0 3px 8px #f1bd61}
-.roll-track {display:grid;grid-template-rows:0fr;visibility:hidden;flex:0 0 100%;min-width:0}
+.pull-seal i {width:8px;height:8px;margin-top:6px;border-left:2px solid currentColor;border-top:2px solid currentColor;rotate:45deg}
+.unfolded .pull-seal i {rotate:225deg;margin-top:1px}
+.spindle:is(:hover,:focus-visible) .pull-seal,.pulling .pull-seal {filter:brightness(1.25)}
+.roll-track {display:grid;grid-template-rows:0fr;visibility:hidden;flex:none;min-width:0}
 .unfolded .roll-track,.pulling .roll-track {visibility:visible}
 .unfolded .roll-track {grid-template-rows:1fr}
-.roll-window {min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+/* the tray rides the growing window's top edge, so its cards come out from behind the board instead of being unveiled in place */
+.roll-window {min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start}
 .unfolded.playing:not(.sorting) .roll-track {position:absolute;visibility:hidden;pointer-events:none;grid-template-rows:0fr}
 .playing .spindle {pointer-events:none}
 .fold {
-  flex:none;min-width:0;max-height:min(350px,calc(100dvh - 258px));overflow:auto;margin:6px 0 14px;
-  padding:6px 12px 9px;color:#432311;position:relative;overscroll-behavior:contain;
-  scrollbar-color:#895126 #dec58d;border-bottom:3px double #815428;
-  background:linear-gradient(transparent 96%,#58290429 99%,#ffefb770);
+  flex:none;min-width:0;max-height:min(350px,calc(100dvh - 258px));overflow:auto;margin:0 4px;
+  padding:10px 12px 22px;color:#f1dfb6;position:relative;overscroll-behavior:contain;
+  scrollbar-color:#895126 #2a1c16;border:1px solid #9e7645;border-bottom:0;border-radius:12px 12px 0 0;
+  background:linear-gradient(#211518f5,#150e10f5);box-shadow:inset 0 0 30px #000a;
 }
 .fold header,.camp-hand header,.fold nav,.camp-hand nav,.fold header button,.camp-hand header button,.turn-slip {display:flex;align-items:center;justify-content:center;gap:8px}
 .fold header,.camp-hand header {justify-content:space-between;flex-wrap:wrap}
-.fold header h2,.fold h3,.camp-hand strong {color:#482113;font:700 19px/1.1 var(--serif);margin:0;text-shadow:0 1px #ffefce}
-.fold header button,.camp-hand header button {font:bold 14px var(--serif);color:#4b2514;background:transparent;border:none;border-bottom:2px solid transparent;padding:2px 6px}
+.fold header h2,.fold h3 {color:#f3dfae;font:700 19px/1.1 var(--serif);margin:0;text-shadow:0 1px 2px #000}
+.camp-hand strong {color:#482113;font:700 19px/1.1 var(--serif);margin:0;text-shadow:0 1px #ffefce}
+.fold header button {color:#e9d3a2}
+.fold header button,.camp-hand header button {font:bold 14px var(--serif);background:transparent;border:none;border-bottom:2px solid transparent;padding:2px 6px}
+.camp-hand header button {color:#4b2514}
 .fold header button:hover,.camp-hand header button:hover {border-color:#83532b}
 .fold header button[aria-pressed=true],.camp-hand button[aria-pressed=true] {
   color:#fff1c6;background:linear-gradient(#92392e,#541620);box-shadow:inset 0 0 0 1px #f4d18c,0 1px 3px #37150691;border-radius:4px;
@@ -219,8 +222,8 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
 .object-card[data-rarity=relic] {--edge:#983924}
 .socket:nth-child(odd),.pack .object-card:nth-child(even),.camp-choice:nth-child(odd) {rotate:-1.3deg}
 .socket:nth-child(even),.pack .object-card:nth-child(odd),.camp-choice:nth-child(even) {rotate:1.2deg}
-.slot-print,.empty-stack {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:700 15px var(--serif);color:#69421f}
-.slot-print {border:1px dashed #875425;border-radius:8px;min-height:197px;background:#6939090b;box-shadow:inset 1px 2px 6px #5120042b}
+.slot-print,.empty-stack {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:700 15px var(--serif);color:#b9a27a}
+.slot-print {border:1px dashed #9e7645;border-radius:8px;min-height:197px;background:#0003;box-shadow:inset 1px 2px 6px #0006}
 .slot-print small {font:italic 14px Georgia,serif}
 .empty-stack {flex:1;min-height:197px;position:relative;isolation:isolate}
 .empty-stack::before,.empty-stack::after {content:"";position:absolute;z-index:-1;width:95px;height:128px;border:3px double #85552999;border-radius:7px;rotate:-9deg;background:#965b2714}
@@ -247,7 +250,7 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
 .camp-choices {display:flex;justify-content:center;gap:10px}
 .camp-choice {min-height:128px;width:134px;flex:0 1 134px}
 .camp-choice img {height:69px}
-.turn-slip {font:700 18px var(--serif);flex-wrap:wrap}
+.turn-slip {font:700 18px var(--serif);flex-wrap:wrap;color:#f3dfae;text-shadow:0 1px 2px #000}
 .turn-slip strong {width:100%;text-align:center}
 .turn-slip button {display:grid;gap:5px;place-items:center;flex:0 0 97px;height:99px;font-size:15px;rotate:-4deg;border:4px double #c8984d;border-radius:7px;box-shadow:0 2px #4e2913,2px 6px 6px #48230e77}
 .turn-slip button+button {rotate:4deg}
@@ -258,15 +261,22 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
     transition:grid-template-rows .38s cubic-bezier(.2,.72,.24,1),visibility 0s linear .38s;
   }
   .actionbar.unfolded:not(.still,.pulling,.playing) .roll-track {transition-delay:0s}
-  .actionbar:not(.still,.pulling) .roller {transition:background-position .38s ease-out}
-  .unfolded .roller {background-position:0 0,0 -100px,0 0}
   .actionbar:not(.still) .pull-seal {transition:translate .18s ease-out}
   .actionbar:not(.still,.pulling,.unfolded) .spindle:hover .pull-seal {translate:-50% -5px}
-  .actionbar.unfolded:not(.still,.pulling) .object-card,.actionbar:not(.still) .camp-choice {animation:turn-card .24s ease-out backwards}
+  .actionbar:not(.still) .camp-choice {animation:turn-card .24s ease-out backwards}
+  /* the cards are drawn out one after another, worn gear first */
+  .actionbar.unfolded:not(.still,.pulling) :is(.socket,.pack .object-card,.empty-stack) {animation:draw-card .42s cubic-bezier(.2,.72,.24,1) backwards}
+  .actionbar.unfolded:not(.still,.pulling) .socket:nth-child(2) {animation-delay:.06s}
+  .actionbar.unfolded:not(.still,.pulling) .socket:nth-child(3) {animation-delay:.12s}
+  .actionbar.unfolded:not(.still,.pulling) .pack .object-card {animation-delay:.18s}
+  .actionbar.unfolded:not(.still,.pulling) .pack .object-card:nth-child(2) {animation-delay:.24s}
+  .actionbar.unfolded:not(.still,.pulling) .pack .object-card:nth-child(3) {animation-delay:.3s}
+  .actionbar.unfolded:not(.still,.pulling) .pack .object-card:nth-child(n+4) {animation-delay:.36s}
 }
+@keyframes draw-card {from{translate:0 260px}}
+@media(prefers-reduced-motion:reduce){.stub{transition:none}}
 @media(max-height:610px){.fold {max-height:47dvh}.object-card,.slot-print,.empty-stack{min-height:157px}.face img{height:51px}}
 @media(max-width:865px){
-  .spindle {left:-16px;right:-16px}
   .fold {max-height:48dvh}
   .camp-hand,.turn-slip {max-width:100%}
 }
@@ -315,10 +325,10 @@ button.coin:not(:disabled):hover,.potions button:hover {transform:translateY(-3p
 @media(min-width:1650px) and (min-height:940px){.actionbar:has(.folio){zoom:1.25}}
 @media(max-width:1200px),(max-height:700px){.actionbar:has(.folio){zoom:.85}}
 @media(max-width:1020px){.actionbar:has(.folio){zoom:.72}}
-@media(max-width:865px){.actionbar:has(.folio){zoom:.63;flex-wrap:wrap;width:91%;gap:8px}.ab-end{flex-direction:row;width:auto}}
+@media(max-width:865px){.actionbar:has(.folio){zoom:.63;width:91%}.slab{flex-wrap:wrap;gap:8px}.ab-end{flex-direction:row;width:auto}}
 @media(max-width:610px){
-  .actionbar:has(.folio){zoom:.64;width:91%;gap:9px}
-  .actionbar:has(.folio)::before {inset:-22px -25px -20px}
+  .actionbar:has(.folio){zoom:.64;width:91%}
+  .slab {gap:9px}
   .hand {max-width:100%;gap:2px}
   .hand .act {min-width:0}
   .hand .act .card-name {font-size:12px;overflow-wrap:anywhere}

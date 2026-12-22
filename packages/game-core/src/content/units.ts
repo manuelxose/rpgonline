@@ -4,6 +4,8 @@ export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 
 /** Standing capacities of a monster sheet (§15). */
 export type Trait = 'night_hunter' | 'craven' | 'slippery';
+/** Standing capacity of a hero sheet (§2). */
+export type Capacity = 'ember_hush';
 /** One side of a monster sheet: the values of a common or a captain in one act (§15). */
 export interface MonsterTier {
   hp: number;
@@ -28,6 +30,7 @@ export interface UnitDef {
   /** Heroes: Aliento (most fatigue held). Heroes and heralds have attributes for tests; other monsters fail every test. */
   stamina?: number;
   attributes?: Record<Attribute, number>;
+  capacity?: Capacity;
   defenseLabel?: string;
   ap: number;
   abilities: string[];
@@ -74,7 +77,7 @@ export const HEROES: Record<string, UnitDef> = {
   eldric: {
     id: 'eldric', name: 'Eldric', title: 'El Sabio de las Brasas', side: 'hero', role: 'Daño en área y control',
     maxHp: 8, movement: 4, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
-    attributes: { strength: 1, knowledge: 5, will: 3, instinct: 2 },
+    attributes: { strength: 1, knowledge: 5, will: 3, instinct: 2 }, capacity: 'ember_hush',
     abilities: ['arcane_bolt', 'fireball', 'frost_nova', 'teleport', 'arcane_cataclysm'], basic: 'arcane_bolt',
     color: '#3b6fb6', lore: 'Archivista exiliado que aprendió a leer el fuego dormido bajo la piedra.',
   },

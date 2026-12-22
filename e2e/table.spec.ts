@@ -57,6 +57,17 @@ test('el borde del pergamino se desenrolla y se recoge con el puntero',async({pa
   await expect(inventory).toBeHidden();
   await expect(grip).toHaveAttribute('aria-expanded','false');
 });
+test('la ficha de cartón es el único panel del héroe, con atributos, capacidad y el equipo asomando',async({page})=>{
+  await page.getByTestId('party-eldric').click();
+  const sheet=page.getByTestId('actionbar');
+  await expect(sheet.locator('.folio')).toHaveCount(1);
+  await expect(sheet.getByTestId('sheet-attrs').locator('b')).toHaveText(['1','5','3','2']);
+  await expect(sheet.getByTestId('sheet-capacity')).toContainText('Rescoldo');
+  await expect(sheet.getByTestId('worn-ember_staff')).toBeVisible();
+  await page.getByTestId('act-inventory').click();
+  await expect(sheet.locator('.tucked')).toBeHidden(); // the tucked cards are the ones now out on the tray
+  await expect(sheet.getByTestId('inventory').locator('[data-slot]')).toHaveCount(3);
+});
 test('el equipo inicial está sobre el retrato y se puede guardar y volver a equipar',async({page})=>{
   const sheet=page.getByTestId('actionbar');
   const equipped=await handVertices(page,'kael');
@@ -66,6 +77,7 @@ test('el equipo inicial está sobre el retrato y se puede guardar y volver a equ
   await expect(sheet.getByTestId('worn-guard_shield')).toBeVisible();
   await sheet.getByTestId('act-inventory').click();
   await expect(sheet.getByTestId('gear-healing_potion')).toBeVisible();
+  await page.locator('.roll-track').evaluate(e=>Promise.all(e.getAnimations({subtree:true}).map(a=>a.finished))); // the tray slides out from under the sheet: measure it once it rests
   const slot=sheet.locator('[data-slot=weapon]');
   await drag(page,slot.locator('.face'),await center(sheet.locator('[data-pack]')));
   const sword=sheet.getByTestId('gear-guard_blade');
@@ -73,6 +85,7 @@ test('el equipo inicial está sobre el retrato y se puede guardar y volver a equ
   expect(await handVertices(page,'kael')).toEqual({right:0,left:equipped.left});
   await drag(page,sword,await center(slot));
   expect(await handVertices(page,'kael')).toEqual(equipped);
+  await page.keyboard.press('i'); // back under the sheet: the worn cards peek out again
   await expect(sheet.getByTestId('worn-guard_blade')).toBeVisible();
   await expect(sword).toHaveCount(0);
   expect((await view(page))!.units.kael.ap).toBe(2);

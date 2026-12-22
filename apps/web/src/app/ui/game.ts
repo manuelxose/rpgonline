@@ -1,4 +1,5 @@
 import { MonsterCardComponent } from './monster-card';
+import { ATTRIBUTES } from './hero-sheet';
 import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
@@ -15,7 +16,7 @@ import { graphicsKey, SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { DEV } from '../core/env';
-import { OBJECT_KEYS, t, tc, tm } from '../core/i18n';
+import { OBJECT_KEYS, t, tc, tm, type I18nKey } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Barks } from '../game/barks';
@@ -795,7 +796,9 @@ export class GameComponent {
     this.panel.set('none');
     if (u && o) this.send({ type: 'interact', heroId: u.id, objectId: o.id, attribute: attr });
   }
-  attrName(attr: FissureAttribute) { return tm({ key: `attr_${attr}` }); }
+  readonly attributes = ATTRIBUTES;
+  attrName(attr: (typeof ATTRIBUTES)[number]['id']) { return tm({ key: `attr_${attr}` }); }
+  capacity(id: string, part: '' | 'Desc' = '') { return t(`capacity${part}_${id}` as I18nKey); }
 
   cancel() {
     if (this.pull) {this.endPull();this.suppressRollClick=true;return;}

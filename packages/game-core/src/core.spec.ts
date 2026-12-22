@@ -3,7 +3,7 @@ import {
   applyCommand, autoplay, computeReach, createGame, DICE, expectedDamage, expectedSymbols, testChance, findPathAStar, getMap, hasLineOfSight,
   pathFromReach, redactState, runHollowTurn, type GameState, type GameCommand, HERO_IDS, ABILITIES,
   HEROES, ITEMS, countSymbols, maxHpOf, attackDiceOf, defenseDiceOf, MAPS, UNIT_DEFS,
-  abilityRange, weaponCard,
+  abilityRange, weaponCard, resolveAttack, type GameEvent,
 } from './index';
 
 const P = 'p1';
@@ -327,6 +327,24 @@ describe('combat', () => {
       }
     }
     expect(found).toBe(true);
+  });
+  it("Eldric's Rescoldo takes 1 ♥ off the attack of a monster within 3 cells, never below 1", () => {
+    let reduced = 0;
+    for (let seed = 1; seed < 40; seed++) {
+      const harm = (eldricX: number) => {
+        const s = newGame(seed);
+        place(s, 'kael', 3, 13); place(s, 'e1_hollow_guard', 3, 12); place(s, 'eldric', eldricX, 12);
+        const events: GameEvent[] = [];
+        resolveAttack({ s, map, events } as never, s.units.e1_hollow_guard, s.units.kael, ABILITIES.rusty_blade);
+        const e = events.find((x) => x.type === 'attack');
+        if (e?.type !== 'attack') throw new Error('no attack');
+        return e.breakdown.attack;
+      };
+      const far = harm(12), near = harm(6);
+      expect(near).toBe(far > 1 ? far - 1 : far);
+      if (near < far) reduced++;
+    }
+    expect(reduced).toBeGreaterThan(0);
   });
   it('every hero ability can be used successfully in a valid situation', () => {
     for (const heroId of HERO_IDS) {

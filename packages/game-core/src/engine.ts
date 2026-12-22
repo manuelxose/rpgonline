@@ -892,7 +892,10 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const miss = isMiss(atk, needRange);
   const def = miss ? [] : rollDice(s, [...defenseDiceOf(target, attacker), ...omenDefense]);
   const fx = spendEmbers(a, miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0), em);
-  const attack = ac.damage + fx.damage;
+  // Rescoldo (§2): a monster within 3 cells of Eldric loses 1 ♥ from its attack, never below 1
+  const hushed = attacker.side === 'enemy' && heroes(s).some((h) => living(h) && unitDef(h).capacity === 'ember_hush' && chebyshev(h, attacker) <= 3);
+  const rolledHarm = ac.damage + fx.damage;
+  const attack = hushed && rolledHarm > 1 ? rolledHarm - 1 : rolledHarm;
   const pierce = (a.pierce ?? 0) + fx.pierce;
   const defense = countSymbols(def).shield;
   const effDef = Math.max(0, defense - pierce);
