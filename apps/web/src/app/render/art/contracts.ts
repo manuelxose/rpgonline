@@ -17,7 +17,7 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 export type MiniatureKind =
   | 'kael' | 'sylra' | 'eldric' | 'maelis'
   | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute'
-  | 'varkhul' | 'brannoc' | 'seradyn';
+  | 'varkhul' | 'brannoc' | 'seradyn' | 'splig';
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'

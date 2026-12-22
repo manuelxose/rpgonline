@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Miniature, MiniatureKind, Prop, PropKind, Quality } from './contracts';
+import type { Miniature, MiniatureKind, PropKind, Quality } from './contracts';
 import { createProp } from './props';
 
 /**
@@ -9,10 +9,7 @@ import { createProp } from './props';
  */
 export function propFigure(kind: string, prop: PropKind, opts: { quality?: Quality; height: number; rotation?: 0 | 1 | 2 | 3 }): Miniature {
   const p = createProp(prop, { quality: opts.quality, rotation: opts.rotation });
-  return tabletopFigure(kind, opts.height, p);
-}
-
-export function tabletopFigure(kind: string, height: number, p: Pick<Prop, 'root' | 'update' | 'dispose'>): Miniature {
+  const height = opts.height;
   const root = new THREE.Group();
   root.add(p.root);
   const mat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });

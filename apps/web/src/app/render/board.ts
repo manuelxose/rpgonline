@@ -28,7 +28,6 @@ import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
 import { BASE_RADIUS, createMiniature } from './art/miniatures';
 import { propFigure } from './art/stand-in';
-import { spligFigure } from './art/splig';
 import { runeCircleTexture } from './art/textures';
 import { createProp } from './art/props';
 import { mergeable } from './art/bake';
@@ -1097,8 +1096,7 @@ export class BoardRenderer {
 
   private createUnitView(u: Unit): UnitView {
     const standIn = PROP_STAND_IN[u.defId];
-    const mini = u.defId === 'splig' ? spligFigure(this.camera)
-      : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation })
+    const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation })
       : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
@@ -1138,6 +1136,8 @@ export class BoardRenderer {
     aura.visible = false;
     this.scene.add(aura);
     const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
+    // Encounter reinforcements can render before the next full unit sync.
+    this.updateBar(v);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
     this.units.set(u.id, v);
     return v;

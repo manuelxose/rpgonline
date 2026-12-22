@@ -48,9 +48,11 @@ const recipes: Record<string, number[]> = {
 
 /** Project in bind space. Normal weights follow the unposed mesh, including the moving cape. */
 export function paintModel(m: THREE.MeshStandardMaterial) {
+  // Hand-forged gear can carry its own material name instead of a workshop preset.
+  const recipe = recipes[m.name] ?? (m.metalness > .3 ? recipes['Burnished'] : recipes['Hide']);
   m.onBeforeCompile = shader => {
     shader.uniforms['workshop']={value:workshop()};
-    shader.uniforms['recipe']={value:new THREE.Vector4(...recipes[m.name])};
+    shader.uniforms['recipe']={value:new THREE.Vector4(...recipe)};
     const varyings = 'varying vec3 bindPoint,bindBlend;\n';
     shader.vertexShader = varyings + shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>

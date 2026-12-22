@@ -36,7 +36,7 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   echo_lance: ['ray', 0xa685e5, .15, 3], // Seradyn's Echo, a thinner void lance
   crow_talons: ['shards', 0xff6a28, .5, 4],
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
-  splig_chop: ['cut', 0xffae45, .8, 1],
+  splig_chop: ['wave', 0xffae45, .8, 2],
   maw_bite: ['wave', 0x5a2a6a, .9, 2], // the Maw of the Hollow (FIN-A, FIN-B)
   morvane_sap: ['coil', 0x9fd06a, .5, 3],
   enchanted_shot: ['ray', 0x8befc6, .11, 3],

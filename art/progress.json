@@ -10,6 +10,7 @@
   },
   "tasks": [
     { "id": "RELLEGAR", "title": "Calzada, charcas y campamento de Rellegar", "status": "IMPLEMENTED", "report": "docs/art/PERFORMANCE.md" },
+    { "id": "SPLIG", "title": "Splig con maza y animaciones de héroe", "status": "IMPLEMENTED", "report": "docs/art/ART-PROGRESS.md" },
     { "id": "UNDERGROUND", "title": "Ocho escenarios subterráneos, editor y contornos de Blender", "status": "IMPLEMENTED", "report": "docs/art/UNDERGROUND.md" },
     { "id": "M03B-01", "title": "Entorno, arranque y auditoría inicial", "status": "VERIFIED" },
     { "id": "M03B-02", "title": "Dirección de arte, identidad y pipeline", "status": "IMPLEMENTED" },

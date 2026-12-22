@@ -91,7 +91,7 @@ export const CONTENT_EN: {
     drowned_drag: { name: 'Drag', description: 'Ivory + crimson within 2 cells; pulls the target 1 closer. ✦: Immobilized.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
-    splig_chop: { name: 'Royal Chop', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
+    splig_chop: { name: 'Royal Smash', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
     maw_bite: { name: 'Bite', description: 'Ivory + 2 crimson + amber melee. ✦: +1 damage.' },
     morvane_sap: { name: 'Sap', description: 'Heals a root within 4 squares for 2.' },
