@@ -26,7 +26,7 @@ export function propFigure(kind: string, prop: PropKind, opts: { quality?: Quali
     kind: kind as MiniatureKind, root, ring, height, muzzle,
     update: (dt, time) => p.update(dt, time),
     setLocomotion: () => undefined,
-    play: () => still,
+    play: () => still, leadTime: () => 0,
     setDowned: () => undefined,
     setDead: () => { p.root.visible = false; ring.visible = false; },
     setSelected: (on, color) => { selected = on; ring.visible = on; if (color !== undefined) mat.color.setHex(color); },

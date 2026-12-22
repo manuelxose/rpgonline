@@ -1378,12 +1378,19 @@ class MiniatureImpl implements Miniature {
   get figure() { return this.hero; }
   freeze(seconds: number) { this.frozen = Math.max(this.frozen, seconds); }
 
+  private clipOf(anim: OneShotAnim, deed: Deed) {
+    const clip = this.hero && isHeroId(this.kind) ? deed.clip ?? clipFor(this.kind, stanceOf(this.loadout?.equipment.weapon), anim, deed.ability, deed.blow) : '';
+    const info = CLIPS[clip];
+    const [dur, impactAt] = info ? [info.dur, (info.hits?.[0] ?? info.dur / 2) / info.dur] : DUR[anim];
+    return { clip, dur, impactAt };
+  }
+  /** Seconds from the start of a gesture to its contact or release. */
+  leadTime(anim: OneShotAnim, deed: Deed = {}) { const c = this.clipOf(anim, deed); return c.dur * c.impactAt; }
+
   play(anim: OneShotAnim, speed = 1, deed: Deed = {}): AnimHandle {
     if (this.shot && !this.shot.impactDone && rank(anim) < rank(this.shot.name)) return { impact: Promise.resolve(), done: Promise.resolve() };
     if (this.shot) this.endShot();
-    const clip = this.hero && isHeroId(this.kind) ? deed.clip ?? clipFor(this.kind, stanceOf(this.loadout?.equipment.weapon), anim, deed.ability, deed.blow) : '';
-    const info = CLIPS[clip];
-    const [d, imp] = info ? [info.dur, (info.hits?.[0] ?? info.dur / 2) / info.dur] : DUR[anim];
+    const { clip, dur: d, impactAt: imp } = this.clipOf(anim, deed);
     let resolveImpact!: () => void, resolveDone!: () => void;
     const impact = new Promise<void>((r) => (resolveImpact = r));
     const done = new Promise<void>((r) => (resolveDone = r));

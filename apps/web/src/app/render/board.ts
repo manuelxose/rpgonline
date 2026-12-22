@@ -40,7 +40,7 @@ import {
   getWaterMaterial, updateRunes, updateWater,
 } from './art/materials';
 import { Tweener, ease } from './art/tween';
-import { Effects } from './effects';
+import { Effects, rimLit } from './effects';
 import { cursorStep } from './cursor';
 
 export type OverlayKind = 'reach' | 'attack' | 'magic' | 'heal' | 'hazard' | 'target' | 'buff';
@@ -1182,7 +1182,8 @@ export class BoardRenderer {
     bar.renderOrder = 15;
     bar.scale.set(0.8, 0.16, 1);
     this.scene.add(bar);
-    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    rimLit(aura.material);
     aura.visible = false;
     this.scene.add(aura);
     const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
@@ -1468,12 +1469,15 @@ export class BoardRenderer {
     if (!v) return new THREE.Vector3();
     return v.mini.root.position.clone().add(new THREE.Vector3(0, v.mini.height * yOffset, 0));
   }
-  muzzleWorld(id: string): THREE.Vector3 {
+  /** Where a shot leaves; `tip` when it leaves the head of the weapon (spells) and not the hand (arrows, knives). */
+  muzzleWorld(id: string, tip = false): THREE.Vector3 {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
     v.mini.root.updateMatrixWorld(true);
     const root=v.mini.root;
     if (v.unit.side!=='hero') return v.mini.muzzle.getWorldPosition(new THREE.Vector3());
+    const at=new THREE.Vector3();
+    if (tip && v.mini.figure?.gear.edge(new THREE.Vector3(),at)) return at;
     const weapon=v.unit.equipment.weapon;
     const held=weapon ? root.getObjectByName('gear:'+weapon) : root.getObjectByName('WeaponR');
     return (held ?? v.mini.muzzle).getWorldPosition(new THREE.Vector3());

@@ -52,6 +52,8 @@ export interface Miniature {
   update(dt: number, time: number): void;
   setLocomotion(mode: 'idle' | 'walk' | 'run'): void;
   /** speed multiplier: 1 normal, 2 accelerated. */
+  /** Seconds from the start of a gesture to its contact or release, at speed 1. */
+  leadTime(anim: OneShotAnim, deed?: Deed): number;
   play(anim: OneShotAnim, speed?: number, deed?: Deed): AnimHandle;
   /** Heroes: conditions shown while nothing else happens. */
   setStatuses?(ids: readonly string[]): void;
