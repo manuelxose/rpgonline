@@ -1,6 +1,6 @@
 # Voces de los dieciocho héroes
 
-Líneas propias de cada héroe para los cinco momentos en que habla **quien esté en la mesa**. Requieren líneas condicionadas por la composición del grupo **[falta]**; mientras tanto, solo se oyen las de las tablas de escena, con las suplencias de `castBook` **[hay]**.
+Líneas propias de cada héroe para los cinco momentos en que habla **quien esté en la mesa**. Las líneas por grupo ya funcionan **[hay]**, pero hoy solo se oye `hv_eve`; la [hoja de ruta](../../../../integration-roadmap.md) dice qué necesita el resto.
 
 - `hv_intro`: página de presentación, tras `c1_lead` (una por héroe elegido).
 - `hv_eve`: escena personal de `c1_eve › stories`.

@@ -20,7 +20,7 @@ Cinco encuentros: la cripta, que ya existe, y cuatro escaramuzas. **Ninguna part
 
 ### Grados de resultado
 
-El motor solo distingue `heroes` y `hollow`. El libro ya guarda el informe de cada misión (rondas, bajas y vida de los héroes); falta la condición que lo lea, y añadir al informe la vida del PNJ y los mineros fuera **[falta]**.
+El motor solo distingue `heroes` y `hollow`. El libro deduce el grado del informe de cada misión: rondas, vida de los héroes y de los PNJ, y rescatados. La cripta ya lo usa **[hay]**; las escaramuzas, cuando se jueguen **[falta]**.
 
 | Grado | `c1_e1` | `c1_e2` | `c1_e3` | `crypt` | `c1_e4` |
 |---|---|---|---|---|---|
@@ -30,7 +30,7 @@ El motor solo distingue `heroes` y `hollow`. El libro ya guarda el informe de ca
 | **Retirada** | — | — | — | Todos los que están en pie salen por la entrada **[falta]** | — |
 | **Derrota** | Reloj o cuatro derribados | Cae Tiso o los cuatro | El Hueco gana con menos de 2 fuera | Reloj o los cuatro | Cae el carro, reloj o los cuatro |
 
-Sin grados, `heroes` equivale a *completa* y `hollow` a *derrota*. En la cripta, sin grados, `crypt_won` lleva directamente al desenlace del plan.
+Hasta entonces, cada escaramuza tiene el grado de su página provisional.
 
 **No todas las casillas existen a propósito.** Una huida parcial no significa nada: o cruzan o no.
 

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import type { BookProgress } from '../packages/game-core/src/index';
+import { ASHES_BOOK, narrationHash, type BookProgress } from '../packages/game-core/src/index';
 import { ITEMS } from '../packages/game-core/src/content/items';
 import { fastSettings, idle, missingOwnerVoice, playUntilOver, skipChapter, view, test } from './helpers';
 
@@ -203,6 +203,34 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   expect(errors).toEqual([]);
 });
 
+// SIMULATED: silent recordings stand in for the voices, which do not exist yet.
+test('una línea con grabación propia se oye, y lleva a la siguiente', async ({ page }) => {
+  const wav = Buffer.alloc(44 + 16000); // 1 s, 8 kHz, 16 bits
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + 16000, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(16000, 40);
+  const beats = ASHES_BOOK.scenes['c1_lead']!.beats, cues = Object.fromEntries([0, 1, 3].map((i) => [beats[i]!.id!, { id: beats[i]!.id, lang: 'es', hash: narrationHash([beats[i]!]), profile: 'test', status: 'final', version: 1,
+    src: 'take.wav', duration: 1, beats: [[0, 1]], direction: { kind: 'narrative-scene', mood: 'intimate', rate: 1, pause: 100, trigger: 'enter' }, engine: 'test' }]));
+  await page.route('**/narration/ashes/es/manifest.json', (r) => r.fulfill({ json: { book: ASHES_BOOK.id, lang: 'es', cues } }));
+  await page.route('**/narration/ashes/es/take.wav', (r) => r.fulfill({ body: wav, contentType: 'audio/wav' }));
+  await fastSettings(page);
+  await page.goto('/');
+  await openBook(page);
+  await page.evaluate(() => {
+    const n = (window as any).__aothNarration, said: string[] = ((window as any).__said = []), play = n.play.bind(n);
+    n.play = (cue: any) => { said.push(`${cue.id} ${document.querySelectorAll('.pages .text p').length}`); play(cue); };
+    const s = (window as any).__aothBook.service, b = s.prog();
+    s.save({ ...b, rev: b.rev + 1, scene: 'c1_lead', journal: [...b.journal, { kind: 'scene', scene: 'c1_lead' }] });
+  });
+  const said = () => page.evaluate(() => (window as any).__said.map((x: string) => x.split(' ')[0]));
+  // the third line has no recording: it is read in its own time, and the voice comes back with the fourth
+  await expect.poll(said, { timeout: 20_000 }).toEqual(['c1_lead.01', 'c1_lead.02', 'c1_lead.04']);
+  await expect(pages(page).locator('.text p')).toHaveCount(4);
+  await pages(page).getByTestId('tell-all').click();
+  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await pages(page).getByTestId('replay').click();
+  await expect.poll(said, { timeout: 20_000 }).toEqual(['c1_lead.01', 'c1_lead.02', 'c1_lead.04']);
+});
+
 // SIMULATED: only the crypt's result. Every page of the chapter is read with real clicks.
 test('el Capítulo I se lee entero: del camino a la cripta y de la cripta al campamento', async ({ page }) => {
   await fastSettings(page);
@@ -214,6 +242,7 @@ test('el Capítulo I se lee entero: del camino a la cripta y de la cripta al cam
   // a page longer than the sheet follows its text: what comes of the decision is written in sight
   await readUntil(page, (b) => b.scene === 'c1_lead' && b.chosen === 'table', day);
   await expect(pages(page).getByText('Bien. Entonces vamos juntos hasta la puerta.')).toBeInViewport({ ratio: 0.9 });
+  await expect(pages(page).getByText('Conozco ese dibujo.')).toHaveCount(0); // Nilo's line, and he is not in this party
   const bag = await readUntil(page, (b) => b.phase === 'map', day);
   expect(bag.flags).toEqual(expect.arrayContaining(['lead_shown', 'went_vigil', 'went_tower', 'plan_relief']));
   expect(bag.met).toEqual(expect.arrayContaining(['bastian', 'lope', 'jimena', 'candela', 'garran']));
@@ -224,7 +253,7 @@ test('el Capítulo I se lee entero: del camino a la cripta y de la cripta al cam
   await page.getByTestId('mark-now').click();
   const after = await readUntil(page, (b) => b.phase === 'camp');
   const told = after.journal.flatMap((j) => (j.kind === 'scene' ? [j.scene] : []));
-  expect(told.slice(told.indexOf('crypt_won'))).toEqual(['crypt_won', 'c1_won_relief', 'c1_anselmo', 'c1_noa_lamp', 'c1_dawn']);
+  expect(told.slice(told.indexOf('crypt_won'))).toEqual(['crypt_won', 'c1_won_full', 'c1_won_relief', 'c1_anselmo', 'c1_noa_lamp', 'c1_dawn']);
   expect(errors).toEqual([]);
 });
 

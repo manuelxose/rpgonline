@@ -9,7 +9,7 @@
 | El libro lo lleva un navegador; los demás no votan en él | **[hay]**, y es la limitación principal |
 | El servidor ejecuta `bookStep` y reparte el resultado | **[falta]**, ya previsto en `CAMPANA.md` |
 | Votación, recuento, desempate y plazo | **[falta]** |
-| Líneas según la composición del grupo | **[falta]** |
+| Líneas según la composición del grupo | **[hay]** |
 | Registro de quién votó qué | **[falta]** |
 
 **Mientras tanto:** la mesa decide de viva voz y pulsa quien lleva el libro. Todas las elecciones del capítulo funcionan así.

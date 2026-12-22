@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, placeOf, sceneOf, validParty, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
+import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, pageOf, placeOf, sceneOf, validParty, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, art, artSet, key, painted, type View } from './desk';
@@ -122,7 +122,9 @@ export class ScenePageComponent implements OnDestroy {
     return undefined;
   });
   readonly deciding = computed(() => !!this.choices().length && !this.chosen());
-  readonly beats = computed(() => [...this.scene().beats, ...(this.chosen()?.outcome ?? [])]);
+  /** Only the lines this party reads: those with a condition depend on who came and on what was done before. */
+  private lines = computed(() => { const { page: g, p } = this.view(); return pageOf(this.book, p, g.kind === 'scene' ? g.past : undefined); });
+  readonly beats = computed(() => [...this.lines().beats, ...this.lines().outcome]);
   readonly mission = computed(() => { const p = this.view().p; return p.phase === 'mission' && !this.past() && p.target ? placeOf(this.book, p.target) : null; });
   readonly party = computed(() => Object.keys(this.view().p.party).map((id) => ({ id, name: this.book.characters[id].name, art: this.book.characters[id].art, ...bookHealth(this.view().p, id) })));
 
@@ -158,7 +160,7 @@ export class ScenePageComponent implements OnDestroy {
   /** The narrator is on this page's recording, not on another page's. */
   readonly ours = computed(() => { const t = this.telling(); return t && this.narration.cue() === t.cue ? t : null; });
   /** This page can be listened to. */
-  readonly recorded = computed(() => !this.past() && !!this.narration.find(this.id(), this.scene().beats));
+  readonly recorded = computed(() => !this.past() && (!!this.narration.find(this.id(), this.lines().beats) || this.beats().some((b) => this.take(b))));
   private started = '';
   private column = viewChild.required<ElementRef<HTMLElement>>('column');
   private followed = { page: '', n: 0 };
@@ -183,7 +185,7 @@ export class ScenePageComponent implements OnDestroy {
           this.paused.set(false);
           this.leaving.set(false);
         } else if (this.ours() || this.count() > 1) return; // recordings arrived late: only for a page nobody has read yet
-        this.narrate(this.id(), this.scene().beats, 0);
+        this.narrate(this.id(), this.lines().beats, 0);
       });
     });
     effect(() => {
@@ -197,26 +199,42 @@ export class ScenePageComponent implements OnDestroy {
       if (t) {
         // the voice sets the pace: a paragraph is written when it starts being said
         if (paused) this.narration.pause(); else if (this.narration.state() === 'paused') this.narration.resume();
-        const heard = t.from + (this.narration.state() === 'ended' ? t.cue.beats.length : beatsAt(t.cue, this.narration.time()));
-        if (heard > n) this.count.set(Math.min(beats.length, heard));
-        return;
+        const ended = this.narration.state() === 'ended', heard = t.from + (ended ? t.cue.beats.length : beatsAt(t.cue, this.narration.time()));
+        if (heard > n) { this.count.set(Math.min(beats.length, heard)); return; }
+        // a line recorded on its own leads to the next one, also when the page is being listened to again
+        if (!ended || (heard < n && untracked(() => this.say(heard, n)))) return;
       }
       if (paused || n >= beats.length) return;
-      this.timer = setTimeout(() => this.count.set(n + 1), pace(beats[n - 1]));
+      this.timer = setTimeout(() => { this.count.set(n + 1); this.say(n, n + 1); }, t?.from === n - 1 ? t.cue.direction.pause : pace(beats[n - 1]));
     });
   }
 
-  /** Starts the recording of these paragraphs, if there is one: on entering (unless the direction waits) or when asked. */
+  /** The line's own recording. */
+  private take(b?: Beat) { return b?.id ? this.narration.find(b.id, [b]) : null; }
+  /** Plays the first recorded line of the page from `from` up to `to`. False when there is none. */
+  private say(from: number, to: number): boolean {
+    for (let i = from; i < to; i++) {
+      const cue = this.take(this.beats()[i]);
+      if (cue) { this.telling.set({ cue, from: i }); this.narration.play(cue); return true; }
+    }
+    return false;
+  }
+  /** Starts the recording of these paragraphs, or of the first, if there is one: on entering (unless the direction waits) or when asked. */
   private narrate(id: string, beats: readonly Beat[], from: number, asked = false) {
-    const cue = this.past() ? null : this.narration.find(id, beats);
+    const cue = this.past() ? null : this.narration.find(id, beats) ?? this.take(beats[0]);
     if (cue && (asked || cue.direction.trigger === 'enter')) { this.telling.set({ cue, from }); this.narration.play(cue); }
     else this.quiet();
   }
   choose(c: Choice) {
     this.desk.act({ type: 'choose', choice: c.id });
-    if (this.chosen()?.id === c.id && c.outcome?.length) this.narrate(`${this.id()}#${c.id}`, c.outcome, this.scene().beats.length);
+    const { beats, outcome } = this.lines();
+    if (this.chosen()?.id === c.id && outcome.length) this.narrate(`${this.id()}#${c.id}`, outcome, beats.length);
   }
-  replay() { this.desk.touched(); this.paused.set(false); this.narrate(this.id(), this.scene().beats, 0, true); }
+  replay() {
+    this.desk.touched(); this.paused.set(false);
+    if (this.narration.find(this.id(), this.lines().beats)) this.narrate(this.id(), this.lines().beats, 0, true);
+    else this.say(0, this.shown());
+  }
   /** Skips the narration: the whole page is written at once. */
   tellAll() { this.desk.touched(); this.quiet(); this.count.set(this.beats().length); }
   /** Releases the narrator, only if it is telling this page: the page that replaced this one may already be speaking. */

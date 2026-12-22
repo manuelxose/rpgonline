@@ -30,7 +30,7 @@ export interface NarrationDirection {
 
 /** One recording of one scene, as written by the pipeline. */
 export interface NarrationCue {
-  /** Scene id, or `scene#choice` for what a decision brings. */
+  /** Scene id, `scene#choice` for what a decision brings, or the line's own (`Beat.id`). */
   id: string;
   lang: Lang;
   /** Hash of the exact text recorded: a cue whose hash differs from the page is stale. */
@@ -76,13 +76,17 @@ export function directionOf(id: string, scene: Scene, own: Record<string, Partia
   return { kind, mood: MOOD[kind], rate: 1, pause: 650, trigger: 'enter', ...own[id] };
 }
 
-/** Everything in the book that can be told aloud: scenes, incidents and the outcome of each decision. */
+/**
+ * Everything in the book that can be told aloud: scenes, incidents and the outcome of each decision.
+ * Lines with an id are recorded one by one, because not every party reads all of them.
+ */
 export function narrationScript(book: CampaignBook, own: Record<string, Partial<NarrationDirection>> = {}): NarrationLine[] {
   const ids = [...Object.keys(book.scenes), ...book.incidents.flatMap((i) => Object.keys(i.effects).map((icon) => `incident:${i.id}:${icon}`))];
   return ids.flatMap((id) => {
     const s = sceneOf(book, id);
-    const line = (key: string, beats: Beat[]): NarrationLine => ({ id: key, title: s.title, beats: beats.map((b) => b.text), hash: narrationHash(beats), direction: directionOf(key, s, own) });
-    return [line(id, s.beats), ...(s.choices ?? []).filter((c) => c.outcome?.length).map((c) => line(`${id}#${c.id}`, c.outcome!))];
+    const line = (key: string, beats: Beat[], id = key): NarrationLine => ({ id, title: s.title, beats: beats.map((b) => b.text), hash: narrationHash(beats), direction: directionOf(key, s, own) });
+    const takes = (key: string, beats: Beat[]) => (beats.every((b) => b.id) ? beats.map((b) => line(key, [b], b.id)) : [line(key, beats)]);
+    return [...takes(id, s.beats), ...(s.choices ?? []).filter((c) => c.outcome?.length).flatMap((c) => takes(`${id}#${c.id}`, c.outcome!))];
   });
 }
 

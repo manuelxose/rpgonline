@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VIGIL_BOOK, BLOOD_BOOK } from './content/blood-books';
 import {
-  ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, missionReport, placeOf,
+  ABILITIES, ASHES_BOOK as book, HEROES, ROSTER, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, missionReport, placeOf,
   restoreBook, routesTo, sceneOf, startBook, createGame, OMENS, actOf, attackDiceOf, UNIT_DEFS,
   type BookProgress, type CampaignBook, type Condition, type Consequence, type MissionReport, type Scene, type Victor,
 } from './index';
@@ -77,7 +77,7 @@ describe('campaign book: content', () => {
   it('every reference in the graph exists', () => {
     const places = new Set(book.places.map((x) => x.id)), regions = new Set(book.regions.map((x) => x.id));
     const flags = new Set<string>(), wanted = new Set<string>();
-    const cond = (c: Condition): void => { if ('not' in c) cond(c.not); else if ('flag' in c) wanted.add(c.flag); else for (const m of c.of) expect(places, m).toContain(m); };
+    const cond = (c: Condition): void => { if ('not' in c) cond(c.not); else if ('flag' in c) wanted.add(c.flag); else if ('party' in c) expect(ROSTER, c.party).toContain(c.party); else for (const m of 'grade' in c ? [c.grade[0]] : c.of) expect(places, m).toContain(m); };
     const effect = (e: Consequence): void => {
       if (e.type === 'flag') flags.add(e.id);
       if (e.type === 'meet') expect(book.characters[e.who], e.who).toBeDefined();
@@ -88,7 +88,7 @@ describe('campaign book: content', () => {
     };
     const scene = (s: Pick<Scene, 'beats' | 'choices' | 'effects' | 'next'>) => {
       expect(s.beats.length).toBeGreaterThan(0);
-      for (const b of [...s.beats, ...(s.choices ?? []).flatMap((c) => c.outcome ?? [])]) if (b.who) expect(book.characters[b.who], b.who).toBeDefined();
+      for (const b of [...s.beats, ...(s.choices ?? []).flatMap((c) => c.outcome ?? [])]) { if (b.who) expect(book.characters[b.who] ?? HEROES[b.who], b.who).toBeDefined(); b.when?.forEach(cond); }
       for (const e of [...(s.effects ?? []), ...(s.choices ?? []).flatMap((c) => c.effects ?? [])]) effect(e);
       for (const c of s.choices ?? []) { c.when?.forEach(cond); if (c.next) sceneOf(book, c.next); expect(c.next || c.outcome?.length, c.id).toBeTruthy(); }
       for (const n of s.next ?? []) { sceneOf(book, n.to); n.when?.forEach(cond); }

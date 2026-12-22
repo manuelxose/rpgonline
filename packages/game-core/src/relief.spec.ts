@@ -141,5 +141,15 @@ describe('escort and rescue (MissionDef.relief)', () => {
     const r = missionReport(s)!;
     expect(r.rescued).toBe(2);
     expect(r.party['kael']!.inventory).not.toContain('ward_token');
+    expect(r.npcs).toBeUndefined();
+  });
+
+  it('reports how the escorted ended: led out, dead or still there', () => {
+    const s = createGame({ seed: 3, owners: { kael: 'p' }, mapId: 'saradyn_escort', heroes: ['kael'] }), npc = { ...s.units['kael']!, side: 'npc' as const, hp: 3, maxHp: 6 };
+    s.phase = 'defeat';
+    s.units['out'] = { ...npc, id: 'out', dead: true, escaped: true };
+    s.units['fallen'] = { ...npc, id: 'fallen', dead: true };
+    s.units['here'] = { ...npc, id: 'here' };
+    expect(missionReport(s)!.npcs).toEqual({ out: { hp: 3, max: 6 }, fallen: { hp: 0, max: 6 }, here: { hp: 3, max: 6 } });
   });
 });

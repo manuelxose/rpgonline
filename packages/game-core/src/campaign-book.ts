@@ -1,5 +1,5 @@
 import type { GameState, HeroProgress } from './types';
-import { createGame, partyOf } from './engine';
+import { createGame, npcs, partyOf } from './engine';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES, classesOf } from './content/classes';
@@ -27,7 +27,12 @@ export type Ambience = 'hearth' | 'wind' | 'forest' | 'water' | 'cavern' | 'mark
 
 /** At least `min` (default: all) of the missions in `of` resolved, won by `by` when given. */
 export interface Requirement { of: string[]; min?: number; by?: Victor }
-export type Condition = Requirement | { flag: string } | { not: Condition };
+export type Condition = Requirement | { flag: string } | { not: Condition }
+  /** This hero, and not a stand-in, is in the party. */
+  | { party: string }
+  /** How a mission went, beyond who won it (`gradeOf`). */
+  | { grade: [mission: string, grade: Grade] };
+export type Grade = 'complete' | 'costly' | 'defeat';
 
 export type Consequence =
   | { type: 'flag'; id: string }
@@ -47,7 +52,15 @@ export type Consequence =
   | { type: 'gold' | 'xp'; n: number };
 export type HeroRef = 'all' | 'random' | string;
 
-export interface Beat { text: string; /** Character speaking; narration when absent. */ who?: string }
+export interface Beat {
+  text: string;
+  /** Character speaking; narration when absent. */
+  who?: string;
+  /** Told only when all of these held as the page opened (`pageOf`). */
+  when?: Condition[];
+  /** Name of the line's own recording. Without it, the whole scene is one recording. */
+  id?: string;
+}
 
 export interface Choice {
   id: string;
@@ -176,8 +189,10 @@ export interface MissionReport {
   hp: Record<string, { hp: number; max: number }>;
   /** Loot cards found: they turn into gold and go back to the deck (REGLAMENTO §20.4.1). */
   loot?: string[];
-  /** Wounded lifted in an escort-and-rescue mission (MissionDef.relief): gold for each, one at most if the Hollow won. */
+  /** Wounded lifted or prisoners led out (MissionDef.relief, .prisoners): gold for each, one at most if the Hollow won. */
   rescued?: number;
+  /** Everyone escorted, guarded or led out, by unit; the dead have 0. */
+  npcs?: Record<string, { hp: number; max: number }>;
 }
 
 /** Written once and never edited. Scenes are kept by id, so the page can be read again as it was. */
@@ -253,9 +268,9 @@ export function castBook(book: CampaignBook, party: readonly string[]): Campaign
   const known = casts.get(book) ?? casts.set(book, new Map()).get(book)!, key = roles.join();
   const ready = known.get(key);
   if (ready) return ready;
-  // one pass for every role, so a stand-in is never recast. Scene ids such as "llegada_kael" are one word and stay
+  // one pass for every role, so a stand-in is never recast. A condition on a hero is about that hero, not the part. Scene ids such as "llegada_kael" are one word and stay
   const by = Object.fromEntries(roles.flatMap(([from, to]) => [[from, to], [HEROES[from]!.name, HEROES[to]!.name]]));
-  const cast = JSON.parse(JSON.stringify(book).replace(new RegExp(`\\b(${Object.keys(by).join('|')})\\b`, 'g'), (w) => by[w]!)) as CampaignBook;
+  const cast = JSON.parse(JSON.stringify(book).replace(new RegExp(`(?<!"party":")\\b(${Object.keys(by).join('|')})\\b`, 'g'), (w) => by[w]!)) as CampaignBook;
   for (const [from, to] of roles) {
     cast.characters[to] = { name: HEROES[to]!.name, role: HEROES[to]!.title, art: 'who-' + to };
     const arrival = cast.scenes['llegada_' + from];
@@ -285,11 +300,20 @@ export function placeOf(book: CampaignBook, id: string): Place {
   return p;
 }
 
-export const holds = (p: Pick<BookProgress, 'results' | 'flags'>, c: Condition): boolean =>
+/** Rounds within which a win is complete, by map. */
+const PAR: Record<string, number> = { crypt_of_ashes: 13 };
+/** A complete win leaves nobody down, and is not late where the map says so. */
+export const gradeOf = (r: Pick<MissionReport, 'mapId' | 'by' | 'rounds' | 'hp'>): Grade =>
+  r.by !== 'heroes' ? 'defeat' : r.rounds <= (PAR[r.mapId] ?? Infinity) && Object.values(r.hp).every((h) => h.hp > 0) ? 'complete' : 'costly';
+
+type Known = Pick<BookProgress, 'results' | 'reports' | 'flags' | 'party'>;
+export const holds = (p: Known, c: Condition): boolean =>
   'not' in c ? !holds(p, c.not)
     : 'flag' in c ? p.flags.includes(c.flag)
+    : 'party' in c ? c.party in p.party
+    : 'grade' in c ? c.grade[0] in p.results && !!p.reports[c.grade[0]] && gradeOf(p.reports[c.grade[0]]!) === c.grade[1]
       : c.of.filter((m) => m in p.results && (!c.by || p.results[m] === c.by)).length >= (c.min ?? c.of.length);
-const all = (p: BookProgress, cs: Condition[] = []) => cs.every((c) => holds(p, c));
+const all = (p: Known, cs: Condition[] = []) => cs.every((c) => holds(p, c));
 
 /** Missions the party may set out for now. */
 export const destinations = (book: CampaignBook, p: BookProgress): Place[] =>
@@ -318,6 +342,25 @@ export function sceneOf(book: CampaignBook, id: string): Scene {
 /** Choices of a scene, with the ones whose conditions do not hold marked as closed. */
 export const choicesOf = (book: CampaignBook, p: BookProgress, id: string) =>
   (sceneOf(book, id).choices ?? []).map((c) => ({ ...c, open: all(p, c.when) }));
+
+/**
+ * What this party reads on a page: the scene's paragraphs and what came of its decision. `at` is the page's place in the
+ * journal; by default, the last one told. Conditions are judged by what was known back then, replayed from the journal:
+ * a page read again says the same, and deciding does not rewrite what was already read.
+ */
+export function pageOf(book: CampaignBook, p: BookProgress, at = p.journal.map((j) => j.kind).lastIndexOf('scene')): { beats: Beat[]; outcome: Beat[] } {
+  const then: Known = { results: {}, reports: p.reports, flags: [], party: p.party }, page: { beats: Beat[]; outcome: Beat[] } = { beats: [], outcome: [] };
+  for (const [i, j] of p.journal.entries()) {
+    if (i > at && j.kind === 'scene') break;
+    if (j.kind === 'mission') then.results[j.place] = j.by;
+    if (j.kind !== 'scene' && j.kind !== 'decision') continue;
+    const s = sceneOf(book, j.scene), c = j.kind === 'decision' ? s.choices?.find((x) => x.id === j.choice) : undefined;
+    for (const e of (j.kind === 'scene' ? s : c)?.effects ?? []) if (e.type === 'flag') then.flags.push(e.id);
+    if (i === at) page.beats = s.beats.filter((b) => all(then, b.when));
+    else if (i > at) page.outcome = (c?.outcome ?? []).filter((b) => all(then, b.when));
+  }
+  return page;
+}
 
 // ------------------------------------------------------------------ steps
 
@@ -698,10 +741,11 @@ export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<str
 /** The outcome of a finished dungeon, or null while it is still being played. */
 export function missionReport(s: GameState): MissionReport | null {
   if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
-  const party = partyOf(s);
+  const party = partyOf(s), guarded = npcs(s);
   for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => i !== 'ward_token'); // the escorted stays behind
   return {
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
+    ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
     hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),
   };
@@ -739,10 +783,16 @@ function readable(book: CampaignBook, p: BookProgress): boolean {
 }
 const PHASES: BookPhase[] = ['prologue', 'map', 'event', 'travel', 'mission', 'epilogue', 'camp', 'night', 'shop', 'end'];
 
+/** Scenes that were told twice, with and without a flag, before lines had conditions of their own. */
+const JOINED: Record<string, string> = { c1_gate_father_lot_known: 'c1_gate_father', c1_gate_formal_lot_known: 'c1_gate_formal', c1_won_seal_went_tower: 'c1_won_seal', c1_anselmo_rope_cut: 'c1_anselmo' };
+
 /** Reads a saved book of any version. Null when it is not a save of this book, or it cannot be read any more. */
 export function restoreBook(written: CampaignBook, raw: unknown): BookProgress | null {
-  const old = raw as Partial<BookProgress> | null;
-  if (!old || typeof old !== 'object' || old.bookId !== written.id || !old.results) return null;
+  const saved = raw as Partial<BookProgress> | null;
+  if (!saved || typeof saved !== 'object' || saved.bookId !== written.id || !saved.results) return null;
+  const joined = <T extends { scene?: string }>(x: T): T => (x?.scene && JOINED[x.scene] ? { ...x, scene: JOINED[x.scene] } : x);
+  const old = joined({ ...saved, results: saved.results });
+  if (Array.isArray(old.journal)) old.journal = old.journal.map((j) => joined(j as { scene?: string }) as JournalEntry);
   const book = old.v === 2 && old.party ? castBook(written, Object.keys(old.party)) : written;
   if (old.v === 2) {
     if (!readable(book, old as BookProgress)) return null;

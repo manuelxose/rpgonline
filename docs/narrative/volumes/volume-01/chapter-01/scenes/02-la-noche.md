@@ -22,7 +22,7 @@ De la puerta de Brasal al amanecer siguiente.
 | 05 | sylra | Mira al que ha preguntado, luego a la verja | I | Lo dice alto para que lo oigan | party:nilo | Buscamos la escalera del cementerio. |
 | 06 | narrador | — | — | Detiene el ritmo | | La carretilla se para. Se para también el martillo del herrero, y una mujer que cantaba en una ventana. |
 | 07 | narrador | — | — | Casi divertido | | La escalera se ve desde donde estáis. Nadie la señala. |
-| 08 | nilo | Capucha calada | I | Entre dientes | party:nilo | Yo no he preguntado nada. Apuntadlo donde queráis, pero yo no he preguntado nada. |
+| 08 | nilo | Capucha calada | I | Entre dientes | party:nilo+party:sylra | Yo no he preguntado nada. Apuntadlo donde queráis, pero yo no he preguntado nada. |
 | 09 | lope | Se cuelga de la fuente · gorra enorme | D | Con toda naturalidad | | ¿La de los que bajan? |
 | 10 | bastian | Le quita la gorra y se la vuelve a poner, con cariño | D | Tranquilo, cortés | | Lope, a casa. Candela te estará buscando. |
 | 11 | bastian | Se inclina apenas · mano abierta hacia los soportales | D | Encantador | | Bastián Arce, Fiel del Fuero, que es una manera antigua de decir que guardo las llaves. Vienen helados. ¿Han cenado? |

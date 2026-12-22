@@ -51,7 +51,7 @@
 - **12 Juego.** 25 de oro por héroe, 1 XP para todos, héroes y Hueco **[hay]**.
 - **13 Resultados.** El grado y el plan reparten lo que sigue.
 - **14 Estado.** Crónica: «La Cripta de las Cenizas queda en silencio. Las campanas de Brasal no han vuelto a sonar.»
-- **15 Transición.** → `c1_won_full`, `c1_won_costly` o directamente al plan elegido.
+- **15 Transición.** → `c1_won_full` o `c1_won_costly`, y de ahí al plan elegido.
 - **16 Recursos.** Arte `won`. Sonido `mus-varkhul` (final), `sfx-ash-fall`. Voz grabada.
 
 ## `c1_won_full` — Lo que dice un rey
@@ -59,7 +59,7 @@
 - **1 Id.** `c1_won_full`
 - **2 Lugar.** Trono Ceniciento.
 - **3 Propósito.** Premiar una victoria limpia con información, no con oro.
-- **4 Entrada.** Victoria completa: nadie derribado al acabar y 13 rondas o menos **[falta]**.
+- **4 Entrada.** Victoria completa: nadie derribado al acabar y 13 rondas o menos **[hay]**.
 - **5 Presentes.** Varkhul, los cuatro héroes.
 - **6 Entorno.** Igual. Queda tiempo para que hable.
 
@@ -88,7 +88,7 @@
 - **1 Id.** `c1_won_costly`
 - **2 Lugar.** Cripta; torre.
 - **3 Propósito.** Ganar tarde se paga en otra parte.
-- **4 Entrada.** Victoria con algún héroe derribado o en la ronda 14 o posterior **[falta]**.
+- **4 Entrada.** Victoria con algún héroe derribado o en la ronda 14 o posterior **[hay]**.
 - **5 Presentes.** Los cuatro héroes.
 - **6 Entorno.** El techo cruje. La soga, al fondo de la cripta, se tensa sola por última vez.
 

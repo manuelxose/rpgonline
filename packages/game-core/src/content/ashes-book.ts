@@ -184,8 +184,8 @@ export const ASHES_BOOK: CampaignBook = {
       beats: [{ text: 'Varkhul cae de rodillas, y por un momento vuelve a ser un hombre cansado que vigila un fuego.' }, { text: '«No he sido el único», dice. Y señala las calderas, el lago y el bosque.' }],
       effects: [{ type: 'world', text: 'La Cripta de las Cenizas queda en silencio. Las campanas de Brasal no han vuelto a sonar.' }],
       // without a plan (a book saved before Chapter I) the epilogue ends here
-      next: [{ to: 'c1_won_relief', when: [{ flag: 'plan_relief' }] }, { to: 'c1_won_seal_went_tower', when: [{ flag: 'plan_seal' }, { flag: 'went_tower' }] }, { to: 'c1_won_seal', when: [{ flag: 'plan_seal' }] },
-        { to: 'c1_won_truth', when: [{ flag: 'plan_truth' }] }, { to: 'c1_won_steel', when: [{ flag: 'plan_steel' }] }] },
+      next: ['plan_relief', 'plan_seal', 'plan_truth', 'plan_steel'].flatMap((flag): NonNullable<Scene['next']> =>
+        [{ to: 'c1_won_full', when: [{ flag }, { grade: ['crypt', 'complete'] }] }, { to: 'c1_won_costly', when: [{ flag }, { grade: ['crypt', 'costly'] }] }]) },
     crypt_lost: { title: 'La puerta abierta', kicker: 'Epílogo', layout: 'panorama', art: 'lost', ambience: 'wind',
       beats: [{ text: 'Varkhul no os persigue. No le hace falta.' }, { text: 'Cuando miráis atrás, el humo de la cripta ya llega a las primeras casas.' }],
       effects: [{ type: 'world', text: 'El humo de la cripta ha entrado en Brasal. Se han cerrado las tres calles más cercanas al cementerio.' }],

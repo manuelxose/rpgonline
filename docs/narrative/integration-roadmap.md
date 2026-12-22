@@ -8,28 +8,33 @@ Escenas, elecciones con condición, consecuencias (`flag`, `meet`, `discover`, `
 
 ## Fase 1 — El capítulo en texto (sin tocar el motor) · **hecha**
 
-El Capítulo I se lee y se decide en el libro. Se juegan las 8 escenas que ya existían y 46 de las 56 nuevas, más las cuatro páginas que sustituyen a los encuentros. Las otras diez necesitan un desenlace que todavía no existe: las derrotas de las escaramuzas, la retirada y los grados de la cripta.
+El Capítulo I se lee y se decide en el libro. Se juegan las 8 escenas que ya existían y, con la fase 2, 48 de las 56 nuevas, más las cuatro páginas que sustituyen a los encuentros.
 
 - **Origen del texto.** `packages/game-core/src/content/ashes-chapter-1.ts` lo genera `node tools/check-narrative.mjs --write` a partir del guion y del grafo. No se edita a mano; sin `--write`, la herramienta avisa si está anticuado.
-- **Líneas con condición.** Se omiten, con las excepciones declaradas en esa herramienta: cuatro escenas desdobladas (`SPLIT`), líneas que se cuentan al elegir el plan (`MOVED`) y una que vale siempre (`ALWAYS`). Las líneas escritas para «quien no sea X» se dicen siempre. `c1_eve › stories` está oculta.
 - **Encuentros.** Los cuentan las [páginas provisionales](volumes/volume-01/chapter-01/dialogues/provisional.md).
 - **Láminas.** Cada una sin pintar usa la existente que indica `standIn` en `assets.json`. Al pintarla, basta cambiar su `status` y regenerar. Los retratos pendientes están en `UNPAINTED`, en `desk.ts`.
 - **Guardados.** Quien tenía el prólogo terminado sigue como antes: de las campanas al mapa y de la cripta al campamento.
 - **Pruebas.** `ashes-chapter-1.spec.ts` recorre todas las decisiones y los siete finales; `e2e/book.spec.ts` lo lee en el navegador.
 
-## Fase 2 — Condiciones en las líneas
+## Fase 2 — Condiciones en las líneas · **hecha**
 
-| Cambio | Dónde | Tamaño |
-|---|---|---|
-| `Beat.when?: Condition[]` | `campaign-book.ts`, y quien pinta las líneas en `scene-page.ts` | Pequeño |
-| `{ party: string }` en `Condition` | `campaign-book.ts` | Pequeño |
-| `castBook` no toca los valores de `party`, y una línea con `party:X` positivo no se reparte | `campaign-book.ts`: hoy sustituye el nombre en todo el JSON del libro, y `party:kael` pasaría a `party:torvald`, siempre cierto. Prueba con un grupo sin Kael | Pequeño, imprescindible |
-| `{ grade: [misión, grado] }` en `Condition`, función pura del informe guardado en `reports` | `campaign-book.ts` | Medio |
-| Rescatados y vida del PNJ en `MissionReport` | motor y servidor | Pequeño |
+Cada línea se dice al grupo y al pasado para los que se escribió. Ya no hay escenas desdobladas ni líneas omitidas por falta de motor, y `c1_eve › stories` se puede elegir.
 
-Cuidado: hoy la narración es **una toma por escena**, atada por `narrationHash` al texto exacto de todas sus líneas; si cambia una, esa toma deja de sonar. Las ocho escenas existentes no cambian, así que conservan las suyas. Una escena con líneas condicionadas necesita una toma por línea (`escena.NN`): ampliar `NarrationManifest` y `cueFor` en `packages/game-core/src/narration.ts`.
+- **Condiciones.** `Beat.when` admite banderas, `{ party }` y `{ grade }`, y sus negaciones. Una condición sobre un héroe habla de ese héroe, no de su papel: `castBook` no la reparte.
+- **Qué se lee en una página.** Lo decide `pageOf`, con lo que se sabía **al abrirla**, reconstruido desde la crónica. Al releerla dice lo mismo, y decidir no cambia lo ya leído.
+- **Grado de la cripta.** `gradeOf` lo deduce del informe guardado: completa si no queda nadie derribado y se gana en 13 rondas o menos. `crypt_won` lleva a `c1_won_full` o a `c1_won_costly`, y de ahí al final del plan.
+- **Informe de misión.** `npcs` guarda la vida de los escoltados y vigilados; quien salió conserva la suya y quien murió tiene 0. `rescued` ya existía. El libro no pasa por el servidor, así que allí no hay cambios.
+- **Narración.** Las líneas del capítulo tienen id y se graban una a una (`escena.NN`, los nombres de la [hoja de grabación](volumes/volume-01/chapter-01/dialogues/recording-script.md)). Las escenas anteriores conservan su toma única.
+- **Guardados.** `restoreBook` convierte los libros que nombran una escena desdoblada de la fase 1.
 
-Al terminar esta fase se vacían `SPLIT` y `MOVED`. Las cuatro escenas desdobladas (`c1_gate_father_lot_known`, `c1_gate_formal_lot_known`, `c1_won_seal_went_tower`, `c1_anselmo_rope_cut`) ya están en las crónicas guardadas: hay que conservar sus ids o convertir esos libros, porque un libro que nombra una escena desaparecida no se abre.
+Quedan fuera:
+
+| Qué | Por qué |
+|---|---|
+| Ocho escenas: `c1_ridge_lost`, `c1_hounds_lost`, `c1_mine_partial`, `c1_mine_lost`, `c1_voice_mine`, `c1_streets_partial`, `c1_streets_lost`, `c1_retreat` | Dependen de escaramuzas perdidas (fase 3) o de la retirada (fase 5) |
+| Grado de las escaramuzas | Fijo en el generador hasta que se jueguen (fase 3). Añadir entonces sus reglas a `gradeOf` |
+| `hv_intro`, `hv_won` y `hv_lost` | Ninguna escena del guion les da sitio. Necesitan página propia, y la primera retrasa más el primer combate |
+| `hv_choice` | Es de quien votó en contra: necesita votación (fase 7) |
 
 ## Fase 3 — Escaramuzas
 
@@ -74,7 +79,7 @@ Independiente del código. Orden y encargos en el [manifiesto](volumes/volume-01
 
 | Riesgo | Señal | Qué hacer |
 |---|---|---|
-| El capítulo retrasa demasiado el primer combate (hoy, unas 27 páginas y 2.000 palabras antes de la cripta) | Sesiones de prueba de más de 45 min antes de tirar dados | Por el collado se lucha a los 10 min. Ofrecer «ir a la cripta» en campañas repetidas |
+| El capítulo retrasa demasiado el primer combate (hoy, unas 27 páginas y 2.200 palabras antes de la cripta) | Sesiones de prueba de más de 45 min antes de tirar dados | Por el collado se lucha a los 10 min. Ofrecer «ir a la cripta» en campañas repetidas |
 | Demasiado texto | Se pasa página sin leer | Recortar primero líneas `party:*`; ninguna es imprescindible |
 | Las ventajas de la cripta la hacen fácil | Más del 75 % de victorias | Quitar una poción de `truth` |
 | Fases a medias | `[falta]` visible para el jugador | Cada nodo tiene `engine.fallback` |

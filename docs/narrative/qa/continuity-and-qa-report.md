@@ -8,7 +8,7 @@ Fecha: 22 de diciembre de 2026. Alcance: Capítulo I y lo que el Volumen I neces
 |---|---|---|
 | Los nodos citados existen | `check-narrative.mjs` | Sí: 68 nodos, 64 escenas, 667 líneas (14 son de las páginas provisionales) |
 | Toda rama sigue o termina | Exploración de todos los estados | 36 955 estados; todos llegan a `act1` |
-| También con las alternativas provisionales | La misma, con lo que el motor hace hoy | 11 726 estados; todos llegan a `act1` |
+| También con las alternativas provisionales | La misma, con lo que el motor hace hoy | 12 175 estados; todos llegan a `act1` |
 | Nadie habla ni se exige después de irse | La misma | Sin casos |
 | Cada línea, elección y transición se usa alguna vez | La misma | Sin líneas mudas |
 | Cada bandera se escribe y se lee donde dice | Script | 63 banderas. Para capítulos posteriores solo se comprueba que el destino existe |
@@ -57,13 +57,16 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 
 **Los arreglos no han pasado una segunda revisión independiente**, solo las comprobaciones automáticas.
 
-## En el libro (fase 1)
+## En el libro (fases 1 y 2)
 
 | Comprobación | Resultado |
 |---|---|
 | Todas las decisiones, en cualquier orden, con victoria y con derrota | Todas llegan al campamento; se cuentan todas las escenas incluidas |
 | Los siete finales V1–V4 y D1–D3 | Sí |
 | Un libro guardado antes del capítulo | Sigue como antes |
+| Un libro guardado con las escenas desdobladas de la fase 1 | Se abre, y dice lo mismo |
+| Releer cualquier página de una partida entera | Dice lo que dijo la primera vez |
+| Los 2 676 grupos posibles | Nadie se habla a sí mismo por ser suplente. Corregido `c1_gate.08`: Nilo negaba haber preguntado lo que acababa de preguntar |
 | Un grupo sin ninguno de los cuatro héroes canónicos | Cada papel lo dice su suplente |
 | Lectura en el navegador | Una página más larga que la hoja no seguía al texto; corregido |
 | Otro lector avanza mientras se pasa la hoja | El libro perdía ese cambio (fallo anterior al capítulo); corregido |

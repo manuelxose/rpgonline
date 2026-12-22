@@ -729,12 +729,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when",
-     "party conditions"
-    ],
-    "fallback": "Se oyen las líneas sin condición; castBook reparte los papeles"
+    "status": "supported"
    },
    "effects": [],
    "choices": [
@@ -1115,11 +1110,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Sin la línea de la costosa"
+    "status": "supported"
    },
    "effects": [
     {
@@ -1205,12 +1196,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when",
-     "party conditions"
-    ],
-    "fallback": "Se oye la variante de día, sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -1252,11 +1238,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "party conditions"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "choices": [
@@ -1564,11 +1546,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -1719,12 +1697,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when",
-     "party conditions"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -1876,11 +1849,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "party conditions"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -1991,12 +1960,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when",
-     "party conditions"
-    ],
-    "fallback": "Líneas de la completa"
+    "status": "supported"
    },
    "effects": [
     {
@@ -2200,11 +2164,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "party conditions"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -2331,8 +2291,7 @@
    "engine": {
     "status": "needs",
     "needs": [
-     "named shops",
-     "party conditions"
+     "named shops"
     ],
     "fallback": "Sin tienda; el amuleto se entrega igual"
    },
@@ -2434,11 +2393,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Texto sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -2525,8 +2480,7 @@
     "status": "needs",
     "needs": [
      "named shops",
-     "shop from a scene",
-     "Beat.when"
+     "shop from a scene"
     ],
     "fallback": "Escena sin tienda; el oro se gasta en market"
    },
@@ -2566,12 +2520,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when",
-     "party conditions"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "choices": [
@@ -2719,7 +2668,6 @@
    "engine": {
     "status": "needs",
     "needs": [
-     "Beat.when",
      "party vote"
     ],
     "fallback": "Elige quien lleva el libro"
@@ -2835,11 +2783,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -2909,11 +2853,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -2961,11 +2901,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -3008,11 +2944,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -3043,11 +2975,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -3079,11 +3007,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -3114,11 +3038,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -3153,11 +3073,10 @@
    "engine": {
     "status": "needs",
     "needs": [
-     "outcome grades",
      "retreat",
      "relief action"
     ],
-    "fallback": "Dos resultados: heroes y hollow; la misión se juega como hoy"
+    "fallback": "La misión se juega como hoy; no hay retirada una vez dentro"
    },
    "effects": [],
    "cinematic": "cinematics/storyboard.md#sb_crypt",
@@ -3212,11 +3131,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "outcome grades"
-    ],
-    "fallback": "Va directamente al desenlace del plan"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -3231,27 +3146,6 @@
      "when": [
       "grade:costly"
      ]
-    },
-    {
-     "to": "c1_won_relief",
-     "when": [
-      "plan_relief"
-     ]
-    },
-    {
-     "to": "c1_won_seal",
-     "when": [
-      "plan_seal"
-     ]
-    },
-    {
-     "to": "c1_won_truth",
-     "when": [
-      "plan_truth"
-     ]
-    },
-    {
-     "to": "c1_won_steel"
     }
    ],
    "cinematic": "cinematics/storyboard.md#sb_crypt_won",
@@ -3276,11 +3170,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "outcome grades"
-    ],
-    "fallback": "Se omite"
+    "status": "supported"
    },
    "effects": [
     {
@@ -3332,11 +3222,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "outcome grades"
-    ],
-    "fallback": "Se omite"
+    "status": "supported"
    },
    "effects": [
     {
@@ -3459,11 +3345,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -3513,11 +3395,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -3606,11 +3484,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -3664,11 +3538,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -3706,12 +3576,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when",
-     "party conditions"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [
@@ -3883,11 +3748,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [
     {
@@ -3935,11 +3796,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "choices": [
@@ -4093,8 +3950,7 @@
    "engine": {
     "status": "needs",
     "needs": [
-     "outcome grades",
-     "Beat.when"
+     "outcome grades"
     ],
     "fallback": "No se alcanza"
    },
@@ -4182,11 +4038,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "Beat.when"
-    ],
-    "fallback": "Líneas sin condición"
+    "status": "supported"
    },
    "effects": [],
    "transitions": [

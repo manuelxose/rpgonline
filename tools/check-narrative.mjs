@@ -176,7 +176,7 @@ function explore(provisional) {
     const hear = (l, fl) => { if (!holds(l.when, fl)) return; heard.add(l.id); if (gone.includes(l.who)) fail(`${l.id}: habla ${l.who}, que ya no está (${[...entry]})`); };
     const body = linesOf(id).filter((l) => /^\d/.test(l.n));
     for (const l of body) hear(l, flags);
-    if (body.length && !body.some((l) => holds(l.when, flags))) fail(`${key}: página en blanco`);
+    if (body.length && !body.some((l) => !l.when.some((c) => c.includes('party:')) && holds(l.when, flags))) fail(`${key}: página en blanco`);
     if (n.type === 'chapter_end') { ends.push(key); continue; }
     const leave = (fl, to) => {
       const t = to ? undefined : n.transitions?.find((x) => holds(x.when, fl));
@@ -186,7 +186,7 @@ function explore(provisional) {
     };
     if (n.outcomes) {
       const clean = new Set([...flags].filter((f) => !f.startsWith('grade:')));
-      const runs = provisional ? (n.provisional ? n.outcomes.filter((o) => o.grade === n.provisional) : [n.outcomes.find((o) => o.engine === 'heroes'), n.outcomes.find((o) => o.grade === 'defeat')].map((o) => ({ ...o, grade: undefined }))) : n.outcomes;
+      const runs = provisional ? n.outcomes.filter((o) => (n.provisional ? o.grade === n.provisional : o.grade !== 'retreat')) : n.outcomes;
       for (const o of runs) leave(add(o.grade ? new Set([...clean, `grade:${o.grade}`]) : clean, o.effects), o.to);
     } else if (n.choices) {
       const open = n.choices.filter((c) => holds(c.when, flags));
@@ -241,54 +241,38 @@ const generated = {};
   }
   generated[join(CH, 'dialogues/recording-script.md')] = md;
 }
-// ---------------------------------------------------------------- the book: what today's engine can play (integration-roadmap.md, phase 1)
-// Beats have no conditions yet, so a conditioned line is dropped unless one of these says otherwise.
-/** Told twice, with and without the flag: without it the scene would ignore something the party has just learned or done. */
-const SPLIT = { c1_gate_father: 'lot_known', c1_gate_formal: 'lot_known', c1_won_seal: 'went_tower', c1_anselmo: 'rope_cut' };
-/** Told in the outcome of a choice that needs the same flag. */
-const MOVED = { 'c1_plan.relief': [['c1_plan.02', 'c1_plan.03'], ['c1_gate_father.06b']], 'c1_plan.seal': [['c1_plan.04', 'c1_plan.05'], []], 'c1_plan.truth': [['c1_plan.07'], []] };
-/** True whatever happened. */
-const ALWAYS = ['c1_eve.05b'];
-/** Choices that mean nothing without their conditioned lines. */
-const HIDDEN = ['c1_eve.stories'];
+// ---------------------------------------------------------------- the book: what today's engine can play (integration-roadmap.md)
+/** Lines of dialogues/hero-voices.md told inside a scene, right after this line: one for each hero of the party. */
+const PERSONAL = { 'c1_eve.stories.1': 'hv_eve' };
 /** Told by the campaign itself after the chapter's last scene: the map, the camp or the market. */
 const PHASES = ['crypt', 'night_watch', 'market', 'act1'];
 const AMBIENCE = { hearth: ['hearth', 'fire-doors'], cavern: ['cavern', 'mine'], water: ['rain'], market: ['square', 'market-night', 'crowd-low', 'hammering'] }; // the rest is wind
 if (!errors.length) {
+  // no skirmish is played yet, so how each one went is already known here
   const grade = Object.fromEntries(graph.nodes.filter((n) => n.provisional).map((n) => { const o = n.outcomes.find((x) => x.grade === n.provisional); return [o.to, o.grade]; }));
-  // a line written only for «whoever is not X» suits any party
-  const told = (l, know) => ALWAYS.includes(l.id) || l.when.every((c) => {
-    const f = flagOf(c), no = c[0] === '!';
-    if (f.startsWith('party:')) return no;
-    const v = f.startsWith('grade:') ? (grade[l.scene] ? grade[l.scene] === f.slice(6) : undefined) : know[f];
-    return v !== undefined && v !== no;
-  });
-  const beat = (l) => ({ ...(l.who === 'narrador' ? {} : { who: l.who }), text: l.text });
-  const when = (cs) => (cs?.length ? { when: cs.map((c) => (c[0] === '!' ? { not: { flag: c.slice(1) } } : { flag: c })) } : {});
-  const roads = (ts) => ts.filter((t) => !PHASES.includes(t.to) && today.visited.has(t.to)).flatMap((t) => [...(SPLIT[t.to] ? [{ to: `${t.to}_${SPLIT[t.to]}`, ...when([...(t.when ?? []), SPLIT[t.to]]) }] : []), { to: t.to, ...when(t.when) }]);
+  const known = (l, c) => (flagOf(c).startsWith('grade:') ? (grade[l.scene] === flagOf(c).slice(6)) !== (c[0] === '!') : undefined);
+  const when = (cs) => (cs?.length ? { when: cs.map((c) => { const f = flagOf(c), x = f.startsWith('party:') ? { party: f.slice(6) } : { flag: f }; return c[0] === '!' ? { not: x } : x; }) } : {});
+  const beat = (l) => ({ ...(scenes[l.scene].file.endsWith('provisional.md') ? {} : { id: l.id }), ...(l.who === 'narrador' ? {} : { who: l.who }), text: l.text, ...when(l.when.filter((c) => known(l, c) === undefined)) });
+  const told = (ls) => ls.filter((l) => !l.when.some((c) => known(l, c) === false)).flatMap((l) => [l, ...linesOf(PERSONAL[l.id] ?? '')]).map(beat);
+  const roads = (ts) => ts.filter((t) => !PHASES.includes(t.to) && today.visited.has(t.to)).map((t) => ({ to: t.to, ...when(t.when) }));
   const book = {};
   for (const n of graph.nodes) {
     if (!n.id.startsWith('c1_') || !today.visited.has(n.id)) continue;
-    const s = scenes[n.id], run = n.outcomes?.find((o) => o.grade === n.provisional), split = SPLIT[n.id];
+    const s = scenes[n.id], run = n.outcomes?.find((o) => o.grade === n.provisional);
     const art = n.art.find((a) => !a.startsWith('who-')) ?? { c1_e1: 'c1-ridge', c1_e2: 'c1-hounds', c1_e3: 'c1-mine', c1_e4: 'c1-streets' }[n.id];
     const sound = n.audio.find((a) => a.startsWith('amb-'))?.slice(4);
-    for (const know of split ? [{ [split]: true }, { [split]: false }] : [{}]) {
-      const text = linesOf(n.id).filter((l) => told(l, know)), beats = text.filter((l) => /^\d/.test(l.n)).map(beat);
-      const choices = n.choices?.filter((c) => !HIDDEN.includes(`${n.id}.${c.id}`)).map((c) => {
-        const [before, after] = (MOVED[`${n.id}.${c.id}`] ?? [[], []]).map((ids) => ids.map((id) => beat(lines[id])));
-        const outcome = [...before, ...text.filter((l) => l.n.startsWith(`${c.id}.`)).map(beat), ...after];
-        if (SPLIT[c.to]) fail(`${n.id}.${c.id}: una elección no puede llevar a una escena desdoblada`);
-        return { id: c.id, label: labels[`${n.id}.${c.id}.label`], ...when(c.when), ...(c.effects.length ? { effects: c.effects } : {}), ...(outcome.length ? { outcome } : {}), ...(c.to || !outcome.length ? { next: c.to ?? n.transitions[0].to } : {}) };
-      });
-      const effects = run?.effects ?? n.effects, next = roads(run ? [{ to: run.to }] : n.transitions ?? []);
-      const layout = n.type === 'encounter' || n.type === 'map' || ['c1_fork', 'c1_square', 'c1_streets'].includes(n.id) ? 'encounter' : ['c1_gate', 'c1_dawn'].includes(n.id) || !beats.some((b) => b.who) ? 'panorama' : 'dialogue';
-      if (!beats.length) fail(`${n.id}: página en blanco en el libro`);
-      book[split && know[split] ? `${n.id}_${split}` : n.id] = {
-        title: n.title, kicker: `Capítulo I · ${sequence[(s?.isScene ? s : scenes[run.to]).file]}`, layout, art: assets[art].status === 'exists' ? art : assets[art].standIn,
-        ambience: Object.keys(AMBIENCE).find((k) => AMBIENCE[k].includes(sound)) ?? 'wind', beats,
-        ...(effects.length ? { effects } : {}), ...(choices ? { choices } : {}), ...(next.length ? { next } : {}),
-      };
-    }
+    const beats = told(linesOf(n.id).filter((l) => /^\d/.test(l.n)));
+    const choices = n.choices?.map((c) => {
+      const outcome = told(linesOf(n.id).filter((l) => l.n.startsWith(`${c.id}.`)));
+      return { id: c.id, label: labels[`${n.id}.${c.id}.label`], ...when(c.when), ...(c.effects.length ? { effects: c.effects } : {}), ...(outcome.length ? { outcome } : {}), ...(c.to || !outcome.length ? { next: c.to ?? n.transitions[0].to } : {}) };
+    });
+    const effects = run?.effects ?? n.effects, next = roads(run ? [{ to: run.to }] : n.transitions ?? []);
+    const layout = n.type === 'encounter' || n.type === 'map' || ['c1_fork', 'c1_square', 'c1_streets'].includes(n.id) ? 'encounter' : ['c1_gate', 'c1_dawn'].includes(n.id) || !beats.some((b) => b.who) ? 'panorama' : 'dialogue';
+    book[n.id] = {
+      title: n.title, kicker: `Capítulo I · ${sequence[(s?.isScene ? s : scenes[run.to]).file]}`, layout, art: assets[art].status === 'exists' ? art : assets[art].standIn,
+      ambience: Object.keys(AMBIENCE).find((k) => AMBIENCE[k].includes(sound)) ?? 'wind', beats,
+      ...(effects.length ? { effects } : {}), ...(choices ? { choices } : {}), ...(next.length ? { next } : {}),
+    };
   }
   const list = (k, xs) => `    ${k}: [\n${xs.map((x) => `      ${JSON.stringify(x)},\n`).join('')}    ],\n`;
   generated[join(ROOT, 'packages/game-core/src/content/ashes-chapter-1.ts')] = `// Generated by \`node tools/check-narrative.mjs --write\` from docs/narrative (Chapter I). Do not edit: the text lives in the scenes.
