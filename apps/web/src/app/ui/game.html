@@ -416,6 +416,8 @@
     <div class="banner {{ b.tone }}" aria-live="assertive"><h2>{{ b.title }}</h2>@if (b.sub) { <p>{{ b.sub }}</p> }</div>
   }
 
+  @if (barks.speech(); as s) { <p class="speech" data-testid="speech" aria-live="polite"><b>{{ s.who }}</b> {{ s.text }}</p> }
+
   <!-- modal panels -->
   @switch (panel()) {
     @case ('options') { <div class="scrim" (click)="panel.set('none')"></div><aoth-options (closed)="panel.set('none')" /> }

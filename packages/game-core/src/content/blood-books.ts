@@ -1,4 +1,4 @@
-import { HERO_IDS, type HeroId } from './units';
+import { HERO_IDS } from './units';
 import type { CampaignBook, Scene, Route } from '../campaign-book';
 import { ASHES_BOOK } from './ashes-book';
 

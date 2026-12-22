@@ -2,7 +2,7 @@ const list = (pattern: string, names: string) => names.split(' ').map((n) => pat
 
 /** What the title, the first pages of the book and any dungeon need, so that nothing pops in later. */
 const FILES = [
-  ...list('art/*.webp', 'citadel citadel-plate citadel-cloth citadel-flow citadel-light chapter-0 chapter-1 chapter-2 hero-0 hero-1 hero-2 hero-3'),
+  ...list('art/*.webp', 'citadel citadel-plate citadel-cloth citadel-flow citadel-light chapter-0 chapter-1 chapter-2 hero-0 hero-1 hero-2 hero-3 hero-4'),
   'assets/music/title.ogg',
   ...list('assets/campaign/*.webp', 'endpaper page-left page-right page-edge page-edge-v cover-front cover-back spine'),
   ...list('assets/textures/floors/*.webp', 'limestone-color limestone-normal limestone-roughness'),

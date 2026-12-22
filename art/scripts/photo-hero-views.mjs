@@ -1,0 +1,63 @@
+// A person's photo → painted full-body turnaround of a hero on fal (nano-banana-pro/edit, $0.15 per image), as input for tripo-multi.mjs.
+//   node art/scripts/photo-hero-views.mjs <hero> front <photo>   then   node art/scripts/photo-hero-views.mjs <hero> sides
+//   node art/scripts/photo-hero-views.mjs <hero> race            → front of a RACES hero: the approved human painting repainted as its own race
+// The photo is private: pass it from outside the repository, never commit it. A view already on disk is kept and bills nothing.
+// FAL_KEY comes from the environment (node --env-file=<path>) or the git-ignored .env at the repo root.
+import { fal } from '@fal-ai/client';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+if (!process.env.FAL_KEY && existsSync(root + '.env')) process.loadEnvFile(root + '.env');
+if (!process.env.FAL_KEY) throw new Error('FAL_KEY is not set (environment or .env at the repo root)');
+const HEROES = {
+  dorrin: 'Dorrin the Sunsmith, a DWARF master smith, unmistakably a fantasy dwarf and not a short human: about 4.5 heads tall, very broad shoulders and barrel chest, short thick powerful legs, massive forearms, big hands, a large head, heavy brow, broad nose. A great mass of dark brown-black loose curls standing up and out around the head, and a very full dense dark curly beard and moustache reaching the middle of the chest, its lower end held by two engraved gold rings. Over the eyes he wears dark forge goggles shaped like classic thick black-framed sunglasses, with smoked lenses reflecting a trace of amber fire and small gold rivets at the temples. A calm, warm, confident half-smile. A crimson-red heavy wool hooded mantle, hood down and bunched around the neck, short enough to leave both arms free. Under it a blackened steel breastplate with a hammered gold sun emblem, a dark leather smith apron split in front down to the knees with glowing-amber rune stitching, bare muscular forearms with a few old burn scars and wide gold-trimmed leather bracers, a broad belt with a gold sun buckle and small smith tools, dark wool trousers, heavy iron-capped boots.',
+};
+// The heroes whose table sheet was not human: same person, costume and colours as docs/art/<hero>/<hero>-front.webp, on the body of their race.
+const DWARF = 'a DWARF, unmistakably a fantasy dwarf and not a short human: about 4.5 heads tall, very broad shoulders and barrel chest, short thick powerful legs, massive forearms, big hands, a large head, heavy brow, big broad nose';
+const ELF = 'an ELF, unmistakably a fantasy elf and not a human: about 8 heads tall, slender and long-limbed, long neck, long narrow face with very high cheekbones, slanted almond eyes with luminous irises, and LONG POINTED EARS (as long as a hand) that stick out clearly to both sides, in front of the hair and never covered';
+const GNOME = 'a GNOME, unmistakably a fantasy gnome and neither a child nor a short human nor a dwarf: a small, light, wiry body about 5.5 heads tall with the realistic anatomy of an adult: the head is only SLIGHTLY large for the body (18 percent of the total height, NOT a big-headed doll, NOT a caricature, NOT a bobblehead), narrow shoulders as wide as two heads, fairly short legs, long nimble hands; a realistic lean adult face with pores and fine wrinkles, a long prominent pointed nose, normal-sized lively eyes, sharp cheekbones, pointed eyebrows, and LONG POINTED EARS sticking out clearly to both sides, never covered';
+const ORC = 'an ORC, unmistakably a fantasy orc and not a human painted green: about 6.5 heads tall, thick neck, very broad shoulders, heavy muscular arms and large hands, OLIVE-GREEN skin on every bare part of the body, heavy brow, flat wide nose, strong jaw, two ivory TUSKS rising from the lower jaw over the upper lip, yellow-amber eyes, and pointed ears with notches';
+const RACES = {
+  torvald: `Torvald, a woodcutter turned warrior, ${DWARF}. The whole figure is hardly more than two and a half times as tall as it is wide at the shoulders and the head with its beard is almost a third of the height; the legs are very short. Bald head, huge braided black beard with iron rings reaching the belt. Brown bearskin mantle over the shoulders only, short enough to leave both whole arms free, studded dark leather cuirass, bare arms with bark-pattern tattoos, very wide iron-buckled belt with a tin cup, wool trousers, fur-topped boots.`,
+  runa: `Runa, a shepherdess who speaks to crows, a wood elf woman, ${ELF}. Brown skin, dark hair in many thin plaits tied back with small bones, amber eyes. Short mantle of black crow feathers, rust-red woven tunic to the knees with geometric embroidery, belt with little bells, leather forearm wraps, dark leggings, laced boots.`,
+  aldous: `Aldous, a battlefield surgeon, an elf man of ageless middle age, ${ELF}. Olive skin, dark hair greying at the temples combed back behind the ears, thin moustache, round wire spectacles. Long bottle-green coat with rolled cuffs over a cream shirt, brown leather surgeon apron with instrument loops, satchel strap, one steel shoulder guard on his left, dark trousers, tall riding boots.`,
+  ingrith: `Ingrith, sergeant of the bridge guard, a high elf woman, ${ELF}. Fair freckled skin, short straw-blonde hair, stern pale eyes, an open-faced steel kettle helm worn above the ears so that both long ears show below its brim. Steel cuirass with a golden bridge-arch emblem, steel pauldrons and tassets, crimson-and-white quartered surcoat to mid-thigh, chainmail sleeves, steel gauntlets, plate legs and sabatons.`,
+  nilo: `Nilo, a rooftop thief and former chimney sweep, an adult gnome man, ${GNOME}. Soot-smudged light brown skin, messy black curls under a flat dark cap, crooked grin, a little pointed goatee. Patched charcoal wool jacket with brass buttons, mustard-yellow scarf, coil of rope and pouches at the belt, fingerless gloves, brown trousers with knee patches, soft boots.`,
+  vesna: `Vesna, a storm caller, an adult gnome WOMAN with a feminine face and fine crow's feet at the eyes, the head turned STRAIGHT to the viewer (both eyes and both ears visible, never a profile), ${GNOME}. The coat is sleeveless and the upper arms are bare. Pale skin, wind-swept platinum-white hair standing up as if charged, faint pale-blue glowing lightning scars on neck and hands. Sleeveless slate-grey leather coat split in front, only to the knees, with copper lightning inlays on the shoulders, dark teal tunic, copper bracers, slim dark trousers, tall buckled boots.`,
+  kerra: `Kerra, an outlaw scout, a young orc WOMAN with a clearly feminine face (full lips, defined cheekbones, narrower jaw, small tusks) and feminine athletic build, ${ORC}. Sides of the head shaved, long red mohawk braid, a broad band of WHITE WAR PAINT across the eyes from temple to temple. Cropped sleeveless dark red leather jacket with bone toggles, linen bands on torso and forearms, ragged grey shawl round the neck, leather kilt over dark trousers, heavy strapped boots.`,
+  sabeth: `Sabeth, the bog widow, a seer, an imposing old orc woman with deep wrinkles, ${ORC}. Long grey hair, black lace mourning veil pushed back from the face and falling only behind the shoulders, the ears showing in front of it. Black mourning gown with moss-green underskirts, shoulder shawl of peat-brown cords with amber beads, large amber brooch, bare green forearms with rune scars well clear of the gown, the hem just above muddy boots.`,
+};
+const [name, mode, photo] = process.argv.slice(2), look = HEROES[name] ?? RACES[name];
+if (!look || !(mode === 'sides' || (HEROES[name] ? mode === 'front' && photo : mode === 'race'))) throw new Error(`usage: photo-hero-views.mjs <${Object.keys(HEROES).join('|')}> front <photo> | <${Object.keys(RACES).join('|')}> race | <hero> sides`);
+const dir = `${root}docs/art/${name}/title/`; mkdirSync(dir, { recursive: true });
+const file = (view) => `${dir}${name}-${view}.png`;
+const STYLE = 'Painted dark high-fantasy character illustration in exactly the rendering style of the ranger portrait: rich brushwork, saturated colour, gold filigree; not a photograph. Believable anatomy for the race, NOT chibi, NOT cartoon, NOT toy-like. Relaxed A-pose, arms clearly away from the body, legs slightly apart, both hands open and EMPTY, no weapon, no floating magic. Head to feet fully visible with margin. Plain flat neutral mid-grey background, bright even studio light, no scenery, no text. One single figure.';
+
+async function paint(view, prompt, refs) {
+  if (existsSync(file(view))) return console.log('kept', view);
+  const type = { jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png' };
+  const image_urls = await Promise.all(refs.map((r) => fal.storage.upload(new Blob([readFileSync(r)], { type: type[r.split('.').pop()] }))));
+  const { data, requestId } = await fal.subscribe('fal-ai/nano-banana-pro/edit', {
+    input: { prompt, image_urls, num_images: 1, aspect_ratio: '3:4', resolution: '2K', output_format: 'png' },
+    onEnqueue: (id) => console.log(`queued ${view} ${id} (if this dies, fetch the result by this id; submitting again bills again)`),
+  });
+  const res = await fetch(data.images[0].url);
+  if (!res.ok) throw new Error(`${view}: download failed, HTTP ${res.status} (request ${requestId})`);
+  writeFileSync(file(view), Buffer.from(await res.arrayBuffer()));
+  console.log('ok', file(view));
+}
+
+if (mode === 'front') {
+  await paint('front', `The first image shows the person this game hero is based on: keep the likeness recognisable in the painted face (hair, beard, face shape, nose, smile, skin tone, dark glasses), translated to the race described. The second image is only the art style. Paint the FULL BODY, standing, strict front view, as a character reference for 3D modelling, of ${look} ${STYLE}`, [photo, root + 'apps/web/public/art/hero-1.webp']);
+} else if (mode === 'race') {
+  await paint('front', `The first image is the current full-body painting of a game hero, wrongly painted as a human. Repaint this hero as the race described: keep the character recognisable (hair, colours, every garment and ornament, attitude), but REBUILD the body, the skull, the face and the ears to the proportions of the race, with the costume tailored to that body. The second image is only the art style. FULL BODY, standing, strict front view, as a character reference for 3D modelling, of ${look} ${name === 'torvald' ? 'The third image is another dwarf of the same game: copy ONLY his body proportions (head size, leg length, stockiness), nothing of his face, hair or clothes.' : ''} ${STYLE}`,
+    [`${root}docs/art/${name}/${name}-front.webp`, root + 'apps/web/public/art/hero-1.webp', ...(name === 'torvald' ? [root + 'docs/art/dorrin/title/dorrin-front.webp'] : [])]);
+} else {
+  const base = `The image is the approved full-body front reference of ${look} Paint the SAME character with the same costume, colours, proportions, height, scale and A-pose for a 3D modelling turnaround. ${STYLE}`;
+  await Promise.all([
+    paint('back', `${base} Strict BACK view, from directly behind.${name === 'dorrin' ? ' The curls and the lowered crimson hood over the mantle.' : ' The face is not visible.'}${name === 'torvald' ? ' The bearskin mantle covers the WHOLE back from the shoulders to the knees, the bear head over his right shoulder; the beard is in front and NOT visible, the nape is bare.' : ''}`, [file('front')]),
+    // one profile only: the other side is its mirror image (photo-hero-finish.py), and asking for "left" and "right" turned just the head
+    paint('right', `Orthographic SIDE ELEVATION of the character in the image, for a 3D modelling turnaround: the camera has moved 90 degrees around the figure, so we look straight at one shoulder. The WHOLE body is turned, not only the head: chest, belly, belt buckle, knees and boot toes all point to the RIGHT edge of the image. Only ONE arm is visible, hanging straight down in front of the torso's side, and it hides the other; the two legs overlap into one, both boots in pure profile. The front of the chest and the buckle are NOT visible except as a thin edge at the right contour. ${name === 'dorrin' ? 'The face is a pure profile with one lens visible, the beard juts out to the right, the crimson hood lies on the upper back at the left.' : 'The face is a pure profile with one eye and one ear visible, the nose points to the right.'} Same costume, colours, height, scale and proportions as the image. ${STYLE}`, [file('front')]),
+  ]);
+}

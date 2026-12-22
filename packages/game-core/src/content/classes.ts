@@ -4,6 +4,8 @@ import { HEROES, type Archetype } from './units';
 export interface ClassDef {
   id: string;
   archetype: Archetype;
+  /** Only this hero's: whoever has classes of their own does not take those of the archetype. */
+  hero?: string;
   name: string;
   idea: string;
   /** Starting equipment: never traded, resold for 25. */
@@ -32,6 +34,13 @@ export const CLASSES: Record<string, ClassDef> = {
     deck: [{ ability: 'divine_shield', xp: 1 }, { ability: 'purification', xp: 1 }, { ability: 'mending_prayer', xp: 2 }, { ability: 'radiant_ward', xp: 3 }] }),
   penitent: c({ id: 'penitent', archetype: 'healer', name: 'Penitente', idea: 'Daño sagrado y bendición.', gear: ['votive_hammer'], basic: 'sacred_strike',
     deck: [{ ability: 'blessing', xp: 1 }, { ability: 'judgement', xp: 1 }, { ability: 'holy_fire', xp: 2 }, { ability: 'martyr_hammer', xp: 3 }] }),
+  tidecaller: c({ id: 'tidecaller', archetype: 'mage', hero: 'silvia', name: 'Mareante', idea: 'Control a distancia.', gear: ['tide_ink'], basic: 'undertow',
+    deck: [{ ability: 'tide_break', xp: 1 }, { ability: 'living_water', xp: 1 }, { ability: 'maelstrom', xp: 2 }, { ability: 'leviathan_bite', xp: 3 }] }),
+  inkbound: c({ id: 'inkbound', archetype: 'mage', hero: 'silvia', name: 'Pielmarcada', idea: 'El dragón pelea cuerpo a cuerpo.', gear: ['dragon_ink'], basic: 'scale_skin',
+    deck: [{ ability: 'salt_rend', xp: 1 }, { ability: 'tide_break', xp: 1 }, { ability: 'storm_skin', xp: 2 }, { ability: 'dragon_coil', xp: 3 }] }),
 };
 
-export const classesOf = (hero: string): ClassDef[] => Object.values(CLASSES).filter((k) => k.archetype === HEROES[hero]?.archetype);
+export const classesOf = (hero: string): ClassDef[] => {
+  const all = Object.values(CLASSES), own = all.filter((k) => k.hero === hero);
+  return own.length ? own : all.filter((k) => !k.hero && k.archetype === HEROES[hero]?.archetype);
+};

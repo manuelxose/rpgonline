@@ -23,6 +23,17 @@ De las fichas se toman **solo números y mecánicas** (regla de [REGLAMENTO §0]
 
 ¹ Un reflejo tapa el dado en la foto. Se supone acero, el más común de las fichas.
 
+## Razas
+
+La raza es la de la ficha de origen; no cambia ninguna regla. Los demás son humanos.
+
+| Raza | Héroes |
+|---|---|
+| Enanos | Torvald, Dorrin (sin ficha de origen) |
+| Elfos | Runa, Aldous, Ingrith |
+| Gnomos | Nilo, Vesna |
+| Orcos | Kerra, Sabeth |
+
 ## Capacidades y proezas
 
 La capacidad está siempre activa. La proeza se usa una vez por mazmorra.
@@ -51,4 +62,4 @@ La capacidad está siempre activa. La proeza se usa una vez por mazmorra.
 
 ## Figuras provisionales
 
-Orsen, Liss e Ingrith tienen retrato y vistas de referencia, pero **no malla 3D propia**: el saldo de fal.ai se agotó antes de encargarlas. Toman prestadas las de Aldous, Sylra y Kael (`stand` en `archetypes.ts`). Sus reglas, armas y movimientos sí son los suyos.
+Orsen y Liss tienen retrato y vistas de referencia, pero **no malla 3D propia**. Toman prestadas las de Kael y Sylra (`stand` en `archetypes.ts`). Sus reglas, armas y movimientos sí son los suyos.

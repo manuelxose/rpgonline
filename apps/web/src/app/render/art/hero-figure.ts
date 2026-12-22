@@ -72,6 +72,27 @@ export function heroic(m: THREE.MeshStandardMaterial) {
   m.roughness = Math.min(1, m.roughness);
 }
 
+/** Silvia's magic comes out of her tattoos: the turquoise painted on whatever follows an arm bone lights up with `glow`. */
+function inked(mesh: THREE.SkinnedMesh, m: THREE.MeshStandardMaterial, glow: { value: number }) {
+  const g = mesh.geometry;
+  if (!g.hasAttribute('inkArm')) { // the geometry is shared between copies
+    const { skinIndex, skinWeight, position } = g.attributes, arm = mesh.skeleton.bones.map(b => /^(Arm|Forearm|Hand)[LR]$/.test(b.name) ? 1 : 0);
+    const on = new Float32Array(position!.count);
+    for (let i = 0; i < on.length; i++) for (let k = 0; k < 4; k++) on[i]! += arm[skinIndex!.getComponent(i, k)]! * skinWeight!.getComponent(i, k);
+    g.setAttribute('inkArm', new THREE.BufferAttribute(on, 1));
+  }
+  m.onBeforeCompile = shader => {
+    shader.uniforms['inkGlow'] = glow;
+    shader.vertexShader = 'attribute float inkArm; varying float vInk;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvInk = inkArm;');
+    shader.fragmentShader = 'uniform float inkGlow; varying float vInk;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      float onArm = smoothstep(.5, .9, vInk), ink = onArm * smoothstep(.04, .3, min(diffuseColor.g, diffuseColor.b) - diffuseColor.r), lit = min(inkGlow, 1.);
+      diffuseColor.rgb *= 1. - onArm * lit * .4;
+      totalEmissiveRadiance *= 1. - onArm * lit * .6;
+      totalEmissiveRadiance += inkGlow * (vec3(0., .95, .78) * ink + vec3(0., .025, .02) * onArm); // the skin catches some of the light`);
+  };
+}
+
 export interface Shot { clip: string; t: number; dur: number }
 const REACT = /^(hit|stagger|knockback|block|dodge)_/;
 
@@ -104,6 +125,7 @@ export class HeroFigure {
   private fallen: boolean | null = null;
   private fall: Shot | null = null;
   private phase = 0;
+  private readonly ink = { value: 0 };
 
   constructor(private asset: HeroAsset, private hero: HeroId) {
     this.root = clone(asset.figure.scene);
@@ -115,6 +137,7 @@ export class HeroFigure {
       o.castShadow = o.receiveShadow = true;
       const m = o.material = o.material.clone() as THREE.MeshStandardMaterial;
       this.materials.add(m); heroic(m);
+      if (hero === 'silvia') inked(o, m, this.ink);
       height = Math.max(height, o.geometry.boundingBox!.max.y);
       o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, height * .45, 0), height * 1.1); // fixed envelope for motion
     });
@@ -179,6 +202,7 @@ export class HeroFigure {
       const pick = LOOKS[this.hero].fidgets.filter((f) => (CLIP_STANCE[f] ?? this.stance) === this.stance), clip = pick[Math.floor(Math.random() * pick.length)];
       if (clip) this.fidget = { clip, t: 0, dur: CLIPS[clip]!.dur * 1.25 };
     }
+    this.ink.value = down ? 0 : .15 + (shot && !REACT.test(shot.clip) ? 2.6 * Math.sin(Math.PI * Math.min(1, shot.t / shot.dur)) : 0);
     const own = shot ?? this.fall ?? this.fidget, name = own?.clip ?? (down ? 'downed' : calm);
     if (own ? own !== this.shot : name !== this.state || this.shot) this.show(name, own);
     const info = CLIPS[this.state], action = this.current!;
@@ -197,7 +221,7 @@ export class HeroFigure {
     if (info.swing && passed(info.swing[0]!)) this.onEvent?.({ type: 'swing', seconds: (info.swing[1]! - info.swing[0]!) / (this.current!.timeScale || 1), edge: (a, b) => this.gear.edge(a, b) });
   }
 
-  markDead() { this.materials.forEach((m) => { m.color.setScalar(.45); m.emissiveIntensity = 0; }); }
+  markDead() { this.ink.value = 0; this.materials.forEach((m) => { m.color.setScalar(.45); m.emissiveIntensity = 0; }); }
   dispose() {
     this.gear.dispose();
     this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root);

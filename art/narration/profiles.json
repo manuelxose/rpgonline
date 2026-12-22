@@ -19,6 +19,15 @@
       "rate": 0,
       "pitch": 0
     },
+    "silvia": {
+      "status": "final",
+      "engine": "chatterbox",
+      "label": "Silvia, la Hija de la Marea (voz autorizada por quien la grabó)",
+      "reference": "silvia.wav",
+      "language": "es",
+      "rate": 0,
+      "pitch": 0
+    },
     "cbx-default": {
       "status": "temporary",
       "engine": "chatterbox",
