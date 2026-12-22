@@ -16,7 +16,8 @@ import {
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
-import { Escort, still, type Actor } from './escort';
+import { loadAcolyte, loadWounded, RUN_SPEED, WALK_SPEED } from './art/saradyn-folk';
+import { arriving, Escort, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
@@ -1010,7 +1011,7 @@ export class BoardRenderer {
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
       if (o.kind === 'wounded') {
         if (!this.figures.has(o.id)) {
-          const f = still(staticFigure('wounded_cleric'));
+          const f = arriving(loadWounded(this.renderer, Number(/\d+$/.exec(o.id)?.[0] ?? 0)).catch(() => still(staticFigure('wounded_cleric'))));
           f.root.position.copy(this.cellWorld(o)); f.root.rotation.y = (o.x * 7 + o.y * 3) % 6;
           this.scene.add(f.root); this.figures.set(o.id, f);
         }
@@ -1145,7 +1146,7 @@ export class BoardRenderer {
     this.woodland?.raid(s.clock?.progress ?? 0);
     const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
     const lead = carrier && this.units.get(carrier.id)?.mini.root;
-    if (lead && !this.escort) { const land = this.terrain?.shape; this.escort = new Escort(still(staticFigure('acolyte')), { walk: 1.4, run: 3.2 }, (x, z) => land?.heightAt(Math.floor(x), Math.floor(z), x - Math.floor(x), z - Math.floor(z)) ?? 0); this.scene.add(this.escort.actor.root); }
+    if (lead && !this.escort) { const land = this.terrain?.shape; this.escort = new Escort(arriving(loadAcolyte(this.renderer).catch(() => still(staticFigure('acolyte')))), { walk: WALK_SPEED, run: RUN_SPEED }, (x, z) => land?.heightAt(Math.floor(x), Math.floor(z), x - Math.floor(x), z - Math.floor(z)) ?? 0); this.scene.add(this.escort.actor.root); }
     this.escort?.follow(lead ?? null);
   }
 

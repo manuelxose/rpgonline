@@ -91,6 +91,18 @@ export class Escort {
 /** A figure with no movement of its own. */
 export const still = (root: THREE.Object3D): Actor => ({ root, play: async () => undefined, update: () => undefined, dispose: () => root.removeFromParent() });
 
+/** A figure whose file is still on its way: its place is kept, and once here it takes up the last thing it was asked to do. */
+export function arriving(load: Promise<Actor>): Actor {
+  const root = new THREE.Group();
+  let here: Actor | undefined, gone = false, last: Parameters<Actor['play']> | undefined;
+  void load.then((a) => { if (gone) return a.dispose(); here = a; root.add(a.root); if (last?.[1]?.loop) void a.play(...last); });
+  return {
+    root, update: (dt) => here?.update(dt),
+    play: (...what) => { last = what; return here ? here.play(...what) : Promise.resolve(); },
+    dispose() { gone = true; here?.dispose(); root.removeFromParent(); },
+  };
+}
+
 /** Lets a figure go little by little: its own copies of the materials thin out. */
 async function fade(root: THREE.Object3D, wait: (s: number) => Promise<void>) {
   const mats: THREE.Material[] = [];

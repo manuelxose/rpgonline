@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
-import { Escort, GAP, SLACK, type Actor } from './escort';
+import { arriving, Escort, GAP, SLACK, type Actor } from './escort';
 
 const actor = () => { const played: string[] = [], root = new THREE.Object3D(); return { root, played, play: async (n: string) => { played.push(n); }, update: () => undefined, dispose: () => undefined } satisfies Actor & { played: string[] }; };
 const run = (e: Escort, s: number, each?: (t: number) => void) => { for (let t = 0; t < s; t += 1 / 60) { each?.(t); e.update(1 / 60); } };
@@ -32,4 +32,15 @@ it('kneels by the wounded, lets them go and comes back', async () => {
   expect(w.played).toEqual(['aid', 'recover']); expect(w.root.visible).toBe(false);
   expect(a.played).toContain('help');
   run(e, 3); expect(a.root.position.distanceTo(hero.position)).toBeLessThan(GAP + SLACK + 0.05);
+});
+
+it('a figure still loading takes up its last loop on arrival, and one that comes too late is let go', async () => {
+  const a = actor(), waiting = arriving(Promise.resolve(a));
+  void waiting.play('idle', { loop: true }); void waiting.play('walk', { loop: true });
+  await Promise.resolve(); await Promise.resolve();
+  expect(a.played).toEqual(['walk']); expect(a.root.parent).toBe(waiting.root);
+  let released = false;
+  const late = arriving(Promise.resolve({ ...actor(), dispose: () => { released = true; } })); late.dispose();
+  await Promise.resolve(); await Promise.resolve();
+  expect(released).toBe(true); expect(late.root.children).toHaveLength(0);
 });
