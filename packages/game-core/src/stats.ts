@@ -94,11 +94,13 @@ export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).a
 /** Attacks roll the ivory die; support cards (heals) roll only their own dice. */
 export const isAttack = (a: AbilityDef): boolean => a.style !== 'support' && !!a.dice?.length;
 export function healBonusOf(u: Unit): number { return equipmentMods(u).healBonus; }
+/** Movement the escorted costs whoever carries the ward token (MissionDef.relief). */
+export const ESCORT_SLOW = 1;
 export function movementOf(u: Unit, state?: GameState): number {
   if (!unitDef(u).movement || u.rooted) return 0; // fixed figures (the Palanquin, mirrors, the Crucible) never move, whatever the omens
   let m = unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
-  if (u.inventory.includes('ward_token')) m -= 1; // escorting slows (MissionDef.relief)
+  if (u.inventory.includes('ward_token')) m -= ESCORT_SLOW;
   return m;
 }
 

@@ -204,6 +204,8 @@ export interface GameState {
   /** The Hollow's omen deck and hidden hand (§16); redacted snapshots carry only `handCount`. */
   hollow?: { deck: string[]; hand: string[]; discard: string[]; usedOn: string[]; handCount?: number };
   flags: Record<string, boolean | number>;
+  /** Wounded lifted so far (MissionDef.relief), by id and in order; `flags.rescued` keeps their number. */
+  rescuedIds?: string[];
   /** Monsters that broke out through the city gate (INT-B). */
   escaped?: number;
   /** Lava that came after the map was drawn (MISIONES II-1b), by "x,y": the last round it lasts, or 0 for good. */
@@ -244,7 +246,8 @@ export type GameCommand =
   | { type: 'rest'; heroId: string }
   | { type: 'stand'; heroId: string }
   | { type: 'search'; heroId: string }
-  | { type: 'endActivation'; heroId: string }
+  /** `woundedId`: which of the wounded in reach the escort lifts (`woundedBeside`); left out, the first of them. */
+  | { type: 'endActivation'; heroId: string; woundedId?: string }
   /** «Dejad el nombre»: said once, beside the herald, where the story allows it (flag `relief`). */
   | { type: 'leaveName'; heroId: string }
   /** The party gives the mission up, everyone standing on the stairs it came down (flag `stair`). */

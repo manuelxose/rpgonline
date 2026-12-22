@@ -47,23 +47,30 @@ La hoja de referencia que dio el dueño está fotografiada con partes cortadas.
 
 ![Plano](caravana/plano.png)
 
-34 × 30 casillas, 482 transitables, sin escaleras: todos los desniveles se suben andando (un nivel, 0,5 u, por casilla).
+34 × 30 casillas, 597 transitables, sin escaleras: todos los desniveles se suben andando (un nivel, 0,5 u, por casilla).
+La caravana es el cubo de la rueda: los demás sectores se tocan con ella o entre sí, y ninguno queda detrás de una sola puerta.
 
 | Sector | Función | Altura |
 |---|---|---|
-| A · El camino viejo | Aparición de los héroes; ramal al vado | 1–2 |
-| B · La caravana | Zona de saqueo: tres carros que parten el camino en pasillos | 2–3 |
-| C · El campo de batalla | Arqueros; árbol talado que cortó el camino al norte | 3–4 |
-| D · La guarida | Barghests y dos bocas de refuerzo en la roca | 5–6 |
-| La vaguada | Paso entre campamento y guarida | 3 |
-| El risco | Atajo central con tres subidas; domina la caravana tres niveles por encima | 4–5 |
-| E · El campamento | Un herido por héroe, separados | 2 |
+| El camino viejo (SE) | Aparición de los héroes | 1–2 |
+| El vado | El arroyo cruza el camino, por el tobillo casi en todas partes | 1–2 |
+| **La caravana (centro)** | Zona de saqueo: 49 casillas, 45 a dos o menos de un carro; tres pasillos | 2–3 |
+| El risco | Domina la caravana (47 de sus 49 casillas); subidas desde la vaguada, la guarida y el camino | 4–5 |
+| El campo de batalla (SO) | Arqueros; cobertura en grupos y tronco caído | 2–3 |
+| La vaguada (O) | Del campo a la guarida | 3–4 |
+| La guarida (NO) | Barghests y dos bocas de refuerzo en la roca | 4–6 |
+| El árbol talado (N) | El tronco que detuvo a la caravana; paso entre guarida y campamento | 3–4 |
+| El campamento (NE) | Un herido por héroe, en su terraza | 3–5 |
 
-Pasos entre centros: camino–caravana 10, caravana–campo 11, campo–guarida 14, campamento–guarida 18, camino–campamento 20,
-caravana–campamento 21. Un arquero que no dispara recorre 10 y una bestia 8: el saqueo empieza en la primera o segunda ronda y la
-compañía tiene que repartirse entre echar a los arqueros, recoger heridos y cazar bestias.
+Pasos entre centros: camino–caravana 14, campo–caravana 12, guarida–caravana 14, campamento–caravana 10, camino–campamento 18,
+guarida–campamento 20, risco a 8 de caravana, campo y guarida. Un arquero que no dispara recorre 10 y una bestia 8.
 
-La cámara mira desde el sureste: la guarida y su roca quedan al fondo y arriba; la entrada y la caravana, delante.
+La cámara mira desde el sureste: la guarida y su roca quedan al fondo, la caravana en el centro y la entrada delante.
+
+**Primera versión, rechazada.** La revisión independiente señaló que el plano inicial era el tablero comercial en espejo, con la
+caravana en una esquina, un risco que no veía nada y un campo sin cobertura. Se rehízo entero y la segunda revisión lo aprobó con
+cuatro arreglos menores, ya aplicados. Queda una reserva suya: el orden de las esquinas (entrada, campo, guarida, campamento)
+recuerda al de la hoja girado; lo que cambia es que todo gira alrededor de la caravana.
 
 ## 3. Dirección artística
 
@@ -79,9 +86,51 @@ La cámara mira desde el sureste: la guarida y su roca quedan al fondo y arriba;
 
 | Puerta | Qué | Estado |
 |---|---|---|
-| A | Concepto y plano | En revisión independiente |
+| A | Concepto y plano | **Aprobada** en segunda revisión independiente |
 | B–E | Volumen, geometría, PBR, terreno | Pendiente |
 | F | Personajes y animación | Pendiente |
 | G | Luz, sonido y cinemática | Pendiente |
 | H–I | Integración, partida y multijugador | Pendiente |
 | J | Comparación con el puente y la Torre Quebrada | Pendiente |
+
+## 5. Reglas en el motor, orden final e IA
+
+**Elegir al herido.** `endActivation` admite `woundedId`. El servidor solo acepta a uno que siga en el tablero y al que llegue el
+escolta (`woundedBeside`); si no, responde `mustBeByWounded`. Sin `woundedId` se levanta el primero por identificador, siempre el
+mismo. Con dos o más al alcance, el turno no se acaba solo aunque no queden acciones, para dar lugar a elegir. Hoy solo pasa con
+cuatro héroes: `wounded_2` y `wounded_3` son la única pareja con una casilla que toca a los dos. Quién se salvó, y en qué orden,
+queda en `rescuedIds` (partida, informe de misión y campaña).
+
+**Orden final.** La partida acaba una sola vez, con lo primero que se cumpla:
+
+1. Muere el último barghest, en cualquier turno y por cualquier causa: ganan los héroes, aunque el saqueo esté a una ficha o estén
+   todos caídos. El turno en curso no termina, así que quien lo mata junto a un herido ya no lo levanta.
+2. Séptima ficha en la comprobación de apertura del Hueco: derrota antes de que actúen los monstruos que falten.
+3. Séptima ficha en la comprobación de cierre: derrota.
+4. Todos los héroes caídos tras el cierre: derrota.
+
+Los refuerzos entran después, y solo si la partida sigue: hasta dos arqueros, sin pasar del límite del grupo ni entrar en casillas
+ocupadas.
+
+**Presagios.** «Llamada del Hueco» y «Marea de tumbas» no reponen lo que la misión pide destruir: completan a los arqueros. Antes
+devolvían barghests muertos. **Decisión de reglas para que la confirme el dueño.**
+
+**Arqueros.** Uno dentro basta para la ficha (dos si hay tres o más héroes junto a los carros); los demás lo cubren. Se atreven
+junto a su capitán; solos se quedan a cubierto hasta que el saqueo va avanzado y nadie guarda el sitio. Evitan las casillas a tres
+o menos de un héroe y se lanzan todos a por la última ficha.
+
+**Barghests.** Persiguen antes al escolta y a quien va solo. El capitán guarda la guarida hasta que un héroe se acerca a diez
+casillas, sangra a su vista o lo hiere.
+
+**Equilibrio.** Bot contra IA, 60 partidas por casilla, héroes iniciales (`simulate.ts relief`). Entre paréntesis, saqueo medio sobre 7 y
+heridos salvados. «Reparto»: el escolta va a por los heridos y el resto a la caravana. «Saqueo»: todos a la caravana.
+
+| Plan | Acto | 2 héroes | 3 héroes | 4 héroes |
+|---|---|---|---|---|
+| Reparto | 1 | 52 % (5,7 · 2,0) | 67 % (3,9 · 2,0) | 78 % (3,4 · 1,7) |
+| Reparto | 2 | **17 %** (6,7 · 2,0) | 38 % (5,2 · 1,6) | 55 % (4,8 · 1,3) |
+| Saqueo | 1 | 88 % (1,9 · 0) | 82 % (2,8 · 0) | 80 % (3,5 · 0) |
+| Saqueo | 2 | 47 % (3,8 · 0) | 62 % (3,5 · 0) | 60 % (4,7 · 0) |
+
+Objetivo del reparto: 50–80 % en el acto 1 y 35–75 % en el 2. Se cumple salvo con **dos héroes en el acto 2**, donde un solo
+defensor no frena a tres arqueros con más vida.
