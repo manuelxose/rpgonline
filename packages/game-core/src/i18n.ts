@@ -613,6 +613,7 @@ export function contentText(lang: Lang, r: string): string {
     case 'status': return en?.statuses[id]?.name ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.name ?? id;
     case 'status.desc': return en?.statuses[id]?.description ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.description ?? '';
     case 'map': return en?.maps[id]?.name ?? MAPS[id]?.name ?? id;
+    case 'floor': { const [m, k] = id.split('/'); return en?.maps[m!]?.floors?.[+k! - 2] ?? MAPS[m!]?.upper?.[+k! - 2]?.name ?? `${k}`; }
     case 'gate': { const [m, k] = id.split('/'); return en?.maps[m!]?.gates?.[+k!] ?? MAPS[m!]?.mission?.siege?.gates?.groups[+k!]?.name ?? ''; }
     case 'event': { const [m, k] = id.split('/'); return en?.maps[m!]?.events?.[k!] ?? MAPS[m!]?.mission?.events?.find((e) => e.id === k)?.text ?? ''; }
     case 'intro': return en?.maps[id]?.intro ?? MAPS[id]?.intro ?? '';

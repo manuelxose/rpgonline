@@ -1,3 +1,4 @@
+import { stoneDecks } from './fortress';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -20,7 +21,8 @@ export function bridgeLayout(map: GameMap, groundAt: (x: number, y: number) => n
   const W = map.width, cells = new Set<number>(), pieces: BridgePiece[] = [];
   if (map.def.id.startsWith('raven_tower_')) return { cells, pieces }; // masonry galleries
   // a cave's rock roof is no bridge, nor a deck over the void: that is a rope bridge (sky-tower.ts)
-  const deck = (x: number, y: number) => map.inBounds(x, y) && map.hasDeck(x, y) && !map.hasRoof(x, y) && map.terrainAt(x, y).kind !== 'void';
+  const deck = (x: number, y: number) => map.inBounds(x, y) && map.hasDeck(x, y) && !map.hasRoof(x, y) && map.terrainAt(x, y).kind !== 'void' && !stone.has(y * map.width + x);
+  const stone = stoneDecks(map);
   // the cell k steps along (dx, dy) carrying deck at this level, with nothing but open cells between
   const partner = (x: number, y: number, dx: number, dy: number) => {
     for (let k = 2; k <= 4; k++) {

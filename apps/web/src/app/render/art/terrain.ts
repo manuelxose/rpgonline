@@ -15,6 +15,7 @@ import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { buildWaterfalls, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
+import { stoneDecks } from './fortress';
 import { buildBridges } from './bridges';
 import { ashlarMaterial, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
 import { hasIsletProp } from './islet-props';
@@ -204,7 +205,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   const standY = (x: number, y: number, z = 0) => {
     const deck = ropeDeck.get(y * W + x);
     if (deck) return deck.height;
-    if (z) return map.surfaceY(x, y, 1);
+    if (z) return map.surfaceY(x, y, z);
     const p = profile(x, y);
     if (map.hasRoof(x, y)) return p ? (p.lo + p.hi) / 2 * LEVEL_HEIGHT : map.groundY(x, y);
     if (p) return (p.lo + p.hi) / 2 * LEVEL_HEIGHT;
@@ -283,6 +284,19 @@ class Builder {
       this.gw.push(...(gw?.[i] ?? NO_GROUND));
       this.cell.push(cell);
     }
+  }
+  /** Rounds the shading over faces that meet at less than 60 degrees, so displaced rock does not read as facets. */
+  soften() {
+    const sums = new Map<string, number[][]>(), key = (i: number) => `${Math.round(this.pos[i]! * 500)},${Math.round(this.pos[i + 1]! * 500)},${Math.round(this.pos[i + 2]! * 500)}`;
+    for (let i = 0; i < this.pos.length; i += 3) { const k = key(i), l = sums.get(k), n = this.nor.slice(i, i + 3); if (l) l.push(n); else sums.set(k, [n]); }
+    const out = this.nor.slice();
+    for (let i = 0; i < this.pos.length; i += 3) {
+      const [a, b, c] = this.nor.slice(i, i + 3) as [number, number, number], s = [0, 0, 0];
+      for (const n of sums.get(key(i))!) if (n[0]! * a + n[1]! * b + n[2]! * c > 0.5) for (let k = 0; k < 3; k++) s[k]! += n[k]!;
+      const len = Math.hypot(...s);
+      for (let k = 0; k < 3; k++) out[i + k] = s[k]! / len;
+    }
+    this.nor = out;
   }
   geometry() {
     const g = new THREE.BufferGeometry();
@@ -368,7 +382,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   };
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const tower = map.def.id.startsWith('raven_tower_');
-  const raven = tower || map.def.id === 'raven_pass';
+  const raven = tower || map.def.id === 'raven_pass' || !!map.def.upper, stone = stoneDecks(map), craggy = !!map.def.upper && quality !== 'low';
   const rockCol = lin(ROCK), ashCol = raven ? new THREE.Color(0xd0cec6) : lin(ASHLAR);
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
   const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
@@ -443,6 +457,20 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         if (t0 - b0 < 0.005 && t1 - b1 < 0.005) continue;
         const p0x = x + u0, p0z = y + v0, p1x = x + u1, p1z = y + v1;
         const along0 = dx ? p0z : p0x, along1 = dx ? p1z : p1x;
+        if (craggy && b === rock && Math.max(t0 - b0, t1 - b1) > 0.9) {
+          // a real crag: rows of half a unit pushed about by a field that depends only on the place, so neighbours stay joined
+          const rows = Math.max(2, Math.round(Math.max(t0 - b0, t1 - b1) / 0.5));
+          const at = (px: number, pz: number, lo: number, hi: number, r: number) => {
+            const py = lo + (hi - lo) * r / rows, f = 0.62 * Math.min(1, (hi - py) / 0.5) * Math.min(1, (py - lo) / 0.4);
+            const ledge = Math.round(py * 0.9) * 3.1;
+            return V(px + (fbm(px * 0.7 + ledge, pz * 0.7 + py * 0.45, 64, 71, 3) - 0.5 + dx * 0.16) * f, py, pz + (fbm(px * 0.7 + py * 0.45, pz * 0.7 + ledge, 64, 83, 3) - 0.5 + dy * 0.16) * f);
+          };
+          for (let r = 0; r < rows; r++) {
+            const q = [at(p0x, p0z, b0, t0, r), at(p1x, p1z, b1, t1, r), at(p1x, p1z, b1, t1, r + 1), at(p0x, p0z, b0, t0, r + 1)] as const, al = [along0, along1, along1, along0];
+            b.quad(...q, q.flatMap((v, i) => [al[i]! * 0.3, v.y * 0.3]), q.map((v, i) => tint(base, v.y, al[i]!)), ci);
+          }
+          continue;
+        }
         b.quad(V(p0x, b0, p0z), V(p1x, b1, p1z), V(p1x, t1, p1z), V(p0x, t0, p0z),
           [along0, b0, along1, b1, along1, t1, along0, t0].map(v => v * (raven && mason ? .25 : .5)),
           [tint(base, b0, along0), tint(base, b1, along1), tint(base, t1, along1), tint(base, t0, along0)], ci);
@@ -458,6 +486,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const ashMat = raven ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9 });
   ashMat.vertexColors = true;
   ashMat.side = THREE.DoubleSide;
+  if (craggy) rock.soften();
   const parts = [tops, rock, ashlar];
   const geos = parts.map((p) => p.geometry());
   const cells = parts.flatMap((p) => p.cell);
@@ -551,7 +580,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     return g;
   };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!map.hasDeck(x, y) || map.hasRoof(x, y)) continue; // a cave's roof is rock, not planks
+    if (!map.hasDeck(x, y) || map.hasRoof(x, y) || stone.has(y * W + x)) continue; // a cave's roof is rock, not planks; a castle's floors are fortress.ts's
     const top = shape.standY(x, y, 1);
     if (tower) {
       const slab = stoneBox(.998, .32, .998);

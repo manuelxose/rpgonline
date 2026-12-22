@@ -184,14 +184,15 @@ export class Presenter {
         const unit = this.cur!.units[e.unitId]!;
         if (this.cinematic && unit.side === 'enemy') void this.board.focusOn(end);
         const map = getMap(snap.mapId);
-        if (e.mode === 'knockback') void this.board.play(e.unitId, 'knockback', sp);
+        if (e.mode === 'fall' || e.mode === 'fly') void this.board.focusOn(end); // the blow or the landing is at the other end
+        if (e.mode === 'knockback' || e.mode === 'fall') void this.board.play(e.unitId, 'knockback', sp);
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
           if (this.board.hasFootfalls(e.unitId)) return;
           const pos = this.board.unitWorld(e.unitId, 0);
           const terrain = map.terrainAt(Math.floor(pos.x), Math.floor(pos.z)).kind;
           this.audio.footstep(terrain, unit.defId, pos.project(this.board.camera).x);
         });
-        this.patch(e.unitId, { x: end.x, y: end.y, hidden: undefined });
+        this.patch(e.unitId, { x: end.x, y: end.y, z: end.z, hidden: undefined });
         break;
       }
       case 'abilityCast': await this.playCast(e, snap); break;

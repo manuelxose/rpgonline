@@ -12,10 +12,11 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, linkBetween, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
+import { buildFortress, type Fortress } from './art/fortress';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
@@ -118,7 +119,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', hadrac: 'brannoc', ysmar: 'seradyn', ash_weaver: 'barghest' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -299,6 +300,9 @@ export class BoardRenderer {
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
   private fort?: ReturnType<typeof buildFort>;
+  /** Castles with stacked floors (MapDef.upper). */
+  private fortress: Fortress | null = null;
+  private aimIn = 0;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
    *  rock over it cut away. */
   private cave: Cave | null = null;
@@ -517,6 +521,11 @@ export class BoardRenderer {
       this.scene.add(this.fort.group);
     }
     this.scene.add(this.terrain.group);
+    if (this.map.def.upper) {
+      this.fortress = buildFortress(this.map, this.terrain.shape);
+      withHeightFog(this.fortress.material);
+      this.scene.add(this.fortress.group);
+    }
     if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
@@ -540,6 +549,7 @@ export class BoardRenderer {
 
   private aimY(x: number, y: number) {
     const m = this.map;
+    if (this.fortress && this.viewLevel > 0) return this.cellY(x, y, m.surfaceOn(x, y, this.viewLevel) ?? 0);
     // Panning off a narrow span must not send the camera to the bottom of the gorge.
     if (m.def.storeyLevel != null && this.viewLevel === 1 && m.hasDeck(x, y)) return m.surfaceY(x, y, 1);
     if (m.terrainAt(x, y).kind === 'void' && !m.hasDeck(x, y)) return m.groundY(x, y);
@@ -681,8 +691,9 @@ export class BoardRenderer {
   private meshOf(k: 'dry' | 'wet' | 'wall') { return k === 'dry' ? this.floorDry : k === 'wet' ? this.floorWet : this.walls; }
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
+    const z = key ? this.state?.objects[key]?.z : undefined;
     const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId) });
-    p.root.position.set(x + 0.5, this.cellY(x, y), y + 0.5);
+    p.root.position.set(x + 0.5, this.cellY(x, y, z), y + 0.5);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
     // prop lights are emitters only (hidden from the renderer); updateLightPool lends them real lights
@@ -1352,6 +1363,7 @@ export class BoardRenderer {
         }
       }
     }
+    if (u && this.fortress) return this.map.floorOf(u.x, u.y, u.z);
     return u && this.map.underground(u.x, u.y, u.z) ? -1 : 0;
   }
   /** -1 cuts the rock over the lower floor away and tilts the camera to look in; 0 picked by hand hides the decks to show what lies
@@ -1417,7 +1429,7 @@ export class BoardRenderer {
   /** Fog of war on the terrain; the floors not on view dim like layers laid over it. */
   private tintTerrain() {
     if (!this.terrain || !this.seenTint) return;
-    const lower = this.viewLevel < 0, upper = this.viewLevel === 1 && (this.floorView === 1 || this.map.def.storeyLevel != null);
+    const lower = this.viewLevel < 0, upper = this.fortress ? this.floorView !== 'auto' && this.viewLevel > 0 : this.viewLevel === 1 && (this.floorView === 1 || this.map.def.storeyLevel != null);
     if (!lower && !upper) { this.terrain.setTint(this.seenTint); return; }
     const W = this.map.width, t = (this.layerTint ??= new Float32Array(this.seenTint.length));
     for (let i = 0; i < t.length; i++) t[i] = this.seenTint[i]! * (upper ? 0.55 : this.map.hasRoof(i % W, Math.floor(i / W)) ? 1 : 0.45);
@@ -1428,6 +1440,7 @@ export class BoardRenderer {
   private levelHidden(u: Unit): boolean {
     if (u.hidden) return true;
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
+    if (this.fortress) return this.floorView !== 'auto' && this.fortress.hides(u.x, u.y, this.cellY(u.x, u.y, u.z) + 0.2);
     if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
     if (this.floorView === 1 || (this.viewLevel === 1 && this.map.def.storeyLevel != null))
       return !u.z && (this.map.hasDeck(u.x, u.y) || this.map.storeySolid(u.x, u.y));
@@ -1500,7 +1513,7 @@ export class BoardRenderer {
     return this.tween.run(0.18 / speed, (k) => (v.mini.root.rotation.y = from + delta * k), ease.outCubic);
   }
 
-  async moveUnit(id: string, path: Cell[], mode: 'walk' | 'teleport' | 'leap' | 'knockback', speed = 1, onStep?: () => void): Promise<void> {
+  async moveUnit(id: string, path: Cell[], mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'fall' | 'fly', speed = 1, onStep?: () => void): Promise<void> {
     const v = this.units.get(id);
     if (!v || path.length === 0) return;
     v.moving = true;
@@ -1516,16 +1529,34 @@ export class BoardRenderer {
       const from = root.position.clone(), to = this.cellWorld(end, 0);
       await this.tween.run(0.25 / speed, (k) => root.position.lerpVectors(from, to, k), ease.outCubic);
       this.fx.burst(to.clone().setY(0.1), 'dust');
+    } else if (mode === 'fall') {
+      // out over the edge, then down faster and faster; if the spot was taken it staggers to the next one
+      const from = root.position.clone(), low = this.cellWorld(path[1] ?? end, 0), drop = Math.max(0, from.y - low.y);
+      await this.tween.run((0.25 + Math.sqrt(drop) * 0.26) / speed, (k) => root.position.set(from.x + (low.x - from.x) * Math.min(1, k * 1.6), from.y - drop * k * k, from.z + (low.z - from.z) * Math.min(1, k * 1.6)), ease.linear);
+      this.fx.burst(low.clone().setY(low.y + 0.1), 'dust');
+      this.shake(Math.min(2, 0.5 + drop * 0.25));
+      const to = this.cellWorld(end, 0);
+      if (to.distanceTo(low) > 0.1) await this.tween.run(0.25 / speed, (k) => root.position.lerpVectors(low, to, k), ease.outCubic);
+    } else if (mode === 'fly') {
+      const from = root.position.clone(), to = this.cellWorld(end, 0), high = Math.max(2.5, from.distanceTo(to) * 0.18);
+      await this.faceToward(id, end, speed * 2);
+      await this.tween.run(Math.min(1.8, 0.7 + from.distanceTo(to) * 0.05) / speed, (k) => { root.position.lerpVectors(from, to, k); root.position.y += Math.sin(k * Math.PI) * high; }, ease.inOutCubic);
+      this.fx.burst(to.clone().setY(to.y + 0.1), 'dust');
     } else {
       v.mini.setLocomotion(mode === 'leap' ? 'run' : 'walk');
-      let prev = { x: Math.floor(root.position.x), y: Math.floor(root.position.z) };
+      let prev = { x: Math.floor(root.position.x), y: Math.floor(root.position.z) }, at: Cell | undefined = path[0];
       for (const c of path) {
         if (c.x === prev.x && c.y === prev.y) continue;
         await this.faceToward(id, c, speed * 2);
         const from = root.position.clone(), to = this.cellWorld(c, 0);
         const diag = c.x !== prev.x && c.y !== prev.y;
-        await this.tween.run(((diag ? 0.36 : 0.28) / speed) * (mode === 'leap' ? 0.7 : 1), (k) => {
-          root.position.lerpVectors(from, to, k);
+        const link = at && linkBetween(this.map, at, c), climb = Math.abs(to.y - from.y) > 1.1 && link?.kind !== 'jump';
+        at = c;
+        await this.tween.run(((diag ? 0.36 : 0.28) / speed) * (mode === 'leap' ? 0.7 : climb ? 1.5 + Math.abs(to.y - from.y) * 0.8 : link ? 3 : 1), (k) => {
+          // a ladder is climbed before stepping off it and a gap is cleared in an arc
+          if (climb) root.position.set(from.x + (to.x - from.x) * (to.y > from.y ? Math.max(0, k * 4 - 3) : Math.min(1, k * 4)), from.y + (to.y - from.y) * (to.y > from.y ? Math.min(1, k * 4 / 3) : Math.max(0, (k * 4 - 1) / 3)), from.z + (to.z - from.z) * (to.y > from.y ? Math.max(0, k * 4 - 3) : Math.min(1, k * 4)));
+          else root.position.lerpVectors(from, to, k);
+          if (link?.kind === 'jump') root.position.y += Math.sin(k * Math.PI) * 0.8;
           if (mode === 'leap') root.position.y += Math.sin(k * Math.PI) * 0.4;
         }, ease.linear);
         onStep?.();
@@ -1754,7 +1785,7 @@ export class BoardRenderer {
         const gy = this.terrain ? this.terrain.shape.heightAt(x, y) : 0, hk = this.wallH / WALL_H;
         // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
-        const replaced = this.fort?.update(i, gy + drop, s);
+        const replaced = this.fort?.update(i, gy + drop, s) || !!this.fortress;
         const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
         if (f === 0 || replaced || covered) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
@@ -1860,7 +1891,7 @@ export class BoardRenderer {
       if (!id) continue;
       const u = this.units.get(id)?.unit;
       // Bows, cloaks and selection rings can span an entire neighbouring gallery tile.
-      if (u?.z && this.map.def.id.startsWith('raven_tower_') &&
+      if (u?.z && (this.fortress || this.map.def.id.startsWith('raven_tower_')) &&
           Math.hypot(hit.point.x - u.x - .5, hit.point.z - u.y - .5) > .55) continue;
       return id;
     }
@@ -1875,7 +1906,7 @@ export class BoardRenderer {
     for(const [id,prop] of this.props) {
       const o=this.state?.objects[id];
       if(!o || !['door','gate'].includes(o.kind) || o.state==='open' || !prop.root.visible || prop.root.userData['hidden']) continue;
-      if(this.raycaster.intersectObject(prop.root,true).length) return {x:o.x,y:o.y};
+      if(this.raycaster.intersectObject(prop.root,true).length) return o.z ? {x:o.x,y:o.y,z:o.z} : {x:o.x,y:o.y};
     }
     if (this.terrain) {
       const cell = this.pickTerrain();
@@ -1895,8 +1926,14 @@ export class BoardRenderer {
     // with the caves open the cave floor is picked instead of the rock over it
     const under = this.viewLevel < 0 && this.cave ? this.cave.floor : null;
     // and wins over the rock rim in front of it, so a cell half hidden behind the rim can still be clicked
-    const hit = (under && this.raycaster.intersectObject(under, false)[0]) || this.raycaster.intersectObjects([t.ground, ...(t.deck?.visible ? [t.deck] : []), ...(t.roof && !under ? [t.roof] : [])], false)[0];
+    const fort = this.fortress, hits = (list: THREE.Object3D[]) => this.raycaster.intersectObjects(list, false)
+      .find((h) => !fort?.hides(Math.floor(h.point.x), Math.floor(h.point.z), h.point.y)); // a floor cut open lets the pointer through
+    const hit = (under && this.raycaster.intersectObject(under, false)[0]) || hits([t.ground, ...(t.deck?.visible ? [t.deck] : []), ...(t.roof && !under ? [t.roof] : []), ...(fort ? [fort.floors] : [])]);
     if (!hit) return null;
+    if (hit.object === fort?.floors) {
+      const x = Math.floor(hit.point.x), y = Math.floor(hit.point.z), z = m.surfaces(x, y).find((k) => k && Math.abs(m.surfaceY(x, y, k) - hit.point.y) < 0.1);
+      return z ? { x, y, z } : null;
+    }
     const p = hit.point, n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     let c: Cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
     // The ends of the transverse planks overhang the single walkable lane.
@@ -1924,11 +1961,14 @@ export class BoardRenderer {
    */
   moveCursor(dir: 'up' | 'down' | 'left' | 'right'): Cell {
     const sel = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
-    const from = this.hoverCell ? { ...this.hoverCell } : (sel ? { x: sel.x, y: sel.y } : { x: Math.round(this.target.x), y: Math.round(this.target.z) });
+    const from = this.hoverCell ? { ...this.hoverCell } : (sel ? { x: sel.x, y: sel.y, z: sel.z } : { x: Math.round(this.target.x), y: Math.round(this.target.z) });
     if (this.hoverCell || sel) {
-      const [dx, dy] = cursorStep(this.yawIndex, dir);
+      const [dx, dy] = cursorStep(this.yawIndex, dir), level = this.map.surfaceLevel(from.x, from.y, from.z);
       from.x = THREE.MathUtils.clamp(from.x + dx, 0, this.map.width - 1);
       from.y = THREE.MathUtils.clamp(from.y + dy, 0, this.map.height - 1);
+      // stay on the floor: of the surfaces stacked there, the one nearest in height
+      const near = [...this.map.surfaces(from.x, from.y)].sort((a, b) => Math.abs(this.map.surfaceLevel(from.x, from.y, a) - level) - Math.abs(this.map.surfaceLevel(from.x, from.y, b) - level))[0];
+      from.z = near || undefined;
     }
     this.setHover(from, true);
     if (this.target.distanceTo(new THREE.Vector3(from.x + 0.5, 0, from.y + 0.5)) > 4) void this.focusOn(from);
@@ -1939,7 +1979,7 @@ export class BoardRenderer {
   private setHover(c: Cell | null, force = false) {
     if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y && (c?.z ?? 0) === (this.hoverCell?.z ?? 0)) return;
     this.hoverCell = c;
-    if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
+    if (c && (c.z || this.map.terrainAt(c.x, c.y).kind !== 'wall')) {
       this.hoverMesh.position.copy(this.cellWorld(c, 0.018));
       const slope = this.terrain?.shape.ropeDeck.get(c.y * this.map.width + c.x);
       this.hoverMesh.rotation.set(-Math.atan(slope?.dz ?? 0), 0, Math.atan(slope?.dx ?? 0));
@@ -1998,6 +2038,7 @@ export class BoardRenderer {
         const covered = c && this.viewLevel === 1 && this.map.def.deck?.[c.y]?.[c.x] !== ' ';
         p.root.visible = this.staticKit.visible && !covered && !p.root.userData['hidden'];
       }
+      if (this.fortress) p.root.visible = this.staticKit.visible && !p.root.userData['cut'] && !p.root.userData['hidden'];
       if (!p.root.visible || p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
     this.shadowTick -= dt; this.shadowHot -= dt;
@@ -2025,6 +2066,7 @@ export class BoardRenderer {
       if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       this.showFloor(this.wantedFloor());
+      if (this.fortress) this.aimFortress(dt);
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
@@ -2039,6 +2081,24 @@ export class BoardRenderer {
     this.updatePieces(); // the view centre pans every frame
     this.draw(dt);
   };
+
+  /** Opens the castle for whoever is looked at: the selected figure's building, and anything standing before a hero. */
+  private aimFortress(dt: number) {
+    const f = this.fortress!;
+    if ((this.aimIn -= dt) <= 0) {
+      this.aimIn = 0.12;
+      const watched: { cell: Cell; main: boolean }[] = [];
+      // a floor picked by hand opens only for its own figures: one under the bridge must not take the bridge away
+      const shows = (c: Cell) => this.floorView === 'auto' || this.map.floorOf(c.x, c.y, c.z) === this.floorView;
+      if (this.viewLevel >= 0 && this.opts.cutaway) {
+        for (const { unit: u } of this.units.values()) if (!u.dead && !u.hidden && shows(u) && (u.side === 'hero' || u.id === this.selectedId)) watched.push({ cell: u, main: u.id === this.selectedId });
+        if (this.hoverCell && shows(this.hoverCell) && this.fog[this.hoverCell.y * this.map.width + this.hoverCell.x]) watched.push({ cell: this.hoverCell, main: false });
+      }
+      f.aim(typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state);
+      for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + 0.2); }
+    }
+    if (f.update(dt)) this.shadowHot = 0.2;
+  }
 
   /** One frame through whichever path this board uses (art/scripts/bench.mjs calls it too). */
   draw(dt = 1 / 60) {

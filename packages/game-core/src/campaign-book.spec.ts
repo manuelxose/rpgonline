@@ -282,7 +282,7 @@ describe('campaign book: missions', () => {
     p = play(p, 'ii2b', 'heroes');
     expect(ids(p)).toEqual(['ii3b', 'torre']); // the finale waits for the whole act
     p = play(p, 'ii3b', 'hollow');
-    expect(ids(p)).toEqual(['finA']);
+    expect(ids(p)).toEqual(['finA', 'torre']);
     p = play(p, 'finA', 'heroes');
     expect([p.phase, p.scene]).toEqual(['end', 'ending_heroes']);
   });

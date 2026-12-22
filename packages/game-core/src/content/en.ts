@@ -3,7 +3,7 @@
  * this table is keyed by the same ids and `i18n.spec.ts` checks it is complete.
  */
 export interface UnitText { name: string; title: string; role: string; defenseLabel?: string; lore: string; bossText?: { intro: string; defensive: string; enraged: string; defeated: string } }
-export interface MapText { name: string; intro: string; areas: Record<string, string>; objectives: Record<string, string>; gates?: string[]; events?: Record<string, string> }
+export interface MapText { name: string; intro: string; areas: Record<string, string>; objectives: Record<string, string>; gates?: string[]; floors?: string[]; events?: Record<string, string> }
 
 export const CONTENT_EN: {
   units: Record<string, UnitText>;
@@ -429,6 +429,7 @@ export const CONTENT_EN: {
       name: 'The Siege of the Broken Tower', intro: 'The horns sound in the valley before the mist lifts. Behind these walls are the ones who cannot run.',
       areas: { valle: 'The Encircled Valley', garganta: 'The Gorge of the Falls', muralla: 'Wall and Gatehouse', cornisa: 'The Coal Ledge', patio: 'The Bailey', claustro: 'The Fallen Cloister', torre: 'The Broken Tower', armeria: 'The Armoury', grutas: 'The Caves of the Falls', nido: 'The Deep Gallery', paso: 'The Fugitives\' Pass' },
       objectives: { hold: 'Hold until the last bell: let none cross the Fugitives\' Pass' },
+      floors: ['Second storey', 'The Crown'],
       gates: ['the bridge gate', 'the grille of the falls', 'the coal postern'],
       events: { brecha: 'A stone the size of a cart lands on the damaged stretch. The wall is open.', derrumbe: 'The tower groans from top to bottom and half a floor comes down into the bailey.' },
     },

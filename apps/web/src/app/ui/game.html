@@ -27,6 +27,10 @@
       <span class="obj-label">{{ t('objective') }}</span>
       <span class="obj" data-testid="objective">{{ objectiveText() }}</span>
       @if (view()?.clock; as c) { <span class="clock" data-testid="hollow-clock" [class.near]="c.limit - c.progress <= 2" [title]="t(clockHint())"><aoth-icon name="hourglass" [size]="15" />{{ c.progress }}/{{ c.limit }}</span> }
+      @if (siege(); as g) {
+        @if (g.limit) { <span class="clock" data-testid="siege-breach" [class.near]="g.limit - g.breach <= 3" [title]="t('breachHint')"><aoth-icon name="flag" [size]="15" />{{ g.breach }}/{{ g.limit }}</span> }
+        @for (d of g.gates; track d.name) { <span class="clock" data-testid="siege-gate" [class.near]="d.lost" [title]="d.name + ': ' + t(d.lost ? 'gateLost' : d.shut ? 'gateShut' : 'gateOpen')"><aoth-icon name="door" [size]="15" />{{ d.lost ? '✕' : d.shut ? '▮' : '▯' }}</span> }
+      }
       @if (view()?.hollow; as h) { <span class="clock" data-testid="hollow-hand" [title]="t('omensHint')"><aoth-icon name="skull" [size]="15" />{{ h.handCount ?? h.hand.length }}</span> }
     </div>
     <div class="tb-right">

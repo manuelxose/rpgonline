@@ -697,6 +697,66 @@
    "rotation": 1
   }
  ],
+ "environment": {
+  "preset": "forest",
+  "timeOfDay": 8.5,
+  "sun": {
+   "azimuth": 205,
+   "elevation": 41,
+   "intensity": 2.9,
+   "color": "#ffe9cf"
+  },
+  "ambient": {
+   "sky": "#a9c4dc",
+   "ground": "#4d5148",
+   "intensity": 1.15
+  },
+  "sky": {
+   "zenith": "#5b7c9c",
+   "horizon": "#cfdbe0"
+  },
+  "fog": {
+   "color": "#b9c8ce",
+   "density": 0.0065
+  },
+  "surroundings": {
+   "terrain": "valley",
+   "trees": 0.8,
+   "mountains": true,
+   "ruins": true
+  },
+  "particles": [
+   "leaves",
+   "mist"
+  ],
+  "grading": {
+   "exposure": 1.02
+  },
+  "heightFog": {
+   "color": "#cbd8dc",
+   "height": -0.8,
+   "density": 0.12,
+   "falloff": 1.7
+  },
+  "post": {
+   "bloom": 0.24,
+   "saturation": 1.05,
+   "contrast": 1.08,
+   "vignette": 0.3,
+   "lift": [
+    0.012,
+    0.018,
+    0.03
+   ],
+   "gain": [
+    1.0,
+    1.0,
+    1.02
+   ],
+   "dof": 0.3,
+   "shafts": 0.45
+  }
+ },
  "mission": {
   "open": true,
   "survive": true,

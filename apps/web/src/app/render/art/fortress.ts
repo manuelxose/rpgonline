@@ -1,0 +1,292 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LEVEL_HEIGHT, type Cell, type GameMap, type GameState } from '@aoth/game-core';
+import { ashlarMaterial, stoneBox } from './sky-tower';
+import type { TerrainShape } from './terrain';
+
+// Castles with stacked floors (MapDef.upper): masonry, storeys, parapets, arcades and stairs built from the map's data out of a
+// small kit of pieces, so whatever the world creator draws stands up by itself.
+//
+// Sight: a texture with one height per cell says where the castle is cut. Anything over that height is dissolved, so a building
+// opens at the floor on view and a wall or a bridge in front of a figure sinks out of the way, each one gliding to its height.
+
+const OPEN = 99;
+const SIDES = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const; // S E N W: a piece faces +z, turned by its index
+
+export type PieceName = 'panel' | 'panel_b' | 'slit' | 'window' | 'flag' | 'merlon' | 'parapet' | 'ragged' | 'cornice' | 'pier' | 'spandrel' | 'step' | 'ladder' | 'beam';
+interface Put { piece: PieceName; x: number; y: number; z: number; turn: number; sy?: number }
+
+/** Height of the walls that carry nothing: a roofless room shows its inside. */
+const FREE_WALL = 2.1;
+
+/** Decks one cell wide are timber (bridges.ts); wider ones, and any that rests on masonry, are stone. */
+export function stoneDecks(map: GameMap): Set<number> {
+  const out = new Set<number>(), W = map.width;
+  if (!map.def.upper) return out;
+  const deck = (x: number, y: number) => map.hasDeck(x, y) && !map.hasRoof(x, y);
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
+    if (!deck(x, y)) continue;
+    const square = [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([ox, oy]) => [[0, 0], [1, 0], [0, 1], [1, 1]].every(([dx, dy]) => deck(x + ox! + dx!, y + oy! + dy!)));
+    if (square || map.terrainAt(x, y).kind === 'wall') out.add(y * W + x);
+  }
+  return out;
+}
+
+/** World height of the masonry on a cell: up to the floor it carries, or a free-standing wall. */
+function masonry(map: GameMap, x: number, y: number): [number, number][] {
+  const out: [number, number][] = [];
+  if (!map.inBounds(x, y)) return out;
+  if (map.terrainAt(x, y).kind === 'wall') out.push([map.groundY(x, y) - 0.3, map.hasDeck(x, y) ? map.surfaceY(x, y, 1) - 0.02 : map.groundY(x, y) + FREE_WALL]);
+  map.def.upper?.forEach((u, k) => {
+    if (!map.upperSolid(x, y, k + 2)) return;
+    const under = map.surfaces(x, y).filter((z) => z < k + 2).pop() ?? 0;
+    const top = u.level * LEVEL_HEIGHT, base = map.surfaceY(x, y, under);
+    const last = out[out.length - 1];
+    out.push([last && last[1] > base - 0.1 ? last[1] : base, top + (map.surfaces(x, y).includes(k + 3) ? 0 : 0)]);
+  });
+  return out;
+}
+
+export function buildFortress(map: GameMap, shape: TerrainShape) {
+  const W = map.width, H = map.height, group = new THREE.Group();
+  group.name = 'fortress';
+  const stone = stoneDecks(map), puts: Put[] = [];
+  const put = (piece: PieceName, x: number, y: number, z: number, turn = 0, sy = 1) => puts.push({ piece, x, y, z, turn, sy });
+  const hash = (x: number, y: number, k = 0) => { const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const solidAt = (x: number, y: number, h: number) => masonry(map, x, y).some(([a, b]) => h > a && h < b);
+  const claimed = (x: number, y: number, z: number) => (z === 1 ? stone.has(y * W + x) : z > 1 && map.hasSurface(x, y, z));
+
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const cx = x + 0.5, cz = y + 0.5;
+    // ---- masonry: a panel per exposed face and unit of height, the last one squeezed to fit
+    for (const [lo, hi] of masonry(map, x, y)) {
+      SIDES.forEach(([dx, dy], turn) => {
+        const n = Math.max(1, Math.round(hi - lo)), step = (hi - lo) / n;
+        for (let i = 0; i < n; i++) {
+          const mid = lo + (i + 0.5) * step;
+          if (solidAt(x + dx, y + dy, mid)) continue;
+          if (map.inBounds(x + dx, y + dy) && shape.heightAt(x + dx, y + dy) > mid + step / 2) continue; // buried
+          const r = hash(x * 4 + turn, y, i), outer = i === n - 1 && n > 2;
+          put(outer && r > 0.62 ? 'slit' : i > 1 && r < 0.12 ? 'window' : r > 0.5 ? 'panel_b' : 'panel', cx + dx * 0.5, lo + i * step, cz + dy * 0.5, turn, step);
+        }
+      });
+      if (!map.surfaces(x, y).some((z) => z && Math.abs(map.surfaceY(x, y, z) - hi) < 0.1)) put('flag', cx, hi, cz, Math.floor(hash(x, y) * 4)); // coping
+    }
+    // ---- floors
+    for (const z of map.surfaces(x, y)) {
+      if (!z || !claimed(x, y, z)) continue;
+      const top = map.surfaceY(x, y, z), lv = map.surfaceLevel(x, y, z);
+      const base = z > 1 ? map.def.upper![z - 2]!.level : undefined, flight = base !== undefined && lv < base;
+      if (flight) {
+        // a flight up the inside of a wall: each cell a level, two treads towards the higher one
+        const turn = SIDES.findIndex(([dx, dy]) => map.surfaces(x + dx, y + dy).some((k) => map.surfaceLevel(x + dx, y + dy, k) === lv + 1));
+        put('step', cx, top, cz, Math.max(0, turn));
+      } else put('flag', cx, top, cz, Math.floor(hash(x, y, z) * 4));
+      SIDES.forEach(([dx, dy], turn) => {
+        const nx = x + dx, ny = y + dy;
+        const joined = map.surfaces(nx, ny).some((k) => (k || map.terrainAt(nx, ny).walk) && Math.abs(map.surfaceLevel(nx, ny, k) - lv) <= 2);
+        if (joined || solidAt(nx, ny, top + 0.4)) return;
+        const walk = map.terrainAt(x, y).kind === 'wall' || !flight && z === 1;
+        if (!flight) put('cornice', cx + dx * 0.5, top, cz + dy * 0.5, turn);
+        if (flight) return;
+        const broken = z > 1 && hash(x * 4 + turn, y, 9) < 0.55;
+        put(broken ? 'ragged' : walk || z > 1 ? 'merlon' : 'parapet', cx + dx * 0.5, top, cz + dy * 0.5, turn);
+      });
+      // what carries a floor over open ground: piers at the corners of its edge and arches between them
+      if (!masonry(map, x, y).some(([a, b]) => a < top - 0.5 && b > top - 0.6)) {
+        const ground = shape.heightAt(x, y);
+        const below = map.surfaces(x, y).filter((k) => k && k < z).map((k) => map.surfaceY(x, y, k)).pop() ?? ground;
+        if (z === 1) SIDES.forEach(([dx, dy], turn) => {
+          if (claimed(x + dx, y + dy, 1) || solidAt(x + dx, y + dy, top - 0.6)) return;
+          put('spandrel', cx + dx * 0.5, top - 0.3, cz + dy * 0.5, turn);
+          const along = dy ? x : y;
+          if (along % 2 === 0) for (let h = below - 0.2; h < top - 0.9; h += 1) put('pier', cx + dx * 0.36 - Math.abs(dy) * 0.5, h, cz + dy * 0.36 - Math.abs(dx) * 0.5, turn);
+        });
+        if (z > 1) put('beam', cx, top - 0.3, cz, (x + y) % 2 ? 1 : 0);
+      }
+    }
+  }
+  for (const l of map.def.links ?? []) if (l.kind === 'ladder') {
+    const [a, b] = l.cells as [Cell, Cell], lo = map.surfaceY(a.x, a.y, a.z) < map.surfaceY(b.x, b.y, b.z) ? a : b, hi = lo === a ? b : a;
+    const y0 = shape.standY(lo.x, lo.y, lo.z), y1 = shape.standY(hi.x, hi.y, hi.z) + 0.5;
+    const dx = Math.sign(hi.x - lo.x), dy = Math.sign(hi.y - lo.y), turn = SIDES.findIndex(([sx, sy]) => (dx ? sx === -dx && !sy : sy === -dy && !sx));
+    const near = Math.max(Math.abs(hi.x - lo.x), Math.abs(hi.y - lo.y)) <= 1;
+    const px = near ? lo.x + 0.5 + dx * 0.44 : hi.x + 0.5 - dx * 0.62, pz = near ? lo.y + 0.5 + dy * 0.44 : hi.y + 0.5 - dy * 0.62;
+    const n = Math.max(1, Math.round(y1 - y0));
+    for (let i = 0; i < n; i++) put('ladder', px, y0 + i * (y1 - y0) / n, pz, Math.max(0, turn), (y1 - y0) / n);
+  }
+
+  // ---- the cut: one height per cell, read by every material of the castle
+  const cut = new Float32Array(W * H).fill(OPEN), goal = new Float32Array(W * H).fill(OPEN);
+  const tex = new THREE.DataTexture(cut, W, H, THREE.RedFormat, THREE.FloatType);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  const uniforms = { uCut: { value: tex }, uCutSize: { value: new THREE.Vector2(W, H) } };
+  const withCut = <T extends THREE.Material>(m: T, cap = false): T => {
+    const was = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      was.call(m, s, r);
+      Object.assign(s.uniforms, uniforms);
+      // A piece belongs to one cell, the one behind its face, and is cut as a whole: read the height once per vertex.
+      const head = 'varying float vCutBy;\n';
+      s.vertexShader = head + 'uniform sampler2D uCut; uniform vec2 uCutSize;\n' + (cap ? 'attribute vec2 span;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec2 cell = floor(instanceMatrix[3].xz - instanceMatrix[2].xz * .12) + .5;
+          float h = texture2D(uCut, cell / uCutSize).r;
+          ${cap ? 'transformed.y = h - .01; vCutBy = h > span.x && h < span.y - .02 ? -1. : 1.;' : 'vCutBy = (instanceMatrix * vec4(position, 1.)).y - h;'} }`);
+      s.fragmentShader = head + s.fragmentShader.replace('void main() {', `void main() {
+        if (vCutBy > ${cap ? '0.' : 'fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) * .06'}) discard;`);
+    };
+    m.customProgramCacheKey = () => (cap ? 'cap' : 'cut') + m.type;
+    return m;
+  };
+
+  const material = withCut(ashlarMaterial());
+  const wood = withCut(new THREE.MeshStandardMaterial({ color: 0x6d5640, roughness: 0.9 }));
+  const depth = withCut(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
+  const meshes: THREE.InstancedMesh[] = [];
+  const pose = new THREE.Matrix4(), scale = new THREE.Vector3();
+  for (const name of new Set(puts.map((p) => p.piece))) {
+    const list = puts.filter((p) => p.piece === name);
+    const mesh = new THREE.InstancedMesh(draft(name), name === 'ladder' || name === 'beam' ? wood : material, list.length);
+    mesh.name = 'fortress-' + name;
+    list.forEach((p, i) => mesh.setMatrixAt(i, pose.makeRotationY(p.turn * Math.PI / 2).scale(scale.set(1, p.sy ?? 1, 1)).setPosition(p.x, p.y, p.z)));
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.customDepthMaterial = depth;
+    mesh.computeBoundingSphere();
+    meshes.push(mesh);
+    group.add(mesh);
+  }
+
+  // ---- the section of a wall that is cut: a lid that rides at the cut's height, so masonry reads as solid
+  const solids: [number, number, number, number][] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (const [lo, hi] of masonry(map, x, y)) solids.push([x, y, lo, hi]);
+  const lid = withCut(new THREE.MeshStandardMaterial({ color: 0x3a3733, roughness: 1 }), true);
+  if (solids.length) {
+    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    g.setAttribute('span', new THREE.InstancedBufferAttribute(new Float32Array(solids.flatMap((s) => [s[2], s[3]])), 2));
+    const mesh = new THREE.InstancedMesh(g, lid, solids.length);
+    mesh.name = 'fortress-section';
+    solids.forEach(([x, y], i) => mesh.setMatrixAt(i, pose.makeTranslation(x + 0.5, 0, y + 0.5)));
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false; // its height lives in the shader
+    meshes.push(mesh);
+    group.add(mesh);
+  }
+
+  // ---- picking: every floor over the ground, top faces only
+  const quads: THREE.BufferGeometry[] = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (const z of map.surfaces(x, y)) if (claimed(x, y, z)) quads.push(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(x + 0.5, map.surfaceY(x, y, z), y + 0.5));
+  const floors = new THREE.Mesh(quads.length ? mergeGeometries(quads)! : new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ visible: false }));
+  quads.forEach((q) => q.dispose());
+  floors.name = 'fortress-floors';
+  group.add(floors);
+
+  // ---- buildings: cells joined by masonry or floors, opened together
+  const built = (x: number, y: number) => map.inBounds(x, y) && (map.terrainAt(x, y).kind === 'wall' || map.surfaces(x, y).some((z) => claimed(x, y, z)));
+  /** What hangs over a surface: the lowest thing above a figure standing there. */
+  const overhead = (c: Cell) => {
+    const y = map.surfaceY(c.x, c.y, c.z);
+    return map.surfaces(c.x, c.y).some((z) => z && map.surfaceY(c.x, c.y, z) > y + 1) && !map.underground(c.x, c.y, c.z);
+  };
+
+  return {
+    group, floors, material, withCut, stone,
+    /** Is this height over the cell cut away? */
+    hides: (x: number, y: number, h: number) => map.inBounds(x, y) && h > goal[y * W + x]! + 0.05,
+    /** `floor`: the floor on view picked by hand (everything over it opens), or null: only what stands over or before `watched`. */
+    aim(floor: number | null, watched: { cell: Cell; main: boolean }[], eye: THREE.Vector3, state: GameState | null) {
+      goal.fill(OPEN);
+      const lower = (x: number, y: number, h: number) => { if (map.inBounds(x, y)) goal[y * W + x] = Math.min(goal[y * W + x]!, h); };
+      const open = (x: number, y: number, base: number) => { if (built(x, y)) lower(x, y, base + (map.terrainAt(x, y).kind === 'wall' || solidAt(x, y, base + 0.5) ? 1.05 : 1.95)); };
+      if (floor !== null) {
+        const bases = new Float32Array(W * H).fill(-OPEN);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const zs = map.surfaces(x, y).filter((z) => z <= floor && (z || floor <= 0));
+          // a wall under the floor on view belongs to the nearest floor beside it
+          let base = zs.length ? map.surfaceY(x, y, zs[zs.length - 1]) : -OPEN;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) for (const z of map.surfaces(x + dx, y + dy)) if (z <= floor && (z || map.terrainAt(x + dx, y + dy).walk)) base = Math.max(base, map.surfaceY(x + dx, y + dy, z));
+          bases[y * W + x] = base;
+        }
+        // thick walls have no floor beside their middle: the height spreads through the masonry
+        for (let pass = 0; pass < 3; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          if (bases[y * W + x]! > -OPEN || !built(x, y)) continue;
+          for (const [dx, dy] of SIDES) if (map.inBounds(x + dx, y + dy)) bases[y * W + x] = Math.max(bases[y * W + x]!, bases[(y + dy) * W + x + dx]!);
+        }
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bases[y * W + x]! > -OPEN) open(x, y, bases[y * W + x]!);
+      }
+      for (const { cell: c, main } of watched) {
+        const y0 = map.surfaceY(c.x, c.y, c.z), under = overhead(c);
+        // a roof over the figure looked at opens the whole building it is in, over its floor
+        if (under && main && floor === null) {
+          const seen = new Set([c.y * W + c.x]), queue = [...seen];
+          for (const i of queue) {
+            const x = i % W, y = (i - x) / W;
+            open(x, y, y0);
+            if (map.terrainAt(x, y).kind === 'wall' || (i !== c.y * W + c.x && !overhead({ x, y, z: 0 }) && !map.surfaces(x, y).some((z) => z && map.surfaceY(x, y, z) > y0 + 1))) continue;
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+              const n = (y + dy) * W + x + dx;
+              if (map.inBounds(x + dx, y + dy) && built(x + dx, y + dy) && !seen.has(n)) { seen.add(n); queue.push(n); }
+            }
+          }
+        } else if (under) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) lower(c.x + dx, c.y + dy, y0 + 1.95);
+        // whatever stands between a figure and the camera sinks below the line of sight
+        const fx = c.x + 0.5, fz = c.y + 0.5, run = Math.hypot(eye.x - fx, eye.z - fz), rise = (eye.y - y0 - 0.5) / run;
+        for (let d = 0.5; d < Math.min(run, 14); d += 0.5) {
+          const wx = fx + (eye.x - fx) / run * d, wz = fz + (eye.z - fz) / run * d, h = y0 + 0.35 + rise * (d - 0.6);
+          for (const s of [-0.45, 0.45]) {
+            const x = Math.floor(wx - (eye.z - fz) / run * s), y = Math.floor(wz + (eye.x - fx) / run * s);
+            if (built(x, y) && (x !== c.x || y !== c.y)) lower(x, y, Math.max(h, shape.heightAt(x, y) + 0.3));
+          }
+        }
+      }
+      for (const k of state?.gone ?? []) { const [x, y, z] = k.split(',').map(Number) as [number, number, number]; lower(x, y, map.surfaceY(x, y, z) - 0.36); }
+    },
+    update(dt: number) {
+      let moving = false;
+      const k = 1 - Math.exp(-dt * 7);
+      for (let i = 0; i < cut.length; i++) {
+        const g = goal[i]!, from = cut[i]!;
+        if (from === g) continue;
+        // an open cell starts from its own top, not from the sky, so the cut is seen travelling
+        const v = from === OPEN ? Math.min(OPEN, g + 6) : g === OPEN ? from + dt * 14 : from + (g - from) * k;
+        cut[i] = g === OPEN && v > 14 ? OPEN : Math.abs(v - g) < 0.01 ? g : v;
+        moving = true;
+      }
+      if (moving) tex.needsUpdate = true;
+      return moving;
+    },
+    dispose() {
+      for (const m of meshes) { m.geometry.dispose(); m.dispose(); }
+      floors.geometry.dispose();
+      (floors.material as THREE.Material).dispose();
+      [material, wood, depth, lid].forEach((m) => m.dispose());
+      tex.dispose();
+      group.removeFromParent();
+    },
+  };
+}
+export type Fortress = ReturnType<typeof buildFortress>;
+
+/** Plain stand-in for each piece until its Blender model arrives, and what Low quality keeps. */
+function draft(name: PieceName): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, r = 0) => parts.push(stoneBox(w, h, d).rotateZ(r).translate(x, y, z));
+  switch (name) {
+    case 'panel': case 'panel_b': box(1, 1, 0.14, 0, 0.5, -0.05); break;
+    case 'slit': box(0.44, 1, 0.14, -0.28, 0.5, -0.05); box(0.44, 1, 0.14, 0.28, 0.5, -0.05); box(0.12, 1, 0.04, 0, 0.5, -0.1); box(0.12, 0.24, 0.12, 0, 0.12, -0.05); break;
+    case 'window': box(1, 0.3, 0.14, 0, 0.15, -0.05); box(0.3, 0.7, 0.14, -0.35, 0.65, -0.05); box(0.3, 0.7, 0.14, 0.35, 0.65, -0.05); break;
+    case 'flag': box(1, 0.3, 1, 0, -0.15, 0); break;
+    case 'merlon': box(1, 0.34, 0.26, 0, 0.17, -0.1); box(0.56, 0.5, 0.26, 0, 0.55, -0.1); break;
+    case 'parapet': box(1, 0.5, 0.2, 0, 0.25, -0.1); break;
+    case 'ragged': box(0.4, 0.2, 0.26, -0.28, 0.1, -0.1, 0.1); box(0.3, 0.34, 0.24, 0.2, 0.15, -0.12, -0.12); break;
+    case 'cornice': box(1, 0.16, 0.2, 0, -0.12, 0.02); for (const x of [-0.3, 0.05, 0.4]) box(0.14, 0.24, 0.16, x - 0.05, -0.3, 0.02); break;
+    case 'pier': box(0.34, 1, 0.34, 0, 0.5, 0); break;
+    case 'spandrel': box(1, 0.3, 0.3, 0, -0.15, -0.14); box(0.26, 0.34, 0.28, -0.4, -0.42, -0.14, 0.5); box(0.26, 0.34, 0.28, 0.4, -0.42, -0.14, -0.5); break;
+    case 'step': box(1, 0.5, 0.5, 0, -0.5, -0.25); box(1, 0.75, 0.5, 0, -0.375, 0.25); break;
+    case 'ladder': box(0.06, 1, 0.06, -0.22, 0.5, 0); box(0.06, 1, 0.06, 0.22, 0.5, 0); for (let i = 0; i < 4; i++) box(0.46, 0.05, 0.05, 0, 0.12 + i * 0.25, 0); break;
+    case 'beam': box(0.16, 0.22, 1, -0.25, -0.1, 0); box(0.16, 0.22, 1, 0.25, -0.1, 0); break;
+  }
+  const g = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return g;
+}

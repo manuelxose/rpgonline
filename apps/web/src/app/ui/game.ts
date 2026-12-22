@@ -5,7 +5,7 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
 import {
-  ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
+  ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
@@ -26,6 +26,9 @@ import { OptionsComponent, HowToComponent } from './panels';
 import { MISSION_INTROS, MissionIntroComponent } from './mission-intro';
 
 type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: string } | { kind: 'none' } | {kind:'token'; id:string};
+/** Same cell on the same floor: two figures can share x and y, one on the bridge and one under it. */
+const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
+const stands = (u: Unit, c: Cell) => (u.z ?? 0) === (c.z ?? 0) && cellsOf(u).some((p) => p.x === c.x && p.y === c.y);
 const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
 const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
 
@@ -87,7 +90,7 @@ export class GameComponent {
   readonly floorChoices = computed<{ id: FloorView; label: string }[]>(() => [{ id: 'auto', label: this.t('floorAuto') }, ...this.floors().map((f) => ({ id: f, label: this.floorName(f) }))]);
   readonly floorsText = computed(() => this.floors().map((f) => this.floorName(f)).join(' · '));
   floorOfUnit(u: Unit | null) { const s = this.view(); return u && s ? getMap(s.mapId).floorOf(u.x, u.y, u.z) : 0; }
-  floorName(f: Floor) { return this.t(f === 1 ? 'floorUp' : f === 0 ? 'floorGround' : 'floorDown'); }
+  floorName(f: Floor) { return f > 1 ? tc(`floor:${this.map.def.id}/${f}`) : this.t(f === 1 ? 'floorUp' : f === 0 ? 'floorGround' : 'floorDown'); }
   /** Debug: where the selected figure lands one floor up or down, the free surface nearest to it on that floor (or null). */
   readonly floorMoves = computed(() => ({ 1: this.floorTarget(1), [-1]: this.floorTarget(-1) }) as Record<1 | -1, Cell | null>);
   floorMove(dir: 1 | -1) { return this.floorMoves()[dir]; }
@@ -95,7 +98,7 @@ export class GameComponent {
     const u = this.selected(), s = this.view();
     if (!u || !s) return null;
     const m = getMap(s.mapId), to = m.floorOf(u.x, u.y, u.z) + dir;
-    if (to < -1 || to > 1) return null;
+    if (!this.floors().includes(to)) return null;
     const taken = new Set(Object.values(s.units).filter((o) => !o.dead && o.id !== u.id).map((o) => `${o.x},${o.y},${o.z ?? 0}`));
     for (let r = 0; r < Math.max(m.width, m.height); r++) for (let y = u.y - r; y <= u.y + r; y++) for (let x = u.x - r; x <= u.x + r; x++) {
       if (Math.max(Math.abs(x - u.x), Math.abs(y - u.y)) !== r) continue;
@@ -256,6 +259,13 @@ export class GameComponent {
   });
 
   readonly clockHint = computed(() => (({ round: 'clockRound', bossFree: 'clockBossFree', ritual: 'clockRitual', raid: 'clockRaid' } as const)[this.map.def.clock?.rule ?? 'round']));
+  /** The siege's score: breaches let in and how each gate stands (MissionDef.siege). */
+  readonly siege = computed(() => {
+    const s = this.view(), d = this.map.def.mission?.siege;
+    if (!s || !d) return null;
+    const gates = (d.gates?.groups ?? []).map((g, i) => ({ name: tc(`gate:${s.mapId}/${i}`), shut: g.objects.some((id) => s.objects[id]?.state === 'closed'), lost: g.objects.every((id) => !s.objects[id]) }));
+    return { breach: s.escaped ?? 0, limit: d.breach?.limit ?? 0, gates };
+  });
   readonly objectiveText = computed(() => {
     const s = this.view();
     if (!s) return '';
@@ -289,8 +299,8 @@ export class GameComponent {
   readonly hoverInfo = computed(() => {
     const c = this.hover(), s = this.view();
     if (!c || !s) return null;
-    const unit = Object.values(s.units).find((u) => !u.dead && cellsOf(u).some((p) => p.x === c.x && p.y === c.y));
-    const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
+    const unit = Object.values(s.units).find((u) => !u.dead && stands(u, c));
+    const obj = Object.values(s.objects).find((o) => same(o, c) && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
     return { cell: c, unit, obj };
   });
 
@@ -453,13 +463,13 @@ export class GameComponent {
       }
       if (a.targeting === 'self' && a.radius) for (const c of areaCells(this.map, u, a.radius)) cells.push({ cell: c, kind });
       const h = this.hover();
-      if (m.kind === 'ability' && h && a.radius !== undefined && a.targeting === 'area' && targets.some((tg) => tg.cell?.x === h.x && tg.cell?.y === h.y)) {
+      if (m.kind === 'ability' && h && a.radius !== undefined && a.targeting === 'area' && targets.some((tg) => tg.cell && same(tg.cell, h))) {
         for (const c of areaCells(this.map, h, a.radius)) cells.push({ cell: c, kind: 'target' });
       }
     } else if (u && m.kind === 'move' && (this.selectedCanAct() || this.reach())) {
       for (const c of this.reachCells()) cells.push({ cell: c, kind: 'reach' });
       const h = this.hover(), r = this.reach();
-      if (h && r && r.has(h.y * this.map.width + h.x) && !(h.x === u.x && h.y === u.y)) path = pathFromReach(this.map, r, h);
+      if (h && r && !same(h, u)) path = pathFromReach(this.map, r, h);
       // basic attack targets in reach of the default attack
       const basic = ABILITIES[unitDef(u).basic];
       if (basic && this.selectedCanAct()) for (const tg of this.validTargets(basic, u, s)) if (tg.unitId) hl.set(tg.unitId, pal.attack);
@@ -576,7 +586,7 @@ export class GameComponent {
   availableMove(u:Unit) { return this.reach() ? u.move + (u.ap ? movementOf(u,this.view()!) : 0) : 0; }
 
   private acceptsToken(id:string, u:Unit, target:Unit) {
-    if (!this.selectedCanAct() || !u.ap || target.side!=='hero' || target.dead || chebyshev(u,target)>1) return false;
+    if (!this.selectedCanAct() || !u.ap || target.side!=='hero' || target.dead || distance(this.map,u,target)>1) return false;
     if (id==='revive') return target.downed;
     return canApplyItem(u,id,target);
   }
@@ -658,16 +668,15 @@ export class GameComponent {
   private dropAt(id:string, cell:Cell) {
     const u=this.selected(), s=this.view();
     if (!u || !s || !this.selectedCanAct()) return;
-    const same=(c:Cell)=>c.x===cell.x && c.y===cell.y;
-    const unit=Object.values(s.units).find(x=>!x.dead && same(x));
+    const unit=Object.values(s.units).find(x=>!x.dead && stands(x,cell));
     const skill=this.abilities().find(row=>row.a.id===id);
     this.mode.set({kind:'move'});
     if (skill && !skill.reason) {
-      const target=this.validTargets(skill.a,u,s).find(tg=>tg.unitId ? tg.unitId===unit?.id : tg.cell ? same(tg.cell) : same(u));
+      const target=this.validTargets(skill.a,u,s).find(tg=>tg.unitId ? tg.unitId===unit?.id : tg.cell ? same(tg.cell,cell) : same(u,cell));
       if (target && skill.a.special==='two_targets' && this.validTargets(skill.a,u,s).length>1) { this.mode.set({kind:'ability',abilityId:id,first:target.unitId}); this.audio.play('click'); this.session.toast(t('pickSecond')); return; }
       if (target) { this.browsing.set(null); this.send({type:'ability',heroId:u.id,abilityId:id,target}); return; }
     } else if (id==='move' || id==='stamina') {
-      if (!unit && this.reachCells().some(same)) {this.send({type:'move',heroId:u.id,to:{x:cell.x,y:cell.y}});return;}
+      if (!unit && this.reachCells().some(c=>same(c,cell))) {this.send({type:'move',heroId:u.id,to:{x:cell.x,y:cell.y,z:cell.z}});return;}
       if (id==='stamina' && u.ap && unit?.side==='enemy') {this.onCellClick(cell,0);return;}
     } else if (unit && this.acceptsToken(id,u,unit)) {
       this.browsing.set(null);
@@ -685,12 +694,12 @@ export class GameComponent {
     if (!s || this.panel()!=='none') return;
     if (button === 2) { this.cancel(); return; }
     if (this.inventoryOpen() && this.mode().kind==='move') {
-      const hero = this.mine().find(id=>s.units[id]?.x===c.x && s.units[id]?.y===c.y);
+      const hero = this.mine().find(id=>s.units[id] && same(s.units[id],c));
       if (hero) this.browseHero(hero);
       else this.toggleInventory();
       return;
     }
-    const unitHere = Object.values(s.units).find((x) => !x.dead && cellsOf(x).some((p) => p.x === c.x && p.y === c.y));
+    const unitHere = Object.values(s.units).find((x) => !x.dead && stands(x, c));
     const active=this.mode();
     if (active.kind==='token') { this.dropAt(active.id,c); return; }
     // selecting one of my heroes
@@ -701,7 +710,7 @@ export class GameComponent {
     const m = this.mode();
     if (m.kind === 'ability') {
       const a = ABILITIES[m.abilityId]!;
-      const tg = this.validTargets(a, u, s).find((x) => (x.unitId && unitHere && x.unitId === unitHere.id) || (x.cell && x.cell.x === c.x && x.cell.y === c.y));
+      const tg = this.validTargets(a, u, s).find((x) => (x.unitId && unitHere && x.unitId === unitHere.id) || (x.cell && same(x.cell, c)));
       if (!tg) { this.audio.play('error'); this.session.toast(t('invalidTargetFor', { name: tc('ability:' + a.id) })); return; }
       if (a.special === 'two_targets') {
         // first click marks one name, the second the other; the same enemy twice leaves the second to the nearest
@@ -713,7 +722,7 @@ export class GameComponent {
       return;
     }
     if (u === this.marcher()) {
-      if (this.reachCells().some((x) => x.x === c.x && x.y === c.y)) this.send({ type: 'move', heroId: u.id, to: c });
+      if (this.reachCells().some((x) => same(x, c))) this.send({ type: 'move', heroId: u.id, to: c });
       else this.audio.play('error');
       return;
     }
@@ -731,16 +740,16 @@ export class GameComponent {
       return;
     }
     // revive a downed ally
-    if (unitHere && unitHere.side === 'hero' && unitHere.downed && chebyshev(u, unitHere) <= 1) { this.send({ type: 'revive', heroId: u.id, targetId: unitHere.id }); return; }
+    if (unitHere && unitHere.side === 'hero' && unitHere.downed && distance(this.map, u, unitHere) <= 1) { this.send({ type: 'revive', heroId: u.id, targetId: unitHere.id }); return; }
     // interact with objects
-    const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && INTERACTABLE.has(o.kind));
+    const obj = Object.values(s.objects).find((o) => same(o, c) && INTERACTABLE.has(o.kind));
     if (obj && this.objectActionable(obj)) {
-      if (chebyshev(u, obj) <= 1 && obj.kind === 'fissure') { this.fissure.set(obj); this.panel.set('fissure'); return; }
-      if (chebyshev(u, obj) <= 1) { this.send({ type: 'interact', heroId: u.id, objectId: obj.id }); return; }
+      if (distance(this.map, u, obj) <= 1 && obj.kind === 'fissure') { this.fissure.set(obj); this.panel.set('fissure'); return; }
+      if (distance(this.map, u, obj) <= 1) { this.send({ type: 'interact', heroId: u.id, objectId: obj.id }); return; }
     }
     // move
     const r = this.reach();
-    if (r && r.has(c.y * this.map.width + c.x) && !(c.x === u.x && c.y === u.y) && !unitHere) { this.send({ type: 'move', heroId: u.id, to: c }); return; }
+    if (r && !same(c, u) && !unitHere && pathFromReach(this.map, r, c)) { this.send({ type: 'move', heroId: u.id, to: c }); return; }
     if (obj) { this.session.toast(t('moveCloser', { obj: this.objName(obj) })); return; }
     this.audio.play('error');
   }
@@ -928,9 +937,13 @@ export class GameComponent {
   moveCostHint = computed(() => {
     const h = this.hover(), u = this.selected(), r = this.reach();
     if (!h || !u || !r || this.mode().kind !== 'move') return null;
-    const info = r.get(h.y * this.map.width + h.x);
-    if (!info || (h.x === u.x && h.y === u.y)) return null;
-    return (info.cost > u.move ? t('moveCostAp', { cost: info.cost, total: movementOf(u, this.view()!) + u.move }) : t('moveCost', { cost: info.cost })) + (info.hazards ? ` · ${t('danger')}` : '');
+    const path = same(h, u) ? null : pathFromReach(this.map, r, h);
+    if (!path) return null;
+    const info = r.get(((h.z ?? 0) * this.map.height + h.y) * this.map.width + h.x)!;
+    const climb = (this.map.surfaceY(h.x, h.y, h.z) - this.map.surfaceY(u.x, u.y, u.z)) * 1.5; // metres: a cell is 1.5 m
+    const leap = path.some((c, i) => i > 0 && linkBetween(this.map, path[i - 1]!, c)?.test);
+    return (info.cost > u.move ? t('moveCostAp', { cost: info.cost, total: movementOf(u, this.view()!) + u.move }) : t('moveCost', { cost: info.cost })) + (Math.abs(climb) >= 1 ? ` · ${climb > 0 ? '▲' : '▼'} ${Math.abs(climb).toFixed(0)} m` : '')
+      + (leap ? ` · ${t('leapTest')}` : '') + (info.hazards ? ` · ${t('danger')}` : '');
   });
 
   // ------------------------------------------------------------------ results & menu

@@ -44,6 +44,10 @@ type Motif = 'cut' | 'ward' | 'ray' | 'shell' | 'coil' | 'shards' | 'seal' | 'wa
 const motifs: Record<string, [Motif, number, number, number]> = {
   returning_blade: ['cut', 0xffc878, .56, 2],
   // El Bosque de Ceniza Fría
+  weaver_bite: ['cut', 0xb9a48c, .4, 2], // the siege of the Broken Tower
+  weaver_web: ['ward', 0xd8d2c8, .7, 3],
+  hadrac_ram: ['wave', 0xc08a4a, 1, 2],
+  ysmar_talons: ['cut', 0xb58ad0, .55, 3],
   hound_bite: ['cut', 0xff8a3a, .46, 2],
   barghest_bite: ['cut', 0xd9422a, .5, 2],
   howl: ['wave', 0x9aa4c8, 1.4, 3],
