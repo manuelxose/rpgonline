@@ -69,6 +69,25 @@ export const CONTENT_EN: {
     goblin_archer: { name: 'Goblin Archer', title: 'Forest raider', role: 'Ranged, loots', lore: 'Shoots from the thicket and runs for whatever it can carry off.' },
     barghest: { name: 'Barghest', title: 'Beast of the lair', role: 'Strong, leads the raid', lore: 'The goblins follow it while it lives. Without it, they flee.' },
     ash_hound: { name: 'Ash Hound', title: 'Pack beast', role: 'Fast, hunts in packs', lore: 'Hunting dogs of Brasal the ash would not let die. They still smell their masters.' },
+    ash_weaver: { name: 'Ash Weaver', title: 'Cavern spider', role: 'Climbs through the tunnels, snares', lore: 'It spins the ash that comes down the falls. Its silk does not burn: it has burnt once already.' },
+    hadrac: {
+      name: 'Hadrac', title: 'The Ram', role: 'Ground commander: slow, never stops', lore: 'He was the first mason of the Broken Tower. He knows every stone he laid and does not mean to walk around any of them.',
+      bossText: {
+        intro: 'The column parts. HADRAC, THE RAM, walks towards the bridge without quickening his step.',
+        defensive: "Hadrac's cuirass cracks. He does not lower his head, nor his pace.",
+        enraged: 'Hadrac stops walking: he charges.',
+        defeated: 'Hadrac falls to his knees before his own wall and does not rise again.',
+      },
+    },
+    ysmar: {
+      name: 'Ysmar', title: 'Ashwing', role: 'Winged commander: carries soldiers over the walls', lore: 'Lookout on the crown of the tower the night it broke. She jumped, and something held her in the air.',
+      bossText: {
+        intro: 'A shadow comes away from the falls: YSMAR, ASHWING.',
+        defensive: 'Ysmar loses feathers and height. She is still looking for someone to carry off.',
+        enraged: 'Ysmar screams and dives again and again.',
+        defeated: "Ysmar's wings close. She drops into the pool and the water keeps her.",
+      },
+    },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     splig: {
@@ -111,6 +130,10 @@ export const CONTENT_EN: {
     barghest_bite: { name: 'Maul', description: 'Melee, with the dice of its sheet. ✦: more damage.' },
     howl: { name: 'Howl', description: 'Action. Every hero within 3 cells tests Will; whoever fails suffers 1 fatigue.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
+    weaver_bite: { name: 'Chelicerae', description: 'Ivory + amber melee. ✦: Poisoned.' },
+    weaver_web: { name: 'Ash Silk', description: 'Ranged (up to 4): ivory + amber. Immobilized to whoever it wounds.' },
+    hadrac_ram: { name: 'Ram Blow', description: 'Ivory + 2 crimson + 1 amber melee and pushes 1 cell. ✦: +1 damage.' },
+    ysmar_talons: { name: "Lookout's Talons", description: 'Ivory + 1 crimson + 1 amber melee and pushes 1 cell.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
     splig_chop: { name: 'Royal Smash', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
@@ -401,6 +424,13 @@ export const CONTENT_EN: {
       name: 'The Brasal Breach', intro: 'The ground splits north of Brasal. Three fissures spit ash and claws, and all that crawls out seeks the city gate.',
       areas: { breach: 'The Brasal Breach' },
       objectives: { fissures: 'Close the three fissures' },
+    },
+    broken_tower: {
+      name: 'The Siege of the Broken Tower', intro: 'The horns sound in the valley before the mist lifts. Behind these walls are the ones who cannot run.',
+      areas: { valle: 'The Encircled Valley', garganta: 'The Gorge of the Falls', muralla: 'Wall and Gatehouse', cornisa: 'The Coal Ledge', patio: 'The Bailey', claustro: 'The Fallen Cloister', torre: 'The Broken Tower', armeria: 'The Armoury', grutas: 'The Caves of the Falls', nido: 'The Deep Gallery', paso: 'The Fugitives\' Pass' },
+      objectives: { hold: 'Hold until the last bell: let none cross the Fugitives\' Pass' },
+      gates: ['the bridge gate', 'the grille of the falls', 'the coal postern'],
+      events: { brecha: 'A stone the size of a cart lands on the damaged stretch. The wall is open.', derrumbe: 'The tower groans from top to bottom and half a floor comes down into the bailey.' },
     },
     raven_pass: {
       name: 'The Raven Pass', intro: 'The pass road drops between black pines down to the river. Across it, on the hill, the Raven Fort is manned again, and over it rises Morvane\'s tower.',

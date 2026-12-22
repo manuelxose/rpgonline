@@ -35,7 +35,7 @@ export function botCommand(s: GameState): GameCommand | null {
       .find((c) => isWalkable(s, map, c.x, c.y) && map.terrainAt(c.x, c.y).kind !== 'pit' && !unitAt(s, c.x, c.y));
     if (out) return { type: 'move', heroId: hid, to: out };
   }
-  const quest = emberPlan(s, hero);
+  const quest = siegePlan(s, hero) ?? emberPlan(s, hero);
   if (quest) return quest;
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
@@ -54,10 +54,12 @@ export function botCommand(s: GameState): GameCommand | null {
   const mirrored = foes.some((f) => f.defId === map.def.mission?.mirrors?.defId) && enemies(s).some((e) => !e.dead && echoShielded(s, map, e));
   // what feeds the Hollow's clock is worth more than raw damage
   const rule = map.def.clock?.rule;
-  const urgent = (f: Unit) => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
+  const fleeing = new Map<string, boolean>();
+  const urgent = (f: Unit): boolean => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
     || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1))
     || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
     || f.defId === map.def.mission?.palanquin?.defId
+    || (!!map.def.mission?.siege && (fleeing.get(f.id) ?? fleeing.set(f.id, (pathToExit(s, map, f)?.length ?? 99) <= 10).get(f.id))!) // about to get out
     || (rule === 'raid' && f.defId === map.def.mission?.relief?.raider && map.areaAt(f.x, f.y) === map.def.mission.relief.raid) // it is running the clock
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
@@ -178,6 +180,34 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
     if (c && (c.cost <= hero.move || hero.ap >= 1)) return pick(c);
   }
   return null;
+}
+
+/** A siege (SiegeDef): one hero works the levers so the gate most foes are coming through is the one shut; another brings the wounded in. */
+function siegePlan(s: GameState, hero: Unit): GameCommand | null {
+  const map = getMap(s.mapId), siege = map.def.mission?.siege, g = siege?.gates;
+  if (!siege || hero.ap <= 0) return null;
+  const standing = heroes(s).filter((h) => !h.downed), hid = hero.id;
+  const go = (o: { id: string } & Cell): GameCommand | null => {
+    if (chebyshev(hero, o) <= 1 && (hero.z ?? 0) === (o.z ?? 0)) return { type: 'interact', heroId: hid, objectId: o.id };
+    const step = stepToward(s, hero, o, reachableCells(s, map, hero, computeReach(s, map, hero, Math.min(moveBudgetOf(hero, s), hero.move + unitDef(hero).movement))));
+    return step ? { type: 'move', heroId: hid, to: step } : null;
+  };
+  if (g && s.siege && standing.length > 1 && standing[0] === hero) {
+    // which gate each foe still outside would pass on its way
+    const through = g.groups.map(() => 0);
+    for (const e of enemies(s)) {
+      if (e.dead || unitDef(e).flying) continue;
+      const path = pathToExit(s, map, e);
+      g.groups.forEach((gr, i) => { if (path?.some((c) => gr.objects.some((id) => s.objects[id]?.x === c.x && s.objects[id]?.y === c.y))) through[i]! += 1 + (unitDef(e).boss ? 2 : 0); });
+    }
+    const worst = through.indexOf(Math.max(...through)), levers = g.levers.map((id) => s.objects[id]!).filter((o) => o?.state !== 'pulled');
+    // it plays fair: a lever nobody has pulled is a guess
+    const sure = levers.find((o) => s.siege!.known.includes(o.id) && s.siege!.levers[o.id] === worst), guess = levers.find((o) => !s.siege!.known.includes(o.id));
+    const lever = through[worst]! >= 3 ? sure ?? guess : undefined;
+    if (lever) return go(lever);
+  }
+  const hurt = Object.values(s.objects).filter((o) => o.kind === 'wounded').sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0];
+  return hurt && standing.at(-1) === hero && !enemies(s).some((e) => !e.dead && chebyshev(e, hero) <= 2) ? go(hurt) : null;
 }
 
 /** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */

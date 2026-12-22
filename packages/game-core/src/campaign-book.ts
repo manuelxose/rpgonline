@@ -1,6 +1,6 @@
 import type { GameState, HeroProgress } from './types';
 import { createGame, partyOf } from './engine';
-import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
+import { HEROES, HERO_IDS, UNIT_DEFS, isHeroId, validParty, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES, classesOf } from './content/classes';
 import { CAMPAIGN_OMENS, OMENS } from './content/omens';
@@ -178,6 +178,8 @@ export interface MissionReport {
   loot?: string[];
   /** Wounded lifted in an escort-and-rescue mission (MissionDef.relief): gold for each, one at most if the Hollow won. */
   rescued?: number;
+  /** Leaders felled or got away in a siege (`felled_hadrac`, `out_hadrac`): each becomes a flag of the book, `<place>_<feat>`. */
+  feats?: string[];
 }
 
 /** Written once and never edited. Scenes are kept by id, so the page can be read again as it was. */
@@ -550,11 +552,13 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   const heroes = Object.keys(p.party);
   if ((r.by !== 'heroes' && r.by !== 'hollow') || Object.keys(r.party).length !== heroes.length || !heroes.every((h) => r.party[h])) throw new Error('Ese resultado no es válido.');
   if (r.loot && (!Array.isArray(r.loot) || !r.loot.every((i) => i in ITEMS))) throw new Error('Ese resultado no es válido.');
+  if (r.feats && (!Array.isArray(r.feats) || !r.feats.every((f) => typeof f === 'string' && /^(felled|out)_/.test(f) && f.replace(/^[a-z]+_/, '') in UNIT_DEFS))) throw new Error('Ese resultado no es válido.');
   const { party, loot, ...rest } = r;
   p.run = undefined;
   p.results[place.id] = r.by;
   p.reports[place.id] = rest;
   p.journal.push({ kind: 'mission', place: place.id, by: r.by });
+  for (const f of [...(r.feats ?? []), ...(r.rescued ? ['rescued'] : [])]) if (!p.flags.includes(`${place.id}_${f}`)) p.flags.push(`${place.id}_${f}`);
   p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
   p.party = structuredClone(party);
   // loot cards found become gold, used or not, and leave the packs (REGLAMENTO §20.4.1)
@@ -700,7 +704,9 @@ export function missionReport(s: GameState): MissionReport | null {
   if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
   const party = partyOf(s);
   for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => i !== 'ward_token'); // the escorted stays behind
+  const feats = Object.keys(s.flags).filter((f) => /^(felled|out)_/.test(f) && s.flags[f]);
   return {
+    ...(feats.length ? { feats } : {}),
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
     hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),

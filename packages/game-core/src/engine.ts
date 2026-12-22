@@ -2589,10 +2589,11 @@ function activateEnemy(ctx: Ctx, e: Unit): boolean {
       if (st === 'poisoned' && herald && attributeTest(ctx, e, 'strength')) { removeStatus(ctx, e, st); continue; }
       pushLog(ctx, 'statusDamage', { unit: U(e), status: ref.status(st) }, 'combat');
       dealDamage(ctx, e, 1, st, true);
-      if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return false; }
+      if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return s.phase === 'enemies'; }
     }
     if (e.dead) return true;
-    if (hasStatus(e, 'stunned')) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
+    const dazed = hasStatus(e, 'stunned'); // one it gives itself this turn (SiegeDef.wings) lasts for the next
+    if (dazed) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
     else {
       omenAtActivation(ctx, e);
       mawStep(ctx, e);
@@ -2609,10 +2610,10 @@ function activateEnemy(ctx: Ctx, e: Unit): boolean {
     if (herald) {
       const tests: [StatusId, Attribute][] = [['burning', 'instinct'], ['immobilized', 'strength'], ['weakened', 'will']];
       for (const [st, attr] of tests) if (hasStatus(e, st) && attributeTest(ctx, e, attr)) removeStatus(ctx, e, st);
-      removeStatus(ctx, e, 'stunned');
+      if (dazed) removeStatus(ctx, e, 'stunned');
     } else for (const st of NEGATIVE_STATUSES) removeStatus(ctx, e, st);
     endTurnOnLava(ctx, e);
-    if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return false; }
+    if (isBoss(e) && e.dead && !e.escaped) { bossDefeated(ctx, e); return s.phase === 'enemies'; }
   }
   return true;
 }

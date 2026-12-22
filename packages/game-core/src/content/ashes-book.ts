@@ -63,6 +63,9 @@ export const ASHES_BOOK: CampaignBook = {
     { id: 'ii3a', kind: 'mission', act: 2, name: 'La Torre del Vigía', mapId: 'outer_stair', region: 'bosque', x: 0.118, y: 0.19, art: 'watchtower', requires: branch('i3', 'heroes'), scene: 'watchtower', reward: { heroes: { relic: 'watcher_eye' }, hollow: { relic: 'ash_quill' } } },
     { id: 'ii3b', kind: 'mission', act: 2, name: 'El Puente de Raíces', mapId: 'root_gully', region: 'bosque', x: 0.165, y: 0.695, art: 'rootbridge', requires: branch('i3', 'hollow'), scene: 'rootbridge', reward: { heroes: { relic: 'white_ash_seed' }, hollow: { relic: 'morvane_sickle' } } },
 
+    { id: 'torre', kind: 'mission', act: 2, name: 'La Torre Quebrada', region: 'calderas', x: 0.668, y: 0.305, art: 'siege', mapId: 'broken_tower',
+      requires: [afterInterlude], scene: 'siege', reward: { heroes: { gold: 50 }, hollow: { xp: 1 } }, won: 'siege_won', lost: 'siege_lost' },
+
     { id: 'finA', kind: 'mission', act: 3, name: 'El Último Fuego', region: 'brasal', x: 0.65, y: 0.75, art: 'lastfire', requires: finale('heroes'), finale: true, scene: 'lastfire', mapId: 'last_descent' },
     { id: 'finB', kind: 'mission', act: 3, name: 'El Trono Vacío', region: 'brasal', x: 0.458, y: 0.4, art: 'throne', requires: finale('hollow'), finale: true, scene: 'throne', mapId: 'ashen_city' },
 
@@ -84,6 +87,8 @@ export const ASHES_BOOK: CampaignBook = {
       stops: [{ scene: 'lions' }], path: [...BANK, [0.632, 0.4], [0.625, 0.352], [0.6, 0.318], [0.572, 0.3], [0.552, 0.255], [0.532, 0.2]] },
     { id: 'ii1a', to: 'ii1a', name: 'El camino de los vagones', rumour: 'Los raíles siguen puestos.', stops: on('road', 'mountain'), path: [...NORTH, [0.34, 0.165], [0.29, 0.15]] },
     { id: 'ii1b', to: 'ii1b', name: 'La senda de la escoria', rumour: 'De noche se ve el camino sin farol.', stops: on('road', 'mountain'), path: [...EAST.slice(0, -1), [0.728, 0.385], [0.715, 0.32], [0.735, 0.255], [0.728, 0.2]] },
+
+    { id: 'torre', to: 'torre', name: 'La subida del Salto', rumour: 'Suben carros vacíos y bajan llenos de gente. Desde anoche no baja ninguno.', stops: on('road', 'water', 'mountain'), path: [...BANK, [0.632, 0.4], [0.644, 0.352]] },
 
     { id: 'i2', to: 'i2', name: 'El puente y la calzada', rumour: 'Piedra firme hasta el agua. Después, lo que quiera el barquero.',
       stops: [{ icon: 'road' }, { icon: 'water' }, { scene: 'ferry' }, { icon: 'road' }], path: [...EAST, [0.815, 0.45], [0.85, 0.425]] },
@@ -157,6 +162,7 @@ export const ASHES_BOOK: CampaignBook = {
     procession: briefing('La Procesión de los Huecos', 'procession', 'wind', 'Los penitentes se han puesto en marcha. Caminan hacia Brasal.'),
     watchtower: briefing('La Torre del Vigía', 'watchtower', 'wind', 'Desde la torre se ve todo el valle. Alguien ha encendido su fuego.'),
     rootbridge: briefing('El Puente de Raíces', 'rootbridge', 'forest', 'Morvane ha tendido un puente de raíces sobre el barranco. Y sigue creciendo.'),
+    siege: briefing('El asedio a la Torre Quebrada', 'siege', 'water', 'Detrás de la torre hay un paso, y en el paso medio valle con sus carros. No pueden correr más.', 'La armería está abierta. Arriba, en la barbacana, tres cadenas mueven tres puertas. Nadie recuerda cuál mueve cuál.', 'Los cuernos ya suenan al otro lado del puente. Aguantad hasta la última campanada.'),
     lastfire: briefing('El Último Fuego', 'lastfire', 'cavern', 'El Ascua Primera aún arde. Bajáis a protegerla por última vez.'),
     throne: briefing('El Trono Vacío', 'throne', 'wind', 'Brasal es ceniza. En el centro de la plaza espera un trono, y nadie sentado en él.'),
 
@@ -165,6 +171,18 @@ export const ASHES_BOOK: CampaignBook = {
       beats: [{ text: 'Salís cuando empieza a clarear. Nadie lo dice en voz alta, pero esta vez el Hueco ha tenido que retroceder.' }] },
     lost: { title: 'El camino de vuelta', kicker: 'Epílogo', layout: 'panorama', art: 'lost', ambience: 'wind',
       beats: [{ text: 'Os arrastráis unos a otros hasta el camino. Detrás, la puerta respira.' }, { text: 'La campaña sigue. El Hueco también.' }] },
+    siege_won: { title: 'La última campanada', kicker: 'Epílogo', layout: 'panorama', art: 'siege', ambience: 'water',
+      beats: [{ text: 'El último carro dobla la curva del paso cuando la campana calla. Nadie vitorea. Hay que contar a los que faltan.' }, { text: 'La torre ha perdido otra planta. Sigue en pie.' }],
+      effects: [{ type: 'world', text: 'La Torre Quebrada resistió el cerco. Los del valle cruzaron el Paso de los Huidos.' }] },
+    siege_lost: { title: 'El paso abierto', kicker: 'Epílogo', layout: 'panorama', art: 'siege', ambience: 'water',
+      beats: [{ text: 'La columna no se detiene a rematar a nadie. Pasa entre vosotros y sigue cuesta abajo, detrás de los carros.' }, { text: 'Cuando baja el polvo, la cascada es lo único que se oye.' }],
+      effects: [{ type: 'world', text: 'La Torre Quebrada cayó. La columna del Hueco cruzó el Paso de los Huidos detrás de los carros.' }] },
+    siege_guests: { title: 'Los del carro', kicker: 'Días después', layout: 'dialogue', art: 'market', ambience: 'market',
+      beats: [{ text: 'Una familia espera junto al puesto de Garrán. El hombre lleva el brazo en cabestrillo con una correa de la armería.' }, { text: 'No dicen gracias. Dejan una bolsa sobre la mesa y se quedan a descargar vuestro carro.' }],
+      effects: [{ type: 'gold', n: 50 }, { type: 'world', text: 'Los heridos rescatados en la Torre Quebrada se han quedado en Brasal.' }] },
+    siege_ram: { title: 'El que no rodea', kicker: 'Días después', layout: 'panorama', art: 'lost', ambience: 'wind',
+      beats: [{ text: 'Falta un trozo de la muralla de Brasal. No hay escombros dentro: los hay a los dos lados, en línea recta.' }, { text: 'Hadrac ha cruzado el pueblo de noche, sin apretar el paso. Dos de vosotros intentasteis detenerlo.' }],
+      effects: [{ type: 'wound', hero: 'random', n: 2 }, { type: 'wound', hero: 'random', n: 2 }, { type: 'world', text: 'Hadrac escapó de la Torre Quebrada y atravesó la muralla de Brasal.' }] },
     crypt_won: { title: 'El primero de los guardianes', kicker: 'Epílogo', layout: 'panorama', art: 'won', ambience: 'wind',
       beats: [{ text: 'Varkhul cae de rodillas, y por un momento vuelve a ser un hombre cansado que vigila un fuego.' }, { text: '«No he sido el único», dice. Y señala las calderas, el lago y el bosque.' }],
       effects: [{ type: 'world', text: 'La Cripta de las Cenizas queda en silencio. Las campanas de Brasal no han vuelto a sonar.' }] },
@@ -265,6 +283,8 @@ export const ASHES_BOOK: CampaignBook = {
     { id: 'act1', at: 'map', when: [{ of: ['crypt'] }], scene: 'act1' },
     { id: 'interlude', at: 'map', when: [{ of: ACT1 }], scene: 'interlude' },
     { id: 'act2', at: 'map', when: [afterInterlude], scene: 'act2' },
+    { id: 'siege_guests', at: 'map', when: [{ flag: 'torre_rescued' }], scene: 'siege_guests' },
+    { id: 'siege_ram', at: 'map', when: [{ flag: 'torre_out_hadrac' }], scene: 'siege_ram' },
     { id: 'act3', at: 'map', when: [{ of: ACT2, min: 3 }], scene: 'act3' },
     { id: 'night_watch', at: 'camp', when: [{ of: ['crypt'] }], scene: 'night_watch' },
     { id: 'night_bell', at: 'camp', when: [{ flag: 'mirna_saved' }], scene: 'night_bell' },

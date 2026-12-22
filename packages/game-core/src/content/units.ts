@@ -303,6 +303,36 @@ export const ENEMIES: Record<string, UnitDef> = {
     group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
     lore: 'Anidan en los árboles quemados y llevan brasas en las plumas.',
   },
+  ash_weaver: {
+    id: 'ash_weaver', name: 'Tejedora de Ceniza', title: 'Araña de las grutas', side: 'enemy', role: 'Trepa por los túneles, atrapa',
+    maxHp: 4, movement: 5, defense: ['steel'], ap: 1, abilities: ['weaver_web', 'weaver_bite'], basic: 'weaver_bite', color: '#4a4038',
+    group: { 2: [2, 0], 3: [2, 1], 4: [3, 1] },
+    lore: 'Hila con la ceniza que baja por la cascada. Su seda no arde: ya ardió una vez.',
+  },
+  hadrac: {
+    id: 'hadrac', name: 'Hadrac', title: 'El Ariete', side: 'enemy', role: 'Comandante de tierra: lento, no se detiene',
+    maxHp: 14, hpPerHero: 5, attributes: { strength: 5, knowledge: 1, will: 5, instinct: 1 }, movement: 3, defense: ['obsidian'], ap: 1,
+    abilities: ['hadrac_ram'], basic: 'hadrac_ram', color: '#6b5a4a', boss: true, summon: 'hollow_guard',
+    lore: 'Fue el primer cantero de la Torre Quebrada. Conoce cada piedra que puso y no piensa rodear ninguna.',
+    bossText: {
+      intro: 'La columna se abre. HADRAC, EL ARIETE, camina hacia el puente sin apretar el paso.',
+      defensive: 'La coraza de Hadrac se agrieta. No baja la cabeza; tampoco el ritmo.',
+      enraged: 'Hadrac deja de andar: carga.',
+      defeated: 'Hadrac cae de rodillas ante su propio muro y ya no se levanta.',
+    },
+  },
+  ysmar: {
+    id: 'ysmar', name: 'Ysmar', title: 'Ala de Ceniza', side: 'enemy', role: 'Comandante alada: pasa soldados sobre los muros',
+    maxHp: 8, hpPerHero: 3, attributes: { strength: 2, knowledge: 3, will: 3, instinct: 5 }, movement: 5, defense: ['steel'], ap: 1,
+    abilities: ['ysmar_talons'], basic: 'ysmar_talons', color: '#7c6a78', boss: true, flying: true, summon: 'hollow_guard',
+    lore: 'Vigía de la corona de la torre la noche en que se quebró. Saltó, y algo la sostuvo en el aire.',
+    bossText: {
+      intro: 'Una sombra se despega de la cascada: YSMAR, ALA DE CENIZA.',
+      defensive: 'Ysmar pierde plumas y altura. Sigue buscando a quién llevarse.',
+      enraged: 'Ysmar grita y se lanza en picado una y otra vez.',
+      defeated: 'Las alas de Ysmar se cierran. Cae a la poza y el agua la guarda.',
+    },
+  },
   splig: {
     id: 'splig', name: 'Splig', title: 'Rey de todos los goblins', side: 'enemy', role: 'Jefe de Rellegar',
     maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 2, will: 3, instinct: 5 }, movement: 4, defense: ['steel'], ap: 1,

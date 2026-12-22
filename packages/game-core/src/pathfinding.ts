@@ -168,6 +168,11 @@ export function pathFromReach(map: GameMap, reach: ReachMap, to: Cell): Cell[] |
  */
 /** Shortest A* path to any exit `Z`, or null. */
 export function pathToExit(state: GameState, map: GameMap, mover: Unit): Cell[] | null {
+  if (map.def.links?.length) { // no estimate to lose there: one search finds the nearest exit
+    const all = new Set<number>();
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.isExit(x, y)) all.add(key(map, x, y));
+    return findPathAStar(state, map, mover, { x: -1, y: -1 }, false, all);
+  }
   let best: Cell[] | null = null;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     if (!map.isExit(x, y)) continue;
@@ -177,7 +182,7 @@ export function pathToExit(state: GameState, map: GameMap, mover: Unit): Cell[] 
   return best;
 }
 
-export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: Cell, goalAdjacent = false): Cell[] | null {
+export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: Cell, goalAdjacent = false, anyOf?: Set<number>): Cell[] | null {
   const cheb = (x: number, y: number) => Math.max(Math.abs(x - to.x), Math.abs(y - to.y));
   // a tunnel may cover many cells for a few points: with links on the map the estimate would not be admissible
   const h = (x: number, y: number) => (map.def.links?.length ? 0 : cheb(x, y));
@@ -222,7 +227,7 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
     if (closed.has(cur)) continue;
     closed.add(cur);
     const c = keyToCell(map, cur);
-    const done = goalAdjacent ? beside(c) && !(livingUnitAt(state, c.x, c.y, c.z) && cur !== start) : c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0);
+    const done = anyOf ? anyOf.has(cur) : goalAdjacent ? beside(c) && !(livingUnitAt(state, c.x, c.y, c.z) && cur !== start) : c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0);
     if (done) {
       const path: Cell[] = [c];
       let k = cur;

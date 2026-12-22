@@ -231,7 +231,7 @@ export function siegeTurn(ctx: Ctx, e: Unit, budget: number, oneAction: boolean)
 /** Where a runner gets to this activation: out, if two moves are enough, or as far along the way as one move takes it. */
 export function runnerGoal(ctx: Ctx, e: Unit, budget: number, cells: (Cell & { cost: number })[]): { path: Cell[]; cell: Cell; exit: boolean } | undefined {
   const { s, map } = ctx, b = map.def.mission?.siege?.breach;
-  if (!b) return undefined;
+  if (!b || (b.runners && !b.runners.includes(e.defId))) return undefined; // the rest stay to fight
   const path = pathToExit(s, map, e);
   if (!path || path.length < 2) return undefined;
   let cost = 0, last: Cell = path[0]!;
@@ -242,6 +242,5 @@ export function runnerGoal(ctx: Ctx, e: Unit, budget: number, cells: (Cell & { c
     if (c) last = c;
   }
   const exit = cost <= budget * 2;
-  // anyone takes the way out when it is at hand; only the runners pass a fight by for it
-  return exit || b.runners?.includes(e.defId) ? { path, cell: last, exit } : undefined;
+  return { path, cell: last, exit };
 }
