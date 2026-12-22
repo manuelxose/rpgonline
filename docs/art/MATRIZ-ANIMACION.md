@@ -10,8 +10,8 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 
 ## Resumen
 
-- Cartas jugadas: **111** entre 18 héroes; con fallo: **0**.
-- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **53**, de los que 31 son propios de una sola carta.
+- Cartas jugadas: **116** entre 19 héroes; con fallo: **0**.
+- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **53**, de los que 30 son propios de una sola carta.
 - Cartas con entrada en el registro que el laboratorio no ha jugado: ninguna.
 
 ## Kael (`kael`)
@@ -128,7 +128,7 @@ Ficha: Grisban · postura `axe` · figura `characters/torvald.glb` · revisión:
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Tajo brutal `brutal_cleave` | jugable | `cleave` propio | impacto 0.504; estela 0.336–0.588 | estela | heavy | ✓ | no probada | el hacha toca el suelo |
-| Hacha giratoria `whirling_axe` | jugable | `whirl` propio | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
+| Hacha giratoria `whirling_axe` | jugable | `whirl` compartido con Inquebrantable | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
 | Golpe desgarrador `rending_blow` | jugable | `hew` compartido con Golpe demoledor | impacto 0.46; estela 0.32–0.6 | estela | sword | ✓ | no probada | — |
 | Desafío `challenge` | jugable | `taunt_axe` propio | impacto 0.384, 0.564 | — | shield | ✓ | ✓ | — |
 | Un árbol más `one_more_tree` | jugable | `execute` compartido con Golpe del verdugo | impacto 0.81; estela 0.675–0.864 | estela | heavy | ✓ | no probada | el hacha se clava en el suelo |
@@ -216,7 +216,7 @@ Ficha: Orkell · postura `axe` · figura `characters/jarek.glb` · revisión: ap
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Tajo brutal `brutal_cleave` | jugable | `cleave` propio | impacto 0.504; estela 0.336–0.588 | estela | heavy | ✓ | no probada | el hacha toca el suelo |
-| Hacha giratoria `whirling_axe` | jugable | `whirl` propio | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
+| Hacha giratoria `whirling_axe` | jugable | `whirl` compartido con Inquebrantable | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
 | Embestida `ram` | jugable | `ram_axe` propio | impacto 0.437 | dust | heavy | ✓ | no probada | — |
 | Golpe desgarrador `rending_blow` | jugable | `hew` compartido con Golpe demoledor | impacto 0.46; estela 0.32–0.6 | estela | sword | ✓ | no probada | — |
 
@@ -250,3 +250,15 @@ Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · r
 | Zarpazo de sal `salt_rend` | jugable | `shadow_stab` compartido con Golpe en la sombra | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
 | Piel de tormenta `storm_skin` | jugable | `point` compartido con Cerrar filas, Piel de escamas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
 | Abrazo del dragón `dragon_coil` | jugable | `flurry` compartido con Ráfaga de dagas, Garras de tinta | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | frost | heavy | ✓ | no probada | — |
+
+## Íñigo (`inigo`)
+
+Ficha: héroe original · postura `axe` · figura `characters/inigo.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Tajo brutal `brutal_cleave` | jugable | `cleave` propio | impacto 0.504; estela 0.336–0.588 | estela | heavy | ✓ | no probada | el hacha toca el suelo |
+| Hacha giratoria `whirling_axe` | jugable | `whirl` compartido con Inquebrantable | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
+| Golpe desgarrador `rending_blow` | jugable | `hew` compartido con Golpe demoledor | impacto 0.46; estela 0.32–0.6 | estela | sword | ✓ | no probada | — |
+| Desafío `challenge` | jugable | `taunt_axe` propio | impacto 0.384, 0.564 | — | shield | ✓ | ✓ | — |
+| Inquebrantable `unbreakable` | jugable | `whirl` compartido con Hacha giratoria | impacto 0.54; estela 0.24–0.92 | shield | heavy | ✓ | no probada | — |
