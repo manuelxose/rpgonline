@@ -61,12 +61,12 @@ export const SCENES: Record<string, Scene> = {
       { p: 'cliff_c', x: 13.9, z: 12.2, yaw: PI / 2 - 0.12, s: 0.62, y: -1.1 }, { p: 'cliff_a', x: 13.8, z: 14.3, yaw: PI / 2 + 0.2, s: 0.55, y: -1 }, { p: 'boulder_b', x: 13.4, z: 11.4, yaw: 0.4, s: 0.6 }, { p: 'boulder_d', x: 13.5, z: 12.5, yaw: 2.1, s: 0.55 }, { p: 'slab_a', x: 13.4, z: 13.5, yaw: 1.4, s: 0.6 }, { p: 'boulder_a', x: 13.5, z: 14.5, yaw: 0.9, s: 0.6 },
       { p: 'cliff_b', x: 12.7, z: 10.4, yaw: PI / 2 - 0.5, s: 0.6, y: -0.6 }, { p: 'cliff_a', x: 7.3, z: 11.4, yaw: -PI / 2 + 0.1, s: 0.6, y: -0.6 },
       // the camp: tents turned to the fire, a table of healers, a shrine of the candle
-      { p: 'campfire', x: 26.5, z: 7.5 }, { p: 'tripod_pot', x: 26.5, z: 7.5, yaw: 0.5 }, { p: 'tent_a', x: 29.2, z: 4.8, yaw: -0.65 }, { p: 'tent_lean', x: 24, z: 4.6, yaw: 0.3 },
+      { p: 'campfire', x: 26.5, z: 7.5 }, { p: 'tripod_pot', x: 26.5, z: 7.5, yaw: 0.5 }, { p: 'tent_a', x: 29.2, z: 4.8, yaw: 0.15 }, { p: 'tent_lean', x: 24, z: 4.6, yaw: 2 },
       { p: 'cot', x: 27.6, z: 5.3, yaw: 0.4 }, { p: 'bedroll', x: 24.6, z: 6.4, yaw: 0.9, lay: true }, { p: 'blanket_heap', x: 25.6, z: 5.3, yaw: 0.2 }, { p: 'healing_table', x: 30.5, z: 9.5, yaw: -0.9 }, { p: 'basin', x: 29.6, z: 9.9, yaw: 0.2 }, { p: 'stool', x: 29.7, z: 8.9, yaw: 0.5 },
       { p: 'medicine_chest', x: 30.6, z: 6.3, yaw: -0.8 }, { p: 'reliquary', x: 27.5, z: 10.5, yaw: PI - 0.2 }, { p: 'prayer_stakes', x: 28.3, z: 10.8, yaw: 0.3 }, { p: 'firewood_stack', x: 24.5, z: 9.5, yaw: 0.3 }, { p: 'log_seat', x: 27.9, z: 8.2, yaw: 0.9 }, { p: 'crutch', x: 25.4, z: 6.9, yaw: 1.4, lay: true }, { p: 'canteens', x: 25.6, z: 8.4, yaw: 0.4 },
       { p: 'drying_rack', x: 31.4, z: 8, yaw: PI / 2 }, { p: 'satchel', x: 28.4, z: 6.5, yaw: 2.1, lay: true }, { p: 'lantern_iron', x: 30.4, z: 5.6, yaw: 0.7 },
     ],
-    fires: [{ x: 26.5, z: 7.5, y: 0.08, size: 0.85, smoke: 1 }, { x: 16.6, z: 14.4, y: 0.2, size: 0.42, smoke: 2, power: 0.6 }, { x: 19.2, z: 15.8, y: 0.75, size: 0.9, smoke: 1.4, from: 5 }, { x: 20.4, z: 15.4, y: 0.15, size: 0.55, smoke: 1, from: 6 }],
+    fires: [{ x: 26.5, z: 7.5, y: 0.08, size: 1, smoke: 1, power: 2.2 }, { x: 16.6, z: 14.4, y: 0.2, size: 0.42, smoke: 2, power: 0.6 }, { x: 19.2, z: 15.8, y: 0.75, size: 0.9, smoke: 1.4, from: 5 }, { x: 20.4, z: 15.4, y: 0.15, size: 0.55, smoke: 1, from: 6 }],
     sounds: [{ kind: 'fire', x: 26.5, z: 7.5, reach: 13 }, { kind: 'camp', x: 27, z: 6, reach: 12 }, { kind: 'wreck', x: 17.5, z: 14, reach: 15 }, { kind: 'lair', x: 6, z: 3, reach: 19 }, { kind: 'brook', x: 21.5, z: 7, reach: 9 }, { kind: 'brook', x: 22.5, z: 18, reach: 10 }, { kind: 'brook', x: 18.5, z: 26, reach: 10 }, { kind: 'birds', x: 30, z: 17, reach: 24 }, { kind: 'birds', x: 6, z: 26, reach: 24 }],
   },
 };
@@ -91,7 +91,9 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   const byOpen = (x: number, y: number) => [-1, 0, 1].some((j) => [-1, 0, 1].some((i) => open(x + i, y + j)));
   const clearOf = (x: number, z: number, d: number) => !trees.some(([a, b]) => Math.hypot(a - x, b - z) < d);
   /** The lair's trees are dying; firs climb behind it, broad crowns keep to the road. */
-  const den = scene.puts.find((p) => p.p.startsWith('den_mouth'));
+  const den = scene.puts.find((p) => p.p.startsWith('den_mouth')), placed = scene.puts.filter((p) => !p.p.startsWith('arrow') && !p.p.startsWith('cliff')), fires = scene.fires.filter((f) => !f.from);
+  /** Nothing grows through what was put down by hand, nor by a fire. */
+  const trodden = (x: number, z: number) => placed.some((p) => Math.hypot(p.x - x, p.z - z) < 0.62) || fires.some((f) => Math.hypot(f.x - x, f.z - z) < 1.3);
   const tree = (x: number, z: number) => { const sick = den ? smooth(17, 8, Math.hypot(x - den.x - 1.5, z - den.z - 2)) : 0, high = smooth(6, -14, (z + x * 0.4) - 6); return r() < sick * 0.6 ? pick(['snag_a', 'snag_b'] as const) : r() < 0.18 + high * 0.6 ? pick(['fir_a', 'fir_b'] as const) : pick(['oak_a', 'oak_b', 'beech_a'] as const); };
   /** Share of cells in play a crown here would stand in front of, from where the board is usually seen (south-east, looking down). */
   const hides = (x: number, z: number) => { let n = 0, all = 0; for (let d = 1.6; d < 5.2; d += 0.7) for (let w = -1.4; w <= 1.4; w += 0.7) { all++; if (open(Math.floor(x - (d - w) * 0.707), Math.floor(z - (d + w) * 0.707))) n++; } return n / all; };
@@ -117,7 +119,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   const step = rich > 1 ? 0.55 : rich ? 0.75 : 1.4;
   for (let z = -2.5; z < H + 2.5; z += step) for (let x = -2.5; x < W + 2.5; x += step) {
     const px = x + r() * step, pz = z + r() * step, k = r(), sz = r(), yaw = r() * 2 * PI, road = along(land.lines.road, px, pz).d;
-    if (road < 1.5 || along(land.lines.brook, px, pz).d < 0.75 || land.lines.paths.some((q) => along(q, px, pz).d < 0.55)) continue;
+    if (road < 1.5 || along(land.lines.brook, px, pz).d < 0.75 || land.lines.paths.some((q) => along(q, px, pz).d < 0.55) || taken(Math.floor(px), Math.floor(pz)) || trodden(px, pz)) continue;
     const cx = Math.floor(px), cy = Math.floor(pz), foot = open(cx, cy), edge = !foot || !(open(Math.floor(px + 0.7), cy) && open(Math.floor(px - 0.7), cy) && open(cx, Math.floor(pz + 0.7)) && open(cx, Math.floor(pz - 0.7)));
     const w = land.weights(px, pz), green = w[2]! + w[3]! * 0.5, litter = w[4]!, claw = w[7]!;
     if (claw > 0.5 || (foot && !edge && k > green * 0.75 + litter * 0.22)) continue;

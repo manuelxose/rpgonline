@@ -1049,8 +1049,8 @@ export class BoardRenderer {
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
       if (o.kind === 'wounded') {
         if (!this.figures.has(o.id)) {
-          const f = arriving(loadWounded(this.renderer, Number(/\d+$/.exec(o.id)?.[0] ?? 0)).catch(() => still(staticFigure('wounded_cleric'))));
-          f.root.position.copy(this.cellWorld(o)); f.root.rotation.y = (o.x * 7 + o.y * 3) % 6;
+          const i = Number(/\d+$/.exec(o.id)?.[0] ?? 0), f = arriving(loadWounded(this.renderer, i).catch(() => still(staticFigure('wounded_cleric'))));
+          f.root.position.copy(this.cellWorld(o)); f.root.rotation.y = this.map.def.mission?.relief?.wounded[i]?.yaw ?? (o.x * 7 + o.y * 3) % 6;
           this.scene.add(f.root); this.figures.set(o.id, f);
         }
         continue;
