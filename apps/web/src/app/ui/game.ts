@@ -376,7 +376,7 @@ export class GameComponent {
       }
       const ended = shown?.phase === 'victory' || shown?.phase === 'defeat';
       if (shown && shown.mapId !== u.snapshot.mapId) this.session.opening.set(u.snapshot.mapId); // a section reached in play opens with its cinematic too
-      if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || (shown && shown.mapId !== u.snapshot.mapId)) { this.rebuildBoard(); return; }
+      if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || this.board?.map.def.id !== u.snapshot.mapId) { this.rebuildBoard(); return; }
       p.enqueue(u);
     });
     if (cur) p.enqueue({ revision: cur.revision, events: [], snapshot: cur });

@@ -200,7 +200,7 @@ export class BoardRenderer {
   readonly camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
   readonly fx: Effects;
   readonly tween = new Tweener();
-  private map: GameMap;
+  readonly map: GameMap;
   private art: ReturnType<typeof chamberArt>;
   private architecture: ReturnType<typeof buildArchitecture>;
   private tones: THREE.Color[] = [];

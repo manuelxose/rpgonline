@@ -232,6 +232,7 @@ export class SessionService {
     room.onMessage('update', (u: UpdateMessage) => {
       const cur = this.latest();
       if (cur && u.revision < cur.revision) return; // stale
+      if (!cur) this.opening.set(u.snapshot.mapId); // the room has just started
       this.latest.set(u.snapshot);
       this.updates$.next(u);
     });

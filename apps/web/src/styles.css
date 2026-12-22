@@ -350,6 +350,14 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
   .act span { font-size: 10.5px; }
   .side { bottom: 188px; }
 }
+/* a siege brings gates, clocks and up to six floors to the bar: what the side panels already say gives way */
+@media (max-width: 1500px) {
+  .topbar { gap: 8px; }
+  .topbar:has(.floors) :is(.area-name, .room, .obj-label, .tb-center > aoth-icon) { display: none; }
+  .topbar .phase { white-space: nowrap; }
+  .topbar .clock { flex: none; margin-left: 0; padding: 1px 6px; }
+  .topbar .floors .btn.small { padding: 4px 6px; font-size: 12px; white-space: nowrap; }
+}
 @media (max-height: 800px) {
   .hero-slot { grid-template-columns: 44px 1fr; padding: 4px; }
   .pt { width: 44px; height: 44px; }
