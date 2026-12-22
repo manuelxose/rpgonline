@@ -1104,14 +1104,42 @@
    }
   },
   {
-   "id": "c1_e1",
+   "id": "c1_e1.01",
    "title": "La Cuesta de la Puerta",
    "beats": [
-    "Corréis. La cuesta tiene doscientos pasos y los perros conocen todos los atajos.",
-    "No muerden para comer. Muerden como quien sujeta una manga para que no te vayas.",
-    "Sylra tumba a uno antes de la última curva. Otro llega antes que vosotros a la siguiente, y huele a lana quemada."
+    "Corréis. La cuesta tiene doscientos pasos y los perros conocen todos los atajos."
    ],
-   "hash": "5d65873c",
+   "hash": "6a0cffb6",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e1.02",
+   "title": "La Cuesta de la Puerta",
+   "beats": [
+    "No muerden para comer. Muerden como quien sujeta una manga para que no te vayas."
+   ],
+   "hash": "a3e1ee71",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e1.03",
+   "title": "La Cuesta de la Puerta",
+   "beats": [
+    "Abajo, el portero ya le está dando al torno. Da igual cuántos perros queden atrás: hay que estar al otro lado antes de que baje el rastrillo."
+   ],
+   "hash": "1d6ccd52",
    "direction": {
     "kind": "encounter",
     "mood": "tense",
@@ -1191,6 +1219,81 @@
     "kind": "victory",
     "mood": "triumphant",
     "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_ridge_lost.01",
+   "title": "Por la tapia del mercado",
+   "beats": [
+    "La puerta se cierra con vosotros fuera. Lo que viene después es una tapia, muchas manos y una que tira más fuerte que el resto."
+   ],
+   "hash": "8388c1e2",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_ridge_lost.02",
+   "title": "Por la tapia del mercado",
+   "beats": [
+    "Cuatro. Ninguno muerto. Bien, que aquí no compro muertos."
+   ],
+   "hash": "5d8fb712",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_ridge_lost.03",
+   "title": "Por la tapia del mercado",
+   "beats": [
+    "Gracias."
+   ],
+   "hash": "413a4ddf",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_ridge_lost.04",
+   "title": "Por la tapia del mercado",
+   "beats": [
+    "No me las des. La tapia la paga el que la rompe. Lo apunto."
+   ],
+   "hash": "fadbc1d6",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_ridge_lost.05",
+   "title": "Por la tapia del mercado",
+   "beats": [
+    "Mira que se lo tengo dicho al Fuero. Que esos bichos no quieren comer."
+   ],
+   "hash": "b7b03a3b",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
     "pause": 650,
     "trigger": "enter"
    }
@@ -1931,14 +2034,42 @@
    }
   },
   {
-   "id": "c1_e2",
+   "id": "c1_e2.01",
    "title": "Los perros vuelven",
    "beats": [
-    "Hasta el alba quedan unas horas. Se pasan así: un cubo, una puerta, un perro, otro cubo.",
-    "Tiso va detrás llamándolos por su nombre. Algunos levantan la cabeza. Ninguno deja de rascar.",
-    "Uno de vosotros ha estado sujetando con las manos una puerta que ya ardía. No la suelta hasta que clarea."
+    "Hasta el alba quedan unas horas, y por las bocacalles siguen entrando perros."
    ],
-   "hash": "98b7e44a",
+   "hash": "cfb79353",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e2.02",
+   "title": "Los perros vuelven",
+   "beats": [
+    "Tiso se planta junto a la fuente y los llama por su nombre. Los que ya no tienen puerta que rascar van hacia él."
+   ],
+   "hash": "9ea2cb4c",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e2.03",
+   "title": "Los perros vuelven",
+   "beats": [
+    "Mientras lo tengan a él, no arde nada más. Hay que llegar así a la primera luz."
+   ],
+   "hash": "5835f0ec",
    "direction": {
     "kind": "encounter",
     "mood": "tense",
@@ -2018,6 +2149,81 @@
     "kind": "victory",
     "mood": "triumphant",
     "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hounds_lost.01",
+   "title": "Se van con él",
+   "beats": [
+    "Cuando ya no podéis levantar los brazos, los perros paran. No por vosotros."
+   ],
+   "hash": "c109350c",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hounds_lost.02",
+   "title": "Se van con él",
+   "beats": [
+    "Ya está. Ya está, bonitos. Que ya voy."
+   ],
+   "hash": "bdd128d0",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hounds_lost.03",
+   "title": "Se van con él",
+   "beats": [
+    "Tiso. Ahí fuera no hay nada."
+   ],
+   "hash": "550382d8",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hounds_lost.04",
+   "title": "Se van con él",
+   "beats": [
+    "Hija, eso mismo les dije yo a ellos."
+   ],
+   "hash": "b64a119b",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hounds_lost.05",
+   "title": "Se van con él",
+   "beats": [
+    "Sale sin cojear. Los perros van a su paso, y la de la cinta, la primera."
+   ],
+   "hash": "7258ee30",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
     "pause": 650,
     "trigger": "enter"
    }
@@ -2608,15 +2814,42 @@
    }
   },
   {
-   "id": "c1_e3",
+   "id": "c1_e3.01",
    "title": "La galería del Siete",
    "beats": [
-    "El agua sube a golpes, con descansos, como algo que respira.",
-    "Kael mete el hombro debajo de la viga. Rufo sale sin una bota y pide perdón por la bota.",
-    "Del agua salen manos. No arañan. Tiran con cuidado, como quien saca a alguien.",
-    "Con el último golpe ya no hay galería. Hay gente sentada en el barro, y alguien que empieza a contar."
+    "El agua sube a golpes, con descansos, como algo que respira."
    ],
-   "hash": "02b9a9db",
+   "hash": "3c546c85",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e3.02",
+   "title": "La galería del Siete",
+   "beats": [
+    "Al fondo cuentan cuatro voces, cada una desde un sitio distinto. Hay que llegar hasta ellas, hacer fuerza y traerlas de vuelta."
+   ],
+   "hash": "f51c046c",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e3.03",
+   "title": "La galería del Siete",
+   "beats": [
+    "Del agua salen manos. No arañan. Tiran con cuidado, como quien saca a alguien."
+   ],
+   "hash": "4acf3783",
    "direction": {
     "kind": "encounter",
     "mood": "tense",
@@ -2632,6 +2865,36 @@
     "Rufo. Chata. Elías. Y yo la última. Cuadra."
    ],
    "hash": "563b892b",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_full.01b",
+   "title": "Cuadra",
+   "beats": [
+    "Rufo. Chata. Yo. Falta Elías. No cuadra. Dejadme contar otra vez."
+   ],
+   "hash": "9eebd133",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_full.02b",
+   "title": "Cuadra",
+   "beats": [
+    "Se jubilaba en marzo. Dame su chapa. No, dámela a mí."
+   ],
+   "hash": "13558825",
    "direction": {
     "kind": "character-intro",
     "mood": "intimate",
@@ -2709,6 +2972,276 @@
    "hash": "d45929ea",
    "direction": {
     "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.01",
+   "title": "La última",
+   "beats": [
+    "Rufo y la Chata, ¿están? Bien. Dos y dos."
+   ],
+   "hash": "cd101022",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.02",
+   "title": "La última",
+   "beats": [
+    "¡No te muevas de ahí!"
+   ],
+   "hash": "eb68f19d",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.03",
+   "title": "La última",
+   "beats": [
+    "Si me quedo, me mojo. Aquí detrás hay un paso. Está seco y hace calor. Elías dice que huele a iglesia."
+   ],
+   "hash": "e9d03a9f",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.04",
+   "title": "La última",
+   "beats": [
+    "Yo salgo la última. Es la norma."
+   ],
+   "hash": "0030e777",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.05",
+   "title": "La última",
+   "beats": [
+    "La luz del candil se aparta del hueco."
+   ],
+   "hash": "9d8a92c3",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.promise.1",
+   "title": "La última",
+   "beats": [
+    "Volvemos a por vosotros."
+   ],
+   "hash": "b4b5500b",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.promise.2",
+   "title": "La última",
+   "beats": [
+    "Al otro lado, alguien repite la frase en voz baja. No parece Noa."
+   ],
+   "hash": "4f0b2681",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.silent.1",
+   "title": "La última",
+   "beats": [
+    "Si quiere subir, tendrá por dónde."
+   ],
+   "hash": "3cd6463e",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_partial.silent.2",
+   "title": "La última",
+   "beats": [
+    "Podíais haberle dicho algo."
+   ],
+   "hash": "1b1d7693",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.01",
+   "title": "Cuatro chapas",
+   "beats": [
+    "El agua os saca a vosotros. Un rato después escupe a Rufo y a la Chata, azules y vivos. Y a nadie más."
+   ],
+   "hash": "382e9f54",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.02",
+   "title": "Cuatro chapas",
+   "beats": [
+    "Se han metido hacia dentro. Los he oído. Hacia dentro, Dios bendito, donde el tabique."
+   ],
+   "hash": "acddf91c",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.03",
+   "title": "Cuatro chapas",
+   "beats": [
+    "Entonces siguen vivos."
+   ],
+   "hash": "a09c878e",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.04",
+   "title": "Cuatro chapas",
+   "beats": [
+    "Eso es lo que me preocupa."
+   ],
+   "hash": "9ca74055",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.05",
+   "title": "Cuatro chapas",
+   "beats": [
+    "Por la rendija todavía llega una voz, pequeña y muy clara: «Yo salgo la última. Es la norma»."
+   ],
+   "hash": "1dd8ec71",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.promise.1",
+   "title": "Cuatro chapas",
+   "beats": [
+    "Volvemos a por vosotros."
+   ],
+   "hash": "b4b5500b",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.promise.2",
+   "title": "Cuatro chapas",
+   "beats": [
+    "Eso le dije yo a mis hermanos."
+   ],
+   "hash": "43c672b4",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.silent.1",
+   "title": "Cuatro chapas",
+   "beats": [
+    "Pasa un cuarto de hora."
+   ],
+   "hash": "49ba9f5e",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_lost.silent.2",
+   "title": "Cuatro chapas",
+   "beats": [
+    "Idos. Mañana os odiaré con más orden."
+   ],
+   "hash": "36b56afa",
+   "direction": {
+    "kind": "decision",
     "mood": "intimate",
     "rate": 1,
     "pause": 650,
@@ -5131,6 +5664,111 @@
    }
   },
   {
+   "id": "c1_voice_mine.01",
+   "title": "Detrás de la puerta (los de abajo)",
+   "beats": [
+    "Hay un guante de minero en el escalón. Está mojado."
+   ],
+   "hash": "16f0787b",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_mine.02",
+   "title": "Detrás de la puerta (los de abajo)",
+   "beats": [
+    "Yo salgo la última. Es la norma."
+   ],
+   "hash": "0030e777",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_mine.03",
+   "title": "Detrás de la puerta (los de abajo)",
+   "beats": [
+    "¡Noa!"
+   ],
+   "hash": "adca26ad",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_mine.04",
+   "title": "Detrás de la puerta (los de abajo)",
+   "beats": [
+    "Volvemos a por vosotros."
+   ],
+   "hash": "b4b5500b",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_mine.05",
+   "title": "Detrás de la puerta (los de abajo)",
+   "beats": [
+    "Quieto. Ha dicho lo tuyo con tu misma voz."
+   ],
+   "hash": "5f3f40ad",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_mine.06",
+   "title": "Detrás de la puerta (los de abajo)",
+   "beats": [
+    "No inventa nada. Solo sabe decir lo que ya se ha dicho. No le contestéis."
+   ],
+   "hash": "d8af29c1",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_mine.07",
+   "title": "Detrás de la puerta (los de abajo)",
+   "beats": [
+    "Siéntense, por favor. Han venido de muy lejos."
+   ],
+   "hash": "0e7385f3",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
    "id": "c1_voice_noa.01",
    "title": "Detrás de la puerta (la mentira)",
    "beats": [
@@ -6706,15 +7344,42 @@
    }
   },
   {
-   "id": "c1_e4",
+   "id": "c1_e4.01",
    "title": "Las tres calles",
    "beats": [
-    "El carro sube casa por casa. En algunas puertas llegáis antes que los nudillos. En otras, a la vez.",
-    "Eldric tapa las rendijas con mantas mojadas. Sylra canta números en voz alta, para que en el humo haya algo que seguir.",
-    "El último en subir es un hombre con una silla. Nadie le pregunta por la silla.",
-    "Al llegar a la Mayor, Garrán os mete una bolsa en el bolsillo sin miraros. «Portes», dice."
+    "El carro va a paso de mula, y con gente dentro más despacio todavía. A la calle Mayor le faltan nueve puertas."
    ],
-   "hash": "85bb6323",
+   "hash": "3e5d168a",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e4.02",
+   "title": "Las tres calles",
+   "beats": [
+    "La guardia vieja va llamando casa por casa. No corre."
+   ],
+   "hash": "a722ffb2",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e4.03",
+   "title": "Las tres calles",
+   "beats": [
+    "Si se arriman al carro, el carro se para. Con apartarlos basta."
+   ],
+   "hash": "bd570947",
    "direction": {
     "kind": "encounter",
     "mood": "tense",
@@ -6779,6 +7444,141 @@
     "kind": "victory",
     "mood": "triumphant",
     "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_partial.01",
+   "title": "La otra calle",
+   "beats": [
+    "Cuarenta y ocho. De sesenta y uno."
+   ],
+   "hash": "d8ade853",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_partial.02",
+   "title": "La otra calle",
+   "beats": [
+    "Los de Cereros están todos. En Pozo Tibio, las últimas casas no contestaron."
+   ],
+   "hash": "319b6e6b",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_partial.03",
+   "title": "La otra calle",
+   "beats": [
+    "Los de Pozo Tibio están todos. En Cereros, alguien había dejado las velas encendidas para que se viera dónde ir."
+   ],
+   "hash": "f03ff9f4",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_partial.04",
+   "title": "La otra calle",
+   "beats": [
+    "¿Han salido por otro lado?"
+   ],
+   "hash": "7b058d23",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_partial.05",
+   "title": "La otra calle",
+   "beats": [
+    "Han abierto. Llamaron a la puerta con educación, y abrieron."
+   ],
+   "hash": "f0505a83",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_lost.01",
+   "title": "Abrieron",
+   "beats": [
+    "No corren. No gritan. Una mujer vuelve a casa a cerrar con llave, y se pone otra vez en la fila."
+   ],
+   "hash": "93ba1596",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_lost.02",
+   "title": "Abrieron",
+   "beats": [
+    "¡Alto! ¡Quietos! ¡Mirad dónde vais!"
+   ],
+   "hash": "02e289bd",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_lost.03",
+   "title": "Abrieron",
+   "beats": [
+    "El hombre os sonríe. «Dicen que hay sitio», contesta."
+   ],
+   "hash": "57008844",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_lost.04",
+   "title": "Abrieron",
+   "beats": [
+    "Dejad de mirarlos. Cerrad la Mayor. Tablas, puertas, lo que haya. Mañana lloro."
+   ],
+   "hash": "c7f79f6a",
+   "direction": {
+    "kind": "defeat",
+    "mood": "grim",
+    "rate": 0.94,
     "pause": 650,
     "trigger": "enter"
    }

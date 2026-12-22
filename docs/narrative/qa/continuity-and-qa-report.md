@@ -6,16 +6,16 @@ Fecha: 22 de diciembre de 2026. Alcance: Capítulo I y lo que el Volumen I neces
 
 | Comprobación | Cómo | Resultado |
 |---|---|---|
-| Los nodos citados existen | `check-narrative.mjs` | Sí: 68 nodos, 64 escenas, 667 líneas (14 son de las páginas provisionales) |
+| Los nodos citados existen | `check-narrative.mjs` | Sí: 68 nodos, 64 escenas, 665 líneas (12 son de las entradas a los encuentros) |
 | Toda rama sigue o termina | Exploración de todos los estados | 36 955 estados; todos llegan a `act1` |
-| También con las alternativas provisionales | La misma, con lo que el motor hace hoy | 12 175 estados; todos llegan a `act1` |
+| También con lo que el motor hace hoy | La misma, sin la retirada | 36 915 estados; todos llegan a `act1` |
 | Nadie habla ni se exige después de irse | La misma | Sin casos |
 | Cada línea, elección y transición se usa alguna vez | La misma | Sin líneas mudas |
 | Cada bandera se escribe y se lee donde dice | Script | 63 banderas. Para capítulos posteriores solo se comprueba que el destino existe |
 | Mercaderes y premios del Acto I | Script, contra `items.ts` | Sin objetos del Acto II |
 | Guion y grafo dicen lo mismo | Script: condiciones, estado, transiciones, recursos | Sí |
 | El validador detecta fallos | Seis errores introducidos a propósito | Los seis |
-| Mapas | `check-mission-maps.mjs` | 4 de 4 |
+| Mapas | `validateMapDef`, sobre `skirmishes.ts` | 4 de 4 |
 | El texto existente no cambia | Comparación con `ashes-book.ts` | Las 8 escenas, idénticas |
 | Esquema del grafo | Validador de JSON Schema externo | Sin errores |
 | Nombres de terceros en texto nuevo | Búsqueda | Solo en la auditoría, que los señala |
@@ -57,11 +57,14 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 
 **Los arreglos no han pasado una segunda revisión independiente**, solo las comprobaciones automáticas.
 
-## En el libro (fases 1 y 2)
+## En el libro (fases 1 a 3)
 
 | Comprobación | Resultado |
 |---|---|
 | Todas las decisiones, en cualquier orden, con victoria y con derrota | Todas llegan al campamento; se cuentan todas las escenas incluidas |
+| Cada escaramuza, con todos los grados que puede tener | Todas siguen; se cuentan también las escenas de derrota |
+| Las cuatro escaramuzas, jugadas por bots | Se ganan y se pierden por sus propias reglas y dentro del reloj |
+| Una escaramuza jugada en el navegador desde su página | Resultado y escena siguiente correctos, sin premios |
 | Los siete finales V1–V4 y D1–D3 | Sí |
 | Un libro guardado antes del capítulo | Sigue como antes |
 | Un libro guardado con las escenas desdobladas de la fase 1 | Se abre, y dice lo mismo |
@@ -85,10 +88,9 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 
 ## Lo que no está comprobado
 
-- **Equilibrio.** Ningún encuentro nuevo se ha jugado ni simulado. Las metas de victoria de la hoja de ruta son metas.
+- **Equilibrio con personas.** Las escaramuzas están simuladas con bots ([medidas](../volumes/volume-01/chapter-01/encounters/encounters.md#equilibrio-medido)), no jugadas por gente.
 - **Duración.** 42 minutos de voz si sonase todo; los 90 a 150 del capítulo son una estimación.
 - **Lectura en voz alta** por actores, y prueba con jugadores.
-- **Combinaciones del motor** `summit` + reloj y `prisoners` + reloj.
 - **Láminas y sonido:** encargados, no producidos.
 
 ## Pendiente de decisión

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, pageOf, placeOf, sceneOf, validParty, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
+import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, entrance, pageOf, placeOf, sceneOf, validParty, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, art, artSet, key, painted, type View } from './desk';
@@ -59,7 +59,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
               }
             </div>
           } @else if (mission(); as m) {
-            @if (m.mapId && muster().length) {
+            @if (m.kind === 'mission' && m.mapId && muster().length) {
               <div class="muster" role="group" aria-label="Clases">
                 <p class="note">Antes de partir, cada héroe elige su clase para la campaña.</p>
                 @for (h of muster(); track h.id) {
@@ -71,8 +71,8 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
                   </p>
                 }
               </div>
-            } @else if (m.mapId) { <button type="button" class="ink seal" data-testid="book-play" (click)="desk.play()">{{ desk.campaign.resumable() ? 'Reanudar la misión' : 'Iniciar la misión' }}</button> }
-            @if (leaving()) {
+            } @else if (m.mapId) { <button type="button" class="ink seal" data-testid="book-play" (click)="desk.play()">{{ m.kind === 'skirmish' ? (desk.campaign.resumable() ? 'Volver al combate' : 'Empezar el combate') : desk.campaign.resumable() ? 'Reanudar la misión' : 'Iniciar la misión' }}</button> }
+            @if (m.kind === 'skirmish') {} @else if (leaving()) {
               <p class="note lose">Se perderá lo que lleváis jugado de esta misión.</p>
               <button type="button" class="quiet" data-testid="retreat-yes" (click)="desk.act({ type: 'retreat' })">Abandonarla</button>
               <button type="button" class="quiet" (click)="leaving.set(false)">Seguir aquí</button>
@@ -125,7 +125,7 @@ export class ScenePageComponent implements OnDestroy {
   /** Only the lines this party reads: those with a condition depend on who came and on what was done before. */
   private lines = computed(() => { const { page: g, p } = this.view(); return pageOf(this.book, p, g.kind === 'scene' ? g.past : undefined); });
   readonly beats = computed(() => [...this.lines().beats, ...this.lines().outcome]);
-  readonly mission = computed(() => { const p = this.view().p; return p.phase === 'mission' && !this.past() && p.target ? placeOf(this.book, p.target) : null; });
+  readonly mission = computed(() => (this.past() ? null : entrance(this.book, this.view().p) ?? null));
   readonly party = computed(() => Object.keys(this.view().p.party).map((id) => ({ id, name: this.book.characters[id].name, art: this.book.characters[id].art, ...bookHealth(this.view().p, id) })));
 
   /** Paragraphs already written on the page. */
@@ -152,7 +152,7 @@ export class ScenePageComponent implements OnDestroy {
     return c && painted(c.art) ? c : null;
   });
 
-  readonly gains = computed(() => [...(this.scene().effects ?? []), ...(this.chosen()?.effects ?? [])].flatMap((e) => this.tell(e)));
+  readonly gains = computed(() => [...this.lines().left, ...(this.scene().effects ?? []), ...(this.chosen()?.effects ?? [])].flatMap((e) => this.tell(e)));
   private timer?: ReturnType<typeof setTimeout>;
 
   /** Recording told on this page, and the paragraph where it starts (a decision's outcome follows the scene's). */

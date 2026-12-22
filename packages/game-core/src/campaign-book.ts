@@ -18,7 +18,8 @@ import { maxHpOf } from './stats';
 /** Who won a mission. */
 export type Victor = 'heroes' | 'hollow';
 export type TravelIcon = 'road' | 'mountain' | 'water' | 'forest';
-export type PlaceKind = 'town' | 'mission' | 'landmark';
+/** A skirmish is fought where its scene is told, and the story goes on from there: it is no destination, and it gives no XP, gold, omens or camp. */
+export type PlaceKind = 'town' | 'mission' | 'skirmish' | 'landmark';
 /** Page composition the client uses for a scene. */
 export type SceneLayout = 'plate' | 'panorama' | 'chapter' | 'encounter' | 'dialogue';
 export type Ambience = 'hearth' | 'wind' | 'forest' | 'water' | 'cavern' | 'market';
@@ -32,7 +33,7 @@ export type Condition = Requirement | { flag: string } | { not: Condition }
   | { party: string }
   /** How a mission went, beyond who won it (`gradeOf`). */
   | { grade: [mission: string, grade: Grade] };
-export type Grade = 'complete' | 'costly' | 'defeat';
+export type Grade = 'complete' | 'costly' | 'partial' | 'defeat';
 
 export type Consequence =
   | { type: 'flag'; id: string }
@@ -84,8 +85,8 @@ export interface Scene {
   /** Applied once, on entering. */
   effects?: Consequence[];
   choices?: Choice[];
-  /** Scene that follows; the first whose conditions hold. */
-  next?: { to: string; when?: Condition[] }[];
+  /** Scene that follows; the first whose conditions hold. `effects` are what a skirmish fought here leaves behind. */
+  next?: { to: string; when?: Condition[]; effects?: Consequence[] }[];
 }
 
 export interface Character { name: string; role: string; art: string }
@@ -108,6 +109,8 @@ export interface Place {
   requires?: Condition[];
   /** Read on arrival; for a mission, its briefing. */
   scene: string;
+  /** What was done before changes the board (skirmishes): more rounds on its clock, or flags its map reads. */
+  odds?: { when: Condition[]; rounds?: number; flags?: Record<string, number> }[];
   /** Epilogues; the book's common ones when absent. */
   won?: string;
   lost?: string;
@@ -302,9 +305,17 @@ export function placeOf(book: CampaignBook, id: string): Place {
 
 /** Rounds within which a win is complete, by map. */
 const PAR: Record<string, number> = { crypt_of_ashes: 13 };
-/** A complete win leaves nobody down, and is not late where the map says so. */
-export const gradeOf = (r: Pick<MissionReport, 'mapId' | 'by' | 'rounds' | 'hp'>): Grade =>
-  r.by !== 'heroes' ? 'defeat' : r.rounds <= (PAR[r.mapId] ?? Infinity) && Object.values(r.hp).every((h) => h.hp > 0) ? 'complete' : 'costly';
+/**
+ * A complete win leaves nobody down and whoever was guarded with half their health, and is not late where the map says so.
+ * In the gallery and the three streets (docs/narrative, encounters.md) what counts is who got out, not who fell.
+ */
+export const gradeOf = (r: Pick<MissionReport, 'mapId' | 'by' | 'rounds' | 'hp' | 'npcs' | 'rescued'>): Grade => {
+  const won = r.by === 'heroes', guarded = Object.values(r.npcs ?? {}), whole = guarded.every((n) => n.hp * 2 >= n.max);
+  if (r.mapId === 'c1_e3') return won ? (guarded.every((n) => n.hp > 0) ? 'complete' : 'costly') : (r.rescued ?? 0) >= 2 ? 'partial' : 'defeat';
+  if (!won) return 'defeat';
+  if (r.mapId === 'c1_e4') return whole ? 'complete' : 'partial';
+  return whole && r.rounds <= (PAR[r.mapId] ?? Infinity) && Object.values(r.hp).every((h) => h.hp > 0) ? 'complete' : 'costly';
+};
 
 type Known = Pick<BookProgress, 'results' | 'reports' | 'flags' | 'party'>;
 export const holds = (p: Known, c: Condition): boolean =>
@@ -318,6 +329,13 @@ const all = (p: Known, cs: Condition[] = []) => cs.every((c) => holds(p, c));
 /** Missions the party may set out for now. */
 export const destinations = (book: CampaignBook, p: BookProgress): Place[] =>
   book.places.filter((x) => x.kind === 'mission' && !(x.id in p.results) && all(p, x.requires));
+
+/** The board the party is about to enter: the mission it has travelled to, or the skirmish its scene leads to. */
+export const entrance = (book: CampaignBook, p: BookProgress): Place | undefined =>
+  p.phase === 'mission' && p.target ? placeOf(book, p.target) : book.places.find((x) => x.kind === 'skirmish' && x.scene === p.scene && !(x.id in p.results));
+
+/** Where a skirmish leads, by how it went. */
+const wayOut = (book: CampaignBook, p: Known, place: Place) => (place.kind === 'skirmish' ? sceneOf(book, place.scene).next?.find((n) => all(p, n.when)) : undefined);
 
 /** Roads to a place that the party knows of. */
 export const routesTo = (book: CampaignBook, p: BookProgress, to: string): Route[] =>
@@ -344,20 +362,26 @@ export const choicesOf = (book: CampaignBook, p: BookProgress, id: string) =>
   (sceneOf(book, id).choices ?? []).map((c) => ({ ...c, open: all(p, c.when) }));
 
 /**
- * What this party reads on a page: the scene's paragraphs and what came of its decision. `at` is the page's place in the
+ * What this party reads on a page: the scene's paragraphs, what came of its decision, and what the skirmish that led here left behind. `at` is the page's place in the
  * journal; by default, the last one told. Conditions are judged by what was known back then, replayed from the journal:
  * a page read again says the same, and deciding does not rewrite what was already read.
  */
-export function pageOf(book: CampaignBook, p: BookProgress, at = p.journal.map((j) => j.kind).lastIndexOf('scene')): { beats: Beat[]; outcome: Beat[] } {
-  const then: Known = { results: {}, reports: p.reports, flags: [], party: p.party }, page: { beats: Beat[]; outcome: Beat[] } = { beats: [], outcome: [] };
+export function pageOf(book: CampaignBook, p: BookProgress, at = p.journal.map((j) => j.kind).lastIndexOf('scene')): { beats: Beat[]; outcome: Beat[]; left: Consequence[] } {
+  const then: Known = { results: {}, reports: p.reports, flags: [], party: p.party }, page: ReturnType<typeof pageOf> = { beats: [], outcome: [], left: [] };
+  let left: Consequence[] = [];
   for (const [i, j] of p.journal.entries()) {
     if (i > at && j.kind === 'scene') break;
-    if (j.kind === 'mission') then.results[j.place] = j.by;
+    if (j.kind === 'mission') {
+      then.results[j.place] = j.by;
+      left = wayOut(book, then, placeOf(book, j.place))?.effects ?? [];
+      for (const e of left) if (e.type === 'flag') then.flags.push(e.id);
+    }
     if (j.kind !== 'scene' && j.kind !== 'decision') continue;
     const s = sceneOf(book, j.scene), c = j.kind === 'decision' ? s.choices?.find((x) => x.id === j.choice) : undefined;
     for (const e of (j.kind === 'scene' ? s : c)?.effects ?? []) if (e.type === 'flag') then.flags.push(e.id);
-    if (i === at) page.beats = s.beats.filter((b) => all(then, b.when));
+    if (i === at) Object.assign(page, { beats: s.beats.filter((b) => all(then, b.when)), left });
     else if (i > at) page.outcome = (c?.outcome ?? []).filter((b) => all(then, b.when));
+    left = [];
   }
   return page;
 }
@@ -425,10 +449,11 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       break;
     }
     case 'start': {
-      if (p.phase !== 'mission' || !p.target) throw new Error('No hay misión en curso.');
-      if (!placeOf(book, p.target).mapId) throw new Error('Esa mazmorra aún no existe.');
-      if (Object.values(p.party).some((h) => !h.cls)) throw new Error('Antes cada héroe elige su clase.');
-      p.run = { mission: p.target, seed: a.seed };
+      const place = entrance(book, p);
+      if (!place) throw new Error('No hay misión en curso.');
+      if (!place.mapId) throw new Error('Esa mazmorra aún no existe.');
+      if (place.kind === 'mission' && Object.values(p.party).some((h) => !h.cls)) throw new Error('Antes cada héroe elige su clase.');
+      p.run = { mission: place.id, seed: a.seed };
       break;
     }
     case 'resolve': resolve(book, p, a.report); break;
@@ -516,7 +541,7 @@ function next(book: CampaignBook, p: BookProgress) {
   if (p.scene) {
     const s = sceneOf(book, p.scene), chosen = s.choices?.find((c) => c.id === p.chosen);
     if (s.choices?.length && !chosen) throw new Error('Antes hay que decidir.');
-    if (p.phase === 'mission' || p.phase === 'end') throw new Error('Esta página no se pasa sola.');
+    if (entrance(book, p) || p.phase === 'end') throw new Error('Esta página no se pasa sola.');
     return turn(book, p, chosen?.next);
   }
   if (p.phase === 'camp') {
@@ -587,8 +612,8 @@ function due(book: CampaignBook, p: BookProgress, at: CampaignEvent['at']): stri
 
 function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   // the run is consumed here, so the same result can never be collected twice
-  if (p.phase !== 'mission' || !p.run || p.run.mission !== p.target || p.run.seed !== r.seed) throw new Error('Ese resultado no es de la misión en curso.');
-  const place = placeOf(book, p.target);
+  const place = entrance(book, p);
+  if (!place || !p.run || p.run.mission !== place.id || p.run.seed !== r.seed) throw new Error('Ese resultado no es de la misión en curso.');
   if (r.mapId !== place.mapId) throw new Error('Ese resultado es de otra mazmorra.');
   const heroes = Object.keys(p.party);
   if ((r.by !== 'heroes' && r.by !== 'hollow') || Object.keys(r.party).length !== heroes.length || !heroes.every((h) => r.party[h])) throw new Error('Ese resultado no es válido.');
@@ -600,6 +625,11 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   p.journal.push({ kind: 'mission', place: place.id, by: r.by });
   p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
   p.party = structuredClone(party);
+  if (place.kind === 'skirmish') {
+    const way = wayOut(book, p, place)!;
+    for (const e of way.effects ?? []) apply(book, p, e);
+    return tell(book, p, way.to);
+  }
   // loot cards found become gold, used or not, and leave the packs (REGLAMENTO §20.4.1)
   for (const id of loot ?? []) {
     p.purse.gold += ITEMS[id]?.gold ?? 0;
@@ -735,6 +765,10 @@ export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<str
   if (!p.run) throw new Error('No hay misión en curso.');
   const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p) });
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
+  for (const o of placeOf(book, p.run.mission).odds ?? []) if (all(p, o.when)) {
+    Object.assign(s.flags, o.flags);
+    if (s.clock) s.clock.limit += o.rounds ?? 0;
+  }
   return s;
 }
 

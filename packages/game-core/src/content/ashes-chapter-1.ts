@@ -131,15 +131,14 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
   c1_e1: {
     title: "La Cuesta de la Puerta", kicker: "Capítulo I · El camino", layout: "encounter", art: "inc-presence", ambience: "wind",
     beats: [
-      {"text":"Corréis. La cuesta tiene doscientos pasos y los perros conocen todos los atajos."},
-      {"text":"No muerden para comer. Muerden como quien sujeta una manga para que no te vayas."},
-      {"text":"Sylra tumba a uno antes de la última curva. Otro llega antes que vosotros a la siguiente, y huele a lana quemada."},
-    ],
-    effects: [
-      {"type":"wound","hero":"random","n":1},
+      {"id":"c1_e1.01","text":"Corréis. La cuesta tiene doscientos pasos y los perros conocen todos los atajos."},
+      {"id":"c1_e1.02","text":"No muerden para comer. Muerden como quien sujeta una manga para que no te vayas."},
+      {"id":"c1_e1.03","text":"Abajo, el portero ya le está dando al torno. Da igual cuántos perros queden atrás: hay que estar al otro lado antes de que baje el rastrillo."},
     ],
     next: [
-      {"to":"c1_ridge_won"},
+      {"to":"c1_ridge_won","when":[{"grade":["c1_e1","complete"]}]},
+      {"to":"c1_ridge_won","when":[{"grade":["c1_e1","costly"]}],"effects":[{"type":"wound","hero":"random","n":1}]},
+      {"to":"c1_ridge_lost","when":[{"grade":["c1_e1","defeat"]}]},
     ],
   },
   c1_ridge_won: {
@@ -148,11 +147,30 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
       {"id":"c1_ridge_won.01","who":"portero","text":"¡Dentro, dentro! ¡Que esto baja solo y no respondo!"},
       {"id":"c1_ridge_won.02","text":"Pasáis por debajo del rastrillo con la ropa llena de ceniza."},
       {"id":"c1_ridge_won.03","text":"Los perros no intentan entrar. Se sientan. Esperan, como quien sabe que tarde o temprano alguien abre."},
-      {"id":"c1_ridge_won.04","who":"kael","text":"Uno cojea. Vamos despacio."},
+      {"id":"c1_ridge_won.04","who":"kael","text":"Uno cojea. Vamos despacio.","when":[{"grade":["c1_e1","costly"]}]},
       {"id":"c1_ridge_won.05","who":"sylra","text":"Al que he tumbado llevaba collar."},
     ],
     effects: [
       {"type":"flag","id":"hounds_thinned"},
+    ],
+    next: [
+      {"to":"c1_gate"},
+    ],
+  },
+  c1_ridge_lost: {
+    title: "Por la tapia del mercado", kicker: "Capítulo I · El camino", layout: "dialogue", art: "market", ambience: "wind",
+    beats: [
+      {"id":"c1_ridge_lost.01","text":"La puerta se cierra con vosotros fuera. Lo que viene después es una tapia, muchas manos y una que tira más fuerte que el resto."},
+      {"id":"c1_ridge_lost.02","who":"garran","text":"Cuatro. Ninguno muerto. Bien, que aquí no compro muertos."},
+      {"id":"c1_ridge_lost.03","who":"maelis","text":"Gracias."},
+      {"id":"c1_ridge_lost.04","who":"garran","text":"No me las des. La tapia la paga el que la rompe. Lo apunto."},
+      {"id":"c1_ridge_lost.05","who":"garran","text":"Mira que se lo tengo dicho al Fuero. Que esos bichos no quieren comer."},
+    ],
+    effects: [
+      {"type":"meet","who":"garran"},
+      {"type":"flag","id":"hound_truth"},
+      {"type":"flag","id":"late_arrival"},
+      {"type":"wound","hero":"all","n":1},
     ],
     next: [
       {"to":"c1_gate"},
@@ -257,15 +275,14 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
   c1_e2: {
     title: "Los perros vuelven", kicker: "Capítulo I · La noche del toque", layout: "encounter", art: "village", ambience: "hearth",
     beats: [
-      {"text":"Hasta el alba quedan unas horas. Se pasan así: un cubo, una puerta, un perro, otro cubo."},
-      {"text":"Tiso va detrás llamándolos por su nombre. Algunos levantan la cabeza. Ninguno deja de rascar."},
-      {"text":"Uno de vosotros ha estado sujetando con las manos una puerta que ya ardía. No la suelta hasta que clarea."},
-    ],
-    effects: [
-      {"type":"wound","hero":"random","n":2},
+      {"id":"c1_e2.01","text":"Hasta el alba quedan unas horas, y por las bocacalles siguen entrando perros."},
+      {"id":"c1_e2.02","text":"Tiso se planta junto a la fuente y los llama por su nombre. Los que ya no tienen puerta que rascar van hacia él."},
+      {"id":"c1_e2.03","text":"Mientras lo tengan a él, no arde nada más. Hay que llegar así a la primera luz."},
     ],
     next: [
-      {"to":"c1_hounds_won"},
+      {"to":"c1_hounds_won","when":[{"grade":["c1_e2","complete"]}]},
+      {"to":"c1_hounds_won","when":[{"grade":["c1_e2","costly"]}],"effects":[{"type":"wound","hero":"random","n":2}]},
+      {"to":"c1_hounds_lost","when":[{"grade":["c1_e2","defeat"]}]},
     ],
   },
   c1_hounds_won: {
@@ -275,10 +292,28 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
       {"id":"c1_hounds_won.02","who":"tiso","text":"Trueno. Sota. La Niña. Los voy a colgar donde estaban."},
       {"id":"c1_hounds_won.03","who":"garran","text":"Los soportales siguen ahí. Esta noche abro tarde. Para vosotros.","when":[{"flag":"market_saved"}]},
       {"id":"c1_hounds_won.04","who":"garran","text":"Tres puestos menos. Ahora, que en Cereros no ha faltado nadie al recuento.","when":[{"flag":"streets_saved"}]},
-      {"id":"c1_hounds_won.05","who":"maelis","text":"Aprieta aquí. No, tú no, que estás peor que él."},
+      {"id":"c1_hounds_won.05","who":"maelis","text":"Aprieta aquí. No, tú no, que estás peor que él.","when":[{"grade":["c1_e2","costly"]}]},
     ],
     next: [
       {"to":"c1_migas"},
+    ],
+  },
+  c1_hounds_lost: {
+    title: "Se van con él", kicker: "Capítulo I · La noche del toque", layout: "dialogue", art: "inc-traveller", ambience: "hearth",
+    beats: [
+      {"id":"c1_hounds_lost.01","text":"Cuando ya no podéis levantar los brazos, los perros paran. No por vosotros."},
+      {"id":"c1_hounds_lost.02","who":"tiso","text":"Ya está. Ya está, bonitos. Que ya voy."},
+      {"id":"c1_hounds_lost.03","who":"sylra","text":"Tiso. Ahí fuera no hay nada."},
+      {"id":"c1_hounds_lost.04","who":"tiso","text":"Hija, eso mismo les dije yo a ellos."},
+      {"id":"c1_hounds_lost.05","text":"Sale sin cojear. Los perros van a su paso, y la de la cinta, la primera."},
+    ],
+    effects: [
+      {"type":"flag","id":"tiso_gone"},
+      {"type":"wound","hero":"all","n":1},
+      {"type":"world","text":"Tiso Barral salió de Brasal antes del alba, con sus perros. No ha vuelto."},
+    ],
+    next: [
+      {"to":"c1_morning"},
     ],
   },
   c1_migas: {
@@ -376,20 +411,24 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
   c1_e3: {
     title: "La galería del Siete", kicker: "Capítulo I · Un día, tres sitios", layout: "encounter", art: "mines", ambience: "cavern",
     beats: [
-      {"text":"El agua sube a golpes, con descansos, como algo que respira."},
-      {"text":"Kael mete el hombro debajo de la viga. Rufo sale sin una bota y pide perdón por la bota."},
-      {"text":"Del agua salen manos. No arañan. Tiran con cuidado, como quien saca a alguien."},
-      {"text":"Con el último golpe ya no hay galería. Hay gente sentada en el barro, y alguien que empieza a contar."},
+      {"id":"c1_e3.01","text":"El agua sube a golpes, con descansos, como algo que respira."},
+      {"id":"c1_e3.02","text":"Al fondo cuentan cuatro voces, cada una desde un sitio distinto. Hay que llegar hasta ellas, hacer fuerza y traerlas de vuelta."},
+      {"id":"c1_e3.03","text":"Del agua salen manos. No arañan. Tiran con cuidado, como quien saca a alguien."},
     ],
     next: [
-      {"to":"c1_mine_full"},
+      {"to":"c1_mine_full","when":[{"grade":["c1_e3","complete"]}]},
+      {"to":"c1_mine_full","when":[{"grade":["c1_e3","costly"]}],"effects":[{"type":"flag","id":"elias_dead"}]},
+      {"to":"c1_mine_partial","when":[{"grade":["c1_e3","partial"]}]},
+      {"to":"c1_mine_lost","when":[{"grade":["c1_e3","defeat"]}]},
     ],
   },
   c1_mine_full: {
     title: "Cuadra", kicker: "Capítulo I · Un día, tres sitios", layout: "dialogue", art: "road-mountain", ambience: "wind",
     beats: [
-      {"id":"c1_mine_full.01","who":"noa","text":"Rufo. Chata. Elías. Y yo la última. Cuadra."},
-      {"id":"c1_mine_full.02","who":"elias","text":"Con lo bien que me venía a mí morirme en martes."},
+      {"id":"c1_mine_full.01","who":"noa","text":"Rufo. Chata. Elías. Y yo la última. Cuadra.","when":[{"not":{"grade":["c1_e3","costly"]}}]},
+      {"id":"c1_mine_full.01b","who":"noa","text":"Rufo. Chata. Yo. Falta Elías. No cuadra. Dejadme contar otra vez.","when":[{"grade":["c1_e3","costly"]}]},
+      {"id":"c1_mine_full.02b","who":"jimena","text":"Se jubilaba en marzo. Dame su chapa. No, dámela a mí.","when":[{"grade":["c1_e3","costly"]}]},
+      {"id":"c1_mine_full.02","who":"elias","text":"Con lo bien que me venía a mí morirme en martes.","when":[{"not":{"grade":["c1_e3","costly"]}}]},
       {"id":"c1_mine_full.03","who":"jimena","text":"La próxima vez sales cuando yo lo diga."},
       {"id":"c1_mine_full.04","who":"noa","text":"Jimena. Al fondo hay un tabique nuestro. De hace un año. Se oye rezar detrás."},
       {"id":"c1_mine_full.05","who":"jimena","text":"Lo mandé cegar yo. Da a la cripta. Tengo pólvora para cegarla mejor. Cuando queráis hablarlo, sé dónde vivo."},
@@ -400,6 +439,54 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
       {"type":"flag","id":"siete_ally"},
       {"type":"gold","n":75},
       {"type":"world","text":"La Cuadrilla del Siete os debe la vida de su gente. Jimena Tormo no suele deber nada."},
+    ],
+    next: [
+      {"to":"c1_dusk","when":[{"flag":"half_day"}]},
+      {"to":"c1_hub_late"},
+    ],
+  },
+  c1_mine_partial: {
+    title: "La última", kicker: "Capítulo I · Un día, tres sitios", layout: "dialogue", art: "mines", ambience: "cavern",
+    beats: [
+      {"id":"c1_mine_partial.01","who":"noa","text":"Rufo y la Chata, ¿están? Bien. Dos y dos."},
+      {"id":"c1_mine_partial.02","who":"jimena","text":"¡No te muevas de ahí!"},
+      {"id":"c1_mine_partial.03","who":"noa","text":"Si me quedo, me mojo. Aquí detrás hay un paso. Está seco y hace calor. Elías dice que huele a iglesia."},
+      {"id":"c1_mine_partial.04","who":"noa","text":"Yo salgo la última. Es la norma."},
+      {"id":"c1_mine_partial.05","text":"La luz del candil se aparta del hueco."},
+    ],
+    effects: [
+      {"type":"flag","id":"noa_missing"},
+      {"type":"flag","id":"siete_ally"},
+      {"type":"gold","n":50},
+      {"type":"world","text":"Noa Arce y Elías siguen bajo tierra. Alguien ha dejado sus chapas vueltas del revés."},
+    ],
+    choices: [
+      {"id":"promise","label":"«Volvemos a por vosotros.»","effects":[{"type":"flag","id":"said_return"}],"outcome":[{"id":"c1_mine_partial.promise.1","who":"kael","text":"Volvemos a por vosotros."},{"id":"c1_mine_partial.promise.2","text":"Al otro lado, alguien repite la frase en voz baja. No parece Noa."}]},
+      {"id":"silent","label":"No prometer nada; dejar una cuerda atada","outcome":[{"id":"c1_mine_partial.silent.1","who":"sylra","text":"Si quiere subir, tendrá por dónde."},{"id":"c1_mine_partial.silent.2","who":"jimena","text":"Podíais haberle dicho algo."}]},
+    ],
+    next: [
+      {"to":"c1_dusk","when":[{"flag":"half_day"}]},
+      {"to":"c1_hub_late"},
+    ],
+  },
+  c1_mine_lost: {
+    title: "Cuatro chapas", kicker: "Capítulo I · Un día, tres sitios", layout: "dialogue", art: "mines", ambience: "water",
+    beats: [
+      {"id":"c1_mine_lost.01","text":"El agua os saca a vosotros. Un rato después escupe a Rufo y a la Chata, azules y vivos. Y a nadie más."},
+      {"id":"c1_mine_lost.02","who":"jimena","text":"Se han metido hacia dentro. Los he oído. Hacia dentro, Dios bendito, donde el tabique."},
+      {"id":"c1_mine_lost.03","who":"maelis","text":"Entonces siguen vivos."},
+      {"id":"c1_mine_lost.04","who":"jimena","text":"Eso es lo que me preocupa."},
+      {"id":"c1_mine_lost.05","text":"Por la rendija todavía llega una voz, pequeña y muy clara: «Yo salgo la última. Es la norma»."},
+    ],
+    effects: [
+      {"type":"flag","id":"noa_missing"},
+      {"type":"flag","id":"siete_grudge"},
+      {"type":"wound","hero":"all","n":1},
+      {"type":"world","text":"Noa Arce y Elías siguen bajo tierra. Alguien ha dejado sus chapas vueltas del revés."},
+    ],
+    choices: [
+      {"id":"promise","label":"Gritar por la rendija: «Volvemos a por vosotros.»","effects":[{"type":"flag","id":"said_return"}],"outcome":[{"id":"c1_mine_lost.promise.1","who":"kael","text":"Volvemos a por vosotros."},{"id":"c1_mine_lost.promise.2","who":"jimena","text":"Eso le dije yo a mis hermanos."}]},
+      {"id":"silent","label":"Quedarse con Jimena hasta que ella hable","outcome":[{"id":"c1_mine_lost.silent.1","text":"Pasa un cuarto de hora."},{"id":"c1_mine_lost.silent.2","who":"jimena","text":"Idos. Mañana os odiaré con más orden."}]},
     ],
     next: [
       {"to":"c1_dusk","when":[{"flag":"half_day"}]},
@@ -624,6 +711,7 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
     ],
     next: [
       {"to":"c1_voice_promise","when":[{"flag":"vela_promise"}]},
+      {"to":"c1_voice_mine","when":[{"flag":"said_return"}]},
       {"to":"c1_voice_noa","when":[{"flag":"said_never"}]},
       {"to":"c1_voice_plain"},
     ],
@@ -641,6 +729,7 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
     ],
     next: [
       {"to":"c1_voice_promise","when":[{"flag":"vela_promise"}]},
+      {"to":"c1_voice_mine","when":[{"flag":"said_return"}]},
       {"to":"c1_voice_plain"},
     ],
   },
@@ -673,6 +762,18 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
       {"id":"c1_voice_promise.05","who":"maelis","text":"Esa es mi voz."},
       {"id":"c1_voice_promise.06","who":"eldric","text":"No inventa nada. Fijaos: solo sabe decir lo que ya hemos dicho. No le contestéis.","when":[{"flag":"bond_told"}]},
       {"id":"c1_voice_promise.07","who":"dorrin","text":"Este hierro fue otra cosa. Esto lo soldó alguien llorando.","when":[{"party":"dorrin"}]},
+    ],
+  },
+  c1_voice_mine: {
+    title: "Detrás de la puerta (los de abajo)", kicker: "Capítulo I · La víspera", layout: "dialogue", art: "vault", ambience: "cavern",
+    beats: [
+      {"id":"c1_voice_mine.01","text":"Hay un guante de minero en el escalón. Está mojado."},
+      {"id":"c1_voice_mine.02","who":"hueco","text":"Yo salgo la última. Es la norma."},
+      {"id":"c1_voice_mine.03","who":"kael","text":"¡Noa!"},
+      {"id":"c1_voice_mine.04","who":"hueco","text":"Volvemos a por vosotros."},
+      {"id":"c1_voice_mine.05","who":"sylra","text":"Quieto. Ha dicho lo tuyo con tu misma voz."},
+      {"id":"c1_voice_mine.06","who":"eldric","text":"No inventa nada. Solo sabe decir lo que ya se ha dicho. No le contestéis.","when":[{"flag":"bond_told"}]},
+      {"id":"c1_voice_mine.07","who":"hueco","text":"Siéntense, por favor. Han venido de muy lejos."},
     ],
   },
   c1_voice_noa: {
@@ -939,16 +1040,14 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
   c1_e4: {
     title: "Las tres calles", kicker: "Capítulo I · El humo", layout: "encounter", art: "village", ambience: "wind",
     beats: [
-      {"text":"El carro sube casa por casa. En algunas puertas llegáis antes que los nudillos. En otras, a la vez."},
-      {"text":"Eldric tapa las rendijas con mantas mojadas. Sylra canta números en voz alta, para que en el humo haya algo que seguir."},
-      {"text":"El último en subir es un hombre con una silla. Nadie le pregunta por la silla."},
-      {"text":"Al llegar a la Mayor, Garrán os mete una bolsa en el bolsillo sin miraros. «Portes», dice."},
-    ],
-    effects: [
-      {"type":"gold","n":50},
+      {"id":"c1_e4.01","text":"El carro va a paso de mula, y con gente dentro más despacio todavía. A la calle Mayor le faltan nueve puertas."},
+      {"id":"c1_e4.02","text":"La guardia vieja va llamando casa por casa. No corre."},
+      {"id":"c1_e4.03","text":"Si se arriman al carro, el carro se para. Con apartarlos basta."},
     ],
     next: [
-      {"to":"c1_streets_won"},
+      {"to":"c1_streets_won","when":[{"grade":["c1_e4","complete"]}],"effects":[{"type":"gold","n":50}]},
+      {"to":"c1_streets_partial","when":[{"grade":["c1_e4","partial"]}],"effects":[{"type":"wound","hero":"random","n":1}]},
+      {"to":"c1_streets_lost","when":[{"grade":["c1_e4","defeat"]}]},
     ],
   },
   c1_streets_won: {
@@ -961,6 +1060,40 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
     ],
     effects: [
       {"type":"world","text":"De las tres calles salieron sesenta y uno. No falta nadie."},
+    ],
+    next: [
+      {"to":"c1_smoke"},
+    ],
+  },
+  c1_streets_partial: {
+    title: "La otra calle", kicker: "Capítulo I · El humo", layout: "dialogue", art: "village", ambience: "market",
+    beats: [
+      {"id":"c1_streets_partial.01","who":"garran","text":"Cuarenta y ocho. De sesenta y uno."},
+      {"id":"c1_streets_partial.02","text":"Los de Cereros están todos. En Pozo Tibio, las últimas casas no contestaron.","when":[{"flag":"saved_cereros"}]},
+      {"id":"c1_streets_partial.03","text":"Los de Pozo Tibio están todos. En Cereros, alguien había dejado las velas encendidas para que se viera dónde ir.","when":[{"flag":"saved_pozo"}]},
+      {"id":"c1_streets_partial.04","who":"maelis","text":"¿Han salido por otro lado?"},
+      {"id":"c1_streets_partial.05","who":"garran","text":"Han abierto. Llamaron a la puerta con educación, y abrieron."},
+    ],
+    effects: [
+      {"type":"flag","id":"streets_partial"},
+      {"type":"world","text":"Trece vecinos de Brasal abrieron la puerta."},
+    ],
+    next: [
+      {"to":"c1_smoke"},
+    ],
+  },
+  c1_streets_lost: {
+    title: "Abrieron", kicker: "Capítulo I · El humo", layout: "dialogue", art: "inc-pilgrims", ambience: "wind",
+    beats: [
+      {"id":"c1_streets_lost.01","text":"No corren. No gritan. Una mujer vuelve a casa a cerrar con llave, y se pone otra vez en la fila."},
+      {"id":"c1_streets_lost.02","who":"kael","text":"¡Alto! ¡Quietos! ¡Mirad dónde vais!"},
+      {"id":"c1_streets_lost.03","text":"El hombre os sonríe. «Dicen que hay sitio», contesta."},
+      {"id":"c1_streets_lost.04","who":"garran","text":"Dejad de mirarlos. Cerrad la Mayor. Tablas, puertas, lo que haya. Mañana lloro."},
+    ],
+    effects: [
+      {"type":"flag","id":"streets_lost"},
+      {"type":"wound","hero":"all","n":1},
+      {"type":"world","text":"Las tres calles bajaron en fila, sin que nadie las empujara."},
     ],
     next: [
       {"to":"c1_smoke"},

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
-  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, fillParty, missionReport, placeOf, restoreBook, startBook, type HeroId,
+  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, entrance, fillParty, missionReport, restoreBook, startBook, type HeroId,
   type BookAction, type BookProgress, type GameState, type Victor,
 } from '@aoth/game-core';
 import { DEV } from './env';
@@ -110,8 +110,9 @@ export class CampaignService {
   /** Development and tests only: writes an outcome for the current mission without playing it, built or not. */
   private simulate(by: Victor, loot: string[] = []) {
     const p = this.prog();
-    if (!DEV || p?.phase !== 'mission') return;
-    const real = placeOf(this.book(), p.target!), mapId = real.mapId ?? 'simulated', n = seed();
+    const real = p && entrance(this.book(), p);
+    if (!DEV || !real) return;
+    const mapId = real.mapId ?? 'simulated', n = seed();
     const book = { ...this.book(), places: this.book().places.map((x) => (x.id === real.id ? { ...x, mapId } : x)) };
     const run = bookStep(book, p, { type: 'start', seed: n });
     this.save(bookStep(book, run, { type: 'resolve', report: { seed: n, mapId, by, rounds: 0, kills: 0, party: p.party, hp: {}, loot } }));

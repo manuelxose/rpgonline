@@ -1,21 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { ASHES_CHAPTER_1 } from './content/ashes-chapter-1';
 import {
-  ASHES_BOOK as book, bookHealth, bookStep, castBook, choicesOf, classesOf, destinations, gradeOf, pageOf, restoreBook, startBook,
-  type BookProgress, type Condition, type HeroId, type Victor,
+  ASHES_BOOK as book, bookGame, bookHealth, bookStep, castBook, choicesOf, classesOf, destinations, entrance, gradeOf, pageOf, restoreBook, startBook,
+  type BookProgress, type Condition, type Grade, type HeroId, type MissionReport, type Victor,
 } from './index';
 
 const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) => bookStep(b, x, { type: 'class', hero, cls: classesOf(hero)[0]!.id }), p);
-/** SIMULATED outcome of the crypt. */
-const crypt = (p: BookProgress, by: Victor, b = book, rounds = 9) => {
+/** SIMULATED outcome of the board the party is about to enter. */
+const fight = (p: BookProgress, by: Victor, b = book, more: Partial<MissionReport> = {}) => {
   const run = bookStep(b, p, { type: 'start', seed: 1 });
-  return bookStep(b, run, { type: 'resolve', report: { seed: 1, mapId: 'crypt_of_ashes', by, rounds, kills: 7, party: run.party, hp: {} } });
+  return bookStep(b, run, { type: 'resolve', report: { seed: 1, mapId: entrance(b, p)!.mapId!, by, rounds: 9, kills: 7, party: run.party, hp: {}, ...more } });
 };
+const down = { hp: { kael: { hp: 0, max: 12 } } };
+/** Every way each skirmish of the chapter can end. */
+const WAYS: Record<string, Partial<Record<Grade, [Victor, Partial<MissionReport>]>>> = {
+  c1_e1: { complete: ['heroes', {}], costly: ['heroes', down], defeat: ['hollow', {}] },
+  c1_e2: { complete: ['heroes', { npcs: { npc_tiso: { hp: 4, max: 8 } } }], costly: ['heroes', { npcs: { npc_tiso: { hp: 3, max: 8 } } }], defeat: ['hollow', {}] },
+  c1_e3: { complete: ['heroes', { rescued: 3, ...down }], costly: ['heroes', { rescued: 3, npcs: { m: { hp: 0, max: 4 } } }], partial: ['hollow', { rescued: 2 }], defeat: ['hollow', { rescued: 1 }] },
+  c1_e4: { complete: ['heroes', { npcs: { cart: { hp: 6, max: 12 } }, ...down }], partial: ['heroes', { npcs: { cart: { hp: 5, max: 12 } } }], defeat: ['hollow', {}] },
+};
+const skirmish = (p: BookProgress, grade: Grade = 'complete', b = book) => fight(p, WAYS[p.scene!]![grade]![0], b, WAYS[p.scene!]![grade]![1]);
 /** Reads on with these decisions (the first open one in any other scene) up to the camp after the crypt. */
-function play(by: Victor, prefer: Record<string, string>, b = book, p = enlist(startBook(b, 7), b)) {
+function play(by: Victor, prefer: Record<string, string>, b = book, p = enlist(startBook(b, 7), b), grades: Record<string, Grade> = {}) {
   for (let i = 0; i < 200 && p.phase !== 'camp'; i++) {
     if (p.phase === 'map') p = bookStep(b, p, { type: 'go', to: 'crypt' });
-    else if (p.phase === 'mission') p = crypt(p, by, b);
+    else if (p.phase === 'mission') p = fight(p, by, b);
+    else if (entrance(b, p)) p = skirmish(p, grades[p.scene!], b);
     else {
       const open = p.chosen ? [] : choicesOf(b, p, p.scene!).filter((c) => c.open);
       p = bookStep(b, p, open.length ? { type: 'choose', choice: prefer[p.scene!] ?? open[0]!.id } : { type: 'next' });
@@ -36,7 +46,7 @@ describe('Chapter I in the campaign book', () => {
     const p = play(by, prefer);
     expect(told(p)).toContain(ending);
     expect(told(p).at(-1)).toBe(by === 'heroes' ? 'c1_dawn' : 'c1_smoke');
-    expect(p.results).toEqual({ crypt: by });
+    expect(p.results.crypt).toBe(by);
   });
 
   it('has no dead end: every decision, in every order, reaches the camp, and every scene is told', () => {
@@ -45,7 +55,7 @@ describe('Chapter I in the campaign book', () => {
     for (const s of Object.values(book.scenes)) for (const x of [...(s.next ?? []), ...(s.choices ?? [])]) x.when?.forEach(cond);
     const seen = new Set<string>(), scenes = new Set<string>(), ends = new Set<string>(), queue = [enlist(startBook(book, 7))];
     while (queue.length) {
-      const p = queue.pop()!, key = [p.phase, p.scene, p.chosen, p.results.crypt, p.reports.crypt?.rounds, ...p.flags.filter((f) => read.has(f)).sort()].join();
+      const p = queue.pop()!, key = [p.phase, p.scene, p.chosen, p.results.crypt, p.reports.crypt?.rounds, p.journal.at(-2)?.kind === 'mission' && p.reports[Object.keys(p.reports).at(-1)!] && gradeOf(p.reports[Object.keys(p.reports).at(-1)!]!), ...p.flags.filter((f) => read.has(f)).sort()].join();
       if (seen.has(key)) continue;
       seen.add(key);
       if (p.scene) { scenes.add(p.scene); expect(pageOf(book, p).beats.length, key).toBeGreaterThan(0); }
@@ -53,7 +63,11 @@ describe('Chapter I in the campaign book', () => {
       if (p.phase === 'map') { expect(destinations(book, p).map((x) => x.id)).toEqual(['crypt']); queue.push(bookStep(book, p, { type: 'go', to: 'crypt' })); continue; }
       if (p.phase === 'mission') {
         for (const h of Object.keys(p.party)) expect(bookHealth(p, h).hp, h).toBeGreaterThan(bookHealth(p, h).max / 2); // the road tires the party, it does not decide the fight
-        queue.push(crypt(p, 'heroes'), crypt(p, 'heroes', book, 14), crypt(p, 'hollow'));
+        queue.push(fight(p, 'heroes'), fight(p, 'heroes', book, { rounds: 14 }), fight(p, 'hollow'));
+        continue;
+      }
+      if (entrance(book, p)) {
+        for (const g of Object.keys(WAYS[p.scene!]!) as Grade[]) { const q = skirmish(p, g); expect(gradeOf(q.reports[p.scene!]!)).toBe(g); queue.push(q); }
         continue;
       }
       const choices = p.chosen ? [] : choicesOf(book, p, p.scene!), open = choices.filter((c) => c.open);
@@ -62,6 +76,7 @@ describe('Chapter I in the campaign book', () => {
       else queue.push(bookStep(book, p, { type: 'next' }));
     }
     expect(Object.keys(ASHES_CHAPTER_1).filter((s) => !scenes.has(s))).toEqual([]);
+    expect(Object.keys(ASHES_CHAPTER_1)).toEqual(expect.arrayContaining(['c1_ridge_lost', 'c1_hounds_lost', 'c1_mine_partial', 'c1_mine_lost', 'c1_streets_partial', 'c1_streets_lost']));
     expect([...ends].sort()).toEqual(['heroes', 'hollow'].flatMap((by) => ['relief', 'seal', 'steel', 'truth'].map((plan) => `${by} plan_${plan}`)));
   }, 60_000);
 
@@ -112,7 +127,8 @@ describe('Chapter I in the campaign book', () => {
       for (let i = 0; i < 9 && q.phase !== 'camp' && q.journal.filter((j) => j.kind === 'scene').length === opened; i++) {
         const c = p.journal.slice(at[n]).find((j) => j.kind === 'decision' && j.scene === q.scene);
         if (q.phase === 'map') q = bookStep(book, q, { type: 'go', to: 'crypt' });
-        else if (q.phase === 'mission') q = crypt(q, 'heroes');
+        else if (q.phase === 'mission') q = fight(q, 'heroes');
+        else if (entrance(book, q)) q = skirmish(q);
         else if (c?.kind === 'decision' && !q.chosen && choicesOf(book, q, q.scene!).length) {
           q = bookStep(book, q, { type: 'choose', choice: c.choice });
           if (q.chosen) expect(pageOf(book, q)).toEqual(pages[n]); // deciding does not rewrite what was read
@@ -135,5 +151,58 @@ describe('Chapter I in the campaign book', () => {
     const p = play('heroes', { ...steel, c1_hub: 'tower', c1_tower: 'cut' }), was = JSON.parse(JSON.stringify(p).replaceAll('"c1_anselmo"', '"c1_anselmo_rope_cut"'));
     expect(told(was)).toContain('c1_anselmo_rope_cut');
     expect(restoreBook(book, was)).toEqual(p);
+  });
+
+  describe('skirmishes', () => {
+    /** The book open at the page before a skirmish, with whatever was done before. */
+    const before = (scene: string, more: Partial<BookProgress> = {}): BookProgress => {
+      const p = startBook(book, 7);
+      return { ...p, scene, journal: [...p.journal, { kind: 'scene', scene }], ...more };
+    };
+    const next = (p: BookProgress) => bookStep(book, p, { type: 'next' });
+
+    it('are fought where the story is, with no class, and give nothing but the story', () => {
+      const p = before('c1_e1', { wounds: { kael: 2 } });
+      expect(entrance(book, p)!.id).toBe('c1_e1');
+      expect(() => next(p)).toThrow();
+      expect(() => bookStep(book, p, { type: 'retreat' })).toThrow();
+      const run = bookStep(book, p, { type: 'start', seed: 5 }), s = bookGame(book, run, {});
+      expect(s.mapId).toBe('c1_e1');
+      expect(s.units.kael!.hp).toBe(s.units.kael!.maxHp - 2);
+      const q = skirmish(p);
+      expect([q.phase, q.scene, q.run]).toEqual(['prologue', 'c1_ridge_won', undefined]);
+      expect([q.xp, q.purse, q.hollow, q.wounds, q.market]).toEqual([p.xp, p.purse, p.hollow, {}, undefined]);
+      expect(entrance(book, q)).toBeUndefined();
+      expect(next(q).scene).toBe('c1_gate');
+      expect(() => fight(q, 'heroes')).toThrow(); // it cannot be fought twice
+      for (const at of [p, q]) expect(destinations(book, at).map((x) => x.id)).toEqual(['crypt']);
+      expect(restoreBook(book, JSON.parse(JSON.stringify(run)))).toEqual(run);
+    });
+
+    it('leave their mark by how they went, and the page says so', () => {
+      const costly = skirmish(before('c1_e2'), 'costly');
+      expect(Object.values(costly.wounds)).toEqual([2]);
+      expect(pageOf(book, costly).left).toEqual([{ type: 'wound', hero: 'random', n: 2 }]);
+      const elias = skirmish(before('c1_e3'), 'costly');
+      expect(elias.flags).toContain('elias_dead');
+      expect(pageOf(book, elias).beats.map((b) => b.id)).toEqual(expect.arrayContaining(['c1_mine_full.01b', 'c1_mine_full.02b']));
+      expect(pageOf(book, skirmish(before('c1_e3'))).beats.map((b) => b.id)).not.toContain('c1_mine_full.01b');
+      expect(skirmish(before('c1_e3')).purse.gold).toBe(75); // the scene pays, not each miner
+      expect(skirmish(before('c1_e4')).purse.gold).toBe(50);
+    });
+
+    it('keep the phase they were in: after the crypt, the smoke still leads to the camp', () => {
+      const p = play('hollow', { c1_plan: 'steel' }, book, undefined, { c1_e4: 'defeat' });
+      expect(told(p)).toEqual(expect.arrayContaining(['c1_streets', 'c1_e4', 'c1_streets_lost', 'c1_smoke']));
+      expect([p.phase, p.xp.kael]).toEqual(['camp', 1]);
+    });
+
+    it('carry what was done before to the board', () => {
+      const open = (scene: string, flags: string[]) => bookGame(book, bookStep(book, before(scene, { flags }), { type: 'start', seed: 5 }), {});
+      expect(open('c1_e2', ['market_saved']).flags).toMatchObject({ shut: 2 });
+      expect(open('c1_e2', ['streets_saved', 'hounds_thinned']).flags).toMatchObject({ shut: 1, calm: 1 });
+      expect(open('c1_e4', []).clock!.limit).toBe(13);
+      for (const f of [['streets_saved'], ['town_knows'], ['streets_saved', 'town_knows']]) expect(open('c1_e4', f).clock!.limit).toBe(15);
+    });
   });
 });

@@ -801,13 +801,14 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
     u.statuses = [];
     pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
     if (u.side === 'npc' && ctx.map.def.mission?.escort) { hollowWins(ctx, 'escortLost'); return; }
-    if (u.side === 'npc' && u.defId === ctx.map.def.mission?.ward?.defId) { hollowWins(ctx, 'wardLost'); return; }
+    if (u.side === 'npc' && u.defId === ctx.map.def.mission?.ward?.defId) { hollowWins(ctx, 'wardLost', { unit: U(u) }); return; }
     const pr = ctx.map.def.mission?.prisoners;
     if (u.side === 'npc' && pr && u.defId === pr.defId) {
       const n = (Number(ctx.s.flags['offered']) || 0) + 1;
       ctx.s.flags['offered'] = n;
-      pushLog(ctx, 'prisonerDies', { unit: U(u), n, total: pr.needed }, 'danger');
-      if (n >= pr.needed) hollowWins(ctx, 'prisonersLost');
+      const most = Math.min(pr.needed, pr.cells.length - pr.needed + 1);
+      pushLog(ctx, 'prisonerDies', { unit: U(u), n, total: most }, 'danger');
+      if (n >= most) hollowWins(ctx, 'prisonersLost');
       return;
     }
     if (u.side === 'npc') return;
@@ -2256,11 +2257,11 @@ function checkAllDown(ctx: Ctx): void {
   if (heroes(s).every((h) => h.downed)) hollowWins(ctx, 'allFallen');
 }
 
-function hollowWins(ctx: Ctx, why: MsgKey): void {
+function hollowWins(ctx: Ctx, why: MsgKey, args: Msg['args'] = {}): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
-  if (ctx.map.def.mission?.next) { pushLog(ctx, why, {}, 'danger'); nextSection(ctx, 'hollow'); return; }
+  if (ctx.map.def.mission?.next) { pushLog(ctx, why, args, 'danger'); nextSection(ctx, 'hollow'); return; }
   ctx.s.phase = 'defeat';
-  pushLog(ctx, why, {}, 'danger');
+  pushLog(ctx, why, args, 'danger');
   ctx.events.push({ type: 'gameOver', result: 'defeat' });
 }
 
@@ -2449,9 +2450,13 @@ function hollowStep(ctx: Ctx): boolean {
   drawOmen(ctx);
   omensAtHollowStart(ctx);
   if (map.def.mission?.reinforce) spawnAt(ctx, map.def.mission.reinforce, 1);
+  const relays = map.def.mission?.relays;
+  if (relays?.rounds.includes(s.round)) spawnAt(ctx, relays.defId, Infinity);
   const waves = map.def.mission?.waves;
+  const lanes = map.def.reinforcementSpawns.filter((p) => s.flags['shut'] !== (p.x < map.width / 2 ? 1 : 2));
   // balance: one point rests each turn, round the room (MISIONES II-3a)
-  if (waves) map.def.reinforcementSpawns.forEach((p, i) => i !== s.round % map.def.reinforcementSpawns.length && spawnAt(ctx, waves[(s.round + i) % waves.length]!, 1, [p]));
+  const resting = s.round === 1 && s.flags['calm'] ? 2 : 1;
+  if (waves) lanes.forEach((p, i) => (i - (s.round % lanes.length) + lanes.length) % lanes.length >= resting && spawnAt(ctx, waves[(s.round + i) % waves.length]!, 1, [p]));
   for (const f of Object.values(s.objects)) {
     if (f.kind !== 'fissure' || f.state !== 'active' || !f.spawns) continue;
     spawnAt(ctx, f.spawns, 1, [f]); // a figure standing on the fissure keeps it shut

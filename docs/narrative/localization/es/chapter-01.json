@@ -2747,19 +2747,19 @@
   },
   "c1_e1.03": {
    "who": "narrador",
-   "text": "Sylra tumba a uno antes de la última curva. Otro llega antes que vosotros a la siguiente, y huele a lana quemada."
+   "text": "Abajo, el portero ya le está dando al torno. Da igual cuántos perros queden atrás: hay que estar al otro lado antes de que baje el rastrillo."
   },
   "c1_e2.01": {
    "who": "narrador",
-   "text": "Hasta el alba quedan unas horas. Se pasan así: un cubo, una puerta, un perro, otro cubo."
+   "text": "Hasta el alba quedan unas horas, y por las bocacalles siguen entrando perros."
   },
   "c1_e2.02": {
    "who": "narrador",
-   "text": "Tiso va detrás llamándolos por su nombre. Algunos levantan la cabeza. Ninguno deja de rascar."
+   "text": "Tiso se planta junto a la fuente y los llama por su nombre. Los que ya no tienen puerta que rascar van hacia él."
   },
   "c1_e2.03": {
    "who": "narrador",
-   "text": "Uno de vosotros ha estado sujetando con las manos una puerta que ya ardía. No la suelta hasta que clarea."
+   "text": "Mientras lo tengan a él, no arde nada más. Hay que llegar así a la primera luz."
   },
   "c1_e3.01": {
    "who": "narrador",
@@ -2767,31 +2767,23 @@
   },
   "c1_e3.02": {
    "who": "narrador",
-   "text": "Kael mete el hombro debajo de la viga. Rufo sale sin una bota y pide perdón por la bota."
+   "text": "Al fondo cuentan cuatro voces, cada una desde un sitio distinto. Hay que llegar hasta ellas, hacer fuerza y traerlas de vuelta."
   },
   "c1_e3.03": {
    "who": "narrador",
    "text": "Del agua salen manos. No arañan. Tiran con cuidado, como quien saca a alguien."
   },
-  "c1_e3.04": {
-   "who": "narrador",
-   "text": "Con el último golpe ya no hay galería. Hay gente sentada en el barro, y alguien que empieza a contar."
-  },
   "c1_e4.01": {
    "who": "narrador",
-   "text": "El carro sube casa por casa. En algunas puertas llegáis antes que los nudillos. En otras, a la vez."
+   "text": "El carro va a paso de mula, y con gente dentro más despacio todavía. A la calle Mayor le faltan nueve puertas."
   },
   "c1_e4.02": {
    "who": "narrador",
-   "text": "Eldric tapa las rendijas con mantas mojadas. Sylra canta números en voz alta, para que en el humo haya algo que seguir."
+   "text": "La guardia vieja va llamando casa por casa. No corre."
   },
   "c1_e4.03": {
    "who": "narrador",
-   "text": "El último en subir es un hombre con una silla. Nadie le pregunta por la silla."
-  },
-  "c1_e4.04": {
-   "who": "narrador",
-   "text": "Al llegar a la Mayor, Garrán os mete una bolsa en el bolsillo sin miraros. «Portes», dice."
+   "text": "Si se arriman al carro, el carro se para. Con apartarlos basta."
   }
  }
 }

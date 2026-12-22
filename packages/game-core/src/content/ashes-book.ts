@@ -45,6 +45,14 @@ export const ASHES_BOOK: CampaignBook = {
     { id: 'crypt', kind: 'mission', act: 0, name: 'La Cripta de las Cenizas', region: 'brasal', x: 0.505, y: 0.57, mapId: 'crypt_of_ashes', art: 'crypt',
       scene: 'crypt', reward: { heroes: { gold: 25 } }, won: 'crypt_won', lost: 'crypt_lost' },
 
+    // Chapter I: fought from their own page of the story (content/ashes-chapter-1.ts)
+    { id: 'c1_e1', kind: 'skirmish', act: 0, name: 'La Cuesta de la Puerta', region: 'brasal', x: 0.465, y: 0.478, mapId: 'c1_e1', art: 'inc-presence', scene: 'c1_e1' },
+    { id: 'c1_e2', kind: 'skirmish', act: 0, name: 'Los perros vuelven', region: 'brasal', x: 0.465, y: 0.478, mapId: 'c1_e2', art: 'village', scene: 'c1_e2',
+      odds: [{ when: [{ flag: 'streets_saved' }], flags: { shut: 1 } }, { when: [{ flag: 'market_saved' }], flags: { shut: 2 } }, { when: [{ flag: 'hounds_thinned' }], flags: { calm: 1 } }] },
+    { id: 'c1_e3', kind: 'skirmish', act: 0, name: 'La galería del Siete', region: 'brasal', x: 0.465, y: 0.478, mapId: 'c1_e3', art: 'mines', scene: 'c1_e3' },
+    { id: 'c1_e4', kind: 'skirmish', act: 0, name: 'Las tres calles', region: 'brasal', x: 0.465, y: 0.478, mapId: 'c1_e4', art: 'village', scene: 'c1_e4',
+      odds: [{ when: [{ flag: 'streets_saved' }], rounds: 2 }, { when: [{ flag: 'town_knows' }, { not: { flag: 'streets_saved' } }], rounds: 2 }] },
+
     { id: 'i1', kind: 'mission', act: 1, name: 'Las Forjas Anegadas', region: 'calderas', x: 0.505, y: 0.155, mapId: 'drowned_forges', art: 'forges',
       requires: [{ of: ['crypt'] }], scene: 'forges', reward: { heroes: { relic: 'last_flame_hammer' }, hollow: { relic: 'anvil_chain' } }, won: 'forges_won', lost: 'forges_lost' },
     { id: 'i2', kind: 'mission', act: 1, name: 'El Santuario Hueco', region: 'marjal', x: 0.875, y: 0.375, mapId: 'hollow_sanctum', art: 'sanctum',

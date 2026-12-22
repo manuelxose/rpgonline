@@ -6,11 +6,11 @@ El capítulo añade historia y **no añade niveles**. Al llegar a `act1`, héroe
 
 | Momento | XP héroes | XP Hueco | Nota |
 |---|---|---|---|
-| Escaramuzas `c1_e1`–`c1_e4` | 0 | 0 | Requiere `skirmish` **[falta]** |
+| Escaramuzas `c1_e1`–`c1_e4` | 0 | 0 | Lugar de tipo `skirmish` **[hay]** |
 | `crypt` | 1 | 1 | **[hay]**, gane quien gane |
 | **Total** | **1** | **1** | Una clase cuesta 7 XP en 9 misiones: la curva no se mueve |
 
-Si se montaran las escaramuzas como misiones normales, cada una daría 1 XP y el mazo de clase se acabaría en el Acto II. No debe hacerse sin esa bandera.
+Como misiones normales, cada una daría 1 XP y el mazo de clase se acabaría en el Acto II.
 
 ## Qué se aprende y cuándo
 
@@ -35,7 +35,7 @@ Las heridas (`wound`) quitan vida al empezar la siguiente misión, y resolver un
 | Quietos, abridles, torre y cerería | 1 en Maelis y 1 al azar | Amuleto, poción de la olla |
 | Mina perdida y espiar la escalera | 1 en todos y 1 más en uno | Antídoto |
 
-El peor caso real es 3 de vida menos en un solo héroe: `carry`, `open` y `scout` sin pasar por ningún tablero. Con las páginas provisionales, las heridas se acumulan: hasta 5 en un héroe con muy mala suerte.
+El peor caso real es 3 de vida menos en un solo héroe: `carry`, `open` y `scout` sin pasar por ningún tablero.
 
 ## Objetos gratis por elección
 

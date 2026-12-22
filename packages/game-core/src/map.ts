@@ -10,6 +10,7 @@ import { RAVEN_TOWER_1_MAP, RAVEN_TOWER_2_MAP, RAVEN_TOWER_3_MAP } from './conte
 import { BREACH_MAP } from './content/breach';
 import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
+import { GALLERY_MAP, GATE_SLOPE_MAP, HOUNDS_MAP, STREETS_MAP } from './content/skirmishes';
 import { withRavenIslets } from './content/raven-islets';
 import { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
 import { SCRIPTORIUM_ARCHIVES_MAP, SCRIPTORIUM_ECHO_MAP } from './content/scriptorium';
@@ -152,6 +153,8 @@ export interface MissionDef {
   overgrowth?: string;
   /** Start of each Hollow turn: one monster of this kind enters at a free reinforcement point, within its group size. */
   reinforce?: string;
+  /** Start of the Hollow's turn in these rounds: one monster of this kind at every free reinforcement point, within its group size. */
+  relays?: { defId: string; rounds: number[] };
   /** An objective anyone may carry (MISIONES INT-A): heroes win taking it out through an exit `Z`, the thief herald wins the same way. */
   ember?: { x: number; y: number; thief: string };
   /** Mission levers: pulling one opens (and pulling it again closes) these gates, which nobody opens by hand. */
@@ -192,14 +195,15 @@ export interface MissionDef {
    *  Its `bearer` monsters fight only from beside it. */
   palanquin?: { defId: string; steps: number; bearer: string };
   /** Prisoners (MISIONES II-2b): figures of `defId` chained at `cells`; a hero next to one breaks the chains with a Strength
-   *  test and is followed from then on. `needed` taken out through an exit win; as many dead lose. */
+   *  test and is followed from then on. `needed` taken out through an exit win; as many dead lose, or as many as leave too few alive. */
   prisoners?: { defId: string; cells: { x: number; y: number }[]; needed: number };
   /** The outer stair (MISIONES II-3a): at the start of each round a hero beside a pit tests Instinct or is blown into it. */
   wind?: boolean;
   /** Every standing hero on an exit `Z` wins the section. */
   summit?: boolean;
-  /** A hero-side figure of `defId` standing at (x, y); if it falls, the Hollow wins (MISIONES II-3a, Ennis). */
-  ward?: { defId: string; x: number; y: number };
+  /** A hero-side figure of `defId` standing at (x, y); if it falls, the Hollow wins (MISIONES II-3a, Ennis).
+   *  `hunted`: monsters would rather strike it than a hero. */
+  ward?: { defId: string; x: number; y: number; hunted?: boolean };
   /** Escort and rescue: the first hero carries the `ward_token` item (-1 Speed, handed to an adjacent hero as an action)
    *  and, ending a turn next to a wounded, lifts one; one wounded per hero lies at `wounded`. Figures of `tough` have +2
    *  health, the whole board starts revealed, and at the end of each Hollow turn up to `reinforce[1]` of `reinforce[0]`
@@ -211,7 +215,8 @@ export interface MissionDef {
   /** Skins of lamp oil lying at these cells (MISIONES II-3a); taking one is an action, and pouring it into the lantern at
    *  `lantern`, next to the ward, brings the dawn one round closer. */
   oil?: { cells: { x: number; y: number }[]; lantern: { x: number; y: number } };
-  /** Start of each Hollow turn: one monster at every reinforcement point but one (which one rotates), cycling through these kinds within group size. */
+  /** Start of each Hollow turn: one monster at every reinforcement point but one (which one rotates), cycling through these kinds within group size.
+   *  The flag `shut` closes the points of one side (1 west, 2 east); `calm` leaves one monster more out of the first wave. */
   waves?: string[];
   /** The root bridge (MISIONES II-3b): at the end of each Hollow turn, while the `grower` stands, a root of `defId` grows on
    *  the easternmost free bridge cell `=`; a bridge shut end to end wins for the Hollow. The grower neither moves nor fights,
@@ -481,7 +486,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
+export const MAPS: Record<string, MapDef> = { ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
   MAPS[preset].underground = { preset, ...settings };
 }
@@ -538,10 +543,10 @@ export function blocksLos(state: GameState, map: GameMap, x: number, y: number):
   return false;
 }
 
-export function cellCost(state: GameState, map: GameMap, x: number, y: number, fromLevel?: number, z = 0): number {
+export function cellCost(state: GameState, map: GameMap, x: number, y: number, fromLevel?: number, z = 0, swims = false): number {
   const t = map.terrainAt(x, y);
   const climb = fromLevel === undefined ? 0 : Math.max(0, map.surfaceLevel(x, y, z) - fromLevel) * ELEVATION_RULES.climbCost;
-  if (!z && t.kind === 'water' && !state.flags['drained']) return 2 + climb;
+  if (!z && t.kind === 'water' && !swims && !state.flags['drained']) return 2 + climb;
   return 1 + climb;
 }
 

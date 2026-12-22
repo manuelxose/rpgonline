@@ -52,7 +52,7 @@ function parse(file, isScene) {
   }
 }
 for (const f of readdirSync(join(CH, 'scenes')).sort()) parse(`scenes/${f}`, true);
-for (const f of ['hero-voices', 'barks', 'chronicle', 'provisional']) parse(`dialogues/${f}.md`, false);
+for (const f of ['hero-voices', 'barks', 'chronicle', 'briefings']) parse(`dialogues/${f}.md`, false);
 const byScene = Map.groupBy ? Map.groupBy(Object.values(lines), (l) => l.scene) : Object.values(lines).reduce((m, l) => m.set(l.scene, [...(m.get(l.scene) ?? []), l]), new Map());
 const linesOf = (scene) => byScene.get(scene) ?? [];
 
@@ -186,7 +186,7 @@ function explore(provisional) {
     };
     if (n.outcomes) {
       const clean = new Set([...flags].filter((f) => !f.startsWith('grade:')));
-      const runs = provisional ? n.outcomes.filter((o) => (n.provisional ? o.grade === n.provisional : o.grade !== 'retreat')) : n.outcomes;
+      const runs = provisional ? n.outcomes.filter((o) => o.grade !== 'retreat') : n.outcomes;
       for (const o of runs) leave(add(o.grade ? new Set([...clean, `grade:${o.grade}`]) : clean, o.effects), o.to);
     } else if (n.choices) {
       const open = n.choices.filter((c) => holds(c.when, flags));
@@ -226,7 +226,7 @@ const generated = {};
   for (const l of Object.values(lines)) out.lines[l.id] = { who: l.who, text: l.text };
   generated[join(DOCS, 'localization/es/chapter-01.json')] = JSON.stringify(out, null, 1) + '\n';
   const by = {};
-  for (const l of Object.values(lines)) if (l.who !== 'cronica' && !scenes[l.scene].file.endsWith('provisional.md')) (by[l.who] ??= []).push(l);
+  for (const l of Object.values(lines)) if (l.who !== 'cronica') (by[l.who] ??= []).push(l);
   const spoken = Object.values(by).flat(), chars = (ls) => ls.reduce((a, l) => a + l.text.length, 0);
   let md = `# Hoja de grabación por voz\n\n> Generada por \`node tools/check-narrative.mjs --write\`. No editar: el texto vive en las escenas.\n\n${spoken.length} líneas, ${chars(spoken)} caracteres. El nombre de cada archivo de audio es el id de la línea.\n\n| Voz | Líneas | Caracteres |\n|---|---|---|\n`;
   // castBook gives an absent canonical hero's part to someone else: whoever names that hero, or lends the Hollow a phrase, needs another take
@@ -248,17 +248,17 @@ const PERSONAL = { 'c1_eve.stories.1': 'hv_eve' };
 const PHASES = ['crypt', 'night_watch', 'market', 'act1'];
 const AMBIENCE = { hearth: ['hearth', 'fire-doors'], cavern: ['cavern', 'mine'], water: ['rain'], market: ['square', 'market-night', 'crowd-low', 'hammering'] }; // the rest is wind
 if (!errors.length) {
-  // no skirmish is played yet, so how each one went is already known here
-  const grade = Object.fromEntries(graph.nodes.filter((n) => n.provisional).map((n) => { const o = n.outcomes.find((x) => x.grade === n.provisional); return [o.to, o.grade]; }));
-  const known = (l, c) => (flagOf(c).startsWith('grade:') ? (grade[l.scene] === flagOf(c).slice(6)) !== (c[0] === '!') : undefined);
-  const when = (cs) => (cs?.length ? { when: cs.map((c) => { const f = flagOf(c), x = f.startsWith('party:') ? { party: f.slice(6) } : { flag: f }; return c[0] === '!' ? { not: x } : x; }) } : {});
-  const beat = (l) => ({ ...(scenes[l.scene].file.endsWith('provisional.md') ? {} : { id: l.id }), ...(l.who === 'narrador' ? {} : { who: l.who }), text: l.text, ...when(l.when.filter((c) => known(l, c) === undefined)) });
-  const told = (ls) => ls.filter((l) => !l.when.some((c) => known(l, c) === false)).flatMap((l) => [l, ...linesOf(PERSONAL[l.id] ?? '')]).map(beat);
+  /** The mission a scene is the outcome of: a line's `grade:` is about that one. */
+  const fought = Object.fromEntries(graph.nodes.flatMap((n) => (n.outcomes ?? []).map((o) => [o.to, n.id])));
+  const term = (f, scene) => { if (!f.startsWith('grade:')) return f.startsWith('party:') ? { party: f.slice(6) } : { flag: f }; if (!fought[scene]) fail(`${scene}: lee un grado y no sigue a ningún encuentro`); return { grade: [fought[scene], f.slice(6)] }; };
+  const when = (cs, scene) => (cs?.length ? { when: cs.map((c) => { const x = term(flagOf(c), scene); return c[0] === '!' ? { not: x } : x; }) } : {});
+  const beat = (l) => ({ id: l.id, ...(l.who === 'narrador' ? {} : { who: l.who }), text: l.text, ...when(l.when, l.scene) });
+  const told = (ls) => ls.flatMap((l) => [l, ...linesOf(PERSONAL[l.id] ?? '')]).map(beat);
   const roads = (ts) => ts.filter((t) => !PHASES.includes(t.to) && today.visited.has(t.to)).map((t) => ({ to: t.to, ...when(t.when) }));
   const book = {};
   for (const n of graph.nodes) {
     if (!n.id.startsWith('c1_') || !today.visited.has(n.id)) continue;
-    const s = scenes[n.id], run = n.outcomes?.find((o) => o.grade === n.provisional);
+    const s = scenes[n.id];
     const art = n.art.find((a) => !a.startsWith('who-')) ?? { c1_e1: 'c1-ridge', c1_e2: 'c1-hounds', c1_e3: 'c1-mine', c1_e4: 'c1-streets' }[n.id];
     const sound = n.audio.find((a) => a.startsWith('amb-'))?.slice(4);
     const beats = told(linesOf(n.id).filter((l) => /^\d/.test(l.n)));
@@ -266,10 +266,10 @@ if (!errors.length) {
       const outcome = told(linesOf(n.id).filter((l) => l.n.startsWith(`${c.id}.`)));
       return { id: c.id, label: labels[`${n.id}.${c.id}.label`], ...when(c.when), ...(c.effects.length ? { effects: c.effects } : {}), ...(outcome.length ? { outcome } : {}), ...(c.to || !outcome.length ? { next: c.to ?? n.transitions[0].to } : {}) };
     });
-    const effects = run?.effects ?? n.effects, next = roads(run ? [{ to: run.to }] : n.transitions ?? []);
+    const effects = n.effects, next = n.outcomes ? n.outcomes.map((o) => ({ to: o.to, when: [{ grade: [n.id, o.grade] }], ...(o.effects.length ? { effects: o.effects } : {}) })) : roads(n.transitions ?? []);
     const layout = n.type === 'encounter' || n.type === 'map' || ['c1_fork', 'c1_square', 'c1_streets'].includes(n.id) ? 'encounter' : ['c1_gate', 'c1_dawn'].includes(n.id) || !beats.some((b) => b.who) ? 'panorama' : 'dialogue';
     book[n.id] = {
-      title: n.title, kicker: `Capítulo I · ${sequence[(s?.isScene ? s : scenes[run.to]).file]}`, layout, art: assets[art].status === 'exists' ? art : assets[art].standIn,
+      title: n.title, kicker: `Capítulo I · ${sequence[(s?.isScene ? s : scenes[n.outcomes[0].to]).file]}`, layout, art: assets[art].status === 'exists' ? art : assets[art].standIn,
       ambience: Object.keys(AMBIENCE).find((k) => AMBIENCE[k].includes(sound)) ?? 'wind', beats,
       ...(effects.length ? { effects } : {}), ...(choices ? { choices } : {}), ...(next.length ? { next } : {}),
     };
@@ -294,7 +294,7 @@ for (const f of walk(DOCS)) {
 }
 
 console.log(`${graph.nodes.length} nodos, ${Object.keys(scenes).filter((s) => scenes[s].isScene).length} escenas, ${Object.keys(lines).length} líneas, ${Object.keys(graph.state).length} banderas, ${Object.keys(assets).length} recursos`);
-console.log(`estados explorados: ${full.states} con todo implementado, ${today.states} con las alternativas provisionales`);
+console.log(`estados explorados: ${full.states} con todo implementado, ${today.states} con lo que el motor hace hoy`);
 for (const e of errors) console.log('ERROR', e);
 console.log(errors.length ? `${errors.length} errores` : 'sin errores');
 process.exitCode = errors.length ? 1 : 0;

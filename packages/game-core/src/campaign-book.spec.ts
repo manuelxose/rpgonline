@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VIGIL_BOOK, BLOOD_BOOK } from './content/blood-books';
 import {
-  ABILITIES, ASHES_BOOK as book, HEROES, ROSTER, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, missionReport, placeOf,
+  ABILITIES, ASHES_BOOK as book, HEROES, ROSTER, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, entrance as boardAt, missionReport, placeOf,
   restoreBook, routesTo, sceneOf, startBook, createGame, OMENS, actOf, attackDiceOf, UNIT_DEFS,
   type BookProgress, type CampaignBook, type Condition, type Consequence, type MissionReport, type Scene, type Victor,
 } from './index';
@@ -10,11 +10,13 @@ const ids = (p: BookProgress) => destinations(book, p).map((x) => x.id).sort();
 const owners = { kael: 'me', sylra: 'me', eldric: 'me', maelis: 'me' };
 
 /** SIMULATED outcome: stands in for a dungeon nobody played. Real ones come from `missionReport(state)`. */
-const fake = (p: BookProgress, by: Victor, b = book): MissionReport => ({ seed: p.run!.seed, mapId: placeOf(b, p.target!).mapId ?? '', by, rounds: 9, kills: 7, party: p.party, hp: {} });
+const fake = (p: BookProgress, by: Victor, b = book): MissionReport => ({ seed: p.run!.seed, mapId: boardAt(b, p)!.mapId ?? '', by, rounds: 9, kills: 7, party: p.party, hp: {} });
 
 /** Reads pages (first open choice when asked) until the phase stops telling scenes. */
 function read(b: CampaignBook, p: BookProgress, until: (p: BookProgress) => boolean) {
-  for (let i = 0; i < 60 && !until(p); i++) {
+  for (let i = 0; i < 90 && !until(p); i++) {
+    const board = boardAt(b, p);
+    if (board?.kind === 'skirmish') { p = bookStep(b, p, { type: 'start', seed: p.rev }); p = bookStep(b, p, { type: 'resolve', report: { ...fake(p, 'heroes', b), mapId: board.mapId! } }); continue; }
     const choices = p.scene && !p.chosen ? choicesOf(b, p, p.scene).filter((c) => c.open) : [];
     p = bookStep(b, p, choices.length ? { type: 'choose', choice: choices[0].id } : { type: 'next' });
   }

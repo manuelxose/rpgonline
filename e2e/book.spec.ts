@@ -32,7 +32,10 @@ async function readUntil(p: Page, done: (b: BookProgress) => boolean, prefer: Re
       want ? here.getByTestId(`choose-${want}`) : here.locator('[data-testid^=choose-]:enabled'),
       here.getByTestId('book-next'),
     ];
-    for (const o of options) if (await o.count()) { await o.first().click({ timeout: 1500 }).catch(() => {}); break; } // the page may be turning
+    let turned = false;
+    for (const o of options) if (await o.count()) { turned = true; await o.first().click({ timeout: 1500 }).catch(() => {}); break; } // the page may be turning
+    // SIMULATED: a skirmish on the way is won without playing it (the one played for real has its own test)
+    if (!turned && b.phase !== 'mission' && await here.getByTestId('book-play').count()) await p.evaluate(() => (window as any).__aothBook.simulate('heroes'));
     await p.waitForTimeout(120);
   }
   throw new Error(`atascado en ${JSON.stringify(await prog(p)).slice(0, 300)}`);
@@ -231,7 +234,32 @@ test('una línea con grabación propia se oye, y lleva a la siguiente', async ({
   await expect.poll(said, { timeout: 20_000 }).toEqual(['c1_lead.01', 'c1_lead.02', 'c1_lead.04']);
 });
 
-// SIMULATED: only the crypt's result. Every page of the chapter is read with real clicks.
+test('una escaramuza jugada de verdad desde su página: sin clase, sin premios, y el cuento sigue según cómo fue', async ({ page }) => {
+  test.setTimeout(10 * 60_000);
+  await fastSettings(page);
+  await seeded(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  const before = await readUntil(page, (b) => b.scene === 'c1_e1', { c1_ridge: 'run' });
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  await expect(pages(page).getByTestId('book-play')).toHaveText(/Empezar el combate/);
+  await expect(pages(page).locator('[data-testid^=class-], [data-testid=book-next]')).toHaveCount(0);
+  await pages(page).getByTestId('book-play').click();
+  await idle(page);
+  expect((await view(page))!.mapId).toBe('c1_e1');
+  const { state, commands } = await playUntilOver([page], () => page, page, 600);
+  console.log(`[libro] c1_e1 jugada: ${state.phase}, rondas=${state.round}, comandos=${commands}`);
+  await page.getByTestId('back-to-book').click({ timeout: 60_000 });
+  const after = await prog(page);
+  expect(after.scene).toBe(state.phase === 'victory' ? 'c1_ridge_won' : 'c1_ridge_lost');
+  expect([after.phase, after.xp, after.purse, after.run ?? null]).toEqual([before.phase, before.xp, before.purse, null]);
+  await page.getByTestId('book-open').click(); // it was left closed on the table, as after any mission
+  expect((await readUntil(page, (b) => b.scene === 'c1_gate')).results).toEqual(after.results);
+  expect(errors).toEqual([]);
+});
+
+// SIMULATED: only the results of the boards. Every page of the chapter is read with real clicks.
 test('el Capítulo I se lee entero: del camino a la cripta y de la cripta al campamento', async ({ page }) => {
   await fastSettings(page);
   await seeded(page);

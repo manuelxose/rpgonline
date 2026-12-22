@@ -2,7 +2,7 @@
 
 > Generada por `node tools/check-narrative.mjs --write`. No editar: el texto vive en las escenas.
 
-635 líneas, 39601 caracteres. El nombre de cada archivo de audio es el id de la línea.
+647 líneas, 40661 caracteres. El nombre de cada archivo de audio es el id de la línea.
 
 | Voz | Líneas | Caracteres |
 |---|---|---|
@@ -24,7 +24,7 @@ Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas,
 - `c1_mine_lost.promise.1` (kael): Volvemos a por vosotros.
 - `c1_vigil.promise.1` (maelis): Alguien se quedará.
 - `c1_noa.lie.1` (maelis): No vas a tener que bajar.
-| [narrador](#narrador) | 140 | 11024 |
+| [narrador](#narrador) | 152 | 12084 |
 | [kael](#kael) | 47 | 1954 |
 | [maelis](#maelis) | 43 | 1607 |
 | [sylra](#sylra) | 43 | 2101 |
@@ -206,6 +206,18 @@ Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas,
 | `night_watch.03` | — | Canon | Hay que repartir la guardia. El que se quede despierto verá lo que haya que ver. |
 | `act1.01` | — | Canon | La cripta era solo la primera puerta. El Hueco tira de Brasal desde tres sitios a la vez: las calderas, el lago y el bosque. |
 | `act1.02` | — | Canon | Se puede ir a los tres. No se puede llegar a tiempo a todos. |
+| `c1_e1.01` | — | Deprisa | Corréis. La cuesta tiene doscientos pasos y los perros conocen todos los atajos. |
+| `c1_e1.02` | — | — | No muerden para comer. Muerden como quien sujeta una manga para que no te vayas. |
+| `c1_e1.03` | — | — | Abajo, el portero ya le está dando al torno. Da igual cuántos perros queden atrás: hay que estar al otro lado antes de que baje el rastrillo. |
+| `c1_e2.01` | — | Cansancio | Hasta el alba quedan unas horas, y por las bocacalles siguen entrando perros. |
+| `c1_e2.02` | — | — | Tiso se planta junto a la fuente y los llama por su nombre. Los que ya no tienen puerta que rascar van hacia él. |
+| `c1_e2.03` | — | Más bajo | Mientras lo tengan a él, no arde nada más. Hay que llegar así a la primera luz. |
+| `c1_e3.01` | — | Contenido | El agua sube a golpes, con descansos, como algo que respira. |
+| `c1_e3.02` | — | — | Al fondo cuentan cuatro voces, cada una desde un sitio distinto. Hay que llegar hasta ellas, hacer fuerza y traerlas de vuelta. |
+| `c1_e3.03` | — | Más bajo | Del agua salen manos. No arañan. Tiran con cuidado, como quien saca a alguien. |
+| `c1_e4.01` | — | Tenso | El carro va a paso de mula, y con gente dentro más despacio todavía. A la calle Mayor le faltan nueve puertas. |
+| `c1_e4.02` | — | — | La guardia vieja va llamando casa por casa. No corre. |
+| `c1_e4.03` | — | — | Si se arriman al carro, el carro se para. Con apartarlos basta. |
 
 ## kael
 

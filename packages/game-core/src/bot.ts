@@ -227,7 +227,14 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     const safe = (o: { x: number; y: number }) => late || !enemies(s).some((e) => !e.dead && unitDef(e).movement > 0 && chebyshev(e, o) <= 3);
     const pairs = Object.values(s.objects).filter((o) => o.kind === 'shackle' && o.state === 'locked' && safe(o))
       .flatMap((o) => free.map((h) => ({ o, h, d: chebyshev(h, o) }))).sort((a, b) => a.d - b.d);
-    return pairs[0]?.h === hero ? use(pairs[0].o) : null;
+    // with most of them to bring out, there is no time to go one by one
+    const wanted = prisoners.needed > 2 ? prisoners.needed - (Number(s.flags['rescued']) || 0) - leading.size : 1, sent: typeof pairs = [];
+    for (const p of pairs) if (sent.length < wanted && !sent.some((q) => q.o === p.o || q.h === p.h)) sent.push(p);
+    const mine = sent.find((p) => p.h === hero)?.o;
+    if (!mine) return null;
+    const door = chebyshev(hero, mine) > 1 && !findPathAStar(s, map, hero, mine, true)
+      ? Object.values(s.objects).filter((o) => o.kind === 'door' && o.state !== 'open' && findPathAStar(s, map, hero, o, true)).sort((a, b) => chebyshev(a, mine) - chebyshev(b, mine))[0] : undefined;
+    return use(door ?? mine);
   }
   const tomes = m?.tomes;
   if (tomes) {

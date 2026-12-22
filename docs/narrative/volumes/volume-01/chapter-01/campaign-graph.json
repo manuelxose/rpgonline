@@ -1052,13 +1052,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "new map",
-     "skirmish",
-     "outcome grades"
-    ],
-    "fallback": "Página que resuelve en costosa"
+    "status": "supported"
    },
    "effects": [],
    "cinematic": null,
@@ -1094,8 +1088,7 @@
      "effects": [],
      "failure": true
     }
-   ],
-   "provisional": "costly"
+   ]
   },
   {
    "id": "c1_ridge_won",
@@ -1487,13 +1480,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "new map",
-     "skirmish",
-     "outcome grades"
-    ],
-    "fallback": "Página que resuelve en costosa"
+    "status": "supported"
    },
    "effects": [],
    "cinematic": null,
@@ -1529,8 +1516,7 @@
      "effects": [],
      "failure": true
     }
-   ],
-   "provisional": "costly"
+   ]
   },
   {
    "id": "c1_hounds_won",
@@ -1892,13 +1878,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "new map",
-     "skirmish",
-     "outcome grades"
-    ],
-    "fallback": "Página que resuelve en completa"
+    "status": "supported"
    },
    "effects": [],
    "cinematic": null,
@@ -1940,8 +1920,7 @@
      "effects": [],
      "failure": true
     }
-   ],
-   "provisional": "complete"
+   ]
   },
   {
    "id": "c1_mine_full",
@@ -2017,11 +1996,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "outcome grades"
-    ],
-    "fallback": "Se usa c1_mine_lost"
+    "status": "supported"
    },
    "effects": [
     {
@@ -3849,13 +3824,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "new map",
-     "skirmish",
-     "outcome grades"
-    ],
-    "fallback": "Página que resuelve en completa"
+    "status": "supported"
    },
    "effects": [],
    "cinematic": null,
@@ -3896,8 +3865,7 @@
      "effects": [],
      "failure": true
     }
-   ],
-   "provisional": "complete"
+   ]
   },
   {
    "id": "c1_streets_won",
@@ -3948,11 +3916,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "outcome grades"
-    ],
-    "fallback": "No se alcanza"
+    "status": "supported"
    },
    "effects": [
     {

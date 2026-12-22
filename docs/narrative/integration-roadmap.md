@@ -8,10 +8,9 @@ Escenas, elecciones con condición, consecuencias (`flag`, `meet`, `discover`, `
 
 ## Fase 1 — El capítulo en texto (sin tocar el motor) · **hecha**
 
-El Capítulo I se lee y se decide en el libro. Se juegan las 8 escenas que ya existían y, con la fase 2, 48 de las 56 nuevas, más las cuatro páginas que sustituyen a los encuentros.
+El Capítulo I se lee y se decide en el libro. Se juegan las 8 escenas que ya existían y, con la fase 2, todas las nuevas menos `c1_retreat`, y con la fase 3 los cuatro encuentros.
 
 - **Origen del texto.** `packages/game-core/src/content/ashes-chapter-1.ts` lo genera `node tools/check-narrative.mjs --write` a partir del guion y del grafo. No se edita a mano; sin `--write`, la herramienta avisa si está anticuado.
-- **Encuentros.** Los cuentan las [páginas provisionales](volumes/volume-01/chapter-01/dialogues/provisional.md).
 - **Láminas.** Cada una sin pintar usa la existente que indica `standIn` en `assets.json`. Al pintarla, basta cambiar su `status` y regenerar. Los retratos pendientes están en `UNPAINTED`, en `desk.ts`.
 - **Guardados.** Quien tenía el prólogo terminado sigue como antes: de las campanas al mapa y de la cripta al campamento.
 - **Pruebas.** `ashes-chapter-1.spec.ts` recorre todas las decisiones y los siete finales; `e2e/book.spec.ts` lo lee en el navegador.
@@ -31,23 +30,22 @@ Quedan fuera:
 
 | Qué | Por qué |
 |---|---|
-| Ocho escenas: `c1_ridge_lost`, `c1_hounds_lost`, `c1_mine_partial`, `c1_mine_lost`, `c1_voice_mine`, `c1_streets_partial`, `c1_streets_lost`, `c1_retreat` | Dependen de escaramuzas perdidas (fase 3) o de la retirada (fase 5) |
-| Grado de las escaramuzas | Fijo en el generador hasta que se jueguen (fase 3). Añadir entonces sus reglas a `gradeOf` |
+| `c1_retreat` | Depende de la retirada (fase 5) |
 | `hv_intro`, `hv_won` y `hv_lost` | Ninguna escena del guion les da sitio. Necesitan página propia, y la primera retrasa más el primer combate |
 | `hv_choice` | Es de quien votó en contra: necesita votación (fase 7) |
 
-## Fase 3 — Escaramuzas
+## Fase 3 — Escaramuzas · **hecha**
 
-| Cambio | Notas |
-|---|---|
-| `skirmish: true` en `Place` | Sin XP, oro por rescatado, Presagios comprados, botín, campamento ni tienda; vuelve a la escena siguiente |
-| Misión lanzada desde una escena | Hoy solo se llega por viaje |
-| Mapas `c1_e1` a `c1_e4` | Los ASCII ya pasan `check-mission-maps.mjs` |
-| `summit` + reloj; `prisoners` + reloj | Sin precedente: prueba propia para cada una |
-| Tiso como `npc` | Figura provisional: `townsfolk` |
-| Ajuste | `pnpm simulate`. Objetivos: `c1_e1` 75 %, `c1_e2` 65 %, `c1_e3` 60 %, `c1_e4` 60 % de victorias de los héroes. Son metas, no medidas |
+Los cuatro encuentros se juegan en su tablero, desde su página del libro, y el cuento sigue según cómo fueron.
 
-Reglas pequeñas, cada una opcional: quietos ante los sabuesos, llamar por su nombre, agua que sube, humo que avanza, campana que distrae.
+- **Lugar `skirmish`.** Nombra la escena desde la que se lanza. No da XP, oro, Presagios, botín, campamento ni tienda, y no pide clase. `entrance` dice qué tablero espera: el del viaje o el de la página.
+- **Desenlace.** Las salidas de la página son transiciones con `{ grade }` y sus propias consecuencias. Las genera `check-narrative.mjs` desde los `outcomes` del grafo.
+- **Lo hecho antes.** `Place.odds` abre el tablero con banderas o rondas de más: bocacalles cerradas, un perro menos, dos rondas en las tres calles.
+- **Mapas.** En `content/skirmishes.ts`. Reglas nuevas del motor: `relays` (refuerzos en rondas fijas), `ward.hunted` (van a por el vigilado) y `swims` (el agua no frena al Ahogado; también en las misiones que ya lo tenían).
+- **Ajuste.** `pnpm simulate 50 skirmishes`. Medidas y metas, en [encuentros](volumes/volume-01/chapter-01/encounters/encounters.md#equilibrio-medido).
+- **Páginas de entrada.** Textos en [entradas a los encuentros](volumes/volume-01/chapter-01/dialogues/briefings.md).
+
+Quedan fuera las reglas opcionales (quietos ante los sabuesos, llamar por su nombre, agua que sube, humo que avanza, campana que distrae), las voces de combate propias y las figuras de Tiso, los mineros, el sabueso y el ahogado, que usan suplentes.
 
 ## Fase 4 — Economía y campamento
 
