@@ -10,7 +10,7 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 
 ## Resumen
 
-- Cartas jugadas: **122** entre 19 héroes; con fallo: **0**.
+- Cartas jugadas: **116** entre 19 héroes; con fallo: **0**.
 - Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **53**, de los que 30 son propios de una sola carta.
 - Cartas con entrada en el registro que el laboratorio no ha jugado: ninguna.
 
@@ -50,23 +50,17 @@ Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · r
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Proyectil arcano `arcane_bolt` | jugable | `bolt` compartido con Saeta de escarcha | impacto 0.47; estela 0.36–0.5 | bolt | magic | ✓ | no probada | — |
-| Bola de fuego `fireball` | jugable | `hurl` compartido con Mordisco del leviatán, Infierno | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
+| Bola de fuego `fireball` | jugable | `hurl` compartido con Infierno, Mordisco del leviatán | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
 | Nova de escarcha `frost_nova` | jugable | `nova` compartido con Rompiente | impacto 0.552 | frost | frost | ✓ | no probada | — |
 | Teletransporte `teleport` | jugable | `blink` propio | impacto 0.28 | — | magic | ✓ | no probada | — |
-| Cataclismo arcano `arcane_cataclysm` | jugable | `cataclysm` compartido con Vorágine, Ventisca, Dragón desatado | impacto 1.122 | magic | magic | ✓ | no probada | — |
-| Vorágine `maelstrom` | jugable | `cataclysm` compartido con Cataclismo arcano, Ventisca, Dragón desatado | impacto 1.122 | frost | frost | ✓ | no probada | — |
-| Mordisco del leviatán `leviathan_bite` | jugable | `hurl` compartido con Bola de fuego, Infierno | impacto 0.696 | frost | frost | ✓ | no probada | — |
-| Piel de escamas `scale_skin` | jugable | `point` compartido con Piel de tormenta, Cerrar filas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
-| Zarpazo de sal `salt_rend` | jugable | `shadow_stab` compartido con Golpe en la sombra | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
-| Piel de tormenta `storm_skin` | jugable | `point` compartido con Piel de escamas, Cerrar filas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
-| Abrazo del dragón `dragon_coil` | jugable | `flurry` compartido con Ráfaga de dagas, Garras de tinta | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | frost | heavy | ✓ | no probada | — |
+| Cataclismo arcano `arcane_cataclysm` | jugable | `cataclysm` compartido con Ventisca, Dragón desatado, Vorágine | impacto 1.122 | magic | magic | ✓ | no probada | — |
 | Infierno `inferno` | jugable | `hurl` compartido con Bola de fuego, Mordisco del leviatán | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
 | Pira `pyre` | jugable | `conjure` compartido con Prisión glacial, Resaca, Agua viva | impacto 0.744 | fire | fire | ✓ | no probada | — |
-| Ventisca `blizzard` | jugable | `cataclysm` compartido con Cataclismo arcano, Vorágine, Dragón desatado | impacto 1.122 | frost | frost | ✓ | no probada | — |
+| Ventisca `blizzard` | jugable | `cataclysm` compartido con Cataclismo arcano, Dragón desatado, Vorágine | impacto 1.122 | frost | frost | ✓ | no probada | — |
 
 ## Maelis (`maelis`)
 
-Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · revisión: costados del vestido cerrados con la malla nueva; quedan restos de dedos junto a la cadera
+Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · revisión: costados cerrados y sin restos de dedos
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -79,7 +73,7 @@ Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · re
 
 ## Orsen (`orsen`)
 
-Ficha: Avric · postura `mace` · figura `characters/kael.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Kael
+Ficha: Avric · postura `mace` · figura `characters/orsen.glb` · revisión: cuerpo propio; apto
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -96,7 +90,7 @@ Ficha: Leoric · postura `staff` · figura `characters/ismere.glb` · revisión:
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Proyectil arcano `arcane_bolt` | jugable | `bolt` compartido con Saeta de escarcha | impacto 0.47; estela 0.36–0.5 | bolt | magic | ✓ | no probada | — |
-| Bola de fuego `fireball` | jugable | `hurl` compartido con Mordisco del leviatán, Infierno | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
+| Bola de fuego `fireball` | jugable | `hurl` compartido con Infierno, Mordisco del leviatán | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
 | Esquirla de hielo `ice_shard` | jugable | `bolt_sweep` compartido con Prender | impacto 0.48; estela 0.34–0.56 | frost | frost | ✓ | no probada | — |
 | Teletransporte `teleport` | jugable | `blink` propio | impacto 0.28 | — | magic | ✓ | no probada | — |
 | La página abierta `open_page` | jugable | `read` propio | impacto 1.08 | magic | magic | ✓ | no probada | — |
@@ -107,7 +101,7 @@ Ficha: Tumbo · postura `dagger` · figura `characters/nilo.glb` · revisión: c
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
-| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` compartido con Abrazo del dragón, Garras de tinta | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
+| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` compartido con Garras de tinta, Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
 | Cuchillos arrojadizos `throwing_knives` | jugable | `throw` propio | impacto 0.383 | knife | sword | ✓ | no probada | las dagas siguen en las manos |
 | Retirada ágil `disengage` | jugable | `slip` compartido con Reaparecer de todas las posturas | impacto 0.21 | dust | step | ✓ | no probada | — |
 | Detectar trampas `detect_trap` | jugable | `listen` propio de todas las posturas | impacto 0.65 | magic | magic | ✓ | no probada | — |
@@ -169,7 +163,7 @@ Ficha: Rendiel · postura `hammer` · figura `characters/aldous.glb` · revisió
 
 ## Liss (`liss`)
 
-Ficha: Jain · postura `bow` · figura `characters/sylra.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Sylra
+Ficha: Jain · postura `bow` · figura `characters/liss.glb` · revisión: cuerpo propio; apto
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -248,13 +242,13 @@ Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · r
 | Resaca `undertow` | jugable | `conjure` compartido con Pira, Prisión glacial, Agua viva | impacto 0.744 | frost | frost | ✓ | no probada | — |
 | Rompiente `tide_break` | jugable | `nova` compartido con Nova de escarcha | impacto 0.552 | frost | frost | ✓ | no probada | — |
 | Agua viva `living_water` | jugable | `conjure` compartido con Pira, Prisión glacial, Resaca | impacto 0.744 | heal | heal | ✓ | no probada | — |
-| Dragón desatado `dragon_unbound` | jugable | `cataclysm` compartido con Cataclismo arcano, Vorágine, Ventisca | impacto 1.122 | frost | frost | ✓ | no probada | — |
+| Dragón desatado `dragon_unbound` | jugable | `cataclysm` compartido con Cataclismo arcano, Ventisca, Vorágine | impacto 1.122 | frost | frost | ✓ | no probada | — |
 | Vorágine `maelstrom` | jugable | `cataclysm` compartido con Cataclismo arcano, Ventisca, Dragón desatado | impacto 1.122 | frost | frost | ✓ | no probada | — |
 | Mordisco del leviatán `leviathan_bite` | jugable | `hurl` compartido con Bola de fuego, Infierno | impacto 0.696 | frost | frost | ✓ | no probada | — |
-| Piel de escamas `scale_skin` | jugable | `point` compartido con Piel de tormenta, Cerrar filas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
-| Garras de tinta `ink_claws` | jugable | `flurry` compartido con Abrazo del dragón, Ráfaga de dagas | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
+| Piel de escamas `scale_skin` | jugable | `point` compartido con Cerrar filas, Piel de tormenta de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
+| Garras de tinta `ink_claws` | jugable | `flurry` compartido con Ráfaga de dagas, Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
 | Zarpazo de sal `salt_rend` | jugable | `shadow_stab` compartido con Golpe en la sombra | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
-| Piel de tormenta `storm_skin` | jugable | `point` compartido con Piel de escamas, Cerrar filas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
+| Piel de tormenta `storm_skin` | jugable | `point` compartido con Cerrar filas, Piel de escamas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
 | Abrazo del dragón `dragon_coil` | jugable | `flurry` compartido con Ráfaga de dagas, Garras de tinta | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | frost | heavy | ✓ | no probada | — |
 
 ## Íñigo (`inigo`)

@@ -77,6 +77,7 @@ else:
     # hair: background grey the generator left between the curls (bright, colourless) goes dark
     cx = np.median(co[(co[:, 2] > lo[2] + .45 * size) & (co[:, 2] < lo[2] + .7 * size)][:, 0]); z = (co[:, 2] - lo[2]) / size
     hair = (NAME in ('silvia', 'dorrin')) & (z > .6) & ((co[:, 0] < cx) | (z > .8)) & ((np.abs(co[:, 1] - cy) > .06) | (co[:, 0] < cx))
+    if NAME == 'liss': hair = (z > .845) & (z < .93) & (np.abs(co[:, 1] + .006) > .04) & (np.abs(co[:, 1] + .006) < .075)  # loose locks painted as skin
     me.attributes.new('hair', 'FLOAT', 'POINT').data.foreach_set('value', hair.astype(np.float32))
     def math_(op, x, y):
         q = n.new('ShaderNodeMath'); q.operation = op
@@ -86,7 +87,7 @@ else:
         return q.outputs[0]
     hsv, h, dark = n.new('ShaderNodeSeparateColor'), n.new('ShaderNodeAttribute'), n.new('ShaderNodeMix')
     hsv.mode, h.attribute_name, dark.data_type = 'HSV', 'hair', 'RGBA'; tree.links.new(mix.outputs[2], hsv.inputs[0])
-    tree.links.new(math_('MULTIPLY', h.outputs['Fac'], math_('MULTIPLY', math_('LESS_THAN', hsv.outputs[1], .35), math_('GREATER_THAN', hsv.outputs[2], .1))), dark.inputs['Factor'])
+    tree.links.new(math_('MULTIPLY', h.outputs['Fac'], math_('MULTIPLY', math_('LESS_THAN', hsv.outputs[1], 1.1 if NAME == 'liss' else .35), math_('GREATER_THAN', hsv.outputs[2], .1))), dark.inputs['Factor'])
     tree.links.new(mix.outputs[2], dark.inputs[6]); dark.inputs[7].default_value = (.012, .012, .016, 1); tree.links.new(dark.outputs[2], emit.inputs[0])
     if NAME == 'inigo':  # the hat ribbon, clean all the way round: a ring tilted backwards, measured on the mesh in fractions of its height, half as wide again as painted: the board is seen from afar
         dx, dy = co[:, 0] + .0046 * size, co[:, 1] + .0049 * size; up = (z - .9295 - .165 * dx / size) / .032; turn = np.arctan2(dy, dx) / (np.pi / 2)
