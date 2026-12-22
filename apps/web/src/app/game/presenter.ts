@@ -28,6 +28,7 @@ const STUFF_OF: Record<string, Stuff> = {
   hollow_guard: 'bone', grave_archer: 'bone', crypt_brute: 'bone', hollow_maw: 'bone', hollow_throne: 'bone', ash_hound: 'ember', ember_crow: 'feather', living_slag: 'stone', crucible: 'stone', echo_mirror: 'stone',
   bridge_root: 'wood', ash_root: 'wood', sap_heart: 'sap', brasal_cart: 'wood', palanquin: 'wood',
 };
+const VOICE: Record<string, Sfx> = { ash_hound: 'growl', ember_crow: 'caw' };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export class Presenter {
@@ -69,6 +70,12 @@ export class Presenter {
     if (!u || !this.cur) return;
     const at = this.board.unitWorld(unitId, 0);
     this.audio.footstep(getMap(this.cur.mapId).terrainAt(Math.floor(at.x), Math.floor(at.z)).kind, u.defId, at.project(this.board.camera).x);
+  }
+
+  /** The sap hearts beat in turn, each from where it stands; the room goes quiet as they die. */
+  heartbeat(turn: number) {
+    const s = this.view(), hearts = s && s.phase !== 'victory' && s.phase !== 'defeat' ? Object.values(s.units).filter((u) => u.defId === 'sap_heart' && !u.dead) : [];
+    if (hearts.length) this.sfx('beat', hearts[turn % hearts.length]!.id);
   }
 
   private get speed() { const d = this.settings().diceSpeed; return d === 'fast' ? 2 : d === 'skip' ? 3 : 1; }
@@ -556,6 +563,7 @@ export class Presenter {
         : surge ? 'critical' : heavy ? 'heavy' : 'melee';
       if (HEX[e.abilityId]) this.board.fx.gather(() => this.board.muzzleWorld(e.attackerId), HEX[e.abilityId]!, .5 / sp);
       const h = this.board.play(e.attackerId, anim, sp, { ability: e.abilityId, blow: this.blow.n });
+      if (VOICE[attacker.defId]) this.sfx(VOICE[attacker.defId]!, e.attackerId);
       await h.impact;
       this.board.fx.signature(e.abilityId, this.board.unitWorld(e.attackerId, 0), this.board.unitWorld(e.targetId, 0), sp);
       if (e.abilityId==='returning_blade') {
@@ -588,14 +596,14 @@ export class Presenter {
       this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), STUFF_OF[target.defId] ?? 'blood', surge || e.killed ? 1.6 : .6 + dmg * .15);
       if (melee) this.board.hitStop([e.attackerId, e.targetId], surge || dmg >= 4 ? .1 : .055);
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${dmg}`, surge ? '#ffd27a' : '#ff8a6a', surge);
-      this.sfx('hit', e.targetId);
+      this.sfx(isPlant(target.defId) ? 'wood' : 'hit', e.targetId);
       if (surge || dmg >= 4) this.board.shake(surge ? 0.6 : 0.35);
       if (!e.killed && !e.downed) void this.board.play(e.targetId, surge || dmg >= 4 ? 'stagger' : 'hit', sp);
     } else {
       const blocked = !e.breakdown.miss && (e.breakdown.defense > 0 || e.breakdown.shieldAbsorbed > 0);
       this.board.fx.burst(at, blocked ? 'block' : 'dust');
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), blocked ? t('blocked') : t('miss'), '#cfd6dc');
-      this.sfx(blocked ? 'shield' : 'miss', e.targetId);
+      this.sfx(!blocked ? 'miss' : isPlant(target.defId) ? 'wood' : 'shield', e.targetId);
       if (blocked && melee) { this.board.hitStop([e.attackerId], .05); this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), isPlant(target.defId) ? 'wood' : 'metal', .8); } // steel met steel
       void this.board.play(e.targetId, blocked ? 'block' : 'dodge', sp);
     }

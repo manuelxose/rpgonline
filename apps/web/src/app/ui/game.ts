@@ -426,7 +426,9 @@ export class GameComponent {
     });
     if (cur) p.enqueue({ revision: cur.revision, events: [], snapshot: cur });
     this.presenterRef.set(p);
+    let beat = 0;
     this.mirror = setInterval(() => {
+      if (++beat % 3 === 0) this.presenterRef()?.heartbeat(beat / 3);
       if (this.board) this.audio.setRoar(this.board.roar());
       if (this.board && this.debugOpen()) {
         const info = this.board.renderer.info.render;
