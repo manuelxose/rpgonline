@@ -561,7 +561,7 @@ export const lang = signal<Lang>('es');
 
 export function t(key: I18nKey, vars?: Record<string, string | number>): string {
   let s: string = DICTS[lang()][key] ?? ES[key];
-  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }
 

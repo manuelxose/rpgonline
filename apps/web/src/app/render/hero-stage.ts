@@ -32,13 +32,13 @@ export class HeroStage {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
-    const key = new THREE.DirectionalLight(0xffd9a0, 3), rim = new THREE.DirectionalLight(0x8fb0ff, 1.8);
+    const key = new THREE.DirectionalLight(0xffd9a0, 4), rim = new THREE.DirectionalLight(0x8fb0ff, 1.8);
     key.position.set(1.5, 2.5, 2.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.normalBias = .02;
     Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.4, bottom: -1.2, near: .5, far: 8 });
     rim.position.set(-2, 1.5, -2);
     const plinth = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, .08, 48), new THREE.MeshStandardMaterial({ color: 0x3a3029, roughness: .85 }));
     plinth.position.y = -.045; plinth.receiveShadow = true;
-    this.set.add(key, key.target, rim, rim.target, plinth, new THREE.HemisphereLight(0xffe8d0, 0x302020, 1.3));
+    this.set.add(key, key.target, rim, rim.target, plinth, new THREE.HemisphereLight(0xffe8d0, 0x4a3a34, 2.2));
     this.scene.add(this.set);
     this.fx = new Effects(this.scene, this.camera);
     if (still) this.fx.intensity = .4;
