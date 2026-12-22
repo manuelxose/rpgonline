@@ -165,6 +165,8 @@ def build():
             missing.append(name)
             continue
         save(load(name).convert('RGB'), name, name, 86)
+    # plates rendered from a Blender scene have no prompt: they stay as registered
+    entries.extend(e for e in json.loads(MANIFEST.read_text('utf-8'))['assets'] if e.get('original', '').endswith('.blend'))
     used = {Path(v['runtime']).name for e in entries for v in (e, *e['variants'])}
     for stale in {p.name for p in OUT.glob('*.webp')} - used:
         (OUT / stale).unlink()

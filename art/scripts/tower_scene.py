@@ -172,6 +172,11 @@ def water_material():
     bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35; bump.inputs['Distance'].default_value = 0.12
     l.new(math_node(n, l, 'ADD', a.outputs[0], math_node(n, l, 'MULTIPLY', b.outputs[0], 0.35)), bump.inputs['Height'])
     foam = math_node(n, l, 'MULTIPLY', math_node(n, l, 'SUBTRACT', math_node(n, l, 'MULTIPLY', a.outputs[0], b.outputs[0]), 0.33), 5, True)
+    # the pool boils where the falls land, and the froth thins out downstream
+    d = n.new('ShaderNodeVectorMath'); d.operation = 'DISTANCE'; d.inputs[1].default_value = at(12.4, 5.3, -1)
+    l.new(g.outputs['Position'], d.inputs[0])
+    boil = math_node(n, l, 'SUBTRACT', 1.15, math_node(n, l, 'MULTIPLY', d.outputs['Value'], 0.36), True)
+    foam = math_node(n, l, 'MAXIMUM', foam, math_node(n, l, 'MULTIPLY', math_node(n, l, 'SUBTRACT', math_node(n, l, 'ADD', boil, math_node(n, l, 'MULTIPLY', a.outputs[0], 0.9)), 0.95), 2.4, True))
     l.new(mix(n, l, foam, (0.012, 0.042, 0.048, 1), (0.55, 0.62, 0.62, 1)), bs.inputs['Base Color'])
     l.new(math_node(n, l, 'ADD', 0.05, math_node(n, l, 'MULTIPLY', foam, 0.5)), bs.inputs['Roughness'])
     bs.inputs['IOR'].default_value = 1.33
@@ -370,10 +375,11 @@ def build(dump):
         o.rotation_euler = (at(*target) - at(*eye)).to_track_quat('-Z', 'Y').to_euler()
         bpy.data.collections['Cameras'].objects.link(o)
     cine = bpy.data.objects['10_cinematic']
-    for f, eye in ((1, CAMERAS['10_cinematic'][0]), (120, (8.2, 12.2, 2.9))):
-        cine.location = at(*eye); cine.rotation_euler = (at(12.0, 3.8, 3.4) - at(*eye)).to_track_quat('-Z', 'Y').to_euler()
-        cine.keyframe_insert('location', frame=f); cine.keyframe_insert('rotation_euler', frame=f)
-    scene.frame_start, scene.frame_end, scene.render.fps = 1, 120, 24
+    # over the valley with the fortress in sight, down past the siege engines, and up the gorge to the falls
+    for f, eye, look in ((1, (-13, 45, 14.5), (21, 12, 7.5)), (96, (0.5, 27, 7.4), (18, 11, 4.6)), (168, (7.2, 14.6, 4.2), (12.3, 4.2, 2.8))):
+        cine.location = at(*eye); cine.rotation_mode = 'QUATERNION'; cine.rotation_quaternion = (at(*look) - at(*eye)).to_track_quat('-Z', 'Y')
+        cine.keyframe_insert('location', frame=f); cine.keyframe_insert('rotation_quaternion', frame=f)
+    scene.frame_start, scene.frame_end, scene.render.fps = 1, 168, 24
     scene.camera = bpy.data.objects['01_aerial']
     for c in ('Collision geometry', 'Navigation reference', 'Exportable game assets'):
         bpy.data.collections[c].hide_render = True
@@ -415,7 +421,11 @@ def light(info):
         li = bpy.data.lights.new(f'{k["kind"]}_{i}', 'POINT'); li.energy = 75 if k['kind'] == 'brazier' else 42
         li.color, li.shadow_soft_size = (1.0, 0.46, 0.16), 0.09
         o = bpy.data.objects.new(li.name, li); o.location = at(x, y, h + 0.15); col.objects.link(o)
-        flame(at(x, y, h + 0.05), 0.15 if k['kind'] == 'brazier' else 0.07)
+        if k['kind'] == 'brazier':
+            flame(at(x, y, h + 0.05), 0.15)
+        else:  # the game hangs a torch's light 0.18 out from its head and as much over it: the fire goes back on the head
+            x, y = (v + {35: -0.18, 65: 0.18}.get(round(v % 1 * 100), 0) for v in (x, y))
+            flame(at(x, y, h - 0.13), 0.07)
     # the caves: cold light where the river comes in, so the water reads
     for x, y, h, p in ((16.5, 2.5, 0.2, 60), (39.5, 2.2, 0.6, 70), (38.5, 12.5, 0.4, 55), (31, 2.2, 0.2, 40)):
         a = bpy.data.lights.new('cave glow', 'AREA'); a.energy, a.color, a.size = p, (0.32, 0.72, 0.85), 1.6
@@ -475,7 +485,7 @@ def effects(info):
         bpy.ops.mesh.primitive_cube_add(size=2, location=centre); o = bpy.context.object
         o.name, o.scale = name, size; o.data.materials.append(m); link_to(o, 'Visual effects'); o.display_type = 'WIRE'
     volume('valley mist', at(22, 17, 9), (110, 110, 13), 0.028, 3.2, scale=0.06)
-    volume('spray', at(12.2, 6.2, 1.7), (3.6, 3.4, 2.8), 0.5, 1, (0.92, 0.96, 1, 1), 1.1, ball=True)
+    volume('spray', at(12.3, 5.4, -0.2), (3.4, 2.6, 2.6), 1.3, 1, (0.92, 0.96, 1, 1), 1.1, ball=True)
     for d in info['def']['decor']:
         if d['kind'] == 'smoke':
             s, h = d.get('scale', 1), next((h for x, y, z, h, _ in info['surfaces'] if (x, y, z) == (round(d['x']), round(d['y']), d.get('z', 0))), 1.5)
@@ -511,6 +521,7 @@ def render(names, res, spp, out, frames):
         scene.view_settings.exposure = 0.35 + indoor.get(name, 0)
         bpy.data.collections['Figures'].hide_render = name not in staged
         # inside a room the valley's mist only costs samples
+        if frames: scene.cycles.denoiser = 'OPTIX'  # on the GPU: a second a frame instead of six
         bpy.data.objects['valley mist'].hide_render = name in indoor
         for f in (frames or [40]):
             scene.frame_set(f)

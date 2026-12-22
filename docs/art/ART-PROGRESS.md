@@ -1,5 +1,11 @@
 # Progreso de arte — M03-B
 
+## La Torre Quebrada
+
+Fortaleza de montaña sitiada, con garganta, cascada y grutas. Los originales están en `art/blender/environment/`: `fortress_kit.blend`, `siege_kit.blend` y la escena maestra `broken_tower_scene.blend`, que se monta desde el tablero del juego con `art/scripts/tower_scene.py`. La cascada la hornea `waterfall_bake.py` y el bosque lejano sale de `forest_far.py`. De ella salen los [renders](torre-quebrada/renders), la lámina del libro (`campaign/siege.webp`) y la cinemática de apertura.
+
+Hadrac, Ysmar y la Tejedora usan figuras prestadas hasta que tengan modelo propio. [Informe del hito](../INFORME-HITO-07.md).
+
 ## El reposo de Rellegar
 
 La misión y la isleta visible desde el Paso del Cuervo comparten `CROSSING_LAYOUT`. La letra `d` marca el camino de tierra y `+` las losas de caliza. El resto del suelo se calcula a partir de las charcas, las rocas y los árboles. La ruta oeste atraviesa la calzada rota y la este sube por la pradera. El carro y la hoguera bloquean el paso sin tapar la visión.

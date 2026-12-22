@@ -28,6 +28,7 @@ cliente ──'cmd' {id, command}──▶ servidor ── applyCommand() ──
 
 - **Validación en el servidor:**
   - **Propiedad.** Cada comando se comprueba contra `lobby.claims`: solo el dueño mueve su héroe.
+  - **Escenario.** El anfitrión lo elige en la sala (`lobby` `{action:'map', mapId}`). El servidor solo acepta mapas registrados y solo antes de empezar.
   - **Duplicados.** Los ids de comando ya vistos se ignoran (`duplicate`).
   - **Revisiones.** Cada update lleva una `revision` monótona.
   - **Fase.** Los comandos fuera de fase o inválidos se rechazan con el motivo en español.
@@ -42,6 +43,10 @@ cliente ──'cmd' {id, command}──▶ servidor ── applyCommand() ──
 - **Modo local.** `SessionService` aplica `applyCommand` en el navegador, con la misma censura y el mismo formato de eventos. La interfaz no distingue entre modos. Guardado en `localStorage`.
 - **Campaña.** La única campaña es el libro (`game-core/campaign-book.ts`, local). Cada misión crea la mazmorra con `createGame({ party })`: clase, cartas y equipo de cada héroe. El juego épico usa la misma vía. La campaña lineal del Hito 02 (`campaign.ts`, fase `camp`, comando `upgrade`, almacén SQLite y `LobbyState.mode`/`campaignId`) se retiró (REGLAMENTO §20.7). Las salas en línea juegan la mazmorra suelta.
 - **Idiomas (Hito 02).** El motor y el servidor no eligen idioma: cada línea de la crónica (`LogEntry.msg`), cada rechazo (`CommandResult.errorMsg`, mensaje `rejected`) y cada aviso (`notice`) viaja como `{key, args}`, con referencias a contenido (`{ref: 'unit:kael'}`) en lugar de nombres. Cada cliente lo traduce con `renderMsg`/`contentText` de `game-core/src/i18n.ts`, y el inglés del contenido está en `content/en.ts`. El texto en español (`text`, `error`) se conserva para guardados antiguos y registros.
+
+## Superficies y alturas
+
+Una casilla puede tener varias superficies, y `Cell.z` dice en cuál se está: 0 es el suelo, 1 el tablero de un puente o el techo de una gruta, y desde 2 las plantas de `MapDef.upper`. Sin `z` se entiende 0, así que los mapas y las partidas anteriores no cambian. Rutas, alcance, visión, cobertura, IA y ocupación usan `reachKey(cell)`, que distingue las superficies. El modelo completo y los sucesos que lo modifican están en [ASEDIO-TORRE-QUEBRADA.md](ASEDIO-TORRE-QUEBRADA.md).
 
 ## Cliente
 

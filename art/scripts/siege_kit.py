@@ -227,11 +227,31 @@ def nests():
     for i in range(16): a = i * .39; p.thread((math.cos(a) * .3, .3, math.sin(a) * .28), (math.cos(a) * r.uniform(.55, .85), .01, math.sin(a) * r.uniform(.55, .85)), .009, .05, 3)
     out.append(p)
 
-    p = Prop('cocoon')  # somebody, wrapped and stood against the rock
-    p.lump((0, .62, -.12), (.2, .62, .19), SILK, .14, 3, 5); p.lump((.0, 1.12, -.1), (.13, .15, .13), SILK, .1, 2, 3)
-    for i in range(11): y = .15 + i * .1; a = i * 1.1; k = .21 * math.sin(min(1, (y + .1) / .9) * math.pi * .62) + .03; p.thread((math.cos(a) * k, y, -.12 + math.sin(a) * k), (math.cos(a + 2.6) * k, y + .07, -.12 + math.sin(a + 2.6) * k), .012)
-    for i in range(7): s = r.uniform(-1, 1); p.thread((s * .1, .5 + i * .12, -.2), (s * .75, 1.1 + r.uniform(-.7, .9), -.5), .008, .06, 3)
-    p.bar((.12, .74, .04), (.17, .66, .1), .026, FLESH, 5)
+    p = Prop('cocoon')  # somebody, wrapped and hung against the rock: feet, hips, shoulders and head show through the silk
+    prof = [(.05, .035), (.12, .075), (.24, .095), (.44, .12), (.60, .155), (.74, .15), (.90, .185), (1.02, .205), (1.10, .16), (1.16, .10), (1.23, .115), (1.31, .11), (1.38, .06), (1.41, .01)]
+    def girth(y):
+        for (y0, r0), (y1, r1) in zip(prof, prof[1:]):
+            if y <= y1: k = max(0, (y - y0) / (y1 - y0)); return r0 + (r1 - r0) * k * k * (3 - 2 * k)
+        return .01
+    def skin(a, y, out=1.):  # wider across the shoulders than deep, leaning back on the wall, ridged by the winding
+        k = girth(y) * out * (1 + .05 * math.sin(y * 74 + a * 2 + math.sin(a * 3)) + .16 * noise.noise(Vector((math.cos(a) * 1.4, y * 3.4, math.sin(a) * 1.4))))
+        return (math.cos(a) * k * 1.14, y, math.sin(a) * k * .84 - .02 - y * .13)
+    N, M = 22, 58
+    g = [[p.bm.verts.new(P(*skin(i * 2 * math.pi / N, .05 + j * 1.36 / M))) for i in range(N)] for j in range(M + 1)]
+    fs = [p.bm.faces.new((g[j][i], g[j][(i + 1) % N], g[j + 1][(i + 1) % N], g[j + 1][i])) for j in range(M) for i in range(N)]; p.finish_faces(fs, tone=1)
+    for f in fs:  # old silk: grey, damp and dirty towards the feet, paler where the last turns went
+        f.material_index = 1; f.smooth = True
+        for l in f.loops:
+            x, z, y = l.vert.co.x, -l.vert.co.y, l.vert.co.z; n = noise.noise(Vector((x * 9, y * 5, z * 9))); k = (.55 + .45 * min(1, y / .8)) * (1 + n * .45) * (.72 + .28 * math.sin(y * 74 + math.atan2(z, x) * 2) ** 2)
+            l[p.tone] = (.40 * k, .37 * k, .30 * k, 1)
+    for i in range(7):  # the last turns, lying on the skin
+        a, y, up = r.uniform(0, 6.28), .12 + i * .17, r.uniform(-.05, .16); pts = [skin(a + s * .42, min(1.36, max(.08, y + up * math.sin(s * .42 * .5 + i))), 1.03) for s in range(16)]
+        for u, v in zip(pts, pts[1:]): p.bar(u, v, .0065, (.50, .47, .39), 3)
+    for i in range(18):  # guy lines, from the body out to the rock and the floor
+        s = -1 if i % 2 else 1; y = .22 + (i // 2) * .135; a = skin(0 if s > 0 else math.pi, y, .9); low = y < .45
+        p.thread(a, (s * r.uniform(.42, .72), .01 if low else y + r.uniform(.1, .55), -.12 if low else -.48), .005, .035, 3, (.46, .44, .38))
+    hand = skin(1.25, .62, 1.); p.bar(hand, (hand[0] + .015, hand[1] - .07, hand[2] + .035), .02, FLESH, 6, .024)  # one hand never got covered
+    for k in range(4): p.bar((hand[0] - .006 + k * .012, hand[1] - .065, hand[2] + .035), (hand[0] - .012 + k * .016, hand[1] - .135, hand[2] + .045), .0065, FLESH, 4)
     out.append(p)
 
     p = Prop('web')  # an orb web across a passage, two units wide, its middle at head height
