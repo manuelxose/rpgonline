@@ -19,6 +19,7 @@ import { DEV } from '../core/env';
 import { OBJECT_KEYS, t, tc, tm, type I18nKey } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
+import { Barks } from '../game/barks';
 import { Presenter } from '../game/presenter';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
@@ -125,6 +126,7 @@ export class GameComponent {
 
   /** The dungeon being shown: follows the snapshot, so campaigns switch maps. */
   get map() { return getMap(this.view()?.mapId ?? this.session.latest()?.mapId ?? CRYPT_MAP.id); }
+  readonly barks = new Barks(() => this.settings.value());
   readonly heroIds = computed(() => { const s = this.view(); return s ? rosterOf(s) : []; });
   readonly plan = computed(() => { const s=this.view(); return s ? exploredPlan(s) : null; });
   locate(event: MouseEvent) {
@@ -328,7 +330,7 @@ export class GameComponent {
       if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
       if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
     });
-    this.destroyRef.onDestroy(() => this.teardown());
+    this.destroyRef.onDestroy(() => { this.barks.stop(); this.teardown(); });
   }
 
   private initBoard() {
@@ -352,7 +354,7 @@ export class GameComponent {
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
-    const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value());
+    const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
       // a new expedition (play again, next campaign dungeon, retry) gets a fresh board; initBoard replays session.latest()

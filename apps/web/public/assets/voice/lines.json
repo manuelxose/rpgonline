@@ -1,0 +1,180 @@
+{
+ "kael": {
+  "select": [["A la orden.", "At your command."], ["El escudo va delante.", "The shield goes first."]],
+  "attack": [["¡Por el Umbral!", "For the Threshold!"], ["¡Atrás, carroña!", "Back, carrion!"]],
+  "heroic": [["¡No daré un paso atrás!", "I will not take one step back!"]],
+  "kill": [["Uno menos. Seguid firmes.", "One less. Stand firm."], ["Descansa, si puedes.", "Rest, if you can."]],
+  "miss": [["Se me ha ido el golpe.", "My blow went wide."]],
+  "hurt": [["He aguantado cosas peores.", "I have weathered worse."]],
+  "low": [["Aún me tengo en pie.", "I am still standing."]],
+  "down": [["Sostened la línea...", "Hold the line..."]],
+  "ally": [["¡Uno de los nuestros ha caído!", "One of ours is down!"]],
+  "revived": [["El centinela vuelve a su puesto.", "The sentinel returns to his post."]],
+  "heal": [["Eso me vendrá bien.", "That will serve me well."]],
+  "loot": [["Esto pesa. Buena señal.", "It is heavy. A good sign."]],
+  "trap": [["¡Una trampa! ¡Quietos todos!", "A trap! Nobody move!"]],
+  "boss": [["Detrás de mí. Ahora.", "Behind me. Now."]],
+  "victory": [["Cumplimos. Volvamos a casa.", "We did our duty. Let us go home."]]
+ },
+ "sylra": {
+  "select": [["Ya los huelo.", "I can smell them already."], ["Pisad donde yo pise.", "Step where I step."]],
+  "attack": [["Ni la oirás llegar.", "You will not hear it coming."], ["Quieto ahí.", "Hold still."]],
+  "heroic": [["¡Que llueva sobre todos!", "Let it rain on them all!"]],
+  "kill": [["Presa abatida.", "Quarry down."], ["Demasiado lento.", "Too slow."]],
+  "miss": [["El viento me ha engañado.", "The wind fooled me."]],
+  "hurt": [["¡Me han alcanzado!", "I am hit!"]],
+  "low": [["Pierdo sangre. Daos prisa.", "I am losing blood. Hurry."]],
+  "down": [["Que no me rastreen...", "Do not let them track me..."]],
+  "ally": [["¡Ha caído! ¡Cubridme!", "They are down! Cover me!"]],
+  "revived": [["El bosque no me quiere todavía.", "The forest does not want me yet."]],
+  "heal": [["Mejor. Sigo el rastro.", "Better. Back on the trail."]],
+  "loot": [["Lo que se pierde, se encuentra.", "What is lost gets found."]],
+  "trap": [["¡Tenía que haberla visto!", "I should have seen it!"]],
+  "boss": [["Esa pieza es grande.", "That one is big game."]],
+  "victory": [["Se acabó la caza.", "The hunt is over."]]
+ },
+ "eldric": {
+  "select": [["Veamos qué dice el fuego.", "Let us see what the fire says."], ["Paciencia. Estoy pensando.", "Patience. I am thinking."]],
+  "attack": [["Arde con método.", "Burn, methodically."], ["Esto lo leí en un libro prohibido.", "I read this in a forbidden book."]],
+  "heroic": [["¡Que despierten todas las brasas!", "Let every ember awaken!"]],
+  "kill": [["Ceniza eras.", "Ash you were."], ["Asunto archivado.", "Case closed."]],
+  "miss": [["Un error de cálculo.", "A miscalculation."]],
+  "hurt": [["¡Mis viejos huesos!", "My old bones!"]],
+  "low": [["La llama tiembla. La mía.", "The flame wavers. Mine."]],
+  "down": [["Guardad mis notas...", "Keep my notes..."]],
+  "ally": [["¡Que alguien lo ayude, rápido!", "Someone help them, quickly!"]],
+  "revived": [["¿Por qué página íbamos?", "What page were we on?"]],
+  "heal": [["Agradecido. De verdad.", "I am grateful. Truly."]],
+  "loot": [["Curioso. Muy curioso.", "Curious. Very curious."]],
+  "trap": [["Ah. Eso era una trampa.", "Ah. That was a trap."]],
+  "boss": [["Los archivos se quedaron cortos.", "The archives did not do it justice."]],
+  "victory": [["Esto hay que escribirlo.", "This must be written down."]]
+ },
+ "maelis": {
+  "select": [["La luz va conmigo.", "The light walks with me."], ["Decidme quién sufre.", "Tell me who is hurting."]],
+  "attack": [["¡El alba te juzga!", "The dawn judges you!"], ["Vuelve a la tierra.", "Return to the earth."]],
+  "heroic": [["¡Que amanezca otra vez!", "Let the dawn come again!"]],
+  "kill": [["Que encuentres descanso.", "May you find rest."], ["Ya no sufres.", "You suffer no more."]],
+  "miss": [["Me ha temblado la mano.", "My hand trembled."]],
+  "hurt": [["La fe también sangra.", "Faith bleeds too."]],
+  "low": [["Todavía queda luz.", "There is still light."]],
+  "down": [["No apaguéis la vela...", "Do not put out the candle..."]],
+  "ally": [["¡Aguanta! ¡Voy contigo!", "Hold on! I am coming!"]],
+  "revived": [["El alba siempre vuelve.", "Dawn always returns."]],
+  "heal": [["Gracias. Ya respiro.", "Thank you. I can breathe."]],
+  "loot": [["Que sirva a quien lo necesite.", "May it serve whoever needs it."]],
+  "trap": [["¡Cuidado con el suelo!", "Mind the floor!"]],
+  "boss": [["No le miréis a los ojos.", "Do not look it in the eyes."]],
+  "victory": [["La ceniza volverá a ser tierra.", "Ash will be soil again."]]
+ },
+ "silvia": {
+  "select": [["La marea está subiendo.", "The tide is rising."], ["El dragón está despierto.", "The dragon is awake."]],
+  "attack": [["¡Sal de mi piel y muerde!", "Leave my skin and bite!"], ["Te va a llegar el agua al cuello.", "You are about to be in deep water."]],
+  "heroic": [["¡Dragón, eres libre!", "Dragon, you are free!"]],
+  "kill": [["Al fondo contigo.", "Down to the depths with you."], ["El mar no devuelve a todos.", "The sea does not give everyone back."]],
+  "miss": [["La ola ha roto antes de tiempo.", "The wave broke too soon."]],
+  "hurt": [["¡Cuidado con los tatuajes!", "Mind the tattoos!"]],
+  "low": [["La marea baja, pero vuelve.", "The tide goes out, but it returns."]],
+  "down": [["Otra vez el agua...", "The water, again..."]],
+  "ally": [["¡No te hundas! ¡Ya voy!", "Do not sink! I am coming!"]],
+  "revived": [["El mar me ha devuelto. Otra vez.", "The sea gave me back. Again."]],
+  "heal": [["Agua dulce. Qué alivio.", "Fresh water. What a relief."]],
+  "loot": [["Mira lo que trae la corriente.", "Look what the current brought in."]],
+  "trap": [["¡Esto sí que no lo vi venir!", "I did not see that coming!"]],
+  "boss": [["He visto olas más grandes.", "I have seen bigger waves."]],
+  "victory": [["Calma. Por fin, calma.", "Calm. At last, calm."]]
+ },
+ "hollow_guard": {
+  "spot": [["Intrusos... en la cripta...", "Intruders... in the crypt..."]],
+  "attack": [["El juramento... sigue...", "The oath... goes on..."], ["Cae... y únete.", "Fall... and join us."]],
+  "death": [["Relevo... por fin...", "Relieved... at last..."]]
+ },
+ "grave_archer": {
+  "spot": [["Os veo... latir...", "I see you... beating..."]],
+  "attack": [["Quieto... como los muertos.", "Still... like the dead."], ["Una flecha... un nombre.", "One arrow... one name."]],
+  "death": [["Sin... flechas...", "No more... arrows..."]]
+ },
+ "ashen_cultist": {
+  "spot": [["¡Carne nueva para la ceniza!", "Fresh flesh for the ash!"]],
+  "attack": [["¡Varkhul te reclama!", "Varkhul claims you!"], ["¡Arde y da las gracias!", "Burn, and be thankful!"]],
+  "death": [["La ceniza... me recibe...", "The ash... receives me..."]]
+ },
+ "crypt_brute": {
+  "spot": [["Romper. Romper a todos.", "Break. Break them all."]],
+  "attack": [["¡Aplastar!", "Crush!"], ["¡Huesos! ¡Más huesos!", "Bones! More bones!"]],
+  "death": [["Roto... yo...", "Broken... me..."]]
+ },
+ "goblin_archer": {
+  "spot": [["¡Botas buenas! ¡Las quiero!", "Nice boots! I want them!"]],
+  "attack": [["¡En el ojo! ¡En el ojo!", "In the eye! In the eye!"], ["¡Suelta la bolsa!", "Drop the purse!"]],
+  "death": [["¡No era para tanto!", "No need for that!"]]
+ },
+ "chain_jailer": {
+  "spot": [["Me faltan presos.", "I am short of prisoners."]],
+  "attack": [["¡Al yunque!", "To the anvil!"], ["Ninguna cadena sobra.", "No chain goes to waste."]],
+  "death": [["Al fin... suelto...", "Loose... at last..."]]
+ },
+ "drowned": {
+  "spot": [["Bajad... con nosotros...", "Come down... with us..."]],
+  "attack": [["El agua... es paciente.", "The water... is patient."], ["Respira... hondo.", "Breathe... deep."]],
+  "death": [["Aire...", "Air..."]]
+ },
+ "varkhul": {
+  "spot": [["Arrodillaos. La ceniza os recordará.", "Kneel. The ash will remember you."]],
+  "attack": [["Yo ardí por menos que esto.", "I burned for less than this."], ["¡Mi trono no se vacía!", "My throne does not fall empty!"]],
+  "phase": [["¡Aún queda fuego en este rey!", "There is fire left in this king!"]],
+  "kill": [["Una corona de ceniza para ti.", "A crown of ash for you."]],
+  "death": [["Al fin... se apaga...", "At last... it goes out..."]]
+ },
+ "brannoc": {
+  "spot": [["Traéis buen hierro. Lo fundiré.", "You bring good iron. I will melt it."]],
+  "attack": [["¡Al rojo vivo!", "Red hot!"], ["¡Golpe a golpe!", "Blow by blow!"]],
+  "phase": [["¡Que aprieten las cadenas!", "Let the chains tighten!"]],
+  "kill": [["Mal templado.", "Poorly tempered."]],
+  "death": [["La fragua... se enfría...", "The forge... grows cold..."]]
+ },
+ "seradyn": {
+  "spot": [["Escuchad. El vacío ya sabe vuestros nombres.", "Listen. The void already knows your names."]],
+  "attack": [["Calla y escucha.", "Hush, and listen."], ["Tu voz será mía.", "Your voice will be mine."]],
+  "phase": [["¡Que cante el vacío!", "Let the void sing!"]],
+  "kill": [["Otro nombre. Otro silencio.", "Another name. Another silence."]],
+  "death": [["Silencio... por fin...", "Silence... at last..."]]
+ },
+ "morvane": {
+  "spot": [["Hoy toca siega.", "Today we reap."]],
+  "attack": [["El trigo no grita. Vosotros sí.", "Wheat does not scream. You do."], ["¡A ras de suelo!", "Down to the ground!"]],
+  "phase": [["¡El Árbol tiene sed!", "The Tree is thirsty!"]],
+  "kill": [["Cosecha recogida.", "Harvest gathered."]],
+  "death": [["Quedaba... trigo...", "There was... wheat left..."]]
+ },
+ "ilvar": {
+  "spot": [["El Ascua no es para vosotros.", "The Ember is not for you."]],
+  "attack": [["Trescientos años de guardia. ¿Y tú?", "Three hundred years on watch. And you?"], ["¡No la tocarás!", "You will not touch it!"]],
+  "phase": [["¡El Hueco me sostiene!", "The Hollow holds me up!"]],
+  "kill": [["Otro ladrón menos.", "One thief fewer."]],
+  "death": [["Guardadla... mejor que yo...", "Guard it... better than I did..."]]
+ },
+ "hollow_maw": {
+  "spot": [["Hambre.", "Hunger."]],
+  "attack": [["Más.", "More."]],
+  "phase": [["Todo. Lo quiero todo.", "All. I want it all."]],
+  "kill": [["Dentro.", "Inside."]],
+  "death": [["Lleno...", "Full..."]]
+ },
+ "townsfolk": {
+  "hurt": [["¡Sacadme de aquí, por favor!", "Get me out of here, please!"], ["¡El fuego está subiendo!", "The fire is climbing!"]],
+  "down": [["Decídselo a mi familia...", "Tell my family..."]]
+ },
+ "ennis": {
+  "hurt": [["¡La linterna no se apaga!", "The lantern stays lit!"], ["Treinta inviernos. Uno más.", "Thirty winters. One more."]],
+  "down": [["Que alguien... guarde la luz...", "Someone... keep the light..."]]
+ },
+ "votary": {
+  "hurt": [["¡Que pare el cántico!", "Make the chant stop!"], ["¡Cortad las cadenas!", "Cut the chains!"]],
+  "down": [["Ya no lo oigo...", "I cannot hear it now..."]]
+ },
+ "tavia": {
+  "hurt": [["¡Esta galería va a ceder!", "This gallery is about to give!"], ["¡He tenido quemaduras peores!", "I have had worse burns!"]],
+  "down": [["Seguid... el ruido del agua...", "Follow... the sound of the water..."]]
+ }
+}

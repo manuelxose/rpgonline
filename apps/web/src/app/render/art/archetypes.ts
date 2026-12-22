@@ -19,6 +19,7 @@ export const HELD: Record<string, { stance?: Stance; piece?: string }> = {
   ember_staff: { stance: 'staff', piece: 'ember_staff' }, frost_rod: { stance: 'staff', piece: 'frost_rod' }, storm_rod: { stance: 'staff', piece: 'storm_rod' },
   dawn_scepter: { stance: 'mace', piece: 'dawn_scepter' }, light_mace: { stance: 'mace', piece: 'light_mace' },
   votive_hammer: { stance: 'hammer', piece: 'votive_hammer' }, crow_crook: { stance: 'crook', piece: 'crow_crook' },
+  tide_ink: { stance: 'staff' }, dragon_ink: { stance: 'dagger' }, // tattoos: how the bare hands move, nothing held
   guard_shield: { piece: 'guard_shield' }, tower_shield: { piece: 'guard_shield' }, solar_relic: { piece: 'solar_relic' },
 };
 export const stanceOf = (weapon?: string): Stance => HELD[weapon ?? '']?.stance ?? 'guard';
@@ -53,6 +54,7 @@ export const LOOKS: Record<HeroId, Look> = {
   ingrith: { color: 0xc8ccd6, portrait: 'art/hero-ingrith.webp', victory: 'thanks', fidgets: ['select'], tempo: .95 },
   jarek: { color: 0xc4622d, portrait: 'art/hero-jarek.webp', victory: 'taunt_axe', fidgets: ['select', 'show'], tempo: 1.1 },
   dorrin: { color: 0xff8a2a, portrait: 'art/hero-dorrin.webp', victory: 'thanks', fidgets: ['select', 'show'], tempo: .85 },
+  silvia: { color: 0x2ff0dc, portrait: 'art/hero-4.webp', victory: 'cheer', fidgets: ['select'], tempo: 1 },
 };
 
 /** What one ability plays. `clip` may name one clip per blow of the same card; `by` replaces it for a given weapon. */
@@ -112,6 +114,19 @@ export const CASTS: Record<string, Cast> = {
   eye_of_storm: { clip: 'storm_eye', burst: 'magic', sfx: 'magic', hue: 0x6fe0ff },
   open_page: { clip: 'read', burst: 'magic', sfx: 'magic', hue: 0xe07fc0 },
   two_names: { clip: 'twin_hex', proj: 'frost', sfx: 'frost', hue: 0xb9b0e0 },
+  // Silvia: ink turned to water
+  tide_lash: { clip: 'lash', by: { dagger: 'flurry' }, proj: 'frost', sfx: 'frost' },
+  undertow: { clip: 'conjure', by: { dagger: 'throw' }, proj: 'frost', sfx: 'frost' },
+  tide_break: { clip: 'nova', burst: 'frost', sfx: 'frost' },
+  living_water: { clip: 'conjure', burst: 'heal', sfx: 'heal' },
+  dragon_unbound: { clip: 'cataclysm', burst: 'frost', sfx: 'frost', hue: 0x2ff0dc },
+  maelstrom: { clip: 'cataclysm', burst: 'frost', sfx: 'frost' },
+  leviathan_bite: { clip: 'hurl', by: { dagger: 'shadow_stab' }, proj: 'frost', sfx: 'frost' },
+  ink_claws: { clip: ['flurry', 'stab'], sfx: 'sword' },
+  scale_skin: { clip: 'storm_eye', burst: 'shield', sfx: 'shield' },
+  salt_rend: { clip: 'shadow_stab', sfx: 'sword' },
+  storm_skin: { clip: 'storm_eye', burst: 'shield', sfx: 'shield' },
+  dragon_coil: { clip: 'flurry', burst: 'frost', sfx: 'heavy' },
   // healers
   sacred_strike: { clip: 'mace', by: { hammer: 'smash' }, sfx: 'sword' },
   mace_blow: { clip: 'mace', by: { hammer: 'smash' }, sfx: 'sword' },

@@ -20,3 +20,5 @@ apps/web/public/assets/narration/**/*.owner.*.ogg
 
 # fal API key (art/scripts/trellis.mjs): local only
 .env
+# Silvia speaks with a cloned personal voice: generated locally, never committed
+apps/web/public/assets/voice/es/silvia-*.ogg

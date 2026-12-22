@@ -101,6 +101,7 @@ export const ASHES_BOOK: CampaignBook = {
     sylra: { name: 'Sylra', role: 'Exploradora', art: 'who-sylra' },
     eldric: { name: 'Eldric', role: 'Arcanista', art: 'who-eldric' },
     maelis: { name: 'Maelis', role: 'Sacerdotisa', art: 'who-maelis' },
+    silvia: { name: 'Silvia', role: 'Hechicera de la marea', art: 'who-silvia' },
     oda: { name: 'Oda', role: 'Buhonera', art: 'who-oda' },
     ferryman: { name: 'El barquero', role: 'No ha dicho su nombre', art: 'who-ferryman' },
     mirna: { name: 'Mirna', role: 'Campanera de Vallegrís', art: 'who-mirna' },

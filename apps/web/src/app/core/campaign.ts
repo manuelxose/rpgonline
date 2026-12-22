@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
-  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, fillParty, missionReport, placeOf, restoreBook, startBook,
+  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, fillParty, missionReport, placeOf, restoreBook, startBook, type HeroId,
   type BookAction, type BookProgress, type GameState, type Victor,
 } from '@aoth/game-core';
 import { DEV } from './env';
@@ -76,7 +76,7 @@ export class CampaignService {
     if (DEV) (window as unknown as { __aothBook?: unknown }).__aothBook = { service: this, get book() { return active(); }, simulate: (by: Victor, loot?: string[]) => this.simulate(by, loot) };
   }
 
-  begin() { this.forget(); this.damaged.set(false); this.save(startBook(this.written(), seed(), fillParty(this.settings.s.party))); }
+  begin(heroes: readonly HeroId[] = fillParty(this.settings.s.party)) { this.forget(); this.damaged.set(false); this.save(startBook(this.written(), seed(), heroes)); }
   /** Drops the dungeon left half-way: nobody can finish it any more. */
   private forget() { this.opened.set(null); try { localStorage.removeItem(this.runKey); } catch { /* nothing was saved */ } }
 

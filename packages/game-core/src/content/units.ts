@@ -184,6 +184,13 @@ export const HEROES: Record<string, UnitDef> = {
     abilities: ['votive_smash', 'healing_light', 'divine_shield', 'holy_fire', 'second_dawn'], basic: 'votive_smash',
     color: '#c2451e', lore: 'Maestro enano de las forjas hondas. Miró dentro del horno donde se templa el sol, y desde entonces no se quita las lentes ahumadas.',
   },
+  silvia: {
+    id: 'silvia', name: 'Silvia', title: 'La Hija de la Marea', side: 'hero', archetype: 'mage', role: 'Control y magia de marea',
+    maxHp: 9, movement: 4, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
+    attributes: { strength: 2, knowledge: 4, will: 3, instinct: 2 },
+    abilities: ['tide_lash', 'undertow', 'tide_break', 'living_water', 'dragon_unbound'], basic: 'tide_lash',
+    color: '#1fb5b0', lore: 'El mar la devolvió con un dragón tatuado en los brazos. Cuando lo llama, la tinta se vuelve agua.',
+  },
 };
 
 export const ENEMIES: Record<string, UnitDef> = {
@@ -398,7 +405,7 @@ export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
 /** The default party. */
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 /** Every playable hero; HERO_IDS stays the party a game starts with when nobody picks one. */
-export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin'] as const;
+export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia'] as const;
 export type HeroId = (typeof ROSTER)[number];
 export const isHeroId = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
 /** Party composition: 1 to 4 different heroes, no more than two of an archetype (each has two classes and no class is played twice). */

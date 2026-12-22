@@ -1,4 +1,4 @@
-"""The sixteen heroes: a Tripo multiview figure (hero-views / figure-views turnarounds) on the shared hero skeleton.
+"""The heroes: a Tripo multiview figure (hero-views / figure-views turnarounds) on the shared hero skeleton.
 
     pnpm blender art/scripts/hero_rig.py -- <hero> [--tris 30000]
 
@@ -37,6 +37,9 @@ FIG = {
     # a dwarf (back: how far behind the middle an arm still reaches; grip: hand size against a man's; gap: heights (from the fingertips up) and half-widths, right and left where they differ, of the clear space between arm and trunk): about four and a half heads tall, limbs twice as thick for their length; texture from hero_texture.py
     'dorrin':  fig(1.06, 0, .75, .785, (-.195, .195, .655), (-.25, .253, .525), (-.283, .28, .385), (-.095, .095, .34), (-.137, .127, .18), (-.15, .14, .085), belly=.17, wide=1.9, tex=3072, grip=1.4,
                     gap=((.24, .3, .38, .45, .55, .62, .66), (.222, .2, .2, .178, .17, .155, .15))),
+    # rigged from her finished mesh with open hands (free): her magic comes out of the tattoos, nothing is held
+    'silvia':  fig(1.4, 0, .832, .868, (-.104, .104, .775), (-.145, .145, .638), (-.184, .184, .543), (-.05, .05, .471), (-.089, .089, .264), (-.098, .098, .071), tex=3072, open=True, back=.047,
+                    gap=((.42, .44, .47, .5, .53, .56, .6, .64, .7), (.14, .14, .165, .157, .147, .135, .121, .118, .1), (.142, .142, .17, .165, .142, .135, .112, .1, .1))),
 }[NAME]
 H, ROBE, WIDE, GRIP = FIG['H'], FIG.get('robe'), FIG.get('wide', 1), FIG.get('grip', 1)
 A = lambda *v: np.array(v, float)
@@ -54,7 +57,7 @@ def figure():
     for o in [o for o in bpy.context.scene.objects if o != t]: bpy.data.objects.remove(o)
     bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(t.data); bm.free()
     co = verts(t); s = H / np.ptp(co[:, 2]); c = centre(co)  # the torso centring the joints were measured with
-    if src.endswith('-hd.glb') and NAME != 'dorrin':  # measured on Tripo's own mesh: the lighter one has its vertices, and so its median, elsewhere
+    if src.endswith('-hd.glb') and NAME not in ('dorrin', 'silvia'):  # measured on Tripo's own mesh: the lighter one has its vertices, and so its median, elsewhere
         was = set(bpy.context.scene.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, src.replace('-hd', '-tripo'))); new = [o for o in bpy.context.scene.objects if o not in was]
         raw = next(o for o in new if o.type == 'MESH'); own = centre(np.array([raw.matrix_world @ v.co for v in raw.data.vertices])); print('CENTRE', NAME, np.round((own - c) * s / H, 3)); c[:2] = own[:2]
         for o in new: bpy.data.objects.remove(o)
@@ -184,7 +187,7 @@ def textures(t):
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-t = figure(); J = joints(verts(t)); textures(t); fists(t, J); arm = armature(J); skin(t, arm, J)
+t = figure(); J = joints(verts(t)); textures(t); FIG.get('open') or fists(t, J); arm = armature(J); skin(t, arm, J)
 print('JOINTS', NAME, {k: tuple(np.round(v, 2)) for k, v in J.items() if k[:-1] in ('Forearm', 'Hand', 'Shin', 'Foot') or k == 'Pelvis'})
 out = os.path.join(ROOT, 'art/blender', NAME); os.makedirs(out, exist_ok=True); bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, NAME + '_rig.blend'), compress=True)
 glb = os.path.join(ROOT, f'apps/web/public/assets/models/characters/{NAME}.glb')

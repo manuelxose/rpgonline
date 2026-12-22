@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, ElementRef, afterEveryRender, computed, effect, inject, output, signal } from '@angular/core';
-import { BLOOD_BOOK, VIGIL_BOOK, type CampaignBook, placeOf, sceneOf, type Ambience } from '@aoth/game-core';
+import { BLOOD_BOOK, VIGIL_BOOK, type CampaignBook, type HeroId, placeOf, sceneOf, type Ambience } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, type Page } from './desk';
@@ -119,7 +119,7 @@ export class BookComponent implements OnDestroy {
     const party = this.desk.campaign.prog()?.party;
     this.select(BLOOD_BOOK);
     if (!this.desk.campaign.prog() && !this.desk.campaign.damaged() && party) {
-      this.desk.campaign.begin();
+      this.desk.campaign.begin(Object.keys(party) as HeroId[]);
       for (const [hero, { cls }] of Object.entries(party)) {
         if (cls) this.desk.campaign.act({ type: 'class', hero, cls });
       }

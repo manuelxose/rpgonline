@@ -56,6 +56,7 @@ Cada héroe dispone de 2 PA y de un ataque final por ronda. El final cuesta 1 PA
 | **Sylra**, exploradora | 10 | 6 | Baja (1 acero) | Disparo preciso, Doble disparo, Retirada ágil, Detectar trampas · **Lluvia de flechas** |
 | **Eldric**, mago | 8 | 4 | Baja (1 acero) | Proyectil arcano, Bola de fuego, Nova de escarcha, Teletransporte · **Cataclismo arcano** |
 | **Maelis**, clériga | 12 | 4 | Media (2 acero) | Golpe sagrado, Luz sanadora, Escudo divino, Purificación · **Segundo amanecer** |
+| **Silvia**, hechicera de la marea (ocupa el sitio de otro) | 9 | 4 | Baja (1 ceniza) | Latigazo de marea, Resaca, Rompiente, Agua viva · **Dragón desatado** |
 
 ### Habilidades destacadas
 
@@ -79,6 +80,7 @@ Cada héroe dispone de 2 PA y de un ataque final por ronda. El final cuesta 1 PA
 | Sylra | Arco de Velmorra | Antídoto |
 | Eldric | Báculo de las Brasas | Poción curativa |
 | Maelis | Maza del Alba y Escudo solar | Poción curativa |
+| Silvia | Tinta de marea (sus tatuajes) | Poción curativa |
 
 Las cartas iniciales permiten jugar las habilidades de clase que ya conoce el héroe, con el mismo coste, dados, mejoras y recarga. Cambiar de equipo conserva las habilidades aprendidas. El botín puede añadir bonificaciones y ataques. La provisión se entrega una sola vez al comenzar la partida o campaña.
 

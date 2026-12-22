@@ -9,6 +9,16 @@ Los cuatro héroes se rehicieron para parecerse a `apps/web/public/art/citadel.w
 
 Sustituye a los montajes anteriores con Trellis y Tripo (`docs/art/kael/tripo`, `docs/art/sylra`, `docs/art/eldric`, `docs/art/maelis`). Sus scripts se borraron y quedan en el historial de git.
 
+## Silvia (2026-12-21)
+
+Quinta heroína, hecha a partir de una foto que no está en el repositorio.
+
+1. Vistas: `node art/scripts/silvia-views.mjs front <foto>` y luego `sides`. `silvia_views_fix.py` corrige el perfil izquierdo y pinta la capa en la espalda. `silvia_portrait.py` recorta los retratos.
+2. Malla: `tripo-multi.mjs`, como los demás. Con las vistas, costó alrededor de 1 $.
+3. Textura: `hero_texture.py` y `hero_texture_align.py` ajustan la malla a la ilustración frontal, la proyectan encima y hornean una textura de 3072 px con más espacio para la cara. Los comandos están en la cabecera del primero.
+4. Montaje: `pnpm blender art/scripts/hero_rig.py -- silvia --tris 45000`, sobre el esqueleto común de los héroes, con las manos abiertas y sin arma. La malla de partida (`silvia-hd.glb`) se recuperó de su propio modelo ya publicado, porque el original no se guardó.
+5. Tatuajes: su magia sale de la tinta. `hero-figure.ts` (`inked`) enciende el turquesa pintado en los brazos mientras lanza.
+
 ## Dorrin (2026-12-21)
 
 Enano sanador y primer héroe no humano, hecho a partir de una foto que no está en el repositorio.

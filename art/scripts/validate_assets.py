@@ -17,7 +17,7 @@ PUBLIC = ROOT / 'apps/web/public'
 MANIFEST = ROOT / 'art/manifests/assets.json'
 CAMPAIGN = {f['runtime']: f for a in json.loads((ROOT / 'art/manifests/campaign.json').read_text('utf-8'))['assets']
             for f in (a, *a.get('variants', []))}
-HEROES = {'kael', 'sylra', 'eldric', 'maelis'}
+HEROES = {'kael', 'sylra', 'eldric', 'maelis', 'silvia'}
 BOSSES = {'varkhul', 'brannoc', 'seradyn'}
 ENEMIES = {'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'goblin_archer', 'barghest'}
 CLIPS = set(('idle walk run melee critical heavy ranged cast heal block hit stagger knockback dodge '

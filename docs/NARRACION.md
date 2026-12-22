@@ -93,3 +93,19 @@ Instalado en `~/.venvs/aoth-tts` (Chatterbox 0.1.7, PyTorch 2.6 con CUDA, Whispe
 Una grabación del propietario, hecha para esto: 30–90 s de voz sola, hablada a volumen normal, sin música ni efectos, micrófono cercano, habitación seca, sin recortes de pico. Mejor WAV o FLAC a 44,1/48 kHz; sirve una nota de voz de WhatsApp. Lo ideal es leer el propio prólogo. Se guarda en `~/rpgonline-voice-private/reference/` y nunca entra en git ni sale del equipo.
 
 Las tomas con esa voz (`*.owner.v*.ogg`) tampoco entran en git: `.gitignore` las excluye y `narration_build.py` las genera en cada equipo. En una copia limpia faltan, y no es un error. El libro muestra el texto sin voz, `validate_assets.py` no las exige y el E2E salta `narration.spec.ts` y no cuenta como fallo el 404 de esas grabaciones.
+
+## 6. Voces de los personajes en partida
+
+Los personajes hablan según lo que pasa: al empezar su turno, atacar, usar su golpe final, rematar, fallar, recibir un golpe, quedar con poca vida, caer, ver caer a otro, levantarse, curarse, encontrar botín, pisar una trampa, ver a un jefe y ganar. Los enemigos con habla lo hacen al aparecer, atacar y morir; los jefes, también al cambiar de fase. Las bestias y los objetos no hablan.
+
+- **Textos:** `apps/web/public/assets/voice/lines.json`, por personaje y situación, en español e inglés.
+- **Cuándo:** `presenter.ts` avisa y `game/barks.ts` decide. Habla uno a la vez, con silencio entre frases; solo los momentos grandes interrumpen. Nunca frena la partida.
+- **Sin grabación, o en inglés:** la frase sale solo escrita. Si cambia el texto, la grabación vieja deja de sonar.
+- **Volumen:** Opciones → Voces.
+
+```powershell
+cd art/scripts
+& "$HOME\.venvs\aoth-tts\Scripts\python.exe" bark_build.py --who silvia   # sin --who, todos
+```
+
+**Silvia** habla con una voz clonada en local de una nota de voz de quien la prestó. La referencia está en `~/rpgonline-voice-private/reference/silvia.wav` y sus grabaciones (`silvia-*.ogg`) no entran en git. El resto usa la voz genérica de Chatterbox, con otro tono y otra velocidad para cada figura.

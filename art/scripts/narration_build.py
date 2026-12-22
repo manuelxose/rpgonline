@@ -64,9 +64,9 @@ def heard(wav: Path, text: str) -> float:
 
 def reference(prof: dict) -> str | None:
     """The consented recording of a cloned profile; None means the model's own generic voice."""
-    if 'reference_env' not in prof: return None
-    ref = Path(os.environ.get(prof['reference_env']) or OWNER_REF)
-    if not ref.is_file(): sys.exit(f'No narrator reference at {ref}. Prepare it with art/scripts/voice_ref.py or set {prof["reference_env"]}.')
+    if 'reference_env' not in prof and 'reference' not in prof: return None
+    ref = PRIVATE / 'reference' / prof['reference'] if 'reference' in prof else Path(os.environ.get(prof['reference_env']) or OWNER_REF)
+    if not ref.is_file(): sys.exit(f'No narrator reference at {ref}. Prepare it with art/scripts/voice_ref.py or set {prof.get("reference_env", "AOTH_PRIVATE_DIR")}.')
     if ROOT in ref.resolve().parents: sys.exit('The voice reference must live outside the repository, never in git.')
     return str(ref)
 

@@ -55,6 +55,7 @@ Estos valores son los del juego desde el Hito 03. De las capacidades de la últi
 | **Sylra** | Exploradora | 5 | 10 | 5 | Ceniza | 2 / 3 / 2 / 4 | *Ojo de rastro:* al buscar, roba 2 cartas de botín, se queda 1 y devuelve la otra al fondo del mazo. |
 | **Eldric** | Mago | 4 | 8 | 5 | Ceniza | 1 / 5 / 3 / 2 | *Rescoldo:* los monstruos a 3 casillas o menos de Eldric restan 1 ♥ a cada ataque, sin bajar de 1. |
 | **Maelis** | Sanadora | 4 | 12 | 4 | Acero | 2 / 3 / 4 / 2 | *Vela:* al empezar su turno, un héroe a 2 casillas o menos recupera 1 de daño. |
+| **Silvia** | Control | 4 | 9 | 5 | Ceniza | 2 / 4 / 3 / 2 | Por decidir. Es una quinta heroína: el grupo sigue siendo de cuatro y ella ocupa el sitio de otro. |
 
 Las heroicas actuales se conservan (*Inquebrantable*, *Lluvia de flechas*, *Cataclismo arcano* y *Segundo amanecer*), con su efecto traducido a los dados nuevos.
 
@@ -389,6 +390,8 @@ Las habilidades son cartas:
 | Eldric | **Criomante** | Control e inmovilización. | Vara de escarcha (2 manos, a distancia, Ámbar, ✦: Inmovilizado) | *Nova de escarcha* |
 | Maelis | **Custodia** | Curación y escudos. | Maza ligera (1 mano, Carmesí) y relicario (abalorio) | *Luz sanadora* |
 | Maelis | **Penitente** | Daño sagrado y bendición. | Martillo votivo (2 manos, Carmesí + Carmesí) | *Golpe sagrado* |
+| Silvia | **Mareante** | Control a distancia. | Tinta de marea (tatuaje, Carmesí + Ámbar, hasta 5) | *Resaca* |
+| Silvia | **Pielmarcada** | El dragón pelea cuerpo a cuerpo. | Tinta del dragón (tatuaje, Carmesí + Ámbar) | *Piel de escamas* |
 
 Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *Bola de fuego* para el Piromante, *Teletransporte* para el Criomante y *Doble disparo* para la Saeta.
 
@@ -404,6 +407,8 @@ Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *B
 | Criomante | *Teletransporte* | *Esquirla de hielo* | *Prisión glacial* | *Ventisca* |
 | Custodia | *Escudo divino* | *Purificación* | *Plegaria reparadora* | *Égida radiante* |
 | Penitente | *Bendición* | *Juicio* | *Fuego sagrado* | *Martillo del mártir* |
+| Mareante | *Rompiente* | *Agua viva* | *Vorágine* | *Mordisco del leviatán* |
+| Pielmarcada | *Zarpazo de sal* | *Rompiente* | *Piel de tormenta* | *Abrazo del dragón* |
 
 La clase se elige en la entrada de la primera mazmorra y se puede cambiar hasta que se resuelve la primera misión.
 
