@@ -19,6 +19,8 @@ export interface LobbyState {
   /** heroId -> playerId (null = unclaimed). */
   claims: Record<string, string | null>;
   debug: boolean;
+  /** The mission the host picked; none is the Crypt of Ashes. */
+  mapId?: string;
 }
 
 export type LobbyAction =
@@ -27,6 +29,7 @@ export type LobbyAction =
   | { action: 'release'; heroId: string }
   | { action: 'assign'; heroId: string; playerId: string | null }
   | { action: 'ready'; ready: boolean }
+  | { action: 'mission'; mapId: string }
   | { action: 'start'; seed?: number }
   | { action: 'restart'; seed?: number }
   | { action: 'returnToLobby' };

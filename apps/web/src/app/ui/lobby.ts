@@ -5,6 +5,7 @@ import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { t, tc } from '../core/i18n';
 import { IconComponent } from './icon';
+import { shelves } from './menu';
 import { RosterComponent } from './roster';
 
 @Component({
@@ -42,6 +43,14 @@ import { RosterComponent } from './roster';
           }
         </ul>
         <p class="hint">{{ t('shareHint') }}</p>
+        <h2>{{ t('mission') }}</h2>
+        @if (isHost()) {
+          <select class="assign" data-testid="lobby-mission" [attr.aria-label]="t('mission')" (change)="act({ action: 'mission', mapId: $any($event.target).value })">
+            @for (book of shelves; track book.id) { <optgroup [label]="book.title">
+              @for (id of book.ids; track id) { <option [value]="id" [selected]="id === mission()">{{ tc('map:' + id) }}</option> }
+            </optgroup> }
+          </select>
+        } @else { <p data-testid="lobby-mission">{{ tc('map:' + mission()) }}</p> }
       </section>
 
       <section class="hero-pick">
@@ -85,6 +94,8 @@ export class LobbyComponent {
   readonly claimed = computed(() => ROSTER.filter((h) => this.lobby()?.claims[h]));
   readonly owners = computed(() => Object.fromEntries(this.claimed().map((h) => [h, this.nickOf(this.lobby()!.claims[h]!)])));
   readonly myClaims = computed(() => this.claimed().filter((h) => this.lobby()!.claims[h] === this.me()));
+  readonly shelves = shelves().map((b) => ({ id: b.id, title: b.title, ids: b.acts.flatMap((a) => a.places.flatMap((p) => p.sections)) }));
+  readonly mission = computed(() => this.lobby()?.mapId ?? 'crypt_of_ashes');
   readonly copied = signal(false);
   readonly go = output<'game' | 'menu'>();
   readonly meReady = computed(() => !!this.lobby()?.players.find((p) => p.id === this.me())?.ready);

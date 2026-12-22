@@ -166,6 +166,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .claim { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .claim .owner { font-size: 14px; color: var(--gold-hi); }
 .assign { padding: 4px 6px; border-radius: 4px; border: 1px solid var(--line); background: #0f0d10; font-size: 13px; }
+.players .hint + h2 { margin-top: 20px; }
 .lobby-foot { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 .waiting { color: var(--text-dim); }
 

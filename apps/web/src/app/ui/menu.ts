@@ -193,7 +193,7 @@ function actLabel(p: Place): string {
 }
 
 /** Every book's missions grouped by act, in the book's own order. */
-function shelves() {
+export function shelves() {
   return BOOKS.map((book) => {
     const acts: { label: string; places: { id: string; title: string; art: string; sections: string[] }[] }[] = [];
     for (const p of book.places) {

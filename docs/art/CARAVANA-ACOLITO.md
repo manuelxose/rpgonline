@@ -87,7 +87,7 @@ recuerda al de la hoja girado; lo que cambia es que todo gira alrededor de la ca
 | Puerta | Qué | Estado |
 |---|---|---|
 | A | Concepto y plano | **Aprobada** en segunda revisión independiente |
-| B–E | Volumen, geometría, PBR, terreno | Pendiente |
+| B–E | Volumen, geometría, PBR, terreno | En curso: bosque y suelo ya en el juego, sin revisión independiente; faltan caravana, campamento y guarida |
 | F | Personajes y animación | Pendiente |
 | G | Luz, sonido y cinemática | Pendiente |
 | H–I | Integración, partida y multijugador | Pendiente |
@@ -134,3 +134,7 @@ heridos salvados. «Reparto»: el escolta va a por los heridos y el resto a la c
 
 Objetivo del reparto: 50–80 % en el acto 1 y 35–75 % en el 2. Se cumple salvo con **dos héroes en el acto 2**, donde un solo
 defensor no frena a tres arqueros con más vida.
+
+Después de esa tabla el segundo herido pasó de (24,10) a (26,10), junto al primero, para que la elección entre dos exista también con
+dos y tres héroes. Medido con 40 partidas por casilla, reparto: 55 % (acto 1, dos héroes), 10 % (acto 2, dos héroes) y 38 % (acto 2, tres
+héroes). El resto de casillas no se ha vuelto a medir. **Dos héroes en el acto 2 sigue sin cumplir el objetivo.**
