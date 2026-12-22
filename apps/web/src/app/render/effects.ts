@@ -1,5 +1,6 @@
 /** Short-lived combat effects. Kept restrained: small particle counts, additive sprites, no bloom. */
 import * as THREE from 'three';
+import { CATALOG_CARDS, ITEMS, type Theme } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
@@ -54,7 +55,13 @@ interface Live { update(dt: number): boolean; dispose(): void }
 
 // Each line describes the shape, enamel colour, radial extent and number of elements.
 type Motif = 'cut' | 'ward' | 'ray' | 'shell' | 'coil' | 'shards' | 'seal' | 'wave' | 'sun';
+/** Light of the catalogue's weapons, by what they are made of (docs/OBJETOS.md). */
+const HUE: Record<Theme, number> = { forge: 0xff9a4a, bone: 0xeadfbe, crystal: 0xa9b6ff, root: 0xa9c56a, marsh: 0x79c7a8, ruin: 0xd8b98a, ash: 0xb9b2ab, ice: 0xbfe6ff, fire: 0xff7a2a, light: 0xffe2a0, shadow: 0xb48ad6 };
 const motifs: Record<string, [Motif, number, number, number]> = {
+  ...Object.fromEntries(Object.values(CATALOG_CARDS).map((a): [string, [Motif, number, number, number]] => {
+    const hue = HUE[(ITEMS[a.weapon!]?.theme ?? 'ruin') as Theme];
+    return [a.id, a.style === 'melee' ? ['cut', hue, .6, 2] : a.style === 'ranged' ? ['ray', hue, .09, 1] : ['shards', hue, .62, 9]];
+  })),
   returning_blade: ['cut', 0xffc878, .56, 2],
   // El Bosque de Ceniza Fría
   hound_bite: ['cut', 0xff8a3a, .46, 2],

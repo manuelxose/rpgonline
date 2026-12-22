@@ -1816,12 +1816,12 @@ function pickupLoot(ctx: Ctx, u: Unit): void {
   ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: u.id });
 }
 
-function giveLoot(ctx: Ctx, hero: Unit, items: string[], objectId?: string): void {
+function giveLoot(ctx: Ctx, hero: Unit, items: string[], objectId?: string, told = false): void {
   if (!items.length) return;
   hero.inventory.push(...items);
   (ctx.s.found ??= []).push(...items);
   ctx.s.stats[hero.id].loot += items.length;
-  ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: [...items], objectId });
+  if (!told) ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: [...items], objectId });
   pushLog(ctx, 'obtains', { hero: U(hero), items: { list: items.map(I) } }, 'loot');
 }
 
@@ -1835,9 +1835,9 @@ function emptyChest(ctx: Ctx, hero: Unit, o: MapObject): void {
       hero.inventory.push(...d.items);
       s.stats[hero.id].loot += d.items.length;
       pushLog(ctx, 'findsKept', { ...who, items: { list: d.items.map(I) } }, 'loot');
-    } else giveLoot(ctx, hero, d.items);
+    } else giveLoot(ctx, hero, d.items, o.id, true);
     if (d.gold) { s.goldFound = (s.goldFound ?? 0) + d.gold; pushLog(ctx, 'findsGold', { ...who, n: d.gold }, 'loot'); }
-    ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: d.kept ? d.items : [], objectId: o.id, ...(d.gold ? { gold: d.gold } : {}), found: d.event ?? d.entry.kind });
+    ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: d.items, objectId: o.id, ...(d.gold ? { gold: d.gold } : {}), found: d.event ?? d.entry.kind });
     if (d.entry.kind === 'empty') pushLog(ctx, 'findsNothing', who, 'info');
     if (d.event === 'respite') {
       pushLog(ctx, 'findsRespite', who, 'info');

@@ -11,6 +11,7 @@ export * from './engine';
 export * from './redact';
 export * from './bot';
 export * from './campaign-book';
+export * from './campaign-sim';
 export * from './epic';
 export * from './director';
 export { ASHES_BOOK, ASHES_SETTINGS } from './content/ashes-book';

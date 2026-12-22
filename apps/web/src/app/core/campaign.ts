@@ -16,6 +16,8 @@ const SAVE = 'aoth.book.v2';
 const OLD_SAVE = 'aoth.book.v1';
 /** The book's own dungeon, left half-way. */
 const RUN = 'aoth.bookRun.v1';
+/** Copy of a book from before the catalogue of items, as it was: the way back if the new one is not wanted (docs/OBJETOS.md). */
+const BEFORE_ITEMS = 'aoth.book.before-items';
 /** Copy of a book that could not be read, so starting again does not destroy it. */
 const DAMAGED = 'aoth.book.damaged';
 
@@ -23,6 +25,7 @@ function load(book: CampaignBook): BookProgress | null {
   const read = (key: string) => { try { return restoreBook(book, JSON.parse(localStorage.getItem(slot(book, key)) ?? 'null')); } catch { return null; } };
   try {
     const raw = localStorage.getItem(slot(book, SAVE)), p = read(SAVE);
+    if (p && raw && !('ledger' in JSON.parse(raw)) && !localStorage.getItem(slot(book, BEFORE_ITEMS))) localStorage.setItem(slot(book, BEFORE_ITEMS), raw);
     if (p || !raw) return p ?? (book.id === ASHES_BOOK.id ? read(OLD_SAVE) : null);
     localStorage.setItem(slot(book, DAMAGED), raw);
   } catch { /* storage blocked: play without saving */ }

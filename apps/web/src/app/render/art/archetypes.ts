@@ -2,7 +2,7 @@
  * How each hero and each ability looks: figure, colour, temper, and which clip of the shared library plays with which weapon.
  * The rules (game-core `HEROES`, `ABILITIES`, `ITEMS`) never read this file, and nothing here changes a result.
  */
-import type { HeroId } from '@aoth/game-core';
+import { ROWS, type Family, type HeroId } from '@aoth/game-core';
 import type { Sfx } from '../../core/audio';
 import type { BurstKind, ProjectileKind } from '../effects';
 import type { OneShotAnim } from './contracts';
@@ -10,6 +10,16 @@ import { CLIPS } from './clips';
 
 export type Stance = 'guard' | 'axe' | 'dagger' | 'bow' | 'staff' | 'mace' | 'hammer' | 'crook' | 'hatchet';
 
+/** How each family of the catalogue is held, with the nearest sculpted piece until its own is made (docs/art/objetos-backlog.md). */
+const FAMILY_HELD: Partial<Record<Family, { stance?: Stance; piece: string }>> = {
+  ...of(['shortsword', 'longsword'], { stance: 'guard', piece: 'guard_blade' }), ...of(['greatsword'], { stance: 'axe', piece: 'guard_blade' }), ...of(['halberd', 'scythe'], { stance: 'axe', piece: 'twin_axe' }),
+  ...of(['axe', 'pick', 'sickle', 'polehook', 'thrown'], { stance: 'hatchet', piece: 'road_hatchet' }), ...of(['hammer'], { stance: 'hammer', piece: 'votive_hammer' }),
+  ...of(['mace', 'club', 'flail'], { stance: 'mace', piece: 'light_mace' }), ...of(['spear'], { stance: 'crook', piece: 'crow_crook' }), ...of(['dagger'], { stance: 'dagger', piece: 'twin_daggers' }),
+  ...of(['lightbow', 'longbow', 'compoundbow', 'crossbow', 'handcrossbow', 'sling', 'firearm', 'exotic'], { stance: 'bow', piece: 'forest_bow' }),
+  ...of(['staff'], { stance: 'staff', piece: 'ember_staff' }), ...of(['wand'], { stance: 'staff', piece: 'frost_rod' }), ...of(['scepter'], { stance: 'mace', piece: 'dawn_scepter' }),
+  ...of(['shield', 'buckler'], { piece: 'guard_shield' }), ...of(['sidearm'], { piece: 'twin_daggers' }), ...of(['focus', 'orb', 'rune', 'seal', 'summoner', 'grimoire'], { piece: 'solar_relic' }),
+};
+function of<T>(families: Family[], held: T) { return Object.fromEntries(families.map((f) => [f, held])) as Partial<Record<Family, T>>; }
 /** Item → how it is held, and the piece of class-gear.glb that shows it (a piece may dress several items). */
 export const HELD: Record<string, { stance?: Stance; piece?: string }> = {
   guard_blade: { stance: 'guard', piece: 'guard_blade' }, runed_blade: { stance: 'guard', piece: 'guard_blade' }, iron_sword: { stance: 'guard' },
@@ -23,6 +33,10 @@ export const HELD: Record<string, { stance?: Stance; piece?: string }> = {
   votive_hammer: { stance: 'hammer', piece: 'votive_hammer' }, crow_crook: { stance: 'crook', piece: 'crow_crook' },
   tide_ink: { stance: 'staff' }, dragon_ink: { stance: 'dagger' }, // tattoos: how the bare hands move, nothing held
   guard_shield: { piece: 'guard_shield' }, tower_shield: { piece: 'guard_shield' }, solar_relic: { piece: 'solar_relic' },
+  ...Object.fromEntries(ROWS.filter((r) => r.slot === 'weapon' || r.slot === 'offhand').map((r) => {
+    const held = FAMILY_HELD[r.family]!;
+    return [r.id, r.hands === 2 && held.stance === 'hatchet' ? { stance: r.family === 'axe' ? 'axe' : 'hammer', piece: r.family === 'axe' ? 'twin_axe' : 'votive_hammer' } : r.slot === 'offhand' ? { piece: held.piece } : held];
+  })),
 };
 export const stanceOf = (weapon?: string): Stance => HELD[weapon ?? '']?.stance ?? 'guard';
 

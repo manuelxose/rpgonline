@@ -2,7 +2,7 @@
 // Usage: pnpm items check
 //        pnpm items import <table.csv|rows.json> <shop-1|shop-2|loot> [--overwrite] [--write]
 //        pnpm items audit [--write]        balance figures; --write also records how far each entry has come (states.json)
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { catalogIssues, planImport, type Issue } from '../catalog-check';
 import type { ItemFile } from '../content/catalog';
@@ -30,7 +30,10 @@ if (task === 'check') {
   if (issues.length) { console.log(`${issues.length} problemas: no se escribe nada`); process.exitCode = 1; } else if (flag('--write')) { save(target, sheet(plan.next)); console.log(`escrito ${name}.json`); } else console.log('Solo vista previa: añade --write para guardar');
 } else if (task === 'audit') {
   const { inBand, poolWorth, review, weigh, BAND } = await import('../audit');
-  const { artOf } = await import('../content/catalog');
+  const { RELIC_ROWS } = await import('../content/catalog'), relics = new Set(RELIC_ROWS.map((r) => r.id));
+  // a painting of its own (docs/OBJETOS.md): a borrowed one does not count, and a relic needs its two faces
+  const painted = (f: string) => existsSync(fileURLToPath(new URL(`../../../../apps/web/public/assets/illustrations/${f}.webp`, import.meta.url)));
+  const artOf = (id: string) => (painted(id) && (!relics.has(id) || painted(`${id}.hollow`)) ? 'ART_READY' as const : 'ART_PENDING' as const);
   const rows = weigh().sort((a, b) => a.act - b.act || a.group.localeCompare(b.group) || a.power - b.power);
   for (const w of rows) console.log(`${w.act} ${w.group.padEnd(6)} ${w.id.padEnd(24)} ♥/ronda ${w.power.toFixed(2).padStart(6)}  precio ${String(w.price).padStart(3)}  justo ${w.fair.toFixed(0).padStart(3)}  ${(w.off * 100).toFixed(0).padStart(4)}%${inBand(w) ? '' : '  << fuera de banda'}`);
   for (const p of poolWorth()) console.log(`${p.id.padEnd(14)} ${p.results} resultados · ${p.gold.toFixed(1)} de oro por cofre · vacío ${(p.empty * 100).toFixed(1)}%`);

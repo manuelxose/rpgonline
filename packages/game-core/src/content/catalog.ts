@@ -33,6 +33,20 @@ export type Shelf = keyof typeof FAMILIES;
 export type Family = (typeof FAMILIES)[Shelf][number];
 export const shelfOf = (f: string): Shelf => (Object.keys(FAMILIES) as Shelf[]).find((k) => (FAMILIES[k] as readonly string[]).includes(f))!;
 
+/** What a card says it is: Spanish, English. */
+export const FAMILY_NAME: Record<Family, [string, string]> = {
+  shortsword: ['Espada corta', 'Shortsword'], longsword: ['Espada larga', 'Longsword'], greatsword: ['Mandoble', 'Greatsword'], axe: ['Hacha', 'Axe'], dagger: ['Daga', 'Dagger'], mace: ['Maza', 'Mace'],
+  hammer: ['Martillo', 'Hammer'], pick: ['Pico', 'Pick'], spear: ['Lanza', 'Spear'], halberd: ['Alabarda', 'Halberd'], scythe: ['Guadaña', 'Scythe'], sickle: ['Hoz', 'Sickle'],
+  club: ['Garrote', 'Club'], flail: ['Mangual', 'Flail'], polehook: ['Gancho de asta', 'Polehook'], thrown: ['Arma arrojadiza', 'Thrown weapon'], sidearm: ['Arma auxiliar', 'Sidearm'], lightbow: ['Arco ligero', 'Light bow'],
+  longbow: ['Arco largo', 'Longbow'], compoundbow: ['Arco compuesto', 'Composite bow'], crossbow: ['Ballesta', 'Crossbow'], handcrossbow: ['Ballesta de mano', 'Hand crossbow'], sling: ['Honda', 'Sling'], firearm: ['Arma de fuego', 'Firearm'],
+  exotic: ['Arma exótica', 'Exotic weapon'], wand: ['Varita', 'Wand'], staff: ['Bastón', 'Staff'], scepter: ['Cetro', 'Scepter'], rune: ['Runa', 'Rune'], grimoire: ['Grimorio', 'Grimoire'],
+  focus: ['Foco', 'Focus'], orb: ['Orbe', 'Orb'], seal: ['Sello', 'Seal'], summoner: ['Invocador', 'Summoner'], buckler: ['Broquel', 'Buckler'], shield: ['Escudo', 'Shield'],
+  lightarmor: ['Armadura ligera', 'Light armour'], mediumarmor: ['Armadura media', 'Medium armour'], heavyarmor: ['Armadura pesada', 'Heavy armour'], robe: ['Túnica', 'Robe'], cloak: ['Capa', 'Cloak'], ring: ['Anillo', 'Ring'],
+  pendant: ['Colgante', 'Pendant'], brooch: ['Broche', 'Brooch'], mask: ['Máscara', 'Mask'], helm: ['Yelmo', 'Helm'], gloves: ['Guantes', 'Gloves'], bracer: ['Brazal', 'Bracer'],
+  belt: ['Cinturón', 'Belt'], boots: ['Botas', 'Boots'], talisman: ['Talismán', 'Talisman'], potion: ['Poción', 'Potion'], food: ['Provisión', 'Provision'], bomb: ['Bomba', 'Bomb'],
+  scroll: ['Pergamino', 'Scroll'], tool: ['Herramienta', 'Tool'], map: ['Mapa', 'Map'], device: ['Artilugio', 'Device'],
+};
+
 /** How far an entry has come. Only what is past DRAFT is ever offered in a campaign. */
 export type ContentState = 'DRAFT' | 'VALIDATED' | 'BALANCED' | 'GAMEPLAY_READY';
 export type ArtState = 'ART_PENDING' | 'ART_READY';
@@ -188,6 +202,12 @@ export function hollowRules(h: RelicRow['hollow'], l: Lang): string[] {
   if (h.movement) flat.push(es ? `+${h.movement} de Velocidad` : `+${h.movement} Speed`);
   const who = { herald: { es: 'La lleva un heraldo', en: 'Carried by a herald' }, group: { es: 'La comparte un grupo', en: 'Shared by a group' }, field: { es: 'Pesa sobre todo el encuentro', en: 'Hangs over the whole encounter' } }[h.scope][l];
   return [`${who}.`, ...(flat.length ? [`${upper(flat.join(', '))}.`] : []), ...(h.fx ?? []).map((e) => effectText(e, l))];
+}
+
+/** Rules of a catalogue entry one by one, for its card; undefined for what is not in the catalogue. `hollow`: the enemy face of a relic. */
+export function linesOf(id: string, l: Lang, hollow = false): string[] | undefined {
+  const relic = RELIC_ROWS.find((r) => r.id === id), row = relic?.hero ?? ROWS.find((r) => r.id === id);
+  return hollow && relic ? hollowRules(relic.hollow, l) : row && rulesOf(row, l);
 }
 
 // ---------------------------------------------------------------- into the game's own tables
