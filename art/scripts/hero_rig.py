@@ -13,7 +13,7 @@ from clip_rig import OFF, PARENT, turn, unit
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 argv = sys.argv[sys.argv.index('--') + 1:]
-NAME = argv[0]; TRIS = int(argv[argv.index('--tris') + 1]) if '--tris' in argv else 30000
+NAME = argv[0]; TRIS = int(argv[argv.index('--tris') + 1]) if '--tris' in argv else 45000
 
 # height in metres (plume and halo included), centre line, neck and head base, then (x right, x left, z) of every limb joint.
 def fig(h, cx, neck, head, arm, elbow, wrist, hip, knee, ankle, **o): return dict(H=h, cx=cx, neck=neck, head=head, Arm=arm, Forearm=elbow, Hand=wrist, Thigh=hip, Shin=knee, Foot=ankle, **o)
@@ -34,12 +34,21 @@ FIG = {
                     gap=((.405, .44, .46, .48, .5, .52, .54, .56, .6, .66, .7), (.183, .172, .183, .159, .159, .159, .159, .156, .15, .14, .13), (.204, .2, .2, .195, .19, .183, .188, .18, .17, .155, .145))),
     'jarek':   fig(1.37, -.035, .87, .895, (-.135, .07, .82), (-.2, .125, .665), (-.245, .16, .56), (-.085, .015, .49), (-.13, .05, .29), (-.165, .07, .06), tex=3072),
     'ingrith': fig(1.42, 0, .845, .875, (-.1, .1, .8), (-.157, .157, .66), (-.205, .202, .567), (-.05, .05, .5), (-.1, .094, .32), (-.128, .12, .055), tex=3072, gap=((.47, .56, .58, .6, .62, .64, .66, .68, .7), (.165, .152, .145, .129, .12, .108, .099, .087, .082))),
+    'orsen':   fig(1.45, -.012, .865, .89, (-.145, .12, .8), (-.195, .165, .645), (-.235, .2, .555), (-.075, .05, .5), (-.125, .085, .27), (-.14, .1, .075), tex=3072, gap=((.43, .5, .55, .6, .65, .7, .75), (.175, .166, .163, .143, .121, .108, .1), (.162, .157, .157, .139, .117, .106, .102))),
+    'liss':    fig(1.4, -.025, .83, .855, (-.11, .06, .785), (-.165, .115, .645), (-.2, .155, .54), (-.075, .025, .47), (-.115, .06, .265), (-.14, .075, .07), tex=3072, gap=((.43, .5, .55, .6, .62, .66, .69, .72, .75), (.152, .143, .13, .113, .095, .072, .072, .07, .068), (.143, .14, .13, .113, .102, .061, .065, .08, .08))),
     # a dwarf (back: how far behind the middle an arm still reaches; grip: hand size against a man's; gap: heights (from the fingertips up) and half-widths, right and left where they differ, of the clear space between arm and trunk): about four and a half heads tall, limbs twice as thick for their length; texture from hero_texture.py
     'dorrin':  fig(1.06, 0, .75, .785, (-.195, .195, .655), (-.25, .253, .525), (-.283, .28, .385), (-.095, .095, .34), (-.137, .127, .18), (-.15, .14, .085), belly=.17, wide=1.9, tex=3072, grip=1.4,
                     gap=((.24, .3, .38, .45, .55, .62, .66), (.222, .2, .2, .178, .17, .155, .15))),
+    'manveth': fig(1.44, .044, .835, .862, (-.056, .144, .785), (-.108, .19, .64), (-.126, .212, .524), (-.01, .095, .475), (-.04, .122, .3), (-.059, .141, .07), tex=3072, splay=.036, apart=-.018, gap=((.425, .437, .4425, .448, .4535, .459, .47, .48, .52, .54, .56, .58, .6, .62, .66, .7), (.138, .14, .1415, .142, .138, .135, .1335, .135, .132, .126, .118, .11, .105, .098, .0975, .1), (.138, .14, .139, .14, .1355, .1335, .133, .133, .133, .128, .122, .109, .104, .097, .097, .1))),
     # rigged from her finished mesh with open hands (free): her magic comes out of the tattoos, nothing is held
     'silvia':  fig(1.4, 0, .832, .868, (-.104, .104, .775), (-.145, .145, .638), (-.184, .184, .543), (-.05, .05, .471), (-.089, .089, .264), (-.098, .098, .071), tex=3072, open=True, back=.047,
                     gap=((.42, .44, .47, .5, .53, .56, .6, .64, .7), (.14, .14, .165, .157, .147, .135, .121, .118, .1), (.142, .142, .17, .165, .142, .135, .112, .1, .1))),
+    # height includes his straw hat; hem: no loose cloth below it, and his turned-out boots stand on no disc; hat: from this height up everything is stiff on the head, and nothing behind it sways as hair
+    'inigo':   fig(1.45, 0, .8, .84, (-.112, .112, .765), (-.172, .172, .64), (-.232, .232, .535), (-.05, .05, .47), (-.0855, .0855, .275), (-.108, .11, .06), tex=3072, hat=.885, hem=.33,
+                    gap=((.42, .46, .5, .54, .56, .58, .6, .62, .64, .66, .68, .7), (.19, .182, .167, .158, .149, .138, .131, .127, .113, .11, .107, .105))),
+    # full plate: arms straight down beside the tassets, the cape a hand behind them; belly counts the plaques, calf: how far behind the shin line the greaves reach; cape: half-widths and the depth behind which all is cape, above and below the hips
+    'martino': fig(1.46, 0, .83, .855, (-.13, .13, .775), (-.181, .184, .64), (-.2, .202, .505), (-.055, .06, .475), (-.097, .105, .315), (-.123, .133, .085), tex=3072, splay=.045, hem=.1, belly=.1, back=.072, calf=.09, cape=((.15, .17, .185, .2), (.072, .045, .042, .042), (.04, .04, .03, 0)),
+                    gap=((.395, .41, .42, .44, .45, .46, .48, .5, .52, .54, .56, .58, .6, .62, .64, .66, .7), (.166, .165, .159, .163, .148, .1475, .149, .158, .156, .1485, .143, .1325, .126, .12, .118, .1175, .117), (.171, .17, .165, .163, .155, .1545, .159, .153, .146, .1395, .1335, .126, .1205, .1195, .118, .118, .117))),
 }[NAME]
 H, ROBE, WIDE, GRIP = FIG['H'], FIG.get('robe'), FIG.get('wide', 1), FIG.get('grip', 1)
 SOLE = .038 * WIDE  # half a sole, in heights
@@ -83,9 +92,13 @@ def joints(co):
             x, z = (FIG[n][i] - FIG['cx']) * H, FIG[n][2] * H; y = mid if n in ('Arm', 'Thigh') or (ROBE and n == 'Shin') else at(x, max(z, .1 * H if n == 'Foot' and not ROBE else 0), deep[n] * (1.25 if WIDE > 1 else 1))
             J[n + sd] = A(x, y, z)
         J['Foot' + sd][1] = max(J['Foot' + sd][1], float(np.quantile(front(J['Foot' + sd][0], .02 * H, .03), .03)) + .06 * H)
-        J['Clavicle' + sd] = A(J['Arm' + sd][0] * .4, mid, J['Arm' + sd][2] - .005 * H); J['Toes' + sd] = J['Foot' + sd] + A(0, -.055 * H, -J['Foot' + sd][2] * .6)
+        J['Clavicle' + sd] = A(J['Arm' + sd][0] * .4, mid, J['Arm' + sd][2] - .005 * H); J['Toes' + sd] = J['Foot' + sd] + A(FIG.get('splay', 0) * (i * 2 - 1) * H, -.055 * H, -J['Foot' + sd][2] * .6)  # splay: boots that point outwards
         f = unit(J['Hand' + sd] - J['Forearm' + sd]); J['Weapon' + sd] = J['Hand' + sd] + f * .047 * GRIP * H
     J['Nock'] = J['WeaponL'] + A(0, .12, 0); J['Arrow'] = J['Nock'].copy(); return J
+
+
+def fingers(co):  # where the fingertips touch the coat, it lies behind them (apart: depth from the torso's centre)
+    return (co[:, 2] > .441 * H) | (co[:, 1] < FIG['apart'] * H)
 
 
 def fists(t, J):
@@ -93,6 +106,7 @@ def fists(t, J):
     co = verts(t)
     for sd, k in (('R', -1), ('L', 1)):
         w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); p0 = A(0, -1, 0) if FIG.get('palms') == 'front' else A(-k, 0, 0); palm = unit(p0 - f * (f @ p0)); d = co - w; s = d @ f; near = (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * GRIP * H)
+        if 'apart' in FIG: near &= (co[:, 0] * k > np.interp(co[:, 2] / H, FIG['gap'][0], FIG['gap'][-1 if sd == 'L' else 1]) * H) & fingers(co)  # the keys and coat beside the fingers do not close with them
         k0, r = .038 * GRIP * H, .014 * GRIP * H; u = s[near] - k0; p = d[near] @ palm; side = d[near] - np.outer(s[near], f) - np.outer(p, palm); a = np.clip(u / (r * 1.6), 0, 3.0); rest = np.maximum(u - 3.0 * r * 1.6, 0); R = np.maximum(r - (p - np.median(p)), .002)
         go = u > 0; x = k0 + R * np.sin(a) + rest * np.cos(a); y = np.median(p) + r - R * np.cos(a) + rest * np.sin(a); new = w + np.outer(x, f) + np.outer(y, palm) + side; c = co[near]; c[go] = new[go]; co[near] = c
     t.data.vertices.foreach_set('co', co.reshape(-1)); t.data.update()
@@ -113,7 +127,7 @@ def armature(J):
     bpy.ops.object.mode_set(mode='OBJECT'); return arm
 
 
-def skin(t, arm, J):
+def skin(t, arm, J, open_):
     co = verts(t); h = H / 1.4; up = lambda b, d: J[b] + A(*d) * H
     SEG = {'Pelvis': (up('Pelvis', (0, 0, -.05)), J['Spine'], .125 * WIDE), 'Spine': (J['Spine'], J['Chest'], .12 * WIDE), 'Chest': (J['Chest'], up('Neck', (0, 0, -.05)), .13 * WIDE), 'Neck': (up('Neck', (0, 0, -.03)), J['Head'], .055 * WIDE), 'Head': (up('Head', (0, -.01, .02)), up('Head', (0, 0, .09)), .1)}
     for s in 'RL':
@@ -129,16 +143,18 @@ def skin(t, arm, J):
     d['armR'][x > -.03 * H] = d['armL'][x < .03 * H] = np.inf; d['legR'][x > .012 * H] = d['legL'][x < -.012 * H] = np.inf
     for s in 'RL':
         behind = y > mid + .06 * H * WIDE; d['arm' + s][behind & (z > J['Forearm' + s][2])] *= 1.6  # hood, hair and cloak beside the arm
-        shin = np.interp(z, [J['Foot' + s][2], J['Shin' + s][2], J['Thigh' + s][2]], [J['Foot' + s][1], J['Shin' + s][1], mid]); d['leg' + s][(y > shin + .062 * H * WIDE)] *= 2.2  # cloth hanging behind the calves
+        shin = np.interp(z, [J['Foot' + s][2], J['Shin' + s][2], J['Thigh' + s][2]], [J['Foot' + s][1], J['Shin' + s][1], mid]); d['leg' + s][(y > shin + FIG.get('calf', .062 * WIDE) * H)] *= 2.2  # cloth hanging behind the calves
     if 'gap' in FIG:  # hands beside a skirt, thick arms beside a thick trunk: the gap between them decides, not the distance to the bones
-        low = (z < J['ArmR'][2] - .02 * H) & (z > FIG['gap'][0][0] * H)
+        gx, gz = open_[:, 0], open_[:, 2]; low = (gz < J['ArmR'][2] - .02 * H) & (gz > FIG['gap'][0][0] * H)  # as sculpted: a closed fist reaches over the gap
         for s, k in (('R', -1), ('L', 1)):
-            side = np.interp(z / H, FIG['gap'][0], FIG['gap'][-1 if s == 'L' else 1]) * H
-            mine = low & (x * k > side) & (y < mid + FIG.get('back', .115) * H); d['arm' + s][low & ~mine] = np.inf
+            side = np.interp(gz / H, FIG['gap'][0], FIG['gap'][-1 if s == 'L' else 1]) * H
+            mine = low & (gx * k > side) & (y < mid + FIG.get('back', .115) * H) & (fingers(open_) if 'apart' in FIG else True); d['arm' + s][low & ~mine] = np.inf
             for n in d: d[n][mine] = 0 if n == 'arm' + s else np.inf
     fam = np.array(list(d)); lab = fam[np.argmin(np.stack(list(d.values())), 0)]; near = np.minimum.reduce(list(d.values())); hip = J['Thigh' + 'R'][2]
     cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)
     if ROBE: cloth |= (z < hip) & ((z > ROBE * H) | (D[:, pick('Foot', 'Toes')].min(1) > .8)) & ~np.isin(lab, ['armR', 'armL'])
+    if 'hem' in FIG: cloth &= z > FIG['hem'] * H
+    if 'cape' in FIG: k, hi, lo = FIG['cape']; a = abs(x) / H; cape = (z < .72 * H) & (y / H > np.where(z < hip - .03 * H, np.interp(a, k, lo), np.interp(a, k, hi))); cloth = cape | cloth & ~((z < .34 * H) & (a > .057))  # below the knees only the tabard, between the legs, is cloth
     hair = (z > J['Neck'][2]) & (y > J['Head'][1] + .075 * H) & (z < J['Head'][2] + .12 * H); lab[cloth] = 'cloth'
 
     # Cloth fused to a limb tears into sheets when the limb moves: open the seam. The body keeps the bridging faces (its side stays closed).
@@ -154,7 +170,7 @@ def skin(t, arm, J):
             a, b = J['Foot' + k][:2] + A(0, .02 * H), J['Toes' + k][:2] - A(0, .035 * H); ab = b - a; u = np.clip((A(v.co.x, v.co.y) - a) @ ab / (ab @ ab), 0, 1); d.append(np.hypot(*(A(v.co.x, v.co.y) - a - u * ab)))
         return min(d)
     foot = [v for v in bm.verts if v.co.z < .014 * H and sole(v) > SOLE * H]  # shadow discs some figures stand on
-    gone = {v.index for v in foot} if not ROBE else set()
+    gone = {v.index for v in foot} if not ROBE and 'hem' not in FIG else set()
     rank = {'trunk': 0, 'cloth': 1, 'legR': 2, 'legL': 3, 'armR': 4, 'armL': 5}; src = bm.verts.layers.int.new('src'); own = bm.verts.layers.int.new('own')
     for v in bm.verts: v[src] = v.index; v[own] = list(fam).index(lab[v.index]) if lab[v.index] in fam else len(fam)
     uvs, twin, made, drop = bm.loops.layers.uv.active, {}, 0, []
@@ -178,11 +194,13 @@ def skin(t, arm, J):
         put(lab == 'arm' + s, ARM[s] + [ix['Clavicle' + s], ix['Chest']], 4); put(lab == 'leg' + s, LEG[s] + [ix['Pelvis']], 4)
     put(lab == 'trunk', TRUNK + [ix['ThighR'], ix['ThighL']], 4)
     m = lab == 'cloth'; back = np.clip((y - J['Pelvis'][1]) / (.1 * H) + .3, 0, 1); low = np.clip((J['Hem'][2] + .06 * H - z) / (.16 * H), 0, 1); st = lambda v: v * v * (3 - 2 * v)
+    if 'cape' in FIG: back[(abs(x) < FIG['cape'][0][0] * H) & (y < FIG['cape'][1][0] * H)] = 0  # the tabard's tail goes with the thighs
     if ROBE: back = back * 0 + np.clip((z - hip) / (.12 * H), 0, 1)  # a robe hangs from the hips and the knees push it
     capeW, hemW, sk = back * (1 - st(low)), back * st(low), 1 - back; L = st(np.clip(x / (.14 * H) + .5, 0, 1)); down = np.clip((hip - z) / (hip - .1 * H), 0, 1)
     legs = sk * down * (.62 if ROBE else .5); knee = np.clip((J['ShinR'][2] + .05 * H - z) / (.12 * H), 0, 1)
     for n, w in (('Cape', capeW), ('Hem', hemW), ('Skirt', sk - legs), ('ThighR', legs * (1 - L) * (1 - knee)), ('ThighL', legs * L * (1 - knee)), ('ShinR', legs * (1 - L) * knee), ('ShinL', legs * L * knee)): W[m, ix[n]] = w[m]
     high = np.clip((z - J['Chest'][2]) / (.1 * H), 0, 1); W[m] *= (1 - high[m, None]); W[m, ix['Chest']] += high[m]
+    if 'hat' in FIG: hair[:] = False; W[z > FIG['hat'] * H] = np.eye(len(names))[ix['Head']]
     W[hair] *= .45; W[hair, ix['Hair']] += .55
     e = np.empty(len(t.data.edges) * 2, int); t.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); deg = np.bincount(e.ravel(), minlength=len(co)).clip(1)[:, None]
     for _ in range(7):
@@ -205,7 +223,7 @@ def textures(t):
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-t = figure(); J = joints(verts(t)); textures(t); FIG.get('open') or fists(t, J); arm = armature(J); skin(t, arm, J)
+t = figure(); J = joints(verts(t)); textures(t); open_ = verts(t); FIG.get('open') or fists(t, J); arm = armature(J); skin(t, arm, J, open_)
 print('JOINTS', NAME, {k: tuple(np.round(v, 2)) for k, v in J.items() if k[:-1] in ('Forearm', 'Hand', 'Shin', 'Foot') or k == 'Pelvis'})
 out = os.path.join(ROOT, 'art/blender', NAME); os.makedirs(out, exist_ok=True); bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, NAME + '_rig.blend'), compress=True)
 glb = os.path.join(ROOT, f'apps/web/public/assets/models/characters/{NAME}.glb')

@@ -62,6 +62,8 @@ export interface Unit {
   armed?: string;
   /** One weapon attack that costs no action (river_run), this turn only. */
   freeAttack?: boolean;
+  /** Round in which this hero's laugh last counted (belly_laugh, once per round). */
+  laughed?: number;
   /** Movement a hero may spend out of turn while `by` is active (hold_the_line). */
   march?: { by: string; points: number };
   /** Enemies: whether they have been discovered/awakened. */

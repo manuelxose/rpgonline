@@ -102,7 +102,7 @@ export function botCommand(s: GameState): GameCommand | null {
       } else if (a.targeting === 'self' && a.radius) {
         const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length
           - (a.special === 'open_page' ? heroes(s).filter((h) => h !== hero && !h.downed && chebyshev(h, hero) <= 1).length : 0); // that page reads allies too
-        if (n >= 1 && can(abId, {})) {
+        if (n >= (a.special === 'to_the_last' ? 2 : 1) && can(abId, {})) {
           const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
         }
@@ -472,6 +472,7 @@ function featPlan(s: GameState, hero: Unit, foes: Unit[], can: (id: string, t: {
   const self = (when: boolean) => (when && can(a.id, {}) ? ability(hero.id, a.id, {}) : null);
   switch (a.special) {
     case 'bell': return self([hero, ...mates].filter((h) => h.hp <= maxHpOf(h) * 0.6 && chebyshev(h, hero) <= a.radius!).length >= 2);
+    case 'last_round': return self([hero, ...mates].filter((h) => !h.downed && h.fatigue >= 2 && chebyshev(h, hero) <= a.radius!).length >= 2);
     case 'vanish': return self(close.length > 0 && hero.hp <= maxHpOf(hero) * 0.4 && mates.some((h) => !h.downed));
     case 'arm': return self(foes.length > 0);
     case 'river_run': return self(foes.length > 0 && !close.length);

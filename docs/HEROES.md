@@ -1,6 +1,6 @@
 # Héroes de la compañía
 
-Dieciséis héroes, cuatro por arquetipo. Kael, Sylra, Eldric y Maelis son los originales. Los otros doce adaptan las doce fichas fotografiadas que se entregaron.
+Veintiún héroes. Kael, Sylra, Eldric y Maelis son los originales; Dorrin, Silvia, Íñigo, Manveth y Martiño se sumaron sin ficha de origen. Los otros doce adaptan las doce fichas fotografiadas que se entregaron.
 
 De las fichas se toman **solo números y mecánicas** (regla de [REGLAMENTO §0](REGLAMENTO.md)). El nombre, el título, la historia, el retrato y el texto de las cartas son de este mundo. Los datos están en `packages/game-core/src/content/units.ts` y `abilities.ts`.
 
@@ -34,6 +34,14 @@ La raza es la de la ficha de origen; no cambia ninguna regla. Los demás son hum
 | Gnomos | Nilo, Vesna |
 | Orcos | Kerra, Sabeth |
 
+## Sin ficha de origen: Manveth
+
+Explorador, 5 de Velocidad, 10 de Vida, 4 de Aliento, Acero, y 2 / 2 / 3 / 4 en Fue / Sab / Vol / Ins. Lleva dagas gemelas y las cartas de Rastreadora. Son los números de una ficha media, los mismos que Aldous y Runa en Velocidad, Vida y Aliento.
+
+## Sin ficha de origen: Martiño
+
+Guerrero, 4 de Velocidad, 12 de Vida, 4 de Aliento, Acero, y 4 / 2 / 4 / 1 en Fue / Sab / Vol / Ins. Lleva la espada y el escudo del Umbral y las cartas de Baluarte. Comparte Velocidad, Vida y Aliento con Ingrith e Íñigo.
+
 ## Capacidades y proezas
 
 La capacidad está siempre activa. La proeza se usa una vez por mazmorra.
@@ -52,6 +60,8 @@ La capacidad está siempre activa. La proeza se usa una vez por mazmorra.
 | Torvald | **Sacudirse el mal.** Al descansar se libra también de un estado. | **Un árbol más.** Un ataque extra, además de sus dos acciones. |
 | Ingrith | **Guardia firme.** Si acaba el turno sin moverse recupera 2 de fatiga. | **Cerrar filas.** Ingrith y un héroe a 3 casillas o menos mueven su Velocidad al momento. |
 | Jarek | **Paso de costado.** Cuando un monstruo lo hiere, se aparta a una casilla vecina con menos enemigos. | No tiene: su ficha no trae proeza y no se inventa ninguna. |
+| Manveth | **Carcajada.** Una vez por ronda, cuando un héroe a 3 casillas o menos falla un ataque (él incluido), ese héroe recupera 1 de fatiga. | **Última ronda.** Cada héroe a 3 casillas o menos, él incluido, recupera 2 de fatiga. |
+| Martiño | **Deuda de capitán.** Cuando otro héroe cae a 3 casillas o menos, recupera 3 ♥ y 2 de fatiga. | **Hasta el último.** Ataca con su arma a cada enemigo adyacente, con +1 de daño por cada uno. |
 
 ## Supuestos
 
@@ -59,7 +69,3 @@ La capacidad está siempre activa. La proeza se usa una vez por mazmorra.
 - **Capacidades opcionales.** Donde la ficha dice «puedes», el motor aplica la opción que favorece al héroe. *Calma del río* convierte siempre daño en fatiga; *Paso de costado* solo se mueve si alguna casilla vecina tiene menos enemigos cerca.
 - **«Una acción»** en *Ojos de cuervo* significa que el monstruo pierde una de las dos de ese turno. No afecta a élites ni a jefes.
 - **Composición del grupo.** De uno a cuatro héroes, sin repetir, con un máximo de dos por arquetipo. En las salas y en la campaña el grupo se completa hasta cuatro con `fillParty`. En una partida suelta local juegan solo los elegidos, y los grupos de monstruos no bajan del tamaño para dos.
-
-## Figuras provisionales
-
-Orsen y Liss tienen retrato y vistas de referencia, pero **no malla 3D propia**. Toman prestadas las de Kael y Sylra (`stand` en `archetypes.ts`). Sus reglas, armas y movimientos sí son los suyos.

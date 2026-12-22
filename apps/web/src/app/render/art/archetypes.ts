@@ -41,20 +41,23 @@ export const LOOKS: Record<HeroId, Look> = {
   sylra: { color: 0x24cb81, portrait: 'art/hero-1.webp', victory: 'flourish', fidgets: ['listen', 'select'], tempo: 1.15 },
   eldric: { color: 0x458fff, portrait: 'art/hero-2.webp', victory: 'omen', fidgets: ['show'], tempo: .8 },
   maelis: { color: 0xffcd5a, portrait: 'art/hero-3.webp', victory: 'thanks', fidgets: ['bless', 'select'], tempo: .9 },
-  orsen: { color: 0xd9a441, portrait: 'art/hero-orsen.webp', victory: 'toll', fidgets: ['select'], tempo: .85, stand: 'kael' },
+  orsen: { color: 0xd9a441, portrait: 'art/hero-orsen.webp', victory: 'toll', fidgets: ['select'], tempo: .85 },
   ismere: { color: 0xa2487f, portrait: 'art/hero-ismere.webp', victory: 'omen', fidgets: ['read'], tempo: .75 },
   nilo: { color: 0xe0a92c, portrait: 'art/hero-nilo.webp', victory: 'flourish', fidgets: ['show', 'listen'], tempo: 1.3 },
   vesna: { color: 0x4fc3d9, portrait: 'art/hero-vesna.webp', victory: 'cheer', fidgets: ['conjure'], tempo: 1.1 },
   torvald: { color: 0xa9703c, portrait: 'art/hero-torvald.webp', victory: 'taunt_axe', fidgets: ['taunt_axe', 'select'], tempo: .85 },
   runa: { color: 0x5568c9, portrait: 'art/hero-runa.webp', victory: 'whistle', fidgets: ['whistle'], tempo: .95 },
   aldous: { color: 0x3f8f63, portrait: 'art/hero-aldous.webp', victory: 'thanks', fidgets: ['select', 'show'], tempo: .95 },
-  liss: { color: 0x5b7fb5, portrait: 'art/hero-liss.webp', victory: 'thanks', fidgets: ['listen'], tempo: .8, stand: 'sylra' },
+  liss: { color: 0x5b7fb5, portrait: 'art/hero-liss.webp', victory: 'thanks', fidgets: ['listen'], tempo: .8 },
   kerra: { color: 0xd8502a, portrait: 'art/hero-kerra.webp', victory: 'cheer', fidgets: ['show', 'select'], tempo: 1.25 },
   sabeth: { color: 0x8f86a8, portrait: 'art/hero-sabeth.webp', victory: 'omen', fidgets: ['omen'], tempo: .7 },
   ingrith: { color: 0xc8ccd6, portrait: 'art/hero-ingrith.webp', victory: 'thanks', fidgets: ['select'], tempo: .95 },
   jarek: { color: 0xc4622d, portrait: 'art/hero-jarek.webp', victory: 'taunt_axe', fidgets: ['select', 'show'], tempo: 1.1 },
   dorrin: { color: 0xff8a2a, portrait: 'art/hero-dorrin.webp', victory: 'thanks', fidgets: ['select', 'show'], tempo: .85 },
   silvia: { color: 0x2ff0dc, portrait: 'art/hero-4.webp', victory: 'cheer', fidgets: ['select'], tempo: 1 },
+  inigo: { color: 0xf2b824, portrait: 'art/hero-inigo.webp', victory: 'taunt_axe', fidgets: ['select', 'taunt_axe'], tempo: 1 },
+  manveth: { color: 0x4fb4ec, portrait: 'art/hero-manveth.webp', victory: 'cheer', fidgets: ['select', 'show'], tempo: 1.15 },
+  martino: { color: 0xe9dfc8, portrait: 'art/hero-martino.webp', victory: 'thanks', fidgets: ['select'], tempo: .85 },
 };
 
 /** What one ability plays. `clip` may name one clip per blow of the same card; `by` replaces it for a given weapon. */
@@ -78,6 +81,7 @@ export const CASTS: Record<string, Cast> = {
   crushing_blow: { clip: 'hew', by: { guard: 'bash' }, sfx: 'heavy' },
   one_more_tree: { clip: 'execute', sfx: 'heavy', hue: 0xff9a4a },
   hold_the_line: { clip: 'point', burst: 'shield', sfx: 'shield', hue: 0xdfe6f5 },
+  to_the_last: { clip: 'sweep', by: { axe: 'whirl' }, burst: 'hit', sfx: 'heavy', hue: 0xe9dfc8 },
   // scouts
   precise_shot: { clip: 'shoot', proj: 'arrow', sfx: 'arrow' },
   enchanted_shot: { clip: 'shoot', proj: 'arrow', sfx: 'arrow' },
@@ -97,6 +101,7 @@ export const CASTS: Record<string, Cast> = {
   reappear: { clip: 'slip', burst: 'dust', sfx: 'step' },
   river_run: { clip: 'dash', burst: 'dust', sfx: 'step', hue: 0x7fb4e8 },
   between_steps: { clip: 'dash', burst: 'dust', sfx: 'magic', hue: 0xff7a4a },
+  last_round: { clip: 'cheer', burst: 'holy', sfx: 'heal', hue: 0x6fc4f4 },
   // mages
   arcane_bolt: { clip: 'bolt', proj: 'bolt', sfx: 'magic' },
   fireball: { clip: 'hurl', proj: 'fire', burst: 'fire', sfx: 'fire' },

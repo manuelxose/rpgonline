@@ -10,13 +10,13 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 
 ## Resumen
 
-- Cartas jugadas: **110** entre 18 héroes; con fallo: **0**.
-- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **53**, de los que 31 son propios de una sola carta.
-- Cartas con entrada en el registro que el laboratorio no ha jugado: Garras de tinta.
+- Cartas jugadas: **126** entre 21 héroes; con fallo: **0**.
+- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **56**, de los que 33 son propios de una sola carta.
+- Cartas con entrada en el registro que el laboratorio no ha jugado: ninguna.
 
 ## Kael (`kael`)
 
-Ficha: héroe original · postura `guard` · figura `characters/kael.glb` · revisión: con reservas: la espada roza el escudo en el tajo y hay esquirlas en el borde de la capa
+Ficha: héroe original · postura `guard` · figura `characters/kael.glb` · revisión: con reservas: la espada roza el escudo en el tajo
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@ Ficha: héroe original · postura `guard` · figura `characters/kael.glb` · rev
 
 ## Sylra (`sylra`)
 
-Ficha: héroe original · postura `bow` · figura `characters/sylra.glb` · revisión: con reservas: esquirlas de la capa al disparar
+Ficha: héroe original · postura `bow` · figura `characters/sylra.glb` · revisión: con reservas: algo de capa abierta al disparar
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -45,7 +45,7 @@ Ficha: héroe original · postura `bow` · figura `characters/sylra.glb` · revi
 
 ## Eldric (`eldric`)
 
-Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · revisión: pendiente: túnica abierta por detrás al correr y jirones en mangas y manos; calzado corregido
+Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · revisión: túnica cerrada al correr y manos limpias con la malla nueva
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -53,20 +53,14 @@ Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · r
 | Bola de fuego `fireball` | jugable | `hurl` compartido con Infierno, Mordisco del leviatán | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
 | Nova de escarcha `frost_nova` | jugable | `nova` compartido con Rompiente | impacto 0.552 | frost | frost | ✓ | no probada | — |
 | Teletransporte `teleport` | jugable | `blink` propio | impacto 0.28 | — | magic | ✓ | no probada | — |
-| Cataclismo arcano `arcane_cataclysm` | jugable | `cataclysm` compartido con Ventisca, Vorágine, Dragón desatado | impacto 1.122 | magic | magic | ✓ | no probada | — |
+| Cataclismo arcano `arcane_cataclysm` | jugable | `cataclysm` compartido con Ventisca, Dragón desatado, Vorágine | impacto 1.122 | magic | magic | ✓ | no probada | — |
 | Infierno `inferno` | jugable | `hurl` compartido con Bola de fuego, Mordisco del leviatán | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
 | Pira `pyre` | jugable | `conjure` compartido con Prisión glacial, Resaca, Agua viva | impacto 0.744 | fire | fire | ✓ | no probada | — |
-| Ventisca `blizzard` | jugable | `cataclysm` compartido con Cataclismo arcano, Vorágine, Dragón desatado | impacto 1.122 | frost | frost | ✓ | no probada | — |
-| Vorágine `maelstrom` | jugable | `cataclysm` compartido con Cataclismo arcano, Ventisca, Dragón desatado | impacto 1.122 | frost | frost | ✓ | no probada | — |
-| Mordisco del leviatán `leviathan_bite` | jugable | `hurl` compartido con Bola de fuego, Infierno | impacto 0.696 | frost | frost | ✓ | no probada | — |
-| Piel de escamas `scale_skin` | jugable | `point` compartido con Piel de tormenta, Cerrar filas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
-| Zarpazo de sal `salt_rend` | jugable | `shadow_stab` compartido con Golpe en la sombra | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
-| Piel de tormenta `storm_skin` | jugable | `point` compartido con Piel de escamas, Cerrar filas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
-| Abrazo del dragón `dragon_coil` | jugable | `flurry` compartido con Ráfaga de dagas | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | frost | heavy | ✓ | no probada | — |
+| Ventisca `blizzard` | jugable | `cataclysm` compartido con Cataclismo arcano, Dragón desatado, Vorágine | impacto 1.122 | frost | frost | ✓ | no probada | — |
 
 ## Maelis (`maelis`)
 
-Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · revisión: pendiente: desgarros en los costados del vestido, vistos en la segunda revisión
+Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · revisión: costados cerrados y sin restos de dedos
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -79,7 +73,7 @@ Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · re
 
 ## Orsen (`orsen`)
 
-Ficha: Avric · postura `mace` · figura `characters/kael.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Aldous
+Ficha: Avric · postura `mace` · figura `characters/orsen.glb` · revisión: cuerpo propio; apto
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -91,7 +85,7 @@ Ficha: Avric · postura `mace` · figura `characters/kael.glb` **(prestada)** ·
 
 ## Ismere (`ismere`)
 
-Ficha: Leoric · postura `staff` · figura `characters/ismere.glb` · revisión: báculo y calzado corregidos; jirones en las manos
+Ficha: Leoric · postura `staff` · figura `characters/ismere.glb` · revisión: apto con la malla nueva
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -107,7 +101,7 @@ Ficha: Tumbo · postura `dagger` · figura `characters/nilo.glb` · revisión: c
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
-| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` compartido con Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
+| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` compartido con Garras de tinta, Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
 | Cuchillos arrojadizos `throwing_knives` | jugable | `throw` propio | impacto 0.383 | knife | sword | ✓ | no probada | las dagas siguen en las manos |
 | Retirada ágil `disengage` | jugable | `slip` compartido con Reaparecer de todas las posturas | impacto 0.21 | dust | step | ✓ | no probada | — |
 | Detectar trampas `detect_trap` | jugable | `listen` propio de todas las posturas | impacto 0.65 | magic | magic | ✓ | no probada | — |
@@ -129,12 +123,12 @@ Ficha: Ravaella · postura `staff` · figura `characters/vesna.glb` · revisión
 
 ## Torvald (`torvald`)
 
-Ficha: Grisban · postura `axe` · figura `characters/torvald.glb` · revisión: pies en el suelo tras la segunda corrección; quedan jirones junto al cinturón
+Ficha: Grisban · postura `axe` · figura `characters/torvald.glb` · revisión: apto con la malla nueva
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Tajo brutal `brutal_cleave` | jugable | `cleave` propio | impacto 0.504; estela 0.336–0.588 | estela | heavy | ✓ | no probada | el hacha toca el suelo |
-| Hacha giratoria `whirling_axe` | jugable | `whirl` propio | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
+| Hacha giratoria `whirling_axe` | jugable | `whirl` compartido con Inquebrantable | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
 | Golpe desgarrador `rending_blow` | jugable | `hew` compartido con Golpe demoledor | impacto 0.46; estela 0.32–0.6 | estela | sword | ✓ | no probada | — |
 | Desafío `challenge` | jugable | `taunt_axe` propio | impacto 0.384, 0.564 | — | shield | ✓ | ✓ | — |
 | Un árbol más `one_more_tree` | jugable | `execute` compartido con Golpe del verdugo | impacto 0.81; estela 0.675–0.864 | estela | heavy | ✓ | no probada | el hacha se clava en el suelo |
@@ -155,7 +149,7 @@ Ficha: Ashrian · postura `crook` · figura `characters/runa.glb` · revisión: 
 
 ## Aldous (`aldous`)
 
-Ficha: Rendiel · postura `hammer` · figura `characters/aldous.glb` · revisión: con reservas: cortes en el bajo del abrigo
+Ficha: Rendiel · postura `hammer` · figura `characters/aldous.glb` · revisión: apto con la malla nueva
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -169,7 +163,7 @@ Ficha: Rendiel · postura `hammer` · figura `characters/aldous.glb` · revisió
 
 ## Liss (`liss`)
 
-Ficha: Jain · postura `bow` · figura `characters/sylra.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Sylra, con las mismas esquirlas en la capa
+Ficha: Jain · postura `bow` · figura `characters/liss.glb` · revisión: cuerpo propio; apto
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -205,7 +199,7 @@ Ficha: Viuda Tarha · postura `staff` · figura `characters/sabeth.glb` · revis
 
 ## Ingrith (`ingrith`)
 
-Ficha: Syndrael · postura `guard` · figura `characters/ingrith.glb` · revisión: con reservas: cuerpo prestado de Kael
+Ficha: Syndrael · postura `guard` · figura `characters/ingrith.glb` · revisión: cuerpo propio; la espada roza el escudo en el tajo
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -222,13 +216,13 @@ Ficha: Orkell · postura `axe` · figura `characters/jarek.glb` · revisión: ap
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Tajo brutal `brutal_cleave` | jugable | `cleave` propio | impacto 0.504; estela 0.336–0.588 | estela | heavy | ✓ | no probada | el hacha toca el suelo |
-| Hacha giratoria `whirling_axe` | jugable | `whirl` propio | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
+| Hacha giratoria `whirling_axe` | jugable | `whirl` compartido con Inquebrantable | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
 | Embestida `ram` | jugable | `ram_axe` propio | impacto 0.437 | dust | heavy | ✓ | no probada | — |
 | Golpe desgarrador `rending_blow` | jugable | `hew` compartido con Golpe demoledor | impacto 0.46; estela 0.32–0.6 | estela | sword | ✓ | no probada | — |
 
 ## Dorrin (`dorrin`)
 
-Ficha: héroe original · postura `hammer` · figura `characters/dorrin.glb` · revisión: sin revisar
+Ficha: héroe original · postura `hammer` · figura `characters/dorrin.glb` · revisión: solo vista en reposo tras montarla
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -240,7 +234,7 @@ Ficha: héroe original · postura `hammer` · figura `characters/dorrin.glb` · 
 
 ## Silvia (`silvia`)
 
-Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · revisión: sin revisar
+Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · revisión: solo vista en reposo tras montarla; no lleva arma
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -249,3 +243,46 @@ Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · r
 | Rompiente `tide_break` | jugable | `nova` compartido con Nova de escarcha | impacto 0.552 | frost | frost | ✓ | no probada | — |
 | Agua viva `living_water` | jugable | `conjure` compartido con Pira, Prisión glacial, Resaca | impacto 0.744 | heal | heal | ✓ | no probada | — |
 | Dragón desatado `dragon_unbound` | jugable | `cataclysm` compartido con Cataclismo arcano, Ventisca, Vorágine | impacto 1.122 | frost | frost | ✓ | no probada | — |
+| Vorágine `maelstrom` | jugable | `cataclysm` compartido con Cataclismo arcano, Ventisca, Dragón desatado | impacto 1.122 | frost | frost | ✓ | no probada | — |
+| Mordisco del leviatán `leviathan_bite` | jugable | `hurl` compartido con Bola de fuego, Infierno | impacto 0.696 | frost | frost | ✓ | no probada | — |
+| Piel de escamas `scale_skin` | jugable | `point` compartido con Cerrar filas, Piel de tormenta de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
+| Garras de tinta `ink_claws` | jugable | `flurry` compartido con Ráfaga de dagas, Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
+| Zarpazo de sal `salt_rend` | jugable | `shadow_stab` compartido con Golpe en la sombra | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
+| Piel de tormenta `storm_skin` | jugable | `point` compartido con Cerrar filas, Piel de escamas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
+| Abrazo del dragón `dragon_coil` | jugable | `flurry` compartido con Ráfaga de dagas, Garras de tinta | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | frost | heavy | ✓ | no probada | — |
+
+## Íñigo (`inigo`)
+
+Ficha: héroe original · postura `axe` · figura `characters/inigo.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Tajo brutal `brutal_cleave` | jugable | `cleave` propio | impacto 0.504; estela 0.336–0.588 | estela | heavy | ✓ | no probada | el hacha toca el suelo |
+| Hacha giratoria `whirling_axe` | jugable | `whirl` compartido con Inquebrantable | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
+| Golpe desgarrador `rending_blow` | jugable | `hew` compartido con Golpe demoledor | impacto 0.46; estela 0.32–0.6 | estela | sword | ✓ | no probada | — |
+| Desafío `challenge` | jugable | `taunt_axe` propio | impacto 0.384, 0.564 | — | shield | ✓ | ✓ | — |
+| Inquebrantable `unbreakable` | jugable | `whirl` compartido con Hacha giratoria | impacto 0.54; estela 0.24–0.92 | shield | heavy | ✓ | no probada | — |
+
+## Manveth (`manveth`)
+
+Ficha: héroe original · postura `dagger` · figura `characters/manveth.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` compartido con Garras de tinta, Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
+| Cuchillos arrojadizos `throwing_knives` | jugable | `throw` propio | impacto 0.383 | knife | sword | ✓ | no probada | las dagas siguen en las manos |
+| Hoja envenenada `venom_blade` | jugable | `stab` propio | impacto 0.357; estela 0.255–0.425 | poison | sword | ✓ | no probada | — |
+| Retirada ágil `disengage` | jugable | `slip` compartido con Reaparecer de todas las posturas | impacto 0.21 | dust | step | ✓ | no probada | — |
+| Última ronda `last_round` | jugable | `cheer` propio de todas las posturas | impacto 0.612 | holy | heal | ✓ | no probada | — |
+
+## Martiño (`martino`)
+
+Ficha: héroe original · postura `guard` · figura `characters/martino.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Tajo de espada `sword_strike` | jugable | `slash` propio | impacto 0.387; estela 0.252–0.504 | estela | sword | ✓ | no probada | la espada puede atravesar el escudo un instante |
+| Golpe de escudo `shield_bash` | jugable | `bash` propio | impacto 0.336 | — | heavy | ✓ | no probada | — |
+| Postura protectora `protective_stance` | jugable | `brace` compartido con Último bastión | impacto 0.45 | shield | shield | ✓ | no probada | — |
+| Desafío `challenge` | jugable | `taunt` propio | impacto 0.336, 0.552 | — | shield | ✓ | ✓ | — |
+| Hasta el último `to_the_last` | jugable | `sweep` propio | impacto 0.462; estela 0.315–0.651 | hit | heavy | ✓ | no probada | — |

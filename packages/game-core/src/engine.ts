@@ -782,6 +782,16 @@ function surgeon(ctx: Ctx, by: Unit, target: Unit): void {
   heal(ctx, by, by, 2);
 }
 
+/** Captain's debt (§2): when another hero falls within 3 cells of its bearer, the bearer recovers 3 ♥ and 2 fatigue. */
+function captainsDebt(ctx: Ctx, fallen: Unit): void {
+  for (const h of heroes(ctx.s)) {
+    if (h === fallen || !living(h) || !has(h, 'captains_debt') || chebyshev(h, fallen) > 3) continue;
+    h.fatigue = Math.max(0, h.fatigue - 2);
+    capacity(ctx, h, 'capDebt', { target: U(fallen) }, fallen);
+    heal(ctx, h, h, 3);
+  }
+}
+
 function stat(s: GameState, id: string): HeroStats | undefined { return s.stats[id]; }
 
 /** Whoever attacks or harms it brings a still guard back to its duty. */
@@ -830,6 +840,7 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
       u.statuses = [];
       u.fatigue = staminaOf(u);
       pushLog(ctx, 'fallsUnconscious', { unit: U(u) }, 'danger');
+      captainsDebt(ctx, u);
       drawOmen(ctx); // the Hollow draws for every hero it knocks down (§16)
       if (ctx.s.activeHeroId === u.id) { ctx.s.activeHeroId = null; finishActivation(ctx, u); }
     }
@@ -899,7 +910,7 @@ export function neededRange(attacker: Cell, target: Cell, a: AbilityDef, map?: G
 }
 
 /** One roll against several targets (§7.2): each defends on its own; the ✦ fatigue recovery happens once. */
-export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityDef, opts: { center?: Cell; ignoreRange?: boolean } = {}): void {
+export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityDef, opts: { center?: Cell; ignoreRange?: boolean; bonus?: number } = {}): void {
   if (!victims.length) return;
   const first = opts.center ?? victims[0]!;
   const rolled = secondReading(ctx, attacker, rollAttack(ctx, attacker, a), opts.ignoreRange ? 0 : neededRange(attacker, first, a, ctx.map));
@@ -954,10 +965,19 @@ function sidestep(ctx: Ctx, hero: Unit, attacker: Unit): void {
   walkPath(ctx, hero, [{ x: hero.x, y: hero.y, ...(z ? { z } : {}) }, { x: to.x, y: to.y, ...(z ? { z } : {}) }], 'walk');
 }
 
+/** Belly laugh (§2): once per round, a hero who misses within 3 cells of its bearer recovers 1 fatigue. */
+function bellyLaugh(ctx: Ctx, attacker: Unit): void {
+  const by = attacker.fatigue > 0 && heroes(ctx.s).find((h) => living(h) && has(h, 'belly_laugh') && h.laughed !== ctx.s.round && chebyshev(h, attacker) <= 3);
+  if (!by) return;
+  by.laughed = ctx.s.round;
+  attacker.fatigue--;
+  capacity(ctx, by, 'capLaugh', { target: U(attacker) }, attacker);
+}
+
 /** A hero may spend one leftover ✦ per attack to recover 1 fatigue (§7.2). */
 function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll[], target: Cell, ignoreRange?: boolean): void {
   if (attacker.side !== 'hero') return;
-  if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a, ctx.map))) return;
+  if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a, ctx.map))) return bellyLaugh(ctx, attacker);
   let left = spendEmbers(a, countSymbols(rolled).ember).left;
   // War litany (§2): near the chaplain a ✦ also buys 1 ♥ back
   const chaplain = left > 0 && attacker.hp < maxHpOf(attacker) && heroes(ctx.s).find((h) => living(h) && has(h, 'war_litany') && chebyshev(h, attacker) <= 3);
@@ -990,7 +1010,7 @@ export function howl(ctx: Ctx, e: Unit): void {
 
 const weight = (dice: DieType[]) => dice.reduce((n, d) => n + ({ ash: 1, steel: 2, obsidian: 3 } as Partial<Record<DieType, number>>)[d]!, 0);
 
-export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean } = {}): number {
+export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean; bonus?: number } = {}): number {
   const { s } = ctx;
   stir(ctx, target);
   face(attacker, target);
@@ -1020,7 +1040,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const fx = spendEmbers(a, miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0), em);
   // Rescoldo (§2): a monster within 3 cells of its bearer loses 1 ♥ from its attack, never below 1; two bearers do not add up
   const hushed = attacker.side === 'enemy' && heroes(s).some((h) => living(h) && has(h, 'ember_hush') && chebyshev(h, attacker) <= 3);
-  const rolledHarm = ac.damage + fx.damage;
+  const rolledHarm = ac.damage + fx.damage + (opts.bonus ?? 0);
   const attack = hushed && rolledHarm > 1 ? rolledHarm - 1 : rolledHarm;
   const pierce = (a.pierce ?? 0) + fx.pierce;
   let defense = countSymbols(def).shield;
@@ -1185,7 +1205,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
     const sp = map.def.heroSpawns[i]!;
     h.x = sp.x; h.y = sp.y;
     if (h.downed) { h.downed = false; h.hp = 1; }
-    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
+    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; delete h.laughed; h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
     if (carry?.fatigue) h.fatigue = Math.min(staminaOf(h), h.fatigue + carry.fatigue);
   });
   // carried items go round the party one each
@@ -1781,6 +1801,10 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
       pushLog(ctx, 'bellTolls', { hero: U(hero), n }, 'info');
       return;
     }
+    case 'last_round':
+      for (const h of heroes(s)) if (living(h) && chebyshev(h, hero) <= a.radius!) h.fatigue = Math.max(0, h.fatigue - 2);
+      pushLog(ctx, 'lastRound', { hero: U(hero) }, 'info');
+      return;
     case 'open_page': {
       // every figure beside the caster, friend or foe, under one roll
       const near = Object.values(s.units).filter((u) => u !== hero && !u.dead && !u.downed && u.side !== 'npc' && chebyshev(u, hero) <= 1 && isUnitVisible(s, map, u));
@@ -1876,7 +1900,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     const cells = areaCells(map, center, a.radius ?? 0);
     const victims = enemies(s).filter((e) => !e.dead && cells.some((c) => c.x === e.x && c.y === e.y) && isUnitVisible(s, map, e)
       && !(a.targeting==='self' && a.los && !hasLineOfSight(s,map,hero,e)));
-    attackTargets(ctx, hero, victims, a, { center });
+    attackTargets(ctx, hero, victims, a, { center, bonus: a.special === 'to_the_last' ? victims.length : 0 });
     for (const o of Object.values(s.objects)) {
       if (o.kind === 'barrel' && o.state === 'intact' && cells.some((c) => c.x === o.x && c.y === o.y) && a.targeting === 'area') breakBarrel(ctx, o, hero, true);
     }
