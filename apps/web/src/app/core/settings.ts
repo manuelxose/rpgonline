@@ -37,6 +37,8 @@ export interface Settings extends Graphics {
   diceSpeed: DiceSpeed;
   showGrid: boolean;
   cutawayWalls: boolean;
+  /** The demonstration goes on by itself after a while without touching anything. */
+  demoResume: boolean;
   lang: Lang;
   /** Company for games on this device and for new campaign books. */
   party: HeroId[];
@@ -48,7 +50,7 @@ const KEY = 'aoth.settings.v1';
 const DEFAULTS: Settings = {
   ...graphicsPreset('medium'), cinematicCamera: true,
   nickname: '', music: 0.5, effects: 0.8, ambience: 0.6, voice: 0.9, narration: true, quality: 'medium',
-  reducedMotion: false, vfx: 1, cameraShake: true, diceSpeed: 'normal', showGrid: true, cutawayWalls: true,
+  reducedMotion: false, vfx: 1, cameraShake: true, diceSpeed: 'normal', showGrid: true, cutawayWalls: true, demoResume: true,
   lang: typeof navigator !== 'undefined' && !/^es\b/i.test(navigator.language) ? 'en' : 'es', colorblind: false, party: [...HERO_IDS],
 };
 

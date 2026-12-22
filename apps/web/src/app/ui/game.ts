@@ -21,6 +21,7 @@ import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Barks } from '../game/barks';
 import { Presenter } from '../game/presenter';
+import { AttractMode } from '../game/attract';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
 import { MISSION_INTROS, MissionIntroComponent } from './mission-intro';
@@ -142,7 +143,10 @@ export class GameComponent {
   readonly mine = computed(() => this.session.myHeroes(this.view()));
   readonly phase = computed(() => this.view()?.phase ?? 'heroes');
   readonly over = computed(() => this.phase() === 'victory' || this.phase() === 'defeat');
-  readonly canAct = computed(() => this.phase() === 'heroes' && !this.busy() && !this.over());
+  /** The demonstration at the wheel, and whether it is the one playing now. */
+  readonly attract = signal<AttractMode | null>(null);
+  readonly autopilot = computed(() => this.attract()?.state() === 'auto');
+  readonly canAct = computed(() => this.phase() === 'heroes' && !this.busy() && !this.over() && !this.autopilot());
 
   readonly selected = computed<Unit | null>(() => {
     const s = this.view();
@@ -330,8 +334,59 @@ export class GameComponent {
       if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
       if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
     });
+    if (this.session.demo()) this.startAttract();
     this.destroyRef.onDestroy(() => { this.barks.stop(); this.teardown(); });
   }
+
+  // ------------------------------------------------------------------ demonstration
+  private startAttract() {
+    this.newAttract();
+    const beat = setInterval(() => this.attract()?.tick(), 200), stop = new AbortController(), on = { capture: true, signal: stop.signal, passive: false };
+    let swallow = false; // the touch that takes over does nothing else, down to its last event
+    const input = (e: Event) => {
+      const mode = this.attract();
+      if (!mode || (e.target instanceof Element && e.target.closest('[data-demo]'))) return;
+      const begins = e.type === 'pointerdown' || e.type === 'keydown' || e.type === 'wheel';
+      if (begins && mode.touch()) { this.audio.unlock(); swallow = e.type !== 'wheel'; } else if (!begins && !swallow && mode.state() === 'manual') mode.touch();
+      if (!swallow || e.type === 'wheel') return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (e.type === 'pointerup' || e.type === 'pointercancel' || e.type === 'keyup') setTimeout(() => (swallow = false)); // after the click it brings
+    };
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'keydown', 'keyup', 'wheel']) window.addEventListener(type, input, on);
+    this.destroyRef.onDestroy(() => { clearInterval(beat); stop.abort(); });
+  }
+
+  private newAttract() {
+    this.attract.set(new AttractMode({
+      latest: () => this.session.latest(), shown: () => this.view(), busy: () => this.busy() || !this.board,
+      engaged: () => this.panel() !== 'none' || !!this.held() || this.inventoryOpen() || !!this.inspecting(),
+      send: (c) => { if ('heroId' in c) this.picked.set(c.heroId); this.session.send(c); },
+      restart: () => this.nextDemo(), recover: () => this.rebuildBoard(), mayResume: () => this.settings.s.demoResume, now: () => performance.now(),
+    }, this.session.localSeed() ?? 0));
+  }
+
+  /** Another demonstration, with dice and strategy of its own. */
+  nextDemo() {
+    this.picked.set(null);
+    this.session.startDemo();
+    this.newAttract();
+  }
+
+  /** Development: everything a check of the mission needs to read, in one place. */
+  report() {
+    const s = this.session.latest(), a = this.attract(), info = this.board?.renderer.info;
+    if (!s) return null;
+    const units = Object.values(s.units).filter((u) => !u.dead), roots = this.map.def.mission?.roots?.defId, hearts = this.map.def.mission?.hearts?.defId;
+    return {
+      map: s.mapId, seed: this.session.localSeed(), round: s.round, phase: s.phase, clock: s.clock ?? null, activeHero: s.activeHeroId, objective: s.objective,
+      units: units.map((u) => ({ id: u.id, kind: u.defId, side: u.side, x: u.x, y: u.y, hp: u.hp, maxHp: maxHpOf(u), ap: u.ap, downed: u.downed })),
+      roots: units.filter((u) => u.defId === roots).map((u) => ({ x: u.x, y: u.y, hp: u.hp })), hearts: units.filter((u) => u.defId === hearts).length,
+      mode: a ? a.state() : 'player', style: a?.style.id ?? null, goal: a?.goal() ?? null, sinceProgress: a ? Math.round(performance.now() - a.progressAt) / 1000 : null,
+      orders: a?.orders ?? 0, reconsidered: a?.reconsidered ?? 0, recovered: a?.recovered ?? 0, busy: this.busy(), poses: this.board?.poses() ?? {},
+      perf: info ? { fps: this.board!.fps, calls: info.render.calls, tris: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures } : null,
+    };
+  }
+  readonly reportText = signal('');
 
   private initBoard() {
     const st = this.settings.s;
@@ -365,7 +420,7 @@ export class GameComponent {
         this.stopDrag();
       }
       const ended = shown?.phase === 'victory' || shown?.phase === 'defeat';
-      if (shown && shown.mapId !== u.snapshot.mapId) this.session.opening.set(u.snapshot.mapId); // a section reached in play opens with its cinematic too
+      if (shown && shown.mapId !== u.snapshot.mapId && !this.session.demo()) this.session.opening.set(u.snapshot.mapId); // a section reached in play opens with its cinematic too
       if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || (shown && shown.mapId !== u.snapshot.mapId)) { this.rebuildBoard(); return; }
       p.enqueue(u);
     });
@@ -375,6 +430,7 @@ export class GameComponent {
       if (this.board) this.audio.setRoar(this.board.roar());
       if (this.board && this.debugOpen()) {
         const info = this.board.renderer.info.render;
+        this.reportText.set(JSON.stringify(this.report(), (k, v) => (k === 'units' || k === 'poses' ? undefined : v), 1));
         this.perf.set({ fps: this.board.fps, calls: info.calls, tris: info.triangles });
       }
     }, 500);

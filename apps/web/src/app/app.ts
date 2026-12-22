@@ -57,6 +57,12 @@ export class AppComponent {
   }
 
   constructor() {
+    const link = new URLSearchParams(location.search); // ?demo[&seed=n] opens the demonstration, whatever was left on the title
+    if (link.has('demo')) {
+      this.intro.set('done');
+      this.session.startDemo(link.has('seed') ? Number(link.get('seed')) | 0 : undefined);
+      this.screen.set('game');
+    }
     if (AOTH_DEV && location.pathname === '/dev/animation-lab') {
       this.screen.set('studio');
       void import('./ui/lab').then(m=>this.studio.set(m.AnimationLab));

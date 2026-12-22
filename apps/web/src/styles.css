@@ -510,3 +510,9 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .company aoth-roster { min-height: 0; overflow: auto; }
 .assigns { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
 .hero-pick { min-width: 0; }
+/* the demonstration's own plate: what it is about, and the way to take over */
+.demo-plate { position: absolute; left: 14px; bottom: 14px; z-index: 30; width: 232px; padding: 11px 14px 12px; border-left: 2px solid var(--gold); background: linear-gradient(100deg, #14131af2, #14131ab8 70%, transparent); }
+.demo-plate h2 { margin: 0; font: 700 15px var(--serif); color: var(--gold-hi); }
+.demo-plate p { margin: 3px 0 9px; min-height: 18px; font-size: 13px; color: var(--text); }
+.demo-plate div { display: flex; gap: 7px; }
+.demo-plate label { display: flex; gap: 7px; align-items: flex-start; margin-top: 9px; font-size: 12px; line-height: 1.3; color: var(--text-dim); }

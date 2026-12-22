@@ -1358,6 +1358,8 @@ class MiniatureImpl implements Miniature {
   setStatuses(ids: readonly string[]) { this.statuses = ids; if (this.hero) this.hero.statuses = ids; }
   get figure() { return this.hero; }
   get creature() { return this.character; }
+  /** What the figure is doing, for the development report. */
+  get pose() { return this.shot?.name ?? (this.dead || this.downedTarget ? 'fallen' : this.loco); }
   freeze(seconds: number) { this.frozen = Math.max(this.frozen, seconds); }
 
   play(anim: OneShotAnim, speed = 1, deed: Deed = {}): AnimHandle {

@@ -1587,6 +1587,9 @@ export class BoardRenderer {
     v.moving = false;
   }
 
+  /** What each figure is doing right now. */
+  poses() { return Object.fromEntries([...this.units].map(([id, v]) => [id, v.mini.pose ?? (v.moving ? 'walk' : 'idle')])); }
+
   /** Heroes tell their own footfalls, so a sound per cell would double them. */
   hasFootfalls(id: string) { return this.units.get(id)?.unit.side === 'hero'; }
 

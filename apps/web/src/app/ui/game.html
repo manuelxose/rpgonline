@@ -167,6 +167,25 @@
     </section>
   </aside>
 
+  @if (attract(); as demo) {
+    <section class="demo-plate" data-demo data-testid="demo-plate" [attr.data-state]="demo.state()" aria-live="polite">
+      <h2>{{ demo.state() === 'manual' ? t('demoManual') : t('demoAuto') }}</h2>
+      <p data-testid="demo-goal">
+        @if (demo.state() === 'manual') { {{ demo.left() !== null ? t('demoBack', { n: demo.left()! }) : settings.value().demoResume ? t('demoKeep') : '' }} }
+        @else if (demo.state() === 'over') { {{ t('demoNext', { n: demo.left() ?? 0 }) }} }
+        @else if (demo.goal(); as g) { {{ t($any('demo_' + g)) }} }
+      </p>
+      <div>
+        @if (demo.state() === 'auto') { <button class="btn small primary" data-testid="demo-take" (click)="demo.touch()">{{ t('demoTake') }}</button> }
+        @if (demo.state() === 'manual') { <button class="btn small primary" data-testid="demo-resume" (click)="demo.resume()">{{ t('demoGoOn') }}</button> }
+        <button class="btn small" data-testid="demo-leave" (click)="leave()">{{ t('demoLeave') }}</button>
+      </div>
+      @if (demo.state() === 'manual') {
+        <label><input type="checkbox" data-testid="demo-auto-resume" [checked]="settings.value().demoResume" (change)="settings.patch({ demoResume: $any($event.target).checked })" /> {{ t('demoResume') }}</label>
+      }
+    </section>
+  }
+
   <!-- dice tray -->
   <div class="tray" [class.aside]="map.def.environment?.view" [class.rolling]="presenterRef()?.rolling()">
     <canvas #tray [attr.aria-label]="t('diceTray')"></canvas>
@@ -186,7 +205,7 @@
     @if (over()) {
     } @else if (!finale() && !inventoryOpen() && (phase() !== 'heroes' || busy())) {
       <div class="ab-wait">{{ phase() === 'heroes' ? t('resolving') : t('enemyTurn') }}</div>
-    } @else if (tableHero(); as u) {
+    } @else if (autopilot() ? null : tableHero(); as u) {
       @if (!finale() && panel()==='none') {
         <button type="button" class="spindle" data-testid="act-inventory"
           aria-controls="hero-pack" [attr.aria-expanded]="inventoryOpen()" [attr.aria-label]="t('inventory')"
@@ -453,11 +472,12 @@
       <div class="row-btns">
         @if (session.mode() === 'local' || session.isHost()) {
           @if (campaignBook.atTable()) { <button class="btn primary" data-testid="back-to-book" (click)="leave()">{{ t('backToBook') }}</button> }
+          @else if (attract(); as demo) { <button class="btn primary" data-demo data-testid="demo-next" (click)="nextDemo()">{{ t('demoNow') }} · {{ demo.left() ?? '' }}</button> }
           @else { <button class="btn primary" data-testid="play-again" (click)="playAgain()">{{ t('playAgain') }}</button> }
         }
         @if (session.mode() === 'online' && session.isHost()) { <button class="btn" data-testid="return-lobby" (click)="returnLobby()">{{ t('returnLobby') }}</button> }
         @if (session.mode() === 'online' && !session.isHost()) { <span class="dim">{{ t('waitingHost') }}</span> }
-        @if (!campaignBook.atTable()) { <button class="btn ghost" (click)="leave()">{{ t('mainMenu') }}</button> }
+        @if (!campaignBook.atTable()) { <button class="btn ghost" data-demo (click)="leave()">{{ t('mainMenu') }}</button> }
       </div>
     </div>
   }
@@ -467,6 +487,7 @@
     <div class="panel debug" data-testid="debug-panel">
       <header><h2>{{ t('debug') }}</h2><button class="icon-btn" (click)="debugOpen.set(false)" [attr.aria-label]="t('close')"><aoth-icon name="close" /></button></header>
       <p class="mono">FPS {{ perf().fps }} · draw calls {{ perf().calls }} · tris {{ perf().tris }} · rev {{ view()?.revision }}</p>
+      <pre class="mono" data-testid="dbg-report" style="max-height: 180px; overflow: auto">{{ reportText() }}</pre>
       <div class="dbg-btns">
         <button class="btn small" (click)="debug('revealAll')">Revelar mapa</button>
         <button class="btn small" (click)="debug('killEnemies')">Matar enemigos</button>

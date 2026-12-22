@@ -41,6 +41,8 @@ import { IconComponent } from './icon';
         <input type="range" min="0" max="1" step="0.1" data-testid="opt-vfx" [value]="s.value().vfx" (change)="s.patch({vfx:+$any($event.target).value})"/>
       </label>
       <label class="row check"><input type="checkbox" [checked]="s.value().showGrid" (change)="s.patch({ showGrid: $any($event.target).checked })" /> <span>{{ t('showGrid') }}</span></label>
+      <label class="row check"><input type="checkbox" [checked]="s.value().demoResume" (change)="s.patch({ demoResume: $any($event.target).checked })" />
+        <span>{{ t('demoResume') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().cutawayWalls" (change)="s.patch({ cutawayWalls: $any($event.target).checked })" /> <span>{{ t('cutawayWalls') }}</span></label>
     </section>
     <details>
