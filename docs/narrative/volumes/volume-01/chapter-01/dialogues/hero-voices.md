@@ -1,4 +1,4 @@
-# Voces de los dieciocho héroes
+# Voces de los veintiún héroes
 
 Líneas propias de cada héroe para los cinco momentos en que habla **quien esté en la mesa**. Las líneas por grupo ya funcionan **[hay]**, pero hoy solo se oye `hv_eve`; la [hoja de ruta](../../../../integration-roadmap.md) dice qué necesita el resto.
 
@@ -17,10 +17,13 @@ Columnas como en las escenas; el número es el id del héroe.
 | torvald | torvald | Hacha sobre las rodillas, la limpia | I | Bonachón | party:torvald | Torvald. El hacha no es mía. Si alguien la reconoce, que me lo diga despacio. |
 | ingrith | ingrith | Firme sin querer | I | Seca, irónica | party:ingrith | Ingrith, sargento. Salí con once y volví con once. No me estropeéis la cuenta. |
 | jarek | jarek | No para quieto | I | Atropellado | party:jarek | Jarek, mensajero. Voy rápido, vuelvo entero y no leo lo que llevo. Casi nunca pierdo nada. Una vez. Perdí una cosa una vez. |
+| inigo | inigo | El sombrero puesto, también bajo techo | I | Llano | party:inigo | Íñigo. Vine para una cosecha y se me ha ido alargando. El sombrero no me lo quito. Preguntad otra cosa. |
+| martino | martino | Sentado recto; las placas no suenan | I | Bajo; hay que acercarse | party:martino | Martiño. Fui capitán. Si hablo bajo, no es por vosotros. |
 | sylra | sylra | En cuclillas junto a la salida | D | Tranquila | party:sylra | Sylra. Si me perdéis de vista, es que va bien. |
 | nilo | nilo | Aparece donde no estaba | D | Encantador | party:nilo | Nilo. Comerciante. De lo que se tercie. Esa bolsa estaba abierta cuando yo llegué. |
 | liss | liss | Descalza, seca las botas | D | Pausas de río | party:liss | Liss. Cruzo gente. Hoy no hay nadie en mi orilla, y se me olvida un rato, y luego me acuerdo. |
 | kerra | kerra | Pies al fuego | D | Desafiante, divertida | party:kerra | Kerra. Hay cuatro carteles con mi cara. En ninguno me parezco, y en todos ponen poco dinero. |
+| manveth | manveth | Hace sonar las llaves | D | Ya riéndose | party:manveth | ¡Manveth! Allí donde entro, salgo el último. Alguna vez, por valiente. Las demás, por la conversación. |
 | eldric | eldric | Se levanta a medias, cortesía antigua | D | Académico | party:eldric | Eldric, archivista. Expulsado. Discrepamos sobre si un documento sigue existiendo después de leerlo. |
 | ismere | ismere | Una mano sobre los rollos | D | Baja | party:ismere | Ismere. No toquéis la bandolera. No es por mí, es que se despiertan. |
 | vesna | vesna | Sentada lejos de todos | D | Guasa defensiva | party:vesna | Vesna. Si se os pone el pelo de punta, dos pasos atrás. No es amor. |
@@ -40,10 +43,13 @@ Columnas como en las escenas; el número es el id del héroe.
 | torvald | torvald | Pasa el dedo por el filo | I | Cuentas | party:torvald | Me prestaron un hacha un invierno. Tardé dos. Aquel hombre se murió de frío con el hacha en mi casa. Lo he sumado de muchas maneras y siempre da lo mismo. |
 | ingrith | ingrith | Una carta doblada, no la abre | I | Parte que se rompe | party:ingrith | Escribo a once. Me contestan dos. Los otros nueve estarán ocupados. Eso digo. Llevan cuatro años ocupados. |
 | jarek | jarek | Quieto por primera vez | I | Despacio | party:jarek | Llegué a la torre con el mensaje y seguían luchando tan bien que me quedé mirando. Era la orden de rendirse. No la entregué. Aguantaron dos días más. Los conté después. |
+| inigo | inigo | Se toca la cinta sin quitarse el sombrero | I | Llano, y al final no | party:inigo | Vine para una sola cosecha. Dije en casa que estaría para la vendimia. Van seis. La cinta me la ataron para que supiera volver, y el camino me lo sé. Lo que no sé es qué digo cuando me abran. |
+| martino | martino | Pasa las placas una a una con el pulgar | I | Bajo, sin temblar | party:martino | Éramos once. Mandé aguantar hasta el relevo, y aguantaron. Todo el mundo dice que el relevo llegó tarde. No llegó tarde. Conté yo mal las horas. |
 | sylra | sylra | Hace un nudo y lo deshace | D | Seca | party:sylra | Mi hermano entró en una cueva. Estaba caliente, como este suelo. Dije que el rastro se perdía en el río. No se perdía. |
 | nilo | nilo | Las manos vacías, a la vista | D | Sin gracia | party:nilo | Nací aquí. A dos calles. Me fui una noche porque vi una cosa desde un tejado y pensé que iba conmigo. Nadie ha venido a decirme que me echó de menos. Yo tampoco he preguntado. |
 | liss | liss | Escucha algo lejano | D | Río | party:liss | Una noche me llamaron desde la otra orilla y estaba dormida. Una noche, en quince años. Vine aquí y dejé el vado solo. No sé si vine o si me fui. |
 | kerra | kerra | Parte un trozo de pan en dos, guarda uno | D | Se quita la burla | party:kerra | Hay un crío en una posada que me llama tía. No soy su tía. Cada vez que voy pienso que se lo digo, y cada vez le digo que ha crecido. |
+| manveth | manveth | Una llave en la mano; esta no la hace sonar | D | Sin risa | party:manveth | Cerré una puerta de la muralla, una noche. Yo el último, que es mi gracia. Llamaron desde fuera y me reí, porque pensé que era uno de los nuestros haciendo el tonto. Era uno de los nuestros. |
 | eldric | eldric | Las manos abiertas sobre el fuego | D | Sin subordinadas | party:eldric | Quemé una lista para poder leerla. Cuarenta y tres nombres. Entendí el sistema, las fechas, la tinta. Me preguntaron cuál era el primero. No lo sabía. |
 | ismere | ismere | Desenrolla un palmo; el papel susurra | D | Casi sin voz | party:ismere | Hay uno que lleva tres inviernos diciendo lo mismo. «La bolsa estaba vacía.» Yo creía que lo cuidaba. Y lo que pasa es que no le he preguntado nunca a quién se lo dice. |
 | vesna | vesna | Mirándose las palmas | D | Pequeña | party:vesna | No estaba sola, cuando el rayo. Íbamos de la mano. Siempre cuento que me cayó a mí. |
@@ -63,10 +69,13 @@ Columnas como en las escenas; el número es el id del héroe.
 | torvald | torvald | | I | | party:torvald | Sale caro. Pero la cuenta es de todos. |
 | ingrith | ingrith | Saluda | I | | party:ingrith | Objeción anotada. En marcha. |
 | jarek | jarek | | I | | party:jarek | Vale. Mal, pero rápido. |
+| inigo | inigo | Se cala el sombrero | I | | party:inigo | Se siega cuando está, no cuando apetece. Vamos. |
+| martino | martino | Asiente una vez | I | | party:martino | No es la orden que habría dado yo. Casi se descansa. |
 | sylra | sylra | Se encoge de hombros | D | | party:sylra | Por ahí también se llega. Peor. |
 | nilo | nilo | | D | | party:nilo | Yo tenía una tercera idea, y era buenísima. |
 | liss | liss | | D | | party:liss | Si mañana puede deshacerse, vamos. Si no, acordaos de que lo pregunté. |
 | kerra | kerra | | D | | party:kerra | He votado que no. Ahora dadme el sitio de delante. |
+| manveth | manveth | | D | | party:manveth | Qué idea tan mala. Me apunto el primero, que el último ya lo soy. |
 | eldric | eldric | | D | | party:eldric | Un error de método. Los he visto prosperar. |
 | ismere | ismere | Escribe | D | | party:ismere | Queda apuntado quién dijo qué. No es una amenaza. Es una costumbre. |
 | vesna | vesna | | D | | party:vesna | Al menos hemos decidido. Me estaba empezando a chispear el dedo. |
@@ -86,10 +95,13 @@ Columnas como en las escenas; el número es el id del héroe.
 | torvald | torvald | Saca queso de algún sitio | I | | party:torvald | Se come. Ganar sin comer es media ganancia. |
 | ingrith | ingrith | | I | | party:ingrith | Sin bajas. Voy a tener que escribirlo dos veces para creérmelo. |
 | jarek | jarek | Ya lo está contando | I | | party:jarek | ¿Habéis visto lo del salto? Era más alto. Luego lo cuento bien. |
+| inigo | inigo | Mira el cielo | I | | party:inigo | Sol. Poco, pero sol. Con menos he visto yo salir trigo. |
+| martino | martino | La mano abierta sobre las placas | I | | party:martino | Diez. Siguen siendo diez. |
 | sylra | sylra | Cuenta flechas | D | | party:sylra | Tres rotas. Barato. |
 | nilo | nilo | Bolsillos tintineantes | D | | party:nilo | No he cogido nada. Se me ha pegado. |
 | liss | liss | Respira | D | | party:liss | Ya hay luz. No sabía que la había echado tanto de menos. |
 | kerra | kerra | Alza un odre | D | | party:kerra | Por el rey. No era mala gente. Estaba mal aconsejado, y solo. |
+| manveth | manveth | Cuenta cabezas y se le va la voz | D | | party:manveth | Yo me río antes, por si luego no hay con quién. Hoy hay. Esperad, que me río otra vez. |
 | eldric | eldric | Busca con qué escribir | D | | party:eldric | Un rey que hacía de portero. Nadie va a creerme la nota al pie. |
 | ismere | ismere | | D | | party:ismere | Han dejado de hablar. Los rollos. Todos a la vez. |
 | vesna | vesna | Se deja caer en la nieve; sisea | D | | party:vesna | Huele a lluvia. Soy yo. Dejadme, que es de la buena. |
@@ -109,10 +121,13 @@ Columnas como en las escenas; el número es el id del héroe.
 | torvald | torvald | | I | | party:torvald | Lo apunto. No se me va a olvidar, pero lo apunto. |
 | ingrith | ingrith | Firme, gris | I | | party:ingrith | La orden fue mía. No discutáis. La orden fue mía. |
 | jarek | jarek | Quiere correr y no sabe adónde | I | | party:jarek | Voy a avisar. ¿A quién aviso? Decidme a quién y voy. |
+| inigo | inigo | Sacude la ceniza del sombrero y se lo pone | I | | party:inigo | Un año malo no es la tierra. Se vuelve a sembrar. |
+| martino | martino | De pie, de espaldas a los demás | I | | party:martino | No he tenido que colgar ninguna placa. Hoy me conformo con eso. |
 | sylra | sylra | Borra las huellas con una rama | D | | party:sylra | No mires atrás. Ya miro yo. |
 | nilo | nilo | | D | | party:nilo | Por la tapia de los curtidores. No preguntéis. Seguidme. |
 | liss | liss | Espera a la última persona | D | | party:liss | Falta uno. No. No falta. Es la costumbre. |
 | kerra | kerra | Vuelve a por alguien | D | | party:kerra | ¿Quién se ha dejado a este? Venga, arriba, que pesas menos que mis pecados. |
+| manveth | manveth | Sujeta la hoja de la puerta | D | | party:manveth | Pasad. Pasad todos. Esta no la suelto hasta veros la cara. |
 | eldric | eldric | Hollín en la barba | D | | party:eldric | Mi hipótesis era errónea. Quería que constase antes de sentarme. |
 | ismere | ismere | Comprueba los sellos | D | | party:ismere | Hay una frase nueva en el rollo. Es nuestra. |
 | vesna | vesna | Se aparta | D | | party:vesna | No me toquéis. Un momento. No me toquéis. |

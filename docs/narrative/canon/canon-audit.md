@@ -30,7 +30,7 @@ El punto 12 es la raíz de todo lo nuevo: las voces ya decían que esos muertos 
 | 5 | Morvane era segadora, no guardiana | Vallegrís era el pueblo que daba de comer a la guardia. El pan es uno de los cinco oficios de la vela. |
 | 6 | El carro de Brasal lleva suministros a Vallegrís, que ya está vacío | El carro salió antes de saberse. En Brasal nadie quiso ser quien lo dijera. Tema del capítulo, no error. |
 | 7 | «Cuatro forasteros», pero Nilo conoce cada chimenea de Brasal | Nilo no pregunta por la escalera: la pregunta la hacen los demás. Línea propia en `c1_gate`. |
-| 8 | `HEROES.md` dice dieciséis héroes; hay dieciocho (faltan Dorrin y Silvia) | Este paquete cubre los dieciocho. Corregir el documento es tarea aparte. |
+| 8 | `HEROES.md` dice dieciséis héroes; hay dieciocho (faltan Dorrin y Silvia) | Resuelto: `HEROES.md` cuenta ya veintiuno, y este paquete los cubre todos (Íñigo, Martiño y Manveth llegaron después). |
 | 9 | Vida de Varkhul: 10 + 4/héroe en `MISIONES.md`, 12 + 5/héroe en `units.ts` | Manda el código. |
 | 10 | En `night_watch`, Kael registra «el carro que dejaron los enterradores» | Se presenta ese carro en `c1_coffin`. La línea sigue valiendo: al día siguiente lo han arrastrado hasta el camposanto. |
 | 11 | El incidente `ruins` presenta el Fuerte del Peaje por primera vez en el Acto I | El refugio de `c1_lead` es otro edificio, **la Posta Vieja**, para no pisarlo. |

@@ -6,7 +6,7 @@ La ficha completa de cada recurso (encargo en inglés para las láminas, capas, 
 
 ## Continuidad visual
 
-- Los dieciocho héroes, Garrán y Oda **ya tienen retrato aprobado**: se reutilizan y no se vuelven a pintar.
+- Los veintiún héroes, Garrán y Oda **ya tienen retrato aprobado**: se reutilizan y no se vuelven a pintar.
 - Varkhul se pinta a partir de su modelo aprobado y de la lámina `throne`.
 - Cada lámina nueva con un lugar o un personaje repetido lleva `refs`: primero se aprueba la de referencia. Orden: `who-*` → `c1-valley` → `c1-square` → `c1-threshold` y `c1-tower` → el resto.
 - Lope es un niño: retrato vestido, neutro y digno. Nunca en peligro ni herido.

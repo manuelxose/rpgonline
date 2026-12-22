@@ -23,6 +23,7 @@ De la puerta de Brasal al amanecer siguiente.
 | 06 | narrador | — | — | Detiene el ritmo | | La carretilla se para. Se para también el martillo del herrero, y una mujer que cantaba en una ventana. |
 | 07 | narrador | — | — | Casi divertido | | La escalera se ve desde donde estáis. Nadie la señala. |
 | 08 | nilo | Capucha calada | I | Entre dientes | party:nilo+party:sylra | Yo no he preguntado nada. Apuntadlo donde queráis, pero yo no he preguntado nada. |
+| 08b | manveth | Pasa las llaves con el pulgar | I | Deja de sonreír a media frase | party:manveth | He cerrado todas las tabernas de este pueblo. A esas horas la gente cuenta hasta lo que no ha hecho. De esa escalera, ni palabra. |
 | 09 | lope | Se cuelga de la fuente · gorra enorme | D | Con toda naturalidad | | ¿La de los que bajan? |
 | 10 | bastian | Le quita la gorra y se la vuelve a poner, con cariño | D | Tranquilo, cortés | | Lope, a casa. Candela te estará buscando. |
 | 11 | bastian | Se inclina apenas · mano abierta hacia los soportales | D | Encantador | | Bastián Arce, Fiel del Fuero, que es una manera antigua de decir que guardo las llaves. Vienen helados. ¿Han cenado? |
@@ -179,6 +180,7 @@ De la puerta de Brasal al amanecer siguiente.
 | 03 | narrador | — | — | | | Donde rascan, la madera se prende. |
 | 04 | sylra | Flecha puesta, sin tensar | I | | | Abuelo. ¿Muerden? |
 | 05 | tiso | No aparta la vista de la cinta | D | | | Si no se les abre, sí. ¿Tú no morderías? |
+| 05b | manveth | Mira una puerta, no a los perros | I | Se le ha ido la risa | party:manveth | Así llamaron una vez a una puerta mía. Me reí. |
 | 06 | garran | Hierro en mano | I | Práctica | | Si arde el mercado, no hay pan mañana. Si arden las tres calles, no hay quien se lo coma. Y sois cuatro. |
 | 07 | bastian | Balcón, en bata, entero | D | Alza la voz sin gritar | | ¡Los de la calle Mayor, adentro y agua en las jambas! ¡Por favor! |
 | 08 | dorrin | Mira la puerta que arde | I | Gruñe | party:dorrin | Roble de tres dedos. Aguanta un cuarto de hora. Si es bueno. |
@@ -307,6 +309,7 @@ De la puerta de Brasal al amanecer siguiente.
 | 01 | tiso | Espalda contra la puerta, por fuera | D | No la mira | | Se llama Migas. De pequeña robaba las migas, solo las migas. El pan no lo tocaba. |
 | 02 | narrador | — | — | | | La perra os mira a vosotros. Como si fuerais de los que deciden. |
 | 03 | tiso | Se frota la cara | D | | | Yo los llamé, ¿sabéis? Desde fuera de la grieta. Y lloraban, y me fui. Decidme algo. Lo que sea. |
+| 03b | inigo | Se toca la cinta del sombrero | I | Llano | party:inigo | Las cintas se ponen para saber volver. Esa ha vuelto. |
 | 04 | runa | En cuclillas, a la altura de la perra | I | Dulce, seria | party:runa | Migas. ¿Tú qué querrías, si se pudiera? |
 | 04b | sylra | Sin mirarla | D | Baja | party:sylra+party:runa | Es ceniza, Runa. |
 | 04c | runa | Agachada, a la altura de la perra | I |  | party:sylra+party:runa | Ya. Y has bajado la voz para decirlo. |

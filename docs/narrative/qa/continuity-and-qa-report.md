@@ -6,7 +6,7 @@ Fecha: 22 de diciembre de 2026. Alcance: Capítulo I y lo que el Volumen I neces
 
 | Comprobación | Cómo | Resultado |
 |---|---|---|
-| Los nodos citados existen | `check-narrative.mjs` | Sí: 68 nodos, 64 escenas, 665 líneas (12 son de las entradas a los encuentros) |
+| Los nodos citados existen | `check-narrative.mjs` | Sí: 68 nodos, 64 escenas, 690 líneas (12 son de las entradas a los encuentros) |
 | Toda rama sigue o termina | Exploración de todos los estados | 36 955 estados; todos llegan a `act1` |
 | También con lo que el motor hace hoy | La misma | Los mismos estados: el motor ya juega todos los desenlaces |
 | Nadie habla ni se exige después de irse | La misma | Sin casos |

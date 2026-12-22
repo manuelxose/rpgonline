@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ASHES_CHAPTER_1 } from './content/ashes-chapter-1';
+import { ROSTER } from './content/units';
 import {
   ASHES_BOOK as book, bookGame, bookHealth, bookStep, castBook, choicesOf, classesOf, destinations, entrance, gradeOf, ITEMS, shopAt, pageOf, restoreBook, startBook,
   type BookAction, type BookProgress, type Condition, type Grade, type HeroId, type MissionReport, type Victor,
@@ -105,6 +106,11 @@ describe('Chapter I in the campaign book', () => {
       for (const z of Object.keys(s.zones ?? {})) expect(s.choices?.map((c) => c.id), id).toContain(z);
     }
     expect(staged.filter(([, s]) => s.find).map(([id]) => id).sort()).toEqual(['c1_anselmo', 'c1_coffin', 'c1_gate', 'c1_supper', 'c1_tower', 'crypt']);
+  });
+
+  it('gives every hero of the roster something of their own to tell', () => {
+    const told = new Set(Object.values(book.scenes).flatMap((s) => [...s.beats, ...(s.choices ?? []).flatMap((c) => c.outcome ?? [])]).map((b) => b.id));
+    expect(ROSTER.filter((h) => !told.has(`c1_eve.hv_eve.${h}`) && !told.has(`hv_eve.${h}`))).toEqual([]);
   });
 
   it('lends the Hollow the hand of whoever made the promise, also when it was a stand-in', () => {
