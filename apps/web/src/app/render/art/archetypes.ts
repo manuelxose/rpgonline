@@ -55,6 +55,7 @@ export const LOOKS: Record<HeroId, Look> = {
   jarek: { color: 0xc4622d, portrait: 'art/hero-jarek.webp', victory: 'taunt_axe', fidgets: ['select', 'show'], tempo: 1.1 },
   dorrin: { color: 0xff8a2a, portrait: 'art/hero-dorrin.webp', victory: 'thanks', fidgets: ['select', 'show'], tempo: .85 },
   silvia: { color: 0x2ff0dc, portrait: 'art/hero-4.webp', victory: 'cheer', fidgets: ['select'], tempo: 1 },
+  inigo: { color: 0xf2b824, portrait: 'art/hero-inigo.webp', victory: 'taunt_axe', fidgets: ['select', 'taunt_axe'], tempo: 1 },
 };
 
 /** What one ability plays. `clip` may name one clip per blow of the same card; `by` replaces it for a given weapon. */

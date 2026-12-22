@@ -106,6 +106,7 @@ const KITS: Record<HeroId, {gear:string[]; supply:string}> = {
   jarek: {gear:['twin_axe'], supply:'healing_potion'},
   dorrin: {gear:['votive_hammer'], supply:'healing_potion'},
   silvia: {gear:['tide_ink'], supply:'healing_potion'},
+  inigo: {gear:['twin_axe'], supply:'healing_potion'},
 };
 
 type Loadout = Pick<HeroProgress,'equipment'|'inventory'> & {cls?:string};
