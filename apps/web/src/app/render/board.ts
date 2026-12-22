@@ -389,8 +389,9 @@ export class BoardRenderer {
     if (this.gpuLib) { if (bloom) this.pipeline = this.gpuLib.bloomPipeline(this.renderer as unknown as WebGPURenderer, this.scene, this.camera); }
     else if (bloom || grade || dof) {
       this.renderer.info.autoReset=false;
-      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2, ...(dof ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}) });
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q !== 'medium' && this.renderer.getPixelRatio() < 1.5 ? 4 : 2, ...(dof ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}) });
       this.composer = new EffectComposer(this.renderer, rt);
+      this.composer.renderTarget1.samples = 0; // only the buffer the scene is drawn in (renderTarget2) needs its edges smoothed: the effects fill the screen
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       if (dof) this.composer.addPass(this.diorama = new DioramaPass());
       if (bloom) this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), this.env?.post?.bloom ?? 0.5, 0.4, 1.35));
@@ -2158,7 +2159,7 @@ export class BoardRenderer {
   draw(dt = 1 / 60) {
     if (this.gpu && !this.gpuReady) return;
     if (this.pipeline) this.pipeline.render();
-    else if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
+    else if (this.composer) { const c = this.composer; this.renderer.info.reset(); c.readBuffer = c.renderTarget2; c.writeBuffer = c.renderTarget1; c.render(dt); } // an odd number of effects would leave them swapped
     else this.renderer.render(this.scene, this.camera);
   }
 
