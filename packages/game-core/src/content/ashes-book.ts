@@ -1,5 +1,5 @@
 import type { CampaignBook, Condition, Route, Scene, Stop, TravelIcon, Victor } from '../campaign-book';
-import { ASHES_CHAPTER_1, CHAPTER_1_SHOPS, CHAPTER_1_SHORTAGE } from './ashes-chapter-1';
+import { ASHES_CHAPTER_1, CHAPTER_1_SHOPS, CHAPTER_1_SHORTAGE, CHAPTER_1_STAGING as STAGING } from './ashes-chapter-1';
 
 // Borrador: la trama definitiva sustituirá estos textos. La estructura (ramas, rutas, iconos) es la de MISIONES §4.
 // Las coordenadas van de 0 a 1 sobre la ilustración del mapa (art/campaign/source/world-map.png).
@@ -142,20 +142,20 @@ export const ASHES_BOOK: CampaignBook = {
   scenes: {
     // ---------------------------------------------------------------- prologue
     prologue: {
-      title: 'El Ascua Primera', kicker: 'Prólogo', layout: 'panorama', art: 'prologue-ember', ambience: 'cavern',
+      title: 'El Ascua Primera', kicker: 'Prólogo', layout: 'panorama', art: 'prologue-ember', ambience: 'cavern', ...STAGING['prologue'],
       beats: [
         { text: 'Bajo el pueblo minero de Brasal arde el Ascua Primera, el último rescoldo de un dios del fuego que murió antes de que hubiera reyes.' },
         { text: 'El Hueco es un hambre sin cuerpo. Lleva siglos royendo la piedra para apagarla y ocupar su sitio.' },
-        { text: 'Y ha empezado a hablar con la voz de sus guardianes.' },
+        { text: 'Y ha empezado a hablar con la voz de sus guardianes.', shot: 1 },
       ],
       next: [{ to: 'c1_lead' }],
     },
     prologue_bells: {
-      title: 'Las campanas', kicker: 'Prólogo', layout: 'panorama', art: 'prologue-bells', ambience: 'wind',
+      title: 'Las campanas', kicker: 'Prólogo', layout: 'panorama', art: 'prologue-bells', ambience: 'wind', ...STAGING['prologue_bells'],
       beats: [
         { text: 'Esta noche las campanas de Brasal han sonado solas.' },
         { text: 'El campanero lleva tres inviernos muerto. Nadie en la plaza ha querido mirar hacia la torre.' },
-        { text: 'Cuatro forasteros han preguntado por la escalera del cementerio. Sois vosotros.' },
+        { text: 'Cuatro forasteros han preguntado por la escalera del cementerio. Sois vosotros.', shot: 1 },
       ],
       // a book saved here before Chapter I existed goes on to the map, as it always did
       next: ['lead_shown', 'lead_hidden'].map((flag) => ({ to: 'c1_square', when: [{ flag }] })),
@@ -163,7 +163,7 @@ export const ASHES_BOOK: CampaignBook = {
     ...ASHES_CHAPTER_1,
 
     // ---------------------------------------------------------------- chapters
-    act1: { title: 'Tres caminos', kicker: 'Acto primero', layout: 'chapter', art: 'chapter-1', ambience: 'wind',
+    act1: { title: 'Tres caminos', kicker: 'Acto primero', layout: 'chapter', art: 'chapter-1', ambience: 'wind', ...STAGING['act1'],
       beats: [{ text: 'La cripta era solo la primera puerta. El Hueco tira de Brasal desde tres sitios a la vez: las calderas, el lago y el bosque.' }, { text: 'Se puede ir a los tres. No se puede llegar a tiempo a todos.' }] },
     interlude: { title: 'Lo que hay debajo', kicker: 'Interludio', layout: 'chapter', art: 'chapter-2', ambience: 'cavern',
       beats: [{ text: 'Los tres caminos están andados. Lo ganado y lo perdido pesa igual en la balanza, y la balanza está bajo el pueblo.' }],
@@ -178,7 +178,7 @@ export const ASHES_BOOK: CampaignBook = {
       beats: [{ text: 'No quedan caminos que salgan de Brasal. Solo uno que baja.' }] },
 
     // ---------------------------------------------------------------- briefings
-    crypt: briefing('La Cripta de las Cenizas', 'crypt', 'cavern', 'Los nichos están abiertos desde dentro.', 'En el fondo, Varkhul vigila un fuego que ya no es suyo. Fue el mejor de los guardianes. Por eso fue el primero.'),
+    crypt: { ...briefing('La Cripta de las Cenizas', 'crypt', 'cavern', 'Los nichos están abiertos desde dentro.', 'En el fondo, Varkhul vigila un fuego que ya no es suyo. Fue el mejor de los guardianes. Por eso fue el primero.'), ...STAGING['crypt'] },
     forges: briefing('Las Forjas Anegadas', 'forges', 'water', 'El agua ha subido hasta las calderas. Algo bajo la superficie sigue avivando el fuego.', 'Se oye un martillo. Da siempre los mismos siete golpes.'),
     sanctum: briefing('El Santuario Hueco', 'sanctum', 'wind', 'Los penitentes rezan de cara a la pared. Ninguno respira.', 'Una mujer canta en el ábside. La canción no tiene palabras, pero todos entendéis lo que pide.'),
     forest: briefing('El Bosque de Ceniza Fría', 'forest', 'forest', 'Los árboles están grises hasta la raíz. Si se tocan, se deshacen.', 'El carro de Brasal sigue en el camino, con el farol encendido.'),
@@ -198,13 +198,13 @@ export const ASHES_BOOK: CampaignBook = {
       beats: [{ text: 'Salís cuando empieza a clarear. Nadie lo dice en voz alta, pero esta vez el Hueco ha tenido que retroceder.' }] },
     lost: { title: 'El camino de vuelta', kicker: 'Epílogo', layout: 'panorama', art: 'lost', ambience: 'wind',
       beats: [{ text: 'Os arrastráis unos a otros hasta el camino. Detrás, la puerta respira.' }, { text: 'La campaña sigue. El Hueco también.' }] },
-    crypt_won: { title: 'El primero de los guardianes', kicker: 'Epílogo', layout: 'panorama', art: 'won', ambience: 'wind',
+    crypt_won: { title: 'El primero de los guardianes', kicker: 'Epílogo', layout: 'panorama', art: 'won', ambience: 'wind', ...STAGING['crypt_won'],
       beats: [{ text: 'Varkhul cae de rodillas, y por un momento vuelve a ser un hombre cansado que vigila un fuego.' }, { text: '«No he sido el único», dice. Y señala las calderas, el lago y el bosque.' }],
       effects: [{ type: 'world', text: 'La Cripta de las Cenizas queda en silencio. Las campanas de Brasal no han vuelto a sonar.' }],
       // without a plan (a book saved before Chapter I) the epilogue ends here
       next: ['plan_relief', 'plan_seal', 'plan_truth', 'plan_steel'].flatMap((flag): NonNullable<Scene['next']> =>
         [{ to: 'c1_won_full', when: [{ flag }, { grade: ['crypt', 'complete'] }] }, { to: 'c1_won_costly', when: [{ flag }, { grade: ['crypt', 'costly'] }] }]) },
-    crypt_lost: { title: 'La puerta abierta', kicker: 'Epílogo', layout: 'panorama', art: 'lost', ambience: 'wind',
+    crypt_lost: { title: 'La puerta abierta', kicker: 'Epílogo', layout: 'panorama', art: 'lost', ambience: 'wind', ...STAGING['crypt_lost'],
       beats: [{ text: 'Varkhul no os persigue. No le hace falta.' }, { text: 'Cuando miráis atrás, el humo de la cripta ya llega a las primeras casas.' }],
       effects: [{ type: 'world', text: 'El humo de la cripta ha entrado en Brasal. Se han cerrado las tres calles más cercanas al cementerio.' }],
       next: [{ to: 'c1_lost_seal', when: [{ flag: 'plan_seal' }] }, { to: 'c1_lost_relief', when: [{ flag: 'plan_relief' }] }, ...['plan_truth', 'plan_steel'].map((flag) => ({ to: 'c1_streets', when: [{ flag }] }))] },

@@ -148,7 +148,7 @@ Mientras falte una lámina, su escena usa la existente más cercana: `prologue-b
 | `sfx-lamp` | 2 | Candil que se levanta por el asa | `c1_noa`, `c1_noa_lamp` |
 | `sfx-smoke` | 5 | Humo: roce sin aire | `crypt_lost`, `c1_retreat` |
 | `sfx-slippers` | 8 | Muchas zapatillas en fila | `c1_streets_lost` |
-| `sfx-hammer-seven` | 9 | Siete golpes de martillo, muy hondos | `c1_dawn`, `c1_smoke` |
+| `sfx-hammer-seven` | 9 | Siete golpes de martillo, muy hondos | `c1_dawn`, `c1_smoke`, `act1` |
 | `sfx-names-walla` | 20 | Vecinos diciendo nombres a la vez, bajo; cada actor, tres | `c1_gate_truth` |
 | `sfx-ash-fall` | 5 | Ceniza que cae | `crypt_won` |
 | `sfx-broom` | 4 | Escoba de ramas | `c1_voice_promise` |
@@ -175,7 +175,7 @@ Mientras falte una lámina, su escena usa la existente más cercana: `prologue-b
 |---|---|---|---|
 | `vo-first-watch` | 4 | La primera frase («¿Hay alguien?», `c1_voice_plain.04`), por una voz que no se oye en ningún otro sitio del capítulo. Mezclada casi bajo el umbral | `c1_voice_plain` |
 
-El motor tiene hoy seis ambientes (`hearth`, `wind`, `forest`, `water`, `cavern`, `market`) sintetizados. Provisional: `amb-hearth`, `amb-candles` → `hearth`; `amb-mine`, `amb-rain` → `water`; `amb-cavern`, `amb-tower` → `cavern`; `amb-market*`, `amb-square` → `market`; el resto → `wind`. Los efectos y la música por escena son **[falta]**.
+El motor tiene hoy seis ambientes (`hearth`, `wind`, `forest`, `water`, `cavern`, `market`) sintetizados. Provisional: `amb-hearth`, `amb-candles` → `hearth`; `amb-mine`, `amb-rain` → `water`; `amb-cavern`, `amb-tower` → `cavern`; `amb-market*`, `amb-square` → `market`; el resto → `wind`. Los efectos (`sfx-*`) y los temas (`mus-*`) de esta hoja también suenan ya, sintetizados en [foley.ts](../../../../../../apps/web/src/app/core/foley.ts): son provisionales y las grabaciones los sustituirán con el mismo nombre. **Al llegar una lámina definitiva hay que volver a medir** sus recortes, zonas y descubrimientos en el [storyboard](storyboard.md).
 
 ## Voces
 

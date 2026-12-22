@@ -67,7 +67,7 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | tower | La torre: averiguar quién tira de la soga | | grupo | Investigación |
 | vigil | La cerería de Candela: aprender a hablarles | | grupo | Conversación y lista |
 
-- **12 Juego.** Mapa del pueblo **[falta]**; provisional, tres botones **[hay]**.
+- **12 Juego.** Plano del pueblo con tres señales, y los mismos tres botones **[hay]**.
 - **13 Resultados.** Tres.
 - **14 Estado.** Sin cambios.
 - **15 Transición.** La señal elegida arde y las otras bajan. → `c1_mine`, `c1_tower` o `c1_vigil`

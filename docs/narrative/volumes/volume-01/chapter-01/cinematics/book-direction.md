@@ -10,13 +10,13 @@ Sigue la [biblia de arte](../../../../../art/ART-BIBLE.md) y las disposiciones q
 | **Paisaje ilustrado** (`c1_fork`, `c1_gate`, `c1_dawn`) | `panorama` | Empuje de cámara del 4 % en 12 s. Nada importante a menos de 6 % del lomo | **[hay]** |
 | **Transición animada** | Paso de página | Vuelta normal. Tres excepciones: rasgado diagonal (al tablero), tinta que corre (rutas) y página en blanco (`c1_lost_seal`) | **[hay]** la vuelta; **[falta]** las tres |
 | **Ilustración de personaje** | `dialogue` | Retrato de medio cuerpo, borde deshecho en el pergamino | **[hay]** |
-| **Conversación por capas** | `dialogue` ampliado | Fondo, retrato que escucha y retrato que habla, a tres profundidades | **[falta]**; provisional: un retrato por línea |
-| **Composición cinemática** | `panorama` | Los planos del storyboard sobre una sola lámina: recorte, empuje y luz. Sin vídeo | **[hay]** empuje; **[falta]** recorte por plano |
+| **Conversación por capas** | `dialogue` ampliado | Fondo, retrato que escucha y retrato que habla, a tres profundidades | **[hay]** con los retratos que existen; sin retrato, se ve la lámina y el nombre |
+| **Composición cinemática** | `panorama` | Los planos del storyboard sobre una sola lámina: recorte, empuje y luz. Sin vídeo | **[hay]**, en todas las páginas con lámina |
 | **Intervención del narrador** | Cualquiera | Texto sin retrato, letra del libro. Si habla sobre un plano, la lámina no se mueve | **[hay]** |
-| **Camino interactivo** (`c1_fork`, `c1_square`, `c1_streets`) | `encounter` | Enfocar un botón ilumina su zona de la lámina. También con teclado | **[hay]** botones; **[falta]** zonas |
-| **Lugar revelado** (`c1_hub`, `night_watch`) | Mapa | La tinta dibuja el sitio desde su centro | **[hay]** en el valle; **[falta]** en el pueblo |
-| **Descubrimiento oculto** | Zona tocable sin señalar | Ver la lista. Nunca da premio ni bandera | **[falta]** |
-| **Cambio de capítulo** (`act1`) | Lámina `chapter-1` | Siete golpes, el mapa se abre y se entintan tres rutas | **[hay]**; **[falta]** los golpes |
+| **Camino interactivo** (`c1_fork`, `c1_square`, `c1_streets`) | `encounter` | Enfocar un botón ilumina su zona de la lámina. También con teclado | **[hay]** |
+| **Lugar revelado** (`c1_hub`, `night_watch`) | Mapa | La tinta dibuja el sitio desde su centro | **[hay]** en el valle; en `c1_hub`, el plano de Brasal, que también se toca |
+| **Descubrimiento oculto** | Zona tocable sin señalar | Ver la lista. Nunca da premio ni bandera | **[hay]**, dibujado a línea sobre la lámina |
+| **Cambio de capítulo** (`act1`) | Lámina `chapter-1` | Siete golpes, el mapa se abre y se entintan tres rutas | **[hay]** |
 
 ### Descubrimientos ocultos
 

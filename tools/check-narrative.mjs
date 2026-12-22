@@ -132,6 +132,51 @@ for (const [id, a] of Object.entries(assets)) {
   if (a.standIn && !['', '.sm'].every((x) => existsSync(join(ROOT, `apps/web/public/assets/campaign/${a.standIn}${x}.webp`)))) fail(`${id}: la lámina suplente ${a.standIn} no existe`);
   if (a.status === 'missing' && !(a.prompt || a.brief)) fail(`${id}: recurso sin encargo`);
 }
+// ---------------------------------------------------------------- storyboard: what the page looks at and what is heard (Scene.shots, zones, find)
+const LIGHTS = { cálida: 'warm', fuego: 'fire', fría: 'cold', noche: 'night', baja: 'dim', negro: 'black', alba: 'dawn', gris: 'grey', blanca: 'white' };
+const rows = (md) => md.split('\n').filter((l) => l.startsWith('|')).slice(2).map((l) => l.replace(/^\||\|$/g, '').split('|').map((x) => x.trim()));
+const section = (title) => rows(storyboard.split(`## ${title}\n`)[1]?.split('\n## ')[0] ?? '');
+const plateOf = (n) => { const a = n.art.find((x) => !x.startsWith('who-')) ?? { c1_e1: 'c1-ridge', c1_e2: 'c1-hounds', c1_e3: 'c1-mine', c1_e4: 'c1-streets' }[n.id]; return assets[a].status === 'exists' ? a : assets[a].standIn; };
+const spot = (s, where) => { const n = s.split(' ').map(Number); if (n.slice(0, 2).some((v) => !(v >= 0 && v <= 100))) fail(`${where}: sitio no válido «${s}»`); return n; };
+const shotOf = {}, staging = Object.fromEntries(graph.nodes.map((n) => {
+  const music = n.audio.find((a) => a.startsWith('mus-'))?.slice(4), out = { ...(music && { music }), ...(n.type === 'map' && { plan: true }) };
+  const table = rows(storyboard.split(`### sb_${n.id}\n`)[1]?.split(/\n##/)[0] ?? ''), heard = new Set();
+  const shots = table.map((r, i) => {
+    const at = `sb_${n.id}, plano ${r[0]}`, m = r[5]?.match(/^(?:(\d+) (\d+) ×([\d.]+)(?: (\p{L}+))?|—)$/u);
+    if (r.length !== 8 || !m) { fail(`${at}: recorte no válido`); return {}; }
+    if (m[4] && !LIGHTS[m[4]]) fail(`${at}: luz desconocida ${m[4]}`);
+    if (m[1]) { spot(`${m[1]} ${m[2]}`, at); if (!(+m[3] >= 1 && +m[3] <= 2)) fail(`${at}: aumento fuera de 1–2`); }
+    const cues = [...r[6].matchAll(/`sfx-([\w-]+)`/g)].map((x) => x[1]), caption = r[6].match(/«(.+?)»/)?.[1];
+    for (const c of cues) heard.add(`sfx-${c}`);
+    for (const part of r[1].split(',').map((x) => x.trim())) {
+      const [from, to = from] = part.split('–'), mine = linesOf(n.id).filter((l) => (/^\d/.test(from) ? /^\d/.test(l.n) && parseInt(l.n) >= +from && parseInt(l.n) <= +to : l.n.startsWith(`${part}.`)));
+      if (!mine.length && !n.choices?.some((c) => c.id === part)) fail(`${at}: no hay líneas «${part}»`);
+      for (const l of mine) shotOf[l.id] = i;
+    }
+    return { x: +(m[1] ?? 50), y: +(m[2] ?? 50), zoom: +(m[3] ?? 1), ...(m[4] && { light: LIGHTS[m[4]] }), ...(cues.length && { cues }), ...(/silencio/.test(r[6]) && { hush: true }), ...(caption && { caption }) };
+  });
+  if (n.scene) {
+    for (const l of linesOf(n.id)) if (!(l.id in shotOf)) fail(`${l.id}: ningún plano la cuenta`);
+    const listed = n.audio.filter((a) => a.startsWith('sfx-'));
+    if (String([...heard].sort()) !== String([...listed].sort())) fail(`${n.id}: los efectos del storyboard y los del grafo no coinciden`);
+  }
+  if (shots.some((s) => s.cues || s.light || s.zoom > 1)) out.shots = shots;
+  return [n.id, out];
+}));
+for (const [scene, choice, plate, zone] of section('Zonas que se iluminan')) {
+  const n = nodes[scene.replace(/`/g, '')], [x, y, r] = spot(zone, scene);
+  if (!n?.choices?.some((c) => c.id === choice)) { fail(`zona de una elección que no existe: ${scene} ${choice}`); continue; }
+  if ('`' + plateOf(n) + '`' !== plate) fail(`${n.id}: las zonas se midieron sobre ${plate} y la lámina es ${plateOf(n)}`);
+  (staging[n.id].zones ??= {})[choice] = { x, y, r };
+}
+for (const [scene, plate, at, draw, name, text] of section('Descubrimientos ocultos')) {
+  const n = nodes[scene.replace(/`/g, '')], [x, y] = spot(at, scene), unsaid = /^\(.*\)$/.test(text);
+  if (!n) { fail(`descubrimiento en un nodo que no existe: ${scene}`); continue; }
+  if ('`' + plateOf(n) + '`' !== plate) fail(`${n.id}: el descubrimiento se midió sobre ${plate} y la lámina es ${plateOf(n)}`);
+  if (!name || !text) fail(`${n.id}: descubrimiento sin texto alternativo`);
+  staging[n.id].find = { x, y, draw, name, text: unsaid ? text.slice(1, -1) : text, ...(unsaid && { unsaid }) };
+}
+
 // every flag is written, and pays off where it says it does
 const sectionOf = (id) => encounters.split(`## \`${id}\``)[1]?.split('\n## ')[0] ?? '';
 for (const [f, d] of Object.entries(graph.state)) {
@@ -254,14 +299,15 @@ if (!errors.length) {
   const fought = Object.fromEntries(graph.nodes.flatMap((n) => (n.outcomes ?? []).map((o) => [o.to, n.id])));
   const term = (f, scene) => { if (!f.startsWith('grade:')) return f.startsWith('party:') ? { party: f.slice(6) } : { flag: f }; if (!fought[scene]) fail(`${scene}: lee un grado y no sigue a ningún encuentro`); return { grade: [fought[scene], f.slice(6)] }; };
   const when = (cs, scene) => (cs?.length ? { when: cs.map((c) => { const x = term(flagOf(c), scene); return c[0] === '!' ? { not: x } : x; }) } : {});
-  const beat = (l) => ({ id: l.id, ...(l.who === 'narrador' ? {} : { who: l.who }), text: l.text, ...when(l.when, l.scene) });
+  const said = (l) => Object.values(lines).find((x) => x.who !== 'hueco' && x.text === l.text)?.who;
+  const beat = (l) => ({ id: l.id, ...(l.who === 'narrador' ? {} : { who: l.who }), text: l.text, ...(/^[IDC]$/.test(l.pos) && l.who !== 'hueco' && l.who !== 'narrador' ? { pos: l.pos } : {}),
+    ...(staging[l.scene]?.shots ? { shot: shotOf[l.id] } : {}), ...(l.who === 'hueco' && said(l) ? { echo: said(l) } : {}), ...when(l.when, l.scene) });
   const told = (ls) => ls.flatMap((l) => [l, ...linesOf(PERSONAL[l.id] ?? '')]).map(beat);
   const roads = (ts) => ts.filter((t) => !PHASES.includes(t.to) && today.visited.has(t.to)).map((t) => ({ to: t.to, ...when(t.when) }));
   const book = {};
   for (const n of graph.nodes) {
     if (!n.id.startsWith('c1_') || !today.visited.has(n.id)) continue;
     const s = scenes[n.id];
-    const art = n.art.find((a) => !a.startsWith('who-')) ?? { c1_e1: 'c1-ridge', c1_e2: 'c1-hounds', c1_e3: 'c1-mine', c1_e4: 'c1-streets' }[n.id];
     const sound = n.audio.find((a) => a.startsWith('amb-'))?.slice(4);
     const beats = told(linesOf(n.id).filter((l) => /^\d/.test(l.n)));
     const choices = n.choices?.map((c) => {
@@ -271,8 +317,8 @@ if (!errors.length) {
     const effects = n.effects, next = n.outcomes ? n.outcomes.map((o) => ({ to: o.to, when: [{ grade: [n.id, o.grade] }], ...(o.effects.length ? { effects: o.effects } : {}) })) : roads(n.transitions ?? []);
     const layout = n.type === 'encounter' || n.type === 'map' || ['c1_fork', 'c1_square', 'c1_streets'].includes(n.id) ? 'encounter' : ['c1_gate', 'c1_dawn'].includes(n.id) || !beats.some((b) => b.who) ? 'panorama' : 'dialogue';
     book[n.id] = {
-      title: n.title, kicker: `Capítulo I · ${sequence[(s?.isScene ? s : scenes[n.outcomes[0].to]).file]}`, layout, art: assets[art].status === 'exists' ? art : assets[art].standIn,
-      ambience: Object.keys(AMBIENCE).find((k) => AMBIENCE[k].includes(sound)) ?? 'wind', beats,
+      title: n.title, kicker: `Capítulo I · ${sequence[(s?.isScene ? s : scenes[n.outcomes[0].to]).file]}`, layout, art: plateOf(n),
+      ambience: Object.keys(AMBIENCE).find((k) => AMBIENCE[k].includes(sound)) ?? 'wind', ...staging[n.id], beats,
       ...(effects.length ? { effects } : {}), ...(choices ? { choices } : {}), ...(next.length ? { next } : {}), ...(n.shop ? { shop: n.shop } : {}),
     };
   }
@@ -284,6 +330,9 @@ import type { CampaignBook, Scene, Shop } from '../campaign-book';
 
 export const ASHES_CHAPTER_1: Record<string, Scene> = {\n${Object.entries(book).map(([id, { beats, effects, choices, next, ...head }]) =>
     `  ${id}: {\n    ${Object.entries(head).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ')},\n${list('beats', beats)}${effects ? list('effects', effects) : ''}${choices ? list('choices', choices) : ''}${next ? list('next', next) : ''}  },\n`).join('')}};
+
+/** The same for the pages of the chapter whose text was already in the book. */
+export const CHAPTER_1_STAGING: Record<string, Pick<Scene, 'music' | 'shots' | 'find'>> = {\n${graph.nodes.filter((n) => n.scene && !book[n.id] && !['camp', 'shop'].includes(n.type)).map((n) => `  ${n.id}: ${JSON.stringify(staging[n.id])},\n`).join('')}};
 
 export const CHAPTER_1_SHOPS: Record<string, Shop> = {\n${Object.entries(shops).map(([id, x]) => `  ${id}: ${JSON.stringify(x)},\n`).join('')}};
 

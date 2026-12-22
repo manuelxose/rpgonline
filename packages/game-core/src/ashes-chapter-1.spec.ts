@@ -96,6 +96,25 @@ describe('Chapter I in the campaign book', () => {
     expect(restoreBook(book, JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
 
+  it('stages every page with what its scene has', () => {
+    const staged = Object.entries(book.scenes).filter(([, s]) => s.shots || s.zones || s.find);
+    expect(staged.length).toBeGreaterThan(50);
+    for (const [id, s] of staged) {
+      const beats = [...s.beats, ...(s.choices ?? []).flatMap((c) => c.outcome ?? [])];
+      for (const b of beats) if (b.shot !== undefined) expect(s.shots?.[b.shot], `${id}: ${b.text}`).toBeDefined();
+      for (const z of Object.keys(s.zones ?? {})) expect(s.choices?.map((c) => c.id), id).toContain(z);
+    }
+    expect(staged.filter(([, s]) => s.find).map(([id]) => id).sort()).toEqual(['c1_anselmo', 'c1_coffin', 'c1_gate', 'c1_supper', 'c1_tower', 'crypt']);
+  });
+
+  it('lends the Hollow the hand of whoever made the promise, also when it was a stand-in', () => {
+    const echo = (b: typeof book) => b.scenes['c1_voice_promise']!.beats.flatMap((x) => (x.who === 'hueco' ? [x.echo] : []));
+    const said = (b: typeof book) => b.scenes['c1_vigil']!.choices!.find((c) => c.id === 'promise')!.outcome![0]!.who;
+    const other = castBook(book, ['torvald', 'liss', 'vesna', 'aldous']);
+    expect(said(other)).not.toBe(said(book));
+    for (const b of [book, other]) expect(echo(b)).toEqual(['bastian', said(b)]);
+  });
+
   /** Ids of the lines read on the last telling of a scene. */
   const read = (p: BookProgress, scene: string, b = book) => {
     const page = pageOf(b, p, p.journal.map((j) => (j.kind === 'scene' ? j.scene : '')).lastIndexOf(scene));

@@ -93,4 +93,4 @@ Todas las ramas pasan por aquí. Son escenas que ya existen; se conservan palabr
 - **13 Resultados.** Fin del Capítulo I.
 - **14 Estado.** Se exporta entero (ver [finales](../outcomes/outcomes.md)).
 - **15 Transición.** Al Capítulo II.
-- **16 Recursos.** Arte `chapter-1`, `world-map`. Sonido `amb-wind`. Voz: narrador (grabada).
+- **16 Recursos.** Arte `chapter-1`, `world-map`. Sonido `amb-wind`, `sfx-hammer-seven`. Voz: narrador (grabada).

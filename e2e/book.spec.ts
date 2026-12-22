@@ -571,6 +571,91 @@ test('un doble clic pasa una sola página', async ({ page }) => {
   expect((await prog(page)).rev).toBe(was.rev + 1);
 });
 
+/** SIMULATED: opens the book on this scene, whatever happened before, with the page told up to a line. */
+async function turnTo(p: Page, scene: string, lines?: number) {
+  await p.evaluate((id) => { const s = (window as any).__aothBook.service, b = s.prog(); s.save({ ...b, rev: b.rev + 1, scene: id, chosen: undefined, journal: [...b.journal, { kind: 'scene', scene: id }] }); }, scene);
+  await expect(pages(p).getByTestId('scene')).toHaveAttribute('data-scene', scene);
+  await expect(p.locator('.leaf')).toHaveCount(0);
+  await p.evaluate((n) => { const c = (window as any).ng.getComponent(document.querySelector('.pages aoth-scene-page')); c.paused.set(true); c.count.set(n ?? c.beats().length); }, lines);
+}
+/** What the page has asked the sound for: these are private, and there is nothing else to look at. */
+const sound = (p: Page) => p.evaluate(() => { const a = (window as any).ng.getComponent(document.querySelector('.pages aoth-scene-page')).desk.audio; return [a.scene, a.musicMood]; });
+
+test('la página puesta en escena: dos retratos, planos, zonas, plano de Brasal, el Hueco y lo escondido', async ({ page }) => {
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  const plane = pages(page).locator('.picture:not(.over) .plane');
+
+  await turnTo(page, 'c1_lead', 7); // Maelis speaks and somebody listens
+  const cast = pages(page).getByTestId('cast').locator('img');
+  await expect(cast).toHaveCount(2);
+  await expect(pages(page).locator('.cast .speaks')).toHaveAttribute('data-who', 'maelis');
+  await expect(pages(page).locator('.cast .listens')).toHaveCount(1);
+  expect(await sound(page)).toEqual(['water', 'watch']);
+  const first = await plane.evaluate((e) => getComputedStyle(e).transform);
+  await turnTo(page, 'c1_lead', 9); // the lead is thrown: closer, and everything else falls to black
+  await expect(pages(page).locator('.picture:not(.over)')).toHaveAttribute('data-light', 'black');
+  await expect.poll(() => plane.evaluate((e) => getComputedStyle(e).transform)).not.toBe(first);
+
+  // the zone of a choice, with the pointer and with the keyboard
+  await turnTo(page, 'c1_fork');
+  await pages(page).getByTestId('choose-ridge').hover();
+  await expect(pages(page).locator('.zone.on')).toHaveAttribute('data-zone', 'ridge');
+  await pages(page).getByTestId('choose-wheel').focus();
+  await expect(pages(page).locator('.zone.on')).toHaveAttribute('data-zone', 'wheel');
+
+  // the square goes quiet, and it is written down
+  await turnTo(page, 'c1_gate', 3);
+  await expect(pages(page).locator('.sound')).toHaveCount(0);
+  expect((await sound(page))[0]).toBe('market');
+  await turnTo(page, 'c1_gate', 4);
+  await expect(pages(page).locator('.sound')).toHaveText('(Silencio)');
+  await expect.poll(async () => (await sound(page))[0]).toBeNull();
+  await turnTo(page, 'c1_gate');
+  await expect.poll(async () => (await sound(page))[0]).toBe('market');
+
+  // something hidden: reached with Tab, told in words, and it gives nothing
+  const before = await prog(page), find = pages(page).getByTestId('find');
+  await pages(page).focus();
+  await page.keyboard.press('Tab');
+  await expect(find).toBeFocused();
+  await expect(find).toHaveAccessibleName('El sol tallado en la fuente');
+  await page.keyboard.press('Enter');
+  await expect(pages(page).locator('.slip')).toHaveText('Tiene el centro gastado. De dedos.');
+  expect(await prog(page)).toEqual(before);
+
+  // the Hollow has no name and no face, and writes like whoever said it first
+  await turnTo(page, 'c1_supper', 1);
+  const hand = (l: string) => pages(page).locator(l).first().evaluate((e) => { const c = getComputedStyle(e); return [c.fontFamily, c.fontStyle]; });
+  const bastian = await hand('.line');
+  await turnTo(page, 'c1_voice_promise', 2);
+  await expect(pages(page).locator('.hollow')).toHaveText('Siéntense, por favor. Han venido de muy lejos.');
+  expect(await hand('.hollow')).toEqual(bastian);
+  await expect(pages(page).locator('.who')).toHaveCount(0);
+
+  // the plan of the town: the signals are the buttons, and choosing on it is choosing
+  await turnTo(page, 'c1_hub');
+  await expect(pages(page).locator('.signal:not(.spent)')).toHaveCount(3);
+  await pages(page).getByTestId('choose-vigil').focus();
+  await expect(pages(page).locator('.signal.on text')).toHaveText('Cereros');
+  await pages(page).locator('aoth-town-plan svg').evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished))); // what is not drawn yet cannot be touched
+  await pages(page).locator('.signal', { hasText: 'La torre' }).locator('.flame').click({ force: true, timeout: 5000 }); // it flickers: never "stable"
+  await expect.poll(async () => (await prog(page)).scene).toBe('c1_tower');
+  expect(errors).toEqual([]);
+});
+
+test('la puesta en escena respeta el movimiento reducido', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await openBook(page);
+  await turnTo(page, 'c1_dawn'); // seven blows, and the page does not shake
+  await expect(page.locator('.pages aoth-scene-page')).toHaveClass(/calm/);
+  await expect(page.locator('.pages aoth-scene-page')).not.toHaveClass(/tremble/);
+  const plane = pages(page).locator('.picture:not(.over) .plane');
+  expect(await plane.evaluate((e) => [parseFloat(getComputedStyle(e).transitionDuration) < .001, getComputedStyle(e).getPropertyValue('--z')])).toEqual([true, '1']);
+});
+
 test('solo con teclado y con movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // followed while the player has saved no settings of their own
   await page.routeWebSocket(new RegExp(`^ws://localhost:${process.env['ASHES_PORT'] || '4200'}/`), () => {});

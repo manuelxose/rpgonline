@@ -52,6 +52,10 @@ export class Desk {
   touched() { this.fresh = performance.now(); }
   /** Paragraphs already read on each page, so going to the map and back does not tell it again. */
   readonly read = new Map<string, number>();
+  /** Last shot whose sounds were heard on each page. */
+  readonly heard = new Map<string, number>();
+  /** The page asks for silence. */
+  readonly hush = signal(false);
   /** Goes down to the dungeon of this page. Given by the book, because it changes the screen. */
   play: () => void = () => {};
   readonly still = () => this.settings.s.reducedMotion;
@@ -93,6 +97,7 @@ export class Desk {
   settle() { if (this.opened() && this.view()?.page.kind === 'flyleaf') this.show(this.now(this.campaign.prog()!)); }
   close() {
     this.stop();
+    this.audio.hushFoley();
     this.stall = '';
     this.flip.set(null);
     this.inspecting.set(false);
@@ -110,6 +115,7 @@ export class Desk {
     this.view.set(to);
     this.preload(p);
     if (!from || key(from) === key(to)) return;
+    this.audio.hushFoley();
     this.picked.set(null);
     this.pickedRoute.set(null);
     this.forward.set(null);
@@ -176,7 +182,7 @@ export class Desk {
   }
   private later(f: () => void, ms: number) { this.timers.push(setTimeout(f, ms)); }
   private stop() { this.timers.forEach(clearTimeout); this.timers = []; }
-  destroy() { this.stop(); this.audio.setScene(null); }
+  destroy() { this.stop(); this.audio.hushFoley(); this.audio.setScene(null); this.audio.theme('none'); }
 }
 
 const sceneArt = (s: Scene) => s.art;

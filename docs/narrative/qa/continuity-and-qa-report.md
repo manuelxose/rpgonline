@@ -57,7 +57,7 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 
 **Los arreglos no han pasado una segunda revisión independiente**, solo las comprobaciones automáticas.
 
-## En el libro (fases 1 a 5)
+## En el libro (fases 1 a 6)
 
 | Comprobación | Resultado |
 |---|---|
@@ -79,6 +79,11 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 | Un grupo sin ninguno de los cuatro héroes canónicos | Cada papel lo dice su suplente |
 | Lectura en el navegador | Una página más larga que la hoja no seguía al texto; corregido |
 | Otro lector avanza mientras se pasa la hoja | El libro perdía ese cambio (fallo anterior al capítulo); corregido |
+| Planos, zonas, descubrimientos y efectos del storyboard | El generador comprueba que cubren todas las líneas, que la lámina es la que se enseña y que los efectos son los de la escena |
+| Dos retratos, planos, zonas, plano de Brasal, «(Silencio)» y un descubrimiento, en el navegador | Sí, con ratón y con teclado; el descubrimiento no cambia la partida |
+| Una frase devuelta por el Hueco | Sin nombre ni retrato, con la letra de quien la dijo, también si fue un suplente |
+| Movimiento reducido | Sin empujes ni vibración |
+| Los 51 efectos y los 9 temas sintetizados, medidos | Ninguno satura ni es inaudible. Falta juzgarlos de oído |
 | Página larga a 1280×720 | Se lee y se decide sin desplazar nada a mano |
 | Móvil apaisado (844×390) | El libro entero es más alto que la pantalla y hay que desplazar la mesa para llegar a los botones; ya era así antes del capítulo |
 

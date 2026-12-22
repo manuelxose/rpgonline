@@ -84,9 +84,26 @@ Quedan fuera:
 | Voces de arriba durante tres rondas, con `plan_truth` | Es solo sonido |
 | Una figura propia para el guardia cuarenta y tres | Usa la del guardia hueco |
 
-## Fase 6 — Libro ampliado
+## Fase 6 — Libro ampliado · **hecha**
 
-Dos retratos a la vez, texto del Hueco con letra ajena, planos sobre una lámina, zonas que se iluminan, plano de Brasal, descubrimientos ocultos, efectos y música por escena.
+Todo sale del [storyboard](volumes/volume-01/chapter-01/cinematics/storyboard.md): el generador lo comprueba y lo pasa al libro. No añade reglas ni cambia lo guardado.
+
+- **Dos retratos.** Quien habla, delante y con luz; quien escucha, detrás. La posición es la de cada línea.
+- **El Hueco.** Sin nombre ni retrato, con la letra de quien dijo la frase (`Beat.echo`).
+- **Planos.** Columna «Recorte»: la página se acerca y cambia de luz sobre una sola lámina.
+- **Zonas.** Al señalar o enfocar una decisión se ilumina su parte de la lámina.
+- **Plano de Brasal.** Dibujado a tinta en `c1_hub` y `c1_hub_late`. Las tres señales son también botones.
+- **Descubrimientos.** Los seis de la [dirección](volumes/volume-01/chapter-01/cinematics/book-direction.md#descubrimientos-ocultos), con ratón o tabulador. Sin premio ni bandera.
+- **Sonido.** Columna «Suena» y música por escena, todo sintetizado. Los silencios y el pitido llevan subtítulo.
+
+Quedan fuera:
+
+| Qué | Por qué |
+|---|---|
+| Láminas propias, expresiones y retratos que faltan | Son producción artística. Con ellas hay que volver a medir los recortes |
+| Efectos, música y ambientes grabados | Producción sonora. Sustituyen a los sintetizados con el mismo nombre |
+| La luz propia de la apertura y las tres transiciones especiales | Están en la dirección, no en esta fase |
+| El Hueco con la misma toma «sin aire» | Necesita las voces de personaje |
 
 ## Fase 7 — Varios jugadores en el libro
 

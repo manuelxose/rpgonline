@@ -4118,7 +4118,8 @@
     "world-map"
    ],
    "audio": [
-    "amb-wind"
+    "amb-wind",
+    "sfx-hammer-seven"
    ],
    "opens": [
     "i1",

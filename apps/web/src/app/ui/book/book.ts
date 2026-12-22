@@ -153,7 +153,9 @@ export class BookComponent implements OnDestroy {
     this.desk.play = () => { if (this.desk.campaign.play()) this.leave.emit('game'); };
     effect(() => {
       const v = this.desk.view(), g = v?.page, scene = g?.kind === 'scene' ? g.scene : g?.kind === 'shop' ? v!.p.scene : undefined; // a merchant is met inside a scene
-      this.desk.audio.setScene(!g || !this.desk.opened() ? 'hearth' : scene ? sceneOf(this.book, scene).ambience ?? 'wind' : AIR[g.kind] ?? 'hearth');
+      const open = this.desk.opened(), hush = this.desk.hush(), told = scene && open ? sceneOf(this.book, scene) : undefined;
+      this.desk.audio.setScene(hush ? null : !g || !open ? 'hearth' : told ? told.ambience ?? 'wind' : AIR[g.kind] ?? 'hearth');
+      this.desk.audio.theme(!hush && told?.music || 'none');
     });
     for (const id of ['endpaper', 'page-left', 'page-right', 'chapter-1']) new Image().src = `assets/campaign/${id}.webp`;
   }

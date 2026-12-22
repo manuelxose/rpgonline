@@ -23,6 +23,21 @@ export type PlaceKind = 'town' | 'mission' | 'skirmish' | 'landmark';
 /** Page composition the client uses for a scene. */
 export type SceneLayout = 'plate' | 'panorama' | 'chapter' | 'encounter' | 'dialogue';
 export type Ambience = 'hearth' | 'wind' | 'forest' | 'water' | 'cavern' | 'market';
+export type Music = 'watch' | 'hunt' | 'courtesy' | 'home' | 'count' | 'vigil' | 'decision' | 'varkhul' | 'ash';
+export type Light = 'warm' | 'fire' | 'cold' | 'night' | 'dim' | 'black' | 'dawn' | 'grey' | 'white';
+/** A place on the plate, in percentages from its top left corner. */
+export interface PlateSpot { x: number; y: number }
+/** What the page looks at, and what is heard, while some of its lines are told. */
+export interface Shot extends PlateSpot {
+  zoom: number;
+  light?: Light;
+  cues?: string[];
+  /** Ambience and music stop while it lasts. */
+  hush?: true;
+  caption?: string;
+}
+/** Something in the plate that answers when touched. It never gives anything. */
+export interface Find extends PlateSpot { draw: 'paws' | 'sun' | 'plate' | 'noughts' | 'seat'; name: string; text: string; /** Told only to screen readers. */ unsaid?: true }
 
 // ------------------------------------------------------------------ definition (content)
 
@@ -61,6 +76,12 @@ export interface Beat {
   when?: Condition[];
   /** Name of the line's own recording. Without it, the whole scene is one recording. */
   id?: string;
+  /** Edge of the page the portrait comes from: left, right, or the middle. */
+  pos?: 'I' | 'D' | 'C';
+  /** Position in `Scene.shots`; without it, the shot stays as it was. */
+  shot?: number;
+  /** The Hollow repeating someone: whose words these were. */
+  echo?: string;
 }
 
 export interface Choice {
@@ -82,6 +103,13 @@ export interface Scene {
   art: string;
   beats: Beat[];
   ambience?: Ambience;
+  music?: Music;
+  shots?: Shot[];
+  /** Part of the plate each choice lights up. */
+  zones?: Record<string, PlateSpot & { r: number }>;
+  find?: Find;
+  /** The town drawn in ink instead of a plate. */
+  plan?: true;
   /** Applied once, on entering. */
   effects?: Consequence[];
   choices?: Choice[];
