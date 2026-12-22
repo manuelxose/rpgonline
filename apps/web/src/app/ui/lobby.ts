@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, output, signal } from '@angular/core';
-import { ROSTER } from '@aoth/game-core';
+import { MAPS, ROSTER } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
@@ -42,6 +42,12 @@ import { RosterComponent } from './roster';
           }
         </ul>
         <p class="hint">{{ t('shareHint') }}</p>
+        <h2>{{ t('scenario') }}</h2>
+        @if (isHost()) {
+          <select class="assign" data-testid="lobby-map" [attr.aria-label]="t('scenario')" (change)="act({ action: 'map', mapId: $any($event.target).value })">
+            @for (id of maps; track id) { <option [value]="id" [selected]="id === l.mapId">{{ tc('map:' + id) }}</option> }
+          </select>
+        } @else { <p data-testid="lobby-map-name">{{ tc('map:' + l.mapId) }}</p> }
       </section>
 
       <section class="hero-pick">
@@ -85,6 +91,8 @@ export class LobbyComponent {
   readonly claimed = computed(() => ROSTER.filter((h) => this.lobby()?.claims[h]));
   readonly owners = computed(() => Object.fromEntries(this.claimed().map((h) => [h, this.nickOf(this.lobby()!.claims[h]!)])));
   readonly myClaims = computed(() => this.claimed().filter((h) => this.lobby()!.claims[h] === this.me()));
+  /** Where a game can begin: later sections of a mission are reached by playing. */
+  readonly maps = Object.keys(MAPS).filter((id) => !Object.values(MAPS).some((m) => m.mission?.next?.mapId === id));
   readonly copied = signal(false);
   readonly go = output<'game' | 'menu'>();
   readonly meReady = computed(() => !!this.lobby()?.players.find((p) => p.id === this.me())?.ready);

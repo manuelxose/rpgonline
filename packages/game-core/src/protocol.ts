@@ -18,6 +18,8 @@ export interface LobbyState {
   players: PlayerInfo[];
   /** heroId -> playerId (null = unclaimed). */
   claims: Record<string, string | null>;
+  /** Scenario the host has chosen. */
+  mapId: string;
   debug: boolean;
 }
 
@@ -27,6 +29,7 @@ export type LobbyAction =
   | { action: 'release'; heroId: string }
   | { action: 'assign'; heroId: string; playerId: string | null }
   | { action: 'ready'; ready: boolean }
+  | { action: 'map'; mapId: string }
   | { action: 'start'; seed?: number }
   | { action: 'restart'; seed?: number }
   | { action: 'returnToLobby' };
