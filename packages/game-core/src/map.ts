@@ -1,4 +1,5 @@
-import { ESCORT, RELLEGAR, SARADYN } from './content/saradyn';
+import { ESCORT } from './content/acolyte-road';
+import { RELLEGAR, SARADYN } from './content/saradyn';
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
 import { ENVIRONMENT_PRESETS, type UndergroundEnvironment } from './environment';
 import { CRYPT_MAP } from './content/crypt';

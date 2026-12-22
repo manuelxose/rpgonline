@@ -9,7 +9,7 @@ import { missionReport } from './campaign-book';
 import { redactState } from './redact';
 import { autoplay } from './bot';
 import { validateMapDef } from './validate-map';
-import { ESCORT } from './content/saradyn';
+import { ESCORT } from './content/acolyte-road';
 import type { GameCommand, GameState } from './types';
 
 const play = (s: GameState, command: GameCommand) => { const r = applyCommand(s, 'p', command, { debug: true }); expect(r.ok, JSON.stringify(r)).toBe(true); return r.state; };
