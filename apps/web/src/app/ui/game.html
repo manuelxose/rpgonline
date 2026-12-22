@@ -480,9 +480,11 @@
       <aoth-icon [name]="phase() === 'victory' ? 'crown' : 'skull'" [size]="40" />
       <h1>{{ phase() === 'victory' ? t('victoryTitle') : withdrawn() ? t('withdrawnTitle') : t('defeat') }}</h1>
       <p class="lead">
-        @if (phase() === 'victory') { {{ boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
+        @if (phase() === 'victory') { {{ reliefEnd() ? t('reliefWon') : boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
+        @else if (looted()) { {{ t('reliefLooted') }} }
         @else { {{ withdrawn() ? t('withdrawnLead') : t('darknessClaims') }} }
       </p>
+      @if (reliefEnd(); as r) { <p data-testid="results-relief">{{ t('reliefTally', { n: r.rescued.length, total: r.rescued.length + r.pending.length, gold: phase() === 'victory' ? r.gold.won : r.gold.lost }) }}</p> }
       <p class="dim">{{ t('rounds') }}: {{ view()?.round }} · {{ t('enemiesSlain') }}: {{ view()?.enemiesKilled }}</p>
       <table class="res-table">
         <thead><tr><th></th><th>{{ t('damageDealt') }}</th><th>{{ t('damageBlocked') }}</th><th>{{ t('healing') }}</th><th>{{ t('kills') }}</th><th>{{ t('lootFound') }}</th></tr></thead>

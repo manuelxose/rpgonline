@@ -245,7 +245,7 @@ describe('escort and rescue (MissionDef.relief)', () => {
       const won = end(fall(burn(last(outside, 0))));
       expect([won.s.phase, won.ends]).toEqual(['victory', 1]);
       const raid = end(fall(last(inside, 5)));
-      expect([raid.s.phase, raid.ends, raid.events.includes('clockLost'), raid.events.includes('allFallen')]).toEqual(['defeat', 1, true, false]);
+      expect([raid.s.phase, raid.ends, raid.events.includes('raidLost'), raid.events.includes('allFallen')]).toEqual(['defeat', 1, true, false]);
       const fallen = end(fall(last(outside, 0)));
       expect([fallen.s.phase, fallen.ends, fallen.events.includes('allFallen'), fallen.events.includes('spawned')]).toEqual(['defeat', 1, true, false]);
     });

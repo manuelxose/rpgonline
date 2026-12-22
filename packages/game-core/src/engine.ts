@@ -2389,9 +2389,10 @@ export function advanceClock(ctx: Ctx, n = 1): void {
   if (!c || ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   c.progress = Math.min(c.limit, c.progress + n);
   ctx.events.push({ type: 'clock', progress: c.progress, limit: c.limit });
-  pushLog(ctx, 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
+  const raid = !!ctx.map.def.mission?.relief;
+  pushLog(ctx, raid ? 'raidTick' : 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
   if (c.progress < c.limit) return;
-  if (ctx.map.def.mission?.survive) { pushLog(ctx, 'dawnBreaks', {}, 'system'); heroesWin(ctx); } else hollowWins(ctx, 'clockLost');
+  if (ctx.map.def.mission?.survive) { pushLog(ctx, 'dawnBreaks', {}, 'system'); heroesWin(ctx); } else hollowWins(ctx, raid ? 'raidLost' : 'clockLost');
 }
 
 /** Raiders standing in the raided area (MissionDef.relief): with one or more, a check moves the raid on. */

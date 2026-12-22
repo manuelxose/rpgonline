@@ -393,8 +393,9 @@ export class Presenter {
       }
       case 'clock': {
         this.cur!.clock = { progress: e.progress, limit: e.limit };
-        if (getMap(snap.mapId).def.clock?.rule === 'raid') { this.sfx('plunder'); this.board.raid(e.progress); }
-        if (e.limit - e.progress <= 2) this.showBanner(t('clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
+        const raid = getMap(snap.mapId).def.clock?.rule === 'raid';
+        if (raid) { this.sfx('plunder'); this.board.raid(e.progress); }
+        if (e.limit - e.progress <= 2) this.showBanner(t(raid ? 'raidBanner' : 'clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
         break;
       }
       case 'objective': {
