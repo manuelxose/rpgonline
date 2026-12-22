@@ -41,6 +41,8 @@ import { IconComponent } from './icon';
         <input type="range" min="0" max="1" step="0.1" data-testid="opt-vfx" [value]="s.value().vfx" (change)="s.patch({vfx:+$any($event.target).value})"/>
       </label>
       <label class="row check"><input type="checkbox" [checked]="s.value().showGrid" (change)="s.patch({ showGrid: $any($event.target).checked })" /> <span>{{ t('showGrid') }}</span></label>
+      <label class="row check"><input type="checkbox" [checked]="s.value().demoResume" (change)="s.patch({ demoResume: $any($event.target).checked })" />
+        <span>{{ t('demoResume') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().cutawayWalls" (change)="s.patch({ cutawayWalls: $any($event.target).checked })" /> <span>{{ t('cutawayWalls') }}</span></label>
     </section>
     <details>
@@ -62,7 +64,7 @@ export class OptionsComponent {
   readonly t = t;
   readonly langs = [{ v: 'es' as const, l: 'Español' }, { v: 'en' as const, l: 'English' }];
   get channels() { return (['music', 'effects', 'ambience', 'voice'] as const).map((key) => ({ key, label: t(key) })); }
-  readonly graphics=['shadows','antialias','ambientOcclusion','bloom','detailedTextures','particles','dynamicLighting','smoothAnimation','cinematicCamera'] as const;
+  readonly graphics=['shadows','antialias','ambientOcclusion','bloom','detailedTextures','particles','dynamicLighting','smoothAnimation','colorGrading','tiltShift','vignette','filmGrain','dither','cinematicCamera'] as const;
   toggle(option:typeof this.graphics[number]) {this.s.patch({[option]:!this.s.s[option]});}
   get qualities(): { v: Quality; l: string }[] { return [{ v: 'low', l: t('qLow') }, { v: 'medium', l: t('qMedium') }, { v: 'high', l: t('qHigh') }, {v:'ultra',l:'Ultra'}]; }
   get speeds(): { v: DiceSpeed; l: string }[] { return [{ v: 'normal', l: t('diceNormal') }, { v: 'fast', l: t('diceFast') }, { v: 'skip', l: t('diceSkip') }]; }

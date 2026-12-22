@@ -1,5 +1,26 @@
 # Rendimiento de arte
 
+## El Puente de Raíces
+
+Chrome, RTX 3070 Laptop, 1600 × 900, diciembre de 2026. Tiempo de GPU medido con `EXT_disjoint_timer_query`, con la tarjeta frenada por temperatura (86 °C, 780 MHz de 1700): es el peor caso; a 1500 MHz sale la mitad. Encuadres: juego / medio / general.
+
+| Barranco, calidad Alta | GPU ms a 780 MHz |
+|---|---|
+| MSAA ×4 en los dos búferes (antes) | 18,4 / 20,6 / 22,9 |
+| MSAA ×4 solo donde se dibuja la escena | 15,9 / 18,4 / 20,4 |
+| Calidad Media (×2) | 11,3–15,7 / 15,7 / 16,3 |
+
+El mejor de dos pases de cada variante; con la tarjeta estrangulada los pases malos doblan estas cifras. Con la tarjeta menos caliente, las dos salas en reposo dan 60 fps. **En una sesión larga no se sostienen:** 15 minutos en Alta dieron 35 fps de mediana (p10: 19), con la tarjeta por encima de 86 °C y otras pruebas gráficas en marcha. Falta repetirla con la máquina libre y fría.
+
+Barranco: ~160 llamadas y 1,2 M de triángulos en reposo. En acción se redibujaba la sombra de todo el bosque en cada fotograma (mediana de 2,57 M); ahora, uno sí y otro no (1,45 M).
+
+**Carga.** El 90 % era `getProgramInfoLog`: el navegador esperaba cada shader por turno, con la página congelada. `BoardRenderer.shadersReady()` los pide todos a la vez con `compileAsync` y no dibuja hasta tenerlos. Vale para todos los mapas.
+
+| Hasta que la imagen va fluida | Antes | Ahora |
+|---|---:|---:|
+| Barranco, primera carga | 16,3 s | 8,4 s |
+| Corazón de Savia, primera carga | 10,8 s | 1,9 s |
+
 ## El reposo de Rellegar
 
 Chrome WebGL, calidad media, 2049 × 1152, vista general. Con un arbusto por casilla de matorral se registraron 209 llamadas y 1 231 518 triángulos. En alta y ultra se mantienen los dos arbustos. El resultado local está en `test-results/rellegar-final/bench-webgl.json`.
