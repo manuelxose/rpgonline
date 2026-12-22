@@ -157,6 +157,7 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | 03 | noa | — (tras la roca) | C | | | Si me quedo, me mojo. Aquí detrás hay un paso. Está seco y hace calor. Elías dice que huele a iglesia. |
 | 04 | noa | — (tras la roca) | C | **Frase clave.** Se ríe un poco | | Yo salgo la última. Es la norma. |
 | 05 | narrador | — | — | | | La luz del candil se aparta del hueco. |
+| 06 | martino | Una mano en la roca | I | Cuando ella ya no puede oírlo | party:martino | Yo salí el último. No se lo recomiendo a nadie. |
 
 - **9 Emociones.** Impotencia. Ella está más tranquila que ellos.
 - **10 Cámara.** Negro con un punto de luz. El texto ocupa la página de la izquierda; a la derecha solo está el hueco.
@@ -350,6 +351,7 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | 08 | candela | Enciende una vela con otra | D | Maestra | | Abajo os darán el alto. Preguntan «¿Quién va?», y se contesta «El relevo». «¿Qué traes?» «Mi nombre.» «Pues déjalo en la puerta y pasa.» |
 | 09 | candela | | D | | | Eso los calma. Llevan mucho tiempo esperando oírlo. Pero no se dice de mentira, hijos. Lo de mentira también lo oyen. |
 | 10 | aldous | Los brazos caídos | I | | party:aldous | Yo pregunto el nombre cuando despiertan. Aquí lo piden para que no lo hagan. |
+| 10b | martino | La mano sobre las placas, para que no suenen | I | De igual a igual | party:martino | Yo paso lista cada noche. Diez. Contesto yo por todos. |
 | 11 | eldric | Ha contado las velas dos veces | I | Muy bajo | party:eldric | Tuve esta lista en las manos. Hace mucho. No me aprendí ni uno. |
 | 11b | ismere | Una mano en la bandolera | D | Casi sin voz | party:eldric+party:ismere | Uno de los míos repite: «Al doce no lo esperéis». ¿Qué ponía en su lista? |
 | 11c | eldric | Cierra los ojos para verlo | I |  | party:eldric+party:ismere | Una mancha de agua. Creí que era un descuido. |

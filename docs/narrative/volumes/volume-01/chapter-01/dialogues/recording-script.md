@@ -2,7 +2,7 @@
 
 > Generada por `node tools/check-narrative.mjs --write`. No editar: el texto vive en las escenas.
 
-647 líneas, 40661 caracteres. El nombre de cada archivo de audio es el id de la línea.
+672 líneas, 42470 caracteres. El nombre de cada archivo de audio es el id de la línea.
 
 | Voz | Líneas | Caracteres |
 |---|---|---|
@@ -39,21 +39,24 @@ Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas,
 | [tiso](#tiso) | 16 | 783 |
 | [aldous](#aldous) | 9 | 680 |
 | [hueco](#hueco) | 9 | 297 |
+| [martino](#martino) | 9 | 501 |
 | [nilo](#nilo) | 9 | 726 |
 | [orsen](#orsen) | 9 | 670 |
+| [ingrith](#ingrith) | 8 | 401 |
 | [jarek](#jarek) | 8 | 660 |
 | [kerra](#kerra) | 8 | 546 |
 | [runa](#runa) | 8 | 483 |
 | [sabeth](#sabeth) | 8 | 576 |
 | [torvald](#torvald) | 8 | 535 |
 | [dorrin](#dorrin) | 7 | 468 |
+| [inigo](#inigo) | 7 | 577 |
 | [ismere](#ismere) | 7 | 507 |
 | [liss](#liss) | 7 | 516 |
+| [manveth](#manveth) | 7 | 676 |
 | [oda](#oda) | 7 | 516 |
 | [silvia](#silvia) | 7 | 505 |
 | [vesna](#vesna) | 7 | 421 |
 | [hollow_guard](#hollow_guard) | 6 | 85 |
-| [ingrith](#ingrith) | 6 | 346 |
 | [portero](#portero) | 6 | 305 |
 | [ashen_cultist](#ashen_cultist) | 2 | 34 |
 | [elias](#elias) | 2 | 94 |
@@ -658,6 +661,20 @@ Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas,
 | `c1_voice_plain.02` | — | Voz de Bastián, sin aire | Siéntense, por favor. Han venido de muy lejos. |
 | `c1_voice_plain.04` | — | Voz joven, desconocida, de nadie del reparto. Sin aire. Solo suena en esta escena | ¿Hay alguien? |
 
+## martino
+
+| Id | Gesto | Dirección | Texto |
+|---|---|---|---|
+| `c1_mine_partial.06` | Una mano en la roca | Cuando ella ya no puede oírlo | Yo salí el último. No se lo recomiendo a nadie. |
+| `c1_vigil.10b` | La mano sobre las placas, para que no suenen | De igual a igual | Yo paso lista cada noche. Diez. Contesto yo por todos. |
+| `c1_eve.09e` | No necesita mirarlas | — | Diez. ¿Y los tuyos? |
+| `c1_eve.09g` | — | No es un reproche | Pues escríbeles, sargento. Tú que puedes. |
+| `hv_intro.martino` | Sentado recto; las placas no suenan | Bajo; hay que acercarse | Martiño. Fui capitán. Si hablo bajo, no es por vosotros. |
+| `hv_eve.martino` | Pasa las placas una a una con el pulgar | Bajo, sin temblar | Éramos once. Mandé aguantar hasta el relevo, y aguantaron. Todo el mundo dice que el relevo llegó tarde. No llegó tarde. Conté yo mal las horas. |
+| `hv_choice.martino` | Asiente una vez | — | No es la orden que habría dado yo. Casi se descansa. |
+| `hv_won.martino` | La mano abierta sobre las placas | — | Diez. Siguen siendo diez. |
+| `hv_lost.martino` | De pie, de espaldas a los demás | — | No he tenido que colgar ninguna placa. Hoy me conformo con eso. |
+
 ## nilo
 
 | Id | Gesto | Dirección | Texto |
@@ -685,6 +702,19 @@ Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas,
 | `hv_choice.orsen` | — | — | ¡Pues mal hecho, y yo con vosotros! |
 | `hv_won.orsen` | Canta fatal | — | ¡Y ahora, una que nos sepamos todos! ¿No? ¡Pues la canto yo! |
 | `hv_lost.orsen` | Canta igual, más bajo | — | Seguimos aquí. Que se sepa. Seguimos aquí. |
+
+## ingrith
+
+| Id | Gesto | Dirección | Texto |
+|---|---|---|---|
+| `c1_eve.08` | Reparte guardias con ramitas | — | ¿Mandas tú o mando yo? |
+| `c1_eve.09d` | Señala las placas con la barbilla | — | ¿Cuántos llevas en esa cadena? |
+| `c1_eve.09f` | Tarda en decirlo | Casi pidiendo perdón | Once. Volvieron los once. |
+| `hv_intro.ingrith` | Firme sin querer | Seca, irónica | Ingrith, sargento. Salí con once y volví con once. No me estropeéis la cuenta. |
+| `hv_eve.ingrith` | Una carta doblada, no la abre | Parte que se rompe | Escribo a once. Me contestan dos. Los otros nueve estarán ocupados. Eso digo. Llevan cuatro años ocupados. |
+| `hv_choice.ingrith` | Saluda | — | Objeción anotada. En marcha. |
+| `hv_won.ingrith` | — | — | Sin bajas. Voy a tener que escribirlo dos veces para creérmelo. |
+| `hv_lost.ingrith` | Firme, gris | — | La orden fue mía. No discutáis. La orden fue mía. |
 
 ## jarek
 
@@ -763,6 +793,18 @@ Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas,
 | `hv_won.dorrin` | Mira el filo ajeno | — | Ha aguantado. No lo digo por ti, lo digo por el acero. Bueno. Y por ti. |
 | `hv_lost.dorrin` | — | — | Mal temple. El mío. Se vuelve a la fragua y ya está. |
 
+## inigo
+
+| Id | Gesto | Dirección | Texto |
+|---|---|---|---|
+| `c1_fork.02b` | En cuclillas, deshace un terrón | Le extraña de verdad | Tierra templada en pleno invierno, y ni un surco. O son muy vagos o saben algo. |
+| `c1_migas.03b` | Se toca la cinta del sombrero | Llano | Las cintas se ponen para saber volver. Esa ha vuelto. |
+| `hv_intro.inigo` | El sombrero puesto, también bajo techo | Llano | Íñigo. Vine para una cosecha y se me ha ido alargando. El sombrero no me lo quito. Preguntad otra cosa. |
+| `hv_eve.inigo` | Se toca la cinta sin quitarse el sombrero | Llano, y al final no | Vine para una sola cosecha. Dije en casa que estaría para la vendimia. Van seis. La cinta me la ataron para que supiera volver, y el camino me lo sé. Lo que no sé es qué digo cuando me abran. |
+| `hv_choice.inigo` | Se cala el sombrero | — | Se siega cuando está, no cuando apetece. Vamos. |
+| `hv_won.inigo` | Mira el cielo | — | Sol. Poco, pero sol. Con menos he visto yo salir trigo. |
+| `hv_lost.inigo` | Sacude la ceniza del sombrero y se lo pone | — | Un año malo no es la tierra. Se vuelve a sembrar. |
+
 ## ismere
 
 | Id | Gesto | Dirección | Texto |
@@ -786,6 +828,18 @@ Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas,
 | `hv_choice.liss` | — | — | Si mañana puede deshacerse, vamos. Si no, acordaos de que lo pregunté. |
 | `hv_won.liss` | Respira | — | Ya hay luz. No sabía que la había echado tanto de menos. |
 | `hv_lost.liss` | Espera a la última persona | — | Falta uno. No. No falta. Es la costumbre. |
+
+## manveth
+
+| Id | Gesto | Dirección | Texto |
+|---|---|---|---|
+| `c1_gate.08b` | Pasa las llaves con el pulgar | Deja de sonreír a media frase | He cerrado todas las tabernas de este pueblo. A esas horas la gente cuenta hasta lo que no ha hecho. De esa escalera, ni palabra. |
+| `c1_square.05b` | Mira una puerta, no a los perros | Se le ha ido la risa | Así llamaron una vez a una puerta mía. Me reí. |
+| `hv_intro.manveth` | Hace sonar las llaves | Ya riéndose | ¡Manveth! Allí donde entro, salgo el último. Alguna vez, por valiente. Las demás, por la conversación. |
+| `hv_eve.manveth` | Una llave en la mano; esta no la hace sonar | Sin risa | Cerré una puerta de la muralla, una noche. Yo el último, que es mi gracia. Llamaron desde fuera y me reí, porque pensé que era uno de los nuestros haciendo el tonto. Era uno de los nuestros. |
+| `hv_choice.manveth` | — | — | Qué idea tan mala. Me apunto el primero, que el último ya lo soy. |
+| `hv_won.manveth` | Cuenta cabezas y se le va la voz | — | Yo me río antes, por si luego no hay con quién. Hoy hay. Esperad, que me río otra vez. |
+| `hv_lost.manveth` | Sujeta la hoja de la puerta | — | Pasad. Pasad todos. Esta no la suelto hasta veros la cara. |
 
 ## oda
 
@@ -833,17 +887,6 @@ Estas las repite después el Hueco: cada voz que pueda decirlas graba dos tomas,
 | `bk_guard.idle` | — | Para sí | Ya falta poco. Ya falta poco. |
 | `bk_guard.hernan` | Número cuarenta y tres; no ataca si no lo atacan | Reconoce al que le llevó el petate | No hacía frío. |
 | `bk_streets.knock` | Llama con los nudillos | Educado | ¿Se puede? |
-
-## ingrith
-
-| Id | Gesto | Dirección | Texto |
-|---|---|---|---|
-| `c1_eve.08` | Reparte guardias con ramitas | — | ¿Mandas tú o mando yo? |
-| `hv_intro.ingrith` | Firme sin querer | Seca, irónica | Ingrith, sargento. Salí con once y volví con once. No me estropeéis la cuenta. |
-| `hv_eve.ingrith` | Una carta doblada, no la abre | Parte que se rompe | Escribo a once. Me contestan dos. Los otros nueve estarán ocupados. Eso digo. Llevan cuatro años ocupados. |
-| `hv_choice.ingrith` | Saluda | — | Objeción anotada. En marcha. |
-| `hv_won.ingrith` | — | — | Sin bajas. Voy a tener que escribirlo dos veces para creérmelo. |
-| `hv_lost.ingrith` | Firme, gris | — | La orden fue mía. No discutáis. La orden fue mía. |
 
 ## portero
 

@@ -238,7 +238,7 @@ Una entrada por página o secuencia, en orden de lectura. El encuadre, la luz y 
 | Plano | Líneas | Pág. | Encuadre y movimiento | Luz y efecto | Recorte | Suena | s |
 |---|---|---|---|---|---|---|---|
 | 1 | 01–04 | DP | Negro; un punto de luz a la derecha | Solo el candil | 15 52 ×1.6 negro | — | 16 |
-| 2 | 05 | DP | El punto se aparta | Negro | 15 52 ×1.9 negro | `sfx-rock-settle` | 3 |
+| 2 | 05–06 | DP | El punto se aparta; quien habla lo hace a oscuras | Negro | 15 52 ×1.9 negro | `sfx-rock-settle` | 6 |
 | 3 | promise, silent | I | Texto solo. El eco entra por la derecha | — | 40 80 ×1.5 negro | — | 13 |
 
 ### sb_c1_mine_lost

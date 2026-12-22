@@ -95,7 +95,7 @@ Precios, objetos y reventa son los de `items.ts` y `REGLAMENTO §20`. Aquí no s
 - **Conversación:** roces pendientes (`lead_hidden`), la cuenta de Eldric, la broma de la silla.
 - **Recuperación:** no cura las heridas de las escenas. `rest` da una poción para abajo **[hay]**.
 - **Recursos:** gastar la noche en hablar, dormir o mirar. Solo una.
-- **Escenas personales:** `hv_eve`, dieciocho. Con cuatro en la mesa se oyen cuatro.
+- **Escenas personales:** `hv_eve`, veintiuna. Con cuatro en la mesa se oyen cuatro.
 - **Imprevisto:** visita de Noa, si procede.
 - **Decisión:** el plan.
 

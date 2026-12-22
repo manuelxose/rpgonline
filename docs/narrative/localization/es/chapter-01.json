@@ -312,6 +312,10 @@
    "who": "eldric",
    "text": "El suelo. Está caliente el suelo."
   },
+  "c1_fork.02b": {
+   "who": "inigo",
+   "text": "Tierra templada en pleno invierno, y ni un surco. O son muy vagos o saben algo."
+  },
   "c1_fork.03": {
    "who": "kael",
    "text": "Cierran la puerta al anochecer. Por el collado llegamos."
@@ -512,6 +516,10 @@
    "who": "nilo",
    "text": "Yo no he preguntado nada. Apuntadlo donde queráis, pero yo no he preguntado nada."
   },
+  "c1_gate.08b": {
+   "who": "manveth",
+   "text": "He cerrado todas las tabernas de este pueblo. A esas horas la gente cuenta hasta lo que no ha hecho. De esa escalera, ni palabra."
+  },
   "c1_gate.09": {
    "who": "lope",
    "text": "¿La de los que bajan?"
@@ -652,6 +660,10 @@
    "who": "tiso",
    "text": "Si no se les abre, sí. ¿Tú no morderías?"
   },
+  "c1_square.05b": {
+   "who": "manveth",
+   "text": "Así llamaron una vez a una puerta mía. Me reí."
+  },
   "c1_square.06": {
    "who": "garran",
    "text": "Si arde el mercado, no hay pan mañana. Si arden las tres calles, no hay quien se lo coma. Y sois cuatro."
@@ -739,6 +751,10 @@
   "c1_migas.03": {
    "who": "tiso",
    "text": "Yo los llamé, ¿sabéis? Desde fuera de la grieta. Y lloraban, y me fui. Decidme algo. Lo que sea."
+  },
+  "c1_migas.03b": {
+   "who": "inigo",
+   "text": "Las cintas se ponen para saber volver. Esa ha vuelto."
   },
   "c1_migas.04": {
    "who": "runa",
@@ -919,6 +935,10 @@
   "c1_mine_partial.05": {
    "who": "narrador",
    "text": "La luz del candil se aparta del hueco."
+  },
+  "c1_mine_partial.06": {
+   "who": "martino",
+   "text": "Yo salí el último. No se lo recomiendo a nadie."
   },
   "c1_mine_partial.promise.1": {
    "who": "kael",
@@ -1128,6 +1148,10 @@
    "who": "aldous",
    "text": "Yo pregunto el nombre cuando despiertan. Aquí lo piden para que no lo hagan."
   },
+  "c1_vigil.10b": {
+   "who": "martino",
+   "text": "Yo paso lista cada noche. Diez. Contesto yo por todos."
+  },
   "c1_vigil.11": {
    "who": "eldric",
    "text": "Tuve esta lista en las manos. Hace mucho. No me aprendí ni uno."
@@ -1299,6 +1323,22 @@
   "c1_eve.09c": {
    "who": "torvald",
    "text": "El mío no los pide. Los calculo yo."
+  },
+  "c1_eve.09d": {
+   "who": "ingrith",
+   "text": "¿Cuántos llevas en esa cadena?"
+  },
+  "c1_eve.09e": {
+   "who": "martino",
+   "text": "Diez. ¿Y los tuyos?"
+  },
+  "c1_eve.09f": {
+   "who": "ingrith",
+   "text": "Once. Volvieron los once."
+  },
+  "c1_eve.09g": {
+   "who": "martino",
+   "text": "Pues escríbeles, sargento. Tú que puedes."
   },
   "c1_eve.stories.1": {
    "who": "narrador",
@@ -2188,6 +2228,14 @@
    "who": "jarek",
    "text": "Jarek, mensajero. Voy rápido, vuelvo entero y no leo lo que llevo. Casi nunca pierdo nada. Una vez. Perdí una cosa una vez."
   },
+  "hv_intro.inigo": {
+   "who": "inigo",
+   "text": "Íñigo. Vine para una cosecha y se me ha ido alargando. El sombrero no me lo quito. Preguntad otra cosa."
+  },
+  "hv_intro.martino": {
+   "who": "martino",
+   "text": "Martiño. Fui capitán. Si hablo bajo, no es por vosotros."
+  },
   "hv_intro.sylra": {
    "who": "sylra",
    "text": "Sylra. Si me perdéis de vista, es que va bien."
@@ -2203,6 +2251,10 @@
   "hv_intro.kerra": {
    "who": "kerra",
    "text": "Kerra. Hay cuatro carteles con mi cara. En ninguno me parezco, y en todos ponen poco dinero."
+  },
+  "hv_intro.manveth": {
+   "who": "manveth",
+   "text": "¡Manveth! Allí donde entro, salgo el último. Alguna vez, por valiente. Las demás, por la conversación."
   },
   "hv_intro.eldric": {
    "who": "eldric",
@@ -2260,6 +2312,14 @@
    "who": "jarek",
    "text": "Llegué a la torre con el mensaje y seguían luchando tan bien que me quedé mirando. Era la orden de rendirse. No la entregué. Aguantaron dos días más. Los conté después."
   },
+  "hv_eve.inigo": {
+   "who": "inigo",
+   "text": "Vine para una sola cosecha. Dije en casa que estaría para la vendimia. Van seis. La cinta me la ataron para que supiera volver, y el camino me lo sé. Lo que no sé es qué digo cuando me abran."
+  },
+  "hv_eve.martino": {
+   "who": "martino",
+   "text": "Éramos once. Mandé aguantar hasta el relevo, y aguantaron. Todo el mundo dice que el relevo llegó tarde. No llegó tarde. Conté yo mal las horas."
+  },
   "hv_eve.sylra": {
    "who": "sylra",
    "text": "Mi hermano entró en una cueva. Estaba caliente, como este suelo. Dije que el rastro se perdía en el río. No se perdía."
@@ -2275,6 +2335,10 @@
   "hv_eve.kerra": {
    "who": "kerra",
    "text": "Hay un crío en una posada que me llama tía. No soy su tía. Cada vez que voy pienso que se lo digo, y cada vez le digo que ha crecido."
+  },
+  "hv_eve.manveth": {
+   "who": "manveth",
+   "text": "Cerré una puerta de la muralla, una noche. Yo el último, que es mi gracia. Llamaron desde fuera y me reí, porque pensé que era uno de los nuestros haciendo el tonto. Era uno de los nuestros."
   },
   "hv_eve.eldric": {
    "who": "eldric",
@@ -2332,6 +2396,14 @@
    "who": "jarek",
    "text": "Vale. Mal, pero rápido."
   },
+  "hv_choice.inigo": {
+   "who": "inigo",
+   "text": "Se siega cuando está, no cuando apetece. Vamos."
+  },
+  "hv_choice.martino": {
+   "who": "martino",
+   "text": "No es la orden que habría dado yo. Casi se descansa."
+  },
   "hv_choice.sylra": {
    "who": "sylra",
    "text": "Por ahí también se llega. Peor."
@@ -2347,6 +2419,10 @@
   "hv_choice.kerra": {
    "who": "kerra",
    "text": "He votado que no. Ahora dadme el sitio de delante."
+  },
+  "hv_choice.manveth": {
+   "who": "manveth",
+   "text": "Qué idea tan mala. Me apunto el primero, que el último ya lo soy."
   },
   "hv_choice.eldric": {
    "who": "eldric",
@@ -2404,6 +2480,14 @@
    "who": "jarek",
    "text": "¿Habéis visto lo del salto? Era más alto. Luego lo cuento bien."
   },
+  "hv_won.inigo": {
+   "who": "inigo",
+   "text": "Sol. Poco, pero sol. Con menos he visto yo salir trigo."
+  },
+  "hv_won.martino": {
+   "who": "martino",
+   "text": "Diez. Siguen siendo diez."
+  },
   "hv_won.sylra": {
    "who": "sylra",
    "text": "Tres rotas. Barato."
@@ -2419,6 +2503,10 @@
   "hv_won.kerra": {
    "who": "kerra",
    "text": "Por el rey. No era mala gente. Estaba mal aconsejado, y solo."
+  },
+  "hv_won.manveth": {
+   "who": "manveth",
+   "text": "Yo me río antes, por si luego no hay con quién. Hoy hay. Esperad, que me río otra vez."
   },
   "hv_won.eldric": {
    "who": "eldric",
@@ -2476,6 +2564,14 @@
    "who": "jarek",
    "text": "Voy a avisar. ¿A quién aviso? Decidme a quién y voy."
   },
+  "hv_lost.inigo": {
+   "who": "inigo",
+   "text": "Un año malo no es la tierra. Se vuelve a sembrar."
+  },
+  "hv_lost.martino": {
+   "who": "martino",
+   "text": "No he tenido que colgar ninguna placa. Hoy me conformo con eso."
+  },
   "hv_lost.sylra": {
    "who": "sylra",
    "text": "No mires atrás. Ya miro yo."
@@ -2491,6 +2587,10 @@
   "hv_lost.kerra": {
    "who": "kerra",
    "text": "¿Quién se ha dejado a este? Venga, arriba, que pesas menos que mis pecados."
+  },
+  "hv_lost.manveth": {
+   "who": "manveth",
+   "text": "Pasad. Pasad todos. Esta no la suelto hasta veros la cara."
   },
   "hv_lost.eldric": {
    "who": "eldric",
