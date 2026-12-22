@@ -7,7 +7,7 @@ const rellegar = async (page: Page) => {
   await page.locator('.chapter', { hasText: 'El acólito de Saradyn' }).first().click();
 };
 
-test('la cinemática de Rellegar cubre la carga del tablero y se puede saltar', async ({ page }) => {
+test('la cinemática de la isleta cubre la carga del tablero y se puede saltar', async ({ page }) => {
   await fastSettings(page);
   await rellegar(page);
   const intro = page.getByTestId('mission-intro');
@@ -19,7 +19,7 @@ test('la cinemática de Rellegar cubre la carga del tablero y se puede saltar', 
   await page.getByTestId('mission-intro-skip').click();
   await expect(intro).toHaveCount(0);
   await expect(page.getByTestId('board')).toBeVisible();
-  expect((await view(page))!.mapId).toBe('rellegar_rest');
+  expect((await view(page))!.mapId).toBe('saradyn_escort');
 });
 
 test('la Torre del Cuervo abre con su cinemática y su cartela', async ({ page }) => {

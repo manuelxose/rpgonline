@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VIGIL_BOOK, BLOOD_BOOK } from './content/blood-books';
 import {
-  ABILITIES, ASHES_BOOK as book, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, missionReport, placeOf,
+  ABILITIES, ASHES_BOOK as book, HEROES, ROSTER, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, entrance as boardAt, missionReport, placeOf,
   restoreBook, routesTo, sceneOf, startBook, createGame, OMENS, actOf, attackDiceOf, UNIT_DEFS,
   type BookProgress, type CampaignBook, type Condition, type Consequence, type MissionReport, type Scene, type Victor,
 } from './index';
@@ -10,11 +10,13 @@ const ids = (p: BookProgress) => destinations(book, p).map((x) => x.id).sort();
 const owners = { kael: 'me', sylra: 'me', eldric: 'me', maelis: 'me' };
 
 /** SIMULATED outcome: stands in for a dungeon nobody played. Real ones come from `missionReport(state)`. */
-const fake = (p: BookProgress, by: Victor, b = book): MissionReport => ({ seed: p.run!.seed, mapId: placeOf(b, p.target!).mapId ?? '', by, rounds: 9, kills: 7, party: p.party, hp: {} });
+const fake = (p: BookProgress, by: Victor, b = book): MissionReport => ({ seed: p.run!.seed, mapId: boardAt(b, p)!.mapId ?? '', by, rounds: 9, kills: 7, party: p.party, hp: {} });
 
 /** Reads pages (first open choice when asked) until the phase stops telling scenes. */
 function read(b: CampaignBook, p: BookProgress, until: (p: BookProgress) => boolean) {
-  for (let i = 0; i < 60 && !until(p); i++) {
+  for (let i = 0; i < 90 && !until(p); i++) {
+    const board = boardAt(b, p);
+    if (board?.kind === 'skirmish') { p = bookStep(b, p, { type: 'start', seed: p.rev }); p = bookStep(b, p, { type: 'resolve', report: { ...fake(p, 'heroes', b), mapId: board.mapId! } }); continue; }
     const choices = p.scene && !p.chosen ? choicesOf(b, p, p.scene).filter((c) => c.open) : [];
     p = bookStep(b, p, choices.length ? { type: 'choose', choice: choices[0].id } : { type: 'next' });
   }
@@ -32,7 +34,9 @@ function play(p: BookProgress, to: string, by: Victor, b = built) {
 /** Every hero takes the first class of its pair. */
 const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) =>
   bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => classesOf(hero).includes(k))!.id }), p);
-const opened = (seed = 7) => enlist(toMap(startBook(book, seed)));
+/** A campaign saved on the last page of the old prologue: it skips Chapter I (ashes-chapter-1.spec.ts), whose gifts and wounds would blur what is measured here. */
+const early = (b: CampaignBook, seed: number) => toMap(startBook({ ...b, prologue: 'prologue_bells' }, seed), b);
+const opened = (seed = 7) => enlist(early(book, seed));
 
 it('presenta al grupo antes del paso y conduce a las dos isletas antes del carro', () => {
   const vigil = enlist(toMap(startBook(VIGIL_BOOK, 17), VIGIL_BOOK), VIGIL_BOOK);
@@ -42,9 +46,9 @@ it('presenta al grupo antes del paso y conduce a las dos isletas antes del carro
   expect(crossed.journal).toContainEqual(expect.objectContaining({ scene: 'vigilia' }));
   expect(destinations(VIGIL_BOOK, crossed).map(p => p.id)).toEqual(['memoria']);
   let p = enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK);
-  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['saradyn_isle']);
-  p = play(p, 'rellegar', 'heroes', BLOOD_BOOK);
   expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['rellegar_rest']);
+  p = play(p, 'rellegar', 'heroes', BLOOD_BOOK);
+  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['saradyn_escort']);
   expect(routesTo(BLOOD_BOOK, p, 'acolito').map(r => r.id)).toContain('boat');
   p = play(p, 'acolito', 'hollow', BLOOD_BOOK);
   expect(destinations(BLOOD_BOOK, p).map(p => p.id)).toEqual(['restos']);
@@ -75,7 +79,7 @@ describe('campaign book: content', () => {
   it('every reference in the graph exists', () => {
     const places = new Set(book.places.map((x) => x.id)), regions = new Set(book.regions.map((x) => x.id));
     const flags = new Set<string>(), wanted = new Set<string>();
-    const cond = (c: Condition): void => { if ('not' in c) cond(c.not); else if ('flag' in c) wanted.add(c.flag); else for (const m of c.of) expect(places, m).toContain(m); };
+    const cond = (c: Condition): void => { if ('not' in c) cond(c.not); else if ('flag' in c) wanted.add(c.flag); else if ('party' in c) expect(ROSTER, c.party).toContain(c.party); else for (const m of 'grade' in c ? [c.grade[0]] : c.of) expect(places, m).toContain(m); };
     const effect = (e: Consequence): void => {
       if (e.type === 'flag') flags.add(e.id);
       if (e.type === 'meet') expect(book.characters[e.who], e.who).toBeDefined();
@@ -86,7 +90,7 @@ describe('campaign book: content', () => {
     };
     const scene = (s: Pick<Scene, 'beats' | 'choices' | 'effects' | 'next'>) => {
       expect(s.beats.length).toBeGreaterThan(0);
-      for (const b of [...s.beats, ...(s.choices ?? []).flatMap((c) => c.outcome ?? [])]) if (b.who) expect(book.characters[b.who], b.who).toBeDefined();
+      for (const b of [...s.beats, ...(s.choices ?? []).flatMap((c) => c.outcome ?? [])]) { if (b.who) expect(book.characters[b.who] ?? HEROES[b.who], b.who).toBeDefined(); b.when?.forEach(cond); }
       for (const e of [...(s.effects ?? []), ...(s.choices ?? []).flatMap((c) => c.effects ?? [])]) effect(e);
       for (const c of s.choices ?? []) { c.when?.forEach(cond); if (c.next) sceneOf(book, c.next); expect(c.next || c.outcome?.length, c.id).toBeTruthy(); }
       for (const n of s.next ?? []) { sceneOf(book, n.to); n.when?.forEach(cond); }
@@ -114,7 +118,7 @@ describe('campaign book: roads and decisions', () => {
     expect(p.phase).toBe('prologue');
     expect(() => bookStep(book, p, { type: 'go', to: 'crypt' })).toThrow();
     const m = toMap(p);
-    expect(m.journal.map((j) => 'scene' in j && j.scene)).toEqual(['prologue', 'prologue_bells']);
+    expect(m.journal.filter((j) => j.kind === 'scene').map((j) => j.scene)).toEqual(expect.arrayContaining(['prologue', 'c1_lead', 'prologue_bells', 'c1_plan']));
     expect(ids(m)).toEqual(['crypt']);
     expect(() => bookStep(book, m, { type: 'go', to: 'i1' })).toThrow();
   });
@@ -152,7 +156,7 @@ describe('campaign book: roads and decisions', () => {
 
   it('forks on a decision, keeps it for good and gates choices on what happened before', () => {
     const road = withRoad([{ scene: 'village' }]);
-    let p = bookStep(road, enlist(toMap(startBook(road, 1), road), road), { type: 'go', to: 'crypt' });
+    let p = bookStep(road, enlist(early(road, 1), road), { type: 'go', to: 'crypt' });
     p = bookStep(road, p, { type: 'next' });
     expect(p.scene).toBe('village_mirna');
     expect(() => bookStep(road, p, { type: 'next' })).toThrow(/decidir/);
@@ -174,13 +178,13 @@ describe('campaign book: roads and decisions', () => {
       { id: 'short', label: '', outcome: [{ text: '' }], effects: [{ type: 'shortcut', n: 1 }] },
       { id: 'hurt', label: '', outcome: [{ text: '' }], effects: [{ type: 'wound', hero: 'kael', n: 3 }, { type: 'item', item: 'antidote', hero: 'all' }, { type: 'gold', n: 50 }] },
     ]) });
-    const p = bookStep(road, enlist(toMap(startBook(road, 1), road), road), { type: 'go', to: 'crypt' });
+    const p = bookStep(road, enlist(early(road, 1), road), { type: 'go', to: 'crypt' });
     const pick = (choice: string) => bookStep(road, p, { type: 'choose', choice });
     expect(pick('detour').stops).toHaveLength(4);
     expect(pick('detour').drawn.filter(Boolean)).toHaveLength(3);
     expect(bookStep(road, pick('short'), { type: 'next' }).phase).toBe('mission');
     const told = withRoad([{ scene: 'a' }, { scene: 'b' }, { icon: 'road' }], { a: road.scenes.a, b: page() });
-    const q = bookStep(told, bookStep(told, enlist(toMap(startBook(told, 1), told), told), { type: 'go', to: 'crypt' }), { type: 'choose', choice: 'short' });
+    const q = bookStep(told, bookStep(told, enlist(early(told, 1), told), { type: 'go', to: 'crypt' }), { type: 'choose', choice: 'short' });
     expect(q.stops).toEqual([{ scene: 'a' }, { scene: 'b' }]); // a shortcut never skips a scene written for the road
     const hurt = pick('hurt');
     expect(hurt.purse.gold).toBe(50);
@@ -224,7 +228,7 @@ describe('campaign book: missions', () => {
   });
 
   it('each hero picks a class before setting out, and keeps it once the campaign is under way', () => {
-    const fresh = read(book, bookStep(book, toMap(startBook(book, 3)), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
+    const fresh = read(book, bookStep(book, early(book, 3), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
     expect(() => bookStep(book, fresh, { type: 'start', seed: 1 })).toThrow(/clase/);
     expect(() => bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'arrow' })).toThrow(/no es de ese héroe/);
     let p = bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'executioner' });
@@ -402,7 +406,7 @@ describe("the Hollow's purchases (REGLAMENTO §16)", () => {
 });
 
 describe('mission rewards and relics (REGLAMENTO §20.5)', () => {
-  const afterCrypt = () => play(enlist(toMap(startBook(built, 7), built), built), 'crypt', 'heroes');
+  const afterCrypt = () => play(enlist(early(built, 7), built), 'crypt', 'heroes');
 
   it("the winner's prize: the heroes' relic goes to a pack and is never sold; the Hollow keeps its face for a herald", () => {
     const won = play(afterCrypt(), 'i1', 'heroes');
@@ -427,7 +431,7 @@ describe('mission rewards and relics (REGLAMENTO §20.5)', () => {
 });
 
 describe('Act II and the save (REGLAMENTO §20.6–20.7)', () => {
-  const afterInterlude = () => ['crypt', 'i1', 'i2', 'i3', 'intA'].reduce((q, to) => play(q, to, 'heroes'), enlist(toMap(startBook(built, 7), built), built));
+  const afterInterlude = () => ['crypt', 'i1', 'i2', 'i3', 'intA'].reduce((q, to) => play(q, to, 'heroes'), enlist(early(built, 7), built));
   it('monsters take their second values: +2 health and a power die; heralds +4 base health', () => {
     const one = createGame({ seed: 3, owners, mapId: 'drowned_forges' });
     const two = createGame({ seed: 3, owners, mapId: 'drowned_forges', act: 2 });
@@ -463,7 +467,7 @@ describe('a whole simulated campaign through both branches (Hito 05)', () => {
     it(`${by}: nine missions, Act II, rewards and the right finale`, () => {
       const s = by === 'heroes' ? 'a' : 'b';
       const route = ['crypt', 'i1', 'i2', 'i3', by === 'heroes' ? 'intA' : 'intB', `ii1${s}`, `ii2${s}`, `ii3${s}`, by === 'heroes' ? 'finA' : 'finB'];
-      const p = route.reduce((q, to) => play(q, to, by), enlist(toMap(startBook(built, 11), built), built));
+      const p = route.reduce((q, to) => play(q, to, by), enlist(early(built, 11), built));
       expect(p.phase).toBe('end');
       expect(Object.keys(p.results)).toEqual(route);
       expect(actOf(built, p)).toBe(2);

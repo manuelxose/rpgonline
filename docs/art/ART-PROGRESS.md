@@ -2,6 +2,18 @@
 
 En `feature/rootbridge-cinematic`, [El Puente de Raíces](PUENTE-DE-RAICES.md): Barranco y Corazón de Savia, sabuesos, cuervos, y Cultista y Morvane sobre base anatómica. Dos revisiones independientes; ningún elemento rechazado, ninguno aprobado sin reservas.
 
+## El reposo de Rellegar
+
+La misión y la isleta visible desde el Paso del Cuervo comparten `CROSSING_LAYOUT`. La letra `d` marca el camino de tierra y `+` las losas de caliza. El resto del suelo se calcula a partir de las charcas, las rocas y los árboles. La ruta oeste atraviesa la calzada rota y la este sube por la pradera. El carro y la hoguera bloquean el paso sin tapar la visión.
+
+Splig ocupa una casilla en el recinto y llama a sabuesos. La tarjeta conserva el retrato de 512 px de `assets/illustrations/splig.webp`, reinterpretado a partir de la foto de la misión. En el tablero, `splig.glb` usa las 26 animaciones de los héroes. La maza de ocho aletas va unida a `WeaponR`. El Mazazo del rey conserva el identificador `splig_chop` por compatibilidad.
+
+La [lámina de referencia](../../art/blender/splig/views.png) completa la parte inferior y la espalda por interpretación. La malla se construye en Blender con perfiles medidos en la lámina, proyección UV por vistas y pesos por pieza. Para regenerar el maestro local y el GLB comprimido, ejecutar `pnpm blender art/scripts/splig.py` desde la raíz. El proceso solo usa la lámina y el esqueleto con sus acciones de `art/legacy/kael-procedural.glb`. Revisar en `/dev/art-studio?kind=splig`, especialmente las uniones de las proyecciones laterales al acercar la cámara.
+
+Se comprobó la victoria en simulación, el acceso con y sin cinemática y la alineación del decorado en los dos mapas. La cinemática conserva el paisaje anterior. [Mediciones de la escena](PERFORMANCE.md).
+
+## Subterráneos
+
 En `codex/underground-hd2d` se incorporaron [los ocho escenarios subterráneos](UNDERGROUND.md) y la [comparativa local](underground.html). La revisión artística mantiene reservas sobre la continuidad de algunos bordes.
 
 Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/progress.json`.

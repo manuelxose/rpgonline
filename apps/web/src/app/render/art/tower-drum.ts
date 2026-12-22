@@ -104,6 +104,20 @@ export function towerDrum(map: GameMap, shape: ReturnType<typeof terrainShape>) 
 
   const arcade = new THREE.Group();
   const hall = vaultedHall(map, group, radius, arcade);
+  if (walk) {
+    // Balustrade on the exposed west flight. Its steps follow the ground stair profile.
+    const rail: THREE.BufferGeometry[] = [];
+    for (let y = 8; y <= 12; y++) {
+      const base = shape.standY(2, y);
+      const x = 1.12 - cx, z = y + .5 - cz;
+      rail.push(stoneBox(.24, .18, 1.02).translate(x, base + .73, z));
+      for (const dz of [-.32, .32]) {
+        rail.push(new THREE.CylinderGeometry(.065, .095, .62, 8).translate(x, base + .37, z + dz));
+        rail.push(stoneBox(.16, .1, .16).translate(x, base + .1, z + dz));
+      }
+    }
+    batch(rail);
+  }
   const downstairs = new THREE.Group();
   group.add(downstairs);
   if (guard) {

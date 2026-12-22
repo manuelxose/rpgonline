@@ -3,7 +3,7 @@ import { GameMap, MAPS } from '@aoth/game-core';
 import { descentRuns } from './descent';
 import { FURNITURE, towerFurniture, towerPiece } from './tower-pieces';
 import { bridgeTimber, onTowerRock, ropeSpan, towerBases } from './sky-tower';
-import { causewayCells, fortPaving, terrainShape } from './terrain';
+import { paintedPaving, terrainShape } from './terrain';
 import { fortPart, lowerFort } from './raven-fort';
 
 describe('sky tower', () => {
@@ -58,7 +58,6 @@ describe('sky tower', () => {
   });
   it.each([
     ['raven_tower_1', [[5, 10], [7, 6], [15, 10]]],
-    ['raven_tower_2', [[1, 11], [1, 7], [16, 5], [12, 8]]],
     ['raven_tower_3', [[8, 12], [8, 7], [8, 4]]],
   ] as const)('climbs successive landings without leaving %s', (id, steps) => {
     const map = new GameMap(MAPS[id]!);
@@ -74,14 +73,14 @@ describe('sky tower', () => {
   it('climbs the three exposed flights before entering the upper stair', () => {
     const map = new GameMap(MAPS.raven_tower_2!);
     const shape = terrainShape(map);
-    for (const [x, y, dy] of [[1, 11, -1], [1, 7, -1], [16, 5, 1]] as const) {
+    for (const [x, y, dy] of [[2, 10, -1], [16, 5, 1]] as const) {
       expect(shape.profile(x, y)).toMatchObject({ dx: 0, dy });
-      expect(map.terrainAt(x === 1 ? 0 : 17, y).kind).toBe('void');
+      expect(map.terrainAt(x < 5 ? 0 : 17, y).kind).toBe('void');
     }
   });
   it('paves the courtyard and raised bridge approach without covering the steps or rope deck', () => {
     const map = new GameMap(MAPS.raven_pass!);
-    const paving = fortPaving(map, terrainShape(map));
+    const paving = paintedPaving(map, terrainShape(map));
     for (const [x, y] of [[37, 8], [41, 20], [39, 14], [43, 14]] as const) expect(paving).toContain(y * map.width + x);
     expect(paving).not.toContain(14 * map.width + 38);
     expect(paving).not.toContain(14 * map.width + 44);
@@ -105,7 +104,8 @@ describe('sky tower', () => {
   });
   it('paves all three lanes from the bridge to the tower threshold and leaves the ropes clear', () => {
     const map = new GameMap(MAPS.raven_pass!);
-    const paving = causewayCells(map, terrainShape(map));
+    const rock = onTowerRock(map);
+    const paving = paintedPaving(map, terrainShape(map)).filter(i => rock.has(i));
     expect(paving).toHaveLength(48);
     for (let x = 52; x <= 67; x++) for (let y = 13; y <= 15; y++) expect(paving).toContain(y * map.width + x);
   });

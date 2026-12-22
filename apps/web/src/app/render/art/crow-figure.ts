@@ -147,6 +147,7 @@ export function crowFigure(opts: { seed?: number; castShadow?: boolean }): Minia
     },
     setLocomotion(m) { loco = m; },
     freeze(s) { hold = Math.max(hold, s); },
+    leadTime: () => 0.42, // of its attack
     play(anim, speed = 1): AnimHandle {
       finish();
       const [dur, at] = anim === 'death' ? [1.05, 0.7] : anim === 'entrance' || anim === 'phase' ? [1.2, 0.8] : /hit|dodge|block|select/.test(anim) ? [0.45, 0.08] : /stagger|knockback/.test(anim) ? [0.65, 0.1] : [0.9, 0.42];

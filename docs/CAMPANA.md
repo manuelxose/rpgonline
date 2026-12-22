@@ -9,6 +9,7 @@ Las reglas están en [REGLAMENTO.md](REGLAMENTO.md) §20 y las misiones en [MISI
 | Capa | Dónde | Qué hace |
 |---|---|---|
 | **Datos** | `packages/game-core/src/content/ashes-book.ts` | Regiones, lugares, rutas, escenas, decisiones, incidentes, eventos. Solo datos. |
+| **Capítulo I** | `packages/game-core/src/content/ashes-chapter-1.ts` | Escenas del Capítulo I. **Generado** desde [`docs/narrative`](narrative/README.md) con `node tools/check-narrative.mjs --write`; el texto se cambia allí. |
 | **Reglas** | `packages/game-core/src/campaign-book.ts` | `bookStep(book, progress, action, rev)`: función pura que devuelve el estado siguiente o lanza un error. |
 | **Servicio** | `apps/web/src/app/core/campaign.ts` | El único sitio que llama a `bookStep`, guarda y convierte una mazmorra terminada en un resultado. |
 | **Presentación** | `apps/web/src/app/ui/book/` | El objeto, las páginas, el mapa, la narración y el sonido. No decide nada. |
@@ -90,7 +91,8 @@ Las Cenizas se define en `ashes-book.ts` y los dos volúmenes de Saradyn en `blo
 - **Mazmorra nueva:** crear el mapa, registrarlo y poner su `mapId` en el lugar. Deja de estar pendiente.
 - **Misión por tramos:** cada mapa nombra el siguiente en `mission.next`, con su arrastre. Solo el primer mapa va en el lugar, como el Bosque (`cart_road` → `hollow_tree`).
 
-El botín encontrado en la mazmorra se convierte en oro al terminar la misión. En el mercado, Garrán saca una carta por héroe más una del mazo del acto; se compra con el oro común, se revende a mitad de precio (el equipo de clase por 25) y se equipa en el campamento o en el mercado.
+El botín encontrado en la mazmorra se convierte en oro al terminar la misión. En el mercado, Garrán saca una carta por héroe más una del mazo del acto; se compra con el oro común, se revende a mitad de precio (el equipo de clase por 25) y se equipa en el campamento o en el mercado. Si se perdieron las tres calles, en el Acto I saca tres cartas.
+Una escena puede tener además su mercader (`Scene.shop`, con las existencias de `CampaignBook.shops`): se abre desde su página cuando ya se ha decidido, vende hasta agotar y no repone.
 Cada misión da 1 XP a todos los héroes y al Hueco, más el premio del ganador que fija MISIONES §6: oro por héroe, XP extra o una reliquia. La reliquia de los héroes va a la mochila más ligera y no se vende; la del Hueco la lleva un heraldo en las misiones siguientes (más Vida, un dado de ataque o de defensa, o Velocidad). Con su XP el Hueco compra Presagios de campaña (nivel = coste; el nivel 2 pide dos del 1 de su tipo, el 3 tres de su tipo; los universales no piden nada) y los baraja en su mazo en lugar de básicos del mismo tipo, que sigue en 15 cartas. Ahorra para la mejor carta que puede comprar. El campamento muestra su XP, sus Presagios y sus reliquias.
 Al resolver el Interludio empieza el Acto II: los monstruos de las misiones siguientes usan sus segundos valores (REGLAMENTO §15), y la primera visita al mercado saca todo lo que queda del Acto I. Desde la siguiente, Garrán solo vende el mazo del Acto II. El guardado del libro (`aoth.book.v2`) ya contiene todo lo que pide §20.7: XP, oro, clases, cartas, equipo, reliquias, el mazo del Hueco, los ganadores y la misión actual.
 

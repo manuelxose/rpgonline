@@ -23,10 +23,13 @@ await page.goto(`http://localhost:${PORT}/?renderer=${RENDERER}`);
 await page.getByTestId('new-game').click();
 await page.waitForFunction(() => window.__aoth?.game?.board);
 
-const load = (map) => page.evaluate(async (map) => {
-  const g = window.__aoth.game;
-  g.session.startLocal(false, undefined, map); await new Promise((r) => setTimeout(r, 400));
-}, map);
+const load = async (map) => {
+  await page.evaluate(id => window.__aoth.game.session.startLocal(1, id), map);
+  await page.waitForFunction(id => {
+    const g = window.__aoth.game;
+    return g.board?.map.def.id === id && !g.busy() && !g.cinematic();
+  }, map);
+};
 
 const measure = (args) => page.evaluate(async ({ quality, view, table }) => {
   const g = window.__aoth.game, sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -19,6 +19,8 @@ Tipos de escena admitidos: `campaign-intro`, `chapter-opening`, `narrative-scene
 
 `id`, idioma, `hash` del texto grabado, perfil de narrador, `status` (`temporary` o `final`), `version`, archivo, duración, inicio y fin de cada párrafo, dirección, motor, variante, clave de caché y fecha. Está en `apps/web/public/assets/narration/<libro>/<idioma>/manifest.json`.
 
+Las líneas del Capítulo I de Las Cenizas tienen `id` y una grabación cada una, porque no todos los grupos las leen todas. La página las encadena; la que no tiene grabación se lee a su ritmo.
+
 Si alguien cambia el texto de una escena, su hash deja de coincidir: el juego ignora la grabación vieja y el test `narration.spec.ts` lo señala hasta que se regenere.
 
 ## 3. Generar

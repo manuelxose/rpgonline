@@ -562,7 +562,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
   - No salen refuerzos cada turno: las `r` son los puntos donde aparecen los monstruos que invoca el Hueco.
 - **El Ahogado:**
   - *Arrastrar* alcanza 2 casillas. La ficha dice cuerpo a cuerpo, pero acercar 1 a quien ya está al lado no hace nada.
-  - «El agua no le cuesta más» queda fuera, porque ningún mapa tiene agua que cueste más.
+  - El agua no le cuesta más (`swims`): a los héroes, 2 por casilla.
 - **Figuras suplentes:**
   - El Ahogado usa el modelo del Arquero de Tumba (el del Guardia Hueco lo lleva el Carcelero, con quien coincide en el Scriptorium) y Tavia el de Seradyn.
   - Las cargas son barriles de pólvora y cada runa vacía brilla como una fisura abierta.

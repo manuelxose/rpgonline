@@ -84,6 +84,7 @@ export class WorldComponent {
   readonly marks = computed(() => {
     const p = this.p(), open = new Set(this.p().phase === 'map' ? this.open().map((x) => x.id) : []);
     return this.book.places.flatMap((place) => {
+      if (place.kind === 'skirmish') return []; // part of the story of the town, not a place of its own
       const done = p.results[place.id], target = place.id === p.target;
       if (done) return [{ place, state: done === 'heroes' ? 'won' : 'lost', icon: done === 'heroes' ? 'mk-won' : 'mk-lost', open: false, tag: '', note: done === 'heroes' ? 'Victoria de los héroes' : 'Victoria del Hueco' }];
       if (target) return [{ place, state: 'target', icon: 'mk-target', open: false, tag: '', note: 'Destino de la expedición' }];

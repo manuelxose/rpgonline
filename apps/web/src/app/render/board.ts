@@ -48,7 +48,7 @@ import {
   getWaterMaterial, updateRunes, updateWater,
 } from './art/materials';
 import { Tweener, ease } from './art/tween';
-import { Effects } from './effects';
+import { Effects, rimLit } from './effects';
 import { cursorStep } from './cursor';
 
 export type OverlayKind = 'reach' | 'attack' | 'magic' | 'heal' | 'hazard' | 'target' | 'buff';
@@ -108,6 +108,10 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
   echo_chamber: { void: 0x0a0812, sky: 0xa996e0, ground: 0x2b2a33, hemi: 1.15, moon: 0xc8b8f0, moonI: 1.7, warm: 0xa685e5, warmI: .75, amb: .5, floor: 0x9a98a4, mist: 0xb2aed0 },
   // La Procesión de los Huecos (paleta Calzada y Fosa): slate #24202a, void #7a5ac8, worn gold #c9a45c; procession torches
   procession_causeway: { void: 0x09080c, sky: 0x8a80a8, ground: 0x24202a, hemi: 1.1, moon: 0xa996e0, moonI: 1.4, warm: 0xffa04a, warmI: 1.0, amb: .5, floor: 0x8c8690, mist: 0x9a94a8 },
+  // Capítulo I (stand-in palettes until Brasal's own kit): the square before dawn with fire on its doors, the flooding gallery, smoke in the streets
+  c1_e2: { void: 0x07080b, sky: 0x8492ac, ground: 0x3a2a20, hemi: 1.12, moon: 0xaec0e0, moonI: 1.45, warm: 0xff8a3c, warmI: 1.15, amb: .52, floor: 0x8a847a, mist: 0xa8a8ac },
+  c1_e3: { void: 0x080909, sky: 0x6f9aa0, ground: 0x3a2f28, hemi: 1.1, moon: 0x6aa0aa, moonI: 1.45, warm: 0xff8a36, warmI: 1.05, amb: .54, floor: 0x76706a, mist: 0x98aaa8 },
+  c1_e4: { void: 0x0a0807, sky: 0xa89c90, ground: 0x33271f, hemi: 1.12, moon: 0xb8bccc, moonI: 1.35, warm: 0xff8436, warmI: 1.0, amb: .52, floor: 0x857b70, mist: 0xb4a898 },
   vow_pits: { void: 0x08070b, sky: 0x9a88c8, ground: 0x24202a, hemi: 1.1, moon: 0xb8a6ea, moonI: 1.5, warm: 0xc9a45c, warmI: .9, amb: .5, floor: 0x86808e, mist: 0xa69ec0 },
   // La Torre del Vigía (stand-in palette until its own kit): cold ridge night, wind-grey stone, the lantern's warm gold
   outer_stair: { void: 0x07090c, sky: 0x7d8ea8, ground: 0x2a2c30, hemi: 1.15, moon: 0xb8c8e6, moonI: 1.6, warm: 0xffb45a, warmI: .8, amb: .5, floor: 0x8a8c90, mist: 0x9aa6b4 },
@@ -126,7 +130,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -139,15 +143,6 @@ const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?:
 };
 
 const TOKEN_GEO = new THREE.CylinderGeometry(0.17, 0.19, 0.07, 28);
-/** Bright just over the ground, gone at both ends. */
-let rising: THREE.DataTexture | null = null;
-function risingLight() {
-  if (!rising) {
-    rising = new THREE.DataTexture(new Uint8Array(Array.from({ length: 32 }, (_, i) => { const v = Math.round(255 * Math.pow(1 - i / 31, 1.8) * Math.min(1, i / 7)); return [v, v, v, 255]; }).flat()), 1, 32);
-    rising.magFilter = THREE.LinearFilter; rising.needsUpdate = true;
-  }
-  return rising;
-}
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
 const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true, opacity: 0.85, depthWrite: false });
 // captains (§15): a second, glowing ember ring and a few red sparks on the plinth
@@ -1230,14 +1225,15 @@ export class BoardRenderer {
     bar.renderOrder = 15;
     bar.scale.set(0.8, 0.16, 1);
     this.scene.add(bar);
-    // light that rises round the feet and fades by the chest: a shell round the whole figure would veil it
-    const aura = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.4, 1, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, map: risingLight(), transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    rimLit(aura.material);
     aura.visible = false;
     this.scene.add(aura);
     const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
     mini.onEvent = (e) => this.onFigure(v, e);
+    // Encounter reinforcements can render before the next full unit sync.
+    this.updateBar(v);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
-    this.updateBar(v); // or it would hang blank until the next sync
     const env = this.env;
     if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound') mini.onSettle = () => { // the real model has replaced its stand-in
       if (u.defId === 'ash_hound' && mini.creature) { asHound(mini.creature); mini.height = 1.05; }
@@ -1293,7 +1289,7 @@ export class BoardRenderer {
     const color = v.unit.inventory.includes('vault_ember') ? 0xffa040 : st.includes('shielded') ? 0x9fc8ff : st.includes('immobilized') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
     v.aura.visible = color !== null && !v.unit.dead;
     if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
-    v.aura.scale.set(1, v.mini.height * 0.6, 1);
+    v.aura.scale.set(0.9, v.mini.height * 1.1, 0.9);
   }
 
   private syncLava(s: GameState) {
@@ -1533,12 +1529,15 @@ export class BoardRenderer {
     if (!v) return new THREE.Vector3();
     return v.mini.root.position.clone().add(new THREE.Vector3(0, v.mini.height * yOffset, 0));
   }
-  muzzleWorld(id: string): THREE.Vector3 {
+  /** Where a shot leaves; `tip` when it leaves the head of the weapon (spells) and not the hand (arrows, knives). */
+  muzzleWorld(id: string, tip = false): THREE.Vector3 {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
     v.mini.root.updateMatrixWorld(true);
     const root=v.mini.root;
     if (v.unit.side!=='hero') return v.mini.muzzle.getWorldPosition(new THREE.Vector3());
+    const at=new THREE.Vector3();
+    if (tip && v.mini.figure?.gear.edge(new THREE.Vector3(),at)) return at;
     const weapon=v.unit.equipment.weapon;
     const held=weapon ? root.getObjectByName('gear:'+weapon) : root.getObjectByName('WeaponR');
     return (held ?? v.mini.muzzle).getWorldPosition(new THREE.Vector3());
@@ -1720,7 +1719,8 @@ export class BoardRenderer {
       if (room) {
         const x = (room.x0+room.x1)/2, y = (room.y0+room.y1)/2;
         const theme = this.map.def.underground?.theme;
-        if (!theme || theme === 'none') return this.focusOn({x,y}, true);
+        // the board of a skirmish is a single area
+        if (!theme || theme === 'none') return this.focusOn(Math.hypot(x-cx, y-cy) > 6 ? {x:cx, y:cy} : {x,y}, true);
         // A whole mine can be one room. Its midpoint can put the party entirely off screen.
         return this.focusOn(Math.hypot(x-cx, y-cy) > 3 ? {x:cx, y:cy} : {x,y}, true, 16.5);
       }
@@ -2084,7 +2084,7 @@ export class BoardRenderer {
       v.bar.position.copy(v.mini.root.position).add(new THREE.Vector3(0, v.mini.height + 0.22, 0));
       v.bar.visible = !v.unit.dead && v.mini.root.visible && v.mini.root.scale.x > 0.5 &&
         (v.unit.side === 'enemy' || v.unit.hp < v.unit.maxHp || !!v.unit.statuses.length);
-      v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.3 + 0.02);
+      v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.5);
       const foe = v.mini.root.userData['foe'] as THREE.Object3D | undefined;
       if (foe) foe.visible = !v.unit.dead;
       const lead = v.mini.root.userData['captain'] as THREE.Object3D | undefined;
@@ -2128,10 +2128,10 @@ export class BoardRenderer {
       for (const [id, l] of this.lanterns) { const v = this.units.get(id)!; l.update(dt, t, !v.unit.dead && !v.unit.downed && v.mini.root.visible, id === this.selectedId); }
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
-      this.surroundings?.update(t, this.camera.position);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
+      this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
       if (this.gorge) this.seeThrough();
       else if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;

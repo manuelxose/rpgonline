@@ -161,6 +161,7 @@ export function plantFigure(kind: 'bridge_root' | 'sap_heart', opts: { quality?:
     },
     setLocomotion: () => undefined,
     freeze(s) { hold = Math.max(hold, s); },
+    leadTime: (anim) => (anim === 'cast' ? 0.8 : 0.35) * 0.3,
     play(anim, speed = 1): AnimHandle {
       finish();
       const dur = (anim === 'entrance' ? GROW : anim === 'death' ? BREAK : anim === 'heal' ? 0.9 : anim === 'cast' || anim === 'roar' ? 0.8 : 0.35) / speed;

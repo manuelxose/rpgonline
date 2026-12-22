@@ -1,15 +1,31 @@
 import { expect, it } from 'vitest';
-import { BLOOD_BOOK, HERO_IDS, autoplay, createGame, getMap, placeOf } from './index';
+import { BLOOD_BOOK, HERO_IDS, UNIT_DEFS, autoplay, createGame, getMap, placeOf, validateMapDef } from './index';
 
 const owners = Object.fromEntries(HERO_IDS.map(id => [id, 'p1']));
 
-it.each(['rellegar', 'acolito'])('Acto I · %s conserva el terreno de Raven Pass y es jugable', id => {
-  const mapId = placeOf(BLOOD_BOOK, id).mapId!;
+it('Rellegar conserva calzada y camino de tierra entre orillas y bosque automáticos', () => {
+  const m = getMap('rellegar_rest');
+  expect(validateMapDef(m.def)).toEqual([]);
+  expect(m.groundAt(5, 13)).toBe('stone');
+  expect(m.groundAt(14, 14)).toBe('dirt');
+  expect(m.groundAt(4, 12)).toBe('wet');
+  expect(m.groundAt(4, 10)).toBe('mud');
+  expect(m.groundAt(3, 7)).toBe('forest_floor');
+});
+
+it('el Acto I abre a Splig en Rellegar y la escolta en el acólito', () => {
+  expect(['rellegar', 'acolito'].map(id => placeOf(BLOOD_BOOK, id).mapId)).toEqual(['rellegar_rest', 'saradyn_escort']);
+});
+
+it.each([['rellegar_rest', 28, 'splig'], ['saradyn_escort', 28, null], ['saradyn_isle', 0, 'ilvar']] as const)('%s conserva el terreno de Raven Pass y es jugable', (mapId, x, boss) => {
   const m = getMap(mapId), pass = getMap('raven_pass');
   expect(m.def.environment).toEqual(pass.def.environment);
-  const x = mapId === 'rellegar_rest' ? 28 : 0; // the camp islet, whichever chapter plays on it
   const soil = m.def.ground!.slice(1, -1).map(row => row.slice(1, -1));
   expect(soil).toEqual(pass.def.ground!.slice(36, 36 + soil.length).map(row => row.slice(x, x + m.width - 2)));
-  const { state } = autoplay(createGame({ seed: 1, owners, mapId }), { maxCommands: 3000 });
+  const game = createGame({ seed: 1, owners, mapId });
+  const bosses = Object.values(game.units).filter(u => UNIT_DEFS[u.defId]?.boss);
+  expect(bosses.map(u => u.defId)).toEqual(boss ? [boss] : []);
+  const { state } = autoplay(game, { maxCommands: 3000 });
+  for (const b of bosses) expect(state.units[b.id]?.dead).toBe(true);
   expect(state.phase, JSON.stringify([state.round, state.revealedAreas, state.objective])).toBe('victory');
 }, 30000);

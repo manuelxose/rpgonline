@@ -193,7 +193,7 @@ export class Presenter {
         this.acting.set(e.unitId);
         const u = this.cur!.units[e.unitId]!;
         if (u.side === 'hero') { this.cur!.activeHeroId = e.unitId; this.board.setSelected(e.unitId); void this.board.play(e.unitId, 'select', sp); this.say(e.unitId, 'select', .4); }
-        if (this.cinematic) this.board.follow(e.unitId);
+        if (this.cinematic) this.board.follow(u.hidden ?? e.unitId); // out of sight a hero is off the board: look at the token
         break;
       }
       case 'moved': {
@@ -508,7 +508,7 @@ export class Presenter {
       if (v.proj === 'arrow' && e.cells) {
         const high = e.abilityId === 'rain_of_arrows'; // loosed at the sky, or straight at the mark
         await Promise.all(e.cells.slice(0, 9).map((c, i) => sleep(i * 40).then(() => this.board.fx.projectile(high ? this.board.muzzleWorld(e.unitId).setY(2) : this.board.muzzleWorld(e.unitId), this.board.cellWorld(c, 0.1), 'arrow', sp))));
-      } else await this.board.fx.projectile(this.board.muzzleWorld(e.unitId), to, v.proj, sp);
+      } else await this.board.fx.projectile(this.board.muzzleWorld(e.unitId, v.proj !== 'arrow' && v.proj !== 'knife'), to, v.proj, sp);
     }
     const from = this.board.unitWorld(e.unitId, 0);
     this.board.fx.signature(e.abilityId, from, focus ? this.board.cellWorld(focus, 0) : from, sp);
@@ -546,9 +546,9 @@ export class Presenter {
     const look = attacker.side === 'hero' ? CASTS[e.abilityId] : undefined, melee = e.style === 'melee' && !look?.proj;
     const key = e.attackerId + e.abilityId;
     this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
-    let landed!: (left: number) => void;
-    const left = new Promise<number>((ok) => (landed = ok));
-    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, (left) => { this.sfx('diceSettle'); landed(left); });
+    let timed!: (at: number) => void;
+    const settled = new Promise<number>((r) => (timed = r));
+    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
     if (!inArea) {
       this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) { // both of them in the frame, closer the nearer they stand
@@ -556,16 +556,23 @@ export class Presenter {
         this.board.follow({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 }, Math.min(1.1, 0.72 + gap * 0.05), 2.2);
       }
       await this.board.faceToward(e.attackerId, target, sp);
-      // the blow lands as the dice come to rest, so body, sparks and damage answer it at once
-      await Promise.race([dice, left.then((s) => sleep(Math.max(0, s * 1000 - (melee ? 380 : 620) / sp)))]);
       const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
         : surge ? 'critical' : heavy ? 'heavy' : 'melee';
+      const kind: ProjectileKind = look?.proj ?? (e.style === 'ranged' ? 'arrow' : e.abilityId === 'ember_curse' || e.abilityId === 'ash_hex' ? 'ember' : 'bolt');
+      const spell = kind !== 'arrow' && kind !== 'knife', deed = { ability: e.abilityId, blow: this.blow.n };
+      // the blow (or its projectile) lands just after the dice clear the table, so that contact, reaction and number are one moment
+      const air = e.style === 'melee' ? 0 : this.board.fx.flight(this.board.unitWorld(e.attackerId), this.board.unitWorld(e.targetId), kind, sp);
+      void dice.then(() => this.rolling.set(false));
+      const lead = (this.board.miniature(e.attackerId)?.leadTime(anim, deed) ?? 0) / sp;
+      await sleep(Math.max(0, await settled + 180 / sp - (lead + air) * 1000 - performance.now()));
       if (HEX[e.abilityId]) this.board.fx.gather(() => this.board.muzzleWorld(e.attackerId), HEX[e.abilityId]!, .5 / sp);
-      const h = this.board.play(e.attackerId, anim, sp, { ability: e.abilityId, blow: this.blow.n });
+      const h = this.board.play(e.attackerId, anim, sp, deed);
       if (VOICE[attacker.defId]) this.sfx(VOICE[attacker.defId]!, e.attackerId);
       await h.impact;
-      this.board.fx.signature(e.abilityId, this.board.unitWorld(e.attackerId, 0), this.board.unitWorld(e.targetId, 0), sp);
+      const from = this.board.unitWorld(e.attackerId, 0);
+      if (e.style === 'magic' && spell) { const tip = this.board.muzzleWorld(e.attackerId, true); from.x = tip.x; from.z = tip.z; }
+      if (!(melee && attacker.side === 'hero')) this.board.fx.signature(e.abilityId, from, this.board.unitWorld(e.targetId, 0), sp); // a hero's blade already draws its own path
       if (e.abilityId==='returning_blade') {
         const to=this.board.unitWorld(e.targetId,.55);
         this.sfx('sword',e.attackerId);
@@ -580,8 +587,7 @@ export class Presenter {
         } else await dice;
       } else if (e.style !== 'melee') {
         this.sfx(look?.sfx ?? (e.style === 'ranged' ? 'arrow' : 'magic'), e.attackerId);
-        const kind: ProjectileKind = look?.proj ?? (e.style === 'ranged' ? 'arrow' : e.abilityId === 'ember_curse' || e.abilityId === 'ash_hex' ? 'ember' : 'bolt');
-        await Promise.all([dice, this.board.fx.projectile(this.board.muzzleWorld(e.attackerId), this.board.unitWorld(e.targetId, 0.55), kind, sp)]);
+        await Promise.all([dice, this.board.fx.projectile(this.board.muzzleWorld(e.attackerId, spell), this.board.unitWorld(e.targetId, 0.55), kind, sp)]);
       } else {
         this.sfx(look?.sfx ?? (heavy ? 'heavy' : 'sword'), e.attackerId);
         await dice;

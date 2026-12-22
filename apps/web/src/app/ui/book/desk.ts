@@ -1,9 +1,10 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { placeOf, sceneOf, type BookAction, type BookProgress, type Scene } from '@aoth/game-core';
+import { placeOf, sceneOf, shopAt, type BookAction, type BookProgress, type Scene } from '@aoth/game-core';
 import { CampaignService } from '../../core/campaign';
 import { AudioService } from '../../core/audio';
 import { SettingsService } from '../../core/settings';
 import { progress } from './geometry';
+import { PLACES } from './town-plan';
 
 /** A double page of the book. `past` marks a scene being read again from the chronicle (its position in the journal). */
 export type Page =
@@ -19,12 +20,15 @@ export interface View { page: Page; p: BookProgress }
 export const key = ({ page: g, p }: View) => [g.kind, 'scene' in g ? g.scene : '', 'past' in g ? g.past : '', 'at' in g ? g.at : '', g.kind === 'scene' && g.past === undefined ? p.journal.filter((j) => j.kind === 'scene').length : ''].join('|');
 
 /** Pictures still to be painted (docs/CAMPANA.md). Pages fall back to the picture of their scene. */
-const UNPAINTED = new Set<string>();
+const UNPAINTED = new Set(['bastian', 'noa', 'lope', 'tiso', 'jimena', 'candela', 'anselmo', 'varkhul', 'portero', 'elias', 'hueco'].map((id) => 'who-' + id));
 export const painted = (id: string) => !UNPAINTED.has(id);
 
 /** Pictures of the campaign library. */
 export const art = (id: string) => `assets/campaign/${id}.webp`;
 export const artSet = (id: string) => `assets/campaign/${id}.sm.webp 800w, assets/campaign/${id}.webp 1600w`;
+
+/** Pages where a way is chosen: the ink runs from it and washes the page away, instead of turning the sheet (book-direction.md). */
+const INKED = new Set(['c1_fork', 'c1_hub', 'c1_hub_late']);
 
 /** Book pages currently open, page turning and history. Local to this reader: nothing here changes the campaign. */
 @Injectable()
@@ -34,7 +38,12 @@ export class Desk {
   private settings = inject(SettingsService);
 
   readonly view = signal<View | null>(null);
-  readonly flip = signal<{ from: View; back: boolean } | null>(null);
+  /** Page being left. With `ink`, it is washed away from that spot (% of the spread) instead of turned. */
+  readonly flip = signal<{ from: View; back: boolean; ink?: { x: number; y: number } } | null>(null);
+  /** The page is torn across: the board is under it. */
+  readonly torn = signal(false);
+  /** Openings already lit: the ember lights each of them once. */
+  readonly dawned = new Set<string>();
   readonly opened = signal(false);
   /** Full-screen inspection of the map. */
   readonly inspecting = signal(false);
@@ -43,6 +52,8 @@ export class Desk {
   readonly pickedRoute = signal<string | null>(null);
   /** Same action as the main button of the page; set by the page itself. */
   readonly forward = signal<(() => void) | null>(null);
+  /** Scene whose merchant this reader is looking at: leaving the scene leaves the stall. */
+  private stall = '';
   /** Sound panel. */
   readonly sound = signal(false);
   /** When the page last changed: a second click meant for the old page must not act on the new one. */
@@ -50,6 +61,10 @@ export class Desk {
   touched() { this.fresh = performance.now(); }
   /** Paragraphs already read on each page, so going to the map and back does not tell it again. */
   readonly read = new Map<string, number>();
+  /** Last shot whose sounds were heard on each page. */
+  readonly heard = new Map<string, number>();
+  /** The page asks for silence. */
+  readonly hush = signal(false);
   /** Goes down to the dungeon of this page. Given by the book, because it changes the screen. */
   play: () => void = () => {};
   readonly still = () => this.settings.s.reducedMotion;
@@ -62,16 +77,17 @@ export class Desk {
     // never keeps telling, or narrating, a scene the group has already left. Someone leafing back stays where they are.
     effect(() => {
       const p = this.campaign.prog();
+      if (this.flip()) return; // looked at again when the sheet lands
       untracked(() => {
         const v = this.view();
-        if (p && v && this.opened() && !this.flip() && !this.past() && v.page.kind !== 'flyleaf' && v.p.rev !== p.rev) this.home();
+        if (p && v && this.opened() && !this.past() && v.page.kind !== 'flyleaf' && v.p.rev !== p.rev) this.home();
       });
     });
   }
 
   /** The page the campaign is on. */
   now(p: BookProgress): Page {
-    if (p.scene) return { kind: 'scene', scene: p.scene };
+    if (p.scene) return this.stall === p.scene && shopAt(this.campaign.book(), p) ? { kind: 'shop' } : { kind: 'scene', scene: p.scene };
     return { kind: p.phase === 'camp' || p.phase === 'shop' ? p.phase : 'map' };
   }
 
@@ -90,6 +106,8 @@ export class Desk {
   settle() { if (this.opened() && this.view()?.page.kind === 'flyleaf') this.show(this.now(this.campaign.prog()!)); }
   close() {
     this.stop();
+    this.audio.hushFoley();
+    this.stall = '';
     this.flip.set(null);
     this.inspecting.set(false);
     this.sound.set(false);
@@ -106,12 +124,19 @@ export class Desk {
     this.view.set(to);
     this.preload(p);
     if (!from || key(from) === key(to)) return;
+    this.audio.hushFoley();
     this.picked.set(null);
     this.pickedRoute.set(null);
     this.forward.set(null);
     this.touched();
     this.audio.play('parchment');
-    if (!this.still()) this.flip.set({ from, back });
+    if (!this.still()) this.flip.set({ from, back, ink: back || page.kind !== 'scene' ? undefined : this.ink(from, p) });
+  }
+  private ink({ page: g }: View, p: BookProgress) {
+    if (g.kind !== 'scene' || g.past !== undefined || !INKED.has(g.scene)) return undefined;
+    const id = p.journal.flatMap((j) => (j.kind === 'decision' && j.scene === g.scene ? [j.choice] : [])).at(-1) ?? '';
+    const zone = sceneOf(this.campaign.book(), g.scene).zones?.[id], place = PLACES[id]; // where the picture and the plan lie on the spread
+    return zone ? { x: zone.x, y: zone.y * .63 } : place ? { x: 2 + place.x * .41, y: 1.5 + place.y * .6 } : { x: 50, y: 40 };
   }
 
   /** One step of the campaign, and the pages it turns. Walking shows the party moving on the map first. */
@@ -125,6 +150,8 @@ export class Desk {
     this.show({ kind: 'map', move: { from, to } });
     this.later(() => this.home(), 3100);
   }
+  /** Goes to the merchant of this scene, and back to the scene. */
+  browse(on: boolean) { const p = this.campaign.prog(); this.stall = on && p?.scene ? p.scene : ''; if (p) this.show(this.now(p), !on); }
   /** Back to the page the campaign is on. */
   home() { const p = this.campaign.prog(); if (p) this.show(this.now(p), this.past()); }
 
@@ -141,6 +168,7 @@ export class Desk {
   back() {
     const g = this.view()?.page;
     if (g?.kind === 'chronicle') return g.at > 0 ? this.show({ kind: 'chronicle', at: g.at - 1 }, true) : undefined;
+    if (g?.kind === 'shop' && this.campaign.prog()?.scene) return this.browse(false);
     const t = this.told()[this.at() - 1];
     if (t) this.reread(t.i, true);
   }
@@ -169,7 +197,7 @@ export class Desk {
   }
   private later(f: () => void, ms: number) { this.timers.push(setTimeout(f, ms)); }
   private stop() { this.timers.forEach(clearTimeout); this.timers = []; }
-  destroy() { this.stop(); this.audio.setScene(null); }
+  destroy() { this.stop(); this.audio.hushFoley(); this.audio.setScene(null); this.audio.theme('none'); }
 }
 
 const sceneArt = (s: Scene) => s.art;

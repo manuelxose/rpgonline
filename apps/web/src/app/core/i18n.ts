@@ -129,6 +129,8 @@ export const ES = {
   capacity_second_reading: 'Segunda lectura', capacityDesc_second_reading: 'Una vez por turno, {n} repite el peor dado de un ataque si fallaba o salía vacío.',
   capacity_steady_guard: 'Guardia firme', capacityDesc_steady_guard: 'Si {n} acaba su turno sin haberse movido, recupera 2 de fatiga.',
   capacity_sidestep: 'Paso de costado', capacityDesc_sidestep: 'Cuando un monstruo hiere a {n}, se aparta a una casilla vecina con menos enemigos cerca.',
+  capacity_belly_laugh: 'Carcajada', capacityDesc_belly_laugh: 'Una vez por ronda, cuando un héroe a 3 casillas o menos de {n} falla un ataque, recupera 1 de fatiga.',
+  capacity_captains_debt: 'Deuda de capitán', capacityDesc_captains_debt: 'Cuando otro héroe cae a 3 casillas o menos de {n}, {n} recupera 3 ♥ y 2 de fatiga.',
   arch_warrior: 'Guerreros', arch_scout: 'Exploradores', arch_mage: 'Magos', arch_healer: 'Sanadores',
   company: 'Compañía', inParty: 'En el grupo', companyHint: 'Elige de uno a cuatro héroes, con un máximo de dos del mismo arquetipo.', changeCompany: 'Cambiar compañía', partyFull: 'No cabe en el grupo',
   strongAt: 'Destaca en', weakAt: 'Flojea en', balanced: 'Sin extremos', gear: 'Equipo inicial', basicAttack: 'Ataque básico', preview: 'Vista previa', turnLeft: 'Girar a la izquierda', turnRight: 'Girar a la derecha',
@@ -229,6 +231,11 @@ export const ES = {
   restHint: 'Descansar (1 PA): al terminar el turno recuperas toda la fatiga. Fatiga actual / Aliento.',
   standHint: 'Levantarse: tira 2 carmesí; recuperas tanta vida como ♥ y tanta fatiga como ✦. Ocupa todo el turno.',
   searchHint: 'Buscar trampas en 2 casillas (1 PA)',
+  leaveName: '«Dejad el nombre»', leaveNameHint: 'Decirle que venís al relevo (1 PA, una sola vez): si superas una prueba de Voluntad, pierde su próximo turno.',
+  withdraw: 'Retirarse', withdrawHint: 'Subir la escalera y dejar la misión. Cuenta como victoria del Hueco.',
+  confirmWithdraw: '¿Retirarse? La misión termina y el Hueco gana. Quien haya caído sale con vosotros.',
+  withdrawnTitle: 'Retirada', withdrawnLead: 'Subís por donde bajasteis. Nadie os persigue.',
+  guard43: 'Guardia número cuarenta y tres', guardStillHint: 'No ataca si no lo atacan.',
   inventoryHint: 'Tira del borde hacia arriba o pulsa para abrir la mochila (I)',
   spaceKey: 'Espacio',
   othersStillActing: 'Otros jugadores aún tienen héroes por activar',
@@ -408,6 +415,8 @@ const EN: Record<I18nKey, string> = {
   capacity_second_reading: 'Second Reading', capacityDesc_second_reading: 'Once per turn, {n} rerolls the worst die of an attack that missed or came up empty.',
   capacity_steady_guard: 'Steady Guard', capacityDesc_steady_guard: 'If {n} ends a turn without moving, {n} recovers 2 fatigue.',
   capacity_sidestep: 'Sidestep', capacityDesc_sidestep: 'When a monster hurts {n}, {n} slips to a neighbouring cell with fewer foes around it.',
+  capacity_belly_laugh: 'Belly Laugh', capacityDesc_belly_laugh: 'Once per round, when a hero within 3 cells of {n} misses an attack, that hero recovers 1 fatigue.',
+  capacity_captains_debt: "Captain's Debt", capacityDesc_captains_debt: 'When another hero falls within 3 cells of {n}, {n} recovers 3 ♥ and 2 fatigue.',
   arch_warrior: 'Warriors', arch_scout: 'Scouts', arch_mage: 'Mages', arch_healer: 'Healers',
   company: 'Company', inParty: 'In the party', companyHint: 'Pick one to four heroes, no more than two of the same archetype.', changeCompany: 'Change company', partyFull: 'No room in the party',
   strongAt: 'Strong at', weakAt: 'Weak at', balanced: 'No extremes', gear: 'Starting gear', basicAttack: 'Basic attack', preview: 'Preview', turnLeft: 'Turn left', turnRight: 'Turn right',
@@ -508,6 +517,11 @@ const EN: Record<I18nKey, string> = {
   restHint: 'Rest (1 AP): recover all fatigue when the turn ends. Current fatigue / Breath.',
   standHint: 'Stand up: roll 2 crimson; regain as much health as ♥ and shed as much fatigue as ✦. Takes the whole turn.',
   searchHint: 'Search for traps within 2 squares (1 AP)',
+  leaveName: '“Leave your name”', leaveNameHint: 'Tell them you have come to relieve them (1 AP, once): pass a Will test and they lose their next turn.',
+  withdraw: 'Withdraw', withdrawHint: 'Climb the stairs and leave the mission. It counts as a win for the Hollow.',
+  confirmWithdraw: 'Withdraw? The mission ends and the Hollow wins. Whoever has fallen comes out with you.',
+  withdrawnTitle: 'Withdrawal', withdrawnLead: 'You go up the way you came down. No one follows.',
+  guard43: 'Guard number forty-three', guardStillHint: 'Does not strike unless struck.',
   inventoryHint: 'Pull the edge up or press to open the pack (I)',
   spaceKey: 'Space',
   othersStillActing: 'Other players still have heroes to activate',
@@ -569,7 +583,7 @@ export const lang = signal<Lang>('es');
 
 export function t(key: I18nKey, vars?: Record<string, string | number>): string {
   let s: string = DICTS[lang()][key] ?? ES[key];
-  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }
 

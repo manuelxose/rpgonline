@@ -21,6 +21,12 @@ Barranco: ~160 llamadas y 1,2 M de triángulos en reposo. En acción se redibuja
 | Barranco, primera carga | 16,3 s | 8,4 s |
 | Corazón de Savia, primera carga | 10,8 s | 1,9 s |
 
+## El reposo de Rellegar
+
+Chrome WebGL, calidad media, 2049 × 1152, vista general. Con un arbusto por casilla de matorral se registraron 209 llamadas y 1 231 518 triángulos. En alta y ultra se mantienen los dos arbustos. El resultado local está en `test-results/rellegar-final/bench-webgl.json`.
+
+La GPU ya estaba al 100 % y a 780 MHz al comenzar. Los 303,93 ms de GPU por fotograma quedan fuera del presupuesto y requieren una medición en reposo antes de comparar velocidades. Se descartó la primera toma de apertura porque aún se veía la cinemática. El medidor espera ahora a que termine. La nueva apertura registró 96 llamadas, 1 195 390 triángulos y 17,22 ms de GPU en `test-results/rellegar-apertura/bench-webgl.json`.
+
 ## Subterráneos HD-2D
 
 Chrome, RTX 3070 Laptop, calidad media, 2049 × 1152, apertura, mediana de 40 dibujos por variante. `BENCH_AB=1` alterna mesa y entorno con el mismo encuadre. Resultados locales en `test-results/underground/bench-matched/bench.json`.

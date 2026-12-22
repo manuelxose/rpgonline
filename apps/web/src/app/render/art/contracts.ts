@@ -18,7 +18,7 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 export type MiniatureKind =
   | HeroId
   | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute' | 'goblin_archer' | 'barghest'
-  | 'varkhul' | 'brannoc' | 'seradyn' | 'morvane';
+  | 'varkhul' | 'brannoc' | 'seradyn' | 'morvane' | 'splig';
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'
@@ -52,6 +52,8 @@ export interface Miniature {
   update(dt: number, time: number): void;
   setLocomotion(mode: 'idle' | 'walk' | 'run'): void;
   /** speed multiplier: 1 normal, 2 accelerated. */
+  /** Seconds from the start of a gesture to its contact or release, at speed 1. */
+  leadTime(anim: OneShotAnim, deed?: Deed): number;
   play(anim: OneShotAnim, speed?: number, deed?: Deed): AnimHandle;
   /** Heroes: conditions shown while nothing else happens. */
   setStatuses?(ids: readonly string[]): void;

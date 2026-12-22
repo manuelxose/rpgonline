@@ -6,7 +6,7 @@ export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 export type Trait = 'night_hunter' | 'craven' | 'slippery';
 /** Standing capacity of a hero sheet (§2). */
 export type Capacity = 'ember_hush' | 'war_litany' | 'borrowed_cover' | 'storm_ward' | 'shake_off' | 'crow_eyes' | 'field_surgeon'
-  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep';
+  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep' | 'belly_laugh' | 'captains_debt';
 /** What a hero is trained as (§19): decides the two classes on offer. */
 export type Archetype = 'warrior' | 'scout' | 'mage' | 'healer';
 /** One side of a monster sheet: the values of a common or a captain in one act (§15). */
@@ -44,6 +44,8 @@ export interface UnitDef {
   boss?: boolean;
   /** Flies: ignores terrain and figures while moving, and still ends on a free floor cell. */
   flying?: boolean;
+  /** Water costs it nothing extra. */
+  swims?: boolean;
   /** Walks through closed doors and gates (Ilvar, MISIONES INT-A). */
   phasing?: boolean;
   /** Living Slag: the cells it leaves burn whoever steps in until its next activation. */
@@ -191,6 +193,27 @@ export const HEROES: Record<string, UnitDef> = {
     abilities: ['tide_lash', 'undertow', 'tide_break', 'living_water', 'dragon_unbound'], basic: 'tide_lash',
     color: '#1fb5b0', lore: 'El mar la devolvió con un dragón tatuado en los brazos. Cuando lo llama, la tinta se vuelve agua.',
   },
+  inigo: {
+    id: 'inigo', name: 'Íñigo', title: 'El Segador', side: 'hero', archetype: 'warrior', role: 'Hacha en área y provocación',
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 2, will: 3, instinct: 2 },
+    abilities: ['brutal_cleave', 'whirling_axe', 'rending_blow', 'challenge', 'unbreakable'], basic: 'brutal_cleave',
+    color: '#d9a520', lore: 'Vino de tierras de sol para una sola cosecha. No se quita el sombrero ni bajo tierra: dice que la cinta le recuerda por dónde se vuelve a casa.',
+  },
+  manveth: {
+    id: 'manveth', name: 'Manveth', title: 'El Último en Irse', side: 'hero', archetype: 'scout', role: 'Dagas y ánimo del grupo',
+    maxHp: 10, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 2, knowledge: 2, will: 3, instinct: 4 }, capacity: 'belly_laugh',
+    abilities: ['dagger_flurry', 'throwing_knives', 'venom_blade', 'disengage', 'last_round'], basic: 'dagger_flurry',
+    color: '#3f8fc4', lore: 'Ha cerrado todas las tabernas de Brasal y dos de sus murallas. Se ríe antes de la pelea, porque después nunca se sabe.',
+  },
+  martino: {
+    id: 'martino', name: 'Martiño', title: 'El Último Capitán', side: 'hero', archetype: 'warrior', role: 'Aguante y contraataque',
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 2, will: 4, instinct: 1 }, capacity: 'captains_debt',
+    abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'challenge', 'to_the_last'], basic: 'sword_strike',
+    color: '#d8ccb0', lore: 'De su compañía solo volvió él, con las placas de todos colgadas al pecho. No levanta la voz: dice que ya le oyen los que tienen que oírle.',
+  },
 };
 
 export const ENEMIES: Record<string, UnitDef> = {
@@ -289,6 +312,18 @@ export const ENEMIES: Record<string, UnitDef> = {
     group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
     lore: 'Anidan en los árboles quemados y llevan brasas en las plumas.',
   },
+  splig: {
+    id: 'splig', name: 'Splig', title: 'Rey de todos los goblins', side: 'enemy', role: 'Jefe de Rellegar',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 2, will: 3, instinct: 5 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['splig_chop'], basic: 'splig_chop', color: '#b35227', boss: true, summon: 'ash_hound',
+    lore: 'Desde que encontró la llave del recinto, Splig cobra peaje por las dos calzadas. Nadie le ha dicho que la puerta lleva años sin cerradura.',
+    bossText: {
+      intro: 'Splig se cala el casco. «¡Un peaje por cabeza! Y otro por cada espada».',
+      defensive: 'Splig silba entre los colmillos. Los sabuesos acuden a proteger a su rey.',
+      enraged: '«¡Se acabaron las rebajas!» Splig ataca dos veces por ronda.',
+      defeated: 'Splig pierde el casco y sale corriendo. La llave tintinea sobre las losas.',
+    },
+  },
   morvane: {
     id: 'morvane', name: 'Morvane', title: 'La Cosechadora', side: 'enemy', role: 'Heraldo del Bosque',
     maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 3, will: 4, instinct: 4 }, movement: 4, defense: ['steel'], ap: 1,
@@ -325,8 +360,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   drowned: {
     id: 'drowned', name: 'Ahogado', title: 'Minero de la veta inundada', side: 'enemy', role: 'Arrastra con sus brazos largos',
-    // shortcut: the sheet's "water costs it nothing extra" is left out, as no map with water uses it yet
-    maxHp: 5, movement: 3, defense: ['steel'], ap: 1, abilities: ['drowned_drag'], basic: 'drowned_drag', color: '#4a5a56',
+    maxHp: 5, movement: 3, swims: true, defense: ['steel'], ap: 1, abilities: ['drowned_drag'], basic: 'drowned_drag', color: '#4a5a56',
     group: { 2: [2, 1], 3: [2, 1], 4: [3, 1] },
     lore: 'Bajaron a la veta madre cuando el agua subía. Siguen allí abajo, tirando de quien pasa.',
   },
@@ -389,6 +423,17 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
     lore: 'Peregrinos del Santuario. Los encadenaron al borde de la fosa para que oyeran el cántico entero.',
   },
+  // CAPÍTULO I (docs/narrative): the skirmishes
+  tiso: {
+    id: 'tiso', name: 'Tiso Barral', title: 'El que tenía los perros', side: 'npc', role: 'Si cae, gana el Hueco',
+    maxHp: 8, movement: 0, defense: ['ash'], ap: 0, abilities: [], basic: '', color: '#7a6a58',
+    lore: 'Sabe el nombre de todos. No ha pedido que lo defiendan; ha pedido que no les tiren a la cabeza.',
+  },
+  miner: {
+    id: 'miner', name: 'Minero', title: 'De la Cuadrilla del Siete', side: 'npc', role: 'Hay que liberarlo y sacarlo',
+    maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#6a5c4c',
+    lore: 'Cuatro bajaron y cuatro cuentan en voz alta, para que arriba sepan que siguen siendo cuatro.',
+  },
   tavia: {
     id: 'tavia', name: 'Tavia la Fundidora', title: 'Guía de las minas', side: 'npc', role: 'Guía: lee las vetas',
     maxHp: 8, movement: 4, defense: ['ash'], ap: 0, abilities: [], basic: '', color: '#7a5a3a',
@@ -405,7 +450,7 @@ export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
 /** The default party. */
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 /** Every playable hero; HERO_IDS stays the party a game starts with when nobody picks one. */
-export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia'] as const;
+export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia', 'inigo', 'manveth', 'martino'] as const;
 export type HeroId = (typeof ROSTER)[number];
 export const isHeroId = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
 /** Party composition: 1 to 4 different heroes, no more than two of an archetype (each has two classes and no class is played twice). */

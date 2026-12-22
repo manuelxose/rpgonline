@@ -5,6 +5,16 @@ import { GameMap, HERO_IDS, MAPS, autoplay, createGame, findPathAStar, getMap, h
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'p1']));
 
 describe('El Paso del Cuervo', () => {
+  it('climbs the exposed west stair into the next storey without changing maps', () => {
+    const tower = getMap('raven_tower_2');
+    for (let y = 12; y > 8; y--) {
+      expect(tower.canClimb(2, y, 2, y - 1)).toBe(true);
+      expect(tower.hasDeck(2, y - 1)).toBe(false);
+    }
+    expect(tower.canClimb(2, 8, 3, 8)).toBe(true);
+    expect(tower.hasDeck(4, 8)).toBe(true);
+    expect(tower.canClimb(3, 8, 4, 8, 0, 1)).toBe(true);
+  });
   const m = getMap('raven_pass');
   it('is valid, tiered and keeps its bridge and lookout as decks', () => {
     expect(validateMapDef(MAPS.raven_pass!)).toEqual([]);

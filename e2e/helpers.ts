@@ -6,7 +6,9 @@ const NARRATION = 'apps/web/public/assets/narration/ashes/es/';
 export const ownerVoicePresent = Object.values(JSON.parse(readFileSync(NARRATION + 'manifest.json', 'utf-8')).cues as Record<string, { profile: string; src: string }>)
   .every((c) => c.profile !== 'owner' || existsSync(NARRATION + c.src));
 /** The browser's 404 for one of those absent recordings: the game falls back to text, so it is not an error. */
-export const missingOwnerVoice = (m: ConsoleMessage) => !ownerVoicePresent && /\/narration\/.*\.owner\.v\d+\.ogg/.test(m.location().url);
+/** The figures' lines (art/scripts/bark_build.py) are kept out of git the same way: without a manifest they stay as text. */
+const barksPresent = existsSync('apps/web/public/assets/voice/es/manifest.json');
+export const missingOwnerVoice = (m: ConsoleMessage) => (!ownerVoicePresent && /\/narration\/.*\.owner\.v\d+\.ogg/.test(m.location().url)) || (!barksPresent && /\/voice\/es\/manifest\.json/.test(m.location().url));
 
 /** The loading screen has its own tests (intro.spec.ts); the rest start at the title. */
 export const skipIntro = (context: BrowserContext) => context.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));
@@ -83,3 +85,9 @@ export async function playUntilOver(pages: Page[], owner: (heroId: string) => Pa
 export async function expectSameRevision(pages: Page[]) {
   await expect.poll(async () => new Set(await Promise.all(pages.map(async (p) => (await view(p))?.revision))).size, { timeout: 20_000 }).toBe(1);
 }
+
+/** Jumps to the bells as a book saved before Chapter I would open there: the map comes next. The chapter has a test of its own. */
+export const skipChapter = (p: Page) => p.evaluate(() => {
+  const { service } = (window as any).__aothBook, b = service.prog();
+  service.save({ ...b, rev: b.rev + 1, scene: 'prologue_bells', chosen: undefined, journal: [...b.journal, { kind: 'scene', scene: 'prologue_bells' }] });
+});

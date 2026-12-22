@@ -47,3 +47,20 @@ En este equipo (`devicePixelRatio` 1,5), Medio y Alto renderizan a la misma reso
 - **No se ha medido** en una GPU integrada ni a 1366×768 ni a 2560×1440 en hardware real. Las tres resoluciones se comprobaron visualmente (maquetación), no en rendimiento.
 - **Coste principal en Medio y Alto: unas 2000 draw calls en la escena del jefe.** Los props (huesos, velas, escombros, piezas de las miniaturas) no se instancian; solo se instancian suelos y muros. Es la primera optimización recomendada para el Hito 02: fusionar geometría estática por área e instanciar los props repetidos.
 - **Bundle inicial de producción: 5,5 MB** (1,48 MB transferidos con compresión). Three.js y el WASM de Rapier incrustado son la mayor parte.
+
+## Actualización: héroes animados (22/12/2026)
+
+Mismo portátil (RTX 3070 Laptop), Chrome sin ventana con ANGLE D3D11, 1920×1080, preset Medio, build de desarrollo, 6 s por medida. «Antes» es el commit `c4e146f`.
+
+| Escena | Antes | Después | Percentil 95 (antes / después) |
+|---|---|---|---|
+| La Entrada Olvidada | 59,3–60 | 60 | 16,8 / 16,8 ms |
+| El Trono Ceniciento, con Varkhul a la vista (GPU compartida con otros programas) | 48,4 · 51,2 · 55,8 | 47,9 · 50,7 · 53,2 | 33,3–33,4 / 33,4 ms |
+| La misma sala, equipo libre: grupo original | sin medir | 57 | — / 16,8 ms |
+| La misma sala, equipo libre: Torvald, Nilo, Vesna y Runa | — | 52,2 | — / 33,3 ms |
+
+- **Tras unir `main`, con las mallas nuevas:** 60 FPS en la entrada y en la sala del jefe con los dos grupos, a 45.000 triángulos por figura. Con Orsen, Liss, Ingrith y Sabeth, 59,3 en la sala del jefe y un fotograma suelto de 67 ms. Percentil 95 de 16,8 ms en todos. Una medida de 6 s por escena, el mismo día. No se ha investigado a qué se debe la mejora.
+- **Antes de unir `main`, la sala del jefe no llegaba a 60 FPS.** Tampoco llegaba antes de los héroes: medidas alternadas, las dos versiones se solapan. Con el equipo libre solo se ha medido la nueva; hubo un tirón aislado de 317 ms en una de las dos tandas.
+- Las figuras ya no son más pesadas: Kael pasa de 32 305 a 29 546 triángulos y de 5 materiales a 1. El controlador de los cuatro héroes gasta 0,25 ms de CPU por fotograma.
+- Los clips se comparten entre los dieciocho héroes: 3,5 MB (586 KB con gzip) una sola vez.
+- No se ha medido en otra GPU ni en móvil.

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { ABILITIES, CLASSES, ITEMS, OMENS, RELICS, bookHealth, bookLessons, illustrationOf, resaleOf } from '@aoth/game-core';
+import { ABILITIES, CLASSES, ITEMS, OMENS, RELICS, bookHealth, bookLessons, canSell, holds, illustrationOf, resaleOf, sceneOf, shopAt } from '@aoth/game-core';
 import { Desk, art, artSet, type View } from './desk';
 
 const SLOTS = ['weapon', 'offhand', 'trinket'] as const;
@@ -13,22 +13,23 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
   styleUrls: ['./page.css', './rest-page.css'],
   host: { '[class.market]': '!camp()' },
   template: `
-    <div class="picture"><img [src]="art(camp() ? 'camp' : 'market')" [attr.srcset]="artSet(camp() ? 'camp' : 'market')" sizes="(max-width: 900px) 800px, 1600px" alt="" /></div>
+    <div class="picture"><img [src]="art(painting())" [attr.srcset]="artSet(painting())" sizes="(max-width: 900px) 800px, 1600px" alt="" /></div>
     <header class="title">
-      <h2>{{ camp() ? 'El campamento' : 'El mercado' }}</h2>
-      <p class="kicker">{{ camp() ? 'Al raso' : 'Plaza del mercado' }}</p>
+      <h2>{{ camp() ? 'El campamento' : shop()?.name ?? 'El mercado' }}</h2>
+      @if (camp() || !shop()) { <p class="kicker">{{ camp() ? 'Al raso' : 'Plaza del mercado' }}</p> }
     </header>
 
     @if (!camp()) {
-      <section class="stall" aria-label="Puesto de Garrán">
-        <p class="line"><b>Garrán, maestra del mercado</b>Los puestos huelen a hierro y a sebo. <span data-testid="gold">{{ view().p.purse.gold }} de oro</span> en la bolsa común.</p>
+      <section class="stall" [attr.aria-label]="'Puesto de ' + keeper().name">
+        <p class="line"><b>{{ keeper().name }}{{ shop() ? '' : ', maestra del mercado' }}</b>{{ shop()?.line ?? 'Los puestos huelen a hierro y a sebo.' }} <span data-testid="gold">{{ view().p.purse.gold }} de oro</span> en la bolsa común.</p>
         <ul class="wares">
           @for (w of wares(); track w.id) {
-            <li><button type="button" class="ware" [class.on]="ware() === w.id" [disabled]="still()" [attr.data-testid]="'ware-' + w.id" [title]="w.description" (click)="pickWare(w.id)"><img [src]="picture(w.id)" alt="" /><b>{{ w.name }}</b><small>{{ w.price }} de oro<br /><span>{{ w.description }}</span></small></button></li>
+            <li><button type="button" class="ware" [class.on]="ware() === w.id" [disabled]="still()" [attr.data-testid]="'ware-' + w.id" [title]="w.description" (click)="pickWare(w.id)"><img [src]="picture(w.id)" alt="" /><b>{{ w.name }}@if (w.n > 1) { ({{ w.n }}) }</b><small>{{ w.price }} de oro<br /><span>{{ w.description }}</span></small></button></li>
           }
         </ul>
-        @if (view().p.market?.closing) { <p class="note" data-testid="closing">Garrán saca todo lo que le queda: después de hoy solo venderá género del Acto II.</p> }
-        @if (!wares().length) { <p class="note">Garrán no tiene más género hasta la próxima visita.</p> }
+        @if (short(); as s) { <p class="note" data-testid="shortage">{{ s }}</p> }
+        @if (!shop() && view().p.market?.closing) { <p class="note" data-testid="closing">Garrán saca todo lo que le queda: después de hoy solo venderá género del Acto II.</p> }
+        @if (!wares().length) { <p class="note">{{ keeper().name }} no tiene más género{{ shop() ? '' : ' hasta la próxima visita' }}.</p> }
         @else if (ware(); as w) { <p class="note">{{ ITEMS[w].name }}: ¿para quién?</p> }
       </section>
     }
@@ -51,6 +52,11 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
             <button type="button" class="quiet" [disabled]="still() || view().p.purse.gold < (ITEMS[w].price ?? 0)" [attr.data-testid]="'buy-' + h.id" (click)="buy(h.id)">Comprar para {{ h.name }}</button>
           }
           @if (!camp() || !h.lessons.length) {
+            @if (held(); as k) {
+              @if (k.from !== h.id) {
+                @if (!k.worn && !ITEMS[k.item].classSkill) { <button type="button" class="quiet" [attr.data-testid]="'give-' + h.id" (click)="give(h.id)">Dárselo a {{ h.name }}</button> }
+              }
+            }
             <div class="pack">
               @for (i of h.worn; track $index) {
                 <button type="button" class="item worn" [class.on]="held()?.from === h.id && held()?.item === i.id" [disabled]="still()" [title]="i.name + ' (equipado): ' + i.description" [attr.data-testid]="'worn-' + h.id + '-' + i.id" (click)="hold(h.id, i.id, true)"><img [src]="picture(i.id)" [alt]="i.name + ' (equipado)'" /></button>
@@ -59,11 +65,6 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
                 <button type="button" class="item" [class.on]="held()?.from === h.id && held()?.item === i.id" [disabled]="still()" [title]="i.name + ': ' + i.description" [attr.data-testid]="'item-' + h.id + '-' + i.id" (click)="hold(h.id, i.id)"><img [src]="picture(i.id)" [alt]="i.name + (i.n > 1 ? ', ' + i.n : '') + '. Dar a otro héroe'" />@if (i.n > 1) { <b>{{ i.n }}</b> }</button>
               }
             </div>
-            @if (held(); as k) {
-              @if (k.from !== h.id) {
-                @if (!k.worn && !ITEMS[k.item].classSkill) { <button type="button" class="quiet" [attr.data-testid]="'give-' + h.id" (click)="give(h.id)">Dárselo a {{ h.name }}</button> }
-              }
-            }
           }
         </article>
       }
@@ -77,10 +78,10 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
       @if (held(); as k) {
         <p class="note held">{{ ITEMS[k.item].name }}@if (!k.worn && !ITEMS[k.item].classSkill) {: ¿para quién?}</p>
         @if (ITEMS[k.item].slot) { <button type="button" class="quiet" [attr.data-testid]="'equip-' + k.from" (click)="equip()">{{ k.worn ? 'Quitárselo' : 'Equiparlo' }}</button> }
-        @if (!camp() && !ITEMS[k.item].relic) { <button type="button" class="quiet" [attr.data-testid]="'sell-' + k.from" (click)="sell()">Venderlo por {{ resaleOf(k.item) }} de oro</button> }
+        @if (!camp() && canSell(view().p, k.from, k.item)) { <button type="button" class="quiet" [attr.data-testid]="'sell-' + k.from" (click)="sell()">Venderlo por {{ resaleOf(k.item) }} de oro</button> }
       } @else if (view().p.purse.gold) { <p class="note">Bolsa común: {{ view().p.purse.gold }} de oro.</p> }
       <span class="grow"></span>
-      <button type="button" class="ink" data-testid="book-next" (click)="desk.act({ type: 'next' })">{{ camp() ? 'Apagar el fuego' : 'Volver al mapa' }}</button>
+      <button type="button" class="ink" data-testid="book-next" (click)="leave()">{{ camp() ? 'Apagar el fuego' : shop() ? 'Seguir la historia' : 'Volver al mapa' }}</button>
     </footer>
   `,
 })
@@ -90,11 +91,23 @@ export class RestPageComponent {
   readonly view = input.required<View>();
   readonly still = input(false);
   readonly art = art; readonly artSet = artSet; readonly picture = picture;
-  readonly ITEMS = ITEMS; readonly ABILITIES = ABILITIES; readonly resaleOf = resaleOf;
+  readonly ITEMS = ITEMS; readonly ABILITIES = ABILITIES; readonly resaleOf = resaleOf; readonly canSell = canSell;
   readonly hollowOmens = computed(() => (this.view().p.hollow?.omens ?? []).map((id) => OMENS[id]?.name ?? id).join(', '));
   readonly hollowRelics = computed(() => (this.view().p.hollow?.relics ?? []).map((id) => RELICS[id]?.name ?? id).join(', '));
-  /** What Garrán lays out this visit: one card per hero plus one (REGLAMENTO §20.4.5). */
-  readonly wares = computed(() => (this.view().p.market?.shown ?? []).map((id) => ITEMS[id]!));
+  /** The merchant of the story met on this page; without one, this is Garrán's market after a camp. */
+  readonly shop = computed(() => (this.camp() ? undefined : shopAt(this.book, this.view().p)));
+  readonly keeper = computed(() => this.book.characters[this.shop()?.keeper ?? 'garran'] ?? { name: 'Garrán' });
+  readonly painting = computed(() => (this.camp() ? 'camp' : this.shop() ? sceneOf(this.book, this.view().p.scene!).art : 'market'));
+  /** What is laid out: the merchant's own stock, or one card per hero plus one (REGLAMENTO §20.4.5). */
+  readonly wares = computed(() => {
+    const ids = this.shop()?.wares ?? this.view().p.market?.shown ?? [];
+    return [...new Set(ids)].map((id) => ({ ...ITEMS[id]!, n: ids.filter((x) => x === id).length }));
+  });
+  /** Why the market lays out so little. */
+  readonly short = computed(() => {
+    const s = this.book.shortage, p = this.view().p;
+    return s && !this.camp() && !this.shop() && p.market?.act === 1 && !p.market.closing && s.when.every((c) => holds(p, c)) ? s.note : '';
+  });
   /** Card of the stall being bought. */
   readonly ware = signal<string | null>(null);
   readonly camp = computed(() => this.view().page.kind === 'camp');
@@ -115,9 +128,10 @@ export class RestPageComponent {
   constructor() {
     effect(() => {
       this.view();
-      if (!this.still()) this.desk.forward.set(() => this.desk.act({ type: 'next' }));
+      if (!this.still()) this.desk.forward.set(() => this.leave());
     });
   }
+  leave() { if (this.shop()) this.desk.browse(false); else this.desk.act({ type: 'next' }); }
   learn(hero: string, ability: string) { this.desk.audio.play('stamp'); this.desk.act({ type: 'learn', hero, ability }); }
   hold(from: string, item: string, worn = false) {
     const k = this.held();

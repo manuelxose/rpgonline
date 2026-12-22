@@ -1,0 +1,35 @@
+{
+ "heroes": {
+  "kael": "con reservas: la espada roza el escudo en el tajo",
+  "sylra": "con reservas: algo de capa abierta al disparar",
+  "eldric": "túnica cerrada al correr y manos limpias con la malla nueva",
+  "maelis": "costados cerrados y sin restos de dedos",
+  "torvald": "apto con la malla nueva",
+  "ingrith": "cuerpo propio; la espada roza el escudo en el tajo",
+  "jarek": "apto; golpe sincronizado",
+  "nilo": "cámara al reaparecer corregida; conserva las dos dagas al lanzar",
+  "liss": "cuerpo propio; apto",
+  "kerra": "apto; golpe sincronizado",
+  "ismere": "apto con la malla nueva",
+  "vesna": "apto; el faldón se abre mucho en el latigazo",
+  "sabeth": "los dos disparos de su maleficio apuntan al frente",
+  "orsen": "cuerpo propio; apto",
+  "runa": "corregido (sin restos de peana)",
+  "aldous": "apto con la malla nueva",
+  "dorrin": "solo vista en reposo tras montarla",
+  "silvia": "solo vista en reposo tras montarla; no lleva arma"
+ },
+ "notes": {
+  "slash": "la espada puede atravesar el escudo un instante",
+  "lash": "faldón de Vesna muy abierto",
+  "cleave": "el hacha toca el suelo",
+  "execute": "el hacha se clava en el suelo",
+  "throwing_knives": "las dagas siguen en las manos"
+ },
+ "multiplayer": [
+  "blessing",
+  "challenge",
+  "eye_of_storm",
+  "vanish"
+ ]
+}

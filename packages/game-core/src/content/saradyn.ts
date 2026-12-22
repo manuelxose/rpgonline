@@ -2,10 +2,39 @@ import type { MapDef } from '../map';
 import { playableIslet } from './raven-islets';
 import { RAVEN_PASS_MAP } from './raven-pass';
 
-/** Names and ids are crossed on purpose: the ids are the old ones (tests, props and the intro film hang from them), the names are what
- *  the menu and the book show. The islet with the camp, the wagon and the ruined lair: a test of escort and rescue (MissionDef.relief), with no story. */
 export const RELLEGAR: MapDef = {
-  id: 'rellegar_rest', name: 'El acólito de Saradyn', environment: RAVEN_PASS_MAP.environment,
+  id: 'rellegar_rest', name: 'El reposo de Rellegar', environment: RAVEN_PASS_MAP.environment,
+  ...playableIslet('crossing', [
+    [3, 3, 'O'], [13, 11, 'O'],
+    [8, 3, '#'], [8, 4, 'G'], [8, 5, '#'], [12, 8, '&'], [13, 8, '&'],
+    [11, 21, 'b'], [14, 20, 'b'], [12, 24, 'b'], // tents around the fire
+  ]),
+  intro: 'El fuego del campamento aún humea. Dos senderos bordean las charcas.',
+  startArea: 'camp', keyArea: 'pools', bossArea: 'lair',
+  areas: [
+    { id: 'camp', name: 'Camino de la caravana', rect: { x0: 1, y0: 21, x1: 16, y1: 26 } },
+    { id: 'pools', name: 'Las charcas', rect: { x0: 1, y0: 10, x1: 16, y1: 20 } },
+    { id: 'bank', name: 'La pradera', rect: { x0: 1, y0: 1, x1: 8, y1: 9 } },
+    { id: 'lair', name: 'El recinto en ruinas', rect: { x0: 10, y0: 1, x1: 16, y1: 9 } },
+  ],
+  heroSpawns: [{ x: 8, y: 24 }, { x: 9, y: 24 }, { x: 10, y: 24 }, { x: 11, y: 24 }],
+  enemies: [
+    { defId: 'ash_hound', x: 5, y: 16 }, { defId: 'grave_archer', x: 5, y: 4 },
+    { defId: 'ashen_cultist', x: 13, y: 14 }, { defId: 'ash_hound', x: 14, y: 16 },
+    { defId: 'splig', x: 13, y: 4 }, { defId: 'ember_crow', x: 13, y: 6 },
+  ],
+  reinforcementSpawns: [{ x: 12, y: 3 }, { x: 14, y: 7 }],
+  loot: {}, decor: [], clock: { rule: 'round', limit: 26 },
+  objectives: [
+    { id: 'explore', text: 'Llega a las charcas', total: 1 },
+    { id: 'seals', text: 'Enciende las dos señales', total: 2 },
+    { id: 'boss', text: 'Derrota a Splig', total: 1 },
+  ],
+};
+
+/** The same islet: a test of escort and rescue (MissionDef.relief), with no story. */
+export const ESCORT: MapDef = {
+  id: 'saradyn_escort', name: 'El acólito de Saradyn', environment: RAVEN_PASS_MAP.environment,
   ...playableIslet('crossing', []),
   intro: 'Prueba de dinámica: escolta y rescate.',
   startArea: 'caravan', keyArea: 'camp', bossArea: 'lair',
@@ -29,14 +58,15 @@ export const RELLEGAR: MapDef = {
     destroy: 'barghest',
     relief: {
       wounded: [{ x: 13, y: 22 }, { x: 15, y: 22 }, { x: 12, y: 23 }, { x: 14, y: 24 }],
-      search: [{ x: 4, y: 13, loot: ['healing_potion'] }, { x: 15, y: 12, loot: ['clean_elixir'] }, { x: 6, y: 7, loot: ['healing_potion'] }, { x: 15, y: 5, loot: ['greater_potion'] }],
+      search: [{ x: 4, y: 12, loot: ['healing_potion'] }, { x: 15, y: 12, loot: ['clean_elixir'] }, { x: 6, y: 7, loot: ['healing_potion'] }, { x: 15, y: 5, loot: ['greater_potion'] }],
       tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
     },
   },
 };
 
+/** The ford islet and the crypt under it. No chapter of the book plays it now: it opens from the map menu. */
 export const SARADYN: MapDef = {
-  id: 'saradyn_isle', name: 'El reposo de Rellegar', environment: RAVEN_PASS_MAP.environment,
+  id: 'saradyn_isle', name: 'La cripta del agua', environment: RAVEN_PASS_MAP.environment,
   startArea: 'camp', bossArea: 'lair', clock: { rule: 'round', limit: 26 },
   ...playableIslet('farm', [
     [1, 13, ':'], [2, 13, ':'], [2, 14, ':'],

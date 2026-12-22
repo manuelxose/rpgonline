@@ -50,9 +50,11 @@ export function loadHero(hero: HeroId): Promise<HeroAsset> {
   if (!a) {
     a = Promise.all([load(`characters/${kind}.glb`), load('characters/hero-clips.glb'), load('gear/class-gear.glb')]).then(([figure, library, gear]) => {
       for (const b of ['Pelvis', 'Chest', 'Head', 'HandR', 'WeaponR', 'WeaponL', 'FootR', 'Nock', 'Arrow']) if (!figure.scene.getObjectByName(b)) throw Error(`Incomplete rig: ${kind} has no ${b}`);
-      const measure = (g: GLTF) => { g.scene.updateMatrixWorld(true); const at = (n: string) => g.scene.getObjectByName(n)!; return { hip: at('Pelvis').position.clone(), leg: at('Pelvis').getWorldPosition(new THREE.Vector3()).y - at('FootR').getWorldPosition(new THREE.Vector3()).y }; };
+      const measure = (g: GLTF) => { g.scene.updateMatrixWorld(true); const at = (n: string) => g.scene.getObjectByName(n)!; return { hip: at('Pelvis').position.clone(), foot: at('FootR').getWorldPosition(new THREE.Vector3()).y, thigh: at('ThighR').position.y, leg: at('ShinR').position.length() + at('FootR').position.length() }; };
       const from = measure(library), to = measure(figure), k = to.leg / from.leg, a = from.hip.toArray(), b = to.hip.toArray();
-      const clips = new Map(library.animations.map((c) => [c.name, fitClip(c, a, b, k)]));
+      // the ankles keep this figure's own height, so the soles stay on the floor
+      const lift = to.foot - to.thigh + (a[1]! + from.thigh - from.foot) * k + .02; // the lower foot of every stance sat about 2 cm deep
+      const clips = new Map(library.animations.map((c) => [c.name, fitClip(c, a, [b[0]!, lift, b[2]!], k)]));
       return { figure, clips, gear: gear.scene, belt: belt(figure.scene) };
     });
     a.catch(() => fitted.delete(kind));

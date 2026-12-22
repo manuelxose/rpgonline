@@ -65,6 +65,9 @@ await id('book-next').click(); await page.waitForSelector('.leaf');
 await page.evaluate(() => document.querySelector('.leaf').getAnimations({ subtree: true }).forEach((a) => { if (/turn$/.test(a.animationName)) { a.pause(); a.currentTime = 330; } }));
 await shot('05-pasando-pagina');
 await page.evaluate(() => document.querySelector('.leaf').getAnimations().forEach((a) => a.play())); await wait(900);
+await tell(); await shot('05-capitulo-1');
+// the rest of Chapter I is skipped: from the bells to the map, as in e2e/helpers.ts
+await page.evaluate(() => { const s = window.__aothBook.service, b = s.prog(); s.save({ ...b, rev: b.rev + 1, scene: 'prologue_bells', chosen: undefined, journal: [...b.journal, { kind: 'scene', scene: 'prologue_bells' }] }); });
 await until((p) => p.phase === 'map'); await turn();
 await shot('06-mapa-inicial');
 await id('go-crypt').click(); await wait(600); await shot('07-ruta-cripta');

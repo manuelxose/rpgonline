@@ -437,13 +437,13 @@ export class DiceTray {
    * Plays a throw ending on the given (server-decided) faces.
    * speed: 1 normal, 2.5 accelerated, 0 = skip (dice appear already settled).
    */
-  async roll(roll: TrayRoll[], speed: number, onImpact?: (left: number) => void): Promise<void> {
+  async roll(roll: TrayRoll[], speed: number, onImpact?: () => void, onTiming?: (ms: number) => void): Promise<void> {
     await this.ready;
-    if (this.disposed) return;
+    if (this.disposed) { onTiming?.(0); return; }
     cancelAnimationFrame(this.raf);
     this.clear();
     const all = roll.flatMap(({rolls, group}) => rolls.map(r => ({...r, group}))).slice(0, 12);
-    if (!all.length) { this.render(); return; }
+    if (!all.length) { onTiming?.(0); this.render(); return; }
     const sim = simulateThrow(all.length);
     const corrections = all.map((r, i) => correctionFor(sim.finalQ[i]!, r.face));
     this.dice = all.map((r) => {
@@ -476,13 +476,14 @@ export class DiceTray {
       place(sim.frameCount - 1); illuminate(18);
       this.showGlows(all, 1);
       if (this.rune) { this.rune.material.opacity = 0.5; this.flare!.intensity = 4; }
-      this.render(); onImpact?.(0); return;
+      this.render(); onTiming?.(0); onImpact?.(); return;
     }
     this.showGlows(all, 0);
     // Trigger felt impact on actual first contact, independently of throw length.
     let impact = 0;
     while (impact < sim.frameCount-1 && sim.tracks.every(track=>track[impact*7+1] > DIE_SIZE*.72)) impact++;
     const settle = sim.frameCount - 6;
+    onTiming?.((sim.frameCount + 12) / 60 / speed * 1000); // when the promise resolves: a blow can be timed to land then
     // the stage keeps its sparks and rune alive while the overlay fades out; the promise still resolves on settle
     const tail = this.stage ? 120 : 12;
     return new Promise<void>((resolve) => {
@@ -502,7 +503,7 @@ export class DiceTray {
         this.animateStage((now - start) / 1000, impact / 60 / speed, settle / 60 / speed, (now - last) / 1000);
         last = now;
         this.render();
-        if (!impacted && f >= impact) { impacted = true; onImpact?.((sim.frameCount + 12 - f) / 60 / speed); }
+        if (!impacted && f >= impact) { impacted = true; onImpact?.(); }
         if (f >= sim.frameCount + 12) resolve();
         if (f >= sim.frameCount + tail) return;
         this.raf = requestAnimationFrame(tick);

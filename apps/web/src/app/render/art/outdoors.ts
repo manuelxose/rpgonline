@@ -94,7 +94,7 @@ export function sunDirection(env: EnvironmentDef): THREE.Vector3 {
 }
 
 // ---------------------------------------------------------------- the valley beyond the board
-export interface Surroundings { group: THREE.Group; update(t: number, eye: THREE.Vector3): void; dispose(): void }
+export interface Surroundings { group: THREE.Group; update(t: number, eye: THREE.Vector3, watch?: THREE.Vector3[]): void; dispose(): void }
 
 export function buildSurroundings(map: GameMap, shape: TerrainShape, env: EnvironmentDef, quality: Quality, renderer: THREE.WebGLRenderer): Surroundings {
   const W = map.width, H = map.height, cx = W / 2, cz = H / 2;
@@ -187,7 +187,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   const tower = buildSkyTower(map, env, quality, rockDetail().map, groundDetail().map);
   group.add(tower.group);
   disposables.push(tower);
-  if (plateau) return { group, update(t) { outflow?.update(t); props?.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  if (plateau) return { group, update(t, eye, watch) { outflow?.update(t); props?.update(t, eye, watch); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // the forest: dense on the valley sides, thinning on the far ridges, never in the river
   const trees: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [];

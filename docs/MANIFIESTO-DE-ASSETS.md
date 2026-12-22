@@ -33,3 +33,11 @@ Para comprobar que no hay URLs remotas en el cliente, ejecuta `grep -rn "http" a
 ## Actualización del Hito 03
 
 Los archivos locales de `apps/web/public/art/` son ilustraciones originales generadas con OpenAI para este juego y convertidas a WebP. La portada es `citadel.webp`. Los archivos `hero-0.webp` a `hero-3.webp` representan en orden a Kael, Sylra, Eldric y Maelis. Los archivos `chapter-0.webp` a `chapter-2.webp` ilustran la Cripta, las Forjas y el Santuario. `limestone.webp` reúne 16 losas. Las banderas y las alfombras se dibujan en tiempo de ejecución en `heraldry.ts`. Esta lista actualiza la descripción previa de recursos exclusivamente procedurales.
+
+## Actualización: héroes animados (22/12/2026)
+
+| Recurso | Origen | Licencia | Ubicación |
+|---|---|---|---|
+| 12 retratos nuevos y vistas de referencia | Generados con OpenAI para este juego, descritos desde cero. Las fotos de las fichas no se enviaron como imagen ni se copian sus ilustraciones | Original del proyecto | `public/art/hero-*.webp`, `public/assets/campaign/who-*.webp`, `docs/art/<héroe>/` |
+| Mallas de los doce héroes nuevos | Tripo a través de fal.ai, a partir de esas vistas | Contenido generado por encargo del proyecto | `public/assets/models/characters/` |
+| Esqueleto, pesos, 198 clips y armas de clase | Escritos en Blender con los guiones del proyecto; sin captura de movimiento ni bibliotecas de terceros. Maza y escudo solares, de Tripo | Original del proyecto | `art/scripts/hero_*.py`, `art/blender/heroes/`, `characters/hero-clips.glb`, `gear/class-gear.glb` |
