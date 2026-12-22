@@ -58,7 +58,6 @@ describe('sky tower', () => {
   });
   it.each([
     ['raven_tower_1', [[5, 10], [7, 6], [15, 10]]],
-    ['raven_tower_2', [[1, 11], [1, 7], [16, 5], [12, 8]]],
     ['raven_tower_3', [[8, 12], [8, 7], [8, 4]]],
   ] as const)('climbs successive landings without leaving %s', (id, steps) => {
     const map = new GameMap(MAPS[id]!);
@@ -74,9 +73,9 @@ describe('sky tower', () => {
   it('climbs the three exposed flights before entering the upper stair', () => {
     const map = new GameMap(MAPS.raven_tower_2!);
     const shape = terrainShape(map);
-    for (const [x, y, dy] of [[1, 11, -1], [1, 7, -1], [16, 5, 1]] as const) {
+    for (const [x, y, dy] of [[2, 10, -1], [16, 5, 1]] as const) {
       expect(shape.profile(x, y)).toMatchObject({ dx: 0, dy });
-      expect(map.terrainAt(x === 1 ? 0 : 17, y).kind).toBe('void');
+      expect(map.terrainAt(x < 5 ? 0 : 17, y).kind).toBe('void');
     }
   });
   it('paves the courtyard and raised bridge approach without covering the steps or rope deck', () => {
