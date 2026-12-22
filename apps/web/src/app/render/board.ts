@@ -744,7 +744,7 @@ export class BoardRenderer {
         switch (ch) {
           case 'P': if (this.vault) { this.addProp('vault_support', x, y); break; } if (m.def.roofKit === 'masonry') { void this.addProp('support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : (x + y) % 2 ? 'cracked' : 'whole', false); break; } this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
-          case ',': if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
+          case ',': if (this.vault) { this.addProp('vault_debris', x, y); break; } if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
@@ -979,7 +979,7 @@ export class BoardRenderer {
       case 'seal': return 'seal';
       case 'sarcophagus': return 'sarcophagus';
       case 'loot': return 'loot_bag';
-      case 'bramble': return this.map.def.mission?.encounter ? 'debris' : 'rubble';
+      case 'bramble': return this.vault ? 'vault_debris' : this.map.def.mission?.encounter ? 'debris' : 'rubble';
       case 'cache': return o.look === 'scout' || !o.look ? null : `cache_${o.look}`;
       case 'support': return this.vault ? 'vault_support' : 'support';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
@@ -1634,11 +1634,11 @@ export class BoardRenderer {
     const own = this.env?.water, n = geo.getAttribute('position').count;
     if (own) {
       const c = new THREE.Color(own.shallow);
-      geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => i % 4 === 3 ? 0.82 : [c.r, c.g, c.b][i % 4]!), 4));
+      geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => i % 4 === 3 ? (this.env?.look ? 0.6 : 0.82) : [c.r, c.g, c.b][i % 4]!), 4));
       geo.setAttribute('flow', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => i % 2 ? 0.1 : 0.35), 2));
       geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => geo.getAttribute('position').getComponent(i >> 1, i % 2 ? 2 : 0) * 0.25), 2));
     }
-    const sheet = new THREE.Mesh(geo, own ? riverMaterial(true) : getWaterMaterial());
+    const sheet = new THREE.Mesh(geo, own ? riverMaterial(true, !!this.env?.look) : getWaterMaterial());
     sheet.receiveShadow = true;
     sheet.raycast = () => {};
     this.floodSheets.add(sheet);

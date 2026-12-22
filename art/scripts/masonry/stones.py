@@ -140,7 +140,7 @@ def dense(name, spec, seed):
     if kind == 'rock':
         p *= (1 + noise3(p, 5, seed) * 0.13)[:, None]
     if o.get('wear'):  # feet have hollowed the middle of the tread and rounded its nose
-        p[:, 2] -= smooth(0, 0.03, p[:, 2]) * o['wear'] * np.exp(-((p[:, 0] - rnd.uniform(-0.12, 0.12)) / 0.26) ** 2) * (0.6 + 0.5 * smooth(0.1, -0.18, p[:, 1]))
+        p[:, 2] -= smooth(-0.03, 0.07, p[:, 2]) * o['wear'] * np.exp(-((p[:, 0] - rnd.uniform(-0.12, 0.12)) / 0.26) ** 2) * (0.6 + 0.5 * smooth(0.1, -0.18, p[:, 1]))
     fine = kind in ('relief', 'lathe', 'capital')
     set_coords(me, p)
     n = coords(me, 'vector')

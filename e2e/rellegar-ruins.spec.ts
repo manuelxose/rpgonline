@@ -81,7 +81,7 @@ test('II: un pilar cae, cierra la escalera, abre la toma y se sale con el Regist
   expect((await view(page))!.units['kael']!.inventory).toContain('sleepers_register');
 
   // with the book gone the roof gives a little every round: leave two pillars at their last crack and let the rounds run
-  await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); for (const id of ['pillar_stair', 'pillar_armoury']) Object.assign(s.objects[id], { hp: 1, state: 'cracked' }); for (const u of Object.values(s.units) as any[]) if (u.side === 'hero') { u.maxHp = 99; u.hp = 99; } g.session.localState = s; });
+  await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); for (const id of ['pillar_stair', 'pillar_armoury']) Object.assign(s.objects[id], { hp: 1, state: 'cracked' }); for (const u of Object.values(s.units) as any[]) if (u.side === 'hero') { u.maxHp = 999; u.hp = 999; } g.session.localState = s; });
   for (let i = 0; i < 14 && ((await view(page))!.objects['pillar_stair']!.state !== 'fallen' || (await view(page))!.objects['pillar_armoury']!.state !== 'fallen'); i++) { await send(page, { type: 'endRound' }); await idle(page); await page.waitForFunction(() => { const s = (window as any).__aoth.game.view(); return s.phase !== 'enemies'; }); await idle(page); }
   const s = (await view(page))!;
   expect([s.objects['pillar_stair']!.state, s.objects['pillar_armoury']!.state]).toEqual(['fallen', 'fallen']);
@@ -97,7 +97,7 @@ test('II: un pilar cae, cierra la escalera, abre la toma y se sale con el Regist
   await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); for (const u of Object.values(s.units) as any[]) if (u.side === 'enemy' && !u.dead) { u.dead = true; u.hp = 0; } g.session.localState = s; }); // the way is asserted here, not the pursuit
   for (const [i, id] of (['sylra', 'eldric', 'maelis'] as const).entries()) await place(page, id, ...free[i]!);
   await place(page, 'kael', 5, 28);
-  await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units.kael, { ap: 2, move: 5, activated: false, downed: false }); s.activeHeroId = 'kael'; g.session.localState = s; });
+  await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units.kael, { ap: 2, move: 5, hp: 99, activated: false, downed: false, statuses: [] }); s.activeHeroId = 'kael'; g.session.localState = s; });
   await look(page, 6, 28, 17);
   await page.screenshot(shot('salida-toma'));
   await send(page, { type: 'move', heroId: 'kael', to: { x: 5, y: 29 } } as never);

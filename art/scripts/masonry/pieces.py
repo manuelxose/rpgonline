@@ -448,6 +448,9 @@ def tunnel(p):
         for sg in (-1, 1):
             for j in range(4): p.put(p.pick(0.3), (sg * (rr + 0.12), E + yy, (j + 0.5) * z / 4), (0.24, 0.1, z / 4 - 0.012), tint=col, slot='glow')
     p.box((0, E + 1.5, 1.2), (1.6, 0.04, 2.6), np.array(WATER) * 0.42, slot='glow')
+    pos, *_, col = p.parts['glow'][-1]; col[:, :3] *= np.where(pos[:, 2:] < 1, 1.25, 0.12)  # the light is the water's: it dies away towards the crown
+    p.box((0, E + 0.74, 0.34), (1.8, 1.52, 0.04), np.array(WATER) * 0.42, slot='glow')  # the water goes on inside, brighter the further in
+    pos, *_, col = p.parts['glow'][-1]; col[:, :3] *= np.where(pos[:, 1:2] < E + 0.7, 0.3, 1.25)
     p.box((0, E + 0.95, 2.45), (1.9, 1.3, 0.06), HOLLOW)
     for sg in (-1, 1): p.box((sg * 0.93, E + 0.95, 1.2), (0.06, 1.3, 2.5), HOLLOW)
     # what is left of the grille
@@ -552,9 +555,9 @@ def steps_a(p, order=0):
     p.box((0, -0.36, -0.17), (1, 0.3, 0.2), MORTAR)  # its foot, under the edge of the paving
     for k in range(5):
         y, z, at = -0.5 + k * 0.2, (k + 1) * 0.2, joints[(k + order) % 5]
-        p.box((0, y + 0.32, z - 0.115), (1, 0.4, 0.15), MORTAR)
+        p.box((0, y + 0.32, z - 0.14), (1, 0.4, 0.2), MORTAR)
         for a, b in ((-0.53, 0.53),) if at is None else ((-0.53, at), (at, 0.53)):  # into its neighbours: no joint where one cell meets the next
-            p.put(f'tread_{p.rnd.integers(3)}', ((a + b) / 2, y + 0.12, z - 0.045 + p.rnd.normal(0, 0.003)), (b - a - 0.004, 0.34, 0.09), turn=PI * p.rnd.integers(2), tint=PALE * 1.06, jitter=0.002, vary=0.2)  # one tone: a step has to read right across the flight
+            p.put(f'tread_{p.rnd.integers(3)}', ((a + b) / 2, y + 0.15, z - 0.045 + p.rnd.normal(0, 0.003)), (b - a - 0.004, 0.4, 0.09), turn=PI * p.rnd.integers(2), tint=PALE * 1.06, jitter=0.002, vary=0.2)  # one tone: a step has to read right across the flight
             pos, *_, col = p.parts['stone'][-1]; col[:, :3] *= np.clip(1.12 - (pos[:, 1:2] - y + 0.02) * 3.4, 0.42, 1.12)  # in shade at the back, under the next: from above, all that tells a step from a slab
         p.row(('long_0', 'long_1', 'long_2'), -0.5, 0.5, z - 0.15, y + 0.13, 0.16, 0.12, length=1.0, tint=0.42)  # set back: a line of shade under every nosing
 

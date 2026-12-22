@@ -39,7 +39,8 @@ La biblioteca está arriba, la sala de los copistas en medio, la armería sobre 
 - Cada pilar que cae cierra un paso y abre otro. Siempre queda una salida (`encounter.spec.ts` prueba las 15 combinaciones).
 - En el estanque hay cuatro bultos. Uno es el farol de los monjes; los otros piden una prueba y, si se falla, el agua arrastra al héroe o vuelve a esconderlo todo (`test`, `sweep`, `shuffle`).
 - Merick vuelve una vez de una llama, cinco rondas después de caer.
-- Partida automática, 20 semillas, victorias con 2/3/4 héroes: archivos sueltos 40/40/75 %; los dos encuentros seguidos 15/25/65 %.
+- El primer aviso del techo llega en la ronda 4 (5 con dos o tres héroes) y luego cada 3 (4); con el Registro en la mano, cada 3 desde la 3. Antes era más seguido: la planta reconstruida es más larga de cruzar y las partidas automáticas bajaron al 25/10/10 % de victorias.
+- Partida automática, 20 semillas, victorias con 2/3/4 héroes: archivos sueltos 35/25/70 %; vado suelto 25/15/50 %. Son robots, no personas: sirven para comparar versiones, no para saber lo difícil que es.
 
 ## Piezas del kit
 

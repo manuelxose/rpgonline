@@ -9,8 +9,8 @@ import numpy as np
 def mend(normal, color, *maps, reach=64):
     """All H x W x C, 0..1. Returns them mended, and how many texels of stone were."""
     bad = normal[..., 2] < 0.45
-    bad |= np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)  # and its blurred rim
     void = color.max(-1) < 0.05
+    bad, void = ((m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)) for m in (bad, void))  # and their blurred rims
     count, out, bad = int((bad & ~void).sum()), [np.array(m) for m in (normal, color, *maps)], bad | void
     for _ in range(reach):
         if not bad.any(): break

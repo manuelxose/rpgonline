@@ -74,25 +74,27 @@ def quarry(m):
 
 
 def flame(scene):
-    """Tongues of fire: drops bent as if they licked, pale at the foot and thinning out to nothing at their edges."""
+    """Fire with a body: a glowing volume in a box, a drop that leans and frays as it climbs, pale at heart and red at its edge."""
     m = bpy.data.materials.new('flame'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.remove(n['Principled BSDF'])
-    e = n.new('ShaderNodeEmission'); g = n.new('ShaderNodeTexCoord'); s = n.new('ShaderNodeSeparateXYZ'); r = n.new('ShaderNodeValToRGB')
-    r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (1, 0.62, 0.2, 1), (1, 0.16, 0.015, 1); r.color_ramp.elements[1].position = 0.95
-    l.new(g.outputs['Generated'], s.inputs[0]); l.new(s.outputs['Z'], r.inputs[0]); l.new(r.outputs[0], e.inputs[0]); e.inputs[1].default_value = 7
-    w, thin, clear, mix = n.new('ShaderNodeLayerWeight'), n.new('ShaderNodeMapRange'), n.new('ShaderNodeBsdfTransparent'), n.new('ShaderNodeMixShader')
-    thin.inputs[1].default_value, thin.inputs[2].default_value, thin.inputs[3].default_value, thin.inputs[4].default_value = 0.15, 0.8, 0.75, 0.0
-    l.new(w.outputs['Facing'], thin.inputs[0]); l.new(thin.outputs[0], mix.inputs[0]); l.new(clear.outputs[0], mix.inputs[1]); l.new(e.outputs[0], mix.inputs[2]); l.new(mix.outputs[0], n['Material Output'].inputs[0])
-    tongues, N, R = ((0, 0, 1.0, 0.2), (0.12, 0.05, 0.62, 0.15), (-0.11, -0.04, 0.72, 0.15), (0.02, 0.12, 0.46, 0.14)), 20, 18
-    for k, f in enumerate(q for q in scene['fires'] if q['tongue']):
-        v, t = [], []
-        for j, (ox, oy, high, wide) in enumerate(tongues):
-            base = len(v)
-            for i in range(R + 1):
-                u = i / R; w = wide * 1.9 * (u + 0.05) ** 0.5 * (1 - u) ** 1.1 + 0.001; lick = (math.sin(u * 4.2 + k * 1.9 + j) - math.sin(k * 1.9 + j)) * 0.09 * u
-                for a in range(N): v.append(((ox + lick + math.cos(a * 2 * math.pi / N) * w) * f['size'], (oy + math.cos(k + j) * 0.09 * u + math.sin(a * 2 * math.pi / N) * w) * f['size'], u * high * f['size']))
-            t += [(base + i * N + a, base + i * N + (a + 1) % N, base + (i + 1) * N + (a + 1) % N, base + (i + 1) * N + a) for i in range(R) for a in range(N)]
-        me = bpy.data.meshes.new('flame'); me.from_pydata(v, [], t); me.materials.append(m); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
-        ob = bpy.data.objects.new('flame', me); ob.location = (f['x'], -f['z'], f['y'] - 0.05); ob.visible_diffuse = ob.visible_glossy = False; bpy.context.scene.collection.objects.link(ob)
+    def f(op, *args, clamp=False):
+        q = n.new('ShaderNodeMath'); q.operation, q.use_clamp = op, clamp
+        for k, a in enumerate(args):
+            if isinstance(a, (int, float)): q.inputs[k].default_value = a
+            else: l.new(a, q.inputs[k])
+        return q.outputs[0]
+    tc, own, sep = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeObjectInfo'), n.new('ShaderNodeSeparateXYZ'); l.new(tc.outputs['Generated'], sep.inputs[0])
+    x, y, z = sep.outputs
+    fray = n.new('ShaderNodeTexNoise'); fray.noise_dimensions = '4D'; fray.inputs['Scale'].default_value, fray.inputs['Detail'].default_value = 3.2, 2
+    l.new(tc.outputs['Generated'], fray.inputs['Vector']); l.new(f('MULTIPLY', own.outputs['Random'], 40), fray.inputs['W']); shift = n.new('ShaderNodeSeparateColor'); l.new(fray.outputs[1], shift.inputs[0])
+    px, py = (f('ADD', f('SUBTRACT', v, 0.5), f('MULTIPLY', f('SUBTRACT', shift.outputs[k], 0.5), f('MULTIPLY', z, 0.75))) for k, v in enumerate((x, y)))
+    wide = f('MULTIPLY', f('POWER', f('ADD', z, 0.04), 0.5), f('POWER', f('SUBTRACT', 1, z, clamp=True), 1.3))
+    body = f('SUBTRACT', 1, f('DIVIDE', f('SQRT', f('ADD', f('MULTIPLY', px, px), f('MULTIPLY', py, py))), f('ADD', f('MULTIPLY', wide, 0.8), 0.001)), clamp=True)
+    ramp = n.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (1, 0.09, 0.004, 1), (1, 0.5, 0.12, 1); ramp.color_ramp.elements[1].position = 0.7; l.new(body, ramp.inputs[0])
+    e = n.new('ShaderNodeEmission'); l.new(ramp.outputs[0], e.inputs[0]); l.new(f('MULTIPLY', f('POWER', body, 1.4), 60), e.inputs[1]); l.new(e.outputs[0], n['Material Output'].inputs['Volume'])
+    for q in scene['fires']:
+        if not q['tongue']: continue
+        bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.name = 'flame'; k = q['size']
+        o.scale, o.location = (k * 0.9, k * 0.9, k * 1.35), (q['x'], -q['z'], q['y'] - 0.06 + k * 0.675); o.data.materials.append(m); o.visible_diffuse = o.visible_glossy = o.visible_shadow = False
 
 
 def rock():

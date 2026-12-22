@@ -589,9 +589,13 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     if (src < 0 && NATURAL.has(groundName(x, y)) && !map.hasRoof(x, y) && map.terrainAt(x, y).kind !== 'void')
       for (let dy = -1; dy <= 1 && src < 0; dy++) for (let dx = -1; dx <= 1; dx++)
         if (map.inBounds(x + dx, y + dy) && isWater(x + dx, y + dy) && map.levelAt(x + dx, y + dy) === map.levelAt(x, y)) { src = (y + dy) * W + x + dx; break; }
+    // a kit wall stands back in its cell: the water goes on under its near half
+    const lap = src < 0 && masonry && map.terrainAt(x, y).kind === 'wall' ? ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).filter(([dx, dy]) => map.inBounds(x + dx, y + dy) && isWater(x + dx, y + dy)) : [];
+    if (lap.length) src = (y + lap[0]![1]) * W + x + lap[0]![0];
     if (src < 0) continue;
-    const s = map.groundY(x, y) - 0.05;
+    const s = map.groundY(src % W, Math.floor(src / W)) - 0.05;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      if (lap.length && !lap.some(([dx, dy]) => (dx ? i === (dx + 1) / 2 : j === (dy + 1) / 2))) continue;
       const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
       for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W)))); wf.push(...flow(vx, vz)); }
     }

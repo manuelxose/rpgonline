@@ -78,6 +78,7 @@ const THINGS = {
   vault_support: { states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56 },
   cache_sunken: { states: { closed: { model: 'mason_flotsam' }, open: { model: 'mason_flotsam_open' } }, rune: [0, 0.35, 0] },
   debris: { states: { '': { model: 'rellegar_debris', scale: 1.15 }, cut: null } },
+  vault_debris: { states: { '': { model: 'mason_rubble_heap' }, cut: null } },
 } satisfies Record<string, KitSpec>;
 
 export const KIT: Record<KitKind, KitSpec> = { ...DECOR, ...THINGS };

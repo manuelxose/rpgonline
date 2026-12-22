@@ -191,28 +191,31 @@ test('2 jugadores en los archivos de Rellegar: bajan la escalinata, disparan ent
   for (const p of both) await idle(p);
   // the lobby has no choice of map; a debug server takes one with a restart
   await host.evaluate(() => (window as any).__aoth.game.session.lobbyAction({ action: 'restart', seed: 7, mapId: 'rellegar_archives' }));
-  for (const p of both) { await p.waitForFunction(() => (window as any).__aoth?.game?.board?.map.def.id === 'rellegar_archives' && (window as any).__aoth.game.board.vault, null, { timeout: 60_000 }); await idle(p); }
+  for (const p of both) { await p.waitForFunction(() => (window as any).__aoth?.game?.board?.map.def.id === 'rellegar_archives' && (window as any).__aoth.game.board.vault, null, { timeout: 150_000 }); await idle(p); }
   await expectSameRevision(both);
 
-  await send(host, { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 8, y: 15 } } as never);
-  for (const p of both) await idle(p);
+  // two boards on one GPU can take a while to show what the server has already done
+  const place = async (unitId: string, x: number, y: number) => {
+    await send(host, { type: 'debug', op: 'place', unitId, cell: { x, y } } as never);
+    for (const p of both) { await expect.poll(async () => { const u = (await view(p))!.units[unitId]; return u && [u.x, u.y].join(); }, { timeout: 150_000 }).toBe([x, y].join()); await idle(p); }
+  };
+  await place('kael', 8, 15);
   await send(host, { type: 'move', heroId: 'kael', to: { x: 8, y: 19 } });
   const height = (p: Page) => p.evaluate(() => (window as any).__aoth.game.board.units.get('kael').mini.root.position.y as number);
   const top = 3.5;
-  for (const p of both) { await expect.poll(async () => (await view(p))!.units['kael']!.y).toBe(19); await idle(p); expect(await height(p)).toBeLessThan(top - 1.5); }
+  for (const p of both) { await expect.poll(async () => (await view(p))!.units['kael']!.y, { timeout: 150_000 }).toBe(19); await idle(p); expect(await height(p)).toBeLessThan(top - 1.5); }
   await send(host, { type: 'endActivation', heroId: 'kael' } as never);
-  for (const p of both) await idle(p);
+  for (const p of both) { await expect.poll(async () => (await view(p))!.units['kael']!.activated, { timeout: 150_000 }).toBe(true); await idle(p); }
 
   // the guest's archer, on the terrace, shoots at one of the enemies down on the quay
-  const foe = await guest.evaluate(() => { const s = (window as any).__aoth.game.view(); return Object.values(s.units as Record<string, any>).find((u) => u.side === 'enemy' && !u.dead)?.id as string | undefined; })
-    ?? (await host.evaluate(() => Object.values(((window as any).__aoth.game.view()).units as Record<string, any>).find((u) => u.side === 'enemy')?.id as string));
-  expect(foe).toBeTruthy();
-  await send(host, { type: 'debug', op: 'place', unitId: 'sylra', cell: { x: 11, y: 15 } } as never);
-  await send(host, { type: 'debug', op: 'place', unitId: foe, cell: { x: 10, y: 21 } } as never);
+  await send(host, { type: 'debug', op: 'revealAll' } as never); // the server keeps to itself what is in the dark
+  await expect.poll(async () => Object.values((await view(guest))!.units).some((u) => u.side === 'enemy' && !u.dead), { timeout: 150_000 }).toBe(true);
   for (const p of both) await idle(p);
+  const foe = Object.values((await view(guest))!.units).find((u) => u.side === 'enemy' && !u.dead)!.id;
+  await place('sylra', 11, 15); await place(foe, 10, 21);
   const log = (await view(guest))!.log.length;
   await send(guest, { type: 'ability', heroId: 'sylra', abilityId: 'precise_shot', target: { unitId: foe } } as never);
-  await expect.poll(async () => (await view(guest))!.log.length).toBeGreaterThan(log);
+  await expect.poll(async () => (await view(guest))!.log.length, { timeout: 150_000 }).toBeGreaterThan(log);
   for (const p of both) await idle(p);
   await expectSameRevision(both);
   expect(await guest.evaluate(() => JSON.stringify((window as any).__aoth.game.view().units))).toBe(await host.evaluate(() => JSON.stringify((window as any).__aoth.game.view().units)));
