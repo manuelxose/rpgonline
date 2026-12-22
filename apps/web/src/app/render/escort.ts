@@ -1,0 +1,100 @@
+/**
+ * The escorted of an escort mission (MissionDef.relief), on their own feet: they walk the way the hero carrying the token walked,
+ * a step behind, turn to a new escort when handed over, shrink from blows that land close, and kneel by the wounded the hero
+ * lifts. They hold no cell: the rules know only the token. Movement is worked out here; the figures come from art/saradyn-folk.ts.
+ */
+import * as THREE from 'three';
+
+export interface Actor {
+  root: THREE.Object3D;
+  play(name: string, o?: { loop?: boolean; fade?: number }): Promise<void>;
+  update(dt: number): void;
+  dispose(): void;
+}
+/** Units a second at which the figure's feet do not slide. */
+export interface Gait { walk: number; run: number }
+
+/** How far behind the hero they stop, and how much farther the hero has to be before they set off again. */
+export const GAP = 0.58, SLACK = 0.16;
+const TURN = 9;
+
+export class Escort {
+  /** The way still to walk: where the hero has been, the oldest first. */
+  private trail: THREE.Vector3[] = [];
+  private lead: THREE.Object3D | null = null;
+  private mood = '';
+  private busy = false;
+  private hold = 0;
+
+  constructor(readonly actor: Actor, private gait: Gait, private ground: (x: number, z: number) => number) {}
+
+  /** The hero they walk with; a new one is walked over to, the first one is simply stood beside. */
+  follow(lead: THREE.Object3D | null) {
+    if (lead === this.lead) return;
+    const first = !this.lead; this.lead = lead; this.trail = [];
+    this.actor.root.visible = !!lead;
+    if (!lead) return;
+    if (first) { const back = new THREE.Vector3(-0.42, 0, -0.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), lead.rotation.y); this.actor.root.position.copy(lead.position).add(back); this.actor.root.rotation.y = lead.rotation.y; this.land(); }
+    else if (!this.busy) { this.hold = 0.5; void this.gesture('hand_over'); }
+  }
+
+  /** Something struck near: shrink, then carry on. */
+  startle(at: THREE.Vector3, reach = 2.6) {
+    if (this.busy || !this.lead || this.trail.length || at.distanceTo(this.actor.root.position) > reach) return;
+    this.hold = 0.9; void this.gesture('afraid');
+  }
+
+  /** Walks to a wounded, helps them up and comes back; resolves when they have gone. */
+  async tend(wounded: Actor, wait: (s: number) => Promise<void>) {
+    const me = this.actor.root, to = wounded.root.position;
+    this.busy = true;
+    const near = me.position.clone().sub(to).setY(0); if (near.lengthSq() < 0.01) near.set(0, 0, 1);
+    this.trail = [to.clone().add(near.setLength(0.5))];
+    await wait(Math.min(1.6, me.position.distanceTo(this.trail[0]!) / this.gait.walk + 0.1));
+    this.trail = []; me.rotation.y = Math.atan2(to.x - me.position.x, to.z - me.position.z);
+    this.set('help'); void wounded.play('aid', { loop: true });
+    await wait(1.5);
+    void this.actor.play('help_end').then(() => { this.mood = ''; });
+    await wounded.play('recover');
+    await fade(wounded.root, wait);
+    this.busy = false; this.mood = '';
+  }
+
+  update(dt: number) {
+    this.actor.update(dt);
+    const me = this.actor.root, lead = this.lead;
+    if (!lead) return;
+    if (!this.busy) { const last = this.trail.at(-1); if ((last ?? me.position).distanceTo(lead.position) > (last ? 0.12 : GAP + SLACK)) this.trail.push(lead.position.clone()); }
+    this.hold = Math.max(0, this.hold - dt);
+    if (this.hold) return;
+    let left = 0, from = me.position; for (const p of this.trail) { left += Math.hypot(p.x - from.x, p.z - from.z); from = p; }
+    const stop = this.busy ? 0.02 : GAP;
+    if (!this.trail.length || left <= stop + 0.01) { this.trail = []; if (!this.busy) this.set('idle'); return; }
+    const hurry = left > 1.7, speed = (hurry ? this.gait.run : this.gait.walk) * (left > 4 ? 1.35 : 1);
+    this.set(hurry ? 'run' : 'walk');
+    for (let step = Math.min(speed * dt, left - stop); step > 1e-5 && this.trail.length; ) {
+      const p = this.trail[0]!, dx = p.x - me.position.x, dz = p.z - me.position.z, d = Math.hypot(dx, dz);
+      if (d > 1e-4) { const want = Math.atan2(dx, dz), turn = Math.atan2(Math.sin(want - me.rotation.y), Math.cos(want - me.rotation.y)); me.rotation.y += turn * Math.min(1, dt * TURN); }
+      const k = Math.min(1, d ? step / d : 1); me.position.x += dx * k; me.position.z += dz * k; step -= d * k;
+      if (k === 1) this.trail.shift();
+    }
+    this.land();
+  }
+
+  dispose() { this.actor.root.removeFromParent(); this.actor.dispose(); }
+
+  private land() { const p = this.actor.root.position; p.y = this.ground(p.x, p.z); }
+  private set(name: string) { if (this.mood === name) return; this.mood = name; void this.actor.play(name, { loop: true, fade: 0.2 }); }
+  private async gesture(name: string) { this.mood = name; await this.actor.play(name, { fade: 0.15 }); if (this.mood === name) this.mood = ''; }
+}
+
+/** A figure with no movement of its own. */
+export const still = (root: THREE.Object3D): Actor => ({ root, play: async () => undefined, update: () => undefined, dispose: () => root.removeFromParent() });
+
+/** Lets a figure go little by little: its own copies of the materials thin out. */
+async function fade(root: THREE.Object3D, wait: (s: number) => Promise<void>) {
+  const mats: THREE.Material[] = [];
+  root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = false; const own = (m.material as THREE.Material).clone(); own.transparent = true; m.material = own; mats.push(own); });
+  for (let i = 1; i <= 16; i++) { await wait(0.05); for (const m of mats) m.opacity = 1 - i / 16; }
+  root.visible = false; mats.forEach((m) => m.dispose());
+}

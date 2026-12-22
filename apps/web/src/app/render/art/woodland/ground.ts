@@ -1,0 +1,89 @@
+/** The woodland's ground: eight baked PBR materials blended by height, wet where the land holds water, with the board's cells worn into it. */
+import * as THREE from 'three';
+import type { Quality } from '../contracts';
+import { withHeightFog } from '../outdoors';
+import { ktxLoader } from '../set-pieces';
+import { LAYERS } from './land';
+import { air } from './living';
+
+const DIR = '/assets/textures/woodland/';
+/** Mean colour of each material (linear-ish sRGB bytes), shown until its texture arrives. */
+const FLAT: Record<(typeof LAYERS)[number], [number, number, number]> = {
+  mud_wet: [74, 60, 46], dirt_road: [112, 92, 70], grass: [84, 94, 50], moss: [70, 82, 40], leaf_litter: [104, 78, 50], pebbles: [116, 110, 100], rock: [110, 112, 114], clawed_soil: [82, 70, 60],
+};
+
+/** Two texture arrays (art/scripts/woodland_pack.mjs), colour + height and normal.xy + roughness + occlusion; flat colours until they arrive. */
+function arrays(renderer: THREE.WebGLRenderer, quality: Quality, aniso: number, uC: { value: THREE.Texture }, uN: { value: THREE.Texture }) {
+  const flat = (px: (l: number) => number[], srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(LAYERS.flatMap((_, l) => px(l))), 1, 1, LAYERS.length); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  uC.value = flat((l) => [...FLAT[LAYERS[l]!], 128], true); uN.value = flat(() => [128, 128, 235, 255], false);
+  const loader = ktxLoader(renderer), all: THREE.Texture[] = [uC.value, uN.value]; let gone = false;
+  for (const [u, file] of [[uC, 'colour'], [uN, quality === 'high' || quality === 'ultra' ? 'detail' : 'detail_512']] as const)
+    void loader.loadAsync(`${DIR}${file}.ktx2`).then((t) => { if (gone) return t.dispose(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; all.push(t); u.value = t; }).catch((e) => console.warn('[woodland]', file, e));
+  return () => { gone = true; all.forEach((t) => t.dispose()); };
+}
+
+export interface GroundUniforms { grid: { value: number }; time: { value: number } }
+
+export function groundMaterial(W: number, H: number, quality: Quality, renderer: THREE.WebGLRenderer, u: GroundUniforms): THREE.MeshStandardMaterial {
+  const uC = { value: null as unknown as THREE.Texture }, uN = { value: null as unknown as THREE.Texture }, rich = quality === 'high' || quality === 'ultra';
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  m.addEventListener('dispose', arrays(renderer, quality, quality === 'low' ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy()), uC, uN));
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uC, uN, uGrid: u.grid, uTime: u.time, aTint: air.tint, aSize: air.size });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 gw0; attribute vec4 gw1; attribute float gwet; varying vec4 vA; varying vec4 vB; varying float vWet; varying vec3 vP; varying vec3 vN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = gw0; vB = gw1; vWet = gwet; vP = position; vN = normal;');
+    const each = (f: (i: number, w: string) => string) => LAYERS.map((_, i) => f(i, `${i < 4 ? 'vA' : 'vB'}.${'xyzw'[i % 4]}`)).join('\n');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform mediump sampler2DArray uC; uniform mediump sampler2DArray uN; uniform float uGrid, uTime; uniform sampler2D aTint; uniform vec2 aSize;
+      varying vec4 vA; varying vec4 vB; varying float vWet; varying vec3 vP; varying vec3 vN;
+      float gh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }
+      vec3 gNormal; float gRough; float gOcc;`)
+      .replace('#include <map_fragment>', `
+        // the same tile twice, turned and at another size: where one repeats the other does not. Which leads wanders over the ground.
+        vec2 p1 = vP.xz / 3.0, p2 = mat2(0.824, 0.566, -0.566, 0.824) * vP.xz / 4.3 + 0.37;
+        vec2 dx1 = dFdx(p1), dy1 = dFdy(p1), dx2 = dFdx(p2), dy2 = dFdy(p2);
+        float turn = smoothstep(0.42, 0.58, gn(vP.xz * 0.55) * 0.7 + gn(vP.xz * 1.9 + 7.0) * 0.3);
+        vec4 c[8]; float hw[8]; float top = 0.0;
+        ${each((i, w) => `if (${w} > 0.012) { vec4 a = textureGrad(uC, vec3(p1, ${i}.0), dx1, dy1), b = textureGrad(uC, vec3(p2, ${i}.0), dx2, dy2); c[${i}] = mix(a, b, turn); hw[${i}] = ${w} + (c[${i}].a * 0.75 + (gn(vP.xz * 2.3 + ${i}.0 * 7.1) * 0.55 + gn(vP.xz * 6.1 + ${i}.0 * 3.7) * 0.45 - 0.5) * 0.9) * min(1.0, ${w} * 4.0); top = max(top, hw[${i}]); } else { hw[${i}] = -1.0; c[${i}] = vec4(0.0); }`)}
+        c[4].rgb = mix(vec3(dot(c[4].rgb, vec3(0.3, 0.6, 0.1))), c[4].rgb, 0.68) * 0.92; c[2].rgb = mix(vec3(dot(c[2].rgb, vec3(0.3, 0.6, 0.1))), c[2].rgb, 0.8);
+        // height decides who shows: pebbles come through the mud, leaves lie in the grass
+        vec4 mixC = vec4(0.0), mixN = vec4(0.0); float sum = 0.0;
+        ${each((i) => `{ float k = max(0.0, hw[${i}] - top + 0.3); if (k > 0.0) { vec4 a = textureGrad(uN, vec3(p1, ${i}.0), dx1, dy1), b = textureGrad(uN, vec3(p2, ${i}.0), dx2, dy2);
+          b.xy = (b.xy * 2.0 - 1.0) * mat2(0.824, -0.566, 0.566, 0.824) * 0.5 + 0.5; // its relief turns with it
+          mixC += c[${i}] * k; mixN += mix(a, b, turn) * k; sum += k; } }`)}
+        mixC /= sum; mixN /= sum;
+        vec3 alb = mixC.rgb; vec2 nxy = mixN.xy * 2.0 - 1.0; gRough = mixN.z; gOcc = mixN.w;
+        vec3 gN = normalize(vN);
+        ${rich ? '' : '/* medium and low keep one projection */'}
+        float steep = 1.0 - smoothstep(0.6, 0.8, gN.y);
+        if (steep > 0.01) { // banks and rock faces: the rock seen from both sides
+          vec3 an = abs(gN); float k = an.z / (an.x + an.z + 1e-3);
+          vec4 rx = texture(uC, vec3(vP.zy / 3.0, 6.0)), rz = texture(uC, vec3(vP.xy / 3.0, 6.0)), sx = texture(uC, vec3(vP.zy / 3.0, 7.0)), sz = texture(uC, vec3(vP.xy / 3.0, 7.0));
+          vec4 face = mix(mix(rx, rz, k), mix(sx, sz, k), smoothstep(0.35, 0.6, gn(vP.xz * 0.7 + vP.y) - vB.z * 0.5)), fn = mix(texture(uN, vec3(vP.zy / 3.0, 6.0)), texture(uN, vec3(vP.xy / 3.0, 6.0)), k);
+          alb = mix(alb, face.rgb, steep); gRough = mix(gRough, fn.z, steep); gOcc = mix(gOcc, fn.w, steep); nxy = mix(nxy, fn.xy * 2.0 - 1.0, steep * 0.7);
+        }
+        // broad stains, so a clearing is not one colour
+        float broad = gn(vP.xz * 0.21 + 3.0) * 0.6 + gn(vP.xz * 0.63 + 9.0) * 0.4;
+        alb *= mix(vec3(0.74, 0.77, 0.8), vec3(1.16, 1.12, 1.04), broad);
+        // damp first darkens the soil, then stands on it: water fills from the lowest of the relief up
+        float soil = vA.x + vA.y * 0.6 + vB.w * 0.5 + vB.y * 0.4, level = vWet * (0.35 + soil * 0.75);
+        float damp = smoothstep(0.15, 0.7, level) * (1.0 - steep), pool = smoothstep(0.0, 0.12, level * 0.98 - 0.36 - mixC.a * 0.55) * (1.0 - steep);
+        alb *= mix(1.0, 0.74, damp); gRough = mix(gRough, gRough * 0.62, damp);
+        alb = mix(alb, alb * vec3(0.5, 0.54, 0.54), pool); gRough = mix(gRough, 0.045, pool); gOcc = mix(gOcc, 1.0, pool);
+        nxy *= (1.0 - pool * 0.97);
+        // cells: a worn groove, never drawn on standing water or a bank
+        vec2 g = abs(fract(vP.xz - 0.5) - 0.5) / max(fwidth(vP.xz), vec2(0.004));
+        float inside = step(1.0, vP.x) * step(vP.x, ${(W - 1).toFixed(1)}) * step(1.0, vP.z) * step(vP.z, ${(H - 1).toFixed(1)}) * (1.0 - steep);
+        alb *= 1.0 - (1.0 - smoothstep(0.5, 1.7, min(g.x, g.y))) * inside * (1.0 - pool) * uGrid * (0.05 + 0.11 * gn(vP.xz * 3.1) + 0.24 * texture2D(aTint, clamp(vP.xz / aSize, 0.0, 1.0)).g);
+        gNormal = normalize(vec3(gN.x + nxy.x, gN.y * max(0.35, sqrt(max(0.0, 1.0 - dot(nxy, nxy)))), gN.z - nxy.y));
+        diffuseColor.rgb = alb;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(gRough, 0.04, 1.0);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(gNormal, 0.0)).xyz);')
+      .replace('#include <opaque_fragment>', 'outgoingLight *= texture2D(aTint, clamp(vP.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        reflectedLight.indirectDiffuse *= gOcc; reflectedLight.indirectSpecular *= gOcc; reflectedLight.directDiffuse *= mix(1.0, gOcc, 0.45);`);
+  };
+  m.customProgramCacheKey = () => `woodland-ground-${W}x${H}`;
+  return withHeightFog(m);
+}

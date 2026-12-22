@@ -45,7 +45,7 @@ export const PROPS: Record<string, Prop[]> = {
 // Crossing starts at (28,36) on Raven Pass and (1,1) on the standalone board.
 const local = ([x, z]: [number, number]): [number, number] => [x - 27, z - 35];
 // Splig's board and the escort's are the same islet.
-PROPS['rellegar_rest'] = PROPS['saradyn_escort'] = PROPS['raven_pass']!.map(p => ({
+PROPS['rellegar_rest'] = PROPS['raven_pass']!.map(p => ({
   ...p, at: local(p.at), ground: local(p.ground), fire: p.fire && local(p.fire),
 }));
 

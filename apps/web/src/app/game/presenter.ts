@@ -58,7 +58,8 @@ export class Presenter {
     const u = this.cur?.units[unitId];
     if (!u || !this.cur) return;
     const at = this.board.unitWorld(unitId, 0);
-    this.audio.footstep(getMap(this.cur.mapId).terrainAt(Math.floor(at.x), Math.floor(at.z)).kind, u.defId, at.project(this.board.camera).x);
+    const map = getMap(this.cur.mapId), cx = Math.floor(at.x), cy = Math.floor(at.z);
+    this.audio.footstep(map.terrainAt(cx, cy).kind, u.defId, at.project(this.board.camera).x, (map.def.environment && map.groundAt(cx, cy)) || undefined);
   }
 
   private get speed() { const d = this.settings().diceSpeed; return d === 'fast' ? 2 : d === 'skip' ? 3 : 1; }
@@ -188,8 +189,8 @@ export class Presenter {
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
           if (this.board.hasFootfalls(e.unitId)) return;
           const pos = this.board.unitWorld(e.unitId, 0);
-          const terrain = map.terrainAt(Math.floor(pos.x), Math.floor(pos.z)).kind;
-          this.audio.footstep(terrain, unit.defId, pos.project(this.board.camera).x);
+          const cx = Math.floor(pos.x), cy = Math.floor(pos.z);
+          this.audio.footstep(map.terrainAt(cx, cy).kind, unit.defId, pos.project(this.board.camera).x, (map.def.environment && map.groundAt(cx, cy)) || undefined);
         });
         this.patch(e.unitId, { x: end.x, y: end.y, hidden: undefined });
         break;
@@ -239,7 +240,7 @@ export class Presenter {
       case 'object': {
         const o = this.cur!.objects[e.objectId] ?? snap.objects[e.objectId];
         if (o) {
-          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', sarcophagus: 'door', loot: 'loot', trap: 'trap' };
+          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', wounded: 'rescue', sarcophagus: 'door', loot: 'loot', trap: 'trap' };
           if (e.byId && this.board.hasUnit(e.byId)) {
             const action = o.kind === 'door' || o.kind === 'gate' ? 'door'
               : o.kind === 'chest' || o.kind === 'trapped_chest' ? 'chest' : o.kind === 'lever' ? 'lever' : 'interact';
@@ -362,6 +363,7 @@ export class Presenter {
       }
       case 'clock': {
         this.cur!.clock = { progress: e.progress, limit: e.limit };
+        if (getMap(snap.mapId).def.clock?.rule === 'raid') { this.sfx('plunder'); this.board.raid(e.progress); }
         if (e.limit - e.progress <= 2) this.showBanner(t('clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
         break;
       }
@@ -511,6 +513,7 @@ export class Presenter {
     const settled = new Promise<number>((r) => (timed = r));
     const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
     if (!inArea) {
+      if (attacker.defId === 'barghest') this.sfx('growl');
       this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) void this.board.focusOn({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 });
       await this.board.faceToward(e.attackerId, target, sp);
@@ -526,6 +529,7 @@ export class Presenter {
       await sleep(Math.max(0, await settled + 180 / sp - (lead + air) * 1000 - performance.now()));
       const h = this.board.play(e.attackerId, anim, sp, deed);
       await h.impact;
+      this.board.startle(e.targetId);
       const from = this.board.unitWorld(e.attackerId, 0);
       if (e.style === 'magic' && spell) { const tip = this.board.muzzleWorld(e.attackerId, true); from.x = tip.x; from.z = tip.z; }
       if (!(melee && attacker.side === 'hero')) this.board.fx.signature(e.abilityId, from, this.board.unitWorld(e.targetId, 0), sp); // a hero's blade already draws its own path

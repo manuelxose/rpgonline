@@ -1,0 +1,27 @@
+import { expect, it } from 'vitest';
+import { GameMap, OUTDOOR_PRESETS, getMap, outdoorBlank } from '@aoth/game-core';
+import { SCENES, dressing, plainScene, type Scene } from './dress';
+import { brookGeometry, layLand } from './land';
+
+const dressed = (map: GameMap, scene: Scene) => {
+  const land = layLand(map, scene.lines), puts = dressing(map, land, scene, 0);
+  for (const p of puts) { expect(Number.isFinite(land.y(p.x, p.z))).toBe(true); }
+  const near = (x: number, y: number) => puts.some((p) => Math.hypot(p.x - x - 0.5, p.z - y - 0.5) < 1.6) || scene.taken.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (!map.terrainAt(x, y).walk && map.char(x, y) !== '~') expect(near(x, y), `${x},${y} ${map.char(x, y)}`).toBe(true);
+  return { land, puts };
+};
+
+it('leaves no blocked cell of the caravan road bare, and climbs no step a figure cannot', () => {
+  const map = getMap('saradyn_escort'), { land } = dressed(map, SCENES['saradyn_escort']!), up = brookGeometry(land).getAttribute('normal');
+  for (let i = 0; i < up.count; i++) expect(up.getY(i)).toBeGreaterThan(0.5); // the water faces the sky
+  for (let y = 0; y < map.height; y++) for (let x = 0; x + 1 < map.width; x++) if (map.terrainAt(x, y).walk && map.terrainAt(x + 1, y).walk) expect(Math.abs(land.y(x + 0.5, y + 0.5) - land.y(x + 1.5, y + 0.5))).toBeLessThan(0.8);
+});
+
+it('dresses a map drawn in the world creator, brook included', () => {
+  const def = outdoorBlank(20, 16); def.environment = structuredClone(OUTDOOR_PRESETS['old_wood']!.env);
+  def.rows = def.rows.map((r, y) => r.slice(0, 9) + '~' + r.slice(10)).map((r, y) => (y === 6 ? r.slice(0, 4) + 'oYb' + r.slice(7) : r));
+  const map = new GameMap(def), scene = plainScene(map), { land } = dressed(map, scene);
+  expect(scene.lines.brook.length).toBeGreaterThan(16);
+  expect(land.y(9.5, 8.5)).toBeLessThan(land.y(5.5, 9.5) - 0.05);
+  expect(dressed(new GameMap(outdoorBlank(12, 10)), plainScene(new GameMap(outdoorBlank(12, 10)))).puts.length).toBeGreaterThan(0);
+});

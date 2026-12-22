@@ -15,6 +15,8 @@ import {
   CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
+import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
+import { Escort, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
@@ -228,8 +230,10 @@ export class BoardRenderer {
   // dynamic content
   private units = new Map<string, UnitView>();
   /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
-  private figures = new Map<string, THREE.Group>();
-  private escorted?: THREE.Group;
+  private figures = new Map<string, Actor>();
+  private escort?: Escort;
+  /** The wounded being helped up: gone from the rules, not yet from the scene. */
+  private tending?: string;
   private props = new Map<string, Prop>();
   private propCell = new Map<Prop, Cell>();
   /** Rigid parts of static props merged per material and fog group; each child shows with the cell in userData.cell. */
@@ -279,6 +283,13 @@ export class BoardRenderer {
   /** Laboratory: called after each frame with its real length. */
   onFrame?: (elapsed: number) => void;
   /** How loud nearby waterfalls are (0–1) for the current view; 0 on maps without terrain. */
+  /** What sounds on an open board (art/woodland), and how the present view hears it. */
+  sounds() { return this.woodland?.sounds; }
+  ear() {
+    if (!this.woodland) return null;
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), t = this.target, near = THREE.MathUtils.clamp(1.25 - this.dist / 60, 0.45, 1);
+    return (x: number, z: number, reach: number) => ({ near: near * Math.max(0, 1 - Math.hypot(x - t.x, z - t.z) / reach) ** 1.4, pan: THREE.MathUtils.clamp(((x - t.x) * right.x + (z - t.z) * right.z) / 14, -0.8, 0.8) });
+  }
   roar() { return this.terrain?.roarAt(this.target, this.dist) ?? 0; }
   private fill!: THREE.DirectionalLight;
   private fpsAcc = { t: 0, n: 0 };
@@ -302,6 +313,8 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
+  /** A woodland map's land (art/woodland): it is the terrain, and carries its own fires, grid and see-through. */
+  private woodland: Woodland | null = null;
   private fort?: ReturnType<typeof buildFort>;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
    *  rock over it cut away. */
@@ -514,6 +527,12 @@ export class BoardRenderer {
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
+    if (hasWoodland(this.map)) {
+      this.terrain = this.woodland = buildWoodland(this.map, this.opts.quality, this.renderer);
+      this.woodland.setGrid(this.opts.showGrid);
+      this.scene.add(this.woodland.group, this.sky = buildSky(env));
+      return;
+    }
     const tower = this.map.def.id.startsWith('raven_tower_');
     this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop ? -5 : undefined);
     if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id)) {
@@ -619,7 +638,7 @@ export class BoardRenderer {
     }
     this.grid = new THREE.LineSegments(new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0x221814, transparent: true, opacity: .63 }));
-    this.grid.visible = this.opts.showGrid;
+    this.grid.visible = this.opts.showGrid && !this.woodland; // the woodland's ground draws its own worn grid
     this.scene.add(this.grid);
     if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
     this.buildStaticProps();
@@ -991,9 +1010,9 @@ export class BoardRenderer {
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
       if (o.kind === 'wounded') {
         if (!this.figures.has(o.id)) {
-          const f = staticFigure('wounded_cleric');
-          f.position.copy(this.cellWorld(o)); f.rotation.y = (o.x * 7 + o.y * 3) % 6;
-          this.scene.add(f); this.figures.set(o.id, f);
+          const f = still(staticFigure('wounded_cleric'));
+          f.root.position.copy(this.cellWorld(o)); f.root.rotation.y = (o.x * 7 + o.y * 3) % 6;
+          this.scene.add(f.root); this.figures.set(o.id, f);
         }
         continue;
       }
@@ -1017,7 +1036,7 @@ export class BoardRenderer {
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
-    for (const [id, f] of this.figures) if (!seen.has(id)) { f.removeFromParent(); this.figures.delete(id); }
+    for (const [id, f] of this.figures) if (!seen.has(id) && id !== this.tending) { f.root.removeFromParent(); f.dispose(); this.figures.delete(id); }
     for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
   }
 
@@ -1028,7 +1047,7 @@ export class BoardRenderer {
     if (this.poolTick <= 0) {
       this.poolTick = 0.25;
       const c = this.target, v = new THREE.Vector3(), cands: { l: THREE.PointLight; d: number }[] = [];
-      for (const p of this.props.values()) {
+      for (const p of [...this.props.values(), ...(this.woodland?.torches ?? [])]) {
         if (p.root.userData['hidden'] || !p.root.parent) continue;
         for (const l of p.lights) {
           if (l.intensity <= 0.01) continue;
@@ -1123,10 +1142,11 @@ export class BoardRenderer {
     }
     for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); v.token?.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
     this.refreshRings();
+    this.woodland?.raid(s.clock?.progress ?? 0);
     const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
     const lead = carrier && this.units.get(carrier.id)?.mini.root;
-    if (lead) { this.escorted ??= staticFigure('acolyte'); this.escorted.position.set(-0.4, 0, -0.28); if (this.escorted.parent !== lead) lead.add(this.escorted); }
-    else this.escorted?.removeFromParent();
+    if (lead && !this.escort) { const land = this.terrain?.shape; this.escort = new Escort(still(staticFigure('acolyte')), { walk: 1.4, run: 3.2 }, (x, z) => land?.heightAt(Math.floor(x), Math.floor(z), x - Math.floor(x), z - Math.floor(z)) ?? 0); this.scene.add(this.escort.actor.root); }
+    this.escort?.follow(lead ?? null);
   }
 
   /** The counter a vanished hero leaves on its cell. */
@@ -1304,6 +1324,7 @@ export class BoardRenderer {
       this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
     });
     this.overlay.count = cells.length;
+    this.woodland?.open(cells.map((o) => o.cell));
     this.overlay.instanceMatrix.needsUpdate = true;
     if (this.overlay.instanceColor) this.overlay.instanceColor.needsUpdate = true;
   }
@@ -1448,7 +1469,7 @@ export class BoardRenderer {
     }
   }
 
-  setGridVisible(v: boolean) { this.grid.visible = v; }
+  setGridVisible(v: boolean) { this.grid.visible = v && !this.woodland; this.woodland?.setGrid(v); }
   setDressing(visible: boolean) {
     for (const p of this.props.values()) p.root.visible = visible && !p.root.userData['hidden'];
     this.staticKit.visible = visible;
@@ -1585,7 +1606,18 @@ export class BoardRenderer {
     this.units.delete(id);
   }
 
+  /** The caravan shows the raid's progress as each token falls, not only when the turn settles. */
+  raid(n: number) { this.woodland?.raid(n); }
+
+  /** A blow landed on this figure: whoever is being escorted close by shrinks from it. */
+  startle(id: string) { const v = this.units.get(id); if (v) this.escort?.startle(v.mini.root.position); }
+
   setObjectState(objectId: string, state: string) {
+    const f = this.figures.get(objectId);
+    if (f && this.escort && !this.tending) {
+      this.tending = objectId;
+      return this.escort.tend(f, (s) => new Promise((done) => setTimeout(done, s * 1000))).then(() => { this.tending = undefined; f.dispose(); this.figures.delete(objectId); });
+    }
     const p = this.props.get(objectId);
     if (!p || p.root.userData['state'] === state) return Promise.resolve();
     p.root.userData['state'] = state;
@@ -1761,9 +1793,9 @@ export class BoardRenderer {
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
         const replaced = this.fort?.update(i, gy + drop, s);
         const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
-        if (f === 0 || replaced || covered) mtx.makeScale(0, 0, 0);
+        if (f === 0 || replaced || covered || this.woodland) mtx.makeScale(0, 0, 0); // a woodland's rock is modelled, not masonry
         this.walls.setMatrixAt(e.i, mtx);
-        if(f && !replaced && !covered)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
+        if(f && !replaced && !covered && !this.woodland)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
         this.cornice.setMatrixAt(e.i,mtx);
       } else {
         const l = levelOf(m.terrainAt(x, y).kind);
@@ -1941,6 +1973,9 @@ export class BoardRenderer {
   }
   get cursor() { return this.hoverCell; }
 
+  /** Points at a cell from a menu, as the pointer would. */
+  hint(c: Cell | null) { this.setHover(c && { x: c.x, y: c.y }); }
+
   private setHover(c: Cell | null, force = false) {
     if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y && (c?.z ?? 0) === (this.hoverCell?.z ?? 0)) return;
     this.hoverCell = c;
@@ -1984,6 +2019,8 @@ export class BoardRenderer {
     this.tween.update(dt);
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.matricesDirty) this.writeMatrices(dt);
+    this.escort?.update(dt);
+    for (const f of this.figures.values()) f.update(dt);
     for (const v of this.units.values()) {
       v.mini.update(dt, t);
       v.mini.root.visible = !this.levelHidden(v.unit);
@@ -2032,7 +2069,7 @@ export class BoardRenderer {
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
-      for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
+      for (const v of this.units.values()) if (!v.unit.dead && (this.woodland || v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
       this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
@@ -2111,6 +2148,8 @@ export class BoardRenderer {
     this.architecture.dispose();
     this.cave?.dispose();
     this.cutRoof.dispose();
+    this.escort?.dispose();
+    for (const f of this.figures.values()) f.dispose();
     this.terrain?.dispose();
     this.fort?.dispose();
     this.surroundings?.dispose();

@@ -186,6 +186,22 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .obj-label { font: 500 12px var(--serif); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
 .clock { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; padding: 1px 8px; border: 1px solid rgba(201,141,68,.45); border-radius: 10px; font: 600 13px var(--serif); color: var(--text-dim); }
 .clock.near { color: #ff8a6a; border-color: #ff8a6a; }
+/* escort missions: everything that decides them, in one strip under the turn order */
+aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2 * var(--side-l) - 40px); }
+.relief { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 0; padding: 3px 4px; border: 1px solid #ad8e504f; border-radius: 6px; background: linear-gradient(#0b0b10eb, #0c1015d6); font: 500 14px var(--serif); color: var(--text); }
+.relief > span { display: inline-flex; align-items: center; gap: 6px; padding: 2px 11px; white-space: nowrap; }
+.relief > span + span { border-left: 1px solid var(--line); }
+.relief aoth-icon { color: var(--gold); }
+.relief b { font-weight: 500; color: var(--text-dim); }
+.relief em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.relief .cost { font-weight: 500; color: var(--text-dim); }
+.relief .pips, .relief .hearts { display: inline-flex; gap: 3px; }
+.relief .pips u { width: 7px; height: 14px; border: 1px solid #c98d4473; border-radius: 1px; background: #0008; transition: background .3s; }
+.relief .pips u.on { background: linear-gradient(#e0803c, #8c2f1c); border-color: #e8925a; }
+.relief .hearts u { width: 9px; height: 9px; border: 1px solid #ad8e5099; border-radius: 50%; }
+.relief .hearts u.on { background: var(--gold-hi); border-color: var(--gold-hi); }
+.relief .held b, .relief .held em, .relief .near em, .relief .warn em, .relief .warn aoth-icon { color: #ff9c7a; }
+.relief .held .pips { outline: 1px solid #ff8a6a; outline-offset: 3px; border-radius: 1px; }
 .obj { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-right { display: flex; align-items: center; gap: 4px; }
 /* floor on view (maps with decks or a lower floor): the floor shown under Auto carries an underline */
