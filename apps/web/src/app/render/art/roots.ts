@@ -109,6 +109,8 @@ export interface ForestOptions {
   moss?: number;
   /** Growing, breathing roots (the geometry must come from rootTube). */
   living?: RootUniforms;
+  /** Draws the board's cells on what faces up: 1 on, 0 off. */
+  grid?: { value: number };
   /** Darken undersides. */
   round?: boolean;
   /** Melts when it hides the figures on view. */
@@ -126,6 +128,7 @@ export function forestMaterial<T extends THREE.MeshStandardMaterial>(m: T, o: Fo
     if (o.xray) Object.assign(sh.uniforms, { xEye: xray.eye, xSpots: xray.spots, xBoard: xray.board });
     if (live) Object.assign(sh.uniforms, { rGrow: live.grow, rTime: live.time, rPulse: live.pulse, rGlow: live.glow, rHurt: live.hurt });
     sh.uniforms['fMoss'] = { value: o.moss ?? 0 };
+    if (o.grid) sh.uniforms['fGrid'] = o.grid;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       varying vec3 vFw; varying vec3 vFn; ${live ? 'attribute vec3 aSpine; attribute float aGrow; varying float vGrow; uniform float rGrow, rTime, rPulse, rHurt;' : ''}`)
       .replace('#include <begin_vertex>', live ? `
@@ -145,7 +148,7 @@ export function forestMaterial<T extends THREE.MeshStandardMaterial>(m: T, o: Fo
         #endif
         vFw = (modelMatrix * fw).xyz; vFn = normalize(mat3(modelMatrix) * fn);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vFw; varying vec3 vFn; uniform float fMoss; ${live ? 'varying float vGrow; uniform float rTime, rPulse, rHurt; uniform vec3 rGlow;' : ''}
+      varying vec3 vFw; varying vec3 vFn; uniform float fMoss; ${o.grid ? 'uniform float fGrid;' : ''} ${live ? 'varying float vGrow; uniform float rTime, rPulse, rHurt; uniform vec3 rGlow;' : ''}
       float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float fnz(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y),
@@ -167,6 +170,7 @@ export function forestMaterial<T extends THREE.MeshStandardMaterial>(m: T, o: Fo
         vec3 mossCol = mix(vec3(0.028, 0.045, 0.013), vec3(0.12, 0.16, 0.035), fnz(vFw * 26.0) * 0.65 + fnz(vFw * 5.0) * 0.35);
         ${o.round ? 'diffuseColor.rgb *= mix(0.16, 1.08, smoothstep(-0.55, 0.6, normalize(vFn).y)); // each strand dark underneath, so a braid reads as strands' : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, mossCol, mossy * 0.9); roughnessFactor = mix(roughnessFactor, 1.0, mossy);
+        ${o.grid ? 'vec2 gc = abs(fract(vFw.xz - 0.5) - 0.5) / max(fwidth(vFw.xz), vec2(0.004)); diffuseColor.rgb *= 1.0 - 0.6 * fGrid * (1.0 - smoothstep(0.7, 2.0, min(gc.x, gc.y))) * smoothstep(0.1, 0.5, normalize(vFn).y) * smoothstep(-0.35, -0.1, vFw.y);' : ''}
         ${o.wetBelow !== undefined ? `float damp = smoothstep(${o.wetBelow.toFixed(2)}, ${(o.wetBelow - 3).toFixed(2)}, vFw.y); diffuseColor.rgb *= 1.0 - damp * 0.45; roughnessFactor = mix(roughnessFactor, 0.45, damp);` : ''}`)
       .replace('#include <emissivemap_fragment>', live ? `#include <emissivemap_fragment>
         // sap runs in the bark's fissures and beats along the root
@@ -174,7 +178,7 @@ export function forestMaterial<T extends THREE.MeshStandardMaterial>(m: T, o: Fo
         float wave = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(rTime * 2.1 - vGrow * 9.0), 3.0);
         totalEmissiveRadiance += rGlow * sap * wave + rGlow * rHurt * 0.5;` : '#include <emissivemap_fragment>');
   };
-  m.customProgramCacheKey = () => `forest${o.xray ? 'x' : ''}${o.round ? 'r' : ''}${live ? 'l' : ''}${o.wetBelow ?? ''}|${ownKey}`;
+  m.customProgramCacheKey = () => `forest${o.xray ? 'x' : ''}${o.round ? 'r' : ''}${o.grid ? 'g' : ''}${live ? 'l' : ''}${o.wetBelow ?? ''}|${ownKey}`;
   return withHeightFog(m);
 }
 

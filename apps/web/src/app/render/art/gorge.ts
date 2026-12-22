@@ -36,13 +36,23 @@ export function ravineOf(map: GameMap) {
 }
 
 export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality): Gorge {
-  const W = map.width, H = map.height, rav = ravineOf(map), bz = (rav.z0 + rav.z1) / 2, half = (rav.z1 - rav.z0) / 2, mid = (rav.x0 + rav.x1) / 2;
+  const W = map.width, H = map.height, rav = ravineOf(map), bz = (rav.z0 + rav.z1) / 2, half = (rav.z1 - rav.z0) / 2, span = rav.x1 - rav.x0, mid = (rav.x0 + rav.x1) / 2;
   const group = new THREE.Group();
   group.name = 'gorge';
   const trash: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(d: T): T => { trash.push(d); return d; };
   const low = quality === 'low', fine = quality === 'high' || quality === 'ultra';
   const kindAt = (x: number, z: number) => (map.inBounds(Math.floor(x), Math.floor(z)) ? map.terrainAt(Math.floor(x), Math.floor(z)).kind : 'void');
+
+  /** Cells of the bridge: whatever is not a pit between the two lips, chests and knots included. */
+  const onDeck = (x: number, y: number) => x >= rav.x0 && x < rav.x1 && y >= rav.z0 && y < rav.z1 && kindAt(x, y) !== 'pit';
+  const colHalf = Array.from({ length: W }, (_, x) => { let n = 0; for (let y = 0; y < H; y++) if (onDeck(x, y)) n++; return n / 2; });
+  /** Half the width of the bridge at x: never less than its cells, swelling early toward a wider column. */
+  const halfAt = (x: number) => {
+    const i = Math.min(rav.x1 - 1, Math.max(rav.x0, Math.floor(x))), f = Math.min(1, Math.max(0, x - i)), own = colHalf[i]!;
+    const l = Math.max(own, colHalf[i - 1] || own), n = Math.max(own, colHalf[i + 1] || own);
+    return own + (l - own) * smooth(0.6, 0, f) + (n - own) * smooth(0.4, 1, f);
+  };
 
   // ---------------------------------------------------------------- the shape of the land
   /** Edge of the ravine on each side (-1 west, 1 east) at a depth into the map; it only ever leans over the pits. */
@@ -65,10 +75,10 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     return relief + knoll + Math.min(26, hills) - over * (0.42 + fbm(z * 1.3, x * 1.3, 256, 90, 2) * 0.7);
   };
   const landSide = (x: number, z: number) => (x < mid + Math.sin(z * 0.11 + 0.6) * 2.2 * smooth(0, 9, Math.max(0, -z, z - H)) ? -1 : 1);
-  const deckY = (x: number) => 0.045 + 0.2 * Math.sin(Math.PI * Math.min(1, Math.max(0, (x - rav.x0) / (rav.x1 - rav.x0))));
+  const deckY = (x: number) => 0.045 + 0.5 * Math.sin(Math.PI * Math.min(1, Math.max(0, (x - rav.x0) / (rav.x1 - rav.x0))));
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => {
     const k = map.inBounds(x, y) ? map.terrainAt(x, y).kind : 'void';
-    return k === 'platform' && x + u > rav.x0 - 0.8 && x + u < rav.x1 + 0.8 ? deckY(x + u) : k === 'pit' ? CAUGHT : landY(x + u, y + v);
+    return onDeck(x, y) ? deckY(x + u) : k === 'pit' ? CAUGHT : landY(x + u, y + v);
   };
   const shape: TerrainShape = { ropeDeck: new Map(), heightAt, standY: (x, y) => heightAt(x, y), caveFloor: (x, y, u, v) => heightAt(x, y, u, v) };
 
@@ -146,17 +156,44 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     m.name = name; m.receiveShadow = true; m.castShadow = name === 'land';
     group.add(m);
   }
+  // needles of rock left standing in the ravine, their tops above the mist
+  const NEEDLES: [number, number, number, number][] = [[0.3, -5.5, 1.5, -1.6], [0.68, -9.5, 1.9, 0.4], [0.36, -14, 2.3, 1.6], [0.74, -18, 2.4, 2.6], [0.55, -23, 2.6, 2.2], [0.3, H + 5.5, 1.5, -3.2], [0.7, H + 8, 1.8, -2.6]];
+  const needles = NEEDLES.map(([u, z, rad, top], i) => {
+    const x = lerp(edge(-1, z), edge(1, z), u), n = low ? 12 : 26, m = low ? 12 : 34;
+    return sheet(Array.from({ length: n + 1 }, (_, k) => k / n), Array.from({ length: m + 1 }, (_, k) => k / m), (a, h) => {
+      const y = lerp(-DEPTH - 1.5, top, h), an = a * 6.2832, bed = y * 1.5 + i, step = bed - Math.floor(bed), jut = 0.84 + 0.16 * smooth(0, 0.25, step) * (1 - smooth(0.75, 1, step));
+      const w = h >= 1 ? 0 : rad * (1.25 - 0.75 * Math.pow(h, 1.4)) * jut * (0.72 + 0.62 * fbm(Math.cos(an) * 1.3 + i * 5 + 20, Math.sin(an) * 1.3 + y * 0.22, 256, 51, 3));
+      return V(x + Math.cos(an) * w, y, z + Math.sin(an) * w);
+    }, true, false);
+  });
+  const needleMesh = new THREE.Mesh(own(merged(needles)), groundMat);
+  needleMesh.name = 'needles'; needleMesh.castShadow = needleMesh.receiveShadow = true; group.add(needleMesh);
+  // a thread of water falling down the far wall into the mist
+  const fall = { value: 0 }, fallMat = own(new THREE.MeshBasicMaterial({ color: 0xb8ccd2, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  fallMat.onBeforeCompile = (sh) => {
+    sh.uniforms['uT'] = fall;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFall; varying vec2 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = aFall;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float uT; varying vec2 vF; float fh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float fn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fh(i), fh(i + vec2(1, 0)), f.x), mix(fh(i + vec2(0, 1)), fh(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', 'float st = fn(vec2(vF.x * 9.0, vF.y * 5.0 - uT * 2.2)) * 0.6 + fn(vec2(vF.x * 23.0, vF.y * 11.0 - uT * 3.6)) * 0.4;\ndiffuseColor.a = smoothstep(0.3, 0.75, st) * smoothstep(0.0, 0.3, vF.x) * smoothstep(1.0, 0.7, vF.x) * 0.55 * (1.0 - vF.y * 0.5);');
+  };
+  for (const [side, z0, w] of [[-1, -4.6, 0.9], [1, -12, 1.3]] as const) {
+    const us = [0, 0.25, 0.5, 0.75, 1], vs = Array.from({ length: 24 }, (_, i) => i / 23), g = sheet(us, vs, (u, v) => { const q0 = wallAt(side, v, z0 + (u - 0.5) * w * (1 + v * 0.6)); return q0.setX(q0.x - side * (0.12 + v * 0.35)); }, side > 0, false);
+    g.setAttribute('aFall', new THREE.Float32BufferAttribute(vs.flatMap((v) => us.flatMap((u) => [u, v])), 2));
+    const m = new THREE.Mesh(own(g), fallMat); m.renderOrder = 2; group.add(m);
+  }
   // a stream of sap at the bottom, faint, and sheets of mist over it: depth you can read
-  const streamMat = own(new THREE.MeshBasicMaterial({ color: 0x1f8f7a, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  const stream = new THREE.Mesh(own(sheet([0.3, 0.5, 0.7], wallZ, (u, z) => { const a = wallAt(-1, 1, z), b = wallAt(1, 1, z); return a.lerp(b, u + Math.sin(z * 1.1) * 0.08).setY(-DEPTH - 0.9); }, true, false)), streamMat);
+  const streamMat = own(new THREE.MeshBasicMaterial({ color: 0x1f8f7a, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const stream = new THREE.Mesh(own(sheet([0.42, 0.5, 0.58], wallZ, (u, z) => { const a = wallAt(-1, 1, z), b = wallAt(1, 1, z); return a.lerp(b, u + Math.sin(z * 1.1) * 0.08).setY(-DEPTH - 0.9); }, true, false)), streamMat);
   group.add(stream);
   const mist: { m: THREE.Mesh; s: number; z: number }[] = [];
   const mistGeo = own(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
-  if (!low) for (let i = 0; i < 16; i++) {
-    const z = lerp(-12, H + 12, (i * 0.618) % 1), mat = own(new THREE.MeshBasicMaterial({ map: mistTexture(), color: 0x93a5aa, transparent: true, opacity: 0.3, depthWrite: false }));
+  if (!low) for (let i = 0; i < 30; i++) {
+    const z = lerp(-22, H + 12, (i * 0.618) % 1), mat = own(new THREE.MeshBasicMaterial({ map: mistTexture(), color: 0xa8a9a6, transparent: true, opacity: 0.3, depthWrite: false }));
     const m = new THREE.Mesh(mistGeo, mat);
-    m.position.set((edge(-1, z) + edge(1, z)) / 2, -2.0 - (i % 5) * 1.5, z);
-    m.scale.set(4.6 + (i % 3), 1, 6 + (i % 4) * 1.5); m.renderOrder = 3;
+    m.position.set(lerp(edge(-1, z), edge(1, z), 0.2 + 0.6 * ((i * 0.377) % 1)), -2.2 - (i % 5) * 1.5, z);
+    m.scale.set(9 + (i % 3) * 2, 1, 8 + (i % 4) * 2); m.renderOrder = 3;
     group.add(m); mist.push({ m, s: 0.08 + (i % 4) * 0.03, z });
   }
 
@@ -164,70 +201,81 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   const r = rng(77), wood: THREE.BufferGeometry[] = [], thin: THREE.BufferGeometry[] = [], rail: THREE.BufferGeometry[] = []; // rail: whatever rises, and melts before the figures
   const tube = (to: THREE.BufferGeometry[], pts: THREE.Vector3[], o: Omit<RootShape, 'seed'>) => to.push(rootTube(pts, { seed: Math.floor(r() * 9999) + 1, ...o }));
   const sides = low ? 6 : fine ? 11 : 8;
-  // the bridge: strands that cross over and under each other, flattened into a tread as wide as its cells
-  const bx0 = rav.x0 - 1.7, bx1 = rav.x1 + 1.7;
-  const STRANDS = low ? 13 : 23;
+  // the bridge: strands that cross over and under each other, flattened into a tread as wide as its cells at every point
+  const bx0 = rav.x0 - 1.4, bx1 = rav.x1 + 1.4, along = low ? 3 : fine ? 5 : 4;
+  const STRANDS = low ? 24 : 40;
   for (let k = 0; k < STRANDS; k++) {
-    const lane = (k / (STRANDS - 1) - 0.5) * (2 * half - 0.1), ph = r() * 6.28, fr = 0.9 + r() * 0.7, rad = k % 3 ? 0.1 + r() * 0.05 : 0.2 + r() * 0.06;
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 14; i++) {
-      const t = i / 14, x = lerp(bx0, bx1, t), end = smooth(0.2, 0, t) + smooth(0.8, 1, t);
-      const z = bz + lane * (1 + end * 0.12) + Math.sin(x * fr + ph) * 0.34;
+    const lane = (k / (STRANDS - 1) - 0.5) * 2, ph = r() * 6.28, fr = 0.5 + r() * 0.5, rad = k % 4 ? 0.12 + r() * 0.06 : 0.23 + r() * 0.08, sway = k % 3 ? 0.3 : 0.75;
+    const pts: THREE.Vector3[] = [], n = 24;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = lerp(bx0, bx1, t), end = smooth(0.09, 0, t) + smooth(0.91, 1, t), w = halfAt(x);
+      const z = bz + THREE.MathUtils.clamp(lane * w + (Math.sin(x * fr + ph) * 0.7 + Math.sin(x * fr * 2.3 + ph * 2) * 0.3) * sway, -w - 0.12, w + 0.12);
       // tops level with the tread, each strand ducking under its neighbours in turn; the ends sink into the banks
-      pts.push(V(x, deckY(x) - rad * 0.98 - (0.5 + 0.5 * Math.cos(x * fr + ph + k * 2.1)) * 0.075 - end * end * 0.32, z));
+      pts.push(V(x, deckY(x) - rad * 0.98 - (0.5 + 0.5 * Math.cos(x * fr * 1.6 + ph + k * 2.1)) * 0.085 - end * end * 0.36, z));
     }
-    tube(wood, pts, { r0: rad * 1.3, r1: rad, sides: sides - 1, density: fine ? 6 : 4, ridge: 0.22 });
+    tube(wood, pts, { r0: rad * 1.15, r1: rad, sides: sides - 1, density: along, ridge: 0.22 });
+  }
+  // under them a bed of thick roots, so nothing shows through the gaps but the dark
+  for (let k = 0; k < (low ? 8 : 13); k++) {
+    const lane = (k / (low ? 7 : 12) - 0.5) * 2, ph = r() * 6, pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 14; i++) { const x = lerp(bx0 - 0.6, bx1 + 0.6, i / 14); pts.push(V(x, deckY(x) - 0.52 - 0.08 * Math.sin(i + ph), bz + lane * (halfAt(x) - 0.1) + Math.sin(x * 0.6 + ph) * 0.2)); }
+    tube(wood, pts, { r0: 0.34, r1: 0.34, sides: 7, density: 2.5, ridge: 0.2 });
   }
   // the arch that carries it: trunks that leave one wall far below, meet under the tread and go down the other
-  for (const [dz, rad, foot] of [[-half - 0.1, 0.4, 3.4], [-half * 0.45, 0.52, 5.2], [half * 0.15, 0.46, 6.4], [half * 0.6, 0.5, 4.6], [half + 0.12, 0.38, 3.0]] as const) {
+  for (const [dz, rad, foot] of [[-1.0, 0.5, 5.4], [-0.72, 0.78, 8.2], [-0.3, 0.62, 9.4], [0.14, 0.86, 9.8], [0.5, 0.6, 8.6], [0.78, 0.82, 7.4], [1.02, 0.48, 5.0]] as const) {
     const pts: THREE.Vector3[] = [], ph = r() * 6;
-    for (let i = 0; i <= 16; i++) {
-      const t = i / 16, u = Math.abs(t * 2 - 1), x = lerp(rav.x0 - 0.7, rav.x1 + 0.7, t);
-      pts.push(V(x + Math.sin(t * 9 + ph) * 0.08, deckY(x) - 0.12 - rad - foot * Math.pow(u, 3.2), bz + dz * (1 + u * 0.35) + Math.sin(t * 7 + ph) * 0.18));
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20, u = Math.abs(t * 2 - 1), x = lerp(rav.x0 - 0.9, rav.x1 + 0.9, t);
+      pts.push(V(x + Math.sin(t * 9 + ph) * 0.12, deckY(x) - 0.3 - rad - foot * Math.pow(u, 2.6), bz + dz * halfAt(x) * (1 + u * 0.2) + Math.sin(t * 9 + ph) * 0.3));
     }
-    tube(wood, pts, { r0: rad * 1.2, r1: rad * 1.1, sides: sides + 4, density: fine ? 6 : 4, ridge: 0.26 });
+    tube(wood, pts, { r0: rad * 1.2, r1: rad * 1.1, sides: sides + 4, density: fine ? 4 : 3, ridge: 0.28 });
+  }
+  // struts that fork from the walls to the arch
+  for (let k = 0; k < (low ? 4 : 12); k++) {
+    const side = k % 2 ? 1 : -1, z = bz + (r() - 0.5) * 2 * half, a = wallAt(side, 0.45 + r() * 0.3, z), x = lerp(side < 0 ? rav.x0 : rav.x1, mid, 0.35 + r() * 0.4), top = V(x, deckY(x) - 0.9, bz + (z - bz) * 0.8);
+    tube(wood, [a.clone().setX(a.x + side * 0.5), a, V(lerp(a.x, top.x, 0.4), lerp(a.y, top.y, 0.3), lerp(a.z, top.z, 0.5) + r() - 0.5), V(lerp(a.x, top.x, 0.8), lerp(a.y, top.y, 0.75), top.z), top], { r0: 0.3 + r() * 0.16, r1: 0.16, sides, density: 4, ridge: 0.26 });
   }
   // a parapet of twisted trunks along each side: they come up the wall, wind round each other over the drop and go back into it
   const LANTERNS: { p: THREE.Vector3; len: number; s: number }[] = [], hung: THREE.Vector3[] = [];
   for (const side of [-1, 1]) for (let k = 0; k < 4; k++) {
-    const ph = k * 1.57 + side, rad = [0.31, 0.24, 0.16, 0.09][k]!, tall = side < 0 ? 0.75 : 0.34, pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 18; i++) {
-      const t = i / 18, u = Math.abs(t * 2 - 1), over = 1 - Math.pow(u, 4), x = lerp(rav.x0 - 0.5, rav.x1 + 0.5, t), a = ph + t * (4.6 + k * 0.7);
-      pts.push(V(x, deckY(x) - 0.1 + tall * 0.55 * over + Math.sin(a) * (0.27 + k * 0.05) * over - Math.pow(u, 5) * (2.2 + k * 0.5), bz + side * (half + 0.38 + 0.25 * u * u) + Math.cos(a) * (0.25 + k * 0.05)));
-      if (k < 2 && i > 3 && i < 15) hung.push(pts[i]!.clone().add(V(0, -rad * 0.8, side * 0.1)));
+    const ph = k * 1.57 + side, rad = [0.33, 0.26, 0.17, 0.1][k]!, tall = side < 0 ? 0.7 : 0.3, pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, u = Math.abs(t * 2 - 1), over = 1 - Math.pow(u, 10), x = lerp(rav.x0 - 0.5, rav.x1 + 0.5, t), a = ph + t * (12 + k * 2);
+      pts.push(V(x, deckY(x) - 0.12 + tall * (0.42 + 0.22 * Math.sin(t * 17 + side)) * over + Math.sin(a) * (0.27 + k * 0.05) * over - Math.pow(u, 12) * (2.2 + k * 0.5), bz + side * (halfAt(x) + 0.42) + Math.cos(a) * (0.25 + k * 0.05)));
+      if (k < 2 && i > 4 && i < 36) hung.push(pts[i]!.clone().add(V(0, -rad * 0.8, side * 0.1)));
     }
-    tube(rail, pts, { r0: rad * 1.25, r1: rad * 0.95, sides: sides + 1, density: fine ? 8 : 5, ridge: 0.28 });
+    tube(rail, pts, { r0: rad * 1.15, r1: rad, sides: sides + 1, density: fine ? 6 : 4, ridge: 0.28 });
   }
-  // arches thrown over the ravine behind the bridge, from which lanterns, creepers and rags hang; the greatest joins the old trees
-  for (const [z0, z1, x0, x1, top, rad, n] of [
-    [bz - half - 1.0, bz - half - 0.55, rav.x0 - 0.15, rav.x1 + 0.15, 1.75, 0.2, 3], [bz - half - 1.9, bz - half - 2.5, rav.x0 - 0.1, rav.x1 + 0.2, 2.35, 0.17, 2],
-    [-0.9, -1.5, rav.x0 - 4.4, rav.x1 + 4.2, 4.5, 0.5, 4], [H + 1.6, H + 2.6, rav.x0 - 3.4, rav.x1 + 3.6, 2.2, 0.36, 3],
+  // arches of root behind the bridge and beyond the board, from which lanterns, creepers and rags hang
+  for (const [z0, z1, x0, x1, top, rad, n, lamps] of [
+    [rav.z0 - 0.75, rav.z0 - 0.5, rav.x0 - 0.2, mid - 0.2, 1.9, 0.24, 3, [0.32, 0.66]], [rav.z0 - 0.5, rav.z0 - 0.85, mid - 1.4, rav.x1 + 0.2, 2.3, 0.26, 3, [0.36, 0.7]],
+    [-0.9, -1.9, rav.x0 - 2.4, rav.x1 + 2.2, 4.9, 0.62, 5, [0.2, 0.38, 0.58, 0.78]], [-6.5, -8, rav.x0 - 2.6, rav.x1 + 2.6, 4.2, 0.7, 4, [0.3, 0.6]], [H + 1.8, H + 2.8, rav.x0 - 2.4, rav.x1 + 2.6, 1.7, 0.42, 3, [0.4]],
   ] as const) for (let k = 0; k < n; k++) {
-    const pts: THREE.Vector3[] = [], ph = k * 2.2 + r(), q0 = rad * (k ? 0.72 - k * 0.1 : 1), outside = x0 < rav.x0 - 1;
-    for (let i = 0; i <= 18; i++) {
-      const t = i / 18, u = Math.abs(t * 2 - 1), a = ph + t * 6.5, x = lerp(x0, x1, t), z = lerp(z0, z1, t), base = outside ? landY(x < mid ? x0 : x1, z) - 0.4 : -2.4;
-      pts.push(V(x + Math.sin(a * 0.7) * 0.12, lerp(top, base, Math.pow(u, 2.7)) + Math.sin(a) * rad * 0.95 + Math.sin(t * 11 + z0) * 0.07 * top, z + Math.cos(a) * rad * 0.95));
-      if (k === 0 && i > 2 && i < 16) hung.push(pts[i]!.clone().add(V(0, -q0, 0)));
+    const pts: THREE.Vector3[] = [], ph = k * 2.2 + r(), q0 = rad * (k ? 0.74 - k * 0.1 : 1), big = x1 - x0 > span;
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24, u = Math.abs(t * 2 - 1), a = ph + t * (big ? 9 : 6.5), x = lerp(x0, x1, t), z = lerp(z0, z1, t), base = big ? landY(x < mid ? x0 : x1, z) - 0.5 : -1.6;
+      pts.push(V(x + Math.sin(a * 0.7) * 0.12, lerp(top, base, Math.pow(u, big ? 3.4 : 2.7)) + Math.sin(a) * rad * 0.95 + Math.sin(t * 11 + z0) * 0.07 * top, z + Math.cos(a) * rad * 0.95));
+      if (k === 0 && i > 3 && i < 21) hung.push(pts[i]!.clone().add(V(0, -q0, 0)));
     }
-    tube(rail, pts, { r0: q0 * 1.25, r1: q0, sides: sides + 1, density: fine ? 7 : 4, ridge: 0.28 });
-    if (k === 0) for (const t of outside ? [0.3, 0.52, 0.72] : z0 > bz - half - 1.5 ? [0.3, 0.68] : [0.5]) { const i = Math.round(t * 18), p = pts[i]!; LANTERNS.push({ p: p.clone().add(V(0, -q0 * 0.8, 0)), len: outside ? 0.9 + r() * 0.6 : 0.28 + r() * 0.2, s: outside ? 1.7 : 1 }); }
+    tube(rail, pts, { r0: q0 * 1.2, r1: q0, sides: sides + 1, density: fine ? 5 : 3, ridge: 0.28 });
+    if (k === 0) for (const t of lamps) { const p = pts[Math.round(t * 24)]!; LANTERNS.push({ p: p.clone().add(V(0, -q0 * 0.8, 0)), len: big ? 0.8 + r() * 0.9 : 0.25 + r() * 0.25, s: big ? 1.8 : 1.1 }); }
     // side shoots that break the outline
-    for (let j = 0; j < 5; j++) { const p = pts[3 + Math.floor(r() * 12)]!, d = r() * 6.283, l = rad * (2 + r() * 3); tube(rail, [p, V(p.x + Math.cos(d) * l * 0.5, p.y + l * 0.35, p.z + Math.sin(d) * l * 0.5), V(p.x + Math.cos(d) * l, p.y + l * (r() - 0.3), p.z + Math.sin(d) * l)], { r0: q0 * 0.42, r1: 0.012, sides: 6, density: 7 }); }
+    for (let j = 0; j < 6; j++) { const p = pts[4 + Math.floor(r() * 16)]!, d = r() * 6.283, l = rad * (2 + r() * 3); tube(rail, [p, V(p.x + Math.cos(d) * l * 0.5, p.y + l * 0.35, p.z + Math.sin(d) * l * 0.5), V(p.x + Math.cos(d) * l, p.y + l * (r() - 0.3), p.z + Math.sin(d) * l)], { r0: q0 * 0.42, r1: 0.012, sides: 6, density: 6 }); }
   }
-  // shoots that bow over the ends of the bridge, each with its lantern
-  for (const side of [-1, 1]) for (const end of [-1, 1]) {
-    const x = end < 0 ? rav.x0 + 0.25 : rav.x1 - 0.25, z = bz + side * (half + 0.42), h = side < 0 ? 1.5 : 1.15, tip = V(x - end * 0.55, h - 0.12, z + side * 0.12);
-    for (let k = 0; k < 3; k++) { const o = (k - 1) * 0.09; tube(rail, [V(x + end * 0.25 + o, -0.5, z + o), V(x + end * 0.12 - o, h * 0.4, z + side * 0.06 + o), V(x - o, h * 0.86, z + side * 0.08 - o), V(x - end * 0.3, h + 0.04 + o, z + side * 0.1), k ? V(x - end * (0.42 + k * 0.1), h + 0.1 * k, z + side * 0.2 * (k - 1.5)) : tip], { r0: 0.1 - k * 0.02, r1: 0.022, sides: 7, density: 9 }); }
+  // shoots that bow over the edges of the bridge, each with its lantern
+  for (const [x, side, lean] of [[rav.x0 + 0.3, -1, 1], [rav.x1 - 0.3, -1, -1], [rav.x0 + 0.4, 1, 1], [rav.x1 - 0.4, 1, -1], [mid - 3.1, 1, 1], [mid + 3.1, 1, -1]] as const) {
+    const z = bz + side * (halfAt(x) + 0.45), g = deckY(x), h = g + (side < 0 ? 1.5 : 1.1), tip = V(x + lean * 0.55, h - 0.12, z + side * 0.12);
+    for (let k = 0; k < 3; k++) { const o = (k - 1) * 0.09; tube(rail, [V(x - lean * 0.25 + o, g - 0.5, z + o), V(x - lean * 0.12 - o, g + (h - g) * 0.4, z + side * 0.06 + o), V(x - o, g + (h - g) * 0.86, z + side * 0.08 - o), V(x + lean * 0.3, h + 0.04 + o, z + side * 0.1), k ? V(x + lean * (0.42 + k * 0.1), h + 0.1 * k, z + side * 0.2 * (k - 1.5)) : tip], { r0: 0.1 - k * 0.02, r1: 0.022, sides: 7, density: 9 }); }
     LANTERNS.push({ p: tip, len: 0.1, s: 1.15 });
   }
   // creepers and rags hanging from parapets and arches, rootlets under the tread
-  for (let k = 0; k < (low ? 24 : 120); k++) {
+  for (let k = 0; k < (low ? 40 : 190); k++) {
     const p = hung[Math.floor(r() * hung.length)]!, l = Math.min(0.35 + r() * r() * 2.2, p.y > 0.6 ? p.y * 0.8 + 0.3 : 9), sw = (r() - 0.5) * 0.4;
     tube(rail, [p, V(p.x + sw * 0.4, p.y - l * 0.5, p.z + sw * 0.3), V(p.x + sw, p.y - l, p.z - sw * 0.2)], { r0: 0.022 + r() * 0.02, r1: 0.005, sides: 5, density: 5 });
   }
-  const rags = ragGeometry(Array.from({ length: low ? 6 : 22 }, () => hung[Math.floor(r() * hung.length)]!), r);
-  for (let k = 0; k < (low ? 10 : 50); k++) {
-    const x = lerp(rav.x0 - 0.2, rav.x1 + 0.2, r()), z = bz + (r() - 0.5) * 2 * half, l = 0.5 + r() * r() * 2.6, sw = (r() - 0.5) * 0.5;
+  const rags = ragGeometry(Array.from({ length: low ? 8 : 34 }, () => hung[Math.floor(r() * hung.length)]!), r);
+  for (let k = 0; k < (low ? 14 : 90); k++) {
+    const x = lerp(rav.x0 - 0.2, rav.x1 + 0.2, r()), z = bz + (r() - 0.5) * 2 * halfAt(x), l = 0.5 + r() * r() * 2.6, sw = (r() - 0.5) * 0.5;
     tube(thin, [V(x, -0.4 - r() * 0.3, z), V(x + sw * 0.3, -0.5 - l * 0.4, z + sw * 0.4), V(x + sw, -0.6 - l, z - sw * 0.2)], { r0: 0.028 + r() * 0.03, r1: 0.006, sides: 5, density: 5 });
   }
   // great roots that pour over both lips and down the rock
@@ -250,17 +298,17 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
 
   // ---------------------------------------------------------------- the old trees round the clearing
   const TREES: { x: number; z: number; s: number; v: number }[] = [
-    { x: -1.6, z: 3.4, s: 1.15, v: 0 }, { x: 4.6, z: -1.6, s: 1.25, v: 1 }, { x: 14.6, z: -1.5, s: 1.1, v: 2 }, { x: 23.4, z: 2.2, s: 1.2, v: 0 },
-    { x: -1.3, z: 9.8, s: 0.95, v: 2 }, { x: 5.4, z: 11.8, s: 1.05, v: 0 }, { x: 15.6, z: 11.6, s: 1.15, v: 1 }, { x: 23.6, z: 9.2, s: 1.05, v: 2 },
+    { x: -1.6, z: 3.4, s: 1.15, v: 0 }, { x: 1.4, z: -1.8, s: 1.3, v: 1 }, { x: 20.9, z: -1.7, s: 1.2, v: 2 }, { x: 23.6, z: 2.4, s: 1.2, v: 0 },
+    { x: -1.5, z: 9.6, s: 1.0, v: 2 }, { x: 1.6, z: 12.2, s: 0.95, v: 0 }, { x: 21.4, z: 12.4, s: 1.0, v: 1 }, { x: 24.4, z: 8.4, s: 1.05, v: 2 },
   ];
   for (let k = 0; k < (low ? 10 : 34); k++) { // deeper in, wherever they fit
     const a = r() * 6.283, d = 5 + r() * 15, x = W / 2 + Math.cos(a) * (W / 2 + d), z = H / 2 + Math.sin(a) * (H / 2 + d);
-    if (Math.abs(x - (edge(-1, z) + edge(1, z)) / 2) < 4 || TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 3.1)) continue;
+    if ((x > edge(-1, z) - 1.4 && x < edge(1, z) + 1.4) || TREES.some((t) => Math.hypot(t.x - x, t.z - z) < 3.1)) continue;
     TREES.push({ x, z, s: 1.1 + r() * 0.75, v: k % 3 });
   }
   // the bridge and the great roots are alive: sap beats along them
   const alive = rootUniforms(0x1c8f74); alive.glow.value.multiplyScalar(0.2); alive.pulse.value = 0.12;
-  const bark = own(barkMaterial({ moss: 1, xray: true })), wetBark = own(barkMaterial({ moss: 0.75, tint: 0xf2ebdf, wetBelow: -1 })), liveBark = own(barkMaterial({ moss: 0.7, tint: 0xf6eee2, wetBelow: -1.5, living: alive }));
+  const bark = own(barkMaterial({ moss: 1, xray: true })), wetBark = own(barkMaterial({ moss: 0.75, tint: 0xf2ebdf, wetBelow: -1 })), liveBark = own(barkMaterial({ moss: 0.7, tint: 0xf6eee2, wetBelow: -1.5, living: alive, grid: gridOn }));
   const leaf = own(leafMaterial());
   const place = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = V(0, 1, 0);
   for (let v = 0; v < 3; v++) {
@@ -274,15 +322,17 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     }
   }
   // roots of those trees running onto the board, low enough to step over and always along cell edges
-  for (const [x, z, dx, dz] of [[0.4, 3.0, 1.9, 0.1], [0.7, 4.0, 1.6, 0.35], [4.4, 0.7, 0.4, 1.5], [5.0, 0.6, 1.3, 1.1], [14.4, 0.7, -0.7, 1.4], [15.0, 0.6, 0.9, 1.4], [21.4, 2.9, -1.7, 0.2], [5.6, 9.4, 0.5, -1.5], [15.9, 9.3, -0.8, -1.4], [21.5, 8.9, -1.8, -0.9]] as const) {
+  for (const [x, z, dx, dz] of [[0.4, 3.0, 1.9, 0.1], [0.7, 4.0, 1.6, 0.35], [1.9, 0.7, 0.4, 1.5], [20.4, 0.7, -0.5, 1.4], [21.4, 2.9, -1.7, 0.2], [1.6, 9.4, 0.5, -1.4], [20.2, 9.3, -0.6, -1.4], [21.5, 8.9, -1.8, -0.9]] as const) {
     const pts: THREE.Vector3[] = [], rad = 0.11 + r() * 0.07;
     for (let i = -2; i <= 6; i++) { const t = i / 6, px = x + dx * t + Math.sin(t * 5 + x) * 0.16, pz = z + dz * t + Math.cos(t * 4 + z) * 0.14; pts.push(V(px, landY(px, pz) + rad * (0.35 - 0.75 * Math.max(0, t)) + (i < 0 ? -i * 0.2 : 0), pz)); }
     tube(wood, pts, { r0: rad * 1.6, r1: rad * 0.35, sides, density: 7, ridge: 0.2 });
   }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (kindAt(x, y) === 'pillar') for (let i = 0; i < 4; i++) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (kindAt(x, y) === 'pillar') { if (onDeck(x, y)) { // on the bridge a knot of roots as tall as a man
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + r() * 0.4, g = deckY(x + 0.5), pts: THREE.Vector3[] = []; for (let k = 0; k <= 9; k++) { const t = k / 9, rr = 0.34 * Math.pow(1 - t, 0.7) + 0.1 + 0.2 * Math.pow(1 - t, 6); pts.push(V(x + 0.5 + Math.cos(a + t * 3.4) * rr, g - 0.15 + t * (1.0 + 0.09 * i), y + 0.5 + Math.sin(a + t * 3.4) * rr)); } tube(rail, pts, { r0: 0.17, r1: 0.035, sides: sides - 1, density: 9, ridge: 0.28 }); }
+  } else for (let i = 0; i < 4; i++) {
     const a = i * 1.57 + r(), g = landY(x + 0.5, y + 0.5), at = (k: number, rad: number, h: number) => V(x + 0.5 + Math.cos(a + k) * rad, g + h, y + 0.5 + Math.sin(a + k) * rad);
     tube(thin, [at(-0.3, 0.72, -0.12), at(0, 0.5, 0.03), at(0.35, 0.4, 0.3), at(0.9, 0.34, 0.58), at(1.5, 0.25, 0.86), at(2.1, 0.14, 1.0)], { r0: 0.075, r1: 0.02, sides: 7, density: 9 });
-  }
+  } }
   const woodMesh = new THREE.Mesh(own(merged(wood)), liveBark), thinMesh = new THREE.Mesh(own(merged(thin)), wetBark);
   const railMesh = new THREE.Mesh(own(merged(rail)), own(barkMaterial({ moss: 0.8, tint: 0xf2ebdf, wetBelow: -1.5, xray: true }))), ragMesh = new THREE.Mesh(own(rags), own(forestMaterial(new THREE.MeshStandardMaterial({ color: 0x4e1a14, roughness: 0.95, side: THREE.DoubleSide }), { xray: true })));
   for (const m of [woodMesh, thinMesh, railMesh, ragMesh]) { m.castShadow = m.receiveShadow = true; group.add(m); }
@@ -292,7 +342,7 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   const far: THREE.Matrix4[] = [], N = low ? 260 : fine ? 1100 : 650;
   for (let k = 0; k < N * 3 && far.length < N; k++) {
     const a = r() * 6.283, d = 9 + Math.pow(r(), 1.3) * 48, x = W / 2 + Math.cos(a) * (W / 2 + d), z = H / 2 + Math.sin(a) * (H / 2 + d);
-    if (Math.abs(x - (edge(-1, z) + edge(1, z)) / 2) < 4.5) continue;
+    if (x > edge(-1, z) - 1 && x < edge(1, z) + 1) continue;
     const s = 1.7 + r() * 1.7;
     far.push(new THREE.Matrix4().compose(V(x, landY(x, z) - 0.2, z), new THREE.Quaternion().setFromAxisAngle(UP, r() * 6), V(s, s * (1.1 + r() * 0.7), s)));
   }
@@ -322,7 +372,7 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const kind = kindAt(x, y), g = groundName(x, y), h = r();
     if (kind === 'rubble') { plants['rubble_pile']!.push({ x: x + 0.5, z: y + 0.5, s: 1.25 }); plants['rock_slab']!.push({ x: x + 0.25, z: y + 0.75, s: 0.38 }); continue; }
-    if (kind !== 'floor' || Math.abs(y + 0.5 - bz) < 0.6) continue;
+    if (kind !== 'floor' || onDeck(x, y)) continue;
     const cx = x + (r() < 0.5 ? 0.06 : 0.94), cz = y + (r() < 0.5 ? 0.06 : 0.94);
     if (g === 'forest_floor' && h < 0.34) plants[['fern', 'deadwood', 'mushrooms', 'fern'][Math.floor(r() * 4)]!]!.push({ x: cx, z: cz, s: 0.34 + r() * 0.2 });
     else if (g === 'grass' && h < 0.3) plants[r() < 0.7 ? 'fern' : 'mushrooms']!.push({ x: cx, z: cz, s: 0.32 + r() * 0.2 });
@@ -341,10 +391,15 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     plants[['rock_pair', 'boulder_a', 'rock_slab', 'boulder_fern', 'fern'][Math.floor(r() * 5)]!]!.push({ x, z, s: 0.3 + r() * 0.34, lift: landY(x, z) - 0.07 });
   }
   // the pillars of the plan: standing stones older than the forest, gripped by roots
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (kindAt(x, y) === 'pillar') plants['rock_tall']!.push({ x: x + 0.5, z: y + 0.5, s: 1.0, lift: landY(x + 0.5, y + 0.5) - 0.08, rot: x * 2.1 }, { x: x + 0.62, z: y + 0.38, s: 0.62, lift: landY(x + 0.5, y + 0.5) - 0.1, rot: x + 1 });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (kindAt(x, y) === 'pillar' && !onDeck(x, y)) plants['rock_tall']!.push({ x: x + 0.5, z: y + 0.5, s: 1.0, lift: landY(x + 0.5, y + 0.5) - 0.08, rot: x * 2.1 }, { x: x + 0.62, z: y + 0.38, s: 0.62, lift: landY(x + 0.5, y + 0.5) - 0.1, rot: x + 1 });
   // what is left of whoever tried to bridge it before the tree did
-  plants['ruin_wall']!.push({ x: 7.0, z: -0.7, s: 0.8, rot: 0.2 }, { x: 13.8, z: 10.4, s: 0.85, rot: 0.12 }, { x: 22.6, z: 6.2, s: 0.9, rot: 1.5 });
-  plants['ruin_den']!.push({ x: 18.2, z: -1.9, s: 1.05, rot: 0.4 });
+  plants['ruin_wall']!.push({ x: 0.6, z: -0.8, s: 0.8, rot: 0.2 }, { x: 20.8, z: 10.6, s: 0.85, rot: 0.12 }, { x: 22.6, z: 6.2, s: 0.9, rot: 1.5 });
+  plants['ruin_den']!.push({ x: 22.6, z: -2.4, s: 1.05, rot: 0.4 });
+  // life that took hold along the edges of the bridge
+  for (let i = 0; i < Math.round(70 * k); i++) {
+    const side = r() < 0.5 ? -1 : 1, x = lerp(rav.x0 + 0.2, rav.x1 - 0.2, r()), z = bz + side * (halfAt(x) + 0.1 + r() * 0.35);
+    plants[['fern', 'fern', 'mushrooms'][Math.floor(r() * 3)]!]!.push({ x, z, s: 0.3 + r() * 0.35, lift: deckY(x) - 0.02 });
+  }
   const bushes = plants['bush']!; delete plants['bush'];
   const LIGHT = new Set(['fern', 'mushrooms', 'deadwood', 'roots']); // tools/forest-lod.mjs
   let gone = false;
@@ -400,7 +455,7 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   // ---------------------------------------------------------------- torches driven into the ground beside the bridge and the ruins
   const torches: Prop[] = [];
   const poles: THREE.BufferGeometry[] = [];
-  for (const [x, z] of [[6.98, bz - half - 0.52], [13.02, bz + half + 0.52], [2.98, 0.9], [18.02, 3.0], [5.02, 8.98], [16.0, 8.98]] as const) {
+  for (const [x, z] of [[3.02, 1.98], [18.98, 6.98], [1.02, 5.98], [18.98, 2.02], [3.02, 8.98], [20.98, 8.02]] as const) {
     const y = landY(x, z), h = 0.98 + r() * 0.2, lean = (r() - 0.5) * 0.16, top = V(x + lean, y + h, z + lean * 0.5);
     poles.push(rootTube([V(x, y - 0.2, z), V(x + lean * 0.3 + 0.02, y + h * 0.5, z), top], { r0: 0.045, r1: 0.036, seed: Math.floor(r() * 999), sides: 7, density: 6 }));
     for (let i = 0; i < 3; i++) { const a = i * 2.1; poles.push(rootTube([V(top.x, top.y - 0.12, top.z), V(top.x + Math.cos(a) * 0.075, top.y - 0.02, top.z + Math.sin(a) * 0.075), V(top.x + Math.cos(a) * 0.06, top.y + 0.1, top.z + Math.sin(a) * 0.06)], { r0: 0.018, r1: 0.01, seed: i + 5, sides: 5, density: 12 })); }
@@ -432,7 +487,9 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   group.add(nest);
 
   // picking: the grid's own plane, so a click over the ravine is a click on its pit
-  const pick = new THREE.Mesh(own(new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2).translate(W / 2, 0.02, H / 2)), own(new THREE.MeshBasicMaterial({ visible: false })));
+  const pickGeo = new THREE.PlaneGeometry(W, H, W * 2, H * 2).rotateX(-Math.PI / 2).translate(W / 2, 0.02, H / 2), pp = pickGeo.getAttribute('position');
+  for (let i = 0; i < pp.count; i++) if (Math.abs(pp.getZ(i) - bz) <= halfAt(pp.getX(i)) + 0.1) pp.setY(i, Math.max(0.02, deckY(pp.getX(i))));
+  const pick = new THREE.Mesh(own(pickGeo), own(new THREE.MeshBasicMaterial({ visible: false })));
   pick.name = 'terrain-ground';
   group.add(pick);
 
@@ -449,8 +506,8 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     },
     update(_dt, t) {
       for (const { m, s, z } of mist) { m.position.z = z + Math.sin(t * s) * 1.6; (m.material as THREE.MeshBasicMaterial).opacity = 0.27 + 0.08 * Math.sin(t * s * 2.3 + z); }
-      alive.time.value = t;
-      streamMat.opacity = 0.27 + 0.07 * Math.sin(t * 1.4);
+      alive.time.value = t; fall.value = t;
+      streamMat.opacity = 0.16 + 0.05 * Math.sin(t * 1.4);
     },
     dispose() { gone = true; torches.forEach((t) => t.dispose()); trash.forEach((d) => d.dispose()); group.removeFromParent(); },
   };
@@ -509,7 +566,7 @@ function groundMaterial(gridOn: { value: number }, W: number, H: number) {
         alb = mix(alb, alb * 0.3, line * 0.62);
         alb *= mix(1.0, 0.32, smoothstep(-1.5, -9.5, vP.y)); // light does not reach the bottom
         diffuseColor.rgb = alb;`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.02, 0.17, 0.14) * smoothstep(-3.5, -10.0, vP.y) * (0.35 + 0.65 * gBump);') // the stream of sap lights the rock from below
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.03, 0.1, 0.09) * smoothstep(-3.5, -10.0, vP.y) * (0.35 + 0.65 * gBump);') // the stream of sap lights the rock from below
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, gWet); roughnessFactor = mix(roughnessFactor, 0.06, smoothstep(0.62, 1.0, gWet));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);

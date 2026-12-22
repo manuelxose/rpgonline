@@ -344,11 +344,11 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   if (m.summit || m.roots || ascending) {
     // climb while the way is clear; with a monster alongside, fight it first
     if (m.roots ? hero.x > bridgeEnd(map) : map.isExit(hero.x, hero.y)) return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
-    const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= (ascending ? 2 : 1));
+    const close = enemies(s).some((e) => !e.dead && e.awake && e.defId !== m.roots?.defId && chebyshev(e, hero) <= (ascending ? 2 : 1)); // a root is only in the way when no path is left
     if (close) return null;
     // on the root bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
     const hunting = enemies(s).some((e) => !e.dead && e.awake && unitDef(e).movement > 0 && e.defId !== m.roots?.grower);
-    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 3) return null;
+    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 1 + Math.ceil((bridgeEnd(map) + 1 - hero.x) / 5)) return null;
     // the nearest exit may be taken by a friend: step onto a free one in reach first
     const top = cells.find((c) => map.isExit(c.x, c.y) && (c.cost <= hero.move || hero.ap >= 1));
     return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));

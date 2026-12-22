@@ -1,21 +1,21 @@
 import type { MapDef } from '../map';
 
 // EL PUENTE DE RAÍCES — Act II mission II-3b (if the Hollow won I-3), two sections. Same legend as crypt.ts; `_` is a pit,
-// `=` the bridge. Section 1: Morvane grows roots over the bridge from the east; everyone must cross before it is shut.
+// `-` and `=` the bridge, `=` its narrow middle, where the roots grow. Section 1: Morvane grows roots over the bridge from the east; everyone must cross before it is shut.
 
 export const ROOTBRIDGE_GULLY_MAP: MapDef = {
   id: 'root_gully',
   name: 'El Barranco',
   rows: [
     '######################',
-    '#.......____......P..#',
-    '#....,..____..,......#',
-    '#.......____.........#',
-    '#..C...======.....C..#',
-    '#....P.======.......Z#',
-    '#......======.....P.Z#',
-    '#.......____.........#',
-    '#.C.,...____...C.....#',
+    '#...______________P..#',
+    '#...----______----...#',
+    '#...----======----...#',
+    '#..C----======----C..#',
+    '#...-P--======----..Z#',
+    '#...----======----P.Z#',
+    '#...----______---C...#',
+    '#.C.______________...#',
     '######################',
   ],
   areas: [{ id: 'gully', name: 'El Barranco', rect: { x0: 1, y0: 1, x1: 20, y1: 8 } }],
@@ -41,25 +41,25 @@ export const ROOTBRIDGE_GULLY_MAP: MapDef = {
     '3,4': ['healing_potion'],
     '18,4': ['antidote'],
     '2,8': ['healing_potion'],
-    '15,8': ['greater_potion'],
+    '17,7': ['greater_potion'],
   },
   decor: [],
   features: {},
   objectives: [{ id: 'cross', text: 'Cruzad todos el barranco', total: 1 }],
   clock: { rule: 'round', limit: 9 },
   mission: { roots: { defId: 'bridge_root', grower: 'morvane', hpBonus: 2 }, next: { mapId: 'sap_heart' } },
-  // Presentation only (gorge.ts): a trodden, muddy way to the bridge through the moss, bare rock along the ravine.
+  // Presentation only (gorge.ts): moss and mud on the two strips of land, bare rock along the ravine.
   ground: [
-    'ffgffffrrrrrrfffgffggf',
-    'fffdfffrrrrrrvffffgggf',
-    'ffddmfffrrrrrffgfffggf',
-    'fgfddmffrrrrrvffgfffff',
-    'ggffddmmrrrrrmmddfffff',
-    'gffvvddmdddddmdddddddd',
-    'ffffdmmfrrrrrmffddfddd',
-    'fgfddmffrrrrrffgffffgf',
-    'ffdmffvrrrrrrvffffgggf',
-    'ffgfffrrrrrrrvffgfgggf',
+    'ffgfrrrrrrrrrrrrrrfggf',
+    'fffdrrrrrrrrrrrrrrvfgf',
+    'ffddrrrrrrrrrrrrrrmfgf',
+    'fgfdrrrrrrrrrrrrrrmdff',
+    'ggddrrrrrrrrrrrrrrddff',
+    'gfddrrrrrrrrrrrrrrdddd',
+    'ffdmrrrrrrrrrrrrrrddfd',
+    'fgfmrrrrrrrrrrrrrrmfgf',
+    'ffdvrrrrrrrrrrrrrrvfgf',
+    'ffgfrrrrrrrrrrrrrrfggf',
   ],
   environment: {
     preset: 'forest',

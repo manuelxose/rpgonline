@@ -60,7 +60,7 @@ Los mapas usan la leyenda de `map.ts` más estos signos nuevos. Todos tienen bor
 | `#` | muro | `E` | casilla de inicio de los héroes |
 | `.` | suelo | `Z` | salida: salir cuesta 1 punto de movimiento desde aquí |
 | `~` | agua (cuesta 2) | `_` | foso (§14 del reglamento) |
-| `=` | pasarela, puente o camino | `%` | lava |
+| `=` | pasarela, puente o camino (`-` si la regla de la misión no lo cuenta) | `%` | lava |
 | `R` | runa o zona marcada | `2` `3` `4` | ficha de búsqueda según el número de héroes |
 | `D` | puerta | `*` | posible ficha única |
 | `G` | reja sellada | `o` | ficha de objetivo |
@@ -910,7 +910,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 
 - **Monstruos:** Morvane, en `h`, solo hace crecer raíces y no ataca en este tramo. Además, Sabueso de Ceniza y 1 grupo libre.
 - **Reglas especiales:**
-  - **Raíces:** al final de cada turno del Hueco brotan raíces (`o`, 4 Vida cada una) en todas las casillas libres de la siguiente fila del puente (`=`), de este a oeste. El puente mide 3 casillas de ancho y se cierra en 6 turnos.
+  - **Raíces:** al final de cada turno del Hueco brotan raíces (`o`, 4 Vida cada una) en todas las casillas libres de la siguiente fila de la garganta del puente (`=`), de este a oeste. El puente ocupa casi todo el mapa; su garganta mide 4 casillas de ancho y se cierra en 6 turnos. El resto del puente (`-`) se pisa igual, pero ahí no brotan raíces.
   - Una raíz bloquea su casilla; romper una basta para pasar.
 - **Victoria:**
   - **H:** todos los héroes cruzan a `Z`.
@@ -919,14 +919,14 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 
 ```mapa II3b-T1 El Barranco
 ######################
-#EE.....____......P..#
-#EE..,..____..,....h.#
-#.......____.........#
-#..2...======..l..3..#
-#....P.======.......Z#
-#......======.....P.Z#
-#..l....____.........#
-#.4.,...____...*.....#
+#EE.______________P..#
+#EE.----______----.h.#
+#...----======----...#
+#..2----======-l--3..#
+#...-P--======----..Z#
+#...----======----P.Z#
+#..l----______---*...#
+#.4.______________...#
 ######################
 ```
 

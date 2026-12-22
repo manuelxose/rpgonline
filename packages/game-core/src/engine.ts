@@ -1193,10 +1193,10 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   }
 }
 
-/** The east end of the bridge `=`: beyond it a hero has crossed the gully (MISIONES II-3b). */
+/** The east end of the bridge (`=` and `-`): beyond it a hero has crossed the gully (MISIONES II-3b). */
 export function bridgeEnd(map: GameMap): number {
   let end = -1;
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === '=') end = Math.max(end, x);
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.terrainAt(x, y).kind === 'platform') end = Math.max(end, x);
   return end;
 }
 

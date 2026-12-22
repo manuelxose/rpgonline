@@ -275,6 +275,8 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   '<': T('floor', true, false),
   '~': T('water', true, false),
   '=': T('platform', true, false),
+  /** More of the same tread as `=`, for bridges where the mission's rules only mean some of its cells. */
+  '-': T('platform', true, false),
   'R': T('rune', true, false),
   's': T('stairs', true, false),
   '_': T('pit', true, false),

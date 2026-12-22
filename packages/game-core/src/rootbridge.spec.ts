@@ -24,12 +24,12 @@ describe('El Puente de Raíces', () => {
     let s = quiet('root_gully', ['morvane']);
     const at = { x: morvane(s).x, y: morvane(s).y };
     s = ok(s, { type: 'endRound' });
-    expect(roots(s).map((r) => [r.x, r.y])).toEqual([[12, 4], [12, 5], [12, 6]]);
-    Object.assign(s.units.kael!, { x: 11, y: 5 }); // a hero on the bridge keeps that cell clear
+    expect(roots(s).map((r) => [r.x, r.y])).toEqual([[13, 3], [13, 4], [13, 5], [13, 6]]);
+    Object.assign(s.units.kael!, { x: 12, y: 5 }); // a hero on the bridge keeps that cell clear
     s = ok(s, { type: 'endRound' });
-    expect(roots(s).filter((r) => r.x < 12).map((r) => [r.x, r.y])).toEqual([[11, 4], [11, 6]]);
+    expect(roots(s).filter((r) => r.x < 13).map((r) => [r.x, r.y])).toEqual([[12, 3], [12, 4], [12, 6]]);
     s = ok(s, { type: 'endRound' }); // that row is full: the next one closes behind the hero
-    expect(roots(s).filter((r) => r.x < 11).map((r) => [r.x, r.y])).toEqual([[10, 4], [10, 5], [10, 6]]);
+    expect(roots(s).filter((r) => r.x < 12).map((r) => [r.x, r.y])).toEqual([[11, 3], [11, 4], [11, 5], [11, 6]]);
     expect(morvane(s)).toMatchObject(at);
   });
 
@@ -44,11 +44,11 @@ describe('El Puente de Raíces', () => {
 
   it('every standing hero past the bridge wins; in the heart Morvane is a rooted 2×2 block', () => {
     let s = quiet('root_gully', ['morvane']);
-    Object.assign(s.units.kael!, { x: 14, y: 5 });
-    Object.assign(s.units.sylra!, { x: 15, y: 6 });
-    Object.assign(s.units.eldric!, { x: 16, y: 3 });
-    Object.assign(s.units.maelis!, { x: 11, y: 5 });
-    s = ok(s, { type: 'move', heroId: 'maelis', to: { x: 13, y: 5 } });
+    Object.assign(s.units.kael!, { x: 18, y: 5 });
+    Object.assign(s.units.sylra!, { x: 19, y: 5 });
+    Object.assign(s.units.eldric!, { x: 19, y: 3 });
+    Object.assign(s.units.maelis!, { x: 16, y: 4 });
+    s = ok(s, { type: 'move', heroId: 'maelis', to: { x: 18, y: 3 } });
     expect(s.mapId).toBe('sap_heart');
     expect(morvane(s)).toMatchObject({ tail: { x: 1, y: 1 }, rooted: true });
   });
