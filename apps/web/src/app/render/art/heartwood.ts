@@ -108,11 +108,11 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
     for (let k = 0; k <= 8; k++) { const t = k / 8, d = GIRTH * 0.9 + l * t, b = a + Math.sin(t * 4 + i) * 0.12, x = heart.x + Math.cos(b) * d * 1.25, z = heart.z + Math.sin(b) * d; pts.push(V(x, landY(x, z) + lerp(1.3, thick * 0.1, Math.pow(t, 0.45)) - (k === 8 ? thick : 0), z)); }
     tube(wood, pts, { r0: thick * 1.9, r1: thick * 0.35, density: 5, ridge: 0.26 });
   }
-  // the seat: limbs that leave the trunk behind her, come down round her and close at the waist
+  // the seat: limbs that leave the trunk behind her, come down round her and close over the hem of her gown
   for (let i = 0; i < 9; i++) {
     const a = lerp(-2.9, -0.24, i / 8), turn = i % 2 ? 1 : -1, top = 2.7 + r() * 1.3, pts = [V(heart.x + Math.cos(a) * 1.2, top, heart.z + 1.7)];
     const at = (b: number, d: number, y: number) => V(seat.x + Math.cos(b) * d, y, seat.z + Math.sin(b) * d);
-    pts.push(at(a, 1.35, top * 0.82), at(a, 1.18, top * 0.42), at(a + turn * 0.35, 1.02, 0.42), at(a + turn * 1.1, 0.86, 0.1), at(a + turn * 1.9, 0.7, 0.2), at(a + turn * 2.7, 0.5, 0.42), at(a + turn * 3.4, 0.38, 0.62));
+    pts.push(at(a, 1.35, top * 0.82), at(a, 1.18, top * 0.42), at(a + turn * 0.35, 1.02, 0.42), at(a + turn * 1.1, 0.98, 0.08), at(a + turn * 1.9, 0.84, 0.1), at(a + turn * 2.7, 0.7, 0.16), at(a + turn * 3.4, 0.54, 0.34));
     tube(tall, pts, { r0: 0.2 + r() * 0.12, r1: 0.045, density: 6, ridge: 0.26, sides: sides - 2 });
   }
   // columns of the old hall: broken off at different heights, gripped

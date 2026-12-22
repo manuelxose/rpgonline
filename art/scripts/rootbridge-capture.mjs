@@ -9,7 +9,7 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, locale: 'es-ES' });
 const errors = [];
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+page.on('console', (m) => { if (m.type() === 'error' || m.text().includes('procedural miniature')) errors.push(m.text().slice(0, 300)); });
 page.on('pageerror', (e) => errors.push('PAGE ' + e.message.slice(0, 300)));
 await page.routeWebSocket(new RegExp(`^ws://localhost:${PORT}/`), () => {});
 await page.addInitScript((q) => { sessionStorage.setItem('aoth.intro', '1'); localStorage.setItem('aoth.settings.v1', JSON.stringify({ quality: q, music: 0, effects: 0, ambience: 0, narration: false, lang: 'es' })); }, quality);

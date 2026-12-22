@@ -505,11 +505,37 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
 }
 
 /** Models of the forest kit, one instanced mesh each; they join the group as they load. */
+/** A fern as it grows: fronds that arch out of one crown, each with its rows of narrowing leaflets. About a metre across, 0.5 high. */
+export function fernGeometry(seed = 5): THREE.BufferGeometry {
+  const r = rng(seed), pos: number[] = [], nor: number[] = [], col: number[] = [], FRONDS = 9, STEPS = 11;
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, shade: number[], up: THREE.Vector3) => { const turned = b.clone().sub(a).cross(c.clone().sub(a)).y < 0; (turned ? [a, c, b] : [a, b, c]).forEach((p, j) => { pos.push(p.x, p.y, p.z); nor.push(up.x, up.y, up.z); const k = shade[turned && j ? 3 - j : j]!; col.push(0.075 * k + 0.03 * k * k, 0.15 * k, 0.035 * k); }); };
+  for (let f = 0; f < FRONDS; f++) {
+    const a = (f / FRONDS) * 6.283 + r() * 0.5, len = 0.42 + r() * 0.2, rise = 0.34 + r() * 0.2, out = V(Math.cos(a), 0, Math.sin(a)), side = V(-out.z, 0, out.x), roll = (r() - 0.5) * 0.5;
+    const spine = (t: number) => out.clone().multiplyScalar(len * (t * 0.75 + t * t * 0.25)).add(V(0, rise * Math.sin(t * 2.5) * (1 - t * 0.25), 0)); // up, over and down to the ground
+    for (let i = 1; i <= STEPS; i++) {
+      const t = i / STEPS, at = spine(t), step = spine(Math.min(1, t + 0.055)).sub(spine(t - 0.055)), w = 0.155 * Math.sin(Math.PI * Math.pow(0.1 + t * 0.86, 0.75)) + 0.012;
+      for (const s of [-1, 1]) {
+        const tip = at.clone().addScaledVector(side, s * w).addScaledVector(step, 0.55).add(V(0, -w * (0.25 + 0.2 * r()) + s * roll * w, 0)), mid = at.clone().lerp(tip, 0.45).addScaledVector(step, 0.5).add(V(0, 0.008, 0)), low = at.clone().lerp(tip, 0.45).addScaledVector(step, -0.28), up = V(side.x * s * 0.4 + out.x * 0.2, 1, side.z * s * 0.4 + out.z * 0.2).normalize(), k = 0.5 + 0.75 * t + r() * 0.25;
+        tri(at, mid, low, [k * 0.55, k, k * 0.9], up); tri(low, mid, tip, [k * 0.9, k, k * 1.35], up);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+
 export function plantKit(plants: Record<string, Spot[]>, ground: (x: number, z: number) => number, group: THREE.Group, own: <T extends { dispose(): void }>(d: T) => T, gone: () => boolean) {
-  const LIGHT = new Set(['fern', 'mushrooms', 'deadwood', 'roots']); // tools/forest-lod.mjs
+  const LIGHT = new Set(['mushrooms', 'deadwood', 'roots']); // tools/forest-lod.mjs
   const place = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = V(0, 1, 0);
   for (const [file, list] of Object.entries(plants)) {
     if (!list.length) continue;
+    if (file === 'fern') {
+      const im = own(new THREE.InstancedMesh(own(fernGeometry()), own(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.72 })), list.length)), tint = new THREE.Color();
+      list.forEach((p, i) => { im.setMatrixAt(i, place.compose(V(p.x, (p.lift ?? ground(p.x, p.z)) - 0.02, p.z), q.setFromAxisAngle(UP, p.rot ?? (p.x * 12.9 + p.z * 7.7) % 6.283), V(p.s, p.s, p.s))); const k = Math.abs(Math.sin(p.x * 7.1 + p.z * 3.3)); im.setColorAt(i, tint.setRGB(0.8 + 0.5 * k * k, 0.85 + 0.25 * k, 0.8)); });
+      im.receiveShadow = true; im.name = file; group.add(im);
+      continue;
+    }
     void forestModel(LIGHT.has(file) ? file + '_lo' : file).then((src) => {
       if (gone()) { src.geometry.dispose(); src.material.dispose(); return; }
       src.geometry.computeBoundingBox();

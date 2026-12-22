@@ -7,7 +7,7 @@ own limb but is oriented so that the reference directions of clip_rig.OFF map on
 on any build. Fingers are curled in the mesh, since hands always hold something; weapons are separate pieces (class_gear.py).
 Outputs: art/blender/<hero>/<hero>_rig.blend and apps/web/public/assets/models/characters/<hero>.glb (meshopt, no clips inside).
 """
-import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils
+import bpy, bmesh, sys, os, json, subprocess, math, numpy as np, mathutils
 sys.path.insert(0, os.path.dirname(__file__))
 from clip_rig import OFF, PARENT, turn, unit
 
@@ -40,7 +40,13 @@ FIG = {
     # rigged from her finished mesh with open hands (free): her magic comes out of the tattoos, nothing is held
     'silvia':  fig(1.4, 0, .832, .868, (-.104, .104, .775), (-.145, .145, .638), (-.184, .184, .543), (-.05, .05, .471), (-.089, .089, .264), (-.098, .098, .071), tex=3072, open=True, back=.047,
                     gap=((.42, .44, .47, .5, .53, .56, .6, .64, .7), (.14, .14, .165, .157, .147, .135, .121, .118, .1), (.142, .142, .17, .165, .142, .135, .112, .1, .1))),
-}[NAME]
+}
+# robed_figure.py knows its joints and pieces exactly: read, not measured
+CAST = {'cultist': dict(H=1.44, robe=.05), 'morvane': dict(H=1.66, robe=.05)}
+if NAME in CAST:
+    j = json.load(open(os.path.join(ROOT, f'docs/art/{NAME}/joints.json'))); two = lambda k: tuple((j[k][i][0]) for i in (0, 1)) + (j[k][0][2],)
+    FIG = dict(CAST[NAME], cx=0, neck=j['neck'][2], head=j['head'][2], tex=2048, exact={k: j[k][0][1] for k in ('Forearm', 'Hand', 'Shin', 'Foot')} | {'mid': j['neck'][1]}, **{k: two(k) for k in ('Arm', 'Forearm', 'Hand', 'Thigh', 'Shin', 'Foot')})
+else: FIG = FIG[NAME]
 H, ROBE, WIDE, GRIP = FIG['H'], FIG.get('robe'), FIG.get('wide', 1), FIG.get('grip', 1)
 A = lambda *v: np.array(v, float)
 
@@ -50,7 +56,7 @@ def centre(co):
 
 
 def figure():
-    src = next(p for p in (f'docs/art/{NAME}/title/{NAME}-hd.glb', f'docs/art/{NAME}/{NAME}-tripo.glb', f'docs/art/{NAME}/title/{NAME}-tripo.glb') if os.path.exists(os.path.join(ROOT, p)))
+    src = next(p for p in (f'docs/art/{NAME}/{NAME}-mpfb.glb', f'docs/art/{NAME}/title/{NAME}-hd.glb', f'docs/art/{NAME}/{NAME}-tripo.glb', f'docs/art/{NAME}/title/{NAME}-tripo.glb') if os.path.exists(os.path.join(ROOT, p)))
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, src)); t = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
     for o in bpy.context.scene.objects: o.select_set(o == t)
     bpy.context.view_layer.objects.active = t; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -68,10 +74,18 @@ def figure():
 def verts(t): co = np.empty(len(t.data.vertices) * 3); t.data.vertices.foreach_get('co', co); return co.reshape(-1, 3)
 
 
+def parts(t):
+    """The piece each vertex was made as (robed_figure.PARTS), or None for a figure that came as one skin."""
+    if 'exact' not in FIG: return None
+    u = t.data.uv_layers[1].data; out = np.zeros(len(t.data.vertices), int)
+    for l in t.data.loops: out[l.vertex_index] = int(u[l.index].uv[0] * 8)
+    return out
+
+
 def joints(co):
     front = lambda x, z, r=.022: co[(abs(co[:, 0] - x) < r * H) & (abs(co[:, 2] - z) < .02 * H)][:, 1]
     at = lambda x, z, deep: float(np.quantile(front(x, z), .04)) + deep * H if len(front(x, z)) else 0.
-    mid = at(0, .62 * H, FIG.get('belly', .075)); J = {}
+    exact = FIG.get('exact'); mid = exact['mid'] * H if exact else at(0, .62 * H, FIG.get('belly', .075)); J = {}
     z0, zn = FIG['Thigh'][2] + .01, FIG['neck']; J['Pelvis'] = A(0, mid, z0 * H); up = lambda f: A(0, mid, (z0 + (zn - z0) * f) * H)
     J['Spine'], J['Chest'], J['Neck'], J['Head'] = up(.139), up(.423), up(1), A(0, mid - .005, FIG['head'] * H)
     J['Hair'] = A(0, mid + .05 * H, (FIG['head'] + .07) * H); J['Locks'] = A(0, mid + .07 * H, (FIG['head'] - .02) * H)
@@ -80,8 +94,8 @@ def joints(co):
     for sd, i in (('R', 0), ('L', 1)):
         for n in ('Arm', 'Forearm', 'Hand', 'Thigh', 'Shin', 'Foot'):
             x, z = (FIG[n][i] - FIG['cx']) * H, FIG[n][2] * H; y = mid if n in ('Arm', 'Thigh') or (ROBE and n == 'Shin') else at(x, max(z, .1 * H if n == 'Foot' and not ROBE else 0), deep[n] * (1.25 if WIDE > 1 else 1))
-            J[n + sd] = A(x, y, z)
-        J['Foot' + sd][1] = max(J['Foot' + sd][1], float(np.quantile(front(J['Foot' + sd][0], .02 * H, .03), .03)) + .06 * H)
+            J[n + sd] = A(x, exact[n] * H if exact and n in exact else y, z)
+        if not exact: J['Foot' + sd][1] = max(J['Foot' + sd][1], float(np.quantile(front(J['Foot' + sd][0], .02 * H, .03), .03)) + .06 * H)
         J['Clavicle' + sd] = A(J['Arm' + sd][0] * .4, mid, J['Arm' + sd][2] - .005 * H); J['Toes' + sd] = J['Foot' + sd] + A(0, -.055 * H, -J['Foot' + sd][2] * .6)
         f = unit(J['Hand' + sd] - J['Forearm' + sd]); J['Weapon' + sd] = J['Hand' + sd] + f * .047 * GRIP * H
     J['Nock'] = J['WeaponL'] + A(0, .12, 0); J['Arrow'] = J['Nock'].copy(); return J
@@ -89,9 +103,9 @@ def joints(co):
 
 def fists(t, J):
     """Bend the fingers round an imaginary haft: palms face the thigh in the turnarounds, or the viewer (palms='front')."""
-    co = verts(t)
+    co = verts(t); hand = parts(t); hand = np.ones(len(co), bool) if hand is None else hand == 6
     for sd, k in (('R', -1), ('L', 1)):
-        w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); p0 = A(0, -1, 0) if FIG.get('palms') == 'front' else A(-k, 0, 0); palm = unit(p0 - f * (f @ p0)); d = co - w; s = d @ f; near = (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * GRIP * H)
+        w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); p0 = A(0, -1, 0) if FIG.get('palms') == 'front' else A(-k, 0, 0); palm = unit(p0 - f * (f @ p0)); d = co - w; s = d @ f; near = hand & (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * GRIP * H)
         k0, r = .038 * GRIP * H, .014 * GRIP * H; u = s[near] - k0; p = d[near] @ palm; side = d[near] - np.outer(s[near], f) - np.outer(p, palm); a = np.clip(u / (r * 1.6), 0, 3.0); rest = np.maximum(u - 3.0 * r * 1.6, 0); R = np.maximum(r - (p - np.median(p)), .002)
         go = u > 0; x = k0 + R * np.sin(a) + rest * np.cos(a); y = np.median(p) + r - R * np.cos(a) + rest * np.sin(a); new = w + np.outer(x, f) + np.outer(y, palm) + side; c = co[near]; c[go] = new[go]; co[near] = c
     t.data.vertices.foreach_set('co', co.reshape(-1)); t.data.update()
@@ -139,6 +153,8 @@ def skin(t, arm, J):
     cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)
     if ROBE: cloth |= (z < hip) & (z > ROBE * H) & ~np.isin(lab, ['armR', 'armL'])
     hair = (z > J['Neck'][2]) & (y > J['Head'][1] + .075 * H) & (z < J['Head'][2] + .12 * H); lab[cloth] = 'cloth'
+    own = parts(t)
+    if own is not None: lab = np.array(['trunk', 'armR', 'armL', 'cloth', 'cape', 'head', 'hand'])[own].astype('<U6'); lab[(lab == 'hand') & (x < 0)] = 'armR'; lab[lab == 'hand'] = 'armL'
 
     # Cloth fused to a limb tears into sheets when the limb moves: open the seam.
     lz = lambda s: J['Arm' + s][2] - .065 * H; bm = bmesh.new(); bm.from_mesh(t.data); bad = []
@@ -165,6 +181,9 @@ def skin(t, arm, J):
     legs = sk * down * (.62 if ROBE else .5); knee = np.clip((J['ShinR'][2] + .05 * H - z) / (.12 * H), 0, 1)
     for n, w in (('Cape', capeW), ('Hem', hemW), ('Skirt', sk - legs), ('ThighR', legs * (1 - L) * (1 - knee)), ('ThighL', legs * L * (1 - knee)), ('ShinR', legs * (1 - L) * knee), ('ShinL', legs * L * knee)): W[m, ix[n]] = w[m]
     high = np.clip((z - J['Chest'][2]) / (.1 * H), 0, 1); W[m] *= (1 - high[m, None]); W[m, ix['Chest']] += high[m]
+    if own is not None:
+        W[lab == 'head'] = np.eye(len(names))[ix['Head']]; hair &= lab == 'trunk'; m = lab == 'cape'; k = st(np.clip((J['ArmR'][2] - .03 * H - z) / (.12 * H), 0, 1)); W[m] = 0
+        for n, w in (('Chest', 1 - k), ('Cape', k * (1 - st(low))), ('Hem', k * st(low))): W[m, ix[n]] = w[m]
     W[hair] *= .45; W[hair, ix['Hair']] += .55
     e = np.empty(len(t.data.edges) * 2, int); t.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); deg = np.bincount(e.ravel(), minlength=len(co)).clip(1)[:, None]
     for _ in range(7):
@@ -189,6 +208,7 @@ def textures(t):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 t = figure(); J = joints(verts(t)); textures(t); FIG.get('open') or fists(t, J); arm = armature(J); skin(t, arm, J)
 print('JOINTS', NAME, {k: tuple(np.round(v, 2)) for k, v in J.items() if k[:-1] in ('Forearm', 'Hand', 'Shin', 'Foot') or k == 'Pelvis'})
+if 'exact' in FIG: t.data.uv_layers.remove(t.data.uv_layers[1])
 out = os.path.join(ROOT, 'art/blender', NAME); os.makedirs(out, exist_ok=True); bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, NAME + '_rig.blend'), compress=True)
 glb = os.path.join(ROOT, f'apps/web/public/assets/models/characters/{NAME}.glb')
 for o in bpy.context.scene.objects: o.select_set(True)

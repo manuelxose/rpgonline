@@ -2,18 +2,21 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { CAST, castAsset, dressCast } from './cast-figure';
 import { heroic } from './hero-figure';
 import type { MiniatureKind, OneShotAnim } from './contracts';
 
 const loaded = new Map<MiniatureKind, Promise<GLTF>>();
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // GLBs from tools/compress-character.mjs
 
-export function loadCharacter(kind: MiniatureKind, required: string[]) {
+/** `timing`: length and moment of impact of every gesture the figure must have. */
+export function loadCharacter(kind: MiniatureKind, timing: Partial<Record<string, [number, number]>>) {
   let asset = loaded.get(kind);
   if (!asset) {
-    asset = loader.loadAsync('/assets/models/characters/' + kind + '.glb').then(gltf => {
+    const load = (file: string) => loader.loadAsync(`/assets/models/characters/${file}.glb`), cast = CAST[kind];
+    asset = (cast ? Promise.all([load(cast.file), load('hero-clips')]).then(([figure, library]) => castAsset(kind, figure, library, timing)) : load(kind)).then(gltf => {
       const clips = new Set(gltf.animations.map(clip=>clip.name));
-      if (!required.every(name=>clips.has(name)) ||
+      if (!['idle', 'walk', 'run', ...Object.keys(timing)].every(name=>clips.has(name)) ||
           !['WeaponL','WeaponR','Head','Chest'].every(name=>gltf.scene.getObjectByName(name))) {
         throw Error('Incomplete rig: ' + kind);
       }
@@ -37,6 +40,7 @@ export class Character {
   private actions = new Map<string, THREE.AnimationAction>();
   private materials = new Set<THREE.MeshStandardMaterial>();
   private skeletons = new Set<THREE.Skeleton>();
+  private carried: { dispose(): void }[] = [];
   /** The board crosses a cell in 0.28 s or less: a textured, life-size figure keeps its feet on the floor only if the gait follows its real speed. */
   private readonly paced: boolean;
   private last = new THREE.Vector3();
@@ -59,6 +63,7 @@ export class Character {
       // The material groups share the position buffer. Use a fixed envelope for motion.
       obj.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,height*.45,0),height*1.1);
     });
+    if (CAST[kind]) this.carried = dressCast(kind, this.root);
     this.height = height;
     this.paced = [...this.materials].some(m=>m.map);
     this.muzzle = this.root.getObjectByName('Orrery') ??
@@ -112,6 +117,7 @@ export class Character {
     this.mixer.uncacheRoot(this.root);
     this.skeletons.forEach(s=>s.dispose());
     this.materials.forEach(m=>m.dispose());
+    this.carried.forEach(x=>x.dispose());
     this.root.removeFromParent();
   }
 }
