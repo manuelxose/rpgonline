@@ -1,21 +1,23 @@
 {
  "heroes": {
-  "kael": "con reservas: la espada roza el escudo en el tajo y hay esquirlas en el borde de la capa",
-  "sylra": "con reservas: esquirlas de la capa al disparar",
-  "eldric": "pendiente: túnica abierta por detrás al correr y jirones en mangas y manos; calzado corregido",
-  "maelis": "pendiente: desgarros en los costados del vestido, vistos en la segunda revisión",
-  "torvald": "pies en el suelo tras la segunda corrección; quedan jirones junto al cinturón",
-  "ingrith": "con reservas: cuerpo prestado de Kael",
+  "kael": "con reservas: la espada roza el escudo en el tajo",
+  "sylra": "con reservas: algo de capa abierta al disparar",
+  "eldric": "túnica cerrada al correr y manos limpias con la malla nueva",
+  "maelis": "costados del vestido cerrados con la malla nueva; quedan restos de dedos junto a la cadera",
+  "torvald": "apto con la malla nueva",
+  "ingrith": "cuerpo propio; la espada roza el escudo en el tajo",
   "jarek": "apto; golpe sincronizado",
   "nilo": "cámara al reaparecer corregida; conserva las dos dagas al lanzar",
-  "liss": "con reservas: cuerpo prestado de Sylra, con las mismas esquirlas en la capa",
+  "liss": "con reservas: cuerpo prestado de Sylra",
   "kerra": "apto; golpe sincronizado",
-  "ismere": "báculo y calzado corregidos; jirones en las manos",
+  "ismere": "apto con la malla nueva",
   "vesna": "apto; el faldón se abre mucho en el latigazo",
   "sabeth": "los dos disparos de su maleficio apuntan al frente",
-  "orsen": "con reservas: cuerpo prestado de Aldous",
+  "orsen": "con reservas: cuerpo prestado de Kael",
   "runa": "corregido (sin restos de peana)",
-  "aldous": "con reservas: cortes en el bajo del abrigo"
+  "aldous": "apto con la malla nueva",
+  "dorrin": "solo vista en reposo tras montarla",
+  "silvia": "solo vista en reposo tras montarla; no lleva arma"
  },
  "notes": {
   "slash": "la espada puede atravesar el escudo un instante",

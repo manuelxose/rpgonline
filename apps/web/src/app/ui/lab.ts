@@ -127,7 +127,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
   readonly rows = signal<LabRow[]>([]);
   readonly shown = signal<Record<string, boolean>>({});
   readonly failures = computed(() => this.rows().filter((r) => r.error));
-  readonly abilities = computed(() => { const w = weaponCard(this.weapon()), own = HEROES[this.hero()]!.abilities, k = CLASSES[this.cls()]; if (k) return [k.basic, ...k.deck.map((c) => c.ability)]; return [...own, ...(own.includes('vanish') ? ['reappear'] : []), ...(w ? [w.id] : [])]; });
+  readonly abilities = computed(() => { const w = weaponCard(this.weapon()), own = HEROES[this.hero()]!.abilities, k = CLASSES[this.cls()]; if (k) return [...new Set([k.basic, ...[ITEMS[this.weapon()]?.classSkill ?? []].flat(), ...k.deck.map((c) => c.ability)])]; return [...own, ...(own.includes('vanish') ? ['reappear'] : []), ...(w ? [w.id] : [])]; });
   readonly clips = computed(() => Object.keys(CLIPS).filter((c) => { const s = stanceOf(this.weapon()), of = CLIP_STANCE[c] ?? /_(guard|axe|dagger|bow|staff|mace|hammer|crook|hatchet)$/.exec(c)?.[1]; return !of || of === s; }));
   readonly length = computed(() => CLIPS[this.playing()]?.dur ?? 1);
   readonly marks = computed(() => { const c = CLIPS[this.playing()]; return [...(c?.hits ?? []).map((t) => ({ t, kind: 'impacto' })), ...(c?.steps ?? []).map((t) => ({ t, kind: 'paso' })), ...(c?.swing ?? []).map((t) => ({ t, kind: 'estela' }))]; });
@@ -331,7 +331,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
     this.rows.set([]);
     const kept = this.speed(); this.setSpeed(speed);
     const sheets = new Set(ROSTER.flatMap((h) => HEROES[h]!.abilities)), weapon = (gear: string[]) => gear.find((g) => HELD[g]?.stance)!;
-    const jobs = [...Object.values(CLASSES).map((k) => ({ cls: k.id, weapon: weapon(k.gear), heroes: ROSTER.filter((h) => HEROES[h]!.archetype === k.archetype) })),
+    const jobs = [...Object.values(CLASSES).map((k) => ({ cls: k.id, weapon: weapon(k.gear), heroes: k.hero ? [k.hero as HeroId] : ROSTER.filter((h) => HEROES[h]!.archetype === k.archetype) })),
       ...this.weapons.filter((w) => weaponCard(w)).map((w) => ({ cls: '', weapon: w, heroes: [...ROSTER] }))];
     for (const j of jobs) {
       const h = j.heroes.find((x) => stanceOf(this.ownWeapon(x)) === stanceOf(j.weapon)) ?? j.heroes[0]!;

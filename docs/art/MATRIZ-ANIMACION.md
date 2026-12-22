@@ -16,7 +16,7 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 
 ## Kael (`kael`)
 
-Ficha: héroe original · postura `guard` · figura `characters/kael.glb` · revisión: con reservas: la espada roza el escudo en el tajo y hay esquirlas en el borde de la capa
+Ficha: héroe original · postura `guard` · figura `characters/kael.glb` · revisión: con reservas: la espada roza el escudo en el tajo
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -30,7 +30,7 @@ Ficha: héroe original · postura `guard` · figura `characters/kael.glb` · rev
 
 ## Sylra (`sylra`)
 
-Ficha: héroe original · postura `bow` · figura `characters/sylra.glb` · revisión: con reservas: esquirlas de la capa al disparar
+Ficha: héroe original · postura `bow` · figura `characters/sylra.glb` · revisión: con reservas: algo de capa abierta al disparar
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -45,7 +45,7 @@ Ficha: héroe original · postura `bow` · figura `characters/sylra.glb` · revi
 
 ## Eldric (`eldric`)
 
-Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · revisión: pendiente: túnica abierta por detrás al correr y jirones en mangas y manos; calzado corregido
+Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · revisión: túnica cerrada al correr y manos limpias con la malla nueva
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -66,7 +66,7 @@ Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · r
 
 ## Maelis (`maelis`)
 
-Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · revisión: pendiente: desgarros en los costados del vestido, vistos en la segunda revisión
+Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · revisión: costados del vestido cerrados con la malla nueva; quedan restos de dedos junto a la cadera
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -79,7 +79,7 @@ Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · re
 
 ## Orsen (`orsen`)
 
-Ficha: Avric · postura `mace` · figura `characters/kael.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Aldous
+Ficha: Avric · postura `mace` · figura `characters/kael.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Kael
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -91,7 +91,7 @@ Ficha: Avric · postura `mace` · figura `characters/kael.glb` **(prestada)** ·
 
 ## Ismere (`ismere`)
 
-Ficha: Leoric · postura `staff` · figura `characters/ismere.glb` · revisión: báculo y calzado corregidos; jirones en las manos
+Ficha: Leoric · postura `staff` · figura `characters/ismere.glb` · revisión: apto con la malla nueva
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -129,7 +129,7 @@ Ficha: Ravaella · postura `staff` · figura `characters/vesna.glb` · revisión
 
 ## Torvald (`torvald`)
 
-Ficha: Grisban · postura `axe` · figura `characters/torvald.glb` · revisión: pies en el suelo tras la segunda corrección; quedan jirones junto al cinturón
+Ficha: Grisban · postura `axe` · figura `characters/torvald.glb` · revisión: apto con la malla nueva
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -155,7 +155,7 @@ Ficha: Ashrian · postura `crook` · figura `characters/runa.glb` · revisión: 
 
 ## Aldous (`aldous`)
 
-Ficha: Rendiel · postura `hammer` · figura `characters/aldous.glb` · revisión: con reservas: cortes en el bajo del abrigo
+Ficha: Rendiel · postura `hammer` · figura `characters/aldous.glb` · revisión: apto con la malla nueva
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -169,7 +169,7 @@ Ficha: Rendiel · postura `hammer` · figura `characters/aldous.glb` · revisió
 
 ## Liss (`liss`)
 
-Ficha: Jain · postura `bow` · figura `characters/sylra.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Sylra, con las mismas esquirlas en la capa
+Ficha: Jain · postura `bow` · figura `characters/sylra.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Sylra
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -205,7 +205,7 @@ Ficha: Viuda Tarha · postura `staff` · figura `characters/sabeth.glb` · revis
 
 ## Ingrith (`ingrith`)
 
-Ficha: Syndrael · postura `guard` · figura `characters/ingrith.glb` · revisión: con reservas: cuerpo prestado de Kael
+Ficha: Syndrael · postura `guard` · figura `characters/ingrith.glb` · revisión: cuerpo propio; la espada roza el escudo en el tajo
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -228,7 +228,7 @@ Ficha: Orkell · postura `axe` · figura `characters/jarek.glb` · revisión: ap
 
 ## Dorrin (`dorrin`)
 
-Ficha: héroe original · postura `hammer` · figura `characters/dorrin.glb` · revisión: sin revisar
+Ficha: héroe original · postura `hammer` · figura `characters/dorrin.glb` · revisión: solo vista en reposo tras montarla
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -240,7 +240,7 @@ Ficha: héroe original · postura `hammer` · figura `characters/dorrin.glb` · 
 
 ## Silvia (`silvia`)
 
-Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · revisión: sin revisar
+Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · revisión: solo vista en reposo tras montarla; no lleva arma
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
