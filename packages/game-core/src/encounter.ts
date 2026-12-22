@@ -2,7 +2,7 @@ import type { Cell, GameState, MapObject, StatusId, Unit } from './types';
 import type { Attribute } from './content/units';
 import { UNIT_DEFS } from './content/units';
 import { ITEMS } from './content/items';
-import { ORTHOGONAL, chebyshev, isWalkable, objectAt, type GameMap } from './map';
+import { ORTHOGONAL, chebyshev, isWalkable, objectAt, type GameMap, type MapDef } from './map';
 import {
   type Ctx, addStatus, advanceClock, attributeTest, dealDamage, endMission, enemies, heroes, nearestFree, pushLog, revealArea, setObjective, spawnAt, unitAt,
 } from './engine';
@@ -181,6 +181,12 @@ export function setupEncounter(s: GameState, map: GameMap): void {
 export function entryCell(s: GameState, map: GameMap, i: number): Cell {
   const enc = encounterOf(map), id = s.entered ? enc?.entries?.[s.entered] : undefined;
   return (id ? enc!.points?.[id]?.[i] : undefined) ?? map.def.heroSpawns[i]!;
+}
+
+/** The line an encounter opens with for the way the party came in: what its start trigger says (null when it says nothing). */
+export function entryText(def: MapDef, entered?: string): string | null {
+  const said = def.mission?.encounter?.triggers?.find((x) => x.on.type === 'start' && x.when?.some((c) => c.type === 'entered' && !c.not && c.by.includes(entered ?? '')))?.do.find((a) => a.type === 'say');
+  return said?.type === 'say' ? said.text : null;
 }
 
 // ---------------------------------------------------------------- triggers

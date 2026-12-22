@@ -19,7 +19,7 @@ import { Effects } from '../render/effects';
 import { ABILITIES, createGame, CRYPT_MAP, FORGES_MAP, SANCTUM_MAP, DICE, type DieType } from '@aoth/game-core';
 import { inspectScene, saveFile } from './studio-report';
 
-const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'goblin_archer', 'barghest', 'varkhul', 'brannoc', 'seradyn', 'splig'];
+const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'goblin_archer', 'goblin_cutter', 'barghest', 'varkhul', 'brannoc', 'seradyn', 'splig', 'merick'];
 const ANIMS: OneShotAnim[] = ['select', 'melee', 'heavy', 'critical', 'ranged', 'cast', 'heal', 'block', 'dodge', 'hit', 'stagger', 'knockback', 'interact', 'door', 'chest', 'lever', 'potion', 'victory', 'roar', 'phase', 'entrance', 'death', 'revive'];
 const PROPS: PropKind[] = ['door', 'iron_gate', 'chest', 'trapped_chest', 'sarcophagus', 'statue', 'pillar', 'brazier', 'barrel', 'throne', 'shrine', 'seal', 'lever', 'rubble', 'candles', 'bones', 'stairs', 'wall_torch', 'rune_floor', 'broken_pillar', 'loot_bag'];
 const PROP_STATES = ['closed', 'open', 'searched', 'broken', 'ready', 'used', 'inactive', 'active', 'idle', 'pulled', 'intact', 'present', 'taken'];

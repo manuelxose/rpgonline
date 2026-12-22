@@ -271,16 +271,16 @@ export const ENEMIES: Record<string, UnitDef> = {
     group: { 2: [3, 0], 3: [3, 1], 4: [4, 1] },
     lore: 'Pelea lo justo para que no le quiten lo que lleva.',
   },
-  veyr: {
-    id: 'veyr', name: 'Osmund Veyr', title: 'El Archivero', side: 'enemy', role: 'Custodio de los archivos de Rellegar',
+  merick: {
+    id: 'merick', name: 'Lord Merick Farrow', title: 'El Mago de Kastellion', side: 'enemy', role: 'Señor de los Farrow. Fuego, escarcha y piedra rota',
     maxHp: 10, hpPerHero: 3, attributes: { strength: 2, knowledge: 5, will: 4, instinct: 3 }, movement: 4, defense: ['steel'], ap: 1,
-    abilities: ['veyr_quill', 'veyr_tremor'], basic: 'veyr_quill', color: '#5f7f86', boss: true,
-    lore: 'Anotó a los trescientos dormidos de Rellegar para que nadie los olvidara. El Hueco le dejó seguir escribiendo, y él dejó de preguntar quién se los traía.',
+    abilities: ['merick_flame', 'merick_rend'], basic: 'merick_flame', color: '#8e2f2a', boss: true,
+    lore: 'Desde niño oye voces. Solo callaban junto a la cuna de su hermano Alric. Ahora callan también cuando trescientas personas duermen a la vez.',
     bossText: {
-      intro: 'OSMUND VEYR levanta la pluma sin volverse. «Un momento. Estoy terminando una línea».',
-      defensive: 'Veyr escribe su propio nombre en el aire. La tinta lo cubre como una cota.',
-      enraged: '«¡Silencio en la sala!» Las paredes obedecen.',
-      defeated: 'La pluma de Veyr rueda por el suelo y deja una línea torcida, la única del archivo.',
+      intro: 'LORD MERICK FARROW arranca una hoja del Registro y la guarda junto al pecho. «Bajad la voz. Están durmiendo».',
+      defensive: 'La escarcha le trepa por el brazo izquierdo y se cierra sobre él como una cota.',
+      enraged: '«¡Callaos todos!» No os lo dice a vosotros. Las paredes se abren.',
+      defeated: 'Merick apaga una llama con la mano helada. «Mi señora ya sabe lo que quería saber». El fuego se cierra a su alrededor y, cuando se abre, no hay nadie.',
     },
   },
   barghest: {

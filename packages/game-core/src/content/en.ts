@@ -70,14 +70,14 @@ export const CONTENT_EN: {
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     goblin_cutter: { name: 'Goblin Cutter', title: 'Thief of Rellegar', role: 'Light, carries the loot', lore: 'Fights just enough to keep what it is carrying.' },
-    veyr: {
-      name: 'Osmund Veyr', title: 'The Archivist', role: 'Keeper of the archives of Rellegar',
-      lore: 'He wrote down the three hundred sleepers of Rellegar so that no one would forget them. The Hollow let him keep writing, and he stopped asking who brought them in.',
+    merick: {
+      name: 'Lord Merick Farrow', title: 'The Mage of Kastellion', role: 'Lord of the Farrows. Fire, frost and broken stone',
+      lore: 'He has heard voices since he was a child. They only fell silent beside the cradle of his brother Alric. Now they also fall silent when three hundred people sleep at once.',
       bossText: {
-        intro: 'OSMUND VEYR raises his quill without turning. “One moment. I am finishing a line.”',
-        defensive: 'Veyr writes his own name in the air. The ink covers him like mail.',
-        enraged: '“Silence in the hall!” The walls obey.',
-        defeated: 'Veyr\'s quill rolls across the floor and leaves a crooked line, the only one in the archive.',
+        intro: 'LORD MERICK FARROW tears a page out of the Register and keeps it against his chest. “Lower your voices. They are sleeping.”',
+        defensive: 'Frost climbs his left arm and closes over him like mail.',
+        enraged: '“Be quiet, all of you!” He is not talking to you. The walls split open.',
+        defeated: 'Merick puts out a flame with his frozen hand. “My lady already knows what she wanted to know.” The fire closes round him and, when it opens, there is no one there.',
       },
     },
     splig: {
@@ -122,8 +122,8 @@ export const CONTENT_EN: {
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
     goblin_cut: { name: 'Low Cut', description: 'Ivory + amber melee. ✦: +1 damage.' },
-    veyr_quill: { name: 'Veyr\'s Quill', description: 'Ivory + crimson within 4 squares. ✦: Weakened for one round.' },
-    veyr_tremor: { name: 'Striking Out', description: 'Marks a 3x3 area and strikes it out at the start of the next enemy phase: ivory + 2 crimson. Pillars it touches lose 1 integrity.' },
+    merick_flame: { name: 'Flame of Kastellion', description: 'Ivory + crimson within 4 squares. ✦: Burning.' },
+    merick_rend: { name: 'Ice and Ember', description: 'Marks a 3x3 area and shatters it at the start of the next enemy phase: ivory + 2 crimson. Pillars it touches lose 1 integrity.' },
     splig_chop: { name: 'Royal Smash', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
     maw_bite: { name: 'Bite', description: 'Ivory + 2 crimson + amber melee. ✦: +1 damage.' },
@@ -296,7 +296,7 @@ export const CONTENT_EN: {
       objectives: { explore: 'Reach the ford', way: 'Win a way in: the key, the intake or Splig', down: 'Take the whole party down to the archives' },
     },
     rellegar_archives: {
-      name: 'The Archives Under the Ruins', intro: 'Under the abbey there is more abbey: stone halls, black water and shelves up to the vault. Someone still keeps the register.',
+      name: 'The Archives Under the Ruins', intro: 'Under the abbey there is more abbey: stone halls, black water and shelves up to the vault. A door is ajar at the far end, and firelight comes through it.',
       areas: { umbral: 'The Sunken Stair', sala: 'The Hall of Pillars', armeria: 'The Armoury', biblioteca: 'The Library', escribania: 'The Scriptorium', nombres: 'The Chamber of Names', canal: 'The Canal', toma: 'The Intake', valle: 'The Valley' },
       objectives: { explore: 'Find the library', register: 'Find the Register of Sleepers', escape: 'Take the Register out by the stair or the intake' },
     },

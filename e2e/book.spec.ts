@@ -101,7 +101,62 @@ test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', 
   await pages(page).getByTestId('book-play').click();
   await expect(page.getByTestId('mission-intro')).toContainText('Acto I · Herederos de Sangre');
   await expect(page.getByTestId('mission-intro')).toHaveCount(0, { timeout: 60_000 }); // left to end by itself; mission-intro.spec.ts skips it
-  expect((await view(page))!.mapId).toBe('rellegar_rest');
+  expect((await view(page))!.mapId).toBe('rellegar_ford');
+});
+
+test('Rellegar en el libro: cada final tiene sus páginas, y Merick escribe a quien no lo hizo retroceder', async ({ page }) => {
+  await fastSettings(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await page.getByTestId('campaign-book').click();
+  await page.getByTestId('volume-sangre').click();
+  await page.getByTestId('book-open').click();
+  await expect(page.getByTestId('mark-now')).toBeVisible();
+  const shot = async (name: string) => { await expect(page.locator('.leaf')).toHaveCount(0); await page.waitForTimeout(700); await page.screenshot({ path: `docs/evidencias/rellegar/libro-${name}.jpg`, type: 'jpeg', quality: 82 }); };
+  /** Reads the pages one by one, keeping the title of each scene met before `until`. */
+  const told = async (until: string, shots: string[] = []) => {
+    const seen: string[] = [];
+    await readUntil(page, (b) => { if (b.scene && seen.at(-1) !== b.scene) seen.push(b.scene); return b.phase === until || shots.includes(b.scene ?? ''); }, { rellegar_road: 'bell' });
+    while (shots.length && shots.includes((await prog(page)).scene ?? '')) {
+      const scene = (await prog(page)).scene!;
+      await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+      await shot(scene);
+      await readUntil(page, (b) => b.phase === until || b.scene !== scene);
+      const b = await prog(page); if (b.scene) seen.push(b.scene);
+      if (b.phase === until) break;
+      if (!shots.includes(b.scene ?? '')) await readUntil(page, (x) => { if (x.scene && seen.at(-1) !== x.scene) seen.push(x.scene); return x.phase === until || shots.includes(x.scene ?? ''); });
+    }
+    return seen;
+  };
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'rellegar');
+  await told('mission', ['rellegar_road']);
+  await enlist(page);
+  await shot('rellegar');
+  const start = await page.evaluate(() => { const { service } = (window as any).__aothBook; service.act({ type: 'start', seed: 5 }); return JSON.stringify(service.prog()); });
+  // the same report the dungeon sends, once per ending (the dungeon itself is played in rellegar-ruins.spec.ts)
+  const end = (by: string, outcomes: string[]) => page.evaluate(([json, by, outcomes]) => {
+    const { service } = (window as any).__aothBook, p = JSON.parse(json as string);
+    service.prog.set(p);
+    service.act({ type: 'resolve', report: { seed: 5, mapId: 'rellegar_ford', by, rounds: 9, kills: 7, party: p.party, hp: {}, outcomes } });
+  }, [start, by, outcomes] as const);
+  await end('hollow', ['rellegar_ford:forced', 'rellegar_archives:buried']);
+  expect(await told('camp', ['rellegar_buried'])).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_buried']));
+  await end('hollow', ['rellegar_ford:forced', 'rellegar_archives:hollow']);
+  expect(await told('camp', ['rellegar_written'])).toContain('rellegar_written');
+  await end('heroes', ['rellegar_ford:splig', 'rellegar_archives:ruined']);
+  expect(await told('camp', ['rellegar_ruined'])).toContain('rellegar_ruined');
+  await end('heroes', ['rellegar_ford:key', 'rellegar_ford:goal:caravan', 'rellegar_archives:preserved', 'rellegar_archives:goal:testimony']);
+  expect(await told('camp', ['rellegar_whole', 'rellegar_copyist'])).toEqual(expect.arrayContaining(['rellegar_won', 'rellegar_whole', 'rellegar_names', 'rellegar_caravan', 'rellegar_copyist']));
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'acolito');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await page.evaluate(() => (window as any).__aothBook.simulate('heroes'));
+  await readUntil(page, (b) => b.scene === 'merick_letter');
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  await expect(pages(page).getByTestId('choose-daughter')).toBeEnabled(); // open only for whoever found the copyist's confession
+  await shot('merick_letter');
+  expect(errors).toEqual([]);
 });
 
 test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I guardado', async ({ page }) => {

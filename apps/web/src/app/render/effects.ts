@@ -57,8 +57,8 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
   splig_chop: ['wave', 0xffae45, .8, 2],
   goblin_cut: ['cut', 0xc8b06a, .44, 1],
-  veyr_quill: ['ray', 0x6fb8b4, .07, 2], // wet ink, in the canal's teal
-  veyr_tremor: ['wave', 0x5f8f96, 1.5, 3],
+  merick_flame: ['ray', 0xff5a32, .09, 3],
+  merick_rend: ['wave', 0x9fd4e6, 1.5, 3],
   maw_bite: ['wave', 0x5a2a6a, .9, 2], // the Maw of the Hollow (FIN-A, FIN-B)
   morvane_sap: ['coil', 0x9fd06a, .5, 3],
   enchanted_shot: ['ray', 0x8befc6, .11, 3],

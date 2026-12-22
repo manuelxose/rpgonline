@@ -166,8 +166,10 @@ def build():
             continue
         save(load(name).convert('RGB'), name, name, 86)
     used = {Path(v['runtime']).name for e in entries for v in (e, *e['variants'])}
-    for stale in {p.name for p in OUT.glob('*.webp')} - used:
-        (OUT / stale).unlink()
+    # only what an earlier run of this script wrote: other tools keep their portraits in the same folder
+    before = json.loads(MANIFEST.read_text('utf-8'))['assets'] if MANIFEST.exists() else []
+    for stale in {Path(v['runtime']).name for e in before for v in (e, *e['variants'])} - used:
+        (OUT / stale).unlink(missing_ok=True)
     pending = [dict(id=m, status='pendiente', prompt=f'art/campaign/prompts.json#{m}') for m in missing]
     rejected = [dict(id=k, status='descartado', reason=v, prompt=f'art/campaign/prompts.json#{k}') for k, v in REJECTED.items()]
     entries.sort(key=lambda e: e['id'])

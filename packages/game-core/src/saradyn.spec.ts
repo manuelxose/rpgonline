@@ -14,7 +14,7 @@ it('Rellegar conserva calzada y camino de tierra entre orillas y bosque automát
 });
 
 it('el Acto I abre a Splig en Rellegar y la escolta en el acólito', () => {
-  expect(['rellegar', 'acolito'].map(id => placeOf(BLOOD_BOOK, id).mapId)).toEqual(['rellegar_rest', 'saradyn_escort']);
+  expect(['rellegar', 'acolito'].map(id => placeOf(BLOOD_BOOK, id).mapId)).toEqual(['rellegar_ford', 'saradyn_escort']);
 });
 
 it.each([['rellegar_rest', 28, 'splig'], ['saradyn_escort', 28, null], ['saradyn_isle', 0, 'ilvar']] as const)('%s conserva el terreno de Raven Pass y es jugable', (mapId, x, boss) => {

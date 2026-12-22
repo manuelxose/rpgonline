@@ -4,7 +4,7 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import { encounterOf, supportsLeft,
+import { encounterOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
@@ -59,7 +59,12 @@ export class GameComponent {
 
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
-  readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión' } : null; });
+  readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión', line: this.arrival(id) } : null; });
+  /** How an encounter opens for this party (entryText): the way in found upstairs changes the first page downstairs. */
+  private arrival(mapId: string) {
+    const said = entryText(getMap(mapId).def, this.session.latest()?.entered);
+    return said ? tc(`text:${mapId}/${said}`) : '';
+  }
   readonly busy = computed(() => this.presenterRef()?.busy() ?? false);
   readonly finale = computed(() => this.presenterRef()?.finale() ?? null);
   readonly tableHero = computed(() => {

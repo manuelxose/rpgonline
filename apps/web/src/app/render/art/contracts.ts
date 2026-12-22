@@ -18,8 +18,8 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 // ---------------------------------------------------------------- miniatures
 export type MiniatureKind =
   | HeroId
-  | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute' | 'goblin_archer' | 'barghest'
-  | 'varkhul' | 'brannoc' | 'seradyn' | 'splig';
+  | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute' | 'goblin_archer' | 'goblin_cutter' | 'barghest'
+  | 'varkhul' | 'brannoc' | 'seradyn' | 'splig' | 'merick';
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'

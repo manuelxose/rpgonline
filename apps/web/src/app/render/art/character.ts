@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { heroic } from './hero-figure';
+import { heroic, load } from './hero-figure';
+import { dress } from './loadout';
 import type { MiniatureKind, OneShotAnim } from './contracts';
 
 const loaded = new Map<MiniatureKind, Promise<GLTF>>();
@@ -11,7 +12,18 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // GLBs from 
 export function loadCharacter(kind: MiniatureKind, required: string[]) {
   let asset = loaded.get(kind);
   if (!asset) {
-    asset = loader.loadAsync('/assets/models/characters/' + kind + '.glb').then(gltf => {
+    const cutter = kind === 'goblin_cutter'; // the archer's own body, with a hatchet instead of the bow and the arrows
+    asset = loader.loadAsync('/assets/models/characters/' + (cutter ? 'goblin_archer' : kind) + '.glb').then(async gltf => {
+      if (cutter) {
+        const bow: THREE.Object3D[] = [];
+        gltf.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && !(o.material as THREE.MeshStandardMaterial).map) bow.push(o); });
+        bow.forEach(o => o.removeFromParent());
+        const gear = (await load('gear/class-gear.glb')).scene;
+        dress(gear);
+        const hatchet = gear.getObjectByName('road_hatchet')!.clone();
+        hatchet.position.set(0, 0, 0);
+        gltf.scene.getObjectByName('WeaponR')!.add(hatchet);
+      }
       const clips = new Set(gltf.animations.map(clip=>clip.name));
       if (!required.every(name=>clips.has(name)) ||
           !['WeaponL','WeaponR','Head','Chest'].every(name=>gltf.scene.getObjectByName(name))) {

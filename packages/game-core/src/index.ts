@@ -8,7 +8,7 @@ export * from './environment';
 export * from './pathfinding';
 export * from './stats';
 export * from './engine';
-export { PROP_LOOKS, encounterOf, encounterProblems, supportsLeft, type ActionDef, type ConditionDef, type ContentDef, type EncounterDef, type PropDef, type PropLook, type RoleDef, type SupportDef, type TriggerDef, type TriggerOn } from './encounter';
+export { PROP_LOOKS, encounterOf, encounterProblems, entryText, supportsLeft, type ActionDef, type ConditionDef, type ContentDef, type EncounterDef, type PropDef, type PropLook, type RoleDef, type SupportDef, type TriggerDef, type TriggerOn } from './encounter';
 export * from './redact';
 export * from './bot';
 export * from './campaign-book';

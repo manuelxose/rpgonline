@@ -520,4 +520,4 @@
     </div>
   }
 </div>
-@if (cinematic(); as c) { <aoth-mission-intro [mapId]="c.id" [src]="c.src" [kicker]="c.kicker" (done)="session.opening.set(null)" /> }
+@if (cinematic(); as c) { <aoth-mission-intro [mapId]="c.id" [src]="c.src" [kicker]="c.kicker" [line]="c.line" (done)="session.opening.set(null)" /> }

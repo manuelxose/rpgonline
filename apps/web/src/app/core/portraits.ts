@@ -8,6 +8,7 @@ const portraits: Record<string, string> = {
   ...Object.fromEntries(Object.entries(LOOKS).map(([id, l]) => [id, l.portrait])),
   goblin_archer: 'art/unit-goblin_archer.webp', barghest: 'art/unit-barghest.webp',
   splig: SPLIG_PORTRAIT,
+  merick: 'assets/campaign/who-merick.webp', goblin_cutter: 'assets/campaign/who-goblin_cutter.webp',
 };
 
 @Injectable({ providedIn: 'root' })
