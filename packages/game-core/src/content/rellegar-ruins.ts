@@ -86,42 +86,42 @@ const VALLEY_LEVELS = [
   '222200000000000000000000022222',
 ];
 const VALLEY_GROUND = [
-  'ffffffffffffffffffffffffffffff',
-  'ffffffffffffffffffffffffffffff',
-  'ffffffffffffffffffffffffffffff',
-  'ffffffffffffffffffffffffffffff',
-  'ffffffffffffffffffffffffffffff',
-  'ffffffffffffffffffffffffffffff',
-  'ffffffffffffffffffffffffffffff',
-  'ffffffffsssffffffffffggggfffff',
-  'ffffffffsssffffffsfffggggfffff',
-  'ffffffffsssfsffffffffggggfffff',
-  'ffffffffsssffffffffffggggfffff',
-  'fffffffffffssssssssfffffffffff',
-  'fffffffffffssssssssfffffffffff',
-  'fffffffffffssssssssfsfffffffff',
-  'fffffffffffssssssssfffffffffff',
-  'fffffffffffssssssssfffffffffff',
-  'ffffddddfffssssssssgggggffffff',
-  'ffffddfddssssssssssssfffggffff',
-  'ffffddddddsssssssssssgggggffff',
-  'ffffddfddssssssssssssfffggffff',
-  'ffffssffffffffddfffffffffrffff',
-  'fffffddfffffffddffddddddddffff',
-  'fffffdddddddddddddmmmmwwwwwmmw',
-  'fffffffddfffmmmwwwwwwwwwwwwwww',
+  'ffffffggfffffggffggfgffffgffgg',
+  'ffgffffgfffgffgfggfffgfffffggf',
+  'fgfggffffgfffgffgffffgfffgfggf',
+  'ffffgffffffgfggggfffggggfgfgfg',
+  'fggffggggfgfgggggggfggggggffgg',
+  'ffgfgfgggggggfgggggfggggggggff',
+  'ffgfgggggfggfggggggggggggggggf',
+  'fgggggggsssgggggffgggggggggfgg',
+  'gfggggggsssggggggsgggggggggfgf',
+  'fffgggggsssgsfggggggggggggggff',
+  'fgggggggsssgfggfgggggggggggggg',
+  'ffgfgggggggssssssssggfgfggggfg',
+  'gggggggggggssssssssggggfgggggf',
+  'gggggggggggssssssssgsggfgggfgf',
+  'fgfgfggggggssssssssgggfggggfgg',
+  'ffgggggggggssssssssgfgggggggff',
+  'ggfgddddgggssssssssggggggggggf',
+  'gfggddfddssssssssssssggggggfgf',
+  'ggfgddddddsssssssssssgggggggff',
+  'fffgddgddssssssssssssgggggffff',
+  'ggfgssggggffggssggfggggggrgfff',
+  'gffggddgggggggddggddddddddffgf',
+  'fffggdddddddddddddmmmmwwwwwmmw',
+  'ffgggggddgggmmmwwwwwwwwwwwwwww',
   'wwmmmmmddmmmwwwwwwmwwwwwwwwwww',
   'wwwwwwwwwwwwwwwwwwmwwwwwwwwwww',
   'wwwwwwwwwwwwwwwmmmmwwwwwwwwwww',
-  'wmwwwwwwwwwwmmmfffmmwwwwwwwwww',
-  'ffmmmmmddmmmffmmfffmwwwwwwwwww',
-  'ffffffffdddfffmmffffmmwwwwwmmf',
-  'fffddfffffdddmmffffffffmmmffff',
-  'ffffffffffffmmmmmmfffmmrrfffff',
-  'ffffffffffffddfffmmmmmffffffff',
-  'ffffffffffffddffffffffffffffff',
-  'ffffffffffffddffffffffffffffff',
-  'ffffffffffffffffffffffffffffff',
+  'wmwwwwwwwwwwmmmgggmmwwwwwwwwww',
+  'fgmmmmmddmmmggmmggfmwwwwwwwwww',
+  'gfggggfgdddgggmmggggmmwwwwwmmf',
+  'fffddggfggdddmmggggggggmmmgfff',
+  'fffggfggfgggmmmmmmgggmmrrggffg',
+  'gfffgfgggfggddgggmmmmmggggffff',
+  'fffggfgffffgddffgffgfgffgggfff',
+  'gfggfffffffgddggfgggggggffggff',
+  'gffgfgfgfffgggggfgggggfgffgfgg',
 ];
 /** Rock over the intake, the only lower floor of the first encounter. */
 const INTAKE_ROOF = [
@@ -201,9 +201,10 @@ const thing = (kind: string, x: number, y: number, face: 'N' | 'S' | 'E' | 'W' =
 /** The valley at the end of an afternoon: warm low sun across the stream, no painted void behind it (outdoors.ts goes on with the forest). */
 const VALLEY_LIGHT: EnvironmentDef = {
   ...structuredClone(RAVEN_PASS_MAP.environment!), backdrop: undefined, timeOfDay: 18,
-  sun: { azimuth: 232, elevation: 27, intensity: 3, color: '#ffd09a' }, ambient: { sky: '#8fa4b8', ground: '#3d3a2a', intensity: 0.95 },
-  sky: { zenith: '#4a6a86', horizon: '#e8c8a0' }, fog: { color: '#a3a894', density: 0.009 },
-  heightFog: { color: '#b9c0ae', height: 0.1, density: 0.3, falloff: 1.7 }, particles: ['leaves', 'fireflies', 'mist'],
+  sun: { azimuth: 232, elevation: 34, intensity: 3.3, color: '#ffe0b4' }, ambient: { sky: '#a9c4cf', ground: '#46502e', intensity: 1.25 },
+  water: { shallow: '#4f9a92', deep: '#12474c' },
+  sky: { zenith: '#4a6a86', horizon: '#e8c8a0' }, fog: { color: '#8fa08a', density: 0.0045 },
+  heightFog: { color: '#a9b8a4', height: -0.1, density: 0.12, falloff: 2.4 }, particles: ['leaves', 'fireflies', 'mist'],
 };
 
 // ================================================================ I · El vado de las ruinas
@@ -293,7 +294,7 @@ const FORD: EncounterDef = {
 
 export const RELLEGAR_FORD: MapDef = {
   id: 'rellegar_ford', name: 'El vado de las ruinas', environment: VALLEY_LIGHT,
-  rows: VALLEY, elevation: VALLEY_LEVELS, ground: VALLEY_GROUND, roof: band(open(VALLEY.length), 16, INTAKE_ROOF),
+  rows: VALLEY, elevation: VALLEY_LEVELS, ground: VALLEY_GROUND, roof: band(open(VALLEY.length), 16, INTAKE_ROOF), roofKit: 'masonry',
   intro: 'El camino muere en el agua. Al otro lado, entre los árboles, los saqueadores revuelven lo que queda de la abadía de Rellegar.',
   startArea: 'camino', keyArea: 'vado', bossArea: 'atrio',
   areas: [
@@ -322,7 +323,7 @@ export const RELLEGAR_FORD: MapDef = {
   loot: {},
   decor: [
     thing('camp_tent', 25, 13, 'W'), thing('camp_tent', 22, 11), thing('camp_fire', 23, 12), thing('camp_bench', 24, 11), thing('camp_wagon', 26, 15, 'W'),
-    thing('sunken_boat', 22, 23, 'E'),
+    thing('sunken_boat', 22, 23, 'E'), thing('portico', 13, 16),
   ],
   clock: { rule: 'round', limit: 13 },
   objectives: [
@@ -445,7 +446,7 @@ const lower = (id: string, name: string, x0: number, y0: number, x1: number, y1:
 
 export const RELLEGAR_ARCHIVES: MapDef = {
   id: 'rellegar_archives', name: 'Los archivos bajo las ruinas', environment: VALLEY_LIGHT,
-  rows: band(VALLEY, 2, ARCHIVE), elevation: band(VALLEY_LEVELS, 2, ARCHIVE_LEVELS), roof: band(open(VALLEY.length), 2, ARCHIVE_ROOF), ground: VALLEY_GROUND,
+  rows: band(VALLEY, 2, ARCHIVE), elevation: band(VALLEY_LEVELS, 2, ARCHIVE_LEVELS), roof: band(open(VALLEY.length), 2, ARCHIVE_ROOF), roofKit: 'masonry', ground: VALLEY_GROUND,
   intro: 'Bajo la abadía hay más abadía: salas de piedra, agua negra y anaqueles hasta la bóveda. Alguien sigue llevando el registro.',
   startArea: 'umbral', keyArea: 'biblioteca', bossArea: 'nombres',
   areas: [
@@ -468,6 +469,7 @@ export const RELLEGAR_ARCHIVES: MapDef = {
     thing('archive_shelf', 22, 3), thing('archive_shelf', 23, 3), thing('archive_shelf', 25, 3), thing('archive_shelf', 26, 3), thing('archive_shelf', 21, 5, 'E'), thing('archive_shelf', 27, 7, 'W'), thing('archive_shelf', 27, 8, 'W'),
     thing('archive_shelf', 22, 11), thing('archive_shelf', 26, 11), thing('archive_shelf', 21, 14, 'E'), thing('archive_table', 23, 7), thing('archive_table', 25, 14, 'E'),
     thing('weapon_rack', 4, 3), thing('armour_stand', 7, 4, 'W'), thing('barrels', 2, 7), thing('barrels', 8, 10, 'W'),
+    thing('portico', 13, 16),
     // on the rock, facing in
     thing('wall_torch', 12, 5), thing('wall_torch', 16, 5), thing('wall_torch', 9, 9, 'E'), thing('wall_torch', 20, 10, 'W'), thing('wall_torch', 5, 2), thing('wall_torch', 24, 2), thing('wall_torch', 28, 6, 'W'),
     thing('wall_torch', 23, 10), thing('wall_torch', 28, 13, 'W'), thing('wall_torch', 9, 13, 'W'), thing('wall_torch', 14, 1), thing('wall_torch', 6, 17, 'E'),

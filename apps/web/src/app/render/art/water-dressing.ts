@@ -70,7 +70,8 @@ const TINTS = {
 export function waterTint(map: GameMap, isWater: Pred, x: number, z: number, river = false, edged = true): [number, number, number, number] {
   const d = distTo(map, x, z, (cx, cy) => !isWater(cx, cy), 3), k = river ? TINTS.river : TINTS.pond;
   const t = THREE.MathUtils.smoothstep(d, 0, 1.6), lip = edged ? 1 - THREE.MathUtils.smoothstep(d, 0, 0.14) : 0; // no lip along the grid where the bank slopes into the water
-  const c = k.shallow.clone().lerp(k.deep, t).lerp(k.foam, lip * 0.35);
+  const own = map.def.environment?.water; // the map's own water, else the river's or the pond's
+  const c = (own ? new THREE.Color(own.shallow) : k.shallow.clone()).lerp(own ? new THREE.Color(own.deep) : k.deep, t).lerp(k.foam, lip * 0.35);
   return [c.r, c.g, c.b, 0.5 + t * 0.4 + lip * 0.08];
 }
 
@@ -136,6 +137,7 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
   const reeds: THREE.Matrix4[] = [], pebbles: THREE.Matrix4[] = [];
   const perCell = quality === 'low' ? 2 : quality === 'medium' ? 4 : 7;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
+    if (map.hasRoof(x, y)) continue; // nothing grows in a covered canal
     const wet = isWater(x, y), k = kind(x, y);
     if (wet ? k !== 'water' : !['floor', 'tree', 'thicket', 'boulder'].includes(k) || map.groundAt(x, y) === 'stone') continue;
     if (!wet && distTo(map, x + 0.5, y + 0.5, isWater, 1) > 0.6) continue;
@@ -180,7 +182,7 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
   disposables.push(wmat);
   for (const body of waterBodies(map, isWater)) {
     const still = body.filter((c) => { const kk = kind(c % W, Math.floor(c / W)); return kk === 'water' || kk === 'deep'; });
-    if (still.length < 6) continue;
+    if (still.length < 6 || still.some((c) => map.hasRoof(c % W, Math.floor(c / W))) || map.def.decor.some((d) => d.kind === 'sunken_boat' && body.includes(d.y * W + d.x))) continue; // the map has put its own wreck there
     const room = (c: number) => distTo(map, (c % W) + 0.5, Math.floor(c / W) + 0.5, (cx, cy) => !isWater(cx, cy) || kind(cx, cy) === 'falls', 3);
     // one wreck per pond, and one more for every 60 cells of a long river, spread apart
     const picks: number[] = [];

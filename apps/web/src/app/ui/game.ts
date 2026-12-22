@@ -4,7 +4,7 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import {
+import { encounterOf, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
@@ -26,7 +26,7 @@ import { OptionsComponent, HowToComponent } from './panels';
 import { MISSION_INTROS, MissionIntroComponent } from './mission-intro';
 
 type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: string } | { kind: 'none' } | {kind:'token'; id:string};
-const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'cache', 'support']);
 const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
 
 @Component({
@@ -263,9 +263,12 @@ export class GameComponent {
     return def ? `${tc(`objective:${this.map.def.id}/${def.id}`)}${s.objective.total > 1 ? ` (${s.objective.progress}/${s.objective.total})` : ''}` : '';
   });
 
+  /** Side objectives of the encounter and its pillars (encounter.ts). */
+  readonly goals = computed(() => (encounterOf(this.map)?.goals ?? []).map((g) => ({ id: g.id, text: tc(`text:${this.map.def.id}/${g.text}`), n: this.view()?.goals?.[g.id] ?? 0, total: g.total ?? 1 })));
+  readonly pillars = computed(() => { const s = this.view(), total = encounterOf(this.map)?.supports?.length ?? 0; return s && total ? { up: supportsLeft(s), total } : null; });
   readonly currentArea = computed(() => {
     const u = this.selected();
-    const at = u?.hidden ?? u, a = at ? this.map.areaAt(at.x, at.y) : null;
+    const at = u?.hidden ?? u, a = at ? this.map.areaAt(at.x, at.y, at.z) : null;
     return a ? tc(`area:${this.map.def.id}/${a}`) : tc('map:' + this.map.def.id);
   });
 
@@ -755,12 +758,21 @@ export class GameComponent {
       case 'gate': return o.state === 'closed';
       case 'loot': return o.state !== 'taken';
       case 'fissure': return o.state === 'active';
+      case 'cache': return o.state === 'closed';
+      case 'support': return o.state !== 'fallen' && o.hp! < o.maxHp!;
       default: return false;
     }
   }
 
   objectHint(o: MapObject): string {
     if (o.kind === 'trap') return t('trapHint');
+    if (o.kind === 'support') return t(this.objectActionable(o) ? 'supportHint' : 'supportState', { n: o.hp ?? 0, total: o.maxHp ?? 0 });
+    if (o.kind === 'cache' && this.objectActionable(o)) {
+      const def = encounterOf(this.map)?.props?.find((p) => p.id === o.id);
+      if (o.known) return t('cacheRuledOut');
+      if (def?.needs && !this.selected()?.inventory.includes(def.needs)) return t('cacheNeeds', { item: tc('item:' + def.needs) });
+      return def?.test ? t('cacheTest', { attr: this.attrName(def.test) }) : t('cacheHint');
+    }
     if (!this.objectActionable(o)) return o.kind === 'door' || o.kind === 'gate' ? t('open') : t('alreadyUsed');
     if (o.kind === 'gate') return t('gateHint');
     if (o.kind === 'barrel') return t('barrelHint');
@@ -914,7 +926,11 @@ export class GameComponent {
   apPips(u: Unit) { return Array.from({ length: unitDef(u).ap }, (_, i) => i < u.ap); }
   statusName(id: string) { return tc('status:' + id); }
   statusDesc(id: string) { return tc('status.desc:' + id); }
-  objName(o: MapObject) { const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind; }
+  objName(o: MapObject) {
+    const prop = o.kind === 'cache' && encounterOf(this.map)?.props?.find((p) => p.id === o.id);
+    if (prop) return tc(`text:${this.map.def.id}/${prop.name}`);
+    const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind;
+  }
   defDice(u: Unit) { return defenseDiceOf(u); }
   maxHp(u: Unit) { return maxHpOf(u); }
   abilityName(id: string) { return tc('ability:' + id); }

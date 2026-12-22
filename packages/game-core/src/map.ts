@@ -64,6 +64,8 @@ export interface MapDef {
    *  a deck (z 1); the cell's own ground (MapDef.rows, elevation, usually under 0) is the lower floor under it, reached only through the cave's
    *  mouths. A cell has a deck or a roof, never both. The roof blocks sight and steps between the cave and anything above it. */
   roof?: string[];
+  /** What the lower floor is dug as: a natural cave (default) or a masonry vault cut into the hill. */
+  roofKit?: 'cave' | 'masonry';
   /** Ground material under every cell in the shape of `rows` (GROUNDS); absent = the dungeon's flagstones. Presentation only. */
   ground?: string[];
   /** Outdoor maps: sun, sky, fog and the landscape beyond the grid. Presentation only; absent = dungeon mood by id. */
@@ -88,6 +90,8 @@ export interface EnvironmentDef {
   surroundings: { terrain: 'valley' | 'none'; trees: number; mountains: boolean; ruins: boolean };
   particles: ('leaves' | 'fireflies' | 'dust' | 'mist')[];
   grading: { exposure: number };
+  /** Colour of rivers, ponds and canals, near the shore and where they are deep; absent = by what the water is. */
+  water?: { shallow: string; deep: string };
   /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */
   heightFog?: { color: string; height: number; density: number; falloff: number };
   /** Painted HD-2D backdrop, like the underground paintings but seen from above: `below` is a square radial painting of the land

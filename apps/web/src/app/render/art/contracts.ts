@@ -10,6 +10,7 @@
  */
 import type * as THREE from 'three';
 import type { HeroId } from '@aoth/game-core';
+import type { KitKind } from './kit-props';
 import type { Family } from './stone';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -81,7 +82,8 @@ export type PropKind =
   | 'door' | 'iron_gate' | 'chest' | 'trapped_chest' | 'barrel' | 'sarcophagus'
   | 'pillar' | 'broken_pillar' | 'statue' | 'brazier' | 'wall_torch' | 'throne'
   | 'seal' | 'shrine' | 'lever' | 'rubble' | 'stairs' | 'spiral_stair' | 'rune_floor'
-  | 'candles' | 'bones' | 'loot_bag';
+  | 'candles' | 'bones' | 'loot_bag'
+  | KitKind;
 
 /**
  * Prop states (setState):
@@ -94,6 +96,7 @@ export type PropKind =
  *  rune_floor: 'idle' | 'active'
  *  loot_bag: 'present' | 'taken'
  *  sarcophagus: 'closed' | 'searched'
+ *  Blender pieces (kit-props.ts): the states they list; one that lists none always looks the same
  * Other props ignore setState.
  */
 export interface Prop {
@@ -118,6 +121,8 @@ export interface PropOptions {
   quality?: Quality;
   /** Stone family of the dungeon, so frames and carvings match its masonry. */
   family?: Family;
+  /** Share of a brazier's glow: its coals burn out into a disc when seen from above under a dim vault. */
+  glow?: number;
 }
 
 export type CreateProp = (kind: PropKind, opts?: PropOptions) => Prop;

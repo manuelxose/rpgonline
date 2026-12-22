@@ -14,11 +14,12 @@ import { gpuModule, rendererKind } from './renderer-kind';
 import {
   CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
-import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
+import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
+import { isKit } from './art/kit-props';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
@@ -118,7 +119,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', goblin_cutter: 'goblin_archer', veyr: 'ashen_cultist' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -218,6 +219,9 @@ export class BoardRenderer {
   private wallTarget: Float32Array;
   private matricesDirty = true;
   private water!: THREE.Mesh;
+  private daylight: { light: THREE.Light; open: number; below: number; colour: THREE.Color }[] = [];
+  private flooded = new Set<string>();
+  private floodSheets = new THREE.Group();
   private runeCircles: THREE.Mesh[] = [];
   private grid!: THREE.LineSegments;
 
@@ -474,7 +478,8 @@ export class BoardRenderer {
     s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     s.environmentIntensity = 0.18;
     pmrem.dispose();
-    s.add(new THREE.HemisphereLight(env.ambient.sky, env.ambient.ground, env.ambient.intensity));
+    const hemi = new THREE.HemisphereLight(env.ambient.sky, env.ambient.ground, env.ambient.intensity);
+    s.add(hemi);
     const sun = new THREE.DirectionalLight(env.sun.color, env.sun.intensity);
     const centre = new THREE.Vector3(m.width / 2, 0, m.height / 2), r = Math.hypot(m.width, m.height) / 2 + 3;
     sun.target.position.copy(centre);
@@ -496,6 +501,7 @@ export class BoardRenderer {
     s.add(bounce, bounce.target);
     this.fill = new THREE.DirectionalLight(0xffeddb, 0.35);
     s.add(this.fill, this.fill.target);
+    this.daylight = [[sun, 0.16], [hemi, 0.85], [bounce, 0.2], [this.fill, 0.5]].map(([light, below]) => ({ light: light as THREE.Light, open: (light as THREE.Light).intensity, below: below as number, colour: (light as THREE.Light).color.clone() }));
     for (let i = 0; i < this.propLightBudget; i++) {
       const light = new THREE.PointLight(0xffa050, 0, 5, 2);
       s.add(light);
@@ -512,7 +518,7 @@ export class BoardRenderer {
   private buildOutdoors(env: EnvironmentDef) {
     const tower = this.map.def.id.startsWith('raven_tower_');
     this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop ? -5 : undefined);
-    if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id)) {
+    if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id) || this.map.def.roofKit === 'masonry') {
       this.fort = buildFort(this.map);
       this.scene.add(this.fort.group);
     }
@@ -590,6 +596,7 @@ export class BoardRenderer {
         this.meshOf(entry.mesh).setColorAt(entry.i, white);
       }
     }
+    this.scene.add(this.floodSheets);
     // water surface spanning the flooded area: visible only above lowered tiles
     const fx = m.def.features ?? {};
     const gal = m.def.areas.find((a) => a.id === fx.water);
@@ -681,7 +688,7 @@ export class BoardRenderer {
   private meshOf(k: 'dry' | 'wet' | 'wall') { return k === 'dry' ? this.floorDry : k === 'wet' ? this.floorWet : this.walls; }
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId) });
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), glow: this.map.def.roofKit === 'masonry' ? 0.3 : 1 });
     p.root.position.set(x + 0.5, this.cellY(x, y), y + 0.5);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
@@ -724,7 +731,7 @@ export class BoardRenderer {
           continue;
         }
         switch (ch) {
-          case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
+          case 'P': if (m.def.roofKit === 'masonry') { void this.addProp('support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : (x + y) % 2 ? 'cracked' : 'whole', false); break; } this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
           case ',': if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
@@ -735,7 +742,7 @@ export class BoardRenderer {
         }
       }
     }
-    for (const d of m.def.decor) if (d.kind !== 'wall_torch') this.addProp(d.kind as PropKind, d.x, d.y, 0);
+    for (const d of m.def.decor) if (d.kind !== 'wall_torch') this.addProp(d.kind as PropKind, d.x, d.y, isKit(d.kind) ? faceRot[d.face] : 0);
     this.mergeStaticProps();
   }
 
@@ -961,7 +968,9 @@ export class BoardRenderer {
       case 'seal': return 'seal';
       case 'sarcophagus': return 'sarcophagus';
       case 'loot': return 'loot_bag';
-      case 'bramble': return 'rubble';
+      case 'bramble': return this.map.def.mission?.encounter ? 'debris' : 'rubble';
+      case 'cache': return o.look === 'scout' || !o.look ? null : `cache_${o.look}`;
+      case 'support': return 'support';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
       case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
       case 'oil': return 'barrel'; // II-3a stand-ins: a skin of oil, and the great lantern a lit brazier
@@ -981,11 +990,12 @@ export class BoardRenderer {
   }
 
   private syncObjects(s: GameState, instant: boolean) {
+    if (s.flood) this.flood(Object.keys(s.flood).map((k) => { const [x, y] = k.split(',').map(Number); return { x: x!, y: y! }; }), instant);
     const seen = new Set<string>();
     for (const o of Object.values(s.objects)) {
       seen.add(o.id);
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
-      if (o.kind === 'wounded') {
+      if (o.kind === 'wounded' || o.look === 'scout') {
         if (!this.figures.has(o.id)) {
           const f = staticFigure('wounded_cleric');
           f.position.copy(this.cellWorld(o)); f.rotation.y = (o.x * 7 + o.y * 3) % 6;
@@ -1001,7 +1011,7 @@ export class BoardRenderer {
         let rot: 0 | 1 | 2 | 3 = 0;
         if (kind === 'door' || kind === 'iron_gate') rot = (o.rotation ?? 0) as 0 | 1;
         else if (kind === 'lever') rot = this.map.terrainAt(o.x - 1, o.y).walk ? 3 : 1;
-        else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || kind === 'sarcophagus') rot = this.freeSideRotation(o.x, o.y);
+        else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || kind === 'sarcophagus' || o.kind === 'cache') rot = this.freeSideRotation(o.x, o.y);
         p = this.addProp(kind, o.x, o.y, rot, o.id);
         void p.setState(propState(o), false);
         p.root.userData['state'] = o.state;
@@ -1372,11 +1382,18 @@ export class BoardRenderer {
     // going down the camera flies to the lower floor and sinks to it; coming back up it returns to where it looked from
     const from = this.pitch, to = f < 0 ? Math.max(from, 1.12) : this.pitchAbove ?? from;
     const t0 = this.target.clone(), t1 = this.floorFocus ?? (f < 0 ? this.lowerFloorCentre() : this.targetAbove);
-    const d0 = this.dist, d1 = f < 0 ? Math.min(d0, 10) : this.distAbove ?? d0; // close in: down at the floor, not hovering over the rock
+    const d0 = this.dist, d1 = f < 0 ? Math.min(d0, this.map.def.roofKit === 'masonry' ? 14 : 10) : this.distAbove ?? d0; // close in: down at the floor, not hovering over the rock
     this.pitchAbove = f < 0 ? from : null;
     this.targetAbove = f < 0 && t1 ? t0 : null;
     this.distAbove = f < 0 ? d0 : null;
-    const step = (k: number) => { this.pitch = from + (to - from) * k; this.dist = d0 + (d1 - d0) * k; if (t1) this.target.lerpVectors(t0, t1, k); };
+    // a vault under the hill keeps its own light: little of the day comes in, cold, and the torches carry the rooms
+    const vault = this.map.def.roofKit === 'masonry', cold = new THREE.Color(0x7f9cc4);
+    const dim = (k: number) => { if (vault) for (const l of this.daylight) {
+      const down = f < 0 ? k : 1 - k;
+      l.light.intensity = l.open * (1 + (l.below - 1) * down);
+      l.light.color.copy(l.colour).lerp(cold, 0.55 * down);
+    } };
+    const step = (k: number) => { dim(k); this.pitch = from + (to - from) * k; this.dist = d0 + (d1 - d0) * k; if (t1) this.target.lerpVectors(t0, t1, k); };
     if (this.opts.reducedMotion) step(1);
     else void this.tween.run(0.8, step, ease.inOutCubic);
   }
@@ -1587,6 +1604,28 @@ export class BoardRenderer {
     p.root.userData['state'] = state;
     this.shadowHot = 1.5; // doors and chests animate outside the board tween
     return p.setState(state, true);
+  }
+
+  /** Water rising over these cells (encounter.ts): a sheet on each, up from the floor. */
+  flood(cells: Cell[], instant = false) {
+    const fresh = cells.filter((c) => !this.flooded.has(`${c.x},${c.y}`));
+    if (!fresh.length) return;
+    const geo = mergeGeometries(fresh.map((c) => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(c.x + 0.5, this.cellY(c.x, c.y, 0), c.y + 0.5)))!;
+    for (const c of fresh) this.flooded.add(`${c.x},${c.y}`);
+    // the map's own water where it has one, clouded with what fell in
+    const own = this.env?.water, n = geo.getAttribute('position').count;
+    if (own) {
+      const c = new THREE.Color(own.shallow);
+      geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => i % 4 === 3 ? 0.82 : [c.r, c.g, c.b][i % 4]!), 4));
+      geo.setAttribute('flow', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => i % 2 ? 0.1 : 0.35), 2));
+      geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => geo.getAttribute('position').getComponent(i >> 1, i % 2 ? 2 : 0) * 0.25), 2));
+    }
+    const sheet = new THREE.Mesh(geo, own ? riverMaterial(true) : getWaterMaterial());
+    sheet.receiveShadow = true;
+    sheet.raycast = () => {};
+    this.floodSheets.add(sheet);
+    if (instant || this.opts.reducedMotion) sheet.position.y = 0.13;
+    else void this.tween.run(1.4, (k) => { sheet.position.y = -0.02 + 0.15 * k; }, ease.outCubic);
   }
 
   revealFogNow(s: GameState) { this.syncFog(s, false); }
@@ -2105,6 +2144,7 @@ export class BoardRenderer {
     this.art.dispose();
     this.architecture.dispose();
     this.cave?.dispose();
+    for (const m of this.floodSheets.children) (m as THREE.Mesh).geometry.dispose();
     this.cutRoof.dispose();
     this.terrain?.dispose();
     this.fort?.dispose();

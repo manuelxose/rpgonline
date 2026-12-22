@@ -6,8 +6,9 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ROSTER, UNIT_DEFS, getMap,
   type AttackBreakdown, type GameEvent, type GameState, type UpdateMessage,
+  encounterOf,
 } from '@aoth/game-core';
-import { t, tc, type I18nKey } from '../core/i18n';
+import { t, tc, tm, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
 import type { BoardRenderer } from '../render/board';
 import type { DiceTray, TrayRoll } from '../render/dice-tray';
@@ -105,6 +106,19 @@ export class Presenter {
     const id = ++this.bannerSeq;
     this.banner.set({ title, sub, tone, id });
     setTimeout(() => { if (this.banner()?.id === id) this.banner.set(null); }, ms);
+  }
+
+  /** What the encounter tells: one passage at a time over the board, long enough to read; the chronicle keeps them all. */
+  readonly story = signal<{ text: string; kind: string } | null>(null);
+  private tales: { text: string; kind: string }[] = [];
+  private tell(text: string, kind: string) {
+    this.tales.push({ text, kind });
+    if (!this.story()) this.nextTale();
+  }
+  private nextTale() {
+    const s = this.tales.shift() ?? null;
+    this.story.set(s);
+    if (s) setTimeout(() => this.nextTale(), Math.max(2600, s.text.length * 48));
   }
 
   private sfx(s: Sfx, sourceId?: string) {
@@ -239,10 +253,10 @@ export class Presenter {
       case 'object': {
         const o = this.cur!.objects[e.objectId] ?? snap.objects[e.objectId];
         if (o) {
-          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', sarcophagus: 'door', loot: 'loot', trap: 'trap' };
+          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', sarcophagus: 'door', loot: 'loot', trap: 'trap', cache: 'chest', support: 'barrel', bramble: 'barrel' };
           if (e.byId && this.board.hasUnit(e.byId)) {
             const action = o.kind === 'door' || o.kind === 'gate' ? 'door'
-              : o.kind === 'chest' || o.kind === 'trapped_chest' ? 'chest' : o.kind === 'lever' ? 'lever' : 'interact';
+              : o.kind === 'chest' || o.kind === 'trapped_chest' || o.look === 'coffer' ? 'chest' : o.kind === 'lever' ? 'lever' : 'interact';
             await this.board.faceToward(e.byId, o, sp);
             await this.board.play(e.byId, action, sp).impact;
           }
@@ -251,6 +265,7 @@ export class Presenter {
           await this.board.setObjectState(e.objectId, e.state);
           if (o.kind === 'seal') { this.board.fx.burst(this.board.cellWorld(o, 1), 'magic'); this.board.shake(0.4); }
           if (o.kind === 'gate') this.board.shake(0.6);
+          if (e.state === 'cracked' || o.kind === 'bramble') { this.board.fx.burst(this.board.cellWorld(o, 0.6), 'dust'); this.board.shake(0.3); }
         }
         break;
       }
@@ -365,6 +380,22 @@ export class Presenter {
         if (e.limit - e.progress <= 2) this.showBanner(t('clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
         break;
       }
+      case 'log': if (e.entry.msg?.key === 'story') this.tell(tm(e.entry.msg, e.entry.text), e.entry.kind); break;
+      case 'goal': {
+        (this.cur!.goals ??= {})[e.id] = e.progress;
+        const def = encounterOf(getMap(snap.mapId))?.goals?.find((g) => g.id === e.id);
+        if (def && e.progress >= e.total) this.showBanner(t('goalDone'), tc(`text:${snap.mapId}/${def.text}`), 'gold', 2200);
+        break;
+      }
+      case 'collapse': {
+        this.showBanner(t('collapseBanner'), undefined, 'red', 1500);
+        this.sfx('heavy'); this.sfx('barrel');
+        this.board.shake(1.6);
+        for (let i = 0; i < 9; i++) this.board.fx.burst(this.board.cellWorld({ x: e.x + (i % 3) - 1, y: e.y + Math.floor(i / 3) - 1 }, 0.2 + (i % 4) * 0.45), 'dust');
+        await sleep(700 / sp);
+        break;
+      }
+      case 'flood': this.board.flood(e.cells); this.sfx('frost'); await sleep(500 / sp); break;
       case 'objective': {
         const isNew = this.cur!.objective?.id !== e.id; // progress updates (seals 1/2, boss slain) only refresh the HUD
         this.cur!.objective = { id: e.id, progress: e.progress, total: e.total };

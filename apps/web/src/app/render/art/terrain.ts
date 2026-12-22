@@ -173,7 +173,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     const k = map.terrainAt(x, y).kind === 'stairs' ? (Math.min(3, Math.floor(t * 4)) + 1) / 4 : t;
     return (p.lo + (p.hi - p.lo) * k) * LEVEL_HEIGHT;
   };
-  const caveFloor = (x: number, y: number, u = 0.5, v = 0.5) => { const p = profile(x, y); return p ? stairTread(p, x, y, u, v) : map.groundY(x, y); };
+  const caveFloor = (x: number, y: number, u = 0.5, v = 0.5) => { const p = profile(x, y); return p ? stairTread(p, x, y, u, v) : map.groundY(x, y) + (SUNK[map.terrainAt(x, y).kind] ?? 0); };
   // How far a point lies under its cell's level. Water sinks its bed; between water and natural ground at the same level the
   // drop is a slope across the two cells instead of a step along the grid, so the waterline curves and rounds its corners.
   const sunkOf = (x: number, y: number) => SUNK[wet.has(y * W + x) ? 'deep' : map.terrainAt(x, y).kind] ?? 0;
@@ -206,7 +206,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     if (deck) return deck.height;
     if (z) return map.surfaceY(x, y, 1);
     const p = profile(x, y);
-    if (map.hasRoof(x, y)) return p ? (p.lo + p.hi) / 2 * LEVEL_HEIGHT : map.groundY(x, y);
+    if (map.hasRoof(x, y)) return p ? (p.lo + p.hi) / 2 * LEVEL_HEIGHT : map.groundY(x, y) + (SUNK[map.terrainAt(x, y).kind] ?? 0);
     if (p) return (p.lo + p.hi) / 2 * LEVEL_HEIGHT;
     return map.inBounds(x, y) && map.terrainAt(x, y).kind === 'stepstone' ? map.groundY(x, y) + STONE_TOP : heightAt(x, y);
   };
@@ -533,7 +533,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     g.setAttribute('flow', new THREE.Float32BufferAttribute(wf, 2));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wb.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 0.25])), 2));
     g.computeVertexNormals();
-    water = new THREE.Mesh(g, riverMaterial());
+    water = new THREE.Mesh(g, riverMaterial(!!map.def.environment?.water));
     water.receiveShadow = true;
     water.renderOrder = 2;
     group.add(water);
@@ -685,8 +685,9 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   };
 }
 
-function riverMaterial() {
-  return cached('terrain-river', () => {
+/** `calm`: a sheltered valley's water, its glints spread wide so a low sun does not burn a whole pond out. */
+export function riverMaterial(calm = false) {
+  return cached(`terrain-river${calm ? '-calm' : ''}`, () => {
     const n = cached('terrain-river-normal', () => paint(128, (x, y) => {
       const u = x / 128, v = y / 128;
       return { c: [128, 128, 255], h: fbm(u * 4, v * 4, 4, 77, 4) };
@@ -694,7 +695,7 @@ function riverMaterial() {
     const m = new THREE.MeshStandardMaterial({
       // not mirror-smooth: pin-point glints of the sun and torches turn into discs under bloom and the diorama blur
       vertexColors: true, transparent: true, opacity: 1, // colour and alpha per vertex: clear shallows, dark deeps (waterTint)
-      roughness: 0.24, metalness: 0.1, normalMap: n,
+      roughness: calm ? 0.55 : 0.24, metalness: calm ? 0 : 0.1, normalMap: n,
       normalScale: new THREE.Vector2(0.45, 0.45), depthWrite: false,
     });
     // flow map: the ripples run along each vertex's `flow` (downstream, cells per second), two phases cross-faded so the
@@ -956,7 +957,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     }
     else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
-    else if (k === 'obstacle' && !hasIsletProp(map, x, y)) put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
+    else if (k === 'obstacle' && !hasIsletProp(map, x, y) && !map.def.decor.some((d) => d.x === x && d.y === y)) put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
     else if (wildRubble(map, x, y)) { put('rubble_pile', 1.7 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('rock_slab', 0.7, 1, 0.5); }
     // the forest's litter: old wood and ferns where it is thick, a little of it on the open ground, by what that ground is
     const pick = (list: string[], n: number) => list[Math.floor(hash(x, y, n) * list.length)]!, g = map.groundAt(x, y), l = hash(x, y, 40);
@@ -1062,12 +1063,12 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
         p.base.forEach((b, i) => {
           b.decompose(pos, rot, scl);
           // trunk and crown: from a steep camera the crown crosses the line of sight well above the trunk
-          const hides = !!clear?.(Math.floor(pos.x), Math.floor(pos.z)) || segs.some(({ d, len }) => [1.2, 2.7].some((h) => {
+          const cleared = !!clear?.(Math.floor(pos.x), Math.floor(pos.z)), hides = cleared || segs.some(({ d, len }) => [1.2, 2.7].some((h) => {
             rel.copy(pos).setY(pos.y + h * scl.y).sub(eye);
             const along = rel.dot(d);
             return along > 0 && along < len - 0.6 && rel.addScaledVector(d, -along).length() < 1.25 * Math.max(1, scl.x);
           }));
-          const want = hides ? 0.14 : 1;
+          const want = cleared ? 0 : hides ? 0.14 : 1;
           const cur = p.shrink[i]!;
           if (Math.abs(cur - want) < 0.01) return;
           p.shrink[i] = cur + (want - cur) * 0.25;

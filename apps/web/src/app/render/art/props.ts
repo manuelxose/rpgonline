@@ -14,6 +14,7 @@ import {
 import { flameSprite, glyphTexture, paintGrain, softSprite, wardTexture } from './textures';
 import { masonry, type Family } from './stone';
 import { bake, live } from './bake';
+import { KIT, kitPiece, type KitKind } from './kit-props';
 import { Tweener, ease } from './tween';
 
 // ---------------------------------------------------------------- shared helpers
@@ -133,7 +134,7 @@ function addFlames(b: Builder, parent: THREE.Object3D, y: number, scale: number,
 // ---------------------------------------------------------------- carved stone & gothic portals
 const V2 = THREE.Vector2;
 /** Adds a mesh and returns it (Object3D.add returns the parent). */
-const put = (parent: THREE.Object3D, m: THREE.Mesh) => { parent.add(m); return m; };
+const put = <T extends THREE.Object3D>(parent: THREE.Object3D, m: T): T => { parent.add(m); return m; };
 /** Light / dark carving tones per dungeon, matched to its masonry atlas. */
 const STONE: Record<Family, [number, number]> = {
   limestone: [0x7d7366, 0x4a423a], moss: [0x7d7366, 0x4a423a],
@@ -612,7 +613,7 @@ function brazier(opts: PropOptions): Prop {
     b.root.add(mesh(geo('brivet', () => new THREE.SphereGeometry(0.012, 5, 4)), brass, Math.cos(a + 0.4) * 0.262, 0.83, Math.sin(a + 0.4) * 0.262));
   }
   // heaped coals: charred lumps over a glowing bed that breathes with the flames
-  const glow = emissiveMat(0xff6a1a, 2.2);
+  const k = opts.glow ?? 1, glow = emissiveMat(0xff6a1a, 2.2 * k);
   b.root.add(mesh(geo('coals', () => new THREE.SphereGeometry(0.22, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1)), glow, 0, 0.8, 0, false));
   const char = cachedMat('char', () => new THREE.MeshStandardMaterial({ color: 0x1c1512, roughness: 1, emissive: 0x501a06, emissiveIntensity: 0.6 }));
   const r = rng(opts.seed ?? 5);
@@ -626,7 +627,7 @@ function brazier(opts: PropOptions): Prop {
   // A pool of warm light around the bowl, not a room flood: the chapter's cool key light must survive in boss halls.
   addFlickerLight(b, 0xff9a4a, 5.4, 4.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
   const ph = r() * 10;
-  b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = 2 + 0.35 * Math.sin(t * 7 + ph) + 0.2 * Math.sin(t * 17.3); });
+  b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = k * (2 + 0.35 * Math.sin(t * 7 + ph) + 0.2 * Math.sin(t * 17.3)); });
   bake(b.root);
   return finish('brazier', b);
 }
@@ -1216,5 +1217,26 @@ export const createProp: CreateProp = (kind, opts = {}) => {
     case 'candles': return candles(opts);
     case 'bones': return bones(opts);
     case 'loot_bag': return lootBag(opts);
+    default: return kitProp(kind, opts);
   }
 };
+
+/** A piece of the Blender kit with its states (kit-props.ts), one group each, made when first shown. */
+function kitProp(kind: KitKind, opts: PropOptions): Prop {
+  const spec = KIT[kind], b = base(kind, opts, spec.ring), made = new Map<string, THREE.Object3D>();
+  const holder = put(b.root, new THREE.Group());
+  const show = (s: string) => {
+    const key = s in spec.states ? s : Object.keys(spec.states)[0]!, piece = spec.states[key];
+    if (piece && !made.has(key)) made.set(key, put(holder, kitPiece(piece)));
+    for (const [k, o] of made) o.visible = k === key;
+  };
+  show('');
+  if (spec.fire) {
+    const [x, y, z] = spec.fire, camp = kind === 'camp_fire', wick = put(holder, new THREE.Group());
+    wick.position.set(x, 0, z);
+    addFlames(b, wick, y, camp ? 0.5 : 0.07, camp ? 3 : 1);
+    addFlickerLight(b, 0xffa25a, camp ? 7 : 2.2, camp ? 6 : 3.4, new THREE.Vector3(x, y + 0.25, z), opts.quality);
+  }
+  b.setState = async (s) => show(s);
+  return finish(kind, b);
+}

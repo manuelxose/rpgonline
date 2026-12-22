@@ -272,6 +272,10 @@ export const ES = {
   objShrine: 'Santuario de sanación', objLever: 'Palanca', objSeal: 'Sello ritual', objSarcophagus: 'Sarcófago', objLoot: 'Botín', objTrap: 'Trampa de pinchos', objFissure: 'Fisura',
   fissureHint: 'Clic adyacente: ciérrala con Fuerza, Saber o Instinto (1 PA). Solo vale uno, y cada fallo descarta el que no es.',
   fissurePick: '¿Con qué atributo cierras la fisura?',
+  objSupport: 'Pilar de carga', objDebris: 'Escombros',
+  cacheHint: 'Clic adyacente: examinar (1 PA)', cacheTest: 'Clic adyacente: examinar con una prueba de {attr} (1 PA)', cacheNeeds: 'Hace falta: {item}', cacheRuledOut: 'Descartado: aquí no está lo que buscáis',
+  supportHint: 'Integridad {n} de {total}. Clic adyacente: apuntalar con Fuerza (1 PA)', supportState: 'Integridad {n} de {total}', supportsHint: 'Pilares en pie. Si caen todos, el techo sepulta la sala.',
+  goalsLabel: 'Objetivos secundarios', goalDone: 'Objetivo secundario cumplido', collapseBanner: 'Se hunde un pilar',
   slotWeapon: 'Arma', slotOffhand: 'Mano izquierda', slotTrinket: 'Abalorio',
   dieIvory: 'Marfil (ataque)', dieCrimson: 'Carmesí (fuerza)', dieAmber: 'Ámbar (agilidad)', dieAsh: 'Ceniza (defensa ligera)', dieSteel: 'Acero (defensa media)', dieObsidian: 'Obsidiana (defensa pesada)',
   symDamage: 'Daño', symEmber: 'Brasa', symRange: 'Alcance', symShield: 'Escudo', symMiss: 'Fallo',
@@ -547,6 +551,10 @@ const EN: Record<I18nKey, string> = {
   objShrine: 'Healing shrine', objLever: 'Lever', objSeal: 'Ritual seal', objSarcophagus: 'Sarcophagus', objLoot: 'Loot', objTrap: 'Spike trap', objFissure: 'Fissure',
   fissureHint: 'Click when adjacent: close it with Strength, Knowledge or Instinct (1 AP). Only one works, and each miss rules one out.',
   fissurePick: 'Which attribute closes the fissure?',
+  objSupport: 'Load-bearing pillar', objDebris: 'Debris',
+  cacheHint: 'Click when adjacent: examine (1 AP)', cacheTest: 'Click when adjacent: examine with a {attr} test (1 AP)', cacheNeeds: 'Needs: {item}', cacheRuledOut: 'Ruled out: what you seek is not here',
+  supportHint: 'Integrity {n} of {total}. Click when adjacent: shore it up with Strength (1 AP)', supportState: 'Integrity {n} of {total}', supportsHint: 'Pillars standing. If they all fall, the roof buries the hall.',
+  goalsLabel: 'Side objectives', goalDone: 'Side objective complete', collapseBanner: 'A pillar gives way',
   slotWeapon: 'Weapon', slotOffhand: 'Off hand', slotTrinket: 'Trinket',
   dieIvory: 'Ivory (attack)', dieCrimson: 'Crimson (strength)', dieAmber: 'Amber (agility)', dieAsh: 'Ash (light defense)', dieSteel: 'Steel (medium defense)', dieObsidian: 'Obsidian (heavy defense)',
   symDamage: 'Damage', symEmber: 'Ember', symRange: 'Range', symShield: 'Shield', symMiss: 'Miss',
@@ -573,5 +581,5 @@ export const tm = (m: Msg | undefined, fallback = '') => (m ? renderMsg(lang(), 
 
 export const OBJECT_KEYS: Record<string, I18nKey> = {
   door: 'objDoor', gate: 'objGate', chest: 'objChest', trapped_chest: 'objTrappedChest', barrel: 'objBarrel', shrine: 'objShrine',
-  lever: 'objLever', seal: 'objSeal', sarcophagus: 'objSarcophagus', loot: 'objLoot', trap: 'objTrap', fissure: 'objFissure',
+  lever: 'objLever', seal: 'objSeal', sarcophagus: 'objSarcophagus', loot: 'objLoot', trap: 'objTrap', fissure: 'objFissure', support: 'objSupport', bramble: 'objDebris',
 };

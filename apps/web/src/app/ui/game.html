@@ -27,6 +27,7 @@
       <span class="obj-label">{{ t('objective') }}</span>
       <span class="obj" data-testid="objective">{{ objectiveText() }}</span>
       @if (view()?.clock; as c) { <span class="clock" data-testid="hollow-clock" [class.near]="c.limit - c.progress <= 2" [title]="t(clockHint())"><aoth-icon name="hourglass" [size]="15" />{{ c.progress }}/{{ c.limit }}</span> }
+      @if (pillars(); as p) { <span class="clock" data-testid="pillars" [class.near]="p.up <= 2" [title]="t('supportsHint')"><aoth-icon name="pillar" [size]="15" />{{ p.up }}/{{ p.total }}</span> }
       @if (view()?.hollow; as h) { <span class="clock" data-testid="hollow-hand" [title]="t('omensHint')"><aoth-icon name="skull" [size]="15" />{{ h.handCount ?? h.hand.length }}</span> }
     </div>
     <div class="tb-right">
@@ -123,6 +124,14 @@
             }
           }
         </svg>
+      </section>
+    }
+    @if (goals().length) {
+      <section class="card">
+        <h3>{{ t('goalsLabel') }}</h3>
+        <ul class="goals" data-testid="goals">
+          @for (g of goals(); track g.id) { <li [class.done]="g.n >= g.total">{{ g.text }}@if (g.total > 1) { ({{ g.n }}/{{ g.total }}) }</li> }
+        </ul>
       </section>
     }
     @if (hoverInfo(); as hi) {
@@ -410,6 +419,8 @@
       </div>
     }
   </div>
+
+  @if (presenterRef()?.story(); as s) { <p class="story {{ s.kind }}" data-testid="story" aria-live="polite">{{ s.text }}</p> }
 
   <!-- banner -->
   @if (presenterRef()?.banner(); as b) {
