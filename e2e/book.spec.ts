@@ -575,7 +575,7 @@ test('un doble clic pasa una sola página', async ({ page }) => {
 async function turnTo(p: Page, scene: string, lines?: number) {
   await p.evaluate((id) => { const s = (window as any).__aothBook.service, b = s.prog(); s.save({ ...b, rev: b.rev + 1, scene: id, chosen: undefined, journal: [...b.journal, { kind: 'scene', scene: id }] }); }, scene);
   await expect(pages(p).getByTestId('scene')).toHaveAttribute('data-scene', scene);
-  await expect(p.locator('.leaf')).toHaveCount(0);
+  await expect(p.locator('.leaf, .inked')).toHaveCount(0);
   await p.evaluate((n) => { const c = (window as any).ng.getComponent(document.querySelector('.pages aoth-scene-page')); c.paused.set(true); c.count.set(n ?? c.beats().length); }, lines);
 }
 /** What the page has asked the sound for: these are private, and there is nothing else to look at. */
@@ -645,10 +645,76 @@ test('la página puesta en escena: dos retratos, planos, zonas, plano de Brasal,
   expect(errors).toEqual([]);
 });
 
+test('la apertura se enciende una vez, la tinta lleva a la ruta elegida y el tablero sale de la página rasgada', async ({ page }) => {
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  await turnTo(page, 'c1_lead');
+  const dark = pages(page).getByTestId('opening');
+  await expect(dark).toHaveCount(1);
+  await dark.evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));
+  await page.getByTestId('mark-map').click();
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  await page.getByTestId('mark-now').click(); // the same page again: it is already lit
+  await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_lead');
+  await expect(dark).toHaveCount(0);
+
+  await turnTo(page, 'c1_lost_seal', 5); // asked for while the sheet is still falling: it waits, and it lands too. The blast: nothing on the paper for a second
+  await expect(page.locator('.pages aoth-scene-page')).toHaveClass(/blank/);
+
+  await turnTo(page, 'c1_hub');
+  await page.waitForTimeout(400); // a page just turned ignores the first 350 ms
+  await pages(page).getByTestId('choose-tower').click();
+  await expect(page.locator('.inked')).toHaveCount(1);
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  expect(parseFloat(await page.locator('.inked').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--at')))).toBeCloseTo(29, 0); // the tower, on the plan
+  await expect(page.locator('.inked')).toHaveCount(0);
+  await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_tower');
+
+  await turnTo(page, 'c1_e1');
+  await page.waitForTimeout(400);
+  await pages(page).getByTestId('book-play').dblclick(); // twice in a hurry: it goes down once
+  await expect(page.locator('.torn')).toHaveCount(1);
+  await page.waitForFunction(() => !!(window as any).__aoth?.game, undefined, { timeout: 30_000 });
+  await expect(page.locator('aoth-book')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test.describe('móvil apaisado', () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+  test('el libro entero cabe en la pantalla y todo se puede pulsar', async ({ page }) => {
+    await page.goto('/');
+    await openBook(page);
+    /** Buttons of the page cut off by the screen, once each has been scrolled to inside the page. */
+    const lost = () => page.evaluate(() => {
+      const desktop = document.querySelector('.desktop')!, out = [desktop.scrollHeight - desktop.clientHeight > 1 && 'la mesa se desplaza'];
+      for (const b of document.querySelectorAll<HTMLElement>('.pages button:not(.find), .marks button, .pages select')) {
+        b.scrollIntoView({ block: 'nearest' });
+        const r = b.getBoundingClientRect();
+        if (r.width && (r.top < -1 || r.left < -1 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1)) out.push(b.dataset['testid'] ?? b.textContent);
+      }
+      return out.filter(Boolean);
+    });
+    for (const id of ['c1_lead', 'c1_fork', 'c1_hub', 'c1_gate', 'c1_market', 'c1_supper', 'crypt', 'act1']) {
+      await turnTo(page, id);
+      expect(await lost(), id).toEqual([]);
+      expect(await pages(page).locator('.text p').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), id).toBeGreaterThanOrEqual(10.9);
+    }
+    await turnTo(page, 'c1_market');
+    await page.waitForTimeout(400);
+    await pages(page).getByTestId('book-shop').click();
+    await expect(page.locator('.leaf')).toHaveCount(0);
+    expect(await lost(), 'la tienda').toEqual([]);
+  });
+});
+
 test('la puesta en escena respeta el movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await openBook(page);
+  await turnTo(page, 'c1_lead');
+  await expect(pages(page).getByTestId('opening')).toHaveCount(0);
   await turnTo(page, 'c1_dawn'); // seven blows, and the page does not shake
   await expect(page.locator('.pages aoth-scene-page')).toHaveClass(/calm/);
   await expect(page.locator('.pages aoth-scene-page')).not.toHaveClass(/tremble/);

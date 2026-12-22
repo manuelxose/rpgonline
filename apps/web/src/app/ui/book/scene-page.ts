@@ -21,7 +21,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TownPlanComponent],
   styleUrls: ['./page.css', './scene-page.css'],
-  host: { '[class]': "'lay-' + scene().layout", '[class.still]': 'still()', '[class.calm]': 'settings.s.reducedMotion || still()', '[class.tremble]': 'trembling()', '[style.--ra]': 'ratio()', '[style.--x]': 'frame().x', '[style.--y]': 'frame().y', '[style.--z]': 'frame().zoom' },
+  host: { '[class]': "'lay-' + scene().layout", '[class.still]': 'still()', '[class.calm]': 'settings.s.reducedMotion || still()', '[class.tremble]': 'trembling()', '[class.blank]': 'blank()', '[style.--ra]': 'ratio()', '[style.--x]': 'frame().x', '[style.--y]': 'frame().y', '[style.--z]': 'frame().zoom' },
   template: `
     @if (scene().plan) {
       <aoth-town-plan data-testid="town-plan" [open]="open()" [lit]="glow()" [late]="open().length < choices().length || id() === 'c1_hub_late'" [still]="still() || settings.s.reducedMotion" (pick)="pickOn($event)" />
@@ -60,6 +60,8 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
         </div>
       }
     }
+
+    @for (p of opens(); track p) { <i class="dark" data-testid="opening" (animationend)="desk.dawned.add(p)"></i> }
 
     <section class="told" data-testid="scene" [attr.data-scene]="id()">
       @if (scene().kicker; as k) { <p class="kicker">{{ k }}</p> }
@@ -219,6 +221,10 @@ export class ScenePageComponent implements OnDestroy {
   readonly ratio = signal(1.5);
   measure(e: Event) { const i = e.target as HTMLImageElement; if (i.naturalHeight) this.ratio.set(i.naturalWidth / i.naturalHeight); }
   readonly trembling = computed(() => !this.still() && !this.past() && !this.settings.s.reducedMotion && !!this.scene().shots?.[this.at()]?.cues?.includes('hammer-seven'));
+  /** The chapter opens in the dark, and an ember lights the paper from inside. Once: going back to the page finds it lit. */
+  readonly opens = computed(() => (['prologue', 'c1_lead'].includes(this.id()) && !this.past() && !this.settings.s.reducedMotion && !this.desk.dawned.has(this.page()) ? [this.page()] : []));
+  /** After the blast there is nothing on the paper for a second. */
+  readonly blank = computed(() => !this.still() && !this.past() && !this.settings.s.reducedMotion && this.frame().light === 'white');
   /** Sounds told in writing, before the first line of their shot. */
   readonly captions = computed(() => { const seen = new Set<number>(); return this.beats().map(({ shot }) => { if (shot === undefined || seen.has(shot)) return undefined; seen.add(shot); return this.scene().shots?.[shot]?.caption; }); });
 

@@ -71,6 +71,19 @@
 @keyframes turn-back { from { transform: translateZ(1px) rotateY(-180deg); } 35% { transform: translateZ(1px) rotateY(-128deg) skewY(2.4deg); } 65% { transform: translateZ(1px) rotateY(-52deg) skewY(-2.2deg); } to { transform: translateZ(1px) rotateY(0); } }
 @keyframes curl { from, to { opacity: 0; } 45% { opacity: 1; } }
 
+/* the ink of the chosen way runs over the page and takes it with it */
+@property --run { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.inked { position: absolute; inset: 0; pointer-events: none; transform: translateZ(1px); animation: run 1.3s cubic-bezier(.5, 0, .6, 1) both;
+  -webkit-mask: radial-gradient(circle farthest-corner at var(--at), transparent var(--run), #000 calc(var(--run) + 5%)); mask: radial-gradient(circle farthest-corner at var(--at), transparent var(--run), #000 calc(var(--run) + 5%)); }
+.inked::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle farthest-corner at var(--at), #1c0c04 calc(var(--run) + 5%), rgba(42, 20, 8, .8) calc(var(--run) + 9%), transparent calc(var(--run) + 17%)); }
+@keyframes run { from { --run: -17%; } to { --run: 100%; } }
+/* the page is torn from corner to corner, and the board is in the dark below */
+.torn { position: absolute; inset: 0; pointer-events: none; transform: translateZ(1px); background: #060302; }
+.torn > div { position: absolute; inset: 0; animation: tear .85s cubic-bezier(.5, 0, .8, .5) both; --rip: 0.0% 87.8%, 3.6% 87.5%, 6.9% 82.9%, 10.6% 78.4%, 14.0% 78.1%, 18.5% 72.0%, 21.2% 70.0%, 25.7% 69.7%, 27.5% 69.9%, 32.5% 64.4%, 36.4% 59.0%, 38.0% 59.6%, 39.8% 56.5%, 42.3% 53.8%, 45.6% 53.5%, 50.2% 50.5%, 54.1% 47.4%, 58.1% 44.2%, 60.7% 45.1%, 65.9% 40.4%, 70.0% 34.5%, 72.4% 32.6%, 74.3% 33.7%, 77.3% 31.8%, 80.3% 30.1%, 85.0% 21.7%, 87.3% 24.6%, 90.6% 22.5%, 93.7% 15.5%, 97.5% 16.3%, 100.0% 13.0%; filter: drop-shadow(0 0 1px #fff3d2) drop-shadow(0 0 calc(var(--h) * .004) #e2c78d); --half: polygon(0 0, var(--rip), 100% 0); --go: translate(-9%, -46%) rotate(-7deg); }
+.torn aoth-spread { clip-path: var(--half); }
+.torn > div + div { --half: polygon(0 100%, var(--rip), 100% 100%); --go: translate(9%, 52%) rotate(6deg); }
+@keyframes tear { 22% { transform: none; } to { transform: var(--go); opacity: .2; } }
+
 /* ------------------------------------------------------------------ what hangs from it */
 .opener { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; background: none; border: 0; cursor: pointer; transform: translateZ(calc(var(--t) * 1.03 + 2px)); }
 .opener:focus-visible { outline: 3px solid #f0c97a; outline-offset: 6px; }
@@ -118,3 +131,10 @@
 
 .still .book, .still .cover, .still .table, .still .edge, .still .stack, .still .pages { transition: none; animation: none; }
 .still .candles i, .still .marks, .still .corner, .still .caption { animation: none; }
+
+/* a phone lying down: the whole book fits, its pages wider and its letters bigger for their size */
+@media (orientation: landscape) and (max-height: 555px) {
+  :host { --h: 93dvh; --w: min(calc(var(--h) * 1.12), 44vw); --type: max(calc(var(--h) * .0205), 11.5px); }
+  .stage { margin: 0 auto; transition: width 1.5s .2s ease-in-out; }
+  .desktop:not(.open) .stage { width: calc(var(--h) * 1.484); }
+}

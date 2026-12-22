@@ -1,6 +1,7 @@
 // Checks the Chapter I narrative package (docs/narrative) and, with --write, regenerates the files derived from it:
 // localization/es/chapter-01.json, dialogues/recording-script.md and the scenes the campaign book plays
 // (packages/game-core/src/content/ashes-chapter-1.ts). No dependencies.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -176,6 +177,16 @@ for (const [scene, plate, at, draw, name, text] of section('Descubrimientos ocul
   if (!name || !text) fail(`${n.id}: descubrimiento sin texto alternativo`);
   staging[n.id].find = { x, y, draw, name, text: unsaid ? text.slice(1, -1) : text, ...(unsaid && { unsaid }) };
 }
+
+// crops, zones and finds are measured on one picture: when that picture changes, somebody has to look again
+const MEASURED = join(DOCS, 'volumes/volume-01/chapter-01/cinematics/measured-plates.json');
+const measured = Object.fromEntries(graph.nodes.filter((n) => { const s = staging[n.id]; return s.zones || s.find || s.shots?.some((x) => x.zoom > 1); }).map((n) => {
+  const p = plateOf(n);
+  return [n.id, `${p} ${createHash('sha1').update(readFileSync(join(ROOT, `apps/web/public/assets/campaign/${p}.webp`))).digest('hex').slice(0, 10)}`];
+}));
+if (process.argv.includes('--measured')) writeFileSync(MEASURED, JSON.stringify(measured, null, 1) + '\n');
+const before = existsSync(MEASURED) ? JSON.parse(read(MEASURED)) : {};
+for (const [id, now] of Object.entries(measured)) if (before[id] !== now) fail(`${id}: su lámina es ahora ${now.split(' ')[0]} y no es la que se midió; revisa recorte, zonas y descubrimiento en el storyboard y usa --measured`);
 
 // every flag is written, and pays off where it says it does
 const sectionOf = (id) => encounters.split(`## \`${id}\``)[1]?.split('\n## ')[0] ?? '';

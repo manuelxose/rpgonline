@@ -85,7 +85,10 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 | Movimiento reducido | Sin empujes ni vibración |
 | Los 51 efectos y los 9 temas sintetizados, medidos | Ninguno satura ni es inaudible. Falta juzgarlos de oído |
 | Página larga a 1280×720 | Se lee y se decide sin desplazar nada a mano |
-| Móvil apaisado (844×390) | El libro entero es más alto que la pantalla y hay que desplazar la mesa para llegar a los botones; ya era así antes del capítulo |
+| Móvil apaisado (844×390 y 667×375) | El libro entero cabe; ningún botón queda fuera. Se desplaza dentro de la página lo que no cabe |
+| Apertura, tinta, rasgado y página en blanco, en el navegador | Sí; con movimiento reducido, no aparecen |
+| La campaña avanza mientras cae una hoja | La hoja siguiente no caía nunca y el libro quedaba atascado; corregido |
+| Una lámina se repinta o se sustituye | El generador falla y dice qué escenas hay que volver a medir |
 
 ## Coherencia por preguntas
 

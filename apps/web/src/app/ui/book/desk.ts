@@ -4,6 +4,7 @@ import { CampaignService } from '../../core/campaign';
 import { AudioService } from '../../core/audio';
 import { SettingsService } from '../../core/settings';
 import { progress } from './geometry';
+import { PLACES } from './town-plan';
 
 /** A double page of the book. `past` marks a scene being read again from the chronicle (its position in the journal). */
 export type Page =
@@ -26,6 +27,9 @@ export const painted = (id: string) => !UNPAINTED.has(id);
 export const art = (id: string) => `assets/campaign/${id}.webp`;
 export const artSet = (id: string) => `assets/campaign/${id}.sm.webp 800w, assets/campaign/${id}.webp 1600w`;
 
+/** Pages where a way is chosen: the ink runs from it and washes the page away, instead of turning the sheet (book-direction.md). */
+const INKED = new Set(['c1_fork', 'c1_hub', 'c1_hub_late']);
+
 /** Book pages currently open, page turning and history. Local to this reader: nothing here changes the campaign. */
 @Injectable()
 export class Desk {
@@ -34,7 +38,12 @@ export class Desk {
   private settings = inject(SettingsService);
 
   readonly view = signal<View | null>(null);
-  readonly flip = signal<{ from: View; back: boolean } | null>(null);
+  /** Page being left. With `ink`, it is washed away from that spot (% of the spread) instead of turned. */
+  readonly flip = signal<{ from: View; back: boolean; ink?: { x: number; y: number } } | null>(null);
+  /** The page is torn across: the board is under it. */
+  readonly torn = signal(false);
+  /** Openings already lit: the ember lights each of them once. */
+  readonly dawned = new Set<string>();
   readonly opened = signal(false);
   /** Full-screen inspection of the map. */
   readonly inspecting = signal(false);
@@ -121,7 +130,13 @@ export class Desk {
     this.forward.set(null);
     this.touched();
     this.audio.play('parchment');
-    if (!this.still()) this.flip.set({ from, back });
+    if (!this.still()) this.flip.set({ from, back, ink: back || page.kind !== 'scene' ? undefined : this.ink(from, p) });
+  }
+  private ink({ page: g }: View, p: BookProgress) {
+    if (g.kind !== 'scene' || g.past !== undefined || !INKED.has(g.scene)) return undefined;
+    const id = p.journal.flatMap((j) => (j.kind === 'decision' && j.scene === g.scene ? [j.choice] : [])).at(-1) ?? '';
+    const zone = sceneOf(this.campaign.book(), g.scene).zones?.[id], place = PLACES[id]; // where the picture and the plan lie on the spread
+    return zone ? { x: zone.x, y: zone.y * .63 } : place ? { x: 2 + place.x * .41, y: 1.5 + place.y * .6 } : { x: 50, y: 40 };
   }
 
   /** One step of the campaign, and the pages it turns. Walking shows the party moving on the map first. */

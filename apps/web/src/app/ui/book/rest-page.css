@@ -59,3 +59,16 @@ footer .note { margin: 0; max-width: 24em; line-height: 1.25; }
 :host(.market) footer { left: 54.5%; }
 .lesson small { margin-left: auto; font-style: normal; font-size: .8em; opacity: .75; }
 .lesson:disabled { opacity: .5; cursor: default; }
+
+/* a phone lying down (book.css): the painting is a strip, and stall and packs are scrolled inside the page */
+@media (orientation: landscape) and (max-height: 555px) {
+  .picture, :host(.market) .picture { bottom: 75%; }
+  .title, :host(.market) .title { top: 23%; }
+  .heroes, :host(.market) .heroes { top: 35%; bottom: 14.5%; overflow-y: auto; scrollbar-width: thin; padding: .2em; }
+  :host(.market) .heroes { top: 25%; grid-auto-rows: max-content; }
+  .stall { top: 34%; overflow-y: auto; scrollbar-width: thin; }
+  .wares { flex: none; }
+  .pack, :host(.market) .pack { max-height: none; }
+  :host(.market) .item { width: 2.8em; height: 2.8em; }
+  footer { bottom: 3%; }
+}

@@ -37,6 +37,14 @@
 .slip.unsaid { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 :host(.calm) .plane, :host(.calm) .plane img, :host(.calm) .zone, :host(.calm) .act, :host(.calm) .cast { transition: none; animation: none; }
 :host(.calm) .find *, :host(.calm) .slip span { animation: none; }
+/* a chapter opens in the dark: the light comes from the stitching, and the plate is the last to get it */
+@property --ember { syntax: '<percentage>'; inherits: false; initial-value: -30%; }
+.dark { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(circle farthest-side at 50% 62%, transparent var(--ember), rgba(255, 132, 40, .42) calc(var(--ember) + 9%), rgba(70, 20, 4, .9) calc(var(--ember) + 20%), #050201 calc(var(--ember) + 30%)); animation: ember 2s .8s ease-in both; }
+:host(.still) .dark { animation: none; }
+@keyframes ember { from { --ember: -30%; } to { --ember: 130%; } }
+/* the blast leaves the paper blank */
+:host(.blank)::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: #f6ecd2; animation: white 2s ease-in; }
+@keyframes white { 0%, 50% { opacity: 1; } }
 /* seven blows from under the ground */
 :host(.tremble) { animation: blow 1.05s ease-out 7; }
 @keyframes blow { 0%, 22%, 100% { transform: none; } 3% { transform: translate(0, .22%); } 8% { transform: translate(.08%, -.12%); } 14% { transform: translate(-.05%, .05%); } }
@@ -61,7 +69,8 @@ p.way { margin-bottom: 0; }
 .choices .ink { text-align: left; }
 .choices small { display: block; font: italic 400 .86em/1.2 var(--book); margin-top: .2em; }
 .muster { display: grid; gap: .5em; width: 100%; }
-.muster .pick { display: grid; grid-template-columns: 4.2em 1fr 1fr; align-items: stretch; gap: .45em; margin: 0; }
+.muster select { grid-column: 2 / -1; min-width: 0; }
+.muster .pick { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: .45em; margin: 0; }
 .muster .pick b { align-self: center; font-family: var(--display, serif); }
 .muster .ink { text-align: left; }
 .muster small { display: block; font: italic 400 .8em/1.2 var(--book); margin-top: .15em; }
@@ -121,3 +130,14 @@ p.way { margin-bottom: 0; }
 .drift { animation: drift 26s ease-out both; transform-origin: 46% 42%; }
 @keyframes drift { from { transform: scale(1.055); } }
 .provisional { align-self: center; font: italic 400 .8em/1 var(--book); color: #8a3218; letter-spacing: .02em; }
+
+/* a phone lying down (book.css): less picture, and what does not fit is scrolled inside the page */
+@media (orientation: landscape) and (max-height: 555px) {
+  :host(.lay-encounter) .picture:not(.over) { bottom: 47%; }
+  :host(.lay-encounter) .picture ~ .told { top: 50%; }
+  .way:has(.muster) { overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1 1 60%; align-content: flex-start; }
+  .muster .ink { padding: .5em .8em; }
+  :host(.lay-plate) .told:has(.muster) h2 { font-size: 1.5em; }
+  .told:has(.muster) .text { flex: 0 1 30%; }
+  .told:has(.muster) :is(.four, .tail) { display: none; }
+}

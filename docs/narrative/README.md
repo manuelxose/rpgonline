@@ -32,7 +32,7 @@ Continúa el canon de [`ashes-book.ts`](../../packages/game-core/src/content/ash
 node tools/check-narrative.mjs --write
 ```
 
-Regenera los dos archivos derivados y comprueba el grafo entero (sin `--write` solo comprueba, y falla si lo generado está anticuado). Los mapas se comprueban con:
+Regenera los dos archivos derivados y comprueba el grafo entero (sin `--write` solo comprueba, y falla si lo generado está anticuado). Con `--measured` apunta que las láminas de hoy son las que se han medido en el storyboard: úsalo solo después de revisarlas. Los mapas se comprueban con:
 
 ```powershell
 node tools/check-mission-maps.mjs docs/narrative/volumes/volume-01/chapter-01/encounters/encounters.md

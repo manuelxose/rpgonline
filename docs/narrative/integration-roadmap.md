@@ -94,15 +94,16 @@ Todo sale del [storyboard](volumes/volume-01/chapter-01/cinematics/storyboard.md
 - **Zonas.** Al señalar o enfocar una decisión se ilumina su parte de la lámina.
 - **Plano de Brasal.** Dibujado a tinta en `c1_hub` y `c1_hub_late`. Las tres señales son también botones.
 - **Descubrimientos.** Los seis de la [dirección](volumes/volume-01/chapter-01/cinematics/book-direction.md#descubrimientos-ocultos), con ratón o tabulador. Sin premio ni bandera.
+- **Apertura y transiciones.** La brasa enciende el prólogo y `c1_lead`; la tinta corre desde la ruta elegida; la página se rasga al bajar al tablero y se queda en blanco tras la explosión de `c1_lost_seal`.
+- **Móvil apaisado.** El libro entero cabe en la pantalla, con páginas más anchas y letra de 11,5 px o más; lo que no cabe se desplaza dentro de la página.
 - **Sonido.** Columna «Suena» y música por escena, todo sintetizado. Los silencios y el pitido llevan subtítulo.
 
 Quedan fuera:
 
 | Qué | Por qué |
 |---|---|
-| Láminas propias, expresiones y retratos que faltan | Son producción artística. Con ellas hay que volver a medir los recortes |
+| Láminas propias, expresiones y retratos que faltan | Son producción artística. Con ellas hay que volver a medir los recortes; el comprobador avisa de cuáles |
 | Efectos, música y ambientes grabados | Producción sonora. Sustituyen a los sintetizados con el mismo nombre |
-| La luz propia de la apertura y las tres transiciones especiales | Están en la dirección, no en esta fase |
 | El Hueco con la misma toma «sin aire» | Necesita las voces de personaje |
 
 ## Fase 7 — Varios jugadores en el libro

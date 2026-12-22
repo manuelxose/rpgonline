@@ -6,9 +6,9 @@ Sigue la [biblia de arte](../../../../../art/ART-BIBLE.md) y las disposiciones q
 
 | Secuencia | Disposición | Qué hace | Estado |
 |---|---|---|---|
-| **Apertura del capítulo** (`prologue`, `c1_lead`) | Doble página | El libro se abre sobre negro; la brasa ilumina el papel desde dentro. La lámina tarda dos segundos en llegar | **[hay]** apertura; **[falta]** la luz propia |
+| **Apertura del capítulo** (`prologue`, `c1_lead`) | Doble página | El libro se abre sobre negro; la brasa ilumina el papel desde dentro. La lámina tarda dos segundos en llegar | **[hay]**. Se enciende una vez: al volver a la página ya está encendida |
 | **Paisaje ilustrado** (`c1_fork`, `c1_gate`, `c1_dawn`) | `panorama` | Empuje de cámara del 4 % en 12 s. Nada importante a menos de 6 % del lomo | **[hay]** |
-| **Transición animada** | Paso de página | Vuelta normal. Tres excepciones: rasgado diagonal (al tablero), tinta que corre (rutas) y página en blanco (`c1_lost_seal`) | **[hay]** la vuelta; **[falta]** las tres |
+| **Transición animada** | Paso de página | Vuelta normal. Tres excepciones: rasgado diagonal (al tablero), tinta que corre (rutas) y página en blanco (`c1_lost_seal`) | **[hay]**. La tinta sale de `c1_fork`, `c1_hub` y `c1_hub_late`, desde el sitio elegido; el rasgado, al entrar en cualquier tablero |
 | **Ilustración de personaje** | `dialogue` | Retrato de medio cuerpo, borde deshecho en el pergamino | **[hay]** |
 | **Conversación por capas** | `dialogue` ampliado | Fondo, retrato que escucha y retrato que habla, a tres profundidades | **[hay]** con los retratos que existen; sin retrato, se ve la lámina y el nombre |
 | **Composición cinemática** | `panorama` | Los planos del storyboard sobre una sola lámina: recorte, empuje y luz. Sin vídeo | **[hay]**, en todas las páginas con lámina |
@@ -62,7 +62,7 @@ Las columnas de la escena dan retrato, gesto, posición y dirección. El resto s
 
 ## Accesibilidad
 
-- Con movimiento reducido: sin empujes ni vibraciones; las tres transiciones especiales pasan a fundido.
+- Con movimiento reducido: sin empujes ni vibraciones; ni la apertura a oscuras ni las tres transiciones especiales: la página cambia de golpe, como cualquier otra vuelta.
 - Ningún plano da información que el texto no dé.
 - Contraste del texto sobre papel: 4,5:1 o más, también con la página ennegrecida.
 - El corte de sonido de `c1_gate` y el pitido de `c1_lost_seal` llevan subtítulo: «(Silencio)», «(Un pitido)».
