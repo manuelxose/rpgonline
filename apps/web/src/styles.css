@@ -370,7 +370,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .ed-top label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
 .ed-top input, .ed-top select, .ed-side input, .ed-side select, .ed-tools select { background: #1c1619; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
 .ed-top .grow { flex: 1; }
-.ed-body { flex: 1; display: grid; grid-template-columns: 190px minmax(0, 1fr) 340px; gap: 12px; padding: 12px; min-height: 0; }
+.ed-body { flex: 1; display: grid; grid-template-columns: 230px minmax(0, 1fr) 340px; gap: 12px; padding: 12px; min-height: 0; }
 .ed-tools, .ed-side { overflow-y: auto; font-size: 13px; }
 .ed-tools h3, .ed-side h3 { font-size: 13px; margin: 10px 0 6px; color: var(--gold-hi); }
 .ed-legend { display: flex; flex-direction: column; gap: 2px; }
@@ -398,6 +398,13 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .ed-row input[type=color] { width: 36px; height: 20px; padding: 0; border: 0; background: none; }
 .ed-check { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 2px 0; }
 .ed-hint { font-size: 11px; opacity: 0.7; margin: 6px 0; line-height: 1.35; }
+.ed-grid { position: relative; }
+.ed-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .ed-wires line { stroke-width: 0.14; stroke-linecap: round; }
+.ed-card { border: 1px solid var(--line); border-radius: 4px; padding: 6px; margin-bottom: 6px; } .ed-card.on { border-color: var(--gold-hi); }
+.ed-card input:not([type=checkbox]):not([type=range]), .ed-card textarea, .ed-row select, .ed-row input:not([type=range]):not([type=color]) { width: 100%; min-width: 0; box-sizing: border-box; background: #1c1619; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.ed-btns { display: flex; gap: 3px; align-items: center; } .ed-btns > select, .ed-btns > input, .ed-btns > b { flex: 1; min-width: 0; }
+.ed-btns button { background: #1c1619; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; cursor: pointer; font-size: 12px; }
+.ed-btns button.on, .ed-card .btn.on, .ed-tools .btn.on { border-color: var(--gold-hi); color: var(--gold-hi); }
 .ed-cell.deck { outline: 2px dashed #e0b060; outline-offset: -3px; }
 .ed-cell.under { outline: 2px solid #9d7ce0; outline-offset: -3px; background-image: repeating-linear-gradient(135deg, rgba(20,10,40,0.45) 0 3px, transparent 3px 7px); }
 .ed-cell.faded { filter: brightness(0.45) saturate(0.5); }

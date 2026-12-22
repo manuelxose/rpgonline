@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import {
-  AUTO_GROUND, DRAFT_MAP_ID, ENEMIES, createGame, paintPath, paintRiver, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
+  AUTO_GROUND, DRAFT_MAP_ID, ENEMIES, createGame, paintPath, paintRiver, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, floorName, levelChar, paintStorey, readPath, toggleCell, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
   validateEnvironment, validateMapDef, walkableFromStart,
-  GameMap, type Cell, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
+  GameMap, type Cell, type EnvironmentDef, type MapDef, type MapObject, type SculptOp, type UndergroundEnvironment,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { graphicsPreset } from '../core/settings';
 import { BoardRenderer } from '../render/board';
 import { EditorEnvironment, type ContourBrush } from './editor-environment';
+import { EditorSiege, type SiegeMode, type SiegeTool } from './editor-siege';
+import { KIT } from '../render/art/siege';
 
 /**
  * Dev-only world creator (never in production builds: AppComponent imports it lazily behind DEV).
@@ -33,16 +35,18 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
 const GROUND_COLOR: Record<string, string> = { g: '#5d7a3a', d: '#7a5f3e', m: '#4e3d2c', r: '#77736c', v: '#8b8474', s: '#9a8f7c', f: '#4a4a2a', w: '#3e5a5a' };
 const GROUND_CH = Object.fromEntries(Object.entries(GROUNDS).map(([ch, id]) => [id, ch]));
 const GROUND_LABEL: Record<string, string> = { grass: 'Hierba', dirt: 'Tierra', mud: 'Barro', rock: 'Roca', gravel: 'Grava', stone: 'Piedra', forest_floor: 'Hojarasca', wet: 'Orilla mojada' };
-type Mode = 'paint' | 'height' | 'ground' | 'deck' | 'under' | 'env';
+type Mode = 'paint' | 'height' | 'ground' | 'deck' | 'under' | 'env' | SiegeMode;
+const SIEGE_MODES: SiegeMode[] = ['floors', 'links', 'things', 'siege', 'events'];
+const LIBRARY = 'aoth.editor.library.v1';
 const HISTORY = 100;
 /** Lighter with each height level so relief reads at a glance. */
 function shade(hex: string, level: number): string {
-  const k = Math.max(0.2, 0.55 + level * 0.11), n = parseInt(hex.slice(1), 16);
+  const k = Math.max(0.2, Math.min(1.5, 0.55 + level * 0.11 - Math.max(0, level - 6) * 0.08)), n = parseInt(hex.slice(1), 16);
   const c = (v: number) => Math.round(Math.min(255, v * k)).toString(16).padStart(2, '0');
   return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`;
 }
 const COLOR = Object.fromEntries(LEGEND.map((l) => [l.ch, l.color]));
-type Tool = ContourBrush | { kind: 'river' } | { kind: 'path' } | { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'erase' };
+type Tool = ContourBrush | SiegeTool | { kind: 'river' } | { kind: 'path' } | { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'erase' };
 
 function blank(): MapDef {
   const w = 24, h = 18;
@@ -76,7 +80,7 @@ function load(): MapDef {
 
 @Component({
   selector: 'aoth-editor',
-  imports: [EditorEnvironment],
+  imports: [EditorEnvironment, EditorSiege],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:pointerup)': 'painting = false', '(document:keydown)': 'keys($event)' },
   template: `
@@ -86,6 +90,7 @@ function load(): MapDef {
       <label>Cargar <select data-testid="ed-load" (change)="loadFrom($any($event.target).value); $any($event.target).value = ''">
         <option value="">—</option><option value="__blank">Mazmorra vacía 24×18</option><option value="__outdoor">Exterior vacío 32×24</option>
         @for (m of shipped; track m.id) { <option [value]="m.id">{{ m.name }}</option> }
+        @for (m of library(); track m.id) { <option [value]="'__own:' + m.id">★ {{ m.name }}</option> }
       </select></label>
       <label>Id <input [value]="def().id" (change)="patch({ id: $any($event.target).value.trim() })" /></label>
       <label>Nombre <input [value]="def().name" (change)="patch({ name: $any($event.target).value })" /></label>
@@ -94,6 +99,8 @@ function load(): MapDef {
       <button class="btn small ghost" data-testid="ed-redo" title="Rehacer (Ctrl+Y)" [disabled]="!redoStack().length" (click)="redo()">↷</button>
       <button class="btn small ghost" data-testid="ed-view3d" [class.on]="view3d()" (click)="view3d.set(!view3d())">Vista 3D</button>
       <button class="btn small" data-testid="ed-play" [disabled]="problems().length > 0" (click)="play()">Probar en el tablero</button>
+      <button class="btn small ghost" data-testid="ed-save" title="Guardar en la biblioteca de este navegador" (click)="save()">{{ saved() ? 'Guardado' : 'Guardar' }}</button>
+      <button class="btn small ghost" data-testid="ed-duplicate" title="Seguir en una copia con otro id" (click)="duplicate()">Duplicar</button>
       <button class="btn small ghost" (click)="copy()">{{ copied() ? 'Copiado' : 'Copiar JSON' }}</button>
       <button class="btn small ghost" (click)="download()">Descargar .json</button>
       <label class="btn small ghost">Importar .json<input type="file" accept=".json,application/json" hidden (change)="upload($event)" /></label>
@@ -102,14 +109,15 @@ function load(): MapDef {
     <div class="ed-body">
       <aside class="ed-tools">
         <div class="ed-modes">
-          @for (m of modes; track m.id) { <button [class.on]="mode() === m.id" [attr.data-testid]="'ed-mode-' + m.id" (click)="mode.set(m.id)">{{ m.label }}</button> }
+          @for (m of modes; track m.id) { <button [class.on]="mode() === m.id" [attr.data-testid]="'ed-mode-' + m.id" (click)="setMode(m.id)">{{ m.label }}</button> }
         </div>
-        @if (mode() !== 'env') {
+        @if (mode() !== 'env' && (!panel() || mode() === 'floors')) {
           <div class="ed-brush">
             <label>Pincel {{ radius() * 2 + 1 }}×{{ radius() * 2 + 1 }} <input type="range" min="0" max="4" data-testid="ed-radius" [value]="radius()" (input)="radius.set(+$any($event.target).value)" /></label>
             @if (mode() === 'height') { <label>Fuerza {{ strength() }} <input type="range" min="1" max="3" [value]="strength()" (input)="strength.set(+$any($event.target).value)" /></label> }
           </div>
         }
+        @if (panel(); as p) { <aoth-editor-siege [def]="def()" [mode]="p" [tool]="siegeTool()" (toolChange)="tool.set($event)" (edit)="edit($event)" /> }
         @switch (mode()) {
           @case ('paint') {
             <h3>Pinceles de terreno</h3>
@@ -132,13 +140,12 @@ function load(): MapDef {
               <select (change)="enemyDef.set($any($event.target).value); tool.set({ kind: 'enemy', defId: enemyDef() })">
                 @for (e of enemyDefs; track e.id) { <option [value]="e.id" [selected]="e.id === enemyDef()">{{ e.name }}{{ e.boss ? ' (jefe)' : '' }}</option> }
               </select>
-              <label class="ed-check"><input type="checkbox" [checked]="onDeck()" (change)="onDeck.set($any($event.target).checked)" /> En la planta de arriba (z 1: tablero o roca sobre el subsuelo)</label>
               <button [class.on]="tool().kind === 'reinf'" (click)="tool.set({ kind: 'reinf' })"><i class="foe">r</i>Refuerzo del jefe</button>
               <button data-testid="ed-tool-erase" [class.on]="tool().kind === 'erase'" (click)="tool.set({ kind: 'erase' })"><i>✕</i>Quitar unidad</button>
             </div>
           }
           @case ('height') {
-            <h3>Alturas (0–9, {{ levelHeight }} m por nivel)</h3>
+            <h3>Alturas (0–35, {{ levelHeight }} m por nivel)</h3>
             <div class="ed-legend">
               @for (o of sculpts; track o.id) { <button [class.on]="sculptOp() === o.id" [attr.data-testid]="'ed-sculpt-' + o.id" (click)="sculptOp.set(o.id)"><i>{{ o.icon }}</i>{{ o.label }}</button> }
             </div>
@@ -155,6 +162,7 @@ function load(): MapDef {
             <h3>Nivel 1 (tableros: puentes, atalayas)</h3>
             <div class="ed-legend">
               @for (l of deckLevels; track l) { <button [class.on]="deckCh() === l" [attr.data-testid]="'ed-deck-' + l" (click)="deckCh.set(l)"><i>{{ l }}</i>Tablero a nivel {{ l }}</button> }
+              <label class="ed-row">Otro nivel (3–35) <input type="number" min="3" max="35" data-testid="ed-deck-level" (change)="deckCh.set(levelChar(+$any($event.target).value))" /></label>
               <button [class.on]="deckCh() === '.'" (click)="deckCh.set('.')"><i>✕</i>Quitar tablero</button>
             </div>
             <p class="ed-hint">Una segunda superficie transitable sobre el suelo. Tiene que pasar 3 niveles por encima del suelo transitable. Se sube a ella desde una casilla de su misma altura o con escalera o rampa.</p>
@@ -192,6 +200,7 @@ function load(): MapDef {
                 <label class="ed-row">Escala {{ bd.scale ?? 1 }} <input type="range" min="0.5" max="2" step="0.05" [value]="bd.scale ?? 1" (change)="setEnv('backdrop', 'scale', +$any($event.target).value)" /></label>
                 <p class="ed-hint">Con fondo pintado el tablero flota como un diorama sobre la pintura del valle (con paralaje al mover la cámara); no se dibujan el valle 3D, las montañas ni las ruinas.</p>
               }
+              <label class="ed-row">Paisaje <select data-testid="ed-terrain" (change)="setEnv('surroundings', 'terrain', $any($event.target).value)">@for (t of landscapes; track t[0]) { <option [value]="t[0]" [selected]="t[0] === e.surroundings.terrain">{{ t[1] }}</option> }</select></label>
               <label class="ed-row">Árboles {{ e.surroundings.trees }} <input type="range" min="0" max="1" step="0.05" [value]="e.surroundings.trees" (change)="setEnv('surroundings', 'trees', +$any($event.target).value)" /></label>
               <label class="ed-check"><input type="checkbox" [checked]="e.surroundings.mountains" (change)="setEnv('surroundings', 'mountains', $any($event.target).checked)" /> Montañas</label>
               <label class="ed-check"><input type="checkbox" [checked]="e.surroundings.ruins" (change)="setEnv('surroundings', 'ruins', $any($event.target).checked)" /> Ruinas lejanas</label>
@@ -209,6 +218,10 @@ function load(): MapDef {
             }
           }
         }
+        @if (mode() === 'paint' || panel()) {
+          <label class="ed-row">Planta donde se coloca <select data-testid="ed-floor" (change)="floor.set(+$any($event.target).value)">@for (z of storeys(); track z.z) { <option [value]="z.z" [selected]="z.z === floor()">{{ z.name }}</option> }</select></label>
+          @if (picking(); as l) { <p class="ed-hint" data-testid="ed-picking">Pinchando casillas para «{{ l }}»: en la rejilla o en la vista 3D.</p> }
+        }
         <h3>Vista</h3>
         <p class="ed-hint" data-testid="ed-floors">Plantas: {{ floorsLabel() }}. Borde discontinuo dorado: nivel 1 (tablero). Borde violeta rayado: nivel −1 (subsuelo bajo roca).</p>
         <label class="ed-check"><input type="checkbox" data-testid="ed-show-reach" [checked]="showReach()" (change)="showReach.set($any($event.target).checked)" /> Marcar lo que queda sin acceso</label>
@@ -221,6 +234,11 @@ function load(): MapDef {
           <div class="ed-cell" [class.deck]="c.deck" [class.under]="c.under" [class.faded]="c.faded" [style.background]="c.bg" [style.box-shadow]="c.shadow" [title]="c.title"
             [attr.data-testid]="'ed-cell-' + c.x + '-' + c.y" (pointerdown)="start(c.x, c.y); $event.preventDefault()" (pointerenter)="painting && drag(c.x, c.y)">
             <span>{{ c.label }}</span></div>
+        }
+        @if (panel() && wires().length) {
+          <svg class="ed-wires" [attr.viewBox]="'0 0 ' + width() + ' ' + def().rows.length" preserveAspectRatio="none" aria-hidden="true">
+            @for (w of wires(); track $index) { <line [attr.x1]="w.x1" [attr.y1]="w.y1" [attr.x2]="w.x2" [attr.y2]="w.y2" [attr.stroke]="w.color" [attr.stroke-dasharray]="w.dash" /> }
+          </svg>
         }
       </section>
       @if (view3d()) {
@@ -272,7 +290,7 @@ export class EditorComponent {
   readonly enemyDefs = Object.values(ENEMIES);
   readonly rectKeys = ['x0', 'y0', 'x1', 'y1'] as const;
   readonly roles = [{ key: 'startArea', label: 'Inicio' }, { key: 'keyArea', label: 'Clave' }, { key: 'bossArea', label: 'Jefe' }] as const;
-  readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Nivel 1' }, { id: 'under', label: 'Nivel −1' }, { id: 'env', label: 'Entorno' }];
+  readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Nivel 1' }, { id: 'under', label: 'Nivel −1' }, { id: 'floors', label: 'Plantas' }, { id: 'links', label: 'Conexiones' }, { id: 'things', label: 'Objetos' }, { id: 'siege', label: 'Asedio' }, { id: 'events', label: 'Sucesos' }, { id: 'env', label: 'Entorno' }];
   readonly sculpts: { id: SculptOp; label: string; icon: string }[] = [{ id: 'raise', label: 'Subir', icon: '▲' }, { id: 'lower', label: 'Bajar', icon: '▼' }, { id: 'smooth', label: 'Suavizar', icon: '≈' }, { id: 'flatten', label: 'Allanar', icon: '▬' }];
   readonly grounds = [{ ch: AUTO_GROUND, label: 'Automático', color: '#3d4a3a' }, ...Object.entries(GROUNDS).map(([ch, id]) => ({ ch, label: GROUND_LABEL[id] ?? id, color: GROUND_COLOR[ch] ?? '#555' }))];
   readonly groundColor = GROUND_COLOR;
@@ -295,7 +313,17 @@ export class EditorComponent {
   readonly groundCh = signal('d');
   readonly deckCh = signal('3');
   readonly underCh = signal('4');
-  readonly onDeck = signal(false);
+  /** Surface things are placed on: 0 the ground, 1 the deck or the rock over a cave, 2 and up MapDef.upper. */
+  readonly floor = signal(0);
+  readonly storeys = computed(() => [{ z: 0, name: 'Suelo' }, { z: 1, name: 'Tablero o roca sobre el subsuelo' }, ...(this.def().upper ?? []).map((_, k) => ({ z: k + 2, name: floorName(k + 2, this.def()) }))]);
+  readonly panel = computed(() => { const m = this.mode(); return SIEGE_MODES.find((s) => s === m) ?? null; });
+  readonly siegeTool = computed<SiegeTool>(() => { const t = this.tool(); return ['storey', 'cells', 'object', 'decor', 'unplace'].includes(t.kind) ? t as SiegeTool : { kind: 'none' }; });
+  readonly picking = computed(() => { const t = this.tool(); return t.kind === 'cells' ? t.label : null; });
+  readonly landscapes = [['valley', 'Valle abierto'], ['mountain', 'Montaña: riscos cerrados'], ['none', 'Ninguno']] as const;
+  readonly levelChar = levelChar;
+  /** Maps kept in this browser besides the draft. */
+  readonly library = signal<MapDef[]>((() => { try { return JSON.parse(localStorage.getItem(LIBRARY) ?? '[]') as MapDef[]; } catch { return []; } })());
+  readonly saved = signal(false);
   readonly showReach = signal(false);
   readonly undoStack = signal<MapDef[]>([]);
   readonly redoStack = signal<MapDef[]>([]);
@@ -315,7 +343,7 @@ export class EditorComponent {
   readonly width = computed(() => this.def().rows[0]?.length ?? 0);
   readonly problems = computed(() => validateMapDef(this.def()));
   /** The map's floors, top first (GameMap.floors), named as the game names them. */
-  readonly floorsLabel = computed(() => { try { return new GameMap(this.def()).floors().map((f) => FLOOR_NAMES[f]).join(' · '); } catch { return FLOOR_NAMES[0]; } });
+  readonly floorsLabel = computed(() => { try { return new GameMap(this.def()).floors().map((f) => floorName(f, this.def())).join(' · '); } catch { return FLOOR_NAMES[0]; } });
   /** Walkable surfaces reached from hero spawn 1; only computed while the overlay is on. */
   readonly reach = computed(() => (this.showReach() ? walkableFromStart(structuredClone(this.def())) : null));
   /** One view model per cell: colour by the active mode, relief shading, label, deck and area marks. */
@@ -323,6 +351,7 @@ export class EditorComponent {
     const d = this.def(), mode = this.mode(), marks = this.marks(), reach = this.reach();
     let m: GameMap | null = null;
     try { m = new GameMap(d); } catch { /* mid-edit rows of different length: draw without heights */ }
+    const t = this.tool(), storey = mode === 'floors' && t.kind === 'storey' ? d.upper?.[t.k]?.rows : undefined;
     const out: { k: number; x: number; y: number; bg: string; shadow: string; label: string; title: string; deck: boolean; under: boolean; faded: boolean }[] = [];
     d.rows.forEach((row, y) => [...row].forEach((ch, x) => {
       const lv = m ? m.levelAt(x, y) : 0, under = !!m?.hasRoof(x, y), deck = !!m?.hasDeck(x, y) && !under, g = d.ground?.[y]?.[x] === AUTO_GROUND ? GROUND_CH[m?.groundAt(x, y) ?? 'grass'] : d.ground?.[y]?.[x];
@@ -332,9 +361,9 @@ export class EditorComponent {
         if (m.terrainAt(x, y).walk && !'DGCXBHOS'.includes(ch) && !reach.has(`${x},${y},0`)) shadows.push('inset 0 0 0 40px rgba(220,40,40,0.45)');
         if (deck && !reach.has(`${x},${y},1`)) shadows.push('inset 0 0 0 4px rgba(255,140,0,0.9)');
       }
-      const label = marks.get(`${x},${y}`) ?? (mode === 'height' ? String(under ? m!.surfaceLevel(x, y, 1) : lv) : mode === 'deck' && deck ? String(m!.surfaceLevel(x, y, 1)) : mode === 'under' && under ? String(lv) : ch === '.' ? '' : ch);
+      const label = marks.get(`${x},${y}`) ?? (mode === 'height' ? String(under ? m!.surfaceLevel(x, y, 1) : lv) : mode === 'deck' && deck ? String(m!.surfaceLevel(x, y, 1)) : mode === 'under' && under ? String(lv) : storey ? (storey[y]?.[x] ?? '.').replace('.', '') : ch === '.' ? '' : ch);
       // each mode on a floor: the cells off it fade (planta alta: no deck; subsuelo: nothing dug)
-      const faded = (mode === 'deck' && !deck) || (mode === 'under' && !under);
+      const faded = (mode === 'deck' && !deck) || (mode === 'under' && !under) || (!!storey && (storey[y]?.[x] ?? '.') === '.');
       out.push({ k: y * row.length + x, x, y, deck, under, faded, bg: d.elevation ? shade(base, under ? m!.surfaceLevel(x, y, 1) : lv) : base, shadow: shadows.filter((v) => v !== 'none').join(',') || 'none', label,
         title: `${x},${y} · ${under ? `subsuelo a nivel ${lv} bajo roca a ${m!.surfaceLevel(x, y, 1)}` : `nivel ${lv}`}${deck ? ` · tablero ${m!.surfaceLevel(x, y, 1)}` : ''}${g ? ` · ${GROUNDS[g]}` : ''} ${this.areaAt(x, y) ?? ''}` });
     }));
@@ -347,7 +376,24 @@ export class EditorComponent {
     d.reinforcementSpawns.forEach((c) => m.set(`${c.x},${c.y}`, 'r'));
     d.enemies.forEach((e) => m.set(`${e.x},${e.y}`, (ENEMIES[e.defId]?.boss ? '★' : (ENEMIES[e.defId]?.name ?? e.defId).slice(0, 2)) + (e.z ? '↑' : '')));
     d.heroSpawns.forEach((c, i) => m.set(`${c.x},${c.y}`, String(i + 1)));
+    if (!this.panel()) return m;
+    if (this.mode() === 'things') d.decor.forEach((c) => m.set(`${Math.round(c.x)},${Math.round(c.y)}`, '❖'));
+    d.objects?.forEach((o) => m.set(`${o.x},${o.y}`, o.kind === 'lever' ? '⌥' : '◈'));
+    const t = this.tool();
+    if (t.kind === 'cells') ((readPath(d, t.path) as Cell[] | undefined) ?? []).forEach((c, i) => m.set(`${c.x},${c.y}`, `${i + 1}${c.z ? '↑' : ''}`));
     return m;
+  });
+  /** Lines over the grid: what each way joins, and which gate each lever works. */
+  readonly wires = computed(() => {
+    const d = this.def(), out: { x1: number; y1: number; x2: number; y2: number; color: string; dash: string | null }[] = [];
+    const join = (a: Cell, b: Cell, color: string, dash: string | null = null) => out.push({ x1: a.x + 0.5, y1: a.y + 0.5, x2: b.x + 0.5, y2: b.y + 0.5, color, dash });
+    if (this.mode() === 'links') for (const l of d.links ?? []) for (const c of l.cells.slice(1)) join(l.cells[0]!, c, { ladder: '#e0b060', stairs: '#e0b060', jump: '#8fe8a0', drop: '#ff8a5a', tunnel: '#b79bf0' }[l.kind], l.oneWay ? '0.3 0.2' : null);
+    const g = d.mission?.siege?.gates;
+    if (this.mode() === 'siege' && g) try {
+      const at = new Map(new GameMap(d).initialObjects().map((o) => [o.id, o]));
+      g.levers.forEach((id, i) => g.groups[i]?.objects.forEach((o) => { const a = at.get(id), b = at.get(o); if (a && b) join(a, b, g.hidden ? '#ff8a5a' : '#8fe8a0', g.hidden ? '0.4 0.3' : null); }));
+    } catch { /* rows mid-edit */ }
+    return out;
   });
 
   constructor() {
@@ -380,7 +426,7 @@ export class EditorComponent {
     registerMap({ ...structuredClone(def), id: DRAFT_MAP_ID });
     this.preview = new BoardRenderer(host, {
       graphics: graphicsPreset('medium'), quality: 'medium', reducedMotion: false, cameraShake: false, showGrid: true, colorblind: false, cutaway: true,
-      onClick: () => {}, onHover: () => {},
+      onClick: (c) => { if (this.panel() || this.mode() === 'paint') { this.start(c.x, c.y, c.z ?? 0); this.painting = false; } }, onHover: () => {},
     }, DRAFT_MAP_ID);
     const state = createGame({ seed: 1, mapId: DRAFT_MAP_ID, owners: {} });
     state.revealedAreas = def.areas.map((a) => a.id);
@@ -423,16 +469,24 @@ export class EditorComponent {
     if (k === 'z' && !e.shiftKey) { this.undo(); e.preventDefault(); }
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { this.redo(); e.preventDefault(); }
   }
-  start(x: number, y: number) {
+  setMode(m: Mode) {
+    this.mode.set(m);
+    if (this.panel()) this.tool.set({ kind: 'none' }); else if (this.siegeTool().kind !== 'none' || this.tool().kind === 'none') this.tool.set({ kind: 'char', ch: '#' });
+  }
+  edit(fn: (d: MapDef) => void) { this.remember(); this.update(fn); }
+  /** `z`: the surface under a click on the 3D view; the grid takes the floor chosen in the panel. */
+  start(x: number, y: number, z = this.floor()) {
+    if (this.panel() && this.tool().kind === 'none') return;
     this.remember();
     this.painting = true;
     try { this.flatLevel = new GameMap(this.def()).levelAt(x, y); } catch { this.flatLevel = 0; }
-    this.paint(x, y);
+    this.paint(x, y, z);
     this.last = { x, y };
   }
   private last = { x: 0, y: 0 };
   /** A stroke carried to another cell: every cell on the way is painted, so a quick drag leaves no gaps in a river or a path. */
   drag(x: number, y: number) {
+    if (this.panel() && this.tool().kind !== 'storey') return; // these are placed one by one
     const { x: x0, y: y0 } = this.last, n = Math.max(Math.abs(x - x0), Math.abs(y - y0), 1);
     for (let i = 1; i <= n; i++) this.paint(Math.round(x0 + (x - x0) * i / n), Math.round(y0 + (y - y0) * i / n));
     this.last = { x, y };
@@ -457,8 +511,8 @@ export class EditorComponent {
     this.update((d) => { const e = d.environment!; e.particles = on ? [...new Set([...e.particles, p])] : e.particles.filter((q) => q !== p); });
   }
 
-  paint(x: number, y: number) {
-    const t = this.tool(), at = (c: Cell) => c.x === x && c.y === y, mode = this.mode(), r = this.radius();
+  paint(x: number, y: number, z = this.floor()) {
+    const t = this.tool(), at = (c: Cell) => c.x === x && c.y === y && (c.z ?? 0) === z, up = z ? { z } : {}, mode = this.mode(), r = this.radius();
     if (t.kind === 'contour') { // any mode: the brush is picked in the underground panel
       const edge = { x, y, face: t.face }, key = edgeKey(edge);
       if (!this.edges().has(key)) return;
@@ -468,6 +522,18 @@ export class EditorComponent {
       return;
     }
     if (mode === 'env') return;
+    if (this.panel()) return this.update((d) => {
+      if (t.kind === 'storey') paintStorey(d, t.k, x, y, r, t.ch);
+      else if (t.kind === 'cells') toggleCell(d, t.path, t.flat ? { x, y } : { x, y, ...up });
+      else if (t.kind === 'object') (d.objects ??= []).push({ kind: t.object as MapObject['kind'], x, y, ...up, ...(t.object === 'gate' || t.object === 'door' ? { rotation: t.rotation } : {}) });
+      else if (t.kind === 'decor') d.decor.push({ kind: t.decor, x, y, face: t.face, ...up, ...(t.turn && KIT[t.decor] ? { turn: t.turn } : {}), ...(t.scale !== 1 ? { scale: t.scale } : {}) });
+      else if (t.kind === 'unplace') {
+        const near = (c: Cell) => Math.round(c.x) === x && Math.round(c.y) === y && (c.z ?? 0) === z;
+        d.objects = d.objects?.filter((o) => !near(o));
+        if (!d.objects?.length) delete d.objects;
+        d.decor = d.decor.filter((o) => !near(o));
+      }
+    });
     this.update((d) => {
       if (mode === 'height') return sculpt(d, x, y, this.sculptOp(), { radius: r, strength: this.strength() }, this.flatLevel);
       if (mode === 'ground') return paintLayer(d, 'ground', x, y, r, this.groundCh());
@@ -478,9 +544,9 @@ export class EditorComponent {
       if (t.kind === 'char') return paintLayer(d, 'rows', x, y, r, t.ch);
       d.enemies = d.enemies.filter((e) => !at(e));
       d.reinforcementSpawns = d.reinforcementSpawns.filter((c) => !at(c));
-      if (t.kind === 'hero') { d.heroSpawns[t.i] = { x, y }; }
-      else if (t.kind === 'enemy') d.enemies.push({ defId: t.defId, x, y, ...(this.onDeck() ? { z: 1 } : {}) });
-      else if (t.kind === 'reinf') d.reinforcementSpawns.push({ x, y });
+      if (t.kind === 'hero') { d.heroSpawns[t.i] = { x, y, ...up }; }
+      else if (t.kind === 'enemy') d.enemies.push({ defId: t.defId, x, y, ...up });
+      else if (t.kind === 'reinf') d.reinforcementSpawns.push({ x, y, ...up });
     });
   }
 
@@ -499,7 +565,23 @@ export class EditorComponent {
   loadFrom(id: string) {
     if (!id) return;
     this.remember();
-    this.def.set(id === '__blank' ? blank() : id === '__outdoor' ? outdoorBlank() : structuredClone(MAPS[id]!));
+    const own = this.library().find((m) => `__own:${m.id}` === id);
+    this.def.set(own ? structuredClone(own) : id === '__blank' ? blank() : id === '__outdoor' ? outdoorBlank() : structuredClone(MAPS[id]!));
+  }
+
+  save() {
+    const d = this.def(), all = [...this.library().filter((m) => m.id !== d.id), structuredClone(d)];
+    try { localStorage.setItem(LIBRARY, JSON.stringify(all)); } catch { this.storageError.set(true); return; }
+    this.library.set(all);
+    this.saved.set(true);
+    setTimeout(() => this.saved.set(false), 1500);
+  }
+  duplicate() {
+    const taken = new Set([...Object.keys(MAPS), ...this.library().map((m) => m.id)]), base = this.def().id.replace(/_copia\d*$/, '');
+    let id = `${base}_copia`;
+    for (let n = 2; taken.has(id); n++) id = `${base}_copia${n}`;
+    this.patch({ id, name: `${this.def().name} (copia)` });
+    this.save();
   }
 
   applyJson(text: string) {

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { OUTDOOR_PRESETS, dig, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
+import { OUTDOOR_PRESETS, addStorey, paintStorey, readPath, removeStorey, toggleCell, writePath, dig, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
 import { GameMap, RAVEN_PASS_MAP, validateMapDef } from './index';
 
 describe('world creator operations', () => {
-  it('raises a hill, lowers it, flattens and smooths, always within 0–9', () => {
+  it('raises a hill, lowers it, flattens and smooths, always within 0–35', () => {
     const d = outdoorBlank(12, 10);
     sculpt(d, 5, 5, 'raise', { radius: 2, strength: 3 });
     const m = new GameMap(d);
     expect(m.levelAt(5, 5)).toBe(3);
     expect(m.levelAt(7, 5)).toBe(1); // rim weight 0.35 still lifts one level
     expect(m.levelAt(9, 5)).toBe(0);
-    for (let i = 0; i < 5; i++) sculpt(d, 5, 5, 'raise', { radius: 0, strength: 3 });
-    expect(new GameMap(d).levelAt(5, 5)).toBe(9);
+    for (let i = 0; i < 12; i++) sculpt(d, 5, 5, 'raise', { radius: 0, strength: 3 });
+    expect(new GameMap(d).levelAt(5, 5)).toBe(35);
     sculpt(d, 5, 5, 'smooth', { radius: 0, strength: 2 });
-    expect(new GameMap(d).levelAt(5, 5)).toBeLessThan(9);
+    expect(new GameMap(d).levelAt(5, 5)).toBeLessThan(35);
     sculpt(d, 5, 5, 'flatten', { radius: 3, strength: 3 }, 0);
     expect(d.elevation!.join('')).toMatch(/^0+$/);
     sculpt(d, 1, 1, 'lower', { radius: 1, strength: 3 });
@@ -88,5 +88,25 @@ describe('world creator operations', () => {
     expect([d.rows[5]!.slice(4, 9), d.rows[3]![12]]).toEqual(['~www~', '.']); // deep in the middle, the tree on the path cleared
     expect([m.groundAt(3, 5), m.groundAt(2, 5), m.groundAt(11, 8), m.groundAt(12, 3), m.groundAt(12, 2)]).toEqual(['wet', 'mud', 'grass', 'dirt', 'forest_floor']);
     expect(validateMapDef(d).filter((p) => p.includes('Suelo'))).toEqual([]);
+  });
+  it('stacks storeys and, taking one away, keeps what stood over it on its own floor', () => {
+    const d = outdoorBlank(12, 10);
+    const a = addStorey(d, 4, 'Primera'), b = addStorey(d, 8);
+    paintStorey(d, a, 5, 5, 1, '+');
+    paintStorey(d, b, 5, 5, 0, '+');
+    expect(new GameMap(d).surfaces(5, 5)).toEqual([0, 2, 3]);
+    toggleCell(d, ['links', 0, 'cells'], { x: 5, y: 5, z: 2 });
+    toggleCell(d, ['links', 0, 'cells'], { x: 5, y: 5, z: 3 });
+    toggleCell(d, ['links', 0, 'cells'], { x: 6, y: 5 });
+    toggleCell(d, ['links', 0, 'cells'], { x: 6, y: 5, z: 0 }); // a second click takes it out
+    d.enemies = [{ defId: 'crypt_rat', x: 5, y: 5, z: 3 }, { defId: 'crypt_rat', x: 6, y: 5, z: 2 }];
+    removeStorey(d, a);
+    expect(readPath(d, ['links', 0, 'cells'])).toEqual([{ x: 5, y: 5, z: 2 }]);
+    expect(d.enemies).toEqual([{ defId: 'crypt_rat', x: 5, y: 5, z: 2 }]);
+    expect(new GameMap(d).surfaceLevel(5, 5, 2)).toBe(8);
+    writePath(d, ['mission', 'siege', 'breach', 'limit'], 6);
+    expect(d.mission!.siege!.breach!.limit).toBe(6);
+    writePath(d, ['mission', 'siege'], undefined);
+    expect(d.mission).toEqual({});
   });
 });
