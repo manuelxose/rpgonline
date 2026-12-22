@@ -38,6 +38,9 @@ interface Put { piece: PieceName; x: number; y: number; z: number; turn: number;
 
 /** Rock takes its texture from where it stands in the world, by the three axes: no seams between pieces, no stretching when one is
  *  scaled. `turf`: a second texture for what lies flat (the land around a castle). */
+/** Rock soaked by a great fall: x, z of its foot, how far the spray carries, height of its lip. Zero reach: dry. */
+export const SOAKED = { value: new THREE.Vector4(0, 0, 0, 0) };
+
 export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture): THREE.MeshStandardMaterial {
   const { map, normalMap } = kitSurface('cliff', true), own = m.onBeforeCompile, ownKey = m.customProgramCacheKey();
   m.map = m.normalMap = m.roughnessMap = null;
@@ -46,6 +49,7 @@ export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture)
     own.call(m, s, r);
     s.uniforms['uRock'] = { value: map };
     s.uniforms['uRockN'] = { value: normalMap };
+    s.uniforms['uSoaked'] = SOAKED;
     if (turf) s.uniforms['uTurf'] = { value: turf };
     s.vertexShader = 'varying vec3 vRockAt; varying vec3 vRockUp;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec4 rp = vec4(position, 1.); vec3 rn = normal;
@@ -54,13 +58,16 @@ export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture)
         rn = rm * (rn / vec3(dot(rm[0], rm[0]), dot(rm[1], rm[1]), dot(rm[2], rm[2])));
       #endif
         vRockAt = rp.xyz; vRockUp = rn; }`);
-    s.fragmentShader = `uniform sampler2D uRock; uniform sampler2D uRockN; ${turf ? 'uniform sampler2D uTurf;' : ''} varying vec3 vRockAt; varying vec3 vRockUp;\n` + s.fragmentShader
+    s.fragmentShader = `uniform sampler2D uRock; uniform sampler2D uRockN; uniform vec4 uSoaked; ${turf ? 'uniform sampler2D uTurf;' : ''} varying vec3 vRockAt; varying vec3 vRockUp;\n` + s.fragmentShader
       .replace('#include <map_fragment>', `
         vec3 rockN = normalize(vRockUp), rockW = pow(abs(rockN), vec3(4.)); rockW /= rockW.x + rockW.y + rockW.z;
         vec3 rockP = vRockAt * .24; float rockK = 1.;
         diffuseColor.rgb *= texture2D(uRock, rockP.zy).rgb * rockW.x + texture2D(uRock, rockP.xz).rgb * rockW.y + texture2D(uRock, rockP.xy).rgb * rockW.z;
         ${turf ? `{ vec3 g = texture2D(uTurf, vRockAt.xz * .5).rgb; rockK = smoothstep(.95, .78, abs(rockN.y) + (g.g - .5) * .25);
           diffuseColor.rgb = mix(vColor.rgb * g * 1.3, diffuseColor.rgb * .62, rockK); }` : ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        float soak = uSoaked.z > 0. ? (1. - smoothstep(uSoaked.z * .25, uSoaked.z, length(vRockAt.xz - uSoaked.xy) + (diffuseColor.g - .3) * 3.)) * (1. - smoothstep(uSoaked.w - 1., uSoaked.w + 1., vRockAt.y)) : 0.;
+        diffuseColor.rgb *= 1. - soak * .5; roughnessFactor = mix(roughnessFactor, .22, soak);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 a = texture2D(uRockN, rockP.zy).xyz * 2. - 1., b = texture2D(uRockN, rockP.xz).xyz * 2. - 1., c = texture2D(uRockN, rockP.xy).xyz * 2. - 1.;
           vec3 bump = vec3(0., a.y, a.x) * rockW.x + vec3(b.x, 0., b.y) * rockW.y + vec3(c.x, c.y, 0.) * rockW.z;
@@ -136,7 +143,14 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       if (drop < 1.2 || solidAt(x + dx, y + dy, lo + 0.5) || (!out && ['water', 'deep', 'falls'].includes(map.terrainAt(x, y).kind))) return;
       const r = hash(x * 4 + turn, y, 21), s = 0.75 + r * 0.55;
       // it stays inside its own cell but for a hand's breadth: the ground below is for walking on
-      if (r < 0.8) put(r < 0.4 ? 'crag' : 'crag_b', cx + dx * 0.3, lo - 0.25, cz + dy * 0.3, turn, (drop + 0.12) * (0.62 + hash(x, y, turn + 30) * 0.4), s * Math.max(1, Math.min(2.4, drop * 0.5)), (hash(y, x, turn) - 0.5) * 0.4, out ? s * 1.5 : s);
+      if (r < 0.8) put(r < 0.4 ? 'crag' : 'crag_b', cx + dx * 0.4, lo - 0.25, cz + dy * 0.4, turn, (drop + 0.12) * (0.62 + hash(x, y, turn + 30) * 0.4), s * Math.max(1, Math.min(2.4, drop * 0.5)), (hash(y, x, turn) - 0.5) * 0.4, out ? s * 1.5 : s);
+    });
+    // columns of basalt stand behind a fall and beside it
+    if (map.terrainAt(x, y).kind !== 'wall') SIDES.forEach(([dx, dy], turn) => {
+      const nx = x + dx, ny = y + dy;
+      if (!map.inBounds(nx, ny) || ![-2, -1, 0, 1, 2].some((k) => map.inBounds(nx + dy * k, ny + dx * k) && map.terrainAt(nx + dy * k, ny + dx * k).kind === 'falls')) return;
+      const lo = shape.heightAt(nx, ny), drop = shape.heightAt(x, y) - lo;
+      if (drop >= 4) put('basalt', cx + dx * 0.42, lo - 0.3, cz + dy * 0.42, turn, drop + 0.2, 1.04);
     });
     const step = shape.profile(x, y);
     if (step && map.char(x, y) === 's') {

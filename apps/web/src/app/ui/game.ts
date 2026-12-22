@@ -404,7 +404,7 @@ export class GameComponent {
   private teardown() {
     this.updatesSub?.unsubscribe();
     if (this.mirror) clearInterval(this.mirror);
-    this.audio.setRoar(0);
+    this.audio.setRoar({ level: 0, pan: 0 });
     this.board?.dispose();
     this.tray?.dispose();
     this.audio.setMusic('none');

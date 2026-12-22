@@ -326,7 +326,7 @@ export interface Terrain {
   cutDrum(sx: number, sz: number): void;
   fadeFalls(k: number): void;
   /** Loudness 0–1 of the map's waterfalls for a view centred on `at` from `dist` away. */
-  roarAt(at: THREE.Vector3, dist: number): number;
+  roarAt(at: THREE.Vector3, dist: number, yaw?: number): { level: number; pan: number };
   update(dt: number, t: number): void;
   dispose(): void;
 }
@@ -717,7 +717,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   };
 }
 
-function riverMaterial() {
+export function riverMaterial() {
   return cached('terrain-river', () => {
     const n = cached('terrain-river-normal', () => paint(128, (x, y) => {
       const u = x / 128, v = y / 128;

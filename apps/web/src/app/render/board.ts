@@ -275,8 +275,8 @@ export class BoardRenderer {
   nudge = 0;
   /** Laboratory: called after each frame with its real length. */
   onFrame?: (elapsed: number) => void;
-  /** How loud nearby waterfalls are (0–1) for the current view; 0 on maps without terrain. */
-  roar() { return this.terrain?.roarAt(this.target, this.dist) ?? 0; }
+  /** How loud nearby waterfalls are (0–1) for the current view and on which side (-1–1); silent on maps without terrain. */
+  roar() { return this.terrain?.roarAt(this.target, this.dist, this.yaw) ?? { level: 0, pan: 0 }; }
   private fill!: THREE.DirectionalLight;
   private fpsAcc = { t: 0, n: 0 };
   private propLightBudget: number;

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
-import { coniferGeometry, boulderGeometry, groundDetail, rockDetail, type TerrainShape } from './terrain';
+import { coniferGeometry, boulderGeometry, groundDetail, riverMaterial, rockDetail, type TerrainShape } from './terrain';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { plainGeometry, rockSurface } from './fortress';
@@ -167,6 +167,9 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   };
   // with a painted backdrop the board floats like a diorama over the painting: no 3D valley, only the river falling off its edges
   const plateau = !!env.backdrop, crags = env.surroundings.terrain === 'mountain';
+  // in mountain land the river leaves at the level it runs at on the board
+  const bed = (row: number, x: number | null) => (crags && x !== null ? map.groundY(Math.floor(x), row) - 0.05 : -0.05);
+  const levelN = bed(0, rivN), levelS = bed(H - 1, rivS);
   const heightOut = (wx: number, wz: number) => {
     const d = outside(wx, wz);
     if (d <= 0) return -3;
@@ -181,7 +184,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
       y = e * (1 - smooth(1.5, 26, d)) + wild * smooth(0.4, 9, d) - 2.5 * smooth(2, 14, d) * (1 - smooth(20, 40, d));
     }
     const ch = channel(wx, wz);
-    if (ch < 7) y = THREE.MathUtils.lerp(-0.45, y, smooth(1.6, 7, ch));
+    if (ch < 7) y = THREE.MathUtils.lerp((wz < 0 ? levelN : levelS) - (crags ? 0.9 : 0.4), y, crags ? smooth(2.2, 5.5, ch) : smooth(1.6, 7, ch));
     return y;
   };
   const S = 340, SEG = quality === 'low' ? 80 : crags ? 190 : 120;
@@ -210,15 +213,22 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   disposables.push(geo, groundMat);
 
   // the river continues past the map, in its channel
-  const riverMat = new THREE.MeshStandardMaterial({ color: 0x2f4a44, transparent: true, opacity: 0.75, roughness: 0.06, metalness: 0.2, depthWrite: false });
-  for (const [riv, z0, z1] of [[rivN, -170, 0.2], [rivS, H - 0.2, H + 170]] as const) {
+  const riverMat = crags ? riverMaterial() : new THREE.MeshStandardMaterial({ color: 0x2f4a44, transparent: true, opacity: 0.75, roughness: 0.06, metalness: 0.2, depthWrite: false });
+  for (const [riv, z0, z1] of [[rivN, -170, crags ? 0 : 0.2], [rivS, crags ? H : H - 0.2, H + 170]] as const) {
     if (riv === null || plateau) continue;
-    const g = new THREE.PlaneGeometry(10, z1 - z0, 1, 60).rotateX(-Math.PI / 2);
+    const g = new THREE.PlaneGeometry(10, z1 - z0, crags ? 4 : 1, 60).rotateX(-Math.PI / 2);
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const wz = p.getZ(i) + (z0 + z1) / 2, k = smooth(0, 20, Math.abs(wz < 0 ? wz : wz - H));
       const w = THREE.MathUtils.lerp(3, 4.5, k);
-      p.setXYZ(i, riv + Math.sign(p.getX(i)) * w + Math.sin(wz * 0.07) * 4 * k, -0.05, wz);
+      p.setXYZ(i, riv + (crags ? p.getX(i) / 5 : Math.sign(p.getX(i))) * w + Math.sin(wz * 0.07) * 4 * k, z0 < 0 ? levelN : levelS, wz);
+    }
+    if (crags) {
+      const rgba: number[] = [], run: number[] = [], uv: number[] = [];
+      for (let i = 0; i < p.count; i++) { const edge = Math.abs((i % 5) - 2) / 2; rgba.push(0.012 + edge * 0.05, 0.035 + edge * 0.09, 0.085 + edge * 0.08, 0.95 - edge * 0.3); run.push(0, 1.1); uv.push(p.getX(i) * 0.25, p.getZ(i) * 0.25); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
+      g.setAttribute('flow', new THREE.Float32BufferAttribute(run, 2));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     }
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, riverMat);
@@ -226,7 +236,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     group.add(m);
     disposables.push(g);
   }
-  disposables.push(riverMat);
+  if (!crags) disposables.push(riverMat); // the board's own water is shared
 
   // where water leaves a floating board, over its rim or into the air between islets, it falls (outflows.ts); the river's source edge is waterfall.ts's
   const outflow = plateau ? buildOutflowFalls(map, waterEnds(map, src).flows) : null;

@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
+import { buildCascade } from './cascade';
+import { rockSurface, SOAKED } from './fortress';
 import { fbm, softSprite } from './textures';
 
 const WET = new Set(['water', 'deep', 'falls']);
@@ -141,11 +143,11 @@ function sheetMaterial(light: number, width: number, lipAt: number, length: numb
 }
 
 /** The pool's foam: boiling where the water lands, drifting downstream, rings spreading out and fading (the still pool). */
-function foamMaterial(segs: THREE.Vector4[], dirs: THREE.Vector2[], light: number) {
+function foamMaterial(segs: THREE.Vector4[], dirs: THREE.Vector2[], light: number, great: number[]) {
   const pad = <T>(a: T[], fill: T) => [...a, ...Array(4 - a.length).fill(fill)].slice(0, 4);
   return new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-      uTime: { value: 0 }, uLight: { value: light }, uCount: { value: Math.min(4, segs.length) },
+      uTime: { value: 0 }, uLight: { value: light }, uGreat: { value: pad(great, 0) }, uCount: { value: Math.min(4, segs.length) },
       uSeg: { value: pad(segs, new THREE.Vector4()) }, uDir: { value: pad(dirs, new THREE.Vector2(0, 1)) }, uFoam: { value: new THREE.Color(0xe6ece8) },
     }]),
     vertexShader: /* glsl */ `
@@ -158,7 +160,7 @@ function foamMaterial(segs: THREE.Vector4[], dirs: THREE.Vector2[], light: numbe
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime, uLight; uniform int uCount; uniform vec4 uSeg[4]; uniform vec2 uDir[4]; uniform vec3 uFoam;
+      uniform float uTime, uLight; uniform int uCount; uniform float uGreat[4]; uniform vec4 uSeg[4]; uniform vec2 uDir[4]; uniform vec3 uFoam;
       varying vec2 vW;
       #include <fog_pars_fragment>
       ${NOISE}
@@ -174,6 +176,11 @@ function foamMaterial(segs: THREE.Vector4[], dirs: THREE.Vector2[], light: numbe
           boil = max(boil, exp(-d * 1.5) * smoothstep(.3, .72, n * .8 + n2 * .4 + exp(-d * 2.) * .6) + exp(-d * 5.) * .5);
           ring += exp(-d * .5) * pow(.5 + .5 * sin(d * 6. - uTime * 2.2 + n * 2.), 8.) * .35;
           drift += step(0., down) * exp(-d * .45) * smoothstep(.66, .84, fbm(vec2(lat * 2.2, down * .5 - uTime * .3)));
+          if (uGreat[i] > 0.) { // a great fall: the pool seethes, and rafts of foam ride the current down the gorge
+            float churn = fbm(vW * 2.6 + vec2(n2, n) * 1.6 - dir * uTime * 1.3), web = abs(fbm(vW * 1.7 - dir * uTime * .75 + n * .6) - .47);
+            boil = max(boil, smoothstep(.25, .75, churn + exp(-d * .75) * .85 - .32) * exp(-d * .28) * step(-.6, down));
+            drift += 2.2 * step(0., down) * exp(-d * .16) * smoothstep(.075, .0, web) * smoothstep(.3, .6, fbm(vW * .6 - dir * uTime * .4));
+          }
         }
         float a = clamp(boil * .9 + ring * .22 + drift * .3, 0., .95);
         gl_FragColor = vec4(uFoam * uLight, a);
@@ -187,8 +194,10 @@ function foamMaterial(segs: THREE.Vector4[], dirs: THREE.Vector2[], light: numbe
 
 /** The headwall stands above the board: dissolve (dithered) whatever of it sits on the line from the camera to the board. */
 function seeThrough(mat: THREE.MeshStandardMaterial) {
-  mat.customProgramCacheKey = () => 'headwall';
-  mat.onBeforeCompile = (shader) => {
+  const own = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.customProgramCacheKey = () => 'headwall' + key;
+  mat.onBeforeCompile = (shader, r) => {
+    own.call(mat, shader, r);
     shader.vertexShader = 'varying vec3 vWorldP;\n' + shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\n  vWorldP = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;');
     shader.fragmentShader = 'varying vec3 vWorldP;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
@@ -221,6 +230,9 @@ function spireGeometry(seed: number) {
   return g;
 }
 
+/** From this drop on a fall is a great one (cascade.ts). */
+const GREAT = 6;
+
 export function buildWaterfalls(map: GameMap, quality: Quality) {
   const W = map.width, H = map.height, group = new THREE.Group();
   group.name = 'waterfalls';
@@ -230,7 +242,22 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
   const segs: THREE.Vector4[] = [], dirs: THREE.Vector2[] = [], drops: number[] = [];
   let seed = 31;
   const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const addSheet = (spec: SheetSpec) => {
+  const cascades: ReturnType<typeof buildCascade>[] = [];
+  const addSheet = (spec: SheetSpec, great = spec.drop >= GREAT) => {
+    if (great && quality !== 'low') {
+      const az = THREE.MathUtils.degToRad(env?.sun.azimuth ?? 200), el = THREE.MathUtils.degToRad(env?.sun.elevation ?? 45);
+      const c = buildCascade({ ...spec, rand }, quality, light, new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)));
+      const { pool, side, width } = c.foot, a = pool.clone().addScaledVector(side, -width / 2), b = pool.clone().addScaledVector(side, width / 2);
+      if (!cascades.length) { SOAKED.value.set(pool.x, pool.z, 9, spec.lip.y); disposables.push({ dispose: () => SOAKED.value.set(0, 0, 0, 0) }); }
+      cascades.push(c);
+      group.add(c.group);
+      mats.push(...c.mats);
+      disposables.push(c);
+      segs.push(new THREE.Vector4(a.x, a.z, b.x, b.z));
+      dirs.push(new THREE.Vector2(spec.dir.x, spec.dir.z));
+      drops.push(spec.drop);
+      return;
+    }
     for (const back of [true, false]) {
       const s = back ? { ...spec, width: spec.width * 0.86, lip: spec.lip.clone().addScaledVector(spec.dir, -0.12), reach: spec.reach * 0.9 } : spec;
       const { geometry, lipAt, length } = sheetGeometry(s);
@@ -278,6 +305,9 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     const out = src.edge === 'N' ? -1 : 1, z0 = src.edge === 'N' ? 0 : H, dir = new THREE.Vector3(0, 0, -out);
     const rise = 5.2, foot = -10;
     const spires = [spireGeometry(3), spireGeometry(17)], rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+    // over a great fall the headwall is of the same rock as the cliffs
+    const great = cascades.length > 0;
+    if (great) { rockSurface(rockMat); rockMat.flatShading = false; }
     seeThrough(rockMat);
     const placed: THREE.Matrix4[][] = [[], []], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const put = (x: number, z: number, top: number, w: number) =>
@@ -301,16 +331,21 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     });
     disposables.push(...spires, rockMat);
     const reach = 1.5, lip = new THREE.Vector3(src.x, src.y + rise, z0 + out * reach);
-    addSheet({ lip, dir, width: Math.max(1.6, src.width * 0.62), drop: rise, reach: reach + 0.4, seed: rand() * 10 });
+    addSheet({ lip, dir, width: Math.max(1.6, src.width * 0.62), drop: rise, reach: reach + 0.4, seed: rand() * 10 }, great);
   }
   // how loud the falls are for a view centred on `at`, from `dist` away: nearer and taller is louder
-  const roarAt = (at: THREE.Vector3, dist: number) => {
-    let r = 0;
+  const roarAt = (at: THREE.Vector3, dist: number, yaw = 0) => {
+    let r = 0, pan = 0;
     segs.forEach((s, i) => {
       const d = Math.hypot(at.x - (s.x + s.z) / 2, at.z - (s.y + s.w) / 2);
-      r = Math.max(r, Math.pow(THREE.MathUtils.clamp(1 - d / 16, 0, 1), 1.6) * Math.min(1, drops[i]! / 4));
+      // a great fall carries further
+      const own = Math.pow(THREE.MathUtils.clamp(1 - d / (drops[i]! >= GREAT ? 34 : 16), 0, 1), 1.6) * Math.min(1, drops[i]! / 4);
+      if (own <= r) return;
+      r = own;
+      // to the camera's right is the right ear
+      pan = (((s.x + s.z) / 2 - at.x) * Math.cos(yaw) - ((s.y + s.w) / 2 - at.z) * Math.sin(yaw)) / 14;
     });
-    return r * (0.55 + 0.45 * THREE.MathUtils.clamp((40 - dist) / 30, 0, 1));
+    return { level: r * (0.55 + 0.45 * THREE.MathUtils.clamp((40 - dist) / 30, 0, 1)), pan: THREE.MathUtils.clamp(pan, -0.8, 0.8) };
   };
   /** Thins the curtains to see through them (the lower floor on view under the falls); 1 is as painted. */
   const fade = (k: number) => {
@@ -329,11 +364,11 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     const kind = map.terrainAt(x, y).kind;
     if (!WET.has(kind)) continue;
     const d = dist(x + 0.5, y + 0.5);
-    if (d > 7) continue;
+    if (d > (cascades.length ? 16 : 7)) continue;
     const s = surface(map, x, y) + 0.012;
     fp.push(x, s, y, x, s, y + 1, x + 1, s, y + 1, x, s, y, x + 1, s, y + 1, x + 1, s, y);
     // lily pads where the water has calmed: on the shallows, away from the churn
-    if (kind !== 'water' || d < 2.6) continue;
+    if (kind !== 'water' || d < (cascades.length ? 7 : 2.6)) continue;
     const n = 1 + Math.floor(rand() * (quality === 'low' ? 2 : 4));
     for (let i = 0; i < n; i++) {
       const r = 0.11 + rand() * 0.1, px = x + 0.15 + rand() * 0.7, pz = y + 0.15 + rand() * 0.7;
@@ -345,7 +380,7 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
   }
   const fg = new THREE.BufferGeometry();
   fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
-  const foam = foamMaterial(segs, dirs, light);
+  const foam = foamMaterial(segs, dirs, light, drops.map((d) => (d >= GREAT && quality !== 'low' ? 1 : 0)));
   const foamMesh = new THREE.Mesh(fg, foam);
   foamMesh.renderOrder = 3;
   foamMesh.raycast = () => {};
@@ -406,7 +441,7 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     update(t: number) {
       const dt = Math.min(0.1, Math.max(0, t - last));
       last = t;
-      for (const m of mats) m.uniforms['uTime']!.value = t;
+      for (const m of mats) m.uniforms['uTime']!.value = t; // a cascade's materials share one clock
       parts.forEach((p, i) => {
         p.age += dt;
         if (p.age > p.life) respawn(p, 0);
