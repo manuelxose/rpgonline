@@ -101,7 +101,7 @@ export function botCommand(s: GameState): GameCommand | null {
       } else if (a.targeting === 'self' && a.radius) {
         const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length
           - (a.special === 'open_page' ? heroes(s).filter((h) => h !== hero && !h.downed && chebyshev(h, hero) <= 1).length : 0); // that page reads allies too
-        if (n >= 1 && can(abId, {})) {
+        if (n >= (a.special === 'to_the_last' ? 2 : 1) && can(abId, {})) {
           const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
         }

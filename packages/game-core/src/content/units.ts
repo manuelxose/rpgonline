@@ -6,7 +6,7 @@ export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 export type Trait = 'night_hunter' | 'craven' | 'slippery';
 /** Standing capacity of a hero sheet (§2). */
 export type Capacity = 'ember_hush' | 'war_litany' | 'borrowed_cover' | 'storm_ward' | 'shake_off' | 'crow_eyes' | 'field_surgeon'
-  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep' | 'belly_laugh';
+  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep' | 'belly_laugh' | 'captains_debt';
 /** What a hero is trained as (§19): decides the two classes on offer. */
 export type Archetype = 'warrior' | 'scout' | 'mage' | 'healer';
 /** One side of a monster sheet: the values of a common or a captain in one act (§15). */
@@ -204,6 +204,13 @@ export const HEROES: Record<string, UnitDef> = {
     attributes: { strength: 2, knowledge: 2, will: 3, instinct: 4 }, capacity: 'belly_laugh',
     abilities: ['dagger_flurry', 'throwing_knives', 'venom_blade', 'disengage', 'last_round'], basic: 'dagger_flurry',
     color: '#3f8fc4', lore: 'Ha cerrado todas las tabernas de Brasal y dos de sus murallas. Se ríe antes de la pelea, porque después nunca se sabe.',
+  },
+  martino: {
+    id: 'martino', name: 'Martiño', title: 'El Último Capitán', side: 'hero', archetype: 'warrior', role: 'Aguante y contraataque',
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 2, will: 4, instinct: 1 }, capacity: 'captains_debt',
+    abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'challenge', 'to_the_last'], basic: 'sword_strike',
+    color: '#d8ccb0', lore: 'De su compañía solo volvió él, con las placas de todos colgadas al pecho. No levanta la voz: dice que ya le oyen los que tienen que oírle.',
   },
 };
 
@@ -431,7 +438,7 @@ export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
 /** The default party. */
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 /** Every playable hero; HERO_IDS stays the party a game starts with when nobody picks one. */
-export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia', 'inigo', 'manveth'] as const;
+export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia', 'inigo', 'manveth', 'martino'] as const;
 export type HeroId = (typeof ROSTER)[number];
 export const isHeroId = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
 /** Party composition: 1 to 4 different heroes, no more than two of an archetype (each has two classes and no class is played twice). */

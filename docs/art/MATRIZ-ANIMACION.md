@@ -10,8 +10,8 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 
 ## Resumen
 
-- Cartas jugadas: **121** entre 20 héroes; con fallo: **0**.
-- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **55**, de los que 32 son propios de una sola carta.
+- Cartas jugadas: **126** entre 21 héroes; con fallo: **0**.
+- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **56**, de los que 33 son propios de una sola carta.
 - Cartas con entrada en el registro que el laboratorio no ha jugado: ninguna.
 
 ## Kael (`kael`)
@@ -274,3 +274,15 @@ Ficha: héroe original · postura `dagger` · figura `characters/manveth.glb` ·
 | Hoja envenenada `venom_blade` | jugable | `stab` propio | impacto 0.357; estela 0.255–0.425 | poison | sword | ✓ | no probada | — |
 | Retirada ágil `disengage` | jugable | `slip` compartido con Reaparecer de todas las posturas | impacto 0.21 | dust | step | ✓ | no probada | — |
 | Última ronda `last_round` | jugable | `cheer` propio de todas las posturas | impacto 0.612 | holy | heal | ✓ | no probada | — |
+
+## Martiño (`martino`)
+
+Ficha: héroe original · postura `guard` · figura `characters/martino.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Tajo de espada `sword_strike` | jugable | `slash` propio | impacto 0.387; estela 0.252–0.504 | estela | sword | ✓ | no probada | la espada puede atravesar el escudo un instante |
+| Golpe de escudo `shield_bash` | jugable | `bash` propio | impacto 0.336 | — | heavy | ✓ | no probada | — |
+| Postura protectora `protective_stance` | jugable | `brace` compartido con Último bastión | impacto 0.45 | shield | shield | ✓ | no probada | — |
+| Desafío `challenge` | jugable | `taunt` propio | impacto 0.336, 0.552 | — | shield | ✓ | ✓ | — |
+| Hasta el último `to_the_last` | jugable | `sweep` propio | impacto 0.462; estela 0.315–0.651 | hit | heavy | ✓ | no probada | — |

@@ -25,6 +25,8 @@ flow = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); flow.setFin
 f = cv2.GaussianBlur(flow.calc(g[0], g[1], None), (0, 0), 14)
 HEADS = {'liss': (356, -15, -22)}  # the flow lost the face: rows above the chin move as one, by hand (last row, right, down)
 if name in HEADS: row, dx, dy = HEADS[name]; f[:row] = dx, dy
+STILL = {'martino': (1040, 1200)}  # below these rows mesh and painting already agree and the flow only crushed a foot: it fades out between them
+if name in STILL: f *= np.interp(np.arange(H), STILL[name], (1, 0))[:, None, None]
 # trusted where the flow lands inside the figure on both sides
 inner = cv2.erode(fg, np.ones((9, 9))) * 255
 cv2.imwrite(str(work / f'{name}-aligned.png'), np.dstack([pic, cv2.GaussianBlur(inner, (0, 0), 2)]))

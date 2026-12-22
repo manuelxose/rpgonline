@@ -109,6 +109,16 @@ else:
         tree.links.new(sa.outputs['Fac'], tan.inputs['Factor']); tree.links.new(dark.outputs[2], tan.inputs[6]); tan.inputs[7].default_value = (.5, .4, .24, 1)
         tree.links.new(tan.outputs[2], over.inputs[6]); tree.links.new(band.outputs[0], over.inputs[7]); tree.links.new(over.outputs[2], emit.inputs[0])
 
+    if NAME == 'martino':  # the broken circle of his cape, stamped on what is seen from behind
+        seen = no[:, 0] < -.2
+        for i in np.flatnonzero(seen): seen[i] = not tree_bvh.ray_cast(mathutils.Vector(co[i]) - ray * size * .001, -ray)[0]
+        me.uv_layers.new(name='sigil_uv').data.foreach_set('uv', np.stack([.5 - (co[:, 1] - cy) / (.207 * size), .5 + (z - .645) / .207], 1)[loops].astype(np.float32).ravel())
+        me.attributes.new('sigil', 'FLOAT', 'POINT').data.foreach_set('value', seen.astype(np.float32))
+        stamp, sm, sa, over = n.new('ShaderNodeTexImage'), n.new('ShaderNodeUVMap'), n.new('ShaderNodeAttribute'), n.new('ShaderNodeMix')
+        stamp.image = bpy.data.images.load(f'{ROOT}/docs/art/{NAME}/title/{NAME}-sigil.png'); stamp.extension = 'CLIP'; sm.uv_map, sa.attribute_name, over.data_type = 'sigil_uv', 'sigil', 'RGBA'
+        tree.links.new(sm.outputs[0], stamp.inputs[0]); tree.links.new(math_('MULTIPLY', stamp.outputs[1], sa.outputs['Fac']), over.inputs['Factor'])
+        tree.links.new(dark.outputs[2], over.inputs[6]); tree.links.new(stamp.outputs[0], over.inputs[7]); tree.links.new(over.outputs[2], emit.inputs[0])
+
     low = hi.copy(); low.data = hi.data.copy(); sc.collection.objects.link(low)
     for o in (hi, low): o.select_set(o == low)
     bpy.context.view_layer.objects.active = low
@@ -116,6 +126,12 @@ else:
     while low.data.uv_layers: low.data.uv_layers.remove(low.data.uv_layers[0])
     d = low.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, TRIS / len(low.data.polygons)); bpy.ops.object.modifier_apply(modifier='d')
     low.data.uv_layers.new(name='UVMap')
+    if NAME == 'martino':  # cape and backplate face the same way and would share texels: what is seen from behind becomes a piece of its own
+        lb = BVHTree.FromPolygons([v.co for v in low.data.vertices], [p.vertices for p in low.data.polygons]); back = mathutils.Vector((-1, 0, 0))
+        for e in low.data.edges: e.select = False
+        for v in low.data.vertices: v.select = False
+        for p in low.data.polygons: p.select = p.normal.x < 0 and not lb.ray_cast(p.center + back * size * .0005, back)[0]
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.split(); bpy.ops.object.mode_set(mode='OBJECT')
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
     # the face (front of the head) gets its texels: scale its islands, then pack again
@@ -125,6 +141,8 @@ else:
             for l in p.loop_indices: uvs[l].uv = uvs[l].uv * HEAD
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, margin=.0015); bpy.ops.object.mode_set(mode='OBJECT')
+    if NAME == 'martino':
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-6); bpy.ops.object.mode_set(mode='OBJECT')
     target = bpy.data.images.new(NAME + '_color', SIZE, SIZE)
     lm = bpy.data.materials.new(NAME + 'HD'); lm.use_nodes = True
     ln = lm.node_tree.nodes.new('ShaderNodeTexImage'); ln.image = target; lm.node_tree.nodes.active = ln
@@ -137,6 +155,6 @@ else:
     lm.node_tree.links.new(ln.outputs[0], b.inputs['Base Color'])
     target.filepath_raw = WORK + NAME + '-color.png'; target.file_format = 'PNG'; target.save()
     hi.select_set(False)
-    for name in [x.name for x in low.data.attributes if x.name in ('front', 'hair')]: low.data.attributes.remove(low.data.attributes[name])
+    for name in [x.name for x in low.data.attributes if x.name in ('front', 'hair', 'sigil')]: low.data.attributes.remove(low.data.attributes[name])
     bpy.ops.export_scene.gltf(filepath=f'{ROOT}/docs/art/{NAME}/title/{NAME}-hd.glb', use_selection=True, export_format='GLB', export_yup=True)
     print('LOW', len(low.data.polygons), 'faces, projected', f'{(w > .5).mean():.0%} of the vertices')

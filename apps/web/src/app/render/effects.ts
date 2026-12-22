@@ -161,6 +161,7 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   two_names: ['seal', 0xb9b0e0, .5, 5],
   hold_the_line: ['shell', 0xdfe6f5, .6, 4],
   last_round: ['wave', 0x6fc4f4, 1.3, 4],
+  to_the_last: ['cut', 0xe9dfc8, .7, 8],
 };
 
 export class Effects {

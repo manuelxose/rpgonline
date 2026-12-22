@@ -57,6 +57,7 @@ export const LOOKS: Record<HeroId, Look> = {
   silvia: { color: 0x2ff0dc, portrait: 'art/hero-4.webp', victory: 'cheer', fidgets: ['select'], tempo: 1 },
   inigo: { color: 0xf2b824, portrait: 'art/hero-inigo.webp', victory: 'taunt_axe', fidgets: ['select', 'taunt_axe'], tempo: 1 },
   manveth: { color: 0x4fb4ec, portrait: 'art/hero-manveth.webp', victory: 'cheer', fidgets: ['select', 'show'], tempo: 1.15 },
+  martino: { color: 0xe9dfc8, portrait: 'art/hero-martino.webp', victory: 'thanks', fidgets: ['select'], tempo: .85 },
 };
 
 /** What one ability plays. `clip` may name one clip per blow of the same card; `by` replaces it for a given weapon. */
@@ -80,6 +81,7 @@ export const CASTS: Record<string, Cast> = {
   crushing_blow: { clip: 'hew', by: { guard: 'bash' }, sfx: 'heavy' },
   one_more_tree: { clip: 'execute', sfx: 'heavy', hue: 0xff9a4a },
   hold_the_line: { clip: 'point', burst: 'shield', sfx: 'shield', hue: 0xdfe6f5 },
+  to_the_last: { clip: 'sweep', by: { axe: 'whirl' }, burst: 'hit', sfx: 'heavy', hue: 0xe9dfc8 },
   // scouts
   precise_shot: { clip: 'shoot', proj: 'arrow', sfx: 'arrow' },
   enchanted_shot: { clip: 'shoot', proj: 'arrow', sfx: 'arrow' },
