@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { OUTDOOR_PRESETS, dig, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
-import { GameMap, RAVEN_PASS_MAP, validateMapDef } from './index';
+import { OUTDOOR_PRESETS, dig, duplicateMap, regrow, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
+import { GameMap, HERO_IDS, MAPS, RAVEN_PASS_MAP, autoplay, createGame, outdoorTemplate, registerMap, undergroundTemplate, unregisterMap, validateMapDef } from './index';
 
 describe('world creator operations', () => {
   it('raises a hill, lowers it, flattens and smooths, always within 0–9', () => {
@@ -88,5 +88,39 @@ describe('world creator operations', () => {
     expect([d.rows[5]!.slice(4, 9), d.rows[3]![12]]).toEqual(['~www~', '.']); // deep in the middle, the tree on the path cleared
     expect([m.groundAt(3, 5), m.groundAt(2, 5), m.groundAt(11, 8), m.groundAt(12, 3), m.groundAt(12, 2)]).toEqual(['wet', 'mud', 'grass', 'dirt', 'forest_floor']);
     expect(validateMapDef(d).filter((p) => p.includes('Suelo'))).toEqual([]);
+  });
+});
+
+describe('vegetación, plantillas y copias', () => {
+  it.each([['exterior', outdoorTemplate], ['subsuelo', undergroundTemplate]] as const)('la plantilla de %s es un encuentro válido que un grupo puede terminar', (_n, make) => {
+    const d = make();
+    expect(validateMapDef(d)).toEqual([]);
+    expect(JSON.parse(JSON.stringify(d))).toEqual(JSON.parse(JSON.stringify(make()))); // no hidden randomness
+    registerMap(d);
+    try {
+      const ends = [1, 2, 3].map((seed) => autoplay(createGame({ seed, mapId: d.id, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p'])), heroes: ['kael', 'sylra', 'eldric', 'maelis'] })).state.phase);
+      for (const p of ends) expect(['victory', 'defeat']).toContain(p);
+    } finally { unregisterMap(d.id); }
+  });
+
+  it('regenerar cambia el bosque y nada más, y nunca corta el paso', () => {
+    const a = structuredClone(MAPS['rellegar_ford']!), b = structuredClone(a);
+    for (const seed of [1, 2, 3, 4]) {
+      regrow(b, 'forest', 0.5, seed);
+      expect(validateMapDef(b)).toEqual([]);
+      a.rows.forEach((r, y) => [...r].forEach((c, x) => { if (!'Y&.'.includes(c)) expect(b.rows[y]![x], `${x},${y}`).toBe(c); }));
+      expect({ ...b, rows: 0 }).toEqual({ ...a, rows: 0 });
+    }
+    const again = structuredClone(a);
+    regrow(again, 'forest', 0.5, 4);
+    expect(again.rows).toEqual(b.rows);
+  });
+
+  it('una copia no comparte nada con el original', () => {
+    const a = MAPS['rellegar_archives']!, c = duplicateMap(a);
+    expect(c.id).toBe('rellegar_archives_copia');
+    expect(validateMapDef(c)).toEqual([]);
+    c.mission!.encounter!.supports![0]!.integrity = 9;
+    expect(a.mission!.encounter!.supports![0]!.integrity).toBe(4);
   });
 });

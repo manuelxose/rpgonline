@@ -154,3 +154,61 @@ export function outdoorBlank(w = 32, h = 24): MapDef {
     environment: structuredClone(forestDay),
   }, AUTO_GROUND);
 }
+
+/** What the vegetation brush grows, by weight. */
+export const GROWTH = {
+  forest: { name: 'Bosque', chars: 'YYYYY&&o' }, thicket: { name: 'Espesura', chars: '&&&&Y' },
+  grove: { name: 'Arboleda clara', chars: 'YYYYYYo' }, rocks: { name: 'Roquedo', chars: 'oooo,,' },
+} as const;
+export type Growth = keyof typeof GROWTH;
+const RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]] as const;
+
+/** Cells something already uses: starts, figures, encounter things and points, decor. Nothing grows there. */
+function usedCells(def: MapDef): Set<string> {
+  const enc = def.mission?.encounter;
+  return new Set([...def.heroSpawns, ...def.enemies, ...def.reinforcementSpawns, ...def.decor, ...(enc?.props ?? []), ...(enc?.supports ?? []), ...(enc?.rubble ?? []), ...Object.values(enc?.points ?? {}).flat()].map((c) => `${c.x},${c.y}`));
+}
+
+/**
+ * Vegetation brush: grows over open natural ground, never on a path, a used cell or the only way through (the walkable cells
+ * around a planted one stay joined). `density` 0–1; the same seed grows the same wood, in clumps.
+ */
+export function grow(def: MapDef, cx: number, cy: number, radius: number, kind: Growth, density: number, seed = 1, chars: string = GROWTH[kind].chars): void {
+  withLayers(def);
+  const used = usedCells(def), m = new GameMap(def);
+  const rand = (x: number, y: number, k: number) => { let h = Math.imul(x * 374761393 + y * 668265263 + seed * 144269 + k * 97, 1274126177); h ^= h >>> 15; h = Math.imul(h, 2246822519); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+  const walk = (x: number, y: number) => m.inBounds(x, y) && '.,'.includes(def.rows[y]![x]!);
+  const open = (x: number, y: number) => m.inBounds(x, y) && (walk(x, y) || (m.terrainAt(x, y).walk && !'Y&o'.includes(def.rows[y]![x]!)));
+  for (const { x, y } of brushCells(def, cx, cy, radius)) {
+    if (def.rows[y]![x] !== '.' || used.has(`${x},${y}`) || m.hasRoof(x, y) || m.hasDeck(x, y) || 'dsmvw'.includes(def.ground![y]![x]!)) continue;
+    const clump = (rand(x >> 2, y >> 2, 5) + rand(x, y, 1)) / 2;
+    if (clump > density) continue;
+    // orthogonal neighbours that could be walked must still reach each other round the ring
+    const ring = RING.map(([dx, dy]) => open(x + dx, y + dy));
+    const sides = [0, 2, 4, 6].filter((i) => ring[i]);
+    if (sides.length > 1) {
+      const seen = new Set([sides[0]!]), todo = [sides[0]!];
+      while (todo.length) { const i = todo.pop()!; for (const j of [(i + 1) % 8, (i + 7) % 8]) if (ring[j] && !seen.has(j) && m.canClimb(x + RING[i]![0], y + RING[i]![1], x + RING[j]![0], y + RING[j]![1])) { seen.add(j); todo.push(j); } }
+      if (!sides.every((i) => seen.has(i))) continue;
+    }
+    setChar(def.rows, x, y, chars[Math.floor(rand(x, y, 2) * chars.length)]!);
+  }
+}
+
+/** Clears the wood inside the board's edge and grows another with this seed: paths, buildings, water and everything placed stay. */
+export function regrow(def: MapDef, kind: Growth, density: number, seed: number): void {
+  withLayers(def);
+  const w = def.rows[0]!.length, h = def.rows.length;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if ('Y&'.includes(def.rows[y]![x]!)) setChar(def.rows, x, y, '.');
+  // only what it clears: boulders are also cover somebody placed, and would pile up from one wood to the next
+  grow(def, w >> 1, h >> 1, w + h, kind, density, seed, GROWTH[kind].chars.replace(/[^Y&]/g, '') || 'Y');
+}
+
+/** A copy under another id that shares nothing with the first; its texts are found by the new id. */
+export function duplicateMap(def: MapDef): MapDef {
+  const d = structuredClone(def), base = d.id.replace(/_copia\d*$/, '');
+  let n = 1;
+  do d.id = `${base}_copia${n > 1 ? n : ''}`; while ((MAPS[d.id] || d.id === def.id) && n++ < 99);
+  d.name = `${def.name.replace(/ \(copia.*\)$/, '')} (copia${n > 1 ? ` ${n}` : ''})`;
+  return d;
+}
