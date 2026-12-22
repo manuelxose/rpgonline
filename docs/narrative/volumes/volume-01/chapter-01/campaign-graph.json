@@ -1,0 +1,4316 @@
+{
+ "$schema": "../../../schemas/campaign-graph.schema.json",
+ "id": "v1-c1",
+ "version": 1,
+ "title": "El toque de relevo",
+ "locale": "es",
+ "entry": "prologue",
+ "later": {
+  "II:i1": "Forjas Anegadas",
+  "II:i2": "Santuario Hueco",
+  "II:i3": "Bosque de Ceniza Fría",
+  "II:travel": "Viajes del Acto I",
+  "III:intA": "La Bóveda",
+  "III:intB": "La Brecha",
+  "V:finA": "El Último Fuego",
+  "V:finB": "El Trono Vacío"
+ },
+ "removals": [
+  {
+   "who": "noa",
+   "when": "noa_missing"
+  },
+  {
+   "who": "elias",
+   "when": "noa_missing"
+  },
+  {
+   "who": "elias",
+   "when": "elias_dead"
+  },
+  {
+   "who": "tiso",
+   "when": "tiso_gone"
+  },
+  {
+   "who": "migas",
+   "when": "tiso_gone"
+  },
+  {
+   "who": "migas",
+   "when": "migas_rest"
+  },
+  {
+   "who": "migas",
+   "when": "migas_free"
+  },
+  {
+   "who": "candela",
+   "when": "candela_gone"
+  }
+ ],
+ "shops": {
+  "shop_oda": {
+   "keeper": "oda",
+   "stock": [
+    {
+     "item": "healing_potion",
+     "qty": 1
+    },
+    {
+     "item": "antidote",
+     "qty": 1
+    },
+    {
+     "item": "ward_charm",
+     "qty": 1
+    }
+   ]
+  },
+  "shop_candela": {
+   "keeper": "candela",
+   "closed": [
+    "vela_refused",
+    "candela_gone"
+   ],
+   "stock": [
+    {
+     "item": "antidote",
+     "qty": 2
+    }
+   ]
+  },
+  "shop_garran": {
+   "keeper": "garran",
+   "stock": [
+    {
+     "item": "healing_potion",
+     "qty": 2
+    },
+    {
+     "item": "antidote",
+     "qty": 1
+    },
+    {
+     "item": "reinforced_shield",
+     "qty": 1
+    },
+    {
+     "item": "iron_sword",
+     "qty": 1,
+     "when": [
+      "market_saved"
+     ]
+    },
+    {
+     "item": "prayer_beads",
+     "qty": 1,
+     "when": [
+      "market_saved"
+     ]
+    }
+   ]
+  },
+  "shop_garran_after": {
+   "keeper": "garran",
+   "random": {
+    "cards": 5,
+    "market": 1
+   },
+   "reducedBy": {
+    "when": "streets_lost",
+    "cards": 3
+   },
+   "stock": []
+  }
+ },
+ "camps": {
+  "camp_posta": "c1_lead",
+  "camp_vispera": "c1_eve",
+  "camp_guardia": "night_watch"
+ },
+ "state": {
+  "lead_shown": {
+   "category": "knowledge",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_supper"
+   ],
+   "meaning": "El grupo ha hablado claro y puede enseñar el plomo"
+  },
+  "lead_hidden": {
+   "category": "relation",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_eve"
+   ],
+   "meaning": "Cada uno guardó el suyo: conversación pendiente"
+  },
+  "coffin_opened": {
+   "category": "knowledge",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_supper"
+   ],
+   "meaning": "Se sabe que el entierro de Anselmo fue falso"
+  },
+  "coffin_carried": {
+   "category": "resource",
+   "visibility": "hidden",
+   "payoff": [
+    "c1_anselmo"
+   ],
+   "meaning": "El ataúd vuelve a Brasal y servirá para su dueño"
+  },
+  "late_arrival": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_gate"
+   ],
+   "meaning": "Se llega con la puerta cerrada"
+  },
+  "oda_friend": {
+   "category": "relation",
+   "visibility": "delayed",
+   "payoff": [
+    "II:travel",
+    "III:intA",
+    "III:intB"
+   ],
+   "meaning": "Oda regala, y confesará antes"
+  },
+  "oda_lied": {
+   "category": "knowledge",
+   "visibility": "delayed",
+   "payoff": [
+    "III:intA",
+    "III:intB"
+   ],
+   "meaning": "Oda mintió sobre los plomos y lo sabe"
+  },
+  "hound_truth": {
+   "category": "knowledge",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_square"
+   ],
+   "meaning": "Los perros vuelven a casa, no cazan"
+  },
+  "hounds_thinned": {
+   "category": "victory",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_e2"
+   ],
+   "meaning": "Un sabueso menos en la primera oleada"
+  },
+  "bastian_warned": {
+   "category": "relation",
+   "visibility": "delayed",
+   "payoff": [
+    "III:intA",
+    "III:intB"
+   ],
+   "meaning": "Bastián supo de los plomos desde la primera noche"
+  },
+  "bastian_cornered": {
+   "category": "relation",
+   "visibility": "delayed",
+   "payoff": [
+    "III:intA",
+    "III:intB"
+   ],
+   "meaning": "Lo acorralaron delante de su hija"
+  },
+  "fuero_paid": {
+   "category": "broken_agreement",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_morning",
+    "c1_gate_formal",
+    "III:intA",
+    "III:intB"
+   ],
+   "meaning": "Cobraron por irse y no se fueron"
+  },
+  "market_saved": {
+   "category": "reputation",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_market",
+    "c1_hounds_won"
+   ],
+   "meaning": "El Mercado abre con más género"
+  },
+  "streets_saved": {
+   "category": "reputation",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_streets",
+    "c1_e4"
+   ],
+   "meaning": "Las tres calles se fían y salen antes"
+  },
+  "tiso_gone": {
+   "category": "npc",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_eve",
+    "II:i3"
+   ],
+   "meaning": "Tiso se fue con los perros; está en el bosque"
+  },
+  "migas_alive": {
+   "category": "npc",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_eve",
+    "c1_noa_lamp",
+    "II:i3"
+   ],
+   "meaning": "Migas acompaña al grupo"
+  },
+  "migas_rest": {
+   "category": "npc",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_eve"
+   ],
+   "meaning": "Migas se apagó en su estera"
+  },
+  "migas_free": {
+   "category": "npc",
+   "visibility": "hidden",
+   "payoff": [
+    "c1_eve",
+    "II:i3"
+   ],
+   "meaning": "Migas volvió a la colina; se la ve de lejos"
+  },
+  "half_day": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_vigil"
+   ],
+   "meaning": "Queda un solo sitio al que ir"
+  },
+  "went_mine": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_hub_late",
+    "c1_dusk"
+   ],
+   "meaning": "Se fue a la galería"
+  },
+  "went_tower": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_hub_late",
+    "c1_anselmo"
+   ],
+   "meaning": "Se subió a la torre"
+  },
+  "went_vigil": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_hub_late",
+    "c1_dusk"
+   ],
+   "meaning": "Se habló con Candela"
+  },
+  "noa_safe": {
+   "category": "npc",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_noa",
+    "c1_gate_truth",
+    "V:finA"
+   ],
+   "meaning": "Noa salió de la galería"
+  },
+  "noa_missing": {
+   "category": "npc",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_gate_father",
+    "c1_noa_lamp",
+    "II:i3",
+    "V:finB"
+   ],
+   "meaning": "Noa y Elías siguen bajo tierra"
+  },
+  "elias_dead": {
+   "category": "npc",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i1"
+   ],
+   "meaning": "Elías no salió: la Cuadrilla guía en las Forjas sin quien mejor conocía el agua"
+  },
+  "siete_ally": {
+   "category": "reputation",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_plan",
+    "II:i1"
+   ],
+   "meaning": "La Cuadrilla debe un favor"
+  },
+  "siete_grudge": {
+   "category": "reputation",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i1"
+   ],
+   "meaning": "La Cuadrilla cobra por guiar"
+  },
+  "said_return": {
+   "category": "promise",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_voice_mine",
+    "II:i3"
+   ],
+   "meaning": "Prometieron volver a por Noa y Elías"
+  },
+  "said_never": {
+   "category": "promise",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_voice_noa",
+    "V:finB"
+   ],
+   "meaning": "Dijeron a Noa que no tendría que bajar"
+  },
+  "rope_answered": {
+   "category": "knowledge",
+   "visibility": "delayed",
+   "payoff": [
+    "crypt"
+   ],
+   "meaning": "Anselmo sabe que alguien viene y avisa"
+  },
+  "rope_cut": {
+   "category": "broken_agreement",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_anselmo",
+    "c1_won_costly",
+    "III:intB"
+   ],
+   "meaning": "La campana no puede avisar por la soga"
+  },
+  "lot_known": {
+   "category": "knowledge",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_noa",
+    "c1_gate_father",
+    "c1_gate_formal"
+   ],
+   "meaning": "Saben que a Noa le tocaba bajar"
+  },
+  "has_lot": {
+   "category": "resource",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_plan"
+   ],
+   "meaning": "Tienen la prueba"
+  },
+  "vela_promise": {
+   "category": "promise",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_voice_promise",
+    "II:i2"
+   ],
+   "meaning": "«Alguien se quedará.»"
+  },
+  "vela_refused": {
+   "category": "reputation",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_vigil",
+    "II:i2"
+   ],
+   "meaning": "Candela no vuelve a leerles la lista"
+  },
+  "names_read": {
+   "category": "knowledge",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i2",
+    "V:finA"
+   ],
+   "meaning": "La lista se leyó en voz alta: el coro recuerda nombres"
+  },
+  "knows_formula": {
+   "category": "knowledge",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_plan"
+   ],
+   "meaning": "Conocen la fórmula del relevo"
+  },
+  "bond_told": {
+   "category": "relation",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_voice_promise",
+    "c1_voice_mine",
+    "c1_voice_noa",
+    "c1_voice_plain"
+   ],
+   "meaning": "Se han contado el puesto que dejaron"
+  },
+  "stair_scouted": {
+   "category": "knowledge",
+   "visibility": "immediate",
+   "payoff": [
+    "crypt"
+   ],
+   "meaning": "Conocen la entrada de la cripta"
+  },
+  "noa_knows": {
+   "category": "relation",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_gate_truth",
+    "III:intA",
+    "V:finA"
+   ],
+   "meaning": "Noa decide por sí misma"
+  },
+  "noa_wonders": {
+   "category": "relation",
+   "visibility": "delayed",
+   "payoff": [
+    "III:intA"
+   ],
+   "meaning": "Noa se lo preguntará a su padre"
+  },
+  "plan_relief": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "crypt",
+    "c1_won_relief",
+    "c1_lost_relief"
+   ],
+   "meaning": "Bajar a relevar"
+  },
+  "plan_seal": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_won_seal",
+    "c1_lost_seal"
+   ],
+   "meaning": "Bajar y volar la escalera"
+  },
+  "plan_truth": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_gate_truth",
+    "c1_won_truth"
+   ],
+   "meaning": "Contarlo antes de bajar"
+  },
+  "plan_steel": {
+   "category": "objective",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_won_steel"
+   ],
+   "meaning": "Acabar con él y nada más"
+  },
+  "town_knows": {
+   "category": "knowledge",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_e4",
+    "V:finA"
+   ],
+   "meaning": "Brasal sabe lo del sorteo: requisito de «Turnos»"
+  },
+  "fuero_fallen": {
+   "category": "reputation",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_smoke",
+    "III:intA",
+    "III:intB"
+   ],
+   "meaning": "Bastián ya no manda"
+  },
+  "crypt_retreat": {
+   "category": "defeat",
+   "visibility": "immediate",
+   "payoff": [
+    "c1_e4"
+   ],
+   "meaning": "Se retiraron a tiempo: dos guardias menos"
+  },
+  "ilvar_name": {
+   "category": "knowledge",
+   "visibility": "delayed",
+   "payoff": [
+    "III:intA",
+    "III:intB"
+   ],
+   "meaning": "Varkhul dijo quién fue el primero en bajar"
+  },
+  "bell_cracked": {
+   "category": "location",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_dawn",
+    "III:intB"
+   ],
+   "meaning": "La campana está rajada"
+  },
+  "watch_owed": {
+   "category": "promise",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i2",
+    "V:finA"
+   ],
+   "meaning": "Alguien dijo que se quedaba"
+  },
+  "crypt_sealed": {
+   "category": "location",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_streets",
+    "II:i1"
+   ],
+   "meaning": "La escalera ya no existe; el calor sale por las Forjas"
+  },
+  "post_empty": {
+   "category": "location",
+   "visibility": "hidden",
+   "payoff": [
+    "V:finB"
+   ],
+   "meaning": "El Hueco gana un sitio"
+  },
+  "anselmo_buried": {
+   "category": "npc",
+   "visibility": "delayed",
+   "payoff": [
+    "III:intB"
+   ],
+   "meaning": "Anselmo descansa; Lope hereda la campana"
+  },
+  "noa_trail": {
+   "category": "knowledge",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i3"
+   ],
+   "meaning": "El candil señala Vallegrís"
+  },
+  "oath_broken": {
+   "category": "broken_agreement",
+   "visibility": "delayed",
+   "payoff": [
+    "V:finA"
+   ],
+   "meaning": "La fórmula se dijo y no se cumplió"
+  },
+  "candela_gone": {
+   "category": "npc",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i2"
+   ],
+   "meaning": "Candela bajó en lugar de quien prometió"
+  },
+  "seven_lost": {
+   "category": "location",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i1"
+   ],
+   "meaning": "La galería del Siete también se cerró"
+  },
+  "saved_cereros": {
+   "category": "reputation",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_streets_partial",
+    "II:i1"
+   ],
+   "meaning": "La botica de Candela sigue surtida"
+  },
+  "saved_pozo": {
+   "category": "reputation",
+   "visibility": "delayed",
+   "payoff": [
+    "c1_streets_partial",
+    "II:i1"
+   ],
+   "meaning": "Los mineros no lo olvidan"
+  },
+  "streets_partial": {
+   "category": "npc",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i2"
+   ],
+   "meaning": "Trece vecinos entre los penitentes"
+  },
+  "streets_lost": {
+   "category": "defeat",
+   "visibility": "delayed",
+   "payoff": [
+    "II:i2",
+    "III:intB"
+   ],
+   "meaning": "Las tres calles bajaron en fila"
+  },
+  "lions": {
+   "category": "location",
+   "visibility": "immediate",
+   "payoff": [
+    "II:travel"
+   ],
+   "meaning": "Descubierto el Paso de los Leones (canon)"
+  }
+ },
+ "nodes": [
+  {
+   "id": "prologue",
+   "type": "scene",
+   "title": "El Ascua Primera",
+   "scene": "scenes/01-el-camino.md#prologue",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_lead"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_prologue",
+   "art": [
+    "prologue-ember"
+   ],
+   "audio": [
+    "amb-cavern",
+    "mus-watch",
+    "sfx-ember-breath"
+   ]
+  },
+  {
+   "id": "c1_lead",
+   "type": "camp",
+   "title": "Cuatro plomos",
+   "scene": "scenes/01-el-camino.md#c1_lead",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when",
+     "party conditions"
+    ],
+    "fallback": "Se oyen las líneas sin condición; castBook reparte los papeles"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "table",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "lead_shown"
+      }
+     ]
+    },
+    {
+     "id": "keep",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "lead_hidden"
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_coffin"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_lead",
+   "art": [
+    "c1-posthouse",
+    "c1-lead"
+   ],
+   "audio": [
+    "amb-rain",
+    "amb-hearth",
+    "sfx-lead-roll",
+    "mus-watch"
+   ],
+   "camp": "camp_posta"
+  },
+  {
+   "id": "c1_coffin",
+   "type": "decision",
+   "title": "El ataúd ligero",
+   "scene": "scenes/01-el-camino.md#c1_coffin",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "open",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "coffin_opened"
+      },
+      {
+       "type": "gold",
+       "n": 25
+      },
+      {
+       "type": "world",
+       "text": "El ataúd de Anselmo Cañas, campanero de Brasal, está lleno de piedras."
+      }
+     ]
+    },
+    {
+     "id": "carry",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "coffin_carried"
+      },
+      {
+       "type": "wound",
+       "hero": "kael",
+       "n": 1
+      }
+     ]
+    },
+    {
+     "id": "leave",
+     "rule": "group",
+     "effects": []
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_fork"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_coffin",
+   "art": [
+    "c1-coffin"
+   ],
+   "audio": [
+    "amb-wind",
+    "sfx-coffin-lid",
+    "sfx-stones"
+   ]
+  },
+  {
+   "id": "c1_fork",
+   "type": "decision",
+   "title": "El collado o la rueda",
+   "scene": "scenes/01-el-camino.md#c1_fork",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": [
+     "oda"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "travel before first mission"
+    ],
+    "fallback": "Dos botones que llevan a escenas distintas"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "ridge",
+     "rule": "group",
+     "effects": [],
+     "to": "c1_ridge"
+    },
+    {
+     "id": "wheel",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "late_arrival"
+      }
+     ],
+     "to": "c1_oda"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_fork",
+   "art": [
+    "c1-valley"
+   ],
+   "audio": [
+    "amb-wind",
+    "sfx-ink"
+   ]
+  },
+  {
+   "id": "c1_oda",
+   "type": "decision",
+   "title": "La rueda de Oda",
+   "scene": "scenes/01-el-camino.md#c1_oda",
+   "requires": [],
+   "cast": {
+    "required": [
+     "oda"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "named shops",
+     "shop from a scene"
+    ],
+    "fallback": "Sin tienda; el regalo de help se entrega igual"
+   },
+   "effects": [
+    {
+     "type": "meet",
+     "who": "oda"
+    }
+   ],
+   "choices": [
+    {
+     "id": "help",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "oda_friend"
+      },
+      {
+       "type": "item",
+       "item": "healing_potion",
+       "hero": "random"
+      }
+     ]
+    },
+    {
+     "id": "ask",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "oda_lied"
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_gate"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_oda",
+   "art": [
+    "inc-peddler",
+    "who-oda"
+   ],
+   "audio": [
+    "amb-road-night",
+    "sfx-keys",
+    "sfx-donkey"
+   ],
+   "shop": "shop_oda"
+  },
+  {
+   "id": "c1_ridge",
+   "type": "decision",
+   "title": "Quietos",
+   "scene": "scenes/01-el-camino.md#c1_ridge",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "run",
+     "rule": "group",
+     "effects": [],
+     "to": "c1_e1"
+    },
+    {
+     "id": "still",
+     "rule": "group",
+     "effects": [],
+     "to": "c1_ridge_still"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_ridge",
+   "art": [
+    "c1-ridge"
+   ],
+   "audio": [
+    "amb-wind",
+    "sfx-hounds-pass",
+    "mus-hunt"
+   ]
+  },
+  {
+   "id": "c1_ridge_still",
+   "type": "scene",
+   "title": "Los que vuelven",
+   "scene": "scenes/01-el-camino.md#c1_ridge_still",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "hound_truth"
+    },
+    {
+     "type": "flag",
+     "id": "late_arrival"
+    },
+    {
+     "type": "wound",
+     "hero": "maelis",
+     "n": 1
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_gate"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_ridge_still",
+   "art": [
+    "c1-ridge"
+   ],
+   "audio": [
+    "sfx-hounds-pass",
+    "sfx-singe",
+    "sfx-gate-close"
+   ]
+  },
+  {
+   "id": "c1_e1",
+   "type": "encounter",
+   "title": "La Cuesta de la Puerta",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": [
+     "portero"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "new map",
+     "skirmish",
+     "outcome grades"
+    ],
+    "fallback": "Página que resuelve en costosa"
+   },
+   "effects": [],
+   "cinematic": null,
+   "art": [],
+   "audio": [
+    "mus-hunt",
+    "amb-wind"
+   ],
+   "gameplay": "encounters/encounters.md#c1_e1",
+   "outcomes": [
+    {
+     "grade": "complete",
+     "engine": "heroes",
+     "to": "c1_ridge_won",
+     "effects": []
+    },
+    {
+     "grade": "costly",
+     "engine": "heroes",
+     "to": "c1_ridge_won",
+     "effects": [
+      {
+       "type": "wound",
+       "hero": "random",
+       "n": 1
+      }
+     ]
+    },
+    {
+     "grade": "defeat",
+     "engine": "hollow",
+     "to": "c1_ridge_lost",
+     "effects": [],
+     "failure": true
+    }
+   ],
+   "provisional": "costly"
+  },
+  {
+   "id": "c1_ridge_won",
+   "type": "scene",
+   "title": "Antes de que cierren",
+   "scene": "scenes/01-el-camino.md#c1_ridge_won",
+   "requires": [],
+   "cast": {
+    "required": [
+     "portero"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Sin la línea de la costosa"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "hounds_thinned"
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_gate"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_ridge_won",
+   "art": [
+    "c1-gate"
+   ],
+   "audio": [
+    "sfx-portcullis",
+    "mus-hunt"
+   ]
+  },
+  {
+   "id": "c1_ridge_lost",
+   "type": "scene",
+   "title": "Por la tapia del mercado",
+   "scene": "scenes/01-el-camino.md#c1_ridge_lost",
+   "requires": [],
+   "cast": {
+    "required": [
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "meet",
+     "who": "garran"
+    },
+    {
+     "type": "flag",
+     "id": "hound_truth"
+    },
+    {
+     "type": "flag",
+     "id": "late_arrival"
+    },
+    {
+     "type": "wound",
+     "hero": "all",
+     "n": 1
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_gate"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_ridge_lost",
+   "art": [
+    "market",
+    "who-garran"
+   ],
+   "audio": [
+    "sfx-postern",
+    "amb-street-night"
+   ]
+  },
+  {
+   "id": "c1_gate",
+   "type": "scene",
+   "title": "La pregunta",
+   "scene": "scenes/02-la-noche.md#c1_gate",
+   "requires": [],
+   "cast": {
+    "required": [
+     "bastian",
+     "lope",
+     "portero"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when",
+     "party conditions"
+    ],
+    "fallback": "Se oye la variante de día, sin condición"
+   },
+   "effects": [
+    {
+     "type": "meet",
+     "who": "bastian"
+    },
+    {
+     "type": "meet",
+     "who": "lope"
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_supper"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_gate",
+   "art": [
+    "c1-square",
+    "who-bastian",
+    "who-lope"
+   ],
+   "audio": [
+    "amb-square",
+    "sfx-fountain"
+   ]
+  },
+  {
+   "id": "c1_supper",
+   "type": "decision",
+   "title": "Siéntense",
+   "scene": "scenes/02-la-noche.md#c1_supper",
+   "requires": [],
+   "cast": {
+    "required": [
+     "bastian",
+     "noa"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "party conditions"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "truth",
+     "rule": "group",
+     "when": [
+      "lead_shown"
+     ],
+     "effects": [
+      {
+       "type": "flag",
+       "id": "bastian_warned"
+      }
+     ]
+    },
+    {
+     "id": "coffin",
+     "rule": "group",
+     "when": [
+      "coffin_opened"
+     ],
+     "effects": [
+      {
+       "type": "flag",
+       "id": "bastian_cornered"
+      }
+     ]
+    },
+    {
+     "id": "work",
+     "rule": "group",
+     "effects": []
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_offer"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_supper",
+   "art": [
+    "c1-supper",
+    "who-bastian",
+    "who-noa"
+   ],
+   "audio": [
+    "amb-hearth",
+    "sfx-cutlery",
+    "mus-courtesy"
+   ]
+  },
+  {
+   "id": "c1_offer",
+   "type": "decision",
+   "title": "Cien monedas",
+   "scene": "scenes/02-la-noche.md#c1_offer",
+   "requires": [],
+   "cast": {
+    "required": [
+     "bastian"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "take",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "fuero_paid"
+      },
+      {
+       "type": "gold",
+       "n": 100
+      }
+     ]
+    },
+    {
+     "id": "refuse",
+     "rule": "group",
+     "effects": []
+    }
+   ],
+   "transitions": [
+    {
+     "to": "prologue_bells"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_offer",
+   "art": [
+    "c1-supper"
+   ],
+   "audio": [
+    "sfx-coin-bag",
+    "sfx-candle-out"
+   ]
+  },
+  {
+   "id": "prologue_bells",
+   "type": "scene",
+   "title": "Las campanas",
+   "scene": "scenes/02-la-noche.md#prologue_bells",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_square"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_prologue_bells",
+   "art": [
+    "prologue-bells"
+   ],
+   "audio": [
+    "sfx-bell-nine",
+    "amb-wind"
+   ]
+  },
+  {
+   "id": "c1_square",
+   "type": "decision",
+   "title": "Los perros de Tiso",
+   "scene": "scenes/02-la-noche.md#c1_square",
+   "requires": [],
+   "cast": {
+    "required": [
+     "tiso",
+     "garran",
+     "bastian"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "market",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "market_saved"
+      }
+     ],
+     "to": "c1_e2"
+    },
+    {
+     "id": "streets",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "streets_saved"
+      }
+     ],
+     "to": "c1_e2"
+    },
+    {
+     "id": "open",
+     "rule": "group",
+     "when": [
+      "hound_truth"
+     ],
+     "effects": [],
+     "to": "c1_hounds_open"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_square",
+   "art": [
+    "c1-hounds",
+    "who-tiso"
+   ],
+   "audio": [
+    "amb-fire-doors",
+    "sfx-scratch",
+    "mus-hunt"
+   ]
+  },
+  {
+   "id": "c1_hounds_open",
+   "type": "scene",
+   "title": "Abridles",
+   "scene": "scenes/02-la-noche.md#c1_hounds_open",
+   "requires": [
+    "hound_truth"
+   ],
+   "cast": {
+    "required": [
+     "tiso"
+    ],
+    "optional": [
+     "migas"
+    ]
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "streets_saved"
+    },
+    {
+     "type": "wound",
+     "hero": "random",
+     "n": 1
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_migas"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_hounds_open",
+   "art": [
+    "c1-hounds"
+   ],
+   "audio": [
+    "sfx-latch",
+    "sfx-embers-settle",
+    "mus-home"
+   ]
+  },
+  {
+   "id": "c1_e2",
+   "type": "encounter",
+   "title": "Los perros vuelven",
+   "requires": [],
+   "cast": {
+    "required": [
+     "tiso"
+    ],
+    "optional": [
+     "garran"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "new map",
+     "skirmish",
+     "outcome grades"
+    ],
+    "fallback": "Página que resuelve en costosa"
+   },
+   "effects": [],
+   "cinematic": null,
+   "art": [],
+   "audio": [
+    "mus-hunt",
+    "amb-fire-doors"
+   ],
+   "gameplay": "encounters/encounters.md#c1_e2",
+   "outcomes": [
+    {
+     "grade": "complete",
+     "engine": "heroes",
+     "to": "c1_hounds_won",
+     "effects": []
+    },
+    {
+     "grade": "costly",
+     "engine": "heroes",
+     "to": "c1_hounds_won",
+     "effects": [
+      {
+       "type": "wound",
+       "hero": "random",
+       "n": 2
+      }
+     ]
+    },
+    {
+     "grade": "defeat",
+     "engine": "hollow",
+     "to": "c1_hounds_lost",
+     "effects": [],
+     "failure": true
+    }
+   ],
+   "provisional": "costly"
+  },
+  {
+   "id": "c1_hounds_won",
+   "type": "scene",
+   "title": "Clarea",
+   "scene": "scenes/02-la-noche.md#c1_hounds_won",
+   "requires": [],
+   "cast": {
+    "required": [
+     "tiso",
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_migas"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_hounds_won",
+   "art": [
+    "c1-hounds"
+   ],
+   "audio": [
+    "amb-dawn",
+    "sfx-collar"
+   ]
+  },
+  {
+   "id": "c1_hounds_lost",
+   "type": "scene",
+   "title": "Se van con él",
+   "scene": "scenes/02-la-noche.md#c1_hounds_lost",
+   "requires": [],
+   "cast": {
+    "required": [
+     "tiso"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "tiso_gone"
+    },
+    {
+     "type": "wound",
+     "hero": "all",
+     "n": 1
+    },
+    {
+     "type": "world",
+     "text": "Tiso Barral salió de Brasal antes del alba, con sus perros. No ha vuelto."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_morning"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_hounds_lost",
+   "art": [
+    "c1-tiso-leaves",
+    "who-tiso"
+   ],
+   "audio": [
+    "sfx-whistle-bone",
+    "amb-fire-doors"
+   ]
+  },
+  {
+   "id": "c1_migas",
+   "type": "decision",
+   "title": "La de la cinta",
+   "scene": "scenes/02-la-noche.md#c1_migas",
+   "requires": [],
+   "cast": {
+    "required": [
+     "tiso",
+     "migas"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "call",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "migas_alive"
+      },
+      {
+       "type": "world",
+       "text": "Una perra de ceniza duerme en casa de Tiso. La estera no se ha quemado."
+      }
+     ]
+    },
+    {
+     "id": "rest",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "migas_rest"
+      },
+      {
+       "type": "item",
+       "item": "antidote",
+       "hero": "random"
+      }
+     ]
+    },
+    {
+     "id": "free",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "migas_free"
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_morning"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_migas",
+   "art": [
+    "c1-migas",
+    "who-tiso"
+   ],
+   "audio": [
+    "sfx-scratch",
+    "mus-home"
+   ]
+  },
+  {
+   "id": "c1_morning",
+   "type": "scene",
+   "title": "Desde dentro",
+   "scene": "scenes/03-el-dia.md#c1_morning",
+   "requires": [],
+   "cast": {
+    "required": [
+     "jimena",
+     "lope",
+     "candela",
+     "bastian"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when",
+     "party conditions"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [
+    {
+     "type": "meet",
+     "who": "jimena"
+    },
+    {
+     "type": "meet",
+     "who": "candela"
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_hub"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_morning",
+   "art": [
+    "c1-niches",
+    "who-jimena",
+    "who-candela",
+    "who-bastian",
+    "who-lope"
+   ],
+   "audio": [
+    "amb-graveyard",
+    "sfx-rumble"
+   ]
+  },
+  {
+   "id": "c1_hub",
+   "type": "map",
+   "title": "Un día",
+   "scene": "scenes/03-el-dia.md#c1_hub",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "town map"
+    ],
+    "fallback": "Tres botones en una escena"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "mine",
+     "rule": "group",
+     "effects": [],
+     "to": "c1_mine"
+    },
+    {
+     "id": "tower",
+     "rule": "group",
+     "effects": [],
+     "to": "c1_tower"
+    },
+    {
+     "id": "vigil",
+     "rule": "group",
+     "effects": [],
+     "to": "c1_vigil"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_hub",
+   "art": [
+    "c1-town-map"
+   ],
+   "audio": [
+    "amb-square",
+    "sfx-ink"
+   ]
+  },
+  {
+   "id": "c1_hub_late",
+   "type": "map",
+   "title": "Medio día",
+   "scene": "scenes/03-el-dia.md#c1_hub_late",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "town map"
+    ],
+    "fallback": "Botones en una escena"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "half_day"
+    }
+   ],
+   "choices": [
+    {
+     "id": "mine",
+     "rule": "group",
+     "when": [
+      "!went_mine"
+     ],
+     "effects": [],
+     "to": "c1_mine"
+    },
+    {
+     "id": "tower",
+     "rule": "group",
+     "when": [
+      "!went_tower"
+     ],
+     "effects": [],
+     "to": "c1_tower"
+    },
+    {
+     "id": "vigil",
+     "rule": "group",
+     "when": [
+      "!went_vigil"
+     ],
+     "effects": [],
+     "to": "c1_vigil"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_hub_late",
+   "art": [
+    "c1-town-map"
+   ],
+   "audio": [
+    "amb-square",
+    "sfx-ink"
+   ]
+  },
+  {
+   "id": "c1_mine",
+   "type": "scene",
+   "title": "Una escalera que baja",
+   "scene": "scenes/03-el-dia.md#c1_mine",
+   "requires": [],
+   "cast": {
+    "required": [
+     "jimena",
+     "noa"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "party conditions"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "went_mine"
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_e3"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_mine",
+   "art": [
+    "c1-mine",
+    "who-jimena",
+    "who-noa"
+   ],
+   "audio": [
+    "amb-mine",
+    "sfx-knock-three",
+    "mus-count"
+   ]
+  },
+  {
+   "id": "c1_e3",
+   "type": "encounter",
+   "title": "La galería del Siete",
+   "requires": [
+    "went_mine"
+   ],
+   "cast": {
+    "required": [
+     "jimena",
+     "noa",
+     "rufo",
+     "chata",
+     "elias"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "new map",
+     "skirmish",
+     "outcome grades"
+    ],
+    "fallback": "Página que resuelve en completa"
+   },
+   "effects": [],
+   "cinematic": null,
+   "art": [],
+   "audio": [
+    "mus-count",
+    "amb-mine"
+   ],
+   "gameplay": "encounters/encounters.md#c1_e3",
+   "outcomes": [
+    {
+     "grade": "complete",
+     "engine": "heroes",
+     "to": "c1_mine_full",
+     "effects": []
+    },
+    {
+     "grade": "costly",
+     "engine": "heroes",
+     "to": "c1_mine_full",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "elias_dead"
+      }
+     ]
+    },
+    {
+     "grade": "partial",
+     "engine": "hollow",
+     "to": "c1_mine_partial",
+     "effects": [],
+     "failure": true
+    },
+    {
+     "grade": "defeat",
+     "engine": "hollow",
+     "to": "c1_mine_lost",
+     "effects": [],
+     "failure": true
+    }
+   ],
+   "provisional": "complete"
+  },
+  {
+   "id": "c1_mine_full",
+   "type": "scene",
+   "title": "Cuadra",
+   "scene": "scenes/03-el-dia.md#c1_mine_full",
+   "requires": [],
+   "cast": {
+    "required": [
+     "noa",
+     "jimena"
+    ],
+    "optional": [
+     "rufo",
+     "elias"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when",
+     "party conditions"
+    ],
+    "fallback": "Líneas de la completa"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "noa_safe"
+    },
+    {
+     "type": "flag",
+     "id": "siete_ally"
+    },
+    {
+     "type": "gold",
+     "n": 75
+    },
+    {
+     "type": "world",
+     "text": "La Cuadrilla del Siete os debe la vida de su gente. Jimena Tormo no suele deber nada."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_dusk",
+     "when": [
+      "half_day"
+     ]
+    },
+    {
+     "to": "c1_hub_late"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_mine_full",
+   "art": [
+    "c1-mine-out"
+   ],
+   "audio": [
+    "amb-dawn",
+    "sfx-tag-turn",
+    "mus-count"
+   ]
+  },
+  {
+   "id": "c1_mine_partial",
+   "type": "decision",
+   "title": "La última",
+   "scene": "scenes/03-el-dia.md#c1_mine_partial",
+   "requires": [],
+   "cast": {
+    "required": [
+     "jimena"
+    ],
+    "optional": [
+     "noa",
+     "elias"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "outcome grades"
+    ],
+    "fallback": "Se usa c1_mine_lost"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "noa_missing"
+    },
+    {
+     "type": "flag",
+     "id": "siete_ally"
+    },
+    {
+     "type": "gold",
+     "n": 50
+    },
+    {
+     "type": "world",
+     "text": "Noa Arce y Elías siguen bajo tierra. Alguien ha dejado sus chapas vueltas del revés."
+    }
+   ],
+   "choices": [
+    {
+     "id": "promise",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "said_return"
+      }
+     ]
+    },
+    {
+     "id": "silent",
+     "rule": "group",
+     "effects": []
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_dusk",
+     "when": [
+      "half_day"
+     ]
+    },
+    {
+     "to": "c1_hub_late"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_mine_partial",
+   "art": [
+    "c1-mine-gap"
+   ],
+   "audio": [
+    "amb-mine",
+    "sfx-rock-settle"
+   ]
+  },
+  {
+   "id": "c1_mine_lost",
+   "type": "decision",
+   "title": "Cuatro chapas",
+   "scene": "scenes/03-el-dia.md#c1_mine_lost",
+   "requires": [],
+   "cast": {
+    "required": [
+     "jimena"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "noa_missing"
+    },
+    {
+     "type": "flag",
+     "id": "siete_grudge"
+    },
+    {
+     "type": "wound",
+     "hero": "all",
+     "n": 1
+    },
+    {
+     "type": "world",
+     "text": "Noa Arce y Elías siguen bajo tierra. Alguien ha dejado sus chapas vueltas del revés."
+    }
+   ],
+   "choices": [
+    {
+     "id": "promise",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "said_return"
+      }
+     ]
+    },
+    {
+     "id": "silent",
+     "rule": "group",
+     "effects": []
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_dusk",
+     "when": [
+      "half_day"
+     ]
+    },
+    {
+     "to": "c1_hub_late"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_mine_lost",
+   "art": [
+    "c1-mine"
+   ],
+   "audio": [
+    "amb-rain",
+    "sfx-tag-turn"
+   ]
+  },
+  {
+   "id": "c1_tower",
+   "type": "decision",
+   "title": "Dos tirones",
+   "scene": "scenes/03-el-dia.md#c1_tower",
+   "requires": [],
+   "cast": {
+    "required": [
+     "lope"
+    ],
+    "optional": [
+     "anselmo"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "party conditions"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "went_tower"
+    }
+   ],
+   "choices": [
+    {
+     "id": "answer",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "rope_answered"
+      }
+     ]
+    },
+    {
+     "id": "cut",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "rope_cut"
+      }
+     ]
+    },
+    {
+     "id": "leave",
+     "rule": "group",
+     "effects": []
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_lot"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_tower",
+   "art": [
+    "c1-tower",
+    "who-lope"
+   ],
+   "audio": [
+    "amb-tower",
+    "sfx-rope-two",
+    "sfx-rope-fall"
+   ]
+  },
+  {
+   "id": "c1_lot",
+   "type": "decision",
+   "title": "La ficha",
+   "scene": "scenes/03-el-dia.md#c1_lot",
+   "requires": [
+    "went_tower"
+   ],
+   "cast": {
+    "required": [
+     "lope"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "lot_known"
+    }
+   ],
+   "choices": [
+    {
+     "id": "take",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "has_lot"
+      }
+     ]
+    },
+    {
+     "id": "leave",
+     "rule": "group",
+     "effects": []
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_dusk",
+     "when": [
+      "half_day"
+     ]
+    },
+    {
+     "to": "c1_hub_late"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_lot",
+   "art": [
+    "c1-lot"
+   ],
+   "audio": [
+    "sfx-plank",
+    "sfx-page",
+    "mus-watch"
+   ]
+  },
+  {
+   "id": "c1_vigil",
+   "type": "decision",
+   "title": "Cuarenta y tres",
+   "scene": "scenes/03-el-dia.md#c1_vigil",
+   "requires": [],
+   "cast": {
+    "required": [
+     "candela"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "named shops",
+     "party conditions"
+    ],
+    "fallback": "Sin tienda; el amuleto se entrega igual"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "went_vigil"
+    }
+   ],
+   "choices": [
+    {
+     "id": "promise",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "vela_promise"
+      },
+      {
+       "type": "flag",
+       "id": "knows_formula"
+      },
+      {
+       "type": "item",
+       "item": "ward_charm",
+       "hero": "maelis"
+      }
+     ]
+    },
+    {
+     "id": "refuse",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "vela_refused"
+      }
+     ]
+    },
+    {
+     "id": "read",
+     "rule": "group",
+     "when": [
+      "!half_day"
+     ],
+     "effects": [
+      {
+       "type": "flag",
+       "id": "names_read"
+      },
+      {
+       "type": "flag",
+       "id": "knows_formula"
+      },
+      {
+       "type": "world",
+       "text": "Cuarenta y tres nombres se han leído en voz alta en la calle Cereros. No se hacía desde que hay memoria."
+      }
+     ],
+     "to": "c1_dusk"
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_dusk",
+     "when": [
+      "half_day"
+     ]
+    },
+    {
+     "to": "c1_hub_late"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_vigil",
+   "art": [
+    "c1-vigil",
+    "who-candela"
+   ],
+   "audio": [
+    "amb-candles",
+    "sfx-match",
+    "mus-vigil"
+   ],
+   "shop": "shop_candela"
+  },
+  {
+   "id": "c1_dusk",
+   "type": "scene",
+   "title": "Lo que no se hizo",
+   "scene": "scenes/03-el-dia.md#c1_dusk",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Texto sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_dusk_mine",
+     "when": [
+      "!went_mine"
+     ]
+    },
+    {
+     "to": "c1_market"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_dusk",
+   "art": [
+    "c1-square"
+   ],
+   "audio": [
+    "amb-street-night",
+    "sfx-shutters"
+   ]
+  },
+  {
+   "id": "c1_dusk_mine",
+   "type": "scene",
+   "title": "Dejaron de dar golpes",
+   "scene": "scenes/03-el-dia.md#c1_dusk_mine",
+   "requires": [
+    "!went_mine"
+   ],
+   "cast": {
+    "required": [
+     "jimena",
+     "bastian"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "noa_missing"
+    },
+    {
+     "type": "flag",
+     "id": "siete_grudge"
+    },
+    {
+     "type": "world",
+     "text": "Noa Arce y Elías siguen bajo tierra. Alguien ha dejado sus chapas vueltas del revés."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_market"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_dusk_mine",
+   "art": [
+    "c1-square",
+    "who-jimena",
+    "who-bastian"
+   ],
+   "audio": [
+    "amb-street-night",
+    "mus-count"
+   ]
+  },
+  {
+   "id": "c1_market",
+   "type": "shop",
+   "title": "Garrán abre tarde",
+   "scene": "scenes/04-la-vispera.md#c1_market",
+   "requires": [],
+   "cast": {
+    "required": [
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "named shops",
+     "shop from a scene",
+     "Beat.when"
+    ],
+    "fallback": "Escena sin tienda; el oro se gasta en market"
+   },
+   "effects": [
+    {
+     "type": "meet",
+     "who": "garran"
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_eve"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_market",
+   "art": [
+    "market",
+    "who-garran"
+   ],
+   "audio": [
+    "amb-market-night",
+    "sfx-scale"
+   ],
+   "shop": "shop_garran"
+  },
+  {
+   "id": "c1_eve",
+   "type": "camp",
+   "title": "Una olla",
+   "scene": "scenes/04-la-vispera.md#c1_eve",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": [
+     "tiso",
+     "migas"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when",
+     "party conditions"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "stories",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "bond_told"
+      }
+     ]
+    },
+    {
+     "id": "rest",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "item",
+       "item": "healing_potion",
+       "hero": "random"
+      }
+     ]
+    },
+    {
+     "id": "scout",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "stair_scouted"
+      },
+      {
+       "type": "item",
+       "item": "antidote",
+       "hero": "random"
+      },
+      {
+       "type": "wound",
+       "hero": "random",
+       "n": 1
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_noa",
+     "when": [
+      "noa_safe",
+      "lot_known"
+     ]
+    },
+    {
+     "to": "c1_plan"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_eve",
+   "art": [
+    "camp"
+   ],
+   "audio": [
+    "amb-hearth",
+    "sfx-pot",
+    "mus-watch"
+   ],
+   "camp": "camp_vispera"
+  },
+  {
+   "id": "c1_noa",
+   "type": "decision",
+   "title": "¿Por qué me miran así?",
+   "scene": "scenes/04-la-vispera.md#c1_noa",
+   "requires": [
+    "noa_safe",
+    "lot_known"
+   ],
+   "cast": {
+    "required": [
+     "noa"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "tell",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "noa_knows"
+      }
+     ]
+    },
+    {
+     "id": "lie",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "said_never"
+      }
+     ]
+    },
+    {
+     "id": "wait",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "noa_wonders"
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_plan"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_noa",
+   "art": [
+    "camp",
+    "who-noa"
+   ],
+   "audio": [
+    "amb-snow",
+    "sfx-lamp"
+   ]
+  },
+  {
+   "id": "c1_plan",
+   "type": "decision",
+   "title": "Cómo se baja",
+   "scene": "scenes/04-la-vispera.md#c1_plan",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when",
+     "party vote"
+    ],
+    "fallback": "Elige quien lleva el libro"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "relief",
+     "rule": "qualified_majority",
+     "when": [
+      "knows_formula"
+     ],
+     "effects": [
+      {
+       "type": "flag",
+       "id": "plan_relief"
+      }
+     ]
+    },
+    {
+     "id": "seal",
+     "rule": "qualified_majority",
+     "when": [
+      "siete_ally"
+     ],
+     "effects": [
+      {
+       "type": "flag",
+       "id": "plan_seal"
+      },
+      {
+       "type": "item",
+       "item": "healing_potion",
+       "hero": "random"
+      }
+     ]
+    },
+    {
+     "id": "truth",
+     "rule": "qualified_majority",
+     "when": [
+      "has_lot"
+     ],
+     "effects": [
+      {
+       "type": "flag",
+       "id": "plan_truth"
+      },
+      {
+       "type": "item",
+       "item": "healing_potion",
+       "hero": "random"
+      },
+      {
+       "type": "item",
+       "item": "healing_potion",
+       "hero": "random"
+      }
+     ]
+    },
+    {
+     "id": "steel",
+     "rule": "qualified_majority",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "plan_steel"
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_gate_truth",
+     "when": [
+      "plan_truth"
+     ]
+    },
+    {
+     "to": "c1_gate_father",
+     "when": [
+      "noa_missing"
+     ]
+    },
+    {
+     "to": "c1_gate_formal"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_plan",
+   "art": [
+    "camp"
+   ],
+   "audio": [
+    "amb-hearth",
+    "mus-decision"
+   ]
+  },
+  {
+   "id": "c1_gate_truth",
+   "type": "scene",
+   "title": "Con luces",
+   "scene": "scenes/04-la-vispera.md#c1_gate_truth",
+   "requires": [
+    "plan_truth"
+   ],
+   "cast": {
+    "required": [
+     "bastian",
+     "candela"
+    ],
+    "optional": [
+     "noa"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "town_knows"
+    },
+    {
+     "type": "flag",
+     "id": "fuero_fallen"
+    },
+    {
+     "type": "world",
+     "text": "Brasal sabe lo del sorteo. El cargo de Fiel del Fuero está vacante."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_voice_promise",
+     "when": [
+      "vela_promise"
+     ]
+    },
+    {
+     "to": "c1_voice_mine",
+     "when": [
+      "said_return"
+     ]
+    },
+    {
+     "to": "c1_voice_noa",
+     "when": [
+      "said_never"
+     ]
+    },
+    {
+     "to": "c1_voice_plain"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_gate_truth",
+   "art": [
+    "c1-lanterns",
+    "who-bastian",
+    "who-noa",
+    "who-candela"
+   ],
+   "audio": [
+    "amb-crowd-low",
+    "sfx-names-walla",
+    "mus-vigil"
+   ]
+  },
+  {
+   "id": "c1_gate_father",
+   "type": "scene",
+   "title": "Tráiganmela",
+   "scene": "scenes/04-la-vispera.md#c1_gate_father",
+   "requires": [
+    "noa_missing",
+    "!plan_truth"
+   ],
+   "cast": {
+    "required": [
+     "bastian"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_voice_promise",
+     "when": [
+      "vela_promise"
+     ]
+    },
+    {
+     "to": "c1_voice_mine",
+     "when": [
+      "said_return"
+     ]
+    },
+    {
+     "to": "c1_voice_plain"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_gate_father",
+   "art": [
+    "c1-niches",
+    "who-bastian"
+   ],
+   "audio": [
+    "amb-graveyard",
+    "sfx-iron-gate"
+   ]
+  },
+  {
+   "id": "c1_gate_formal",
+   "type": "scene",
+   "title": "Buenas noches",
+   "scene": "scenes/04-la-vispera.md#c1_gate_formal",
+   "requires": [
+    "!noa_missing",
+    "!plan_truth"
+   ],
+   "cast": {
+    "required": [
+     "bastian"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_voice_promise",
+     "when": [
+      "vela_promise"
+     ]
+    },
+    {
+     "to": "c1_voice_noa",
+     "when": [
+      "said_never"
+     ]
+    },
+    {
+     "to": "c1_voice_plain"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_gate_formal",
+   "art": [
+    "c1-niches",
+    "who-bastian"
+   ],
+   "audio": [
+    "amb-graveyard",
+    "sfx-chain"
+   ]
+  },
+  {
+   "id": "c1_voice_promise",
+   "type": "scene",
+   "title": "Detrás de la puerta (promesa)",
+   "scene": "scenes/04-la-vispera.md#c1_voice_promise",
+   "requires": [
+    "vela_promise"
+   ],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "crypt"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_voice_promise",
+   "art": [
+    "c1-threshold"
+   ],
+   "audio": [
+    "amb-cavern",
+    "sfx-broom"
+   ]
+  },
+  {
+   "id": "c1_voice_mine",
+   "type": "scene",
+   "title": "Detrás de la puerta (los de abajo)",
+   "scene": "scenes/04-la-vispera.md#c1_voice_mine",
+   "requires": [
+    "said_return",
+    "!vela_promise"
+   ],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "crypt"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_voice_mine",
+   "art": [
+    "c1-threshold"
+   ],
+   "audio": [
+    "amb-cavern",
+    "sfx-drip"
+   ]
+  },
+  {
+   "id": "c1_voice_noa",
+   "type": "scene",
+   "title": "Detrás de la puerta (la mentira)",
+   "scene": "scenes/04-la-vispera.md#c1_voice_noa",
+   "requires": [
+    "said_never",
+    "!vela_promise",
+    "!said_return"
+   ],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "crypt"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_voice_noa",
+   "art": [
+    "c1-threshold"
+   ],
+   "audio": [
+    "amb-cavern"
+   ]
+  },
+  {
+   "id": "c1_voice_plain",
+   "type": "scene",
+   "title": "Detrás de la puerta",
+   "scene": "scenes/04-la-vispera.md#c1_voice_plain",
+   "requires": [
+    "!vela_promise",
+    "!said_return",
+    "!said_never"
+   ],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "crypt"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_voice_plain",
+   "art": [
+    "c1-threshold"
+   ],
+   "audio": [
+    "amb-cavern",
+    "vo-first-watch"
+   ]
+  },
+  {
+   "id": "crypt",
+   "type": "mission",
+   "title": "La Cripta de las Cenizas",
+   "scene": "scenes/05-la-cripta.md#crypt",
+   "requires": [],
+   "cast": {
+    "required": [
+     "varkhul"
+    ],
+    "optional": [
+     "hernan",
+     "anselmo"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "outcome grades",
+     "retreat",
+     "relief action"
+    ],
+    "fallback": "Dos resultados: heroes y hollow; la misión se juega como hoy"
+   },
+   "effects": [],
+   "cinematic": "cinematics/storyboard.md#sb_crypt",
+   "art": [
+    "crypt"
+   ],
+   "audio": [
+    "amb-cavern",
+    "mus-varkhul"
+   ],
+   "gameplay": "encounters/encounters.md#crypt",
+   "engineReward": "25 de oro por héroe si ganan; 1 XP a todos, Hueco incluido",
+   "outcomes": [
+    {
+     "grade": "complete",
+     "engine": "heroes",
+     "to": "crypt_won",
+     "effects": []
+    },
+    {
+     "grade": "costly",
+     "engine": "heroes",
+     "to": "crypt_won",
+     "effects": []
+    },
+    {
+     "grade": "retreat",
+     "engine": "hollow",
+     "to": "c1_retreat",
+     "effects": [],
+     "failure": true
+    },
+    {
+     "grade": "defeat",
+     "engine": "hollow",
+     "to": "crypt_lost",
+     "effects": [],
+     "failure": true
+    }
+   ]
+  },
+  {
+   "id": "crypt_won",
+   "type": "scene",
+   "title": "El primero de los guardianes",
+   "scene": "scenes/05-la-cripta.md#crypt_won",
+   "requires": [],
+   "cast": {
+    "required": [
+     "varkhul"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "outcome grades"
+    ],
+    "fallback": "Va directamente al desenlace del plan"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_won_full",
+     "when": [
+      "grade:complete"
+     ]
+    },
+    {
+     "to": "c1_won_costly",
+     "when": [
+      "grade:costly"
+     ]
+    },
+    {
+     "to": "c1_won_relief",
+     "when": [
+      "plan_relief"
+     ]
+    },
+    {
+     "to": "c1_won_seal",
+     "when": [
+      "plan_seal"
+     ]
+    },
+    {
+     "to": "c1_won_truth",
+     "when": [
+      "plan_truth"
+     ]
+    },
+    {
+     "to": "c1_won_steel"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_crypt_won",
+   "art": [
+    "won"
+   ],
+   "audio": [
+    "mus-varkhul",
+    "sfx-ash-fall"
+   ]
+  },
+  {
+   "id": "c1_won_full",
+   "type": "scene",
+   "title": "Lo que dice un rey",
+   "scene": "scenes/05-la-cripta.md#c1_won_full",
+   "requires": [],
+   "cast": {
+    "required": [
+     "varkhul"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "outcome grades"
+    ],
+    "fallback": "Se omite"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "ilvar_name"
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_won_relief",
+     "when": [
+      "plan_relief"
+     ]
+    },
+    {
+     "to": "c1_won_seal",
+     "when": [
+      "plan_seal"
+     ]
+    },
+    {
+     "to": "c1_won_truth",
+     "when": [
+      "plan_truth"
+     ]
+    },
+    {
+     "to": "c1_won_steel"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_won_full",
+   "art": [
+    "won",
+    "who-varkhul"
+   ],
+   "audio": [
+    "amb-cavern",
+    "mus-vigil"
+   ]
+  },
+  {
+   "id": "c1_won_costly",
+   "type": "scene",
+   "title": "La campana",
+   "scene": "scenes/05-la-cripta.md#c1_won_costly",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "outcome grades"
+    ],
+    "fallback": "Se omite"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "bell_cracked"
+    },
+    {
+     "type": "wound",
+     "hero": "random",
+     "n": 1
+    },
+    {
+     "type": "world",
+     "text": "La campana de Brasal se ha rajado."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_won_relief",
+     "when": [
+      "plan_relief"
+     ]
+    },
+    {
+     "to": "c1_won_seal",
+     "when": [
+      "plan_seal"
+     ]
+    },
+    {
+     "to": "c1_won_truth",
+     "when": [
+      "plan_truth"
+     ]
+    },
+    {
+     "to": "c1_won_steel"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_won_costly",
+   "art": [
+    "won",
+    "c1-tower"
+   ],
+   "audio": [
+    "sfx-bell-crack"
+   ]
+  },
+  {
+   "id": "c1_won_relief",
+   "type": "scene",
+   "title": "¿Quién va?",
+   "scene": "scenes/05-la-cripta.md#c1_won_relief",
+   "requires": [
+    "plan_relief"
+   ],
+   "cast": {
+    "required": [
+     "varkhul",
+     "candela"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "watch_owed"
+    },
+    {
+     "type": "world",
+     "text": "La guardia vieja ha sido relevada. Alguien ha dicho que se queda."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_anselmo",
+     "when": [
+      "went_tower"
+     ]
+    },
+    {
+     "to": "c1_noa_lamp",
+     "when": [
+      "noa_missing"
+     ]
+    },
+    {
+     "to": "c1_dawn"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_won_relief",
+   "art": [
+    "c1-relief",
+    "who-varkhul",
+    "who-candela"
+   ],
+   "audio": [
+    "mus-vigil",
+    "sfx-slab-close"
+   ]
+  },
+  {
+   "id": "c1_won_seal",
+   "type": "scene",
+   "title": "Cuarenta pasos de mecha",
+   "scene": "scenes/05-la-cripta.md#c1_won_seal",
+   "requires": [
+    "plan_seal"
+   ],
+   "cast": {
+    "required": [
+     "jimena",
+     "lope"
+    ],
+    "optional": [
+     "bastian"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "crypt_sealed"
+    },
+    {
+     "type": "world",
+     "text": "La escalera del cementerio ya no existe. En los tejados de Brasal ha empezado a cuajar la nieve."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_dawn"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_won_seal",
+   "art": [
+    "c1-sealed",
+    "who-jimena",
+    "who-lope",
+    "who-bastian"
+   ],
+   "audio": [
+    "sfx-fuse",
+    "sfx-collapse",
+    "amb-snow"
+   ]
+  },
+  {
+   "id": "c1_won_truth",
+   "type": "scene",
+   "title": "Los que estaban arriba",
+   "scene": "scenes/05-la-cripta.md#c1_won_truth",
+   "requires": [
+    "plan_truth",
+    "town_knows"
+   ],
+   "cast": {
+    "required": [
+     "candela",
+     "bastian",
+     "garran"
+    ],
+    "optional": [
+     "noa"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_anselmo"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_won_truth",
+   "art": [
+    "c1-lanterns",
+    "who-garran",
+    "who-candela",
+    "who-noa",
+    "who-bastian"
+   ],
+   "audio": [
+    "amb-crowd-low",
+    "mus-vigil"
+   ]
+  },
+  {
+   "id": "c1_won_steel",
+   "type": "scene",
+   "title": "El puesto vacío",
+   "scene": "scenes/05-la-cripta.md#c1_won_steel",
+   "requires": [
+    "plan_steel"
+   ],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "post_empty"
+    },
+    {
+     "type": "world",
+     "text": "El puesto de la puerta está vacío."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_anselmo",
+     "when": [
+      "went_tower"
+     ]
+    },
+    {
+     "to": "c1_noa_lamp",
+     "when": [
+      "noa_missing"
+     ]
+    },
+    {
+     "to": "c1_dawn"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_won_steel",
+   "art": [
+    "c1-threshold"
+   ],
+   "audio": [
+    "amb-cavern",
+    "sfx-lead-roll"
+   ]
+  },
+  {
+   "id": "c1_anselmo",
+   "type": "scene",
+   "title": "El que tocaba",
+   "scene": "scenes/05-la-cripta.md#c1_anselmo",
+   "requires": [
+    "went_tower",
+    "!crypt_sealed"
+   ],
+   "cast": {
+    "required": [
+     "anselmo",
+     "lope"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "anselmo_buried"
+    },
+    {
+     "type": "world",
+     "text": "Anselmo Cañas está enterrado en Brasal. Esta vez, de verdad."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_noa_lamp",
+     "when": [
+      "noa_missing"
+     ]
+    },
+    {
+     "to": "c1_dawn"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_anselmo",
+   "art": [
+    "c1-anselmo",
+    "c1-burial",
+    "who-anselmo",
+    "who-lope"
+   ],
+   "audio": [
+    "sfx-rope-slack",
+    "amb-graveyard",
+    "mus-home"
+   ]
+  },
+  {
+   "id": "c1_noa_lamp",
+   "type": "scene",
+   "title": "Un candil encendido",
+   "scene": "scenes/05-la-cripta.md#c1_noa_lamp",
+   "requires": [
+    "noa_missing",
+    "!crypt_sealed"
+   ],
+   "cast": {
+    "required": [
+     "bastian"
+    ],
+    "optional": [
+     "migas"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "noa_trail"
+    },
+    {
+     "type": "world",
+     "text": "El candil de Noa apareció encendido detrás del trono. Las huellas bajan hacia el bosque."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_dawn"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_noa_lamp",
+   "art": [
+    "c1-lamp",
+    "who-bastian"
+   ],
+   "audio": [
+    "amb-cavern",
+    "sfx-lamp"
+   ]
+  },
+  {
+   "id": "c1_dawn",
+   "type": "scene",
+   "title": "Hace fresco",
+   "scene": "scenes/05-la-cripta.md#c1_dawn",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when",
+     "party conditions"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "night_watch"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_dawn",
+   "art": [
+    "c1-square"
+   ],
+   "audio": [
+    "amb-square",
+    "sfx-hammer-seven"
+   ]
+  },
+  {
+   "id": "crypt_lost",
+   "type": "scene",
+   "title": "La puerta abierta",
+   "scene": "scenes/06-el-humo.md#crypt_lost",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "c1_lost_seal",
+     "when": [
+      "plan_seal"
+     ]
+    },
+    {
+     "to": "c1_lost_relief",
+     "when": [
+      "plan_relief"
+     ]
+    },
+    {
+     "to": "c1_streets"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_crypt_lost",
+   "art": [
+    "lost"
+   ],
+   "audio": [
+    "sfx-smoke",
+    "mus-ash"
+   ]
+  },
+  {
+   "id": "c1_retreat",
+   "type": "scene",
+   "title": "No se persigue a quien se va",
+   "scene": "scenes/06-el-humo.md#c1_retreat",
+   "requires": [],
+   "cast": {
+    "required": [
+     "varkhul"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "retreat"
+    ],
+    "fallback": "No se alcanza"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "crypt_retreat"
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_lost_seal",
+     "when": [
+      "plan_seal"
+     ]
+    },
+    {
+     "to": "c1_lost_relief",
+     "when": [
+      "plan_relief"
+     ]
+    },
+    {
+     "to": "c1_streets"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_retreat",
+   "art": [
+    "c1-threshold",
+    "who-varkhul"
+   ],
+   "audio": [
+    "amb-cavern",
+    "sfx-smoke"
+   ]
+  },
+  {
+   "id": "c1_lost_relief",
+   "type": "scene",
+   "title": "La palabra dada",
+   "scene": "scenes/06-el-humo.md#c1_lost_relief",
+   "requires": [
+    "plan_relief"
+   ],
+   "cast": {
+    "required": [
+     "candela"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "oath_broken"
+    },
+    {
+     "type": "flag",
+     "id": "candela_gone"
+    },
+    {
+     "type": "world",
+     "text": "Candela Urz bajó a cumplir una promesa que hizo otro."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_streets"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_lost_relief",
+   "art": [
+    "c1-candela-descends",
+    "who-candela"
+   ],
+   "audio": [
+    "sfx-match",
+    "mus-vigil"
+   ]
+  },
+  {
+   "id": "c1_lost_seal",
+   "type": "scene",
+   "title": "La mecha corta",
+   "scene": "scenes/06-el-humo.md#c1_lost_seal",
+   "requires": [
+    "plan_seal"
+   ],
+   "cast": {
+    "required": [
+     "jimena"
+    ],
+    "optional": [
+     "lope"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "crypt_sealed"
+    },
+    {
+     "type": "flag",
+     "id": "seven_lost"
+    },
+    {
+     "type": "world",
+     "text": "La explosión que cerró la cripta cerró también la galería del Siete."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_smoke"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_lost_seal",
+   "art": [
+    "c1-sealed",
+    "who-jimena",
+    "who-lope"
+   ],
+   "audio": [
+    "sfx-fuse",
+    "sfx-collapse",
+    "sfx-tinnitus"
+   ]
+  },
+  {
+   "id": "c1_streets",
+   "type": "decision",
+   "title": "Las tres calles",
+   "scene": "scenes/06-el-humo.md#c1_streets",
+   "requires": [
+    "!crypt_sealed"
+   ],
+   "cast": {
+    "required": [
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "cereros",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "saved_cereros"
+      }
+     ]
+    },
+    {
+     "id": "pozo",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "saved_pozo"
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_e4"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_streets",
+   "art": [
+    "c1-streets",
+    "who-garran"
+   ],
+   "audio": [
+    "amb-smoke-street",
+    "sfx-knuckles",
+    "mus-ash"
+   ]
+  },
+  {
+   "id": "c1_e4",
+   "type": "encounter",
+   "title": "Las tres calles",
+   "requires": [],
+   "cast": {
+    "required": [
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "new map",
+     "skirmish",
+     "outcome grades"
+    ],
+    "fallback": "Página que resuelve en completa"
+   },
+   "effects": [],
+   "cinematic": null,
+   "art": [],
+   "audio": [
+    "mus-ash",
+    "amb-smoke-street"
+   ],
+   "gameplay": "encounters/encounters.md#c1_e4",
+   "outcomes": [
+    {
+     "grade": "complete",
+     "engine": "heroes",
+     "to": "c1_streets_won",
+     "effects": [
+      {
+       "type": "gold",
+       "n": 50
+      }
+     ]
+    },
+    {
+     "grade": "partial",
+     "engine": "heroes",
+     "to": "c1_streets_partial",
+     "effects": [
+      {
+       "type": "wound",
+       "hero": "random",
+       "n": 1
+      }
+     ]
+    },
+    {
+     "grade": "defeat",
+     "engine": "hollow",
+     "to": "c1_streets_lost",
+     "effects": [],
+     "failure": true
+    }
+   ],
+   "provisional": "complete"
+  },
+  {
+   "id": "c1_streets_won",
+   "type": "scene",
+   "title": "Pasa lista el que puede",
+   "scene": "scenes/06-el-humo.md#c1_streets_won",
+   "requires": [],
+   "cast": {
+    "required": [
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "world",
+     "text": "De las tres calles salieron sesenta y uno. No falta nadie."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_smoke"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_streets_won",
+   "art": [
+    "c1-streets",
+    "who-garran"
+   ],
+   "audio": [
+    "amb-crowd-low",
+    "mus-home"
+   ]
+  },
+  {
+   "id": "c1_streets_partial",
+   "type": "scene",
+   "title": "La otra calle",
+   "scene": "scenes/06-el-humo.md#c1_streets_partial",
+   "requires": [],
+   "cast": {
+    "required": [
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "outcome grades",
+     "Beat.when"
+    ],
+    "fallback": "No se alcanza"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "streets_partial"
+    },
+    {
+     "type": "world",
+     "text": "Trece vecinos de Brasal abrieron la puerta."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_smoke"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_streets_partial",
+   "art": [
+    "c1-streets",
+    "who-garran"
+   ],
+   "audio": [
+    "amb-crowd-low"
+   ]
+  },
+  {
+   "id": "c1_streets_lost",
+   "type": "scene",
+   "title": "Abrieron",
+   "scene": "scenes/06-el-humo.md#c1_streets_lost",
+   "requires": [],
+   "cast": {
+    "required": [
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [
+    {
+     "type": "flag",
+     "id": "streets_lost"
+    },
+    {
+     "type": "wound",
+     "hero": "all",
+     "n": 1
+    },
+    {
+     "type": "world",
+     "text": "Las tres calles bajaron en fila, sin que nadie las empujara."
+    }
+   ],
+   "transitions": [
+    {
+     "to": "c1_smoke"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_streets_lost",
+   "art": [
+    "c1-queue",
+    "who-garran"
+   ],
+   "audio": [
+    "sfx-slippers",
+    "mus-ash"
+   ]
+  },
+  {
+   "id": "c1_smoke",
+   "type": "scene",
+   "title": "Al otro lado de las tablas",
+   "scene": "scenes/06-el-humo.md#c1_smoke",
+   "requires": [],
+   "cast": {
+    "required": [
+     "bastian"
+    ],
+    "optional": [
+     "noa"
+    ]
+   },
+   "engine": {
+    "status": "needs",
+    "needs": [
+     "Beat.when"
+    ],
+    "fallback": "Líneas sin condición"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "night_watch"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_c1_smoke",
+   "art": [
+    "c1-barricade",
+    "who-bastian",
+    "who-noa"
+   ],
+   "audio": [
+    "amb-hammering",
+    "sfx-hammer-seven"
+   ]
+  },
+  {
+   "id": "night_watch",
+   "type": "camp",
+   "title": "La primera guardia",
+   "scene": "scenes/07-el-cierre.md#night_watch",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "choices": [
+    {
+     "id": "sylra",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "flag",
+       "id": "lions"
+      },
+      {
+       "type": "discover",
+       "place": "lions"
+      }
+     ]
+    },
+    {
+     "id": "kael",
+     "rule": "group",
+     "effects": [
+      {
+       "type": "item",
+       "item": "healing_potion",
+       "hero": "kael"
+      }
+     ]
+    }
+   ],
+   "transitions": [
+    {
+     "to": "market"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_night_watch",
+   "art": [
+    "camp"
+   ],
+   "audio": [
+    "amb-hearth"
+   ],
+   "camp": "camp_guardia"
+  },
+  {
+   "id": "market",
+   "type": "shop",
+   "title": "El mercado de Brasal",
+   "scene": "scenes/07-el-cierre.md#market",
+   "requires": [],
+   "cast": {
+    "required": [
+     "garran"
+    ],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "transitions": [
+    {
+     "to": "act1"
+    }
+   ],
+   "cinematic": "cinematics/storyboard.md#sb_market",
+   "art": [
+    "market"
+   ],
+   "audio": [
+    "amb-market"
+   ],
+   "shop": "shop_garran_after"
+  },
+  {
+   "id": "act1",
+   "type": "chapter_end",
+   "title": "Tres caminos",
+   "scene": "scenes/07-el-cierre.md#act1",
+   "requires": [],
+   "cast": {
+    "required": [],
+    "optional": []
+   },
+   "engine": {
+    "status": "supported"
+   },
+   "effects": [],
+   "cinematic": "cinematics/storyboard.md#sb_act1",
+   "art": [
+    "chapter-1",
+    "world-map"
+   ],
+   "audio": [
+    "amb-wind"
+   ],
+   "opens": [
+    "i1",
+    "i2",
+    "i3"
+   ],
+   "next": "volumes/volume-01/overview.md#capítulo-ii--tres-caminos"
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Grafo de capítulo de campaña",
+ "description": "Las condiciones son textos: 'bandera', '!bandera' o 'grade:<grado>'; una lista significa «y». Las consecuencias son las de Consequence en packages/game-core/src/campaign-book.ts.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["id", "version", "title", "locale", "entry", "later", "removals", "shops", "camps", "state", "nodes"],
+ "properties": {
+  "$schema": { "type": "string" },
+  "id": { "type": "string" },
+  "version": { "type": "integer" },
+  "title": { "type": "string" },
+  "locale": { "type": "string" },
+  "entry": { "$ref": "#/$defs/id" },
+  "later": { "description": "Puntos de capítulos posteriores a los que puede apuntar una consecuencia.", "type": "object", "additionalProperties": { "type": "string" } },
+  "removals": { "description": "Quién deja de estar disponible, y con qué bandera.", "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["who", "when"], "properties": { "who": { "$ref": "#/$defs/id" }, "when": { "$ref": "#/$defs/id" } } } },
+  "shops": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["keeper", "stock"], "properties": {
+   "keeper": { "$ref": "#/$defs/id" },
+   "closed": { "description": "Cerrada si se cumple cualquiera.", "$ref": "#/$defs/when" },
+   "random": { "type": "object" },
+   "reducedBy": { "type": "object" },
+   "stock": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["item", "qty"], "properties": { "item": { "$ref": "#/$defs/id" }, "qty": { "type": "integer", "minimum": 1 }, "when": { "$ref": "#/$defs/when" } } } }
+  } } },
+  "camps": { "type": "object", "additionalProperties": { "$ref": "#/$defs/id" } },
+  "state": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["category", "visibility", "payoff", "meaning"], "properties": {
+   "category": { "enum": ["objective", "npc", "relation", "reputation", "knowledge", "promise", "broken_agreement", "resource", "injury", "location", "victory", "defeat"] },
+   "visibility": { "enum": ["immediate", "delayed", "hidden"] },
+   "payoff": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+   "meaning": { "type": "string" }
+  } } },
+  "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } }
+ },
+ "$defs": {
+  "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+  "when": { "type": "array", "items": { "type": "string", "pattern": "^!?(grade:)?[a-z][a-z0-9_]*$" } },
+  "effects": { "type": "array", "items": { "type": "object", "required": ["type"], "properties": { "type": { "enum": ["flag", "meet", "discover", "world", "wound", "item", "gold"] } } } },
+  "node": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["id", "type", "title", "requires", "cast", "engine", "effects", "cinematic", "art", "audio"],
+   "properties": {
+    "id": { "$ref": "#/$defs/id" },
+    "type": { "enum": ["scene", "decision", "map", "camp", "shop", "encounter", "mission", "chapter_end"] },
+    "title": { "type": "string" },
+    "scene": { "type": "string" },
+    "requires": { "description": "Lo que tiene que cumplirse siempre al entrar.", "$ref": "#/$defs/when" },
+    "cast": { "type": "object", "additionalProperties": false, "required": ["required", "optional"], "properties": { "required": { "type": "array", "items": { "$ref": "#/$defs/id" } }, "optional": { "type": "array", "items": { "$ref": "#/$defs/id" } } } },
+    "engine": { "type": "object", "additionalProperties": false, "required": ["status"], "properties": { "status": { "enum": ["supported", "needs"] }, "needs": { "type": "array", "items": { "type": "string" } }, "fallback": { "type": "string" } } },
+    "effects": { "$ref": "#/$defs/effects" },
+    "choices": { "type": "array", "minItems": 2, "items": { "type": "object", "additionalProperties": false, "required": ["id", "rule", "effects"], "properties": { "id": { "$ref": "#/$defs/id" }, "rule": { "enum": ["group", "qualified_majority"] }, "when": { "$ref": "#/$defs/when" }, "effects": { "$ref": "#/$defs/effects" }, "to": { "$ref": "#/$defs/id" } } } },
+    "transitions": { "description": "La primera cuya condición se cumple.", "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["to"], "properties": { "to": { "$ref": "#/$defs/id" }, "when": { "$ref": "#/$defs/when" } } } },
+    "outcomes": { "type": "array", "minItems": 2, "items": { "type": "object", "additionalProperties": false, "required": ["grade", "engine", "to", "effects"], "properties": { "grade": { "enum": ["complete", "costly", "partial", "retreat", "defeat"] }, "engine": { "enum": ["heroes", "hollow"] }, "to": { "$ref": "#/$defs/id" }, "effects": { "$ref": "#/$defs/effects" }, "failure": { "const": true } } } },
+    "provisional": { "description": "Desenlace que se aplica mientras no exista el tablero.", "enum": ["complete", "costly", "partial"] },
+    "gameplay": { "type": "string" },
+    "engineReward": { "type": "string" },
+    "shop": { "$ref": "#/$defs/id" },
+    "camp": { "$ref": "#/$defs/id" },
+    "cinematic": { "type": ["string", "null"] },
+    "art": { "type": "array", "items": { "type": "string" } },
+    "audio": { "type": "array", "items": { "type": "string" } },
+    "opens": { "type": "array", "items": { "type": "string" } },
+    "next": { "type": "string" }
+   }
+  }
+ }
+}
