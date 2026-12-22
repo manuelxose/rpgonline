@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'apps/web/public/assets/models/characters'
 DEST = ROOT / 'art/blender/ashes.blend'
 GROUPS = {  # front to back: the bosses are twice as tall and would hide the rest
-    'Héroes': ('kael', 'eldric', 'sylra', 'maelis'),
+    'Héroes': ('kael', 'eldric', 'sylra', 'maelis', 'silvia'),
     'Enemigos': ('hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute'),
     'Jefes': ('varkhul', 'brannoc', 'seradyn'),
 }

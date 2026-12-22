@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { Client, type Room } from '@colyseus/sdk';
 import {
-  applyCommand, autoplay, createEpicGame, type EpicLevel, redactEvents, redactState, restoreClassGear, migrateState, DRAFT_MAP_ID, HERO_IDS, ROOM_NAME, DEFAULT_SERVER_PORT,
+  applyCommand, autoplay, createEpicGame, type EpicLevel, redactEvents, redactState, restoreClassGear, migrateState, DRAFT_MAP_ID, HERO_ROSTER, type HeroId, ROOM_NAME, DEFAULT_SERVER_PORT,
   type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type UpdateMessage, type WelcomeMessage,
 } from '@aoth/game-core';
 import { t, tm } from './i18n';
@@ -14,7 +14,7 @@ export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 
 const SAVE_KEY = 'aoth.localSave.v1';
 const RECONNECT_KEY = 'aoth.reconnect.v1';
 const LOCAL_PLAYER = 'local';
-export const LOCAL_OWNERS: Record<string, string> = Object.fromEntries(HERO_IDS.map((h) => [h, LOCAL_PLAYER]));
+export const LOCAL_OWNERS: Record<string, string> = Object.fromEntries(HERO_ROSTER.map((h) => [h, LOCAL_PLAYER]));
 
 /**
  * One entry point for both play modes. Local mode runs the same game-core simulation in the
@@ -70,7 +70,7 @@ export class SessionService {
   /** Heroes the current player may command. */
   myHeroes(s: GameState | null = this.latest()): string[] {
     if (!s) return [];
-    return HERO_IDS.filter((h) => s.owners[h] === this.you());
+    return HERO_ROSTER.filter((h) => s.units[h] && s.owners[h] === this.you());
   }
 
   send(command: GameCommand): string {
@@ -98,8 +98,8 @@ export class SessionService {
   }
 
   // ------------------------------------------------------------------ local mode
-  startLocal(seed = newSeed(), mapId?: string, epic: EpicLevel = 'basic') {
-    this.playLocal(createEpicGame(epic, { seed, owners: LOCAL_OWNERS, mapId }));
+  startLocal(seed = newSeed(), mapId?: string, epic: EpicLevel = 'basic', heroes?: readonly HeroId[]) {
+    this.playLocal(createEpicGame(epic, { seed, owners: LOCAL_OWNERS, mapId, heroes }));
   }
 
   /** Puts a prepared game on the table (campaign-book missions bring their own party). */

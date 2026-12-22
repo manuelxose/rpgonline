@@ -1,6 +1,6 @@
 import type { GameState, HeroProgress } from './types';
 import { createGame, partyOf } from './engine';
-import { HERO_IDS, type HeroId } from './content/units';
+import { HERO_IDS, HERO_ROSTER, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES } from './content/classes';
 import { CAMPAIGN_OMENS, OMENS } from './content/omens';
@@ -297,6 +297,7 @@ export type BookAction =
   | { type: 'start'; seed: number } // the party enters the dungeon
   | { type: 'resolve'; report: MissionReport }
   /** The class of a hero (REGLAMENTO §19): chosen before the first mission, never changed. */
+  | { type: 'swap'; out: string; in: string } // another hero of the roster takes the place, before the first mission
   | { type: 'class'; hero: string; cls: string }
   /** Buys a card of the hero's class deck with that hero's XP, at camp (REGLAMENTO §20.4.4). */
   | { type: 'learn'; hero: string; ability: string }
@@ -356,6 +357,19 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       break;
     }
     case 'resolve': resolve(book, p, a.report); break;
+    case 'swap': {
+      const out = p.party[a.out];
+      if (!out || p.party[a.in] || !(HERO_ROSTER as readonly string[]).includes(a.in)) throw new Error('Ese cambio de héroe no es posible.');
+      if (p.run || Object.keys(p.results).length) throw new Error('El grupo ya no se puede cambiar.');
+      const kit = new Set(gearOf(a.out as HeroId, out.cls)), fresh = startingLoadout(a.in as HeroId);
+      const kept = [...out.inventory, ...Object.values(out.equipment)].filter((i): i is string => !!i && !kit.has(i));
+      const rename = <T>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k === a.out ? a.in : k, v]));
+      p.party = rename(p.party);
+      p.party[a.in] = { level: 1, upgrades: [], equipment: fresh.equipment, inventory: kept };
+      p.wounds = rename(p.wounds);
+      p.xp = rename(p.xp);
+      break;
+    }
     case 'class': {
       const h = p.party[a.hero], k = CLASSES[a.cls];
       if (!h || k?.hero !== a.hero) throw new Error('Esa clase no es de ese héroe.');
@@ -575,7 +589,7 @@ function apply(book: CampaignBook, p: BookProgress, e: Consequence) {
 
 const heroesOf = (p: BookProgress, ref: HeroRef): string[] => {
   const ids = Object.keys(p.party);
-  return ref === 'all' ? ids : ref === 'random' ? [ids[roll(p, ids.length)]] : ids.filter((h) => h === ref);
+  return ref === 'all' ? ids : ref === 'random' ? [ids[roll(p, ids.length)]] : [ids.includes(ref) ? ref : ids.find((h) => !(HERO_IDS as readonly string[]).includes(h))!]; // whoever took their place
 };
 
 /** Deterministic roll (same LCG idea as the game rng, kept local so progress stays plain JSON). */
@@ -643,7 +657,7 @@ function drawFor(book: CampaignBook, p: BookProgress, s: Stop): string {
 /** Opens the dungeon of the run in progress, with the party, its gear and its wounds. */
 export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<string, string>): GameState {
   if (!p.run) throw new Error('No hay misión en curso.');
-  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p) });
+  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p) });
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
   return s;
 }
@@ -682,7 +696,7 @@ function readable(book: CampaignBook, p: BookProgress): boolean {
   const place = (id?: string) => !id || book.places.some((x) => x.id === id), route = (id?: string) => !id || book.routes.some((x) => x.id === id);
   const scene = (id?: string) => { try { if (id) sceneOf(book, id); return true; } catch { return false; } };
   const heroes = Object.entries(p.party);
-  if (!heroes.length || !heroes.every(([h, x]) => HERO_IDS.includes(h as never) && x.level > 0 && Array.isArray(x.upgrades) && x.equipment && Array.isArray(x.inventory)
+  if (!heroes.length || !heroes.every(([h, x]) => HERO_ROSTER.includes(h as never) && x.level > 0 && Array.isArray(x.upgrades) && x.equipment && Array.isArray(x.inventory)
     && [...x.inventory, ...Object.values(x.equipment)].every((i) => !i || i in ITEMS))) return false;
   if (!PHASES.includes(p.phase) || (['mission', 'travel', 'epilogue'].includes(p.phase) && !p.target)) return false;
   if (!p.scene && !['map', 'camp', 'shop'].includes(p.phase)) return false;

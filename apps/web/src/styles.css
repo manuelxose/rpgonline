@@ -306,6 +306,8 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .banner p { margin: 6px 0 0; color: var(--gold); font: 500 16px var(--serif); letter-spacing: 0.06em; }
 .banner.red h2 { color: #ffc2b0; text-shadow: 0 2px 0 #000, 0 0 30px rgba(208, 56, 58, 0.45); }
 .banner.blue p { color: #bcd2ff; }
+.speech { position: absolute; left: 50%; bottom: 252px; transform: translateX(-50%); z-index: 7; max-width: min(560px, 90vw); margin: 0; padding: 6px 18px; text-align: center; pointer-events: none; font: italic 500 18px var(--serif); color: #f3e8cf; background: rgba(8, 6, 8, 0.78); border-radius: 4px; }
+.speech b { margin-right: 6px; font-style: normal; color: var(--gold); }
 @keyframes banner { from { opacity: 0; transform: translate(-50%, -10px) scale(0.98); } }
 
 .confirm { width: min(420px, 92vw); text-align: center; }

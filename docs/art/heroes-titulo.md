@@ -8,3 +8,13 @@ Los cuatro héroes se rehicieron para parecerse a `apps/web/public/art/citadel.w
 4. Maelis: su maza y su escudo solar se generaron con `gear-views.mjs` y Tripo a partir de una sola imagen. Ocupan los huecos del Cetro del Alba y de la Reliquia solar, renombrados «Maza del Alba» y «Escudo solar», así que sus reglas (golpe sagrado y luz sanadora) no cambian.
 
 Sustituye a los montajes anteriores con Trellis y Tripo (`docs/art/kael/tripo`, `docs/art/sylra`, `docs/art/eldric`, `docs/art/maelis`). Sus scripts se borraron y quedan en el historial de git.
+
+## Silvia (2026-12-21)
+
+Quinta heroína, hecha a partir de una foto que no está en el repositorio.
+
+1. Vistas: `node art/scripts/silvia-views.mjs front <foto>` y luego `sides`. `silvia_views_fix.py` corrige el perfil izquierdo y pinta la capa en la espalda. `silvia_portrait.py` recorta los retratos.
+2. Malla: `tripo-multi.mjs`, como los demás. Con las vistas, costó alrededor de 1 $.
+3. Textura: `hero_texture.py` y `hero_texture_align.py` ajustan la malla a la ilustración frontal, la proyectan encima y hornean una textura de 3072 px con más espacio para la cara. Los comandos están en la cabecera del primero.
+4. Montaje: `pnpm blender art/scripts/hero_tripo.py -- silvia docs/art/silvia/title/silvia-hd.glb --tris 45000 --render`. Usa el esqueleto y las animaciones de Maelis y no lleva arma.
+5. Tatuajes: su magia sale de la tinta. `character.ts` (`inked`) enciende el turquesa pintado en los brazos mientras lanza.

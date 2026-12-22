@@ -1,13 +1,13 @@
 """The four heroes from Tripo v2.5 multiview (tripo-multi.mjs, from hero-views.mjs turnarounds of the title painting) on the legacy rig and its 26 clips.
 
-    pnpm blender art/scripts/hero_tripo.py -- <kael|sylra|eldric|maelis> docs/art/<hero>/title/<hero>-tripo.glb [--tris 30000] [--render]
+    pnpm blender art/scripts/hero_tripo.py -- <kael|sylra|eldric|maelis|silvia> docs/art/<hero>/title/<hero>-tripo.glb [--tris 30000] [--render]
 
 Joints are the legacy rig's, nudged to the figure measured on a 10 cm grid (JFIX); hands are empty in the views, because weapons, shields
 and bows are the legacy class gear grafted on WeaponR/WeaponL (legacy_gear.py) for the game to show or hide. Cloth is whatever hangs
 clear of the body and arms; ROBE heroes also hang as one piece below the hips.
 Outputs: art/blender/<hero>/<hero>_tripo.blend and apps/web/public/assets/models/characters/<hero>.glb (meshopt).
 """
-import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils
+import bpy, bmesh, sys, os, subprocess, math, numpy as np, mathutils, mathutils.bvhtree
 import legacy_gear
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -40,6 +40,12 @@ CFG = {
     # game against that rig, NOGEAR drops the base's weapon, NOCAPE keeps fur and hides on the body bones.
     'goblin_archer': dict(BASE='grave_archer', HEIGHT=1.19, DY=.0, SCALE=.84, NOCAPE=True, JFIX={}),
     'barghest': dict(BASE='crypt_brute', HEIGHT=1.51, DY=.0, SCALE=1.12, ARMX=.24, NOGEAR=True, NOCAPE=True, JFIX={}),
+    # no legacy figure of her own: Maelis's skeleton and clips, and no gear, because her weapon is the ink on her arms
+    'silvia': dict(HEIGHT=1.4, DY=.05, BASE='maelis', NOGEAR=True, TEX=3072, CLOAK=.045, HAND=(.055, -.04, -.135), JFIX={'Neck': (0, 0, 1.165), 'Head': (0, -.01, 1.215),
+        'ArmR': (-.145, 0, 1.085), 'ForearmR': (-.203, 0, .893), 'HandR': (-.258, -.01, .76),
+        'ArmL': (.145, 0, 1.085), 'ForearmL': (.203, 0, .893), 'HandL': (.258, -.01, .76),
+        'ThighR': (-.07, -.02, .66), 'ShinR': (-.125, -.02, .37), 'FootR': (-.137, -.005, .1), 'ToesR': (-.15, -.08, .035),
+        'ThighL': (.07, -.02, .66), 'ShinL': (.125, -.02, .37), 'FootL': (.137, -.005, .1), 'ToesL': (.15, -.08, .035)}),
 }[NAME]
 HEIGHT = CFG['HEIGHT']
 CAPE_BONES = {'Spine', 'Chest', 'Neck', 'Cape', 'Hem', 'ClavicleR', 'ClavicleL'}
@@ -48,8 +54,8 @@ J = {}  # filled from the legacy rig in main, then JFIX
 
 def legacy_rig():
     src = GLB
-    legacy = os.path.join(ROOT, f'art/legacy/{NAME}-procedural.glb')
-    if CFG.get('BASE'): legacy = os.path.join(ROOT, f"apps/web/public/assets/models/characters/{CFG['BASE']}.glb")  # still the procedural figure
+    legacy = os.path.join(ROOT, f'art/legacy/{CFG.get("BASE", NAME)}-procedural.glb')
+    if CFG.get('BASE') and not os.path.exists(legacy): legacy = os.path.join(ROOT, f"apps/web/public/assets/models/characters/{CFG['BASE']}.glb")  # still the procedural figure
     elif not os.path.exists(legacy):  # first run: keep the procedural figure for the gate record
         os.makedirs(os.path.dirname(legacy), exist_ok=True)
         with open(src, 'rb') as a, open(legacy, 'wb') as b: b.write(a.read())
@@ -100,9 +106,10 @@ def segments():
            'Chest': (J['Chest'], J['Neck'], .17), 'Neck': (J['Neck'], J['Head'], .06),
            'Head': (J['Head'], up(J['Head'], (0, .01, .18)), .11),
            'Cape': ((0, .13, 1.05), (0, .16, .8), .2), 'Hem': ((0, .16, .8), (0, .2, .25), .2)}
+    hx, hy, hz = CFG.get('HAND', (0, -.03, -.1))
     for s, k in (('R', -1), ('L', 1)):
         SEG.update({'Clavicle' + s: (J['Clavicle' + s], J['Arm' + s], .06), 'Arm' + s: (J['Arm' + s], J['Forearm' + s], .14),
-                    'Forearm' + s: (J['Forearm' + s], J['Hand' + s], .12), 'Hand' + s: (J['Hand' + s], up(J['Hand' + s], (0, -.03, -.1)), .05),
+                    'Forearm' + s: (J['Forearm' + s], J['Hand' + s], .12), 'Hand' + s: (J['Hand' + s], up(J['Hand' + s], (k * hx, hy, hz)), .06 if 'HAND' in CFG else .05),
                     'Thigh' + s: (J['Thigh' + s], J['Shin' + s], .09), 'Shin' + s: (J['Shin' + s], J['Foot' + s], .07),
                     'Foot' + s: (J['Foot' + s], J['Toes' + s], .05), 'Toes' + s: (J['Toes' + s], up(J['Toes' + s], (0, -.08, 0)), .04)})
     return SEG
@@ -140,6 +147,14 @@ def skin(t, arm):
     D[(side[None] < 0) & (x > .03)] = np.inf
     D[(side[None] > 0) & (x < -.03)] = np.inf
     if CFG.get('NOCAPE'): cape[:] = False
+    if CFG.get('CLOAK'):  # measured on the mesh: behind this depth all is cloak, before it none is, and the skirt never follows the hands
+        y, z, ax = co[:, 1], co[:, 2], np.abs(co[:, 0])
+        cape = ((y > CFG['CLOAK']) & (z < .72)) | ((y > CFG['CLOAK'] + .005) & (ax > .17) & (z < .95))
+        axis = np.array([(J['HandL'][0] + CFG['HAND'][0], J['HandL'][2] + CFG['HAND'][2])] + [(J[n][0], J[n][2]) for n in ('HandL', 'ForearmL', 'ArmL')])
+        inner = (z < .86) & (ax < np.interp(z, axis[:, 1], axis[:, 0]) - .06)  # skirt and corset beside the arm
+        D[np.ix_(inner | (y > CFG['CLOAK']), np.flatnonzero(limb))] = np.inf
+        arms = [names.index(n + sd) for n in ('Arm', 'Forearm', 'Hand') for sd in 'RL']
+        loose = (np.min(D[:, arms] * [SEG[names[j]][2] for j in arms], 1) > .056) & (ax > .165) & (z > .76) & (z < 1) & ~cape  # lining fused to the sleeve
     if CFG.get('ROBE'): cape |= (co[:, 2] > .14) & (co[:, 2] < .62)  # robes hang as one piece below the hips: legs do not shear them, only the feet below the hem move
     behind = (co[:, 1] > .04) & (co[:, 2] > .7) & ~cape  # hair and hood sit behind the torso: arms swing beside it, never pull it
     D[np.ix_(behind, np.flatnonzero(limb))] = np.inf
@@ -162,7 +177,27 @@ def skin(t, arm):
     bm = bmesh.new(); bm.from_mesh(t.data)
     bad = [f for f in bm.faces if len({armled[v.index] for v in f.verts}) > 1
            and abs(f.calc_center_median().x) > .16 and f.calc_center_median().z < 1.0]
+    if CFG.get('CLOAK'):  # the same between the cloak and the boots or skirt it was fused to
+        bad += [f for f in set(bm.faces) - set(bad) if len({bool(cape[v.index]) for v in f.verts}) > 1 and f.calc_center_median().z < .7]
+    if CFG.get('CLOAK'):  # scraps of boot and lining left hanging inside the cloak: whatever has its outer face well behind
+        tree, back = mathutils.bvhtree.BVHTree.FromBMesh(bm), mathutils.Vector((0, 1, 0))
+        for f in set(bm.faces) - set(bad):
+            c = f.calc_center_median()
+            if any(loose[v.index] for v in f.verts) and (c.y < CFG['CLOAK'] or tree.ray_cast(c + back * .012, back)[0]): bad.append(f); continue
+            if abs(c.x) < .2 and c.z < .95 and all(cape[v.index] for v in f.verts) and (tree.ray_cast(c + back * .04, back)[0]): bad.append(f)
     bmesh.ops.delete(bm, geom=bad, context='FACES_ONLY')
+    if CFG.get('CLOAK'):  # crumbs the cut leaves floating
+        bm.faces.ensure_lookup_table(); seen, crumbs = set(), []
+        for f in bm.faces:
+            if f in seen: continue
+            island, stack = [], [f]; seen.add(f)
+            while stack:
+                g = stack.pop(); island.append(g)
+                for e in g.edges:
+                    for h in e.link_faces:
+                        if h not in seen: seen.add(h); stack.append(h)
+            if len(island) < 40: crumbs += island
+        bmesh.ops.delete(bm, geom=crumbs, context='FACES'); print('CRUMBS', len(crumbs))
     bm.to_mesh(t.data); bm.free()
     print('ARMCUT', len(bad), 'faces')
     t.parent = arm
@@ -176,7 +211,7 @@ def textures(t):
     bsdf.inputs['Specular IOR Level'].default_value = .5  # Tripo writes specular x2: plastic sheen
     for n in mat.node_tree.nodes:
         if n.type == 'TEX_IMAGE':
-            img = n.image; size = 2048 if n.outputs[0].links[0].to_socket.name == 'Base Color' else 1024
+            img = n.image; size = CFG.get('TEX', 2048) if n.outputs[0].links[0].to_socket.name == 'Base Color' else 1024
             if img.size[0] > size: img.scale(size, size)
             print('TEX', img.name, tuple(img.size))
     mat.name = NAME.capitalize() + 'Tripo'
@@ -188,7 +223,7 @@ HEADS = legacy_gear.rest_heads(arm)
 J.update({b.name: tuple(arm.matrix_world @ b.head_local) for b in arm.data.bones})
 J.update(CFG['JFIX'])
 t = figure()
-if CFG.get('BASE'):  # creatures: arm joints read off the A-pose mesh (shoulder, elbow and wrist of whatever hangs clear of the trunk)
+if CFG.get('BASE') and not CFG['JFIX']:  # creatures: arm joints read off the A-pose mesh (shoulder, elbow and wrist of whatever hangs clear of the trunk)
     co = np.array([v.co for v in t.data.vertices])
     for sd, k in (('R', -1), ('L', 1)):
         a = co[(k * co[:, 0] > CFG.get('ARMX', .12)) & (co[:, 2] > .3 * HEIGHT) & (co[:, 2] < .8 * HEIGHT) & (co[:, 1] < .08)]

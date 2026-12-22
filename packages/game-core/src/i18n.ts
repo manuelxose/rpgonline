@@ -251,6 +251,7 @@ const ES = {
   prepares: '{unit} prepara {ability}. ¡Apartaos antes de su próximo turno!',
   // room notices (server → one client)
   heroTaken: 'Ese héroe ya está elegido.',
+  partyFull: 'El grupo ya tiene cuatro héroes. Libera uno antes.',
   hostOnlyStart: 'Solo el anfitrión puede empezar.',
   notConfirmed: 'Faltan por confirmar: {names}.',
   malformedCommand: 'Comando mal formado.',
@@ -494,6 +495,7 @@ const EN: Record<MsgKey, string> = {
   howls: '{unit} howls.',
   prepares: '{unit} prepares {ability}. Get clear before its next turn!',
   heroTaken: 'That hero is already taken.',
+  partyFull: 'The party already has four heroes. Release one first.',
   hostOnlyStart: 'Only the host can start.',
   notConfirmed: 'Still waiting for: {names}.',
   malformedCommand: 'Malformed command.',

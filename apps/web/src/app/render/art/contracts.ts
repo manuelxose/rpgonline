@@ -15,7 +15,7 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
 // ---------------------------------------------------------------- miniatures
 export type MiniatureKind =
-  | 'kael' | 'sylra' | 'eldric' | 'maelis'
+  | 'kael' | 'sylra' | 'eldric' | 'maelis' | 'silvia'
   | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute' | 'goblin_archer' | 'barghest'
   | 'varkhul' | 'brannoc' | 'seradyn';
 

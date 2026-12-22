@@ -1,5 +1,5 @@
 import type { EquipSlot, GameState, HeroProgress } from '../types';
-import { HERO_IDS, type HeroId } from './units';
+import { HERO_ROSTER, type HeroId } from './units';
 import { CLASSES } from './classes';
 
 export interface ItemDef {
@@ -38,6 +38,8 @@ export const ITEMS: Record<string, ItemDef> = {
   frost_rod: {id:'frost_rod', name:'Vara de escarcha', description:'A dos manos. Saeta de escarcha: marfil + 1 ámbar; ✦: Inmovilizado.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'frost_bolt'},
   light_mace: {id:'light_mace', name:'Maza ligera', description:'Mazazo: marfil + 1 carmesí cuerpo a cuerpo.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'mace_blow'},
   votive_hammer: {id:'votive_hammer', name:'Martillo votivo', description:'A dos manos. Martillazo votivo: marfil + 2 carmesí.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'votive_smash'},
+  tide_ink: {id:'tide_ink', name:'Tinta de marea', description:'Tatuaje. Latigazo de marea: marfil + 1 carmesí + 1 ámbar, hasta 5 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'tide_lash', art:'arcane_bolt'},
+  dragon_ink: {id:'dragon_ink', name:'Tinta del dragón', description:'Tatuaje. Garras de tinta: marfil + 1 carmesí + 1 ámbar cuerpo a cuerpo.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'ink_claws', art:'unbreakable'},
   healing_potion: { id: 'healing_potion', rarity: 'common', name: 'Poción curativa', description: 'Restaura 5 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 5 }, gold: 25, market: 1, price: 50 },
   water_skin: { id: 'water_skin', rarity: 'common', name: 'Odre de agua', description: 'Apaga Ardiendo (y quita Envenenado y Debilitado) y cura 2.', kind: 'consumable', use: { heal: 2, cleanse: true }, gold: 10 },
   antidote: { id: 'antidote', rarity: 'common', name: 'Antídoto', description: 'Elimina Envenenado, Ardiendo y Debilitado y cura 1.', kind: 'consumable', use: { heal: 1, cleanse: true }, gold: 25, market: 1, price: 50 },
@@ -87,6 +89,7 @@ const KITS: Record<HeroId, {gear:string[]; supply:string}> = {
   sylra: {gear:['forest_bow'], supply:'antidote'},
   eldric: {gear:['ember_staff'], supply:'healing_potion'},
   maelis: {gear:['dawn_scepter','solar_relic'], supply:'healing_potion'},
+  silvia: {gear:['tide_ink'], supply:'healing_potion'},
 };
 
 type Loadout = Pick<HeroProgress,'equipment'|'inventory'> & {cls?:string};
@@ -112,7 +115,7 @@ export function startingLoadout(hero:HeroId, cls?:string): Loadout {
 
 /** Backfill missing permanent cards on old saves, never refill a spent consumable. */
 export function restoreClassGear(state:GameState) {
-  for (const id of HERO_IDS) if (state.units[id]) fillClassGear(id,state.units[id]);
+  for (const id of HERO_ROSTER) if (state.units[id]) fillClassGear(id,state.units[id]);
 }
 
 /** Barrel loot table: deterministic roll picks one entry (null = nothing). */

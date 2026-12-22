@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HERO_IDS, startingLoadout, type Unit } from '@aoth/game-core';
+import { HERO_ROSTER, startingLoadout, type Unit } from '@aoth/game-core';
 
 export type Loadout = Pick<Unit, 'equipment' | 'inventory'>;
 const brass = 0xc98d44, gilt = 0xffde87, steel = 0xb8c9dd, leather = 0x683728, black = 0x281a1c;
@@ -130,7 +130,7 @@ export class CarriedGear {
   private readonly skins = new Map<THREE.SkinnedMesh,THREE.BufferGeometry>();
   private readonly scale:number;
   constructor(private root: THREE.Object3D, private kind:string, classic=false) {
-    const hero=HERO_IDS.find(id=>id===kind);
+    const hero=HERO_ROSTER.find(id=>id===kind);
     this.original=hero ? startingLoadout(hero).equipment : {};
     this.scale=classic ? .00084 : (root.getObjectByName('Chest')?.position.y || .1474) / 110;
     if (hero) root.traverse(obj=>{

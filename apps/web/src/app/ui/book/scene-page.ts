@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { ABILITIES, ITEMS, beatsAt, bookHealth, choicesOf, classesOf, placeOf, sceneOf, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
+import { ABILITIES, HERO_ROSTER, ITEMS, beatsAt, bookHealth, choicesOf, classesOf, placeOf, sceneOf, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, art, artSet, key, painted, type View } from './desk';
@@ -67,6 +67,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
                     @for (k of h.options; track k.id) {
                       <button type="button" class="ink" [disabled]="still()" [title]="k.idea + ' Básica: ' + ABILITIES[k.basic].name + '.'" [attr.data-testid]="'class-' + h.id + '-' + k.id" (click)="desk.act({ type: 'class', hero: h.id, cls: k.id })">{{ k.name }}<small>{{ k.idea }}</small></button>
                     }
+                    @for (r of reserves(); track r.id) { <button type="button" class="quiet" [disabled]="still()" [attr.data-testid]="'swap-' + h.id + '-' + r.id" (click)="desk.act({ type: 'swap', out: h.id, in: r.id })">Que vaya {{ r.name }} en su lugar</button> }
                   </p>
                 }
               </div>
@@ -133,6 +134,8 @@ export class ScenePageComponent implements OnDestroy {
   /** Asking before giving up a dungeon left half-way. */
   readonly leaving = signal(false);
   readonly ABILITIES = ABILITIES;
+  /** Heroes of the roster outside the party: they may only join before the first mission. */
+  readonly reserves = computed(() => { const p = this.view().p; return Object.keys(p.results).length ? [] : HERO_ROSTER.filter((h) => !p.party[h]).map((id) => ({ id, name: this.book.characters[id]?.name ?? id })); });
   /** Heroes still without a class (REGLAMENTO §19): they pick it at the entrance of their first dungeon. */
   readonly muster = computed(() => Object.entries(this.view().p.party).filter(([, h]) => !h.cls)
     .map(([id]) => ({ id, name: this.book.characters[id]?.name ?? id, options: classesOf(id) })));

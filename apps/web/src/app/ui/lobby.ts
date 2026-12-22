@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, output, signal } from '@angular/core';
-import { HEROES, HERO_IDS } from '@aoth/game-core';
+import { HEROES, HERO_ROSTER } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
@@ -89,7 +89,7 @@ export class LobbyComponent {
   readonly portraits = inject(PortraitService);
   readonly t = t;
   readonly tc = tc;
-  readonly heroes = HERO_IDS.map((h) => HEROES[h]!);
+  readonly heroes = HERO_ROSTER.map((h) => HEROES[h]!);
   readonly lobby = this.session.lobby;
   readonly me = this.session.you;
   readonly isHost = this.session.isHost;

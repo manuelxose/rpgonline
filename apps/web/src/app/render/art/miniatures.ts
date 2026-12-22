@@ -1200,11 +1200,11 @@ function buildSeradyn(baseTop: number): Built {
 }
 
 const BUILDERS: Record<MiniatureKind, (baseTop: number) => Built> = {
-  kael: buildKael, sylra: buildSylra, eldric: buildEldric, maelis: buildMaelis,
+  kael: buildKael, sylra: buildSylra, eldric: buildEldric, maelis: buildMaelis, silvia: buildMaelis, // shown only until silvia.glb loads
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
   crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn,
 };
-export const BASE_RADIUS: Record<MiniatureKind, number> = { kael: 0.41, sylra: 0.41, eldric: 0.41, maelis: 0.41, hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6 };
+export const BASE_RADIUS: Record<MiniatureKind, number> = { kael: 0.41, sylra: 0.41, eldric: 0.41, maelis: 0.41, silvia: 0.41, hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6 };
 
 // ---------------------------------------------------------------- animation
 interface OneShot { name: OneShotAnim; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
@@ -1256,13 +1256,13 @@ class MiniatureImpl implements Miniature {
 
   constructor(public kind: MiniatureKind, quality: Quality) {
     const radius = BASE_RADIUS[kind];
-    const base = buildBase(radius, ['kael', 'sylra', 'eldric', 'maelis'].includes(kind) ? 0xc9a45c : 0x7a5a3a);
+    const base = buildBase(radius, ['kael', 'sylra', 'eldric', 'maelis', 'silvia'].includes(kind) ? 0xc9a45c : 0x7a5a3a);
     this.root.add(base.group);
     this.plinth = base.group;
     this.ring = base.ring;
     this.ringMat = base.ring.material as THREE.MeshBasicMaterial;
     this.b = BUILDERS[kind](base.top);
-    if (['kael','sylra','eldric','maelis'].includes(kind)) {
+    if (['kael','sylra','eldric','maelis','silvia'].includes(kind)) {
       const j=this.b.j;
       j.handR.name='WeaponR';
       j.handL.name='WeaponL';
@@ -1271,7 +1271,7 @@ class MiniatureImpl implements Miniature {
       // heroic but true-to-life proportions: uniform scale, head at roughly 1/7.5 of the height
       j.body.scale.multiplyScalar(1.2);
       j.neck.scale.setScalar(.98);
-      const color=({kael:0xe32a35,sylra:0x24cb81,eldric:0x458fff,maelis:0xffcd5a} as Record<string,number>)[kind];
+      const color=({kael:0xe32a35,sylra:0x24cb81,eldric:0x458fff,maelis:0xffcd5a,silvia:0x2ff0dc} as Record<string,number>)[kind];
       add(base.group,tor(radius*.97,.012,Math.PI*2,48),paint(color,{emissive:color,ei:.48}),0,.051,0,Math.PI/2);
       this.b.height*=1.2;
     }

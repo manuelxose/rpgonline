@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 37933062,
+  "totalBytes": 38135864,
   "assets": [
     {
       "id": "anochecer",
@@ -2165,6 +2165,32 @@
       ],
       "original": "art/campaign/source/who-oda.png",
       "prompt": "art/campaign/prompts.json#who-oda",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-silvia",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-silvia.webp",
+      "dimensions": [
+        1152,
+        1536
+      ],
+      "bytes": 145486,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-silvia.sm.webp",
+          "dimensions": [
+            576,
+            768
+          ],
+          "bytes": 57316
+        }
+      ],
+      "original": "art/campaign/source/who-silvia.png",
+      "prompt": "art/campaign/prompts.json#who-silvia",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."

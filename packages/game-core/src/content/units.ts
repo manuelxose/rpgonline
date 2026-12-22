@@ -85,6 +85,13 @@ export const HEROES: Record<string, UnitDef> = {
     abilities: ['sacred_strike', 'healing_light', 'divine_shield', 'purification', 'second_dawn'], basic: 'sacred_strike',
     color: '#d8b46a', lore: 'Portadora de la Reliquia Solar. Donde camina, la ceniza vuelve a ser tierra.',
   },
+  silvia: {
+    id: 'silvia', name: 'Silvia', title: 'La Hija de la Marea', side: 'hero', role: 'Control y magia de marea',
+    maxHp: 9, movement: 4, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
+    attributes: { strength: 2, knowledge: 4, will: 3, instinct: 2 },
+    abilities: ['tide_lash', 'undertow', 'tide_break', 'living_water', 'dragon_unbound'], basic: 'tide_lash',
+    color: '#1fb5b0', lore: 'El mar la devolvió con un dragón tatuado en los brazos. Cuando lo llama, la tinta se vuelve agua.',
+  },
 };
 
 export const ENEMIES: Record<string, UnitDef> = {
@@ -297,4 +304,12 @@ export const ENEMIES: Record<string, UnitDef> = {
 
 export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
-export type HeroId = (typeof HERO_IDS)[number];
+/** Everyone who can be played. HERO_IDS is the default party of four; the rest take the place of one of them. */
+export const HERO_ROSTER = [...HERO_IDS, 'silvia'] as const;
+export type HeroId = (typeof HERO_ROSTER)[number];
+/** The party of four for the heroes chosen: the default ones fill the free places. */
+export const partyFor = (chosen: readonly string[]): HeroId[] => {
+  const picked = HERO_ROSTER.filter((h) => chosen.includes(h)).slice(0, HERO_IDS.length);
+  const party = [...picked, ...HERO_IDS.filter((h) => !picked.includes(h))].slice(0, HERO_IDS.length);
+  return HERO_ROSTER.filter((h) => party.includes(h));
+};

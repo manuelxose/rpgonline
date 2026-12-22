@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, HERO_IDS, kindAt, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, HERO_ROSTER, kindAt, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
@@ -866,7 +866,7 @@ export class BoardRenderer {
 
   private areasLit(s: GameState): Set<string> {
     const lit = new Set<string>();
-    for (const h of HERO_IDS) {
+    for (const h of HERO_ROSTER) {
       const u = s.units[h];
       if (u && !u.dead) { const a = this.map.areaAt(u.x, u.y); if (a) lit.add(a); }
     }
@@ -878,7 +878,7 @@ export class BoardRenderer {
     const revealed = new Set(s.revealedAreas);
     const lit = this.areasLit(s);
     // corridor/door cells between areas count as lit if a hero stands on them
-    for (const h of HERO_IDS) { const u = s.units[h]; if (u && !m.areaAt(u.x, u.y)) for (const a of m.areasAround(u.x, u.y)) lit.add(a); }
+    for (const h of HERO_ROSTER) { const u = s.units[h]; if (u && !m.areaAt(u.x, u.y)) for (const a of m.areasAround(u.x, u.y)) lit.add(a); }
     const newly: number[] = [];
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {

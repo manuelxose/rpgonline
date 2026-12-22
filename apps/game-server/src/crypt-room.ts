@@ -1,6 +1,6 @@
 import { Room, type Client } from '@colyseus/core';
 import {
-  applyCommand, autoplay, createGame, redactEvents, redactState, renderMsg, HERO_IDS, type Msg, type MsgKey,
+  applyCommand, autoplay, createGame, redactEvents, redactState, renderMsg, HERO_IDS, HERO_ROSTER, partyFor, type Msg, type MsgKey,
   type CommandEnvelope, type GameState, type LobbyAction, type LobbyState, type PlayerInfo,
   type UpdateMessage, type WelcomeMessage, type GameEvent,
 } from '@aoth/game-core';
@@ -39,7 +39,7 @@ export class CryptRoom extends Room {
     this.roomId = generateCode();
     this.lobby = {
       roomCode: this.roomId, hostId: '', status: 'lobby', players: [],
-      claims: Object.fromEntries(HERO_IDS.map((h) => [h, null])), debug: this.debug,
+      claims: Object.fromEntries(HERO_ROSTER.map((h) => [h, null])), debug: this.debug,
     };
     this.onMessage('lobby', (client, msg) => this.handleLobby(client, msg));
     this.onMessage('cmd', (client, msg) => this.handleCommand(client, msg));
@@ -73,7 +73,7 @@ export class CryptRoom extends Room {
     const id = client.sessionId;
     if (this.lobby.status === 'lobby') {
       this.lobby.players = this.lobby.players.filter((p) => p.id !== id);
-      for (const h of HERO_IDS) if (this.lobby.claims[h] === id) this.lobby.claims[h] = null;
+      for (const h of HERO_ROSTER) if (this.lobby.claims[h] === id) this.lobby.claims[h] = null;
     } else {
       const p = this.player(id);
       if (p) p.connected = false;
@@ -91,6 +91,9 @@ export class CryptRoom extends Room {
 
   // ------------------------------------------------------------------ lobby
 
+  /** Four places: a fifth hero waits until someone is released. */
+  private full(hero: string) { return !this.lobby.claims[hero] && Object.values(this.lobby.claims).filter(Boolean).length >= HERO_IDS.length; }
+
   private player(id: string) { return this.lobby.players.find((p) => p.id === id); }
 
   private welcome(client: Client) {
@@ -105,12 +108,13 @@ export class CryptRoom extends Room {
     const msg = raw as LobbyAction;
     const me = client.sessionId;
     const isHost = this.lobby.hostId === me;
-    const validHero = (h: unknown): h is string => typeof h === 'string' && (HERO_IDS as readonly string[]).includes(h);
+    const validHero = (h: unknown): h is string => typeof h === 'string' && (HERO_ROSTER as readonly string[]).includes(h);
     switch (msg.action) {
       case 'nickname': { const p = this.player(me); if (p) p.nickname = cleanNick(msg.nickname); break; }
       case 'claim':
         if (this.lobby.status !== 'lobby' || !validHero(msg.heroId)) return;
         if (this.lobby.claims[msg.heroId] && this.lobby.claims[msg.heroId] !== me) return this.notice(client, 'heroTaken');
+        if (this.full(msg.heroId)) return this.notice(client, 'partyFull');
         this.lobby.claims[msg.heroId] = me;
         break;
       case 'release':
@@ -120,6 +124,8 @@ export class CryptRoom extends Room {
       case 'assign':
         if (!isHost || !validHero(msg.heroId)) return;
         if (msg.playerId !== null && !this.player(String(msg.playerId))) return;
+        if (this.game && !this.game.units[msg.heroId]) return;
+        if (msg.playerId !== null && this.full(msg.heroId)) return this.notice(client, 'partyFull');
         this.lobby.claims[msg.heroId] = msg.playerId;
         if (this.game) { this.game.owners[msg.heroId] = msg.playerId ?? me; this.broadcastUpdate([], undefined, me); }
         break;
@@ -130,12 +136,13 @@ export class CryptRoom extends Room {
         const notReady = this.lobby.players.filter((p) => p.id !== me && p.connected && !p.ready);
         if (msg.action === 'start' && notReady.length) return this.notice(client, 'notConfirmed', { names: notReady.map((p) => p.nickname).join(', ') });
         const owners: Record<string, string> = {};
-        for (const h of HERO_IDS) {
+        const party = partyFor(HERO_ROSTER.filter((h) => this.lobby.claims[h]));
+        for (const h of party) {
           const c = this.lobby.claims[h];
           owners[h] = c && this.player(c) ? c : me; // the host controls unclaimed heroes
           this.lobby.claims[h] = owners[h];
         }
-        this.setGame(createGame({ seed: this.seedFrom(msg), owners }), me);
+        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes: party }), me);
         break;
       }
       case 'returnToLobby':
@@ -144,7 +151,7 @@ export class CryptRoom extends Room {
         this.lobby.status = 'lobby';
         for (const p of this.lobby.players) p.ready = false;
         this.lobby.players = this.lobby.players.filter((p) => p.connected);
-        for (const h of HERO_IDS) if (this.lobby.claims[h] && !this.player(this.lobby.claims[h]!)) this.lobby.claims[h] = null;
+        for (const h of HERO_ROSTER) if (this.lobby.claims[h] && !this.player(this.lobby.claims[h]!)) this.lobby.claims[h] = null;
         break;
       default:
         return;

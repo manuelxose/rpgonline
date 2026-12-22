@@ -3,7 +3,7 @@ import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { t, tc } from '../core/i18n';
-import { MAPS, type EpicLevel, type Place } from '@aoth/game-core';
+import { HERO_ROSTER, MAPS, type EpicLevel, type HeroId, type Place } from '@aoth/game-core';
 import { BOOKS } from '../core/campaign';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
@@ -82,6 +82,9 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         <div class="epic" role="radiogroup" [attr.aria-label]="t('epicLevel')"><span>{{ t('epicLevel') }}</span>
           @for (l of levels; track l) { <button type="button" class="btn" role="radio" [attr.aria-checked]="epic() === l" [class.on]="epic() === l" [attr.data-testid]="'epic-' + l" (click)="epic.set(l)">{{ t($any('epic_' + l)) }}</button> }
         </div>
+        <div class="epic" role="radiogroup" [attr.aria-label]="t('benched')"><span>{{ t('benched') }}</span>
+          @for (h of roster; track h) { <button type="button" class="btn" role="radio" [attr.aria-checked]="bench() === h" [class.on]="bench() === h" [attr.data-testid]="'bench-' + h" (click)="bench.set(h)">{{ tc('unit:' + h) }}</button> }
+        </div>
         <p>@if (epic() === 'basic') { {{t('soloMap')}} } @else { {{ t($any('epicHint_' + epic())) }} } @if(session.hasLocalSave()){ {{t('saveNotice')}} }</p>
       </section>
     }
@@ -135,10 +138,14 @@ export class MenuComponent {
   readonly levels: EpicLevel[] = ['basic', 'advanced', 'expert'];
   readonly epic = signal<EpicLevel>('basic');
 
+  /** The one of the roster who sits this game out. */
+  readonly roster = HERO_ROSTER;
+  readonly bench = signal<HeroId>('silvia');
+
   newGame(mapId?: string, epic: EpicLevel = 'basic') {
     this.audio.unlock();
     this.audio.play('click');
-    this.session.startLocal(undefined, mapId, epic);
+    this.session.startLocal(undefined, mapId, epic, HERO_ROSTER.filter((h) => h !== this.bench()));
     this.go.emit('game');
   }
 

@@ -120,6 +120,9 @@ export class BookComponent implements OnDestroy {
     this.select(BLOOD_BOOK);
     if (!this.desk.campaign.prog() && !this.desk.campaign.damaged() && party) {
       this.desk.campaign.begin();
+      const fresh = this.desk.campaign.prog()!.party;
+      const out = Object.keys(fresh).filter((h) => !party[h]);
+      Object.keys(party).filter((h) => !fresh[h]).forEach((h, i) => this.desk.campaign.act({ type: 'swap', out: out[i]!, in: h }));
       for (const [hero, { cls }] of Object.entries(party)) {
         if (cls) this.desk.campaign.act({ type: 'class', hero, cls });
       }

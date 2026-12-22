@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
 import {
-  ABILITIES, CRYPT_MAP, HERO_IDS, ITEMS, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
+  ABILITIES, CRYPT_MAP, HERO_ROSTER, ITEMS, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
@@ -18,6 +18,7 @@ import { DEV } from '../core/env';
 import { OBJECT_KEYS, t, tc, tm } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
+import { Barks } from '../game/barks';
 import { Presenter } from '../game/presenter';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
@@ -123,7 +124,8 @@ export class GameComponent {
 
   /** The dungeon being shown: follows the snapshot, so campaigns switch maps. */
   get map() { return getMap(this.view()?.mapId ?? this.session.latest()?.mapId ?? CRYPT_MAP.id); }
-  readonly heroIds = HERO_IDS;
+  readonly barks = new Barks(() => this.settings.value());
+  readonly heroIds = HERO_ROSTER;
   readonly plan = computed(() => { const s=this.view(); return s ? exploredPlan(s) : null; });
   locate(event: MouseEvent) {
     const svg = event.currentTarget as SVGSVGElement;
@@ -155,7 +157,7 @@ export class GameComponent {
   });
 
   /** Heroes whose turn it is by initiative (§5): allies in a row in the order share it. */
-  readonly inTurn = computed(() => { const s = this.view(); return s?.order ? turnBlock(s) : [...HERO_IDS]; });
+  readonly inTurn = computed(() => { const s = this.view(); return s?.order ? turnBlock(s) : HERO_ROSTER.filter((h) => s?.units[h]); });
   /** The turn bar: everyone in this round's order, shown once a monster is in it. */
   readonly turnBar = computed(() => {
     const s = this.view();
@@ -238,7 +240,7 @@ export class GameComponent {
     const s = this.view();
     const out: Record<string, string> = {};
     if (!s) return out;
-    for (const h of HERO_IDS) {
+    for (const h of HERO_ROSTER) {
       const pid = s.owners[h];
       out[h] = this.session.mode() === 'local' ? '' : l?.players.find((p) => p.id === pid)?.nickname ?? '—';
     }
@@ -287,7 +289,7 @@ export class GameComponent {
   readonly pendingOthers = computed(() => {
     const s = this.view();
     if (!s) return 0;
-    return HERO_IDS.filter((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && s.owners[h] !== this.session.you(); }).length;
+    return HERO_ROSTER.filter((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && s.owners[h] !== this.session.you(); }).length;
   });
 
   readonly boss = computed(() => { const e = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss); return e ? UNIT_DEFS[e.defId]! : null; });
@@ -295,7 +297,7 @@ export class GameComponent {
   readonly stats = computed(() => {
     const s = this.view();
     if (!s) return [];
-    return HERO_IDS.map((h) => ({ id: h, name: tc('unit:' + h), st: s.stats[h] ?? { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 } }));
+    return HERO_ROSTER.filter((h) => s.units[h]).map((h) => ({ id: h, name: tc('unit:' + h), st: s.stats[h] ?? { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 } }));
   });
 
   constructor() {
@@ -320,7 +322,7 @@ export class GameComponent {
       if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
       if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
     });
-    this.destroyRef.onDestroy(() => this.teardown());
+    this.destroyRef.onDestroy(() => { this.barks.stop(); this.teardown(); });
   }
 
   private initBoard() {
@@ -343,7 +345,7 @@ export class GameComponent {
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
-    const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value());
+    const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
       // a new expedition (play again, next campaign dungeon, retry) gets a fresh board; initBoard replays session.latest()
@@ -781,7 +783,7 @@ export class GameComponent {
     const s = this.view();
     if (!s || !this.canAct()) return;
     this.browsing.set(null);
-    const pending = HERO_IDS.filter((h) => s.units[h] && !s.units[h]!.activated && !s.units[h]!.downed);
+    const pending = HERO_ROSTER.filter((h) => s.units[h] && !s.units[h]!.activated && !s.units[h]!.downed);
     if (!confirmed && pending.length) { this.panel.set('confirmRound'); return; }
     this.panel.set('none');
     this.send({ type: 'endRound' });
@@ -918,7 +920,7 @@ export class GameComponent {
   }
   playAgain() {
     // the same dungeon again, at the same epic level
-    if (this.session.mode() === 'local') { this.rebuildForNewGame(); this.session.startLocal(undefined, this.view()?.mapId, this.view()?.epic); }
+    if (this.session.mode() === 'local') { this.rebuildForNewGame(); const s = this.view(); this.session.startLocal(undefined, s?.mapId, s?.epic, s ? HERO_ROSTER.filter((h) => s.units[h]) : undefined); }
     else this.session.lobbyAction({ action: 'restart' });
   }
   private rebuildForNewGame() {
