@@ -15,7 +15,7 @@ import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { buildWaterfalls, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
-import { stoneDecks } from './fortress';
+import { rockSurface, stoneDecks } from './fortress';
 import { buildBridges } from './bridges';
 import { ashlarMaterial, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
 import { hasIsletProp } from './islet-props';
@@ -312,7 +312,7 @@ class Builder {
 
 export interface Terrain {
   group: THREE.Group;
-  shape: TerrainShape;
+  shape: ReturnType<typeof terrainShape>;
   /** Ground and decks, for picking: a hit on `deck` is the deck surface (z 1), and so is a hit on `roof`, the rock over caves. */
   ground: THREE.Mesh;
   deck: THREE.Mesh | null;
@@ -383,7 +383,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const tower = map.def.id.startsWith('raven_tower_');
   const raven = tower || map.def.id === 'raven_pass' || !!map.def.upper, stone = stoneDecks(map), craggy = !!map.def.upper && quality !== 'low';
-  const rockCol = lin(ROCK), ashCol = raven ? new THREE.Color(0xd0cec6) : lin(ASHLAR);
+  const rockCol = craggy ? new THREE.Color(0xd8d8d4) : lin(ROCK), ashCol = raven ? new THREE.Color(0xd0cec6) : lin(ASHLAR);
   const spilled = waterEnds(map, riverSource(map)?.edge).spill, MUD = lin(GROUND_RGB['mud']!);
   const isWater = (x: number, y: number) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || spilled.has(y * W + x); };
   const descent = descentRuns(map).cells;
@@ -457,17 +457,20 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         if (t0 - b0 < 0.005 && t1 - b1 < 0.005) continue;
         const p0x = x + u0, p0z = y + v0, p1x = x + u1, p1z = y + v1;
         const along0 = dx ? p0z : p0x, along1 = dx ? p1z : p1x;
-        if (craggy && b === rock && Math.max(t0 - b0, t1 - b1) > 0.9) {
+        if (craggy && b === rock && Math.max(t0 - b0, t1 - b1) > 0.4) {
           // a real crag: rows of half a unit pushed about by a field that depends only on the place, so neighbours stay joined
+          // a plain face set back in the rock closes the cracks between walls of different height
+          const ix = dx * 0.34, iz = dy * 0.34;
+          b.quad(V(p0x - ix, b0, p0z - iz), V(p1x - ix, b1, p1z - iz), V(p1x - ix, t1 - 0.02, p1z - iz), V(p0x - ix, t0 - 0.02, p0z - iz), [along0, b0, along1, b1, along1, t1, along0, t0].map((v) => v * 0.2), Array(4).fill(tint(base, b0, along0).multiplyScalar(0.5)), ci);
           const rows = Math.max(2, Math.round(Math.max(t0 - b0, t1 - b1) / 0.5));
           const at = (px: number, pz: number, lo: number, hi: number, r: number) => {
-            const py = lo + (hi - lo) * r / rows, f = 0.62 * Math.min(1, (hi - py) / 0.5) * Math.min(1, (py - lo) / 0.4);
+            const py = lo + (hi - lo) * r / rows, f = 0.62 * Math.min(1, (hi - py) / 0.45) * Math.min(1, (py - lo) / 0.3);
             const ledge = Math.round(py * 0.9) * 3.1;
             return V(px + (fbm(px * 0.7 + ledge, pz * 0.7 + py * 0.45, 64, 71, 3) - 0.5 + dx * 0.16) * f, py, pz + (fbm(px * 0.7 + py * 0.45, pz * 0.7 + ledge, 64, 83, 3) - 0.5 + dy * 0.16) * f);
           };
           for (let r = 0; r < rows; r++) {
             const q = [at(p0x, p0z, b0, t0, r), at(p1x, p1z, b1, t1, r), at(p1x, p1z, b1, t1, r + 1), at(p0x, p0z, b0, t0, r + 1)] as const, al = [along0, along1, along1, along0];
-            b.quad(...q, q.flatMap((v, i) => [al[i]! * 0.3, v.y * 0.3]), q.map((v, i) => tint(base, v.y, al[i]!)), ci);
+            b.quad(...q, q.flatMap((v, i) => [al[i]! * 0.2, v.y * 0.2]), q.map((v, i) => tint(base, v.y, al[i]!)), ci);
           }
           continue;
         }
@@ -482,7 +485,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   if (drum) group.add(drum.group);
   const gd = groundDetail(), rd = rockDetail(), ad = ashlarDetail();
   const topMat = paintedGround(new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 }));
-  const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
+  const rockMat = craggy ? rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })) : new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
   const ashMat = raven ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9 });
   ashMat.vertexColors = true;
   ashMat.side = THREE.DoubleSide;

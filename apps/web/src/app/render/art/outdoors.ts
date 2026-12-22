@@ -8,6 +8,9 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
 import { coniferGeometry, boulderGeometry, groundDetail, rockDetail, type TerrainShape } from './terrain';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { plainGeometry, rockSurface } from './fortress';
 import { fbm, mistTexture, softSprite } from './textures';
 import { riverSource } from './waterfall';
 import { buildOutflowFalls, waterEnds } from './outflows';
@@ -96,6 +99,51 @@ export function sunDirection(env: EnvironmentDef): THREE.Vector3 {
 // ---------------------------------------------------------------- the valley beyond the board
 export interface Surroundings { group: THREE.Group; update(t: number, eye: THREE.Vector3, watch?: THREE.Vector3[]): void; dispose(): void }
 
+/** The board's own trees, in light versions (tools: gltf-transform simplify), for the slopes around it. Those that come between
+ *  the camera and what it looks at dissolve. */
+function farForest(trees: THREE.Matrix4[], hash: (a: number, b: number, k: number) => number) {
+  const group = new THREE.Group(), made: { dispose(): void }[] = [];
+  const eye = { value: new THREE.Vector3(0, 1e4, 0) }, look = { value: new THREE.Vector3() };
+  let gone = false;
+  const kinds = [['conifer_a', 0.45], ['conifer_b', 0.4], ['broadleaf_b', 0.15]] as const;
+  const lists: THREE.Matrix4[][] = kinds.map(() => []);
+  trees.forEach((m, i) => { const h = hash(i, 5, 2); lists[h < kinds[0][1] ? 0 : h < kinds[0][1] + kinds[1][1] ? 1 : 2]!.push(m); });
+  kinds.forEach(([name], k) => {
+    const list = lists[k]!;
+    if (!list.length) return;
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/models/environment/forest/${name}_far.glb`).then((gltf) => {
+      let src: THREE.Mesh | undefined;
+      gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) src ??= o as THREE.Mesh; });
+      if (!src || gone) return;
+      const geo = plainGeometry(src), mat = withHeightFog(src.material as THREE.MeshStandardMaterial);
+      mat.roughness = 0.95; mat.metalness = 0;
+      const own = mat.onBeforeCompile;
+      mat.onBeforeCompile = (s, r) => {
+        own.call(mat, s, r);
+        s.uniforms['uEye'] = eye; s.uniforms['uLook'] = look;
+        s.vertexShader = 'varying vec3 vTreeAt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTreeAt = (instanceMatrix * vec4(position, 1.)).xyz;');
+        s.fragmentShader = 'uniform vec3 uEye; uniform vec3 uLook; varying vec3 vTreeAt;\n' + s.fragmentShader.replace('void main() {', `void main() {
+          { vec3 ray = uLook - uEye; float k = dot(vTreeAt - uEye, ray) / dot(ray, ray);
+            float off = length(vTreeAt - uEye - ray * k), wide = mix(3., 8., clamp(k, 0., 1.));
+            float n = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+            if (k < .98 && off < wide * (.8 + n * .4)) discard; }`);
+      };
+      mat.customProgramCacheKey = () => 'far-tree';
+      const mesh = new THREE.InstancedMesh(geo, mat, list.length), c = new THREE.Color();
+      list.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setScalar(0.7 + hash(i, k, 6) * 0.45)); });
+      mesh.receiveShadow = true;
+      made.push(geo, mat, mesh);
+      group.add(mesh);
+    }).catch((e) => console.error('[forest]', name, e));
+  });
+  return {
+    group,
+    look(from: THREE.Vector3, at?: THREE.Vector3) { eye.value.copy(from); look.value.copy(at ?? from); if (!at) eye.value.y = 1e4; },
+    dispose() { gone = true; made.forEach((d) => d.dispose()); },
+  };
+}
+
 export function buildSurroundings(map: GameMap, shape: TerrainShape, env: EnvironmentDef, quality: Quality, renderer: THREE.WebGLRenderer): Surroundings {
   const W = map.width, H = map.height, cx = W / 2, cz = H / 2;
   const group = new THREE.Group();
@@ -118,22 +166,31 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     return Math.abs(wx - riv - Math.sin(wz * 0.07) * 4 * smooth(0, 20, Math.abs(wz < 0 ? wz : wz - H)));
   };
   // with a painted backdrop the board floats like a diorama over the painting: no 3D valley, only the river falling off its edges
-  const plateau = !!env.backdrop;
+  const plateau = !!env.backdrop, crags = env.surroundings.terrain === 'mountain';
   const heightOut = (wx: number, wz: number) => {
     const d = outside(wx, wz);
     if (d <= 0) return -3;
     const e = edgeH(wx, wz);
     const hills = smooth(3, 55, d) * (10 + fbm(wx * 0.02, wz * 0.02, 64, 5, 3) * 12) + (fbm(wx * 0.08, wz * 0.08, 64, 11, 4) - 0.5) * 2.2 * smooth(1, 8, d);
     let y = e * (1 - smooth(4, 20, d)) + 0.4 * smooth(4, 20, d) + hills;
+    if (crags) {
+      // the land breaks up at once: ledges and ridges climbing away, never so steep that they come between the camera and the board
+      const ridge = (f: number, k: number) => 1 - Math.abs(fbm(wx * f + k, wz * f - k, 64, 7 + k, 4) - 0.5) * 4;
+      const shelf = fbm(wx * 0.05, wz * 0.05, 64, 41, 3), terraces = Math.round((shelf - 0.5) * 9) * 1.5;
+      const wild = terraces * 0.5 + (fbm(wx * 0.3, wz * 0.3, 64, 13, 3) - 0.5) * 2.4 + Math.max(0, ridge(0.018, 3)) * Math.min(46, d * 0.55) * smooth(8, 45, d);
+      y = e * (1 - smooth(1.5, 26, d)) + wild * smooth(0.4, 9, d) - 2.5 * smooth(2, 14, d) * (1 - smooth(20, 40, d));
+    }
     const ch = channel(wx, wz);
     if (ch < 7) y = THREE.MathUtils.lerp(-0.45, y, smooth(1.6, 7, ch));
     return y;
   };
-  const S = 340, SEG = quality === 'low' ? 80 : 120;
+  const S = 340, SEG = quality === 'low' ? 80 : crags ? 190 : 120;
   const geo = new THREE.PlaneGeometry(S, S, SEG, SEG).rotateX(-Math.PI / 2);
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
-    const wx = pos.getX(i) + cx, wz = pos.getZ(i) + cz;
+    // crags need their detail beside the board: the grid is packed there and opens out with distance
+    const pack = (v: number) => { const t = v / (S / 2); return crags ? (t * 0.3 + t * Math.abs(t) ** 2.2 * 0.7) * S / 2 : v; };
+    const wx = pack(pos.getX(i)) + cx, wz = pack(pos.getZ(i)) + cz;
     pos.setXYZ(i, wx, heightOut(wx, wz), wz);
   }
   geo.computeVertexNormals();
@@ -146,7 +203,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     col.set([c.r, c.g, c.b], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const groundMat = withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }));
+  const groundMat = withHeightFog(crags && quality !== 'low' ? rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), groundDetail().map) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }));
   const land = new THREE.Mesh(geo, groundMat);
   land.receiveShadow = true;
   if (!plateau) group.add(land); // shortcut: the land is still built (a few ms) when a painting replaces it; skip it if load time matters
@@ -190,20 +247,27 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   if (plateau) return { group, update(t, eye, watch) { outflow?.update(t); props?.update(t, eye, watch); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // the forest: dense on the valley sides, thinning on the far ridges, never in the river
-  const trees: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [];
+  let trees: THREE.Matrix4[] = [];
+  const rocks: THREE.Matrix4[] = [];
   const cap = { low: 450, medium: 900, high: 1500, ultra: 2400 }[quality];
   const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const hash = (a: number, b: number, k: number) => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
-  for (let gz = -70; gz < H + 70 && trees.length < cap; gz += 1.7) for (let gx = -70; gx < W + 70 && trees.length < cap; gx += 1.7) {
+  for (let gz = -70; gz < H + 70; gz += 1.7) for (let gx = -70; gx < W + 70; gx += 1.7) {
     const wx = gx + (hash(gx, gz, 1) - 0.5) * 1.5, wz = gz + (hash(gx, gz, 2) - 0.5) * 1.5;
     const d = outside(wx, wz);
     if (d < 0.6 || channel(wx, wz) < 5.5) continue;
+    if (crags && Math.abs(heightOut(wx + 0.7, wz) - heightOut(wx - 0.7, wz)) + Math.abs(heightOut(wx, wz + 0.7) - heightOut(wx, wz - 0.7)) > 2.2) continue; // too steep to root
     const cluster = fbm(wx * 0.06, wz * 0.06, 64, 33, 3);
     const p = env.surroundings.trees * smooth(0.3, 0.6, cluster) * (1 - smooth(45, 70, d)) * (d < 4 ? 1.3 : 1);
     if (hash(gx, gz, 3) > p) { if (hash(gx, gz, 4) < 0.012 * (1 - smooth(20, 40, d))) rocks.push(new THREE.Matrix4().compose(new THREE.Vector3(wx, heightOut(wx, wz) - 0.1, wz), q.setFromAxisAngle(up, hash(gx, gz, 5) * 6), new THREE.Vector3().setScalar(1 + hash(gx, gz, 6) * 2))); continue; }
     const s = 1.1 + hash(gx, gz, 7) * 0.8 + smooth(0, 30, d) * 0.5;
     trees.push(new THREE.Matrix4().compose(new THREE.Vector3(wx, heightOut(wx, wz) - 0.05, wz), q.setFromAxisAngle(up, hash(gx, gz, 8) * 6.28), new THREE.Vector3(s, s * (0.9 + hash(gx, gz, 9) * 0.4), s)));
   }
+  // the nearest ones first: the cap must not spend itself on one far corner
+  const far = (m: THREE.Matrix4) => outside(m.elements[12]!, m.elements[14]!);
+  trees = trees.sort((a, b) => far(a) - far(b)).slice(0, cap);
+  const stands = crags && quality !== 'low' ? farForest(trees, hash) : null;
+  if (stands) { group.add(stands.group); disposables.push(stands); trees = []; }
   const treeGeo = coniferGeometry(7, 0), vegMat = withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   const forest3d = new THREE.InstancedMesh(treeGeo, vegMat, trees.length);
   const tc = new THREE.Color();
@@ -257,7 +321,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   return {
     group,
-    update(t) { outflow?.update(t); },
+    update(t, eye, watch) { outflow?.update(t); stands?.look(eye, watch?.[0]); },
     dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); },
   };
 }

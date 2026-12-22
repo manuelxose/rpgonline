@@ -702,14 +702,14 @@
   "timeOfDay": 8.5,
   "sun": {
    "azimuth": 205,
-   "elevation": 41,
-   "intensity": 2.9,
+   "elevation": 46,
+   "intensity": 3.7,
    "color": "#ffe9cf"
   },
   "ambient": {
    "sky": "#a9c4dc",
    "ground": "#4d5148",
-   "intensity": 1.15
+   "intensity": 1.6
   },
   "sky": {
    "zenith": "#5b7c9c",
@@ -717,25 +717,25 @@
   },
   "fog": {
    "color": "#b9c8ce",
-   "density": 0.0065
+   "density": 0.0048
   },
   "surroundings": {
-   "terrain": "valley",
+   "terrain": "mountain",
    "trees": 0.8,
    "mountains": true,
-   "ruins": true
+   "ruins": false
   },
   "particles": [
    "leaves",
    "mist"
   ],
   "grading": {
-   "exposure": 1.02
+   "exposure": 1.16
   },
   "heightFog": {
    "color": "#cbd8dc",
    "height": -0.8,
-   "density": 0.12,
+   "density": 0.1,
    "falloff": 1.7
   },
   "post": {

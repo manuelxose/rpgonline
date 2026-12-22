@@ -522,8 +522,8 @@ export class BoardRenderer {
     }
     this.scene.add(this.terrain.group);
     if (this.map.def.upper) {
-      this.fortress = buildFortress(this.map, this.terrain.shape);
-      withHeightFog(this.fortress.material);
+      this.fortress = buildFortress(this.map, this.terrain.shape, this.opts.quality);
+      void this.fortress.load(this.renderer).then(() => { this.shadowHot = 0.5; }, (e) => console.warn('fortress kit', e));
       this.scene.add(this.fortress.group);
     }
     if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;

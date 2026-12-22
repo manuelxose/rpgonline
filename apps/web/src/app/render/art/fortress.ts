@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LEVEL_HEIGHT, type Cell, type GameMap, type GameState } from '@aoth/game-core';
-import { ashlarMaterial, stoneBox } from './sky-tower';
-import type { TerrainShape } from './terrain';
+import { stoneBox } from './sky-tower';
+import { gltfLoader } from './set-pieces';
+import { cached } from './textures';
+import { withHeightFog } from './outdoors';
+import type { terrainShape } from './terrain';
+type Shape = ReturnType<typeof terrainShape>;
+import type { Quality } from './contracts';
 
 // Castles with stacked floors (MapDef.upper): masonry, storeys, parapets, arcades and stairs built from the map's data out of a
 // small kit of pieces, so whatever the world creator draws stands up by itself.
@@ -13,8 +18,58 @@ import type { TerrainShape } from './terrain';
 const OPEN = 99;
 const SIDES = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const; // S E N W: a piece faces +z, turned by its index
 
-export type PieceName = 'panel' | 'panel_b' | 'slit' | 'window' | 'flag' | 'merlon' | 'parapet' | 'ragged' | 'cornice' | 'pier' | 'spandrel' | 'step' | 'ladder' | 'beam';
-interface Put { piece: PieceName; x: number; y: number; z: number; turn: number; sy?: number }
+/** Pieces of art/scripts/fortress_kit.py: x along the wall, y up, +z out of it, origin at the middle of the foot. */
+export type PieceName = 'panel' | 'panel_b' | 'panel_c' | 'plinth' | 'slit' | 'window' | 'quoin' | 'flag' | 'flag_b' | 'merlon' | 'parapet' | 'ragged' | 'cornice'
+  | 'pier' | 'arch_l' | 'arch_r' | 'step' | 'ladder' | 'beam' | 'rubble' | 'basalt' | 'flight' | 'crag' | 'crag_b' | 'boulder';
+const ROCK = new Set<PieceName>(['basalt', 'crag', 'crag_b', 'boulder']);
+const TIMBER = new Set<PieceName>(['ladder', 'beam']);
+/** Tileable PBR sets of the kit, shared by every castle and crag. */
+export function kitSurface(name: 'stone' | 'cliff' | 'oak', detailed: boolean) {
+  const tex = (f: string) => cached(`kit-${name}-${f}`, () => {
+    const t = new THREE.TextureLoader().load(`/assets/textures/${name === 'oak' ? 'tower' : 'fortress'}/${name}-${f}.webp`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    if (f === 'color') t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+  return { map: tex('color'), normalMap: detailed ? tex('normal') : null, roughnessMap: detailed ? tex('roughness') : null };
+}
+interface Put { piece: PieceName; x: number; y: number; z: number; turn: number; sy: number; sx: number; yaw: number; sz: number }
+
+/** Rock takes its texture from where it stands in the world, by the three axes: no seams between pieces, no stretching when one is
+ *  scaled. `turf`: a second texture for what lies flat (the land around a castle). */
+export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture): THREE.MeshStandardMaterial {
+  const { map, normalMap } = kitSurface('cliff', true), own = m.onBeforeCompile, ownKey = m.customProgramCacheKey();
+  m.map = m.normalMap = m.roughnessMap = null;
+  m.roughness = 0.9;
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    s.uniforms['uRock'] = { value: map };
+    s.uniforms['uRockN'] = { value: normalMap };
+    if (turf) s.uniforms['uTurf'] = { value: turf };
+    s.vertexShader = 'varying vec3 vRockAt; varying vec3 vRockUp;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec4 rp = vec4(position, 1.); vec3 rn = normal;
+      #ifdef USE_INSTANCING
+        rp = instanceMatrix * rp; mat3 rm = mat3(instanceMatrix);
+        rn = rm * (rn / vec3(dot(rm[0], rm[0]), dot(rm[1], rm[1]), dot(rm[2], rm[2])));
+      #endif
+        vRockAt = rp.xyz; vRockUp = rn; }`);
+    s.fragmentShader = `uniform sampler2D uRock; uniform sampler2D uRockN; ${turf ? 'uniform sampler2D uTurf;' : ''} varying vec3 vRockAt; varying vec3 vRockUp;\n` + s.fragmentShader
+      .replace('#include <map_fragment>', `
+        vec3 rockN = normalize(vRockUp), rockW = pow(abs(rockN), vec3(4.)); rockW /= rockW.x + rockW.y + rockW.z;
+        vec3 rockP = vRockAt * .24; float rockK = 1.;
+        diffuseColor.rgb *= texture2D(uRock, rockP.zy).rgb * rockW.x + texture2D(uRock, rockP.xz).rgb * rockW.y + texture2D(uRock, rockP.xy).rgb * rockW.z;
+        ${turf ? `{ vec3 g = texture2D(uTurf, vRockAt.xz * .5).rgb; rockK = smoothstep(.95, .78, abs(rockN.y) + (g.g - .5) * .25);
+          diffuseColor.rgb = mix(vColor.rgb * g * 1.3, diffuseColor.rgb * .62, rockK); }` : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 a = texture2D(uRockN, rockP.zy).xyz * 2. - 1., b = texture2D(uRockN, rockP.xz).xyz * 2. - 1., c = texture2D(uRockN, rockP.xy).xyz * 2. - 1.;
+          vec3 bump = vec3(0., a.y, a.x) * rockW.x + vec3(b.x, 0., b.y) * rockW.y + vec3(c.x, c.y, 0.) * rockW.z;
+          normal = normalize(normal + (viewMatrix * vec4(bump, 0.)).xyz * .9 * rockK * faceDirection); }`);
+    if (turf) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '');
+  };
+  m.customProgramCacheKey = () => (turf ? 'land' : 'rock') + ownKey;
+  return m;
+}
 
 /** Height of the walls that carry nothing: a roofless room shows its inside. */
 const FREE_WALL = 2.1;
@@ -47,11 +102,11 @@ function masonry(map: GameMap, x: number, y: number): [number, number][] {
   return out;
 }
 
-export function buildFortress(map: GameMap, shape: TerrainShape) {
+export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'high') {
   const W = map.width, H = map.height, group = new THREE.Group();
   group.name = 'fortress';
   const stone = stoneDecks(map), puts: Put[] = [];
-  const put = (piece: PieceName, x: number, y: number, z: number, turn = 0, sy = 1) => puts.push({ piece, x, y, z, turn, sy });
+  const put = (piece: PieceName, x: number, y: number, z: number, turn = 0, sy = 1, sx = 1, yaw = 0, sz = sx) => puts.push({ piece, x, y, z, turn, sy, sx, yaw, sz });
   const hash = (x: number, y: number, k = 0) => { const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
   const solidAt = (x: number, y: number, h: number) => masonry(map, x, y).some(([a, b]) => h > a && h < b);
   const claimed = (x: number, y: number, z: number) => (z === 1 ? stone.has(y * W + x) : z > 1 && map.hasSurface(x, y, z));
@@ -67,10 +122,26 @@ export function buildFortress(map: GameMap, shape: TerrainShape) {
           if (solidAt(x + dx, y + dy, mid)) continue;
           if (map.inBounds(x + dx, y + dy) && shape.heightAt(x + dx, y + dy) > mid + step / 2) continue; // buried
           const r = hash(x * 4 + turn, y, i), outer = i === n - 1 && n > 2;
-          put(outer && r > 0.62 ? 'slit' : i > 1 && r < 0.12 ? 'window' : r > 0.5 ? 'panel_b' : 'panel', cx + dx * 0.5, lo + i * step, cz + dy * 0.5, turn, step);
+          put(outer && r > 0.7 ? 'slit' : i > 1 && r < 0.09 ? 'window' : !i && n > 2 ? 'plinth' : r > 0.62 ? 'panel_b' : r < 0.14 ? 'panel_c' : 'panel', cx + dx * 0.5, lo + i * step, cz + dy * 0.5, turn, step);
+          // a dressed corner where this face meets the next one round
+          const [ex, ey] = SIDES[(turn + 1) % 4]!;
+          if (!solidAt(x + ex, y + ey, mid) && !solidAt(x + dx + ex, y + dy + ey, mid)) put('quoin', cx + (dx + ex) * 0.5, lo + i * step, cz + (dy + ey) * 0.5, turn, step);
         }
       });
-      if (!map.surfaces(x, y).some((z) => z && Math.abs(map.surfaceY(x, y, z) - hi) < 0.1)) put('flag', cx, hi, cz, Math.floor(hash(x, y) * 4)); // coping
+      if (!map.surfaces(x, y).some((z) => z && Math.abs(map.surfaceY(x, y, z) - hi) < 0.1)) put(hash(x, y, 3) > 0.5 ? 'flag' : 'flag_b', cx, hi, cz, Math.floor(hash(x, y) * 4)); // coping
+    }
+    // ---- the crag under it all: buttresses of rock against every natural drop, boulders at its foot
+    if (map.terrainAt(x, y).kind !== 'wall' && shape.groundName(x, y) !== 'stone' && !map.hasRoof(x, y)) SIDES.forEach(([dx, dy], turn) => {
+      const hi = shape.heightAt(x, y), out = !map.inBounds(x + dx, y + dy), lo = out ? hi - 4 : shape.heightAt(x + dx, y + dy), drop = hi - lo;
+      if (drop < 1.2 || solidAt(x + dx, y + dy, lo + 0.5) || (!out && ['water', 'deep', 'falls'].includes(map.terrainAt(x, y).kind))) return;
+      const r = hash(x * 4 + turn, y, 21), s = 0.75 + r * 0.55;
+      // it stays inside its own cell but for a hand's breadth: the ground below is for walking on
+      if (r < 0.8) put(r < 0.4 ? 'crag' : 'crag_b', cx + dx * 0.3, lo - 0.25, cz + dy * 0.3, turn, (drop + 0.12) * (0.62 + hash(x, y, turn + 30) * 0.4), s * Math.max(1, Math.min(2.4, drop * 0.5)), (hash(y, x, turn) - 0.5) * 0.4, out ? s * 1.5 : s);
+    });
+    const step = shape.profile(x, y);
+    if (step && map.char(x, y) === 's') {
+      const rise = (step.hi - step.lo) * LEVEL_HEIGHT, turn = SIDES.findIndex(([dx, dy]) => dx === -step.dx && dy === -step.dy);
+      if (rise > 0 && turn >= 0) put('flight', cx, step.lo * LEVEL_HEIGHT + 0.01, cz, turn, rise);
     }
     // ---- floors
     for (const z of map.surfaces(x, y)) {
@@ -81,7 +152,7 @@ export function buildFortress(map: GameMap, shape: TerrainShape) {
         // a flight up the inside of a wall: each cell a level, two treads towards the higher one
         const turn = SIDES.findIndex(([dx, dy]) => map.surfaces(x + dx, y + dy).some((k) => map.surfaceLevel(x + dx, y + dy, k) === lv + 1));
         put('step', cx, top, cz, Math.max(0, turn));
-      } else put('flag', cx, top, cz, Math.floor(hash(x, y, z) * 4));
+      } else put(hash(x, y, z + 3) > 0.5 ? 'flag' : 'flag_b', cx, top, cz, Math.floor(hash(x, y, z) * 4));
       SIDES.forEach(([dx, dy], turn) => {
         const nx = x + dx, ny = y + dy;
         const joined = map.surfaces(nx, ny).some((k) => (k || map.terrainAt(nx, ny).walk) && Math.abs(map.surfaceLevel(nx, ny, k) - lv) <= 2);
@@ -98,8 +169,9 @@ export function buildFortress(map: GameMap, shape: TerrainShape) {
         const below = map.surfaces(x, y).filter((k) => k && k < z).map((k) => map.surfaceY(x, y, k)).pop() ?? ground;
         if (z === 1) SIDES.forEach(([dx, dy], turn) => {
           if (claimed(x + dx, y + dy, 1) || solidAt(x + dx, y + dy, top - 0.6)) return;
-          put('spandrel', cx + dx * 0.5, top - 0.3, cz + dy * 0.5, turn);
-          const along = dy ? x : y;
+          // piers stand every other cell, an arch two cells wide between them
+          const along = dy ? x : y, mirrored = turn === 1 || turn === 2;
+          put((along % 2 === 0) !== mirrored ? 'arch_l' : 'arch_r', cx + dx * 0.5, top - 0.02, cz + dy * 0.5, turn);
           if (along % 2 === 0) for (let h = below - 0.2; h < top - 0.9; h += 1) put('pier', cx + dx * 0.36 - Math.abs(dy) * 0.5, h, cz + dy * 0.36 - Math.abs(dx) * 0.5, turn);
         });
         if (z > 1) put('beam', cx, top - 0.3, cz, (x + y) % 2 ? 1 : 0);
@@ -140,22 +212,50 @@ export function buildFortress(map: GameMap, shape: TerrainShape) {
     return m;
   };
 
-  const material = withCut(ashlarMaterial());
-  const wood = withCut(new THREE.MeshStandardMaterial({ color: 0x6d5640, roughness: 0.9 }));
+  const surface = (name: 'stone' | 'cliff' | 'oak') => withHeightFog(withCut(new THREE.MeshStandardMaterial({ ...kitSurface(name, quality !== 'low'), vertexColors: true, metalness: 0 })));
+  const material = surface('stone'), wood = surface('oak');
+  const crag = withHeightFog(rockSurface(withCut(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0 }))));
   const depth = withCut(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
   const meshes: THREE.InstancedMesh[] = [];
+  const wet = (x: number, y: number) => {
+    for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (map.inBounds(x + dx, y + dy) && ['water', 'deep'].includes(map.terrainAt(x + dx, y + dy).kind)) return 1 - r / 4;
+    return 0;
+  };
+  const tint = new THREE.Color(), moss = new THREE.Color(0xa3b083), sun = new THREE.Color(0xfff6e6);
+  const weather = (p: Put) => {
+    if (TIMBER.has(p.piece)) return tint.set(0x8f8478).multiplyScalar(0.85 + hash(p.x, p.z, p.y) * 0.3);
+    const cx = THREE.MathUtils.clamp(Math.floor(p.x), 0, W - 1), cz = THREE.MathUtils.clamp(Math.floor(p.z), 0, H - 1), up = Math.max(0, p.y - map.groundY(cx, cz));
+    const damp = Math.max(wet(cx, cz) * 0.8, 0.45 * Math.exp(-up * 0.9)) * (0.5 + hash(Math.floor(p.x / 3), Math.floor(p.z / 3), 5));
+    return tint.set(0xffffff).lerp(sun, Math.min(1, up / 5) * 0.8).lerp(moss, Math.min(0.75, damp)).multiplyScalar(0.96 + hash(p.x, p.z, p.y) * 0.2 - damp * 0.12);
+  };
   const pose = new THREE.Matrix4(), scale = new THREE.Vector3();
   for (const name of new Set(puts.map((p) => p.piece))) {
     const list = puts.filter((p) => p.piece === name);
-    const mesh = new THREE.InstancedMesh(draft(name), name === 'ladder' || name === 'beam' ? wood : material, list.length);
+    const mesh = new THREE.InstancedMesh(draft(name), TIMBER.has(name) ? wood : ROCK.has(name) ? crag : material, list.length);
     mesh.name = 'fortress-' + name;
-    list.forEach((p, i) => mesh.setMatrixAt(i, pose.makeRotationY(p.turn * Math.PI / 2).scale(scale.set(1, p.sy ?? 1, 1)).setPosition(p.x, p.y, p.z)));
+    list.forEach((p, i) => mesh.setMatrixAt(i, pose.makeRotationY(p.turn * Math.PI / 2 + p.yaw).scale(scale.set(p.sx, p.sy, p.sz)).setPosition(p.x, p.y, p.z)));
+    // weather: darker and greener towards the foot and by the water, paler where the wind scours the tops
+    list.forEach((p, i) => mesh.setColorAt(i, weather(p)));
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.customDepthMaterial = depth;
     mesh.computeBoundingSphere();
     meshes.push(mesh);
     group.add(mesh);
   }
+
+  // the modelled kit takes the drafts' place once it is here; Low keeps the drafts
+  const load = async (renderer: THREE.WebGLRenderer) => {
+    if (quality === 'low') return;
+    const gltf = await gltfLoader(renderer).loadAsync('/assets/models/environment/fortress_kit.glb');
+    gltf.scene.updateMatrixWorld(true);
+    for (const mesh of meshes) {
+      const src = gltf.scene.getObjectByName(mesh.name.replace('fortress-', '')) as THREE.Mesh | undefined;
+      if (!src?.isMesh) continue;
+      mesh.geometry.dispose();
+      mesh.geometry = plainGeometry(src);
+      mesh.computeBoundingSphere();
+    }
+  };
 
   // ---- the section of a wall that is cut: a lid that rides at the cut's height, so masonry reads as solid
   const solids: [number, number, number, number][] = [];
@@ -190,7 +290,7 @@ export function buildFortress(map: GameMap, shape: TerrainShape) {
   };
 
   return {
-    group, floors, material, withCut, stone,
+    group, floors, stone, load,
     /** Is this height over the cell cut away? */
     hides: (x: number, y: number, h: number) => map.inBounds(x, y) && h > goal[y * W + x]! + 0.05,
     /** `floor`: the floor on view picked by hand (everything over it opens), or null: only what stands over or before `watched`. */
@@ -259,7 +359,7 @@ export function buildFortress(map: GameMap, shape: TerrainShape) {
       for (const m of meshes) { m.geometry.dispose(); m.dispose(); }
       floors.geometry.dispose();
       (floors.material as THREE.Material).dispose();
-      [material, wood, depth, lid].forEach((m) => m.dispose());
+      [material, wood, crag, depth, lid].forEach((m) => m.dispose());
       tex.dispose();
       group.removeFromParent();
     },
@@ -272,21 +372,39 @@ function draft(name: PieceName): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, r = 0) => parts.push(stoneBox(w, h, d).rotateZ(r).translate(x, y, z));
   switch (name) {
-    case 'panel': case 'panel_b': box(1, 1, 0.14, 0, 0.5, -0.05); break;
+    case 'panel': case 'panel_b': case 'panel_c': case 'plinth': box(1, 1, 0.14, 0, 0.5, -0.05); break;
     case 'slit': box(0.44, 1, 0.14, -0.28, 0.5, -0.05); box(0.44, 1, 0.14, 0.28, 0.5, -0.05); box(0.12, 1, 0.04, 0, 0.5, -0.1); box(0.12, 0.24, 0.12, 0, 0.12, -0.05); break;
     case 'window': box(1, 0.3, 0.14, 0, 0.15, -0.05); box(0.3, 0.7, 0.14, -0.35, 0.65, -0.05); box(0.3, 0.7, 0.14, 0.35, 0.65, -0.05); break;
-    case 'flag': box(1, 0.3, 1, 0, -0.15, 0); break;
+    case 'quoin': box(0.3, 1, 0.3, -0.13, 0.5, -0.13); break;
+    case 'flag': case 'flag_b': box(1, 0.3, 1, 0, -0.15, 0); break;
     case 'merlon': box(1, 0.34, 0.26, 0, 0.17, -0.1); box(0.56, 0.5, 0.26, 0, 0.55, -0.1); break;
     case 'parapet': box(1, 0.5, 0.2, 0, 0.25, -0.1); break;
     case 'ragged': box(0.4, 0.2, 0.26, -0.28, 0.1, -0.1, 0.1); box(0.3, 0.34, 0.24, 0.2, 0.15, -0.12, -0.12); break;
     case 'cornice': box(1, 0.16, 0.2, 0, -0.12, 0.02); for (const x of [-0.3, 0.05, 0.4]) box(0.14, 0.24, 0.16, x - 0.05, -0.3, 0.02); break;
     case 'pier': box(0.34, 1, 0.34, 0, 0.5, 0); break;
-    case 'spandrel': box(1, 0.3, 0.3, 0, -0.15, -0.14); box(0.26, 0.34, 0.28, -0.4, -0.42, -0.14, 0.5); box(0.26, 0.34, 0.28, 0.4, -0.42, -0.14, -0.5); break;
+    case 'arch_l': case 'arch_r': { const s = name === 'arch_l' ? -1 : 1; box(1, 0.3, 0.3, 0, -0.15, -0.14); box(0.26, 0.5, 0.28, s * 0.38, -0.5, -0.14, -s * 0.5); break; }
+    case 'flight': for (let i = 0; i < 4; i++) box(1, (i + 1) * 0.25, 0.25, 0, (i + 1) * 0.125, 0.375 - i * 0.25); break;
+    case 'crag': case 'crag_b': case 'boulder': box(0.9, 0.95, 0.6, 0, 0.45, 0, 0.08); break;
+    case 'rubble': box(0.5, 0.24, 0.4, 0, 0.12, 0, 0.1); box(0.3, 0.2, 0.3, 0.2, 0.1, 0.25, -0.3); break;
+    case 'basalt': for (let i = 0; i < 5; i++) box(0.2, 0.8 + (i % 3) * 0.1, 0.24, -0.4 + i * 0.2, 0.45, 0); break;
     case 'step': box(1, 0.5, 0.5, 0, -0.5, -0.25); box(1, 0.75, 0.5, 0, -0.375, 0.25); break;
     case 'ladder': box(0.06, 1, 0.06, -0.22, 0.5, 0); box(0.06, 1, 0.06, 0.22, 0.5, 0); for (let i = 0; i < 4; i++) box(0.46, 0.05, 0.05, 0, 0.12 + i * 0.25, 0); break;
     case 'beam': box(0.16, 0.22, 1, -0.25, -0.1, 0); box(0.16, 0.22, 1, 0.25, -0.1, 0); break;
   }
   const g = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(0.9), 3));
   return g;
+}
+
+/** A GLB mesh as a float geometry in cell units: instances need its node transform baked in, and meshopt quantizes positions. */
+export function plainGeometry(mesh: THREE.Mesh): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(mesh.geometry.attributes)) {
+    const a = attr as THREE.BufferAttribute, n = name === 'color' ? 3 : a.itemSize, v = new Float32Array(a.count * n);
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) v[i * n + k] = a.getComponent(i, k);
+    out.setAttribute(name, new THREE.BufferAttribute(v, n));
+  }
+  out.setIndex(mesh.geometry.index);
+  return out.applyMatrix4(mesh.matrixWorld);
 }
