@@ -259,6 +259,55 @@ test('una escaramuza jugada de verdad desde su página: sin clase, sin premios, 
   expect(errors).toEqual([]);
 });
 
+// SIMULATED: how the party got to this page, and its gold.
+test('en una escena se compra, se equipa y se sigue leyendo; lo agotado no vuelve', async ({ page }) => {
+  await fastSettings(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  await page.evaluate(() => {
+    const s = (window as any).__aothBook.service, b = s.prog();
+    s.save({ ...b, rev: b.rev + 1, scene: 'c1_market', flags: ['market_saved'], purse: { gold: 200, xp: 0 }, journal: [...b.journal, { kind: 'scene', scene: 'c1_market' }] });
+  });
+  await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_market');
+  await expect(async () => {
+    await pages(page).getByTestId('tell-all').click({ timeout: 500 }).catch(() => {});
+    await pages(page).getByTestId('book-shop').click({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(pages(page).getByRole('heading', { name: 'El mercado de noche' })).toBeVisible();
+  await expect(pages(page).locator('[data-testid^=ware-]')).toHaveCount(5);
+  // class gear waits for the class; a potion can be sold
+  await pages(page).getByTestId('worn-kael-guard_blade').click();
+  await expect(pages(page).getByTestId('sell-kael')).toHaveCount(0);
+  await expect(async () => {
+    if ((await prog(page)).purse.gold === 200) {
+      if (!(await pages(page).getByTestId('buy-kael').count())) await pages(page).getByTestId('ware-reinforced_shield').click({ timeout: 1000 });
+      await pages(page).getByTestId('buy-kael').click({ timeout: 1000 });
+    }
+    expect((await prog(page)).purse.gold).toBe(50);
+  }).toPass({ timeout: 15_000 });
+  await expect(pages(page).getByTestId('ware-reinforced_shield')).toHaveCount(0);
+  await expect(async () => {
+    if (!(await pages(page).getByTestId('equip-kael').count())) await pages(page).getByTestId('item-kael-reinforced_shield').click({ timeout: 1000 });
+    await pages(page).getByTestId('equip-kael').click({ timeout: 1000 });
+    expect((await prog(page)).party.kael.equipment.offhand).toBe('reinforced_shield');
+  }).toPass({ timeout: 15_000 });
+  // back to the story, and in again after a reload: the shield is still sold out
+  await expect(async () => { await pages(page).getByTestId('book-next').click({ timeout: 1000 }); await expect(pages(page).getByTestId('scene')).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 15_000 });
+  expect((await prog(page)).scene).toBe('c1_market');
+  await page.reload();
+  await openBook(page);
+  await expect(async () => {
+    await pages(page).getByTestId('tell-all').click({ timeout: 500 }).catch(() => {});
+    await pages(page).getByTestId('book-shop').click({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(pages(page).locator('[data-testid^=ware-]')).toHaveCount(4);
+  await page.getByTestId('page-back').click();
+  await expect(pages(page).getByTestId('book-shop')).toBeVisible();
+  await readUntil(page, (b) => b.scene === 'c1_eve');
+  expect(errors).toEqual([]);
+});
+
 // SIMULATED: only the results of the boards. Every page of the chapter is read with real clicks.
 test('el Capítulo I se lee entero: del camino a la cripta y de la cripta al campamento', async ({ page }) => {
   await fastSettings(page);

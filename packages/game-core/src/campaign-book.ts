@@ -87,6 +87,8 @@ export interface Scene {
   choices?: Choice[];
   /** Scene that follows; the first whose conditions hold. `effects` are what a skirmish fought here leaves behind. */
   next?: { to: string; when?: Condition[]; effects?: Consequence[] }[];
+  /** Merchant met here (`CampaignBook.shops`): open once whatever is decided on the page has been decided. */
+  shop?: string;
 }
 
 export interface Character { name: string; role: string; art: string }
@@ -172,6 +174,20 @@ export interface CampaignBook {
   characters: Record<string, Character>;
   incidents: Incident[];
   events: CampaignEvent[];
+  shops?: Record<string, Shop>;
+  /** The Act I market lays out fewer cards when this holds. */
+  shortage?: { when: Condition[]; cards: number; note: string };
+}
+
+/** A merchant with a name and a stock of their own, at the prices of items.ts. What is sold is gone for good. */
+export interface Shop {
+  name: string;
+  /** Character who keeps it, and what they say. */
+  keeper: string;
+  line: string;
+  /** Open only while these hold. */
+  when?: Condition[];
+  stock: { item: string; qty: number; when?: Condition[] }[];
 }
 
 // ------------------------------------------------------------------ progress (shared state)
@@ -246,6 +262,8 @@ export interface BookProgress {
   xp: Record<string, number>;
   /** Market of the current act: cards still in its deck and the ones laid out this visit (REGLAMENTO §20.4.5). */
   market?: { act: 1 | 2; deck: string[]; shown: string[]; closing?: boolean };
+  /** What was bought from each merchant of the story. */
+  bought?: Record<string, string[]>;
   /** What the Hollow owns between missions: the omens it bought with its XP (REGLAMENTO §16). */
   hollow?: { omens: string[]; relics?: string[] };
   journal: JournalEntry[];
@@ -326,6 +344,18 @@ export const holds = (p: Known, c: Condition): boolean =>
       : c.of.filter((m) => m in p.results && (!c.by || p.results[m] === c.by)).length >= (c.min ?? c.of.length);
 const all = (p: Known, cs: Condition[] = []) => cs.every((c) => holds(p, c));
 
+/** The merchant open on the page the party is reading, with the items left, one by one. */
+export function shopAt(book: CampaignBook, p: BookProgress): (Shop & { id: string; wares: string[] }) | undefined {
+  const s = p.scene ? sceneOf(book, p.scene) : undefined, id = s?.shop, shop = id ? book.shops?.[id] : undefined;
+  if (!s || !id || !shop || (s.choices?.length && !p.chosen) || !all(p, shop.when)) return undefined;
+  const gone = [...(p.bought?.[id] ?? [])];
+  const wares = shop.stock.filter((x) => all(p, x.when)).flatMap((x) => Array<string>(x.qty).fill(x.item))
+    .filter((item) => { const i = gone.indexOf(item); if (i >= 0) gone.splice(i, 1); return i < 0; });
+  return { ...shop, id, wares };
+}
+/** A hero without a class yet is given their class gear when they choose it: selling it before would be gold for nothing. */
+export const canSell = (p: BookProgress, hero: string, item: string): boolean => !ITEMS[item]?.relic && !(ITEMS[item]?.classSkill && !p.party[hero]?.cls);
+
 /** Missions the party may set out for now. */
 export const destinations = (book: CampaignBook, p: BookProgress): Place[] =>
   book.places.filter((x) => x.kind === 'mission' && !(x.id in p.results) && all(p, x.requires));
@@ -405,7 +435,7 @@ export type BookAction =
   | { type: 'sell'; hero: string; item: string }
   /** Puts on an item from the pack, or takes off one worn (camp and market). */
   | { type: 'equip'; hero: string; item: string }
-  | { type: 'give'; from: string; to: string; item: string }; // between heroes, at camp or at the market (REGLAMENTO §20.4.5)
+  | { type: 'give'; from: string; to: string; item: string }; // between heroes, at camp or before a merchant (REGLAMENTO §20.4.5)
 
 /**
  * Applies one step on a copy. Throws when it is not allowed.
@@ -416,6 +446,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
   if (rev !== prev.rev) throw new Error('La campaña ya ha pasado esa página.');
   const p: BookProgress = structuredClone(prev);
   p.rev++;
+  const shop = shopAt(book, p), trading = !!shop || p.phase === 'shop';
   switch (a.type) {
     case 'next': next(book, p); break;
     case 'choose': {
@@ -477,9 +508,11 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       if (p.run || (h.cls && Object.keys(p.results).length)) throw new Error('La clase ya no se puede cambiar.');
       // books from before Hito 05 keep consumables and bought gear; levels, upgrades and the old class kit go
       const kit = new Set([...gearOf(a.hero as HeroId), ...(h.cls ? gearOf(a.hero as HeroId, h.cls) : [])]);
-      const kept = [...h.inventory, ...Object.values(h.equipment)].filter((i): i is string => !!i && !kit.has(i));
-      const start = startingLoadout(a.hero as HeroId, a.cls);
-      p.party[a.hero] = { level: 1, upgrades: [], cls: a.cls, skills: [], equipment: start.equipment, inventory: [...kept, ...start.inventory.filter((i) => !kept.includes(i) || ITEMS[i]?.kind !== 'consumable')] };
+      const kept = h.inventory.filter((i) => !kit.has(i));
+      const start = startingLoadout(a.hero as HeroId, a.cls), gear: typeof h.equipment = { ...start.equipment }, spare: string[] = [];
+      // what was bought on the way here stays on; the class gear of that slot goes to the pack
+      for (const [slot, i] of Object.entries(h.equipment) as [keyof typeof gear, string | undefined][]) if (i && !kit.has(i)) { if (gear[slot]) spare.push(gear[slot]!); gear[slot] = i; }
+      p.party[a.hero] = { level: 1, upgrades: [], cls: a.cls, skills: [], equipment: gear, inventory: [...kept, ...spare, ...start.inventory.filter((i) => ITEMS[i]?.kind !== 'consumable')] }; // a potion already spent or sold is not given again
       break;
     }
     case 'learn': {
@@ -493,7 +526,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     }
     case 'give': {
       const from = p.party[a.from]?.inventory, to = p.party[a.to]?.inventory, i = from?.indexOf(a.item) ?? -1;
-      if (p.phase !== 'camp' && p.phase !== 'shop') throw new Error('Los objetos se reparten en el campamento o en el mercado.');
+      if (p.phase !== 'camp' && !trading) throw new Error('Los objetos se reparten en el campamento o en el mercado.');
       if (!to || a.from === a.to || i < 0) throw new Error('Ese héroe no lleva ese objeto.');
       if (ITEMS[a.item]?.classSkill) throw new Error('El equipo de clase no se intercambia.');
       from.splice(i, 1);
@@ -502,20 +535,23 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     }
     case 'buy': {
       const h = p.party[a.hero], price = ITEMS[a.item]?.price ?? 0;
-      if (p.phase !== 'shop' || !p.market?.shown.includes(a.item)) throw new Error('Ese objeto no está en el puesto.');
+      const stall = shop ? shop.wares : p.phase === 'shop' ? p.market?.shown : undefined;
+      if (!stall?.includes(a.item)) throw new Error('Ese objeto no está en el puesto.');
       if (!h) throw new Error('Ese héroe no está en el grupo.');
       if (p.purse.gold < price) throw new Error('No hay oro suficiente.');
       p.purse.gold -= price;
-      p.market.shown.splice(p.market.shown.indexOf(a.item), 1);
+      if (shop) ((p.bought ??= {})[shop.id] ??= []).push(a.item);
+      else stall.splice(stall.indexOf(a.item), 1);
       h.inventory.push(a.item);
       break;
     }
     case 'sell': {
       const h = p.party[a.hero];
-      if (p.phase !== 'shop' || !h) throw new Error('Solo se vende en el mercado.');
+      if (!trading || !h) throw new Error('Solo se vende en el mercado.');
       const i = h.inventory.indexOf(a.item), slot = (Object.keys(h.equipment) as (keyof typeof h.equipment)[]).find((k) => h.equipment[k] === a.item);
       if (i < 0 && !slot) throw new Error('Ese héroe no lleva ese objeto.');
       if (ITEMS[a.item]?.relic) throw new Error('Las reliquias no se venden.');
+      if (!canSell(p, a.hero, a.item)) throw new Error('El equipo de clase no se vende antes de elegir clase.');
       if (i >= 0) h.inventory.splice(i, 1); else delete h.equipment[slot!];
       p.purse.gold += resaleOf(a.item);
       // what the market sells goes back to the bottom of its deck
@@ -524,7 +560,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     }
     case 'equip': {
       const h = p.party[a.hero], it = ITEMS[a.item];
-      if ((p.phase !== 'camp' && p.phase !== 'shop') || !h || !it?.slot) throw new Error('Ese objeto no se puede equipar ahora.');
+      if ((p.phase !== 'camp' && !trading) || !h || !it?.slot) throw new Error('Ese objeto no se puede equipar ahora.');
       if (h.equipment[it.slot] === a.item) { delete h.equipment[it.slot]; h.inventory.push(a.item); break; }
       const i = h.inventory.indexOf(a.item);
       if (i < 0) throw new Error('Ese héroe no lleva ese objeto.');
@@ -741,7 +777,7 @@ function openStall(book: CampaignBook, p: BookProgress) {
     while (deck.length) p.market.deck.push(...deck.splice(roll(p, deck.length), 1));
   }
   p.market.deck.push(...p.market.shown);
-  p.market.shown = p.market.deck.splice(0, Object.keys(p.party).length + 1);
+  p.market.shown = p.market.deck.splice(0, act === 1 && book.shortage && all(p, book.shortage.when) ? book.shortage.cards : Object.keys(p.party).length + 1);
 }
 
 function roll(p: BookProgress, n: number): number {
@@ -804,6 +840,7 @@ function readable(book: CampaignBook, p: BookProgress): boolean {
   const lists = [p.stops, p.drawn, p.flags, p.met, p.known, p.walked, p.events, p.spent, p.pending, p.journal];
   const maps = [p.results, p.reports, p.party, p.wounds, p.purse];
   if (!lists.every(Array.isArray) || !maps.every((x) => x && typeof x === 'object') || !Number.isInteger(p.rev) || !Number.isInteger(p.rngState) || !Number.isInteger(p.stop)) return false;
+  if (p.bought && !Object.entries(p.bought).every(([id, items]) => book.shops?.[id] && Array.isArray(items))) return false;
   const place = (id?: string) => !id || book.places.some((x) => x.id === id), route = (id?: string) => !id || book.routes.some((x) => x.id === id);
   const scene = (id?: string) => { try { if (id) sceneOf(book, id); return true; } catch { return false; } };
   const heroes = Object.entries(p.party);

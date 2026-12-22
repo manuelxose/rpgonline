@@ -62,7 +62,7 @@ Todas las ramas pasan por aquí. Son escenas que ya existen; se conservan palabr
 
 **11 Elecciones.** Ninguna de historia.
 
-- **12 Juego.** Mercado del Acto I **[hay]**. Existencias según estado **[falta]**.
+- **12 Juego.** Mercado del Acto I **[hay]**; con `streets_lost`, tres cartas **[hay]**.
 - **13 Resultados.** Según bolsa.
 - **14 Estado.** Sin cambios.
 - **15 Transición.** Se despliega el mapa. → `act1`

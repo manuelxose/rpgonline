@@ -27,7 +27,7 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 
 **11 Elecciones.** Ninguna de historia; compra y venta.
 
-- **12 Juego.** Mercado del Acto I. Abrir la tienda antes de la primera misión **[falta]**. Existencias y precios en [mercaderes](../merchants/merchants-and-camps.md).
+- **12 Juego.** Tienda de Garrán antes de la primera misión **[hay]**. Existencias y precios en [mercaderes](../merchants/merchants-and-camps.md).
 - **13 Resultados.** Según bolsa.
 - **14 Estado.** Conoce a `garran`.
 - **15 Transición.** Garrán apaga los puestos uno a uno. → `c1_eve`

@@ -381,7 +381,7 @@ De la mañana al anochecer. Hay tiempo para dos de los tres.
 | read.3 | candela | Mira las velas como si las contase por primera vez | D | Rota | | Yo les canté. A nueve de ellos les canté yo. |
 | read.4 | narrador | — | — | | | Cuando acaba es de noche. Os escribe la fórmula en un papel, sin pedir nada a cambio. |
 
-- **12 Juego.** `promise` da un amuleto de guarda a Maelis (o suplente) y `refuse`, un antídoto **[hay]**.
+- **12 Juego.** `promise` da un amuleto de guarda a Maelis (o suplente) y `refuse`, un antídoto **[hay]**. Tras `promise` o `read`, su cerería vende dos antídotos **[hay]**; con `refuse` cierra.
 - **13 Resultados.** Fórmula con deuda, sin fórmula, o fórmula a cambio del día.
 - **14 Estado.** `went_vigil`; `vela_promise` + `knows_formula`, `vela_refused`, o `names_read` + `knows_formula`.
 - **15 Transición.** `read` lleva directamente a `c1_dusk`; las otras, según quede luz. → `c1_hub_late` o `c1_dusk`

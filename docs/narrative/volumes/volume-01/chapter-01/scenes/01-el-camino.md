@@ -222,7 +222,7 @@ Primera noche y segunda tarde. De la Posta Vieja a la puerta de Brasal.
 | ask.1 | oda | Ni lo mira | D | Rápida | | Plomo. Mal negocio, pesa mucho y no vale nada. Yo que tú lo tiraba a un río hondo. |
 | ask.2 | narrador | — | — | | | No ha preguntado qué es. |
 
-- **12 Juego.** Tienda de camino de Oda (ver [mercaderes](../merchants/merchants-and-camps.md)) **[falta]**; sin ella, el regalo **[hay]**.
+- **12 Juego.** Tienda de camino de Oda, tras decidir (ver [mercaderes](../merchants/merchants-and-camps.md)) **[hay]**.
 - **13 Resultados.** Poción o sospecha.
 - **14 Estado.** Conoce a `oda`; `oda_friend` (bandera del canon) o `oda_lied`. `help` da una poción curativa.
 - **15 Transición.** Farol de la carreta sobre el camino hasta que aparece la puerta cerrada. → `c1_gate`

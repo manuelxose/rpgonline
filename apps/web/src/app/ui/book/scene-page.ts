@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, entrance, pageOf, placeOf, sceneOf, validParty, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
+import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, entrance, pageOf, placeOf, sceneOf, shopAt, validParty, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, art, artSet, key, painted, type View } from './desk';
@@ -80,6 +80,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
           } @else if (view().p.phase === 'end') {
             <button type="button" class="ink seal" data-testid="book-finish" (click)="desk.close()">Cerrar el libro</button>
           } @else {
+            @if (shop(); as s) { <button type="button" class="ink seal" data-testid="book-shop" (click)="desk.browse(true)">Ver el género de {{ name(s.keeper) }}</button> }
             <button type="button" class="ink" data-testid="book-next" (click)="desk.act({ type: 'next' })">Pasar página</button>
           }
           <span class="grow"></span>
@@ -126,6 +127,7 @@ export class ScenePageComponent implements OnDestroy {
   private lines = computed(() => { const { page: g, p } = this.view(); return pageOf(this.book, p, g.kind === 'scene' ? g.past : undefined); });
   readonly beats = computed(() => [...this.lines().beats, ...this.lines().outcome]);
   readonly mission = computed(() => (this.past() ? null : entrance(this.book, this.view().p) ?? null));
+  readonly shop = computed(() => (this.past() ? undefined : shopAt(this.book, this.view().p)));
   readonly party = computed(() => Object.keys(this.view().p.party).map((id) => ({ id, name: this.book.characters[id].name, art: this.book.characters[id].art, ...bookHealth(this.view().p, id) })));
 
   /** Paragraphs already written on the page. */

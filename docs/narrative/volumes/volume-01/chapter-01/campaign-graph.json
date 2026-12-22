@@ -51,11 +51,16 @@
  ],
  "shops": {
   "shop_oda": {
+   "name": "La carreta de Oda",
    "keeper": "oda",
+   "line": "Precio de camino: el que pone el que tiene la rueda entera.",
    "stock": [
     {
      "item": "healing_potion",
-     "qty": 1
+     "qty": 1,
+     "when": [
+      "!oda_friend"
+     ]
     },
     {
      "item": "antidote",
@@ -68,7 +73,9 @@
    ]
   },
   "shop_candela": {
+   "name": "La cerería de Candela",
    "keeper": "candela",
+   "line": "Para la fiebre de abajo, hijos. No lo dejéis para luego.",
    "closed": [
     "vela_refused",
     "candela_gone"
@@ -81,7 +88,9 @@
    ]
   },
   "shop_garran": {
+   "name": "El mercado de noche",
    "keeper": "garran",
+   "line": "Eso corta. Eso no. Eso es para enseñarlo.",
    "stock": [
     {
      "item": "healing_potion",
@@ -112,14 +121,19 @@
    ]
   },
   "shop_garran_after": {
+   "name": "El mercado",
    "keeper": "garran",
+   "line": "Los puestos huelen a hierro y a sebo.",
    "random": {
     "cards": 5,
     "market": 1
    },
    "reducedBy": {
-    "when": "streets_lost",
-    "cards": 3
+    "when": [
+     "streets_lost"
+    ],
+    "cards": 3,
+    "note": "La mitad de los puestos están vacíos. Nadie los ha recogido."
    },
    "stock": []
   }
@@ -674,6 +688,7 @@
    "category": "defeat",
    "visibility": "delayed",
    "payoff": [
+    "market",
     "II:i2",
     "III:intB"
    ],
@@ -902,12 +917,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "named shops",
-     "shop from a scene"
-    ],
-    "fallback": "Sin tienda; el regalo de help se entrega igual"
+    "status": "supported"
    },
    "effects": [
     {
@@ -2264,11 +2274,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "named shops"
-    ],
-    "fallback": "Sin tienda; el amuleto se entrega igual"
+    "status": "supported"
    },
    "effects": [
     {
@@ -2452,12 +2458,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "named shops",
-     "shop from a scene"
-    ],
-    "fallback": "Escena sin tienda; el oro se gasta en market"
+    "status": "supported"
    },
    "effects": [
     {

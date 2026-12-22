@@ -47,9 +47,23 @@ Los cuatro encuentros se juegan en su tablero, desde su página del libro, y el 
 
 Quedan fuera las reglas opcionales (quietos ante los sabuesos, llamar por su nombre, agua que sube, humo que avanza, campana que distrae), las voces de combate propias y las figuras de Tiso, los mineros, el sabueso y el ahogado, que usan suplentes.
 
-## Fase 4 — Economía y campamento
+## Fase 4 — Economía y campamento · **hecha**
 
-Tiendas con nombre y existencias por bandera (`shops` del grafo), tienda desde una escena, mercado reducido con `streets_lost`.
+El oro del capítulo se puede gastar antes de la cripta, y perder las calles se nota en el mercado.
+
+- **Mercaderes.** `CampaignBook.shops` y `Scene.shop`, generados desde `shops` del grafo. `shopAt` dice quién vende en la página abierta y qué le queda; `BookProgress.bought` recuerda lo vendido. Reglas, en [mercaderes](volumes/volume-01/chapter-01/merchants/merchants-and-camps.md).
+- **En el libro.** La página de la escena ofrece «Ver el género de…» y se vuelve a ella para seguir. Usa la misma doble página que el mercado.
+- **Mercado reducido.** `CampaignBook.shortage`: tres cartas en el Acto I con `streets_lost`, y la página lo dice.
+- **Equilibrio.** 200 de oro gastados antes de la cripta apenas la cambian: con bots se gana del 88 al 100 % comprando, y del 92 al 97 % sin comprar (60 partidas por caso, con las dos clases de cada héroe; escudo, espada o cuentas, más una poción).
+- **Elegir clase** ya no quita del cuerpo lo comprado antes ni devuelve una poción gastada o vendida.
+- **Guardados.** Los libros anteriores siguen valiendo; no tienen `bought` hasta la primera compra.
+
+Quedan fuera:
+
+| Qué | Por qué |
+|---|---|
+| El antídoto de la botica de Candela en los campamentos del Acto I (`saved_cereros`) | Se cobra después del capítulo, en las Forjas |
+| Pagar con otra cosa que oro, regatear o descuentos | Las fichas de los mercaderes no los tienen |
 
 ## Fase 5 — La cripta escucha
 
@@ -79,5 +93,5 @@ Independiente del código. Orden y encargos en el [manifiesto](volumes/volume-01
 |---|---|---|
 | El capítulo retrasa demasiado el primer combate (hoy, unas 27 páginas y 2.200 palabras antes de la cripta) | Sesiones de prueba de más de 45 min antes de tirar dados | Por el collado se lucha a los 10 min. Ofrecer «ir a la cripta» en campañas repetidas |
 | Demasiado texto | Se pasa página sin leer | Recortar primero líneas `party:*`; ninguna es imprescindible |
-| Las ventajas de la cripta la hacen fácil | Más del 75 % de victorias | Quitar una poción de `truth` |
+| Las ventajas de la cripta la hacen fácil | Más del 75 % de victorias | Quitar una poción de `truth`; si no basta, el escudo reforzado de `shop_garran` |
 | Fases a medias | `[falta]` visible para el jugador | Cada nodo tiene `engine.fallback` |

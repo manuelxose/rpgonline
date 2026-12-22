@@ -7,7 +7,10 @@ Precios, objetos y reventa son los de `items.ts` y `REGLAMENTO §20`. Aquí no s
 - Solo objetos `market: 1`. Nada del Acto II ni reliquias.
 - El oro es del grupo. Lo comprado va a un héroe.
 - Reventa: la mitad del precio, redondeada hacia abajo a múltiplos de 25.
-- **Qué falta.** Hoy hay una sola tienda, después de cada campamento y con cinco cartas al azar **[hay]**. Tiendas con nombre, existencias por bandera y tienda antes de la primera misión: **[falta]**. Provisional: los regalos y premios de las escenas **[hay]**; el oro se gasta en el `market` posterior a la cripta.
+- **Dónde se compra.** En la página de cada mercader, cuando ya se ha decidido lo que se decide en ella, y en el `market` que sigue a cada campamento **[hay]**. También se vende, se equipa y se cambia de manos.
+- **Lo vendido no vuelve.** Cada mercader tiene lo que dice su ficha y se acaba; el libro guardado lo recuerda. Lo que le revende el grupo no lo saca al puesto.
+- **Antes de elegir clase** no se vende el equipo de clase: al elegirla se entrega otra vez y sería oro de la nada. Lo comprado y puesto sigue puesto al elegir clase.
+- Las existencias, la condición y la frase de cada mercader están en `shops` del [grafo](../campaign-graph.json).
 
 | Objeto (`id`) | Precio |
 |---|---|
@@ -60,7 +63,7 @@ Precios, objetos y reventa son los de `items.ts` y `REGLAMENTO §20`. Aquí no s
 | **Género** | 2 antídotos («para la fiebre de abajo») |
 | **Condición** | Cerrada con `vela_refused` y con `candela_gone` |
 | **Intercambio** | Con `promise` entrega un amuleto de guarda. No lo cobra; lo apunta |
-| **Tras la cripta** | Si se empezó por Cereros (`saved_cereros`), su botica surte el campamento: un antídoto en el Acto I. Con `candela_gone`, la regenta Lope, muy mal |
+| **Tras la cripta** **[falta]** | Si se empezó por Cereros (`saved_cereros`), su botica surte el campamento: un antídoto en el Acto I. Con `candela_gone`, la regenta Lope, muy mal |
 
 ## Oro del capítulo
 
@@ -74,6 +77,7 @@ Precios, objetos y reventa son los de `items.ts` y `REGLAMENTO §20`. Aquí no s
 | Cripta ganada | 100 (25 × 4) + botín | `crypt` |
 | Colecta de las tres calles | 50 | `c1_e4` completa |
 
+- Además se puede revender lo que se lleva: 25 por una poción o un antídoto, 50 por el amuleto de Candela.
 - 200 compran, como mucho, un arma de 150 y una poción, a cambio de haber cobrado del Fuero. Por debajo, consumibles.
 - Quien pierde la cripta entra en el Acto I con unos 100 de oro menos y, como mucho, 50 de la colecta: nota la derrota y no queda fuera de juego.
 - Objetos gratis en una sola partida: como mucho, cuatro pociones o tres antídotos, y un amuleto; nunca todo a la vez. La tabla por ruta está en [progresión](../progression/progression.md).

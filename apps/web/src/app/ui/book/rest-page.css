@@ -48,12 +48,14 @@ footer .note { margin: 0; max-width: 24em; line-height: 1.25; }
 .wares img { grid-row: 1 / 3; width: 3.3em; height: 3.3em; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px #4d2c10, 0 0 0 .18em #b98d45, 0 0 0 calc(.18em + 1px) #4d2c10, 0 .2em .4em rgba(40, 18, 4, .55); filter: saturate(.8); }
 .wares b { font: 700 .95em/1.2 var(--serif); color: #42200d; }
 .wares small { font-size: .88em; color: #6d4c2a; }
-:host(.market) .heroes { left: 54.5%; top: 54%; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); bottom: 11%; row-gap: .4em; column-gap: 5%; }
+:host(.market) .heroes { left: 54.5%; top: 48.5%; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); bottom: 12.5%; row-gap: .4em; column-gap: 5%; }
 :host(.market) .heroes article { margin: 0; }
 :host(.market) .face { width: 3.6em; height: 4.2em; }
-:host(.market) .pack { clear: none; padding: .6em .3em .3em; max-height: 4.2em; }
+/* what can be done with the chosen item takes the place of the class and health lines, so nothing moves */
+:host(.market) article:has(> .quiet) .state { display: none; }
+:host(.market) .pack { gap: .4em .5em; padding: .3em; max-height: 4.9em; }
 .stall .note { margin: .3em 0 0; }
-:host(.market) .item { width: 2.5em; height: 2.5em; }
+:host(.market) .item { width: 1.95em; height: 1.95em; }
 :host(.market) footer { left: 54.5%; }
 .lesson small { margin-left: auto; font-style: normal; font-size: .8em; opacity: .75; }
 .lesson:disabled { opacity: .5; cursor: default; }

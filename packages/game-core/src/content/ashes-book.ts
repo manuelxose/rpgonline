@@ -1,5 +1,5 @@
 import type { CampaignBook, Condition, Route, Scene, Stop, TravelIcon, Victor } from '../campaign-book';
-import { ASHES_CHAPTER_1 } from './ashes-chapter-1';
+import { ASHES_CHAPTER_1, CHAPTER_1_SHOPS, CHAPTER_1_SHORTAGE } from './ashes-chapter-1';
 
 // Borrador: la trama definitiva sustituirá estos textos. La estructura (ramas, rutas, iconos) es la de MISIONES §4.
 // Las coordenadas van de 0 a 1 sobre la ilustración del mapa (art/campaign/source/world-map.png).
@@ -27,6 +27,8 @@ export const ASHES_BOOK: CampaignBook = {
   prologue: 'prologue',
   epilogue: { heroes: 'won', hollow: 'lost' },
   ending: { heroes: 'ending_heroes', hollow: 'ending_hollow' },
+  shops: CHAPTER_1_SHOPS,
+  shortage: CHAPTER_1_SHORTAGE,
 
   regions: [
     { id: 'brasal', name: 'Brasal y la Colina Hueca', art: 'region-brasal', x: 0.23, y: 0.27, w: 0.5, h: 0.5,

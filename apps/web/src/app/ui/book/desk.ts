@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { placeOf, sceneOf, type BookAction, type BookProgress, type Scene } from '@aoth/game-core';
+import { placeOf, sceneOf, shopAt, type BookAction, type BookProgress, type Scene } from '@aoth/game-core';
 import { CampaignService } from '../../core/campaign';
 import { AudioService } from '../../core/audio';
 import { SettingsService } from '../../core/settings';
@@ -43,6 +43,8 @@ export class Desk {
   readonly pickedRoute = signal<string | null>(null);
   /** Same action as the main button of the page; set by the page itself. */
   readonly forward = signal<(() => void) | null>(null);
+  /** Scene whose merchant this reader is looking at: leaving the scene leaves the stall. */
+  private stall = '';
   /** Sound panel. */
   readonly sound = signal(false);
   /** When the page last changed: a second click meant for the old page must not act on the new one. */
@@ -72,7 +74,7 @@ export class Desk {
 
   /** The page the campaign is on. */
   now(p: BookProgress): Page {
-    if (p.scene) return { kind: 'scene', scene: p.scene };
+    if (p.scene) return this.stall === p.scene && shopAt(this.campaign.book(), p) ? { kind: 'shop' } : { kind: 'scene', scene: p.scene };
     return { kind: p.phase === 'camp' || p.phase === 'shop' ? p.phase : 'map' };
   }
 
@@ -91,6 +93,7 @@ export class Desk {
   settle() { if (this.opened() && this.view()?.page.kind === 'flyleaf') this.show(this.now(this.campaign.prog()!)); }
   close() {
     this.stop();
+    this.stall = '';
     this.flip.set(null);
     this.inspecting.set(false);
     this.sound.set(false);
@@ -126,6 +129,8 @@ export class Desk {
     this.show({ kind: 'map', move: { from, to } });
     this.later(() => this.home(), 3100);
   }
+  /** Goes to the merchant of this scene, and back to the scene. */
+  browse(on: boolean) { const p = this.campaign.prog(); this.stall = on && p?.scene ? p.scene : ''; if (p) this.show(this.now(p), !on); }
   /** Back to the page the campaign is on. */
   home() { const p = this.campaign.prog(); if (p) this.show(this.now(p), this.past()); }
 
@@ -142,6 +147,7 @@ export class Desk {
   back() {
     const g = this.view()?.page;
     if (g?.kind === 'chronicle') return g.at > 0 ? this.show({ kind: 'chronicle', at: g.at - 1 }, true) : undefined;
+    if (g?.kind === 'shop' && this.campaign.prog()?.scene) return this.browse(false);
     const t = this.told()[this.at() - 1];
     if (t) this.reread(t.i, true);
   }

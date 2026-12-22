@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ASHES_CHAPTER_1 } from './content/ashes-chapter-1';
 import {
-  ASHES_BOOK as book, bookGame, bookHealth, bookStep, castBook, choicesOf, classesOf, destinations, entrance, gradeOf, pageOf, restoreBook, startBook,
-  type BookProgress, type Condition, type Grade, type HeroId, type MissionReport, type Victor,
+  ASHES_BOOK as book, bookGame, bookHealth, bookStep, castBook, choicesOf, classesOf, destinations, entrance, gradeOf, ITEMS, shopAt, pageOf, restoreBook, startBook,
+  type BookAction, type BookProgress, type Condition, type Grade, type HeroId, type MissionReport, type Victor,
 } from './index';
 
 const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) => bookStep(b, x, { type: 'class', hero, cls: classesOf(hero)[0]!.id }), p);
@@ -203,6 +203,61 @@ describe('Chapter I in the campaign book', () => {
       expect(open('c1_e2', ['streets_saved', 'hounds_thinned']).flags).toMatchObject({ shut: 1, calm: 1 });
       expect(open('c1_e4', []).clock!.limit).toBe(13);
       for (const f of [['streets_saved'], ['town_knows'], ['streets_saved', 'town_knows']]) expect(open('c1_e4', f).clock!.limit).toBe(15);
+    });
+  });
+
+  describe('merchants', () => {
+    const at = (scene: string, more: Partial<BookProgress> = {}): BookProgress => {
+      const p = startBook(book, 7);
+      return { ...p, scene, journal: [...p.journal, { kind: 'scene', scene }], purse: { gold: 200, xp: 0 }, ...more };
+    };
+    const step = (p: BookProgress, ...as: BookAction[]) => as.reduce((q, a) => bookStep(book, q, a), p);
+
+    it('sell what their sheet says, by what was done before', () => {
+      expect(shopAt(book, at('c1_market'))!.wares).toEqual(['healing_potion', 'healing_potion', 'antidote', 'reinforced_shield']);
+      expect(shopAt(book, at('c1_market', { flags: ['market_saved'] }))!.wares.slice(4)).toEqual(['iron_sword', 'prayer_beads']);
+      expect(shopAt(book, at('c1_gate'))).toBeUndefined();
+      // Oda and Candela sell once the page is decided
+      expect(shopAt(book, at('c1_oda'))).toBeUndefined();
+      expect(shopAt(book, step(at('c1_oda'), { type: 'choose', choice: 'ask' }))!.wares).toEqual(['healing_potion', 'antidote', 'ward_charm']);
+      expect(shopAt(book, step(at('c1_oda'), { type: 'choose', choice: 'help' }))!.wares).toEqual(['antidote', 'ward_charm']);
+      expect(shopAt(book, step(at('c1_vigil'), { type: 'choose', choice: 'promise' }))!.wares).toEqual(['antidote', 'antidote']);
+      expect(shopAt(book, step(at('c1_vigil'), { type: 'choose', choice: 'refuse' }))).toBeUndefined();
+      for (const s of Object.values(book.shops!)) { expect(book.characters[s.keeper]).toBeDefined(); for (const x of s.stock) expect(ITEMS[x.item]!.market).toBe(1); }
+    });
+
+    it('spend the common purse, run out, and remember it in the save', () => {
+      const buy = { type: 'buy', item: 'healing_potion', hero: 'kael' } as const;
+      const p = step(at('c1_market'), buy, buy);
+      expect([p.purse.gold, p.party.kael!.inventory.filter((i) => i === 'healing_potion').length]).toEqual([100, 3]);
+      expect(() => step(p, buy)).toThrow(/puesto/);
+      expect(() => step(p, { ...buy, item: 'reinforced_shield' })).toThrow(/oro/);
+      expect(() => step(p, { ...buy, item: 'iron_sword' })).toThrow(/puesto/);
+      expect(restoreBook(book, JSON.parse(JSON.stringify(p)))).toEqual(p);
+      expect(restoreBook(book, JSON.parse(JSON.stringify({ ...p, bought: { nobody: [] } })))).toBeNull();
+      expect(step(p, { type: 'next' }).scene).toBe('c1_eve');
+      expect(() => step(at('c1_gate'), buy)).toThrow(/puesto/);
+      expect(() => step(at('c1_gate'), { type: 'sell', hero: 'kael', item: 'healing_potion' })).toThrow();
+    });
+
+    it('buy no gear that choosing a class would give back, and the class keeps what was bought', () => {
+      let p = at('c1_market');
+      expect(() => step(p, { type: 'sell', hero: 'kael', item: 'guard_blade' })).toThrow(/clase/);
+      p = step(p, { type: 'sell', hero: 'kael', item: 'healing_potion' }, { type: 'buy', item: 'reinforced_shield', hero: 'kael' }, { type: 'equip', hero: 'kael', item: 'reinforced_shield' });
+      expect(p.purse.gold).toBe(75);
+      p = step(p, { type: 'class', hero: 'kael', cls: 'bulwark' });
+      expect(p.party.kael!.equipment).toEqual({ weapon: 'guard_blade', offhand: 'reinforced_shield' });
+      expect(p.party.kael!.inventory).toEqual(['guard_shield']); // and the potion sold does not come back
+      p = step(p, { type: 'class', hero: 'kael', cls: 'executioner' });
+      expect([p.party.kael!.equipment, p.party.kael!.inventory]).toEqual([{ weapon: 'twin_axe', offhand: 'reinforced_shield' }, []]);
+    });
+
+    it('the Act I market lays out three cards where the streets were lost', () => {
+      for (const [flags, n] of [[[], 5], [['streets_lost'], 3]] as const) {
+        const camp = { ...at('c1_dawn', { flags: [...flags], events: book.events.map((e) => e.id) }), phase: 'camp' as const, scene: undefined };
+        const p = step(camp, { type: 'next' });
+        expect([p.phase, p.market!.shown.length, p.market!.shown.length + p.market!.deck.length]).toEqual(['shop', n, 8]);
+      }
     });
   });
 });

@@ -59,5 +59,5 @@ El peor caso real es 3 de vida menos en un solo héroe: `carry`, `open` y `scout
 | XP | 1 | 1 |
 | Oro nuevo de la cripta | 100 + botín | 0 + botín |
 | Vida | Completa, menos 1 en un héroe si fue costosa | Completa, menos 1 si `c1_e4` no fue completa (en uno o en todos) |
-| Mercado | 5 cartas | 5 cartas; 3 con `streets_lost` **[falta]** |
+| Mercado | 5 cartas | 5 cartas; 3 con `streets_lost` **[hay]** |
 | Misiones abiertas | `i1`, `i2`, `i3` | Las mismas |

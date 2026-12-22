@@ -14,11 +14,13 @@
   "entry": { "$ref": "#/$defs/id" },
   "later": { "description": "Puntos de capítulos posteriores a los que puede apuntar una consecuencia.", "type": "object", "additionalProperties": { "type": "string" } },
   "removals": { "description": "Quién deja de estar disponible, y con qué bandera.", "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["who", "when"], "properties": { "who": { "$ref": "#/$defs/id" }, "when": { "$ref": "#/$defs/id" } } } },
-  "shops": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["keeper", "stock"], "properties": {
+  "shops": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["name", "keeper", "line", "stock"], "properties": {
+   "name": { "type": "string" },
+   "line": { "description": "Lo que dice quien vende.", "type": "string" },
    "keeper": { "$ref": "#/$defs/id" },
    "closed": { "description": "Cerrada si se cumple cualquiera.", "$ref": "#/$defs/when" },
    "random": { "type": "object" },
-   "reducedBy": { "type": "object" },
+   "reducedBy": { "description": "Menos cartas en el mercado del Acto I.", "type": "object", "additionalProperties": false, "required": ["when", "cards", "note"], "properties": { "when": { "$ref": "#/$defs/when" }, "cards": { "type": "integer", "minimum": 1 }, "note": { "type": "string" } } },
    "stock": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["item", "qty"], "properties": { "item": { "$ref": "#/$defs/id" }, "qty": { "type": "integer", "minimum": 1 }, "when": { "$ref": "#/$defs/when" } } } }
   } } },
   "camps": { "type": "object", "additionalProperties": { "$ref": "#/$defs/id" } },

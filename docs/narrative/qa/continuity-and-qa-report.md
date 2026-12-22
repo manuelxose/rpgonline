@@ -57,7 +57,7 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 
 **Los arreglos no han pasado una segunda revisión independiente**, solo las comprobaciones automáticas.
 
-## En el libro (fases 1 a 3)
+## En el libro (fases 1 a 4)
 
 | Comprobación | Resultado |
 |---|---|
@@ -65,6 +65,9 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 | Cada escaramuza, con todos los grados que puede tener | Todas siguen; se cuentan también las escenas de derrota |
 | Las cuatro escaramuzas, jugadas por bots | Se ganan y se pierden por sus propias reglas y dentro del reloj |
 | Una escaramuza jugada en el navegador desde su página | Resultado y escena siguiente correctos, sin premios |
+| Mercaderes: existencias según lo hecho, sin oro negativo, lo agotado no vuelve ni al recargar | Sí, por reglas y en el navegador |
+| Vender el equipo de clase antes de elegirla | Daba oro de la nada; no se permite |
+| Elegir clase después de comprar | Quitaba lo comprado y devolvía la poción gastada; corregido |
 | Los siete finales V1–V4 y D1–D3 | Sí |
 | Un libro guardado antes del capítulo | Sigue como antes |
 | Un libro guardado con las escenas desdobladas de la fase 1 | Se abre, y dice lo mismo |
@@ -88,6 +91,7 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 
 ## Lo que no está comprobado
 
+- **Economía con personas.** Si 25 a 100 de oro dan para una decisión que importe, solo se sabrá jugando.
 - **Equilibrio con personas.** Las escaramuzas están simuladas con bots ([medidas](../volumes/volume-01/chapter-01/encounters/encounters.md#equilibrio-medido)), no jugadas por gente.
 - **Duración.** 42 minutos de voz si sonase todo; los 90 a 150 del capítulo son una estimación.
 - **Lectura en voz alta** por actores, y prueba con jugadores.

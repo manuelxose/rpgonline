@@ -124,6 +124,25 @@
   "night_watch.sylra.label": "Que vigile Sylra",
   "night_watch.kael.label": "Que vigile Kael"
  },
+ "shops": {
+  "shop_oda": {
+   "name": "La carreta de Oda",
+   "line": "Precio de camino: el que pone el que tiene la rueda entera."
+  },
+  "shop_candela": {
+   "name": "La cerería de Candela",
+   "line": "Para la fiebre de abajo, hijos. No lo dejéis para luego."
+  },
+  "shop_garran": {
+   "name": "El mercado de noche",
+   "line": "Eso corta. Eso no. Eso es para enseñarlo."
+  },
+  "shop_garran_after": {
+   "name": "El mercado",
+   "line": "Los puestos huelen a hierro y a sebo.",
+   "note": "La mitad de los puestos están vacíos. Nadie los ha recogido."
+  }
+ },
  "lines": {
   "prologue.01": {
    "who": "narrador",
