@@ -5,10 +5,14 @@
  */
 import * as THREE from 'three';
 import { bake, live } from './bake';
+import { HEROES, isHeroId, type HeroId } from '@aoth/game-core';
+import { clipFor, LOOKS, stanceOf } from './archetypes';
 import { Character, loadCharacter } from './character';
+import { CLIPS } from './clips';
+import { HeroFigure, loadHero } from './hero-figure';
 import { CarriedGear, type Loadout } from './loadout';
 import { paintModel } from './character-paint';
-import type { AnimHandle, CreateMiniature, Miniature, MiniatureKind, OneShotAnim, Quality } from './contracts';
+import type { AnimHandle, CreateMiniature, Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Quality } from './contracts';
 import { baseGroundTexture, paintGrain } from './textures';
 
 // ---------------------------------------------------------------- materials & geometry caches
@@ -1199,16 +1203,23 @@ function buildSeradyn(baseTop: number): Built {
   return { j, muzzle, height: 2.05, baseRadius: 0.6, extras, gait: 0.6, weaponArm: 'L' };
 }
 
-const BUILDERS: Record<MiniatureKind, (baseTop: number) => Built> = {
-  kael: buildKael, sylra: buildSylra, eldric: buildEldric, maelis: buildMaelis, silvia: buildMaelis, // shown only until silvia.glb loads
+type Foe = Exclude<MiniatureKind, HeroId>;
+/** What stands on the board while a hero's figure loads. */
+const HERO_STAND = { warrior: buildKael, scout: buildSylra, mage: buildEldric, healer: buildMaelis };
+const BUILDERS: Record<Foe, (baseTop: number) => Built> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
   crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn,
 };
-export const BASE_RADIUS: Record<MiniatureKind, number> = { kael: 0.41, sylra: 0.41, eldric: 0.41, maelis: 0.41, silvia: 0.41, hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6 };
+const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6 };
+export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : FOE_RADIUS[kind] ?? .4;
 
 // ---------------------------------------------------------------- animation
-interface OneShot { name: OneShotAnim; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
+interface OneShot { name: OneShotAnim; clip: string; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
+/** What may cut into what: a stronger or equal gesture replaces the one playing; a weaker one waits until its blow has landed, or is skipped. */
+const RANK: Partial<Record<OneShotAnim, number>> = { select: 0, hit: 2, block: 2, dodge: 2, victory: 2, stagger: 4, knockback: 4, revive: 5, death: 6, entrance: 6, phase: 6 };
+const rank = (a: OneShotAnim) => RANK[a] ?? 3;
 const DUR: Record<OneShotAnim, [number, number]> = {
+  toss: [.9, .5],
   door: [.78,.44], chest: [.9,.5], lever: [.72,.47], potion: [.94,.6], heavy: [1.12,.55],
   critical: [.96,.48], stagger: [.66,.13], knockback: [.8,.22], phase: [1.45,.53], entrance: [1.6,.6],
   melee: [0.85, 0.42], ranged: [1.0, 0.62], cast: [1.0, 0.55], hit: [0.45, 0.1], block: [0.6, 0.25], dodge: [0.55, 0.2],
@@ -1237,6 +1248,10 @@ class MiniatureImpl implements Miniature {
   private b: Built;
   private plinth: THREE.Group;
   private character?: Character;
+  private hero?: HeroFigure;
+  private statuses: readonly string[] = [];
+  private frozen = 0;
+  onEvent?: (e: FigureEvent) => void;
   private loadout?: Loadout;
   private classicGear?: CarriedGear;
   private disposed = false;
@@ -1255,14 +1270,14 @@ class MiniatureImpl implements Miniature {
   private seed = Math.random() * 10;
 
   constructor(public kind: MiniatureKind, quality: Quality) {
-    const radius = BASE_RADIUS[kind];
-    const base = buildBase(radius, ['kael', 'sylra', 'eldric', 'maelis', 'silvia'].includes(kind) ? 0xc9a45c : 0x7a5a3a);
+    const radius = baseRadius(kind);
+    const base = buildBase(radius, isHeroId(kind) ? 0xc9a45c : 0x7a5a3a);
     this.root.add(base.group);
     this.plinth = base.group;
     this.ring = base.ring;
     this.ringMat = base.ring.material as THREE.MeshBasicMaterial;
-    this.b = BUILDERS[kind](base.top);
-    if (['kael','sylra','eldric','maelis','silvia'].includes(kind)) {
+    this.b = isHeroId(kind) ? HERO_STAND[HEROES[kind]!.archetype!](base.top) : BUILDERS[kind](base.top);
+    if (isHeroId(kind)) {
       const j=this.b.j;
       j.handR.name='WeaponR';
       j.handL.name='WeaponL';
@@ -1271,7 +1286,7 @@ class MiniatureImpl implements Miniature {
       // heroic but true-to-life proportions: uniform scale, head at roughly 1/7.5 of the height
       j.body.scale.multiplyScalar(1.2);
       j.neck.scale.setScalar(.98);
-      const color=({kael:0xe32a35,sylra:0x24cb81,eldric:0x458fff,maelis:0xffcd5a,silvia:0x2ff0dc} as Record<string,number>)[kind];
+      const color=LOOKS[kind].color;
       add(base.group,tor(radius*.97,.012,Math.PI*2,48),paint(color,{emissive:color,ei:.48}),0,.051,0,Math.PI/2);
       this.b.height*=1.2;
     }
@@ -1284,26 +1299,44 @@ class MiniatureImpl implements Miniature {
     this.update(0, 0);
   }
 
+  /** The shared part of swapping the placeholder for the real figure. */
+  private settle(figure: Character | HeroFigure) {
+    this.root.add(this.ring);
+    // Remove only the procedural body and its plinth, not overlays attached by the board.
+    this.b.j.body.removeFromParent();
+    this.plinth.removeFromParent();
+    this.releaseClassic();
+    this.height = figure.height;
+    this.muzzle = figure.muzzle;
+    figure.root.traverse(o=>o.userData['unitId']=this.root.userData['unitId']);
+    this.root.add(figure.root);
+    if (this.dead) figure.markDead();
+  }
+
   async attachCharacter() {
     try {
-      const asset = await loadCharacter(this.kind,['idle','walk','run',...Object.keys(DUR)]);
+      if (isHeroId(this.kind)) {
+        this.b.j.body.visible = false; // the stand-in is the old toy figure: better an empty plinth while the hero loads
+        const asset = await loadHero(this.kind);
+        if (this.disposed) return false;
+        const hero = this.hero = new HeroFigure(asset, this.kind);
+        hero.onEvent = e => this.onEvent?.(e);
+        hero.statuses = this.statuses;
+        this.settle(hero);
+        if (this.loadout) hero.setLoadout(this.loadout);
+        if (this.shot) this.endShot(); // timed for the placeholder's gesture
+        this.update(0, this.time);
+        return true;
+      }
+      const asset = await loadCharacter(this.kind,['idle','walk','run',...Object.keys(DUR).filter((a) => a !== 'toss')]);
       if (this.disposed) return false;
       const character = new Character(asset,this.kind,paintModel);
       this.character = character;
-      this.root.add(this.ring);
-      // Remove only the procedural body and its plinth, not overlays attached by the board.
-      this.b.j.body.removeFromParent();
-      this.plinth.removeFromParent();
-      this.releaseClassic();
-      this.height = character.height;
-      this.muzzle = character.muzzle;
-      character.root.traverse(o=>o.userData['unitId']=this.root.userData['unitId']);
-      if (this.loadout) character.gear.update(this.loadout);
-      this.root.add(character.root);
-      if (this.dead) character.markDead();
+      this.settle(character);
       this.update(0, this.time);
       return true;
     } catch (error) {
+      this.b.j.body.visible = true;
       console.warn('Using procedural miniature',this.kind,error);
       return false;
     }
@@ -1311,22 +1344,29 @@ class MiniatureImpl implements Miniature {
 
   setLoadout(gear: Loadout) {
     this.loadout = gear;
-    if (this.character) this.character.gear.update(gear);
-    else {
-      this.classicGear ??= new CarriedGear(this.b.j.body,this.kind,true);
+    if (this.hero) this.hero.setLoadout(gear);
+    else if (!this.character) {
+      this.classicGear ??= new CarriedGear(this.b.j.body,this.kind);
       this.classicGear.update(gear);
     }
   }
 
   setLocomotion(mode: 'idle' | 'walk' | 'run') { this.loco = mode; }
 
-  play(anim: OneShotAnim, speed = 1): AnimHandle {
+  setStatuses(ids: readonly string[]) { this.statuses = ids; if (this.hero) this.hero.statuses = ids; }
+  get figure() { return this.hero; }
+  freeze(seconds: number) { this.frozen = Math.max(this.frozen, seconds); }
+
+  play(anim: OneShotAnim, speed = 1, deed: Deed = {}): AnimHandle {
+    if (this.shot && !this.shot.impactDone && rank(anim) < rank(this.shot.name)) return { impact: Promise.resolve(), done: Promise.resolve() };
     if (this.shot) this.endShot();
-    const [d, imp] = DUR[anim];
+    const clip = this.hero && isHeroId(this.kind) ? deed.clip ?? clipFor(this.kind, stanceOf(this.loadout?.equipment.weapon), anim, deed.ability, deed.blow) : '';
+    const info = CLIPS[clip];
+    const [d, imp] = info ? [info.dur, (info.hits?.[0] ?? info.dur / 2) / info.dur] : DUR[anim];
     let resolveImpact!: () => void, resolveDone!: () => void;
     const impact = new Promise<void>((r) => (resolveImpact = r));
     const done = new Promise<void>((r) => (resolveDone = r));
-    this.shot = { name: anim, t: 0, dur: d / Math.max(0.1, speed), impactAt: imp, impactDone: false, resolveImpact, resolveDone };
+    this.shot = { name: anim, clip, t: 0, dur: d / Math.max(0.1, speed), impactAt: imp, impactDone: false, resolveImpact, resolveDone };
     if (anim === 'death') this.dead = true;
     if (anim === 'revive') { this.downedTarget = 0; }
     return { impact, done };
@@ -1346,7 +1386,8 @@ class MiniatureImpl implements Miniature {
     if (this.shot) this.endShot();
     this.downed = 1;
     this.downedTarget = 1;
-    if (this.character) { this.character.markDead(); return; }
+    const figure = this.hero ?? this.character;
+    if (figure) { figure.markDead(); return; }
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || o === this.ring) return;
@@ -1369,7 +1410,9 @@ class MiniatureImpl implements Miniature {
 
   update(dt: number, time: number) {
     this.time = time;
-    if (this.character) {
+    if (this.frozen > 0) { this.frozen -= dt; dt *= .04; } // hit-stop
+    if (this.hero || this.character) {
+      if (this.hero && this.loco !== 'idle' && this.shot && (rank(this.shot.name) < 1 || this.shot.impactDone && rank(this.shot.name) < 4)) this.endShot(); // legs win over a gesture that has made its point
       const shot = this.shot;
       if (shot) {
         shot.t += dt;
@@ -1378,7 +1421,8 @@ class MiniatureImpl implements Miniature {
           shot.resolveImpact();
         }
       }
-      this.character.update(dt, shot?.name ?? (this.dead || this.downedTarget ? 'fallen' : this.loco), shot);
+      if (this.hero) this.hero.update(dt, this.loco !== 'idle', this.dead || !!this.downedTarget, shot);
+      else this.character!.update(dt, shot?.name ?? (this.dead || this.downedTarget ? 'fallen' : this.loco), shot);
       if (shot && shot.t >= shot.dur) this.endShot();
       return;
     }
@@ -1444,7 +1488,7 @@ class MiniatureImpl implements Miniature {
     }
     // apply to joints
     j.body.position.y = 0.05 + p.bodyY;
-    j.body.position.x = p.bodyX + (this.dead ? 0 : this.downed * 0.32 * (BASE_RADIUS[this.kind] / 0.41));
+    j.body.position.x = p.bodyX + (this.dead ? 0 : this.downed * 0.32 * (baseRadius(this.kind) / 0.41));
     j.body.rotation.set(p.bodyRX, 0, p.bodyRZ + (this.dead ? 0 : this.downed * 1.48));
     j.hips.position.y = (j.hips.userData['y0'] ??= j.hips.position.y) + p.hipsY;
     j.spine.rotation.set((this.b.hunch ?? 0) + p.spX, p.spY, p.spZ);
@@ -1571,7 +1615,8 @@ class MiniatureImpl implements Miniature {
   dispose() {
     this.disposed = true;
     if (this.shot) this.endShot();
-    if (this.character) this.character.dispose();
+    if (this.hero) this.hero.dispose();
+    else if (this.character) this.character.dispose();
     else this.releaseClassic();
     this.ringMat.dispose();
     this.root.removeFromParent();

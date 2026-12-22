@@ -1,5 +1,5 @@
 import type { EquipSlot, GameState, HeroProgress } from '../types';
-import { HERO_ROSTER, type HeroId } from './units';
+import { ROSTER, type HeroId } from './units';
 import { CLASSES } from './classes';
 
 export interface ItemDef {
@@ -38,6 +38,9 @@ export const ITEMS: Record<string, ItemDef> = {
   frost_rod: {id:'frost_rod', name:'Vara de escarcha', description:'A dos manos. Saeta de escarcha: marfil + 1 ámbar; ✦: Inmovilizado.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'frost_bolt'},
   light_mace: {id:'light_mace', name:'Maza ligera', description:'Mazazo: marfil + 1 carmesí cuerpo a cuerpo.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'mace_blow'},
   votive_hammer: {id:'votive_hammer', name:'Martillo votivo', description:'A dos manos. Martillazo votivo: marfil + 2 carmesí.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'votive_smash'},
+  storm_rod: {id:'storm_rod', name:'Vara de tormenta', description:'A dos manos. Latigazo de tormenta: marfil + 2 ámbar; ✦: Perforante 2.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'storm_lash'},
+  crow_crook: {id:'crow_crook', name:'Cayado de los cuervos', description:'A dos manos. Golpe de cayado: marfil + 1 carmesí; ✦: Debilitado.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'crook_sweep'},
+  road_hatchet: {id:'road_hatchet', name:'Hachuela del camino', description:'Tajo de hachuela: marfil + 2 ámbar cuerpo a cuerpo. Perforante 1.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'hatchet_chop'},
   tide_ink: {id:'tide_ink', name:'Tinta de marea', description:'Tatuaje. Latigazo de marea: marfil + 1 carmesí + 1 ámbar, hasta 5 casillas.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'tide_lash', art:'arcane_bolt'},
   dragon_ink: {id:'dragon_ink', name:'Tinta del dragón', description:'Tatuaje. Garras de tinta: marfil + 1 carmesí + 1 ámbar cuerpo a cuerpo.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'ink_claws', art:'unbreakable'},
   healing_potion: { id: 'healing_potion', rarity: 'common', name: 'Poción curativa', description: 'Restaura 5 de vida a ti o a un aliado adyacente.', kind: 'consumable', use: { heal: 5 }, gold: 25, market: 1, price: 50 },
@@ -89,6 +92,19 @@ const KITS: Record<HeroId, {gear:string[]; supply:string}> = {
   sylra: {gear:['forest_bow'], supply:'antidote'},
   eldric: {gear:['ember_staff'], supply:'healing_potion'},
   maelis: {gear:['dawn_scepter','solar_relic'], supply:'healing_potion'},
+  orsen: {gear:['light_mace','solar_relic'], supply:'healing_potion'},
+  ismere: {gear:['ember_staff'], supply:'healing_potion'},
+  nilo: {gear:['twin_daggers'], supply:'antidote'},
+  vesna: {gear:['storm_rod'], supply:'healing_potion'},
+  torvald: {gear:['twin_axe'], supply:'healing_potion'},
+  runa: {gear:['crow_crook'], supply:'healing_potion'},
+  aldous: {gear:['votive_hammer'], supply:'healing_potion'},
+  liss: {gear:['forest_bow'], supply:'antidote'},
+  kerra: {gear:['road_hatchet'], supply:'antidote'},
+  sabeth: {gear:['frost_rod'], supply:'healing_potion'},
+  ingrith: {gear:['guard_blade','guard_shield'], supply:'healing_potion'},
+  jarek: {gear:['twin_axe'], supply:'healing_potion'},
+  dorrin: {gear:['votive_hammer'], supply:'healing_potion'},
   silvia: {gear:['tide_ink'], supply:'healing_potion'},
 };
 
@@ -115,7 +131,7 @@ export function startingLoadout(hero:HeroId, cls?:string): Loadout {
 
 /** Backfill missing permanent cards on old saves, never refill a spent consumable. */
 export function restoreClassGear(state:GameState) {
-  for (const id of HERO_ROSTER) if (state.units[id]) fillClassGear(id,state.units[id]);
+  for (const id of ROSTER) if (state.units[id]) fillClassGear(id,state.units[id]);
 }
 
 /** Barrel loot table: deterministic roll picks one entry (null = nothing). */

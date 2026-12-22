@@ -5,7 +5,7 @@ and extra room for the head. Tripo's own texture stays wherever the front view d
     uv run --no-project --with opencv-python-headless --with numpy python -B art/scripts/hero_texture_align.py <hero> (before and after render) → how far the mesh is from the painting
     pnpm blender art/scripts/hero_texture.py -- <hero> bake     → docs/art/<hero>/title/<hero>-hd.glb, the input of hero_tripo.py
 """
-import bpy, os, sys, numpy as np, mathutils
+import bpy, bmesh, os, sys, numpy as np, mathutils
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -14,6 +14,7 @@ SRC = f'{ROOT}/docs/art/{NAME}/title/{NAME}-tripo.glb'
 WORK = f'{ROOT}/test-results/hero-texture/'; os.makedirs(WORK, exist_ok=True)
 W, H = 1792, 2400
 TRIS, SIZE, HEAD = 45000, 3072, 2.2  # HEAD: linear UV scale of the head against the rest
+CHIN = {'dorrin': .76, 'nilo': .79, 'vesna': .82}.get(NAME, .845)  # where the head starts, as a fraction of the height
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -22,6 +23,9 @@ bpy.context.view_layer.objects.active = hi; hi.select_set(True)
 bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 co = np.array([v.co for v in hi.data.vertices]); lo, top = co.min(0), co.max(0)
+if NAME == 'kerra':  # Tripo stood her on a floor disc, a finger below the soles
+    bm = bmesh.new(); bm.from_mesh(hi.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < lo[2] + .01 * (top[2] - lo[2])], context='VERTS'); bm.to_mesh(hi.data); bm.free()
+    co = np.array([v.co for v in hi.data.vertices]); lo, top = co.min(0), co.max(0)
 print('HI', len(hi.data.polygons), 'faces', lo, top)
 # the figure faces +x; the picture shows raw +y on its right. Framing: the figure's box in the illustration (see hero_texture_align.py)
 box = np.load(WORK + NAME + '-box.npy') if os.path.exists(WORK + NAME + '-box.npy') else np.array([350, 74, 1440, 2358])
@@ -72,7 +76,7 @@ else:
     tree.links.new(tex.outputs[0], mix.inputs[6]); tree.links.new(pic.outputs[0], mix.inputs[7]); 
     # hair: background grey the generator left between the curls (bright, colourless) goes dark
     cx = np.median(co[(co[:, 2] > lo[2] + .45 * size) & (co[:, 2] < lo[2] + .7 * size)][:, 0]); z = (co[:, 2] - lo[2]) / size
-    hair = (z > .6) & ((co[:, 0] < cx) | (z > .8)) & ((np.abs(co[:, 1] - cy) > .06) | (co[:, 0] < cx))
+    hair = (NAME in ('silvia', 'dorrin')) & (z > .6) & ((co[:, 0] < cx) | (z > .8)) & ((np.abs(co[:, 1] - cy) > .06) | (co[:, 0] < cx))
     me.attributes.new('hair', 'FLOAT', 'POINT').data.foreach_set('value', hair.astype(np.float32))
     def math_(op, x, y):
         q = n.new('ShaderNodeMath'); q.operation = op
@@ -95,7 +99,7 @@ else:
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
     # the face (front of the head) gets its texels: scale its islands, then pack again
-    uvs = low.data.uv_layers[0].data; head = lo[2] + .845 * size; front = np.quantile(co[co[:, 2] > head][:, 0], .5)
+    uvs = low.data.uv_layers[0].data; head = lo[2] + CHIN * size; front = np.quantile(co[co[:, 2] > head][:, 0], .5)
     for p in low.data.polygons:
         if p.center.z > head and p.center.x > front:
             for l in p.loop_indices: uvs[l].uv = uvs[l].uv * HEAD

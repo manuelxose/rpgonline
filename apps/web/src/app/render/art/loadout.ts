@@ -1,46 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HERO_ROSTER, startingLoadout, type Unit } from '@aoth/game-core';
+import { ROSTER, startingLoadout, type Unit } from '@aoth/game-core';
+import { HELD, stanceOf } from './archetypes';
+import { paintModel } from './character-paint';
 
 export type Loadout = Pick<Unit, 'equipment' | 'inventory'>;
 const brass = 0xc98d44, gilt = 0xffde87, steel = 0xb8c9dd, leather = 0x683728, black = 0x281a1c;
 type Point = [number,number,number];
 const origin: Point = [0,0,0];
-
-// Each GLB primitive combines body and weapons by material. Keep the vertex
-// buffers and animated joints intact, switching only the visible triangles.
-const RIGHT = 1, LEFT = 2;
-const variants = new WeakMap<THREE.BufferGeometry,Map<number,THREE.BufferGeometry>>();
-function visibleGeometry(source:THREE.BufferGeometry, skeleton:THREE.Skeleton, hidden:number) {
-  const index = source.index, joints = source.getAttribute('skinIndex');
-  if (!hidden || !index || !joints) return source;
-  let choices = variants.get(source);
-  if (!choices) variants.set(source,choices=new Map());
-  const cached = choices.get(hidden);
-  if (cached) return cached;
-  const excluded = skeleton.bones.map(bone=>{
-    for (let node:THREE.Object3D|null=bone;node;node=node.parent) {
-      if (node.name==='WeaponR') return !!(hidden & RIGHT);
-      if (node.name==='WeaponL') return !!(hidden & LEFT);
-    }
-    return false;
-  });
-  const keep:number[]=[];
-  for (let i=0;i<index.count;i+=3) {
-    const a=index.getX(i), b=index.getX(i+1), c=index.getX(i+2);
-    if (excluded[joints.getX(a)] || excluded[joints.getX(b)] || excluded[joints.getX(c)]) continue;
-    keep.push(a,b,c);
-  }
-  const geometry = keep.length===index.count ? source : new THREE.BufferGeometry();
-  if (geometry!==source) {
-    for (const [name,attr] of Object.entries(source.attributes)) geometry.setAttribute(name,attr);
-    geometry.setIndex(keep);
-    geometry.boundingBox=source.boundingBox;
-    geometry.boundingSphere=source.boundingSphere;
-  }
-  choices.set(hidden,geometry);
-  return geometry;
-}
 
 // Keep the sculptor's units and axes. Bake each accessory to one draw on its socket.
 function sculpt(id: string) {
@@ -122,36 +89,37 @@ function sculpt(id: string) {
   return geometry;
 }
 
+const dressed = new WeakSet<THREE.Object3D>();
+/** The class weapons share one painted copy of each piece for the whole session. */
+function dress(kit: THREE.Object3D) {
+  if (dressed.has(kit)) return;
+  dressed.add(kit);
+  kit.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const m = o.material as THREE.MeshStandardMaterial;
+    m.name = m.name.replace(/[._]?\d+$/, '');
+    if (m.map) { m.metalness *= .35; m.color.setScalar(1.2); m.emissiveMap = m.map; m.emissive.setScalar(.3); } // Tripo props, lit like the figures
+    else paintModel(m);
+    o.castShadow = o.receiveShadow = true;
+  });
+}
+
 export class CarriedGear {
   private key = '';
-  private accessories: THREE.Mesh[] = [];
+  private accessories: THREE.Object3D[] = [];
   private finish = new THREE.MeshStandardMaterial({vertexColors:true,metalness:.43,roughness:.36});
   private readonly original: Loadout['equipment'];
-  private readonly skins = new Map<THREE.SkinnedMesh,THREE.BufferGeometry>();
   private readonly scale:number;
-  constructor(private root: THREE.Object3D, private kind:string, classic=false) {
-    const hero=HERO_ROSTER.find(id=>id===kind);
-    this.original=hero ? startingLoadout(hero).equipment : {};
-    this.scale=classic ? .00084 : (root.getObjectByName('Chest')?.position.y || .1474) / 110;
-    if (hero) root.traverse(obj=>{
-      if (obj instanceof THREE.SkinnedMesh) this.skins.set(obj,obj.geometry);
-    });
-  }
+  private blade: THREE.Object3D | null = null;
+  private reach = 0;
+  private string: { bow: THREE.Object3D; tips: THREE.Vector3[]; halves: THREE.Mesh[] } | null = null;
 
-  private showClassPieces(weapon?:string,offhand?:string) {
-    const right = weapon===this.original.weapon;
-    // Sylra holds the bow on the left and the arrow on the right.
-    const left = this.kind==='sylra' ? right : offhand===this.original.offhand;
-    const hidden=(right ? 0 : RIGHT) | (left ? 0 : LEFT);
-    for (const [skin,source] of this.skins) {
-      skin.geometry=visibleGeometry(source,skin.skeleton,hidden);
-    }
-    if (!this.skins.size) {
-      const main=this.root.getObjectByName('class-weapon');
-      const secondary=this.root.getObjectByName('class-offhand');
-      if (main) main.visible=right;
-      if (secondary) secondary.visible=left;
-    }
+  /** `kit`: class-gear.glb for heroes on the shared rig. Without it the figure is a placeholder that carries its own class pieces. */
+  constructor(private root: THREE.Object3D, kind:string, private kit?: THREE.Object3D, private belt = 0) {
+    const hero=ROSTER.find(id=>id===kind);
+    this.original=hero ? startingLoadout(hero).equipment : {};
+    this.scale=kit ? (root.getObjectByName('Chest')?.position.y || .1474) / 110 : .00084;
+    if (kit) dress(kit);
   }
 
   update({equipment,inventory}: Loadout) {
@@ -161,36 +129,102 @@ export class CarriedGear {
     if (this.key===key) return;
     this.key = key;
     this.clear();
-    this.showClassPieces(weapon,offhand);
-    const scale = this.scale;
-    const mount = (id:string,socket:string,position:Point,rotation:Point) => {
+    if (!this.kit) {
+      const main=this.root.getObjectByName('class-weapon'), secondary=this.root.getObjectByName('class-offhand');
+      if (main) main.visible=weapon===this.original.weapon;
+      if (secondary) secondary.visible=offhand===this.original.offhand;
+    }
+    const scale = this.scale, stance = stanceOf(weapon);
+    const hang = (o:THREE.Object3D,id:string,socket:string) => {
       const bone = this.root.getObjectByName(socket);
-      if (!bone) return;
+      if (!bone) return null;
+      o.name='gear:'+id;
+      o.traverse(m=>m.userData['unitId']=this.root.userData['unitId']);
+      this.accessories.push(o);
+      bone.add(o);
+      return o;
+    };
+    const mount = (id:string,socket:string,position:Point,rotation:Point) => {
       const mesh = new THREE.Mesh(sculpt(id),this.finish);
-      mesh.name='gear:'+id;
-      mesh.userData['unitId']=this.root.userData['unitId'];
+      mesh.userData['own']=true;
       mesh.castShadow=mesh.receiveShadow=true;
       mesh.position.set(...position).multiplyScalar(scale);
       mesh.rotation.set(...rotation);
       mesh.scale.setScalar(scale);
-      this.accessories.push(mesh);
-      bone.add(mesh);
+      return hang(mesh,id,socket);
     };
-    if (weapon==='iron_sword') mount(weapon,'WeaponR',[0,59,0],[.15,0,Math.PI]);
-    if (weapon==='enchanted_bow') mount(weapon,offhand==='solar_relic'?'WeaponR':'WeaponL',[0,0,0],[.18,-Math.PI/2,0]);
-    if (offhand==='reinforced_shield') {
-      const bow = weapon==='forest_bow' || weapon==='enchanted_bow';
-      if (bow) mount(offhand,'Chest',[0,-66,-227],[-.24,Math.PI,0]);
-      else mount(offhand,'WeaponL',[0,0,92],[0,.32,0]);
+    const piece = (id:string,socket:string) => {
+      const source = this.kit?.getObjectByName(HELD[id]?.piece ?? '');
+      if (!source) return null;
+      const copy = source.clone();
+      copy.position.set(0,0,0);
+      return hang(copy,id,socket);
+    };
+    let held:THREE.Object3D|null=null;
+    if (weapon==='iron_sword') held=mount(weapon,'WeaponR',[0,59,0],[.15,0,Math.PI]);
+    else if (weapon==='enchanted_bow') held=mount(weapon,'WeaponL',[0,0,0],[.18,-Math.PI/2,0]);
+    else if (weapon) held=piece(weapon,stance==='bow'?'WeaponL':'WeaponR');
+    if (weapon==='twin_daggers') piece(weapon,'WeaponL');
+    if (this.kit && stance==='bow') {
+      const arrow=this.kit.getObjectByName('arrow')?.clone();
+      if (arrow) { arrow.position.set(0,0,0); hang(arrow,'arrow','Arrow'); }
+      if (held && weapon!=='enchanted_bow') this.stringBow(held); // the enchanted bow is sculpted with its cord
+    }
+    if (held && stance!=='bow') { this.blade=held; this.reach=new THREE.Box3().setFromObject(held.clone()).max.y; if (weapon==='iron_sword') this.reach=.42; }
+    if (offhand) {
+      // hands busy with a bow, a second blade or a two-handed haft: the shield or relic rides on the back
+      const back = this.kit ? stance!=='guard' && stance!=='mace' : stance==='bow';
+      const it = offhand==='reinforced_shield'
+        ? mount(offhand,back?'Chest':'WeaponL',back?[0,-66,-227]:[0,0,92],back?[-.24,Math.PI,0]:[0,.32,0]) : piece(offhand,back?'Chest':'WeaponL');
+      if (it && back && offhand!=='reinforced_shield') { it.position.set(0,-.02,-.2); it.rotation.set(-.24,Math.PI,0); }
     }
     if (trinket==='sacred_amulet') mount(trinket,'Chest',[0,18,150],[0,0,0]);
-    if (trinket==='arcane_ring') mount(trinket,this.skins.size?'Finger1R':'WeaponR',[-3,-4,8],[0,-1.28,0]);
-    potions.forEach((id,i)=>mount(id,'Pelvis',[i ? 96 : -96,-35,146],[.07,i ? .24 : -.24,i ? .13 : -.16]));
+    if (trinket==='arcane_ring') mount(trinket,this.kit?'HandR':'WeaponR',[-3,-4,8],[0,-1.28,0]);
+    potions.forEach((id,i)=>mount(id,'Pelvis',this.kit ? [i ? 82 : -82,-38,this.belt/scale+8] : [i ? 96 : -96,-35,146],[.07,i ? .24 : -.24,i ? .13 : -.16]));
+  }
+
+  private stringBow(bow:THREE.Object3D) {
+    const tips=[new THREE.Vector3(0,-9,0),new THREE.Vector3(0,9,0)], p=new THREE.Vector3();
+    tips[0].y=9; tips[1].y=-9;
+    bow.traverse(o=>{
+      if (!(o instanceof THREE.Mesh)) return;
+      const at=o.geometry.getAttribute('position');
+      for (let i=0;i<at.count;i++) { p.fromBufferAttribute(at,i); if (p.y<tips[0].y) tips[0].copy(p); if (p.y>tips[1].y) tips[1].copy(p); }
+    });
+    const halves=tips.map(()=>{ const m=new THREE.Mesh(cord,cordMat); bow.add(m); return m; });
+    this.string={bow,tips,halves};
+  }
+
+  /** After the skeleton moved: the bowstring runs from both tips to the nocking hand. */
+  pose() {
+    if (!this.string) return;
+    const nock=this.root.getObjectByName('Nock');
+    if (!nock) return;
+    const {tips,halves}=this.string, drawn=this.root.getObjectByName('Arrow')!.scale.x>.5;
+    const at=drawn ? nock.position : mid.copy(tips[0]).add(tips[1]).multiplyScalar(.5);
+    halves.forEach((h,i)=>{
+      dir.copy(at).sub(tips[i]);
+      h.position.copy(tips[i]).addScaledVector(dir,.5);
+      h.scale.set(1,dir.length(),1);
+      h.quaternion.setFromUnitVectors(up,dir.normalize());
+    });
+  }
+
+  /** World ends of the striking part of the weapon, for its trail. */
+  edge(a:THREE.Vector3,b:THREE.Vector3) {
+    if (!this.blade?.parent) return false;
+    const grip=this.blade.parent;
+    grip.updateWorldMatrix(true,false);
+    grip.localToWorld(a.set(0,this.reach*.62,0)); grip.localToWorld(b.set(0,this.reach,0));
+    return true;
   }
 
   private clear() {
-    this.accessories.forEach(m=>{m.removeFromParent();m.geometry.dispose();});
+    this.accessories.forEach(m=>{m.removeFromParent();if (m.userData['own'] && m instanceof THREE.Mesh) m.geometry.dispose();});
     this.accessories.length=0;
+    this.blade=null; this.string=null;
   }
-  dispose() { this.clear(); this.skins.clear(); this.finish.dispose(); }
+  dispose() { this.clear(); this.finish.dispose(); }
 }
+const up=new THREE.Vector3(0,1,0), dir=new THREE.Vector3(), mid=new THREE.Vector3();
+const cord=new THREE.CylinderGeometry(.0028,.0028,1,4), cordMat=new THREE.MeshStandardMaterial({color:0xe8dcc0,roughness:.8});

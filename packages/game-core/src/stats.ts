@@ -2,7 +2,7 @@ import type { DieType, GameState, StatusEffect, StatusId, Unit } from './types';
 import { UNIT_DEFS, type Attribute, type MonsterTier, type Trait, type UnitDef } from './content/units';
 import { RELICS } from './content/relics';
 import { ITEMS } from './content/items';
-import { ABILITIES, type AbilityDef } from './content/abilities';
+import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
 import { CLASSES } from './content/classes';
 
 export function unitDef(u: Unit): UnitDef {
@@ -61,12 +61,26 @@ export function staminaOf(u: Unit): number { return unitDef(u).stamina ?? 0; }
  * the cards bought with XP and the hero's own heroic; anyone else has the fixed list of its definition.
  */
 export function abilitiesOf(u: Unit): string[] {
+  if (u.hidden) return ['reappear'];
   const def = unitDef(u), k = u.cls ? CLASSES[u.cls] : undefined;
   if (!k) return def.abilities;
   const worn = Object.values(u.equipment ?? {}).map((id) => ITEMS[id!]?.classSkill).filter((x): x is string => !!x);
   const heroic = def.abilities.filter((a) => ABILITIES[a]?.heroic);
-  return [...new Set([k.basic, ...worn, ...(u.skills ?? []), ...heroic])];
+  // the attack a feat has paid for is made with the weapon in hand, even one the class has no card for
+  const paid = u.freeAttack && !ABILITIES[weaponSkillOf(u)]?.weapon ? [weaponSkillOf(u)] : [];
+  return [...new Set([k.basic, ...worn, ...(u.skills ?? []), ...paid, ...heroic])];
 }
+
+/** The card of the weapon in hand, or the hero's basic attack without class gear. */
+export const weaponSkillOf = (u: Unit): string => ITEMS[u.equipment?.weapon ?? '']?.classSkill ?? weaponCard(u.equipment?.weapon)?.id ?? unitDef(u).basic;
+/** A card as this figure plays it: a weapon attack takes the dice, ✦, piercing and states of the weapon's own card. */
+export function castAs(u: Unit, a: AbilityDef): AbilityDef {
+  if (!a.weaponAttack) return a;
+  const w = ABILITIES[weaponSkillOf(u)]!;
+  return { ...a, dice: w.dice, ember: w.ember, pierce: w.pierce, applies: w.applies, style: w.style };
+}
+/** Actions a card costs: none for the weapon attack a feat has already paid for. */
+export const actionCostOf = (u: Unit, a: AbilityDef): number => (u.freeAttack && a.id === weaponSkillOf(u) ? 0 : a.cost);
 
 /** Illustration file (without extension) for a card or an item. */
 export function illustrationOf(id: string): string {
@@ -109,7 +123,8 @@ export function abilityRange(u: Unit, a: AbilityDef): number {
 }
 
 /** Final dice for an ability: ivory (attacks only) plus power dice from the card, upgrades, equipment, Blessed, Weakened and boss enrage. */
-export function attackDiceOf(u: Unit, a: AbilityDef, state?: GameState): DieType[] {
+export function attackDiceOf(u: Unit, card: AbilityDef, state?: GameState): DieType[] {
+  const a = castAs(u, card);
   const tier = isAttack(a) ? tierOf(u) : undefined;
   const dice = [...(tier?.dice ?? a.dice ?? [])];
   if (!dice.length) return dice;

@@ -22,20 +22,6 @@ TMP = os.path.join(OUT, f'.{NAME}_legacy_plain.glb')
 # Per hero: HEIGHT = bounding-box height (plume and halo included); DY = depth shift that puts the torso on the spine (the torso median
 # leans toward the cape); JFIX = measured joints (Blender space, front faces -y, +x is its left).
 CFG = {
-    'kael': dict(HEIGHT=1.53, DY=.065, JFIX={'Neck': (0, 0, 1.17), 'Head': (0, -.01, 1.23),
-        'ArmR': (-.153, 0, 1.09), 'ForearmR': (-.223, .02, .9), 'HandR': (-.267, .01, .79),
-        'ArmL': (.153, 0, 1.09), 'ForearmL': (.229, .02, .9), 'HandL': (.3, .01, .79)}),
-    'sylra': dict(HEIGHT=1.31, DY=.05, JFIX={'Neck': (0, 0, 1.054), 'Head': (0, -.01, 1.11),
-        'ArmR': (-.149, 0, .974), 'ForearmR': (-.2, 0, .78), 'HandR': (-.233, -.01, .689),
-        'ArmL': (.155, 0, .974), 'ForearmL': (.206, 0, .78), 'HandL': (.233, -.01, .689)}),
-    'eldric': dict(HEIGHT=1.37, DY=.02, ROBE=True, JFIX={'Neck': (0, 0, 1.11), 'Head': (0, -.01, 1.15),
-        'ArmR': (-.15, 0, 1.02), 'ForearmR': (-.25, -.03, .837), 'HandR': (-.3, -.07, .77),
-        'ArmL': (.15, 0, 1.02), 'ForearmL': (.26, -.03, .837), 'HandL': (.33, -.07, .77)}),
-    'maelis': dict(HEIGHT=1.45, DY=.02, ROBE=True,  # the scepter and relic slots look like her painting's mace and sun shield
-        PROPS=[('docs/art/maelis/title/gear-mace.glb', 'WeaponR', 'haft', (-.262, -.198, .58), .62),
-               ('docs/art/maelis/title/gear-shield.glb', 'WeaponL', 'shield', (.3, -.34, .86), .42)], JFIX={'Neck': (0, 0, 1.157), 'Head': (0, -.01, 1.214),
-        'ArmR': (-.137, 0, 1.1), 'ForearmR': (-.21, 0, .894), 'HandR': (-.274, -.02, .78),
-        'ArmL': (.137, 0, 1.1), 'ForearmL': (.217, 0, .894), 'HandL': (.263, -.02, .78)}),
     # Creatures (figure-views.mjs): BASE is the legacy figure whose rig and clips they borrow, SCALE the size of the whole figure in the
     # game against that rig, NOGEAR drops the base's weapon, NOCAPE keeps fur and hides on the body bones.
     'goblin_archer': dict(BASE='grave_archer', HEIGHT=1.19, DY=.0, SCALE=.84, NOCAPE=True, JFIX={}),

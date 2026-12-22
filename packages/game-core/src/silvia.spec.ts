@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES, ASHES_BOOK, CLASSES, HEROES, HERO_IDS, ITEMS, MAPS, applyCommand, autoplay, bookGame, bookStep, classesOf, createEpicGame, createGame,
-  partyFor, restoreBook, startBook, startingLoadout, type HeroId,
+  fillParty, restoreBook, startBook, startingLoadout, validParty, type HeroId,
 } from './index';
 
 const P = 'p1';
-const PARTY = partyFor(['kael', 'eldric', 'maelis', 'silvia']);
+const PARTY = fillParty(['kael', 'eldric', 'maelis', 'silvia']);
 const owners = Object.fromEntries(PARTY.map((h) => [h, P]));
 
 describe('Silvia, la Hija de la Marea', () => {
   it('nobody chosen is the usual four; Silvia takes a free place and the party never passes four', () => {
-    expect(partyFor([])).toEqual([...HERO_IDS]);
-    expect(partyFor(['silvia'])).toEqual(['kael', 'sylra', 'eldric', 'silvia']);
+    expect(fillParty([])).toEqual([...HERO_IDS]);
+    expect(fillParty(['silvia'])).toEqual(['kael', 'sylra', 'eldric', 'silvia']);
     expect(PARTY).toEqual(['kael', 'eldric', 'maelis', 'silvia']);
-    expect(partyFor([...HERO_IDS, 'silvia'])).toHaveLength(4);
+    expect(validParty([...HERO_IDS, 'silvia'])).toBe(false);
   });
 
   it('her tattoos are her gear, and every card of her classes exists', () => {

@@ -16,5 +16,32 @@ Quinta heroína, hecha a partir de una foto que no está en el repositorio.
 1. Vistas: `node art/scripts/silvia-views.mjs front <foto>` y luego `sides`. `silvia_views_fix.py` corrige el perfil izquierdo y pinta la capa en la espalda. `silvia_portrait.py` recorta los retratos.
 2. Malla: `tripo-multi.mjs`, como los demás. Con las vistas, costó alrededor de 1 $.
 3. Textura: `hero_texture.py` y `hero_texture_align.py` ajustan la malla a la ilustración frontal, la proyectan encima y hornean una textura de 3072 px con más espacio para la cara. Los comandos están en la cabecera del primero.
-4. Montaje: `pnpm blender art/scripts/hero_tripo.py -- silvia docs/art/silvia/title/silvia-hd.glb --tris 45000 --render`. Usa el esqueleto y las animaciones de Maelis y no lleva arma.
-5. Tatuajes: su magia sale de la tinta. `character.ts` (`inked`) enciende el turquesa pintado en los brazos mientras lanza.
+4. Montaje: `pnpm blender art/scripts/hero_rig.py -- silvia --tris 45000`, sobre el esqueleto común de los héroes, con las manos abiertas y sin arma. La malla de partida (`silvia-hd.glb`) se recuperó de su propio modelo ya publicado, porque el original no se guardó.
+5. Tatuajes: su magia sale de la tinta. `hero-figure.ts` (`inked`) enciende el turquesa pintado en los brazos mientras lanza.
+
+## Dorrin (2026-12-21)
+
+Enano sanador y primer héroe no humano, hecho a partir de una foto que no está en el repositorio.
+
+1. Vistas: `node art/scripts/photo-hero-views.mjs dorrin front <foto>` y luego `sides` (frente, espalda y un perfil). `photo-hero-finish.py` saca el otro perfil en espejo y recorta los retratos.
+2. Malla: `tripo-multi.mjs`. Con las vistas, costó alrededor de 1,15 $ a precio de tarifa.
+3. Textura: `hero_texture.py` y `hero_texture_align.py`, como en Silvia. Quitan los ojos que Tripo pintó tras las gafas y rehacen el sol del peto.
+4. Montaje: `pnpm blender art/scripts/hero_rig.py -- dorrin --tris 45000`. En cuerpos anchos, `gap` separa el brazo del tronco por el hueco que hay entre ellos y `grip` ajusta el puño al tamaño de la mano.
+
+## Los ocho héroes con su raza (2026-12-22)
+
+Torvald, Runa, Aldous, Ingrith, Nilo, Vesna, Kerra y Sabeth se pintaron primero como humanos, aunque su ficha era de otra raza. Conservan ropa, colores y carácter sobre un cuerpo nuevo.
+
+1. Vistas: `photo-hero-views.mjs <héroe> race` repinta `docs/art/<héroe>/<héroe>-front.webp` con la raza de `RACES`; luego `sides`. Conviene revisar el frente antes de pagar el resto: hubo que repetir a Torvald (parecía un forzudo humano), a los gnomos (cabeza de muñeco) y a Kerra.
+2. Malla: `tripo-multi.mjs`. Quien no es simétrico (piel de oso, hombrera, cuerda, pelo, trenza) va sin perfil izquierdo: `-` en su lugar.
+3. Textura y montaje como Dorrin: `hero_texture.py` y `hero_rig.py -- <héroe> --tris 45000`.
+4. Retratos: `photo-hero-finish.py <héroe>`, recortados del frente, sin coste.
+
+Las vistas y las mallas costaron unos 7,70 $ a precio de tarifa. Las vistas humanas siguen en `docs/art/<héroe>/`.
+
+## Los seis héroes anteriores, a la misma calidad (2026-12-22)
+
+Kael, Sylra, Eldric, Maelis, Jarek e Ismere se habían exportado con 30.000 triángulos y textura de 2048. Ahora llevan 45.000 triángulos,
+textura de 3072 y la ilustración frontal proyectada, como los demás: `hero_texture.py` y `hero_rig.py -- <héroe> --tris 45000` sobre las
+mismas mallas de Tripo, sin pedidos nuevos. La ilustración frontal, de 1152×1536, se amplía antes a 1792×2400, que es lo que espera el proceso.
+Cada modelo pasa de 0,7–0,95 MB a 1,6–2,4 MB. Mientras carga un héroe se ve la peana vacía, ya no la figura de juguete.

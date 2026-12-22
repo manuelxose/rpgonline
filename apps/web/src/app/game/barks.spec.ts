@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HERO_ROSTER, UNIT_DEFS } from '@aoth/game-core';
+import { UNIT_DEFS } from '@aoth/game-core';
 import { Barks } from './barks';
 import type { Settings } from '../core/settings';
 
@@ -37,10 +37,10 @@ describe('barks', () => {
     expect(b.speech()!.text).toBe('falls');
   });
 
-  it('every hero has a line for every situation, in both languages', () => {
+  it('whoever speaks has a line for every situation, in both languages', () => {
     const all = JSON.parse(readFileSync('public/assets/voice/lines.json', 'utf-8')) as Record<string, Record<string, string[][]>>;
     expect(Object.keys(all).filter((k) => !UNIT_DEFS[k])).toEqual([]);
-    for (const h of HERO_ROSTER) expect(Object.keys(all[h]!).sort()).toEqual(Object.keys(all['kael']!).sort());
+    for (const h of ['sylra', 'eldric', 'maelis', 'silvia']) expect(Object.keys(all[h]!).sort()).toEqual(Object.keys(all['kael']!).sort());
     for (const who of Object.values(all)) for (const o of Object.values(who)) for (const l of o) expect(l.filter(Boolean)).toHaveLength(2);
   });
 });

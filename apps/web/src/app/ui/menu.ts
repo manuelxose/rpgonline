@@ -1,21 +1,22 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { SessionService } from '../core/session';
 import { SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { t, tc } from '../core/i18n';
-import { HERO_ROSTER, MAPS, type EpicLevel, type HeroId, type Place } from '@aoth/game-core';
+import { RosterComponent } from './roster';
+import { MAPS, ROSTER, validParty, type EpicLevel, type HeroId, type Place } from '@aoth/game-core';
 import { BOOKS } from '../core/campaign';
 import { DEV } from '../core/env';
 import { IconComponent } from './icon';
 import { MenuSceneComponent } from './menu-scene';
 import { HowToComponent, OptionsComponent } from './panels';
 
-type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
+type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas' | 'company';
 
 @Component({
   selector: 'aoth-menu',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MenuSceneComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MenuSceneComponent, RosterComponent],
   template: `
   <div class="menu-screen">
     @if (!settings.value().reducedMotion) { <aoth-menu-scene /> }
@@ -27,6 +28,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
       </div>
       <nav class="menu-list" [attr.aria-label]="t('mainMenu')">
         <button class="menu-btn primary" data-testid="new-game" (click)="newGame()">{{ t('newGame') }}<small>{{ t('newGameHint') }}</small></button>
+        <button class="menu-btn" data-testid="company" (click)="open('company')">{{ t('company') }}<small>{{ companyNames() }}</small></button>
         <button class="menu-btn" data-testid="pick-map" (click)="open('atlas')">{{ t('pickMap') }}</button>
         <button class="menu-btn" data-testid="campaign-book" (click)="go.emit('book')">{{ t('campaignBook') }}<small>{{ t('campaignBookHint') }}</small></button>
         <button class="menu-btn" data-testid="create-room" (click)="open('create')">{{ t('createRoom') }}<small>{{ t('createRoomHint') }}</small></button>
@@ -82,10 +84,15 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas';
         <div class="epic" role="radiogroup" [attr.aria-label]="t('epicLevel')"><span>{{ t('epicLevel') }}</span>
           @for (l of levels; track l) { <button type="button" class="btn" role="radio" [attr.aria-checked]="epic() === l" [class.on]="epic() === l" [attr.data-testid]="'epic-' + l" (click)="epic.set(l)">{{ t($any('epic_' + l)) }}</button> }
         </div>
-        <div class="epic" role="radiogroup" [attr.aria-label]="t('benched')"><span>{{ t('benched') }}</span>
-          @for (h of roster; track h) { <button type="button" class="btn" role="radio" [attr.aria-checked]="bench() === h" [class.on]="bench() === h" [attr.data-testid]="'bench-' + h" (click)="bench.set(h)">{{ tc('unit:' + h) }}</button> }
-        </div>
         <p>@if (epic() === 'basic') { {{t('soloMap')}} } @else { {{ t($any('epicHint_' + epic())) }} } @if(session.hasLocalSave()){ {{t('saveNotice')}} }</p>
+      </section>
+    }
+    @if (sub() === 'company') {
+      <div class="scrim" (click)="open('none')"></div>
+      <section class="panel company" role="dialog" [attr.aria-label]="t('company')" data-testid="company-panel">
+        <header><h2>{{ t('company') }}</h2><p>{{ t('companyHint') }}</p>
+          <button class="icon-btn" (click)="open('none')" [attr.aria-label]="t('close')"><aoth-icon name="close"/></button></header>
+        <aoth-roster [taken]="company()" [mine]="settings.value().party" (take)="enlist($event)" (drop)="dismiss($event)" />
       </section>
     }
     @if (sub() === 'create' || sub() === 'join') {
@@ -135,17 +142,18 @@ export class MenuComponent {
 
   open(s: Sub) { this.audio.unlock(); this.audio.play('click'); this.sub.set(s); }
 
+  readonly company = computed(() => Object.fromEntries(this.settings.value().party.map((h) => [h, t('inParty')])));
+  readonly companyNames = computed(() => this.settings.value().party.map((h) => tc('unit:' + h)).join(', '));
+  enlist(h: HeroId) { const party = ROSTER.filter((x) => x === h || this.settings.s.party.includes(x)); if (validParty(party)) this.settings.patch({ party }); }
+  dismiss(h: HeroId) { const party = this.settings.s.party.filter((x) => x !== h); if (party.length) this.settings.patch({ party }); }
+
   readonly levels: EpicLevel[] = ['basic', 'advanced', 'expert'];
   readonly epic = signal<EpicLevel>('basic');
-
-  /** The one of the roster who sits this game out. */
-  readonly roster = HERO_ROSTER;
-  readonly bench = signal<HeroId>('silvia');
 
   newGame(mapId?: string, epic: EpicLevel = 'basic') {
     this.audio.unlock();
     this.audio.play('click');
-    this.session.startLocal(undefined, mapId, epic, HERO_ROSTER.filter((h) => h !== this.bench()));
+    this.session.startLocal(undefined, mapId, epic, this.settings.s.party);
     this.go.emit('game');
   }
 

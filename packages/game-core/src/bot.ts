@@ -1,5 +1,5 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
-import { ABILITIES, weaponCard } from './content/abilities';
+import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
@@ -20,6 +20,15 @@ export function botCommand(s: GameState): GameCommand | null {
   if (!hero) return { type: 'endRound' };
   const hid = hero.id;
   if (hero.downed) return { type: 'stand', heroId: hid };
+  // off the board (vanish): back beside whoever needs company, or on the token
+  if (hero.hidden) {
+    const token = hero.hidden, mates = heroes(s).filter((h) => h !== hero && !h.downed);
+    const gap = (c: Cell) => Math.min(...mates.map((h) => chebyshev(h, c)), 99);
+    const cell = [-4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap((dx) => [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((dy) => ({ x: token.x + dx, y: token.y + dy })))
+      .filter((c) => { try { validateAbility(s, map, hero, ABILITIES['reappear']!, { cell: c }); return map.terrainAt(c.x, c.y).kind !== 'pit'; } catch (e) { if (e instanceof RuleError) return false; throw e; } })
+      .sort((a, b) => gap(a) - gap(b))[0];
+    return cell ? ability(hid, 'reappear', { cell }) : { type: 'endActivation', heroId: hid };
+  }
   // fallen into a pit: climbing out comes first (§14)
   if (map.terrainAt(hero.x, hero.y).kind === 'pit' && hero.ap > 0) {
     const out = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: hero.x + dx, y: hero.y + dy })))
@@ -52,6 +61,8 @@ export function botCommand(s: GameState): GameCommand | null {
     || (rule === 'raid' && f.defId === map.def.mission?.relief?.raider && map.areaAt(f.x, f.y) === map.def.mission.relief.raid) // it is running the clock
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
+  const feat = featPlan(s, hero, foes, can);
+  if (feat) return feat;
   if (hero.ap > 0) {
     const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
@@ -59,9 +70,11 @@ export function botCommand(s: GameState): GameCommand | null {
     if (heroes(s).filter((h) => h.downed).length >= 2 && can('second_dawn', {})) return ability(hid, 'second_dawn', {});
     const hurt = heroes(s).filter((h) => !h.downed && h.hp <= maxHpOf(h) * 0.5).sort((a, b) => a.hp - b.hp)[0];
     if (hurt && can('healing_light', { unitId: hurt.id })) return ability(hid, 'healing_light', { unitId: hurt.id });
-    if (hero.defId === 'kael' && hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
+    if (hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
 
-    // best attack
+  }
+  {
+    // best attack: `can` knows which cards still have an action, or need none
     let best: { score: number; cmd: GameCommand } | null = null;
     const weapon = weaponCard(hero.equipment.weapon);
     const cards = [...abilitiesOf(hero)];
@@ -86,7 +99,8 @@ export function botCommand(s: GameState): GameCommand | null {
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
         }
       } else if (a.targeting === 'self' && a.radius) {
-        const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length;
+        const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length
+          - (a.special === 'open_page' ? heroes(s).filter((h) => h !== hero && !h.downed && chebyshev(h, hero) <= 1).length : 0); // that page reads allies too
         if (n >= 1 && can(abId, {})) {
           const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
@@ -437,3 +451,21 @@ export function autoplay(state: GameState, opts: { maxCommands?: number; debug?:
 }
 
 export { pathFromReach };
+
+/** When the bot plays a feat that is not a plain attack (docs/HEROES.md). */
+function featPlan(s: GameState, hero: Unit, foes: Unit[], can: (id: string, t: { unitId?: string; cell?: Cell }) => boolean): GameCommand | null {
+  const a: AbilityDef | undefined = abilitiesOf(hero).map((id) => ABILITIES[id]!).find((x) => x.perSection);
+  if (!a || hero.heroicUsed) return null;
+  const mates = heroes(s).filter((h) => h !== hero), close = foes.filter((f) => chebyshev(f, hero) <= 1);
+  const on = (t: Unit | undefined) => (t && can(a.id, { unitId: t.id }) ? ability(hero.id, a.id, { unitId: t.id }) : null);
+  const self = (when: boolean) => (when && can(a.id, {}) ? ability(hero.id, a.id, {}) : null);
+  switch (a.special) {
+    case 'bell': return self([hero, ...mates].filter((h) => h.hp <= maxHpOf(h) * 0.6 && chebyshev(h, hero) <= a.radius!).length >= 2);
+    case 'vanish': return self(close.length > 0 && hero.hp <= maxHpOf(hero) * 0.4 && mates.some((h) => !h.downed));
+    case 'arm': return self(foes.length > 0);
+    case 'river_run': return self(foes.length > 0 && !close.length);
+    case 'full_revive': return on(mates.find((h) => h.downed && can(a.id, { unitId: h.id })));
+    case 'flock': return on(foes.find((f) => foes.filter((g) => g.defId === f.defId).length >= 2 && can(a.id, { unitId: f.id })));
+    default: return null; // shortcut: the bot never plays between_steps or hold_the_line; teach it if autoplay balance starts to matter
+  }
+}

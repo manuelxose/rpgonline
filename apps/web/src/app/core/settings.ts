@@ -1,5 +1,5 @@
 import { Injectable, effect, signal } from '@angular/core';
-import type { Lang } from '@aoth/game-core';
+import { HERO_IDS, validParty, type HeroId, type Lang } from '@aoth/game-core';
 import type { Quality } from '../render/art/contracts';
 import { lang, t } from './i18n';
 
@@ -28,12 +28,16 @@ export interface Settings extends Graphics {
   narration: boolean;
   quality: Quality;
   reducedMotion: boolean;
+  /** Strength of combat effects (trails, flashes, sparks, hit pauses), 0 to 1. */
+  vfx: number;
   cameraShake: boolean;
   cinematicCamera: boolean;
   diceSpeed: DiceSpeed;
   showGrid: boolean;
   cutawayWalls: boolean;
   lang: Lang;
+  /** Company for games on this device and for new campaign books. */
+  party: HeroId[];
   /** Okabe–Ito palette for overlays and highlights (no red/green pairs). */
   colorblind: boolean;
 }
@@ -42,8 +46,8 @@ const KEY = 'aoth.settings.v1';
 const DEFAULTS: Settings = {
   ...graphicsPreset('medium'), cinematicCamera: true,
   nickname: '', music: 0.5, effects: 0.8, ambience: 0.6, voice: 0.9, narration: true, quality: 'medium',
-  reducedMotion: false, cameraShake: true, diceSpeed: 'normal', showGrid: true, cutawayWalls: true,
-  lang: typeof navigator !== 'undefined' && !/^es\b/i.test(navigator.language) ? 'en' : 'es', colorblind: false,
+  reducedMotion: false, vfx: 1, cameraShake: true, diceSpeed: 'normal', showGrid: true, cutawayWalls: true,
+  lang: typeof navigator !== 'undefined' && !/^es\b/i.test(navigator.language) ? 'en' : 'es', colorblind: false, party: [...HERO_IDS],
 };
 
 function load(): Settings {
@@ -55,6 +59,8 @@ function load(): Settings {
       const quality = ['low','medium','high','ultra'].includes(saved.quality) ? saved.quality : DEFAULTS.quality;
       const result = { ...DEFAULTS, ...graphicsPreset(quality), ...saved, quality };
       result.renderScale = Number.isFinite(result.renderScale) ? Math.min(1.25, Math.max(.6, result.renderScale)) : graphicsPreset(quality).renderScale;
+      if (!Array.isArray(result.party) || !validParty(result.party)) result.party = [...HERO_IDS];
+      result.vfx = Number.isFinite(result.vfx) ? Math.min(1, Math.max(0, result.vfx)) : 1;
       return result;
     }
   } catch { /* corrupted settings fall back to defaults */ }

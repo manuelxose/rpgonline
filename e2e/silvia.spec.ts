@@ -7,8 +7,11 @@ test('Silvia ocupa el sitio de otro héroe en partida individual', async ({ page
   page.on('console', (m) => { if (m.text().includes('procedural miniature') || /TypeError/.test(m.text())) errors.push(m.text()); });
   await fastSettings(page);
   await page.goto('/');
+  await page.getByTestId('company').click();
+  await page.getByTestId('release-maelis').click();
+  await page.getByTestId('claim-silvia').click();
+  await page.locator('.company .icon-btn').first().click();
   await page.getByTestId('pick-map').click();
-  await page.getByTestId('bench-maelis').click();
   await page.locator('[data-testid^="shelf-"] .chapter-caption').first().click();
   await idle(page);
   const s = (await view(page))!;
@@ -27,8 +30,7 @@ test('la sala deja elegir a Silvia y no admite un quinto héroe', async ({ page 
   await page.getByTestId('submit-room').click();
   for (const h of ['silvia', 'kael', 'sylra', 'eldric']) await page.getByTestId('claim-' + h).click();
   await expect(page.getByTestId('claim-eldric')).toHaveCount(0);
-  await page.getByTestId('claim-maelis').click();
-  await expect(page.getByTestId('claim-maelis')).toBeVisible();
+  await expect(page.getByTestId('claim-maelis')).toBeDisabled();
   await page.getByTestId('start').click();
   await idle(page);
   expect(Object.keys((await view(page))!.owners)).toEqual(['kael', 'sylra', 'eldric', 'silvia']);

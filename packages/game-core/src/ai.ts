@@ -41,7 +41,8 @@ function fallenHeartFor(s: GameState, e: Unit): Unit | undefined {
   return undefined;
 }
 
-export function runEnemyTurn(ctx: Ctx, e: Unit): void {
+/** `oneAction`: the monster strikes from where it stands or, with no one in reach, makes a single move. */
+export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const { s, map } = ctx;
   const def = unitDef(e);
   const targets = foes(s);
@@ -50,7 +51,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const budget = frozen ? 0 : movementOf(e, s);
   const reach = computeReach(s, map, e, budget);
   // a large monster may only end where its body fits (§15)
-  let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c))];
+  let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...(oneAction ? [] : reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c)))];
   // the Crucible's herald (MISIONES II-1b) and the Palanquin's bearers (II-2b) tend it: they fight only from beside it,
   // and go back to it otherwise
   const cru = map.def.mission?.crucible;
@@ -62,13 +63,13 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
     const near = cells.filter((c) => chebyshev(c, pot) <= 1 && !(pot.dead && c.x === pot.x && c.y === pot.y) && kindAt(s, map, c.x, c.y) !== 'lava');
     if (!near.length) {
       const path = findPathAStar(s, map, e, pot, true);
-      if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(pot)}.`); walkBudget(ctx, e, path, budget * 2); return; }
+      if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(pot)}.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
     } else cells = near;
   }
   // the Ember (MISIONES INT-A): the thief goes for it or runs with it; everyone hunts its carrier
   const quest = map.def.mission?.ember;
   const carrier = quest ? targets.find(carriesEmber) : undefined;
-  if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget)) return;
+  if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
   const options: Option[] = [];
   // the ritual clock (Ábside): cultists want to stand on runes
   const ritual = map.def.clock?.rule === 'ritual' && e.defId === 'ashen_cultist';
@@ -142,13 +143,13 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
   const best = options[0];
   // two actions (§15): one that strikes without moving howls first; one with no one to strike moves and howls
   const howls = def.abilities.includes('howl') && !frozen ? (c: Cell) => targets.filter((h) => h.side === 'hero' && chebyshev(h, c) <= 3).length : undefined;
-  if (howls && best && best.cell.x === e.x && best.cell.y === e.y && howls(e)) howl(ctx, e);
+  if (howls && !oneAction && best && best.cell.x === e.x && best.cell.y === e.y && howls(e)) howl(ctx, e);
   if (howls && !best) {
     const spot = cells.filter((c) => howls(c)).sort((p, q) => howls(q) - howls(p) || p.cost - q.cost)[0];
     if (spot) {
       trace(ctx, `${name(e)} aúlla desde (${spot.x},${spot.y}).`);
       if (spot.x !== e.x || spot.y !== e.y) moveAlong(ctx, e, pathFromReach(map, reach, spot)!);
-      if (!e.dead && e.x === spot.x && e.y === spot.y) howl(ctx, e);
+      if (!e.dead && e.x === spot.x && e.y === spot.y && !(oneAction && spot.cost)) howl(ctx, e);
       return;
     }
   }
@@ -184,17 +185,17 @@ export function runEnemyTurn(ctx: Ctx, e: Unit): void {
       if (isWalkable(s, map, x, y) && !unitAt(s, x, y) && (!goal || chebyshev(e, { x, y }) < chebyshev(e, goal))) goal = { x, y };
     }
     const path = goal && findPathAStar(s, map, e, goal);
-    if (path) { trace(ctx, `${name(e)} avanza hacia la caravana.`); walkBudget(ctx, e, path, budget * 2); return; }
+    if (path) { trace(ctx, `${name(e)} avanza hacia la caravana.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
   }
-  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * 2);
+  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * (oneAction ? 1 : 2));
 }
 
 /** Ilvar's turn while the Ember is not in a hero's hands. Returns false to fight as usual. */
-function thiefTurn(ctx: Ctx, e: Unit, budget: number): boolean {
+function thiefTurn(ctx: Ctx, e: Unit, budget: number, oneAction: boolean): boolean {
   const { s, map } = ctx;
   const orb = s.objects['ember'];
-  let moves = budget * 2;
-  if (!carriesEmber(e) && orb && chebyshev(e, orb) <= 1) { takeEmber(ctx, e); moves = budget; }
+  let moves = budget * (oneAction ? 1 : 2);
+  if (!carriesEmber(e) && orb && chebyshev(e, orb) <= 1) { takeEmber(ctx, e); moves = oneAction ? 0 : budget; }
   if (carriesEmber(e)) {
     const best = pathToExit(s, map, e);
     if (!best) { trace(ctx, `${name(e)} lleva el Ascua y no encuentra salida.`); return true; }

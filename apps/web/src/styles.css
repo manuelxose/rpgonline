@@ -130,7 +130,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 @keyframes appear { from { opacity: 0; transform: translateY(20px); } }
 
 /* ---------------------------------------------------------------- lobby */
-.lobby-screen { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 24px 4vw; gap: 18px; background: radial-gradient(90% 80% at 50% 0%, #221a1d 0%, #0d0b0e 70%); overflow: auto; }
+.lobby-screen { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(420px, 1fr) auto; padding: 24px 4vw; gap: 18px; background: radial-gradient(90% 80% at 50% 0%, #221a1d 0%, #0d0b0e 70%); overflow: auto; }
 .lobby-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .lobby-head h1 { font-size: 30px; color: #efe1c0; }
 .lobby-head .tag { margin: 4px 0 0; color: var(--gold); }
@@ -140,7 +140,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .code-box { display: grid; grid-template-columns: auto auto; gap: 4px 14px; align-items: center; }
 .code-box .label { grid-column: 1 / -1; color: var(--text-dim); font-size: 13px; }
 .code-box strong { font: 700 34px var(--serif); letter-spacing: 0.3em; color: var(--gold-hi); }
-.lobby-body { display: grid; grid-template-columns: 300px 1fr; gap: 22px; min-height: 0; }
+.lobby-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 22px; min-height: 0; }
 .lobby-body h2 { font-size: 16px; color: var(--gold); margin-bottom: 10px; letter-spacing: 0.08em; }
 .players ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .players li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(0, 0, 0, 0.25); }
@@ -501,3 +501,10 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 /* the whole menu fits without scrolling */
 @media (max-height:720px){.menu-col {gap:8px; padding-block:10px;} .menu-list {gap:2px;} .menu-list .menu-btn{padding-top:3px;padding-bottom:3px;} .brand .tag {margin-top:6px;} }
 @media (min-width:2200px) and (min-height:1500px){.menu-col {zoom:1.33;} }
+.hero-pick { min-height: 0; container-type: inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.company { container-type: inline-size; width: min(1500px, 95vw); height: 92vh; display: grid; grid-template-rows: auto 1fr; gap: 12px; }
+.company header { display: flex; align-items: baseline; gap: 18px; }
+.company header p { flex: 1; margin: 0; color: var(--text-dim); }
+.company aoth-roster { min-height: 0; overflow: auto; }
+.assigns { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
+.hero-pick { min-width: 0; }

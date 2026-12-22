@@ -45,17 +45,17 @@ export const ATTRIBUTES = [
         @if (h.capacity; as c) {
           <section class="box" data-testid="sheet-capacity">
             <h4>{{ t('sheetCapacity') }}</h4>
-            <p><b>{{ cap(c) }}.</b> {{ cap(c, 'Desc') }}</p>
+            <p><b>{{ cap(c) }}.</b> {{ cap(c, 'Desc', h.id) }}</p>
           </section>
         }
         @if (feat(); as f) {
           <section class="box feat">
-            <h4><aoth-icon [name]="icon(f.id)" [size]="14" /> {{ t('sheetFeat') }}</h4>
+            <h4><aoth-icon [name]="icon(f.id)" [size]="14" /> {{ t(f.perSection ? 'sheetFeatSection' : 'sheetFeat') }}</h4>
             <img class="feat-art" [src]="art(f.id)" alt=""/>
             <p><b>{{ tc('ability:' + f.id) }}.</b> {{ featText(f.id) }}</p>
-            <small>{{t('heroic')}}</small>
+            <small>{{ t(f.perSection ? 'oncePerSection' : 'heroic') }}</small>
           </section>
-        }
+        } @else { <p class="lore">{{ t('noFeat') }}</p> }
         <p class="lore">{{ tc('unit.lore:' + h.id) }}</p>
         <footer><ng-content /></footer>
       </div>
@@ -169,7 +169,7 @@ export class HeroSheetComponent {
   pips(n: number) { return Array.from({ length: n }); }
   dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }
   attrName(id: (typeof ATTRIBUTES)[number]['id']) { return tm({ key: `attr_${id}` }); }
-  cap(id: string, part: '' | 'Desc' = '') { return t(`capacity${part}_${id}` as I18nKey); }
+  cap(id: string, part: '' | 'Desc' = '', hero = '') { return t(`capacity${part}_${id}` as I18nKey, { n: hero && tc('unit:' + hero) }); }
   /** The heroic feat's description without its "HEROICA." / "HEROIC." lead-in, which the ribbon already says. */
-  featText(id: string) { return tc('ability.desc:' + id).replace(/^\s*(?:HEROIC[A]?|FINAL|FINISHER)\.\s*/i, ''); }
+  featText(id: string) { return tc('ability.desc:' + id).replace(/^\s*(?:HEROIC[A]?|FINAL|FINISHER|PROEZA|FEAT)\.\s*/i, ''); }
 }

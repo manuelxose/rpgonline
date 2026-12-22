@@ -69,7 +69,7 @@
     </ol>
   }
   <aside class="party" [attr.aria-label]="t('party')">
-    @for (h of heroIds; track h) {
+    @for (h of heroIds(); track h) {
       @if (unit(h); as u) {
         <button class="hero-slot" [attr.data-hero]="h" [title]="name(u) + ' · ' + u.hp + '/' + u.maxHp" [class.mine]="mine().includes(h)" [class.active]="view()?.activeHeroId === h" [class.sel]="selected()?.id === h"
           [class.done]="u.activated" [class.waiting]="!u.activated && !inTurn().includes(h)" [class.down]="u.downed" [class.recipient]="recipients().has(u.id)" (click)="selectHero(h)" [attr.data-testid]="'party-' + h">
@@ -307,7 +307,7 @@
         </div>
         <div class="vellum">
           @if (def(u).capacity; as c) {
-            <p class="knack" data-testid="sheet-capacity"><b>{{capacity(c)}}.</b> {{capacity(c,'Desc')}}</p>
+            <p class="knack" data-testid="sheet-capacity"><b>{{capacity(c)}}.</b> {{capacity(c,'Desc',u.defId)}}</p>
           }
           <div class="resources">
             <div class="pool" [title]="t('staminaHint')">
@@ -376,15 +376,15 @@
             <button class="act" [class.on]="isMode(row.a.id)" [class.heroic]="row.a.heroic" [class.off]="!!row.reason" [attr.data-testid]="'ab-' + row.a.id"
               [attr.data-piece]="row.a.id" (click)="pickAbility(row.a.id)" (mouseenter)="hoverAbility.set(row.a.id)" (mouseleave)="hoverAbility.set(null)" [attr.aria-label]="abilityName(row.a.id)">
               <img draggable="false" [src]="'assets/illustrations/'+itemArt(row.a.id)+'.webp'" alt="" />
-              @if (row.a.heroic) {<span class="tag" [class.spent]="u.heroicUsed" [title]="t('heroic')">{{u.heroicUsed ? t('spent') : t('finale')}} · {{u.heroicUsed ? '0' : '1'}}/1</span>}
+              @if (row.a.heroic) {<span class="tag" [class.spent]="u.heroicUsed" [title]="t(row.a.perSection ? 'oncePerSection' : 'heroic')">{{u.heroicUsed ? t('spent') : t(row.a.perSection ? 'sheetFeatSection' : 'finale')}} · {{u.heroicUsed ? '0' : '1'}}/1</span>}
               @if (row.rank) {<span class="rank">+{{row.rank}}</span>}
               <span class="card-name">{{ abilityName(row.a.id) }}</span>
-              <b class="price">{{row.a.cost}}</b><kbd>{{ row.key }}</kbd>
+              <b class="price">{{row.cost}}</b><kbd>{{ row.key }}</kbd>
               <span class="sigil"><aoth-icon [name]="row.icon" [size]="15"/></span>
               <div class="tip" role="tooltip">
                 <b>{{ abilityName(row.a.id) }}</b>@if (row.a.heroic) { <i class="gold"> · {{ t('heroic') }}</i> }
                 <p>{{ tc('ability.desc:' + row.a.id) }}</p>
-                <p class="dim">{{ t('cost') }}: {{ row.a.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('cooldown') }}: {{ row.recharge }} } </p>
+                <p class="dim">{{ t('cost') }}: {{ row.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('cooldown') }}: {{ row.recharge }} } </p>
                 @if (row.dice.length) { <p class="dice-mini">@for (d of row.dice; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</p> }
                 @if (row.reason) { <p class="warn">{{ row.reason }}</p> }
               </div>
