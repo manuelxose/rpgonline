@@ -28,3 +28,10 @@ Torvald, Runa, Aldous, Ingrith, Nilo, Vesna, Kerra y Sabeth se pintaron primero 
 4. Retratos: `photo-hero-finish.py <héroe>`, recortados del frente, sin coste.
 
 Las vistas y las mallas costaron unos 7,70 $ a precio de tarifa. Las vistas humanas siguen en `docs/art/<héroe>/`.
+
+## Los seis héroes anteriores, a la misma calidad (2026-12-22)
+
+Kael, Sylra, Eldric, Maelis, Jarek e Ismere se habían exportado con 30.000 triángulos y textura de 2048. Ahora llevan 45.000 triángulos,
+textura de 3072 y la ilustración frontal proyectada, como los demás: `hero_texture.py` y `hero_rig.py -- <héroe> --tris 45000` sobre las
+mismas mallas de Tripo, sin pedidos nuevos. La ilustración frontal, de 1152×1536, se amplía antes a 1792×2400, que es lo que espera el proceso.
+Cada modelo pasa de 0,7–0,95 MB a 1,6–2,4 MB. Mientras carga un héroe se ve la peana vacía, ya no la figura de juguete.

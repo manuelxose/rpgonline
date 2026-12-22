@@ -1316,6 +1316,7 @@ class MiniatureImpl implements Miniature {
   async attachCharacter() {
     try {
       if (isHeroId(this.kind)) {
+        this.b.j.body.visible = false; // the stand-in is the old toy figure: better an empty plinth while the hero loads
         const asset = await loadHero(this.kind);
         if (this.disposed) return false;
         const hero = this.hero = new HeroFigure(asset, this.kind);
@@ -1335,6 +1336,7 @@ class MiniatureImpl implements Miniature {
       this.update(0, this.time);
       return true;
     } catch (error) {
+      this.b.j.body.visible = true;
       console.warn('Using procedural miniature',this.kind,error);
       return false;
     }
