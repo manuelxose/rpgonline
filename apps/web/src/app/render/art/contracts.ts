@@ -18,12 +18,15 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 export type MiniatureKind =
   | HeroId
   | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute' | 'goblin_archer' | 'barghest'
-  | 'varkhul' | 'brannoc' | 'seradyn' | 'splig';
+  | 'varkhul' | 'brannoc' | 'seradyn' | 'morvane' | 'splig';
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'
   | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar'
   | 'door' | 'chest' | 'lever' | 'potion' | 'toss' | 'heavy' | 'critical' | 'stagger' | 'knockback' | 'phase' | 'entrance';
+
+/** The figures in assets/models/characters: one a kind, and those that share a kind with it. `ash_hound`: the hound re-poses it (hound.ts). */
+export type CharacterFile = MiniatureKind | 'barghest-captain' | 'ash_hound';
 
 /** What an enemy may do instead of idling. */
 export type Mood = 'loot';
@@ -64,6 +67,11 @@ export interface Miniature {
   setStatuses?(ids: readonly string[]): void;
   /** Heroes: footfalls and weapon swings of the clip on show. */
   onEvent?: (e: FigureEvent) => void;
+  readonly pose?: string;
+  /** The rigged figure of a foe, once loaded. */
+  readonly creature?: import('./character').Character;
+  /** The final model has just taken the place of its stand-in. */
+  onSettle?: () => void;
   /** Heroes, once loaded: the figure itself, for the laboratory. */
   readonly figure?: import('./hero-figure').HeroFigure;
   /** Holds the figure for an instant when a blow lands. */
@@ -79,7 +87,7 @@ export interface Miniature {
   dispose(): void;
 }
 
-export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; version?: 'classic' | 'current'; /** The captain's own figure, where there is one (barghest). */ captain?: boolean }) => Miniature;
+export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; version?: 'classic' | 'current'; /** Another figure on the kind's own terms. */ file?: CharacterFile }) => Miniature;
 
 // ---------------------------------------------------------------- props
 export type PropKind =

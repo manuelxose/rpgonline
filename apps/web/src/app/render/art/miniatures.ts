@@ -13,7 +13,7 @@ import { CLIPS } from './clips';
 import { HeroFigure, loadHero } from './hero-figure';
 import { CarriedGear, type Loadout } from './loadout';
 import { paintModel } from './character-paint';
-import type { AnimHandle, CreateMiniature, Deed, FigureEvent, Miniature, MiniatureKind, Mood, OneShotAnim, Quality } from './contracts';
+import type { AnimHandle, CharacterFile, CreateMiniature, Deed, FigureEvent, Miniature, MiniatureKind, Mood, OneShotAnim, Quality } from './contracts';
 import { baseGroundTexture, paintGrain } from './textures';
 
 // ---------------------------------------------------------------- materials & geometry caches
@@ -1229,9 +1229,9 @@ type Foe = Exclude<MiniatureKind, HeroId>;
 const HERO_STAND = { warrior: buildKael, scout: buildSylra, mage: buildEldric, healer: buildMaelis };
 const BUILDERS: Record<Foe, (baseTop: number) => Built> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
-  crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, splig: buildSplig,
+  crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, morvane: buildSeradyn, splig: buildSplig,
 };
-const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6, splig: 0.44 };
+const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6, morvane: 0.5, splig: 0.44 };
 export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : FOE_RADIUS[kind] ?? .4;
 
 // ---------------------------------------------------------------- animation
@@ -1274,6 +1274,7 @@ class MiniatureImpl implements Miniature {
   private statuses: readonly string[] = [];
   private frozen = 0;
   onEvent?: (e: FigureEvent) => void;
+  onSettle?: () => void;
   private loadout?: Loadout;
   private classicGear?: CarriedGear;
   private disposed = false;
@@ -1291,7 +1292,7 @@ class MiniatureImpl implements Miniature {
   private castLevel = 0;
   private seed = Math.random() * 10;
 
-  constructor(public kind: MiniatureKind, quality: Quality, private captain = false) {
+  constructor(public kind: MiniatureKind, quality: Quality, private file?: CharacterFile) {
     const radius = baseRadius(kind);
     const base = buildBase(radius, isHeroId(kind) ? 0xc9a45c : 0x7a5a3a);
     this.root.add(base.group);
@@ -1332,6 +1333,7 @@ class MiniatureImpl implements Miniature {
     this.muzzle = figure.muzzle;
     figure.root.traverse(o=>o.userData['unitId']=this.root.userData['unitId']);
     this.root.add(figure.root);
+    this.onSettle?.();
     if (this.dead) figure.markDead();
   }
 
@@ -1350,7 +1352,7 @@ class MiniatureImpl implements Miniature {
         this.update(0, this.time);
         return true;
       }
-      const asset = await loadCharacter(this.captain && this.kind==='barghest'?'barghest-captain':this.kind,['idle','walk','run',...Object.keys(DUR).filter((a) => a !== 'toss')]);
+      const asset = await loadCharacter(this.file ?? this.kind, Object.fromEntries(Object.entries(DUR).filter(([a]) => a !== 'toss')));
       if (this.disposed) return false;
       const character = new Character(asset,this.kind,paintModel);
       this.character = character;
@@ -1379,6 +1381,9 @@ class MiniatureImpl implements Miniature {
 
   setStatuses(ids: readonly string[]) { this.statuses = ids; if (this.hero) this.hero.statuses = ids; }
   get figure() { return this.hero; }
+  get creature() { return this.character; }
+  /** What the figure is doing, for the development report. */
+  get pose() { return this.shot?.name ?? (this.dead || this.downedTarget ? 'fallen' : this.loco); }
   freeze(seconds: number) { this.frozen = Math.max(this.frozen, seconds); }
 
   private clipOf(anim: OneShotAnim, deed: Deed) {
@@ -1656,7 +1661,7 @@ class MiniatureImpl implements Miniature {
 }
 
 export const createMiniature: CreateMiniature = (kind, opts = {}) => {
-  const m = new MiniatureImpl(kind, opts.quality ?? 'medium', opts.captain);
+  const m = new MiniatureImpl(kind, opts.quality ?? 'medium', opts.file);
   m.root.userData['characterReady'] = opts.version==='classic' ? Promise.resolve(false) : m.attachCharacter();
   return m;
 };

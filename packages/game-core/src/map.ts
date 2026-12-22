@@ -82,8 +82,10 @@ export interface EnvironmentDef {
   ambient: { sky: string; ground: string; intensity: number };
   sky: { zenith: string; horizon: string };
   fog: { color: string; density: number };
-  /** Landscape outside the grid (`woodland`: natural land and modelled forest, on the board and past it): rolling terrain, tree density 0–1, mountain silhouettes, scattered ruins. */
-  surroundings: { terrain: 'valley' | 'woodland' | 'none'; trees: number; mountains: boolean; ruins: boolean };
+  /** Landscape outside the grid: rolling terrain, tree density 0–1, mountain silhouettes, scattered ruins. `woodland`: natural land and
+   *  modelled forest, on the board and past it; `gorge`: a ravine under the pit cells, crossed by the living root bridge on the platform
+   *  cells (gorge.ts); `heartwood`: a chamber inside a tree. */
+  surroundings: { terrain: 'valley' | 'woodland' | 'none' | 'gorge' | 'heartwood'; trees: number; mountains: boolean; ruins: boolean };
   particles: ('leaves' | 'fireflies' | 'dust' | 'mist')[];
   grading: { exposure: number };
   /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */
@@ -95,7 +97,12 @@ export interface EnvironmentDef {
   backdrop?: { below: string; sky: string; rotation?: number; scale?: number };
   /** HD-2D post-processing, each one optional (off on low quality): bloom strength, colour grade, vignette, `dof` diorama focus
    *  0–1 (the view centre stays sharp, the far valley and close foliage blur) and `shafts` sunbeams 0–1. */
-  post?: { bloom?: number; saturation?: number; contrast?: number; vignette?: number; lift?: [number, number, number]; gain?: [number, number, number]; dof?: number; shafts?: number };
+  post?: { bloom?: number; saturation?: number; contrast?: number; vignette?: number; lift?: [number, number, number]; gain?: [number, number, number]; dof?: number; shafts?: number; grain?: number; dither?: number };
+  /** Distance the camera opens at; closer than the usual 18 for a map played near the figures. */
+  view?: number;
+  /** Night maps: every hero carries a lit lantern at the belt, and figures keep only this share of their own light (1 = as painted). */
+  lanterns?: boolean;
+  figureLight?: number;
 }
 
 /** World units per elevation level: a knee-high step; two levels are one stair flight or a cliff. */
@@ -219,9 +226,9 @@ export interface MissionDef {
   /** Start of each Hollow turn: one monster at every reinforcement point but one (which one rotates), cycling through these kinds within group size.
    *  The flag `shut` closes the points of one side (1 west, 2 east); `calm` leaves one monster more out of the first wave. */
   waves?: string[];
-  /** The root bridge (MISIONES II-3b): at the end of each Hollow turn, while the `grower` stands, a root of `defId` grows on
-   *  the easternmost free bridge cell `=`; a bridge shut end to end wins for the Hollow. The grower neither moves nor fights,
-   *  and each root left standing gives the next section's herald `hpBonus` health. Every standing hero past the bridge wins. */
+  /** The root bridge (MISIONES II-3b): at the end of each Hollow turn, while the `grower` stands, roots of `defId` grow on
+   *  the free cells `=` of the easternmost row across the bridge that has any; a bridge shut end to end wins for the Hollow. The grower neither moves nor fights,
+   *  and each row with a root left standing gives the next section's herald `hpBonus` health. Every standing hero past the bridge wins. */
   roots?: { defId: string; grower: string; hpBonus: number };
   /** The heart of sap (MISIONES II-3b): the `herald`, a fixed 2×2 block, takes no harm while a heart of `defId` lives; at the
    *  start of each Hollow turn one fallen heart with a monster beside it comes back with `regrow` health. */
@@ -280,6 +287,8 @@ const CHAR_TERRAIN: Record<string, TerrainInfo> = {
   '<': T('floor', true, false),
   '~': T('water', true, false),
   '=': T('platform', true, false),
+  /** More of the same tread as `=`, for bridges where the mission's rules only mean some of its cells. */
+  '-': T('platform', true, false),
   'R': T('rune', true, false),
   's': T('stairs', true, false),
   '_': T('pit', true, false),
