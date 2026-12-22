@@ -1,15 +1,116 @@
 {
   "style": "Hand-painted texture for a dark fantasy game seen from above at an angle: rich painterly brushwork, crisp readable shapes, no text, no border, no vignette, no perspective, no cast shadows from outside objects, perfectly flat even lighting, uniform density from edge to edge so that it tiles seamlessly.",
   "images": {
-    "grass": { "size": "square 1:1", "prompt": "Seamless square ground texture seen straight down: lush deep green forest meadow at twilight. Dense short grass, clover, small ferns and moss in emerald, teal and blue-green tones with lighter yellow-green tips, a few tiny pale blue flowers. No bare soil, no stones, no big leaves. Covers about four metres." },
-    "trail": { "size": "square 1:1", "prompt": "Seamless square ground texture seen straight down: a trodden forest path of pale golden sandy earth, fine gravel and a few small flat pebbles half buried, warm straw and ochre tones, light and clean. No grass, no footprints, no big stones. Covers about three metres." },
-    "paving": { "size": "square 1:1", "prompt": "Seamless square ground texture seen straight down: ancient abbey pavement of large irregular limestone flagstones of very different sizes fitted together, worn smooth, cool blue-grey with lighter edges, thin joints filled with dark green moss, a few hairline cracks and tiny plants. No repeated grid. Covers about five metres." },
-    "slab": { "size": "square 1:1", "prompt": "Seamless square ground texture seen straight down: floor of a buried gothic archive, long rectangular worn stone slabs of different lengths laid in staggered rows, neutral grey stone with polished lighter middles, chipped corners, thin dark joints, dust and faint scratches. No moss, no colour cast. Covers about five metres." },
-    "cliff": { "size": "square 1:1", "prompt": "Seamless square wall texture seen straight on: a mossy forest cliff face, layered blue-grey rock ledges with deep dark cracks, cushions of emerald moss on every ledge, thin roots and small ferns hanging down. Covers about three metres." },
-    "ashlar": { "size": "square 1:1", "prompt": "Seamless square wall texture seen straight on: medieval gothic abbey masonry, courses of medium cut stone blocks of varied width, neutral warm grey, worn rounded edges, dark recessed mortar, slight stains running down. No windows, no moss, no plants. Covers about three metres, eight courses high." },
-    "vault_floor": { "size": "square 1:1", "prompt": "Seamless square ground texture seen straight down: worn paved floor of an old abbey hall, large rectangular dressed stone slabs with straight edges laid in staggered rows, each about twice as long as wide, thin dark straight joints, every slab a slightly different tone, softly chipped corners, a few hairline cracks, dust and scuffs. All edges straight and perpendicular, no crazy paving, no curved or polygonal stones. Desaturated warm grey-beige stone, medium-dark, low contrast. No moss, no plants, no wood, no light or shadow. Covers about four metres, seven rows." },
-    "vault_wall": { "size": "square 1:1", "prompt": "Seamless square wall texture seen straight on: wall of a buried gothic vault, courses of big rough-hewn stone blocks of varied width with broken corners and a few missing chips, deep black mortar gaps, soot and long damp dark teal streaks running down, dull brown-grey stone. No windows, no moss, no plants, no colourful bricks. Covers about three metres, six courses high." },
-    "vault_top": { "size": "square 1:1", "prompt": "Seamless square texture seen straight down: the flat top of a thick abbey wall, dressed coping slabs, large rectangular cut stones with straight edges in two staggered rows, worn corners, a few chips and hairline cracks, thin dark joints, a little dust. Dark desaturated blue-teal grey stone, very low contrast, even. No rubble, no gravel, no plants, no light or shadow. Covers about three metres." },
-    "foliage": { "size": "square 1:1", "transparent": true, "prompt": "A single dense rounded clump of broadleaf tree foliage on a fully transparent background, seen from the side and slightly above, made of many small overlapping leaves with crisp separate leaf silhouettes all around the edge. Painted in light neutral green: bright yellow-green leaves on the upper part, deeper green in the middle, dark blue-green gaps below. No branch, no trunk, no ground, no shadow. The clump fills the canvas and leaves a small margin." }
+    "grass": {
+      "size": "square 1:1",
+      "prompt": "Seamless square ground texture seen straight down: lush deep green forest meadow at twilight. Dense short grass, clover, small ferns and moss in emerald, teal and blue-green tones with lighter yellow-green tips, a few tiny pale blue flowers. No bare soil, no stones, no big leaves. Covers about four metres."
+    },
+    "trail": {
+      "size": "square 1:1",
+      "prompt": "Seamless square ground texture seen straight down: a trodden forest path of pale golden sandy earth, fine gravel and a few small flat pebbles half buried, warm straw and ochre tones, light and clean. No grass, no footprints, no big stones. Covers about three metres."
+    },
+    "paving": {
+      "size": "square 1:1",
+      "prompt": "Seamless square ground texture seen straight down: ancient abbey pavement of large irregular limestone flagstones of very different sizes fitted together, worn smooth, cool blue-grey with lighter edges, thin joints filled with dark green moss, a few hairline cracks and tiny plants. No repeated grid. Covers about five metres."
+    },
+    "slab": {
+      "size": "square 1:1",
+      "prompt": "Seamless square ground texture seen straight down: floor of a buried gothic archive, long rectangular worn stone slabs of different lengths laid in staggered rows, neutral grey stone with polished lighter middles, chipped corners, thin dark joints, dust and faint scratches. No moss, no colour cast. Covers about five metres."
+    },
+    "cliff": {
+      "size": "square 1:1",
+      "prompt": "Seamless square wall texture seen straight on: a mossy forest cliff face, layered blue-grey rock ledges with deep dark cracks, cushions of emerald moss on every ledge, thin roots and small ferns hanging down. Covers about three metres."
+    },
+    "ashlar": {
+      "size": "square 1:1",
+      "prompt": "Seamless square wall texture seen straight on: medieval gothic abbey masonry, courses of medium cut stone blocks of varied width, neutral warm grey, worn rounded edges, dark recessed mortar, slight stains running down. No windows, no moss, no plants. Covers about three metres, eight courses high."
+    },
+    "vault_floor": {
+      "size": "square 1:1",
+      "prompt": "Seamless square ground texture seen straight down: worn paved floor of an old abbey hall, large rectangular dressed stone slabs with straight edges laid in staggered rows, each about twice as long as wide, thin dark straight joints, every slab a slightly different tone, softly chipped corners, a few hairline cracks, dust and scuffs. All edges straight and perpendicular, no crazy paving, no curved or polygonal stones. Desaturated warm grey-beige stone, medium-dark, low contrast. No moss, no plants, no wood, no light or shadow. Covers about four metres, seven rows."
+    },
+    "vault_wall": {
+      "size": "square 1:1",
+      "prompt": "Seamless square wall texture seen straight on: wall of a buried gothic vault, courses of big rough-hewn stone blocks of varied width with broken corners and a few missing chips, deep black mortar gaps, soot and long damp dark teal streaks running down, dull brown-grey stone. No windows, no moss, no plants, no colourful bricks. Covers about three metres, six courses high."
+    },
+    "vault_top": {
+      "size": "square 1:1",
+      "prompt": "Seamless square texture seen straight down: the flat top of a thick abbey wall, dressed coping slabs, large rectangular cut stones with straight edges in two staggered rows, worn corners, a few chips and hairline cracks, thin dark joints, a little dust. Dark desaturated blue-teal grey stone, very low contrast, even. No rubble, no gravel, no plants, no light or shadow. Covers about three metres."
+    },
+    "foliage": {
+      "size": "square 1:1",
+      "transparent": true,
+      "prompt": "A single dense rounded clump of broadleaf tree foliage on a fully transparent background, seen from the side and slightly above, made of many small overlapping leaves with crisp separate leaf silhouettes all around the edge. Painted in light neutral green: bright yellow-green leaves on the upper part, deeper green in the middle, dark blue-green gaps below. No branch, no trunk, no ground, no shadow. The clump fills the canvas and leaves a small margin."
+    },
+    "src_limestone": {
+      "size": "square 1:1",
+      "style": false,
+      "prompt": "Close-up of one continuous face of very old weathered limestone, about 60 centimetres across: warm grey-beige, fine pits, small fossils, faint veins, soft water stains, slightly lighter rubbed patches, a few hairline cracks. One single stone surface, NO joints, NO bricks, NO tiles, NO moss. Photorealistic albedo scan (photogrammetry) as used for PBR game materials. Perfectly flat, even, shadowless lighting, neutral white balance, seamless and uniform from edge to edge, no vignette, no text, no border, no objects."
+    },
+    "src_darkstone": {
+      "size": "square 1:1",
+      "style": false,
+      "prompt": "Close-up of one continuous face of dark slate-grey basalt, about 60 centimetres across, medieval hewn surface: faint diagonal chisel marks, tiny pits, mineral bloom, slight brown iron stains, subtle blue-grey variation. One single stone surface, NO joints, NO bricks, NO tiles, NO moss. Photorealistic albedo scan (photogrammetry) as used for PBR game materials. Perfectly flat, even, shadowless lighting, neutral white balance, seamless and uniform from edge to edge, no vignette, no text, no border, no objects."
+    },
+    "src_moss": {
+      "size": "square 1:1",
+      "style": false,
+      "prompt": "Damp cellar stone almost covered by thin dark green algae, small cushions of moss, pale lime scale and mineral deposits, about 60 centimetres across. No plants with stems, no leaves. Photorealistic albedo scan (photogrammetry) as used for PBR game materials. Perfectly flat, even, shadowless lighting, neutral white balance, seamless and uniform from edge to edge, no vignette, no text, no border, no objects."
+    },
+    "src_grit": {
+      "size": "square 1:1",
+      "style": false,
+      "prompt": "Packed dark earth, fine sand, lime dust and tiny crushed stone chips, as gathers between the flagstones of an old crypt floor, about 40 centimetres across. No big stones, no plants. Photorealistic albedo scan (photogrammetry) as used for PBR game materials. Perfectly flat, even, shadowless lighting, neutral white balance, seamless and uniform from edge to edge, no vignette, no text, no border, no objects."
+    },
+    "src_carpet": {
+      "size": "landscape 3:2",
+      "style": false,
+      "prompt": "A single antique medieval hand-knotted carpet seen exactly from above, filling the whole frame edge to edge: deep faded crimson and dark indigo field, muted gold geometric gothic ornament, wide ornate border, short frayed fringe on the two short sides, worn threadbare paths in the middle, faded stains. Flat even shadowless light, orthographic top view, no floor visible, no text."
+    },
+    "src_spines": {
+      "size": "landscape 3:2",
+      "style": false,
+      "prompt": "Texture sheet of very old book spines seen exactly from the front, orthographic: three horizontal rows separated by thin pure black lines, each row completely filled edge to edge with about twenty upright medieval leather-bound books of varied width, all exactly as tall as the row, raised bands, tarnished gilt ornament, cracked leather in brown, oxblood, dark green, ink blue, bone parchment. No readable text, no shelf boards, flat even light, no perspective."
+    },
+    "src_tapestry": {
+      "size": "portrait 3:4",
+      "style": false,
+      "prompt": "A single old gothic woven tapestry hanging, seen exactly from the front and filling the whole frame edge to edge: a hooded monk of a silent order holding a lit lantern above rows of sleeping figures, stylised flat 14th-century weaving, faded crimson, ochre, bone and deep teal, frayed lower edge, visible weave, moth holes. Flat even light, no wall visible, no text."
+    },
+    "hm_relief": {
+      "size": "square 1:1",
+      "style": false,
+      "prompt": "Carved gothic stone relief panel seen straight from the front: a hooded monk standing under a pointed trefoil arch, holding a lantern in both hands, long folded robe, two small sleeping faces at the feet, a plain raised frame around. Greyscale HEIGHT MAP / displacement map (pure depth, white = highest, black = deepest), smooth sculpted gradients as from a ZBrush sculpt, NOT a photo, no lighting, no cast shadows, no colour, no text, no frame, no background scenery."
+    },
+    "hm_compass": {
+      "size": "square 1:1",
+      "style": false,
+      "prompt": "Round ceremonial floor medallion seen exactly from above, filling the square: a sixteen-pointed compass star in the centre, a ring of twelve closed sleeping eyes around it, an outer ring of gothic interlace, everything carved in low relief in stone, precise radial symmetry. Outside the circle plain flat mid grey. Greyscale HEIGHT MAP / displacement map (pure depth, white = highest, black = deepest), smooth sculpted gradients as from a ZBrush sculpt, NOT a photo, no lighting, no cast shadows, no colour, no text, no frame, no background scenery."
+    },
+    "hm_frieze": {
+      "size": "landscape 3:2",
+      "style": false,
+      "prompt": "Three horizontal gothic stone friezes one above another, each running unbroken from the left edge to the right edge and separated by flat black bands: top row, curling oak and acanthus leaves; middle row, interlaced round arches with trefoils; bottom row, a twisted rope moulding with rosettes. Deep crisp carving. Greyscale HEIGHT MAP / displacement map (pure depth, white = highest, black = deepest), smooth sculpted gradients as from a ZBrush sculpt, NOT a photo, no lighting, no cast shadows, no colour, no text, no frame, no background scenery."
+    },
+    "hm_capital": {
+      "size": "landscape 3:2",
+      "style": false,
+      "prompt": "One gothic column capital unrolled flat: two tiers of thick curling stiff-leaf foliage growing upward from a plain ring at the bottom and carrying a flat slab at the top, repeating five times from the left edge to the right edge so that it tiles sideways. Greyscale HEIGHT MAP / displacement map (pure depth, white = highest, black = deepest), smooth sculpted gradients as from a ZBrush sculpt, NOT a photo, no lighting, no cast shadows, no colour, no text, no frame, no background scenery."
+    },
+    "src_wood": {
+      "size": "square 1:1",
+      "style": false,
+      "prompt": "Close-up of one continuous surface of very old dark oak timber, about 60 centimetres across, grain running perfectly vertical from top to bottom: open grain, small knots, fine drying cracks, old wax and soot, a few worm holes, paler rubbed fibres. One single surface, NO planks, NO gaps, NO nails. Photorealistic albedo scan (photogrammetry) as used for PBR game materials. Perfectly flat, even, shadowless lighting, neutral white balance, seamless and uniform from edge to edge, no vignette, no text, no border, no objects."
+    },
+    "src_iron": {
+      "size": "square 1:1",
+      "style": false,
+      "prompt": "Close-up of one continuous surface of old hand-forged black iron, about 40 centimetres across: hammer facets, fine pitting, thin orange-brown rust blooms, dark oil. One single surface, no rivets, no edges. Photorealistic albedo scan (photogrammetry) as used for PBR game materials. Perfectly flat, even, shadowless lighting, neutral white balance, seamless and uniform from edge to edge, no vignette, no text, no border, no objects."
+    },
+    "src_shields": {
+      "size": "landscape 3:2",
+      "style": false,
+      "prompt": "Texture sheet with six medieval shields seen exactly from the front, orthographic, in a grid of three columns and two rows, each filling its grid cell, on a pure flat black background. Top row: three heater shields with a flat top and a pointed bottom. Bottom row: three round shields with an iron boss. Painted wood and leather, chipped and scarred, tarnished iron rims and rivets: a lit lantern emblem, a closed eye emblem, plain quarterings in oxblood, bone, deep teal and soot black. Flat even shadowless light, no text."
+    }
   }
 }
