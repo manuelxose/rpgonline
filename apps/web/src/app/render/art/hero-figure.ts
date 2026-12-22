@@ -41,11 +41,11 @@ export function loadHero(hero: HeroId): Promise<HeroAsset> {
   if (!a) {
     a = Promise.all([load(`characters/${kind}.glb`), load('characters/hero-clips.glb'), load('gear/class-gear.glb')]).then(([figure, library, gear]) => {
       for (const b of ['Pelvis', 'Chest', 'Head', 'HandR', 'WeaponR', 'WeaponL', 'FootR', 'Nock', 'Arrow']) if (!figure.scene.getObjectByName(b)) throw Error(`Incomplete rig: ${kind} has no ${b}`);
-      const measure = (g: GLTF) => { g.scene.updateMatrixWorld(true); const at = (n: string) => g.scene.getObjectByName(n)!; return { hip: at('Pelvis').position.clone(), leg: at('Pelvis').getWorldPosition(new THREE.Vector3()).y - at('FootR').getWorldPosition(new THREE.Vector3()).y }; };
+      const measure = (g: GLTF) => { g.scene.updateMatrixWorld(true); const at = (n: string) => g.scene.getObjectByName(n)!; return { hip: at('Pelvis').position.clone(), foot: at('FootR').getWorldPosition(new THREE.Vector3()).y, thigh: at('ThighR').position.y, leg: at('ShinR').position.length() + at('FootR').position.length() }; };
       const from = measure(library), to = measure(figure), k = to.leg / from.leg, a = from.hip.toArray(), b = to.hip.toArray();
       const clips = new Map(library.animations.map((c) => [c.name, new THREE.AnimationClip(c.name, c.duration, c.tracks.map((t) => {
         if (t.name !== 'Pelvis.position') return t; // rotations are shared by every figure
-        const own = t.clone(); own.values = t.values.map((v, i) => b[i % 3]! + (v - a[i % 3]!) * k); return own;
+        const own = t.clone(); own.values = t.values.map((v, i) => i % 3 === 1 ? to.foot - to.thigh + (v + from.thigh - from.foot) * k : b[i % 3]! + (v - a[i % 3]!) * k); return own; // the ankles keep this figure's own height, so the soles stay on the floor
       }))]));
       return { figure, clips, gear: gear.scene, belt: belt(figure.scene) };
     });

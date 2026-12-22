@@ -21,6 +21,22 @@ const BURST: Record<BurstKind, { color: number; count: number; speed: number; li
   death: { color: 0x5a5048, count: 20, speed: 0.7, life: 1.2, size: 0.2, up: 0.6 },
 };
 
+/** Only the grazing edge of a shell shows, so it never veils the figure inside. */
+export function rimLit(mat: THREE.MeshBasicMaterial) {
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying float edge;\n' + shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n edge = pow(1.0 - clamp(abs(dot(normalize(normalMatrix * normal),normalize(-mvPosition.xyz))),0.0,1.0),2.1);');
+    shader.fragmentShader = 'varying float edge;\n' + shader.fragmentShader.replace('#include <opaque_fragment>',
+      'diffuseColor.a *= 0.045 + 0.88 * edge;\n #include <opaque_fragment>');
+  };
+}
+/** Paints brightness per vertex: additive bands then fade out instead of ending in a cut edge. */
+function feather(geo: THREE.BufferGeometry, light: (u: number, v: number) => number, across: number, along: number) {
+  const c = new Float32Array((across + 1) * (along + 1) * 3);
+  for (let v = 0; v <= across; v++) for (let u = 0; u <= along; u++) c.fill(light(u / along, v / across), (v * (along + 1) + u) * 3, (v * (along + 1) + u) * 3 + 3);
+  return geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+}
+
 interface Live { update(dt: number): boolean; dispose(): void }
 
 // Each line describes the shape, enamel colour, radial extent and number of elements.
@@ -189,7 +205,7 @@ export class Effects {
       case 'wave': geo = new THREE.RingGeometry(.95, 1, 48).rotateX(-Math.PI / 2); break;
       case 'sun': geo = new THREE.OctahedronGeometry(.075).scale(.55, radius * 9, .55); break;
       case 'shell': geo = new THREE.SphereGeometry(radius, 36, 24, 0, 2*Math.PI, 0, Math.PI/2).scale(1,2.7,1); break;
-      case 'cut': geo = new THREE.RingGeometry(radius - .075, radius, 28, 1, .2, 2.45).rotateX(Math.PI/2); break;
+      case 'cut': geo = feather(new THREE.RingGeometry(radius - .16, radius, 28, 2, .2, 2.45).rotateX(Math.PI/2), (u, v) => Math.sin(Math.PI * u) ** 1.5 * [0, .55, 1][v * 2], 2, 28); mat.vertexColors = true; break;
       case 'coil': case 'ray': {
         const points = Array.from({length: 24}, (_, i) => {
           const t = i / 23, a = t * Math.PI * 2;
@@ -197,18 +213,13 @@ export class Effects {
           const r = radius * (id === 'fireball' ? Math.sin(Math.PI * t) : .93 - .68 * t);
           return new THREE.Vector3(Math.cos(a) * r, t * (id === 'revive' ? 2.5 : 1.45), Math.sin(a) * r);
         });
-        geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, .018, 5, false);
+        geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, shape === 'ray' ? .009 : .014, 5, false);
       }
     }
     if (shape === 'shell') {
       // Grazing light outlines the shield without obscuring the miniature.
       mat.side = THREE.FrontSide;
-      mat.onBeforeCompile = shader => {
-        shader.vertexShader = 'varying float edge;\n' + shader.vertexShader.replace('#include <project_vertex>',
-          '#include <project_vertex>\n edge = pow(1.0 - clamp(dot(normalize(normalMatrix * normal),normalize(-mvPosition.xyz)),0.0,1.0),2.1);');
-        shader.fragmentShader = 'varying float edge;\n' + shader.fragmentShader.replace('#include <opaque_fragment>',
-          'diffuseColor.a *= 0.045 + 0.88 * edge;\n #include <opaque_fragment>');
-      };
+      rimLit(mat);
       this.ring(to, radius, color, duration);
     }
     const mesh = new THREE.InstancedMesh(geo, mat, shape === 'shell' ? 1 : count);
@@ -222,7 +233,7 @@ export class Effects {
     const animate = (dt: number) => {
       elapsed += dt;
       const k = Math.min(1, elapsed / duration), lift = Math.sin(k * Math.PI);
-      mat.opacity = .63 * Math.min(1, (1-k)*2);
+      mat.opacity = (shape === 'ray' ? .3 : .55) * Math.min(1, (1-k)*2);
       for (let i = 0; i < mesh.count; i++) {
         const a = i * Math.PI * 2 / count, phase = (i+k)/count;
         pose.rotation.set(0, a, 0);
@@ -292,6 +303,11 @@ export class Effects {
     });
   }
 
+  /** Seconds a projectile is in the air. */
+  flight(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1) {
+    return (kind==='potion' || kind==='antidote' ? .55 : kind==='blade' ? .4 : kind==='knife' ? .26 : Math.max(0.18, a.distanceTo(b) / (kind === 'arrow' ? 14 : 8))) / speed;
+  }
+
   /** Flies a projectile from a to b; resolves on arrival. */
   projectile(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1): Promise<void> {
     const obj = new THREE.Group();
@@ -331,7 +347,7 @@ export class Effects {
     }
     this.group.add(obj);
     const dist = a.distanceTo(b);
-    const dur = (vial ? .55 : kind==='blade' ? .4 : kind==='knife' ? .26 : Math.max(0.18, dist / (kind === 'arrow' ? 14 : 8))) / speed;
+    const dur = this.flight(a, b, kind, speed);
     const arc = vial ? .58 : kind==='blade' ? .39 : kind==='knife' ? .08 : kind === 'arrow' ? dist * 0.08 : kind === 'fire' ? dist * 0.18 : 0.1;
     let t = 0, trail = 0;
     const p = new THREE.Vector3(), prev = a.clone();
@@ -371,23 +387,36 @@ export class Effects {
   /** The path of a weapon's edge, as a ribbon that fades from its tail. `edge` writes both ends in world space each frame. */
   trail(edge: (a: THREE.Vector3, b: THREE.Vector3) => boolean, seconds: number, color: number) {
     if (this.intensity < .5) return;
-    const N = 14, pos = new Float32Array(N * 6), rgb = new Float32Array(N * 6), idx: number[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), tint = new THREE.Color(color).multiplyScalar(.3 * this.intensity);
-    for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    // three points across (so neither border is a cut edge) and, between two frames, points along the curve the blade really drew
+    const N = 44, SUB = 4, pos = new Float32Array(N * 9), rgb = new Float32Array(N * 9), idx: number[] = [], tint = new THREE.Color(color).multiplyScalar(.22 * this.intensity);
+    for (let i = 0; i < N - 1; i++) for (const k of [0, 1]) { const o = i * 3 + k; idx.push(o, o + 1, o + 3, o + 1, o + 4, o + 3); }
     const geo = new THREE.BufferGeometry().setIndex(idx).setAttribute('position', new THREE.BufferAttribute(pos, 3)).setAttribute('color', new THREE.BufferAttribute(rgb, 3));
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false; mesh.visible = false;
     this.group.add(mesh);
+    const now = [new THREE.Vector3(), new THREE.Vector3()], was = now.map((v) => v.clone()), slope = now.map((v) => v.clone()), p = now.map((v) => v.clone());
     let t = 0, n = 0;
+    const push = () => {
+      pos.copyWithin(9, 0, (N - 1) * 9);
+      for (let c = 0; c < 3; c++) { const a = p[0]!.getComponent(c), b = p[1]!.getComponent(c); pos[c] = a; pos[3 + c] = a + (b - a) * .72; pos[6 + c] = b; }
+      n = Math.min(N, n + 1);
+    };
     this.live.push({
       update: (dt) => {
         t += dt;
-        if (t < seconds && edge(a, b)) {
-          if (!n) for (let i = 0; i < N; i++) pos.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6);
-          pos.copyWithin(6, 0, (N - 1) * 6); pos.set([a.x, a.y, a.z, b.x, b.y, b.z], 0); n++;
+        if (t < seconds && edge(now[0]!, now[1]!)) {
+          for (let s = n ? 1 : SUB; s <= SUB; s++) {
+            const k = s / SUB;
+            now.forEach((v, i) => { if (!n) { p[i]!.copy(v); return; } const step = v.clone().sub(was[i]!); if (n === 1) slope[i]!.copy(step); p[i]!.copy(was[i]!).addScaledVector(slope[i]!, k * (1 - k) * .5).addScaledVector(step, k).addScaledVector(step, -k * (1 - k) * .5); });
+            push();
+          }
+          now.forEach((v, i) => { slope[i]!.copy(v).sub(was[i]!); was[i]!.copy(v); });
         }
         const out = t < seconds ? 1 : Math.max(0, 1 - (t - seconds) / .16);
-        for (let i = 0; i < N; i++) { const k = i < n ? (1 - i / N) ** 1.6 * out : 0; rgb.set([0, 0, 0, tint.r * k, tint.g * k, tint.b * k], i * 6); }
+        for (let i = 0; i < N; i++) { const k = i < n ? (1 - i / Math.max(n, 12)) ** 1.6 * out : 0, l = i < n ? k : 0; for (let c = 0; c < 3; c++) { const x = [tint.r, tint.g, tint.b][c]! * l; rgb[i * 9 + c] = 0; rgb[i * 9 + 3 + c] = x; rgb[i * 9 + 6 + c] = x * .15; } }
+        // what has not been drawn yet waits, unseen, at the oldest point
+        for (let i = n; i < N && n; i++) pos.copyWithin(i * 9, (n - 1) * 9, n * 9);
         geo.attributes['position']!.needsUpdate = geo.attributes['color']!.needsUpdate = true;
         mesh.visible = n > 1;
         return out > 0;
@@ -402,13 +431,13 @@ export class Effects {
   private spark(at: THREE.Vector3, color: number) {
     const spr = this.sparks.pop() ?? new THREE.Sprite(new THREE.SpriteMaterial({ map: softSprite(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
     spr.material.color.setHex(color);
-    spr.material.opacity = 1;
+    spr.material.opacity = .5;
     spr.position.copy(at);
     spr.scale.set(0.22, 0.22, 1);
     this.group.add(spr);
     let t = 0;
     this.live.push({
-      update: (dt) => { t += dt; spr.material.opacity = 1 - t / 0.35; spr.scale.setScalar(0.22 * (1 - t / 0.5)); return t < 0.35; },
+      update: (dt) => { t += dt; spr.material.opacity = .5 * (1 - t / 0.35); spr.scale.setScalar(0.22 * (1 - t / 0.5)); return t < 0.35; },
       dispose: () => { this.group.remove(spr); if (this.sparks.length < 48) this.sparks.push(spr); else spr.material.dispose(); },
     });
   }
@@ -453,12 +482,13 @@ export class Effects {
 
   /** Expanding ground ring (area spells, boss slam, shields). */
   ring(at: THREE.Vector3, radius: number, color: number, dur = 0.6) {
-    const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    if (this.intensity === 0) return;
+    const m = new THREE.Mesh(feather(new THREE.RingGeometry(0.72, 1, 48, 2).rotateX(-Math.PI / 2), (_, v) => v === .5 ? 1 : 0, 2, 48), new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     m.position.copy(at).setY(at.y + 0.03);
     this.group.add(m);
     let t = 0;
     this.live.push({
-      update: (dt) => { t += dt; const k = t / dur; m.scale.setScalar(0.1 + k * radius); (m.material as THREE.MeshBasicMaterial).opacity = 1 - k; return k < 1; },
+      update: (dt) => { t += dt; const k = t / dur; m.scale.setScalar(0.1 + k * radius); (m.material as THREE.MeshBasicMaterial).opacity = (1 - k) * .7 * Math.max(.4, this.intensity); return k < 1; },
       dispose: () => { this.group.remove(m); m.geometry.dispose(); (m.material as THREE.Material).dispose(); },
     });
   }

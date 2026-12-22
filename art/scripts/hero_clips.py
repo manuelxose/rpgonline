@@ -34,12 +34,21 @@ CLIPS = {}
 
 def keep(name, frames, loop=False, hits=(), steps=(), swing=None, move=None):
     CLIPS[name] = dict(frames=frames, loop=loop, dur=(len(frames) - 1) / FPS, hits=list(hits), steps=list(steps), swing=swing, move=move)
+# Where the weapon points when it lands, in degrees from straight ahead: hips and chest add their turn to `w`, and the pose alone hides it.
+LANDS = dict(slash=(-14,), backslash=(16,), hew=(-10,), sweep=(4,), crook=(-34,), mace=(-4,), chop=(2,), stab=(4,), smite=(4,), bolt=(0,), bolt_sweep=(0,), lash=(0,), twin_hex=(4,))
+def face(ks, hit, want):
+    i = min(range(len(ks)), key=lambda j: abs(ks[j][0] - hit)); q = ks[i][1]; GC = solve(q, None)[4]; w = GC @ unit(np.array(q['w'], float))
+    new = tuple(GC.T @ rot((0, 1, 0), want - np.degrees(np.arctan2(w[0], w[2]))) @ w); old = q['w']
+    for j in range(i, len(ks)):
+        if ks[j][1]['w'] != old: break
+        ks[j] = (ks[j][0], {**ks[j][1], 'w': new}, ks[j][2])
 def act(name, base, dur, *keys, hits=(), swing=None, end=None, loop=False):
     """keys: (fraction, overrides of the stance, ease). Fractions in hits and swing."""
     b = S[base] if isinstance(base, str) else base
     ks = [(0, b, 'io')]
     for f, o, e in keys: ks.append((f, {**ks[-1][1], **o} if o is not None else dict(b), e))
     if ks[-1][0] < 1: ks.append((1, end or b, 'io'))
+    for h, want in zip(hits, LANDS.get(name, ())): face(ks, h, want)
     keep(name, sample(ks, dur, FPS), loop, [round(h * dur, 3) for h in hits], swing=swing and [round(x * dur, 3) for x in swing])
 def cycle(name, dur, fn, **k):
     n = round(dur * FPS); keep(name, [fn(i / n) for i in range(n + 1)], True, **k)
@@ -262,7 +271,8 @@ E('flourish', 1.6, (.2, dict(l=(.05, .3, .2), r=(-.2, .1, .1), s=(-4, 0, 0)), 'i
 E('omen', 2.0, (.3, dict(l=(.22, .34, .16), el=(1, 0, 0), r=(-.23, .2, .14), w=(-.1, 1, 0), look=(-20, 0), s=(-10, 0, 0), wind=14), 'io'), (.7, dict(l=(.24, .38, .12), wind=16), 'io'), hits=[.3])
 E('show', 2.2, (.25, dict(r=(-.06, .14, .27), er=(-.9, -.3, 0), w=(.5, .85, .1), l=(.12, .1, .2), look=(12, -8), s=(2, 8, 0)), 'io'), (.45, dict(w=(.1, .95, .3), look=(8, -10)), 'io'), (.65, dict(r=(-.08, .18, .28), w=(-.45, .85, .25), look=(4, -14)), 'io'), (.8, dict(), 'io'), hits=[.45])
 # down, on the floor, up again
-FALL = P(U, p=(0, -.53, -.05), pr=(-86, 0, 4), s=(-2, 0, 0), look=(-84, 22), r=(-.27, .1, -.05), er=(-1, -.3, 0), l=(.26, .06, -.04), el=(1, -.3, 0), w=(-.75, .6, .1), v=(.7, .7, 0), fr=(-.15, .5, -.075, -70, -20), fl=(.14, .44, -.03, -50, 16))
+FALL = P(U, p=(0, -.53, -.05), pr=(-86, 0, 4), s=(-2, 0, 0), look=(-84, 22), r=(-.29, .1, .03), er=(-1, -.3, 0), l=(.26, .06, -.04), el=(1, -.3, 0), w=(-.75, .6, .1), v=(.7, .7, 0), fr=(-.15, .5, -.075, -70, -20), fl=(.14, .44, -.03, -50, 16))
+_G = solve(FALL, None)[4]; FALL['w'] = tuple(_G.T @ unit(V(-.55, .09, -.8)))  # the haft lies along the floor, head a little higher than the butt
 act('down', U, 1.15, (.12, dict(p=(0, -.05, -.04), s=(-16, 8, 0), look=(-18, 10), r=(-.24, .14, .06), l=(.24, .16, .06)), 'dec'), (.4, dict(p=(0, -.33, -.03), pr=(-8, 0, 0), s=(22, 0, 0), look=(26, 0), l=(.1, .0, .22), r=(-.2, -.02, .16), fl=(.13, .16, 0, 0, 10), fr=(-.13, .06, 0, 0, -10)), 'io'), (.72, FALL, 'acc'), (.8, dict(p=(0, -.52, -.05), s=(4, 0, 0)), 'dec'), (1, FALL, 'io'), hits=[.72])
 def lying(f):
     q = dict(FALL); b = math.sin(math.tau * f); q['s'] = (-2 - 2 * b, 0, 0); q['l'] = add(FALL['l'], 0, 0, .008 * b); return q

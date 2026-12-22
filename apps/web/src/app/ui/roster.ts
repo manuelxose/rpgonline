@@ -96,7 +96,7 @@ function standout(h: HeroId, sign: 1 | -1): string[] {
   .gear span { display: inline-flex; gap: 5px; align-items: center; }
   .die { width: 13px; height: 13px; border-radius: 2px; box-shadow: inset 0 0 0 1px #0008; }
   /* by the room the screen around it leaves (.hero-pick, .company), not by the window */
-  @container (max-width: 1000px) { :host { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(400px, 1fr) auto; overflow: auto; } .info { grid-column: 1 / -1; overflow: visible; } }
+  @container (max-width: 1000px) { :host { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(270px, 1fr) auto; overflow: auto; } .info { grid-column: 1 / -1; overflow: visible; } }
   @container (max-width: 560px) { :host { grid-template-columns: 1fr; grid-template-rows: auto 400px auto; } }`],
 })
 export class RosterComponent {

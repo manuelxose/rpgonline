@@ -33,6 +33,7 @@ FIG = {
     'jarek':   fig(1.37, -.035, .87, .895, (-.135, .07, .82), (-.2, .125, .665), (-.245, .16, .56), (-.085, .015, .49), (-.13, .05, .29), (-.165, .07, .06)),
 }[NAME]
 H, ROBE, WIDE = FIG['H'], FIG.get('robe'), FIG.get('wide', 1)
+SOLE = .038 * WIDE  # half a sole, in heights
 A = lambda *v: np.array(v, float)
 
 
@@ -113,21 +114,38 @@ def skin(t, arm, J):
         shin = np.interp(z, [J['Foot' + s][2], J['Shin' + s][2], J['Thigh' + s][2]], [J['Foot' + s][1], J['Shin' + s][1], mid]); d['leg' + s][(y > shin + .062 * H * WIDE)] *= 2.2  # cloth hanging behind the calves
     fam = np.array(list(d)); lab = fam[np.argmin(np.stack(list(d.values())), 0)]; near = np.minimum.reduce(list(d.values())); hip = J['Thigh' + 'R'][2]
     cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)
-    if ROBE: cloth |= (z < hip) & (z > ROBE * H) & ~np.isin(lab, ['armR', 'armL'])
+    if ROBE: cloth |= (z < hip) & ((z > ROBE * H) | (D[:, pick('Foot', 'Toes')].min(1) > .8)) & ~np.isin(lab, ['armR', 'armL'])
     hair = (z > J['Neck'][2]) & (y > J['Head'][1] + .075 * H) & (z < J['Head'][2] + .12 * H); lab[cloth] = 'cloth'
 
-    # Cloth fused to a limb tears into sheets when the limb moves: open the seam.
+    # Cloth fused to a limb tears into sheets when the limb moves: open the seam. The body keeps the bridging faces (its side stays closed).
     lz = lambda s: J['Arm' + s][2] - .065 * H; bm = bmesh.new(); bm.from_mesh(t.data); bad = []
     for f in bm.faces:
         s = {lab[v.index] for v in f.verts}
         if len(s) < 2: continue
         c = f.calc_center_median()
         if ('armR' in s and c.z < lz('R')) or ('armL' in s and c.z < lz('L')) or ({'legR', 'legL'} <= s and c.z < hip - .05 * H) or ('cloth' in s and s & {'legR', 'legL'} and c.z < (ROBE + .03 if ROBE else J['ShinR'][2] / H + .03) * H): bad.append(f)
-    foot = [v for v in bm.verts if v.co.z < .008 * H and min(np.hypot(v.co.x - J[b][0], v.co.y - J[b][1]) for b in ('FootR', 'FootL', 'ToesR', 'ToesL')) > .085 * H * WIDE]  # shadow discs some figures stand on
+    def sole(v):  # distance on the floor to the line heel-toes
+        d = []
+        for k in 'RL':
+            a, b = J['Foot' + k][:2] + A(0, .02 * H), J['Toes' + k][:2] - A(0, .035 * H); ab = b - a; u = np.clip((A(v.co.x, v.co.y) - a) @ ab / (ab @ ab), 0, 1); d.append(np.hypot(*(A(v.co.x, v.co.y) - a - u * ab)))
+        return min(d)
+    foot = [v for v in bm.verts if v.co.z < .014 * H and sole(v) > SOLE * H]  # shadow discs some figures stand on
     gone = {v.index for v in foot} if not ROBE else set()
-    bmesh.ops.delete(bm, geom=bad, context='FACES_ONLY'); bmesh.ops.delete(bm, geom=foot, context='VERTS') if foot and not ROBE else None
-    keep = np.array([i for i in range(len(co)) if i not in gone]); bm.to_mesh(t.data); bm.free()
-    co, lab, D, hair = co[keep], lab[keep], D[keep], hair[keep]; x, y, z = co.T
+    rank = {'trunk': 0, 'cloth': 1, 'legR': 2, 'legL': 3, 'armR': 4, 'armL': 5}; src = bm.verts.layers.int.new('src'); own = bm.verts.layers.int.new('own')
+    for v in bm.verts: v[src] = v.index; v[own] = list(fam).index(lab[v.index]) if lab[v.index] in fam else len(fam)
+    uvs, twin, made, drop = bm.loops.layers.uv.active, {}, 0, []
+    for f in bad:
+        keepers = min({lab[v[src]] for v in f.verts}, key=rank.get); code = list(fam).index(keepers) if keepers in fam else len(fam); vs = []
+        for v in f.verts:
+            if lab[v[src]] == keepers: vs.append(v); continue
+            k = (v[src], keepers)
+            if k not in twin: twin[k] = bm.verts.new(v.co); twin[k][src] = v[src]; twin[k][own] = code; made += 1
+            vs.append(twin[k])
+        n = bm.faces.new(vs); n.smooth = f.smooth; n.material_index = f.material_index
+        for a, b in zip(n.loops, f.loops): a[uvs].uv = b[uvs].uv
+    bmesh.ops.delete(bm, geom=bad, context='FACES_ONLY'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v[src] in gone], context='VERTS')
+    bm.verts.index_update(); keep = np.array([v[src] for v in bm.verts]); codes = np.array([v[own] for v in bm.verts]); bm.to_mesh(t.data); bm.free(); print('TWINS', made)
+    co, lab, D, hair = co[keep], np.array([*fam, 'cloth'], dtype='<U8')[codes], D[keep], hair[keep]; x, y, z = co.T
 
     W = np.zeros_like(D)
     def put(mask, cols, p=3):
