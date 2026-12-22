@@ -16,7 +16,7 @@ import {
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
-import { loadAcolyte, loadWounded, RUN_SPEED, WALK_SPEED } from './art/saradyn-folk';
+import { loadAcolyte, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
 import { arriving, Escort, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
@@ -591,6 +591,9 @@ export class BoardRenderer {
     this.scene.add(this.sky);
   }
 
+  /** Height of the land at a point of the board. */
+  private landAt = (x: number, z: number) => this.terrain?.shape.heightAt(Math.floor(x), Math.floor(z), x - Math.floor(x), z - Math.floor(z)) ?? 0;
+
   /** World height a figure, overlay or prop stands at on a cell's ground (z 0) or deck (z 1). */
   private cellY(x: number, y: number, z?: number) {
     return this.terrain ? this.terrain.shape.standY(x, y, z) : levelOf(this.map.terrainAt(x, y).kind);
@@ -1051,6 +1054,7 @@ export class BoardRenderer {
         if (!this.figures.has(o.id)) {
           const i = Number(/\d+$/.exec(o.id)?.[0] ?? 0), f = arriving(loadWounded(this.renderer, i).catch(() => still(staticFigure('wounded_cleric'))));
           f.root.position.copy(this.cellWorld(o)); f.root.rotation.y = this.map.def.mission?.relief?.wounded[i]?.yaw ?? (o.x * 7 + o.y * 3) % 6;
+          if (this.terrain) settle(f.root, this.landAt);
           this.scene.add(f.root); this.figures.set(o.id, f);
         }
         continue;
@@ -1186,7 +1190,7 @@ export class BoardRenderer {
     for (const v of this.units.values()) v.mini.setMood?.(looting.includes(v.unit) ? 'loot' : null);
     const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
     const lead = carrier && this.units.get(carrier.id)?.mini.root;
-    if (lead && !this.escort) { const land = this.terrain?.shape; this.escort = new Escort(arriving(loadAcolyte(this.renderer).catch(() => still(staticFigure('acolyte')))), { walk: WALK_SPEED, run: RUN_SPEED }, (x, z) => land?.heightAt(Math.floor(x), Math.floor(z), x - Math.floor(x), z - Math.floor(z)) ?? 0); this.scene.add(this.escort.actor.root); }
+    if (lead && !this.escort) { this.escort = new Escort(arriving(loadAcolyte(this.renderer).catch(() => still(staticFigure('acolyte')))), { walk: WALK_SPEED, run: RUN_SPEED }, this.landAt); this.scene.add(this.escort.actor.root); }
     this.escort?.follow(lead ?? null);
   }
 
@@ -1685,7 +1689,11 @@ export class BoardRenderer {
     const f = this.figures.get(objectId);
     if (f && this.escort && !this.tending) {
       this.tending = objectId;
-      return this.escort.tend(f, (s) => new Promise((done) => setTimeout(done, s * 1000))).then(() => { this.tending = undefined; f.dispose(); this.figures.delete(objectId); });
+      return this.escort.tend(f, (s) => new Promise((done) => setTimeout(done, s * 1000))).then(() => {
+        this.tending = undefined;
+        const left: THREE.Object3D[] = []; f.root.traverse((o) => { if (o.userData['stays']) left.push(o); });
+        left.forEach((o) => this.scene.attach(o)); f.dispose(); this.figures.delete(objectId); // the empty cot stays, and the log
+      });
     }
     const p = this.props.get(objectId);
     if (!p || p.root.userData['state'] === state) return Promise.resolve();

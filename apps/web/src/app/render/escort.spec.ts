@@ -34,6 +34,14 @@ it('kneels by the wounded, lets them go and comes back', async () => {
   run(e, 3); expect(a.root.position.distanceTo(hero.position)).toBeLessThan(GAP + SLACK + 0.05);
 });
 
+it('left behind by a hero who ran, reaches the wounded before helping', async () => {
+  const a = actor(), w = actor(), hero = new THREE.Object3D(), e = new Escort(a, { walk: 1, run: 2.6 }, () => 0);
+  let near = 99; w.play = async (n) => { if (n === 'aid') near = a.root.position.distanceTo(w.root.position); };
+  e.follow(hero); w.root.position.set(8, 0, 0);
+  await e.tend(w, async (s) => run(e, s));
+  expect(near).toBeLessThan(0.6);
+});
+
 it('a figure still loading takes up its last loop on arrival, and one that comes too late is let go', async () => {
   const a = actor(), waiting = arriving(Promise.resolve(a));
   void waiting.play('idle', { loop: true }); void waiting.play('walk', { loop: true });

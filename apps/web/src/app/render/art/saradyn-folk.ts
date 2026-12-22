@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { gltfLoader } from './set-pieces';
+import { loadKits } from './woodland/kit';
 
 /** Units a second at which the acolyte's feet do not slide. */
 export const WALK_SPEED = 1, RUN_SPEED = 2.6;
@@ -33,7 +34,37 @@ function file(name: string, renderer: THREE.WebGLRenderer) {
 }
 
 export const loadAcolyte = async (renderer: THREE.WebGLRenderer) => folk(await file('acolyte', renderer), 'idle');
-export const loadWounded = async (renderer: THREE.WebGLRenderer, index: number) => folk(await file(WOUNDED[index % WOUNDED.length]!, renderer), 'rest');
+/** What each cleric's pose rests on, from the camp's kit: the first sits on the ground. Their files hold the person alone. */
+const SEATS: ({ piece: string; at: [number, number, number]; scale: [number, number, number] } | undefined)[] = [undefined, { piece: 'cot', at: [0, 0.018, 0.12], scale: [1, 1, 1] }, { piece: 'log_seat', at: [0, 0, -0.045], scale: [0.85, 1.28, 1.15] }];
+export async function loadWounded(renderer: THREE.WebGLRenderer, index: number): Promise<Folk> {
+  const i = index % WOUNDED.length, seat = SEATS[i], [gltf, kit] = await Promise.all([file(WOUNDED[i]!, renderer), seat && loadKits(renderer)]), f = folk(gltf, 'rest');
+  for (const { mat, geo } of (seat && kit?.pieces.get(seat.piece)?.lods[0]) ?? []) {
+    const m = new THREE.Mesh(geo, kit!.materials.get(mat)); // shared with every board: not disposed of with the figure
+    m.castShadow = m.receiveShadow = true; m.position.set(...seat!.at); m.scale.set(...seat!.scale); m.userData['stays'] = true; f.root.add(m);
+  }
+  if (index >= WOUNDED.length) disguise(f.root);
+  return f;
+}
+
+/** A second man out of the same file: turned left to right, brown-haired, his mantle undyed. */
+function disguise(root: THREE.Object3D) {
+  root.children[0]!.scale.x *= -1;
+  root.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (m?.name === 'folk_hair') { m.color.setRGB(0.3, 0.17, 0.1); m.emissive.multiply(m.color); }
+    if (m?.name === 'folk_body') m.onBeforeCompile = (s) => { // ochre is the one colour here with little blue beside its green; skin and madder keep theirs
+      s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.g * vec3(0.95, 0.8, 0.62), 1.0 - smoothstep(0.4, 0.6, diffuseColor.b / max(diffuseColor.g, 1e-3)));');
+    };
+  });
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+/** Sets a wounded cleric down on uneven land: leaning with most of its slope and pressed into it a little, so nothing hangs in the air. `ground` is the height of the land at a point of the board. */
+export function settle(root: THREE.Object3D, ground: (x: number, z: number) => number) {
+  const { x, z } = root.position, r = 0.35, e = ground(x + r, z), w = ground(x - r, z), s = ground(x, z + r), n = ground(x, z - r), turn = new THREE.Quaternion().setFromAxisAngle(UP, root.rotation.y); // read before the tilt overwrites it
+  root.position.y = (e + w + s + n) / 4 - 0.015;
+  root.quaternion.setFromUnitVectors(UP, new THREE.Vector3((0.7 * (w - e)) / (2 * r), 1, (0.7 * (n - s)) / (2 * r)).normalize()).multiply(turn);
+}
 
 /** One person: skeleton, materials and clock of their own over the shared geometry and textures. */
 export function folk(gltf: Pick<GLTF, 'scene' | 'animations'>, rest: string): Folk {
@@ -83,7 +114,7 @@ export function folk(gltf: Pick<GLTF, 'scene' | 'animations'>, rest: string): Fo
     },
     update(dt) {
       mixer.update(dt); time += dt;
-      if (flame) flame.emissiveIntensity = 1.5 + 0.18 * Math.sin(time * 11) + 0.14 * Math.sin(time * 17.3 + 1) + 0.1 * Math.sin(time * 29.7);
+      if (flame) flame.emissiveIntensity = 2.6 + 0.3 * Math.sin(time * 11) + 0.22 * Math.sin(time * 17.3 + 1) + 0.16 * Math.sin(time * 29.7);
     },
     dispose() { now?.done?.(); mixer.stopAllAction(); mixer.uncacheRoot(body); root.removeFromParent(); own.forEach((d) => d.dispose()); },
   };

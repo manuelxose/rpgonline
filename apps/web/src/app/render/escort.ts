@@ -50,7 +50,7 @@ export class Escort {
     this.busy = true;
     const near = me.position.clone().sub(to).setY(0); if (near.lengthSq() < 0.01) near.set(0, 0, 1);
     this.trail = [to.clone().add(near.setLength(0.5))];
-    await wait(Math.min(1.6, me.position.distanceTo(this.trail[0]!) / this.gait.walk + 0.1));
+    for (let t = 0; this.trail.length && t < 5; t += 0.1) await wait(0.1); // they may still be catching up with a hero who ran
     this.trail = []; me.rotation.y = Math.atan2(to.x - me.position.x, to.z - me.position.z);
     this.set('help'); void wounded.play('aid', { loop: true });
     await wait(1.5);
@@ -103,10 +103,10 @@ export function arriving(load: Promise<Actor>): Actor {
   };
 }
 
-/** Lets a figure go little by little: its own copies of the materials thin out. */
+/** Lets a figure go little by little: its own copies of the materials thin out. What it sat or lay on stays. */
 async function fade(root: THREE.Object3D, wait: (s: number) => Promise<void>) {
   const mats: THREE.Material[] = [];
-  root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = false; const own = (m.material as THREE.Material).clone(); own.transparent = true; m.material = own; mats.push(own); });
+  root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || m.userData['stays']) return; m.castShadow = false; const was = m.material as THREE.Material, own = was.clone(); own.onBeforeCompile = was.onBeforeCompile; own.customProgramCacheKey = was.customProgramCacheKey; own.transparent = true; m.material = own; mats.push(own); });
   for (let i = 1; i <= 16; i++) { await wait(0.05); for (const m of mats) m.opacity = 1 - i / 16; }
   root.visible = false; mats.forEach((m) => m.dispose());
 }
