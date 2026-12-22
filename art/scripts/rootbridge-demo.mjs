@@ -20,7 +20,8 @@ const loaded = secs(), games = [];
 let shots = 0, idle = 0, last = null;
 const every = (+minutes * 60_000) / Math.max(1, +(process.env.SHOTS || 6));
 while (Date.now() - t0 < +minutes * 60_000 && !errors.includes('PAGE CRASHED')) {
-  const r = await page.evaluate(() => ({ ...window.__aoth.game.report(), heap: performance.memory?.usedJSHeapSize / 1048576 | 0 })).catch((e) => ({ failed: String(e).slice(0, 120) }));
+  const r = await Promise.race([page.evaluate(() => ({ ...window.__aoth.game.report(), heap: performance.memory?.usedJSHeapSize / 1048576 | 0 })), new Promise((_, no) => setTimeout(() => no('hung'), 60_000))]).catch((e) => ({ failed: String(e).slice(0, 120) }));
+  if (r.failed === 'hung') { errors.push(`PAGE HUNG at ${secs()} s`); break; }
   if (!r.failed) {
     idle = Math.max(idle, r.mode === 'auto' && r.orders ? r.sinceProgress : 0);
     if (r.mode === 'over' && last?.mode !== 'over') games.push({ seed: r.seed, end: r.phase, map: r.map, round: r.round, orders: r.orders, at: secs() });
