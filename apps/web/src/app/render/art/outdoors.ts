@@ -266,7 +266,9 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
 interface Bounds { minX: number; maxX: number; minZ: number; maxZ: number }
 
 export function createLeaves(b: Bounds, count: number, groundAt: (x: number, z: number) => number): Atmosphere {
-  const geo = new THREE.PlaneGeometry(0.07, 0.045);
+  const geo = new THREE.BufferGeometry().setIndex([0, 1, 5, 1, 4, 5, 1, 2, 4, 2, 3, 4]); // pointed, and curled along the midrib
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.042, 0, 0.012, -0.012, -0.017, 0, 0.016, -0.013, 0, 0.042, 0, 0.012, 0.016, 0.013, 0.006, -0.012, 0.017, 0.006], 3));
+  geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   mesh.frustumCulled = false;

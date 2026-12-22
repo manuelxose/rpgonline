@@ -77,10 +77,12 @@ export function barkTextures(): TextureSet {
     const S = 512, dark: RGB = [50, 42, 35], mid: RGB = [103, 91, 77], pale: RGB = [160, 148, 128], lichen: RGB = [126, 134, 108];
     return paint(S, (x, y) => {
       const u = x / S, v = y / S;
+      // the noise only repeats every `period`, and these are squeezed along v: the first stretch fades in from past the end
+      const wrapV = (f: (k: number) => number) => v < 0.18 ? THREE.MathUtils.lerp(f(v + 1), f(v), THREE.MathUtils.smoothstep(v, 0, 0.18)) : f(v);
       const warp = (fbm(u * 5, v * 5, 5, 71, 3) - 0.5) * 0.34;
-      const plates = Math.abs(fbm(u * 9 + warp * 9, v * 2, 9, 23, 3) - 0.5) * 2; // long vertical fissures: 0 in the crack
-      const cross = Math.abs(fbm(u * 6 + warp * 3, v * 9, 6, 47, 2) - 0.5) * 2;
-      const fine = fbm(u * 40, v * 14, 40, 5, 3);
+      const plates = Math.abs(wrapV((k) => fbm(u * 9 + warp * 9, k * 2, 9, 23, 3)) - 0.5) * 2; // long vertical fissures: 0 in the crack
+      const cross = Math.abs(wrapV((k) => fbm(u * 6 + warp * 3, k * 9, 6, 47, 2)) - 0.5) * 2;
+      const fine = wrapV((k) => fbm(u * 40, k * 14, 40, 5, 3));
       const crack = Math.min(1, plates * 4.2) * (0.62 + 0.38 * Math.min(1, cross * 5));
       let c = mix(dark, mid, crack);
       c = mix(c, pale, Math.max(0, fine - 0.46) * crack * 1.7);

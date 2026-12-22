@@ -8,7 +8,7 @@ import type { AnimHandle, Miniature, MiniatureKind, OneShotAnim } from './contra
 import { V, rng } from './roots';
 
 const { lerp, smoothstep } = THREE.MathUtils;
-const ALTITUDE = 0.92, INK = new THREE.Color(0x17161d), SHEEN = new THREE.Color(0x2b3040), HORN = new THREE.Color(0x0b0a0b), CLAW = new THREE.Color(0x35302c);
+const ALTITUDE = 0.66, INK = new THREE.Color(0x17161d), SHEEN = new THREE.Color(0x2b3040), HORN = new THREE.Color(0x0b0a0b), CLAW = new THREE.Color(0x35302c);
 
 /** A mesh from a grid of points, with the tint and the ember of each. */
 function sheet(rows: { p: THREE.Vector3; c: THREE.Color; e: number }[][]) {

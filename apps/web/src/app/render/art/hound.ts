@@ -17,7 +17,8 @@ export function asHound(figure: Character) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.85, 0.9) * coat * 1.5, 0.75);`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float cinder = smoothstep(0.011, 0.002, coat); // the deepest creases of the coat still burn
-        totalEmissiveRadiance += vec3(1.1, 0.2, 0.03) * cinder * (0.65 + 0.35 * sin(vViewPosition.x * 9.0 + vViewPosition.y * 13.0));`);
+        totalEmissiveRadiance += vec3(1.1, 0.2, 0.03) * cinder * (0.65 + 0.35 * sin(vViewPosition.x * 9.0 + vViewPosition.y * 13.0));
+        totalEmissiveRadiance += vec3(0.16, 0.22, 0.32) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0) * (0.4 + 0.6 * smoothstep(-0.2, 0.7, normal.y)); // moonlight on its back: a pack has to read as five beasts`);
     };
     m.customProgramCacheKey = () => 'ash-hound';
   });

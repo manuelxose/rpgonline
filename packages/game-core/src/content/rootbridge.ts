@@ -71,7 +71,7 @@ export const ROOTBRIDGE_GULLY_MAP: MapDef = {
     surroundings: { terrain: 'gorge', trees: 1, mountains: true, ruins: true },
     particles: ['fireflies', 'leaves'],
     grading: { exposure: 1.15 },
-    heightFog: { color: '#27434c', height: -9, density: 0.95, falloff: 0.2 },
+    heightFog: { color: '#27434c', height: -10, density: 0.6, falloff: 0.24 },
     post: { bloom: 0.42, saturation: 1.06, contrast: 1.05, vignette: 0.34, lift: [0.008, 0.012, 0.022], gain: [1.03, 1.0, 0.97], dof: 0.5, grain: 0.035, dither: 1 },
     view: 15, lanterns: true, figureLight: 0.35,
   },

@@ -152,8 +152,8 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     return V(edge(side, z) - side * inX, y, z);
   };
   const walls = [-1, 1].map((side) => sheet(wallV, wallZ, (t, z) => wallAt(side, t, z), side < 0, false));
-  const floorU = [0, 0.2, 0.4, 0.6, 0.8, 1];
-  const floor = sheet(floorU, wallZ, (u, z) => { const a = wallAt(-1, 1, z), b = wallAt(1, 1, z); return a.lerp(b, u).setY(lerp(a.y, b.y, u) - Math.sin(u * Math.PI) * 0.6); }, true, false);
+  const floorU = Array.from({ length: low ? 9 : 25 }, (_, i) => i / (low ? 8 : 24)), bed0 = (z: number) => 0.5 + Math.sin(z * 0.32) * 0.17; // where the stream runs
+  const floor = sheet(floorU, wallZ, (u, z) => { const a = wallAt(-1, 1, z), b = wallAt(1, 1, z); return a.lerp(b, u).setY(lerp(a.y, b.y, u) - Math.sin(u * Math.PI) * 0.6 + smooth(0.03, 0.16, Math.abs(u - bed0(z))) * smooth(0, 0.12, u) * smooth(1, 0.88, u) * (0.5 + 3.4 * Math.pow(fbm(a.x * 0.42 + 9, z * 0.42, 256, 83, 4), 1.7))); }, true, false);
 
   const gridOn = { value: 0 };
   const groundMat = own(groundMaterial(gridOn, W, H));
@@ -163,7 +163,7 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     group.add(m);
   }
   // needles of rock left standing in the ravine, their tops above the mist
-  const NEEDLES: [number, number, number, number][] = [[0.3, -5.5, 1.5, -1.6], [0.68, -9.5, 1.9, 0.4], [0.36, -14, 2.3, 1.6], [0.74, -18, 2.4, 2.6], [0.55, -23, 2.6, 2.2], [0.3, H + 5.5, 1.5, -3.2], [0.7, H + 8, 1.8, -2.6]];
+  const NEEDLES: [number, number, number, number][] = [[0.3, -5.5, 1.5, -1.6], [0.68, -9.5, 1.9, 0.4], [0.36, -14, 2.3, 1.6], [0.74, -18, 2.4, 2.6], [0.55, -23, 2.6, 2.2], [0.34, H + 1.6, 1.0, -4.8], [0.6, H + 3.2, 1.25, -5.6], [0.52, -2.6, 1.1, -4.2], [0.3, H + 5.5, 1.5, -3.2], [0.7, H + 8, 1.8, -2.6]];
   const needles = NEEDLES.map(([u, z, rad, top], i) => {
     const x = lerp(edge(-1, z), edge(1, z), u), n = low ? 12 : 26, m = low ? 12 : 34;
     return sheet(Array.from({ length: n + 1 }, (_, k) => k / n), Array.from({ length: m + 1 }, (_, k) => k / m), (a, h) => {
@@ -175,57 +175,59 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   const needleMesh = new THREE.Mesh(own(merged(needles)), groundMat);
   needleMesh.name = 'needles'; needleMesh.castShadow = needleMesh.receiveShadow = true; group.add(needleMesh);
   // a thread of water falling down the far wall into the mist
-  const fall = { value: 0 }, fallMat = own(new THREE.MeshBasicMaterial({ color: 0xb8ccd2, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-  fallMat.onBeforeCompile = (sh) => {
+  const fall = { value: 0 }, water = (color: number) => { const m = own(new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.onBeforeCompile = running; return m; };
+  const running = (sh: THREE.WebGLProgramParametersWithUniforms) => {
     sh.uniforms['uT'] = fall;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFall; varying vec2 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = aFall;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform float uT; varying vec2 vF; float fh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float fn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fh(i), fh(i + vec2(1, 0)), f.x), mix(fh(i + vec2(0, 1)), fh(i + vec2(1, 1)), f.x), f.y); }`)
-      .replace('#include <map_fragment>', 'float st = fn(vec2(vF.x * 9.0, vF.y * 5.0 - uT * 2.2)) * 0.6 + fn(vec2(vF.x * 23.0, vF.y * 11.0 - uT * 3.6)) * 0.4;\ndiffuseColor.a = smoothstep(0.3, 0.75, st) * smoothstep(0.0, 0.3, vF.x) * smoothstep(1.0, 0.7, vF.x) * 0.55 * (1.0 - vF.y * 0.5);');
+      .replace('#include <map_fragment>', 'float st = fn(vec2(vF.x * 9.0, vF.y * 5.0 - uT * 2.2)) * 0.6 + fn(vec2(vF.x * 23.0, vF.y * 11.0 - uT * 3.6)) * 0.4;\ndiffuseColor.a = smoothstep(0.3, 0.75, st) * smoothstep(0.0, 0.3, vF.x) * smoothstep(1.0, 0.7, vF.x) * 0.55 * clamp(1.0 - vF.y * 0.5, 0.5, 1.0);');
   };
+  const fallMat = water(0xb8ccd2);
   for (const [side, z0, w] of [[-1, -4.6, 0.9], [1, -12, 1.3]] as const) {
     const us = [0, 0.25, 0.5, 0.75, 1], vs = Array.from({ length: 24 }, (_, i) => i / 23), g = sheet(us, vs, (u, v) => { const q0 = wallAt(side, v, z0 + (u - 0.5) * w * (1 + v * 0.6)); return q0.setX(q0.x - side * (0.12 + v * 0.35)); }, side > 0, false);
     g.setAttribute('aFall', new THREE.Float32BufferAttribute(vs.flatMap((v) => us.flatMap((u) => [u, v])), 2));
     const m = new THREE.Mesh(own(g), fallMat); m.renderOrder = 2; group.add(m);
   }
-  // a stream of sap at the bottom, faint, and sheets of mist over it: depth you can read
-  const streamMat = own(new THREE.MeshBasicMaterial({ color: 0x1f8f7a, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  const stream = new THREE.Mesh(own(sheet([0.42, 0.5, 0.58], wallZ, (u, z) => { const a = wallAt(-1, 1, z), b = wallAt(1, 1, z); return a.lerp(b, u + Math.sin(z * 1.1) * 0.08).setY(-DEPTH - 0.9); }, true, false)), streamMat);
+  // the stream at the bottom, and sheets of mist over it: depth you can read
+  const streamU = [-0.07, -0.035, 0, 0.035, 0.07], streamGeo = sheet(streamU, wallZ, (u, z) => { const a = wallAt(-1, 1, z), b = wallAt(1, 1, z); return a.lerp(b, bed0(z) + u).setY(lerp(a.y, b.y, bed0(z) + u) - 0.32); }, true, false);
+  streamGeo.setAttribute('aFall', new THREE.Float32BufferAttribute(wallZ.flatMap((z) => streamU.map((u) => [(u + 0.07) / 0.14, z * 0.22]).flat()), 2));
+  const stream = new THREE.Mesh(own(streamGeo), water(0x9fd8cc)); stream.renderOrder = 2;
   group.add(stream);
   const mist: { m: THREE.Mesh; s: number; z: number }[] = [];
   const mistGeo = own(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   if (!low) for (let i = 0; i < 30; i++) {
-    const z = lerp(-22, H + 12, (i * 0.618) % 1), mat = own(new THREE.MeshBasicMaterial({ map: mistTexture(), color: 0xa8a9a6, transparent: true, opacity: 0.3, depthWrite: false }));
+    const z = lerp(-22, H + 12, (i * 0.618) % 1), mat = own(new THREE.MeshBasicMaterial({ map: mistTexture(), color: 0xa8a9a6, transparent: true, opacity: 0.12, depthWrite: false }));
     const m = new THREE.Mesh(mistGeo, mat);
-    m.position.set(lerp(edge(-1, z), edge(1, z), 0.2 + 0.6 * ((i * 0.377) % 1)), -2.2 - (i % 5) * 1.5, z);
+    m.position.set(lerp(edge(-1, z), edge(1, z), 0.2 + 0.6 * ((i * 0.377) % 1)), -3.6 - (i % 5) * 1.5, z);
     m.scale.set(9 + (i % 3) * 2, 1, 8 + (i % 4) * 2); m.renderOrder = 3;
     group.add(m); mist.push({ m, s: 0.08 + (i % 4) * 0.03, z });
   }
 
   // ---------------------------------------------------------------- roots
-  const r = rng(77), wood: THREE.BufferGeometry[] = [], thin: THREE.BufferGeometry[] = [], rail: THREE.BufferGeometry[] = []; // rail: whatever rises, and melts before the figures
+  const r = rng(77), bed: THREE.BufferGeometry[] = [], wood: THREE.BufferGeometry[] = [], thin: THREE.BufferGeometry[] = [], rail: THREE.BufferGeometry[] = []; // rail: whatever rises, and melts before the figures
   const tube = (to: THREE.BufferGeometry[], pts: THREE.Vector3[], o: Omit<RootShape, 'seed'>) => to.push(rootTube(pts, { seed: Math.floor(r() * 9999) + 1, ...o }));
   const sides = low ? 6 : fine ? 11 : 8;
   // the bridge: strands that cross over and under each other, flattened into a tread as wide as its cells at every point
   const bx0 = rav.x0 - 1.4, bx1 = rav.x1 + 1.4, along = low ? 3 : fine ? 5 : 4;
   const STRANDS = low ? 24 : 40;
   for (let k = 0; k < STRANDS; k++) {
-    const lane = (k / (STRANDS - 1) - 0.5) * 2, ph = r() * 6.28, fr = 0.5 + r() * 0.5, rad = k % 4 ? 0.12 + r() * 0.06 : 0.23 + r() * 0.08, sway = k % 3 ? 0.3 : 0.75;
+    const lane = (k / (STRANDS - 1) - 0.5) * 2, ph = r() * 6.28, fr = 0.5 + r() * 0.5, rad = k % 3 ? 0.11 + r() * 0.07 : 0.25 + r() * 0.1, sway = k % 3 ? 0.3 : 0.75;
     const pts: THREE.Vector3[] = [], n = 24;
     for (let i = 0; i <= n; i++) {
       const t = i / n, x = lerp(bx0, bx1, t), end = smooth(0.09, 0, t) + smooth(0.91, 1, t), w = halfAt(x);
       const z = bz + THREE.MathUtils.clamp(lane * w + (Math.sin(x * fr + ph) * 0.7 + Math.sin(x * fr * 2.3 + ph * 2) * 0.3) * sway, -w - 0.12, w + 0.12);
       // tops level with the tread, each strand ducking under its neighbours in turn; the ends sink into the banks
-      pts.push(V(x, deckY(x) - rad * 0.98 - (0.5 + 0.5 * Math.cos(x * fr * 1.6 + ph + k * 2.1)) * 0.085 - end * end * 0.36, z));
+      pts.push(V(x, deckY(x) - rad * 0.98 - (0.5 + 0.5 * Math.cos(x * fr * 1.6 + ph + k * 2.1)) * 0.2 - end * end * 0.36, z));
     }
     tube(wood, pts, { r0: rad * 1.15, r1: rad, sides: sides - 1, density: along, ridge: 0.22 });
   }
   // under them a bed of thick roots, so nothing shows through the gaps but the dark
   for (let k = 0; k < (low ? 8 : 13); k++) {
     const lane = (k / (low ? 7 : 12) - 0.5) * 2, ph = r() * 6, pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 14; i++) { const x = lerp(bx0 - 0.6, bx1 + 0.6, i / 14); pts.push(V(x, deckY(x) - 0.52 - 0.08 * Math.sin(i + ph), bz + lane * (halfAt(x) - 0.1) + Math.sin(x * 0.6 + ph) * 0.2)); }
-    tube(wood, pts, { r0: 0.34, r1: 0.34, sides: 7, density: 2.5, ridge: 0.2 });
+    for (let i = 0; i <= 14; i++) { const x = lerp(bx0 - 0.6, bx1 + 0.6, i / 14); pts.push(V(x, deckY(x) - 0.6 - 0.08 * Math.sin(i + ph), bz + lane * (halfAt(x) - 0.1) + Math.sin(x * 0.6 + ph) * 0.2)); }
+    tube(bed, pts, { r0: 0.34, r1: 0.34, sides: 7, density: 2.5, ridge: 0.2 });
   }
   // the arch that carries it: trunks that leave one wall far below, meet under the tread and go down the other
   for (const [dz, rad, foot] of [[-1.0, 0.5, 5.4], [-0.72, 0.78, 8.2], [-0.3, 0.62, 9.4], [0.14, 0.86, 9.8], [0.5, 0.6, 8.6], [0.78, 0.82, 7.4], [1.02, 0.48, 5.0]] as const) {
@@ -296,6 +298,12 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     for (let i = 1; i <= 8; i++) { const t = (i / 8) * down, zz = z + Math.sin(i * 0.9 + k * 2.3) * 0.3 * (i / 4), w = wallAt(side, t, zz); pts.push(w.setX(w.x - side * (i === 8 ? -rad : rad * 0.62))); }
     tube(big ? wood : thin, pts, { r0: rad, r1: rad * 0.3, sides: big ? sides : 6, density: 5, ridge: 0.2 });
   }
+  // far below, others that did reach it: they cross in the mist, one behind another, and give the drop its depth
+  for (const [z, y, rad] of [[-4, -3.4, 0.34], [-0.6, -5.2, 0.42], [H - 0.8, -3.6, 0.3], [H + 0.9, -5.4, 0.46], [H + 3.4, -4.3, 0.36], [H + 6, -6.2, 0.5]] as const) for (let k = 0; k < 2; k++) {
+    const pts: THREE.Vector3[] = [], ph = r() * 6, dz = (r() - 0.5) * 2.4;
+    for (let i = 0; i <= 12; i++) { const t = i / 12, a = edge(-1, z) - 1.6, b = edge(1, z) + 1.6; pts.push(V(lerp(a, b, t), y - Math.sin(t * Math.PI) * 0.9 + Math.sin(t * 9 + ph) * 0.22, z + dz * (t - 0.5) * 2 + Math.cos(t * 7 + ph) * 0.4)); }
+    tube(thin, pts, { r0: rad * (k ? 0.55 : 1), r1: rad * (k ? 0.7 : 0.6), sides, density: 3, ridge: 0.28 });
+  }
   // some leave the rock and reach for the other side without getting there
   if (!low) for (let k = 0; k < 9; k++) {
     const side = k % 2 ? 1 : -1, z = [-5.5, -2.2, 0.4, 2.3, 3.4, 7.6, 8.8, 11, 14][k]!, t = 0.12 + r() * 0.22, a = wallAt(side, t, z), l = 1.1 + r() * 1.5;
@@ -343,6 +351,8 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   const railMesh = new THREE.Mesh(own(merged(rail)), own(barkMaterial({ moss: 0.8, tint: 0xf2ebdf, wetBelow: -1.5, xray: true }))), ragMesh = new THREE.Mesh(own(rags), own(forestMaterial(new THREE.MeshStandardMaterial({ color: 0x4e1a14, roughness: 0.95, side: THREE.DoubleSide }), { xray: true })));
   for (const m of [woodMesh, thinMesh, railMesh, ragMesh]) { m.castShadow = m.receiveShadow = true; group.add(m); }
   woodMesh.name = 'root-bridge';
+  const bedMesh = new THREE.Mesh(own(merged(bed)), own(barkMaterial({ tint: 0x3a3029 }))); // in the shade of the tread: what makes its gaps read as gaps
+  bedMesh.receiveShadow = true; group.add(bedMesh);
 
   // ---------------------------------------------------------------- far forest and mountains: silhouettes in layers
   const far: THREE.Matrix4[] = [], N = low ? 260 : fine ? 1100 : 650;
@@ -435,9 +445,9 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
       const s = d > 0 ? 0.15 + r() * 0.2 : 0.09 + r() * 0.1;
       spots.push(new THREE.Matrix4().compose(V(x, landY(x, z) - 0.01, z), new THREE.Quaternion().setFromAxisAngle(UP, r() * 3.14), V(s * 2.1, s, s * 2.1)));
     }
-    const card = merged([new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)]);
+    const card = merged([0, 0.5, 1, 1.5].map((a) => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(a * Math.PI))); // both sides by hand: a back face would turn the light upside down
     const nor = card.getAttribute('normal') as THREE.BufferAttribute; for (let i = 0; i < nor.count; i++) nor.setXYZ(i, 0, 1, 0); // lit like the ground they grow from
-    const tufts = own(new THREE.InstancedMesh(own(card), own(forestMaterial(new THREE.MeshStandardMaterial({ map: bladeTexture(), alphaTest: 0.5, side: THREE.DoubleSide, color: 0x8a9460, roughness: 1 }), { xray: true })), spots.length));
+    const tufts = own(new THREE.InstancedMesh(own(card), own(forestMaterial(new THREE.MeshStandardMaterial({ map: bladeTexture(), alphaTest: 0.5, color: 0x8a9460, roughness: 1 }), { xray: true })), spots.length));
     spots.forEach((m, i) => tufts.setMatrixAt(i, m));
     tufts.receiveShadow = true;
     group.add(tufts);
@@ -496,9 +506,8 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
       nest.instanceMatrix.needsUpdate = true;
     },
     update(_dt, t) {
-      for (const { m, s, z } of mist) { m.position.z = z + Math.sin(t * s) * 1.6; (m.material as THREE.MeshBasicMaterial).opacity = 0.27 + 0.08 * Math.sin(t * s * 2.3 + z); }
+      for (const { m, s, z } of mist) { m.position.z = z + Math.sin(t * s) * 1.6; (m.material as THREE.MeshBasicMaterial).opacity = 0.11 + 0.04 * Math.sin(t * s * 2.3 + z); }
       alive.time.value = t; fall.value = t;
-      streamMat.opacity = 0.16 + 0.05 * Math.sin(t * 1.4);
     },
     dispose() { gone = true; torches.forEach((t) => t.dispose()); trash.forEach((d) => d.dispose()); group.removeFromParent(); },
   };
@@ -602,9 +611,9 @@ export function groundMaterial(gridOn: { value: number }, W: number, H: number) 
         float inside = step(1.0, vP.x) * step(vP.x, ${(W - 1).toFixed(1)}) * step(1.0, vP.z) * step(vP.z, ${(H - 1).toFixed(1)}) * (1.0 - steep);
         float line = (1.0 - smoothstep(0.6, 1.9, min(c.x, c.y))) * inside * uGrid * (0.5 + 0.5 * gn(vP.xz * 2.7));
         alb = mix(alb, alb * 0.3, line * 0.62);
-        alb *= mix(1.0, 0.32, smoothstep(-1.5, -9.5, vP.y)); // light does not reach the bottom
+        alb *= mix(1.0, 0.6, smoothstep(-1.5, -9.5, vP.y)); // light does not reach the bottom
         diffuseColor.rgb = alb;`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.03, 0.1, 0.09) * smoothstep(-3.5, -10.0, vP.y) * (0.35 + 0.65 * gBump);') // the stream of sap lights the rock from below
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.8, 1.5, 1.6) * smoothstep(-2.5, -8.0, vP.y) * (0.06 + 0.94 * pow(max(vN.y, 0.0), 3.0));') // sky light on the ledges, where the moon cannot reach: tied to the stone, or it reads as a flat veil
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, gWet); roughnessFactor = mix(roughnessFactor, 0.06, smoothstep(0.62, 1.0, gWet));')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);

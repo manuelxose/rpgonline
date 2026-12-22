@@ -29,13 +29,14 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
 
   // ---------------------------------------------------------------- ground
   const beyond = (x: number, z: number) => Math.hypot(Math.max(0, 1 - x, x - (W - 1)), Math.max(0, 1 - z, z - (H - 1)));
+  /** The hall is the inside of a bowl of roots: the ground climbs from the edge of the paving, except under the great trunk. */
   const landY = (x: number, z: number) => {
     const d = beyond(x, z);
-    return (fbm(x * 0.4 + 3, z * 0.4, 256, 5, 3) - 0.5) * 0.05 + smooth(d, 0.4, SHELL) * 2.3 + (fbm(x * 0.5, z * 0.5, 256, 11, 3) - 0.42) * 1.1 * smooth(d, 0.3, 2.2);
+    return (fbm(x * 0.4 + 3, z * 0.4, 256, 5, 3) - 0.5) * 0.05 + Math.max(0, d - 0.45) * 0.56 * smooth(Math.hypot(x - seat.x, z + 2.3), 2.4, 5) + (fbm(x * 0.5, z * 0.5, 256, 11, 3) - 0.42) * 1.1 * smooth(d, 0.3, 2.2);
   };
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => landY(x + u, y + v);
   const shape: TerrainShape = { ropeDeck: new Map(), heightAt, standY: (x, y) => heightAt(x, y), caveFloor: (x, y, u, v) => heightAt(x, y, u, v) };
-  const gridOn = { value: 0 }, out = 9, step = low ? 0.5 : 0.25;
+  const gridOn = { value: 0 }, out = 11, step = low ? 0.5 : 0.25;
   const earth = new THREE.PlaneGeometry(W + out * 2, H + out * 2, Math.round((W + out * 2) / step), Math.round((H + out * 2) / step)).rotateX(-Math.PI / 2).translate(W / 2, 0, H / 2);
   const ep = earth.getAttribute('position'), gw: number[] = [], L = (g: string) => GROUND_LAYERS.indexOf(g);
   for (let i = 0; i < ep.count; i++) {
@@ -53,7 +54,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
   const slabs: { m: THREE.Matrix4; x: number; y: number }[] = [], pose = new THREE.Object3D();
   for (let y = -4; y < H + 4; y++) for (let x = -4; x < W + 4; x++) {
     const d = beyond(x + 0.5, y + 0.5), a = r(), b = r(), c = r();
-    if (d > 0 && c < 0.25 + d * 0.22) continue;
+    if (d > 1.3 || (d > 0 && c < 0.3 + d * 0.4)) continue;
     const k = d > 0 ? Math.min(1, 0.4 + d * 0.4) : 0.06; // on the board only enough to catch the light differently
     pose.position.set(x + 0.5, landY(x + 0.5, y + 0.5) - 0.1 - (d > 0 ? b * 0.12 : b * 0.018), y + 0.5);
     pose.rotation.set((a - 0.5) * 0.5 * k, stoneAt(x + 8, y + 8).turn * Math.PI / 2, (c - 0.5) * 0.5 * k); pose.updateMatrix();
@@ -65,7 +66,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
   tiles.receiveShadow = true; tiles.castShadow = false; tiles.name = 'paving'; group.add(tiles);
 
   // ---------------------------------------------------------------- wood
-  const wood: THREE.BufferGeometry[] = [], tall: THREE.BufferGeometry[] = [], veins: THREE.BufferGeometry[] = []; // tall: melts before the figures; veins: where the sap shows
+  const wood: THREE.BufferGeometry[] = [], rim: THREE.BufferGeometry[] = [], tall: THREE.BufferGeometry[] = [], veins: THREE.BufferGeometry[] = []; // tall: melts before the figures; veins: where the sap shows
   const tube = (to: THREE.BufferGeometry[], pts: THREE.Vector3[], o: Omit<RootShape, 'seed'>) => to.push(rootTube(pts, { seed: Math.floor(r() * 9999) + 1, sides, ...o }));
   /** A point round the hall, `d` cells past the grid: a rounded rectangle walked by angle. */
   const round = (a: number, d: number) => {
@@ -88,6 +89,16 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
     for (let k = 0; k <= 7; k++) { const t = k / 7, p = round(lerp(a, b, t) + Math.sin(t * 5 + bend) * 0.085 * t + Math.sin(t * 11 + bend) * 0.025, d - (d + reach) * t); run.push(p.setY(landY(p.x, p.z) + lerp(0.5, thick * 0.15, Math.min(1, t * 2.6)) + Math.max(0, Math.sin(t * 9 + bend)) * 0.09 * (1 - t) - (k === 7 ? thick : 0))); }
     tube(wood, run, { r0: thick * 2.1, r1: thick * 0.4, density: 5, ridge: 0.22, sides: sides - 2 });
   }
+  // what encloses the floor: roots as thick as a man lying round the hall, row over row up the bowl, diving under one another
+  const rows = low ? 5 : 9;
+  for (let l = 0; l < rows; l++) for (let i = 0, arcs = 7; i < arcs; i++) {
+    const a0 = ((i + r() * 0.6) / arcs) * 6.283, sweep = (6.283 / arcs) * (1.25 + r() * 0.35), thick = (0.2 + l * 0.05) * (0.7 + r() * 0.95), ph = r() * 6, drift = (r() - 0.5) * 2.2, pts: THREE.Vector3[] = [];
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12, end = Math.pow(Math.abs(t * 2 - 1), 5), p = round(a0 + sweep * t, 1.15 + l * 0.76 + drift * (t - 0.5) * Math.min(1, 0.4 + l * 0.3) + Math.sin(t * 8 + ph) * 0.26), near = Math.max(0, 3.6 - Math.hypot(p.x - seat.x, p.z + 2.3));
+      pts.push(p.setY(landY(p.x, p.z) + thick * (0.45 + 0.3 * Math.sin(t * 6 + ph)) - end * thick * 2.4 - near));
+    }
+    tube(rim, pts, { r0: thick * 1.1, r1: thick * 0.8, density: fine ? 3.2 : 2.2, ridge: 0.3 });
+  }
   // creepers and rootlets hanging from them
   for (const p of hang) for (let j = 0; j < 2; j++) {
     const l = 1 + r() * 2.6, sx = (r() - 0.5) * 0.7, sz = (r() - 0.5) * 0.7;
@@ -99,7 +110,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
     const a = (i / 12) * 6.283, tw = 0.9 + r() * 0.35, rad = 0.36 + r() * 0.3, pts: THREE.Vector3[] = [];
     for (let k = 0; k <= 10; k++) { const t = k / 10, g = GIRTH * (1 + 0.75 * Math.pow(1 - t, 5) - 0.12 * Math.sin(t * 3.1) + 0.5 * t * t), b = a + tw * t + Math.sin(t * 5 + i) * 0.09; pts.push(V(heart.x + Math.cos(b) * g, -0.4 + t * (TALL + 1), heart.z + Math.sin(b) * g * 0.85)); }
     tube(tall, pts, { r0: rad * 1.25, r1: rad * 0.8, density: fine ? 4 : 2.6, ridge: 0.3 });
-    for (let j = 0; j < 2; j++) { const w = 1.17 + j * 0.06, off = 0.13 + j * 0.16; tube(veins, pts.map((p, k) => { const b = Math.atan2((p.z - heart.z) / 0.85, p.x - heart.x) + off + Math.sin(k * 1.7 + i + j) * 0.07, g = Math.hypot(p.x - heart.x, (p.z - heart.z) / 0.85) * w; return V(heart.x + Math.cos(b) * g, p.y, heart.z + Math.sin(b) * g * 0.85); }), { r0: 0.075, r1: 0.03, density: 4, sides: 5, ridge: 0.2 }); }
+    for (let j = 0; j < 2; j++) { const w = 1.0 + j * 0.05, off = 0.13 + j * 0.16; tube(veins, pts.map((p, k) => { const b = Math.atan2((p.z - heart.z) / 0.85, p.x - heart.x) + off + Math.sin(k * 1.7 + i + j) * 0.07, g = Math.hypot(p.x - heart.x, (p.z - heart.z) / 0.85) * w; return V(heart.x + Math.cos(b) * g, p.y, heart.z + Math.sin(b) * g * 0.85); }), { r0: 0.06, r1: 0.025, density: 4, sides: 5, ridge: 0.2 }); }
   }
   // its roots go out over the hall floor on both sides
   for (let i = 0; i < 11; i++) {
@@ -114,6 +125,11 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
     const at = (b: number, d: number, y: number) => V(seat.x + Math.cos(b) * d, y, seat.z + Math.sin(b) * d);
     pts.push(at(a, 1.35, top * 0.82), at(a, 1.18, top * 0.42), at(a + turn * 0.35, 1.02, 0.42), at(a + turn * 1.1, 0.98, 0.08), at(a + turn * 1.9, 0.84, 0.1), at(a + turn * 2.7, 0.7, 0.16), at(a + turn * 3.4, 0.54, 0.34));
     tube(tall, pts, { r0: 0.2 + r() * 0.12, r1: 0.045, density: 6, ridge: 0.26, sides: sides - 2 });
+  }
+  // and those that have grown into her back: from the trunk to her shoulders, then down round the gown into the floor
+  for (let i = 0; i < 7; i++) {
+    const a = lerp(-2.75, -0.4, i / 6), turn = i % 2 ? 1 : -1, at = (b: number, d: number, y: number) => V(seat.x + Math.cos(b) * d, y, seat.z + Math.sin(b) * d);
+    tube(wood, [V(heart.x + Math.cos(a) * 1.5, 3.3 + r() * 1.4, heart.z + 1.5), at(a, 0.95, 2.75 + r() * 0.3), at(a, 0.36, 1.95 + r() * 0.25), at(a + turn * 0.5, 0.37, 1.45), at(a + turn * 1.2, 0.45, 0.95), at(a + turn * 2, 0.6, 0.5), at(a + turn * 2.6, 0.8, 0.1), at(a + turn * 2.9, 1.2, -0.12)], { r0: 0.13 + r() * 0.06, r1: 0.05, density: 8, ridge: 0.26, sides: sides - 2 });
   }
   // columns of the old hall: broken off at different heights, gripped
   const drums: THREE.BufferGeometry[] = [];
@@ -150,9 +166,9 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
   shell.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); shell.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2)); shell.setIndex(si); shell.computeVertexNormals();
   const bark = own(barkMaterial({ moss: 0.55, tint: 0xd8c8b4 })), tallBark = own(barkMaterial({ moss: 0.6, tint: 0xe6d8c4, xray: true, wall: true })), shellMesh = new THREE.Mesh(own(shell), own(barkMaterial({ moss: 0.3, tint: 0x8a7a6a, xray: true, wall: true })));
   const trunk = rootUniforms(SAP), veinMat = own(sapMaterial(trunk, true));
-  const woodMesh = new THREE.Mesh(own(merged(wood)), bark), tallMesh = new THREE.Mesh(own(merged(tall)), tallBark), veinMesh = new THREE.Mesh(own(merged(veins)), veinMat);
-  woodMesh.castShadow = true; // the walls throw none: moonlight comes through the crown that is not there
-  for (const m of [woodMesh, tallMesh, veinMesh, shellMesh]) { m.receiveShadow = true; group.add(m); }
+  const woodMesh = new THREE.Mesh(own(merged(wood)), bark), tallMesh = new THREE.Mesh(own(merged(tall)), tallBark), rimMesh = new THREE.Mesh(own(merged(rim)), own(barkMaterial({ moss: 0.42, tint: 0xcdbca6, xray: true }))), veinMesh = new THREE.Mesh(own(merged(veins)), veinMat);
+  woodMesh.castShadow = rimMesh.castShadow = true; // the walls throw none: moonlight comes through the crown that is not there
+  for (const m of [woodMesh, rimMesh, tallMesh, veinMesh, shellMesh]) { m.receiveShadow = true; group.add(m); }
 
   // ---------------------------------------------------------------- sap: the hollow of the trunk, and a braid from each heart to her
   const flows = hearts.map((h) => {
@@ -194,17 +210,22 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
   // ---------------------------------------------------------------- crystals that sap leaves when it dries
   const facets: THREE.BufferGeometry[] = [];
   for (let i = 0; i < (low ? 9 : 17); i++) {
-    const c = round((i / 17) * 6.283 + r() * 0.3, 0.5 + r() * 1.6);
+    const c = round((i / 17) * 6.283 + r() * 0.3, 0.35 + r() * 0.7);
     if (c.distanceTo(heart) < 3) continue;
     for (let k = 0; k < 6; k++) {
-      const h = (k ? 0.22 : 0.62) + r() * 0.45, w = h * (0.13 + r() * 0.05), g = new THREE.CylinderGeometry(w * 0.72, w, h, 6, 1).translate(0, h / 2, 0), tip = new THREE.ConeGeometry(w * 0.72, w * 1.9, 6).translate(0, h + w * 0.95, 0), a = r() * 6.283, d = k ? 0.1 + r() * 0.22 : 0;
+      const h = (k ? 0.16 : 0.42) + r() * 0.26, w = h * (0.13 + r() * 0.05), g = new THREE.CylinderGeometry(w * 0.72, w, h, 6, 1).translate(0, h / 2, 0), tip = new THREE.ConeGeometry(w * 0.72, w * 1.9, 6).translate(0, h + w * 0.95, 0), a = r() * 6.283, d = k ? 0.1 + r() * 0.22 : 0;
       const one = merged([g, tip]).toNonIndexed(); one.computeVertexNormals(); one.rotateY(r() * 2).rotateZ((k ? 0.35 : 0.1) + r() * 0.35).rotateY(-a).translate(c.x + Math.cos(a) * d, landY(c.x, c.z) - 0.08, c.z + Math.sin(a) * d);
       const tint = one.getAttribute('position').array.length / 3, y0 = landY(c.x, c.z), py = one.getAttribute('position'), col = new Float32Array(tint * 3);
       for (let j = 0; j < tint; j++) { const v = 0.35 + 1.5 * Math.pow(Math.min(1, Math.max(0, (py.getY(j) - y0) / 0.9)), 1.4); col.set([v * 0.9, v, v], j * 3); } // dark at the root, clear at the tip
       one.setAttribute('color', new THREE.BufferAttribute(col, 3)); facets.push(one);
     }
   }
-  const crystal = new THREE.Mesh(own(merged(facets)), own(forestMaterial(new THREE.MeshStandardMaterial({ color: 0x123f44, emissive: 0x06332f, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.35, vertexColors: true }), { xray: true })));
+  const gem = new THREE.MeshStandardMaterial({ color: 0x1d5a58, roughness: 0.16, vertexColors: true });
+  gem.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    float cloud = fnz(vFw * vec3(9.0, 4.0, 9.0)) * 0.6 + fnz(vFw * 23.0) * 0.4, flaw = 1.0 - smoothstep(0.0, 0.05, abs(cloud - 0.5)), edge = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5);
+    totalEmissiveRadiance += vec3(0.03, 0.42, 0.32) * vColor.g * (cloud * cloud * 0.55 + flaw * 0.35 + edge * 0.5); // light held inside: clouds, flaws and a bright rim`); };
+  gem.customProgramCacheKey = () => 'gem';
+  const crystal = new THREE.Mesh(own(merged(facets)), own(forestMaterial(gem, { xray: true })));
   crystal.receiveShadow = true; group.add(crystal);
 
   // ---------------------------------------------------------------- what the cult left: candles by the hearts, torches on the wall, rags
@@ -213,7 +234,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
   const CANDLES = [...hearts.map((h) => V(h.x + (h.x < W / 2 ? 0.44 : -0.44), 0, h.z + 0.46)), V(seat.x - 1.95, 0, seat.z + 1.05), V(seat.x + 1.95, 0, seat.z + 1.05), V(5.97, 0, 8.03), V(13.03, 0, 8.03)];
   CANDLES.forEach((c, i) => {
     for (let k = 0; k < 5; k++) { const h = 0.07 + r() * 0.17, a = k * 1.3 + i, d = k ? 0.07 + r() * 0.05 : 0, w = 0.022 + r() * 0.012; wax.push(new THREE.CylinderGeometry(w * 0.86, w * 1.15, h, 9, 3).translate(c.x + Math.cos(a) * d, landY(c.x, c.z) + h / 2, c.z + Math.sin(a) * d)); if (!k) c.y = landY(c.x, c.z) + h; }
-    const t = torchFlame(c.clone(), i * 5 + 1, 0.3, 2.2); group.add(t.root); torches.push(t);
+    const t = torchFlame(c.clone(), i * 5 + 1, 0.26, 1.3); group.add(t.root); torches.push(t);
   });
   for (const [x, z] of [[0.86, 1.9], [0.86, 6.98], [W - 0.86, 1.9], [W - 0.86, 6.98], [5.02, H - 0.82], [W - 5.02, H - 0.82], [5.02, 0.84], [W - 3.98, 0.84]] as const) {
     const y = landY(x, z), top = V(x + (r() - 0.5) * 0.12, y + 1.05 + r() * 0.2, z);
@@ -227,11 +248,12 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
   // ---------------------------------------------------------------- undergrowth and rubble
   const plants: Record<string, Spot[]> = { fern: [], mushrooms: [], deadwood: [], boulder_a: [], rock_slab: [], rock_pair: [], rubble_pile: [], ruin_wall: [], ruin_den: [] };
   const k = low ? 0.4 : fine ? 1 : 0.7;
-  for (let i = 0; i < Math.round(420 * k); i++) {
+  for (let i = 0; i < Math.round(300 * k); i++) {
     const p = round(r() * 6.283, 0.35 + r() * r() * 5.4), file = ['fern', 'fern', 'mushrooms', 'mushrooms', 'deadwood', 'rock_slab', 'rock_pair', 'boulder_a', 'rubble_pile'][Math.floor(r() * 9)]!;
     if (p.distanceTo(heart) > 2.4) plants[file]!.push({ x: p.x, z: p.z, s: (/fern|mush|dead/.test(file) ? 0.55 : 0.4) + r() * 0.6 });
   }
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (map.terrainAt(x, y).kind === 'floor' && r() < 0.16) plants[r() < 0.45 ? 'mushrooms' : r() < 0.6 ? 'fern' : 'rock_pair']!.push({ x: x + (r() < 0.5 ? 0.05 : 0.95), z: y + (r() < 0.5 ? 0.05 : 0.95), s: 0.2 + r() * 0.13 });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (map.terrainAt(x, y).kind === 'rubble') plants['rubble_pile']!.push({ x: x + 0.5, z: y + 0.5, s: 1.15 });
   plants['ruin_wall']!.push({ x: 4.4, z: -0.9, s: 1, rot: 0.06 }, { x: 16.8, z: -0.8, s: 0.95, rot: -0.12 }, { x: -0.9, z: 8.2, s: 0.95, rot: 1.5 }, { x: W + 0.9, z: 8.6, s: 1, rot: 1.66 });
   plants['ruin_den']!.push({ x: -0.8, z: -0.7, s: 0.95, rot: 0.8 }, { x: W + 0.7, z: -0.6, s: 0.95, rot: -0.7 });
   let gone = false;
@@ -254,7 +276,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
       for (const f of flows) {
         f.now += (f.want - f.now) * ease; sum += f.now;
         f.live.time.value = t; f.live.pulse.value = f.now; f.live.glow.value.copy(f.glow).multiplyScalar(f.now * 1.5);
-        f.light.lights[0]!.intensity = f.now * (6.5 + 3 * pulse);
+        f.light.lights[0]!.intensity = f.now * (4 + 1.8 * pulse);
       }
       life += ((fed ? 0.35 + (0.65 * sum) / Math.max(1, flows.length) : 0.05) - life) * ease;
       trunk.time.value = t; trunk.pulse.value = life * 0.6; trunk.glow.value.setHex(SAP).multiplyScalar(life * 1.1);
