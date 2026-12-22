@@ -35,7 +35,7 @@ CLIPS = {}
 def keep(name, frames, loop=False, hits=(), steps=(), swing=None, move=None):
     CLIPS[name] = dict(frames=frames, loop=loop, dur=(len(frames) - 1) / FPS, hits=list(hits), steps=list(steps), swing=swing, move=move)
 # Where the weapon points when it lands, in degrees from straight ahead: hips and chest add their turn to `w`, and the pose alone hides it.
-LANDS = dict(slash=(-14,), backslash=(16,), hew=(-10,), sweep=(4,), crook=(-34,), mace=(-4,), chop=(2,), stab=(4,), smite=(4,), bolt=(0,), bolt_sweep=(0,), lash=(0,), twin_hex=(4,))
+LANDS = dict(slash=(-14,), backslash=(16,), hew=(-10,), sweep=(4,), crook=(-34,), mace=(-4,), chop=(2,), stab=(4,), smite=(4,), bolt=(0,), bolt_sweep=(0,), lash=(0,), twin_hex=(4, -4))
 def face(ks, hit, want):
     i = min(range(len(ks)), key=lambda j: abs(ks[j][0] - hit)); q = ks[i][1]; GC = solve(q, None)[4]; w = GC @ unit(np.array(q['w'], float))
     new = tuple(GC.T @ rot((0, 1, 0), want - np.degrees(np.arctan2(w[0], w[2]))) @ w); old = q['w']
@@ -225,7 +225,7 @@ act('blink', 'staff', .7, (.35, dict(p=(0, -.13, 0), s=(26, 0, 0), look=(22, 0),
 act('read', 'staff', 1.5, (.2, dict(l=(.05, .08, .24), look=(18, 6), s=(6, 0, 0)), 'io'), (.45, dict(l=(.07, .1, .25), look=(20, 10), r=(-.23, .1, .14)), 'io'), (.6, dict(l=(.26, .32, .16), el=(1, 0, 0), look=(-8, 0), s=(-14, 0, 0), p=(0, .0, 0), r=(-.27, .3, .12), wind=16), 'dec'), (.72, dict(s=(16, 0, 0), look=(6, 0), l=(.22, .06, .26), r=(-.18, .06, .24), p=(0, -.08, .02), wind=0), 'acc'), (.85, dict(p=(0, -.07, .02)), 'io'), hits=[.72])
 act('lash', 'staff', 1.0, (.3, dict(p=(0, .0, -.02), pr=(-2, -14, 0), s=(-12, -8, 0), look=(-12, 0), r=(-.17, .5, .04), er=(-1, 0, 0), w=(-.05, .97, -.25), l=(.18, -.02, .1), wind=10), 'io'), (.46, dict(fr=(-.1, .09, 0, 0, -8), p=(0, -.07, .06), pr=(6, 16, 0), s=(18, 18, 0), look=(4, 0), r=(-.03, .14, .31), w=(.05, -.05, 1), l=(.26, .18, -.02), wind=0), 'acc'), (.6, dict(r=(.02, .06, .29), w=(.2, -.3, .95)), 'dec'), (.84, dict(fr=(-.1, .05, .03, 5, -10), p=(0, -.02, .02), s=(4, 4, 0), r=(-.18, .06, .2), w=(0, .9, .4), er=T['er']), 'io'), hits=[.46], swing=(.34, .56))
 act('storm_eye', 'staff', 1.4, (.35, dict(r=(-.16, .5, .06), er=(-1, 0, 0), w=(0, 1, 0), look=(-24, 0), s=(-10, 0, 0), l=(.26, .12, .1), wind=14), 'io'), (.6, dict(l=(.3, .3, .06), el=(1, 0, 0), s=(-12, 0, 0)), 'io'), (.72, dict(p=(0, -.06, 0), r=(-.18, .12, .2), l=(.06, .12, .22), look=(6, 0), s=(10, 0, 0), wind=0), 'acc'), hits=[.55])
-act('twin_hex', 'staff', 1.35, (.22, dict(l=(.04, .12, .26), look=(10, 0), s=(8, 0, 0), r=(-.18, .12, .18)), 'io'), (.4, dict(pr=(2, 26, 0), s=(6, 14, 0), look=(0, 24), r=(-.04, .2, .3), w=(.15, .5, .85), l=(.2, .06, .06)), 'acc'), (.52, dict(), 'io'), (.66, dict(pr=(2, -14, 0), s=(6, -12, 0), look=(0, -24), r=(-.2, .1, .14), w=T['w'], l=(.05, .2, .32)), 'acc'), (.8, dict(), 'io'), hits=[.4, .66], swing=(.28, .42))
+act('twin_hex', 'staff', 1.35, (.22, dict(l=(.04, .12, .26), look=(10, 0), s=(8, 0, 0), r=(-.18, .12, .18)), 'io'), (.4, dict(pr=(2, 26, 0), s=(6, 14, 0), look=(0, 24), r=(-.04, .2, .3), w=(.15, .12, .98), l=(.2, .06, .06)), 'acc'), (.52, dict(), 'io'), (.66, dict(pr=(2, -14, 0), s=(6, -12, 0), look=(0, -24), r=(-.12, .16, .28), w=(-.1, .12, .98), l=(.05, .2, .32)), 'acc'), (.8, dict(), 'io'), hits=[.4, .66], swing=(.28, .42))
 
 # ---------------------------------------------------------------- mace, relic, hammer, crook
 M = S['mace']

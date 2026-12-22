@@ -1,0 +1,1365 @@
+[
+ {
+  "hero": "aldous",
+  "ability": "votive_smash",
+  "expected": "smash",
+  "played": [
+   "select",
+   "idle_hammer",
+   "smash",
+   "idle_hammer"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2361,
+  "error": ""
+ },
+ {
+  "hero": "aldous",
+  "ability": "healing_light",
+  "expected": "invoke",
+  "played": [
+   "invoke",
+   "idle_hammer"
+  ],
+  "events": [],
+  "ms": 2493,
+  "error": ""
+ },
+ {
+  "hero": "aldous",
+  "ability": "purification",
+  "expected": "invoke",
+  "played": [
+   "invoke",
+   "idle_hammer"
+  ],
+  "events": [],
+  "ms": 1262,
+  "error": ""
+ },
+ {
+  "hero": "aldous",
+  "ability": "divine_shield",
+  "expected": "invoke",
+  "played": [
+   "invoke",
+   "idle_hammer"
+  ],
+  "events": [],
+  "ms": 641,
+  "error": ""
+ },
+ {
+  "hero": "aldous",
+  "ability": "last_stitch",
+  "expected": "mend",
+  "played": [
+   "select",
+   "mend",
+   "idle_hammer"
+  ],
+  "events": [],
+  "ms": 2252,
+  "error": ""
+ },
+ {
+  "hero": "aldous",
+  "ability": "judgement",
+  "expected": "judge",
+  "played": [
+   "select",
+   "idle_hammer",
+   "judge",
+   "idle_hammer"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2064,
+  "error": ""
+ },
+ {
+  "hero": "aldous",
+  "ability": "holy_fire",
+  "expected": "invoke",
+  "played": [
+   "select",
+   "idle_hammer",
+   "invoke",
+   "idle_hammer"
+  ],
+  "events": [],
+  "ms": 2265,
+  "error": ""
+ },
+ {
+  "hero": "aldous",
+  "ability": "martyr_hammer",
+  "expected": "judge",
+  "played": [
+   "select",
+   "idle_hammer",
+   "select",
+   "idle_hammer",
+   "judge",
+   "idle_hammer"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2514,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "arcane_bolt",
+  "expected": "bolt",
+  "played": [
+   "select",
+   "idle_staff",
+   "bolt",
+   "idle_staff"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2367,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "fireball",
+  "expected": "hurl",
+  "played": [
+   "hurl",
+   "idle_staff",
+   "show",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 6042,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "frost_nova",
+  "expected": "nova",
+  "played": [
+   "nova",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 2425,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "teleport",
+  "expected": "blink",
+  "played": [
+   "select",
+   "blink",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 756,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "arcane_cataclysm",
+  "expected": "cataclysm",
+  "played": [
+   "select",
+   "cataclysm",
+   "idle_staff",
+   "show",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 5544,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "inferno",
+  "expected": "hurl",
+  "played": [
+   "select",
+   "hurl",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 4966,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "pyre",
+  "expected": "conjure",
+  "played": [
+   "select",
+   "idle_staff",
+   "show",
+   "conjure",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 2001,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "blizzard",
+  "expected": "cataclysm",
+  "played": [
+   "cataclysm",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 5499,
+  "error": ""
+ },
+ {
+  "hero": "ingrith",
+  "ability": "sword_strike",
+  "expected": "slash",
+  "played": [
+   "select",
+   "idle_guard",
+   "slash",
+   "idle_guard"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2352,
+  "error": ""
+ },
+ {
+  "hero": "ingrith",
+  "ability": "shield_bash",
+  "expected": "bash",
+  "played": [
+   "select",
+   "idle_guard",
+   "bash",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 2150,
+  "error": ""
+ },
+ {
+  "hero": "ingrith",
+  "ability": "protective_stance",
+  "expected": "brace",
+  "played": [
+   "brace",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 605,
+  "error": ""
+ },
+ {
+  "hero": "ingrith",
+  "ability": "challenge",
+  "expected": "taunt",
+  "played": [
+   "taunt",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 662,
+  "error": ""
+ },
+ {
+  "hero": "ingrith",
+  "ability": "hold_the_line",
+  "expected": "point",
+  "played": [
+   "select",
+   "point",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 884,
+  "error": ""
+ },
+ {
+  "hero": "ismere",
+  "ability": "arcane_bolt",
+  "expected": "bolt",
+  "played": [
+   "select",
+   "idle_staff",
+   "bolt",
+   "idle_staff"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2109,
+  "error": ""
+ },
+ {
+  "hero": "ismere",
+  "ability": "fireball",
+  "expected": "hurl",
+  "played": [
+   "hurl",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 4432,
+  "error": ""
+ },
+ {
+  "hero": "ismere",
+  "ability": "ice_shard",
+  "expected": "bolt_sweep",
+  "played": [
+   "select",
+   "idle_staff",
+   "read",
+   "bolt_sweep",
+   "idle_staff"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 1752,
+  "error": ""
+ },
+ {
+  "hero": "ismere",
+  "ability": "teleport",
+  "expected": "blink",
+  "played": [
+   "select",
+   "blink",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 734,
+  "error": ""
+ },
+ {
+  "hero": "ismere",
+  "ability": "open_page",
+  "expected": "read",
+  "played": [
+   "select",
+   "read",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 3066,
+  "error": ""
+ },
+ {
+  "hero": "jarek",
+  "ability": "brutal_cleave",
+  "expected": "cleave",
+  "played": [
+   "select",
+   "idle_axe",
+   "cleave",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2185,
+  "error": ""
+ },
+ {
+  "hero": "jarek",
+  "ability": "whirling_axe",
+  "expected": "whirl",
+  "played": [
+   "whirl",
+   "idle_axe",
+   "select",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 4450,
+  "error": ""
+ },
+ {
+  "hero": "jarek",
+  "ability": "ram",
+  "expected": "ram_axe",
+  "played": [
+   "select",
+   "idle_axe",
+   "ram_axe",
+   "idle_axe"
+  ],
+  "events": [],
+  "ms": 2468,
+  "error": ""
+ },
+ {
+  "hero": "jarek",
+  "ability": "rending_blow",
+  "expected": "hew",
+  "played": [
+   "select",
+   "idle_axe",
+   "hew",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2168,
+  "error": ""
+ },
+ {
+  "hero": "kael",
+  "ability": "sword_strike",
+  "expected": "slash",
+  "played": [
+   "select",
+   "slash",
+   "idle_guard"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2937,
+  "error": ""
+ },
+ {
+  "hero": "kael",
+  "ability": "shield_bash",
+  "expected": "bash",
+  "played": [
+   "select",
+   "idle_guard",
+   "bash",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 2146,
+  "error": ""
+ },
+ {
+  "hero": "kael",
+  "ability": "protective_stance",
+  "expected": "brace",
+  "played": [
+   "brace",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 683,
+  "error": ""
+ },
+ {
+  "hero": "kael",
+  "ability": "interception",
+  "expected": "dash",
+  "played": [
+   "select",
+   "dash",
+   "turn_guard",
+   "climb_guard",
+   "run_guard",
+   "descend_guard",
+   "idle_guard"
+  ],
+  "events": [
+   "step"
+  ],
+  "ms": 819,
+  "error": ""
+ },
+ {
+  "hero": "kael",
+  "ability": "unbreakable",
+  "expected": "last_stand",
+  "played": [
+   "select",
+   "last_stand",
+   "idle_guard",
+   "taunt",
+   "idle_guard"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 3848,
+  "error": ""
+ },
+ {
+  "hero": "kael",
+  "ability": "last_bastion",
+  "expected": "brace",
+  "played": [
+   "brace",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 593,
+  "error": ""
+ },
+ {
+  "hero": "kael",
+  "ability": "returning_blade",
+  "expected": "throw_sword",
+  "played": [
+   "select",
+   "idle_guard",
+   "throw_sword",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 2256,
+  "error": ""
+ },
+ {
+  "hero": "kerra",
+  "ability": "hatchet_chop",
+  "expected": "chop",
+  "played": [
+   "select",
+   "idle_hatchet",
+   "chop",
+   "idle_hatchet"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2209,
+  "error": ""
+ },
+ {
+  "hero": "kerra",
+  "ability": "throwing_knives",
+  "expected": "throw_hatchet",
+  "played": [
+   "select",
+   "idle_hatchet",
+   "throw_hatchet",
+   "idle_hatchet"
+  ],
+  "events": [],
+  "ms": 2242,
+  "error": ""
+ },
+ {
+  "hero": "kerra",
+  "ability": "venom_blade",
+  "expected": "hook_chop",
+  "played": [
+   "select",
+   "idle_hatchet",
+   "select",
+   "idle_hatchet",
+   "hook_chop",
+   "idle_hatchet"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2166,
+  "error": ""
+ },
+ {
+  "hero": "kerra",
+  "ability": "disengage",
+  "expected": "slip",
+  "played": [
+   "select",
+   "slip",
+   "idle_hatchet",
+   "run_hatchet"
+  ],
+  "events": [
+   "step"
+  ],
+  "ms": 985,
+  "error": ""
+ },
+ {
+  "hero": "kerra",
+  "ability": "between_steps",
+  "expected": "dash",
+  "played": [
+   "select",
+   "dash",
+   "idle_hatchet"
+  ],
+  "events": [],
+  "ms": 916,
+  "error": ""
+ },
+ {
+  "hero": "liss",
+  "ability": "precise_shot",
+  "expected": "shoot",
+  "played": [
+   "select",
+   "idle_bow",
+   "shoot",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 2092,
+  "error": ""
+ },
+ {
+  "hero": "liss",
+  "ability": "double_shot",
+  "expected": "shoot",
+  "played": [
+   "select",
+   "idle_bow",
+   "shoot",
+   "idle_bow",
+   "shoot",
+   "idle_bow",
+   "listen",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 5333,
+  "error": ""
+ },
+ {
+  "hero": "liss",
+  "ability": "pinning_arrow",
+  "expected": "shoot_low",
+  "played": [
+   "select",
+   "idle_bow",
+   "shoot_low",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 2347,
+  "error": ""
+ },
+ {
+  "hero": "liss",
+  "ability": "disengage",
+  "expected": "slip",
+  "played": [
+   "select",
+   "slip",
+   "run_bow",
+   "walk_bow",
+   "run_bow"
+  ],
+  "events": [
+   "step"
+  ],
+  "ms": 1053,
+  "error": ""
+ },
+ {
+  "hero": "liss",
+  "ability": "river_run",
+  "expected": "dash",
+  "played": [
+   "select",
+   "dash",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 695,
+  "error": ""
+ },
+ {
+  "hero": "maelis",
+  "ability": "sacred_strike",
+  "expected": "mace",
+  "played": [
+   "select",
+   "idle_mace",
+   "mace",
+   "idle_mace"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 3279,
+  "error": ""
+ },
+ {
+  "hero": "maelis",
+  "ability": "healing_light",
+  "expected": "heal",
+  "played": [
+   "heal",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 2544,
+  "error": ""
+ },
+ {
+  "hero": "maelis",
+  "ability": "divine_shield",
+  "expected": "ward",
+  "played": [
+   "ward",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 678,
+  "error": ""
+ },
+ {
+  "hero": "maelis",
+  "ability": "purification",
+  "expected": "cleanse",
+  "played": [
+   "cleanse",
+   "idle_mace",
+   "select",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 1286,
+  "error": ""
+ },
+ {
+  "hero": "maelis",
+  "ability": "second_dawn",
+  "expected": "dawn",
+  "played": [
+   "select",
+   "dawn",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 6893,
+  "error": ""
+ },
+ {
+  "hero": "maelis",
+  "ability": "radiant_ward",
+  "expected": "ward",
+  "played": [
+   "ward",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 627,
+  "error": ""
+ },
+ {
+  "hero": "nilo",
+  "ability": "dagger_flurry",
+  "expected": "flurry",
+  "played": [
+   "select",
+   "idle_dagger",
+   "flurry",
+   "idle_dagger",
+   "stab",
+   "idle_dagger"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 4486,
+  "error": ""
+ },
+ {
+  "hero": "nilo",
+  "ability": "throwing_knives",
+  "expected": "throw",
+  "played": [
+   "select",
+   "idle_dagger",
+   "throw",
+   "idle_dagger"
+  ],
+  "events": [],
+  "ms": 2098,
+  "error": ""
+ },
+ {
+  "hero": "nilo",
+  "ability": "disengage",
+  "expected": "slip",
+  "played": [
+   "select",
+   "slip",
+   "run_dagger"
+  ],
+  "events": [
+   "step"
+  ],
+  "ms": 980,
+  "error": ""
+ },
+ {
+  "hero": "nilo",
+  "ability": "detect_trap",
+  "expected": "listen",
+  "played": [
+   "listen",
+   "idle_dagger"
+  ],
+  "events": [],
+  "ms": 736,
+  "error": ""
+ },
+ {
+  "hero": "nilo",
+  "ability": "vanish",
+  "expected": "smoke",
+  "played": [
+   "select",
+   "smoke",
+   "idle_dagger"
+  ],
+  "events": [],
+  "ms": 875,
+  "error": ""
+ },
+ {
+  "hero": "nilo",
+  "ability": "reappear",
+  "expected": "slip",
+  "played": [
+   "slip",
+   "idle_dagger"
+  ],
+  "events": [],
+  "ms": 577,
+  "error": ""
+ },
+ {
+  "hero": "nilo",
+  "ability": "shadow_strike",
+  "expected": "shadow_stab",
+  "played": [
+   "select",
+   "idle_dagger",
+   "shadow_stab",
+   "idle_dagger"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2085,
+  "error": ""
+ },
+ {
+  "hero": "orsen",
+  "ability": "mace_blow",
+  "expected": "mace",
+  "played": [
+   "select",
+   "idle_mace",
+   "mace",
+   "idle_mace"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2093,
+  "error": ""
+ },
+ {
+  "hero": "orsen",
+  "ability": "healing_light",
+  "expected": "heal",
+  "played": [
+   "heal",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 2524,
+  "error": ""
+ },
+ {
+  "hero": "orsen",
+  "ability": "divine_shield",
+  "expected": "ward",
+  "played": [
+   "ward",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 650,
+  "error": ""
+ },
+ {
+  "hero": "orsen",
+  "ability": "blessing",
+  "expected": "bless",
+  "played": [
+   "bless",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 633,
+  "error": ""
+ },
+ {
+  "hero": "orsen",
+  "ability": "bell_of_mercy",
+  "expected": "toll",
+  "played": [
+   "select",
+   "toll",
+   "idle_mace",
+   "select",
+   "idle_mace"
+  ],
+  "events": [],
+  "ms": 5503,
+  "error": ""
+ },
+ {
+  "hero": "runa",
+  "ability": "crook_sweep",
+  "expected": "crook",
+  "played": [
+   "select",
+   "idle_crook",
+   "crook",
+   "idle_crook"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 3119,
+  "error": ""
+ },
+ {
+  "hero": "runa",
+  "ability": "mending_prayer",
+  "expected": "soothe",
+  "played": [
+   "soothe",
+   "idle_crook",
+   "whistle",
+   "idle_crook"
+  ],
+  "events": [],
+  "ms": 2804,
+  "error": ""
+ },
+ {
+  "hero": "runa",
+  "ability": "purification",
+  "expected": "soothe",
+  "played": [
+   "soothe",
+   "idle_crook"
+  ],
+  "events": [],
+  "ms": 1247,
+  "error": ""
+ },
+ {
+  "hero": "runa",
+  "ability": "blessing",
+  "expected": "whistle",
+  "played": [
+   "whistle",
+   "idle_crook"
+  ],
+  "events": [],
+  "ms": 777,
+  "error": ""
+ },
+ {
+  "hero": "runa",
+  "ability": "murder_of_crows",
+  "expected": "whistle",
+  "played": [
+   "select",
+   "whistle",
+   "idle_crook"
+  ],
+  "events": [],
+  "ms": 1271,
+  "error": ""
+ },
+ {
+  "hero": "sabeth",
+  "ability": "frost_bolt",
+  "expected": "bolt",
+  "played": [
+   "select",
+   "idle_staff",
+   "bolt",
+   "idle_staff"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2363,
+  "error": ""
+ },
+ {
+  "hero": "sabeth",
+  "ability": "ice_shard",
+  "expected": "bolt_sweep",
+  "played": [
+   "select",
+   "idle_staff",
+   "bolt_sweep",
+   "idle_staff"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2166,
+  "error": ""
+ },
+ {
+  "hero": "sabeth",
+  "ability": "frost_nova",
+  "expected": "nova",
+  "played": [
+   "nova",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 2500,
+  "error": ""
+ },
+ {
+  "hero": "sabeth",
+  "ability": "glacial_prison",
+  "expected": "conjure",
+  "played": [
+   "select",
+   "idle_staff",
+   "omen",
+   "conjure",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 2351,
+  "error": ""
+ },
+ {
+  "hero": "sabeth",
+  "ability": "two_names",
+  "expected": "twin_hex",
+  "played": [
+   "select",
+   "idle_staff",
+   "twin_hex",
+   "idle_staff",
+   "turn_staff",
+   "idle_staff",
+   "twin_hex",
+   "idle_staff"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 4766,
+  "error": ""
+ },
+ {
+  "hero": "sylra",
+  "ability": "precise_shot",
+  "expected": "shoot",
+  "played": [
+   "select",
+   "shoot",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 3201,
+  "error": ""
+ },
+ {
+  "hero": "sylra",
+  "ability": "double_shot",
+  "expected": "shoot",
+  "played": [
+   "select",
+   "idle_bow",
+   "shoot",
+   "idle_bow",
+   "shoot",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 4830,
+  "error": ""
+ },
+ {
+  "hero": "sylra",
+  "ability": "disengage",
+  "expected": "slip",
+  "played": [
+   "select",
+   "slip",
+   "run_bow"
+  ],
+  "events": [
+   "step"
+  ],
+  "ms": 989,
+  "error": ""
+ },
+ {
+  "hero": "sylra",
+  "ability": "detect_trap",
+  "expected": "listen",
+  "played": [
+   "listen",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 768,
+  "error": ""
+ },
+ {
+  "hero": "sylra",
+  "ability": "rain_of_arrows",
+  "expected": "shoot_sky",
+  "played": [
+   "select",
+   "shoot_sky",
+   "idle_bow",
+   "select",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 5642,
+  "error": ""
+ },
+ {
+  "hero": "sylra",
+  "ability": "piercing_shot",
+  "expected": "shoot_far",
+  "played": [
+   "select",
+   "idle_bow",
+   "shoot_far",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 2033,
+  "error": ""
+ },
+ {
+  "hero": "sylra",
+  "ability": "volley",
+  "expected": "shoot_twice",
+  "played": [
+   "shoot_twice",
+   "idle_bow",
+   "listen",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 5015,
+  "error": ""
+ },
+ {
+  "hero": "sylra",
+  "ability": "enchanted_shot",
+  "expected": "shoot",
+  "played": [
+   "select",
+   "idle_bow",
+   "shoot",
+   "idle_bow"
+  ],
+  "events": [],
+  "ms": 2864,
+  "error": ""
+ },
+ {
+  "hero": "torvald",
+  "ability": "brutal_cleave",
+  "expected": "cleave",
+  "played": [
+   "select",
+   "idle_axe",
+   "cleave",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2171,
+  "error": ""
+ },
+ {
+  "hero": "torvald",
+  "ability": "whirling_axe",
+  "expected": "whirl",
+  "played": [
+   "whirl",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2515,
+  "error": ""
+ },
+ {
+  "hero": "torvald",
+  "ability": "rending_blow",
+  "expected": "hew",
+  "played": [
+   "select",
+   "idle_axe",
+   "hew",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2352,
+  "error": ""
+ },
+ {
+  "hero": "torvald",
+  "ability": "challenge",
+  "expected": "taunt_axe",
+  "played": [
+   "taunt_axe",
+   "idle_axe"
+  ],
+  "events": [],
+  "ms": 732,
+  "error": ""
+ },
+ {
+  "hero": "torvald",
+  "ability": "one_more_tree",
+  "expected": "execute",
+  "played": [
+   "select",
+   "idle_axe",
+   "select",
+   "execute",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2604,
+  "error": ""
+ },
+ {
+  "hero": "torvald",
+  "ability": "headsman_stroke",
+  "expected": "execute",
+  "played": [
+   "select",
+   "idle_axe",
+   "execute",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2214,
+  "error": ""
+ },
+ {
+  "hero": "torvald",
+  "ability": "crushing_blow",
+  "expected": "hew",
+  "played": [
+   "select",
+   "idle_axe",
+   "hew",
+   "idle_axe"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 3117,
+  "error": ""
+ },
+ {
+  "hero": "vesna",
+  "ability": "storm_lash",
+  "expected": "lash",
+  "played": [
+   "select",
+   "idle_staff",
+   "lash",
+   "idle_staff"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2073,
+  "error": ""
+ },
+ {
+  "hero": "vesna",
+  "ability": "kindle",
+  "expected": "bolt_sweep",
+  "played": [
+   "select",
+   "idle_staff",
+   "bolt_sweep",
+   "idle_staff"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2241,
+  "error": ""
+ },
+ {
+  "hero": "vesna",
+  "ability": "frost_nova",
+  "expected": "nova",
+  "played": [
+   "nova",
+   "idle_staff",
+   "conjure",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 2461,
+  "error": ""
+ },
+ {
+  "hero": "vesna",
+  "ability": "teleport",
+  "expected": "blink",
+  "played": [
+   "select",
+   "blink",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 734,
+  "error": ""
+ },
+ {
+  "hero": "vesna",
+  "ability": "eye_of_storm",
+  "expected": "storm_eye",
+  "played": [
+   "select",
+   "storm_eye",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 1100,
+  "error": ""
+ }
+]

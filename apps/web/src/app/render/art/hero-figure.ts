@@ -33,6 +33,15 @@ function belt(scene: THREE.Object3D) {
   });
   return z;
 }
+/** The exporter also writes the library skeleton's own bone offsets and scales: played as they are, every hero would get its limb lengths. */
+const SHARED = /\.quaternion$|^Nock\.position$|^Arrow\.scale$/;
+/** A library clip on another figure: shared rotations, and the pelvis travelling from its own height (`to`) in proportion to its legs. */
+export function fitClip(c: THREE.AnimationClip, from: number[], to: number[], k: number) {
+  return new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => SHARED.test(t.name) || t.name === 'Pelvis.position').map((t) => {
+    if (t.name !== 'Pelvis.position') return t;
+    const own = t.clone(); own.values = t.values.map((v, i) => to[i % 3]! + (v - from[i % 3]!) * k); return own;
+  }));
+}
 const fitted = new Map<string, Promise<HeroAsset>>();
 /** Figure, clips fitted to its leg length, and the class weapons. */
 export function loadHero(hero: HeroId): Promise<HeroAsset> {
@@ -43,10 +52,9 @@ export function loadHero(hero: HeroId): Promise<HeroAsset> {
       for (const b of ['Pelvis', 'Chest', 'Head', 'HandR', 'WeaponR', 'WeaponL', 'FootR', 'Nock', 'Arrow']) if (!figure.scene.getObjectByName(b)) throw Error(`Incomplete rig: ${kind} has no ${b}`);
       const measure = (g: GLTF) => { g.scene.updateMatrixWorld(true); const at = (n: string) => g.scene.getObjectByName(n)!; return { hip: at('Pelvis').position.clone(), foot: at('FootR').getWorldPosition(new THREE.Vector3()).y, thigh: at('ThighR').position.y, leg: at('ShinR').position.length() + at('FootR').position.length() }; };
       const from = measure(library), to = measure(figure), k = to.leg / from.leg, a = from.hip.toArray(), b = to.hip.toArray();
-      const clips = new Map(library.animations.map((c) => [c.name, new THREE.AnimationClip(c.name, c.duration, c.tracks.map((t) => {
-        if (t.name !== 'Pelvis.position') return t; // rotations are shared by every figure
-        const own = t.clone(); own.values = t.values.map((v, i) => i % 3 === 1 ? to.foot - to.thigh + (v + from.thigh - from.foot) * k : b[i % 3]! + (v - a[i % 3]!) * k); return own; // the ankles keep this figure's own height, so the soles stay on the floor
-      }))]));
+      // the ankles keep this figure's own height, so the soles stay on the floor
+      const lift = to.foot - to.thigh + (a[1]! + from.thigh - from.foot) * k + .02; // the lower foot of every stance sat about 2 cm deep
+      const clips = new Map(library.animations.map((c) => [c.name, fitClip(c, a, [b[0]!, lift, b[2]!], k)]));
       return { figure, clips, gear: gear.scene, belt: belt(figure.scene) };
     });
     a.catch(() => fitted.delete(kind));

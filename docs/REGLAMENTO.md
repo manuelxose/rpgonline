@@ -56,6 +56,8 @@ Estos valores son los del juego desde el Hito 03. De las capacidades de la últi
 | **Eldric** | Mago | 4 | 8 | 5 | Ceniza | 1 / 5 / 3 / 2 | *Rescoldo:* los monstruos a 3 casillas o menos de Eldric restan 1 ♥ a cada ataque, sin bajar de 1. |
 | **Maelis** | Sanadora | 4 | 12 | 4 | Acero | 2 / 3 / 4 / 2 | *Vela:* al empezar su turno, un héroe a 2 casillas o menos recupera 1 de daño. |
 
+Otros doce héroes amplían la compañía hasta dieciséis, cuatro por arquetipo. Sus valores, capacidades y proezas, todas implementadas, están en [HEROES.md](HEROES.md). Un grupo lleva como máximo dos héroes del mismo arquetipo.
+
 Las heroicas actuales se conservan (*Inquebrantable*, *Lluvia de flechas*, *Cataclismo arcano* y *Segundo amanecer*), con su efecto traducido a los dados nuevos.
 
 ## 3. Ronda

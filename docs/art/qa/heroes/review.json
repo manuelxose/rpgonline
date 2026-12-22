@@ -1,0 +1,33 @@
+{
+ "heroes": {
+  "kael": "con reservas: la espada roza el escudo en el tajo y hay esquirlas en el borde de la capa",
+  "sylra": "con reservas: esquirlas de la capa al disparar",
+  "eldric": "pendiente: túnica abierta por detrás al correr y jirones en mangas y manos; calzado corregido",
+  "maelis": "pendiente: desgarros en los costados del vestido, vistos en la segunda revisión",
+  "torvald": "pies en el suelo tras la segunda corrección; quedan jirones junto al cinturón",
+  "ingrith": "con reservas: cuerpo prestado de Kael",
+  "jarek": "apto; golpe sincronizado",
+  "nilo": "cámara al reaparecer corregida; conserva las dos dagas al lanzar",
+  "liss": "con reservas: cuerpo prestado de Sylra, con las mismas esquirlas en la capa",
+  "kerra": "apto; golpe sincronizado",
+  "ismere": "báculo y calzado corregidos; jirones en las manos",
+  "vesna": "apto; el faldón se abre mucho en el latigazo",
+  "sabeth": "los dos disparos de su maleficio apuntan al frente",
+  "orsen": "con reservas: cuerpo prestado de Aldous",
+  "runa": "corregido (sin restos de peana)",
+  "aldous": "con reservas: cortes en el bajo del abrigo"
+ },
+ "notes": {
+  "slash": "la espada puede atravesar el escudo un instante",
+  "lash": "faldón de Vesna muy abierto",
+  "cleave": "el hacha toca el suelo",
+  "execute": "el hacha se clava en el suelo",
+  "throwing_knives": "las dagas siguen en las manos"
+ },
+ "multiplayer": [
+  "blessing",
+  "challenge",
+  "eye_of_storm",
+  "vanish"
+ ]
+}

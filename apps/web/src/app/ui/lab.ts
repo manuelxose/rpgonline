@@ -5,7 +5,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import * as THREE from 'three';
 import {
-  ABILITIES, HEROES, ITEMS, ROSTER, applyCommand, createGame, getMap, registerMap, unregisterMap, validateAbility, weaponCard,
+  ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, applyCommand, createGame, getMap, registerMap, unregisterMap, validateAbility, weaponCard,
   type GameCommand, type GameEvent, type GameState, type HeroId, type MapDef, type StatusId, type Target,
 } from '@aoth/game-core';
 import { AudioService } from '../core/audio';
@@ -113,6 +113,8 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
   readonly hero = signal<HeroId>('kael');
   readonly weapon = signal('guard_blade');
   readonly outcome = signal<Outcome>('any');
+  /** Campaign class, with every card of its deck bought; empty outside `playDecks`. */
+  readonly cls = signal('');
   readonly busy = signal(false);
   readonly clip = signal('');
   readonly playing = signal('');
@@ -125,7 +127,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
   readonly rows = signal<LabRow[]>([]);
   readonly shown = signal<Record<string, boolean>>({});
   readonly failures = computed(() => this.rows().filter((r) => r.error));
-  readonly abilities = computed(() => { const w = weaponCard(this.weapon()), own = HEROES[this.hero()]!.abilities; return [...own, ...(own.includes('vanish') ? ['reappear'] : []), ...(w ? [w.id] : [])]; });
+  readonly abilities = computed(() => { const w = weaponCard(this.weapon()), own = HEROES[this.hero()]!.abilities, k = CLASSES[this.cls()]; if (k) return [k.basic, ...k.deck.map((c) => c.ability)]; return [...own, ...(own.includes('vanish') ? ['reappear'] : []), ...(w ? [w.id] : [])]; });
   readonly clips = computed(() => Object.keys(CLIPS).filter((c) => { const s = stanceOf(this.weapon()), of = CLIP_STANCE[c] ?? /_(guard|axe|dagger|bow|staff|mace|hammer|crook|hatchet)$/.exec(c)?.[1]; return !of || of === s; }));
   readonly length = computed(() => CLIPS[this.playing()]?.dur ?? 1);
   readonly marks = computed(() => { const c = CLIPS[this.playing()]; return [...(c?.hits ?? []).map((t) => ({ t, kind: 'impacto' })), ...(c?.steps ?? []).map((t) => ({ t, kind: 'paso' })), ...(c?.swing ?? []).map((t) => ({ t, kind: 'estela' }))]; });
@@ -176,6 +178,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
     const u = s.units[hero]!;
     u.hp = Math.max(4, u.maxHp - 4);
     u.equipment = { ...u.equipment, weapon: this.weapon() };
+    if (this.cls()) { u.cls = this.cls(); u.skills = this.abilities(); }
     if (stanceOf(this.weapon()) !== stanceOf(this.ownWeapon(hero))) delete u.equipment.offhand;
     return s;
   }
@@ -189,7 +192,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
   private show(s: GameState, events: GameEvent[] = []) { this.state = s; this.presenter.enqueue({ revision: s.revision, events, snapshot: structuredClone(s) }); }
   private async settled() { do await new Promise((r) => setTimeout(r, 30)); while (this.presenter.busy()); }
 
-  setHero(h: HeroId) { this.hero.set(h); this.weapon.set(this.ownWeapon(h)); this.inspect(''); this.reset(); }
+  setHero(h: HeroId) { this.cls.set(''); this.hero.set(h); this.weapon.set(this.ownWeapon(h)); this.inspect(''); this.reset(); }
   setWeapon(w: string) { this.weapon.set(w); this.inspect(''); this.reset(); }
   setMap(id: string) { this.map.set(id); this.build(); }
   clipOf(a: string) { return clipFor(this.hero(), stanceOf(this.weapon()), 'cast', a); }
@@ -320,6 +323,23 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
       for (const a of this.abilities()) { const row = await this.cast(a); this.rows.update((r) => [...r, row]); }
     }
     this.setSpeed(kept);
+    return this.rows();
+  }
+
+  /** The cards no starting sheet carries: class decks bought with XP, and those of found weapons. */
+  async playDecks(speed = 2) {
+    this.rows.set([]);
+    const kept = this.speed(); this.setSpeed(speed);
+    const sheets = new Set(ROSTER.flatMap((h) => HEROES[h]!.abilities)), weapon = (gear: string[]) => gear.find((g) => HELD[g]?.stance)!;
+    const jobs = [...Object.values(CLASSES).map((k) => ({ cls: k.id, weapon: weapon(k.gear), heroes: ROSTER.filter((h) => HEROES[h]!.archetype === k.archetype) })),
+      ...this.weapons.filter((w) => weaponCard(w)).map((w) => ({ cls: '', weapon: w, heroes: [...ROSTER] }))];
+    for (const j of jobs) {
+      const h = j.heroes.find((x) => stanceOf(this.ownWeapon(x)) === stanceOf(j.weapon)) ?? j.heroes[0]!;
+      this.setHero(h); this.cls.set(j.cls); this.setWeapon(j.weapon);
+      await this.until(() => !!this.board!.miniature(h)?.figure, 15000);
+      for (const a of this.abilities().filter((x) => !sheets.has(x))) { const row = await this.cast(a); this.rows.update((r) => [...r, row]); }
+    }
+    this.setSpeed(kept); this.setHero(this.hero());
     return this.rows();
   }
 

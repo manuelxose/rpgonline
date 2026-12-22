@@ -180,7 +180,7 @@ export class CarriedGear {
     }
     if (trinket==='sacred_amulet') mount(trinket,'Chest',[0,18,150],[0,0,0]);
     if (trinket==='arcane_ring') mount(trinket,this.kit?'HandR':'WeaponR',[-3,-4,8],[0,-1.28,0]);
-    potions.forEach((id,i)=>mount(id,'Pelvis',this.kit ? [i ? 82 : -82,-38,this.belt/scale+8] : [i ? 96 : -96,-35,146],[.07,i ? .24 : -.24,i ? .13 : -.16]));
+    potions.forEach((id,i)=>mount(id,'Pelvis',this.kit ? [i ? 82 : -82,-38,this.belt/scale-14] : [i ? 96 : -96,-35,146],[.07,i ? .24 : -.24,i ? .13 : -.16]));
   }
 
   private stringBow(bow:THREE.Object3D) {
