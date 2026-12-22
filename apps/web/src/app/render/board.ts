@@ -2100,7 +2100,8 @@ export class BoardRenderer {
       if (!p.root.visible || p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
     this.shadowTick -= dt; this.shadowHot -= dt;
-    this.shadowRefresh = this.shadowTick <= 0 || this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving);
+    // while something moves, every other frame: a whole forest is drawn again for them, half of the frame's triangles
+    this.shadowRefresh = this.shadowTick <= 0 || !this.shadowRefresh && (this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving));
     if (this.shadowTick <= 0) this.shadowTick = 0.25;
     if (this.shadowRefresh && this.moon) this.moon.shadow.needsUpdate = true;
     this.updateLightPool(dt);
