@@ -33,3 +33,20 @@ Cultista y Morvane salen de la base anatómica MPFB (CC0) con telas simuladas en
 
 Llama a `botCommand()` y envía las órdenes de una en una, como un jugador. No usa `autoplay`, no lee información oculta ni toca dados. La semilla elige entre cuatro estilos de juego. Si pasa 6 s sin progreso, vuelve a pensar.
 
+## Validación (22 de diciembre de 2026)
+
+| Prueba | Resultado |
+|---|---|
+| Sesión autónoma de 15 min, semilla 777 | Victoria, reinicio sola y segunda partida en la segunda sala; parada máxima 4,6 s, 0 rescates |
+| Semillas 11, 22, 33, 44 y 55, partidas enteras | 5 victorias en 272–536 s, 0 rescates |
+| Derrota, resumen y reinicio; mando manual por toque y por tecla | `e2e/demo.spec.ts`, 4 pruebas |
+| Sonido entrando desde el menú | Suena. Con el enlace `/?demo` el navegador exige un toque antes |
+| Unidad | cliente 67, reglas 329, servidor 8 |
+| E2E completa | 43 pasan, 2 omitidas, 3 fallan: dos fallan igual en la base (`book.spec.ts:90` y `:147`); la de plantas era de esta rama y está corregida |
+| Consola | Solo el 404 que ya existía |
+
+Un intento de la sesión larga, grabando vídeo, se quedó colgado a los 11 min con el navegador entero esperando a la tarjeta gráfica, mientras otras baterías gráficas arrancaban en la misma máquina. No se ha repetido y no se conoce la causa.
+
+## Arte: lo que queda
+
+Segunda revisión independiente: todo «pasa con arreglos». Se corrigieron la cintura del Cultista, el gesto de Morvane, los cortes en el muro de raíces y las raíces sueltas; esos arreglos no han tenido una tercera revisión. Quedan: pelo de Morvane en tiras visible muy de cerca, poco detalle en el fondo del barranco bajo el puente, y la cascada con bordes duros.

@@ -10,7 +10,9 @@ Chrome, RTX 3070 Laptop, 1600 × 900, diciembre de 2026. Tiempo de GPU medido co
 | MSAA ×4 solo donde se dibuja la escena | 15,9 / 18,4 / 20,4 |
 | Calidad Media (×2) | 11,3–15,7 / 15,7 / 16,3 |
 
-El mejor de dos pases de cada variante; con la tarjeta estrangulada los pases malos doblan estas cifras. Sin frenado, las dos salas dan 60 fps. Barranco: ~160 llamadas y 1,2 M de triángulos en reposo; con sombras en movimiento, hasta 2,6 M.
+El mejor de dos pases de cada variante; con la tarjeta estrangulada los pases malos doblan estas cifras. Con la tarjeta menos caliente, las dos salas en reposo dan 60 fps. **En una sesión larga no se sostienen:** 15 minutos en Alta dieron 35 fps de mediana (p10: 19), con la tarjeta por encima de 86 °C y otras pruebas gráficas en marcha. Falta repetirla con la máquina libre y fría.
+
+Barranco: ~160 llamadas y 1,2 M de triángulos en reposo. En acción se redibujaba la sombra de todo el bosque en cada fotograma (mediana de 2,57 M); ahora, uno sí y otro no (1,45 M).
 
 **Carga.** El 90 % era `getProgramInfoLog`: el navegador esperaba cada shader por turno, con la página congelada. `BoardRenderer.shadersReady()` los pide todos a la vez con `compileAsync` y no dibuja hasta tenerlos. Vale para todos los mapas.
 
