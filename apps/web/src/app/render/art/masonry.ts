@@ -1,0 +1,236 @@
+/**
+ * The stuff the masonry kit is made of (art/scripts/masonry): its baked stone, timber, iron and cloth, and the light that falls
+ * on it. Every fire, window and pool of a map is baked at load into a small volume of colour and direction (bakeLamps), with
+ * the shadows its walls cast, so a hall can have fifty torches for the price of two texture reads. The same shader wets the
+ * stone near the water, sends the water's caustics over it and dims what the party has not seen.
+ */
+import * as THREE from 'three';
+import type { GameMap } from '@aoth/game-core';
+import { withHeightFog } from './height-fog';
+
+export interface Lamp { x: number; y: number; z: number; color: THREE.ColorRepresentation; power: number; reach: number; /** Light of the water: it moves. */ water?: boolean }
+
+const blank3d = () => { const t = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; return t; };
+/** What every material of the kit reads; one board at a time. */
+export const lampField = {
+  lmTex: { value: blank3d() as THREE.Data3DTexture }, lmDir: { value: blank3d() as THREE.Data3DTexture },
+  lmO: { value: new THREE.Vector3() }, lmS: { value: new THREE.Vector3(1, 1, 1) },
+  lmSeen: { value: null as THREE.Texture | null }, lmWater: { value: -1e3 }, lmTime: { value: 0 }, lmOn: { value: 0 },
+};
+
+export const LAMP_GLSL = /* glsl */ `
+  uniform mediump sampler3D lmTex; uniform mediump sampler3D lmDir; uniform vec3 lmO; uniform vec3 lmS; uniform sampler2D lmSeen; uniform float lmWater; uniform float lmTime; uniform float lmOn;
+  float lmHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float lmNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lmHash(i), lmHash(i + vec2(1, 0)), f.x), mix(lmHash(i + vec2(0, 1)), lmHash(i + 1.), f.x), f.y); }
+  float lmWeb(vec2 p) { // the net of light a rippling surface throws
+    float t = lmTime * .55; vec2 q = p + vec2(lmNoise(p * 1.7 + t), lmNoise(p * 1.7 + 7. - t)) * .7;
+    float a = 1. - abs(2. * lmNoise(q * 2.6 + t * .6) - 1.), b = 1. - abs(2. * lmNoise(q * 3.4 - t * .5 + 13.) - 1.);
+    return pow(a * b, 5.) * 2.2;
+  }`;
+
+/** Puts the volume's light, the wet and the fog of war into a standard material. `wet`: 0 what never gets wet. */
+export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet = 1): T {
+  m.userData['lamp'] = true;
+  const own = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    own.call(m, sh, r);
+    Object.assign(sh.uniforms, lampField);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLmP;\n#ifdef USE_FOLD\nattribute float fold; varying float vFold;\n#endif')
+      .replace('#include <fog_vertex>', `#include <fog_vertex>
+        { vec4 w = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+          w = instanceMatrix * w;
+        #endif
+        vLmP = (modelMatrix * w).xyz; }
+        #ifdef USE_FOLD
+          vFold = fold;
+        #endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLmP;\n#ifdef USE_FOLD\nvarying float vFold;\n#endif\n' + LAMP_GLSL)
+      .replace('#include <map_fragment>', `
+        #ifdef USE_FOLD
+          if (vLmP.y < vFold) discard; // a wall that has gone down to let the room be seen
+        #endif
+        #include <map_fragment>`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        float lmUp = vLmP.y - lmWater, lmDamp = ${wet.toFixed(2)} * (1. - smoothstep(.1, .85 + lmNoise(vLmP.xz * 2.3 + vLmP.y) * .9, lmUp));
+        if (lmDamp > 0.) {
+          float algae = lmDamp * smoothstep(.42, .72, lmNoise(vLmP.xz * 3.1 + vLmP.y * 1.7) * .6 + lmNoise(vLmP.xz * 9. - vLmP.y * 6.) * .4 + (1. - smoothstep(0., .5, lmUp)) * .3);
+          diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .47, .45), lmDamp);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .085, .035) * (.6 + dot(diffuseColor.rgb, vec3(1.2))), algae * .8);
+          roughnessFactor = mix(roughnessFactor, .2 + algae * .4, lmDamp * .85);
+        }
+        if (${wet.toFixed(2)} > .9) { // lime the seepage leaves on a wall over the waterline, in runs
+          float lime = smoothstep(.62, .8, lmNoise(vec2((vLmP.x + vLmP.z) * 5.5, vLmP.y * .7)) * .75 + lmNoise(vec2((vLmP.x + vLmP.z) * 17., vLmP.y * 2.3)) * .3) * smoothstep(.15, .7, lmUp) * (1. - smoothstep(1.3, 2.9, lmUp)) * (1. - smoothstep(.3, .6, abs(normalize(cross(dFdx(vLmP), dFdy(vLmP))).y)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40, .41, .36), lime * .5);
+        }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        if (lmOn > 0.) {
+          vec3 lmN = inverseTransformDirection(normal, viewMatrix), lmG = lmN;
+          #ifndef FLAT_SHADED
+            lmG = inverseTransformDirection(normalize(vNormal) * faceDirection, viewMatrix);
+          #endif
+          vec3 lmU = (vLmP + lmG * .17 - lmO) / lmS;
+          vec4 lmC = texture(lmTex, lmU), lmD = texture(lmDir, lmU);
+          lmC.rgb *= 1. + (lmNoise(vec2(lmTime * 3.1, dot(vLmP.xz, vec2(.21, .17)))) - .5) * .22 * (1. - lmD.a); // fires breathe
+          vec3 d = lmD.xyz * 2. - 1.; float k = clamp(length(d), 0., 1.); d /= max(k, .001);
+          float facing = mix(.5, max(dot(lmN, d), 0.) * 1.3 + .07, smoothstep(.05, .75, k));
+          float web = lmD.a * smoothstep(3.4, .2, lmUp) * lmWeb(vLmP.xz + vLmP.y * vec2(.6, .4));
+          vec3 lamp = lmC.rgb * facing + lmC.rgb * web * 1.6;
+          reflectedLight.directDiffuse += lamp * material.diffuseColor;
+          vec3 V = normalize(cameraPosition - vLmP), Hh = normalize(V + d);
+          float gloss = 1. - material.roughness, sharp = exp2(2. + gloss * 8.5);
+          reflectedLight.directSpecular += lmC.rgb * k * pow(max(dot(lmN, Hh), 0.), sharp) * (sharp + 8.) * .011 * (.35 + gloss * gloss * 1.6) * step(0., dot(lmG, d) + .2);
+          float open = mix(.3, 1., lmC.a);
+          reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open;
+        }`)
+      .replace('#include <opaque_fragment>', `if (lmOn > 0.) outgoingLight *= texture2D(lmSeen, vLmP.xz / lmS.xz).r;
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `mason-${key}`;
+  return withHeightFog(m);
+}
+
+/** Figures, props and whatever else stands in the halls: the same light on materials that are not the kit's. */
+export function lampLit(root: THREE.Object3D) {
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.MeshStandardMaterial[]) {
+      if (!m.isMeshStandardMaterial || m.transparent || m.userData['lamp']) continue;
+      lit(m, m.customProgramCacheKey(), 0);
+      m.needsUpdate = true;
+    }
+  });
+}
+
+const DIR = '/assets/textures/masonry/';
+function tex(file: string, colour = false) {
+  const t = new THREE.TextureLoader().load(`${DIR}${file}.webp`);
+  t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (colour) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+/** Colour, normal and packed occlusion-roughness-metal of a baked set. `down`: a normal map whose green runs against v. */
+const set = (name: string, down: boolean) => {
+  const orm = tex(`${name}-orm`);
+  return { map: tex(`${name}-color`, true), normalMap: tex(`${name}-normal`), normalScale: new THREE.Vector2(1, down ? -1 : 1), aoMap: orm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1 };
+};
+
+const made = new Map<string, THREE.Material>();
+/** The material a slot of a mason_ piece stands for (lay.py). Tints are stored at half there. `fold`: for walls that go down. */
+export function masonSlot(name: string, fold = false): THREE.MeshStandardMaterial {
+  const key = name + (fold ? '-fold' : '');
+  let m = made.get(key) as THREE.MeshStandardMaterial | undefined;
+  if (m) return m;
+  const tint = new THREE.Color(2, 2, 2), base = { vertexColors: true, color: tint };
+  if (name === 'glow') { // light itself; the folded walls' own is clipped with them
+    m = new THREE.MeshStandardMaterial({ ...base, color: 0x000000, roughness: 1 });
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vColor.rgb * 5.;'); };
+  } else if (name === 'stone' || name === 'wood') m = new THREE.MeshStandardMaterial({ ...base, ...set(name, true) });
+  else if (name === 'cloth') m = new THREE.MeshStandardMaterial({ ...base, map: tex('cloth', true), roughness: 0.92, side: THREE.DoubleSide });
+  else if (name === 'ceremonial') m = new THREE.MeshStandardMaterial({ ...base, ...set('pave-ceremonial', false) });
+  else if (name === 'rock') return bedrockMaterial();
+  else m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.9 });
+  if (fold) m.defines = { ...m.defines, USE_FOLD: 1 };
+  made.set(key, lit(m, key, name === 'glow' || name === 'cloth' ? 0 : 1));
+  return m;
+}
+export function pavingMaterial(kind: string) {
+  const key = `pave-${kind}`;
+  // the two darkest rocks are lifted a little: a floor has to show who stands on it
+  if (!made.has(key)) made.set(key, lit(new THREE.MeshStandardMaterial({ ...set(key, false), color: new THREE.Color().setScalar(kind === 'setts' ? 1.9 : kind === 'quayside' ? 1.35 : 1) }), key, 0.6));
+  return made.get(key) as THREE.MeshStandardMaterial;
+}
+export function bedrockMaterial() {
+  if (!made.has('bedrock')) {
+    const map = tex('rock', true);
+    map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, color: new THREE.Color(1.7, 1.75, 1.8), roughness: 0.95 });
+    // from three sides: it falls too steeply for one flat projection
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+      vec3 rkN = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(4.)), rkP = vLmP * .22; rkN /= rkN.x + rkN.y + rkN.z;
+      diffuseColor *= texture2D(map, rkP.zy) * rkN.x + texture2D(map, rkP.xz) * rkN.y + texture2D(map, rkP.xy) * rkN.z;`); };
+    made.set('bedrock', lit(m, 'bedrock', 0));
+  }
+  return made.get('bedrock') as THREE.MeshStandardMaterial;
+}
+
+// ---------------------------------------------------------------- the light volume
+/** Texels to a cell, across and up. */
+const FINE = 3;
+/**
+ * Bakes the lamps' light over the board. `solid(x, y, z)` says what stops it. Colour and how open to the air a point is go to
+ * one texture, the direction most of the light comes from (and how much of it is the water's) to the other.
+ */
+export function bakeLamps(map: GameMap, lamps: Lamp[], solid: (x: number, y: number, z: number) => boolean) {
+  let high = 0;
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) high = Math.max(high, map.levelAt(x, y));
+  const y0 = map.minLevel * 0.5 - 0.7, top = high * 0.5 + 3.7;
+  const nx = map.width * FINE, nz = map.height * FINE, ny = Math.ceil((top - y0) * FINE), n = nx * ny * nz;
+  // what stops light, twice as fine
+  const G = FINE * 2, gx = map.width * G, gz = map.height * G, gy = ny * 2, wall = new Uint8Array(gx * gy * gz);
+  for (let k = 0; k < gz; k++) for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) if (solid((i + 0.5) / G, y0 + (j + 0.5) / G, (k + 0.5) / G)) wall[(k * gy + j) * gx + i] = 1;
+  const blocked = (x: number, y: number, z: number) => {
+    const i = Math.floor(x * G), j = Math.floor((y - y0) * G), k = Math.floor(z * G);
+    return i >= 0 && j >= 0 && k >= 0 && i < gx && j < gy && k < gz && wall[(k * gy + j) * gx + i] === 1;
+  };
+  const rgb = new Float32Array(n * 3), dir = new Float32Array(n * 3), lum = new Float32Array(n), wet = new Float32Array(n);
+  const c = new THREE.Color();
+  for (const l of lamps) {
+    c.set(l.color);
+    const bright = (c.r * 0.3 + c.g * 0.55 + c.b * 0.15) || 1, R = l.reach;
+    const i0 = Math.max(0, Math.floor((l.x - R) * FINE)), i1 = Math.min(nx - 1, Math.ceil((l.x + R) * FINE)), k0 = Math.max(0, Math.floor((l.z - R) * FINE)), k1 = Math.min(nz - 1, Math.ceil((l.z + R) * FINE));
+    const j0 = Math.max(0, Math.floor((l.y - R - y0) * FINE)), j1 = Math.min(ny - 1, Math.ceil((l.y + R - y0) * FINE));
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const px = (i + 0.5) / FINE, py = y0 + (j + 0.5) / FINE, pz = (k + 0.5) / FINE, dx = l.x - px, dy = l.y - py, dz = l.z - pz, d = Math.hypot(dx, dy, dz);
+      if (d >= R || blocked(px, py, pz)) continue;
+      const steps = Math.ceil(d * G * 0.6), clear = Math.min(1, 0.3 / d); // the first stretch out of a wall lamp is always free
+      let free = 1;
+      for (let s = 1; s < steps && free > 0; s++) { const t = s / steps; if (t < 1 - clear && blocked(px + dx * t, py + dy * t, pz + dz * t)) free -= 0.5; }
+      if (free <= 0) continue;
+      const f = 1 - (d / R) ** 2, a = l.power * free * f * f / (0.35 + d * d), q = (k * ny + j) * nx + i;
+      rgb[q * 3]! += c.r * a; rgb[q * 3 + 1]! += c.g * a; rgb[q * 3 + 2]! += c.b * a;
+      const w = a * bright; lum[q]! += w; if (l.water) wet[q]! += w;
+      dir[q * 3]! += dx / (d + 0.05) * w; dir[q * 3 + 1]! += dy / (d + 0.05) * w; dir[q * 3 + 2]! += dz / (d + 0.05) * w;
+    }
+  }
+  // points inside the stone take their free neighbours' light, so a wall's face never reads the dark behind it
+  const colour = new Uint16Array(n * 4), towards = new Uint8Array(n * 4), half = THREE.DataUtils.toHalfFloat;
+  const at = (i: number, j: number, k: number) => (k * ny + j) * nx + i;
+  const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const;
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const q = at(i, j, k), px = (i + 0.5) / FINE, py = y0 + (j + 0.5) / FINE, pz = (k + 0.5) / FINE;
+    let r = rgb[q * 3]!, g = rgb[q * 3 + 1]!, b = rgb[q * 3 + 2]!, x = dir[q * 3]!, y = dir[q * 3 + 1]!, z = dir[q * 3 + 2]!, s = lum[q]!, w = wet[q]!, m = 1;
+    if (blocked(px, py, pz)) {
+      m = 0;
+      for (const [dx, dy, dz] of AROUND) {
+        const ii = i + dx, jj = j + dy, kk = k + dz;
+        if (ii < 0 || jj < 0 || kk < 0 || ii >= nx || jj >= ny || kk >= nz || blocked((ii + 0.5) / FINE, y0 + (jj + 0.5) / FINE, (kk + 0.5) / FINE)) continue;
+        const o = at(ii, jj, kk); m++; r += rgb[o * 3]!; g += rgb[o * 3 + 1]!; b += rgb[o * 3 + 2]!; x += dir[o * 3]!; y += dir[o * 3 + 1]!; z += dir[o * 3 + 2]!; s += lum[o]!; w += wet[o]!;
+      }
+      m = m || 1;
+    }
+    let open = 0; // how much stone stands round it: the dark of corners, stairwells and alcoves
+    for (const [dx, dy, dz] of AROUND) for (const h of [0.45, 1.1]) if (!blocked(px + dx * h, py + Math.max(dy, -0.2) * h, pz + dz * h)) open++;
+    colour.set([half(Math.min(r / m, 60)), half(Math.min(g / m, 60)), half(Math.min(b / m, 60)), half(open / 12)], q * 4);
+    const e = s > 1e-5 ? 127 / s : 0;
+    towards.set([128 + x * e, 128 + y * e, 128 + z * e, s > 1e-5 ? 255 * w / s : 0], q * 4);
+  }
+  const volume = (data: Uint16Array | Uint8Array, type: THREE.TextureDataType) => {
+    const t = new THREE.Data3DTexture(data as Uint8Array<ArrayBuffer>, nx, ny, nz);
+    t.format = THREE.RGBAFormat; t.type = type; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
+    return t;
+  };
+  const light = volume(colour, THREE.HalfFloatType), way = volume(towards, THREE.UnsignedByteType);
+  lampField.lmTex.value = light; lampField.lmDir.value = way; lampField.lmOn.value = 1;
+  lampField.lmO.value.set(0, y0, 0); lampField.lmS.value.set(map.width, ny / FINE, map.height);
+  return {
+    /** Light at a point, for what is not made of the kit's materials. */
+    at(x: number, y: number, z: number, out: THREE.Color) {
+      const i = Math.floor(x * FINE), j = Math.floor((y - y0) * FINE), k = Math.floor(z * FINE);
+      if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) return out.setRGB(0, 0, 0);
+      const q = at(i, j, k) * 3;
+      return out.setRGB(rgb[q]!, rgb[q + 1]!, rgb[q + 2]!);
+    },
+    dispose() { lampField.lmOn.value = 0; light.dispose(); way.dispose(); },
+  };
+}

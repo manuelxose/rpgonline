@@ -505,7 +505,8 @@ export class BoardRenderer {
     this.fill = new THREE.DirectionalLight(0xffeddb, 0.35);
     s.add(this.fill, this.fill.target);
     this.daylight = [[sun, 0.16], [hemi, 0.85], [bounce, 0.2], [this.fill, 0.5]].map(([light, below]) => ({ light: light as THREE.Light, open: (light as THREE.Light).intensity, below: below as number, colour: (light as THREE.Light).color.clone() }));
-    for (let i = 0; i < this.propLightBudget; i++) {
+    // the vault's fires are baked (masonry.ts): none of them needs a light of its own
+    for (let i = 0; i < (env.look === 'vault' ? 0 : this.propLightBudget); i++) {
       const light = new THREE.PointLight(0xffa050, 0, 5, 2);
       s.add(light);
       this.lightPool.push({ light, src: null, fade: 0, last: 0 });
@@ -741,7 +742,7 @@ export class BoardRenderer {
           continue;
         }
         switch (ch) {
-          case 'P': if (m.def.roofKit === 'masonry') { void this.addProp('support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : (x + y) % 2 ? 'cracked' : 'whole', false); break; } this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
+          case 'P': if (this.vault) { this.addProp('vault_support', x, y); break; } if (m.def.roofKit === 'masonry') { void this.addProp('support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : (x + y) % 2 ? 'cracked' : 'whole', false); break; } this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
           case ',': if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
@@ -947,7 +948,6 @@ export class BoardRenderer {
       if(e.mesh==='wall')this.cornice.setColorAt(e.i,c);
       const fort = this.fort?.entries.get(i);
       if (fort) fort.mesh.setColorAt(fort.index, c);
-      this.vault?.entries.get(i)?.mesh.setColorAt(0, c);
       this.meshOf(e.mesh).setColorAt(e.i, c);
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -1450,6 +1450,7 @@ export class BoardRenderer {
   private tintTerrain() {
     if (!this.terrain || !this.seenTint) return;
     const lower = this.viewLevel < 0, upper = this.viewLevel === 1 && (this.floorView === 1 || this.map.def.storeyLevel != null);
+    this.vault?.setSeen(this.seenTint);
     if (!lower && !upper) { this.terrain.setTint(this.seenTint); return; }
     const W = this.map.width, t = (this.layerTint ??= new Float32Array(this.seenTint.length));
     for (let i = 0; i < t.length; i++) t[i] = this.seenTint[i]! * (upper ? 0.55 : this.map.hasRoof(i % W, Math.floor(i / W)) ? 1 : 0.45);
@@ -1809,7 +1810,8 @@ export class BoardRenderer {
         const gy = this.terrain ? this.terrain.shape.heightAt(x, y) : 0, hk = this.wallH / WALL_H;
         // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
-        const replaced = (this.fort ?? this.vault)?.update(i, gy + drop, s);
+        this.vault?.update(i, (this.wallScale[i]! - CUT_H / WALL_H) / (1 - CUT_H / WALL_H));
+        const replaced = !!this.vault || this.fort?.update(i, gy + drop, s);
         const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
         if (f === 0 || replaced || covered) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
@@ -2080,12 +2082,12 @@ export class BoardRenderer {
       if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       heightFog.time.value = t;
-      this.vault?.animate(t);
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
-      for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
+      for (const v of this.units.values()) if (!v.unit.dead && (this.vault || v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
+      this.vault?.animate(t, this.scene, this.camera.position, this.opts.cutaway ? watch.slice(1) : []); // all but the view's own centre
       this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
       if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;

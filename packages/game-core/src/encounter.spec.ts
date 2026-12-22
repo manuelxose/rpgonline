@@ -61,7 +61,7 @@ describe('los dos encuentros de Rellegar', () => {
     expect(t.objects['gate_14_13']!.state).toBe('open');
   });
 
-  it.each([['canal', 21, 22], ['key', 6, 22], ['forced', 6, 22]] as const)('entrar por «%s» cambia dónde y contra quién empieza el archivo', (how, x, y) => {
+  it.each([['canal', 4, 30], ['key', 20, 24], ['forced', 20, 24]] as const)('entrar por «%s» cambia dónde y contra quién empieza el archivo', (how, x, y) => {
     const s = start('rellegar_ford');
     s.phase = 'heroes';
     const ctx = ctxOf(s);
@@ -69,7 +69,7 @@ describe('los dos encuentros de Rellegar', () => {
     expect(s.mapId).toBe('rellegar_archives');
     expect(s.outcomes).toEqual([`rellegar_ford:${how}`]);
     expect([s.units['kael']!.x, s.units['kael']!.y]).toEqual([x, y]);
-    expect(isWalkable(s, getMap(s.mapId), 22, 21)).toBe(how === 'canal'); // the intake they came in by stays open
+    expect(isWalkable(s, getMap(s.mapId), 5, 29)).toBe(how === 'canal'); // the intake they came in by stays open
     expect(s.objects['pillar_library']!.hp).toBe(how === 'forced' ? 2 : 4);
     // a new board begins with the heroes' round, whatever round the campaign is on
     s.round = s.since = 9; delete s.order;
@@ -86,17 +86,17 @@ describe('derrumbe', () => {
     expect([p.hp, p.state]).toEqual([2, 'cracked']);
     s.revealedAreas.push('escalera');
     let t: GameState = s;
-    for (let i = 0; i < 30 && t.objects['pillar_stair']!.hp === 2; i++) { put(t, 'kael', 10, 21); const r = applyCommand(t, 'p', { type: 'interact', heroId: 'kael', objectId: 'pillar_stair' }); expect(r.ok).toBe(true); t = r.state; }
+    for (let i = 0; i < 30 && t.objects['pillar_stair']!.hp === 2; i++) { put(t, 'kael', 18, 25); const r = applyCommand(t, 'p', { type: 'interact', heroId: 'kael', objectId: 'pillar_stair' }); expect(r.ok).toBe(true); t = r.state; }
     expect(t.objects['pillar_stair']!.hp).toBe(3);
-    expect([isWalkable(s, map, 8, 19), isWalkable(s, map, 22, 21)]).toEqual([true, false]);
+    expect([isWalkable(s, map, 20, 22), isWalkable(s, map, 5, 29)]).toEqual([true, false]);
     crack(ctx, p, 9);
-    expect([isWalkable(s, map, 8, 19), isWalkable(s, map, 22, 21)]).toEqual([false, true]); // the stair is shut and the intake open
+    expect([isWalkable(s, map, 20, 22), isWalkable(s, map, 5, 29)]).toEqual([false, true]); // the stair is shut and the intake open
   });
 
   it('el agua que entra cuesta el doble y sin pilares gana el Hueco, con su desenlace', () => {
     const s = start('rellegar_archives'), ctx = ctxOf(s);
     crack(ctx, s.objects['pillar_armoury']!, 9);
-    expect(s.flood!['16,11']).toBe(true);
+    expect(s.flood!['8,20']).toBe(true);
     for (const id of ['pillar_library', 'pillar_hall', 'pillar_stair']) crack(ctx, s.objects[id]!, 9);
     expect(supportsLeft(s)).toBe(0);
     expect(s.phase).toBe('defeat');
@@ -109,11 +109,11 @@ describe('derrumbe', () => {
       const s = start('rellegar_archives'), ctx = ctxOf(s), map = getMap(s.mapId);
       for (const u of Object.values(s.units)) if (u.side === 'enemy') u.dead = true;
       ids.forEach((id, i) => { if (m & (1 << i)) crack(ctx, s.objects[id]!, 9); });
-      for (const from of ['6,4', '9,13', '20,5', '15,15', '7,22', '22,23']) {
+      for (const from of ['10,4', '20,14', '8,12', '14,22', '3,20', '20,25', '5,31']) {
         const seen = new Set([from]), queue = [from.split(',').map(Number)];
         while (queue.length) { const [x, y] = queue.shift()!; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x! + dx!, ny = y! + dy!; if (!seen.has(`${nx},${ny}`) && isWalkable(s, map, nx, ny) && map.canClimb(x!, y!, nx, ny)) { seen.add(`${nx},${ny}`); queue.push([nx, ny]); } } }
-        expect(seen.has('7,22') || seen.has('22,23'), `máscara ${m} desde ${from}`).toBe(true);
-        if (from !== '7,22' && from !== '22,23') expect(seen.has('6,4'), `el Registro, máscara ${m} desde ${from}`).toBe(true);
+        expect(seen.has('20,25') || seen.has('5,31'), `máscara ${m} desde ${from}`).toBe(true);
+        if (from !== '20,25' && from !== '5,31') expect(seen.has('10,4'), `el Registro, máscara ${m} desde ${from}`).toBe(true);
       }
     }
   });
@@ -133,9 +133,9 @@ describe('el estanque', () => {
       expect(r).toMatchObject({ ok: true });
       const pool = Object.values(r.state.objects).filter((o) => o.pool === 'fondo');
       expect(pool.map((o) => o.holds).sort()).toEqual(['current', 'lantern', 'silt', 'silt']);
-      if (r.state.units['kael']!.y !== 19) continue;
+      if (r.state.units['kael']!.y !== 26) continue;
       swept = true;
-      expect(r.state.units['kael']).toMatchObject({ x: 22, y: 19 });
+      expect(r.state.units['kael']).toMatchObject({ x: 14, y: 26 });
       expect(pool.every((o) => o.state === 'closed' && !o.known)).toBe(true);
     }
     expect(swept).toBe(true);

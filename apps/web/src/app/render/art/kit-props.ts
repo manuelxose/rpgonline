@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { withHeightFog } from './height-fog';
+import { masonSlot } from './masonry';
 
 /**
  * Blender pieces placed on a cell: the decor a map lists (MapDef.decor) and the things of an encounter (encounter.ts), the
@@ -9,7 +10,7 @@ import { withHeightFog } from './height-fog';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; fire?: [number, number, number]; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'rellegar_coffer_closed' }, open: { model: 'rellegar_coffer_open' } };
@@ -35,15 +36,36 @@ export const DECOR = {
   hearth: { states: one('rellegar_hearth', { at: [0, 0.1] }), fire: [0, 0.2, -0.2] },
   window: { states: one('rellegar_window', { at: [0, 0.12] }), warm: [0, 0.9, 0.1] },
   newel: { states: one('rellegar_newel'), fire: [0, 1.0, 0] },
-  // the vault look's: its windows and niches are part of the wall behind them (vault.ts), here they only give their light
-  vault_window: { states: { '': null }, warm: [0, 1.35, 0.35] },
-  vault_niche: { states: { '': null } },
-  cask: { states: one('rellegar_vault_cask') },
-  jars: { states: one('rellegar_vault_jars') },
-  book_pile: { states: one('rellegar_vault_books') },
-  rosette: { states: one('rellegar_vault_rosette', { lift: 0.005 }) },
-  water_lantern: { states: one('rellegar_vault_lantern', { lift: 0.36 }), warm: [0, 1.5, 0] },
-  water_plinth: { states: one('rellegar_vault_plinth', { lift: 0.36 }) },
+  // the masonry kit (art/scripts/masonry). What a wall carries is built into it by the vault look (vault.ts): here it only gives
+  // its light. It takes the wall behind its cell and behind the next one to its right.
+  bay_shelf: { states: { '': null }, warm: [0.5, 1.7, 0.3] },
+  bay_window: { states: { '': null }, warm: [0.5, 1.5, 0.35] },
+  bay_saint: { states: { '': null } },
+  bay_cloth: { states: { '': null } },
+  bay_arms: { states: { '': null } },
+  bay_hearth: { states: { '': null }, fire: [0.5, 0.12, -0.3], blaze: 5 },
+  rosette: { states: one('mason_rosette') },
+  carpet: { states: one('mason_carpet') },
+  armillary: { states: one('mason_armillary'), warm: [0, 1.5, 0] },
+  study_table: { states: one('mason_study_table'), fire: [0.36, 0.84, 0.2] },
+  study_bench: { states: one('mason_bench') },
+  reading_desk: { states: one('mason_reading_desk'), fire: [0.31, 1.35, -0.12] },
+  bookcase: { states: one('mason_bookcase') },
+  ladder: { states: one('mason_ladder') },
+  candelabrum: { states: one('mason_candelabrum'), fire: [0, 1.5, 0], blaze: 2.4 },
+  fire_basket: { states: one('mason_brazier'), fire: [0, 0.86, 0], blaze: 4.5 },
+  arms_rack: { states: one('mason_weapon_rack') },
+  workbench: { states: one('mason_workbench') },
+  grindstone: { states: one('mason_grindstone') },
+  crates: { states: one('mason_crates') },
+  barrel_group: { states: one('mason_barrel_group') },
+  store_shelf: { states: one('mason_store_shelf') },
+  rubble_heap: { states: one('mason_rubble_heap') },
+  sunk_column: { states: one('mason_sunk_a', { lift: -0.4 }) },
+  sunk_stump: { states: one('mason_sunk_b', { lift: -0.4 }) },
+  water_light: { states: one('mason_water_light'), fire: [0, 0.2, 0], blaze: 1.8 },
+  sluice: { states: one('mason_sluice', { at: [0.5, 0], lift: 0.5 }) },
+  chain: { states: one('mason_chain', { at: [0.5, 0] }) },
 } satisfies Record<string, KitSpec>;
 
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
@@ -53,7 +75,7 @@ const THINGS = {
   cache_tracks: { states: one('rellegar_tracks', { lift: 0.01 }) }, cache_lectern: { states: one('rellegar_lectern'), fire: [0.3, 0.95, -0.13] },
   cache_winch: { states: one('rellegar_winch') }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
   support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52 },
-  vault_support: { states: { whole: { model: 'rellegar_vault_pillar_whole' }, cracked: { model: 'rellegar_vault_pillar_cracked' }, fallen: { model: 'rellegar_vault_pillar_fallen' } }, ring: 0.56 },
+  vault_support: { states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56 },
   cache_sunken: { states: { closed: { model: 'rellegar_bundle_closed', lift: -0.12 }, open: { model: 'rellegar_bundle_open', lift: -0.16 } }, rune: [0, 0.35, 0] },
   debris: { states: { '': { model: 'rellegar_debris', scale: 1.15 }, cut: null } },
 } satisfies Record<string, KitSpec>;
@@ -63,24 +85,24 @@ export type DecorKind = keyof typeof DECOR;
 export type KitKind = DecorKind | keyof typeof THINGS;
 export const isKit = (kind: string): kind is KitKind => kind in KIT;
 
-export interface KitPart { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial }
+export interface KitPart { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; /** The material's name in Blender. */ slot: string }
 
 const slots = new Map<string, THREE.MeshStandardMaterial>();
 /** The materials the Blender slots stand for: painted PBR sets tinted by the baked occlusion, plain colour, or light. */
 function slot(name: string): THREE.MeshStandardMaterial {
   let m = slots.get(name);
   if (m) return m;
-  if (name === 'ashlar' || name === 'oak' || name === 'vault') {
+  if (name === 'ashlar' || name === 'oak') {
     const tex = (f: string) => {
       const t = new THREE.TextureLoader().load(`/assets/textures/tower/${name}-${f}.webp`);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       return t;
     };
     // the abbey's own masonry, painted for it (art/rellegar/prompts.json); its timber is the tower's
-    const map = name === 'oak' ? tex('color') : new THREE.TextureLoader().load(`/assets/textures/twilight/${name === 'vault' ? 'vault_wall' : name}.webp`);
+    const map = name === 'oak' ? tex('color') : new THREE.TextureLoader().load(`/assets/textures/twilight/${name}.webp`);
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.colorSpace = THREE.SRGBColorSpace;
-    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, ...(name === 'oak' ? { normalMap: tex('normal'), roughnessMap: tex('roughness'), color: new THREE.Color(1.05, 1.25, 1.4) } : { roughness: 0.85, color: name === 'vault' ? new THREE.Color(4.2, 4.2, 4.2) : new THREE.Color(1.55, 1.65, 1.75) }) });
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, ...(name === 'oak' ? { normalMap: tex('normal'), roughnessMap: tex('roughness'), color: new THREE.Color(1.05, 1.25, 1.4) } : { roughness: 0.85, color: new THREE.Color(1.55, 1.65, 1.75) }) });
   } else if (name === 'foliage') {
     const map = new THREE.TextureLoader().load('/assets/textures/twilight/foliage.webp');
     map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4;
@@ -112,7 +134,7 @@ export function loadKit(model: string): Promise<KitPart[]> {
   let ready = library.get(model);
   if (!ready) library.set(model, ready = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/models/environment/${model}.glb`).then(({ scene }) => {
     scene.updateMatrixWorld(true);
-    const ours = model.startsWith('rellegar_'), parts: KitPart[] = [];
+    const ours = model.startsWith('rellegar_'), mason = model.startsWith('mason_'), parts: KitPart[] = [];
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const src = o.geometry as THREE.BufferGeometry, g = new THREE.BufferGeometry();
@@ -124,8 +146,9 @@ export function loadKit(model: string): Promise<KitPart[]> {
       g.setIndex(src.index);
       g.applyMatrix4(o.matrixWorld);
       const own = o.material as THREE.MeshStandardMaterial;
+      if (mason) { parts.push({ geometry: g, material: masonSlot(own.name), slot: own.name }); return; }
       if (!ours) own.flatShading = !own.map; else if (own.name !== 'foliage') boxUv(g);
-      parts.push({ geometry: g, material: ours ? slot(own.name) : withHeightFog(own) });
+      parts.push({ geometry: g, material: ours ? slot(own.name) : withHeightFog(own), slot: own.name });
     });
     if (model.startsWith('raven_')) { // the tower's furniture comes at any size: one cell wide, centred on its feet
       const box = new THREE.Box3();

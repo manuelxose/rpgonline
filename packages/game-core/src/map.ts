@@ -75,7 +75,9 @@ export interface MapDef {
 /** Ground paint characters for `MapDef.ground`. */
 /** `MapDef.ground` character for a cell left to take its ground from what stands around it (GameMap.groundAt). */
 export const AUTO_GROUND = 'a';
-export const GROUNDS: Record<string, string> = { g: 'grass', d: 'dirt', m: 'mud', r: 'rock', v: 'gravel', s: 'stone', f: 'forest_floor', w: 'wet' };
+export const GROUNDS: Record<string, string> = { g: 'grass', d: 'dirt', m: 'mud', r: 'rock', v: 'gravel', s: 'stone', f: 'forest_floor', w: 'wet',
+  // pavings of the masonry kit (render/art/pavement.ts)
+  l: 'flagstone', q: 'quayside', c: 'cobble', e: 'ceremonial', t: 'setts', x: 'ruined' };
 
 /** Light, sky, fog and surroundings of an outdoor map; every field is editable in the world creator. */
 export interface EnvironmentDef {
@@ -95,6 +97,8 @@ export interface EnvironmentDef {
   surroundings: { terrain: 'valley' | 'none'; trees: number; mountains: boolean; ruins: boolean };
   particles: ('leaves' | 'fireflies' | 'dust' | 'mist')[];
   grading: { exposure: number };
+  /** The vault look: colour and strength (1 = as the pieces burn) of its torches, candles and windows. */
+  fires?: { color: string; power: number };
   /** Colour of rivers, ponds and canals, near the shore and where they are deep; absent = by what the water is. */
   water?: { shallow: string; deep: string };
   /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */
