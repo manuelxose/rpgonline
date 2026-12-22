@@ -188,7 +188,7 @@ function explore(provisional) {
     };
     if (n.outcomes) {
       const clean = new Set([...flags].filter((f) => !f.startsWith('grade:')));
-      const runs = provisional ? n.outcomes.filter((o) => o.grade !== 'retreat') : n.outcomes;
+      const runs = provisional && n.engine.status === 'needs' ? n.outcomes.filter((o) => o.grade !== 'retreat') : n.outcomes;
       for (const o of runs) leave(add(o.grade ? new Set([...clean, `grade:${o.grade}`]) : clean, o.effects), o.to);
     } else if (n.choices) {
       const open = n.choices.filter((c) => holds(c.when, flags));

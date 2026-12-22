@@ -63,7 +63,7 @@ describe('Chapter I in the campaign book', () => {
       if (p.phase === 'map') { expect(destinations(book, p).map((x) => x.id)).toEqual(['crypt']); queue.push(bookStep(book, p, { type: 'go', to: 'crypt' })); continue; }
       if (p.phase === 'mission') {
         for (const h of Object.keys(p.party)) expect(bookHealth(p, h).hp, h).toBeGreaterThan(bookHealth(p, h).max / 2); // the road tires the party, it does not decide the fight
-        queue.push(fight(p, 'heroes'), fight(p, 'heroes', book, { rounds: 14 }), fight(p, 'hollow'));
+        queue.push(fight(p, 'heroes'), fight(p, 'heroes', book, { rounds: 14 }), fight(p, 'hollow'), fight(p, 'hollow', book, { withdrew: true }));
         continue;
       }
       if (entrance(book, p)) {
@@ -144,7 +144,36 @@ describe('Chapter I in the campaign book', () => {
     expect(gradeOf({ ...r, rounds: 14 })).toBe('costly');
     expect(gradeOf({ ...r, hp: { kael: { hp: 0, max: 12 } } })).toBe('costly');
     expect(gradeOf({ ...r, by: 'hollow' })).toBe('defeat');
+    expect(gradeOf({ ...r, by: 'hollow', withdrew: true })).toBe('retreat');
     expect(gradeOf({ ...r, mapId: 'other', rounds: 40 })).toBe('complete');
+  });
+
+  it('brings to the crypt what the day left, and tells the retreat in its own page', () => {
+    const inside = (prefer: Record<string, string>, b = book, flags?: string[]) => {
+      let p = enlist(startBook(b, 7), b);
+      for (let i = 0; i < 200 && p.phase !== 'mission'; i++) {
+        if (p.phase === 'map') p = bookStep(b, p, { type: 'go', to: 'crypt' });
+        else if (entrance(b, p)) p = skirmish(p, 'complete', b);
+        else { const open = p.chosen ? [] : choicesOf(b, p, p.scene!).filter((c) => c.open); p = bookStep(b, p, open.length ? { type: 'choose', choice: prefer[p.scene!] ?? open[0]!.id } : { type: 'next' }); }
+      }
+      return flags ? { ...p, flags } : p;
+    };
+    const board = (p: BookProgress) => bookGame(book, bookStep(book, p, { type: 'start', seed: 3 }), {});
+    const p = inside(relief), s = board(p);
+    expect(s.flags).toMatchObject({ stair: 1, relief: 1 });
+    expect(s.units['e1_hollow_guard']!.still).toBe(true);
+    expect(board(inside(steel)).flags['relief']).toBeUndefined();
+    const scouted = board({ ...p, flags: [...p.flags.filter((f) => f !== 'plan_relief'), 'plan_steel', 'stair_scouted', 'rope_answered'] });
+    expect([scouted.scouted, scouted.flags['bell']]).toEqual([['hall'], 1]);
+    const old = board({ ...p, flags: [] }); // saved before Chapter I: the crypt of always
+    expect([old.flags['stair'], old.scouted, old.units['e1_hollow_guard']!.still]).toEqual([undefined, undefined, undefined]);
+
+    const q = fight(p, 'hollow', book, { withdrew: true });
+    expect([q.scene, q.results.crypt, q.xp.kael]).toEqual(['c1_retreat', 'hollow', 1]);
+    expect(q.purse.gold).toBe(p.purse.gold); // no prize
+    expect(told(q)).not.toContain('crypt_lost');
+    expect(restoreBook(book, JSON.parse(JSON.stringify(q)))).toEqual(q);
+    expect(() => fight(p, 'heroes', book, { withdrew: true })).toThrow();
   });
 
   it('opens the books saved while some scenes were still told twice', () => {
@@ -202,6 +231,8 @@ describe('Chapter I in the campaign book', () => {
       expect(open('c1_e2', ['market_saved']).flags).toMatchObject({ shut: 2 });
       expect(open('c1_e2', ['streets_saved', 'hounds_thinned']).flags).toMatchObject({ shut: 1, calm: 1 });
       expect(open('c1_e4', []).clock!.limit).toBe(13);
+      const guards = (flags: string[]) => Object.values(open('c1_e4', flags).units).filter((u) => u.defId === 'hollow_guard').length;
+      expect([guards([]), guards(['crypt_retreat'])]).toEqual([5, 3]); // whoever left the crypt in time meets fewer of them
       for (const f of [['streets_saved'], ['town_knows'], ['streets_saved', 'town_knows']]) expect(open('c1_e4', f).clock!.limit).toBe(15);
     });
   });

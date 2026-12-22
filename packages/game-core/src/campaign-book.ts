@@ -1,5 +1,5 @@
 import type { GameState, HeroProgress } from './types';
-import { createGame, npcs, partyOf } from './engine';
+import { applyOdds, createGame, npcs, partyOf, type Odds } from './engine';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES, classesOf } from './content/classes';
@@ -33,7 +33,7 @@ export type Condition = Requirement | { flag: string } | { not: Condition }
   | { party: string }
   /** How a mission went, beyond who won it (`gradeOf`). */
   | { grade: [mission: string, grade: Grade] };
-export type Grade = 'complete' | 'costly' | 'partial' | 'defeat';
+export type Grade = 'complete' | 'costly' | 'partial' | 'retreat' | 'defeat';
 
 export type Consequence =
   | { type: 'flag'; id: string }
@@ -111,11 +111,13 @@ export interface Place {
   requires?: Condition[];
   /** Read on arrival; for a mission, its briefing. */
   scene: string;
-  /** What was done before changes the board (skirmishes): more rounds on its clock, or flags its map reads. */
-  odds?: { when: Condition[]; rounds?: number; flags?: Record<string, number> }[];
+  /** What was done before changes the board. */
+  odds?: ({ when: Condition[] } & Odds)[];
   /** Epilogues; the book's common ones when absent. */
   won?: string;
   lost?: string;
+  /** Told instead of `lost` when the party withdrew in time. */
+  withdrew?: string;
   /** Ends the campaign once resolved. */
   finale?: boolean;
   /** Resolving it starts Act II: monsters' second values and the Act II market (REGLAMENTO §20.6). */
@@ -210,6 +212,8 @@ export interface MissionReport {
   loot?: string[];
   /** Wounded lifted or prisoners led out (MissionDef.relief, .prisoners): gold for each, one at most if the Hollow won. */
   rescued?: number;
+  /** The Hollow won because the party left by the stairs. */
+  withdrew?: true;
   /** Everyone escorted, guarded or led out, by unit; the dead have 0. */
   npcs?: Record<string, { hp: number; max: number }>;
 }
@@ -327,10 +331,10 @@ const PAR: Record<string, number> = { crypt_of_ashes: 13 };
  * A complete win leaves nobody down and whoever was guarded with half their health, and is not late where the map says so.
  * In the gallery and the three streets (docs/narrative, encounters.md) what counts is who got out, not who fell.
  */
-export const gradeOf = (r: Pick<MissionReport, 'mapId' | 'by' | 'rounds' | 'hp' | 'npcs' | 'rescued'>): Grade => {
+export const gradeOf = (r: Pick<MissionReport, 'mapId' | 'by' | 'rounds' | 'hp' | 'npcs' | 'rescued' | 'withdrew'>): Grade => {
   const won = r.by === 'heroes', guarded = Object.values(r.npcs ?? {}), whole = guarded.every((n) => n.hp * 2 >= n.max);
   if (r.mapId === 'c1_e3') return won ? (guarded.every((n) => n.hp > 0) ? 'complete' : 'costly') : (r.rescued ?? 0) >= 2 ? 'partial' : 'defeat';
-  if (!won) return 'defeat';
+  if (!won) return r.withdrew ? 'retreat' : 'defeat';
   if (r.mapId === 'c1_e4') return whole ? 'complete' : 'partial';
   return whole && r.rounds <= (PAR[r.mapId] ?? Infinity) && Object.values(r.hp).every((h) => h.hp > 0) ? 'complete' : 'costly';
 };
@@ -653,6 +657,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   if (r.mapId !== place.mapId) throw new Error('Ese resultado es de otra mazmorra.');
   const heroes = Object.keys(p.party);
   if ((r.by !== 'heroes' && r.by !== 'hollow') || Object.keys(r.party).length !== heroes.length || !heroes.every((h) => r.party[h])) throw new Error('Ese resultado no es válido.');
+  if (r.withdrew && r.by !== 'hollow') throw new Error('Ese resultado no es válido.');
   if (r.loot && (!Array.isArray(r.loot) || !r.loot.every((i) => i in ITEMS))) throw new Error('Ese resultado no es válido.');
   const { party, loot, ...rest } = r;
   p.run = undefined;
@@ -681,7 +686,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   reward(p, place.reward?.[r.by], r.by);
   hollowShops(p);
   p.phase = 'epilogue';
-  tell(book, p, (r.by === 'heroes' ? place.won : place.lost) ?? book.epilogue[r.by]);
+  tell(book, p, (r.by === 'heroes' ? place.won : (r.withdrew && place.withdrew) || place.lost) ?? book.epilogue[r.by]);
 }
 
 function reward(p: BookProgress, w: Reward | undefined, by: 'heroes' | 'hollow') {
@@ -801,10 +806,7 @@ export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<str
   if (!p.run) throw new Error('No hay misión en curso.');
   const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p) });
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
-  for (const o of placeOf(book, p.run.mission).odds ?? []) if (all(p, o.when)) {
-    Object.assign(s.flags, o.flags);
-    if (s.clock) s.clock.limit += o.rounds ?? 0;
-  }
+  for (const o of placeOf(book, p.run.mission).odds ?? []) if (all(p, o.when)) applyOdds(s, o);
   return s;
 }
 
@@ -816,6 +818,7 @@ export function missionReport(s: GameState): MissionReport | null {
   return {
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
     ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),
+    ...(s.flags['withdrawn'] ? { withdrew: true as const } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
     hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),
   };

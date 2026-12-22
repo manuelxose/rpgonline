@@ -45,7 +45,14 @@ export const ASHES_BOOK: CampaignBook = {
     { id: 'brasal', kind: 'town', name: 'Brasal', region: 'brasal', x: 0.465, y: 0.478, art: 'market', scene: 'market' },
 
     { id: 'crypt', kind: 'mission', act: 0, name: 'La Cripta de las Cenizas', region: 'brasal', x: 0.505, y: 0.57, mapId: 'crypt_of_ashes', art: 'crypt',
-      scene: 'crypt', reward: { heroes: { gold: 25 } }, won: 'crypt_won', lost: 'crypt_lost' },
+      scene: 'crypt', reward: { heroes: { gold: 25 } }, won: 'crypt_won', lost: 'crypt_lost', withdrew: 'c1_retreat',
+      // what the party did in Chapter I (docs/narrative, encounters.md#crypt); a book saved before it has no plan and plays the crypt as it was
+      odds: [
+        ...['plan_relief', 'plan_seal', 'plan_truth', 'plan_steel'].map((flag) => ({ when: [{ flag }], flags: { stair: 1 }, still: 'e1_hollow_guard', note: 'stairOpen' as const })),
+        { when: [{ flag: 'plan_relief' }], flags: { relief: 1 }, note: 'reliefKnown' },
+        { when: [{ flag: 'stair_scouted' }], scouted: 'hall', note: 'hallKnown' },
+        { when: [{ flag: 'rope_answered' }], flags: { bell: 1 }, note: 'bellPromised' },
+      ] },
 
     // Chapter I: fought from their own page of the story (content/ashes-chapter-1.ts)
     { id: 'c1_e1', kind: 'skirmish', act: 0, name: 'La Cuesta de la Puerta', region: 'brasal', x: 0.465, y: 0.478, mapId: 'c1_e1', art: 'inc-presence', scene: 'c1_e1' },
@@ -53,7 +60,8 @@ export const ASHES_BOOK: CampaignBook = {
       odds: [{ when: [{ flag: 'streets_saved' }], flags: { shut: 1 } }, { when: [{ flag: 'market_saved' }], flags: { shut: 2 } }, { when: [{ flag: 'hounds_thinned' }], flags: { calm: 1 } }] },
     { id: 'c1_e3', kind: 'skirmish', act: 0, name: 'La galería del Siete', region: 'brasal', x: 0.465, y: 0.478, mapId: 'c1_e3', art: 'mines', scene: 'c1_e3' },
     { id: 'c1_e4', kind: 'skirmish', act: 0, name: 'Las tres calles', region: 'brasal', x: 0.465, y: 0.478, mapId: 'c1_e4', art: 'village', scene: 'c1_e4',
-      odds: [{ when: [{ flag: 'streets_saved' }], rounds: 2 }, { when: [{ flag: 'town_knows' }, { not: { flag: 'streets_saved' } }], rounds: 2 }] },
+      odds: [{ when: [{ flag: 'streets_saved' }], rounds: 2 }, { when: [{ flag: 'town_knows' }, { not: { flag: 'streets_saved' } }], rounds: 2 },
+        { when: [{ flag: 'crypt_retreat' }], without: ['e2_hollow_guard', 'e3_hollow_guard'] }] },
 
     { id: 'i1', kind: 'mission', act: 1, name: 'Las Forjas Anegadas', region: 'calderas', x: 0.505, y: 0.155, mapId: 'drowned_forges', art: 'forges',
       requires: [{ of: ['crypt'] }], scene: 'forges', reward: { heroes: { relic: 'last_flame_hammer' }, hollow: { relic: 'anvil_chain' } }, won: 'forges_won', lost: 'forges_lost' },

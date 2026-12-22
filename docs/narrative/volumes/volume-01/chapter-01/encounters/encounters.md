@@ -31,6 +31,19 @@ Bots en los dos bandos, 50 partidas por casilla. «Mixto» es un grupo legal dis
 
 Los intervalos van según lo hecho antes: `hounds_thinned` sube mucho `c1_e2`, y dos rondas más suben algo `c1_e4`. **Los grupos mixtos ganan bastante menos que el inicial** en `c1_e2` y `c1_e4`; no se ha medido qué héroes lo explican. Un bot no es un jugador: falta verlo con personas.
 
+Con `crypt_retreat`, `c1_e4` se gana el 88 % de las veces con el grupo inicial y el 55 % con uno mixto (60 partidas; en la misma tanda, sin la retirada, 71 y 49 %).
+
+**La cripta** con lo hecho antes, 60 partidas por casilla, victorias de cualquier grado:
+
+| Antes | Grupo inicial | Mixto |
+|---|---|---|
+| Nada | 97 % | 65 % |
+| `plan_relief` | 95 % | 72 % |
+| `stair_scouted` | 97 % | 78 % |
+| `rope_answered` | 97 % | 78 % |
+
+La diferencia entre `stair_scouted` y `rope_answered` es nula con bots: la primera es información, que un bot no usa, y en las rondas de la campana los guardias despiertos casi siempre tienen a alguien cerca. Lo que ambas suben viene del guardia quieto.
+
 ### Grados de resultado
 
 El motor solo distingue `heroes` y `hollow`. El libro deduce el grado del informe de cada misión: rondas, vida de los héroes y de los PNJ, y rescatados. Lo hace `gradeOf` para la cripta y las escaramuzas **[hay]**.
@@ -40,7 +53,7 @@ El motor solo distingue `heroes` y `hollow`. El libro deduce el grado del inform
 | **Completa** | Los cuatro en la puerta, nadie derribado | Tiso con la mitad de la vida o más y nadie derribado | 3 fuera y ningún minero muerto | Nadie derribado al final y ≤ 13 rondas | El carro sale con 6 de vida o más |
 | **Costosa** | Gana con alguien derribado | Cualquier otra victoria | 3 fuera y un minero muerto | Cualquier otra victoria | — |
 | **Parcial** | — | — | El Hueco gana, pero hay 2 fuera | — | El carro sale con menos de 6 |
-| **Retirada** | — | — | — | Todos los que están en pie salen por la entrada **[falta]** | — |
+| **Retirada** | — | — | — | Todos los que siguen en pie están en la escalera y deciden retirarse; los caídos salen con ellos | — |
 | **Derrota** | Reloj o cuatro derribados | Cae Tiso o los cuatro | El Hueco gana con menos de 2 fuera | Reloj o los cuatro | Cae el carro, reloj o los cuatro |
 
 **No todas las casillas existen a propósito.** Una huida parcial no significa nada: o cruzan o no.
@@ -185,14 +198,14 @@ Misión existente. No cambia ni una celda ni un monstruo. Lo que sigue es **por 
 | **Enemigos** | Guardia Hueco, Arquero de Tumba, Cultista, Bruto, Varkhul |
 | **Motivación** | Cumplir el turno. Los cultistas hacen sitio |
 | **Dificultad** | La actual (media de 13,5 rondas sobre 16, según `MISIONES.md`) |
-| **IA** | La actual. El guardia número cuarenta y tres (Hernán) no ataca hasta que lo atacan **[falta]** |
+| **IA** | La actual. El guardia número cuarenta y tres (Hernán, el de la Sala de Sepelios) no ataca ni se mueve hasta que lo atacan o lo dañan. En el tablero se llama así y se ve que está quieto **[hay]** |
 | **Colocación** | La actual |
 | **Peligros** | Agua, trampa, cofre trampa, Erupción de ceniza |
 | **Objetivo** | Dos sellos, abrir la reja, derrotar a Varkhul |
-| **Opcional** | *Dejad el nombre:* con `plan_relief`, una vez por partida, un héroe adyacente a Varkhul gasta una acción y supera Voluntad: Varkhul pierde su próxima activación **[falta]** |
-| **Mecánica** | Con `rope_answered`, la campana suena en las rondas 4, 8 y 12: es Anselmo que avisa. En esas rondas, los guardias fuera de la sala del trono miran a la escalera y no se activan si no tienen un héroe a 3 casillas o menos **[falta]** |
+| **Opcional** | *Dejad el nombre:* con `plan_relief`, una vez por partida, un héroe adyacente a Varkhul gasta una acción y supera Voluntad: Varkhul pierde su próxima activación. Si falla, también se gasta **[hay]** |
+| **Mecánica** | Con `rope_answered`, la campana suena en las rondas 4, 8 y 12: es Anselmo que avisa. En esas rondas, los guardias fuera de la sala del trono miran a la escalera y no se activan si no tienen un héroe a 3 casillas o menos **[hay]** |
 | **Refuerzos** | Los actuales: los invoca Varkhul |
-| **Alternativas** | Retirarse por la escalera **[falta]** |
+| **Alternativas** | Retirarse por la escalera, en el turno de los héroes, con confirmación **[hay]** |
 | **Victoria** | Cinco cierres distintos según plan y grado |
 | **Derrota** | Humo, tres calles y una noche nueva |
 | **Recompensa** | 25 de oro por héroe y 1 XP. Botín actual |
@@ -200,10 +213,10 @@ Misión existente. No cambia ni una celda ni un monstruo. Lo que sigue es **por 
 
 | Lo que llega de antes | Efecto en la cripta |
 |---|---|
-| `stair_scouted` | La Entrada y la Sala de Sepelios empiezan reveladas **[falta]** |
-| `rope_answered` | Tres rondas de guardias distraídos **[falta]** |
+| `stair_scouted` | La Entrada y la Sala de Sepelios empiezan reveladas. Sus monstruos se ven, pero duermen hasta que se abre la puerta **[hay]** |
+| `rope_answered` | Tres rondas de guardias distraídos **[hay]** |
 | `rope_cut` | Nada los distrae |
-| `plan_relief` | Acción «Dejad el nombre» **[falta]** |
+| `plan_relief` | Acción «Dejad el nombre» **[hay]** |
 | `plan_truth` | Dos pociones y las voces de arriba durante las tres primeras rondas |
 | `plan_seal` | Una poción |
 
@@ -217,7 +230,7 @@ Todas son ventajas: sin ellas la misión es exactamente la de hoy, así que ning
 |---|---|
 | **Justificación** | El humo ha subido y con él la guardia vieja, que va puerta por puerta buscando relevo. Garrán pone el carro |
 | **Lugar** | Calle con cinco casas y un patio. El camino `=` va de oeste a este, a la calle Mayor. El carro empieza a mitad de calle, con el frente en (12, 5) y a **nueve casillas** de la salida |
-| **Enemigos** | Guardia Hueco: 4 + 1. Con `crypt_retreat`, dos menos **[falta]**: llega con la retirada |
+| **Enemigos** | Guardia Hueco: 4 + 1. Con `crypt_retreat`, dos menos **[hay]** |
 | **Motivación** | Que alguien les abra. No atacan una puerta; atacan a quien se lo impide |
 | **Dificultad** | Media. Se juega con las heridas de la cripta: por eso el carro no exige matar |
 | **IA** | Normal. Prefiere bloquear el camino antes que perseguir |

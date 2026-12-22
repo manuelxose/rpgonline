@@ -8,7 +8,7 @@ Escenas, elecciones con condición, consecuencias (`flag`, `meet`, `discover`, `
 
 ## Fase 1 — El capítulo en texto (sin tocar el motor) · **hecha**
 
-El Capítulo I se lee y se decide en el libro. Se juegan las 8 escenas que ya existían y, con la fase 2, todas las nuevas menos `c1_retreat`, y con la fase 3 los cuatro encuentros.
+El Capítulo I se lee y se decide en el libro. Se juegan las 8 escenas que ya existían y, con la fase 2, todas las nuevas, con la fase 3 los cuatro encuentros y con la fase 5 `c1_retreat`.
 
 - **Origen del texto.** `packages/game-core/src/content/ashes-chapter-1.ts` lo genera `node tools/check-narrative.mjs --write` a partir del guion y del grafo. No se edita a mano; sin `--write`, la herramienta avisa si está anticuado.
 - **Láminas.** Cada una sin pintar usa la existente que indica `standIn` en `assets.json`. Al pintarla, basta cambiar su `status` y regenerar. Los retratos pendientes están en `UNPAINTED`, en `desk.ts`.
@@ -30,7 +30,6 @@ Quedan fuera:
 
 | Qué | Por qué |
 |---|---|
-| `c1_retreat` | Depende de la retirada (fase 5) |
 | `hv_intro`, `hv_won` y `hv_lost` | Ninguna escena del guion les da sitio. Necesitan página propia, y la primera retrasa más el primer combate |
 | `hv_choice` | Es de quien votó en contra: necesita votación (fase 7) |
 
@@ -45,7 +44,7 @@ Los cuatro encuentros se juegan en su tablero, desde su página del libro, y el 
 - **Ajuste.** `pnpm simulate 50 skirmishes`. Medidas y metas, en [encuentros](volumes/volume-01/chapter-01/encounters/encounters.md#equilibrio-medido).
 - **Páginas de entrada.** Textos en [entradas a los encuentros](volumes/volume-01/chapter-01/dialogues/briefings.md).
 
-Quedan fuera las reglas opcionales (quietos ante los sabuesos, llamar por su nombre, agua que sube, humo que avanza, campana que distrae), las voces de combate propias y las figuras de Tiso, los mineros, el sabueso y el ahogado, que usan suplentes.
+Quedan fuera las reglas opcionales (quietos ante los sabuesos, llamar por su nombre, agua que sube, humo que avanza), las voces de combate propias y las figuras de Tiso, los mineros, el sabueso y el ahogado, que usan suplentes.
 
 ## Fase 4 — Economía y campamento · **hecha**
 
@@ -65,9 +64,25 @@ Quedan fuera:
 | El antídoto de la botica de Candela en los campamentos del Acto I (`saved_cereros`) | Se cobra después del capítulo, en las Forjas |
 | Pagar con otra cosa que oro, regatear o descuentos | Las fichas de los mercaderes no los tienen |
 
-## Fase 5 — La cripta escucha
+## Fase 5 — La cripta escucha · **hecha**
 
-Retirada por la escalera, acción «Dejad el nombre», guardia número cuarenta y tres, entrada revelada. Ninguna es necesaria para terminar el capítulo.
+La cripta responde a lo que se hizo de día. Nada de esto es necesario para terminar el capítulo.
+
+- **Cómo llega.** `Place.odds` de `crypt`, según las banderas del libro; las aplica `applyOdds`. La misma cripta en partida rápida, en otros volúmenes o en un libro anterior al capítulo es la de siempre.
+- **Retirada.** Orden `withdraw`, con todos los que siguen en pie en la escalera. Gana el Hueco: 1 XP y el botín, sin premio. El informe lleva `withdrew`, el grado es `retreat` y se cuenta en `c1_retreat`, no en `crypt_lost`. Después, `c1_e4` tiene dos guardias menos.
+- **«Dejad el nombre».** Orden `leaveName`, con `plan_relief`: junto a Varkhul, una acción y una prueba de Voluntad, una sola vez.
+- **Guardia cuarenta y tres.** `Unit.still`: no se mueve ni pega hasta que lo atacan.
+- **Sala conocida.** `GameState.scouted`, con `stair_scouted`: se ve quién hay sin despertarlo.
+- **Campana.** Con `rope_answered`, rondas 4, 8 y 12. No estaba en esta fase, pero sí en la ficha, y usa las mismas piezas.
+- **Medidas**, en [encuentros](volumes/volume-01/chapter-01/encounters/encounters.md#equilibrio-medido). `pnpm simulate 20 skirmishes:crypt_of_ashes`.
+
+Quedan fuera:
+
+| Qué | Por qué |
+|---|---|
+| Las [voces de combate](volumes/volume-01/chapter-01/dialogues/barks.md) de la cripta, y callar las que contradicen el capítulo | Necesitan grabarse. Lo que se dice al dejar el nombre se lee en la crónica del tablero |
+| Voces de arriba durante tres rondas, con `plan_truth` | Es solo sonido |
+| Una figura propia para el guardia cuarenta y tres | Usa la del guardia hueco |
 
 ## Fase 6 — Libro ampliado
 

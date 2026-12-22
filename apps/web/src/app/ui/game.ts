@@ -7,7 +7,7 @@ import {
 import {
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
-  defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
+  canWithdraw, defenseDiceOf, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
@@ -75,7 +75,7 @@ export class GameComponent {
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
   readonly hoverAbility = signal<string | null>(null);
-  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'fissure'>('none');
+  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'fissure'>('none');
   /** The fissure (INT-B) whose attribute the player is choosing. */
   readonly fissure = signal<MapObject | null>(null);
   readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
@@ -809,6 +809,19 @@ export class GameComponent {
     this.send({ type: 'endRound' });
   }
 
+  /** Chapter I: the words of the relief beside the herald, and the way back up the stairs (`Place.odds`). */
+  readonly canLeaveName = computed(() => { const s = this.view(), u = this.selected(); return !!s?.flags['relief'] && !!u && !u.hidden && !!heraldBeside(s, u); });
+  readonly canWithdraw = computed(() => { const s = this.view(); return !!s && this.canAct() && canWithdraw(s); });
+  readonly withdrawn = computed(() => !!this.view()?.flags['withdrawn']);
+  leaveName() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'leaveName', heroId: u.id }); } }
+  withdraw(confirmed = false) {
+    const u = this.selected();
+    if (!u || !this.canWithdraw()) return;
+    this.browsing.set(null);
+    this.panel.set(confirmed ? 'none' : 'confirmWithdraw');
+    if (confirmed) this.send({ type: 'withdraw', heroId: u.id });
+  }
+
   /** Tries to close the chosen fissure with one attribute (MISIONES INT-B). */
   closeFissure(attr: FissureAttribute) {
     const u = this.selected(), o = this.fissure();
@@ -909,7 +922,7 @@ export class GameComponent {
   // ------------------------------------------------------------------ view helpers
   unit(id: string) { return this.view()?.units[id] ?? null; }
   def(u: Unit) { return UNIT_DEFS[u.defId]!; }
-  name(u: Unit) { return tc('unit:' + u.defId) + (u.captain ? ` · ${t('captain')}` : ''); }
+  name(u: Unit) { return (u.still ? t('guard43') : tc('unit:' + u.defId)) + (u.captain ? ` · ${t('captain')}` : ''); }
   hpPct(u: Unit) { return Math.max(0, Math.round((u.hp / u.maxHp) * 100)); }
   apPips(u: Unit) { return Array.from({ length: unitDef(u).ap }, (_, i) => i < u.ap); }
   statusName(id: string) { return tc('status:' + id); }

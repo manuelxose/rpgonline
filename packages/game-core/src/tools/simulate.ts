@@ -1,8 +1,8 @@
 // Headless balance/playthrough simulation: the bot plays under the normal rules.
 // Usage: pnpm simulate [games=50] [mapId|classes|epic|relief|skirmishes[:mapId]]   (no second argument: every dungeon at level 1)
-//   skirmishes: the ones a page of the book leads to, after what may have been done before, with the default four and with a different legal party per game
+//   skirmishes: the ones a page of the book leads to, after what may have been done before (and the crypt, only by name), with the default four and with a different legal party per game
 //   relief: the escort-and-rescue missions (MissionDef.relief) with 2, 3 and 4 heroes, with what the mission itself counts
-import { createGame } from '../engine';
+import { applyOdds, createGame } from '../engine';
 import { createEpicGame } from '../epic';
 import { autoplay } from '../bot';
 import { HERO_IDS, ROSTER, type HeroId } from '../content/units';
@@ -78,17 +78,18 @@ if (only === 'relief') {
 /** What the party may have done before each one. */
 const BEFORE: Record<string, string[][]> = {
   c1_e2: [['market_saved'], ['market_saved', 'hounds_thinned'], ['streets_saved'], ['streets_saved', 'hounds_thinned']],
-  c1_e4: [[], ['streets_saved']],
+  c1_e4: [[], ['streets_saved'], ['crypt_retreat'], ['crypt_retreat', 'streets_saved']],
+  crypt: [[], ['plan_steel'], ['plan_relief'], ['plan_steel', 'stair_scouted'], ['plan_steel', 'rope_answered'], ['plan_relief', 'stair_scouted', 'rope_answered']],
 };
 if (only?.startsWith('skirmishes')) {
-  for (const place of ASHES_BOOK.places.filter((x) => x.kind === 'skirmish' && (only === 'skirmishes' || only.endsWith(x.mapId!)))) for (const mixed of [false, true]) for (const flags of BEFORE[place.id] ?? [[]]) {
+  for (const place of ASHES_BOOK.places.filter((x) => (x.kind === 'skirmish' && only === 'skirmishes') || ((x.kind === 'skirmish' || BEFORE[x.id]) && only.endsWith(`:${x.mapId}`)))) for (const mixed of [false, true]) for (const flags of BEFORE[place.id] ?? [[]]) {
     const grades: Record<string, number> = {};
     let rounds = 0, downs = 0, stuck = 0;
     for (let seed = 1; seed <= games; seed++) {
       let heroes: readonly HeroId[] = HERO_IDS;
       for (let i = seed; mixed && (heroes === HERO_IDS || !validParty(heroes)); i += 97) heroes = [0, 1, 2, 3].map((k) => ROSTER[(i * (3 + 4 * k) + k * k * i) % ROSTER.length]!);
       const s = createGame({ seed, owners: Object.fromEntries(heroes.map((h) => [h, 'bot'])), mapId: place.mapId, heroes });
-      for (const o of place.odds ?? []) if (o.when.every((c) => holds({ flags, results: {}, reports: {}, party: {} }, c))) { Object.assign(s.flags, o.flags); s.clock!.limit += o.rounds ?? 0; }
+      for (const o of place.odds ?? []) if (o.when.every((c) => holds({ flags, results: {}, reports: {}, party: {} }, c))) applyOdds(s, o);
       const end = autoplay(s, { maxCommands: 2000 }).state, r = missionReport(end);
       if (!r) { stuck++; continue; }
       const g = gradeOf(r);

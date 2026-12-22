@@ -971,6 +971,24 @@ export const ASHES_CHAPTER_1: Record<string, Scene> = {
       {"id":"c1_dawn.06","text":"De las calderas llega un golpe. Luego, otro. Contáis hasta siete."},
     ],
   },
+  c1_retreat: {
+    title: "No se persigue a quien se va", kicker: "Capítulo I · El humo", layout: "dialogue", art: "vault", ambience: "cavern",
+    beats: [
+      {"id":"c1_retreat.01","text":"Al cruzar la puerta, dejan de golpear. Uno se queda con la espada en alto, sin saber qué hacer con ella."},
+      {"id":"c1_retreat.02","who":"varkhul","text":"Bien. El que sabe irse, puede volver."},
+      {"id":"c1_retreat.03","who":"kael","text":"Volveremos con más."},
+      {"id":"c1_retreat.04","who":"varkhul","text":"Con más, no. Con uno que se quede."},
+      {"id":"c1_retreat.05","text":"La puerta no se cierra. El humo sale detrás de vosotros, al paso."},
+    ],
+    effects: [
+      {"type":"flag","id":"crypt_retreat"},
+    ],
+    next: [
+      {"to":"c1_lost_seal","when":[{"flag":"plan_seal"}]},
+      {"to":"c1_lost_relief","when":[{"flag":"plan_relief"}]},
+      {"to":"c1_streets"},
+    ],
+  },
   c1_lost_relief: {
     title: "La palabra dada", kicker: "Capítulo I · El humo", layout: "dialogue", art: "crypt", ambience: "wind",
     beats: [

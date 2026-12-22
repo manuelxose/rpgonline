@@ -86,6 +86,8 @@ export interface Unit {
   follows?: string;
   /** Speed lent by an omen for this activation only. */
   surge?: number;
+  /** Stands its ground and strikes no one until somebody attacks it (guard forty-three, Chapter I). */
+  still?: boolean;
   facing: number; // radians around Y, presentation hint only
   /** Abilities already used during the current activation (prevents repeats). */
   usedThisActivation: string[];
@@ -190,6 +192,8 @@ export interface GameState {
   units: Record<string, Unit>;
   objects: Record<string, MapObject>;
   revealedAreas: string[];
+  /** Of those, the ones only seen from outside: their monsters sleep on until somebody gets in. */
+  scouted?: string[];
   /** heroId -> playerId */
   owners: Record<string, string>;
   objective: { id: string; progress: number; total: number };
@@ -239,6 +243,10 @@ export type GameCommand =
   | { type: 'stand'; heroId: string }
   | { type: 'search'; heroId: string }
   | { type: 'endActivation'; heroId: string }
+  /** «Dejad el nombre»: said once, beside the herald, where the story allows it (flag `relief`). */
+  | { type: 'leaveName'; heroId: string }
+  /** The party gives the mission up, everyone standing on the stairs it came down (flag `stair`). */
+  | { type: 'withdraw'; heroId: string }
   | { type: 'endRound' }
   // development-only commands (rejected unless debug is enabled)
   | { type: 'debug'; op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear' }

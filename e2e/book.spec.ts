@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { ASHES_BOOK, narrationHash, type BookProgress } from '../packages/game-core/src/index';
+import { ASHES_BOOK, UNIT_DEFS, chebyshev, computeReach, getMap, narrationHash, reachableCells, type BookProgress } from '../packages/game-core/src/index';
 import { ITEMS } from '../packages/game-core/src/content/items';
 import { fastSettings, idle, missingOwnerVoice, playUntilOver, skipChapter, view, test } from './helpers';
 
@@ -203,6 +203,72 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   const next = await readUntil(page, (b) => b.phase === 'map');
   await expect(pages(page).getByTestId('go-i1')).toBeVisible();
   expect(Object.values(next.xp)).toEqual([1, 1, 1, 1, 1]); // every hero and the Hollow, whoever won
+  expect(errors).toEqual([]);
+});
+
+// SIMULATED: how the party got to the crypt. What happens inside is done on the board.
+async function atCrypt(page: Page, flags: string[]) {
+  await fastSettings(page);
+  await page.goto('/');
+  await openBook(page);
+  await skipChapter(page);
+  await page.evaluate((f) => { const s = (window as any).__aothBook.service, b = s.prog(); s.save({ ...b, rev: b.rev + 1, flags: [...b.flags, ...f] }); }, flags);
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'crypt');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  await pages(page).getByTestId('book-play').click();
+  await idle(page);
+}
+
+test('retirarse de la cripta por la escalera cierra la misión y el cuento lo cuenta en su propia página', async ({ page }) => {
+  test.setTimeout(5 * 60_000);
+  const errors = problems(page);
+  await atCrypt(page, ['plan_relief', 'stair_scouted']);
+  const s = (await view(page))!;
+  expect([s.scouted, s.units['e1_hollow_guard']!.still, s.units['e1_hollow_guard']!.awake]).toEqual([['hall'], true, false]);
+  await expect(page.getByTestId('withdraw')).toHaveCount(0);
+  for (const [i, h] of Object.keys((await prog(page)).party).entries()) {
+    await page.getByTestId(`party-${h}`).click();
+    const u = (await view(page))!.units[h]!;
+    await page.evaluate((c) => (window as any).__aoth.game.send(c), { type: 'move', heroId: h, to: { x: u.x, y: 16 } });
+    await expect.poll(async () => (await view(page))!.units[h]!.y).toBe(16);
+    await idle(page);
+    if (i < 3) await page.evaluate((c) => (window as any).__aoth.game.send(c), { type: 'endActivation', heroId: h });
+    await idle(page);
+  }
+  await page.getByTestId('withdraw').click();
+  await page.getByTestId('confirm-withdraw').click();
+  await expect(page.getByTestId('results')).toContainText('Nadie os persigue');
+  await page.getByTestId('back-to-book').click();
+  const after = await prog(page);
+  expect([after.scene, after.results['crypt'], after.reports['crypt']!.withdrew, after.run ?? null]).toEqual(['c1_retreat', 'hollow', true, null]);
+  await page.getByTestId('book-open').click();
+  await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_retreat');
+  expect((await readUntil(page, (b) => b.phase === 'camp')).journal.flatMap((j) => (j.kind === 'scene' ? [j.scene] : []))).toEqual(expect.arrayContaining(['c1_retreat', 'c1_lost_relief', 'c1_smoke']));
+  expect(errors).toEqual([]);
+});
+
+test('«Dejad el nombre» se ofrece junto a Varkhul, una sola vez', async ({ page }) => {
+  test.setTimeout(5 * 60_000);
+  const errors = problems(page);
+  await atCrypt(page, ['plan_relief']);
+  await expect(page.getByTestId('leave-name')).toHaveCount(0);
+  await page.evaluate(() => (window as any).__aoth.game.debug('skipToBoss'));
+  await idle(page);
+  // three steps away from him: one walks up
+  const s = (await view(page))!, lord = Object.values(s.units).find((u) => u.defId === 'varkhul')!, map = getMap(s.mapId), hero = 'kael', u = s.units[hero]!;
+  const to = reachableCells(s, map, u, computeReach(s, map, u, UNIT_DEFS[hero]!.movement)).find((c) => chebyshev(c, lord) === 1)!;
+  await page.evaluate((c) => (window as any).__aoth.game.send(c), { type: 'move', heroId: hero, to });
+  await expect.poll(async () => (await view(page))!.units[hero]!.x).toBe(to.x);
+  await idle(page);
+  await page.getByTestId(`party-${hero}`).click();
+  await page.getByTestId('leave-name').click();
+  await expect.poll(async () => (await view(page))!.flags['relief']).toBeUndefined();
+  await idle(page);
+  await expect(page.getByTestId('leave-name')).toHaveCount(0);
+  await expect(page.getByText(/Venimos al relevo/).first()).toBeAttached();
   expect(errors).toEqual([]);
 });
 

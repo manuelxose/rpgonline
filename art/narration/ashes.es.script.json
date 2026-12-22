@@ -6924,6 +6924,81 @@
    }
   },
   {
+   "id": "c1_retreat.01",
+   "title": "No se persigue a quien se va",
+   "beats": [
+    "Al cruzar la puerta, dejan de golpear. Uno se queda con la espada en alto, sin saber qué hacer con ella."
+   ],
+   "hash": "6c74b64f",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_retreat.02",
+   "title": "No se persigue a quien se va",
+   "beats": [
+    "Bien. El que sabe irse, puede volver."
+   ],
+   "hash": "514380fa",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_retreat.03",
+   "title": "No se persigue a quien se va",
+   "beats": [
+    "Volveremos con más."
+   ],
+   "hash": "0551c4f6",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_retreat.04",
+   "title": "No se persigue a quien se va",
+   "beats": [
+    "Con más, no. Con uno que se quede."
+   ],
+   "hash": "80d8efea",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_retreat.05",
+   "title": "No se persigue a quien se va",
+   "beats": [
+    "La puerta no se cierra. El humo sale detrás de vosotros, al paso."
+   ],
+   "hash": "ad533ba8",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
    "id": "c1_lost_relief.01",
    "title": "La palabra dada",
    "beats": [

@@ -3,7 +3,7 @@ import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { applyCommand, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
+import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
 import { expectedDamage } from './dice';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
@@ -50,7 +50,7 @@ export function botCommand(s: GameState): GameCommand | null {
   }
 
   // Seradyn's Echo cannot be hurt while her mirror stands (MISIONES II-2a): the mirrors come first
-  const foes = enemies(s).filter((e) => !e.dead && e.awake && isUnitVisible(s, map, e) && !echoShielded(s, map, e));
+  const foes = enemies(s).filter((e) => !e.dead && e.awake && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e));
   const mirrored = foes.some((f) => f.defId === map.def.mission?.mirrors?.defId) && enemies(s).some((e) => !e.dead && echoShielded(s, map, e));
   // what feeds the Hollow's clock is worth more than raw damage
   const rule = map.def.clock?.rule;
@@ -61,6 +61,7 @@ export function botCommand(s: GameState): GameCommand | null {
     || (rule === 'raid' && f.defId === map.def.mission?.relief?.raider && map.areaAt(f.x, f.y) === map.def.mission.relief.raid) // it is running the clock
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
+  if (s.flags['relief'] && hero.ap > 0 && heraldBeside(s, hero)) return { type: 'leaveName', heroId: hid };
   const feat = featPlan(s, hero, foes, can);
   if (feat) return feat;
   if (hero.ap > 0) {
@@ -129,7 +130,7 @@ export function botCommand(s: GameState): GameCommand | null {
       const step = stepToward(s, hero, hurt, cells);
       if (step) return { type: 'move', heroId: hid, to: step };
     }
-    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake);
+    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake && !e.still);
     if (awake.length) {
       const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
       if (hero.ap > 0) {
@@ -402,20 +403,23 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   return door ? use(door) : null;
 }
 
+/** An area only seen from outside still has to be entered. */
+const entered = (s: GameState, area: string) => s.revealedAreas.includes(area) && !s.scouted?.includes(area);
+
 function objectiveTarget(s: GameState, hero: Unit) {
   const map = getMap(s.mapId);
   const objs = Object.values(s.objects);
   const reachable = (o: { x: number; y: number }) => !!findPathAStar(s, map, hero, o, true);
   const byDist = <T extends Cell>(list: T[]) => list.filter(reachable).sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero));
-  const seals = objs.filter((o) => o.kind === 'seal' && o.state !== 'active' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
+  const seals = objs.filter((o) => o.kind === 'seal' && o.state !== 'active' && entered(s, map.areaAt(o.x, o.y) ?? ''));
   if (seals.length) return byDist(seals)[0];
-  const doors = byDist(objs.filter((o) => o.kind === 'door' && o.state !== 'open' && map.areasAround(o.x, o.y).some((a) => !s.revealedAreas.includes(a))));
+  const doors = byDist(objs.filter((o) => o.kind === 'door' && o.state !== 'open' && map.areasAround(o.x, o.y).some((a) => !entered(s, a))));
   // prefer doors toward the key chamber (the seals)
   // on the last descent (MISIONES FIN-A) the seals are known: the doors toward an unlit one come first
   const unlit = new Set(map.def.mission?.descent ? objs.filter((o) => o.kind === 'seal' && o.state !== 'active').map((o) => map.areaAt(o.x, o.y)) : []);
   const d = doors.find((x) => map.areasAround(x.x, x.y).some((a) => unlit.has(a))) ?? doors.find((x) => map.areasAround(x.x, x.y).includes(map.def.keyArea)) ?? doors[0];
   if (d) return d;
-  const chests = objs.filter((o) => (o.kind === 'chest' || (o.kind === 'trapped_chest' && o.detected)) && o.state === 'closed' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
+  const chests = objs.filter((o) => (o.kind === 'chest' || (o.kind === 'trapped_chest' && o.detected)) && o.state === 'closed' && entered(s, map.areaAt(o.x, o.y) ?? ''));
   return byDist(chests)[0];
 }
 
@@ -423,7 +427,7 @@ function objectiveTarget(s: GameState, hero: Unit) {
 function exploreTarget(s: GameState, hero: Unit): Cell | undefined {
   const map = getMap(s.mapId);
   const centre = (r: { x0: number; y0: number; x1: number; y1: number }) => ({ x: (r.x0 + r.x1) >> 1, y: (r.y0 + r.y1) >> 1 });
-  const areas = map.def.areas.filter((a) => !s.revealedAreas.includes(a.id))
+  const areas = map.def.areas.filter((a) => !entered(s, a.id))
     .sort((a, b) => Number(b.id === map.def.keyArea) - Number(a.id === map.def.keyArea) || chebyshev(centre(a.rect), hero) - chebyshev(centre(b.rect), hero));
   for (const a of areas) {
     const c = centre(a.rect), cells: Cell[] = [];

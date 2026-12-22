@@ -94,6 +94,34 @@ export function createGame(opts: NewGameOptions): GameState {
   return s;
 }
 
+/** What was done before a mission and shows on its board (`Place.odds`). */
+export interface Odds {
+  /** More rounds on the clock. */
+  rounds?: number;
+  /** Flags the map or these rules read: `stair`, `relief`, `bell` (its guards look away in rounds 4, 8 and 12)… */
+  flags?: Record<string, number>;
+  /** Monster that strikes no one until attacked. */
+  still?: string;
+  /** Monsters that do not come. */
+  without?: string[];
+  /** Area already seen from outside. */
+  scouted?: string;
+  /** Told in the chronicle of the board as it opens. */
+  note?: MsgKey;
+}
+
+export function applyOdds(s: GameState, o: Odds): void {
+  const map = getMap(s.mapId);
+  Object.assign(s.flags, o.flags);
+  if (s.clock) s.clock.limit += o.rounds ?? 0;
+  if (o.still && s.units[o.still]) s.units[o.still]!.still = true;
+  for (const id of o.without ?? []) delete s.units[id];
+  if (o.scouted && !s.revealedAreas.includes(o.scouted)) { s.revealedAreas.push(o.scouted); (s.scouted ??= []).push(o.scouted); }
+  if (o.note) pushLog({ s, map, events: [], debug: false }, o.note, {}, 'system');
+  delete s.order;
+  turnOrder(s);
+}
+
 /**
  * Puts a map's monsters, mission figures and objects on the board. Monster groups (§15): each type keeps as many
  * figures as the party size allows; the deepest ones lead as captains. Heralds take the Hollow's relics in order.
@@ -516,6 +544,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     afterHeroAction(ctx);
     return;
   }
+  if (cmd.type === 'withdraw') return withdraw(ctx);
   ensureActive(ctx, hero);
   switch (cmd.type) {
     case 'move': doMove(ctx, hero, cmd.to); omenAfterHeroMove(ctx, hero); break;
@@ -526,6 +555,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     case 'rest': doRest(ctx, hero); break;
     case 'stand': doStand(ctx, hero); break;
     case 'search': doSearch(ctx, hero); omenAtInteract(ctx, hero); break;
+    case 'leaveName': leaveName(ctx, hero); break;
   }
   // a hero with nothing left to do ends automatically, but not with a free feat still in hand or a companion yet to march
   if (s.phase === 'heroes' && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
@@ -754,8 +784,16 @@ function surgeon(ctx: Ctx, by: Unit, target: Unit): void {
 
 function stat(s: GameState, id: string): HeroStats | undefined { return s.stats[id]; }
 
+/** Whoever attacks or harms it brings a still guard back to its duty. */
+function stir(ctx: Ctx, u: Unit): void {
+  if (!u.still) return;
+  delete u.still;
+  pushLog(ctx, 'stillWakes', { unit: U(u) }, 'danger');
+}
+
 /** Applies damage after dice (shielded absorbs first). Returns damage actually taken. */
 export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, emit: boolean): { taken: number; absorbed: number } {
+  stir(ctx, target);
   if (raw > 0 && echoShielded(ctx.s, ctx.map, target)) {
     pushLog(ctx, ctx.map.def.mission?.hearts ? 'heartUnharmed' : 'echoUnharmed', { unit: U(target) }, 'info');
     if (emit) ctx.events.push({ type: 'damage', targetId: target.id, amount: 0, hpAfter: target.hp, source, killed: false, downed: false });
@@ -954,6 +992,7 @@ const weight = (dice: DieType[]) => dice.reduce((n, d) => n + ({ ash: 1, steel: 
 
 export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean } = {}): number {
   const { s } = ctx;
+  stir(ctx, target);
   face(attacker, target);
   let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
   const em = embersFor(s, attacker, a);
@@ -1315,6 +1354,7 @@ function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.ma
 export function isUnitVisible(s: GameState, map: GameMap, u: Unit): boolean {
   if (u.side === 'hero' || map.def.mission?.relief) return true; // an ambush in the open hides no one
   const area = map.areaAt(u.x, u.y);
+  if (area && s.scouted?.includes(area)) return true;
   if (area && !s.revealedAreas.includes(area)) return false;
   if (u.dead) return true;
   return heroes(s).some((h) => !h.downed && !h.hidden && ((area && map.areaAt(h.x, h.y) === area) || hasLineOfSight(s, map, h, u)));
@@ -2220,12 +2260,49 @@ function doRest(ctx: Ctx, hero: Unit): void {
   if (st) { removeStatus(ctx, hero, st); capacity(ctx, hero, 'capShake', { status: ref.status(st) }); }
 }
 
+// THE CRYPT LISTENS (Chapter I): only where the book sets these flags (`Odds`)
+/** A herald awake and beside this hero, who may be told the watch is relieved. */
+export const heraldBeside = (s: GameState, hero: Unit): Unit | undefined =>
+  enemies(s).find((e) => isBoss(e) && !e.dead && e.awake && cellsOf(e).some((c) => chebyshev(c, hero) <= 1));
+/** Everyone still standing is on the stairs. */
+export function canWithdraw(s: GameState): boolean {
+  const map = getMap(s.mapId), standing = heroes(s).filter((h) => !h.downed);
+  return !!s.flags['stair'] && standing.length > 0 && standing.every((h) => !h.hidden && map.terrainAt(h.x, h.y).kind === 'stairs');
+}
+
+/** «Dejad el nombre»: once a mission, an action and a Will test; the herald who hears it loses its next activation. */
+function leaveName(ctx: Ctx, hero: Unit): void {
+  const { s } = ctx;
+  if (!s.flags['relief']) fail('nameNotNow');
+  const herald = heraldBeside(s, hero) ?? fail('mustBeByHerald');
+  spendAp(hero);
+  delete s.flags['relief'];
+  face(hero, herald);
+  pushLog(ctx, 'nameLeft', { hero: U(hero) }, 'info');
+  if (!attributeTest(ctx, hero, 'will')) { pushLog(ctx, 'nameUnheard', { unit: U(herald) }, 'danger'); return; }
+  addStatus(ctx, herald, 'stunned', 1);
+  pushLog(ctx, 'nameHeard', { unit: U(herald) }, 'system');
+}
+
+function withdraw(ctx: Ctx): void {
+  if (!ctx.s.flags['stair']) fail('withdrawNotHere');
+  if (!canWithdraw(ctx.s)) fail('withdrawAll');
+  ctx.s.flags['withdrawn'] = 1;
+  hollowWins(ctx, 'withdrawn');
+}
+
+/** The bell above rings in these rounds: guards outside the herald's room look at the stairs unless a hero is within 3 cells. */
+const bellRings = (s: GameState) => !!s.flags['bell'] && [4, 8, 12].includes(s.round);
+const distracted = (s: GameState, map: GameMap, e: Unit) => bellRings(s) && e.defId === 'hollow_guard' && map.areaAt(e.x, e.y) !== map.def.bossArea
+  && !heroes(s).some((h) => living(h) && chebyshev(h, e) <= 3);
+
 // ====================================================================== exploration and objectives
 
 export function revealArea(ctx: Ctx, areaId: string): void {
   const { s, map } = ctx;
-  if (s.revealedAreas.includes(areaId)) return;
-  s.revealedAreas.push(areaId);
+  if (s.scouted?.includes(areaId)) s.scouted = s.scouted.filter((a) => a !== areaId);
+  else if (s.revealedAreas.includes(areaId)) return;
+  else s.revealedAreas.push(areaId);
   const found: string[] = [];
   for (const u of enemies(s)) {
     if (!u.dead && map.areaAt(u.x, u.y) === areaId) { u.awake = true; found.push(u.id); }
@@ -2233,6 +2310,7 @@ export function revealArea(ctx: Ctx, areaId: string): void {
   ctx.events.push({ type: 'areaRevealed', areaId, enemyIds: found });
   const area = map.def.areas.find((a) => a.id === areaId)!;
   if (s.round > 1 || s.revealedAreas.length > 1) pushLog(ctx, found.length ? 'discoverAreaEnemies' : 'discoverArea', { area: ref.area(map.def.id, area.id), n: found.length }, found.length ? 'danger' : 'info');
+  if (found.some((id) => s.units[id]!.still)) pushLog(ctx, 'guardStill', {}, 'system');
   if (areaId === map.def.keyArea && s.objective.id === 'explore') setObjective(ctx, 'seals', 0);
   const boss = enemies(s).find((u) => isBoss(u) && !u.dead && map.areaAt(u.x, u.y) === areaId);
   if (boss) {
@@ -2499,7 +2577,7 @@ function activateEnemy(ctx: Ctx, e: Unit): boolean {
     }
     if (e.dead) return true;
     if (hasStatus(e, 'stunned')) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
-    else {
+    else if (!e.still && !distracted(s, map, e)) {
       omenAtActivation(ctx, e);
       mawStep(ctx, e);
       if (s.trails && unitDef(e).trail) s.trails = s.trails.filter((t) => t.by !== e.id);
@@ -2568,6 +2646,7 @@ function closeRound(ctx: Ctx): void {
   s.phase = 'heroes';
   ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round });
   pushLog(ctx, 'roundHeader', { n: s.round }, 'system');
+  if (bellRings(s)) pushLog(ctx, 'bellRings', {}, 'system');
   windStep(ctx);
 }
 

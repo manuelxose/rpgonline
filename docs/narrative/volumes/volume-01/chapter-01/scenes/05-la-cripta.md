@@ -19,7 +19,7 @@
 - **9 Emociones.** Reverencia, y luego hierro.
 - **10 Cámara.** Lámina de misión. Descubrimiento oculto: la mitad vacía del banco. Dentro del tablero, las voces de [barks.md](../dialogues/barks.md).
 
-**11 Elecciones.** Ninguna aquí. Se puede volver al mapa antes de entrar **[hay]**; retirarse una vez dentro **[falta]**.
+**11 Elecciones.** Ninguna aquí. Se puede volver al mapa antes de entrar, y retirarse una vez dentro con todos los que sigan en pie en la escalera **[hay]**.
 
 - **12 Juego.** Misión `crypt`: dos sellos, reja, Varkhul; reloj de 16 rondas.
 - **13 Resultados.** Completa, costosa, retirada o derrota.

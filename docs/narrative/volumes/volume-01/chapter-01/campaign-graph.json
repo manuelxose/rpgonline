@@ -3047,12 +3047,7 @@
     ]
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "retreat",
-     "relief action"
-    ],
-    "fallback": "La misión se juega como hoy; no hay retirada una vez dentro"
+    "status": "supported"
    },
    "effects": [],
    "cinematic": "cinematics/storyboard.md#sb_crypt",
@@ -3622,11 +3617,7 @@
     "optional": []
    },
    "engine": {
-    "status": "needs",
-    "needs": [
-     "retreat"
-    ],
-    "fallback": "No se alcanza"
+    "status": "supported"
    },
    "effects": [
     {

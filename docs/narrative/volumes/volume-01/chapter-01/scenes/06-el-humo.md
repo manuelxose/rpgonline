@@ -34,7 +34,7 @@ Perder la cripta no repite nada: abre una noche que quien gana no ve.
 - **1 Id.** `c1_retreat`
 - **2 Lugar.** Puerta de la cripta.
 - **3 Propósito.** Que retirarse a tiempo sea una decisión, no un botón de repetir.
-- **4 Entrada.** Retirada desde dentro de `crypt` **[falta]**. Cuenta como victoria del Hueco.
+- **4 Entrada.** Retirada por la escalera, desde dentro de `crypt`. Cuenta como victoria del Hueco.
 - **5 Presentes.** Varkhul, los cuatro héroes.
 - **6 Entorno.** Los guardias se detienen en el umbral, los pies justo en la línea.
 
@@ -53,7 +53,7 @@ Perder la cripta no repite nada: abre una noche que quien gana no ve.
 
 **11 Elecciones.** Ninguna.
 
-- **12 Juego.** Sin heridas adicionales. El encuentro `c1_e4` empieza con dos monstruos menos.
+- **12 Juego.** Sin heridas adicionales. El encuentro `c1_e4` empieza con dos guardias menos.
 - **13 Resultados.** Único.
 - **14 Estado.** `crypt_retreat`.
 - **15 Transición.** Igual que la derrota. → `c1_lost_seal`, `c1_lost_relief` o `c1_streets`

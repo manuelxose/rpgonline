@@ -8,7 +8,7 @@ Fecha: 22 de diciembre de 2026. Alcance: Capítulo I y lo que el Volumen I neces
 |---|---|---|
 | Los nodos citados existen | `check-narrative.mjs` | Sí: 68 nodos, 64 escenas, 665 líneas (12 son de las entradas a los encuentros) |
 | Toda rama sigue o termina | Exploración de todos los estados | 36 955 estados; todos llegan a `act1` |
-| También con lo que el motor hace hoy | La misma, sin la retirada | 36 915 estados; todos llegan a `act1` |
+| También con lo que el motor hace hoy | La misma | Los mismos estados: el motor ya juega todos los desenlaces |
 | Nadie habla ni se exige después de irse | La misma | Sin casos |
 | Cada línea, elección y transición se usa alguna vez | La misma | Sin líneas mudas |
 | Cada bandera se escribe y se lee donde dice | Script | 63 banderas. Para capítulos posteriores solo se comprueba que el destino existe |
@@ -57,7 +57,7 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 
 **Los arreglos no han pasado una segunda revisión independiente**, solo las comprobaciones automáticas.
 
-## En el libro (fases 1 a 4)
+## En el libro (fases 1 a 5)
 
 | Comprobación | Resultado |
 |---|---|
@@ -69,6 +69,9 @@ Los puntos 7 y 17 llevan un arreglo distinto del propuesto, porque el propuesto 
 | Vender el equipo de clase antes de elegirla | Daba oro de la nada; no se permite |
 | Elegir clase después de comprar | Quitaba lo comprado y devolvía la poción gastada; corregido |
 | Los siete finales V1–V4 y D1–D3 | Sí |
+| Retirarse de la cripta, con cualquier plan | Lleva a `c1_retreat` y de ahí al campamento; jugado también en el navegador |
+| La cripta sin nada hecho antes, o desde un libro anterior al capítulo | La de siempre, unidad a unidad |
+| «Dejad el nombre», guardia quieto, sala conocida y campana | Cumplen su ficha por reglas; la primera, también en el navegador |
 | Un libro guardado antes del capítulo | Sigue como antes |
 | Un libro guardado con las escenas desdobladas de la fase 1 | Se abre, y dice lo mismo |
 | Releer cualquier página de una partida entera | Dice lo que dijo la primera vez |
