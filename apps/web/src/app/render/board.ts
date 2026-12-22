@@ -404,6 +404,7 @@ export class BoardRenderer {
 
   // ================================================================== construction
   private buildEnvironment() {
+    heightFog.density.value = heightFog.under.value = 0; // shared by every board: the last one's must not linger
     if (this.env) return this.buildOutdoorLight(this.env);
     const s = this.scene;
     const env = this.map.def.underground;
@@ -512,6 +513,7 @@ export class BoardRenderer {
     heightFog.base.value = hf?.height ?? 0;
     heightFog.falloff.value = hf?.falloff ?? 1.2;
     heightFog.color.value.set(hf?.color ?? env.fog.color);
+    heightFog.under.value = 0;
   }
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
@@ -520,12 +522,16 @@ export class BoardRenderer {
     this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop ? -5 : undefined);
     if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id) || this.map.def.roofKit === 'masonry') {
       this.fort = buildFort(this.map);
+      this.fort.group.traverse((o) => { if (o instanceof THREE.Mesh && env.look) withHeightFog(o.material as THREE.Material); });
       this.scene.add(this.fort.group);
     }
     this.scene.add(this.terrain.group);
     if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
+    let x0 = 99, z0 = 99, x1 = 0, z1 = 0;
+    for (let y = 0; y < this.map.height; y++) for (let x = 0; x < this.map.width; x++) if (this.map.hasRoof(x, y)) { x0 = Math.min(x0, x); z0 = Math.min(z0, y); x1 = Math.max(x1, x + 1); z1 = Math.max(z1, y + 1); }
+    heightFog.rooms.value.set(x0, z0, x1, z1);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
     this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality, this.renderer);
     this.scene.add(this.surroundings.group);
@@ -624,7 +630,7 @@ export class BoardRenderer {
       new THREE.LineBasicMaterial({ color: 0x221814, transparent: true, opacity: .63 }));
     this.grid.visible = this.opts.showGrid;
     this.scene.add(this.grid);
-    if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
+    if (this.env) { this.buildOutdoors(this.env); const line = this.grid.material as THREE.LineBasicMaterial; line.opacity = this.env.look ? 0.12 : 0.26; if (this.env.look) { line.color.set(0x04181c); withHeightFog(line); } }
     this.buildStaticProps();
     this.buildAtmosphere();
   }
@@ -733,7 +739,7 @@ export class BoardRenderer {
         switch (ch) {
           case 'P': if (m.def.roofKit === 'masonry') { void this.addProp('support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : (x + y) % 2 ? 'cracked' : 'whole', false); break; } this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
-          case ',': if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
+          case ',': if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
@@ -810,7 +816,7 @@ export class BoardRenderer {
     if (parts && this.terrain) {
       const sh = this.terrain.shape, ground = (x: number, z: number) => sh.heightAt(THREE.MathUtils.clamp(Math.floor(x), 0, m.width - 1), THREE.MathUtils.clamp(Math.floor(z), 0, m.height - 1));
       if (parts.includes('leaves')) this.ambient.push(createLeaves({ minX: -3, maxX: m.width + 3, minZ: -3, maxZ: m.height + 3 }, Math.round(150 * mult), ground));
-      if (parts.includes('fireflies')) this.ambient.push(createFireflies(b, Math.round(70 * mult), ground));
+      if (parts.includes('fireflies')) this.ambient.push(createFireflies(b, Math.round(70 * mult), ground, ...(this.env?.look ? [[0.2, 0.75, 0.8]] as [[number, number, number]] : [])));
       const env = this.env!, shafts = env.post?.shafts ?? 0;
       if (shafts > 0 && env.sun.elevation > 4 && q !== 'low') this.ambient.push(createSunShafts({ minX: 0, maxX: m.width, minZ: 0, maxZ: m.height }, env, shafts, q === 'medium' ? 9 : 14, ground, () => this.camera.position));
     }
@@ -1375,6 +1381,10 @@ export class BoardRenderer {
     const was = this.viewLevel;
     this.viewLevel = f;
     if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
+    const plants = this.env?.look ? this.terrain?.group.getObjectByName('vegetation') : undefined, shore = plants && this.terrain?.group.getObjectByName('water-dressing');
+    if (shore) shore.visible = f >= 0;
+    for (const a of this.ambient) if (a.object.name === 'sun-shafts') a.object.visible = f >= 0;
+    if (plants) { plants.visible = f >= 0; this.surroundings?.group.traverse((o) => { if (o instanceof THREE.InstancedMesh) o.visible = f >= 0; }); this.shadowHot = 0.2; } // the hill above the rooms is mist: nothing stands on it
     this.terrain?.fadeFalls(f < 0 ? 0.15 : 1); // the curtains hang over the lower floor too
     this.tintTerrain();
     if (f !== was) this.opts.onFloor?.(f);
@@ -1387,11 +1397,11 @@ export class BoardRenderer {
     this.targetAbove = f < 0 && t1 ? t0 : null;
     this.distAbove = f < 0 ? d0 : null;
     // a vault under the hill keeps its own light: little of the day comes in, cold, and the torches carry the rooms
-    const vault = this.map.def.roofKit === 'masonry', cold = new THREE.Color(0x7f9cc4);
-    const dim = (k: number) => { if (vault) for (const l of this.daylight) {
+    const vault = this.map.def.roofKit === 'masonry', deep = this.env?.look === 'twilight', cold = new THREE.Color(deep ? 0x3f9fb4 : 0x7f9cc4);
+    const dim = (k: number) => { if (deep) heightFog.under.value = f < 0 ? k : 1 - k; if (vault) for (const l of this.daylight) {
       const down = f < 0 ? k : 1 - k;
-      l.light.intensity = l.open * (1 + (l.below - 1) * down);
-      l.light.color.copy(l.colour).lerp(cold, 0.55 * down);
+      l.light.intensity = l.open * (1 + (l.below * (deep ? 0.42 : 1) - 1) * down);
+      l.light.color.copy(l.colour).lerp(cold, (deep ? 0.85 : 0.55) * down);
     } };
     const step = (k: number) => { dim(k); this.pitch = from + (to - from) * k; this.dist = d0 + (d1 - d0) * k; if (t1) this.target.lerpVectors(t0, t1, k); };
     if (this.opts.reducedMotion) step(1);
@@ -2063,6 +2073,7 @@ export class BoardRenderer {
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
       if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
+      heightFog.time.value = t;
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];

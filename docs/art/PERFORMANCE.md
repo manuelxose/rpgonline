@@ -2,6 +2,22 @@
 
 ## El reposo de Rellegar
 
+### El vado y los archivos, estilo «valle encantado» (2026-12-22)
+
+RTX 3070 Laptop, 2049 × 1152, un navegador por mapa y calidad. La GPU estaba limitada por temperatura (88 °C, 780 de 2100 MHz) y con otras aplicaciones abiertas: las cifras solo sirven para comparar mapas entre sí.
+
+| Mapa | Calidad | Apertura | General | Llamadas | Triángulos |
+| --- | --- | --- | --- | --- | --- |
+| `raven_pass` | alta | 21,6 ms | 40,5 ms | 414 / 594 | 11,6 M / 6,1 M |
+| `rellegar_ford` | alta | 42,7 ms | 34,0 ms | 276 / 263 | 3,4 M / 2,0 M |
+| `rellegar_archives` | alta | 10,9 ms | 18,1 ms | 687 / 544 | 3,7 M / 2,1 M |
+| `raven_pass` | media | 5,8 ms | 42,8 ms | 414 / 257 | 8,9 M / 4,5 M |
+| `rellegar_ford` | media | 17,4 ms | 26,2 ms | 276 / 263 | 3,2 M / 1,8 M |
+
+De cerca, el follaje recortado del valle cuesta más que las coníferas del paso; en vista general, menos. Falta repetir la medida con la GPU en reposo.
+
+Recrear el tablero muchas veces seguidas en la misma pestaña (el medidor alterna calidades) acaba cerrándola: ocurre también en `raven_pass` y en `main` sin estos cambios. Por eso cada fila sale de un navegador nuevo.
+
 Chrome WebGL, calidad media, 2049 × 1152, vista general. Con un arbusto por casilla de matorral se registraron 209 llamadas y 1 231 518 triángulos. En alta y ultra se mantienen los dos arbustos. El resultado local está en `test-results/rellegar-final/bench-webgl.json`.
 
 La GPU ya estaba al 100 % y a 780 MHz al comenzar. Los 303,93 ms de GPU por fotograma quedan fuera del presupuesto y requieren una medición en reposo antes de comparar velocidades. Se descartó la primera toma de apertura porque aún se veía la cinemática. El medidor espera ahora a que termine. La nueva apertura registró 96 llamadas, 1 195 390 triángulos y 17,22 ms de GPU en `test-results/rellegar-apertura/bench-webgl.json`.

@@ -18,6 +18,9 @@ art/blender/environment/rellegar_kit.blend with all the pieces in a row.
   debris     what a collapse leaves in a cell
   coffer_closed, coffer_open, bundle_closed, bundle_open, satchel, tracks, boat, winch, lectern, shelf, table
   portico    the arch over the sunken stair: two cells wide, open below
+  rune_circle, standing_stone, rib_arch, lamp   what the abbey was built round: a paved ring three cells wide, menhirs, the ribs of a
+             fallen vault over three cells, a stone lantern; the slot `rune` is the cold light in their carving
+  hearth, window, newel   the archive's warm lights: a fireplace and a lit lancet against a wall cell, a stair post with a candle
 """
 import math
 import subprocess
@@ -36,7 +39,7 @@ OAK, OAK2, IRON, BRASS = srgb(0xc0a88a), srgb(0x9a8266), srgb(0x3a3a3e), srgb(0x
 SACK, SACK2, ROPE, LEATHER = srgb(0x8c7a58), srgb(0x75654a), srgb(0xa8936a), srgb(0x5e3c26)
 BOOKS = [srgb(0x5c2a24), srgb(0x2f4038), srgb(0x3a3450), srgb(0x6e5530), srgb(0x44301f), srgb(0x28384a)]
 PAGE, MOSS, ROOT_C, MUD = srgb(0xd8caa6), srgb(0x55663a), srgb(0x4c3a28), srgb(0x3b2e22)
-SLOTS = {'ashlar': 0.92, 'oak': 0.78, 'plain': 0.86, 'glow': 0.6}  # a roughness each, or the optimizer merges them into one
+SLOTS = {'ashlar': 0.92, 'oak': 0.78, 'plain': 0.86, 'glow': 0.6, 'rune': 0.5}  # a roughness each, or the optimizer merges them into one
 
 
 class Kit(Piece):
@@ -483,11 +486,169 @@ def portico():
     return p.build()
 
 
+STONE = [srgb(0x9aa39c), srgb(0x8a958f), srgb(0xa9b0a4), srgb(0x7d8884), srgb(0x949c90)]
+RUNE = (0.75, 1.0, 1.0)
+
+
+def glyph(p, at, right, up, size):
+    """A carved sign: a stem and two or three strokes off it, in the light of the slot `rune`."""
+    r = p.rnd
+    P = lambda u, v: tuple(a + b * u * size + c * v * size for a, b, c in zip(at, right, up))
+    p.slot = 'rune'
+    p.log(P(0, -.5), P(0, .5), size * .055, RUNE, RUNE, segments=4)
+    for v in r.sample([-.35, -.1, .15, .4], r.randint(2, 3)):
+        s = r.choice((-1, 1))
+        p.log(P(0, v), P(s * .34, v + r.choice((-.2, .2))), size * .05, RUNE, RUNE, segments=4)
+    p.slot = 'ashlar'
+
+
+def rune_circle():
+    p = Kit('rune_circle', 71)
+    r = p.rnd
+    p.slot = 'ashlar'
+    p.cylinder((0, 0.01, 0), 0.42, 0.07, STONE[2], segments=14)
+    for ring, (r0, r1, n) in enumerate(((0.45, 0.82, 9), (0.98, 1.4, 16))):
+        for i in range(n):
+            if ring and r.random() < 0.12:
+                continue  # stones the grass has taken back
+            a = 2 * math.pi * i / n
+            m, w = (r0 + r1) / 2, 2 * math.pi * (r0 + r1) / 2 / n - 0.03
+            p.block((math.cos(a) * m, 0.012 + r.uniform(-0.012, 0.012), math.sin(a) * m), (w, 0.08, r1 - r0), r.choice(STONE), rot=(0, math.pi / 2 - a, 0), bevel=0.022, moss=0.25)
+    p.slot = 'rune'
+    for i in range(40):  # the ring of light between the two courses
+        a0, a1 = 2 * math.pi * i / 40, 2 * math.pi * (i + 0.86) / 40
+        p.log((math.cos(a0) * 0.9, 0.045, math.sin(a0) * 0.9), (math.cos(a1) * 0.9, 0.045, math.sin(a1) * 0.9), 0.016, RUNE, RUNE, segments=4)
+    for i in range(8):
+        a = 2 * math.pi * (i + 0.5) / 8
+        c, s = math.cos(a), math.sin(a)
+        glyph(p, (c * 1.2, 0.062, s * 1.2), (-s, 0, c), (c, 0, s), 0.24)
+    glyph(p, (0, 0.05, 0), (1, 0, 0), (0, 0, -1), 0.42)
+    return p.build()
+
+
+def standing_stone():
+    p = Kit('standing_stone', 72)
+    p.slot = 'ashlar'
+    for k, (y, w, d, c) in enumerate(((0.3, 0.52, 0.34, 1), (0.88, 0.47, 0.31, 0), (1.42, 0.4, 0.28, 2), (1.84, 0.27, 0.22, 4))):
+        p.block((0.02 * (k % 2), y, 0), (w, 0.6 if k < 3 else 0.36, d), STONE[c], rot=(0.02 * k, 0.05 * (-1) ** k, 0.03 * k), bevel=0.07, jitter=0.02, moss=0.5)
+    for i in range(5):
+        a = i * 1.3
+        p.rock((math.cos(a) * 0.34, 0.03, math.sin(a) * 0.28), 0.12, STONE[i % 5], moss=0.6)
+    for side in (1, -1):
+        for y in (0.55, 0.92, 1.29):
+            glyph(p, (0, y, side * 0.185), (side, 0, 0), (0, 1, 0), 0.25)
+    return p.build()
+
+
+def rib_arch():
+    """Two ribs of a pointed vault over three cells, along x; one of them has lost its crown."""
+    p = Kit('rib_arch', 73)
+    r = p.rnd
+    p.slot = 'ashlar'
+    for sx, last in ((-1, 11), (1, 8)):
+        p.block((sx * 1.5, 0.14, 0), (0.52, 0.28, 0.52), STONE[3], bevel=0.05, moss=0.5)
+        for i in range(last):
+            # a pointed arch: each side is part of a circle centred past the other foot
+            a = 0.12 + i * 0.105
+            x, y = -0.75 + math.cos(a) * 2.25, 0.1 + math.sin(a) * 2.55
+            p.block((sx * x, y, 0), (0.3 - i * 0.008, 0.29, 0.34 - i * 0.008), r.choice(STONE), rot=(0, 0, sx * a), bevel=0.03, jitter=0.008, moss=0.35)
+            if i % 3 == 1:
+                p.slot = 'plain'
+                for k in range(r.randint(2, 5)):
+                    p.block((sx * x + r.uniform(-0.1, 0.1), y - 0.12 - k * 0.1, 0.19), (0.09, 0.11, 0.012), r.choice([srgb(0x3f7a4a), srgb(0x2f6a50), srgb(0x5b8a3f)]), rot=(0.2, r.uniform(-0.5, 0.5), r.uniform(-0.4, 0.4)), bevel=0)
+                p.slot = 'ashlar'
+        glyph(p, (sx * 1.5, 0.62, 0.2), (1, 0, 0), (0, 1, 0), 0.26)
+    for x, z, k in ((0.5, 0.5, 0.17), (0.85, -0.45, 0.14), (0.2, -0.3, 0.1)):  # what fell from it
+        p.block((x, k * 0.8, z), (k * 2, k * 1.6, k * 1.8), r.choice(STONE), rot=(r.uniform(-0.3, 0.3), r.uniform(0, 3), r.uniform(-0.3, 0.3)), bevel=0.03, moss=0.6)
+    return p.build()
+
+
+def lamp():
+    p = Kit('lamp', 74)
+    p.slot = 'ashlar'
+    p.block((0, 0.06, 0), (0.36, 0.12, 0.36), STONE[3], bevel=0.03, moss=0.4)
+    p.block((0, 0.42, 0), (0.17, 0.62, 0.17), STONE[0], bevel=0.03, jitter=0.006)
+    p.block((0, 0.76, 0), (0.34, 0.07, 0.34), STONE[2], bevel=0.02)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            p.block((sx * 0.12, 0.92, sz * 0.12), (0.05, 0.25, 0.05), STONE[1], bevel=0.01)
+    p.block((0, 1.08, 0), (0.42, 0.07, 0.42), STONE[2], bevel=0.02, moss=0.6)
+    p.block((0, 1.16, 0), (0.25, 0.1, 0.25), STONE[1], bevel=0.04, moss=0.6)
+    p.slot = 'rune'
+    p.rock((0, 0.9, 0), 0.085, RUNE, squash=(1, 1.3, 1))
+    return p.build()
+
+
+def arched(p, half, y0, spring, z, depth, stones=9):
+    """Jambs and a pointed head round an opening of `half` width."""
+    r = p.rnd
+    for sx in (-1, 1):
+        n = round((spring - y0) / 0.2)
+        for k in range(n):
+            p.block((sx * (half + 0.07), y0 + (k + 0.5) * (spring - y0) / n, z), (0.15, (spring - y0) / n - 0.01, depth), r.choice(LIME), bevel=0.018)
+        for i in range(stones // 2 + 1):
+            a = (i + 0.4) / (stones // 2 + 1) * 1.05
+            p.block((sx * (-half * 0.95 + math.cos(a) * half * 2.05), spring + math.sin(a) * half * 2.05, z), (0.14, 0.17, depth), r.choice(LIME), rot=(0, 0, sx * a), bevel=0.018)
+
+
+def window():
+    """A lancet with the light of the next room behind it. Back to the wall at z -0.5."""
+    p = Kit('window', 75)
+    p.slot = 'ashlar'
+    arched(p, 0.22, 0.55, 1.05, -0.42, 0.13)
+    p.block((0, 0.5, -0.4), (0.72, 0.09, 0.2), LIME[2], bevel=0.02)
+    p.slot = 'glow'
+    p.block((0, 0.94, -0.475), (0.43, 0.8, 0.02), (1.0, 0.72, 0.4), bevel=0, glow=True)
+    p.block((0, 1.38, -0.475), (0.24, 0.14, 0.02), (1.0, 0.72, 0.4), bevel=0, glow=True)
+    p.slot = 'plain'
+    for x in (-0.11, 0.0, 0.11):
+        p.block((x, 0.97, -0.455), (0.016, 0.9, 0.016), IRON, bevel=0)
+    for y in (0.72, 0.94, 1.16):
+        p.block((0, y, -0.455), (0.44, 0.016, 0.016), IRON, bevel=0)
+    return p.build()
+
+
+def hearth():
+    """A fireplace a cell wide, its back to the wall at z -0.5, its fire set by the game."""
+    p = Kit('hearth', 76)
+    r = p.rnd
+    p.slot = 'ashlar'
+    p.block((0, 0.05, -0.12), (1.06, 0.1, 0.76), LIME[3], bevel=0.02)
+    for sx in (-1, 1):
+        for k in range(5):
+            p.block((sx * 0.42, 0.2 + k * 0.17, -0.24), (0.2, 0.165, 0.46 - 0.02 * (k % 2)), r.choice(LIME), bevel=0.02)
+    for i in range(7):
+        a = math.pi * (i + 0.5) / 7
+        p.block((math.cos(a) * 0.38, 0.98 + math.sin(a) * 0.2, -0.22), (0.15, 0.16, 0.48), r.choice(LIME), rot=(0, 0, a), bevel=0.018)
+    p.block((0, 1.29, -0.2), (1.16, 0.1, 0.58), LIME[2], bevel=0.025)
+    p.block((0, 1.5, -0.3), (0.86, 0.34, 0.34), LIME[0], bevel=0.03)
+    p.slot = 'plain'
+    p.block((0, 0.55, -0.45), (0.66, 0.9, 0.04), srgb(0x1a120e), bevel=0)
+    for i in range(4):
+        p.log((-0.24 + 0.02 * i, 0.14 + 0.05 * (i % 2), -0.3 + 0.07 * i), (0.24 - 0.03 * i, 0.15 + 0.05 * ((i + 1) % 2), -0.22 + 0.05 * i), 0.045, srgb(0x2a1a12), srgb(0xb0501c))
+    p.slot = 'glow'
+    for i in range(8):
+        p.rock((r.uniform(-0.24, 0.24), 0.115, r.uniform(-0.32, -0.08)), 0.04, (1.0, 0.45, 0.15), glow=True)
+    return p.build()
+
+
+def newel():
+    p = Kit('newel', 77)
+    p.slot = 'ashlar'
+    p.block((0, 0.32, 0), (0.3, 0.64, 0.3), LIME[1], bevel=0.03)
+    p.block((0, 0.68, 0), (0.38, 0.09, 0.38), LIME[2], bevel=0.025)
+    p.block((0, 0.78, 0), (0.22, 0.12, 0.22), LIME[0], bevel=0.04)
+    p.slot = 'plain'
+    p.cylinder((0, 0.92, 0), 0.045, 0.17, srgb(0xe8dcc0), segments=8)
+    return p.build()
+
+
 PIECES = {
     'wall': wall, 'buttress': buttress, 'doorway': doorway, 'crust': crust, 'pillar_whole': lambda: pillar('whole'), 'pillar_cracked': lambda: pillar('cracked'),
     'pillar_fallen': lambda: pillar('fallen'), 'debris': debris, 'coffer_closed': lambda: coffer(False), 'coffer_open': lambda: coffer(True),
     'bundle_closed': lambda: bundle(False), 'bundle_open': lambda: bundle(True), 'satchel': satchel, 'tracks': tracks, 'boat': boat, 'winch': winch,
     'lectern': lectern, 'shelf': shelf, 'table': table, 'portico': portico,
+    'rune_circle': rune_circle, 'standing_stone': standing_stone, 'rib_arch': rib_arch, 'lamp': lamp, 'hearth': hearth, 'window': window, 'newel': newel,
 }
 if __name__ == '__main__':
     want = [a for a in sys.argv[1:] if a in PIECES] or list(PIECES)

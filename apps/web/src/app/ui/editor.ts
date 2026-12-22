@@ -27,6 +27,7 @@ const SAVED_KEY = 'aoth.editor.maps.v1';
 const SHIPPED = Object.values(MAPS).filter((m) => m.id !== DRAFT_MAP_ID);
 const DECOR_LABEL: Record<DecorKind, string> = {
   archive_shelf: 'Anaquel de libros', archive_table: 'Mesa de escriba con vela', weapon_rack: 'Panoplia', armour_stand: 'Armadura', barrels: 'Barriles',
+  rune_circle: 'Círculo de runas (3 × 3)', standing_stone: 'Menhir con runas', rib_arch: 'Costillas de bóveda (4 de ancho)', lamp: 'Farol de piedra', hearth: 'Chimenea', window: 'Ventana encendida', newel: 'Poste de escalera con vela',
   camp_tent: 'Tienda', camp_fire: 'Hoguera', camp_bench: 'Banco', camp_wagon: 'Carro', sunken_boat: 'Barca hundida', portico: 'Pórtico (4 casillas de ancho)',
 };
 const LOOK_LABEL: Record<PropLook, { es: string; en: string }> = {
@@ -245,6 +246,7 @@ function load(): MapDef {
               <label class="ed-row">Preajuste <select data-testid="ed-preset" (change)="applyPreset($any($event.target).value); $any($event.target).value = ''">
                 <option value="">—</option>@for (p of presets; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
               </select></label>
+              <label class="ed-row">Estilo <select data-testid="ed-look" [value]="e.look ?? ''" (change)="setLook($any($event.target).value)"><option value="">Bosque natural</option><option value="twilight">Valle encantado</option></select></label>
               <h3>Sol o luna</h3>
               <label class="ed-row">Acimut {{ e.sun.azimuth }}° <input type="range" min="0" max="360" [value]="e.sun.azimuth" (change)="setEnv('sun', 'azimuth', +$any($event.target).value)" /></label>
               <label class="ed-row">Elevación {{ e.sun.elevation }}° <input type="range" min="3" max="85" [value]="e.sun.elevation" (change)="setEnv('sun', 'elevation', +$any($event.target).value)" /></label>
@@ -554,6 +556,10 @@ export class EditorComponent {
       const g = (e[group] ??= (group === 'heightFog' ? { color: e.fog.color, height: 0, density: 0, falloff: 1.8 } : group === 'water' ? { shallow: '#46646c', deep: '#0d1b22' } : {}) as never) as Record<string, unknown>;
       g[key] = v;
     });
+  }
+  setLook(v: 'twilight' | '') {
+    this.remember();
+    this.update((d) => { if (v) d.environment!.look = v; else delete d.environment!.look; });
   }
   toggleParticle(p: EnvironmentDef['particles'][number], on: boolean) {
     this.remember();

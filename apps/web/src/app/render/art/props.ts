@@ -625,7 +625,10 @@ function brazier(opts: PropOptions): Prop {
   }
   addFlames(b, b.root, 0.84, 0.58, 3);
   // A pool of warm light around the bowl, not a room flood: the chapter's cool key light must survive in boss halls.
-  addFlickerLight(b, 0xff9a4a, 5.4, 4.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
+  // In a lit vault (`glow` below 1) it hangs higher: right over the coals it would burn them white.
+  if (k < 1) addFlickerLight(b, 0xff8f3c, 11, 6.5, new THREE.Vector3(0, 2.1, 0), opts.quality);
+  else addFlickerLight(b, 0xff9a4a, 5.4, 4.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
+  if (k < 1) glow.color.set(0x30100a);
   const ph = r() * 10;
   b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = k * (2 + 0.35 * Math.sin(t * 7 + ph) + 0.2 * Math.sin(t * 17.3)); });
   bake(b.root);
@@ -1232,11 +1235,13 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
   };
   show('');
   if (spec.fire) {
-    const [x, y, z] = spec.fire, camp = kind === 'camp_fire', wick = put(holder, new THREE.Group());
+    const [x, y, z] = spec.fire, camp = kind === 'camp_fire' || kind === 'hearth', wick = put(holder, new THREE.Group());
     wick.position.set(x, 0, z);
     addFlames(b, wick, y, camp ? 0.5 : 0.07, camp ? 3 : 1);
     addFlickerLight(b, 0xffa25a, camp ? 7 : 2.2, camp ? 6 : 3.4, new THREE.Vector3(x, y + 0.25, z), opts.quality);
   }
+  if (spec.rune) addFlickerLight(b, 0x4fdcff, 2.6, 4.2, new THREE.Vector3(...spec.rune), opts.quality);
+  if (spec.warm) addFlickerLight(b, 0xffab5e, 3, 4.2, new THREE.Vector3(...spec.warm), opts.quality);
   b.setState = async (s) => show(s);
   return finish(kind, b);
 }

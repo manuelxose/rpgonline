@@ -80,6 +80,9 @@ export const GROUNDS: Record<string, string> = { g: 'grass', d: 'dirt', m: 'mud'
 /** Light, sky, fog and surroundings of an outdoor map; every field is editable in the world creator. */
 export interface EnvironmentDef {
   preset: 'forest' | 'dungeon';
+  /** `twilight`: the enchanted-valley look (docs/art/RELLEGAR.md): painted ground of its own, dirt cells joined into winding
+   *  trails, broadleaf forest and undergrowth, glowing water, and lower floors that open in teal mist. Absent: the usual look. */
+  look?: 'twilight';
   /** 0–24; informative, the sun below gives the actual light. */
   timeOfDay: number;
   sun: { azimuth: number; elevation: number; intensity: number; color: string };

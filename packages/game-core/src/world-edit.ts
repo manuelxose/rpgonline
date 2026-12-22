@@ -2,6 +2,7 @@ import { createGame } from './engine';
 import { AUTO_GROUND, GameMap, MAPS, ROOF_CLEARANCE, levelChar, levelOf, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
 import { computeReach } from './pathfinding';
 import { HERO_IDS } from './content/units';
+import { VALLEY_LIGHT } from './content/rellegar-ruins';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
 
 /**
@@ -128,6 +129,7 @@ export function walkableFromStart(def: MapDef): Set<string> {
 const forestDay = structuredClone(RAVEN_PASS_MAP.environment!);
 /** Environment presets for the world creator; the forest day is the Raven Pass's own light. */
 export const OUTDOOR_PRESETS: Record<string, { name: string; env: EnvironmentDef }> = {
+  twilight: { name: 'Valle encantado, crepúsculo', env: VALLEY_LIGHT },
   forest_day: { name: 'Bosque, tarde soleada', env: forestDay },
   forest_dusk: { name: 'Bosque, anochecer', env: { ...structuredClone(forestDay), timeOfDay: 20, backdrop: undefined, // the painting is lit for the afternoon
     sun: { azimuth: 250, elevation: 9, intensity: 2.2, color: '#ff9a5c' }, ambient: { sky: '#6f7fa8', ground: '#3a2c22', intensity: 0.8 },

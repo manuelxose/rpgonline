@@ -84,8 +84,10 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   floorGeo.setAttribute('color', new THREE.Float32BufferAttribute(fcol, 3));
   floorGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2));
   floorGeo.computeVertexNormals();
+  const twilight = map.def.environment?.look === 'twilight', slab = twilight ? new THREE.TextureLoader().load('/assets/textures/twilight/slab.webp') : null;
+  if (slab) { slab.wrapS = slab.wrapT = THREE.RepeatWrapping; slab.repeat.setScalar(0.24); slab.colorSpace = THREE.SRGBColorSpace; slab.anisotropy = 8; disposables.push(slab); }
   const fd = ashlarDetail(); // flagstones: the rock's strata laid flat read as planks
-  const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a, side: THREE.DoubleSide });
+  const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, ...(slab ? { map: slab, roughness: 0.62, color: new THREE.Color(1.5, 1.42, 1.3) } : { map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a }), side: THREE.DoubleSide });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.name = 'cave-floor';
   floor.receiveShadow = floor.castShadow = true;
@@ -219,6 +221,13 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const fill = new THREE.PointLight(0xffb070, 0, 7, 1.4);
   fill.position.set(cx / cells.length, cy / cells.length, cz / cells.length);
   group.add(fill);
+  // covered water shines in the twilight look (twilightWater in terrain.ts): a cold light over every few cells of it
+  const pools = twilight ? cells.filter(([x, y]) => ['water', 'deep'].includes(map.terrainAt(x, y).kind)).filter((_, i) => i % 7 === 3).slice(0, 4).map(([x, y]) => {
+    const l = new THREE.PointLight(0x3fb4ff, 0, 6.5, 1.6);
+    l.position.set(x + 0.5, shape.caveFloor(x, y) + 1.7, y + 0.5);
+    group.add(l);
+    return l;
+  }) : [];
   const glows = mouths.map((s) => {
     const l = new THREE.PointLight(0xffa860, 0, 4, 1.5);
     l.position.set(s.x + 0.5 + s.dx * 0.35, s.floor + 0.9, s.y + 0.5 + s.dy * 0.35);
@@ -230,7 +239,8 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   return {
     group, floor,
     update(t, eye, open) {
-      fill.intensity = open ? 3.2 * (0.92 + Math.sin(t * 2.3) * 0.05 + Math.sin(t * 7.1) * 0.03) : 0;
+      fill.intensity = open && !twilight ? 3.2 * (0.92 + Math.sin(t * 2.3) * 0.05 + Math.sin(t * 7.1) * 0.03) : 0;
+      for (const l of pools) l.intensity = open ? 3.4 * (0.9 + Math.sin(t * 0.9 + l.position.z) * 0.1) : 0;
       for (const l of glows) l.intensity = (open ? 1.6 : 2.4) * (0.9 + Math.sin(t * 5.3 + l.position.x) * 0.06);
       // boulders on a wall the camera looks at from behind would stand in front of the cave: fold them away
       for (const p of panels) {

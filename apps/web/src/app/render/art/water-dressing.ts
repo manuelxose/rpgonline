@@ -210,7 +210,7 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
   const rivers = riverCells(map, isWater), src = riverSource(map)?.edge;
   const stones = [...rivers].filter((c) => (kind(c % W, Math.floor(c / W)) as string) === 'stepstone'); // stepping stones (':'); the cast keeps this building before the kind lands in game-core
   if (stones.length) {
-    const mat = breakMaterial();
+    const mat = breakMaterial(map.def.environment?.look ? 0.4 : 1);
     const geo = new THREE.PlaneGeometry(1.9, 3, 1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.55); // +z downstream
     for (const c of stones) {
       const x = c % W, y = Math.floor(c / W);
@@ -230,12 +230,12 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
 }
 
 /** Foam where running water meets a stone: bunched against its upstream face, torn into streaks that drift off downstream. */
-function breakMaterial() {
+function breakMaterial(strength = 1) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uStrength: { value: strength } },
     vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uTime;
+    fragmentShader: `varying vec2 vP; uniform float uTime, uStrength;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
       void main() {
@@ -246,7 +246,7 @@ function breakMaterial() {
         float flow = n(vec2(p.x * 7., p.y * 2.6 - uTime * 1.6)) * 0.6 + n(vec2(p.x * 15., p.y * 5. - uTime * 2.4)) * 0.4;
         float a = ring * smoothstep(0.45, 0.85, flow + ring * 0.2) * 0.55;
         a *= 1. - smoothstep(0.6, 1.2, p.y); // the wake dies out
-        gl_FragColor = vec4(vec3(0.72, 0.8, 0.85), a); // below bloom's threshold: foam, not a light
+        gl_FragColor = vec4(vec3(0.72, 0.8, 0.85), a * uStrength); // below bloom's threshold: foam, not a light
       }`,
   });
 }

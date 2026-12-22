@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { withHeightFog } from './height-fog';
 
 /**
  * Blender pieces placed on a cell: the decor a map lists (MapDef.decor) and the things of an encounter (encounter.ts), the
@@ -8,7 +9,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; fire?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; fire?: [number, number, number]; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'rellegar_coffer_closed' }, open: { model: 'rellegar_coffer_open' } };
@@ -27,6 +28,13 @@ export const DECOR = {
   camp_wagon: { states: one('forest/camp_wagon', { scale: 0.8 }) },
   sunken_boat: { states: one('rellegar_boat', { yaw: 0.35, lift: 0.24 }) },
   portico: { states: one('rellegar_portico', { at: [1.5, 0.45] }) },
+  rune_circle: { states: one('rellegar_rune_circle', { lift: 0.02 }), rune: [0, 0.55, 0] },
+  standing_stone: { states: one('rellegar_standing_stone'), rune: [0, 0.8, 0.45] },
+  rib_arch: { states: one('rellegar_rib_arch', { at: [1.5, 0] }) },
+  lamp: { states: one('rellegar_lamp'), rune: [0, 1.05, 0] },
+  hearth: { states: one('rellegar_hearth', { at: [0, 0.1] }), fire: [0, 0.2, -0.2] },
+  window: { states: one('rellegar_window', { at: [0, 0.12] }), warm: [0, 0.9, 0.1] },
+  newel: { states: one('rellegar_newel'), fire: [0, 1.0, 0] },
 } satisfies Record<string, KitSpec>;
 
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
@@ -57,12 +65,22 @@ function slot(name: string): THREE.MeshStandardMaterial {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       return t;
     };
-    const map = tex('color');
+    // the abbey's own masonry, painted for it (art/rellegar/prompts.json); its timber is the tower's
+    const map = name === 'ashlar' ? new THREE.TextureLoader().load('/assets/textures/twilight/ashlar.webp') : tex('color');
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.colorSpace = THREE.SRGBColorSpace;
-    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, normalMap: tex('normal'), roughnessMap: tex('roughness'), color: name === 'oak' ? new THREE.Color(1.05, 1.25, 1.4) : new THREE.Color().setScalar(1.9) });
-  } else if (name === 'glow') m = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xffa040, emissiveIntensity: 2 });
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, ...(name === 'oak' ? { normalMap: tex('normal'), roughnessMap: tex('roughness'), color: new THREE.Color(1.05, 1.25, 1.4) } : { roughness: 0.85, color: new THREE.Color(1.55, 1.65, 1.75) }) });
+  } else if (name === 'foliage') {
+    const map = new THREE.TextureLoader().load('/assets/textures/twilight/foliage.webp');
+    map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4;
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, color: new THREE.Color(1.2, 1.32, 1.62) });
+    // the normals round the crown: the back of a clump is lit like its face
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+    m.customProgramCacheKey = () => 'foliage';
+  } else if (name === 'rune') m = new THREE.MeshStandardMaterial({ color: 0x0c2a30, emissive: 0x3fd8ff, emissiveIntensity: 1.5 });
+  else if (name === 'glow') m = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xffa040, emissiveIntensity: 2 });
   else m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
-  slots.set(name, m);
+  slots.set(name, withHeightFog(m));
   return m;
 }
 
@@ -95,8 +113,8 @@ export function loadKit(model: string): Promise<KitPart[]> {
       g.setIndex(src.index);
       g.applyMatrix4(o.matrixWorld);
       const own = o.material as THREE.MeshStandardMaterial;
-      if (ours) boxUv(g); else own.flatShading = !own.map;
-      parts.push({ geometry: g, material: ours ? slot(own.name) : own });
+      if (!ours) own.flatShading = !own.map; else if (own.name !== 'foliage') boxUv(g);
+      parts.push({ geometry: g, material: ours ? slot(own.name) : withHeightFog(own) });
     });
     if (model.startsWith('raven_')) { // the tower's furniture comes at any size: one cell wide, centred on its feet
       const box = new THREE.Box3();

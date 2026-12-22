@@ -10,6 +10,7 @@ import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
 import { coniferGeometry, boulderGeometry, groundDetail, riverMaterial, rockDetail, type TerrainShape } from './terrain';
 import { fbm, mistTexture, softSprite } from './textures';
+import { withHeightFog } from './height-fog';
 import { riverSource } from './waterfall';
 import { buildOutflowFalls, waterEnds } from './outflows';
 import { buildIsland } from './outdoor-island';
@@ -19,38 +20,7 @@ import { buildSkyTower } from './sky-tower';
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ---------------------------------------------------------------- height fog (shared uniforms, injected into lit materials)
-export const heightFog = {
-  color: { value: new THREE.Color(0xb8b3a3) },
-  base: { value: 0 },
-  falloff: { value: 1.2 },
-  density: { value: 0 },
-};
-/** Adds a low-lying fog layer to a material: densest at `base`, thinning with height, none right at the camera. */
-export function withHeightFog<T extends THREE.Material>(m: T): T {
-  // shared materials come round once per mesh; a material's own shader tweak (e.g. the headwall's see-through) runs first
-  if (m.userData['hfog']) return m;
-  m.userData['hfog'] = true;
-  const own = m.onBeforeCompile, ownKey = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => {
-    own.call(m, sh, r);
-    Object.assign(sh.uniforms, { hfColor: heightFog.color, hfBase: heightFog.base, hfFalloff: heightFog.falloff, hfDensity: heightFog.density });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHfY;\nvarying float vHfD;')
-      .replace('#include <fog_vertex>', `#include <fog_vertex>
-        vec4 hfW = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          hfW = instanceMatrix * hfW;
-        #endif
-        hfW = modelMatrix * hfW;
-        vHfY = hfW.y;
-        vHfD = length((viewMatrix * hfW).xyz);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 hfColor; uniform float hfBase; uniform float hfFalloff; uniform float hfDensity;\nvarying float vHfY;\nvarying float vHfD;')
-      .replace('#include <fog_fragment>', `#include <fog_fragment>
-        float hf = hfDensity * exp(-max(vHfY - hfBase, 0.0) * hfFalloff) * (1.0 - exp(-vHfD * 0.035));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, hfColor, clamp(hf, 0.0, 0.85));`);
-  };
-  m.customProgramCacheKey = () => 'hfog' + ownKey;
-  return m;
-}
+export { heightFog, withHeightFog } from './height-fog';
 
 // ---------------------------------------------------------------- sky dome
 export function buildSky(env: EnvironmentDef): THREE.Mesh {
@@ -144,7 +114,8 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     const wx = pos.getX(i) + cx, wz = pos.getZ(i) + cz;
     pos.setXYZ(i, wx, heightOut(wx, wz) - 0.25 * (1 - smooth(5, 9, outside(wx, wz))), wz); // under the fine rim below
   }
-  const grass = new THREE.Color(0x5f7a3c), forest = new THREE.Color(0x45532e), rock = new THREE.Color(0x6e6a60), bank = new THREE.Color(0x4a4636), c = new THREE.Color();
+  const twilight = env.look === 'twilight'; // its grass is painted in its own colour: the land only darkens it
+  const [grass, forest, rock, bank] = (twilight ? [0x96a0a0, 0x68787c, 0x7c7c88, 0x6a6a72] : [0x5f7a3c, 0x45532e, 0x6e6a60, 0x4a4636]).map((h) => new THREE.Color(h)) as [THREE.Color, THREE.Color, THREE.Color, THREE.Color], c = new THREE.Color();
   const dress = (geo: THREE.BufferGeometry) => {
   geo.computeVertexNormals();
   const pos = geo.getAttribute('position'), nor = geo.getAttribute('normal'), col = new Float32Array(pos.count * 3), uv = new Float32Array(pos.count * 2);
@@ -171,7 +142,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   rimGeo.setAttribute('position', new THREE.Float32BufferAttribute(rim, 3));
   rimGeo.setIndex(rimIndex);
   dress(rimGeo);
-  const litter = plateau ? null : new THREE.TextureLoader().load('/assets/textures/ground/grass.webp');
+  const litter = plateau ? null : new THREE.TextureLoader().load(`/assets/textures/${twilight ? 'twilight' : 'ground'}/grass.webp`);
   if (litter) { litter.wrapS = litter.wrapT = THREE.RepeatWrapping; litter.colorSpace = THREE.SRGBColorSpace; disposables.push(litter); }
   const groundMat = withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, map: litter, color: litter ? new THREE.Color().setScalar(3.4) : 0xffffff }));
   const land = new THREE.Mesh(geo, groundMat), shore = new THREE.Mesh(rimGeo, groundMat);
@@ -180,7 +151,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   disposables.push(geo, rimGeo, groundMat);
 
   // the river continues past the map, in its channel
-  const riverMat = riverMaterial(!!env.water), shallow = new THREE.Color(env.water?.shallow ?? 0x46646c), deep = new THREE.Color(env.water?.deep ?? 0x0e2a30);
+  const riverMat = riverMaterial(!!env.water, twilight), shallow = new THREE.Color(env.water?.shallow ?? 0x46646c), deep = new THREE.Color(env.water?.deep ?? 0x0e2a30);
   if (!plateau) for (const e of exits) {
     const g = new THREE.PlaneGeometry(1, 1, 8, 60).rotateX(-Math.PI / 2), flip = e.side === 'N' || e.side === 'E' ? -1 : 1;
     const p = g.getAttribute('position') as THREE.BufferAttribute, tint = new Float32Array(p.count * 4), flow = new Float32Array(p.count * 2), uv = g.getAttribute('uv'), c = new THREE.Color();
@@ -189,7 +160,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
       const wx = e.across ? at : e.side === 'W' ? -out : W + out, wz = e.across ? (e.side === 'N' ? -out : H + out) : at;
       p.setXYZ(i, wx, -0.05, wz);
       uv.setXY(i, wx * 0.25, wz * 0.25);
-      const t = smooth(0.1, 0.8, 1 - Math.abs(side));
+      const t = smooth(0.1, twilight ? 0.3 : 0.8, 1 - Math.abs(side));
       c.copy(shallow).lerp(deep, t);
       tint.set([c.r, c.g, c.b, 0.55 + t * 0.35], i * 4);
       flow.set(e.across ? [0, e.side === 'N' ? -0.4 : 0.4] : [e.side === 'W' ? -0.4 : 0.4, 0], i * 2);
@@ -251,16 +222,16 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   };
   // the nearest wear the board's own species, in their far version (art/scripts/forest-lod.mjs); the procedural tree stands in
   // for them until they load, and for the rest for good
-  const close = { low: 0, medium: 420, high: 900, ultra: 1200 }[quality], species = ['conifer_a', 'conifer_b', 'conifer_a', 'broadleaf_b'];
+  const close = twilight ? cap : { low: 0, medium: 420, high: 900, ultra: 1200 }[quality], species = twilight ? ['far_tree', 'far_tree_b', 'far_tree', 'far_tree'] : ['conifer_a', 'conifer_b', 'conifer_a', 'broadleaf_b'];
   for (const [i, name] of [...new Set(species)].entries()) {
     const mine = trees.slice(0, close).filter((_, k) => species[Math.floor(hash(k, 5, 2) * species.length)] === name).map((t) => t.m);
     if (!mine.length) continue;
-    const mesh = plant(treeGeo, vegMat, mine);
-    loadKit(`forest/far_${name}`).then(([part]) => {
+    const mesh = plant(treeGeo, vegMat, mine, twilight ? 0.62 : 1);
+    loadKit(twilight ? `rellegar_${name}` : `forest/far_${name}`).then(([part]) => {
       if (!part || !mesh.parent) return;
       mesh.geometry = part.geometry;
       // its normals round the crown (forest_lod.py): the back of a leaf is lit like its face
-      part.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+      if (!twilight) part.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
       mesh.material = part.material;
       mesh.boundingSphere = null;
     }).catch(() => console.warn('[forest] far', name, i));
@@ -352,7 +323,7 @@ export function createLeaves(b: Bounds, count: number, groundAt: (x: number, z: 
   };
 }
 
-export function createFireflies(b: Bounds, count: number, groundAt: (x: number, z: number) => number): Atmosphere {
+export function createFireflies(b: Bounds, count: number, groundAt: (x: number, z: number) => number, hue: [number, number, number] = [0.75, 0.62, 0.25]): Atmosphere {
   const pos = new Float32Array(count * 3), col = new Float32Array(count * 3);
   const seeds = Array.from({ length: count }, () => ({ x: b.minX + Math.random() * (b.maxX - b.minX), z: b.minZ + Math.random() * (b.maxZ - b.minZ), h: 0.4 + Math.random() * 1.3, ph: Math.random() * 10, sp: 0.3 + Math.random() * 0.5 }));
   const geo = new THREE.BufferGeometry();
@@ -368,7 +339,7 @@ export function createFireflies(b: Bounds, count: number, groundAt: (x: number, 
         const x = s.x + Math.sin(t * s.sp + s.ph) * 0.8, z = s.z + Math.cos(t * s.sp * 0.8 + s.ph) * 0.8;
         pos.set([x, groundAt(x, z) + s.h + Math.sin(t * 1.3 + s.ph) * 0.15, z], i * 3);
         const glow = Math.max(0, Math.sin(t * 1.7 + s.ph * 3)) ** 3;
-        col.set([0.75 * glow, 0.62 * glow, 0.25 * glow], i * 3); // dim: the diorama blur and bloom swell bright points into discs
+        col.set([hue[0] * glow, hue[1] * glow, hue[2] * glow], i * 3); // dim: the diorama blur and bloom swell bright points into discs
       });
       (geo.attributes['position'] as THREE.BufferAttribute).needsUpdate = true;
       (geo.attributes['color'] as THREE.BufferAttribute).needsUpdate = true;
@@ -475,6 +446,7 @@ export function createSunShafts(b: Bounds, env: EnvironmentDef, strength: number
   const geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   const mat = new THREE.MeshBasicMaterial({ map: shaftTexture(), color: env.sun.color, transparent: true, opacity: 0.28 * strength, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const mesh = new THREE.InstancedMesh(geo, mat, count);
+  mesh.name = 'sun-shafts';
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   const axis = sunDirection(env).normalize();
