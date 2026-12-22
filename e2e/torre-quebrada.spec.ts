@@ -1,10 +1,10 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { ASHES_BOOK, UNIT_DEFS, choicesOf, computeReach, findPathAStar, getMap, reachKey, type BookAction, type BookProgress, type Cell, type GameCommand, type GameState, type Unit } from '../packages/game-core/src/index';
-import { fastSettings, idle, send, test, view } from './helpers';
+import { expectSameRevision, fastSettings, idle, send, skipIntro, test, view } from './helpers';
 
 // The siege of the Broken Tower through the real client, with the mouse: floors that share the same cells.
 test('Torre Quebrada: dos figuras en la misma casilla, una sobre la pasarela y otra debajo', async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   await fastSettings(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -13,6 +13,7 @@ test('Torre Quebrada: dos figuras en la misma casilla, una sobre la pasarela y o
   await page.waitForFunction(() => (window as any).__aoth?.game?.board);
   await page.evaluate(() => (window as any).__aoth.game.session.startLocal(undefined, 'broken_tower'));
   await page.waitForFunction(() => (window as any).__aoth.game.board?.map.def.id === 'broken_tower');
+  await expect(page.getByTestId('mission-intro')).toHaveCount(0, { timeout: 60_000 }); // left to end by itself
   await idle(page);
   await expect(page.getByTestId('siege-breach')).toHaveText('0/8');
   await expect(page.getByTestId('siege-gate')).toHaveCount(3);
@@ -33,9 +34,10 @@ test('Torre Quebrada: dos figuras en la misma casilla, una sobre la pasarela y o
   const look = async (floor: string) => {
     await page.getByTestId(floor).click();
     await page.evaluate(() => (window as any).__aoth.game.board.focusOn({ x: 23, y: 8 }, true, 16));
-    // the camera rides to that floor's height: wait until it rests
+    // the camera rides to that floor's height: give it frames, not time, and wait until it rests
+    await page.evaluate(() => new Promise<void>((done) => { let n = 0; const step = () => (++n < 60 ? requestAnimationFrame(step) : done()); step(); }));
     let was = NaN;
-    await expect.poll(async () => { const y = await page.evaluate(() => (window as any).__aoth.game.board.target.y as number), still = Math.abs(y - was) < 0.01; was = y; return still; }, { intervals: [250] }).toBe(true);
+    await expect.poll(async () => { const y = await page.evaluate(() => { const c = (window as any).__aoth.game.board.target; return c.x * 7 + c.y + c.z * 13; }), still = Math.abs(y - was) < 0.01; was = y; return still; }, { intervals: [250] }).toBe(true);
   };
   const click = async (c: Cell, up = 0) => { const p = await point(c, up); await page.mouse.move(p.x, p.y); await page.waitForTimeout(150); expect(await page.evaluate(() => (window as any).__aoth.game.board.hoverCell), 'cell under the pointer').toMatchObject(c); await page.mouse.click(p.x, p.y); await idle(page); };
 
@@ -65,7 +67,7 @@ test('Torre Quebrada: dos figuras en la misma casilla, una sobre la pasarela y o
 
 // The rest of the milestone's acceptance list, played on the running game: shots, gate, tunnel, reinforcements, breach, fall, falls.
 test('Torre Quebrada: disparo entre plantas, muralla, rastrillo, gruta, refuerzos, brecha y caída', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
   await fastSettings(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -74,6 +76,7 @@ test('Torre Quebrada: disparo entre plantas, muralla, rastrillo, gruta, refuerzo
   await page.waitForFunction(() => (window as any).__aoth?.game?.board);
   await page.evaluate(() => (window as any).__aoth.game.session.startLocal(5, 'broken_tower'));
   await page.waitForFunction(() => (window as any).__aoth.game.board?.map.def.id === 'broken_tower');
+  await expect(page.getByTestId('mission-intro')).toHaveCount(0, { timeout: 60_000 }); // left to end by itself
   await idle(page);
   const now = () => view(page) as Promise<GameState>;
   const act = async (c: GameCommand) => { await send(page, c); await page.waitForTimeout(150); await idle(page); };
@@ -157,7 +160,7 @@ test('Torre Quebrada: disparo entre plantas, muralla, rastrillo, gruta, refuerzo
 
 // The campaign keeps what happened there: the book opens the siege, the last bell rings on the real board and the book turns the page.
 test('Torre Quebrada: la campaña abre el asedio y guarda el resultado', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
   await fastSettings(page);
   await page.goto('/');
   await page.getByTestId('campaign-book').click();
@@ -187,6 +190,7 @@ test('Torre Quebrada: la campaña abre el asedio y guarda el resultado', async (
   await page.getByTestId('book-open').click();
   await page.locator('.pages').getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
   await page.locator('.pages').getByTestId('book-play').click({ timeout: 120_000 }); // the board is built inside the click
+  await expect(page.getByTestId('mission-intro')).toHaveCount(0, { timeout: 60_000 }); // left to end by itself
   await idle(page);
   expect((await view(page))!.mapId).toBe('broken_tower');
 
@@ -204,4 +208,42 @@ test('Torre Quebrada: la campaña abre el asedio y guarda el resultado', async (
   await page.reload();
   await page.getByTestId('campaign-book').click();
   expect((await book()).results['torre']).toBe('heroes');
+});
+
+test('Torre Quebrada en línea: el anfitrión elige el asedio y los dos navegadores ven las mismas alturas y la misma reja', async ({ browser }) => {
+  test.setTimeout(300_000);
+  const join = async (button: string, nick: string, code?: string) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await skipIntro(ctx);
+    const p = await ctx.newPage();
+    await fastSettings(p);
+    await p.goto('/');
+    await p.getByTestId(button).click();
+    await p.getByTestId('nickname').fill(nick);
+    if (code) await p.getByTestId('room-code').fill(code);
+    await p.getByTestId('submit-room').click();
+    await expect(p.getByTestId('lobby-code')).toHaveText(/^[A-Z0-9]{4,6}$/);
+    return p;
+  };
+  const host = await join('create-room', 'Ana');
+  const guest = await join('join-room', 'Bruno', (await host.getByTestId('lobby-code').textContent())!.trim());
+  await expect(guest.getByTestId('lobby-map')).toHaveCount(0); // only the host chooses
+  await host.getByTestId('lobby-map').selectOption('broken_tower');
+  await expect(guest.getByTestId('lobby-map-name')).toHaveText('El asedio a la Torre Quebrada');
+  await host.getByTestId('claim-kael').click();
+  await guest.getByTestId('claim-sylra').click();
+  await guest.getByTestId('ready').click();
+  await host.getByTestId('start').click();
+  const pages = [host, guest];
+  for (const p of pages) await p.waitForFunction(() => (window as any).__aoth?.game?.board?.map.def.id === 'broken_tower', undefined, { timeout: 120_000 });
+  await send(host, { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 20, y: 15, z: 1 } });
+  for (const p of pages) await expect.poll(async () => (await view(p))!.units['kael']!.z, { timeout: 60_000 }).toBe(1);
+  await idle(host);
+  await send(host, { type: 'interact', heroId: 'kael', objectId: 'cadena_b' });
+  // which gate a lever moves is drawn anew each game: one of them shuts, and it is the same one for both
+  const shut = async (p: Page) => (await p.getByTestId('siege-gate').allTextContents()).map((s) => s.trim()).join('');
+  for (const p of pages) await expect.poll(() => shut(p), { timeout: 60_000 }).toMatch(/^↑*↓↑*$/);
+  await expectSameRevision(pages);
+  expect(await shut(guest)).toBe(await shut(host));
+  for (const p of pages) await p.context().close();
 });

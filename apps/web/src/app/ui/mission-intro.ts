@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, type ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { getMap } from '@aoth/game-core';
 import { tc } from '../core/i18n';
 
@@ -22,7 +22,7 @@ export const MISSION_INTROS: Record<string, string> = { broken_tower: 'assets/in
   host: { '(window:keydown.escape)': 'finish()' },
   template: `
     <div class="cine" [class.out]="leaving()" data-testid="mission-intro" (click)="finish()">
-      <video [src]="src()" autoplay muted playsinline disablepictureinpicture (playing)="rolling.set(true)" (ended)="finish()" (error)="done.emit()"></video>
+      <video #film [src]="src()" preload="auto" [muted]="true" playsinline disablepictureinpicture (playing)="rolling.set(true)" (ended)="finish()" (error)="done.emit()"></video>
       <div class="titles" [class.go]="rolling()" role="group" [attr.aria-label]="title()">
         <p class="kicker">{{ kicker() }}</p>
         <span class="rule" aria-hidden="true"></span>
@@ -65,6 +65,7 @@ export class MissionIntroComponent {
   /** Above the title: the book's act when the mission comes from the campaign book. */
   readonly kicker = input('Misión');
   readonly done = output<void>();
+  private film = viewChild.required<ElementRef<HTMLVideoElement>>('film');
   readonly leaving = signal(false);
   readonly rolling = signal(false);
   readonly tc = tc;
@@ -73,6 +74,19 @@ export class MissionIntroComponent {
     const first = getMap(this.mapId()).def.objectives[0];
     return first ? tc(`objective:${this.mapId()}/${first.id}`) : '';
   });
+
+  constructor() {
+    // Building the board freezes the page for seconds, and a film rolling meanwhile would end unseen: it starts once frames flow again.
+    afterNextRender(() => {
+      const start = performance.now(); let last = start, calm = 0;
+      const wait = (now: number) => {
+        calm = now - last < 150 ? calm + 1 : 0; last = now;
+        if (calm < 4 && now - start < 15_000) requestAnimationFrame(wait);
+        else this.film().nativeElement.play().catch(() => this.done.emit());
+      };
+      requestAnimationFrame(wait);
+    });
+  }
 
   finish() {
     if (this.leaving()) return;

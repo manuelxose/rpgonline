@@ -525,7 +525,7 @@ export class BoardRenderer {
     this.scene.add(this.terrain.group);
     if (this.map.def.upper) {
       this.fortress = buildFortress(this.map, this.terrain.shape, this.opts.quality);
-      void this.fortress.load(this.renderer).then(() => { this.shadowHot = 0.5; }, (e) => console.warn('fortress kit', e));
+      void this.fortress.load(this.renderer).then(() => this.warm(this.fortress!.group), (e) => console.warn('fortress kit', e));
       this.scene.add(this.fortress.group);
     }
     if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;
@@ -534,7 +534,7 @@ export class BoardRenderer {
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
     this.siege = buildSiege(this.map, this.opts.quality, this.fortress?.withCut);
     this.scene.add(this.siege.group);
-    void this.siege.load(this.renderer).then(() => { this.shadowHot = 0.5; }, (e) => console.warn('siege kit', e));
+    void this.siege.load(this.renderer).then(() => this.warm(this.siege!.group), (e) => console.warn('siege kit', e));
     this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality, this.renderer);
     this.scene.add(this.surroundings.group);
     this.terrain.group.traverse((o) => {
@@ -2039,6 +2039,7 @@ export class BoardRenderer {
   private loop = () => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
+    if (this.shaders === 'asked') return; // the first pass has put everything in its place; the next ones wait for the shaders
     this.clock.update();
     const elapsed = this.clock.getDelta();
     const dt = Math.min(0.05, elapsed) * this.timeScale + this.nudge;
@@ -2117,7 +2118,7 @@ export class BoardRenderer {
     this.applyCamera();
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
     this.updatePieces(); // the view centre pans every frame
-    this.draw(dt);
+    if (this.shadersReady()) this.draw(dt);
   };
 
   /** Opens the castle for whoever is looked at: the selected figure's building, and anything standing before a hero. */
@@ -2136,6 +2137,33 @@ export class BoardRenderer {
       for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + 0.2); }
     }
     if (f.update(dt)) this.shadowHot = 0.2;
+  }
+
+  /** What arrives after the board is built stays out of sight until its shaders are: its first frame would freeze the page otherwise. */
+  private warm(group: THREE.Object3D) {
+    const show = () => { group.visible = true; this.shadowHot = 0.5; };
+    if (this.disposed || this.gpu) return show();
+    group.visible = false;
+    this.renderer.setRenderTarget(this.composer?.renderTarget2 ?? null);
+    void this.renderer.compileAsync(group, this.camera, this.scene).then(show, show);
+    this.renderer.setRenderTarget(null);
+  }
+
+  private shaders: 'new' | 'asked' | 'ready' = 'new';
+  /** Asks for every shader at once, so the driver builds them in parallel: met one by one in the first frame they freeze the page for many seconds. */
+  private shadersReady() {
+    if (this.shaders === 'new' && !this.gpu) {
+      this.shaders = 'asked';
+      const done = () => { this.shaders = 'ready'; };
+      requestAnimationFrame(() => { // the figures are put on the board right after it is built
+        if (this.disposed) return;
+        this.renderer.setRenderTarget(this.composer?.renderTarget2 ?? null); // the shaders differ with what they draw into
+        void this.renderer.compileAsync(this.scene, this.camera).then(done, done);
+        this.renderer.setRenderTarget(null);
+        setTimeout(done, 20_000);
+      });
+    }
+    return this.gpu || this.shaders === 'ready';
   }
 
   /** One frame through whichever path this board uses (art/scripts/bench.mjs calls it too). */
