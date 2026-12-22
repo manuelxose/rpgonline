@@ -59,7 +59,3 @@ La capacidad está siempre activa. La proeza se usa una vez por mazmorra.
 - **Capacidades opcionales.** Donde la ficha dice «puedes», el motor aplica la opción que favorece al héroe. *Calma del río* convierte siempre daño en fatiga; *Paso de costado* solo se mueve si alguna casilla vecina tiene menos enemigos cerca.
 - **«Una acción»** en *Ojos de cuervo* significa que el monstruo pierde una de las dos de ese turno. No afecta a élites ni a jefes.
 - **Composición del grupo.** De uno a cuatro héroes, sin repetir, con un máximo de dos por arquetipo. En las salas y en la campaña el grupo se completa hasta cuatro con `fillParty`. En una partida suelta local juegan solo los elegidos, y los grupos de monstruos no bajan del tamaño para dos.
-
-## Figuras provisionales
-
-Orsen y Liss tienen retrato y vistas de referencia, pero **no malla 3D propia**. Toman prestadas las de Kael y Sylra (`stand` en `archetypes.ts`). Sus reglas, armas y movimientos sí son los suyos.

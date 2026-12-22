@@ -39,5 +39,5 @@ Los archivos locales de `apps/web/public/art/` son ilustraciones originales gene
 | Recurso | Origen | Licencia | Ubicación |
 |---|---|---|---|
 | 12 retratos nuevos y vistas de referencia | Generados con OpenAI para este juego, descritos desde cero. Las fotos de las fichas no se enviaron como imagen ni se copian sus ilustraciones | Original del proyecto | `public/art/hero-*.webp`, `public/assets/campaign/who-*.webp`, `docs/art/<héroe>/` |
-| 9 mallas nuevas (todos los nuevos salvo Orsen, Liss e Ingrith) | Tripo a través de fal.ai, a partir de esas vistas | Contenido generado por encargo del proyecto | `public/assets/models/characters/` |
+| Mallas de los doce héroes nuevos | Tripo a través de fal.ai, a partir de esas vistas | Contenido generado por encargo del proyecto | `public/assets/models/characters/` |
 | Esqueleto, pesos, 198 clips y armas de clase | Escritos en Blender con los guiones del proyecto; sin captura de movimiento ni bibliotecas de terceros. Maza y escudo solares, de Tripo | Original del proyecto | `art/scripts/hero_*.py`, `art/blender/heroes/`, `characters/hero-clips.glb`, `gear/class-gear.glb` |
