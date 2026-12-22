@@ -700,7 +700,7 @@ export class BoardRenderer {
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), glow: this.map.def.roofKit === 'masonry' ? 0.3 : 1 });
-    p.root.position.set(x + 0.5, this.cellY(x, y), y + 0.5);
+    p.root.position.set(x + 0.5, kind === 'water_light' || kind === 'cache_sunken' ? this.map.groundY(x, y) - 0.05 : this.cellY(x, y), y + 0.5); // those float; the rest stands on the bed
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
     // prop lights are emitters only (hidden from the renderer); updateLightPool lends them real lights
@@ -1316,8 +1316,9 @@ export class BoardRenderer {
     cells.forEach((o, i) => {
       const l = this.cellY(o.cell.x, o.cell.y, o.cell.z);
       const slope = this.terrain?.shape.ropeDeck.get(o.cell.y * this.map.width + o.cell.x);
-      mtx.makeShear(slope?.dx ?? 0, 0, 0, 0, 0, slope?.dz ?? 0);
-      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
+      const stair = this.vault && !o.cell.z ? this.terrain?.shape.profile(o.cell.x, o.cell.y) : null, rise = stair ? (stair.hi - stair.lo) / 2 : 0; // on a flight it lies along the edges of the treads
+      mtx.makeShear(slope?.dx ?? (stair?.dx ?? 0) * rise, 0, 0, 0, 0, slope?.dz ?? (stair?.dy ?? 0) * rise);
+      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.12 * rise + 0.02 : l + 0.014, o.cell.y + 0.5));
       this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
     });
     this.overlay.count = cells.length;

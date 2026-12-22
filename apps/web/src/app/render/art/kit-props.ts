@@ -76,7 +76,7 @@ const THINGS = {
   cache_winch: { states: one('rellegar_winch') }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
   support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52 },
   vault_support: { states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56 },
-  cache_sunken: { states: { closed: { model: 'rellegar_bundle_closed', lift: -0.12 }, open: { model: 'rellegar_bundle_open', lift: -0.16 } }, rune: [0, 0.35, 0] },
+  cache_sunken: { states: { closed: { model: 'mason_flotsam' }, open: { model: 'mason_flotsam_open' } }, rune: [0, 0.35, 0] },
   debris: { states: { '': { model: 'rellegar_debris', scale: 1.15 }, cut: null } },
 } satisfies Record<string, KitSpec>;
 

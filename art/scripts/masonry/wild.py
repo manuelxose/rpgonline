@@ -68,11 +68,13 @@ def ivy(p, strands, longest):
     """Hung from the coping of a retaining wall (y = +0.5, z = 0 its top): stems, and leaves that turn to the light."""
     r = p.rnd; face = 0.36
     pos, nrm, tri, col = [], [], [], []
+    lobes = ((0, 0, 0), (0.02, 0.40, 0.10), (0.34, 0.52, 0.13), (0.46, 0.25, 0.06), (1, 0, -0.04), (0.46, -0.25, 0.06), (0.34, -0.52, 0.13), (0.02, -0.40, 0.10))  # along, across, out of the leaf
     def leaf(c, down, side, out, s, tint):
-        tip, l, rr, n = c + down * s, c + down * s * 0.38 - side * s * 0.46 + out * s * 0.12, c + down * s * 0.38 + side * s * 0.46 + out * s * 0.12, out
+        rim = [c + (down * a + side * b + out * h) * s for a, b, h in lobes]
         for flip in (False, True):
-            b = len(pos); pos.extend((c, l, tip, rr)); nrm.extend([n if not flip else -n * 0.6 + np.array((0, 0, 0.8))] * 4); col.extend([tint * 0.7, tint, tint * 1.25, tint * 0.95])
-            f = [(b, b + 1, b + 2), (b, b + 2, b + 3)]; tri.extend([t[::-1] for t in f] if flip else f)
+            b = len(pos); pos.extend([c + down * s * 0.36, *rim]); nrm.extend([out if not flip else -out * 0.6 + np.array((0, 0, 0.8))] * 9)
+            col.extend([tint * 1.3, tint * 0.75] + [tint * k for k in (0.95, 1.05, 0.85, 1.15, 0.85, 1.05, 0.95)])
+            f = [(b, b + 1 + k, b + 1 + (k + 1) % 8) for k in range(8)]; tri.extend([t[::-1] for t in f] if flip else f)
     for x0 in np.linspace(-0.92, 0.92, strands) + r.normal(0, 0.05, strands):
         long = longest * r.uniform(0.25, 1.0) * (1 - 0.35 * abs(x0)); x, z, y = x0, 0.1, face + 0.16
         while z > -long:

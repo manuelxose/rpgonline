@@ -1,6 +1,6 @@
 import { Room, type Client } from '@colyseus/core';
 import {
-  applyCommand, autoplay, createGame, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
+  MAPS, applyCommand, autoplay, createGame, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
   type CommandEnvelope, type GameState, type LobbyAction, type LobbyState, type PlayerInfo,
   type UpdateMessage, type WelcomeMessage, type GameEvent,
 } from '@aoth/game-core';
@@ -142,7 +142,8 @@ export class CryptRoom extends Room {
           owners[h] = c && this.player(c) ? c : me; // the host controls unclaimed heroes
           this.lobby.claims[h] = owners[h];
         }
-        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes }), me);
+        const mapId = this.debug && Object.hasOwn(MAPS, String(msg.mapId)) ? msg.mapId : undefined;
+        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes, mapId }), me);
         break;
       }
       case 'returnToLobby':

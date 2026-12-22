@@ -29,17 +29,7 @@ Los originales de `art/rellegar/source/` no están en git. Las texturas web y lo
 
 ## Estilo «bóveda abierta»
 
-`EnvironmentDef.look: 'vault'` es el de los archivos: salas a cinco alturas, sin techo, rodeadas de niebla turquesa. En el creador está en Ambiente → Estilo. Todo sale de la planta y las cotas del mapa; no hay geometría puesta a mano.
-
-| Qué hace | Dónde |
-| --- | --- |
-| Muros gruesos con sillares en relieve que se pliegan cuando taparían una sala a la cámara | `vault.ts`, `hidesRoom` |
-| Balaustrada en cada borde de terraza que no se puede bajar; peldaños, pretiles, velas y aguja en las escaleras; bordillo en el agua | `vault.ts`, `vaultPlaces` |
-| Luz dorada sobre la rosa de los vientos (`rosette`), reflejo del agua y velas | `vault.ts`, `lamp` |
-| Losas rectangulares, muro y coronación de sillares | `terrain.ts`, `VAULT_FILES`; pinturas `vault_*` |
-| Niebla alrededor y por debajo de las salas, nunca vacío | `vault.ts`, `vaultMist`; `height-fog.ts` |
-
-Las 22 piezas salen de `pnpm blender art/scripts/vault_kit.py`. `vault_window` y `vault_niche` sustituyen el muro que tienen detrás. `water_lantern` y `water_plinth` van sobre agua honda (`w`).
+`EnvironmentDef.look: 'vault'` es el de los archivos y el de cualquier mazmorra nueva: kit de cantería, pavimentos con relieve y luz de antorchas con sombra. Está descrito en [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ## Los archivos: planta y reglas
 

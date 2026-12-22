@@ -200,8 +200,8 @@ def crates(p):
     crate(p, -0.16, 0.14, 0, 0.56, 0.12); crate(p, 0.26, -0.24, 0, 0.4, -0.35); crate(p, -0.14, 0.16, 0.46, 0.4, 0.5)
 
 
-def barrel(p, x, y, z, h=0.7, w=0.5, tilt=(0, 0), turn=0.0):
-    p.put('staves', (x, y, z + h / 2), (w, w, h), tilt=tilt, turn=turn, tint=0.95)
+def barrel(p, x, y, z, h=0.7, w=0.5, tilt=(0, 0), turn=0.0, tint=0.95):
+    p.put('staves', (x, y, z + h / 2), (w, w, h), tilt=tilt, turn=turn, tint=tint)
     from mathutils import Euler, Vector
     m = Euler((*tilt, turn)).to_matrix()
     for t, k in ((-0.4, 0.92), (-0.16, 1.02), (0.16, 1.02), (0.4, 0.92)):
@@ -210,6 +210,28 @@ def barrel(p, x, y, z, h=0.7, w=0.5, tilt=(0, 0), turn=0.0):
 
 @piece
 def barrel_group(p): barrel(p, -0.18, 0.14, 0); barrel(p, 0.27, 0.0, 0, 0.56, 0.42, turn=1.0); barrel(p, -0.1, -0.3, -0.06, 0.52, 0.4, tilt=(PI / 2, 0.3))
+
+
+def adrift(p, n, seed):
+    """Planks torn off something, afloat round the origin (the water is z 0)."""
+    import random
+    r = random.Random(seed)
+    for i in range(n):
+        a, d, l = i * 2.4 + r.uniform(-0.4, 0.4), r.uniform(0.28, 0.4), r.uniform(0.16, 0.3); t = a + PI / 2 + r.uniform(-0.6, 0.6)
+        x, y = math.cos(a) * d, math.sin(a) * d
+        timber(p, plank(p), (x - math.cos(t) * l, y - math.sin(t) * l, 0.0), (x + math.cos(t) * l, y + math.sin(t) * l, 0.025), 0.035, 0.11, tint=1.8)
+
+
+@piece
+def flotsam(p):
+    """What the flood carried off: a cask riding low, a box and loose boards."""
+    barrel(p, -0.08, 0.04, -0.33, 0.72, 0.5, tilt=(1.22, 0.16), turn=0.5, tint=2.1); crate(p, 0.27, -0.2, -0.2, 0.34, 0.5); adrift(p, 4, 3)
+
+
+@piece
+def flotsam_open(p):
+    """The same once it has been searched."""
+    barrel(p, -0.08, 0.04, -0.46, 0.72, 0.5, tilt=(1.5, 0.05), turn=0.9, tint=2.1); adrift(p, 7, 5)
 
 
 @piece

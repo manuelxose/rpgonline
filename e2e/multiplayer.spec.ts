@@ -171,3 +171,52 @@ test('4 jugadores: sala privada → partida sincronizada → reconexión → vic
 
   for (const p of players) await p.context().close();
 });
+
+test('2 jugadores en los archivos de Rellegar: bajan la escalinata, disparan entre alturas y cierran la ronda con el mismo estado', async ({ browser }) => {
+  const [host, guest] = [await newPlayer(browser), await newPlayer(browser)], both = [host, guest];
+  await Promise.all(both.map((p) => p.goto('/')));
+  await host.getByTestId('create-room').click();
+  await host.getByTestId('nickname').fill('Ana');
+  await host.getByTestId('submit-room').click();
+  await expect(host.getByTestId('lobby-code')).toHaveText(/^[A-Z0-9]{4,6}$/);
+  await guest.getByTestId('join-room').click();
+  await guest.getByTestId('nickname').fill('Bruno');
+  await guest.getByTestId('room-code').fill((await host.getByTestId('lobby-code').textContent())!.trim());
+  await guest.getByTestId('submit-room').click();
+  for (const h of ['kael', 'eldric']) await host.getByTestId(`claim-${h}`).click();
+  for (const h of ['sylra', 'maelis']) await guest.getByTestId(`claim-${h}`).click();
+  await guest.getByTestId('ready').click();
+  await expect(host.getByTestId('start')).toBeEnabled();
+  await host.getByTestId('start').click();
+  for (const p of both) await idle(p);
+  // the lobby has no choice of map; a debug server takes one with a restart
+  await host.evaluate(() => (window as any).__aoth.game.session.lobbyAction({ action: 'restart', seed: 7, mapId: 'rellegar_archives' }));
+  for (const p of both) { await p.waitForFunction(() => (window as any).__aoth?.game?.board?.map.def.id === 'rellegar_archives' && (window as any).__aoth.game.board.vault, null, { timeout: 60_000 }); await idle(p); }
+  await expectSameRevision(both);
+
+  await send(host, { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 8, y: 15 } } as never);
+  for (const p of both) await idle(p);
+  await send(host, { type: 'move', heroId: 'kael', to: { x: 8, y: 19 } });
+  const height = (p: Page) => p.evaluate(() => (window as any).__aoth.game.board.units.get('kael').mini.root.position.y as number);
+  const top = 3.5;
+  for (const p of both) { await expect.poll(async () => (await view(p))!.units['kael']!.y).toBe(19); await idle(p); expect(await height(p)).toBeLessThan(top - 1.5); }
+  await send(host, { type: 'endActivation', heroId: 'kael' } as never);
+  for (const p of both) await idle(p);
+
+  // the guest's archer, on the terrace, shoots at one of the enemies down on the quay
+  const foe = await guest.evaluate(() => { const s = (window as any).__aoth.game.view(); return Object.values(s.units as Record<string, any>).find((u) => u.side === 'enemy' && !u.dead)?.id as string | undefined; })
+    ?? (await host.evaluate(() => Object.values(((window as any).__aoth.game.view()).units as Record<string, any>).find((u) => u.side === 'enemy')?.id as string));
+  expect(foe).toBeTruthy();
+  await send(host, { type: 'debug', op: 'place', unitId: 'sylra', cell: { x: 11, y: 15 } } as never);
+  await send(host, { type: 'debug', op: 'place', unitId: foe, cell: { x: 10, y: 21 } } as never);
+  for (const p of both) await idle(p);
+  const log = (await view(guest))!.log.length;
+  await send(guest, { type: 'ability', heroId: 'sylra', abilityId: 'precise_shot', target: { unitId: foe } } as never);
+  await expect.poll(async () => (await view(guest))!.log.length).toBeGreaterThan(log);
+  for (const p of both) await idle(p);
+  await expectSameRevision(both);
+  expect(await guest.evaluate(() => JSON.stringify((window as any).__aoth.game.view().units))).toBe(await host.evaluate(() => JSON.stringify((window as any).__aoth.game.view().units)));
+  await guest.evaluate(async () => { const b = (window as any).__aoth.game.board; await new Promise((r) => setTimeout(r, 700)); b.focusOn({ x: 9, y: 18 }, true, 20); await new Promise((r) => setTimeout(r, 1200)); });
+  await guest.screenshot({ path: `${shots}/rellegar/multijugador.jpg`, type: 'jpeg', quality: 88 });
+  for (const p of both) await p.context().close();
+});

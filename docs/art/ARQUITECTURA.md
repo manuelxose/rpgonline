@@ -21,3 +21,55 @@ Referencias: la cámara del canal y las otras tres láminas de «La calidad que 
 | Composición | Salas en fila alrededor de un patio plano | Un punto alto y cálido, una bajada, un fondo frío | Biblioteca arriba al fondo, armería sobre el canal, escalera como eje |
 
 Nada de esto lo impide el motor. Lo que faltaba: muros que no fueran la celda entera, suelo con geometría, materiales con normales, rugosidad y oclusión, y luz con sombra para muchas antorchas a la vez.
+
+## 2. Cómo se construye
+
+La planta, las cotas y los suelos del mapa deciden la arquitectura; no hay geometría puesta a mano para un mapa concreto.
+
+| Sistema | Archivo | Qué hace |
+| --- | --- | --- |
+| Reglas de colocación | `apps/web/src/app/render/art/vault.ts`, `vaultPlaces` | Muro delgado centrado en la celda, pilares en esquinas y tramos largos, arcos en cada paso de 1 a 4 casillas, contención con arquería, túneles y contrafuertes en las caídas, pretiles, zancas, peldaños, muelles, bancadas y riscos |
+| Pavimento | `pavement.ts` | Cada cuarto de casilla toma su suelo; la losa artística mide 8 × 8 casillas y no coincide con la rejilla |
+| Materiales y luz | `masonry.ts` | Sillería, madera, tela y roca con color, normales, oclusión y rugosidad; humedad y verdín según la altura sobre el agua; volumen de luz con sombra que se calcula al cargar |
+| Mobiliario | `kit-props.ts`, tabla `DECOR` | Una línea por pieza |
+| Corte de cámara | `vault.ts`, `hidesRoom` | Los muros que tapan una sala se hunden hasta su cornisa y quedan como pretil |
+
+### Letras de suelo
+
+| Letra | Pavimento | Uso |
+| --- | --- | --- |
+| `l` | Lajas grandes irregulares | Salas |
+| `q` | Piedra de muelle, poligonal | Canal |
+| `c` | Canto | Pasos bajos |
+| `e` | Octógonos y medallones tallados | Biblioteca |
+| `t` | Adoquín oscuro | Armería |
+| `x` | Suelo roto | Derrumbes |
+
+## 3. Fabricar o cambiar piezas
+
+Todo se genera en Blender 5.3 sin interfaz. Los maestros quedan en `art/blender/masonry/*.blend` (64 MB) y las pinturas de partida en `art/rellegar/source/`. Git ignora ambas carpetas: están solo en la máquina donde se generaron. Con las pinturas delante, los maestros se rehacen así, en este orden.
+
+```powershell
+pnpm blender art/scripts/masonry/stones.py
+pnpm blender art/scripts/masonry/stones.py --timber
+python art/scripts/masonry/cloth.py
+pnpm blender art/scripts/masonry/pavements.py
+pnpm blender art/scripts/masonry/pieces.py
+```
+
+`pieces.py <nombre> …` rehace solo esas piezas, sin guardar `kit.blend`. `stones.py` talla los sillares en malla densa y hornea sus normales y oclusión sobre la malla ligera. `pavements.py` hace lo mismo con cada pavimento, piedra a piedra.
+
+Render de Blender a partir de un mapa real, con las piezas donde las pone el juego:
+
+```powershell
+$env:ASHES_PORT = 4300; node art/scripts/vault-scene.mjs rellegar_archives test-results/vault-scene.json
+pnpm blender art/scripts/masonry/render.py test-results/vault-scene.json test-results/render
+```
+
+## 4. Desde el creador de mundos
+
+- «Mazmorra vacía» ya nace con este estilo. «Mazmorra de cantería, a varias alturas» es una plantilla jugable con biblioteca, armería, canal y escaleras.
+- Pintar muros, alturas y suelos basta: arcos, pretiles, peldaños, arquerías y muelles salen solos.
+- «Muro: …», en Decoración, abre un vano de dos casillas: estantería, ventana, hornacina, tapiz, trofeo o chimenea. Pide dos casillas de muro recto, lejos de esquinas y puertas; si no caben, no se pinta.
+- Ambiente → Estilo → «Bóveda abierta», y las antorchas con fuerza y color propios.
+- Una escalera de una casilla sube dos niveles (1 m). Una monumental son varias seguidas.

@@ -25,6 +25,7 @@ const use = async (page: Page, heroId: string, objectId: string) => {
 };
 const look = (page: Page, x: number, y: number, dist: number, floor: 'auto' | -1 | 0 | 1 = 'auto') => page.evaluate(async (v) => {
   const b = (window as any).__aoth.game.board;
+  await new Promise((r) => setTimeout(r, 700)); // the camera may still be on its way to who was just put down
   b.setFloorView(v.floor); b.setOverlay([]); b.focusOn({ x: v.x, y: v.y }, true, v.dist);
   await new Promise((r) => setTimeout(r, 1200));
 }, { x, y, dist, floor });
@@ -69,11 +70,11 @@ test('II: un pilar cae, cierra la escalera, abre la toma y se sale con el Regist
   page.on('pageerror', (e) => errors.push(e.message));
   await open(page, 'rellegar_archives');
   await expect(page.getByTestId('pillars')).toContainText('4/4');
-  await look(page, 14, 12, 32);
+  await look(page, 14, 16, 34);
   await page.screenshot(shot('pilares-enteros'));
 
   const reg = Object.values((await truth(page)).objects).find((o) => o.holds === 'register')!;
-  const at = { coffer_library: [4, 4], coffer_scribes: [9, 3], coffer_names: [6, 2] }[reg.id] as [number, number];
+  const at = { coffer_library: [9, 4], coffer_scribes: [13, 6], coffer_names: [13, 2] }[reg.id] as [number, number];
   await place(page, 'kael', ...at);
   for (let i = 0; i < 25 && (await view(page))!.objects[reg.id]!.state === 'closed'; i++) await use(page, 'kael', reg.id);
   expect((await view(page))!.units['kael']!.inventory).toContain('sleepers_register');
@@ -85,22 +86,69 @@ test('II: un pilar cae, cierra la escalera, abre la toma y se sale con el Regist
   expect([s.objects['pillar_stair']!.state, s.objects['pillar_armoury']!.state]).toEqual(['fallen', 'fallen']);
   expect(Object.keys(s.flood ?? {}).length).toBeGreaterThan(5);
   await expect(page.getByTestId('pillars')).toContainText('2/4');
-  await look(page, 12, 15, 24);
+  await look(page, 11, 19, 26);
   await page.screenshot(shot('derrumbe'));
 
-  // the stair is shut, so the way out is the towpath
+  // the stair is shut, so the way out is the intake
   const taken = (x: number, y: number) => view(page).then((v) => Object.values(v!.units).some((u) => !u.dead && u.side === 'enemy' && u.x === x && u.y === y && !u.z));
   const free: [number, number][] = [];
-  for (const [x, y] of [[21, 22], [22, 22], [23, 22], [22, 20], [21, 20], [23, 20]] as const) if (!(await taken(x, y))) free.push([x, y]);
+  for (const [x, y] of [[4, 30], [5, 30], [4, 31], [5, 31], [6, 31], [5, 32]] as const) if (!(await taken(x, y))) free.push([x, y]);
   await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); for (const u of Object.values(s.units) as any[]) if (u.side === 'enemy' && !u.dead) { u.dead = true; u.hp = 0; } g.session.localState = s; }); // the way is asserted here, not the pursuit
-  for (const [i, id] of (['sylra', 'eldric', 'maelis', 'kael'] as const).entries()) await place(page, id, ...free[i]!);
+  for (const [i, id] of (['sylra', 'eldric', 'maelis'] as const).entries()) await place(page, id, ...free[i]!);
+  await place(page, 'kael', 5, 28);
   await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units.kael, { ap: 2, move: 5, activated: false, downed: false }); s.activeHeroId = 'kael'; g.session.localState = s; });
-  await look(page, 21, 19, 16);
+  await look(page, 6, 28, 17);
   await page.screenshot(shot('salida-toma'));
-  await send(page, { type: 'move', heroId: 'kael', to: { x: 22, y: 23 } } as never);
+  await send(page, { type: 'move', heroId: 'kael', to: { x: 5, y: 29 } } as never);
   await expect.poll(async () => (await view(page))!.phase, { timeout: 60_000 }).toBe('victory');
   expect((await view(page))!.outcomes).toContain('rellegar_archives:ruined');
   await expect(page.getByTestId('results')).toBeVisible({ timeout: 60_000 });
+  expect(errors).toEqual([]);
+});
+
+// The canal is a chamber on several heights: a pointer has to find the right one, legs the stair, and arrows the drop.
+test('II: se apunta, se baja y se combate entre la terraza, la escalinata y el muelle', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await open(page, 'rellegar_archives');
+  await send(page, { type: 'debug', op: 'revealAll' } as never);
+  await idle(page);
+  const aim = (x: number, y: number) => page.evaluate((c) => {
+    const b = (window as any).__aoth.board, v = b.cellWorld(c).project(b.camera), r = b.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+  }, { x, y });
+  // clear of the figures: the stage is ours
+  await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); for (const u of Object.values(s.units) as any[]) if (u.side === 'enemy' && u.defId !== 'goblin_archer') { u.dead = true; u.hp = 0; } g.session.localState = s; });
+  // every height under the pointer: quay, water, flight, terrace, hall, library, the foot of the way in
+  for (const [x, y] of [[9, 21], [5, 23], [8, 18], [10, 14], [20, 14], [13, 5], [20, 26]] as const) {
+    await look(page, x, y, 16);
+    const at = await aim(x, y);
+    await page.mouse.move(at.x, at.y);
+    expect(await page.evaluate(() => (window as any).__aoth.board.hoverCell), `${x},${y}`).toMatchObject({ x, y });
+  }
+  const foe = Object.values((await view(page))!.units).find((u) => u.defId === 'goblin_archer' && !u.dead)!.id;
+  await place(page, 'kael', 8, 15); await place(page, 'sylra', 11, 15); await place(page, foe, 10, 21);
+  const ready = (id: string) => page.evaluate((h) => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units[h], { ap: 2, move: 5, activated: false }); s.activeHeroId = h; g.session.localState = s; }, id);
+  // down the great stair, by clicking on it
+  await ready('kael');
+  await look(page, 8, 17, 14);
+  const step = await aim(8, 18);
+  await page.mouse.move(step.x, step.y); await page.mouse.click(step.x, step.y);
+  await idle(page);
+  expect((await view(page))!.units['kael']).toMatchObject({ x: 8, y: 18 });
+  const heights = await page.evaluate(() => { const b = (window as any).__aoth.board, f = (x: number, y: number) => b.cellWorld({ x, y }).y; return [f(8, 15), f(8, 18), f(8, 20), f(5, 23)]; });
+  expect(heights[0]! - heights[2]!).toBeGreaterThan(3.5); // a real drop, not a painted one
+  expect(heights[0]! > heights[1]! && heights[1]! > heights[2]! && heights[2]! > heights[3]!).toBe(true);
+  // from the edge of the terrace on to the quay, four metres below
+  await ready('sylra');
+  const before = (await view(page))!.log.length;
+  await send(page, { type: 'ability', heroId: 'sylra', abilityId: 'precise_shot', target: { unitId: foe } } as never);
+  await idle(page);
+  expect((await view(page))!.log.length).toBeGreaterThan(before);
+  expect((await view(page))!.units['sylra']!.ap).toBeLessThan(2);
+  await place(page, 'eldric', 9, 20); await place(page, 'maelis', 12, 14);
+  await look(page, 10, 18, 21);
+  await page.screenshot(shot('combate-alturas'));
   expect(errors).toEqual([]);
 });
 

@@ -115,6 +115,24 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     await Promise.all(rooms.map((r) => r.leave()));
   });
 
+  it('plays Rellegar\'s archives: a flight taken by one is seen by the other, and nobody is told what the pool hides', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    heroes.forEach((h, i) => rooms[i % 2].send('lobby', { action: 'claim', heroId: h }));
+    rooms[1].send('lobby', { action: 'ready', ready: true });
+    await new Promise((r) => setTimeout(r, 150));
+    rooms[0].send('lobby', { action: 'start', seed: 7, mapId: 'rellegar_archives' });
+    const [a, b] = await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')));
+    expect(a.snapshot.mapId).toBe('rellegar_archives');
+    expect(b.snapshot).toEqual(a.snapshot);
+    expect(Object.values(a.snapshot.objects).filter((o) => o.look === 'sunken' && o.holds)).toEqual([]);
+    cmd(rooms[0], { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 8, y: 15 } });
+    await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')));
+    cmd(rooms[0], { type: 'move', heroId: 'kael', to: { x: 8, y: 18 } });
+    const seen = await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')));
+    for (const u of seen) expect(u.snapshot.units['kael']).toMatchObject({ x: 8, y: 18 });
+    await Promise.all(rooms.map((r) => r.leave()));
+  });
+
   it('ignores duplicate command ids', async () => {
     const { rooms, boxes } = await lobbyWith(1);
     await startGame(rooms, boxes);

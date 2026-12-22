@@ -29,17 +29,15 @@ def flat(a):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-for name, size in [('grass', 1024), ('trail', 512), ('paving', 1024), ('slab', 1024), ('cliff', 1024), ('ashlar', 1024),
-                   ('vault_floor', 1024), ('vault_wall', 1024), ('vault_top', 512)]:
+for name, size in [('grass', 1024), ('trail', 512), ('paving', 1024), ('slab', 1024), ('cliff', 1024), ('ashlar', 1024)]:
     f = SRC / f'{name}.png'
     if not f.exists():
         print('falta', name)
         continue
     im = Image.open(f).convert('RGB')
-    cool = np.array((0.78, 1.0, 1.06) if name in ('vault_floor', 'vault_wall') else (1, 1, 1), np.float32)  # shade under the ground is teal; its fires bring the warmth
     s = min(im.size)
     a = np.asarray(im.crop(((im.width - s) // 2, (im.height - s) // 2, (im.width + s) // 2, (im.height + s) // 2)), np.float32)
-    out = Image.fromarray((seamless(flat(a)) * cool).clip(0, 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
+    out = Image.fromarray(seamless(flat(a)).clip(0, 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
     out.save(OUT / f'{name}.webp', quality=86)
     print(name, out.size, np.asarray(out).mean(axis=(0, 1)).round())
 

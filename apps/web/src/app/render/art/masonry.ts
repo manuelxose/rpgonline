@@ -102,6 +102,46 @@ export function lampLit(root: THREE.Object3D) {
   });
 }
 
+export interface Flame { x: number; y: number; z: number; /** Height of the tongue. */ size: number; /** 0: only the glow in the air, for candles that have their own. */ tongue: number }
+/** Every fire of a map in one draw: tongues that lick and breathe, and the glow they put in the damp air. Unseen ones stay dark. */
+export function flames(all: Flame[], color: THREE.ColorRepresentation = '#ff9a40') {
+  const g = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1);
+  g.index = quad.index; g.setAttribute('position', quad.attributes['position']!);
+  g.setAttribute('at', new THREE.InstancedBufferAttribute(Float32Array.from(all.flatMap((f) => [f.x, f.y, f.z, f.size])), 4));
+  g.setAttribute('tongue', new THREE.InstancedBufferAttribute(Float32Array.from(all, (f) => f.tongue), 1));
+  g.instanceCount = all.length;
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...lampField, tint: { value: new THREE.Color(color) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 at; attribute float tongue; varying vec2 vP; varying float vTongue; varying vec3 vAt;
+      void main() {
+        vP = position.xy * 5. + vec2(0., .6); vTongue = tongue; vAt = at.xyz; // in tongues: x to the side, y up from the embers
+        vec4 v = viewMatrix * vec4(at.xyz, 1.); v.xy += vP * at.w;
+        gl_Position = projectionMatrix * v;
+        v.z += at.w * 1.1; vec4 n = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; // the glow is not cut by what stands beside it
+      }`,
+    fragmentShader: `varying vec2 vP; varying float vTongue; varying vec3 vAt; uniform vec3 tint;
+      ${LAMP_GLSL}
+      void main() {
+        float seed = lmHash(vAt.xz) * 40., t = lmTime, breath = .86 + .28 * lmNoise(vec2(t * 3.3, seed));
+        float d = length((vP - vec2(0., .35)) * vec2(1., .9)), glow = pow(max(0., 1. - d / 2.3), 3.) * .34 * breath;
+        vec3 c = tint * glow;
+        if (vTongue > 0. && vP.y > -.15 && vP.y < 1.5 && abs(vP.x) < .8) {
+          float y = vP.y / (1.05 * breath), up = clamp(y, 0., 1.);
+          float n = lmNoise(vec2(vP.x * 3.4 + seed, vP.y * 2.6 - t * 3.4)) * .65 + lmNoise(vec2(vP.x * 8. - seed, vP.y * 5.5 - t * 6.1)) * .35;
+          float w = .46 * pow(1. - up, .75) * smoothstep(-.14, .16, y) + .02;
+          float body = 1. - smoothstep(.25, 1., abs(vP.x + (n - .5) * up * .9) / w + max(0., y - .55) * n * 1.7);
+          body *= 1. - smoothstep(.8, 1.15, y);
+          c += mix(tint * vec3(1., .42, .16), tint * .35 + vec3(.65, .55, .3), body * body) * body * (2.1 - up * .9);
+        }
+        gl_FragColor = vec4(c * texture2D(lmSeen, vAt.xz / lmS.xz).r, 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.name = 'vault-flames'; mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.raycast = () => {};
+  return mesh;
+}
+
 const DIR = '/assets/textures/masonry/';
 function tex(file: string, colour = false) {
   const t = new THREE.TextureLoader().load(`${DIR}${file}.webp`);

@@ -326,13 +326,14 @@ def build(kind, x0):
     save_webp(f'pave-{kind}-orm', up(np.dstack([ao, c['R'], np.zeros_like(ao)])), size=N // 2, quality=84)
     tris = light_mesh(c)
     me = bpy.data.meshes.new(f'pave_{kind}')
-    v = tris.reshape(-1, 3)
-    order = np.arange(len(v)).reshape(-1, 3)[:, ::-1]  # seen from above once y points up
-    me.from_pydata([(a, -b, h) for a, b, h in v], [], [tuple(int(i) for i in f[::-1]) for f in order])
+    t3 = tris * (1, -1, 1)
+    n3 = np.cross(t3[:, 1] - t3[:, 0], t3[:, 2] - t3[:, 0])
+    t3 = np.where((n3[:, 2] < 0)[:, None, None], t3[:, ::-1], t3)[np.abs(n3[:, 2]) > 1e-7]  # every one is seen from above
+    me.from_pydata(t3.reshape(-1, 3).tolist(), [], np.arange(len(t3) * 3).reshape(-1, 3).tolist())
     ob = bpy.data.objects.new(f'pave_{kind}', me); bpy.context.scene.collection.objects.link(ob)
     select(ob)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
-    if sum(p.normal.z * p.area for p in me.polygons) < 0: me.flip_normals()
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.object.mode_set(mode='OBJECT')
+    assert min(p.normal.z for p in me.polygons) > -1e-3
     glb = MODELS / f'pave_{kind}.glb'
     select(ob)
     bpy.ops.export_scene.gltf(filepath=str(glb), export_format='GLB', use_selection=True, export_yup=True, export_normals=False, export_texcoords=False, export_materials='NONE', export_animations=False)

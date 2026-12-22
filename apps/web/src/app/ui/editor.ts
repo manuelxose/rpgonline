@@ -248,7 +248,7 @@ function load(): MapDef {
                 <h3>Antorchas, velas y ventanas</h3>
                 <label class="ed-row">Fuerza {{ e.fires?.power ?? 1 }} <input type="range" data-testid="ed-fires" min="0" max="2.5" step="0.05" [value]="e.fires?.power ?? 1" (change)="setEnv('fires', 'power', +$any($event.target).value)" /></label>
                 <label class="ed-row">Color <input type="color" [value]="e.fires?.color ?? '#ff9a40'" (change)="setEnv('fires', 'color', $any($event.target).value)" /></label>
-                <p class="ed-hint">Los muros, arcos, pretiles y escaleras salen solos de las casillas y sus alturas. Lo que va dentro de un muro («Muro: …», en Decoración) se pone en la casilla de delante y ocupa dos de ancho.</p>
+                <p class="ed-hint">Los muros, arcos, pretiles y escaleras salen solos de las casillas y sus alturas. Lo que va dentro de un muro («Muro: …», en Decoración) se pone en la casilla de delante y ocupa dos de ancho de muro recto, sin llegar a una esquina ni a una puerta.</p>
               }
               <h3>Cielo, ambiente y niebla</h3>
               <label class="ed-row">Cénit <input type="color" [value]="e.sky.zenith" (change)="setEnv('sky', 'zenith', $any($event.target).value)" /> Horizonte <input type="color" [value]="e.sky.horizon" (change)="setEnv('sky', 'horizon', $any($event.target).value)" /></label>

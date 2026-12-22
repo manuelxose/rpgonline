@@ -548,17 +548,17 @@ export const RELLEGAR_ARCHIVES: MapDef = {
   loot: {},
   decor: [
     // the library: shelves in the thickness of its walls, the saint of the lantern in the apse, the sphere on its compass
-    thing('bay_shelf', 8, 2), thing('bay_shelf', 10, 2), thing('bay_saint', 13, 1), thing('bay_shelf', 16, 2), thing('bay_shelf', 8, 3, 'E'), thing('bay_window', 8, 5, 'E'), thing('bay_shelf', 8, 7, 'E'),
+    thing('bay_shelf', 9, 2), thing('bay_saint', 13, 1), thing('bay_shelf', 17, 2), thing('bay_shelf', 8, 3, 'E'), thing('bay_window', 8, 5, 'E'), thing('bay_shelf', 8, 7, 'E'),
     thing('bay_shelf', 15, 7, 'N'), thing('bay_window', 17, 7, 'N'), thing('rosette', 13, 4), thing('armillary', 13, 4), thing('candelabrum', 15, 1), thing('candelabrum', 18, 2), thing('candelabrum', 18, 7),
-    thing('study_table', 10, 3), thing('study_table', 10, 6), thing('reading_desk', 15, 6), thing('bay_window', 21, 2), thing('bay_cloth', 20, 6, 'E'),
+    thing('study_table', 10, 3), thing('study_table', 10, 6), thing('reading_desk', 15, 6), thing('bay_window', 21, 2), thing('bay_cloth', 20, 7, 'E'),
     // the great hall
-    thing('bay_cloth', 16, 9), thing('bay_window', 18, 9), thing('bay_cloth', 24, 9), thing('bay_window', 16, 10, 'E'), thing('bay_saint', 16, 15, 'E'), thing('candelabrum', 19, 9), thing('candelabrum', 23, 9),
+    thing('bay_window', 17, 9), thing('bay_cloth', 24, 9), thing('bay_window', 25, 11, 'W'), thing('bay_saint', 25, 14, 'W'), thing('candelabrum', 19, 9), thing('candelabrum', 23, 9),
     thing('bookcase', 25, 9), thing('study_table', 20, 12), thing('study_table', 21, 12, 'N'), thing('carpet', 21, 14), thing('study_bench', 16, 16, 'N'), thing('fire_basket', 25, 15), thing('barrel_group', 25, 16),
     // the armoury, on its terrace over the canal
-    thing('bay_arms', 3, 9), thing('bay_arms', 5, 9), thing('bay_hearth', 7, 9), thing('bay_arms', 11, 9), thing('workbench', 13, 9), thing('grindstone', 14, 10), thing('store_shelf', 2, 10, 'E'), thing('store_shelf', 2, 11, 'E'), thing('crates', 2, 12, 'E'),
+    thing('bay_arms', 3, 9), thing('bay_arms', 5, 9), thing('bay_hearth', 7, 9), thing('bay_arms', 12, 9), thing('workbench', 13, 9), thing('grindstone', 14, 10), thing('store_shelf', 2, 10, 'E'), thing('store_shelf', 2, 11, 'E'), thing('crates', 2, 12, 'E'),
     thing('bay_window', 2, 14, 'E'), thing('barrel_group', 2, 14, 'E'), thing('arms_rack', 5, 12), thing('crates', 14, 14), thing('fire_basket', 14, 15),
     // the canal: its gate, what the water has kept of an older house, the lights set afloat
-    thing('bay_window', 2, 19, 'E'), thing('bay_saint', 2, 21, 'E'), thing('bay_window', 2, 23, 'E'), thing('sluice', 12, 20), thing('sunk_column', 5, 18), thing('sunk_column', 13, 18), thing('sunk_stump', 4, 22), thing('sunk_column', 9, 24), thing('sunk_stump', 14, 17),
+    thing('bay_window', 2, 20, 'E'), thing('bay_saint', 2, 22, 'E'), thing('bay_window', 2, 24, 'E'), thing('sluice', 12, 20), thing('sunk_column', 5, 18), thing('sunk_column', 13, 18), thing('sunk_stump', 4, 22), thing('sunk_column', 9, 24), thing('sunk_stump', 14, 17),
     thing('water_light', 8, 25), thing('water_light', 10, 23), thing('water_light', 12, 18), thing('water_light', 5, 20), thing('water_light', 4, 24), thing('chain', 8, 27, 'N'), thing('chain', 14, 24, 'W'),
     thing('crates', 2, 28), thing('barrel_group', 3, 28), thing('fire_basket', 15, 28),
     // the stair they come by, and the intake
