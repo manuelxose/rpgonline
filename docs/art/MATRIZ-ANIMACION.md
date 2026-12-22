@@ -10,9 +10,9 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 
 ## Resumen
 
-- Cartas jugadas: **95** entre 16 héroes; con fallo: **0**.
-- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **53**, de los que 36 son propios de una sola carta.
-- Cartas con entrada en el registro que el laboratorio no ha jugado: ninguna.
+- Cartas jugadas: **110** entre 18 héroes; con fallo: **0**.
+- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **53**, de los que 31 son propios de una sola carta.
+- Cartas con entrada en el registro que el laboratorio no ha jugado: Garras de tinta.
 
 ## Kael (`kael`)
 
@@ -50,13 +50,19 @@ Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · r
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Proyectil arcano `arcane_bolt` | jugable | `bolt` compartido con Saeta de escarcha | impacto 0.47; estela 0.36–0.5 | bolt | magic | ✓ | no probada | — |
-| Bola de fuego `fireball` | jugable | `hurl` compartido con Infierno | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
-| Nova de escarcha `frost_nova` | jugable | `nova` propio | impacto 0.552 | frost | frost | ✓ | no probada | — |
+| Bola de fuego `fireball` | jugable | `hurl` compartido con Infierno, Mordisco del leviatán | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
+| Nova de escarcha `frost_nova` | jugable | `nova` compartido con Rompiente | impacto 0.552 | frost | frost | ✓ | no probada | — |
 | Teletransporte `teleport` | jugable | `blink` propio | impacto 0.28 | — | magic | ✓ | no probada | — |
-| Cataclismo arcano `arcane_cataclysm` | jugable | `cataclysm` compartido con Ventisca | impacto 1.122 | magic | magic | ✓ | no probada | — |
-| Infierno `inferno` | jugable | `hurl` compartido con Bola de fuego | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
-| Pira `pyre` | jugable | `conjure` compartido con Prisión glacial | impacto 0.744 | fire | fire | ✓ | no probada | — |
-| Ventisca `blizzard` | jugable | `cataclysm` compartido con Cataclismo arcano | impacto 1.122 | frost | frost | ✓ | no probada | — |
+| Cataclismo arcano `arcane_cataclysm` | jugable | `cataclysm` compartido con Ventisca, Vorágine, Dragón desatado | impacto 1.122 | magic | magic | ✓ | no probada | — |
+| Infierno `inferno` | jugable | `hurl` compartido con Bola de fuego, Mordisco del leviatán | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
+| Pira `pyre` | jugable | `conjure` compartido con Prisión glacial, Resaca, Agua viva | impacto 0.744 | fire | fire | ✓ | no probada | — |
+| Ventisca `blizzard` | jugable | `cataclysm` compartido con Cataclismo arcano, Vorágine, Dragón desatado | impacto 1.122 | frost | frost | ✓ | no probada | — |
+| Vorágine `maelstrom` | jugable | `cataclysm` compartido con Cataclismo arcano, Ventisca, Dragón desatado | impacto 1.122 | frost | frost | ✓ | no probada | — |
+| Mordisco del leviatán `leviathan_bite` | jugable | `hurl` compartido con Bola de fuego, Infierno | impacto 0.696 | frost | frost | ✓ | no probada | — |
+| Piel de escamas `scale_skin` | jugable | `point` compartido con Piel de tormenta, Cerrar filas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
+| Zarpazo de sal `salt_rend` | jugable | `shadow_stab` compartido con Golpe en la sombra | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
+| Piel de tormenta `storm_skin` | jugable | `point` compartido con Piel de escamas, Cerrar filas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
+| Abrazo del dragón `dragon_coil` | jugable | `flurry` compartido con Ráfaga de dagas | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | frost | heavy | ✓ | no probada | — |
 
 ## Maelis (`maelis`)
 
@@ -73,7 +79,7 @@ Ficha: héroe original · postura `mace` · figura `characters/maelis.glb` · re
 
 ## Orsen (`orsen`)
 
-Ficha: Avric · postura `mace` · figura `characters/aldous.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Aldous
+Ficha: Avric · postura `mace` · figura `characters/kael.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Aldous
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -90,7 +96,7 @@ Ficha: Leoric · postura `staff` · figura `characters/ismere.glb` · revisión:
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Proyectil arcano `arcane_bolt` | jugable | `bolt` compartido con Saeta de escarcha | impacto 0.47; estela 0.36–0.5 | bolt | magic | ✓ | no probada | — |
-| Bola de fuego `fireball` | jugable | `hurl` compartido con Infierno | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
+| Bola de fuego `fireball` | jugable | `hurl` compartido con Infierno, Mordisco del leviatán | impacto 0.696 | fire + fire | fire | ✓ | no probada | — |
 | Esquirla de hielo `ice_shard` | jugable | `bolt_sweep` compartido con Prender | impacto 0.48; estela 0.34–0.56 | frost | frost | ✓ | no probada | — |
 | Teletransporte `teleport` | jugable | `blink` propio | impacto 0.28 | — | magic | ✓ | no probada | — |
 | La página abierta `open_page` | jugable | `read` propio | impacto 1.08 | magic | magic | ✓ | no probada | — |
@@ -101,13 +107,13 @@ Ficha: Tumbo · postura `dagger` · figura `characters/nilo.glb` · revisión: c
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
-| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` propio | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
+| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` compartido con Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
 | Cuchillos arrojadizos `throwing_knives` | jugable | `throw` propio | impacto 0.383 | knife | sword | ✓ | no probada | las dagas siguen en las manos |
 | Retirada ágil `disengage` | jugable | `slip` compartido con Reaparecer de todas las posturas | impacto 0.21 | dust | step | ✓ | no probada | — |
 | Detectar trampas `detect_trap` | jugable | `listen` propio de todas las posturas | impacto 0.65 | magic | magic | ✓ | no probada | — |
 | Por la chimenea `vanish` | jugable | `smoke` propio de todas las posturas | impacto 0.45 | dust | step | ✓ | ✓ | — |
 | Reaparecer `reappear` | jugable | `slip` compartido con Retirada ágil de todas las posturas | impacto 0.21 | dust | step | ✓ | no probada | — |
-| Golpe en la sombra `shadow_strike` | jugable | `shadow_stab` propio | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
+| Golpe en la sombra `shadow_strike` | jugable | `shadow_stab` compartido con Zarpazo de sal | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
 
 ## Vesna (`vesna`)
 
@@ -115,9 +121,9 @@ Ficha: Ravaella · postura `staff` · figura `characters/vesna.glb` · revisión
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
-| Latigazo de tormenta `storm_lash` | jugable | `lash` propio | impacto 0.46; estela 0.34–0.56 | bolt | magic | ✓ | no probada | faldón de Vesna muy abierto |
+| Latigazo de tormenta `storm_lash` | jugable | `lash` compartido con Latigazo de marea | impacto 0.46; estela 0.34–0.56 | bolt | magic | ✓ | no probada | faldón de Vesna muy abierto |
 | Prender `kindle` | jugable | `bolt_sweep` compartido con Esquirla de hielo | impacto 0.48; estela 0.34–0.56 | fire | fire | ✓ | no probada | — |
-| Nova de escarcha `frost_nova` | jugable | `nova` propio | impacto 0.552 | frost | frost | ✓ | no probada | — |
+| Nova de escarcha `frost_nova` | jugable | `nova` compartido con Rompiente | impacto 0.552 | frost | frost | ✓ | no probada | — |
 | Teletransporte `teleport` | jugable | `blink` propio | impacto 0.28 | — | magic | ✓ | no probada | — |
 | Ojo de la tormenta `eye_of_storm` | jugable | `storm_eye` propio | impacto 0.77 | magic | magic | ✓ | ✓ | — |
 
@@ -154,12 +160,11 @@ Ficha: Rendiel · postura `hammer` · figura `characters/aldous.glb` · revisió
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
 | Martillazo votivo `votive_smash` | jugable | `smash` propio | impacto 0.525; estela 0.357–0.588 | estela | heavy | ✓ | no probada | — |
-| Luz sanadora `healing_light` | jugable | `invoke` compartido con Purificación, Escudo divino, Fuego sagrado | impacto 0.55 | heal | heal | ✓ | no probada | — |
-| Purificación `purification` | jugable | `invoke` compartido con Luz sanadora, Escudo divino, Fuego sagrado | impacto 0.55 | holy | heal | ✓ | no probada | — |
-| Escudo divino `divine_shield` | jugable | `invoke` compartido con Luz sanadora, Purificación, Fuego sagrado | impacto 0.55 | shield | shield | ✓ | no probada | — |
+| Luz sanadora `healing_light` | jugable | `invoke` compartido con Purificación, Escudo divino, Fuego sagrado, Segundo amanecer | impacto 0.55 | heal | heal | ✓ | no probada | — |
+| Purificación `purification` | jugable | `invoke` compartido con Luz sanadora, Escudo divino, Fuego sagrado, Segundo amanecer | impacto 0.55 | holy | heal | ✓ | no probada | — |
+| Escudo divino `divine_shield` | jugable | `invoke` compartido con Luz sanadora, Purificación, Fuego sagrado, Segundo amanecer | impacto 0.55 | shield | shield | ✓ | no probada | — |
 | La última puntada `last_stitch` | jugable | `mend` propio de todas las posturas | impacto 0.868 | heal | heal | ✓ | no probada | — |
 | Juicio `judgement` | jugable | `judge` compartido con Martillo del mártir | impacto 0.52, 0.819; estela 0.39–0.858 | estela | heavy | ✓ | no probada | — |
-| Fuego sagrado `holy_fire` | jugable | `invoke` compartido con Luz sanadora, Purificación, Escudo divino | impacto 0.55 | holy | fire | ✓ | no probada | — |
 | Martillo del mártir `martyr_hammer` | jugable | `judge` compartido con Juicio | impacto 0.52, 0.819; estela 0.39–0.858 | estela | heavy | ✓ | no probada | — |
 
 ## Liss (`liss`)
@@ -194,13 +199,13 @@ Ficha: Viuda Tarha · postura `staff` · figura `characters/sabeth.glb` · revis
 |---|---|---|---|---|---|---|---|---|
 | Saeta de escarcha `frost_bolt` | jugable | `bolt` compartido con Proyectil arcano | impacto 0.47; estela 0.36–0.5 | frost | frost | ✓ | no probada | — |
 | Esquirla de hielo `ice_shard` | jugable | `bolt_sweep` compartido con Prender | impacto 0.48; estela 0.34–0.56 | frost | frost | ✓ | no probada | — |
-| Nova de escarcha `frost_nova` | jugable | `nova` propio | impacto 0.552 | frost | frost | ✓ | no probada | — |
-| Prisión glacial `glacial_prison` | jugable | `conjure` compartido con Pira | impacto 0.744 | frost | frost | ✓ | no probada | — |
+| Nova de escarcha `frost_nova` | jugable | `nova` compartido con Rompiente | impacto 0.552 | frost | frost | ✓ | no probada | — |
+| Prisión glacial `glacial_prison` | jugable | `conjure` compartido con Pira, Resaca, Agua viva | impacto 0.744 | frost | frost | ✓ | no probada | — |
 | Dos nombres `two_names` | jugable | `twin_hex` propio | impacto 0.54, 0.891; estela 0.378–0.567 | frost | frost | ✓ | no probada | — |
 
 ## Ingrith (`ingrith`)
 
-Ficha: Syndrael · postura `guard` · figura `characters/kael.glb` **(prestada)** · revisión: con reservas: cuerpo prestado de Kael
+Ficha: Syndrael · postura `guard` · figura `characters/ingrith.glb` · revisión: con reservas: cuerpo prestado de Kael
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
@@ -208,7 +213,7 @@ Ficha: Syndrael · postura `guard` · figura `characters/kael.glb` **(prestada)*
 | Golpe de escudo `shield_bash` | jugable | `bash` propio | impacto 0.336 | — | heavy | ✓ | no probada | — |
 | Postura protectora `protective_stance` | jugable | `brace` compartido con Último bastión | impacto 0.45 | shield | shield | ✓ | no probada | — |
 | Desafío `challenge` | jugable | `taunt` propio | impacto 0.336, 0.552 | — | shield | ✓ | ✓ | — |
-| Cerrar filas `hold_the_line` | jugable | `point` propio de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
+| Cerrar filas `hold_the_line` | jugable | `point` compartido con Piel de escamas, Piel de tormenta de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
 
 ## Jarek (`jarek`)
 
@@ -220,3 +225,27 @@ Ficha: Orkell · postura `axe` · figura `characters/jarek.glb` · revisión: ap
 | Hacha giratoria `whirling_axe` | jugable | `whirl` propio | impacto 0.54; estela 0.24–0.92 | hit | heavy | ✓ | no probada | — |
 | Embestida `ram` | jugable | `ram_axe` propio | impacto 0.437 | dust | heavy | ✓ | no probada | — |
 | Golpe desgarrador `rending_blow` | jugable | `hew` compartido con Golpe demoledor | impacto 0.46; estela 0.32–0.6 | estela | sword | ✓ | no probada | — |
+
+## Dorrin (`dorrin`)
+
+Ficha: héroe original · postura `hammer` · figura `characters/dorrin.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Martillazo votivo `votive_smash` | jugable | `smash` propio | impacto 0.525; estela 0.357–0.588 | estela | heavy | ✓ | no probada | — |
+| Luz sanadora `healing_light` | jugable | `invoke` compartido con Purificación, Escudo divino, Fuego sagrado, Segundo amanecer | impacto 0.55 | heal | heal | ✓ | no probada | — |
+| Escudo divino `divine_shield` | jugable | `invoke` compartido con Luz sanadora, Purificación, Fuego sagrado, Segundo amanecer | impacto 0.55 | shield | shield | ✓ | no probada | — |
+| Fuego sagrado `holy_fire` | jugable | `invoke` compartido con Luz sanadora, Purificación, Escudo divino, Segundo amanecer | impacto 0.55 | holy | fire | ✓ | no probada | — |
+| Segundo amanecer `second_dawn` | jugable | `invoke` compartido con Luz sanadora, Purificación, Escudo divino, Fuego sagrado | impacto 0.55 | holy | heal | ✓ | no probada | — |
+
+## Silvia (`silvia`)
+
+Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Latigazo de marea `tide_lash` | jugable | `lash` compartido con Latigazo de tormenta | impacto 0.46; estela 0.34–0.56 | frost | frost | ✓ | no probada | faldón de Vesna muy abierto |
+| Resaca `undertow` | jugable | `conjure` compartido con Pira, Prisión glacial, Agua viva | impacto 0.744 | frost | frost | ✓ | no probada | — |
+| Rompiente `tide_break` | jugable | `nova` compartido con Nova de escarcha | impacto 0.552 | frost | frost | ✓ | no probada | — |
+| Agua viva `living_water` | jugable | `conjure` compartido con Pira, Prisión glacial, Resaca | impacto 0.744 | heal | heal | ✓ | no probada | — |
+| Dragón desatado `dragon_unbound` | jugable | `cataclysm` compartido con Cataclismo arcano, Ventisca, Vorágine | impacto 1.122 | frost | frost | ✓ | no probada | — |
