@@ -120,7 +120,7 @@ def gown(b, ids, J):
     bm.to_mesh(T.data); bm.free(); c, arm, s_ = verts(T), arm[keep], s_[keep]
     attribute(T, 'slv', np.where(arm > 0, s_, 0)); only(T); m = T.modifiers.new('s', 'SUBSURF'); m.levels = 1 if FAST else 2; bpy.ops.object.modifier_apply(modifier='s')
     c = verts(T); sl = np.empty(len(c), np.float32); T.data.attributes['slv'].data.foreach_get('value', sl); n = np.empty(len(c) * 3); T.data.vertices.foreach_get('normal', n); n = n.reshape(-1, 3)
-    wide = .012 + (.115 if WOMAN else .085) * smooth(.45, 1.02, sl); c = c + n * wide[:, None]; c[:, 2] -= smooth(.55, 1.05, sl) * (.12 if WOMAN else .07) * (n[:, 2] < .1); c[:, 1] += smooth(.55, 1., sl) * .03
+    wide = .012 + (.06 if WOMAN else .085) * smooth(.45, 1.02, sl); c = c + n * wide[:, None]; c[:, 2] -= smooth(.55, 1.05, sl) * (.05 if WOMAN else .07) * (n[:, 2] < .1); c[:, 1] += smooth(.55, 1., sl) * .03
     put(T, c); pin = np.clip(1 - sl * 4, 0, 1) * np.maximum(smooth(top - (.2 if WOMAN else .1), top - (.12 if WOMAN else .02), c[:, 2]), 1 - smooth(waist, waist + .06, c[:, 2])); group(T, 'pin', np.maximum(pin, .02 * (sl < .1)))
     attribute(T, 'hem', smooth(.86, .97, sl)); attribute(T, 'low', np.zeros(len(c))); drape(T, 14 if FAST else 34, 'pin')
     # skirt: more cloth than hips
@@ -133,8 +133,8 @@ def gown(b, ids, J):
     drape(S, 24 if FAST else 60, 'pin', stiff=6.)
     if WOMAN: fray(S, .88)
     # girdle: a twisted sash that hides the seam
-    def sash(v, a): t = v * 2 * math.pi; z = waist + .012 + .008 * math.sin(a * 2 + 1); r = (.03 if WOMAN else .017) + .004 * math.sin(a * (9 if WOMAN else 40) + t * 2); return (math.sin(a) * (rx + .022 + r * .5 * math.cos(t)), cy - math.cos(a) * (ry + .022 + r * .5 * math.cos(t)), z + r * (1.25 if WOMAN else 1.7) * math.sin(t))
-    G, v, a = loft('sash', 13, 240, sash)
+    def sash(v, a): t = v * 2 * math.pi; z = waist + .012 + .008 * math.sin(a * 2 + 1); r = (.03 if WOMAN else .017) + .004 * math.sin(a * (9 if WOMAN else 18) + t * 2); return (math.sin(a) * (rx + .022 + r * .5 * math.cos(t)), cy - math.cos(a) * (ry + .022 + r * .5 * math.cos(t)), z + r * (1.25 if WOMAN else 1.7) * math.sin(t))
+    G, v, a = loft('sash', 9, 144, sash)
     for n, k in (('hem', 0), ('low', 0), ('slv', 0)): attribute(G, n, np.full(len(v), k))
     return [T, S], G
 
@@ -315,7 +315,7 @@ def bake(high, tris, size):
     low = []; tags = {}
     for o in high:
         k = o.copy(); k.data = o.data.copy(); scene.collection.objects.link(k); low.append(k)
-    total = sum(len(o.data.polygons) * 2 for o in low); share = {'body': 5. if WOMAN else 1.6, 'mask': 1.3}
+    total = sum(len(o.data.polygons) * 2 for o in low); share = {'body': 5. if WOMAN else 1.6, 'mask': 1.3, 'sash': 9.}
     for o in low:
         only(o); m = o.modifiers.new('t', 'TRIANGULATE'); bpy.ops.object.modifier_apply(modifier='t'); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, tris / total * next((v for k, v in share.items() if k in o.name), .9)); bpy.ops.object.modifier_apply(modifier='d')
         tags[o.name] = tag(o)
@@ -354,7 +354,9 @@ M = hood(b, ids, J, layers); mask = None if WOMAN else beak(b, ids, J)
 # skin that no one sees goes: it would only cost triangles and poke through the cloth
 c = verts(B); k = np.zeros(len(c), bool); hz = J['neck_01'][2]
 k |= c[:, 2] > hz - (.2 if WOMAN else -.02)
-for s, sg in (('l', 1), ('r', -1)): k |= ((c - J['hand_' + s]) @ (J['tip_' + s] - J['hand_' + s]) > -.004) & (c[:, 0] * sg > .15) & (c[:, 2] < J['lowerarm_' + s][2])
+for s, sg in (('l', 1), ('r', -1)):
+    ax = J['tip_' + s] - J['hand_' + s]; d = c - J['hand_' + s]; along = d @ ax / (ax @ ax); off = np.linalg.norm(d - np.outer(along, ax), axis=1)  # the hand and no more: beside and under it hangs the leg
+    k |= (d @ ax > -.004) & (along < 1.2) & (off < .095) & (c[:, 0] * sg > .15) & (c[:, 2] < J['lowerarm_' + s][2])
 B.modifiers.clear(); bm = bmesh.new(); bm.from_mesh(B.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not k[v.index]], context='VERTS'); bm.to_mesh(B.data); bm.free(); B.data.shade_smooth()
 for o in [*layers, sash]: o.modifiers.clear()
 eyes = part(b, np.concatenate([ids['helper-l-eye'], ids['helper-r-eye']]), 'eyes') if WOMAN else None
