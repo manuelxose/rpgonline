@@ -56,8 +56,8 @@ function struck(hero: HeroId, seed: number, prep: (s: GameState) => void = () =>
 }
 
 describe('roster', () => {
-  it('eighteen heroes, each with cards, gear of its archetype and a basic attack its own weapon gives', () => {
-    expect(ROSTER).toHaveLength(18);
+  it('nineteen heroes, each with cards, gear of its archetype and a basic attack its own weapon gives', () => {
+    expect(ROSTER).toHaveLength(19);
     for (const id of ROSTER) {
       const d = UNIT_DEFS[id]!;
       expect(classesOf(id), id).toHaveLength(2);
@@ -141,6 +141,31 @@ describe('capacities', () => {
   it('jarek: steps away after being hurt', () => {
     const r = some((seed) => struck('jarek', seed), (x) => cap(x.ev, 'sidestep'));
     expect([r.s.units.jarek!.x, r.s.units.jarek!.y]).not.toEqual([6, 4]);
+  });
+});
+
+describe('manveth', () => {
+  /** Kael misses beside Manveth, twice in the same round. */
+  const misses = (far = false) => some((seed) => {
+    const s = game('manveth', seed), g = foes(s)[0]!;
+    at(s, 'manveth', far ? 1 : 5, 4); at(s, 'kael', 6, 4); at(s, g.id, 7, 4); s.units.kael!.fatigue = 3; g.hp = 50; s.activeHeroId = 'kael';
+    const a = cast(s, 'kael', 'sword_strike', { unitId: g.id });
+    return { a, b: cast(a.s, 'kael', 'sword_strike', { unitId: g.id }) };
+  }, (x) => [x.a, x.b].every((r) => r.ev.some((e) => e.type === 'attack' && e.breakdown.miss)));
+  it('laughs off one miss per round, within 3 cells', () => {
+    const { a, b } = misses();
+    expect(cap(a.ev, 'belly_laugh')).toBe(true);
+    expect(a.s.units.kael!.fatigue).toBe(2);
+    expect(cap(b.ev, 'belly_laugh')).toBe(false);
+    expect(b.s.units.kael!.fatigue).toBe(2);
+    expect(misses(true).b.s.units.kael!.fatigue).toBe(3);
+  });
+  it('last round: 2 fatigue less for every hero near, never below 0', () => {
+    const s = game('manveth'); s.units.kael!.fatigue = 3; s.units.manveth!.fatigue = 1;
+    const r = cast(s, 'manveth', 'last_round').s;
+    expect([r.units.kael!.fatigue, r.units.manveth!.fatigue]).toEqual([1, 0]);
+    const far = game('manveth'); at(far, 'kael', 8, 8); far.units.kael!.fatigue = 3;
+    expect(cast(far, 'manveth', 'last_round').s.units.kael!.fatigue).toBe(3);
   });
 });
 

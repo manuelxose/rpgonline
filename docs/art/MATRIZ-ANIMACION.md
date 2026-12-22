@@ -10,8 +10,8 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 
 ## Resumen
 
-- Cartas jugadas: **111** entre 18 héroes; con fallo: **0**.
-- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **53**, de los que 31 son propios de una sola carta.
+- Cartas jugadas: **116** entre 19 héroes; con fallo: **0**.
+- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **55**, de los que 33 son propios de una sola carta.
 - Cartas con entrada en el registro que el laboratorio no ha jugado: ninguna.
 
 ## Kael (`kael`)
@@ -250,3 +250,15 @@ Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · r
 | Zarpazo de sal `salt_rend` | jugable | `shadow_stab` compartido con Golpe en la sombra | impacto 0.546; estela 0.441–0.588 | estela | sword | ✓ | no probada | — |
 | Piel de tormenta `storm_skin` | jugable | `point` compartido con Cerrar filas, Piel de escamas de todas las posturas | impacto 0.42 | shield | shield | ✓ | no probada | — |
 | Abrazo del dragón `dragon_coil` | jugable | `flurry` compartido con Ráfaga de dagas, Garras de tinta | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | frost | heavy | ✓ | no probada | — |
+
+## Manveth (`manveth`)
+
+Ficha: héroe original · postura `dagger` · figura `characters/manveth.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` compartido con Garras de tinta, Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
+| Cuchillos arrojadizos `throwing_knives` | jugable | `throw` propio | impacto 0.383 | knife | sword | ✓ | no probada | las dagas siguen en las manos |
+| Hoja envenenada `venom_blade` | jugable | `stab` propio | impacto 0.357; estela 0.255–0.425 | poison | sword | ✓ | no probada | — |
+| Retirada ágil `disengage` | jugable | `slip` compartido con Reaparecer de todas las posturas | impacto 0.21 | dust | step | ✓ | no probada | — |
+| Última ronda `last_round` | jugable | `cheer` propio de todas las posturas | impacto 0.612 | holy | heal | ✓ | no probada | — |

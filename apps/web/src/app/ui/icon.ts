@@ -58,7 +58,7 @@ export const ABILITY_ICON: Record<string, string> = {
   kindle: 'fire', inferno: 'fire', pyre: 'cataclysm', frost_bolt: 'frost', ice_shard: 'frost', glacial_prison: 'frost', blizzard: 'cataclysm',
   mace_blow: 'hammer', mending_prayer: 'heal', radiant_ward: 'divine', votive_smash: 'hammer', blessing: 'sun', judgement: 'hammer', holy_fire: 'fire', martyr_hammer: 'hammer',
   storm_lash: 'arcane', crook_sweep: 'hammer', hatchet_chop: 'sword', bell_of_mercy: 'sun', open_page: 'book', vanish: 'disengage', reappear: 'eye', eye_of_storm: 'unbreakable',
-  one_more_tree: 'sword', murder_of_crows: 'rain', last_stitch: 'heal', river_run: 'move', between_steps: 'teleport', two_names: 'double', hold_the_line: 'intercept',
+  one_more_tree: 'sword', murder_of_crows: 'rain', last_stitch: 'heal', river_run: 'move', between_steps: 'teleport', two_names: 'double', hold_the_line: 'intercept', last_round: 'sun',
 };
 export const ITEM_ICON: Record<string, string> = {
   guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',

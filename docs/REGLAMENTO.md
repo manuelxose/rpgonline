@@ -57,7 +57,7 @@ Estos valores son los del juego desde el Hito 03. De las capacidades de la últi
 | **Maelis** | Sanadora | 4 | 12 | 4 | Acero | 2 / 3 / 4 / 2 | *Vela:* al empezar su turno, un héroe a 2 casillas o menos recupera 1 de daño. |
 | **Silvia** | Control | 4 | 9 | 5 | Ceniza | 2 / 4 / 3 / 2 | Por decidir. Es una quinta heroína: el grupo sigue siendo de cuatro y ella ocupa el sitio de otro. |
 
-Otros doce héroes, tres por arquetipo, y Dorrin amplían la compañía hasta dieciocho. Sus valores, capacidades y proezas, todas implementadas, están en [HEROES.md](HEROES.md). Un grupo lleva como máximo dos héroes del mismo arquetipo.
+Otros doce héroes, tres por arquetipo, Dorrin, Silvia y Manveth amplían la compañía hasta diecinueve. Sus valores, capacidades y proezas, todas implementadas, están en [HEROES.md](HEROES.md). Un grupo lleva como máximo dos héroes del mismo arquetipo.
 
 Las heroicas actuales se conservan (*Inquebrantable*, *Lluvia de flechas*, *Cataclismo arcano* y *Segundo amanecer*), con su efecto traducido a los dados nuevos.
 

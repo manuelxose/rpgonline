@@ -51,3 +51,12 @@ Cada modelo pasa de 0,7–0,95 MB a 1,6–2,4 MB. Mientras carga un héroe se ve
 Humanos, como en su ficha. Vistas de `hero-views`/`figure-views` en `docs/art/<héroe>/`, malla con `tripo-multi.mjs` (unos 0,35 $ cada una a precio de tarifa), textura con `hero_texture.py` y montaje con `hero_rig.py`. En Liss, el ajuste automático perdía la cara: `HEADS` la coloca a mano y sus mechones sueltos se oscurecen, porque Tripo los pintó de color piel.
 
 `hero_rig.py` monta ya a 45.000 triángulos sin pasar `--tris`.
+
+## Manveth (2026-12-22)
+
+Explorador humano, hecho a partir de una foto que no está en el repositorio. A fal.ai se envió solo un recorte de la persona, con el resto tapado.
+
+1. Vistas: `photo-hero-views.mjs manveth front <foto>` y luego `sides`. El primer frente se descartó por soso; el bueno lleva emblema (las llaves de las tabernas que ha cerrado), silueta propia (abrigo largo y media capa) y capas de equipo. Para igualar el nivel de detalle se pasa como referencia el frente de Sylra.
+2. Malla: `tripo-multi.mjs` sin perfil izquierdo (`-`), porque la capa y la hombrera no son simétricas. Con las cuatro imágenes, unos 0,95 $ a precio de tarifa.
+3. Textura: `hero_texture.py`. Tripo dejó escamas finas en la sien y el cuello; `flakes` las pinta también.
+4. Retratos: `photo-hero-finish.py`. `pockets` quita el fondo gris encerrado entre los brazos y el abrigo.

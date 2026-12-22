@@ -6,7 +6,7 @@ export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 export type Trait = 'night_hunter' | 'craven' | 'slippery';
 /** Standing capacity of a hero sheet (§2). */
 export type Capacity = 'ember_hush' | 'war_litany' | 'borrowed_cover' | 'storm_ward' | 'shake_off' | 'crow_eyes' | 'field_surgeon'
-  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep';
+  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep' | 'belly_laugh';
 /** What a hero is trained as (§19): decides the two classes on offer. */
 export type Archetype = 'warrior' | 'scout' | 'mage' | 'healer';
 /** One side of a monster sheet: the values of a common or a captain in one act (§15). */
@@ -190,6 +190,13 @@ export const HEROES: Record<string, UnitDef> = {
     attributes: { strength: 2, knowledge: 4, will: 3, instinct: 2 },
     abilities: ['tide_lash', 'undertow', 'tide_break', 'living_water', 'dragon_unbound'], basic: 'tide_lash',
     color: '#1fb5b0', lore: 'El mar la devolvió con un dragón tatuado en los brazos. Cuando lo llama, la tinta se vuelve agua.',
+  },
+  manveth: {
+    id: 'manveth', name: 'Manveth', title: 'El Último en Irse', side: 'hero', archetype: 'scout', role: 'Dagas y ánimo del grupo',
+    maxHp: 10, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 2, knowledge: 2, will: 3, instinct: 4 }, capacity: 'belly_laugh',
+    abilities: ['dagger_flurry', 'throwing_knives', 'venom_blade', 'disengage', 'last_round'], basic: 'dagger_flurry',
+    color: '#3f8fc4', lore: 'Ha cerrado todas las tabernas de Brasal y dos de sus murallas. Se ríe antes de la pelea, porque después nunca se sabe.',
   },
 };
 
@@ -417,7 +424,7 @@ export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
 /** The default party. */
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 /** Every playable hero; HERO_IDS stays the party a game starts with when nobody picks one. */
-export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia'] as const;
+export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia', 'manveth'] as const;
 export type HeroId = (typeof ROSTER)[number];
 export const isHeroId = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
 /** Party composition: 1 to 4 different heroes, no more than two of an archetype (each has two classes and no class is played twice). */

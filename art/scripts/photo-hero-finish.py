@@ -18,15 +18,17 @@ for hero, (fx, fy, fr), (bx, by, br) in (
         ('ingrith', (669, 0, 1123), (508, 0, 1284)),
         ('kerra', (657, 18, 1111), (508, 12, 1272)),
         ('sabeth', (645, 0, 1147), (478, 0, 1314)),
+        ('manveth', (660, 10, 1150), (480, 10, 1330)),  # human, painted from a photo
 ): HEROES[hero] = dict(face=(fx, fy, fr, fy + fr - fx), bust=(bx, by, br, 0), dark=(5, 20, 21), glow=(12, 78, 70))
-ONE_SIDED = {'torvald', 'aldous', 'nilo', 'vesna', 'kerra'}  # bear head, shoulder guard, rope, hair, braid: a mirrored profile would lie
+HEROES['manveth']['pockets'] = [(1150, 1016), (600, 1115)]  # ground closed in between his arm and the coat
+ONE_SIDED = {'torvald', 'aldous', 'nilo', 'vesna', 'kerra', 'manveth'}  # bear head, shoulder guard, rope, hair, braid, half-cape: a mirrored profile would lie
 name = sys.argv[1]; cfg = HEROES[name]; D = ROOT / 'docs/art' / name / 'title'
 if name not in ONE_SIDED: ImageOps.mirror(Image.open(D / f'{name}-right.png').convert('RGB')).save(D / f'{name}-left.png')
 for v in ('front', 'left', 'back', 'right'):
     if (D / f'{name}-{v}.png').exists(): Image.open(D / f'{name}-{v}.png').convert('RGB').save(D / f'{name}-{v}.webp', quality=88)
 
 img = Image.open(D / f'{name}-front.png').convert('RGB'); rgb = np.asarray(img).astype(float); flood = img.copy()
-ImageDraw.floodfill(flood, (4, 4), (255, 0, 255), thresh=30)
+for seed in ((4, 4), *cfg.get('pockets', ())): ImageDraw.floodfill(flood, seed, (255, 0, 255), thresh=30)
 bg = (np.asarray(flood) == (255, 0, 255)).all(2)
 near = np.abs(rgb - rgb[4:40, 4:40].reshape(-1, 3).mean(0)).max(2) < 14  # grey caught between curls, only right beside the open ground (Ingrith's steel is that same grey)
 if name != 'ingrith': bg |= near & (np.asarray(Image.fromarray(bg.astype('uint8') * 255).filter(ImageFilter.MaxFilter(41))) > 0)

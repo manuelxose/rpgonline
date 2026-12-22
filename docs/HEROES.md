@@ -1,6 +1,6 @@
 # Héroes de la compañía
 
-Dieciocho héroes. Kael, Sylra, Eldric y Maelis son los originales; Dorrin y Silvia se sumaron sin ficha de origen. Los otros doce adaptan las doce fichas fotografiadas que se entregaron.
+Diecinueve héroes. Kael, Sylra, Eldric y Maelis son los originales; Dorrin, Silvia y Manveth se sumaron sin ficha de origen. Los otros doce adaptan las doce fichas fotografiadas que se entregaron.
 
 De las fichas se toman **solo números y mecánicas** (regla de [REGLAMENTO §0](REGLAMENTO.md)). El nombre, el título, la historia, el retrato y el texto de las cartas son de este mundo. Los datos están en `packages/game-core/src/content/units.ts` y `abilities.ts`.
 
@@ -34,6 +34,10 @@ La raza es la de la ficha de origen; no cambia ninguna regla. Los demás son hum
 | Gnomos | Nilo, Vesna |
 | Orcos | Kerra, Sabeth |
 
+## Sin ficha de origen: Manveth
+
+Explorador, 5 de Velocidad, 10 de Vida, 4 de Aliento, Acero, y 2 / 2 / 3 / 4 en Fue / Sab / Vol / Ins. Lleva dagas gemelas y las cartas de Rastreadora. Son los números de una ficha media, los mismos que Aldous y Runa en Velocidad, Vida y Aliento.
+
 ## Capacidades y proezas
 
 La capacidad está siempre activa. La proeza se usa una vez por mazmorra.
@@ -52,6 +56,7 @@ La capacidad está siempre activa. La proeza se usa una vez por mazmorra.
 | Torvald | **Sacudirse el mal.** Al descansar se libra también de un estado. | **Un árbol más.** Un ataque extra, además de sus dos acciones. |
 | Ingrith | **Guardia firme.** Si acaba el turno sin moverse recupera 2 de fatiga. | **Cerrar filas.** Ingrith y un héroe a 3 casillas o menos mueven su Velocidad al momento. |
 | Jarek | **Paso de costado.** Cuando un monstruo lo hiere, se aparta a una casilla vecina con menos enemigos. | No tiene: su ficha no trae proeza y no se inventa ninguna. |
+| Manveth | **Carcajada.** Una vez por ronda, cuando un héroe a 3 casillas o menos falla un ataque (él incluido), ese héroe recupera 1 de fatiga. | **Última ronda.** Cada héroe a 3 casillas o menos, él incluido, recupera 2 de fatiga. |
 
 ## Supuestos
 

@@ -55,6 +55,7 @@ export const LOOKS: Record<HeroId, Look> = {
   jarek: { color: 0xc4622d, portrait: 'art/hero-jarek.webp', victory: 'taunt_axe', fidgets: ['select', 'show'], tempo: 1.1 },
   dorrin: { color: 0xff8a2a, portrait: 'art/hero-dorrin.webp', victory: 'thanks', fidgets: ['select', 'show'], tempo: .85 },
   silvia: { color: 0x2ff0dc, portrait: 'art/hero-4.webp', victory: 'cheer', fidgets: ['select'], tempo: 1 },
+  manveth: { color: 0x4fb4ec, portrait: 'art/hero-manveth.webp', victory: 'cheer', fidgets: ['select', 'show'], tempo: 1.15 },
 };
 
 /** What one ability plays. `clip` may name one clip per blow of the same card; `by` replaces it for a given weapon. */
@@ -97,6 +98,7 @@ export const CASTS: Record<string, Cast> = {
   reappear: { clip: 'slip', burst: 'dust', sfx: 'step' },
   river_run: { clip: 'dash', burst: 'dust', sfx: 'step', hue: 0x7fb4e8 },
   between_steps: { clip: 'dash', burst: 'dust', sfx: 'magic', hue: 0xff7a4a },
+  last_round: { clip: 'cheer', burst: 'holy', sfx: 'heal', hue: 0x6fc4f4 },
   // mages
   arcane_bolt: { clip: 'bolt', proj: 'bolt', sfx: 'magic' },
   fireball: { clip: 'hurl', proj: 'fire', burst: 'fire', sfx: 'fire' },

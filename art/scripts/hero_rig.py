@@ -39,6 +39,7 @@ FIG = {
     # a dwarf (back: how far behind the middle an arm still reaches; grip: hand size against a man's; gap: heights (from the fingertips up) and half-widths, right and left where they differ, of the clear space between arm and trunk): about four and a half heads tall, limbs twice as thick for their length; texture from hero_texture.py
     'dorrin':  fig(1.06, 0, .75, .785, (-.195, .195, .655), (-.25, .253, .525), (-.283, .28, .385), (-.095, .095, .34), (-.137, .127, .18), (-.15, .14, .085), belly=.17, wide=1.9, tex=3072, grip=1.4,
                     gap=((.24, .3, .38, .45, .55, .62, .66), (.222, .2, .2, .178, .17, .155, .15))),
+    'manveth': fig(1.44, .044, .835, .862, (-.056, .144, .785), (-.108, .19, .64), (-.126, .212, .524), (-.01, .095, .475), (-.04, .122, .3), (-.059, .141, .07), tex=3072, splay=.036, apart=-.018, gap=((.425, .437, .4425, .448, .4535, .459, .47, .48, .52, .54, .56, .58, .6, .62, .66, .7), (.138, .14, .1415, .142, .138, .135, .1335, .135, .132, .126, .118, .11, .105, .098, .0975, .1), (.138, .14, .139, .14, .1355, .1335, .133, .133, .133, .128, .122, .109, .104, .097, .097, .1))),
     # rigged from her finished mesh with open hands (free): her magic comes out of the tattoos, nothing is held
     'silvia':  fig(1.4, 0, .832, .868, (-.104, .104, .775), (-.145, .145, .638), (-.184, .184, .543), (-.05, .05, .471), (-.089, .089, .264), (-.098, .098, .071), tex=3072, open=True, back=.047,
                     gap=((.42, .44, .47, .5, .53, .56, .6, .64, .7), (.14, .14, .165, .157, .147, .135, .121, .118, .1), (.142, .142, .17, .165, .142, .135, .112, .1, .1))),
@@ -85,9 +86,13 @@ def joints(co):
             x, z = (FIG[n][i] - FIG['cx']) * H, FIG[n][2] * H; y = mid if n in ('Arm', 'Thigh') or (ROBE and n == 'Shin') else at(x, max(z, .1 * H if n == 'Foot' and not ROBE else 0), deep[n] * (1.25 if WIDE > 1 else 1))
             J[n + sd] = A(x, y, z)
         J['Foot' + sd][1] = max(J['Foot' + sd][1], float(np.quantile(front(J['Foot' + sd][0], .02 * H, .03), .03)) + .06 * H)
-        J['Clavicle' + sd] = A(J['Arm' + sd][0] * .4, mid, J['Arm' + sd][2] - .005 * H); J['Toes' + sd] = J['Foot' + sd] + A(0, -.055 * H, -J['Foot' + sd][2] * .6)
+        J['Clavicle' + sd] = A(J['Arm' + sd][0] * .4, mid, J['Arm' + sd][2] - .005 * H); J['Toes' + sd] = J['Foot' + sd] + A(FIG.get('splay', 0) * (i * 2 - 1) * H, -.055 * H, -J['Foot' + sd][2] * .6)  # splay: boots that point outwards
         f = unit(J['Hand' + sd] - J['Forearm' + sd]); J['Weapon' + sd] = J['Hand' + sd] + f * .047 * GRIP * H
     J['Nock'] = J['WeaponL'] + A(0, .12, 0); J['Arrow'] = J['Nock'].copy(); return J
+
+
+def fingers(co):  # where the fingertips touch the coat, it lies behind them (apart: depth from the torso's centre)
+    return (co[:, 2] > .441 * H) | (co[:, 1] < FIG['apart'] * H)
 
 
 def fists(t, J):
@@ -95,6 +100,7 @@ def fists(t, J):
     co = verts(t)
     for sd, k in (('R', -1), ('L', 1)):
         w, f = J['Hand' + sd], unit(J['Hand' + sd] - J['Forearm' + sd]); p0 = A(0, -1, 0) if FIG.get('palms') == 'front' else A(-k, 0, 0); palm = unit(p0 - f * (f @ p0)); d = co - w; s = d @ f; near = (s > .028 * H) & (np.linalg.norm(d - np.outer(s, f), axis=1) < .07 * H * WIDE ** .5) & (co[:, 0] * k > w[0] * k - .05 * H) & (s < .13 * GRIP * H)
+        if 'apart' in FIG: near &= (co[:, 0] * k > np.interp(co[:, 2] / H, FIG['gap'][0], FIG['gap'][-1 if sd == 'L' else 1]) * H) & fingers(co)  # the keys and coat beside the fingers do not close with them
         k0, r = .038 * GRIP * H, .014 * GRIP * H; u = s[near] - k0; p = d[near] @ palm; side = d[near] - np.outer(s[near], f) - np.outer(p, palm); a = np.clip(u / (r * 1.6), 0, 3.0); rest = np.maximum(u - 3.0 * r * 1.6, 0); R = np.maximum(r - (p - np.median(p)), .002)
         go = u > 0; x = k0 + R * np.sin(a) + rest * np.cos(a); y = np.median(p) + r - R * np.cos(a) + rest * np.sin(a); new = w + np.outer(x, f) + np.outer(y, palm) + side; c = co[near]; c[go] = new[go]; co[near] = c
     t.data.vertices.foreach_set('co', co.reshape(-1)); t.data.update()
@@ -136,7 +142,7 @@ def skin(t, arm, J, open_):
         gx, gz = open_[:, 0], open_[:, 2]; low = (gz < J['ArmR'][2] - .02 * H) & (gz > FIG['gap'][0][0] * H)  # as sculpted: a closed fist reaches over the gap
         for s, k in (('R', -1), ('L', 1)):
             side = np.interp(gz / H, FIG['gap'][0], FIG['gap'][-1 if s == 'L' else 1]) * H
-            mine = low & (gx * k > side) & (y < mid + FIG.get('back', .115) * H); d['arm' + s][low & ~mine] = np.inf
+            mine = low & (gx * k > side) & (y < mid + FIG.get('back', .115) * H) & (fingers(open_) if 'apart' in FIG else True); d['arm' + s][low & ~mine] = np.inf
             for n in d: d[n][mine] = 0 if n == 'arm' + s else np.inf
     fam = np.array(list(d)); lab = fam[np.argmin(np.stack(list(d.values())), 0)]; near = np.minimum.reduce(list(d.values())); hip = J['Thigh' + 'R'][2]
     cloth = (near > 1.45) & (z < J['Arm' + 'R'][2] + .03 * H)

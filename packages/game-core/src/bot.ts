@@ -461,6 +461,7 @@ function featPlan(s: GameState, hero: Unit, foes: Unit[], can: (id: string, t: {
   const self = (when: boolean) => (when && can(a.id, {}) ? ability(hero.id, a.id, {}) : null);
   switch (a.special) {
     case 'bell': return self([hero, ...mates].filter((h) => h.hp <= maxHpOf(h) * 0.6 && chebyshev(h, hero) <= a.radius!).length >= 2);
+    case 'last_round': return self([hero, ...mates].filter((h) => !h.downed && h.fatigue >= 2 && chebyshev(h, hero) <= a.radius!).length >= 2);
     case 'vanish': return self(close.length > 0 && hero.hp <= maxHpOf(hero) * 0.4 && mates.some((h) => !h.downed));
     case 'arm': return self(foes.length > 0);
     case 'river_run': return self(foes.length > 0 && !close.length);
