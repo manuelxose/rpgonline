@@ -1,6 +1,6 @@
 # Héroes de la compañía
 
-Dieciséis héroes, cuatro por arquetipo. Kael, Sylra, Eldric y Maelis son los originales. Los otros doce adaptan las doce fichas fotografiadas que se entregaron.
+Dieciocho héroes. Kael, Sylra, Eldric y Maelis son los originales; Dorrin y Silvia se sumaron sin ficha de origen. Los otros doce adaptan las doce fichas fotografiadas que se entregaron.
 
 De las fichas se toman **solo números y mecánicas** (regla de [REGLAMENTO §0](REGLAMENTO.md)). El nombre, el título, la historia, el retrato y el texto de las cartas son de este mundo. Los datos están en `packages/game-core/src/content/units.ts` y `abilities.ts`.
 

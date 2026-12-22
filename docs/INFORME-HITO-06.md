@@ -1,11 +1,12 @@
 # Informe del Hito 06 — Héroes animados
 
-Rama `feature/heroes-animados`, sin subir, sin unir a `main` y sin desplegar.
+Rama `feature/heroes-animados`, unida a `main` el 22/12/2026. Sin desplegar.
 
 ## Qué entra
 
 - **Dieciséis héroes jugables, cuatro por arquetipo.** A Kael, Sylra, Eldric y Maelis se suman los doce de las fichas aportadas, con nombre propio y los números, capacidades y proezas de su ficha. Los supuestos están en [HEROES.md](HEROES.md).
 - **198 clips compartidos por todos los esqueletos**, con posturas distintas para espada y escudo, hacha, dagas, arco, báculo, maza, martillo, cayado y hachuela.
+- **Con `main` llegan Dorrin y Silvia**, así que se puede elegir entre 18. Las figuras usan las mallas nuevas de esa rama, e Ingrith ya tiene cuerpo propio.
 - **Combate sincronizado.** El motor decide el resultado y la imagen lo sigue. La reacción llega con el impacto del clip o cuando llega el proyectil.
 - **Elección de héroe** con vista 3D, en local y en sala. Un grupo lleva como máximo dos héroes del mismo arquetipo.
 - **Laboratorio** en <http://localhost:4200/dev/animation-lab>, solo en desarrollo.
@@ -32,16 +33,15 @@ Rama `feature/heroes-animados`, sin subir, sin unir a `main` y sin desplegar.
 
 ## Comprobado
 
-- **Cartas:** las 95 se jugaron en el laboratorio con el motor real. Sonó el clip esperado en todas y no hubo errores.
-- **Gestos:** esas 95 cartas usan 53 gestos distintos y 36 son de una sola carta. El resto son compartidos y la matriz lo dice carta por carta.
-- **Salas:** cuatro cartas se jugaron con dos navegadores en la misma sala, con el mismo clip y el mismo estado en ambos. Las demás no se han probado así.
-- **Pruebas:** unitarias, 380 de 380 (motor 320, web 52, servidor 8). De navegador, 39 pasan, 2 se omiten y 1 falla: la cinemática de Rellegar (`book.spec.ts:90`), que falla igual en `main`. La partida de cuatro jugadores falló una vez al entrar en la sala, con la compilación y las demás pruebas a la vez, y pasó al repetirla con menos carga.
-- **Compilación de producción:** termina bien y no incluye el laboratorio
+- **Cartas:** 117 jugadas en el laboratorio con el motor real, entre 18 héroes. Sonó el clip esperado en todas.
+- **Gestos:** la matriz dice, carta por carta, qué clip es propio y cuál es compartido.
+- **Salas:** cuatro cartas se jugaron con dos navegadores en la misma sala, antes de unir `main`. Las demás no se han probado así.
+- **Rendimiento:** 60 FPS en la entrada y en la sala del jefe con los dos grupos medidos.
+- **Pruebas:** unitarias, 399 de 399 (motor 330, web 61, servidor 8). De navegador, 40 pasan, ninguna falla y 2 se omiten porque necesitan la voz local del narrador. La compilación de producción termina bien y no incluye el laboratorio.
 
 ## Límites conocidos
 
-- **Tres héroes sin cuerpo propio.** Orsen, Liss e Ingrith usan los de Aldous, Sylra y Kael. El saldo de fal.ai se agotó antes de encargar sus mallas.
-- **La sala del jefe no llega a 60 FPS.** La entrada va a 60. En la sala del jefe se midieron 57 con el grupo original y 52 con Torvald, Nilo, Vesna y Runa. Se midió antes de la última corrección de clips, que no añade geometría.
-- **Defectos visibles de malla.** Los más claros son los costados del vestido de Maelis y la túnica de Eldric al correr. La lista completa está en la revisión.
-- **Tamaño de la descarga inicial:** 6,60 MB frente al aviso de 6 MB del proyecto.
-- **Rellegar y Splig** están en otra rama y no se han probado con estos héroes.
+- **Orsen y Liss** usan los cuerpos de Kael y Sylra: el saldo de fal.ai se agotó antes de encargar sus mallas.
+- **Defectos visibles menores:** restos de dedos junto a la cadera de Maelis, capa de Sylra algo abierta al disparar y espada que roza el escudo en el tajo. La lista completa está en la revisión.
+- **Voces:** las grabaciones se generan en cada equipo y no van a git. Sin ellas, las frases salen como texto.
+- **Tamaño de la descarga inicial:** 6,62 MB, frente al aviso de 6 MB del proyecto.

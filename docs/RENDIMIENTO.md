@@ -59,7 +59,8 @@ Mismo portátil (RTX 3070 Laptop), Chrome sin ventana con ANGLE D3D11, 1920×108
 | La misma sala, equipo libre: grupo original | sin medir | 57 | — / 16,8 ms |
 | La misma sala, equipo libre: Torvald, Nilo, Vesna y Runa | — | 52,2 | — / 33,3 ms |
 
-- **La sala del jefe no llega a 60 FPS.** Tampoco llegaba antes: medidas alternadas, las dos versiones se solapan. Con el equipo libre solo se ha medido la nueva; hubo un tirón aislado de 317 ms en una de las dos tandas.
+- **Tras unir `main`, con las mallas nuevas:** 60 FPS en la entrada y en la sala del jefe con los dos grupos, percentil 95 de 16,8 ms y peor fotograma de 17 ms. Una medida de 6 s por escena, el mismo día. No se ha investigado a qué se debe la mejora.
+- **Antes de unir `main`, la sala del jefe no llegaba a 60 FPS.** Tampoco llegaba antes de los héroes: medidas alternadas, las dos versiones se solapan. Con el equipo libre solo se ha medido la nueva; hubo un tirón aislado de 317 ms en una de las dos tandas.
 - Las figuras ya no son más pesadas: Kael pasa de 32 305 a 29 546 triángulos y de 5 materiales a 1. El controlador de los cuatro héroes gasta 0,25 ms de CPU por fotograma.
-- Los clips se comparten entre los dieciséis héroes: 3,5 MB (586 KB con gzip) una sola vez.
+- Los clips se comparten entre los dieciocho héroes: 3,5 MB (586 KB con gzip) una sola vez.
 - No se ha medido en otra GPU ni en móvil.
