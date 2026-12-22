@@ -90,6 +90,8 @@ function bladeTexture() {
 // ---------------------------------------------------------------- cell height model (mirrors game-core, adds the shape of stairs and ramps)
 interface Profile { dx: number; dy: number; lo: number; hi: number }
 export interface TerrainShape {
+  /** How a stair or ramp cell climbs; null elsewhere. */
+  profile(x: number, y: number): Profile | null;
   ropeDeck: Map<number, { height: number; dx: number; dz: number; alongX: boolean }>;
   /** World height of a cell's ground at local (u, v) in [0, 1]; the visual surface figures stand on. */
   heightAt(x: number, y: number, u?: number, v?: number): number;
@@ -112,7 +114,7 @@ const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel'
 export const wildRubble = (map: GameMap, x: number, y: number) => map.terrainAt(x, y).kind === 'rubble' && NATURAL.has(map.groundAt(x, y) ?? '');
 
 /** `edge`: how far the board's outer rim drops (deeper when it floats over a painted backdrop) */
-export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profile(x: number, y: number): Profile | null; groundName(x: number, y: number): string; banked(x: number, y: number): boolean } {
+export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { groundName(x: number, y: number): string; banked(x: number, y: number): boolean } {
   const W = map.width, H = map.height;
   edge = Math.min(edge, map.minLevel * LEVEL_HEIGHT - 1.2); // the rim and the islets' cliffs drop below a floor dug under 0
   const profiles = new Map<number, Profile>();
@@ -223,6 +225,8 @@ const NO_GROUND = [0, 0, 0, 0, 0, 0, 0, 0];
 const GROUND_FILES: [string, number][] = [['grass', 1], ['dirt', 1], ['mud', 1], ['rock', 1], ['gravel', 1], ['forest_floor', 1], ['mud', 0.72], ['gravel', 0.6]];
 /** The twilight look's own paintings (art/scripts/twilight_textures.py). Paving is painted too, in the layer the wet bank leaves free. */
 const TWILIGHT_FILES: [string, number][] = [['../twilight/grass', 1], ['../twilight/trail', 1], ['mud', 0.8], ['rock', 1], ['gravel', 1], ['../twilight/grass', 0.72], ['../twilight/paving', 1], ['gravel', 0.6]];
+/** The vault's: slabs in the paving's layer, rubble for bare rock. */
+const VAULT_FILES: [string, number][] = [['grass', 1], ['dirt', 1], ['mud', 0.8], ['../twilight/vault_top', 1], ['gravel', 1], ['forest_floor', 1], ['../twilight/vault_floor', 1], ['../twilight/vault_top', 0.7]];
 const groundArrays = new Map<string, THREE.DataArrayTexture>();
 /** One texture with a layer per painted ground. It starts as flat colours and takes the paintings as they load; it lives as long as the page. */
 function groundLayers(look = ''): THREE.DataArrayTexture {
@@ -236,7 +240,7 @@ function groundLayers(look = ''): THREE.DataArrayTexture {
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
   t.needsUpdate = true;
   if (typeof document === 'undefined') return t;
-  (look ? TWILIGHT_FILES : GROUND_FILES).forEach(([file, dark], l) => {
+  (look === 'vault' ? VAULT_FILES : look ? TWILIGHT_FILES : GROUND_FILES).forEach(([file, dark], l) => {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas'); c.width = c.height = S;
@@ -358,7 +362,7 @@ function trailField(map: GameMap, groundName: (x: number, y: number) => string) 
   };
 }
 /** Swaps a wall's detail for one of the twilight paintings. */
-function twilightWall(m: THREE.MeshStandardMaterial, file: 'cliff' | 'ashlar') {
+function twilightWall(m: THREE.MeshStandardMaterial, file: 'cliff' | 'ashlar' | 'vault_wall') {
   m.map = cached(`twilight-${file}`, () => {
     const t = new THREE.TextureLoader().load(`/assets/textures/twilight/${file}.webp`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -438,7 +442,8 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       }
     } else if (p && !roofed && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
-      const st = tower ? new THREE.Color(0x706557) : lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
+      const slab = look === 'vault' && painted ? [0, 0, 0, 0, 0, 0, 1, 0] : undefined; // the paving's own stone
+      const st = slab ? new THREE.Color(1.05, 1.05, 1.05) : tower ? new THREE.Color(0x706557) : lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
       for (let k = 0; k < 4; k++) {
         const t0 = k / 4, t1 = (k + 1) / 4;
         const yTop = (p.lo + (p.hi - p.lo) * (k + 1) / 4) * LEVEL_HEIGHT, yLow = (p.lo + (p.hi - p.lo) * k / 4) * LEVEL_HEIGHT;
@@ -446,14 +451,14 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         const q = [at(t0, 0), at(t0, 1), at(t1, 1), at(t1, 0)].map((v) => v.setY(yTop));
         const up = q[1]!.clone().sub(q[0]!).cross(q[3]!.clone().sub(q[0]!)).y > 0;
         const ord = up ? q : [q[0]!, q[3]!, q[2]!, q[1]!];
-        tops.quad(ord[0]!, ord[1]!, ord[2]!, ord[3]!, ord.flatMap((v) => [v.x * 0.5, v.z * 0.5]), [st, st, st, st].map((c, i) => tint(c, yTop, x + i)), ci);
+        tops.quad(ord[0]!, ord[1]!, ord[2]!, ord[3]!, ord.flatMap((v) => [v.x * 0.5, v.z * 0.5]), [st, st, st, st].map((c, i) => tint(c, yTop, x + i)), ci, slab && [slab, slab, slab, slab]);
         // riser facing the low side
         const r0 = at(t0, 0), r1 = at(t0, 1);
         const face = [r0.clone().setY(yLow), r1.clone().setY(yLow), r1.clone().setY(yTop), r0.clone().setY(yTop)];
         const out = new THREE.Vector3(p.dx ? -p.dx : 0, 0, p.dy ? -p.dy : 0);
         const fwd = face[1]!.clone().sub(face[0]!).cross(face[3]!.clone().sub(face[0]!)).dot(out) > 0;
         const f = fwd ? face : [face[1]!, face[0]!, face[3]!, face[2]!];
-        rock.quad(f[0]!, f[1]!, f[2]!, f[3]!, [0, yLow, 1, yLow, 1, yTop, 0, yTop], [st, st, st, st].map((c) => c.clone().multiplyScalar(0.7)), ci);
+        rock.quad(f[0]!, f[1]!, f[2]!, f[3]!, [0, yLow, 1, yLow, 1, yTop, 0, yTop], [st, st, st, st].map((c) => c.clone().multiplyScalar(slab ? 1.5 : 0.7)), ci);
       }
     } else {
       // flat or sloped top, 2 x 2 quads (4 x 4 where grounds meet) with blended corner colours
@@ -500,7 +505,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
   const ashMat = raven ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9 });
   ashMat.vertexColors = true;
-  if (look) { twilightWall(rockMat, 'cliff'); twilightWall(ashMat, 'ashlar'); }
+  if (look) { twilightWall(rockMat, look === 'vault' ? 'vault_wall' : 'cliff'); twilightWall(ashMat, look === 'vault' ? 'vault_wall' : 'ashlar'); }
   ashMat.side = THREE.DoubleSide;
   const parts = [tops, rock, ashlar];
   const geos = parts.map((p) => p.geometry());
@@ -577,7 +582,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     g.setAttribute('flow', new THREE.Float32BufferAttribute(wf, 2));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wb.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 0.25])), 2));
     g.computeVertexNormals();
-    water = new THREE.Mesh(g, riverMaterial(!!map.def.environment?.water, look === 'twilight'));
+    water = new THREE.Mesh(g, riverMaterial(!!map.def.environment?.water, !!look));
     water.receiveShadow = true;
     water.renderOrder = 2;
     group.add(water);
@@ -772,7 +777,8 @@ function twilightWater(m: THREE.MeshStandardMaterial) {
       vec2 wp = vWp.xz - vec2(.11, .05) * uFlowTime; // one drift for all: the flow turns, and following it would tear the clouds
       vec2 warp = vec2(hfNoise(wp * .9 + uFlowTime * .05), hfNoise(wp * .9 + 9. - uFlowTime * .04));
       float cloud = hfNoise(wp * 1.5 + warp * 2.2) * .62 + hfNoise(wp * 3.7 + warp * 3.) * .38;
-      float lit = 1. + hfUnder * 2.2; // under the vault the canal is a lamp
+      float lit = 1. + hfUnder * (hfSpread > 1. ? 1.1 : 2.2); // under the vault the canal is a lamp
+      if (hfSpread > 1.) cloud = mix(.34, cloud, .62) + smoothstep(.3, .75, hfNoise(wp * .3 + 4.)) * .34 - .13 + (hfNoise(wp * 9. + warp * 4.) - .5) * .16; // an open pool: banks of milk over dark water, and ripples
       float vein = pow(1. - abs(2. * hfNoise(wp * 2.1 + warp * 1.7) - 1.), 9.);
       float bank = 1. - smoothstep(.5, .6, vColor.a);
       totalEmissiveRadiance += (mix(vec3(.008, .085, .12), vec3(.006, .15, .14), hfUnder) * smoothstep(.34, .78, cloud) + vec3(.03, .12, .14) * vein * .3 * (1. - hfUnder)) * lit;
@@ -1167,7 +1173,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
           const cleared = !!clear?.(Math.floor(pos.x), Math.floor(pos.z)), hides = cleared || segs.some(({ d, len }) => [1.2, 2.7].some((h) => {
             rel.copy(pos).setY(pos.y + h * scl.y).sub(eye);
             const along = rel.dot(d);
-            return along > 0 && along < len - 0.6 && rel.addScaledVector(d, -along).length() < 1.25 * Math.max(1, scl.x);
+            return along > 0 && along < len - 0.6 && rel.addScaledVector(d, -along).length() < (twilight ? 2.1 : 1.25) * Math.max(1, scl.x);
           }));
           const want = cleared ? 0 : hides ? 0.14 : 1;
           const cur = p.shrink[i]!;

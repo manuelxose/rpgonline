@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import {
   GROWTH, ITEMS, PROP_LOOKS, duplicateMap, grow, outdoorTemplate, regrow, undergroundTemplate, type Growth, type PropLook,
   AUTO_GROUND, DRAFT_MAP_ID, ENEMIES, createGame, paintPath, paintRiver, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
-  validateEnvironment, validateMapDef, walkableFromStart,
+  checkMapDef, validateEnvironment, validateMapDef, walkableFromStart,
   GameMap, type Cell, type Floor, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
@@ -27,12 +27,12 @@ const SAVED_KEY = 'aoth.editor.maps.v1';
 const SHIPPED = Object.values(MAPS).filter((m) => m.id !== DRAFT_MAP_ID);
 const DECOR_LABEL: Record<DecorKind, string> = {
   archive_shelf: 'Anaquel de libros', archive_table: 'Mesa de escriba con vela', weapon_rack: 'Panoplia', armour_stand: 'Armadura', barrels: 'Barriles',
-  rune_circle: 'Círculo de runas (3 × 3)', standing_stone: 'Menhir con runas', rib_arch: 'Costillas de bóveda (4 de ancho)', lamp: 'Farol de piedra', hearth: 'Chimenea', window: 'Ventana encendida', newel: 'Poste de escalera con vela',
+  rune_circle: 'Círculo de runas (3 × 3)', standing_stone: 'Menhir con runas', rib_arch: 'Costillas de bóveda (4 de ancho)', lamp: 'Farol de piedra', hearth: 'Chimenea', vault_window: 'Ventana de bóveda (en el muro)', vault_niche: 'Nicho de libros (en el muro)', cask: 'Cuba', jars: 'Tinajas', book_pile: 'Libros apilados', rosette: 'Rosa de los vientos (3 × 3)', water_lantern: 'Farol en el agua', water_plinth: 'Bloque en el agua', window: 'Ventana encendida', newel: 'Poste de escalera con vela',
   camp_tent: 'Tienda', camp_fire: 'Hoguera', camp_bench: 'Banco', camp_wagon: 'Carro', sunken_boat: 'Barca hundida', portico: 'Pórtico (4 casillas de ancho)',
 };
 const LOOK_LABEL: Record<PropLook, { es: string; en: string }> = {
   bundle: { es: 'Fardo', en: 'Bundle' }, coffer: { es: 'Arca', en: 'Coffer' }, shelf: { es: 'Anaquel', en: 'Shelf' }, rack: { es: 'Panoplia', en: 'Rack' }, tracks: { es: 'Huellas', en: 'Tracks' },
-  scout: { es: 'Herido', en: 'Wounded scout' }, lectern: { es: 'Atril', en: 'Lectern' }, winch: { es: 'Torno', en: 'Winch' }, charm: { es: 'Amuleto', en: 'Charm' }, satchel: { es: 'Zurrón', en: 'Satchel' },
+  scout: { es: 'Herido', en: 'Wounded scout' }, lectern: { es: 'Atril', en: 'Lectern' }, winch: { es: 'Torno', en: 'Winch' }, charm: { es: 'Amuleto', en: 'Charm' }, satchel: { es: 'Zurrón', en: 'Satchel' }, sunken: { es: 'Bulto bajo el agua', en: 'Shape under the water' },
 };
 const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   attributes: [{ id: 'strength', name: 'Fuerza' }, { id: 'knowledge', name: 'Saber' }, { id: 'will', name: 'Voluntad' }, { id: 'instinct', name: 'Instinto' }],
@@ -89,6 +89,7 @@ function blank(): MapDef {
 function parseDraft(text: string, imported = false): MapDef {
   const d = JSON.parse(text) as MapDef;
   if (!Array.isArray(d.rows) || !Array.isArray(d.areas)) throw new Error('Faltan rows o areas.');
+  checkMapDef(d); // throws when it is not shaped like a map; ordinary problems are listed on screen
   d.underground ??= structuredClone(MAPS[d.id]?.underground);
   // Saved drafts may still have orphaned contour modules after painting terrain.
   if (imported) {
@@ -99,7 +100,7 @@ function parseDraft(text: string, imported = false): MapDef {
 }
 
 function loadSaved(): Record<string, MapDef> {
-  try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(SAVED_KEY) ?? '{}') as Record<string, MapDef>).filter(([, d]) => Array.isArray(d?.rows) && Array.isArray(d.areas))); } catch { return {}; }
+  try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(SAVED_KEY) ?? '{}') as Record<string, MapDef>).filter(([, d]) => { try { checkMapDef(d); return true; } catch { return false; } })); } catch { return {}; }
 }
 
 function load(): MapDef {
@@ -246,7 +247,7 @@ function load(): MapDef {
               <label class="ed-row">Preajuste <select data-testid="ed-preset" (change)="applyPreset($any($event.target).value); $any($event.target).value = ''">
                 <option value="">—</option>@for (p of presets; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
               </select></label>
-              <label class="ed-row">Estilo <select data-testid="ed-look" [value]="e.look ?? ''" (change)="setLook($any($event.target).value)"><option value="">Bosque natural</option><option value="twilight">Valle encantado</option></select></label>
+              <label class="ed-row">Estilo <select data-testid="ed-look" [value]="e.look ?? ''" (change)="setLook($any($event.target).value)"><option value="">Bosque natural</option><option value="twilight">Valle encantado</option><option value="vault">Bóveda abierta (bajo tierra)</option></select></label>
               <h3>Sol o luna</h3>
               <label class="ed-row">Acimut {{ e.sun.azimuth }}° <input type="range" min="0" max="360" [value]="e.sun.azimuth" (change)="setEnv('sun', 'azimuth', +$any($event.target).value)" /></label>
               <label class="ed-row">Elevación {{ e.sun.elevation }}° <input type="range" min="3" max="85" [value]="e.sun.elevation" (change)="setEnv('sun', 'elevation', +$any($event.target).value)" /></label>
@@ -446,7 +447,7 @@ export class EditorComponent {
     enc?.rubble?.forEach((c) => m.set(`${c.x},${c.y}`, '▒'));
     if (this.mode() === 'mission') for (const [id, cs] of Object.entries(enc?.points ?? {})) cs.forEach((c) => m.set(`${c.x},${c.y}`, `·${id[0]}`));
     enc?.supports?.forEach((c) => m.set(`${c.x},${c.y}`, '▮'));
-    enc?.props?.forEach((c) => m.set(`${c.x},${c.y}`, LOOK_LABEL[c.look].es.slice(0, 2)));
+    enc?.props?.forEach((c) => m.set(`${c.x},${c.y}`, (LOOK_LABEL[c.look]?.es ?? '?').slice(0, 2)));
     d.reinforcementSpawns.forEach((c) => m.set(`${c.x},${c.y}`, 'r'));
     d.enemies.forEach((e) => m.set(`${e.x},${e.y}`, (ENEMIES[e.defId]?.boss ? '★' : (ENEMIES[e.defId]?.name ?? e.defId).slice(0, 2)) + (e.z ? '↑' : '')));
     d.heroSpawns.forEach((c, i) => m.set(`${c.x},${c.y}`, String(i + 1)));
@@ -557,7 +558,7 @@ export class EditorComponent {
       g[key] = v;
     });
   }
-  setLook(v: 'twilight' | '') {
+  setLook(v: 'twilight' | 'vault' | '') {
     this.remember();
     this.update((d) => { if (v) d.environment!.look = v; else delete d.environment!.look; });
   }

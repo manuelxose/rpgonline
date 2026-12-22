@@ -81,8 +81,10 @@ export const GROUNDS: Record<string, string> = { g: 'grass', d: 'dirt', m: 'mud'
 export interface EnvironmentDef {
   preset: 'forest' | 'dungeon';
   /** `twilight`: the enchanted-valley look (docs/art/RELLEGAR.md): painted ground of its own, dirt cells joined into winding
-   *  trails, broadleaf forest and undergrowth, glowing water, and lower floors that open in teal mist. Absent: the usual look. */
-  look?: 'twilight';
+   *  trails, broadleaf forest and undergrowth, glowing water, and lower floors that open in teal mist. `vault`: halls under
+   *  the ground open from above, on several heights: masonry walls that fold for the camera, balustrades, water alight and mist
+   *  instead of sky (render/art/vault.ts). Absent: the usual look. */
+  look?: 'twilight' | 'vault';
   /** 0–24; informative, the sun below gives the actual light. */
   timeOfDay: number;
   sun: { azimuth: number; elevation: number; intensity: number; color: string };

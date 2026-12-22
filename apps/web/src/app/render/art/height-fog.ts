@@ -13,24 +13,30 @@ export const heightFog = {
   under: { value: 0 },
   /** Cells the lower floor spans: x0, z0, x1, z1. */
   rooms: { value: new THREE.Vector4() },
+  /** Where that dark begins: over a height, under another, and how far out of the rooms it closes. */
+  ceiling: { value: 0.68 },
+  deep: { value: -1e3 },
+  spread: { value: 0.9 },
   time: { value: 0 },
 };
 /** GLSL: how deep a world point lies in that dark, and the mist's colour there. */
 export const UNDER_GLSL = /* glsl */ `
-  uniform float hfUnder; uniform vec4 hfRooms; uniform float hfTime;
+  uniform float hfUnder; uniform vec4 hfRooms; uniform float hfTime; uniform float hfCeiling; uniform float hfDeep; uniform float hfSpread;
   float hfHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float hfNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hfHash(i), hfHash(i + vec2(1, 0)), f.x), mix(hfHash(i + vec2(0, 1)), hfHash(i + 1.), f.x), f.y); }
   float hfDark(vec3 w) {
     vec2 d = max(max(hfRooms.xy - w.xz, w.xz - hfRooms.zw), 0.);
-    return hfUnder * max(smoothstep(.68, 1., w.y), smoothstep(0., .9, length(d)));
+    float out_ = length(d) + (hfSpread > 1. ? (hfNoise(w.xz * .55) - .5) * 2.4 : 0.);
+    return hfUnder * max(max(smoothstep(hfCeiling, hfCeiling + .32, w.y), 1. - smoothstep(hfDeep - 2.4, hfDeep, w.y)), smoothstep(0., hfSpread, out_));
   }
   vec3 hfMist(vec3 w) {
     vec2 p = w.xz * .3 + vec2(hfTime * .03, hfTime * -.018);
     p += vec2(hfNoise(p * 1.1 + 3.), hfNoise(p * 1.1 + 11.)) * 1.3; // it curls like smoke
     float n = hfNoise(p) * .5 + hfNoise(p * 2.1 + 7.) * .27 + hfNoise(p * 4.3) * .15 + hfNoise(p * 8.9) * .08;
+    if (hfSpread > 1.) return mix(vec3(.009, .034, .042), vec3(.026, .088, .1), smoothstep(.22, .95, n)); // round an open vault it is smoke, not veins
     return mix(vec3(.0045, .017, .0215), vec3(.026, .088, .1), smoothstep(.4, .84, n));
   }`;
-export const underUniforms = { hfUnder: heightFog.under, hfRooms: heightFog.rooms, hfTime: heightFog.time };
+export const underUniforms = { hfUnder: heightFog.under, hfRooms: heightFog.rooms, hfTime: heightFog.time, hfCeiling: heightFog.ceiling, hfDeep: heightFog.deep, hfSpread: heightFog.spread };
 
 /** Adds that fog to a material: densest at `base`, thinning with height, none right at the camera. */
 export function withHeightFog<T extends THREE.Material>(m: T): T {

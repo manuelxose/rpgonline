@@ -38,7 +38,7 @@ export interface EncounterDef {
 }
 
 /** Look of a prop: which model the board draws. */
-export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel'] as const;
+export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken'] as const;
 export type PropLook = typeof PROP_LOOKS[number];
 
 export interface PropDef {
@@ -132,6 +132,12 @@ export type ActionDef =
   /** `n` closed props of the pool turn out not to hold its first content. */
   | { type: 'ruleOut'; pool: string; n: number }
   | { type: 'role'; defId: string; role: RoleDef }
+  /** An attribute test of whoever set it off. */
+  | { type: 'test'; attribute: Attribute; pass?: ActionDef[]; fail?: ActionDef[] }
+  /** Carries whoever set it off to the first free cell of a point. */
+  | { type: 'sweep'; at: string }
+  /** What the pool holds is covered again and dealt anew, all but what has already been taken for good (its first content). */
+  | { type: 'shuffle'; pool: string }
   | { type: 'later'; rounds: number; do: ActionDef[] };
 
 export interface TriggerDef { id: string; on: TriggerOn; when?: ConditionDef[]; do: ActionDef[]; /** Every time, not only the first. */ repeat?: boolean }
@@ -229,14 +235,24 @@ export function holds(ctx: Ctx, c: ConditionDef): boolean {
   }
 }
 
+/** Triggers fired inside the outermost one. A world-creator map whose triggers feed each other stops here instead of hanging the game. */
+let chain = 0, nested = 0;
+const CHAIN_LIMIT = 100;
+
 /** Runs every trigger the fact sets off. True when one of them answered it. */
 export function fire(ctx: Ctx, f: Fact, by?: Unit): boolean {
+  if (!nested) chain = 0;
+  nested++;
+  try { return fireAll(ctx, f, by); } finally { nested--; }
+}
+function fireAll(ctx: Ctx, f: Fact, by?: Unit): boolean {
   const enc = encounterOf(ctx.map);
   if (!enc?.triggers || over(ctx.s)) return false;
   const map = ctx.map, fired = (ctx.s.fired ??= []);
   let any = false;
   for (const t of enc.triggers) {
     if ((!t.repeat && fired.includes(t.id)) || !matches(ctx, t.on, f) || !(t.when ?? []).every((c) => holds(ctx, c))) continue;
+    if (++chain > CHAIN_LIMIT) return any;
     if (!t.repeat) fired.push(t.id);
     any = true;
     run(ctx, t.do, by);
@@ -340,15 +356,31 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
       }
       case 'ruleOut': {
         const prize = enc.pools?.[a.pool]?.[0];
-        const blind = Object.values(s.objects).filter((o) => o.pool === a.pool && o.state === 'closed' && !o.known && o.holds !== prize);
+        const blind = Object.values(s.objects).filter((o) => o.pool === a.pool && o.state === 'closed' && !o.known && !o.dud && o.holds !== prize);
         for (let i = 0; i < a.n && blind.length; i++) {
           const o = blind.splice(randomInt(s, blind.length), 1)[0]!;
-          o.known = true;
+          o.dud = true;
           ctx.events.push({ type: 'object', objectId: o.id, state: o.state });
         }
         break;
       }
       case 'role': for (const e of enemies(s)) if (e.defId === a.defId && !e.dead) e.role = a.role; break;
+      case 'test': { const h = onto()[0]; if (h) run(ctx, (attributeTest(ctx, h, a.attribute) ? a.pass : a.fail) ?? [], h); break; }
+      case 'sweep': {
+        const h = onto()[0], to = h && enc.points?.[a.at]?.find((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y, 0));
+        if (h && to) { ctx.events.push({ type: 'moved', unitId: h.id, path: [{ x: h.x, y: h.y }, to], mode: 'knockback' }); h.x = to.x; h.y = to.y; delete h.z; }
+        break;
+      }
+      case 'shuffle': {
+        const prize = enc.pools?.[a.pool]?.[0], props = Object.values(s.objects).filter((o) => o.pool === a.pool && !(o.state === 'open' && o.holds === prize));
+        const hand = props.map((o) => o.holds);
+        for (const o of props) {
+          o.holds = hand.splice(randomInt(s, hand.length), 1)[0];
+          o.state = 'closed'; delete o.known; delete o.dud;
+          ctx.events.push({ type: 'object', objectId: o.id, state: 'closed' });
+        }
+        break;
+      }
       case 'later': (s.pending ??= []).push({ round: s.round + a.rounds, do: a.do }); break;
     }
   }
@@ -380,12 +412,15 @@ export function openCache(ctx: Ctx, hero: Unit, o: MapObject): void {
   fire(ctx, { type: 'opened', prop: o.id }, hero);
 }
 
+/** Where what `u` lets go of comes to rest: objects lie on the ground, so off the roof of a cave it rolls to the nearest open cell. */
+const onGround = (ctx: Ctx, u: Unit): Cell => (u.z && ctx.map.hasRoof(u.x, u.y) ? nearestFree(ctx, u, (c) => !ctx.map.hasRoof(c.x, c.y)) : undefined) ?? u;
+
 /** Quest items a felled hero carried lie where they fell, for anyone to pick up. */
 export function dropQuestItems(ctx: Ctx, u: Unit): void {
   for (const item of questItems(u)) {
     u.inventory.splice(u.inventory.indexOf(item), 1);
-    // shortcut: on a deck or a roof it lies on the ground below; no encounter carries one up there
-    ctx.s.objects[`drop_${item}`] = { id: `drop_${item}`, kind: 'cache', x: u.x, y: u.y, state: 'closed', look: 'satchel', holds: item, known: true };
+    const at = onGround(ctx, u);
+    ctx.s.objects[`drop_${item}`] = { id: `drop_${item}`, kind: 'cache', x: at.x, y: at.y, state: 'closed', look: 'satchel', holds: item, known: true };
     ctx.events.push({ type: 'object', objectId: `drop_${item}`, state: 'closed' });
     pushLog(ctx, 'questDropped', { unit: ref.unit(u.defId), item: ref.item(item) }, 'danger');
   }
@@ -438,7 +473,8 @@ export function dropLoad(ctx: Ctx, u: Unit): void {
   const o = u.carries ? ctx.s.objects[u.carries] : undefined;
   delete u.carries;
   if (!o) return;
-  o.x = u.x; o.y = u.y; o.state = 'closed';
+  const at = onGround(ctx, u);
+  o.x = at.x; o.y = at.y; o.state = 'closed';
   ctx.events.push({ type: 'object', objectId: o.id, state: 'closed' });
 }
 
@@ -456,8 +492,14 @@ export function encounterProblems(map: GameMap): string[] {
   const area = (id: string) => need(areas.has(id), `el área «${id}» no existe`);
   const unit = (id: string) => need(UNIT_DEFS[id]?.side === 'enemy', `enemigo desconocido «${id}»`);
   const cells = (cs: Cell[]) => { for (const c of cs) need(map.inBounds(c.x, c.y), `la casilla ${c.x},${c.y} está fuera del mapa`); };
-  const role = (r?: RoleDef) => { if (r && r.kind !== 'wrecker') area(r.area); if (r?.kind === 'bearer') need(!!enc.pools?.[r.pool], `el grupo «${r.pool}» no existe`); };
-  const actions = (list: ActionDef[] = []): void => { for (const a of list) switch (a.type) {
+  const role = (r?: RoleDef) => { if (r) need(['guard', 'bearer', 'wrecker'].includes(r.kind), `papel desconocido «${(r as { kind: unknown }).kind}»`); if (r && r.kind !== 'wrecker') area(r.area); if (r?.kind === 'bearer') need(!!enc.pools?.[r.pool], `el grupo «${r.pool}» no existe`); };
+  const amounts = (x: object) => { for (const [k, v] of Object.entries(x)) if (['n', 'perHero', 'hp', 'rounds', 'min', 'max', 'from', 'to', 'every', 'below'].includes(k)) need(Number.isFinite(v), `«${k}» debe ser un número`); };
+  const actions = (list: ActionDef[] = []): void => { for (const a of list) { amounts(a); switch (a.type) {
+    case 'flag': need(!!a.id, 'una marca no tiene nombre'); break;
+    case 'clock': case 'hurt': case 'tire': need(Number.isFinite(a.n), `«${a.type}» necesita una cantidad`); break;
+    case 'end': need(['heroes', 'hollow'].includes(a.by) && !!a.outcome, 'un final necesita ganador y desenlace'); break;
+    case 'status': need(['burning', 'immobilized', 'poisoned', 'stunned', 'shielded', 'blessed', 'weakened', 'taunting'].includes(a.status), `estado desconocido «${a.status}»`); break;
+    default: need(false, `acción desconocida «${(a as { type: unknown }).type}»`); break;
     case 'say': text(a.text); break;
     case 'spawn': unit(a.defId); need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); role(a.role); break;
     case 'survivors': need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
@@ -471,9 +513,18 @@ export function encounterProblems(map: GameMap): string[] {
     case 'block': case 'clear': case 'flood': cells(a.cells); break;
     case 'give': need(!!ITEMS[a.item], `objeto desconocido «${a.item}»`); break;
     case 'ruleOut': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); break;
-    case 'later': actions(a.do); break;
-  } };
-  const ids = [...(enc.props ?? []), ...(enc.supports ?? [])];
+    case 'test': need(['strength', 'knowledge', 'will', 'instinct'].includes(a.attribute), `atributo desconocido «${a.attribute}»`); actions(a.pass); actions(a.fail); break;
+    case 'sweep': need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
+    case 'shuffle': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); break;
+    case 'later': need(Number.isFinite(a.rounds), '«later» necesita rondas'); actions(a.do); break;
+  } } };
+  const ids = [...(enc.props ?? []), ...(enc.supports ?? [])], own = new Set(map.initialObjects().map((o) => o.id));
+  for (const p of ids) need(!own.has(p.id), `«${p.id}» ya es el nombre de otro objeto del mapa`);
+  for (const p of enc.props ?? []) need(PROP_LOOKS.includes(p.look), `aspecto desconocido «${p.look}»`);
+  for (const p of enc.supports ?? []) {
+    need(Number.isInteger(p.integrity) && p.integrity > 0, `el pilar «${p.id}» necesita una integridad de 1 o más`);
+    need(![...map.def.heroSpawns, ...Object.values(enc.points ?? {}).flat()].some((c) => !c.z && c.x === p.x && c.y === p.y), `el pilar «${p.id}» está sobre una casilla de llegada`);
+  }
   need(new Set(ids.map((x) => x.id)).size === ids.length, 'hay objetos con el mismo id');
   need(new Set((enc.triggers ?? []).map((t) => t.id)).size === (enc.triggers ?? []).length, 'hay disparadores con el mismo id');
   for (const p of ids) need(map.inBounds(p.x, p.y) && map.terrainAt(p.x, p.y).walk, `«${p.id}» no está sobre una casilla transitable`);
@@ -498,7 +549,8 @@ export function encounterProblems(map: GameMap): string[] {
     if (t.on.type === 'opened') need(!!enc.props?.some((p) => p.id === (t.on as { prop: string }).prop), `el objeto «${t.on.prop}» no existe`);
     if (t.on.type === 'killed' || t.on.type === 'hurt') unit(t.on.defId);
     if (t.on.type === 'collapsed' && t.on.support) need(supports.has(t.on.support), `el pilar «${t.on.support}» no existe`);
-    for (const c of t.when ?? []) { if (c.type === 'alive') unit(c.defId); if (c.type === 'holding') need(!!ITEMS[c.item], `objeto desconocido «${c.item}»`); }
+    need(['start', 'round', 'hollow', 'opened', 'killed', 'hurt', 'enters', 'collapsed', 'delivered', 'flag', 'clock'].includes(t.on.type), `suceso desconocido «${t.on.type}»`);
+    for (const c of t.when ?? []) { amounts(c); need(['flag', 'round', 'party', 'act', 'supports', 'clock', 'entered', 'alive', 'holding'].includes(c.type), `condición desconocida «${c.type}»`); if (c.type === 'alive') unit(c.defId); if (c.type === 'holding') need(!!ITEMS[c.item], `objeto desconocido «${c.item}»`); }
     actions(t.do);
   }
   for (const e of map.def.enemies) role(e.role);

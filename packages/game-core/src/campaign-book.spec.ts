@@ -69,6 +69,8 @@ it('Rellegar deja en el libro cómo acabó: cada desenlace tiene su página, su 
   const ruin = to(['rellegar_ford:splig', 'rellegar_archives:ruined', 'rellegar_archives:goal:merick'], 'heroes');
   expect(ruin.told).toContain('rellegar_ruined');
   expect(ruin.told).not.toContain('rellegar_caravan');
+  expect(ruin.told).not.toContain('rellegar_lantern');
+  expect(to(['rellegar_ford:key', 'rellegar_archives:ruined', 'rellegar_archives:goal:lantern', 'rellegar_archives:goal:testimony'], 'heroes').told).toEqual(expect.arrayContaining(['rellegar_lantern', 'rellegar_copyist']));
   expect(ruin.ways).not.toContain('archive_way');
   expect(ruin.letter).toBe(false);
   expect(to(['rellegar_ford:forced', 'rellegar_archives:buried'], 'hollow').told).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_buried']));

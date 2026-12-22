@@ -296,9 +296,9 @@ export const CONTENT_EN: {
       objectives: { explore: 'Reach the ford', way: 'Win a way in: the key, the intake or Splig', down: 'Take the whole party down to the archives' },
     },
     rellegar_archives: {
-      name: 'The Archives Under the Ruins', intro: 'Under the abbey there is more abbey: stone halls, black water and shelves up to the vault. A door is ajar at the far end, and firelight comes through it.',
-      areas: { umbral: 'The Sunken Stair', sala: 'The Hall of Pillars', armeria: 'The Armoury', biblioteca: 'The Library', escribania: 'The Scriptorium', nombres: 'The Chamber of Names', canal: 'The Canal', toma: 'The Intake', valle: 'The Valley' },
-      objectives: { explore: 'Find the library', register: 'Find the Register of Sleepers', escape: 'Take the Register out by the stair or the intake' },
+      name: 'The Archives Under the Ruins', intro: 'Under the abbey there is more abbey. One stair climbs toward the light of the library and another goes down to a pool that shines by itself. Someone is reading aloud.',
+      areas: { umbral: 'The Foot of the Stair', escalera: 'The Sunken Stair', sala: 'The Copyists\' Hall', armeria: 'The Armoury', biblioteca: 'The Library', canal: 'The Canal Pool', toma: 'The Intake' },
+      objectives: { explore: 'Climb to the library', register: 'Find the Register of Sleepers', escape: 'Take the Register out by the stair or the intake' },
     },
     rellegar_rest: {
       name: 'Rellegar’s Rest', intro: 'The campfire still smoulders. Two paths wind past the pools.',

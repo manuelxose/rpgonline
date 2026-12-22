@@ -32,8 +32,6 @@ test('ida y vuelta: Rellegar del juego al creador, al tablero y de vuelta sin pe
   await page.getByTestId('ed-mode-mission').click();
   await page.getByTestId('ed-view3d').click();
   await page.waitForTimeout(6000);
-  await page.getByTestId('ed-3d-floor--1').click();
-  await page.waitForTimeout(1500);
   await page.screenshot({ path: 'docs/evidencias/rellegar/creador-archivos.jpg', type: 'jpeg', quality: 88 });
   await page.getByTestId('ed-load').selectOption('rellegar_ford');
   await page.waitForTimeout(6000);

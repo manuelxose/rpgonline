@@ -17,6 +17,7 @@ import {
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
+import { buildVault, hidesRoom, vaultMist } from './art/vault';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { isKit } from './art/kit-props';
@@ -303,6 +304,7 @@ export class BoardRenderer {
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
   private fort?: ReturnType<typeof buildFort>;
+  private vault?: ReturnType<typeof buildVault>;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
    *  rock over it cut away. */
   private cave: Cave | null = null;
@@ -513,13 +515,14 @@ export class BoardRenderer {
     heightFog.base.value = hf?.height ?? 0;
     heightFog.falloff.value = hf?.falloff ?? 1.2;
     heightFog.color.value.set(hf?.color ?? env.fog.color);
-    heightFog.under.value = 0;
+    Object.assign(heightFog.under, { value: 0 }); heightFog.ceiling.value = 0.68; heightFog.deep.value = -1e3; heightFog.spread.value = 0.9;
   }
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
     const tower = this.map.def.id.startsWith('raven_tower_');
-    this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop ? -5 : undefined);
+    this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop || env.look === 'vault' ? -5 : undefined);
+    if (env.look === 'vault') this.scene.add((this.vault = buildVault(this.map, this.terrain.shape)).group);
     if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id) || this.map.def.roofKit === 'masonry') {
       this.fort = buildFort(this.map);
       this.fort.group.traverse((o) => { if (o instanceof THREE.Mesh && env.look) withHeightFog(o.material as THREE.Material); });
@@ -533,7 +536,7 @@ export class BoardRenderer {
     for (let y = 0; y < this.map.height; y++) for (let x = 0; x < this.map.width; x++) if (this.map.hasRoof(x, y)) { x0 = Math.min(x0, x); z0 = Math.min(z0, y); x1 = Math.max(x1, x + 1); z1 = Math.max(z1, y + 1); }
     heightFog.rooms.value.set(x0, z0, x1, z1);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
-    this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality, this.renderer);
+    this.surroundings = this.vault ? vaultMist(this.map) : buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality, this.renderer);
     this.scene.add(this.surroundings.group);
     this.terrain.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -541,6 +544,7 @@ export class BoardRenderer {
       for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !mat.transparent) withHeightFog(mat);
     });
     // painted backdrop (the land far below the pass, a painted sky) or the procedural sky over the 3D valley
+    if (this.vault) return; // mist all round, no sky
     this.sky = env.backdrop ? buildBackdrop(this.map, env) : buildSky(env);
     this.scene.add(this.sky);
   }
@@ -943,6 +947,7 @@ export class BoardRenderer {
       if(e.mesh==='wall')this.cornice.setColorAt(e.i,c);
       const fort = this.fort?.entries.get(i);
       if (fort) fort.mesh.setColorAt(fort.index, c);
+      this.vault?.entries.get(i)?.mesh.setColorAt(0, c);
       this.meshOf(e.mesh).setColorAt(e.i, c);
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -976,7 +981,7 @@ export class BoardRenderer {
       case 'loot': return 'loot_bag';
       case 'bramble': return this.map.def.mission?.encounter ? 'debris' : 'rubble';
       case 'cache': return o.look === 'scout' || !o.look ? null : `cache_${o.look}`;
-      case 'support': return 'support';
+      case 'support': return this.vault ? 'vault_support' : 'support';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
       case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
       case 'oil': return 'barrel'; // II-3a stand-ins: a skin of oil, and the great lantern a lit brazier
@@ -1778,6 +1783,7 @@ export class BoardRenderer {
       }
       const fort = this.fort?.entries.get(i);
       if (fort && this.opts.cutaway && m.def.id === 'raven_pass') lower = lowerFort(fort.part, sx, sz);
+      if (this.vault) lower = this.opts.cutaway && hidesRoom(m, x, y, sx, sz);
       this.wallTarget[i] = lower ? CUT_H / WALL_H : 1;
       if (instant) this.wallScale[i] = this.wallTarget[i]!;
     }
@@ -1803,7 +1809,7 @@ export class BoardRenderer {
         const gy = this.terrain ? this.terrain.shape.heightAt(x, y) : 0, hk = this.wallH / WALL_H;
         // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
-        const replaced = this.fort?.update(i, gy + drop, s);
+        const replaced = (this.fort ?? this.vault)?.update(i, gy + drop, s);
         const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
         if (f === 0 || replaced || covered) mtx.makeScale(0, 0, 0);
         this.walls.setMatrixAt(e.i, mtx);
@@ -1817,7 +1823,7 @@ export class BoardRenderer {
       }
     }
     for (const im of [this.floorDry, this.floorWet, this.walls, this.cornice]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
-    this.fort?.flush();
+    (this.fort ?? this.vault)?.flush();
     this.matricesDirty = animating;
   }
 
@@ -2074,6 +2080,7 @@ export class BoardRenderer {
       if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       heightFog.time.value = t;
+      this.vault?.animate(t);
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
@@ -2159,6 +2166,7 @@ export class BoardRenderer {
     this.cutRoof.dispose();
     this.terrain?.dispose();
     this.fort?.dispose();
+    this.vault?.dispose();
     this.surroundings?.dispose();
     if (this.sky) { this.sky.geometry.dispose(); (this.sky.material as THREE.Material).dispose(); }
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}

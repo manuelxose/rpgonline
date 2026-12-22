@@ -42,6 +42,9 @@ const ACTIONS: Schema<ActionDef['type']> = {
   give: { label: 'Dar objeto', fields: [pick('item', 'Objeto', 'items')] },
   ruleOut: { label: 'Descartar escondites', fields: [pick('pool', 'Grupo', 'pools'), num('n', 'Cuántos')], make: { n: 1 } },
   role: { label: 'Cambiar conducta', fields: [pick('defId', 'Enemigo', 'enemies'), { k: 'role', label: 'Conducta', t: 'one', of: 'role' }] },
+  test: { label: 'Prueba de quien lo activa', fields: [pick('attribute', 'Atributo', 'attributes'), { k: 'pass', label: 'Si la supera', t: 'list', of: 'action' }, { k: 'fail', label: 'Si falla', t: 'list', of: 'action' }], make: { attribute: 'strength', pass: [], fail: [] } },
+  sweep: { label: 'Arrastrar a quien lo activa', fields: [pick('at', 'Punto', 'points')] },
+  shuffle: { label: 'Volver a esconder', fields: [pick('pool', 'Grupo', 'pools')] },
   later: { label: 'Más tarde', fields: [num('rounds', 'Rondas'), { k: 'do', label: 'Entonces', t: 'list', of: 'action' }], make: { rounds: 1, do: [] } },
 };
 const CONDITIONS: Schema<ConditionDef['type']> = {

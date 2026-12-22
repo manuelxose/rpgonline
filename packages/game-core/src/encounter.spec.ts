@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GameMap, HERO_IDS, applyCommand, autoplay, createGame, encounterProblems, getMap, isWalkable, redactState, supportsLeft, validateMapDef, type GameState } from './index';
+import { GameMap, HERO_IDS, MAPS, applyCommand, autoplay, createGame, encounterProblems, getMap, isWalkable, redactState, supportsLeft, undergroundTemplate, validateMapDef, type GameState } from './index';
 import { besideSupport, crack, encounterOf, fire, run } from './encounter';
-import { hasLineOfSight } from './pathfinding';
-import { runHollowTurn } from './engine';
+import { hasLineOfSight, rockBetween } from './pathfinding';
+import { runHollowTurn, turnOrder } from './engine';
 
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'p']));
 const party = ['kael', 'sylra', 'eldric', 'maelis'] as const;
@@ -16,13 +16,6 @@ describe('los dos encuentros de Rellegar', () => {
     const def = getMap(id).def;
     expect(validateMapDef(def)).toEqual([]);
     expect(JSON.parse(JSON.stringify(def))).toEqual(def);
-  });
-
-  it('comparten el valle casilla a casilla fuera de los archivos', () => {
-    const a = getMap('rellegar_ford'), b = getMap('rellegar_archives');
-    for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) if (!b.hasRoof(x, y) && !a.hasRoof(x, y) && y >= 20) {
-      expect([b.char(x, y), b.levelAt(x, y), b.groundAt(x, y)], `${x},${y}`).toEqual([a.char(x, y), a.levelAt(x, y), a.groundAt(x, y)]);
-    }
   });
 
   it('los fardos esconden una sola llave, repartida por la semilla, y el cliente no ve cuál', () => {
@@ -68,7 +61,7 @@ describe('los dos encuentros de Rellegar', () => {
     expect(t.objects['gate_14_13']!.state).toBe('open');
   });
 
-  it.each([['canal', 7, 17], ['key', 14, 14], ['forced', 14, 14]] as const)('entrar por «%s» cambia dónde y contra quién empieza el archivo', (how, x, y) => {
+  it.each([['canal', 21, 22], ['key', 6, 22], ['forced', 6, 22]] as const)('entrar por «%s» cambia dónde y contra quién empieza el archivo', (how, x, y) => {
     const s = start('rellegar_ford');
     s.phase = 'heroes';
     const ctx = ctxOf(s);
@@ -76,69 +69,130 @@ describe('los dos encuentros de Rellegar', () => {
     expect(s.mapId).toBe('rellegar_archives');
     expect(s.outcomes).toEqual([`rellegar_ford:${how}`]);
     expect([s.units['kael']!.x, s.units['kael']!.y]).toEqual([x, y]);
-    expect(s.objects['gate_14_13']!.state).toBe(how === 'canal' ? 'closed' : 'open');
-    expect(s.objects['pillar_gate']!.hp).toBe(how === 'forced' ? 2 : 4);
-    expect(Object.values(s.units).some((u) => u.defId.startsWith('goblin'))).toBe(how === 'forced');
+    expect(isWalkable(s, getMap(s.mapId), 22, 21)).toBe(how === 'canal'); // the intake they came in by stays open
+    expect(s.objects['pillar_library']!.hp).toBe(how === 'forced' ? 2 : 4);
+    // a new board begins with the heroes' round, whatever round the campaign is on
+    s.round = s.since = 9; delete s.order;
+    expect(turnOrder(s).slice(0, 4).every((id) => s.units[id]!.side === 'hero')).toBe(true);
   });
 });
 
 describe('derrumbe', () => {
-  it('un pilar que cae cierra casillas, abre otras, corta la vista y puede apuntalarse antes', () => {
-    const s = start('rellegar_archives'), map = getMap(s.mapId), ctx = ctxOf(s), p = s.objects['pillar_gate']!;
+  it('un pilar que cae cierra casillas, abre otras y puede apuntalarse antes', () => {
+    const s = start('rellegar_archives'), map = getMap(s.mapId), ctx = ctxOf(s), p = s.objects['pillar_stair']!;
     expect(isWalkable(s, map, p.x, p.y)).toBe(false);
     expect(besideSupport(s, map, p).length).toBeGreaterThan(0);
     crack(ctx, p, 2);
     expect([p.hp, p.state]).toEqual([2, 'cracked']);
+    s.revealedAreas.push('escalera');
     let t: GameState = s;
-    for (let i = 0; i < 30 && t.objects['pillar_gate']!.hp === 2; i++) { put(t, 'kael', 16, 10); const r = applyCommand(t, 'p', { type: 'interact', heroId: 'kael', objectId: 'pillar_gate' }); expect(r.ok).toBe(true); t = r.state; }
-    expect(t.objects['pillar_gate']!.hp).toBe(3);
-    expect(isWalkable(s, map, 14, 12)).toBe(true);
-    expect(isWalkable(s, map, 7, 16)).toBe(false);
-    const clear = hasLineOfSight(s, map, { x: 14, y: 11 }, { x: 14, y: 13 });
+    for (let i = 0; i < 30 && t.objects['pillar_stair']!.hp === 2; i++) { put(t, 'kael', 10, 21); const r = applyCommand(t, 'p', { type: 'interact', heroId: 'kael', objectId: 'pillar_stair' }); expect(r.ok).toBe(true); t = r.state; }
+    expect(t.objects['pillar_stair']!.hp).toBe(3);
+    expect([isWalkable(s, map, 8, 19), isWalkable(s, map, 22, 21)]).toEqual([true, false]);
     crack(ctx, p, 9);
-    expect(isWalkable(s, map, 14, 12)).toBe(false); // the stair is shut
-    expect(isWalkable(s, map, 7, 16)).toBe(true); // and the intake is open
-    expect(clear && !hasLineOfSight(s, map, { x: 14, y: 11 }, { x: 14, y: 13 })).toBe(true);
+    expect([isWalkable(s, map, 8, 19), isWalkable(s, map, 22, 21)]).toEqual([false, true]); // the stair is shut and the intake open
   });
 
   it('el agua que entra cuesta el doble y sin pilares gana el Hueco, con su desenlace', () => {
     const s = start('rellegar_archives'), ctx = ctxOf(s);
-    crack(ctx, s.objects['pillar_canal']!, 9);
-    expect(s.flood!['10,11']).toBe(true);
-    for (const id of ['pillar_west', 'pillar_east', 'pillar_gate']) crack(ctx, s.objects[id]!, 9);
+    crack(ctx, s.objects['pillar_armoury']!, 9);
+    expect(s.flood!['16,11']).toBe(true);
+    for (const id of ['pillar_library', 'pillar_hall', 'pillar_stair']) crack(ctx, s.objects[id]!, 9);
     expect(supportsLeft(s)).toBe(0);
     expect(s.phase).toBe('defeat');
     expect(s.outcomes).toEqual(['rellegar_archives:buried']);
   });
 
-  it('siempre queda una salida transitable desde la sala, caiga el pilar que caiga', () => {
-    const ids = ['pillar_west', 'pillar_east', 'pillar_canal', 'pillar_gate'];
+  it('caiga lo que caiga, de cada sala se llega a una salida', () => {
+    const def = encounterOf(getMap('rellegar_archives'))!, ids = def.supports!.map((p) => p.id);
     for (let m = 0; m < 15; m++) {
       const s = start('rellegar_archives'), ctx = ctxOf(s), map = getMap(s.mapId);
       for (const u of Object.values(s.units)) if (u.side === 'enemy') u.dead = true;
       ids.forEach((id, i) => { if (m & (1 << i)) crack(ctx, s.objects[id]!, 9); });
-      for (const o of Object.values(s.objects)) if (o.kind === 'door' || o.kind === 'gate') o.state = 'open';
-      const seen = new Set(['15,9']), queue = [[15, 9]];
-      while (queue.length) { const [x, y] = queue.shift()!; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x! + dx!, ny = y! + dy!; if (!seen.has(`${nx},${ny}`) && isWalkable(s, map, nx, ny) && map.canClimb(x!, y!, nx, ny)) { seen.add(`${nx},${ny}`); queue.push([nx, ny]); } } }
-      expect(seen.has('14,14') || seen.has('7,17'), `máscara ${m}`).toBe(true);
+      for (const from of ['6,4', '9,13', '20,5', '15,15', '7,22', '22,23']) {
+        const seen = new Set([from]), queue = [from.split(',').map(Number)];
+        while (queue.length) { const [x, y] = queue.shift()!; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x! + dx!, ny = y! + dy!; if (!seen.has(`${nx},${ny}`) && isWalkable(s, map, nx, ny) && map.canClimb(x!, y!, nx, ny)) { seen.add(`${nx},${ny}`); queue.push([nx, ny]); } } }
+        expect(seen.has('7,22') || seen.has('22,23'), `máscara ${m} desde ${from}`).toBe(true);
+        if (from !== '7,22' && from !== '22,23') expect(seen.has('6,4'), `el Registro, máscara ${m} desde ${from}`).toBe(true);
+      }
     }
   });
 });
 
-describe('pisos', () => {
-  it('nadie ve ni pasa a través del techo de los archivos', () => {
-    const map = getMap('rellegar_archives'), s = start('rellegar_archives');
-    expect(map.floorOf(15, 9)).toBe(-1);
-    expect(map.floorOf(15, 9, 1)).toBe(0);
-    expect(hasLineOfSight(s, map, { x: 15, y: 9, z: 1 }, { x: 16, y: 9 })).toBe(false);
-    expect(map.canClimb(15, 9, 15, 10, 1, 0)).toBe(false);
-    // neither from the roof nor from the bare rock beside a room, however near
-    for (let y = 1; y < 20; y++) for (let x = 1; x < 29; x++) if (map.terrainAt(x, y).walk && map.floorOf(x, y) === 0 && !(x >= 14 && x <= 15 && y >= 13 && y <= 16)) {
-      for (const [tx, ty] of [[15, 3], [12, 3], [15, 9], [5, 6], [24, 5], [23, 13], [7, 12]]) expect(hasLineOfSight(s, map, { x, y }, { x: tx!, y: ty! }), `${x},${y} → ${tx},${ty}`).toBe(false);
+describe('el estanque', () => {
+  it('lo hundido se reparte por la semilla, y fallar con la corriente arrastra al héroe y vuelve a esconderlo todo', () => {
+    const where = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) where.add(Object.values(start('rellegar_archives', seed).objects).find((o) => o.holds === 'lantern')!.id);
+    expect(where.size).toBeGreaterThan(2);
+    let swept = false;
+    for (let seed = 1; seed <= 40 && !swept; seed++) {
+      const s = start('rellegar_archives', seed), pit = Object.values(s.objects).find((o) => o.holds === 'current')!;
+      s.revealedAreas.push('canal');
+      put(s, 'kael', pit.x, pit.y + 1);
+      const r = applyCommand(s, 'p', { type: 'interact', heroId: 'kael', objectId: pit.id });
+      expect(r).toMatchObject({ ok: true });
+      const pool = Object.values(r.state.objects).filter((o) => o.pool === 'fondo');
+      expect(pool.map((o) => o.holds).sort()).toEqual(['current', 'lantern', 'silt', 'silt']);
+      if (r.state.units['kael']!.y !== 19) continue;
+      swept = true;
+      expect(r.state.units['kael']).toMatchObject({ x: 22, y: 19 });
+      expect(pool.every((o) => o.state === 'closed' && !o.known)).toBe(true);
     }
-    s.objects['gate_14_13']!.state = 'open';
-    expect(hasLineOfSight(s, map, { x: 14, y: 14 }, { x: 14, y: 11 })).toBe(true); // down the stair, through the open gate
+    expect(swept).toBe(true);
   });
+
+  it('lo que ya se ha sacado no vuelve al agua', () => {
+    const s = start('rellegar_archives'), prize = Object.values(s.objects).find((o) => o.holds === 'lantern')!;
+    prize.state = 'open';
+    run(ctxOf(s), [{ type: 'shuffle', pool: 'fondo' }]);
+    expect([prize.state, prize.holds]).toEqual(['open', 'lantern']);
+  });
+});
+
+describe('pisos', () => {
+  const roofed = undergroundTemplate();
+  MAPS[roofed.id] = roofed;
+  const map = getMap(roofed.id);
+
+  it('nadie ve ni pasa a través del techo de una sala enterrada', () => {
+    const s = start(roofed.id);
+    expect([map.floorOf(12, 9), map.floorOf(12, 9, 1)]).toEqual([-1, 0]);
+    expect(hasLineOfSight(s, map, { x: 12, y: 9, z: 1 }, { x: 13, y: 9 })).toBe(false);
+    expect(map.canClimb(12, 9, 12, 10, 1, 0)).toBe(false);
+    for (let y = 1; y < 21; y++) for (let x = 1; x < 25; x++) if (map.terrainAt(x, y).walk && map.floorOf(x, y) === 0 && ![7, 12, 13].includes(x))
+      for (const [tx, ty] of [[12, 6], [18, 8], [8, 9]]) expect(hasLineOfSight(s, map, { x, y }, { x: tx!, y: ty! }), `${x},${y} → ${tx},${ty}`).toBe(false);
+  });
+
+  it('ni las áreas, ni las auras, ni la ayuda cruzan la roca', () => {
+    const s = start(roofed.id), up = { x: 12, y: 9, z: 1 }, down = { x: 13, y: 9 };
+    expect(rockBetween(s, map, up, down)).toBe(true);
+    expect(rockBetween(s, map, down, { x: 12, y: 9 })).toBe(false);
+    put(s, 'kael', 13, 9); Object.assign(s.units['sylra']!, { ...up, hp: 0, downed: true });
+    expect(applyCommand(s, 'p', { type: 'revive', heroId: 'kael', targetId: 'sylra' } as never).ok).toBe(false);
+    delete s.units['sylra']!.z;
+    expect(applyCommand(s, 'p', { type: 'revive', heroId: 'kael', targetId: 'sylra' } as never).ok).toBe(true);
+  });
+});
+
+it('disparadores que se llaman entre sí se detienen en vez de colgar la partida', () => {
+  const def = structuredClone(getMap('rellegar_archives').def);
+  def.id = 'bucle';
+  def.mission!.encounter!.triggers!.push({ id: 'a', on: { type: 'flag', id: 'a' }, repeat: true, do: [{ type: 'flag', id: 'b' }] }, { id: 'b', on: { type: 'flag', id: 'b' }, repeat: true, do: [{ type: 'flag', id: 'a' }] });
+  MAPS['bucle'] = def;
+  const s = start('bucle');
+  run(ctxOf(s), [{ type: 'flag', id: 'a' }]);
+  expect(s.phase).toBe('heroes');
+  delete MAPS['bucle'];
+});
+
+it.each<[string, (d: any) => void]>([
+  ['sin filas', (d) => { d.rows = 'x'; }], ['sin áreas', (d) => { delete d.areas; }], ['botín ausente', (d) => { delete d.loot; }],
+  ['pilar sin integridad', (d) => { d.mission.encounter.supports[0].integrity = 0; }], ['acción inventada', (d) => { d.mission.encounter.triggers[0].do = [{ type: 'explota' }]; }],
+  ['prueba sin atributo', (d) => { d.mission.encounter.contents.current.do[0].attribute = 'suerte'; }],
+])('un mapa importado %s se rechaza con una explicación', (_n, spoil) => {
+  const d = structuredClone(getMap('rellegar_archives').def) as any;
+  spoil(d);
+  expect(validateMapDef(d).length).toBeGreaterThan(0);
 });
 
 it('un encuentro mal escrito se explica en vez de romper', () => {

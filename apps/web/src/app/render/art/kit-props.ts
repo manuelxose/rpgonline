@@ -35,6 +35,15 @@ export const DECOR = {
   hearth: { states: one('rellegar_hearth', { at: [0, 0.1] }), fire: [0, 0.2, -0.2] },
   window: { states: one('rellegar_window', { at: [0, 0.12] }), warm: [0, 0.9, 0.1] },
   newel: { states: one('rellegar_newel'), fire: [0, 1.0, 0] },
+  // the vault look's: its windows and niches are part of the wall behind them (vault.ts), here they only give their light
+  vault_window: { states: { '': null }, warm: [0, 1.35, 0.35] },
+  vault_niche: { states: { '': null } },
+  cask: { states: one('rellegar_vault_cask') },
+  jars: { states: one('rellegar_vault_jars') },
+  book_pile: { states: one('rellegar_vault_books') },
+  rosette: { states: one('rellegar_vault_rosette', { lift: 0.005 }) },
+  water_lantern: { states: one('rellegar_vault_lantern', { lift: 0.36 }), warm: [0, 1.5, 0] },
+  water_plinth: { states: one('rellegar_vault_plinth', { lift: 0.36 }) },
 } satisfies Record<string, KitSpec>;
 
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
@@ -44,6 +53,8 @@ const THINGS = {
   cache_tracks: { states: one('rellegar_tracks', { lift: 0.01 }) }, cache_lectern: { states: one('rellegar_lectern'), fire: [0.3, 0.95, -0.13] },
   cache_winch: { states: one('rellegar_winch') }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
   support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52 },
+  vault_support: { states: { whole: { model: 'rellegar_vault_pillar_whole' }, cracked: { model: 'rellegar_vault_pillar_cracked' }, fallen: { model: 'rellegar_vault_pillar_fallen' } }, ring: 0.56 },
+  cache_sunken: { states: { closed: { model: 'rellegar_bundle_closed', lift: -0.12 }, open: { model: 'rellegar_bundle_open', lift: -0.16 } }, rune: [0, 0.35, 0] },
   debris: { states: { '': { model: 'rellegar_debris', scale: 1.15 }, cut: null } },
 } satisfies Record<string, KitSpec>;
 
@@ -59,17 +70,17 @@ const slots = new Map<string, THREE.MeshStandardMaterial>();
 function slot(name: string): THREE.MeshStandardMaterial {
   let m = slots.get(name);
   if (m) return m;
-  if (name === 'ashlar' || name === 'oak') {
+  if (name === 'ashlar' || name === 'oak' || name === 'vault') {
     const tex = (f: string) => {
       const t = new THREE.TextureLoader().load(`/assets/textures/tower/${name}-${f}.webp`);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       return t;
     };
     // the abbey's own masonry, painted for it (art/rellegar/prompts.json); its timber is the tower's
-    const map = name === 'ashlar' ? new THREE.TextureLoader().load('/assets/textures/twilight/ashlar.webp') : tex('color');
+    const map = name === 'oak' ? tex('color') : new THREE.TextureLoader().load(`/assets/textures/twilight/${name === 'vault' ? 'vault_wall' : name}.webp`);
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.colorSpace = THREE.SRGBColorSpace;
-    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, ...(name === 'oak' ? { normalMap: tex('normal'), roughnessMap: tex('roughness'), color: new THREE.Color(1.05, 1.25, 1.4) } : { roughness: 0.85, color: new THREE.Color(1.55, 1.65, 1.75) }) });
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, ...(name === 'oak' ? { normalMap: tex('normal'), roughnessMap: tex('roughness'), color: new THREE.Color(1.05, 1.25, 1.4) } : { roughness: 0.85, color: name === 'vault' ? new THREE.Color(4.2, 4.2, 4.2) : new THREE.Color(1.55, 1.65, 1.75) }) });
   } else if (name === 'foliage') {
     const map = new THREE.TextureLoader().load('/assets/textures/twilight/foliage.webp');
     map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4;
