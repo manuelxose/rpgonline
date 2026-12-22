@@ -79,7 +79,7 @@
   "events": [
    "swing"
   ],
-  "ms": 2184,
+  "ms": 2799,
   "error": ""
  },
  {
@@ -89,13 +89,15 @@
   "played": [
    "select",
    "idle_hammer",
+   "select",
+   "idle_hammer",
    "judge",
    "idle_hammer"
   ],
   "events": [
    "swing"
   ],
-  "ms": 2280,
+  "ms": 3049,
   "error": ""
  },
  {
@@ -236,46 +238,6 @@
  },
  {
   "hero": "eldric",
-  "ability": "inferno",
-  "expected": "hurl",
-  "played": [
-   "select",
-   "hurl",
-   "idle_staff"
-  ],
-  "events": [],
-  "ms": 5350,
-  "error": ""
- },
- {
-  "hero": "eldric",
-  "ability": "pyre",
-  "expected": "conjure",
-  "played": [
-   "select",
-   "idle_staff",
-   "show",
-   "conjure",
-   "idle_staff"
-  ],
-  "events": [],
-  "ms": 2735,
-  "error": ""
- },
- {
-  "hero": "eldric",
-  "ability": "blizzard",
-  "expected": "cataclysm",
-  "played": [
-   "cataclysm",
-   "idle_staff"
-  ],
-  "events": [],
-  "ms": 4850,
-  "error": ""
- },
- {
-  "hero": "eldric",
   "ability": "maelstrom",
   "expected": "cataclysm",
   "played": [
@@ -355,6 +317,49 @@
    "swing"
   ],
   "ms": 2351,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "inferno",
+  "expected": "hurl",
+  "played": [
+   "select",
+   "hurl",
+   "idle_staff",
+   "show",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 6242,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "pyre",
+  "expected": "conjure",
+  "played": [
+   "select",
+   "idle_staff",
+   "conjure",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 2186,
+  "error": ""
+ },
+ {
+  "hero": "eldric",
+  "ability": "blizzard",
+  "expected": "cataclysm",
+  "played": [
+   "cataclysm",
+   "idle_staff",
+   "show",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 6151,
   "error": ""
  },
  {
@@ -645,7 +650,7 @@
    "idle_guard"
   ],
   "events": [],
-  "ms": 599,
+  "ms": 589,
   "error": ""
  },
  {
@@ -659,7 +664,7 @@
    "idle_guard"
   ],
   "events": [],
-  "ms": 1965,
+  "ms": 2135,
   "error": ""
  },
  {
@@ -889,7 +894,7 @@
    "idle_mace"
   ],
   "events": [],
-  "ms": 626,
+  "ms": 640,
   "error": ""
  },
  {
@@ -990,7 +995,7 @@
   "events": [
    "swing"
   ],
-  "ms": 1901,
+  "ms": 2150,
   "error": ""
  },
  {
@@ -1277,6 +1282,105 @@
   "error": ""
  },
  {
+  "hero": "silvia",
+  "ability": "maelstrom",
+  "expected": "cataclysm",
+  "played": [
+   "select",
+   "cataclysm",
+   "idle_staff",
+   "select",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 5345,
+  "error": ""
+ },
+ {
+  "hero": "silvia",
+  "ability": "leviathan_bite",
+  "expected": "hurl",
+  "played": [
+   "select",
+   "idle_staff",
+   "hurl",
+   "idle_staff"
+  ],
+  "events": [],
+  "ms": 2250,
+  "error": ""
+ },
+ {
+  "hero": "silvia",
+  "ability": "scale_skin",
+  "expected": "point",
+  "played": [
+   "point",
+   "idle_dagger"
+  ],
+  "events": [],
+  "ms": 584,
+  "error": ""
+ },
+ {
+  "hero": "silvia",
+  "ability": "ink_claws",
+  "expected": "flurry",
+  "played": [
+   "select",
+   "idle_dagger",
+   "flurry",
+   "idle_dagger"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2249,
+  "error": ""
+ },
+ {
+  "hero": "silvia",
+  "ability": "salt_rend",
+  "expected": "shadow_stab",
+  "played": [
+   "select",
+   "idle_dagger",
+   "shadow_stab",
+   "idle_dagger"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2132,
+  "error": ""
+ },
+ {
+  "hero": "silvia",
+  "ability": "storm_skin",
+  "expected": "point",
+  "played": [
+   "point",
+   "idle_dagger"
+  ],
+  "events": [],
+  "ms": 584,
+  "error": ""
+ },
+ {
+  "hero": "silvia",
+  "ability": "dragon_coil",
+  "expected": "flurry",
+  "played": [
+   "flurry",
+   "idle_dagger"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2800,
+  "error": ""
+ },
+ {
   "hero": "sylra",
   "ability": "precise_shot",
   "expected": "shoot",
@@ -1358,7 +1462,7 @@
    "idle_bow"
   ],
   "events": [],
-  "ms": 2062,
+  "ms": 2408,
   "error": ""
  },
  {
@@ -1368,11 +1472,11 @@
   "played": [
    "shoot_twice",
    "idle_bow",
-   "listen",
+   "select",
    "idle_bow"
   ],
   "events": [],
-  "ms": 4933,
+  "ms": 5266,
   "error": ""
  },
  {
@@ -1386,7 +1490,7 @@
    "idle_bow"
   ],
   "events": [],
-  "ms": 3217,
+  "ms": 1781,
   "error": ""
  },
  {
@@ -1477,7 +1581,7 @@
   "events": [
    "swing"
   ],
-  "ms": 2097,
+  "ms": 3501,
   "error": ""
  },
  {
@@ -1493,7 +1597,7 @@
   "events": [
    "swing"
   ],
-  "ms": 2259,
+  "ms": 2132,
   "error": ""
  },
  {
