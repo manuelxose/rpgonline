@@ -20,6 +20,7 @@ import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { buildGorge, type Gorge } from './art/gorge';
+import { buildHeartwood } from './art/heartwood';
 import { beltLantern, type BeltLantern } from './art/belt-lantern';
 import { asHound } from './art/hound';
 import { crowFigure } from './art/crow-figure';
@@ -138,6 +139,15 @@ const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?:
 };
 
 const TOKEN_GEO = new THREE.CylinderGeometry(0.17, 0.19, 0.07, 28);
+/** Bright just over the ground, gone at both ends. */
+let rising: THREE.DataTexture | null = null;
+function risingLight() {
+  if (!rising) {
+    rising = new THREE.DataTexture(new Uint8Array(Array.from({ length: 32 }, (_, i) => { const v = Math.round(255 * Math.pow(1 - i / 31, 1.8) * Math.min(1, i / 7)); return [v, v, v, 255]; }).flat()), 1, 32);
+    rising.magFilter = THREE.LinearFilter; rising.needsUpdate = true;
+  }
+  return rising;
+}
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
 const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true, opacity: 0.85, depthWrite: false });
 // captains (§15): a second, glowing ember ring and a few red sparks on the plinth
@@ -311,7 +321,7 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
-  /** The ravine of root_gully (gorge.ts): it is the terrain, and also carries its own torches, grid and see-through. */
+  /** The ravine of root_gully (gorge.ts) or the chamber of sap_heart (heartwood.ts): it is the terrain, and also carries its own torches, grid and see-through. */
   private gorge: Gorge | null = null;
   private fort?: ReturnType<typeof buildFort>;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
@@ -530,8 +540,9 @@ export class BoardRenderer {
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
-    if (env.surroundings.terrain === 'gorge') {
-      this.gorge = this.terrain = buildGorge(this.map, env, this.opts.quality);
+    const kind = env.surroundings.terrain, land = kind === 'gorge' ? buildGorge : kind === 'heartwood' ? buildHeartwood : null;
+    if (land) {
+      this.gorge = this.terrain = land(this.map, env, this.opts.quality);
       this.gorge.setGrid(this.opts.showGrid);
       this.pitch = 0.7; this.dist = 11;
       this.scene.add(this.gorge.group);
@@ -647,7 +658,7 @@ export class BoardRenderer {
     }
     this.grid = new THREE.LineSegments(new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0x221814, transparent: true, opacity: .63 }));
-    this.grid.visible = this.opts.showGrid && this.env?.surroundings.terrain !== 'gorge'; // the ravine's ground draws its own worn grid
+    this.grid.visible = this.opts.showGrid && !['gorge', 'heartwood'].includes(this.env?.surroundings.terrain ?? ''); // their ground draws its own worn grid
     this.scene.add(this.grid);
     if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
     this.buildStaticProps();
@@ -1218,7 +1229,8 @@ export class BoardRenderer {
     bar.renderOrder = 15;
     bar.scale.set(0.8, 0.16, 1);
     this.scene.add(bar);
-    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // light that rises round the feet and fades by the chest: a shell round the whole figure would veil it
+    const aura = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.4, 1, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, map: risingLight(), transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     aura.visible = false;
     this.scene.add(aura);
     const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
@@ -1279,8 +1291,7 @@ export class BoardRenderer {
     const color = v.unit.inventory.includes('vault_ember') ? 0xffa040 : st.includes('shielded') ? 0x9fc8ff : st.includes('immobilized') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
     v.aura.visible = color !== null && !v.unit.dead;
     if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
-    const h = v.mini.height;
-    v.aura.scale.set(0.9, h * 1.1, 0.9);
+    v.aura.scale.set(1, v.mini.height * 0.6, 1);
   }
 
   private syncLava(s: GameState) {
@@ -1305,6 +1316,8 @@ export class BoardRenderer {
   private syncPits(s: GameState) {
     const m = this.map, cells: Cell[] = [];
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'pit') cells.push({ x, y });
+    const hearts = m.def.mission?.hearts;
+    if (hearts) { const alive = Object.values(s.units).filter((u) => !u.dead); this.gorge?.sap?.(alive.filter((u) => u.defId === hearts.defId), alive.some((u) => u.defId === hearts.herald)); }
     if (this.gorge) { this.gorge.nests(Object.values(s.units).filter((u) => !u.dead && kindAt(s, m, u.x, u.y) === 'pit')); return; }
     if (!cells.length && !this.pitMesh) return;
     if (!this.pitMesh) {
@@ -2068,7 +2081,7 @@ export class BoardRenderer {
       v.bar.position.copy(v.mini.root.position).add(new THREE.Vector3(0, v.mini.height + 0.22, 0));
       v.bar.visible = !v.unit.dead && v.mini.root.visible && v.mini.root.scale.x > 0.5 &&
         (v.unit.side === 'enemy' || v.unit.hp < v.unit.maxHp || !!v.unit.statuses.length);
-      v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.5);
+      v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.3 + 0.02);
       const foe = v.mini.root.userData['foe'] as THREE.Object3D | undefined;
       if (foe) foe.visible = !v.unit.dead;
       const lead = v.mini.root.userData['captain'] as THREE.Object3D | undefined;

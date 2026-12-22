@@ -115,6 +115,8 @@ export interface ForestOptions {
   round?: boolean;
   /** Melts when it hides the figures on view. */
   xray?: boolean;
+  /** Walls of a closed room: on the eye's side of the board they are cut down to stumps. Needs `xray`. */
+  wall?: boolean;
   /** Damp: darker and glossier the lower it hangs below this height. */
   wetBelow?: number;
 }
@@ -158,6 +160,8 @@ export function forestMaterial<T extends THREE.MeshStandardMaterial>(m: T, o: Fo
       float xHide() { float h = 1.0 - smoothstep(1.5, 4.5, length(vFw - xEye));
         if (xBoard.x > 0.0 && vFw.y > 0.35 && xEye.y > vFw.y) { vec2 g = xEye.xz + (vFw.xz - xEye.xz) * xEye.y / (xEye.y - vFw.y); // the ground it covers
           h = max(h, inBoard(g, 1.1) * (1.0 - inBoard(vFw.xz, 0.3)) * smoothstep(0.35, 0.8, vFw.y)); }
+        ${o.wall ? `if (xBoard.x > 0.0) { vec2 o = vFw.xz - clamp(vFw.xz, vec2(1.0), xBoard - 1.0); // how it leans with height does not count: only which side it stands on
+          h = max(h, smoothstep(-0.4, -0.1, dot(o / max(length(o), 0.01), normalize(xEye.xz - xBoard * 0.5))) * smoothstep(0.5, 1.5, vFw.y)); }` : ''}
         for (int i = 0; i < 6; i++) { vec4 s = xSpots[i]; if (s.w <= 0.0) continue;
           vec3 d = s.xyz - xEye; float L = length(d); d /= L; vec3 r = vFw - xEye; float a = dot(r, d);
           if (a > L - 0.75) continue;
@@ -178,13 +182,20 @@ export function forestMaterial<T extends THREE.MeshStandardMaterial>(m: T, o: Fo
         float wave = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(rTime * 2.1 - vGrow * 9.0), 3.0);
         totalEmissiveRadiance += rGlow * sap * wave + rGlow * rHurt * 0.5;` : '#include <emissivemap_fragment>');
   };
-  m.customProgramCacheKey = () => `forest${o.xray ? 'x' : ''}${o.round ? 'r' : ''}${o.grid ? 'g' : ''}${live ? 'l' : ''}${o.wetBelow ?? ''}|${ownKey}`;
+  m.customProgramCacheKey = () => `forest${o.xray ? 'x' : ''}${o.wall ? 'w' : ''}${o.round ? 'r' : ''}${o.grid ? 'g' : ''}${live ? 'l' : ''}${o.wetBelow ?? ''}|${ownKey}`;
   return withHeightFog(m);
 }
 
 export function barkMaterial(o: ForestOptions & { tint?: number }): THREE.MeshStandardMaterial {
   const t = barkTextures();
   return forestMaterial(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, normalScale: new THREE.Vector2(1.3, 1.3), roughnessMap: t.roughnessMap, roughness: 1, color: o.tint ?? 0xffffff }), { round: true, ...o });
+}
+/** A vein of sap in the open: light that runs along the root, from its start to its tip. */
+export function sapMaterial(live: RootUniforms, xray = false): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0x07140f, roughness: 0.25 });
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += rGlow * (0.16 + 0.5 * pow(0.5 + 0.5 * sin(vGrow * 15.0 - rTime * 2.6), 4.0));'); };
+  m.customProgramCacheKey = () => 'sap';
+  return forestMaterial(m, { living: live, xray });
 }
 /** A growing root needs its own depth pass, or its shadow would show it full grown. */
 export function livingDepth(live: RootUniforms): THREE.MeshDepthMaterial {

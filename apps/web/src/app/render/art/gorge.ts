@@ -17,12 +17,18 @@ const lerp = THREE.MathUtils.lerp;
 /** Bottom of the ravine, and how deep a figure that falls in is caught by the roots. */
 const DEPTH = 10.5, CAUGHT = -0.9;
 
+/** One painted model of the forest kit on the ground: its scale, its height if not the ground's, its turn. */
+export type Spot = { x: number; z: number; s: number; lift?: number; rot?: number };
+
+/** The land of the forest maps, which the board drives: the ravine, and the chamber of heartwood.ts. */
 export interface Gorge extends Terrain {
   /** Flames standing on the land, for the board's light pool. */
   torches: Prop[];
   /** Roots that catch whoever stands in a pit. */
   nests(cells: { x: number; y: number }[]): void;
   setGrid(on: boolean): void;
+  /** Cells whose heart of sap still beats, and whether what they feed lives. */
+  sap?(hearts: { x: number; y: number }[], fed: boolean): void;
 }
 
 /** The columns the pits span, and the rows of the bridge. */
@@ -353,7 +359,6 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   if (env.surroundings.mountains) { const m = mountains(W / 2, H / 2); own(m.geometry); own(m.material as THREE.Material); group.add(m); }
 
   // ---------------------------------------------------------------- undergrowth: painted models of the forest kit, instanced
-  type Spot = { x: number; z: number; s: number; lift?: number; rot?: number };
   const plants: Record<string, Spot[]> = { fern: [], bush: [], mushrooms: [], deadwood: [], log: [], stump: [], boulder_a: [], boulder_fern: [], rock_pair: [], rock_tall: [], rock_slab: [], rubble_pile: [], roots: [], ruin_wall: [], ruin_den: [] };
   const ring = (n: number, d0: number, d1: number, into: string[], s0: number, s1: number) => {
     for (let k = 0; k < n; k++) {
@@ -401,23 +406,8 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     plants[['fern', 'fern', 'mushrooms'][Math.floor(r() * 3)]!]!.push({ x, z, s: 0.3 + r() * 0.35, lift: deckY(x) - 0.02 });
   }
   const bushes = plants['bush']!; delete plants['bush'];
-  const LIGHT = new Set(['fern', 'mushrooms', 'deadwood', 'roots']); // tools/forest-lod.mjs
   let gone = false;
-  for (const [file, list] of Object.entries(plants)) {
-    if (!list.length) continue;
-    void forestModel(LIGHT.has(file) ? file + '_lo' : file).then((src) => {
-      if (gone) { src.geometry.dispose(); src.material.dispose(); return; }
-      src.geometry.computeBoundingBox();
-      const base = src.geometry.boundingBox!.min.y;
-      forestMaterial(src.material, { xray: /rock_tall|ruin|bush/.test(file), moss: /rock|boulder|ruin|log|stump|rubble|roots/.test(file) ? 0.8 : 0 });
-      src.material.color.setScalar(/rock|boulder|rubble|ruin/.test(file) ? 0.62 : 0.85); // painted for daylight
-      const im = own(new THREE.InstancedMesh(own(src.geometry), own(src.material), list.length));
-      list.forEach((p, i) => im.setMatrixAt(i, place.compose(V(p.x, (p.lift ?? landY(p.x, p.z)) - base * p.s - 0.04 * p.s, p.z), q.setFromAxisAngle(UP, p.rot ?? (p.x * 12.9 + p.z * 7.7) % 6.283), V(p.s, p.s, p.s))));
-      im.castShadow = !/fern|mushrooms/.test(file); // the smallest and most numerous: their shadows cost more than they show
-      im.receiveShadow = true; im.name = file;
-      group.add(im);
-    }).catch((e) => console.error('[gorge]', file, e));
-  }
+  plantKit(plants, landY, group, own, () => gone);
   // bushes: the crown's own leaves, in low mounds
   if (bushes.length) {
     const cards: THREE.BufferGeometry[] = [], b = rng(12);
@@ -442,12 +432,12 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
       if (r() > green) continue;
       const fx = x - Math.floor(x) - 0.5, fz = z - Math.floor(z) - 0.5;
       if (d === 0 && Math.hypot(fx, fz) < 0.3) continue; // the figure's spot stays clear
-      const s = d > 0 ? 0.24 + r() * 0.3 : 0.12 + r() * 0.13;
-      spots.push(new THREE.Matrix4().compose(V(x, landY(x, z) - 0.01, z), new THREE.Quaternion().setFromAxisAngle(UP, r() * 3.14), V(s * 1.3, s, s * 1.3)));
+      const s = d > 0 ? 0.15 + r() * 0.2 : 0.09 + r() * 0.1;
+      spots.push(new THREE.Matrix4().compose(V(x, landY(x, z) - 0.01, z), new THREE.Quaternion().setFromAxisAngle(UP, r() * 3.14), V(s * 2.1, s, s * 2.1)));
     }
     const card = merged([new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)]);
     const nor = card.getAttribute('normal') as THREE.BufferAttribute; for (let i = 0; i < nor.count; i++) nor.setXYZ(i, 0, 1, 0); // lit like the ground they grow from
-    const tufts = own(new THREE.InstancedMesh(own(card), own(forestMaterial(new THREE.MeshStandardMaterial({ map: bladeTexture(), alphaTest: 0.5, side: THREE.DoubleSide, color: 0x66763a, roughness: 1 }), { xray: true })), spots.length));
+    const tufts = own(new THREE.InstancedMesh(own(card), own(forestMaterial(new THREE.MeshStandardMaterial({ map: bladeTexture(), alphaTest: 0.5, side: THREE.DoubleSide, color: 0x8a9460, roughness: 1 }), { xray: true })), spots.length));
     spots.forEach((m, i) => tufts.setMatrixAt(i, m));
     tufts.receiveShadow = true;
     group.add(tufts);
@@ -514,9 +504,30 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
   };
 }
 
+/** Models of the forest kit, one instanced mesh each; they join the group as they load. */
+export function plantKit(plants: Record<string, Spot[]>, ground: (x: number, z: number) => number, group: THREE.Group, own: <T extends { dispose(): void }>(d: T) => T, gone: () => boolean) {
+  const LIGHT = new Set(['fern', 'mushrooms', 'deadwood', 'roots']); // tools/forest-lod.mjs
+  const place = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = V(0, 1, 0);
+  for (const [file, list] of Object.entries(plants)) {
+    if (!list.length) continue;
+    void forestModel(LIGHT.has(file) ? file + '_lo' : file).then((src) => {
+      if (gone()) { src.geometry.dispose(); src.material.dispose(); return; }
+      src.geometry.computeBoundingBox();
+      const base = src.geometry.boundingBox!.min.y;
+      forestMaterial(src.material, { xray: /rock_tall|ruin|bush/.test(file), moss: /rock|boulder|ruin|log|stump|rubble|roots/.test(file) ? 0.8 : 0 });
+      src.material.color.setScalar(/rock|boulder|rubble|ruin/.test(file) ? 0.62 : 0.85); // painted for daylight
+      const im = own(new THREE.InstancedMesh(own(src.geometry), own(src.material), list.length));
+      list.forEach((p, i) => im.setMatrixAt(i, place.compose(V(p.x, (p.lift ?? ground(p.x, p.z)) - base * p.s - 0.04 * p.s, p.z), q.setFromAxisAngle(UP, p.rot ?? (p.x * 12.9 + p.z * 7.7) % 6.283), V(p.s, p.s, p.s))));
+      im.castShadow = !/fern|mushrooms/.test(file); // the smallest and most numerous: their shadows cost more than they show
+      im.receiveShadow = true; im.name = file;
+      group.add(im);
+    }).catch((e) => console.error('[forest]', file, e));
+  }
+}
+
 // ---------------------------------------------------------------- materials
 /** Painted grounds from above, wet bedded rock on what is steep; worn grid lines and puddles are part of the ground itself. */
-function groundMaterial(gridOn: { value: number }, W: number, H: number) {
+export function groundMaterial(gridOn: { value: number }, W: number, H: number) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms['uGround'] = { value: groundLayers() }; sh.uniforms['uGrid'] = gridOn;
@@ -655,7 +666,7 @@ function mountains(cx: number, cz: number) {
 }
 
 /** Torn cloth tied where the roots hang: narrow strips with a frayed end. */
-function ragGeometry(at: THREE.Vector3[], r: () => number): THREE.BufferGeometry {
+export function ragGeometry(at: THREE.Vector3[], r: () => number): THREE.BufferGeometry {
   return merged(at.map((p) => {
     const l = 0.4 + r() * 0.75, w = 0.07 + r() * 0.09, g = new THREE.PlaneGeometry(w, l, 2, 6).translate(0, -l / 2, 0), v = g.getAttribute('position'), a = r() * 6;
     for (let i = 0; i < v.count; i++) { const k = -v.getY(i) / l; v.setX(i, v.getX(i) * (1 - k * 0.55) + Math.sin(k * 4 + a) * 0.05); v.setZ(i, Math.sin(k * 5 + a + v.getX(i) * 14) * 0.05 * k); if (k > 0.99) v.setY(i, v.getY(i) * (0.72 + r() * 0.28)); }

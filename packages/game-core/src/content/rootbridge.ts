@@ -122,4 +122,18 @@ export const ROOTBRIDGE_HEART_MAP: MapDef = {
   objectives: [{ id: 'boss', text: 'Derrotad a Morvane', total: 1 }],
   clock: { rule: 'round', limit: 10 },
   mission: { hearts: { defId: 'sap_heart', herald: 'morvane', regrow: 3 } },
+  // Presentation only (heartwood.ts): a hall inside the tree, moonlight through the crown, amber flames against the sap.
+  environment: {
+    preset: 'forest',
+    timeOfDay: 23,
+    sun: { azimuth: 205, elevation: 62, intensity: 1.9, color: '#a9cbe6' },
+    ambient: { sky: '#3f6a66', ground: '#2a1c12', intensity: 0.75 },
+    sky: { zenith: '#050a0c', horizon: '#0c1a1a' },
+    fog: { color: '#0f2422', density: 0.014 },
+    surroundings: { terrain: 'heartwood', trees: 0, mountains: false, ruins: true },
+    particles: ['fireflies', 'dust'],
+    grading: { exposure: 1.15 },
+    post: { bloom: 0.45, saturation: 1.05, contrast: 1.06, vignette: 0.36, lift: [0.006, 0.013, 0.014], gain: [1.03, 1.0, 0.96], dof: 0.5, grain: 0.035, dither: 1 },
+    view: 14, lanterns: true, figureLight: 0.35,
+  },
 };

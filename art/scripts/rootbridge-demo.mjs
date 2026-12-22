@@ -22,7 +22,7 @@ const every = (+minutes * 60_000) / Math.max(1, +(process.env.SHOTS || 6));
 while (Date.now() - t0 < +minutes * 60_000 && !errors.includes('PAGE CRASHED')) {
   const r = await page.evaluate(() => ({ ...window.__aoth.game.report(), heap: performance.memory?.usedJSHeapSize / 1048576 | 0 })).catch((e) => ({ failed: String(e).slice(0, 120) }));
   if (!r.failed) {
-    idle = Math.max(idle, r.mode === 'auto' ? r.sinceProgress : 0);
+    idle = Math.max(idle, r.mode === 'auto' && r.orders ? r.sinceProgress : 0);
     if (r.mode === 'over' && last?.mode !== 'over') games.push({ seed: r.seed, end: r.phase, map: r.map, round: r.round, orders: r.orders, at: secs() });
     log.push({ at: secs(), map: r.map, seed: r.seed, round: r.round, phase: r.phase, mode: r.mode, style: r.style, goal: r.goal, idle: r.sinceProgress, orders: r.orders, reconsidered: r.reconsidered, recovered: r.recovered, roots: r.roots.length, hearts: r.hearts, heroes: r.units.filter((u) => u.side === 'hero').map((u) => `${u.id}@${u.x},${u.y}:${u.hp}`).join(' '), foes: r.units.filter((u) => u.side === 'enemy').length, ...r.perf, heap: r.heap });
     last = r;
