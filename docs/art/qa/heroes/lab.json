@@ -883,6 +883,81 @@
   "error": ""
  },
  {
+  "hero": "manveth",
+  "ability": "dagger_flurry",
+  "expected": "flurry",
+  "played": [
+   "select",
+   "flurry",
+   "idle_dagger",
+   "stab",
+   "idle_dagger"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 4663,
+  "error": ""
+ },
+ {
+  "hero": "manveth",
+  "ability": "throwing_knives",
+  "expected": "throw",
+  "played": [
+   "select",
+   "idle_dagger",
+   "throw",
+   "idle_dagger"
+  ],
+  "events": [],
+  "ms": 2717,
+  "error": ""
+ },
+ {
+  "hero": "manveth",
+  "ability": "venom_blade",
+  "expected": "stab",
+  "played": [
+   "select",
+   "idle_dagger",
+   "stab",
+   "idle_dagger"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2451,
+  "error": ""
+ },
+ {
+  "hero": "manveth",
+  "ability": "disengage",
+  "expected": "slip",
+  "played": [
+   "select",
+   "slip",
+   "run_dagger"
+  ],
+  "events": [
+   "step"
+  ],
+  "ms": 978,
+  "error": ""
+ },
+ {
+  "hero": "manveth",
+  "ability": "last_round",
+  "expected": "cheer",
+  "played": [
+   "select",
+   "cheer",
+   "idle_dagger"
+  ],
+  "events": [],
+  "ms": 1199,
+  "error": ""
+ },
+ {
   "hero": "nilo",
   "ability": "dagger_flurry",
   "expected": "flurry",

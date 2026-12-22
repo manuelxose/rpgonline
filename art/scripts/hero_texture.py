@@ -60,10 +60,13 @@ else:
     tree_bvh = BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices for p in me.polygons])
     x, y = pixel(co)
     no = np.array([n.vector for n in me.vertex_normals])
-    w = np.clip((no[:, 0] - .3) / .35, 0, 1) * alpha[np.clip(y, 0, H - 1).astype(int), np.clip(x, 0, W - 1).astype(int)]
+    skull = co[co[:, 2] > lo[2] + .88 * (top[2] - lo[2])][:, 0]; ahead = (co[:, 0] > skull.min() + .62 * np.ptp(skull)) | (co[:, 2] < lo[2] + .832 * (top[2] - lo[2]))  # in front of the ears, or the neck
+    flakes = (NAME == 'manveth') & ahead & (co[:, 2] > lo[2] + .78 * (top[2] - lo[2])) & (np.abs(co[:, 1]) < .047)  # Tripo left thin flakes on his temple and neck: painted whichever way they face
+    w = np.clip((no[:, 0] - np.where(flakes, -.5, .3)) / .35, 0, 1) * alpha[np.clip(y, 0, H - 1).astype(int), np.clip(x, 0, W - 1).astype(int)]
     ray = mathutils.Vector((1, 0, 0)); size = top[2] - lo[2]
     for i in np.flatnonzero(w > 0):
-        if tree_bvh.ray_cast(mathutils.Vector(co[i]) + ray * size * .004, ray)[0]: w[i] = 0
+        hit = tree_bvh.ray_cast(mathutils.Vector(co[i]) + ray * size * .004, ray)
+        if hit[0] and not (flakes[i] and hit[3] < size * .015): w[i] = 0
     att = me.attributes.new('front', 'FLOAT', 'POINT'); att.data.foreach_set('value', w.astype(np.float32))
     uv = me.uv_layers.new(name='front_uv')
     loops = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', loops)

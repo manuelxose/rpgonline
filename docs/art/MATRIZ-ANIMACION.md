@@ -10,8 +10,8 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 
 ## Resumen
 
-- Cartas jugadas: **116** entre 19 héroes; con fallo: **0**.
-- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **53**, de los que 30 son propios de una sola carta.
+- Cartas jugadas: **121** entre 20 héroes; con fallo: **0**.
+- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **55**, de los que 32 son propios de una sola carta.
 - Cartas con entrada en el registro que el laboratorio no ha jugado: ninguna.
 
 ## Kael (`kael`)
@@ -262,3 +262,15 @@ Ficha: héroe original · postura `axe` · figura `characters/inigo.glb` · revi
 | Golpe desgarrador `rending_blow` | jugable | `hew` compartido con Golpe demoledor | impacto 0.46; estela 0.32–0.6 | estela | sword | ✓ | no probada | — |
 | Desafío `challenge` | jugable | `taunt_axe` propio | impacto 0.384, 0.564 | — | shield | ✓ | ✓ | — |
 | Inquebrantable `unbreakable` | jugable | `whirl` compartido con Hacha giratoria | impacto 0.54; estela 0.24–0.92 | shield | heavy | ✓ | no probada | — |
+
+## Manveth (`manveth`)
+
+Ficha: héroe original · postura `dagger` · figura `characters/manveth.glb` · revisión: sin revisar
+
+| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
+|---|---|---|---|---|---|---|---|---|
+| Ráfaga de dagas `dagger_flurry` | jugable | `flurry` compartido con Garras de tinta, Abrazo del dragón | impacto 0.24, 0.38, 0.6; estela 0.16–0.64 | estela | sword | ✓ | no probada | — |
+| Cuchillos arrojadizos `throwing_knives` | jugable | `throw` propio | impacto 0.383 | knife | sword | ✓ | no probada | las dagas siguen en las manos |
+| Hoja envenenada `venom_blade` | jugable | `stab` propio | impacto 0.357; estela 0.255–0.425 | poison | sword | ✓ | no probada | — |
+| Retirada ágil `disengage` | jugable | `slip` compartido con Reaparecer de todas las posturas | impacto 0.21 | dust | step | ✓ | no probada | — |
+| Última ronda `last_round` | jugable | `cheer` propio de todas las posturas | impacto 0.612 | holy | heal | ✓ | no probada | — |

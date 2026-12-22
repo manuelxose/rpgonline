@@ -915,10 +915,19 @@ function sidestep(ctx: Ctx, hero: Unit, attacker: Unit): void {
   walkPath(ctx, hero, [{ x: hero.x, y: hero.y, ...(z ? { z } : {}) }, { x: to.x, y: to.y, ...(z ? { z } : {}) }], 'walk');
 }
 
+/** Belly laugh (§2): once per round, a hero who misses within 3 cells of its bearer recovers 1 fatigue. */
+function bellyLaugh(ctx: Ctx, attacker: Unit): void {
+  const by = attacker.fatigue > 0 && heroes(ctx.s).find((h) => living(h) && has(h, 'belly_laugh') && h.laughed !== ctx.s.round && chebyshev(h, attacker) <= 3);
+  if (!by) return;
+  by.laughed = ctx.s.round;
+  attacker.fatigue--;
+  capacity(ctx, by, 'capLaugh', { target: U(attacker) }, attacker);
+}
+
 /** A hero may spend one leftover ✦ per attack to recover 1 fatigue (§7.2). */
 function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll[], target: Cell, ignoreRange?: boolean): void {
   if (attacker.side !== 'hero') return;
-  if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a, ctx.map))) return;
+  if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a, ctx.map))) return bellyLaugh(ctx, attacker);
   let left = spendEmbers(a, countSymbols(rolled).ember).left;
   // War litany (§2): near the chaplain a ✦ also buys 1 ♥ back
   const chaplain = left > 0 && attacker.hp < maxHpOf(attacker) && heroes(ctx.s).find((h) => living(h) && has(h, 'war_litany') && chebyshev(h, attacker) <= 3);
@@ -1145,7 +1154,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
     const sp = map.def.heroSpawns[i]!;
     h.x = sp.x; h.y = sp.y;
     if (h.downed) { h.downed = false; h.hp = 1; }
-    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
+    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; delete h.laughed; h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
     if (carry?.fatigue) h.fatigue = Math.min(staminaOf(h), h.fatigue + carry.fatigue);
   });
   // carried items go round the party one each
@@ -1740,6 +1749,10 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
       pushLog(ctx, 'bellTolls', { hero: U(hero), n }, 'info');
       return;
     }
+    case 'last_round':
+      for (const h of heroes(s)) if (living(h) && chebyshev(h, hero) <= a.radius!) h.fatigue = Math.max(0, h.fatigue - 2);
+      pushLog(ctx, 'lastRound', { hero: U(hero) }, 'info');
+      return;
     case 'open_page': {
       // every figure beside the caster, friend or foe, under one roll
       const near = Object.values(s.units).filter((u) => u !== hero && !u.dead && !u.downed && u.side !== 'npc' && chebyshev(u, hero) <= 1 && isUnitVisible(s, map, u));
