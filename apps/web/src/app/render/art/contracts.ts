@@ -25,6 +25,9 @@ export type OneShotAnim =
   | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar'
   | 'door' | 'chest' | 'lever' | 'potion' | 'toss' | 'heavy' | 'critical' | 'stagger' | 'knockback' | 'phase' | 'entrance';
 
+/** What an enemy may do instead of idling. */
+export type Mood = 'loot';
+
 export interface AnimHandle {
   /** Resolves at the moment of impact / projectile release / spell release. */
   impact: Promise<void>;
@@ -51,6 +54,8 @@ export interface Miniature {
   muzzle: THREE.Object3D;
   update(dt: number, time: number): void;
   setLocomotion(mode: 'idle' | 'walk' | 'run'): void;
+  /** Enemies: what it does instead of idling until null, if its figure has the clip. */
+  setMood?(mood: Mood | null): void;
   /** speed multiplier: 1 normal, 2 accelerated. */
   /** Seconds from the start of a gesture to its contact or release, at speed 1. */
   leadTime(anim: OneShotAnim, deed?: Deed): number;
@@ -74,7 +79,7 @@ export interface Miniature {
   dispose(): void;
 }
 
-export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; version?: 'classic' | 'current' }) => Miniature;
+export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; version?: 'classic' | 'current'; /** The captain's own figure, where there is one (barghest). */ captain?: boolean }) => Miniature;
 
 // ---------------------------------------------------------------- props
 export type PropKind =

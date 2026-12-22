@@ -3,12 +3,13 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { heroic } from './hero-figure';
-import type { MiniatureKind, OneShotAnim } from './contracts';
+import type { MiniatureKind, Mood, OneShotAnim } from './contracts';
 
-const loaded = new Map<MiniatureKind, Promise<GLTF>>();
+type CharacterFile = MiniatureKind | 'barghest-captain';
+const loaded = new Map<CharacterFile, Promise<GLTF>>();
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // GLBs from tools/compress-character.mjs
 
-export function loadCharacter(kind: MiniatureKind, required: string[]) {
+export function loadCharacter(kind: CharacterFile, required: string[]) {
   let asset = loaded.get(kind);
   if (!asset) {
     asset = loader.loadAsync('/assets/models/characters/' + kind + '.glb').then(gltf => {
@@ -24,7 +25,7 @@ export function loadCharacter(kind: MiniatureKind, required: string[]) {
   return asset;
 }
 
-type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
+type State = OneShotAnim | Mood | 'idle' | 'walk' | 'run' | 'fallen';
 
 /** Shared geometry, separate skeletons and materials for each animated combatant. */
 export class Character {
@@ -41,6 +42,8 @@ export class Character {
   private readonly paced: boolean;
   private last = new THREE.Vector3();
   private speed = 0;
+  private galloping = false;
+  private mood: Mood | null = null;
 
   constructor(asset: GLTF, kind: MiniatureKind, paint: (material: THREE.MeshStandardMaterial) => void) {
     this.root = clone(asset.scene);
@@ -65,7 +68,24 @@ export class Character {
       this.root.getObjectByName(kind==='grave_archer' || kind==='goblin_archer'?'WeaponL':'WeaponR')!;
   }
 
+  /** What the figure does instead of idling, until null. A figure without that clip keeps idling. */
+  setMood(mood: Mood | null) { this.mood = mood && this.actions.has(mood) ? mood : null; }
+
+  /** Ground speed at which the feet of a clip do not slide; the newer rigs carry it in the file. */
+  private pace(gait: 'walk' | 'run') { return this.actions.get(gait)!.getClip().userData['pace'] as number | undefined; }
+
   update(dt: number, state: State, shot?: {dur: number; t: number} | null) {
+    const at = this.root.parent?.position;
+    if (this.paced && at && dt > 0) {
+      this.speed += (Math.hypot(at.x - this.last.x, at.z - this.last.z) / dt - this.speed) * Math.min(1, dt * 12);
+      this.last.copy(at);
+    }
+    if (state === 'idle' && this.mood) state = this.mood;
+    const walk = this.pace('walk'), run = this.pace('run');
+    if (state === 'walk' && walk && run) { // the board asks for a walk at any speed: past a trot these figures run
+      this.galloping = this.speed > (this.galloping ? walk * 1.3 : Math.sqrt(walk * run));
+      if (this.galloping) state = 'run';
+    }
     if (this.state !== state || (shot && shot.t <= dt)) {
       const fallen = state === 'fallen';
       const next = this.actions.get(fallen ? 'death' : state)!;
@@ -84,14 +104,10 @@ export class Character {
       this.current = next.play();
       this.state = state;
     }
-    if (this.paced) {
-      const at = this.root.parent?.position;
-      if (at && dt > 0) {
-        this.speed += (Math.hypot(at.x - this.last.x, at.z - this.last.z) / dt - this.speed) * Math.min(1, dt * 12);
-        this.last.copy(at);
-      }
-      // metres per second of one authored cycle: walk ~0.9 m in 0.83 s, run ~1.2 m in 0.58 s
-      if (this.current && (state === 'walk' || state === 'run')) this.current.timeScale = Math.min(5, Math.max(1, this.speed / (state === 'walk' ? 1.1 : 2.1)));
+    // metres per second of one authored cycle: walk ~0.9 m in 0.83 s, run ~1.2 m in 0.58 s
+    if (this.paced && this.current && (state === 'walk' || state === 'run')) {
+      const pace = this.pace(state);
+      this.current.timeScale = Math.min(5, Math.max(pace ? .5 : 1, this.speed / (pace ?? (state === 'walk' ? 1.1 : 2.1))));
     }
     this.mixer.update(dt);
   }
