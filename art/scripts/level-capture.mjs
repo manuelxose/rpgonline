@@ -31,13 +31,14 @@ try {
   for (const [i, shot] of (shots.length ? shots : ['']).entries()) {
     if (shot) {
       const [x, y, dist, yaw, pitch, level] = shot.split(',');
-      await page.evaluate(({ x, y, dist, yaw, pitch, level, noOverlay }) => {
+      await page.evaluate(async ({ x, y, dist, yaw, pitch, level, noOverlay }) => {
         const b = window.__aoth.game.board;
         if (level) b.setFloorView(level === 'auto' ? 'auto' : level === 'under' ? -1 : level === 'upper' ? 1 : +level || 0);
+        if (level) do await new Promise((r) => setTimeout(r, 300)); while (b.tween.busy); // going down a floor flies the camera there first
         b.yaw = Math.PI / 4 + (+yaw || 0) * Math.PI / 2; b.yawIndex = +yaw || 0;
         if (pitch) b.pitch = +pitch;
         if (noOverlay) b.setOverlay([]);
-        b.focusOn({ x: +x, y: +y }, true, +dist || 18);
+        b.focusOn({ x: +x, y: +y, ...(level === 'under' || +level < 0 ? { z: 0 } : +level > 0 ? { z: +level } : {}) }, true, +dist || 18);
       }, { x, y, dist, yaw, pitch, level, noOverlay: !!process.env.LEVEL_NO_OVERLAY });
       await page.waitForTimeout(1500);
     }

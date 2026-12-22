@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { GameMap } from '@aoth/game-core';
+import { rockSurface, sliced } from './fortress';
 import { ashlarDetail, caveCeiling, rockDetail, type TerrainShape } from './terrain';
 
 /** One side of a cave cell facing solid rock (a wall) or the open air it steps out to (a mouth). */
@@ -49,6 +50,8 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const group = new THREE.Group();
   group.name = 'cave';
   const disposables: { dispose(): void }[] = [];
+  const crag = !!map.def.upper; // under a castle's crags: the same rock, and pools that lie in it
+  const pooled = (x: number, y: number) => (crag && ['water', 'deep'].includes(map.terrainAt(x, y).kind) ? 0.4 : 0);
   const pos: number[] = [], col: number[] = [], uv: number[] = [];
   const dark = new THREE.Color(0x3a352f), damp = new THREE.Color(0x2a2724);
   const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, k: number[], scale = 1.2) => {
@@ -62,7 +65,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
   // ---- floor: N x N flat pieces at the floor's height, risers wherever two pieces (in this cell or the next) differ
-  const h = (x: number, y: number, i: number, j: number) => shape.caveFloor(x, y, (i + 0.5) / N, (j + 0.5) / N);
+  const h = (x: number, y: number, i: number, j: number) => shape.caveFloor(x, y, (i + 0.5) / N, (j + 0.5) / N) - pooled(x, y);
   const sub = (gx: number, gy: number) => { const x = Math.floor(gx / N), y = Math.floor(gy / N); return map.hasRoof(x, y) ? h(x, y, gx - x * N, gy - y * N) : null; };
   const fpos: number[] = [], fcol: number[] = [], fuv: number[] = [];
   const fquad = (pts: THREE.Vector3[], g: number) => { // the floor material is double-sided: risers face either way
@@ -84,7 +87,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   floorGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2));
   floorGeo.computeVertexNormals();
   const fd = ashlarDetail(); // flagstones: the rock's strata laid flat read as planks
-  const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a, side: THREE.DoubleSide });
+  const floorMat = crag ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.42, 1.3), side: THREE.DoubleSide }))) : new THREE.MeshStandardMaterial({ vertexColors: true, map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a, side: THREE.DoubleSide });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.name = 'cave-floor';
   floor.receiveShadow = floor.castShadow = true;
@@ -106,7 +109,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   wallGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   wallGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   wallGeo.computeVertexNormals();
-  const wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: rd.normalMap, roughness: 0.9, side: THREE.FrontSide });
+  const wallMat = crag ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color().setScalar(9), side: THREE.FrontSide }))) : new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: rd.normalMap, roughness: 0.9, side: THREE.FrontSide });
   const wallMesh = new THREE.Mesh(wallGeo, wallMat);
   wallMesh.name = 'cave-walls';
   wallMesh.receiveShadow = wallMesh.castShadow = true; // the sun stays out of the hill

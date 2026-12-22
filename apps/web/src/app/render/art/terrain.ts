@@ -15,10 +15,11 @@ import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { buildWaterfalls, riverSource } from './waterfall';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
-import { rockSurface, stoneDecks } from './fortress';
+import { rockSurface, sliced, stoneDecks } from './fortress';
 import { buildBridges } from './bridges';
 import { ashlarMaterial, PLANK_WIDTH, ropeSpan, stoneBox } from './sky-tower';
 import { hasIsletProp } from './islet-props';
+import { dressedCells } from './siege';
 import { towerDrum } from './tower-drum';
 import { flagstones, stoneAt, tileGeometry } from './stone';
 import { palaceFloor } from './palace-floor';
@@ -457,6 +458,14 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
         if (t0 - b0 < 0.005 && t1 - b1 < 0.005) continue;
         const p0x = x + u0, p0z = y + v0, p1x = x + u1, p1z = y + v1;
         const along0 = dx ? p0z : p0x, along1 = dx ? p1z : p1x;
+        if (craggy && b === rock && Math.max(t0 - b0, t1 - b1) < 0.62 && NATURAL.has(groundName(x, y)) && !isWater(nx, ny)) {
+          // a low step in open country is a bank of its own earth, leaning out, not a plank of rock
+          const q = [V(p0x + dx * 0.2, b0, p0z + dy * 0.2), V(p1x + dx * 0.2, b1, p1z + dy * 0.2), V(p1x, t1, p1z), V(p0x, t0, p0z)] as const, g = q.map((v) => blend(v.x, v.z, x, y));
+          // wound to face out: this material, unlike the rock's, has only one side
+          const out = q[1].clone().sub(q[0]).cross(q[3].clone().sub(q[0])), o = out.x * dx + out.z * dy > 0 ? [0, 1, 2, 3] : [3, 2, 1, 0];
+          tops.quad(q[o[0]!]!, q[o[1]!]!, q[o[2]!]!, q[o[3]!]!, o.flatMap((i) => [q[i]!.x * 0.5, q[i]!.z * 0.5 + q[i]!.y * 0.5]), o.map((i) => g[i]!.c), ci, o.map((i) => g[i]!.gw));
+          continue;
+        }
         if (craggy && b === rock && Math.max(t0 - b0, t1 - b1) > 0.4) {
           // a real crag: rows of half a unit pushed about by a field that depends only on the place, so neighbours stay joined
           // a plain face set back in the rock closes the cracks between walls of different height
@@ -489,7 +498,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const ashMat = raven ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9 });
   ashMat.vertexColors = true;
   ashMat.side = THREE.DoubleSide;
-  if (craggy) rock.soften();
+  if (craggy) { rock.soften(); [topMat, rockMat, ashMat].forEach(sliced); }
   const parts = [tops, rock, ashlar];
   const geos = parts.map((p) => p.geometry());
   const cells = parts.flatMap((p) => p.cell);
@@ -513,6 +522,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const tones: THREE.Color[] = [];
   if (road) {
     road.name = 'tower-causeway';
+    if (map.def.upper) sliced(road.material as THREE.Material);
     road.receiveShadow = true;
     const pose = new THREE.Matrix4();
     paving.forEach((cell, i) => {
@@ -551,10 +561,10 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       for (let dy = -1; dy <= 1 && src < 0; dy++) for (let dx = -1; dx <= 1; dx++)
         if (map.inBounds(x + dx, y + dy) && isWater(x + dx, y + dy) && map.levelAt(x + dx, y + dy) === map.levelAt(x, y)) { src = (y + dy) * W + x + dx; break; }
     if (src < 0) continue;
-    const s = map.groundY(x, y) - 0.05;
+    const s = map.groundY(x, y) - 0.05, dim = !!map.def.upper && map.hasRoof(x, y); // no sky to mirror under the rock
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
-      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W)))); wf.push(...flow(vx, vz)); }
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W))).map((c, i) => (dim && i < 3 ? c * 0.22 : c))); wf.push(...flow(vx, vz)); }
     }
   }
   let water: THREE.Mesh | null = null;
@@ -947,9 +957,22 @@ const MODELS: Record<string, string> = { conifer: 'conifer_a', conifer_b: 'conif
   boulder: 'boulder_a', boulder_b: 'boulder_fern', boulder_c: 'rock_pair', boulder_d: 'rock_tall',
   ...Object.fromEntries(LITTER.map((k) => [k, k])) };
 
+/** Lights a light crown as one soft mass: its few faces lean their normals out from the middle, so they stop reading as facets. */
+function roundCrown(g: THREE.BufferGeometry) {
+  g.computeBoundingBox();
+  const b = g.boundingBox!, mid = b.getCenter(new THREE.Vector3()).setY(b.min.y + (b.max.y - b.min.y) * 0.45), p = g.getAttribute('position'), n = g.getAttribute('normal');
+  const out = new Float32Array(p.count * 3), v = new THREE.Vector3(), w = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).sub(mid).normalize().multiplyScalar(1.6).add(w.fromBufferAttribute(n, i)).normalize().toArray(out, i * 3);
+  g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+}
+
+/** Plants on a board from which their light versions are used. */
+const CROWD = 400;
+
 function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
   const W = map.width, group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+  if (map.def.upper) sliced(mat);
   const hash = (x: number, y: number, k = 0) => { let h = (x * 73856093) ^ (y * 19349663) ^ (k * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   /** Each plant kind is drawn as several species; the first is the procedural stand-in until its model (MODELS) has loaded. */
   const VARIANTS: Record<string, string[]> = { conifer: ['conifer', 'conifer_b'], broadleaf: ['broadleaf', 'broadleaf_b', 'broadleaf_c'], bush: ['bush', 'bush_b'], stone: ['stone', 'stone_b', 'stone_c'], boulder: ['boulder', 'boulder_b', 'boulder_c', 'boulder_d'] };
@@ -973,12 +996,13 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     tent: { geo: tentGeometry(), list: [], tall: false },
     cart: { geo: cartGeometry(), list: [], tall: false },
   };
+  const dressed = dressedCells(map);
   const { banks, spill } = waterEnds(map, riverSource(map)?.edge); // the source edge is the headwall's
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind, h = hash(x, y);
     const put = (kind: string, s: number, n = 0, spread = 0.12) => kinds[VARIANTS[kind] ? VARIANTS[kind]![Math.floor(hash(x, y, 90 + n) * VARIANTS[kind]!.length)]! : kind]!.list.push({ x, y, s, r: hash(x, y, 9 + n) * Math.PI * 2, dx: (hash(x, y, 3 + n) - 0.5) * spread, dz: (hash(x, y, 5 + n) - 0.5) * spread });
     // water falling off the board runs between rocks, never into trees (outflows.ts)
-    if (spill.has(y * W + x)) continue; // drawn as water
+    if (spill.has(y * W + x) || dressed.has(y * W + x)) continue; // drawn as water, or under a siege piece
     if (banks.has(y * W + x)) { put('boulder', 1.1 + hash(x, y, 1) * 0.4, 0, 0.15); put('boulder', 0.6 + hash(x, y, 2) * 0.3, 1, 0.6); continue; }
     if (k === 'tree') put(h < 0.78 ? 'conifer' : 'broadleaf', 1.0 + hash(x, y, 1) * 0.35);
     else if (k === 'thicket') {
@@ -1025,10 +1049,12 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
   let gone = false;
   const loaded: { dispose(): void }[] = [];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // hundreds of plants: their light versions (art/scripts/forest_far.py), or the wood outweighs the rest of the scene
+  const crowd = planted.reduce((n, p) => n + p.cells.length, 0) > CROWD;
   for (const p of planted) {
     const key = Object.keys(kinds).find((k) => kinds[k]!.geo === p.mesh.geometry)!, file = MODELS[key];
     if (!file) continue;
-    loader.loadAsync(`/assets/models/environment/forest/${file}.glb`).then((gltf) => {
+    loader.loadAsync(`/assets/models/environment/forest/${file}${crowd && !file.startsWith('stone') ? '_mid' : ''}.glb`).then((gltf) => {
       let src: THREE.Mesh | undefined;
       gltf.scene.traverse((o) => { if (!src && (o as THREE.Mesh).isMesh) src = o as THREE.Mesh; });
       if (!src) return;
@@ -1038,12 +1064,14 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
       for (let i = 0; i < pa.count; i++) { fp[i * 3] = pa.getX(i); fp[i * 3 + 1] = pa.getY(i); fp[i * 3 + 2] = pa.getZ(i); }
       src.geometry.setAttribute('position', new THREE.BufferAttribute(fp, 3));
       src.geometry.applyMatrix4(src.matrixWorld);
+      if (crowd && /^(conifer|broadleaf|bush)/.test(file)) roundCrown(src.geometry);
       if (key.startsWith('stone')) { // a stepping stone fills its cell, its flat top where the stand-in's is (STONE_TOP over the water)
         const b = new THREE.Box3().setFromBufferAttribute(src.geometry.getAttribute('position') as THREE.BufferAttribute), k = 0.92 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
         src.geometry.translate(-(b.min.x + b.max.x) / 2, -b.max.y, -(b.min.z + b.max.z) / 2).scale(k, k, k).translate(0, (0.45 + 0.03 + STONE_TOP) / 1.15, 0);
       }
       const m = src.material as THREE.MeshStandardMaterial;
       m.roughness = 0.95; m.metalness = 0;
+      if (map.def.upper) sliced(m);
       loaded.push(src.geometry, m);
       if (gone) { loaded.forEach((d) => d.dispose()); return; }
       p.mesh.geometry.dispose();
@@ -1072,6 +1100,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     }
     const cross = mergeGeometries([new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)])!;
     const tmat = new THREE.MeshStandardMaterial({ map: bladeTexture(), alphaTest: 0.5, side: THREE.DoubleSide, color: 0x6f7c3c, roughness: 1 });
+    if (map.def.upper) sliced(tmat);
     tufts = new THREE.InstancedMesh(cross, tmat, spots.length);
     spots.forEach((m, i) => tufts!.setMatrixAt(i, m));
     tufts.receiveShadow = true;

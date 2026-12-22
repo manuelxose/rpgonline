@@ -10,7 +10,8 @@ import type { Atmosphere, Quality } from './contracts';
 import { coniferGeometry, boulderGeometry, groundDetail, riverMaterial, rockDetail, type TerrainShape } from './terrain';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { plainGeometry, rockSurface } from './fortress';
+import { waterTint } from './water-dressing';
+import { plainGeometry, rockSurface, sliced } from './fortress';
 import { fbm, mistTexture, softSprite } from './textures';
 import { riverSource } from './waterfall';
 import { buildOutflowFalls, waterEnds } from './outflows';
@@ -206,7 +207,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     col.set([c.r, c.g, c.b], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const groundMat = withHeightFog(crags && quality !== 'low' ? rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), groundDetail().map) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }));
+  const groundMat = withHeightFog(crags && quality !== 'low' ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), groundDetail().map)) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }));
   const land = new THREE.Mesh(geo, groundMat);
   land.receiveShadow = true;
   if (!plateau) group.add(land); // shortcut: the land is still built (a few ms) when a painting replaces it; skip it if load time matters
@@ -220,12 +221,14 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const wz = p.getZ(i) + (z0 + z1) / 2, k = smooth(0, 20, Math.abs(wz < 0 ? wz : wz - H));
-      const w = THREE.MathUtils.lerp(3, 4.5, k);
+      const w = THREE.MathUtils.lerp(crags ? 2.6 : 3, 4.5, k);
       p.setXYZ(i, riv + (crags ? p.getX(i) / 5 : Math.sign(p.getX(i))) * w + Math.sin(wz * 0.07) * 4 * k, z0 < 0 ? levelN : levelS, wz);
     }
     if (crags) {
+      // the colours it leaves the board with
+      const wet = (x: number, y: number) => map.inBounds(x, y) && ['water', 'deep', 'falls'].includes(map.terrainAt(x, y).kind);
       const rgba: number[] = [], run: number[] = [], uv: number[] = [];
-      for (let i = 0; i < p.count; i++) { const edge = Math.abs((i % 5) - 2) / 2; rgba.push(0.012 + edge * 0.05, 0.035 + edge * 0.09, 0.085 + edge * 0.08, 0.95 - edge * 0.3); run.push(0, 1.1); uv.push(p.getX(i) * 0.25, p.getZ(i) * 0.25); }
+      for (let i = 0; i < p.count; i++) { const [r, gr, b, a] = waterTint(map, wet, riv - 2.45 + (i % 5) * 1.225, z0 < 0 ? 0.5 : H - 0.5, true, false); rgba.push(r * 0.6, gr * 0.6, b * 0.6, Math.min(1, a + 0.08)); run.push(0, 1.1); uv.push(p.getX(i) * 0.25, p.getZ(i) * 0.25); }
       g.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
       g.setAttribute('flow', new THREE.Float32BufferAttribute(run, 2));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));

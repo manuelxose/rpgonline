@@ -17,6 +17,7 @@ import {
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
 import { buildFortress, type Fortress } from './art/fortress';
+import { buildSiege, KIT as SIEGE_KIT } from './art/siege';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
@@ -302,6 +303,7 @@ export class BoardRenderer {
   private fort?: ReturnType<typeof buildFort>;
   /** Castles with stacked floors (MapDef.upper). */
   private fortress: Fortress | null = null;
+  private siege: ReturnType<typeof buildSiege> | null = null;
   private aimIn = 0;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
    *  rock over it cut away. */
@@ -530,6 +532,9 @@ export class BoardRenderer {
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
+    this.siege = buildSiege(this.map, this.opts.quality, this.fortress?.withCut);
+    this.scene.add(this.siege.group);
+    void this.siege.load(this.renderer).then(() => { this.shadowHot = 0.5; }, (e) => console.warn('siege kit', e));
     this.surroundings = buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality, this.renderer);
     this.scene.add(this.surroundings.group);
     this.terrain.group.traverse((o) => {
@@ -746,7 +751,7 @@ export class BoardRenderer {
         }
       }
     }
-    for (const d of m.def.decor) if (d.kind !== 'wall_torch') this.addProp(d.kind as PropKind, d.x, d.y, 0);
+    for (const d of m.def.decor) if (d.kind !== 'wall_torch' && !SIEGE_KIT[d.kind]) this.addProp(d.kind as PropKind, d.x, d.y, 0);
     this.mergeStaticProps();
   }
 
@@ -1371,12 +1376,15 @@ export class BoardRenderer {
   private showFloor(f: Floor, force = false) {
     if (f === this.viewLevel && !force) return;
     if (this.terrain?.deck) {
-      this.terrain.deck.visible = this.map.def.storeyLevel != null ? f === 1 : this.floorView !== 0;
+      this.terrain.deck.visible = this.map.def.storeyLevel != null ? f === 1 : this.floorView !== 0 && !(this.fortress && f < 0);
       this.matricesDirty = true;
     }
     const was = this.viewLevel;
     this.viewLevel = f;
     if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
+    // the gorge's mist lies at the height of the castle's caves: it stays out of them
+    // and so does the sky: an underground pool must not mirror it
+    if (this.fortress) { heightFog.density.value = f < 0 ? 0 : this.env?.heightFog?.density ?? 0; this.scene.environmentIntensity = f < 0 ? 0.08 : 0.18; }
     this.terrain?.fadeFalls(f < 0 ? 0.15 : 1); // the curtains hang over the lower floor too
     this.tintTerrain();
     if (f !== was) this.opts.onFloor?.(f);
@@ -1392,13 +1400,13 @@ export class BoardRenderer {
     if (this.opts.reducedMotion) step(1);
     else void this.tween.run(0.8, step, ease.inOutCubic);
   }
-  /** Cells within two of the lower floor: the trees there fold away while it is on view. */
+  /** Cells within two (six under a castle's crags) of the lower floor: the trees there fold away while it is on view. */
   private lowerSurrounds(): Uint8Array {
     if (this.nearLower) return this.nearLower;
-    const m = this.map, near = new Uint8Array(m.width * m.height);
+    const m = this.map, near = new Uint8Array(m.width * m.height), r = this.fortress ? 6 : 2;
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       if (!m.hasRoof(x, y)) continue;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (m.inBounds(x + dx, y + dy)) near[(y + dy) * m.width + x + dx] = 1;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (m.inBounds(x + dx, y + dy)) near[(y + dy) * m.width + x + dx] = 1;
     }
     return (this.nearLower = near);
   }
@@ -2094,7 +2102,7 @@ export class BoardRenderer {
         for (const { unit: u } of this.units.values()) if (!u.dead && !u.hidden && shows(u) && (u.side === 'hero' || u.id === this.selectedId)) watched.push({ cell: u, main: u.id === this.selectedId });
         if (this.hoverCell && shows(this.hoverCell) && this.fog[this.hoverCell.y * this.map.width + this.hoverCell.x]) watched.push({ cell: this.hoverCell, main: false });
       }
-      f.aim(typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state);
+      f.aim(this.viewLevel < 0 ? -1 : typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state);
       for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + 0.2); }
     }
     if (f.update(dt)) this.shadowHot = 0.2;

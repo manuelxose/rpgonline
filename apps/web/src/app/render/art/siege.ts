@@ -1,0 +1,75 @@
+/**
+ * Furniture of a siege, placed from data: every `decor` entry of a map whose kind is one of KIT, one InstancedMesh per kind and
+ * material (art/scripts/siege_kit.py). They only dress: what blocks the way is the terrain under them.
+ */
+import * as THREE from 'three';
+import type { GameMap } from '@aoth/game-core';
+import type { Quality } from './contracts';
+import { kitSurface, plainGeometry } from './fortress';
+import { withHeightFog } from './outdoors';
+import { gltfLoader } from './set-pieces';
+
+/** Footprint in cells, across and deep, before `scale`. */
+export const KIT: Record<string, [number, number]> = {
+  catapult: [1.2, 2.4], ram: [1.2, 3], ballista: [1.1, 1.1], mantlet: [1, 0.7], stakes: [1.1, 0.8], siege_ladder: [0.6, 1.1], wreck: [1, 1],
+  rack: [1, 0.4], stand: [0.6, 0.5], surgeon: [1.6, 0.6], cot: [0.6, 1.5], supplies: [0.9, 0.8], windlass: [1, 0.6], standard: [0.7, 0.4], great_bell: [1.4, 0.7],
+  nest: [1.2, 1.2], cocoon: [0.6, 0.6], web: [2, 0.2],
+};
+const FACES = { S: 0, E: 90, N: 180, W: 270 } as const;
+const turnOf = (d: GameMap['def']['decor'][number]) => THREE.MathUtils.degToRad(FACES[d.face] + (d.turn ?? 0));
+
+/** Cells under a kit piece: nothing else dresses them. */
+export function dressedCells(map: GameMap): Set<number> {
+  const out = new Set<number>();
+  for (const d of map.def.decor) {
+    const foot = KIT[d.kind];
+    if (!foot || d.z) continue;
+    const a = turnOf(d), s = d.scale ?? 1;
+    out.add(Math.round(d.y) * map.width + Math.round(d.x));
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+      const dx = x - d.x, dy = y - d.y, u = dx * Math.cos(a) - dy * Math.sin(a), v = dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(u) < (foot[0] * s) / 2 && Math.abs(v) < (foot[1] * s) / 2) out.add(y * map.width + x);
+    }
+  }
+  return out;
+}
+
+/** `cut`: the castle's section cut (fortress.ts), so what stands on a floor goes with it. */
+export function buildSiege(map: GameMap, quality: Quality, cut?: <T extends THREE.Material>(m: T) => T) {
+  const group = new THREE.Group(), gone: { dispose(): void }[] = [], list = map.def.decor.filter((d) => KIT[d.kind]);
+  group.name = 'siege';
+  let over = false;
+  const load = async (renderer: THREE.WebGLRenderer) => {
+    if (!list.length) return;
+    const gltf = await gltfLoader(renderer).loadAsync('/assets/models/environment/siege_kit.glb');
+    if (over) return;
+    gltf.scene.updateMatrixWorld(true);
+    const dress = (m: THREE.MeshStandardMaterial) => withHeightFog(cut ? cut(m) : m);
+    // the oak is weathered grey: these have stood in the rain
+    const mats: Record<string, THREE.MeshStandardMaterial> = {
+      oak_: dress(new THREE.MeshStandardMaterial({ ...kitSurface('oak', quality !== 'low'), vertexColors: true, color: new THREE.Color().setRGB(0.85, 1.02, 1.2) })),
+      plain_: dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.12 })),
+    };
+    gone.push(...Object.values(mats));
+    const at = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+    for (const kind of new Set(list.map((d) => d.kind))) {
+      const mine = list.filter((d) => d.kind === kind), node = gltf.scene.getObjectByName(kind);
+      node?.traverse((o) => {
+        const src = o as THREE.Mesh;
+        if (!src.isMesh) return;
+        const geo = plainGeometry(src), mesh = new THREE.InstancedMesh(geo, mats[(src.material as THREE.Material).name] ?? mats['plain_']!, mine.length);
+        mine.forEach((d, i) => {
+          const x = Math.round(d.x), y = Math.round(d.y), s = d.scale ?? 1;
+          mesh.setMatrixAt(i, at.compose(new THREE.Vector3(d.x + 0.5, map.surfaceY(x, y, d.z ?? 0), d.y + 0.5), q.setFromAxisAngle(up, turnOf(d)), new THREE.Vector3(s, s, s)));
+        });
+        mesh.castShadow = kind !== 'web';
+        mesh.receiveShadow = true;
+        mesh.raycast = () => {};
+        mesh.computeBoundingSphere();
+        gone.push(geo, mesh);
+        group.add(mesh);
+      });
+    }
+  };
+  return { group, load, dispose() { over = true; gone.forEach((d) => d.dispose()); group.removeFromParent(); } };
+}

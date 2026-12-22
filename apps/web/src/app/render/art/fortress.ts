@@ -78,6 +78,33 @@ export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture)
   return m;
 }
 
+/** The castle map's section: one height per cell, everything over it cut away. An empty map (size 0) cuts nothing. */
+const SECTION = { uCut: { value: null as THREE.Texture | null }, uCutSize: { value: new THREE.Vector2(0, 0) } };
+
+/** Land, rock and plants obey the section too, by the cell each point stands over (the caves are looked into through it). */
+export function sliced<T extends THREE.Material>(m: T): T {
+  if (m.userData['sliced']) return m; // some are shared between boards
+  m.userData['sliced'] = true;
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    was.call(m, s, r);
+    Object.assign(s.uniforms, SECTION);
+    s.vertexShader = 'varying vec3 vSliceAt;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec4 p = vec4(position - normal * .06, 1.);
+      #ifdef USE_INSTANCING
+        p = instanceMatrix * p;
+      #endif
+        vSliceAt = (modelMatrix * p).xyz; }`);
+    s.fragmentShader = 'varying vec3 vSliceAt; uniform sampler2D uCut; uniform vec2 uCutSize;\n' + s.fragmentShader.replace('void main() {', `void main() {
+      if (uCutSize.x > 0.) {
+        vec2 at = clamp(vSliceAt.xz, vec2(.5), uCutSize - .5);
+        if (vSliceAt.y > texture2D(uCut, at / uCutSize).r && distance(at, vSliceAt.xz) < 9.) discard;
+      }`);
+  };
+  m.customProgramCacheKey = () => 'sliced' + key;
+  return m;
+}
+
 /** Height of the walls that carry nothing: a roofless room shows its inside. */
 const FREE_WALL = 2.1;
 
@@ -208,6 +235,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   tex.minFilter = tex.magFilter = THREE.NearestFilter;
   tex.needsUpdate = true;
   const uniforms = { uCut: { value: tex }, uCutSize: { value: new THREE.Vector2(W, H) } };
+  SECTION.uCut.value = tex; SECTION.uCutSize.value.set(W, H);
   const withCut = <T extends THREE.Material>(m: T, cap = false): T => {
     const was = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
@@ -218,7 +246,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       s.vertexShader = head + 'uniform sampler2D uCut; uniform vec2 uCutSize;\n' + (cap ? 'attribute vec2 span;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec2 cell = floor(instanceMatrix[3].xz - instanceMatrix[2].xz * .12) + .5;
           float h = texture2D(uCut, cell / uCutSize).r;
-          ${cap ? 'transformed.y = h - .01; vCutBy = h > span.x && h < span.y - .02 ? -1. : 1.;' : 'vCutBy = (instanceMatrix * vec4(position, 1.)).y - h;'} }`);
+          ${cap ? 'transformed.y = h - .01 + position.y; vCutBy = h > span.x && h < span.y - .02 ? -1. : 1.;' : 'vCutBy = (instanceMatrix * vec4(position, 1.)).y - h;'} }`);
       s.fragmentShader = head + s.fragmentShader.replace('void main() {', `void main() {
         if (vCutBy > ${cap ? '0.' : 'fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) * .06'}) discard;`);
     };
@@ -237,7 +265,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   };
   const tint = new THREE.Color(), moss = new THREE.Color(0xa3b083), sun = new THREE.Color(0xfff6e6);
   const weather = (p: Put) => {
-    if (TIMBER.has(p.piece)) return tint.set(0x8f8478).multiplyScalar(0.85 + hash(p.x, p.z, p.y) * 0.3);
+    if (TIMBER.has(p.piece)) return tint.setRGB(0.6, 0.7, 0.8).multiplyScalar(0.85 + hash(p.x, p.z, p.y) * 0.3);
     const cx = THREE.MathUtils.clamp(Math.floor(p.x), 0, W - 1), cz = THREE.MathUtils.clamp(Math.floor(p.z), 0, H - 1), up = Math.max(0, p.y - map.groundY(cx, cz));
     const damp = Math.max(wet(cx, cz) * 0.8, 0.45 * Math.exp(-up * 0.9)) * (0.5 + hash(Math.floor(p.x / 3), Math.floor(p.z / 3), 5));
     return tint.set(0xffffff).lerp(sun, Math.min(1, up / 5) * 0.8).lerp(moss, Math.min(0.75, damp)).multiplyScalar(0.96 + hash(p.x, p.z, p.y) * 0.2 - damp * 0.12);
@@ -271,12 +299,30 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
     }
   };
 
+  // ---- the lower floor on view: how high the land round every cave may stand, so nothing rises between it and the camera
+  const under = new Float32Array(W * H).fill(OPEN);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (map.hasRoof(x, y)) for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+    if (map.inBounds(x + dx, y + dy)) under[(y + dy) * W + x + dx] = Math.min(under[(y + dy) * W + x + dx]!, map.groundY(x, y) + 2.1);
+  }
+
   // ---- the section of a wall that is cut: a lid that rides at the cut's height, so masonry reads as solid
   const solids: [number, number, number, number][] = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (const [lo, hi] of masonry(map, x, y)) solids.push([x, y, lo, hi]);
-  const lid = withCut(new THREE.MeshStandardMaterial({ color: 0x3a3733, roughness: 1 }), true);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const built = masonry(map, x, y);
+    if (map.hasRoof(x, y) || under[y * W + x]! >= OPEN) for (const [lo, hi] of built) solids.push([x, y, lo, hi]);
+    else solids.push([x, y, -20, Math.max(shape.heightAt(x, y), ...built.map((b) => b[1]))]); // over the caves the rock is solid all the way down
+  }
+  // the land beside the board is cut with it (sliced), so its section is closed as well
+  for (let y = -9; y < H + 9; y++) for (let x = -9; x < W + 9; x++) {
+    if (map.inBounds(x, y)) continue;
+    const ex = THREE.MathUtils.clamp(x, 0, W - 1), ey = THREE.MathUtils.clamp(y, 0, H - 1);
+    if (Math.hypot(x - ex, y - ey) < 9 && under[ey * W + ex]! < OPEN) solids.push([x, y, -20, Math.max(shape.heightAt(ex, ey), map.surfaceY(ex, ey, map.hasRoof(ex, ey) ? 1 : 0))]);
+  }
+  const lid = withCut(rockSurface(new THREE.MeshStandardMaterial({ color: 0x6a635b })), true);
   if (solids.length) {
-    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    // with an edge half a metre deep: where two cells are cut at different heights nothing shows between them
+    const top = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), side = new THREE.PlaneGeometry(0.998, 0.6).translate(0, -0.3, 0.499);
+    const g = mergeGeometries([top, ...[0, 1, 2, 3].map((k) => side.clone().rotateY(k * Math.PI / 2))])!;
     g.setAttribute('span', new THREE.InstancedBufferAttribute(new Float32Array(solids.flatMap((s) => [s[2], s[3]])), 2));
     const mesh = new THREE.InstancedMesh(g, lid, solids.length);
     mesh.name = 'fortress-section';
@@ -304,7 +350,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   };
 
   return {
-    group, floors, stone, load,
+    group, floors, stone, load, withCut,
     /** Is this height over the cell cut away? */
     hides: (x: number, y: number, h: number) => map.inBounds(x, y) && h > goal[y * W + x]! + 0.05,
     /** `floor`: the floor on view picked by hand (everything over it opens), or null: only what stands over or before `watched`. */
@@ -312,7 +358,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       goal.fill(OPEN);
       const lower = (x: number, y: number, h: number) => { if (map.inBounds(x, y)) goal[y * W + x] = Math.min(goal[y * W + x]!, h); };
       const open = (x: number, y: number, base: number) => { if (built(x, y)) lower(x, y, base + (map.terrainAt(x, y).kind === 'wall' || solidAt(x, y, base + 0.5) ? 1.05 : 1.95)); };
-      if (floor !== null) {
+      if (floor !== null && floor < 0) goal.set(under);
+      else if (floor !== null) {
         const bases = new Float32Array(W * H).fill(-OPEN);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
           const zs = map.surfaces(x, y).filter((z) => z <= floor && (z || floor <= 0));
@@ -375,6 +422,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       (floors.material as THREE.Material).dispose();
       [material, wood, crag, depth, lid].forEach((m) => m.dispose());
       tex.dispose();
+      if (SECTION.uCut.value === tex) { SECTION.uCut.value = null; SECTION.uCutSize.value.set(0, 0); }
       group.removeFromParent();
     },
   };

@@ -29,7 +29,8 @@ export interface MapDef {
   enemies: { defId: string; x: number; y: number; z?: number }[];
   reinforcementSpawns: Cell[];
   loot: Record<string, string[]>;
-  decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W' }[];
+  /** Things that only dress. Siege pieces (web: art/siege.ts) may stand between cells, on a surface `z`, turned a further `turn` degrees. */
+  decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W'; z?: number; turn?: number; scale?: number }[];
   objectives: { id: string; text: string; total: number }[];
   /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, each Hollow turn a cultist
    *  holds a rune, or twice each Hollow turn while a raider holds the raided area (MissionDef.relief). */
