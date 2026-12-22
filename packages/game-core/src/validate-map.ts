@@ -1,6 +1,6 @@
 import { createGame } from './engine';
 import { validateEnvironment } from './environment';
-import { AUTO_GROUND, ELEVATION_RULES, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, isWalkable, levelGap, registerMap, unregisterMap, type MapDef } from './map';
+import { AUTO_GROUND, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, isWalkable, levelGap, registerMap, unregisterMap, type MapDef } from './map';
 import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { ITEMS } from './content/items';
@@ -17,8 +17,9 @@ export function validateMapDef(def: MapDef): string[] {
   const out = validateEnvironment(def.underground, def.rows);
   const { width: w, height: h } = m;
   const cell = (c: { x: number; y: number }) => `${c.x},${c.y}`;
-  const walk = (c: { x: number; y: number; z?: number }) => c.z ? m.hasDeck(c.x, c.y) : m.inBounds(c.x, c.y) && m.terrainAt(c.x, c.y).walk && !'DGCXBHOS'.includes(m.char(c.x, c.y));
-  const tiered = !!(def.elevation || def.deck);
+  const walk = (c: { x: number; y: number; z?: number }) => c.z ? m.hasSurface(c.x, c.y, c.z) : m.inBounds(c.x, c.y) && m.terrainAt(c.x, c.y).walk && !'DGCXBHOS'.includes(m.char(c.x, c.y));
+  const tiered = !!(def.elevation || def.deck || def.upper);
+  const at = (c: { x: number; y: number; z?: number }) => `${c.x},${c.y}${c.z ? ` (planta ${c.z})` : ''}`;
 
   // border (a wall in dungeons; outdoors any impassable edge: thicket, trees, deep water, cliff rock), areas
   // an exit may open on the edge: a way up onto a bridge off the board, a road out
@@ -30,8 +31,11 @@ export function validateMapDef(def: MapDef): string[] {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (m.hasRoof(x, y)) { if (m.surfaceLevel(x, y, 1) - m.levelAt(x, y) < ROOF_CLEARANCE) out.push(`El subsuelo de ${x},${y} tiene menos de ${ROOF_CLEARANCE} niveles de roca encima.`); }
     else if (m.hasDeck(x, y) && m.terrainAt(x, y).walk && m.surfaceLevel(x, y, 1) - m.levelAt(x, y) < 3) out.push(`El tablero de ${x},${y} pasa a menos de 3 niveles del suelo transitable.`);
+    // every storey leaves room to stand under the next one
+    const zs = m.surfaces(x, y).filter((z) => z || m.terrainAt(x, y).walk);
+    for (let i = 1; i < zs.length; i++) if (zs[i]! > 1 && m.surfaceLevel(x, y, zs[i]) - m.surfaceLevel(x, y, zs[i - 1]) < 3) out.push(`La planta ${zs[i]} de ${x},${y} pasa a menos de 3 niveles de la de abajo.`);
     if (tiered && '/s'.includes(m.char(x, y))) {
-      const lv = m.levelAt(x, y), around = [[1, 0], [-1, 0], [0, 1], [0, -1]].flatMap(([dx, dy]) => { const nx = x + dx!, ny = y + dy!; return m.inBounds(nx, ny) ? [...(m.terrainAt(nx, ny).walk ? [m.levelAt(nx, ny)] : []), ...(m.hasDeck(nx, ny) ? [m.surfaceLevel(nx, ny, 1)] : [])] : []; });
+      const lv = m.levelAt(x, y), around = [[1, 0], [-1, 0], [0, 1], [0, -1]].flatMap(([dx, dy]) => { const nx = x + dx!, ny = y + dy!; return m.inBounds(nx, ny) ? m.surfaces(nx, ny).filter((z) => z || m.terrainAt(nx, ny).walk).map((z) => m.surfaceLevel(nx, ny, z)) : []; });
       if (!around.some((l) => l > lv) && !around.some((l) => l < lv)) out.push(`La escalera o rampa de ${x},${y} no une dos alturas.`);
     }
   }
@@ -62,18 +66,19 @@ export function validateMapDef(def: MapDef): string[] {
   if (def.mission?.next && !MAPS[def.mission.next.mapId]) out.push(`El tramo siguiente «${def.mission.next.mapId}» no existe.`);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if ('DG'.includes(m.char(x, y))) {
-      const ew = m.terrainAt(x - 1, y).kind === 'wall' && m.terrainAt(x + 1, y).kind === 'wall';
-      const ns = m.terrainAt(x, y - 1).kind === 'wall' && m.terrainAt(x, y + 1).kind === 'wall';
+      // a leaf of a wide gate may lean on the next leaf
+      const jamb = (jx: number, jy: number) => m.terrainAt(jx, jy).kind === 'wall' || 'DG'.includes(m.char(jx, jy));
+      const ew = jamb(x - 1, y) && jamb(x + 1, y), ns = jamb(x, y - 1) && jamb(x, y + 1);
       if (!ew && !ns) out.push(`La puerta o reja de ${x},${y} debe estar entre dos muros.`);
     }
   }
 
   // units
   const taken = new Set<string>();
-  const place = (c: { x: number; y: number }, what: string) => {
-    if (!walk(c)) out.push(`${what} en ${cell(c)} no está en una casilla libre y transitable.`);
-    if (taken.has(cell(c))) out.push(`${what} en ${cell(c)} comparte casilla.`);
-    taken.add(cell(c));
+  const place = (c: { x: number; y: number; z?: number }, what: string) => {
+    if (!walk(c)) out.push(`${what} en ${at(c)} no está en una casilla libre y transitable.`);
+    if (taken.has(at(c))) out.push(`${what} en ${at(c)} comparte casilla.`);
+    taken.add(at(c));
   };
   if (def.heroSpawns.length !== HERO_IDS.length) out.push(`Hacen falta ${HERO_IDS.length} salidas de héroe; hay ${def.heroSpawns.length}.`);
   def.heroSpawns.forEach((c, i) => { place(c, `La salida del héroe ${i + 1}`); if (m.areaAt(c.x, c.y) !== def.startArea) out.push(`La salida del héroe ${i + 1} no está en el área de inicio.`); });
@@ -82,17 +87,19 @@ export function validateMapDef(def: MapDef): string[] {
     const d = UNIT_DEFS[e.defId];
     if (!d || d.side !== 'enemy') { out.push(`Enemigo desconocido «${e.defId}».`); continue; }
     place(e, d.name);
-    if (d.boss) { bosses++; if (m.areaAt(e.x, e.y) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
+    if (d.boss) { bosses++; if (!def.mission?.siege && m.areaAt(e.x, e.y) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
     else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }
-  const heralds = def.mission?.maw?.guard ? 2 : 1; // the Maw keeps a second herald as its guard (MISIONES FIN-B)
+  const heralds = def.mission?.maw?.guard || def.mission?.siege ? 2 : 1; // the Maw keeps a second herald as its guard (MISIONES FIN-B)
   if (classic ? bosses !== heralds : bosses > heralds) out.push(`Hace falta exactamente ${heralds} jefe${heralds > 1 ? 's' : ''}; hay ${bosses}.`);
-  for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
+  // with a calendar of its own (MissionDef.spawners) reinforcements come from anywhere
+  for (const c of def.reinforcementSpawns) if (!walk(c) || (!def.mission?.spawners && m.areaAt(c.x, c.y) !== def.bossArea)) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
   for (const [k, items] of Object.entries(def.loot)) {
     const [x, y] = k.split(',').map(Number) as [number, number];
     if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre, sarcófago ni nada hundido.`);
     for (const it of items) if (!ITEMS[it]) out.push(`Botín en ${k}: objeto desconocido «${it}».`);
   }
+  out.push(...links(def, m, walk, at));
   if (out.length) return out;
 
   // connectivity, on a real game state (needs the def registered for createGame/getMap; restored afterwards)
@@ -113,7 +120,7 @@ export function validateMapDef(def: MapDef): string[] {
     const reach = computeReach(s, m, hero, 999);
     for (const a of def.areas) {
       let ok = false;
-      for (let y = a.rect.y0; y <= a.rect.y1 && !ok; y++) for (let x = a.rect.x0; x <= a.rect.x1 && !ok; x++) ok = reach.has(y * w + x) || reach.has((h + y) * w + x);
+      for (let y = a.rect.y0; y <= a.rect.y1 && !ok; y++) for (let x = a.rect.x0; x <= a.rect.x1 && !ok; x++) ok = m.surfaces(x, y).some((z) => reach.has((z * h + y) * w + x));
       if (!ok) out.push(`No se puede llegar al área «${a.id}».`);
     }
     for (const o of Object.values(s.objects)) if (o.kind !== 'trap' && !findPathAStar(s, m, hero, o, true)) out.push(`No se puede llegar a ${o.kind} (${cell(o)}).`);
@@ -121,18 +128,51 @@ export function validateMapDef(def: MapDef): string[] {
     if (tiered) {
       // with heights a neighbouring cell is not enough: some reachable surface must be within a blade's reach of each enemy
       const cells = [...reach.keys()].map((k) => ({ x: k % w, y: Math.floor(k / w) % h, z: Math.floor(k / (w * h)) || undefined }));
-      for (const e of def.enemies) if (!cells.some((c) => Math.max(Math.abs(c.x - e.x), Math.abs(c.y - e.y)) <= 1 && levelGap(m, c, e) <= ELEVATION_RULES.meleeLevels)) out.push(`Ningún héroe puede llegar a combatir con ${e.defId} (${cell(e)}): queda tras un desnivel.`);
+      for (const e of def.enemies) if (!cells.some((c) => Math.max(Math.abs(c.x - e.x), Math.abs(c.y - e.y)) <= 1 && levelGap(m, c, e) <= m.rules.meleeLevels)) out.push(`Ningún héroe puede llegar a combatir con ${e.defId} (${cell(e)}): queda tras un desnivel.`);
       // every walkable surface should be reachable: a platform nobody can climb to is a mistake; scenery outside every area
       // (islets floating beyond the void, raven-islets.ts) is not meant to be reached
       const lost: string[] = [];
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const z of m.surfaces(x, y)) {
         if (!walk({ x, y, z }) || reach.has((z * h + y) * w + x) || !m.areaAt(x, y) || (!z && !isWalkable(s, m, x, y))) continue; // a chest stands on its cell
-        lost.push(z ? `${x},${y} (tablero)` : `${x},${y}`);
+        lost.push(z > 1 ? at({ x, y, z }) : z ? `${x},${y} (tablero)` : `${x},${y}`);
       }
       if (lost.length) out.push(`${lost.length} casillas transitables quedan aisladas, sin escalera ni rampa (por ejemplo ${lost.slice(0, 3).join('; ')}).`);
     }
   } finally {
     if (prev) registerMap(prev); else unregisterMap(def.id);
+  }
+  return out;
+}
+
+type At = { x: number; y: number; z?: number };
+/** Everything that names a cell or an object besides the layout: links, placed objects, siege, calendar and events. */
+function links(def: MapDef, m: GameMap, walk: (c: At) => boolean, at: (c: At) => string): string[] {
+  const out: string[] = [], ids = new Set(m.initialObjects().map((o) => o.id)), mission = def.mission;
+  const free = (c: At, what: string) => { if (!walk(c)) out.push(`${what}: ${at(c)} no es una casilla libre y transitable.`); };
+  const known = (id: string, what: string) => { if (!ids.has(id)) out.push(`${what}: no existe el objeto «${id}».`); };
+  const kind = (id: string, what: string) => { if (UNIT_DEFS[id]?.side !== 'enemy') out.push(`${what}: enemigo desconocido «${id}».`); };
+  if (ids.size !== m.initialObjects().length) out.push('Hay objetos con el mismo id.');
+  for (const o of def.objects ?? []) free(o, `Objeto ${o.id ?? o.kind}`);
+  (def.links ?? []).forEach((l, i) => {
+    const what = `Enlace ${i + 1} (${l.kind})`;
+    if (l.cells.length < 2) out.push(`${what}: necesita al menos dos casillas.`);
+    l.cells.forEach((c) => free(c, what));
+    if (l.gate) known(l.gate, what);
+  });
+  const s = mission?.siege;
+  if (s) {
+    if (!def.clock || !mission.survive) out.push('Un asedio necesita reloj y que agotarlo sea la victoria (survive).');
+    if (s.gates && s.gates.levers.length !== s.gates.groups.length) out.push('Cada puerta del asedio necesita su palanca.');
+    for (const id of [...(s.gates?.levers ?? []), ...(s.gates?.groups.flatMap((g) => g.objects) ?? [])]) known(id, 'Asedio');
+    if (s.breach && !def.rows.join('').match(/[Z<>]/)) out.push('Un asedio con brecha necesita una salida (Z).');
+    for (const id of [...Object.keys(s.breach?.leaders ?? {}), ...(s.breach?.runners ?? []), ...(s.wings ? [s.wings.defId] : [])]) kind(id, 'Asedio');
+    for (const c of [...(s.wings?.landings ?? []), ...(s.rescue ?? [])]) free(c, 'Asedio');
+  }
+  for (const p of mission?.spawners ?? []) { p.kinds.forEach((k) => kind(k, `Refuerzo ${p.id}`)); p.points.forEach((c) => free(c, `Refuerzo ${p.id}`)); if (!p.points.length) out.push(`Refuerzo ${p.id}: no tiene puntos de entrada.`); }
+  for (const e of mission?.events ?? []) for (const f of e.effects) {
+    if (f.type === 'object') known(f.id, `Suceso ${e.id}`);
+    else if (f.type === 'collapse') { for (const c of f.cells) if (!c.z || !m.hasSurface(c.x, c.y, c.z)) out.push(`Suceso ${e.id}: ${at(c)} no tiene una planta que pueda hundirse.`); }
+    else if (f.type === 'spawn') { f.kinds.forEach((k) => kind(k, `Suceso ${e.id}`)); f.points.forEach((c) => free(c, `Suceso ${e.id}`)); }
   }
   return out;
 }

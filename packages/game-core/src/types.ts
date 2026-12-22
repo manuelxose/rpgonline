@@ -6,7 +6,8 @@ import type { Msg } from './i18n';
 export type Side = 'hero' | 'enemy' | 'npc';
 export type Phase = 'heroes' | 'enemies' | 'victory' | 'defeat';
 
-/** `z`: walkable surface of the cell, 0 (or absent) the ground, 1 the deck above it (a bridge, an upper floor). */
+/** `z`: walkable surface of the cell, 0 (or absent) the ground, 1 the deck above it (a bridge, an upper floor), 2 and up the
+ *  storeys of `MapDef.upper`. */
 export interface Cell { x: number; y: number; z?: number }
 
 /** Ivory: the attack die every attack rolls. Crimson/amber: power. Ash/steel/obsidian: light/medium/heavy defence. */
@@ -37,7 +38,7 @@ export interface Unit {
   side: Side;
   x: number;
   y: number;
-  /** Surface it stands on: absent on the ground, 1 on the deck over its cell (MapDef.deck). */
+  /** Surface it stands on: absent on the ground, 1 on the deck over its cell (MapDef.deck), 2 and up on MapDef.upper. */
   z?: number;
   hp: number;
   maxHp: number;
@@ -136,6 +137,8 @@ export interface MapObject {
   kind: ObjectKind;
   x: number;
   y: number;
+  /** Surface it stands on (MapDef.objects); absent on the ground. */
+  z?: number;
   /** open/closed, broken, active, used, searched, triggered, taken... */
   state: string;
   /** Loot item ids contained (chests, barrels, sarcophagi, loot pickups). */
@@ -200,10 +203,18 @@ export interface GameState {
   /** The Hollow's omen deck and hidden hand (§16); redacted snapshots carry only `handCount`. */
   hollow?: { deck: string[]; hand: string[]; discard: string[]; usedOn: string[]; handCount?: number };
   flags: Record<string, boolean | number>;
-  /** Monsters that broke out through the city gate (INT-B). */
+  /** Monsters that broke out through the city gate (INT-B), or the points they scored (SiegeDef.breach). */
   escaped?: number;
+  /** A siege under way: the gate group each lever works (secret until pulled) and those already known. */
+  siege?: { levers: Record<string, number>; known: string[] };
+  /** Board events and one-off spawners already spent. */
+  fired?: string[];
   /** Lava that came after the map was drawn (MISIONES II-1b), by "x,y": the last round it lasts, or 0 for good. */
   lava?: Record<string, number>;
+  /** Ground that changed during the game (a breach, a cave-in), by "x,y": the MapDef.rows character the cell has now. */
+  terrain?: Record<string, string>;
+  /** Surfaces over the ground that collapsed, as "x,y,z". */
+  gone?: string[];
   /** Burning cells a Living Slag leaves behind until its next activation (MISIONES §5.1). */
   trails?: { x: number; y: number; by: string }[];
   telegraphs: Telegraph[];
@@ -276,7 +287,7 @@ export interface AttackBreakdown {
 export type GameEvent =
   | { type: 'phase'; phase: Phase; round: number }
   | { type: 'activated'; unitId: string }
-  | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' }
+  | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'fall' | 'fly' }
   | { type: 'attack'; attackerId: string; targetId: string; abilityId: string; style: 'melee' | 'ranged' | 'magic'; breakdown: AttackBreakdown; hpAfter: number; killed: boolean; downed: boolean }
   | { type: 'abilityCast'; unitId: string; abilityId: string; cells?: Cell[]; center?: Cell; targetId?: string; style: 'melee' | 'ranged' | 'magic' | 'support' }
   /** A hero's standing capacity made a difference (§2). */
@@ -289,13 +300,15 @@ export type GameEvent =
   | { type: 'loot'; heroId: string; itemIds: string[]; objectId?: string }
   | { type: 'trap'; unitId: string; objectId: string; damage: number }
   | { type: 'revived'; unitId: string; byId: string; hpAfter: number }
-  | { type: 'spawned'; unitId: string; x: number; y: number }
+  | { type: 'spawned'; unitId: string; x: number; y: number; z?: number }
   | { type: 'telegraph'; telegraph: Telegraph }
   | { type: 'telegraphResolved'; telegraphId: string }
   | { type: 'bossIntro'; unitId: string }
   | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' }
   | { type: 'objective'; id: string; progress: number; total: number }
   | { type: 'section'; mapId: string }
+  /** The board itself changed (GameState.terrain, GameState.gone): cells to redraw, and what the players see and hear. */
+  | { type: 'terrain'; cells: Cell[]; effect: 'breach' | 'collapse' | 'rubble' }
   /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */
   | { type: 'lava' }
   | { type: 'clock'; progress: number; limit: number }

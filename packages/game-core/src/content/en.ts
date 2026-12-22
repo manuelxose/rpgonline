@@ -3,7 +3,7 @@
  * this table is keyed by the same ids and `i18n.spec.ts` checks it is complete.
  */
 export interface UnitText { name: string; title: string; role: string; defenseLabel?: string; lore: string; bossText?: { intro: string; defensive: string; enraged: string; defeated: string } }
-export interface MapText { name: string; intro: string; areas: Record<string, string>; objectives: Record<string, string> }
+export interface MapText { name: string; intro: string; areas: Record<string, string>; objectives: Record<string, string>; gates?: string[]; events?: Record<string, string> }
 
 export const CONTENT_EN: {
   units: Record<string, UnitText>;

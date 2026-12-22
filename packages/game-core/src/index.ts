@@ -8,6 +8,7 @@ export * from './environment';
 export * from './pathfinding';
 export * from './stats';
 export * from './engine';
+export * from './siege';
 export * from './redact';
 export * from './bot';
 export * from './campaign-book';

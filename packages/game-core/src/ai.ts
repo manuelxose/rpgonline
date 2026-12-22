@@ -1,7 +1,7 @@
 import type { Cell, GameState, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
-import { ELEVATION_RULES, chebyshev, getMap, isWalkable, kindAt, levelGap } from './map';
-import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
+import { chebyshev as flat, distance, getMap, hasCover, isWalkable, kindAt, levelGap, type Spot } from './map';
+import { computeReach, exitCost, stepCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
 import {
@@ -9,7 +9,7 @@ import {
   howl,
 } from './engine';
 import { ref } from './i18n';
-import { cellCost } from './map';
+import { siegeTurn, runnerGoal } from './siege';
 
 interface Option {
   score: number;
@@ -19,6 +19,12 @@ interface Option {
   center?: Cell;
   why: string;
 }
+
+/** Cells between two figures on this map, height included where it counts (rules.verticalRange). */
+let board: ReturnType<typeof getMap>;
+const chebyshev = (a: Spot, b: Spot) => (board ? distance(board, a, b) : flat(a, b));
+/** Same cell and same floor. */
+const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 
 /**
  * Transparent utility AI: enumerates (destination, ability, target) triples that obey the
@@ -44,6 +50,7 @@ function fallenHeartFor(s: GameState, e: Unit): Unit | undefined {
 /** `oneAction`: the monster strikes from where it stands or, with no one in reach, makes a single move. */
 export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const { s, map } = ctx;
+  board = map;
   const def = unitDef(e);
   const targets = foes(s);
   if (!targets.length) return;
@@ -51,7 +58,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const budget = frozen ? 0 : movementOf(e, s);
   const reach = computeReach(s, map, e, budget);
   // a large monster may only end where its body fits (§15)
-  let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...(oneAction ? [] : reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c)))];
+  let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, ...(e.z ? { z: e.z } : {}), cost: 0 }, ...(oneAction ? [] : reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c)))];
   // the Crucible's herald (MISIONES II-1b) and the Palanquin's bearers (II-2b) tend it: they fight only from beside it,
   // and go back to it otherwise
   const cru = map.def.mission?.crucible;
@@ -70,6 +77,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const quest = map.def.mission?.ember;
   const carrier = quest ? targets.find(carriesEmber) : undefined;
   if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
+  if (!frozen && siegeTurn(ctx, e, budget, oneAction)) return;
   const options: Option[] = [];
   // the ritual clock (Ábside): cultists want to stand on runes
   const ritual = map.def.clock?.rule === 'ritual' && e.defId === 'ashen_cultist';
@@ -85,9 +93,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
         const adjacentHeroes = targets.filter((h) => chebyshev(h, c) <= 1).length;
         for (const t of targets) {
           if (chebyshev(c, t) > a.range) continue;
-          if (a.style === 'melee' && levelGap(map, c, t) > ELEVATION_RULES.meleeLevels) continue;
+          if (a.style === 'melee' && levelGap(map, c, t) > map.rules.meleeLevels) continue;
           if (a.los && !hasLineOfSight(s, map, c, t)) continue;
-          const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a, map), a.pierce ?? 0));
+          const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a, map), a.pierce ?? 0)) * (ranged && hasCover(s, map, c, t) ? 0.7 : 1);
           let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c) + (onRune(c) ? 12 : 0);
           const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
           if (exp >= t.hp) why.push('puede rematar');
@@ -125,7 +133,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
         if (chebyshev(e, center) > a.range) continue;
         const n = targets.filter((h) => chebyshev(h, center) <= 1).length;
         const score = n >= 2 ? 11 * n : 5;
-        options.push({ score, cell: cells[0], ability: a, center: { x: center.x, y: center.y }, why: `${n} héroes en el área` });
+        options.push({ score, cell: cells[0], ability: a, center: { x: center.x, y: center.y, ...(center.z ? { z: center.z } : {}) }, why: `${n} héroes en el área` });
       }
     } else if (a.special === 'summon') {
       const kind = unitDef(e).summon ?? 'hollow_guard';
@@ -135,29 +143,34 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   }
 
   function danger(c: Cell): number {
+    if (c.z) return 0;
     const k = kindAt(s, map, c.x, c.y);
     return k === 'pit' || k === 'lava' ? 20 : 0;
   }
 
+  // a runner strikes only from where it gets to on its way out (SiegeDef.breach)
+  const goal = !frozen && !oneAction ? runnerGoal(ctx, e, budget, cells) : undefined;
+  if (goal?.exit) { trace(ctx, `${name(e)} alcanza la salida.`); walkBudget(ctx, e, goal.path, budget * 2); return; }
+  if (goal) for (let i = options.length - 1; i >= 0; i--) if (!same(options[i]!.cell, goal.cell)) options.splice(i, 1);
   options.sort((p, q) => q.score - p.score);
   const best = options[0];
   // two actions (§15): one that strikes without moving howls first; one with no one to strike moves and howls
   const howls = def.abilities.includes('howl') && !frozen ? (c: Cell) => targets.filter((h) => h.side === 'hero' && chebyshev(h, c) <= 3).length : undefined;
-  if (howls && !oneAction && best && best.cell.x === e.x && best.cell.y === e.y && howls(e)) howl(ctx, e);
+  if (howls && !oneAction && best && same(best.cell, e) && howls(e)) howl(ctx, e);
   if (howls && !best) {
     const spot = cells.filter((c) => howls(c)).sort((p, q) => howls(q) - howls(p) || p.cost - q.cost)[0];
     if (spot) {
       trace(ctx, `${name(e)} aúlla desde (${spot.x},${spot.y}).`);
-      if (spot.x !== e.x || spot.y !== e.y) moveAlong(ctx, e, pathFromReach(map, reach, spot)!);
-      if (!e.dead && e.x === spot.x && e.y === spot.y && !(oneAction && spot.cost)) howl(ctx, e);
+      if (!same(spot, e)) moveAlong(ctx, e, pathFromReach(map, reach, spot)!);
+      if (!e.dead && same(e, spot) && !(oneAction && spot.cost)) howl(ctx, e);
       return;
     }
   }
   if (best) {
     trace(ctx, `${name(e)} → ${best.ability.name}${best.target ? ` sobre ${name(best.target)}` : ''} desde (${best.cell.x},${best.cell.y}) · utilidad ${best.score.toFixed(1)} [${best.why}] · ${options.length} opciones`);
-    if (best.cell.x !== e.x || best.cell.y !== e.y) moveAlong(ctx, e, pathFromReach(map, reach, best.cell)!);
+    if (!same(best.cell, e)) moveAlong(ctx, e, pathFromReach(map, reach, best.cell)!);
     // a pit or lava on the way may have stopped or felled it
-    if (e.dead || e.x !== best.cell.x || e.y !== best.cell.y) return;
+    if (e.dead || !same(e, best.cell)) return;
     perform(ctx, e, best);
     return;
   }
@@ -169,6 +182,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     if (rune) { trace(ctx, `${name(e)} ocupa una runa del rito.`); moveAlong(ctx, e, pathFromReach(map, reach, rune)!); return; }
   }
   // no attack this activation: both actions go to moving (§15)
+  if (goal) { trace(ctx, `${name(e)} corre hacia la salida.`); walkBudget(ctx, e, goal.path, budget * 2); return; }
   // the breach (MISIONES INT-B): with no one to strike, a monster heads for the city gate
   if (map.def.mission?.breakout && !isBoss(e)) {
     const path = pathToExit(s, map, e);
@@ -270,7 +284,7 @@ function walkBudget(ctx: Ctx, e: Unit, path: Cell[], budget: number): void {
   for (let i = 1; i < path.length; i++) {
     const c = path[i];
     const from = path[i - 1]!;
-    spent += cellCost(s, map, c.x, c.y, map.surfaceLevel(from.x, from.y, from.z), c.z) + exitCost(map, e, c.x, c.y);
+    spent += stepCost(s, map, from, c) + exitCost(map, e, c.x, c.y);
     if (spent > budget) break;
     if (!unitAt(s, c.x, c.y, c.z ?? 0) && isWalkable(s, map, c.x, c.y, c.z) && (!e.tail || tailFor(s, map, e, c))) end = i;
   }

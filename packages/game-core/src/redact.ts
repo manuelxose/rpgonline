@@ -21,6 +21,7 @@ export function redactState(state: GameState, opts: { debug?: boolean } = {}): G
     if (o.kind === 'fissure') delete o.attribute; // the attribute that closes it is secret (MISIONES INT-B)
     if (!o.known) delete o.plan; // so is the chest that hides the Vein Map (MISIONES II-1a)
   }
+  if (s.siege && !opts.debug) for (const id of Object.keys(s.siege.levers)) if (!s.siege.known.includes(id)) delete s.siege.levers[id]; // which gate a lever works is learnt by pulling it
   if (!opts.debug) for (const u of Object.values(s.units)) delete u.trueMirror; // which mirror holds Seradyn is secret (MISIONES II-2a)
   if (s.order) { const at = s.order[s.turn ?? 0]; s.order = s.order.filter((id) => s.units[id]); s.turn = Math.max(0, s.order.indexOf(at!)); } // hidden monsters stay out of the turn bar
   if (!opts.debug) s.aiTrace = [];
