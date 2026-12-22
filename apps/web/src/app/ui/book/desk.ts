@@ -19,7 +19,7 @@ export interface View { page: Page; p: BookProgress }
 export const key = ({ page: g, p }: View) => [g.kind, 'scene' in g ? g.scene : '', 'past' in g ? g.past : '', 'at' in g ? g.at : '', g.kind === 'scene' && g.past === undefined ? p.journal.filter((j) => j.kind === 'scene').length : ''].join('|');
 
 /** Pictures still to be painted (docs/CAMPANA.md). Pages fall back to the picture of their scene. */
-const UNPAINTED = new Set<string>();
+const UNPAINTED = new Set(['bastian', 'noa', 'lope', 'tiso', 'jimena', 'candela', 'anselmo', 'varkhul', 'portero', 'elias', 'hueco'].map((id) => 'who-' + id));
 export const painted = (id: string) => !UNPAINTED.has(id);
 
 /** Pictures of the campaign library. */
@@ -62,9 +62,10 @@ export class Desk {
     // never keeps telling, or narrating, a scene the group has already left. Someone leafing back stays where they are.
     effect(() => {
       const p = this.campaign.prog();
+      if (this.flip()) return; // looked at again when the sheet lands
       untracked(() => {
         const v = this.view();
-        if (p && v && this.opened() && !this.flip() && !this.past() && v.page.kind !== 'flyleaf' && v.p.rev !== p.rev) this.home();
+        if (p && v && this.opened() && !this.past() && v.page.kind !== 'flyleaf' && v.p.rev !== p.rev) this.home();
       });
     });
   }

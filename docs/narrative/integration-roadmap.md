@@ -6,18 +6,16 @@ Cómo llevar el Capítulo I al libro que ya existe, sin prototipo aparte. Cada f
 
 Escenas, elecciones con condición, consecuencias (`flag`, `meet`, `discover`, `world`, `wound`, `item`, `gold`), cadenas de escenas con `next`, eventos de mapa y de campamento, crónica, retratos, reparto con `castBook`, voces por línea y la misión `crypt`.
 
-## Fase 1 — El capítulo en texto (sin tocar el motor)
+## Fase 1 — El capítulo en texto (sin tocar el motor) · **hecha**
 
-Resultado: las 64 escenas se leen y se deciden, con las alternativas provisionales.
+El Capítulo I se lee y se decide en el libro. Se juegan las 8 escenas que ya existían y 46 de las 56 nuevas, más las cuatro páginas que sustituyen a los encuentros. Las otras diez necesitan un desenlace que todavía no existe: las derrotas de las escaramuzas, la retirada y los grados de la cripta.
 
-1. `ashes-book.ts`: encadenar `prologue` → `c1_lead` … → `c1_voice_*` por `next`; los nodos de encuentro son páginas con el desenlace de `provisional`.
-2. Llegar a la cripta desde la última `c1_voice_*`. Hoy el prólogo acaba en el mapa y la cripta es su único destino: se conserva; el mapa se abre tras la voz.
-3. `epilogue` de `crypt`: `crypt_won` y `crypt_lost` siguen con los desenlaces por plan.
-4. `characters`: añadir `bastian`, `noa`, `lope`, `tiso`, `jimena`, `candela`, `anselmo`, `varkhul`, `portero` y `elias`.
-5. Las líneas con condición se omiten, salvo donde la escena se queda sin sentido: ahí se duplica la escena con otra condición en `next`. `c1_eve › stories` se oculta hasta la fase 2: sin las historias no tiene sentido.
-6. Pruebas: ampliar `campaign-book.spec.ts` con un recorrido por cada final (V1–V4, D1–D3).
-
-**Guardados:** una partida empezada tiene `prologue_bells` ya leído. No se la obliga a volver: solo las campañas nuevas empiezan por el Capítulo I. Los ids existentes no cambian.
+- **Origen del texto.** `packages/game-core/src/content/ashes-chapter-1.ts` lo genera `node tools/check-narrative.mjs --write` a partir del guion y del grafo. No se edita a mano; sin `--write`, la herramienta avisa si está anticuado.
+- **Líneas con condición.** Se omiten, con las excepciones declaradas en esa herramienta: cuatro escenas desdobladas (`SPLIT`), líneas que se cuentan al elegir el plan (`MOVED`) y una que vale siempre (`ALWAYS`). Las líneas escritas para «quien no sea X» se dicen siempre. `c1_eve › stories` está oculta.
+- **Encuentros.** Los cuentan las [páginas provisionales](volumes/volume-01/chapter-01/dialogues/provisional.md).
+- **Láminas.** Cada una sin pintar usa la existente que indica `standIn` en `assets.json`. Al pintarla, basta cambiar su `status` y regenerar. Los retratos pendientes están en `UNPAINTED`, en `desk.ts`.
+- **Guardados.** Quien tenía el prólogo terminado sigue como antes: de las campanas al mapa y de la cripta al campamento.
+- **Pruebas.** `ashes-chapter-1.spec.ts` recorre todas las decisiones y los siete finales; `e2e/book.spec.ts` lo lee en el navegador.
 
 ## Fase 2 — Condiciones en las líneas
 
@@ -30,6 +28,8 @@ Resultado: las 64 escenas se leen y se deciden, con las alternativas provisional
 | Rescatados y vida del PNJ en `MissionReport` | motor y servidor | Pequeño |
 
 Cuidado: hoy la narración es **una toma por escena**, atada por `narrationHash` al texto exacto de todas sus líneas; si cambia una, esa toma deja de sonar. Las ocho escenas existentes no cambian, así que conservan las suyas. Una escena con líneas condicionadas necesita una toma por línea (`escena.NN`): ampliar `NarrationManifest` y `cueFor` en `packages/game-core/src/narration.ts`.
+
+Al terminar esta fase se vacían `SPLIT` y `MOVED`. Las cuatro escenas desdobladas (`c1_gate_father_lot_known`, `c1_gate_formal_lot_known`, `c1_won_seal_went_tower`, `c1_anselmo_rope_cut`) ya están en las crónicas guardadas: hay que conservar sus ids o convertir esos libros, porque un libro que nombra una escena desaparecida no se abre.
 
 ## Fase 3 — Escaramuzas
 
@@ -74,7 +74,7 @@ Independiente del código. Orden y encargos en el [manifiesto](volumes/volume-01
 
 | Riesgo | Señal | Qué hacer |
 |---|---|---|
-| El capítulo retrasa demasiado el primer combate | Sesiones de prueba de más de 45 min antes de tirar dados | Por el collado se lucha a los 10 min. Ofrecer «ir a la cripta» en campañas repetidas |
+| El capítulo retrasa demasiado el primer combate (hoy, unas 27 páginas y 2.000 palabras antes de la cripta) | Sesiones de prueba de más de 45 min antes de tirar dados | Por el collado se lucha a los 10 min. Ofrecer «ir a la cripta» en campañas repetidas |
 | Demasiado texto | Se pasa página sin leer | Recortar primero líneas `party:*`; ninguna es imprescindible |
 | Las ventajas de la cripta la hacen fácil | Más del 75 % de victorias | Quitar una poción de `truth` |
 | Fases a medias | `[falta]` visible para el jugador | Cada nodo tiene `engine.fallback` |

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { BookProgress } from '../packages/game-core/src/index';
 import { ITEMS } from '../packages/game-core/src/content/items';
-import { fastSettings, idle, missingOwnerVoice, playUntilOver, view, test } from './helpers';
+import { fastSettings, idle, missingOwnerVoice, playUntilOver, skipChapter, view, test } from './helpers';
 
 const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
 const pages = (p: Page) => p.locator('.pages');
@@ -149,6 +149,7 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   const errors = problems(page);
   await page.goto('/');
   await openBook(page);
+  await skipChapter(page);
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
@@ -202,6 +203,31 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   expect(errors).toEqual([]);
 });
 
+// SIMULATED: only the crypt's result. Every page of the chapter is read with real clicks.
+test('el Capítulo I se lee entero: del camino a la cripta y de la cripta al campamento', async ({ page }) => {
+  await fastSettings(page);
+  await seeded(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  const day = { c1_hub: 'vigil', c1_vigil: 'promise', c1_hub_late: 'tower', c1_plan: 'relief' };
+  // a page longer than the sheet follows its text: what comes of the decision is written in sight
+  await readUntil(page, (b) => b.scene === 'c1_lead' && b.chosen === 'table', day);
+  await expect(pages(page).getByText('Bien. Entonces vamos juntos hasta la puerta.')).toBeInViewport({ ratio: 0.9 });
+  const bag = await readUntil(page, (b) => b.phase === 'map', day);
+  expect(bag.flags).toEqual(expect.arrayContaining(['lead_shown', 'went_vigil', 'went_tower', 'plan_relief']));
+  expect(bag.met).toEqual(expect.arrayContaining(['bastian', 'lope', 'jimena', 'candela', 'garran']));
+  await travel(page, 'crypt');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
+  await page.evaluate(() => (window as any).__aothBook.simulate('heroes'));
+  await page.getByTestId('mark-now').click();
+  const after = await readUntil(page, (b) => b.phase === 'camp');
+  const told = after.journal.flatMap((j) => (j.kind === 'scene' ? [j.scene] : []));
+  expect(told.slice(told.indexOf('crypt_won'))).toEqual(['crypt_won', 'c1_won_relief', 'c1_anselmo', 'c1_noa_lamp', 'c1_dawn']);
+  expect(errors).toEqual([]);
+});
+
 // SIMULATED: the crypt's result is written by `simulate` (development only) to reach Act I quickly.
 test('decisiones, consulta del diario y retirada ante el Bosque (resultado de la cripta simulado)', async ({ page }) => {
   test.setTimeout(6 * 60_000);
@@ -210,6 +236,7 @@ test('decisiones, consulta del diario y retirada ante el Bosque (resultado de la
   const errors = problems(page);
   await page.goto('/');
   await openBook(page);
+  await skipChapter(page);
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
@@ -265,6 +292,7 @@ test('fase de campaña: carta de clase, compra, reventa y elección de misión',
   const errors = problems(page);
   await page.goto('/');
   await openBook(page);
+  await skipChapter(page);
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
@@ -321,6 +349,7 @@ test('la mazmorra del libro no toca la partida local, y abandonarla pide confirm
   await fastSettings(page);
   await page.goto('/');
   await openBook(page);
+  await skipChapter(page);
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
@@ -390,6 +419,7 @@ test('solo con teclado y con movimiento reducido', async ({ page }) => {
   // the focus is still on the book: open it, turn pages and travel without touching the mouse
   await page.keyboard.press('Enter');
   await expect(pages(page).getByTestId('book-next')).toBeVisible({ timeout: 3000 });
+  await skipChapter(page);
   for (let i = 0; i < 12 && (await prog(page)).phase !== 'map'; i++) { await page.waitForTimeout(450); await page.keyboard.press('ArrowRight'); }
   expect((await prog(page)).phase).toBe('map');
   await page.waitForTimeout(400); // a page just turned ignores the first 350 ms

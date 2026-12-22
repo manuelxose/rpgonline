@@ -1,7 +1,7 @@
 # Narrativa de ASHES — Volumen I, «La Campaña de las Cenizas»
 
 Base narrativa del Volumen I y guion de producción completo del Capítulo I, **«El toque de relevo»**.
-Continúa el canon de [`ashes-book.ts`](../../packages/game-core/src/content/ashes-book.ts) y no sustituye ningún archivo del juego: aquí se escribe la historia; la [hoja de ruta](integration-roadmap.md) explica cómo llevarla al libro de campaña.
+Continúa el canon de [`ashes-book.ts`](../../packages/game-core/src/content/ashes-book.ts) y no lo sustituye: aquí se escribe la historia. El Capítulo I ya se juega en el libro, generado desde estos archivos; la [hoja de ruta](integration-roadmap.md) dice qué falta.
 
 ## Por dónde empezar
 

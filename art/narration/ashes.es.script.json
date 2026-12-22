@@ -39,6 +39,1591 @@
    }
   },
   {
+   "id": "c1_lead",
+   "title": "Cuatro plomos",
+   "beats": [
+    "La Posta Vieja no tiene puerta, así que nadie ha tenido que llamar.",
+    "Habéis llegado de uno en uno, a lo largo de la tarde, y cada cual ha elegido el rincón más lejano al anterior.",
+    "El techo aguanta. La puerta no existe. Duermo ahí.",
+    "Si duermes en la puerta, el que quiera entrar te va a pisar.",
+    "Esa es la idea.",
+    "Leña de roble, y mojada. No debería dar ni la mitad de este calor. Interesante.",
+    "Interesante es que nadie haya dicho su nombre. Yo soy Maelis. Hay pan para cuatro si alguien pone queso.",
+    "Alguien pone queso. Al sacarlo del zurrón, algo cae al suelo y rueda hasta el hogar.",
+    "Una ficha de plomo, del tamaño de una moneda grande. Un sol de ocho rayos con el centro vacío. En el canto, muescas.",
+    "¿De dónde has sacado eso?",
+    "Me la dejaron en la mesa. Sin nota. ¿Por qué?",
+    "Sylra saca la suya. Eldric, la suya. Kael tarda un poco más que los otros.",
+    "Cuarenta y cuatro muescas. Las cuatro. No es una moneda, y desde luego no es un adorno.",
+    "Es una contraseña de guardia. Se entrega al que viene a sustituirte.",
+    "¿Y a quién venimos a sustituir?"
+   ],
+   "hash": "b10dcfb3",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_lead#table",
+   "title": "Cuatro plomos",
+   "beats": [
+    "Bien. Entonces vamos juntos hasta la puerta. Después, ya se verá.",
+    "Las fichas pasan la noche en la mesa. Por la mañana están tibias."
+   ],
+   "hash": "259563f4",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_lead#keep",
+   "title": "Cuatro plomos",
+   "beats": [
+    "Mañana subo a Brasal. Si vais por el mismo camino, no voy a correr.",
+    "Los cuatro dormís con la mano cerrada."
+   ],
+   "hash": "71c85ed3",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_coffin",
+   "title": "El ataúd ligero",
+   "beats": [
+    "El carro lleva un ataúd y va en dirección contraria al cementerio.",
+    "Dos hombres. Salieron corriendo. Y seis o siete perros que no los persiguieron.",
+    "¿Entonces de qué corrían?",
+    "De que no los persiguieran.",
+    "En la tapa hay una placa de latón: «Anselmo Cañas, campanero». Tres inviernos de verdín, y tierra fresca en las juntas.",
+    "O este buen hombre era de una delgadez extraordinaria o se nos ha escurrido hacia los pies.",
+    "Los muertos no se llevan lejos de casa sin motivo. Alguien ha pagado este viaje."
+   ],
+   "hash": "f9ca8263",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_coffin#open",
+   "title": "El ataúd ligero",
+   "beats": [
+    "Piedras. Escogidas con cuidado, para que pesaran lo que un hombre delgado.",
+    "Quien lo hizo sabía que habría gente mirando.",
+    "Entre las piedras alguien dejó también unas monedas. Como si a las piedras hubiera que pagarles el paso."
+   ],
+   "hash": "c228c0f9",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_coffin#carry",
+   "title": "El ataúd ligero",
+   "beats": [
+    "Vuelve con nosotros. Lo que haya dentro, que lo abra su familia.",
+    "Pesa poco. A media tarde pesa mucho. Se queda en el cruce, con la placa hacia arriba, para que lo suba el primer carro."
+   ],
+   "hash": "1816f83a",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_coffin#leave",
+   "title": "El ataúd ligero",
+   "beats": [
+    "Perdona, Anselmo. Vamos justos de luz.",
+    "Al doblar la curva, Sylra se vuelve. Uno de los perros está sentado junto al carro."
+   ],
+   "hash": "d868f19b",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_fork",
+   "title": "El collado o la rueda",
+   "beats": [
+    "Desde aquí se ve Brasal. Ha nevado en todo el valle menos en sus tejados.",
+    "El suelo. Está caliente el suelo.",
+    "Cierran la puerta al anochecer. Por el collado llegamos.",
+    "Por el collado no pasa un carro. Ahí abajo hay una mujer peleándose con una rueda.",
+    "Y en el collado hay perros. Los mismos."
+   ],
+   "hash": "60914498",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_fork#ridge",
+   "title": "El collado o la rueda",
+   "beats": [
+    "Pisad donde yo pise. Y si os digo quietos, es quietos."
+   ],
+   "hash": "44778a7f",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_fork#wheel",
+   "title": "El collado o la rueda",
+   "beats": [
+    "Una rueda. Después, la puerta."
+   ],
+   "hash": "85c3ae37",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_oda",
+   "title": "La rueda de Oda",
+   "beats": [
+    "¡Alabado sea el que sepa de ruedas! Si sois ladrones, sabed que el burro muerde y que yo llevo sobre todo cucharas.",
+    "No somos ladrones.",
+    "Eso dicen los malos. Los buenos preguntan qué cucharas.",
+    "Entre cuatro, la rueda vuelve a su sitio. Oda manda mucho y empuja poco.",
+    "Oda, buhonera. Este es Alcalde. Le puse el nombre por lo que trabaja.",
+    "Conque a Brasal. Los cuatro. Mira qué bien.",
+    "¿Nos conoces?",
+    "Yo conozco a todo el mundo, hija. Es de lo que se vive."
+   ],
+   "hash": "6577778b",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_oda#help",
+   "title": "La rueda de Oda",
+   "beats": [
+    "No me gusta deber. Toma esto y estamos en paz. Y si os preguntan, me lo habéis comprado carísimo."
+   ],
+   "hash": "79a93ef7",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_oda#ask",
+   "title": "La rueda de Oda",
+   "beats": [
+    "Plomo. Mal negocio, pesa mucho y no vale nada. Yo que tú lo tiraba a un río hondo.",
+    "No ha preguntado qué es."
+   ],
+   "hash": "dc948910",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_ridge",
+   "title": "Quietos",
+   "beats": [
+    "En la pared de la garita hay muescas. Días, quizá. Quien las hizo empezó con letra de soldado y acabó arañando.",
+    "Doscientas once. Y nadie subió a decirle que bajara.",
+    "Quietos.",
+    "Salen de entre los pinos sin ladrar. Tienen el pelo de ceniza y brasas donde deberían tener la lengua.",
+    "Uno lleva collar. Uno lleva una cinta roja.",
+    "No nos miran. Miran la puerta."
+   ],
+   "hash": "07bce088",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_ridge_still",
+   "title": "Los que vuelven",
+   "beats": [
+    "Pasan entre vosotros como se pasa entre los árboles.",
+    "Uno se detiene delante de Maelis, le huele la mano y suspira. La manga humea. Maelis no la aparta.",
+    "No busca a nadie de aquí.",
+    "Conozco esa forma de andar. Es la de un perro que se ha portado mal y quiere que le abran.",
+    "Abajo, la puerta de Brasal se cierra."
+   ],
+   "hash": "e486f18d",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e1",
+   "title": "La Cuesta de la Puerta",
+   "beats": [
+    "Corréis. La cuesta tiene doscientos pasos y los perros conocen todos los atajos.",
+    "No muerden para comer. Muerden como quien sujeta una manga para que no te vayas.",
+    "Sylra tumba a uno antes de la última curva. Otro llega antes que vosotros a la siguiente, y huele a lana quemada."
+   ],
+   "hash": "5d65873c",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_ridge_won",
+   "title": "Antes de que cierren",
+   "beats": [
+    "¡Dentro, dentro! ¡Que esto baja solo y no respondo!",
+    "Pasáis por debajo del rastrillo con la ropa llena de ceniza.",
+    "Los perros no intentan entrar. Se sientan. Esperan, como quien sabe que tarde o temprano alguien abre.",
+    "Uno cojea. Vamos despacio.",
+    "Al que he tumbado llevaba collar."
+   ],
+   "hash": "8b357280",
+   "direction": {
+    "kind": "victory",
+    "mood": "triumphant",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_gate",
+   "title": "La pregunta",
+   "beats": [
+    "Brasal huele a pan caro y a piedra caliente. La gente os saluda. Un hombre os cede el paso con una carretilla.",
+    "La escalera del cementerio. ¿Por dónde se va?",
+    "La carretilla se para. Se para también el martillo del herrero, y una mujer que cantaba en una ventana.",
+    "La escalera se ve desde donde estáis. Nadie la señala.",
+    "¿La de los que bajan?",
+    "Lope, a casa. Candela te estará buscando.",
+    "Bastián Arce, Fiel del Fuero, que es una manera antigua de decir que guardo las llaves. Vienen helados. ¿Han cenado?"
+   ],
+   "hash": "d99b170d",
+   "direction": {
+    "kind": "narrative-scene",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_supper",
+   "title": "Siéntense",
+   "beats": [
+    "Siéntense, por favor. Han venido de muy lejos.",
+    "La sopa es buena. La pregunta se queda en la mesa, entre el pan y la sal, y nadie la toca.",
+    "Aquí tenemos una mina que cansa, un mercado caro y una nieve que no cuaja. De visitas, poca costumbre.",
+    "Veintiséis abajo, veintiséis arriba. Cuadra. ¿Quiénes son estos?",
+    "Mi hija, Noa. Lleva las lámparas en la galería del Siete. Noa, tenemos invitados.",
+    "Los que han preguntado por la escalera. Lo sabe ya hasta el burro del molino. ¿A qué venís?"
+   ],
+   "hash": "e3751a24",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_supper#truth",
+   "title": "Siéntense",
+   "beats": [
+    "Bastián mira el plomo como se mira a alguien que ha engordado mucho.",
+    "Qué curioso. Un juguete antiguo. Los niños los hacían con lo que sobraba en la fundición.",
+    "¿Cuarenta y cuatro? ¿Y quién le hace cuarenta y cuatro muescas a un juguete?"
+   ],
+   "hash": "66072168",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_supper#coffin",
+   "title": "Siéntense",
+   "beats": [
+    "La cuchara de Noa se queda a medio camino.",
+    "A Anselmo lo enterramos. Yo llevé un cirio.",
+    "Un traslado, hija. Se hunde esa parte del camposanto. Debí decírtelo."
+   ],
+   "hash": "223ecd21",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_supper#work",
+   "title": "Siéntense",
+   "beats": [
+    "Trabajo. Naturalmente. Ratas, sobre todo. Ratas grandes.",
+    "Ratas."
+   ],
+   "hash": "38408ae8",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_offer",
+   "title": "Cien monedas",
+   "beats": [
+    "Cien. Es lo que gana una familia del Siete en un invierno. Se van al alba y me dan su palabra de no volver a preguntar.",
+    "¿Y si la pregunta fuera barata?",
+    "Aquí nadie pasa frío, señor. ¿Sabe usted lo raro que es eso? Hay cosas que funcionan mientras nadie las mira."
+   ],
+   "hash": "8fea6b68",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_offer#take",
+   "title": "Cien monedas",
+   "beats": [
+    "Gracias. De verdad. Que descansen.",
+    "Le habéis dado vuestra palabra. Dura unas dos horas."
+   ],
+   "hash": "2ba74beb",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_offer#refuse",
+   "title": "Cien monedas",
+   "beats": [
+    "Lo entiendo. Yo también fui terco. Hay camas arriba. No abran el postigo."
+   ],
+   "hash": "d6c698ae",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_square",
+   "title": "Los perros de Tiso",
+   "beats": [
+    "Los perros no aúllan en la plaza. Se reparten. Cada uno se planta delante de una puerta y empieza a rascar.",
+    "Entraron por la puerta. Si toca la campana, se abre: lo dice el reglamento del portero, y nadie se había acordado de tacharlo.",
+    "Esa es Trueno. Esa, la de los Vela, es Loba. Y esa de la cinta… Esa es mía.",
+    "Donde rascan, la madera se prende.",
+    "Abuelo. ¿Muerden?",
+    "Si no se les abre, sí. ¿Tú no morderías?",
+    "Si arde el mercado, no hay pan mañana. Si arden las tres calles, no hay quien se lo coma. Y sois cuatro.",
+    "¡Los de la calle Mayor, adentro y agua en las jambas! ¡Por favor!"
+   ],
+   "hash": "a10c84ec",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hounds_open",
+   "title": "Abridles",
+   "beats": [
+    "¡No vienen a comeros! ¡Vienen a casa! ¡Abrid!",
+    "Nadie abre. Luego, en la calle Cereros, se oye un pestillo.",
+    "La perra que llaman Loba entra, da tres vueltas sobre una estera y se tumba. La estera se quema. Loba también, despacio, y ya no está.",
+    "Eso hacía de cachorra. Las tres vueltas.",
+    "Los soportales no tienen dueño que abra. Arden solos hasta el alba.",
+    "Siete puertas después ha clareado. Hay siete manchas de ceniza en siete suelos. Las escobas se quedan donde están."
+   ],
+   "hash": "28949949",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e2",
+   "title": "Los perros vuelven",
+   "beats": [
+    "Hasta el alba quedan unas horas. Se pasan así: un cubo, una puerta, un perro, otro cubo.",
+    "Tiso va detrás llamándolos por su nombre. Algunos levantan la cabeza. Ninguno deja de rascar.",
+    "Uno de vosotros ha estado sujetando con las manos una puerta que ya ardía. No la suelta hasta que clarea."
+   ],
+   "hash": "98b7e44a",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hounds_won",
+   "title": "Clarea",
+   "beats": [
+    "Con la primera luz, los que quedan se deshacen a media carrera.",
+    "Trueno. Sota. La Niña. Los voy a colgar donde estaban.",
+    "Aprieta aquí. No, tú no, que estás peor que él."
+   ],
+   "hash": "dfc48850",
+   "direction": {
+    "kind": "victory",
+    "mood": "triumphant",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_migas",
+   "title": "La de la cinta",
+   "beats": [
+    "Se llama Migas. De pequeña robaba las migas, solo las migas. El pan no lo tocaba.",
+    "La perra os mira a vosotros. Como si fuerais de los que deciden.",
+    "Yo los llamé, ¿sabéis? Desde fuera de la grieta. Y lloraban, y me fui. Decidme algo. Lo que sea."
+   ],
+   "hash": "31927701",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_migas#call",
+   "title": "La de la cinta",
+   "beats": [
+    "Migas. Adentro. Adentro, sinvergüenza.",
+    "Entra sin tocar el pan. La estera no se quema. Tiso no pregunta por qué."
+   ],
+   "hash": "044f0fa0",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_migas#rest",
+   "title": "La de la cinta",
+   "beats": [
+    "Tarda una hora. Tiso le cuenta una cacería entera, con el final cambiado.",
+    "Tomad esto. Era para las mordeduras. Ya no tengo a quién."
+   ],
+   "hash": "66885dfa",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_migas#free",
+   "title": "La de la cinta",
+   "beats": [
+    "En la puerta se vuelve una vez. Luego echa a andar hacia la colina, por la cuneta, como la enseñaron.",
+    "Pues ya lo has hecho mejor que yo."
+   ],
+   "hash": "7d1fa6e1",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_morning",
+   "title": "Desde dentro",
+   "beats": [
+    "Las losas de los nichos están en el suelo, con la cara buena hacia arriba. Quien las ha tirado estaba dentro.",
+    "Suben. Llegan aquí. Esperan un buen rato. Y bajan.",
+    "Han venido a ver si llegaba alguien.",
+    "Esta noche volverán a subir, y con más ganas. Lo que está caliente dilata, señor Arce.",
+    "Fiel. Se ha venido abajo el Siete. El temblor de anoche lo dejó tocado y se ha caído con el turno del alba dentro. Son cuatro. Una es tu hija.",
+    "¿Cuántos turnos…? ¿Quién está con ella?",
+    "La soga de la torre se mueve. Si os lo enseño, ¿me decís vosotros por qué?",
+    "Hijos. Yo os puedo enseñar cómo se les habla. Pero se aprende sentada y con tiempo."
+   ],
+   "hash": "ba1cb964",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hub",
+   "title": "Un día",
+   "beats": [
+    "Queda un día de luz. Da para dos sitios, si nadie se entretiene.",
+    "Los vivos primero.",
+    "Los vivos estarán menos vivos mañana si esta noche no sabemos qué sube.",
+    "Tenéis razón los dos. Es lo peor que podía pasar."
+   ],
+   "hash": "7a78a983",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_hub_late",
+   "title": "Medio día",
+   "beats": [
+    "Queda luz para un sitio más. En el otro van a esperaros en vano."
+   ],
+   "hash": "31643de9",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine",
+   "title": "Una escalera que baja",
+   "beats": [
+    "Noa. Rufo, que tiene una pierna debajo de una viga. La Chata. Y Elías, que se jubilaba en marzo.",
+    "Eso que sube no es solo agua. Hace años se nos ahogó una veta con gente dentro. Siguen queriendo sacar a alguien. A quien sea.",
+    "¡Jimena! ¡Cuatro! ¡Estamos los cuatro! ¡Y deja de dar golpes, que me cae tierra en la lámpara!",
+    "Esa es.",
+    "¿Cuánto?",
+    "El agua sube a golpes. Diez más, y no hay galería. Si queréis pensároslo, pensáoslo andando."
+   ],
+   "hash": "1492e624",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e3",
+   "title": "La galería del Siete",
+   "beats": [
+    "El agua sube a golpes, con descansos, como algo que respira.",
+    "Kael mete el hombro debajo de la viga. Rufo sale sin una bota y pide perdón por la bota.",
+    "Del agua salen manos. No arañan. Tiran con cuidado, como quien saca a alguien.",
+    "Con el último golpe ya no hay galería. Hay gente sentada en el barro, y alguien que empieza a contar."
+   ],
+   "hash": "02b9a9db",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_mine_full",
+   "title": "Cuadra",
+   "beats": [
+    "Rufo. Chata. Elías. Y yo la última. Cuadra.",
+    "Con lo bien que me venía a mí morirme en martes.",
+    "La próxima vez sales cuando yo lo diga.",
+    "Jimena. Al fondo hay un tabique nuestro. De hace un año. Se oye rezar detrás.",
+    "Lo mandé cegar yo. Da a la cripta. Tengo pólvora para cegarla mejor. Cuando queráis hablarlo, sé dónde vivo."
+   ],
+   "hash": "31e27d31",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_tower",
+   "title": "Dos tirones",
+   "beats": [
+    "Cuidado con el once, que está suelto. Mi abuelo decía que era para los ladrones.",
+    "La campana está arriba. La soga, en lugar de acabar en el suelo, lo atraviesa.",
+    "Treinta brazas. Quizá más. Esto no es una torre, es un pozo con sombrero.",
+    "La soga se tensa. Dos tirones. Se afloja.",
+    "Eso lo hace a las horas en punto. Yo le contesto. Dos también. Nunca se lo he dicho a nadie porque luego te miran raro.",
+    "¿Quién crees que es, Lope?",
+    "Mi abuelo daba las horas. A las siete, que era cuando cenaba, tira más flojo. No sé. Vosotros sois los mayores."
+   ],
+   "hash": "a5e8aaf9",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_tower#answer",
+   "title": "Dos tirones",
+   "beats": [
+    "Tres. Pasa un momento largo. Después la soga empieza a temblar, y no para.",
+    "Eso no lo había hecho nunca."
+   ],
+   "hash": "0b849d9e",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_tower#cut",
+   "title": "Dos tirones",
+   "beats": [
+    "La soga cae. Tarda tanto en llegar abajo que a Lope le da tiempo a daros la espalda.",
+    "Era la única cosa que contestaba."
+   ],
+   "hash": "c3e2b3a0",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_tower#leave",
+   "title": "Dos tirones",
+   "beats": [
+    "No se tira de lo que no se ve."
+   ],
+   "hash": "4f8b0709",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_lot",
+   "title": "La ficha",
+   "beats": [
+    "Era de él. No sé leer su letra. Bueno, sí. Pero no la entiendo.",
+    "«Noche nueve. No baja nadie. Bastián dice que la bolsa salió vacía y yo le vi la mano.»",
+    "«Es la chica. La he visto cruzar la plaza cantando con el candil. Diecinueve tiene.»",
+    "«Yo tengo sesenta y ocho y las manos hechas. Mañana ato la soga y bajo a decirles que esperen. A Lope que no le digan que me he ido sin avisar que le estoy avisando.»",
+    "¿Cuándo pensaba avisarme?",
+    "La ficha tiene cuarenta y cuatro muescas. Sobre el plomo alguien ha rayado un candil pequeño, como el que llevan las lampareras del Siete."
+   ],
+   "hash": "f7f61b95",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_lot#take",
+   "title": "La ficha",
+   "beats": [
+    "Os la presto. Que conste que es prestada."
+   ],
+   "hash": "9df92671",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_lot#leave",
+   "title": "La ficha",
+   "beats": [
+    "Es de tu familia. Cuando quieras contarlo, lo cuentas tú.",
+    "Tengo once años. ¿A mí quién me va a hacer caso?"
+   ],
+   "hash": "fd593e8a",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_vigil",
+   "title": "Cuarenta y tres",
+   "beats": [
+    "Las enciendo yo todas. Tardo una hora. A mi hermano lo dejo para el final, que siempre fue de levantarse tarde.",
+    "¿Cuántos son?",
+    "Cuarenta y tres. Uno cada siete inviernos, y ninguno ha subido. Ya está. Ya lo habéis oído. ¿A que no se ha caído el techo?",
+    "Hernán. El último se llamaba Hernán.",
+    "Hernán Urz. ¿Quién te ha dicho a ti ese nombre?",
+    "Lo pone en la cera. Alguien lo ha escrito con la uña muchas veces.",
+    "Abajo os darán el alto. Preguntan «¿Quién va?», y se contesta «El relevo». «¿Qué traes?» «Mi nombre.» «Pues déjalo en la puerta y pasa.»",
+    "Eso los calma. Llevan mucho tiempo esperando oírlo. Pero no se dice de mentira, hijos. Lo de mentira también lo oyen."
+   ],
+   "hash": "4a0e913d",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_vigil#promise",
+   "title": "Cuarenta y tres",
+   "beats": [
+    "Alguien se quedará.",
+    "Dios te lo pague. No, Dios no. Te lo pagaremos nosotros.",
+    "La llama de la vela más alta se inclina hacia vosotros. No hay corriente."
+   ],
+   "hash": "a1de2fab",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_vigil#refuse",
+   "title": "Cuarenta y tres",
+   "beats": [
+    "Entonces bajad con hierro, como todos los que no saben qué decir.",
+    "Llevaos esto, para la fiebre. Eso no se lo niego a nadie.",
+    "Cerrad al salir. Que luego se me apagan."
+   ],
+   "hash": "c74337e1",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_vigil#read",
+   "title": "Cuarenta y tres",
+   "beats": [
+    "Ilvar, hijo de la Tejera. Diecisiete años. Sancha Romero. Pedro el Mozo. Luis del Horno, que no sabía silbar…",
+    "Al número veinte ha dejado de sonar a oración. En el veintinueve, Aldara, la que se tragó la ficha, no se ríe nadie. Al treinta tiene que parar.",
+    "Yo les canté. A nueve de ellos les canté yo.",
+    "Cuando acaba es de noche. Os escribe la fórmula en un papel, sin pedir nada a cambio."
+   ],
+   "hash": "291287f8",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_dusk",
+   "title": "Lo que no se hizo",
+   "beats": [
+    "Brasal cierra temprano. Nadie os pregunta qué habéis averiguado. Os miran los pies, por si traéis ceniza.",
+    "Esta noche suben. Se huele."
+   ],
+   "hash": "02908984",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_dusk_mine",
+   "title": "Dejaron de dar golpes",
+   "beats": [
+    "A las cuatro dejaron de dar golpes. Rufo y la Chata, vivos. Elías y Noa se metieron hacia dentro a buscar aire.",
+    "Muchas gracias, Jimena. ¿Quiere sentarse?",
+    "Cuatro personas más con un pico. No hacía falta más."
+   ],
+   "hash": "79b77918",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_market",
+   "title": "Garrán abre tarde",
+   "beats": [
+    "Si bajáis, atad lo que brille. Y contad los escalones. Mi madre decía que a la vuelta hay uno más.",
+    "¿Tú qué harías?",
+    "Yo vendo cuerda, hija. No digo a la gente dónde atarla."
+   ],
+   "hash": "ae82199f",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_eve",
+   "title": "Una olla",
+   "beats": [
+    "Hay una olla, cuatro cucharas y nada que hacer hasta que sea de noche del todo.",
+    "He estado haciendo números. Un pueblo en la nieve, sin un tejado blanco y sin una factura de leña. Alguien está pagando eso. Me gustaría saber si se lo han preguntado."
+   ],
+   "hash": "ec1cc7a8",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_eve#rest",
+   "title": "Una olla",
+   "beats": [
+    "Dormid. Yo despierto al que ronque.",
+    "Al levantaros, junto a la olla hay un frasco que antes no estaba. Huele a sebo, como todo lo del mercado."
+   ],
+   "hash": "432af3ed",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_eve#scout",
+   "title": "Una olla",
+   "beats": [
+    "Nueve de pie en la primera sala, en fila. No vigilan la escalera. La miran.",
+    "Uno ha dado un paso. Yo he dado más."
+   ],
+   "hash": "ff4be948",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_noa",
+   "title": "¿Por qué me miran así?",
+   "beats": [
+    "Os traigo aceite. Y una pregunta. Llevo todo el día sacada de un agujero y la gente me da el pésame.",
+    "Candela me ha tocado la cara. Mi padre me ha abrazado en mitad de la calle, que él en la calle no abraza. ¿Qué pasa conmigo?",
+    "El plomo pesa lo que pesa una moneda grande.",
+    "Y hace tres inviernos que sueño con una silla. A ver quién me explica eso."
+   ],
+   "hash": "6c6065d0",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_noa#tell",
+   "title": "¿Por qué me miran así?",
+   "beats": [
+    "Cuarenta y cuatro. Y Anselmo… Anselmo me daba castañas.",
+    "¿Y a mí cuándo pensabais preguntarme? No vosotros. Todos.",
+    "Voy a hacer dos cosas. Una es gritarle a mi padre. La otra no la sé todavía."
+   ],
+   "hash": "f85a71e3",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_noa#lie",
+   "title": "¿Por qué me miran así?",
+   "beats": [
+    "No vas a tener que bajar.",
+    "Vale. Vale. No había preguntado eso, pero vale."
+   ],
+   "hash": "1219f074",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_noa#wait",
+   "title": "¿Por qué me miran así?",
+   "beats": [
+    "Ya. Otro que sabe quién es mi padre.",
+    "Deja el aceite en el suelo. No era para vosotros; era para los de abajo."
+   ],
+   "hash": "162393b6",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_plan",
+   "title": "Cómo se baja",
+   "beats": [
+    "Se ha acabado la sopa. Hay que decir cómo se baja.",
+    "O bajamos y punto. Lo que se mueva, deja de moverse.",
+    "Decidimos los cuatro. Y luego nadie dice «yo ya lo dije»."
+   ],
+   "hash": "d3f54027",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_plan#relief",
+   "title": "Cómo se baja",
+   "beats": [
+    "Llevan siglos esperando que alguien les diga que pueden irse. Podemos decírselo.",
+    "Y luego, ¿quién se queda? Porque la frase no acaba en «y nos vamos a casa».",
+    "La digo yo. Que no la diga nadie por hacerme un favor.",
+    "Candela os espera en la verja con una vela sin estrenar.",
+    "Esta no la enciendo hasta que subáis. O hasta que no."
+   ],
+   "hash": "19f6b112",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_plan#seal",
+   "title": "Cómo se baja",
+   "beats": [
+    "Bajamos. Salimos. Jimena vuela la escalera. No vuelve a subir nada.",
+    "Ni nadie.",
+    "Cuarenta pasos de mecha. Jimena dice que sobran. Jimena dice siempre que sobran."
+   ],
+   "hash": "8abfbbff",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_plan#truth",
+   "title": "Cómo se baja",
+   "beats": [
+    "Es la vida de Noa. No es nuestra para contarla.",
+    "Voy a llamar a unas cuantas puertas. Alguna se abrirá, aunque sea para cerrármela.",
+    "La primera puerta tarda en abrirse. La décima ya estaba abierta."
+   ],
+   "hash": "72309c79",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_plan#steel",
+   "title": "Cómo se baja",
+   "beats": [
+    "Lo sencillo. Me gusta lo sencillo. Nunca sale bien, pero se explica rápido."
+   ],
+   "hash": "89ad15ce",
+   "direction": {
+    "kind": "decision",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_gate_truth",
+   "title": "Con luces",
+   "beats": [
+    "Han venido casi todos. Algunos en zapatillas. Miran la escalera de frente, y se nota que les falta práctica.",
+    "Salió una ficha. La leí y me la guardé. Era la de mi hija. Lo volvería a hacer.",
+    "Nadie grita. Un hombre se quita el sombrero y no sabe qué hacer con él.",
+    "Hernán Urz. Bajó hace diez inviernos. Era mi hermano. ¿Alguien quiere decir otro?",
+    "Alguien quiere. Mientras bajáis, siguen diciéndolos."
+   ],
+   "hash": "5d8e8917",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_gate_father_lot_known",
+   "title": "Tráiganmela",
+   "beats": [
+    "La llave de abajo. Lleva trescientos años en esta casa y no la ha usado nadie.",
+    "Tiene frío siempre. Vive en el único sitio del mundo donde no hace falta abrigo y tiene frío siempre.",
+    "Sabemos lo de la ficha, Bastián.",
+    "Entonces sabrá que llevo tres inviernos ganando."
+   ],
+   "hash": "841a9fca",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_gate_father",
+   "title": "Tráiganmela",
+   "beats": [
+    "La llave de abajo. Lleva trescientos años en esta casa y no la ha usado nadie.",
+    "Tiene frío siempre. Vive en el único sitio del mundo donde no hace falta abrigo y tiene frío siempre.",
+    "¿Por qué no quería que bajáramos?",
+    "Porque ahí abajo se acuerdan de todo."
+   ],
+   "hash": "3efd052e",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_gate_formal_lot_known",
+   "title": "Buenas noches",
+   "beats": [
+    "No voy a impedírselo. Solo quería pedírselo una vez más, mirándoles a la cara.",
+    "¿A quién se lo diría usted, señor Arce, si fuera la hija de otro?",
+    "A nadie. Haría exactamente lo mismo que ha hecho usted. Bajar.",
+    "Quita la cadena. Cuando ya estáis abajo, oís que la vuelve a poner."
+   ],
+   "hash": "43dad10a",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_gate_formal",
+   "title": "Buenas noches",
+   "beats": [
+    "No voy a impedírselo. Solo quería pedírselo una vez más, mirándoles a la cara.",
+    "¿Pensaba quedarse aquí?",
+    "Todas las noches desde hace tres inviernos. Alguien tendrá que estar.",
+    "Quita la cadena. Cuando ya estáis abajo, oís que la vuelve a poner."
+   ],
+   "hash": "988dc84d",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_promise",
+   "title": "Detrás de la puerta (promesa)",
+   "beats": [
+    "Al otro lado alguien barre. Para de barrer.",
+    "Siéntense, por favor. Han venido de muy lejos.",
+    "Bastián está arriba.",
+    "Alguien se quedará.",
+    "Esa es mi voz."
+   ],
+   "hash": "88603ff8",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_noa",
+   "title": "Detrás de la puerta (la mentira)",
+   "beats": [
+    "Cada uno dejó algo en la puerta. Hay un hueco sin polvo, preparado, del tamaño de un candil.",
+    "Siéntense, por favor. Han venido de muy lejos.",
+    "No vas a tener que bajar.",
+    "Eso se lo he dicho a ella. Hace una hora.",
+    "Y él ya le ha guardado el sitio."
+   ],
+   "hash": "d75b6f5d",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_voice_plain",
+   "title": "Detrás de la puerta",
+   "beats": [
+    "Cada uno dejó algo en la puerta. Un peine. Una navaja. Un zapato que no era de adulto.",
+    "Siéntense, por favor. Han venido de muy lejos.",
+    "No es él.",
+    "¿Hay alguien?",
+    "Lo pregunta como quien lo ha preguntado muchas veces y ya no espera que sí."
+   ],
+   "hash": "0e5d78b8",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_won_relief",
+   "title": "¿Quién va?",
+   "beats": [
+    "¿Quién va?",
+    "El relevo.",
+    "¿Qué traes?",
+    "Mi nombre.",
+    "Ahora le toca a él. No lo dice. Trescientos once inviernos esperando decir que no, y no lo dice.",
+    "Pues déjalo en la puerta y pasa.",
+    "Se aparta. Detrás de él, los guardias se acuestan en sus nichos de uno en uno, y el último tira de la losa como quien se tapa.",
+    "Muy bonito. ¿Y ahora quién está de guardia?",
+    "Nadie contesta. El sitio del banco está tibio.",
+    "¿Dijo algo Hernán?",
+    "Cerró él la losa."
+   ],
+   "hash": "7ef636c4",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_won_seal_went_tower",
+   "title": "Cuarenta pasos de mecha",
+   "beats": [
+    "¿Queda alguien?",
+    "Nadie que pueda subir.",
+    "No te he preguntado eso.",
+    "La escalera se cierra como una boca. Después no hay eco.",
+    "¿Y mi abuelo?",
+    "Chico. Tu abuelo no…",
+    "A media mañana, en la plaza, la nieve ha empezado a cuajar."
+   ],
+   "hash": "1e93e57e",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_won_seal",
+   "title": "Cuarenta pasos de mecha",
+   "beats": [
+    "¿Queda alguien?",
+    "Nadie que pueda subir.",
+    "No te he preguntado eso.",
+    "La escalera se cierra como una boca. Después no hay eco.",
+    "A media mañana, en la plaza, la nieve ha empezado a cuajar."
+   ],
+   "hash": "92411bcf",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_won_truth",
+   "title": "Los que estaban arriba",
+   "beats": [
+    "No se ha ido nadie.",
+    "Salen los mismos que bajaron. Lo llevaba apuntado.",
+    "Los hemos dicho todos. Cuarenta y tres. Al doce no lo conocía nadie, así que lo hemos dicho dos veces.",
+    "Antes de que acabe de salir el sol hay ya tres concejos distintos y una pelea. Brasal lleva ochenta años de retraso en discutir."
+   ],
+   "hash": "8b01f507",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_won_steel",
+   "title": "El puesto vacío",
+   "beats": [
+    "Donde estaba el rey hay un banco. Es demasiado ancho para una persona.",
+    "Ya está. Se acabó. ¿Por qué no parece que se haya acabado?",
+    "Porque todos llevan número. Este era el diecisiete. Este, el treinta. Alguien los contaba.",
+    "Cuarenta y tres.",
+    "Al salir, los cuatro evitáis dar la espalda al banco."
+   ],
+   "hash": "3c2ee1ea",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_anselmo_rope_cut",
+   "title": "El que tocaba",
+   "beats": [
+    "La soga cortada le ha caído encima. La ha recogido y la ha enrollado bien, y espera con ella en los brazos.",
+    "Anselmo. Ya hemos venido.",
+    "Se le aflojan las manos. Se vuelve. Mira detrás de vosotros, por si venía alguien más bajito.",
+    "Lo enterráis esa misma mañana.",
+    "No me habléis. Que conste que he venido por él.",
+    "Esa tarde, a las siete, Lope subirá a la torre, esperará un rato y bajará."
+   ],
+   "hash": "a576798f",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_anselmo",
+   "title": "El que tocaba",
+   "beats": [
+    "Sigue tirando. Despacio, sin fuerza. Como quien ya no espera, pero tiene costumbre.",
+    "Anselmo. Ya hemos venido.",
+    "Se le aflojan las manos. Se vuelve. Mira detrás de vosotros, por si venía alguien más bajito.",
+    "Lo enterráis esa misma mañana.",
+    "Pesa distinto que la otra vez. Eso es que es él.",
+    "Esa tarde, a las siete, Lope subirá a la torre, esperará un rato y bajará."
+   ],
+   "hash": "50bd6a2c",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_noa_lamp",
+   "title": "Un candil encendido",
+   "beats": [
+    "El candil está en mitad del paso, para que se vea. Sigue encendido.",
+    "Dos personas. Una arrastra los pies. La otra se para a esperarla cada poco. Van hacia abajo, no tienen prisa. Nadie las lleva.",
+    "No se pasa. Habrá otra entrada.",
+    "Lo ha dejado encendido. Nunca deja uno encendido si no piensa volver."
+   ],
+   "hash": "2ef7c8b4",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_dawn",
+   "title": "Hace fresco",
+   "beats": [
+    "Una mujer pone la mano en su escalón antes de sentarse, como todas las mañanas. «Hace fresco», dice. Se sienta igual.",
+    "Un guardián en la puerta. Señaló tres sitios. Alguien daba aire a ese fuego, alguien le llevaba la cuenta y alguien le daba de comer.",
+    "¿Y cuánto aguanta un fuego sin nadie que haga nada de eso?",
+    "De las calderas llega un golpe. Luego, otro. Contáis hasta siete."
+   ],
+   "hash": "8d73bf04",
+   "direction": {
+    "kind": "narrative-scene",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_lost_relief",
+   "title": "La palabra dada",
+   "beats": [
+    "Esta noche alguien iba a bajar a relevarlos. Me lo dijisteis.",
+    "Sí.",
+    "Y habéis subido los cuatro.",
+    "Se coloca bien el velo. Comprueba que lleva cerillas.",
+    "Candela, no.",
+    "Hija, que alguien lo ha prometido. Y a mí me esperan. Lo tengo todo cantado.",
+    "El niño está con Garrán. No le digáis que he bajado. Decidle que he ido a encenderlas.",
+    "Baja despacio, por la derecha, agarrándose a la pared como en casa. La luz tarda mucho en dejar de verse."
+   ],
+   "hash": "750092d1",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_lost_seal",
+   "title": "La mecha corta",
+   "beats": [
+    "Fuera de aquí.",
+    "Eso son diez pasos.",
+    "Ocho. Corro mejor de lo que parezco.",
+    "Corre bien. No tanto.",
+    "La encontráis sentada contra una cruz, entera, sacudiendo la cabeza. Os ve mover la boca y os dice que habléis más alto.",
+    "¡¿Y EL SIETE?!",
+    "La galería se ha ido con la escalera. Nadie se lo dice. Lo lee en vuestras caras."
+   ],
+   "hash": "a466b84f",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets",
+   "title": "Las tres calles",
+   "beats": [
+    "El carro cabe por una. Subo por aquí, recojo y salgo por la Mayor. No doy dos vueltas.",
+    "Los huecos no rompen puertas. Llaman. Y esperan a que les abran.",
+    "¿Quién va primero?",
+    "En Cereros hay viejos. En Pozo Tibio hay críos y están los del Siete. Elige tú, que a mí luego me tienen que comprar.",
+    "El nieto de Anselmo ya está en la Mayor, contando mantas. Lo he mandado yo, que así no vuelve."
+   ],
+   "hash": "79a40ead",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_e4",
+   "title": "Las tres calles",
+   "beats": [
+    "El carro sube casa por casa. En algunas puertas llegáis antes que los nudillos. En otras, a la vez.",
+    "Eldric tapa las rendijas con mantas mojadas. Sylra canta números en voz alta, para que en el humo haya algo que seguir.",
+    "El último en subir es un hombre con una silla. Nadie le pregunta por la silla.",
+    "Al llegar a la Mayor, Garrán os mete una bolsa en el bolsillo sin miraros. «Portes», dice."
+   ],
+   "hash": "85bb6323",
+   "direction": {
+    "kind": "encounter",
+    "mood": "tense",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_streets_won",
+   "title": "Pasa lista el que puede",
+   "beats": [
+    "Sesenta y uno. Eran sesenta y uno. No me lo creo ni yo, lo cuento otra vez.",
+    "Lo cuenta otra vez. Siguen siendo sesenta y uno.",
+    "Hemos perdido.",
+    "Ya. Cuando quieras te enseño lo que es perder. Come algo."
+   ],
+   "hash": "9790d5aa",
+   "direction": {
+    "kind": "victory",
+    "mood": "triumphant",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
+   "id": "c1_smoke",
+   "title": "Al otro lado de las tablas",
+   "beats": [
+    "Han clavado la mesa de la Casa del Fuero en mitad de la calle. Con sus siete platos de ancho, tapa bastante.",
+    "Ese guarda la puerta. Pero una puerta no calienta a nadie. Alguien le da aire a ese fuego. Alguien le lleva la cuenta. Alguien le da de comer.",
+    "Entonces se empieza por ahí.",
+    "De las calderas llega un golpe. Luego, otro. Contáis hasta siete."
+   ],
+   "hash": "18fcc05f",
+   "direction": {
+    "kind": "character-intro",
+    "mood": "intimate",
+    "rate": 1,
+    "pause": 650,
+    "trigger": "enter"
+   }
+  },
+  {
    "id": "act1",
    "title": "Tres caminos",
    "beats": [

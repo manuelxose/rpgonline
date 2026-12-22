@@ -9,6 +9,7 @@ Las reglas están en [REGLAMENTO.md](REGLAMENTO.md) §20 y las misiones en [MISI
 | Capa | Dónde | Qué hace |
 |---|---|---|
 | **Datos** | `packages/game-core/src/content/ashes-book.ts` | Regiones, lugares, rutas, escenas, decisiones, incidentes, eventos. Solo datos. |
+| **Capítulo I** | `packages/game-core/src/content/ashes-chapter-1.ts` | Escenas del Capítulo I. **Generado** desde [`docs/narrative`](narrative/README.md) con `node tools/check-narrative.mjs --write`; el texto se cambia allí. |
 | **Reglas** | `packages/game-core/src/campaign-book.ts` | `bookStep(book, progress, action, rev)`: función pura que devuelve el estado siguiente o lanza un error. |
 | **Servicio** | `apps/web/src/app/core/campaign.ts` | El único sitio que llama a `bookStep`, guarda y convierte una mazmorra terminada en un resultado. |
 | **Presentación** | `apps/web/src/app/ui/book/` | El objeto, las páginas, el mapa, la narración y el sonido. No decide nada. |

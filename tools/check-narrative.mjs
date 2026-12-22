@@ -1,5 +1,6 @@
-// Checks the Chapter I narrative package (docs/narrative) and, with --write, regenerates the two files derived from it:
-// localization/es/chapter-01.json and dialogues/recording-script.md. No dependencies, no engine code.
+// Checks the Chapter I narrative package (docs/narrative) and, with --write, regenerates the files derived from it:
+// localization/es/chapter-01.json, dialogues/recording-script.md and the scenes the campaign book plays
+// (packages/game-core/src/content/ashes-chapter-1.ts). No dependencies.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,9 +15,10 @@ const NO_CAST = ['narrador', 'hueco', 'cronica', ...HEROES]; // heroes: castBook
 
 // ---------------------------------------------------------------- scripts (Markdown tables)
 const cond = (s) => s.split('+').map((x) => x.trim()).filter(Boolean);
-const scenes = {}, lines = {}, labels = {};
+const scenes = {}, lines = {}, labels = {}, sequence = {};
 function parse(file, isScene) {
   let id, table;
+  sequence[file] = read(join(CH, file)).match(/^# .*?— (.+?)(?: y .*| \(.*)?$/m)?.[1]; // the rest of some titles gives the outcome away
   for (const l of read(join(CH, file)).split('\n')) {
     const h = l.match(/^## `(\w+)` — (.+)/);
     if (h) {
@@ -50,7 +52,7 @@ function parse(file, isScene) {
   }
 }
 for (const f of readdirSync(join(CH, 'scenes')).sort()) parse(`scenes/${f}`, true);
-for (const f of ['hero-voices', 'barks', 'chronicle']) parse(`dialogues/${f}.md`, false);
+for (const f of ['hero-voices', 'barks', 'chronicle', 'provisional']) parse(`dialogues/${f}.md`, false);
 const byScene = Map.groupBy ? Map.groupBy(Object.values(lines), (l) => l.scene) : Object.values(lines).reduce((m, l) => m.set(l.scene, [...(m.get(l.scene) ?? []), l]), new Map());
 const linesOf = (scene) => byScene.get(scene) ?? [];
 
@@ -125,6 +127,7 @@ for (const [id, shop] of Object.entries(graph.shops)) {
 }
 for (const [id, a] of Object.entries(assets)) {
   if (a.kind === 'art' && (a.status === 'exists') !== existsSync(join(ROOT, `apps/web/public/assets/campaign/${id}.webp`))) fail(`${id}: el estado del recurso no coincide con el disco`);
+  if (a.standIn && !['', '.sm'].every((x) => existsSync(join(ROOT, `apps/web/public/assets/campaign/${a.standIn}${x}.webp`)))) fail(`${id}: la lámina suplente ${a.standIn} no existe`);
   if (a.status === 'missing' && !(a.prompt || a.brief)) fail(`${id}: recurso sin encargo`);
 }
 // every flag is written, and pays off where it says it does
@@ -223,7 +226,7 @@ const generated = {};
   for (const l of Object.values(lines)) out.lines[l.id] = { who: l.who, text: l.text };
   generated[join(DOCS, 'localization/es/chapter-01.json')] = JSON.stringify(out, null, 1) + '\n';
   const by = {};
-  for (const l of Object.values(lines)) if (l.who !== 'cronica') (by[l.who] ??= []).push(l);
+  for (const l of Object.values(lines)) if (l.who !== 'cronica' && !scenes[l.scene].file.endsWith('provisional.md')) (by[l.who] ??= []).push(l);
   const spoken = Object.values(by).flat(), chars = (ls) => ls.reduce((a, l) => a + l.text.length, 0);
   let md = `# Hoja de grabación por voz\n\n> Generada por \`node tools/check-narrative.mjs --write\`. No editar: el texto vive en las escenas.\n\n${spoken.length} líneas, ${chars(spoken)} caracteres. El nombre de cada archivo de audio es el id de la línea.\n\n| Voz | Líneas | Caracteres |\n|---|---|---|\n`;
   // castBook gives an absent canonical hero's part to someone else: whoever names that hero, or lends the Hollow a phrase, needs another take
@@ -237,6 +240,62 @@ const generated = {};
     for (const l of by[w]) md += `| \`${l.id}\` | ${l.pose || '—'} | ${l.dir || '—'} | ${l.text} |\n`;
   }
   generated[join(CH, 'dialogues/recording-script.md')] = md;
+}
+// ---------------------------------------------------------------- the book: what today's engine can play (integration-roadmap.md, phase 1)
+// Beats have no conditions yet, so a conditioned line is dropped unless one of these says otherwise.
+/** Told twice, with and without the flag: without it the scene would ignore something the party has just learned or done. */
+const SPLIT = { c1_gate_father: 'lot_known', c1_gate_formal: 'lot_known', c1_won_seal: 'went_tower', c1_anselmo: 'rope_cut' };
+/** Told in the outcome of a choice that needs the same flag. */
+const MOVED = { 'c1_plan.relief': [['c1_plan.02', 'c1_plan.03'], ['c1_gate_father.06b']], 'c1_plan.seal': [['c1_plan.04', 'c1_plan.05'], []], 'c1_plan.truth': [['c1_plan.07'], []] };
+/** True whatever happened. */
+const ALWAYS = ['c1_eve.05b'];
+/** Choices that mean nothing without their conditioned lines. */
+const HIDDEN = ['c1_eve.stories'];
+/** Told by the campaign itself after the chapter's last scene: the map, the camp or the market. */
+const PHASES = ['crypt', 'night_watch', 'market', 'act1'];
+const AMBIENCE = { hearth: ['hearth', 'fire-doors'], cavern: ['cavern', 'mine'], water: ['rain'], market: ['square', 'market-night', 'crowd-low', 'hammering'] }; // the rest is wind
+if (!errors.length) {
+  const grade = Object.fromEntries(graph.nodes.filter((n) => n.provisional).map((n) => { const o = n.outcomes.find((x) => x.grade === n.provisional); return [o.to, o.grade]; }));
+  // a line written only for «whoever is not X» suits any party
+  const told = (l, know) => ALWAYS.includes(l.id) || l.when.every((c) => {
+    const f = flagOf(c), no = c[0] === '!';
+    if (f.startsWith('party:')) return no;
+    const v = f.startsWith('grade:') ? (grade[l.scene] ? grade[l.scene] === f.slice(6) : undefined) : know[f];
+    return v !== undefined && v !== no;
+  });
+  const beat = (l) => ({ ...(l.who === 'narrador' ? {} : { who: l.who }), text: l.text });
+  const when = (cs) => (cs?.length ? { when: cs.map((c) => (c[0] === '!' ? { not: { flag: c.slice(1) } } : { flag: c })) } : {});
+  const roads = (ts) => ts.filter((t) => !PHASES.includes(t.to) && today.visited.has(t.to)).flatMap((t) => [...(SPLIT[t.to] ? [{ to: `${t.to}_${SPLIT[t.to]}`, ...when([...(t.when ?? []), SPLIT[t.to]]) }] : []), { to: t.to, ...when(t.when) }]);
+  const book = {};
+  for (const n of graph.nodes) {
+    if (!n.id.startsWith('c1_') || !today.visited.has(n.id)) continue;
+    const s = scenes[n.id], run = n.outcomes?.find((o) => o.grade === n.provisional), split = SPLIT[n.id];
+    const art = n.art.find((a) => !a.startsWith('who-')) ?? { c1_e1: 'c1-ridge', c1_e2: 'c1-hounds', c1_e3: 'c1-mine', c1_e4: 'c1-streets' }[n.id];
+    const sound = n.audio.find((a) => a.startsWith('amb-'))?.slice(4);
+    for (const know of split ? [{ [split]: true }, { [split]: false }] : [{}]) {
+      const text = linesOf(n.id).filter((l) => told(l, know)), beats = text.filter((l) => /^\d/.test(l.n)).map(beat);
+      const choices = n.choices?.filter((c) => !HIDDEN.includes(`${n.id}.${c.id}`)).map((c) => {
+        const [before, after] = (MOVED[`${n.id}.${c.id}`] ?? [[], []]).map((ids) => ids.map((id) => beat(lines[id])));
+        const outcome = [...before, ...text.filter((l) => l.n.startsWith(`${c.id}.`)).map(beat), ...after];
+        if (SPLIT[c.to]) fail(`${n.id}.${c.id}: una elección no puede llevar a una escena desdoblada`);
+        return { id: c.id, label: labels[`${n.id}.${c.id}.label`], ...when(c.when), ...(c.effects.length ? { effects: c.effects } : {}), ...(outcome.length ? { outcome } : {}), ...(c.to || !outcome.length ? { next: c.to ?? n.transitions[0].to } : {}) };
+      });
+      const effects = run?.effects ?? n.effects, next = roads(run ? [{ to: run.to }] : n.transitions ?? []);
+      const layout = n.type === 'encounter' || n.type === 'map' || ['c1_fork', 'c1_square', 'c1_streets'].includes(n.id) ? 'encounter' : ['c1_gate', 'c1_dawn'].includes(n.id) || !beats.some((b) => b.who) ? 'panorama' : 'dialogue';
+      if (!beats.length) fail(`${n.id}: página en blanco en el libro`);
+      book[split && know[split] ? `${n.id}_${split}` : n.id] = {
+        title: n.title, kicker: `Capítulo I · ${sequence[(s?.isScene ? s : scenes[run.to]).file]}`, layout, art: assets[art].status === 'exists' ? art : assets[art].standIn,
+        ambience: Object.keys(AMBIENCE).find((k) => AMBIENCE[k].includes(sound)) ?? 'wind', beats,
+        ...(effects.length ? { effects } : {}), ...(choices ? { choices } : {}), ...(next.length ? { next } : {}),
+      };
+    }
+  }
+  const list = (k, xs) => `    ${k}: [\n${xs.map((x) => `      ${JSON.stringify(x)},\n`).join('')}    ],\n`;
+  generated[join(ROOT, 'packages/game-core/src/content/ashes-chapter-1.ts')] = `// Generated by \`node tools/check-narrative.mjs --write\` from docs/narrative (Chapter I). Do not edit: the text lives in the scenes.
+import type { Scene } from '../campaign-book';
+
+export const ASHES_CHAPTER_1: Record<string, Scene> = {\n${Object.entries(book).map(([id, { beats, effects, choices, next, ...head }]) =>
+    `  ${id}: {\n    ${Object.entries(head).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ')},\n${list('beats', beats)}${effects ? list('effects', effects) : ''}${choices ? list('choices', choices) : ''}${next ? list('next', next) : ''}  },\n`).join('')}};\n`;
 }
 for (const [p, text] of Object.entries(generated)) {
   if (process.argv.includes('--write')) { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, placeOf, sceneOf, validParty, type Beat, type Choice, type Consequence, type NarrationCue } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
@@ -29,7 +29,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
       @if (scene().kicker; as k) { <p class="kicker">{{ k }}</p> }
       <h2>{{ scene().title }}</h2>
       @if (scene().layout === 'chapter') { <img class="orn" src="assets/campaign/orn-1.webp" alt="" /> }
-      <div class="text scroll" aria-live="polite">
+      <div class="text scroll" #column aria-live="polite">
         @if (subtitles()) {
           @for (b of beats(); track $index) {
             @if ($index < shown()) {
@@ -55,7 +55,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
           } @else if (deciding()) {
             <div class="choices" role="group" aria-label="Decisión">
               @for (c of choices(); track c.id) {
-                <button type="button" class="ink" [disabled]="!c.open || still()" [attr.data-testid]="'choose-' + c.id" (click)="choose(c)">{{ c.label }}@if (!c.open) { <small>Todavía no podéis</small> }</button>
+                <button type="button" class="ink" [disabled]="!c.open || still()" [attr.data-testid]="'choose-' + c.id" (click)="choose(c)">{{ c.label }}@if (!c.open) { <small>Ahora no podéis</small> }</button>
               }
             </div>
           } @else if (mission(); as m) {
@@ -160,8 +160,17 @@ export class ScenePageComponent implements OnDestroy {
   /** This page can be listened to. */
   readonly recorded = computed(() => !this.past() && !!this.narration.find(this.id(), this.scene().beats));
   private started = '';
+  private column = viewChild.required<ElementRef<HTMLElement>>('column');
+  private followed = { page: '', n: 0 };
 
   constructor() {
+    // a page longer than the sheet scrolls by itself to the first paragraph just written
+    afterRenderEffect(() => {
+      const page = this.page(), n = this.shown(), from = page === this.followed.page ? this.followed.n : n, box = this.column().nativeElement;
+      this.followed = { page, n };
+      const p = n > from ? box.querySelectorAll('p')[from] : undefined;
+      if (p) box.scrollTop = Math.max(box.scrollTop, p.offsetTop + p.offsetHeight - box.offsetTop - box.clientHeight);
+    });
     // a new page: start telling it from the beginning, with its narrator if it has a recording
     effect(() => {
       const page = this.page();

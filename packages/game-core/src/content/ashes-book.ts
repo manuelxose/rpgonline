@@ -1,4 +1,5 @@
 import type { CampaignBook, Condition, Route, Scene, Stop, TravelIcon, Victor } from '../campaign-book';
+import { ASHES_CHAPTER_1 } from './ashes-chapter-1';
 
 // Borrador: la trama definitiva sustituirá estos textos. La estructura (ramas, rutas, iconos) es la de MISIONES §4.
 // Las coordenadas van de 0 a 1 sobre la ilustración del mapa (art/campaign/source/world-map.png).
@@ -107,6 +108,17 @@ export const ASHES_BOOK: CampaignBook = {
     mirna: { name: 'Mirna', role: 'Campanera de Vallegrís', art: 'who-mirna' },
     tadeo: { name: 'Hermano Tadeo', role: 'Guía de peregrinos', art: 'who-tadeo' },
     garran: { name: 'Garrán', role: 'Maestra del mercado', art: 'who-garran' },
+    bastian: { name: 'Bastián Arce', role: 'Fiel del Fuero', art: 'who-bastian' },
+    noa: { name: 'Noa', role: 'Lamparera del Siete', art: 'who-noa' },
+    lope: { name: 'Lope', role: 'Nieto del campanero', art: 'who-lope' },
+    tiso: { name: 'Tiso', role: 'Montero viejo', art: 'who-tiso' },
+    jimena: { name: 'Jimena', role: 'Capataz del Siete', art: 'who-jimena' },
+    candela: { name: 'Candela', role: 'Cerera', art: 'who-candela' },
+    anselmo: { name: 'Anselmo Cañas', role: 'Campanero', art: 'who-anselmo' },
+    varkhul: { name: 'Varkhul', role: 'Señor de las Cenizas', art: 'who-varkhul' },
+    portero: { name: 'El portero', role: 'Guardia de la Puerta', art: 'who-portero' },
+    elias: { name: 'Elías', role: 'El más viejo del Siete', art: 'who-elias' },
+    hueco: { name: 'Una voz', role: 'Detrás de la puerta', art: 'who-hueco' },
   },
 
   scenes: {
@@ -118,7 +130,7 @@ export const ASHES_BOOK: CampaignBook = {
         { text: 'El Hueco es un hambre sin cuerpo. Lleva siglos royendo la piedra para apagarla y ocupar su sitio.' },
         { text: 'Y ha empezado a hablar con la voz de sus guardianes.' },
       ],
-      next: [{ to: 'prologue_bells' }],
+      next: [{ to: 'c1_lead' }],
     },
     prologue_bells: {
       title: 'Las campanas', kicker: 'Prólogo', layout: 'panorama', art: 'prologue-bells', ambience: 'wind',
@@ -127,7 +139,10 @@ export const ASHES_BOOK: CampaignBook = {
         { text: 'El campanero lleva tres inviernos muerto. Nadie en la plaza ha querido mirar hacia la torre.' },
         { text: 'Cuatro forasteros han preguntado por la escalera del cementerio. Sois vosotros.' },
       ],
+      // a book saved here before Chapter I existed goes on to the map, as it always did
+      next: ['lead_shown', 'lead_hidden'].map((flag) => ({ to: 'c1_square', when: [{ flag }] })),
     },
+    ...ASHES_CHAPTER_1,
 
     // ---------------------------------------------------------------- chapters
     act1: { title: 'Tres caminos', kicker: 'Acto primero', layout: 'chapter', art: 'chapter-1', ambience: 'wind',
@@ -167,10 +182,14 @@ export const ASHES_BOOK: CampaignBook = {
       beats: [{ text: 'Os arrastráis unos a otros hasta el camino. Detrás, la puerta respira.' }, { text: 'La campaña sigue. El Hueco también.' }] },
     crypt_won: { title: 'El primero de los guardianes', kicker: 'Epílogo', layout: 'panorama', art: 'won', ambience: 'wind',
       beats: [{ text: 'Varkhul cae de rodillas, y por un momento vuelve a ser un hombre cansado que vigila un fuego.' }, { text: '«No he sido el único», dice. Y señala las calderas, el lago y el bosque.' }],
-      effects: [{ type: 'world', text: 'La Cripta de las Cenizas queda en silencio. Las campanas de Brasal no han vuelto a sonar.' }] },
+      effects: [{ type: 'world', text: 'La Cripta de las Cenizas queda en silencio. Las campanas de Brasal no han vuelto a sonar.' }],
+      // without a plan (a book saved before Chapter I) the epilogue ends here
+      next: [{ to: 'c1_won_relief', when: [{ flag: 'plan_relief' }] }, { to: 'c1_won_seal_went_tower', when: [{ flag: 'plan_seal' }, { flag: 'went_tower' }] }, { to: 'c1_won_seal', when: [{ flag: 'plan_seal' }] },
+        { to: 'c1_won_truth', when: [{ flag: 'plan_truth' }] }, { to: 'c1_won_steel', when: [{ flag: 'plan_steel' }] }] },
     crypt_lost: { title: 'La puerta abierta', kicker: 'Epílogo', layout: 'panorama', art: 'lost', ambience: 'wind',
       beats: [{ text: 'Varkhul no os persigue. No le hace falta.' }, { text: 'Cuando miráis atrás, el humo de la cripta ya llega a las primeras casas.' }],
-      effects: [{ type: 'world', text: 'El humo de la cripta ha entrado en Brasal. Se han cerrado las tres calles más cercanas al cementerio.' }] },
+      effects: [{ type: 'world', text: 'El humo de la cripta ha entrado en Brasal. Se han cerrado las tres calles más cercanas al cementerio.' }],
+      next: [{ to: 'c1_lost_seal', when: [{ flag: 'plan_seal' }] }, { to: 'c1_lost_relief', when: [{ flag: 'plan_relief' }] }, ...['plan_truth', 'plan_steel'].map((flag) => ({ to: 'c1_streets', when: [{ flag }] }))] },
     forges_won: { title: 'El martillo calla', kicker: 'Epílogo', layout: 'panorama', art: 'won', ambience: 'water',
       beats: [{ text: 'Brannoc suelta la cadena. El martillo cae al agua y tarda mucho en dejar de sonar.' }, { text: 'Las calderas se enfrían. Por primera vez en años baja agua limpia hasta el puente.' }],
       effects: [{ type: 'world', text: 'Baja agua limpia de las Forjas. Los mineros hablan de reabrir la galería del lingote.' }] },

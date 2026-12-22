@@ -32,7 +32,9 @@ function play(p: BookProgress, to: string, by: Victor, b = built) {
 /** Every hero takes the first class of its pair. */
 const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) =>
   bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => classesOf(hero).includes(k))!.id }), p);
-const opened = (seed = 7) => enlist(toMap(startBook(book, seed)));
+/** A campaign saved on the last page of the old prologue: it skips Chapter I (ashes-chapter-1.spec.ts), whose gifts and wounds would blur what is measured here. */
+const early = (b: CampaignBook, seed: number) => toMap(startBook({ ...b, prologue: 'prologue_bells' }, seed), b);
+const opened = (seed = 7) => enlist(early(book, seed));
 
 it('presenta al grupo antes del paso y conduce a las dos isletas antes del carro', () => {
   const vigil = enlist(toMap(startBook(VIGIL_BOOK, 17), VIGIL_BOOK), VIGIL_BOOK);
@@ -114,7 +116,7 @@ describe('campaign book: roads and decisions', () => {
     expect(p.phase).toBe('prologue');
     expect(() => bookStep(book, p, { type: 'go', to: 'crypt' })).toThrow();
     const m = toMap(p);
-    expect(m.journal.map((j) => 'scene' in j && j.scene)).toEqual(['prologue', 'prologue_bells']);
+    expect(m.journal.filter((j) => j.kind === 'scene').map((j) => j.scene)).toEqual(expect.arrayContaining(['prologue', 'c1_lead', 'prologue_bells', 'c1_plan']));
     expect(ids(m)).toEqual(['crypt']);
     expect(() => bookStep(book, m, { type: 'go', to: 'i1' })).toThrow();
   });
@@ -152,7 +154,7 @@ describe('campaign book: roads and decisions', () => {
 
   it('forks on a decision, keeps it for good and gates choices on what happened before', () => {
     const road = withRoad([{ scene: 'village' }]);
-    let p = bookStep(road, enlist(toMap(startBook(road, 1), road), road), { type: 'go', to: 'crypt' });
+    let p = bookStep(road, enlist(early(road, 1), road), { type: 'go', to: 'crypt' });
     p = bookStep(road, p, { type: 'next' });
     expect(p.scene).toBe('village_mirna');
     expect(() => bookStep(road, p, { type: 'next' })).toThrow(/decidir/);
@@ -174,13 +176,13 @@ describe('campaign book: roads and decisions', () => {
       { id: 'short', label: '', outcome: [{ text: '' }], effects: [{ type: 'shortcut', n: 1 }] },
       { id: 'hurt', label: '', outcome: [{ text: '' }], effects: [{ type: 'wound', hero: 'kael', n: 3 }, { type: 'item', item: 'antidote', hero: 'all' }, { type: 'gold', n: 50 }] },
     ]) });
-    const p = bookStep(road, enlist(toMap(startBook(road, 1), road), road), { type: 'go', to: 'crypt' });
+    const p = bookStep(road, enlist(early(road, 1), road), { type: 'go', to: 'crypt' });
     const pick = (choice: string) => bookStep(road, p, { type: 'choose', choice });
     expect(pick('detour').stops).toHaveLength(4);
     expect(pick('detour').drawn.filter(Boolean)).toHaveLength(3);
     expect(bookStep(road, pick('short'), { type: 'next' }).phase).toBe('mission');
     const told = withRoad([{ scene: 'a' }, { scene: 'b' }, { icon: 'road' }], { a: road.scenes.a, b: page() });
-    const q = bookStep(told, bookStep(told, enlist(toMap(startBook(told, 1), told), told), { type: 'go', to: 'crypt' }), { type: 'choose', choice: 'short' });
+    const q = bookStep(told, bookStep(told, enlist(early(told, 1), told), { type: 'go', to: 'crypt' }), { type: 'choose', choice: 'short' });
     expect(q.stops).toEqual([{ scene: 'a' }, { scene: 'b' }]); // a shortcut never skips a scene written for the road
     const hurt = pick('hurt');
     expect(hurt.purse.gold).toBe(50);
@@ -224,7 +226,7 @@ describe('campaign book: missions', () => {
   });
 
   it('each hero picks a class before setting out, and keeps it once the campaign is under way', () => {
-    const fresh = read(book, bookStep(book, toMap(startBook(book, 3)), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
+    const fresh = read(book, bookStep(book, early(book, 3), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
     expect(() => bookStep(book, fresh, { type: 'start', seed: 1 })).toThrow(/clase/);
     expect(() => bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'arrow' })).toThrow(/no es de ese héroe/);
     let p = bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'executioner' });
@@ -402,7 +404,7 @@ describe("the Hollow's purchases (REGLAMENTO §16)", () => {
 });
 
 describe('mission rewards and relics (REGLAMENTO §20.5)', () => {
-  const afterCrypt = () => play(enlist(toMap(startBook(built, 7), built), built), 'crypt', 'heroes');
+  const afterCrypt = () => play(enlist(early(built, 7), built), 'crypt', 'heroes');
 
   it("the winner's prize: the heroes' relic goes to a pack and is never sold; the Hollow keeps its face for a herald", () => {
     const won = play(afterCrypt(), 'i1', 'heroes');
@@ -427,7 +429,7 @@ describe('mission rewards and relics (REGLAMENTO §20.5)', () => {
 });
 
 describe('Act II and the save (REGLAMENTO §20.6–20.7)', () => {
-  const afterInterlude = () => ['crypt', 'i1', 'i2', 'i3', 'intA'].reduce((q, to) => play(q, to, 'heroes'), enlist(toMap(startBook(built, 7), built), built));
+  const afterInterlude = () => ['crypt', 'i1', 'i2', 'i3', 'intA'].reduce((q, to) => play(q, to, 'heroes'), enlist(early(built, 7), built));
   it('monsters take their second values: +2 health and a power die; heralds +4 base health', () => {
     const one = createGame({ seed: 3, owners, mapId: 'drowned_forges' });
     const two = createGame({ seed: 3, owners, mapId: 'drowned_forges', act: 2 });
@@ -463,7 +465,7 @@ describe('a whole simulated campaign through both branches (Hito 05)', () => {
     it(`${by}: nine missions, Act II, rewards and the right finale`, () => {
       const s = by === 'heroes' ? 'a' : 'b';
       const route = ['crypt', 'i1', 'i2', 'i3', by === 'heroes' ? 'intA' : 'intB', `ii1${s}`, `ii2${s}`, `ii3${s}`, by === 'heroes' ? 'finA' : 'finB'];
-      const p = route.reduce((q, to) => play(q, to, by), enlist(toMap(startBook(built, 11), built), built));
+      const p = route.reduce((q, to) => play(q, to, by), enlist(early(built, 11), built));
       expect(p.phase).toBe('end');
       expect(Object.keys(p.results)).toEqual(route);
       expect(actOf(built, p)).toBe(2);

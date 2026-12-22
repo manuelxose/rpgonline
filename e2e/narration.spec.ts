@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { ownerVoicePresent, test } from './helpers';
+import { ownerVoicePresent, skipChapter, test } from './helpers';
 
 test.skip(!ownerVoicePresent, 'the narrator recordings are generated locally (art/scripts/narration_build.py) and not in git');
 
@@ -80,9 +80,14 @@ test('el prólogo se narra con el texto sincronizado y los controles funcionan',
   await expect.poll(async () => (await narr(page)).state).toBe('idle');
   await expect.poll(async () => (await narr(page)).paragraphs).toBe(3);
 
-  // next page: its own recording, never two at once (the book ignores clicks for 350 ms after a page changes)
+  // next page: Chapter I has no recordings yet, so the narrator stays silent (the book ignores clicks for 350 ms after a page changes)
   await page.waitForTimeout(400);
   await page.locator('.pages').getByTestId('book-next').click();
+  await expect(scene(page)).toHaveAttribute('data-scene', 'c1_lead');
+  expect((await narr(page)).state).toBe('idle');
+
+  // a page with its own recording, never two at once
+  await skipChapter(page);
   await expect(scene(page)).toHaveAttribute('data-scene', 'prologue_bells');
   await expect.poll(async () => (await narr(page)).cue).toBe('prologue_bells');
   expect(await page.evaluate(() => [...document.querySelectorAll('audio')].filter((a) => !a.paused).length)).toBe(0); // the narrator is the only player, outside the DOM
@@ -108,7 +113,7 @@ test('dos lectores de la misma campaña: cada uno oye la página en la que está
   // A turns the page: B follows and its narrator switches, without the old scene still speaking
   await a.locator('.pages').getByTestId('tell-all').click();
   await a.waitForTimeout(400);
-  await a.locator('.pages').getByTestId('book-next').click();
+  await skipChapter(a);
   await expect(scene(a)).toHaveAttribute('data-scene', 'prologue_bells');
   await expect(scene(b)).toHaveAttribute('data-scene', 'prologue_bells');
   await expect.poll(async () => (await narr(b)).cue).toBe('prologue_bells');
