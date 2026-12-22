@@ -74,7 +74,11 @@ test.describe('demostración de El Puente de Raíces', () => {
     await orders(page, 1);
     const seed = (await report(page)).seed;
     await page.evaluate(() => (window as any).__aoth.game.debug('downParty'));
+    await expect.poll(async () => (await report(page))?.map, { timeout: 60_000 }).toBe('sap_heart'); // losing the gully only leads to the heart at a disadvantage
+    await orders(page, 1);
+    await page.evaluate(() => (window as any).__aoth.game.debug('downParty'));
     await expect(page.getByTestId('results')).toBeVisible({ timeout: 60_000 });
+    expect((await report(page)).phase).toBe('defeat');
     await expect(page.getByTestId('demo-next')).toBeVisible();
     await expect(page.getByTestId('results')).toHaveCount(0, { timeout: 25_000 });
     await orders(page, 1);

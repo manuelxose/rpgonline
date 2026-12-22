@@ -2059,7 +2059,7 @@ export class BoardRenderer {
   private loop = () => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
-    if (!this.shadersReady()) return;
+    if (this.shaders === 'asked') return; // the first pass has put everything in its place; the next ones wait for the shaders
     this.clock.update();
     const elapsed = this.clock.getDelta();
     const dt = Math.min(0.05, elapsed) * this.timeScale + this.nudge;
@@ -2141,7 +2141,7 @@ export class BoardRenderer {
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
     if (this.grade && !this.opts.reducedMotion) this.grade.uniforms['time']!.value = t % 60;
     this.updatePieces(); // the view centre pans every frame
-    this.draw(dt);
+    if (this.shadersReady()) this.draw(dt);
   };
 
   /** What stands before the view centre, the hero in play, the cursor and the figures nearest the centre melts (roots.ts, xray). */
