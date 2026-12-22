@@ -154,6 +154,8 @@ export interface MapObject {
   /** II-1a: the chest that hides the Vein Map (secret until opened or read by the guide), and whether its secret is out. */
   plan?: boolean;
   known?: boolean;
+  /** Encounter props: everybody has learnt that its pool's prize is not here; what it does hold stays secret. */
+  dud?: boolean;
   /** Encounter props: how it looks, whether it stands in the way, the pool it was dealt from and what it hides (secret until `known`). */
   look?: PropLook;
   solid?: boolean;

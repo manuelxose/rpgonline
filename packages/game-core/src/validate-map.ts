@@ -13,6 +13,20 @@ const LOOT_CHARS = 'CXS$'; // chests, trapped chests, sarcophagi and whatever li
  * live, by the dev-only dungeon editor. Returns readable problems (Spanish, like the rest of the docs); [] = valid.
  */
 export function validateMapDef(def: MapDef): string[] {
+  try { return checkMapDef(def); } catch (e) { return [`El mapa está mal formado: ${(e as Error).message}`]; }
+}
+
+/** The same, but throws when the draft is not even shaped like a map: what the creator asks before taking in a file. */
+export function checkMapDef(def: MapDef): string[] {
+  const list = (v: unknown, name: string, ok: (x: any) => boolean = (x) => !!x && typeof x === 'object') => { if (!Array.isArray(v) || !v.every(ok)) throw new Error(`«${name}» falta o no es una lista válida.`); };
+  const spot = (c: any) => !!c && Number.isInteger(c.x) && Number.isInteger(c.y);
+  list(def.rows, 'rows', (r) => typeof r === 'string');
+  if (!def.rows.length) throw new Error('«rows» está vacía.');
+  list(def.areas, 'areas', (a) => !!a?.rect && ['x0', 'y0', 'x1', 'y1'].every((k) => Number.isInteger(a.rect[k])));
+  for (const k of ['heroSpawns', 'enemies', 'reinforcementSpawns', 'decor'] as const) list(def[k], k, spot);
+  list(def.objectives, 'objectives', (o) => typeof o?.id === 'string' && Number.isFinite(o.total));
+  if (!def.loot || typeof def.loot !== 'object') throw new Error('Falta «loot».');
+  for (const k of ['elevation', 'ground', 'deck', 'roof'] as const) if (def[k] !== undefined) list(def[k], k, (r) => typeof r === 'string');
   let m: GameMap;
   try { m = new GameMap(def); } catch (e) { return [(e as Error).message]; }
   const out = validateEnvironment(def.underground, def.rows);
@@ -111,6 +125,9 @@ export function validateMapDef(def: MapDef): string[] {
     }
     for (const o of Object.values(s.objects)) if (o.kind === 'gate') o.state = 'open';
     for (const u of Object.values(s.units)) if (u.side === 'enemy') u.dead = true;
+    // stones that some event clears are a way in the end
+    const cleared = new Set([...JSON.stringify(def.mission?.encounter ?? {}).matchAll(/"type":"clear","cells":(\[.*?\])/g)].flatMap((c) => (JSON.parse(c[1]!) as { x: number; y: number }[]).map((q) => `${q.x},${q.y}`)));
+    for (const o of Object.values(s.objects)) if (o.kind === 'bramble' && cleared.has(`${o.x},${o.y}`)) delete s.objects[o.id];
     const reach = computeReach(s, m, hero, 999);
     for (const a of def.areas) {
       let ok = false;

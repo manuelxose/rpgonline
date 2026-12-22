@@ -462,7 +462,7 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | nu
       const best = far.filter((c) => chebyshev(c, o) <= 1 && levelGap(map, c, o) <= 2 && (seen || map.areaAt(c.x, c.y, c.z) === area)).sort((a, b) => a.cost - b.cost)[0];
       return { o, n: best?.cost ?? Infinity, at: best ?? (o as Cell) };
     }).filter((p) => p.n < Infinity)
-    .sort((a, b) => Number(!!b.o.pool) - Number(!!a.o.pool) || Number(b.o.kind === 'door') - Number(a.o.kind === 'door') || a.n - b.n);
+    .sort((a, b) => Number(b.o.look === 'satchel') - Number(a.o.look === 'satchel') || Number(!!b.o.pool) - Number(!!a.o.pool) || Number(b.o.kind === 'door') - Number(a.o.kind === 'door') || a.n - b.n);
   for (const { o, n, at } of props) {
     if (!n) return hero.ap > 0 ? { type: 'interact', heroId: hid, objectId: o.id } : { type: 'endActivation', heroId: hid }; // out of actions: it waits here for its next turn
     const step = go(at);

@@ -5,8 +5,8 @@ import type {
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, ROSTER, UNIT_DEFS, type Capacity, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
-import { ELEVATION_RULES, GameMap, ORTHOGONAL, type MapDef, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, objectAt } from './map';
-import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachKey } from './pathfinding';
+import { ELEVATION_RULES, GameMap, ORTHOGONAL, type MapDef, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, meleeReaches, objectAt, type Spot } from './map';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachKey, rockBetween } from './pathfinding';
 import { TEST_DICE, countSymbols, rollDice } from './dice';
 import type { Attribute } from './content/units';
 import { randomInt } from './rng';
@@ -706,6 +706,9 @@ function endTurnOnLava(ctx: Ctx, u: Unit): void {
 }
 
 /** Closest walkable, unoccupied cell to `from` (rings of growing Chebyshev distance) that passes `ok`. */
+/** Within `n` cells and with no rock in between. */
+const within = (ctx: Ctx, a: Spot, b: Spot, n: number) => chebyshev(a, b) <= n && !rockBetween(ctx.s, ctx.map, a, b);
+
 export function nearestFree(ctx: Ctx, from: Cell, ok: (c: Cell) => boolean = () => true): Cell | undefined {
   const { s, map } = ctx;
   for (let r = 1; r < Math.max(map.width, map.height); r++) {
@@ -931,16 +934,16 @@ function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll
   if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a, ctx.map))) return;
   let left = spendEmbers(a, countSymbols(rolled).ember).left;
   // War litany (§2): near the chaplain a ✦ also buys 1 ♥ back
-  const chaplain = left > 0 && attacker.hp < maxHpOf(attacker) && heroes(ctx.s).find((h) => living(h) && has(h, 'war_litany') && chebyshev(h, attacker) <= 3);
+  const chaplain = left > 0 && attacker.hp < maxHpOf(attacker) && heroes(ctx.s).find((h) => living(h) && has(h, 'war_litany') && within(ctx, h, attacker, 3));
   if (chaplain) { left--; capacity(ctx, chaplain, 'capLitany', { target: U(attacker) }, attacker); heal(ctx, chaplain, attacker, 1); }
   if (left > 0 && attacker.fatigue > 0) attacker.fatigue--;
 }
 
 /** What a ✦ buys for this attacker: its own sheet's (§15) or the card's. A craven monster spends none away from a captain or a herald. */
-function embersFor(s: GameState, attacker: Unit, a: AbilityDef): { damage?: number; pierce?: number; heal?: number; range?: number; mute?: boolean } | undefined {
+function embersFor(ctx: Ctx, attacker: Unit, a: AbilityDef): { damage?: number; pierce?: number; heal?: number; range?: number; mute?: boolean } | undefined {
   const tier = tierOf(attacker);
   if (!tier) return a.ember;
-  if (hasTrait(attacker, 'craven') && !enemies(s).some((x) => !x.dead && x.id !== attacker.id && (x.captain || isBoss(x)) && chebyshev(x, attacker) <= 3)) return { mute: true };
+  if (hasTrait(attacker, 'craven') && !enemies(ctx.s).some((x) => !x.dead && x.id !== attacker.id && (x.captain || isBoss(x)) && within(ctx, x, attacker, 3))) return { mute: true };
   return tier.ember;
 }
 /** Reach bought with one ✦ when the shot would fall short and that ✦ makes it arrive. */
@@ -954,7 +957,7 @@ export function howl(ctx: Ctx, e: Unit): void {
   ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: 'howl', style: 'support' });
   pushLog(ctx, 'howls', { unit: U(e) }, 'danger');
   for (const h of heroes(ctx.s)) {
-    if (!living(h) || chebyshev(h, e) > (ABILITIES['howl'].radius ?? 3) || attributeTest(ctx, h, 'will')) continue;
+    if (!living(h) || !within(ctx, h, e, ABILITIES['howl'].radius ?? 3) || attributeTest(ctx, h, 'will')) continue;
     if (h.fatigue < staminaOf(h)) h.fatigue++; else dealDamage(ctx, h, 1, e.id, true);
   }
 }
@@ -965,7 +968,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const { s } = ctx;
   face(attacker, target);
   let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
-  const em = embersFor(s, attacker, a);
+  const em = embersFor(ctx, attacker, a);
   const reach = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
   if (!opts.rolled) atk = secondReading(ctx, attacker, atk, reach);
   let needRange = reach - stretch(em, atk, reach);
@@ -984,12 +987,12 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const miss = isMiss(atk, needRange);
   // Borrowed cover (§2): next to another hero, its best neighbour's defence dice are added to its own
   const cover = !miss && has(target, 'borrowed_cover')
-    ? heroes(s).filter((h) => h !== target && living(h) && chebyshev(h, target) <= 1).map((h) => ({ h, dice: defenseDiceOf(h, attacker) })).sort((p, q) => weight(q.dice) - weight(p.dice))[0] : undefined;
+    ? heroes(s).filter((h) => h !== target && living(h) && within(ctx, h, target, 1)).map((h) => ({ h, dice: defenseDiceOf(h, attacker) })).sort((p, q) => weight(q.dice) - weight(p.dice))[0] : undefined;
   if (cover) capacity(ctx, target, 'capCover', { hero: U(cover.h) }, cover.h);
   const def = miss ? [] : rollDice(s, [...defenseDiceOf(target, attacker), ...omenDefense, ...(cover?.dice ?? [])]);
   const fx = spendEmbers(a, miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0), em);
   // Rescoldo (§2): a monster within 3 cells of its bearer loses 1 ♥ from its attack, never below 1; two bearers do not add up
-  const hushed = attacker.side === 'enemy' && heroes(s).some((h) => living(h) && has(h, 'ember_hush') && chebyshev(h, attacker) <= 3);
+  const hushed = attacker.side === 'enemy' && heroes(s).some((h) => living(h) && has(h, 'ember_hush') && within(ctx, h, attacker, 3));
   const rolledHarm = ac.damage + fx.damage;
   const attack = hushed && rolledHarm > 1 ? rolledHarm - 1 : rolledHarm;
   const pierce = (a.pierce ?? 0) + fx.pierce;
@@ -997,7 +1000,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   // Storm ward (§2): a blank face among the defence dice is worth 1 ▲
   if (has(target, 'storm_ward') && def.some((r) => !countSymbols([r]).shield)) { defense++; capacity(ctx, target, 'capWard'); }
   // Pack (MISIONES §5.1): +1 when another monster of the same kind stands next to the target
-  const pack = !miss && a.special === 'pack' && enemies(s).some((x) => x.id !== attacker.id && !x.dead && x.defId === attacker.defId && chebyshev(x, target) <= 1) ? 1 : 0;
+  const pack = !miss && a.special === 'pack' && enemies(s).some((x) => x.id !== attacker.id && !x.dead && x.defId === attacker.defId && within(ctx, x, target, 1)) ? 1 : 0;
   if (target.armed === 'eye_of_storm' && !miss && attack + pack > Math.max(0, defense - pierce)) {
     delete target.armed;
     ctx.events.push({ type: 'abilityCast', unitId: target.id, abilityId: 'eye_of_storm', style: 'support' });
@@ -1040,7 +1043,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   // status on hit: at least 1 ♥ through the defence (§7.3)
   if (a.applies && fx.status && taken > 0 && !target.dead && !target.downed) addStatus(ctx, target, a.applies.status, a.applies.rounds, a.applies.value);
   if (fx.heal && attacker.side === 'hero') {
-    const ally = heroes(s).filter((h) => living(h) && chebyshev(h, attacker) <= 3).sort((p, q) => (p.hp - maxHpOf(p)) - (q.hp - maxHpOf(q)))[0];
+    const ally = heroes(s).filter((h) => living(h) && within(ctx, h, attacker, 3)).sort((p, q) => (p.hp - maxHpOf(p)) - (q.hp - maxHpOf(q)))[0];
     if (ally) heal(ctx, attacker, ally, fx.heal + healBonusOf(attacker));
   }
   if (a.special === 'knockback' && taken > 0 && !target.dead && !target.downed) knockback(ctx, attacker, target);
@@ -1383,6 +1386,7 @@ function validateTarget(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, t
       if (a.targeting === 'ally' && t!.id === hero.id) fail('otherAlly');
       if (a.special === 'full_revive' ? !t!.downed : t!.downed && a.special !== 'heal') fail(a.special === 'full_revive' ? 'reviveOnlyDowned' : 'allyDowned', { hero: U(t!) });
       if (chebyshev(hero, t!) > range) fail('allyOutOfRange');
+      if (rockBetween(s, map, hero, t!)) fail('noLos');
       if (a.los && t!.id !== hero.id && !hasLineOfSight(s, map, hero, t!)) fail('noLos');
       break;
     }
@@ -1394,6 +1398,7 @@ function validateTarget(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, t
       const area = map.areaAt(c!.x, c!.y, c!.z);
       if (area && !s.revealedAreas.includes(area)) fail('unexplored');
       if (a.special === 'teleport' || a.special === 'reappear') {
+        if (rockBetween(s, map, a.special === 'reappear' ? hero.hidden! : hero, c!)) fail('noLos');
         if (!isWalkable(s, map, c!.x, c!.y, c!.z) || unitAt(s, c!.x, c!.y, c!.z ?? 0)) fail('cellMustBeFree');
       }
       if (a.special === 'disengage') {
@@ -1746,8 +1751,8 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
       return;
     case 'interception': {
       if (chebyshev(hero, tUnit!) > 1) {
-        const free = areaCells(map, tUnit!, 1)
-          .filter((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y, 0))
+        const free = areaCells(map, tUnit!, 1).flatMap(({ x, y }): Cell[] => map.surfaces(x, y).map((z) => (z ? { x, y, z } : { x, y })))
+          .filter((c) => isWalkable(s, map, c.x, c.y, c.z) && !unitAt(s, c.x, c.y, c.z ?? 0) && meleeReaches(map, c, tUnit!))
           .sort((p, q) => chebyshev(hero, p) - chebyshev(hero, q))[0];
         if (!free) fail('noRoomByAlly');
         hero.usedThisActivation.push('moved');
@@ -1768,18 +1773,18 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
       return;
     }
     case 'teleport':
-      walkPath(ctx, hero, [{ x: hero.x, y: hero.y }, cell!], 'teleport');
+      walkPath(ctx, hero, [{ x: hero.x, y: hero.y, z: hero.z }, cell!], 'teleport');
       return;
     // ---- feats of the roster (docs/HEROES.md)
     case 'bell': {
       const dice = rollDice(s, a.dice!), n = countSymbols(dice).damage;
-      for (const h of heroes(s)) if (!h.dead && !h.hidden && chebyshev(h, hero) <= a.radius!) heal(ctx, hero, h, n, dice);
+      for (const h of heroes(s)) if (!h.dead && !h.hidden && within(ctx, h, hero, a.radius!)) heal(ctx, hero, h, n, dice);
       pushLog(ctx, 'bellTolls', { hero: U(hero), n }, 'info');
       return;
     }
     case 'open_page': {
       // every figure beside the caster, friend or foe, under one roll
-      const near = Object.values(s.units).filter((u) => u !== hero && !u.dead && !u.downed && u.side !== 'npc' && chebyshev(u, hero) <= 1 && isUnitVisible(s, map, u));
+      const near = Object.values(s.units).filter((u) => u !== hero && !u.dead && !u.downed && u.side !== 'npc' && within(ctx, u, hero, 1) && isUnitVisible(s, map, u));
       attackTargets(ctx, hero, near, a, { ignoreRange: true });
       if (!near.length) pushLog(ctx, 'missesAll', { ability: A(a.id) }, 'info');
       return;
@@ -1826,7 +1831,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     case 'detect': {
       let found = 0;
       for (const o of Object.values(s.objects)) {
-        if (chebyshev(hero, o) > (a.radius ?? 5)) continue;
+        if (!within(ctx, hero, o, a.radius ?? 5)) continue;
         if (o.kind === 'trap' && o.state === 'armed') { o.state = 'disarmed'; o.detected = true; found++; ctx.events.push({ type: 'object', objectId: o.id, state: 'disarmed', byId: hero.id }); }
         if (o.kind === 'trapped_chest' && !o.detected && o.state === 'closed') { o.detected = true; found++; ctx.events.push({ type: 'object', objectId: o.id, state: 'disarmed', byId: hero.id }); }
       }
@@ -1842,7 +1847,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     }
     case 'purify': {
       for (const h of heroes(s)) {
-        if (!living(h) || chebyshev(h, hero) > (a.radius ?? 2)) continue;
+        if (!living(h) || !within(ctx, h, hero, a.radius ?? 2)) continue;
         for (const st of NEGATIVE_STATUSES) removeStatus(ctx, h, st);
         heal(ctx, hero, h, 1 + healBonusOf(hero));
       }
@@ -1868,13 +1873,13 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     return;
   }
   if (a.targeting === 'area' || (a.targeting === 'self' && a.dice)) {
-    const center = a.targeting === 'self' ? { x: hero.x, y: hero.y } : cell!;
+    const center = a.targeting === 'self' ? { x: hero.x, y: hero.y, z: hero.z } : cell!;
     const cells = areaCells(map, center, a.radius ?? 0);
-    const victims = enemies(s).filter((e) => !e.dead && cells.some((c) => c.x === e.x && c.y === e.y) && isUnitVisible(s, map, e)
+    const victims = enemies(s).filter((e) => !e.dead && cells.some((c) => c.x === e.x && c.y === e.y) && !rockBetween(s, map, center, e) && isUnitVisible(s, map, e)
       && !(a.targeting==='self' && a.los && !hasLineOfSight(s,map,hero,e)));
     attackTargets(ctx, hero, victims, a, { center });
     for (const o of Object.values(s.objects)) {
-      if (o.kind === 'barrel' && o.state === 'intact' && cells.some((c) => c.x === o.x && c.y === o.y) && a.targeting === 'area') breakBarrel(ctx, o, hero, true);
+      if (o.kind === 'barrel' && o.state === 'intact' && cells.some((c) => c.x === o.x && c.y === o.y) && !rockBetween(s, map, center, o) && a.targeting === 'area') breakBarrel(ctx, o, hero, true);
     }
     if (!victims.length && !(a.heroic && a.targeting==='self')) pushLog(ctx, 'missesAll', { ability: A(a.id) }, 'info');
     return;
@@ -1965,7 +1970,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       ctx.events.push({ type: 'object', objectId: o.id, state: 'used', byId: hero.id });
       pushLog(ctx, 'shrineGlows', {}, 'info');
       heal(ctx, hero, hero, 5);
-      for (const h of heroes(s)) if (h !== hero && living(h) && chebyshev(h, o) <= 2) heal(ctx, hero, h, 2);
+      for (const h of heroes(s)) if (h !== hero && living(h) && within(ctx, h, o, 2)) heal(ctx, hero, h, 2);
       return;
     }
     case 'cache': {
@@ -2147,7 +2152,7 @@ function doSearch(ctx: Ctx, hero: Unit): void {
   spendAp(hero);
   let found = 0;
   for (const o of Object.values(ctx.s.objects)) {
-    if (chebyshev(hero, o) > 2) continue;
+    if (!within(ctx, hero, o, 2)) continue;
     if ((o.kind === 'trap' && o.state === 'armed' && !o.detected) || (o.kind === 'trapped_chest' && !o.detected && o.state === 'closed')) {
       o.detected = true;
       found++;
@@ -2169,7 +2174,7 @@ function doSearch(ctx: Ctx, hero: Unit): void {
   // and the water at hand: whatever lies on the bottom next to the hero is fished out
   let fished = 0;
   for (const o of Object.values(ctx.s.objects)) {
-    if (o.kind !== 'sunken' || o.state !== 'hidden' || chebyshev(hero, o) > 1) continue;
+    if (o.kind !== 'sunken' || o.state !== 'hidden' || !within(ctx, hero, o, 1)) continue;
     o.state = 'taken';
     fished++;
     ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
@@ -2195,7 +2200,7 @@ function doUseItem(ctx: Ctx, hero: Unit, itemId: string, targetId?: string): voi
   if (item.kind !== 'consumable') fail('notConsumable');
   const target = targetId ? ctx.s.units[targetId] : hero;
   if (!target || target.side !== 'hero' || target.dead) fail('invalidTarget');
-  if (chebyshev(hero, target!) > 1) fail('allyMustBeAdjacent');
+  if (!within(ctx, hero, target!, 1)) fail('allyMustBeAdjacent');
   if (!canApplyItem(hero,itemId,target!)) fail('invalidTarget');
   // choosing who escorts: in round 1, handing the token over before doing anything else is free
   if (!(item.use?.pass && ctx.s.round === 1 && hero.ap === HEROES[hero.defId].ap && !hero.move)) spendAp(hero);
@@ -2258,7 +2263,7 @@ function rise(ctx: Ctx, t: Unit, by: Unit): void {
 function doRevive(ctx: Ctx, hero: Unit, targetId: string): void {
   const t = ctx.s.units[targetId];
   if (!t || t.side !== 'hero' || !t.downed) fail('reviveOnlyDowned');
-  if (chebyshev(hero, t!) > 1) fail('mustBeByAlly');
+  if (!within(ctx, hero, t!, 1)) fail('mustBeByAlly');
   spendAp(hero);
   rise(ctx, t!, hero);
 }
@@ -2295,7 +2300,8 @@ export function revealArea(ctx: Ctx, areaId: string): void {
   ctx.events.push({ type: 'areaRevealed', areaId, enemyIds: found });
   const area = map.def.areas.find((a) => a.id === areaId)!;
   if (s.round > 1 || s.revealedAreas.length > 1) pushLog(ctx, found.length ? 'discoverAreaEnemies' : 'discoverArea', { area: ref.area(map.def.id, area.id), n: found.length }, found.length ? 'danger' : 'info');
-  if (areaId === map.def.keyArea && s.objective.id === 'explore') setObjective(ctx, map.def.objectives[map.def.objectives.findIndex((o) => o.id === 'explore') + 1]!.id, 0);
+  const next = map.def.objectives[map.def.objectives.findIndex((o) => o.id === 'explore') + 1];
+  if (areaId === map.def.keyArea && s.objective.id === 'explore' && next) setObjective(ctx, next.id, 0);
   const boss = enemies(s).find((u) => isBoss(u) && !u.dead && map.areaAt(u.x, u.y, u.z) === areaId);
   if (boss) {
     ctx.events.push({ type: 'bossIntro', unitId: boss.id });
@@ -2368,11 +2374,11 @@ function initiativeOf(s: GameState, u: Unit): number {
   const key = u.side === 'enemy' ? u.defId : u.id, d = unitDef(u);
   return ((s.init ??= {})[key] ??= 1 + (hash(s.seed, key) % 4) + (d.attributes?.instinct ?? Math.max(0, d.movement - 2)));
 }
-/** This round's order, built when missing: by initiative, heroes ahead on ties; the first round of a board is the heroes'. */
+/** This round's order, built when missing: by initiative, heroes ahead on ties; the first round of a board, or of its next section, is the heroes'. */
 export function turnOrder(s: GameState): string[] {
   if (s.order) return s.order;
   const all = Object.values(s.units).filter((u) => !u.dead && (u.side === 'hero' || (u.side === 'enemy' && u.awake)));
-  const rank = (u: Unit) => (s.round === 1 && u.side === 'hero' ? 99 : initiativeOf(s, u)) * 2 + Number(u.side === 'hero');
+  const rank = (u: Unit) => ((s.round === 1 || s.round === s.since) && u.side === 'hero' ? 99 : initiativeOf(s, u)) * 2 + Number(u.side === 'hero');
   all.sort((a, b) => rank(b) - rank(a) || a.defId.localeCompare(b.defId) || a.id.localeCompare(b.id));
   s.turn = 0;
   return (s.order = all.map((u) => u.id));
@@ -2448,7 +2454,7 @@ function mawStep(ctx: Ctx, e: Unit): void {
   const { s, map } = ctx;
   const maw = map.def.mission?.maw;
   if (!maw || e.defId !== maw.defId) return;
-  for (const h of heroes(s)) if (!h.downed && chebyshev(e, h) <= 3) h.fatigue = Math.min(staminaOf(h), h.fatigue + 1);
+  for (const h of heroes(s)) if (!h.downed && within(ctx, e, h, 3)) h.fatigue = Math.min(staminaOf(h), h.fatigue + 1);
   pushLog(ctx, 'mawEmpties', {}, 'danger');
   if (!maw.throne || !enemies(s).some((u) => u.defId === maw.throne && !u.dead) || e.hp >= e.maxHp) return;
   const healed = Math.min(2, e.maxHp - e.hp);
@@ -2536,11 +2542,11 @@ function hollowStep(ctx: Ctx): boolean {
     ctx.events.push({ type: 'telegraphResolved', telegraphId: t.id });
     if (!src || src.dead) continue;
     const a = abilityDef(t.abilityId ?? 'ash_eruption');
-    const victims = heroes(s).filter((h) => !h.downed && t.cells.some((c) => c.x === h.x && c.y === h.y));
+    const victims = heroes(s).filter((h) => !h.downed && t.cells.some((c) => c.x === h.x && c.y === h.y && (!map.hasRoof(h.x, h.y) || (c.z ?? 0) === (h.z ?? 0))));
     if (!victims.length) pushLog(ctx, 'eruptsEmpty', { ability: A(a.id) }, 'info');
     // one roll for everyone caught; the ability's own `applies` (burning, immobilized…) lands through resolveAttack
     attackTargets(ctx, src, victims, a, { ignoreRange: true });
-    if (a.quake) for (const o of Object.values(s.objects)) if (o.kind === 'support' && s.phase === 'enemies' && t.cells.some((c) => chebyshev(c, o) <= 1)) crack(ctx, o, 1);
+    if (a.quake) for (const o of Object.values(s.objects)) if (o.kind === 'support' && s.phase === 'enemies' && t.cells.some((c) => within(ctx, c, o, 1))) crack(ctx, o, 1);
     if (s.phase !== 'enemies') return false;
   }
   return s.phase === 'enemies';
@@ -2569,7 +2575,7 @@ function activateEnemy(ctx: Ctx, e: Unit): boolean {
       if (s.trails && unitDef(e).trail) s.trails = s.trails.filter((t) => t.by !== e.id);
       if (map.def.mission?.crucible?.pourer === e.defId) pour(ctx, e);
       // Crow eyes (§2): a common monster that starts beside the shepherdess keeps 1 of its 2 actions, so it strikes or steps, not both
-      const crows = !e.captain && !isBoss(e) && heroes(s).find((h) => living(h) && has(h, 'crow_eyes') && chebyshev(h, e) <= 1);
+      const crows = !e.captain && !isBoss(e) && heroes(s).find((h) => living(h) && has(h, 'crow_eyes') && within(ctx, h, e, 1));
       if (crows) capacity(ctx, crows, 'capCrows', { target: U(e) }, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
       for (let i = 0; i < actions && s.phase === 'enemies'; i++) runEnemyTurn(ctx, e, !!crows);

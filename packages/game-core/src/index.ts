@@ -18,7 +18,7 @@ export { VIGIL_BOOK, BLOOD_BOOK } from './content/blood-books';
 export * from './narration';
 export { ASHES_NARRATION } from './content/ashes-narration';
 export * from './protocol';
-export { validateMapDef } from './validate-map';
+export { checkMapDef, validateMapDef } from './validate-map';
 export { ABILITIES, ability, weaponCard, type AbilityDef } from './content/abilities';
 export { OMENS, BASIC_OMENS, CAMPAIGN_OMENS, type OmenDef, type OmenKind, type OmenWhen } from './content/omens';
 export { RELICS, type RelicDef } from './content/relics';

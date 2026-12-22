@@ -210,7 +210,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   trees.sort((a, b) => a.d - b.d).splice(cap);
   const treeGeo = coniferGeometry(7, 0), vegMat = withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
-  const tc = new THREE.Color();
+  const tc = new THREE.Color(), crowns: { mesh: THREE.InstancedMesh; base: THREE.Matrix4[]; fold: Float32Array }[] = [];
   const plant = (geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shade = 1) => {
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, tc.setRGB(0.85 + hash(i, 1, 1) * 0.3, 0.85 + hash(i, 2, 1) * 0.3, 0.85 + hash(i, 3, 1) * 0.2).multiplyScalar(shade)); });
@@ -218,6 +218,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     mesh.raycast = () => {};
     group.add(mesh);
     disposables.push(mesh);
+    if (twilight) crowns.push({ mesh, base: list, fold: new Float32Array(list.length).fill(1) });
     return mesh;
   };
   // the nearest wear the board's own species, in their far version (art/scripts/forest-lod.mjs); the procedural tree stands in
@@ -284,7 +285,24 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   return {
     group,
-    update(t) { outflow?.update(t); },
+    update(t, eye, watch) {
+      outflow?.update(t);
+      // round crowns are wider than conifers: those between the eye and what is watched fold down, like the board's own
+      if (!watch) return;
+      const at = new THREE.Vector3(), rel = new THREE.Vector3(), low = new THREE.Matrix4();
+      const rays = watch.map((w) => { const d = w.clone().sub(eye), len = d.length(); return { d: d.divideScalar(len), len }; });
+      for (const { mesh, base, fold } of crowns) for (let i = 0; i < base.length; i++) {
+        at.setFromMatrixPosition(base[i]!);
+        if (outside(at.x, at.z) > 14) continue; // farther out the hill hides nothing on the board
+        at.y += 2.4;
+        const hides = rays.some(({ d, len }) => { const along = rel.copy(at).sub(eye).dot(d); return along > 0 && along < len - 0.8 && rel.addScaledVector(d, -along).length() < 3; });
+        const want = hides ? 0.12 : 1, cur = fold[i]!;
+        if (Math.abs(cur - want) < 0.01) continue;
+        fold[i] = cur + (want - cur) * 0.2;
+        mesh.setMatrixAt(i, low.copy(base[i]!).scale(rel.set(1, fold[i]!, 1)));
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    },
     dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); },
   };
 }

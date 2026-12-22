@@ -773,8 +773,8 @@ export class GameComponent {
     if (o.kind === 'trap') return t('trapHint');
     if (o.kind === 'support') return t(this.objectActionable(o) ? 'supportHint' : 'supportState', { n: o.hp ?? 0, total: o.maxHp ?? 0 });
     if (o.kind === 'cache' && this.objectActionable(o)) {
-      const def = encounterOf(this.map)?.props?.find((p) => p.id === o.id);
-      if (o.known) return t('cacheRuledOut');
+      const enc = encounterOf(this.map), def = enc?.props?.find((p) => p.id === o.id);
+      if (o.dud || (o.known && o.pool && o.holds !== enc?.pools?.[o.pool]?.[0])) return t('cacheRuledOut');
       if (def?.needs && !this.selected()?.inventory.includes(def.needs)) return t('cacheNeeds', { item: tc('item:' + def.needs) });
       return def?.test ? t('cacheTest', { attr: this.attrName(def.test) }) : t('cacheHint');
     }

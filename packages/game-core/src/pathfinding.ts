@@ -219,6 +219,10 @@ export function hasLineOfSight(state: GameState, map: GameMap, a: Spot, b: Spot)
   return cellsOf(a).some((p) => cellsOf(b).some((q) => sightBetween(state, map, p, q, own)));
 }
 
+/** Rock parts them: one is in a cave, the other is not, and they cannot see each other. Nothing works across it: blow, aura, help or leap. */
+export const rockBetween = (state: GameState, map: GameMap, a: Spot, b: Spot): boolean =>
+  map.underground(a.x, a.y, a.z) !== map.underground(b.x, b.y, b.z) && !hasLineOfSight(state, map, a, b);
+
 function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cell[]): boolean {
   const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   // a cave and the surfaces over the ground never see each other, not even next door through the roof

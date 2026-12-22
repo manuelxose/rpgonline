@@ -1,7 +1,7 @@
 import type { Cell, GameState, MapObject, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
 import { ELEVATION_RULES, chebyshev, getMap, isWalkable, kindAt, levelGap } from './map';
-import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
+import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells, rockBetween } from './pathfinding';
 import { expectedDamage } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
 import {
@@ -122,15 +122,15 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
       }
     } else if (a.targeting === 'self' && a.dice) {
       for (const c of cells) {
-        const n = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1)).length;
+        const n = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1) && !rockBetween(s, map, h, c)).length;
         if (n >= 2) options.push({ score: n * expectedDamage(dice, ['steel']) * 6 - 0.4 * c.cost - danger(c), cell: c, ability: a, why: `${n} héroes adyacentes` });
       }
     } else if (a.special === 'telegraph') {
       for (const center of targets) {
-        if (chebyshev(e, center) > a.range) continue;
+        if (chebyshev(e, center) > a.range || rockBetween(s, map, e, center)) continue;
         const n = targets.filter((h) => chebyshev(h, center) <= 1).length;
         const score = n >= 2 ? 11 * n : 5;
-        options.push({ score, cell: cells[0], ability: a, center: { x: center.x, y: center.y }, why: `${n} héroes en el área` });
+        options.push({ score, cell: cells[0], ability: a, center: { x: center.x, y: center.y, ...(center.z ? { z: center.z } : {}) }, why: `${n} héroes en el área` });
       }
     } else if (a.special === 'summon') {
       const kind = unitDef(e).summon ?? 'hollow_guard';
@@ -147,7 +147,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   options.sort((p, q) => q.score - p.score);
   const best = options[0];
   // two actions (§15): one that strikes without moving howls first; one with no one to strike moves and howls
-  const howls = def.abilities.includes('howl') && !frozen ? (c: Cell) => targets.filter((h) => h.side === 'hero' && chebyshev(h, c) <= 3).length : undefined;
+  const howls = def.abilities.includes('howl') && !frozen ? (c: Cell) => targets.filter((h) => h.side === 'hero' && chebyshev(h, c) <= 3 && !rockBetween(s, map, h, c)).length : undefined;
   if (howls && !oneAction && best && best.cell.x === e.x && best.cell.y === e.y && howls(e)) howl(ctx, e);
   if (howls && !best) {
     const spot = cells.filter((c) => howls(c)).sort((p, q) => howls(q) - howls(p) || p.cost - q.cost)[0];
@@ -280,11 +280,12 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
     return;
   }
   if (a.targeting === 'self' && a.dice) {
-    attackTargets(ctx, e, foes(ctx.s).filter((h) => chebyshev(h, e) <= (a.radius ?? 1)), a);
+    attackTargets(ctx, e, foes(ctx.s).filter((h) => chebyshev(h, e) <= (a.radius ?? 1) && !rockBetween(ctx.s, ctx.map, h, e)), a);
     return;
   }
   if (a.special === 'telegraph' && o.center) {
-    const cells = areaCells(ctx.map, o.center, 1).filter((c) => isWalkable(ctx.s, ctx.map, c.x, c.y));
+    // over a cave the mark lies on one side of the rock, the centre's
+    const cells = areaCells(ctx.map, o.center, 1).map((c): Cell => (o.center!.z && ctx.map.hasRoof(c.x, c.y) ? { ...c, z: 1 } : c)).filter((c) => isWalkable(ctx.s, ctx.map, c.x, c.y, c.z) && !rockBetween(ctx.s, ctx.map, o.center!, c));
     const t = { id: `tg${ctx.s.round}_${e.id}`, sourceId: e.id, cells, resolveRound: ctx.s.round + 1, dice: 3, abilityId: a.id };
     ctx.s.telegraphs.push(t);
     ctx.events.push({ type: 'telegraph', telegraph: t });
