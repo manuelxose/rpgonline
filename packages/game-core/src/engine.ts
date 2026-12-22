@@ -1121,7 +1121,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   pushLog(ctx, by === 'heroes' ? 'sectionWon' : 'sectionLost', {}, by === 'heroes' ? 'system' : 'danger');
   const map = getMap(next.mapId);
   const rootDef = ctx.map.def.mission?.roots;
-  const roots = rootDef ? enemies(s).filter((u) => u.defId === rootDef.defId && !u.dead).length : 0; // each feeds Morvane (MISIONES II-3b)
+  const roots = rootDef ? new Set(enemies(s).filter((u) => u.defId === rootDef.defId && !u.dead).map((u) => u.x)).size : 0; // each row still held feeds Morvane (MISIONES II-3b)
   // each floodgate left open brings one lava cell round the next section's Crucible (MISIONES II-1b)
   const flow = ctx.map.def.mission?.flow;
   const spilled = flow ? Object.keys(flow.gates).filter((id) => s.objects[id]?.state !== 'pulled').length : 0;
@@ -1200,22 +1200,21 @@ export function bridgeEnd(map: GameMap): number {
   return end;
 }
 
-/** End of the Hollow turn on the root bridge (MISIONES II-3b): a root grows on the easternmost free bridge cell; shut end to end, the Hollow wins. */
+/** End of the Hollow turn on the root bridge (MISIONES II-3b): roots grow across the easternmost row of the bridge with a free cell, one on each; shut end to end, the Hollow wins. */
 function rootStep(ctx: Ctx): void {
   const { s, map } = ctx;
   const r = map.def.mission?.roots;
   if (!r || s.phase !== 'enemies' || !enemies(s).some((e) => e.defId === r.grower && !e.dead)) return;
   const bridge: Cell[] = [];
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === '=') bridge.push({ x, y });
-  bridge.sort((a, b) => b.x - a.x);
-  const c = bridge.find((b) => !unitAt(s, b.x, b.y));
-  if (c) {
+  const free = bridge.filter((b) => !unitAt(s, b.x, b.y)), front = Math.max(...free.map((b) => b.x));
+  for (const c of free.filter((b) => b.x === front)) {
     const id = `${r.defId}_${c.x}_${c.y}_${s.round}`;
     s.units[id] = makeUnit(id, r.defId, c.x, c.y);
     s.units[id].awake = true;
     ctx.events.push({ type: 'spawned', unitId: id, x: c.x, y: c.y });
-    pushLog(ctx, 'rootGrows', {}, 'danger');
   }
+  if (free.length) pushLog(ctx, 'rootGrows', {}, 'danger');
   if (bridge.every((b) => unitAt(s, b.x, b.y)?.defId === r.defId)) hollowWins(ctx, 'bridgeBlocked');
 }
 

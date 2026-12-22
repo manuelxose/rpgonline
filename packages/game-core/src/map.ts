@@ -213,9 +213,9 @@ export interface MissionDef {
   oil?: { cells: { x: number; y: number }[]; lantern: { x: number; y: number } };
   /** Start of each Hollow turn: one monster at every reinforcement point but one (which one rotates), cycling through these kinds within group size. */
   waves?: string[];
-  /** The root bridge (MISIONES II-3b): at the end of each Hollow turn, while the `grower` stands, a root of `defId` grows on
-   *  the easternmost free bridge cell `=`; a bridge shut end to end wins for the Hollow. The grower neither moves nor fights,
-   *  and each root left standing gives the next section's herald `hpBonus` health. Every standing hero past the bridge wins. */
+  /** The root bridge (MISIONES II-3b): at the end of each Hollow turn, while the `grower` stands, roots of `defId` grow on
+   *  the free cells `=` of the easternmost row across the bridge that has any; a bridge shut end to end wins for the Hollow. The grower neither moves nor fights,
+   *  and each row with a root left standing gives the next section's herald `hpBonus` health. Every standing hero past the bridge wins. */
   roots?: { defId: string; grower: string; hpBonus: number };
   /** The heart of sap (MISIONES II-3b): the `herald`, a fixed 2×2 block, takes no harm while a heart of `defId` lives; at the
    *  start of each Hollow turn one fallen heart with a monster beside it comes back with `regrow` health. */

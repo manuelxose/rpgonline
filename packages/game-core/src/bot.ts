@@ -346,7 +346,7 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     if (m.roots ? hero.x > bridgeEnd(map) : map.isExit(hero.x, hero.y)) return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
     const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= (ascending ? 2 : 1));
     if (close) return null;
-    // on the one-cell bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
+    // on the root bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
     const hunting = enemies(s).some((e) => !e.dead && e.awake && unitDef(e).movement > 0 && e.defId !== m.roots?.grower);
     if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 3) return null;
     // the nearest exit may be taken by a friend: step onto a free one in reach first

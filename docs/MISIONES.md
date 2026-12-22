@@ -910,21 +910,21 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 
 - **Monstruos:** Morvane, en `h`, solo hace crecer raíces y no ataca en este tramo. Además, Sabueso de Ceniza y 1 grupo libre.
 - **Reglas especiales:**
-  - **Raíces:** al final de cada turno del Hueco aparece una raíz (`o`, 4 Vida) en la siguiente casilla libre del puente (`=`), de este a oeste.
-  - Una raíz bloquea el paso.
+  - **Raíces:** al final de cada turno del Hueco brotan raíces (`o`, 4 Vida cada una) en todas las casillas libres de la siguiente fila del puente (`=`), de este a oeste. El puente mide 3 casillas de ancho y se cierra en 6 turnos.
+  - Una raíz bloquea su casilla; romper una basta para pasar.
 - **Victoria:**
   - **H:** todos los héroes cruzan a `Z`.
   - **HU:** el puente queda bloqueado entero, o pasan 9 rondas.
-- **Arrastre:** cada raíz que quede en pie da 2 de Vida a Morvane en el tramo 2.
+- **Arrastre:** cada fila del puente con alguna raíz en pie da 2 de Vida a Morvane en el tramo 2.
 
 ```mapa II3b-T1 El Barranco
 ######################
 #EE.....____......P..#
 #EE..,..____..,....h.#
 #.......____.........#
-#..2....____...l..3..#
+#..2...======..l..3..#
 #....P.======.......Z#
-#.......____......P.Z#
+#......======.....P.Z#
 #..l....____.........#
 #.4.,...____...*.....#
 ######################
