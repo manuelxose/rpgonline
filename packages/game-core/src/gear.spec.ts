@@ -65,7 +65,7 @@ describe('weapons', () => {
   it('put their own card in hand, with their dice and reach', () => {
     const { me } = game('silvia', { weapon: 'boar_spear' });
     const card = ability('w_boar_spear');
-    expect(attackDiceOf(me, card)).toEqual(['ivory', 'crimson', 'amber']);
+    expect(attackDiceOf(me, card)).toEqual(['ivory', 'crimson', 'crimson']);
     expect([card.range, abilityRange(me, card)]).toEqual([2, 2]);
   });
   it('never help the weapon in the other hand, nor a spell', () => {

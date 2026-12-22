@@ -56,7 +56,7 @@ function tableOf(s: GameState): Table {
 /** Hands out the relics the Hollow owns for this board: the best use of each, one per bearer and one over the encounter, within the budget. */
 export function planArsenal(s: GameState): void {
   if (!s.relics?.length) return;
-  const { spent, lost = [] } = s.arsenal ?? {}, why: string[] = [], table = tableOf(s);
+  const { spent, lost = [], brought = {} } = s.arsenal ?? {}, why: string[] = [], table = tableOf(s);
   const heralds = enemies(s).filter((u) => isBoss(u) && !u.dead), groups = new Map<string, Unit[]>();
   for (const u of enemies(s)) if (!isBoss(u) && !u.dead && unitDef(u).movement) groups.set(u.defId, [...(groups.get(u.defId) ?? []), u]);
   const leader = heralds.length > 0 || enemies(s).some((u) => u.captain && !u.dead);
@@ -69,12 +69,13 @@ export function planArsenal(s: GameState): void {
     return out;
   }).sort((p, q) => q.score - p.score || p.id.localeCompare(q.id) || p.bearer.localeCompare(q.bearer));
   const taken = new Set<string>(), given = new Set<string>(), budget = budgetOf(s);
-  const plan: NonNullable<GameState['arsenal']> = { why, ...(spent ? { spent } : {}), ...(lost.length ? { lost } : {}) };
+  const plan: NonNullable<GameState['arsenal']> = { why, brought, ...(spent ? { spent } : {}), ...(lost.length ? { lost } : {}) };
   for (const o of options) {
     if (given.has(o.id)) continue;
     if (given.size >= budget || taken.has(o.bearer) || o.score <= 0) continue;
     given.add(o.id); taken.add(o.bearer);
     if (o.bearer === 'field') plan.field = o.id;
+    brought[o.id] ??= { by: o.on[0]?.defId ?? 'field', used: 0 };
     for (const u of o.on) { u.relic = o.id; u.maxHp = u.hp = maxHpOf(u); }
     why.push(`${o.r.name} → ${o.bearer === 'field' ? 'todo el encuentro' : `${name(o.on[0]!)}${o.on.length > 1 ? ` ×${o.on.length}` : ''}`} · utilidad ${o.score.toFixed(1)}.`);
   }

@@ -274,7 +274,7 @@ export interface GameState {
   act?: 2;
   relics?: string[];
   /** What the Hollow does with them this mission: the one over the whole encounter, uses, those lost with their bearer, and why (arsenal.ts). */
-  arsenal?: { field?: string; spent?: Uses; lost?: string[]; why: string[] };
+  arsenal?: { field?: string; spent?: Uses; lost?: string[]; /** Relics that have seen this mission: who bore each one and how often it answered. */ brought?: Record<string, { by: string; used: number }>; why: string[] };
   /** Missions the party has lost in a row: the Hollow brings one relic less (arsenal.ts). */
   mercy?: number;
   /** Chest pools drawn from: what is left in each bag, by entry (loot.ts). */

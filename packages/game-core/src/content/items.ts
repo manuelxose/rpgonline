@@ -1,7 +1,7 @@
 import type { DieType, EquipSlot, GameState, HeroProgress, StatusId } from '../types';
 import { ROSTER, UNIT_DEFS, type Attribute, type HeroId } from './units';
 import { CLASSES, SPEC_OF } from './classes';
-import { CATALOG_ITEMS, type Role } from './catalog';
+import { CATALOG_ITEMS, stateOf, type Role } from './catalog';
 import type { Effect } from './effects';
 
 export interface ItemDef {
@@ -102,7 +102,9 @@ export const ITEMS: Record<string, ItemDef> = {
 };
 
 /** Market deck of an act (REGLAMENTO §20.4.5). */
-export const marketDeck = (act: 1 | 2): string[] => Object.values(ITEMS).filter((i) => i.market === act).map((i) => i.id);
+/** The act's market deck, copy by copy; nothing still a draft gets in. `stock`: copies a campaign wants instead of the usual ones, 0 to leave a card out. */
+export const marketDeck = (act: 1 | 2, stock: Record<string, number> = {}): string[] =>
+  Object.values(ITEMS).filter((i) => i.market === act && stateOf(i.id) !== 'DRAFT').flatMap((i) => Array<string>(stock[i.id] ?? i.stock ?? 1).fill(i.id));
 /** Resale: half the price, rounded down to a multiple of 25; starting class gear sells for 25 (REGLAMENTO §20.4.5). */
 export const resaleOf = (id: string): number => (ITEMS[id]?.classSkill ? 25 : Math.floor((ITEMS[id]?.price ?? ITEMS[id]?.gold ?? 0) / 50) * 25);
 

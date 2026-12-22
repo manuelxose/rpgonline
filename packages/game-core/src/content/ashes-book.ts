@@ -1,4 +1,5 @@
-import type { CampaignBook, Condition, Route, Scene, Stop, TravelIcon, Victor } from '../campaign-book';
+import { withSettings, type CampaignBook, type CampaignSettings, type Condition, type Route, type Scene, type Stop, type TravelIcon, type Victor } from '../campaign-book';
+import settings from './catalog/campaign.json';
 import { ASHES_CHAPTER_1, CHAPTER_1_SHOPS, CHAPTER_1_SHORTAGE, CHAPTER_1_STAGING as STAGING } from './ashes-chapter-1';
 
 // Borrador: la trama definitiva sustituirá estos textos. La estructura (ramas, rutas, iconos) es la de MISIONES §4.
@@ -20,7 +21,7 @@ const NORTH: Route['path'] = [...WEST, [0.303, 0.505], [0.284, 0.43], [0.292, 0.
 const BANK: Route['path'] = [...GATE, [0.505, 0.508], [0.56, 0.505], [0.602, 0.475], [0.632, 0.447]];
 const EAST: Route['path'] = [...BANK, [0.655, 0.438], [0.695, 0.43], [0.735, 0.437], [0.775, 0.455]];
 
-export const ASHES_BOOK: CampaignBook = {
+const WRITTEN: CampaignBook = {
   id: 'ashes',
   title: 'La Campaña de las Cenizas',
   hub: 'brasal',
@@ -398,3 +399,7 @@ export const ASHES_BOOK: CampaignBook = {
     } },
   ],
 };
+
+export const ASHES_SETTINGS = settings as CampaignSettings;
+/** The story as written, with the prizes, markets and stocks the world editor sets. */
+export const ASHES_BOOK: CampaignBook = withSettings(WRITTEN, ASHES_SETTINGS);

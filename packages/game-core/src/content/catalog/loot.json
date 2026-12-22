@@ -13,4 +13,4 @@
 {"id":"hollow_shard","family":"scroll","theme":"shadow","roles":["warrior","mage","scout"],"rarity":"rare","gold":50,"act":2,"fx":[{"on":"use","do":{"edge":4},"cost":{"hp":2}}],"es":["Esquirla del Hueco","Ofrece ayuda. Nunca dice a cambio de qué."],"en":["Shard of the Hollow","It offers help. It never says in exchange for what."]},
 {"id":"bone_flute","family":"device","theme":"bone","roles":["healer","scout"],"rarity":"uncommon","gold":25,"act":2,"fx":[{"on":"use","to":"foes","radius":2,"do":{"slow":3,"status":"weakened","rounds":1},"cost":{"ap":1}}],"es":["Flauta de Hueso","Una sola nota, y nadie quiere acercarse a ella."],"en":["Bone Flute","A single note, and nobody wants to be near it."]},
 {"id":"phoenix_egg_shell","family":"device","theme":"fire","roles":["healer"],"rarity":"rare","gold":50,"act":2,"fx":[{"on":"use","to":"allies","radius":1,"do":{"heal":3},"cost":{"ap":1}}],"es":["Cáscara Tibia","Lo que nació de ella no volvió. El calor, sí."],"en":["Warm Eggshell","What hatched from it never came back. The warmth did."]}
-] }
+]}

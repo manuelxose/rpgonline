@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { FILES, POOLS, RELIC_ROWS, ROWS, SCHEMA_VERSION, rulesOf, shelfOf, type ItemFile, type ItemRow } from './content/catalog';
+import { FILES, POOLS, stateOf, RELIC_ROWS, ROWS, SCHEMA_VERSION, rulesOf, shelfOf, type ItemFile, type ItemRow } from './content/catalog';
 import { ABILITIES } from './content/abilities';
 import { ITEMS } from './content/items';
 import { catalogIssues, checkCatalog, planImport, readCsv } from './catalog-check';
 import { CONTENT_EN } from './content/en';
+import { inBand, weigh } from './audit';
+import { ASHES_BOOK, ASHES_SETTINGS } from './content/ashes-book';
+import { checkSettings } from './campaign-book';
+import { marketDeck } from './content/items';
 
 const market = (act: 1 | 2) => Object.values(ITEMS).filter((i) => i.market === act);
 const count = <T>(l: T[], by: (x: T) => string) => l.reduce<Record<string, number>>((n, x) => ({ ...n, [by(x)]: (n[by(x)] ?? 0) + 1 }), {});
@@ -43,6 +47,24 @@ describe('the catalogue', () => {
     const base = new Set(first.entries.map(key));
     expect(base.size).toBeGreaterThanOrEqual(8);
     expect(new Set(Object.values(POOLS).flatMap((p) => p.entries.map(key)).filter((k) => !base.has(k))).size).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('what a campaign offers', () => {
+  it('is never a draft: market, chests and relics', () => {
+    const offered = [...market(1), ...market(2)].map((i) => i.id).concat(RELIC_ROWS.map((r) => r.id), Object.values(POOLS).flatMap((p) => p.entries.flatMap((e) => e.item ?? [])));
+    expect(offered.filter((id) => stateOf(id) === 'DRAFT')).toEqual([]);
+    expect([1, 2].map((a) => new Set(marketDeck(a as 1 | 2)).size)).toEqual([70, 70]);
+  });
+  it('costs what it is worth, within the band (docs/OBJETOS.md)', () => expect(weigh().filter((w) => !inBand(w)).map((w) => `${w.id} ${w.price} ~ ${w.fair.toFixed(0)}`)).toEqual([]));
+  it('names only what exists, and leaves no relic out of reach', () => {
+    expect(checkSettings(ASHES_BOOK, ASHES_SETTINGS)).toEqual([]);
+    const given = new Set(ASHES_BOOK.places.flatMap((p) => Object.values(p.reward ?? {}).flatMap((w) => w.relic ?? [])));
+    expect(RELIC_ROWS.map((r) => r.id).filter((id) => !given.has(id))).toEqual([]);
+  });
+  it('finds what is wrong in the settings of a book', () => {
+    const bad = checkSettings(ASHES_BOOK, { schemaVersion: 1, market: { 1: { extra: 40, stock: { knell_mace: 1 }, reserve: ['nope'] } }, rewards: { nowhere: {}, i1: { hollow: { gold: 5, relic: ['iron_sword'] } } }, shops: { nobody: [] } });
+    expect(bad.map((x) => x.at)).toEqual(['market.1.extra', 'market.1.stock.knell_mace', 'market.1.reserve', 'rewards.nowhere', 'rewards.i1.hollow.gold', 'rewards.i1.hollow.relic', 'shops.nobody']);
   });
 });
 

@@ -1,7 +1,9 @@
-import type { GameState, HeroProgress } from './types';
+import type { EquipSlot, GameState, HeroProgress } from './types';
 import { applyOdds, createGame, npcs, partyOf, type Odds } from './engine';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
-import { ITEMS, gearOf, handsClash, wear, marketDeck, resaleOf, startingLoadout } from './content/items';
+import { ITEMS, gearOf, handsClash, wear, wearBlock, marketDeck, resaleOf, startingLoadout } from './content/items';
+import { ROWS, stateOf } from './content/catalog';
+import { lastingBags, soundBags } from './loot';
 import { CLASSES, classesOf } from './content/classes';
 import { respecialize } from './specialization';
 import { CAMPAIGN_OMENS, OMENS } from './content/omens';
@@ -160,8 +162,24 @@ export interface Reward {
   gold?: number;
   /** To each hero, or to the Hollow. */
   xp?: number;
-  /** Heroes: the relic's item goes to the lightest pack. Hollow: one of its herald relics. */
-  relic?: string;
+  /** One of the relics nobody owns yet, whichever side wins it: it shows that side its face. From a list, one by chance. */
+  relic?: string | string[];
+  /** Heroes: a relic the Hollow brought here, and whose bearer fell, changes hands. */
+  recover?: boolean;
+}
+
+/** How the market of an act lays out its cards; the deck is that act's (REGLAMENTO §20.4.5). */
+export interface MarketRule {
+  /** Cards laid out beyond one per hero. */
+  extra?: number;
+  /** Copies in the deck, by item, instead of the catalogue's; 0 leaves it out. */
+  stock?: Record<string, number>;
+  /** Laid out on the first visit, whatever the deck says. */
+  reserve?: string[];
+  /** Most cards of a rarity on display at once. */
+  most?: Partial<Record<'common' | 'uncommon' | 'rare', number>>;
+  /** What was not sold stays on display instead of going back under the deck. */
+  keep?: boolean;
 }
 
 /** One page met on the road, in order: a travel incident (drawn by its icon) or a fixed scene (a milestone). */
@@ -208,6 +226,61 @@ export interface CampaignBook {
   shops?: Record<string, Shop>;
   /** The Act I market lays out fewer cards when this holds. */
   shortage?: { when: Condition[]; cards: number; note: string };
+  market?: Partial<Record<1 | 2, MarketRule>>;
+}
+
+/** What the world editor sets of a book without touching its story (content/catalog/campaign.json). */
+export interface CampaignSettings {
+  schemaVersion: 1;
+  market?: CampaignBook['market'];
+  /** Whole prizes, by mission. */
+  rewards?: Record<string, NonNullable<Place['reward']>>;
+  /** Stock of the story's merchants, by shop. */
+  shops?: Record<string, Shop['stock']>;
+}
+export const withSettings = (book: CampaignBook, s: CampaignSettings): CampaignBook => ({
+  ...book, market: s.market ?? book.market,
+  places: book.places.map((x) => (s.rewards?.[x.id] ? { ...x, reward: s.rewards[x.id] } : x)),
+  ...(book.shops ? { shops: Object.fromEntries(Object.entries(book.shops).map(([id, x]) => [id, s.shops?.[id] ? { ...x, stock: s.shops[id]! } : x])) } : {}),
+});
+
+/** Everything wrong with the settings of a book: what they name has to exist, and nothing still a draft may be given or sold. */
+export function checkSettings(book: CampaignBook, s: CampaignSettings): { at: string; text: string }[] {
+  const out: { at: string; text: string }[] = [], bad = (at: string, text: string) => void out.push({ at, text });
+  const whole = (n: unknown, lo: number, hi: number) => Number.isInteger(n) && (n as number) >= lo && (n as number) <= hi;
+  const ready = (at: string, id: string, act?: 1 | 2) => {
+    if (!ITEMS[id]) bad(at, `«${id}» no existe en el catálogo`);
+    else if (stateOf(id) === 'DRAFT') bad(at, `«${ITEMS[id]!.name}» sigue en borrador`);
+    else if (act && ITEMS[id]!.market !== act) bad(at, `«${ITEMS[id]!.name}» no es del mercado de este acto`);
+  };
+  for (const [k, rule] of Object.entries(s.market ?? {}) as ['1' | '2', MarketRule][]) {
+    const act = Number(k) as 1 | 2, at = `market.${k}`;
+    if (act !== 1 && act !== 2) { bad(at, 'el acto es 1 o 2'); continue; }
+    if (rule.extra !== undefined && !whole(rule.extra, 0, 6)) bad(`${at}.extra`, 'de 0 a 6 cartas de más');
+    for (const [id, n] of Object.entries(rule.stock ?? {})) { ready(`${at}.stock.${id}`, id, act); if (!whole(n, 0, 9)) bad(`${at}.stock.${id}`, 'existencias de 0 a 9'); }
+    for (const id of rule.reserve ?? []) { ready(`${at}.reserve`, id, act); if (rule.stock?.[id] === 0) bad(`${at}.reserve`, `«${id}» está reservado y sin existencias`); }
+    for (const [r, n] of Object.entries(rule.most ?? {})) if (!['common', 'uncommon', 'rare'].includes(r) || !whole(n, 0, 12)) bad(`${at}.most.${r}`, 'rareza desconocida o límite imposible');
+    if (marketDeck(act, rule.stock).length < 12) bad(`${at}.stock`, 'quedan menos de 12 cartas en el mazo');
+  }
+  for (const [id, prizes] of Object.entries(s.rewards ?? {})) {
+    const place = book.places.find((x) => x.id === id);
+    if (place?.kind !== 'mission') { bad(`rewards.${id}`, 'esa misión no existe en el libro'); continue; }
+    for (const [by, w] of Object.entries(prizes) as [Victor, Reward][]) {
+      const at = `rewards.${id}.${by}`;
+      if (by !== 'heroes' && by !== 'hollow') { bad(at, 'gana el grupo o gana el Hueco'); continue; }
+      if (w.gold !== undefined && (by === 'hollow' || !whole(w.gold, 0, 200))) bad(`${at}.gold`, by === 'hollow' ? 'el Hueco no gana oro' : 'oro por héroe de 0 a 200');
+      if (w.xp !== undefined && !whole(w.xp, 0, 5)) bad(`${at}.xp`, 'experiencia de 0 a 5');
+      if (w.recover && by === 'hollow') bad(`${at}.recover`, 'solo el grupo recupera reliquias');
+      const relics = [w.relic ?? []].flat();
+      if (new Set(relics).size !== relics.length) bad(`${at}.relic`, 'reliquia repetida');
+      for (const r of relics) if (!ITEMS[r]?.relic) bad(`${at}.relic`, `«${r}» no es una reliquia`); else ready(`${at}.relic`, r);
+    }
+  }
+  for (const [id, stock] of Object.entries(s.shops ?? {})) {
+    if (!book.shops?.[id]) { bad(`shops.${id}`, 'ese mercader no existe en el libro'); continue; }
+    for (const x of stock) { ready(`shops.${id}`, x.item); if (ITEMS[x.item]?.relic) bad(`shops.${id}`, 'las reliquias no se venden'); else if (!ITEMS[x.item]?.price) bad(`shops.${id}`, `«${x.item}» no tiene precio`); if (!whole(x.qty, 1, 9)) bad(`shops.${id}`, 'existencias de 1 a 9'); }
+  }
+  return out;
 }
 
 /** A merchant with a name and a stock of their own, at the prices of items.ts. What is sold is gone for good. */
@@ -239,12 +312,32 @@ export interface MissionReport {
   hp: Record<string, { hp: number; max: number }>;
   /** Loot cards found: they turn into gold and go back to the deck (REGLAMENTO §20.4.1). */
   loot?: string[];
+  /** Money found in chests, apart from what the loot is worth. */
+  gold?: number;
+  /** What is left in the chest pools that outlive a mission. */
+  bags?: GameState['bags'];
+  /** Relics the Hollow brought: who bore each one, how often it answered, and whether its bearer fell. */
+  arsenal?: Record<string, { by: string; used: number; lost?: true }>;
   /** Wounded lifted or prisoners led out (MissionDef.relief, .prisoners): gold for each, one at most if the Hollow won. */
   rescued?: number;
   /** The Hollow won because the party left by the stairs. */
   withdrew?: true;
   /** Everyone escorted, guarded or led out, by unit; the dead have 0. */
   npcs?: Record<string, { hp: number; max: number }>;
+}
+
+/** One movement of the party's goods: what the purse held before and after, and what changed hands. `id` never repeats, so nothing is paid twice. */
+export interface Transaction {
+  id: string;
+  kind: 'mission' | 'buy' | 'sell';
+  gold: [before: number, after: number];
+  place?: string;
+  by?: Victor;
+  hero?: string;
+  /** Bought or sold; from a mission, what the party brought out and keeps. */
+  items?: string[];
+  /** Relics that found an owner, or another one. */
+  relics?: { id: string; to: Victor; from?: Victor }[];
 }
 
 /** Written once and never edited. Scenes are kept by id, so the page can be read again as it was. */
@@ -297,6 +390,10 @@ export interface BookProgress {
   market?: { act: 1 | 2; deck: string[]; shown: string[]; closing?: boolean };
   /** What was bought from each merchant of the story. */
   bought?: Record<string, string[]>;
+  /** Every payment, in order. Absent in books from before the catalogue (docs/OBJETOS.md §9). */
+  ledger?: Transaction[];
+  /** Chest pools of the act, as the last mission left them. */
+  bags?: GameState['bags'];
   /** What the Hollow owns between missions: the omens it bought with its XP (REGLAMENTO §16). */
   hollow?: { omens: string[]; relics?: string[] };
   journal: JournalEntry[];
@@ -340,7 +437,7 @@ export function startBook(written: CampaignBook, seed: number, heroes: readonly 
     v: 2, rev: 0, bookId: book.id, phase: 'prologue', stops: [], stop: 0, drawn: [], results: {}, reports: {},
     flags: [], met: [], known: [], walked: [], events: [], spent: [],
     party: Object.fromEntries(heroes.map((h) => [h, { level: 1, upgrades: [], ...startingLoadout(h) }])),
-    pending: [], wounds: {}, purse: { gold: 0, xp: 0 }, xp: { ...Object.fromEntries(heroes.map((h) => [h, 0])), hollow: 0 }, journal: [], rngState: seed | 0,
+    pending: [], wounds: {}, purse: { gold: 0, xp: 0 }, xp: { ...Object.fromEntries(heroes.map((h) => [h, 0])), hollow: 0 }, journal: [], rngState: seed | 0, ledger: [],
   };
   tell(book, p, book.prologue);
   return p;
@@ -467,7 +564,7 @@ export type BookAction =
   | { type: 'buy'; item: string; hero: string }
   | { type: 'sell'; hero: string; item: string }
   /** Puts on an item from the pack, or takes off one worn (camp and market). */
-  | { type: 'equip'; hero: string; item: string }
+  | { type: 'equip'; hero: string; item: string; slot?: EquipSlot }
   | { type: 'give'; from: string; to: string; item: string }; // between heroes, at camp or before a merchant (REGLAMENTO §20.4.5)
 
 /**
@@ -575,6 +672,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       if (!h) throw new Error('Ese héroe no está en el grupo.');
       if (p.purse.gold < price) throw new Error('No hay oro suficiente.');
       p.purse.gold -= price;
+      record(p, { id: `buy#${p.rev}`, kind: 'buy', gold: [p.purse.gold + price, p.purse.gold], hero: a.hero, items: [a.item] });
       if (shop) ((p.bought ??= {})[shop.id] ??= []).push(a.item);
       else stall.splice(stall.indexOf(a.item), 1);
       h.inventory.push(a.item);
@@ -589,6 +687,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       if (!canSell(p, a.hero, a.item)) throw new Error('El equipo de la especialización no se vende antes de elegirla.');
       if (i >= 0) h.inventory.splice(i, 1); else delete h.equipment[slot!];
       p.purse.gold += resaleOf(a.item);
+      record(p, { id: `sell#${p.rev}`, kind: 'sell', gold: [p.purse.gold - resaleOf(a.item), p.purse.gold], hero: a.hero, items: [a.item] });
       // what the market sells goes back to the bottom of its deck
       if (p.market && ITEMS[a.item]?.market === p.market.act) p.market.deck.push(a.item);
       break;
@@ -596,9 +695,11 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     case 'equip': {
       const h = p.party[a.hero], it = ITEMS[a.item];
       if ((p.phase !== 'camp' && !trading) || !h || !it?.slot) throw new Error('Ese objeto no se puede equipar ahora.');
-      if (h.equipment[it.slot] === a.item) { delete h.equipment[it.slot]; h.inventory.push(a.item); break; }
+      const worn = (Object.keys(h.equipment) as EquipSlot[]).find((k) => h.equipment[k] === a.item);
+      if (worn) { delete h.equipment[worn]; h.inventory.push(a.item); break; }
       if (!h.inventory.includes(a.item)) throw new Error('Ese héroe no lleva ese objeto.');
-      wear(h, a.item);
+      if (wearBlock(a.hero, h.equipment, a.item)) throw new Error('Ese héroe no cumple lo que pide ese objeto.');
+      wear(h, a.item, a.slot);
       break;
     }
   }
@@ -687,14 +788,21 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   if ((r.by !== 'heroes' && r.by !== 'hollow') || Object.keys(r.party).length !== heroes.length || !heroes.every((h) => r.party[h])) throw new Error('Ese resultado no es válido.');
   if (r.withdrew && r.by !== 'hollow') throw new Error('Ese resultado no es válido.');
   if (r.loot && (!Array.isArray(r.loot) || !r.loot.every((i) => i in ITEMS))) throw new Error('Ese resultado no es válido.');
-  const { party, loot, ...rest } = r;
+  if (r.gold !== undefined && !(Number.isInteger(r.gold) && r.gold >= 0 && r.gold <= 2000)) throw new Error('Ese resultado no es válido.');
+  if (!soundBags(r.bags)) throw new Error('Ese resultado no es válido.');
+  const id = `${place.id}#${r.seed}`;
+  if (p.ledger?.some((t) => t.id === id)) throw new Error('Ese resultado ya se cobró.');
+  const { party, loot, bags, ...rest } = r, before = p.purse.gold, had = goods(p);
   p.run = undefined;
   p.results[place.id] = r.by;
   p.reports[place.id] = rest;
   p.journal.push({ kind: 'mission', place: place.id, by: r.by });
   p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
   p.party = structuredClone(party);
+  p.bags = lastingBags(bags ?? p.bags);
+  p.purse.gold += r.gold ?? 0;
   if (place.kind === 'skirmish') {
+    if (r.gold) record(p, { id, kind: 'mission', gold: [before, p.purse.gold], place: place.id, by: r.by });
     const way = wayOut(book, p, place)!;
     for (const e of way.effects ?? []) apply(book, p, e);
     return tell(book, p, way.to);
@@ -708,28 +816,45 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
       if (slot) { delete h.equipment[slot]; break; }
     }
   }
+  // a market card found in a chest is a copy the market no longer has
+  const kept = goods(p);
+  for (const i of had) { const k = kept.indexOf(i); if (k >= 0) kept.splice(k, 1); }
+  for (const i of kept) if (p.market && ITEMS[i]?.market === p.market.act) { const k = p.market.deck.indexOf(i); if (k >= 0) p.market.deck.splice(k, 1); }
   p.purse.gold += RESCUE_GOLD * (r.by === 'heroes' ? r.rescued ?? 0 : Math.min(1, r.rescued ?? 0));
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
-  reward(p, place.reward?.[r.by], r.by);
+  const relics = reward(p, place.reward, r);
+  record(p, { id, kind: 'mission', gold: [before, p.purse.gold], place: place.id, by: r.by, ...(kept.length ? { items: kept } : {}), ...(relics.length ? { relics } : {}) });
   hollowShops(p);
   p.phase = 'epilogue';
   tell(book, p, (r.by === 'heroes' ? place.won : (r.withdrew && place.withdrew) || place.lost) ?? book.epilogue[r.by]);
 }
 
-function reward(p: BookProgress, w: Reward | undefined, by: 'heroes' | 'hollow') {
-  if (!w) return;
-  const heroes = Object.keys(p.party);
-  if (by === 'heroes') {
+const goods = (p: BookProgress): string[] => Object.values(p.party).flatMap((h) => [...h.inventory, ...Object.values(h.equipment)]);
+const record = (p: BookProgress, t: Transaction) => void (p.ledger ??= []).push(t);
+/** Who owns a relic now. */
+export const relicOwner = (p: BookProgress, id: string): Victor | undefined => (p.hollow?.relics?.includes(id) ? 'hollow' : goods(p).includes(id) ? 'heroes' : undefined);
+
+/** Pays the winner's prize. Returns the relics that changed hands. */
+function reward(p: BookProgress, prizes: Place['reward'], r: MissionReport): NonNullable<Transaction['relics']> {
+  const w = prizes?.[r.by];
+  if (!w) return [];
+  const heroes = Object.keys(p.party), won: NonNullable<Transaction['relics']> = [], theirs = ((p.hollow ??= { omens: [] }).relics ??= []);
+  const give = (id: string, from?: Victor) => {
+    won.push({ id, to: r.by, ...(from ? { from } : {}) });
+    if (r.by === 'hollow') theirs.push(id);
+    else Object.values(p.party).sort((a, b) => a.inventory.length - b.inventory.length)[0]!.inventory.push(id);
+  };
+  if (r.by === 'heroes') {
     p.purse.gold += (w.gold ?? 0) * heroes.length;
     for (const h of heroes) p.xp[h] = (p.xp[h] ?? 0) + (w.xp ?? 0);
-    const owned = Object.values(p.party).some((h) => h.inventory.includes(w.relic!) || Object.values(h.equipment).includes(w.relic!));
-    if (w.relic && !owned) Object.values(p.party).sort((a, b) => a.inventory.length - b.inventory.length)[0]!.inventory.push(w.relic);
-  } else {
-    p.xp.hollow = (p.xp.hollow ?? 0) + (w.xp ?? 0);
-    const relics = ((p.hollow ??= { omens: [] }).relics ??= []);
-    if (w.relic && !relics.includes(w.relic)) relics.push(w.relic);
-  }
+    const back = w.recover ? theirs.find((id) => r.arsenal?.[id]?.lost) : undefined;
+    if (back) { theirs.splice(theirs.indexOf(back), 1); give(back, 'hollow'); }
+  } else p.xp.hollow = (p.xp.hollow ?? 0) + (w.xp ?? 0);
+  // one relic, one owner: when somebody already has it, the place gives up the one it kept for the other side
+  const free = [w.relic, w.relic && prizes![r.by === 'heroes' ? 'hollow' : 'heroes']?.relic].map((x) => [x ?? []].flat().filter((id) => !relicOwner(p, id))).find((l) => l.length);
+  if (free) give(free[free.length > 1 ? roll(p, free.length) : 0]!);
+  return won;
 }
 
 function apply(book: CampaignBook, p: BookProgress, e: Consequence) {
@@ -793,24 +918,40 @@ export function hollowShops(p: BookProgress) {
   }
 }
 
-/** Lays out one card per hero plus one from the act's market deck; last visit's unsold cards go back under it. */
 /** Act II starts once an Interlude is resolved (REGLAMENTO §20.6). */
 export const actOf = (book: CampaignBook, p: BookProgress): 1 | 2 => (book.places.some((x) => x.interlude && p.results[x.id]) ? 2 : 1);
 
+const shuffled = (p: BookProgress, deck: string[]) => { const out: string[] = []; while (deck.length) out.push(...deck.splice(roll(p, deck.length), 1)); return out; };
+/** A card this hero could put to use: made for their trade, and nothing it asks for is out of reach. */
+export const suits = (p: BookProgress, hero: string, id: string): boolean =>
+  (ITEMS[id]?.roles?.includes(HEROES[hero]!.archetype!) ?? true) && typeof wearBlock(hero, p.party[hero]!.equipment, id) !== 'object';
+
+/** Lays out one card per hero plus one from the act's market deck; last visit's unsold cards go back under it. */
 function openStall(book: CampaignBook, p: BookProgress) {
-  const act = actOf(book, p);
+  const act = actOf(book, p), heroes = Object.keys(p.party), rule = book.market?.[act] ?? {};
   if (p.market?.act === 1 && act === 2 && !p.market.closing) {
-    // the first visit of Act II offers everything left of Act I, once (REGLAMENTO §20.6)
-    p.market = { act: 1, deck: [], shown: [...p.market.shown, ...p.market.deck], closing: true };
+    // the first visit of Act II is the last chance for Act I: three cards per hero, once (REGLAMENTO §20.6)
+    lay(p, p.market = { act: 1, deck: [...p.market.shown, ...p.market.deck], shown: [], closing: true }, heroes.length * 3);
+    p.market.deck = [];
     return;
   }
-  if (!p.market || p.market.act !== act) {
-    const deck = marketDeck(act);
-    p.market = { act, deck: [], shown: [] };
-    while (deck.length) p.market.deck.push(...deck.splice(roll(p, deck.length), 1));
-  }
-  p.market.deck.push(...p.market.shown);
-  p.market.shown = p.market.deck.splice(0, act === 1 && book.shortage && all(p, book.shortage.when) ? book.shortage.cards : Object.keys(p.party).length + 1);
+  const first = !p.market || p.market.act !== act;
+  if (first) p.market = { act, deck: shuffled(p, marketDeck(act, rule.stock)), shown: [] };
+  const m = p.market!;
+  if (!rule.keep) m.deck.push(...m.shown.splice(0));
+  for (const id of first ? rule.reserve ?? [] : []) { const i = m.deck.indexOf(id); if (i >= 0) m.shown.push(...m.deck.splice(i, 1)); }
+  lay(p, m, act === 1 && book.shortage && all(p, book.shortage.when) ? book.shortage.cards : heroes.length + (rule.extra ?? 1), rule.most);
+}
+/** Fills the display up to `n` from the top of the deck: first something for each hero, then whatever comes; and never a stall the purse cannot touch, if there is one it can. */
+function lay(p: BookProgress, m: NonNullable<BookProgress['market']>, n: number, most: MarketRule['most'] = {}) {
+  const room = (id: string) => { const r = ITEMS[id]!.rarity as 'common' | 'uncommon' | 'rare'; return m.shown.filter((x) => ITEMS[x]!.rarity === r).length < (most[r] ?? Infinity); };
+  const take = (ok: (id: string) => boolean) => { const i = m.shown.length < n ? m.deck.findIndex((id) => room(id) && !m.shown.includes(id) && ok(id)) : -1; if (i >= 0) m.shown.push(...m.deck.splice(i, 1)); return i >= 0; };
+  const heroes = Object.keys(p.party), from = roll(p, heroes.length);
+  for (let k = 0; k < heroes.length; k++) take((id) => suits(p, heroes[(from + k) % heroes.length]!, id));
+  while (take(() => true));
+  const cheap = (id: string) => ITEMS[id]!.price! <= p.purse.gold && heroes.some((h) => suits(p, h, id));
+  const i = m.shown.some(cheap) ? -1 : m.deck.findIndex(cheap);
+  if (i >= 0 && m.shown.length) { const [id] = m.deck.splice(i, 1); m.deck.push(m.shown.pop()!); m.shown.push(id!); }
 }
 
 function roll(p: BookProgress, n: number): number {
@@ -829,10 +970,16 @@ function drawFor(book: CampaignBook, p: BookProgress, s: Stop): string {
 
 // ------------------------------------------------------------------ the dungeon and back
 
+/** Missions the party has just lost, one after another. */
+export function badRun(book: CampaignBook, p: BookProgress): number {
+  const by = p.journal.flatMap((j) => (j.kind === 'mission' && placeOf(book, j.place).kind === 'mission' ? [j.by] : []));
+  return by.length - 1 - by.lastIndexOf('heroes');
+}
+
 /** Opens the dungeon of the run in progress, with the party, its gear and its wounds. */
 export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<string, string>): GameState {
   if (!p.run) throw new Error('No hay misión en curso.');
-  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p) });
+  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p), mercy: badRun(book, p), bags: lastingBags(p.bags, actOf(book, p)) });
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
   for (const o of placeOf(book, p.run.mission).odds ?? []) if (all(p, o.when)) applyOdds(s, o);
   return s;
@@ -848,6 +995,8 @@ export function missionReport(s: GameState): MissionReport | null {
     ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),
     ...(s.flags['withdrawn'] ? { withdrew: true as const } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
+    ...(s.goldFound ? { gold: s.goldFound } : {}), ...(s.bags ? { bags: s.bags } : {}),
+    ...(Object.keys(s.arsenal?.brought ?? {}).length ? { arsenal: Object.fromEntries(Object.entries(s.arsenal!.brought!).map(([id, x]) => [id, { ...x, ...(s.arsenal!.lost?.includes(id) ? { lost: true as const } : {}) }])) } : {}),
     hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),
   };
 }
@@ -872,6 +1021,7 @@ function readable(book: CampaignBook, p: BookProgress): boolean {
   const maps = [p.results, p.reports, p.party, p.wounds, p.purse];
   if (!lists.every(Array.isArray) || !maps.every((x) => x && typeof x === 'object') || !Number.isInteger(p.rev) || !Number.isInteger(p.rngState) || !Number.isInteger(p.stop)) return false;
   if (p.bought && !Object.entries(p.bought).every(([id, items]) => book.shops?.[id] && Array.isArray(items))) return false;
+  if ((p.market && ![...p.market.deck, ...p.market.shown].every((i) => i in ITEMS)) || !(p.hollow?.relics ?? []).every((i) => i in ITEMS) || (p.ledger && !Array.isArray(p.ledger)) || !soundBags(p.bags)) return false;
   const place = (id?: string) => !id || book.places.some((x) => x.id === id), route = (id?: string) => !id || book.routes.some((x) => x.id === id);
   const scene = (id?: string) => { try { if (id) sceneOf(book, id); return true; } catch { return false; } };
   const heroes = Object.entries(p.party);
@@ -905,6 +1055,12 @@ export function restoreBook(written: CampaignBook, raw: unknown): BookProgress |
     // before the specializations: each hero passes to its new one, and cards it no longer has come back as XP
     for (const [id, h] of Object.entries(p.party)) p.xp[id] = (p.xp[id] ?? 0) + respecialize(id, h);
     p.pending = [];
+    if (!p.ledger) {
+      // before the catalogue: its cards join the deck of the act in play, and what the party already owns stays as it is
+      p.ledger = [];
+      const news = new Set(ROWS.map((r) => r.id));
+      if (p.market && !p.market.closing) p.market.deck = shuffled(p, [...p.market.deck, ...marketDeck(p.market.act).filter((i) => news.has(i))]);
+    }
     if (p.phase === 'shop' && !p.market) openStall(book, p);
     return p;
   }

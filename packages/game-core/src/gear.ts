@@ -92,6 +92,8 @@ function live(s: GameState, map: GameMap, u: Unit, on: When, m: Moment): Live[] 
 
 function told(ctx: Ctx, u: Unit, src: Source, target?: Unit): void {
   ctx.events.push({ type: 'gear', unitId: u.id, itemId: src.id, targetId: target?.id });
+  const seen = src.relic ? ctx.s.arsenal?.brought?.[src.id] : undefined;
+  if (seen) seen.used++;
   const on = target && target !== u;
   pushLog(ctx, on ? 'gearOn' : 'gear', { unit: ref.unit(u.defId), item: src.relic ? ref.relic(src.id) : ref.item(src.id), ...(on ? { target: ref.unit(target.defId) } : {}) }, src.relic ? 'danger' : 'info');
 }
@@ -388,5 +390,6 @@ export function consumed(ctx: Ctx, hero: Unit, paid: boolean): void {
 /** A monster's own use of the relic it bears, once decided by the Hollow (arsenal.ts). */
 export function useRelic(ctx: Ctx, e: Unit, i: number, m: Moment): boolean {
   const id = e.relic!, fx = RELICS[id]!.hollow.fx!;
+  if ((usesLeft(ctx.s, e, id, i, fx[i]!, true) ?? 1) <= 0) return false;
   return run(ctx, e, { src: { id, fx, relic: true }, i, e: fx[i]! }, m);
 }
