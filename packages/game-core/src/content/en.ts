@@ -97,6 +97,8 @@ export const CONTENT_EN: {
     hollow_throne: { name: 'The Throne of Brasal', title: 'Seat of the Hollow', role: 'While it stands, it heals the Maw', lore: 'The kings of Brasal sat here above the Ember. Now the Hollow drinks from it.' },
     townsfolk: { name: 'Brasal Neighbour', title: 'Caught in the fire', role: 'Must be taken out through the exit', lore: 'They stayed at home because no one believed the fire would climb so high.' },
     ennis: { name: 'Ennis the Watcher', title: 'Keeper of the lantern', role: 'If she falls, the Hollow wins', lore: 'For thirty winters she has not let the lantern on the ridge go out. She does not mean to start tonight.' },
+    tiso: { name: 'Tiso Barral', title: 'He who kept the dogs', role: 'If he falls, the Hollow wins', lore: 'He knows every one of them by name. He never asked to be defended; he asked you not to aim for the head.' },
+    miner: { name: 'Miner', title: 'Of the Crew of the Seven', role: 'Free them and get them out', lore: 'Four went down and four count out loud, so that those above know they are still four.' },
     votary: { name: 'Prisoner of the Vow', title: 'Offering to the Hollow', role: 'Free them and get them out', lore: 'Pilgrims of the Sanctum, chained at the edge of the pit to hear the whole chant.' },
     echo_mirror: { name: 'Mirror of the Echo', title: 'Holds a reflection', role: 'Objective: does not move or attack', lore: 'Old silver under a film of still water. In one of the three, Seradyn breathes.' },
     tavia: { name: 'Tavia the Smelter', title: 'Mine guide', role: 'Guide: reads the veins', lore: 'She smelted the first ingot of these mines. She knows every gallery by the noise it makes as it gives.' },
@@ -388,6 +390,22 @@ export const CONTENT_EN: {
       name: 'The Pit of Vows', intro: 'Four prisoners wait in chains at the edge of the pits. Seradyn will offer them to the Hollow when the chant ends.',
       areas: { pits: 'The Pit of Vows' },
       objectives: { rescue: 'Get two prisoners out through the exit' },
+    },
+    c1_e1: {
+      name: 'Gate Slope', intro: 'The gate closes at nightfall. Between it and you, the hounds are going home too.',
+      areas: { slope: 'Gate Slope' }, objectives: { gate: 'Get everyone to the gate before it closes' },
+    },
+    c1_e2: {
+      name: 'The Dogs Return', intro: 'A few hours are left until dawn, and the hounds want in. Tiso will not leave the square.',
+      areas: { square: 'Fuero Square' }, objectives: { dawn: 'Keep Tiso on his feet until dawn' },
+    },
+    c1_e3: {
+      name: 'The Gallery of the Seven', intro: 'The water rises in beats. Somewhere inside, four people are counting out loud.',
+      areas: { gallery: 'The Gallery of the Seven' }, objectives: { rescue: 'Get three miners out before the water does' },
+    },
+    c1_e4: {
+      name: 'The Three Streets', intro: 'The cart climbs at walking pace. The old guard knocks at the doors, one by one.',
+      areas: { streets: 'The Three Streets' }, objectives: { escort: 'Get the cart to the High Street' },
     },
     mother_vein: {
       name: 'The Mother Vein', intro: 'The mother vein gleams under still water. Three powder charges will blow it, and whatever still walks down there.',

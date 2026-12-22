@@ -1,13 +1,14 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { SettingsService } from './settings';
-import type { Ambience, TerrainKind } from '@aoth/game-core';
+import type { Ambience, Music, TerrainKind } from '@aoth/game-core';
+import { FOLEY, THEMES } from './foley';
 
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
   | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell';
 
-type Mood = 'title' | 'explore' | 'boss' | 'none';
+type Mood = 'title' | 'explore' | 'boss' | 'none' | Music;
 
 /**
  * Synthesized audio: three independent buses for music, effects and ambience. The only recording is the
@@ -26,6 +27,7 @@ export class AudioService {
   private dungeon = '';
   private scene: Ambience | null = null;
   private positionBus?: StereoPannerNode;
+  private foleyBus?: GainNode;
   private musicMood: Mood = 'none';
   /** Music asked for before the browser allowed any sound. */
   private pendingMood: Mood = 'none';
@@ -145,6 +147,24 @@ export class AudioService {
         this.burst(.09, {freq: 2430, q: 5, vol:.09, delay: .025});
       } else this.burst(.18, {freq: 1270, sweep:.45, vol:.038, attack:.04});
     });
+  }
+
+  /** Effect of a scene of the book. The notes are given to the browser at once: `hushFoley` is what cuts them short. */
+  foley(name: string, delay = 0) {
+    if (!this.ctx) return;
+    const bus = this.foleyBus ??= (() => { const g = this.ctx!.createGain(); g.connect(this.bus.effects); return g; })();
+    for (const { f, d, v, q, low, at = 0, to, a, type, n = 1, gap = 0 } of FOLEY[name] ?? []) for (let i = 0; i < n; i++) {
+      const o = { vol: v, attack: a, bus, delay: delay + at + i * gap };
+      if (q) this.burst(d, { ...o, freq: f, q, sweep: to, type: low ? 'lowpass' : 'bandpass' }); else this.tone(f, d, { ...o, slide: to, type });
+    }
+  }
+  /** The page has been turned: whatever was still sounding on it fades, and nothing left in it will start. */
+  hushFoley() {
+    const g = this.foleyBus;
+    this.foleyBus = undefined;
+    if (!g || !this.ctx) return;
+    g.gain.setTargetAtTime(0, this.ctx.currentTime, .25);
+    setTimeout(() => g.disconnect(), 1500);
   }
 
   play(name: Sfx, pan = 0) {
@@ -351,14 +371,36 @@ export class AudioService {
     else this.titleTimer = setTimeout(() => { player.pause(); player.currentTime = 0; }, 2500);
   }
 
+  /** The music of a scene, bar by bar while it is the one asked for. */
+  private playTheme(name: Music) {
+    const { bar, chords, pad = ['sine', .05], tune, pluck = ['sine', .05, 1], drone, hits = [] } = THEMES[name], bus = this.bus.music;
+    let i = 0;
+    const step = () => {
+      if (!this.ctx || this.musicMood !== name) return;
+      for (const f of chords?.[i % chords.length] ?? []) this.tone(f, bar * 1.15, { type: pad[0], vol: pad[1], attack: bar * .3, bus, detune: Math.random() * 6 });
+      if (drone) this.tone(drone, bar * 1.2, { vol: .018, attack: bar * .4, bus });
+      const notes = tune?.[i % tune.length] ?? [];
+      notes.forEach((f, n) => { if (f) this.tone(f, pluck[2], { type: pluck[0], vol: pluck[1], attack: .02, delay: (n / notes.length) * bar, bus }); });
+      for (const h of hits) { this.tone(62, .3, { vol: .16, slide: .6, delay: h * bar, bus }); this.burst(.1, { freq: 240, type: 'lowpass', vol: .1, delay: h * bar, bus }); }
+      i++;
+      this.musicTimer = setTimeout(step, bar * 1000);
+    };
+    step();
+  }
+
   setMusic(mood: Mood) {
     if (mood === 'none') this.stopAmbience();
+    this.theme(mood);
+  }
+  /** Changes the music and leaves the ambience alone. */
+  theme(mood: Mood) {
     this.pendingMood = mood;
     if (!this.ctx || mood === this.musicMood) return;
     this.musicMood = mood;
     if (this.musicTimer) clearTimeout(this.musicTimer);
     this.playTitle(mood === 'title');
     if (mood === 'none' || mood === 'title') return;
+    if (mood !== 'explore' && mood !== 'boss') return this.playTheme(mood);
     // Slow minor-mode chord progression with a sparse plucked melody.
     const progressions = {
       explore: [[110, 130.8, 164.8], [87.3, 110, 130.8], [98, 123.5, 146.8], [82.4, 103.8, 123.5]],

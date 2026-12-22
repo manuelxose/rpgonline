@@ -44,6 +44,8 @@ export interface UnitDef {
   boss?: boolean;
   /** Flies: ignores terrain and figures while moving, and still ends on a free floor cell. */
   flying?: boolean;
+  /** Water costs it nothing extra. */
+  swims?: boolean;
   /** Walks through closed doors and gates (Ilvar, MISIONES INT-A). */
   phasing?: boolean;
   /** Living Slag: the cells it leaves burn whoever steps in until its next activation. */
@@ -358,8 +360,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   drowned: {
     id: 'drowned', name: 'Ahogado', title: 'Minero de la veta inundada', side: 'enemy', role: 'Arrastra con sus brazos largos',
-    // shortcut: the sheet's "water costs it nothing extra" is left out, as no map with water uses it yet
-    maxHp: 5, movement: 3, defense: ['steel'], ap: 1, abilities: ['drowned_drag'], basic: 'drowned_drag', color: '#4a5a56',
+    maxHp: 5, movement: 3, swims: true, defense: ['steel'], ap: 1, abilities: ['drowned_drag'], basic: 'drowned_drag', color: '#4a5a56',
     group: { 2: [2, 1], 3: [2, 1], 4: [3, 1] },
     lore: 'Bajaron a la veta madre cuando el agua subía. Siguen allí abajo, tirando de quien pasa.',
   },
@@ -421,6 +422,17 @@ export const ENEMIES: Record<string, UnitDef> = {
     id: 'votary', name: 'Prisionero del Voto', title: 'Ofrenda al Hueco', side: 'npc', role: 'Hay que liberarlo y sacarlo',
     maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
     lore: 'Peregrinos del Santuario. Los encadenaron al borde de la fosa para que oyeran el cántico entero.',
+  },
+  // CAPÍTULO I (docs/narrative): the skirmishes
+  tiso: {
+    id: 'tiso', name: 'Tiso Barral', title: 'El que tenía los perros', side: 'npc', role: 'Si cae, gana el Hueco',
+    maxHp: 8, movement: 0, defense: ['ash'], ap: 0, abilities: [], basic: '', color: '#7a6a58',
+    lore: 'Sabe el nombre de todos. No ha pedido que lo defiendan; ha pedido que no les tiren a la cabeza.',
+  },
+  miner: {
+    id: 'miner', name: 'Minero', title: 'De la Cuadrilla del Siete', side: 'npc', role: 'Hay que liberarlo y sacarlo',
+    maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#6a5c4c',
+    lore: 'Cuatro bajaron y cuatro cuentan en voz alta, para que arriba sepan que siguen siendo cuatro.',
   },
   tavia: {
     id: 'tavia', name: 'Tavia la Fundidora', title: 'Guía de las minas', side: 'npc', role: 'Guía: lee las vetas',

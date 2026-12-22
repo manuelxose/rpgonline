@@ -134,6 +134,7 @@
           </header>
           <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>@for (d of defDice(hu); track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
           <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>
+          @if (hu.still) { <p class="status-line">{{ t('guardStillHint') }}</p> }
           @for (st of hu.statuses; track st.id) { <p class="status-line"><b>{{ statusName(st.id) }}</b> ({{ st.rounds }}): {{ statusDesc(st.id) }}</p> }
         </section>
       } @else if (hi.obj; as ho) {
@@ -360,6 +361,12 @@
           <button [attr.data-testid]="panel()==='confirmEnd' ? 'confirm-end' : 'confirm-round'"
             (click)="panel()==='confirmEnd' ? endActivation(true) : endRound(true)"><aoth-icon name="hourglass" [size]="20"/>{{t('confirm')}}</button>
         </div>
+      } @else if (panel()==='confirmWithdraw') {
+        <div class="turn-slip" role="group">
+          <strong>{{t('confirmWithdraw')}}</strong>
+          <button (click)="cancel()"><aoth-icon name="close" [size]="20"/>{{t('cancel')}}</button>
+          <button data-testid="confirm-withdraw" (click)="withdraw(true)"><aoth-icon name="door" [size]="20"/>{{t('withdraw')}}</button>
+        </div>
       } @else if (panel()==='fissure' && fissure()) {
         <div class="turn-slip" role="group">
           <strong>{{t('fissurePick')}}</strong>
@@ -400,6 +407,8 @@
           }
           <button class="btn" (click)="endActivation()" data-testid="end-activation" [disabled]="u.activated">{{ t('endTurn') }} <kbd>{{ t('spaceKey') }}</kbd></button>
           <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0" [title]="pendingOthers() ? t('othersStillActing') : ''">{{ t('endRound') }}</button>
+          @if (canLeaveName()) { <button class="btn" (click)="leaveName()" data-testid="leave-name" [disabled]="!canPlayItem()" [title]="t('leaveNameHint')">{{ t('leaveName') }}</button> }
+          @if (canWithdraw()) { <button class="btn ghost" (click)="withdraw()" data-testid="withdraw" [title]="t('withdrawHint')"><aoth-icon name="door" [size]="17"/>{{ t('withdraw') }}</button> }
         </div>
       }
       </div>
@@ -440,10 +449,10 @@
     <div class="scrim dark"></div>
     <div class="panel results" [class.victory]="phase() === 'victory'" data-testid="results">
       <aoth-icon [name]="phase() === 'victory' ? 'crown' : 'skull'" [size]="40" />
-      <h1>{{ phase() === 'victory' ? t('victoryTitle') : t('defeat') }}</h1>
+      <h1>{{ phase() === 'victory' ? t('victoryTitle') : withdrawn() ? t('withdrawnTitle') : t('defeat') }}</h1>
       <p class="lead">
         @if (phase() === 'victory') { {{ boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
-        @else { {{ t('darknessClaims') }} }
+        @else { {{ withdrawn() ? t('withdrawnLead') : t('darknessClaims') }} }
       </p>
       <p class="dim">{{ t('rounds') }}: {{ view()?.round }} · {{ t('enemiesSlain') }}: {{ view()?.enemiesKilled }}</p>
       <table class="res-table">

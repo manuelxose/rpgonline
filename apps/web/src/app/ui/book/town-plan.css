@@ -1,0 +1,23 @@
+:host { position: absolute; inset: 1.5% 2% 38.5%; display: block; }
+svg { width: 100%; height: 100%; overflow: visible; animation: spread 2.6s ease-out; }
+svg.still { animation: none; }
+/* the ink runs from the square outwards */
+@keyframes spread { from { clip-path: circle(0 at 37% 53%); } to { clip-path: circle(75% at 37% 53%); } }
+.ink { fill: none; stroke: #54301a; stroke-width: .42; stroke-linecap: round; stroke-linejoin: round; mix-blend-mode: multiply; }
+.ink .thin { stroke-width: .28; opacity: .8; }
+.ink .wall { stroke-width: 2.1; opacity: .82; } .ink .wall.thin { stroke: #ecd5a2; stroke-width: 1.2; opacity: 1; }
+.ink .paper { fill: #ecd5a2; } .ink .dark { fill: #2a1409; }
+.ink .road { stroke-width: .3; stroke-dasharray: 1.6 1.3; opacity: .75; }
+.sun { stroke: #8a3218; }
+text { font: italic 3.5px var(--book); fill: #54301a; text-anchor: middle; }
+.signal { cursor: pointer; transition: opacity .4s; }
+.signal text { font: 700 3.9px var(--serif); fill: #6e1c10; paint-order: stroke; stroke: rgba(240, 218, 168, .85); stroke-width: 1px; }
+.flame { fill: #c4461a; stroke: #6e1c10; stroke-width: .35; transform-origin: 0 2px; animation: burn 2.4s ease-in-out infinite; }
+.glow, .near { fill: #ef8a2a; opacity: .13; }
+.near { opacity: .26; }
+.glow { filter: blur(1.5px); transform: scale(.5); transition: transform .7s ease-out, opacity .7s; }
+.on .glow { transform: scale(1.35); opacity: .34; }
+.low { opacity: .5; }
+.spent { cursor: default; } .spent .flame { fill: #b7a184; stroke: #54301a; animation: none; } .spent .glow, .spent .near { opacity: 0; } .spent text { fill: #54301a; }
+@keyframes burn { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.05, 1.13); } 70% { transform: scale(.97, .95); } }
+.still .flame { animation: none; } .still .glow, .still .signal { transition: none; }

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import type { BookProgress } from '../packages/game-core/src/index';
+import { ASHES_BOOK, UNIT_DEFS, chebyshev, computeReach, getMap, narrationHash, reachableCells, type BookProgress } from '../packages/game-core/src/index';
 import { ITEMS } from '../packages/game-core/src/content/items';
-import { fastSettings, idle, missingOwnerVoice, playUntilOver, view, test } from './helpers';
+import { fastSettings, idle, missingOwnerVoice, playUntilOver, skipChapter, view, test } from './helpers';
 
 const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
 const pages = (p: Page) => p.locator('.pages');
@@ -32,7 +32,10 @@ async function readUntil(p: Page, done: (b: BookProgress) => boolean, prefer: Re
       want ? here.getByTestId(`choose-${want}`) : here.locator('[data-testid^=choose-]:enabled'),
       here.getByTestId('book-next'),
     ];
-    for (const o of options) if (await o.count()) { await o.first().click({ timeout: 1500 }).catch(() => {}); break; } // the page may be turning
+    let turned = false;
+    for (const o of options) if (await o.count()) { turned = true; await o.first().click({ timeout: 1500 }).catch(() => {}); break; } // the page may be turning
+    // SIMULATED: a skirmish on the way is won without playing it (the one played for real has its own test)
+    if (!turned && b.phase !== 'mission' && await here.getByTestId('book-play').count()) await p.evaluate(() => (window as any).__aothBook.simulate('heroes'));
     await p.waitForTimeout(120);
   }
   throw new Error(`atascado en ${JSON.stringify(await prog(p)).slice(0, 300)}`);
@@ -149,6 +152,7 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   const errors = problems(page);
   await page.goto('/');
   await openBook(page);
+  await skipChapter(page);
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
@@ -202,6 +206,200 @@ test('libro → cripta jugada de verdad → libro, saliendo y recargando por el 
   expect(errors).toEqual([]);
 });
 
+// SIMULATED: how the party got to the crypt. What happens inside is done on the board.
+async function atCrypt(page: Page, flags: string[]) {
+  await fastSettings(page);
+  await page.goto('/');
+  await openBook(page);
+  await skipChapter(page);
+  await page.evaluate((f) => { const s = (window as any).__aothBook.service, b = s.prog(); s.save({ ...b, rev: b.rev + 1, flags: [...b.flags, ...f] }); }, flags);
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'crypt');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  await pages(page).getByTestId('book-play').click();
+  await idle(page);
+}
+
+test('retirarse de la cripta por la escalera cierra la misión y el cuento lo cuenta en su propia página', async ({ page }) => {
+  test.setTimeout(5 * 60_000);
+  const errors = problems(page);
+  await atCrypt(page, ['plan_relief', 'stair_scouted']);
+  const s = (await view(page))!;
+  expect([s.scouted, s.units['e1_hollow_guard']!.still, s.units['e1_hollow_guard']!.awake]).toEqual([['hall'], true, false]);
+  await expect(page.getByTestId('withdraw')).toHaveCount(0);
+  for (const [i, h] of Object.keys((await prog(page)).party).entries()) {
+    await page.getByTestId(`party-${h}`).click();
+    const u = (await view(page))!.units[h]!;
+    await page.evaluate((c) => (window as any).__aoth.game.send(c), { type: 'move', heroId: h, to: { x: u.x, y: 16 } });
+    await expect.poll(async () => (await view(page))!.units[h]!.y).toBe(16);
+    await idle(page);
+    if (i < 3) await page.evaluate((c) => (window as any).__aoth.game.send(c), { type: 'endActivation', heroId: h });
+    await idle(page);
+  }
+  await page.getByTestId('withdraw').click();
+  await page.getByTestId('confirm-withdraw').click();
+  await expect(page.getByTestId('results')).toContainText('Nadie os persigue');
+  await page.getByTestId('back-to-book').click();
+  const after = await prog(page);
+  expect([after.scene, after.results['crypt'], after.reports['crypt']!.withdrew, after.run ?? null]).toEqual(['c1_retreat', 'hollow', true, null]);
+  await page.getByTestId('book-open').click();
+  await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_retreat');
+  expect((await readUntil(page, (b) => b.phase === 'camp')).journal.flatMap((j) => (j.kind === 'scene' ? [j.scene] : []))).toEqual(expect.arrayContaining(['c1_retreat', 'c1_lost_relief', 'c1_smoke']));
+  expect(errors).toEqual([]);
+});
+
+test('«Dejad el nombre» se ofrece junto a Varkhul, una sola vez', async ({ page }) => {
+  test.setTimeout(5 * 60_000);
+  const errors = problems(page);
+  await atCrypt(page, ['plan_relief']);
+  await expect(page.getByTestId('leave-name')).toHaveCount(0);
+  await page.evaluate(() => (window as any).__aoth.game.debug('skipToBoss'));
+  await idle(page);
+  // three steps away from him: one walks up
+  const s = (await view(page))!, lord = Object.values(s.units).find((u) => u.defId === 'varkhul')!, map = getMap(s.mapId), hero = 'kael', u = s.units[hero]!;
+  const to = reachableCells(s, map, u, computeReach(s, map, u, UNIT_DEFS[hero]!.movement)).find((c) => chebyshev(c, lord) === 1)!;
+  await page.evaluate((c) => (window as any).__aoth.game.send(c), { type: 'move', heroId: hero, to });
+  await expect.poll(async () => (await view(page))!.units[hero]!.x).toBe(to.x);
+  await idle(page);
+  await page.getByTestId(`party-${hero}`).click();
+  await page.getByTestId('leave-name').click();
+  await expect.poll(async () => (await view(page))!.flags['relief']).toBeUndefined();
+  await idle(page);
+  await expect(page.getByTestId('leave-name')).toHaveCount(0);
+  await expect(page.getByText(/Venimos al relevo/).first()).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
+// SIMULATED: silent recordings stand in for the voices, which do not exist yet.
+test('una línea con grabación propia se oye, y lleva a la siguiente', async ({ page }) => {
+  const wav = Buffer.alloc(44 + 16000); // 1 s, 8 kHz, 16 bits
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + 16000, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(16000, 40);
+  const beats = ASHES_BOOK.scenes['c1_lead']!.beats, cues = Object.fromEntries([0, 1, 3].map((i) => [beats[i]!.id!, { id: beats[i]!.id, lang: 'es', hash: narrationHash([beats[i]!]), profile: 'test', status: 'final', version: 1,
+    src: 'take.wav', duration: 1, beats: [[0, 1]], direction: { kind: 'narrative-scene', mood: 'intimate', rate: 1, pause: 100, trigger: 'enter' }, engine: 'test' }]));
+  await page.route('**/narration/ashes/es/manifest.json', (r) => r.fulfill({ json: { book: ASHES_BOOK.id, lang: 'es', cues } }));
+  await page.route('**/narration/ashes/es/take.wav', (r) => r.fulfill({ body: wav, contentType: 'audio/wav' }));
+  await fastSettings(page);
+  await page.goto('/');
+  await openBook(page);
+  await page.evaluate(() => {
+    const n = (window as any).__aothNarration, said: string[] = ((window as any).__said = []), play = n.play.bind(n);
+    n.play = (cue: any) => { said.push(`${cue.id} ${document.querySelectorAll('.pages .text p').length}`); play(cue); };
+    const s = (window as any).__aothBook.service, b = s.prog();
+    s.save({ ...b, rev: b.rev + 1, scene: 'c1_lead', journal: [...b.journal, { kind: 'scene', scene: 'c1_lead' }] });
+  });
+  const said = () => page.evaluate(() => (window as any).__said.map((x: string) => x.split(' ')[0]));
+  // the third line has no recording: it is read in its own time, and the voice comes back with the fourth
+  await expect.poll(said, { timeout: 20_000 }).toEqual(['c1_lead.01', 'c1_lead.02', 'c1_lead.04']);
+  await expect(pages(page).locator('.text p')).toHaveCount(4);
+  await pages(page).getByTestId('tell-all').click();
+  await page.evaluate(() => { (window as any).__said.length = 0; });
+  await pages(page).getByTestId('replay').click();
+  await expect.poll(said, { timeout: 20_000 }).toEqual(['c1_lead.01', 'c1_lead.02', 'c1_lead.04']);
+});
+
+test('una escaramuza jugada de verdad desde su página: sin clase, sin premios, y el cuento sigue según cómo fue', async ({ page }) => {
+  test.setTimeout(10 * 60_000);
+  await fastSettings(page);
+  await seeded(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  const before = await readUntil(page, (b) => b.scene === 'c1_e1', { c1_ridge: 'run' });
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  await expect(pages(page).getByTestId('book-play')).toHaveText(/Empezar el combate/);
+  await expect(pages(page).locator('[data-testid^=class-], [data-testid=book-next]')).toHaveCount(0);
+  await pages(page).getByTestId('book-play').click();
+  await idle(page);
+  expect((await view(page))!.mapId).toBe('c1_e1');
+  const { state, commands } = await playUntilOver([page], () => page, page, 600);
+  console.log(`[libro] c1_e1 jugada: ${state.phase}, rondas=${state.round}, comandos=${commands}`);
+  await page.getByTestId('back-to-book').click({ timeout: 60_000 });
+  const after = await prog(page);
+  expect(after.scene).toBe(state.phase === 'victory' ? 'c1_ridge_won' : 'c1_ridge_lost');
+  expect([after.phase, after.xp, after.purse, after.run ?? null]).toEqual([before.phase, before.xp, before.purse, null]);
+  await page.getByTestId('book-open').click(); // it was left closed on the table, as after any mission
+  expect((await readUntil(page, (b) => b.scene === 'c1_gate')).results).toEqual(after.results);
+  expect(errors).toEqual([]);
+});
+
+// SIMULATED: how the party got to this page, and its gold.
+test('en una escena se compra, se equipa y se sigue leyendo; lo agotado no vuelve', async ({ page }) => {
+  await fastSettings(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  await page.evaluate(() => {
+    const s = (window as any).__aothBook.service, b = s.prog();
+    s.save({ ...b, rev: b.rev + 1, scene: 'c1_market', flags: ['market_saved'], purse: { gold: 200, xp: 0 }, journal: [...b.journal, { kind: 'scene', scene: 'c1_market' }] });
+  });
+  await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_market');
+  await expect(async () => {
+    await pages(page).getByTestId('tell-all').click({ timeout: 500 }).catch(() => {});
+    await pages(page).getByTestId('book-shop').click({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(pages(page).getByRole('heading', { name: 'El mercado de noche' })).toBeVisible();
+  await expect(pages(page).locator('[data-testid^=ware-]')).toHaveCount(5);
+  // class gear waits for the class; a potion can be sold
+  await pages(page).getByTestId('worn-kael-guard_blade').click();
+  await expect(pages(page).getByTestId('sell-kael')).toHaveCount(0);
+  await expect(async () => {
+    if ((await prog(page)).purse.gold === 200) {
+      if (!(await pages(page).getByTestId('buy-kael').count())) await pages(page).getByTestId('ware-reinforced_shield').click({ timeout: 1000 });
+      await pages(page).getByTestId('buy-kael').click({ timeout: 1000 });
+    }
+    expect((await prog(page)).purse.gold).toBe(50);
+  }).toPass({ timeout: 15_000 });
+  await expect(pages(page).getByTestId('ware-reinforced_shield')).toHaveCount(0);
+  await expect(async () => {
+    if (!(await pages(page).getByTestId('equip-kael').count())) await pages(page).getByTestId('item-kael-reinforced_shield').click({ timeout: 1000 });
+    await pages(page).getByTestId('equip-kael').click({ timeout: 1000 });
+    expect((await prog(page)).party.kael.equipment.offhand).toBe('reinforced_shield');
+  }).toPass({ timeout: 15_000 });
+  // back to the story, and in again after a reload: the shield is still sold out
+  await expect(async () => { await pages(page).getByTestId('book-next').click({ timeout: 1000 }); await expect(pages(page).getByTestId('scene')).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 15_000 });
+  expect((await prog(page)).scene).toBe('c1_market');
+  await page.reload();
+  await openBook(page);
+  await expect(async () => {
+    await pages(page).getByTestId('tell-all').click({ timeout: 500 }).catch(() => {});
+    await pages(page).getByTestId('book-shop').click({ timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(pages(page).locator('[data-testid^=ware-]')).toHaveCount(4);
+  await page.getByTestId('page-back').click();
+  await expect(pages(page).getByTestId('book-shop')).toBeVisible();
+  await readUntil(page, (b) => b.scene === 'c1_eve');
+  expect(errors).toEqual([]);
+});
+
+// SIMULATED: only the results of the boards. Every page of the chapter is read with real clicks.
+test('el Capítulo I se lee entero: del camino a la cripta y de la cripta al campamento', async ({ page }) => {
+  await fastSettings(page);
+  await seeded(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  const day = { c1_hub: 'vigil', c1_vigil: 'promise', c1_hub_late: 'tower', c1_plan: 'relief' };
+  // a page longer than the sheet follows its text: what comes of the decision is written in sight
+  await readUntil(page, (b) => b.scene === 'c1_lead' && b.chosen === 'table', day);
+  await expect(pages(page).getByText('Bien. Entonces vamos juntos hasta la puerta.')).toBeInViewport({ ratio: 0.9 });
+  await expect(pages(page).getByText('Conozco ese dibujo.')).toHaveCount(0); // Nilo's line, and he is not in this party
+  const bag = await readUntil(page, (b) => b.phase === 'map', day);
+  expect(bag.flags).toEqual(expect.arrayContaining(['lead_shown', 'went_vigil', 'went_tower', 'plan_relief']));
+  expect(bag.met).toEqual(expect.arrayContaining(['bastian', 'lope', 'jimena', 'candela', 'garran']));
+  await travel(page, 'crypt');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await enlist(page);
+  await page.evaluate(() => (window as any).__aothBook.simulate('heroes'));
+  await page.getByTestId('mark-now').click();
+  const after = await readUntil(page, (b) => b.phase === 'camp');
+  const told = after.journal.flatMap((j) => (j.kind === 'scene' ? [j.scene] : []));
+  expect(told.slice(told.indexOf('crypt_won'))).toEqual(['crypt_won', 'c1_won_full', 'c1_won_relief', 'c1_anselmo', 'c1_noa_lamp', 'c1_dawn']);
+  expect(errors).toEqual([]);
+});
+
 // SIMULATED: the crypt's result is written by `simulate` (development only) to reach Act I quickly.
 test('decisiones, consulta del diario y retirada ante el Bosque (resultado de la cripta simulado)', async ({ page }) => {
   test.setTimeout(6 * 60_000);
@@ -210,6 +408,7 @@ test('decisiones, consulta del diario y retirada ante el Bosque (resultado de la
   const errors = problems(page);
   await page.goto('/');
   await openBook(page);
+  await skipChapter(page);
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
@@ -265,6 +464,7 @@ test('fase de campaña: carta de clase, compra, reventa y elección de misión',
   const errors = problems(page);
   await page.goto('/');
   await openBook(page);
+  await skipChapter(page);
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
@@ -321,6 +521,7 @@ test('la mazmorra del libro no toca la partida local, y abandonarla pide confirm
   await fastSettings(page);
   await page.goto('/');
   await openBook(page);
+  await skipChapter(page);
   await readUntil(page, (b) => b.phase === 'map');
   await travel(page, 'crypt');
   await readUntil(page, (b) => b.phase === 'mission');
@@ -370,6 +571,157 @@ test('un doble clic pasa una sola página', async ({ page }) => {
   expect((await prog(page)).rev).toBe(was.rev + 1);
 });
 
+/** SIMULATED: opens the book on this scene, whatever happened before, with the page told up to a line. */
+async function turnTo(p: Page, scene: string, lines?: number) {
+  await p.evaluate((id) => { const s = (window as any).__aothBook.service, b = s.prog(); s.save({ ...b, rev: b.rev + 1, scene: id, chosen: undefined, journal: [...b.journal, { kind: 'scene', scene: id }] }); }, scene);
+  await expect(pages(p).getByTestId('scene')).toHaveAttribute('data-scene', scene);
+  await expect(p.locator('.leaf, .inked')).toHaveCount(0);
+  await p.evaluate((n) => { const c = (window as any).ng.getComponent(document.querySelector('.pages aoth-scene-page')); c.paused.set(true); c.count.set(n ?? c.beats().length); }, lines);
+}
+/** What the page has asked the sound for: these are private, and there is nothing else to look at. */
+const sound = (p: Page) => p.evaluate(() => { const a = (window as any).ng.getComponent(document.querySelector('.pages aoth-scene-page')).desk.audio; return [a.scene, a.musicMood]; });
+
+test('la página puesta en escena: dos retratos, planos, zonas, plano de Brasal, el Hueco y lo escondido', async ({ page }) => {
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  const plane = pages(page).locator('.picture:not(.over) .plane');
+
+  await turnTo(page, 'c1_lead', 7); // Maelis speaks and somebody listens
+  const cast = pages(page).getByTestId('cast').locator('img');
+  await expect(cast).toHaveCount(2);
+  await expect(pages(page).locator('.cast .speaks')).toHaveAttribute('data-who', 'maelis');
+  await expect(pages(page).locator('.cast .listens')).toHaveCount(1);
+  expect(await sound(page)).toEqual(['water', 'watch']);
+  const first = await plane.evaluate((e) => getComputedStyle(e).transform);
+  await turnTo(page, 'c1_lead', 9); // the lead is thrown: closer, and everything else falls to black
+  await expect(pages(page).locator('.picture:not(.over)')).toHaveAttribute('data-light', 'black');
+  await expect.poll(() => plane.evaluate((e) => getComputedStyle(e).transform)).not.toBe(first);
+
+  // the zone of a choice, with the pointer and with the keyboard
+  await turnTo(page, 'c1_fork');
+  await pages(page).getByTestId('choose-ridge').hover();
+  await expect(pages(page).locator('.zone.on')).toHaveAttribute('data-zone', 'ridge');
+  await pages(page).getByTestId('choose-wheel').focus();
+  await expect(pages(page).locator('.zone.on')).toHaveAttribute('data-zone', 'wheel');
+
+  // the square goes quiet, and it is written down
+  await turnTo(page, 'c1_gate', 3);
+  await expect(pages(page).locator('.sound')).toHaveCount(0);
+  expect((await sound(page))[0]).toBe('market');
+  await turnTo(page, 'c1_gate', 4);
+  await expect(pages(page).locator('.sound')).toHaveText('(Silencio)');
+  await expect.poll(async () => (await sound(page))[0]).toBeNull();
+  await turnTo(page, 'c1_gate');
+  await expect.poll(async () => (await sound(page))[0]).toBe('market');
+
+  // something hidden: reached with Tab, told in words, and it gives nothing
+  const before = await prog(page), find = pages(page).getByTestId('find');
+  await pages(page).focus();
+  await page.keyboard.press('Tab');
+  await expect(find).toBeFocused();
+  await expect(find).toHaveAccessibleName('El sol tallado en la fuente');
+  await page.keyboard.press('Enter');
+  await expect(pages(page).locator('.slip')).toHaveText('Tiene el centro gastado. De dedos.');
+  expect(await prog(page)).toEqual(before);
+
+  // the Hollow has no name and no face, and writes like whoever said it first
+  await turnTo(page, 'c1_supper', 1);
+  const hand = (l: string) => pages(page).locator(l).first().evaluate((e) => { const c = getComputedStyle(e); return [c.fontFamily, c.fontStyle]; });
+  const bastian = await hand('.line');
+  await turnTo(page, 'c1_voice_promise', 2);
+  await expect(pages(page).locator('.hollow')).toHaveText('Siéntense, por favor. Han venido de muy lejos.');
+  expect(await hand('.hollow')).toEqual(bastian);
+  await expect(pages(page).locator('.who')).toHaveCount(0);
+
+  // the plan of the town: the signals are the buttons, and choosing on it is choosing
+  await turnTo(page, 'c1_hub');
+  await expect(pages(page).locator('.signal:not(.spent)')).toHaveCount(3);
+  await pages(page).getByTestId('choose-vigil').focus();
+  await expect(pages(page).locator('.signal.on text')).toHaveText('Cereros');
+  await pages(page).locator('aoth-town-plan svg').evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished))); // what is not drawn yet cannot be touched
+  await pages(page).locator('.signal', { hasText: 'La torre' }).locator('.flame').click({ force: true, timeout: 5000 }); // it flickers: never "stable"
+  await expect.poll(async () => (await prog(page)).scene).toBe('c1_tower');
+  expect(errors).toEqual([]);
+});
+
+test('la apertura se enciende una vez, la tinta lleva a la ruta elegida y el tablero sale de la página rasgada', async ({ page }) => {
+  const errors = problems(page);
+  await page.goto('/');
+  await openBook(page);
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  await turnTo(page, 'c1_lead');
+  const dark = pages(page).getByTestId('opening');
+  await expect(dark).toHaveCount(1);
+  await dark.evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));
+  await page.getByTestId('mark-map').click();
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  await page.getByTestId('mark-now').click(); // the same page again: it is already lit
+  await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_lead');
+  await expect(dark).toHaveCount(0);
+
+  await turnTo(page, 'c1_lost_seal', 5); // asked for while the sheet is still falling: it waits, and it lands too. The blast: nothing on the paper for a second
+  await expect(page.locator('.pages aoth-scene-page')).toHaveClass(/blank/);
+
+  await turnTo(page, 'c1_hub');
+  await page.waitForTimeout(400); // a page just turned ignores the first 350 ms
+  await pages(page).getByTestId('choose-tower').click();
+  await expect(page.locator('.inked')).toHaveCount(1);
+  await expect(page.locator('.leaf')).toHaveCount(0);
+  expect(parseFloat(await page.locator('.inked').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--at')))).toBeCloseTo(29, 0); // the tower, on the plan
+  await expect(page.locator('.inked')).toHaveCount(0);
+  await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_tower');
+
+  await turnTo(page, 'c1_e1');
+  await page.waitForTimeout(400);
+  await pages(page).getByTestId('book-play').dblclick(); // twice in a hurry: it goes down once
+  await expect(page.locator('.torn')).toHaveCount(1);
+  await page.waitForFunction(() => !!(window as any).__aoth?.game, undefined, { timeout: 30_000 });
+  await expect(page.locator('aoth-book')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test.describe('móvil apaisado', () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+  test('el libro entero cabe en la pantalla y todo se puede pulsar', async ({ page }) => {
+    await page.goto('/');
+    await openBook(page);
+    /** Buttons of the page cut off by the screen, once each has been scrolled to inside the page. */
+    const lost = () => page.evaluate(() => {
+      const desktop = document.querySelector('.desktop')!, out = [desktop.scrollHeight - desktop.clientHeight > 1 && 'la mesa se desplaza'];
+      for (const b of document.querySelectorAll<HTMLElement>('.pages button:not(.find), .marks button, .pages select')) {
+        b.scrollIntoView({ block: 'nearest' });
+        const r = b.getBoundingClientRect();
+        if (r.width && (r.top < -1 || r.left < -1 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1)) out.push(b.dataset['testid'] ?? b.textContent);
+      }
+      return out.filter(Boolean);
+    });
+    for (const id of ['c1_lead', 'c1_fork', 'c1_hub', 'c1_gate', 'c1_market', 'c1_supper', 'crypt', 'act1']) {
+      await turnTo(page, id);
+      expect(await lost(), id).toEqual([]);
+      expect(await pages(page).locator('.text p').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), id).toBeGreaterThanOrEqual(10.9);
+    }
+    await turnTo(page, 'c1_market');
+    await page.waitForTimeout(400);
+    await pages(page).getByTestId('book-shop').click();
+    await expect(page.locator('.leaf')).toHaveCount(0);
+    expect(await lost(), 'la tienda').toEqual([]);
+  });
+});
+
+test('la puesta en escena respeta el movimiento reducido', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await openBook(page);
+  await turnTo(page, 'c1_lead');
+  await expect(pages(page).getByTestId('opening')).toHaveCount(0);
+  await turnTo(page, 'c1_dawn'); // seven blows, and the page does not shake
+  await expect(page.locator('.pages aoth-scene-page')).toHaveClass(/calm/);
+  await expect(page.locator('.pages aoth-scene-page')).not.toHaveClass(/tremble/);
+  const plane = pages(page).locator('.picture:not(.over) .plane');
+  expect(await plane.evaluate((e) => [parseFloat(getComputedStyle(e).transitionDuration) < .001, getComputedStyle(e).getPropertyValue('--z')])).toEqual([true, '1']);
+});
+
 test('solo con teclado y con movimiento reducido', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // followed while the player has saved no settings of their own
   await page.routeWebSocket(new RegExp(`^ws://localhost:${process.env['ASHES_PORT'] || '4200'}/`), () => {});
@@ -390,6 +742,7 @@ test('solo con teclado y con movimiento reducido', async ({ page }) => {
   // the focus is still on the book: open it, turn pages and travel without touching the mouse
   await page.keyboard.press('Enter');
   await expect(pages(page).getByTestId('book-next')).toBeVisible({ timeout: 3000 });
+  await skipChapter(page);
   for (let i = 0; i < 12 && (await prog(page)).phase !== 'map'; i++) { await page.waitForTimeout(450); await page.keyboard.press('ArrowRight'); }
   expect((await prog(page)).phase).toBe('map');
   await page.waitForTimeout(400); // a page just turned ignores the first 350 ms

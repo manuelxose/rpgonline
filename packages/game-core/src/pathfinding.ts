@@ -83,7 +83,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
       const nx = x + dx, ny = y + dy;
       for (const nz of map.surfaces(nx, ny)) {
         if (!canStep(state, map, mover, x, y, z, nx, ny, nz, occ)) continue;
-        const cost = ci.cost + (flying ? 1 : cellCost(state, map, nx, ny, map.surfaceLevel(x, y, z), nz)) + exitCost(map, mover, nx, ny);
+        const cost = ci.cost + (flying ? 1 : cellCost(state, map, nx, ny, map.surfaceLevel(x, y, z), nz, UNIT_DEFS[mover.defId]?.swims)) + exitCost(map, mover, nx, ny);
         if (cost > budget) continue;
         const hazards = ci.hazards + (!nz && isHazard(state, nx, ny, map) ? 1 : 0);
         const k = key(map, nx, ny, nz);
@@ -182,7 +182,7 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
       for (const nz of map.surfaces(nx, ny)) {
         if (!canStep(state, map, mover, c.x, c.y, c.z ?? 0, nx, ny, nz, occ)) continue;
         const nk = key(map, nx, ny, nz);
-        const ng = g.get(cur)! + cellCost(state, map, nx, ny, map.surfaceLevel(c.x, c.y, c.z), nz);
+        const ng = g.get(cur)! + cellCost(state, map, nx, ny, map.surfaceLevel(c.x, c.y, c.z), nz, UNIT_DEFS[mover.defId]?.swims);
         if (ng < (g.get(nk) ?? Infinity)) {
           g.set(nk, ng);
           prev.set(nk, cur);

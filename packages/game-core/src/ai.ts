@@ -93,7 +93,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           if (exp >= t.hp) why.push('puede rematar');
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
           // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
-          if (t.side === 'npc') { score -= 6; why.push('carro'); }
+          if (t.side === 'npc') { score += map.def.mission?.ward?.hunted ? 6 : -6; why.push('protegido'); }
           if (t === carrier) { score += e.defId === quest!.thief ? 20 : 6; why.push('lleva el Ascua'); }
           if (ranged) {
             if (adjacentHeroes) { score -= 4; why.push('trabado'); }
@@ -270,7 +270,7 @@ function walkBudget(ctx: Ctx, e: Unit, path: Cell[], budget: number): void {
   for (let i = 1; i < path.length; i++) {
     const c = path[i];
     const from = path[i - 1]!;
-    spent += cellCost(s, map, c.x, c.y, map.surfaceLevel(from.x, from.y, from.z), c.z) + exitCost(map, e, c.x, c.y);
+    spent += cellCost(s, map, c.x, c.y, map.surfaceLevel(from.x, from.y, from.z), c.z, unitDef(e).swims) + exitCost(map, e, c.x, c.y);
     if (spent > budget) break;
     if (!unitAt(s, c.x, c.y, c.z ?? 0) && isWalkable(s, map, c.x, c.y, c.z) && (!e.tail || tailFor(s, map, e, c))) end = i;
   }

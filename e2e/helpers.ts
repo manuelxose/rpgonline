@@ -85,3 +85,9 @@ export async function playUntilOver(pages: Page[], owner: (heroId: string) => Pa
 export async function expectSameRevision(pages: Page[]) {
   await expect.poll(async () => new Set(await Promise.all(pages.map(async (p) => (await view(p))?.revision))).size, { timeout: 20_000 }).toBe(1);
 }
+
+/** Jumps to the bells as a book saved before Chapter I would open there: the map comes next. The chapter has a test of its own. */
+export const skipChapter = (p: Page) => p.evaluate(() => {
+  const { service } = (window as any).__aothBook, b = service.prog();
+  service.save({ ...b, rev: b.rev + 1, scene: 'prologue_bells', chosen: undefined, journal: [...b.journal, { kind: 'scene', scene: 'prologue_bells' }] });
+});

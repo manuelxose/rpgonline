@@ -1,5 +1,5 @@
 import type { GameState, HeroProgress } from './types';
-import { createGame, partyOf } from './engine';
+import { applyOdds, createGame, npcs, partyOf, type Odds } from './engine';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES, classesOf } from './content/classes';
@@ -18,16 +18,37 @@ import { maxHpOf } from './stats';
 /** Who won a mission. */
 export type Victor = 'heroes' | 'hollow';
 export type TravelIcon = 'road' | 'mountain' | 'water' | 'forest';
-export type PlaceKind = 'town' | 'mission' | 'landmark';
+/** A skirmish is fought where its scene is told, and the story goes on from there: it is no destination, and it gives no XP, gold, omens or camp. */
+export type PlaceKind = 'town' | 'mission' | 'skirmish' | 'landmark';
 /** Page composition the client uses for a scene. */
 export type SceneLayout = 'plate' | 'panorama' | 'chapter' | 'encounter' | 'dialogue';
 export type Ambience = 'hearth' | 'wind' | 'forest' | 'water' | 'cavern' | 'market';
+export type Music = 'watch' | 'hunt' | 'courtesy' | 'home' | 'count' | 'vigil' | 'decision' | 'varkhul' | 'ash';
+export type Light = 'warm' | 'fire' | 'cold' | 'night' | 'dim' | 'black' | 'dawn' | 'grey' | 'white';
+/** A place on the plate, in percentages from its top left corner. */
+export interface PlateSpot { x: number; y: number }
+/** What the page looks at, and what is heard, while some of its lines are told. */
+export interface Shot extends PlateSpot {
+  zoom: number;
+  light?: Light;
+  cues?: string[];
+  /** Ambience and music stop while it lasts. */
+  hush?: true;
+  caption?: string;
+}
+/** Something in the plate that answers when touched. It never gives anything. */
+export interface Find extends PlateSpot { draw: 'paws' | 'sun' | 'plate' | 'noughts' | 'seat'; name: string; text: string; /** Told only to screen readers. */ unsaid?: true }
 
 // ------------------------------------------------------------------ definition (content)
 
 /** At least `min` (default: all) of the missions in `of` resolved, won by `by` when given. */
 export interface Requirement { of: string[]; min?: number; by?: Victor }
-export type Condition = Requirement | { flag: string } | { not: Condition };
+export type Condition = Requirement | { flag: string } | { not: Condition }
+  /** This hero, and not a stand-in, is in the party. */
+  | { party: string }
+  /** How a mission went, beyond who won it (`gradeOf`). */
+  | { grade: [mission: string, grade: Grade] };
+export type Grade = 'complete' | 'costly' | 'partial' | 'retreat' | 'defeat';
 
 export type Consequence =
   | { type: 'flag'; id: string }
@@ -47,7 +68,21 @@ export type Consequence =
   | { type: 'gold' | 'xp'; n: number };
 export type HeroRef = 'all' | 'random' | string;
 
-export interface Beat { text: string; /** Character speaking; narration when absent. */ who?: string }
+export interface Beat {
+  text: string;
+  /** Character speaking; narration when absent. */
+  who?: string;
+  /** Told only when all of these held as the page opened (`pageOf`). */
+  when?: Condition[];
+  /** Name of the line's own recording. Without it, the whole scene is one recording. */
+  id?: string;
+  /** Edge of the page the portrait comes from: left, right, or the middle. */
+  pos?: 'I' | 'D' | 'C';
+  /** Position in `Scene.shots`; without it, the shot stays as it was. */
+  shot?: number;
+  /** The Hollow repeating someone: whose words these were. */
+  echo?: string;
+}
 
 export interface Choice {
   id: string;
@@ -68,11 +103,20 @@ export interface Scene {
   art: string;
   beats: Beat[];
   ambience?: Ambience;
+  music?: Music;
+  shots?: Shot[];
+  /** Part of the plate each choice lights up. */
+  zones?: Record<string, PlateSpot & { r: number }>;
+  find?: Find;
+  /** The town drawn in ink instead of a plate. */
+  plan?: true;
   /** Applied once, on entering. */
   effects?: Consequence[];
   choices?: Choice[];
-  /** Scene that follows; the first whose conditions hold. */
-  next?: { to: string; when?: Condition[] }[];
+  /** Scene that follows; the first whose conditions hold. `effects` are what a skirmish fought here leaves behind. */
+  next?: { to: string; when?: Condition[]; effects?: Consequence[] }[];
+  /** Merchant met here (`CampaignBook.shops`): open once whatever is decided on the page has been decided. */
+  shop?: string;
 }
 
 export interface Character { name: string; role: string; art: string }
@@ -95,9 +139,13 @@ export interface Place {
   requires?: Condition[];
   /** Read on arrival; for a mission, its briefing. */
   scene: string;
+  /** What was done before changes the board. */
+  odds?: ({ when: Condition[] } & Odds)[];
   /** Epilogues; the book's common ones when absent. */
   won?: string;
   lost?: string;
+  /** Told instead of `lost` when the party withdrew in time. */
+  withdrew?: string;
   /** Ends the campaign once resolved. */
   finale?: boolean;
   /** Resolving it starts Act II: monsters' second values and the Act II market (REGLAMENTO §20.6). */
@@ -156,6 +204,20 @@ export interface CampaignBook {
   characters: Record<string, Character>;
   incidents: Incident[];
   events: CampaignEvent[];
+  shops?: Record<string, Shop>;
+  /** The Act I market lays out fewer cards when this holds. */
+  shortage?: { when: Condition[]; cards: number; note: string };
+}
+
+/** A merchant with a name and a stock of their own, at the prices of items.ts. What is sold is gone for good. */
+export interface Shop {
+  name: string;
+  /** Character who keeps it, and what they say. */
+  keeper: string;
+  line: string;
+  /** Open only while these hold. */
+  when?: Condition[];
+  stock: { item: string; qty: number; when?: Condition[] }[];
 }
 
 // ------------------------------------------------------------------ progress (shared state)
@@ -176,8 +238,12 @@ export interface MissionReport {
   hp: Record<string, { hp: number; max: number }>;
   /** Loot cards found: they turn into gold and go back to the deck (REGLAMENTO §20.4.1). */
   loot?: string[];
-  /** Wounded lifted in an escort-and-rescue mission (MissionDef.relief): gold for each, one at most if the Hollow won. */
+  /** Wounded lifted or prisoners led out (MissionDef.relief, .prisoners): gold for each, one at most if the Hollow won. */
   rescued?: number;
+  /** The Hollow won because the party left by the stairs. */
+  withdrew?: true;
+  /** Everyone escorted, guarded or led out, by unit; the dead have 0. */
+  npcs?: Record<string, { hp: number; max: number }>;
 }
 
 /** Written once and never edited. Scenes are kept by id, so the page can be read again as it was. */
@@ -228,6 +294,8 @@ export interface BookProgress {
   xp: Record<string, number>;
   /** Market of the current act: cards still in its deck and the ones laid out this visit (REGLAMENTO §20.4.5). */
   market?: { act: 1 | 2; deck: string[]; shown: string[]; closing?: boolean };
+  /** What was bought from each merchant of the story. */
+  bought?: Record<string, string[]>;
   /** What the Hollow owns between missions: the omens it bought with its XP (REGLAMENTO §16). */
   hollow?: { omens: string[]; relics?: string[] };
   journal: JournalEntry[];
@@ -253,9 +321,9 @@ export function castBook(book: CampaignBook, party: readonly string[]): Campaign
   const known = casts.get(book) ?? casts.set(book, new Map()).get(book)!, key = roles.join();
   const ready = known.get(key);
   if (ready) return ready;
-  // one pass for every role, so a stand-in is never recast. Scene ids such as "llegada_kael" are one word and stay
+  // one pass for every role, so a stand-in is never recast. A condition on a hero is about that hero, not the part. Scene ids such as "llegada_kael" are one word and stay
   const by = Object.fromEntries(roles.flatMap(([from, to]) => [[from, to], [HEROES[from]!.name, HEROES[to]!.name]]));
-  const cast = JSON.parse(JSON.stringify(book).replace(new RegExp(`\\b(${Object.keys(by).join('|')})\\b`, 'g'), (w) => by[w]!)) as CampaignBook;
+  const cast = JSON.parse(JSON.stringify(book).replace(new RegExp(`(?<!"party":")\\b(${Object.keys(by).join('|')})\\b`, 'g'), (w) => by[w]!)) as CampaignBook;
   for (const [from, to] of roles) {
     cast.characters[to] = { name: HEROES[to]!.name, role: HEROES[to]!.title, art: 'who-' + to };
     const arrival = cast.scenes['llegada_' + from];
@@ -285,15 +353,51 @@ export function placeOf(book: CampaignBook, id: string): Place {
   return p;
 }
 
-export const holds = (p: Pick<BookProgress, 'results' | 'flags'>, c: Condition): boolean =>
+/** Rounds within which a win is complete, by map. */
+const PAR: Record<string, number> = { crypt_of_ashes: 13 };
+/**
+ * A complete win leaves nobody down and whoever was guarded with half their health, and is not late where the map says so.
+ * In the gallery and the three streets (docs/narrative, encounters.md) what counts is who got out, not who fell.
+ */
+export const gradeOf = (r: Pick<MissionReport, 'mapId' | 'by' | 'rounds' | 'hp' | 'npcs' | 'rescued' | 'withdrew'>): Grade => {
+  const won = r.by === 'heroes', guarded = Object.values(r.npcs ?? {}), whole = guarded.every((n) => n.hp * 2 >= n.max);
+  if (r.mapId === 'c1_e3') return won ? (guarded.every((n) => n.hp > 0) ? 'complete' : 'costly') : (r.rescued ?? 0) >= 2 ? 'partial' : 'defeat';
+  if (!won) return r.withdrew ? 'retreat' : 'defeat';
+  if (r.mapId === 'c1_e4') return whole ? 'complete' : 'partial';
+  return whole && r.rounds <= (PAR[r.mapId] ?? Infinity) && Object.values(r.hp).every((h) => h.hp > 0) ? 'complete' : 'costly';
+};
+
+type Known = Pick<BookProgress, 'results' | 'reports' | 'flags' | 'party'>;
+export const holds = (p: Known, c: Condition): boolean =>
   'not' in c ? !holds(p, c.not)
     : 'flag' in c ? p.flags.includes(c.flag)
+    : 'party' in c ? c.party in p.party
+    : 'grade' in c ? c.grade[0] in p.results && !!p.reports[c.grade[0]] && gradeOf(p.reports[c.grade[0]]!) === c.grade[1]
       : c.of.filter((m) => m in p.results && (!c.by || p.results[m] === c.by)).length >= (c.min ?? c.of.length);
-const all = (p: BookProgress, cs: Condition[] = []) => cs.every((c) => holds(p, c));
+const all = (p: Known, cs: Condition[] = []) => cs.every((c) => holds(p, c));
+
+/** The merchant open on the page the party is reading, with the items left, one by one. */
+export function shopAt(book: CampaignBook, p: BookProgress): (Shop & { id: string; wares: string[] }) | undefined {
+  const s = p.scene ? sceneOf(book, p.scene) : undefined, id = s?.shop, shop = id ? book.shops?.[id] : undefined;
+  if (!s || !id || !shop || (s.choices?.length && !p.chosen) || !all(p, shop.when)) return undefined;
+  const gone = [...(p.bought?.[id] ?? [])];
+  const wares = shop.stock.filter((x) => all(p, x.when)).flatMap((x) => Array<string>(x.qty).fill(x.item))
+    .filter((item) => { const i = gone.indexOf(item); if (i >= 0) gone.splice(i, 1); return i < 0; });
+  return { ...shop, id, wares };
+}
+/** A hero without a class yet is given their class gear when they choose it: selling it before would be gold for nothing. */
+export const canSell = (p: BookProgress, hero: string, item: string): boolean => !ITEMS[item]?.relic && !(ITEMS[item]?.classSkill && !p.party[hero]?.cls);
 
 /** Missions the party may set out for now. */
 export const destinations = (book: CampaignBook, p: BookProgress): Place[] =>
   book.places.filter((x) => x.kind === 'mission' && !(x.id in p.results) && all(p, x.requires));
+
+/** The board the party is about to enter: the mission it has travelled to, or the skirmish its scene leads to. */
+export const entrance = (book: CampaignBook, p: BookProgress): Place | undefined =>
+  p.phase === 'mission' && p.target ? placeOf(book, p.target) : book.places.find((x) => x.kind === 'skirmish' && x.scene === p.scene && !(x.id in p.results));
+
+/** Where a skirmish leads, by how it went. */
+const wayOut = (book: CampaignBook, p: Known, place: Place) => (place.kind === 'skirmish' ? sceneOf(book, place.scene).next?.find((n) => all(p, n.when)) : undefined);
 
 /** Roads to a place that the party knows of. */
 export const routesTo = (book: CampaignBook, p: BookProgress, to: string): Route[] =>
@@ -319,6 +423,31 @@ export function sceneOf(book: CampaignBook, id: string): Scene {
 export const choicesOf = (book: CampaignBook, p: BookProgress, id: string) =>
   (sceneOf(book, id).choices ?? []).map((c) => ({ ...c, open: all(p, c.when) }));
 
+/**
+ * What this party reads on a page: the scene's paragraphs, what came of its decision, and what the skirmish that led here left behind. `at` is the page's place in the
+ * journal; by default, the last one told. Conditions are judged by what was known back then, replayed from the journal:
+ * a page read again says the same, and deciding does not rewrite what was already read.
+ */
+export function pageOf(book: CampaignBook, p: BookProgress, at = p.journal.map((j) => j.kind).lastIndexOf('scene')): { beats: Beat[]; outcome: Beat[]; left: Consequence[] } {
+  const then: Known = { results: {}, reports: p.reports, flags: [], party: p.party }, page: ReturnType<typeof pageOf> = { beats: [], outcome: [], left: [] };
+  let left: Consequence[] = [];
+  for (const [i, j] of p.journal.entries()) {
+    if (i > at && j.kind === 'scene') break;
+    if (j.kind === 'mission') {
+      then.results[j.place] = j.by;
+      left = wayOut(book, then, placeOf(book, j.place))?.effects ?? [];
+      for (const e of left) if (e.type === 'flag') then.flags.push(e.id);
+    }
+    if (j.kind !== 'scene' && j.kind !== 'decision') continue;
+    const s = sceneOf(book, j.scene), c = j.kind === 'decision' ? s.choices?.find((x) => x.id === j.choice) : undefined;
+    for (const e of (j.kind === 'scene' ? s : c)?.effects ?? []) if (e.type === 'flag') then.flags.push(e.id);
+    if (i === at) Object.assign(page, { beats: s.beats.filter((b) => all(then, b.when)), left });
+    else if (i > at) page.outcome = (c?.outcome ?? []).filter((b) => all(then, b.when));
+    left = [];
+  }
+  return page;
+}
+
 // ------------------------------------------------------------------ steps
 
 export type BookAction =
@@ -338,7 +467,7 @@ export type BookAction =
   | { type: 'sell'; hero: string; item: string }
   /** Puts on an item from the pack, or takes off one worn (camp and market). */
   | { type: 'equip'; hero: string; item: string }
-  | { type: 'give'; from: string; to: string; item: string }; // between heroes, at camp or at the market (REGLAMENTO §20.4.5)
+  | { type: 'give'; from: string; to: string; item: string }; // between heroes, at camp or before a merchant (REGLAMENTO §20.4.5)
 
 /**
  * Applies one step on a copy. Throws when it is not allowed.
@@ -349,6 +478,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
   if (rev !== prev.rev) throw new Error('La campaña ya ha pasado esa página.');
   const p: BookProgress = structuredClone(prev);
   p.rev++;
+  const shop = shopAt(book, p), trading = !!shop || p.phase === 'shop';
   switch (a.type) {
     case 'next': next(book, p); break;
     case 'choose': {
@@ -382,10 +512,11 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       break;
     }
     case 'start': {
-      if (p.phase !== 'mission' || !p.target) throw new Error('No hay misión en curso.');
-      if (!placeOf(book, p.target).mapId) throw new Error('Esa mazmorra aún no existe.');
-      if (Object.values(p.party).some((h) => !h.cls)) throw new Error('Antes cada héroe elige su clase.');
-      p.run = { mission: p.target, seed: a.seed };
+      const place = entrance(book, p);
+      if (!place) throw new Error('No hay misión en curso.');
+      if (!place.mapId) throw new Error('Esa mazmorra aún no existe.');
+      if (place.kind === 'mission' && Object.values(p.party).some((h) => !h.cls)) throw new Error('Antes cada héroe elige su clase.');
+      p.run = { mission: place.id, seed: a.seed };
       break;
     }
     case 'resolve': resolve(book, p, a.report); break;
@@ -409,9 +540,11 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       if (p.run || (h.cls && Object.keys(p.results).length)) throw new Error('La clase ya no se puede cambiar.');
       // books from before Hito 05 keep consumables and bought gear; levels, upgrades and the old class kit go
       const kit = new Set([...gearOf(a.hero as HeroId), ...(h.cls ? gearOf(a.hero as HeroId, h.cls) : [])]);
-      const kept = [...h.inventory, ...Object.values(h.equipment)].filter((i): i is string => !!i && !kit.has(i));
-      const start = startingLoadout(a.hero as HeroId, a.cls);
-      p.party[a.hero] = { level: 1, upgrades: [], cls: a.cls, skills: [], equipment: start.equipment, inventory: [...kept, ...start.inventory.filter((i) => !kept.includes(i) || ITEMS[i]?.kind !== 'consumable')] };
+      const kept = h.inventory.filter((i) => !kit.has(i));
+      const start = startingLoadout(a.hero as HeroId, a.cls), gear: typeof h.equipment = { ...start.equipment }, spare: string[] = [];
+      // what was bought on the way here stays on; the class gear of that slot goes to the pack
+      for (const [slot, i] of Object.entries(h.equipment) as [keyof typeof gear, string | undefined][]) if (i && !kit.has(i)) { if (gear[slot]) spare.push(gear[slot]!); gear[slot] = i; }
+      p.party[a.hero] = { level: 1, upgrades: [], cls: a.cls, skills: [], equipment: gear, inventory: [...kept, ...spare, ...start.inventory.filter((i) => ITEMS[i]?.kind !== 'consumable')] }; // a potion already spent or sold is not given again
       break;
     }
     case 'learn': {
@@ -425,7 +558,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     }
     case 'give': {
       const from = p.party[a.from]?.inventory, to = p.party[a.to]?.inventory, i = from?.indexOf(a.item) ?? -1;
-      if (p.phase !== 'camp' && p.phase !== 'shop') throw new Error('Los objetos se reparten en el campamento o en el mercado.');
+      if (p.phase !== 'camp' && !trading) throw new Error('Los objetos se reparten en el campamento o en el mercado.');
       if (!to || a.from === a.to || i < 0) throw new Error('Ese héroe no lleva ese objeto.');
       if (ITEMS[a.item]?.classSkill) throw new Error('El equipo de clase no se intercambia.');
       from.splice(i, 1);
@@ -434,20 +567,23 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     }
     case 'buy': {
       const h = p.party[a.hero], price = ITEMS[a.item]?.price ?? 0;
-      if (p.phase !== 'shop' || !p.market?.shown.includes(a.item)) throw new Error('Ese objeto no está en el puesto.');
+      const stall = shop ? shop.wares : p.phase === 'shop' ? p.market?.shown : undefined;
+      if (!stall?.includes(a.item)) throw new Error('Ese objeto no está en el puesto.');
       if (!h) throw new Error('Ese héroe no está en el grupo.');
       if (p.purse.gold < price) throw new Error('No hay oro suficiente.');
       p.purse.gold -= price;
-      p.market.shown.splice(p.market.shown.indexOf(a.item), 1);
+      if (shop) ((p.bought ??= {})[shop.id] ??= []).push(a.item);
+      else stall.splice(stall.indexOf(a.item), 1);
       h.inventory.push(a.item);
       break;
     }
     case 'sell': {
       const h = p.party[a.hero];
-      if (p.phase !== 'shop' || !h) throw new Error('Solo se vende en el mercado.');
+      if (!trading || !h) throw new Error('Solo se vende en el mercado.');
       const i = h.inventory.indexOf(a.item), slot = (Object.keys(h.equipment) as (keyof typeof h.equipment)[]).find((k) => h.equipment[k] === a.item);
       if (i < 0 && !slot) throw new Error('Ese héroe no lleva ese objeto.');
       if (ITEMS[a.item]?.relic) throw new Error('Las reliquias no se venden.');
+      if (!canSell(p, a.hero, a.item)) throw new Error('El equipo de clase no se vende antes de elegir clase.');
       if (i >= 0) h.inventory.splice(i, 1); else delete h.equipment[slot!];
       p.purse.gold += resaleOf(a.item);
       // what the market sells goes back to the bottom of its deck
@@ -456,7 +592,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     }
     case 'equip': {
       const h = p.party[a.hero], it = ITEMS[a.item];
-      if ((p.phase !== 'camp' && p.phase !== 'shop') || !h || !it?.slot) throw new Error('Ese objeto no se puede equipar ahora.');
+      if ((p.phase !== 'camp' && !trading) || !h || !it?.slot) throw new Error('Ese objeto no se puede equipar ahora.');
       if (h.equipment[it.slot] === a.item) { delete h.equipment[it.slot]; h.inventory.push(a.item); break; }
       const i = h.inventory.indexOf(a.item);
       if (i < 0) throw new Error('Ese héroe no lleva ese objeto.');
@@ -473,7 +609,7 @@ function next(book: CampaignBook, p: BookProgress) {
   if (p.scene) {
     const s = sceneOf(book, p.scene), chosen = s.choices?.find((c) => c.id === p.chosen);
     if (s.choices?.length && !chosen) throw new Error('Antes hay que decidir.');
-    if (p.phase === 'mission' || p.phase === 'end') throw new Error('Esta página no se pasa sola.');
+    if (entrance(book, p) || p.phase === 'end') throw new Error('Esta página no se pasa sola.');
     return turn(book, p, chosen?.next);
   }
   if (p.phase === 'camp') {
@@ -544,11 +680,12 @@ function due(book: CampaignBook, p: BookProgress, at: CampaignEvent['at']): stri
 
 function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   // the run is consumed here, so the same result can never be collected twice
-  if (p.phase !== 'mission' || !p.run || p.run.mission !== p.target || p.run.seed !== r.seed) throw new Error('Ese resultado no es de la misión en curso.');
-  const place = placeOf(book, p.target);
+  const place = entrance(book, p);
+  if (!place || !p.run || p.run.mission !== place.id || p.run.seed !== r.seed) throw new Error('Ese resultado no es de la misión en curso.');
   if (r.mapId !== place.mapId) throw new Error('Ese resultado es de otra mazmorra.');
   const heroes = Object.keys(p.party);
   if ((r.by !== 'heroes' && r.by !== 'hollow') || Object.keys(r.party).length !== heroes.length || !heroes.every((h) => r.party[h])) throw new Error('Ese resultado no es válido.');
+  if (r.withdrew && r.by !== 'hollow') throw new Error('Ese resultado no es válido.');
   if (r.loot && (!Array.isArray(r.loot) || !r.loot.every((i) => i in ITEMS))) throw new Error('Ese resultado no es válido.');
   const { party, loot, ...rest } = r;
   p.run = undefined;
@@ -557,6 +694,11 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   p.journal.push({ kind: 'mission', place: place.id, by: r.by });
   p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
   p.party = structuredClone(party);
+  if (place.kind === 'skirmish') {
+    const way = wayOut(book, p, place)!;
+    for (const e of way.effects ?? []) apply(book, p, e);
+    return tell(book, p, way.to);
+  }
   // loot cards found become gold, used or not, and leave the packs (REGLAMENTO §20.4.1)
   for (const id of loot ?? []) {
     p.purse.gold += ITEMS[id]?.gold ?? 0;
@@ -572,7 +714,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   reward(p, place.reward?.[r.by], r.by);
   hollowShops(p);
   p.phase = 'epilogue';
-  tell(book, p, (r.by === 'heroes' ? place.won : place.lost) ?? book.epilogue[r.by]);
+  tell(book, p, (r.by === 'heroes' ? place.won : (r.withdrew && place.withdrew) || place.lost) ?? book.epilogue[r.by]);
 }
 
 function reward(p: BookProgress, w: Reward | undefined, by: 'heroes' | 'hollow') {
@@ -668,7 +810,7 @@ function openStall(book: CampaignBook, p: BookProgress) {
     while (deck.length) p.market.deck.push(...deck.splice(roll(p, deck.length), 1));
   }
   p.market.deck.push(...p.market.shown);
-  p.market.shown = p.market.deck.splice(0, Object.keys(p.party).length + 1);
+  p.market.shown = p.market.deck.splice(0, act === 1 && book.shortage && all(p, book.shortage.when) ? book.shortage.cards : Object.keys(p.party).length + 1);
 }
 
 function roll(p: BookProgress, n: number): number {
@@ -692,16 +834,19 @@ export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<str
   if (!p.run) throw new Error('No hay misión en curso.');
   const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p) });
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
+  for (const o of placeOf(book, p.run.mission).odds ?? []) if (all(p, o.when)) applyOdds(s, o);
   return s;
 }
 
 /** The outcome of a finished dungeon, or null while it is still being played. */
 export function missionReport(s: GameState): MissionReport | null {
   if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
-  const party = partyOf(s);
+  const party = partyOf(s), guarded = npcs(s);
   for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => i !== 'ward_token'); // the escorted stays behind
   return {
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
+    ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),
+    ...(s.flags['withdrawn'] ? { withdrew: true as const } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
     hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),
   };
@@ -726,6 +871,7 @@ function readable(book: CampaignBook, p: BookProgress): boolean {
   const lists = [p.stops, p.drawn, p.flags, p.met, p.known, p.walked, p.events, p.spent, p.pending, p.journal];
   const maps = [p.results, p.reports, p.party, p.wounds, p.purse];
   if (!lists.every(Array.isArray) || !maps.every((x) => x && typeof x === 'object') || !Number.isInteger(p.rev) || !Number.isInteger(p.rngState) || !Number.isInteger(p.stop)) return false;
+  if (p.bought && !Object.entries(p.bought).every(([id, items]) => book.shops?.[id] && Array.isArray(items))) return false;
   const place = (id?: string) => !id || book.places.some((x) => x.id === id), route = (id?: string) => !id || book.routes.some((x) => x.id === id);
   const scene = (id?: string) => { try { if (id) sceneOf(book, id); return true; } catch { return false; } };
   const heroes = Object.entries(p.party);
@@ -739,10 +885,16 @@ function readable(book: CampaignBook, p: BookProgress): boolean {
 }
 const PHASES: BookPhase[] = ['prologue', 'map', 'event', 'travel', 'mission', 'epilogue', 'camp', 'night', 'shop', 'end'];
 
+/** Scenes that were told twice, with and without a flag, before lines had conditions of their own. */
+const JOINED: Record<string, string> = { c1_gate_father_lot_known: 'c1_gate_father', c1_gate_formal_lot_known: 'c1_gate_formal', c1_won_seal_went_tower: 'c1_won_seal', c1_anselmo_rope_cut: 'c1_anselmo' };
+
 /** Reads a saved book of any version. Null when it is not a save of this book, or it cannot be read any more. */
 export function restoreBook(written: CampaignBook, raw: unknown): BookProgress | null {
-  const old = raw as Partial<BookProgress> | null;
-  if (!old || typeof old !== 'object' || old.bookId !== written.id || !old.results) return null;
+  const saved = raw as Partial<BookProgress> | null;
+  if (!saved || typeof saved !== 'object' || saved.bookId !== written.id || !saved.results) return null;
+  const joined = <T extends { scene?: string }>(x: T): T => (x?.scene && JOINED[x.scene] ? { ...x, scene: JOINED[x.scene] } : x);
+  const old = joined({ ...saved, results: saved.results });
+  if (Array.isArray(old.journal)) old.journal = old.journal.map((j) => joined(j as { scene?: string }) as JournalEntry);
   const book = old.v === 2 && old.party ? castBook(written, Object.keys(old.party)) : written;
   if (old.v === 2) {
     if (!readable(book, old as BookProgress)) return null;

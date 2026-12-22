@@ -1,0 +1,1334 @@
+{
+ "id": "v1-c1-assets",
+ "style": "art/campaign/prompts.json › style",
+ "note": "Encargo. No se ha generado ninguna imagen ni sonido.",
+ "assets": {
+  "c1-posthouse": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "Posta Vieja; apertura del capítulo",
+   "prompt": "A ruined roadside coaching inn without a door at night, ash falling mixed with rain, one small hearth burning inside, four very different wet cloaks hung on four nails far apart from each other, polished iron horse rings on the wall, long benches, an open doorway showing only black rain. No people. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "prologue-ember"
+   ],
+   "refNote": "match its painterly darkness and amber light",
+   "layers": [
+    "lluvia exterior",
+    "hogar",
+    "capas"
+   ],
+   "standIn": "camp"
+  },
+  "c1-lead": {
+   "kind": "art",
+   "status": "missing",
+   "size": "square 1:1",
+   "priority": 1,
+   "use": "Detalle de las cuatro fichas",
+   "prompt": "Extreme close-up of four identical old lead tokens on a scarred wooden table lit only by firelight, each the size of a coin, dull grey, the rim cut with many small tally notches, a carved hollow sun with eight rays stamped in the middle, one token still spinning. No writing on them.",
+   "refs": [
+    "compass"
+   ],
+   "refNote": "same eight-ray hollow sun",
+   "layers": [
+    "ficha girando"
+   ],
+   "standIn": "table"
+  },
+  "c1-coffin": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "El ataúd ligero",
+   "prompt": "A gravediggers' cart tilted into a ditch on a muddy mountain road in grey morning light, a cheap new pine coffin with its lid slightly ajar, two clean shovels thrown aside, broken harness, boot prints of running men in the mud and, over them, calm paw prints with a faint ember glow. No people, no animals. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "road-mountain"
+   ],
+   "refNote": "same valley and weather",
+   "layers": [
+    "huellas de perro (brillo suave)"
+   ],
+   "standIn": "inc-crossroads"
+  },
+  "c1-valley": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "Primera vista de Brasal",
+   "prompt": "First sight of the same mining town: steep slate roofs without snow, warm steaming ground, timber and grey stone houses, seen from a mountain pass in winter dusk: the whole valley is white with snow except the town, which steams; a tall bell tower without light, a walled gate below, a graveyard with a dark stair mouth; on the right a long bend in the road with a tiny covered wagon and one lantern. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "region-brasal",
+    "valley"
+   ],
+   "refNote": "same town and valley, keep their layout",
+   "layers": [
+    "vapor",
+    "farol"
+   ],
+   "standIn": "road-road"
+  },
+  "c1-ridge": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "El collado y la rehala",
+   "prompt": "A frozen mountain pass at last light with an empty stone sentry box covered in notches; between black pines stand six large shepherd dogs made of grey ash, smoke rising from their backs instead of breath, embers in their eyes; one of them wears a faded red ribbon tied like a collar. They are not attacking, they are looking downhill at the lights of a town gate. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "layers": [
+    "humo de lomos",
+    "ojos",
+    "luz general (variante noche)"
+   ],
+   "variants": [
+    "noche: misma lámina con la luz a un cuarto y las brasas en primer término"
+   ],
+   "standIn": "inc-presence"
+  },
+  "c1-gate": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "La puerta de Brasal",
+   "prompt": "Low angle of a heavy iron portcullis half lowered in the stone gate of a mining town at nightfall, a gatekeeper with a lantern struggling at a crank on the left, behind the bars on the right a row of ash dogs sitting quietly outside the light. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "c1-valley"
+   ],
+   "refNote": "same town",
+   "layers": [
+    "rastrillo",
+    "brasas"
+   ],
+   "standIn": "inc-ruins"
+  },
+  "c1-square": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "Plaza del Fuero",
+   "prompt": "The main square of the same mining town: steep slate roofs without snow, warm steaming ground, timber and grey stone houses in winter: arcades with lamplight, a stone fountain that steams with a carved hollow sun with eight rays whose centre is worn smooth by fingers, barefoot children on the warm paving, a low iron fence and a graveyard behind it with the black mouth of a stairway, an unlit bell tower. Many empty chairs by the doors. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "region-brasal",
+    "market"
+   ],
+   "refNote": "same town and arcades",
+   "layers": [
+    "vapor de la fuente",
+    "luces de ventanas"
+   ],
+   "variants": [
+    "anochecer: azul, persianas cerradas y cubos en las puertas",
+    "mañana: luz clara, puestos a medio montar"
+   ],
+   "standIn": "prologue-bells"
+  },
+  "c1-supper": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "La cena del Fuero",
+   "prompt": "A well-kept dining room at night in an old town official's house: a long table with six served plates and a seventh plate turned upside down, too many good chairs, dark portraits of former officials with their faces lost in shadow, a leather purse on the tablecloth at the right, a shuttered window. No people. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "layers": [
+    "vela",
+    "plato vuelto",
+    "bolsa"
+   ],
+   "standIn": "village"
+  },
+  "c1-hounds": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "Los perros en la plaza",
+   "prompt": "High view over a night square: seven shepherd dogs made of ash and embers walk one by one, each to a different house door, and scratch; the wood smoulders where they scratch; frightened people with buckets behind half-open doors; market arcades on the left, three narrow streets on the right. No fighting. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "c1-square"
+   ],
+   "refNote": "the same square from above",
+   "layers": [
+    "puertas en brasas",
+    "perros"
+   ],
+   "variants": [
+    "alba: montones de ceniza con un collar encima"
+   ],
+   "standIn": "village"
+  },
+  "c1-tiso-leaves": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "Tiso se va",
+   "prompt": "Seen from the ground before dawn: an open town gate like a frame, and inside it, walking away into the snow, the back of a limping old man in a sheepskin coat surrounded by a pack of ash dogs with ember eyes. He has one hand on a dog's head. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "who-tiso"
+   ],
+   "refNote": "same man, coat and bone whistle",
+   "layers": [
+    "brasas"
+   ],
+   "standIn": "inc-traveller"
+  },
+  "c1-migas": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 2:3",
+   "priority": 1,
+   "use": "Migas en su puerta",
+   "prompt": "A small old female shepherd dog made of grey ash with a faded red ribbon round her neck, sitting at a humble unburnt wooden door, one paw raised, looking straight at the viewer with gentle ember eyes; a leash hanging on its nail beside the door; pale morning light under the door. Full-bleed vertical composition for a single book page, strong silhouette.",
+   "refs": [
+    "c1-ridge"
+   ],
+   "refNote": "the dog with the red ribbon",
+   "layers": [
+    "ojos",
+    "humo"
+   ],
+   "standIn": "village"
+  },
+  "c1-niches": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "Nichos abiertos desde dentro",
+   "prompt": "A hillside graveyard at morning: the arched mouth of a stairway going down, on both sides burial niches whose stone slabs have been pushed outwards and lie on the ground, trails of ash footprints that climb to the last step and turn back, snow melted in a perfect circle around it. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "crypt"
+   ],
+   "refNote": "same crypt entrance",
+   "layers": [
+    "ceniza"
+   ],
+   "variants": [
+    "noche: luz de un solo farol, verja con cadena"
+   ],
+   "standIn": "crypt"
+  },
+  "c1-town-map": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "Mapa del pueblo",
+   "prompt": "Hand-inked bird's-eye plan of a small walled mining town on old parchment, sepia ink and slate wash: central square with fountain, arcaded market, bell tower, graveyard with stair, three short parallel streets next to it, a mine mouth on the slope, one main street to the gate. No lettering. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "world-map"
+   ],
+   "refNote": "same ink and parchment technique",
+   "layers": [
+    "tres señales encendidas (capa aparte)",
+    "sol que baja"
+   ],
+   "standIn": "region-brasal"
+  },
+  "c1-mine": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 2:3",
+   "priority": 1,
+   "use": "La galería del Siete",
+   "prompt": "A low mine gallery with broken props and dust, knee-high steaming water, a wooden board at the entrance with rows of small brass tags on nails, four of them turned face down, a miner's lamp hanging; darkness behind a rockfall. No people, no lettering on the tags. Full-bleed vertical composition for a single book page, strong silhouette.",
+   "refs": [
+    "mines"
+   ],
+   "refNote": "same mining valley",
+   "layers": [
+    "chapas (cuatro, giran)",
+    "agua",
+    "polvo"
+   ],
+   "standIn": "mines"
+  },
+  "c1-mine-out": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "Los rescatados",
+   "prompt": "Afternoon light at a mine mouth: exhausted miners sitting in the mud, laughing without reason, a soaked young lamp-woman counting them with her finger, a broad woman with a red kerchief and half an ear missing resting a hand on her neck. The brightest and warmest picture of the chapter. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "who-noa",
+    "who-jimena"
+   ],
+   "refNote": "the young woman and the woman with the red kerchief are these two characters",
+   "standIn": "road-mountain"
+  },
+  "c1-mine-gap": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 2:3",
+   "priority": 2,
+   "use": "El hueco en la roca",
+   "prompt": "Almost total darkness: a wall of fallen rock with one hand-sized gap in it, through the gap the warm light of a small oil lamp held by someone who cannot be seen, dust in the beam. Full-bleed vertical composition for a single book page, strong silhouette.",
+   "layers": [
+    "luz del candil"
+   ],
+   "standIn": "mines"
+  },
+  "c1-tower": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 2:3",
+   "priority": 1,
+   "use": "La torre y la soga",
+   "prompt": "Vertical section inside a hollow stone bell tower: a spiral stair, a great bronze bell in shadow above, one thick rope that hangs through the whole picture, passes through a round hole in the floor and goes on down into black depth with a faint amber glow; an unfinished pencil noughts-and-crosses game on the wall. Full-bleed vertical composition for a single book page, strong silhouette.",
+   "refs": [
+    "prologue-bells"
+   ],
+   "refNote": "same tower",
+   "layers": [
+    "soga (vibra)",
+    "resplandor inferior"
+   ],
+   "variants": [
+    "grieta: una raja recorre la campana y baja por el muro"
+   ],
+   "standIn": "watchtower"
+  },
+  "c1-lot": {
+   "kind": "art",
+   "status": "missing",
+   "size": "square 1:1",
+   "priority": 2,
+   "use": "La ficha de Noa",
+   "prompt": "Close-up of an open tin box under a loose floorboard: a worn ledger with illegible scribbles and small candle drawings, and on it an old lead token with a notched rim, a drop of red wax and a tiny oil lamp scratched on it with a nail. Lantern light.",
+   "refs": [
+    "c1-lead"
+   ],
+   "refNote": "same kind of token",
+   "standIn": "inc-find"
+  },
+  "c1-vigil": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "Las cuarenta y tres velas",
+   "prompt": "A small candle-maker's shop at dusk: a long shelf with exactly forty-three lit candles of different heights and one empty space at its end, two chairs side by side facing the shelf, one of them shiny with use, hanging bundles of wicks, wax on everything. No people. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "layers": [
+    "llamas por grupos"
+   ],
+   "standIn": "prologue-bells"
+  },
+  "c1-lanterns": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "El pueblo baja con luces",
+   "prompt": "A hundred townspeople with lanterns and kitchen chairs gathered in a snowy graveyard at night on the left page, looking at the black mouth of a crypt stairway on the right page. Nobody carries weapons. Quiet, awkward, brave. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "c1-niches"
+   ],
+   "refNote": "same graveyard",
+   "layers": [
+    "faroles"
+   ],
+   "variants": [
+    "alba: sentados, faroles casi consumidos, vecinos de la mano"
+   ],
+   "standIn": "prologue-bells"
+  },
+  "c1-threshold": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "La puerta de la cripta",
+   "prompt": "An iron door deep underground whose bolt was once a king's crown; along the wall, small belongings left by those who went down: a comb, a child's shoe, a folding knife, a miner's glove; a line of orange light under the door; one clean dustless spot on the floor. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "crypt"
+   ],
+   "refNote": "same crypt",
+   "layers": [
+    "luz bajo la puerta",
+    "guante",
+    "sitio limpio"
+   ],
+   "variants": [
+    "interior: banco de piedra para dos, un lado gastado y el otro intacto"
+   ],
+   "standIn": "vault"
+  },
+  "c1-relief": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "El relevo de la guardia",
+   "prompt": "Perfectly symmetrical crypt hall: two lines of hollow armoured guards standing at ease, their weapons laid in a row on the floor, small wall niches with lights going out two by two, and at the end a stone bench for two, empty. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "throne",
+    "c1-threshold"
+   ],
+   "refNote": "same kingdom and bench",
+   "layers": [
+    "luces de nichos"
+   ],
+   "standIn": "crypt"
+  },
+  "c1-sealed": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "La escalera volada",
+   "prompt": "A snowy graveyard at first light where a stairway mouth has collapsed into rubble, dust hanging, snow sliding off the pines, and for the first time snow settling on the roofs of the town behind. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "c1-niches"
+   ],
+   "refNote": "same graveyard",
+   "layers": [
+    "nieve"
+   ],
+   "variants": [
+    "humo: sin color, humo en las primeras casas"
+   ],
+   "standIn": "inc-ruins"
+  },
+  "c1-anselmo": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 2:3",
+   "priority": 1,
+   "use": "El que tocaba",
+   "prompt": "A round shaft like a bell tower turned upside down; at the bottom an old man made of ash, stooped, with a strong back, facing the wall, a thick rope tied round his wrists going up into the dark; a very faded pencil noughts-and-crosses game on the stone. Full-bleed vertical composition for a single book page, strong silhouette.",
+   "refs": [
+    "c1-tower"
+   ],
+   "refNote": "its mirrored composition, same rope",
+   "layers": [
+    "soga"
+   ],
+   "standIn": "village-well"
+  },
+  "c1-burial": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "El entierro",
+   "prompt": "A small burial in the low morning sun: an open pine coffin with a coiled rope and an old bell-ringer's cap inside, a few townspeople from behind, one boy with a too-large cap standing between two adults, holding a pencil. Restrained, no crying faces. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "c1-coffin",
+    "who-lope"
+   ],
+   "refNote": "same coffin and the same boy",
+   "standIn": "road-road"
+  },
+  "c1-lamp": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 2:3",
+   "priority": 2,
+   "use": "El candil encendido",
+   "prompt": "A broken partition wall in a dark mine gallery seen from the crypt side; on the floor beyond it one clean oil lamp, lit and full, and footprints in the ash going down towards tree roots. Full-bleed vertical composition for a single book page, strong silhouette.",
+   "refs": [
+    "c1-mine-gap"
+   ],
+   "refNote": "same lamp light",
+   "layers": [
+    "llama"
+   ],
+   "standIn": "mines"
+  },
+  "c1-candela-descends": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 2:3",
+   "priority": 2,
+   "use": "Candela baja",
+   "prompt": "A tiny old woman with a grey veil, seen from behind and above, going down a long crypt stairway into knee-high smoke, holding one lit candle. She is not afraid. Full-bleed vertical composition for a single book page, strong silhouette.",
+   "refs": [
+    "who-candela"
+   ],
+   "refNote": "same woman and veil",
+   "layers": [
+    "vela",
+    "humo"
+   ],
+   "standIn": "crypt"
+  },
+  "c1-streets": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 1,
+   "use": "Las tres calles",
+   "prompt": "High view of three narrow parallel streets at night filled with waist-high smoke; hollow armoured guards knock politely on house doors with their knuckles; a market cart with two reluctant mules on the left; lit windows here and there. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "c1-town-map",
+    "market"
+   ],
+   "refNote": "same streets",
+   "layers": [
+    "humo que avanza"
+   ],
+   "variants": [
+    "alba: calle Mayor, mantas, gente sentada en el bordillo"
+   ],
+   "standIn": "village"
+  },
+  "c1-queue": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "La fila",
+   "prompt": "An orderly line of townspeople in nightclothes and slippers walking from right to left through smoke towards a graveyard, politely letting each other pass, calm faces, eyes open; an overturned cart in the foreground. No guards push them. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "c1-streets"
+   ],
+   "refNote": "same streets and cart",
+   "layers": [
+    "humo"
+   ],
+   "standIn": "inc-pilgrims"
+  },
+  "c1-barricade": {
+   "kind": "art",
+   "status": "missing",
+   "size": "landscape 3:2",
+   "priority": 2,
+   "use": "Al otro lado de las tablas",
+   "prompt": "The square of a mining town in the morning with doors and tables nailed across the entrance of three streets, still smoke behind the planks, melted snow, two empty chairs facing the barricade. Full-bleed panoramic composition that will cross the two pages of an open book: keep the main subject away from the exact vertical centre line.",
+   "refs": [
+    "c1-square"
+   ],
+   "refNote": "exactly the same framing as the square in the morning",
+   "layers": [
+    "humo"
+   ],
+   "standIn": "market"
+  },
+  "who-bastian": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 3:4",
+   "priority": 1,
+   "use": "Retrato de diálogo",
+   "prompt": "Bastian Arce, keeper of the town charter, a thin grey-haired man of fifty-eight in a carefully brushed black suit with a silver chain of office, ink on his fingers, extremely polite, one hand resting on the back of an empty chair. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+   "expressions": [
+    "cortés",
+    "hielo",
+    "roto",
+    "sin cadena"
+   ]
+  },
+  "who-noa": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 3:4",
+   "priority": 1,
+   "use": "Retrato de diálogo",
+   "prompt": "Noa Arce, a mine lamp-keeper of twenty-two, brown hair cut short with scissors, soot on her face, oil-burnt hands, a miner's jacket too big for her, a small oil lamp on her belt, stubborn and funny eyes. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+   "expressions": [
+    "trabajo",
+    "risa",
+    "miedo sin decirlo",
+    "enfado"
+   ]
+  },
+  "who-lope": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 3:4",
+   "priority": 1,
+   "use": "Retrato de diálogo",
+   "prompt": "Lope, an eleven-year-old bell-ringer boy with big ears, warm patched winter coat buttoned to the neck, a cap that is too big for him, a pencil behind his ear, serious and proud expression. Head-and-shoulders painted portrait of a fully clothed child, three-quarter view, looking towards the viewer, face softly lit by a warm lantern, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, no glow. Safe, dignified, original character.",
+   "expressions": [
+    "oficio",
+    "orgullo",
+    "no llora"
+   ]
+  },
+  "who-tiso": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 3:4",
+   "priority": 1,
+   "use": "Retrato de diálogo",
+   "prompt": "Tiso Barral, a retired shepherd of sixty-six with a limp, sheepskin coat, a bone whistle on a cord, tobacco-yellow beard, a dog leash wrapped around his hand. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+   "expressions": [
+    "cansado",
+    "reconoce a sus perros",
+    "despedida"
+   ]
+  },
+  "who-jimena": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 3:4",
+   "priority": 1,
+   "use": "Retrato de diálogo",
+   "prompt": "Jimena Tormo, foreman of a mining crew, forty-five, broad shoulders, half of one ear missing, red kerchief, lead dust in her wrinkles, arms crossed, looks like someone counting people. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+   "expressions": [
+    "cuenta",
+    "furia contenida",
+    "alivio"
+   ]
+  },
+  "who-candela": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 3:4",
+   "priority": 1,
+   "use": "Retrato de diálogo",
+   "prompt": "Candela Urz, candle-maker, seventy-four, tiny, grey veil, very pale eyes, fingers covered in dried wax, holding an unlit new candle. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+   "expressions": [
+    "serena",
+    "cerrada",
+    "fe",
+    "baja sin miedo"
+   ]
+  },
+  "who-anselmo": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 3:4",
+   "priority": 2,
+   "use": "Retrato de diálogo",
+   "prompt": "Anselmo Canas, an old bell-ringer in his late sixties turned into a hollow of grey ash, strong stooped back, rope marks and a real rope tied around his wrists, eyes like two calm embers, kind. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+   "expressions": [
+    "trabaja",
+    "reconoce"
+   ]
+  },
+  "who-varkhul": {
+   "kind": "art",
+   "status": "missing",
+   "size": "portrait 3:4",
+   "priority": 1,
+   "use": "Retrato de diálogo",
+   "prompt": "Varkhul, the first king of a buried realm, now a hollow guardian: worn iron and bronze plate armour with a carved hollow sun with eight rays, no crown, the helmet under his arm, an ancient ash-grey face with ember eyes, terribly tired. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by warm firelight from one side, dark smoky background that fades to near black at the edges. Matt oil paint, muted colours, tired and dirty, no glow, no halo, no glossy rendering. Adult, original character.",
+   "expressions": [
+    "yelmo puesto",
+    "sin yelmo",
+    "alivio"
+   ],
+   "refs": [
+    "throne"
+   ],
+   "refNote": "match also the approved in-game model of Varkhul (armour, proportions)"
+  },
+  "prologue-ember": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Prólogo"
+  },
+  "prologue-bells": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Las campanas"
+  },
+  "crypt": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Lámina de misión"
+  },
+  "won": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Victoria"
+  },
+  "lost": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Derrota"
+  },
+  "camp": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Hogueras"
+  },
+  "market": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Mercado"
+  },
+  "chapter-1": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Apertura del Acto I"
+  },
+  "world-map": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Mapa del valle"
+  },
+  "inc-peddler": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Carreta de Oda"
+  },
+  "who-oda": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato"
+  },
+  "who-garran": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato"
+  },
+  "who-kael": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-torvald": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-ingrith": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-jarek": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-sylra": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-nilo": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-liss": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-kerra": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-eldric": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-ismere": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-vesna": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-sabeth": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-silvia": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-maelis": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-orsen": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-runa": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-aldous": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "who-dorrin": {
+   "kind": "art",
+   "status": "exists",
+   "use": "Retrato de héroe"
+  },
+  "amb-rain": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Lluvia sobre tejado roto y barro; goteras cercanas"
+  },
+  "amb-hearth": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Hogar pequeño; madera húmeda que sisea"
+  },
+  "amb-wind": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Viento de puerto entre pinos, sin silbidos"
+  },
+  "amb-road-night": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Camino nevado de noche; un farol que cruje"
+  },
+  "amb-street-night": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Calle vacía; una persiana lejos; el vapor de la fuente"
+  },
+  "amb-square": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Plaza con gente que habla bajo; niños descalzos; agua. Con pista aparte sin voces para el corte"
+  },
+  "amb-fire-doors": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 45,
+   "brief": "Madera que arde despacio en varios puntos; cubos de agua"
+  },
+  "amb-dawn": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Alba fría, un gallo, goteo de deshielo"
+  },
+  "amb-graveyard": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Nieve que se funde; viento bajo que sube de la escalera, no baja"
+  },
+  "amb-mine": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Galería: crujido de vigas, agua tibia, respiración"
+  },
+  "amb-tower": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Torre hueca: aire caliente que sube; soga que roza piedra"
+  },
+  "amb-candles": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Cuarenta y tres llamas: casi silencio, chisporroteo muy fino"
+  },
+  "amb-market-night": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Puestos cerrando, hierro que se descuelga"
+  },
+  "amb-market": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Mercado de día, sin gritos"
+  },
+  "amb-snow": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Nieve que cae; sordera suave"
+  },
+  "amb-crowd-low": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Cien personas sin hablar: telas, sillas, toses"
+  },
+  "amb-cavern": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Piedra enorme; una brasa que respira cada nueve segundos"
+  },
+  "amb-smoke-street": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Calle llena de humo: todo sin agudos; nudillos en puertas"
+  },
+  "amb-hammering": {
+   "kind": "ambience",
+   "status": "missing",
+   "loop": true,
+   "seconds": 45,
+   "brief": "Clavos en tablas, a destiempo"
+  },
+  "sfx-ember-breath": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "La brasa toma aire"
+  },
+  "sfx-lead-roll": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Ficha de plomo que rueda y se tumba"
+  },
+  "sfx-coffin-lid": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Tapa de pino barato"
+  },
+  "sfx-stones": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Piedras que se mueven en una caja"
+  },
+  "sfx-ink": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Trazo de tinta que corre"
+  },
+  "sfx-keys": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Llaves y amuletos"
+  },
+  "sfx-donkey": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Burro que resopla, preocupado"
+  },
+  "sfx-hounds-pass": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 6,
+   "brief": "Muchas patas blandas; brasas; ningún ladrido"
+  },
+  "sfx-singe": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Lana que se chamusca"
+  },
+  "sfx-gate-close": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Puerta grande, lejos"
+  },
+  "sfx-portcullis": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Rastrillo que cae"
+  },
+  "sfx-postern": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Portillo bien engrasado"
+  },
+  "sfx-fountain": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "La fuente sola cuando callan todos"
+  },
+  "sfx-cutlery": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Cubiertos que se detienen"
+  },
+  "sfx-coin-bag": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Bolsa sobre mantel"
+  },
+  "sfx-candle-out": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Soplo y mecha"
+  },
+  "sfx-bell-nine": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 40,
+   "brief": "Nueve toques de campana, tocados desde abajo: antes de cada uno, la soga"
+  },
+  "sfx-scratch": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "Uñas en madera; versión suave"
+  },
+  "sfx-latch": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Pestillo que alguien no se atreve a abrir"
+  },
+  "sfx-embers-settle": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 5,
+   "brief": "Brasa que se apaga satisfecha"
+  },
+  "sfx-collar": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Collar con chapa que cae sobre ceniza"
+  },
+  "sfx-whistle-bone": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Silbato de hueso: dos notas"
+  },
+  "sfx-rumble": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 5,
+   "brief": "Temblor corto bajo los pies"
+  },
+  "sfx-knock-three": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "Tres golpes, pausa, tres, a través de roca"
+  },
+  "sfx-tag-turn": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Chapa que gira en su clavo; versión seca"
+  },
+  "sfx-rock-settle": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "Roca que termina de asentarse"
+  },
+  "sfx-rope-two": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Dos tirones que llegan de muy abajo"
+  },
+  "sfx-rope-fall": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 7,
+   "brief": "Soga cortada que cae y no se oye llegar"
+  },
+  "sfx-plank": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Tabla suelta"
+  },
+  "sfx-page": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Hoja de cuaderno viejo"
+  },
+  "sfx-match": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 1,
+   "brief": "Cerilla"
+  },
+  "sfx-shutters": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Persianas, una detrás de otra"
+  },
+  "sfx-scale": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Balanza"
+  },
+  "sfx-chain": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Cadena nueva en una verja"
+  },
+  "sfx-iron-gate": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 3,
+   "brief": "Verja del camposanto"
+  },
+  "sfx-drip": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Gota"
+  },
+  "sfx-rope-slack": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Soga que se afloja"
+  },
+  "sfx-bell-crack": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "Campana que se raja: el toque que se rompe a medias"
+  },
+  "sfx-knuckles": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Nudillos corteses"
+  },
+  "sfx-fuse": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 6,
+   "brief": "Mecha"
+  },
+  "sfx-collapse": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 6,
+   "brief": "Derrumbe oído desde lejos"
+  },
+  "sfx-tinnitus": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 5,
+   "brief": "Pitido tras la explosión"
+  },
+  "sfx-lamp": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Candil que se levanta por el asa"
+  },
+  "sfx-smoke": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 5,
+   "brief": "Humo: roce sin aire"
+  },
+  "sfx-slippers": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 8,
+   "brief": "Muchas zapatillas en fila"
+  },
+  "sfx-hammer-seven": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 9,
+   "brief": "Siete golpes de martillo, muy hondos"
+  },
+  "sfx-names-walla": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 20,
+   "brief": "Vecinos diciendo nombres a la vez, bajo; cada actor, tres"
+  },
+  "sfx-ash-fall": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 5,
+   "brief": "Ceniza que cae"
+  },
+  "sfx-broom": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "Escoba de ramas"
+  },
+  "sfx-slab-close": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "Losa que se cierra con cuidado"
+  },
+  "sfx-pot": {
+   "kind": "effect",
+   "status": "missing",
+   "loop": false,
+   "seconds": 2,
+   "brief": "Cucharón y olla"
+  },
+  "mus-watch": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 120,
+   "brief": "Tema de la guardia: cuerda grave y una nota sostenida que nunca resuelve. Emparentado con el tema de portada"
+  },
+  "mus-hunt": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 90,
+   "brief": "Pulso de caza que no acelera; percusión de piel. Versión cola"
+  },
+  "mus-courtesy": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 90,
+   "brief": "Clave o laúd muy correcto, con una nota fuera de sitio"
+  },
+  "mus-home": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 90,
+   "brief": "Tema de casa: melodía corta silbable; se usa con Migas"
+  },
+  "mus-count": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 90,
+   "brief": "Ritmo de tres y pausa; se resuelve o se deja en el aire según el rescate"
+  },
+  "mus-vigil": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 120,
+   "brief": "Voces sin texto, muy pocas; se quita una por estrofa"
+  },
+  "mus-decision": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 60,
+   "brief": "Una sola cuerda pulsada, espacio"
+  },
+  "mus-varkhul": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 150,
+   "brief": "El tema de la guardia dicho por metal grave; al final, por fin resuelve"
+  },
+  "mus-ash": {
+   "kind": "music",
+   "status": "missing",
+   "loop": true,
+   "seconds": 120,
+   "brief": "El tema de casa, tocado lejos y más lento"
+  },
+  "vo-first-watch": {
+   "kind": "voice",
+   "status": "missing",
+   "loop": false,
+   "seconds": 4,
+   "brief": "La primera frase («¿Hay alguien?», `c1_voice_plain.04`), por una voz que no se oye en ningún otro sitio del capítulo. Mezclada casi bajo el umbral"
+  }
+ }
+}
