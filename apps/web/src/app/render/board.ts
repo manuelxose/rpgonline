@@ -889,7 +889,35 @@ export class BoardRenderer {
     this.syncTelegraphs(s.telegraphs);
     this.syncLava(s);
     this.syncPits(s);
+    this.syncRubble(s);
     if (first) this.focusParty(true);
+  }
+
+  /** Heaps of stone where the ground is now rubble, none where a breach has cleared it (GameState.terrain). */
+  private syncRubble(s: GameState) {
+    for (const [at, ch] of Object.entries(s.terrain ?? {})) {
+      const [x, y] = at.split(',').map(Number) as [number, number], id = `static_${x}_${y}_rubble`, p = this.props.get(id);
+      if (ch === ',' && !p) { this.addProp('rubble', x, y); this.shadowHot = 0.5; }
+      else if (ch !== ',' && p) {
+        this.scene.remove(p.root); p.dispose(); this.props.delete(id); this.propCell.delete(p);
+        this.shadowHot = 0.5;
+      }
+    }
+  }
+
+  /** The board itself breaks: an engine's stone opens a wall, a storey comes down. Resolves when the dust is up; then sync the state. */
+  async breakGround(cells: Cell[], effect: 'breach' | 'collapse' | 'rubble', speed = 1) {
+    const at = cells.map((c) => this.cellWorld(c, 0.2)), mid = at.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(at.length);
+    await this.focusOn({ x: mid.x - 0.5, y: mid.z - 0.5 });
+    if (effect === 'breach') {
+      const engine = this.map.def.decor.find((d) => d.kind === 'catapult' || d.kind === 'ballista');
+      const from = engine ? this.cellWorld({ x: Math.round(engine.x), y: Math.round(engine.y) }, 2) : new THREE.Vector3(-4, mid.y + 4, mid.z);
+      if (!this.opts.reducedMotion) await this.fx.boulder(from, mid, 1.5 / speed);
+    }
+    const floor = Math.min(...cells.map((c) => this.cellY(c.x, c.y)));
+    this.fx.stones(effect === 'breach' ? at.map((v) => v.clone().setY(v.y + 1.2)) : effect === 'collapse' ? at : at.map((v) => v.clone().setY(v.y + 5)), floor);
+    for (const v of at) { this.fx.burst(v, 'debris'); this.fx.burst(v.clone().setY(floor + 0.2), 'debris'); }
+    this.shake(effect === 'collapse' ? 2 : 1.4);
   }
 
   private areasLit(s: GameState): Set<string> {
@@ -2075,6 +2103,7 @@ export class BoardRenderer {
       this.terrain.update(dt, t);
       this.showFloor(this.wantedFloor());
       if (this.fortress) this.aimFortress(dt);
+      this.siege?.update(t, this.viewLevel < 0);
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));

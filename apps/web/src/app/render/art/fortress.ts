@@ -400,6 +400,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
           }
         }
       }
+      // a wall broken through is down to its footing
+      for (const [k, ch] of Object.entries(state?.terrain ?? {})) { const [x, y] = k.split(',').map(Number) as [number, number]; if (map.terrainAt(x, y).kind === 'wall' && ch !== '#') lower(x, y, shape.heightAt(x, y) + 0.12); }
       for (const k of state?.gone ?? []) { const [x, y, z] = k.split(',').map(Number) as [number, number, number]; lower(x, y, map.surfaceY(x, y, z) - 0.36); }
     },
     update(dt: number) {

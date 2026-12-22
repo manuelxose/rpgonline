@@ -3,7 +3,7 @@ import { SettingsService } from './settings';
 import type { Ambience, TerrainKind } from '@aoth/game-core';
 
 export type Sfx =
-  | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
+  | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'crash' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
   | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell';
 
@@ -165,6 +165,10 @@ export class AudioService {
       case 'step': this.burst(0.07, { freq: 300 + Math.random() * 120, q: 2, vol: 0.12, type: 'lowpass' }); break;
       case 'sword': this.burst(0.18, { freq: 3500, sweep: 0.4, q: 4, vol: 0.18 }); this.tone(1400, 0.25, { type: 'triangle', vol: 0.05, delay: 0.05, detune: 30 }); break;
       case 'heavy': this.tone(70, 0.4, { type: 'sine', vol: 0.5, slide: 0.5 }); this.burst(0.3, { freq: 400, type: 'lowpass', vol: 0.35 }); break;
+      case 'crash': // a wall comes down: the blow, the roar of stone, the last pieces
+        this.tone(48, 1.4, { type: 'sine', vol: 0.5, slide: 0.5 }); this.burst(1.6, { freq: 320, type: 'lowpass', vol: 0.5, sweep: 0.4 });
+        for (let i = 0; i < 9; i++) this.burst(0.08, { freq: 500 + Math.random() * 900, q: 3, vol: 0.12, delay: 0.5 + i * 0.13 + Math.random() * 0.1 });
+        break;
       case 'arrow':
         this.tone(310, .16, {type:'triangle', slide:.45, vol:.083});
         this.burst(.25, {freq:3200, sweep:.25, q:5, vol:.14, delay:.035});

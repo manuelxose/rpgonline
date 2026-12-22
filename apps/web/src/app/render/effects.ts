@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { flameSprite, softSprite } from './art/textures';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
-export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death';
+export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'debris' | 'poison' | 'shield' | 'summon' | 'death';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
   hit: { color: 0xd8a070, count: 14, speed: 1.6, life: 0.45, size: 0.09, up: 0.6 },
@@ -15,6 +15,7 @@ const BURST: Record<BurstKind, { color: number; count: number; speed: number; li
   heal: { color: 0x8fe8a0, count: 18, speed: 0.5, life: 1.1, size: 0.1, up: 1.2 },
   holy: { color: 0xffe2a0, count: 22, speed: 0.8, life: 1.0, size: 0.12, up: 1.4 },
   dust: { color: 0x8a7f70, count: 12, speed: 0.6, life: 0.7, size: 0.18, up: 0.3 },
+  debris: { color: 0x9a9184, count: 26, speed: 1.7, life: 1.9, size: 0.75, up: 1.7 },
   poison: { color: 0x8fd060, count: 14, speed: 0.5, life: 0.9, size: 0.12, up: 0.7 },
   shield: { color: 0x9fc8ff, count: 16, speed: 0.9, life: 0.6, size: 0.1, up: 0.5 },
   summon: { color: 0xff6a1a, count: 30, speed: 1.0, life: 1.2, size: 0.18, up: 1.6, tex: 'flame' },
@@ -319,6 +320,58 @@ export class Effects {
         return t < c.life;
       },
       dispose: () => { this.group.remove(pts); geo.dispose(); mat.dispose(); },
+    });
+  }
+
+  /** Masonry coming down: chunks fall from each `from` to the ground at `floor`, bounce once or twice and sink out of sight. */
+  stones(from: THREE.Vector3[], floor: number, each = 14) {
+    const n = Math.round(from.length * each * Math.max(0.4, this.intensity));
+    const geo = new THREE.DodecahedronGeometry(0.13, 0), mat = new THREE.MeshStandardMaterial({ color: 0x8b867a, roughness: 0.95, flatShading: true });
+    const mesh = new THREE.InstancedMesh(geo, mat, n);
+    mesh.castShadow = true; mesh.frustumCulled = false; mesh.raycast = () => {};
+    this.group.add(mesh);
+    const rocks = Array.from({ length: n }, (_, i) => {
+      const o = from[i % from.length]!, a = Math.random() * Math.PI * 2, v = Math.random() * 1.4;
+      return { p: o.clone().add(new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5)), v: new THREE.Vector3(Math.cos(a) * v, 0.6 + Math.random() * 1.6, Math.sin(a) * v),
+        r: new THREE.Euler(Math.random() * 6, Math.random() * 6, 0), w: 2 + Math.random() * 6, s: 0.35 + Math.random() ** 2 * 1.9 };
+    });
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+    let t = 0;
+    this.live.push({
+      update: (dt) => {
+        t += dt;
+        rocks.forEach((k, i) => {
+          k.v.y -= 9.8 * dt;
+          k.p.addScaledVector(k.v, dt);
+          if (k.p.y < floor + 0.08 * k.s && k.v.y < 0) { k.p.y = floor + 0.08 * k.s; k.v.multiplyScalar(0.42); k.v.y *= -0.7; k.w *= 0.5; }
+          k.r.x += k.w * dt; k.r.y += k.w * 0.6 * dt;
+          mesh.setMatrixAt(i, m.compose(k.p, q.setFromEuler(k.r), s.setScalar(k.s * Math.min(1, (3.4 - t) * 1.6))));
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        return t < 3.4;
+      },
+      dispose: () => { this.group.remove(mesh); mesh.dispose(); geo.dispose(); mat.dispose(); },
+    });
+  }
+
+  /** A stone thrown by an engine: a high arc from a to b; resolves when it lands. */
+  boulder(a: THREE.Vector3, b: THREE.Vector3, seconds = 1.5): Promise<void> {
+    const geo = new THREE.DodecahedronGeometry(0.42, 1), mat = new THREE.MeshStandardMaterial({ color: 0x6d685e, roughness: 1, flatShading: true }), mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    this.group.add(mesh);
+    const top = Math.max(4, a.distanceTo(b) * 0.35);
+    return new Promise((done) => {
+      let t = 0, puff = 0;
+      this.live.push({
+        update: (dt) => {
+          const k = Math.min(1, (t += dt) / seconds);
+          mesh.position.lerpVectors(a, b, k).y += Math.sin(k * Math.PI) * top;
+          mesh.rotation.x += dt * 5; mesh.rotation.z += dt * 3;
+          if ((puff += dt) > 0.09) { puff = 0; this.burst(mesh.position, 'dust'); }
+          return k < 1;
+        },
+        dispose: () => { this.group.remove(mesh); geo.dispose(); mat.dispose(); done(); },
+      });
     });
   }
 

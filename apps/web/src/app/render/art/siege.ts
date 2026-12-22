@@ -13,7 +13,7 @@ import { gltfLoader } from './set-pieces';
 export const KIT: Record<string, [number, number]> = {
   catapult: [1.2, 2.4], ram: [1.2, 3], ballista: [1.1, 1.1], mantlet: [1, 0.7], stakes: [1.1, 0.8], siege_ladder: [0.6, 1.1], wreck: [1, 1],
   rack: [1, 0.4], stand: [0.6, 0.5], surgeon: [1.6, 0.6], cot: [0.6, 1.5], supplies: [0.9, 0.8], windlass: [1, 0.6], standard: [0.7, 0.4], great_bell: [1.4, 0.7],
-  nest: [1.2, 1.2], cocoon: [0.6, 0.6], web: [2, 0.2],
+  smoke: [0.6, 0.6], nest: [1.2, 1.2], cocoon: [0.6, 0.6], web: [2, 0.2],
 };
 const FACES = { S: 0, E: 90, N: 180, W: 270 } as const;
 const turnOf = (d: GameMap['def']['decor'][number]) => THREE.MathUtils.degToRad(FACES[d.face] + (d.turn ?? 0));
@@ -34,10 +34,58 @@ export function dressedCells(map: GameMap): Set<number> {
   return out;
 }
 
+const PUFFS = 26;
+/** Columns of smoke over whatever burns: decor of kind `smoke`, one draw for all of them, moved on the GPU. */
+function smoke(map: GameMap) {
+  const at = map.def.decor.filter((d) => d.kind === 'smoke');
+  if (!at.length) return null;
+  const pos: number[] = [], seed: number[] = [];
+  for (const d of at) for (let i = 0; i < PUFFS; i++) {
+    pos.push(d.x + 0.5, map.surfaceY(Math.round(d.x), Math.round(d.y), d.z ?? 0), d.y + 0.5);
+    seed.push(i / PUFFS, (i * 0.618 + d.x * 0.37) % 1, d.scale ?? 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('seed', new THREE.Float32BufferAttribute(seed, 3));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, px: { value: 800 } },
+    vertexShader: `attribute vec3 seed; uniform float t, px; varying float a; varying float r;
+      void main() {
+        float k = fract(seed.x + t * .055), s = seed.z; r = seed.y;
+        vec3 p = position;
+        // it climbs, slows and leans with the wind down the valley
+        p.y += s * 7. * pow(k, .8);
+        p.xz += s * vec2(1.9 * k * k + sin(t * .5 + seed.y * 40. + k * 4.) * .22 * k, .7 * k * k + cos(t * .4 + seed.y * 25.) * .2 * k);
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = px * s * (.35 + 2.1 * k) / -mv.z;
+        a = smoothstep(0., .1, k) * pow(1. - k, 1.5) * .42;
+      }`,
+    fragmentShader: `varying float a; varying float r;
+      void main() {
+        vec2 p = gl_PointCoord - .5; float d = length(p) * 2.;
+        float lump = .5 + .5 * sin(p.x * 11. + r * 30.) * sin(p.y * 9. + r * 50.);
+        float k = (1. - smoothstep(.1, 1., d + lump * .3)) * a;
+        if (k < .004) discard;
+        // lit from the west, dark under the belly
+        gl_FragColor = vec4(mix(vec3(.05, .047, .045), vec3(.32, .30, .29), clamp(.5 - p.y - p.x * .5, 0., 1.)), k);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.name = 'smoke';
+  points.frustumCulled = false; points.raycast = () => {}; points.renderOrder = 4;
+  points.onBeforeRender = (r) => { mat.uniforms['px']!.value = r.domElement.height; };
+  return points;
+}
+
 /** `cut`: the castle's section cut (fortress.ts), so what stands on a floor goes with it. */
 export function buildSiege(map: GameMap, quality: Quality, cut?: <T extends THREE.Material>(m: T) => T) {
   const group = new THREE.Group(), gone: { dispose(): void }[] = [], list = map.def.decor.filter((d) => KIT[d.kind]);
   group.name = 'siege';
+  const fumes = quality === 'low' ? null : smoke(map);
+  if (fumes) { group.add(fumes); gone.push(fumes.geometry, fumes.material); }
   let over = false;
   const load = async (renderer: THREE.WebGLRenderer) => {
     if (!list.length) return;
@@ -71,5 +119,5 @@ export function buildSiege(map: GameMap, quality: Quality, cut?: <T extends THRE
       });
     }
   };
-  return { group, load, dispose() { over = true; gone.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  return { group, load, update(t: number, underground: boolean) { if (fumes) { fumes.visible = !underground; fumes.material.uniforms['t']!.value = t; } }, dispose() { over = true; gone.forEach((d) => d.dispose()); group.removeFromParent(); } };
 }

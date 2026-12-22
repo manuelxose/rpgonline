@@ -255,6 +255,16 @@ export class Presenter {
         }
         break;
       }
+      case 'terrain': {
+        const c = this.cur!;
+        await this.board.breakGround(e.cells, e.effect, sp);
+        this.sfx('crash');
+        if (e.effect === 'collapse') c.gone = [...c.gone ?? [], ...e.cells.map((k) => `${k.x},${k.y},${k.z}`)];
+        else c.terrain = { ...c.terrain, ...Object.fromEntries(e.cells.map((k) => [`${k.x},${k.y}`, snap.terrain?.[`${k.x},${k.y}`] ?? '.'])) };
+        this.board.sync(c);
+        await sleep(700 / sp);
+        break;
+      }
       case 'areaRevealed': {
         if (!this.cur!.revealedAreas.includes(e.areaId)) this.cur!.revealedAreas = [...this.cur!.revealedAreas, e.areaId];
         for (const id of e.enemyIds) this.ensure(id, snap);
