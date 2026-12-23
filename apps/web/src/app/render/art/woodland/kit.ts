@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { gltfLoader } from '../set-pieces';
 
-const KITS = ['forest_kit', 'den_kit', 'caravan_kit', 'camp_kit'] as const;
+const KITS = ['forest_kit', 'den_kit', 'caravan_kit', 'camp_kit', 'chest_kit'] as const;
 type Prim = { mat: string; geo: THREE.BufferGeometry };
 /** Levels of detail, nearest first; each is one geometry per material it uses. */
 export interface Piece { lods: Prim[][]; height: number; radius: number }

@@ -376,8 +376,9 @@ class Kit:
 # ------------------------------------------------------------------ atlas
 
 
-def pack(islands, size=ATLAS):
+def pack(islands, size=None):
     """Skyline packing of the metric rectangles at the largest common density that fits."""
+    size = size or ATLAS
     def attempt(D):
         rects = sorted(((math.ceil((i['h'] + 2 * i['cap']) * D * i['q']) + 2 * PAD, math.ceil(i['w'] * D * i['q']) + 2 * PAD, i['id']) for i in islands), reverse=True)
         sky, pos = [(0, 0, size)], {}  # x, y, width

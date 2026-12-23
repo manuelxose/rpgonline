@@ -16,6 +16,7 @@ import {
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
+import { loadKits } from './art/woodland/kit';
 import { loadAcolyte, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
 import { arriving, Escort, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
@@ -745,8 +746,9 @@ export class BoardRenderer {
   private meshOf(k: 'dry' | 'wet' | 'wall') { return k === 'dry' ? this.floorDry : k === 'wet' ? this.floorWet : this.walls; }
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId) });
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), kit: this.woodland ? loadKits(this.renderer) : undefined });
     p.root.position.set(x + 0.5, this.cellY(x, y), y + 0.5);
+    if (this.woodland && (kind === 'chest' || kind === 'trapped_chest')) settle(p.root, this.landAt);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
     // prop lights are emitters only (hidden from the renderer); updateLightPool lends them real lights

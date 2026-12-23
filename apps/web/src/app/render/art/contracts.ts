@@ -11,6 +11,7 @@
 import type * as THREE from 'three';
 import type { HeroId } from '@aoth/game-core';
 import type { Family } from './stone';
+import type { Kit } from './woodland/kit';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -131,6 +132,8 @@ export interface PropOptions {
   quality?: Quality;
   /** Stone family of the dungeon, so frames and carvings match its masonry. */
   family?: Family;
+  /** The woodland's modelled pieces: a chest out there is one of them. */
+  kit?: Promise<Kit>;
 }
 
 export type CreateProp = (kind: PropKind, opts?: PropOptions) => Prop;
