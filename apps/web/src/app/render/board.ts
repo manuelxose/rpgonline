@@ -314,6 +314,8 @@ export class BoardRenderer {
   private dist = 13.3;
   /** Heroes who have not come in yet, and the entrance that brings them (arrival/show.ts). */
   private held = new Set<string>();
+  /** Goes up when an entrance ends, so one still loading knows it was called off. */
+  private callOff = 0;
   private arrival: { show: ArrivalShow; playing: boolean; end: () => void; over: Promise<void>; home: THREE.Vector3; far: number; near: number; speed: THREE.Vector4; from: THREE.Vector4 | null } | null = null;
   /** Distance the player likes: what the camera returns to after closing in on a blow. */
   private homeDist = 13.3;
@@ -1729,12 +1731,13 @@ export class BoardRenderer {
 
   /** Loads and warms up everything the party's entrance needs. Without it (WebGPU, failed load) the heroes simply stand there. */
   async prepareArrival(plan: ArrivalPlan, cue: ArrivalCue) {
+    const turn = this.callOff, off = () => this.disposed || this.callOff !== turn;
     const ids = plan.entries.map((e) => e.hero), minis = ids.flatMap((id) => this.units.get(id)?.mini ?? []);
     const limit = performance.now() + 15000;
     await Promise.race([Promise.all(minis.map((m) => m.root.userData['characterReady'] as Promise<boolean>)), new Promise((r) => setTimeout(r, 15000))]);
     // the scenery too: the view is chosen by what stands in the way
-    for (let calm = 0; calm < 2 && !this.disposed && performance.now() < limit; calm = loading ? 0 : calm + 1) await new Promise((r) => setTimeout(r, 60));
-    if (this.disposed || this.gpu || !this.state) return;
+    for (let calm = 0; calm < 2 && !off() && performance.now() < limit; calm = loading ? 0 : calm + 1) await new Promise((r) => setTimeout(r, 60));
+    if (off() || this.gpu || !this.state) return;
     const seen = new Set<THREE.Texture>();
     for (const m of minis) m.root.traverse((o) => { for (const mat of [(o as THREE.Mesh).material ?? []].flat()) for (const v of Object.values(mat)) if (v instanceof THREE.Texture && !seen.has(v)) { seen.add(v); this.renderer.initTexture(v); } });
     const warm = async () => { // programs differ between the screen and the composer's buffer
@@ -1752,7 +1755,7 @@ export class BoardRenderer {
       this.refreshRings();
     };
     await warm();
-    if (this.disposed) return;
+    if (off()) return;
     rehearse();
     const mood = MOODS[this.visualId] ?? MOODS['crypt_of_ashes']!, env = this.env;
     const air = env ? new THREE.Color(env.fog.color).lerp(new THREE.Color(env.sun.color), .35).multiplyScalar(.42) : new THREE.Color(mood.mist).multiplyScalar(.34 * mood.amb * (this.map.def.underground?.ambient ?? 1));
@@ -1849,6 +1852,7 @@ export class BoardRenderer {
   private dropArrival() { this.composer?.removePass(this.arrival!.show.haze); this.arrival!.show.dispose(); this.arrival = null; }
   /** Everyone to their cell at once: skipped, called off, or board gone. */
   endArrival() {
+    this.callOff++;
     this.held.clear();
     const a = this.arrival;
     if (!a || a.show.complete) return; // after the last landing only fog is left: let it go on its own
