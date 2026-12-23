@@ -114,10 +114,10 @@ def flame(scene):
 
 def rock():
     m, n, l, b = nodes('bedrock')
-    geo = n.new('ShaderNodeNewGeometry'); sc = n.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[3].default_value = 0.4; l.new(geo.outputs['Position'], sc.inputs[0])
+    geo = n.new('ShaderNodeNewGeometry'); sc = n.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[3].default_value = 0.17; l.new(geo.outputs['Position'], sc.inputs[0])
     t = n.new('ShaderNodeTexImage'); t.image = image('rock'); t.projection, t.projection_blend = 'BOX', 0.4; l.new(sc.outputs[0], t.inputs[0])
-    k = n.new('ShaderNodeVectorMath'); k.operation = 'SCALE'; k.inputs[3].default_value = 1.3; l.new(t.outputs[0], k.inputs[0]); l.new(k.outputs[0], b.inputs['Base Color'])
-    bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 0.6, 0.08
+    k = n.new('ShaderNodeVectorMath'); k.operation = 'MULTIPLY_ADD'; k.inputs[1].default_value, k.inputs[2].default_value = (0.24, 0.25, 0.27), (0.03, 0.032, 0.036); l.new(t.outputs[0], k.inputs[0]); l.new(k.outputs[0], b.inputs['Base Color'])
+    bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 0.25, 0.08
     l.new(t.outputs[0], bump.inputs['Height']); l.new(bump.outputs[0], b.inputs['Normal']); b.inputs['Roughness'].default_value = 0.8
     return m
 
@@ -183,7 +183,7 @@ def build(scene):
         if d['kind'] not in PROPS: print('no prop:', d['kind']); continue
         kind, (ox, oz), lift = PROPS[d['kind']]
         a = 'SENW'.index(d['face']) * math.pi / 2; c, s = math.cos(a), math.sin(a)
-        stand(kind, Matrix.Translation((d['x'] + 0.5 + ox * c + oz * s, -(d['y'] + 0.5 - ox * s + oz * c), d['h'] + lift)) @ Matrix.Rotation(a, 4, 'Z'))
+        stand(kind, Matrix.Translation((d['x'] + 0.5 + ox * c + oz * s, -(d['y'] + 0.5 - ox * s + oz * c), d['h'] + lift)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Scale(1.3 if kind == 'armillary' else 1, 4))
     for name, sh in scene['sheets'].items():
         n = len(sh['position']) // 3
         stone = name == 'vault-rock'

@@ -200,6 +200,17 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
     }
   }
 
+  // what came off the walls lies at their foot
+  for (const key of faces.keys()) {
+    const x = key % W, y = (key - x) / W;
+    for (const [dx, dy] of DIRS) for (const s of [-0.3, 0.25]) {
+      const h = hash(x * 3 + dx * 7 + s, y * 11 + dy * 5), out = 0.72 + h * 0.55, px = x + 0.5 + dx * out + dy * (s + h * 0.2), pz = y + 0.5 + dy * out + dx * (s + h * 0.2);
+      if (h > 0.5 || [0, 0.5, 1.5].some((o) => room(Math.floor(px + dx * o), Math.floor(pz + dy * o)) || built(Math.floor(px + dx * o), Math.floor(pz + dy * o)))) continue;
+      const k = 0.3 + hash(pz, px) * 0.3;
+      put(h < 0.25 ? 'crag_b' : 'crag_a', { x: px, y: map.groundY(x, y) - 0.05 - h * 0.3, z: pz, turn: h * 60, cell: key, k, wide: [k, k] });
+    }
+  }
+
   // ---- floors: edges, stairs, quays
   const posts = new Set<string>();
   const post = (kind: string, x: number, y: number, z: number, cell: number) => { const k = `${x.toFixed(1)},${z.toFixed(1)}`; if (!posts.has(k)) { posts.add(k); put(kind, { x, y, z, turn: 0, cell }); } };
@@ -232,7 +243,7 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
       const nx = x + dx, ny = y + dy;
       if (!room(nx, ny)) return;
       const q = shape.profile(nx, ny), turn = d * Math.PI / 2;
-      if (q && q.hi === map.levelAt(x, y) && q.dx === -dx && q.dy === -dy) return; // a flight comes up here
+      if (q && q.hi === map.levelAt(x, y) && q.dx === -dx && q.dy === -dy) { put('sill', { x: x + 0.5, y: h, z: y + 0.5, turn, cell }); return; } // a flight comes up here
       const low = floor(nx, ny), drop = h - low, wet = isWet(map, nx, ny), at = { x: x + 0.5, y: h, z: y + 0.5, turn, cell };
       if (drop < 0.05) {
         if (Math.abs(drop) < 0.05 && !q && (d === 0 || d === 1) && map.groundAt(x, y) !== map.groundAt(nx, ny)) put('sill', at);
@@ -263,6 +274,11 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
         stack(px, pz, turn, cell, bed + 3, h);
       }
       if (h - bed >= 2.9) for (const [on, s] of [[before === 0, -0.5], [i % 2 === 1 || lone, 0.5]] as const) if (on) { const k = `b${(px + dy * s).toFixed(1)},${(pz - dx * s).toFixed(1)}`; if (!posts.has(k)) { posts.add(k); put('buttress', { x: px + dy * s, y: bed, z: pz - dx * s, turn, cell }); } }
+      // a long low one gets its piers too, sunk to their shoulders, and an outfall in the middle
+      if (h - bed < 2.9 && wet && n > 4) {
+        if (i % 3 === 1) put('buttress', { x: px + dy * 0.5, y: h - 3.05, z: pz - dx * 0.5, turn, cell });
+        if (i === Math.floor(n / 2)) put('spout', { x: px, y: low + 0.75, z: pz, turn, cell });
+      }
       // posts at the ends and every other joint
       const edge = (s: number, kind: string) => post(kind, x + 0.5 + dx * 0.4 + dy * s, h, y + 0.5 + dy * 0.4 - dx * s, cell);
       const steps = (s: number) => !!shape.profile(x + dy * s + dx, y - dx * s + dy);
@@ -282,7 +298,7 @@ export function vaultLamps(map: GameMap, places: Record<string, Place[]>): Lamp[
   };
   // pools of light with the dark between them: only the great fires reach far
   from('newel_lamp', [0, 1.45, 0], 0xff9640, 3.4, 4.6);
-  from('bay_shelf', [0, 1.95, 0.75], 0xffa04a, 0.55, 2.8); from('bay_window', [0, 1.6, 0.85], 0xffa550, 1.7, 3.5); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.1, 2.4); from('bay_hearth', [0, 0.6, 0.85], 0xff9640, 5.5, 6);
+  from('bay_shelf', [0, 1.95, 0.75], 0xffa04a, 0.55, 2.8); from('bay_window', [0, 1.6, 0.85], 0xffa550, 1.7, 3.5); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.1, 2.4); from('bay_hearth', [0, 0.6, 0.85], 0xff9640, 5.5, 6); from('bay_arms', [0, 2.5, 0.9], 0xffa550, 1.3, 2.6);
   from('tunnel', [0, 0.8, -0.1], water, 3.4, 4.6);
   for (const d of map.def.decor) {
     if (d.kind.startsWith('bay_') || !isKit(d.kind)) continue;
@@ -336,7 +352,7 @@ function vaultFlames(map: GameMap, places: Record<string, Place[]>): Flame[] {
 
 /** The rock the halls were cut in: level with their folded walls, falling away into the mist. */
 function bedrock(map: GameMap) {
-  const M = 9, S = 2, W = map.width, H = map.height, nx = (W + 2 * M) * S + 1, nz = (H + 2 * M) * S + 1, pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
+  const M = 9, S = 3, W = map.width, H = map.height, nx = (W + 2 * M) * S + 1, nz = (H + 2 * M) * S + 1, pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
   const walls: [number, number, number][] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isWall(map, x, y)) walls.push([x + 0.5, y + 0.5, map.groundY(x, y)]);
   const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = (t: number) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), m = THREE.MathUtils.lerp; return m(m(hash(i, j), hash(i + 1, j), u), m(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
@@ -346,8 +362,10 @@ function bedrock(map: GameMap) {
     for (const [wx, wz, h] of walls) { if (Math.max(Math.abs(wx - x), Math.abs(wz - z)) < 1.01) foot = Math.min(foot, h); const d2 = (wx - x) ** 2 + (wz - z) ** 2, w = 1 / (d2 + 0.15) ** 2; sum += w * h; all += w; near = Math.min(near, d2); }
     const d = Math.max(0, Math.sqrt(near) - 0.7), rough = noise(x * 0.7, z * 0.7) * 1.1 + noise(x * 1.9 + 5, z * 1.9) * 0.5 - 0.75;
     const y = Math.min(sum / (all || 1), foot) + 0.18 + (rough + noise(x * 4.3, z * 4.3 + 9) * 0.5 - 0.25) * Math.min(1.6, 0.12 + d * 0.95) - Math.max(0, d - 0.9) ** 1.5 * 0.9; // a rim of it about the walls, then the drop
-    pos.push(x, y, z);
-    const shade = (0.6 + noise(x * 1.3 + 9, z * 1.3) * 0.5) * Math.max(0.05, 1 - d * 0.3);
+    // it lies in beds: flat ledges with a broken step between them
+    const bed = 0.44, warp = noise(x * 0.5 + 3, z * 0.5) * 0.9, up = (y + warp) / bed, on = Math.floor(up), ledge = (on + THREE.MathUtils.smoothstep(up - on, 0.55, 0.95)) * bed - warp, top = THREE.MathUtils.lerp(y, ledge, Math.min(1, d * 1.6));
+    pos.push(x, top, z);
+    const shade = (0.6 + noise(x * 1.3 + 9, z * 1.3) * 0.5) * Math.max(0.02, 1 - d * 0.45);
     col.push(shade, shade * 1.02, shade * 1.06); uv.push((x + y * 0.7) * 0.22, (z + y * 0.7) * 0.22);
   }
   for (let k = 0; k < nz - 1; k++) for (let i = 0; i < nx - 1; i++) {
@@ -358,8 +376,9 @@ function bedrock(map: GameMap) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, bedrockMaterial());
+  g.setIndex(idx);
+  const cut = g.toNonIndexed(); cut.computeVertexNormals(); // broken faces, like the crags
+  const m = new THREE.Mesh(cut, bedrockMaterial());
   m.name = 'vault-rock'; m.receiveShadow = true; m.raycast = () => {};
   return m;
 }

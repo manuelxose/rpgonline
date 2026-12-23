@@ -18,6 +18,14 @@ describe('los dos encuentros de Rellegar', () => {
     expect(JSON.parse(JSON.stringify(def))).toEqual(def);
   });
 
+  it('el agua del canal está toda a la misma altura, y el muelle por encima', () => {
+    const map = getMap('rellegar_archives'), wet = (x: number, y: number) => ['water', 'deep'].includes(map.terrainAt(x, y).kind);
+    for (let y = 15; y < 29; y++) for (let x = 2; x < 16; x++) {
+      if (wet(x, y)) expect(map.levelAt(x, y), `agua ${x},${y}`).toBe(-2);
+      else if (y > 21 && map.terrainAt(x, y).kind === 'floor') expect(map.levelAt(x, y), `muelle ${x},${y}`).toBeGreaterThan(-2);
+    }
+  });
+
   it('los fardos esconden una sola llave, repartida por la semilla, y el cliente no ve cuál', () => {
     const where = new Set<string>();
     for (let seed = 1; seed <= 12; seed++) {

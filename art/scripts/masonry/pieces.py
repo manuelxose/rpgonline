@@ -27,6 +27,7 @@ MORTAR, HOLLOW, FIRE, WATER = (0.10, 0.085, 0.07), (0.012, 0.012, 0.014), (1.0, 
 PALE, DIM, WET = np.array((1.2, 1.12, 0.99)), 0.62, (0.62, 0.70, 0.62)
 BOOKS = json.loads((Path(__file__).parent / 'books.json').read_text())
 KIT = {}
+TONES = {'retain': (0.78, 0.84, 0.88), 'buttress': (0.84, 0.88, 0.9), 'tunnel': (0.8, 0.86, 0.9), 'arcade': (0.8, 0.86, 0.9), 'spout': (0.84, 0.88, 0.9), 'steps': (0.84, 0.86, 0.88), 'pillar': (1.06, 1.05, 1.03)}
 
 
 def piece(fn):
@@ -234,7 +235,9 @@ def bay_shelf(p):
     for i, x in enumerate((-0.5, -0.4, 0.36, 0.47, 0.55)): candle(p, x, F - 0.02, z + 0.02, 0.09 + (i * 31 % 5) * 0.022)
     for x in (-r + 0.02, 0, r - 0.02): timber(p, 'beam_0', (x, F + 0.06, 0.28), (x, F + 0.06, z), 0.06, 0.3)
     for i, zz in enumerate((0.3, 0.63, 0.96, 1.29, 1.6)):
-        timber(p, 'board', (-r, F + 0.05, zz), (r, F + 0.05, zz), 0.34, 0.035)
+        top = i == 4  # the candles' shelf: thicker, and standing out from the books
+        timber(p, 'board', (-r, F + 0.05 - top * 0.05, zz), (r, F + 0.05 - top * 0.05, zz), 0.44 if top else 0.34, 0.07 if top else 0.035, roll=PI / 2, tint=1.4 if top else 1.15)
+        if not top: timber(p, 'board', (-r, F + 0.2, zz + 0.165), (r, F + 0.2, zz + 0.165), 0.34, 0.03, tint=0.8)  # the back
         if i < 4:
             for a, b in ((-r + 0.06, -0.04), (0.04, r - 0.06)): books(p, a, b, zz + 0.018, F - 0.07, 0.285, full=0.95 if i else 0.8)
 
@@ -510,6 +513,20 @@ def edge(p):
 
 
 @piece
+def spout(p):
+    """An outfall in a retaining wall, under its coping: the ring, the dark behind it, a lip and what still runs from it. The origin is at the lip."""
+    y = E - 0.12
+    p.arch(0, 0.24, 0.2, 0.17, y - 0.04, 0.24, tint=PALE * 0.9)
+    for sg in (-1, 1): p.put('block', (sg * 0.29, y + 0.06, 0.1), (0.18, 0.26, 0.27), tint=PALE * 0.9)
+    p.box((0, y + 0.1, 0.22), (0.44, 0.04, 0.5), HOLLOW)
+    p.put('tread_0', (0, y - 0.1, -0.06), (0.62, 0.46, 0.12), tint=PALE * 0.85)
+    for i, (x, w) in enumerate(((-0.08, 0.035), (-0.03, 0.06), (0.03, 0.045), (0.09, 0.022))):  # threads of water: over the lip, then down in a curve, thinner as they fall
+        for k in range(9):
+            t = k / 8
+            p.box((x * (1 - 0.35 * t) + 0.008 * math.sin(k * 1.7 + i * 2), y - 0.32 - 0.1 * math.sqrt(t), 0.01 - 1.45 * t), (w * (1 - 0.45 * t), 0.012, 0.2), np.array(WATER) * (0.1 + 0.05 * ((k + i) % 3)), slot='glow')
+
+
+@piece
 def sill(p):
     """Between two pavings: a strip of long worn stones on the line y = -0.5."""
     p.row(('tread_0', 'tread_1', 'tread_2'), -0.5, 0.5, -0.03, -0.5, 0.3, 0.1, length=1.0, tint=0.92)
@@ -578,7 +595,7 @@ def newel_lamp(p): stele(p, 0.38, 0.98, lamp=True)
 @piece
 def steps_a(p, order=0):
     """Five long pale treads hollowed by feet over dark risers; a joint only here and there."""
-    joints = (None, None, 0.17, None, None)
+    joints = (-0.14, 0.24, -0.3, 0.1, 0.33)
     straight = lambda q: np.column_stack([q[:, 0], np.where(q[:, 1] < -0.13, -0.2 + (q[:, 1] + 0.2) * 0.4, q[:, 1]), q[:, 2]])  # a nose cut to a line, only a little worn
     p.box((0, 0.25, 0.2), (1, 0.5, 0.3), MORTAR)
     p.box((0, -0.36, -0.17), (1, 0.3, 0.2), MORTAR)  # its foot, under the edge of the paving
@@ -586,7 +603,7 @@ def steps_a(p, order=0):
         y, z, at = -0.5 + k * 0.2, (k + 1) * 0.2, joints[(k + order) % 5]
         p.box((0, y + 0.32, z - 0.14), (1, 0.4, 0.2), MORTAR)
         for a, b in ((-0.53, 0.53),) if at is None else ((-0.53, at), (at, 0.53)):  # into its neighbours: no joint where one cell meets the next
-            p.put(('tread_0', 'slab_1', 'slab_1', 'tread_2', 'slab_1')[(k + order) % 5], ((a + b) / 2, y + 0.15, z - 0.045 + p.rnd.normal(0, 0.003)), (b - a - 0.004, 0.4, 0.09), tint=PALE * 1.02, jitter=0.002, vary=0.2, bend=straight)  # one tone: a step has to read right across the flight
+            p.put(('tread_0', 'slab_1', 'slab_1', 'tread_2', 'slab_1')[(k + order) % 5], ((a + b) / 2, y + 0.15, z - 0.045 + p.rnd.normal(0, 0.003)), (b - a - 0.011, 0.4, 0.09), tint=PALE * 1.02, jitter=0.002, vary=0.5, bend=straight)  # one tone: a step has to read right across the flight
         p.row(('long_0', 'long_1', 'long_2'), -0.5, 0.5, z - 0.15, y + 0.13, 0.16, 0.12, length=1.0, tint=0.42)  # set back: a line of shade under every nosing
 
 
@@ -695,17 +712,27 @@ def pillar(p, state):
             if state == 'cracked' and (i + a) % 3 == 0: continue
             p.put('shaft', (math.cos(t) * 0.33 + off, math.sin(t) * 0.33 + off * 0.6, z - h / 2), (0.15, 0.15, h), jitter=0.004, tint=PALE)
     capital(p, (0, 0, z + 0.22), (0.98, 0.98, 0.48))
-    # the arches it carried spring from it four ways and break off, no two at the same height
-    z += 0.46; inner, thick, step = 1.15, 0.3, 0.2; rad = inner + thick / 2
-    p.put('block', (0, 0, z + 0.19), (0.56, 0.56, 0.38), tint=PALE * 0.94)
-    keep = lambda q: np.column_stack([q[:, 0] * (1 + q[:, 2] / rad), q[:, 1], q[:, 2]])
-    for k, n in enumerate((3, 2, 4, 2) if state == 'cracked' else (5, 3, 4, 2)):
-        t = k * PI / 2; out = np.array((math.cos(t), math.sin(t), 0.0)); side = np.array((-out[1], out[0], 0.0)); up = np.array((0.0, 0.0, 1.0))
-        for i in range(n):
-            a = PI - (i + 0.5) * step; c, s_ = math.cos(a - PI / 2), math.sin(a - PI / 2)
-            whole = i < n - 1
-            p.put(f'wedge_{i % 2}', out * (0.44 + inner + math.cos(a) * rad) + up * (z + math.sin(a) * rad), (rad * step - 0.006, 0.4 if whole else 0.33, thick if whole else thick * 0.8), basis=np.column_stack([out * c + up * s_, side, out * -s_ + up * c]), bend=keep, tint=PALE, jitter=0.003 if whole else 0.05)
-    for i in range(3): p.put(f'rubble_{i}', (0.13 * math.cos(i * 2.1), 0.13 * math.sin(i * 2.1), z + 0.44), (0.32, 0.3, 0.2), turn=i * 1.3, jitter=0.15, tint=PALE * 0.9)
+    # what is left of the vault: it opens from the capital in one curve, ribs and the coursed shell between them, and breaks off along a ragged line
+    z += 0.46; rad, foot, step = 1.3, 0.3, 0.13
+    curve = lambda a: (foot + rad * (1 - math.cos(a)), z + math.sin(a) * rad)
+    left = lambda t: (0.8 + 0.17 * math.sin(t + 0.6) + 0.07 * math.sin(3 * t + 2) + 0.03 * math.sin(7 * t)) * (0.72 if state == 'cracked' else 1)  # how far up it still stands
+    def course(t, i, wide, deep, proud, **kw):
+        a = (i + 0.5) * step; d, h = curve(a); c, s_ = math.cos(a), math.sin(a)
+        out, up = np.array((math.cos(t), math.sin(t), 0.0)), np.array((0.0, 0.0, 1.0)); side = np.array((-out[1], out[0], 0.0))
+        along, back = out * s_ + up * c, up * s_ - out * c  # up the curve, and into the shell
+        p.put(kw.pop('stone', None) or p.pick(wide), out * d + up * h + back * (deep / 2 - proud), (wide, deep, rad * step - 0.004), basis=np.column_stack([side, back, along]), jitter=0.003, **kw)
+    for k in range(4):
+        t = k * PI / 2 + PI / 4
+        for i in range(int((left(t) + 0.14) / step)): course(t, i, 0.15, 0.3, 0.07, stone='block', tint=PALE)
+    for i in range(int(1.2 / step)):
+        d = curve((i + 0.5) * step)[0]; n = max(8, round(2 * PI * d / 0.3)); turn = (i % 2) * PI / n
+        for j in range(n):
+            t = turn + j * 2 * PI / n
+            if (i + 0.5) * step < left(t): course(t, i, 2 * PI * d / n - 0.006, 0.2, 0, tint=0.97)
+    tall = min(left(i * 0.4) for i in range(16)); full = z + math.sin(tall) * rad - 0.1; p.put('drum', (0, 0, (z + full) / 2), (curve(tall * 0.8)[0] * 1.5, curve(tall * 0.8)[0] * 1.5, full - z), tint=0.62)
+    for i in range(44):  # the rubble poured in behind the shell, up to where it broke
+        t = i * 2.4; k = math.sqrt((i + 0.3) / 44); d = k * (curve(left(t))[0] - 0.2)
+        p.put(f'rubble_{i % 3}', (math.cos(t) * d, math.sin(t) * d, full + (z + math.sin(left(t)) * rad - 0.12 - full) * k * k + 0.02), np.array((0.3, 0.26, 0.13)) * r.uniform(0.7, 1.15), turn=i * 1.3, tilt=(r.uniform(-0.15, 0.15), r.uniform(-0.15, 0.15)), jitter=0.2, tint=0.6)
     if state == 'cracked':
         for zz in (1.15, 1.9): p.put('hoop', (0.02, 0.01, zz), (0.84, 0.84, 0.09))
         for i in range(7): a = r.uniform(0, 6.3); p.put(f'rubble_{i % 3}', (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.05), np.array((0.22, 0.2, 0.15)) * r.uniform(0.5, 1), turn=a, jitter=0.4)
@@ -735,7 +762,7 @@ def main():
     done, total = [], 0
     for i, name in enumerate(names):
         p = Piece('mason_' + name, seed=sum(map(ord, name)))
-        KIT[name](p)
+        KIT[name](p); p.shade(next((t for k, t in TONES.items() if name.startswith(k)), None))
         path = p.write(); done.append(path); n = p.triangles(); total += n
         p.to_blender(mats, at=(i % 9 * 2.6, -(i // 9) * 3.2, 0))
         print(f'{name:14} {n:6} tris', flush=True)

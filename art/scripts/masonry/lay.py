@@ -180,6 +180,10 @@ class Piece:
             for p in ps: tri.append(p[3] + base); base += len(p[0])
             yield slot, np.concatenate([p[0] for p in ps]), np.concatenate([p[1] for p in ps]), np.concatenate([p[2] for p in ps]), np.concatenate(tri), np.concatenate([p[4] for p in ps])
 
+    def shade(self, by):
+        """The whole piece's stone nudged in colour."""
+        if by and 'stone' in self.parts: self.parts['stone'] = [(*q[:4], q[4] * np.float32(by)) for q in self.parts['stone']]
+
     def triangles(self): return sum(len(t) for _, _, _, _, t, _ in self.arrays())
 
     def write(self):

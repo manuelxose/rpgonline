@@ -217,12 +217,12 @@ export function bedrockMaterial() {
   if (!made.has('bedrock')) {
     const map = tex('rock', true);
     map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
-    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, color: new THREE.Color(2.3, 2.1, 1.9), roughness: 0.95 });
+    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, color: new THREE.Color(1.2, 1.25, 1.35), roughness: 0.95 });
     // from three sides: it falls too steeply for one flat projection
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
-      vec3 rkN = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(4.)), rkP = vLmP * .4, rkQ = vLmP.yzx * 1.37 + 5.; rkN /= rkN.x + rkN.y + rkN.z;
-      diffuseColor *= texture2D(map, rkP.zy) * rkN.x + texture2D(map, rkP.xz) * rkN.y + texture2D(map, rkP.xy) * rkN.z;
-      diffuseColor.rgb *= .3 + 7. * dot(texture2D(map, rkQ.zx) * rkN.x + texture2D(map, rkQ.xz) * rkN.y + texture2D(map, rkQ.xy) * rkN.z, vec4(.33, .34, .33, 0.)); // a finer grain across it: one scale alone hangs like cloth`); };
+      vec3 rkN = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(4.)), rkP = vLmP * .17; rkN /= rkN.x + rkN.y + rkN.z;
+      // the photograph's slanting grain reads as hair from up here: a third of it, over the rock's own tone
+      diffuseColor.rgb *= mix(vec3(.082, .086, .094), (texture2D(map, rkP.zy) * rkN.x + texture2D(map, rkP.xz) * rkN.y + texture2D(map, rkP.xy) * rkN.z).rgb, .35) * (.45 + .75 * smoothstep(.25, .9, inverseTransformDirection(normalize(vNormal), viewMatrix).y)); // ledges catch the light, the risers between them stay dark`); };
     made.set('bedrock', lit(m, 'bedrock', 0));
   }
   return made.get('bedrock') as THREE.MeshStandardMaterial;
@@ -230,7 +230,7 @@ export function bedrockMaterial() {
 
 // ---------------------------------------------------------------- the light volume
 /** Texels to a cell, across and up. */
-const FINE = 4;
+const FINE = 3;
 /** How much of a shaft of light passes a point: whole along its axis, nothing outside it. */
 function within(l: Lamp, x: number, y: number, z: number) {
   const { to, r } = l.beam!, ax = to[0] - l.x, ay = to[1] - l.y, az = to[2] - l.z, long = Math.hypot(ax, ay, az), px = x - l.x, py = y - l.y, pz = z - l.z;
@@ -277,6 +277,8 @@ export function bakeLamps(map: GameMap, lamps: Lamp[], solid: (x: number, y: num
     return i >= 0 && j >= 0 && k >= 0 && i < gx && j < gy && k < gz && wall[(k * gy + j) * gx + i] === 1;
   };
   const rgb = new Float32Array(n * 3), dir = new Float32Array(n * 3), lum = new Float32Array(n), wet = new Float32Array(n);
+  const stone = new Uint8Array(n);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (blocked((i + 0.5) / FINE, y0 + (j + 0.5) / FINE, (k + 0.5) / FINE)) stone[(k * ny + j) * nx + i] = 1;
   const c = new THREE.Color();
   for (const l of lamps) {
     c.set(l.color);
@@ -296,6 +298,16 @@ export function bakeLamps(map: GameMap, lamps: Lamp[], solid: (x: number, y: num
       dir[q * 3]! += dx / (d + 0.05) * w; dir[q * 3 + 1]! += dy / (d + 0.05) * w; dir[q * 3 + 2]! += dz / (d + 0.05) * w;
     }
   }
+  // a flame is not a point: the edge of its shadow is as soft as this one step to each side
+  for (const step of [1, nx * ny]) for (const [f, size] of [[rgb, 3], [dir, 3], [lum, 1], [wet, 1]] as const) {
+    const was = f.slice();
+    for (let k = 1; k < nz - 1; k++) for (let j = 0; j < ny; j++) for (let i = 1; i < nx - 1; i++) {
+      const q = (k * ny + j) * nx + i;
+      if (stone[q]) continue;
+      const a = stone[q - step] ? q : q - step, b = stone[q + step] ? q : q + step;
+      for (let c = 0; c < size; c++) f[q * size + c] = was[q * size + c]! * 0.4 + (was[a * size + c]! + was[b * size + c]!) * 0.3;
+    }
+  }
   // points inside the stone take their free neighbours' light, so a wall's face never reads the dark behind it
   const colour = new Uint16Array(n * 4), towards = new Uint8Array(n * 4), half = THREE.DataUtils.toHalfFloat;
   const at = (i: number, j: number, k: number) => (k * ny + j) * nx + i;
@@ -303,12 +315,14 @@ export function bakeLamps(map: GameMap, lamps: Lamp[], solid: (x: number, y: num
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const q = at(i, j, k), px = (i + 0.5) / FINE, py = y0 + (j + 0.5) / FINE, pz = (k + 0.5) / FINE;
     let r = rgb[q * 3]!, g = rgb[q * 3 + 1]!, b = rgb[q * 3 + 2]!, x = dir[q * 3]!, y = dir[q * 3 + 1]!, z = dir[q * 3 + 2]!, s = lum[q]!, w = wet[q]!, m = 1;
-    if (blocked(px, py, pz)) {
+    if (stone[q]) {
+      // of its two sides the brighter counts: a parapet beside a fire is lit right across. Which face the light reaches, its direction tells
       m = 0;
-      for (const [dx, dy, dz] of AROUND) {
-        const ii = i + dx, jj = j + dy, kk = k + dz;
-        if (ii < 0 || jj < 0 || kk < 0 || ii >= nx || jj >= ny || kk >= nz || blocked((ii + 0.5) / FINE, y0 + (jj + 0.5) / FINE, (kk + 0.5) / FINE)) continue;
-        const o = at(ii, jj, kk); m++; r += rgb[o * 3]!; g += rgb[o * 3 + 1]!; b += rgb[o * 3 + 2]!; x += dir[o * 3]!; y += dir[o * 3 + 1]!; z += dir[o * 3 + 2]!; s += lum[o]!; w += wet[o]!;
+      for (const [dx, dy, dz] of AROUND) for (const far of [1, 2]) {
+        const ii = i + dx * far, jj = j + dy * far, kk = k + dz * far;
+        if (ii < 0 || jj < 0 || kk < 0 || ii >= nx || jj >= ny || kk >= nz || stone[at(ii, jj, kk)]) continue;
+        const o = at(ii, jj, kk), v = lum[o]! + 1e-4; m += v; r += rgb[o * 3]! * v; g += rgb[o * 3 + 1]! * v; b += rgb[o * 3 + 2]! * v; x += dir[o * 3]! * v; y += dir[o * 3 + 1]! * v; z += dir[o * 3 + 2]! * v; s += lum[o]! * v; w += wet[o]! * v;
+        break;
       }
       m = m || 1;
     }

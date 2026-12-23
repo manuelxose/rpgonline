@@ -46,7 +46,7 @@ export const DECOR = {
   bay_hearth: { states: { '': null }, fire: [0.5, 0.12, -0.3], blaze: 5 },
   rosette: { states: one('mason_rosette') },
   carpet: { states: one('mason_carpet') },
-  armillary: { bulk: [0.32, 0.32, 1.1], states: one('mason_armillary'), warm: [0, 1.5, 0] },
+  armillary: { bulk: [0.32, 0.32, 1.1], states: one('mason_armillary', { scale: 1.3 }), warm: [0, 1.95, 0] },
   study_table: { bulk: [0.55, 0.36, 0.78], states: one('mason_study_table'), fire: [0.36, 0.84, 0.2] },
   study_bench: { bulk: [0.5, 0.18, 0.42], states: one('mason_bench') },
   reading_desk: { bulk: [0.24, 0.2, 1], states: one('mason_reading_desk'), fire: [0.31, 1.35, -0.12] },
