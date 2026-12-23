@@ -261,7 +261,8 @@ export function falls(all: { x: number; y: number; z: number; turn: number }[], 
         if (vFoam > .5) {
           vec2 q = vQ * 2. - 1.; float d = length(q), a = atan(q.y, q.x);
           float n = lmNoise(vec2(cos(a), sin(a)) * 3.2 + vec2(d * 5. - lmTime * 2.2)) * .6 + lmNoise(q * 9. - lmTime * .7) * .4;
-          white = smoothstep(.38, .8, n + .35 - d * .5); body = white * smoothstep(1., .25, d) * .75;
+          float ring = .5 + .5 * sin(d * 24. - lmTime * 4.5 + n * 5.); // ripples that run out from a soft boil
+          white = mix(.35, .9, n) * smoothstep(.6, 0., d) + ring * .3; body = (smoothstep(.5, 0., d) * (.25 + .5 * n) + ring * n * .32) * smoothstep(1., .35, d);
         } else {
           float fall = sqrt(max(vQ.y, 0.)) * 3.4 - lmTime * 2.7; // it gathers speed, so the streaks draw out
           float n = lmNoise(vec2(vQ.x * 9. + vP.x * 3., fall)) * .6 + lmNoise(vec2(vQ.x * 23., fall * 1.9)) * .4, side = smoothstep(0., .2, vQ.x) * smoothstep(1., .8, vQ.x);

@@ -161,10 +161,15 @@ def wall_back(p):
     p.row(('slab_1', 'tread_2', 'tread_0'), -0.5, 0.5, 3.03, -0.155, 0.34, 0.14, length=0.75)
 
 
+def snapped(fall):
+    """Shapes a drum as the lower half of a break: it falls to one side by `fall` and is jagged all over."""
+    return lambda q: np.column_stack([q[:, 0], q[:, 1], np.where(q[:, 2] > 0, q[:, 2] * (0.35 + fall * q[:, 0] + 0.3 * fall * q[:, 1] + 0.34 * np.sin(q[:, 1] * 17 + q[:, 0] * 9) + 0.2 * np.sin(q[:, 0] * 31 - q[:, 1] * 13)), q[:, 2])])
+
+
 def flags(p, w, z, h=0.13):
     """What covers a pier: two flags side by side, each with a little fall to its own side, and the joint off the middle."""
     m = p.rnd.uniform(-0.09, 0.09) * w
-    p.box((0, 0, z - 0.02), (w * 0.88, w * 0.88, h * 0.8), (0.3, 0.26, 0.2))  # bedded in mortar
+    p.box((0, 0, z - 0.06), (w * 0.88, w * 0.88, h * 0.6), (0.3, 0.26, 0.2))  # bedded in mortar, well under their faces
     for a, b, fall in ((-w / 2, m, -0.07), (m, w / 2, 0.07)):
         p.put(p.rnd.choice(('tread_0', 'tread_2', 'slab_1')), ((a + b) / 2, p.rnd.normal(0, 0.008), z + p.rnd.normal(0, 0.006)), (w * p.rnd.uniform(0.97, 1.03), b - a + 0.012, h), turn=PI / 2, tilt=(fall, 0), tint=PALE * 0.94, jitter=0.012)
 
@@ -516,8 +521,8 @@ def buttress(p):
 @piece
 def edge(p):
     """The lip of a terrace, in the upper cell with its edge at y = -0.5: a moulding outside and worn flags on it."""
-    p.row('cornice', -0.5, 0.5, -0.2, -0.47, 0.3, 0.24, length=0.5, tint=PALE)
-    p.row(('tread_0', 'tread_1', 'tread_2'), -0.5, 0.5, -0.035, -0.42, 0.42, 0.15, length=1.0, tint=PALE)
+    p.row('cornice', -0.5, 0.5, -0.2, -0.56, 0.36, 0.24, length=0.5, tint=PALE)  # well proud of the wall under it, whose face is at -0.6
+    p.row(('tread_0', 'tread_1', 'tread_2'), -0.5, 0.5, -0.035, -0.49, 0.56, 0.15, length=1.0, tint=PALE)
 
 
 @piece
@@ -646,16 +651,21 @@ def kerb_b(p): kerb_a(p, True)
 
 
 @piece
-def sunk_a(p, high=1.35, lean=0.11):
+def sunk_a(p, high=1.3, lean=0.11):
     """A column of an older building, standing in the water; the origin is on the bed."""
     p.put('plinth', (0, -0.2, 0.12), (0.8, 0.4, 0.26), tint=0.7); p.put('plinth', (0, 0.2, 0.12), (0.8, 0.4, 0.26), turn=PI, tint=0.7)
     p.put('ring', (0, 0, 0.33), (0.72, 0.72, 0.2), tint=0.75)
     z, k = 0.42, 0
     while z < high:
         h = p.rnd.uniform(0.34, 0.46); o = (z - 0.4) * lean
-        p.put('drum', (o + p.rnd.normal(0, 0.008), p.rnd.normal(0, 0.008), z + h / 2), (0.52, 0.52, h - 0.005), turn=k * 0.8, tilt=(0, lean), tint=0.86); z += h; k += 1
-    snap = lambda q: np.column_stack([q[:, 0], q[:, 1], np.where(q[:, 2] > 0, q[:, 2] * (0.3 + 3.1 * q[:, 0] + 0.9 * q[:, 1] + 0.3 * np.sin(q[:, 1] * 17 + q[:, 0] * 9)), q[:, 2])])  # the last drum, broken across
-    p.put('drum', ((z - 0.4) * lean, 0, z + 0.2), (0.52, 0.52, 0.4), turn=k * 0.8 + 0.6, tilt=(0, lean), bend=snap, tint=0.92)
+        weed = np.array((0.42, 0.56, 0.36)) if z < 0.75 else np.array((0.66, 0.74, 0.58)) if z < 1.0 else np.full(3, 0.9)  # green where the water reaches, pale over it
+        p.put('drum', (o + p.rnd.normal(0, 0.008), p.rnd.normal(0, 0.008), z + h / 2), (0.52, 0.52, h - 0.005), turn=k * PI / 4, tilt=(0, lean), tint=weed)
+        for a in range(4):  # the same slim shafts as the columns that still stand, where they have not come away
+            t = PI / 4 + a * PI / 2
+            if (k + a) % 4 != 1: p.put('shaft', (math.cos(t) * 0.28 + o, math.sin(t) * 0.28, z + h / 2 - math.cos(t) * 0.28 * lean), (0.13, 0.13, h), tilt=(0, lean), jitter=0.02, tint=weed * PALE)
+        z += h; k += 1
+    p.put('drum', ((z - 0.4) * lean, 0, z + 0.17), (0.52, 0.52, 0.34), turn=k * PI / 4, tilt=(0, lean), bend=snapped(2.6), tint=0.92)
+    for t, h in ((PI / 4, 0.2), (PI * 1.25, 0.12)): p.put('shaft', (math.cos(t) * 0.28 + (z - 0.4) * lean, math.sin(t) * 0.28, z + h / 2 - math.cos(t) * 0.28 * lean), (0.13, 0.13, h), tilt=(0.05, lean), tint=PALE * 0.9)
     for i in range(3): p.put(f'rubble_{i}', (0.42 * math.cos(i * 2.2 + 1), 0.4 * math.sin(i * 2.2 + 1), 0.08), (0.3, 0.26, 0.2), turn=i, tint=0.7, jitter=0.3)
 
 
@@ -718,7 +728,7 @@ def pillar(p, state):
     capital(p, (0, 0, z + 0.22), (0.98, 0.98, 0.48))
     # what is left of the vault: its springing is one solid mass that opens from the capital, and out of it the ribs, each broken off at its own height
     z += 0.46; rad, foot, step, solid = 1.5, 0.2, 0.16, 0.42
-    ribs = ((0.25, 1.0), (0.75, 0.62), (1.25, 0.3), (1.75, 0.46)) if state == 'whole' else ((0.25, 0.3), (0.75, 0.78), (1.25, 0.5), (1.75, 0.3))
+    ribs = ((0.25, 0.62), (0.75, 0.5), (1.25, 0.34), (1.75, 0.46)) if state == 'whole' else ((0.25, 0.34), (0.75, 0.62), (1.25, 0.46), (1.75, 0.34))
     curve = lambda a: (foot + rad * (1 - math.cos(a)), z + math.sin(a) * rad)
     def course(t, a, wide, deep, proud, stone, long=step, **kw):
         d, h = curve(a); c, s_ = math.cos(a), math.sin(a)
@@ -737,10 +747,7 @@ def pillar(p, state):
             if not last: course(t, (i + 0.5) * step, 0.095, 0.095, 0.12, 'shaft', tint=PALE * 1.06)  # the roll under it
         for sg in (-1, 1):  # the first stones of the web hold to the rib a little longer than the rest
             for i in range(2, k - 1): course(t + sg * 0.17 / curve((i + 0.5) * step)[0], (i + 0.5) * step, 0.2 * (1 - 0.18 * (i - 2)), 0.12, -0.08, f'mid_{i % 4}', tint=0.9)
-    top = z + math.sin(solid) * rad
-    for i in range(16):  # the rubble that filled it
-        t = i * 2.4; k = math.sqrt((i + 0.3) / 16) * 0.3
-        p.put(f'rubble_{i % 3}', (math.cos(t) * k, math.sin(t) * k, top + 0.05 - k * 0.22), np.array((0.27, 0.23, 0.15)) * r.uniform(0.6, 1.1), turn=i * 1.3, jitter=0.2, tint=0.72)
+    p.put('drum', (0, 0, z + math.sin(solid) * rad + 0.15), (w + 0.16, w + 0.16, 0.3), turn=PI / 8, bend=snapped(0.9), tint=0.95)  # the course above it, broken across
     if state == 'cracked':
         for zz in (1.15, 1.9): p.put('hoop', (0.02, 0.01, zz), (0.84, 0.84, 0.09))
         for i in range(7): a = r.uniform(0, 6.3); p.put(f'rubble_{i % 3}', (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.05), np.array((0.22, 0.2, 0.15)) * r.uniform(0.5, 1), turn=a, jitter=0.4)

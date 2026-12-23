@@ -137,9 +137,9 @@ const ARCHIVE = [
   '       #####...b########    ',
   '       #...b......b#...#    ',
   '       #..b............#    ',
-  '       #.....b.........#    ',
-  '       #...........#..b#    ',
-  '       #b.b....b...#..b#    ',
+  '       #..b..b.......b.#    ',
+  '       #..b........#.b.#    ',
+  '       #b.b....b...#...#    ',
   '       #........b.b#...#    ',
   ' #########.#########sss#### ',
   ' #........bb.b.#...b...b.b# ',
@@ -550,7 +550,7 @@ export const RELLEGAR_ARCHIVES: MapDef = {
     // the library: shelves in the thickness of its walls, the saint of the lantern in the apse, the sphere on its compass
     thing('bay_shelf', 9, 2), thing('bay_saint', 13, 1), thing('bay_shelf', 17, 2), thing('bay_shelf', 8, 3, 'E'), thing('bay_window', 8, 5, 'E'), thing('bay_shelf', 8, 7, 'E'),
     thing('bay_shelf', 15, 7, 'N'), thing('bay_window', 17, 7, 'N'), thing('rosette', 13, 4), thing('armillary', 13, 4), thing('candelabrum', 15, 1), thing('candelabrum', 18, 2), thing('candelabrum', 18, 7),
-    thing('bookcase', 22, 5, 'W'), thing('bookcase', 22, 6, 'W'), thing('tomes', 11, 2), thing('tomes', 8, 6), thing('tomes', 16, 7), thing('study_table', 10, 3), thing('study_table', 10, 6), thing('reading_desk', 15, 6), thing('bay_window', 21, 2), thing('bay_cloth', 20, 7, 'E'),
+    thing('bookcase', 21, 4, 'E'), thing('bookcase', 21, 5, 'E'), thing('bookcase', 10, 4, 'E'), thing('bookcase', 10, 5, 'E'), thing('tomes', 11, 2), thing('tomes', 8, 6), thing('tomes', 16, 7), thing('study_table', 10, 3), thing('study_table', 10, 6), thing('reading_desk', 15, 6), thing('bay_window', 21, 2), thing('bay_cloth', 20, 7, 'E'),
     // the great hall
     thing('bay_window', 17, 9), thing('bay_cloth', 24, 9), thing('bay_window', 25, 11, 'W'), thing('bay_saint', 25, 14, 'W'), thing('candelabrum', 19, 9), thing('candelabrum', 23, 9),
     thing('crates', 25, 9), thing('study_table', 20, 12), thing('study_table', 21, 12, 'N'), thing('carpet', 21, 14), thing('tomes', 22, 12), thing('rosette', 17, 14), thing('light_shaft', 18, 14), thing('reading_desk', 24, 11, 'W'), thing('reading_desk', 24, 13, 'W'), thing('study_bench', 16, 16, 'N'), thing('fire_basket', 25, 15), thing('barrel_group', 25, 16),

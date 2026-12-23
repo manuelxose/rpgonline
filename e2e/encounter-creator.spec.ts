@@ -111,11 +111,12 @@ test('mazmorra de cantería: de la plantilla a una obra propia, con sus arcos, p
   expect((await draft(page)).environment.look).toBe('vault');
   await page.getByTestId('ed-load').selectOption('__tpl_dungeon');
   await valid(page);
-  const pieces = () => page.evaluate(() => { const n: Record<string, number> = {}; (window as any).__aoth.board.vault.group.traverse((o: any) => { if (o.isInstancedMesh) n[o.name.slice(6)] = o.count; }); return n; });
+  const pieces = () => page.evaluate(() => { const n: Record<string, number> = {}; (window as any).__aoth.board.vault.group.traverse((o: any) => { if (o.isInstancedMesh) { const k = o.name.slice(6).replace(/^(portal_\d)r$/, '$1'); n[k] = Math.max(n[k] ?? 0, o.count); } }); /* an arch whole or fallen is an arch */ return n; });
   const play = async () => { await page.getByTestId('ed-play').click(); await idle(page); await page.waitForTimeout(4000); };
   await play();
+  const kinds = ['wall_a', 'pier_b', 'portal_4', 'steps_a', 'cheek', 'newel_lamp', 'retain', 'kerb_a', 'bay_shelf', 'bay_window'];
+  await expect.poll(async () => { const n = await pieces(); return kinds.filter((k) => !n[k]); }, { timeout: 30000 }).toEqual([]); // each comes in as its model loads
   const before = await pieces();
-  for (const k of ['wall_a', 'pier_b', 'portal_4', 'steps_a', 'cheek', 'newel_lamp', 'retain', 'kerb_a', 'bay_shelf', 'bay_window']) expect(before[k], k).toBeGreaterThan(0);
 
   await page.goto('/');
   await page.getByTestId('open-editor').click();

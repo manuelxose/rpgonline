@@ -1331,10 +1331,10 @@ export class BoardRenderer {
     cells.forEach((o, i) => {
       const l = this.cellY(o.cell.x, o.cell.y, o.cell.z);
       const slope = this.terrain?.shape.ropeDeck.get(o.cell.y * this.map.width + o.cell.x);
-      const stair = this.vault && !o.cell.z ? this.terrain?.shape.profile(o.cell.x, o.cell.y) : null, rise = stair ? (stair.hi - stair.lo) / 2 : 0; // on a flight it lies along the edges of the treads
+      const stair = this.vault && !o.cell.z ? this.terrain?.shape.profile(o.cell.x, o.cell.y) : null, rise = stair ? (stair.hi - stair.lo) / 2 : 0; // on a flight it lies just over the edges of the treads, so that none breaks its lines
       mtx.makeShear(slope?.dx ?? (stair?.dx ?? 0) * rise, 0, 0, 0, 0, slope?.dz ?? (stair?.dy ?? 0) * rise);
-      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.25 * rise + 0.014 : l + 0.014, o.cell.y + 0.5));
-      this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
+      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.25 * rise + 0.06 : l + 0.014, o.cell.y + 0.5));
+      this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]).multiplyScalar(stair ? 0.55 : 1)); // the treads must still read under it
     });
     this.overlay.count = cells.length;
     this.overlay.instanceMatrix.needsUpdate = true;

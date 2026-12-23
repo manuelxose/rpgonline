@@ -117,11 +117,11 @@ describe('derrumbe', () => {
       const s = start('rellegar_archives'), ctx = ctxOf(s), map = getMap(s.mapId);
       for (const u of Object.values(s.units)) if (u.side === 'enemy') u.dead = true;
       ids.forEach((id, i) => { if (m & (1 << i)) crack(ctx, s.objects[id]!, 9); });
-      for (const from of ['10,4', '20,14', '8,12', '14,22', '3,20', '20,25', '5,31']) {
+      for (const from of ['9,4', '11,4', '22,5', '20,14', '8,12', '14,22', '3,20', '20,25', '5,31']) {
         const seen = new Set([from]), queue = [from.split(',').map(Number)];
         while (queue.length) { const [x, y] = queue.shift()!; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x! + dx!, ny = y! + dy!; if (!seen.has(`${nx},${ny}`) && isWalkable(s, map, nx, ny) && map.canClimb(x!, y!, nx, ny)) { seen.add(`${nx},${ny}`); queue.push([nx, ny]); } } }
         expect(seen.has('20,25') || seen.has('5,31'), `máscara ${m} desde ${from}`).toBe(true);
-        if (from !== '20,25' && from !== '5,31') expect(seen.has('10,4'), `el Registro, máscara ${m} desde ${from}`).toBe(true);
+        if (from !== '20,25' && from !== '5,31') for (const side of ['9,4', '11,4']) expect(seen.has(side), `la biblioteca, ${side}, máscara ${m} desde ${from}`).toBe(true); // either side of the stacks
       }
     }
   });
