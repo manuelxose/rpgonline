@@ -22,15 +22,24 @@ export interface Lines { road: XZ[]; paths: XZ[][]; brook: XZ[]; /** Rock cells 
 
 /** Distance to a polyline and how far along it the nearest point is. */
 export function along(line: readonly XZ[], x: number, z: number) {
-  let d = Infinity, at = 0, run = 0;
-  for (let i = 0; i + 1 < line.length; i++) {
-    const [ax, az] = line[i]!, [bx, bz] = line[i + 1]!, dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
-    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (l * l))), q = Math.hypot(x - ax - t * dx, z - az - t * dz);
-    if (q < d) { d = q; at = run + t * l; }
-    run += l;
+  let c = MEASURED.get(line);
+  if (!c) {
+    const seg = new Float64Array(Math.max(0, line.length - 1) * 7); let run = 0;
+    for (let i = 0; i + 1 < line.length; i++) { const [ax, az] = line[i]!, dx = line[i + 1]![0] - ax, dz = line[i + 1]![1] - az, l = Math.hypot(dx, dz); seg.set([ax, az, dx, dz, l ? 1 / (l * l) : 0, l, run], i * 7); run += l; }
+    MEASURED.set(line, c = { seg, x: NaN, z: NaN, d: Infinity, at: 0 });
   }
-  return { d, at };
+  if (c.x !== x || c.z !== z) { // height, material and wetness ask for the same point in turn
+    const s = c.seg; let best = Infinity, at = 0;
+    for (let i = 0; i < s.length; i += 7) {
+      const px = x - s[i]!, pz = z - s[i + 1]!, dx = s[i + 2]!, dz = s[i + 3]!, t = Math.min(1, Math.max(0, (px * dx + pz * dz) * s[i + 4]!)), qx = px - t * dx, qz = pz - t * dz, q = qx * qx + qz * qz;
+      if (q < best) { best = q; at = s[i + 6]! + t * s[i + 5]!; }
+    }
+    c.x = x; c.z = z; c.d = Math.sqrt(best); c.at = at;
+  }
+  return { d: c.d, at: c.at };
 }
+/** Each line's segments ready to measure against (start, run, 1/length², length, how far along it starts) and its last answer. */
+const MEASURED = new WeakMap<readonly XZ[], { seg: Float64Array; x: number; z: number; d: number; at: number }>();
 /** A rounded copy of a polyline. */
 const soften = (line: XZ[]): XZ[] => line.length < 2 ? [] : new THREE.CatmullRomCurve3(line.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getPoints(line.length * 5).map((p) => [p.x, p.z] as const);
 

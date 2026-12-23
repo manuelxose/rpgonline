@@ -26,3 +26,8 @@ it('dresses a map drawn in the world creator, brook included', () => {
   expect(land.y(9.5, 8.5)).toBeLessThan(land.y(5.5, 9.5) - 0.05);
   expect(dressed(new GameMap(outdoorBlank(12, 10)), plainScene(new GameMap(outdoorBlank(12, 10)))).puts.length).toBeGreaterThan(0);
 });
+
+it('measures the distance to a bent line and how far along it the nearest point is', () => {
+  const line = [[0, 0], [4, 0], [4, 0], [4, 3]] as const; // a repeated point is not a segment
+  for (const [x, z, d, at] of [[2, 1, 1, 2], [2, 1, 1, 2], [-3, 4, 5, 0], [5, 2, 1, 6], [4, 9, 6, 7]] as const) { const r = along(line, x, z); expect(r.d).toBeCloseTo(d); expect(r.at).toBeCloseTo(at); }
+});

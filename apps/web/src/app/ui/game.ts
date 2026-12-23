@@ -53,6 +53,7 @@ export class GameComponent {
   readonly go = output<'menu' | 'lobby' | 'book'>();
 
   private boardHost = viewChild.required<ElementRef<HTMLDivElement>>('boardHost');
+  private film = viewChild(MissionIntroComponent);
   private trayCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('tray');
   board: BoardRenderer | null = null;
   private tray: DiceTray | null = null;
@@ -404,6 +405,7 @@ export class GameComponent {
       canDragUnits: () => this.dev && this.debugOpen() && this.session.debugAllowed(),
       onDropUnit: (unitId, cell) => this.session.send({ type: 'debug', op: 'place', unitId, cell }),
       onFloor: (f) => this.shownFloor.set(f),
+      covered: () => { const film = this.film(); return !!film && !film.leaving(); },
     }, cur?.mapId ?? CRYPT_MAP.id);
     this.board.setFloorView(this.floorView());
     this.shownFloor.set(this.board.shownFloor);
