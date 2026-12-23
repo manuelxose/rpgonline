@@ -175,6 +175,58 @@ def workbench(p):
 
 
 @piece
+def anvil(p):
+    """The smith's place: an anvil on its stump with a blade still hot across it, the quench and the tools."""
+    p.put('drum', (0, 0, 0.24), (0.5, 0.46, 0.48), slot='wood', tint=0.55); p.put('hoop', (0, 0, 0.4), (0.53, 0.49, 0.06)); p.put('hoop', (0, 0, 0.1), (0.53, 0.49, 0.06))
+    p.put('plate', (0, 0, 0.52), (0.36, 0.24, 0.1)); p.put('plate', (0, 0, 0.61), (0.2, 0.15, 0.14)); p.put('plate', (0.02, 0, 0.72), (0.5, 0.19, 0.13), tint=1.25)
+    p.put('finial', (-0.36, 0, 0.725), (0.13, 0.12, 0.3), tilt=(0, -PI / 2), slot='wood', tint=0.5)
+    timber(p, 'blade', (-0.12, 0.05, 0.795), (0.62, -0.1, 0.8), 0.06, 0.02, tint=0.9); p.box((0.12, 0.005, 0.8), (0.3, 0.05, 0.016), (0.9, 0.3, 0.06), slot='glow', turn=-0.2)
+    timber(p, 'beam_1', (-0.1, -0.12, 0.8), (0.16, -0.3, 0.8), 0.035, 0.035); p.put('plate', (-0.12, -0.105, 0.82), (0.08, 0.15, 0.08), turn=-0.6)
+    p.put('staves', (0.42, 0.3, 0.2), (0.34, 0.34, 0.4)); p.put('hoop', (0.42, 0.3, 0.31), (0.37, 0.37, 0.05)); p.box((0.42, 0.3, 0.36), (0.2, 0.2, 0.01), (0.02, 0.03, 0.03))
+    for i in range(3): timber(p, 'bar', (-0.38 + i * 0.07, 0.34 - i * 0.05, 0.02), (-0.2 + i * 0.03, 0.16, 0.62 - i * 0.05), 0.03, 0.03)
+
+
+@piece
+def harness(p):
+    """A suit on its stand: helm, breastplate over a skirt of plates, a pauldron each side and a shield leant at its foot."""
+    for a in (0.3, 2.4, 4.5): timber(p, 'beam_0', (0, 0, 0.12), (math.cos(a) * 0.3, math.sin(a) * 0.26, 0.03), 0.07, 0.07)
+    timber(p, 'beam_1', (0, 0, 0), (0, 0, 1.5), 0.07, 0.07); timber(p, 'beam_0', (-0.27, 0, 1.24), (0.27, 0, 1.24), 0.07, 0.06)
+    p.put('bowl', (0, 0, 1.06), (0.42, 0.29, 0.46), tint=1.5); p.put('bowl', (0, 0.0, 0.86), (0.33, 0.24, 0.12), tilt=(PI, 0), tint=1.3)
+    for k in range(3): p.put('hoop', (0, 0, 0.8 - k * 0.08), (0.35 + k * 0.045, 0.27 + k * 0.035, 0.085), tint=1.3 - k * 0.12)
+    for sg in (-1, 1):
+        for k in range(3): p.put('bowl', (sg * (0.25 + k * 0.035), 0, 1.24 - k * 0.075), (0.2, 0.22, 0.13), tilt=(PI, sg * 0.5), tint=1.45 - k * 0.12)
+    p.put('bowl', (0, -0.01, 1.52), (0.23, 0.27, 0.27), tilt=(PI, 0), tint=1.5); p.put('hoop', (0, -0.01, 1.43), (0.25, 0.29, 0.05), tint=1.2)
+    p.box((0, -0.145, 1.5), (0.15, 0.02, 0.022), (0.01, 0.01, 0.01)); p.put('blade', (0, -0.02, 1.67), (0.24, 0.03, 0.07), turn=PI / 2, tint=1.4)
+    shield(p, 3, 0.3, -0.26, 0.38, 0.46, roll=0.12)
+
+
+@piece
+def floor_drain(p):
+    """A grating let into the paving, and the glimmer of the canal under it. Flat: feet pass over it."""
+    p.box((0, 0, 0.006), (0.74, 0.74, 0.012), (0.012, 0.10, 0.09), slot='glow')
+    for sg in (-1, 1):
+        p.put('tread_0', (0, sg * 0.42, 0.012), (1.0, 0.17, 0.07), tint=0.86); p.put('tread_2', (sg * 0.42, 0, 0.012), (0.68, 0.17, 0.07), turn=PI / 2, tint=0.86)
+    for i in range(7): timber(p, 'bar', (-0.3 + i * 0.1, -0.35, 0.03), (-0.3 + i * 0.1, 0.35, 0.03), 0.034, 0.03, tint=1.1)
+    for y in (-0.17, 0.17): timber(p, 'strap', (-0.35, y, 0.042), (0.35, y, 0.042), 0.05, 0.02)
+
+
+@piece
+def arms_spilt(p):
+    """What was dropped when they ran: blades, a spear and a shield on the floor. Flat."""
+    for a, b in (((-0.4, 0.3, 0.05), (0.42, 0.1, 0.05)), ((-0.1, -0.42, 0.05), (0.3, 0.36, 0.07))): sword(p, a, b)
+    spear(p, (-0.62, -0.32, 0.05), (0.66, -0.2, 0.05))
+    p.put('bowl', (-0.32, -0.02, 0.09), (0.24, 0.28, 0.2), tilt=(PI - 0.5, 0.4), tint=1.4); p.put('plate', (0.36, -0.3, 0.05), (0.34, 0.04, 0.4), tilt=(PI / 2 - 0.08, 0), turn=0.5, tint=1.2)
+
+
+@piece
+def tomes(p):
+    """Books no shelf had room for: piles on the floor, rolls in a basket."""
+    pile(p, -0.24, 0.12, 0, 6, w=0.3); pile(p, 0.16, 0.2, 0, 4, w=0.28); pile(p, 0.0, -0.22, 0, 3, w=0.27)
+    p.put('staves', (0.36, -0.18, 0.2), (0.34, 0.34, 0.4))
+    for i in range(6): a = i * 1.05; timber(p, 'beam_0', (0.36 + math.cos(a) * 0.05, -0.18 + math.sin(a) * 0.05, 0.1), (0.36 + math.cos(a) * 0.13, -0.18 + math.sin(a) * 0.13, 0.56 + (i % 3) * 0.05), 0.05, 0.05, tint=(2.6, 2.4, 1.9))
+
+
+@piece
 def grindstone(p):
     for sx in (-1, 1):
         timber(p, 'beam_0', (sx * 0.2, -0.26, 0), (sx * 0.16, 0, 0.6), 0.08, 0.08); timber(p, 'beam_1', (sx * 0.2, 0.26, 0), (sx * 0.16, 0, 0.6), 0.08, 0.08)

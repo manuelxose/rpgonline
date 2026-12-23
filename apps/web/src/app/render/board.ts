@@ -3,7 +3,7 @@
  * Grid (x, y) maps to world (x + 0.5, level, y + 0.5).
  */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { studioReflections } from './reflections';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -431,15 +431,10 @@ export class BoardRenderer {
     const mood = MOODS[this.visualId] ?? MOODS['crypt_of_ashes']!;
     s.background = new THREE.Color(mood.void);
     s.fog = new THREE.FogExp2(env?.fogColor ?? mood.void, 0.018 * (env?.fogDensity ?? 1));
-    // Soft studio reflections so steel, gold and wet stone read as materials, not black plastic.
     const lib = this.gpuLib;
-    if (lib) void this.ready.then(() => { if (!this.disposed) s.environment = lib.roomEnvironment(this.renderer as unknown as WebGPURenderer); });
-    else {
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
-      s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      pmrem.dispose();
-    }
     s.environmentIntensity = 0.22;
+    if (lib) void this.ready.then(() => { if (!this.disposed) s.environment = lib.roomEnvironment(this.renderer as unknown as WebGPURenderer); });
+    else studioReflections(this.renderer, s, 0.22);
     s.add(new THREE.HemisphereLight(mood.sky, mood.ground, mood.hemi * mood.amb * (env?.ambient ?? 1)));
     const moon = new THREE.DirectionalLight(mood.moon, mood.moonI * mood.amb);
     moon.position.set(-6, 14, -4);
@@ -495,10 +490,7 @@ export class BoardRenderer {
     const s = this.scene, m = this.map;
     s.background = new THREE.Color(env.sky.horizon);
     s.fog = new THREE.FogExp2(env.fog.color, env.fog.density);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    s.environmentIntensity = 0.18;
-    pmrem.dispose();
+    studioReflections(this.renderer, s, 0.18);
     const hemi = new THREE.HemisphereLight(env.ambient.sky, env.ambient.ground, env.ambient.intensity);
     s.add(hemi);
     const sun = new THREE.DirectionalLight(env.sun.color, env.sun.intensity);
@@ -1039,6 +1031,7 @@ export class BoardRenderer {
       if (!p) {
         let rot: 0 | 1 | 2 | 3 = 0;
         if (kind === 'door' || kind === 'iron_gate') rot = (o.rotation ?? 0) as 0 | 1;
+        else if (kind === 'vault_support') rot = ((o.x * 3 + o.y) % 4) as 0 | 1 | 2 | 3; // no two broken off the same way
         else if (kind === 'lever') rot = this.map.terrainAt(o.x - 1, o.y).walk ? 3 : 1;
         else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || kind === 'sarcophagus' || o.kind === 'cache') rot = this.freeSideRotation(o.x, o.y);
         p = this.addProp(kind, o.x, o.y, rot, o.id);

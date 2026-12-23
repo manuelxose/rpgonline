@@ -35,9 +35,9 @@ def crag(p, seed, size=(1.5, 1.1, 1.5)):
     h = np.array([noise.fractal(Vector(b * (1.6, 1.6, 6.0)) + Vector((seed * 7.0, 0, 0)), 1.0, 2.0, 4) * 0.055 + noise.noise(Vector(b * (7, 7, 17))) * 0.014 for b in bed])
     co = co + no * h[:, None]
     me.vertices.foreach_set('co', co.ravel()); me.update()
-    m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, 1100 / max(1, len(me.polygons) * 2))
+    m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, 2600 / max(1, len(me.polygons) * 2))
     bpy.ops.object.modifier_apply(modifier='d')
-    me = ob.data; me.set_sharp_from_angle(angle=math.radians(38)); me.calc_loop_triangles()
+    me = ob.data; me.set_sharp_from_angle(angle=math.radians(75)); me.calc_loop_triangles()
     vn = np.array([v.normal[:] for v in me.vertices]); vc = np.array([v.co[:] for v in me.vertices])
     around = [[] for _ in vc]
     for e in me.edges: a, b = e.vertices; around[a].append(b); around[b].append(a)
@@ -47,7 +47,7 @@ def crag(p, seed, size=(1.5, 1.1, 1.5)):
     for t in me.loop_triangles:
         ax = int(np.argmax(np.abs(t.normal[:]))); u, v = [(1, 2), (0, 2), (0, 1)][ax]
         for li, vi in zip(t.loops, t.vertices):
-            q = vc[vi]; pos.append(q); nrm.append(me.corner_normals[li].vector[:]); uv.append((q[u] * 0.5 + seed * 0.3, q[v] * 0.5)); col.append(shade[vi] * np.array((1.0, 1.0, 1.02)) * 1.7)
+            q = vc[vi]; pos.append(q); nrm.append(me.corner_normals[li].vector[:]); uv.append((q[u] / 5 + seed * 0.3, q[v] / 5)); col.append(shade[vi] * np.array((1.0, 1.0, 1.02)) * 1.7)
     p.add('rock', pos, nrm, uv, np.arange(len(pos)).reshape(-1, 3), col)
     bpy.data.objects.remove(ob)
 

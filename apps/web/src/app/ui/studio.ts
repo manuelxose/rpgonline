@@ -6,7 +6,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { studioReflections } from '../render/reflections';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind } from '../render/art/contracts';
 import { createProp } from '../render/art/props';
 import { createMiniature } from '../render/art/miniatures';
@@ -264,12 +264,7 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
     this.controls.target.set(0, 0.6, 0);
     this.controls.enableDamping = true;
     this.camera.position.set(1.8, 1.5, 3.2);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
-    room.dispose();
-    this.scene.environmentIntensity = 0.3;
-    pmrem.dispose();
+    studioReflections(this.renderer, this.scene, 0.3);
     this.scene.add(this.lights, this.stage);
     this.setMood(this.mood);
     const tab = query.get('section') as Section;

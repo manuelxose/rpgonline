@@ -85,7 +85,7 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
           float facing = mix(.5, max(dot(lmN, d), 0.) * 1.3 + .07, smoothstep(.05, .75, k));
           float web = lmD.a * smoothstep(3.4, .2, lmUp) * lmWeb(vLmP.xz + vLmP.y * vec2(.6, .4));
           vec3 lamp = lmC.rgb * facing + lmC.rgb * web * 1.6;
-          ${rim ? 'lamp /= 1. + .3 * max(lamp.r, max(lamp.g, lamp.b)); // a pale dress by a fire keeps its folds' : ''}
+          lamp /= 1. + ${rim ? .3 : .13} * max(lamp.r, max(lamp.g, lamp.b)); // a pale dress or a coping by a fire keeps its folds
           reflectedLight.directDiffuse += lamp * material.diffuseColor;
           vec3 V = normalize(cameraPosition - vLmP), Hh = normalize(V + d);
           float gloss = 1. - material.roughness, sharp = exp2(2. + min(gloss, .6) * 8.); // a puddle gives a fire back as a glow, not as a sun
@@ -213,19 +213,66 @@ export function pavingMaterial(kind: string) {
   if (!made.has(key)) made.set(key, lit(new THREE.MeshStandardMaterial({ ...set(key, false), color: kind === 'ceremonial' ? new THREE.Color(0.55, 0.66, 0.72) : STONE.clone().multiplyScalar(kind === 'setts' ? 1.9 : kind === 'quayside' ? 1.35 : 1) }), key, 0.6));
   return made.get(key) as THREE.MeshStandardMaterial;
 }
+/** The living rock, laid on from three sides because it falls too steeply for one flat projection; its tone is its relief too. */
 export function bedrockMaterial() {
   if (!made.has('bedrock')) {
-    const map = tex('rock', true);
-    map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
-    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, color: new THREE.Color(1.2, 1.25, 1.35), roughness: 0.95 });
-    // from three sides: it falls too steeply for one flat projection
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
-      vec3 rkN = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(4.)), rkP = vLmP * .17; rkN /= rkN.x + rkN.y + rkN.z;
-      // the photograph's slanting grain reads as hair from up here: a third of it, over the rock's own tone
-      diffuseColor.rgb *= mix(vec3(.082, .086, .094), (texture2D(map, rkP.zy) * rkN.x + texture2D(map, rkP.xz) * rkN.y + texture2D(map, rkP.xy) * rkN.z).rgb, .35) * (.45 + .75 * smoothstep(.25, .9, inverseTransformDirection(normalize(vNormal), viewMatrix).y)); // ledges catch the light, the risers between them stay dark`); };
+    const m = new THREE.MeshStandardMaterial({ map: tex('rock', true), vertexColors: true, color: new THREE.Color(1.35, 1.38, 1.46), roughness: 0.92 });
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+        vec3 rkW = inverseTransformDirection(normalize(vNormal), viewMatrix), rkN = pow(abs(rkW), vec3(4.)), rkP = vLmP * .36; rkN /= rkN.x + rkN.y + rkN.z;
+        vec3 rkC = texture2D(map, rkP.zy).rgb * rkN.x + texture2D(map, rkP.xz).rgb * rkN.y + texture2D(map, rkP.xy).rgb * rkN.z;
+        float rkH = dot(rkC, vec3(.3, .6, .1));
+        diffuseColor.rgb *= rkC * (.55 + .6 * smoothstep(.2, .9, rkW.y)); // ledges catch the light, the risers between them stay dark`)
+        .replace('#include <normal_fragment_maps>', `
+        { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), r0 = cross(q1, normal), r1 = cross(normal, q0); float det = dot(q0, r0);
+          normal = normalize(abs(det) * normal - .08 * sign(det) * (dFdx(rkH) * r0 + dFdy(rkH) * r1)); }`);
+    };
     made.set('bedrock', lit(m, 'bedrock', 0));
   }
   return made.get('bedrock') as THREE.MeshStandardMaterial;
+}
+
+/** What runs from the outfalls: a sheet that bends over the lip, streaked and thinning as it drops, and the foam where it lands. `y` is the lip, `to` the water's face. */
+export function falls(all: { x: number; y: number; z: number; turn: number }[], to: number) {
+  const pos: number[] = [], uv: number[] = [], foam: number[] = [], idx: number[] = [], N = 14, C = 6;
+  for (const p of all) {
+    const c = Math.cos(p.turn), s = Math.sin(p.turn), drop = p.y - to;
+    const add = (x: number, y: number, z: number, u: number, v: number, f: number) => { pos.push(p.x + x * c + z * s, y, p.z - x * s + z * c); uv.push(u, v); foam.push(f); };
+    const grid = (rows: number, cols: number, at: (i: number, k: number) => void) => {
+      const b = pos.length / 3;
+      for (let k = 0; k <= rows; k++) for (let i = 0; i <= cols; i++) at(i, k);
+      for (let k = 0; k < rows; k++) for (let i = 0; i < cols; i++) { const q = b + k * (cols + 1) + i; idx.push(q, q + 1, q + cols + 1, q + 1, q + cols + 2, q + cols + 1); }
+    };
+    grid(N, C, (i, k) => {
+      const u = i / C, t = Math.max(0, k - 2) / (N - 2), w = 0.36 - 0.12 * Math.sqrt(t), d = drop * t * t;
+      add((u - 0.5) * w, p.y + 0.02 - d, (k < 2 ? -0.24 + k * 0.1 : -0.04 + 0.26 * t) + 0.05 * Math.sin(u * Math.PI), u, d, 0);
+    });
+    grid(1, 1, (i, k) => add((i - 0.5) * 1.3, to + 0.02, 0.22 + (k - 0.5) * 1.3, i, k, 1));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('foam', new THREE.Float32BufferAttribute(foam, 1)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({
+    uniforms: lampField, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: 'attribute float foam; varying vec2 vQ; varying float vFoam; varying vec3 vP; void main() { vQ = uv; vFoam = foam; vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vQ; varying float vFoam; varying vec3 vP;
+      ${LAMP_GLSL}
+      void main() {
+        float white, body;
+        if (vFoam > .5) {
+          vec2 q = vQ * 2. - 1.; float d = length(q), a = atan(q.y, q.x);
+          float n = lmNoise(vec2(cos(a), sin(a)) * 3.2 + vec2(d * 5. - lmTime * 2.2)) * .6 + lmNoise(q * 9. - lmTime * .7) * .4;
+          white = smoothstep(.38, .8, n + .35 - d * .5); body = white * smoothstep(1., .25, d) * .75;
+        } else {
+          float fall = sqrt(max(vQ.y, 0.)) * 3.4 - lmTime * 2.7; // it gathers speed, so the streaks draw out
+          float n = lmNoise(vec2(vQ.x * 9. + vP.x * 3., fall)) * .6 + lmNoise(vec2(vQ.x * 23., fall * 1.9)) * .4, side = smoothstep(0., .2, vQ.x) * smoothstep(1., .8, vQ.x);
+          white = smoothstep(.35, .85, n + vQ.y * .16); body = side * (.42 + .5 * white) * mix(1., smoothstep(.12, .5, n), min(vQ.y * .7, .9)); // and tears into threads
+        }
+        gl_FragColor = vec4(mix(vec3(.03, .17, .17), vec3(.3, .5, .49), white) * texture2D(lmSeen, vP.xz / lmS.xz).r, body);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, m); mesh.name = 'falls'; mesh.raycast = () => {}; mesh.renderOrder = 3;
+  return { mesh, dispose() { g.dispose(); m.dispose(); } };
 }
 
 // ---------------------------------------------------------------- the light volume

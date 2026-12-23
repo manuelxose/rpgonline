@@ -35,7 +35,7 @@ VIEWS = {
 PROPS = {k: (v, (0, 0), 0) for k, v in dict(
     rosette='rosette', carpet='carpet', armillary='armillary', study_table='study_table', study_bench='bench', reading_desk='reading_desk',
     bookcase='bookcase', ladder='ladder', candelabrum='candelabrum', fire_basket='brazier', arms_rack='weapon_rack', workbench='workbench',
-    grindstone='grindstone', crates='crates', barrel_group='barrel_group', store_shelf='store_shelf', rubble_heap='rubble_heap',
+    grindstone='grindstone', anvil='anvil', harness='harness', floor_drain='floor_drain', arms_spilt='arms_spilt', tomes='tomes', crates='crates', barrel_group='barrel_group', store_shelf='store_shelf', rubble_heap='rubble_heap',
     water_light='water_light', cache_sunken='flotsam', vault_support='pillar_whole').items()}
 PROPS |= {'sunk_column': ('sunk_a', (0, 0), -0.4), 'sunk_stump': ('sunk_b', (0, 0), -0.4), 'sluice': ('sluice', (0.5, 0), 0.5), 'chain': ('chain', (0.5, 0), 0)}
 
@@ -114,7 +114,7 @@ def flame(scene):
 
 def rock():
     m, n, l, b = nodes('bedrock')
-    geo = n.new('ShaderNodeNewGeometry'); sc = n.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[3].default_value = 0.17; l.new(geo.outputs['Position'], sc.inputs[0])
+    geo = n.new('ShaderNodeNewGeometry'); sc = n.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[3].default_value = 0.36; l.new(geo.outputs['Position'], sc.inputs[0])
     t = n.new('ShaderNodeTexImage'); t.image = image('rock'); t.projection, t.projection_blend = 'BOX', 0.4; l.new(sc.outputs[0], t.inputs[0])
     k = n.new('ShaderNodeVectorMath'); k.operation = 'MULTIPLY_ADD'; k.inputs[1].default_value, k.inputs[2].default_value = (0.24, 0.25, 0.27), (0.03, 0.032, 0.036); l.new(t.outputs[0], k.inputs[0]); l.new(k.outputs[0], b.inputs['Base Color'])
     bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 0.25, 0.08
@@ -135,6 +135,17 @@ def water():
     rip = n.new('ShaderNodeTexNoise'); rip.inputs['Scale'].default_value, rip.inputs['Detail'].default_value = 5.5, 3; l.new(geo.outputs['Position'], rip.inputs['Vector'])
     bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 0.35, 0.05
     l.new(rip.outputs[0], bump.inputs['Height']); l.new(bump.outputs[0], b.inputs['Normal'])
+    return m
+
+
+def falling():
+    """What runs from an outfall: white threads in a clear sheet."""
+    m, n, l, b = nodes('falling')
+    geo = n.new('ShaderNodeNewGeometry'); at = n.new('ShaderNodeMapping'); at.inputs['Scale'].default_value = (26, 26, 1.6); l.new(geo.outputs['Position'], at.inputs[0])
+    noise = n.new('ShaderNodeTexNoise'); noise.inputs['Scale'].default_value = 1; l.new(at.outputs[0], noise.inputs['Vector'])
+    ramp = n.new('ShaderNodeMapRange'); ramp.inputs[1].default_value, ramp.inputs[2].default_value, ramp.inputs[3].default_value = 0.4, 0.65, 0.12; l.new(noise.outputs[0], ramp.inputs[0]); l.new(ramp.outputs[0], b.inputs['Alpha'])
+    b.inputs['Base Color'].default_value, b.inputs['Roughness'].default_value = (0.55, 0.8, 0.78, 1), 0.15
+    b.inputs['Emission Color'].default_value, b.inputs['Emission Strength'].default_value = (0.3, 0.6, 0.58, 1), 0.12
     return m
 
 
@@ -194,6 +205,13 @@ def build(scene):
         quads = lambda dy: ([v for x, z, h in wet for v in (x, h + dy, z, x, h + dy, z + 1, x + 1, h + dy, z + 1, x + 1, h + dy, z)], [i for k in range(len(wet)) for i in (k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3)])
         surface = mesh('water', *quads(0.0), water()); bm = bmesh.new(); bm.from_mesh(surface.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001); bm.to_mesh(surface.data); bm.free()
         mesh('bed', *quads(-0.55), paving('quayside'), sheet=True)
+        face, runs = max(h for *_, h in wet), scene['pieces'].get('spout', {'at': []})['at']
+        for i in range(len(runs) // 16):  # the same sheet as the game's (masonry.ts, falls)
+            t = Matrix(np.asarray(runs[i * 16:i * 16 + 16]).reshape(4, 4).T.tolist()); drop = t[1][3] - face; pos = []
+            for k in range(15):
+                f = max(0, k - 2) / 12
+                for q in range(7): u = q / 6; pos.extend((t @ Vector(((u - 0.5) * (0.36 - 0.12 * math.sqrt(f)), 0.02 - drop * f * f, (-0.24 + k * 0.1 if k < 2 else -0.04 + 0.26 * f) + 0.05 * math.sin(u * math.pi))))[:])
+            mesh(f'fall{i}', pos, [v for k in range(14) for q in range(6) for a in (k * 7 + q,) for v in (a, a + 1, a + 7, a + 1, a + 8, a + 7)], falling(), smooth=True)
     # lamps: the game's own, as fires with a body, so that their shadows are soft
     for i, q in enumerate(scene['lamps']):
         if q.get('water'): continue

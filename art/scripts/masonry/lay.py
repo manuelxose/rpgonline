@@ -50,8 +50,8 @@ class Piece:
     def add(self, slot, pos, nrm, uv, tri, col):
         self.parts.setdefault(slot, []).append((np.asarray(pos, np.float32), np.asarray(nrm, np.float32), np.asarray(uv, np.float32), np.asarray(tri, np.int32), np.asarray(col, np.float32)))
 
-    def put(self, stone, at, size=None, turn=0.0, tilt=(0, 0), tint=1.0, jitter=0.01, bend=None, slot=None, basis=None, vary=1.0):
-        """One stone: `size` its full extents once laid, `turn` about the vertical, `tilt` about x and y, `bend(p)` shapes it last. `vary`: how far its tone may stray."""
+    def put(self, stone, at, size=None, turn=0.0, tilt=(0, 0), tint=1.0, jitter=0.01, bend=None, slot=None, basis=None, vary=1.0, shade=None):
+        """One stone: `size` its full extents once laid, `turn` about the vertical, `tilt` about x and y, `bend(p)` shapes it last. `vary`: how far its tone may stray, `shade(p)` how it runs over it."""
         p, n, uv, tri, own = _bank[stone]
         r = self.rnd
         k = np.ones(3) if size is None else np.array(size, float) / NOMINAL[stone]
@@ -62,7 +62,7 @@ class Piece:
         q, nn = q @ m.T, nn @ m.T
         nn /= np.linalg.norm(nn, axis=1)[:, None]
         t = (np.array(tint) if np.ndim(tint) else np.full(3, tint)) * self.tone * (1 + r.normal(0, 0.075) * vary) * (1 + r.normal(0, 0.018, 3) * vary)
-        self.add(slot or own, q + np.array(at), nn, uv, tri, np.tile(t, (len(q), 1)))
+        self.add(slot or own, q + np.array(at), nn, uv, tri, np.tile(t, (len(q), 1)) * (1 if shade is None else shade(p * k)[:, None]))
 
     def pick(self, w):
         kind, n = ('short', 3) if w < 0.4 else ('mid', 4) if w < 0.62 else ('long', 3)
@@ -150,7 +150,7 @@ class Piece:
                 w = (rr + thick / 2) * (a1 - a0) / n
                 keep = lambda q, w=w: np.column_stack([q[:, 0] * (1 + q[:, 2] / (rr + thick / 2)), q[:, 1], q[:, 2]])
                 m = Matrix.Rotation(-(a - math.pi / 2), 3, 'Y')
-                self.put(f'wedge_{self.rnd.integers(2)}', (c + math.cos(a) * (rr + thick / 2), face + depth / 2 + self.rnd.normal(0, 0.005), z + math.sin(a) * (rr + thick / 2)), (w - 0.008, depth, thick), basis=np.array(m), bend=keep, tint=tint)
+                self.put(f'wedge_{self.rnd.integers(2)}', (c + math.cos(a) * (rr + thick / 2), face + depth / 2 + self.rnd.normal(0, 0.005), z + math.sin(a) * (rr + thick / 2)), (w + 0.012, depth, thick), basis=np.array(m), bend=keep, tint=tint)
 
     def shaftwork(self, x, y, z0, z1, w, tint=1.0, course=0.33):
         """A square pier in courses of one or two stones, turned at each course."""

@@ -21,7 +21,7 @@ try {
     b.updateCutaway(true);
     b.vault.group.traverse((o) => {
       if (o.isInstancedMesh) pieces[o.name.slice(6)] ??= { at: list(o.instanceMatrix.array), fold: o.geometry.attributes.fold ? list(o.geometry.attributes.fold.array) : null };
-      else if (o.isMesh && !/flames|shaft/.test(o.name)) sheets[o.name] = { position: list(o.geometry.attributes.position.array), index: o.geometry.index ? Array.from(o.geometry.index.array) : null };
+      else if (o.isMesh && !/flames|shaft|falls/.test(o.name)) sheets[o.name] = { position: list(o.geometry.attributes.position.array), index: o.geometry.index ? Array.from(o.geometry.index.array) : null };
     });
     const water = [], beds = [];
     for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (['water', 'deep'].includes(map.terrainAt(x, y).kind)) water.push([x, y, map.groundY(x, y)]);

@@ -1,7 +1,7 @@
 /** Dice tray: its own small WebGL view where recorded Rapier throws are played back. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { studioReflections } from './reflections';
 import { DICE, type DieRoll, type DieSymbol, type DieType } from '@aoth/game-core';
 import { DIE_SIZE, TRAY, initPhysics, simulateThrow } from './dice-physics';
 import { correctionFor } from './dice-orient';
@@ -260,10 +260,7 @@ export class DiceTray {
 
   private buildStage() {
     const s = this.scene;
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    s.environmentIntensity = 0.6;
-    pmrem.dispose();
+    studioReflections(this.renderer, s, 0.6);
     this.renderer.toneMappingExposure = 1.15;
     s.add(new THREE.HemisphereLight(0xffe6c4, 0x2a1520, 0.8));
     const key = new THREE.DirectionalLight(0xffd29a, 3.2);
