@@ -1,5 +1,13 @@
 # Progreso de arte — M03-B
 
+## Bestiario del inventario (diciembre de 2026)
+
+Las 29 referencias del inventario tienen figura en el juego: tres ya existían y se conservan (Splig, arquero goblin y barghest) y las demás son 30 figuras nuevas contando variantes y capitanes. La trigésima carta que anuncia el inventario no está descrita y queda pendiente de confirmar.
+
+Cada una se esculpe con código en Blender (`pnpm blender art/scripts/bestiary/build.py <id>`): volumen, malla, UV, color, relieve, rugosidad y brillo horneados a 2K, esqueleto, pesos, 26 clips, GLB, `.blend`, retrato y láminas. La anatomía humana sale de la base CC0 de MPFB. No se ha usado ningún servicio de pago ni ningún modelo ajeno.
+
+La revisión independiente aprueba 22 de 30; el resto queda en PARTIAL con el motivo escrito. El cuadro completo, con ficha, huella, clips, capturas y veredicto de cada figura, está en [bestiary/README.md](bestiary/README.md). [Mediciones](PERFORMANCE.md).
+
 ## El reposo de Rellegar
 
 La misión y la isleta visible desde el Paso del Cuervo comparten `CROSSING_LAYOUT`. La letra `d` marca el camino de tierra y `+` las losas de caliza. El resto del suelo se calcula a partir de las charcas, las rocas y los árboles. La ruta oeste atraviesa la calzada rota y la este sube por la pradera. El carro y la hoguera bloquean el paso sin tapar la visión.

@@ -78,7 +78,7 @@ export interface Unit {
   escaped?: boolean;
   /** Monsters in Act II: second values (REGLAMENTO §20.6). */
   act?: 2;
-  /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
+  /** Large monsters (§15): offset of the far corner of the block they cover: {1,0} is 1×2, {1,1} is 2×2, {1,2} is 2×3. */
   tail?: Cell;
   /** The mirror that holds the true Seradyn (MISIONES II-2a); secret to the players. */
   trueMirror?: boolean;

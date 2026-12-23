@@ -1,0 +1,43 @@
+"""Escoria Viva (REF-28, 1×2): what Brannoc's furnace could not finish. A shouldered block without a head, cooling from outside in, that goes looking for heat."""
+import matter as M
+from anatomy import *
+
+m_ = lambda d: {**d, **{k.replace('L', 'R', 1) if k != 'WeaponL' else 'WeaponR': ((p.replace('L', 'R', 1) if p.endswith('L') else p), (-a[0], a[1], a[2])) for k, (p, a) in d.items() if k.endswith('L')}}
+J = m_(dict(Root=(None, (0, 0, 0)), Pelvis=('Root', (0, .46, -.02)), Spine=('Pelvis', (0, .56, -.02)), Chest=('Spine', (0, .74, .0)), Neck=('Chest', (0, 1.02, .10)), Head=('Neck', (0, 1.06, .16)), Jaw=('Chest', (0, .72, .20)), ClavicleL=('Chest', (.10, .98, .02)), ArmL=('ClavicleL', (.36, .96, .02)), ForearmL=('ArmL', (.50, .66, .06)), HandL=('ForearmL', (.52, .36, .16)), WeaponL=('HandL', (.52, .26, .20)), ThighL=('Pelvis', (.17, .44, -.02)), ShinL=('ThighL', (.21, .25, .02)), FootL=('ShinL', (.22, .07, -.03)), ToesL=('FootL', (.23, .03, .10)), Skirt=('Pelvis', (0, .46, -.02)), Cape=('Chest', (0, .95, -.2)), Hem=('Cape', (0, .5, -.25))))
+BONES = J; J = {k: V(*a) for k, (p, a) in BONES.items()}; PLAN = 'biped'; STYLE = dict(stance='claws', stoop=9, crouch=.0, wide=1.7, step=1.15, sway=1.9, jaw=18, lie=.30); FACE = (.72, .95); TURN = 20; POSTER = ('roar', .55, -28, 2); CORE = V(0, .74, .08)
+def warm(P): return np.clip(1.30 - np.linalg.norm((P - CORE) * V(1, .85, 1), axis=1) / .30, 0, 1) * step(-.10, .06, P[:, 2]) + .34 * step(.20, .08, np.linalg.norm((np.abs(P) * (1, 0, 0) + P * (0, 1, 1)) - J['HandL'], axis=1))
+MATS = dict(slag=M.slag((.082, .070, .066), (.36, .325, .30), (1., .33, .05), .150, 1.1, warm), fine=M.slag((.075, .066, .064), (.33, .30, .28), (1., .36, .06), .05, 1., warm), core=M.Matter(lambda s: (lambda a: (M.ramp(a, (0, (.25, .03, .0)), (.45, (.95, .24, .03)), (1, (1., .74, .26))), .6, 0., M.ramp(a, (0, (.22, .02, .0)), (.4, (.95, .20, .02)), (1, (1., .62, .18)))))(np.clip(.5 + .75 * M.fbm(s.P, .08, 4, 2) - .3 * s.cav + .25 * s.edge, 0, 1)), lambda P: .006 * M.fbm(P, .05, 3, 1)), iron=M.iron(.5, (.20, .19, .195), 1.2), hot=M.glow((1., .40, .08), .9), glassy=M.crystal((.05, .04, .045), (.32, .28, .30), (.10, .02, .0), .25))
+
+
+def pieces():
+    rng = np.random.default_rng(28); body = Piece('body', .0056, (-.62, .22, -.42), (.62, 1.24, .46), 15000, blend=.011); X = lambda *v: V(*v)
+    def lump(c, r, mat='slag', bone=None, k=.03, n=0): body.add(gem(c, rng.normal(size=3) * .35 + (0, 1, 0), r, r * rng.uniform(.75, 1.1), r * rng.uniform(.75, 1.1), 5 + int(rng.integers(3)), .45, rng.uniform(0, 1)), mat, bone, k)
+    body.add(box((0, .66, -.02), (.20, .17, .15), euler(0, 5, 2), .05), 'slag', 'Spine').add(box((0, .90, -.03), (.33, .16, .185), euler(6, -4, -3), .06), 'slag', 'Chest', .06).add(ball((0, .50, -.02), (.21, .12, .16)), 'slag', 'Pelvis', .06).add(ball((0, 1.02, -.10), (.24, .13, .15)), 'slag', 'Chest', .05)
+    for s, q in ((1, 'L'), (-1, 'R')):
+        A = J['Arm' + q]; lump(A + X(.02 * s, .06, -.01), .19 + .02 * (s < 0), 'slag', 'Arm' + q, .05); lump(A + X(.03 * s, .17, -.06), .10, 'slag', 'Arm' + q, .02); lump(A + X(.12 * s, .10, .04), .085, 'slag', 'Arm' + q, .02)
+        for i in range(3): p = A + X((-.02 + .055 * i) * s, .15 - .02 * i, -.06 + .03 * i); body.add(path([p, p + X(.02 * s, .08, -.02), p + X((.03 + .02 * i) * s, .15 + .03 * (i == 1), -.03)], [.035, .024, .003]), 'glassy' if i == 1 else 'slag', 'Arm' + q, .015)
+    # the furnace mouth in the chest, with teeth of slag
+    body.cut(ball(CORE + X(0, .0, .115), (.135, .10, .13), euler(-6)), .02, 'fine'); body.add(ball(CORE - X(0, .0, .02), (.150, .115, .10)), 'core', 'Chest', .004); up_, dn_ = [], []
+    for i in range(7): a = -1.15 + i * .383; p = CORE + X(np.sin(a) * .135, .088 * np.cos(a * .8), .135 - .05 * a * a); d = X(-np.sin(a) * .25, -1, .10); body.add(path([p - d * .02, p + d * (.035 + .02 * (i % 2))  , p + d * (.075 + .03 * (i % 2)) + X(0, 0, .012)], [.026, .017, .002]), 'fine', 'Chest', .010)
+    for i in range(6): a = -1.0 + i * .4; p = CORE + X(np.sin(a) * .13, -.092 * np.cos(a * .8), .150 - .05 * a * a); body.add(path([p + X(0, -.02, 0), p + X(0, .025, .008), p + X(-np.sin(a) * .02, .055 + .02 * (i % 2), .012)], [.024, .016, .002]), 'fine', 'Jaw', .010)
+    body.add(path([CORE + X(-.13, -.08, .10), CORE + X(-.06, -.125, .155), CORE + X(.06, -.125, .155), CORE + X(.13, -.08, .10)], [.030, .038, .038, .030], 6), 'slag', 'Jaw', .012)
+    for m, y in ((1, .0), (-1, .012)): body.cut(limb(CORE + X(.055 * m, .205 + y, .16), CORE + X(.13 * m, .235 + y, .10), .012, .016), .008, 'core'); body.add(ball(CORE + X(.09 * m, .218 + y, .105), (.045, .014, .03)), 'core', 'Chest')  # two cracks that look
+    for i in range(16): a = rng.uniform(0, 2 * np.pi); y = rng.uniform(.45, 1.1); o = X(np.sin(a), 0, np.cos(a)); c = X(0, y, -.02) + o * (.19 + .12 * step(.6, .95, y)) * X(1.05, 1, .75); (o[2] < .55 or y > 1.0 or y < .55) and lump(c, rng.uniform(.05, .095), 'slag', 'Chest' if y > .66 else 'Pelvis', .014)
+    # what fell in the crucible and never melted: tongs, a wheel, links
+    body.add(ring((-.20, .99, -.20), (.4, .35, -1), .165, .019, 1.3), 'iron', 'Chest', .003); [body.add(limb((-.20, .97, -.20), V(-.20, .97, -.20) + euler(18, 22) @ X(np.sin(a) * .12, np.cos(a) * .165, 0), .012), 'iron', 'Chest', .002) for a in np.arange(6) * 1.047]
+    body.add(path([(.10, .96, -.20), (.17, 1.10, -.26), (.19, 1.24, -.27)], .014), 'iron', 'Chest', .004).add(path([(.13, .95, -.20), (.21, 1.07, -.27), (.255, 1.19, -.29)], .014), 'iron', 'Chest', .004).add(limb((.155, 1.03, -.245), (.20, 1.03, -.25), .017), 'iron', 'Chest').add(limb((.03, 1.04, .02), (.10, 1.30, -.02), .017, .015), 'iron', 'Chest', .003).add(box((.105, 1.315, -.022), (.085, .034, .036), euler(0, 14, 15), .006), 'iron', 'Chest', .003).add(both(ring((-.05, .98, .185), (.15, .3, 1), .058, .013, 1.5), half((0, 1, 0), (0, .995, .18))), 'iron', 'Chest', .002).add(less(ball((.0, .90, -.215), (.105, .085, .075), euler(24)), ball((.0, .915, -.255), (.088, .070, .070), euler(24))), 'iron', 'Chest', .004); chain(body, [(.20, .90, .15), (.24, .78, .19), (.21, .64, .17), (.24, .53, .12)], .050, .012, 'iron', 'Chest')
+    limbs = Piece('limbs', .0054, (-.76, -.01, -.30), (.76, .98, .42), 13000, blend=.009)
+    for s, q in ((1, 'L'), (-1, 'R')):
+        A, E, H, W = (J[n + q] for n in ('Arm', 'Forearm', 'Hand', 'Weapon')); z = 1.18 if s > 0 else 1.; add = lambda p, m, b, k=.02: limbs.add(p, m, b, k)
+        add(path([A + X(.02 * s, -.02, 0), (A + E) / 2 + X(.02 * s, 0, 0), E], [.085, .070, .062]), 'fine', 'Arm' + q); add(ball(E, .062), 'core', 'Forearm' + q, .004)
+        for i in range(4): p = A * (1 - .2 - .18 * i) + E * (.2 + .18 * i); add(gem(p + X(.035 * s, .01, .02 * (-1) ** i), rng.normal(size=3) + (0, 2, 0), .075, .06, .06, 6, .5), 'slag', 'Arm' + q, .012)
+        add(path([E + X(.01 * s, -.03, .01), (E + H) / 2 + X(.02 * s, 0, 0), H], [.078 * z, .115 * z, .110 * z]), 'slag', 'Forearm' + q, .02)
+        for i in range(6): a = i * 1.047 + .4; p = (E * .35 + H * .65) + X(np.cos(a) * .085 * z, .03 * (-1) ** i, np.sin(a) * .085 * z); add(gem(p, X(np.cos(a), .5, np.sin(a)), .055 * z, .06, .05, 5, .5, i), 'slag', 'Forearm' + q, .012)
+        for i in range(4):  # a fist of four blocks
+            c = W + X((-.075 + .052 * i) * z, -.02 - .010 * abs(i - 1.5), .055); add(path([H + X((-.06 + .04 * i) * z, -.04, .02), c + X(0, .03, .02), c + X(0, -.055, .02), c + X(0, -.075, -.045)], [.042 * z, .041 * z, .038 * z, .030 * z], 6), 'fine' if i % 2 else 'slag', 'Hand' + q, .008)
+        add(path([H + X(-.07 * s * z, -.02, .02), W + X(-.115 * s * z, -.0, .05), W + X(-.075 * s * z, -.05, .105)], [.045 * z, .040 * z, .028 * z]), 'slag', 'Hand' + q, .01); add(ball(W + X(0, .0, .02), .058), 'core', 'Hand' + q, .002)
+        T, K, Fo = J['Thigh' + q], J['Shin' + q], J['Foot' + q]; add(path([T + X(0, .02, 0), K], [.105, .085]), 'slag', 'Thigh' + q, .02); add(ball(K + X(0, .0, .03), (.075, .06, .06)), 'fine', 'Shin' + q, .01); add(path([K, Fo + X(0, .03, 0)], [.085, .115]), 'slag', 'Shin' + q, .02); add(box(Fo + X(.01 * s, -.012, .055), (.115, .052, .155), euler(0, 8 * s), .035), 'slag', 'Foot' + q, .06).add(ball(Fo + X(.0, .045, .035), (.098, .060, .110)), 'slag', 'Foot' + q, .05)
+        for i in range(3): add(gem(Fo + X((-.07 + .07 * i) * s, -.02, .20 - .015 * abs(i - 1)), (0, .5, 1), .042, .05, .05, 5, .5), 'slag', 'Toes' + q, .012)
+    limbs.cut(half((0, 1, 0), (0, .002, 0)))
+    for i in range(9): s = (-1) ** i; p = J['HandL'] * (s, 1, 1) + X(rng.uniform(-.06, .06), -.12, rng.uniform(-.02, .08)); limbs.add(path([p + X(0, .06, 0), p, p - X(0, rng.uniform(.05, .11), 0)], [.012, .010, .0035]), 'hot', 'HandL' if s > 0 else 'HandR', .006)
+    return [body, limbs]

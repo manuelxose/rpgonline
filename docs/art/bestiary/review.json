@@ -1,0 +1,122 @@
+{
+  "hollow_guard": {
+    "verdict": "PASS",
+    "note": "La calavera ya es anatómica, con mandíbula de verdad y sin la sonrisa de caricatura, y yelmo, escudo, espada y capa se leen de un vistazo en el juego y aguantan los clips. Detalles menores: el cuello son dos tubos lisos en vez de vértebras y la tela roja corta la malla del pecho en parches (primer plano)."
+  },
+  "hollow_guard_captain": {
+    "verdict": "PASS",
+    "note": "Comparte la calavera corregida del guardia, el asta del pendón ya va sujeta a la nuca con una correa (perfil y espalda) y la crin y el pendón lo distinguen en el juego. Detalles menores: el mismo cuello de tubos y los parches de malla del guardia, y puntas de correa levantadas sobre los hombros (primer plano)."
+  },
+  "crypt_brute": {
+    "verdict": "PASS",
+    "note": "Las agujas de piel de los codos han desaparecido de perfil y en los fotogramas 5, 9 y 12; el codo cierra como carne. Quedan menores: dos hoyuelos oscuros en cada codo vistos por detrás, una mota suelta sobre el codo en el fotograma 5 y los dedos abiertos sobre el mango en el 8."
+  },
+  "crypt_brute_captain": {
+    "verdict": "PASS",
+    "note": "Codos limpios de perfil y en los fotogramas 5, 9 y 12: las agujas ya no están y la lápida con velas le da silueta propia. Queda menor que la losa se tumbe casi plana sobre la cabeza al agacharse (fotograma 8) y una mota suelta junto al codo en el 5."
+  },
+  "seradyn": {
+    "verdict": "PASS",
+    "note": "Reina de proporciones realistas, cara creíble con lágrimas negras y una silueta de velo, corona y lanza que se lee sin duda en el juego. Detalles menores: motas claras que atraviesan la falda a la izquierda del bajo (vista desde arriba), dedos de la mano derecha extendidos en vez de cerrados sobre el asta (frente y tres cuartos) y pelo en dos mechones lisos junto a la cara (primer plano)."
+  },
+  "seradyn_echo": {
+    "verdict": "PASS",
+    "note": "El vestido de vidrio azogado, el bajo roto con esquirlas suspendidas, la cara de plata y el halo partido se leen al instante en el juego y la separan de Seradyn. Detalle menor: las grietas son líneas curvas que de cerca parecen vetas de mármol (perfil y espalda)."
+  },
+  "seradyn_herald": {
+    "verdict": "PARTIAL",
+    "note": "Las cintas ya son de lino con escritura roja y ensanchan la cola. Sus puntas quedan en el aire como un abanico de tablillas rígidas que no se mueve en ningún clip (3/4, juego y todos los fotogramas), una tira rayada cuelga suelta de la axila (juego y fotogramas 5, 10 y 12) y la manga derecha muestra un agujero (fotograma 10)."
+  },
+  "odrana": {
+    "verdict": "PARTIAL",
+    "note": "El nacimiento del pelo sigue siendo el borde grueso de un gorro, separado de la frente y las sienes (primer plano), y los huesos largos del frente de la falda siguen flotando sin hilo (frente y render de cripta). Además, al levantar los brazos las mangas se abren en jirones dentados bajo el codo (render de cripta y fotogramas 8, 9 y 13)."
+  },
+  "morvane": {
+    "verdict": "PARTIAL",
+    "note": "La astilla suelta del pecho ha desaparecido y el cuello de corteza se deforma menos. En el fotograma 7 todavía se enrolla como una bufanda y le tapa la boca, y de cerca la corteza y la corona siguen siendo láminas facetadas con textura borrosa (primer plano)."
+  },
+  "varkhul": {
+    "verdict": "PASS",
+    "note": "Cara cenicienta creíble, placas negras con ribete de oro, las dos manos cerradas en el espadón y una corona ardiente que manda en la mesa; los clips aguantan. Detalles menores: dientes algo gruesos y mechones como cuerdas (primer plano)."
+  },
+  "ilvar": {
+    "verdict": "PASS",
+    "note": "La malla de la manga ya no cuelga como un saco al alzar el brazo, y la mitad dorada y la mitad vacía se leen de un vistazo en el juego. Detalles menores: un pequeño abombamiento de malla bajo la hombrera y las plumas de latón rozando el pelo (fotograma 10)."
+  },
+  "ulvane": {
+    "verdict": "PASS",
+    "note": "Las lágrimas verdes ya van pegadas a la mejilla y siguen su relieve (primer plano y render de cripta); alas, vendas, costillas y brazos aguantan en todos los clips y la campana lo identifica en el juego. Menor: las lágrimas arrancan un poco por debajo del brillo de la venda, sin tocarlo."
+  },
+  "brannoc": {
+    "verdict": "PARTIAL",
+    "note": "El muslo ya no atraviesa el mandil. El mandil es ahora una campana rígida con un bulto de globo en la cadera y un aro por cintura, como una vasija de la que sale el torso (juego y fotogramas 6 a 10), y su lateral sigue sobresaliendo por detrás como una concha dura (perfil y espalda)."
+  },
+  "hollow_maw": {
+    "verdict": "PASS",
+    "note": "Idea y silueta únicas: brocal de roca, dientes de obsidiana, luz violeta con profundidad y brazos de anatomía convincente, que dominan la mesa. Detalles menores: varios dientes muestran la raíz redondeada suelta, sin encía que los sujete (primer plano y tres cuartos), la parte trasera es una cúpula lisa (espalda) y en los fotogramas 6 y 13 de los clips la base de escombros se inclina entera."
+  },
+  "sootling": {
+    "verdict": "PASS",
+    "note": "La fila de dientes suelta ha desaparecido y la boca se lee como una boca entreabierta; capucha, garfios y escobas funcionan en el juego y en todos los ataques. Detalles menores: el labio inferior queda algo desplazado y alguna ramita de las escobas flota suelta (primer plano)."
+  },
+  "chain_jailer": {
+    "verdict": "PARTIAL",
+    "note": "La manga y el hombro izquierdos están rehechos, sin agujero ni jirones. La mano izquierda sigue abierta, con el pulgar levantado, junto al astil en vez de cerrarse sobre él (3/4, juego y fotogramas 5 a 7), y en el fotograma 8 el astil atraviesa la cadera."
+  },
+  "hathar": {
+    "verdict": "PASS",
+    "note": "El faldón izquierdo ya es una sola cota de malla abierta por delante, con la lana debajo y sin parches que se crucen (frente, 3/4, juego y render de cripta), y el roto del costado se lee como desgarro. Menor: en los fotogramas 6 y 7 el asta entra por delante del faldón y sale por detrás de la cadera izquierda."
+  },
+  "mire_mother": {
+    "verdict": "PASS",
+    "note": "Los tentáculos con ventosas se mueven bien en los clips, la boca está cerrada y llena su 2×2 con una silueta clara. Detalles menores: en reposo un tentáculo le tapa un ojo (primer plano y juego) y algunos doblan con un codo algo duro (perfil)."
+  },
+  "brood_strider": {
+    "verdict": "PASS",
+    "note": "Silueta inconfundible de patas altísimas con la puesta colgando, buena cabeza de insecto y crías andando sobre los huevos; las patas mantienen su forma en los clips. Detalles menores: las patas son tubos muy lisos con poco relieve (perfil) y los huevos se ven opacos, más fruta naranja que cáscara translúcida (perfil y juego)."
+  },
+  "rat_tide": {
+    "verdict": "PARTIAL",
+    "note": "En los ataques las ratas ya trepan en una columna unida, sin quedar sueltas en el aire. El pelo sigue siendo barro liso y facetado sin un solo mechón (primer plano y render de cripta), y se ve un agujero de lado a lado bajo el montón (fotogramas 10 y 13)."
+  },
+  "umbral_wyrm": {
+    "verdict": "PARTIAL",
+    "note": "Las alas ya nacen detrás de los hombros y se mueven bien en los clips. Un paño plano de membrana sigue pegado al costado hasta la cadera, sin pertenecer al ala (perfil, 3/4 y juego), y las escamas de las patas siguen siendo guijarros redondos que no casan con las finas del cuerpo (perfil y juego)."
+  },
+  "drowned": {
+    "verdict": "PASS",
+    "note": "El codo ya está resuelto: el brazo desnudo sale de la manga, dobla y sigue hasta la mano sin hueco, en reposo y en los fotogramas 6, 7, 10 y 13. Menor: con el brazo plegado del todo el codo queda romo, como un tubo apoyado sobre la manga (render de cripta, casi igual que antes, y fotograma 9), y hay puntas de alga sueltas."
+  },
+  "veil_spider": {
+    "verdict": "PASS",
+    "note": "Araña creíble, con ocho patas bien articuladas que se encogen al morir, ojos cerrados de carne pálida y un capullo con la cara del huésped que se reconoce desde la mesa. Detalles menores: los palpos acaban en puntas romas sin detalle (primer plano) y las vendas del capullo parecen cuero recortado más que seda (perfil)."
+  },
+  "ossuary": {
+    "verdict": "PASS",
+    "note": "La boca de costillares, las patas de huesos largos atados y el montón de cráneos forman una criatura original, con hueso de varios tonos y lectura clara en el juego. Detalle menor: los tendones largos hacen aros y un marco bajo el vientre que cuelgan de pata a pata como mimbre (frente, perfil y espalda); convendría pegarlos más al cuerpo."
+  },
+  "edrec": {
+    "verdict": "PASS",
+    "note": "Ya no queda ningún trozo de tela flotando en los ataques ni en el render de cripta, y redoma, monóculo y alambique lo identifican en el juego. Detalles menores: la axila de la chaqueta acaba en picos (fotogramas 9 y 13) y el mandil se abomba en la cadera (fotograma 10)."
+  },
+  "ashen_cultist": {
+    "verdict": "PASS",
+    "note": "Capucha puntiaguda, máscara de pico, incensario y libro abierto en la mano: se reconoce al instante en el juego y la piel ya no atraviesa las mangas. Detalles menores: el paño delantero cuelga separado de la falda (perfil) y asoman jirones sueltos bajo la axila en los fotogramas 6 y 7."
+  },
+  "borrowed_face": {
+    "verdict": "PASS",
+    "note": "El reflejo del espejo ya es plano, queda dentro del marco y se entiende en el juego; caretas, mangas y agarre aguantan los clips. Detalles menores: algún retal suelto junto a la cintura (fotogramas 7 y 13) y los cordones de las caretas levantados en el aire detrás del cinto (fotogramas 9 y 12)."
+  },
+  "bell_golem": {
+    "verdict": "PASS",
+    "note": "Ahora sí es una campana andante: yugo por cabeza, brazos de cadena, badajo por puño, bronce con cardenillo y hierro remachado, con peso y articulaciones correctas en los clips. Detalle menor: los ojos son dos rendijas naranjas planas (primer plano)."
+  },
+  "living_slag": {
+    "verdict": "PARTIAL",
+    "note": "Los puños ya son puños y las losas de los hombros conservan mejor la forma. Con el brazo derecho levantado la lava del costado sigue estirándose en vetas de goma hasta el codo (render de cripta y fotogramas 9 y 10), y la mano se curva en gancho (fotogramas 5 y 12)."
+  },
+  "pit_behemoth": {
+    "verdict": "PASS",
+    "note": "Buey colosal de anatomía sólida, con cruz altísima, yugo, cadenas y cuernos bien resueltos; llena su 2×2 y los clips mantienen el peso y las articulaciones. Detalles menores: el pelo chamuscado es casi piel lisa en grupa y patas (perfil y espalda) y la costra repite un dibujo de celdas muy regular, el mismo de la Escoria Viva (vista desde arriba y juego)."
+  }
+}

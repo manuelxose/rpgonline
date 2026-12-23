@@ -10,16 +10,20 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind } from '../render/art/contracts';
 import { createProp } from '../render/art/props';
 import { createMiniature } from '../render/art/miniatures';
+import { BESTIARY, beastOf, type Beast } from '../render/art/bestiary';
 import { masonry, STONE_FAMILIES, tilePreview } from '../render/art/stone';
 import { BoardRenderer, MOODS } from '../render/board';
 import { graphicsPreset } from '../core/settings';
 import { dieGeometry, dieMaterials, DiceTray } from '../render/dice-tray';
 import { relabelRotation } from '../render/dice-orient';
 import { Effects } from '../render/effects';
-import { ABILITIES, createGame, CRYPT_MAP, FORGES_MAP, SANCTUM_MAP, DICE, type DieType } from '@aoth/game-core';
+import { ABILITIES, ENEMIES, createGame, CRYPT_MAP, FORGES_MAP, SANCTUM_MAP, DICE, type DieType } from '@aoth/game-core';
 import { inspectScene, saveFile } from './studio-report';
 
-const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'goblin_archer', 'barghest', 'varkhul', 'brannoc', 'seradyn', 'splig'];
+const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'grave_archer', 'goblin_archer', 'barghest', 'splig',
+  ...Object.entries(BESTIARY as Record<string, Beast>).flatMap(([id, b]) => (b.captain ? [id, `${id}_captain`] : [id])) as MiniatureKind[]];
+/** White key, soft fill: shows the figure as it is, with nothing to hide behind. */
+const NEUTRAL: (typeof MOODS)[string] = { ...MOODS[CRYPT_MAP.id]!, void: 0x8a8c90, sky: 0xffffff, ground: 0xb0aca6, hemi: 1.5, moon: 0xffffff, moonI: 1.6, warm: 0xffffff, warmI: 1.4 };
 const ANIMS: OneShotAnim[] = ['select', 'melee', 'heavy', 'critical', 'ranged', 'cast', 'heal', 'block', 'dodge', 'hit', 'stagger', 'knockback', 'interact', 'door', 'chest', 'lever', 'potion', 'victory', 'roar', 'phase', 'entrance', 'death', 'revive'];
 const PROPS: PropKind[] = ['door', 'iron_gate', 'chest', 'trapped_chest', 'sarcophagus', 'statue', 'pillar', 'brazier', 'barrel', 'throne', 'shrine', 'seal', 'lever', 'rubble', 'candles', 'bones', 'stairs', 'wall_torch', 'rune_floor', 'broken_pillar', 'loot_bag'];
 const PROP_STATES = ['closed', 'open', 'searched', 'broken', 'ready', 'used', 'inactive', 'active', 'idle', 'pulled', 'intact', 'present', 'taken'];
@@ -64,6 +68,7 @@ const query = new URLSearchParams(location.search);
       <label>Iluminación
         <select (change)="setMood($any($event.target).value)">
           @for (m of maps; track m.id) { <option [value]="m.id" [selected]="mood===m.id">{{ m.name }}</option> }
+          <option value="neutral" [selected]="mood==='neutral'">Luz neutra</option>
         </select>
       </label>
       }
@@ -76,9 +81,10 @@ const query = new URLSearchParams(location.search);
       @if (section() === 'characters') {
         <label>Figura
           <select (change)="setKind($any($event.target).value)">
-            @for (k of kinds; track k) { <option [value]="k" [selected]="k === kind()">{{ k }}</option> }
+            @for (k of kinds; track k) { <option [value]="k" [selected]="k === kind()">{{ nameOf(k) }}</option> }
           </select>
         </label>
+        @if (beastSheet(); as b) { <p>{{ b }}</p> }
         <div class="row">
           @for (l of locos; track l) { <button [class.on]="loco() === l" (click)="setLoco(l)">{{ l }}</button> }
         </div>
@@ -328,7 +334,7 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
 
   setMood(id: string) {
     this.mood = id;
-    const m = MOODS[id]!;
+    const m = MOODS[id] ?? NEUTRAL;
     if (this.board) {
       const s = this.board.scene;
       s.background = new THREE.Color(m.void);
@@ -356,12 +362,25 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
     this.lights.add(moon, warm, fill);
   }
 
+  nameOf(k: string) { return (ENEMIES[k.replace(/_captain$/, '')]?.name ?? k) + (k.endsWith('_captain') ? ' (capitán)' : ''); }
+  /** Reference, block and where its size comes from. */
+  beastSheet() {
+    const b = beastOf(this.kind());
+    return b && `${b.ref} · ${b.cells.join('×')} casillas (${b.from})`;
+  }
+
   setKind(k: MiniatureKind) {
     this.kind.set(k);
     this.clearStage();
     const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a221c, roughness: 0.95 }));
     floor.receiveShadow = true;
     this.stage.add(floor);
+    const [w, l] = beastOf(k)?.cells ?? [1, 1], cell = new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), line = new THREE.LineBasicMaterial({ color: 0xc9a24a });
+    for (let i = 0; i < w * l; i++) { // the block it covers
+      const o = new THREE.LineSegments(cell, line);
+      o.position.set((i % w) - (w - 1) / 2, .012, Math.floor(i / w) - (l - 1) / 2);
+      this.stage.add(o);
+    }
     this.mini = createMiniature(k, { quality: 'ultra', version: this.classic ? 'classic' : 'current' });
     const mini = this.mini;
     void Promise.resolve(mini.root.userData['characterReady']).then(ok=>{
@@ -392,7 +411,10 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
     const [x, y, z, ty] = { full: [h * .7, h * .7, h * 2.3, h * .46], face: [h * .19, h * .92, h * .77, h * .86], back: [-h * .46, h * .7, -h * 2.3, h * .46], table: [3.5, 5.2, 5.5, h * .3] }[v];
     this.mini && (this.mini.root.rotation.y = 0);
     this.spin.set(false);
-    this.camera.position.set(x!, y!, z!);
+    // a beast is longer than it is tall: step back to fit its block, or look for its head where it is
+    const long = Math.max(1, Math.max(...(beastOf(this.kind())?.cells ?? [1])) * .75 / h * (v === 'table' ? 0 : 1)), at = new THREE.Vector3();
+    if (v === 'face' && long > 1) { this.mini!.root.updateMatrixWorld(true); this.mini!.root.getObjectByName('Head')?.getWorldPosition(at); this.camera.position.set(at.x + .3, at.y + .15, at.z + 1.1); this.controls.target.copy(at); return; }
+    this.camera.position.set(x! * long, y!, z! * long);
     this.controls.target.set(0, ty!, 0);
   }
 

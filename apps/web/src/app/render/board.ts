@@ -27,6 +27,7 @@ import { undergroundDome } from './art/underground';
 import { buildUndergroundContour } from './art/underground-contour';
 import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
+import { beastOf } from './art/bestiary';
 import { baseRadius, createMiniature } from './art/miniatures';
 import { LOOKS } from './art/archetypes';
 import { propFigure } from './art/stand-in';
@@ -122,7 +123,14 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', tavia: 'seradyn', votary: 'maelis', ennis: 'maelis', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin' };
+/** A long-bodied beast lies along the cells it covers: of the two ways to lie, the one that looks nearest to `yaw`. */
+const lying = (kind: MiniatureKind, u: Unit, yaw: number) => {
+  const x = Math.abs(u.tail?.x ?? 0), y = Math.abs(u.tail?.y ?? 0);
+  if (x === y || !beastOf(kind)?.long) return yaw;
+  const axis = x > y ? Math.PI / 2 : 0;
+  return Math.cos(yaw - axis) >= 0 ? axis : axis + Math.PI;
+};
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -1092,7 +1100,10 @@ export class BoardRenderer {
     g.children.slice(1, 10).forEach((c) => (c.position.y = o.state === 'armed' ? 0.08 : 0.0));
   }
 
-  private kindOf(u: Unit): MiniatureKind { return (STAND_IN[u.defId] ?? u.defId) as MiniatureKind; }
+  private kindOf(u: Unit): MiniatureKind {
+    const kind = STAND_IN[u.defId] ?? u.defId;
+    return (u.captain && beastOf(kind)?.captain ? `${kind}_captain` : kind) as MiniatureKind;
+  }
 
   private syncUnits(s: GameState) {
     const seen = new Set<string>();
@@ -1107,12 +1118,13 @@ export class BoardRenderer {
       let v = this.units.get(u.id);
       if (!v) v = this.createUnitView(u);
       if (!v.moving) {
-        // a large monster (§15) stands in the middle of the two cells it covers, on a long plinth
+        // a large monster (§15) stands in the middle of the cells it covers, on a plinth as big as they are
         const tx = (u.tail?.x ?? 0) / 2, ty = (u.tail?.y ?? 0) / 2;
         const at = u.hidden ?? u; // a vanished hero waits where its token lies
         v.mini.root.position.set(at.x + 0.5 + tx, this.cellY(at.x, at.y, at.z), at.y + 0.5 + ty);
         const plinth = v.mini.root.userData['plinth'] as THREE.Mesh | undefined;
-        if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + this.cellY(u.x, u.y, u.z), u.y + 0.5 + ty); plinth.rotation.y = u.tail?.x ? 0 : Math.PI / 2; plinth.visible = !u.dead; }
+        if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + this.cellY(u.x, u.y, u.z), u.y + 0.5 + ty); plinth.scale.set(Math.abs(u.tail?.x ?? 0) + 0.86, 1, Math.abs(u.tail?.y ?? 0) + 0.86); plinth.visible = !u.dead; }
+        v.mini.root.rotation.y = lying(v.mini.kind, u, v.mini.root.rotation.y);
       }
       v.mini.setDowned(u.downed);
       v.mini.setStatuses?.(u.statuses.map((x) => x.id));
@@ -1154,8 +1166,8 @@ export class BoardRenderer {
       : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
-      // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
-      const plinth = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x722634, transparent: true, opacity: 0.45, depthWrite: false }));
+      // flat burgundy slab under all its cells; lives in the scene so the figure's own turning does not swing it
+      const plinth = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x722634, transparent: true, opacity: 0.45, depthWrite: false }));
       mini.root.userData['plinth'] = plinth;
       this.scene.add(plinth);
     }
@@ -1497,7 +1509,7 @@ export class BoardRenderer {
     const p = v.mini.root.position;
     const dx = c.x + 0.5 - p.x, dz = c.y + 0.5 - p.z;
     if (Math.abs(dx) + Math.abs(dz) < 0.01) return Promise.resolve();
-    const target = Math.atan2(dx, dz);
+    const target = v.moving ? Math.atan2(dx, dz) : lying(v.mini.kind, v.unit, Math.atan2(dx, dz));
     const from = v.mini.root.rotation.y;
     let delta = ((target - from + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
     if (Math.abs(delta) < 0.05) return Promise.resolve();
@@ -1510,23 +1522,24 @@ export class BoardRenderer {
     v.moving = true;
     const root = v.mini.root;
     const end = path[path.length - 1]!;
+    const middle = new THREE.Vector3((v.unit.tail?.x ?? 0) / 2, 0, (v.unit.tail?.y ?? 0) / 2), stand = (c: Cell) => this.cellWorld(c, 0).add(middle);
     if (mode === 'teleport') {
       this.fx.burst(root.position.clone().setY(0.5), 'magic');
       await this.tween.run(0.25 / speed, (k) => root.scale.setScalar(1 - k), ease.inOutCubic);
-      root.position.copy(this.cellWorld(end, 0));
+      root.position.copy(stand(end));
       this.fx.burst(root.position.clone().setY(0.5), 'magic');
       await this.tween.run(0.25 / speed, (k) => root.scale.setScalar(k), ease.outBack);
     } else if (mode === 'knockback') {
-      const from = root.position.clone(), to = this.cellWorld(end, 0);
+      const from = root.position.clone(), to = stand(end);
       await this.tween.run(0.25 / speed, (k) => root.position.lerpVectors(from, to, k), ease.outCubic);
       this.fx.burst(to.clone().setY(0.1), 'dust');
     } else {
       v.mini.setLocomotion(mode === 'leap' ? 'run' : 'walk');
-      let prev = { x: Math.floor(root.position.x), y: Math.floor(root.position.z) };
+      let prev = { x: Math.floor(root.position.x - middle.x), y: Math.floor(root.position.z - middle.z) };
       for (const c of path) {
         if (c.x === prev.x && c.y === prev.y) continue;
         await this.faceToward(id, c, speed * 2);
-        const from = root.position.clone(), to = this.cellWorld(c, 0);
+        const from = root.position.clone(), to = stand(c);
         const diag = c.x !== prev.x && c.y !== prev.y;
         await this.tween.run(((diag ? 0.36 : 0.28) / speed) * (mode === 'leap' ? 0.7 : 1), (k) => {
           root.position.lerpVectors(from, to, k);

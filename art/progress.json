@@ -9,6 +9,7 @@
     "director": "studio, render, audio, integración, pruebas y documentación"
   },
   "tasks": [
+    { "id": "BESTIARY", "title": "Bestiario del inventario: 29 referencias esculpidas en Blender", "status": "PARTIAL", "report": "docs/art/bestiary/README.md" },
     { "id": "RELLEGAR", "title": "Calzada, charcas y campamento de Rellegar", "status": "IMPLEMENTED", "report": "docs/art/PERFORMANCE.md" },
     { "id": "SPLIG", "title": "Splig con maza y animaciones de héroe", "status": "IMPLEMENTED", "report": "docs/art/ART-PROGRESS.md" },
     { "id": "UNDERGROUND", "title": "Ocho escenarios subterráneos, editor y contornos de Blender", "status": "IMPLEMENTED", "report": "docs/art/UNDERGROUND.md" },

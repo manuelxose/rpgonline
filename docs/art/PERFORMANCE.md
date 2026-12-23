@@ -1,5 +1,20 @@
 # Rendimiento de arte
 
+## Bestiario del inventario (diciembre de 2026)
+
+Partida real en la Cripta con la figura en juego, Chrome con WebGL, 1920 × 1080, preajuste gráfico por defecto. `ASHES_PORT=<puerto> node art/scripts/bestiary-capture.mjs all` repite la medida y deja `game.webp` y `metrics.json`.
+
+| Medida (30 figuras, una por partida) | Mínimo–máximo | Mediana |
+|---|---:|---:|
+| Fotogramas por segundo | 9–49 | 30 |
+| Dibujo por fotograma, ms de CPU | 1,4–7,4 | 3,0 |
+| Llamadas de dibujo de la escena | 109–129 | 114 |
+| Triángulos de la escena | 358.512–401.812 | 384.508 |
+| Carga del GLB, ms | 65–12199 | 952 |
+| Peso del GLB, KB | 1755–3268 | 2218 |
+
+Los fotogramas por segundo no valen como referencia de velocidad: el equipo compartía procesador y memoria con otras sesiones y con el horneado. Sí valen las llamadas, los triángulos y el peso. Cada figura añade una malla y un material; no hay LOD porque la mayor tiene 71.256 triángulos y en una partida coinciden pocas. Falta repetirlo con el equipo en reposo.
+
 ## El reposo de Rellegar
 
 Chrome WebGL, calidad media, 2049 × 1152, vista general. Con un arbusto por casilla de matorral se registraron 209 llamadas y 1 231 518 triángulos. En alta y ultra se mantienen los dos arbustos. El resultado local está en `test-results/rellegar-final/bench-webgl.json`.

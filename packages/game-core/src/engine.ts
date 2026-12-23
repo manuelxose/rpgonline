@@ -151,7 +151,7 @@ function populate(s: GameState, map: GameMap): void {
       if (s.act === 2 && d.side === 'enemy') u.act = 2;
       u.maxHp = u.hp = maxHpOf(u);
       s.units[id] = u;
-      if (d.large) large.push(u);
+      if (d.large || d.size) large.push(u);
     });
   }
   for (const u of large) u.tail = tailFor(s, map, u, u) ?? undefined;
@@ -470,7 +470,7 @@ export function migrateState(s: GameState): GameState {
   const clock = getMap(s.mapId).def.clock;
   if (!s.clock && clock) s.clock = { progress: 0, limit: clock.limit };
   s.hollow ??= setupHollow(s, heroes(s).length);
-  for (const u of enemies(s)) if (UNIT_DEFS[u.defId]?.large && !u.tail && !u.dead) u.tail = tailFor(s, getMap(s.mapId), u, u) ?? undefined;
+  for (const u of enemies(s)) if ((UNIT_DEFS[u.defId]?.large || UNIT_DEFS[u.defId]?.size) && !u.tail && !u.dead) u.tail = tailFor(s, getMap(s.mapId), u, u) ?? undefined;
   for (const u of Object.values(s.units)) {
     u.fatigue ??= 0;
     for (const st of u.statuses) if ((st.id as string) === 'frozen') st.id = 'immobilized';
@@ -608,10 +608,12 @@ export function unitAt(s: GameState, x: number, y: number, z?: number): Unit | u
 
 /** Orientation a large monster (§15) can take with its first cell at `at`: the current one if it still fits, else any that does. */
 export function tailFor(s: GameState, map: GameMap, u: Unit, at: Cell): Cell | null {
-  const free = (c: Cell) => isWalkable(s, map, c.x, c.y) && [undefined, u].includes(unitAt(s, c.x, c.y)) && !(c.x === at.x && c.y === at.y);
-  const dirs = u.tail ? [u.tail, ...ORTHOGONAL] : ORTHOGONAL;
-  return dirs.find((d) => free({ x: at.x + d.x, y: at.y + d.y })) ?? null;
+  const free = (c: Cell) => (c.x === at.x && c.y === at.y) || (isWalkable(s, map, c.x, c.y) && [undefined, u].includes(unitAt(s, c.x, c.y)));
+  const size = UNIT_DEFS[u.defId]?.size, turns = size ? bodies(size) : ORTHOGONAL;
+  return (u.tail ? [u.tail, ...turns] : turns).find((d) => cellsOf({ x: at.x, y: at.y, tail: d }).every(free)) ?? null;
 }
+/** Every way a block of that size can lie with one corner on its cell. */
+const bodies = ([w, l]: [number, number]): Cell[] => [[w - 1, l - 1], ...(w === l ? [] : [[l - 1, w - 1]])].flatMap(([x, y]) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => ({ x: x * i, y: y * j })));
 
 /** Large monsters suffer a pit or lava only when every cell they cover is one (§15). */
 function terrainKindOf(ctx: Ctx, u: Unit, at: Cell): string {
@@ -1359,7 +1361,9 @@ function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.ma
     let idx = Object.keys(s.units).length + 1;
     while (s.units[`r${idx}_${defId}`]) idx++;
     const id = `r${idx}_${defId}`;
-    s.units[id] = makeUnit(id, defId, sp.x, sp.y);
+    const body = makeUnit(id, defId, sp.x, sp.y);
+    if (UNIT_DEFS[defId]?.large || UNIT_DEFS[defId]?.size) { const tail = tailFor(s, map, body, sp); if (!tail) continue; body.tail = tail; } // no room for the whole body here
+    s.units[id] = body;
     s.units[id].awake = true;
     if (s.act === 2) s.units[id].act = 2;
     s.units[id].maxHp = s.units[id].hp = maxHpOf(s.units[id]);

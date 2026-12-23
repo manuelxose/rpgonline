@@ -431,7 +431,7 @@ export class Presenter {
     if (own) return { anim: ({ magic: 'cast', support: 'heal', melee: 'melee', ranged: 'ranged' } as const)[ABILITIES[abilityId]!.style], proj: own.proj, burst: own.burst, sfx: own.sfx };
     switch (abilityId) {
       case 'sweeping_blow': return { anim: 'melee', burst: 'hit', sfx: 'heavy' };
-      case 'ash_eruption': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
+      case 'ash_eruption': case 'shadow_fire': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
       case 'summon_hollow': case 'summon_acolytes': return { anim: 'roar', burst: 'summon', sfx: 'roar' };
       case 'molten_pour': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
       case 'void_collapse': return { anim: 'roar', burst: 'magic', sfx: 'roar' };
@@ -514,7 +514,7 @@ export class Presenter {
       this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) void this.board.focusOn({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 });
       await this.board.faceToward(e.attackerId, target, sp);
-      const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
+      const heavy = UNIT_DEFS[attacker.defId]?.large || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
         : surge ? 'critical' : heavy ? 'heavy' : 'melee';
       const kind: ProjectileKind = look?.proj ?? (e.style === 'ranged' ? 'arrow' : e.abilityId === 'ember_curse' || e.abilityId === 'ash_hex' ? 'ember' : 'bolt');

@@ -570,13 +570,13 @@ export function isHazard(state: GameState, x: number, y: number, map?: GameMap):
   return !!trap && trap.detected === true && trap.state === 'armed';
 }
 
-/** A cell or a figure; large monsters (§15) cover a second cell at `tail`. */
+/** A cell or a figure; large monsters (§15) cover the block from their cell to `tail`. */
 export type Spot = Cell & { tail?: Cell };
 export const cellsOf = (u: Spot): Cell[] => {
   if (!u.tail) return [u.z ? { x: u.x, y: u.y, z: u.z } : { x: u.x, y: u.y }];
-  // a diagonal tail marks a 2×2 block (the Crucible of II-1b, which never moves)
-  if (u.tail.x && u.tail.y) return [{ x: u.x, y: u.y }, { x: u.x + u.tail.x, y: u.y }, { x: u.x, y: u.y + u.tail.y }, { x: u.x + u.tail.x, y: u.y + u.tail.y }];
-  return [{ x: u.x, y: u.y }, { x: u.x + u.tail.x, y: u.y + u.tail.y }];
+  const out: Cell[] = [], dx = Math.sign(u.tail.x), dy = Math.sign(u.tail.y);
+  for (let j = 0; j <= Math.abs(u.tail.y); j++) for (let i = 0; i <= Math.abs(u.tail.x); i++) out.push({ x: u.x + (i && i * dx), y: u.y + (j && j * dy) });
+  return out;
 };
 
 /** Terrain kind of a cell, with the lava that spread or was poured during the game (MISIONES II-1b). */
