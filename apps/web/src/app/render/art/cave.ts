@@ -159,7 +159,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const hash = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
   const mites: THREE.Matrix4[] = [];
   for (const [x, y] of cells) {
-    if (map.terrainAt(x, y).kind !== 'floor' || map.char(x, y) !== '.' || hash(x, y) > 0.55) continue;
+    if (map.terrainAt(x, y).kind !== 'floor' || map.char(x, y) !== '.' || hash(x, y) > 0.55 || mouths.some((s) => s.x === x && s.y === y)) continue; // a mouth stays clear
     // a corner where two walls meet, or the middle of a wall's foot
     const near = DIRS.filter(([dx, dy]) => !map.hasRoof(x + dx, y + dy) && !(map.inBounds(x + dx, y + dy) && map.terrainAt(x + dx, y + dy).walk && map.canClimb(x, y, x + dx, y + dy)));
     if (!near.length) continue;

@@ -1414,7 +1414,7 @@ export class BoardRenderer {
     // the gorge's mist lies at the height of the castle's caves: it stays out of them
     // and so does the sky: an underground pool must not mirror it
     if (this.fortress) { heightFog.density.value = f < 0 ? 0 : this.env?.heightFog?.density ?? 0; this.scene.environmentIntensity = f < 0 ? 0.08 : 0.18; }
-    this.terrain?.fadeFalls(f < 0 ? 0.15 : 1); // the curtains hang over the lower floor too
+    this.terrain?.fadeFalls(f < 0 ? 0.06 : 1); // the curtains hang over the lower floor too
     this.tintTerrain();
     if (f !== was) this.opts.onFloor?.(f);
     if (!this.cave || (f < 0) === (was < 0)) return;

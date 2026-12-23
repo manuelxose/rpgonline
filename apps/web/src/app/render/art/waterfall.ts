@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { buildCascade } from './cascade';
-import { rockSurface, SOAKED } from './fortress';
+import { rockSurface, sliced, SOAKED } from './fortress';
 import { fbm, softSprite } from './textures';
 
 const WET = new Set(['water', 'deep', 'falls']);
@@ -307,11 +307,19 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     const spires = [spireGeometry(3), spireGeometry(17)], rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
     // over a great fall the headwall is of the same rock as the cliffs
     const great = cascades.length > 0;
-    if (great) { rockSurface(rockMat); rockMat.flatShading = false; }
+    if (great) { sliced(rockSurface(rockMat)); rockMat.flatShading = false; } // and it opens with them over the caves
     seeThrough(rockMat);
     const placed: THREE.Matrix4[][] = [[], []], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-    const put = (x: number, z: number, top: number, w: number) =>
-      placed[Math.floor(rand() * 2)]!.push(new THREE.Matrix4().compose(new THREE.Vector3(x, foot, z), q.setFromAxisAngle(up, rand() * 6.28), new THREE.Vector3(w, top - foot, w * (0.8 + rand() * 0.4))));
+    // a spire over a cave stands on the cave's roof: down to the usual foot it would fill the passage
+    const footAt = (x: number, z: number) => {
+      let y = foot;
+      for (let cy = Math.floor(z) - 2; cy <= z + 2; cy++) for (let cx = Math.floor(x) - 2; cx <= x + 2; cx++) if (map.hasRoof(cx, cy)) y = Math.max(y, map.surfaceY(cx, cy, 1) - 1);
+      return y;
+    };
+    const put = (x: number, z: number, top: number, w: number) => {
+      const y = footAt(x, z);
+      placed[Math.floor(rand() * 2)]!.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, rand() * 6.28), new THREE.Vector3(w, top - y, w * (0.8 + rand() * 0.4))));
+    };
     // the back mass the stream pours over, two horns flanking the notch, then the wall stepping down along the edge
     put(src.x, z0 + out * 2.4, src.y + rise + 0.15, 3.2);
     // the horns stand on the board's own rock beside the basin, so its flanks read as crags, not as cliff pillars

@@ -255,7 +255,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       s.vertexShader = head + 'uniform sampler2D uCut; uniform vec2 uCutSize;\n' + (cap ? 'attribute vec2 span;\n' : '') + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec2 cell = floor(instanceMatrix[3].xz - instanceMatrix[2].xz * .12) + .5;
           float h = texture2D(uCut, cell / uCutSize).r;
-          ${cap ? 'transformed.y = h - .01 + position.y; vCutBy = h > span.x && h < span.y - .02 ? -1. : 1.;' : 'vCutBy = (instanceMatrix * vec4(position, 1.)).y - h;'} }`);
+          ${cap ? 'transformed.y = max(h - .01 + position.y, min(h - .01, span.x)); vCutBy = h > span.x && h < span.y - .02 ? -1. : 1.;' : 'vCutBy = (instanceMatrix * vec4(position, 1.)).y - h;'} }`);
       s.fragmentShader = head + s.fragmentShader.replace('void main() {', `void main() {
         if (vCutBy > ${cap ? '0.' : 'fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) * .06'}) discard;`);
     };
@@ -327,10 +327,10 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
     const ex = THREE.MathUtils.clamp(x, 0, W - 1), ey = THREE.MathUtils.clamp(y, 0, H - 1);
     if (Math.hypot(x - ex, y - ey) < 9 && under[ey * W + ex]! < OPEN) solids.push([x, y, -20, Math.max(shape.heightAt(ex, ey), map.surfaceY(ex, ey, map.hasRoof(ex, ey) ? 1 : 0))]);
   }
-  const lid = withCut(rockSurface(new THREE.MeshStandardMaterial({ color: 0x6a635b })), true);
+  const lid = withCut(rockSurface(new THREE.MeshStandardMaterial({ color: 0xb0a698 })), true);
   if (solids.length) {
-    // with an edge half a metre deep: where two cells are cut at different heights nothing shows between them
-    const top = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), side = new THREE.PlaneGeometry(0.998, 0.6).translate(0, -0.3, 0.499);
+    // with an edge as deep as two cuts can differ (never under the solid's own foot): nothing shows between them
+    const top = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), side = new THREE.PlaneGeometry(0.998, 2.2).translate(0, -1.1, 0.499);
     const g = mergeGeometries([top, ...[0, 1, 2, 3].map((k) => side.clone().rotateY(k * Math.PI / 2))])!;
     g.setAttribute('span', new THREE.InstancedBufferAttribute(new Float32Array(solids.flatMap((s) => [s[2], s[3]])), 2));
     const mesh = new THREE.InstancedMesh(g, lid, solids.length);
@@ -369,7 +369,18 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       breached.clear();
       const lower = (x: number, y: number, h: number) => { if (map.inBounds(x, y)) goal[y * W + x] = Math.min(goal[y * W + x]!, h); };
       const open = (x: number, y: number, base: number) => { if (built(x, y)) lower(x, y, base + (map.terrainAt(x, y).kind === 'wall' || solidAt(x, y, base + 0.5) ? 1.05 : 1.95)); };
-      if (floor !== null && floor < 0) goal.set(under);
+      if (floor !== null && floor < 0) {
+        goal.set(under);
+        // the rock on the camera's side goes down to the cave's floor: a passage two cells wide would hide behind it
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          if (under[y * W + x]! >= OPEN || map.hasRoof(x, y)) continue;
+          const dx = x + 0.5 - eye.x, dz = y + 0.5 - eye.z, run = Math.hypot(dx, dz) || 1;
+          for (let d = 0.5; d < 3.5; d += 0.5) for (const s of [-0.45, 0, 0.45]) { // the cell's whole width: its corner hides too
+            const cx = Math.floor(x + 0.5 + (dx * d - dz * s) / run), cy = Math.floor(y + 0.5 + (dz * d + dx * s) / run);
+            if (map.hasRoof(cx, cy)) lower(x, y, map.groundY(cx, cy) + 0.25);
+          }
+        }
+      }
       else if (floor !== null) {
         const bases = new Float32Array(W * H).fill(-OPEN);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

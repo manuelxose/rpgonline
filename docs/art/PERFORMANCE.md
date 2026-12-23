@@ -1,5 +1,37 @@
 # Rendimiento de arte
 
+## La Torre Quebrada
+
+Chrome WebGL, 23-12-2026, `BENCH_MAPS=raven_pass,broken_tower`. Mediana de GPU por fotograma en ms. El presupuesto de 60 FPS es 16,7 ms.
+
+Vista de apertura, la de juego:
+
+| Calidad | Resolución | Paso del Cuervo, RTX 3070 | Torre Quebrada, RTX 3070 | Paso del Cuervo, Iris Xe | Torre Quebrada, Iris Xe |
+|---|---|---:|---:|---:|---:|
+| Baja | 1092 × 614 | — | 2,7 | 5,3 | sin dato |
+| Media | 2049 × 1152 | 3,4 | 6,8 | 48,5 | 54,1 |
+| Alta | 2049 × 1152 | 4,3 | 6,6 | 52,8 | 86,7 |
+| Ultra | 2356 × 1324 | 5,9 | 8,2 | — | — |
+
+Mapa entero en pantalla, RTX 3070. La Torre Quebrada se midió dos veces y se dan las dos:
+
+| Calidad | Paso del Cuervo | Torre Quebrada |
+|---|---:|---:|
+| Baja | — | 4,9 |
+| Media | 5,2 | 12,7 y 23,3 |
+| Alta | 5,3 | 23,7 y 32,7 |
+| Ultra | 7,7 | sin dato |
+
+- **En la vista de juego, la RTX cumple en todas las calidades.** Con el mapa entero solo cumple seguro en baja.
+- **La gráfica integrada solo cumple en baja**, en los dos mapas.
+- **Chrome elige la gráfica, no el juego.** En un portátil con dos, puede dibujar con la integrada aunque el juego pida la rápida. El medidor
+  y las pruebas de navegador fuerzan ya la rápida; `BENCH_GPU=integrated` mide la otra y la primera línea de la salida dice cuál se usó.
+- **Ruido.** Otro Blender estaba en marcha y la GPU, a 86 °C. En una pasada anterior, frenada a 780 MHz, la vista de juego dio 8,5 ms en media, 14,2 en alta y 19,7 en ultra.
+- **Dos caídas del medidor** en la Torre Quebrada tras 9 y 11 filas, con la memoria del equipo casi agotada. Ocho montajes seguidos del
+  tablero no la reproducen y la memoria no crece sin límite. La causa no está confirmada.
+
+**Carga.** Montar el tablero congelaba la página unos 31 s, 23 de ellos compilando sombreadores uno a uno. Ahora se piden todos a la vez (`shadersReady`, el mismo mecanismo que en `main`) y las piezas que llegan tarde esperan ocultas a los suyos (`warm`). El primer dibujo sale a los 1,5–1,9 s con el equipo libre y a los 6–10 s con el equipo cargado.
+
 ## El reposo de Rellegar
 
 Chrome WebGL, calidad media, 2049 × 1152, vista general. Con un arbusto por casilla de matorral se registraron 209 llamadas y 1 231 518 triángulos. En alta y ultra se mantienen los dos arbustos. El resultado local está en `test-results/rellegar-final/bench-webgl.json`.

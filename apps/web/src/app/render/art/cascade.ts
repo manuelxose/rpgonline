@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import type { Quality } from './contracts';
-import { rockSurface } from './fortress';
+import { rockSurface, sliced } from './fortress';
 import { withHeightFog } from './outdoors';
 
 const G = 5.2; // gentler than the world's: a figure is a unit and a half tall, and water that size falls slower to the eye
@@ -140,7 +140,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
   }
 
   // ledges the streams break on, and boulders in the pool: soaked, dark and shining
-  const rock = withHeightFog(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true })));
+  const rock = sliced(withHeightFog(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }))));
   rock.roughness = 0.28;
   const lump = new THREE.IcosahedronGeometry(1, 3), lp = lump.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
   const cuts = Array.from({ length: 14 }, () => ({ n: new THREE.Vector3(rand() - 0.5, rand() - 0.4, rand() - 0.5).normalize(), k: 0.62 + rand() * 0.25 }));

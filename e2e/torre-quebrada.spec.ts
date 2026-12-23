@@ -123,6 +123,8 @@ test('Torre Quebrada: disparo entre plantas, muralla, rastrillo, gruta, refuerzo
   expect((await now()).units['maelis']).toMatchObject({ x: 15, y: 2 });
   expect(await page.evaluate(() => { const g = (window as any).__aoth.game, u = g.view().units.maelis; return g.board.map.floorOf(u.x, u.y, u.z); })).toBe(-1);
   await shot('gruta', { x: 17, y: 3 }, 13, '-1');
+  // the rock between the camera and the passage is cut down to its floor: a figure in it is seen
+  expect(await page.evaluate(() => (window as any).__aoth.board.fortress.hides(17, 4, 0))).toBe(true);
   await act({ type: 'endActivation', heroId: 'maelis' });
 
   // the winged captain lands on the crown of the tower

@@ -7,7 +7,8 @@ const PORT = process.env.ASHES_PORT || '4200'; // dev client port (see tools/dev
 
 const output = fileURLToPath(new URL('../../test-results/' + (process.env.BENCH_DIR || 'bench') + '/', import.meta.url));
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--js-flags=--expose-gc'] });
+// On a laptop with two graphics cards Chrome draws on the integrated one unless told otherwise; BENCH_GPU=integrated measures that one.
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--js-flags=--expose-gc', ...(process.env.BENCH_GPU === 'integrated' ? [] : ['--force_high_performance_gpu'])] });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1.5, locale: 'es-ES' });
 page.setDefaultTimeout(60000);
 const transfer = {}; // bytes per asset type, as sent by the dev server (BENCH_SHOTS=1 also saves a capture per row)
@@ -22,6 +23,8 @@ await page.addInitScript(() => sessionStorage.setItem('aoth.intro', '1')); // sk
 await page.goto(`http://localhost:${PORT}/?renderer=${RENDERER}`);
 await page.getByTestId('new-game').click();
 await page.waitForFunction(() => window.__aoth?.game?.board);
+const card = await page.evaluate(() => { const g = window.__aoth.game.board.renderer.getContext?.(), e = g?.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
+console.log(card);
 
 const load = async (map) => {
   await page.evaluate(id => window.__aoth.game.session.startLocal(1, id), map);
@@ -109,5 +112,5 @@ for (const map of (process.env.BENCH_MAPS || 'crypt_of_ashes,drowned_forges,holl
   }
 }
 console.log('transfer bytes', JSON.stringify(transfer));
-await writeFile(output + `bench-${RENDERER}.json`, JSON.stringify({ renderer: RENDERER, rows, transfer }, null, 2));
+await writeFile(output + `bench-${RENDERER}.json`, JSON.stringify({ renderer: RENDERER, card, rows, transfer }, null, 2));
 await browser.close();
