@@ -9,6 +9,8 @@
     "director": "studio, render, audio, integración, pruebas y documentación"
   },
   "tasks": [
+    { "id": "BESTIARY-2", "title": "Ampliación del bestiario: 40 criaturas y 7 jefes, con reglas y encuentros", "status": "PARTIAL", "report": "docs/art/bestiary/README.md" },
+    { "id": "BESTIARY", "title": "Bestiario del inventario: 29 referencias esculpidas en Blender", "status": "PARTIAL", "report": "docs/art/bestiary/README.md" },
     { "id": "RELLEGAR", "title": "Calzada, charcas y campamento de Rellegar", "status": "IMPLEMENTED", "report": "docs/art/PERFORMANCE.md" },
     { "id": "SPLIG", "title": "Splig con maza y animaciones de héroe", "status": "IMPLEMENTED", "report": "docs/art/ART-PROGRESS.md" },
     { "id": "DICE-01", "title": "Siete dados de referencia modelados, perfil experimental", "status": "PARTIAL", "report": "docs/dados/ENTREGA.md" },

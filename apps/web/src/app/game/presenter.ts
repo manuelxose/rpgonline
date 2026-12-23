@@ -369,6 +369,14 @@ export class Presenter {
         await sleep(700 / sp);
         break;
       }
+      case 'marks': {
+        const old = new Set(this.cur!.marks?.map((m) => m.id)), blow = e.marks.find((m) => !old.has(m.id) && (m.kind === 'blow' || m.kind === 'charge'));
+        this.cur!.marks = e.marks;
+        this.board.sync({ ...this.cur! });
+        if (blow) this.showBanner(tc('ability:' + blow.ability), t('blowHint'), 'red', 2200);
+        await sleep((blow ? 600 : 180) / sp);
+        break;
+      }
       case 'telegraphResolved': {
         const t = this.cur!.telegraphs.find((x) => x.id === e.telegraphId);
         if (t) {
@@ -500,7 +508,7 @@ export class Presenter {
     if (own) return { anim: ({ magic: 'cast', support: 'heal', melee: 'melee', ranged: 'ranged' } as const)[ABILITIES[abilityId]!.style], proj: own.proj, burst: own.burst, sfx: own.sfx };
     switch (abilityId) {
       case 'sweeping_blow': return { anim: 'melee', burst: 'hit', sfx: 'heavy' };
-      case 'ash_eruption': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
+      case 'ash_eruption': case 'shadow_fire': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
       case 'summon_hollow': case 'summon_acolytes': return { anim: 'roar', burst: 'summon', sfx: 'roar' };
       case 'molten_pour': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
       case 'void_collapse': return { anim: 'roar', burst: 'magic', sfx: 'roar' };
@@ -588,7 +596,7 @@ export class Presenter {
         this.board.follow({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 }, Math.min(1.1, 0.72 + gap * 0.05), 2.2);
       }
       await this.board.faceToward(e.attackerId, target, sp);
-      const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
+      const heavy = UNIT_DEFS[attacker.defId]?.large || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
         : surge ? 'critical' : heavy ? 'heavy' : 'melee';
       const kind: ProjectileKind = look?.proj ?? (e.style === 'ranged' ? 'arrow' : e.abilityId === 'ember_curse' || e.abilityId === 'ash_hex' ? 'ember' : 'bolt');

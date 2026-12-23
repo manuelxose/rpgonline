@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
@@ -35,6 +35,7 @@ import { undergroundDome } from './art/underground';
 import { buildUndergroundContour } from './art/underground-contour';
 import { loadKitWall, loadSetPieces } from './art/set-pieces';
 import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, tileGeometry } from './art/stone';
+import { beastOf } from './art/bestiary';
 import { baseRadius, createMiniature } from './art/miniatures';
 import { LOOKS } from './art/archetypes';
 import { propFigure } from './art/stand-in';
@@ -58,6 +59,13 @@ export type Palette = Record<OverlayKind | 'hover', number>;
 export const PALETTES: Record<'normal' | 'colorblind', Palette> = {
   normal: { reach: 0x329dff, attack: 0xd0383a, magic: 0x9b5cff, heal: 0x47c776, hazard: 0xff8a2a, target: 0xffc860, buff: 0x47c776, hover: 0xffc860 },
   colorblind: { reach: 0x56b4e9, attack: 0xd55e00, magic: 0xcc79a7, heal: 0x009e73, hazard: 0xf0e442, target: 0xffffff, buff: 0x009e73, hover: 0xffffff },
+};
+
+/** What a mark of the expansion bestiary means for whoever stands on it: a blow to come, harm, a hindrance, or something of its owner's. */
+const MARK_LOOK: Record<MarkKind, OverlayKind> = {
+  blow: 'attack', charge: 'attack', harm: 'hazard', surge: 'hazard', spike: 'hazard',
+  toll: 'magic', mud: 'magic', chill: 'magic', snare: 'magic', duel: 'magic',
+  cover: 'target', light: 'target', shard: 'target', perch: 'target', echo: 'target', refuge: 'target', vestige: 'target',
 };
 
 export interface BoardOptions {
@@ -131,11 +139,19 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', tavia: 'seradyn', votary: 'maelis', ennis: 'maelis', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin' };
+/** A long-bodied beast lies along the cells it covers: of the two ways to lie, the one that looks nearest to `yaw`. */
+const lying = (kind: MiniatureKind, u: Unit, yaw: number) => {
+  const x = Math.abs(u.tail?.x ?? 0), y = Math.abs(u.tail?.y ?? 0);
+  if (x === y || !beastOf(kind)?.long) return yaw;
+  const axis = x > y ? Math.PI / 2 : 0;
+  return Math.cos(yaw - axis) >= 0 ? axis : axis + Math.PI;
+};
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
+  mourning_root: { prop: 'broken_pillar', height: 1.1 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
   crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
   echo_mirror: { prop: 'seal', height: 1.4 }, // the mirrors of II-2a, standing seals until their own model
@@ -203,6 +219,27 @@ function makeTileTexture(): THREE.Texture {
   return t;
 }
 
+/** What a creature left on the floor: stripes if it hurts, dots if it hinders, a ring if it harms nobody. Never the bare frame of a square one can walk to. */
+const markTextures = new Map<string, THREE.Texture>();
+function markTexture(look: OverlayKind): THREE.Texture {
+  const shape = look === 'magic' ? 'dots' : look === 'target' ? 'ring' : 'stripes', made = markTextures.get(shape);
+  if (made) return made;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.strokeStyle = g.fillStyle = 'white';
+  g.globalAlpha = 0.16; g.fillRect(6, 6, 116, 116);
+  g.globalAlpha = 0.95; g.lineWidth = 5; g.strokeRect(8, 8, 112, 112);
+  g.beginPath(); g.rect(8, 8, 112, 112); g.clip();
+  g.globalAlpha = 0.62;
+  if (shape === 'stripes') { g.lineWidth = 11; for (let i = -128; i < 256; i += 28) { g.beginPath(); g.moveTo(i, 128); g.lineTo(i + 128, 0); g.stroke(); } }
+  else if (shape === 'dots') for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(25 + x * 26, 25 + y * 26, 6.5, 0, 7); g.fill(); }
+  else { g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 34, 0, 7); g.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  markTextures.set(shape, t);
+  return t;
+}
 /** Every loader three has reports here. */
 let loading = false;
 THREE.DefaultLoadingManager.onStart = () => { loading = true; };
@@ -923,7 +960,7 @@ export class BoardRenderer {
     this.syncFog(s, instant || first);
     this.syncObjects(s, instant || first);
     this.syncUnits(s);
-    this.syncTelegraphs(s.telegraphs);
+    this.syncTelegraphs(s.telegraphs, s.marks);
     this.syncLava(s);
     this.syncPits(s);
     if (first) this.focusParty(true);
@@ -1141,7 +1178,10 @@ export class BoardRenderer {
     g.children.slice(1, 10).forEach((c) => (c.position.y = o.state === 'armed' ? 0.08 : 0.0));
   }
 
-  private kindOf(u: Unit): MiniatureKind { return (STAND_IN[u.defId] ?? u.defId) as MiniatureKind; }
+  private kindOf(u: Unit): MiniatureKind {
+    const kind = STAND_IN[u.defId] ?? u.defId;
+    return (u.captain && beastOf(kind)?.captain ? `${kind}_captain` : kind) as MiniatureKind;
+  }
 
   private syncUnits(s: GameState) {
     const seen = new Set<string>();
@@ -1156,12 +1196,13 @@ export class BoardRenderer {
       let v = this.units.get(u.id);
       if (!v) v = this.createUnitView(u);
       if (!v.moving) {
-        // a large monster (§15) stands in the middle of the two cells it covers, on a long plinth
+        // a large monster (§15) stands in the middle of the cells it covers, on a plinth as big as they are
         const tx = (u.tail?.x ?? 0) / 2, ty = (u.tail?.y ?? 0) / 2;
         const at = u.hidden ?? u; // a vanished hero waits where its token lies
         v.mini.root.position.set(at.x + 0.5 + tx, this.cellY(at.x, at.y, at.z), at.y + 0.5 + ty);
         const plinth = v.mini.root.userData['plinth'] as THREE.Mesh | undefined;
-        if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + this.cellY(u.x, u.y, u.z), u.y + 0.5 + ty); plinth.rotation.y = u.tail?.x ? 0 : Math.PI / 2; plinth.visible = !u.dead; }
+        if (plinth) { plinth.position.set(u.x + 0.5 + tx, 0.012 + this.cellY(u.x, u.y, u.z), u.y + 0.5 + ty); plinth.scale.set(Math.abs(u.tail?.x ?? 0) + 0.86, 1, Math.abs(u.tail?.y ?? 0) + 0.86); plinth.visible = !u.dead; }
+        v.mini.root.rotation.y = lying(v.mini.kind, u, v.mini.root.rotation.y);
       }
       v.mini.setDowned(u.downed);
       v.mini.setStatuses?.(u.statuses.map((x) => x.id));
@@ -1202,8 +1243,8 @@ export class BoardRenderer {
     const mini = isPlant(u.defId) ? plantFigure(u.defId, { quality: this.opts.quality, seed: u.x * 7 + u.y }) : u.defId === 'ember_crow' ? crowFigure({ seed: u.x * 5 + u.y }) : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
-      // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
-      const plinth = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x722634, transparent: true, opacity: 0.45, depthWrite: false }));
+      // flat burgundy slab under all its cells; lives in the scene so the figure's own turning does not swing it
+      const plinth = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x722634, transparent: true, opacity: 0.45, depthWrite: false }));
       mini.root.userData['plinth'] = plinth;
       this.scene.add(plinth);
     }
@@ -1344,13 +1385,16 @@ export class BoardRenderer {
     this.pitMesh.instanceMatrix.needsUpdate = true;
   }
 
-  private syncTelegraphs(ts: Telegraph[]) {
+  private syncTelegraphs(telegraphs: Telegraph[], marks: Mark[] = []) {
+    // a mark wears out square by square, so what is left of it is part of its name
+    const ts = [...telegraphs.map((t) => ({ id: t.id, cells: t.cells, look: 'hazard' as OverlayKind, map: null as THREE.Texture | null })), ...marks.map((m) => ({ id: `${m.id}:${m.cells.map((c) => `${c.x},${c.y}`).join(' ')}`, cells: m.cells, look: MARK_LOOK[m.kind], map: markTexture(MARK_LOOK[m.kind]) }))];
     const ids = new Set(ts.map((t) => t.id));
     for (const [id, m] of this.telegraphMeshes) if (!ids.has(id)) { m.removeFromParent(); m.dispose(); this.telegraphMeshes.delete(id); }
     for (const t of ts) {
       if (this.telegraphMeshes.has(t.id)) continue;
       const geo = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
-      const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: makeTileTexture(), color: this.palette.hazard, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }), t.cells.length);
+      const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: t.map ?? makeTileTexture(), color: this.palette[t.look], transparent: true, opacity: 0.9, depthWrite: false, blending: t.map ? THREE.NormalBlending : THREE.AdditiveBlending }), t.cells.length);
+      im.userData['calm'] = t.look === 'target' || t.look === 'magic'; // only what strikes pulses
       const mtx = new THREE.Matrix4();
       t.cells.forEach((c, i) => im.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, this.cellY(c.x, c.y, c.z) + 0.02, c.y + 0.5)));
       im.renderOrder = 4;
@@ -1566,7 +1610,7 @@ export class BoardRenderer {
     const p = v.mini.root.position;
     const dx = c.x + 0.5 - p.x, dz = c.y + 0.5 - p.z;
     if (Math.abs(dx) + Math.abs(dz) < 0.01) return Promise.resolve();
-    const target = Math.atan2(dx, dz);
+    const target = v.moving ? Math.atan2(dx, dz) : lying(v.mini.kind, v.unit, Math.atan2(dx, dz));
     const from = v.mini.root.rotation.y;
     let delta = ((target - from + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
     if (Math.abs(delta) < 0.05) return Promise.resolve();
@@ -1579,22 +1623,23 @@ export class BoardRenderer {
     v.moving = true;
     const root = v.mini.root;
     const end = path[path.length - 1]!;
+    const middle = new THREE.Vector3((v.unit.tail?.x ?? 0) / 2, 0, (v.unit.tail?.y ?? 0) / 2), stand = (c: Cell) => this.cellWorld(c, 0).add(middle);
     if (mode === 'teleport') {
       this.fx.burst(root.position.clone().setY(0.5), 'magic');
       await this.tween.run(0.25 / speed, (k) => root.scale.setScalar(1 - k), ease.inOutCubic);
-      root.position.copy(this.cellWorld(end, 0));
+      root.position.copy(stand(end));
       this.fx.burst(root.position.clone().setY(0.5), 'magic');
       await this.tween.run(0.25 / speed, (k) => root.scale.setScalar(k), ease.outBack);
     } else if (mode === 'knockback') {
-      const from = root.position.clone(), to = this.cellWorld(end, 0);
+      const from = root.position.clone(), to = stand(end);
       await this.tween.run(0.25 / speed, (k) => root.position.lerpVectors(from, to, k), ease.outCubic);
       this.fx.burst(to.clone().setY(0.1), 'dust');
     } else {
       v.mini.setLocomotion(mode === 'leap' ? 'run' : 'walk');
-      const walk = pathWalk([root.position.clone(), ...path.map((c) => this.cellWorld(c, 0))]);
+      const walk = pathWalk([root.position.clone(), ...path.map(stand)]);
       if (walk.length > 0.01) {
         const yaw = (d: THREE.Vector3) => { const by = Math.atan2(d.x, d.z) - root.rotation.y; return Math.atan2(Math.sin(by), Math.cos(by)); };
-        if (Math.abs(yaw(walk.at(0).way)) > 1.6) await this.faceToward(id, path.find((c) => Math.hypot(c.x + 0.5 - root.position.x, c.y + 0.5 - root.position.z) > 0.1)!, speed * 1.4); // about-turn first, any other turn is made on the move
+        if (Math.abs(yaw(walk.at(0).way)) > 1.6) await this.faceToward(id, path.find((c) => stand(c).setY(0).distanceTo(root.position.clone().setY(0)) > 0.1)!, speed * 1.4); // about-turn first, any other turn is made on the move
         const pace = (mode === 'leap' ? 5.1 : 3.57) * speed, ramp = Math.min(0.42, walk.length / 2), seconds = (walk.length + 2 * ramp) / pace;
         let step = 0, last = 0;
         await this.tween.run(seconds, (k) => {
@@ -1607,7 +1652,7 @@ export class BoardRenderer {
           if (mode === 'leap') root.position.y += Math.abs(Math.sin(walk.progress(gone) * Math.PI)) * 0.4;
           for (; step < walk.stops.length && gone >= walk.stops[step]! - 0.01; step++) onStep?.();
         }, ease.linear);
-        root.position.copy(this.cellWorld(end, 0));
+        root.position.copy(stand(end));
       }
       v.mini.setLocomotion('idle');
     }
@@ -2258,7 +2303,7 @@ export class BoardRenderer {
     if (this.shadowRefresh && this.moon) this.moon.shadow.needsUpdate = true;
     this.updateLightPool(dt);
     for (const a of this.ambient) a.update(dt, t);
-    for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(t * 6);
+    for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = m.userData['calm'] ? 0.7 : 0.55 + 0.35 * Math.sin(t * 6);
     if (this.lavaMesh) (this.lavaMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.0 + 0.25 * Math.sin(t * 1.7);
     (this.hoverMesh.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);
     updateWater(t);

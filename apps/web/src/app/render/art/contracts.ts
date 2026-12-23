@@ -10,15 +10,15 @@
  */
 import type * as THREE from 'three';
 import type { HeroId } from '@aoth/game-core';
+import type { BeastKind } from './bestiary';
 import type { Family } from './stone';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
 // ---------------------------------------------------------------- miniatures
 export type MiniatureKind =
-  | HeroId
-  | 'hollow_guard' | 'grave_archer' | 'ashen_cultist' | 'crypt_brute' | 'goblin_archer' | 'barghest'
-  | 'varkhul' | 'brannoc' | 'seradyn' | 'morvane' | 'splig';
+  | HeroId | BeastKind
+  | 'grave_archer' | 'ashen_cultist' | 'morvane' | 'goblin_archer' | 'barghest' | 'varkhul' | 'brannoc' | 'splig';
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'

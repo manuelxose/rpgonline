@@ -27,6 +27,11 @@ export function loadCharacter(kind: MiniatureKind, timing: Partial<Record<string
   return asset;
 }
 
+/** Bestiary figures have true metal, relief and glow maps: only their darkest cloth and iron lifted, and a little light of their own, so they read in a dim crypt. */
+function selfLit(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(.82));').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .16;'); };
+}
+
 type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
 
 /** Shared geometry, separate skeletons and materials for each animated combatant. */
@@ -57,8 +62,9 @@ export class Character {
       obj.castShadow = obj.receiveShadow = true;
       const material = obj.material = obj.material.clone() as THREE.MeshStandardMaterial;
       this.materials.add(material);
-      if (!material.map) paint(material); // textured figures (Tripo) carry their own surface
-      else heroic(material);
+      if (!material.map) paint(material);
+      else if (material.userData['sculpted']) selfLit(material);
+      else heroic(material); // textured figures (Tripo) carry their own surface
       height = Math.max(height, obj.geometry.boundingBox!.max.y);
       // The material groups share the position buffer. Use a fixed envelope for motion.
       obj.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,height*.45,0),height*1.1);

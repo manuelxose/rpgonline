@@ -8,6 +8,7 @@ import { bake, live } from './bake';
 import { SPLIG_PORTRAIT } from './splig';
 import { HEROES, isHeroId, type HeroId } from '@aoth/game-core';
 import { clipFor, LOOKS, stanceOf } from './archetypes';
+import { beastOf } from './bestiary';
 import { Character, loadCharacter } from './character';
 import { CLIPS } from './clips';
 import { HeroFigure, loadHero } from './hero-figure';
@@ -1224,15 +1225,18 @@ function buildSplig(baseTop: number): Built {
     dispose: () => { map.dispose(); token.material.dispose(); } };
 }
 
+/** Figures of the bestiary never had a stand-in: an empty plinth until they load. */
+const buildAbsent = (baseTop: number): Built => { const j = joints({ scale: 1, leg: .3, torso: .32, shoulder: .16, hip: .09, arm: .3 }, baseTop); return { j, height: 1.4, muzzle: j.handR, baseRadius: .4, extras: [], gait: 1, weaponArm: 'R' }; };
+
 type Foe = Exclude<MiniatureKind, HeroId>;
 /** What stands on the board while a hero's figure loads. */
 const HERO_STAND = { warrior: buildKael, scout: buildSylra, mage: buildEldric, healer: buildMaelis };
-const BUILDERS: Record<Foe, (baseTop: number) => Built> = {
+const BUILDERS: Partial<Record<Foe, (baseTop: number) => Built>> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
   crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, morvane: buildSeradyn, splig: buildSplig,
 };
-const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6, morvane: 0.5, splig: 0.44 };
-export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : FOE_RADIUS[kind] ?? .4;
+const FOE_RADIUS = { grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, morvane: 0.5, varkhul: 0.62, brannoc: 0.6, splig: 0.44 };
+export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : beastOf(kind)?.radius ?? FOE_RADIUS[kind as keyof typeof FOE_RADIUS] ?? .4;
 
 // ---------------------------------------------------------------- animation
 interface OneShot { name: OneShotAnim; clip: string; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
@@ -1298,7 +1302,7 @@ class MiniatureImpl implements Miniature {
     this.plinth = base.group;
     this.ring = base.ring;
     this.ringMat = base.ring.material as THREE.MeshBasicMaterial;
-    this.b = isHeroId(kind) ? HERO_STAND[HEROES[kind]!.archetype!](base.top) : BUILDERS[kind](base.top);
+    this.b = isHeroId(kind) ? HERO_STAND[HEROES[kind]!.archetype!](base.top) : (BUILDERS[kind] ?? buildAbsent)(base.top);
     if (isHeroId(kind)) {
       const j=this.b.j;
       j.handR.name='WeaponR';

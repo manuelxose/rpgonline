@@ -1,5 +1,19 @@
 # Progreso de arte — M03-B
 
+## Ampliación del bestiario (diciembre de 2026)
+
+Las 40 criaturas y los 7 jefes del documento de ampliación tienen figura, reglas y ficha: 47 figuras esculpidas con el mismo taller que las del inventario, sin servicios de pago ni modelos ajenos. Los capitanes son la misma figura a ×1,15 con peana granate y ascuas, no un modelo aparte.
+
+La revisión independiente aprueba 29 de 47; el resto queda en PARTIAL con el motivo escrito en [bestiary/README.md](bestiary/README.md). Reglas, equilibrio y límites, en [BESTIARIO.md](../BESTIARIO.md). [Mediciones](PERFORMANCE.md).
+
+## Bestiario del inventario (diciembre de 2026)
+
+Las 29 referencias del inventario tienen figura en el juego: cinco ya existían y se conservan (Splig, arquero goblin, barghest y, de El Puente de Raíces, Morvane y el Cultista de Ceniza) y las demás son 28 figuras nuevas contando variantes y capitanes. Las esculturas propias de esos dos últimos quedan como alternativa en `bestiary/morvane/` y `bestiary/ashen_cultist/`. La trigésima carta que anuncia el inventario no está descrita y queda pendiente de confirmar.
+
+Cada una se esculpe con código en Blender (`pnpm blender art/scripts/bestiary/build.py <id>`): volumen, malla, UV, color, relieve, rugosidad y brillo horneados a 2K, esqueleto, pesos, 26 clips, GLB, `.blend`, retrato y láminas. La anatomía humana sale de la base CC0 de MPFB. No se ha usado ningún servicio de pago ni ningún modelo ajeno.
+
+La revisión independiente aprueba 21 de 28; el resto queda en PARTIAL con el motivo escrito. El cuadro completo, con ficha, huella, clips, capturas y veredicto de cada figura, está en [bestiary/README.md](bestiary/README.md). [Mediciones](PERFORMANCE.md).
+
 En `feature/rootbridge-cinematic`, [El Puente de Raíces](PUENTE-DE-RAICES.md): Barranco y Corazón de Savia, sabuesos, cuervos, y Cultista y Morvane sobre base anatómica. Dos revisiones independientes; ningún elemento rechazado, ninguno aprobado sin reservas.
 
 ## Dados de referencia
