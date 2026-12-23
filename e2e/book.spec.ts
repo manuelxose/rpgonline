@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { BookProgress } from '../packages/game-core/src/index';
 import { ITEMS } from '../packages/game-core/src/content/items';
-import { fastSettings, idle, missingOwnerVoice, playUntilOver, view, test } from './helpers';
+import { fastSettings, idle, missingOwnerVoice, playUntilOver, send, view, test } from './helpers';
 
 const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
 const pages = (p: Page) => p.locator('.pages');
@@ -87,7 +87,7 @@ test('la compañía se presenta en el cruce y entra por el bosque del Paso del C
   expect((await view(page))!.mapId).toBe('raven_pass');
 });
 
-test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', async ({ page }) => {
+test('Rellegar desde el libro abre con su cinemática, y al salir con el Registro se cobra lo prometido', async ({ page }) => {
   await fastSettings(page);
   await page.goto('/');
   await page.getByTestId('campaign-book').click();
@@ -98,10 +98,33 @@ test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', 
   await travel(page, 'rellegar');
   await readUntil(page, b => b.phase === 'mission');
   await enlist(page);
-  await pages(page).getByTestId('book-play').click();
+  await pages(page).getByTestId('book-play').click({ timeout: 150_000 }); // the click returns once the board is up
   await expect(page.getByTestId('mission-intro')).toContainText('Acto I · Herederos de Sangre');
   await expect(page.getByTestId('mission-intro')).toHaveCount(0, { timeout: 60_000 }); // left to end by itself; mission-intro.spec.ts skips it
   expect((await view(page))!.mapId).toBe('rellegar_ford');
+  // both ways out are walked with a real step; what the party would have found on the way is put in its hands
+  await idle(page);
+  const step = async (at: [number, number], to: [number, number], ...bag: string[]) => {
+    await page.evaluate(([at, bag]) => {
+      const { session } = (window as any).__aoth.game, s = structuredClone(session.localState), rest = ['sylra', 'eldric', 'maelis'];
+      Object.assign(s.units.kael, { x: at[0], y: at[1], ap: 2, move: 5, activated: false }); s.units.kael.inventory.push(...bag); s.activeHeroId = 'kael';
+      if (s.mapId === 'rellegar_ford') { s.objects.gate_14_13.state = 'open'; s.flags.by_key = 1; rest.forEach((h, i) => Object.assign(s.units[h], { x: 14 + (i % 2), y: 15 + (i >> 1) })); }
+      session.localState = s;
+    }, [at, bag] as const);
+    await send(page, { type: 'move', heroId: 'kael', to: { x: to[0], y: to[1] } } as never);
+  };
+  await step([14, 14], [15, 14]);
+  await expect.poll(async () => (await view(page))?.mapId, { timeout: 60_000 }).toBe('rellegar_archives');
+  await idle(page);
+  await step([19, 22], [19, 23], 'sleepers_register', 'sunk_lantern');
+  await expect(page.getByTestId('ending')).toHaveText('El archivo, en pie', { timeout: 60_000 });
+  await expect(page.getByTestId('prizes').locator('li')).toHaveText([/1 PE para cada héroe/, /25 de oro por héroe/, /Farol de Rellegar, para los héroes/, /Farrow/]);
+  await page.screenshot({ path: 'docs/evidencias/rellegar/recompensas.jpg', type: 'jpeg', quality: 88 });
+  const b = await prog(page);
+  expect(Object.values(b.party).some((h) => h.inventory.includes('rellegar_lantern'))).toBe(true);
+  expect(b.hollow?.relics).toContain('farrow_seal');
+  expect(b.xp).toEqual({ kael: 1, sylra: 1, eldric: 1, maelis: 1, hollow: 1 }); // both sides learn, whoever wins
+  expect(b.purse.gold).toBe(100);
 });
 
 test('Rellegar en el libro: cada final tiene sus páginas, y Merick escribe a quien no lo hizo retroceder', async ({ page }) => {

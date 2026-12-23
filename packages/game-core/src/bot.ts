@@ -443,7 +443,7 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | nu
     const step = cells.find((c) => c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0)) ?? stepToward(s, hero, to, cells);
     return step ? { type: 'move', heroId: hid, to: { x: step.x, y: step.y, ...(step.z ? { z: step.z } : {}) } } : null;
   };
-  const exits = (enc.triggers ?? []).filter((t) => t.on.type === 'enters' && t.on.all && t.do.some((a) => a.type === 'end') && (t.when ?? []).every((c) => holds(ctx, c)))
+  const exits = (enc.triggers ?? []).filter((t) => t.on.type === 'enters' && t.do.some((a) => a.type === 'end') && heroes(s).some((h) => !h.downed && (t.when ?? []).every((c) => holds(ctx, c, h))))
     .flatMap((t) => [(t.on as { area: string | string[] }).area].flat());
   if (exits.length) {
     if (exits.includes(map.areaAt(hero.x, hero.y, hero.z) ?? '')) return { type: 'endActivation', heroId: hid };
@@ -451,6 +451,13 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | nu
     const cells = far.filter((c) => exits.includes(map.areaAt(c.x, c.y, c.z) ?? '')).sort((a, b) => a.cost - b.cost);
     const goal = cells[Math.min(cells.length - 1, 3)];
     const step = goal && go(goal);
+    if (step) return step;
+  }
+  // the roof before anything else, once it hangs from two pillars and one of them is about to go
+  const up = Object.values(s.objects).filter((o) => o.kind === 'support' && o.state !== 'fallen'), weak = up.length <= 2 ? up.find((o) => o.hp === 1) : undefined;
+  if (weak && hero.ap > 0) {
+    if (chebyshev(weak, hero) <= 1 && levelGap(map, hero, weak) <= 2) return { type: 'interact', heroId: hid, objectId: weak.id };
+    const near = far.filter((c) => c.cost <= 8 && chebyshev(c, weak) <= 1 && levelGap(map, c, weak) <= 2).sort((a, b) => a.cost - b.cost)[0], step = near && go(near);
     if (step) return step;
   }
   if (foes.some((f) => chebyshev(f, hero) <= 4)) return null;

@@ -19,6 +19,10 @@ interface Section {
 const SECTIONS: Section[] = [
   { key: 'objectives', title: 'Objetivos principales', path: ['objectives'], fields: [id, { k: 'text', label: 'Texto', t: 'id' }, { k: 'total', label: 'Total', t: 'num' }], make: { id: 'objetivo', text: 'Nuevo objetivo', total: 1 } },
   { key: 'goals', title: 'Objetivos secundarios', path: [...ENC, 'goals'], fields: [id, { k: 'text', label: 'Texto', t: 'prose' }, { k: 'total', label: 'Total', t: 'num', opt: true }], make: { id: 'secundario' } },
+  { key: 'outcomes', title: 'Finales', hint: 'Un final por desenlace de «Terminar el encuentro». «hollow» es la caída de todo el grupo.', path: [...ENC, 'outcomes'], byId: true,
+    fields: [{ k: 'title', label: 'Título', t: 'prose' }, { k: 'text', label: 'Lo que se cuenta', t: 'prose' }, { k: 'scene', label: 'Escena', t: 'pick', from: 'endings', opt: true }], make: {} },
+  { key: 'prizes', title: 'Reliquias al terminar', hint: 'Gane quien gane: para los héroes si alguno lleva el objeto; si no, para la Hueca.', path: [...ENC, 'prizes'],
+    fields: [{ k: 'relic', label: 'Reliquia', t: 'pick', from: 'relics' }, { k: 'item', label: 'Objeto que hay que llevar', t: 'pick', from: 'items', opt: true }], make: { relic: 'rellegar_lantern' } },
   { key: 'enemies', title: 'Enemigos', hint: 'Se colocan en Pintar. Aquí, cuántos héroes hacen falta para que aparezcan y qué hacen además de pelear.', path: ['enemies'],
     fields: [{ k: 'defId', label: 'Tipo', t: 'pick', from: 'enemies' }, ...xy, { k: 'party', label: 'Desde n.º de héroes', t: 'num', opt: true }, { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }] },
   { key: 'props', title: 'Objetos', path: [...ENC, 'props'], fields: [id, { k: 'look', label: 'Aspecto', t: 'pick', from: 'looks' }, ...xy, { k: 'name', label: 'Nombre', t: 'prose' },

@@ -125,8 +125,9 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
       const e = (d + q) % 4, [ex, ey] = DIRS[e]!, cx = x + dx + ex, cy = y + dy + ey;
       if (!bare(x, y, e) && !(inner && built(cx, cy) && map.groundY(cx, cy) > map.groundY(x, y) - 0.05)) continue;
       const on = wall(cx, cy) && map.groundY(cx, cy) > map.groundY(x, y) - 0.05 ? 1 : -1;
-      const by = on > 0 ? 0.13 : short;
       if (on < 0 && ex === dy && ey === -dx) end = '_end';
+      if (on < 0 && built(x + ex, y + ey)) continue; // no corner: the same wall goes on, a step lower
+      const by = on > 0 ? 0.13 : short;
       px += ex * by * on; pz += ey * by * on; span += 2 * by * on;
     }
     return { px, pz, wide: span === 1 ? undefined : [span, 1] as [number, number], end };
@@ -146,6 +147,8 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
       put(kind, { x: at.px - dx * back, y: top, z: at.pz - dy * back, turn, cell: key, fold: top, sink: SINK, wide: at.wide });
     }
     DIRS.forEach(([dx, dy], d) => { if (!f.has(d) && !built(x + dx, y + dy)) put('wall_back', { x: x + 0.5, y: top, z: y + 0.5, turn: d * Math.PI / 2, cell: key, fold: top, sink: SINK }); });
+    // where the next stretch stands lower its end shows, and is closed with quoins
+    DIRS.forEach(([dx, dy]) => { if (built(x + dx, y + dy) && map.groundY(x + dx, y + dy) < top - 0.2) put('wall_end', { x: x + 0.5 + dx * 0.3, y: top, z: y + 0.5 + dy * 0.3, turn: Math.atan2(-dy, dx), cell: key, fold: top, sink: SINK }); });
     // above lower ground, rock or another wall, it stands on masonry too
     DIRS.forEach(([dx, dy], d) => {
       const nx = x + dx, ny = y + dy;
@@ -153,8 +156,8 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
       let low = top;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.inBounds(nx + i, ny + j)) low = Math.min(low, map.groundY(nx + i, ny + j));
       if (!wall(nx, ny)) low = Math.max(low, top - 2); // the rock comes up to there
-      const { px, pz, wide, end } = fit(x, y, d, true);
-      stack(px + dx * 0.64, pz + dy * 0.64, d * Math.PI / 2, key, low, top, wide, end);
+      const { px, pz, wide, end } = fit(x, y, d, true), out = built(nx, ny) ? 0.9 : 0.64; // over a lower stretch its end comes out to where that begins
+      stack(px + dx * out, pz + dy * out, d * Math.PI / 2, key, low, top, wide, end);
     });
     // a joint three cells away from any pier gets one of its own
     for (const [jx, jy] of [[1, 0], [0, 1]] as const) {
@@ -482,7 +485,7 @@ export function buildVault(map: GameMap, shape: TerrainShape) {
       }
       for (const p of pillars) {
         const at = p.position, left = (p.userData['left'] ??= { value: new THREE.Vector2(1, at.y + 0.5) }) as { value: THREE.Vector2 };
-        p.traverse((o) => { if (o instanceof THREE.Mesh && !o.userData['veil'] && o.material.isMeshStandardMaterial && o.material.userData['lamp']) { o.userData['veil'] = true; o.material = veiled(o.material as THREE.MeshStandardMaterial, left); owned.push(o.material as THREE.Material); } });
+        p.traverse((o) => { if (o instanceof THREE.Mesh && !o.material.userData['veil'] && o.material.isMeshStandardMaterial && o.material.userData['lamp']) { o.material = veiled(o.material as THREE.MeshStandardMaterial, left); owned.push(o.material as THREE.Material); } });
         const hides = watch.some((v) => { // nearer to it than half a cell somewhere along the look, below its head
           const dx = eye.x - v.x, dz = eye.z - v.z, k = THREE.MathUtils.clamp(((at.x - v.x) * dx + (at.z - v.z) * dz) / (dx * dx + dz * dz), 0, 1);
           return k > 0.01 && Math.hypot(v.x + dx * k - at.x, v.z + dz * k - at.z) < 0.62 && v.y + (eye.y - v.y) * k < at.y + 3.8;

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { ActionDef, ConditionDef, RoleDef, TriggerOn } from '@aoth/game-core';
 
 /** Where a choice comes from: the map being edited or the game's content. */
-export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'tones' | 'sides' | 'acts' | 'rules';
+export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules';
 type Union = 'action' | 'condition' | 'on' | 'role';
 /** One property of an encounter object and how it is edited. `opt`: may be left out. */
 export type Field = { k: string; label: string; opt?: true } & (
@@ -22,8 +22,9 @@ type Schema<T extends string> = Record<T, { label: string; fields: Field[]; make
 const ACTIONS: Schema<ActionDef['type']> = {
   say: { label: 'Narrar', fields: [{ k: 'text', label: 'Texto', t: 'prose' }, pick('tone', 'Tono', 'tones', true)] },
   flag: { label: 'Marcar bandera', fields: [{ k: 'id', label: 'Bandera', t: 'id' }] },
-  spawn: { label: 'Refuerzos', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'points'), num('n', 'Cuántos', true), num('perHero', 'Más por héroe desde el 3.º', true), num('hp', 'Vida', true), { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }], make: { n: 1 } },
-  survivors: { label: 'Llegan los supervivientes', fields: [pick('at', 'Punto', 'points')] },
+  spawn: { label: 'Refuerzos', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'spawnPoints'), pick('enter', 'Cómo llegan', 'arrivals', true), num('n', 'Cuántos', true), num('perHero', 'Más por héroe desde el 3.º', true), num('hp', 'Vida', true), { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }], make: { n: 1 } },
+  survivors: { label: 'Llegan los supervivientes', fields: [pick('at', 'Punto', 'points'), pick('enter', 'Cómo llegan', 'arrivals', true)] },
+  turn: { label: 'Un jefe cambia de actitud', fields: [pick('defId', 'Enemigo', 'enemies')] },
   reveal: { label: 'Descubrir área', fields: [pick('area', 'Área', 'areas')] },
   wake: { label: 'Despertar', fields: [pick('defId', 'Enemigo', 'enemies')] },
   open: { label: 'Abrir', fields: [pick('object', 'Puerta, reja o palanca', 'gates')] },
@@ -56,7 +57,7 @@ const CONDITIONS: Schema<ConditionDef['type']> = {
   clock: { label: 'Reloj', fields: [num('min', 'Mínimo')], make: { min: 1 } },
   entered: { label: 'Cómo acabó el encuentro anterior', fields: [{ k: 'by', label: 'Desenlaces (separados por comas)', t: 'id' }, bool('not', 'Ninguno de ellos')], make: { by: [] } },
   alive: { label: 'Enemigo en pie', fields: [pick('defId', 'Enemigo', 'enemies'), bool('not', 'Ya no')] },
-  holding: { label: 'Alguien lleva', fields: [pick('item', 'Objeto', 'items'), bool('not', 'Nadie')] },
+  holding: { label: 'Alguien lleva', fields: [pick('item', 'Objeto', 'items'), bool('self', 'Justo quien lo activa'), bool('not', 'Nadie')] },
 };
 const ONS: Schema<TriggerOn['type']> = {
   start: { label: 'Al empezar', fields: [] }, round: { label: 'Cada ronda', fields: [] }, hollow: { label: 'En el turno del Hueco', fields: [] },

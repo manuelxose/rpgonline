@@ -161,6 +161,16 @@ def wall_back(p):
     p.row(('slab_1', 'tread_2', 'tread_0'), -0.5, 0.5, 3.03, -0.155, 0.34, 0.14, length=0.75)
 
 
+@piece
+def wall_end(p):
+    """Quoins that close the end of a wall where the next stretch stands lower, right through its thickness; its outer face is x = 0.3."""
+    n, h = 9, 2.95 / 9
+    for i in range(n):
+        m = p.rnd.uniform(-0.1, 0.1); z = (i + 0.5) * h
+        for a, b in ((F - 0.015, m), (m, -F + 0.015)): p.put(p.pick(0.36), (0.11 + (0.012 if i % 2 else 0), (a + b) / 2, z), (b - a - 0.006, 0.38, h - 0.006), turn=PI / 2)
+    p.box((0.1, 0, 1.45), (0.32, -2 * F - 0.06, 2.88), MORTAR)
+
+
 def snapped(fall):
     """Shapes a drum as the lower half of a break: it falls to one side by `fall` and is jagged all over."""
     return lambda q: np.column_stack([q[:, 0], q[:, 1], np.where(q[:, 2] > 0, q[:, 2] * (0.35 + fall * q[:, 0] + 0.3 * fall * q[:, 1] + 0.34 * np.sin(q[:, 1] * 17 + q[:, 0] * 9) + 0.2 * np.sin(q[:, 0] * 31 - q[:, 1] * 13)), q[:, 2])])
@@ -290,7 +300,7 @@ def bay_saint(p):
     """A niche with the monk of the lantern carved in it, a ledge of candles at its feet."""
     r, z = 0.66, 1.72
     bay(p, r, z, sill=0.62, frieze='frieze_leaf')
-    p.put('panel', (0, -0.15, 1.36), (1.26, 0.2, 1.5), tint=PALE, jitter=0)
+    p.put('panel', (0, -0.15, 1.51), (1.34, 0.2, 1.8), tint=PALE, jitter=0)
     p.row('cornice', -0.78, 0.78, 0.52, F - 0.02, 0.36, 0.22, length=0.52, tint=PALE)
     for i, x in enumerate((-0.56, -0.47, -0.4, 0.42, 0.5, 0.58)): candle(p, x, F - 0.12 + (i % 2) * 0.05, 0.63, 0.06 + (i * 37 % 5) * 0.02)
 
@@ -386,7 +396,7 @@ def bay_hearth(p):
 def portal(p, n, fallen=False):
     """An arch of n cells between two rooms, seen from both sides. The hall over it is gone: at one end the wall still stands to
     its coping, at the other it has come down to the back of the ring. `fallen`: the crown went with it."""
-    w = n / 2; r = {1: 0.42, 2: 0.9, 3: 1.36, 4: 1.84}[n]; z = {1: 1.75, 2: 1.42, 3: 1.16, 4: 0.68}[n]; ring = 0.3; whole = 1 if fallen or n == 1 else 0.3  # 1: no wall left over it, the ring alone
+    w = n / 2; r = {1: 0.46, 2: 0.9, 3: 1.36, 4: 1.84}[n]; z = {1: 1.8, 2: 1.42, 3: 1.16, 4: 0.68}[n]; ring = 0.21 if n == 1 else 0.3; whole = 1 if fallen or n == 1 else 0.3  # 1: no wall left over it, the ring alone
     back = lambda x: z + math.sqrt(max((r + ring) ** 2 - x * x, 0))
     ends = (0.33, 0.75) if fallen else (1, 1)  # of the half turn, where the ring breaks off
     missing = lambda x: fallen and math.cos(PI * ends[1]) * (r + ring) < x < math.cos(PI * ends[0]) * (r + ring)
@@ -399,8 +409,8 @@ def portal(p, n, fallen=False):
         p.leaf(-w - 0.1, w + 0.1, z, 2.72, F, turn=t, hole=lambda a, b: (0, max(0.0, math.sqrt(max((r + ring * 0.6) ** 2 - max(a - z, 0) ** 2, 0)))), tooth=0, top=lambda x: top(x * s))
         if whole < 1: p.row('cornice', *sorted((w * whole * s, w * s)), 2.84, F + 0.07, 0.30, 0.25, turn=t, tint=1.04)
     if whole < 1: p.row(('slab_1', 'tread_2'), w * whole, w, 3.03, 0, 0.66, 0.14, length=0.75, tint=PALE * SOOT)
-    stones = lambda turn: max(3, round(PI * turn * (r + ring / 2) / 0.28))
-    m = max(4, round(w * 7))
+    stones = lambda turn: max(3, round(PI * turn * (r + ring / 2) / (0.2 if n == 1 else 0.28)))
+    m = max(4, round(w * 7)) if n > 1 else 0
     for i in range(m):  # its heart, bare where the facing fell
         x = -w + (i + 0.5) * w * (1 + whole) / m; h = top(x) - 0.12; low = max(z, back(x) - 0.1) if abs(x) < r + ring else 0.2
         if h - low < 0.03: continue
@@ -419,13 +429,16 @@ def portal(p, n, fallen=False):
                 p.put(f'rubble_{i % 3}', (math.cos(t) * d, -0.24 + 0.053 * i, z + math.sin(t) * d), np.array((0.17, 0.15, 0.14)) * p.rnd.uniform(0.7, 1.15), turn=i * 1.3, tilt=(i * 0.7, 0), tint=0.8, jitter=0.4)
     over = 0 if whole == 1 else math.acos(min(1, (w * whole + 0.08) / (r + ring)))  # where the standing wall takes over from it
     for a, b in (((over, PI * ends[0]), (PI * ends[1], PI)) if fallen else ((over, PI),)):
-        if b - a > 0.15: p.arch(0, z, r + ring + 0.005, 0.13, -0.26, 0.52, tint=0.92, start=a, end=b, count=max(2, round((b - a) * (r + ring) / 0.36)))
-    m = round(z / 0.33)
+        if b - a > 0.15 and n > 1: p.arch(0, z, r + ring + 0.005, 0.13, -0.26, 0.52, tint=0.92, start=a, end=b, count=max(2, round((b - a) * (r + ring) / 0.36)))
+    m = round(z / 0.33); jamb = max(2 * (w - r) + 0.04, 0.27)
     for sg in (-1, 1):  # the jambs, bonded right through
-        for i in range(m): p.put(p.pick(0.68), (sg * (w - 0.02), 0, (i + 0.5) * z / m), (0.60 if i % 2 else 0.54, 2 * (w - r) + 0.04, z / m - 0.006), turn=PI / 2, tint=1.02)
+        for i in range(m): p.put(p.pick(0.68), (sg * (r - 0.04 + jamb / 2), 0, (i + 0.5) * z / m), (0.60 if i % 2 else 0.54, jamb, z / m - 0.006), turn=PI / 2, tint=1.02)
     for sg in (-1, 1):  # above them its two faces are tied by quoins, for the pier at its end may be cut down
         n_q = max(0, round((top(sg * w) - z) / 0.33)) if whole < 1 else 0
         for i in range(n_q): p.put(p.pick(0.68), (sg * (w + 0.02), 0, z + (i + 0.5) * (top(sg * w) - z) / n_q), (0.60 if i % 2 else 0.54, 0.26, (top(sg * w) - z) / n_q - 0.006), turn=PI / 2)
+    if n == 1:  # too narrow for shafts: a plain impost under the ring
+        for sg in (-1, 1): p.put('block', (sg * (r + 0.09), 0, z - 0.08), (0.34, 0.7, 0.16), tint=PALE, jitter=0.004); p.put('block', (sg * (r + 0.09), 0, 0.13), (0.34, 0.7, 0.26), tint=0.96, jitter=0.004)
+        return
     for sg in (-1, 1): capital(p, (sg * (r + 0.12), 0, z - 0.12), (0.4, 0.7, 0.26))
     shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, -0.2, cap=0.02); shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, 0.2, cap=0.02)
 
@@ -461,14 +474,14 @@ E = 0.5
 @piece
 def retain(p):
     """One unit of retaining wall."""
-    p.box((0, E + 0.14, 0.5), (1, 0.1, 1), MORTAR)
+    p.box((0, E + 0.14, 0.5), (0.92, 0.1, 1), MORTAR)  # short of both ends, or it would show in the face it meets at a corner
     p.leaf(-0.5, 0.5, 0, 1, E - 0.1, tint=0.9)
 
 
 @piece
 def retain_end(p):
     """The same where it turns an outer corner: cut flush, for its teeth would come out through the next face."""
-    p.box((0, E + 0.14, 0.5), (1, 0.1, 1), MORTAR)
+    p.box((0, E + 0.14, 0.5), (0.92, 0.1, 1), MORTAR)
     p.leaf(-0.5, 0.5, 0, 1, E - 0.1, tint=0.9, flush=True)
 
 
@@ -480,13 +493,13 @@ def core(p):
 
 @piece
 def retain_half(p):
-    p.box((0, E + 0.14, 0.25), (1, 0.1, 0.5), MORTAR)
+    p.box((0, E + 0.14, 0.25), (0.92, 0.1, 0.5), MORTAR)
     p.leaf(-0.5, 0.5, 0, 0.5, E - 0.1, tint=0.9)
 
 
 @piece
 def retain_half_end(p):
-    p.box((0, E + 0.14, 0.25), (1, 0.1, 0.5), MORTAR)
+    p.box((0, E + 0.14, 0.25), (0.92, 0.1, 0.5), MORTAR)
     p.leaf(-0.5, 0.5, 0, 0.5, E - 0.1, tint=0.9, flush=True)
 
 

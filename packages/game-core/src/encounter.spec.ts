@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameMap, HERO_IDS, MAPS, applyCommand, autoplay, createGame, encounterProblems, getMap, isWalkable, redactState, supportsLeft, undergroundTemplate, validateMapDef, type GameState } from './index';
-import { besideSupport, crack, encounterOf, fire, run } from './encounter';
+import { besideSupport, crack, encounterOf, endingOf, fire, run } from './encounter';
 import { hasLineOfSight, rockBetween } from './pathfinding';
 import { runHollowTurn, turnOrder } from './engine';
 
@@ -124,6 +124,70 @@ describe('derrumbe', () => {
         if (from !== '20,25' && from !== '5,31') for (const side of ['9,4', '11,4']) expect(seen.has(side), `la biblioteca, ${side}, máscara ${m} desde ${from}`).toBe(true); // either side of the stacks
       }
     }
+  });
+});
+
+describe('refuerzos, salida y premios del archivo', () => {
+  it('desde la cuarta ronda baja un arquero en cada turno del Hueco, uno cada dos si son tres héroes y uno cada tres si son dos, y llega por la escalera', () => {
+    for (const [n, expected] of [[4, [4, 5, 6, 7]], [3, [4, 6]], [2, [4, 7]]] as const) {
+      const s = start('rellegar_archives', 1, n), came: number[] = [];
+      for (s.round = 1; s.round <= 7; s.round++) {
+        for (const u of Object.values(s.units)) if (u.side === 'enemy') u.dead = true; // the group's limit never in the way
+        const ctx = ctxOf(s);
+        fire(ctx, { type: 'hollow' });
+        if (ctx.events.some((e) => e.type === 'spawned' && e.from === 'road')) came.push(s.round);
+      }
+      expect(came, `${n} héroes`).toEqual(expected);
+    }
+  });
+
+  it('Merick derrotado vuelve cinco rondas después, de una llama, junto al pilar más débil', () => {
+    const s = start('rellegar_archives'), merick = Object.values(s.units).find((u) => u.defId === 'merick')!;
+    merick.dead = true;
+    s.objects['pillar_hall']!.hp = 1;
+    fire(ctxOf(s), { type: 'killed', defId: 'merick' });
+    expect(s.goals!['merick']).toBe(1);
+    expect(s.pending!.map((p) => p.round)).toEqual([s.round + 5]);
+    const ctx = ctxOf(s);
+    run(ctx, s.pending![0]!.do);
+    const back = Object.values(s.units).find((u) => u.defId === 'merick' && !u.dead)!, pillar = s.objects['pillar_hall']!;
+    expect(ctx.events).toContainEqual(expect.objectContaining({ type: 'spawned', unitId: back.id, from: 'flame' }));
+    expect(Math.max(Math.abs(back.x - pillar.x), Math.abs(back.y - pillar.y))).toBe(1);
+    expect(back.hp).toBe(Math.ceil(back.maxHp * 0.3));
+  });
+
+  it('basta con que salga quien lleva el Registro, y solo quien lo lleva', () => {
+    const s = start('rellegar_archives');
+    put(s, 'sylra', 12, 3); put(s, 'kael', 20, 24);
+    s.units['sylra']!.inventory.push('sleepers_register');
+    fire(ctxOf(s), { type: 'enters', unit: s.units['kael']! }, s.units['kael']!);
+    expect(s.phase).toBe('heroes');
+    put(s, 'sylra', 20, 25);
+    fire(ctxOf(s), { type: 'enters', unit: s.units['sylra']! }, s.units['sylra']!);
+    expect(s.phase).toBe('victory');
+    expect(endingOf(s, getMap(s.mapId))).toMatchObject({ outcome: 'preserved', scene: 'light', prizes: [{ relic: 'rellegar_lantern', to: 'hollow' }, { relic: 'farrow_seal', to: 'hollow' }] });
+  });
+
+  it('el farol es de quien lo lleve encima al terminar, gane quien gane', () => {
+    const s = start('rellegar_archives');
+    s.units['kael']!.inventory.push('sunk_lantern');
+    for (const o of Object.values(s.objects)) if (o.kind === 'support') crack(ctxOf(s), o, 9);
+    expect(s.phase).toBe('defeat');
+    expect(endingOf(s, getMap(s.mapId))).toMatchObject({ outcome: 'buried', prizes: [{ relic: 'rellegar_lantern', to: 'heroes' }, { relic: 'farrow_seal', to: 'hollow' }] });
+  });
+
+  it('una prueba de atributo enseña sus dados y si se pasa', () => {
+    const s = start('rellegar_archives'), pillar = s.objects['pillar_stair']!;
+    s.revealedAreas.push('escalera', 'umbral', 'sala');
+    pillar.hp = 1;
+    const spot = besideSupport(s, getMap(s.mapId), pillar)[0]!;
+    put(s, 'kael', spot.x, spot.y);
+    const r = applyCommand(s, 'p', { type: 'interact', heroId: 'kael', objectId: pillar.id });
+    expect(r).toMatchObject({ ok: true });
+    const test = r.events.find((e) => e.type === 'test')!;
+    expect(test).toMatchObject({ unitId: 'kael', attribute: 'strength' });
+    expect(test.type === 'test' && test.passed).toBe(r.state.objects[pillar.id]!.hp === 2);
+    expect(test.type === 'test' && test.dice.length).toBe(2);
   });
 });
 

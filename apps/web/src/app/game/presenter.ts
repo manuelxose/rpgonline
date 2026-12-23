@@ -5,8 +5,8 @@
 import { signal } from '@angular/core';
 import {
   ABILITIES, ROSTER, UNIT_DEFS, getMap,
-  type AttackBreakdown, type GameEvent, type GameState, type UpdateMessage,
-  encounterOf,
+  type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameState, type Unit, type UpdateMessage,
+  ITEMS, chebyshev, encounterOf, endingOf,
 } from '@aoth/game-core';
 import { t, tc, tm, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
@@ -18,7 +18,16 @@ import type { BurstKind, ProjectileKind } from '../render/effects';
 import type { Barks, Situation } from './barks';
 
 export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'blue'; id: number }
-export interface Breakdown { attacker: string; target: string; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
+/** The units as they were: whoever shot may be out of sight, and out of the view, a moment later. */
+export interface Breakdown { attacker: Unit; target: Unit; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
+/** The last throw that was not an attack: an attribute test, or the 2 dice of standing up. */
+export type Check = Extract<GameEvent, { type: 'test' }> | Extract<GameEvent, { type: 'revived' }>;
+/** Quest items with a model of their own to be shown when they are found. */
+const FINDS: Record<string, { model: string; hue: number; tilt?: number }> = {
+  sleepers_register: { model: 'mason_register', hue: 0xffd9a0, tilt: 1.13 }, sunk_lantern: { model: 'mason_lantern', hue: 0xffb45e },
+};
+/** Bosses that leave in the flame they came by. */
+const BURNS = new Set(['merick']);
 
 const MAX_ANIMATED_EVENTS = 220;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -28,6 +37,7 @@ export class Presenter {
   readonly busy = signal(false);
   readonly banner = signal<Banner | null>(null);
   readonly breakdown = signal<Breakdown | null>(null);
+  readonly check = signal<Check | null>(null);
   readonly rolling = signal(false);
   readonly finale = signal<{unitId:string; abilityId:string} | null>(null);
   private queue: UpdateMessage[] = [];
@@ -100,6 +110,26 @@ export class Presenter {
       await this.playEvent(e, u.snapshot);
       this.view.set({ ...this.cur!, log: u.snapshot.log, revision: this.cur!.revision });
     }
+    await this.settle();
+  }
+
+  /** Stones still in the air and bundles the water is moving: they overlap one another, and playback waits for all of them at the end. */
+  private falling: Promise<void>[] = [];
+  private async settle() { await Promise.all(this.falling.splice(0)); }
+
+  /** Dice that strike nobody: healing, tests and standing up. */
+  private async supportRoll(rolls: DieRoll[]) {
+    this.rolling.set(true);
+    this.sfx('dice');
+    await this.tray.roll([{ rolls, group: 'support' }], this.diceSpeed);
+    this.rolling.set(false);
+  }
+  /** Those same dice when they decide something: the panel tells the result once they have stopped. */
+  private async playCheck(e: Check) {
+    this.breakdown.set(null);
+    this.check.set(null);
+    await this.supportRoll(e.dice!);
+    this.check.set(e);
   }
 
   private showBanner(title: string, sub?: string, tone: Banner['tone'] = 'gold', ms = 1600) {
@@ -195,6 +225,7 @@ export class Presenter {
         if (!this.ensure(e.unitId, snap)) break;
         const end = e.path[e.path.length - 1]!;
         if (e.mode === 'teleport') this.sfx('magic');
+        if (e.mode === 'swept') { this.sfx('frost'); if (this.cinematic) await this.board.focusOn(e.path[0]!); void this.board.play(e.unitId, 'stagger', sp); }
         const unit = this.cur!.units[e.unitId]!;
         if (this.cinematic && unit.side === 'enemy') void this.board.focusOn(end);
         const map = getMap(snap.mapId);
@@ -212,7 +243,7 @@ export class Presenter {
       case 'attack': await this.playAttack(e, snap); break;
       case 'heal': {
         if (!this.ensure(e.targetId, snap)) break;
-        if (e.dice?.length) { this.rolling.set(true); this.sfx('dice'); await this.tray.roll([{ rolls: e.dice, group: 'support' }], this.diceSpeed); this.rolling.set(false); }
+        if (e.dice?.length) await this.supportRoll(e.dice);
         const at = this.board.unitWorld(e.targetId, 0.5);
         this.board.fx.burst(at, 'heal');
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `+${e.amount}`, '#8fe8a0');
@@ -250,8 +281,29 @@ export class Presenter {
         await sleep(120 / sp);
         break;
       }
+      case 'test': {
+        await this.playCheck(e);
+        if (this.ensure(e.unitId, snap)) this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.25), t(e.passed ? 'testPass' : 'testFail'), e.passed ? '#8fe8a0' : '#e6b36a');
+        await sleep(320 / sp);
+        break;
+      }
+      case 'strikes': {
+        const o = this.cur!.objects[e.objectId];
+        if (!o || !this.ensure(e.unitId, snap)) break;
+        if (this.cinematic) await this.board.focusOn(o, false, 11);
+        await this.board.faceToward(e.unitId, o, sp);
+        const blow = this.board.play(e.unitId, 'cast', sp);
+        await blow.impact;
+        this.sfx('fire', e.unitId);
+        const at = this.board.cellWorld(o, 0.95);
+        await this.board.fx.projectile(this.board.muzzleWorld(e.unitId, true), at, 'fire', sp);
+        this.board.fx.burst(at, 'fire'); this.board.fx.flash(at, 0xff6a1a, 9, 0.7);
+        this.board.fx.plume(this.board.cellWorld(o, 0.1), 'fire', 1.1);
+        break;
+      }
       case 'object': {
         const o = this.cur!.objects[e.objectId] ?? snap.objects[e.objectId];
+        if (o && (o.kind === 'support' || (o.kind === 'bramble' && !e.byId && encounterOf(getMap(snap.mapId))) || (o.look === 'sunken' && !e.byId && o.state === e.state))) { await this.playStones(e, o); break; }
         if (o) {
           const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', sarcophagus: 'door', loot: 'loot', trap: 'trap', cache: 'chest', support: 'barrel', bramble: 'barrel' };
           if (e.byId && this.board.hasUnit(e.byId)) {
@@ -283,6 +335,7 @@ export class Presenter {
       case 'loot': {
         if (!this.board.hasUnit(e.heroId)) break;
         const names = e.itemIds.map((i) => tc('item:' + i)).join(', ');
+        for (const i of e.itemIds) if (ITEMS[i]?.quest) await this.playFind(e.heroId, i);
         if (names) { this.say(e.heroId, 'loot', .6); this.board.fx.floatText(this.board.unitWorld(e.heroId, 1.3), names, '#ffd27a'); this.sfx('loot'); }
         await sleep(400 / sp);
         break;
@@ -297,6 +350,7 @@ export class Presenter {
       }
       case 'revived': {
         if (!this.ensure(e.unitId, snap)) break;
+        if (e.dice?.length) await this.playCheck(e);
         this.patch(e.unitId, { hp: e.hpAfter, downed: false });
         this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy');
         this.mark('revive', e.unitId);
@@ -309,6 +363,14 @@ export class Presenter {
         const u = snap.units[e.unitId];
         if (!u) break;
         this.cur!.units[e.unitId] = structuredClone(u);
+        if (e.from) {
+          if (this.cinematic) await this.board.focusOn(e);
+          this.board.ensureUnit({ ...u, x: e.x, y: e.y });
+          this.sfx(e.from === 'flame' ? 'fire' : e.from === 'grave' ? 'door' : 'step');
+          await this.board.arrive(e.unitId, e.from, sp);
+          if (UNIT_DEFS[u.defId]?.boss) { this.sfx('roar'); this.board.shake(0.7); await this.board.play(e.unitId, 'entrance', sp).done; }
+          break;
+        }
         this.board.ensureUnit(u);
         this.board.fx.burst(this.board.cellWorld(e, 0.3), 'summon');
         this.sfx('fire');
@@ -316,6 +378,7 @@ export class Presenter {
         break;
       }
       case 'telegraph': {
+        await this.settle(); // drawing the warning drops from the board whatever is already gone, even in mid-air
         this.cur!.telegraphs = [...this.cur!.telegraphs, e.telegraph];
         this.board.sync({ ...this.cur!, telegraphs: this.cur!.telegraphs });
         this.showBanner(tc('ability:' + (e.telegraph.abilityId ?? 'ash_eruption')), t('telegraphHint'), 'red', 2400);
@@ -335,6 +398,7 @@ export class Presenter {
           this.sfx(voidMagic ? 'magic' : 'fire');
         }
         this.cur!.telegraphs = this.cur!.telegraphs.filter((x) => x.id !== e.telegraphId);
+        await this.settle();
         this.board.sync({ ...this.cur! });
         await sleep(500 / sp);
         break;
@@ -359,6 +423,15 @@ export class Presenter {
       }
       case 'bossPhase': {
         if (!this.ensure(e.unitId, snap)) break;
+        if (e.phase === 'turn') { // a change of heart told by the chronicle: here it is only seen
+          if (this.cinematic) await this.board.focusOn(this.cur!.units[e.unitId]!, false, 9);
+          this.sfx('roar');
+          this.say(e.unitId, 'phase', 'must');
+          this.board.fx.plume(this.board.unitWorld(e.unitId, 0), 'fire', 0.9);
+          this.board.shake(0.6);
+          await this.board.play(e.unitId, 'phase', sp).done;
+          break;
+        }
         const bn = { name: tc('unit:' + this.cur!.units[e.unitId]!.defId) };
         this.showBanner(e.phase === 'enraged' ? t('bossEnraged', bn) : t('bossShielded', bn), e.phase === 'enraged' ? t('bossEnragedSub') : t('bossShieldedSub'), 'red', 2200);
         this.sfx('roar');
@@ -392,7 +465,8 @@ export class Presenter {
         this.sfx('heavy'); this.sfx('barrel');
         this.board.shake(1.6);
         for (let i = 0; i < 9; i++) this.board.fx.burst(this.board.cellWorld({ x: e.x + (i % 3) - 1, y: e.y + Math.floor(i / 3) - 1 }, 0.2 + (i % 4) * 0.45), 'dust');
-        await sleep(700 / sp);
+        this.board.fx.plume(this.board.cellWorld(e, 0), 'dust', 1.9);
+        await sleep(1100 / sp);
         break;
       }
       case 'flood': this.board.flood(e.cells); this.sfx('frost'); await sleep(500 / sp); break;
@@ -431,7 +505,7 @@ export class Presenter {
         await sleep(160 / sp);
         break;
       }
-      case 'gameOver': this.onGameOver(e); await sleep(600); break;
+      case 'gameOver': await this.settle(); this.onGameOver(e); await this.playEnding(e, snap); await sleep(600); break;
       default: break;
     }
   }
@@ -441,6 +515,118 @@ export class Presenter {
     this.sfx(e.result === 'victory' ? 'victory' : 'defeat');
     if (e.result === 'victory' && this.cur) this.partySays('victory', 'must');
     if (e.result === 'victory') for (const h of ROSTER) if (this.cur?.units[h] && !this.cur.units[h]!.downed) void this.board.play(h, 'victory', 1);
+  }
+
+  /** What the building does by itself: a pillar that gives, debris that comes down or is cleared, bundles the current moves. */
+  private async playStones(e: Extract<GameEvent, { type: 'object' }>, o: GameState['objects'][string]) {
+    const at = this.board.cellWorld(o, 0), pan = at.clone().project(this.board.camera).x, fx = this.board.fx;
+    if (o.look === 'sunken') {
+      fx.burst(this.board.cellWorld(o, 0.1), 'splash'); fx.ring(this.board.cellWorld(o, 0.08), 0.7, 0x8fc6cc, 0.9);
+      this.falling.push(this.board.setObjectState(o.id, e.state, true));
+      await sleep(140 / this.speed);
+      return;
+    }
+    if (o.kind === 'bramble') {
+      const lands = e.state !== 'cleared';
+      if (lands) { this.board.ensureObject(o, 'cleared'); this.cur!.objects[o.id] ??= structuredClone(o); }
+      else delete this.cur!.objects[o.id];
+      this.falling.push((async () => {
+        const done = this.board.setObjectState(o.id, lands ? '' : 'cleared');
+        await sleep(lands ? 900 : 60);
+        this.audio.play('barrel', pan); fx.plume(at, 'dust', 1.2);
+        if (lands) this.board.shake(0.5);
+        await done;
+      })());
+      await sleep((lands ? 170 : 60) / this.speed);
+      return;
+    }
+    if (e.byId && this.board.hasUnit(e.byId)) { // propped up: no harm done
+      await this.board.faceToward(e.byId, o, this.speed);
+      await this.board.play(e.byId, 'interact', this.speed).impact;
+    } else {
+      if (this.cinematic) await this.board.focusOn(o, false, 12);
+      this.board.shake(e.state === 'fallen' ? 1 : 0.45);
+      fx.burst(this.board.cellWorld(o, 1.5), 'dust'); fx.plume(at, 'dust', 0.8);
+    }
+    this.audio.play('barrel', pan);
+    const was = this.cur!.objects[o.id];
+    if (was) Object.assign(was, { state: e.state, hp: e.state === 'fallen' ? 0 : was.hp });
+    const done = this.board.setObjectState(o.id, e.state, !e.byId);
+    if (e.state !== 'fallen') { await done; return; }
+    this.falling.push(done);
+    await sleep(450 / this.speed); // the shaft is already over when the roof answers (see 'collapse')
+  }
+
+  /** What an encounter is played for changes hands: everything else holds its breath. */
+  private async playFind(heroId: string, itemId: string) {
+    const find = FINDS[itemId], hero = this.cur!.units[heroId];
+    this.sfx('seal', heroId);
+    this.board.fx.burst(this.board.unitWorld(heroId, 0.9), 'holy');
+    if (!find || !hero || this.settings().reducedMotion) return;
+    const back = this.cinematic ? this.board.saveCamera() : null;
+    void this.board.dim(0.45, 0.6);
+    if (back) await this.board.focusOn(hero, false, 8);
+    this.showBanner(tc('item:' + itemId), undefined, 'gold', 2600);
+    await this.board.faceCamera(heroId);
+    void this.board.play(heroId, 'victory', 1);
+    await this.board.holdUp(heroId, find);
+    void this.board.dim(1, 0.7);
+    if (back) await back();
+  }
+
+  /** The last thing seen of an encounter, by how it ended (EncounterDef.outcomes). */
+  private async playEnding(e: Extract<GameEvent, { type: 'gameOver' }>, snap: GameState) {
+    const end = endingOf(snap, getMap(snap.mapId)), scene = end?.scene;
+    if (!scene || this.settings().reducedMotion) return;
+    const units = Object.values(this.cur!.units).filter((u) => !u.dead && this.board.hasUnit(u.id));
+    const party = units.filter((u) => u.side === 'hero'), foes = units.filter((u) => u.side === 'enemy');
+    const bearer = party.find((u) => !u.downed && u.inventory.some((i) => FINDS[i]?.tilt)) ?? party.find((u) => !u.downed) ?? party[0];
+    if (!bearer) return;
+    const fx = this.board.fx, at = bearer.hidden ?? bearer;
+    /** The roof over these cells, a stone heap at a time. */
+    const cave = async (cells: Cell[], gap: number) => {
+      for (const c of cells) {
+        const id = `static_ending_${c.x}_${c.y}`; // not the snapshot's: it stays behind the results
+        this.board.ensureObject({ id, kind: 'bramble', x: c.x, y: c.y, state: 'cleared' }, 'cleared');
+        this.falling.push(this.board.setObjectState(id, ''));
+        setTimeout(() => { fx.plume(this.board.cellWorld(c, 0), 'dust', 1.4); this.board.shake(1.1); this.sfx('barrel'); }, 900);
+        await sleep(gap);
+      }
+    };
+    const map = getMap(snap.mapId), near = (from: Cell, r0: number, r1: number, n: number) => {
+      const out: Cell[] = [];
+      for (let y = from.y - r1; y <= from.y + r1; y++) for (let x = from.x - r1; x <= from.x + r1; x++) {
+        const c = { x, y }, d = chebyshev(c, from);
+        if (d >= r0 && d <= r1 && map.inBounds(x, y) && map.terrainAt(x, y).walk && !units.some((u) => u.x === x && u.y === y) && !Object.values(this.cur!.objects).some((o) => o.x === x && o.y === y)) out.push(c);
+      }
+      return out.sort(() => Math.random() - 0.5).slice(0, n);
+    };
+    await this.board.focusOn(at, false, scene === 'buried' ? 14 : 9);
+    if (scene === 'light') {
+      void this.board.dim(1.35, 2.2);
+      await this.board.faceCamera(bearer.id);
+      for (const h of party) if (!h.downed) void this.board.play(h.id, 'victory', 1);
+      const book = FINDS['sleepers_register']!;
+      await Promise.all([this.board.holdUp(bearer.id, book, 3), sleep(500).then(() => fx.burst(this.board.unitWorld(bearer.id, 1), 'holy'))]);
+    } else if (scene === 'flight') {
+      this.board.shake(1.6); this.sfx('heavy');
+      await cave(near(at, 2, 4, 6), 260);
+      await sleep(900);
+      await this.board.dim(0.7, 1.2);
+    } else if (scene === 'buried') {
+      this.board.shake(2); this.sfx('heavy');
+      const dark = this.board.dim(0.12, 3.4);
+      for (const h of party) if (!h.downed) void this.board.play(h.id, 'stagger', 0.8);
+      await cave(near(at, 1, 5, 12), 170);
+      await dark;
+    } else {
+      const lord = foes.find((u) => UNIT_DEFS[u.defId]?.boss);
+      for (const f of foes) void this.board.play(f.id, 'victory', 0.8);
+      await sleep(900);
+      if (lord) await this.board.focusOn(lord, false, 8);
+      await this.board.dim(0.3, 2.6);
+    }
+    await this.settle();
   }
 
   private async kill(id: string) {
@@ -453,6 +639,7 @@ export class Presenter {
       await this.board.play(id, 'death', this.speed).done;
       this.mark('death', id);
       this.board.fx.burst(this.board.unitWorld(id, 0.2), 'death');
+      if (BURNS.has(u.defId)) await this.board.consume(id);
       this.board.killUnit(id);
     } else await sleep(300);
   }
@@ -531,6 +718,7 @@ export class Presenter {
     const inArea = this.areaCast && this.areaCast.unitId === e.attackerId && this.areaCast.abilityId === e.abilityId;
     // dice roll runs alongside the wind-up: results are already decided by the server
     this.breakdown.set(null);
+    this.check.set(null);
     this.rolling.set(true);
     this.sfx('dice');
     // an ember-charged hit gets the golden flash criticals used to have
@@ -581,7 +769,7 @@ export class Presenter {
       }
     } else await dice;
     this.rolling.set(false);
-    this.breakdown.set({ attacker: attacker.id, target: target.id, ability: tc('ability:' + e.abilityId), b: e.breakdown, killed: e.killed, downed: e.downed });
+    this.breakdown.set({ attacker, target, ability: tc('ability:' + e.abilityId), b: e.breakdown, killed: e.killed, downed: e.downed });
     const at = this.board.unitWorld(e.targetId, 0.55);
     const dmg = e.breakdown.damage;
     if (dmg > 0) {

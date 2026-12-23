@@ -1,4 +1,4 @@
-import type { Cell, GameState, MapObject, StatusId, Unit } from './types';
+import type { Cell, GameState, MapObject, SpawnFrom, StatusId, Unit } from './types';
 import type { Attribute } from './content/units';
 import { UNIT_DEFS } from './content/units';
 import { ITEMS } from './content/items';
@@ -33,9 +33,16 @@ export interface EncounterDef {
   /** Side objectives, shown next to the main one and reported to the campaign once done. */
   goals?: { id: string; text: string; total?: number }[];
   triggers?: TriggerDef[];
+  /** How each ending is told on the last screen, by outcome (a fall of the whole party ends as 'hollow'), and what is seen of it. */
+  outcomes?: Record<string, { title: string; text: string; scene?: EndScene }>;
+  /** Relics the campaign hands out after it, whoever won: to the heroes if one of them still carries `item`, to the Hollow otherwise. */
+  prizes?: { relic: string; item?: string }[];
   /** Chronicle, names and goals, by id. */
   texts: Record<string, { es: string; en: string }>;
 }
+
+/** Out to the light, out with the roof coming down, buried under it, or the lights going out on the fallen. */
+export type EndScene = 'light' | 'flight' | 'buried' | 'dark';
 
 /** Look of a prop: which model the board draws. */
 export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken'] as const;
@@ -105,16 +112,18 @@ export type ConditionDef =
   /** How the section before ended. */
   | { type: 'entered'; by: string[]; not?: boolean }
   | { type: 'alive'; defId: string; not?: boolean }
-  /** Some hero carries it. */
-  | { type: 'holding'; item: string; not?: boolean };
+  /** Some hero carries it; `self`: whoever set the trigger off does. */
+  | { type: 'holding'; item: string; not?: boolean; self?: boolean };
 
 export type ActionDef =
   | { type: 'say'; text: string; tone?: 'info' | 'danger' | 'system' | 'loot' }
   | { type: 'flag'; id: string; value?: boolean }
-  /** `n` figures plus `perHero` for each hero beyond the second, within the size of their group. */
-  | { type: 'spawn'; defId: string; at: string; n?: number; perHero?: number; role?: RoleDef; hp?: number }
+  /** `n` figures plus `perHero` for each hero beyond the second, within the size of their group. At a point, or beside the weakest pillar standing ('supports'). */
+  | { type: 'spawn'; defId: string; at: string; n?: number; perHero?: number; role?: RoleDef; hp?: number; enter?: SpawnFrom }
   /** Whoever was left standing in the section before arrives. */
-  | { type: 'survivors'; at: string }
+  | { type: 'survivors'; at: string; enter?: SpawnFrom }
+  /** A boss shows it has changed its mind: only seen, no rule. */
+  | { type: 'turn'; defId: string }
   | { type: 'reveal'; area: string }
   | { type: 'wake'; defId: string }
   /** Doors, gates and levers by object id. */
@@ -152,6 +161,14 @@ export type RoleDef =
   | { kind: 'wrecker' };
 
 export const encounterOf = (map: GameMap): EncounterDef | undefined => map.def.mission?.encounter;
+/** How a finished encounter ended: its outcome, and who keeps each of its relics. */
+export function endingOf(s: GameState, map: GameMap) {
+  const enc = encounterOf(map), told = (s.outcomes ?? []).filter((o) => o.startsWith(`${map.def.id}:`)).map((o) => o.slice(map.def.id.length + 1));
+  if (!enc || !told.length) return null;
+  return { outcome: told[0]!, ...enc.outcomes?.[told[0]!], goals: (enc.goals ?? []).map((g) => ({ ...g, done: told.includes(`goal:${g.id}`) })), prizes: prizesOf(enc, map.def.id, s.outcomes!) };
+}
+export const prizesOf = (enc: EncounterDef, mapId: string, outcomes: string[]) =>
+  (enc.prizes ?? []).map((p) => ({ relic: p.relic, to: p.item && outcomes.includes(`${mapId}:carries:${p.item}`) ? 'heroes' as const : 'hollow' as const }));
 /** Quest items fall where their bearer falls (ITEMS[..].quest). */
 export const questItems = (u: Unit) => u.inventory.filter((i) => ITEMS[i]?.quest);
 const T = (ctx: Ctx, id: string) => ref.text(ctx.map.def.id, id);
@@ -220,7 +237,7 @@ function matches(ctx: Ctx, on: TriggerOn, f: Fact): boolean {
   }
 }
 
-export function holds(ctx: Ctx, c: ConditionDef): boolean {
+export function holds(ctx: Ctx, c: ConditionDef, by?: Unit): boolean {
   const { s } = ctx;
   switch (c.type) {
     case 'flag': return !!s.flags[c.id] !== !!c.not;
@@ -231,7 +248,7 @@ export function holds(ctx: Ctx, c: ConditionDef): boolean {
     case 'clock': return (s.clock?.progress ?? 0) >= c.min;
     case 'entered': return c.by.includes(s.entered ?? '') !== !!c.not;
     case 'alive': return enemies(s).some((e) => !e.dead && e.defId === c.defId) !== !!c.not;
-    case 'holding': return heroes(s).some((h) => h.inventory.includes(c.item)) !== !!c.not;
+    case 'holding': return (c.self ? by ? [by] : [] : heroes(s)).some((h) => h.inventory.includes(c.item)) !== !!c.not;
   }
 }
 
@@ -251,7 +268,7 @@ function fireAll(ctx: Ctx, f: Fact, by?: Unit): boolean {
   const map = ctx.map, fired = (ctx.s.fired ??= []);
   let any = false;
   for (const t of enc.triggers) {
-    if ((!t.repeat && fired.includes(t.id)) || !matches(ctx, t.on, f) || !(t.when ?? []).every((c) => holds(ctx, c))) continue;
+    if ((!t.repeat && fired.includes(t.id)) || !matches(ctx, t.on, f) || !(t.when ?? []).every((c) => holds(ctx, c, by))) continue;
     if (++chain > CHAIN_LIMIT) return any;
     if (!t.repeat) fired.push(t.id);
     any = true;
@@ -285,7 +302,7 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
       case 'spawn': {
         const n = (a.n ?? 0) + (a.perHero ?? 0) * Math.max(0, heroes(s).length - 2);
         const before = new Set(Object.keys(s.units));
-        spawnAt(ctx, a.defId, n, enc.points?.[a.at] ?? map.def.reinforcementSpawns);
+        spawnAt(ctx, a.defId, n, a.at === 'supports' ? standing(s).sort((p, q) => p.hp! - q.hp!).flatMap((o) => besideSupport(s, map, o)) : enc.points?.[a.at] ?? map.def.reinforcementSpawns, a.enter);
         for (const u of Object.values(s.units)) if (!before.has(u.id)) {
           if (a.role) u.role = a.role;
           if (UNIT_DEFS[u.defId]?.hpPerHero) { u.bonusHp = UNIT_DEFS[u.defId]!.hpPerHero! * heroes(s).length; u.maxHp = u.hp = maxHpOf(u); }
@@ -294,10 +311,11 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
         break;
       }
       case 'survivors':
-        for (const [defId, n] of Object.entries(s.left ?? {})) spawnAt(ctx, defId, n, enc.points?.[a.at] ?? []);
+        for (const [defId, n] of Object.entries(s.left ?? {})) spawnAt(ctx, defId, n, enc.points?.[a.at] ?? [], a.enter);
         delete s.left;
         break;
       case 'reveal': revealArea(ctx, a.area); break;
+      case 'turn': { const u = enemies(s).find((e) => e.defId === a.defId && !e.dead); if (u) ctx.events.push({ type: 'bossPhase', unitId: u.id, phase: 'turn' }); break; }
       case 'wake': for (const e of enemies(s)) if (e.defId === a.defId) e.awake = true; break;
       case 'open': case 'close': {
         const o = s.objects[a.object];
@@ -368,7 +386,7 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
       case 'test': { const h = onto()[0]; if (h) run(ctx, (attributeTest(ctx, h, a.attribute) ? a.pass : a.fail) ?? [], h); break; }
       case 'sweep': {
         const h = onto()[0], to = h && enc.points?.[a.at]?.find((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y, 0));
-        if (h && to) { ctx.events.push({ type: 'moved', unitId: h.id, path: [{ x: h.x, y: h.y }, to], mode: 'knockback' }); h.x = to.x; h.y = to.y; delete h.z; }
+        if (h && to) { ctx.events.push({ type: 'moved', unitId: h.id, path: [{ x: h.x, y: h.y }, to], mode: 'swept' }); h.x = to.x; h.y = to.y; delete h.z; }
         break;
       }
       case 'shuffle': {
@@ -501,10 +519,10 @@ export function encounterProblems(map: GameMap): string[] {
     case 'status': need(['burning', 'immobilized', 'poisoned', 'stunned', 'shielded', 'blessed', 'weakened', 'taunting'].includes(a.status), `estado desconocido «${a.status}»`); break;
     default: need(false, `acción desconocida «${(a as { type: unknown }).type}»`); break;
     case 'say': text(a.text); break;
-    case 'spawn': unit(a.defId); need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); role(a.role); break;
+    case 'spawn': unit(a.defId); need(!!enc.points?.[a.at] || (a.at === 'supports' && !!enc.supports?.length), `el punto «${a.at}» no existe`); need(!a.enter || ['grave', 'flame', 'road'].includes(a.enter), `llegada desconocida «${a.enter}»`); role(a.role); break;
     case 'survivors': need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
     case 'reveal': area(a.area); break;
-    case 'wake': unit(a.defId); break;
+    case 'wake': case 'turn': unit(a.defId); break;
     case 'role': unit(a.defId); role(a.role); break;
     case 'open': case 'close': need(map.initialObjects().some((o) => o.id === a.object), `el objeto «${a.object}» no existe`); break;
     case 'objective': need(map.def.objectives.some((o) => o.id === a.id), `el objetivo «${a.id}» no existe`); break;
@@ -540,6 +558,8 @@ export function encounterProblems(map: GameMap): string[] {
   }
   for (const c of Object.values(enc.contents ?? {})) { text(c.text); actions(c.do); }
   for (const g of enc.goals ?? []) text(g.text);
+  for (const o of Object.values(enc.outcomes ?? {})) { text(o.title); text(o.text); need(!o.scene || ['light', 'flight', 'buried', 'dark'].includes(o.scene), `escena final desconocida «${o.scene}»`); }
+  for (const p of enc.prizes ?? []) need(!!ITEMS[p.relic]?.relic && (!p.item || !!ITEMS[p.item]?.quest), `premio desconocido «${p.relic}»`);
   for (const x of enc.supports ?? []) actions(x.fall);
   for (const [id, cs] of Object.entries(enc.points ?? {})) for (const c of cs) need(map.inBounds(c.x, c.y) && (c.z ? map.hasDeck(c.x, c.y) : map.terrainAt(c.x, c.y).walk), `el punto «${id}» (${c.x},${c.y}) no es transitable`);
   for (const id of Object.values(enc.entries ?? {})) need((enc.points?.[id]?.length ?? 0) >= 4, `la entrada «${id}» necesita 4 casillas`);

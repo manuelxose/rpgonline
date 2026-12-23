@@ -246,6 +246,9 @@ export const CONTENT_EN: {
     watcher_eye: {name:'Eye of the Watch', description:'Relic. +1 amber die and +2 range on ranged attacks.'},
     ash_quill: {name:'Ash Quill', description:'Relic. +2 to your heals.'},
     white_ash_seed: {name:'White Ash Seed', description:'Relic. +3 maximum health and +1 to your heals.'},
+    sunk_lantern: {name:'Abbey Lantern', description:'The monks sank it alight. Be carrying it at the end or the Hollow will keep it. If its bearer falls, the lantern falls too.'},
+    rellegar_lantern: {name:'Lantern of Rellegar', description:'Relic. +2 maximum health and +1 to your heals.'},
+    farrow_seal: {name:'Farrow Seal', description:'Relic. +1 ash defense die.'},
     morvane_sickle: {name:'Morvane\'s Sickle', description:'Relic. +2 crimson melee dice.'},
     greater_potion: {name:'Greater Potion', description:'Restores 8 health to you or an adjacent ally.'},
     clean_elixir: {name:'Clean Elixir', description:'Removes Poisoned, Burning and Weakened and heals 3.'},
@@ -298,7 +301,7 @@ export const CONTENT_EN: {
     rellegar_archives: {
       name: 'The Archives Under the Ruins', intro: 'Under the abbey there is more abbey. One stair climbs toward the light of the library and another goes down to a pool that shines by itself. Someone is reading aloud.',
       areas: { umbral: 'The Foot of the Stair', escalera: 'The Sunken Stair', sala: 'The Copyists\' Hall', armeria: 'The Armoury', biblioteca: 'The Library', canal: 'The Canal Pool', toma: 'The Intake' },
-      objectives: { explore: 'Climb to the library', register: 'Find the Register of Sleepers', escape: 'Take the Register out by the stair or the intake' },
+      objectives: { explore: 'Climb to the library', register: 'Find the Register of Sleepers', escape: 'Whoever carries the Register must leave by the stair or the intake' },
     },
     rellegar_rest: {
       name: 'Rellegar’s Rest', intro: 'The campfire still smoulders. Two paths wind past the pools.',

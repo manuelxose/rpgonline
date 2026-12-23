@@ -153,7 +153,7 @@
     }
     @if (presenterRef()?.breakdown(); as bd) {
       <section class="card breakdown" data-testid="breakdown">
-        <h3>{{ unitName(bd.attacker) }} <span class="dim">→</span> {{ unitName(bd.target) }}</h3>
+        <h3>{{ name(bd.attacker) }} <span class="dim">→</span> {{ name(bd.target) }}</h3>
         <p class="dim">{{ bd.ability }}</p>
         <div class="dice-row"><span class="lbl">{{ t('attackLbl') }}</span>
           @for (d of bd.b.attackDice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }
@@ -168,6 +168,15 @@
           @if (bd.b.miss) { <span class="gold">{{ t('missNote') }}</span> } @else if (bd.b.embers) { <span class="gold">{{ t('emberNote', { n: bd.b.embers }) }}</span> }
         </p>
         <p class="result" [class.zero]="bd.b.damage === 0">{{ t('damage') }}: <b>{{ bd.b.damage }}</b> @if (bd.killed) { · {{ t('slain') }} } @if (bd.downed) { · {{ t('downed') }} }</p>
+      </section>
+    }
+    @if (presenterRef()?.check(); as c) {
+      <section class="card breakdown" data-testid="check">
+        <h3>{{ unitName(c.unitId) }}</h3>
+        <p class="dim">{{ c.type === 'test' ? t('testLbl', { attribute: attrName(c.attribute) }) : t(c.byId === c.unitId ? 'stand' : 'revive') }}</p>
+        <div class="dice-row">@for (d of c.dice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }</div>
+        @if (c.type === 'test') { <p class="result" [class.good]="c.passed">{{ t(c.passed ? 'testPass' : 'testFail') }} · {{ t('testMax', { n: c.shields, limit: c.limit }) }}</p> }
+        @else { <p class="result good">{{ t('riseNote', { n: c.hpAfter }) }}</p> }
       </section>
     }
     <section class="card log" aria-live="polite" data-testid="log">
@@ -452,10 +461,19 @@
     <div class="panel results" [class.victory]="phase() === 'victory'" data-testid="results">
       <aoth-icon [name]="phase() === 'victory' ? 'crown' : 'skull'" [size]="40" />
       <h1>{{ phase() === 'victory' ? t('victoryTitle') : t('defeat') }}</h1>
+      @if (ending(); as e) {
+        @if (e.title) { <h2 data-testid="ending">{{ e.title }}</h2> <p class="lead">{{ e.text }}</p> }
+        <div class="spoils">
+          @if (e.goals.length) { <section><h3>{{ t('goalsLabel') }}</h3><ul>@for (g of e.goals; track g.id) { <li [class.done]="g.done"><aoth-icon [name]="g.done ? 'check' : 'close'" [size]="14" /> {{ g.text }}</li> }</ul></section> }
+          @if (e.prizes.length) { <section data-testid="prizes"><h3>{{ t('prizesLabel') }}</h3><ul>@for (p of e.prizes; track p.text) { <li [class.done]="p.ours"><aoth-icon [name]="p.ours ? 'check' : 'close'" [size]="14" /> {{ p.text }}</li> }</ul></section> }
+        </div>
+      }
+      @if (!ending()?.title) {
       <p class="lead">
         @if (phase() === 'victory') { {{ boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
         @else { {{ t('darknessClaims') }} }
       </p>
+      }
       <p class="dim">{{ t('rounds') }}: {{ view()?.round }} · {{ t('enemiesSlain') }}: {{ view()?.enemiesKilled }}</p>
       <table class="res-table">
         <thead><tr><th></th><th>{{ t('damageDealt') }}</th><th>{{ t('damageBlocked') }}</th><th>{{ t('healing') }}</th><th>{{ t('kills') }}</th><th>{{ t('lootFound') }}</th></tr></thead>

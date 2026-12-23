@@ -203,7 +203,7 @@ function roleTurn(ctx: Ctx, e: Unit, targets: Unit[], budget: number, oneAction:
   if (role.kind === 'wrecker') {
     if (targets.some((t) => chebyshev(t, e) <= 1)) return false; // whoever stands in its way comes first
     const up = Object.values(s.objects).filter((o) => o.kind === 'support' && o.state !== 'fallen');
-    const strike = (o: MapObject) => { pushLog(ctx, 'supportStrikes', { unit: ref.unit(e.defId) }, 'danger'); crack(ctx, o, 1); };
+    const strike = (o: MapObject) => { pushLog(ctx, 'supportStrikes', { unit: ref.unit(e.defId) }, 'danger'); ctx.events.push({ type: 'strikes', unitId: e.id, objectId: o.id }); crack(ctx, o, 1); };
     const near = up.find((o) => chebyshev(o, e) <= 1);
     if (near) { trace(ctx, `${name(e)} golpea un pilar.`); strike(near); return true; }
     const goals = up.flatMap((o) => besideSupport(s, map, o).map((c) => ({ o, path: findPathAStar(s, map, e, c) }))).filter((g) => g.path).sort((a, b) => a.path!.length - b.path!.length);

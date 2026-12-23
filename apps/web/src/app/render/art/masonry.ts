@@ -118,6 +118,7 @@ export function veiled(m: THREE.MeshStandardMaterial, left: { value: THREE.Vecto
       if (lmLeft.x < .99 && vLmP.y > lmLeft.y && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > lmLeft.x) discard;
       #include <map_fragment>`);
   };
+  v.userData = { ...m.userData, veil: true };
   v.customProgramCacheKey = () => `${key}-veiled`;
   return v;
 }

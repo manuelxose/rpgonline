@@ -140,6 +140,10 @@ chapter(BLOOD_BOOK, 'rellegar', 'rellegar_ford', [.44,.365], [], [[.28,.6],[.3,.
   page('El reposo de Rellegar', 'rellegar-ford', 'Los saqueadores de Splig revuelven la abadía en busca de la llave de sus archivos. Dentro hay un libro con el nombre de cada dormido. El sacerdote sabe leerlo. «Traédmelo entero. Y si abajo os habla un hombre de luto, no le digáis cómo se llama el niño».',
     'Cruzad el vado y ganad una entrada antes de que los goblins vuelen la puerta: la llave está en uno de los fardos, la toma de agua se abre a mano y Splig también tiene precio. Después, bajad.'),
   page('Con el libro a cuestas', 'rellegar-road', 'Salís al valle con el Registro de los Dormidos. La escolta sigue junto a los carros, con los ojos abiertos y sin ver. El sacerdote se sienta en una piedra y pide que le pongáis el libro en las rodillas.'));
+// what the monks sank goes to whoever ends up holding it, win or lose
+const LANTERN: NonNullable<Scene['next']> = [{ to: 'rellegar_lantern', when: [{ flag: 'rellegar_archives:carries:sunk_lantern' }] }, { to: 'rellegar_drowned' }];
+const COPYIST: NonNullable<Scene['next']> = [{ to: 'rellegar_copyist', when: [{ flag: 'rellegar_archives:goal:testimony' }, { of: ['rellegar'], by: 'heroes' }] }];
+const SEAL = [{ type: 'world', text: 'Lord Merick Farrow conserva el sello de su casa. Con él firma ya en nombre de la Hueca.' }] satisfies Scene['effects'];
 Object.assign(BLOOD_BOOK.scenes, {
   rellegar_whole: { ...page('Los nombres de los dormidos', 'rellegar-register', 'El sacerdote lee sin prisa. A cada nombre, alguien junto a los carros levanta la cabeza. Al llegar a trescientos el niño le tira de la manga. «Falta una hoja». El borde está chamuscado por un lado y escarchado por el otro.',
     'El archivo aguanta en pie. En una de sus paredes, un copista dibujó las galerías que unían Rellegar con Kethiri. Las copiáis antes de cerrar la puerta.'),
@@ -149,21 +153,23 @@ Object.assign(BLOOD_BOOK.scenes, {
     kicker: 'El archivo, perdido', effects: [{ type: 'world', text: 'Los archivos de Rellegar se han hundido. En el valle aún aparecen páginas sueltas.' }, { type: 'gold', n: 40 }], next: [{ to: 'rellegar_names' }] },
   rellegar_names: { ...page('La misma garganta', 'inc-pilgrims', 'Queda una voz que contesta a todos los nombres, siempre desde la misma garganta. El niño arranca la última hoja que queda y la rompe por la mitad. Por primera vez oís llorar a dos personas distintas.',
     'El barquero señala río arriba. «Buscad al acólito en el embarcadero. Él sabe callar esa voz».'),
-    next: [{ to: 'rellegar_caravan', when: [{ flag: 'rellegar_ford:goal:caravan' }] }, { to: 'rellegar_lantern', when: [{ flag: 'rellegar_archives:goal:lantern' }] }, { to: 'rellegar_copyist', when: [{ flag: 'rellegar_archives:goal:testimony' }] }] },
+    effects: SEAL, next: [{ to: 'rellegar_caravan', when: [{ flag: 'rellegar_ford:goal:caravan' }] }, ...LANTERN] },
   rellegar_caravan: { ...page('Las cuentas de la escolta', 'inc-find', 'Devolvéis a los carreteros lo que los goblins les quitaron. El más viejo cuenta las monedas dos veces, aparta un montón y lo empuja hacia vosotros. «Esto era para el entierro».'),
-    effects: [{ type: 'gold', n: 60 }], next: [{ to: 'rellegar_lantern', when: [{ flag: 'rellegar_archives:goal:lantern' }] }, { to: 'rellegar_copyist', when: [{ flag: 'rellegar_archives:goal:testimony' }] }] },
+    effects: [{ type: 'gold', n: 60 }], next: [...LANTERN] },
   rellegar_lantern: { ...page('El farol que no se apaga', 'rellegar-register', 'El farol que sacasteis del estanque sigue encendido dentro de la mochila, y la mochila no arde. El sacerdote lo cuelga del primer carro. «Lo hundieron para que ellos no lo encontraran a oscuras». Pregunta quiénes son ellos. Nadie contesta.'),
-    effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'El farol de Rellegar cuelga del primer carro. Junto a él nadie habla en sueños.' }], next: [{ to: 'rellegar_copyist', when: [{ flag: 'rellegar_archives:goal:testimony' }] }] },
+    effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'El farol de Rellegar cuelga del primer carro. Junto a él nadie habla en sueños.' }], next: COPYIST },
+  rellegar_drowned: { ...page('Una luz bajo el agua', 'rellegar-lost', 'Al anochecer una luz se mueve por debajo de la abadía. Va despacio, de sala en sala, como quien busca algo con un farol en la mano. El sacerdote os cuenta uno por uno. «Estáis todos», dice, y no parece aliviado.'),
+    effects: [{ type: 'world', text: 'La Hueca tiene el farol que hundieron los monjes de Rellegar.' }], next: COPYIST },
   rellegar_copyist: { ...page('La hija del copista', 'rellegar-merick', 'El sacerdote lee también la confesión que hallasteis tras los anaqueles. «Escribí el nombre de mi hija porque lord Farrow me lo pidió. Dijo que así dormiría mejor». Una mujer de la escolta se tapa la boca. Lleva ese nombre. No recordaba tener padre.'),
     effects: [{ type: 'flag', id: 'copyist' }, { type: 'xp', n: 1 }] },
-  rellegar_lost: { ...page('Las manos vacías', 'rellegar-road', 'Volvéis al vado sin el libro. El sacerdote no pregunta. Va de carro en carro, probando nombres al oído de los dormidos. Acierta con cuatro.'), kicker: 'Derrota · El reposo de Rellegar',
+  rellegar_lost: { ...page('Las manos vacías', 'rellegar-road', 'Volvéis al vado sin el libro. El sacerdote no pregunta. Va de carro en carro, probando nombres al oído de los dormidos. Acierta con cuatro.'), kicker: 'Derrota · El reposo de Rellegar', effects: SEAL,
     next: [{ to: 'rellegar_buried', when: [{ flag: 'rellegar_archives:buried' }] }, { to: 'rellegar_written' }] },
   rellegar_buried: { ...page('El pozo', 'rellegar-ruined', 'Donde estaba la abadía hay un pozo lleno de agua verde. Suben burbujas y, de vez en cuando, una hoja en blanco. El agua ha borrado la tinta. Los que dormían se levantan sin saber cómo se llaman.',
     'El niño les va poniendo nombres prestados. Un barquero acepta el suyo y señala río arriba. «Buscad al acólito en el embarcadero. Quizá él sepa el de verdad».'),
-    effects: [{ type: 'world', text: 'Rellegar es un pozo. Los dormidos han despertado sin nombre.' }, { type: 'wound', hero: 'all', n: 1 }] },
+    effects: [{ type: 'world', text: 'Rellegar es un pozo. Los dormidos han despertado sin nombre.' }, { type: 'wound', hero: 'all', n: 1 }], next: LANTERN },
   rellegar_written: { ...page('Cuatro líneas nuevas', 'rellegar-lost', 'Esa noche, muy por debajo de la hierba, una mano quemada moja la pluma. Escribe cuatro nombres con letra de señor y deja un espacio después de cada uno. Son los vuestros.',
     'Al despertar os cuesta recordar la cara de vuestra madre. El sacerdote os ata una campanilla a la muñeca y señala río arriba. «El acólito del embarcadero sabe callar esa voz. Daos prisa».'),
-    effects: [{ type: 'wound', hero: 'random', n: 2 }, { type: 'world', text: 'Lord Merick Farrow ha escrito vuestros nombres en el Registro de los Dormidos.' }] },
+    effects: [{ type: 'wound', hero: 'random', n: 2 }, { type: 'world', text: 'Lord Merick Farrow ha escrito vuestros nombres en el Registro de los Dormidos.' }], next: LANTERN },
   merick_letter: { ...page('Una carta de lord Farrow', 'rellegar-merick', 'En el fondo de vuestra mochila hay una carta que nadie ha metido. El lacre está helado. «Me habéis visto perder los nervios y os pido disculpas. Decid al niño que su madre pregunta por él. Quemad esto al terminar».', 'Al pie, con otra tinta y peor letra, ha añadido una línea. «¿Alguno de vosotros tiene hermanos?».'), layout: 'encounter',
     choices: [
       { id: 'tear', label: 'Quemar la carta', effects: [{ type: 'wound', hero: 'random', n: 2 }], outcome: [{ text: 'La llama sale fría y muerde los dedos de quien la sostiene. En el papel ya no queda nada que leer.' }] },

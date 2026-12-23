@@ -1,6 +1,6 @@
 import type {
   AttackBreakdown, Cell, CommandResult, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroProgress, HeroStats, LogEntry, MapObject,
-  Phase, StatusEffect, StatusId, Target, Unit, FissureAttribute,
+  Phase, SpawnFrom, StatusEffect, StatusId, Target, Unit, FissureAttribute,
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, ROSTER, UNIT_DEFS, type Capacity, type HeroId } from './content/units';
@@ -688,8 +688,9 @@ function finishActivation(ctx: Ctx, hero: Unit): void {
 /** Attribute test (§9): heroes roll steel + obsidian and pass with no more ▲ than the attribute; monsters always fail. */
 export function attributeTest(ctx: Ctx, u: Unit, attr: Attribute): boolean {
   if (!unitDef(u).attributes) return false; // plain monsters fail every test (§9)
-  const shields = countSymbols(rollDice(ctx.s, TEST_DICE)).shield;
-  const ok = shields <= attributeOf(u, attr);
+  const dice = rollDice(ctx.s, TEST_DICE), shields = countSymbols(dice).shield, limit = attributeOf(u, attr);
+  const ok = shields <= limit;
+  ctx.events.push({ type: 'test', unitId: u.id, attribute: attr, dice, shields, limit, passed: ok });
   pushLog(ctx, ok ? 'testPassed' : 'testFailed', { unit: U(u), attribute: { msg: { key: `attr_${attr}` as MsgKey } }, n: shields }, 'info');
   return ok;
 }
@@ -1121,11 +1122,12 @@ function bossDefeated(ctx: Ctx, boss: Unit): void {
 export function endMission(ctx: Ctx, by: 'heroes' | 'hollow', outcome: string): void {
   if (by === 'heroes') heroesWin(ctx, outcome); else hollowWins(ctx, 'encounterLost', outcome);
 }
-/** Writes down how this map ended: its outcome, and the side objectives done. */
+/** Writes down how this map ended: its outcome, the side objectives done and the quest items still in the party's hands. */
 function recordOutcome(s: GameState, map: GameMap, outcome: string): void {
   const enc = encounterOf(map);
   if (!enc) return;
-  s.outcomes = [...(s.outcomes ?? []), `${map.def.id}:${outcome}`, ...(enc.goals ?? []).filter((g) => (s.goals?.[g.id] ?? 0) >= (g.total ?? 1)).map((g) => `${map.def.id}:goal:${g.id}`)];
+  s.outcomes = [...(s.outcomes ?? []), `${map.def.id}:${outcome}`, ...(enc.goals ?? []).filter((g) => (s.goals?.[g.id] ?? 0) >= (g.total ?? 1)).map((g) => `${map.def.id}:goal:${g.id}`),
+    ...heroes(s).flatMap(questItems).map((i) => `${map.def.id}:carries:${i}`)];
 }
 
 function heroesWin(ctx: Ctx, outcome = 'heroes'): void {
@@ -1322,7 +1324,7 @@ export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number
 }
 
 /** Brings up to `count` monsters of a kind in at free reinforcement points, never past the group's size. */
-export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.map.def.reinforcementSpawns): number {
+export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.map.def.reinforcementSpawns, from?: SpawnFrom): number {
   const { s, map } = ctx;
   let n = 0;
   // reinforcements never take a group past its size for this party (§15)
@@ -1339,7 +1341,7 @@ export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] =
     s.units[id].awake = true;
     if (s.act === 2) s.units[id].act = 2;
     s.units[id].maxHp = s.units[id].hp = maxHpOf(s.units[id]);
-    ctx.events.push({ type: 'spawned', unitId: id, x: sp.x, y: sp.y });
+    ctx.events.push({ type: 'spawned', unitId: id, x: sp.x, y: sp.y, ...(from ? { from } : {}) });
     n++;
   }
   return n;
@@ -2255,7 +2257,7 @@ function rise(ctx: Ctx, t: Unit, by: Unit): void {
   t.downed = false;
   t.hp = Math.min(maxHpOf(t), Math.max(1, c.damage));
   t.fatigue = Math.max(0, staminaOf(t) - c.ember);
-  ctx.events.push({ type: 'revived', unitId: t.id, byId: by.id, hpAfter: t.hp });
+  ctx.events.push({ type: 'revived', unitId: t.id, byId: by.id, hpAfter: t.hp, dice });
   surgeon(ctx, by, t);
   pushLog(ctx, t === by ? 'standsUp' : 'revives', { hero: U(by), target: U(t), n: t.hp }, 'info');
 }

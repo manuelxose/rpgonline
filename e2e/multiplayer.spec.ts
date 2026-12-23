@@ -111,7 +111,7 @@ test('4 jugadores: sala privada → partida sincronizada → reconexión → vic
     await p4.reload();
     await expect(p4.getByTestId('continue')).toBeEnabled();
     await p4.getByTestId('continue').click();
-    await expect(p4.getByTestId('board')).toBeVisible();
+    await expect(p4.getByTestId('board')).toBeVisible({ timeout: 90_000 }); // its materials are compiled again while three other boards hold the GPU
     await idle(p4);
     expect((await view(p4))!.revision).toBeGreaterThanOrEqual(rev);
     await expect(p4.getByTestId('party-maelis')).toHaveClass(/mine/);

@@ -4,7 +4,7 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import { encounterOf, entryText, supportsLeft,
+import { encounterOf, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
@@ -270,6 +270,21 @@ export class GameComponent {
 
   /** Side objectives of the encounter and its pillars (encounter.ts). */
   readonly goals = computed(() => (encounterOf(this.map)?.goals ?? []).map((g) => ({ id: g.id, text: tc(`text:${this.map.def.id}/${g.text}`), n: this.view()?.goals?.[g.id] ?? 0, total: g.total ?? 1 })));
+  /** How this level ended, in its own words, and what it leaves in the campaign (EncounterDef.outcomes, prizes; the chapter's reward). */
+  readonly ending = computed(() => {
+    const s = this.view(), end = this.over() && s ? endingOf(s, this.map) : null;
+    if (!s || !end) return null;
+    const won = s.phase === 'victory', id = s.firstMapId ?? s.mapId, told = (x?: string) => (x ? tc(`text:${this.map.def.id}/${x}`) : '');
+    const pay = !this.campaignBook.atTable() ? undefined // only the book pays: a loose game must not announce it
+      : this.campaignBook.books.flatMap((b) => b.places).find((p) => p.mapId === id)?.reward?.[won ? 'heroes' : 'hollow'];
+    return {
+      title: told(end.title), text: told(end.text), goals: end.goals.map((g) => ({ id: g.id, text: told(g.text), done: g.done })),
+      prizes: !pay ? [] : [
+        { text: t('prizeXp'), ours: true }, ...(won && pay.gold ? [{ text: t('prizeGold', { n: pay.gold }), ours: true }] : []), ...(!won && pay.xp ? [{ text: t('prizeHollow'), ours: false }] : []),
+        ...end.prizes.map((p) => ({ text: t(p.to === 'heroes' ? 'prizeHeroes' : 'prizeLost', { relic: tc('item:' + p.relic) }), ours: p.to === 'heroes' })),
+      ],
+    };
+  });
   readonly pillars = computed(() => { const s = this.view(), total = encounterOf(this.map)?.supports?.length ?? 0; return s && total ? { up: supportsLeft(s), total } : null; });
   readonly currentArea = computed(() => {
     const u = this.selected();

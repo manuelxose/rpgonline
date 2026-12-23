@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
@@ -20,7 +20,7 @@ import { buildFort, lowerFort } from './art/raven-fort';
 import { buildVault, hidesRoom, vaultMist } from './art/vault';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
-import { isKit } from './art/kit-props';
+import { isKit, loadKit } from './art/kit-props';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
@@ -32,7 +32,7 @@ import { copingGeometry, flagstones, masonry, stoneAt, stoneFamily, stoneTone, t
 import { baseRadius, createMiniature } from './art/miniatures';
 import { LOOKS } from './art/archetypes';
 import { propFigure } from './art/stand-in';
-import { runeCircleTexture } from './art/textures';
+import { runeCircleTexture, softSprite } from './art/textures';
 import { createProp } from './art/props';
 import { mergeable } from './art/bake';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -898,6 +898,10 @@ export class BoardRenderer {
   sync(s: GameState, instant = false) {
     const first = !this.state;
     this.state = s;
+    if (this.lit !== 1 && s.phase !== 'victory' && s.phase !== 'defeat') { // a new game on the board of the last one
+      this.light(1);
+      for (const id of [...this.props.keys()]) if (id.startsWith('static_ending_')) this.removeProp(id);
+    }
     this.syncFog(s, instant || first);
     this.syncObjects(s, instant || first);
     this.syncUnits(s);
@@ -1031,18 +1035,8 @@ export class BoardRenderer {
       const kind = this.objectPropKind(o);
       if (!kind) continue;
       if (p && p.kind !== kind) { this.removeProp(o.id); p = undefined; } // trapped chest revealed
-      if (!p) {
-        let rot: 0 | 1 | 2 | 3 = 0;
-        if (kind === 'door' || kind === 'iron_gate') rot = (o.rotation ?? 0) as 0 | 1;
-        else if (kind === 'vault_support') rot = ((o.x * 3 + o.y) % 4) as 0 | 1 | 2 | 3; // no two broken off the same way
-        else if (kind === 'lever') rot = this.map.terrainAt(o.x - 1, o.y).walk ? 3 : 1;
-        else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || kind === 'sarcophagus' || o.kind === 'cache') rot = this.freeSideRotation(o.x, o.y);
-        p = this.addProp(kind, o.x, o.y, rot, o.id);
-        void p.setState(propState(o), false);
-        p.root.userData['state'] = o.state;
-        const vis = this.fog[o.y * this.map.width + o.x]! > 0;
-        for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
-      } else if (p.root.userData['state'] !== o.state) {
+      if (!p) this.placeObject(o);
+      else if (p.root.userData['state'] !== o.state) {
         p.root.userData['state'] = o.state;
         void p.setState(propState(o), !instant);
       }
@@ -1050,6 +1044,21 @@ export class BoardRenderer {
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
     for (const [id, f] of this.figures) if (!seen.has(id)) { f.removeFromParent(); this.figures.delete(id); }
     for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
+  }
+
+  private placeObject(o: MapObject) {
+    const kind = this.objectPropKind(o);
+    if (!kind) return;
+    let rot: 0 | 1 | 2 | 3 = 0;
+    if (kind === 'door' || kind === 'iron_gate') rot = (o.rotation ?? 0) as 0 | 1;
+    else if (kind === 'vault_support') rot = ((o.x * 3 + o.y) % 4) as 0 | 1 | 2 | 3; // no two broken off the same way
+    else if (kind === 'lever') rot = this.map.terrainAt(o.x - 1, o.y).walk ? 3 : 1;
+    else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || kind === 'sarcophagus' || o.kind === 'cache') rot = this.freeSideRotation(o.x, o.y);
+    const p = this.addProp(kind, o.x, o.y, rot, o.id);
+    void p.setState(propState(o), false);
+    p.root.userData['state'] = o.state;
+    const vis = this.fog[o.y * this.map.width + o.x]! > 0;
+    for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
   }
 
   /** Lends the pooled lights to the lit, visible emitters nearest the view centre; slots fade so nothing pops. */
@@ -1554,7 +1563,7 @@ export class BoardRenderer {
     return this.tween.run(0.18 / speed, (k) => (v.mini.root.rotation.y = from + delta * k), ease.outCubic);
   }
 
-  async moveUnit(id: string, path: Cell[], mode: 'walk' | 'teleport' | 'leap' | 'knockback', speed = 1, onStep?: () => void): Promise<void> {
+  async moveUnit(id: string, path: Cell[], mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'swept', speed = 1, onStep?: () => void): Promise<void> {
     const v = this.units.get(id);
     if (!v || path.length === 0) return;
     v.moving = true;
@@ -1566,6 +1575,21 @@ export class BoardRenderer {
       root.position.copy(this.cellWorld(end, 0));
       this.fx.burst(root.position.clone().setY(0.5), 'magic');
       await this.tween.run(0.25 / speed, (k) => root.scale.setScalar(k), ease.outBack);
+    } else if (mode === 'swept') { // round, under, and up again where the water lets go
+      const from = root.position.clone(), to = this.cellWorld(end, 0), yaw = root.rotation.y, wet = (at: THREE.Vector3) => { this.fx.burst(at.clone().setY(at.y + 0.15), 'splash'); this.fx.ring(at.clone().setY(at.y + 0.1), 0.95, 0x8fc6cc, 0.8 / speed); };
+      wet(from);
+      await this.tween.run(1.1 / speed, (k) => {
+        const a = k * k * Math.PI * 5, r = 0.34 * Math.sin(k * Math.PI);
+        root.position.set(from.x + Math.cos(a) * r, from.y - k * k * v.mini.height * 1.05, from.z + Math.sin(a) * r);
+        root.rotation.y = yaw + a;
+      }, ease.linear);
+      wet(from);
+      await this.tween.run(0.55 / speed, (k) => { const x = from.x + (to.x - from.x) * k, z = from.z + (to.z - from.z) * k; root.position.set(x, to.y - v.mini.height * 1.05, z); if (!this.opts.reducedMotion) this.target.set(x, to.y, z); }, ease.inOutCubic);
+      wet(to.clone().add(from.clone().sub(to).setY(0).normalize().multiplyScalar(1.4)).setY(from.y));
+      // thrown out of the water, not up through whatever paving it lands on
+      const back = from.clone().sub(to).setY(0).normalize().multiplyScalar(1.7);
+      await this.tween.run(0.6 / speed, (k) => { root.position.set(to.x + back.x * (1 - k), to.y + (from.y - v.mini.height - to.y) * (1 - k) + Math.sin(k * Math.PI) * 1.1, to.z + back.z * (1 - k)); root.rotation.y = yaw + (1 - k) * 4; }, ease.linear);
+      this.fx.burst(to.clone().setY(to.y + 0.1), 'splash');
     } else if (mode === 'knockback') {
       const from = root.position.clone(), to = this.cellWorld(end, 0);
       await this.tween.run(0.25 / speed, (k) => root.position.lerpVectors(from, to, k), ease.outCubic);
@@ -1635,12 +1659,13 @@ export class BoardRenderer {
     this.units.delete(id);
   }
 
-  setObjectState(objectId: string, state: string) {
+  /** `again`: play it though the state has the same name (a pillar struck twice, a bundle the current moves). */
+  setObjectState(objectId: string, state: string, again = false) {
     const p = this.props.get(objectId);
-    if (!p || p.root.userData['state'] === state) return Promise.resolve();
+    if (!p || (p.root.userData['state'] === state && !again)) return Promise.resolve();
     p.root.userData['state'] = state;
-    this.shadowHot = 1.5; // doors and chests animate outside the board tween
-    return p.setState(state, true);
+    this.shadowHot = 3; // doors, chests and falling stones animate outside the board tween
+    return p.setState(state, !this.opts.reducedMotion);
   }
 
   /** Water rising over these cells (encounter.ts): a sheet on each, up from the floor. */
@@ -1664,6 +1689,82 @@ export class BoardRenderer {
     if (instant || this.opts.reducedMotion) sheet.position.y = 0.13;
     else void this.tween.run(1.4, (k) => { sheet.position.y = -0.02 + 0.15 * k; }, ease.outCubic);
   }
+
+  /** Puts an object on the board ahead of the snapshot that brings it, as `state`, so that it can be seen to arrive. */
+  ensureObject(o: MapObject, state: string) { if (!this.props.has(o.id)) this.placeObject({ ...o, state }); }
+
+  /** A newcomer shows where it comes from: up out of the floor, out of a column of fire, or down from above. */
+  async arrive(id: string, from: SpawnFrom, speed = 1) {
+    const v = this.units.get(id);
+    if (!v || this.opts.reducedMotion) return;
+    const root = v.mini.root, at = root.position.clone(), h = v.mini.height;
+    v.moving = true;
+    if (from === 'flame') {
+      root.scale.setScalar(0.001);
+      this.fx.plume(at, 'fire', 1.25); this.fx.flash(at, 0xff6a1a, 12, 1.6 / speed);
+      await this.tween.run(0.8 / speed, () => {});
+      root.scale.setScalar(1);
+      this.fx.burst(at.clone().setY(at.y + h * 0.5), 'fire'); this.fx.ring(at, 1.2, 0xff7a2a, 0.6 / speed);
+    } else if (from === 'grave') {
+      const clip = this.play(id, 'revive', speed);
+      this.fx.plume(at, 'dust', 0.7);
+      await this.tween.run(1 / speed, (k) => { root.position.y = at.y - h * 0.95 * (1 - k); }, ease.outCubic);
+      this.fx.burst(at, 'dust');
+      await clip.done;
+    } else {
+      const turn = Math.random() * Math.PI * 2, x = Math.cos(turn) * 0.7, z = Math.sin(turn) * 0.7;
+      await this.tween.run(0.5 / speed, (k) => root.position.set(at.x + x * (1 - k), at.y + 3.6 * (1 - k * k), at.z + z * (1 - k)), ease.linear);
+      this.fx.plume(at, 'dust', 0.5);
+      await this.play(id, 'knockback', speed * 1.4).done;
+    }
+    root.position.copy(at);
+    v.moving = false;
+  }
+
+  /** Turns to whoever is watching, for a moment that is played to them. */
+  faceCamera(id: string) {
+    const p = this.units.get(id)?.mini.root.position;
+    return p ? this.faceToward(id, { x: p.x - 0.5 + Math.sin(this.yaw) * 4, y: p.z - 0.5 + Math.cos(this.yaw) * 4 }) : Promise.resolve();
+  }
+
+  /** The body burns away instead of lying there. */
+  async consume(id: string) {
+    const v = this.units.get(id);
+    if (!v || this.opts.reducedMotion) return;
+    const at = v.mini.root.position.clone();
+    this.fx.plume(at, 'fire', 1.1); this.fx.flash(at, 0xff6a1a, 9, 1.4);
+    await this.tween.run(0.9, (k) => v.mini.root.scale.setScalar(Math.max(0.001, 1 - k)), ease.inOutCubic);
+  }
+
+  /** A find held up for everyone to see: its model climbs out of the hands, turns once in its own light and is gone. */
+  async holdUp(id: string, { model, hue, tilt = 0 }: { model: string; hue: number; tilt?: number }, seconds = 2.2) {
+    const v = this.units.get(id), parts = await loadKit(model).catch(() => []);
+    if (!v || !parts.length || this.opts.reducedMotion) return;
+    const thing = new THREE.Group(), turn = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softSprite(), color: hue, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    for (const p of parts) { const m = new THREE.Mesh(p.geometry, p.material); m.raycast = () => {}; turn.add(m); }
+    turn.rotation.x = tilt;
+    glow.scale.setScalar(1.9); glow.raycast = () => {};
+    thing.add(turn, glow);
+    this.scene.add(thing);
+    const base = v.mini.root.position.clone();
+    this.fx.flash(base.clone().setY(base.y + v.mini.height), hue, 3, seconds);
+    await this.tween.run(seconds, (k) => {
+      const up = Math.min(1, k * 2.6), out = Math.max(0, (k - 0.86) / 0.14);
+      thing.position.set(base.x, base.y + v.mini.height * (0.6 + 0.72 * (1 - (1 - up) ** 3)), base.z);
+      thing.rotation.y = this.yaw + Math.sin(k * Math.PI * 2) * 0.5;
+      thing.scale.setScalar(Math.max(0.001, Math.min(1, k * 5) * (1 - out) * 0.95));
+      glow.material.opacity = 0.26 * up * (1 - out);
+    }, ease.linear);
+    thing.removeFromParent(); glow.material.dispose();
+  }
+
+  /** Every light of the scene at once, 1 being its own measure; the next game starts at 1 again. */
+  dim(to: number, seconds: number) {
+    const from = this.lit;
+    return this.tween.run(this.opts.reducedMotion ? 0 : seconds, (k) => this.light(from + (to - from) * k), ease.inOutCubic);
+  }
+  private lit = 1;
+  private light(k: number) { this.lit = k; this.renderer.toneMappingExposure = (this.env ? this.env.grading.exposure : 1.2) * k; }
 
   revealFogNow(s: GameState) { this.syncFog(s, false); }
 

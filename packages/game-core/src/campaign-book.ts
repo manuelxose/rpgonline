@@ -1,5 +1,7 @@
 import type { GameState, HeroProgress } from './types';
 import { createGame, partyOf } from './engine';
+import { MAPS } from './map';
+import { prizesOf } from './encounter';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES, classesOf } from './content/classes';
@@ -573,6 +575,8 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
   reward(p, place.reward?.[r.by], r.by);
+  for (const [id, m] of Object.entries(MAPS)) if (m.mission?.encounter?.prizes && r.outcomes?.some((o) => o.startsWith(id + ':')))
+    for (const w of prizesOf(m.mission.encounter, id, r.outcomes)) reward(p, { relic: w.relic }, w.to);
   hollowShops(p);
   p.phase = 'epilogue';
   tell(book, p, (r.by === 'heroes' ? place.won : place.lost) ?? book.epilogue[r.by]);

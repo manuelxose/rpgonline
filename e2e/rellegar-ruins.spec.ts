@@ -85,9 +85,11 @@ test('II: un pilar cae, cierra la escalera, abre la toma y se sale con el Regist
   for (let i = 0; i < 25 && (await view(page))!.objects[reg.id]!.state === 'closed'; i++) await use(page, 'kael', reg.id);
   expect((await view(page))!.units['kael']!.inventory).toContain('sleepers_register');
 
-  // with the book gone the roof gives a little every round: leave two pillars at their last crack and let the rounds run
+  // with the book gone the roof gives a little every third round: leave two pillars at their last crack and play only those rounds
   await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); for (const id of ['pillar_stair', 'pillar_armoury']) Object.assign(s.objects[id], { hp: 1, state: 'cracked' }); for (const u of Object.values(s.units) as any[]) if (u.side === 'hero') { u.maxHp = 999; u.hp = 999; } g.session.localState = s; });
-  for (let i = 0; i < 14 && ((await view(page))!.objects['pillar_stair']!.state !== 'fallen' || (await view(page))!.objects['pillar_armoury']!.state !== 'fallen'); i++) { await send(page, { type: 'endRound' }); await idle(page); await page.waitForFunction(() => { const s = (window as any).__aoth.game.view(); return s.phase !== 'enemies'; }); await idle(page); }
+  for (let i = 0; i < 14 && ((await view(page))!.objects['pillar_stair']!.state !== 'fallen' || (await view(page))!.objects['pillar_armoury']!.state !== 'fallen'); i++) {
+    await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); s.round = Math.ceil(s.round / 3) * 3; for (const id of ['pillar_hall', 'pillar_library']) Object.assign(s.objects[id], { hp: 4, state: 'whole' }); g.session.localState = s; });
+    await send(page, { type: 'endRound' }); await idle(page); await page.waitForFunction(() => { const s = (window as any).__aoth.game.view(); return s.phase !== 'enemies'; }); await idle(page); }
   const s = (await view(page))!;
   expect([s.objects['pillar_stair']!.state, s.objects['pillar_armoury']!.state]).toEqual(['fallen', 'fallen']);
   expect(Object.keys(s.flood ?? {}).length).toBeGreaterThan(5);

@@ -1,5 +1,6 @@
 import type { Msg } from './i18n';
 import type { ActionDef, PropLook, RoleDef } from './encounter';
+import type { Attribute } from './content/units';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
 
@@ -19,6 +20,8 @@ export type DieSymbol = 'damage' | 'ember' | 'range' | 'shield' | 'miss';
 export interface DieFace { symbols: Partial<Record<DieSymbol, number>> }
 
 export interface DieRoll { die: DieType; face: number }
+/** Out of the ground, out of a flame, or on foot from beyond the board. */
+export type SpawnFrom = 'grave' | 'flame' | 'road';
 
 export type StatusId = 'burning' | 'immobilized' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
 
@@ -301,7 +304,7 @@ export interface AttackBreakdown {
 export type GameEvent =
   | { type: 'phase'; phase: Phase; round: number }
   | { type: 'activated'; unitId: string }
-  | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' }
+  | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'swept' }
   | { type: 'attack'; attackerId: string; targetId: string; abilityId: string; style: 'melee' | 'ranged' | 'magic'; breakdown: AttackBreakdown; hpAfter: number; killed: boolean; downed: boolean }
   | { type: 'abilityCast'; unitId: string; abilityId: string; cells?: Cell[]; center?: Cell; targetId?: string; style: 'melee' | 'ranged' | 'magic' | 'support' }
   /** A hero's standing capacity made a difference (§2). */
@@ -313,17 +316,22 @@ export type GameEvent =
   | { type: 'areaRevealed'; areaId: string; enemyIds: string[] }
   | { type: 'loot'; heroId: string; itemIds: string[]; objectId?: string }
   | { type: 'trap'; unitId: string; objectId: string; damage: number }
-  | { type: 'revived'; unitId: string; byId: string; hpAfter: number }
-  | { type: 'spawned'; unitId: string; x: number; y: number }
+  | { type: 'revived'; unitId: string; byId: string; hpAfter: number; dice?: DieRoll[] }
+  /** An attribute test (§9): passed with no more ▲ than `limit`. */
+  | { type: 'test'; unitId: string; attribute: Attribute; dice: DieRoll[]; shields: number; limit: number; passed: boolean }
+  /** `from`: how an encounter brings it in. */
+  | { type: 'spawned'; unitId: string; x: number; y: number; from?: SpawnFrom }
   | { type: 'telegraph'; telegraph: Telegraph }
   | { type: 'telegraphResolved'; telegraphId: string }
   | { type: 'bossIntro'; unitId: string }
-  | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' }
+  | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' | 'turn' }
   | { type: 'objective'; id: string; progress: number; total: number }
   | { type: 'section'; mapId: string }
   /** A side objective of the encounter moved on. */
   | { type: 'goal'; id: string; progress: number; total: number }
   /** A pillar came down there; water covered those cells. */
+  /** A monster turns on a pillar; its loss of integrity comes right behind. */
+  | { type: 'strikes'; unitId: string; objectId: string }
   | { type: 'collapse'; x: number; y: number }
   | { type: 'flood'; cells: Cell[] }
   /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */

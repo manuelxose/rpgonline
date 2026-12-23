@@ -14,7 +14,8 @@ import {
 import { flameSprite, glyphTexture, paintGrain, softSprite, wardTexture } from './textures';
 import { masonry, type Family } from './stone';
 import { bake, live } from './bake';
-import { KIT, kitPiece, type KitKind } from './kit-props';
+import { KIT, kitPiece, loadKit, type KitKind } from './kit-props';
+import { stonesOf, tumble } from './rubble';
 import { Tweener, ease } from './tween';
 
 // ---------------------------------------------------------------- shared helpers
@@ -89,6 +90,7 @@ function finish(kind: PropKind, b: Builder): Prop {
     setState: (s, a) => b.setState(s, a),
     setHighlight(on) { hl = on; b.ring.visible = on; },
     dispose() {
+      b.tw.finish();
       b.root.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
         if (o instanceof THREE.Sprite) o.material.dispose();
@@ -1228,8 +1230,10 @@ export const createProp: CreateProp = (kind, opts = {}) => {
 function kitProp(kind: KitKind, opts: PropOptions): Prop {
   const spec = KIT[kind], b = base(kind, opts, spec.ring), made = new Map<string, THREE.Object3D>();
   const holder = put(b.root, new THREE.Group());
+  const keyOf = (s: string) => (s in spec.states ? s : Object.keys(spec.states)[0]!);
+  let now = '';
   const show = (s: string) => {
-    const key = s in spec.states ? s : Object.keys(spec.states)[0]!, piece = spec.states[key];
+    const key = now = keyOf(s), piece = spec.states[key];
     if (piece && !made.has(key)) made.set(key, put(holder, kitPiece(piece)));
     for (const [k, o] of made) o.visible = k === key;
   };
@@ -1242,6 +1246,42 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
   }
   if (spec.rune) addFlickerLight(b, 0x4fdcff, 2.6, 4.2, new THREE.Vector3(...spec.rune), opts.quality);
   if (spec.warm) addFlickerLight(b, 0xffab5e, 3, 4.2, new THREE.Vector3(...spec.warm), opts.quality);
-  b.setState = async (s) => show(s);
+  b.setState = async (s, animate) => {
+    const key = keyOf(s), old = made.get(now), next = spec.states[key];
+    if (!animate || !spec.motion || !(key !== now || s === 'falling' || spec.motion === 'float')) return show(s);
+    await Promise.all([spec.states[now], next].map((p) => p && loadKit(p.model))).catch(() => {});
+    switch (spec.motion) {
+      case 'fall':
+        if (key === 'fallen') await tumble(b.tw, holder, old!, 'topple', Math.random() * Math.PI * 2, () => { show(s); old!.visible = false; });
+        else { show(s); await b.tw.run(0.4, (k) => { holder.position.set(Math.sin(k * 40) * 0.025 * (1 - k), 0, Math.cos(k * 33) * 0.025 * (1 - k)); }, ease.linear); }
+        break;
+      case 'heap':
+        if (key) { await tumble(b.tw, holder, old!, 'scatter'); show(s); }
+        else { show(s); await tumble(b.tw, holder, made.get('')!, 'drop'); made.get('')!.visible = true; }
+        break;
+      case 'lid': if (key === 'open') await lift(old!); show(s); break;
+      case 'float': // up to the hand that searches it, or under and up again when the water has moved everything
+        await b.tw.run(0.35, (k) => { holder.position.y = (key === now ? -0.7 : 0.22) * k; }, ease.outCubic);
+        show(s);
+        await b.tw.run(0.8, (k) => { holder.position.y = (key === 'open' ? 0.22 : -0.7) * (1 - k) + Math.sin(k * 9) * 0.05 * (1 - k); }, ease.outCubic);
+        break;
+    }
+  };
+  /** The lid of a coffer about its hinge: whatever of it lies over the box (furniture.py: coffer). */
+  const lift = async (piece: THREE.Object3D) => {
+    const hinge = new THREE.Group(), rest = new THREE.Group();
+    hinge.position.set(0, 0.42, -0.2);
+    for (const m of piece.children) if (m instanceof THREE.Mesh) for (const s of stonesOf(m.geometry as THREE.BufferGeometry)) {
+      const lid = s.middle.y > 0.42, part = new THREE.Mesh(s.geometry, m.material as THREE.Material);
+      part.castShadow = part.receiveShadow = true; part.raycast = () => {};
+      part.position.copy(s.middle); if (lid) part.position.sub(hinge.position);
+      (lid ? hinge : rest).add(part);
+    }
+    const whole = new THREE.Group().add(rest, hinge);
+    whole.position.copy(piece.position); whole.rotation.copy(piece.rotation); whole.scale.copy(piece.scale);
+    holder.add(whole); piece.visible = false;
+    await b.tw.run(0.75, (k) => { hinge.rotation.x = -1.15 * k; }, ease.outBack);
+    whole.removeFromParent();
+  };
   return finish(kind, b);
 }

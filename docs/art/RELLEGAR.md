@@ -35,12 +35,38 @@ Los originales de `art/rellegar/source/` no están en git. Las texturas web y lo
 
 La biblioteca está arriba, la sala de los copistas en medio, la armería sobre el estanque y el muelle abajo. Hay un pilar por zona. Se entra por el pie de la escalera o por la toma de agua.
 
-- El techo cede solo cada pocos turnos del Hueco, y más deprisa cuando alguien coge el Registro. Merick, malherido, golpea los pilares. Un héroe puede apuntalarlos. Sin pilares, se pierde.
+- **Pilares.** El techo cede solo: un punto a un pilar al azar cada 5 turnos del Hueco desde la ronda 5, y cada 3 con el Registro fuera de su sitio (tres o cuatro héroes). Merick, malherido, los golpea. Un héroe puede apuntalarlos. Sin pilares, se pierde.
 - Cada pilar que cae cierra un paso y abre otro. Siempre queda una salida (`encounter.spec.ts` prueba las 15 combinaciones).
-- En el estanque hay cuatro bultos. Uno es el farol de los monjes; los otros piden una prueba y, si se falla, el agua arrastra al héroe o vuelve a esconderlo todo (`test`, `sweep`, `shuffle`).
-- Merick vuelve una vez de una llama, cinco rondas después de caer.
-- El primer aviso del techo llega en la ronda 4 (5 con dos o tres héroes) y luego cada 3 (4); con el Registro en la mano, cada 3 desde la 3. Antes era más seguido: la planta reconstruida es más larga de cruzar y las partidas automáticas bajaron al 25/10/10 % de victorias.
-- Partida automática, 20 semillas, victorias con 2/3/4 héroes: archivos sueltos 35/25/70 %; vado suelto 25/15/50 %. Son robots, no personas: sirven para comparar versiones, no para saber lo difícil que es.
+- **Pruebas.** En el estanque hay cuatro bultos. Uno es el farol de los monjes; los otros piden una prueba de atributo y, si se falla, el agua arrastra al héroe o vuelve a esconderlo todo (`test`, `sweep`, `shuffle`). Los dados de la prueba ruedan en la mesa y el resultado queda en una tarjeta.
+- **Refuerzos.** Desde la ronda 4 baja por la escalera un arquero trasgo: en cada turno del Hueco con cuatro héroes, cada 2 con tres y cada 3 con dos. Nunca pasan del tope de su grupo.
+- **Merick vuelve siempre**, de una llama junto al pilar más débil y con el 30 % de su vida. Con cuatro héroes tarda 5 rondas y va a por los pilares; con dos o tres tarda 6 y va a por los héroes.
+- **Salida.** Basta con que salga quien lleva el Registro, por la escalera o por la toma.
+
+### Ganar y perder
+
+| Final | Cuándo | Escena | Páginas del libro |
+| --- | --- | --- | --- |
+| El archivo, en pie | Sale el Registro con 3 o 4 pilares | El portador lo alza a la luz | `rellegar_whole` |
+| Lo que cabía en los brazos | Sale con 1 o 2 | El techo cae detrás del grupo | `rellegar_ruined` |
+| Bajo la piedra | No queda ningún pilar | Cae la sala y se apagan las luces | `rellegar_buried` |
+| Cuatro líneas nuevas | Cae todo el grupo | Se apagan las luces sobre los caídos | `rellegar_written` |
+
+Las recompensas solo se cobran al jugar el capítulo desde el libro, y el panel final las enseña solo entonces:
+
+- 1 PE para cada héroe y para el Hueco, gane quien gane.
+- Si ganan los héroes, 25 de oro por héroe. Si gana el Hueco, 1 PE más para él.
+- El Farol de Rellegar es de los héroes si alguno lo lleva encima al terminar; si no, del Hueco. El Sello de los Farrow es siempre del Hueco.
+
+Todo es dato y se edita en el creador: `outcomes` (título, texto y escena de cada final) y `prizes` (reliquias).
+
+### Lo que se mueve
+
+- Pilares y escombros caen piedra a piedra (`render/art/rubble.ts` separa la malla en sus sillares); las arcas abren la tapa y los bultos flotan y se hunden. Lo decide `KitSpec.motion` en `kit-props.ts`, así que sirve para cualquier mazmorra.
+- Los que llegan lo hacen según `enter`: `grave` (se levantan del suelo), `flame` (salen de una llama) o `road` (bajan andando).
+- Merick golpea el pilar antes de que se agriete, cambia de actitud a la vista y arde al caer. El Registro y el farol se alzan ante la cámara al cogerlos. La corriente hunde al héroe y lo escupe en la otra orilla.
+- Con movimiento reducido no hay caídas ni planos: solo el estado final.
+
+Partida automática, 40 semillas, victorias en los archivos sueltos con 2/3/4 héroes: 33/48/50 %. El vado no ha cambiado (25/15/50 % con 20 semillas). Son robots, no personas: sirven para comparar versiones, no para saber lo difícil que es. Un arquero por turno desde la ronda 3 y Merick de vuelta en 3 rondas, como en el juego de mesa, dejaba las victorias entre 0 y 3 de cada 10.
 
 ## Piezas del kit
 

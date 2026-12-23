@@ -42,6 +42,9 @@ const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   attributes: [{ id: 'strength', name: 'Fuerza' }, { id: 'knowledge', name: 'Saber' }, { id: 'will', name: 'Voluntad' }, { id: 'instinct', name: 'Instinto' }],
   statuses: [{ id: 'burning', name: 'Ardiendo' }, { id: 'immobilized', name: 'Inmovilizado' }, { id: 'poisoned', name: 'Envenenado' }, { id: 'stunned', name: 'Aturdido' }, { id: 'shielded', name: 'Escudado' }, { id: 'blessed', name: 'Bendito' }, { id: 'weakened', name: 'Debilitado' }, { id: 'taunting', name: 'Provocando' }],
   tones: [{ id: 'info', name: 'Neutro' }, { id: 'danger', name: 'Peligro' }, { id: 'system', name: 'Aviso' }, { id: 'loot', name: 'Hallazgo' }],
+  arrivals: [{ id: 'grave', name: 'salen de la tierra' }, { id: 'flame', name: 'salen de una llama' }, { id: 'road', name: 'saltan desde fuera' }],
+  endings: [{ id: 'light', name: 'salida a la luz' }, { id: 'flight', name: 'huida bajo el derrumbe' }, { id: 'buried', name: 'sepultados' }, { id: 'dark', name: 'se apagan las luces' }],
+  relics: Object.values(ITEMS).filter((i) => i.relic).map((i) => ({ id: i.id, name: i.name })),
   sides: [{ id: 'heroes', name: 'Los héroes' }, { id: 'hollow', name: 'El Hueco' }], acts: [{ id: '1', name: 'I' }, { id: '2', name: 'II' }],
   rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }],
   looks: PROP_LOOKS.map((l) => ({ id: l, name: LOOK_LABEL[l].es })), items: Object.values(ITEMS).map((i) => ({ id: i.id, name: i.name })), enemies: Object.values(ENEMIES).map((e) => ({ id: e.id, name: e.name })),
@@ -648,6 +651,7 @@ export class EditorComponent {
       case 'pools': return ids(Object.keys(enc?.pools ?? {}));
       case 'contents': return ids(Object.keys(enc?.contents ?? {}));
       case 'points': return ids(Object.keys(enc?.points ?? {}));
+      case 'spawnPoints': return [...this.optionsOf('points'), ...(enc?.supports?.length ? [{ id: 'supports', name: 'junto al pilar más débil' }] : [])];
       case 'gates': try { return ids(new GameMap(d).initialObjects().map((o) => o.id).filter((id) => /^(door|gate|lever|seal)/.test(id))); } catch { return []; }
       case 'maps': return [...this.savedList(), ...this.shipped.filter((m) => !this.saved()[m.id])].map((m) => ({ id: m.id, name: m.name }));
       default: return CHOICES[from] ?? [];

@@ -57,10 +57,10 @@ it('Rellegar deja en el libro cómo acabó: cada desenlace tiene su página, su 
     p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report: { ...fake(p, by, BLOOD_BOOK), outcomes } });
     p = toMap(p, BLOOD_BOOK);
     const scenes = (x: BookProgress) => x.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []);
-    const told = scenes(p);
+    const told = scenes(p), relics = { heroes: Object.values(p.party).flatMap(h => h.inventory).filter(i => ITEMS[i]?.relic), hollow: [...p.hollow?.relics ?? []] };
     p = play(p, 'acolito', 'heroes', BLOOD_BOOK);
     p = play(p, 'restos', 'heroes', BLOOD_BOOK);
-    return { told, ways: routesTo(BLOOD_BOOK, p, 'kethiri').map(r => r.id), letter: scenes(p).includes('merick_letter'), gold: p.purse.gold };
+    return { told, relics, ways: routesTo(BLOOD_BOOK, p, 'kethiri').map(r => r.id), letter: scenes(p).includes('merick_letter'), gold: p.purse.gold };
   };
   const whole = to(['rellegar_ford:key', 'rellegar_ford:goal:caravan', 'rellegar_archives:preserved', 'rellegar_archives:goal:testimony'], 'heroes');
   expect(whole.told).toEqual(expect.arrayContaining(['rellegar_won', 'rellegar_whole', 'rellegar_names', 'rellegar_caravan', 'rellegar_copyist']));
@@ -70,7 +70,11 @@ it('Rellegar deja en el libro cómo acabó: cada desenlace tiene su página, su 
   expect(ruin.told).toContain('rellegar_ruined');
   expect(ruin.told).not.toContain('rellegar_caravan');
   expect(ruin.told).not.toContain('rellegar_lantern');
-  expect(to(['rellegar_ford:key', 'rellegar_archives:ruined', 'rellegar_archives:goal:lantern', 'rellegar_archives:goal:testimony'], 'heroes').told).toEqual(expect.arrayContaining(['rellegar_lantern', 'rellegar_copyist']));
+  expect(ruin.told).toContain('rellegar_drowned');
+  expect(ruin.relics).toEqual({ heroes: [], hollow: ['rellegar_lantern', 'farrow_seal'] });
+  const lit = to(['rellegar_ford:key', 'rellegar_archives:ruined', 'rellegar_archives:goal:lantern', 'rellegar_archives:carries:sunk_lantern', 'rellegar_archives:goal:testimony'], 'heroes');
+  expect(lit.told).toEqual(expect.arrayContaining(['rellegar_lantern', 'rellegar_copyist']));
+  expect(lit.relics).toEqual({ heroes: ['rellegar_lantern'], hollow: ['farrow_seal'] });
   expect(ruin.ways).not.toContain('archive_way');
   expect(ruin.letter).toBe(false);
   expect(to(['rellegar_ford:forced', 'rellegar_archives:buried'], 'hollow').told).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_buried']));

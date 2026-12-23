@@ -238,12 +238,12 @@ def harness(p):
     """A suit on its stand: helm, breastplate over a skirt of plates, a pauldron each side and a shield leant at its foot."""
     for a in (0.3, 2.4, 4.5): timber(p, 'beam_0', (0, 0, 0.12), (math.cos(a) * 0.3, math.sin(a) * 0.26, 0.03), 0.07, 0.07)
     timber(p, 'beam_1', (0, 0, 0), (0, 0, 1.5), 0.07, 0.07); timber(p, 'beam_0', (-0.27, 0, 1.24), (0.27, 0, 1.24), 0.07, 0.06)
-    p.put('bowl', (0, 0, 1.06), (0.42, 0.29, 0.46), tint=1.5); p.put('bowl', (0, 0.0, 0.86), (0.33, 0.24, 0.12), tilt=(PI, 0), tint=1.3)
-    for k in range(3): p.put('hoop', (0, 0, 0.8 - k * 0.08), (0.35 + k * 0.045, 0.27 + k * 0.035, 0.085), tint=1.3 - k * 0.12)
+    p.put('bowl', (0, 0, 1.06), (0.42, 0.29, 0.46), tint=2.0); p.put('bowl', (0, 0.0, 0.86), (0.33, 0.24, 0.12), tilt=(PI, 0), tint=2.08)
+    for k in range(3): p.put('hoop', (0, 0, 0.8 - k * 0.08), (0.35 + k * 0.045, 0.27 + k * 0.035, 0.085), tint=2.08 - k * 0.12)
     for sg in (-1, 1):
-        for k in range(3): p.put('bowl', (sg * (0.25 + k * 0.035), 0, 1.24 - k * 0.075), (0.2, 0.22, 0.13), tilt=(PI, sg * 0.5), tint=1.45 - k * 0.12)
-    p.put('bowl', (0, -0.01, 1.52), (0.23, 0.27, 0.27), tilt=(PI, 0), tint=1.5); p.put('hoop', (0, -0.01, 1.43), (0.25, 0.29, 0.05), tint=1.2)
-    p.box((0, -0.145, 1.5), (0.15, 0.02, 0.022), (0.01, 0.01, 0.01)); p.put('blade', (0, -0.02, 1.67), (0.24, 0.03, 0.07), turn=PI / 2, tint=1.4)
+        for k in range(3): p.put('bowl', (sg * (0.25 + k * 0.035), 0, 1.24 - k * 0.075), (0.2, 0.22, 0.13), tilt=(PI, sg * 0.5), tint=2.32 - k * 0.12)
+    p.put('bowl', (0, -0.01, 1.52), (0.23, 0.27, 0.27), tilt=(PI, 0), tint=2.0); p.put('hoop', (0, -0.01, 1.43), (0.25, 0.29, 0.05), tint=1.92)
+    p.box((0, -0.145, 1.5), (0.15, 0.02, 0.022), (0.01, 0.01, 0.01)); p.put('blade', (0, -0.02, 1.67), (0.24, 0.03, 0.07), turn=PI / 2, tint=1.95)
     shield(p, 3, 0.3, -0.26, 0.38, 0.46, roll=0.12)
 
 
@@ -331,6 +331,34 @@ def flotsam(p):
 def flotsam_open(p):
     """The same once it has been searched."""
     barrel(p, -0.08, 0.04, -0.46, 0.72, 0.5, tilt=(1.5, 0.05), turn=0.9, tint=2.1); adrift(p, 7, 5)
+
+
+@piece
+def register(p):
+    """The book the archive is fought over, shut: bands on its spine, iron at its corners, two clasps. About its own middle: it is held up."""
+    from pieces import PAGE
+    hide, iron, w, d, t = (0.16, 0.035, 0.02), (0.2, 0.17, 0.12), 0.46, 0.6, 0.13
+    for sg in (-1, 1): p.box((0, 0, sg * (t / 2 - 0.011)), (w, d, 0.022), hide)
+    p.box((0.012, 0, 0), (w - 0.045, d - 0.04, t - 0.04), PAGE)
+    for k in range(5): p.box((w / 2 - 0.009, 0, -t / 2 + 0.035 + k * 0.015), (0.005, d - 0.05, 0.003), (0.3, 0.24, 0.15))
+    p.box((-w / 2 + 0.004, 0, 0), (0.026, d, t - 0.012), hide)
+    for y in (-0.2, -0.07, 0.07, 0.2): p.box((-w / 2 - 0.008, y, 0), (0.022, 0.03, t + 0.006), (0.1, 0.02, 0.014))
+    for sg in (-1, 1):
+        for sx in (-1, 1):
+            for sy in (-1, 1): p.box((sx * (w / 2 - 0.035), sy * (d / 2 - 0.035), sg * (t / 2 + 0.001)), (0.08, 0.08, 0.008), iron, turn=0.0)
+        p.put('bowl', (0, 0, sg * (t / 2 + 0.006)), (0.13, 0.13, 0.03), tilt=(0, 0 if sg > 0 else PI))
+        for y in (-0.15, 0.15): p.box((w / 2 - 0.045, y, sg * (t / 2 + 0.003)), (0.1, 0.035, 0.008), iron)
+    for y in (-0.15, 0.15): p.box((w / 2 + 0.006, y, 0), (0.01, 0.035, t + 0.012), iron)
+
+
+@piece
+def lantern(p):
+    """The abbey's lantern: four bars about a candle, a cap and a ring to carry it by."""
+    p.put('bowl', (0, 0, -0.2), (0.26, 0.26, 0.07)); p.put('bowl', (0, 0, 0.17), (0.28, 0.28, 0.12), tilt=(0, PI))
+    for i in range(6): a = i * PI / 3; timber(p, 'bar', (math.cos(a) * 0.105, math.sin(a) * 0.105, -0.18), (math.cos(a) * 0.105, math.sin(a) * 0.105, 0.14), 0.018, 0.018)
+    ring = [(math.cos(k * PI / 5) * 0.06, 0, 0.27 + math.sin(k * PI / 5) * 0.06) for k in range(11)]
+    for a, b in zip(ring, ring[1:]): timber(p, 'bar', a, b, 0.016, 0.016)
+    candle(p, 0, 0, -0.18, 0.15, 0.035)
 
 
 @piece

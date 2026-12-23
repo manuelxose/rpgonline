@@ -10,7 +10,7 @@ import { masonSlot } from './masonry';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'mason_coffer_closed' }, open: { model: 'mason_coffer_open' } };
@@ -46,7 +46,7 @@ export const DECOR = {
   bay_hearth: { states: { '': null }, fire: [0.5, 0.12, -0.3], blaze: 5 },
   rosette: { states: one('mason_rosette') },
   carpet: { states: one('mason_carpet') },
-  armillary: { bulk: [0.32, 0.32, 1.1], states: one('mason_armillary', { scale: 1.3 }), warm: [0, 1.95, 0], blaze: 1.5 },
+  armillary: { bulk: [0.32, 0.32, 1.1], states: one('mason_armillary', { scale: 1.3 }), warm: [0, 1.95, 0], blaze: 1.1 },
   study_table: { bulk: [0.55, 0.36, 0.78], states: one('mason_study_table'), fire: [0.36, 0.84, 0.2] },
   study_bench: { bulk: [0.5, 0.18, 0.42], states: one('mason_bench') },
   reading_desk: { bulk: [0.24, 0.2, 1], states: one('mason_reading_desk'), fire: [0.31, 1.35, -0.12] },
@@ -76,15 +76,15 @@ export const DECOR = {
 
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
 const THINGS = {
-  cache_bundle: { states: BUNDLE }, cache_coffer: { states: COFFER }, cache_satchel: { states: one('rellegar_satchel') },
+  cache_bundle: { states: BUNDLE }, cache_coffer: { states: COFFER, motion: 'lid' }, cache_satchel: { states: one('rellegar_satchel') },
   cache_shelf: { states: one('mason_bookcase') }, cache_rack: { states: one('mason_weapon_rack', { back: true }) },
   cache_tracks: { states: one('rellegar_tracks', { lift: 0.01 }) }, cache_lectern: { states: one('rellegar_lectern'), fire: [0.3, 0.95, -0.13] },
   cache_winch: { states: one('rellegar_winch') }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
-  support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52 },
-  vault_support: { bulk: [0.36, 0.36, 3.3], states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56 },
-  cache_sunken: { states: { closed: { model: 'mason_flotsam' }, open: { model: 'mason_flotsam_open' } }, rune: [0, 0.35, 0] },
-  debris: { states: { '': { model: 'rellegar_debris', scale: 1.15 }, cut: null } },
-  vault_debris: { states: { '': { model: 'mason_rubble_heap' }, cut: null } },
+  support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52, motion: 'fall' },
+  vault_support: { bulk: [0.36, 0.36, 3.3], states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56, motion: 'fall' },
+  cache_sunken: { states: { closed: { model: 'mason_flotsam' }, open: { model: 'mason_flotsam_open' } }, rune: [0, 0.35, 0], motion: 'float' },
+  debris: { states: { '': { model: 'rellegar_debris', scale: 1.15 }, cut: null, cleared: null }, motion: 'heap' },
+  vault_debris: { states: { '': { model: 'mason_rubble_heap' }, cut: null, cleared: null }, motion: 'heap' },
 } satisfies Record<string, KitSpec>;
 
 export const KIT: Record<KitKind, KitSpec> = { ...DECOR, ...THINGS };
