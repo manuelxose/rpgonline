@@ -270,6 +270,19 @@ Lo que WebGPU aún no reproduce (necesita TSL o rehacerse):
 
 Decisión: se queda `WebGLRenderer`. WebGPU no está bloqueado por rendimiento de GPU, sino por la CPU y por los cuatro huecos visuales. El A/B queda en el código, solo en desarrollo, para repetir la medida cuando se porten esos materiales a TSL.
 
+## Dados modelados (ASHES-DICE-01, 23-12-2026)
+
+Bandeja del laboratorio a 1600×1000 en Iris Xe, con todos los dados parados; 90 fotogramas con lectura de un píxel para esperar a la GPU. Medido con otras sesiones trabajando en el mismo equipo.
+
+| Dados | Aspecto | Llamadas | Triángulos | Mediana | p95 |
+|---|---|---|---|---|---|
+| 4 | Pintados (campaña) | 67 | 5.892 | 6,6 ms | 21,5 ms |
+| 4 | Modelados | 55 | 7.788 | 4,2 ms | 6,6 ms |
+| 12 | Pintados (campaña) | 195 | 17.668 | 8,7 ms | 13,1 ms |
+| 12 | Modelados | 159 | 23.356 | 4,8 ms | 6,4 ms |
+
+Los siete GLB suman 8,7 MB (0,92 a 1,78 MB cada uno, 972 triángulos y mapas de 1536×1024 en KTX2). Solo se descargan con el perfil experimental o en el laboratorio: una partida de campaña no pide ninguno.
+
 ## Pendiente
 
 - Repetir la medida emparejada del osario con la GPU libre.

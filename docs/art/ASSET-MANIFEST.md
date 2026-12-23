@@ -9,6 +9,7 @@ El [manifiesto generado](../../art/manifests/assets.json) cataloga los archivos 
 | `apps/web/public/assets/textures/walls/{limestone,basalt,marble}-{color,normal}.webp` | `art/scripts/environment.py` | Propia |
 | `assets/illustrations/*.webp` | Dos láminas locales en `art/scripts/illustration-source` cortadas con FFmpeg por `illustrations.mjs` | Propia |
 | `assets/models/environment/*.glb` | Bloque de muro del kit de la Cripta (`crypt_wall` y `forge_wall`, `art/scripts/stone_kit.py`) y secciones de mazmorra procedurales de `art/scripts/dungeon_section.py` (Blender 5.3, horneado PBR en Cycles), comprimidas con `tools/optimize-glb.mjs` (KTX2 + meshopt). Fuente editable `art/blender/environment/*.blend` (LFS) | Propia |
+| `assets/models/dice/*` | Siete dados del perfil experimental y su `manifest.json`: `art/scripts/dice.py`, sin fuentes, imágenes ni modelos ajenos, con `tools/optimize-glb.mjs --keep-leaves`. Fuente editable `art/blender/dice/ashes_dice.blend` | Propia |
 | `assets/libs/basis/basis_transcoder.{js,wasm}` | Copia de `three/examples/jsm/libs/basis` hecha por `tools/optimize-glb.mjs` | Apache-2.0 (Binomial) |
 | `assets/models/characters/*.glb` | Generador `characters.py`, mallas, animación y exportador `character_*.py`; meshopt con `tools/compress-character.mjs` | Propia |
 | `assets/models/characters/{cultist,morvane}.glb` | Base anatómica MPFB (CC0), telas simuladas en Blender con `robed_figure.py` y esqueleto de `hero_rig.py` | Propia sobre CC0 |
