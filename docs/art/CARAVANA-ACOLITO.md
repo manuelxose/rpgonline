@@ -90,8 +90,8 @@ recuerda al de la hoja girado; lo que cambia es que todo gira alrededor de la ca
 | B–E | Volumen, geometría, PBR, terreno | **Aprobadas con correcciones** (cuarta revisión independiente) |
 | F | Personajes y animación | **Aprobada con correcciones** (cuarta revisión; la segunda la rechazó) |
 | G | Luz, sonido y cinemática | **Aprobada con correcciones** (cuarta revisión). El sonido y el ritmo de la película no los ha podido juzgar el revisor, que solo ve imágenes |
-| H | Legibilidad e integración | **Aprobada con correcciones** (cuarta revisión; la segunda la rechazó) |
-| I | Partida, multijugador y persistencia | PUERTA_I |
+| H | Legibilidad e integración | **Aprobada** (última comprobación; la segunda revisión la rechazó) |
+| I | Partida, multijugador y persistencia | **Superada** en el puerto 4200 (2026-12-23), jugada entera: 2 héroes, derrota por saqueo en la ronda 5; 3 héroes, victoria en la 6; 4 héroes, victoria en la 10. Dos jugadores con traspaso, reconexión y rescate; cuatro jugadores en la cripta; ciclo del libro |
 | J | Comparación con el puente y la Torre Quebrada | **Aprobada**: mejor en vegetación y suelo; por debajo en silueta icónica (puente) y contraste de luz (torre) |
 
 ### Primera revisión independiente de B–J (2026-12-23)
@@ -124,15 +124,17 @@ Rechazó la vegetación (E) y la legibilidad (H); el resto, aprobado con correcc
 
 ### Cuarta revisión (2026-12-23): ninguna puerta rechazada
 
-Pidió tres cosas antes de cerrar, hechas después de su veredicto y **no vueltas a revisar por él**:
+Pidió tres cosas antes de cerrar. En una última comprobación las dio por resueltas:
 
 | Defecto | Corrección |
 |---|---|
 | Un helecho tapaba los pies y el anillo del acólito | Ninguna planta se dibuja sobre los pies ni el anillo de una figura (`living.ts`) |
 | El campamento de la película no enseñaba a los heridos | Plano nuevo: los tres heridos alrededor del fuego. La guarida se encuadra más abierta y las bestias pierden el halo lila de cerca |
+| La película no pasaba de medio segundo en Chrome (lo vieron las pruebas, no la revisión) | El vídeo llevaba el color en rango completo, heredado de los JPEG; `intro-capture.mjs` lo pasa al rango estándar |
 | Tocón con forma de tortuga, atravesado por un tronco | Tronco partido con astillas y raíces finas; un tronco ya no cruza un tocón |
 
-Quedan como pulido: algunas hojas planas en los arbustos, tallos oscuros al abrirse una mata, la camisa limpia de la mujer de la
+Quedan como pulido: en la película, una copa borrosa entre la caravana y el campamento, un arbusto delante de la guarida al volver y una bestia
+cortada por abajo; las astillas del tocón, algo cónicas, y el corte del tocón de hacha, en pico; algunas hojas planas en los arbustos, tallos oscuros al abrirse una mata, la camisa limpia de la mujer de la
 camilla, puntos claros en la tela de un clérigo y rocas algo blandas de cerca.
 
 ### Rendimiento
