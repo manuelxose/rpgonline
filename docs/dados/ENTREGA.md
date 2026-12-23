@@ -74,10 +74,16 @@ La hizo otro agente, solo con las imágenes y los datos: **aprobado con reservas
 
 Los arreglos los he comprobado yo sobre capturas nuevas; el revisor no ha vuelto a mirarlas.
 
+## Después de la entrega: pruebas y levantarse, en la bandeja
+
+Las pruebas de atributo, Levantarse y Reanimar enseñan sus dados en la bandeja, también en la campaña, y un panel dice el resultado: «Superada · 2 ▲ (máximo 2)» o «Vuelve con 3 de vida» ([captura](../art/dados/juego-prueba.jpg)). Se tiran los mismos dados en el mismo orden: las ocho partidas de antes dan la misma huella.
+
+- **Ritmo**: cada prueba añade una tirada. Un aullido puede hacer tirar a los cuatro héroes, uno detrás de otro.
+- **Comprobado**: reglas 408 de 408, cliente 97 de 97, servidor 10 de 10, dados en el navegador 9 de 9; `accessibility`, `effects`, `hollow`, `demo`, `playthrough` y `multiplayer` (este con 90 s de margen) pasan.
+
 ## Lo que falta
 
-- **Pruebas de atributo y levantarse** tiran con el perfil y salen en la Crónica, pero sus dados no se ven en la bandeja. Igual que hoy en la campaña.
-- **Reflujo del Scriptorium**: el rojo no tiene cara vacía, así que con el perfil experimental nunca se vuelve a inundar (P6).
+- **Reflujo del Scriptorium**: su dado se narra, pero no se ve en la bandeja. Además, el rojo no tiene cara vacía, así que con el perfil experimental nunca se vuelve a inundar (P6).
 - **Textos de cartas y objetos**: siguen diciendo «dado carmesí» en el perfil experimental.
 - **Gasto de ✦ automático**, en orden fijo; el jugador no elige (P7).
 - **El verde** solo existe en el laboratorio (P4).
@@ -96,5 +102,3 @@ Los arreglos los he comprobado yo sobre capturas nuevas; el revisor no ha vuelto
 2. Decidir si el perfil puede llegar a la campaña, porque el REGLAMENTO §0 lo descarta hoy (P1).
 3. Revisar el equilibrio del acto II y las pruebas de atributo antes de activarlo (P5, [BALANCE](BALANCE.md)).
 4. Decidir el resto de la tabla de [DECISIONES](DECISIONES.md).
-
-Siguiente paso recomendado: enseñar en la bandeja las pruebas de atributo y levantarse, que mejora también la campaña.

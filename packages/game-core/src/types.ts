@@ -1,4 +1,5 @@
 import type { Msg } from './i18n';
+import type { Attribute } from './content/units';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
 
@@ -311,7 +312,9 @@ export type GameEvent =
   | { type: 'areaRevealed'; areaId: string; enemyIds: string[] }
   | { type: 'loot'; heroId: string; itemIds: string[]; objectId?: string }
   | { type: 'trap'; unitId: string; objectId: string; damage: number }
-  | { type: 'revived'; unitId: string; byId: string; hpAfter: number }
+  | { type: 'revived'; unitId: string; byId: string; hpAfter: number; dice?: DieRoll[] }
+  /** An attribute test (§9): passed with no more ▲ than `limit`. */
+  | { type: 'test'; unitId: string; attribute: Attribute; dice: DieRoll[]; shields: number; limit: number; passed: boolean }
   | { type: 'spawned'; unitId: string; x: number; y: number }
   | { type: 'telegraph'; telegraph: Telegraph }
   | { type: 'telegraphResolved'; telegraphId: string }

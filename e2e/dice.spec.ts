@@ -203,3 +203,39 @@ test('la tirada animada se ve sobre el tablero y termina en las caras del desglo
   await expect(page.getByTestId('log')).toContainText('Tajo de espada');
   expect(errors).toEqual([]);
 });
+
+test('las pruebas de atributo y levantarse tiran sus dados en la bandeja, con los dados de la campaña', async ({ page }) => {
+  const errors = await openLab(page);
+  await playDuel(page);
+  // campaign dice, one hero on fire and another on the floor
+  await page.evaluate(() => {
+    const s = (window as any).__aoth.game.session.localState;
+    delete s.dice;
+    s.units.kael.statuses = [{ id: 'burning', rounds: 1 }];
+    Object.assign(s.units.sylra, { hp: 0, downed: true });
+  });
+  const trayFaces = () => page.evaluate(() => (window as any).__aoth.game.tray.dice.map((m: any) => m.material.findIndex((x: any) => x.emissiveIntensity > 0)));
+  const throwAndRead = async (command: object, shot: string) => {
+    await page.evaluate((c) => { void (window as any).__aoth.game.send(c); }, command);
+    await expect(page.locator('.tray.rolling')).toBeVisible();
+    await page.waitForFunction(() => { const d = (window as any).__aoth.game.tray.dice; return d.length === 2 && d.every((m: any) => m.material.some((x: any) => x.emissiveIntensity > 0)); });
+    await page.screenshot({ path: `${SHOTS}${shot}-tirada.png` });
+    await expect(page.getByTestId('check')).toBeVisible();
+    const check = await page.evaluate(() => (window as any).__aoth.game.presenterRef().check());
+    expect(await trayFaces()).toEqual(check.dice.map((d: { face: number }) => d.face)); // a painted die shows face n on side n
+    await idle(page);
+    await page.screenshot({ path: `${SHOTS}${shot}.png` });
+    return check;
+  };
+  const test = await throwAndRead({ type: 'endActivation', heroId: 'kael' }, 'prueba-atributo');
+  expect(test).toMatchObject({ type: 'test', unitId: 'kael', attribute: 'instinct' });
+  expect(test.dice.map((d: { die: string }) => d.die)).toEqual(['steel', 'obsidian']);
+  await expect(page.getByTestId('check')).toContainText('Prueba de Instinto');
+  await expect(page.getByTestId('check')).toContainText(test.passed ? 'Superada' : 'Fallada');
+  await expect(page.getByTestId('check')).toContainText(`${test.shields} ▲ (máximo ${test.limit})`);
+  const rise = await throwAndRead({ type: 'stand', heroId: 'sylra' }, 'levantarse');
+  expect(rise.dice.map((d: { die: string }) => d.die)).toEqual(['crimson', 'crimson']);
+  await expect(page.getByTestId('check')).toContainText(`Vuelve con ${rise.hpAfter} de vida`);
+  expect((await view(page))!.units['sylra']!).toMatchObject({ downed: false, hp: rise.hpAfter });
+  expect(errors).toEqual([]);
+});

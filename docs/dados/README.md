@@ -38,7 +38,7 @@ $env:AOTH_DICE='reference-2026-12-22'; pnpm dev
 ## Capturas
 
 - Estudio de Blender: [las 42 caras](../art/dados/hoja-42-caras.jpg), [con antorcha](../art/dados/familia-antorcha.jpg), [en sombra fría](../art/dados/familia-sombra-fria.jpg).
-- En el navegador: [las 42 caras con tres luces](../art/dados/juego-hoja-tres-luces.jpg), [las seis caras forzadas en la bandeja](../art/dados/juego-bandeja-6-caras.jpg), [tirada en partida](../art/dados/juego-tirada.jpg), [desglose](../art/dados/juego-desglose.jpg), [vista 2D con 13 dados](../art/dados/juego-vista-2d.jpg).
+- En el navegador: [las 42 caras con tres luces](../art/dados/juego-hoja-tres-luces.jpg), [las seis caras forzadas en la bandeja](../art/dados/juego-bandeja-6-caras.jpg), [tirada en partida](../art/dados/juego-tirada.jpg), [desglose](../art/dados/juego-desglose.jpg), [prueba de atributo](../art/dados/juego-prueba.jpg), [vista 2D con 13 dados](../art/dados/juego-vista-2d.jpg).
 
 ## Rehacer los modelos
 

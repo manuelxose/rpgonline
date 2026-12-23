@@ -170,6 +170,15 @@
         <p class="result" [class.zero]="bd.b.damage === 0">{{ t('damage') }}: <b>{{ bd.b.damage }}</b> @if (!bd.b.damage && !bd.b.miss) { · {{ t(noHarmKey(bd.b)) }} } @if (bd.killed) { · {{ t('slain') }} } @if (bd.downed) { · {{ t('downed') }} }</p>
       </section>
     }
+    @if (presenterRef()?.check(); as c) {
+      <section class="card breakdown" data-testid="check">
+        <h3>{{ unitName(c.unitId) }}</h3>
+        <p class="dim">{{ c.type === 'test' ? t('testLbl', { attribute: attrName(c.attribute) }) : t(c.byId === c.unitId ? 'stand' : 'revive') }}</p>
+        <div class="dice-row">@for (d of c.dice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }</div>
+        @if (c.type === 'test') { <p class="result" [class.good]="c.passed">{{ t(c.passed ? 'testPass' : 'testFail') }} · {{ t('testMax', { n: c.shields, limit: c.limit }) }}</p> }
+        @else { <p class="result good">{{ t('riseNote', { n: c.hpAfter }) }}</p> }
+      </section>
+    }
     <section class="card log" aria-live="polite" data-testid="log">
       <h3>{{ t('log') }}</h3>
       <ol>@for (e of log(); track $index) { <li class="lg-{{ e.kind }}"><span class="r">{{ e.round }}</span>{{ tm(e.msg, e.text) }}</li> }</ol>

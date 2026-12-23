@@ -5,7 +5,7 @@
 import { signal } from '@angular/core';
 import {
   ABILITIES, ROSTER, UNIT_DEFS, countSymbols, getMap,
-  type AttackBreakdown, type GameEvent, type GameState, type UpdateMessage,
+  type AttackBreakdown, type DieRoll, type GameEvent, type GameState, type UpdateMessage,
 } from '@aoth/game-core';
 import { t, tc, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
@@ -18,6 +18,8 @@ import type { BurstKind, ProjectileKind, Stuff } from '../render/effects';
 import type { Barks, Situation } from './barks';
 
 export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'blue'; id: number }
+/** The last throw that was not an attack: an attribute test, or the 2 dice of standing up. */
+export type Check = Extract<GameEvent, { type: 'test' }> | Extract<GameEvent, { type: 'revived' }>;
 export interface Breakdown { attacker: string; target: string; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
 
 const MAX_ANIMATED_EVENTS = 220;
@@ -39,6 +41,7 @@ export class Presenter {
   readonly busy = signal(false);
   readonly banner = signal<Banner | null>(null);
   readonly breakdown = signal<Breakdown | null>(null);
+  readonly check = signal<Check | null>(null);
   readonly rolling = signal(false);
   readonly finale = signal<{unitId:string; abilityId:string} | null>(null);
   private queue: UpdateMessage[] = [];
@@ -118,8 +121,8 @@ export class Presenter {
     const entries = u.snapshot.log;
     for (const [i, e] of u.events.entries()) {
       await this.playEvent(e, u.snapshot);
-      if (e.type === 'log') continue; // written once what it tells has been shown: the chronicle must not give a throw away
-      const ahead = u.events.slice(i + 1).filter((x) => x.type === 'log').length;
+      if (e.type === 'log') continue; // written once what it tells has been shown: the chronicle must not give a throw away (a test's own line comes right behind it)
+      const ahead = u.events.slice(i + (e.type === 'test' ? 2 : 1)).filter((x) => x.type === 'log').length;
       this.view.set({ ...this.cur!, log: entries.slice(0, Math.max(0, entries.length - ahead)), revision: this.cur!.revision });
     }
     await Promise.all(this.growing.splice(0));
@@ -183,6 +186,21 @@ export class Presenter {
     this.board.patchUnit(u);
   }
 
+  /** Dice that strike nobody: healing, tests and standing up. */
+  private async supportRoll(rolls: DieRoll[]) {
+    this.rolling.set(true);
+    this.sfx('dice');
+    await this.tray.roll([{ rolls, group: 'support' }], this.diceSpeed);
+    this.rolling.set(false);
+  }
+  /** Those same dice when they decide something: the panel tells the result once they have stopped. */
+  private async playCheck(e: Check) {
+    this.breakdown.set(null);
+    this.check.set(null);
+    await this.supportRoll(e.dice!);
+    this.check.set(e);
+  }
+
   private async playEvent(e: GameEvent, snap: GameState) {
     const sp = this.speed;
     if (e.type !== 'spawned' && this.growing.length) await Promise.all(this.growing.splice(0));
@@ -223,7 +241,7 @@ export class Presenter {
       case 'attack': await this.playAttack(e, snap); break;
       case 'heal': {
         if (!this.ensure(e.targetId, snap)) break;
-        if (e.dice?.length) { this.rolling.set(true); this.sfx('dice'); await this.tray.roll([{ rolls: e.dice, group: 'support' }], this.diceSpeed); this.rolling.set(false); }
+        if (e.dice?.length) await this.supportRoll(e.dice);
         const at = this.board.unitWorld(e.targetId, 0.5);
         this.board.fx.burst(at, 'heal');
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `+${e.amount}`, '#8fe8a0');
@@ -305,8 +323,15 @@ export class Presenter {
         this.board.shake(0.5);
         break;
       }
+      case 'test': {
+        await this.playCheck(e);
+        if (this.ensure(e.unitId, snap)) this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.25), t(e.passed ? 'testPass' : 'testFail'), e.passed ? '#8fe8a0' : '#e6b36a');
+        await sleep(320 / sp);
+        break;
+      }
       case 'revived': {
         if (!this.ensure(e.unitId, snap)) break;
+        if (e.dice?.length) await this.playCheck(e);
         this.patch(e.unitId, { hp: e.hpAfter, downed: false });
         this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy');
         this.mark('revive', e.unitId);
@@ -545,6 +570,7 @@ export class Presenter {
     const inArea = this.areaCast && this.areaCast.unitId === e.attackerId && this.areaCast.abilityId === e.abilityId;
     // dice roll runs alongside the wind-up: results are already decided by the server
     this.breakdown.set(null);
+    this.check.set(null);
     this.rolling.set(true);
     this.sfx('dice');
     // an ember-charged hit gets the golden flash criticals used to have

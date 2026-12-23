@@ -12,15 +12,15 @@ Todo lo que lee, tira o muestra un dado, buscado por los seis identificadores y 
 | Ataque y defensa | `engine.ts` `resolveAttack` | `rollDice` | Igual, con perfil y repeticiones en el desglose | `dice.spec`, `room.spec` |
 | Segunda lectura (Sabeth) | `engine.ts` | Repetía sin dejar rastro | `rerollDie` y `breakdown.rerolls` | `dice.spec` |
 | Curación y apoyo | `engine.ts` | `rollDice` | Sin cambio; se ve en la bandeja | `core.spec` |
-| Levantarse | `engine.ts` `doStand` | 2 carmesí | Sin cambio. **Se narra, no se ve en la bandeja** | `core.spec` |
-| Pruebas de atributo | `engine.ts` `attributeTest` | acero + obsidiana | Sin cambio. **Se narran, no se ven en la bandeja** | `rules.spec` |
-| Reflujo del Scriptorium | `engine.ts` `refluxStep` | carmesí | Sin cambio. **Con el rojo no puede fallar** (P6) | · |
+| Levantarse y Reanimar | `engine.ts` `rise` | 2 carmesí, solo en la Crónica | Mismos dados; el suceso `revived` los lleva y se ven en la bandeja y el panel | `dice.spec`, `presenter.spec`, e2e |
+| Pruebas de atributo | `engine.ts` `attributeTest` | acero + obsidiana, solo en la Crónica | Mismos dados; el suceso nuevo `test` los lleva y se ven en la bandeja y el panel | `rules.spec`, `dice.spec`, `presenter.spec`, e2e |
+| Reflujo del Scriptorium | `engine.ts` `refluxStep` | carmesí | Sin cambio: se narra, no se ve en la bandeja. **Con el rojo no puede fallar** (P6) | · |
 | IA de monstruos | `ai.ts` | `expectedDamage` | Igual en la campaña; `attackOdds` en el perfil experimental | `dice.spec` (5 casos) |
 | Jugador automático | `bot.ts` | `expectedDamage` | Igual que la IA | huellas de 8 partidas |
 | Director de la demostración | `director.ts` | Mira si una carta tiene dados | Sin cambio | `demo.spec` |
 | Partidas guardadas | `engine.ts` `migrateState` | · | Sin campo: campaña. Perfil desconocido: se borra | `dice.spec` |
 | Servidor | `crypt-room.ts` | · | `AOTH_DICE`, solo en depuración | `room.spec` |
-| Información oculta | `redact.ts` | Oculta el estado del generador | Sin cambio | `room.spec` |
+| Información oculta | `redact.ts` | Oculta el estado del generador | Igual; la prueba de una figura que no se ve tampoco se envía | `room.spec`, `dice.spec` |
 | Bandeja | `render/dice-tray.ts`, `dice-orient.ts`, `dice-models.ts` | Cara = lado del cubo | `sideOf`, modelos, repeticiones, 2D | `dice-orient`, `dice-models`, `dice.spec` (e2e) |
 | Crónica | `game/presenter.ts` | Contaba el daño antes de que los dados se parasen | Cada línea sale cuando se ha visto lo que cuenta | `presenter.spec`, e2e |
 | Desglose del ataque | `ui/game.html` | «cara 4» | Símbolos de la cara (`ui/die.ts`), motivo del daño cero | `presenter.spec`, e2e |

@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES, ALL_DICE, DICE, DICE_PROFILES, REFERENCE_DICE, applyCommand, attackDiceOf, attackOdds, autoplay, countSymbols, createGame, defenseDiceOf, diceOf,
-  expectedDamage, expectedSymbols, faceOf, migrateState, redactState, rollDice, spendEmbers, stretch, testChance, UNIT_DEFS, validateDice,
-  type AttackBreakdown, type DieDef, type DieId, type DieSymbol, type GameState, type NewGameOptions, type Unit,
+  expectedDamage, expectedSymbols, faceOf, migrateState, redactEvents, redactState, rollDice, spendEmbers, stretch, testChance, UNIT_DEFS, validateDice,
+  type AttackBreakdown, type DieDef, type DieId, type DieSymbol, type GameEvent, type GameState, type NewGameOptions, type Unit,
 } from './index';
 import { runEnemyTurn } from './ai';
 import { getMap } from './map';
-import { resolveAttack, type Ctx } from './engine';
+import { attributeTest, resolveAttack, type Ctx } from './engine';
 
 const REF = 'reference-2026-12-22' as const;
 interface FixtureFace { id: string; corazones?: number; alcance?: number; incrementos?: number; fallo?: boolean; escudos?: number }
@@ -276,6 +276,31 @@ describe('AI with exact odds', () => {
     if (e?.type !== 'attack') throw new Error('no attack');
     expect(e.breakdown.attackDice.map((r) => r.die)).toEqual(diceOf(s, attackDiceOf(guard, card, s)));
     if (!e.breakdown.miss) expect(e.breakdown.defenseDice.map((r) => r.die)).toEqual(diceOf(s, defenseDiceOf(a, guard)));
+  });
+  it('an attribute test and standing up tell the very dice they threw, of the profile in play', () => {
+    for (const extra of [{}, { dice: REF }] as Partial<NewGameOptions>[]) {
+      const s = game(5, extra), ctx = ctxOf(s), kael = s.units.kael!, seen = new Set<boolean>();
+      for (let i = 0; i < 60; i++) {
+        ctx.events = [];
+        const passed = attributeTest(ctx, kael, 'will'), e = ctx.events.find((x) => x.type === 'test');
+        if (e?.type !== 'test') throw new Error('no test');
+        expect(e).toMatchObject({ unitId: 'kael', attribute: 'will', passed, shields: countSymbols(e.dice).shield });
+        expect(e.shields <= e.limit).toBe(passed);
+        expect(e.dice.map((r) => r.die)).toEqual(diceOf(s, ['steel', 'obsidian']));
+        expect(ctx.events.map((x) => x.type)).toEqual(['test', 'log']); // the dice first, then what they mean
+        seen.add(passed);
+      }
+      expect(seen.size).toBe(2);
+      Object.assign(kael, { hp: 0, downed: true });
+      const up = applyCommand(s, 'p', { type: 'stand', heroId: 'kael' }).events.find((x) => x.type === 'revived');
+      if (up?.type !== 'revived') throw new Error('still down');
+      expect(up.dice!.map((r) => r.die)).toEqual(diceOf(s, ['crimson', 'crimson']));
+      expect(up.hpAfter).toBe(Math.max(1, countSymbols(up.dice!).damage));
+    }
+  });
+  it('a test thrown out of sight stays out of the players\' events', () => {
+    const s = game(5), e: GameEvent = { type: 'test', unitId: 'ghost', attribute: 'will', dice: [], shields: 0, limit: 1, passed: true };
+    expect(redactEvents([e, { ...e, unitId: 'kael' }], s, s)).toEqual([{ ...e, unitId: 'kael' }]);
   });
   it('profiles are named by version', () => { expect(Object.keys(DICE_PROFILES)).toEqual(['ashes-1', REF]); });
 });

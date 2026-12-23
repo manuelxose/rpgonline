@@ -717,8 +717,9 @@ function finishActivation(ctx: Ctx, hero: Unit): void {
 /** Attribute test (§9): heroes roll steel + obsidian and pass with no more ▲ than the attribute; monsters always fail. */
 export function attributeTest(ctx: Ctx, u: Unit, attr: Attribute): boolean {
   if (!unitDef(u).attributes) return false; // plain monsters fail every test (§9)
-  const shields = countSymbols(rollDice(ctx.s, TEST_DICE)).shield;
-  const ok = shields <= attributeOf(u, attr);
+  const dice = rollDice(ctx.s, TEST_DICE), shields = countSymbols(dice).shield, limit = attributeOf(u, attr);
+  const ok = shields <= limit;
+  ctx.events.push({ type: 'test', unitId: u.id, attribute: attr, dice, shields, limit, passed: ok });
   pushLog(ctx, ok ? 'testPassed' : 'testFailed', { unit: U(u), attribute: { msg: { key: `attr_${attr}` as MsgKey } }, n: shields }, 'info');
   return ok;
 }
@@ -2254,7 +2255,7 @@ function rise(ctx: Ctx, t: Unit, by: Unit): void {
   t.downed = false;
   t.hp = Math.min(maxHpOf(t), Math.max(1, c.damage));
   t.fatigue = Math.max(0, staminaOf(t) - c.ember);
-  ctx.events.push({ type: 'revived', unitId: t.id, byId: by.id, hpAfter: t.hp });
+  ctx.events.push({ type: 'revived', unitId: t.id, byId: by.id, hpAfter: t.hp, dice });
   surgeon(ctx, by, t);
   pushLog(ctx, t === by ? 'standsUp' : 'revives', { hero: U(by), target: U(t), n: t.hp }, 'info');
 }
