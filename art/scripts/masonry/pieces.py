@@ -267,7 +267,7 @@ def bay_window(p):
             x, zz = (i + (j % 2) * 0.5) * q, 0.98 + j * q * 0.62
             if abs(x) > r - 0.03 or (zz > z and math.hypot(x, zz - z) > r - 0.03): continue
             w, h = q * 0.46, q * 0.56  # a lozenge
-            k = p.rnd.uniform(0.34, 0.74) * (1.12 - 0.5 * abs(x) / r)
+            k = p.rnd.uniform(0.55, 1.0) * (1.15 - 0.45 * abs(x) / r)
             p.sheet(((x, -0.09, zz - h), (x + w, -0.09, zz), (x, -0.09, zz + h), (x - w, -0.09, zz)), ((0, 0),) * 4, 'glow', col=tones[p.rnd.choice(5, p=(0.34, 0.26, 0.2, 0.12, 0.08))] * k)
     y, m = F + 0.02, z - 0.06
     p.put('shaft', (0, y + 0.03, (0.98 + m) / 2), (0.13, 0.13, m - 0.98), tint=PALE)
@@ -395,7 +395,7 @@ def portal(p, n, fallen=False):
         x = -w + (i + 0.5) * w * (1 + whole) / m; h = top(x) - 0.12; low = max(z, back(x) - 0.1) if abs(x) < r + ring else 0.2
         if h - low < 0.03: continue
         p.box((x, 0, (h + low) / 2), (w * (1 + whole) / m + 0.01, 0.34, h - low), MORTAR)
-        if h > low + 0.05: p.put(f'rubble_{i % 3}', (x, p.rnd.uniform(-0.12, 0.12), h + 0.03), (0.3, 0.38, 0.2), turn=i * 1.7, tint=DIM, jitter=0.25)
+        if h > low + 0.05: p.put(p.pick(0.5), (x, p.rnd.uniform(-0.03, 0.03), h + 0.03), (0.5, w * (1 + whole) / m - 0.01, 0.15), turn=PI / 2, tilt=(p.rnd.uniform(-0.05, 0.05), p.rnd.uniform(-0.05, 0.05)), tint=0.92)
     if fallen:
         p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, end=PI * ends[0]); p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, start=PI * ends[1])
         for i in range(9): p.put(f'rubble_{i % 3}', (-w + 0.16 + abs(p.rnd.normal(0, 0.2)), p.rnd.uniform(-0.62, 0.62), 0.06), np.array((0.3, 0.26, 0.2)) * p.rnd.uniform(0.6, 1.1), turn=i * 0.9, jitter=0.35)
@@ -405,6 +405,9 @@ def portal(p, n, fallen=False):
     m = round(z / 0.33)
     for sg in (-1, 1):  # the jambs, bonded right through
         for i in range(m): p.put(p.pick(0.68), (sg * (w - 0.02), 0, (i + 0.5) * z / m), (0.70 if i % 2 else 0.62, 2 * (w - r) + 0.04, z / m - 0.006), turn=PI / 2, tint=1.02)
+    for sg in (-1, 1):  # above them its two faces are tied by quoins, for the pier at its end may be cut down
+        n_q = max(0, round((top(sg * w) - z) / 0.33))
+        for i in range(n_q): p.put(p.pick(0.68), (sg * (w + 0.02), 0, z + (i + 0.5) * (top(sg * w) - z) / n_q), (0.70 if i % 2 else 0.64, 0.26, (top(sg * w) - z) / n_q - 0.006), turn=PI / 2)
     for sg in (-1, 1): capital(p, (sg * (r + 0.12), 0, z - 0.12), (0.4, 0.7, 0.26))
     shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, -0.2, cap=0.02); shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, 0.2, cap=0.02)
 
@@ -488,10 +491,10 @@ def tunnel(p):
         for j in range(n):
             a = PI * (j + 0.5) / n; w = (rr + 0.12) * PI / n
             basis = np.array(((math.sin(a), 0, math.cos(a)), (0, 1, 0), (-math.cos(a), 0, math.sin(a))))
-            p.put(f'wedge_{j % 2}', (math.cos(a) * (rr + 0.12), E + yy, z + math.sin(a) * (rr + 0.12)), (w - 0.012, 0.1, 0.24), basis=basis, tint=col, slot='glow')
+            p.put(f'wedge_{j % 2}', (math.cos(a) * (rr + 0.12), E + yy, z + math.sin(a) * (rr + 0.12)), (w - 0.012, 0.1, 0.24), basis=basis, tint=col * p.rnd.uniform(0.45, 1.25), slot='glow')
         for sg in (-1, 1):
-            for j in range(4): p.put(p.pick(0.3), (sg * (rr + 0.12), E + yy, (j + 0.5) * z / 4), (0.24, 0.1, z / 4 - 0.012), tint=col, slot='glow')
-    p.box((0, E + 1.5, 1.2), (1.6, 0.04, 2.6), np.array(WATER) * 0.42, slot='glow')
+            for j in range(4): p.put(p.pick(0.3), (sg * (rr + 0.12), E + yy, (j + 0.5) * z / 4), (0.24, 0.1, z / 4 - 0.012), tint=col * p.rnd.uniform(0.45, 1.25), slot='glow')
+    p.box((0, E + 1.5, 1.2), (1.6, 0.04, 2.6), np.array(WATER) * 0.2, slot='glow')
     pos, *_, col = p.parts['glow'][-1]; col[:, :3] *= np.where(pos[:, 2:] < 1, 1.25, 0.12)  # the light is the water's: it dies away towards the crown
     p.box((0, E + 0.74, 0.34), (1.8, 1.52, 0.04), np.array(WATER) * 0.42, slot='glow')  # the water goes on inside, brighter the further in
     pos, *_, col = p.parts['glow'][-1]; col[:, :3] *= np.where(pos[:, 1:2] < E + 0.7, 0.3, 1.25)
@@ -651,6 +654,22 @@ def kerb_b(p): kerb_a(p, True)
 
 
 @piece
+def kerb_c(p):
+    """Quay edge where a flight goes on down under the water."""
+    kerb_a(p)
+    for i in range(3): p.row(('tread_0', 'tread_1', 'tread_2'), -0.5, 0.5, -0.22 - i * 0.13, -0.78 - i * 0.27, 0.34, 0.16, length=1.0, tint=0.9 - i * 0.1)
+
+
+@piece
+def kerb_d(p):
+    """Quay edge that has given way: its flag lies tilted in the water, among what held it."""
+    p.leaf(-0.5, 0.5, -0.62, -0.16, -0.5, tint=0.8, top=lambda x: -0.18 - 0.12 * math.sin(x * 5 + 1) ** 2)
+    p.put('tread_1', (0.04, -0.86, -0.24), (0.86, 0.46, 0.16), tilt=(0.42, 0.1), turn=0.12, tint=0.92)
+    p.put('tread_0', (-0.36, -0.36, -0.03), (0.3, 0.4, 0.15), tilt=(0.05, 0.03)); p.put('tread_2', (0.4, -0.3, -0.03), (0.24, 0.3, 0.15), turn=0.1)
+    for x, y, z, k in ((-0.38, -0.72, -0.36, 1.1), (0.42, -0.66, -0.34, 0.9), (0.3, -1.12, -0.42, 1.0), (-0.2, -1.2, -0.44, 0.7)): p.put(p.pick(0.5), (x, y, z), np.array((0.36, 0.26, 0.2)) * k, turn=x * 5, tilt=(0.3 * x, 0.25), tint=0.8)
+
+
+@piece
 def sunk_a(p, high=1.3, lean=0.11):
     """A column of an older building, standing in the water; the origin is on the bed."""
     p.put('plinth', (0, -0.2, 0.12), (0.8, 0.4, 0.26), tint=0.7); p.put('plinth', (0, 0.2, 0.12), (0.8, 0.4, 0.26), turn=PI, tint=0.7)
@@ -728,7 +747,7 @@ def pillar(p, state):
     capital(p, (0, 0, z + 0.22), (0.98, 0.98, 0.48))
     # what is left of the vault: its springing is one solid mass that opens from the capital, and out of it the ribs, each broken off at its own height
     z += 0.46; rad, foot, step, solid = 1.5, 0.2, 0.16, 0.42
-    ribs = ((0.25, 0.62), (0.75, 0.5), (1.25, 0.34), (1.75, 0.46)) if state == 'whole' else ((0.25, 0.34), (0.75, 0.62), (1.25, 0.46), (1.75, 0.34))
+    ribs = ((0.25, 0.66), (0.75, 0.5), (1.25, 0.34), (1.75, 0.5)) if state == 'whole' else ((0.25, 0.5), (0.75, 0.34), (1.25, 0.66), (1.75, 0.34))
     curve = lambda a: (foot + rad * (1 - math.cos(a)), z + math.sin(a) * rad)
     def course(t, a, wide, deep, proud, stone, long=step, **kw):
         d, h = curve(a); c, s_ = math.cos(a), math.sin(a)
@@ -738,7 +757,7 @@ def pillar(p, state):
         p.put(stone, out * d + up * h + back * (deep / 2 - proud), (wide, deep, rad * long + 0.006), basis=np.column_stack([side, back, along]), jitter=0.002, bend=wedge, **kw)
     n = 3; h = math.sin(solid) * rad / n
     for i in range(n):
-        w = 2 * curve((i + 0.5) * solid / n)[0]; p.put('drum', (0, 0, z + (i + 0.5) * h), (w + 0.1, w + 0.1, h - 0.004), turn=PI / 8, tint=0.95)
+        w = 2 * curve((i + 0.5) * solid / n)[0]; p.put('drum', (0, 0, z + (i + 0.5) * h), (w - 0.06, w - 0.06, h - 0.004), turn=PI / 8, tint=0.88)
     for t, long in ribs:
         t *= PI; k = max(2, round(long / step))
         for i in range(k):
@@ -747,7 +766,9 @@ def pillar(p, state):
             if not last: course(t, (i + 0.5) * step, 0.095, 0.095, 0.12, 'shaft', tint=PALE * 1.06)  # the roll under it
         for sg in (-1, 1):  # the first stones of the web hold to the rib a little longer than the rest
             for i in range(2, k - 1): course(t + sg * 0.17 / curve((i + 0.5) * step)[0], (i + 0.5) * step, 0.2 * (1 - 0.18 * (i - 2)), 0.12, -0.08, f'mid_{i % 4}', tint=0.9)
-    p.put('drum', (0, 0, z + math.sin(solid) * rad + 0.15), (w + 0.16, w + 0.16, 0.3), turn=PI / 8, bend=snapped(0.9), tint=0.95)  # the course above it, broken across
+    top = z + math.sin(solid) * rad
+    for i, (x, y, dz, a) in enumerate(((-0.13, -0.1, 0.05, 0.2), (0.14, -0.06, 0.06, 1.7), (0.0, 0.15, 0.05, 0.1), (-0.05, 0.02, 0.18, 0.9))):  # the bonded filling behind it, broken off course by course
+        p.put(f'mid_{i}', (x, y, top + dz), (0.36, 0.25, 0.14), turn=a, tilt=(r.uniform(-0.06, 0.06), r.uniform(-0.06, 0.06)), tint=0.92)
     if state == 'cracked':
         for zz in (1.15, 1.9): p.put('hoop', (0.02, 0.01, zz), (0.84, 0.84, 0.09))
         for i in range(7): a = r.uniform(0, 6.3); p.put(f'rubble_{i % 3}', (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.05), np.array((0.22, 0.2, 0.15)) * r.uniform(0.5, 1), turn=a, jitter=0.4)

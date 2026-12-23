@@ -86,6 +86,7 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
           float web = lmD.a * smoothstep(3.4, .2, lmUp) * lmWeb(vLmP.xz + vLmP.y * vec2(.6, .4));
           vec3 lamp = lmC.rgb * facing + lmC.rgb * web * 1.6;
           lamp /= 1. + ${rim ? .3 : .13} * max(lamp.r, max(lamp.g, lamp.b)); // a pale dress or a coping by a fire keeps its folds
+          ${key === 'bedrock' ? 'lamp *= .22; // the wall that is cut down for the view still keeps the halls\' fires from it' : ''}
           reflectedLight.directDiffuse += lamp * material.diffuseColor;
           vec3 V = normalize(cameraPosition - vLmP), Hh = normalize(V + d);
           float gloss = 1. - material.roughness, sharp = exp2(2. + min(gloss, .6) * 8.); // a puddle gives a fire back as a glow, not as a sun
@@ -174,8 +175,8 @@ export function flames(all: Flame[], color: THREE.ColorRepresentation = '#ff9a40
 }
 
 const DIR = '/assets/textures/masonry/';
-function tex(file: string, colour = false) {
-  const t = new THREE.TextureLoader().load(`${DIR}${file}.webp`);
+function tex(file: string, colour = false, dir = DIR) {
+  const t = new THREE.TextureLoader().load(`${dir}${file}.webp`);
   t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
   if (colour) t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -198,7 +199,7 @@ export function masonSlot(name: string, fold = false): THREE.MeshStandardMateria
   if (name === 'glow') { // light itself; the folded walls' own is clipped with them
     m = new THREE.MeshStandardMaterial({ ...base, color: 0x000000, roughness: 1 });
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vColor.rgb * 5.;'); };
-  } else if (name === 'stone' || name === 'wood') m = new THREE.MeshStandardMaterial({ ...base, ...set(name, true), ...(name === 'stone' && { color: STONE.clone().multiplyScalar(2) }) });
+  } else if (name === 'stone' || name === 'wood') m = new THREE.MeshStandardMaterial({ ...base, ...set(name, true), ...(name === 'stone' ? { color: STONE.clone().multiplyScalar(2) } : { color: tint.multiplyScalar(1.25), metalness: 0.45 }) }); // old iron keeps some colour of its own: there is little here for it to mirror
   else if (name === 'cloth') m = new THREE.MeshStandardMaterial({ ...base, map: tex('cloth', true), roughness: 0.92, side: THREE.DoubleSide });
   else if (name === 'ceremonial') m = new THREE.MeshStandardMaterial({ ...base, ...set('pave-ceremonial', false) });
   else if (name === 'rock') return bedrockMaterial();
@@ -216,12 +217,12 @@ export function pavingMaterial(kind: string) {
 /** The living rock, laid on from three sides because it falls too steeply for one flat projection; its tone is its relief too. */
 export function bedrockMaterial() {
   if (!made.has('bedrock')) {
-    const m = new THREE.MeshStandardMaterial({ map: tex('rock', true), vertexColors: true, color: new THREE.Color(1.35, 1.38, 1.46), roughness: 0.92 });
+    const m = new THREE.MeshStandardMaterial({ map: tex('rock', true, '/assets/textures/ground/'), vertexColors: true, color: new THREE.Color(1.0, 1.02, 1.05), roughness: 0.95 });
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
-        vec3 rkW = inverseTransformDirection(normalize(vNormal), viewMatrix), rkN = pow(abs(rkW), vec3(4.)), rkP = vLmP * .36; rkN /= rkN.x + rkN.y + rkN.z;
+        vec3 rkW = inverseTransformDirection(normalize(vNormal), viewMatrix), rkN = pow(abs(rkW), vec3(4.)), rkP = vLmP * .3; rkN /= rkN.x + rkN.y + rkN.z;
         vec3 rkC = texture2D(map, rkP.zy).rgb * rkN.x + texture2D(map, rkP.xz).rgb * rkN.y + texture2D(map, rkP.xy).rgb * rkN.z;
-        float rkH = dot(rkC, vec3(.3, .6, .1));
+        float rkH = dot(rkC, vec3(.3, .6, .1)); rkC = mix(vec3(rkH), rkC, .55); // no sun down here: little of its moss and rust
         diffuseColor.rgb *= rkC * (.55 + .6 * smoothstep(.2, .9, rkW.y)); // ledges catch the light, the risers between them stay dark`)
         .replace('#include <normal_fragment_maps>', `
         { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), r0 = cross(q1, normal), r1 = cross(normal, q0); float det = dot(q0, r0);

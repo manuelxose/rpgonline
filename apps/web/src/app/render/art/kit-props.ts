@@ -77,7 +77,7 @@ export const DECOR = {
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
 const THINGS = {
   cache_bundle: { states: BUNDLE }, cache_coffer: { states: COFFER }, cache_satchel: { states: one('rellegar_satchel') },
-  cache_shelf: { states: one('rellegar_shelf') }, cache_rack: { states: one('raven_rack', { width: 0.95, back: true }) },
+  cache_shelf: { states: one('rellegar_shelf') }, cache_rack: { states: one('mason_weapon_rack', { back: true }) },
   cache_tracks: { states: one('rellegar_tracks', { lift: 0.01 }) }, cache_lectern: { states: one('rellegar_lectern'), fire: [0.3, 0.95, -0.13] },
   cache_winch: { states: one('rellegar_winch') }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
   support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52 },

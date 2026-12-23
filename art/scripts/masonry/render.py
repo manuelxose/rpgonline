@@ -46,8 +46,8 @@ def nodes(name):
     return m, m.node_tree.nodes, m.node_tree.links, m.node_tree.nodes['Principled BSDF']
 
 
-def image(name, colour=True):
-    i = bpy.data.images.load(str(TEX / f'{name}.webp'), check_existing=True)
+def image(name, colour=True, folder=None):
+    i = bpy.data.images.load(str((folder or TEX) / f'{name}.webp'), check_existing=True)
     i.colorspace_settings.name = 'sRGB' if colour else 'Non-Color'
     return i
 
@@ -114,8 +114,8 @@ def flame(scene):
 
 def rock():
     m, n, l, b = nodes('bedrock')
-    geo = n.new('ShaderNodeNewGeometry'); sc = n.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[3].default_value = 0.36; l.new(geo.outputs['Position'], sc.inputs[0])
-    t = n.new('ShaderNodeTexImage'); t.image = image('rock'); t.projection, t.projection_blend = 'BOX', 0.4; l.new(sc.outputs[0], t.inputs[0])
+    geo = n.new('ShaderNodeNewGeometry'); sc = n.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[3].default_value = 0.3; l.new(geo.outputs['Position'], sc.inputs[0])
+    t = n.new('ShaderNodeTexImage'); t.image = image('rock', folder=TEX.parent / 'ground'); t.projection, t.projection_blend = 'BOX', 0.4; l.new(sc.outputs[0], t.inputs[0])
     k = n.new('ShaderNodeVectorMath'); k.operation = 'MULTIPLY_ADD'; k.inputs[1].default_value, k.inputs[2].default_value = (0.24, 0.25, 0.27), (0.03, 0.032, 0.036); l.new(t.outputs[0], k.inputs[0]); l.new(k.outputs[0], b.inputs['Base Color'])
     bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 0.25, 0.08
     l.new(t.outputs[0], bump.inputs['Height']); l.new(bump.outputs[0], b.inputs['Normal']); b.inputs['Roughness'].default_value = 0.8

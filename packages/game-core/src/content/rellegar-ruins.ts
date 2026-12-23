@@ -262,7 +262,7 @@ export const VALLEY_LIGHT: EnvironmentDef = {
 /** Under the ground, open from above: next to no light but the fires', and the water's own. */
 export const VAULT_LIGHT: EnvironmentDef = {
   preset: 'dungeon', look: 'vault', timeOfDay: 0,
-  sun: { azimuth: 128, elevation: 52, intensity: 0.6, color: '#6fb6d2' }, ambient: { sky: '#3f86a8', ground: '#173a48', intensity: 0.7 },
+  sun: { azimuth: 128, elevation: 52, intensity: 0.45, color: '#6fb6d2' }, ambient: { sky: '#3f86a8', ground: '#173a48', intensity: 0.42 },
   water: { shallow: '#22a59f', deep: '#06484f' },
   sky: { zenith: '#04161b', horizon: '#061f26' }, fog: { color: '#0a2c34', density: 0.006 },
   heightFog: { color: '#12505a', height: 0, density: 0.3, falloff: 1.1 }, particles: ['dust', 'mist'],

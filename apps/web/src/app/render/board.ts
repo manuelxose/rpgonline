@@ -561,6 +561,9 @@ export class BoardRenderer {
   }
 
   /** World height a figure, overlay or prop stands at on a cell's ground (z 0) or deck (z 1). */
+  /** How much higher a mark lies where the floor has carpets and carved rounds let into it, so that none of them covers it. */
+  private get proud() { return this.vault ? 0.045 : 0; }
+
   private cellY(x: number, y: number, z?: number) {
     return this.terrain ? this.terrain.shape.standY(x, y, z) : levelOf(this.map.terrainAt(x, y).kind);
   }
@@ -645,7 +648,7 @@ export class BoardRenderer {
       new THREE.LineBasicMaterial({ color: 0x221814, transparent: true, opacity: .63 }));
     this.grid.visible = this.opts.showGrid;
     this.scene.add(this.grid);
-    if (this.env) { this.buildOutdoors(this.env); const line = this.grid.material as THREE.LineBasicMaterial; line.opacity = this.env.look ? 0.12 : 0.26; if (this.env.look) { line.color.set(0x04181c); withHeightFog(line); } }
+    if (this.env) { this.buildOutdoors(this.env); const line = this.grid.material as THREE.LineBasicMaterial; line.opacity = this.env.look ? 0.07 : 0.26; if (this.env.look) { line.color.set(0x04181c); withHeightFog(line); } }
     this.buildStaticProps();
     this.buildAtmosphere();
   }
@@ -1315,7 +1318,7 @@ export class BoardRenderer {
       const geo = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
       const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: makeTileTexture(), color: this.palette.hazard, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }), t.cells.length);
       const mtx = new THREE.Matrix4();
-      t.cells.forEach((c, i) => im.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, this.cellY(c.x, c.y, c.z) + 0.02, c.y + 0.5)));
+      t.cells.forEach((c, i) => im.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, this.cellY(c.x, c.y, c.z) + 0.02 + this.proud, c.y + 0.5)));
       im.renderOrder = 4;
       im.frustumCulled = false;
       this.scene.add(im);
@@ -1333,7 +1336,7 @@ export class BoardRenderer {
       const slope = this.terrain?.shape.ropeDeck.get(o.cell.y * this.map.width + o.cell.x);
       const stair = this.vault && !o.cell.z ? this.terrain?.shape.profile(o.cell.x, o.cell.y) : null, rise = stair ? (stair.hi - stair.lo) / 2 : 0; // on a flight it lies just over the edges of the treads, so that none breaks its lines
       mtx.makeShear(slope?.dx ?? (stair?.dx ?? 0) * rise, 0, 0, 0, 0, slope?.dz ?? (stair?.dy ?? 0) * rise);
-      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.25 * rise + 0.06 : l + 0.014, o.cell.y + 0.5));
+      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.25 * rise + 0.06 : l + 0.014 + this.proud, o.cell.y + 0.5));
       this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]).multiplyScalar(stair ? 0.55 : 1)); // the treads must still read under it
     });
     this.overlay.count = cells.length;
@@ -1350,7 +1353,7 @@ export class BoardRenderer {
         for (const k of [0.5, 1]) {
           const x = a.x + (b.x - a.x) * k + 0.5, y = a.y + (b.y - a.y) * k + 0.5;
           const l = Math.max(this.cellY(a.x, a.y, a.z), this.cellY(b.x, b.y, b.z));
-          this.pathDots.setMatrixAt(n++, mtx.makeScale(k === 1 ? 1.4 : 0.8, 1, k === 1 ? 1.4 : 0.8).setPosition(x, l + 0.02, y));
+          this.pathDots.setMatrixAt(n++, mtx.makeScale(k === 1 ? 1.4 : 0.8, 1, k === 1 ? 1.4 : 0.8).setPosition(x, l + 0.02 + this.proud, y));
         }
       }
     }
@@ -2013,7 +2016,7 @@ export class BoardRenderer {
     if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y && (c?.z ?? 0) === (this.hoverCell?.z ?? 0)) return;
     this.hoverCell = c;
     if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
-      this.hoverMesh.position.copy(this.cellWorld(c, 0.018));
+      this.hoverMesh.position.copy(this.cellWorld(c, 0.018 + this.proud));
       const slope = this.terrain?.shape.ropeDeck.get(c.y * this.map.width + c.x);
       this.hoverMesh.rotation.set(-Math.atan(slope?.dz ?? 0), 0, Math.atan(slope?.dx ?? 0));
       this.hoverMesh.visible = true;

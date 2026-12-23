@@ -189,7 +189,6 @@ def anvil(p):
 @piece
 def harness(p):
     """A suit on its stand: helm, breastplate over a skirt of plates, a pauldron each side and a shield leant at its foot."""
-    p.tone = p.tone * 1.9  # polished: it is seen against a dark wall
     for a in (0.3, 2.4, 4.5): timber(p, 'beam_0', (0, 0, 0.12), (math.cos(a) * 0.3, math.sin(a) * 0.26, 0.03), 0.07, 0.07)
     timber(p, 'beam_1', (0, 0, 0), (0, 0, 1.5), 0.07, 0.07); timber(p, 'beam_0', (-0.27, 0, 1.24), (0.27, 0, 1.24), 0.07, 0.06)
     p.put('bowl', (0, 0, 1.06), (0.42, 0.29, 0.46), tint=1.5); p.put('bowl', (0, 0.0, 0.86), (0.33, 0.24, 0.12), tilt=(PI, 0), tint=1.3)
