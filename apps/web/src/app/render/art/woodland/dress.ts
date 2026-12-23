@@ -28,8 +28,9 @@ export const SCENES: Record<string, Scene> = {
       road: [[38, 39], [33, 31.5], [29, 27.6], [25.4, 23], [21.4, 18.6], [18.2, 14.6], [17.1, 10.6], [16.4, 6.5], [15.4, 2.5], [14.6, -1], [16, -9], [13, -20]],
       paths: [[[17, 18.6], [13, 18.6], [9.6, 21], [5, 17.6], [4.5, 12], [5.5, 7]], [[16.4, 6.4], [11, 6.4], [7, 6]], [[16.4, 6.2], [21.5, 6.2], [25, 8]], [[19.6, 13], [22.4, 10.6], [25.4, 8.6]], [[27.4, 9], [29.4, 12.4], [29.8, 18], [28, 24.6]], [[23.6, 24.4], [18.6, 24.6], [12.4, 23.6]], [[14.6, 15.8], [12, 15.8], [10.6, 14.4], [10.4, 9.4]]],
       brook: [[22, -14], [19.6, -7], [20.5, 0.5], [20.5, 3.5], [21.5, 5.6], [21.5, 8.5], [22.4, 10], [22.5, 12.5], [23.5, 14], [23.5, 18], [22.5, 19.8], [21.4, 21.4], [20.4, 22.5], [19.4, 24], [18.4, 25.8], [17.5, 27.5], [17.5, 30], [15.5, 35], [17, 42], [14, 52]],
+      hollows: [[3, 0, 6, 2], [8, 0, 10, 2]],
     },
-    taken: [[15, 13, 16, 15], [18, 15, 19, 17], [17, 11, 19, 11], [20, 15, 20, 15], [13, 8, 16, 8], [6, 23, 8, 23], [10, 25, 11, 25], [26, 7, 26, 7], [28, 4, 29, 5], [23, 4, 24, 4], [30, 9, 30, 9], [24, 9, 24, 9], [27, 10, 27, 10], [13, 11, 13, 14], [3, 8, 3, 8], [11, 5, 11, 5]],
+    taken: [[2, 0, 11, 1], [3, 2, 6, 2], [8, 2, 10, 2], [15, 13, 16, 15], [18, 15, 19, 17], [17, 11, 19, 11], [20, 15, 20, 15], [13, 8, 16, 8], [6, 23, 8, 23], [10, 25, 11, 25], [26, 7, 26, 7], [28, 4, 29, 5], [23, 4, 24, 4], [30, 9, 30, 9], [24, 9, 24, 9], [27, 10, 27, 10], [13, 11, 13, 14], [3, 8, 3, 8], [11, 5, 11, 5]],
     puts: [
       // the caravan: one wagon run off the road under the crag, one sunk in the ruts on a broken axle, a handcart, and what they carried
       { p: 'wagon_covered', x: 16, z: 14, yaw: 0.28 }, { p: 'wagon_plank', x: 19, z: 16, yaw: PI - 0.3 }, { p: 'handcart', x: 19, z: 11.5, yaw: PI / 2 + 0.2 },
@@ -51,9 +52,9 @@ export const SCENES: Record<string, Scene> = {
       { p: 'arrows_volley', x: 9.3, z: 20.6, yaw: 0.2 }, { p: 'arrows_volley', x: 5.4, z: 22.4, yaw: 1.5 }, { p: 'arrows_volley', x: 13.4, z: 22.3, yaw: 2.5 }, { p: 'banner_torn', x: 4.4, z: 19.3, yaw: -0.4 },
       arrow(10.45, 18.02, 1.05, 0.2, 1.4), arrow(10.65, 17.98, 1.3, -0.3, 1.5), arrow(10.5, 18.05, 0.7, 0.05, 1.35),
       // the lair: two mouths under one mass of strata, bones where they eat
-      { p: 'den_mouth_a', x: 4.5, z: 1.15 }, { p: 'den_mouth_b', x: 9.4, z: 1.2, yaw: -0.08 },
+      { p: 'den_mouth_a', x: 5, z: 1.15 }, { p: 'den_mouth_b', x: 9.5, z: 1.35, yaw: -0.08 },
       { p: 'cliff_a', x: 1.2, z: 4.6, yaw: PI / 2 }, { p: 'cliff_b', x: 1.1, z: 7.4, yaw: PI / 2 + 0.1, s: 0.95 }, { p: 'cliff_corner', x: 1.4, z: 2.2, yaw: PI / 4 }, { p: 'cliff_b', x: 12.3, z: 2.4, yaw: -PI / 2 + 0.35, s: 0.9 },
-      { p: 'cliff_a', x: 6.9, z: 0.2, s: 1.1 }, { p: 'cliff_c', x: 3.2, z: -1.1, s: 1.35, yaw: 0.1 }, { p: 'cliff_b', x: 7.6, z: -1.6, s: 1.5, yaw: -0.1 }, { p: 'cliff_a', x: 11.6, z: -0.6, s: 1.2, yaw: -0.3 },
+      { p: 'cliff_a', x: 7.4, z: -0.4 }, { p: 'cliff_c', x: 3.2, z: -1.1, s: 1.35, yaw: 0.1 }, { p: 'cliff_b', x: 7.6, z: -1.6, s: 1.5, yaw: -0.1 }, { p: 'cliff_a', x: 11.6, z: -0.6, s: 1.2, yaw: -0.3 },
       { p: 'root_arch', x: 7, z: 2.3, yaw: 0.1 }, { p: 'root_cluster_a', x: 2.4, z: 3.4, yaw: 1.2 }, { p: 'root_cluster_b', x: 11.2, z: 3.2, yaw: -0.6 }, { p: 'outcrop_b', x: 3.5, z: 8.5, yaw: 0.6, s: 0.7 },
       { p: 'bones_heap', x: 11.5, z: 5.5, yaw: 0.4 }, { p: 'ribcage_large', x: 5.4, z: 6.8, yaw: 1.1, lay: true }, { p: 'skull_beast', x: 6.6, z: 3.8, yaw: 0.6 }, { p: 'skull_horse', x: 9.2, z: 8.2, yaw: 2.1, lay: true }, { p: 'bone_scatter', x: 4.6, z: 5, yaw: 0.3, lay: true }, { p: 'bone_scatter', x: 8.7, z: 4.1, yaw: 1.9, lay: true }, { p: 'bone_scatter', x: 7.2, z: 9.1, yaw: 2.6, lay: true },
       { p: 'nest_hides', x: 2.6, z: 5.8, yaw: 0.8 }, { p: 'claw_post', x: 12.6, z: 6.2, yaw: 0.3 }, { p: 'claw_post', x: 6.5, z: 10.6, yaw: 1.4, s: 0.9 },
@@ -112,7 +113,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
       else if (r() < 0.3) out.push({ p: pick(['outcrop_a', 'outcrop_b', 'slab_b'] as const), x: jx, z: jz, yaw, s: 0.8 + r() * 0.4, y: -0.2 });
       else if (r() < 0.45 && clearOf(cx, cz, 2.6)) { trees.push([cx, cz]); out.push({ p: pick(['fir_a', 'fir_b', 'snag_a'] as const), x: cx, z: cz, yaw, s: 0.7 + r() * 0.35 }); }
       else out.push({ p: pick(['fern_a', 'fern_b', 'bush_bramble'] as const), x: jx, z: jz, yaw, s: 0.8 });
-    } else if (ch === 'o') out.push({ p: pick(['boulder_a', 'boulder_b', 'boulder_c', 'boulder_d'] as const), x: cx, z: cz, yaw, s: 0.95 }, { p: 'fern_c', x: cx + 0.42, z: cz + 0.38, yaw, s: 0.6 });
+    } else if (ch === 'o') out.push({ p: pick(['boulder_a', 'boulder_b', 'boulder_c', 'boulder_d'] as const), x: cx, z: cz, yaw, s: 1.05, y: -0.16 }, { p: 'fern_c', x: cx + 0.42, z: cz + 0.38, yaw, s: 0.6 });
     else if (ch === 'b') out.push({ p: pick(['stump_a', 'branch_c', 'root_surface_a'] as const), x: cx, z: cz, yaw, s: 0.95 });
   }
   // underfoot: thick at the edges and in the clearings, never tall where figures stand, nothing on the road

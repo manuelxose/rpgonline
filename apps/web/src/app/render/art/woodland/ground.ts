@@ -25,7 +25,7 @@ function arrays(renderer: THREE.WebGLRenderer, quality: Quality, aniso: number, 
 export interface GroundUniforms { grid: { value: number }; time: { value: number } }
 
 export function groundMaterial(W: number, H: number, quality: Quality, renderer: THREE.WebGLRenderer, u: GroundUniforms): THREE.MeshStandardMaterial {
-  const uC = { value: null as unknown as THREE.Texture }, uN = { value: null as unknown as THREE.Texture }, rich = quality === 'high' || quality === 'ultra';
+  const uC = air.soil, uN = air.relief, rich = quality === 'high' || quality === 'ultra';
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.addEventListener('dispose', arrays(renderer, quality, quality === 'low' ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy()), uC, uN));
   m.onBeforeCompile = (sh) => {

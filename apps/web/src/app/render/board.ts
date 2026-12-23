@@ -26,7 +26,7 @@ import { buildCave, type Cave } from './art/cave';
 import { buildGorge, type Gorge } from './art/gorge';
 import { buildHeartwood } from './art/heartwood';
 import { beltLantern, type BeltLantern } from './art/belt-lantern';
-import { asHound } from './art/hound';
+import { asHound, skylit } from './art/hound';
 import { crowFigure } from './art/crow-figure';
 import { pathWalk } from './path-walk';
 import { xray } from './art/roots';
@@ -1268,6 +1268,7 @@ export class BoardRenderer {
     const env = this.env;
     if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound') mini.onSettle = () => { // the real model has replaced its stand-in
       if (u.defId === 'ash_hound' && mini.creature) { asHound(mini.creature); mini.height = 1.05; }
+      if (u.defId === 'barghest' && !u.captain && mini.creature) skylit(mini.creature); // the captain's pale mane needs no help
       if (u.defId === 'morvane' && u.tail && mini.creature) { mini.creature.root.scale.multiplyScalar(1.5); mini.height *= 1.5; } // the tree has grown through her
       if (!env) return;
       const k = env.figureLight, seen = new Set<THREE.Material>();

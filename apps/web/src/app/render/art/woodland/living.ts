@@ -12,6 +12,8 @@ export const air = {
   spots: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) },
   /** Per cell: R what the party has seen of it, G whether the player has to see it now, B its height; and the board's size. */
   tint: { value: null as THREE.DataTexture | null }, size: { value: new THREE.Vector2(1, 1) },
+  /** The ground's two texture arrays (ground.ts): the modelled rock borrows its grain from the ground's. */
+  soil: { value: null as unknown as THREE.Texture }, relief: { value: null as unknown as THREE.Texture },
 };
 
 const NOISE = `
@@ -21,13 +23,14 @@ const NOISE = `
 
 /**
  * Patches a kit material. `leaf`: sways by its vertex colour (R how far, G phase, B light left inside the crown) and lets light
- * through; `melt`: is eaten away where it stands between the eye and a figure; `moss`: greens what faces the sky.
+ * through; `melt`: is eaten away where it stands between the eye and a figure; `moss`: greens what faces the sky; `grain`: fine
+ * stone over the baked atlas, whose texels are too few for a boulder seen from close by.
  */
-export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?: boolean; moss?: number }): THREE.MeshStandardMaterial {
+export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?: boolean; moss?: number; grain?: boolean }): THREE.MeshStandardMaterial {
   m.vertexColors = false; // the colours are instructions, not paint
   if (o.leaf) { m.side = THREE.DoubleSide; m.alphaTest = 0.42; m.transparent = false; }
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size });
+    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, ...(o.grain && { aSoil: air.soil, aRelief: air.relief }) });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase;')
       .replace('#include <project_vertex>', `
         vec4 wp = vec4(transformed, 1.0); vec3 wnv = objectNormal;
@@ -40,7 +43,7 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         vWp = wp.xyz; vWn = normalize(wnv); vOpen = color.b; vPhase = color.g;
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; ${NOISE}`)
+      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${o.melt ? `float hide = 1.0 - smoothstep(1.5, 4.0, length(vWp - aEye));
         for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) continue;
@@ -53,9 +56,15 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
           hide = max(hide, in01 * 0.97 * smoothstep(0.2, 0.75, texture2D(aTint, clamp(q, 0.0, 1.0)).g) * smoothstep(1.3, 2.3, vWp.y - h)); }
         if (hide > 0.1 + 0.85 * (wn(vWp * 6.0) * 0.65 + wn(vWp * 17.0) * 0.35)) discard;` : ''}`)
       .replace('#include <color_fragment>', `
-        ${o.leaf ? 'diffuseColor.rgb *= mix(vec3(0.86, 0.94, 0.8), vec3(1.14, 1.06, 0.9), vPhase) * mix(0.42, 1.0, vOpen);' : 'diffuseColor.rgb *= mix(0.55, 1.0, vOpen);'}`)
+        ${o.leaf ? 'diffuseColor.rgb *= mix(vec3(0.86, 0.94, 0.8), vec3(1.14, 1.06, 0.9), vPhase) * mix(0.42, 1.0, vOpen);' : 'diffuseColor.rgb *= mix(0.55, 1.0, vOpen);'}
+        ${o.grain ? `gAx = pow(abs(normalize(vWn)), vec3(4.0)); gAx /= gAx.x + gAx.y + gAx.z;
+        vec3 stone = texture(aSoil, vec3(vWp.zy * 0.8, 6.0)).rgb * gAx.x + texture(aSoil, vec3(vWp.xz * 0.8, 6.0)).rgb * gAx.y + texture(aSoil, vec3(vWp.xy * 0.8, 6.0)).rgb * gAx.z;
+        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.7) * vec3(1.1, 1.0, 0.86) * clamp(dot(stone, vec3(0.3, 0.6, 0.1)) / 0.16, 0.45, 1.7); // the sky already gives it its blue` : ''}`)
       .replace('#include <opaque_fragment>', 'outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
       .replace('#include <normal_fragment_begin>', o.leaf ? '#include <normal_fragment_begin>\nif (!gl_FrontFacing) normal = -normal; // crowns shade as one mass: a leaf seen from behind keeps the crown\'s normal' : '#include <normal_fragment_begin>')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${o.grain ? `vec3 rx = texture(aRelief, vec3(vWp.zy * 0.8, 6.0)).xyz * 2.0 - 1.0, ry = texture(aRelief, vec3(vWp.xz * 0.8, 6.0)).xyz * 2.0 - 1.0, rz = texture(aRelief, vec3(vWp.xy * 0.8, 6.0)).xyz * 2.0 - 1.0;
+        normal = normalize(normal + mat3(viewMatrix) * (vec3(0.0, -rx.y, rx.x) * gAx.x + vec3(ry.x, 0.0, -ry.y) * gAx.y + vec3(rz.x, -rz.y, 0.0) * gAx.z) * 0.7);` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${o.moss ? `float mossy = ${o.moss.toFixed(2)} * smoothstep(0.25, 0.85, normalize(vWn).y + (wn(vWp * 2.1) - 0.5) * 0.9) * smoothstep(0.35, 0.62, wn(vWp * 0.9 + 5.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.035, 0.05, 0.014), vec3(0.13, 0.16, 0.04), wn(vWp * 24.0) * 0.6 + wn(vWp * 6.0) * 0.4), mossy * 0.8); roughnessFactor = mix(roughnessFactor, 1.0, mossy);` : ''}`);
@@ -65,7 +74,7 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
           reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.9, 1.05, 0.35) * directionalLights[0].color * thru * vOpen * 0.32;
         #endif`);
   };
-  m.customProgramCacheKey = () => `woodland${o.leaf ? 'l' : ''}${o.melt ? 'm' : ''}${o.moss ?? ''}`;
+  m.customProgramCacheKey = () => `woodland${o.leaf ? 'l' : ''}${o.melt ? 'm' : ''}${o.moss ?? ''}${o.grain ? 'g' : ''}`;
   return withHeightFogBatched(m);
 }
 /** The shared height fog reads instanceMatrix only; a batched piece's height is the one already worked out here. */

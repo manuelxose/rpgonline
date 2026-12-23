@@ -62,7 +62,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
       const mat = m.clone(), organic = /foliage/.test(key); own.push(mat);
       for (const t of [mat.map, mat.normalMap]) if (t) t.anisotropy = Math.min(8, aniso);
       if (!rich) mat.normalMap = null;
-      return living(mat, { leaf: organic, melt: !/camp|caravan/.test(key), moss: /rock/.test(key) ? 0.9 : /bark|deadwood/.test(key) ? 0.7 : 0 });
+      return living(mat, { leaf: organic, melt: !/camp|caravan/.test(key), moss: /rock/.test(key) ? 0.9 : /bark|deadwood/.test(key) ? 0.7 : 0, grain: rich > 0 && /rock/.test(key) });
     }, { coarse: rich > 1.5 ? 0.75 : rich > 1 ? 1 : rich ? 1.35 : 2.4, shadows: renderer.shadowMap.enabled });
     kit.raid(stage); kit.detail(eye); group.add(kit.group); redraw = true;
   }).catch((e) => console.error('[woodland]', e));

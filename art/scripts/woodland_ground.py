@@ -11,8 +11,9 @@ shoots, roots, bones. Each item rests on what lies below it and raises the field
 crosses the tile's edge is repeated on the other side. An orthographic camera then writes albedo, normal, height,
 roughness and occlusion as AOVs: no light is ever baked.
 
-Output, apps/web/public/assets/textures/woodland/: <layer>_c.webp (RGB albedo sRGB, A height) and <layer>_n.webp
-(RG normal xy, OpenGL; B roughness; A occlusion). Masters (npz, half floats) in art/blender/caravana/ground/.
+Output, art/blender/caravana/ground/ (gitignored): <layer>_c.png (RGB albedo sRGB, A height), <layer>_n.png (RG normal xy,
+OpenGL; B roughness; A occlusion), their masters (npz, half floats) and web/ previews. The game loads the arrays that
+art/scripts/woodland_pack.mjs makes of the PNG: run it after encoding any layer.
 """
 import math, subprocess, sys, time
 from pathlib import Path
@@ -20,8 +21,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'apps/web/public/assets/textures/woodland'
 MASTER = ROOT / 'art/blender/caravana/ground'
+OUT = MASTER / 'web'
 WORK = ROOT / 'test-results/woodland'
 LAYERS = ['mud_wet', 'dirt_road', 'grass', 'moss', 'leaf_litter', 'pebbles', 'rock', 'clawed_soil']
 S = 3.0          # tile side, units
@@ -864,6 +865,7 @@ def encode(name, size=1024):
     n, occ, alb, hgt, rgh = map(box, (n, occ, alb, hgt, rgh))
     broad = blur(alb @ np.float32([0.2126, 0.7152, 0.0722]), 0.30); alb = alb * ((broad.mean() / broad) ** 0.7)[..., None]  # broad stains give the repeat away, in brightness and in hue
     tint = np.dstack([blur(alb[..., k], 0.16) for k in range(3)]); tint /= tint @ np.float32([0.2126, 0.7152, 0.0722])[:, None]; alb = alb * (tint.mean((0, 1)) / tint) ** 0.6
+    if name == 'leaf_litter': lum = alb @ np.float32([0.2126, 0.7152, 0.0722]); top = np.percentile(lum, 93); alb = alb * (np.minimum(1, top / np.maximum(lum, 1e-4)) ** 0.65)[..., None]  # the few palest leaves mark the tile
     lum = alb @ [0.2126, 0.7152, 0.0722]; alb = alb * (np.clip(lum, 0.03, 0.6) / np.maximum(lum, 1e-4))[..., None]; alb = np.clip(alb, 0.004, 0.75)
     ln = np.linalg.norm(n, axis=-1); rgh = np.clip(np.sqrt(rgh ** 2 + 0.25 * np.clip(1 - ln, 0, 0.3)), 0.12, 1)  # scattered normals shine less
     n /= ln[..., None]

@@ -18,7 +18,7 @@ export type Layer = (typeof LAYERS)[number];
 const GROUND: Record<string, Layer> = { mud: 'mud_wet', dirt: 'dirt_road', grass: 'grass', forest_floor: 'leaf_litter', gravel: 'pebbles', rock: 'rock', stone: 'rock', wet: 'mud_wet' };
 
 /** Lines the map's cells only hint at: the cart road, the footpaths and the brook, running on past the board. */
-export interface Lines { road: XZ[]; paths: XZ[][]; brook: XZ[] }
+export interface Lines { road: XZ[]; paths: XZ[][]; brook: XZ[]; /** Rock cells that keep the level before them: the floor of a cave. [x0, y0, x1, y1] */ hollows?: readonly (readonly [number, number, number, number])[] }
 
 /** Distance to a polyline and how far along it the nearest point is. */
 export function along(line: readonly XZ[], x: number, z: number) {
@@ -56,7 +56,7 @@ export function layLand(map: GameMap, given: Lines): Land {
   // rock cells rise with their distance to open ground, so the crags stand on a hill of their own
   const rock = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (kind(x, y) !== 'wall') continue;
+    if (kind(x, y) !== 'wall' || given.hollows?.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d)) continue;
     let d = 3;
     for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (map.inBounds(x + i, y + j) && kind(x + i, y + j) !== 'wall') d = Math.min(d, Math.hypot(i, j));
     rock[y * W + x] = (d - 1) * 0.85 + 0.35;

@@ -23,3 +23,18 @@ export function asHound(figure: Character) {
     m.customProgramCacheKey = () => 'ash-hound';
   });
 }
+
+/** The barghests of the wood: dark coats on dark earth. A colder coat and sky light along their backs let each read from the map view. */
+export function skylit(figure: Character) {
+  figure.root.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (!m?.map) return;
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.94, 1.0) * dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), 0.4) * 1.35;`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(0.19, 0.22, 0.27) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0) * (0.3 + 0.7 * smoothstep(-0.2, 0.7, normal.y));`);
+    };
+    m.customProgramCacheKey = () => 'barghest';
+  });
+}
