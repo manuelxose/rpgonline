@@ -1,13 +1,13 @@
 import type {
-  AttackBreakdown, Cell, CommandResult, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroProgress, HeroStats, LogEntry, MapObject,
-  Phase, StatusEffect, StatusId, Target, Unit, FissureAttribute,
+  AttackBreakdown, Cell, CommandResult, DiceProfileId, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroProgress, HeroStats, LogEntry, MapObject,
+  Phase, Reroll, StatusEffect, StatusId, Target, Unit, FissureAttribute,
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, ROSTER, UNIT_DEFS, type Capacity, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
 import { ELEVATION_RULES, GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachKey } from './pathfinding';
-import { TEST_DICE, countSymbols, rollDice } from './dice';
+import { DICE_PROFILES, TEST_DICE, type EmberPrices, countSymbols, isAttackDie, profileIdOf, rollDice, spendEmbers, stretch } from './dice';
 import type { Attribute } from './content/units';
 import { randomInt } from './rng';
 import {
@@ -53,6 +53,8 @@ export interface NewGameOptions {
   act?: 1 | 2;
   /** 'camp' opens the dungeon with the level-up choice; default 'heroes'. */
   phase?: Phase;
+  /** Dice rules; default those of the campaign. Anything else is for development (docs/dados). */
+  dice?: DiceProfileId;
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -63,6 +65,7 @@ export function createGame(opts: NewGameOptions): GameState {
     objective: { id: map.def.objectives[0].id, progress: 0, total: map.def.objectives[0].total },
     flags: {}, telegraphs: [], stats: {}, enemiesKilled: 0, log: [], aiTrace: [],
   };
+  if (opts.dice && opts.dice !== 'ashes-1') s.dice = opts.dice;
   if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit };
   s.hollow = setupHollow(s, (opts.heroes ?? HERO_IDS).length, opts.omens);
   const party = opts.heroes ?? HERO_IDS;
@@ -466,6 +469,7 @@ function emberAfterMove(ctx: Ctx, u: Unit): void {
 
 /** Saves from before the Hito 03 rules: no fatigue yet and 'frozen' instead of 'immobilized'. */
 export function migrateState(s: GameState): GameState {
+  if (s.dice && !(s.dice in DICE_PROFILES)) delete s.dice; // an experiment since retired: back to the campaign's dice
   if ((s.phase as string) === 'environment') s.phase = 'heroes';
   const clock = getMap(s.mapId).def.clock;
   if (!s.clock && clock) s.clock = { progress: 0, limit: clock.limit };
@@ -913,20 +917,17 @@ export function neededRange(attacker: Cell, target: Cell, a: AbilityDef, map?: G
 export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityDef, opts: { center?: Cell; ignoreRange?: boolean; bonus?: number } = {}): void {
   if (!victims.length) return;
   const first = opts.center ?? victims[0]!;
-  const rolled = secondReading(ctx, attacker, rollAttack(ctx, attacker, a), opts.ignoreRange ? 0 : neededRange(attacker, first, a, ctx.map));
-  for (const v of victims) if (!v.dead) resolveAttack(ctx, attacker, v, a, { ...opts, rolled });
+  const rerolls: Reroll[] = [];
+  const rolled = secondReading(ctx, attacker, rollAttack(ctx, attacker, a), opts.ignoreRange ? 0 : neededRange(attacker, first, a, ctx.map), rerolls);
+  for (const v of victims) if (!v.dead) resolveAttack(ctx, attacker, v, a, { ...opts, rolled, rerolls });
   recoverByEmber(ctx, attacker, a, rolled, opts.center ?? victims[0], opts.ignoreRange);
 }
 
-/** ✦ effects paid in order damage, pierce, status, heal; returns what is bought and the embers left. */
-function spendEmbers(a: AbilityDef, embers: number, em: { damage?: number; pierce?: number; heal?: number } | undefined = a.ember) {
-  let left = embers;
-  const buy = (want: boolean) => (want && left > 0 ? (left--, true) : false);
-  const damage = buy(!!em?.damage) ? em!.damage! : 0;
-  const pierce = buy(!!em?.pierce) ? em!.pierce! : 0;
-  const status = a.applies?.ember ? buy(true) : true;
-  const heal = buy(!!em?.heal) ? em!.heal! : 0;
-  return { damage, pierce, status, heal, left };
+/** Throws one die of a roll again and writes down what it was. */
+function rerollDie(ctx: Ctx, rolled: DieRoll[], index: number, by: Reroll['by'], log: Reroll[]): DieRoll[] {
+  const again = rollDice(ctx.s, [rolled[index]!.die])[0]!;
+  log.push({ index, from: rolled[index]!.face, to: again.face, by });
+  return rolled.map((r, k) => (k === index ? again : r));
 }
 
 function isMiss(rolled: DieRoll[], need: number): boolean {
@@ -938,16 +939,16 @@ function isMiss(rolled: DieRoll[], need: number): boolean {
  * Second reading (§2): once per round, after rolling an attack, one of its dice is rolled again and the new face stays.
  * Used on its own when it helps: a ✕, a shot that falls short, or a power die that came up empty.
  */
-function secondReading(ctx: Ctx, attacker: Unit, rolled: DieRoll[], need: number): DieRoll[] {
+function secondReading(ctx: Ctx, attacker: Unit, rolled: DieRoll[], need: number, log: Reroll[]): DieRoll[] {
   if (attacker.side !== 'hero' || !has(attacker, 'second_reading') || attacker.usedThisActivation.includes('second_reading')) return rolled;
   const c = countSymbols(rolled), of = (r: DieRoll) => countSymbols([r]);
   const i = c.miss ? rolled.findIndex((r) => of(r).miss > 0)
     : c.range < need ? rolled.reduce((low, r, k) => (of(r).range < of(rolled[low]!).range ? k : low), 0)
-    : rolled.findIndex((r) => r.die !== 'ivory' && !of(r).damage && !of(r).ember && c.range - of(r).range >= need);
+    : rolled.findIndex((r) => !isAttackDie(r) && !of(r).damage && !of(r).ember && c.range - of(r).range >= need);
   if (i < 0) return rolled;
   attacker.usedThisActivation.push('second_reading');
   capacity(ctx, attacker, 'capReread');
-  return rolled.map((r, k) => (k === i ? rollDice(ctx.s, [r.die])[0]! : r));
+  return rerollDie(ctx, rolled, i, 'second_reading', log);
 }
 
 /** Sidestep (§2): hurt by a monster, the hero slips to the neighbouring cell with the fewest monsters beside it, if that is better. */
@@ -986,18 +987,12 @@ function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll
 }
 
 /** What a ✦ buys for this attacker: its own sheet's (§15) or the card's. A craven monster spends none away from a captain or a herald. */
-function embersFor(s: GameState, attacker: Unit, a: AbilityDef): { damage?: number; pierce?: number; heal?: number; range?: number; mute?: boolean } | undefined {
+export function embersFor(s: GameState, attacker: Unit, a: AbilityDef): EmberPrices | undefined {
   const tier = tierOf(attacker);
   if (!tier) return a.ember;
   if (hasTrait(attacker, 'craven') && !enemies(s).some((x) => !x.dead && x.id !== attacker.id && (x.captain || isBoss(x)) && chebyshev(x, attacker) <= 3)) return { mute: true };
   return tier.ember;
 }
-/** Reach bought with one ✦ when the shot would fall short and that ✦ makes it arrive. */
-function stretch(em: ReturnType<typeof embersFor>, rolled: DieRoll[], need: number): number {
-  const c = countSymbols(rolled), r = em?.range ?? 0;
-  return r && c.ember > 0 && c.range < need && c.range + r >= need ? r : 0;
-}
-
 /** Howl (§15): every hero within 3 cells tests Will; forced fatigue that does not fit becomes harm (§6). */
 export function howl(ctx: Ctx, e: Unit): void {
   ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: 'howl', style: 'support' });
@@ -1010,23 +1005,31 @@ export function howl(ctx: Ctx, e: Unit): void {
 
 const weight = (dice: DieType[]) => dice.reduce((n, d) => n + ({ ash: 1, steel: 2, obsidian: 3 } as Partial<Record<DieType, number>>)[d]!, 0);
 
-export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean; bonus?: number } = {}): number {
+export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; rerolls?: Reroll[]; center?: Cell; ignoreRange?: boolean; bonus?: number } = {}): number {
   const { s } = ctx;
+  const rerolls = opts.rerolls ?? [];
   stir(ctx, target);
   face(attacker, target);
   let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
   const em = embersFor(s, attacker, a);
   const reach = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
-  if (!opts.rolled) atk = secondReading(ctx, attacker, atk, reach);
-  let needRange = reach - stretch(em, atk, reach);
+  if (!opts.rolled) atk = secondReading(ctx, attacker, atk, reach, rerolls);
+  const asked = () => reach - stretch(em, countSymbols(atk), reach);
+  let needRange = asked();
   // omens on a single-target roll (§16): a missed monster may roll again; a hero's felling blow meets Doubt or Gravestone Skin
   let omenDefense: DieType[] = [];
   if (!opts.rolled) {
-    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) { atk = rollDice(s, attackDiceOf(attacker, a, s)); needRange = reach - stretch(em, atk, reach); }
+    // the whole attack again, without the dice an omen or Blessed had added to the first throw
+    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) {
+      const first = atk;
+      atk = rollDice(s, attackDiceOf(attacker, a, s));
+      atk.forEach((r, index) => { if (first[index]?.die === r.die) rerolls.push({ index, from: first[index]!.face, to: r.face, by: 'omen' }); });
+      needRange = asked();
+    }
     if (!isMiss(atk, needRange)) {
       const c = countSymbols(atk);
       const o = omenAgainstHeroHit(ctx, attacker, target, atk, c.damage + spendEmbers(a, c.ember).damage >= target.hp);
-      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); needRange = reach - stretch(em, atk, reach); }
+      if (o.reroll) { atk = rerollDie(ctx, atk, atk.findIndex(isAttackDie), 'omen', rerolls); needRange = asked(); }
       omenDefense = o.defense;
     }
   }
@@ -1066,7 +1069,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   }
   const { taken, absorbed } = dealDamage(ctx, target, raw, attacker.id, false);
   const breakdown: AttackBreakdown = {
-    attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
+    profile: profileIdOf(s), attackDice: atk, defenseDice: def, ...(rerolls.length ? { rerolls } : {}), attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
     shieldAbsorbed: absorbed, damage: taken,
   };
   ctx.events.push({

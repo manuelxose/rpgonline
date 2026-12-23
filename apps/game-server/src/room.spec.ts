@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
-import type { LobbyState, UpdateMessage, WelcomeMessage } from '@aoth/game-core';
+import type { GameEvent, LobbyState, UpdateMessage, WelcomeMessage } from '@aoth/game-core';
 import { createServer } from './main';
 
 process.env.AOTH_DEBUG = '1';
@@ -66,6 +66,50 @@ async function startGame(rooms: Room[], boxes: ReturnType<typeof inbox>[]) {
   const ups = await Promise.all(boxes.map((b) => b.next<UpdateMessage>('update')));
   return ups;
 }
+
+const REFERENCE = 'reference-2026-12-22';
+describe('dice authority', () => {
+  /** Kael strikes a guard put beside him; every client's own copy of the attack. */
+  async function duel(rooms: Room[], boxes: ReturnType<typeof inbox>[]) {
+    const foe = 'e1_hollow_guard';
+    for (const [unitId, cell] of [['kael', { x: 3, y: 13 }], [foe, { x: 3, y: 12 }]] as const) {
+      cmd(rooms[0], { type: 'debug', op: 'place', unitId, cell });
+      await Promise.all(boxes.map((b) => b.next<UpdateMessage>('update')));
+    }
+    const id = cmd(rooms[0], { type: 'ability', heroId: 'kael', abilityId: 'sword_strike', target: { unitId: foe }, breakdown: { attackDice: [{ die: 'rojo', face: 0 }] }, dice: REFERENCE });
+    const ups = await Promise.all(boxes.map((b) => b.next<UpdateMessage>('update')));
+    return { id, snap: ups[0].snapshot, attacks: ups.map((u) => u.events.filter((e): e is Extract<GameEvent, { type: 'attack' }> => e.type === 'attack')) };
+  }
+  it('the server throws once, everybody sees the same faces, and what a client says about dice is ignored', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    rooms[0].send('lobby', { action: 'start', dice: REFERENCE }); // the other player is not ready, and the field means nothing
+    await boxes[0].next('notice'); // refused; waited for, since the other player's messages come by another socket
+    const start = await startGame(rooms, boxes);
+    expect(start[0].snapshot.dice).toBeUndefined();
+    const { id, snap, attacks } = await duel(rooms, boxes);
+    expect(attacks[0]).toHaveLength(1);
+    expect(attacks[1]).toEqual(attacks[0]);
+    expect(attacks[0][0].breakdown.profile).toBe('ashes-1');
+    expect(attacks[0][0].breakdown.attackDice[0].die).toBe('ivory');
+    expect(snap.rngState).toBe(0); // the next result never leaves the server
+    // the same command again throws nothing
+    rooms[0].send('cmd', { id, command: { type: 'activate', heroId: 'kael' } });
+    expect((await boxes[0].next<{ cmdId: string }>('duplicate')).cmdId).toBe(id);
+    for (const r of rooms) await r.leave();
+  });
+  it('the experimental profile is a switch of the development server', async () => {
+    process.env.AOTH_DICE = REFERENCE;
+    try {
+      const { rooms, boxes } = await lobbyWith(1);
+      const start = await startGame(rooms, boxes);
+      expect(start[0].snapshot.dice).toBe(REFERENCE);
+      const { attacks } = await duel(rooms, boxes);
+      expect(attacks[0][0].breakdown.profile).toBe(REFERENCE);
+      expect(attacks[0][0].breakdown.attackDice.map((r) => r.die)).toContain('azul');
+      await rooms[0].leave();
+    } finally { delete process.env.AOTH_DICE; }
+  });
+});
 
 describe('CryptRoom (authoritative multiplayer)', () => {
   it('creates a private room with an invitation code and lets 3 more players join', async () => {

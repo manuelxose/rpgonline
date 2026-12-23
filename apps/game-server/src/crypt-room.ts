@@ -1,7 +1,7 @@
 import { Room, type Client } from '@colyseus/core';
 import {
-  applyCommand, autoplay, createGame, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
-  type CommandEnvelope, type GameState, type LobbyAction, type LobbyState, type PlayerInfo,
+  applyCommand, autoplay, createGame, DICE_PROFILES, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
+  type CommandEnvelope, type DiceProfileId, type GameState, type LobbyAction, type LobbyState, type PlayerInfo,
   type UpdateMessage, type WelcomeMessage, type GameEvent,
 } from '@aoth/game-core';
 
@@ -32,6 +32,8 @@ export class CryptRoom extends Room {
   private seenCommands = new Map<string, number>();
   // Debug commands are a server-side switch only (dev launcher / tests); clients can never enable them.
   private debug = process.env.AOTH_DEBUG === '1';
+  // So is the experimental dice profile (docs/dados): AOTH_DICE=<id>, ignored without debug. No message carries it.
+  private dice = this.debug && process.env.AOTH_DICE! in DICE_PROFILES ? (process.env.AOTH_DICE as DiceProfileId) : undefined;
   /** Reconnection window in seconds. */
   static reconnectSeconds = Number(process.env.AOTH_RECONNECT_SECONDS ?? 120);
 
@@ -142,7 +144,7 @@ export class CryptRoom extends Room {
           owners[h] = c && this.player(c) ? c : me; // the host controls unclaimed heroes
           this.lobby.claims[h] = owners[h];
         }
-        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes }), me);
+        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes, dice: this.dice }), me);
         break;
       }
       case 'returnToLobby':

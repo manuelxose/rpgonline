@@ -11,13 +11,21 @@ export interface Cell { x: number; y: number; z?: number }
 
 /** Ivory: the attack die every attack rolls. Crimson/amber: power. Ash/steel/obsidian: light/medium/heavy defence. */
 export type DieType = 'ivory' | 'crimson' | 'amber' | 'ash' | 'steel' | 'obsidian';
+/** Research dice (docs/dados), named as in their source: only games with the experimental profile roll them. */
+export type ReferenceDie = 'rojo' | 'azul' | 'amarillo' | 'verde' | 'marron' | 'gris' | 'negro';
+export type DieId = DieType | ReferenceDie;
+/** Dice rules a game is played with; the version is part of the id (DICE_PROFILES). */
+export type DiceProfileId = 'ashes-1' | 'reference-2026-12-22';
 /** damage ♥ · ember ✦ · range (number) · shield ▲ · miss ✕ */
 export type DieSymbol = 'damage' | 'ember' | 'range' | 'shield' | 'miss';
 
-/** One face of a die: symbol counts. */
-export interface DieFace { symbols: Partial<Record<DieSymbol, number>> }
+/** One face of a die: its stable id and its symbol counts. */
+export interface DieFace { id: string; symbols: Partial<Record<DieSymbol, number>> }
 
-export interface DieRoll { die: DieType; face: number }
+/** `face`: index among the die's faces. The id is `faceOf(roll).id`; the side of the cube that shows it is the client's business. */
+export interface DieRoll { die: DieId; face: number }
+/** One die thrown again, in the order it happened: its place in the pool, the face it had and the one that stays. */
+export interface Reroll { index: number; from: number; to: number; by: 'second_reading' | 'omen' }
 
 export type StatusId = 'burning' | 'immobilized' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
 
@@ -225,6 +233,8 @@ export interface GameState {
   aiTrace: string[];
   /** Quick games at an epic level (REGLAMENTO §21), so a restart keeps it. */
   epic?: 'advanced' | 'expert';
+  /** Dice rules, only when they are not those of the campaign ('ashes-1'). Set when the game is created, never by a command. */
+  dice?: DiceProfileId;
 }
 
 // ---------------------------------------------------------------- commands
@@ -264,8 +274,13 @@ export interface CommandEnvelope {
 // ---------------------------------------------------------------- events
 
 export interface AttackBreakdown {
+  /** Rules the dice were read with. */
+  profile: DiceProfileId;
+  /** The faces that count, after any reroll. */
   attackDice: DieRoll[];
   defenseDice: DieRoll[];
+  /** Attack dice thrown again on the way to `attackDice`. */
+  rerolls?: Reroll[];
   /** ♥ rolled, plus ember bonuses. */
   attack: number;
   /** ▲ rolled by the defender. */
