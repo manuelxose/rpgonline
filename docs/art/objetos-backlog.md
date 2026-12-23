@@ -12,7 +12,7 @@ pnpm exec tsx art/scripts/item-art.mjs inventory
 
 | Qué | Hoy | Falta |
 |---|---|---|
-| Ilustración de carta | 168 cartas de 186, con las dos caras de las 30 reliquias; en el resto, un icono por tipo | 18 objetos (§4) |
+| Ilustración de carta | 169 cartas de 186, con las dos caras de las 30 reliquias; en el resto, un icono por tipo | 17 objetos (§4) |
 | Malla en la mano | Prestada en 85 filas | Una por familia primero, por carta después |
 | Armadura y ropa | No se ve sobre la figura | 13 piezas rígidas y 16 prendas |
 | Accesorio pequeño | No se ve (44) | Nada: a la escala de la mesa no se distingue |
@@ -50,15 +50,27 @@ Se sigue `.agents/skills/ashes-art-pipeline/SKILL.md`. Lo propio de los objetos:
 
 El encargo está en `art/items/prompts.json`: objeto aislado, composición legible en pequeño, sin texto, y materia y descripción de cada carta. El 23 de diciembre de 2026 se pidieron 30 láminas con permiso, salieron 27 y se integraron 191 ilustraciones de 209.
 
-**Faltan 18:**
+**Faltan 17:**
 
 | Cartas | Qué pasó |
 |---|---|
 | `mourner_sickle`, `hedge_bow`, `heron_bow`, `laminated_bow`, `gate_crossbow`, `sleeve_crossbow`, `shepherd_sling`, `fowler_net`, `whistling_bow` | El filtro del servicio de imágenes bloqueó la lámina las dos veces (`items-04` y `items-18`) |
-| `antler_bow`, `widow_longbow`, `storm_recurve`, `siege_arbalest`, `double_handbow`, `chain_harpoon`, `ash_musket`, `mist_bow` | La primera vez salieron con manos sueltas que las empuñan (`items-11`, descartadas). La segunda, sin manos en el encargo, la bloqueó el filtro (`items-19`) |
+| `antler_bow`, `widow_longbow`, `storm_recurve`, `double_handbow`, `chain_harpoon`, `ash_musket`, `mist_bow` | La primera vez salieron con manos sueltas que las empuñan (`items-11`, descartadas). La segunda, sin manos en el encargo, la bloqueó el filtro (`items-19`) |
 | `veil_powder` | La primera vez salió como un pergamino. La segunda iba en la lámina de armas bloqueada; no es un arma y puede pedirse sola |
 
-**No se vuelve a pedir la lámina de armas a este servicio**, ni entera ni troceada para esquivar el filtro. La salida propuesta es modelar esas 17 armas en Blender, que hacen falta de todos modos (§2), y sacar de cada modelo la imagen de su carta.
+**No se vuelve a pedir la lámina de armas a este servicio**, ni entera ni troceada para esquivar el filtro. La salida es modelar esas armas en Blender, que hacen falta de todos modos (§2), y sacar de cada modelo la imagen de su carta.
+
+**Muestra: Arbalesta de Asedio** (`siege_arbalest`), a la espera del visto bueno del propietario; las otras 16 armas no se empiezan sin él. `item_model.py` levanta el arma en metros, con el puño en el origen y mirando a −Y como `class_gear.py`, y la fotografía; `item_paint.py` pone el fondo pardo y la pincelada, y escribe la carta. No gasta cuota. Tarda menos de un minuto:
+
+```powershell
+pnpm blender art/scripts/item_model.py siege_arbalest
+```
+
+```powershell
+python -B art/scripts/item_paint.py siege_arbalest
+```
+
+Los tonos del hierro y del latón están ajustados a los medidos en las cartas pintadas. Es más sobria que ellas: menos adornos y cantos más limpios. El modelo tiene 406.000 caras, sirve para la imagen y no para el juego: en la mano se sigue viendo la pieza prestada.
 
 Lo descartado está en `REJECTED`, por lámina, en `item-art.mjs`, y no se recorta. `plan` conserva las láminas de las que sale alguna carta y numera las nuevas a continuación.
 
@@ -84,8 +96,9 @@ El segundo paso busca el hueco real entre los objetos, porque el pintor solo res
 |---|---|---|
 | `apps/web/public/assets/illustrations/` (7 cartas) | Del propio juego, anteriores a este hito | En uso |
 | `apps/web/public/assets/illustrations/` (161 cartas, 191 archivos, 2,5 MB) | Generadas con Codex para este hito | En uso |
+| `siege_arbalest.webp` | Modelada en Blender (`item_model.py`) | Muestra, pendiente de visto bueno |
 | `class-gear.glb` | Del propio juego | En uso, prestada |
-| `art/items/prompts.json` | Este hito | Encargado; faltan 18 cartas |
+| `art/items/prompts.json` | Este hito | Encargado; faltan 17 cartas |
 | `art/items/source/` | Láminas originales; fuera de Git | 27 láminas, 61 MB, solo en este equipo |
 
 No se ha descargado ni copiado arte de otros juegos.

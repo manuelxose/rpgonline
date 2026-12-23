@@ -99,7 +99,7 @@
 "antler_bow": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
 "widow_longbow": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
 "storm_recurve": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
-"siege_arbalest": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
+"siege_arbalest": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "double_handbow": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
 "comet_sling": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "chain_harpoon": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
