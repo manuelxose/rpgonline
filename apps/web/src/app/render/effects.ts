@@ -196,12 +196,12 @@ export class Effects {
     }
   }
 
-  private acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null {
+  acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null {
     const slot = this.lightPool.find((s) => !s.busy);
     if (!slot) return null;
     slot.busy = true;
     slot.light.color.setHex(color);
-    return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; } };
+    return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; slot.light.decay = 2; } };
   }
 
   update(dt: number) {

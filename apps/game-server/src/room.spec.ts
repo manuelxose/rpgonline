@@ -1,7 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
-import type { GameEvent, LobbyState, UpdateMessage, WelcomeMessage } from '@aoth/game-core';
+import type { ArrivalState, GameEvent, LobbyState, UpdateMessage, WelcomeMessage } from '@aoth/game-core';
 import { createServer } from './main';
+import { CryptRoom } from './crypt-room';
 
 process.env.AOTH_DEBUG = '1';
 const PORT = 2591;
@@ -9,6 +10,7 @@ let server: ReturnType<typeof createServer>;
 const url = `http://localhost:${PORT}`;
 
 beforeAll(async () => {
+  CryptRoom.arrivalWait = 0; // the entrance has its own tests below
   server = createServer();
   await server.listen(PORT, '127.0.0.1');
 });
@@ -20,7 +22,7 @@ afterAll(async () => {
 function inbox(room: Room) {
   const queues = new Map<string, unknown[]>();
   const waiters = new Map<string, ((v: unknown) => void)[]>();
-  for (const t of ['welcome', 'lobby', 'update', 'rejected', 'duplicate', 'notice']) {
+  for (const t of ['welcome', 'lobby', 'update', 'rejected', 'duplicate', 'notice', 'arrival']) {
     room.onMessage(t, (m: unknown) => {
       const w = waiters.get(t);
       if (w?.length) w.shift()!(m);
@@ -32,8 +34,10 @@ function inbox(room: Room) {
       const q = queues.get(t);
       if (q?.length) return Promise.resolve(q.shift() as T);
       return new Promise<T>((res, rej) => {
-        const timer = setTimeout(() => rej(new Error(`timeout waiting ${t}`)), timeout);
-        (waiters.get(t) ?? waiters.set(t, []).get(t)!).push((v) => { clearTimeout(timer); res(v as T); });
+        const list = waiters.get(t) ?? waiters.set(t, []).get(t)!;
+        const take = (v: unknown) => { clearTimeout(timer); res(v as T); };
+        const timer = setTimeout(() => { list.splice(list.indexOf(take), 1); rej(new Error(`timeout waiting ${t}`)); }, timeout);
+        list.push(take);
       });
     },
     drain(t: string) { queues.set(t, []); },
@@ -242,5 +246,96 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     while (lob.status !== 'lobby') lob = await boxes[0].next<LobbyState>('lobby');
     expect(lob.status).toBe('lobby');
     await rooms[0].leave();
+  });
+});
+
+describe('party arrival', () => {
+  beforeEach(() => { CryptRoom.arrivalWait = 30; });
+  afterEach(() => { CryptRoom.arrivalWait = 0; vi.restoreAllMocks(); });
+  const move = { type: 'move', heroId: 'kael', to: { x: 2, y: 13 } };
+
+  it('waits for every board, starts once for all, and takes no command until it ends', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    const [a, b] = await startGame(rooms, boxes);
+    expect(a.arrival).toEqual(b.arrival);
+    expect(a.arrival!.elapsed).toBeNull();
+    expect(a.arrival!.entries.map((e) => e.hero)).toEqual(Object.values(a.snapshot.units).filter((u) => u.side === 'hero').map((u) => u.id));
+    const id = a.arrival!.id;
+
+    rooms[0].send('arrival', { id });
+    rooms[1].send('arrival', { id: 'another-room-1' }); // stale or forged: ignored
+    cmd(rooms[0], move);
+    expect((await boxes[0].next<{ msg: { key: string } }>('rejected')).msg.key).toBe('arriving');
+    await expect(boxes[0].next('arrival', 150)).rejects.toThrow('timeout');
+
+    rooms[1].send('arrival', { id });
+    const starts = await Promise.all(boxes.map((x) => x.next<ArrivalState>('arrival')));
+    for (const s of starts) expect(s).toMatchObject({ id, elapsed: expect.any(Number) });
+    rooms[1].send('arrival', { id }); // a repeated ready does not start it again
+    cmd(rooms[0], move);
+    expect((await boxes[0].next<{ msg: { key: string } }>('rejected')).msg.key).toBe('arriving');
+
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + a.arrival!.duration * 1000);
+    boxes[0].drain('update');
+    cmd(rooms[0], move);
+    const after = await boxes[0].next<UpdateMessage>('update');
+    expect(after.arrival).toBeUndefined();
+    expect(after.snapshot.units['kael']).toMatchObject({ x: 2, y: 13 });
+    await expect(boxes[1].next('arrival', 150)).rejects.toThrow('timeout');
+    await Promise.all(rooms.map((r) => r.leave()));
+  });
+
+  it('hands the running arrival to a player who comes back in the middle of it', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    const [a] = await startGame(rooms, boxes);
+    for (const r of rooms) r.send('arrival', { id: a.arrival!.id });
+    await boxes[1].next('arrival');
+    const token = rooms[1].reconnectionToken;
+    rooms[1].reconnection.enabled = false;
+    rooms[1].connection.close();
+    await new Promise((r) => setTimeout(r, 300));
+    const back = await new Client(url).reconnect(token);
+    const welcome = await inbox(back).next<WelcomeMessage>('welcome');
+    expect(welcome.arrival).toMatchObject({ id: a.arrival!.id, entries: a.arrival!.entries });
+    expect(welcome.arrival!.elapsed).toBeGreaterThan(0.25);
+    await Promise.all([rooms[0].leave(), back.leave()]);
+  });
+
+  it('does not wait for someone who left, nor play when everyone has animations off, and the lobby calls it off', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    const [a] = await startGame(rooms, boxes);
+    rooms[0].send('arrival', { id: a.arrival!.id });
+    await rooms[1].leave();
+    expect((await boxes[0].next<ArrivalState>('arrival')).elapsed).not.toBeNull();
+
+    rooms[0].send('lobby', { action: 'restart', seed: 5 });
+    boxes[0].drain('update');
+    const again = (await boxes[0].next<UpdateMessage>('update')).arrival!;
+    expect(again.id).not.toBe(a.arrival!.id);
+    rooms[0].send('arrival', { id: again.id, skip: true });
+    expect(await boxes[0].next('arrival')).toBeNull();
+
+    rooms[0].send('lobby', { action: 'restart', seed: 7 });
+    const cut = (await boxes[0].next<UpdateMessage>('update')).arrival!;
+    rooms[0].send('arrival', { id: cut.id });
+    expect(await boxes[0].next('arrival')).toMatchObject({ id: cut.id });
+    rooms[0].send('arrival', { id: cut.id, skip: true }); // skipped half way
+    expect(await boxes[0].next('arrival')).toBeNull();
+
+    rooms[0].send('lobby', { action: 'restart', seed: 6 });
+    const third = (await boxes[0].next<UpdateMessage>('update')).arrival!;
+    rooms[0].send('lobby', { action: 'returnToLobby' });
+    rooms[0].send('arrival', { id: third.id });
+    await expect(boxes[0].next('arrival', 150)).rejects.toThrow('timeout');
+    await rooms[0].leave();
+  });
+
+  it('starts without the players whose board never loads', async () => {
+    CryptRoom.arrivalWait = 0.2;
+    const { rooms, boxes } = await lobbyWith(2);
+    await startGame(rooms, boxes);
+    expect((await boxes[1].next<ArrivalState>('arrival')).elapsed).not.toBeNull();
+    await Promise.all(rooms.map((r) => r.leave()));
   });
 });

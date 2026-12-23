@@ -1,8 +1,8 @@
 import { Room, type Client } from '@colyseus/core';
 import {
-  applyCommand, autoplay, createGame, DICE_PROFILES, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
+  applyCommand, autoplay, createGame, DICE_PROFILES, planArrival, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
   type CommandEnvelope, type DiceProfileId, type GameState, type LobbyAction, type LobbyState, type PlayerInfo,
-  type UpdateMessage, type WelcomeMessage, type GameEvent,
+  type UpdateMessage, type WelcomeMessage, type GameEvent, type ArrivalPlan, type ArrivalState,
 } from '@aoth/game-core';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -36,6 +36,11 @@ export class CryptRoom extends Room {
   private dice = this.debug && process.env.AOTH_DICE! in DICE_PROFILES ? (process.env.AOTH_DICE as DiceProfileId) : undefined;
   /** Reconnection window in seconds. */
   static reconnectSeconds = Number(process.env.AOTH_RECONNECT_SECONDS ?? 120);
+  /** Longest wait for every board to load before the heroes arrive, in seconds. 0 = no arrival. */
+  static arrivalWait = Number(process.env.AOTH_ARRIVAL_WAIT ?? 30);
+  /** The party's entrance: `began` is null until every connected player is ready. No command is taken until it ends. */
+  private arrival: { plan: ArrivalPlan; began: number | null; ready: Map<string, boolean>; wait: { clear(): void } } | null = null;
+  private arrivals = 0;
 
   override onCreate() {
     this.roomId = generateCode();
@@ -45,6 +50,7 @@ export class CryptRoom extends Room {
     };
     this.onMessage('lobby', (client, msg) => this.handleLobby(client, msg));
     this.onMessage('cmd', (client, msg) => this.handleCommand(client, msg));
+    this.onMessage('arrival', (client, msg) => this.handleArrivalReady(client, msg));
     this.onMessage('ping', (client, t) => client.send('pong', t));
   }
 
@@ -60,7 +66,9 @@ export class CryptRoom extends Room {
   override async onDrop(client: Client) {
     const p = this.player(client.sessionId);
     if (p) p.connected = false;
+    this.arrival?.ready.delete(client.sessionId); // it loads the board again when it comes back
     this.broadcastLobby();
+    this.beginArrival();
     await this.allowReconnection(client, CryptRoom.reconnectSeconds);
   }
 
@@ -84,6 +92,7 @@ export class CryptRoom extends Room {
       const next = this.lobby.players.find((p) => p.connected);
       this.lobby.hostId = next ? next.id : '';
     }
+    this.beginArrival();
     this.broadcastLobby();
   }
 
@@ -96,7 +105,7 @@ export class CryptRoom extends Room {
   private player(id: string) { return this.lobby.players.find((p) => p.id === id); }
 
   private welcome(client: Client) {
-    const msg: WelcomeMessage = { you: client.sessionId, lobby: this.lobby, snapshot: this.game ? redactState(this.game, { debug: this.debug }) : null };
+    const msg: WelcomeMessage = { you: client.sessionId, lobby: this.lobby, snapshot: this.game ? redactState(this.game, { debug: this.debug }) : null, arrival: this.arrivalState() };
     client.send('welcome', msg);
   }
 
@@ -149,6 +158,7 @@ export class CryptRoom extends Room {
       }
       case 'returnToLobby':
         if (!isHost) return;
+        this.endArrival();
         this.game = null;
         this.lobby.status = 'lobby';
         for (const p of this.lobby.players) p.ready = false;
@@ -176,8 +186,49 @@ export class CryptRoom extends Room {
     this.game = next;
     this.seenCommands.clear();
     this.lobby.status = 'playing';
+    this.openArrival(next);
     this.broadcastLobby();
     this.broadcastUpdate([], undefined, by);
+  }
+
+  // ------------------------------------------------------------------ arrival
+
+  private openArrival(game: GameState) {
+    this.endArrival();
+    const plan = CryptRoom.arrivalWait > 0 ? planArrival(game, `${this.roomId}-${++this.arrivals}`) : null;
+    if (plan) this.arrival = { plan, began: null, ready: new Map(), wait: this.clock.setTimeout(() => this.beginArrival(true), CryptRoom.arrivalWait * 1000) };
+  }
+
+  private endArrival() { this.arrival?.wait.clear(); this.arrival = null; }
+
+  /** What a client needs to join in at this very moment; nothing once it is over. */
+  private arrivalState(): ArrivalState | undefined {
+    const a = this.arrival;
+    if (!a) return undefined;
+    const elapsed = a.began === null ? null : (Date.now() - a.began) / 1000;
+    if (elapsed !== null && elapsed >= a.plan.duration) { this.endArrival(); return undefined; }
+    return { ...a.plan, elapsed };
+  }
+
+  private handleArrivalReady(client: Client, raw: unknown) {
+    const a = this.arrival;
+    if (!a || !isRecord(raw) || raw.id !== a.plan.id || !this.player(client.sessionId)) return;
+    a.ready.set(client.sessionId, raw.skip === true || a.ready.get(client.sessionId) === true);
+    if (a.began === null) return this.beginArrival();
+    if (!this.lobby.players.every((p) => !p.connected || a.ready.get(p.id))) return; // under way, it is only cut short if all agree
+    this.endArrival();
+    this.broadcast('arrival', null);
+  }
+
+  private beginArrival(late = false) {
+    const a = this.arrival;
+    if (!a || a.began !== null) return;
+    const present = this.lobby.players.filter((p) => p.connected);
+    if (!late && (!present.length || present.some((p) => !a.ready.has(p.id)))) return;
+    a.wait.clear();
+    a.began = Date.now();
+    if (present.length && present.every((p) => a.ready.get(p.id))) this.endArrival(); // everyone has animations off
+    this.broadcast('arrival', this.arrivalState() ?? null);
   }
 
   // ------------------------------------------------------------------ commands
@@ -193,6 +244,7 @@ export class CryptRoom extends Room {
     this.seenCommands.set(key, Date.now());
     if (this.seenCommands.size > 5000) this.seenCommands.delete(this.seenCommands.keys().next().value!);
     if (!this.game) { this.reject(client, env.id, { key: 'noGame' }); return; }
+    if (this.arrivalState()) { this.reject(client, env.id, { key: 'arriving' }); return; }
 
     const before = this.game;
     if (env.command.type === 'debug' && env.command.op === 'autoplay') {
@@ -212,7 +264,7 @@ export class CryptRoom extends Room {
     if (!this.game) return;
     const snapshot = redactState(this.game, { debug: this.debug });
     const prev = before ? redactState(before) : snapshot;
-    const msg: UpdateMessage = { revision: this.game.revision, events: redactEvents(events, snapshot, prev), snapshot, cmdId, by };
+    const msg: UpdateMessage = { revision: this.game.revision, events: redactEvents(events, snapshot, prev), snapshot, cmdId, by, arrival: this.arrivalState() };
     this.broadcast('update', msg);
   }
 

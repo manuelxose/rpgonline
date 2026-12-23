@@ -1,9 +1,14 @@
-<div class="game-screen" [class.enemy-phase]="phase() === 'enemies'" [class.inspecting]="inspecting()">
+<div class="game-screen" [class.enemy-phase]="phase() === 'enemies'" [class.inspecting]="inspecting()" [class.arriving]="arriving()">
   @if(inspecting(); as id) {
     <button class="btn close-inspect" data-testid="return-board" (click)="inspect()">{{unitName(id)}} · {{t('returnBoard')}} <kbd>Esc</kbd></button>
   }
   <div #boardHost class="board-host" data-testid="board" tabindex="0" role="application" [attr.aria-label]="t('boardLabel')"
     (keydown)="onBoardKey($event)" (blur)="kbCursor.set(false)"></div>
+  @if (arriving()) {
+    <p class="sr-only" role="status">{{ t('arriving') }}</p>
+    <button type="button" class="btn arrival-skip" data-testid="arrival-skip" (click)="skipArrival()">{{ t('arrivalSkip') }} <kbd>Esc</kbd></button>
+    @if (session.mode() === 'online' && session.arrival()?.began === null) { <p class="arrival-wait" role="status">{{ t('arrivalWait') }}</p> }
+  }
   <p class="sr-only" aria-live="polite" data-testid="cursor-desc">{{ kbCursor() ? cursorText() : '' }}</p>
 
   <!-- top bar -->
@@ -217,11 +222,11 @@
     </div>
   }
   <div class="actionbar" data-testid="actionbar" [class.playing]="held()" [class.unleashing]="finale()" [class.still]="settings.s.reducedMotion"
-       [class.unfolded]="inventoryOpen()" [class.sorting]="draggingGear()" [class.pulling]="roll()!==null"
+       [class.unfolded]="inventoryOpen()" [class.sorting]="draggingGear()" [class.pulling]="roll()!==null" [attr.inert]="arriving() ? '' : null"
        [style.--herald]="tableHero() ? def(tableHero()!).color : null" (pointerdown)="startDrag($event)"
        (pointermove)="drag($event)" (pointerup)="stopDrag($event)" (pointercancel)="stopDrag($event)" (window:blur)="stopDrag()">
     @if (over()) {
-    } @else if (!finale() && !inventoryOpen() && (phase() !== 'heroes' || busy())) {
+    } @else if (!finale() && !inventoryOpen() && (phase() !== 'heroes' || busy() && !arriving())) {
       <div class="ab-wait">{{ phase() === 'heroes' ? t('resolving') : t('enemyTurn') }}</div>
     } @else if (autopilot() ? null : tableHero(); as u) {
       @if (!finale() && panel()==='none') {

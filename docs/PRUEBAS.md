@@ -102,6 +102,20 @@ Las demás pruebas E2E fijan `locale: 'es-ES'` porque comprueban textos en espa�
 
 Ejecución completa con el editor: `pnpm test:e2e` → **5/5 en 9,8 min**. La campaña acabó en victoria en las rondas 14, 12 y 12, todas al primer intento, y la partida completa en la ronda 14 (123 comandos).
 
+### `e2e/arrival.spec.ts` (llegada cinemática) → **3/3** (23-12-2026, 3,8 min; 121 ms de desfase entre los dos clientes)
+
+- Los cuatro héroes llegan de uno en uno en el orden del servidor, nunca dos en el aire, cada uno desde más de 1,5 unidades de altura. Durante la llegada el servidor rechaza cualquier acción. Al acabar, las posiciones son las mismas y no quedan luces, bruma ni héroes ocultos.
+- Se puede saltar, y saltarla no cambia la partida.
+- Dos navegadores ven la misma llegada con menos de 500 ms de desfase, y quien recarga a mitad vuelve a entrar en ella.
+
+Unitarias de la llegada: orden, tiempos y cualquier grupo legal en `packages/game-core/src/arrival.spec.ts`; reloj y rechazo de acciones en `apps/game-server/src/room.spec.ts`; línea de tiempo, bruma, materiales y sonido en `apps/web/src/app/render/arrival/*.spec.ts` y `core/arrival-sound.spec.ts`.
+
+Con la llegada en su rama, antes de unirla a `main` (23-12-2026; después no se han repetido): 381 unitarias de reglas, 12 de servidor y 88 de cliente en verde. La batería de navegador que ya existía: 51 de 54, 2 omitidas (faltan las grabaciones del narrador, que no van en git) y 1 fallo que no es de la llegada.
+
+La máquina estaba compartida con otras sesiones: el primer dibujo del tablero tardaba más que los 30 s que Playwright da a cada clic. Se pasó con 180 s por acción y la gráfica dedicada, sin tocar ninguna comprobación. Con los 30 s de `playwright.config.ts` y la integrada, dos pruebas fallaron por tiempo antes de empezar la partida.
+
+El fallo: «Dejad el nombre» (`book.spec.ts`) depende del azar. En el 7 % de las semillas (14 de 200, solo con las reglas) el Hueco juega Pavor cuando Kael se acerca a Varkhul, le quita la acción y el botón queda desactivado, como debe. Falló dos veces y luego pasó seis seguidas.
+
 ## Errores reales encontrados por estas pruebas (y corregidos)
 
 - **(Hito 02) Opciones y «Cómo jugar» quedaban debajo de su velo dentro de la partida.** Un clic real no llegaba a sus controles. Lo encontró `accessibility.spec.ts`; las comprobaciones manuales anteriores usaban clics por script y no lo veían.

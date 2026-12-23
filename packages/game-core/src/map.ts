@@ -26,6 +26,8 @@ export interface MapDef {
   areas: { id: string; name: string; rect: { x0: number; y0: number; x1: number; y1: number } }[];
   startArea: string;
   heroSpawns: Cell[];
+  /** Party's entrance (arrival.ts): spawn slots in the order they come, and seconds between them. Absent = party order. */
+  arrival?: { order?: number[]; gap?: number };
   enemies: { defId: string; x: number; y: number; z?: number }[];
   reinforcementSpawns: Cell[];
   loot: Record<string, string[]>;

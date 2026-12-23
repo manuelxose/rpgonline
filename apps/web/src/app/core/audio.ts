@@ -2,6 +2,8 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 import { SettingsService } from './settings';
 import type { Ambience, Music, TerrainKind } from '@aoth/game-core';
 import { FOLEY, THEMES } from './foley';
+import { arrivalSound, roomImpulse } from './arrival-sound';
+import type { ARRIVALS } from '../render/arrival/profiles';
 
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
@@ -126,6 +128,25 @@ export class AudioService {
       this.positionBus.connect(this.bus.effects);
     }
     try { emit(); } finally { this.positionBus = undefined; }
+  }
+
+  private halls: Partial<Record<'stone' | 'open', ConvolverNode>> = {};
+  /** The echo of the place. It takes a moment to work out, so the board asks for it while it loads. */
+  hall(place: 'stone' | 'open') {
+    const ctx = this.ctx;
+    return ctx && (this.halls[place] ??= (() => { const c = ctx.createConvolver(); c.buffer = roomImpulse(ctx, place === 'stone' ? 2.4 : .8); const g = ctx.createGain(); g.gain.value = place === 'stone' ? .5 : .22; c.connect(g).connect(this.bus.effects); return c; })());
+  }
+  /** A hero comes in at `at` (metres from the eye: right, up, towards the viewer), `late` seconds ago. */
+  arrival(kind: keyof typeof ARRIVALS, at: { x: number; y: number; z: number }, late: number, place: 'stone' | 'open') {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const spot = ctx.createPanner();
+    spot.panningModel = 'equalpower'; spot.refDistance = 11; spot.rolloffFactor = .7;
+    spot.positionX.value = at.x; spot.positionY.value = at.y; spot.positionZ.value = at.z;
+    spot.connect(this.bus.effects);
+    const hall = this.hall(place)!;
+    arrivalSound(ctx, this.noise, spot, hall, kind, late);
+    setTimeout(() => spot.disconnect(), 7000);
   }
 
   footstep(terrain: TerrainKind, unit: string, pan: number) {
