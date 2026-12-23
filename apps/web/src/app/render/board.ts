@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
@@ -41,6 +41,7 @@ import {
 } from './art/materials';
 import { Tweener, ease } from './art/tween';
 import { Effects, rimLit } from './effects';
+import { ArrivalShow, type ArrivalCue } from './arrival/show';
 import { cursorStep } from './cursor';
 
 export type OverlayKind = 'reach' | 'attack' | 'magic' | 'heal' | 'hazard' | 'target' | 'buff';
@@ -143,6 +144,7 @@ const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true
 const CAPTAIN_MAT = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
 const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
 
+const OVERLAY_INK = 0.83;
 const WALL_H = 1.25;
 const CUT_H = 0.32;
 const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : kind === 'pit' ? -0.22 : 0);
@@ -196,6 +198,11 @@ function makeTileTexture(): THREE.Texture {
   return t;
 }
 
+/** Every loader three has reports here. */
+let loading = false;
+THREE.DefaultLoadingManager.onStart = () => { loading = true; };
+THREE.DefaultLoadingManager.onLoad = () => { loading = false; };
+
 export class BoardRenderer {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -224,6 +231,7 @@ export class BoardRenderer {
   private water!: THREE.Mesh;
   private runeCircles: THREE.Mesh[] = [];
   private grid!: THREE.LineSegments;
+  private gridInk = 1;
 
   // dynamic content
   private units = new Map<string, UnitView>();
@@ -261,6 +269,9 @@ export class BoardRenderer {
     this.updateCutaway(true);
   }
   private dist = 13.3;
+  /** Heroes who have not come in yet, and the entrance that brings them (arrival/show.ts). */
+  private held = new Set<string>();
+  private arrival: { show: ArrivalShow; playing: boolean; end: () => void; over: Promise<void>; home: THREE.Vector3; far: number; near: number; speed: THREE.Vector4; from: THREE.Vector4 | null } | null = null;
   private shakeT = 0;
   private shakeAmp = 0;
   private keys = new Set<string>();
@@ -622,6 +633,7 @@ export class BoardRenderer {
     this.grid.visible = this.opts.showGrid;
     this.scene.add(this.grid);
     if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
+    this.gridInk = (this.grid.material as THREE.LineBasicMaterial).opacity;
     this.buildStaticProps();
     this.buildAtmosphere();
   }
@@ -850,7 +862,8 @@ export class BoardRenderer {
     const n = this.map.width * this.map.height;
     const tex = makeTileTexture();
     const geo = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2);
-    this.overlay = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.83, depthWrite: false, blending: THREE.AdditiveBlending }), n);
+    this.overlay = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: OVERLAY_INK, depthWrite: false, blending: THREE.AdditiveBlending }), n);
+    this.overlay.setColorAt(0, new THREE.Color()); // with its colours from the start the shader is built while loading, not at the first turn
     this.overlay.count = 0;
     this.overlay.renderOrder = 5;
     this.overlay.frustumCulled = false;
@@ -1601,6 +1614,141 @@ export class BoardRenderer {
     this.shakeT = 0.45;
   }
 
+  // ================================================================== arrival
+  /** These heroes stay off the board until their entrance brings them in. */
+  holdArrival(ids: string[]) { for (const id of ids) this.held.add(id); }
+
+  /** Loads and warms up everything the party's entrance needs. Without it (WebGPU, failed load) the heroes simply stand there. */
+  async prepareArrival(plan: ArrivalPlan, cue: ArrivalCue) {
+    const ids = plan.entries.map((e) => e.hero), minis = ids.flatMap((id) => this.units.get(id)?.mini ?? []);
+    const limit = performance.now() + 15000;
+    await Promise.race([Promise.all(minis.map((m) => m.root.userData['characterReady'] as Promise<boolean>)), new Promise((r) => setTimeout(r, 15000))]);
+    // the scenery too: the view is chosen by what stands in the way
+    for (let calm = 0; calm < 2 && !this.disposed && performance.now() < limit; calm = loading ? 0 : calm + 1) await new Promise((r) => setTimeout(r, 60));
+    if (this.disposed || this.gpu || !this.state) return;
+    const seen = new Set<THREE.Texture>();
+    for (const m of minis) m.root.traverse((o) => { for (const mat of [(o as THREE.Mesh).material ?? []].flat()) for (const v of Object.values(mat)) if (v instanceof THREE.Texture && !seen.has(v)) { seen.add(v); this.renderer.initTexture(v); } });
+    const warm = async () => { // programs differ between the screen and the composer's buffer
+      this.renderer.setRenderTarget(this.composer?.readBuffer ?? null);
+      const ready = this.renderer.compileAsync(this.scene, this.camera);
+      this.renderer.setRenderTarget(null);
+      await ready;
+    };
+    // a driver only finishes a shader, and takes a mesh or its shadow, when it first draws them: once now, painted over before anyone sees it
+    const rehearse = (show?: ArrivalShow) => {
+      if (this.disposed) return;
+      // the marks of the first turn too: with nothing to draw their shaders would wait until control comes back, and freeze the picture there
+      const marks = [this.overlay, this.pathDots], n = marks.map((m) => m.count), hover = this.hoverMesh.visible;
+      for (const on of [true, false]) { marks.forEach((m, i) => { m.count = on ? 1 : n[i]!; }); this.hoverMesh.visible = on || hover; for (const m of minis) { m.root.visible = on; m.setSelected(on); } show?.offstage(on); this.scene.traverse((o) => { if ((o as THREE.PointLight).isLight && o.castShadow) (o as THREE.PointLight).shadow.needsUpdate = true; }); this.draw(0); }
+      this.refreshRings();
+    };
+    await warm();
+    if (this.disposed) return;
+    rehearse();
+    const mood = MOODS[this.visualId] ?? MOODS['crypt_of_ashes']!, env = this.env;
+    const air = env ? new THREE.Color(env.fog.color).lerp(new THREE.Color(env.sun.color), .35).multiplyScalar(.42) : new THREE.Color(mood.mist).multiplyScalar(.34 * mood.amb * (this.map.def.underground?.ambient ?? 1));
+    const show = new ArrivalShow({
+      scene: this.scene, camera: this.camera, fx: this.fx, map: this.map, state: this.state, quality: this.opts.quality, calm: this.opts.reducedMotion, air,
+      mini: (id) => this.units.get(id)?.mini,
+      ground: (x, y, u, v, upper) => !this.terrain ? levelOf(this.map.terrainAt(x, y).kind) : upper || this.map.hasRoof(x, y) ? this.terrain.shape.standY(x, y, upper ? 1 : 0) : this.terrain.shape.heightAt(x, y, u, v),
+      spot: (u) => this.cellWorld(u, 0),
+      torches: () => this.lightPool.filter((s) => s.light.intensity > .05).sort((a, b) => a.light.position.distanceToSquared(this.target) - b.light.position.distanceToSquared(this.target)),
+      reveal: (id) => this.held.delete(id),
+      shake: (k) => this.shake(k),
+      open: !!env,
+      look: (at, back, dt) => {
+        const a = this.arrival!, now = new THREE.Vector4(...this.target.toArray(), this.dist);
+        if (back) { a.from ??= now; now.lerpVectors(a.from, new THREE.Vector4(...a.home.toArray(), a.far), back * back * (3 - 2 * back)); }
+        else { // critically damped: it starts and stops without a jerk
+          const W = 4, goal = new THREE.Vector4(...at.toArray(), a.near), off = now.clone().sub(goal), run = a.speed.clone().addScaledVector(off, W).multiplyScalar(dt), k = Math.exp(-W * dt);
+          now.copy(goal).addScaledVector(off.add(run), k); a.speed.addScaledVector(run, -W).multiplyScalar(k);
+        }
+        this.target.set(now.x, now.y, now.z); this.dist = now.w;
+      },
+    }, plan, cue);
+    show.dress();
+    let end!: () => void;
+    const over = new Promise<void>((r) => (end = r));
+    const near = this.turnToSee(show.centre, show.extent);
+    this.arrival = { show, playing: false, end, over, home: this.target.clone(), far: this.dist, near, speed: new THREE.Vector4(), from: null };
+    (this.grid.material as THREE.LineBasicMaterial).opacity = 0; // on stairs its lines float over the steps, and over the fog
+    if (this.composer) this.composer.insertPass(show.haze, this.diorama ? 2 : 1); // the focus pass reads the depth of the buffer it follows
+    await warm();
+    if (this.arrival?.show === show) rehearse(show);
+  }
+  /** Closest view, between two bounds, that holds every hero from the slab to where it appears, on a screen the table has cleared. */
+  private arrivalDistance(centre: THREE.Vector3, points: THREE.Vector3[]) {
+    const { dist } = this, target = this.target.clone(), p = new THREE.Vector3();
+    this.target.copy(centre);
+    for (this.dist = 8.5; this.dist < Math.max(dist, 17); this.dist += .5) {
+      this.applyCamera(); this.camera.updateMatrixWorld();
+      if (points.every((q) => { p.copy(q).project(this.camera); return Math.abs(p.x) < .75 && p.y > -.78 && p.y < .93; })) break;
+    }
+    const near = this.dist;
+    this.dist = dist; this.target.copy(target); this.applyCamera();
+    return near;
+  }
+  /** Plays the entrance from `elapsed` seconds on; resolves when everyone stands on their cell. */
+  playArrival(elapsed: number, duration: number): Promise<void> {
+    const a = this.arrival;
+    if (!a) { this.held.clear(); return new Promise((r) => setTimeout(r, Math.max(0, duration - elapsed) * 1000)); }
+    if (!a.playing) { a.playing = this.arriving = true; this.acting++; a.show.begin(elapsed); }
+    return a.over;
+  }
+  /** Scenery between the eye and the party's way down (a tower's arches) is looked round by quarter turns; an open view stays as it opens. Returns the distance that frames them all. */
+  private turnToSee(centre: THREE.Vector3, points: THREE.Vector3[]) {
+    const W = 192, H = 108, px = new Uint8Array(W * H * 4), small = new THREE.WebGLRenderTarget(W, H), home = this.pose, near = new Map<number, number>();
+    const marks = new THREE.InstancedMesh(new THREE.SphereGeometry(.24, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false }), points.length / 2 * 3), m = new THREE.Matrix4();
+    marks.frustumCulled = false;
+    for (let i = 0; i < marks.count; i++) marks.setMatrixAt(i, m.setPosition(points[(i / 3 | 0) * 2]!.clone().lerp(points[(i / 3 | 0) * 2 + 1]!, [.12, .45, .85][i % 3]!)));
+    const count = (what: THREE.Object3D) => {
+      this.renderer.setRenderTarget(small); this.renderer.clear(); this.renderer.render(what, this.camera);
+      this.renderer.readRenderTargetPixels(small, 0, 0, W, H, px); this.renderer.setRenderTarget(null);
+      let n = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i]! > 190 && px[i + 1]! < 90 && px[i + 2]! > 190) n++;
+      return n;
+    };
+    const seen = (turn: number) => {
+      this.yaw = home.yaw + turn * Math.PI / 2; this.updateCutaway(true);
+      this.dist = this.arrivalDistance(centre, points); near.set(turn, this.dist); this.target.copy(centre); this.applyCamera(); this.camera.updateMatrixWorld();
+      if (this.terrain) { this.terrain.occlude(this.camera.position, points); this.terrain.update(1, this.clock.getElapsed()); } // trees that fold out of the way do not count
+      const all = count(marks);
+      this.scene.add(marks); const n = count(this.scene); marks.removeFromParent();
+      this.pose = home;
+      return n / Math.max(1, all);
+    };
+    let best = 0, clear = seen(0);
+    if (clear < .7) { const from = clear; for (const turn of [1, -1, 2]) { const k = seen(turn); if (k > clear && k > from + .2) { clear = k; best = turn; } } }
+    this.updateCutaway(true);
+    small.dispose(); marks.geometry.dispose(); (marks.material as THREE.Material).dispose(); marks.dispose();
+    for (let i = 0; i < Math.abs(best); i++) this.rotate(best > 0 ? 1 : -1);
+    return near.get(best)!;
+  }
+  private updateArrival(dt: number) {
+    const a = this.arrival, ink = this.grid.material as THREE.LineBasicMaterial;
+    if ((!a || a.playing && a.show.complete) && ink.opacity < this.gridInk) {
+      ink.opacity = Math.min(this.gridInk, ink.opacity + dt * .5);
+      (this.overlay.material as THREE.MeshBasicMaterial).opacity = OVERLAY_INK * ink.opacity / this.gridInk; // the cells in reach come up with the lines
+    }
+    ink.visible = !a?.playing || ink.opacity > 0; // even clear lines write depth, and the lens would sharpen what is behind them
+    if (!a?.playing) return;
+    const live = a.show.update();
+    if (a.show.complete && this.arriving) { this.arriving = false; this.acting--; a.end(); }
+    if (!live) this.dropArrival();
+  }
+  private dropArrival() { this.composer?.removePass(this.arrival!.show.haze); this.arrival!.show.dispose(); this.arrival = null; }
+  /** Everyone to their cell at once: skipped, called off, or board gone. */
+  endArrival() {
+    this.held.clear();
+    const a = this.arrival;
+    if (!a || a.show.complete) return; // after the last landing only fog is left: let it go on its own
+    if (this.arriving) { this.arriving = false; this.acting--; this.target.copy(a.home); this.dist = a.far; }
+    a.end();
+    this.dropArrival();
+  }
+  /** While it runs the camera belongs to it. */
+  private arriving = false;
+
   // ================================================================== camera
   saveCamera() {
     const target={x:this.target.x-.5,y:this.target.z-.5},distance=this.dist;
@@ -1638,6 +1786,7 @@ export class BoardRenderer {
   }
 
   rotate(dir: 1 | -1) {
+    if (this.arriving) return;
     this.yawIndex += dir;
     const from = this.yaw, to = Math.PI / 4 + (this.yawIndex * Math.PI) / 2;
     if (this.opts.reducedMotion) { this.yaw = to; this.updateCutaway(false); return; }
@@ -1646,11 +1795,13 @@ export class BoardRenderer {
   }
 
   zoom(delta: number) {
+    if (this.arriving) return;
     if (this.inspection) this.inspection.distance=THREE.MathUtils.clamp(this.inspection.distance*(1+delta),1.2,9);
     else this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta), 5, 38);
   }
 
   pan(dx: number, dz: number) {
+    if (this.arriving) return;
     // screen-relative pan on the ground plane
     const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
@@ -1986,7 +2137,7 @@ export class BoardRenderer {
     if (this.matricesDirty) this.writeMatrices(dt);
     for (const v of this.units.values()) {
       v.mini.update(dt, t);
-      v.mini.root.visible = !this.levelHidden(v.unit);
+      v.mini.root.visible = !this.levelHidden(v.unit) && !this.held.has(v.unit.id);
       v.bar.position.copy(v.mini.root.position).add(new THREE.Vector3(0, v.mini.height + 0.22, 0));
       v.bar.visible = !v.unit.dead && v.mini.root.visible && v.mini.root.scale.x > 0.5 &&
         (v.unit.side === 'enemy' || v.unit.hp < v.unit.maxHp || !!v.unit.statuses.length);
@@ -2024,10 +2175,11 @@ export class BoardRenderer {
     }
     this.architecture.update(t, this.water?.position.y ?? 0);
     this.fx.update(dt);
+    this.updateArrival(dt);
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.tween.busy && !this.arriving) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
@@ -2086,6 +2238,7 @@ export class BoardRenderer {
   }
 
   dispose() {
+    if (this.arrival) { this.arrival.end(); this.dropArrival(); }
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.resizeObs.disconnect();

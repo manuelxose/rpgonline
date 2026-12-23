@@ -249,6 +249,46 @@ Lo que WebGPU aún no reproduce (necesita TSL o rehacerse):
 
 Decisión: se queda `WebGLRenderer`. WebGPU no está bloqueado por rendimiento de GPU, sino por la CPU y por los cuatro huecos visuales. El A/B queda en el código, solo en desarrollo, para repetir la medida cuando se porten esos materiales a TSL.
 
+## Llegada de los héroes (23-12-2026)
+
+`node art/scripts/arrival-capture.mjs --bench --quality <preset> [--map <mapa>] [--discrete]`, a 1280×720. En los cuatro momentos más caros alterna fotogramas con y sin la llegada (ABBA) en la misma escena, así que lo que otros programas carguen en la GPU pesa igual en los dos lados. La columna «Control», ya sin llegada, da casi el mismo valor en ambos.
+
+En este portátil hay dos gráficas y **Chrome usa la integrada si no se le pide otra cosa**. `--discrete` pide la dedicada; el guion escribe cuál ha usado.
+
+GPU, ms (mediana, sin → con llegada):
+
+| Gráfica · mapa · preset | Descenso | Aterrizaje | Dos a la vez | Tercer aterrizaje | Control |
+|---|---|---|---|---|---|
+| RTX 3070 · Cripta · Bajo | 0,26 → 0,31 | 0,25 → 0,31 | 0,29 → 0,39 | 0,33 → 0,46 | 0,35 → 0,37 |
+| RTX 3070 · Cripta · Medio | 0,87 → 0,90 | 0,88 → 1,01 | 0,97 → 1,24 | 1,08 → 1,57 | 1,16 → 1,17 |
+| RTX 3070 · Cripta · Alto | 1,67 → 2,19 | 1,72 → 2,05 | 1,96 → 3,16 | 1,85 → 2,52 | 6,82 → 7,81 |
+| RTX 3070 · Cripta · Ultra | 5,82 → 7,10 | 5,81 → 7,09 | 7,34 → 9,15 | 6,83 → 8,97 | 4,90 → 4,83 |
+| RTX 3070 · Paso del Cuervo · Medio | 3,02 → 3,42 | 2,28 → 2,68 | 2,67 → 3,38 | 3,32 → 4,33 | 3,16 → 3,16 |
+| RTX 3070 · Paso del Cuervo · Alto | 4,17 → 4,79 | 3,07 → 3,45 | 4,76 → 6,10 | 9,05 → 11,06 | 3,39 → 3,35 |
+| Iris Xe · Cripta · Bajo | 4,06 → 4,48 | 4,01 → 4,61 | 4,34 → 5,60 | 4,16 → 5,49 | 3,81 → 3,80 |
+| Iris Xe · Cripta · Medio | 8,92 → 9,69 | 8,41 → 9,34 | 9,79 → 11,91 | 9,89 → 12,00 | 10,82 → 10,84 |
+| Iris Xe · Cripta · Alto | 19,34 → 22,33 | 18,74 → 21,99 | 18,26 → 23,46 | 17,90 → 23,37 | 19,76 → 19,70 |
+
+La GPU dedicada cambia de reloj sola: compara dentro de una celda, no entre celdas (en Cripta · Alto el control bajó de frecuencia).
+
+Partida corriendo a su ritmo (`--fps`), otros programas en marcha:
+
+| Gráfica · mapa · preset | Llegada | Partida que sigue |
+|---|---|---|
+| RTX 3070 · Cripta · Alto | 66 FPS, p95 43 ms | 106 FPS, p95 39 ms |
+| RTX 3070 · Paso del Cuervo · Alto | 56 FPS, p95 39 ms | 75 FPS, p95 42 ms |
+| Iris Xe · Cripta · Medio | 42 FPS, p95 56 ms | 42 FPS, p95 48 ms |
+
+- **Coste:** de 0,03 a 2,1 ms de GPU por fotograma en la RTX 3070 y de 0,4 a 5,5 ms en la integrada, durante los 8–10 s de la llegada. Después, cero.
+- **CPU:** 1,9–5,5 ms por fotograma dibujado. La bruma avanza a 40 pasos por segundo, de 4 a 6 ms cada uno en Alto con la máquina cargada, hasta que se disipa.
+- **Draw calls:** de 3 a 5 más (grietas, bruma, partículas y distorsión del aire). Como los héroes van entrando, el total durante la llegada (70–121) no llega al de la partida (92–124).
+- **Memoria:** al acabar se libera lo que añade: 6 geometrías, 2 texturas y entre 11 y 18 programas de shader según el preset. La biblioteca de clips crece de 3,52 a 3,80 MB por los nueve aterrizajes.
+- **Tirones:** había cuatro, de 90 a 320 ms: al aparecer el primer héroe, al devolverle sus materiales, con el primer sonido y al devolver el control. Eran shaders, sombras, reverberación y una ficha de héroe que se preparaban en ese momento; ahora se preparan durante la carga (`rehearse`, `AudioService.hall`, `game.html`). **Queda uno:** el fotograma en que vuelve el control tarda 56 ms, casi todo esperando a que el navegador pinte la barra. Con la máquina saturada el revisor midió ahí saltos de 110–164 ms.
+- **Bruma:** era casi todo el coste, más que la escena entera de la Cripta. Se dibujan solo las teselas donde hay bruma, los píxeles vacíos se descartan antes del ruido y las capas bajan de 12/18/26 a 10/14/20 en Medio, Alto y Ultra, sin diferencia visible al comparar capturas.
+- **Carga:** el primer dibujo del tablero espera a que se enlacen los shaders (21 s con la integrada y sin caché). Ya pasaba sin la llegada, y `main` lo mejora con `shadersReady`.
+
+Lo que no cubre: una máquina en reposo, móviles y la Iris Xe en exteriores.
+
 ## Pendiente
 
 - Repetir la medida emparejada del osario con la GPU libre.

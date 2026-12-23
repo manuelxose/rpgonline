@@ -105,7 +105,7 @@ export function caveCeiling(map: GameMap, x: number, y: number) {
 }
 /** Top of a stepping stone above its river's surface: where a figure stands on it. */
 const STONE_TOP = 0.06;
-const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
+export const NATURAL = new Set(['grass', 'dirt', 'mud', 'forest_floor', 'wet', 'gravel', 'rock']);
 /** Rubble lying on natural ground is a heap of mossy stones among the plants (vegetation), not the dungeon's masonry prop. */
 export const wildRubble = (map: GameMap, x: number, y: number) => map.terrainAt(x, y).kind === 'rubble' && NATURAL.has(map.groundAt(x, y) ?? '');
 

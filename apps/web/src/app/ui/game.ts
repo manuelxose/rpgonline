@@ -10,7 +10,7 @@ import {
   canWithdraw, defenseDiceOf, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
-import { SessionService } from '../core/session';
+import { SessionService, type Arrival } from '../core/session';
 import { CampaignService } from '../core/campaign';
 import { graphicsKey, SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
@@ -60,7 +60,9 @@ export class GameComponent {
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
   readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión' } : null; });
-  readonly busy = computed(() => this.presenterRef()?.busy() ?? false);
+  /** The party is still coming in (session.arrival): the table waits for it. */
+  readonly arriving = computed(() => !!this.session.arrival());
+  readonly busy = computed(() => this.arriving() || (this.presenterRef()?.busy() ?? false));
   readonly finale = computed(() => this.presenterRef()?.finale() ?? null);
   readonly tableHero = computed(() => {
     const cast = this.finale();
@@ -330,6 +332,10 @@ export class GameComponent {
       if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
       if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
     });
+    effect(() => {
+      const a = this.session.arrival(), film = !!this.cinematic();
+      if (this.presenterRef()) untracked(() => void this.stageArrival(a, film));
+    });
     this.destroyRef.onDestroy(() => { this.barks.stop(); this.teardown(); });
   }
 
@@ -369,6 +375,8 @@ export class GameComponent {
       if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || (shown && shown.mapId !== u.snapshot.mapId)) { this.rebuildBoard(); return; }
       p.enqueue(u);
     });
+    const coming = this.session.arrival();
+    if (coming) this.board.holdArrival(coming.entries.map((e) => e.hero));
     if (cur) p.enqueue({ revision: cur.revision, events: [], snapshot: cur });
     this.presenterRef.set(p);
     this.mirror = setInterval(() => {
@@ -382,6 +390,27 @@ export class GameComponent {
     this.audio.setMusic('explore');
   }
   private mirror: ReturnType<typeof setInterval> | null = null;
+
+  private staged?: { board: BoardRenderer; id: string; ready: Promise<void> };
+  /** Loads the party's entrance on this board, tells the session, and plays it once every player is ready and the film is over. */
+  private async stageArrival(a: Arrival | null, film: boolean) {
+    const board = this.board!;
+    if (!a) return board.endArrival();
+    if (this.staged?.board !== board || this.staged.id !== a.id) {
+      board.endArrival();
+      board.holdArrival(a.entries.map((e) => e.hero));
+      const place = this.map.def.environment ? 'open' : 'stone';
+      this.audio.hall(place);
+      this.staged = { board, id: a.id, ready: board.prepareArrival(a, (kind, at, late) => this.audio.arrival(kind, at, late, place)).catch((e) => console.warn('Arrival not shown', e)) };
+    }
+    if (film) return;
+    await this.staged.ready;
+    if (this.board !== board || this.session.arrival() !== a) return; // something newer took over meanwhile
+    if (a.began === null) this.session.arrivalReady(this.settings.s.diceSpeed === 'skip');
+    // alone at the table there is nobody to keep up with: a slow start must not swallow the first hero
+    else void board.playArrival(...(this.session.mode() === 'online' ? [(performance.now() - a.began) / 1000, a.duration] as const : [0, 0] as const)).then(() => { if (this.board === board) this.session.arrivalOver(a.id); });
+  }
+  skipArrival() { this.session.arrivalReady(true); }
 
   private rebuildBoard() {
     if (!this.board) return;
@@ -871,6 +900,7 @@ export class GameComponent {
   onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
     if (this.cinematic()) return; // the cinematic takes Escape; nothing reaches the table under it
+    if (this.arriving()) { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.skipArrival(); } return; }
     const k = e.key;
     if (this.inspecting()) {
       if (k==='Escape' || k.toLowerCase()==='v') this.inspect();
