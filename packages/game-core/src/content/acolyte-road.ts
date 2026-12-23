@@ -95,9 +95,9 @@ export const ESCORT: MapDef = {
     'fddfdddggggrrggdfddmmmdwggfffddggf',
     'fgggddddggdgddddddddmmmwdgfffdfggf',
     'gggdfddddgdddddggffdmmwmddffgdffff',
-    'gfddfggdddddggdddffgdmwmmddfddffgg',
-    'dfdggdgdfdggggffggfggwmmmmddddgfgg',
-    'ggdggffgdggdfdgdggffwddmmmmddggfff',
+    'gfddfgddmddddgdddffgdmwmmddfddffgg',
+    'dfdggddmmmddggffggfggwmmmmddddgfgg',
+    'ggdggddmmddddggdggffwddmmmmddggfff',
     'ggffdfdggfdddddddffwggddmmmmdfgfff',
     'dgffggdgdfdggddddddwdddddmmmddfgfg',
     'fggdggffgdgggfdgdgwfffffddmmmddggf',
@@ -110,7 +110,7 @@ export const ESCORT: MapDef = {
   environment: {
     preset: 'forest', timeOfDay: 18,
     sun: { azimuth: 236, elevation: 33, intensity: 4, color: '#ffdcaa' },
-    ambient: { sky: '#a9bfd0', ground: '#6a5a42', intensity: 1.4 },
+    ambient: { sky: '#a9bfd0', ground: '#6a5a42', intensity: 1.65 },
     sky: { zenith: '#5f7f98', horizon: '#c9cbb8' },
     fog: { color: '#93a29c', density: 0.0075 },
     surroundings: { terrain: 'woodland', trees: 1, mountains: false, ruins: false },
@@ -143,7 +143,7 @@ export const ESCORT: MapDef = {
   mission: {
     destroy: 'barghest',
     relief: {
-      wounded: [{ x: 28, y: 10, yaw: -2.4 }, { x: 26, y: 10, yaw: 0.12 }, { x: 27, y: 6, yaw: -0.5 }, { x: 29, y: 7, yaw: -1.1 }],
+      wounded: [{ x: 28, y: 10, yaw: -0.45 }, { x: 26, y: 10, yaw: 0.12 }, { x: 27, y: 6, yaw: -0.5 }, { x: 29, y: 7, yaw: 1.9 }],
       search: [{ x: 10, y: 14, loot: ['healing_potion'] }, { x: 8, y: 25, loot: ['clean_elixir'] }, { x: 30, y: 7, loot: ['healing_potion'] }, { x: 3, y: 6, loot: ['greater_potion'] }],
       tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
     },

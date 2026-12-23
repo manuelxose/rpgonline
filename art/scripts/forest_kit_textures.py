@@ -168,9 +168,9 @@ def chop(h, w, rng):
 
 
 def moss(h, w, rng):
-    """Cushions of moss: thousands of tiny pale stars over a dark bed."""
+    """A pelt of moss: thousands of tiny pale stars over a dark bed that swells and sinks. Closed cushions read as the skin of a reptile."""
     k = noise(h, w, rng, 1.8, lo=2, hi=14); a = h // w; e, v, oy, ox = cells(h, w, rng, 7, 7 * a, (k * .3, k * .3)); e2, v2, py, px = cells(h, w, rng, 46, 46 * a, None, 1); e3, v3, _, _ = cells(h, w, rng, 90, 90 * a, None, 1); d = np.hypot(py, px); star = step(.62, .1, d) * (.6 + .4 * np.cos(np.arctan2(py, px) * 6 + v2 * 6))
-    dome = step(0, .42, e); H = 26 * dome + 7 * star + 3 * step(.6, .1, .5 - e3) + 5 * k; c = mix(lin(.125, .14, .07) * np.ones((h, w, 1)), lin(.275, .31, .15), star * .8 + .2 * v3); c = mix(c, lin(.41, .435, .225), star * step(.55, 1, v2 + .25 * v) * dome * .8)
+    dome = .4 + .6 * step(-1.6, 1.5, noise(h, w, rng, 1.5, lo=4, hi=70)) + 0 * e; H = 12 * dome + 7 * star + 3 * step(.6, .1, .5 - e3) + 5 * k; c = mix(lin(.125, .14, .07) * np.ones((h, w, 1)), lin(.275, .31, .15), star * .8 + .2 * v3); c = mix(c, lin(.41, .435, .225), star * step(.55, 1, v2 + .25 * v) * dome * .8)
     c = mix(c, lin(.29, .285, .15), step(.8, 1.8, noise(h, w, rng, 1.7, lo=2, hi=30)) * .3); n, ao = relief(H, .8); return c * (.72 + .35 * dome)[..., None], n, ao, .95 - .04 * star, .45
 
 

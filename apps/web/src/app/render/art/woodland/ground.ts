@@ -83,7 +83,7 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(gNormal, 0.0)).xyz);')
       .replace('#include <opaque_fragment>', 'outgoingLight *= texture2D(aTint, clamp(vP.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        reflectedLight.indirectDiffuse *= gOcc; reflectedLight.indirectSpecular *= gOcc; reflectedLight.directSpecular *= mix(0.22, 0.5, pool); /* a low sun over churned mud glares like metal */ reflectedLight.directDiffuse *= mix(1.0, gOcc, 0.45);`);
+        reflectedLight.indirectDiffuse *= gOcc; reflectedLight.indirectSpecular *= gOcc * mix(1.0, 0.45, pool); reflectedLight.directSpecular *= 0.22; /* a low sun over churned mud glares like metal */ reflectedLight.directDiffuse *= mix(1.0, gOcc, 0.45);`);
   };
   m.customProgramCacheKey = () => `woodland-ground-${W}x${H}`;
   return withHeightFog(m);

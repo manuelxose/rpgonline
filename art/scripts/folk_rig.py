@@ -193,6 +193,27 @@ def atlas(who, size=2048):
     put('flame', np.dstack([srgb(fl) * 255, np.full(fl.shape[:2], 255.)])); put('glass', np.dstack([srgb(gl) * 255, np.full(gl.shape[:2], 255.)])); out = []
     for a in (col, orm, nor): f = io.BytesIO(); Image.fromarray(a.astype(np.uint8)).save(f, 'PNG', compress_level=3); out.append(f.getvalue())
     return out
+def bleed(who, ps, png):
+    """Stains where the wound soaked through, placed on the seated body and painted into the baked colour: (part, centre, radius)."""
+    im = Image.open(io.BytesIO(png)); base = np.asarray(im).astype(float); a = base.copy(); n = len(a); wob = lambda q: (np.sin(q[..., 0] * 47 + 3 * np.sin(q[..., 2] * 31)) + np.sin(q[..., 1] * 59 + 2 * np.sin(q[..., 0] * 83)) + np.sin(q[..., 2] * 71 + 2 * np.sin(q[..., 1] * 37))) / 3
+    for p in ps:
+        spots = [(V(*c), r) for name, c, r in STAINS.get(who, ()) if name == p.name]
+        if not spots: continue
+        k = 0
+        for f in p.F:
+            for q in ((0, 1, 2), (0, 2, 3)) if len(f) == 4 else ((0, 1, 2),):
+                P = p.co[[f[i] for i in q]]; mid = P.mean(0)
+                if all(np.linalg.norm(mid - c) > r * 1.6 + .05 for c, r in spots): continue
+                T = p.uv[[k + i for i in q]] * (n, -n) + (0, n); lo, hi = np.floor(T.min(0)).astype(int) - 1, np.ceil(T.max(0)).astype(int) + 2; x, y = np.meshgrid(np.arange(max(lo[0], 0), min(hi[0], n)), np.arange(max(lo[1], 0), min(hi[1], n))); M = np.array([T[1] - T[0], T[2] - T[0]]).T
+                if abs(np.linalg.det(M)) < 1e-6 or not x.size: continue
+                w = np.linalg.solve(M, np.stack([x + .5 - T[0, 0], y + .5 - T[0, 1]]).reshape(2, -1)).T.reshape(*x.shape, 2); inside = (w[..., 0] > -.06) & (w[..., 1] > -.06) & (w.sum(-1) < 1.06); at = P[0] + w[..., :1] * (P[1] - P[0]) + w[..., 1:] * (P[2] - P[0]); t = np.zeros(x.shape)
+                for c, r in spots: d = np.linalg.norm(at - c, axis=-1) / r + .22 * wob(at); t = np.maximum(t, np.clip((1 - d) / .22, 0, 1) * (.72 + .28 * np.clip((d - .55) / .35, 0, 1)))
+                t = (t * inside)[..., None]; s = base[y, x, :3]; a[y, x, :3] = np.where(inside[..., None], s * (1 - t) + (s * .35 + V(62, 6, 4) * .65) * t, a[y, x, :3])
+            k += len(f)
+    out = io.BytesIO(); Image.fromarray(a.round().astype(np.uint8)).save(out, 'PNG', compress_level=3); return out.getvalue()
+STAINS = dict(a=(('skirt', (-.13, -.20, .33), .15), ('skirt', (-.17, -.42, .24), .09), ('skirt', (-.05, -.33, .36), .05), ('bandage_trunk', (-.08, -.10, .36), .13), ('wrapR', (-.18, -.60, .16), .08), ('mantle', (.10, .17, .50), .085)))
+
+
 def paste(p):
     """UVs of a pasted piece inside the strip."""
     k = p.o['mat']; uv = p.uv.copy(); x, w = SLOT[k]
@@ -242,7 +263,7 @@ def main(who, raw=False):
         m = p.o['mat']; k = m if raw else 'hair' if m in hairy else 'light' if m in lit else 'body'; G.setdefault(k, []).append(soup(p, paste(p) if m in SLOT else p.uv, hero_weights(p, s.skel, mid), s.floor))
     if raw: mats = [dict(name=k, doubleSided=True, pbrMetallicRoughness=dict(baseColorFactor=[*FLAT[k], 1], metallicFactor=0, roughnessFactor=.8)) for k in G]; images = []
     else:
-        images = atlas(who); tex = dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)); M = dict(body=dict(pbrMetallicRoughness=tex, normalTexture=dict(index=2), doubleSided=True), hair=dict(pbrMetallicRoughness=tex, alphaMode='MASK', alphaCutoff=.28, doubleSided=True), light=dict(pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicFactor=0, roughnessFactor=1), emissiveTexture=dict(index=0), emissiveFactor=[1, 1, 1])); mats = [dict(name='folk_' + k, **M[k]) for k in G]
+        images = atlas(who); images[0] = bleed(who, ps, images[0]); tex = dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)); M = dict(body=dict(pbrMetallicRoughness=tex, normalTexture=dict(index=2), doubleSided=True), hair=dict(pbrMetallicRoughness=tex, alphaMode='MASK', alphaCutoff=.28, doubleSided=True), light=dict(pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicFactor=0, roughnessFactor=1), emissiveTexture=dict(index=0), emissiveFactor=[1, 1, 1])); mats = [dict(name='folk_' + k, **M[k]) for k in G]
     prims = [dict(join(v), mat=i) for i, v in enumerate(G.values())]; C = globals()[('acolyte' if who == 'acolyte' else 'cleric_' + who) + '_clips'](s); write(os.path.join(TMP, who + '_raw.glb'), who, s.skel, prims, mats, images, C); print('GLB', who, 'triangles', sum(len(p['tri']) for p in prims), {k: round(float(t[-1]), 3) for k, (t, *_) in C.items()}, getattr(s, 'gaits', ''))
 
 

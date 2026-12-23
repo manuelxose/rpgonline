@@ -2185,6 +2185,7 @@ export class BoardRenderer {
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
+      if (this.woodland && this.escort) watch.push(this.escort.actor.root.position.clone().setY(this.escort.actor.root.position.y + 0.5));
       for (const v of this.units.values()) if (!v.unit.dead && (this.woodland || v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
       this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);

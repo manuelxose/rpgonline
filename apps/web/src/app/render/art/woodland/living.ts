@@ -47,8 +47,8 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${o.melt ? `float hide = 1.0 - smoothstep(1.5, 4.0, length(vWp - aEye));
         for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) continue; ${o.moss === 0.9 ? 's.w = min(s.w, 1.7);' : ''}
-          vec3 d = s.xyz - aEye; float L = length(d); d /= L; vec3 r = vWp - aEye; float a = dot(r, d); if (a > L - 0.6) continue;
-          hide = max(hide, (1.0 - smoothstep(s.w * 0.55, s.w, length(r - d * a))) * smoothstep(L - 0.6, L - 1.5, a)); }
+          vec3 d = s.xyz - aEye; float L = length(d); d /= L; vec3 r = vWp - aEye; float a = dot(r, d); ${o.leaf ? 'if (i > 0) s.w *= 1.35; if (a > L - 0.25) continue;' : 'if (a > L - 0.6) continue;'}
+          hide = max(hide, (1.0 - smoothstep(s.w * 0.55, s.w, length(r - d * a))) * ${o.leaf ? 'smoothstep(L - 0.25, L - 0.7, a)' : 'smoothstep(L - 0.6, L - 1.5, a) * smoothstep(-0.1, 0.5, vWp.y - s.y)'}); } // low rocks and the feet of trees stay whole: a hollow ring of stone hides as much and looks broken
         // crowns open over the cells a hero is choosing among: follow the sight line down to the ground and ask it
         vec3 ray = vWp - aEye; if (ray.y < -0.05) { vec3 g = vWp; float h = 1.0;
           for (int i = 0; i < 3; i++) { g = aEye + ray * ((h - aEye.y) / ray.y); h = texture2D(aTint, clamp(g.xz / aSize, 0.0, 1.0)).b * 8.0 - 2.0; }
@@ -97,7 +97,7 @@ export function brookMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <map_fragment>', `
         float e = 0.02, h0 = ripple(vRun); vec2 slope = vec2(ripple(vRun + vec2(e, 0.0)) - h0, ripple(vRun + vec2(0.0, e)) - h0) / e;
         float bank = 1.0 - smoothstep(0.015, 0.07, vDeep); // the edges break white over the stones
-        float thread = 1.0 - smoothstep(0.0, 0.05, abs(ripple(vRun * vec2(1.7, 0.8) + 4.0) - 0.56)), foam = thread * smoothstep(0.45, 0.75, wn(vec3(vWp.xz * 7.0, aTime * 0.6))) * max(0.35 * smoothstep(0.55, 0.8, wn(vec3(vWp.xz * 1.1, 2.0))), bank * 0.8);
+        float foam = bank * smoothstep(0.4, 0.85, wn(vec3(vWp.xz * 11.0, aTime * 0.9)) * 0.6 + wn(vec3(vWp.xz * 4.0, aTime * 0.4)) * 0.4) * 0.7;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.77, 0.74), foam * 0.75); diffuseColor.a = max(mix(0.3, 0.74, smoothstep(0.03, 0.2, vDeep)), foam * 0.8) * smoothstep(0.0, 0.02, vDeep);`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(slope.x * 0.055, 0.0, slope.y * 0.055, 0.0)).xyz);');
   };
@@ -110,17 +110,17 @@ export function fire(at: THREE.Vector3, seed: number, size: number, o: { smoke?:
   const root = new THREE.Group(), power = o.power ?? 1; root.position.copy(at);
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { t: { value: 0 }, s: { value: seed * 1.7 }, k: { value: power } },
-    vertexShader: `attribute float aId; varying vec2 vUv; varying float vId; void main() { vUv = uv; vId = aId; vec4 c = modelViewMatrix * vec4(sin(aId * 2.4) * ${(0.13 * size).toFixed(3)}, 0.0, cos(aId * 2.4) * ${(0.13 * size).toFixed(3)}, 1.0);
-      vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), side = normalize(cross(up, vec3(0.0, 0.0, 1.0))); gl_Position = projectionMatrix * vec4(c.xyz + side * position.x + up * position.y, 1.0); }`,
+    vertexShader: `attribute float aId; varying vec2 vUv; varying float vId; void main() { vUv = uv; vId = aId; float z = 0.5 + 0.6 * fract(aId * 0.618), o = ${(0.17 * size).toFixed(3)} * (1.15 - z); vec4 c = modelViewMatrix * vec4(sin(aId * 2.4) * o, 0.0, cos(aId * 2.4) * o, 1.0);
+      vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), side = normalize(cross(up, vec3(0.0, 0.0, 1.0))); gl_Position = projectionMatrix * vec4(c.xyz + side * position.x * z + up * position.y * z, 1.0); }`,
     fragmentShader: `varying vec2 vUv; varying float vId; uniform float t, s, k;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       void main() { vec2 p = vec2(vUv.x - 0.5, vUv.y); float q = s + vId * 5.3, w = n(vec2(p.x * 4.0 + q, p.y * 3.0 - t * 2.3 + q)) * 0.6 + n(vec2(p.x * 9.0 - q, p.y * 7.0 - t * 4.1)) * 0.4;
         p.x += (w - 0.5) * 0.42 * p.y; float body = 0.27 * pow(max(0.0, 1.0 - p.y), 0.8) * smoothstep(0.0, 0.2, p.y + 0.05);
-        float f = smoothstep(body, body * 0.2, abs(p.x)) * smoothstep(0.95, 0.35, p.y + (w - 0.5) * 0.9) * (0.7 + 0.3 * sin(t * 7.0 + q));
-        gl_FragColor = vec4(mix(vec3(1.3, 0.2, 0.02), vec3(2.3, 1.25, 0.38), smoothstep(0.2, 0.95, f * (1.2 - p.y))) * f * 0.6 * k, f); }`,
+        float f = pow(smoothstep(body * 1.25, 0.0, abs(p.x)), 1.4) * smoothstep(0.95, 0.35, p.y + (w - 0.5) * 0.9) * (0.7 + 0.3 * sin(t * 7.0 + q));
+        gl_FragColor = vec4(mix(vec3(1.3, 0.2, 0.02), vec3(2.3, 1.25, 0.38), smoothstep(0.2, 0.95, f * (1.2 - p.y))) * f * 0.5 * k, f); }`,
   });
-  const card = new THREE.PlaneGeometry(0.5 * size, 0.74 * size).translate(0, 0.33 * size, 0), n = 5, flames = new THREE.InstancedBufferGeometry();
+  const card = new THREE.PlaneGeometry(0.5 * size, 0.74 * size).translate(0, 0.33 * size, 0), n = 11, flames = new THREE.InstancedBufferGeometry();
   flames.index = card.index; flames.setAttribute('position', card.getAttribute('position')); flames.setAttribute('uv', card.getAttribute('uv')); flames.instanceCount = n;
   flames.setAttribute('aId', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i), 1));
   const blaze = new THREE.Mesh(flames, mat); blaze.renderOrder = 4; blaze.frustumCulled = false; root.add(blaze);

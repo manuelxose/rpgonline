@@ -13,7 +13,7 @@ const stills = rest.flatMap((a, i) => (a === '--still' ? [Number(rest[i + 1])] :
 const FLIGHTS = {
   // over the crowns, down to the road, along the wagons, a look at the camp's fire, the den through the trees, and back to the party
   saradyn_escort: [[0, [44, 21, 50], [17, 2, 14]], [3.4, [33.5, 6, 35.5], [22, 1, 19]], [6.4, [24.6, 2.6, 22.4], [18, .9, 15]], [8.8, [21.2, 2.4, 17.8], [16.6, .8, 13.6]],
-    [11.4, [22.6, 3, 12.2], [26.8, .8, 6.8]], [13.8, [16.2, 3.6, 10.6], [6.6, 1, 3.4]], [15.4, [12.6, 2.8, 7.6], [4.8, .9, 1.6]]],
+    [11.4, [22.6, 3, 12.2], [26.8, .8, 6.8]], [13.6, [17.4, 7, 12.6], [7.4, .6, 4.6]], [16, [13.4, 3.6, 9], [5.4, .8, 2.6]]],
 };
 const FPS = 24, HOLD = 1; // the last second holds still, so the board takes over without a jump
 const port = process.env.ASHES_PORT ?? '4200';
@@ -43,7 +43,7 @@ const { mapId, FLIGHT } = await page.evaluate(({ FPS, FLIGHTS }) => {
   const end = b.camera.position.toArray(), aim = [b.target.x, b.target.y + 0.3, b.target.z], centre = [W / 2, 0, H / 2];
   const back = end.map((v, i) => v + (v - aim[i]) * 9 / Math.hypot(...end.map((e, k) => e - aim[k])));
   // far out in the haze, round the south cliff, then down the line of the game's own view: [second, eye, look]
-  const own = FLIGHTS[b.map.def.id], FLIGHT = own ? own.at(-1)[0] + 5 : 10, land = (x, z) => b.terrain?.shape.heightAt(Math.floor(x), Math.floor(z), x - Math.floor(x), z - Math.floor(z)) ?? 0;
+  const own = FLIGHTS[b.map.def.id], FLIGHT = own ? own.at(-1)[0] + 4.4 : 10, land = (x, z) => b.terrain?.shape.heightAt(Math.floor(x), Math.floor(z), x - Math.floor(x), z - Math.floor(z)) ?? 0;
   const keys = own ? [...own.map(([t, e, l]) => [t, [e[0], e[1] + land(e[0], e[2]), e[2]], [l[0], l[1] + land(l[0], l[2]), l[2]]]), [FLIGHT - 2.2, back, aim], [FLIGHT, end, aim]]
     : [[0, [-46, -6, H + 44], centre], [FLIGHT * .42, [-10, 6, H + 30], [W / 2, -1, H * .62]], [FLIGHT * .78, back, aim], [FLIGHT, end, aim]];
   const slope = (k, c, i) => (k === 0 || k === keys.length - 1 ? 0 : (keys[k + 1][c][i] - keys[k - 1][c][i]) / (keys[k + 1][0] - keys[k - 1][0]));
