@@ -19,6 +19,11 @@ const MATTER = {
   marsh: 'bog oak, wet reed and verdigris', ruin: 'weathered stone and grave-worn steel', ash: 'grey ash, charred wood, one dull ember', ice: 'rimed steel and blue ice',
   fire: 'scorched metal with a banked ember-orange glow', light: 'pale brass, worn gold leaf, candle warmth', shadow: 'blackened leather and dull violet-black metal',
 };
+/** Painted, looked at and turned down: their cards keep the icon until they are painted again (docs/art/objetos-backlog.md). */
+const REJECTED = new Set([
+  'antler_bow', 'widow_longbow', 'storm_recurve', 'siege_arbalest', 'double_handbow', 'chain_harpoon', 'ash_musket', 'mist_bow', // loose hands holding them
+  'veil_powder', 'hollow_shard', // a powder and a shard, painted as scrolls
+]);
 const themes = Object.fromEntries(RELIC_ROWS.map((r) => [r.id, r.theme]));
 /** One square: what it is, what it is made of, and what the card says of it. */
 function brief(id, dark = false) {
@@ -39,6 +44,39 @@ function plan() {
   cut(relic, 3).forEach((ids, k) => (images[`relics-${String(k + 1).padStart(2, '0')}`] = sheet(3, 2, [...ids, ...ids.map((id) => `${id}.hollow`)],
     `A sheet of ${ids.length} relics, each painted twice, in a strict grid of 3 columns by 2 rows. ${GRID} The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\n${ids.map((id, n) => `Column ${n + 1}, top: ${brief(id)}\nColumn ${n + 1}, bottom: ${brief(id, true)}`).join('\n')}`)));
   return images;
+}
+
+/**
+ * The painter keeps the grid only roughly, so each line is moved to the emptiest place near it, one column or row at a time,
+ * and every object gets the square that holds it. In pixels of the sheet; w or h under side means there was no more room.
+ */
+function squares(src, cols, rows) {
+  const [W, H] = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', src]).toString().trim().split(',').map(Number);
+  const px = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', src, '-vf', 'gblur=1.2', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 28 });
+  const busy = (x, y) => (x > 1 && y > 1 && x < W - 2 && y < H - 2 && Math.abs(px[y * W + x + 2] - px[y * W + x - 2]) + Math.abs(px[(y + 2) * W + x] - px[(y - 2) * W + x]) > 16 ? 1 : 0);
+  /** Busy pixels on a line across [a, b). */
+  const across = (flat, at, a, b) => { let n = 0; for (let k = Math.round(a); k < b; k++) n += flat ? busy(k, at) : busy(at, k); return n; };
+  const line = (flat, k, step, a, b) => {
+    let best = Infinity, spot = 0;
+    for (let d = 0; d <= step * .22; d++) for (const p of [Math.round(k * step - d), Math.round(k * step + d)]) {
+      const n = across(flat, p - 2, a, b) + across(flat, p, a, b) + across(flat, p + 2, a, b) + d * .02;
+      if (n < best) { best = n; spot = p; }
+    }
+    return spot;
+  };
+  const cw = W / cols, ch = H / rows, out = [];
+  const ys = Array.from({ length: cols }, (_, c) => [0, ...Array.from({ length: rows - 1 }, (_, k) => line(true, k + 1, ch, c * cw, (c + 1) * cw)), H]);
+  const xs = Array.from({ length: rows }, (_, r) => [0, ...Array.from({ length: cols - 1 }, (_, k) => line(false, k + 1, cw, r * ch, (r + 1) * ch)), W]);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const [x0, x1, y0, y1] = [xs[r][c], xs[r][c + 1], ys[c][r], ys[c][r + 1]];
+    const span = (flat, from, to, a, b) => { let lo = from, hi = to - 1; while (lo < hi && across(flat, lo, a, b) < 4) lo++; while (hi > lo && across(flat, hi, a, b) < 4) hi--; return [lo, hi + 1]; };
+    const [t, b] = span(true, y0, y1, x0, x1), [l, rr] = span(false, x0, x1, y0, y1);
+    const long = Math.max(b - t, rr - l), side = Math.max(long, Math.min(Math.round(long * 1.08), x1 - x0, y1 - y0)); // a little air, if there is any
+    const fit = (lo, hi, min, max) => { const room = Math.min(side, max - min), from = Math.round(Math.min(Math.max((lo + hi - room) / 2, min), max - room)); return [from, room]; };
+    const [x, w] = fit(l, rr, x0, x1), [y, h] = fit(t, b, y0, y1);
+    out.push({ x, y, w, h, side });
+  }
+  return out;
 }
 
 /** Families whose gesture the shared clips do not have: today they borrow the nearest one. */
@@ -74,10 +112,15 @@ if (task === 'plan') {
   for (const [id, { cols, rows, cells }] of Object.entries(images)) {
     const src = at(`art/items/source/${id}.png`);
     if ((asked.length && !asked.includes(id)) || !existsSync(src)) continue;
-    // equal squares, a hair inside each so that a neighbour never bleeds in
-    cells.forEach((name, n) => execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', src, '-vf',
-      `crop=iw/${cols}*0.96:ih/${rows}*0.96:iw/${cols}*${(n % cols) + 0.02}:ih/${rows}*${Math.floor(n / cols) + 0.02},scale=${PX}:${PX}:flags=lanczos`, '-c:v', 'libwebp', '-quality', '88', at(`${OUT}${name}.webp`)]));
-    console.log(`${id}: ${cells.length} cortes`);
+    const boxes = squares(src, cols, rows);
+    cells.forEach((name, n) => {
+      if (REJECTED.has(name)) return;
+      const { x, y, w, h, side } = boxes[n], l = Math.floor((side - w) / 2), t = Math.floor((side - h) / 2);
+      // where the square would reach a neighbour, the plain ground is mirrored instead
+      const ground = l || t || side > w || side > h ? `,pad=${side}:${side}:${l}:${t},fillborders=${l}:${side - w - l}:${t}:${side - h - t}:mirror` : '';
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', src, '-vf', `crop=${w}:${h}:${x}:${y}${ground},scale=${PX}:${PX}:flags=lanczos`, '-c:v', 'libwebp', '-quality', '88', at(`${OUT}${name}.webp`)]);
+    });
+    console.log(`${id}: ${cells.filter((name) => !REJECTED.has(name)).length} cortes`);
   }
 } else if (task === 'inventory') {
   const rows = Object.keys(states).flatMap((id) => (id in RELICS ? [three(id), three(id, true)] : [three(id)])), head = Object.keys(rows[0]);

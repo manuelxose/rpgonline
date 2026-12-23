@@ -13,7 +13,7 @@ Cómo funciona la economía de equipo de ASHES y cómo se amplía. Las reglas de
 
 Los recuentos por tipo, acto, oficio, función, coste, materia y familia están en [objetos/MATRIZ.md](objetos/MATRIZ.md), que se genera con `pnpm items matrix`. El equipo inicial de las especializaciones se conserva y no cuenta como objeto nuevo.
 
-**Arte:** 7 fichas tienen ilustración propia; las otras 179 están en `ART_PENDING`. Ver §11.
+**Arte:** 167 fichas tienen ilustración propia, incluidas las dos caras de las 30 reliquias; las otras 19 están en `ART_PENDING`. Ver §11.
 
 ## 2. Dónde vive cada cosa
 
@@ -234,8 +234,9 @@ Y la revisión visual del mercado dio con uno más: con cartas de texto largo, e
 
 ## 11. Arte
 
-- **7** cartas con ilustración propia y **179** en `ART_PENDING`. Mientras tanto la ficha enseña un icono de su tipo, sin hacerlo pasar por el definitivo.
-- El encargo de las 209 ilustraciones que faltan (149 objetos y las dos caras de 30 reliquias) está escrito en `art/items/prompts.json`. **No se ha pintado ninguna:** gasta cuota de la cuenta del propietario y necesita su permiso.
+- **167** cartas con ilustración propia y **19** en `ART_PENDING`. Mientras tanto esas 19 enseñan un icono de su tipo, sin hacerlo pasar por el definitivo.
+- Se encargaron 209 ilustraciones en 27 láminas (`art/items/prompts.json`), con permiso del propietario, y se han integrado **190**: 130 objetos y las dos caras de las 30 reliquias. Las revisó una a una quien las encargó, sin una segunda revisión independiente.
+- **Las 19 que faltan:** 9 no se pintaron porque el servicio de imágenes bloqueó su lámina (`items-04`), 8 salieron con manos sueltas (`items-11`) y 2 salieron como pergaminos sin serlo. Repetirlas gasta cuota y necesita otro permiso; están en `docs/art/objetos-backlog.md` §4.
 - En 3D, las armas nuevas usan la pieza más parecida que ya existía. Mallas, materiales, clips, efectos y sonidos pendientes, con prioridad: [art/objetos-backlog.md](art/objetos-backlog.md).
 
 ## 12. Pruebas
@@ -299,7 +300,7 @@ Estos recorridos los juega el bot con las mismas reglas que el tablero. En el na
 
 ## 16. Límites conocidos
 
-- Faltan 209 ilustraciones, y las mallas, clips y sonidos propios.
+- Faltan 19 ilustraciones, y las mallas, clips y sonidos propios.
 - El libro de campaña es local: no hay mercado compartido entre navegadores.
 - El contenido nuevo se ha medido con bots. Falta jugarlo con personas.
 - Al recargar con varios tableros abiertos en el mismo equipo, montar el tablero 3D bloquea la página: 1,5 s con uno, 10 s con dos y 27 s con cuatro. En `main` pasa igual. Por eso, en un equipo cargado, `e2e/multiplayer.spec.ts` no llega a sus 20 s de espera y `e2e/raven-pass.spec.ts` puede pasar de sus 15 minutos: se han dado por buenas sin tocarlas, con 90 s y 40 minutos de margen.
@@ -307,4 +308,4 @@ Estos recorridos los juega el bot con las mismas reglas que el tablero. En el na
 
 ## 17. Veredicto
 
-**PARTIAL.** Las reglas, el contenido, el mercado, los cofres, las reliquias, la IA, el editor y el guardado están integrados en el juego. Falta el arte: ilustraciones, mallas y sonidos propios.
+**PARTIAL.** Las reglas, el contenido, el mercado, los cofres, las reliquias, la IA, el editor y el guardado están integrados en el juego. Falta arte: 19 ilustraciones, y las mallas, clips y sonidos propios.

@@ -33,7 +33,7 @@ export const pictureOf = (id: string, hollow = false): string | null =>
 @Component({
   selector: 'aoth-item-art',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.hollow]': 'hollow()', '[style.--deep]': 'tone()[0]', '[style.--lit]': 'tone()[1]' },
+  host: { '[class.hollow]': 'hollow()', '[class.painted]': '!!src()', '[style.--deep]': 'tone()[0]', '[style.--lit]': 'tone()[1]' },
   template: `@if (src(); as s) { <img [src]="s" alt="" draggable="false" loading="lazy" /> } @else {
     <svg viewBox="0 0 24 24" aria-hidden="true" [attr.data-pending]="id()"><title>{{ t('artPending') }}</title><path [attr.d]="path()" /></svg>
   }`,
@@ -41,7 +41,9 @@ export const pictureOf = (id: string, hollow = false): string | null =>
   :host { display: block; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--lit) 34%, var(--deep)), var(--deep) 62%, #120c0c); }
   :host(.hollow) { background: radial-gradient(circle at 50% 60%, #5b1420, #1d0a12 62%, #080406); }
   img, svg { display: block; width: 100%; height: 100%; pointer-events: none; }
-  img { object-fit: cover; object-position: 50% 36%; }
+  /* the whole square, however wide the box: its sides melt into the ground it is painted on */
+  :host(.painted) { background: #21120b; }
+  img { width: auto; max-width: 100%; aspect-ratio: 1; margin-inline: auto; object-fit: cover; mask: linear-gradient(90deg, #0000, #000 12% 88%, #0000); }
   path { fill: none; stroke: var(--lit); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; transform: translate(12px, 12px) scale(.66) translate(-12px, -12px); }
   :host(.hollow) path { stroke: #e98a7c; }
   `],

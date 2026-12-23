@@ -1,7 +1,7 @@
 // The registry against the rules and against the exported files: no card without its movement, no weapon without its piece.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, createGame, illustrationOf } from '@aoth/game-core';
+import { ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, artOf, createGame, illustrationOf } from '@aoth/game-core';
 import { BASIC, CASTS, CLIP_STANCE, HELD, LOOKS, clipFor, missingClips, stanceOf } from './archetypes';
 import { CLIPS } from './clips';
 
@@ -34,6 +34,14 @@ describe('hero registry', () => {
         expect(existsSync(new URL(`../../../../public/assets/illustrations/${illustrationOf(a)}.webp`, import.meta.url)), a).toBe(true);
       }
       for (const i of c.gear) expect(existsSync(new URL(`../../../../public/assets/illustrations/${illustrationOf(i)}.webp`, import.meta.url)), i).toBe(true);
+    }
+  });
+  it('a card marked as painted shows its own picture, and a relic one for each face', () => {
+    const painted = Object.keys(ITEMS).filter((i) => artOf(i) === 'ART_READY');
+    expect(painted.length).toBeGreaterThan(0);
+    for (const i of painted) {
+      expect(illustrationOf(i), i).toBe(i);
+      for (const f of ITEMS[i]!.relic ? [i, `${i}.hollow`] : [i]) expect(existsSync(new URL(`../../../../public/assets/illustrations/${f}.webp`, import.meta.url)), f).toBe(true);
     }
   });
   it('no two weapon families share an attack, whatever card is played with whatever weapon', () => {
