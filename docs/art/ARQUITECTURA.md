@@ -32,6 +32,8 @@ La planta, las cotas y los suelos del mapa deciden la arquitectura; no hay geome
 | Pavimento | `pavement.ts` | Cada cuarto de casilla toma su suelo; la losa artística mide 8 × 8 casillas y no coincide con la rejilla |
 | Materiales y luz | `masonry.ts` | Sillería, madera, tela y roca con color, normales, oclusión y rugosidad; humedad y verdín según la altura sobre el agua; volumen de luz con sombra que se calcula al cargar |
 | Mobiliario | `kit-props.ts`, tabla `DECOR` | Una línea por pieza |
+| Agua | `terrain.ts` | La de siempre; añade el reflejo de los fuegos que tiene a menos de cinco casillas, uno a uno |
+| Lectura táctica | `board.ts` | Anillo dorado, gema y halo del héroe activo; anillo rojo del enemigo; silueta de quien queda tras un muro |
 | Corte de cámara | `vault.ts`, `hidesRoom` | Los muros que tapan una sala se hunden hasta su cornisa y quedan como pretil |
 
 ### Letras de suelo
@@ -57,7 +59,7 @@ pnpm blender art/scripts/masonry/pavements.py
 pnpm blender art/scripts/masonry/pieces.py
 ```
 
-`pieces.py <nombre> …` rehace solo esas piezas, sin guardar `kit.blend`. `stones.py` talla los sillares en malla densa y hornea sus normales y oclusión sobre la malla ligera. `pavements.py` hace lo mismo con cada pavimento, piedra a piedra.
+`pieces.py <nombre> …` rehace solo esas piezas y las cambia dentro de `kit.blend`. `stones.py` talla los sillares en malla densa y hornea sus normales y oclusión sobre la malla ligera. `pavements.py` hace lo mismo con cada pavimento, piedra a piedra.
 
 Render de Blender a partir de un mapa real, con las piezas donde las pone el juego:
 
@@ -73,3 +75,6 @@ pnpm blender art/scripts/masonry/render.py test-results/vault-scene.json test-re
 - «Muro: …», en Decoración, abre un vano de dos casillas: estantería, ventana, hornacina, tapiz, trofeo o chimenea. Pide dos casillas de muro recto, lejos de esquinas y puertas; si no caben, no se pinta.
 - Ambiente → Estilo → «Bóveda abierta», y las antorchas con fuerza y color propios.
 - Una escalera de una casilla sube dos niveles (1 m). Una monumental son varias seguidas.
+
+- «Haz de luz fría», en Decoración, abre un hueco en la bóveda: baja luz de día con polvo y con sombra. Las antorchas no le cambian el color.
+- Los arcos de tres y cuatro casillas pueden salir enteros o con la clave caída (`portal_3r`, `portal_4r`). Lo decide la posición en el mapa, así que un mapa sale siempre igual.

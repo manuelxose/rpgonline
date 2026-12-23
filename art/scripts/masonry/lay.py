@@ -109,7 +109,7 @@ class Piece:
         rows = max(1, round((z1 - z0) / course)); h = (z1 - z0) / rows
         cs, sn = math.cos(turn), math.sin(turn)
         for k in range(rows):
-            shift = tooth if k % 2 else 0
+            shift = tooth * (0, 1, 0.3, 0.75, 0.05, 0.55, 0.9)[k % 7]  # no two courses alike: a wall that ends shows broken teeth, not a comb
             a, end, cuts = x0 + shift, x1 + shift, [x0 + shift]
             while end - a > 0.78:
                 a += r.choice((0.32, 0.42, 0.5, 0.58, 0.68)) * r.uniform(0.92, 1.08)

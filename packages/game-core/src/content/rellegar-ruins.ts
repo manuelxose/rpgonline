@@ -262,7 +262,7 @@ export const VALLEY_LIGHT: EnvironmentDef = {
 /** Under the ground, open from above: next to no light but the fires', and the water's own. */
 export const VAULT_LIGHT: EnvironmentDef = {
   preset: 'dungeon', look: 'vault', timeOfDay: 0,
-  sun: { azimuth: 128, elevation: 52, intensity: 0.8, color: '#6fb6d2' }, ambient: { sky: '#4a8fa8', ground: '#1c3f4a', intensity: 0.85 },
+  sun: { azimuth: 128, elevation: 52, intensity: 0.6, color: '#6fb6d2' }, ambient: { sky: '#3f86a8', ground: '#173a48', intensity: 0.7 },
   water: { shallow: '#22a59f', deep: '#06484f' },
   sky: { zenith: '#04161b', horizon: '#061f26' }, fog: { color: '#0a2c34', density: 0.006 },
   heightFog: { color: '#12505a', height: 0, density: 0.3, falloff: 1.1 }, particles: ['dust', 'mist'],
@@ -553,9 +553,9 @@ export const RELLEGAR_ARCHIVES: MapDef = {
     thing('study_table', 10, 3), thing('study_table', 10, 6), thing('reading_desk', 15, 6), thing('bay_window', 21, 2), thing('bay_cloth', 20, 7, 'E'),
     // the great hall
     thing('bay_window', 17, 9), thing('bay_cloth', 24, 9), thing('bay_window', 25, 11, 'W'), thing('bay_saint', 25, 14, 'W'), thing('candelabrum', 19, 9), thing('candelabrum', 23, 9),
-    thing('bookcase', 25, 9), thing('study_table', 20, 12), thing('study_table', 21, 12, 'N'), thing('carpet', 21, 14), thing('study_bench', 16, 16, 'N'), thing('fire_basket', 25, 15), thing('barrel_group', 25, 16),
+    thing('crates', 25, 9), thing('study_table', 20, 12), thing('study_table', 21, 12, 'N'), thing('carpet', 21, 14), thing('rosette', 18, 14), thing('light_shaft', 18, 14), thing('study_bench', 16, 16, 'N'), thing('fire_basket', 25, 15), thing('barrel_group', 25, 16),
     // the armoury, on its terrace over the canal
-    thing('bay_arms', 3, 9), thing('bay_arms', 5, 9), thing('bay_hearth', 7, 9), thing('bay_arms', 12, 9), thing('workbench', 13, 9), thing('grindstone', 14, 10), thing('store_shelf', 2, 10, 'E'), thing('store_shelf', 2, 11, 'E'), thing('crates', 2, 12, 'E'),
+    thing('light_shaft', 11, 12), thing('bay_arms', 3, 9), thing('bay_arms', 5, 9), thing('bay_hearth', 7, 9), thing('bay_arms', 12, 9), thing('workbench', 13, 9), thing('grindstone', 14, 10), thing('store_shelf', 2, 10, 'E'), thing('store_shelf', 2, 11, 'E'), thing('crates', 2, 12, 'E'),
     thing('bay_window', 2, 14, 'E'), thing('barrel_group', 2, 14, 'E'), thing('arms_rack', 5, 12), thing('crates', 14, 14), thing('fire_basket', 14, 15),
     // the canal: its gate, what the water has kept of an older house, the lights set afloat
     thing('bay_window', 2, 20, 'E'), thing('bay_saint', 2, 22, 'E'), thing('bay_window', 2, 24, 'E'), thing('sluice', 12, 20), thing('sunk_column', 5, 18), thing('sunk_column', 13, 18), thing('sunk_stump', 4, 22), thing('sunk_column', 9, 24), thing('sunk_stump', 14, 17),

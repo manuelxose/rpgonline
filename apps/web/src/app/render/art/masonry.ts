@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 import { withHeightFog } from './height-fog';
 
-export interface Lamp { x: number; y: number; z: number; color: THREE.ColorRepresentation; power: number; reach: number; /** Light of the water: it moves. */ water?: boolean }
+export interface Lamp { x: number; y: number; z: number; color: THREE.ColorRepresentation; power: number; reach: number; /** Light of the water: it moves. */ water?: boolean; /** Not all round but in a shaft: where it falls, and how wide it is there. */ beam?: { to: [number, number, number]; r: number } }
 
 const blank3d = () => { const t = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; return t; };
 /** What every material of the kit reads; one board at a time. */
@@ -16,6 +16,8 @@ export const lampField = {
   lmTex: { value: blank3d() as THREE.Data3DTexture }, lmDir: { value: blank3d() as THREE.Data3DTexture },
   lmO: { value: new THREE.Vector3() }, lmS: { value: new THREE.Vector3(1, 1, 1) },
   lmSeen: { value: null as THREE.Texture | null }, lmWater: { value: -1e3 }, lmTime: { value: 0 }, lmOn: { value: 0 },
+  /** The fires the water mirrors: place and strength. */
+  lmFire: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) },
 };
 
 export const LAMP_GLSL = /* glsl */ `
@@ -29,7 +31,7 @@ export const LAMP_GLSL = /* glsl */ `
   }`;
 
 /** The edge of light that lifts a figure off a floor of its own colour: cold for the party, ember for what hunts it. */
-const RIM = { hero: 'vec3(.30, .50, .66)', foe: 'vec3(.95, .26, .09)' };
+const RIM = { hero: 'vec3(.40, .64, .84)', foe: 'vec3(1.35, .30, .12)' };
 /** Puts the volume's light, the wet and the fog of war into a standard material. `wet`: 0 what never gets wet. */
 export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet = 1, rim?: keyof typeof RIM): T {
   m.userData['lamp'] = true;
@@ -68,7 +70,7 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34, .36, .31), smoothstep(.07, .01, abs(tide)) * (.2 + own * 1.1) * step(-8., lmUp) * .75);
           // lime the seepage leaves on a wall over the waterline, in runs
           float lime = smoothstep(.62, .8, lmNoise(vec2((vLmP.x + vLmP.z) * 5.5, vLmP.y * .7)) * .75 + lmNoise(vec2((vLmP.x + vLmP.z) * 17., vLmP.y * 2.3)) * .3) * smoothstep(.15, .7, lmUp) * (1. - smoothstep(1.3, 2.9, lmUp)) * (1. - smoothstep(.3, .6, abs(normalize(cross(dFdx(vLmP), dFdy(vLmP))).y)));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .44, .39), lime * (.35 + own * .9) * wall);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .36, .31), lime * (.2 + own * .8) * wall);
         }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if (lmOn > 0.) {
@@ -83,15 +85,21 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
           float facing = mix(.5, max(dot(lmN, d), 0.) * 1.3 + .07, smoothstep(.05, .75, k));
           float web = lmD.a * smoothstep(3.4, .2, lmUp) * lmWeb(vLmP.xz + vLmP.y * vec2(.6, .4));
           vec3 lamp = lmC.rgb * facing + lmC.rgb * web * 1.6;
+          ${rim ? 'lamp /= 1. + .3 * max(lamp.r, max(lamp.g, lamp.b)); // a pale dress by a fire keeps its folds' : ''}
           reflectedLight.directDiffuse += lamp * material.diffuseColor;
           vec3 V = normalize(cameraPosition - vLmP), Hh = normalize(V + d);
-          float gloss = 1. - material.roughness, sharp = exp2(2. + min(gloss, .5) * 7.); // a puddle gives a fire back as a glow, not as a sun
+          float gloss = 1. - material.roughness, sharp = exp2(2. + min(gloss, .6) * 8.); // a puddle gives a fire back as a glow, not as a sun
           vec3 glint = lmC.rgb * k * pow(max(dot(lmN, Hh), 0.), sharp) * (sharp + 8.) * .011 * (.35 + gloss * gloss * 1.6) * step(0., dot(lmG, d) + .2);
-          reflectedLight.directSpecular += glint / (1. + 3.5 * max(glint.r, max(glint.g, glint.b))); // held down whole, so that it keeps the fire's colour
+          glint = mix(glint, vec3(max(glint.r, glint.b)), .16); // on dark slate a pure orange reads as blood, a yellower one as mustard
+          reflectedLight.directSpecular += glint / (1. + 16. * max(glint.r, max(glint.g, glint.b))); // held down whole, so that it keeps the fire's colour
           float open = mix(.3, 1., lmC.a);
           reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open;
         }`)
       .replace('#include <opaque_fragment>', `${rim ? `if (lmOn > 0.) outgoingLight += (${RIM[rim]} * .85 + diffuseColor.rgb * .8) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.6) * smoothstep(-.35, .5, normal.y);` : ''}
+        if (lmOn > 0. && lmWater > -100.) { // the damp that lies over the water and laps the foot of the walls
+          float veil = smoothstep(1.9, .1, lmUp) * smoothstep(-.5, .1, lmUp) * (.35 + .9 * lmNoise(vLmP.xz * .7 + vec2(lmTime * .06, vLmP.y * .8 - lmTime * .04)));
+          outgoingLight = mix(outgoingLight, vec3(.03, .12, .125), min(veil * .3, .45));
+        }
         if (lmOn > 0.) outgoingLight *= texture2D(lmSeen, vLmP.xz / lmS.xz).r;
         #include <opaque_fragment>`);
   };
@@ -146,7 +154,7 @@ export function flames(all: Flame[], color: THREE.ColorRepresentation = '#ff9a40
       ${LAMP_GLSL}
       void main() {
         float seed = lmHash(vAt.xz) * 40., t = lmTime, breath = .86 + .28 * lmNoise(vec2(t * 3.3, seed));
-        float d = length((vP - vec2(0., .35)) * vec2(1., .9)), glow = pow(max(0., 1. - d / 2.3), 3.) * .34 * breath;
+        float d = length((vP - vec2(0., .35)) * vec2(1., .9)), glow = pow(max(0., 1. - d / 2.3), 3.) * .2 * breath;
         vec3 c = tint * glow;
         if (vTongue > 0. && vP.y > -.15 && vP.y < 1.5 && abs(vP.x) < .8) {
           float y = vP.y / (1.05 * breath), up = clamp(y, 0., 1.);
@@ -154,7 +162,7 @@ export function flames(all: Flame[], color: THREE.ColorRepresentation = '#ff9a40
           float w = .46 * pow(1. - up, .75) * smoothstep(-.14, .16, y) + .02;
           float body = 1. - smoothstep(.25, 1., abs(vP.x + (n - .5) * up * .9) / w + max(0., y - .55) * n * 1.7);
           body *= 1. - smoothstep(.8, 1.15, y);
-          c += mix(tint * vec3(1., .42, .16), tint * .35 + vec3(.65, .55, .3), body * body) * body * (2.1 - up * .9);
+          c += mix(tint * vec3(1., .42, .16), tint * .35 + vec3(.65, .55, .3), body * body) * body * (1.45 - up * .5);
         }
         gl_FragColor = vec4(c * texture2D(lmSeen, vAt.xz / lmS.xz).r, 1.);
         #include <colorspace_fragment>
@@ -202,18 +210,19 @@ export function masonSlot(name: string, fold = false): THREE.MeshStandardMateria
 export function pavingMaterial(kind: string) {
   const key = `pave-${kind}`;
   // the two darkest rocks are lifted a little: a floor has to show who stands on it
-  if (!made.has(key)) made.set(key, lit(new THREE.MeshStandardMaterial({ ...set(key, false), color: STONE.clone().multiplyScalar(kind === 'setts' ? 1.9 : kind === 'quayside' ? 1.35 : 1) }), key, 0.6));
+  if (!made.has(key)) made.set(key, lit(new THREE.MeshStandardMaterial({ ...set(key, false), color: kind === 'ceremonial' ? new THREE.Color(0.55, 0.66, 0.72) : STONE.clone().multiplyScalar(kind === 'setts' ? 1.9 : kind === 'quayside' ? 1.35 : 1) }), key, 0.6));
   return made.get(key) as THREE.MeshStandardMaterial;
 }
 export function bedrockMaterial() {
   if (!made.has('bedrock')) {
     const map = tex('rock', true);
     map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
-    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, color: new THREE.Color(1.7, 1.75, 1.8), roughness: 0.95 });
+    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, color: new THREE.Color(2.3, 2.1, 1.9), roughness: 0.95 });
     // from three sides: it falls too steeply for one flat projection
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
-      vec3 rkN = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(4.)), rkP = vLmP * .22; rkN /= rkN.x + rkN.y + rkN.z;
-      diffuseColor *= texture2D(map, rkP.zy) * rkN.x + texture2D(map, rkP.xz) * rkN.y + texture2D(map, rkP.xy) * rkN.z;`); };
+      vec3 rkN = pow(abs(inverseTransformDirection(normalize(vNormal), viewMatrix)), vec3(4.)), rkP = vLmP * .4, rkQ = vLmP.yzx * 1.37 + 5.; rkN /= rkN.x + rkN.y + rkN.z;
+      diffuseColor *= texture2D(map, rkP.zy) * rkN.x + texture2D(map, rkP.xz) * rkN.y + texture2D(map, rkP.xy) * rkN.z;
+      diffuseColor.rgb *= .3 + 7. * dot(texture2D(map, rkQ.zx) * rkN.x + texture2D(map, rkQ.xz) * rkN.y + texture2D(map, rkQ.xy) * rkN.z, vec4(.33, .34, .33, 0.)); // a finer grain across it: one scale alone hangs like cloth`); };
     made.set('bedrock', lit(m, 'bedrock', 0));
   }
   return made.get('bedrock') as THREE.MeshStandardMaterial;
@@ -221,7 +230,36 @@ export function bedrockMaterial() {
 
 // ---------------------------------------------------------------- the light volume
 /** Texels to a cell, across and up. */
-const FINE = 3;
+const FINE = 4;
+/** How much of a shaft of light passes a point: whole along its axis, nothing outside it. */
+function within(l: Lamp, x: number, y: number, z: number) {
+  const { to, r } = l.beam!, ax = to[0] - l.x, ay = to[1] - l.y, az = to[2] - l.z, long = Math.hypot(ax, ay, az), px = x - l.x, py = y - l.y, pz = z - l.z;
+  const off = Math.hypot(py * az - pz * ay, pz * ax - px * az, px * ay - py * ax) / long;
+  return 0.2 * (1 - THREE.MathUtils.smoothstep(off, r * 0.7, r * 1.25));
+}
+/** The dust in those shafts, one pale column each: thick along its middle, gone at both ends. */
+export function shafts(lamps: Lamp[]) {
+  const group = new THREE.Group(), m = new THREE.ShaderMaterial({
+    uniforms: lampField, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; varying float vUp; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vUp = uv.y; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vP; varying vec3 vN; varying vec3 vV; varying float vUp;
+      ${LAMP_GLSL}
+      void main() {
+        float body = pow(abs(dot(normalize(vN), normalize(vV))), 2.2), dust = .55 + .6 * lmNoise(vec2(dot(vP.xz, vec2(.9, -.7)) * 2.4 + lmTime * .05, vP.y * .8 - lmTime * .07)) * lmNoise(vP.xz * 1.3 + vP.y);
+        gl_FragColor = vec4(vec3(.34, .52, .60) * body * dust * smoothstep(0., .3, vUp) * smoothstep(1., .55, vUp) * .34 * texture2D(lmSeen, vP.xz / lmS.xz).r, 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  group.name = 'vault-shafts';
+  for (const l of lamps) if (l.beam) {
+    const from = new THREE.Vector3(l.x, l.y, l.z), axis = from.clone().sub(new THREE.Vector3(...l.beam.to)), long = axis.length();
+    const g = new THREE.CylinderGeometry(l.beam.r * 0.62, l.beam.r * 1.1, long, 32, 6, true), mesh = new THREE.Mesh(g, m);
+    mesh.position.set(...l.beam.to).addScaledVector(axis, 0.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
+    mesh.name = 'vault-shaft'; mesh.renderOrder = 6; mesh.raycast = () => {}; group.add(mesh);
+  }
+  return { group, dispose() { m.dispose(); for (const c of group.children) (c as THREE.Mesh).geometry.dispose(); } };
+}
+
 /**
  * Bakes the lamps' light over the board. `solid(x, y, z)` says what stops it. Colour and how open to the air a point is go to
  * one texture, the direction most of the light comes from (and how much of it is the water's) to the other.
@@ -252,7 +290,7 @@ export function bakeLamps(map: GameMap, lamps: Lamp[], solid: (x: number, y: num
       let free = 1;
       for (let s = 1; s < steps && free > 0; s++) { const t = s / steps; if (t < 1 - clear && blocked(px + dx * t, py + dy * t, pz + dz * t)) free -= 0.5; }
       if (free <= 0) continue;
-      const f = 1 - (d / R) ** 2, a = l.power * free * f * f / (0.35 + d * d), q = (k * ny + j) * nx + i;
+      const f = 1 - (d / R) ** 2, a = l.power * free * (l.beam ? within(l, px, py, pz) : f * f / (0.35 + d * d)), q = (k * ny + j) * nx + i;
       rgb[q * 3]! += c.r * a; rgb[q * 3 + 1]! += c.g * a; rgb[q * 3 + 2]! += c.b * a;
       const w = a * bright; lum[q]! += w; if (l.water) wet[q]! += w;
       dir[q * 3]! += dx / (d + 0.05) * w; dir[q * 3 + 1]! += dy / (d + 0.05) * w; dir[q * 3 + 2]! += dz / (d + 0.05) * w;

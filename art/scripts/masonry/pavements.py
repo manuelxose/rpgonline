@@ -115,12 +115,12 @@ def octagons(rnd, pitch):
 
 KINDS = {
     # stone: painted rock and tint; joint: width; sink, tilt: how uneven it lies; dome: how rounded; damage 0..1; moss, wet: 0..1; lost: share gone
-    'flagstone': dict(seed=3, lay=lambda r: laid(r, 0.4, [(3, 2), (2, 2), (4, 2), (2, 3), (3, 3), (2, 1), (3, 1), (1, 2), (4, 3)], 0.05), src='src_limestone', tint=(0.66, 0.60, 0.53), joint=0.026, sink=0.02, tilt=0.012, dome=0.004, damage=0.6, moss=0.06, wet=0.12, lost=0.015),
-    'quayside': dict(seed=5, lay=lambda r: scattered(r, 92, 1), src='src_limestone', src2='src_darkstone', tint=(0.50, 0.49, 0.46), joint=0.045, sink=0.032, tilt=0.02, dome=0.006, damage=1.0, moss=0.55, wet=0.5, lost=0.03),
-    'cobble': dict(seed=7, lay=lambda r: scattered(r, 760, 2), src='src_darkstone', src2='src_limestone', tint=(0.92, 0.86, 0.78), joint=0.035, sink=0.014, tilt=0.012, dome=0.024, damage=0.35, moss=0.22, wet=0.18, lost=0.02),
-    'ceremonial': dict(seed=9, lay=lambda r: octagons(r, 8 / 6), src='src_limestone', tint=(0.80, 0.72, 0.62), joint=0.022, sink=0.008, tilt=0.006, dome=0.001, damage=0.85, moss=0, wet=0.12, lost=0.02, carved=0.36, settle=0.012, trodden=0.35, inlay=(0.42, 0.36, 0.34)),
-    'setts': dict(seed=11, lay=lambda r: courses(r, 23, (0.28, 0.74), 0.022, 15), src='src_darkstone', src2='src_limestone', second=0.12, tint=(1.05, 0.96, 0.88), joint=0.03, sink=0.03, tilt=0.03, dome=0.01, damage=0.9, moss=0, wet=0.3, lost=0.022, rust=0.6, settle=0.03, trodden=0.5),
-    'ruined': dict(seed=13, lay=lambda r: laid(r, 0.4, [(3, 2), (2, 2), (4, 2), (2, 3), (2, 1), (3, 1), (1, 2)], 0.05), src='src_limestone', src2='src_darkstone', tint=(0.56, 0.52, 0.46), joint=0.05, sink=0.04, tilt=0.035, dome=0.004, damage=1.5, moss=0.3, wet=0.2, lost=0.34),
+    'flagstone': dict(seed=3, lay=lambda r: laid(r, 0.4, [(3, 2), (2, 2), (4, 2), (2, 3), (3, 3), (2, 1), (3, 1), (1, 2), (4, 3)], 0.05), src='src_limestone', tint=(0.66, 0.60, 0.53), joint=0.018, sink=0.02, tilt=0.012, dome=0.004, damage=0.6, moss=0.06, wet=0.12, lost=0.015),
+    'quayside': dict(seed=5, lay=lambda r: scattered(r, 92, 1), src='src_limestone', src2='src_darkstone', tint=(0.50, 0.49, 0.46), joint=0.026, sink=0.032, tilt=0.02, dome=0.006, damage=1.0, moss=0.55, wet=0.5, lost=0.03),
+    'cobble': dict(seed=7, lay=lambda r: scattered(r, 760, 2), src='src_darkstone', src2='src_limestone', tint=(0.92, 0.86, 0.78), joint=0.026, sink=0.014, tilt=0.012, dome=0.024, damage=0.35, moss=0.22, wet=0.18, lost=0.02),
+    'ceremonial': dict(seed=9, lay=lambda r: octagons(r, 8 / 6), src='src_limestone', tint=(0.80, 0.72, 0.62), joint=0.014, sink=0.008, tilt=0.006, dome=0.001, damage=0.85, moss=0, wet=0.12, lost=0.02, carved=0.36, settle=0.012, trodden=0.35, inlay=(0.42, 0.36, 0.34)),
+    'setts': dict(seed=11, lay=lambda r: courses(r, 23, (0.28, 0.74), 0.022, 15), src='src_darkstone', src2='src_limestone', second=0.12, tint=(1.05, 0.96, 0.88), joint=0.022, sink=0.03, tilt=0.03, dome=0.01, damage=0.9, moss=0, wet=0.14, lost=0.022, rust=0.25, settle=0.03, trodden=0.5),
+    'ruined': dict(seed=13, lay=lambda r: laid(r, 0.4, [(3, 2), (2, 2), (4, 2), (2, 3), (2, 1), (3, 1), (1, 2)], 0.05), src='src_limestone', src2='src_darkstone', tint=(0.56, 0.52, 0.46), joint=0.032, sink=0.04, tilt=0.035, dome=0.004, damage=1.5, moss=0.3, wet=0.2, lost=0.34),
 }
 
 # ------------------------------------------------------------------ fields that tile
@@ -201,9 +201,9 @@ def carve(kind):
     rocks = [painted(o['src'])] + ([painted(o['src2'])] if 'src2' in o else [])
     means = [r.mean((0, 1)) for r in rocks]
     if len(rocks) == 2: rocks[1] = rocks[1] * (means[0].mean() / means[1].mean()) * 0.8  # second quarry, close in value
-    deep = -0.075
+    deep = -0.048  # the joints are packed with earth, not open
     H = (deep + mid * 0.006 + fine * 0.004 + grain * 0.002).astype(np.float32)
-    C = lookup(grit, xx * 0.9, yy * 0.9).astype(np.float32) * 0.62
+    C = lookup(grit, xx * 0.9, yy * 0.9).astype(np.float32) * 1.05
     R = np.full((N, N), 0.96, np.float32)
     top = np.zeros((N, N), np.float32)  # how much of a stone's face a texel is
     medal = load_grey('hm_compass') if o.get('carved') else None
@@ -240,7 +240,7 @@ def carve(kind):
             r = rnd.uniform(0.04, 0.15) * min(1, size)
             d = np.hypot((px - q[0]) * rnd.uniform(0.6, 1.3), (py - q[1]) * rnd.uniform(0.6, 1.3)) + m * 0.014 + f * 0.007
             bite = np.maximum(bite, smooth(r, r * 0.45, d) * rnd.uniform(0.5, 1))
-        w = rnd.uniform(0.022, 0.05) * (1 + 0.5 * m) * (2.0 if o['dome'] > 0.02 else 1)
+        w = rnd.uniform(0.014, 0.034) * (1 + 0.5 * m) * (2.0 if o['dome'] > 0.02 else 1)
         face = smooth(0, np.maximum(w, 0.012), e)
         round_ = np.clip(e / (size * 0.42), 0, 1)
         h = h0 + tilt[0] * (px - c[0]) + tilt[1] * (py - c[1]) + o['dome'] * (np.sqrt(np.clip(1 - (1 - round_) ** 2, 0, 1)) - 1) + m * 0.0035 + low[win] * 0.004 + f * 0.0012
@@ -269,7 +269,7 @@ def carve(kind):
         tone = np.array(o['tint']) * (1 + rnd.normal(0, 0.13)) * (1 + rnd.normal(0, 0.02, 3))
         if small: tone = np.array(o['inlay']) * (1 + rnd.normal(0, 0.1))
         col = col * tone
-        col *= (0.72 + 0.28 * smooth(0.0, 0.16, e))[..., None]           # grime gathers at the edge
+        col *= (0.8 + 0.2 * smooth(0.0, 0.14, e))[..., None]           # grime gathers at the edge
         col *= (1 + 0.10 * smooth(0.1, 0.3, e) * smooth(-0.6, 0.9, low[win]))[..., None]  # and feet polish the middle
         col = col * (1 - worn[..., None] * 0.55) * (1 - bite[..., None] * 0.18) * (1 - smooth(0.001, 0.006, pit)[..., None] * 0.4)
         if o.get('trodden'):  # the way across the room, rubbed pale and smooth

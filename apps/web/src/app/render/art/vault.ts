@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 import { KIT, isKit, loadKit } from './kit-props';
 import { heightFog, withHeightFog } from './height-fog';
-import { bakeLamps, bedrockMaterial, flames, lampField, lampLit, masonSlot, veiled, type Flame, type Lamp } from './masonry';
+import { bakeLamps, bedrockMaterial, flames, lampField, lampLit, masonSlot, shafts, veiled, type Flame, type Lamp } from './masonry';
 import { buildPavement, quarterOwner } from './pavement';
 import type { TerrainShape } from './terrain';
 
@@ -54,7 +54,11 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
     const h = to - from;
     if (h < 0.05) return;
     put('core', { x, y: from, z, turn, cell, k: h, wide });
-    if (h > 1.6 && !wide && from < water && hash(x * 1.7, z * 2.3) < 0.3) put(h > 2.8 && hash(z, x) < 0.5 ? 'ivy_b' : 'ivy_a', { x, y: to, z, turn, cell });
+    // ivy grows in patches, no two strands of a length
+    if (h > 1.6 && !wide && from < water && hash(Math.floor(x / 3), Math.floor(z / 3)) < 0.6 && hash(x * 1.7, z * 2.3) < 0.55) {
+      const off = (hash(z * 3.1, x) - 0.5) * 0.5, long = 0.45 + hash(x, z * 1.3) * 0.95;
+      put(h > 2.8 && hash(z, x) < 0.5 ? 'ivy_b' : 'ivy_a', { x: x + Math.cos(turn) * off, y: to, z: z - Math.sin(turn) * off, turn, cell, k: long, wide: [0.7 + hash(z, x * 2.7) * 0.5, 1] });
+    }
     if (h < 0.75) { put('retain_half', { x, y: from, z, turn, cell, k: h / 0.5, wide }); return; }
     const n = Math.round(h), k = h / n;
     for (let i = 0; i < n; i++) put('retain', { x, y: from + i * k, z, turn, cell, k, wide });
@@ -176,10 +180,10 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
     while (n < 5 && room(...at(a + n))) n++;
     const through = Array.from({ length: n }, (_, i) => i).every((i) => room(...at(a + i, 1)) && room(...at(a + i, -1)));
     if (n > 4 || !built(...at(a + n)) || !through || ![1, -1].some((s) => room(...at(a - 1, s)) && room(...at(a + n, s)))) continue;
-    spans.add(`${along},${a},${n},${b}`);
+    spans.add(`${along},${a},${n},${b}`); // a wide one (r) has often lost its crown
     if (spans.has(`${along},${a},${n},${b - 1}`)) continue;
     const [ex, ey] = at(a - 1), [gx, gy] = at(a + n), y = Math.max(map.groundY(ex, ey), map.groundY(gx, gy)), mid = a + n / 2;
-    put(`portal_${n}`, { x: along ? b + 0.5 : mid, y, z: along ? mid : b + 0.5, turn: along * Math.PI / 2, cell: ey * W + ex, fold: y - 0.5, sink: 4.2 });
+    put(`portal_${n}${n > 2 && hash(a + b * 3, b) < 0.5 ? 'r' : ''}`, { x: along ? b + 0.5 : mid, y, z: along ? mid : b + 0.5, turn: along * Math.PI / 2 + (hash(b, a) < 0.5 ? Math.PI : 0), cell: ey * W + ex, fold: y - 0.5, sink: 4.2 });
     a += n;
   }
 
@@ -190,9 +194,9 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
       const h = hash(x * 5 + dx * 3 + out, y * 7 + dy), a = hash(y + out, x) - 0.5, px = x + 0.5 + dx * (out + h * 0.5) + dy * a, pz = y + 0.5 + dy * (out + h * 0.5) + dx * a;
       let clear = true;
       for (const [ex, ey] of [[-1.3, 0], [1.3, 0], [0, -1.3], [0, 1.3], [-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9], [0, 0]] as const) { const cx = Math.floor(px + ex), cy = Math.floor(pz + ey); if (room(cx, cy) || (!ex && !ey && built(cx, cy))) clear = false; }
-      if (!clear || h > (out < 2 ? 0.62 : 0.5)) continue;
+      if (!clear || h > (out < 2 ? 0.85 : 0.7)) continue;
       const k = 0.75 + hash(px, pz) * 0.75;
-      put(h < 0.2 ? 'crag_a' : h < 0.42 ? 'crag_b' : 'crag_c', { x: px, y: map.groundY(x, y) - 0.45 - (out - 1) * 0.35, z: pz, turn: h * 40, cell: key, k, wide: [k, k] });
+      put(h < 0.28 ? 'crag_a' : h < 0.56 ? 'crag_b' : 'crag_c', { x: px, y: map.groundY(x, y) - 0.45 - (out - 1) * 0.35, z: pz, turn: h * 40, cell: key, k, wide: [k, k] });
     }
   }
 
@@ -216,7 +220,9 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
         const d = DIRS.findIndex(([ex, ey]) => ex === rx * s && ey === rz * s);
         stack(lx + 0.5, ly + 0.5, d * Math.PI / 2, cell, floor(lx, ly) - (isWet(map, lx, ly) ? 0.5 : 0), h);
         const end = (e: number, py: number, kind: string) => post(kind, x + 0.5 + rx * s * 0.5 + dx * 0.66 * e, py, y + 0.5 + rz * s * 0.5 + dy * 0.66 * e, cell);
-        if (!shape.profile(x + dx, y + dy)) end(1, stair.hi * 0.5, 'newel_lamp');
+        // a great flight is lit at both ends, a short one only at its foot
+        let drop = 0; for (let i = 0; shape.profile(x - dx * i, y - dy * i); i++) drop++;
+        if (!shape.profile(x + dx, y + dy)) end(1, stair.hi * 0.5, drop > 2 ? 'newel_lamp' : 'newel');
         if (!shape.profile(x - dx, y - dy)) end(-1, h, 'newel_lamp');
       }
       continue;
@@ -275,27 +281,37 @@ export function vaultLamps(map: GameMap, places: Record<string, Place[]>): Lamp[
     for (const p of places[kind] ?? []) { const c = Math.cos(p.turn), s = Math.sin(p.turn); out.push({ x: p.x + at[0] * c + at[2] * s, y: p.y + at[1], z: p.z - at[0] * s + at[2] * c, color, power, reach }); }
   };
   // pools of light with the dark between them: only the great fires reach far
-  from('newel_lamp', [0, 1.45, 0], 0xff9640, 3.6, 5.2);
-  from('bay_shelf', [0, 1.95, 0.75], 0xffa04a, 1.3, 3.8); from('bay_window', [0, 1.6, 0.85], 0xffa550, 2.1, 4.8); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.3, 3.2); from('bay_hearth', [0, 0.6, 0.85], 0xff7a28, 7, 8);
+  from('newel_lamp', [0, 1.45, 0], 0xff9640, 3.4, 4.6);
+  from('bay_shelf', [0, 1.95, 0.75], 0xffa04a, 0.55, 2.8); from('bay_window', [0, 1.6, 0.85], 0xffa550, 1.7, 3.5); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.1, 2.4); from('bay_hearth', [0, 0.6, 0.85], 0xff9640, 5.5, 6);
   from('tunnel', [0, 0.8, -0.1], water, 3.4, 4.6);
   for (const d of map.def.decor) {
     if (d.kind.startsWith('bay_') || !isKit(d.kind)) continue;
     const spec = KIT[d.kind], a = FACE[d.face] * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), y = map.groundY(d.x, d.y);
-    for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 1.6, 3.4 + (spec.blaze ?? 0.6)], [spec.warm, 0xffa550, 3, 6], [spec.rune, 0x4fdcff, 2, 5]] as const)
+    for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 0.9, 2.2 + (spec.blaze ?? 0.6) * 0.75], [spec.warm, 0xffa550, 2.8, 4], [spec.rune, 0x4fdcff, 2, 5]] as const)
       if (at) out.push({ x: d.x + 0.5 + at[0] * c + at[2] * s, y: y + at[1] + 0.2, z: d.y + 0.5 - at[0] * s + at[2] * c, color, power, reach });
+    // from up behind the halls, slanting towards whoever looks
+    if (spec.beam) out.push({ x: d.x - 1.3, y: y + 4.6, z: d.y - 1.1, color: 0xa8cfe0, power: 5, reach: 9, beam: { to: [d.x + 0.5, y, d.y + 0.5], r: spec.beam } });
   }
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'F') out.push({ x: x + 0.5, y: map.groundY(x, y) + 1.2, z: y + 0.5, color: 0xff9038, power: 4.5, reach: 8.5 });
-  if (fires) for (const l of out) if (l.color !== water) { l.color = fires.color; l.power *= fires.power; }
+  if (fires) for (const l of out) if (l.color !== water && !l.beam) { l.color = fires.color; l.power *= fires.power; }
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isWet(map, x, y) && (x + y * 2) % 4 === 0) out.push({ x: x + 0.5, y: map.groundY(x, y) + 0.12, z: y + 0.5, color: water, power: 0.5, reach: 5, water: true });
   return out;
 }
 
-/** What stops the light: floors, the thin walls, the rock behind them. */
+/** What stops the light: floors, the thin walls, the rock behind them, and the bulk of what stands in the rooms. */
 function solidity(map: GameMap, shape: Pick<TerrainShape, 'profile'>) {
+  const enc = map.def.mission?.encounter, stuff = new Map<number, [number, number, number, number, number][]>();
+  const stand = (x: number, y: number, [w, d, h]: [number, number, number], side = false) => {
+    const a = side ? d : w, b = side ? w : d, box: [number, number, number, number, number] = [x + 0.5 - a, x + 0.5 + a, y + 0.5 - b, y + 0.5 + b, map.groundY(x, y) + h];
+    for (let j = Math.floor(box[2]); j <= Math.floor(box[3]); j++) for (let i = Math.floor(box[0]); i <= Math.floor(box[1]); i++) { const c = j * map.width + i; (stuff.get(c) ?? stuff.set(c, []).get(c)!).push(box); }
+  };
+  for (const d of map.def.decor) if (isKit(d.kind) && KIT[d.kind].bulk) stand(d.x, d.y, KIT[d.kind].bulk!, FACE[d.face] % 2 === 1);
+  // shortcut: a pillar keeps its shadow after it falls, bake again on collapse if it ever shows
+  for (const s of enc?.supports ?? []) stand(s.x, s.y, KIT.vault_support.bulk!);
   const floor = (x: number, y: number) => { const p = shape.profile(x, y); return p ? (p.lo + p.hi) / 4 : map.groundY(x, y); };
   return (x: number, y: number, z: number) => {
     const cx = Math.floor(x), cz = Math.floor(z);
-    if (isRoom(map, cx, cz)) return y < floor(cx, cz);
+    if (isRoom(map, cx, cz)) return y < floor(cx, cz) || !!stuff.get(cz * map.width + cx)?.some(([x0, x1, z0, z1, top]) => y < top && x > x0 && x < x1 && z > z0 && z < z1);
     const u = x - cx - 0.5, v = z - cz - 0.5, a = [cx + Math.sign(u), cz] as const, b = [cx, cz + Math.sign(v)] as const, c = [cx + Math.sign(u), cz + Math.sign(v)] as const;
     // off the wall's own two feet, a wall cell is the floor of the room beside it
     const mine = Math.abs(u) > 0.24 && isRoom(map, ...a) ? a : Math.abs(v) > 0.24 && isRoom(map, ...b) ? b : Math.abs(u) > 0.24 && Math.abs(v) > 0.24 && isRoom(map, ...c) ? c : null;
@@ -329,9 +345,9 @@ function bedrock(map: GameMap) {
     let sum = 0, all = 0, near = 99, foot = 99; // between two walls of different height it lies at the foot of the higher
     for (const [wx, wz, h] of walls) { if (Math.max(Math.abs(wx - x), Math.abs(wz - z)) < 1.01) foot = Math.min(foot, h); const d2 = (wx - x) ** 2 + (wz - z) ** 2, w = 1 / (d2 + 0.15) ** 2; sum += w * h; all += w; near = Math.min(near, d2); }
     const d = Math.max(0, Math.sqrt(near) - 0.7), rough = noise(x * 0.7, z * 0.7) * 1.1 + noise(x * 1.9 + 5, z * 1.9) * 0.5 - 0.75;
-    const y = Math.min(sum / (all || 1), foot) + 0.18 + rough * Math.min(1.5, d * 0.45) - Math.max(0, d - 1.4) * 0.4;
+    const y = Math.min(sum / (all || 1), foot) + 0.18 + (rough + noise(x * 4.3, z * 4.3 + 9) * 0.5 - 0.25) * Math.min(1.6, 0.12 + d * 0.95) - Math.max(0, d - 0.9) ** 1.5 * 0.9; // a rim of it about the walls, then the drop
     pos.push(x, y, z);
-    const shade = (0.6 + noise(x * 1.3 + 9, z * 1.3) * 0.5) * Math.max(0.35, 1 - d * 0.09);
+    const shade = (0.6 + noise(x * 1.3 + 9, z * 1.3) * 0.5) * Math.max(0.05, 1 - d * 0.3);
     col.push(shade, shade * 1.02, shade * 1.06); uv.push((x + y * 0.7) * 0.22, (z + y * 0.7) * 0.22);
   }
   for (let k = 0; k < nz - 1; k++) for (let i = 0; i < nx - 1; i++) {
@@ -379,7 +395,7 @@ export function buildVault(map: GameMap, shape: TerrainShape) {
   const arches: { p: Place; i: number; pose: THREE.InstancedBufferAttribute; half: number; t: number }[] = [], ray = new THREE.Vector3();
   for (const { kind, places, pose } of kinds) places.forEach((p, i) => {
     lay(pose, i, p, 1);
-    if (kind.startsWith('portal_')) arches.push({ p, i, pose, half: +kind.slice(7) / 2 + 0.3, t: 1 });
+    if (kind.startsWith('portal_')) arches.push({ p, i, pose, half: parseInt(kind.slice(7)) / 2 + 0.3, t: 1 });
     else if (p.fold !== undefined) (byCell.get(p.cell) ?? byCell.set(p.cell, []).get(p.cell)!).push({ pose, p, i });
   });
 
@@ -391,6 +407,12 @@ export function buildVault(map: GameMap, shape: TerrainShape) {
   lampField.lmWater.value = waterTop(map);
   const lamps = vaultLamps(map, all), light = bakeLamps(map, lamps, solidity(map, shape));
   owned.push(light);
+  const beams = shafts(lamps);
+  group.add(beams.group); owned.push(beams);
+  // the fires nearest to water, for it to mirror
+  const shore = (f: Flame) => { let d = 9; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (isWet(map, Math.floor(f.x) + i, Math.floor(f.z) + j)) d = Math.min(d, Math.hypot(i, j)); return d; };
+  const mirrored = burning.map((f) => ({ f, d: shore(f) })).filter((o) => o.d < 5).sort((a, b) => a.d - b.d);
+  lampField.lmFire.value.forEach((v, i) => { const f = mirrored[i]?.f; v.set(f?.x ?? 0, (f?.y ?? 0) + (f?.size ?? 0) * 0.4, f?.z ?? 0, f?.size ?? 0); });
   const seen = new THREE.DataTexture(new Uint8Array(W * map.height).fill(255), W, map.height, THREE.RedFormat);
   seen.minFilter = seen.magFilter = THREE.LinearFilter; seen.unpackAlignment = 1; seen.needsUpdate = true;
   lampField.lmSeen.value = seen;

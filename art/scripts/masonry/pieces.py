@@ -45,7 +45,7 @@ def round_hole(cx, z, r, sill=0.0, ring=0.16):
 
 def head(p, x0, x1, frieze=None):
     """What crowns a wall, and is left as a parapet when it sinks: moulding, cornice and coping."""
-    if frieze: p.row(frieze, x0, x1, 2.60, F + 0.05, 0.16, 0.24, length=1.0, tint=PALE)
+    if frieze: p.row(frieze, x0, x1, 2.60, F + 0.05, 0.16, 0.24, length=1.0, tint=PALE * 1.5)
     p.row('cornice', x0, x1, 2.84, F + 0.07, 0.30, 0.25, tint=1.04)
     p.row(('slab_1', 'tread_2', 'tread_0'), x0, x1, 3.03, -0.155, 0.36, 0.14, length=0.75, tint=PALE)
 
@@ -53,7 +53,7 @@ def head(p, x0, x1, frieze=None):
 def half_wall(p, x0=-0.5, x1=0.5, hole=None, top=None, frieze=None, sill=0.0):
     p.box(((x0 + x1) / 2 + 0.065, -0.04, 1.45), (x1 - x0 - 0.21, 0.08, 2.9), MORTAR)
     p.box(((x0 + x1) / 2, -0.012, 1.45), (x1 - x0, 0.02, 2.9), MORTAR)  # closed behind; the core is kept back from both ends, where the courses are toothed
-    if sill <= 0.3: p.row('plinth', x0, x1, 0.15, F + 0.07, 0.30, 0.30, tint=0.94)
+    p.row('plinth', x0, x1, 0.15, F + 0.07, 0.30, 0.30, tint=0.94)
     p.leaf(x0, x1, 0.3, 2.46 if frieze else 2.72, F, hole=hole, top=top)
     if top is None: head(p, x0, x1, frieze)
 
@@ -155,6 +155,8 @@ def wall_back(p):
     """The side of a wall that looks out into the dark: seen only from above and past its edge."""
     p.leaf(-0.5, 0.5, -0.05, 2.9, F, depth=0.2, course=0.5, tint=DIM)
     p.box((0, 0.0, 1.42), (0.94, 0.08, 2.85), MORTAR)
+    for i in range(8):  # its core, seen where the next stretch has gone down
+        for sg in (-1, 1): p.put(f'rubble_{p.rnd.integers(3)}', (sg * 0.43, p.rnd.uniform(-0.02, 0.05), 0.2 + i * 0.35), (0.2, 0.3, 0.38), turn=p.rnd.uniform(0, 6), tint=DIM, jitter=0.1)
     p.row(('slab_1', 'tread_2', 'tread_0'), -0.5, 0.5, 3.03, -0.155, 0.34, 0.14, length=0.75)
 
 
@@ -357,15 +359,33 @@ def bay_hearth(p):
 
 
 # ------------------------------------------------------------------ openings between rooms
-def portal(p, n):
-    """An arch of n cells between two rooms, the wall going on over it; both faces."""
-    w = n / 2; r = {1: 0.42, 2: 0.9, 3: 1.36, 4: 1.84}[n]; z = {1: 1.75, 2: 1.42, 3: 1.16, 4: 0.68}[n]; ring = 0.3
-    for t in (0, PI):
-        p.leaf(-w - 0.1, w + 0.1, z, 2.72, F, turn=t, hole=lambda a, b: (0, max(0.0, math.sqrt(max((r + ring * 0.6) ** 2 - max(a - z, 0) ** 2, 0)))), tooth=0)
-        p.row('cornice', -w, w, 2.84, F + 0.07, 0.30, 0.25, turn=t, tint=1.04)
-    p.row(('slab_1', 'tread_2', 'tread_0'), -w, w, 3.03, 0, 0.66, 0.14, length=0.75, tint=PALE)
-    p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE)
-    p.put('block', (0, 0, z + r + ring * 0.55), (0.26, 0.74, ring * 1.35), tint=1.12)
+def portal(p, n, fallen=False):
+    """An arch of n cells between two rooms, seen from both sides. The hall over it is gone: at one end the wall still stands to
+    its coping, at the other it has come down to the back of the ring. `fallen`: the crown went with it."""
+    w = n / 2; r = {1: 0.42, 2: 0.9, 3: 1.36, 4: 1.84}[n]; z = {1: 1.75, 2: 1.42, 3: 1.16, 4: 0.68}[n]; ring = 0.3; whole = 0.62 if fallen else 0.3
+    back = lambda x: z + math.sqrt(max((r + ring) ** 2 - x * x, 0))
+    ends = (0.36, 0.70) if fallen else (1, 1)  # of the half turn, where the ring breaks off
+    missing = lambda x: fallen and math.cos(PI * ends[1]) * (r + ring) < x < math.cos(PI * ends[0]) * (r + ring)
+    def top(x):
+        if x > w * whole: return 2.72
+        if missing(x): return 0.0
+        return min(2.72, max(back(x) + 0.06 + 0.13 * math.sin(x * 6.3 + n), 2.35 if x < -w * 0.93 and not fallen else 0))
+    for t, s in ((0, 1), (PI, -1)):
+        p.leaf(-w - 0.1, w + 0.1, z, 2.72, F, turn=t, hole=lambda a, b: (0, max(0.0, math.sqrt(max((r + ring * 0.6) ** 2 - max(a - z, 0) ** 2, 0)))), tooth=0, top=lambda x: top(x * s))
+        p.row('cornice', *sorted((w * whole * s, w * s)), 2.84, F + 0.07, 0.30, 0.25, turn=t, tint=1.04)
+    p.row(('slab_1', 'tread_2'), w * whole, w, 3.03, 0, 0.66, 0.14, length=0.75, tint=PALE)
+    m = max(4, round(w * 7))
+    for i in range(m):  # its heart, bare where the facing fell
+        x = -w + (i + 0.5) * w * (1 + whole) / m; h = top(x) - 0.12; low = max(z, back(x) - 0.1) if abs(x) < r + ring else 0.2
+        if h - low < 0.03: continue
+        p.box((x, 0, (h + low) / 2), (w * (1 + whole) / m + 0.01, 0.34, h - low), MORTAR)
+        if h > low + 0.05: p.put(f'rubble_{i % 3}', (x, p.rnd.uniform(-0.12, 0.12), h + 0.03), (0.3, 0.38, 0.2), turn=i * 1.7, tint=DIM, jitter=0.25)
+    if fallen:
+        p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, end=PI * ends[0]); p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, start=PI * ends[1])
+        for i in range(9): p.put(f'rubble_{i % 3}', (-w + 0.16 + abs(p.rnd.normal(0, 0.2)), p.rnd.uniform(-0.62, 0.62), 0.06), np.array((0.3, 0.26, 0.2)) * p.rnd.uniform(0.6, 1.1), turn=i * 0.9, jitter=0.35)
+    else:
+        p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE)
+        p.put('block', (0, 0, z + r + ring * 0.55), (0.26, 0.74, ring * 1.35), tint=1.12)
     m = round(z / 0.33)
     for sg in (-1, 1):  # the jambs, bonded right through
         for i in range(m): p.put(p.pick(0.68), (sg * (w - 0.02), 0, (i + 0.5) * z / m), (0.70 if i % 2 else 0.62, 2 * (w - r) + 0.04, z / m - 0.006), turn=PI / 2, tint=1.02)
@@ -387,6 +407,14 @@ def portal_3(p): portal(p, 3)
 
 @piece
 def portal_4(p): portal(p, 4)
+
+
+@piece
+def portal_3r(p): portal(p, 3, True)
+
+
+@piece
+def portal_4r(p): portal(p, 4, True)
 
 
 # ================================================================== terraces: these hang from the edge y = +0.5 of the cell below
@@ -550,15 +578,15 @@ def newel_lamp(p): stele(p, 0.38, 0.98, lamp=True)
 @piece
 def steps_a(p, order=0):
     """Five long pale treads hollowed by feet over dark risers; a joint only here and there."""
-    joints = (None, -0.08, None, 0.2, None)
+    joints = (None, None, 0.17, None, None)
+    straight = lambda q: np.column_stack([q[:, 0], np.where(q[:, 1] < -0.13, -0.2 + (q[:, 1] + 0.2) * 0.4, q[:, 1]), q[:, 2]])  # a nose cut to a line, only a little worn
     p.box((0, 0.25, 0.2), (1, 0.5, 0.3), MORTAR)
     p.box((0, -0.36, -0.17), (1, 0.3, 0.2), MORTAR)  # its foot, under the edge of the paving
     for k in range(5):
         y, z, at = -0.5 + k * 0.2, (k + 1) * 0.2, joints[(k + order) % 5]
         p.box((0, y + 0.32, z - 0.14), (1, 0.4, 0.2), MORTAR)
         for a, b in ((-0.53, 0.53),) if at is None else ((-0.53, at), (at, 0.53)):  # into its neighbours: no joint where one cell meets the next
-            p.put(f'tread_{p.rnd.integers(3)}', ((a + b) / 2, y + 0.15, z - 0.045 + p.rnd.normal(0, 0.003)), (b - a - 0.004, 0.4, 0.09), turn=PI * p.rnd.integers(2), tint=PALE * 1.06, jitter=0.002, vary=0.2)  # one tone: a step has to read right across the flight
-            pos, *_, col = p.parts['stone'][-1]; col[:, :3] *= np.clip(1.12 - (pos[:, 1:2] - y + 0.02) * 3.4, 0.42, 1.12)  # in shade at the back, under the next: from above, all that tells a step from a slab
+            p.put(('tread_0', 'slab_1', 'slab_1', 'tread_2', 'slab_1')[(k + order) % 5], ((a + b) / 2, y + 0.15, z - 0.045 + p.rnd.normal(0, 0.003)), (b - a - 0.004, 0.4, 0.09), tint=PALE * 1.02, jitter=0.002, vary=0.2, bend=straight)  # one tone: a step has to read right across the flight
         p.row(('long_0', 'long_1', 'long_2'), -0.5, 0.5, z - 0.15, y + 0.13, 0.16, 0.12, length=1.0, tint=0.42)  # set back: a line of shade under every nosing
 
 
@@ -605,7 +633,8 @@ def sunk_a(p, high=1.35, lean=0.05):
     while z < high:
         h = p.rnd.uniform(0.34, 0.46); o = (z - 0.4) * lean
         p.put('drum', (o + p.rnd.normal(0, 0.008), p.rnd.normal(0, 0.008), z + h / 2), (0.52, 0.52, h - 0.005), turn=k * 0.8, tilt=(0, lean), tint=0.86); z += h; k += 1
-    p.put('rubble_1', ((z - 0.4) * lean, 0, z + 0.01), (0.42, 0.42, 0.2), tint=0.9, jitter=0.3)
+    snap = lambda q: np.column_stack([q[:, 0], q[:, 1], np.where(q[:, 2] > 0, q[:, 2] * (0.62 + 1.5 * q[:, 0] + 0.16 * np.sin(q[:, 1] * 17 + q[:, 0] * 9)), q[:, 2])])  # the last drum, broken across
+    p.put('drum', ((z - 0.4) * lean, 0, z + 0.2), (0.52, 0.52, 0.4), turn=k * 0.8 + 0.6, tilt=(0, lean), bend=snap, tint=0.92)
     for i in range(3): p.put(f'rubble_{i}', (0.42 * math.cos(i * 2.2 + 1), 0.4 * math.sin(i * 2.2 + 1), 0.08), (0.3, 0.26, 0.2), turn=i, tint=0.7, jitter=0.3)
 
 
@@ -666,18 +695,17 @@ def pillar(p, state):
             if state == 'cracked' and (i + a) % 3 == 0: continue
             p.put('shaft', (math.cos(t) * 0.33 + off, math.sin(t) * 0.33 + off * 0.6, z - h / 2), (0.15, 0.15, h), jitter=0.004, tint=PALE)
     capital(p, (0, 0, z + 0.22), (0.98, 0.98, 0.48))
-    p.put('block', (0, 0, z + 0.58), (0.66, 0.66, 0.26), tint=PALE)
-    p.put('block', (0, 0, z + 0.84), (0.46, 0.46, 0.3), turn=PI / 4, tint=PALE)
-    # the ribs of the vault it carried, broken off where they leaned out
-    rr = 1.7
-    for k, n in enumerate((3, 2, 3, 2)):
-        t = k * PI / 2 + PI / 4; out = np.array((math.cos(t), math.sin(t), 0.0)); side = np.array((-out[1], out[0], 0.0))
+    # the arches it carried spring from it four ways and break off, no two at the same height
+    z += 0.46; inner, thick, step = 1.15, 0.3, 0.2; rad = inner + thick / 2
+    p.put('block', (0, 0, z + 0.19), (0.56, 0.56, 0.38), tint=PALE * 0.94)
+    keep = lambda q: np.column_stack([q[:, 0] * (1 + q[:, 2] / rad), q[:, 1], q[:, 2]])
+    for k, n in enumerate((3, 2, 4, 2) if state == 'cracked' else (5, 3, 4, 2)):
+        t = k * PI / 2; out = np.array((math.cos(t), math.sin(t), 0.0)); side = np.array((-out[1], out[0], 0.0)); up = np.array((0.0, 0.0, 1.0))
         for i in range(n):
-            a = PI - (i + 0.5) * 0.125; c, s_ = math.cos(a - PI / 2), math.sin(a - PI / 2)
-            basis = np.column_stack([out * c + (0, 0, s_), side, out * -s_ + (0, 0, c)])
-            at = out * (0.2 + rr + math.cos(a) * rr) + (0, 0, z + 0.5 + math.sin(a) * rr)
-            p.put(f'wedge_{i % 2}', at, (rr * 0.13 * (1.0 if i < n - 1 else 0.8), 0.27, 0.3 * (1 if i < n - 1 else 0.8)), basis=basis, tint=PALE)
-    p.put('rubble_1', (0.02, 0.0, z + 1.0), (0.42, 0.4, 0.16), tint=0.9, jitter=0.1)
+            a = PI - (i + 0.5) * step; c, s_ = math.cos(a - PI / 2), math.sin(a - PI / 2)
+            whole = i < n - 1
+            p.put(f'wedge_{i % 2}', out * (0.44 + inner + math.cos(a) * rad) + up * (z + math.sin(a) * rad), (rad * step - 0.006, 0.4 if whole else 0.33, thick if whole else thick * 0.8), basis=np.column_stack([out * c + up * s_, side, out * -s_ + up * c]), bend=keep, tint=PALE, jitter=0.003 if whole else 0.05)
+    for i in range(3): p.put(f'rubble_{i}', (0.13 * math.cos(i * 2.1), 0.13 * math.sin(i * 2.1), z + 0.44), (0.32, 0.3, 0.2), turn=i * 1.3, jitter=0.15, tint=PALE * 0.9)
     if state == 'cracked':
         for zz in (1.15, 1.9): p.put('hoop', (0.02, 0.01, zz), (0.84, 0.84, 0.09))
         for i in range(7): a = r.uniform(0, 6.3); p.put(f'rubble_{i % 3}', (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.05), np.array((0.22, 0.2, 0.15)) * r.uniform(0.5, 1), turn=a, jitter=0.4)
@@ -725,6 +753,25 @@ def main():
     if '--no-optimize' not in sys.argv:
         with ThreadPoolExecutor(4) as pool: assert all(pool.map(slim, done))
         print('glb total', sum(p.stat().st_size for p in done) // 1024, 'KB')
+    if asked and (BLENDS / 'kit.blend').exists(): mend_kit(['mason_' + n for n in names])
+
+
+def mend_kit(names):
+    """Puts pieces built on their own in the place of the old ones in kit.blend, which the renders read."""
+    patch = BLENDS / 'kit-patch.blend'
+    bpy.data.libraries.write(str(patch), {bpy.data.objects[n] for n in names})
+    bpy.ops.wm.open_mainfile(filepath=str(BLENDS / 'kit.blend'))
+    home = {n: bpy.data.objects[n].location.copy() for n in names if n in bpy.data.objects}
+    for n in home: bpy.data.objects.remove(bpy.data.objects[n])
+    with bpy.data.libraries.load(str(patch)) as (src, dst): dst.objects = list(names)
+    for n, ob in zip(names, dst.objects):
+        bpy.context.scene.collection.objects.link(ob); ob.name = n
+        if n in home: ob.location = home[n]
+    assert all(n in bpy.data.objects for n in names)
+    bpy.ops.outliner.orphans_purge(do_recursive=True)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(BLENDS / 'kit.blend'), compress=True)
+    patch.unlink(); print('kit.blend mended:', *names)
 
 
 def sheet(n, ground):

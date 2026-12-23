@@ -9,7 +9,7 @@ const shot = (name: string) => ({ path: `docs/evidencias/rellegar/${name}.jpg`, 
 async function open(page: Page, mapId: string) {
   await fastSettings(page);
   await page.goto('/');
-  await page.getByTestId('new-game').click();
+  await page.getByTestId('new-game').click({ timeout: 150_000 }); // the click returns once the first board is up, and other sessions may hold the GPU
   await page.waitForFunction(() => (window as any).__aoth?.game?.board);
   await page.evaluate((id) => (window as any).__aoth.game.session.startLocal(7, id), mapId);
   await page.waitForFunction((id) => (window as any).__aoth.game.board?.map.def.id === id, mapId);
@@ -25,9 +25,14 @@ const use = async (page: Page, heroId: string, objectId: string) => {
 };
 const look = (page: Page, x: number, y: number, dist: number, floor: 'auto' | -1 | 0 | 1 = 'auto') => page.evaluate(async (v) => {
   const b = (window as any).__aoth.game.board;
-  await new Promise((r) => setTimeout(r, 700)); // the camera may still be on its way to who was just put down
-  b.setFloorView(v.floor); b.setOverlay([]); b.focusOn({ x: v.x, y: v.y }, true, v.dist);
-  await new Promise((r) => setTimeout(r, 1200));
+  const rest = (ms: number) => new Promise((r) => setTimeout(r, ms)), late = performance.now() + 60_000;
+  await rest(700);
+  // the camera may still be on its way to who was just put down, and on a loaded machine that way is long
+  do {
+    while (b.tween.busy && performance.now() < late) await rest(100);
+    b.setFloorView(v.floor); b.setOverlay([]); b.focusOn({ x: v.x, y: v.y }, true, v.dist);
+    await rest(1200);
+  } while (Math.hypot(b.target.x - v.x - 0.5, b.target.z - v.y - 0.5) > 0.1 && performance.now() < late);
   for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r)); // on a loaded machine the first frame of a new view may take longer than that
 }, { x, y, dist, floor });
 
@@ -148,9 +153,22 @@ test('II: se apunta, se baja y se combate entre la terraza, la escalinata y el m
   expect((await view(page))!.log.length).toBeGreaterThan(before);
   expect((await view(page))!.units['sylra']!.ap).toBeLessThan(2);
   await place(page, 'eldric', 9, 20); await place(page, 'maelis', 12, 14);
-  await page.evaluate(() => { const b = (window as any).__aoth.board; b.setPath(null); b.setSelected('sylra'); });
-  await look(page, 10, 18, 21);
-  await page.screenshot(shot('combate-alturas'));
+  // what a player has on screen: whose turn it is, how far they can go over the heights, and who is against them
+  const archers = Object.values((await view(page))!.units).filter((u) => u.defId === 'goblin_archer' && !u.dead).map((u) => u.id);
+  const turn = async (id: string, at: [number, number], x: number, y: number, dist: number, name: string) => {
+    await ready(id); await place(page, id, ...at); // the move is also what shows the new turn on screen
+    await page.mouse.move(960, 30);
+    await look(page, x, y, dist);
+    await page.evaluate(() => (window as any).__aoth.game.refreshOverlays());
+    expect(await page.evaluate(() => (window as any).__aoth.board.overlay.count)).toBeGreaterThan(8);
+    await page.waitForTimeout(400);
+    await page.screenshot(shot(name));
+  };
+  if (archers[1]) await place(page, archers[1], 8, 21);
+  await turn('sylra', [9, 15], 10, 17, 24, 'combate-alturas');
+  await turn('kael', [8, 19], 8, 18, 16, 'combate-escalinata');
+  await place(page, 'maelis', 21, 15); await place(page, foe, 22, 13); if (archers[1]) await place(page, archers[1], 18, 11);
+  await turn('kael', [19, 13], 20, 13, 15, 'combate-sala');
   expect(errors).toEqual([]);
 });
 

@@ -799,26 +799,31 @@ function twilightWater(m: THREE.MeshStandardMaterial) {
     own.call(m, sh, r);
     Object.assign(sh.uniforms, underUniforms, lampField);
     sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;' + UNDER_GLSL + LAMP_GLSL).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform vec4 lmFire[12];' + UNDER_GLSL + LAMP_GLSL).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       vec2 wp = vWp.xz - vec2(.11, .05) * uFlowTime; // one drift for all: the flow turns, and following it would tear the clouds
       vec2 warp = vec2(hfNoise(wp * .9 + uFlowTime * .05), hfNoise(wp * .9 + 9. - uFlowTime * .04));
       float cloud = hfNoise(wp * 1.5 + warp * 2.2) * .62 + hfNoise(wp * 3.7 + warp * 3.) * .38;
       float lit = 1. + hfUnder * (hfSpread > 1. ? 1.1 : 2.2); // under the vault the canal is a lamp
       if (hfSpread > 1.) cloud = mix(.34, cloud, .62) + smoothstep(.3, .75, hfNoise(wp * .3 + 4.)) * .34 - .13 + (hfNoise(wp * 9. + warp * 4.) - .5) * .16; // an open pool: banks of milk over dark water, and ripples
       if (hfSpread > 1.) { // under a roof the light comes up in places, and the rest is deep and black: it stays put while the clouds go by
-        lit *= mix(.1, .74, smoothstep(.36, .74, hfNoise(vWp.xz * .31 + 21.) * .7 + hfNoise(vWp.xz * .83 + 5.) * .3));
+        lit *= mix(.42, .8, smoothstep(.36, .74, hfNoise(vWp.xz * .31 + 21.) * .7 + hfNoise(vWp.xz * .83 + 5.) * .3));
         diffuseColor.rgb *= .5;
       }
       float vein = pow(1. - abs(2. * hfNoise(wp * 2.1 + warp * 1.7) - 1.), 9.);
       float bank = 1. - smoothstep(.5, .6, vColor.a);
       totalEmissiveRadiance += (mix(vec3(.008, .085, .12), vec3(.006, .15, .14), hfUnder) * smoothstep(.34, .78, cloud) + vec3(.03, .12, .14) * vein * .3 * (1. - hfUnder)) * lit;
+      if (hfSpread > 1.) totalEmissiveRadiance += vec3(.002, .042, .041) * hfUnder * (.6 + .8 * cloud); // even its dark is water, never a hole
       float foam = bank * smoothstep(.62, .85, hfNoise(wp * 6. + warp * 2.) * .65 + bank * .35);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .85, .88), foam * .8) * (1. - hfUnder * .7);
       diffuseColor.a = max(diffuseColor.a, foam * .85);
-      if (lmOn > 0.) { // the fires on the quays, drawn out over the ripples: the light volume read along the reflected ray
-        vec3 toW = normalize(vWp - cameraPosition), ripple = normalize(vec3(hfNoise(wp * 6. + uFlowTime * .7) - .5, 2.6, hfNoise(wp * 6. + 9. - uFlowTime * .6) - .5)), way = reflect(toW, ripple), caught = vec3(0.);
-        for (int i = 0; i < 4; i++) { float s = .3 + float(i * i) * .28 + float(i) * .3; caught = max(caught, texture(lmTex, (vWp + way * s - lmO) / lmS).rgb * (1. - s * .2)); }
-        totalEmissiveRadiance += vec3(1., .5, .16) * max(caught.r - caught.b * 1.2, 0.) * (.03 + 1.25 * pow(1. - max(dot(-toW, ripple), 0.), 3.)) * (.45 + 1.5 * smoothstep(.52, .86, hfNoise(vec2(dot(wp, vec2(.71, -.71)) * 5., dot(wp, vec2(.71, .71)) * 17. + uFlowTime * .5) + warp * 2.)));
+      if (lmOn > 0.) { // the fires on the quays, each drawn out towards the eye over the ripples
+        vec3 toW = normalize(vWp - cameraPosition); vec2 far = normalize(toW.xz), side = vec2(-far.y, far.x);
+        float a1 = hfNoise(wp * 7. + uFlowTime * .8) + hfNoise(wp * 17. - uFlowTime * 1.1) * .6 - .8, a2 = hfNoise(wp * 7. + 31. - uFlowTime * .7) - .5;
+        vec2 slope = far * a1 * .2 + side * a2 * .07;
+        vec3 way = reflect(toW, normalize(vec3(slope.x, 1., slope.y)));
+        float seenFire = 0.;
+        for (int i = 0; i < 12; i++) { vec3 L = lmFire[i].xyz - vWp; float d2 = dot(L, L), c = max(dot(way, L) * inversesqrt(d2), 0.); seenFire += lmFire[i].w * (pow(c, 110.) * 1.6 + pow(c, 26.) * .05) / (1. + d2 * .05); }
+        totalEmissiveRadiance += vec3(1., .47, .14) * seenFire * .62;
       }`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
       if (hfUnder > 0.) { float k = hfDark(vWp); gl_FragColor = vec4(mix(gl_FragColor.rgb, hfMist(vWp), k), mix(gl_FragColor.a, 1., k)); }`);

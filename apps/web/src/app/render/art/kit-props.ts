@@ -10,7 +10,7 @@ import { masonSlot } from './masonry';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'rellegar_coffer_closed' }, open: { model: 'rellegar_coffer_open' } };
@@ -46,26 +46,27 @@ export const DECOR = {
   bay_hearth: { states: { '': null }, fire: [0.5, 0.12, -0.3], blaze: 5 },
   rosette: { states: one('mason_rosette') },
   carpet: { states: one('mason_carpet') },
-  armillary: { states: one('mason_armillary'), warm: [0, 1.5, 0] },
-  study_table: { states: one('mason_study_table'), fire: [0.36, 0.84, 0.2] },
-  study_bench: { states: one('mason_bench') },
-  reading_desk: { states: one('mason_reading_desk'), fire: [0.31, 1.35, -0.12] },
-  bookcase: { states: one('mason_bookcase') },
+  armillary: { bulk: [0.32, 0.32, 1.1], states: one('mason_armillary'), warm: [0, 1.5, 0] },
+  study_table: { bulk: [0.55, 0.36, 0.78], states: one('mason_study_table'), fire: [0.36, 0.84, 0.2] },
+  study_bench: { bulk: [0.5, 0.18, 0.42], states: one('mason_bench') },
+  reading_desk: { bulk: [0.24, 0.2, 1], states: one('mason_reading_desk'), fire: [0.31, 1.35, -0.12] },
+  bookcase: { bulk: [0.5, 0.25, 1.8], states: one('mason_bookcase') },
   ladder: { states: one('mason_ladder') },
   candelabrum: { states: one('mason_candelabrum'), fire: [0, 1.5, 0], blaze: 2.4 },
   fire_basket: { states: one('mason_brazier'), fire: [0, 0.86, 0], blaze: 4.5 },
-  arms_rack: { states: one('mason_weapon_rack') },
-  workbench: { states: one('mason_workbench') },
-  grindstone: { states: one('mason_grindstone') },
-  crates: { states: one('mason_crates') },
-  barrel_group: { states: one('mason_barrel_group') },
-  store_shelf: { states: one('mason_store_shelf') },
+  arms_rack: { bulk: [0.45, 0.2, 1.3], states: one('mason_weapon_rack') },
+  workbench: { bulk: [0.6, 0.34, 0.8], states: one('mason_workbench') },
+  grindstone: { bulk: [0.3, 0.26, 0.7], states: one('mason_grindstone') },
+  crates: { bulk: [0.4, 0.36, 0.7], states: one('mason_crates') },
+  barrel_group: { bulk: [0.42, 0.4, 0.75], states: one('mason_barrel_group') },
+  store_shelf: { bulk: [0.5, 0.24, 1.5], states: one('mason_store_shelf') },
   rubble_heap: { states: one('mason_rubble_heap') },
-  sunk_column: { states: one('mason_sunk_a', { lift: -0.4 }) },
+  sunk_column: { bulk: [0.24, 0.24, 0.8], states: one('mason_sunk_a', { lift: -0.4 }) },
   sunk_stump: { states: one('mason_sunk_b', { lift: -0.4 }) },
   water_light: { states: one('mason_water_light'), fire: [0, 0.2, 0], blaze: 1.8 },
   sluice: { states: one('mason_sluice', { at: [0.5, 0], lift: 0.5 }) },
   chain: { states: one('mason_chain', { at: [0.5, 0] }) },
+  light_shaft: { states: { '': null }, beam: 1.15 },
 } satisfies Record<string, KitSpec>;
 
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
@@ -75,7 +76,7 @@ const THINGS = {
   cache_tracks: { states: one('rellegar_tracks', { lift: 0.01 }) }, cache_lectern: { states: one('rellegar_lectern'), fire: [0.3, 0.95, -0.13] },
   cache_winch: { states: one('rellegar_winch') }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
   support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52 },
-  vault_support: { states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56 },
+  vault_support: { bulk: [0.36, 0.36, 3.3], states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56 },
   cache_sunken: { states: { closed: { model: 'mason_flotsam' }, open: { model: 'mason_flotsam_open' } }, rune: [0, 0.35, 0] },
   debris: { states: { '': { model: 'rellegar_debris', scale: 1.15 }, cut: null } },
   vault_debris: { states: { '': { model: 'mason_rubble_heap' }, cut: null } },

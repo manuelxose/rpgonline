@@ -33,7 +33,7 @@ export const UNDER_GLSL = /* glsl */ `
     vec2 p = w.xz * .3 + vec2(hfTime * .03, hfTime * -.018);
     p += vec2(hfNoise(p * 1.1 + 3.), hfNoise(p * 1.1 + 11.)) * 1.3; // it curls like smoke
     float n = hfNoise(p) * .5 + hfNoise(p * 2.1 + 7.) * .27 + hfNoise(p * 4.3) * .15 + hfNoise(p * 8.9) * .08;
-    if (hfSpread > 1.) return mix(vec3(.009, .034, .042), vec3(.026, .088, .1), smoothstep(.22, .95, n)); // round an open vault it is smoke, not veins
+    if (hfSpread > 1.) return mix(vec3(.008, .027, .033), vec3(.017, .055, .064), smoothstep(.15, 1., n)); // round an open vault it is smoke, not veins nor waves
     return mix(vec3(.0045, .017, .0215), vec3(.026, .088, .1), smoothstep(.4, .84, n));
   }`;
 export const underUniforms = { hfUnder: heightFog.under, hfRooms: heightFog.rooms, hfTime: heightFog.time, hfCeiling: heightFog.ceiling, hfDeep: heightFog.deep, hfSpread: heightFog.spread };

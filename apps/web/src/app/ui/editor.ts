@@ -30,7 +30,7 @@ const DECOR_LABEL: Record<DecorKind, string> = {
   rune_circle: 'Círculo de runas (3 × 3)', standing_stone: 'Menhir con runas', rib_arch: 'Costillas de bóveda (4 de ancho)', lamp: 'Farol de piedra', hearth: 'Chimenea', window: 'Ventana encendida', newel: 'Poste de escalera con vela',
   camp_tent: 'Tienda', camp_fire: 'Hoguera', camp_bench: 'Banco', camp_wagon: 'Carro', sunken_boat: 'Barca hundida', portico: 'Pórtico (4 casillas de ancho)',
   bay_shelf: 'Muro: estantería con ventana (2)', bay_window: 'Muro: ventana enrejada (2)', bay_saint: 'Muro: hornacina tallada (2)', bay_cloth: 'Muro: tapiz (2)', bay_arms: 'Muro: trofeo de armas (2)', bay_hearth: 'Muro: chimenea (2)',
-  rosette: 'Rosa de los vientos (3 × 3)', carpet: 'Alfombra (3 × 2)', armillary: 'Esfera armilar', study_table: 'Mesa de estudio', study_bench: 'Banco de estudio', reading_desk: 'Atril con vela', bookcase: 'Librería exenta', ladder: 'Escalera de mano', candelabrum: 'Candelabro', fire_basket: 'Brasero de hierro',
+  rosette: 'Rosa de los vientos (3 × 3)', carpet: 'Alfombra (3 × 2)', armillary: 'Esfera armilar', light_shaft: 'Haz de luz fría', study_table: 'Mesa de estudio', study_bench: 'Banco de estudio', reading_desk: 'Atril con vela', bookcase: 'Librería exenta', ladder: 'Escalera de mano', candelabrum: 'Candelabro', fire_basket: 'Brasero de hierro',
   arms_rack: 'Armero', workbench: 'Banco de trabajo', grindstone: 'Muela', crates: 'Cajas', barrel_group: 'Toneles', store_shelf: 'Estante de almacén', rubble_heap: 'Montón de escombros',
   sunk_column: 'Columna hundida', sunk_stump: 'Columna hundida, rota', water_light: 'Velas a flote', sluice: 'Compuerta con torno (2)', chain: 'Postes con cadena (2)',
 };

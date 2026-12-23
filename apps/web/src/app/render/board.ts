@@ -136,7 +136,24 @@ const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?:
 
 const TOKEN_GEO = new THREE.CylinderGeometry(0.17, 0.19, 0.07, 28);
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
-const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true, opacity: 0.85, depthWrite: false });
+const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xd8324a, transparent: true, opacity: 0.95, depthWrite: false });
+/** The same rings faintly through whatever stands before them: drawn after the scenery (0) and before the figures (2), which cover them. */
+const through = (color: number) => new THREE.MeshBasicMaterial({ color, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false });
+const FOE_THROUGH = through(0x5a0f1c), ACTIVE_THROUGH = through(0xa87c30);
+/** Round whoever acts: a gold ring, a low curtain of light rising from it and a gem in the air. All of it shows through whatever stands before them. */
+function activeMark() {
+  const g = new THREE.Group(), gem = new THREE.Group(), cut = new THREE.OctahedronGeometry(0.16).scale(1, 1.5, 1), band = new THREE.RingGeometry(1.3, 1.5, 48).rotateX(-Math.PI / 2);
+  for (const [color, k] of [[0x1c1206, 1.35], [0xffb52e, 1]] as const) { const m = new THREE.Mesh(cut, new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false, fog: false })); m.scale.setScalar(k); m.renderOrder = 17 - k; gem.add(m); }
+  const ring = new THREE.Mesh(band, new THREE.MeshBasicMaterial({ color: 0xffc648, transparent: true, opacity: 1, depthWrite: false, fog: false })), ghost = new THREE.Mesh(band, ACTIVE_THROUGH);
+  const wall = new THREE.CylinderGeometry(1.4, 1.4, 0.8, 40, 1, true).translate(0, 0.4, 0), tint: number[] = [];
+  for (let i = 0; i < wall.attributes['position']!.count; i++) { const k = wall.attributes['position']!.getY(i) > 0.1 ? 0 : 0.6; tint.push(k, k * 0.62, k * 0.18); }
+  wall.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+  const curtain = new THREE.Mesh(wall, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false }));
+  ghost.renderOrder = 1; ring.position.y = ghost.position.y = 0.035;
+  g.add(gem, ring, ghost, curtain); g.visible = false;
+  g.traverse((o) => { o.raycast = () => {}; });
+  return g;
+}
 // captains (§15): a second, glowing ember ring and a few red sparks on the plinth
 const CAPTAIN_MAT = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
 const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -228,6 +245,7 @@ export class BoardRenderer {
 
   // dynamic content
   private units = new Map<string, UnitView>();
+  private active = activeMark();
   /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
   private figures = new Map<string, THREE.Group>();
   private escorted?: THREE.Group;
@@ -872,7 +890,7 @@ export class BoardRenderer {
     this.hoverMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, color: this.palette.hover, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.hoverMesh.renderOrder = 6;
     this.hoverMesh.visible = false;
-    this.scene.add(this.hoverMesh);
+    this.scene.add(this.hoverMesh, this.active);
     this.pathDots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.07, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, depthWrite: false }), 64);
     this.pathDots.count = 0;
     this.pathDots.renderOrder = 7;
@@ -1185,7 +1203,8 @@ export class BoardRenderer {
       // shared per radius and never disposed: a handful of tiny buffers for the whole session
       const geo = FOE_RINGS.get(r) ?? FOE_RINGS.set(r, new THREE.RingGeometry(r, r * 1.15, 40).rotateX(-Math.PI / 2)).get(r)!;
       const foe = new THREE.Mesh(geo, FOE_MAT);
-      foe.position.y = 0.014;
+      foe.position.y = 0.03;
+      const ghost = new THREE.Mesh(geo, FOE_THROUGH); ghost.renderOrder = 1; foe.add(ghost);
       mini.root.userData['foe'] = foe;
       mini.root.add(foe);
       if (u.captain) {
@@ -1199,6 +1218,8 @@ export class BoardRenderer {
       }
     }
     mini.root.userData['rim'] = u.side === 'enemy' ? 'foe' : 'hero';
+    const last = () => mini.root.traverse((o) => { if (o instanceof THREE.Mesh && !o.renderOrder && !(o.material as THREE.Material).transparent) o.renderOrder = 2; });
+    last(); void (mini.root.userData['characterReady'] as Promise<unknown> | undefined)?.then(last);
     this.scene.add(mini.root);
     const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
     bar.renderOrder = 15;
@@ -1319,7 +1340,7 @@ export class BoardRenderer {
       const slope = this.terrain?.shape.ropeDeck.get(o.cell.y * this.map.width + o.cell.x);
       const stair = this.vault && !o.cell.z ? this.terrain?.shape.profile(o.cell.x, o.cell.y) : null, rise = stair ? (stair.hi - stair.lo) / 2 : 0; // on a flight it lies along the edges of the treads
       mtx.makeShear(slope?.dx ?? (stair?.dx ?? 0) * rise, 0, 0, 0, 0, slope?.dz ?? (stair?.dy ?? 0) * rise);
-      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.12 * rise + 0.02 : l + 0.014, o.cell.y + 0.5));
+      this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.25 * rise + 0.014 : l + 0.014, o.cell.y + 0.5));
       this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
     });
     this.overlay.count = cells.length;
@@ -2049,6 +2070,15 @@ export class BoardRenderer {
       if (foe) foe.visible = !v.unit.dead;
       const lead = v.mini.root.userData['captain'] as THREE.Object3D | undefined;
       if (lead) lead.visible = !v.unit.dead;
+    }
+    const acting = this.selectedId ? this.units.get(this.selectedId) : undefined;
+    this.active.visible = !!acting && acting.mini.root.visible && !acting.unit.dead;
+    if (acting) {
+      const [gem, ...round] = this.active.children as [THREE.Object3D, ...THREE.Object3D[]], r = baseRadius(acting.mini.kind);
+      this.active.position.copy(acting.mini.root.position);
+      const beat = this.opts.reducedMotion ? 0 : t;
+      gem.position.y = acting.mini.height + 0.5 + Math.sin(beat * 2.4) * 0.04; gem.rotation.y = beat * 1.2;
+      for (const o of round) o.scale.setScalar(r);
     }
     for (const p of this.props.values()) {
       p.update(dt, t);
