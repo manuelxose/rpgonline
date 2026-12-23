@@ -80,7 +80,8 @@ export function batch(kit: Kit, puts: readonly Put[], ground: (x: number, z: num
   for (const q of used) { const p = kit.pieces.get(q.p)!; for (const mat of keysOf(p)) need.get(mat)!.inst += widest(p, mat); }
   for (const [mat, k] of need) {
     const mesh = new THREE.BatchedMesh(k.inst, k.vert, k.index, dress(kit.materials.get(mat)!, mat));
-    mesh.name = mat; mesh.castShadow = o.shadows; mesh.receiveShadow = true; mesh.sortObjects = false; mesh.frustumCulled = false; mesh.raycast = () => {};
+    mesh.name = mat; mesh.castShadow = o.shadows; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.raycast = () => {};
+    mesh.renderOrder = -1; // near to far, and before the ground: what a crown covers is not shaded
     batches.set(mat, { mesh, ids: new Map() }); group.add(mesh);
   }
   for (const n of names) for (const { mat, geo } of kit.pieces.get(n)!.lods.flat()) { const b = batches.get(mat)!; if (!b.ids.has(geo)) b.ids.set(geo, b.mesh.addGeometry(geo)); }

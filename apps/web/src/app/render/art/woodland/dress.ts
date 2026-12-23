@@ -119,7 +119,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
       else if (r() < 0.45 && clearOf(cx, cz, 2.6)) { trees.push([cx, cz]); out.push({ p: pick(['fir_a', 'fir_b', 'snag_a'] as const), x: cx, z: cz, yaw, s: 0.7 + r() * 0.35 }); }
       else out.push({ p: pick(['fern_a', 'fern_b', 'bush_bramble'] as const), x: jx, z: jz, yaw, s: 0.8 });
     } else if (ch === 'o') out.push({ p: pick(['boulder_a', 'boulder_b', 'boulder_c', 'boulder_d'] as const), x: cx, z: cz, yaw, s: 1.05, y: -0.16 }, { p: 'fern_c', x: cx + 0.42, z: cz + 0.38, yaw, s: 0.6 });
-    else if (ch === 'b') out.push({ p: pick(['stump_a', 'branch_c', 'log_b'] as const), x: cx, z: cz, yaw, s: 0.95 });
+    else if (ch === 'b') { const p = pick(['stump_a', 'branch_c', 'log_b'] as const); out.push({ p: out.some((q) => /^(stump|log|trunk)/.test(q.p) && Math.hypot(q.x - cx, q.z - cz) < 1.7) ? 'branch_c' : p, x: cx, z: cz, yaw, s: 0.95 }); } // a log does not run through a stump
   }
   // underfoot: thick at the edges and in the clearings, never tall where figures stand, nothing on the road
   const step = rich > 1 ? 0.55 : rich ? 0.75 : 1.4;

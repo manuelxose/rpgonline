@@ -33,7 +33,7 @@ export function skylit(figure: Character) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.94, 1.0) * dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)), 0.3) * 1.35;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(0.26, 0.3, 0.36) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0) * (0.3 + 0.7 * smoothstep(-0.2, 0.7, normal.y));`);
+        totalEmissiveRadiance += vec3(0.26, 0.28, 0.3) * mix(0.45, 1.0, smoothstep(9.0, 18.0, length(vViewPosition))) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0) * (0.3 + 0.7 * smoothstep(-0.2, 0.7, normal.y)); // for the map view: from close by it would be a ghost's halo`);
     };
     m.customProgramCacheKey = () => 'barghest';
   });

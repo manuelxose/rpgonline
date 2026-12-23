@@ -87,10 +87,10 @@ recuerda al de la hoja girado; lo que cambia es que todo gira alrededor de la ca
 | Puerta | Qué | Estado |
 |---|---|---|
 | A | Concepto y plano | **Aprobada** en segunda revisión independiente |
-| B–E | Volumen, geometría, PBR, terreno | **Aprobadas con correcciones** (segunda revisión independiente) |
-| F | Personajes y animación | PUERTA_F |
-| G | Luz, sonido y cinemática | PUERTA_G |
-| H | Legibilidad e integración | **Aprobada con correcciones** (tercera revisión; la segunda la rechazó) |
+| B–E | Volumen, geometría, PBR, terreno | **Aprobadas con correcciones** (cuarta revisión independiente) |
+| F | Personajes y animación | **Aprobada con correcciones** (cuarta revisión; la segunda la rechazó) |
+| G | Luz, sonido y cinemática | **Aprobada con correcciones** (cuarta revisión). El sonido y el ritmo de la película no los ha podido juzgar el revisor, que solo ve imágenes |
+| H | Legibilidad e integración | **Aprobada con correcciones** (cuarta revisión; la segunda la rechazó) |
 | I | Partida, multijugador y persistencia | PUERTA_I |
 | J | Comparación con el puente y la Torre Quebrada | **Aprobada**: mejor en vegetación y suelo; por debajo en silueta icónica (puente) y contraste de luz (torre) |
 
@@ -121,6 +121,19 @@ Rechazó la vegetación (E) y la legibilidad (H); el resto, aprobado con correcc
 | Campo de batalla sin foco y oscuro | Restos repartidos por igual | Estandarte caído, escudos, barro pisado y un fuego junto al gran tronco |
 | Espuma en rayas blancas, llamas de papel, charcos de plástico | Umbral, pocas capas, reflejo del cielo | Espuma solo en la orilla, once lenguas por fuego, charcos sin reflejo blanco |
 | Un plano sin sujeto y la bestia cortada en la película | Recorrido entre la maleza | La cámara pasa por encima de la guarida |
+
+### Cuarta revisión (2026-12-23): ninguna puerta rechazada
+
+Pidió tres cosas antes de cerrar, hechas después de su veredicto y **no vueltas a revisar por él**:
+
+| Defecto | Corrección |
+|---|---|
+| Un helecho tapaba los pies y el anillo del acólito | Ninguna planta se dibuja sobre los pies ni el anillo de una figura (`living.ts`) |
+| El campamento de la película no enseñaba a los heridos | Plano nuevo: los tres heridos alrededor del fuego. La guarida se encuadra más abierta y las bestias pierden el halo lila de cerca |
+| Tocón con forma de tortuga, atravesado por un tronco | Tronco partido con astillas y raíces finas; un tronco ya no cruza un tocón |
+
+Quedan como pulido: algunas hojas planas en los arbustos, tallos oscuros al abrirse una mata, la camisa limpia de la mujer de la
+camilla, puntos claros en la tela de un clérigo y rocas algo blandas de cerca.
 
 ## 5. Reglas en el motor, orden final e IA
 

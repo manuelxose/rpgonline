@@ -50,7 +50,8 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
       uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; ${wood ? 'varying vec4 vStem;' : ''} ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${o.melt ? `float hide = 1.0 - smoothstep(1.5, 4.0, length(vWp - aEye));
-        for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) continue; ${o.moss === 0.9 ? 's.w = min(s.w, 1.7);' : ''}
+        for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) break; ${o.leaf ? 'if (i > 0 && vWp.y < s.y + 0.4) hide = max(hide, 1.0 - smoothstep(0.55, 0.85, length(vWp.xz - s.xz))); // nothing grows over the feet and the ring of a figure' : ''}
+          ${o.moss === 0.9 ? 's.w = min(s.w, 1.7);' : ''}
           ${wood ? `// a trunk or the stems of a bush go whole or stay whole: cut where the eye passes they look like broken pipes
           vec2 run = s.xz - aEye.xz; float far = length(run), u = dot(vStem.xz - aEye.xz, run) / (far * far), w = min(s.w, 1.3);
           if (u < 1.0 - 0.25 / far && vStem.y + vStem.w > mix(aEye.y, s.y, u) - 0.35) hide = max(hide, 1.0 - smoothstep(w * 0.7, w * 0.85, length(vStem.xz - aEye.xz - run * u)));
@@ -63,7 +64,7 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
           vec2 q = g.xz / aSize; float in01 = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
           hide = max(hide, in01 * 0.97 * smoothstep(0.2, 0.75, texture2D(aTint, clamp(q, 0.0, 1.0)).g) * smoothstep(1.3, 2.3, vWp.y - h)); }
         ${o.leaf ? 'hide = max(hide, 0.97 * smoothstep(0.3, 0.8, texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).g) * smoothstep(0.1, 0.28, vWp.y - texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).b * 8.0 + 2.0)); // a fern does not hide the cell it grows in' : ''}
-        if (hide > 0.1 + 0.85 * (wn(vWp * 6.0) * 0.65 + wn(vWp * 17.0) * 0.35)) discard;` : ''}`)
+        if (hide > 0.1 && hide > 0.1 + 0.85 * (wn(vWp * 6.0) * 0.65 + wn(vWp * 17.0) * 0.35)) discard;` : ''}`)
       .replace('#include <color_fragment>', `
         ${o.leaf ? 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.78) * mix(vec3(0.84, 0.9, 0.82), vec3(1.08, 1.02, 0.92), vPhase) * mix(0.45, 1.0, vOpen);' : 'diffuseColor.rgb *= mix(0.55, 1.0, vOpen);'}
         ${o.grain ? `gAx = pow(abs(normalize(vWn)), vec3(4.0)); gAx /= gAx.x + gAx.y + gAx.z;

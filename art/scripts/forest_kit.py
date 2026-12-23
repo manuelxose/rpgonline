@@ -533,11 +533,13 @@ def logs(which):
 
 
 def stump(axe):
-    rng = np.random.default_rng(61 + axe); p = Piece(); r, h = (.34, .52) if axe else (.36, .40); nr = 5; a = np.arange(nr) / nr * 6.283 + rng.uniform(-.25, .25, nr); lump = buttress(a, r, 61, .16, .75, 12); ys = np.array([-.18, -.05, .03, .10, .18, .28, .39, h]) if axe else np.array([-.18, -.05, .03, .10, .17, .25, .33, h]); ys = np.unique(ys); path = np.stack((ys * .04, ys, ys * 0), -1); R = np.full(len(ys), r) * (1 - .10 * np.maximum(ys, 0) / h); g = Piece(); P, N = tube(p, path, R, 'oak', 32, 0, .5, lump, seed=2, end=None if axe else 'jag'); roots(p, rng, nr, r, .55, 'oak', 1., angles=a)
+    rng = np.random.default_rng(61 + axe); p = Piece(); r, h = (.34, .52) if axe else (.31, .66); nr = 5; a = np.arange(nr) / nr * 6.283 + rng.uniform(-.25, .25, nr); lump = buttress(a, r, 61, .17, .42, 7); ys = np.array([-.18, -.05, .03, .10, .18, .28, .39, h]) if axe else np.array([-.18, -.05, .03, .10, .18, .30, .45, .56, h]); ys = np.unique(ys); path = np.stack((ys * .04 + (0 if axe else .13) * np.maximum(ys / h, 0) ** 5, ys, ys * 0), -1); R = np.full(len(ys), r) * (1 - .10 * np.maximum(ys, 0) / h); g = Piece(); P, N = tube(p, path, R, 'oak', 32, 0, .5, lump, seed=2, end=None if axe else 'jag'); roots(p, rng, nr, r, .8, 'oak', 1., angles=a)
     if axe:  # the wedge the axes opened and the hinge that tore
         axe_cut(p, P[-1], UP, V(1, 0, 0), .12, 4)
         for i in range(12): b = rng.uniform(0, 6.28); d = rng.uniform(.5, .95); s = rng.uniform(.035, .075); q = V(math.cos(b) * d, .012, math.sin(b) * d); e = rng.normal(size=3) * V(1, .25, 1); e = unit(e) * s; f = unit(np.cross(e, UP + rng.normal(size=3) * .12)) * s * .55; K = np.array([q - e - f, q + e - f, q + e + f, q - e + f]); K[:, 1] = np.maximum(K[:, 1], .004) + V(0, .012, .02, .006); K = np.vstack((K, K)); F = np.array([(0, 1, 2), (0, 2, 3), (6, 5, 4), (7, 6, 4)]); u = rng.uniform(.1, .7); p.solid('deadwood', K, F, patch_uv('chop', u + np.array([0, .2, .2, 0] * 2), u + np.array([0, 0, .12, .12] * 2)), 0, .5, 1.)
-    else: tube(p, path, R, 'moss', 26, 0, .5, lump, mossy(4, -.042), v0=.1)
+    else:
+        tube(p, path, R, 'moss', 26, 0, .5, lump, mossy(4, -.064), v0=.1)
+        for i in np.flatnonzero(P[-1][:, 1] > np.quantile(P[-1][:, 1], .55))[::2]: q = P[-1][i] * V(.9, 1, .9) - UP * .06; tube(p, [q, q + UP * rng.uniform(.08, .16), q + V(rng.uniform(-.04, .04), rng.uniform(.13, .26), rng.uniform(-.04, .04))], [.05, .03, .004], 'grey', 4, 0, .5, seed=int(i))  # the last fibres, torn when it fell
     return ground(p)
 
 

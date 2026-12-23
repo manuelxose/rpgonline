@@ -11,9 +11,9 @@ if (!chapter) { console.error('usage: intro-capture.mjs <chapter> [--still <seco
 const stills = rest.flatMap((a, i) => (a === '--still' ? [Number(rest[i + 1])] : []));
 // a map of its own flies by its own beats, [second, eye, look], heights above the ground there; the last beat is the board's opening view
 const FLIGHTS = {
-  // over the crowns, down to the road, along the wagons, a look at the camp's fire, the den through the trees, and back to the party
+  // over the crowns, down to the road, along the wagons, the wounded round their fire, the den through the trees, and back to the party
   saradyn_escort: [[0, [44, 21, 50], [17, 2, 14]], [3.4, [33.5, 6, 35.5], [22, 1, 19]], [6.4, [24.6, 2.6, 22.4], [18, .9, 15]], [8.8, [21.2, 2.4, 17.8], [16.6, .8, 13.6]],
-    [11.4, [22.6, 3, 12.2], [26.8, .8, 6.8]], [13.6, [17.4, 7, 12.6], [7.4, .6, 4.6]], [16, [13.4, 3.6, 9], [5.4, .8, 2.6]]],
+    [11.8, [30.2, 3, 12.6], [27, .4, 7.8]], [12.8, [30.6, 3, 12.4], [27, .4, 7.7]], [15.4, [18.4, 7, 13], [7.4, .6, 4.6]], [17.6, [15, 4.2, 10.2], [5.2, .3, 3]]],
 };
 const FPS = 24, HOLD = 0.6; // the last moment holds still, so the board takes over without a jump
 const port = process.env.ASHES_PORT ?? '4200';
