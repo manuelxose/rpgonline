@@ -266,7 +266,9 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
 interface Bounds { minX: number; maxX: number; minZ: number; maxZ: number }
 
 export function createLeaves(b: Bounds, count: number, groundAt: (x: number, z: number) => number): Atmosphere {
-  const geo = new THREE.PlaneGeometry(0.07, 0.045);
+  const geo = new THREE.BufferGeometry().setIndex([0, 1, 5, 1, 4, 5, 1, 2, 4, 2, 3, 4]); // pointed, and curled along the midrib
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.042, 0, 0.012, -0.012, -0.017, 0, 0.016, -0.013, 0, 0.042, 0, 0.012, 0.016, 0.013, 0.006, -0.012, 0.017, 0.006], 3));
+  geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   mesh.frustumCulled = false;
@@ -327,10 +329,13 @@ export const GradeShader = {
     tDiffuse: { value: null as THREE.Texture | null },
     saturation: { value: 1 }, contrast: { value: 1 }, vignette: { value: 0 },
     lift: { value: new THREE.Vector3(0, 0, 0) }, gain: { value: new THREE.Vector3(1, 1, 1) },
+    grain: { value: 0 }, dither: { value: 0 }, time: { value: 0 },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float saturation, contrast, vignette; uniform vec3 lift, gain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float saturation, contrast, vignette, grain, dither, time; uniform vec3 lift, gain; varying vec2 vUv;
+    float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+    float bayer8(vec2 a) { return bayer2(a * 0.25) * 0.0625 + bayer2(a * 0.5) * 0.25 + bayer2(a); }
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
       vec3 col = c.rgb * gain + lift * (1.0 - c.rgb);
@@ -339,6 +344,9 @@ export const GradeShader = {
       col = (col - 0.5) * contrast + 0.5;
       vec2 d = vUv - 0.5;
       col *= 1.0 - vignette * smoothstep(0.25, 0.75, length(d * vec2(1.0, 0.8)));
+      // grain lives in the mid tones, a new plate 24 times a second; the ordered pattern breaks the bands of dark gradients
+      float g = fract(sin(dot(gl_FragCoord.xy + floor(time * 24.0) * 7.13, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      col += g * grain * (1.0 - abs(2.0 * clamp(l, 0.0, 1.0) - 1.0)) + (bayer8(gl_FragCoord.xy) - 0.66) * dither * 2.5 / 255.0;
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
     }`,
 };

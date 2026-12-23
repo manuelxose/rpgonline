@@ -2,11 +2,11 @@ import type { Cell, GameState, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
 import { ELEVATION_RULES, chebyshev, getMap, isWalkable, kindAt, levelGap } from './map';
 import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { expectedDamage } from './dice';
+import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
 import {
   type Ctx, addStatus, areaCells, attackTargets, carriesEmber, enemies, foes, heal, name, neededRange, pushLog, resolveAttack, summon, tailFor, takeEmber, unitAt, walkPath,
-  howl,
+  embersFor, howl,
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
@@ -75,6 +75,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const carrier = quest ? targets.find(carriesEmber) : undefined;
   if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
   const options: Option[] = [];
+  const exact = !!profileOf(s).exactAi; // the campaign's monsters keep the estimate they were balanced with
   // the ritual clock (Ábside): cultists want to stand on runes
   const ritual = map.def.clock?.rule === 'ritual' && e.defId === 'ashen_cultist';
   const onRune = (c: Cell) => ritual && map.terrainAt(c.x, c.y).kind === 'rune';
@@ -93,10 +94,14 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           if (chebyshev(c, t) > reachable) continue;
           if (a.style === 'melee' && levelGap(map, c, t) > ELEVATION_RULES.meleeLevels) continue;
           if (a.los && !hasLineOfSight(s, map, c, t)) continue;
-          const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a, map), a.pierce ?? 0));
-          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c) + (onRune(c) ? 12 : 0);
+          const need = neededRange(c, t, a, map);
+          const odds = exact ? attackOdds(diceOf(s, dice), diceOf(s, defenseDiceOf(t, { ...e, x: c.x, y: c.y })), { need, hp: t.hp, ward: hasStatus(t, 'shielded')?.value, card: a, embers: embersFor(s, e, a) }) : undefined;
+          const exp = Math.max(0.3, odds?.harm ?? expectedDamage(dice, defenseDiceOf(t), need, a.pierce ?? 0));
+          const fell = odds ? odds.kill : exp >= t.hp ? 1 : 0;
+          let score = 10 * exp + 12 * fell + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c) + (onRune(c) ? 12 : 0);
           const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
-          if (exp >= t.hp) why.push('puede rematar');
+          if (odds) { score += 4 * odds.status; why.push(`fallo ${Math.round((odds.miss + odds.short) * 100)} %, remate ${Math.round(odds.kill * 100)} %`); }
+          else if (fell) why.push('puede rematar');
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
           if (t.notes && (holds(s, t, 'marked') || holds(s, t, 'spotted'))) { score += 4; why.push('señalado'); }
           // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
@@ -124,8 +129,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
       }
     } else if (a.targeting === 'self' && a.dice) {
       for (const c of cells) {
-        const n = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1)).length;
-        if (n >= 2) options.push({ score: n * expectedDamage(dice, ['steel']) * 6 - 0.4 * c.cost - danger(c), cell: c, ability: a, why: `${n} héroes adyacentes` });
+        const caught = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1)), n = caught.length;
+        const harm = exact ? caught.reduce((sum, t) => sum + attackOdds(diceOf(s, dice), diceOf(s, defenseDiceOf(t, e)), { ward: hasStatus(t, 'shielded')?.value, card: a, embers: embersFor(s, e, a) }).harm, 0) : n * expectedDamage(dice, ['steel']);
+        if (n >= 2) options.push({ score: harm * 6 - 0.4 * c.cost - danger(c), cell: c, ability: a, why: `${n} héroes adyacentes` });
       }
     } else if (a.special === 'telegraph') {
       for (const center of targets) {

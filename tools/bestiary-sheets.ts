@@ -1,13 +1,13 @@
 // Design sheets of the bestiary (tools/bestiary-manifest.ts prints them). Names, lore and numbers live in units.ts, blocks in bestiary.ts.
 
 /** What answers each entry of the inventory. `cells` only for figures that were in the game before the bestiary. */
-export const REFS: Record<string, { id?: string; note?: string; cells?: string }> = {
+export const REFS: Record<string, { id?: string; file?: string; note?: string; cells?: string }> = {
   'REF-01': { id: 'splig', note: 'figura anterior conservada; su nombre coincide con el de un personaje comercial: conviene cambiarlo', cells: '1×1 (reglas; la referencia no da tamaño)' },
   'REF-02': { id: 'goblin_archer', note: 'figura anterior conservada; normal y capitán comparten malla', cells: '1×1 (inventario)' },
   'REF-03': { id: 'barghest', note: 'figura anterior conservada, bípeda; normal y capitán comparten malla', cells: '1×1 (reglas; el inventario dice 1×2)' },
-  'REF-04': { id: 'seradyn' }, 'REF-05': { id: 'odrana' }, 'REF-06': { id: 'morvane' }, 'REF-07': { id: 'varkhul' }, 'REF-08': { id: 'ilvar' }, 'REF-09': { id: 'ulvane' }, 'REF-10': { id: 'brannoc' }, 'REF-11': { id: 'hollow_maw' },
+  'REF-04': { id: 'seradyn' }, 'REF-05': { id: 'odrana' }, 'REF-06': { id: 'morvane', note: 'figura de El Puente de Raíces, conservada por decisión de quien dirige el proyecto; la escultura alternativa está en [morvane/](morvane/turnaround.webp)', cells: '1×2 (reglas)' }, 'REF-07': { id: 'varkhul' }, 'REF-08': { id: 'ilvar' }, 'REF-09': { id: 'ulvane' }, 'REF-10': { id: 'brannoc' }, 'REF-11': { id: 'hollow_maw' },
   'REF-12': { id: 'sootling' }, 'REF-13': { id: 'chain_jailer' }, 'REF-14': { id: 'hathar' }, 'REF-15': { id: 'hollow_guard' }, 'REF-16': { id: 'mire_mother' }, 'REF-17': { id: 'brood_strider' }, 'REF-18': { id: 'crypt_brute' }, 'REF-19': { id: 'rat_tide' },
-  'REF-20': { id: 'umbral_wyrm' }, 'REF-21': { id: 'drowned' }, 'REF-22': { id: 'veil_spider' }, 'REF-23': { id: 'ossuary' }, 'REF-24': { id: 'edrec' }, 'REF-25': { id: 'ashen_cultist' }, 'REF-26': { id: 'borrowed_face' }, 'REF-27': { id: 'bell_golem' },
+  'REF-20': { id: 'umbral_wyrm' }, 'REF-21': { id: 'drowned' }, 'REF-22': { id: 'veil_spider' }, 'REF-23': { id: 'ossuary' }, 'REF-24': { id: 'edrec' }, 'REF-25': { id: 'ashen_cultist', file: 'cultist', note: 'figura de El Puente de Raíces, conservada por decisión de quien dirige el proyecto; la escultura alternativa está en [ashen_cultist/](ashen_cultist/turnaround.webp)', cells: '1×1 (reglas)' }, 'REF-26': { id: 'borrowed_face' }, 'REF-27': { id: 'bell_golem' },
   'REF-28': { id: 'living_slag' }, 'REF-29': { id: 'pit_behemoth' },
   'REF-30': { note: 'Pendiente de confirmación: el inventario anuncia 30 cartas y solo describe 29. No se ha inventado ninguna' },
 };

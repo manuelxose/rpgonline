@@ -30,6 +30,27 @@ Partida real en la Cripta con la figura en juego, Chrome con WebGL, 1920 × 1080
 
 Los fotogramas por segundo no valen como referencia de velocidad: el equipo compartía procesador y memoria con otras sesiones y con el horneado. Sí valen las llamadas, los triángulos y el peso. Cada figura añade una malla y un material; no hay LOD porque la mayor tiene 71.256 triángulos y en una partida coinciden pocas. Falta repetirlo con el equipo en reposo.
 
+## El Puente de Raíces
+
+Chrome, RTX 3070 Laptop, 1600 × 900, diciembre de 2026. Tiempo de GPU medido con `EXT_disjoint_timer_query`, con la tarjeta frenada por temperatura (86 °C, 780 MHz de 1700): es el peor caso; a 1500 MHz sale la mitad. Encuadres: juego / medio / general.
+
+| Barranco, calidad Alta | GPU ms a 780 MHz |
+|---|---|
+| MSAA ×4 en los dos búferes (antes) | 18,4 / 20,6 / 22,9 |
+| MSAA ×4 solo donde se dibuja la escena | 15,9 / 18,4 / 20,4 |
+| Calidad Media (×2) | 11,3–15,7 / 15,7 / 16,3 |
+
+El mejor de dos pases de cada variante; con la tarjeta estrangulada los pases malos doblan estas cifras. Con la tarjeta menos caliente, las dos salas en reposo dan 60 fps. **En una sesión larga no se sostienen:** 15 minutos en Alta dieron 35 fps de mediana (p10: 19), con la tarjeta por encima de 86 °C y otras pruebas gráficas en marcha. Falta repetirla con la máquina libre y fría.
+
+Barranco: ~160 llamadas y 1,2 M de triángulos en reposo. En acción se redibujaba la sombra de todo el bosque en cada fotograma (mediana de 2,57 M); ahora, uno sí y otro no (1,45 M).
+
+**Carga.** El 90 % era `getProgramInfoLog`: el navegador esperaba cada shader por turno, con la página congelada. `BoardRenderer.shadersReady()` los pide todos a la vez con `compileAsync` y no dibuja hasta tenerlos. Vale para todos los mapas.
+
+| Hasta que la imagen va fluida | Antes | Ahora |
+|---|---:|---:|
+| Barranco, primera carga | 16,3 s | 8,4 s |
+| Corazón de Savia, primera carga | 10,8 s | 1,9 s |
+
 ## El reposo de Rellegar
 
 Chrome WebGL, calidad media, 2049 × 1152, vista general. Con un arbusto por casilla de matorral se registraron 209 llamadas y 1 231 518 triángulos. En alta y ultra se mantienen los dos arbustos. El resultado local está en `test-results/rellegar-final/bench-webgl.json`.
@@ -278,6 +299,59 @@ Lo que WebGPU aún no reproduce (necesita TSL o rehacerse):
 - Siguen en WebGL la bandeja de dados, el Estudio, el menú y los retratos.
 
 Decisión: se queda `WebGLRenderer`. WebGPU no está bloqueado por rendimiento de GPU, sino por la CPU y por los cuatro huecos visuales. El A/B queda en el código, solo en desarrollo, para repetir la medida cuando se porten esos materiales a TSL.
+
+## Llegada de los héroes (23-12-2026)
+
+`node art/scripts/arrival-capture.mjs --bench --quality <preset> [--map <mapa>] [--discrete]`, a 1280×720. En los cuatro momentos más caros alterna fotogramas con y sin la llegada (ABBA) en la misma escena, así que lo que otros programas carguen en la GPU pesa igual en los dos lados. La columna «Control», ya sin llegada, da casi el mismo valor en ambos.
+
+En este portátil hay dos gráficas y **Chrome usa la integrada si no se le pide otra cosa**. `--discrete` pide la dedicada; el guion escribe cuál ha usado.
+
+GPU, ms (mediana, sin → con llegada):
+
+| Gráfica · mapa · preset | Descenso | Aterrizaje | Dos a la vez | Tercer aterrizaje | Control |
+|---|---|---|---|---|---|
+| RTX 3070 · Cripta · Bajo | 0,26 → 0,31 | 0,25 → 0,31 | 0,29 → 0,39 | 0,33 → 0,46 | 0,35 → 0,37 |
+| RTX 3070 · Cripta · Medio | 0,87 → 0,90 | 0,88 → 1,01 | 0,97 → 1,24 | 1,08 → 1,57 | 1,16 → 1,17 |
+| RTX 3070 · Cripta · Alto | 1,67 → 2,19 | 1,72 → 2,05 | 1,96 → 3,16 | 1,85 → 2,52 | 6,82 → 7,81 |
+| RTX 3070 · Cripta · Ultra | 5,82 → 7,10 | 5,81 → 7,09 | 7,34 → 9,15 | 6,83 → 8,97 | 4,90 → 4,83 |
+| RTX 3070 · Paso del Cuervo · Medio | 3,02 → 3,42 | 2,28 → 2,68 | 2,67 → 3,38 | 3,32 → 4,33 | 3,16 → 3,16 |
+| RTX 3070 · Paso del Cuervo · Alto | 4,17 → 4,79 | 3,07 → 3,45 | 4,76 → 6,10 | 9,05 → 11,06 | 3,39 → 3,35 |
+| Iris Xe · Cripta · Bajo | 4,06 → 4,48 | 4,01 → 4,61 | 4,34 → 5,60 | 4,16 → 5,49 | 3,81 → 3,80 |
+| Iris Xe · Cripta · Medio | 8,92 → 9,69 | 8,41 → 9,34 | 9,79 → 11,91 | 9,89 → 12,00 | 10,82 → 10,84 |
+| Iris Xe · Cripta · Alto | 19,34 → 22,33 | 18,74 → 21,99 | 18,26 → 23,46 | 17,90 → 23,37 | 19,76 → 19,70 |
+
+La GPU dedicada cambia de reloj sola: compara dentro de una celda, no entre celdas (en Cripta · Alto el control bajó de frecuencia).
+
+Partida corriendo a su ritmo (`--fps`), otros programas en marcha:
+
+| Gráfica · mapa · preset | Llegada | Partida que sigue |
+|---|---|---|
+| RTX 3070 · Cripta · Alto | 66 FPS, p95 43 ms | 106 FPS, p95 39 ms |
+| RTX 3070 · Paso del Cuervo · Alto | 56 FPS, p95 39 ms | 75 FPS, p95 42 ms |
+| Iris Xe · Cripta · Medio | 42 FPS, p95 56 ms | 42 FPS, p95 48 ms |
+
+- **Coste:** de 0,03 a 2,1 ms de GPU por fotograma en la RTX 3070 y de 0,4 a 5,5 ms en la integrada, durante los 8–10 s de la llegada. Después, cero.
+- **CPU:** 1,9–5,5 ms por fotograma dibujado. La bruma avanza a 40 pasos por segundo, de 4 a 6 ms cada uno en Alto con la máquina cargada, hasta que se disipa.
+- **Draw calls:** de 3 a 5 más (grietas, bruma, partículas y distorsión del aire). Como los héroes van entrando, el total durante la llegada (70–121) no llega al de la partida (92–124).
+- **Memoria:** al acabar se libera lo que añade: 6 geometrías, 2 texturas y entre 11 y 18 programas de shader según el preset. La biblioteca de clips crece de 3,52 a 3,80 MB por los nueve aterrizajes.
+- **Tirones:** había cuatro, de 90 a 320 ms: al aparecer el primer héroe, al devolverle sus materiales, con el primer sonido y al devolver el control. Eran shaders, sombras, reverberación y una ficha de héroe que se preparaban en ese momento; ahora se preparan durante la carga (`rehearse`, `AudioService.hall`, `game.html`). **Queda uno:** el fotograma en que vuelve el control tarda 56 ms, casi todo esperando a que el navegador pinte la barra. Con la máquina saturada el revisor midió ahí saltos de 110–164 ms.
+- **Bruma:** era casi todo el coste, más que la escena entera de la Cripta. Se dibujan solo las teselas donde hay bruma, los píxeles vacíos se descartan antes del ruido y las capas bajan de 12/18/26 a 10/14/20 en Medio, Alto y Ultra, sin diferencia visible al comparar capturas.
+- **Carga:** el primer dibujo del tablero espera a que se enlacen los shaders (21 s con la integrada y sin caché). Ya pasaba sin la llegada. Desde la fusión, `shadersReady` pide todos los shaders a la vez y no congela la página; estas cifras son anteriores y no se han repetido.
+
+Lo que no cubre: una máquina en reposo, móviles y la Iris Xe en exteriores.
+
+## Dados modelados (ASHES-DICE-01, 23-12-2026)
+
+Bandeja del laboratorio a 1600×1000 en Iris Xe, con todos los dados parados; 90 fotogramas con lectura de un píxel para esperar a la GPU. Medido con otras sesiones trabajando en el mismo equipo.
+
+| Dados | Aspecto | Llamadas | Triángulos | Mediana | p95 |
+|---|---|---|---|---|---|
+| 4 | Pintados (campaña) | 67 | 5.892 | 6,6 ms | 21,5 ms |
+| 4 | Modelados | 55 | 7.788 | 4,2 ms | 6,6 ms |
+| 12 | Pintados (campaña) | 195 | 17.668 | 8,7 ms | 13,1 ms |
+| 12 | Modelados | 159 | 23.356 | 4,8 ms | 6,4 ms |
+
+Los siete GLB suman 8,7 MB (0,92 a 1,78 MB cada uno, 972 triángulos y mapas de 1536×1024 en KTX2). Solo se descargan con el perfil experimental o en el laboratorio: una partida de campaña no pide ninguno.
 
 ## Pendiente
 

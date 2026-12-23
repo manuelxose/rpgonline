@@ -11,7 +11,7 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 ## Resumen
 
 - Cartas jugadas: **126** entre 21 héroes; con fallo: **0**.
-- Clips en la biblioteca: **198**. Gestos distintos usados por estas cartas: **56**, de los que 33 son propios de una sola carta.
+- Clips en la biblioteca: **207**. Gestos distintos usados por estas cartas: **56**, de los que 33 son propios de una sola carta.
 - Cartas con entrada en el registro que el laboratorio no ha jugado: ninguna.
 
 ## Kael (`kael`)

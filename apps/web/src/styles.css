@@ -171,6 +171,13 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 
 /* ---------------------------------------------------------------- game HUD */
 .game-screen { position: fixed; inset: 0; --side-l: 252px; --side-r: 306px; }
+/* while the party comes in the table steps back and leaves the scene to it; menus and the way out stay */
+.game-screen > :not(.board-host) { transition: opacity .7s ease; }
+.game-screen.arriving > :not(.board-host):not(.scrim):not(.panel):not(aoth-options):not(aoth-howto):not(.topbar):not(.arrival-skip):not(.arrival-wait):not(.sr-only) { opacity: .001; pointer-events: none; } /* not 0: painted all along, it does not freeze the picture when it comes back */
+.game-screen.arriving > .topbar { opacity: .35; }
+.game-screen.arriving > .topbar:is(:hover, :focus-within) { opacity: 1; }
+.game-screen > .arrival-skip { right: 3vw; bottom: 4vh; }
+.game-screen > .arrival-wait { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); margin: 0; color: var(--text); text-shadow: 0 1px 6px #000; }
 .board-host { position: absolute; inset: 0; }
 .board-canvas { display: block; width: 100%; height: 100%; }
 .game-screen > :not(.board-host):not(.scrim):not(.panel):not(aoth-options):not(aoth-howto) { position: absolute; z-index: 5; } /* panel hosts must not trap their .panel under the scrim */
@@ -247,9 +254,13 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .breakdown .dice-row b { margin-left: auto; font: 700 16px var(--serif); }
 .die { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; font: 700 11px var(--sans); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3); }
 .die.sm { width: 12px; height: 12px; }
+.breakdown .again { font-size: 13px; color: var(--text-dim); }
+.duel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0; font-size: 13px; }
+.duel small { flex-basis: 100%; color: var(--text-dim); }
 .calc { color: var(--text-dim); font-size: 13px !important; }
 .result { font: 600 15px var(--serif) !important; color: #ffb4a4; }
 .result.zero { color: var(--text-dim); }
+.result.good { color: #8fe8a0; }
 .log { flex: 1; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; }
 .log ol { list-style: none; margin: 6px 0 0; padding: 0; overflow: auto; flex: 1; display: grid; align-content: start; gap: 3px; }
 .log li { font-size: 13.5px; color: var(--text); line-height: 1.3; }
@@ -263,7 +274,9 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
   background: radial-gradient(closest-side, rgba(6, 4, 6, 0.86), rgba(6, 4, 6, 0.6) 50%, transparent);
   opacity: 0; transition: opacity 0.5s ease 1.2s; } /* lingers on the result, then fades by itself */
 .tray.rolling { opacity: 1; transition: opacity 0.18s ease; }
-.tray canvas { width: 100%; height: 100%; display: block; }
+.tray.aside { left: 27%; top: auto; bottom: 1%; width: min(560px, 38vw); height: min(340px, 38vh); transform: translateX(-50%); transition-delay: 0.5s; } /* a mission framed on the fighters keeps the dice off them */
+.tray.aside.rolling { transition-delay: 0s; }
+.tray canvas { width: 100%; height: 100%; display: block; } /* its box is also the frame of the 2D view */
 
 .actionbar {
   left: calc(var(--side-l) + 22px); right: calc(var(--side-r) + 22px); bottom: 10px;
@@ -508,3 +521,9 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .company aoth-roster { min-height: 0; overflow: auto; }
 .assigns { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
 .hero-pick { min-width: 0; }
+/* the demonstration's own plate: what it is about, and the way to take over */
+.demo-plate { position: absolute; left: 14px; bottom: 14px; z-index: 30; width: 232px; padding: 11px 14px 12px; border-left: 2px solid var(--gold); background: linear-gradient(100deg, #14131af2, #14131ab8 70%, transparent); }
+.demo-plate h2 { margin: 0; font: 700 15px var(--serif); color: var(--gold-hi); }
+.demo-plate p { margin: 3px 0 9px; min-height: 18px; font-size: 13px; color: var(--text); }
+.demo-plate div { display: flex; gap: 7px; }
+.demo-plate label { display: flex; gap: 7px; align-items: flex-start; margin-top: 9px; font-size: 12px; line-height: 1.3; color: var(--text-dim); }

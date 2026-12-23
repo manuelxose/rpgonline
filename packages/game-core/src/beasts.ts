@@ -5,13 +5,13 @@
  * Two kinds of state, both plain JSON: `GameState.marks` (squares, with an owner and a last round) and `Unit.notes` (what a figure
  * carries, by name, with the last round it holds). A game without these creatures has neither and plays as before.
  */
-import type { AttackBreakdown, Cell, DieRoll, GameState, Mark, MarkKind, MapObject, Unit } from './types';
+import type { AttackBreakdown, Cell, DieRoll, GameState, Mark, MarkKind, MapObject, Reroll, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
 import { BEASTS, type BeastAct, type EmberIf, type EmberThen } from './content/beasts';
 import type { MonsterTier } from './content/units';
 import { ELEVATION_RULES, cellsOf, chebyshev, isWalkable, kindAt, levelGap, type GameMap } from './map';
 import { findPathAStar, hasLineOfSight } from './pathfinding';
-import { countSymbols, expectedDamage, rollDice } from './dice';
+import { countSymbols, expectedDamage, isAttackDie, rollDice } from './dice';
 import { NEGATIVE_STATUSES, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
 import {
   type Ctx, addStatus, areaCells, attackTargets, bossLine, breakObject, dealDamage, enemies, foes, heal, heroes, living, neededRange, pushLog, removeStatus,
@@ -186,11 +186,13 @@ export function edgeOf(ctx: Ctx, e: Unit, t: Unit, a: AbilityDef): Edge {
 /** Place of a unit in the state, to remember who made a mark without a second field. */
 const seat = (s: GameState, u: Unit) => Object.keys(s.units).indexOf(u.id) + 1;
 
-/** Rolls again the power die that gave least, when it gave nothing. */
-export function reread(s: GameState, roll: DieRoll[]): DieRoll[] {
-  const of = (r: DieRoll) => countSymbols([r]);
-  const i = roll.findIndex((r) => r.die !== 'ivory' && of(r).damage === 0);
-  return i < 0 ? roll : roll.map((r, k) => (k === i ? rollDice(s, [r.die])[0]! : r));
+/** Rolls again the first power die that gave no harm, and writes it down with the other repeated dice. */
+export function reread(s: GameState, roll: DieRoll[], log: Reroll[]): DieRoll[] {
+  const index = roll.findIndex((r) => !isAttackDie(r) && countSymbols([r]).damage === 0);
+  if (index < 0) return roll;
+  const again = rollDice(s, [roll[index]!.die])[0]!;
+  log.push({ index, from: roll[index]!.face, to: again.face, by: 'beast' });
+  return roll.map((r, k) => (k === index ? again : r));
 }
 
 /** What standing traits take off the harm of one attack before it reaches the target. */

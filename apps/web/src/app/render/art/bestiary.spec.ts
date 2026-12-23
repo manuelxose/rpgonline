@@ -23,9 +23,9 @@ describe('bestiary', () => {
     expect(asset(`art/unit-${id.replace(/_captain$/, '')}.webp`).length).toBeGreaterThan(4000);
   });
 
-  it('answers every reference of the inventory from 04 to 29; the first three keep their old figures', () => {
+  it('answers every reference of the inventory from 04 to 29; Morvane and the cultist keep the figures of the Root Bridge', () => {
     const refs = new Set<string>(BEASTS.map(([, b]) => b.ref));
-    expect(Array.from({ length: 26 }, (_, i) => `REF-${String(i + 4).padStart(2, '0')}`).filter((r) => !refs.has(r))).toEqual([]);
+    expect(Array.from({ length: 26 }, (_, i) => `REF-${String(i + 4).padStart(2, '0')}`).filter((r) => !refs.has(r))).toEqual(['REF-06', 'REF-25']);
     expect(Object.values(EXPANSION).map((b) => b.ref)).toEqual([...Array.from({ length: 40 }, (_, i) => `MON-${String(i + 1).padStart(3, '0')}`), ...Array.from({ length: 7 }, (_, i) => `BOSS-00${i + 1}`)]);
   });
 });

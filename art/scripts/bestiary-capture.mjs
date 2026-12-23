@@ -16,8 +16,11 @@ await page.routeWebSocket(new RegExp(`^ws://localhost:${port}/`), () => {});
 await page.goto(`http://localhost:${port}`);
 await page.getByTestId('new-game').click();
 await page.waitForFunction(() => window.__aoth?.game?.board);
+// the heroes' entrance (render/arrival): called off while it still loads, it would leave them unseen; the next games never start theirs
+await page.waitForFunction(() => window.__aoth.game.session.arrival()?.began != null);
+await page.evaluate(() => window.__aoth.game.skipArrival());
 const calm = () => page.waitForFunction(() => !window.__aoth.game.busy() && !window.__aoth.game.cinematic());
-await page.evaluate(() => window.__aoth.game.session.startLocal(7, 'crypt_of_ashes')); await calm();
+await page.evaluate(() => { const g = window.__aoth.game; g.session.startLocal(7, 'crypt_of_ashes'); g.skipArrival(); }); await calm();
 await page.evaluate(() => window.__aoth.game.debug('skipToBoss')); await calm();
 const base = await page.evaluate(() => structuredClone(window.__aoth.game.session.localState));
 let bad = 0;
@@ -34,7 +37,7 @@ for (const b of beasts.filter((x) => !only || only.includes(x.fig))) {
     s.flags = { ...s.flags, bossDefensive: true, bossEnraged: true };
     Object.values(s.units).filter((u) => u.side === 'hero').forEach((h, i) => { h.x = 18 + i; h.y = 5 + s.units[boss.id].y - 4 + b.l; });
     s.id = 'bestiary_' + b.fig;
-    window.__aoth.game.session.playLocal(s, 'aoth.bestiary');
+    window.__aoth.game.session.playLocal(s, 'aoth.bestiary'); window.__aoth.game.skipArrival();
   }, { base, b });
   await calm();
   const mini = await page.waitForFunction((id) => {

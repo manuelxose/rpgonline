@@ -20,7 +20,7 @@ import { Effects } from '../render/effects';
 import { ABILITIES, ENEMIES, createGame, CRYPT_MAP, FORGES_MAP, SANCTUM_MAP, DICE, type DieType } from '@aoth/game-core';
 import { inspectScene, saveFile } from './studio-report';
 
-const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'grave_archer', 'goblin_archer', 'barghest', 'splig',
+const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'grave_archer', 'ashen_cultist', 'morvane', 'goblin_archer', 'barghest', 'splig',
   ...Object.entries(ALL_BEASTS).flatMap(([id, b]) => (b.captain ? [id, `${id}_captain`] : [id])) as MiniatureKind[]];
 /** White key, soft fill: shows the figure as it is, with nothing to hide behind. */
 const NEUTRAL: (typeof MOODS)[string] = { ...MOODS[CRYPT_MAP.id]!, void: 0x8a8c90, sky: 0xffffff, ground: 0xb0aca6, hemi: 1.5, moon: 0xffffff, moonI: 1.6, warm: 0xffffff, warmI: 1.4 };

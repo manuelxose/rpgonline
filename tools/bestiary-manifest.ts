@@ -79,7 +79,7 @@ function write() {
   for (const [ref, r] of Object.entries(REFS)) {
     if (!r.id) { out.push(`| ${ref} | ${r.note} | — | — | — | — | — | PENDIENTE |`); continue; }
     const mine = all.filter((x) => x.beast.ref === ref);
-    if (!mine.length) { const m = measure(r.id), d = ENEMIES[r.id]!; out.push(`| ${ref} | ${d.name}, ${d.title} | \`${r.id}\` | ${r.note} | ${r.cells} | ${m ? m.triangles.toLocaleString('es-ES') : '—'} | ${m?.clips.length ?? '—'} | ${m ? 'YA EN EL JUEGO' : 'BLOCKED'} |`); continue; }
+    if (!mine.length) { const m = measure(r.file ?? r.id), d = ENEMIES[r.id]!; out.push(`| ${ref} | ${d.name}, ${d.title} | \`${r.id}\` | ${r.note} | ${r.cells} | ${m ? m.triangles.toLocaleString('es-ES') : '—'} | ${m ? m.clips.length || 'los de los héroes' : '—'} | ${m ? 'YA EN EL JUEGO' : 'BLOCKED'} |`); continue; }
     const [a] = mine; out.push(`| ${ref} | [${a!.def.name}, ${a!.def.title}](#${a!.id}) | \`${a!.id}\` | ${mine.length > 1 ? mine.slice(1).map((x) => (x.id.endsWith('_captain') ? 'capitán' : `\`${x.id}\``)).join(', ') : r.note ?? '—'} | ${a!.beast.cells.join('×')} (${a!.beast.from}) | ${a!.model?.triangles.toLocaleString('es-ES') ?? '—'} | ${a!.model?.clips.length ?? '—'} | ${mine.map((x) => x.verdict).join(' / ')} |`);
   }
   out.push('', '## Cobertura de la ampliación', '', '| Entrada | Figura propia | Id | Huella | Triángulos | Clips | Estado |', '|---|---|---|---|---|---|---|');

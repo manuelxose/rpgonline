@@ -13,6 +13,7 @@ import numpy as np, mathutils
 import forge, motion, sculpt
 
 NAME = sys.argv[1]; LOOK = '--look' in sys.argv; ART = '--art' in sys.argv; sculpt.CAPTAIN[0] = NAME.endswith('_captain'); SIZE = 1024 if '--1k' in sys.argv else 2048; FPS = 24
+if NAME in ('morvane', 'ashen_cultist') and not LOOK: sys.exit(f'{NAME}: the game uses the figure of El Puente de Raíces; this sculpt is an alternative, only --look')
 if '--draft' in sys.argv: sculpt.COARSE[0] = 2.
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cr = importlib.import_module(NAME.removesuffix('_captain')); TMP = os.path.join(forge.ROOT, 'test-results', 'bestiary', NAME); os.makedirs(TMP, exist_ok=True)

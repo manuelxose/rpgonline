@@ -4,7 +4,7 @@ Generado con `npx tsx tools/bestiary-manifest.ts` a partir del inventario, las r
 
 Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: volumen, malla, UV, texturas horneadas, esqueleto, clips, GLB, `.blend` y láminas. No interviene ningún servicio de pago ni ningún modelo ajeno; la anatomía humana parte de la base CC0 de MPFB.
 
-**77 figuras** en el juego: 51 PASS, 26 PARTIAL, 0 BLOCKED.
+**75 figuras** en el juego: 50 PASS, 25 PARTIAL, 0 BLOCKED.
 
 - **PASS** exige modelo, materiales, esqueleto, clips, integración, retrato, láminas y captura en el juego, además del visto bueno de la revisión independiente.
 - El tamaño «inventario» está confirmado en las referencias; «reglas» es el que el juego ya usaba; «propuesta» es nuestro y está pendiente de confirmar.
@@ -18,7 +18,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 | REF-03 | Barghest, Bestia de la guarida | `barghest` | figura anterior conservada, bípeda; normal y capitán comparten malla | 1×1 (reglas; el inventario dice 1×2) | 29.673 | 26 | YA EN EL JUEGO |
 | REF-04 | [Seradyn, La Voz del Vacío](#seradyn) | `seradyn` | `seradyn_echo`, `seradyn_herald` | 1×1 (reglas) | 45.700 | 26 | PASS / PASS / PARTIAL |
 | REF-05 | [Odrana, La Genealogista](#odrana) | `odrana` | — | 1×1 (propuesta) | 63.896 | 26 | PARTIAL |
-| REF-06 | [Morvane, La Cosechadora](#morvane) | `morvane` | — | 1×2 (reglas) | 65.566 | 26 | PARTIAL |
+| REF-06 | Morvane, La Cosechadora | `morvane` | figura de El Puente de Raíces, conservada por decisión de quien dirige el proyecto; la escultura alternativa está en [morvane/](morvane/turnaround.webp) | 1×2 (reglas) | 29.999 | los de los héroes | YA EN EL JUEGO |
 | REF-07 | [Varkhul, Señor de las Cenizas](#varkhul) | `varkhul` | — | 1×1 (reglas) | 63.180 | 26 | PASS |
 | REF-08 | [Ilvar, El Custodio Caído](#ilvar) | `ilvar` | — | 1×1 (reglas) | 62.978 | 26 | PASS |
 | REF-09 | [Ulvane, El Campanero Alado](#ulvane) | `ulvane` | — | 1×1 (propuesta) | 61.278 | 26 | PASS |
@@ -37,7 +37,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 | REF-22 | [Tejedora Ciega, Araña de los velos](#veil_spider) | `veil_spider` | — | 1×1 (propuesta) | 34.996 | 26 | PASS |
 | REF-23 | [Osario Andante, Lo que guardaba la fosa](#ossuary) | `ossuary` | — | 1×2 (propuesta) | 38.000 | 26 | PASS |
 | REF-24 | [Edrec, El Boticario Pálido](#edrec) | `edrec` | — | 1×1 (propuesta) | 57.546 | 26 | PASS |
-| REF-25 | [Cultista Ceniciento, Hechicero del culto](#ashen_cultist) | `ashen_cultist` | — | 1×1 (reglas) | 40.982 | 26 | PASS |
+| REF-25 | Cultista Ceniciento, Hechicero del culto | `ashen_cultist` | figura de El Puente de Raíces, conservada por decisión de quien dirige el proyecto; la escultura alternativa está en [ashen_cultist/](ashen_cultist/turnaround.webp) | 1×1 (reglas) | 16.456 | los de los héroes | YA EN EL JUEGO |
 | REF-26 | [Rostro Prestado, Coleccionista de caras](#borrowed_face) | `borrowed_face` | — | 1×1 (propuesta) | 50.716 | 26 | PASS |
 | REF-27 | [Gólem de Campana, Bronce que aún toca](#bell_golem) | `bell_golem` | — | 1×2 (propuesta) | 62.786 | 26 | PASS |
 | REF-28 | [Escoria Viva, Masa de la fundición](#living_slag) | `living_slag` | — | 1×2 (reglas) | 27.972 | 26 | PARTIAL |
@@ -227,23 +227,6 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Modelo:** [`odrana.glb`](../../../apps/web/public/assets/models/characters/odrana.glb), 63.896 triángulos, 29 huesos, 26 clips, 1 dibujado, 2641 KB.
 - **Láminas:** [vistas](odrana/turnaround.webp) · [clips](odrana/clips.webp) · [cinemática](odrana/cinematic.webp) · [en el juego](odrana/game.webp).
 - **Estado:** PARTIAL. El nacimiento del pelo sigue siendo el borde grueso de un gorro, separado de la frente y las sienes (primer plano), y los huesos largos del frente de la falda siguen flotando sin hilo (frente y render de cripta). Además, al levantar los brazos las mangas se abren en jirones dentados bajo el codo (render de cripta y fotogramas 8, 9 y 13).
-
-<a id="morvane"></a>
-
-### Morvane, La Cosechadora · `morvane`
-
-![Morvane](morvane/cinematic.webp)
-
-*Segaba el trigo de Vallegrís. Ahora siega lo que crece del Árbol Hueco.*
-
-- **Referencia:** REF-06. **Papel:** Heraldo del Bosque. **Huella:** 1×2 (reglas).
-- **Anatomía y silueta:** mujer cubierta por el árbol: capucha de corteza coronada de ramas y raíces en lugar de pies
-- **Materiales y paleta:** corteza negra con savia encendida, paja, estameña verde y una cara de máscara
-- **Equipo:** guadaña de madera viva y gavillas a la cintura
-- **En las reglas:** vida 10 + 3 por héroe, movimiento 4, defensa acero. Hoz de la cosecha (carmesí, alcance 2, Inmovilizado); Savia (alcance 4).
-- **Modelo:** [`morvane.glb`](../../../apps/web/public/assets/models/characters/morvane.glb), 65.566 triángulos, 28 huesos, 26 clips, 1 dibujado, 3218 KB.
-- **Láminas:** [vistas](morvane/turnaround.webp) · [clips](morvane/clips.webp) · [cinemática](morvane/cinematic.webp) · [en el juego](morvane/game.webp).
-- **Estado:** PARTIAL. La astilla suelta del pecho ha desaparecido y el cuello de corteza se deforma menos. En el fotograma 7 todavía se enrolla como una bufanda y le tapa la boca, y de cerca la corteza y la corona siguen siendo láminas facetadas con textura borrosa (primer plano).
 
 <a id="varkhul"></a>
 
@@ -516,23 +499,6 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Modelo:** [`edrec.glb`](../../../apps/web/public/assets/models/characters/edrec.glb), 57.546 triángulos, 29 huesos, 26 clips, 1 dibujado, 2123 KB.
 - **Láminas:** [vistas](edrec/turnaround.webp) · [clips](edrec/clips.webp) · [cinemática](edrec/cinematic.webp) · [en el juego](edrec/game.webp).
 - **Estado:** PASS. Ya no queda ningún trozo de tela flotando en los ataques ni en el render de cripta, y redoma, monóculo y alambique lo identifican en el juego. Detalles menores: la axila de la chaqueta acaba en picos (fotogramas 9 y 13) y el mandil se abomba en la cadera (fotograma 10).
-
-<a id="ashen_cultist"></a>
-
-### Cultista Ceniciento, Hechicero del culto · `ashen_cultist`
-
-![Cultista Ceniciento](ashen_cultist/cinematic.webp)
-
-*Siervo de Varkhul. Maldice a los héroes y remienda a sus aliados.*
-
-- **Referencia:** REF-25. **Papel:** Lanzador de maleficios. **Huella:** 1×1 (reglas).
-- **Anatomía y silueta:** túnica con capucha puntiaguda; un cráneo de cuervo por cara
-- **Materiales y paleta:** lana carmesí con labor de oro, hueso y brasa
-- **Equipo:** incensario encendido y libro
-- **En las reglas:** vida 5, movimiento 4, defensa acero. Maleficio de ceniza (carmesí + ámbar, alcance 5, Debilitado); Maldición ígnea (ámbar, alcance 5, Envenenado); Remiendo oscuro (alcance 4).
-- **Modelo:** [`ashen_cultist.glb`](../../../apps/web/public/assets/models/characters/ashen_cultist.glb), 40.982 triángulos, 29 huesos, 26 clips, 1 dibujado, 1889 KB.
-- **Láminas:** [vistas](ashen_cultist/turnaround.webp) · [clips](ashen_cultist/clips.webp) · [cinemática](ashen_cultist/cinematic.webp) · [en el juego](ashen_cultist/game.webp).
-- **Estado:** PASS. Capucha puntiaguda, máscara de pico, incensario y libro abierto en la mano: se reconoce al instante en el juego y la piel ya no atraviesa las mangas. Detalles menores: el paño delantero cuelga separado de la falda (perfil) y asoman jirones sueltos bajo la axila en los fotogramas 6 y 7.
 
 <a id="borrowed_face"></a>
 

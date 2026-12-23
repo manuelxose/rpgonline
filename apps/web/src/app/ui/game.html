@@ -1,9 +1,14 @@
-<div class="game-screen" [class.enemy-phase]="phase() === 'enemies'" [class.inspecting]="inspecting()">
+<div class="game-screen" [class.enemy-phase]="phase() === 'enemies'" [class.inspecting]="inspecting()" [class.arriving]="arriving()">
   @if(inspecting(); as id) {
     <button class="btn close-inspect" data-testid="return-board" (click)="inspect()">{{unitName(id)}} · {{t('returnBoard')}} <kbd>Esc</kbd></button>
   }
   <div #boardHost class="board-host" data-testid="board" tabindex="0" role="application" [attr.aria-label]="t('boardLabel')"
     (keydown)="onBoardKey($event)" (blur)="kbCursor.set(false)"></div>
+  @if (arriving()) {
+    <p class="sr-only" role="status">{{ t('arriving') }}</p>
+    <button type="button" class="btn arrival-skip" data-testid="arrival-skip" (click)="skipArrival()">{{ t('arrivalSkip') }} <kbd>Esc</kbd></button>
+    @if (session.mode() === 'online' && session.arrival()?.began === null) { <p class="arrival-wait" role="status">{{ t('arrivalWait') }}</p> }
+  }
   <p class="sr-only" aria-live="polite" data-testid="cursor-desc">{{ kbCursor() ? cursorText() : '' }}</p>
 
   <!-- top bar -->
@@ -101,7 +106,7 @@
   @if (foeShown(); as f) {
     <section class="foe-card">
       <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
-      <aoth-monster-card [unit]="f.unit" [counts]="f.counts" />
+      <aoth-monster-card [unit]="f.unit" [counts]="f.counts" [dice]="view()?.dice" />
     </section>
   }
 
@@ -133,6 +138,11 @@
             <div><h3>{{ name(hu) }}</h3><p>{{ tc('unit.title:' + hu.defId) }}</p></div>
           </header>
           <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>@for (d of defDice(hu); track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
+          @if (duel(); as du) {
+            <p class="duel" data-testid="duel"><b>{{ abilityName(du.ability) }}</b> @for (d of du.attack; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
+              <span class="dim">{{ t('versus') }}</span> @for (d of du.defense; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
+              @if (du.odds; as o) { <small>{{ t('duelOdds', { miss: pct(o.miss + o.short), harm: o.harm.toFixed(1), kill: pct(o.kill) }) }}</small> }</p>
+          }
           <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>
           @if (hu.still) { <p class="status-line">{{ t('guardStillHint') }}</p> }
           @for (st of hu.statuses; track st.id) { <p class="status-line"><b>{{ statusName(st.id) }}</b> ({{ st.rounds }}): {{ statusDesc(st.id) }}</p> }
@@ -151,18 +161,30 @@
         <h3>{{ unitName(bd.attacker) }} <span class="dim">→</span> {{ unitName(bd.target) }}</h3>
         <p class="dim">{{ bd.ability }}</p>
         <div class="dice-row"><span class="lbl">{{ t('attackLbl') }}</span>
-          @for (d of bd.b.attackDice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }
+          @for (d of bd.b.attackDice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }
           <b>{{ bd.b.attack }}</b></div>
         <div class="dice-row"><span class="lbl">{{ t('defenseLbl') }}</span>
-          @for (d of bd.b.defenseDice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }
+          @for (d of bd.b.defenseDice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }
           <b>{{ bd.b.defense }}</b></div>
+        @for (r of bd.b.rerolls ?? []; track $index) {
+          <div class="dice-row again"><span class="lbl">{{ t('rerollLbl') }}</span><aoth-die [die]="bd.b.attackDice[r.index]!.die" [face]="r.from" [size]="24" /> → <aoth-die [die]="bd.b.attackDice[r.index]!.die" [face]="r.to" [size]="24" /></div>
+        }
         <p class="calc">
           @if (bd.b.pierce) { {{ t('pierceNote', { n: bd.b.pierce }) }} }
           @if (bd.b.needRange) { {{ t('rangeNote', { r: bd.b.range, n: bd.b.needRange }) }} }
           @if (bd.b.shieldAbsorbed) { {{ t('shieldNote', { n: bd.b.shieldAbsorbed }) }} }
-          @if (bd.b.miss) { <span class="gold">{{ t('missNote') }}</span> } @else if (bd.b.embers) { <span class="gold">{{ t('emberNote', { n: bd.b.embers }) }}</span> }
+          @if (bd.b.miss) { <span class="gold">{{ t(noHarmKey(bd.b)) }}</span> } @else if (bd.b.embers) { <span class="gold">{{ t('emberNote', { n: bd.b.embers }) }}</span> }
         </p>
-        <p class="result" [class.zero]="bd.b.damage === 0">{{ t('damage') }}: <b>{{ bd.b.damage }}</b> @if (bd.killed) { · {{ t('slain') }} } @if (bd.downed) { · {{ t('downed') }} }</p>
+        <p class="result" [class.zero]="bd.b.damage === 0">{{ t('damage') }}: <b>{{ bd.b.damage }}</b> @if (!bd.b.damage && !bd.b.miss) { · {{ t(noHarmKey(bd.b)) }} } @if (bd.killed) { · {{ t('slain') }} } @if (bd.downed) { · {{ t('downed') }} }</p>
+      </section>
+    }
+    @if (presenterRef()?.check(); as c) {
+      <section class="card breakdown" data-testid="check">
+        <h3>{{ unitName(c.unitId) }}</h3>
+        <p class="dim">{{ c.type === 'test' ? t('testLbl', { attribute: attrName(c.attribute) }) : t(c.byId === c.unitId ? 'stand' : 'revive') }}</p>
+        <div class="dice-row">@for (d of c.dice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }</div>
+        @if (c.type === 'test') { <p class="result" [class.good]="c.passed">{{ t(c.passed ? 'testPass' : 'testFail') }} · {{ t('testMax', { n: c.shields, limit: c.limit }) }}</p> }
+        @else { <p class="result good">{{ t('riseNote', { n: c.hpAfter }) }}</p> }
       </section>
     }
     <section class="card log" aria-live="polite" data-testid="log">
@@ -171,8 +193,27 @@
     </section>
   </aside>
 
+  @if (attract(); as demo) {
+    <section class="demo-plate" data-demo data-testid="demo-plate" [attr.data-state]="demo.state()" aria-live="polite">
+      <h2>{{ demo.state() === 'manual' ? t('demoManual') : t('demoAuto') }}</h2>
+      <p data-testid="demo-goal">
+        @if (demo.state() === 'manual') { {{ demo.left() !== null ? t('demoBack', { n: demo.left()! }) : settings.value().demoResume ? t('demoKeep') : '' }} }
+        @else if (demo.state() === 'over') { {{ t('demoNext', { n: demo.left() ?? 0 }) }} }
+        @else if (demo.goal(); as g) { {{ t($any('demo_' + g)) }} }
+      </p>
+      <div>
+        @if (demo.state() === 'auto') { <button class="btn small primary" data-testid="demo-take" (click)="demo.touch()">{{ t('demoTake') }}</button> }
+        @if (demo.state() === 'manual') { <button class="btn small primary" data-testid="demo-resume" (click)="demo.resume()">{{ t('demoGoOn') }}</button> }
+        <button class="btn small" data-testid="demo-leave" (click)="leave()">{{ t('demoLeave') }}</button>
+      </div>
+      @if (demo.state() === 'manual') {
+        <label><input type="checkbox" data-testid="demo-auto-resume" [checked]="settings.value().demoResume" (change)="settings.patch({ demoResume: $any($event.target).checked })" /> {{ t('demoResume') }}</label>
+      }
+    </section>
+  }
+
   <!-- dice tray -->
-  <div class="tray" [class.rolling]="presenterRef()?.rolling()">
+  <div class="tray" [class.aside]="map.def.environment?.view" [class.rolling]="presenterRef()?.rolling()">
     <canvas #tray [attr.aria-label]="t('diceTray')"></canvas>
   </div>
 
@@ -184,13 +225,13 @@
     </div>
   }
   <div class="actionbar" data-testid="actionbar" [class.playing]="held()" [class.unleashing]="finale()" [class.still]="settings.s.reducedMotion"
-       [class.unfolded]="inventoryOpen()" [class.sorting]="draggingGear()" [class.pulling]="roll()!==null"
+       [class.unfolded]="inventoryOpen()" [class.sorting]="draggingGear()" [class.pulling]="roll()!==null" [attr.inert]="arriving() ? '' : null"
        [style.--herald]="tableHero() ? def(tableHero()!).color : null" (pointerdown)="startDrag($event)"
        (pointermove)="drag($event)" (pointerup)="stopDrag($event)" (pointercancel)="stopDrag($event)" (window:blur)="stopDrag()">
     @if (over()) {
-    } @else if (!finale() && !inventoryOpen() && (phase() !== 'heroes' || busy())) {
+    } @else if (!finale() && !inventoryOpen() && (phase() !== 'heroes' || busy() && !arriving())) {
       <div class="ab-wait">{{ phase() === 'heroes' ? t('resolving') : t('enemyTurn') }}</div>
-    } @else if (tableHero(); as u) {
+    } @else if (autopilot() ? null : tableHero(); as u) {
       @if (!finale() && panel()==='none') {
         <button type="button" class="spindle" data-testid="act-inventory"
           aria-controls="hero-pack" [attr.aria-expanded]="inventoryOpen()" [attr.aria-label]="t('inventory')"
@@ -465,11 +506,12 @@
       <div class="row-btns">
         @if (session.mode() === 'local' || session.isHost()) {
           @if (campaignBook.atTable()) { <button class="btn primary" data-testid="back-to-book" (click)="leave()">{{ t('backToBook') }}</button> }
+          @else if (attract(); as demo) { <button class="btn primary" data-demo data-testid="demo-next" (click)="nextDemo()">{{ t('demoNow') }} · {{ demo.left() ?? '' }}</button> }
           @else { <button class="btn primary" data-testid="play-again" (click)="playAgain()">{{ t('playAgain') }}</button> }
         }
         @if (session.mode() === 'online' && session.isHost()) { <button class="btn" data-testid="return-lobby" (click)="returnLobby()">{{ t('returnLobby') }}</button> }
         @if (session.mode() === 'online' && !session.isHost()) { <span class="dim">{{ t('waitingHost') }}</span> }
-        @if (!campaignBook.atTable()) { <button class="btn ghost" (click)="leave()">{{ t('mainMenu') }}</button> }
+        @if (!campaignBook.atTable()) { <button class="btn ghost" data-demo (click)="leave()">{{ t('mainMenu') }}</button> }
       </div>
     </div>
   }
@@ -479,6 +521,7 @@
     <div class="panel debug" data-testid="debug-panel">
       <header><h2>{{ t('debug') }}</h2><button class="icon-btn" (click)="debugOpen.set(false)" [attr.aria-label]="t('close')"><aoth-icon name="close" /></button></header>
       <p class="mono">FPS {{ perf().fps }} · draw calls {{ perf().calls }} · tris {{ perf().tris }} · rev {{ view()?.revision }}</p>
+      <pre class="mono" data-testid="dbg-report" style="max-height: 180px; overflow: auto">{{ reportText() }}</pre>
       <div class="dbg-btns">
         <button class="btn small" (click)="debug('revealAll')">Revelar mapa</button>
         <button class="btn small" (click)="debug('killEnemies')">Matar enemigos</button>

@@ -3,7 +3,7 @@ import { Subject } from 'rxjs';
 import { Client, type Room } from '@colyseus/sdk';
 import {
   applyCommand, autoplay, createEpicGame, type EpicLevel, redactEvents, redactState, restoreClassGear, migrateState, DRAFT_MAP_ID, HERO_IDS, rosterOf, type HeroId, ROOM_NAME, DEFAULT_SERVER_PORT,
-  type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type UpdateMessage, type WelcomeMessage,
+  planArrival, type ArrivalPlan, type ArrivalReady, type ArrivalState, type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type UpdateMessage, type WelcomeMessage,
 } from '@aoth/game-core';
 import { t, tm } from './i18n';
 import { DEV } from './env';
@@ -12,9 +12,15 @@ export type Mode = 'none' | 'local' | 'online';
 export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'lost';
 
 const SAVE_KEY = 'aoth.localSave.v1';
+/** The demonstration plays on its own table: no campaign, no player's save, no online room ever sees it. */
+const DEMO_KEY = 'aoth.demoSave.v1';
+export const DEMO_MAP = 'root_gully';
 const RECONNECT_KEY = 'aoth.reconnect.v1';
 const LOCAL_PLAYER = 'local';
 export const localOwners = (heroes: readonly string[]): Record<string, string> => Object.fromEntries(heroes.map((h) => [h, LOCAL_PLAYER]));
+
+/** The party's entrance that opens a game. `began` on this page's clock (performance.now()); null while some board is still loading. */
+export interface Arrival extends ArrivalPlan { began: number | null }
 
 /**
  * One entry point for both play modes. Local mode runs the same game-core simulation in the
@@ -27,6 +33,10 @@ export class SessionService {
   readonly you = signal<string>(LOCAL_PLAYER);
   /** Map of a game just started from nothing (not resumed) or just entered from the previous section: its mission intro may play over the first view. */
   readonly opening = signal<string | null>(null);
+  /** Heroes on their way to the board: nobody acts until it is null again. Decided by the server online, here in a local game. */
+  readonly arrival = signal<Arrival | null>(null);
+  private arrived = '';
+  private arrivals = 0;
   readonly lobby = signal<LobbyState | null>(null);
   /** Newest authoritative (redacted) snapshot. The presenter exposes the animated view. */
   readonly latest = signal<GameState | null>(null);
@@ -41,6 +51,9 @@ export class SessionService {
   readonly finished$ = new Subject<GameState>();
   /** Seed of the local game on the table. Identifies a campaign-book mission across reloads. */
   readonly localSeed = signal<number | null>(null);
+
+  /** The local game on the table is the demonstration (attract.ts). */
+  readonly demo = signal(false);
 
   private localState: GameState | null = null;
   /** Where the game on the table is saved. The campaign book keeps its dungeon apart, so neither game overwrites the other. */
@@ -93,13 +106,19 @@ export class SessionService {
     this.latest.set(null);
     this.localState = null;
     this.localSeed.set(null);
+    this.demo.set(false);
     this.opening.set(null);
+    this.arrival.set(null);
     this.status.set('idle');
   }
 
   // ------------------------------------------------------------------ local mode
   startLocal(seed = newSeed(), mapId?: string, epic: EpicLevel = 'basic', heroes: readonly HeroId[] = HERO_IDS) {
     this.playLocal(createEpicGame(epic, { seed, owners: localOwners(heroes), mapId, heroes }));
+  }
+
+  startDemo(seed = newSeed(), mapId = DEMO_MAP) {
+    this.playLocal(createEpicGame('basic', { seed, owners: localOwners(HERO_IDS), mapId, heroes: HERO_IDS }), DEMO_KEY);
   }
 
   /** Puts a prepared game on the table (campaign-book missions bring their own party). */
@@ -109,7 +128,10 @@ export class SessionService {
     this.you.set(LOCAL_PLAYER);
     this.lobby.set(null);
     this.localState = state;
-    this.opening.set(state.mapId);
+    this.demo.set(slot === DEMO_KEY);
+    this.opening.set(this.demo() ? null : state.mapId); // it goes straight to the table
+    const plan = this.demo() || state.mapId === DRAFT_MAP_ID ? null : planArrival(state, `local-${++this.arrivals}`); // the demonstration and the editor's previews go straight to the board
+    this.arrival.set(plan && { ...plan, began: null });
     this.emitLocal([], undefined);
   }
 
@@ -125,7 +147,9 @@ export class SessionService {
       this.slot = slot;
       this.localState = migrateState(JSON.parse(raw) as GameState);
       restoreClassGear(this.localState);
+      this.demo.set(slot === DEMO_KEY);
       this.opening.set(null);
+      this.arrival.set(null);
       this.mode.set('local');
       this.you.set(LOCAL_PLAYER);
       this.emitLocal([], undefined);
@@ -136,9 +160,29 @@ export class SessionService {
     }
   }
 
+  // ------------------------------------------------------------------ arrival
+  /** The board is loaded. `skip`: this player does without the entrance. */
+  arrivalReady(skip: boolean) {
+    const a = this.arrival();
+    if (!a) return;
+    if (this.mode() === 'online') this.room?.send('arrival', { id: a.id, skip } satisfies ArrivalReady);
+    else if (skip) this.arrivalOver(a.id);
+    else if (a.began === null) this.arrival.set({ ...a, began: performance.now() });
+  }
+  /** Shown to the end: a repeated message about it is old news. */
+  arrivalOver(id: string) { if (this.arrival()?.id === id) { this.arrived = id; this.arrival.set(null); } }
+  private meet(s: ArrivalState | null | undefined) {
+    if (!s) return this.arrival.set(null);
+    const cur = this.arrival();
+    if (s.id === this.arrived || (cur?.id === s.id && cur.began !== null)) return;
+    const { elapsed, ...plan } = s;
+    this.arrival.set({ ...plan, began: elapsed === null ? null : performance.now() - elapsed * 1000 - (this.latency() ?? 0) / 2 });
+  }
+
   private applyLocal(id: string, command: GameCommand) {
     const before = this.localState;
     if (!before) return;
+    if (this.arrival()) return this.toast(tm({ key: 'arriving' })); // as the server does
     if (command.type === 'debug' && command.op === 'autoplay') {
       if (!DEV) return this.toast(tm({ key: 'debugOff' }));
       const res = autoplay(before, { debug: true });
@@ -164,7 +208,7 @@ export class SessionService {
     } catch { /* storage full: play continues without save */ }
     const msg: UpdateMessage = { revision: s.revision, events: redactEvents(events, snapshot, prev), snapshot, cmdId, by: LOCAL_PLAYER };
     const over = (g: GameState) => g.phase === 'victory' || g.phase === 'defeat';
-    if (over(s) && before && !over(before)) this.finished$.next(s);
+    if (over(s) && before && !over(before) && !this.demo()) this.finished$.next(s);
     this.latest.set(snapshot);
     this.updates$.next(msg);
   }
@@ -219,6 +263,7 @@ export class SessionService {
     room.onMessage('welcome', (m: WelcomeMessage) => {
       this.you.set(m.you);
       this.lobby.set(m.lobby);
+      this.meet(m.arrival);
       if (m.snapshot) {
         this.latest.set(m.snapshot);
         this.updates$.next({ revision: m.snapshot.revision, events: [], snapshot: m.snapshot });
@@ -227,11 +272,13 @@ export class SessionService {
     room.onMessage('lobby', (l: LobbyState) => {
       const was = this.lobby()?.status;
       this.lobby.set(l);
-      if (l.status === 'lobby' && was === 'playing') this.latest.set(null);
+      if (l.status === 'lobby' && was === 'playing') { this.latest.set(null); this.arrival.set(null); }
     });
+    room.onMessage('arrival', (s: ArrivalState | null) => this.meet(s));
     room.onMessage('update', (u: UpdateMessage) => {
       const cur = this.latest();
       if (cur && u.revision < cur.revision) return; // stale
+      if (u.arrival) this.meet(u.arrival);
       this.latest.set(u.snapshot);
       this.updates$.next(u);
     });

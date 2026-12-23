@@ -100,14 +100,16 @@ La vida, la defensa y los costes de amenaza son los del documento. Los dados de 
 
 ## Comprobaciones
 
+Cifras del 23 de diciembre de 2026, con `main` ya unida (dados, El Puente de Raíces, llegada de los héroes).
+
 | Qué | Cómo | Resultado |
 |---|---|---|
 | Reglas de las 47 | `beasts.spec.ts`: habilidades y cartas, marcas en el suelo, jefes y fases, grupos según el lugar, misma semilla = misma pelea, partidas guardadas | 24 de 24 |
-| Reglas del juego completo | `pnpm --filter @aoth/game-core exec vitest run --no-file-parallelism` | 408 de 408 |
-| Sala multijugador | `room.spec.ts`: los dos jugadores reciben el mismo combate con sus marcas en el suelo, y al reiniciar la misión no queda ninguna | 9 de 9 |
-| Figuras: archivos, esqueleto, acciones, retratos y presupuesto | `bestiary.spec.ts` | 153 de 153 |
-| Efecto visual de cada acción (la forma sale de su regla, el color de su ficha) | `effects.spec.ts` | 4 de 4 |
-| Cliente completo | `cd apps/web && npx vitest run --no-file-parallelism` | 220 de 220 |
+| Reglas del juego completo | `pnpm --filter @aoth/game-core exec vitest run --no-file-parallelism` | 438 de 438 |
+| Sala multijugador | `room.spec.ts`: los dos jugadores reciben el mismo combate con sus marcas en el suelo, y al reiniciar la misión no queda ninguna | 15 de 15 |
+| Figuras: archivos, esqueleto, acciones, retratos y presupuesto | `bestiary.spec.ts` | 149 de 149 |
+| Efecto visual de cada acción (la forma sale de su regla, el color de su ficha) | `effects.spec.ts` | 5 de 5 |
+| Cliente completo | `cd apps/web && npx vitest run --no-file-parallelism` | 267 de 267 |
 | Editor: «Grupo según el lugar» | `e2e/editor.spec.ts`, en el navegador | pasa |
 | Cada figura en una partida real | `art/scripts/bestiary-capture.mjs` → `docs/art/bestiary/<id>/game.webp` y `metrics.json` | ver `docs/art/bestiary/README.md` |
 

@@ -4,7 +4,9 @@
 
 El jugador inicia la tirada al confirmar su ataque o curación. El motor comunica cada tipo y cara. Rapier simula la trayectoria sobre la bandeja y el visor aplica una simetría del cubo para presentar el resultado recibido. La simulación local no tira de nuevo ni consume el generador de la partida. El ataque y la defensa comparten la bandeja, con realce de la defensa siete fotogramas después del ataque. El contacto con el tapete dispara el golpe de sonido. Saltar la tirada y reducir el movimiento muestran la posición final directamente.
 
-Los cinco dados comparten un cubo redondeado y seis grupos de material. Las vetas, el marco de latón y los símbolos se dibujan en texturas locales. La profundidad del grabado se simula con relieve. El terciopelo lleva un sol de ocho rayos y filigranas en las esquinas. La bandeja se adapta al tamaño disponible. Conserva el límite anterior de doce dados simultáneos, mientras el desglose usa la tirada completa.
+Los seis dados de la campaña comparten un cubo redondeado y seis grupos de material. Las vetas, el marco de latón y los símbolos se dibujan en texturas locales. La profundidad del grabado se simula con relieve. El terciopelo lleva un sol de ocho rayos y filigranas en las esquinas. La bandeja se adapta al tamaño disponible. Lanza hasta doce dados; con más, sin WebGL o si se pierde a mitad de tirada, dibuja en 2D las mismas caras. Un dado apoyado en un canto o encima de otro vuelve a rodar, y la tirada que no se asienta se simula otra vez antes de enseñarla. La Crónica escribe cada línea cuando ya se ha visto lo que cuenta.
+
+Los siete dados de referencia, solo en el perfil experimental y en el laboratorio, son modelos de Blender: ver [docs/dados](../dados/README.md).
 
 ## Combate
 

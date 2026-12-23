@@ -1,0 +1,645 @@
+{
+ "version": 1,
+ "layout": "original_provisional_layout",
+ "source": "packages/game-core/fixtures/dados-referencia.json",
+ "generator": "art/scripts/dice.py",
+ "dice": {
+  "rojo": {
+   "glb": "rojo.glb",
+   "node": "die_rojo",
+   "faces": [
+    {
+     "id": "rojo-01",
+     "index": 0,
+     "side": 0,
+     "normal": [
+      1,
+      0,
+      0
+     ],
+     "node": "rojo-01",
+     "symbols": {
+      "damage": 3,
+      "ember": 1
+     }
+    },
+    {
+     "id": "rojo-02",
+     "index": 1,
+     "side": 2,
+     "normal": [
+      0,
+      1,
+      0
+     ],
+     "node": "rojo-02",
+     "symbols": {
+      "damage": 1
+     }
+    },
+    {
+     "id": "rojo-03",
+     "index": 2,
+     "side": 1,
+     "normal": [
+      -1,
+      0,
+      0
+     ],
+     "node": "rojo-03",
+     "symbols": {
+      "damage": 2
+     }
+    },
+    {
+     "id": "rojo-04",
+     "index": 3,
+     "side": 3,
+     "normal": [
+      0,
+      -1,
+      0
+     ],
+     "node": "rojo-04",
+     "symbols": {
+      "damage": 2
+     }
+    },
+    {
+     "id": "rojo-05",
+     "index": 4,
+     "side": 4,
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "node": "rojo-05",
+     "symbols": {
+      "damage": 1
+     }
+    },
+    {
+     "id": "rojo-06",
+     "index": 5,
+     "side": 5,
+     "normal": [
+      0,
+      0,
+      -1
+     ],
+     "node": "rojo-06",
+     "symbols": {
+      "damage": 2
+     }
+    }
+   ]
+  },
+  "azul": {
+   "glb": "azul.glb",
+   "node": "die_azul",
+   "faces": [
+    {
+     "id": "azul-01",
+     "index": 0,
+     "side": 0,
+     "normal": [
+      1,
+      0,
+      0
+     ],
+     "node": "azul-01",
+     "symbols": {
+      "miss": 1
+     }
+    },
+    {
+     "id": "azul-02",
+     "index": 1,
+     "side": 2,
+     "normal": [
+      0,
+      1,
+      0
+     ],
+     "node": "azul-02",
+     "symbols": {
+      "damage": 1,
+      "range": 5
+     }
+    },
+    {
+     "id": "azul-03",
+     "index": 2,
+     "side": 1,
+     "normal": [
+      -1,
+      0,
+      0
+     ],
+     "node": "azul-03",
+     "symbols": {
+      "damage": 2,
+      "range": 4
+     }
+    },
+    {
+     "id": "azul-04",
+     "index": 3,
+     "side": 3,
+     "normal": [
+      0,
+      -1,
+      0
+     ],
+     "node": "azul-04",
+     "symbols": {
+      "damage": 2,
+      "range": 3
+     }
+    },
+    {
+     "id": "azul-05",
+     "index": 4,
+     "side": 4,
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "node": "azul-05",
+     "symbols": {
+      "damage": 1,
+      "range": 6,
+      "ember": 1
+     }
+    },
+    {
+     "id": "azul-06",
+     "index": 5,
+     "side": 5,
+     "normal": [
+      0,
+      0,
+      -1
+     ],
+     "node": "azul-06",
+     "symbols": {
+      "damage": 2,
+      "range": 2,
+      "ember": 1
+     }
+    }
+   ]
+  },
+  "amarillo": {
+   "glb": "amarillo.glb",
+   "node": "die_amarillo",
+   "faces": [
+    {
+     "id": "amarillo-01",
+     "index": 0,
+     "side": 0,
+     "normal": [
+      1,
+      0,
+      0
+     ],
+     "node": "amarillo-01",
+     "symbols": {
+      "damage": 2
+     }
+    },
+    {
+     "id": "amarillo-02",
+     "index": 1,
+     "side": 2,
+     "normal": [
+      0,
+      1,
+      0
+     ],
+     "node": "amarillo-02",
+     "symbols": {
+      "damage": 1,
+      "range": 2
+     }
+    },
+    {
+     "id": "amarillo-03",
+     "index": 2,
+     "side": 1,
+     "normal": [
+      -1,
+      0,
+      0
+     ],
+     "node": "amarillo-03",
+     "symbols": {
+      "range": 1,
+      "ember": 1
+     }
+    },
+    {
+     "id": "amarillo-04",
+     "index": 3,
+     "side": 3,
+     "normal": [
+      0,
+      -1,
+      0
+     ],
+     "node": "amarillo-04",
+     "symbols": {
+      "damage": 1,
+      "ember": 1
+     }
+    },
+    {
+     "id": "amarillo-05",
+     "index": 4,
+     "side": 4,
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "node": "amarillo-05",
+     "symbols": {
+      "damage": 2,
+      "ember": 1
+     }
+    },
+    {
+     "id": "amarillo-06",
+     "index": 5,
+     "side": 5,
+     "normal": [
+      0,
+      0,
+      -1
+     ],
+     "node": "amarillo-06",
+     "symbols": {
+      "damage": 1,
+      "range": 1
+     }
+    }
+   ]
+  },
+  "verde": {
+   "glb": "verde.glb",
+   "node": "die_verde",
+   "faces": [
+    {
+     "id": "verde-01",
+     "index": 0,
+     "side": 0,
+     "normal": [
+      1,
+      0,
+      0
+     ],
+     "node": "verde-01",
+     "symbols": {
+      "damage": 1,
+      "ember": 1
+     }
+    },
+    {
+     "id": "verde-02",
+     "index": 1,
+     "side": 2,
+     "normal": [
+      0,
+      1,
+      0
+     ],
+     "node": "verde-02",
+     "symbols": {
+      "damage": 1
+     }
+    },
+    {
+     "id": "verde-03",
+     "index": 2,
+     "side": 1,
+     "normal": [
+      -1,
+      0,
+      0
+     ],
+     "node": "verde-03",
+     "symbols": {
+      "damage": 1,
+      "range": 1,
+      "ember": 1
+     }
+    },
+    {
+     "id": "verde-04",
+     "index": 3,
+     "side": 3,
+     "normal": [
+      0,
+      -1,
+      0
+     ],
+     "node": "verde-04",
+     "symbols": {
+      "ember": 1
+     }
+    },
+    {
+     "id": "verde-05",
+     "index": 4,
+     "side": 4,
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "node": "verde-05",
+     "symbols": {
+      "ember": 1
+     }
+    },
+    {
+     "id": "verde-06",
+     "index": 5,
+     "side": 5,
+     "normal": [
+      0,
+      0,
+      -1
+     ],
+     "node": "verde-06",
+     "symbols": {
+      "damage": 1,
+      "range": 1
+     }
+    }
+   ]
+  },
+  "marron": {
+   "glb": "marron.glb",
+   "node": "die_marron",
+   "faces": [
+    {
+     "id": "marron-01",
+     "index": 0,
+     "side": 0,
+     "normal": [
+      1,
+      0,
+      0
+     ],
+     "node": "marron-01",
+     "symbols": {
+      "shield": 1
+     }
+    },
+    {
+     "id": "marron-02",
+     "index": 1,
+     "side": 2,
+     "normal": [
+      0,
+      1,
+      0
+     ],
+     "node": "marron-02",
+     "symbols": {
+      "shield": 1
+     }
+    },
+    {
+     "id": "marron-03",
+     "index": 2,
+     "side": 1,
+     "normal": [
+      -1,
+      0,
+      0
+     ],
+     "node": "marron-03",
+     "symbols": {}
+    },
+    {
+     "id": "marron-04",
+     "index": 3,
+     "side": 3,
+     "normal": [
+      0,
+      -1,
+      0
+     ],
+     "node": "marron-04",
+     "symbols": {}
+    },
+    {
+     "id": "marron-05",
+     "index": 4,
+     "side": 4,
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "node": "marron-05",
+     "symbols": {}
+    },
+    {
+     "id": "marron-06",
+     "index": 5,
+     "side": 5,
+     "normal": [
+      0,
+      0,
+      -1
+     ],
+     "node": "marron-06",
+     "symbols": {
+      "shield": 2
+     }
+    }
+   ]
+  },
+  "gris": {
+   "glb": "gris.glb",
+   "node": "die_gris",
+   "faces": [
+    {
+     "id": "gris-01",
+     "index": 0,
+     "side": 0,
+     "normal": [
+      1,
+      0,
+      0
+     ],
+     "node": "gris-01",
+     "symbols": {
+      "shield": 1
+     }
+    },
+    {
+     "id": "gris-02",
+     "index": 1,
+     "side": 2,
+     "normal": [
+      0,
+      1,
+      0
+     ],
+     "node": "gris-02",
+     "symbols": {
+      "shield": 1
+     }
+    },
+    {
+     "id": "gris-03",
+     "index": 2,
+     "side": 1,
+     "normal": [
+      -1,
+      0,
+      0
+     ],
+     "node": "gris-03",
+     "symbols": {}
+    },
+    {
+     "id": "gris-04",
+     "index": 3,
+     "side": 3,
+     "normal": [
+      0,
+      -1,
+      0
+     ],
+     "node": "gris-04",
+     "symbols": {
+      "shield": 1
+     }
+    },
+    {
+     "id": "gris-05",
+     "index": 4,
+     "side": 4,
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "node": "gris-05",
+     "symbols": {
+      "shield": 3
+     }
+    },
+    {
+     "id": "gris-06",
+     "index": 5,
+     "side": 5,
+     "normal": [
+      0,
+      0,
+      -1
+     ],
+     "node": "gris-06",
+     "symbols": {
+      "shield": 2
+     }
+    }
+   ]
+  },
+  "negro": {
+   "glb": "negro.glb",
+   "node": "die_negro",
+   "faces": [
+    {
+     "id": "negro-01",
+     "index": 0,
+     "side": 0,
+     "normal": [
+      1,
+      0,
+      0
+     ],
+     "node": "negro-01",
+     "symbols": {
+      "shield": 4
+     }
+    },
+    {
+     "id": "negro-02",
+     "index": 1,
+     "side": 2,
+     "normal": [
+      0,
+      1,
+      0
+     ],
+     "node": "negro-02",
+     "symbols": {}
+    },
+    {
+     "id": "negro-03",
+     "index": 2,
+     "side": 1,
+     "normal": [
+      -1,
+      0,
+      0
+     ],
+     "node": "negro-03",
+     "symbols": {
+      "shield": 3
+     }
+    },
+    {
+     "id": "negro-04",
+     "index": 3,
+     "side": 3,
+     "normal": [
+      0,
+      -1,
+      0
+     ],
+     "node": "negro-04",
+     "symbols": {
+      "shield": 2
+     }
+    },
+    {
+     "id": "negro-05",
+     "index": 4,
+     "side": 4,
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "node": "negro-05",
+     "symbols": {
+      "shield": 2
+     }
+    },
+    {
+     "id": "negro-06",
+     "index": 5,
+     "side": 5,
+     "normal": [
+      0,
+      0,
+      -1
+     ],
+     "node": "negro-06",
+     "symbols": {
+      "shield": 2
+     }
+    }
+   ]
+  }
+ }
+}

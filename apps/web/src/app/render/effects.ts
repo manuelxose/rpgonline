@@ -4,7 +4,7 @@ import { BEASTS } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
-export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death';
+export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death' | 'sap';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
   hit: { color: 0xd8a070, count: 14, speed: 1.6, life: 0.45, size: 0.09, up: 0.6 },
@@ -19,9 +19,22 @@ const BURST: Record<BurstKind, { color: number; count: number; speed: number; li
   poison: { color: 0x8fd060, count: 14, speed: 0.5, life: 0.9, size: 0.12, up: 0.7 },
   shield: { color: 0x9fc8ff, count: 16, speed: 0.9, life: 0.6, size: 0.1, up: 0.5 },
   summon: { color: 0xff6a1a, count: 30, speed: 1.0, life: 1.2, size: 0.18, up: 1.6, tex: 'flame' },
+  sap: { color: 0x9fdc6a, count: 18, speed: 0.9, life: 1.1, size: 0.08, up: 1.1 },
   death: { color: 0x5a5048, count: 20, speed: 0.7, life: 1.2, size: 0.2, up: 0.6 },
 };
 
+/** What flies off whoever is struck. `size` is thickness, length, width; `glow` lights the piece from within. */
+export type Stuff = 'wood' | 'bone' | 'stone' | 'metal' | 'ember' | 'feather' | 'blood' | 'sap';
+const STUFF: Record<Stuff, { color: number; glow: number; size: [number, number, number]; count: number; fall: number; life: number }> = {
+  wood: { color: 0x7a5232, glow: 0, size: [0.018, 0.13, 0.026], count: 16, fall: 7, life: 1.1 },
+  bone: { color: 0xcfc3a4, glow: 0, size: [0.024, 0.07, 0.024], count: 13, fall: 7.5, life: 1.1 },
+  stone: { color: 0x7d7a76, glow: 0, size: [0.045, 0.05, 0.04], count: 14, fall: 8.5, life: 1.1 },
+  metal: { color: 0xffc27a, glow: 5, size: [0.008, 0.075, 0.008], count: 18, fall: 6, life: 0.42 },
+  ember: { color: 0xff6a22, glow: 3, size: [0.022, 0.03, 0.022], count: 15, fall: 3.2, life: 0.9 },
+  feather: { color: 0x1c1b22, glow: 0.05, size: [0.004, 0.12, 0.032], count: 12, fall: 0.9, life: 1.5 },
+  blood: { color: 0x5c0f0c, glow: 0, size: [0.018, 0.034, 0.018], count: 11, fall: 7, life: 0.65 },
+  sap: { color: 0xa6e06a, glow: 1.4, size: [0.02, 0.036, 0.02], count: 14, fall: 5, life: 0.9 },
+};
 /** Only the grazing edge of a shell shows, so it never veils the figure inside. */
 export function rimLit(mat: THREE.MeshBasicMaterial) {
   mat.onBeforeCompile = shader => {
@@ -208,12 +221,12 @@ export class Effects {
     }
   }
 
-  private acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null {
+  acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null {
     const slot = this.lightPool.find((s) => !s.busy);
     if (!slot) return null;
     slot.busy = true;
     slot.light.color.setHex(color);
-    return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; } };
+    return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; slot.light.decay = 2; } };
   }
 
   update(dt: number) {
@@ -310,6 +323,60 @@ export class Effects {
     };
     animate(0);
     this.live.push({update:animate, dispose:()=>{mesh.removeFromParent(); mesh.dispose(); mat.dispose(); geo.dispose();}});
+  }
+
+  /** Power drawn in from the air towards a hand or a staff while a spell is made ready. */
+  gather(to: () => THREE.Vector3, color: number, seconds: number) {
+    if (this.intensity < .5) return;
+    const n = 26, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), out = new THREE.Vector3();
+    const mat = new THREE.PointsMaterial({ map: softSprite(), color, size: .09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const from = Array.from({ length: n }, () => ({ d: new THREE.Vector3().randomDirection().multiplyScalar(.45 + Math.random() * .5), at: Math.random() * .55 }));
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; this.group.add(pts);
+    const slot = this.acquireLight(color);
+    let t = 0;
+    const step = (dt: number) => {
+      t += dt;
+      const k = t / seconds, c = to();
+      from.forEach((f, i) => { const p = THREE.MathUtils.clamp((k - f.at) / .45, 0, 1); out.copy(f.d).applyAxisAngle(THREE.Object3D.DEFAULT_UP, p * 2.4).multiplyScalar(1 - p * p).add(c); if (p <= 0) out.y = -99; out.toArray(pos, i * 3); });
+      geo.getAttribute('position').needsUpdate = true;
+      mat.opacity = Math.min(1, (1 - k) * 6);
+      if (slot) { slot.light.position.copy(c); slot.light.intensity = 3 * k; }
+      return k < 1;
+    };
+    step(0);
+    this.live.push({ update: step, dispose: () => { pts.removeFromParent(); geo.dispose(); mat.dispose(); slot?.release(); } });
+  }
+
+  /** Pieces of what was hit, thrown on in the direction of the blow; they fall, bounce on `floor` and dwindle. */
+  shards(at: THREE.Vector3, from: THREE.Vector3, stuff: Stuff, power = 1, floor = at.y - 0.5) {
+    if (this.intensity < .5) return;
+    const s = STUFF[stuff], n = Math.round(s.count * Math.min(1.8, power) * this.intensity), away = Math.atan2(at.x - from.x, at.z - from.z);
+    const geo = new THREE.OctahedronGeometry(.5).scale(...s.size), mat = new THREE.MeshStandardMaterial({ color: s.color, roughness: .8, emissive: s.color, emissiveIntensity: s.glow });
+    const mesh = new THREE.InstancedMesh(geo, mat, n), pose = new THREE.Object3D(), spin = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3();
+    mesh.frustumCulled = false;
+    const bits = Array.from({ length: n }, () => {
+      const a = away + (Math.random() - .5) * 2.1, v = (1 + Math.random() * 2.2) * (.75 + power * .3) * (s.life < .5 ? 1.7 : 1);
+      return { p: at.clone(), v: new THREE.Vector3(Math.sin(a) * v, .6 + Math.random() * 2, Math.cos(a) * v), r: spin.randomDirection().multiplyScalar(9).clone(), k: .55 + Math.random() * .8 };
+    });
+    let t = 0;
+    const step = (dt: number) => {
+      t += dt;
+      bits.forEach((b, i) => {
+        b.v.y -= s.fall * dt;
+        if (stuff === 'feather') b.v.multiplyScalar(Math.exp(-dt * 2.6));
+        b.p.addScaledVector(b.v, dt);
+        if (b.p.y < floor) { b.p.y = floor; b.v.y *= -.32; b.v.x *= .5; b.v.z *= .5; b.r.multiplyScalar(.5); }
+        pose.position.copy(b.p); pose.scale.setScalar(b.k * Math.min(1, (1 - t / s.life) * 2.2));
+        if (stuff === 'metal') pose.quaternion.setFromUnitVectors(up, way.copy(b.v).normalize()); // a spark is a streak along its path
+        else pose.rotation.set(b.r.x * t, b.r.y * t, b.r.z * t);
+        pose.updateMatrix(); mesh.setMatrixAt(i, pose.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      return t < s.life;
+    };
+    step(0);
+    this.group.add(mesh);
+    this.live.push({ update: step, dispose: () => { mesh.removeFromParent(); mesh.dispose(); geo.dispose(); mat.dispose(); } });
   }
 
   burst(at: THREE.Vector3, kind: BurstKind) {

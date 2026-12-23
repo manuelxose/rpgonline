@@ -60,7 +60,7 @@ Los mapas usan la leyenda de `map.ts` más estos signos nuevos. Todos tienen bor
 | `#` | muro | `E` | casilla de inicio de los héroes |
 | `.` | suelo | `Z` | salida: salir cuesta 1 punto de movimiento desde aquí |
 | `~` | agua (cuesta 2) | `_` | foso (§14 del reglamento) |
-| `=` | pasarela, puente o camino | `%` | lava |
+| `=` | pasarela, puente o camino (`-` si la regla de la misión no lo cuenta) | `%` | lava |
 | `R` | runa o zona marcada | `2` `3` `4` | ficha de búsqueda según el número de héroes |
 | `D` | puerta | `*` | posible ficha única |
 | `G` | reja sellada | `o` | ficha de objetivo |
@@ -910,23 +910,23 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 
 - **Monstruos:** Morvane, en `h`, solo hace crecer raíces y no ataca en este tramo. Además, Sabueso de Ceniza y 1 grupo libre.
 - **Reglas especiales:**
-  - **Raíces:** al final de cada turno del Hueco aparece una raíz (`o`, 4 Vida) en la siguiente casilla libre del puente (`=`), de este a oeste.
-  - Una raíz bloquea el paso.
+  - **Raíces:** al final de cada turno del Hueco brotan raíces (`o`, 4 Vida cada una) en todas las casillas libres de la siguiente fila de la garganta del puente (`=`), de este a oeste. El puente ocupa casi todo el mapa; su garganta mide 4 casillas de ancho y se cierra en 6 turnos. El resto del puente (`-`) se pisa igual, pero ahí no brotan raíces.
+  - Una raíz bloquea su casilla; romper una basta para pasar.
 - **Victoria:**
   - **H:** todos los héroes cruzan a `Z`.
   - **HU:** el puente queda bloqueado entero, o pasan 9 rondas.
-- **Arrastre:** cada raíz que quede en pie da 2 de Vida a Morvane en el tramo 2.
+- **Arrastre:** cada fila del puente con alguna raíz en pie da 2 de Vida a Morvane en el tramo 2.
 
 ```mapa II3b-T1 El Barranco
 ######################
-#EE.....____......P..#
-#EE..,..____..,....h.#
-#.......____.........#
-#..2....____...l..3..#
-#....P.======.......Z#
-#.......____......P.Z#
-#..l....____.........#
-#.4.,...____...*.....#
+#EE.______________P..#
+#EE.----______----.h.#
+#...----======----...#
+#..2----======-l--3..#
+#...-P--======----..Z#
+#...----======----P.Z#
+#..l----______---*...#
+#.4.______________...#
 ######################
 ```
 
@@ -962,7 +962,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
 **Cómo está hecho (diciembre de 2026).** Jugable desde el libro (`root_gully` y `sap_heart` en `content/rootbridge.ts`). Se hizo así:
 
 - **El Barranco:**
-  - **Raíces:** al final de cada turno del Hueco, mientras Morvane siga en pie, brota una raíz en la casilla libre más al este del puente. Una casilla con un héroe encima no cuenta como libre. La raíz es una figura nueva: 4 de Vida, sin defensa; no se mueve ni ataca. Si las seis casillas del puente quedan cubiertas de raíces, gana el Hueco.
+  - **Raíces:** al final de cada turno del Hueco, mientras Morvane siga en pie, brotan raíces en todas las casillas libres de la siguiente fila de la garganta (`=`), de este a oeste. Una casilla con un héroe encima no cuenta como libre. La raíz es una figura: 4 de Vida, sin defensa; no se mueve ni ataca. Si la garganta queda cerrada de lado a lado en toda su longitud, gana el Hueco. Antes el puente medía una casilla de ancho y brotaba una raíz por turno; al ensancharlo, la regla pasó de casilla a fila para que siguiera cerrándose en los mismos 6 turnos.
   - **Morvane** ni se mueve, ni ataca, ni invoca en este tramo. Si la derriban, huye y deja de crecer.
   - **Victoria:** el mapa solo tiene dos casillas `Z` y el grupo es de hasta cuatro, así que «todos cruzan a `Z`» se lee como todos los héroes en pie al otro lado del puente. Si pasan 9 rondas, gana el Hueco.
   - **Arrastre:** cada raíz en pie al acabar el tramo da 2 de Vida a Morvane en el tramo 2, gane quien gane.
@@ -971,7 +971,7 @@ Notación: **H** = victoria de los héroes, **HU** = victoria del Hueco. En toda
   - Los corazones son una figura nueva: 5 de Vida (7 con la fuerza del Acto II), sin defensa.
   - Al empezar cada turno del Hueco, un corazón caído vuelve con 3 de Vida si tiene un monstruo al lado y su casilla está libre. El monstruo móvil más cercano a cada corazón caído vuelve a su lado.
   - Derrotar a Morvane gana. Si pasan 10 rondas, gana el Hueco.
-- **Figuras suplentes:** Morvane usa el modelo de Seradyn: en las reglas ocupa 2×2, pero la figura se ve de tamaño normal. Las raíces son pilares rotos y los corazones son altares. La ambientación de las dos salas es provisional.
+- **Aspecto:** las dos salas tienen escenario propio y Morvane, el Cultista, el Sabueso, el Cuervo, las raíces y los corazones, su figura. Detalle, medidas y demostración autónoma en `docs/art/PUENTE-DE-RAICES.md`.
 - **Simulación con bots** (32 partidas de la misión entera, fuerza del Acto II): **los héroes ganan las 32. Demasiado fácil, como el tramo 2 de II-2a.**
   - El Barranco se cruza en 4 a 7 rondas de las 9, casi siempre sin dejar raíces. Solo en 2 partidas llegó Morvane al tramo 2 con +2 de Vida.
   - El Corazón cae en 3 a 6 rondas de las 10. Los Cuervos (4 de Vida) mueren en dos rondas; después nadie revive los corazones, y Morvane (26 de Vida) cae en una o dos rondas.

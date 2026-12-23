@@ -37,3 +37,11 @@ Se adopta, por este orden y siempre con una comparación A/B en el banco antes d
 7. Posprocesado por preset: GTAO, bloom suave y corrección de color; en Bajo, ninguno.
 
 Se evita: trazado de rayos, iluminación global en tiempo real y sombras de cada antorcha; y montar escenas enteras en Blender. Las mazmorras se siguen montando desde los datos de game-core; Blender fabrica las piezas.
+
+## D-10 · La llegada de los héroes (2026-12-22)
+La presentación completa está en `docs/LLEGADA.md`. Lo que se decide aquí:
+1. El héroe es siempre su figura aprobada. El tejido (`weave.ts`) envuelve sus materiales mientras baja y los devuelve intactos: ni mallas ni texturas nuevas, y nada de transparencia, que obligaría a ordenar piezas y dejaría ver el interior.
+2. La grieta es un plano orientado a cámara con el interior oscuro y los labios finos. Un núcleo lleno de luz se leía como un tubo de neón.
+3. La bruma es una simulación pequeña en CPU sobre las casillas (`mist-field.ts`) dibujada en capas con ruido 3D. Así rodea columnas y baja escaleras; un sprite o una textura animada no puede.
+4. Los colores son los de las antorchas y las telas del juego, bajados de saturación. El color puro solo aparece en los bordes.
+5. La luz sale de la reserva fija de tres luces de efectos: no se añade ninguna y los shaders del escenario no se recompilan.
