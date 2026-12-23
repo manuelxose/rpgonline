@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ABILITIES, UNIT_DEFS, attackDiceOf, defenseDiceOf, maxHpOf, tierOf, type Unit } from '@aoth/game-core';
+import { ABILITIES, UNIT_DEFS, attackDiceOf, defenseDiceOf, diceOf, maxHpOf, tierOf, type DiceProfileId, type Unit } from '@aoth/game-core';
 import { PortraitService } from '../core/portraits';
 import { DIE_STYLE } from '../render/dice-tray';
 import { t, tc, type I18nKey } from '../core/i18n';
@@ -90,6 +90,8 @@ export class MonsterCardComponent {
   readonly unit = input.required<Unit>();
   /** How many of each rank stand on the board: [commons, captains]. */
   readonly counts = input<[number, number]>([0, 0]);
+  /** Dice rules of the game it stands in. */
+  readonly dice = input<DiceProfileId>();
   readonly t = t;
   readonly tc = tc;
   readonly sizes = [2, 3, 4] as const;
@@ -101,7 +103,7 @@ export class MonsterCardComponent {
     const em: { damage?: number; range?: number; pierce?: number } = tier ? tier.ember ?? {} : basic.ember ?? {};
     const lines = (['damage', 'range', 'pierce'] as const).filter((k) => em[k]).map((k) => t(('cardEmber_' + k) as I18nKey, { n: em[k]! }));
     return {
-      captain, count: this.counts()[captain ? 1 : 0], hp: maxHpOf(u), defense: defenseDiceOf(u), attack: attackDiceOf(u, basic),
+      captain, count: this.counts()[captain ? 1 : 0], hp: maxHpOf(u), defense: diceOf({ dice: this.dice() }, defenseDiceOf(u)), attack: diceOf({ dice: this.dice() }, attackDiceOf(u, basic)),
       lines: [...lines, ...this.extras(u).map((x) => x.name)],
     };
   }));

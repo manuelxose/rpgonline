@@ -71,5 +71,5 @@ cliente ──'cmd' {id, command}──▶ servidor ── applyCommand() ──
 
 - **Nueva mazmorra:** un `MapDef` nuevo en `content/` y su registro en `getMap`. El validador de conectividad la comprueba sola.
 - **Nuevos héroes, enemigos o habilidades:** entradas en `units.ts` y `abilities.ts`. La IA puntúa cualquier habilidad con dados y alcance.
-- **Nuevos dados:** `DICE` en `dice.ts`. La bandeja dibuja las caras a partir de los símbolos.
+- **Nuevos dados:** `DICE` en `dice.ts`, y `DICE_PROFILES` para probar otro juego de dados sin tocar la campaña ([docs/dados](dados/README.md)). La bandeja dibuja las caras a partir de los símbolos, o usa su modelo si lo tiene.
 - **Persistencia:** el servidor guarda en memoria. Para guardar en una base de datos (PostgreSQL, previsto para el hito 02) bastaría con serializar `GameState`, que es JSON puro.

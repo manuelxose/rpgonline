@@ -1,4 +1,5 @@
 import { MonsterCardComponent } from './monster-card';
+import { DieComponent } from './die';
 import { ATTRIBUTES } from './hero-sheet';
 import { exploredPlan } from './atlas';
 import {
@@ -8,7 +9,7 @@ import {
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   canWithdraw, defenseDiceOf, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
-  type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
+  attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { CampaignService } from '../core/campaign';
@@ -20,7 +21,7 @@ import { OBJECT_KEYS, t, tc, tm, type I18nKey } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Barks } from '../game/barks';
-import { Presenter } from '../game/presenter';
+import { Presenter, noHarmKey } from '../game/presenter';
 import { AttractMode } from '../game/attract';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
@@ -33,7 +34,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -243,7 +244,7 @@ export class GameComponent {
       else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
       else if (!this.validTargets(a, u, s).length) reason = t('noValidTargets');
       const rank = u.upgrades?.filter(x => x === id).length ?? 0;
-      return { a, rank, cost, dice: attackDiceOf(u,a,s), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
+      return { a, rank, cost, dice: diceOf(s, attackDiceOf(u,a,s)), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
     });
   });
 
@@ -297,6 +298,19 @@ export class GameComponent {
     const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
     return { cell: c, unit, obj };
   });
+
+  /** The pools that would be thrown at the enemy under the pointer, before throwing them; with the odds, only under experimental dice. */
+  readonly duel = computed(() => {
+    const m = this.mode(), s = this.view(), u = this.selected(), foe = this.hoverInfo()?.unit;
+    if (!s || !u || !foe || foe.side !== 'enemy' || m.kind === 'none' || m.kind === 'token') return null;
+    const a = ABILITIES[m.kind === 'ability' ? m.abilityId : unitDef(u).basic];
+    if (!a?.dice?.length || a.style === 'support' || !this.validTargets(a, u, s).some((x) => x.unitId === foe.id)) return null;
+    const attack = diceOf(s, attackDiceOf(u, a, s)), defense = diceOf(s, defenseDiceOf(foe, u));
+    const odds = profileOf(s).exactAi ? attackOdds(attack, defense, { need: neededRange(u, foe, a, this.map), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, card: a }) : null;
+    return { ability: a.id, attack, defense, odds };
+  });
+  pct(p: number) { return `${Math.round(p * 100)} %`; }
+  readonly noHarmKey = noHarmKey;
 
   readonly pendingOthers = computed(() => {
     const s = this.view();
@@ -409,6 +423,7 @@ export class GameComponent {
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
+    if (cur?.dice) void this.tray.preload(Object.values(profileOf(cur).swap));
     const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
@@ -986,7 +1001,7 @@ export class GameComponent {
   statusName(id: string) { return tc('status:' + id); }
   statusDesc(id: string) { return tc('status.desc:' + id); }
   objName(o: MapObject) { const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind; }
-  defDice(u: Unit) { return defenseDiceOf(u); }
+  defDice(u: Unit) { return diceOf(this.view() ?? {}, defenseDiceOf(u)); }
   maxHp(u: Unit) { return maxHpOf(u); }
   abilityName(id: string) { return tc('ability:' + id); }
   dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }

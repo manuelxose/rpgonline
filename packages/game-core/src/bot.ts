@@ -4,8 +4,8 @@ import { ITEMS } from './content/items';
 import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
-import { expectedDamage } from './dice';
-import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
+import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, staminaOf, unitDef } from './stats';
 
 /** How a party likes to play. `haste`: rounds it sets off early on a crossing; `healAt`: share of health under which a friend is healed. */
 export interface BotStyle { haste?: number; healAt?: number }
@@ -80,6 +80,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
   {
     // best attack: `can` knows which cards still have an action, or need none
     let best: { score: number; cmd: GameCommand } | null = null;
+    const exact = !!profileOf(s).exactAi;
     const weapon = weaponCard(hero.equipment.weapon);
     const cards = [...abilitiesOf(hero)];
     if (weapon) cards.push(weapon.id);
@@ -89,8 +90,10 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a, getMap(s.mapId)), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
-          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
+          const need = neededRange(hero, f, a, getMap(s.mapId)), blows = a.special === 'double' ? 2 : 1;
+          const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, card: a }) : undefined;
+          const exp = Math.max(0.2, (odds?.harm ?? expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, a.pierce ?? 0)) * blows);
+          const score = exp + 3 * (odds ? odds.kill : exp >= f.hp ? 1 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
       } else if (a.targeting === 'area') {
@@ -99,14 +102,14 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
           if (!can(abId, { cell: center })) continue;
           const n = foes.filter((g) => chebyshev(g, center) <= (a.radius ?? 0)).length;
           if (n < 2 && !(a.heroic && unitDef(f).boss)) continue;
-          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash'], neededRange(hero, center, a)) * 0.8;
+          const score = n * expectedDamage(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, ['ash']), neededRange(hero, center, a)) * 0.8;
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
         }
       } else if (a.targeting === 'self' && a.radius) {
         const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length
           - (a.special === 'open_page' ? heroes(s).filter((h) => h !== hero && !h.downed && chebyshev(h, hero) <= 1).length : 0); // that page reads allies too
         if (n >= (a.special === 'to_the_last' ? 2 : 1) && can(abId, {})) {
-          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
+          const score = n * expectedDamage(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, ['ash']));
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
         }
       }

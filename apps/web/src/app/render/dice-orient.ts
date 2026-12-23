@@ -5,9 +5,15 @@
  * onto the face that physically landed up. Rendering every frame as q(t) * R keeps the motion
  * physically identical while the settled die shows the authoritative face.
  *
- * Face index <-> local normal follows THREE.BoxGeometry material groups: 0:+X 1:-X 2:+Y 3:-Y 4:+Z 5:-Z.
+ * Side of the cube <-> local normal follows THREE.BoxGeometry material groups: 0:+X 1:-X 2:+Y 3:-Y 4:+Z 5:-Z.
  */
 import * as THREE from 'three';
+import { DICE, type DieId } from '@aoth/game-core';
+
+/** Face index -> side on the research dice: the `original_provisional_layout` of art/scripts/dice.py (docs/dados). Its own inverse. */
+const LAYOUT = [0, 2, 1, 3, 4, 5];
+/** The side of the cube that shows a face, and also the face a side shows. On the dice of ASHES they are the same number. */
+export const sideOf = (die: DieId, face: number): number => (die in DICE ? face : LAYOUT[face]!);
 
 export const FACE_NORMALS: readonly THREE.Vector3[] = [
   new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0),
@@ -61,7 +67,23 @@ export function relabelRotation(landed: number, desired: number): THREE.Quaterni
   throw new Error(`no cube rotation maps face ${desired} to ${landed}`);
 }
 
-/** Convenience: correction for a final physics orientation so that `desired` ends facing up. */
+/** Where the top of the picture points on each side (v of BoxGeometry's UVs). */
+export const FACE_TOPS: readonly THREE.Vector3[] = [
+  new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1),
+  new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0),
+];
+
+/**
+ * Correction for a final physics orientation so that side `desired` ends facing up. Four rotations do it: the one that
+ * leaves the picture the most upright for a camera looking along -Z, so that no numeral is read upside down.
+ */
 export function correctionFor(finalQ: THREE.Quaternion, desired: number): THREE.Quaternion {
-  return relabelRotation(upFace(finalQ), desired);
+  const landed = FACE_NORMALS[upFace(finalQ)]!, v = new THREE.Vector3();
+  let best: THREE.Quaternion | null = null, least = Infinity;
+  for (const r of CUBE_ROTATIONS) {
+    if (v.copy(FACE_NORMALS[desired]!).applyQuaternion(r).distanceTo(landed) > 1e-6) continue;
+    const z = v.copy(FACE_TOPS[desired]!).applyQuaternion(r).applyQuaternion(finalQ).z;
+    if (z < least) { least = z; best = r; }
+  }
+  return best!.clone();
 }

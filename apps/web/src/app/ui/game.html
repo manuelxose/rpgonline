@@ -101,7 +101,7 @@
   @if (foeShown(); as f) {
     <section class="foe-card">
       <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
-      <aoth-monster-card [unit]="f.unit" [counts]="f.counts" />
+      <aoth-monster-card [unit]="f.unit" [counts]="f.counts" [dice]="view()?.dice" />
     </section>
   }
 
@@ -133,6 +133,11 @@
             <div><h3>{{ name(hu) }}</h3><p>{{ tc('unit.title:' + hu.defId) }}</p></div>
           </header>
           <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>@for (d of defDice(hu); track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
+          @if (duel(); as du) {
+            <p class="duel" data-testid="duel"><b>{{ abilityName(du.ability) }}</b> @for (d of du.attack; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
+              <span class="dim">{{ t('versus') }}</span> @for (d of du.defense; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
+              @if (du.odds; as o) { <small>{{ t('duelOdds', { miss: pct(o.miss + o.short), harm: o.harm.toFixed(1), kill: pct(o.kill) }) }}</small> }</p>
+          }
           <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>
           @if (hu.still) { <p class="status-line">{{ t('guardStillHint') }}</p> }
           @for (st of hu.statuses; track st.id) { <p class="status-line"><b>{{ statusName(st.id) }}</b> ({{ st.rounds }}): {{ statusDesc(st.id) }}</p> }
@@ -148,18 +153,21 @@
         <h3>{{ unitName(bd.attacker) }} <span class="dim">→</span> {{ unitName(bd.target) }}</h3>
         <p class="dim">{{ bd.ability }}</p>
         <div class="dice-row"><span class="lbl">{{ t('attackLbl') }}</span>
-          @for (d of bd.b.attackDice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }
+          @for (d of bd.b.attackDice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }
           <b>{{ bd.b.attack }}</b></div>
         <div class="dice-row"><span class="lbl">{{ t('defenseLbl') }}</span>
-          @for (d of bd.b.defenseDice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }
+          @for (d of bd.b.defenseDice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }
           <b>{{ bd.b.defense }}</b></div>
+        @for (r of bd.b.rerolls ?? []; track $index) {
+          <div class="dice-row again"><span class="lbl">{{ t('rerollLbl') }}</span><aoth-die [die]="bd.b.attackDice[r.index]!.die" [face]="r.from" [size]="24" /> → <aoth-die [die]="bd.b.attackDice[r.index]!.die" [face]="r.to" [size]="24" /></div>
+        }
         <p class="calc">
           @if (bd.b.pierce) { {{ t('pierceNote', { n: bd.b.pierce }) }} }
           @if (bd.b.needRange) { {{ t('rangeNote', { r: bd.b.range, n: bd.b.needRange }) }} }
           @if (bd.b.shieldAbsorbed) { {{ t('shieldNote', { n: bd.b.shieldAbsorbed }) }} }
-          @if (bd.b.miss) { <span class="gold">{{ t('missNote') }}</span> } @else if (bd.b.embers) { <span class="gold">{{ t('emberNote', { n: bd.b.embers }) }}</span> }
+          @if (bd.b.miss) { <span class="gold">{{ t(noHarmKey(bd.b)) }}</span> } @else if (bd.b.embers) { <span class="gold">{{ t('emberNote', { n: bd.b.embers }) }}</span> }
         </p>
-        <p class="result" [class.zero]="bd.b.damage === 0">{{ t('damage') }}: <b>{{ bd.b.damage }}</b> @if (bd.killed) { · {{ t('slain') }} } @if (bd.downed) { · {{ t('downed') }} }</p>
+        <p class="result" [class.zero]="bd.b.damage === 0">{{ t('damage') }}: <b>{{ bd.b.damage }}</b> @if (!bd.b.damage && !bd.b.miss) { · {{ t(noHarmKey(bd.b)) }} } @if (bd.killed) { · {{ t('slain') }} } @if (bd.downed) { · {{ t('downed') }} }</p>
       </section>
     }
     <section class="card log" aria-live="polite" data-testid="log">
