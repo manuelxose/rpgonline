@@ -1,8 +1,9 @@
 // The catalogue from the command line. Everything only reports until --write is given.
 // Usage: pnpm items check
 //        pnpm items import <table.csv|rows.json> <shop-1|shop-2|loot> [--overwrite] [--write]
+//        pnpm items matrix                 coverage tables, written to docs/objetos/MATRIZ.md
 //        pnpm items audit [--write]        balance figures; --write also records how far each entry has come (states.json)
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { catalogIssues, planImport, type Issue } from '../catalog-check';
 import type { ItemFile } from '../content/catalog';
@@ -40,7 +41,12 @@ if (task === 'check') {
   const states = review(artOf), n = (s: string) => Object.values(states).filter((x) => x.state === s).length;
   console.log(`banda ±${BAND * 100}% · fuera ${rows.filter((w) => !inBand(w)).length} de ${rows.length} · ${['DRAFT', 'VALIDATED', 'BALANCED', 'GAMEPLAY_READY'].map((s) => `${s} ${n(s)}`).join(' · ')}`);
   if (flag('--write')) { save(`${dir}states.json`, `{\n${Object.entries(states).map(([id, x]) => `${JSON.stringify(id)}: ${JSON.stringify(x)}`).join(',\n')}\n}\n`); console.log('escrito states.json'); }
+} else if (task === 'matrix') {
+  const { coverage } = await import('./coverage'), folder = fileURLToPath(new URL('../../../../docs/objetos/', import.meta.url));
+  mkdirSync(folder, { recursive: true });
+  save(`${folder}MATRIZ.md`, coverage());
+  console.log('escrito docs/objetos/MATRIZ.md');
 } else {
-  console.log('Uso: pnpm items check | audit [--write] | import <tabla.csv|filas.json> <shop-1|shop-2|loot> [--overwrite] [--write]');
+  console.log('Uso: pnpm items check | matrix | audit [--write] | import <tabla.csv|filas.json> <shop-1|shop-2|loot> [--overwrite] [--write]');
   process.exitCode = 1;
 }

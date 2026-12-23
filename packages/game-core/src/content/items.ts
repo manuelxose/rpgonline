@@ -46,6 +46,8 @@ export interface ItemDef {
   relic?: boolean;
 }
 
+/** Pieces a mission hands out and takes back: they never leave its board. */
+export const MISSION_ONLY: readonly string[] = ['ward_token', 'vault_ember', 'vein_map', 'lamp_oil', 'powder_charge'];
 export const ITEMS: Record<string, ItemDef> = {
   guard_blade: {id:'guard_blade', hands:1, name:'Espada del Umbral', description:'Tajo de espada. Marfil + 2 carmesí contra un enemigo adyacente.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sword_strike'},
   guard_shield: {id:'guard_shield', hands:1, name:'Escudo del centinela', description:'Golpe de escudo. Empuja y aturde si causa daño.', kind:'equipment', rarity:'common', slot:'offhand', classSkill:'shield_bash'},
@@ -169,8 +171,9 @@ export function wear(l:Pick<HeroProgress,'equipment'|'inventory'>, id:string, in
   if (handsClash(l.equipment)) { l.inventory.push(l.equipment[other]!); delete l.equipment[other]; }
 }
 
-function fillClassGear(hero:HeroId, loadout:Loadout) {
+function fillClassGear(hero:HeroId, loadout:Loadout, sold:string[] = []) {
   for (const id of gearOf(hero, loadout.cls)) {
+    if (sold.includes(id)) continue;
     const slot = ITEMS[id].slot!;
     if (Object.values(loadout.equipment).includes(id) || loadout.inventory.includes(id)) continue;
     if (loadout.equipment[slot] || handsClash({...loadout.equipment, [slot]:id})) loadout.inventory.push(id);
@@ -185,9 +188,9 @@ export function startingLoadout(hero:HeroId, cls?:string): Loadout {
   return loadout;
 }
 
-/** Backfill missing permanent cards on old saves, never refill a spent consumable. */
-export function restoreClassGear(state:GameState) {
-  for (const id of ROSTER) if (state.units[id]) fillClassGear(id,state.units[id]);
+/** Backfill missing permanent cards on old saves, never refill a spent consumable nor what the hero sold. */
+export function restoreClassGear(state:GameState, sold:Record<string,string[]> = {}) {
+  for (const id of ROSTER) if (state.units[id]) fillClassGear(id,state.units[id],sold[id]);
 }
 
 /** Barrel loot table: deterministic roll picks one entry (null = nothing). */

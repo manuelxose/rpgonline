@@ -1,5 +1,5 @@
 /**
- * Weighs the catalogue (docs/OBJETOS.md §8): what each entry is worth in ♥ a round over a mission, against what it costs. Weapons roll
+ * Weighs the catalogue (docs/OBJETOS.md §10): what each entry is worth in ♥ a round over a mission, against what it costs. Weapons roll
  * their real dice against each act's defences; the rest is priced with the same table for everyone. It decides nothing by itself:
  * it says which entries fall out of the band, and how far each one has come.
  */

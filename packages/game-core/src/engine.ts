@@ -67,6 +67,8 @@ export interface NewGameOptions {
   relics?: readonly string[];
   /** Campaign: missions the party has just lost in a row, and what is left in the chest pools of the act. */
   mercy?: number;
+  /** Class gear each hero of the campaign has sold: it does not come back. */
+  sold?: Record<string, string[]>;
   bags?: GameState['bags'];
   /** Campaign: Act II puts every monster on its second values (REGLAMENTO §20.6). */
   act?: 1 | 2;
@@ -101,7 +103,7 @@ export function createGame(opts: NewGameOptions): GameState {
     s.units[id] = u;
     s.stats[id] = { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 };
   });
-  if (opts.party) restoreClassGear(s);
+  if (opts.party) restoreClassGear(s, opts.sold);
   if (opts.act === 2) s.act = 2;
   if (opts.relics?.length) s.relics = [...opts.relics];
   if (opts.mercy) s.mercy = opts.mercy;
@@ -1635,7 +1637,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   emberAfterMove(ctx, u);
   breakOut(ctx, u);
   allOut(ctx, u);
-  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.isExit(u.x, u.y)) {
+  if (ctx.map.def.mission?.plan && u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.isExit(u.x, u.y)) {
     u.inventory.splice(u.inventory.indexOf(PLAN), 1);
     pushLog(ctx, 'planEscapes', { unit: U(u) }, 'system');
     setObjective(ctx, 'plan', 1);
@@ -1810,7 +1812,7 @@ function pickupLoot(ctx: Ctx, u: Unit): void {
   if (u.side !== 'hero') return;
   const o = objectAt(ctx.s, u.x, u.y, ['loot']);
   if (!o || o.state === 'taken' || !o.loot?.length) return;
-  giveLoot(ctx, u, o.loot, o.id);
+  emptyChest(ctx, u, o);
   o.loot = [];
   o.state = 'taken';
   ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: u.id });
@@ -1825,7 +1827,7 @@ function giveLoot(ctx: Ctx, hero: Unit, items: string[], objectId?: string, told
   pushLog(ctx, 'obtains', { hero: U(hero), items: { list: items.map(I) } }, 'loot');
 }
 
-/** What a chest holds: fixed things, and results drawn from the pools it names (loot.ts). */
+/** What a chest, a sarcophagus or something lying about holds: fixed things, and results drawn from the pools it names (loot.ts). */
 function emptyChest(ctx: Ctx, hero: Unit, o: MapObject): void {
   const { s } = ctx, loot = o.loot ?? [], who = { hero: U(hero) };
   giveLoot(ctx, hero, loot.filter((x) => !poolOf(x)), o.id);
@@ -2257,7 +2259,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       spendAp(hero);
       o.state = 'searched';
       ctx.events.push({ type: 'object', objectId: o.id, state: 'searched', byId: hero.id });
-      if (o.loot?.length) giveLoot(ctx, hero, o.loot, o.id);
+      if (o.loot?.length) emptyChest(ctx, hero, o);
       else pushLog(ctx, 'sarcophagusDust', { hero: U(hero) }, 'info');
       o.loot = [];
       return;
@@ -2299,7 +2301,7 @@ function doSearch(ctx: Ctx, hero: Unit): void {
     fished++;
     ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
     pushLog(ctx, 'searchSunken', { hero: U(hero) }, 'loot');
-    giveLoot(ctx, hero, o.loot ?? [], o.id);
+    emptyChest(ctx, hero, o);
     o.loot = [];
   }
   if (found || !fished) pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
@@ -2352,18 +2354,16 @@ function equip(ctx: Ctx, hero: Unit, itemId: string, slot?: EquipSlot): void {
   const no = wearBlock(hero.defId, hero.equipment, itemId);
   if (no === 'twice') fail('wornTwice', { item: I(itemId) });
   else if (no) fail('needsAttribute', { item: I(itemId), attribute: { msg: { key: `attr_${no.attribute}` as MsgKey } }, n: no.need });
-  const before = maxHpOf(hero);
   wear(hero, itemId, slot);
-  const after = maxHpOf(hero);
-  if (after > before && !hero.downed) hero.hp += after - before;
-  hero.hp = Math.min(hero.hp, after);
-  hero.maxHp = after;
+  // more room for health is not health: otherwise taking a thing off and on again would heal
+  hero.maxHp = maxHpOf(hero);
+  hero.hp = Math.min(hero.hp, hero.maxHp);
   ctx.events.push({ type: 'equipment', heroId: hero.id });
   pushLog(ctx, 'equips', { hero: U(hero), item: I(item.id) }, 'loot');
 }
 
 function unequip(ctx: Ctx, hero: Unit, slot: keyof Unit['equipment']): void {
-  const itemId = hero.equipment[slot] ?? fail('slotEmpty');
+  const itemId = (Object.hasOwn(hero.equipment, slot) && hero.equipment[slot]) || fail('slotEmpty');
   delete hero.equipment[slot];
   hero.inventory.push(itemId);
   hero.maxHp = maxHpOf(hero);

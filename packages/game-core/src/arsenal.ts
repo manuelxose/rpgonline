@@ -98,11 +98,11 @@ function trace(ctx: Ctx, text: string): void {
   if (ctx.s.aiTrace.length > 30) ctx.s.aiTrace.shift();
 }
 
-/** Before a monster acts: is now the time to use its relic? The bar falls when its bearer is failing. */
+/** Before a monster acts: is now the time to use its relic? The bar falls as the mission goes on, and at once when its bearer is failing: a use nobody spends is worth nothing. */
 export function considerRelic(ctx: Ctx, e: Unit): void {
   const { s, map } = ctx, r = e.relic ? RELICS[e.relic] : undefined;
   if (!r || e.dead) return;
-  const bar = e.hp * 2 <= maxHpOf(e) ? 1.2 : 2.4;
+  const bar = e.hp * 2 <= maxHpOf(e) ? 1.2 : Math.max(1.2, Math.round(24 - 2 * (s.round - 1)) / 10);
   for (const [i, fx] of (r.hollow.fx ?? []).entries()) {
     const left = fx.on === 'use' ? usesLeft(s, e, r.id, i, fx, true) ?? 1 : 0;
     if (left <= 0) continue;

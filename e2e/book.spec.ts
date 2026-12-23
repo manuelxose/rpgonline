@@ -44,8 +44,11 @@ async function readUntil(p: Page, done: (b: BookProgress) => boolean, prefer: Re
 async function enlist(p: Page) {
   await pages(p).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
   for (const [hero, cls] of [['kael', 'bastion'], ['sylra', 'watcher'], ['eldric', 'sealwright'], ['maelis', 'lightwarden']]) {
-    await pages(p).getByTestId(`class-${hero}-${cls}`).click();
-    await expect.poll(async () => (await prog(p)).party[hero]?.cls).toBe(cls);
+    // a page that has just turned ignores clicks for a moment: retry until the step lands
+    await expect(async () => {
+      if ((await prog(p)).party[hero]?.cls !== cls) await pages(p).getByTestId(`class-${hero}-${cls}`).click({ timeout: 1000 });
+      expect((await prog(p)).party[hero]?.cls).toBe(cls);
+    }).toPass({ timeout: 20_000 });
   }
 }
 async function travel(p: Page, to: string) {
@@ -485,6 +488,18 @@ test('fase de campaña: carta de clase, compra, reventa y elección de misión',
   // market: the loot became 125 gold, plus the Crypt's prize of 25 per hero; buy the cheapest card laid out, then resell Kael's shield
   let b = await prog(page);
   expect(b.purse.gold).toBe(225);
+  await expect(page.locator('.leaf, .inked')).toHaveCount(0);
+  await page.screenshot({ path: 'docs/evidencias/13-mercado.jpg', quality: 80 });
+  // the five longest cards of the act still fit on the page
+  const over = await page.evaluate(async (long) => {
+    const s = (window as any).__aothBook.service, was = structuredClone(s.prog());
+    s.save({ ...was, market: { ...was.market, shown: long } });
+    await new Promise((r) => setTimeout(r, 300));
+    const stall = document.querySelector('.pages .stall')!.getBoundingClientRect(), most = Math.max(...[...document.querySelectorAll('.pages .stall li')].map((x) => x.getBoundingClientRect().bottom));
+    s.save(was);
+    return Math.round(most - stall.bottom);
+  }, Object.values(ITEMS).filter((i) => i.market === 1).sort((x, y) => (y.name + y.description).length - (x.name + x.description).length).slice(0, 5).map((i) => i.id));
+  expect(over).toBeLessThanOrEqual(1);
   const ware = [...b.market!.shown].sort((x, y) => ITEMS[x].price! - ITEMS[y].price!)[0];
   await expect(async () => {
     if ((await prog(page)).purse.gold === 225) {

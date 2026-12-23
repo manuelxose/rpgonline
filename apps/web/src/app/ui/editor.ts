@@ -7,6 +7,7 @@ import {
 import { SessionService } from '../core/session';
 import { graphicsPreset } from '../core/settings';
 import { BoardRenderer } from '../render/board';
+import { EditorArmouryComponent } from './editor-armoury';
 import { EditorCampaignComponent } from './editor-campaign';
 import { EditorEnvironment, type ContourBrush } from './editor-environment';
 import { EditorLootComponent } from './editor-loot';
@@ -78,7 +79,7 @@ function load(): MapDef {
 
 @Component({
   selector: 'aoth-editor',
-  imports: [EditorCampaignComponent, EditorEnvironment, EditorLootComponent],
+  imports: [EditorArmouryComponent, EditorCampaignComponent, EditorEnvironment, EditorLootComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:pointerup)': 'painting = false', '(document:keydown)': 'keys($event)' },
   template: `
@@ -99,11 +100,11 @@ function load(): MapDef {
       <button class="btn small ghost" (click)="copy()">{{ copied() ? 'Copiado' : 'Copiar JSON' }}</button>
       <button class="btn small ghost" (click)="download()">Descargar .json</button>
       <label class="btn small ghost">Importar .json<input type="file" accept=".json,application/json" hidden (change)="upload($event)" /></label>
-      <button class="btn small ghost" data-testid="ed-campaign" [class.on]="campaign()" (click)="campaign.set(!campaign())">{{ campaign() ? 'Volver al mapa' : 'Campaña' }}</button>
+      @for (d of desks; track d.id) { <button class="btn small ghost" [attr.data-testid]="'ed-' + d.id" [class.on]="desk() === d.id" (click)="desk.set(desk() === d.id ? 'map' : d.id)">{{ desk() === d.id ? 'Volver al mapa' : d.label }}</button> }
       <button class="btn small ghost" (click)="go()('menu')">Menú</button>
     </header>
-    @if (campaign()) { <aoth-editor-campaign [go]="go()" /> }
-    <div class="ed-body" [hidden]="campaign()">
+    @switch (desk()) { @case ('campaign') { <aoth-editor-campaign [go]="go()" /> } @case ('armoury') { <aoth-editor-armoury /> } }
+    <div class="ed-body" [style.display]="desk() === 'map' ? null : 'none'">
       <aside class="ed-tools">
         <div class="ed-modes">
           @for (m of modes; track m.id) { <button [class.on]="mode() === m.id" [attr.data-testid]="'ed-mode-' + m.id" (click)="mode.set(m.id)">{{ m.label }}</button> }
@@ -273,7 +274,8 @@ export class EditorComponent {
   private session = inject(SessionService);
   readonly go = input.required<(screen: 'menu' | 'game' | 'book') => void>();
   /** What the campaign sells and pays, instead of the map. */
-  readonly campaign = signal(false);
+  readonly desks = [{ id: 'campaign', label: 'Campaña' }, { id: 'armoury', label: 'Armería' }] as const;
+  readonly desk = signal<'map' | 'campaign' | 'armoury'>('map');
   readonly legend = LEGEND;
   readonly shipped = Object.values(MAPS).filter((m) => m.id !== DRAFT_MAP_ID);
   readonly enemyDefs = Object.values(ENEMIES);

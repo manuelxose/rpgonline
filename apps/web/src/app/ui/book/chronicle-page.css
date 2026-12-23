@@ -10,7 +10,7 @@
 .people b { display: block; margin-top: .6em; font: 700 .86em/1.15 var(--serif); color: #42200d; }
 .people span { font-size: .84em; font-style: italic; color: #6d4c2a; }
 .change { padding: .6em 0; margin: 0; border-bottom: 1px solid rgba(98, 54, 20, .3); }
-.relics { display: flex; flex-wrap: wrap; gap: .5em 1.6em; margin: .6em 0 1.1em; font-style: italic; color: #6d4c2a; }
+.relics { display: flex; flex-wrap: wrap; gap: .5em 1.6em; margin: .6em 0 1.1em; font-style: italic; color: #6d4c2a; } .relics > span { display: inline-flex; align-items: center; gap: .7em; }
 article aoth-spoils { font-size: .86em; }
 .sheet .ink { align-self: flex-end; margin-top: 1em; }
 

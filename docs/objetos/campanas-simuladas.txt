@@ -1,0 +1,268 @@
+Campañas simuladas de principio a fin: pnpm items:campaign 1 16 --trace
+
+# semilla 1 · 9 misiones · 8 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Coraza de Foso (kael)
+GANA  Las Forjas Anegadas            oro 150→150   reliquia Martillo de la Última Llama · compra Broche de Cobre (kael), Antídoto (maelis)
+GANA  El Santuario Hueco             oro 75→75     reliquia Lámpara del Coro · compra Caldo de Tuétano (kael)
+GANA  El Bosque de Ceniza Fría       oro 25→375    reliquia Bola de Nieve Negra · compra Cuero del Vado (sylra), Cordel de Nudos (eldric)
+GANA  La Bóveda del Relicario        oro 150→175   reliquia Ascua Primera · compra Máscara del Sordo (eldric)
+GANA  Las Minas del Lingote          oro 25→250    reliquia Yunque de Bolsillo · compra Venablo de Vuelta (sylra)
+GANA  El Scriptorium Sumergido       oro 0→75      reliquia Espejo Velado · compra Polvos del Velo (sylra)
+CAE   La Torre del Vigía             oro 0→0       reliquia el Hueco: Pluma que Tacha
+GANA  El Último Fuego                oro 0→0        · el Hueco llevó Pluma que Tacha [hollow_maw, 2 usos]
+        Pluma que Tacha → La Boca del Hueco · utilidad 6.7.
+        La Boca del Hueco guarda Pluma que Tacha: sin nadie al alcance.
+        La Boca del Hueco usa Pluma que Tacha sobre Kael · utilidad 2.0 (mínimo 1.2, quedan 1).
+        La Boca del Hueco guarda Pluma que Tacha: Sylra · utilidad 0.5, por debajo de 1.2.
+        La Boca del Hueco guarda Pluma que Tacha: Sylra · utilidad 1.0, por debajo de 1.2.
+        La Boca del Hueco usa Pluma que Tacha sobre Kael · utilidad 2.0 (mínimo 1.2, quedan 0).
+
+# semilla 2 · 9 misiones · 7 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Coraza de Foso (kael), Mandil de Curtidora (maelis)
+GANA  Las Forjas Anegadas            oro 50→50     reliquia Martillo de la Última Llama · compra Poción curativa (sylra)
+GANA  El Santuario Hueco             oro 25→25     reliquia Lámpara del Coro
+CAE   El Bosque de Ceniza Fría       oro 100→235   reliquia el Hueco: Brújula Imantada · compra Anillo de Estaño del Jugador (kael), Olla de Humo (sylra)
+GANA  La Bóveda del Relicario        oro 60→85     reliquia Ascua Primera
+        Brújula Imantada: se queda fuera · utilidad 0.0, otro portador la supera.
+CAE   Las Minas del Lingote          oro 85→160    reliquia el Hueco: Clavo Torcido · compra Elixir limpio (sylra) · el Hueco llevó Brújula Imantada [field, 1 usos]
+        Brújula Imantada → todo el encuentro · utilidad 4.0.
+GANA  El Scriptorium Sumergido       oro 60→60     reliquia Espejo Velado · el Hueco llevó Brújula Imantada [field, 1 usos], Clavo Torcido [seradyn_echo, 0 usos, perdida]
+        Clavo Torcido → Seradyn · utilidad 6.0.
+        Brújula Imantada → todo el encuentro · utilidad 4.0.
+GANA  El Puente de Raíces            oro 110→110   reliquia recuperada: Clavo de la Viuda, Semilla de Fresno Blanco · compra Pan de Vigilia (kael) · el Hueco llevó Clavo Torcido [morvane, 0 usos, perdida], Brújula Imantada [field, 1 usos]
+        Clavo Torcido → Morvane · utilidad 6.0.
+        Brújula Imantada → todo el encuentro · utilidad 4.0.
+GANA  El Último Fuego                oro 35→35      · el Hueco llevó Brújula Imantada [field, 1 usos]
+        Brújula Imantada → todo el encuentro · utilidad 4.0.
+
+# semilla 3 · 9 misiones · 7 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Anillo de Estaño del Jugador (kael), Botas de Camino Largo (kael)
+GANA  Las Forjas Anegadas            oro 50→50     reliquia Martillo de la Última Llama · compra Olla de Humo (sylra)
+GANA  El Santuario Hueco             oro 25→25     reliquia Lámpara del Coro
+CAE   El Bosque de Ceniza Fría       oro 25→210    reliquia el Hueco: Brasero Volcado · compra Mayal de Cadena (kael), Frasco de Pez (kael)
+GANA  La Bóveda del Relicario        oro 35→35     reliquia Ascua Primera · el Hueco llevó Brasero Volcado [grave_archer, 2 usos, perdida]
+        Brasero Volcado → Arquero de Tumba ×4 · utilidad 8.0.
+GANA  Las Minas del Lingote          oro 35→360    reliquia Hoz de Morvane · compra Diadema del Deshielo (maelis), Poción mayor (kael) · el Hueco llevó Brasero Volcado [chain_jailer, 3 usos, perdida]
+        Brasero Volcado: perdida esta misión con quien la llevaba.
+GANA  El Scriptorium Sumergido       oro 60→110    reliquia Espejo Velado · compra Elixir limpio (sylra) · el Hueco llevó Brasero Volcado [chain_jailer, 1 usos, perdida]
+        Brasero Volcado: perdida esta misión con quien la llevaba.
+GANA  El Puente de Raíces            oro 10→10     reliquia recuperada: Brasero de la Primera Guardia, Semilla de Fresno Blanco · el Hueco llevó Brasero Volcado [ash_hound, 2 usos, perdida]
+        Brasero Volcado: perdida esta misión con quien la llevaba.
+CAE   El Último Fuego                oro 10→10
+
+# semilla 4 · 9 misiones · 9 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Casco de Mina (kael)
+GANA  Las Forjas Anegadas            oro 200→200   reliquia Martillo de la Última Llama · compra Trabuco de Galería (sylra)
+GANA  El Santuario Hueco             oro 100→100   reliquia Lámpara del Coro · compra Mayal de Cadena (kael)
+GANA  El Bosque de Ceniza Fría       oro 0→375     reliquia Brasero de la Primera Guardia · compra Máscara del Sordo (kael), Coraza de Foso (kael)
+GANA  La Bóveda del Relicario        oro 75→100    reliquia Ascua Primera · compra Túnica de Novicio (eldric)
+GANA  Las Minas del Lingote          oro 0→375     reliquia Hoz de Morvane · compra Máscara de Cuervo (eldric), Tónico de Hierro (kael)
+GANA  El Scriptorium Sumergido       oro 100→100   reliquia Espejo Velado · compra Pan de Vigilia (kael)
+GANA  La Torre del Vigía             oro 25→25     reliquia Ojo de la Vigía
+GANA  El Último Fuego                oro 25→25
+
+# semilla 5 · 9 misiones · 9 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Coraza de Foso (kael), Botas de Camino Largo (kael)
+GANA  Las Forjas Anegadas            oro 25→25     reliquia Martillo de la Última Llama
+GANA  El Santuario Hueco             oro 50→50     reliquia Lámpara del Coro · compra Olla de Humo (sylra)
+GANA  El Bosque de Ceniza Fría       oro 0→350     reliquia Brasero de la Primera Guardia · trae Odre de aceite, Odre de aceite · compra Mandil de Curtidora (maelis), Amuleto de guarda (kael), Caldo de Tuétano (kael)
+GANA  La Bóveda del Relicario        oro 50→50     reliquia Ascua Primera · compra Caldo de Tuétano (sylra)
+GANA  Las Minas del Lingote          oro 0→275     reliquia Silbato de la Sargento · compra Máscara de Cuervo (sylra)
+GANA  El Scriptorium Sumergido       oro 0→75      reliquia Espejo Velado · compra Polvos del Velo (sylra)
+GANA  La Torre del Vigía             oro 0→25      reliquia Ojo de la Vigía
+GANA  El Último Fuego                oro 25→25
+
+# semilla 6 · 9 misiones · 7 ganadas · final end
+CAE   La Cripta de las Cenizas       oro 200→200    · compra Moneda Partida (kael)
+GANA  Las Forjas Anegadas            oro 50→50     reliquia Martillo de la Última Llama · compra Olla de Humo (sylra)
+GANA  El Santuario Hueco             oro 25→25     reliquia Lámpara del Coro
+CAE   El Bosque de Ceniza Fría       oro 50→175    reliquia el Hueco: Cáliz Vacío · compra Ballesta de Portillo (sylra), Caldo de Tuétano (kael)
+GANA  La Bóveda del Relicario        oro 0→0       reliquia Ascua Primera · el Hueco llevó Cáliz Vacío [ilvar, 3 usos, perdida]
+        Cáliz Vacío → Ilvar · utilidad 5.4.
+GANA  Las Minas del Lingote          oro 0→225     reliquia Yunque de Bolsillo · compra Cinto del Mártir (maelis)
+        Cáliz Vacío: nadie aquí puede llevarla.
+GANA  El Scriptorium Sumergido       oro 0→0       reliquia Espejo Velado · el Hueco llevó Cáliz Vacío [seradyn_echo, 0 usos, perdida]
+        Cáliz Vacío → Seradyn · utilidad 5.4.
+GANA  El Puente de Raíces            oro 0→0       reliquia recuperada: Cáliz de las Dos Orillas, Semilla de Fresno Blanco · el Hueco llevó Cáliz Vacío [morvane, 1 usos, perdida]
+        Cáliz Vacío → Morvane · utilidad 5.4.
+GANA  El Último Fuego                oro 0→0
+
+# semilla 7 · 9 misiones · 6 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Cinturón de Tres Hebillas (sylra), Amuleto de guarda (kael), Caldo de Tuétano (kael)
+GANA  Las Forjas Anegadas            oro 0→0       reliquia Martillo de la Última Llama
+CAE   El Santuario Hueco             oro 25→25     reliquia el Hueco: Velo de la Novia Vacía
+CAE   El Bosque de Ceniza Fría       oro 100→235   reliquia el Hueco: Bola de Nieve Agitada · el Hueco llevó Velo de la Novia Vacía [morvane, 1 usos, perdida]
+        Velo de la Novia Vacía → Morvane · utilidad 4.7.
+GANA  La Brecha de Brasal            oro 235→235   reliquia Ascua Primera · compra Casco de Mina (kael), Túnica de Novicio (eldric) · el Hueco llevó Bola de Nieve Agitada [ilvar, 1 usos]
+        Bola de Nieve Agitada → Ilvar · utilidad 5.6.
+        Velo de la Novia Vacía: se queda fuera · utilidad 4.7, límite de 1.
+        Ilvar usa Bola de Nieve Agitada sobre Eldric · utilidad 3.5 (mínimo 2.4, quedan 0).
+GANA  Las Minas del Lingote          oro 35→310    reliquia Rol de la Compañía · compra Hoja de Vísperas (kael)
+        Velo de la Novia Vacía: nadie aquí puede llevarla.
+        Bola de Nieve Agitada: nadie aquí puede llevarla.
+CAE   La Procesión de los Huecos     oro 60→235    reliquia el Hueco: Semilla de Fresno Negro · compra Pan de Vigilia (kael) · el Hueco llevó Bola de Nieve Agitada [seradyn_herald, 1 usos, perdida]
+        Bola de Nieve Agitada → Seradyn · utilidad 5.6.
+        Velo de la Novia Vacía: se queda fuera · utilidad 4.7, otro portador la supera.
+        Seradyn usa Bola de Nieve Agitada sobre Kael · utilidad 3.5 (mínimo 2.2, quedan 0).
+GANA  El Puente de Raíces            oro 210→210   reliquia recuperada: Bola de Nieve Negra, Hoz de Morvane · compra Polvos del Velo (sylra), Pan de Vigilia (kael) · el Hueco llevó Bola de Nieve Agitada [morvane, 1 usos, perdida]
+        Bola de Nieve Agitada → Morvane · utilidad 5.6.
+        Semilla de Fresno Negro: se queda fuera · utilidad 5.1, otro portador la supera.
+        Velo de la Novia Vacía: se queda fuera · utilidad 4.7, otro portador la supera.
+        Morvane usa Bola de Nieve Agitada sobre Sylra · utilidad 3.5 (mínimo 1.2, quedan 0).
+GANA  El Último Fuego                oro 60→60      · el Hueco llevó Semilla de Fresno Negro [hollow_maw, 3 usos]
+        Semilla de Fresno Negro → La Boca del Hueco · utilidad 5.1.
+        Velo de la Novia Vacía: se queda fuera · utilidad 4.7, otro portador la supera.
+
+# semilla 8 · 9 misiones · 8 ganadas · final end
+CAE   La Cripta de las Cenizas       oro 175→325    · compra Poción curativa (sylra), Tiza de Rastreador (sylra)
+GANA  Las Forjas Anegadas            oro 225→225   reliquia Martillo de la Última Llama · compra Coraza de Foso (kael), Broche de Cobre (kael)
+GANA  El Santuario Hueco             oro 25→25     reliquia Lámpara del Coro
+GANA  El Bosque de Ceniza Fría       oro 75→385    reliquia Collar de la Loba · compra Manto de Plumas (sylra), Mandil de Curtidora (maelis), Frasco de Pez (kael)
+GANA  La Bóveda del Relicario        oro 60→85     reliquia Ascua Primera · compra Frasco de Pez (sylra)
+GANA  Las Minas del Lingote          oro 10→385    reliquia Pluma de Ceniza · compra Recurvo de Tormenta (sylra)
+GANA  El Scriptorium Sumergido       oro 60→60     reliquia Espejo Velado
+GANA  La Torre del Vigía             oro 60→85     reliquia Ojo de la Vigía · compra Polvos del Velo (sylra)
+GANA  El Último Fuego                oro 10→10
+
+# semilla 9 · 9 misiones · 8 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Cuentas de oración (maelis), Poción curativa (sylra), Caldo de Tuétano (kael)
+GANA  Las Forjas Anegadas            oro 75→75     reliquia Martillo de la Última Llama · compra Olla de Humo (sylra)
+GANA  El Santuario Hueco             oro 125→125   reliquia Lámpara del Coro · compra Cordel de Nudos (eldric)
+GANA  El Bosque de Ceniza Fría       oro 50→425    reliquia Collar de la Loba · compra Mandil de Curtidora (kael)
+GANA  La Bóveda del Relicario        oro 300→350   reliquia Ascua Primera · compra Anillo arcano (eldric), Manto de Plumas (sylra)
+GANA  Las Minas del Lingote          oro 25→350    reliquia Rol de la Compañía · compra Varita del Ocaso (eldric), Polvos del Velo (sylra)
+GANA  El Scriptorium Sumergido       oro 0→25      reliquia Espejo Velado
+CAE   La Torre del Vigía             oro 25→25     reliquia el Hueco: Pluma que Tacha
+GANA  El Último Fuego                oro 25→25      · el Hueco llevó Pluma que Tacha [hollow_maw, 1 usos]
+        Pluma que Tacha → La Boca del Hueco · utilidad 6.7.
+        La Boca del Hueco guarda Pluma que Tacha: sin nadie al alcance.
+        La Boca del Hueco usa Pluma que Tacha sobre Maelis · utilidad 2.0 (mínimo 1.2, quedan 1).
+
+# semilla 10 · 9 misiones · 9 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Jubón Acolchado (sylra)
+GANA  Las Forjas Anegadas            oro 200→200   reliquia Martillo de la Última Llama · compra Casco de Mina (kael)
+GANA  El Santuario Hueco             oro 125→125   reliquia Lámpara del Coro
+GANA  El Bosque de Ceniza Fría       oro 125→460   reliquia Collar de la Loba
+GANA  La Bóveda del Relicario        oro 460→510   reliquia Ascua Primera · compra Manto de Plumas (eldric), Cuentas de oración (maelis), Caldo de Tuétano (kael), Tiza de Rastreador (sylra)
+GANA  Las Minas del Lingote          oro 185→510   reliquia Cadena del Yunque · compra Arco de largo tiro (sylra), Elixir limpio (sylra), Polvos del Velo (sylra)
+GANA  El Scriptorium Sumergido       oro 35→60     reliquia Espejo Velado
+GANA  La Torre del Vigía             oro 60→85     reliquia Ojo de la Vigía · compra Tónico de Hierro (kael)
+GANA  El Último Fuego                oro 10→10
+
+# semilla 11 · 9 misiones · 7 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Anillo arcano (eldric), Túnica de Novicio (eldric)
+GANA  Las Forjas Anegadas            oro 0→0       reliquia Martillo de la Última Llama
+GANA  El Santuario Hueco             oro 75→75     reliquia Lámpara del Coro
+GANA  El Bosque de Ceniza Fría       oro 75→450    reliquia Collar de la Loba · trae Odre de aceite · compra Cuero del Vado (sylra), Casco de Mina (sylra)
+GANA  La Bóveda del Relicario        oro 200→225   reliquia Ascua Primera · compra Mandil de Curtidora (kael), Antídoto (maelis), Caldo de Tuétano (kael)
+CAE   Las Minas del Lingote          oro 0→75      reliquia el Hueco: Velo de la Novia Vacía · compra Tónico de Hierro (kael)
+GANA  El Scriptorium Sumergido       oro 0→25      reliquia Espejo Velado · el Hueco llevó Velo de la Novia Vacía [seradyn_echo, 2 usos, perdida]
+        Velo de la Novia Vacía → Seradyn · utilidad 4.7.
+CAE   La Torre del Vigía             oro 25→25     reliquia el Hueco: Pluma que Tacha
+        Velo de la Novia Vacía: nadie aquí puede llevarla.
+GANA  El Trono Vacío                 oro 25→25      · el Hueco llevó Pluma que Tacha [hollow_maw, 2 usos, perdida], Velo de la Novia Vacía [varkhul, 1 usos, perdida]
+        Pluma que Tacha → La Boca del Hueco · utilidad 6.7.
+        Velo de la Novia Vacía → Varkhul · utilidad 4.7.
+        La Boca del Hueco usa Pluma que Tacha sobre Kael · utilidad 2.0 (mínimo 1.2, quedan 1).
+        La Boca del Hueco usa Pluma que Tacha sobre Maelis · utilidad 2.0 (mínimo 1.2, quedan 0).
+
+# semilla 12 · 9 misiones · 8 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300
+GANA  Las Forjas Anegadas            oro 300→300   reliquia Martillo de la Última Llama · compra Anillo de Estaño del Jugador (kael)
+GANA  El Santuario Hueco             oro 200→200   reliquia Lámpara del Coro · compra Caldo de Tuétano (kael), Tiza de Rastreador (sylra)
+CAE   El Bosque de Ceniza Fría       oro 100→270   reliquia el Hueco: Collar sin Dueña · trae Odre de aceite · compra Cuentas de oración (maelis), Guantes de Dedos Cortados (sylra)
+GANA  La Bóveda del Relicario        oro 45→45     reliquia Ascua Primera · el Hueco llevó Collar sin Dueña [grave_archer, 0 usos, perdida]
+        Collar sin Dueña → Arquero de Tumba ×4 · utilidad 8.8.
+GANA  Las Minas del Lingote          oro 70→365    reliquia Lente del Faro · compra Diadema de brasas (eldric) · el Hueco llevó Collar sin Dueña [chain_jailer, 0 usos, perdida]
+        Collar sin Dueña: perdida esta misión con quien la llevaba.
+GANA  El Scriptorium Sumergido       oro 15→35     reliquia Espejo Velado · el Hueco llevó Collar sin Dueña [chain_jailer, 0 usos, perdida]
+        Collar sin Dueña: perdida esta misión con quien la llevaba.
+GANA  El Puente de Raíces            oro 85→85     reliquia recuperada: Collar de la Loba, Semilla de Fresno Blanco · compra Polvos del Velo (sylra) · el Hueco llevó Collar sin Dueña [ash_hound, 0 usos, perdida]
+        Collar sin Dueña: perdida esta misión con quien la llevaba.
+GANA  El Último Fuego                oro 10→10
+
+# semilla 13 · 9 misiones · 9 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Trabuco de Galería (sylra), Túnica de Novicio (eldric)
+GANA  Las Forjas Anegadas            oro 75→75     reliquia Martillo de la Última Llama · compra Tiza de Rastreador (sylra)
+GANA  El Santuario Hueco             oro 75→75     reliquia Lámpara del Coro · compra Caldo de Tuétano (kael)
+GANA  El Bosque de Ceniza Fría       oro 75→425    reliquia Cáliz de las Dos Orillas · trae Odre de aceite, Bastón de Cascabeles · compra Capa de Ceniza (sylra)
+GANA  La Bóveda del Relicario        oro 300→350   reliquia Ascua Primera · compra Máscara del Sordo (eldric), Cordel de Nudos (eldric), Poción curativa (kael), Caldo de Tuétano (sylra)
+GANA  Las Minas del Lingote          oro 25→250    reliquia Clavo de la Viuda · compra Polvos del Velo (sylra)
+GANA  El Scriptorium Sumergido       oro 175→250   reliquia Espejo Velado · compra Poción mayor (kael), Polvos del Velo (eldric), Pan de Vigilia (kael)
+GANA  La Torre del Vigía             oro 0→25      reliquia Ojo de la Vigía
+GANA  El Último Fuego                oro 25→25
+
+# semilla 14 · 9 misiones · 7 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Ballesta de Portillo (sylra), Amuleto de guarda (kael)
+CAE   Las Forjas Anegadas            oro 75→75     reliquia el Hueco: Cadena de Presa · compra Cordel de Nudos (eldric)
+GANA  El Santuario Hueco             oro 25→25     reliquia Lámpara del Coro · el Hueco llevó Cadena de Presa [seradyn, 2 usos, perdida]
+        Cadena de Presa → Seradyn · utilidad 7.2.
+        Seradyn usa Cadena de Presa sobre Maelis · utilidad 2.0 (mínimo 1.6, quedan 1).
+        Seradyn usa Cadena de Presa sobre Sylra · utilidad 2.0 (mínimo 1.4, quedan 0).
+GANA  El Bosque de Ceniza Fría       oro 25→375    reliquia Brújula del Norte Perdido · compra Guantes de Dedos Cortados (sylra) · el Hueco llevó Cadena de Presa [morvane, 0 usos, perdida]
+        Cadena de Presa → Morvane · utilidad 7.2.
+        Morvane guarda Cadena de Presa: sin nadie al alcance.
+        Morvane guarda Cadena de Presa: Maelis · utilidad 1.0, por debajo de 1.2.
+CAE   La Bóveda del Relicario        oro 275→275   reliquia el Hueco: Ascua Cautiva · compra Coraza de Foso (kael), Cinturón de Tres Hebillas (sylra) · el Hueco llevó Cadena de Presa [ilvar, 0 usos]
+        Cadena de Presa → Ilvar · utilidad 7.2.
+        Ilvar guarda Cadena de Presa: sin nadie al alcance.
+        Ilvar guarda Cadena de Presa: Eldric · utilidad 1.0, por debajo de 2.2.
+        Ilvar guarda Cadena de Presa: Sylra · utilidad 1.0, por debajo de 2.
+GANA  La Fundición Desatada          oro 0→0       reliquia Yunque de Bolsillo · el Hueco llevó Ascua Cautiva [brannoc, 1 usos, perdida]
+        Ascua Cautiva → Brannoc · utilidad 13.0.
+        Cadena de Presa: se queda fuera · utilidad 7.2, otro portador la supera.
+        Brannoc guarda Ascua Cautiva: sin nadie al alcance.
+        Brannoc usa Ascua Cautiva sobre Sylra · utilidad 3.5 (mínimo 1.4, quedan 0).
+GANA  El Scriptorium Sumergido       oro 0→20      reliquia Espejo Velado · el Hueco llevó Ascua Cautiva [seradyn_echo, 1 usos, perdida]
+        Ascua Cautiva → Seradyn · utilidad 13.0.
+        Cadena de Presa: se queda fuera · utilidad 7.2, otro portador la supera.
+        Seradyn guarda Ascua Cautiva: sin nadie al alcance.
+        Seradyn usa Ascua Cautiva sobre Sylra · utilidad 3.5 (mínimo 1.2, quedan 0).
+GANA  La Torre del Vigía             oro 95→95     reliquia Ojo de la Vigía · compra Polvos del Velo (sylra)
+        Cadena de Presa: nadie aquí puede llevarla.
+        Ascua Cautiva: nadie aquí puede llevarla.
+GANA  El Último Fuego                oro 20→20      · el Hueco llevó Ascua Cautiva [ilvar, 1 usos, perdida], Cadena de Presa [hollow_maw, 0 usos]
+        Ascua Cautiva: perdida esta misión con quien la llevaba.
+        Cadena de Presa → La Boca del Hueco · utilidad 7.2.
+        Ilvar guarda Ascua Cautiva: sin nadie al alcance.
+        Ilvar usa Ascua Cautiva sobre Sylra, Eldric · utilidad 7.0 (mínimo 1.4, quedan 0).
+        La Boca del Hueco guarda Cadena de Presa: sin nadie al alcance.
+        La Boca del Hueco guarda Cadena de Presa: Sylra · utilidad 1.0, por debajo de 1.2.
+
+# semilla 15 · 9 misiones · 8 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Máscara del Sordo (kael), Cinturón de Tres Hebillas (sylra)
+GANA  Las Forjas Anegadas            oro 25→25     reliquia Martillo de la Última Llama
+GANA  El Santuario Hueco             oro 50→50     reliquia Lámpara del Coro · compra Antídoto (maelis)
+GANA  El Bosque de Ceniza Fría       oro 0→335     reliquia Brújula del Norte Perdido · compra Caldo de Tuétano (kael), Olla de Humo (sylra), Tiza de Rastreador (sylra)
+GANA  La Bóveda del Relicario        oro 185→185   reliquia Ascua Primera · compra Manto de Plumas (sylra)
+GANA  Las Minas del Lingote          oro 60→410    reliquia Cepillo de las Ánimas · compra Malla de Raíz Viva (kael), Poción mayor (kael)
+GANA  El Scriptorium Sumergido       oro 10→85     reliquia Espejo Velado · compra Pan de Vigilia (kael)
+GANA  La Torre del Vigía             oro 35→60     reliquia Ojo de la Vigía
+CAE   El Último Fuego                oro 60→60
+
+# semilla 16 · 9 misiones · 7 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→400    · compra Anillo de Estaño del Jugador (kael)
+GANA  Las Forjas Anegadas            oro 275→275   reliquia Martillo de la Última Llama · compra Túnica de Novicio (eldric), Jubón Acolchado (sylra)
+CAE   El Santuario Hueco             oro 100→100   reliquia el Hueco: Velo de la Novia Vacía · compra Caldo de Tuétano (kael)
+GANA  El Bosque de Ceniza Fría       oro 100→450   reliquia Cáliz de las Dos Orillas · compra Botas de Camino Largo (kael) · el Hueco llevó Velo de la Novia Vacía [morvane, 3 usos, perdida]
+        Velo de la Novia Vacía → Morvane · utilidad 4.7.
+GANA  La Bóveda del Relicario        oro 325→325   reliquia Ascua Primera · compra Broche de Cobre (sylra), Poción curativa (kael), Olla de Humo (sylra) · el Hueco llevó Velo de la Novia Vacía [ilvar, 1 usos]
+        Velo de la Novia Vacía → Ilvar · utilidad 4.7.
+CAE   Las Minas del Lingote          oro 150→250   reliquia el Hueco: Cadena de Presa · compra Elixir limpio (sylra), Poción mayor (kael)
+        Velo de la Novia Vacía: nadie aquí puede llevarla.
+GANA  La Procesión de los Huecos     oro 50→300    reliquia Libro sin Último Capítulo · compra Talismán de Calamita (eldric) · el Hueco llevó Cadena de Presa [seradyn_herald, 0 usos]
+        Cadena de Presa → Seradyn · utilidad 7.2.
+        Velo de la Novia Vacía: se queda fuera · utilidad 4.7, otro portador la supera.
+        Seradyn guarda Cadena de Presa: Kael · utilidad 1.0, por debajo de 1.6.
+        Seradyn guarda Cadena de Presa: Sylra · utilidad 1.0, por debajo de 1.4.
+        Seradyn guarda Cadena de Presa: Kael · utilidad 1.0, por debajo de 1.2.
+        Seradyn guarda Cadena de Presa: Eldric · utilidad 1.0, por debajo de 1.2.
+GANA  La Torre del Vigía             oro 100→100   reliquia Ojo de la Vigía · compra Tónico de Hierro (kael)
+        Velo de la Novia Vacía: nadie aquí puede llevarla.
+        Cadena de Presa: nadie aquí puede llevarla.
+GANA  El Último Fuego                oro 25→25      · el Hueco llevó Cadena de Presa [hollow_maw, 0 usos, perdida]
+        Cadena de Presa → La Boca del Hueco · utilidad 7.2.
+        Velo de la Novia Vacía: se queda fuera · utilidad 4.7, otro portador la supera.
+        La Boca del Hueco guarda Cadena de Presa: sin nadie al alcance.
+        La Boca del Hueco guarda Cadena de Presa: Kael · utilidad 1.0, por debajo de 1.2.
+        La Boca del Hueco guarda Cadena de Presa: Sylra · utilidad 1.0, por debajo de 1.2.

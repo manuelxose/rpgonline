@@ -33,7 +33,7 @@ export { CLASSES, SPEC_OF, LEGACY_CLASSES, classesOf, type ClassDef } from './co
 export { ZONES, type ZoneDef } from './content/zones';
 export { knows, veiled, zoneAt, zoneCells, inZone, unmet, bonusOf, rangeBonusOf, vestigesOf, respecialize, undoRespecialize, type Bonus } from './specialization';
 export { HEROES, ENEMIES, UNIT_DEFS, HERO_IDS, ROSTER, isHeroId, validParty, fillParty, type UnitDef, type HeroId, type Archetype, type Capacity } from './content/units';
-export { ITEMS, BARREL_LOOT, gearOf, marketDeck, resaleOf, startingLoadout, restoreClassGear, slotFor, wear, wearBlock, handsClash, type ItemDef } from './content/items';
+export { ITEMS, MISSION_ONLY, BARREL_LOOT, gearOf, marketDeck, resaleOf, startingLoadout, restoreClassGear, slotFor, wear, wearBlock, handsClash, type ItemDef } from './content/items';
 export { CRYPT_MAP } from './content/crypt';
 export { FORGES_MAP } from './content/forges';
 export { SANCTUM_MAP } from './content/sanctum';

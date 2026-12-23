@@ -16,7 +16,7 @@ export const ES = {
   common: 'Común', uncommon: 'Poco común', rare: 'Raro', relic: 'Reliquia',
   // items and relics (docs/OBJETOS.md)
   artPending: 'Ilustración pendiente', slotArmor: 'Armadura', wearTwice: 'Ya lleva otra igual', wearNeeds: 'Pide {attr} {need} y tiene {has}',
-  handsNeeded: 'Manos que ocupa: {n}', priceGold: '{n} de oro', worthGold: 'Vale {n} de oro', relicHollow: 'Reliquia · cara del Hueco',
+  handsNeeded: 'Manos que ocupa: {n}', costHp: '{n} de vida', priceGold: '{n} de oro', worthGold: 'Vale {n} de oro', relicHollow: 'Reliquia · cara del Hueco',
   consumable: 'Consumible', speed: 'Velocidad', wornNow: 'Lleva ahora', foundCard: 'Hallazgo',
   foundKept: 'Carta del mercado: se la queda quien abrió el cofre.', foundGold: '{n} de oro para la bolsa común al acabar la misión.', foundWorth: 'Cuenta como oro al acabar la misión.', found_empty: 'El cofre estaba vacío',
   found_gold: 'Oro suelto', found_respite: 'Un respiro', found_whisper: 'Un susurro del Hueco', found_ambush: 'Alguien lo guardaba',
@@ -314,7 +314,7 @@ const EN: Record<I18nKey, string> = {
   common: 'Common', uncommon: 'Uncommon', rare: 'Rare', relic: 'Relic',
   // items and relics (docs/OBJETOS.md)
   artPending: 'Artwork pending', slotArmor: 'Armour', wearTwice: 'Already wears one like it', wearNeeds: 'Asks for {attr} {need}, has {has}',
-  handsNeeded: 'Hands it takes: {n}', priceGold: '{n} gold', worthGold: 'Worth {n} gold', relicHollow: 'Relic · the Hollow’s face',
+  handsNeeded: 'Hands it takes: {n}', costHp: '{n} HP', priceGold: '{n} gold', worthGold: 'Worth {n} gold', relicHollow: 'Relic · the Hollow’s face',
   consumable: 'Consumable', speed: 'Speed', wornNow: 'Worn now', foundCard: 'Found',
   foundKept: 'A market card: whoever opened the chest keeps it.', foundGold: '{n} gold for the common purse when the mission ends.', foundWorth: 'Counts as gold when the mission ends.', found_empty: 'The chest was empty',
   found_gold: 'Loose gold', found_respite: 'A breather', found_whisper: 'A whisper of the Hollow', found_ambush: 'Someone was guarding it',

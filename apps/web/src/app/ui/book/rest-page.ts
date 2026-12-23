@@ -24,7 +24,7 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
     </header>
 
     @if (!camp() && ware(); as w) {
-      <aside class="shown" aria-live="polite">
+      <aside class="shown" aria-live="polite" (click)="pickWare(w)">
         <aoth-item-card [id]="w" [price]="ITEMS[w].price" [why]="tooDear(w)" />
         @if (instead(); as was) { <aoth-item-card class="was" [id]="was.item"><small class="note">Lleva {{ was.name }} ahora</small></aoth-item-card> }
       </aside>
@@ -39,7 +39,7 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
           @for (id of sold(); track $index) { <li><p class="ware gone" data-testid="gone"><aoth-item-art [id]="id" /><b>{{ ITEMS[id].name }}</b><small>Vendido</small></p></li> }
         </ul>
         @if (short(); as s) { <p class="note" data-testid="shortage">{{ s }}</p> }
-        @if (!shop() && view().p.market?.closing) { <p class="note" data-testid="closing">Garrán saca todo lo que le queda: después de hoy solo venderá género del Acto II.</p> }
+        @if (!shop() && view().p.market?.closing && !ware()) { <p class="note" data-testid="closing">Garrán saca todo lo que le queda: después de hoy solo venderá género del Acto II.</p> }
         @if (!wares().length) { <p class="note">{{ keeper().name }} no tiene más género{{ shop() ? '' : ' hasta la próxima visita' }}.</p> }
         @else if (ware(); as w) { <p class="note">{{ ITEMS[w].name }}: ¿para quién?</p> }
       </section>
@@ -116,7 +116,7 @@ export class RestPageComponent {
   /** Bought on this visit, still on the stall with its mark. */
   readonly sold = computed(() => {
     const p = this.view().p, led = p.ledger ?? [];
-    return led.slice(led.map((x) => x.kind).lastIndexOf('mission') + 1).flatMap((x) => (x.kind === 'buy' ? x.items ?? [] : []));
+    return led.slice(led.map((x) => x.kind).lastIndexOf('mission') + 1).flatMap((x) => (x.kind === 'buy' && x.place === this.shop()?.id ? x.items ?? [] : []));
   });
   tooDear(id: string) { const short = (ITEMS[id]?.price ?? 0) - this.view().p.purse.gold; return short > 0 ? `Faltan ${short} de oro` : ''; }
   /** Why a hero could carry it but not wear it. */

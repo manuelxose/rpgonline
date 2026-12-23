@@ -7,7 +7,7 @@ import {
 import { activateEnemy, dealDamage, resolveAttack, runHollowTurn, type Ctx } from './engine';
 import { ability } from './content/abilities';
 import { fieldMoment, moment } from './gear';
-import { planArsenal } from './arsenal';
+import { considerRelic, planArsenal } from './arsenal';
 
 const MAP: MapDef = {
   id: 'gear_test', name: 'Gear test', intro: '',
@@ -136,6 +136,16 @@ describe('answers', () => {
     moment(c, me, 'turnStart');
     expect(me.statuses).toEqual([]);
   });
+  it('taking a thing off and on again does not heal', () => {
+    let { s } = game('kael', { trinket: 'vital_band' });
+    s.units['kael']!.hp = 3;
+    for (let i = 0; i < 3; i++) s = play(s, { type: 'unequip', heroId: 'kael', slot: 'trinket' }, { type: 'equip', heroId: 'kael', itemId: 'vital_band' }).s;
+    expect(s.units['kael']!.hp).toBe(3);
+  });
+  it('a slot that is not one is refused, not reached into', () => {
+    const { s } = game('kael');
+    expect(applyCommand(s, P, { type: 'unequip', heroId: 'kael', slot: 'constructor' as never })).toMatchObject({ ok: false, errorMsg: { key: 'slotEmpty' } });
+  });
   it('gear weighs and breathes: speed and Breath follow what is worn', () => {
     const { me } = game('kael'), v = movementOf(me), b = staminaOf(me);
     me.equipment = { armor: 'black_iron_harness' };
@@ -153,6 +163,11 @@ describe('using things by hand', () => {
     expect([why(on, at(9, 5)), why(on, at(5, 8)), why(on, at(8, 5))]).toEqual(['cellOutOfRange', 'itemNoUse', undefined]);
     const r = play(on, at(8, 5)).s;
     expect([r.units['kael']!.inventory, r.units[foe.id]!.hp, r.units['kael']!.ap]).toEqual([[], 89, on.units['kael']!.ap - 1]);
+  });
+  it('a cell that is not made of whole numbers is refused', () => {
+    const { s, me } = game('kael');
+    me.inventory = ['pitch_flask'];
+    for (const cell of [{ x: 7, y: '5' }, { x: 7.5, y: 5 }, { x: 7, y: 5, z: 3 }]) expect(useBlock(s, getMap(s.mapId), me, 'pitch_flask', { cell: cell as never })).toBe('pickCell');
   });
   it('the interface, the bot and the engine agree on where it can go', () => {
     const { s, me, foe } = game('kael', { offhand: 'moth_lantern' }), map = getMap(s.mapId);
@@ -200,6 +215,14 @@ describe('chests', () => {
     drawPool(s, pool);
     expect(s.bags![pool.id]!.reduce((a, b) => a + b, 0)).toBe(12);
   });
+  it('a sarcophagus or a sunken bundle draws from its bag too', () => {
+    const { s, me } = game('kael'), c = ctx(s);
+    s.objects['tomb'] = { id: 'tomb', kind: 'sarcophagus', x: me.x + 1, y: me.y, state: 'closed', loot: ['pool:chest_act1'] };
+    s.phase = 'heroes';
+    const r = applyCommand(s, P, { type: 'interact', heroId: 'kael', objectId: 'tomb' });
+    expect([r.ok, r.state.bags?.['chest_act1']?.reduce((a, b) => a + b, 0), r.state.units['kael']!.inventory.every((i) => i in ITEMS)]).toEqual([true, 12, true]);
+    expect(c.events).toEqual([]);
+  });
   it('comes out as often as it says', () => {
     const { s } = game('kael'), N = 20000;
     for (const pool of Object.values(POOLS)) {
@@ -221,6 +244,16 @@ describe("the Hollow's relics", () => {
     r.me.statuses = [];
     for (let i = 0; i < 20; i++) resolveAttack(ctx(r.s), r.foe2, r.me, ability('rusty_blade')); // the use of this round is gone
     expect(r.me.statuses).toEqual([]);
+  });
+  it('raise fallen monsters, never what the mission asks to destroy', () => {
+    const { s, foe, foe2 } = game('kael'), c = ctx(s), n = () => foes(s).filter((e) => !e.dead).length;
+    s.arsenal = { why: [], field: 'company_roll' }; foe2.captain = true;
+    foe.defId = 'palanquin'; foe.dead = true;
+    fieldMoment(c, 'fell', { fallen: foe });
+    expect(n()).toBe(1);
+    foe.defId = 'hollow_guard';
+    fieldMoment(c, 'fell', { fallen: foe });
+    expect(n()).toBe(2);
   });
   it('fall silent with the last of the group', () => {
     const { s, foe, foe2 } = game('kael', {}, 3, { relics: ['first_watch_brazier'] }), c = ctx(s);
@@ -256,6 +289,16 @@ describe("the Hollow's relics", () => {
     activateEnemy(c, g.foe);
     expect(g.s.aiTrace.some((t) => /usa .* utilidad/.test(t))).toBe(true);
     expect([g.me.statuses[0]?.id, g.s.arsenal!.spent!['black_snow_globe#0']!.n]).toEqual(['immobilized', 1]);
+  });
+  it('wait for a better chance early on, and are not taken to the grave', () => {
+    const pull = (round: number) => {
+      const g = game('kael'), c = ctx(g.s);
+      g.s.phase = 'enemies'; g.s.round = round; g.foe.relic = 'surveyor_chain'; g.foe.hp = g.foe.maxHp;
+      put(g.foe, 12, 1); put(g.me, 8, 1); put(g.mate, 8, 2);
+      considerRelic(c, g.foe);
+      return !!g.s.arsenal?.spent?.['surveyor_chain#0'];
+    };
+    expect([pull(1), pull(9)]).toEqual([false, true]);
   });
   it('a whole turn of the Hollow with every relic in play never breaks the board', () => {
     const relics = ['last_flame_hammer', 'company_roll', 'sergeant_whistle', 'drummer_sticks', 'souls_box'];

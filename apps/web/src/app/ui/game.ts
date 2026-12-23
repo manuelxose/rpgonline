@@ -615,6 +615,11 @@ export class GameComponent {
   }
   hasUse(id:string) { const u=this.selected(); return !!u && !!handUse(u,id); }
   canUse(id:string) { return this.hasUse(id) ? this.spots(id).length>0 : this.canPlayItem(); }
+  /** The word on its button, with what the use costs. */
+  useLabel(id:string) {
+    const u=this.selected(), use=u && handUse(u,id), c=use ? use.e.cost : undefined;
+    return use ? [t('use'),...(c?.ap ? [`${c.ap} ${t('ap')}`] : []),...(c?.fatigue ? [t('costFatigue',{n:c.fatigue})] : []),...(c?.hp ? [t('costHp',{n:c.hp})] : [])].join(' · ') : `${t('playCard')} · 1 ${t('ap')}`;
+  }
   /** Why it cannot be used now. */
   useNote(id:string) {
     const u=this.selected(), s=this.view();

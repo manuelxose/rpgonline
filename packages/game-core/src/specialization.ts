@@ -571,9 +571,9 @@ export function enemyTurn(ctx: Ctx, e: Unit): void {
   const reach = Math.max(1, ...unitDef(e).abilities.map((id) => (ABILITIES[id]!.targeting === 'enemy' ? abilityRange(e, ABILITIES[id]!) : 0)));
   if (heroes(s).some((h) => living(h) && chebyshev(h, e) <= reach && hasLineOfSight(s, map, e, h))) return;
   const seal = (s.zones ?? []).find((z) => z.kind === 'seal' && chebyshev(z, e) <= 3 && ready(s.units[z.by]!, 'threshold_closing'));
-  if (seal) return react(ctx, s.units[seal.by]!, 'threshold_closing', e, () => { dropZones(ctx, (z) => z === seal); e.slow = 2; });
+  if (seal) return react(ctx, s.units[seal.by]!, 'threshold_closing', e, () => { dropZones(ctx, (z) => z === seal); e.slow = Math.max(e.slow ?? 0, 2); });
   const archer = isUnitVisible(s, map, e) ? heroes(s).find((h) => ready(h, 'containing_shot') && chebyshev(h, e) <= 5 && hasLineOfSight(s, map, h, e)) : undefined;
-  if (archer) react(ctx, archer, 'containing_shot', e, () => { e.slow = 2; });
+  if (archer) react(ctx, archer, 'containing_shot', e, () => { e.slow = Math.max(e.slow ?? 0, 2); });
 }
 
 /** A Shielded somebody gave has run out, by blows or by time. */

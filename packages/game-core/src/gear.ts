@@ -16,7 +16,7 @@ import {
   type Ctx, RuleError, addStatus, advanceClock, areaCells, bossFell, dealDamage, enemies, heal, heroes, isUnitVisible, living, pull, pushLog, removeStatus, shove, spawnAt, unitAt, walkPath,
 } from './engine';
 import { drawOmen } from './omens';
-import { boost, brace, stride } from './specialization';
+import { boost, brace, cannotShield, stride } from './specialization';
 import { ref, type MsgKey } from './i18n';
 
 /** Who and what an effect is about, besides its bearer. */
@@ -187,7 +187,8 @@ export function fieldMoment(ctx: Ctx, on: 'round' | 'chest' | 'fell', m: Moment 
   for (const [i, e] of src.fx.entries()) {
     if (e.on !== on || (usesLeft(s, holder, id, i, e, true) ?? 1) <= 0 || !(e.if ?? []).every((c) => met(s, ctx.map, holder, c, m))) continue;
     if (e.do.summon) {
-      if (!m.fallen || leads(m.fallen) || !spawnAt(ctx, m.fallen.defId, e.do.summon)) continue;
+      // nothing that stands for a mission's goal comes back: hearts, thrones, what has to be destroyed
+      if (!m.fallen || leads(m.fallen) || !unitDef(m.fallen).movement || m.fallen.defId === ctx.map.def.mission?.destroy || !spawnAt(ctx, m.fallen.defId, e.do.summon)) continue;
       spend(s, holder, { src, i, e }); told(ctx, holder, src);
       continue;
     }
@@ -206,7 +207,7 @@ export function helps(s: GameState, map: GameMap, u: Unit, t: Unit, e: Effect): 
     if (t.downed) return n;
     if (o.rest && t.side === 'hero') n += Math.min(o.rest, t.fatigue);
     if (o.move) n += o.move / 2;
-    if (o.shield) n += Math.max(0, o.shield - (hasStatus(t, 'shielded')?.value ?? 0));
+    if (o.shield && !cannotShield(t)) n += Math.max(0, o.shield - (hasStatus(t, 'shielded')?.value ?? 0));
     if (o.edge) n += Math.max(0, o.edge - (t.edge?.damage ?? 0));
     if (o.guard) n += Math.max(0, o.guard - (t.guard?.value ?? 0)) * 0.8;
     if (o.bless && !hasStatus(t, 'blessed')) n += 1.5;
@@ -343,7 +344,8 @@ export function useBlock(s: GameState, map: GameMap, hero: Unit, itemId: string,
       if (!sees(t)) return 'noLos';
       break;
     case 'blast': case 'spot': {
-      if (!c || !map.inBounds(c.x, c.y)) return 'pickCell';
+      // it comes from the player's machine
+      if (!c || !Number.isInteger(c.x) || !Number.isInteger(c.y) || !map.inBounds(c.x, c.y) || !map.surfaces(c.x, c.y).includes(c.z ?? 0)) return 'pickCell';
       if (chebyshev(hero, c) > reach) return 'cellOutOfRange';
       if (!sees(c)) return 'noLos';
       const area = map.areaAt(c.x, c.y);

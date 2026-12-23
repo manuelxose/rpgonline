@@ -1,0 +1,91 @@
+// The paintings the item and relic cards still lack: writes the commission and cuts what comes back. It paints nothing itself.
+//   pnpm exec tsx art/scripts/item-art.mjs plan          art/items/prompts.json: one entry per sheet, only for cards that are ART_PENDING
+//   ART_SET=items node art/scripts/campaign-art.mjs      paints them (docs/art/objetos-backlog.md: only with the owner's word, it spends their quota)
+//   pnpm exec tsx art/scripts/item-art.mjs slice         art/items/source/<sheet>.png → assets/illustrations/<id>.webp, <id>.hollow.webp for a relic's other face
+//   pnpm items audit --write                             records which cards are ART_READY
+//   pnpm exec tsx art/scripts/item-art.mjs inventory     docs/art/objetos-inventario.csv: what every item shows in 3D today and what it still needs
+import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { FAMILY_NAME, ITEMS, RELICS, RELIC_ROWS, contentText } from '../../packages/game-core/src/index.ts';
+import { HELD } from '../../apps/web/src/app/render/art/archetypes.ts';
+import states from '../../packages/game-core/src/content/catalog/states.json' with { type: 'json' };
+
+const at = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
+const OUT = 'apps/web/public/assets/illustrations/', PLAN = 'art/items/prompts.json', PX = 256;
+const MATTER = {
+  forge: 'soot-black iron and hot brass, hammer marks, slag', bone: 'yellowed bone, sinew and horn', crystal: 'clouded mineral crystal with a pale inner glint', root: 'living root, bark and moss',
+  marsh: 'bog oak, wet reed and verdigris', ruin: 'weathered stone and grave-worn steel', ash: 'grey ash, charred wood, one dull ember', ice: 'rimed steel and blue ice',
+  fire: 'scorched metal with a banked ember-orange glow', light: 'pale brass, worn gold leaf, candle warmth', shadow: 'blackened leather and dull violet-black metal',
+};
+const themes = Object.fromEntries(RELIC_ROWS.map((r) => [r.id, r.theme]));
+/** One square: what it is, what it is made of, and what the card says of it. */
+function brief(id, dark = false) {
+  const i = ITEMS[id], as = dark ? 'relic' : 'item', theme = i.theme ?? themes[id];
+  const kind = i.family ? FAMILY_NAME[i.family][1].toLowerCase() : id in themes ? 'relic' : i.slot ?? 'consumable';
+  return `"${contentText('en', `${as}:${id}`)}", a ${kind}${i.hands === 2 ? ' held in two hands' : ''}${theme ? ` of ${MATTER[theme]}` : ''}. ${contentText('en', `${as}.flavor:${id}`)}`.trim();
+}
+const pending = Object.entries(states).filter(([, s]) => s.art === 'ART_PENDING').map(([id]) => id), relic = pending.filter((id) => id in RELICS), plain = pending.filter((id) => !(id in RELICS));
+const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, k) => list.slice(k * n, (k + 1) * n));
+const GRID = 'Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.';
+
+/** Sheets: common things nine at a time; relics three at a time, the heroes' face above and the Hollow's below. */
+function plan() {
+  const sheet = (cols, rows, cells, prompt) => ({ size: cols === rows ? 'square 1:1' : 'landscape 3:2', cols, rows, cells, prompt });
+  const images = {};
+  cut(plain, 9).forEach((ids, k) => (images[`items-${String(k + 1).padStart(2, '0')}`] = sheet(3, 3, ids,
+    `A sheet of ${ids.length} separate objects in a strict grid of 3 columns by 3 rows${ids.length < 9 ? ', filled from the top left; the squares left over stay empty' : ''}. ${GRID}\n${ids.map((id, n) => `Row ${Math.floor(n / 3) + 1}, column ${(n % 3) + 1}: ${brief(id)}`).join('\n')}`)));
+  cut(relic, 3).forEach((ids, k) => (images[`relics-${String(k + 1).padStart(2, '0')}`] = sheet(3, 2, [...ids, ...ids.map((id) => `${id}.hollow`)],
+    `A sheet of ${ids.length} relics, each painted twice, in a strict grid of 3 columns by 2 rows. ${GRID} The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\n${ids.map((id, n) => `Column ${n + 1}, top: ${brief(id)}\nColumn ${n + 1}, bottom: ${brief(id, true)}`).join('\n')}`)));
+  return images;
+}
+
+/** Families whose gesture the shared clips do not have: today they borrow the nearest one. */
+const GESTURE = { crossbow: 'apuntar y tensar ballesta', handcrossbow: 'disparo a una mano', firearm: 'apuntar, disparar y retroceso', sling: 'giro y suelta de honda', exotic: 'lanzamiento propio', flail: 'giro de mangual', thrown: 'lanzamiento a una mano', scythe: 'siega a dos manos', spear: 'estocada larga', halberd: 'tajo de asta', polehook: 'enganche y tirón', grimoire: 'leer en alto', bomb: 'lanzamiento a una mano' };
+const SHOT = { crossbow: 'virote', handcrossbow: 'virote corto', firearm: 'bala y humo', sling: 'piedra', exotic: 'propio del arma', thrown: 'el arma misma' };
+/** What an item shows on the board today and what a finished one asks for (docs/art/objetos-backlog.md explains the columns). */
+function three(id, dark = false) {
+  const i = ITEMS[id], held = HELD[id], hand = i.slot === 'weapon' || i.slot === 'offhand', own = held?.piece === id;
+  const worn = i.slot === 'armor' ? 'prenda sobre el rig' : ['helm', 'mask', 'gloves', 'bracer', 'belt', 'boots'].includes(i.family) ? 'pieza sobre el rig' : i.slot ? 'adorno pequeño, opcional' : '';
+  const use = i.fx?.find((e) => e.on === 'use'), thrown = !i.slot && ['foe', 'blast'].includes(use?.to), ranged = i.family in SHOT || ['lightbow', 'longbow', 'compoundbow'].includes(i.family);
+  const wrong = hand && !own && i.family in GESTURE; // what is in the hand is not even the right kind of thing
+  return {
+    id: dark ? `${id}.hollow` : id, nombre: contentText('es', `${dark ? 'relic' : 'item'}:${id}`), familia: i.family ? FAMILY_NAME[i.family][0] : id in RELICS ? 'Reliquia' : '', materia: i.theme ?? themes[id] ?? '', ranura: i.slot ?? 'mochila', manos: i.hands ?? '',
+    ilustracion: states[id].art,
+    malla: dark ? 'nueva: otra cara de la misma malla' : own ? 'propia, en uso' : held?.piece ? `prestada: ${held.piece}` : worn ? `no se ve: ${worn}` : hand ? 'no se ve' : 'no se ve: objeto de uso',
+    material: own ? 'propio' : 'pendiente', enganche: hand ? (i.slot === 'offhand' ? 'mano izquierda' : i.hands === 2 ? 'dos manos' : 'mano derecha') : dark ? 'según portador' : worn ? 'hueso del rig' : 'mano, al usarlo',
+    clip: GESTURE[i.family] ? `nuevo: ${GESTURE[i.family]}` : hand ? 'reutilizado' : i.slot || dark ? 'no necesita' : thrown ? 'nuevo: lanzamiento a una mano' : 'reutilizado: beber o untar',
+    proyectil: SHOT[i.family] ? `nuevo: ${SHOT[i.family]}` : ranged ? 'reutilizado: flecha' : thrown ? 'nuevo: el objeto en el aire' : '', efecto: i.fx?.length || dark ? 'provisional: luz de su materia' : 'no necesita', sonido: 'reutilizado: por estilo de ataque o de uso',
+    prioridad: own ? '—' : dark || id in RELICS ? 'P2' : wrong ? 'P1' : hand ? 'P2' : i.slot === 'armor' ? 'P3' : 'P4',
+  };
+}
+
+const task = process.argv[2];
+if (task === 'plan') {
+  const images = plan(), cells = Object.values(images).flatMap((x) => x.cells);
+  assert.equal(new Set(cells).size, cells.length);
+  assert.equal(cells.length, plain.length + 2 * relic.length);
+  mkdirSync(at('art/items'), { recursive: true });
+  writeFileSync(at(PLAN), `${JSON.stringify({ style: JSON.parse(readFileSync(at('art/campaign/prompts.json'), 'utf8')).style, images }, null, 1)}\n`);
+  console.log(`${Object.keys(images).length} láminas · ${cells.length} ilustraciones · ${plain.length} objetos y ${relic.length} reliquias de dos caras`);
+} else if (task === 'slice') {
+  const { images } = JSON.parse(readFileSync(at(PLAN), 'utf8')), asked = process.argv.slice(3);
+  for (const [id, { cols, rows, cells }] of Object.entries(images)) {
+    const src = at(`art/items/source/${id}.png`);
+    if ((asked.length && !asked.includes(id)) || !existsSync(src)) continue;
+    // equal squares, a hair inside each so that a neighbour never bleeds in
+    cells.forEach((name, n) => execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', src, '-vf',
+      `crop=iw/${cols}*0.96:ih/${rows}*0.96:iw/${cols}*${(n % cols) + 0.02}:ih/${rows}*${Math.floor(n / cols) + 0.02},scale=${PX}:${PX}:flags=lanczos`, '-c:v', 'libwebp', '-quality', '88', at(`${OUT}${name}.webp`)]));
+    console.log(`${id}: ${cells.length} cortes`);
+  }
+} else if (task === 'inventory') {
+  const rows = Object.keys(states).flatMap((id) => (id in RELICS ? [three(id), three(id, true)] : [three(id)])), head = Object.keys(rows[0]);
+  const cell = (v) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+  writeFileSync(at('docs/art/objetos-inventario.csv'), `${[head, ...rows.map((r) => head.map((k) => cell(String(r[k]))))].map((r) => r.join(',')).join('\n')}\n`);
+  const tally = (k) => Object.entries(Object.groupBy(rows, (r) => r[k])).map(([v, l]) => `${v} ${l.length}`).sort().join(' · ');
+  for (const k of ['malla', 'prioridad', 'clip']) console.log(`${k}: ${tally(k)}`);
+} else {
+  console.log('Uso: item-art.mjs plan | slice [lámina…] | inventory');
+  process.exitCode = 1;
+}

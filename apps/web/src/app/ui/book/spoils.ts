@@ -11,7 +11,7 @@ import { ItemArtComponent, ItemCardComponent } from '../item-card';
     @for (m of of(); track m.id + $index) {
       <button type="button" [class.theirs]="m.by === 'hollow'" [attr.data-testid]="'medal-' + m.id" [title]="nameOf(m)" [attr.aria-label]="'Ver la carta: ' + nameOf(m)" (click)="$event.stopPropagation(); open.set(m); d.showModal()"><aoth-item-art [id]="m.id" [hollow]="m.by === 'hollow'" /></button>
     }
-    <dialog #d (click)="$event.stopPropagation(); d.close()" (close)="open.set(null)" aria-label="Carta">
+    <dialog #d (keydown)="$event.stopPropagation()" (click)="$event.stopPropagation(); d.close()" (close)="open.set(null)" aria-label="Carta">
       @if (open(); as m) { <aoth-item-card [id]="m.id" [hollow]="m.by === 'hollow'" [why]="m.note ?? ''" /><button type="button" autofocus>Cerrar</button> }
     </dialog>`,
   styles: [`

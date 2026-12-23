@@ -13,6 +13,7 @@
     "test": "vitest run",
     "simulate": "tsx src/tools/simulate.ts",
     "items:campaign": "tsx src/tools/campaign-run.ts",
+    "items:sim": "tsx src/tools/gear-sim.ts",
     "items": "tsx src/tools/items.ts"
   },
   "devDependencies": {

@@ -97,16 +97,16 @@
         }
       </div>
     }
-  </aside>
-  @if (hollowRelics().length) {
-    <div class="hollow-relics" data-testid="hollow-relics" [attr.aria-label]="t('hollowRelics')">
-      @for (r of hollowRelics(); track r.id) {
-        <button type="button" [class.on]="relicShown()===r.id" [title]="tc('relic:'+r.id)+' · '+r.who+' · '+tc('relic.desc:'+r.id)" [attr.data-testid]="'relic-'+r.id" (click)="relicShown.set(relicShown()===r.id ? null : r.id)"><aoth-item-art [id]="r.id" [hollow]="true"/></button>
-      }
-    </div>
-    @for (r of hollowRelics(); track r.id) {
-      @if (relicShown()===r.id) { <aoth-item-card class="relic-card" [id]="r.id" [hollow]="true" [why]="r.who"/> }
+    @if (hollowRelics().length) {
+      <div class="hollow-relics" data-testid="hollow-relics" [attr.aria-label]="t('hollowRelics')">
+        @for (r of hollowRelics(); track r.id) {
+          <button type="button" [class.on]="relicShown()===r.id" [title]="tc('relic:'+r.id)+' · '+r.who+' · '+tc('relic.desc:'+r.id)" [attr.data-testid]="'relic-'+r.id" (click)="relicShown.set(relicShown()===r.id ? null : r.id)"><aoth-item-art [id]="r.id" [hollow]="true"/></button>
+        }
+      </div>
     }
+  </aside>
+  @for (r of hollowRelics(); track r.id) {
+    @if (relicShown()===r.id) { <aoth-item-card class="relic-card" [id]="r.id" [hollow]="true" [why]="r.who"/> }
   }
   @if (foeShown(); as f) {
     <section class="foe-card">
@@ -268,7 +268,7 @@
                             <button [disabled]="!canPlayItem()" (click)="playItem(it.id)" [title]="tc('ability.desc:'+attack.id)">{{t('playCard')}} · {{abilityRange(u,attack)}}</button>
                           }
                           @if (hasUse(it.id)) {
-                            <button [disabled]="!canUse(it.id)" [title]="useNote(it.id)" [attr.data-testid]="'use-'+it.id" (click)="useItem(it.id)">{{t('use')}}</button>
+                            <button [disabled]="!canUse(it.id)" [title]="useNote(it.id)" [attr.data-testid]="'use-'+it.id" (click)="useItem(it.id)">{{useLabel(it.id)}}</button>
                           }
                           <button [disabled]="!canManage()" (click)="changeGear(it.id,true)">{{t('unequip')}}</button>
                         </footer>
@@ -307,7 +307,7 @@
                       <footer><button [disabled]="!canManage() || !!wearNote(card.id)" (click)="changeGear(card.id,false)">{{u.equipment[slot] && !(slot==='trinket' && !u.equipment.trinket2) ? t('swapGear') : t('equip')}}</button></footer>
                     } @else {
                       @if (useNote(card.id); as no) { <span class="wear-no">{{no}}</span> }
-                      <footer><button [disabled]="!canUse(card.id)" (click)="playItem(card.id)">{{hasUse(card.id) ? t('use') : t('playCard')+' · 1 '+t('ap')}}</button></footer>
+                      <footer><button [disabled]="!canUse(card.id)" [title]="useNote(card.id)" (click)="playItem(card.id)">{{useLabel(card.id)}}</button></footer>
                     }
                   </article>
                 } @empty {

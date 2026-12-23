@@ -3,9 +3,11 @@
  * preview, the balance report and the tests. Pages take the first open choice; each mission ends as `resolve` says.
  */
 import { bookGame, bookLessons, bookStep, choicesOf, destinations, entrance, suits, type BookProgress, type CampaignBook, type MissionReport, type Place, type Transaction, type Victor } from './campaign-book';
-import { ITEMS } from './content/items';
-import { classesOf } from './content/classes';
-import type { GameState } from './types';
+import { ITEMS, handsClash, slotFor } from './content/items';
+import { CLASSES, classesOf } from './content/classes';
+import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
+import { expectedDamage } from './dice';
+import type { GameState, HeroProgress } from './types';
 
 export interface SimVisit {
   place: string; name: string; by: Victor;
@@ -33,12 +35,25 @@ export const played = (play: (s: GameState) => GameState, report: (s: GameState)
   return r;
 };
 
-/** The dearest card a hero can use at once and pay: what a sensible party buys first. */
+/**
+ * Would a sensible player pay for this? What fills an empty place without tying the hands, and a weapon of the specialization's own
+ * kind that hits harder than the one it starts with. What the specialization brings in the other hand or around the neck stays.
+ */
+export function worthBuying(p: Pick<HeroProgress, 'cls' | 'equipment' | 'inventory'>, id: string): boolean {
+  const i = ITEMS[id]!, card = weaponCard(id);
+  if (p.inventory.includes(id) || Object.values(p.equipment).includes(id)) return false;
+  if (!i.slot) return true;
+  const slot = slotFor(p.equipment, id), worn = p.equipment[slot], own = p.cls && CLASSES[p.cls]!.gear.find((g) => ITEMS[g]!.slot === 'weapon');
+  if (handsClash({ ...p.equipment, [slot]: id })) return false;
+  if (!card || !own || slot !== 'weapon') return !worn || (slot === 'weapon' && !!ITEMS[worn]!.classSkill);
+  const skill = weaponCard(own) ?? ABILITIES[ITEMS[own]!.classSkill!]!, hit = (a: AbilityDef) => expectedDamage(['ivory', ...(a.dice ?? [])], ['ash'], a.style === 'melee' ? 0 : 3, a.pierce ?? 0);
+  return worn === own && card.style === skill.style && hit(card) > hit(skill);
+}
+/** The dearest card a hero can use at once, in its own way of fighting, and pay: what a sensible party buys first. */
 function shop(book: CampaignBook, p: BookProgress, bought: SimVisit['bought']): BookProgress {
   for (;;) {
     const deals = Object.keys(p.party).flatMap((hero) => (p.market?.shown ?? []).filter((id) => {
-      const i = ITEMS[id]!, worn = i.slot && p.party[hero]!.equipment[i.slot], spare = i.slot === 'trinket' && !p.party[hero]!.equipment.trinket2;
-      return i.price! <= p.purse.gold && suits(p, hero, id) && (i.slot ? !worn || spare || !!ITEMS[worn]!.classSkill : !p.party[hero]!.inventory.includes(id)) && !(i.hands === 2 && p.party[hero]!.equipment.offhand && !ITEMS[p.party[hero]!.equipment.offhand!]!.classSkill);
+      return ITEMS[id]!.price! <= p.purse.gold && suits(p, hero, id) && worthBuying(p.party[hero]!, id);
     }).map((item) => ({ item, hero })));
     const best = deals.sort((a, b) => ITEMS[b.item]!.price! - ITEMS[a.item]!.price! || a.item.localeCompare(b.item))[0];
     if (!best) return p;

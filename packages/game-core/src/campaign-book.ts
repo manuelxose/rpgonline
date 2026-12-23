@@ -1,7 +1,7 @@
 import type { EquipSlot, GameState, HeroProgress } from './types';
 import { applyOdds, createGame, npcs, partyOf, type Odds } from './engine';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
-import { ITEMS, gearOf, handsClash, wear, wearBlock, marketDeck, resaleOf, startingLoadout } from './content/items';
+import { ITEMS, MISSION_ONLY, gearOf, handsClash, wear, wearBlock, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { ROWS, stateOf } from './content/catalog';
 import { lastingBags, soundBags } from './loot';
 import { CLASSES, classesOf } from './content/classes';
@@ -331,6 +331,7 @@ export interface Transaction {
   id: string;
   kind: 'mission' | 'buy' | 'sell';
   gold: [before: number, after: number];
+  /** The mission, or the merchant of the story who sold it. */
   place?: string;
   by?: Victor;
   hero?: string;
@@ -672,7 +673,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       if (!h) throw new Error('Ese héroe no está en el grupo.');
       if (p.purse.gold < price) throw new Error('No hay oro suficiente.');
       p.purse.gold -= price;
-      record(p, { id: `buy#${p.rev}`, kind: 'buy', gold: [p.purse.gold + price, p.purse.gold], hero: a.hero, items: [a.item] });
+      record(p, { id: `buy#${p.rev}`, kind: 'buy', gold: [p.purse.gold + price, p.purse.gold], hero: a.hero, items: [a.item], ...(shop ? { place: shop.id } : {}) });
       if (shop) ((p.bought ??= {})[shop.id] ??= []).push(a.item);
       else stall.splice(stall.indexOf(a.item), 1);
       h.inventory.push(a.item);
@@ -819,7 +820,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   // a market card found in a chest is a copy the market no longer has
   const kept = goods(p);
   for (const i of had) { const k = kept.indexOf(i); if (k >= 0) kept.splice(k, 1); }
-  for (const i of kept) if (p.market && ITEMS[i]?.market === p.market.act) { const k = p.market.deck.indexOf(i); if (k >= 0) p.market.deck.splice(k, 1); }
+  for (const i of kept) if (p.market && ITEMS[i]?.market === p.market.act) { const l = [p.market.deck, p.market.shown].find((x) => x.includes(i)); l?.splice(l.indexOf(i), 1); }
   p.purse.gold += RESCUE_GOLD * (r.by === 'heroes' ? r.rescued ?? 0 : Math.min(1, r.rescued ?? 0));
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
@@ -936,7 +937,12 @@ function openStall(book: CampaignBook, p: BookProgress) {
     return;
   }
   const first = !p.market || p.market.act !== act;
-  if (first) p.market = { act, deck: shuffled(p, marketDeck(act, rule.stock)), shown: [] };
+  if (first) {
+    // the copies chests gave before this market opened are already the party's
+    const deck = marketDeck(act, rule.stock), own = goods(p);
+    for (const id of (p.ledger ?? []).flatMap((t) => (t.kind === 'mission' ? t.items ?? [] : []))) { const i = own.includes(id) ? deck.indexOf(id) : -1; if (i >= 0) deck.splice(i, 1); }
+    p.market = { act, deck: shuffled(p, deck), shown: [] };
+  }
   const m = p.market!;
   if (!rule.keep) m.deck.push(...m.shown.splice(0));
   for (const id of first ? rule.reserve ?? [] : []) { const i = m.deck.indexOf(id); if (i >= 0) m.shown.push(...m.deck.splice(i, 1)); }
@@ -979,7 +985,9 @@ export function badRun(book: CampaignBook, p: BookProgress): number {
 /** Opens the dungeon of the run in progress, with the party, its gear and its wounds. */
 export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<string, string>): GameState {
   if (!p.run) throw new Error('No hay misión en curso.');
-  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p), mercy: badRun(book, p), bags: lastingBags(p.bags, actOf(book, p)) });
+  const sold: Record<string, string[]> = {};
+  for (const t of p.ledger ?? []) if (t.kind === 'sell') (sold[t.hero!] ??= []).push(...t.items ?? []);
+  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, sold, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p), mercy: badRun(book, p), bags: lastingBags(p.bags, actOf(book, p)) });
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
   for (const o of placeOf(book, p.run.mission).odds ?? []) if (all(p, o.when)) applyOdds(s, o);
   return s;
@@ -989,7 +997,7 @@ export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<str
 export function missionReport(s: GameState): MissionReport | null {
   if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
   const party = partyOf(s), guarded = npcs(s);
-  for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => i !== 'ward_token'); // the escorted stays behind
+  for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => !MISSION_ONLY.includes(i));
   return {
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
     ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),
@@ -1054,6 +1062,8 @@ export function restoreBook(written: CampaignBook, raw: unknown): BookProgress |
     p.purse.xp = 0;
     // before the specializations: each hero passes to its new one, and cards it no longer has come back as XP
     for (const [id, h] of Object.entries(p.party)) p.xp[id] = (p.xp[id] ?? 0) + respecialize(id, h);
+    // books saved while missions still let their own pieces out
+    for (const h of Object.values(p.party)) h.inventory = h.inventory.filter((i) => !MISSION_ONLY.includes(i));
     p.pending = [];
     if (!p.ledger) {
       // before the catalogue: its cards join the deck of the act in play, and what the party already owns stays as it is

@@ -76,3 +76,34 @@ test('creador de mundos: validación en vivo y prueba del borrador en el tablero
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aoth.localSave.v1') ?? 'null')?.mapId ?? null)).not.toBe('editor_draft');
   expect(errors).toEqual([]);
 });
+
+test('el editor asigna bolsas a los cofres y simula la campaña sin tocar ninguna partida', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.removeItem('aoth.editor.v1'); localStorage.removeItem('aoth.campaign-settings.v1'); });
+  await page.goto('/');
+  await page.getByTestId('open-editor').click();
+  await page.getByTestId('ed-load').selectOption('crypt_of_ashes');
+  await page.getByTestId('ed-pool-1,1').selectOption('chest_crypt');
+  await page.getByTestId('ed-chest-1,1').locator('summary').click();
+  const odds = await page.getByTestId('ed-odds-1,1').locator('td:last-child').allInnerTexts();
+  expect(odds.reduce((n, x) => n + parseFloat(x), 0)).toBeCloseTo(100, 0);
+  await expect(page.getByTestId('ed-problems')).toContainText('Mazmorra válida.');
+  await page.getByTestId('ed-loot-try').click();
+  await expect(page.getByTestId('ed-loot-result').locator('li').first()).toContainText('Anillo arcano');
+
+  await page.getByTestId('ed-campaign').click();
+  await expect(page.getByTestId('cp-issues')).toHaveText('Ajustes válidos');
+  await page.getByTestId('cp-run').click();
+  await expect(page.getByTestId('cp-result').locator('li').last()).toContainText('El Último Fuego');
+  await page.screenshot({ path: 'docs/evidencias/11-editor-campana.jpg', quality: 80 });
+  const saves = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('aoth.book') || k === 'aoth.localSave.v1'));
+  expect(await saves()).toEqual([]);
+  // settings out of bounds are named and cannot be played
+  await page.getByTestId('cp-extra-1').fill('9'); await page.getByTestId('cp-extra-1').blur();
+  await expect(page.getByTestId('cp-issues')).toHaveText('1 problemas');
+  await expect(page.getByTestId('cp-run')).toBeDisabled();
+
+  await page.getByTestId('ed-armoury').click();
+  await page.getByTestId('arm-relics').click();
+  await expect(page.locator('aoth-editor-armoury aoth-item-card')).toHaveCount(60);
+  await page.screenshot({ path: 'docs/evidencias/12-reliquias-dos-caras.jpg', quality: 80 });
+});

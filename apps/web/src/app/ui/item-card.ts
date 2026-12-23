@@ -17,7 +17,7 @@ const FAMILY_ICON: Record<Family, string> = {
   ring: 'ring', pendant: 'amulet', brooch: 'seal', mask: 'mask', helm: 'helm', gloves: 'gloves', bracer: 'bracer', belt: 'belt', boots: 'boots', talisman: 'amulet',
   potion: 'potion', food: 'food', bomb: 'bomb', scroll: 'scroll', tool: 'pick', map: 'map', device: 'gear',
 };
-const ROLE_ICON = { offence: 'sword', defence: 'shield', support: 'heal', field: 'flag', command: 'crown', event: 'hourglass' } as Record<string, string>;
+const ROLE_ICON = { offence: 'sword', defence: 'shield', support: 'heal', field: 'flag', command: 'crown', events: 'hourglass' } as Record<string, string>;
 const RELIC = Object.fromEntries(RELIC_ROWS.map((r) => [r.id, r]));
 
 export const itemIcon = (id: string): string => {
@@ -136,6 +136,9 @@ export class ItemCardComponent {
   });
   readonly dice = computed((): DieType[] => { const a = !this.hollow() && this.item()?.slot === 'weapon' ? weaponCard(this.id()) : undefined; return a?.dice ? ['ivory', ...a.dice] : []; });
   readonly reach = computed(() => (this.dice().length ? weaponCard(this.id())?.range : 0) || 0);
-  readonly lines = computed(() => linesOf(this.id(), lang(), this.hollow()) ?? [tc('item.desc:' + this.id())]);
+  readonly lines = computed(() => {
+    const card = weaponCard(this.id()); // the older weapons say what they give, and their own card what they do
+    return linesOf(this.id(), lang(), this.hollow()) ?? [tc('item.desc:' + this.id()), ...(card ? [`${tc('ability:' + card.id)}: ${tc('ability.desc:' + card.id)}`] : [])];
+  });
   readonly flavor = computed(() => tc((this.hollow() ? 'relic.flavor:' : 'item.flavor:') + this.id()));
 }

@@ -42,7 +42,7 @@ const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o
             <label><input type="checkbox" [checked]="!!r.keep" (change)="setRule(act, { keep: $any($event.target).checked || undefined })" /> Lo no vendido sigue expuesto</label>
           </p>
           <p class="row">Reservadas:
-            @for (id of r.reserve ?? []; track id) { <button type="button" class="chip" (click)="setRule(act, { reserve: without(r.reserve, id) })">{{ ITEMS[id]?.name ?? id }} ✕</button> }
+            @for (id of r.reserve ?? []; track id) { <button type="button" class="pick" (click)="setRule(act, { reserve: without(r.reserve, id) })">{{ ITEMS[id]?.name ?? id }} ✕</button> }
             <select [attr.aria-label]="'Reservar una carta del Acto ' + act" [attr.data-testid]="'cp-reserve-' + act" (change)="setRule(act, { reserve: withOne(r.reserve, $any($event.target).value) }); $any($event.target).value = ''"><option value="">Añadir…</option>@for (id of deck(act); track id) { <option [value]="id">{{ ITEMS[id].name }}</option> }</select>
           </p>
           <details><summary>Existencias por carta</summary>
@@ -52,7 +52,7 @@ const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o
         <h3>Mercaderes de la historia</h3>
         @for (m of shops; track m.id) {
           <details><summary>{{ m.name }} · {{ stockOf(m.id).length }} artículos</summary>
-            @for (x of stockOf(m.id); track $index) { <p class="row"><b>{{ ITEMS[x.item]?.name ?? x.item }}</b><label>Unidades <input type="number" min="1" max="9" [value]="x.qty" (change)="setQty(m.id, $index, +$any($event.target).value)" /></label><button type="button" class="chip" (click)="setShop(m.id, dropAt(stockOf(m.id), $index))">Quitar</button></p> }
+            @for (x of stockOf(m.id); track $index) { <p class="row"><b>{{ ITEMS[x.item]?.name ?? x.item }}</b><label>Unidades <input type="number" min="1" max="9" [value]="x.qty" (change)="setQty(m.id, $index, +$any($event.target).value)" /></label><button type="button" class="pick" (click)="setShop(m.id, dropAt(stockOf(m.id), $index))">Quitar</button></p> }
             <select [attr.aria-label]="'Añadir un artículo a ' + m.name" (change)="addWare(m.id, $any($event.target).value); $any($event.target).value = ''"><option value="">Añadir artículo…</option>@for (i of goods; track i.id) { <option [value]="i.id">{{ i.name }} ({{ i.price }})</option> }</select>
           </details>
         }
@@ -60,7 +60,7 @@ const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o
       <div>
         <h3>Premio de cada misión</h3>
         @for (m of missions(); track m.id) {
-          <details [attr.data-testid]="'cp-reward-' + m.id"><summary>{{ m.name }} <small>Acto {{ m.act }}</small></summary>
+          <details [attr.data-testid]="'cp-reward-' + m.id"><summary>{{ m.name }} <small>{{ ['Prólogo', 'Acto I', 'Acto II', 'Final'][m.act ?? 1] }}</small></summary>
             @for (by of sides; track by) {
               @let w = prize(m.id, by);
               <div class="side" [class.theirs]="by === 'hollow'">
@@ -71,7 +71,7 @@ const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o
                   @if (by === 'heroes') { <label><input type="checkbox" [checked]="!!w.recover" (change)="setPrize(m.id, by, { recover: $any($event.target).checked || undefined })" /> Recupera la del portador caído</label> }
                 </p>
                 <p class="row">Reliquia{{ relics(w).length > 1 ? ' (una al azar)' : '' }}:
-                  @for (id of relics(w); track id) { <button type="button" class="chip" (click)="setPrize(m.id, by, { relic: one(without(relics(w), id)) })">{{ relicName(id, by) }} ✕</button> }
+                  @for (id of relics(w); track id) { <button type="button" class="pick" (click)="setPrize(m.id, by, { relic: one(without(relics(w), id)) })">{{ relicName(id, by) }} ✕</button> }
                   <select [attr.aria-label]="'Añadir reliquia'" [attr.data-testid]="'cp-relic-' + m.id + '-' + by" (change)="setPrize(m.id, by, { relic: one(withOne(relics(w), $any($event.target).value)) }); $any($event.target).value = ''"><option value="">Añadir…</option>@for (id of relicIds; track id) { <option [value]="id">{{ relicName(id, by) }}</option> }</select>
                 </p>
               </div>
@@ -81,7 +81,7 @@ const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o
         <h3>Simular la campaña</h3>
         <p class="row">
           <label>Semilla <input type="number" data-testid="cp-seed" [value]="seed()" (change)="setSeed($any($event.target).value)" /></label>
-          @for (by of plan(); track $index) { <button type="button" class="chip" [class.theirs]="by === 'hollow'" [attr.aria-label]="'Misión ' + ($index + 1) + ': cambiar resultado'" (click)="flip($index)">{{ $index + 1 }} {{ by === 'heroes' ? 'gana' : 'pierde' }}</button> }
+          @for (by of plan(); track $index) { <button type="button" class="pick" [class.theirs]="by === 'hollow'" [attr.aria-label]="'Misión ' + ($index + 1) + ': cambiar resultado'" (click)="flip($index)">{{ $index + 1 }} {{ by === 'heroes' ? 'gana' : 'pierde' }}</button> }
           <button type="button" class="btn small" data-testid="cp-run" [disabled]="!!issues().length" (click)="ran.set(true)">Simular</button>
           @if (ran()) { <button type="button" class="btn small ghost" data-testid="cp-clear" (click)="ran.set(false)">Limpiar</button> }
         </p>
@@ -107,10 +107,10 @@ const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o
   header h2 { font-size: 20px; margin-right: auto; } h3 { margin: 18px 0 6px; font-size: 15px; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 34px; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 5px 0; } .row input[type=number] { width: 66px; }
-  .chip { padding: 2px 8px; border: 1px solid #7a613c; border-radius: 4px; background: #2c2022; color: inherit; font: 13px var(--sans); cursor: pointer; } .theirs { color: #ffb09c; }
+  .pick { padding: 2px 8px; border: 1px solid #7a613c; border-radius: 4px; background: #2c2022; color: inherit; font: 13px var(--sans); cursor: pointer; } .theirs { color: #ffb09c; }
   .bad { color: #ff9a86; } .stock { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 3px 12px; font-size: 14px; } .stock input { width: 46px; }
   details { margin: 3px 0; } summary { cursor: pointer; } .side { padding: 4px 0 4px 12px; border-left: 2px solid #7a613c; margin: 5px 0; } .side.theirs { border-color: #7c1c2a; }
-  .sim { padding-left: 24px; display: grid; gap: 7px; } .sim small { display: block; opacity: .85; }
+  .sim { padding-left: 24px; display: grid; gap: 7px; } .sim small { display: block; opacity: .85; } .sim aoth-medals { margin: 0 6px; vertical-align: middle; }
   `],
 })
 export class EditorCampaignComponent {

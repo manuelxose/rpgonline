@@ -1,7 +1,7 @@
 // The campaign's purse, market, chests and relics between missions (docs/OBJETOS.md): nothing paid twice, nothing out of nowhere.
 import { describe, expect, it } from 'vitest';
 import {
-  ASHES_BOOK, ITEMS, actOf, badRun, bookGame, bookStep, choicesOf, classesOf, entrance, marketDeck, missionReport, relicOwner, resaleOf, restoreBook, startBook, suits, withSettings,
+  ASHES_BOOK, ITEMS, MISSION_ONLY, actOf, badRun, bookGame, bookStep, choicesOf, classesOf, entrance, marketDeck, missionReport, relicOwner, resaleOf, restoreBook, startBook, suits, withSettings,
   type BookProgress, type CampaignBook, type MissionReport, type Victor,
 } from './index';
 
@@ -74,6 +74,23 @@ describe('the market', () => {
     expect([...back.market!.deck, ...back.market!.shown, ...goods(back)].filter((i) => i === id)).toHaveLength(copies);
     expect(back.ledger!.slice(-2).map((t) => [t.kind, t.gold[1] - t.gold[0]])).toEqual([['buy', -ITEMS[id]!.price!], ['sell', resaleOf(id)]]);
   });
+  it('has one copy fewer of what a chest gave, whether it was laid out or its act had not opened', () => {
+    const p = enter(read(at(), (x) => x.phase === 'map'), 'i1'), seen = p.market!.shown.find((i) => !marketDeck(1).some((x, k, l) => x === i && l.indexOf(x) !== k))!, late = marketDeck(2).find((i) => ITEMS[i]!.slot && marketDeck(2).filter((x) => x === i).length === 1)!;
+    const party = structuredClone(p.party);
+    party['kael']!.inventory.push(seen, late);
+    let q = bookStep(book, p, { type: 'resolve', report: report(p, 'heroes', book, { party }) });
+    expect([...q.market!.shown, ...q.market!.deck]).not.toContain(seen);
+    q = ['i2', 'i3', 'intA', 'ii1a'].reduce((x, to) => play(x, to, 'heroes'), read(q, (x) => x.phase === 'map'));
+    expect(q.market!.act).toBe(2);
+    expect([...q.market!.shown, ...q.market!.deck]).not.toContain(late);
+  });
+  it('class gear is paid for once: what was sold does not come back with the next mission', () => {
+    const p = at(), item = p.party['kael']!.equipment.offhand!;
+    const q = enter(read(bookStep(book, p, { type: 'sell', hero: 'kael', item }), (x) => x.phase === 'map'), 'i1');
+    const u = bookGame(book, q, {}).units['kael']!;
+    expect([item, ...Object.values(u.equipment), ...u.inventory].filter((i) => i === item)).toHaveLength(1);
+    expect(Object.values(bookGame(book, enter(read(p, (x) => x.phase === 'map'), 'i1'), {}).units['kael']!.equipment)).toContain(item);
+  });
   it('follows the rules the editor sets', () => {
     const b = withSettings(book, { schemaVersion: 1, market: { 1: { extra: 3, reserve: ['split_coin'], stock: { iron_sword: 0, tracker_chalk: 6 }, keep: true } } });
     const p = at(0, 7, b), all = [...p.market!.deck, ...p.market!.shown];
@@ -97,6 +114,14 @@ describe('what a mission pays', () => {
     expect(() => bookStep(book, done, { type: 'resolve', report: r })).toThrow();
     // even if somebody put the finished run back in the save
     expect(() => bookStep(book, { ...done, results: p.results, phase: p.phase, target: p.target, scene: p.scene, run: p.run }, { type: 'resolve', report: r })).toThrow(/ya se cobró/);
+  });
+  it('what a mission lent stays there, and never opens the exit of the next one', () => {
+    const p = enter(start(), 'crypt'), s = bookGame(book, p, {});
+    s.phase = 'defeat';
+    for (const u of Object.values(s.units)) if (u.side === 'hero') u.inventory.push(...MISSION_ONLY);
+    expect(Object.values(missionReport(s)!.party).flatMap((h) => h.inventory).filter((i) => MISSION_ONLY.includes(i))).toEqual([]);
+    p.party['kael']!.inventory.push('vein_map'); // a book saved before
+    expect(restoreBook(book, p)!.party['kael']!.inventory).not.toContain('vein_map');
   });
   it('refuses made up gold and bags', () => {
     const p = enter(start(), 'crypt');
