@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { GameMap, OUTDOOR_PRESETS, getMap, outdoorBlank } from '@aoth/game-core';
 import { SCENES, dressing, plainScene, type Scene } from './dress';
-import { brookGeometry, layLand } from './land';
+import { along, brookGeometry, layLand } from './land';
 
 const dressed = (map: GameMap, scene: Scene) => {
   const land = layLand(map, scene.lines), puts = dressing(map, land, scene, 0);
@@ -12,9 +12,10 @@ const dressed = (map: GameMap, scene: Scene) => {
 };
 
 it('leaves no blocked cell of the caravan road bare, and climbs no step a figure cannot', () => {
-  const map = getMap('saradyn_escort'), { land } = dressed(map, SCENES['saradyn_escort']!), up = brookGeometry(land).getAttribute('normal');
+  const map = getMap('saradyn_escort'), { land, puts } = dressed(map, SCENES['saradyn_escort']!), up = brookGeometry(land).getAttribute('normal');
   for (let i = 0; i < up.count; i++) expect(up.getY(i)).toBeGreaterThan(0.5); // the water faces the sky
   for (let y = 0; y < map.height; y++) for (let x = 0; x + 1 < map.width; x++) if (map.terrainAt(x, y).walk && map.terrainAt(x + 1, y).walk) expect(Math.abs(land.y(x + 0.5, y + 0.5) - land.y(x + 1.5, y + 0.5))).toBeLessThan(0.8);
+  expect(puts.filter((p) => /^(oak|beech|fir|snag)/.test(p.p) && along(land.lines.road, p.x, p.z).d < 1.6)).toEqual([]); // no tree stands in the ruts
 });
 
 it('dresses a map drawn in the world creator, brook included', () => {

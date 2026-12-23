@@ -145,5 +145,14 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
     if (land.beyond(x, z) < 1 || along(land.lines.road, x, z).d < 2 || along(land.lines.brook, x, z).d < 1.1) continue;
     out.push({ p: pick(['bush_hazel_a', 'bush_bramble', 'fern_a', 'fern_b', 'boulder_b', 'boulder_d', 'log_a', 'sapling_b', 'stump_a'] as const), x, z, yaw: r() * 2 * PI, s: 0.8 + r() * 0.6 });
   }
-  return out;
+  // where the road leaves the board it is closed by fallen wood: nothing grows in its ruts
+  for (const p of out.slice(scene.puts.length)) if (/^(oak|beech|fir|snag|sapling|bush)/.test(p.p) && along(land.lines.road, p.x, p.z).d < 1.6) Object.assign(p, { p: Math.floor(p.x) % 2 ? 'log_a' : 'branch_c', s: 0.9, y: 0 });
+  // beyond the board pieces fall at random: of two solid ones in the same spot, one stays
+  const solid: XZ[] = [];
+  return out.filter((p) => {
+    if (!/^(boulder|outcrop|slab|log|stump)/.test(p.p)) return true;
+    const keep = land.beyond(p.x, p.z) <= 0 || !solid.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.7);
+    if (keep) solid.push([p.x, p.z]);
+    return keep;
+  });
 }

@@ -37,7 +37,7 @@ const measure = (args) => page.evaluate(async ({ quality, view, table }) => {
   if (table) def.underground = undefined;
   g.settings.patch({ quality: quality === 'low' ? 'medium' : 'low' }); await sleep(300); // force a fresh board every row
   g.settings.patch({ quality });
-  await sleep(3500);
+  await sleep(3500); await g.board.woodland?.ready;
   const b = g.board, r = b.renderer;
   if (table) {
     def.underground = underground;
