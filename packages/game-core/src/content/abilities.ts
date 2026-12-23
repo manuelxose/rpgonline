@@ -1,4 +1,5 @@
 import type { DieType, StatusId } from '../types';
+import { BEAST_ABILITIES, type BeastAct } from './beasts';
 
 export type AbilityStyle = 'melee' | 'ranged' | 'magic' | 'support';
 export type Targeting = 'enemy' | 'ally' | 'allyOrSelf' | 'self' | 'cell' | 'area';
@@ -34,6 +35,8 @@ export interface AbilityDef {
   radius?: number;
   /** Status applied by an attack that deals ≥1 damage (with `ember`, only if an ember pays for it), or to the target of a support card. */
   applies?: { status: StatusId; rounds: number; value?: number; ember?: boolean };
+  /** Action or standing trait of the expansion bestiary (beasts.ts). */
+  beast?: BeastAct;
   /** Engine hook for non-generic behaviour. */
   special?: string;
   /** Can be used only once per activation (default true). */
@@ -168,6 +171,7 @@ export const ABILITIES: Record<string, AbilityDef> = {
   void_collapse: a({ id: 'void_collapse', name: 'Colapso del vacío', description: 'Marca un área 3x3. Al inicio de la siguiente fase enemiga: marfil + 2 carmesí + 1 ámbar e Inmovilizado.', cost: 1, cooldown: 2, style: 'magic', targeting: 'area', range: 8, los: false, radius: 1, dice: ['crimson', 'crimson', 'amber'], applies: { status: 'immobilized', rounds: 1 }, special: 'telegraph', hint: 'magic' }),
   summon_acolytes: a({ id: 'summon_acolytes', name: 'Coro de acólitos', description: 'Invoca 2 Cultistas Cenicientos en los puntos de refuerzo.', cost: 1, cooldown: 3, style: 'magic', targeting: 'self', range: 0, los: false, special: 'summon', hint: 'magic' }),
   summon_hollow: a({ id: 'summon_hollow', name: 'Llamada de los huecos', description: 'Invoca 2 Guardias Huecos en los puntos de refuerzo.', cost: 1, cooldown: 3, style: 'magic', targeting: 'self', range: 0, los: false, special: 'summon', hint: 'magic' }),
+  ...BEAST_ABILITIES,
   // Bestiario (docs/art/bestiary)
   soot_knife: a({ id: 'soot_knife', art: 'rusty_blade', name: 'Navaja de hollín', description: 'Marfil + ámbar cuerpo a cuerpo. Perforante 1. ✦: +1 de daño.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['amber'], pierce: 1, ember: { damage: 1 }, hint: 'attack' }),
   brood_sting: a({ id: 'brood_sting', art: 'hound_bite', name: 'Aguijón de puesta', description: 'Marfil + ámbar cuerpo a cuerpo. ✦: Envenenado.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['amber'], applies: { status: 'poisoned', rounds: 2, ember: true }, hint: 'attack' }),

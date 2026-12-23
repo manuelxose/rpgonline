@@ -10,7 +10,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind } from '../render/art/contracts';
 import { createProp } from '../render/art/props';
 import { createMiniature } from '../render/art/miniatures';
-import { BESTIARY, beastOf, type Beast } from '../render/art/bestiary';
+import { ALL_BEASTS, beastOf } from '../render/art/bestiary';
 import { masonry, STONE_FAMILIES, tilePreview } from '../render/art/stone';
 import { BoardRenderer, MOODS } from '../render/board';
 import { graphicsPreset } from '../core/settings';
@@ -21,7 +21,7 @@ import { ABILITIES, ENEMIES, createGame, CRYPT_MAP, FORGES_MAP, SANCTUM_MAP, DIC
 import { inspectScene, saveFile } from './studio-report';
 
 const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'grave_archer', 'goblin_archer', 'barghest', 'splig',
-  ...Object.entries(BESTIARY as Record<string, Beast>).flatMap(([id, b]) => (b.captain ? [id, `${id}_captain`] : [id])) as MiniatureKind[]];
+  ...Object.entries(ALL_BEASTS).flatMap(([id, b]) => (b.captain ? [id, `${id}_captain`] : [id])) as MiniatureKind[]];
 /** White key, soft fill: shows the figure as it is, with nothing to hide behind. */
 const NEUTRAL: (typeof MOODS)[string] = { ...MOODS[CRYPT_MAP.id]!, void: 0x8a8c90, sky: 0xffffff, ground: 0xb0aca6, hemi: 1.5, moon: 0xffffff, moonI: 1.6, warm: 0xffffff, warmI: 1.4 };
 const ANIMS: OneShotAnim[] = ['select', 'melee', 'heavy', 'critical', 'ranged', 'cast', 'heal', 'block', 'dodge', 'hit', 'stagger', 'knockback', 'interact', 'door', 'chest', 'lever', 'potion', 'victory', 'roar', 'phase', 'entrance', 'death', 'revive'];

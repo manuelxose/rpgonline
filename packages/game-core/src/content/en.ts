@@ -2,6 +2,8 @@
  * English text for the game content. Spanish lives next to each definition (units.ts, abilities.ts…);
  * this table is keyed by the same ids and `i18n.spec.ts` checks it is complete.
  */
+import { BEAST_EN } from './beasts';
+
 export interface UnitText { name: string; title: string; role: string; defenseLabel?: string; lore: string; bossText?: { intro: string; defensive: string; enraged: string; defeated: string } }
 export interface MapText { name: string; intro: string; areas: Record<string, string>; objectives: Record<string, string> }
 
@@ -95,6 +97,8 @@ export const CONTENT_EN: {
     sap_heart: { name: 'Heart of Sap', title: 'Heartbeat of the Hollow Tree', role: 'While it beats, Morvane takes no harm', lore: 'A knot of sap that beats. If a monster touches it, it beats again.' },
     hollow_maw: { name: 'The Maw of the Hollow', title: 'The bodiless hunger', role: 'Final herald, large', lore: 'A ring of obsidian teeth round a well of nothing. Whatever comes too close is left without strength.' },
     hollow_throne: { name: 'The Throne of Brasal', title: 'Seat of the Hollow', role: 'While it stands, it heals the Maw', lore: 'The kings of Brasal sat here above the Ember. Now the Hollow drinks from it.' },
+    ...BEAST_EN.units,
+    mourning_root: { name: 'Mourning Root', title: 'What holds her up', role: 'Objective: neither moves nor attacks', lore: 'This is how the Widow breathes. Cut it, and it is you who will have a breather.' },
     sootling: { name: 'Sootling', title: 'Chimney thief', role: 'Fast, stabs in the back', lore: 'They swept the chimneys of Vallegrís and kept sweeping after the fire. They steal in gangs and tap the plan to each other on the stone.' },
     brood_strider: { name: 'Brood Strider', title: 'Patient mother', role: 'Swift, poisons', lore: 'It carries its whole clutch slung beneath it, warm and lit from within. Where someone falls, it leaves it.' },
     veil_spider: { name: 'Blind Weaver', title: 'Spider of the veils', role: 'Immobilizes at range', lore: 'Its eyes healed over and it learned to weave by touch. Its last guest still pushes at the silk from inside.' },
@@ -119,6 +123,7 @@ export const CONTENT_EN: {
     brasal_cart: { name: 'The Cart of Brasal', title: 'Supply cart', role: 'Must be escorted', lore: 'It carries grain, oil and medicine to Vallegrís. If it does not arrive, the village will not see out the winter.' },
   },
   abilities: {
+    ...BEAST_EN.abilities,
     soot_knife: { name: 'Soot Knife', description: 'Ivory + amber melee. Pierce 1. ✦: +1 damage.' },
     brood_sting: { name: 'Brood Sting', description: 'Ivory + amber melee. ✦: Poisoned.' },
     web_snare: { name: 'Shroud Thread', description: 'Ivory + amber within 4 cells. ✦: Immobilized.' },

@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
-import type { LobbyState, UpdateMessage, WelcomeMessage } from '@aoth/game-core';
+import { matchMaker } from '@colyseus/core';
+import { BEASTS, createGame, registerMap, type GameState, type LobbyState, type UpdateMessage, type WelcomeMessage } from '@aoth/game-core';
+import { arena } from '../../../packages/game-core/src/tools/arena';
 import { createServer } from './main';
 
 process.env.AOTH_DEBUG = '1';
@@ -180,6 +182,36 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     await again.leave();
     await rooms[0].leave();
   });
+
+  it('a fight of the expansion bestiary reaches both players alike, with its floor marks, and a restart leaves none behind', async () => {
+    const { rooms, boxes, code } = await lobbyWith(2);
+    const [first] = await startGame(rooms, boxes);
+    const def = arena('room_beasts', { enemies: ['forge_cinder', 'sump_larva', 'quarry_warden', 'thorn_beggar'].map((defId, i) => ({ defId, x: 8 + (i % 2) * 2, y: 3 + i * 2 })) });
+    registerMap(def);
+    const game = createGame({ seed: 3, owners: first.snapshot.owners, mapId: def.id });
+    for (const u of Object.values(game.units)) u.awake = true;
+    game.revision = first.revision + 1;
+    (matchMaker.getLocalRoomById(code) as unknown as { game: GameState }).game = game;
+    let marks = 0, beasts = 0, last = first;
+    for (let round = 0; round < 6 && last.snapshot.phase === 'heroes'; round++) {
+      for (const [i, room] of rooms.entries()) for (const [heroId, owner] of Object.entries(first.snapshot.owners)) {
+        if (owner !== room.sessionId) continue;
+        cmd(room, { type: 'endActivation', heroId });
+        const outcome = await Promise.race([Promise.all(boxes.map((b) => b.next<UpdateMessage>('update'))), boxes[i].next('rejected').then(() => null)]).catch(() => null);
+        if (!outcome) continue; // not this hero's turn
+        expect(outcome[1].snapshot).toEqual(outcome[0].snapshot);
+        marks += outcome[0].snapshot.marks?.length ?? 0; beasts += Object.values(outcome[0].snapshot.units).filter((u) => u.defId in BEASTS).length; last = outcome[0];
+      }
+    }
+    expect(marks).toBeGreaterThan(0);
+    expect(beasts).toBeGreaterThan(0);
+    for (const b of boxes) b.drain('update');
+    rooms[0].send('lobby', { action: 'restart' });
+    const again = await boxes[0].next<UpdateMessage>('update');
+    expect(again.snapshot.round).toBe(1);
+    expect(again.snapshot.marks ?? []).toEqual([]);
+    await Promise.all(rooms.map((r) => r.leave()));
+  }, 30000);
 
   it('autoplay completes the dungeon and the host can return to the lobby', async () => {
     const { rooms, boxes } = await lobbyWith(1);

@@ -1,5 +1,20 @@
 # Rendimiento de arte
 
+## Ampliación del bestiario (diciembre de 2026)
+
+Partida real en la Cripta con la figura en juego, Chrome con WebGL, 1920 × 1080, preajuste gráfico por defecto. `ASHES_PORT=<puerto> node art/scripts/bestiary-capture.mjs all` repite la medida y deja `game.webp` y `metrics.json`.
+
+| Medida (47 figuras, una por partida) | Mínimo–máximo | Mediana |
+|---|---:|---:|
+| Fotogramas por segundo | 18–54 | 29 |
+| Dibujo por fotograma, ms de CPU | 1,5–5,1 | 2,1 |
+| Llamadas de dibujo de la escena | 109–131 | 116 |
+| Triángulos de la escena | 360.036–467.992 | 385.758 |
+| Carga del GLB, ms | 188–1580 | 891 |
+| Peso del GLB, KB | 1306–3885 | 2362 |
+
+Los fotogramas por segundo no valen como referencia de velocidad: el equipo compartía procesador y memoria con otras sesiones y con el horneado. Sí valen las llamadas, los triángulos y el peso. Cada figura añade una malla y un material; no hay LOD porque la mayor tiene 136.592 triángulos y en una partida coinciden pocas. Falta repetirlo con el equipo en reposo.
+
 ## Bestiario del inventario (diciembre de 2026)
 
 Partida real en la Cripta con la figura en juego, Chrome con WebGL, 1920 × 1080, preajuste gráfico por defecto. `ASHES_PORT=<puerto> node art/scripts/bestiary-capture.mjs all` repite la medida y deja `game.webp` y `metrics.json`.

@@ -1,5 +1,6 @@
 /** Short-lived combat effects. Kept restrained: small particle counts, additive sprites, no bloom. */
 import * as THREE from 'three';
+import { BEASTS } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
@@ -179,6 +180,14 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   last_round: ['wave', 0x6fc4f4, 1.3, 4],
   to_the_last: ['cut', 0xe9dfc8, .7, 8],
 };
+// The expansion's creatures read theirs from their own sheet: what the action does gives the shape, their colour the enamel.
+for (const { color, size, hit, act, trait } of Object.values(BEASTS)) {
+  const enamel = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .35).getHex(), reach = .3 + .2 * (size?.[1] ?? 1);
+  motifs[hit.id] = hit.style === 'melee' ? ['cut', enamel, reach, 2] : ['ray', enamel, hit.style === 'magic' ? .13 : .07, hit.style === 'magic' ? 3 : 1];
+  const { kind } = act.rule;
+  motifs[act.id] = kind === 'zone' ? ['seal', enamel, .6, 4] : kind === 'aid' || kind === 'self' ? ['ward', enamel, .6, 2] : ['wave', enamel, reach + .4, 3];
+  motifs[trait.id] = ['ward', enamel, .5, 2];
+}
 
 export class Effects {
   private live: Live[] = [];

@@ -9,6 +9,8 @@ export * from './pathfinding';
 export * from './stats';
 export * from './engine';
 export * from './redact';
+export { BEASTS, type BeastSheet, type Biome } from './content/beasts';
+export * from './encounter';
 export * from './bot';
 export * from './campaign-book';
 export * from './epic';

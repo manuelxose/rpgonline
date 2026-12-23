@@ -1,5 +1,6 @@
 import { ESCORT, RELLEGAR, SARADYN } from './content/saradyn';
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
+import type { Biome } from './content/beasts';
 import { ENVIRONMENT_PRESETS, type UndergroundEnvironment } from './environment';
 import { CRYPT_MAP } from './content/crypt';
 import { FORGES_MAP } from './content/forges';
@@ -27,6 +28,8 @@ export interface MapDef {
   startArea: string;
   heroSpawns: Cell[];
   enemies: { defId: string; x: number; y: number; z?: number }[];
+  /** A fight put together when the game starts, by the place, the party and the seed (encounter.ts), gathered around `at`. */
+  muster?: { biome: Biome; at: Cell; radius?: number };
   reinforcementSpawns: Cell[];
   loot: Record<string, string[]>;
   decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W' }[];
@@ -546,8 +549,10 @@ export function blocksLos(state: GameState, map: GameMap, x: number, y: number):
 export function cellCost(state: GameState, map: GameMap, x: number, y: number, fromLevel?: number, z = 0, swims = false): number {
   const t = map.terrainAt(x, y);
   const climb = fromLevel === undefined ? 0 : Math.max(0, map.surfaceLevel(x, y, z) - fromLevel) * ELEVATION_RULES.climbCost;
-  if (!z && t.kind === 'water' && !swims && !state.flags['drained']) return 2 + climb;
-  return 1 + climb;
+  // difficult ground left by the bestiary slows everyone alike
+  const mud = !z && state.marks?.some((m) => m.kind === 'mud' && m.cells.some((c) => c.x === x && c.y === y)) ? 1 : 0;
+  if (!z && t.kind === 'water' && !swims && !state.flags['drained']) return 2 + climb + mud;
+  return 1 + climb + mud;
 }
 
 /** Levels between the cells of two figures (the nearest pair), for melee reach and high ground. A cave and the surfaces over

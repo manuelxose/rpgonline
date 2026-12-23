@@ -1,5 +1,11 @@
 # Progreso de arte — M03-B
 
+## Ampliación del bestiario (diciembre de 2026)
+
+Las 40 criaturas y los 7 jefes del documento de ampliación tienen figura, reglas y ficha: 47 figuras esculpidas con el mismo taller que las del inventario, sin servicios de pago ni modelos ajenos. Los capitanes son la misma figura a ×1,15 con peana granate y ascuas, no un modelo aparte.
+
+La revisión independiente aprueba 29 de 47; el resto queda en PARTIAL con el motivo escrito en [bestiary/README.md](bestiary/README.md). Reglas, equilibrio y límites, en [BESTIARIO.md](../BESTIARIO.md). [Mediciones](PERFORMANCE.md).
+
 ## Bestiario del inventario (diciembre de 2026)
 
 Las 29 referencias del inventario tienen figura en el juego: tres ya existían y se conservan (Splig, arquero goblin y barghest) y las demás son 30 figuras nuevas contando variantes y capitanes. La trigésima carta que anuncia el inventario no está descrita y queda pendiente de confirmar.

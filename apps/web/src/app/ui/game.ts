@@ -291,7 +291,8 @@ export class GameComponent {
     if (!c || !s) return null;
     const unit = Object.values(s.units).find((u) => !u.dead && cellsOf(u).some((p) => p.x === c.x && p.y === c.y));
     const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
-    return { cell: c, unit, obj };
+    const mark = s.marks?.find((m) => m.ability && m.cells.some((p) => p.x === c.x && p.y === c.y))?.ability;
+    return { cell: c, unit, obj, mark };
   });
 
   readonly pendingOthers = computed(() => {
@@ -909,6 +910,7 @@ export class GameComponent {
     if (hi.unit) parts.push(`${this.name(hi.unit)} ${hi.unit.downed ? t('unconscious') : `${t('hp')} ${hi.unit.hp}/${hi.unit.maxHp}`}`);
     else if (hi.obj) parts.push(`${this.objName(hi.obj)}: ${this.objectHint(hi.obj)}`);
     else if (this.moveCostHint()) parts.push(this.moveCostHint()!);
+    if (hi.mark) parts.push(`${tc('ability:' + hi.mark)}: ${tc('ability.desc:' + hi.mark)}`);
     return parts.join(' · ');
   });
 

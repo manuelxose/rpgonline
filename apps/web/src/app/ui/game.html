@@ -136,9 +136,12 @@
           <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>
           @if (hu.still) { <p class="status-line">{{ t('guardStillHint') }}</p> }
           @for (st of hu.statuses; track st.id) { <p class="status-line"><b>{{ statusName(st.id) }}</b> ({{ st.rounds }}): {{ statusDesc(st.id) }}</p> }
+          @if (hi.mark; as m) { <p class="status-line"><b>{{ abilityName(m) }}</b>: {{ tc('ability.desc:' + m) }}</p> }
         </section>
       } @else if (hi.obj; as ho) {
         <section class="card"><h3>{{ objName(ho) }}</h3><p>{{ objectHint(ho) }}</p></section>
+      } @else if (hi.mark; as m) {
+        <section class="card"><h3>{{ abilityName(m) }}</h3><p>{{ tc('ability.desc:' + m) }}</p>@if (moveCostHint(); as mc) { <p class="dim">{{ mc }}</p> }</section>
       } @else if (moveCostHint(); as mc) {
         <section class="card slim"><p>{{ mc }}</p></section>
       }

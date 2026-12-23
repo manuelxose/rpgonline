@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { ENEMIES } from '@aoth/game-core';
 import { describe, expect, it } from 'vitest';
-import { BESTIARY, type Beast } from './bestiary';
+import { ALL_BEASTS, EXPANSION } from './bestiary';
 
-const BEASTS = Object.entries(BESTIARY as Record<string, Beast>);
+const BEASTS = Object.entries(ALL_BEASTS);
 const FIGURES = BEASTS.flatMap(([id, b]) => (b.captain ? [id, `${id}_captain`] : [id]));
 const asset = (path: string) => readFileSync(new URL(`../../../../public/${path}`, import.meta.url));
 
@@ -24,7 +24,8 @@ describe('bestiary', () => {
   });
 
   it('answers every reference of the inventory from 04 to 29; the first three keep their old figures', () => {
-    const refs = new Set(BEASTS.map(([, b]) => b.ref));
-    expect(Array.from({ length: 26 }, (_, i) => `REF-${String(i + 4).padStart(2, '0')}`).filter((r) => !refs.has(r as Beast['ref']))).toEqual([]);
+    const refs = new Set<string>(BEASTS.map(([, b]) => b.ref));
+    expect(Array.from({ length: 26 }, (_, i) => `REF-${String(i + 4).padStart(2, '0')}`).filter((r) => !refs.has(r))).toEqual([]);
+    expect(Object.values(EXPANSION).map((b) => b.ref)).toEqual([...Array.from({ length: 40 }, (_, i) => `MON-${String(i + 1).padStart(3, '0')}`), ...Array.from({ length: 7 }, (_, i) => `BOSS-00${i + 1}`)]);
   });
 });

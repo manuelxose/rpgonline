@@ -308,6 +308,14 @@ export class Presenter {
         await sleep(700 / sp);
         break;
       }
+      case 'marks': {
+        const old = new Set(this.cur!.marks?.map((m) => m.id)), blow = e.marks.find((m) => !old.has(m.id) && (m.kind === 'blow' || m.kind === 'charge'));
+        this.cur!.marks = e.marks;
+        this.board.sync({ ...this.cur! });
+        if (blow) this.showBanner(tc('ability:' + blow.ability), t('blowHint'), 'red', 2200);
+        await sleep((blow ? 600 : 180) / sp);
+        break;
+      }
       case 'telegraphResolved': {
         const t = this.cur!.telegraphs.find((x) => x.id === e.telegraphId);
         if (t) {

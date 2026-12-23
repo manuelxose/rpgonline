@@ -2,12 +2,15 @@
  * The bestiary: figures sculpted by art/scripts/bestiary and the reference of the inventory each one answers to.
  * Names, roles and rules live in units.ts; docs/art/bestiary/README.md is generated from here (tools/bestiary-manifest.ts).
  */
+import { BEASTS } from '@aoth/game-core';
+
 export interface Beast {
-  ref: `REF-${number}`;
+  /** Entry of the inventory, or of the expansion document. */
+  ref: `REF-${number}` | `MON-${number}` | `BOSS-${number}`;
   /** Short and long side of the block it covers. */
   cells: readonly [number, number];
   /** Where that size comes from: the inventory, the rules already in the game, or our own proposal. */
-  from: 'inventario' | 'reglas' | 'propuesta';
+  from: 'inventario' | 'reglas' | 'propuesta' | 'ampliación';
   /** Radius of the ring under it. */
   radius: number;
   /** Its body is long: it lies along its cells. */
@@ -47,6 +50,15 @@ export const BESTIARY = {
   pit_behemoth: { ref: 'REF-29', cells: [2, 2], from: 'propuesta', radius: .9 },
 } as const satisfies Record<string, Beast>;
 
+/** Upright figures of the expansion that cover two squares: they face their prey instead of lying along the block. */
+const UPRIGHT = ['ledge_sentinel', 'broken_lance', 'lantern_mother'];
+/** The expansion: one figure per sheet of content/beasts.ts, with the block written there. */
+export const EXPANSION: Record<string, Beast> = Object.fromEntries(Object.entries(BEASTS).map(([id, b]) => {
+  const cells = b.size ?? ([1, 1] as const);
+  return [id, { ref: b.ref as Beast['ref'], cells, from: 'ampliación', radius: { 1: .42, 2: .54, 4: .88, 6: .9 }[cells[0] * cells[1]]!, ...(cells[0] !== cells[1] && !UPRIGHT.includes(id) && { long: true }) }];
+}));
+export const ALL_BEASTS: Record<string, Beast> = { ...BESTIARY, ...EXPANSION };
+
 export type BeastId = keyof typeof BESTIARY;
 export type BeastKind = BeastId | `${BeastId}_captain`;
-export const beastOf = (kind: string): Beast | undefined => (BESTIARY as Record<string, Beast>)[kind.replace(/_captain$/, '')];
+export const beastOf = (kind: string): Beast | undefined => ALL_BEASTS[kind.replace(/_captain$/, '')];

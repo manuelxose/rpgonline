@@ -1,4 +1,5 @@
 import type { DieType } from '../types';
+import { BEAST_UNITS, type EmberIf, type EmberThen } from './beasts';
 
 export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 
@@ -16,7 +17,7 @@ export interface MonsterTier {
   /** Power dice of its attacks, on top of the ivory die. */
   dice: DieType[];
   /** What one ✦ buys: more damage, or reach when the shot falls short. */
-  ember?: { damage?: number; range?: number };
+  ember?: { damage?: number; range?: number; pierce?: number; if?: EmberIf; then?: EmberThen };
   traits?: Trait[];
 }
 
@@ -56,6 +57,8 @@ export interface UnitDef {
   sheet?: Record<1 | 2, [MonsterTier, MonsterTier]>;
   /** Heralds (§17): health is `maxHp` plus this much per hero. */
   hpPerHero?: number;
+  /** Bosses of the expansion: a quarter more health for the third hero and another for the fourth, rounded up. */
+  grows?: boolean;
   /** Covers two cells (1×2) and re-places itself after moving (§15). */
   large?: boolean;
   /** Large monsters bigger than 1×2: the short and the long side of the block they cover, 2×2 or 2×3. */
@@ -409,6 +412,12 @@ export const ENEMIES: Record<string, UnitDef> = {
     id: 'hollow_throne', name: 'El Trono de Brasal', title: 'Asiento del Hueco', side: 'enemy', role: 'Mientras siga en pie, cura a la Boca',
     maxHp: 10, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#5a4a3a',
     lore: 'Los reyes de Brasal se sentaron aquí sobre el Ascua. Ahora el Hueco bebe de él.',
+  },
+  ...BEAST_UNITS,
+  mourning_root: {
+    id: 'mourning_root', name: 'Raíz de Luto', title: 'Lo que la sostiene', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',
+    maxHp: 4, movement: 0, defense: [], ap: 1, abilities: [], basic: '', color: '#4e463a',
+    lore: 'Por aquí respira la Viuda. Cortadla y tendréis un respiro vosotros.',
   },
   // ---------------- Bestiario (docs/art/bestiary): criaturas para el creador de mundos; su tamaño y sus cifras dicen allí si son dato o propuesta
   sootling: {

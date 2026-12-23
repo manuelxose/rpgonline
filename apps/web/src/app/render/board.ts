@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph,
+  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
@@ -50,6 +50,13 @@ export type Palette = Record<OverlayKind | 'hover', number>;
 export const PALETTES: Record<'normal' | 'colorblind', Palette> = {
   normal: { reach: 0x329dff, attack: 0xd0383a, magic: 0x9b5cff, heal: 0x47c776, hazard: 0xff8a2a, target: 0xffc860, buff: 0x47c776, hover: 0xffc860 },
   colorblind: { reach: 0x56b4e9, attack: 0xd55e00, magic: 0xcc79a7, heal: 0x009e73, hazard: 0xf0e442, target: 0xffffff, buff: 0x009e73, hover: 0xffffff },
+};
+
+/** What a mark of the expansion bestiary means for whoever stands on it: a blow to come, harm, a hindrance, or something of its owner's. */
+const MARK_LOOK: Record<MarkKind, OverlayKind> = {
+  blow: 'attack', charge: 'attack', harm: 'hazard', surge: 'hazard', spike: 'hazard',
+  toll: 'magic', mud: 'magic', chill: 'magic', snare: 'magic', duel: 'magic',
+  cover: 'target', light: 'target', shard: 'target', perch: 'target', echo: 'target', refuge: 'target', vestige: 'target',
 };
 
 export interface BoardOptions {
@@ -135,6 +142,7 @@ const lying = (kind: MiniatureKind, u: Unit, yaw: number) => {
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
+  mourning_root: { prop: 'broken_pillar', height: 1.1 },
   bridge_root: { prop: 'broken_pillar', height: 0.9 }, // II-3b stand-ins: a root on the bridge, a heart of sap as a shrine
   sap_heart: { prop: 'shrine', height: 1.0 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
@@ -201,6 +209,28 @@ function makeTileTexture(): THREE.Texture {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** What a creature left on the floor: stripes if it hurts, dots if it hinders, a ring if it harms nobody. Never the bare frame of a square one can walk to. */
+const markTextures = new Map<string, THREE.Texture>();
+function markTexture(look: OverlayKind): THREE.Texture {
+  const shape = look === 'magic' ? 'dots' : look === 'target' ? 'ring' : 'stripes', made = markTextures.get(shape);
+  if (made) return made;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.strokeStyle = g.fillStyle = 'white';
+  g.globalAlpha = 0.16; g.fillRect(6, 6, 116, 116);
+  g.globalAlpha = 0.95; g.lineWidth = 5; g.strokeRect(8, 8, 112, 112);
+  g.beginPath(); g.rect(8, 8, 112, 112); g.clip();
+  g.globalAlpha = 0.62;
+  if (shape === 'stripes') { g.lineWidth = 11; for (let i = -128; i < 256; i += 28) { g.beginPath(); g.moveTo(i, 128); g.lineTo(i + 128, 0); g.stroke(); } }
+  else if (shape === 'dots') for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(25 + x * 26, 25 + y * 26, 6.5, 0, 7); g.fill(); }
+  else { g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 34, 0, 7); g.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  markTextures.set(shape, t);
   return t;
 }
 
@@ -882,7 +912,7 @@ export class BoardRenderer {
     this.syncFog(s, instant || first);
     this.syncObjects(s, instant || first);
     this.syncUnits(s);
-    this.syncTelegraphs(s.telegraphs);
+    this.syncTelegraphs(s.telegraphs, s.marks);
     this.syncLava(s);
     this.syncPits(s);
     if (first) this.focusParty(true);
@@ -1287,13 +1317,16 @@ export class BoardRenderer {
     this.pitMesh.instanceMatrix.needsUpdate = true;
   }
 
-  private syncTelegraphs(ts: Telegraph[]) {
+  private syncTelegraphs(telegraphs: Telegraph[], marks: Mark[] = []) {
+    // a mark wears out square by square, so what is left of it is part of its name
+    const ts = [...telegraphs.map((t) => ({ id: t.id, cells: t.cells, look: 'hazard' as OverlayKind, map: null as THREE.Texture | null })), ...marks.map((m) => ({ id: `${m.id}:${m.cells.map((c) => `${c.x},${c.y}`).join(' ')}`, cells: m.cells, look: MARK_LOOK[m.kind], map: markTexture(MARK_LOOK[m.kind]) }))];
     const ids = new Set(ts.map((t) => t.id));
     for (const [id, m] of this.telegraphMeshes) if (!ids.has(id)) { m.removeFromParent(); m.dispose(); this.telegraphMeshes.delete(id); }
     for (const t of ts) {
       if (this.telegraphMeshes.has(t.id)) continue;
       const geo = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
-      const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: makeTileTexture(), color: this.palette.hazard, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }), t.cells.length);
+      const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: t.map ?? makeTileTexture(), color: this.palette[t.look], transparent: true, opacity: 0.9, depthWrite: false, blending: t.map ? THREE.NormalBlending : THREE.AdditiveBlending }), t.cells.length);
+      im.userData['calm'] = t.look === 'target' || t.look === 'magic'; // only what strikes pulses
       const mtx = new THREE.Matrix4();
       t.cells.forEach((c, i) => im.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, this.cellY(c.x, c.y, c.z) + 0.02, c.y + 0.5)));
       im.renderOrder = 4;
@@ -2024,7 +2057,7 @@ export class BoardRenderer {
     if (this.shadowRefresh && this.moon) this.moon.shadow.needsUpdate = true;
     this.updateLightPool(dt);
     for (const a of this.ambient) a.update(dt, t);
-    for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(t * 6);
+    for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = m.userData['calm'] ? 0.7 : 0.55 + 0.35 * Math.sin(t * 6);
     if (this.lavaMesh) (this.lavaMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.0 + 0.25 * Math.sin(t * 1.7);
     (this.hoverMesh.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);
     updateWater(t);

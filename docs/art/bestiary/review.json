@@ -118,5 +118,193 @@
   "pit_behemoth": {
     "verdict": "PASS",
     "note": "Buey colosal de anatomía sólida, con cruz altísima, yugo, cadenas y cuernos bien resueltos; llena su 2×2 y los clips mantienen el peso y las articulaciones. Detalles menores: el pelo chamuscado es casi piel lisa en grupa y patas (perfil y espalda) y la costra repite un dibujo de celdas muy regular, el mismo de la Escoria Viva (vista desde arriba y juego)."
+  },
+  "forge_cinder": {
+    "verdict": "PARTIAL",
+    "note": "Se reconoce como criatura de fragua por la escoria agrietada con brasa en las juntas y se lee en el juego. El humo es una trenza maciza que parece una cola o un tentáculo, las patas son bloques casi iguales apilados como cuentas y no aparece ninguna cara (todas las vistas); bajo el cuerpo flotan esquirlas sueltas (perfil y render de cripta)."
+  },
+  "ledge_sentinel": {
+    "verdict": "PARTIAL",
+    "note": "El bronce con cardenillo y las alas de placas rectangulares funcionan, y las dos manos sujetan la pica. Los hombros son esferas lisas e infladas, de muñeco articulado (frente, render de cripta y fotograma 5), y en lugar del yelmo ciego del concepto lleva un pico de águila con ojos encendidos (primer plano)."
+  },
+  "brine_crab": {
+    "verdict": "PASS",
+    "note": "Cangrejo creíble, con dos pinzas distintas, cubos de sal en el caparazón y algas colgando; llena su 2×2 y se reconoce al instante en el juego. Detalles menores: patas y pinzas algo lisas y manchas de color un poco grandes (render de cripta)."
+  },
+  "carrion_wader": {
+    "verdict": "PASS",
+    "note": "Ave zancuda creíble, con cuello en S, alas reducidas a muñones, patas negras muy finas y pico partido con dientes; se distingue de cualquier otra figura en el juego y los clips salen limpios. Detalle menor: cuello y pico algo brillantes en el primer plano."
+  },
+  "soot_seer": {
+    "verdict": "PARTIAL",
+    "note": "La mancha blanca de la capucha ha desaparecido y la llama ya tiene degradado y lenguas, pero no está unida al cuenco: en la cripta flota por encima con un hueco visible. Además gira con la mano, así que en reposo arde de lado (perfil y vista alta) y en la captura de juego cuelga hacia abajo."
+  },
+  "carver_beetle": {
+    "verdict": "PASS",
+    "note": "Escarabajo sólido: élitros negros acanalados, patas cobrizas y mandíbulas grandes que se abren en el ataque; llena su 1×2 y se lee a la primera en el juego. Detalles menores: patas algo tubulares y una mancha clara en el borde de los élitros (render de cripta)."
+  },
+  "crag_stalker": {
+    "verdict": "PARTIAL",
+    "note": "El ave de presa sobre cuatro patas se reconoce y la cabeza está bien resuelta. El plumaje del cuerpo es un ruido rugoso que parece piedra o corcho (primer plano, 3/4 y render de cripta), y las alas plegadas quedan como placas rígidas que se cruzan sobre el lomo y ensucian la silueta en el juego y en la vista trasera."
+  },
+  "sump_larva": {
+    "verdict": "PARTIAL",
+    "note": "Gusano anillado de carne pálida que levanta bien la parte delantera (fotogramas 6, 8 y 13). Los puntos luminosos son bolas turquesa lisas al final de unas antenas, con aspecto de juguete, y de frente la cabeza es un bulto sin boca legible (primer plano); el barro son manchas borrosas y en el render de cripta el cuerpo solo apoya en un punto."
+  },
+  "tithe_robber": {
+    "verdict": "PASS",
+    "note": "Hombre encorvado con capucha encerada, máscara de latón y ballesta de madera torcida bien sujeta; anatomía, telas y clips aguantan y se lee en el juego. Detalles menores: figura muy oscura y la nariz asoma por debajo de la máscara en el primer plano."
+  },
+  "vault_echo": {
+    "verdict": "PARTIAL",
+    "note": "La campana de bronce con cardenillo y los jirones de vidrio son buenos y la figura es única. El polvo es una cola gris maciza con forma de zanahoria y un aro de bolitas que parece un collar de cuentas (todas las vistas); la cara blanca atraviesa la pared de la campana al atacar (fotogramas 6 a 10 y render de cripta)."
+  },
+  "ossuary_archer": {
+    "verdict": "PARTIAL",
+    "note": "Buen esqueleto vendado con aljaba, legible en el juego. No llega a tensar el arco: lleva la flecha en el puño como una daga, la cuerda cuelga rota en trozos (frente, 3/4 y fotograma 6) y el arco atraviesa la pelvis y la pierna en los fotogramas 7 y 8 y le cruza la cara en el 13 y en el render de cripta."
+  },
+  "walking_vault": {
+    "verdict": "PARTIAL",
+    "note": "Ya hay un hueco real bajo la tapa, pero la caja sigue deformándose como goma al atacar: la esquina delantera se abre en láminas rizadas y picos en los fotogramas 7 y 14, y en el 12 el frontal se arruga hasta perder el relieve. El basalto debería moverse rígido."
+  },
+  "last_taper": {
+    "verdict": "PASS",
+    "note": "La cabeza cubierta de cera con el cirio encendido es memorable y se reconoce en el juego; las manos salen bien del puño y la manga ancha cuelga por debajo, con vara y farol bien cogidos. Menor: motas sueltas junto a la axila en los fotogramas 6, 7 y 13, y extremos de manga que parecen cerrados en el fotograma 9."
+  },
+  "cauldron_mastiff": {
+    "verdict": "PASS",
+    "note": "Perro pesado de piel de ceniza con placas de escoria encendidas sobre el lomo, muy legible en el juego y con ataques limpios. Detalles menores: el collar apenas se distingue, la boca no tiene brillo y la cabeza tira a oso; hay un par de motas sueltas sobre el lomo en el render de cripta."
+  },
+  "slab_borer": {
+    "verdict": "PARTIAL",
+    "note": "El topo de hocico estrellado tiene buena masa, garras y pelaje polvoriento, y se lee en el juego. Las lajas son tacos rectangulares pegados en los costados que se separan del cuerpo al erguirse (fotogramas 6 y 13 y render de cripta), el pecho no lleva coraza y la placa de la frente queda como una ranura negra (primer plano)."
+  },
+  "snow_maw": {
+    "verdict": "PASS",
+    "note": "Bestia de hombros altos, pelaje marfil con manchas negras y barba de hielo; llena el 2×2 y se reconoce de inmediato en el juego, con clips limpios. Detalle menor: los mechones se ven facetados, como yeso, en el render de cripta."
+  },
+  "glass_viper": {
+    "verdict": "PASS",
+    "note": "Serpiente de vidrieras emplomadas con capucha de paneles, colores apagados y ojos encendidos; la idea se entiende en todas las vistas y los clips no rompen la malla. Detalle menor: el vidrio es opaco y parece esmalte."
+  },
+  "rot_fly": {
+    "verdict": "PARTIAL",
+    "note": "Las alas ya tienen nervios y agujeros, pero siguen opacas: chapa gris con luz neutra y lámina blanca en la cripta, no el ala transparente del concepto. En la cripta siguen flotando varias cerdas sueltas entre el ojo y la pata delantera, y las patas acaban en tubo cortado."
+  },
+  "wicker_man": {
+    "verdict": "PASS",
+    "note": "Cuerpo de mimbre trenzado con el pecho hueco, nudos de resina y máscara de corteza sin terminar; delicado, inquietante y sin roturas en los clips. Detalle menor: muy oscuro en el juego, donde lo salvan la corona de varas y la resina."
+  },
+  "quarry_warden": {
+    "verdict": "PASS",
+    "note": "Gigante de sillares con cara de bloque gastado, cadenas y cuarzo encendido, con peso real y silueta clara en su 2×2. Detalle menor: el cuarzo se ve plano y quemado, casi papel arrugado, en el frente y en el juego."
+  },
+  "sluice_newt": {
+    "verdict": "PARTIAL",
+    "note": "Anfibio erguido con ojos de perla, branquias rojas y tridente de cobre bien empuñado; se lee en el juego. El arnés de red son alambres sueltos que se separan del costado (frente y fotogramas 6 y 7), el asta atraviesa la base de la cola (perfil, fotogramas 6 y 8) y la piel es un negro liso y brillante, casi traje de goma, sin el moteado del concepto."
+  },
+  "marsh_weaver": {
+    "verdict": "PASS",
+    "note": "Araña con un cañaveral por abdomen, patas palmeadas y seda verdosa: concepto cumplido, silueta única y clips limpios. Detalle menor: las patas son tubos lisos con las articulaciones claras muy redondas."
+  },
+  "mirror_wanderer": {
+    "verdict": "PARTIAL",
+    "note": "La figura brilla y se distingue en el juego, con luz azul en los huecos y hoja de vidrio. Las piezas parecen placas de una armadura cromada más que trozos de espejo, porque el cuerpo está completo y es liso (todas las vistas), y la costura dorada de la cara es un cordón de bolitas separado del rostro (perfil y primer plano)."
+  },
+  "mire_fang": {
+    "verdict": "PASS",
+    "note": "Lagarto chato de seis patas con escudos verdes, barro seco y una boca que se abre con fuerza; llena el 2×2 y funciona muy bien en el juego. Detalle menor: los escudos brillan como plástico fundido en el render de cripta."
+  },
+  "bell_stag": {
+    "verdict": "PASS",
+    "note": "Ciervo enorme y flaco, con costillas marcadas, liquen y campanillas en una cornamenta espléndida; silueta inconfundible y clips sin roturas. Detalle menor: la franja clara del hocico es un rectángulo pintado (primer plano)."
+  },
+  "root_flayer": {
+    "verdict": "PASS",
+    "note": "Tronco andante con corteza rasgada, setas, savia encendida y brazos de fibra; pesa, llena el 2×2 y ataca sin romperse. Detalle menor: los brazos parecen más músculo peludo que raíz en la vista trasera y en el perfil."
+  },
+  "obsidian_pilgrim": {
+    "verdict": "PASS",
+    "note": "Caminante de capa pesada, máscara de obsidiana con ojos encendidos y bastón con cuentas de vidrio bien sujeto; materiales distintos y clips limpios. Detalle menor: la capa tiene un relieve ondulado algo repetido (vista trasera)."
+  },
+  "cliff_ram": {
+    "verdict": "PASS",
+    "note": "Carnero macizo con cuernos en espiral que dominan la silueta y un vellón áspero, casi de roca; se reconoce al instante en el juego y embiste sin roturas. Detalle menor: la pizarra en capas se queda en unas pocas lascas sueltas y el vellón parece grava de cerca."
+  },
+  "thorn_beggar": {
+    "verdict": "PASS",
+    "note": "Hombre doblado bajo una capa de brezo con flores y zarzas, de cara envejecida creíble, guantes de faena y dardo en la mano; de las mejores figuras humanas del grupo. Detalles menores: mechones gruesos como cuerdas y el brazo cruza la capa en el fotograma 7."
+  },
+  "cold_crystal_monk": {
+    "verdict": "PASS",
+    "note": "Rostro, barba y corona de hielo sobre lana blanca sucia con escarcha en el bajo, y cáliz azul bien sujeto; se lee en el juego. Menor: un jirón suelto junto a la axila en los fotogramas 6 y 7, un cristal suelto junto al codo en el render de cripta y un hielo más opaco y moteado que translúcido."
+  },
+  "mausoleum_owl": {
+    "verdict": "PASS",
+    "note": "Búho imponente de plumas gastadas, collar de huesos, alas forradas de hueso y garras negras, limpio en los clips. Menor: ojos oscuros en vez de lechosos, patas gruesas y desnudas que de frente recuerdan a un disfraz, y el collar se hunde en el pecho en el fotograma 8."
+  },
+  "echo_jar": {
+    "verdict": "PARTIAL",
+    "note": "La tinaja de barro con aros de bronce es muy buena y su silueta es única en el juego. El humo violeta es una criatura maciza con cara y brazos de raíz (todas las vistas), y en los fotogramas 6, 8, 10 y 13 y en el render de cripta se dobla sobre el borde como goma, con la cabeza del revés."
+  },
+  "tar_runner": {
+    "verdict": "PASS",
+    "note": "Galgo larguísimo de alquitrán con brillo húmedo, goterones y costillas tragadas a la vista; clips limpios y lectura clara en el juego. Menor: el negro es muy uniforme y se come parte del modelado."
+  },
+  "charcoal_bear": {
+    "verdict": "PASS",
+    "note": "Oso enorme de hombros pesados, con tablones y brasas en el lomo y garras claras, que llena bien su huella de 2×2. Menor: la cara queda embarrada en el primer plano, con un ojo casi invisible, y los mechones de pelo parecen piedra."
+  },
+  "urn_bearer": {
+    "verdict": "PARTIAL",
+    "note": "El difunto vendado y descalzo con la urna de brasas encadenada se reconoce. No la abraza: los brazos cuelgan o boxean en todos los clips; los bucles de cadena quedan en el aire detrás de la cintura (3/4, fotograma 6 y render de cripta), y entre la venda y unas manos como guantes asoma una muñeca negra y fina que parece otra pieza."
+  },
+  "crimson_firefly": {
+    "verdict": "PARTIAL",
+    "note": "Las patas delanteras ya nacen del tórax en todos los fotogramas y las puntas de las antenas son más discretas. Pero la raíz del ala trasera acaba en una bola separada del cuerpo, con fondo visible entre ambas en el primer plano y casi suelta en la cripta; no lo había apuntado antes."
+  },
+  "lead_ox": {
+    "verdict": "PASS",
+    "note": "Buey mecánico de plomo mate y óxido, con pistones, yugo, chimeneas y rejilla de calor; silueta pesada, huella de 2×2 llena y clips limpios. Menor: va más alto de patas de lo que pide el concepto y el cuerno cercano parece cortado en plano en el render de cripta."
+  },
+  "tide_oracle": {
+    "verdict": "PASS",
+    "note": "El velo está cerrado por arriba y los brillos blancos han bajado; velo de algas, conchas, disco de cobre y agua se leen bien desde el tablero. Queda menor que el cinturón se separe como un aro rígido de la espalda (perfil y fotograma 5) y alguna concha suelta junto a la axila."
+  },
+  "broken_lance": {
+    "verdict": "PASS",
+    "note": "Soldado muerto de ojos pálidos, casco lacado en rojo, acero abollado con óxido y asta astillada cogida con las dos manos; el bulto oxidado del asta es su guardamano. Menor: la barba es un bloque de goterones grises (primer plano) y las placas de nuca del casco cuelgan separadas de la cabeza (perfil y espalda)."
+  },
+  "cistern_hydra": {
+    "verdict": "PARTIAL",
+    "note": "La cripta y el juego han mejorado mucho, con los cuellos laterales curvados y las cabezas legibles, pero la cabeza lateral cercana se hunde en su propio hombro en los fotogramas 9 y 12, donde solo asoman branquias y media boca. En el 6 el mismo cuello sigue doblado hacia atrás con la boca mirando al cielo."
+  },
+  "counterweight_warden": {
+    "verdict": "PARTIAL",
+    "note": "Los cables rígidos que acababan en el aire han desaparecido y no hay roturas en reposo. Falla nuevo en la cripta: el martillo alzado se traga la corona de almenas y la frente entra en el bloque, de modo que parece llevar una caja por cabeza."
+  },
+  "blind_cartographer": {
+    "verdict": "PASS",
+    "note": "La línea de tiza ya está pegada al mapa y el brillo plateado del hombro queda en una mancha gris tenue; anciano, venda, mapas y tiza encendida se leen. Queda menor que los rollos parezcan troncos de abedul y que el dibujo del mapa no se vea en la captura de juego."
+  },
+  "lantern_mother": {
+    "verdict": "PASS",
+    "note": "Figura altísima bajo mortaja, máscara manchada y aro de faroles con algunos apagados; se reconoce al instante en el juego y la vara está bien sujeta. Menor: las perlas del borde de la máscara no llegan a tocarla (primer plano) y el paño claro delantero parece tablas."
+  },
+  "copper_oath": {
+    "verdict": "PASS",
+    "note": "Armadura cerrada de cobre con cardenillo, cuerno roto, manto ocre y espada corta mellada, con un brillo verdoso en la rendija y nadie dentro; sólida en todos los clips. Menor: una esquirla suelta junto al hombro izquierdo (frente y vista alta) y malla estirada en el faldón."
+  },
+  "sluice_mouth": {
+    "verdict": "PASS",
+    "note": "Anfibio enorme de caparazón convexo, branquias rojas y reja oxidada que se levanta de verdad y deja ver un hueco; llena su huella y manda en el juego. Menor: la compuerta va sobre la nuca y no en la garganta, lo que hay dentro es una bola roja lisa (fotogramas 6, 8 y 10 y render de cripta) y la piel brilla demasiado."
+  },
+  "quarry_widow": {
+    "verdict": "PARTIAL",
+    "note": "Buena idea y gran silueta: corona de ramas con velas, faldón de lajas, raíces rojas y hueco en el torso. Las lágrimas son varillas naranjas rígidas que cuelgan del mentón (primer plano), la luz del torso es una lámina plana que casi no se ve en el juego, y los hombros y brazos de culturista borran la forma de mujer (frente, espalda y render de cripta)."
+  },
+  "black_salt_alchemist": {
+    "verdict": "PASS",
+    "note": "Máscara de porcelana con filtros de cobre, capote blanco sucio con sal en el bajo, retorta a la espalda y cinturón de frascos: concepto entregado y muy reconocible en el juego. Menor: granos de sal suspendidos alrededor de las botas en todas las vistas y dos ranuras oscuras en la capucha sin explicación."
   }
 }

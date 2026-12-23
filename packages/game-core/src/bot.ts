@@ -5,6 +5,7 @@ import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
 import { expectedDamage } from './dice';
+import { threatens } from './beasts';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
 /**
@@ -137,7 +138,7 @@ export function botCommand(s: GameState): GameCommand | null {
         // can we reach a cell to attack from (spending at most the move pool or 1 AP and keeping 1 AP)?
         const attackCells = cells.filter((c) => chebyshev(c, target) <= range && hasLineOfSight(s, map, c, target) && (c.cost <= hero.move || hero.ap >= 2));
         if (attackCells.length && !(chebyshev(hero, target) <= range && hasLineOfSight(s, map, hero, target))) {
-          attackCells.sort((a, b) => (range > 1 ? chebyshev(b, target) - chebyshev(a, target) : 0) || a.cost - b.cost);
+          attackCells.sort((a, b) => marked(s, a) - marked(s, b) || (range > 1 ? chebyshev(b, target) - chebyshev(a, target) : 0) || a.cost - b.cost);
           return { type: 'move', heroId: hid, to: pick(attackCells[0]) };
         }
       }
@@ -158,6 +159,9 @@ export function botCommand(s: GameState): GameCommand | null {
         if (step) return { type: 'move', heroId: hid, to: step };
       }
     }
+    // nothing better to do with what is left of the turn than stepping off a square about to be struck
+    const off = marked(s, hero) ? cells.filter((c) => !marked(s, c)).sort((a, b) => a.cost - b.cost)[0] : undefined;
+    if (off) return { type: 'move', heroId: hid, to: pick(off) };
   } else if (hero.ap > 0 && !foes.length) {
     const goal = objectiveTarget(s, hero);
     if (goal && chebyshev(hero, goal) <= 1) return { type: 'interact', heroId: hid, objectId: goal.id };
@@ -165,6 +169,8 @@ export function botCommand(s: GameState): GameCommand | null {
   return { type: 'endActivation', heroId: hid };
 }
 
+/** 1 on a square that a mark of the expansion bestiary is about to harm. */
+const marked = (s: GameState, c: Cell): number => +!!s.marks?.some((m) => threatens(m) && m.cells.some((x) => same(x, c)));
 const pick = (c: Cell): Cell => (c.z ? { x: c.x, y: c.y, z: c.z } : { x: c.x, y: c.y });
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const ability = (heroId: string, abilityId: string, target: { unitId?: string; cell?: Cell }): GameCommand => ({ type: 'ability', heroId, abilityId, target });
