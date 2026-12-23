@@ -7,6 +7,7 @@ import { SPLIG_PORTRAIT } from '../render/art/splig';
 const portraits: Record<string, string> = {
   ...Object.fromEntries(Object.entries(LOOKS).map(([id, l]) => [id, l.portrait])),
   goblin_archer: 'art/unit-goblin_archer.webp', barghest: 'art/unit-barghest.webp',
+  alric: 'art/unit-alric.webp', belthir: 'art/unit-belthir.webp', veil_spider: 'art/unit-veil_spider.webp',
   splig: SPLIG_PORTRAIT,
 };
 

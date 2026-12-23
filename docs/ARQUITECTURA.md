@@ -46,7 +46,7 @@ cliente ──'cmd' {id, command}──▶ servidor ── applyCommand() ──
 
 ## Superficies y alturas
 
-Una casilla puede tener varias superficies, y `Cell.z` dice en cuál se está: 0 es el suelo, 1 el tablero de un puente o el techo de una gruta, y desde 2 las plantas de `MapDef.upper`. Sin `z` se entiende 0, así que los mapas y las partidas anteriores no cambian. Rutas, alcance, visión, cobertura, IA y ocupación usan `reachKey(cell)`, que distingue las superficies. El modelo completo y los sucesos que lo modifican están en [ASEDIO-TORRE-QUEBRADA.md](ASEDIO-TORRE-QUEBRADA.md).
+Una casilla puede tener varias superficies, y `Cell.z` dice en cuál se está: 0 es el suelo, 1 el tablero de un puente o el techo de una gruta, y desde 2 las plantas de `MapDef.upper`. Sin `z` se entiende 0, así que los mapas y las partidas anteriores no cambian. Rutas, alcance, visión, cobertura, IA y ocupación usan `reachKey(cell)`, que distingue las superficies. El modelo completo y los sucesos que lo modifican están en [ASEDIO-TORRE-CELESTIAL.md](ASEDIO-TORRE-CELESTIAL.md).
 
 ## Cliente
 

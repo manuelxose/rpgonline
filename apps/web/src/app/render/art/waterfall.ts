@@ -54,6 +54,27 @@ export function fallPaths(map: GameMap): Set<number> {
   return out;
 }
 
+export interface FallGate { gate: string; /** Middle of the doorway, on the face of the cliff at the height of its floor. */ at: THREE.Vector3; dir: THREE.Vector3; half: number; rise: number; /** Height of the water over it. */ lip: number }
+/** Gates behind a fall: a tunnel whose way out is through the curtain. While its gate is open the water parts round the doorway. */
+export function fallGates(map: GameMap): FallGate[] {
+  const out: FallGate[] = [];
+  for (const l of map.def.links ?? []) {
+    if (l.kind !== 'tunnel' || !l.gate) continue;
+    const h = (c: (typeof l.cells)[number]) => map.surfaceY(c.x, c.y, c.z), low = Math.min(...l.cells.map(h));
+    const foot = l.cells.filter((c) => h(c) === low), lip = l.cells.filter((c) => h(c) > low);
+    if (!lip.length) continue;
+    const mean = (cs: typeof foot, k: 'x' | 'y') => cs.reduce((a, c) => a + c[k], 0) / cs.length;
+    const vx = mean(foot, 'x') - mean(lip, 'x'), vy = mean(foot, 'y') - mean(lip, 'y'), across = Math.abs(vx) > Math.abs(vy);
+    const dx = across ? Math.sign(vx) : 0, dy = across ? 0 : Math.sign(vy);
+    let k = 1;
+    while (map.inBounds(foot[0]!.x - dx * k, foot[0]!.y - dy * k) && map.terrainAt(foot[0]!.x - dx * k, foot[0]!.y - dy * k).kind === 'falls') k++;
+    if (k === 1) continue;
+    const span = new Set(foot.map((c) => (across ? c.y : c.x))).size;
+    out.push({ gate: l.gate, at: new THREE.Vector3(mean(foot, 'x') + 0.5 - dx * (k - 0.5), low, mean(foot, 'y') + 0.5 - dy * (k - 0.5)), dir: new THREE.Vector3(dx, 0, dy), half: span / 2, rise: 2.6, lip: Math.min(...lip.map(h)) });
+  }
+  return out;
+}
+
 const NOISE = /* glsl */ `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -144,10 +165,10 @@ function sheetMaterial(light: number, width: number, lipAt: number, length: numb
 
 /** The pool's foam: boiling where the water lands, drifting downstream, rings spreading out and fading (the still pool). */
 function foamMaterial(segs: THREE.Vector4[], dirs: THREE.Vector2[], light: number, great: number[]) {
-  const pad = <T>(a: T[], fill: T) => [...a, ...Array(4 - a.length).fill(fill)].slice(0, 4);
+  const pad = <T>(a: T[], fill: T) => [...a, ...Array(6).fill(fill)].slice(0, 6);
   return new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-      uTime: { value: 0 }, uLight: { value: light }, uGreat: { value: pad(great, 0) }, uCount: { value: Math.min(4, segs.length) },
+      uTime: { value: 0 }, uLight: { value: light }, uGreat: { value: pad(great, 0) }, uCount: { value: Math.min(6, segs.length) },
       uSeg: { value: pad(segs, new THREE.Vector4()) }, uDir: { value: pad(dirs, new THREE.Vector2(0, 1)) }, uFoam: { value: new THREE.Color(0xe6ece8) },
     }]),
     vertexShader: /* glsl */ `
@@ -160,13 +181,13 @@ function foamMaterial(segs: THREE.Vector4[], dirs: THREE.Vector2[], light: numbe
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime, uLight; uniform int uCount; uniform float uGreat[4]; uniform vec4 uSeg[4]; uniform vec2 uDir[4]; uniform vec3 uFoam;
+      uniform float uTime, uLight; uniform int uCount; uniform float uGreat[6]; uniform vec4 uSeg[6]; uniform vec2 uDir[6]; uniform vec3 uFoam;
       varying vec2 vW;
       #include <fog_pars_fragment>
       ${NOISE}
       void main() {
         float boil = 0., ring = 0., drift = 0.;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 6; i++) {
           if (i >= uCount) break;
           vec2 a = uSeg[i].xy, ab = uSeg[i].zw - a, dir = uDir[i];
           vec2 dp = vW - (a + ab * clamp(dot(vW - a, ab) / dot(ab, ab), 0., 1.));
@@ -242,11 +263,11 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
   const segs: THREE.Vector4[] = [], dirs: THREE.Vector2[] = [], drops: number[] = [];
   let seed = 31;
   const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const cascades: ReturnType<typeof buildCascade>[] = [];
+  const cascades: ReturnType<typeof buildCascade>[] = [], doors = fallGates(map);
   const addSheet = (spec: SheetSpec, great = spec.drop >= GREAT) => {
     if (great && quality !== 'low') {
       const az = THREE.MathUtils.degToRad(env?.sun.azimuth ?? 200), el = THREE.MathUtils.degToRad(env?.sun.elevation ?? 45);
-      const c = buildCascade({ ...spec, rand }, quality, light, new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)));
+      const c = buildCascade({ ...spec, rand, door: doors.find((g) => g.dir.dot(spec.dir) > 0.9 && Math.abs(g.at.clone().sub(spec.lip).dot(spec.dir)) < 2 && Math.hypot(g.at.x - spec.lip.x, g.at.z - spec.lip.z) < spec.width / 2 + 1) }, quality, light, new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)));
       const { pool, side, width } = c.foot, a = pool.clone().addScaledVector(side, -width / 2), b = pool.clone().addScaledVector(side, width / 2);
       if (!cascades.length) { SOAKED.value.set(pool.x, pool.z, 9, spec.lip.y); disposables.push({ dispose: () => SOAKED.value.set(0, 0, 0, 0) }); }
       cascades.push(c);
@@ -316,7 +337,9 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
       for (let cy = Math.floor(z) - 2; cy <= z + 2; cy++) for (let cx = Math.floor(x) - 2; cx <= x + 2; cx++) if (map.hasRoof(cx, cy)) y = Math.max(y, map.surfaceY(cx, cy, 1) - 1);
       return y;
     };
-    const put = (x: number, z: number, top: number, w: number) => {
+    const put = (x: number, z: number, top: number, w: number): void => {
+      // beside a great fall the rock is basalt: each spire a sheaf of thin columns broken at different heights
+      if (great && w > 1) { for (let i = 0; i < 11; i++) { const a = i * 2.4, r = w * 0.17 * Math.sqrt(i); put(x + Math.cos(a) * r, z + Math.sin(a) * r, top - (i ? 0.3 + rand() * 0.55 * i * 0.6 : 0), w * (0.3 + rand() * 0.12)); } return; }
       const y = footAt(x, z);
       placed[Math.floor(rand() * 2)]!.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, rand() * 6.28), new THREE.Vector3(w, top - y, w * (0.8 + rand() * 0.4))));
     };
@@ -360,7 +383,9 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     for (const m of mats) { const a = m.uniforms['uAlpha']; if (a) a.value = (m.userData['alpha'] ??= a.value) * k; }
     group.traverse((o) => { if ((o as THREE.Points).isPoints) o.visible = k > 0.5; });
   };
-  if (!segs.length) return { group, roarAt, fade, update() {}, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  /** Parts the water before a gate behind a fall: 0 the curtain is whole, 1 the doorway is clear. */
+  const part = (gate: string, k: number) => { for (const c of cascades) if (c.door?.gate === gate) c.part.value = k; };
+  if (!segs.length) return { group, roarAt, fade, part, update() {}, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
   // foam and ripples over the water near every landing
   const dist = (x: number, z: number) => Math.min(...segs.map((s) => {
@@ -446,6 +471,7 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     group,
     roarAt,
     fade,
+    part,
     update(t: number) {
       const dt = Math.min(0.1, Math.max(0, t - last));
       last = t;

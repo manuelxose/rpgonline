@@ -22,7 +22,7 @@ test('la cinemática de la isleta cubre la carga del tablero y se puede saltar',
   expect((await view(page))!.mapId).toBe('saradyn_escort');
 });
 
-for (const [mapId, title] of [['raven_tower_1', 'La Torre del Cuervo — El Cuerpo de Guardia'], ['broken_tower', 'El asedio a la Torre Quebrada']] as const) test(`${title} abre con su cinemática y su cartela`, async ({ page }) => {
+for (const [mapId, title] of [['raven_tower_1', 'La Torre del Cuervo — El Cuerpo de Guardia'], ['broken_tower', 'El asedio de la Torre Celestial']] as const) test(`${title} abre con su cinemática y su cartela`, async ({ page }) => {
   await fastSettings(page);
   await page.addInitScript(() => addEventListener('play', (e) => { (e.target as HTMLVideoElement).playbackRate = 0.2; }, true)); // a slow machine may take longer to build the board than the film lasts
   await page.goto('/');

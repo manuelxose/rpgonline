@@ -79,7 +79,7 @@ test('creador de mundos: un asedio con plantas, conexiones, puertas, refuerzos y
   expect(await page.evaluate(() => (window as any).__aoth.board.map.surfaces(6, 6))).toEqual([0, 2]);
 });
 
-test('creador de mundos: la Torre Quebrada se abre, se duplica, se modifica y se vuelve a abrir igual', async ({ page }) => {
+test('creador de mundos: la Torre Celestial se abre, se duplica, se modifica y se vuelve a abrir igual', async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript((k) => { if (!sessionStorage.getItem('clean')) { localStorage.removeItem(k); localStorage.removeItem('aoth.editor.library.v1'); sessionStorage.setItem('clean', '1'); } }, KEY);
   await open(page);

@@ -177,19 +177,21 @@ export interface MapLink {
 }
 
 /** An object placed by hand on any surface; the ones drawn in MapDef.rows stand on the ground. */
-export interface PlacedObject { id?: string; kind: ObjectKind; x: number; y: number; z?: number; state?: string; loot?: string[]; rotation?: 0 | 1 }
+export interface PlacedObject { id?: string; kind: ObjectKind; x: number; y: number; z?: number; state?: string; loot?: string[]; rotation?: 0 | 1; /** Only with at least this many heroes. */ minHeroes?: number }
 
 /** Defence of a stronghold: gates worked from hidden levers, foes that score by getting out, a winged leader who carries them over
  *  the walls. Every part is optional and works on any map; the clock with `survive` says how long to hold. */
 export interface SiegeDef {
   /** Gates and the levers that work them. With `hidden` which lever shuts which gate is dealt in secret and learnt by pulling;
-   *  with `exclusive` shutting one opens the rest; with `crush` a gate that comes down on a large figure destroys it. */
+   *  with `exclusive` shutting one opens the rest, and from the first pull on one is always shut; with `crush` a gate that comes down on a large figure destroys it. */
   gates?: { levers: string[]; groups: { name: string; objects: string[] }[]; hidden?: boolean; exclusive?: boolean; crush?: boolean };
   /** Foes leaving by an exit score; at `limit` the Hollow wins. `leaders`: points by unit kind. `runners`: kinds that make for the
-   *  exit and only strike what stands in their way; the rest stay to fight. Without it, every foe runs. */
+   *  exit and only strike what stands in their way; the rest stay to fight and never leave. Without it, every foe runs. */
   breach?: { limit: number; common: number; captain: number; leaders: Record<string, number>; runners?: string[] };
   /** A winged leader: as an action, it carries an adjacent foe that is not large to a landing place. Both arrive stunned. */
   wings?: { defId: string; landings: Cell[] };
+  /** Foes of this kind standing in this area guard it: they strike from inside it and only come out after heroes who have set foot there. */
+  garrison?: { defId: string; area: string };
   /** People to bring to safety (optional): an action beside each one. */
   rescue?: Cell[];
 }

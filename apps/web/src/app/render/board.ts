@@ -120,7 +120,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-export const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', hadrac: 'brannoc', ysmar: 'seradyn', ash_weaver: 'barghest' };
+export const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', cave_spider: 'veil_spider' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
@@ -720,7 +720,7 @@ export class BoardRenderer {
     for (const d of m.def.decor) if (d.kind === 'wall_torch') {
       // a torch on the rock facing into a cave hangs at the cave's height, not on the ground over it
       const [dx, dy] = ({ S: [0, 1], E: [1, 0], N: [0, -1], W: [-1, 0] } as const)[d.face];
-      const lift = m.hasRoof(d.x + dx, d.y + dy) ? new THREE.Vector3(0, this.cellY(d.x + dx, d.y + dy) - this.cellY(d.x, d.y), 0) : undefined;
+      const lift = d.z ? new THREE.Vector3(0, m.surfaceY(d.x + dx, d.y + dy, d.z) - this.cellY(d.x, d.y), 0) : m.hasRoof(d.x + dx, d.y + dy) ? new THREE.Vector3(0, this.cellY(d.x + dx, d.y + dy) - this.cellY(d.x, d.y), 0) : undefined;
       this.addProp('wall_torch', d.x, d.y, faceRot[d.face], undefined, lift);
     }
     let throneDone = false;
@@ -1016,6 +1016,15 @@ export class BoardRenderer {
     }
   }
 
+  private parted = new Map<string, number>();
+  /** A gate behind a fall: the curtain opens like a doorway while the gate is up and closes over it when it comes down. */
+  private partWater(o: Pick<MapObject, 'id' | 'state'>, instant: boolean) {
+    const from = this.parted.get(o.id) ?? 0, to = o.state === 'open' ? 1 : 0;
+    this.parted.set(o.id, to);
+    if (instant || this.opts.reducedMotion) { this.terrain?.partFalls(o.id, to); return; }
+    if (from !== to) void this.tween.run(to ? 1.6 : 1.1, (k) => this.terrain?.partFalls(o.id, from + (to - from) * k), to ? ease.outCubic : ease.inOutCubic);
+  }
+
   private freeSideRotation(x: number, y: number): 0 | 1 | 2 | 3 {
     const dirs: [number, number, 0 | 1 | 2 | 3][] = [[0, 1, 0], [1, 0, 1], [0, -1, 2], [-1, 0, 3]];
     for (const [dx, dy, r] of dirs) {
@@ -1050,11 +1059,13 @@ export class BoardRenderer {
         p = this.addProp(kind, o.x, o.y, rot, o.id);
         void p.setState(propState(o), false);
         p.root.userData['state'] = o.state;
+        if (o.kind === 'gate') this.partWater(o, true);
         const vis = this.fog[o.y * this.map.width + o.x]! > 0;
         for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
       } else if (p.root.userData['state'] !== o.state) {
         p.root.userData['state'] = o.state;
         void p.setState(propState(o), !instant);
+        if (o.kind === 'gate') this.partWater(o, instant);
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
@@ -1653,6 +1664,7 @@ export class BoardRenderer {
     const p = this.props.get(objectId);
     if (!p || p.root.userData['state'] === state) return Promise.resolve();
     p.root.userData['state'] = state;
+    this.partWater({ id: objectId, state }, false);
     this.shadowHot = 1.5; // doors and chests animate outside the board tween
     return p.setState(state, true);
   }
@@ -2121,7 +2133,7 @@ export class BoardRenderer {
     if (this.shadersReady()) this.draw(dt);
   };
 
-  /** Opens the castle for whoever is looked at: the selected figure's building, and anything standing before a hero. */
+  /** Opens the castle for whoever is looked at: the selected figure's building, and anything standing before a hero or the figure in the middle of the view. */
   private aimFortress(dt: number) {
     const f = this.fortress!;
     if ((this.aimIn -= dt) <= 0) {
@@ -2130,11 +2142,11 @@ export class BoardRenderer {
       // a floor picked by hand opens only for its own figures: one under the bridge must not take the bridge away
       const shows = (c: Cell) => this.floorView === 'auto' || this.map.floorOf(c.x, c.y, c.z) === this.floorView;
       if (this.viewLevel >= 0 && this.opts.cutaway) {
-        for (const { unit: u } of this.units.values()) if (!u.dead && !u.hidden && shows(u) && (u.side === 'hero' || u.id === this.selectedId)) watched.push({ cell: u, main: u.id === this.selectedId });
+        for (const { unit: u } of this.units.values()) if (!u.dead && !u.hidden && shows(u) && (u.side === 'hero' || u.id === this.selectedId || Math.hypot(u.x + 0.5 - this.target.x, u.y + 0.5 - this.target.z) < 1.2)) watched.push({ cell: u, main: u.id === this.selectedId });
         if (this.hoverCell && shows(this.hoverCell) && this.fog[this.hoverCell.y * this.map.width + this.hoverCell.x]) watched.push({ cell: this.hoverCell, main: false });
       }
       f.aim(this.viewLevel < 0 ? -1 : typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state);
-      for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + 0.2); }
+      for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + 0.2) || this.camera.position.distanceTo(p.root.position) < this.dist / 2; } // or right before the lens
     }
     if (f.update(dt)) this.shadowHot = 0.2;
   }
@@ -2233,6 +2245,7 @@ export class BoardRenderer {
     this.cave?.dispose();
     this.cutRoof.dispose();
     this.terrain?.dispose();
+    this.fortress?.dispose();
     this.fort?.dispose();
     this.surroundings?.dispose();
     if (this.sky) { this.sky.geometry.dispose(); (this.sky.material as THREE.Material).dispose(); }

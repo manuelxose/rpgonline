@@ -6,7 +6,7 @@ import { tc } from '../core/i18n';
  * saradyn_isle: filmed in the game (art/scripts/intro-capture.mjs), the same flight over the ford islet.
  * rellegar_rest: rendered in Blender (art/scripts/mission_intro.py), a flight that ends on the board's own opening view.
  * saradyn_escort: the same islet, so the same film.
- * broken_tower: rendered in Blender from the board itself (art/scripts/tower_scene.py, camera 10_cinematic): valley, gorge, falls.
+ * broken_tower: filmed in the game (art/scripts/intro-capture.mjs), up the moat of the castle and over the wall to the falls.
  * raven_tower_1: generated with Kling (docs/art/CINEMATICA-TORRE.md), the crossing to the tower; it plays on the way in from the bridge.
  */
 export const MISSION_INTROS: Record<string, string> = { broken_tower: 'assets/intros/broken_tower.webm', saradyn_isle: 'assets/intros/saradyn_isle.webm', rellegar_rest: 'assets/intros/rellegar_rest.webm', saradyn_escort: 'assets/intros/rellegar_rest.webm', raven_tower_1: 'assets/intros/raven_tower_1.webm' };

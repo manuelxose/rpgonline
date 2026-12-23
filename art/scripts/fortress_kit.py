@@ -199,11 +199,14 @@ def rock(name, seed):
     from mathutils import noise
     for v in bm.verts:
         d = v.co.normalized(); s = min([1.] + [k / max(1e-3, d.dot(n)) for n, k in planes if d.dot(n) > 0])
-        s += noise.fractal(d * 2.6 + off, 1., 2., 4) * .10
+        s += noise.fractal(d * 2.6 + off, 1., 2., 4) * .07
+        bed = d.z * s * 5.2 + noise.noise(d * 1.3 + off) * 1.1 + d.x * .9  # beds of rock: ledges that lean one way
+        s *= 1 - .085 * (bed % 1) ** 2
         v.co = d * s
         if loose: v.co = Vector((v.co.x * .5, v.co.y * .5, v.co.z * .4 + .26))
         else: v.co = Vector((v.co.x * .62, v.co.y * .46, v.co.z * .66 + .42 + abs(v.co.x) * -.1))
     p.finish_faces(list(bm.faces), .2, 1.05)
+    for e in bm.edges: e.smooth = len(e.link_faces) < 2 or e.calc_face_angle(0) < math.radians(17)  # broken, not worn
     return p
 
 

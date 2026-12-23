@@ -6,6 +6,8 @@ import { gltfLoader } from './set-pieces';
 import { cached } from './textures';
 import { withHeightFog } from './outdoors';
 import type { terrainShape } from './terrain';
+import { fallGates } from './waterfall';
+import { buildWarmth } from './warmth';
 type Shape = ReturnType<typeof terrainShape>;
 import type { Quality } from './contracts';
 
@@ -79,7 +81,9 @@ export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture)
 }
 
 /** The castle map's section: one height per cell, everything over it cut away. An empty map (size 0) cuts nothing. */
-const SECTION = { uCut: { value: null as THREE.Texture | null }, uCutSize: { value: new THREE.Vector2(0, 0) } };
+const SECTION = { uCut: { value: null as THREE.Texture | null }, uCutSize: { value: new THREE.Vector2(0, 0) },
+  /** The doorway cut in the cliff behind a fall: x0, x1, z0, z1 and its heights. */
+  uHole: { value: new THREE.Vector4() }, uHoleY: { value: new THREE.Vector2() } };
 
 /** Land, rock and plants obey the section too, by the cell each point stands over (the caves are looked into through it). */
 export function sliced<T extends THREE.Material>(m: T): T {
@@ -95,7 +99,8 @@ export function sliced<T extends THREE.Material>(m: T): T {
         p = instanceMatrix * p;
       #endif
         vSliceAt = (modelMatrix * p).xyz; }`);
-    s.fragmentShader = 'varying vec3 vSliceAt; uniform sampler2D uCut; uniform vec2 uCutSize;\n' + s.fragmentShader.replace('void main() {', `void main() {
+    s.fragmentShader = 'varying vec3 vSliceAt; uniform sampler2D uCut; uniform vec2 uCutSize; uniform vec4 uHole; uniform vec2 uHoleY;\n' + s.fragmentShader.replace('void main() {', `void main() {
+      if (vSliceAt.x > uHole.x && vSliceAt.x < uHole.y && vSliceAt.z > uHole.z && vSliceAt.z < uHole.w && vSliceAt.y > uHoleY.x && vSliceAt.y < uHoleY.y) discard;
       if (uCutSize.x > 0.) {
         vec2 at = clamp(vSliceAt.xz, vec2(.5), uCutSize - .5);
         if (vSliceAt.y > texture2D(uCut, at / uCutSize).r && distance(at, vSliceAt.xz) < 9.) discard;
@@ -122,7 +127,7 @@ export function stoneDecks(map: GameMap): Set<number> {
 }
 
 /** World height of the masonry on a cell: up to the floor it carries, or a free-standing wall. */
-function masonry(map: GameMap, x: number, y: number): [number, number][] {
+export function masonry(map: GameMap, x: number, y: number): [number, number][] {
   const out: [number, number][] = [];
   if (!map.inBounds(x, y)) return out;
   if (map.terrainAt(x, y).kind === 'wall') out.push([map.groundY(x, y) - 0.3, map.hasDeck(x, y) ? map.surfaceY(x, y, 1) - 0.02 : map.groundY(x, y) + FREE_WALL]);
@@ -145,6 +150,9 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   const solidAt = (x: number, y: number, h: number) => masonry(map, x, y).some(([a, b]) => h > a && h < b);
   const at = (x: number, y: number) => y * W + x;
   const breaks = new Set((map.def.mission?.events ?? []).flatMap((e) => e.effects).flatMap((f) => (f.type === 'terrain' && f.char !== '#' ? f.cells.map((c) => at(c.x, c.y)) : [])));
+  const doors = fallGates(map);
+  /** Is a doorway cut in the rock at this point of a cliff's face? */
+  const doorway = (x: number, z: number) => doors.some((g) => Math.abs((x - g.at.x) * g.dir.z - (z - g.at.z) * g.dir.x) < g.half && Math.abs((x - g.at.x) * g.dir.x + (z - g.at.z) * g.dir.z) < 0.6);
   const claimed = (x: number, y: number, z: number) => (z === 1 ? stone.has(y * W + x) : z > 1 && map.hasSurface(x, y, z));
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -167,18 +175,36 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       if (!map.surfaces(x, y).some((z) => z && Math.abs(map.surfaceY(x, y, z) - hi) < 0.1)) put(hash(x, y, 3) > 0.5 ? 'flag' : 'flag_b', cx, hi, cz, Math.floor(hash(x, y) * 4)); // coping
     }
     // ---- the crag under it all: buttresses of rock against every natural drop, boulders at its foot
-    if (map.terrainAt(x, y).kind !== 'wall' && shape.groundName(x, y) !== 'stone' && !map.hasRoof(x, y)) SIDES.forEach(([dx, dy], turn) => {
+    const paved = shape.groundName(x, y) === 'stone' || map.terrainAt(x, y).kind === 'wall';
+    if (!map.hasRoof(x, y)) SIDES.forEach(([dx, dy], turn) => {
+      if (paved && (!map.inBounds(x + dx, y + dy) || map.terrainAt(x + dx, y + dy).walk || map.terrainAt(x + dx, y + dy).kind === 'wall')) return; // masonry stands on its own but where nobody walks
       const hi = shape.heightAt(x, y), out = !map.inBounds(x + dx, y + dy), lo = out ? hi - 4 : shape.heightAt(x + dx, y + dy), drop = hi - lo;
       if (drop < 1.2 || solidAt(x + dx, y + dy, lo + 0.5) || (!out && ['water', 'deep', 'falls'].includes(map.terrainAt(x, y).kind))) return;
+      if (doorway(cx + dx * 0.5, cz + dy * 0.5)) return;
       const r = hash(x * 4 + turn, y, 21), s = 0.75 + r * 0.55;
       // it stays inside its own cell but for a hand's breadth: the ground below is for walking on
       if (r < 0.8) put(r < 0.4 ? 'crag' : 'crag_b', cx + dx * 0.4, lo - 0.25, cz + dy * 0.4, turn, (drop + 0.12) * (0.62 + hash(x, y, turn + 30) * 0.4), s * Math.max(1, Math.min(2.4, drop * 0.5)), (hash(y, x, turn) - 0.5) * 0.4, out ? s * 1.5 : s);
+    });
+    // loose crags: tall behind, low where they would stand between the camera and somebody
+    if (map.terrainAt(x, y).kind === 'boulder') {
+      const screens = [1, 2].some((k) => [[k, 0], [0, k], [k, k]].some(([a, b]) => map.inBounds(x - a!, y - b!) && (map.terrainAt(x - a!, y - b!).walk || map.hasDeck(x - a!, y - b!))));
+      const r = hash(x, y, 40), big = 1.5 + hash(x, y, 41) * 1.3, y0 = shape.heightAt(x, y);
+      put(r < 0.5 ? 'crag' : 'crag_b', cx + (hash(x, y, 42) - 0.5) * 0.4, y0 - 0.45, cz + (hash(x, y, 43) - 0.5) * 0.4, 0, screens ? 0.75 + r * 0.5 : 1.1 + r * 1.9, big, r * 6.28, big * (0.9 + hash(x, y, 44) * 0.5));
+      if (hash(x, y, 45) < 0.4) put('boulder', cx + 0.45, y0 - 0.1, cz + 0.4, 0, 0.7 + r * 0.4, 0.7 + r * 0.5, r * 9);
+    }
+    // a paved way over a drop has a kerb of stone along it
+    if (map.terrainAt(x, y).walk && paved && !map.hasRoof(x, y)) SIDES.forEach(([dx, dy], turn) => {
+      const nx = x + dx, ny = y + dy, top = shape.heightAt(x, y);
+      if (!map.inBounds(nx, ny) || map.terrainAt(nx, ny).walk || map.terrainAt(nx, ny).kind === 'wall' || top - shape.heightAt(nx, ny) < 0.7) return;
+      if (map.hasDeck(nx, ny) && Math.abs(map.surfaceY(nx, ny, 1) - top) < 0.3) return; // a bridge goes on from here
+      put('parapet', cx + dx * 0.5, top - 0.02, cz + dy * 0.5, turn);
     });
     // columns of basalt stand behind a fall and beside it
     if (map.terrainAt(x, y).kind !== 'wall') SIDES.forEach(([dx, dy], turn) => {
       const nx = x + dx, ny = y + dy;
       if (!map.inBounds(nx, ny) || ![-2, -1, 0, 1, 2].some((k) => map.inBounds(nx + dy * k, ny + dx * k) && map.terrainAt(nx + dy * k, ny + dx * k).kind === 'falls')) return;
       const lo = shape.heightAt(nx, ny), drop = shape.heightAt(x, y) - lo;
+      if (doorway(cx + dx * 0.5, cz + dy * 0.5)) return;
       if (drop >= 4) put('basalt', cx + dx * 0.42, lo - 0.3, cz + dy * 0.42, turn, drop + 0.2, 1.04);
     });
     const step = shape.profile(x, y);
@@ -238,6 +264,34 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
     for (let i = 0; i < n; i++) put('ladder', px, y0 + i * (y1 - y0) / n, pz, Math.max(0, turn), (y1 - y0) / n);
   }
 
+  // ---- the doorway behind a fall: an arch on the face of the cliff and a lit stair going up into it
+  SECTION.uHole.value.set(0, 0, 0, 0);
+  for (const g of doors) {
+    const turn = SIDES.findIndex(([dx, dy]) => dx === g.dir.x && dy === g.dir.z), sx = g.dir.z, sz = -g.dir.x, y0 = g.at.y, DEEP = 4;
+    const spot = (across: number, back: number) => [g.at.x + sx * across - g.dir.x * back, g.at.z + sz * across - g.dir.z * back] as const;
+    const wall = (across: number, back: number, y: number, t: number, h = 1) => { const [x, z] = spot(across, back); put(hash(x, z, y) > 0.5 ? 'panel' : 'panel_b', x, y, z, t, h); };
+    for (let b = 0; b < DEEP; b++) {
+      const up = Math.max(0, b - 1);
+      for (let a = -g.half + 0.5; a < g.half; a++) {
+        const [x, z] = spot(a, b + 0.5);
+        if (b < 1) put('flag', x, y0, z, 0); else put('flight', x, y0 + up, z, turn, 1);
+        if (b === DEEP - 1) for (let h = y0 + up; h < g.lip - 1.1; h++) wall(a, DEEP, h, turn);
+      }
+      for (let h = y0 + up; h < g.lip - 1.1; h++) { wall(-g.half, b + 0.5, h, (turn + 1) % 4); wall(g.half, b + 0.5, h, (turn + 3) % 4); }
+    }
+    for (let a = -g.half; a < g.half; a += 2) {
+      const l = spot(a + 0.5, -0.06), r = spot(a + 1.5, -0.06);
+      put('arch_l', l[0], y0 + g.rise, l[1], turn); put('arch_r', r[0], y0 + g.rise, r[1], turn);
+      for (const p of [l, r]) { put('cornice', p[0], y0 + g.rise + 0.06, p[1], turn); }
+    }
+    for (const a of [-g.half, g.half]) for (let h = -1; h < g.rise - 0.8; h++) { const [x, z] = spot(a, -0.12); put('pier', x, y0 + h, z, turn); }
+    const [ax, az] = spot(-g.half, 0), [bx, bz] = spot(g.half, DEEP);
+    SECTION.uHole.value.set(Math.min(ax, bx) - 0.001, Math.max(ax, bx) + 0.001, Math.min(az, bz) - 0.6, Math.max(az, bz) + 0.6);
+    SECTION.uHoleY.value.set(y0 + 0.02, y0 + g.rise - 0.05);
+  }
+
+  const warmth = buildWarmth(map, shape.heightAt, doors);
+
   // ---- the cut: one height per cell, read by every material of the castle
   const cut = new Float32Array(W * H).fill(OPEN), goal = new Float32Array(W * H).fill(OPEN);
   const tex = new THREE.DataTexture(cut, W, H, THREE.RedFormat, THREE.FloatType);
@@ -257,7 +311,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
           float h = texture2D(uCut, cell / uCutSize).r;
           ${cap ? 'transformed.y = max(h - .01 + position.y, min(h - .01, span.x)); vCutBy = h > span.x && h < span.y - .02 ? -1. : 1.;' : 'vCutBy = (instanceMatrix * vec4(position, 1.)).y - h;'} }`);
       s.fragmentShader = head + s.fragmentShader.replace('void main() {', `void main() {
-        if (vCutBy > ${cap ? '0.' : 'fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) * .06'}) discard;`);
+        if (vCutBy > 0.) discard;`);
     };
     m.customProgramCacheKey = () => (cap ? 'cap' : 'cut') + m.type;
     return m;
@@ -275,6 +329,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   const tint = new THREE.Color(), moss = new THREE.Color(0xa3b083), sun = new THREE.Color(0xfff6e6);
   const weather = (p: Put) => {
     if (TIMBER.has(p.piece)) return tint.setRGB(0.6, 0.7, 0.8).multiplyScalar(0.85 + hash(p.x, p.z, p.y) * 0.3);
+    if (ROCK.has(p.piece)) return tint.set(0x9aa6ab).lerp(moss, hash(p.x, p.z, 6) * 0.3).multiplyScalar(0.8 + hash(p.x, p.z, p.y) * 0.3); // wet and dark
     const cx = THREE.MathUtils.clamp(Math.floor(p.x), 0, W - 1), cz = THREE.MathUtils.clamp(Math.floor(p.z), 0, H - 1), up = Math.max(0, p.y - map.groundY(cx, cz));
     const damp = Math.max(wet(cx, cz) * 0.8, 0.45 * Math.exp(-up * 0.9)) * (0.5 + hash(Math.floor(p.x / 3), Math.floor(p.z / 3), 5));
     return tint.set(0xffffff).lerp(sun, Math.min(1, up / 5) * 0.8).lerp(moss, Math.min(0.75, damp)).multiplyScalar(0.96 + hash(p.x, p.z, p.y) * 0.2 - damp * 0.12);
@@ -327,7 +382,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
     const ex = THREE.MathUtils.clamp(x, 0, W - 1), ey = THREE.MathUtils.clamp(y, 0, H - 1);
     if (Math.hypot(x - ex, y - ey) < 9 && under[ey * W + ex]! < OPEN) solids.push([x, y, -20, Math.max(shape.heightAt(ex, ey), map.surfaceY(ex, ey, map.hasRoof(ex, ey) ? 1 : 0))]);
   }
-  const lid = withCut(rockSurface(new THREE.MeshStandardMaterial({ color: 0xb0a698 })), true);
+  const lid = withHeightFog(withCut(new THREE.MeshStandardMaterial({ color: 0x2b2723, roughness: 1 }), true)); // plain and dark, like the cut of an architect's model
   if (solids.length) {
     // with an edge as deep as two cuts can differ (never under the solid's own foot): nothing shows between them
     const top = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), side = new THREE.PlaneGeometry(0.998, 2.2).translate(0, -1.1, 0.499);
@@ -351,6 +406,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   group.add(floors);
 
   const breached = new Set<number>();
+  /** A bridge over a drop belongs to the ground floor: there is no walking under it. */
+  const spans = (x: number, y: number) => map.hasDeck(x, y) && !map.terrainAt(x, y).walk && map.terrainAt(x, y).kind !== 'wall';
   // ---- buildings: cells joined by masonry or floors, opened together
   const built = (x: number, y: number) => map.inBounds(x, y) && (map.terrainAt(x, y).kind === 'wall' || map.surfaces(x, y).some((z) => claimed(x, y, z)));
   /** What hangs over a surface: the lowest thing above a figure standing there. */
@@ -384,7 +441,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       else if (floor !== null) {
         const bases = new Float32Array(W * H).fill(-OPEN);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-          const zs = map.surfaces(x, y).filter((z) => z <= floor && (z || floor <= 0));
+          const zs = map.surfaces(x, y).filter((z) => (z <= floor || (z === 1 && spans(x, y))) && (z || floor <= 0));
           // a wall under the floor on view belongs to the nearest floor beside it
           let base = zs.length ? map.surfaceY(x, y, zs[zs.length - 1]) : -OPEN;
           for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) for (const z of map.surfaces(x + dx, y + dy)) if (z <= floor && (z || map.terrainAt(x + dx, y + dy).walk)) base = Math.max(base, map.surfaceY(x + dx, y + dy, z));
@@ -446,7 +503,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       (floors.material as THREE.Material).dispose();
       [material, wood, crag, depth, lid].forEach((m) => m.dispose());
       tex.dispose();
-      if (SECTION.uCut.value === tex) { SECTION.uCut.value = null; SECTION.uCutSize.value.set(0, 0); }
+      warmth.dispose();
+      if (SECTION.uCut.value === tex) { SECTION.uCut.value = null; SECTION.uCutSize.value.set(0, 0); SECTION.uHole.value.set(0, 0, 0, 0); }
       group.removeFromParent();
     },
   };

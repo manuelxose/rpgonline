@@ -30,7 +30,7 @@ export interface Ctx {
 export class RuleError extends Error {
   constructor(readonly msg: Msg) { super(renderMsg('es', msg)); }
 }
-const fail = (key: MsgKey, args?: Msg['args']): never => { throw new RuleError({ key, args }); };
+export const fail = (key: MsgKey, args?: Msg['args']): never => { throw new RuleError({ key, args }); };
 /** Content references for messages: each client names them in its own language. */
 const U = (u: Unit) => ref.unit(u.defId);
 const A = (id: string) => ref.ability(id);
@@ -143,7 +143,7 @@ function populate(s: GameState, map: GameMap): void {
     cart.tail = { x: -1, y: 0 }; // offset of the rear cell
     s.units[cart.id] = cart;
   }
-  for (const o of map.initialObjects()) s.objects[o.id] = o;
+  for (const o of map.initialObjects()) if (!map.def.objects?.some((p) => (p.minHeroes ?? 0) > party && p.x === o.x && p.y === o.y && (p.z ?? 0) === (o.z ?? 0))) s.objects[o.id] = o;
   const rifts = map.def.mission?.fissures;
   if (rifts) {
     // each rift is closed by a different attribute, dealt in secret (MISIONES INT-B)

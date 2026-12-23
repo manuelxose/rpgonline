@@ -8,10 +8,11 @@ import * as THREE from 'three';
 import type { Quality } from './contracts';
 import { rockSurface, sliced } from './fortress';
 import { withHeightFog } from './outdoors';
+import type { FallGate } from './waterfall';
 
 const G = 5.2; // gentler than the world's: a figure is a unit and a half tall, and water that size falls slower to the eye
 
-export interface CascadeSpec { lip: THREE.Vector3; dir: THREE.Vector3; width: number; drop: number; reach: number; rand: () => number }
+export interface CascadeSpec { lip: THREE.Vector3; dir: THREE.Vector3; width: number; drop: number; reach: number; rand: () => number; door?: FallGate }
 interface Strand { at: number; width: number; ledges: number[]; back: number; layer: 0 | 1 | 2; tongue: number }
 interface Splash { p: THREE.Vector3; width: number; force: number }
 
@@ -66,7 +67,14 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
   water.wrapS = water.wrapT = THREE.RepeatWrapping;
   water.anisotropy = 8;
   gone.push(water);
-  const time = { value: 0 }, view = { value: 1 };
+  const time = { value: 0 }, view = { value: 1 }, part = { value: 0 }, door = spec.door;
+  // the doorway: its middle and half its width across the fall, the height of the brow that splits the water, how far it is open
+  const uDoor = { value: door ? new THREE.Vector4(door.at.x, door.at.z, door.half + 0.12, door.at.y + door.rise) : new THREE.Vector4() };
+  const PARTING = /* glsl */ `
+    uniform vec4 uDoor; uniform float uPart;
+    // how wide the water stands open at a height, and how far across the fall a point lies from its middle
+    float gapAt(float y) { return uDoor.z * uPart * smoothstep(uDoor.w + .35, uDoor.w - .75, y); }
+    float acrossDoor(vec3 p) { return dot(p.xz - uDoor.xy, vec2(${(-dir.z).toFixed(1)}, ${dir.x.toFixed(1)})); }`;
   const strand = (layer: 0 | 1 | 2) => {
     const m = new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
@@ -74,19 +82,24 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
       }]),
       vertexShader: /* glsl */ `
         attribute vec3 air; uniform float uTime; uniform sampler2D uWater; uniform float uLayer;
-        varying vec2 vUv; varying vec3 vAir; varying vec3 vAt; varying float vLong;
+        varying vec2 vUv; varying vec3 vAir; varying vec3 vAt; varying vec2 vDoor;
         #include <fog_pars_vertex>
+        ${PARTING}
         void main() {
           vUv = uv; vAir = air; vAt = position;
           // lumps of water travel down the sheet and stand out from it
           float lump = texture2D(uWater, vec2(position.x * .21 + position.z * .21 + uLayer * .37, (uTime - air.x) * .42)).g - .4;
-          vec4 mvPosition = modelViewMatrix * vec4(position + vec3(${dir.x.toFixed(1)}, 0., ${dir.z.toFixed(1)}) * lump * .42 * smoothstep(0., .5, uv.y + .1), 1.);
+          // an open gate shoulders the water aside: it crowds round the doorway and runs over the brow
+          float s = acrossDoor(position), gap = gapAt(position.y), wide = uDoor.z * 2.7, k = gap > 0. ? max(0., 1. - abs(s) / wide) : 0.;
+          vDoor = vec2(s + sign(s) * gap * k, gap);
+          vec3 aside = vec3(${(-dir.z).toFixed(1)}, 0., ${dir.x.toFixed(1)}) * (vDoor.x - s) + vec3(${dir.x.toFixed(1)}, 0., ${dir.z.toFixed(1)}) * (k * uPart * .3 + .3 * smoothstep(0., .035, uv.y)); // and clear of the broken edge it leaves
+          vec4 mvPosition = modelViewMatrix * vec4(position + aside + vec3(${dir.x.toFixed(1)}, 0., ${dir.z.toFixed(1)}) * lump * .42 * smoothstep(0., .5, uv.y + .1), 1.);
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
       fragmentShader: /* glsl */ `
         uniform float uTime, uLight, uAlpha, uLayer; uniform vec3 uSun; uniform sampler2D uWater;
-        varying vec2 vUv; varying vec3 vAir; varying vec3 vAt;
+        varying vec2 vUv; varying vec3 vAir; varying vec3 vAt; varying vec2 vDoor;
         #include <fog_pars_fragment>
         void main() {
           float across = vAt.x + vAt.z + uLayer * 1.7, born = uTime - vAir.x, fall = clamp(vUv.y, 0., 1.);
@@ -97,11 +110,13 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
           // relief across the threads, lit by the sun
           float e = .012, slope = texture2D(uWater, vec2((across + e * 3.) * .31, born * .62)).r - a.r;
           float lit = .74 + clamp(slope * uSun.x * 2.2, -.22, .3) + .22 * uSun.y * body;
-          float white = clamp(smoothstep(.12, .75, body) * (.35 + torn * .75) + vAir.y * .55 + b.b * torn * .8, 0., 1.);
-          vec3 col = mix(vec3(.17, .33, .36), vec3(.93, .97, .98), white) * lit;
+          float rim = vDoor.y > .02 ? abs(vDoor.x) - vDoor.y + (b.g - .4) * .22 : 1.; // from the edge of the open water
+          if (rim < 0.) discard;
+          float white = smoothstep(.45, 0., rim) * .45 + clamp(smoothstep(.12, .75, body) * (.35 + torn * .5) + vAir.y * .45 + b.b * torn * .5, 0., 1.);
+          vec3 col = mix(vec3(.11, .25, .28), vec3(.70, .78, .81), white) * lit;
           col += vec3(.5, .56, .55) * exp(-pow((fall - .012) * 60., 2.)) * step(.0001, fall) * .5; // the glassy curl at the lip
           col *= uLight * (uLayer < .5 ? .55 : 1.);
-          float edge = min(vUv.x, 1. - vUv.x) * 2., hole = mix(.02, .2, torn) * (uLayer < .5 ? .5 : 1.);
+          float edge = min(vUv.x, 1. - vUv.x) * 2., hole = mix(.02, .3, torn) * (uLayer < .5 ? .5 : 1.);
           float al = smoothstep(hole, hole + .34, body * (.55 + .45 * smoothstep(0., .5, edge)) + vAir.y * .25);
           al *= smoothstep(0., .1 + a.g * .32, edge) * mix(.72, .97, max(torn, vAir.y)) * smoothstep(0., .35, vAir.x);
           if (al < .01) discard;
@@ -114,6 +129,8 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
     });
     m.uniforms['uTime'] = time;
     m.uniforms['uWater'] = { value: water };
+    m.uniforms['uDoor'] = uDoor; m.uniforms['uPart'] = part;
+    m.userData['dir'] = dir; // level-dump.mjs parts the exported water as the shader does
     gone.push(m);
     return m;
   };
@@ -122,6 +139,8 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
   const strands: Strand[] = [
     { at: 0, width: w * 1.04, ledges: [], back: 0.3, layer: 0, tongue: 0 }, // the dark water that clings to the rock
     { at: -w * 0.06, width: w * 0.5, ledges: [], back: 0, layer: 1, tongue: 0.9 },
+    // a wide lip pours from one side to the other, and what crosses the middle is thick
+    ...(w > 5 ? [{ at: w * 0.2, width: w * 0.42, ledges: [], back: 0.12, layer: 1 as const, tongue: 0.9 }, { at: -w * 0.3, width: w * 0.36, ledges: [], back: 0.1, layer: 1 as const, tongue: 0.8 }, { at: w * 0.02, width: w * 0.66, ledges: [], back: 0.2, layer: 2 as const, tongue: 0.6 }] : []),
     { at: w * 0.36, width: w * 0.27, ledges: [0.36], back: 0.04, layer: 2, tongue: 0.8 },
     { at: -w * 0.42, width: w * 0.2, ledges: [0.22, 0.61], back: 0.06, layer: 2, tongue: 0.7 },
     // seeps out of the cliff on both sides
@@ -146,12 +165,12 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
   const cuts = Array.from({ length: 14 }, () => ({ n: new THREE.Vector3(rand() - 0.5, rand() - 0.4, rand() - 0.5).normalize(), k: 0.62 + rand() * 0.25 }));
   for (let i = 0; i < lp.count; i++) { v.fromBufferAttribute(lp, i); let k = 1; for (const c of cuts) { const f = v.dot(c.n); if (f > 0) k = Math.min(k, c.k / f); } lp.setXYZ(i, v.x * k, v.y * k, v.z * k); }
   lump.computeVertexNormals();
-  lump.setAttribute('color', new THREE.BufferAttribute(new Float32Array(lp.count * 3).fill(0.5), 3));
+  lump.setAttribute('color', new THREE.BufferAttribute(new Float32Array(lp.count * 3).fill(0.8), 3));
   const stones: THREE.Matrix4[] = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3(-dir.z, 0, dir.x);
   const stone = (p: THREE.Vector3, sx: number, sy: number, sz: number) => stones.push(new THREE.Matrix4().compose(p, q.setFromAxisAngle(up, rand() * 6.28), new THREE.Vector3(sx, sy, sz)));
   const pool = lip.clone().addScaledVector(dir, spec.reach).setY(lip.y - drop);
   for (const s of splashes) {
-    if (s.force < 1) stone(s.p.clone().addScaledVector(dir, -0.16).setY(s.p.y - 0.17), s.width * 0.5 + 0.16, 0.22, 0.36);
+    if (s.force < 1) stone(s.p.clone().addScaledVector(dir, -0.16).setY(s.p.y - 0.17), Math.min(0.62, s.width * 0.5 + 0.16), 0.2, 0.34);
     else if (s.width < w * 0.5) stone(s.p.clone().addScaledVector(side, (rand() - 0.5) * 0.4).setY(pool.y + 0.02), 0.34 + rand() * 0.16, 0.3, 0.3);
   }
   for (const k of [-0.55, 0.12, 0.5]) stone(pool.clone().addScaledVector(side, k * w).addScaledVector(dir, 0.35 + rand() * 0.45), 0.24 + rand() * 0.2, 0.2 + rand() * 0.12, 0.26);
@@ -189,6 +208,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
       uniforms: { uLight: { value: light }, uAlpha: { value: 1 } },
       vertexShader: /* glsl */ `
         attribute vec3 vel; attribute vec4 kind; uniform float uTime, uView; varying vec3 vP;
+        ${PARTING}
         void main() {
           float age = fract(uTime / kind.x + kind.y), s = age * kind.x;
           vec3 p = position + vel * s + vec3(0., (kind.w > .5 ? -.02 : -${(G / 2).toFixed(2)}) * s * s, 0.);
@@ -196,7 +216,8 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
           gl_Position = projectionMatrix * mv;
           float size = kind.z * (kind.w > .5 ? .6 + age * 1.5 : 1.);
           gl_PointSize = clamp(size * uView * projectionMatrix[1][1] / -mv.z, 1.2, 380.);
-          vP = vec3(kind.w > .5 ? .105 * smoothstep(0., .18, age) * (1. - smoothstep(.35, 1., age)) : .8 * (1. - age * age), kind.w, kind.y);
+          vP = vec3(kind.w > .5 ? .105 * smoothstep(0., .18, age) * (1. - smoothstep(.35, 1., age)) : .8 * (1. - age * age) , kind.w, kind.y);
+          if (kind.w < .5 && abs(acrossDoor(position)) < gapAt(position.y)) vP.x = 0.;
         }`,
       fragmentShader: /* glsl */ `
         uniform float uLight, uAlpha, uTime; uniform sampler2D uWater; varying vec3 vP;
@@ -210,7 +231,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
         }`,
       transparent: true, depthWrite: false,
     });
-    m.uniforms['uTime'] = time; m.uniforms['uView'] = view; m.uniforms['uWater'] = { value: water };
+    m.uniforms['uTime'] = time; m.uniforms['uView'] = view; m.uniforms['uWater'] = { value: water }; m.uniforms['uDoor'] = uDoor; m.uniforms['uPart'] = part;
     spray = new THREE.Points(g, m);
     spray.frustumCulled = false;
     spray.renderOrder = 6;
@@ -222,7 +243,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
     mats.push(m);
   }
   return {
-    group, mats,
+    group, mats, door, part,
     /** Where it lands: the pool's foam field takes it from here. */
     foot: { pool, side, width: w * 1.15 },
     update(t: number) { time.value = t; },

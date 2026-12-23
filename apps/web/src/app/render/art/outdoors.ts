@@ -14,6 +14,7 @@ import { waterTint } from './water-dressing';
 import { plainGeometry, rockSurface, sliced } from './fortress';
 import { fbm, mistTexture, softSprite } from './textures';
 import { riverSource } from './waterfall';
+import { WARMTH, WARMTH_GLSL } from './warmth';
 import { buildOutflowFalls, waterEnds } from './outflows';
 import { buildIsland } from './outdoor-island';
 import { buildIsletProps } from './islet-props';
@@ -36,19 +37,23 @@ export function withHeightFog<T extends THREE.Material>(m: T): T {
   const own = m.onBeforeCompile, ownKey = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     own.call(m, sh, r);
-    Object.assign(sh.uniforms, { hfColor: heightFog.color, hfBase: heightFog.base, hfFalloff: heightFog.falloff, hfDensity: heightFog.density });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHfY;\nvarying float vHfD;')
+    Object.assign(sh.uniforms, { hfColor: heightFog.color, hfBase: heightFog.base, hfFalloff: heightFog.falloff, hfDensity: heightFog.density }, WARMTH);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHfP;\nvarying float vHfD;')
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 hfW = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           hfW = instanceMatrix * hfW;
         #endif
         hfW = modelMatrix * hfW;
-        vHfY = hfW.y;
+        vHfP = hfW.xyz;
         vHfD = length((viewMatrix * hfW).xyz);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 hfColor; uniform float hfBase; uniform float hfFalloff; uniform float hfDensity;\nvarying float vHfY;\nvarying float vHfD;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform vec3 hfColor; uniform float hfBase; uniform float hfFalloff; uniform float hfDensity;
+${WARMTH_GLSL.head}varying vec3 vHfP;
+varying float vHfD;`)
+      .replace('#include <lights_fragment_end>', WARMTH_GLSL.lights)
       .replace('#include <fog_fragment>', `#include <fog_fragment>
-        float hf = hfDensity * exp(-max(vHfY - hfBase, 0.0) * hfFalloff) * (1.0 - exp(-vHfD * 0.035));
+        float hf = hfDensity * exp(-max(vHfP.y - hfBase, 0.0) * hfFalloff) * (1.0 - exp(-vHfD * 0.035));
         gl_FragColor.rgb = mix(gl_FragColor.rgb, hfColor, clamp(hf, 0.0, 0.85));`);
   };
   m.customProgramCacheKey = () => 'hfog' + ownKey;
@@ -280,6 +285,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     const wx = gx + (hash(gx, gz, 1) - 0.5) * 1.5, wz = gz + (hash(gx, gz, 2) - 0.5) * 1.5;
     const d = outside(wx, wz);
     if (d < 0.6 || channel(wx, wz) < 5.5) continue;
+    if (map.def.upper && (wx > W || wz > H)) continue; // nothing tall between the camera and a castle
     if (crags && Math.abs(heightOut(wx + 0.7, wz) - heightOut(wx - 0.7, wz)) + Math.abs(heightOut(wx, wz + 0.7) - heightOut(wx, wz - 0.7)) > 2.2) continue; // too steep to root
     const cluster = fbm(wx * 0.06, wz * 0.06, 64, 33, 3);
     const p = env.surroundings.trees * smooth(0.3, 0.6, cluster) * (1 - smooth(45, 70, d)) * (d < 4 ? 1.3 : 1);

@@ -612,7 +612,7 @@ function brazier(opts: PropOptions): Prop {
     b.root.add(mesh(geo('brivet', () => new THREE.SphereGeometry(0.012, 5, 4)), brass, Math.cos(a + 0.4) * 0.262, 0.83, Math.sin(a + 0.4) * 0.262));
   }
   // heaped coals: charred lumps over a glowing bed that breathes with the flames
-  const glow = emissiveMat(0xff6a1a, 2.2);
+  const glow = emissiveMat(0xff4a0e, 1.4);
   b.root.add(mesh(geo('coals', () => new THREE.SphereGeometry(0.22, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1)), glow, 0, 0.8, 0, false));
   const char = cachedMat('char', () => new THREE.MeshStandardMaterial({ color: 0x1c1512, roughness: 1, emissive: 0x501a06, emissiveIntensity: 0.6 }));
   const r = rng(opts.seed ?? 5);
@@ -622,11 +622,11 @@ function brazier(opts: PropOptions): Prop {
     lump.rotation.set(r() * 3, r() * 3, r() * 3);
     b.root.add(lump);
   }
-  addFlames(b, b.root, 0.84, 0.58, 3);
+  addFlames(b, b.root, 0.86, 0.74, 3);
   // A pool of warm light around the bowl, not a room flood: the chapter's cool key light must survive in boss halls.
   addFlickerLight(b, 0xff9a4a, 5.4, 4.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
   const ph = r() * 10;
-  b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = 2 + 0.35 * Math.sin(t * 7 + ph) + 0.2 * Math.sin(t * 17.3); });
+  b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = 1.4 + 0.3 * Math.sin(t * 7 + ph) + 0.15 * Math.sin(t * 17.3); });
   bake(b.root);
   return finish('brazier', b);
 }

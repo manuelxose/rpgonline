@@ -1,10 +1,13 @@
 # Progreso de arte — M03-B
 
-## La Torre Quebrada
+## La Torre Celestial
 
-Fortaleza de montaña sitiada, con garganta, cascada y grutas. Los originales están en `art/blender/environment/`: `fortress_kit.blend`, `siege_kit.blend` y la escena maestra `broken_tower_scene.blend`, que se monta desde el tablero del juego con `art/scripts/tower_scene.py`. La cascada la hornea `waterfall_bake.py` y el bosque lejano sale de `forest_far.py`. De ella salen los [renders](torre-quebrada/renders), la lámina del libro (`campaign/siege.webp`) y la cinemática de apertura.
+Castillo de montaña con interiores en corte, foso y una cascada que es una de sus puertas. La primera versión se rechazó el 23/12/2026 (misión, mandos y arte equivocados); esta sigue el mapa y las láminas de referencia. [Informe del hito](../INFORME-HITO-07.md).
 
-Hadrac, Ysmar y la Tejedora usan figuras prestadas hasta que tengan modelo propio. [Informe del hito](../INFORME-HITO-07.md).
+- **Kits** en `art/blender/environment/`: `fortress_kit.blend` y `siege_kit.blend`. La cascada la hornea `waterfall_bake.py`, el bosque lejano sale de `forest_far.py` y la luz de los fuegos sobre la piedra es `render/art/warmth.ts`.
+- **Mandos:** Sir Alric Farrow y Belthir tienen figura propia, esculpida con las herramientas del bestiario (`art/scripts/bestiary/alric.py` y `belthir.py`), con 26 animaciones. Las arañas usan la figura del bestiario.
+- **Cinemática de apertura y lámina del libro** (`campaign/siege.webp`): filmadas en el propio juego con `art/scripts/intro-capture.mjs`.
+- **Escena maestra** `broken_tower_scene.blend`: se monta desde el tablero del juego con `art/scripts/tower_scene.py`. De ella salen los [renders](torre-celestial/renders).
 
 ## El reposo de Rellegar
 

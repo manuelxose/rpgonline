@@ -1230,8 +1230,9 @@ const HERO_STAND = { warrior: buildKael, scout: buildSylra, mage: buildEldric, h
 const BUILDERS: Record<Foe, (baseTop: number) => Built> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
   crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, splig: buildSplig,
+  alric: buildHollowGuard, belthir: buildHollowGuard, veil_spider: buildGraveArcher, // while the sculpted figure loads
 };
-const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6, splig: 0.44 };
+const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6, splig: 0.44, alric: 0.46, belthir: 0.46, veil_spider: 0.46 };
 export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : FOE_RADIUS[kind] ?? .4;
 
 // ---------------------------------------------------------------- animation

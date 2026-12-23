@@ -51,7 +51,7 @@ export function waterBodies(map: GameMap, isWater: Pred): number[][] {
  */
 export function riverCells(map: GameMap, isWater: Pred): Set<number> {
   const W = map.width, H = map.height, out = new Set<number>();
-  for (const body of waterBodies(map, isWater)) {
+  for (const body of map.def.upper ? [] : waterBodies(map, isWater)) {
     const xs = body.map((c) => c % W), ys = body.map((c) => Math.floor(c / W));
     const bw = Math.max(...xs) - Math.min(...xs) + 1, bh = Math.max(...ys) - Math.min(...ys) + 1;
     const running = body.length >= 40 || (Math.max(bw, bh) >= 5 && Math.min(bw, bh) <= 2)
@@ -175,10 +175,10 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
     group.add(m);
     disposables.push(mat);
   }
-  // ---- a cart gone into each pond: in its deepest cell, the deep part's middle when it has one
+  // ---- a cart gone into each pond: in its deepest cell, the deep part's middle when it has one; none at the head of a castle's falls
   const wmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   disposables.push(wmat);
-  for (const body of waterBodies(map, isWater)) {
+  for (const body of map.def.upper ? [] : waterBodies(map, isWater)) {
     const still = body.filter((c) => { const kk = kind(c % W, Math.floor(c / W)); return kk === 'water' || kk === 'deep'; });
     if (still.length < 6) continue;
     const room = (c: number) => distTo(map, (c % W) + 0.5, Math.floor(c / W) + 0.5, (cx, cy) => !isWater(cx, cy) || kind(cx, cy) === 'falls', 3);

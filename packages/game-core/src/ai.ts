@@ -9,7 +9,7 @@ import {
   howl,
 } from './engine';
 import { ref } from './i18n';
-import { siegeTurn, runnerGoal } from './siege';
+import { holdsPost, siegeTurn, runnerGoal } from './siege';
 
 interface Option {
   score: number;
@@ -151,7 +151,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   // a runner strikes only from where it gets to on its way out (SiegeDef.breach)
   const goal = !frozen && !oneAction ? runnerGoal(ctx, e, budget, cells) : undefined;
   if (goal?.exit) { trace(ctx, `${name(e)} alcanza la salida.`); walkBudget(ctx, e, goal.path, budget * 2); return; }
-  if (goal) for (let i = options.length - 1; i >= 0; i--) if (!same(options[i]!.cell, goal.cell)) options.splice(i, 1);
+  const post = holdsPost(ctx, e);
+  if (goal || post) for (let i = options.length - 1; i >= 0; i--) if (post ? post(options[i]!.cell) : !same(options[i]!.cell, goal!.cell)) options.splice(i, 1);
   options.sort((p, q) => q.score - p.score);
   const best = options[0];
   // two actions (§15): one that strikes without moving howls first; one with no one to strike moves and howls
@@ -174,6 +175,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     perform(ctx, e, best);
     return;
   }
+  if (post) { trace(ctx, `${name(e)} guarda su puesto.`); return; }
   // with no one to strike from beside it, a bearer keeps carrying the Palanquin
   if (pot && pal?.bearer === e.defId) { trace(ctx, `${name(e)} carga con ${name(pot)}.`); return; }
   if (ritual) {

@@ -1,4 +1,4 @@
-"""The master scene of the Broken Tower: the board exactly as the game builds it, dressed with Blender's own materials and light.
+"""The master scene of the siege of the Celestial Tower (map id broken_tower): the board exactly as the game builds it, dressed with Blender's own materials and light.
 
     node art/scripts/level-dump.mjs broken_tower <dump>             (dev server up)
     pnpm blender art/scripts/tower_scene.py build <dump>            -> art/blender/environment/broken_tower_scene.blend
@@ -24,16 +24,16 @@ COLLECTIONS = ['Terrain', 'Mountains', 'Architecture', 'Interior spaces', 'Bridg
                'Lighting', 'Visual effects', 'Collision geometry', 'Navigation reference', 'Exportable game assets', 'Figures', 'Cameras']
 # name: (eye, target, lens, what is hidden) in cells of the map: x, y (row) and metres up
 CAMERAS = {
-    '01_aerial': ((-15, 46, 17), (21, 14, 3.2), 27),
-    '02_gameplay': ((2.5, 32.5, 19), (17.5, 17.5, 1.5), 40),
-    '03_waterfall': ((7.0, 15.2, 5.4), (12.3, 4.4, 2.0), 27),
-    '04_exterior': ((3.2, 24.5, 2.9), (19.5, 14.0, 5.0), 26),
-    '05_armoury': ((23.4, 26.4, 2.9), (31.5, 22.4, 2.7), 21),
-    '06_gatehouse': ((8.6, 19.2, 3.1), (19.5, 16.2, 4.4), 28),
-    '07_caverns': ((39.75, 9.3, -0.1), (38.9, 2.4, -0.75), 19),
-    '08_broken_tower': ((25.0, 17.5, 3.4), (32.5, 7.5, 6.8), 24),
-    '09_vertical_combat': ((5.4, 27.0, 11.5), (16.4, 16.6, 4.6), 33),
-    '10_cinematic': ((5.0, 17.0, 4.6), (12.0, 4.0, 3.2), 32),
+    '01_aerial': ((43, 50, 21), (17.5, 20.5, 1.5), 30),
+    '02_gameplay': ((32, 39, 17.5), (18.5, 21.5, 0.5), 38),
+    '03_waterfall': ((25.6, 24, 10.2), (18.4, 12.5, 4.4), 30),
+    '04_exterior': ((27.4, 47, 1.5), (22.6, 20, 5), 27),
+    '05_armoury': ((17.0, 28.6, 3.4), (22, 24.4, 2.2), 20),
+    '06_barbican': ((14.7, 22.7, 4.2), (10.6, 18.4, 2.0), 21),
+    '07_nest': ((23.6, 33.6, 1.6), (18, 30.8, 0.2), 20),
+    '08_crown': ((21.5, 27, 13), (11, 19, 7.5), 30),
+    '09_vertical_combat': ((24.5, 30, 12), (18, 20, 2.5), 34),
+    '10_cinematic': ((27.4, 47, 1.5), (22.6, 20, 5), 32),
 }
 
 
@@ -375,8 +375,8 @@ def build(dump):
         o.rotation_euler = (at(*target) - at(*eye)).to_track_quat('-Z', 'Y').to_euler()
         bpy.data.collections['Cameras'].objects.link(o)
     cine = bpy.data.objects['10_cinematic']
-    # over the valley with the fortress in sight, down past the siege engines, and up the gorge to the falls
-    for f, eye, look in ((1, (-13, 45, 14.5), (21, 12, 7.5)), (96, (0.5, 27, 7.4), (18, 11, 4.6)), (168, (7.2, 14.6, 4.2), (12.3, 4.2, 2.8))):
+    # up the moat with the lit windows in sight, and over the wall to the falls (the film in the game is art/scripts/intro-capture.mjs)
+    for f, eye, look in ((1, (27.4, 47, 1.5), (22.6, 20, 5)), (84, (27.6, 33, 5.6), (20.5, 12, 5.4)), (168, (25.6, 24, 10.2), (18.4, 12.5, 5))):
         cine.location = at(*eye); cine.rotation_mode = 'QUATERNION'; cine.rotation_quaternion = (at(*look) - at(*eye)).to_track_quat('-Z', 'Y')
         cine.keyframe_insert('location', frame=f); cine.keyframe_insert('rotation_quaternion', frame=f)
     scene.frame_start, scene.frame_end, scene.render.fps = 1, 168, 24
@@ -426,10 +426,9 @@ def light(info):
         else:  # the game hangs a torch's light 0.18 out from its head and as much over it: the fire goes back on the head
             x, y = (v + {35: -0.18, 65: 0.18}.get(round(v % 1 * 100), 0) for v in (x, y))
             flame(at(x, y, h - 0.13), 0.07)
-    # the caves: cold light where the river comes in, so the water reads
-    for x, y, h, p in ((16.5, 2.5, 0.2, 60), (39.5, 2.2, 0.6, 70), (38.5, 12.5, 0.4, 55), (31, 2.2, 0.2, 40)):
-        a = bpy.data.lights.new('cave glow', 'AREA'); a.energy, a.color, a.size = p, (0.32, 0.72, 0.85), 1.6
-        o = bpy.data.objects.new('cave glow', a); o.location = at(x, y, h); col.objects.link(o)
+    # the stair behind the falls: a fire at its turn, so the doorway shows through the water
+    a = bpy.data.lights.new('stair glow', 'POINT'); a.energy, a.color, a.shadow_soft_size = 90, (1.0, 0.5, 0.2), 0.2
+    o = bpy.data.objects.new('stair glow', a); o.location = at(19, 10.9, 3.2); col.objects.link(o)
 
 
 def flame(p, r):
@@ -485,7 +484,7 @@ def effects(info):
         bpy.ops.mesh.primitive_cube_add(size=2, location=centre); o = bpy.context.object
         o.name, o.scale = name, size; o.data.materials.append(m); link_to(o, 'Visual effects'); o.display_type = 'WIRE'
     volume('valley mist', at(22, 17, 9), (110, 110, 13), 0.028, 3.2, scale=0.06)
-    volume('spray', at(12.3, 5.4, -0.2), (3.4, 2.6, 2.6), 1.3, 1, (0.92, 0.96, 1, 1), 1.1, ball=True)
+    volume('spray', at(19, 13.9, -1.6), (8.5, 2.8, 3.0), 1.3, 1, (0.92, 0.96, 1, 1), 1.1, ball=True)
     for d in info['def']['decor']:
         if d['kind'] == 'smoke':
             s, h = d.get('scale', 1), next((h for x, y, z, h, _ in info['surfaces'] if (x, y, z) == (round(d['x']), round(d['y']), d.get('z', 0))), 1.5)

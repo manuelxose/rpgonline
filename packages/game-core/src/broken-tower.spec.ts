@@ -1,74 +1,146 @@
-// The siege of the Broken Tower as data: the board is sound, each gate turns the attack, floors cross without touching.
+// The siege of the Celestial Tower as data: rooms and figures where the sheet puts them, and each rule of the mission played.
 import { describe, expect, it } from 'vitest';
-import { boardEvents } from './siege';
-import { HERO_IDS, MAPS, applyCommand, autoplay, computeReach, createGame, findPathAStar, getMap, linkBetween, pathToExit, reachKey, unitAt, validateMapDef, type Cell, type GameState, type Unit } from './index';
+import { boardEvents, breakThrough, holdsPost, runSpawners, siegeTurn } from './siege';
+import { runEnemyTurn } from './ai';
+import { HERO_IDS, MAPS, applyCommand, autoplay, chebyshev, createGame, findPathAStar, getMap, linkBetween, pathToExit, unitAt, validateMapDef, type Cell, type GameEvent, type GameState, type Unit } from './index';
 
-const P = 'p1', owners = Object.fromEntries(HERO_IDS.map((h) => [h, P])), ID = 'broken_tower';
-const m = getMap(ID), siege = m.def.mission!.siege!;
-const game = (seed = 1) => createGame({ seed, owners, mapId: ID });
+const P = 'p1', ID = 'broken_tower', m = getMap(ID), siege = m.def.mission!.siege!;
+const game = (seed = 1, n = 4) => createGame({ seed, owners: Object.fromEntries(HERO_IDS.slice(0, n).map((h) => [h, P])), heroes: HERO_IDS.slice(0, n), mapId: ID });
 const put = (u: Unit, c: Cell) => { u.x = c.x; u.y = c.y; if (c.z) u.z = c.z; else delete u.z; return u; };
-const foe = (s: GameState, id: string) => Object.values(s.units).find((u) => u.defId === id)!;
-const shut = (s: GameState, g: number) => siege.gates!.groups.forEach((gr, i) => gr.objects.forEach((id) => (s.objects[id]!.state = i === g ? 'closed' : 'open')));
-const crosses = (s: GameState, path: Cell[]) => siege.gates!.groups.findIndex((g) => g.objects.some((id) => path.some((c) => c.x === s.objects[id]!.x && c.y === s.objects[id]!.y && !c.z)));
+const all = (s: GameState, id: string) => Object.values(s.units).filter((u) => u.defId === id && !u.dead);
+const ctxOf = (s: GameState) => ({ s, map: m, events: [] as GameEvent[] }) as unknown as Parameters<typeof boardEvents>[0];
+const only = (s: GameState, ...keep: Unit[]) => { for (const u of Object.values(s.units)) if (u.side === 'enemy' && !keep.includes(u)) u.dead = true; };
+const shut = (s: GameState, ...groups: number[]) => siege.gates!.groups.forEach((g, i) => g.objects.forEach((id) => (s.objects[id]!.state = groups.includes(i) ? 'closed' : 'open')));
+const gates = (s: GameState) => siege.gates!.groups.map((g) => s.objects[g.objects[0]!]!.state);
+const crosses = (s: GameState, path: Cell[]) => siege.gates!.groups.findIndex((g) => g.objects.some((id) => path.some((c) => c.x === s.objects[id]!.x && c.y === s.objects[id]!.y)));
+const area = (u: Cell) => m.areaAt(u.x, u.y);
 
-describe('El asedio a la Torre Quebrada', () => {
-  it('the board is sound and survives being saved and loaded', () => {
-    expect(validateMapDef(MAPS[ID]!)).toEqual([]);
+describe('El asedio de la Torre Celestial', () => {
+  it('the board is sound, and everyone starts in the room the sheet gives them', () => {
     expect(validateMapDef(JSON.parse(JSON.stringify(MAPS[ID])))).toEqual([]);
     expect(m.floors()).toEqual([3, 2, 1, 0, -1]);
+    const s = game();
+    for (const h of HERO_IDS.slice(0, 4)) expect(area(s.units[h]!)).toBe('armeria');
+    expect([area(all(s, 'alric')[0]!), area(all(s, 'belthir')[0]!)]).toEqual(['prado', 'cascada']);
+    expect(new Set(all(s, 'crypt_brute').map(area))).toEqual(new Set(['barbacana']));
+    expect(new Set(all(s, 'cave_spider').map(area))).toEqual(new Set(['nido']));
+    expect([...all(s, 'hollow_guard'), ...all(s, 'goblin_archer')]).toEqual([]); // the invaders are still on their way
+    expect(gates(s)).toEqual(['open', 'open', 'open']);
+    for (const id of siege.gates!.levers) expect(area(s.objects[id]!)).toBe('barbacana');
   });
 
-  it('three ways in: with any gate shut a foot soldier still gets out, and never by that gate', () => {
-    const used = new Set<number>();
-    for (const g of [-1, 0, 1, 2]) {
-      const s = game(), guard = foe(s, 'hollow_guard');
-      for (const u of Object.values(s.units)) if (u !== guard) u.dead = true;
-      shut(s, g);
-      const path = pathToExit(s, m, guard)!;
-      expect(path).toBeTruthy();
-      const by = crosses(s, path);
-      expect(by).not.toBe(g);
-      used.add(by);
+  it('there is more to search the more heroes there are', () => {
+    const chests = (n: number) => Object.values(game(1, n).objects).filter((o) => o.kind === 'chest').length;
+    expect(chests(1)).toBeLessThan(chests(2));
+    expect(chests(2)).toBeLessThan(chests(3));
+    expect(chests(3)).toBeLessThan(chests(4));
+  });
+
+  it('three ways in, and with any of them shut the attack goes round by another', () => {
+    const s = game(), alric = all(s, 'alric')[0]!, by = (...g: number[]) => { shut(s, ...g); return crosses(s, pathToExit(s, m, alric)!); };
+    only(s, alric);
+    expect(by()).toBe(1); // under the falls is the short way
+    expect(by(1)).toBe(0);
+    expect(by(0, 1)).toBe(2);
+  });
+
+  it('the falls let whoever pays two moves through, only while their gate is open', () => {
+    const s = game(), guard = put(all(s, 'crypt_brute')[0]!, { x: 18, y: 10 });
+    guard.defId = 'hollow_guard'; delete guard.tail;
+    only(s, guard);
+    const tunnel = () => findPathAStar(s, m, guard, { x: 18, y: 18 })?.some((c, i, p) => i > 0 && linkBetween(m, p[i - 1]!, c)?.kind === 'tunnel') ?? false;
+    expect(linkBetween(m, { x: 18, y: 11 }, { x: 18, y: 13, z: 1 })).toMatchObject({ kind: 'tunnel', cost: 2, gate: 'gate_18_17' });
+    expect(tunnel()).toBe(true);
+    shut(s, 1);
+    expect(tunnel()).toBe(false);
+  });
+
+  it('pulling a lever shuts its gate and lifts the others; the same lever will not move twice', () => {
+    let s = game(3);
+    only(s);
+    expect(s.siege!.known).toEqual([]);
+    const pull = (hero: string, id: string) => { put(s.units[hero]!, { x: 11, y: 19 }); const r = applyCommand(s, P, { type: 'interact', heroId: hero, objectId: id }); if (r.ok) s = applyCommand(r.state, P, { type: 'endActivation', heroId: hero }).state; put(s.units[hero]!, { x: 20, y: 26 }); return r.ok; };
+    s.turn = undefined;
+    expect(pull('kael', 'palanca_a')).toBe(true);
+    expect(gates(s).filter((x) => x === 'closed')).toHaveLength(1);
+    expect(gates(s)[s.siege!.levers['palanca_a']!]).toBe('closed');
+    expect(pull('sylra', 'palanca_a')).toBe(false);
+    expect(pull('sylra', 'palanca_b')).toBe(true);
+    expect(gates(s).map((x, i) => x === 'closed' ? i : -1).filter((i) => i >= 0)).toEqual([s.siege!.levers['palanca_b']]);
+    expect(s.siege!.known).toEqual(['palanca_a', 'palanca_b']);
+  });
+
+  it('the brutes guard the levers: they stay in the barbican until a hero sets foot there', () => {
+    const s = game(), brute = all(s, 'crypt_brute')[0]!, ctx = ctxOf(s);
+    only(s, brute);
+    for (let i = 0; i < 3; i++) runEnemyTurn(ctx, brute);
+    expect(area(brute)).toBe('barbacana');
+    put(s.units['kael']!, { x: 11, y: 19 });
+    expect(holdsPost(ctx, brute)).toBeUndefined();
+    put(s.units['kael']!, { x: 20, y: 26 });
+    put(brute, { x: 12, y: 26 }); // reinforcements never knew that post
+    expect(holdsPost(ctx, brute)).toBeUndefined();
+  });
+
+  it('only Alric and the invaders leave, and eight points lose the tower', () => {
+    const s = game(), ctx = ctxOf(s), alric = put(all(s, 'alric')[0]!, { x: 23, y: 37 }), spider = put(all(s, 'cave_spider')[0]!, { x: 24, y: 37 });
+    breakThrough(ctx, spider);
+    expect([spider.dead ?? false, s.escaped ?? 0]).toEqual([false, 0]);
+    breakThrough(ctx, alric);
+    expect([alric.escaped, s.escaped]).toEqual([true, 3]);
+    s.escaped = 7;
+    const guard = put(all(s, 'crypt_brute')[0]!, { x: 23, y: 37 });
+    guard.defId = 'hollow_guard'; delete guard.tail;
+    breakThrough(ctx, guard);
+    expect(s.phase).toBe('defeat');
+  });
+
+  it('as many invaders as heroes come in by the entrance, and Belthir flies one over the walls', () => {
+    for (const n of [2, 4]) {
+      const s = game(1, n);
+      runSpawners(ctxOf(s), 'start');
+      const come = [...all(s, 'hollow_guard'), ...all(s, 'goblin_archer')];
+      expect(come).toHaveLength(n);
+      expect(new Set(come.map(area))).toEqual(new Set(['entrada']));
     }
-    expect(used.size).toBeGreaterThanOrEqual(2);
+    const s = game(), ctx = ctxOf(s), belthir = all(s, 'belthir')[0]!;
+    runSpawners(ctx, 'start');
+    const rider = all(s, 'hollow_guard')[0]!;
+    only(s, belthir, rider);
+    put(rider, { x: 18, y: 8 });
+    shut(s, 1); // the falls are shut: by the flank it is a long walk
+    expect(siegeTurn(ctx, belthir, 5, false)).toBe(true);
+    expect(siege.wings!.landings.slice(1).some((c) => chebyshev(c, belthir) <= 1)).toBe(true);
+    expect(chebyshev(rider, belthir)).toBe(1);
+    for (const u of [belthir, rider]) expect(u.statuses.some((x) => x.id === 'stunned')).toBe(true);
   });
 
-  it('one hero passes under the hanging bridge while another crosses it', () => {
+  it('two figures share a cell, one in the hall and one on the gallery over it', () => {
     let s = game();
-    for (const u of Object.values(s.units)) if (u.side === 'enemy') u.dead = true;
-    put(s.units['kael']!, { x: 23, y: 7 }); put(s.units['sylra']!, { x: 21, y: 8, z: 1 });
-    s = applyCommand(s, P, { type: 'move', heroId: 'kael', to: { x: 23, y: 8 } }).state;
+    only(s);
+    s.turn = undefined;
+    put(s.units['kael']!, { x: 19, y: 20 }); put(s.units['sylra']!, { x: 20, y: 19, z: 1 });
+    s = applyCommand(s, P, { type: 'move', heroId: 'kael', to: { x: 20, y: 20 } }).state;
     s = applyCommand(s, P, { type: 'endActivation', heroId: 'kael' }).state;
-    s = applyCommand(s, P, { type: 'move', heroId: 'sylra', to: { x: 23, y: 8, z: 1 } }).state;
-    expect([unitAt(s, 23, 8, 0)!.id, unitAt(s, 23, 8, 1)!.id]).toEqual(['kael', 'sylra']);
+    s = applyCommand(s, P, { type: 'move', heroId: 'sylra', to: { x: 20, y: 20, z: 1 } }).state;
+    expect([unitAt(s, 20, 20, 0)!.id, unitAt(s, 20, 20, 1)!.id]).toEqual(['kael', 'sylra']);
   });
 
-  it('the way under the falls climbs from the gorge to the bailey, and the winged one reaches the crown', () => {
-    const s = game(), guard = put(foe(s, 'hollow_guard'), { x: 9, y: 8 }), ysmar = put(foe(s, 'ysmar'), { x: 30, y: 14 });
-    for (const u of Object.values(s.units)) if (u !== guard && u !== ysmar) u.dead = true;
-    const path = findPathAStar(s, m, guard, { x: 24, y: 7 })!;
-    expect(path.slice(1).some((c, i) => linkBetween(m, path[i]!, c)?.kind === 'tunnel')).toBe(true);
-    expect(path.some((c) => m.underground(c.x, c.y, c.z))).toBe(true);
-    expect(computeReach(s, m, ysmar, 20).has(reachKey(m, { x: 34, y: 5, z: 3 }))).toBe(true);
-  });
-
-  it('the breach opens the wall below and cuts the wall-walk above, and whoever stood there comes down with it', () => {
-    const s = game(), guard = put(foe(s, 'hollow_guard'), { x: 16, y: 21 }), kael = put(s.units['kael']!, { x: 18, y: 21, z: 1 });
-    for (const u of Object.values(s.units)) if (u !== guard && u !== kael) u.dead = true;
-    const ctx = { s, map: m, events: [] } as unknown as Parameters<typeof boardEvents>[0], inside = { x: 20, y: 21 };
-    const steps = () => findPathAStar(s, m, guard, inside)?.length ?? Infinity, before = steps(), hp = kael.hp;
-    s.clock!.progress = 3;
-    boardEvents(ctx);
-    expect(s.fired).toContain('brecha');
+  it('on the fifth bell the wall between hall and armoury gives way, and whoever stood on it comes down', () => {
+    const s = game(), kael = put(s.units['kael']!, { x: 18, y: 23, z: 1 }), alric = put(all(s, 'alric')[0]!, { x: 18, y: 21 }), hp = kael.hp;
+    only(s, alric);
+    const steps = () => findPathAStar(s, m, alric, { x: 18, y: 25 })?.length ?? Infinity, before = steps();
+    s.clock!.progress = 5;
+    boardEvents(ctxOf(s));
+    expect(s.fired).toEqual(expect.arrayContaining(['impacto', 'boquete']));
     expect(before - steps()).toBeGreaterThan(6);
-    expect([kael.x, kael.y, kael.z ?? 0]).toEqual([18, 21, 0]);
+    expect([kael.x, kael.y, kael.z ?? 0]).toEqual([18, 23, 0]);
     expect(kael.hp).toBeLessThan(hp);
-    expect(s.gone).toContain('17,22,1');
   });
 
   it('bots play it to an end', () => {
-    const r = autoplay(game(2), { maxCommands: 4000 });
+    const r = autoplay(game(4), { maxCommands: 4000 });
     expect(['victory', 'defeat']).toContain(r.state.phase);
-    expect(r.state.fired).toEqual(expect.arrayContaining(['brecha', 'apoyo']));
+    expect(r.state.fired).toEqual(expect.arrayContaining(['apoyo', 'boquete']));
   }, 30000);
 });

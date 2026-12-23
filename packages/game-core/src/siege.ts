@@ -7,7 +7,7 @@ import { isBoss, unitDef } from './stats';
 import { randomInt } from './rng';
 import { ref } from './i18n';
 import {
-  addStatus, collapse, dealDamage, enemies, freeSpots, heroes, hollowWins, land, pushLog, reshape, spawnAt, spendAp, unitAt, type Ctx,
+  addStatus, collapse, dealDamage, enemies, fail, freeSpots, heroes, hollowWins, land, pushLog, reshape, spawnAt, spendAp, unitAt, type Ctx,
 } from './engine';
 
 const U = (u: Unit) => ref.unit(u.defId);
@@ -36,6 +36,7 @@ export function pullSiegeLever(ctx: Ctx, hero: Unit, o: MapObject): boolean {
   const { s, map } = ctx, g = map.def.mission?.siege?.gates, state = s.siege;
   const group = state?.levers[o.id];
   if (!g || !state || group === undefined) return false;
+  if (o.state === 'pulled' && g.exclusive) fail('cannotInteract'); // only another lever lifts that gate
   spendAp(hero);
   if (o.state === 'pulled') { // the same lever again winds the chain back up
     setGate(ctx, group, true, hero.id);
@@ -92,7 +93,7 @@ function shove(ctx: Ctx, u: Unit, from: Cell): void {
 export function breakThrough(ctx: Ctx, u: Unit): boolean {
   const b = ctx.map.def.mission?.siege?.breach;
   if (!b) return false;
-  if (u.side !== 'enemy' || u.dead || !cellsOf(u).some((c) => !c.z && ctx.map.isExit(c.x, c.y))) return true;
+  if (u.side !== 'enemy' || u.dead || (b.runners && !b.runners.includes(u.defId)) || !cellsOf(u).some((c) => !c.z && ctx.map.isExit(c.x, c.y))) return true;
   const points = b.leaders[u.defId] ?? (u.captain ? b.captain : b.common);
   u.dead = true;
   u.escaped = true;
@@ -226,6 +227,14 @@ export function siegeTurn(ctx: Ctx, e: Unit, budget: number, oneAction: boolean)
     return true;
   }
   return false;
+}
+
+/** Whether a cell is off limits to this foe because it is guarding its area (SiegeDef.garrison). */
+export function holdsPost(ctx: Pick<Ctx, 's' | 'map'>, e: Unit): ((c: Cell) => boolean) | undefined {
+  const { s, map } = ctx, g = map.def.mission?.siege?.garrison;
+  const inside = (c: Cell) => map.areaAt(c.x, c.y) === g!.area;
+  if (g?.defId !== e.defId || !inside(e) || heroes(s).some((h) => !h.downed && inside(h))) return undefined;
+  return (c) => !inside(c);
 }
 
 /** Where a runner gets to this activation: out, if two moves are enough, or as far along the way as one move takes it. */

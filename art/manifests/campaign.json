@@ -1729,7 +1729,7 @@
         1536,
         1024
       ],
-      "bytes": 246220,
+      "bytes": 313604,
       "variants": [
         {
           "runtime": "assets/campaign/siege.sm.webp",
@@ -1737,11 +1737,11 @@
             768,
             512
           ],
-          "bytes": 83408
+          "bytes": 80558
         }
       ],
-      "original": "art/blender/environment/broken_tower_scene.blend",
-      "provenance": "Blender Cycles / art/scripts/tower_scene.py render 01_aerial --res 1536x1024",
+      "original": "packages/game-core/src/content/broken-tower.json",
+      "provenance": "Captura del juego / cámara (34, 20, 44) hacia (16, 3, 18), calidad alta, 1536x1024",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },

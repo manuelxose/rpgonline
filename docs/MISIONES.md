@@ -19,6 +19,8 @@ De la guía del juego de tablero solo se toman **plantillas de misión**. Son es
 
 Cada misión de abajo combina las plantillas de una forma propia, en el mundo de Ashes of the Hollow. Ninguna repite la combinación de una misión del original.
 
+La excepción es *El asedio de la Torre Celestial*, por decisión del autor del juego (REGLAMENTO §0).
+
 ## 1. Formato de una misión
 
 | Campo | Contenido |

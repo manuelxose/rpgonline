@@ -104,6 +104,10 @@ export interface Place {
   interlude?: boolean;
   /** The winner's prize on top of everyone's 1 XP (MISIONES §6): gold per hero, extra XP or a relic. */
   reward?: Partial<Record<'heroes' | 'hollow', Reward>>;
+  /** What the party takes home whoever won, by feat (MissionReport.feats). */
+  spoils?: Record<string, Reward>;
+  /** Pay per hero for a lost defence: that of the last round reached. */
+  held?: { round: number; gold: number }[];
 }
 
 export interface Reward {
@@ -178,7 +182,7 @@ export interface MissionReport {
   loot?: string[];
   /** Wounded lifted in an escort-and-rescue mission (MissionDef.relief): gold for each, one at most if the Hollow won. */
   rescued?: number;
-  /** Leaders felled or got away in a siege (`felled_hadrac`, `out_hadrac`): each becomes a flag of the book, `<place>_<feat>`. */
+  /** Leaders felled or got away in a siege (`felled_alric`, `out_alric`): each becomes a flag of the book, `<place>_<feat>`. */
   feats?: string[];
 }
 
@@ -574,6 +578,8 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
   reward(p, place.reward?.[r.by], r.by);
+  for (const f of r.feats ?? []) reward(p, place.spoils?.[f], 'heroes');
+  if (r.by === 'hollow') reward(p, place.held?.filter((h) => r.rounds >= h.round).at(-1), 'heroes');
   hollowShops(p);
   p.phase = 'epilogue';
   tell(book, p, (r.by === 'heroes' ? place.won : place.lost) ?? book.epilogue[r.by]);

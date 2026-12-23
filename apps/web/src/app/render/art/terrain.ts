@@ -154,6 +154,14 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     const b = (i: number, j: number) => bump(i / 2, j / 2);
     return (b(x0, z0) * (1 - tx) + b(x0 + 1, z0) * tx) * (1 - tz) + (b(x0, z0 + 1) * (1 - tx) + b(x0 + 1, z0 + 1) * tx) * tz;
   };
+  // a flight several cells long climbs evenly: two stairs in a row meet halfway between their levels
+  const single = new Map([...profiles].map(([i, p]) => [i, { ...p }] as const));
+  for (const [i, p] of profiles) for (const s of [1, -1]) {
+    const q = single.get(i + s * (p.dy * W + p.dx)), x = i % W, y = (i - x) / W;
+    if (!q || q.dx !== p.dx || q.dy !== p.dy || map.hasRoof(x, y)) continue;
+    const meet = (map.levelAt(x, y) + map.levelAt(x + s * p.dx, y + s * p.dy)) / 2;
+    if (s > 0) p.hi = meet; else p.lo = meet;
+  }
   const profile = (x: number, y: number) => profiles.get(y * W + x) ?? null;
   const { cells: descent, runs } = descentRuns(map);
   const ropeDeck: TerrainShape['ropeDeck'] = new Map();
@@ -326,6 +334,8 @@ export interface Terrain {
   /** Thins the waterfalls' curtains, 1 as painted: they hang over the lower floor when it is on view. */
   cutDrum(sx: number, sz: number): void;
   fadeFalls(k: number): void;
+  /** Parts the water before a gate behind a fall (waterfall.ts, fallGates): 0 whole, 1 clear. */
+  partFalls(gate: string, k: number): void;
   /** Loudness 0–1 of the map's waterfalls for a view centred on `at` from `dist` away. */
   roarAt(at: THREE.Vector3, dist: number, yaw?: number): { level: number; pan: number };
   update(dt: number, t: number): void;
@@ -576,6 +586,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     g.setAttribute('uv', new THREE.Float32BufferAttribute(wb.flatMap((v, i) => (i % 3 === 1 ? [] : [v * 0.25])), 2));
     g.computeVertexNormals();
     water = new THREE.Mesh(g, riverMaterial());
+    riverMaterial().color.set(map.def.upper ? 0xa9c7bd : 0xffffff); // mountain water is grey and green, not blue
     water.receiveShadow = true;
     water.renderOrder = 2;
     group.add(water);
@@ -707,6 +718,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     cutDrum(sx, sz) { drum?.cutaway(sx, sz); },
     roarAt: falls.roarAt,
     fadeFalls: falls.fade,
+    partFalls: falls.part,
     update(dt, t) {
       if (drum) drum.downstairs.visible = !deck?.visible;
       veg.update(dt, t); falls.update(t); FLOW_TIME.value = t;
@@ -1011,6 +1023,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
       if (h < 0.4) put('conifer', 0.55 + hash(x, y, 4) * 0.2, 2, 0.4);
     }
     else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
+    else if (k === 'boulder' && map.def.upper) continue; // a castle's crags are the kit's (fortress.ts)
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
     else if (k === 'obstacle' && !hasIsletProp(map, x, y)) put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
     else if (wildRubble(map, x, y)) { put('rubble_pile', 1.7 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('rock_slab', 0.7, 1, 0.5); }

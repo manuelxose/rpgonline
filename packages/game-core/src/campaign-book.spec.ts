@@ -492,11 +492,17 @@ it('a siege leaves its mark on the chapters that follow', () => {
   const run = bookStep(book, read(book, bookStep(book, at, { type: 'go', to: 'torre' }), (x) => x.phase === 'mission'), { type: 'start', seed: 4 });
   const s = bookGame(book, run, owners);
   expect(s.mapId).toBe('broken_tower');
-  s.phase = 'victory'; s.flags['rescued'] = 2; s.flags['out_hadrac'] = true;
+  s.phase = 'victory'; s.flags['rescued'] = 2; s.flags['out_alric'] = true;
   const report = missionReport(s)!;
-  expect(report).toMatchObject({ rescued: 2, feats: ['out_hadrac'] });
+  expect(report).toMatchObject({ rescued: 2, feats: ['out_alric'] });
   expect(() => bookStep(book, run, { type: 'resolve', report: { ...report, feats: ['felled_nobody'] } })).toThrow();
   const after = bookStep(book, run, { type: 'resolve', report });
-  expect(after.flags).toEqual(expect.arrayContaining(['torre_out_hadrac', 'torre_rescued']));
+  expect(after.flags).toEqual(expect.arrayContaining(['torre_out_alric', 'torre_rescued']));
   expect(toMap(after).journal.flatMap((j) => ('scene' in j ? [j.scene] : []))).toEqual(expect.arrayContaining(['siege_won', 'siege_guests', 'siege_ram']));
+
+  // a lost tower still pays for how long it was held, and whoever fells Alric keeps his shield
+  const lost = (rounds: number, feats: string[] = []) => bookStep(book, run, { type: 'resolve', report: { ...report, by: 'hollow', rescued: undefined, loot: [], rounds, feats } });
+  const n = Object.keys(after.party).length, shields = (p: BookProgress) => Object.values(p.party).filter((h) => h.inventory.includes('tower_shield')).length;
+  expect([4, 6, 7].map((r) => lost(r).purse.gold - run.purse.gold)).toEqual([0, 25 * n, 50 * n]);
+  expect([shields(lost(4)), shields(lost(4, ['felled_alric']))]).toEqual([0, 1]);
 });

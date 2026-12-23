@@ -36,13 +36,20 @@ const mapId = await page.evaluate(({ FPS, FLIGHT }) => {
   const end = b.camera.position.toArray(), aim = [b.target.x, b.target.y + 0.3, b.target.z], centre = [W / 2, 0, H / 2];
   const back = end.map((v, i) => v + (v - aim[i]) * 9 / Math.hypot(...end.map((e, k) => e - aim[k])));
   // far out in the haze, round the south cliff, then down the line of the game's own view: [second, eye, look]
-  const keys = [[0, [-46, -6, H + 44], centre], [FLIGHT * .42, [-10, 6, H + 30], [W / 2, -1, H * .62]], [FLIGHT * .78, back, aim], [FLIGHT, end, aim]];
+  const keys = b.map.def.id === 'broken_tower'
+    // up the moat under the lit windows, over to the falls and their doorway, then back and up to the armoury
+    ? [[0, [27.4, 1.5, H + 6], [22.6, 5, 20]], [FLIGHT * .28, [27.6, 5.6, 33], [20.5, 5.4, 12]], [FLIGHT * .52, [25.6, 10.2, 24], [18.4, 5, 12.5]], [FLIGHT * .8, back, aim], [FLIGHT, end, aim]]
+    : [[0, [-46, -6, H + 44], centre], [FLIGHT * .42, [-10, 6, H + 30], [W / 2, -1, H * .62]], [FLIGHT * .78, back, aim], [FLIGHT, end, aim]];
   const slope = (k, c, i) => (k === 0 || k === keys.length - 1 ? 0 : (keys[k + 1][c][i] - keys[k - 1][c][i]) / (keys[k + 1][0] - keys[k - 1][0]));
   const at = (t, c) => {
     const k = Math.min(keys.length - 2, Math.max(0, keys.findIndex((q) => q[0] > t) - 1)), d = keys[k + 1][0] - keys[k][0], u = Math.min(1, (t - keys[k][0]) / d);
     return [0, 1, 2].map((i) => (2 * u ** 3 - 3 * u * u + 1) * keys[k][c][i] + (u ** 3 - 2 * u * u + u) * d * slope(k, c, i) + (3 * u * u - 2 * u ** 3) * keys[k + 1][c][i] + (u ** 3 - u * u) * d * slope(k + 1, c, i));
   };
+  for (const v of b.units.values()) v.bar.layers.disableAll(); // no health bars in a film
   let now = 0;
+  // a castle keeps its walls whole until the camera comes down on the party
+  const cut = b.fortress?.aim;
+  if (cut) b.fortress.aim = (floor, watched, ...rest) => cut(floor, now < FLIGHT * .66 ? [] : watched, ...rest);
   const start = b.clock.getElapsed();
   b.clock = { update() {}, getDelta: () => 1 / FPS, getElapsed: () => start + now };
   b.applyCamera = () => {
@@ -62,8 +69,10 @@ const film = async (t, name) => writeFileSync(`${dir}/${name}.jpg`, Buffer.from(
 if (stills.length) for (const t of stills) { for (let i = 0; i < 8; i++) await page.evaluate((s) => window.film(s), t); await film(t, `still-${t}`); }
 else {
   for (let f = 0; f < (FLIGHT + HOLD) * FPS; f++) await film(f / FPS, `f-${String(f).padStart(4, '0')}`);
+  // JPEG frames are full range, and Chrome's hardware decoder gives up on such a VP9 film
+  const LIMITED = ['-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
   const video = `apps/web/public/assets/intros/${mapId}.webm`;
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', `${dir}/f-%04d.jpg`, '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0', '-row-mt', '1', '-pix_fmt', 'yuv420p', '-an', video]);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', `${dir}/f-%04d.jpg`, ...LIMITED, '-c:v', 'libvpx-vp9', '-g', '48', '-crf', mapId === 'broken_tower' ? '44' : '34', /* wet stone and water cost thrice as much */ '-b:v', '0', '-row-mt', '1', '-an', video]);
   console.log('video', video);
 }
 await browser.close();

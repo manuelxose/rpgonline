@@ -1,4 +1,4 @@
-"""What a siege leaves about: engines, wrecks, the armoury's furniture, the weavers' nests. One node per piece, two materials.
+"""What a siege leaves about: engines, wrecks, the armoury's furniture, the spiders' nests. One node per piece, two materials.
 
     pnpm blender art/scripts/siege_kit.py [--preview] [--no-optimize]
 
@@ -267,22 +267,157 @@ def nests():
     return out
 
 
+SLATE, PLASTER, GOLD, WAX, DRAPE = (.105, .135, .175), (.50, .43, .33), (.46, .32, .09), (.70, .62, .46), (.055, .16, .23)
+
+
+class Home(Prop):
+    """What makes the castle lived in. Material 2 is light (windows, flames, embers), 3 the castle's own stone."""
+    def stone(self, *a, **k):
+        fs = self.block(*a, **k)
+        for f in fs: f.material_index = 3
+        return fs
+
+    def lit(self, faces, k=1.):
+        for f in faces:
+            f.material_index = 2
+            for l in f.loops: l[self.tone] = (k, k * .56, k * .19, 1)
+
+    def flame(self, x, y, z, s=1.): self.lit(self.bar((x, y, z), (x, y + .085 * s, z), .017 * s, None, 5, 0), 1.4)
+
+    def candle(self, x, y, z, h=.1): self.bar((x, y, z), (x, y + h, z), .02, WAX, 6); self.flame(x, y + h, z)
+
+    def window(self, w, h, y, z, at=lambda *p: p, frame=True):
+        """An arched light with a leaded grille; `at` carries wall coordinates to the piece's."""
+        n = 7; pts = [(-w / 2, y), (w / 2, y)] + [(w / 2 * math.cos(i * math.pi / n), y + h - w / 2 + w / 2 * math.sin(i * math.pi / n)) for i in range(n + 1)]
+        f = self.bm.faces.new([self.bm.verts.new(P(*at(x, yy, z))) for x, yy in pts]); self.finish_faces([f], tone=1); self.lit([f], 1.)
+        for x in (-w / 6, w / 6): self.bar(at(x, y, z + .015), at(x, y + h * .94, z + .015), .011, IRON, 4)
+        for i in range(1, 4): self.bar(at(-w / 2, y + h * i / 4.4, z + .015), at(w / 2, y + h * i / 4.4, z + .015), .011, IRON, 4)
+        if frame:
+            for a, b in zip(pts[1:], pts[2:] + pts[:1]): fs = self.bar(at(*a, z + .01), at(*b, z + .01), .05, None, 5); [setattr(f, 'material_index', 3) for f in fs]
+
+
+def homes():
+    out = []; around = lambda a: Matrix.Rotation(a, 4, 'Z')
+    p = Home('turret'); R, n = 1.22, 15  # the round head of a tower: corbels, lit windows, a tall slate hood
+    polar = lambda a: (lambda x, y, z: (math.sin(a) * z + math.cos(a) * x, y, math.cos(a) * z - math.sin(a) * x))
+    lights = [math.radians(d) for d in (0, 48, 96, -62)]
+    for i in range(7):
+        y = i * .36; rad = R + (.14 if i == 6 else 0)
+        for k in range(n):
+            a = (k + (i % 2) * .5) * 2 * math.pi / n
+            if 2 <= i <= 4 and any(abs((a - w + math.pi) % (2 * math.pi) - math.pi) < .17 for w in lights): continue
+            p.stone(-math.pi * rad / n * .97, math.pi * rad / n * .97, y, y + .35, rad - .24, rad, .025, .4, .008, open_back=False, turn=((0, y, 0), around(a)))
+    for k in range(20): p.stone(-.1, .1, -.34, 0, R - .1, R + .16, .03, .4, .008, turn=((0, 0, 0), around(k * math.pi / 10)))
+    fs = p.bar((0, .02, 0), (0, 2.4, 0), R - .2, (.05, .045, .04), 16)
+    for a in lights: p.window(.36, .98, .76, R - .06, polar(a))
+    rings, top, H = 11, 2.52, 3.7; radius = lambda t: (R + .42) * (1 - t) ** 1.22 + .02
+    for i in range(rings):
+        a, b = i / rings, (i + 1) / rings
+        p.bar((0, top + H * a, 0), (0, top + H * b + .02, 0), radius(a) + .035, tuple(c * p.r.uniform(.85, 1.2) for c in SLATE), 18, radius(b) + .012)
+    p.bar((0, top + H, 0), (0, top + H + .55, 0), .025, GOLD, 6, .008); p.lump((0, top + H + .12, 0), (.07, .07, .07), GOLD, 0, 1)
+    p.sheet(lambda u, v: (.03 + u * .62, top + H + .5 - v * .26 * (1 - u * .8) - u * .1 + .04 * math.sin(u * 6), .05 * math.sin(u * 7)), 7, 3, DRAPE); out.append(p)
+
+    p = Home('house'); w, d, h = 1.25, .95, 1.25  # a timbered loft on the terraces
+    for sx, sz, W, turn in ((0, 1, w, 0), (0, -1, w, 0), (1, 0, d, 90), (-1, 0, d, 90)):
+        ax = (lambda x, y, z, sz=sz: (x, y, z * sz)) if not turn else (lambda x, y, z, sx=sx: (z * sx, y, x))
+        D = d if not turn else w
+        c0, c1 = ax(-W, 0, D - .06), ax(W, h, D); p.paint(p.block(min(c0[0], c1[0]), max(c0[0], c1[0]), 0, h, min(c0[2], c1[2]), max(c0[2], c1[2]), .01, 0, 0), PLASTER)
+        for x in (-W, -W / 3, W / 3, W): p.wood(ax(x, 0, D), ax(x, h, D), .11)
+        for y in (.05, h * .5, h): p.wood(ax(-W, y, D), ax(W, y, D), .11)
+        for s in (-1, 1): p.wood(ax(s * W, .05, D), ax(s * W / 3, h * .5, D), .07)
+        p.window(.42, .5, h * .5 + .07, D + .03, ax, False)
+    pitch = 1.15; O = .24  # gables and a hood of slates laid row over row
+    for sx in (-1, 1):
+        f = p.bm.faces.new([p.bm.verts.new(P(*q)) for q in ((sx * w, h, -d), (sx * w, h, d), (sx * w, h + pitch, 0))][::sx]); p.finish_faces([f], tone=1); p.paint([f], PLASTER)
+        for s in (-1, 1): p.wood((sx * (w + .03), h, s * d), (sx * (w + .03), h + pitch, 0), .1)
+        p.wood((sx * (w + .03), h, 0), (sx * (w + .03), h + pitch, 0), .08); p.window(.24, .34, h + .28, w + .05, lambda x, y, z, sx=sx: (z * sx, y, x + .22), False)
+    rows = 8
+    for s in (-1, 1):
+        for i in range(rows):
+            a, b = i / rows, (i + 1) / rows; pt = lambda t, up: (s * (d + O) * (1 - t), h - .22 + (pitch + .26) * t + up)
+            for k in range(9):
+                x0 = -(w + O) + k * 2 * (w + O) / 9; x1 = x0 + 2 * (w + O) / 9 - .015; z0, y0 = pt(a - .02, .085); z1, y1 = pt(b, .03); j = p.r.uniform(-.012, .02)
+                f = p.bm.faces.new([p.bm.verts.new(P(*q)) for q in ((x0, y0 + j, z0), (x1, y0 + j, z0), (x1, y1, z1), (x0, y1, z1))][::s]); e = p.bm.faces.new([p.bm.verts.new(P(*q)) for q in ((x0, y0 + j - .06, z0), (x1, y0 + j - .06, z0), (x1, y0 + j, z0), (x0, y0 + j, z0))][::s])
+                p.finish_faces([f, e], tone=1); p.paint([f, e], SLATE); f.smooth = e.smooth = False
+    p.wood((-(w + O), h + pitch + .08, 0), (w + O, h + pitch + .08, 0), .13)
+    for i in range(6): p.stone(.5, .95, h + .3 + i * .3, h + .59 + i * .3, -.6, -.2, .03, .5, .012)
+    out.append(p)
+
+    p = Home('hearth')
+    for s in (-1, 1):
+        for i in range(4): p.stone(*sorted((s * .42, s * .72)), i * .27, i * .27 + .26, -.22, .24, .03, .5, .01)
+    p.stone(-.84, .84, 1.08, 1.28, -.22, .32, .04, .5, .01)
+    for i in range(4): k = .66 - i * .09; p.stone(-k, k, 1.29 + i * .24, 1.52 + i * .24, -.22, .16 - i * .06, .03, .4, .012)
+    p.paint(p.block(-.42, .42, .0, 1.08, -.22, -.14, .01, 0, 0), (.03, .025, .02)); p.stone(-.6, .6, 0, .07, -.2, .42, .03, .4, .006)
+    for i in range(3): p.bar((-.26, .13 + i * .035, -.04 + i * .09), (.26, .14 + i * .03, .04 + i * .05), .055, (.09, .055, .035), 7)
+    p.lit([f for i in range(7) for f in p.bar((-.22 + i * .075, .1, .02), (-.2 + i * .07, .34 + .16 * math.sin(i * 2.1 + 1), .0), .07, None, 6, .004)], 1.6)
+    for x in (-.55, .5): p.candle(x, 1.28, .12, .1)
+    p.bar((-.18, 1.28, .1), (-.18, 1.42, .1), .05, BRONZE, 9, .07); out.append(p)
+
+    p = Home('table')  # the captains' table: a plan of the walls, cups, candles
+    for x in (-.66, .66):
+        for z in (-.26, .26): p.wood((x, 0, z), (x, .6, z), .1)
+        p.wood((x, .12, -.26), (x, .12, .26), .07)
+    for k in range(4): p.wood((-.86, .64, -.285 + k * .19), (.86, .64, -.285 + k * .19), .18, .07)
+    for z in (-.62, .62): p.wood((-.7, .34, z), (.7, .34, z), .2, .05); [p.wood((x, 0, z), (x, .32, z), .08) for x in (-.55, .55)]
+    p.sheet(lambda u, v: (-.34 + u * .74, .69 + .012 * math.sin(u * 9 + v * 4), -.24 + v * .46), 8, 5, WAX)
+    for x, z in ((-.62, .1), (-.56, -.16), (.6, -.12)): p.candle(x, .68, z, .08 + .05 * abs(x))
+    for x, z in ((.5, .2), (-.45, .24), (.68, .16)): p.bar((x, .68, z), (x, .77, z), .03, BRONZE, 7, .042)
+    p.lump((.62, .74, -.0), (.12, .06, .1), (.38, .23, .11), .08); out.append(p)
+
+    p = Home('shelf')
+    for x in (-.52, .52): p.wood((x, 0, 0), (x, 1.75, 0), .08, .32)
+    for i in range(5): y = .06 + i * .42; p.wood((-.52, y, 0), (.52, y, 0), .32, .05)
+    for i in range(4):
+        x = -.44
+        while x < .40:
+            t = p.r.uniform(.03, .07); hh = p.r.uniform(.2, .32); y = .09 + i * .42
+            if p.r.random() < .16: p.bar((x + .06, y, .02), (x + .06, y + .16, .02), .055, p.r.choice((BRONZE, (.2, .3, .28), (.3, .16, .1))), 8, .035); x += .15; continue
+            p.paint(p.block(x, x + t, y, y + hh, -.1, .11, .006, 0, .003), p.r.choice(((.20, .06, .05), (.07, .12, .16), (.21, .15, .07), (.09, .13, .08), (.16, .11, .09)))); x += t + .006
+    out.append(p)
+
+    p = Home('rug'); edge = lambda k, y, c: p.sheet(lambda u, v: ((-.5 + u) * 1.5 * k, y + .006 * math.sin(u * 17 + v * 11), (-.5 + v) * 2.6 * (1 - (1 - k) * .58)), 7, 11, c)
+    edge(1, .02, (.20, .035, .03)); edge(.88, .034, (.42, .28, .09)); edge(.8, .046, (.25, .04, .035)); edge(.3, .058, (.40, .27, .09)); out.append(p)
+
+    p = Home('drape')  # the tower's colours down a wall: a star over water
+    p.wood((-.5, 2.42, .06), (.5, 2.42, .06), .05); [p.bar((s * .5, 2.42, .06), (s * .58, 2.42, .06), .035, GOLD, 6) for s in (-1, 1)]
+    low = lambda u: .16 * abs(math.sin(u * 2 * math.pi))
+    p.sheet(lambda u, v: ((-.5 + u) * .92, 2.4 - v * (2.1 + low(u)), .06 + .035 * math.sin(u * 13 + v * 2) * (.3 + v)), 12, 12, DRAPE)
+    for x in (-.4, .4): p.sheet(lambda u, v, x=x: (x + (u - .5) * .07, 2.38 - v * 2.05, .075 + .035 * math.sin(((x + (u - .5) * .07) / .92 + .5) * 13 + v * 2) * (.3 + v)), 1, 12, GOLD)
+    for i in range(8): a = i * math.pi / 4; q = .27 if i % 2 == 0 else .15; p.bar((0, 1.62, .11), (math.sin(a) * q, 1.62 + math.cos(a) * q, .11), .035, GOLD, 4, .004)
+    for y in (1.08, .94, .8): p.thread((-.26, y, .115), (.26, y, .115), .016, .05, 6, GOLD)
+    out.append(p)
+
+    p = Home('litwindow'); p.window(.44, 1.05, .1, .05); p.stone(-.34, .34, -.04, .09, -.02, .16, .03, .4, .006); out.append(p)
+
+    p = Home('lantern')
+    p.stone(-.14, .14, 0, .13, -.14, .14, .03, .5, .008); p.bar((0, .1, 0), (0, 1.62, 0), .03, IRON, 7, .022); p.thread((0, 1.6, 0), (.3, 1.6, 0), .018, -.05, 5, IRON); p.bar((.28, 1.6, 0), (.28, 1.5, 0), .008, IRON, 4)
+    p.lit(p.bar((.28, 1.24, 0), (.28, 1.44, 0), .058, None, 6, .05), 1.5); p.bar((.28, 1.44, 0), (.28, 1.53, 0), .1, IRON, 6, .01); p.bar((.28, 1.2, 0), (.28, 1.24, 0), .085, IRON, 6)
+    for i in range(6): a = i * math.pi / 3; p.bar((.28 + math.cos(a) * .078, 1.22, math.sin(a) * .078), (.28 + math.cos(a) * .078, 1.46, math.sin(a) * .078), .007, IRON, 4)
+    out.append(p)
+    return out
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene
     oak = fk.material('oak'); plain = bpy.data.materials.new('plain'); plain.use_nodes = True
     n, l = plain.node_tree.nodes, plain.node_tree.links; vc = n.new('ShaderNodeVertexColor'); vc.layer_name = 'Color'; l.new(vc.outputs[0], n['Principled BSDF'].inputs['Base Color']); n['Principled BSDF'].inputs['Roughness'].default_value = .62
+    stone = fk.material('stone'); glow = bpy.data.materials.new('glow'); glow.use_nodes = True; e = next(x for x in glow.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs; e['Emission Color'].default_value = (1, .5, .16, 1); e['Emission Strength'].default_value = 3
     obs = []
-    for cname, pieces in (('Siege', engines()), ('Quarters', quarters()), ('Nests', nests())):
+    for cname, pieces in (('Siege', engines()), ('Quarters', quarters()), ('Nests', nests()), ('Homes', homes())):
         coll = bpy.data.collections.new(cname); scene.collection.children.link(coll)
-        for p in pieces: o = p.object(coll, oak); o.data.materials.append(plain); obs.append(o)
-    bare = [bpy.data.materials.new('oak_'), bpy.data.materials.new('plain_')]; bare[1].use_nodes = True; next(n for n in bare[1].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Roughness'].default_value = .7  # unlike, or the optimizer makes them one
-    for o in obs: o.data.materials[0], o.data.materials[1] = bare
+        for p in pieces: o = p.object(coll, oak); [o.data.materials.append(m) for m in (plain, glow, stone)]; obs.append(o)
+    bare = [bpy.data.materials.new(k) for k in ('oak_', 'plain_', 'glow_', 'stone_')]; [setattr(m, 'use_nodes', True) or next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Metallic'].__setattr__('default_value', i / 10) for i, m in enumerate(bare)];  # told apart, or the optimizer makes one of them
+    bare[1].use_nodes = True; next(n for n in bare[1].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Roughness'].default_value = .7  # unlike, or the optimizer makes them one
+    for o in obs:
+        for i, m in enumerate(bare): o.data.materials[i] = m
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.export_scene.gltf(filepath=str(GLB), export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False)
-    for o in obs: o.data.materials[0], o.data.materials[1] = oak, plain
+    for o in obs:
+        for i, m in enumerate((oak, plain, glow, stone)): o.data.materials[i] = m
     for i, o in enumerate(obs):
         o.location = ((i % 6) * 2.3, (i // 6) * 3.2, 0); t = sum(len(p.vertices) - 2 for p in o.data.polygons); print(f'SIEGE {o.name:14} {t:5} tris', flush=True)
-        assert t < 6500, (o.name, t)
+        assert t < 9000, (o.name, t)
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND), compress=True)
     if '--preview' in sys.argv:
         g = bpy.data.objects.new('GROUND', bpy.data.meshes.new('GROUND')); g.data.from_pydata([(-9, -9, 0), (30, -9, 0), (30, 30, 0), (-9, 30, 0)], [], [(0, 1, 2, 3)]); scene.collection.objects.link(g)

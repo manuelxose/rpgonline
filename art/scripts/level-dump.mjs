@@ -68,6 +68,20 @@ const { glb, info } = await page.evaluate(async () => {
     put(o, 'userData', { col });
     if (o.isInstancedMesh && o.instanceColor) put(o, 'instanceColor', null);
     const g = o.geometry;
+    // the falls open over their doorway in the shader (render/art/cascade.ts): the same shift, written into the vertices
+    const { uDoor, uPart } = mats[0].uniforms ?? {}, dir = mats[0].userData.dir;
+    if (dir && uDoor.value.z) {
+      const D = uDoor.value, p = g.getAttribute('position').clone(), uv = g.getAttribute('uv'), smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+      const inside = Array.from({ length: p.count }, (_, i) => {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = (x - D.x) * -dir.z + (z - D.y) * dir.x, gap = D.z * uPart.value * smooth(D.w + 0.35, D.w - 0.75, y);
+        const k = gap > 0 ? Math.max(0, 1 - Math.abs(s) / (D.z * 2.7)) : 0, off = Math.sign(s) * gap * k, push = k * uPart.value * 0.3 + 0.3 * smooth(0, 0.035, uv.getY(i));
+        p.setXYZ(i, x - dir.z * off + dir.x * push, y, z + dir.x * off + dir.z * push);
+        return gap > 0.05 ? Math.sign(s) || 2 : 0; // 2: on the very middle
+      });
+      const c = g.clone(), ix = [...g.index.array], keep = [];
+      for (let i = 0; i < ix.length; i += 3) { const t = ix.slice(i, i + 3).map((v) => inside[v]); if (!t.includes(2) && !(t.includes(1) && t.includes(-1))) keep.push(...ix.slice(i, i + 3)); }
+      c.setAttribute('position', p); c.setIndex(keep); put(o, 'geometry', c);
+    }
     if (g.getAttribute('gw0') && !g.getAttribute('_gw0')) { g.setAttribute('_gw0', g.getAttribute('gw0')); g.setAttribute('_gw1', g.getAttribute('gw1')); undo.push(() => { g.deleteAttribute('_gw0'); g.deleteAttribute('_gw1'); }); }
     const swap = mats.map((m, i) => {
       const key = m.customProgramCacheKey?.() ?? '';
