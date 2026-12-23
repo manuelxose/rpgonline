@@ -101,16 +101,16 @@ class Piece:
         self.add(slot, pos, nrm, mix(*(np.array(w, float) for w in uvs)), np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), np.tile(col, (len(u), 1)))
 
     # -------------------------------------------------------------- walls
-    def leaf(self, x0, x1, z0, z1, face, depth=0.2, turn=0.0, hole=None, course=0.262, tooth=0.17, top=None, tint=1.0, centre=(0, 0)):
-        """Bonded ashlar in the plane y = face, seen from -y. Odd courses overrun to the right by `tooth`, and the next piece
-        leaves them the room: joints never line up at a cell's edge. `hole(z)` is the half width of an opening about x = hole_at;
+    def leaf(self, x0, x1, z0, z1, face, depth=0.2, turn=0.0, hole=None, course=0.262, tooth=0.17, top=None, tint=1.0, centre=(0, 0), flush=False):
+        """Bonded ashlar in the plane y = face, seen from -y. Odd courses overrun to the right by `tooth` (unless `flush`), and the
+        next piece leaves them the room: joints never line up at a cell's edge. `hole(z)` is the half width of an opening about x = hole_at;
         `top(x)` the broken height of a ruined stretch. `turn` swings the whole leaf about `centre`."""
         r, tint = self.rnd, np.array(tint) * WALL
         rows = max(1, round((z1 - z0) / course)); h = (z1 - z0) / rows
         cs, sn = math.cos(turn), math.sin(turn)
         for k in range(rows):
             shift = tooth * (0, 1, 0.3, 0.75, 0.05, 0.55, 0.9)[k % 7]  # no two courses alike: a wall that ends shows broken teeth, not a comb
-            a, end, cuts = x0 + shift, x1 + shift, [x0 + shift]
+            a, end, cuts = x0 + shift, x1 + (0 if flush else shift), [x0 + shift]
             while end - a > 0.78:
                 a += r.choice((0.32, 0.42, 0.5, 0.58, 0.68)) * r.uniform(0.92, 1.08)
                 if end - a < 0.26: a = end - 0.3

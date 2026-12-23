@@ -24,7 +24,7 @@ from sculpt import BLENDS, ROOT, fresh
 
 H, F, PI = 3.1, -0.24, math.pi
 MORTAR, HOLLOW, FIRE, WATER = (0.10, 0.085, 0.07), (0.012, 0.012, 0.014), (1.0, 0.55, 0.16), (0.10, 0.85, 0.72)
-PALE, DIM, WET = np.array((1.2, 1.12, 0.99)), 0.62, (0.62, 0.70, 0.62)
+PALE, DIM, WET, SOOT = np.array((1.2, 1.12, 0.99)), 0.62, (0.62, 0.70, 0.62), 0.72
 BOOKS = json.loads((Path(__file__).parent / 'books.json').read_text())
 KIT = {}
 TONES = {'retain': (0.78, 0.84, 0.88), 'buttress': (0.84, 0.88, 0.9), 'tunnel': (0.8, 0.86, 0.9), 'arcade': (0.8, 0.86, 0.9), 'spout': (0.84, 0.88, 0.9), 'steps': (0.84, 0.86, 0.88), 'pillar': (1.06, 1.05, 1.03)}
@@ -48,7 +48,7 @@ def head(p, x0, x1, frieze=None):
     """What crowns a wall, and is left as a parapet when it sinks: moulding, cornice and coping."""
     if frieze: p.row(frieze, x0, x1, 2.60, F + 0.05, 0.16, 0.24, length=1.0, tint=PALE * 1.5)
     p.row('cornice', x0, x1, 2.84, F + 0.07, 0.30, 0.25, tint=1.04)
-    p.row(('slab_1', 'tread_2', 'tread_0'), x0, x1, 3.03, -0.155, 0.36, 0.14, length=0.75, tint=PALE)
+    p.row(('slab_1', 'tread_2', 'tread_0'), x0, x1, 3.03, -0.155, 0.36, 0.14, length=0.75, tint=PALE * SOOT)
 
 
 def half_wall(p, x0=-0.5, x1=0.5, hole=None, top=None, frieze=None, sill=0.0):
@@ -171,7 +171,7 @@ def flags(p, w, z, h=0.13):
     m = p.rnd.uniform(-0.09, 0.09) * w
     p.box((0, 0, z - 0.06), (w * 0.88, w * 0.88, h * 0.6), (0.3, 0.26, 0.2))  # bedded in mortar, well under their faces
     for a, b, fall in ((-w / 2, m, -0.07), (m, w / 2, 0.07)):
-        p.put(p.rnd.choice(('tread_0', 'tread_2', 'slab_1')), ((a + b) / 2, p.rnd.normal(0, 0.008), z + p.rnd.normal(0, 0.006)), (w * p.rnd.uniform(0.97, 1.03), b - a + 0.012, h), turn=PI / 2, tilt=(fall, 0), tint=PALE * 0.94, jitter=0.012)
+        p.put(p.rnd.choice(('tread_0', 'tread_2', 'slab_1')), ((a + b) / 2, p.rnd.normal(0, 0.008), z + p.rnd.normal(0, 0.006)), (w * p.rnd.uniform(0.97, 1.03), b - a + 0.012, h), turn=PI / 2, tilt=(fall, 0), tint=PALE * SOOT, jitter=0.012)
 
 
 @piece
@@ -255,16 +255,16 @@ def glazing(p, r, z, sill):
 @piece
 def bay_shelf(p):
     """One bay of the archive: books from the plinth up, candles on the top shelf, and a window under the arch over them."""
-    r, z = 0.72, 1.72
-    bay(p, r, z)
-    glazing(p, r - 0.01, z, 1.46)
-    p.put('shaft', (0, F + 0.05, 1.46 + (z + r - 1.5) / 2), (0.1, 0.1, z + r - 1.5), tint=PALE)  # its mullion and its transom
-    p.row(('tread_0', 'tread_2'), -r + 0.02, r - 0.02, 1.43, F + 0.04, 0.3, 0.09, length=0.7, tint=PALE)
-    for zz in (1.72, 1.98): timber(p, 'bar', (-r, -0.115, zz), (r, -0.115, zz), 0.024, 0.024)
-    for i, x in enumerate((-0.5, -0.4, 0.36, 0.47, 0.55)): candle(p, x, F - 0.1, 1.32, 0.09 + (i * 31 % 5) * 0.022)
-    for x in (-r + 0.02, 0, r - 0.02): timber(p, 'beam_0', (x, F + 0.06, 0.28), (x, F + 0.06, 1.3), 0.06, 0.3)
-    for i, zz in enumerate((0.3, 0.63, 0.96, 1.29)):
-        top = i == 3  # the candles' shelf: thicker, and standing out from the books
+    r, z, sill = 0.7, 1.84, 1.74
+    bay(p, r, z, ring=0.19)
+    glazing(p, r - 0.01, z, sill)
+    p.put('shaft', (0, F + 0.05, sill + (z + r - sill) / 2 - 0.02), (0.1, 0.1, z + r - sill - 0.04), tint=PALE)  # its mullion and its transom
+    p.row(('tread_0', 'tread_2'), -r + 0.02, r - 0.02, sill - 0.03, F + 0.04, 0.3, 0.09, length=0.7, tint=PALE)
+    for zz in (1.92, 2.16): timber(p, 'bar', (-r, -0.115, zz), (r, -0.115, zz), 0.024, 0.024)
+    for i, x in enumerate((-0.5, -0.4, 0.36, 0.47, 0.55)): candle(p, x, F - 0.1, 1.61, 0.09 + (i * 31 % 5) * 0.022)
+    for x in (-r + 0.02, 0, r - 0.02): timber(p, 'beam_0', (x, F + 0.06, 0.28), (x, F + 0.06, 1.59), 0.06, 0.3)
+    for i, zz in enumerate((0.3, 0.62, 0.94, 1.26, 1.58)):
+        top = i == 4  # the candles' shelf: thicker, and standing out from the books
         timber(p, 'board', (-r, F + 0.05 - top * 0.05, zz), (r, F + 0.05 - top * 0.05, zz), 0.44 if top else 0.34, 0.07 if top else 0.035, roll=PI / 2, tint=1.4 if top else 1.15)
         if not top: timber(p, 'board', (-r, F + 0.2, zz + 0.165), (r, F + 0.2, zz + 0.165), 0.34, 0.03, tint=0.8)  # the back
         if not top:
@@ -386,38 +386,45 @@ def bay_hearth(p):
 def portal(p, n, fallen=False):
     """An arch of n cells between two rooms, seen from both sides. The hall over it is gone: at one end the wall still stands to
     its coping, at the other it has come down to the back of the ring. `fallen`: the crown went with it."""
-    w = n / 2; r = {1: 0.42, 2: 0.9, 3: 1.36, 4: 1.84}[n]; z = {1: 1.75, 2: 1.42, 3: 1.16, 4: 0.68}[n]; ring = 0.3; whole = 0.62 if fallen else 0.3
+    w = n / 2; r = {1: 0.42, 2: 0.9, 3: 1.36, 4: 1.84}[n]; z = {1: 1.75, 2: 1.42, 3: 1.16, 4: 0.68}[n]; ring = 0.3; whole = 1 if fallen or n == 1 else 0.3  # 1: no wall left over it, the ring alone
     back = lambda x: z + math.sqrt(max((r + ring) ** 2 - x * x, 0))
-    ends = (0.36, 0.70) if fallen else (1, 1)  # of the half turn, where the ring breaks off
+    ends = (0.33, 0.75) if fallen else (1, 1)  # of the half turn, where the ring breaks off
     missing = lambda x: fallen and math.cos(PI * ends[1]) * (r + ring) < x < math.cos(PI * ends[0]) * (r + ring)
     def top(x):
         if x > w * whole: return 2.72
         if missing(x): return 0.0
+        if fallen and abs(x) > w - 0.34: return back(w - 0.34)  # the corner between the ring and the pier it springs from
         return min(2.72, back(x) + 0.12 if abs(x) < r + ring else z + 0.3)
-    for t, s in ((0, 1), (PI, -1)):
+    for t, s in ((0, 1), (PI, -1)) if whole < 1 or fallen else ():
         p.leaf(-w - 0.1, w + 0.1, z, 2.72, F, turn=t, hole=lambda a, b: (0, max(0.0, math.sqrt(max((r + ring * 0.6) ** 2 - max(a - z, 0) ** 2, 0)))), tooth=0, top=lambda x: top(x * s))
-        p.row('cornice', *sorted((w * whole * s, w * s)), 2.84, F + 0.07, 0.30, 0.25, turn=t, tint=1.04)
-    p.row(('slab_1', 'tread_2'), w * whole, w, 3.03, 0, 0.66, 0.14, length=0.75, tint=PALE)
+        if whole < 1: p.row('cornice', *sorted((w * whole * s, w * s)), 2.84, F + 0.07, 0.30, 0.25, turn=t, tint=1.04)
+    if whole < 1: p.row(('slab_1', 'tread_2'), w * whole, w, 3.03, 0, 0.66, 0.14, length=0.75, tint=PALE * SOOT)
+    stones = lambda turn: max(3, round(PI * turn * (r + ring / 2) / 0.28))
     m = max(4, round(w * 7))
     for i in range(m):  # its heart, bare where the facing fell
         x = -w + (i + 0.5) * w * (1 + whole) / m; h = top(x) - 0.12; low = max(z, back(x) - 0.1) if abs(x) < r + ring else 0.2
         if h - low < 0.03: continue
         p.box((x, 0, (h + low) / 2), (w * (1 + whole) / m + 0.01, 0.34, h - low), MORTAR)
-        if h > low + 0.05 and (x > w * whole - 0.1 or abs(x) > r + ring): p.put(p.pick(0.5), (x, p.rnd.uniform(-0.03, 0.03), h + 0.03), (0.5, w * (1 + whole) / m - 0.01, 0.15), turn=PI / 2, tilt=(p.rnd.uniform(-0.05, 0.05), p.rnd.uniform(-0.05, 0.05)), tint=0.92)
+        if whole < 1 and h > low + 0.05 and (x > w * whole - 0.1 or abs(x) > r + ring): p.put(p.pick(0.5), (x, p.rnd.uniform(-0.03, 0.03), h + 0.03), (0.5, w * (1 + whole) / m - 0.01, 0.15), turn=PI / 2, tilt=(p.rnd.uniform(-0.05, 0.05), p.rnd.uniform(-0.05, 0.05)), tint=0.92)
     if fallen:
-        p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, end=PI * ends[0]); p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, start=PI * ends[1])
+        for a, b in ((0, ends[0]), (ends[1], 1)): p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, start=PI * a, end=PI * b, count=stones(b - a))
         for i in range(9): p.put(f'rubble_{i % 3}', (-w + 0.16 + abs(p.rnd.normal(0, 0.2)), p.rnd.uniform(-0.62, 0.62), 0.06), np.array((0.3, 0.26, 0.2)) * p.rnd.uniform(0.6, 1.1), turn=i * 0.9, jitter=0.35)
     else:
-        p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE)
+        p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, count=stones(1) | 1)
         p.put('block', (0, 0, z + r + ring * 0.55), (0.26, 0.74, ring * 1.35), tint=1.12)
-    over = math.acos(min(1, (w * whole + 0.08) / (r + ring)))  # where the standing wall takes over from it
+    if fallen:  # where it broke, its core of rubble shows
+        for a, sg in zip(ends, (1, -1)):
+            for i in range(10):
+                t, d = PI * a + sg * p.rnd.uniform(-0.09, 0.005), r + p.rnd.uniform(0.05, ring + 0.05)
+                p.put(f'rubble_{i % 3}', (math.cos(t) * d, -0.24 + 0.053 * i, z + math.sin(t) * d), np.array((0.17, 0.15, 0.14)) * p.rnd.uniform(0.7, 1.15), turn=i * 1.3, tilt=(i * 0.7, 0), tint=0.8, jitter=0.4)
+    over = 0 if whole == 1 else math.acos(min(1, (w * whole + 0.08) / (r + ring)))  # where the standing wall takes over from it
     for a, b in (((over, PI * ends[0]), (PI * ends[1], PI)) if fallen else ((over, PI),)):
-        if b - a > 0.15: p.arch(0, z, r + ring + 0.005, 0.13, -0.26, 0.52, tint=0.92, start=a, end=b, count=max(2, round((b - a) * (r + ring) / 0.42)))
+        if b - a > 0.15: p.arch(0, z, r + ring + 0.005, 0.13, -0.26, 0.52, tint=0.92, start=a, end=b, count=max(2, round((b - a) * (r + ring) / 0.36)))
     m = round(z / 0.33)
     for sg in (-1, 1):  # the jambs, bonded right through
         for i in range(m): p.put(p.pick(0.68), (sg * (w - 0.02), 0, (i + 0.5) * z / m), (0.60 if i % 2 else 0.54, 2 * (w - r) + 0.04, z / m - 0.006), turn=PI / 2, tint=1.02)
     for sg in (-1, 1):  # above them its two faces are tied by quoins, for the pier at its end may be cut down
-        n_q = max(0, round((top(sg * w) - z) / 0.33))
+        n_q = max(0, round((top(sg * w) - z) / 0.33)) if whole < 1 else 0
         for i in range(n_q): p.put(p.pick(0.68), (sg * (w + 0.02), 0, z + (i + 0.5) * (top(sg * w) - z) / n_q), (0.60 if i % 2 else 0.54, 0.26, (top(sg * w) - z) / n_q - 0.006), turn=PI / 2)
     for sg in (-1, 1): capital(p, (sg * (r + 0.12), 0, z - 0.12), (0.4, 0.7, 0.26))
     shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, -0.2, cap=0.02); shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, 0.2, cap=0.02)
@@ -459,6 +466,13 @@ def retain(p):
 
 
 @piece
+def retain_end(p):
+    """The same where it turns an outer corner: cut flush, for its teeth would come out through the next face."""
+    p.box((0, E + 0.14, 0.5), (1, 0.1, 1), MORTAR)
+    p.leaf(-0.5, 0.5, 0, 1, E - 0.1, tint=0.9, flush=True)
+
+
+@piece
 def core(p):
     """What fills a retaining wall behind its stones; stretched to the height of the whole of it."""
     p.box((0, E + 0.25, 0.5), (0.9, 0.2, 1), MORTAR)
@@ -468,6 +482,12 @@ def core(p):
 def retain_half(p):
     p.box((0, E + 0.14, 0.25), (1, 0.1, 0.5), MORTAR)
     p.leaf(-0.5, 0.5, 0, 0.5, E - 0.1, tint=0.9)
+
+
+@piece
+def retain_half_end(p):
+    p.box((0, E + 0.14, 0.25), (1, 0.1, 0.5), MORTAR)
+    p.leaf(-0.5, 0.5, 0, 0.5, E - 0.1, tint=0.9, flush=True)
 
 
 def vaulted(p, z=1.62, r=0.66):
@@ -508,7 +528,11 @@ def tunnel(p):
     p.box((0, E + 1.5, 1.2), (1.6, 0.04, 2.6), np.array(WATER) * 0.2, slot='glow')
     pos, *_, col = p.parts['glow'][-1]; col[:, :3] *= np.where(pos[:, 2:] < 1, 1.25, 0.12)  # the light is the water's: it dies away towards the crown
     p.box((0, E + 0.74, 0.34), (1.8, 1.52, 0.04), np.array(WATER) * 0.42, slot='glow')  # the water goes on inside, brighter the further in
-    pos, *_, col = p.parts['glow'][-1]; col[:, :3] *= np.where(pos[:, 1:2] < E + 0.7, 0.3, 1.25)
+    pos, *_, col = p.parts['glow'][-1]; col[:, :3] *= np.where(pos[:, 1:2] < E + 0.7, 0.12, 0.9)
+    for i in range(26):  # ripples
+        x, yy, l = p.rnd.uniform(-0.6, 0.6), E + p.rnd.uniform(0.08, 1.4), p.rnd.uniform(0.1, 0.3); h = l * p.rnd.uniform(0.05, 0.11)
+        p.sheet(((x - l, yy, 0.366), (x, yy - h, 0.366), (x + l, yy + p.rnd.normal(0, 0.03), 0.366), (x, yy + h, 0.366)), ((0, 0),) * 4, 'glow', col=np.array(WATER) * (0.25 + 0.5 * (yy - E)))
+    for i, (x, yy, k) in enumerate(((-0.42, 0.42, 1.0), (-0.2, 0.62, 0.7), (0.38, 0.86, 1.1), (0.5, 0.5, 0.6), (-0.5, 1.12, 0.9))): p.put(f'rubble_{i % 3}', (x, E + yy, 0.38), np.array((0.34, 0.28, 0.26)) * k, turn=i * 1.7, tint=np.array(WATER) * 0.05, slot='glow', jitter=0.3)
     p.box((0, E + 0.95, 2.45), (1.9, 1.3, 0.06), HOLLOW)
     for sg in (-1, 1): p.box((sg * 0.93, E + 0.95, 1.2), (0.06, 1.3, 2.5), HOLLOW)
     # what is left of the grille
@@ -695,6 +719,7 @@ def sunk_a(p, high=1.3, lean=0.11):
             if (k + a) % 4 != 1: p.put('shaft', (math.cos(t) * 0.28 + o, math.sin(t) * 0.28, z + h / 2 - math.cos(t) * 0.28 * lean), (0.13, 0.13, h), tilt=(0, lean), jitter=0.02, tint=weed * PALE)
         z += h; k += 1
     p.put('drum', ((z - 0.4) * lean, 0, z + 0.17), (0.52, 0.52, 0.34), turn=k * PI / 4, tilt=(0, lean), bend=snapped(2.6), tint=0.92)
+    for i, (x, y, dz, k_) in enumerate(((-0.1, 0.06, 0.2, 1.0), (0.12, -0.08, 0.13, 0.8), (0.04, 0.15, 0.1, 0.65), (-0.13, -0.13, 0.12, 0.6))): p.put(f'rubble_{i % 3}', ((z - 0.4) * lean + x, y, z + dz), np.array((0.32, 0.28, 0.24)) * k_, turn=i * 1.9, tilt=(0.3 * (i % 2), 0.25), tint=0.8, jitter=0.4)
     for t, h in ((PI / 4, 0.2), (PI * 1.25, 0.12)): p.put('shaft', (math.cos(t) * 0.28 + (z - 0.4) * lean, math.sin(t) * 0.28, z + h / 2 - math.cos(t) * 0.28 * lean), (0.13, 0.13, h), tilt=(0.05, lean), tint=PALE * 0.9)
     for i in range(3): p.put(f'rubble_{i}', (0.42 * math.cos(i * 2.2 + 1), 0.4 * math.sin(i * 2.2 + 1), 0.08), (0.3, 0.26, 0.2), turn=i, tint=0.7, jitter=0.3)
 
@@ -756,30 +781,12 @@ def pillar(p, state):
             if state == 'cracked' and (i + a) % 3 == 0: continue
             p.put('shaft', (math.cos(t) * 0.33 + off, math.sin(t) * 0.33 + off * 0.6, z - h / 2), (0.15, 0.15, h), jitter=0.004, tint=PALE)
     capital(p, (0, 0, z + 0.22), (0.98, 0.98, 0.48))
-    # what is left of the vault: its springing is one solid mass that opens from the capital, and out of it the ribs, each broken off at its own height
-    z += 0.46; rad, foot, step, solid = 1.5, 0.2, 0.16, 0.42
-    ribs = ((0.25, 0.66), (0.75, 0.5), (1.25, 0.34), (1.75, 0.5)) if state == 'whole' else ((0.25, 0.5), (0.75, 0.34), (1.25, 0.66), (1.75, 0.34))
-    curve = lambda a: (foot + rad * (1 - math.cos(a)), z + math.sin(a) * rad)
-    def course(t, a, wide, deep, proud, stone, long=step, **kw):
-        d, h = curve(a); c, s_ = math.cos(a), math.sin(a)
-        out, up = np.array((math.cos(t), math.sin(t), 0.0)), np.array((0.0, 0.0, 1.0)); side = np.array((-out[1], out[0], 0.0))
-        along, back = out * s_ + up * c, up * s_ - out * c  # up the curve, and into the shell
-        wedge = lambda q: np.column_stack([q[:, 0], q[:, 1], q[:, 2] * (1 + (q[:, 1] + deep / 2 - proud) / rad)])  # cut to the curve: no gap at the back
-        p.put(stone, out * d + up * h + back * (deep / 2 - proud), (wide, deep, rad * long + 0.006), basis=np.column_stack([side, back, along]), jitter=0.002, bend=wedge, **kw)
-    n = 3; h = math.sin(solid) * rad / n
-    for i in range(n):
-        w = 2 * curve((i + 0.5) * solid / n)[0]; p.put('drum', (0, 0, z + (i + 0.5) * h), (w - 0.06, w - 0.06, h - 0.004), turn=PI / 8, tint=0.88)
-    for t, long in ribs:
-        t *= PI; k = max(2, round(long / step))
-        for i in range(k):
-            last = i == k - 1
-            course(t, (i + 0.5) * step, 0.17, 0.26, 0.05, 'block', tint=PALE, long=step * (0.7 if last else 1))
-            if not last: course(t, (i + 0.5) * step, 0.095, 0.095, 0.12, 'shaft', tint=PALE * 1.06)  # the roll under it
-        for sg in (-1, 1):  # the first stones of the web hold to the rib a little longer than the rest
-            for i in range(2, k - 1): course(t + sg * 0.17 / curve((i + 0.5) * step)[0], (i + 0.5) * step, 0.2 * (1 - 0.18 * (i - 2)), 0.12, -0.08, f'mid_{i % 4}', tint=0.9)
-    top = z + math.sin(solid) * rad
-    for i, (x, y, dz, a) in enumerate(((-0.13, -0.1, 0.05, 0.2), (0.14, -0.06, 0.06, 1.7), (0.0, 0.15, 0.05, 0.1), (-0.05, 0.02, 0.18, 0.9))):  # the bonded filling behind it, broken off course by course
-        p.put(f'mid_{i}', (x, y, top + dz), (0.36, 0.25, 0.14), turn=a, tilt=(r.uniform(-0.06, 0.06), r.uniform(-0.06, 0.06)), tint=0.92)
+    # what is left of the vault: one low course of its springing, and the rubble it was filled with
+    z += 0.46; t = 0.0 if state == 'whole' else PI / 2; c, s_ = math.cos(t), math.sin(t)
+    p.put('block', (0, 0, z + 0.1), (0.68, 0.68, 0.2), turn=t, tint=0.95)
+    for i, (x, y, dz, w, d, h, a) in enumerate(((-0.15, -0.1, 0.29, 0.34, 0.3, 0.2, 0.1), (0.17, -0.13, 0.27, 0.28, 0.26, 0.15, 1.5), (0.07, 0.17, 0.3, 0.4, 0.24, 0.21, 0.05), (-0.03, 0.0, 0.42, 0.3, 0.24, 0.14, 0.7))):
+        p.put(f'mid_{i}', (x * c - y * s_, x * s_ + y * c, z + dz), (w, d, h), turn=a + t, tilt=(r.uniform(-0.07, 0.07), r.uniform(-0.07, 0.07)), tint=0.92, jitter=0.03)
+    for i in range(5): a = i * 1.3 + t; p.put(f'rubble_{i % 3}', (math.cos(a) * 0.27, math.sin(a) * 0.27, z + 0.24), np.array((0.18, 0.15, 0.12)) * r.uniform(0.7, 1.1), turn=a, tint=0.85, jitter=0.4)
     if state == 'cracked':
         for zz in (1.15, 1.9): p.put('hoop', (0.02, 0.01, zz), (0.84, 0.84, 0.09))
         for i in range(7): a = r.uniform(0, 6.3); p.put(f'rubble_{i % 3}', (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.05), np.array((0.22, 0.2, 0.15)) * r.uniform(0.5, 1), turn=a, jitter=0.4)

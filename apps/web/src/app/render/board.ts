@@ -1339,7 +1339,7 @@ export class BoardRenderer {
       mtx.makeShear(slope?.dx ?? (stair?.dx ?? 0) * rise, 0, 0, 0, 0, slope?.dz ?? (stair?.dy ?? 0) * rise);
       if (stair) mtx.multiply(this.apart); // on the slope two borders side by side would run into one bright band
       this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.25 * rise + 0.06 : l + 0.014 + this.proud, o.cell.y + 0.5));
-      this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]).multiplyScalar(stair ? 0.55 : 1)); // the treads must still read under it
+      this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]).multiplyScalar(stair ? 0.75 : 1)); // the treads must still read under it
     });
     this.overlay.count = cells.length;
     this.overlay.instanceMatrix.needsUpdate = true;

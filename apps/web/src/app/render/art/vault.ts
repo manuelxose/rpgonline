@@ -50,7 +50,7 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
   const room = (x: number, y: number) => isRoom(map, x, y), wall = (x: number, y: number) => isWall(map, x, y);
   const floor = (x: number, y: number) => { const p = shape.profile(x, y); return p ? p.lo * 0.5 : map.groundY(x, y); };
   /** Retaining wall in the plane z = -0.4 of a cell, from one height to another. */
-  const stack = (x: number, z: number, turn: number, cell: number, from: number, to: number, wide?: [number, number]) => {
+  const stack = (x: number, z: number, turn: number, cell: number, from: number, to: number, wide?: [number, number], end = '') => {
     const h = to - from;
     if (h < 0.05) return;
     put('core', { x, y: from, z, turn, cell, k: h, wide });
@@ -59,9 +59,9 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
       const off = (hash(z * 3.1, x) - 0.5) * 0.5, long = 0.45 + hash(x, z * 1.3) * 0.95;
       put(h > 2.8 && hash(z, x) < 0.5 ? 'ivy_b' : 'ivy_a', { x: x + Math.cos(turn) * off, y: to, z: z - Math.sin(turn) * off, turn, cell, k: long, wide: [0.7 + hash(z, x * 2.7) * 0.5, 1] });
     }
-    if (h < 0.75) { put('retain_half', { x, y: from, z, turn, cell, k: h / 0.5, wide }); return; }
+    if (h < 0.75) { put(`retain_half${end}`, { x, y: from, z, turn, cell, k: h / 0.5, wide }); return; }
     const n = Math.round(h), k = h / n;
-    for (let i = 0; i < n; i++) put('retain', { x, y: from + i * k, z, turn, cell, k, wide });
+    for (let i = 0; i < n; i++) put(`retain${end}`, { x, y: from + i * k, z, turn, cell, k, wide });
   };
 
   // ---- what each wall cell faces: the rooms beside it, or at a corner the one across
@@ -118,16 +118,18 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
   const bare = (x: number, y: number, d: number) => { const nx = x + DIRS[d]![0], ny = y + DIRS[d]![1]; return room(nx, ny) || (wall(nx, ny) && (!built(nx, ny) || map.groundY(nx, ny) < map.groundY(x, y) - 0.05)); };
   /** Round an outer corner a face stops where the next begins; towards a wall that only touches at the corner, or (inner) one that
    *  closes the corner in front, it runs on to it. */
-  const fit = (x: number, y: number, d: number, inner = false) => {
+  const fit = (x: number, y: number, d: number, inner = false, short = 0.13) => {
     const [dx, dy] = DIRS[d]!;
-    let px = x + 0.5, pz = y + 0.5, span = 1;
+    let px = x + 0.5, pz = y + 0.5, span = 1, end = ''; // '_end': it stops at a corner on its right, where its courses run over
     for (const q of [1, 3]) {
       const e = (d + q) % 4, [ex, ey] = DIRS[e]!, cx = x + dx + ex, cy = y + dy + ey;
       if (!bare(x, y, e) && !(inner && built(cx, cy) && map.groundY(cx, cy) > map.groundY(x, y) - 0.05)) continue;
       const on = wall(cx, cy) && map.groundY(cx, cy) > map.groundY(x, y) - 0.05 ? 1 : -1;
-      px += ex * 0.13 * on; pz += ey * 0.13 * on; span += 0.26 * on;
+      const by = on > 0 ? 0.13 : short;
+      if (on < 0 && ex === dy && ey === -dx) end = '_end';
+      px += ex * by * on; pz += ey * by * on; span += 2 * by * on;
     }
-    return { px, pz, wide: span === 1 ? undefined : [span, 1] as [number, number] };
+    return { px, pz, wide: span === 1 ? undefined : [span, 1] as [number, number], end };
   };
 
   // ---- the walls themselves, and long plain runs broken by a pier
@@ -135,11 +137,13 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
     const x = key % W, y = (key - x) / W, top = map.groundY(x, y);
     for (const [d, low] of f) {
       const [dx, dy] = DIRS[d]!, turn = d * Math.PI / 2, wet = isWet(map, x + dx, y + dy);
-      const { px, pz, wide } = room(x + dx, y + dy) ? fit(x, y, d) : { px: x + 0.5, pz: y + 0.5, wide: undefined };
-      stack(px + dx * 0.64, pz + dy * 0.64, turn, key, low - (wet ? 0.5 : 0), top, wide);
+      const { px, pz, wide, end } = room(x + dx, y + dy) ? fit(x, y, d) : { px: x + 0.5, pz: y + 0.5, wide: undefined, end: '' };
+      stack(px + dx * 0.64, pz + dy * 0.64, turn, key, low - (wet ? 0.5 : 0), top, wide, end);
       if (taken.has(`${x},${y},${d}`)) continue;
       const h = hash(x + d * 3, y), kind = h < 0.12 ? 'wall_d' : h < 0.4 ? 'wall_a' : h < 0.68 ? 'wall_b' : 'wall_c';
-      put(kind, { x: px, y: top, z: pz, turn, cell: key, fold: top, sink: SINK, wide });
+      // at a pier the teeth of its courses have to end inside it, and the end of a wall lies behind the pier's own face
+      const at = piers.has(`${x + 0.5},${y + 0.5}`) && room(x + dx, y + dy) ? fit(x, y, d, false, 0.16) : { px, pz, wide }, back = at.wide && at.wide[0] < 0.7 ? 0.05 : 0;
+      put(kind, { x: at.px - dx * back, y: top, z: at.pz - dy * back, turn, cell: key, fold: top, sink: SINK, wide: at.wide });
     }
     DIRS.forEach(([dx, dy], d) => { if (!f.has(d) && !built(x + dx, y + dy)) put('wall_back', { x: x + 0.5, y: top, z: y + 0.5, turn: d * Math.PI / 2, cell: key, fold: top, sink: SINK }); });
     // above lower ground, rock or another wall, it stands on masonry too
@@ -149,8 +153,8 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>):
       let low = top;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.inBounds(nx + i, ny + j)) low = Math.min(low, map.groundY(nx + i, ny + j));
       if (!wall(nx, ny)) low = Math.max(low, top - 2); // the rock comes up to there
-      const { px, pz, wide } = fit(x, y, d, true);
-      stack(px + dx * 0.64, pz + dy * 0.64, d * Math.PI / 2, key, low, top, wide);
+      const { px, pz, wide, end } = fit(x, y, d, true);
+      stack(px + dx * 0.64, pz + dy * 0.64, d * Math.PI / 2, key, low, top, wide, end);
     });
     // a joint three cells away from any pier gets one of its own
     for (const [jx, jy] of [[1, 0], [0, 1]] as const) {
@@ -310,7 +314,7 @@ export function vaultLamps(map: GameMap, places: Record<string, Place[]>): Lamp[
   };
   // pools of light with the dark between them: only the great fires reach far
   from('newel_lamp', [0, 1.45, 0], 0xff9640, 3.4, 4.6);
-  from('bay_shelf', [0, 1.5, 0.8], 0xffa550, 1.25, 2.6); from('bay_window', [0, 1.6, 0.85], 0xffa550, 2.8, 4); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.1, 2.4); from('bay_hearth', [0, 0.6, 0.85], 0xff9640, 5.5, 6); from('bay_arms', [0, 2.5, 0.9], 0xffa550, 1.3, 2.6);
+  from('bay_shelf', [0, 1.7, 0.8], 0xffa550, 1.25, 2.6); from('bay_window', [0, 1.6, 0.85], 0xffa550, 2.8, 4); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.1, 2.4); from('bay_hearth', [0, 0.6, 0.85], 0xff9640, 5.5, 6); from('bay_arms', [0, 2.5, 0.9], 0xffa550, 1.3, 2.6);
   from('tunnel', [0, 0.8, -0.1], water, 3.4, 4.6);
   for (const d of map.def.decor) {
     if (d.kind.startsWith('bay_') || !isKit(d.kind)) continue;
