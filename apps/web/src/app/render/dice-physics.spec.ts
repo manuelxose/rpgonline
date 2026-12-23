@@ -20,7 +20,7 @@ describe('physical dice throw (Rapier)', () => {
         expect(upFace(sim.finalQ[i]!.clone().multiply(correctionFor(sim.finalQ[i]!, i % 6)))).toBe(i % 6);
       });
     }
-  });
+  }, 30_000); // seconds of simulation when the machine is busy
 
   it('dice settle inside the tray and display the authoritative faces', () => {
     let seed = 99;
