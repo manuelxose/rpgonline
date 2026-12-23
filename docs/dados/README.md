@@ -1,6 +1,6 @@
 # Dados de ASHES
 
-Hito ASHES-DICE-01, 2026-12-23, rama `feature/dados`. Un solo catálogo de dados para el motor, la IA, el servidor y el cliente, con los siete dados de referencia como **perfil experimental** que la campaña no usa.
+Hito ASHES-DICE-01, 2026-12-23. Un solo catálogo de dados para el motor, la IA, el servidor y el cliente, con los siete dados de referencia como **perfil experimental** que la campaña no usa.
 
 | Documento | Contenido |
 |---|---|

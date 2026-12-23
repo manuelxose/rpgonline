@@ -1,6 +1,6 @@
 # Dados: entrega de ASHES-DICE-01
 
-2026-12-23, rama `feature/dados`, sin subir ni fusionar.
+2026-12-23, fusionado en `main` y sin subir.
 
 **Veredicto: `PARTIAL`.** El combate completo con los siete dados funciona y está demostrado en el navegador, con sus 42 caras en 3D y en 2D. Faltan las piezas de [Lo que falta](#lo-que-falta), y por eso no es `PASS_INTERNAL_SCOPE`. La activación del perfil de referencia en la campaña sigue siendo **NO-GO**: los datos no están verificados y el acto II sale más difícil.
 
