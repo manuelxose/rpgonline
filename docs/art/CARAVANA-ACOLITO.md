@@ -135,6 +135,11 @@ Pidió tres cosas antes de cerrar, hechas después de su veredicto y **no vuelta
 Quedan como pulido: algunas hojas planas en los arbustos, tallos oscuros al abrirse una mata, la camisa limpia de la mujer de la
 camilla, puntos claros en la tela de un clérigo y rocas algo blandas de cerca.
 
+### Rendimiento
+
+En una RTX 3070 portátil los cuatro ajustes van de 1,6 a 12,5 ms en juego. En una Iris Xe solo Baja va fluida (4,5 ms); Media y Alta
+rondan 50 ms. Tabla y método en [PERFORMANCE.md](PERFORMANCE.md).
+
 ## 5. Reglas en el motor, orden final e IA
 
 **Elegir al herido.** `endActivation` admite `woundedId`. El servidor solo acepta a uno que siga en el tablero y al que llegue el
