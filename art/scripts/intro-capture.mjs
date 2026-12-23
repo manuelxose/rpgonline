@@ -77,7 +77,7 @@ if (stills.length) for (const t of stills) { for (let i = 0; i < 8; i++) await p
 else {
   for (let f = 0; f < (FLIGHT + HOLD) * FPS; f++) await film(f / FPS, `f-${String(f).padStart(4, '0')}`);
   const video = `apps/web/public/assets/intros/${mapId}.webm`;
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', `${dir}/f-%04d.jpg`, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '1250k', '-deadline', 'good', '-cpu-used', '3', '-row-mt', '1', '-pix_fmt', 'yuv420p', '-an', video]);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', `${dir}/f-%04d.jpg`, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '1250k', '-deadline', 'good', '-cpu-used', '3', '-row-mt', '1', '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-an', video]); // the JPEGs' full range broke Chrome's VP9 decoder
   console.log('video', video);
 }
 await browser.close();
