@@ -2188,6 +2188,7 @@ export class BoardRenderer {
       if (this.woodland && this.escort) watch.push(this.escort.actor.root.position.clone().setY(this.escort.actor.root.position.y + 0.5));
       for (const v of this.units.values()) if (!v.unit.dead && (this.woodland || v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
+      if (this.woodland) { for (const v of this.units.values()) this.layRings(v.mini.root); if (this.escort) this.layRings(this.escort.actor.root); }
       this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
       if (this.gorge) this.seeThrough();
@@ -2200,6 +2201,15 @@ export class BoardRenderer {
     this.updatePieces(); // the view centre pans every frame
     if (this.shadersReady()) this.draw(dt);
   };
+
+  /** On a bank a level ring sinks on one side: it leans with the land under the figure. */
+  private layRings(root: THREE.Object3D) {
+    const { x, z } = root.position, was = root.userData['laid'] as [number, number, number] | undefined, yaw = root.rotation.y;
+    if (was && was[0] === x && was[1] === z && was[2] === yaw) return;
+    root.userData['laid'] = [x, z, yaw];
+    const d = 0.3, tilt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(this.landAt(x - d, z) - this.landAt(x + d, z), 2 * d, this.landAt(x, z - d) - this.landAt(x, z + d)).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw));
+    root.traverse((o) => { if ((o as THREE.Mesh).geometry?.type === 'RingGeometry') o.quaternion.copy(tilt); });
+  }
 
   /** What stands before the view centre, the hero in play, the cursor and the figures nearest the centre melts (roots.ts, xray). */
   private seeThrough() {

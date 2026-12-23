@@ -27,33 +27,42 @@ const NOISE = `
  * stone over the baked atlas, whose texels are too few for a boulder seen from close by.
  */
 export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?: boolean; moss?: number; grain?: boolean }): THREE.MeshStandardMaterial {
+  const wood = o.moss === 0.7;
   m.vertexColors = false; // the colours are instructions, not paint
   if (o.leaf) { m.side = THREE.DoubleSide; m.alphaTest = 0.42; m.transparent = false; }
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, ...(o.grain && { aSoil: air.soil, aRelief: air.relief }) });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase;' + (wood ? ' varying vec4 vStem;' : ''))
       .replace('#include <project_vertex>', `
         vec4 wp = vec4(transformed, 1.0); vec3 wnv = objectNormal;
         #ifdef USE_BATCHING
           wp = batchingMatrix * wp; wnv = mat3(batchingMatrix) * wnv;
         #endif
         wp = modelMatrix * wp;
+        ${wood ? `#ifdef USE_BATCHING
+          vStem = vec4(batchingMatrix[3].xyz, color.a * 10.0 * length(batchingMatrix[1].xyz));
+        #endif` : ''}
         ${o.leaf ? `float gust = 0.55 + 0.45 * sin(aTime * 0.37 + wp.x * 0.11 + wp.z * 0.07), ph = color.g * 6.2832;
         wp.xyz += color.r * gust * vec3(sin(aTime * 1.1 + ph + wp.x * 0.35) * 0.07 + sin(aTime * 3.7 + ph * 3.0) * 0.016, sin(aTime * 1.9 + ph * 2.0) * 0.022, cos(aTime * 0.9 + ph + wp.z * 0.3) * 0.055);` : ''}
         vWp = wp.xyz; vWn = normalize(wnv); vOpen = color.b; vPhase = color.g;
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
+      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; ${wood ? 'varying vec4 vStem;' : ''} ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${o.melt ? `float hide = 1.0 - smoothstep(1.5, 4.0, length(vWp - aEye));
         for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) continue; ${o.moss === 0.9 ? 's.w = min(s.w, 1.7);' : ''}
+          ${wood ? `// a trunk or the stems of a bush go whole or stay whole: cut where the eye passes they look like broken pipes
+          vec2 run = s.xz - aEye.xz; float far = length(run), u = dot(vStem.xz - aEye.xz, run) / (far * far), w = min(s.w, 1.3);
+          if (u < 1.0 - 0.25 / far && vStem.y + vStem.w > mix(aEye.y, s.y, u) - 0.35) hide = max(hide, 1.0 - smoothstep(w * 0.7, w * 0.85, length(vStem.xz - aEye.xz - run * u)));
+          continue;` : ''}
           vec3 d = s.xyz - aEye; float L = length(d); d /= L; vec3 r = vWp - aEye; float a = dot(r, d); ${o.leaf ? 'if (i > 0) s.w *= 1.35; if (a > L - 0.25) continue;' : 'if (a > L - 0.6) continue;'}
           hide = max(hide, (1.0 - smoothstep(s.w * 0.55, s.w, length(r - d * a))) * ${o.leaf ? 'smoothstep(L - 0.25, L - 0.7, a)' : 'smoothstep(L - 0.6, L - 1.5, a) * smoothstep(-0.1, 0.5, vWp.y - s.y)'}); } // low rocks and the feet of trees stay whole: a hollow ring of stone hides as much and looks broken
         // crowns open over the cells a hero is choosing among: follow the sight line down to the ground and ask it
-        vec3 ray = vWp - aEye; if (ray.y < -0.05) { vec3 g = vWp; float h = 1.0;
+        vec3 ray = vWp - aEye; if (${wood ? 'false' : 'ray.y < -0.05'}) { vec3 g = vWp; float h = 1.0;
           for (int i = 0; i < 3; i++) { g = aEye + ray * ((h - aEye.y) / ray.y); h = texture2D(aTint, clamp(g.xz / aSize, 0.0, 1.0)).b * 8.0 - 2.0; }
           vec2 q = g.xz / aSize; float in01 = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
           hide = max(hide, in01 * 0.97 * smoothstep(0.2, 0.75, texture2D(aTint, clamp(q, 0.0, 1.0)).g) * smoothstep(1.3, 2.3, vWp.y - h)); }
+        ${o.leaf ? 'hide = max(hide, 0.97 * smoothstep(0.3, 0.8, texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).g) * smoothstep(0.1, 0.28, vWp.y - texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).b * 8.0 + 2.0)); // a fern does not hide the cell it grows in' : ''}
         if (hide > 0.1 + 0.85 * (wn(vWp * 6.0) * 0.65 + wn(vWp * 17.0) * 0.35)) discard;` : ''}`)
       .replace('#include <color_fragment>', `
         ${o.leaf ? 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.78) * mix(vec3(0.84, 0.9, 0.82), vec3(1.08, 1.02, 0.92), vPhase) * mix(0.45, 1.0, vOpen);' : 'diffuseColor.rgb *= mix(0.55, 1.0, vOpen);'}
@@ -87,7 +96,7 @@ function withHeightFogBatched(m: THREE.MeshStandardMaterial) {
 
 /** Shallow, clear, running: the bed shows through and the surface only bends the light. */
 export function brookMaterial(): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color: 0x1c322c, roughness: 0.06, metalness: 0, transparent: true, depthWrite: false });
+  const m = new THREE.MeshStandardMaterial({ color: 0x1c322c, roughness: 0.13, metalness: 0, transparent: true, depthWrite: false });
   m.onBeforeCompile = (sh) => {
     sh.uniforms['aTime'] = air.time;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float deep; varying float vDeep; varying vec2 vRun; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRun = uv; vWp = position; vDeep = deep;');
@@ -97,9 +106,9 @@ export function brookMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <map_fragment>', `
         float e = 0.02, h0 = ripple(vRun); vec2 slope = vec2(ripple(vRun + vec2(e, 0.0)) - h0, ripple(vRun + vec2(0.0, e)) - h0) / e;
         float bank = 1.0 - smoothstep(0.015, 0.07, vDeep); // the edges break white over the stones
-        float foam = bank * smoothstep(0.4, 0.85, wn(vec3(vWp.xz * 11.0, aTime * 0.9)) * 0.6 + wn(vec3(vWp.xz * 4.0, aTime * 0.4)) * 0.4) * 0.7;
+        float foam = bank * smoothstep(0.4, 0.85, wn(vec3(vWp.xz * 11.0, aTime * 0.9)) * 0.6 + wn(vec3(vWp.xz * 4.0, aTime * 0.4)) * 0.4) * 0.4;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.77, 0.74), foam * 0.75); diffuseColor.a = max(mix(0.3, 0.74, smoothstep(0.03, 0.2, vDeep)), foam * 0.8) * smoothstep(0.0, 0.02, vDeep);`)
-      .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(slope.x * 0.055, 0.0, slope.y * 0.055, 0.0)).xyz);');
+      .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(slope.x * 0.036, 0.0, slope.y * 0.036, 0.0)).xyz);');
   };
   m.customProgramCacheKey = () => 'woodland-brook';
   return m;

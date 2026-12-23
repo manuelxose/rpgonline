@@ -87,11 +87,12 @@ recuerda al de la hoja girado; lo que cambia es que todo gira alrededor de la ca
 | Puerta | Qué | Estado |
 |---|---|---|
 | A | Concepto y plano | **Aprobada** en segunda revisión independiente |
-| B–E | Volumen, geometría, PBR, terreno | En curso: bosque y suelo ya en el juego, sin revisión independiente; faltan caravana, campamento y guarida |
-| F | Personajes y animación | Pendiente |
-| G | Luz, sonido y cinemática | Pendiente |
-| H–I | Integración, partida y multijugador | Pendiente |
-| J | Comparación con el puente y la Torre Quebrada | Pendiente |
+| B–E | Volumen, geometría, PBR, terreno | **Aprobadas con correcciones** (segunda revisión independiente) |
+| F | Personajes y animación | PUERTA_F |
+| G | Luz, sonido y cinemática | PUERTA_G |
+| H | Legibilidad e integración | **Aprobada con correcciones** (tercera revisión; la segunda la rechazó) |
+| I | Partida, multijugador y persistencia | PUERTA_I |
+| J | Comparación con el puente y la Torre Quebrada | **Aprobada**: mejor en vegetación y suelo; por debajo en silueta icónica (puente) y contraste de luz (torre) |
 
 ### Primera revisión independiente de B–J (2026-12-23)
 
@@ -107,6 +108,19 @@ Rechazó la vegetación (E) y la legibilidad (H); el resto, aprobado con correcc
 | Corteza de roble como escamas | Placas redondas con borde negro | Crestas largas que se abren y se juntan |
 | Barro metálico, espuma de papel, raíces cortadas, aros hundidos | Brillo directo, umbral, piezas junto a troncos, profundidad | Corregido en `ground.ts`, `living.ts`, `dress.ts` y `board.ts` |
 | Fuego colgando bajo la lona | Mal situado | Arde la paja de la caja rota |
+
+### Segunda y tercera revisión (2026-12-23)
+
+| Defecto | Causa | Corrección |
+|---|---|---|
+| Un arbusto tapaba al héroe (rechazo de H) | Las matas bajas no se abrían delante de las figuras, ni ante el acólito | Se abren para héroes, bestias y acólito; un helecho no tapa la casilla que se puede pisar |
+| Troncos cortados a media altura, rocas como aros huecos | La transparencia se calculaba por trozos | Un tronco o los tallos de un arbusto se quitan enteros o se quedan enteros; las rocas bajas no se tocan |
+| Aros hundidos por un lado en las orillas | El aro era horizontal | Se inclina con el terreno (`layRings`) |
+| Los clérigos sentados parecían llevar una toalla y la sangre, manchas de vaca (rechazo de F) | Torso desnudo sobre tela clara; manchas grandes de borde nítido | Camisa oscura con mangas, venda en cintura y frente, manchas pequeñas y oscuras en el centro |
+| Musgo como piel de reptil | Cojines cerrados en la textura | Manto continuo, sin celdas |
+| Campo de batalla sin foco y oscuro | Restos repartidos por igual | Estandarte caído, escudos, barro pisado y un fuego junto al gran tronco |
+| Espuma en rayas blancas, llamas de papel, charcos de plástico | Umbral, pocas capas, reflejo del cielo | Espuma solo en la orilla, once lenguas por fuego, charcos sin reflejo blanco |
+| Un plano sin sujeto y la bestia cortada en la película | Recorrido entre la maleza | La cámara pasa por encima de la guarida |
 
 ## 5. Reglas en el motor, orden final e IA
 

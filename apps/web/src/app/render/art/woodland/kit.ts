@@ -50,7 +50,11 @@ export function loadKits(renderer: THREE.WebGLRenderer): Promise<Kit> {
         pieces.set(name!, piece);
       }
     }));
-    for (const p of pieces.values()) p.lods = p.lods.filter(Boolean);
+    for (const p of pieces.values()) {
+      p.lods = p.lods.filter(Boolean);
+      // how tall the whole piece is, in the spare channel of the instructions: wood fades as one, not in slices (living.ts)
+      for (const { geo } of p.lods.flat()) { const c = geo.getAttribute('color'); if (c) for (let i = 0; i < c.count; i++) c.setW(i, Math.min(1, p.height / 10)); }
+    }
     return { pieces, materials };
   })();
 }
@@ -86,6 +90,7 @@ export function batch(kit: Kit, puts: readonly Put[], ground: (x: number, z: num
     q.setFromEuler(e.set(put.lean?.[0] ?? 0, put.yaw ?? 0, put.lean?.[1] ?? 0, 'YXZ'));
     if (put.lay) { const d = Math.max(0.3, p.radius * s * 0.7); n.set(ground(put.x - d, put.z) - ground(put.x + d, put.z), 2 * d, ground(put.x, put.z - d) - ground(put.x, put.z + d)).normalize(); q.premultiply(new THREE.Quaternion().setFromUnitVectors(UP, n)); at.y = (at.y + (ground(put.x - d, put.z) + ground(put.x + d, put.z) + ground(put.x, put.z - d) + ground(put.x, put.z + d)) / 4 + (put.y ?? 0)) / 2; }
     else if (p.lods.length > 1) for (const [x, z] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]] as const) at.y = Math.min(at.y, ground(put.x + x * s, put.z + z * s) + (put.y ?? 0)); // a tree on a bank stands in it, not over its edge
+    if (/^(stump|root)/.test(put.p)) at.y -= 0.05 * s; // their roots go into the earth, they do not lie on it
     m.compose(at, q, n.set(s, s, s));
     const parts: Slot[] = [];
     for (const mat of keysOf(p)) { const b = batches.get(mat)!; for (let i = 0; i < widest(p, mat); i++) {
