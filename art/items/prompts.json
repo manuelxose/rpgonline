@@ -52,23 +52,6 @@
    ],
    "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Toll Mace\", a mace of soot-black iron and hot brass, hammer marks, slag. Nobody crossed the bridge without paying. Hardly anybody.\nRow 1, column 2: \"Quarry Maul\", a hammer held in two hands of weathered stone and grave-worn steel. You lift it once. The weight does the rest.\nRow 1, column 3: \"Boar Spear\", a spear held in two hands of living root, bark and moss. The iron crossbar keeps it from climbing the shaft.\nRow 2, column 1: \"Old Bridge Halberd\", a halberd held in two hands of soot-black iron and hot brass, hammer marks, slag. The hook on the back is the part the guards used.\nRow 2, column 2: \"Reed Reaper\", a scythe held in two hands of bog oak, wet reed and verdigris. One pass, one clearing.\nRow 2, column 3: \"Fairground Cudgel\", a club of living root, bark and moss. It won three hams and cost two teeth, none of them its owner's.\nRow 3, column 1: \"Chain Flail\", a flail of soot-black iron and hot brass, hammer marks, slag. It goes over shields. When it misses, it comes back.\nRow 3, column 2: \"Throwing Hatchets\", a thrown weapon of living root, bark and moss. Three on the belt and none for show.\nRow 3, column 3: \"Rootstock Hook\", a polehook of living root, bark and moss. Root bent over a fire. What it catches comes along."
   },
-  "items-04": {
-   "size": "square 1:1",
-   "cols": 3,
-   "rows": 3,
-   "cells": [
-    "mourner_sickle",
-    "hedge_bow",
-    "heron_bow",
-    "laminated_bow",
-    "gate_crossbow",
-    "sleeve_crossbow",
-    "shepherd_sling",
-    "fowler_net",
-    "whistling_bow"
-   ],
-   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Mourner's Sickle\", a sickle of grey ash, charred wood, one dull ember. It cuts the threads when there is nothing left to sew.\nRow 1, column 2: \"Hedge Bow\", a light bow held in two hands of living root, bark and moss. Short, ugly and always to hand.\nRow 1, column 3: \"Heron Bow\", a longbow held in two hands of bog oak, wet reed and verdigris. The heron teaches it: still, and then not.\nRow 2, column 1: \"Laminated Bow\", a composite bow held in two hands of yellowed bone, sinew and horn. Horn, yew and sinew. A day to string, a lifetime to shoot.\nRow 2, column 2: \"Postern Crossbow\", a crossbow held in two hands of soot-black iron and hot brass, hammer marks, slag. One shot a turn. The second is rarely needed.\nRow 2, column 3: \"Sleeve Crossbow\", a hand crossbow of blackened leather and dull violet-black metal. People watch the other hand.\nRow 3, column 1: \"Shepherd's Sling\", a sling of living root, bark and moss. The stones are free.\nRow 3, column 2: \"Fowler's Net\", a exotic weapon held in two hands of bog oak, wet reed and verdigris. Lead at the edges and patience in the middle.\nRow 3, column 3: \"Whistling Bow\", a exotic weapon held in two hands of yellowed bone, sinew and horn. Its arrows carry a hollow bone. The others hear whose turn it is."
-  },
   "items-05": {
    "size": "square 1:1",
    "cols": 3,
@@ -425,6 +408,49 @@
     "last_inn_key.hollow"
    ],
    "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Book Without a Last Chapter\", a relic of blackened leather and dull violet-black metal. You may read the last line again. Twice.\nColumn 1, bottom: \"Book That Ends\", a relic of blackened leather and dull violet-black metal. It has the ending written. And it reads ahead of you.\nColumn 2, top: \"Compass of the Lost North\", a relic of soot-black iron and hot brass, hammer marks, slag. It does not point north. It points the way back.\nColumn 2, bottom: \"Lodestone Compass\", a relic of soot-black iron and hot brass, hammer marks, slag. It takes you the long way round. Once is enough.\nColumn 3, top: \"Key to the Last Inn\", a relic of grey ash, charred wood, one dull ember. There is always one bed left. Nobody asks whose it was.\nColumn 3, bottom: \"Innless Key\", a relic of grey ash, charred wood, one dull ember. They will not let him in yet either."
+  },
+  "items-18": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "mourner_sickle",
+    "hedge_bow",
+    "heron_bow",
+    "laminated_bow",
+    "gate_crossbow",
+    "sleeve_crossbow",
+    "shepherd_sling",
+    "fowler_net",
+    "whistling_bow"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. Nobody holds them: no hands, no arms, no people, no lines between squares.\nRow 1, column 1: \"Mourner's Sickle\", a sickle of grey ash, charred wood, one dull ember. It cuts the threads when there is nothing left to sew.\nRow 1, column 2: \"Hedge Bow\", a two-handed light bow of living root, bark and moss. Short, ugly and always to hand.\nRow 1, column 3: \"Heron Bow\", a two-handed longbow of bog oak, wet reed and verdigris. The heron teaches it: still, and then not.\nRow 2, column 1: \"Laminated Bow\", a two-handed composite bow of yellowed bone, sinew and horn. Horn, yew and sinew. A day to string, a lifetime to shoot.\nRow 2, column 2: \"Postern Crossbow\", a two-handed crossbow of soot-black iron and hot brass, hammer marks, slag. One shot a turn. The second is rarely needed.\nRow 2, column 3: \"Sleeve Crossbow\", a hand crossbow of blackened leather and dull violet-black metal. People watch the other hand.\nRow 3, column 1: \"Shepherd's Sling\", a sling of living root, bark and moss. The stones are free.\nRow 3, column 2: \"Fowler's Net\", a two-handed exotic weapon of bog oak, wet reed and verdigris. Lead at the edges and patience in the middle.\nRow 3, column 3: \"Whistling Bow\", a two-handed exotic weapon of yellowed bone, sinew and horn. Its arrows carry a hollow bone. The others hear whose turn it is."
+  },
+  "items-19": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "antler_bow",
+    "widow_longbow",
+    "storm_recurve",
+    "siege_arbalest",
+    "double_handbow",
+    "chain_harpoon",
+    "ash_musket",
+    "mist_bow",
+    "veil_powder"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. Nobody holds them: no hands, no arms, no people, no lines between squares.\nRow 1, column 1: \"Antler Bow\", a two-handed light bow of living root, bark and moss. The stag never stood still. The bow does not ask you to.\nRow 1, column 2: \"Widow's Longbow\", a two-handed longbow of blackened leather and dull violet-black metal. It always looks for whoever has been left alone.\nRow 1, column 3: \"Storm Recurve\", a two-handed composite bow of pale brass, worn gold leaf, candle warmth. The string hums before you let it go.\nRow 2, column 1: \"Siege Arbalest\", a two-handed crossbow of soot-black iron and hot brass, hammer marks, slag. It was invented for gates.\nRow 2, column 2: \"Double Handbow\", a hand crossbow of soot-black iron and hot brass, hammer marks, slag. Two strings and a single opinion.\nRow 2, column 3: \"Chain Harpoon\", a two-handed exotic weapon of bog oak, wet reed and verdigris. It fishes on dry land.\nRow 3, column 1: \"Ash Musket\", a two-handed firearm of grey ash, charred wood, one dull ember. It loads with what is left of the others.\nRow 3, column 2: \"Mist Bow\", a two-handed exotic weapon of bog oak, wet reed and verdigris. After the shot, only mist is left where you stood.\nRow 3, column 3: \"Veil Powder\", a small open pouch of blackened leather spilling fine violet-grey powder. One pinch and you are no longer where they look."
+  },
+  "items-20": {
+   "size": "square 1:1",
+   "cols": 1,
+   "rows": 1,
+   "cells": [
+    "hollow_shard"
+   ],
+   "prompt": "A sheet of 1 separate object in a strict grid of 1 columns by 1 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. Nobody holds them: no hands, no arms, no people, no lines between squares.\nRow 1, column 1: \"Shard of the Hollow\", a single jagged splinter of black glassy stone with a dull violet light caught inside. It offers help. It never says in exchange for what."
   }
  }
 }

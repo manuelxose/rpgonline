@@ -170,7 +170,7 @@ Sin representación en el mercado: mapa.
 | VALIDATED | 0 |
 | BALANCED | 0 |
 | GAMEPLAY_READY | 186 |
-| ART_READY | 167 |
-| ART_PENDING | 19 |
+| ART_READY | 168 |
+| ART_PENDING | 18 |
 
 Cartas de arma con su propia tirada: 59.

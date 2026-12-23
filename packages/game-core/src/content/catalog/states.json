@@ -152,7 +152,7 @@
 "mending_wax": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "fireproof_rag": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "bitter_root": {"state":"GAMEPLAY_READY","art":"ART_READY"},
-"hollow_shard": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
+"hollow_shard": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "bone_flute": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "phoenix_egg_shell": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "last_flame_hammer": {"state":"GAMEPLAY_READY","art":"ART_READY"},
