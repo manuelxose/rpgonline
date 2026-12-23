@@ -58,9 +58,10 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
         ${rich ? '' : '/* medium and low keep one projection */'}
         float steep = 1.0 - smoothstep(0.6, 0.8, gN.y);
         if (steep > 0.01) { // banks and rock faces: the rock seen from both sides
-          vec3 an = abs(gN); float k = an.z / (an.x + an.z + 1e-3);
-          vec4 rx = texture(uC, vec3(vP.zy / 3.0, 6.0)), rz = texture(uC, vec3(vP.xy / 3.0, 6.0)), sx = texture(uC, vec3(vP.zy / 3.0, 7.0)), sz = texture(uC, vec3(vP.xy / 3.0, 7.0));
-          vec4 face = mix(mix(rx, rz, k), mix(sx, sz, k), smoothstep(0.35, 0.6, gn(vP.xz * 0.7 + vP.y) - vB.z * 0.5)), fn = mix(texture(uN, vec3(vP.zy / 3.0, 6.0)), texture(uN, vec3(vP.xy / 3.0, 6.0)), k);
+          vec3 an = abs(gN); float k = smoothstep(0.42, 0.58, an.z / (an.x + an.z + 1e-3) + (gn(vP.xz * 1.7 + vP.y * 1.3) - 0.5) * 0.3); // one side or the other: both at once weave a cloth out of rock
+          vec4 rx = texture(uC, vec3(vP.zy / 3.0, 6.0)), rz = texture(uC, vec3(vP.xy / 3.0, 6.0)), sx = texture(uC, vec3(vP.zy / 3.0, 1.0)), sz = texture(uC, vec3(vP.xy / 3.0, 1.0)); // earth without a direction: claw marks or slabs down a bank read as thatch
+          float soil01 = smoothstep(0.3, 0.55, gn(vP.xz * 0.7 + vP.y) * 0.6 + 0.32 - vB.z * 0.8);
+          vec4 face = mix(mix(rx, rz, k), mix(sx, sz, k), soil01), fn = mix(mix(texture(uN, vec3(vP.zy / 3.0, 6.0)), texture(uN, vec3(vP.xy / 3.0, 6.0)), k), mix(texture(uN, vec3(vP.zy / 3.0, 1.0)), texture(uN, vec3(vP.xy / 3.0, 1.0)), k), soil01);
           alb = mix(alb, face.rgb, steep); gRough = mix(gRough, fn.z, steep); gOcc = mix(gOcc, fn.w, steep); nxy = mix(nxy, fn.xy * 2.0 - 1.0, steep * 0.7);
         }
         // broad stains, so a clearing is not one colour

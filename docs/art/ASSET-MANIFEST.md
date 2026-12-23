@@ -12,6 +12,9 @@ El [manifiesto generado](../../art/manifests/assets.json) cataloga los archivos 
 | `assets/libs/basis/basis_transcoder.{js,wasm}` | Copia de `three/examples/jsm/libs/basis` hecha por `tools/optimize-glb.mjs` | Apache-2.0 (Binomial) |
 | `assets/models/characters/*.glb` | Generador `characters.py`, mallas, animación y exportador `character_*.py`; meshopt con `tools/compress-character.mjs` | Propia |
 | `assets/models/characters/{cultist,morvane}.glb` | Base anatómica MPFB (CC0), telas simuladas en Blender con `robed_figure.py` y esqueleto de `hero_rig.py` | Propia sobre CC0 |
+| `assets/models/environment/caravan/{forest,den,caravan,camp,chest}_kit.glb` | «El acólito de Saradyn»: `forest_kit*.py`, `den_kit*.py`, `caravan_kit.py`, `camp_kit.py` y `chest_kit.py` de `art/scripts`, esculpido y horneado propio con masters en `art/blender/caravana/`. KTX2 y meshopt, tres niveles de detalle en los árboles. Los reutiliza el editor de mundos | Propia |
+| `assets/models/characters/{acolyte,wounded_cleric_a,wounded_cleric_b,wounded_cleric_c}.glb` | Base anatómica MPFB (CC0); telas, pintura, esqueleto y clips con `art/scripts/folk_*.py` | Propia sobre CC0 |
+| `assets/intros/saradyn_escort.webm` | Entrada de la misión rodada dentro del juego con `art/scripts/intro-capture.mjs` | Propia |
 | `assets/campaign/*.webp` | `art/campaign/prompts.json`, imágenes de OpenAI con `campaign-art.mjs` y `campaign_assets.py`. Ver [CAMPANA.md](../CAMPANA.md) §6 | Propia |
 | `art/*.webp` | Hito 03, imágenes de OpenAI según `docs/MANIFIESTO-DE-ASSETS.md`. Solo se conserva la versión WebP | Propia |
 | `art/citadel-{plate,cloth,flow,light}.webp` | Capas y mapas de movimiento de la portada, recortados de `art/citadel.webp` con `art/scripts/citadel_motion.py`. Los lee `ui/menu-scene.ts` | Propia |

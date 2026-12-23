@@ -93,6 +93,21 @@ recuerda al de la hoja girado; lo que cambia es que todo gira alrededor de la ca
 | H–I | Integración, partida y multijugador | Pendiente |
 | J | Comparación con el puente y la Torre Quebrada | Pendiente |
 
+### Primera revisión independiente de B–J (2026-12-23)
+
+Rechazó la vegetación (E) y la legibilidad (H); el resto, aprobado con correcciones. Lo que se cambió:
+
+| Defecto | Causa | Corrección |
+|---|---|---|
+| Las copas tapaban el tablero | Solo se abrían sobre las figuras | Se abren también en el centro de la vista, con radio según la distancia |
+| Plantas negras, copas a medias oscuras | La cara trasera de la hoja leía su normal en un marco sin girar | Se gira el marco completo en `living.ts` |
+| Bestias invisibles en la guarida | El pelaje claro solo se aplicaba en mapas con luz de cripta | Se aplica también en el bosque |
+| Dos clérigos posando igual | Compartían postura, con un codo en alto | Dos posturas de herido y otra orientación |
+| Taludes y rocas rayados | Suelo arañado y losas proyectados en vertical | Tierra sin dirección; roca solo donde la pide el terreno |
+| Corteza de roble como escamas | Placas redondas con borde negro | Crestas largas que se abren y se juntan |
+| Barro metálico, espuma de papel, raíces cortadas, aros hundidos | Brillo directo, umbral, piezas junto a troncos, profundidad | Corregido en `ground.ts`, `living.ts`, `dress.ts` y `board.ts` |
+| Fuego colgando bajo la lona | Mal situado | Arde la paja de la caja rota |
+
 ## 5. Reglas en el motor, orden final e IA
 
 **Elegir al herido.** `endActivation` admite `woundedId`. El servidor solo acepta a uno que siga en el tablero y al que llegue el

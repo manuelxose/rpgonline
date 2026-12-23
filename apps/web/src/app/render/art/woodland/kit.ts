@@ -85,6 +85,7 @@ export function batch(kit: Kit, puts: readonly Put[], ground: (x: number, z: num
     const p = kit.pieces.get(put.p)!, s = put.s ?? 1, at = new THREE.Vector3(put.x, ground(put.x, put.z) + (put.y ?? 0), put.z);
     q.setFromEuler(e.set(put.lean?.[0] ?? 0, put.yaw ?? 0, put.lean?.[1] ?? 0, 'YXZ'));
     if (put.lay) { const d = Math.max(0.3, p.radius * s * 0.7); n.set(ground(put.x - d, put.z) - ground(put.x + d, put.z), 2 * d, ground(put.x, put.z - d) - ground(put.x, put.z + d)).normalize(); q.premultiply(new THREE.Quaternion().setFromUnitVectors(UP, n)); at.y = (at.y + (ground(put.x - d, put.z) + ground(put.x + d, put.z) + ground(put.x, put.z - d) + ground(put.x, put.z + d)) / 4 + (put.y ?? 0)) / 2; }
+    else if (p.lods.length > 1) for (const [x, z] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]] as const) at.y = Math.min(at.y, ground(put.x + x * s, put.z + z * s) + (put.y ?? 0)); // a tree on a bank stands in it, not over its edge
     m.compose(at, q, n.set(s, s, s));
     const parts: Slot[] = [];
     for (const mat of keysOf(p)) { const b = batches.get(mat)!; for (let i = 0; i < widest(p, mat); i++) {

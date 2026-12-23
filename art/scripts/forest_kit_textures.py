@@ -79,17 +79,17 @@ def relief(h, strength=1., wrap=True):
 
 
 def oak(h, w, rng):
-    """Interlacing ridges broken into plates, black fissures between them, fibrous faces, algae and lichen."""
-    big = noise(h, w, rng, 1.9, 1, 2.6, 1, 14); wy, wx = noise(h, w, rng, 1.8, 1, 1.4, 1, 40) * .16, noise(h, w, rng, 1.7, 1, 2.2, 1, 60) * .34 + big * .22
-    e, v, _, _ = cells(h, w, rng, 13, 4, (wy, wx)); e2, v2, _, _ = cells(h, w, rng, 24, 13, (wy * 2.6 + noise(h, w, rng, 1.5, lo=4) * .18, wx * 2.2), .95)
+    """Long ridges that part and join along the trunk, soft cracks across them, fibrous faces, algae and lichen. No closed outline: rounded plates with a black edge read as scales."""
+    big = noise(h, w, rng, 1.9, 1, 2.6, 1, 14); wy, wx = noise(h, w, rng, 1.8, 1, 1.4, 1, 40) * .16, noise(h, w, rng, 1.7, 1, 2.2, 1, 60) * .30 + big * .20 + noise(h, w, rng, 1.2, 1, 1.6, 12, 160) * .07
+    e, v, _, _ = cells(h, w, rng, 17, 2, (wy, wx)); e2, v2, _, _ = cells(h, w, rng, 26, 11, (wy * 2.6 + noise(h, w, rng, 1.5, lo=4) * .18, wx * 2.2), .95)
     width = .13 + .05 * noise(h, w, rng, 1.6, 1, 2, 2, 20); ridge = step(0, 1, np.clip((e - .02) / np.maximum(width * 2.1, .07), 0, 1)) ** .8; crack = step(0, .10, e2 + .02 * noise(h, w, rng, 1.2, lo=12))
     fibre, grit = noise(h, w, rng, .95, 1, 7, 10), noise(h, w, rng, .7, lo=60)
-    H = 34 * ridge + 9 * ridge * (v - .5) + 7 * ridge * crack + 5 * ridge * (v2 - .5) + ridge * 3.0 * fibre + 1.0 * grit + 5 * big * ridge + (1 - ridge) * 2.5 * fibre
+    H = 27 * ridge + 6 * ridge * (v - .5) + 4 * ridge * crack + 5 * ridge * (v2 - .5) + ridge * 4.2 * fibre + 1.0 * grit + 5 * big * ridge + (1 - ridge) * 2.5 * fibre
     n, ao = relief(H, .85)
-    c = mix(lin(.155, .115, .085) * np.ones((h, w, 1)), lin(.375, .325, .265), ridge * (.55 + .45 * crack)); c = mix(c, lin(.52, .475, .405), step(.3, 1.6, fibre * .5 + v2 * 1.6 - .5 + .3 * grit) * ridge * crack * .75)
+    c = mix(lin(.205, .165, .13) * np.ones((h, w, 1)), lin(.375, .33, .275), ridge * (.75 + .25 * crack)); c = mix(c, lin(.52, .475, .405), step(.3, 1.6, fibre * .5 + v2 * 1.6 - .5 + .3 * grit) * ridge * crack * .75)
     c = mix(c, lin(.30, .22, .155), step(.2, 1.8, noise(h, w, rng, 1.7, 1, 2, 3, 60)) * .45); alga = step(.1, 1.7, noise(h, w, rng, 1.9, lo=1, hi=30) + .35 * fibre)
     c = mix(c, lin(.30, .315, .215), alga * .42); spot, _, _, _ = cells(h, w, rng, 17, 17, (noise(h, w, rng, 1.4, lo=6) * .35, noise(h, w, rng, 1.4, lo=6) * .35)); lichen = step(.30, .40, spot + .04 * grit) * step(.35, .9, noise(h, w, rng, 1.8, lo=2, hi=20)) * ridge
-    c = mix(c, lin(.55, .575, .47), lichen * .7); return c * (1 + .09 * grit)[..., None], n, ao, .86 - .05 * ridge + .06 * alga, .40
+    c = mix(c, lin(.55, .575, .47), lichen * .7); return c * (1 + .09 * grit)[..., None], n, ao, .86 - .05 * ridge + .06 * alga, .26
 
 
 def fir(h, w, rng):
