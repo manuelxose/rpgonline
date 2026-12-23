@@ -134,7 +134,7 @@ export const ESCORT: MapDef = {
   heroSpawns: [{ x: 28, y: 26 }, { x: 27, y: 27 }, { x: 29, y: 27 }, { x: 28, y: 28 }],
   // more than any party needs: the groups keep what their size allows (§15)
   enemies: [
-    { defId: 'goblin_archer', x: 2, y: 19 }, { defId: 'goblin_archer', x: 2, y: 21 }, { defId: 'goblin_archer', x: 1, y: 19 }, { defId: 'goblin_archer', x: 4, y: 22 }, { defId: 'goblin_archer', x: 5, y: 18 },
+    { defId: 'goblin_archer', x: 2, y: 19 }, { defId: 'goblin_archer', x: 2, y: 21 }, { defId: 'goblin_archer', x: 1, y: 19 }, { defId: 'goblin_archer', x: 4, y: 20 }, { defId: 'goblin_archer', x: 5, y: 18 },
     { defId: 'barghest', x: 8, y: 5 }, { defId: 'barghest', x: 10, y: 7 }, { defId: 'barghest', x: 5, y: 4 }, { defId: 'barghest', x: 3, y: 3 },
   ],
   reinforcementSpawns: [{ x: 4, y: 2 }, { x: 9, y: 2 }],
@@ -143,7 +143,7 @@ export const ESCORT: MapDef = {
   mission: {
     destroy: 'barghest',
     relief: {
-      wounded: [{ x: 28, y: 10, yaw: -0.45 }, { x: 26, y: 10, yaw: 0.12 }, { x: 27, y: 6, yaw: -0.5 }, { x: 29, y: 7, yaw: 1.9 }],
+      wounded: [{ x: 28, y: 10, yaw: -0.45 }, { x: 26, y: 10, yaw: 0.12 }, { x: 27, y: 6, yaw: -0.5 }, { x: 29, y: 7, yaw: 0.95 }],
       search: [{ x: 10, y: 14, loot: ['healing_potion'] }, { x: 8, y: 25, loot: ['clean_elixir'] }, { x: 30, y: 7, loot: ['healing_potion'] }, { x: 3, y: 6, loot: ['greater_potion'] }],
       tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
     },

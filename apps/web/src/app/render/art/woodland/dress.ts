@@ -71,7 +71,7 @@ export const SCENES: Record<string, Scene> = {
       { p: 'medicine_chest', x: 30.75, z: 6.1, yaw: -0.8 }, { p: 'reliquary', x: 27.5, z: 10.5, yaw: PI - 0.2 }, { p: 'prayer_stakes', x: 27.65, z: 10.12, yaw: 0, s: 0.75 }, { p: 'firewood_stack', x: 24.5, z: 9.5, yaw: 0.3 }, { p: 'log_seat', x: 27.9, z: 8.2, yaw: 0.9 }, { p: 'crutch', x: 25.4, z: 6.9, yaw: 1.4, lay: true }, { p: 'canteens', x: 25.6, z: 8.4, yaw: 0.4 },
       { p: 'drying_rack', x: 31.4, z: 8, yaw: PI / 2 }, { p: 'satchel', x: 28.4, z: 6.5, yaw: 2.1, lay: true }, { p: 'lantern_iron', x: 30.4, z: 5.6, yaw: 0.7 },
     ],
-    fires: [{ x: 26.5, z: 7.5, y: 0.08, size: 1, smoke: 1, power: 2.2 }, { x: 16.55, z: 15.75, y: 0.06, size: 0.5, smoke: 2, power: 0.7 }, { x: 8.75, z: 23.1, y: 0.05, size: 0.62, smoke: 2, power: 1.3 }, { x: 19.2, z: 15.8, y: 0.75, size: 0.9, smoke: 1.4, from: 5 }, { x: 20.4, z: 15.4, y: 0.15, size: 0.55, smoke: 1, from: 6 }],
+    fires: [{ x: 26.5, z: 7.5, y: 0.08, size: 1, smoke: 1, power: 2.2 }, { x: 16.55, z: 15.75, y: 0.06, size: 0.6, smoke: 2, power: 1.25 }, { x: 8.75, z: 23.1, y: 0.05, size: 0.55, smoke: 2, power: 0.75 }, { x: 19.2, z: 15.8, y: 0.75, size: 0.9, smoke: 1.4, from: 5 }, { x: 20.4, z: 15.4, y: 0.15, size: 0.55, smoke: 1, from: 6 }],
     sounds: [{ kind: 'fire', x: 26.5, z: 7.5, reach: 13 }, { kind: 'camp', x: 27, z: 6, reach: 12 }, { kind: 'wreck', x: 17.5, z: 14, reach: 15 }, { kind: 'lair', x: 6, z: 3, reach: 19 }, { kind: 'brook', x: 21.5, z: 7, reach: 9 }, { kind: 'brook', x: 22.5, z: 18, reach: 10 }, { kind: 'brook', x: 18.5, z: 26, reach: 10 }, { kind: 'birds', x: 30, z: 17, reach: 24 }, { kind: 'birds', x: 6, z: 26, reach: 24 }],
   },
 };
@@ -98,7 +98,8 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   /** The lair's trees are dying; firs climb behind it, broad crowns keep to the road. */
   const den = scene.puts.find((p) => p.p.startsWith('den_mouth')), placed = scene.puts.filter((p) => !p.p.startsWith('arrow') && !p.p.startsWith('cliff')), fires = scene.fires.filter((f) => !f.from);
   /** Nothing grows through what was put down by hand, nor by a fire. */
-  const trodden = (x: number, z: number) => placed.some((p) => Math.hypot(p.x - x, p.z - z) < 0.62) || fires.some((f) => Math.hypot(f.x - x, f.z - z) < 1.3);
+  const wide = /wagon|handcart|goods|table|tent|cot|basin|rack|firewood|barrel|reliquary|chest|crate/, hurt = map.def.mission?.relief?.wounded ?? [];
+  const trodden = (x: number, z: number) => placed.some((p) => Math.hypot(p.x - x, p.z - z) < (wide.test(p.p) ? 1.2 : 0.62)) || hurt.some((w) => Math.hypot(w.x + 0.5 - x, w.y + 0.5 - z) < 1.2) || fires.some((f) => Math.hypot(f.x - x, f.z - z) < 1.3);
   const tree = (x: number, z: number) => { const sick = den ? smooth(17, 8, Math.hypot(x - den.x - 1.5, z - den.z - 2)) : 0, high = smooth(6, -14, (z + x * 0.4) - 6); return r() < sick * 0.6 ? pick(['snag_a', 'snag_b'] as const) : r() < 0.18 + high * 0.6 ? pick(['fir_a', 'fir_b'] as const) : pick(['oak_a', 'oak_b', 'beech_a'] as const); };
   /** Share of cells in play a crown here would stand in front of, from where the board is usually seen (south-east, looking down). */
   const hides = (x: number, z: number) => { let n = 0, all = 0; for (let d = 1.6; d < 5.2; d += 0.7) for (let w = -1.4; w <= 1.4; w += 0.7) { all++; if (open(Math.floor(x - (d - w) * 0.707), Math.floor(z - (d + w) * 0.707))) n++; } return n / all; };
@@ -130,7 +131,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
     if (claw > 0.5 || (foot && !edge && k > green * 0.75 + litter * 0.22)) continue;
     const small = foot && !edge;
     const p = small ? (green > 0.35 ? (r() < 0.05 ? 'flowers_a' : pick(['grass_a', 'grass_b', 'grass_a', 'weeds_a'] as const)) : pick(['leaf_pile', 'grass_b', 'weeds_a'] as const))
-      : k < green ? (r() < 0.05 ? 'flowers_a' : pick(['grass_a', 'grass_b', 'grass_c', 'weeds_b', 'fern_c'] as const)) : pick(['fern_a', 'fern_b', 'fern_c', 'leaf_pile', 'weeds_a', 'weeds_b', 'grass_c', 'mushrooms_a', 'branch_b', 'root_surface_b'] as const);
+      : k < green ? (r() < 0.05 ? 'flowers_a' : pick(['grass_a', 'grass_b', 'grass_c', 'weeds_b', 'fern_c'] as const)) : pick(['fern_a', 'fern_b', 'fern_c', 'leaf_pile', 'weeds_a', 'weeds_b', 'grass_c', 'mushrooms_a', 'leaf_pile', 'grass_b'] as const);
     out.push({ p, x: px, z: pz, yaw, s: (small ? 0.55 : 0.75) + sz * 0.45, lay: p === 'leaf_pile' || p.startsWith('branch') || p.startsWith('root') });
   }
   // beyond the board: the same forest

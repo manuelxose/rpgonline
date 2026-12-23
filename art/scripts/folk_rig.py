@@ -259,7 +259,7 @@ def main(who, raw=False):
     ps, D = read(os.path.join(TMP, who + ('_dressed.npz' if raw else '_low.npz'))); D0 = np.load(os.path.join(TMP, who + '_dressed.npz')); s = Actor(who, D0); mid = D0['keep_P'][IX['Chest']]; hairy = ('strands', 'brows', 'lashes'); lit = ('flame', 'glass'); G = {}; by = {p.name: p for p in ps}
     if not raw and who == 'a':
         for n in ('roll', 'skirt'): lie_over(by['mantle'], by[n])
-        gather(by['hair'])
+        gather(by['hair']); by['trunk'].push(-.012)  # the skin under the shirt stays under it whatever the pose
     for p in ps:
         m = p.o['mat']; k = m if raw else 'hair' if m in hairy else 'light' if m in lit else 'body'; G.setdefault(k, []).append(soup(p, paste(p) if m in SLOT else p.uv, hero_weights(p, s.skel, mid), s.floor))
     if raw: mats = [dict(name=k, doubleSided=True, pbrMetallicRoughness=dict(baseColorFactor=[*FLAT[k], 1], metallicFactor=0, roughnessFactor=.8)) for k in G]; images = []

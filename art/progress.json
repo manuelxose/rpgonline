@@ -32,7 +32,8 @@
     { "id": "M03B-18", "title": "HUD, inventario y campaña", "status": "IMPLEMENTED" },
     { "id": "M03B-19", "title": "Audio e inmersión ambiental", "status": "IMPLEMENTED" },
     { "id": "M03B-20", "title": "Rendimiento y preajustes gráficos", "status": "PARTIAL" },
-    { "id": "M03B-21", "title": "QA visual completa, validación y documentación", "status": "PENDING" }
+    { "id": "M03B-21", "title": "QA visual completa, validación y documentación", "status": "PENDING" },
+    {"id": "CARAVANA", "title": "El acólito de Saradyn: mapa, caravana, guarida, campamento, figuras y cinemática", "status": "IMPLEMENTED", "report": "docs/art/CARAVANA-ACOLITO.md"}
   ],
   "completed": [
     "Capturas y mediciones iniciales",

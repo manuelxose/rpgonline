@@ -108,6 +108,7 @@ export function brookMaterial(): THREE.MeshStandardMaterial {
         float bank = 1.0 - smoothstep(0.015, 0.07, vDeep); // the edges break white over the stones
         float foam = bank * smoothstep(0.4, 0.85, wn(vec3(vWp.xz * 11.0, aTime * 0.9)) * 0.6 + wn(vec3(vWp.xz * 4.0, aTime * 0.4)) * 0.4) * 0.4;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.77, 0.74), foam * 0.75); diffuseColor.a = max(mix(0.3, 0.74, smoothstep(0.03, 0.2, vDeep)), foam * 0.8) * smoothstep(0.0, 0.02, vDeep);`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.3; reflectedLight.indirectSpecular *= 0.55; // under the crowns the sun does not draw white stripes on it')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(slope.x * 0.036, 0.0, slope.y * 0.036, 0.0)).xyz);');
   };
   m.customProgramCacheKey = () => 'woodland-brook';
