@@ -4,7 +4,7 @@
  */
 import { signal } from '@angular/core';
 import {
-  ABILITIES, ROSTER, UNIT_DEFS, getMap,
+  ABILITIES, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type GameEvent, type GameState, type UpdateMessage,
 } from '@aoth/game-core';
 import { t, tc, type I18nKey } from '../core/i18n';
@@ -30,6 +30,9 @@ const STUFF_OF: Record<string, Stuff> = {
 };
 const VOICE: Record<string, Sfx> = { ash_hound: 'growl', ember_crow: 'caw' };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Why an attack did no harm: a ✕, too little range, a defence that held, or faces that carried no ♥ (which is not a miss). */
+export const noHarmKey = (b: AttackBreakdown) => (b.miss ? (countSymbols(b.attackDice).miss ? 'miss' : 'shortNote') : b.defense > 0 || b.shieldAbsorbed > 0 ? 'blocked' : 'noHarmLbl');
 
 export class Presenter {
   readonly view = signal<GameState | null>(null);
@@ -112,9 +115,12 @@ export class Presenter {
     }
     // Support effects and damage events may occur between hits of the same cast.
     this.areaCast = null;
-    for (const e of u.events) {
+    const entries = u.snapshot.log;
+    for (const [i, e] of u.events.entries()) {
       await this.playEvent(e, u.snapshot);
-      this.view.set({ ...this.cur!, log: u.snapshot.log, revision: this.cur!.revision });
+      if (e.type === 'log') continue; // written once what it tells has been shown: the chronicle must not give a throw away
+      const ahead = u.events.slice(i + 1).filter((x) => x.type === 'log').length;
+      this.view.set({ ...this.cur!, log: entries.slice(0, Math.max(0, entries.length - ahead)), revision: this.cur!.revision });
     }
     await Promise.all(this.growing.splice(0));
   }
@@ -548,7 +554,7 @@ export class Presenter {
     this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
     let timed!: (at: number) => void;
     const settled = new Promise<number>((r) => (timed = r));
-    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
+    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack', rerolls: e.breakdown.rerolls }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
     if (!inArea) {
       this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) { // both of them in the frame, closer the nearer they stand
@@ -608,7 +614,7 @@ export class Presenter {
     } else {
       const blocked = !e.breakdown.miss && (e.breakdown.defense > 0 || e.breakdown.shieldAbsorbed > 0);
       this.board.fx.burst(at, blocked ? 'block' : 'dust');
-      this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), blocked ? t('blocked') : t('miss'), '#cfd6dc');
+      this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), t(noHarmKey(e.breakdown)), '#cfd6dc');
       this.sfx(!blocked ? 'miss' : isPlant(target.defId) ? 'wood' : 'shield', e.targetId);
       if (blocked && melee) { this.board.hitStop([e.attackerId], .05); this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), isPlant(target.defId) ? 'wood' : 'metal', .8); } // steel met steel
       void this.board.play(e.targetId, blocked ? 'block' : 'dodge', sp);

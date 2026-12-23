@@ -5,6 +5,7 @@ import { AudioService } from '../core/audio';
 import { lang, t, type I18nKey } from '../core/i18n';
 import type { Quality } from '../render/art/contracts';
 import { DIE_STYLE } from '../render/dice-tray';
+import { DIE_KEYS, SYMBOL_KEYS, faceText } from './die';
 import { IconComponent } from './icon';
 
 @Component({
@@ -76,8 +77,6 @@ export class OptionsComponent {
   click() { this.audio.play('click'); }
 }
 
-const SYMBOL_KEYS: Record<DieSymbol, I18nKey> = { damage: 'symDamage', ember: 'symEmber', range: 'symRange', shield: 'symShield', miss: 'symMiss' };
-export const DIE_KEYS: Record<DieType, I18nKey> = { ivory: 'dieIvory', crimson: 'dieCrimson', amber: 'dieAmber', ash: 'dieAsh', steel: 'dieSteel', obsidian: 'dieObsidian' };
 
 @Component({
   selector: 'aoth-howto',
@@ -167,10 +166,7 @@ export class HowToComponent {
   readonly lang = lang;
   get dice() {
     return (Object.keys(DICE) as DieType[]).map((type) => {
-      const faces = DICE[type].faces.map((f) => {
-        const parts = Object.entries(f.symbols).map(([k, n]) => k === 'range' ? `${t('symRange')} ${n}` : `${n && n > 1 ? n + '× ' : ''}${t(SYMBOL_KEYS[k as DieSymbol])}`);
-        return parts.length ? parts.join(' + ') : t('blankFace');
-      });
+      const faces = DICE[type].faces.map((_, i) => faceText(type, i));
       const e = expectedSymbols(type);
       const parts = (Object.keys(e) as DieSymbol[]).filter((k) => e[k] > 0).map((k) => `${e[k].toFixed(2)} ${t(SYMBOL_KEYS[k]).toLowerCase()}`);
       return { type, name: t(DIE_KEYS[type]), color: DIE_STYLE[type].body, faces: faces.join(' · '), expected: parts.join(', ') };
