@@ -50,6 +50,8 @@ export const SCENES: Record<string, Scene> = {
       { p: 'trunk_great', x: 7.5, z: 23.5, yaw: 0.05, s: 0.8 }, { p: 'stump_a', x: 11.5, z: 25.5, yaw: 0.3 }, { p: 'boulder_c', x: 10.5, z: 25.4, yaw: 1.1 }, { p: 'stakes', x: 13.5, z: 20.6, yaw: 0.8 },
       { p: 'shield_round', x: 10.6, z: 22.3, yaw: 0.9, lay: true }, { p: 'shield_broken', x: 6.6, z: 20.4, yaw: 2.2, lay: true }, { p: 'spear_broken', x: 8.3, z: 21.3, yaw: 0.6, lay: true }, { p: 'sword_dropped', x: 12.6, z: 23.7, yaw: 2, lay: true },
       { p: 'arrows_volley', x: 9.3, z: 20.6, yaw: 0.2 }, { p: 'arrows_volley', x: 5.4, z: 22.4, yaw: 1.5 }, { p: 'arrows_volley', x: 13.4, z: 22.3, yaw: 2.5 }, { p: 'banner_torn', x: 4.4, z: 19.3, yaw: -0.4 },
+      { p: 'wheel_broken', x: 11.9, z: 21.2, yaw: 0.4, lay: true }, { p: 'planks_scatter', x: 10.4, z: 20.4, yaw: 2.3, lay: true }, { p: 'canvas_rag', x: 6.9, z: 21.8, yaw: 0.5, lay: true }, { p: 'spear_broken', x: 12.4, z: 19.4, yaw: 2.7, lay: true }, { p: 'spear_broken', x: 5.6, z: 20.9, yaw: 1.2, lay: true },
+      { p: 'shield_round', x: 9.1, z: 19.4, yaw: 2.6, lay: true }, { p: 'sword_dropped', x: 9.5, z: 21.9, yaw: 0.3, lay: true }, { p: 'satchel', x: 12.9, z: 21.8, yaw: 1.1, lay: true }, { p: 'harness', x: 11.3, z: 22.7, yaw: 1.8, lay: true }, { p: 'arrows_volley', x: 11.4, z: 19.4, yaw: 1.1 }, { p: 'arrows_volley', x: 7.4, z: 20.3, yaw: 3.0 },
       arrow(10.45, 18.02, 1.05, 0.2, 1.4), arrow(10.65, 17.98, 1.3, -0.3, 1.5), arrow(10.5, 18.05, 0.7, 0.05, 1.35),
       // the lair: two mouths under one mass of strata, bones where they eat
       { p: 'den_mouth_a', x: 5, z: 1.15 }, { p: 'den_mouth_b', x: 9.5, z: 1.35, yaw: -0.08 },
@@ -67,7 +69,7 @@ export const SCENES: Record<string, Scene> = {
       { p: 'medicine_chest', x: 30.6, z: 6.3, yaw: -0.8 }, { p: 'reliquary', x: 27.5, z: 10.5, yaw: PI - 0.2 }, { p: 'prayer_stakes', x: 28.3, z: 10.8, yaw: 0.3 }, { p: 'firewood_stack', x: 24.5, z: 9.5, yaw: 0.3 }, { p: 'log_seat', x: 27.9, z: 8.2, yaw: 0.9 }, { p: 'crutch', x: 25.4, z: 6.9, yaw: 1.4, lay: true }, { p: 'canteens', x: 25.6, z: 8.4, yaw: 0.4 },
       { p: 'drying_rack', x: 31.4, z: 8, yaw: PI / 2 }, { p: 'satchel', x: 28.4, z: 6.5, yaw: 2.1, lay: true }, { p: 'lantern_iron', x: 30.4, z: 5.6, yaw: 0.7 },
     ],
-    fires: [{ x: 26.5, z: 7.5, y: 0.08, size: 1, smoke: 1, power: 2.2 }, { x: 16.6, z: 14.4, y: 0.2, size: 0.42, smoke: 2, power: 0.6 }, { x: 19.2, z: 15.8, y: 0.75, size: 0.9, smoke: 1.4, from: 5 }, { x: 20.4, z: 15.4, y: 0.15, size: 0.55, smoke: 1, from: 6 }],
+    fires: [{ x: 26.5, z: 7.5, y: 0.08, size: 1, smoke: 1, power: 2.2 }, { x: 16.55, z: 15.75, y: 0.06, size: 0.5, smoke: 2, power: 0.7 }, { x: 19.2, z: 15.8, y: 0.75, size: 0.9, smoke: 1.4, from: 5 }, { x: 20.4, z: 15.4, y: 0.15, size: 0.55, smoke: 1, from: 6 }],
     sounds: [{ kind: 'fire', x: 26.5, z: 7.5, reach: 13 }, { kind: 'camp', x: 27, z: 6, reach: 12 }, { kind: 'wreck', x: 17.5, z: 14, reach: 15 }, { kind: 'lair', x: 6, z: 3, reach: 19 }, { kind: 'brook', x: 21.5, z: 7, reach: 9 }, { kind: 'brook', x: 22.5, z: 18, reach: 10 }, { kind: 'brook', x: 18.5, z: 26, reach: 10 }, { kind: 'birds', x: 30, z: 17, reach: 24 }, { kind: 'birds', x: 6, z: 26, reach: 24 }],
   },
 };
@@ -102,7 +104,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
     const ch = map.char(x, y), cx = x + 0.5, cz = y + 0.5, jx = cx + (r() - 0.5) * 0.4, jz = cz + (r() - 0.5) * 0.4, yaw = r() * 2 * PI;
     if (taken(x, y)) continue;
     if (ch === 'Y') {
-      if (hides(cx, cz) > 0.42) { // nothing with a crown: a dead tree, a young one, a bush
+      if (hides(cx, cz) > 0.24) { // nothing with a crown: a dead tree, a young one, a bush
         const k = r(), dead = k < 0.34 && clearOf(cx, cz, 3.2); if (dead) trees.push([cx, cz]);
         out.push({ p: dead ? pick(['snag_a', 'snag_b'] as const) : k < 0.55 ? pick(['sapling_a', 'sapling_b'] as const) : pick(['bush_hazel_a', 'bush_hazel_b', 'bush_bramble'] as const), x: dead ? cx : jx, z: dead ? cz : jz, yaw, s: dead ? 0.8 + r() * 0.2 : k < 0.55 ? 0.55 + r() * 0.15 : 0.95 + r() * 0.35 });
       } else if (clearOf(cx, cz, byOpen(x, y) ? 1.7 : 2.3)) { trees.push([cx, cz]); out.push({ p: tree(x, y), x: cx + (r() - 0.5) * 0.2, z: cz + (r() - 0.5) * 0.2, yaw, s: 0.82 + r() * 0.3 }); }
@@ -114,7 +116,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
       else if (r() < 0.45 && clearOf(cx, cz, 2.6)) { trees.push([cx, cz]); out.push({ p: pick(['fir_a', 'fir_b', 'snag_a'] as const), x: cx, z: cz, yaw, s: 0.7 + r() * 0.35 }); }
       else out.push({ p: pick(['fern_a', 'fern_b', 'bush_bramble'] as const), x: jx, z: jz, yaw, s: 0.8 });
     } else if (ch === 'o') out.push({ p: pick(['boulder_a', 'boulder_b', 'boulder_c', 'boulder_d'] as const), x: cx, z: cz, yaw, s: 1.05, y: -0.16 }, { p: 'fern_c', x: cx + 0.42, z: cz + 0.38, yaw, s: 0.6 });
-    else if (ch === 'b') out.push({ p: pick(['stump_a', 'branch_c', 'root_surface_a'] as const), x: cx, z: cz, yaw, s: 0.95 });
+    else if (ch === 'b') out.push({ p: pick(['stump_a', 'branch_c', 'log_b'] as const), x: cx, z: cz, yaw, s: 0.95 });
   }
   // underfoot: thick at the edges and in the clearings, never tall where figures stand, nothing on the road
   const step = rich > 1 ? 0.55 : rich ? 0.75 : 1.4;
@@ -134,7 +136,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   for (let i = 0, n = 0; i < want * 6 && n < want; i++) {
     const a = r() * 2 * PI, d = 1.2 + Math.pow(r(), 1.5) * far, x = W / 2 + Math.cos(a) * (W / 2 + d) * 1.12, z = H / 2 + Math.sin(a) * (H / 2 + d) * 1.12, q = land.beyond(x, z);
     if (q < 1.4 || q > far + 4) continue;
-    if (q < 9 && hides(x, z) > 0.2) continue;
+    if (q < 9 && hides(x, z) > 0.1) continue;
     if (along(land.lines.road, x, z).d < 2.4 || along(land.lines.brook, x, z).d < 1.5 || !clearOf(x, z, q < 10 ? 2.4 : 3.1)) continue;
     // the usual eye hangs over the ground south and east of the board: felled and grown back low there, or crowns would fill the screen
     if ((x > W - 2 || z > H - 2) && q < 17 && r() < 0.95) { if (r() < 0.6) out.push({ p: pick(['bush_hazel_a', 'bush_hazel_b', 'bush_bramble', 'fern_a', 'fern_b', 'stump_a', 'log_a', 'sapling_a', 'boulder_c'] as const), x, z, yaw: r() * 2 * PI, s: 0.6 + r() * 0.4 }); continue; }
@@ -147,6 +149,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   }
   // where the road leaves the board it is closed by fallen wood: nothing grows in its ruts
   for (const p of out.slice(scene.puts.length)) if (/^(oak|beech|fir|snag|sapling|bush)/.test(p.p) && along(land.lines.road, p.x, p.z).d < 1.6) Object.assign(p, { p: Math.floor(p.x) % 2 ? 'log_a' : 'branch_c', s: 0.9, y: 0 });
+  for (const p of out) if (p.p.startsWith('root_surface') && !trees.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.5)) p.p = 'branch_b'; // roots belong to a tree
   // beyond the board pieces fall at random: of two solid ones in the same spot, one stays
   const solid: XZ[] = [];
   return out.filter((p) => {

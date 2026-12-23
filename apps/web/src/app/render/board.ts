@@ -1192,7 +1192,10 @@ export class BoardRenderer {
     for (const v of this.units.values()) v.mini.setMood?.(looting.includes(v.unit) ? 'loot' : null);
     const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
     const lead = carrier && this.units.get(carrier.id)?.mini.root;
-    if (lead && !this.escort) { this.escort = new Escort(arriving(loadAcolyte(this.renderer).catch(() => still(staticFigure('acolyte')))), { walk: WALK_SPEED, run: RUN_SPEED }, this.landAt); this.scene.add(this.escort.actor.root); }
+    if (lead && !this.escort) { this.escort = new Escort(arriving(loadAcolyte(this.renderer).catch(() => still(staticFigure('acolyte')))), { walk: WALK_SPEED, run: RUN_SPEED }, this.landAt); this.scene.add(this.escort.actor.root);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.235, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2dfa6, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1600 }));
+      ring.position.y = 0.014; this.escort.actor.root.add(ring); // no cell of their own, but the eye has to find them
+    }
     this.escort?.follow(lead ?? null);
   }
 
@@ -1247,7 +1250,7 @@ export class BoardRenderer {
         mini.root.add(mark);
       }
     }
-    if (this.gorge) mini.root.traverse((o) => { // rings lie flat and the bridge is arched: they win over the wood just under them
+    if (this.gorge || this.woodland) mini.root.traverse((o) => { // rings lie flat, the bridge is arched and the land uneven: they win over what is just under them
       const x = o as THREE.Mesh;
       if (x.geometry?.type === 'RingGeometry') Object.assign(x.material as THREE.Material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1600 });
     });
@@ -1266,7 +1269,7 @@ export class BoardRenderer {
     this.updateBar(v);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
     const env = this.env;
-    if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound') mini.onSettle = () => { // the real model has replaced its stand-in
+    if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound' || (this.woodland && u.defId === 'barghest')) mini.onSettle = () => { // the real model has replaced its stand-in
       if (u.defId === 'ash_hound' && mini.creature) { asHound(mini.creature); mini.height = 1.05; }
       if (u.defId === 'barghest' && !u.captain && mini.creature) skylit(mini.creature); // the captain's pale mane needs no help
       if (u.defId === 'morvane' && u.tail && mini.creature) { mini.creature.root.scale.multiplyScalar(1.5); mini.height *= 1.5; } // the tree has grown through her

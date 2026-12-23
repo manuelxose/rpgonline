@@ -1,6 +1,6 @@
 """The people of Saradyn, stage 4: skeleton, clips and GLB. Outside Blender (numpy, Pillow).
 
-    python art/scripts/folk_rig.py <acolyte|a|b|c> [raw]      after folk_bake.py; leaves <who>_raw.glb in FOLK_TMP for folk_pack.mjs
+    python art/scripts/folk_rig.py <acolyte|a|b|c> [raw]      after folk_bake.py; leaves <who>_raw.glb in FOLK_TMP for folk_pack.mjs (a: --lambda 18 --quality 92)
                                                              raw: the dressed figure before the bake, in flat colours, to judge weights and clips
 
 Metres of the body (Blender axes) are used throughout; SIZE takes them to the board's units, where the acolyte stands 1.25 tall.
@@ -138,9 +138,12 @@ def breath(deep):
 
 def cleric_a_clips(s):
     from folk_dress import SEAT_A
-    rest = {**BASE, **SEAT_A}; aid = {**plus(rest, spine=(-9, 6, -3), look=(-27, -6, -6), rs=(2, 0), hips=(3, 0, 0))}; knee = {k: rest[k] for k in ('lh', 'lp')}; flat = lambda R, L: {**s.foot('R', *R, yaw=-12), **s.foot('L', *L, yaw=12), 'rk': (-.2, -1, .3), 'lk': (.22, -1, .3)}
+    # seen from above an elbow in the air reads as a man at ease: both hands on the wound and the head down; the second man hides his face over the raised knee
+    seat = {**BASE, **SEAT_A}; rest = {**seat, 'spine': (36, -5, 9), 'look': (30, -4, 9), 're': (-.55, .55, -.9), 'le': (.45, -.1, -1), 'ls': (0, 14), **s.hold('L', (-.07, -.165, -.10), (-1, -.12, -.2), (-.1, 1, .05))}
+    bowed = {**seat, 'spine': (40, 12, -4), 'look': (46, 16, -6), 're': (-.5, .3, -1), 'le': (.75, -.35, -.55), **s.hold('L', (-.07, -.05, .05), (-1, -.05, -.1), (0, .25, -1), 'L'), **s.hold('R', (.06, -.10, .03), (.9, -.35, -.1), (-.1, .2, -1), 'L')}
+    aid = {**plus(rest, spine=(-9, 6, -3), look=(-27, -6, -6), rs=(2, 0), hips=(3, 0, 0))}; knee = {k: rest[k] for k in ('lh', 'lp')}; flat = lambda R, L: {**s.foot('R', *R, yaw=-12), **s.foot('L', *L, yaw=12), 'rk': (-.2, -1, .3), 'lk': (.22, -1, .3)}
     fold = {**rest, **flat((-.16, -.46), (.19, -.42)), 'pelvis': (0, -.05, -.76), 'hips': (8, 2, 0), 'spine': (34, -4, 4), 'look': (18, 6, 4)}; crouch = {**fold, 'pelvis': (.01, -.27, -.44), 'hips': (28, 4, 0), 'spine': (28, -4, 5), 'look': (10, 4, 4)}; up = {**crouch, 'pelvis': (.01, -.30, -.33), 'hips': (25, 4, -1), 'spine': (20, -4, 6), 'look': (-6, 6, 4)}; stand = {**up, 'pelvis': (.01, -.31, -.27), 'hips': (22, 3, -1), 'spine': (14, -6, 6), 'look': (-14, 8, 4)}
-    return wounded(s, rest, aid, breath(1.), 4.8, (.35, plus(rest, spine=(6, 0, 0), look=(8, 0, 0)), 'io'), (.9, fold, 'io'), (1.55, crouch, 'io'), (2.25, up, 'io'), (3., stand, 'io'))
+    return wounded(s, rest, aid, breath(1.), 4.8, (.35, plus(rest, spine=(6, 0, 0), look=(8, 0, 0)), 'io'), (.9, fold, 'io'), (1.55, crouch, 'io'), (2.25, up, 'io'), (3., stand, 'io')) | dict(rest_b=s.keys('rest_b', 5.6, (0, bowed), (2.4, plus(bowed, spine=(2, 0, 0), look=(4, -3, 0)), 'io'), (3.3, plus(bowed, spine=(2, 1, 0), look=(1, 4, 0)), 'io'), (5.6, bowed, 'io'), loop=True, layer=lambda p, t: breath(1.2)(p, t, 5.6)))
 
 
 def cleric_c_clips(s):

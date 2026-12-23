@@ -75,7 +75,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
     open(cells) { for (let i = 0; i < W * H; i++) seen[i * 4 + 1] = 0; for (const c of cells) seen[(c.y * W + c.x) * 4 + 1] = 255; tint.needsUpdate = true; },
     occlude(from, targets) {
       eye.copy(from); air.eye.value.copy(from);
-      air.spots.value.forEach((s, i) => { const t = targets[i]; if (t) s.set(t.x, t.y, t.z, i ? 1.0 : 1.7); else s.w = 0; });
+      air.spots.value.forEach((s, i) => { const t = targets[i]; if (t) s.set(t.x, t.y, t.z, i ? 1.0 : s.w + (Math.min(5.5, Math.max(1.7, from.distanceTo(t) * 0.24)) - s.w) * 0.06); else s.w = 0; }); // the middle of the view opens little by little
       kit?.detail(from);
       const r = redraw; redraw = false; return r;
     },

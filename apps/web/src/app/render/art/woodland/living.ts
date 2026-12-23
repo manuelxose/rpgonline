@@ -46,7 +46,7 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
       uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${o.melt ? `float hide = 1.0 - smoothstep(1.5, 4.0, length(vWp - aEye));
-        for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) continue;
+        for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) continue; ${o.moss === 0.9 ? 's.w = min(s.w, 1.7);' : ''}
           vec3 d = s.xyz - aEye; float L = length(d); d /= L; vec3 r = vWp - aEye; float a = dot(r, d); if (a > L - 0.6) continue;
           hide = max(hide, (1.0 - smoothstep(s.w * 0.55, s.w, length(r - d * a))) * smoothstep(L - 0.6, L - 1.5, a)); }
         // crowns open over the cells a hero is choosing among: follow the sight line down to the ground and ask it
@@ -56,15 +56,15 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
           hide = max(hide, in01 * 0.97 * smoothstep(0.2, 0.75, texture2D(aTint, clamp(q, 0.0, 1.0)).g) * smoothstep(1.3, 2.3, vWp.y - h)); }
         if (hide > 0.1 + 0.85 * (wn(vWp * 6.0) * 0.65 + wn(vWp * 17.0) * 0.35)) discard;` : ''}`)
       .replace('#include <color_fragment>', `
-        ${o.leaf ? 'diffuseColor.rgb *= mix(vec3(0.86, 0.94, 0.8), vec3(1.14, 1.06, 0.9), vPhase) * mix(0.42, 1.0, vOpen);' : 'diffuseColor.rgb *= mix(0.55, 1.0, vOpen);'}
+        ${o.leaf ? 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.78) * mix(vec3(0.84, 0.9, 0.82), vec3(1.08, 1.02, 0.92), vPhase) * mix(0.45, 1.0, vOpen);' : 'diffuseColor.rgb *= mix(0.55, 1.0, vOpen);'}
         ${o.grain ? `gAx = pow(abs(normalize(vWn)), vec3(4.0)); gAx /= gAx.x + gAx.y + gAx.z;
-        vec3 stone = texture(aSoil, vec3(vWp.zy * 0.8, 6.0)).rgb * gAx.x + texture(aSoil, vec3(vWp.xz * 0.8, 6.0)).rgb * gAx.y + texture(aSoil, vec3(vWp.xy * 0.8, 6.0)).rgb * gAx.z;
+        vec3 stone = texture(aSoil, vec3(vWp.zy * 2.1, 6.0)).rgb * gAx.x + texture(aSoil, vec3(vWp.xz * 2.1, 6.0)).rgb * gAx.y + texture(aSoil, vec3(vWp.xy * 2.1, 6.0)).rgb * gAx.z;
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.7) * vec3(1.1, 1.0, 0.86) * clamp(dot(stone, vec3(0.3, 0.6, 0.1)) / 0.16, 0.45, 1.7); // the sky already gives it its blue` : ''}`)
       .replace('#include <opaque_fragment>', 'outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
-      .replace('#include <normal_fragment_begin>', o.leaf ? '#include <normal_fragment_begin>\nif (!gl_FrontFacing) normal = -normal; // crowns shade as one mass: a leaf seen from behind keeps the crown\'s normal' : '#include <normal_fragment_begin>')
+      .replace('#include <normal_fragment_begin>', o.leaf ? '#include <normal_fragment_begin>\nif (!gl_FrontFacing) { normal = -normal; // crowns shade as one mass: a leaf seen from behind keeps the crown\'s normal, and so must the frame its normal map is read in\n#ifdef USE_NORMALMAP_TANGENTSPACE\ntbn[2] = -tbn[2];\n#endif\n}' : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        ${o.grain ? `vec3 rx = texture(aRelief, vec3(vWp.zy * 0.8, 6.0)).xyz * 2.0 - 1.0, ry = texture(aRelief, vec3(vWp.xz * 0.8, 6.0)).xyz * 2.0 - 1.0, rz = texture(aRelief, vec3(vWp.xy * 0.8, 6.0)).xyz * 2.0 - 1.0;
-        normal = normalize(normal + mat3(viewMatrix) * (vec3(0.0, -rx.y, rx.x) * gAx.x + vec3(ry.x, 0.0, -ry.y) * gAx.y + vec3(rz.x, -rz.y, 0.0) * gAx.z) * 0.7);` : ''}`)
+        ${o.grain ? `vec3 rx = texture(aRelief, vec3(vWp.zy * 2.1, 6.0)).xyz * 2.0 - 1.0, ry = texture(aRelief, vec3(vWp.xz * 2.1, 6.0)).xyz * 2.0 - 1.0, rz = texture(aRelief, vec3(vWp.xy * 2.1, 6.0)).xyz * 2.0 - 1.0;
+        normal = normalize(normal + mat3(viewMatrix) * (vec3(0.0, -rx.y, rx.x) * gAx.x + vec3(ry.x, 0.0, -ry.y) * gAx.y + vec3(rz.x, -rz.y, 0.0) * gAx.z) * 0.4);` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${o.moss ? `float mossy = ${o.moss.toFixed(2)} * smoothstep(0.25, 0.85, normalize(vWn).y + (wn(vWp * 2.1) - 0.5) * 0.9) * smoothstep(0.35, 0.62, wn(vWp * 0.9 + 5.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.035, 0.05, 0.014), vec3(0.13, 0.16, 0.04), wn(vWp * 24.0) * 0.6 + wn(vWp * 6.0) * 0.4), mossy * 0.8); roughnessFactor = mix(roughnessFactor, 1.0, mossy);` : ''}`);
@@ -97,7 +97,7 @@ export function brookMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <map_fragment>', `
         float e = 0.02, h0 = ripple(vRun); vec2 slope = vec2(ripple(vRun + vec2(e, 0.0)) - h0, ripple(vRun + vec2(0.0, e)) - h0) / e;
         float bank = 1.0 - smoothstep(0.015, 0.07, vDeep); // the edges break white over the stones
-        float foam = smoothstep(0.66, 0.88, ripple(vRun * vec2(1.7, 0.8) + 4.0) + bank * 0.12) * max(smoothstep(0.5, 0.75, wn(vec3(vWp.xz * 1.1, 2.0))), bank * 0.7);
+        float thread = 1.0 - smoothstep(0.0, 0.05, abs(ripple(vRun * vec2(1.7, 0.8) + 4.0) - 0.56)), foam = thread * smoothstep(0.45, 0.75, wn(vec3(vWp.xz * 7.0, aTime * 0.6))) * max(0.35 * smoothstep(0.55, 0.8, wn(vec3(vWp.xz * 1.1, 2.0))), bank * 0.8);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.77, 0.74), foam * 0.75); diffuseColor.a = max(mix(0.3, 0.74, smoothstep(0.03, 0.2, vDeep)), foam * 0.8) * smoothstep(0.0, 0.02, vDeep);`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(slope.x * 0.055, 0.0, slope.y * 0.055, 0.0)).xyz);');
   };

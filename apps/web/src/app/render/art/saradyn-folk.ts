@@ -15,7 +15,7 @@ export const WOUNDED = ['wounded_cleric_a', 'wounded_cleric_b', 'wounded_cleric_
 export const FOLK_CLIPS: Record<string, { loop?: boolean; from?: string; to?: string }> = {
   idle: { loop: true }, walk: { loop: true }, run: { loop: true }, help: { loop: true, from: 'help_start' },
   help_start: { to: 'help' }, help_end: { to: 'idle' }, afraid: { to: 'idle' }, hand_over: { to: 'idle' }, interact: { to: 'idle' },
-  rest: { loop: true }, aid: { loop: true }, recover: {},
+  rest: { loop: true }, rest_b: { loop: true }, aid: { loop: true }, recover: {},
 };
 
 export interface Folk {
@@ -37,11 +37,12 @@ export const loadAcolyte = async (renderer: THREE.WebGLRenderer) => folk(await f
 /** What each cleric's pose rests on, from the camp's kit: the first sits on the ground. Their files hold the person alone. */
 const SEATS: ({ piece: string; at: [number, number, number]; scale: [number, number, number] } | undefined)[] = [undefined, { piece: 'cot', at: [0, 0.018, 0.12], scale: [1, 1, 1] }, { piece: 'log_seat', at: [0, 0, -0.045], scale: [0.85, 1.28, 1.15] }];
 export async function loadWounded(renderer: THREE.WebGLRenderer, index: number): Promise<Folk> {
-  const i = index % WOUNDED.length, seat = SEATS[i], [gltf, kit] = await Promise.all([file(WOUNDED[i]!, renderer), seat && loadKits(renderer)]), f = folk(gltf, 'rest');
+  const i = index % WOUNDED.length, seat = SEATS[i], [gltf, kit] = await Promise.all([file(WOUNDED[i]!, renderer), seat && loadKits(renderer)]), f = folk(gltf, index >= WOUNDED.length ? 'rest_b' : 'rest');
   for (const { mat, geo } of (seat && kit?.pieces.get(seat.piece)?.lods[0]) ?? []) {
     const m = new THREE.Mesh(geo, kit!.materials.get(mat)); // shared with every board: not disposed of with the figure
     m.castShadow = m.receiveShadow = true; m.position.set(...seat!.at); m.scale.set(...seat!.scale); m.userData['stays'] = true; f.root.add(m);
   }
+  f.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.name === 'folk_body') m.color.setScalar(0.76); }); // worn linen: under this sun the paint's white would burn out
   if (index >= WOUNDED.length) disguise(f.root);
   return f;
 }

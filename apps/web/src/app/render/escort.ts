@@ -28,13 +28,13 @@ export class Escort {
 
   constructor(readonly actor: Actor, private gait: Gait, private ground: (x: number, z: number) => number) {}
 
-  /** The hero they walk with; a new one is walked over to, the first one is simply stood beside. */
+  /** The hero they walk with; a new one is walked over to, the first one is simply stood beside, on the side the eye is on. */
   follow(lead: THREE.Object3D | null) {
     if (lead === this.lead) return;
     const first = !this.lead; this.lead = lead; this.trail = [];
     this.actor.root.visible = !!lead;
     if (!lead) return;
-    if (first) { const back = new THREE.Vector3(-0.42, 0, -0.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), lead.rotation.y); this.actor.root.position.copy(lead.position).add(back); this.actor.root.rotation.y = lead.rotation.y; this.land(); }
+    if (first) { const back = new THREE.Vector3(0.6, 0, 0.12).applyAxisAngle(new THREE.Vector3(0, 1, 0), lead.rotation.y); this.actor.root.position.copy(lead.position).add(back); this.actor.root.rotation.y = lead.rotation.y; this.land(); }
     else if (!this.busy) { this.hold = 0.5; void this.gesture('hand_over'); }
   }
 

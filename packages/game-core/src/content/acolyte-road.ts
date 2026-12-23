@@ -143,7 +143,7 @@ export const ESCORT: MapDef = {
   mission: {
     destroy: 'barghest',
     relief: {
-      wounded: [{ x: 28, y: 10, yaw: 0.9 }, { x: 26, y: 10, yaw: 0.12 }, { x: 27, y: 6, yaw: -0.5 }, { x: 29, y: 7, yaw: 0.2 }],
+      wounded: [{ x: 28, y: 10, yaw: -2.4 }, { x: 26, y: 10, yaw: 0.12 }, { x: 27, y: 6, yaw: -0.5 }, { x: 29, y: 7, yaw: -1.1 }],
       search: [{ x: 10, y: 14, loot: ['healing_potion'] }, { x: 8, y: 25, loot: ['clean_elixir'] }, { x: 30, y: 7, loot: ['healing_potion'] }, { x: 3, y: 6, loot: ['greater_potion'] }],
       tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
     },

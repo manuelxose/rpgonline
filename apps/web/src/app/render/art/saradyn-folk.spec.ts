@@ -32,7 +32,7 @@ describe('the people of Saradyn', () => {
     expect(a.triangles).toBeLessThanOrEqual(18000); expect(a.bytes).toBeLessThan(1.8e6);
     for (const n of WOUNDED) {
       const w = await open(n);
-      expect(w.animations.map((c) => c.name).sort(), n).toEqual(['aid', 'recover', 'rest']);
+      expect(w.animations.map((c) => c.name).sort(), n).toEqual(n.endsWith('_a') ? ['aid', 'recover', 'rest', 'rest_b'] : ['aid', 'recover', 'rest']);
       expect(w.triangles, n).toBeLessThanOrEqual(12000); expect(w.bytes, n).toBeLessThan(1.2e6);
     }
   });

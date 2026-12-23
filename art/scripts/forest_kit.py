@@ -17,7 +17,7 @@ from forest_kit_textures import COLUMNS, GUT, PATCH, SIZE, TEX, WORK
 
 OUT = ROOT / 'apps/web/public/assets/models/environment/caravan/forest_kit.glb'
 RAW = WORK / 'forest_kit_raw.glb'
-TILE = {'oak': 1.0, 'fir': .44, 'beech': .60, 'grey': .52, 'moss': .42}  # board units one column spans around a trunk
+TILE = {'oak': .62, 'fir': .44, 'beech': .60, 'grey': .52, 'moss': .42}  # board units one column spans around a trunk
 UP = np.array([0., 1, 0])
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
@@ -292,7 +292,7 @@ def broadleaf(seed, column, cells, clump, trunk, base, fork, blobs, attach, poin
         p = Piece(); g = np.random.default_rng(seed + 9); a = np.arange(nroots) / nroots * 6.283 + g.uniform(-.22, .22, nroots); lump = buttress(a, base, seed, height, amount) if not lay else lambda th, P: 1 + .05 * wob(P, seed, 5)
         limbs(p, sk, column, q, budget[lod], lump, rings, (0, .016, .055)[lod], moss if not lay else None)
         if lod < 2 and not lay: roots(p, g, nroots, base, reach, column, q, angles=a)
-        room = ((8980, 2980, 496)[lod] - p.tris()) // (4, 2, 2)[lod]
+        room = ((10480, 2980, 496)[lod] - p.tris()) // (4, 2, 2)[lod]
         if lod < 2: leaves(p, sk, cells, min(room, counts[lod]), size * (1, 1.28)[lod], crown, rng, 1, (.35, 0)[lod], blobs=blobs)
         else: leaves(p, sk, cells, min(room, counts[2]), csize, crown, rng, blobs=blobs, clump=clump)
         out.append(shade(p))
@@ -401,9 +401,9 @@ def bush(seed, H, cells, stems, count, size, spread, column='beech'):
 
 def bramble(seed):
     rng = np.random.default_rng(seed); p = Piece(); H = leaf_box('bramble')[3]
-    for i in range(13):
-        a = i * 2.4 + rng.uniform(-.3, .3); d = V(math.cos(a), 0, math.sin(a)); L = rng.uniform(.65, 1.05); h = rng.uniform(.45, .85); t = np.linspace(0, 1, 7); path = d * (L * t)[:, None] * .85 + UP * (h * 4 * t * (1 - t) * .95 + .12 * t + .02)[:, None] + np.cross(d, UP) * (.12 * rng.uniform(-1, 1) * t ** 2)[:, None] + rng.normal(size=3) * .03; ph = rng.random(); tube(p, path[::2], [.012, .010, .007, .004], 'fir', 3, (0, .2, .4, .7), ph)
-        for k, s in enumerate((.95, .8, .85)): f = (.12, .34, .58)[k]; w = np.linspace(f, min(1, f + .55), 5); face = UP * .8 + d * .3 + rng.normal(size=3) * .55; card(p, 'bramble', path[0], d, face, s * .9, rng, .35, 0, 2, (.5 * f, .5 * f + .45), ph, V(0, .1, 0), .6, 1.15, bend=along(path, w))
+    for i in range(22):
+        a = i * 2.4 + rng.uniform(-.3, .3); d = V(math.cos(a), 0, math.sin(a)); L = rng.uniform(.5, 1.05); h = rng.uniform(.45, .85); t = np.linspace(0, 1, 7); path = d * (L * t)[:, None] * .85 + UP * (h * 4 * t * (1 - t) * .95 + .12 * t + .02)[:, None] + np.cross(d, UP) * (.12 * rng.uniform(-1, 1) * t ** 2)[:, None] + rng.normal(size=3) * .03; ph = rng.random(); tube(p, path[::2], [.012, .010, .007, .004], 'fir', 3, (0, .2, .4, .7), ph)
+        for k, s in enumerate((.95, .8, .85)): f = (.12, .34, .58)[k]; w = np.linspace(f, min(1, f + .55), 5); face = UP * .8 + d * .3 + rng.normal(size=3) * .55; card(p, 'bramble', path[0], d, face, s * .6, rng, .35, 0, 2, (.5 * f, .5 * f + .45), ph, V(0, .1, 0), .6, 1.15, bend=along(path, w))
     return low(p)
 
 
@@ -583,18 +583,18 @@ def recipes():
     K = {}
     oak = ['oak_a', 'oak_b']; beech = ['beech_a']
     K['oak_a'] = lambda: (broadleaf(1, 'oak', oak, 'clump_oak', [(0, -.2, 0), (.03, .7, .02), (.16, 1.6, -.05), (.04, 2.5, .06), (-.15, 3.5, .12), (.05, 4.4, .0)], .40, .22,
-         [((1.45, 3.7, .35), (.85, .62, .85)), ((-1.65, 3.9, -.25), (.85, .65, .8)), ((.35, 4.1, 1.55), (.8, .62, .75)), ((-.35, 3.6, -1.6), (.85, .6, .75)), ((.95, 5.2, -.55), (.8, .68, .8)), ((-.85, 5.3, .65), (.85, .7, .8)), ((.1, 6.1, .1), (.78, .58, .75))], [2.5, 2.8, 3.0, 2.6, 3.7, 3.6, 4.3], 300, (1330, 900, 170), .62, height=.32))
+         [((1.45, 3.7, .35), (.85, .62, .85)), ((-1.65, 3.9, -.25), (.85, .65, .8)), ((.35, 4.1, 1.55), (.8, .62, .75)), ((-.35, 3.6, -1.6), (.85, .6, .75)), ((.95, 5.2, -.55), (.8, .68, .8)), ((-.85, 5.3, .65), (.85, .7, .8)), ((.1, 6.1, .1), (.78, .58, .75))], [2.5, 2.8, 3.0, 2.6, 3.7, 3.6, 4.3], 300, (1700, 900, 170), .50, height=.32))
     K['oak_b'] = lambda: (broadleaf(2, 'oak', oak, 'clump_oak', [(0, -.2, 0), (-.08, .6, .03), (-.28, 1.4, .10), (-.18, 2.2, .02), (.12, 2.9, -.10), (.25, 3.6, -.05)], .48, .26,
-         [((1.95, 3.35, .15), (.95, .55, .8)), ((-1.75, 3.2, .65), (.85, .52, .85)), ((-.75, 3.7, -1.55), (.9, .58, .75)), ((.7, 3.75, 1.65), (.85, .55, .75)), ((.75, 4.7, -.65), (.85, .6, .8)), ((-.6, 4.85, .35), (.85, .6, .8))], [2.3, 2.3, 2.7, 2.6, 3.3, 3.2], 290, (1330, 900, 170), .62, reach=.85, nroots=7, height=.36, dead=3))
+         [((1.95, 3.35, .15), (.95, .55, .8)), ((-1.75, 3.2, .65), (.85, .52, .85)), ((-.75, 3.7, -1.55), (.9, .58, .75)), ((.7, 3.75, 1.65), (.85, .55, .75)), ((.75, 4.7, -.65), (.85, .6, .8)), ((-.6, 4.85, .35), (.85, .6, .8))], [2.3, 2.3, 2.7, 2.6, 3.3, 3.2], 290, (1700, 900, 170), .50, reach=.85, nroots=7, height=.36, dead=3))
     K['beech_a'] = lambda: (broadleaf(3, 'beech', beech, 'clump_beech', [(0, -.2, 0), (.02, .8, 0), (-.05, 1.9, .06), (.04, 3.1, .02), (.10, 4.4, -.06), (.02, 5.7, .02)], .36, .17,
-         [((1.15, 3.9, .45), (.75, .75, .75)), ((-1.2, 4.2, .15), (.78, .8, .72)), ((.15, 4.1, -1.25), (.75, .8, .72)), ((-.25, 4.7, 1.2), (.75, .8, .7)), ((.75, 5.7, -.4), (.72, .8, .72)), ((-.6, 5.9, -.1), (.72, .78, .72)), ((.1, 6.9, .1), (.62, .70, .62))], [2.6, 2.8, 3.0, 3.2, 4.3, 4.5, 5.5], 300, (1330, 900, 170), .64, nroots=7, height=.26, sag=-.04))
+         [((1.15, 3.9, .45), (.75, .75, .75)), ((-1.2, 4.2, .15), (.78, .8, .72)), ((.15, 4.1, -1.25), (.75, .8, .72)), ((-.25, 4.7, 1.2), (.75, .8, .7)), ((.75, 5.7, -.4), (.72, .8, .72)), ((-.6, 5.9, -.1), (.72, .78, .72)), ((.1, 6.9, .1), (.62, .70, .62))], [2.6, 2.8, 3.0, 3.2, 4.3, 4.5, 5.5], 300, (1700, 900, 170), .52, nroots=7, height=.26, sag=-.04))
     K['fir_a'] = lambda: (conifer(11, 7.8, .34, 23, (.18, -.10), .05, spread=1.95)); K['fir_b'] = lambda: (conifer(12, 6.4, .31, 18, (-.42, .25), .22, True, .48, 1.8, True))
     K['snag_a'] = lambda: (snag(21, 5.4, .36, [[(0, .6, 0), (.16, 1.6, .05), (-.05, 2.7, .12), (.22, 3.8, .02), (.12, 5.0, -.12), (.30, 5.5, -.2)], [(0, 2.5, 0), (-.65, 2.9, .25), (-1.05, 3.6, .15), (-1.7, 3.9, .4)], [(0, 3.1, 0), (.7, 3.3, -.45), (1.15, 3.9, -.5), (1.35, 4.7, -.9)], [(0, 3.7, 0), (.2, 4.0, .7), (.05, 4.5, 1.15), (.35, 5.0, 1.4)], [(0, 4.3, 0), (-.4, 4.7, -.4), (-.5, 5.4, -.7)], [(0, 2.3, 0), (.15, 2.45, -.5), (.1, 2.7, -.85)]], .75, 0))
     K['snag_b'] = lambda: (snag(22, 4.6, .42, [[(0, .5, 0), (-.18, 1.3, .08), (-.10, 2.3, -.10), (-.48, 3.2, -.05), (-.62, 4.0, .1)], [(0, 2.3, 0), (.65, 2.6, .2), (1.2, 3.2, .05), (1.55, 4.1, .3), (1.5, 4.7, .1)], [(0, 2.9, 0), (-1.0, 3.2, -.5), (-1.6, 3.1, -.95), (-2.0, 3.5, -1.0)], [(0, 3.4, 0), (-.5, 3.8, .7), (-.9, 4.4, .9)]], .25, 0))
     slim = dict(base=.075, fork=.045, reach=.18, nroots=4, budget=(1100, 420, 80), height=.10, moss=.3, amount=.5)
-    K['sapling_a'] = lambda: (broadleaf(4, 'beech', beech, 'clump_beech', [(0, -.15, 0), (.05, 1.2, .02), (.0, 2.3, .06), (.10, 3.4, .0)], blobs=[((.66, 2.95, .25), (.38, .24, .36)), ((-.58, 3.2, -.2), (.36, .26, .34)), ((.12, 3.5, -.55), (.32, .24, .36)), ((-.18, 3.7, .5), (.32, .24, .32)), ((.14, 4.2, .05), (.26, .44, .26))], attach=[2.35, 2.55, 2.75, 2.95, 3.3], points=80, counts=(300, 230, 60), size=.48, csize=.55, **slim))
-    K['sapling_b'] = lambda: (broadleaf(5, 'oak', oak, 'clump_oak', [(0, -.15, 0), (-.06, 1.0, .03), (.05, 2.1, -.03), (-.08, 3.0, .04)], blobs=[((-.64, 2.8, .12), (.38, .22, .34)), ((.52, 2.95, .35), (.34, .22, .36)), ((.10, 3.15, -.55), (.32, .24, .32)), ((-.08, 3.6, .02), (.30, .36, .30))], attach=[2.3, 2.4, 2.6, 2.8], points=70, counts=(240, 190, 46), size=.46, csize=.52, **slim))
-    K |= dict(bush_hazel_a=lambda: bush(101, 1.15, ['hazel'], 8, 140, .46, .55), bush_hazel_b=lambda: bush(102, .92, ['hazel', 'hazel', 'beech_a'], 7, 132, .40, .62), bush_bramble=lambda: bramble(103), fern_a=lambda: fern(104, 14, .88, .58), fern_b=lambda: fern(105, 12, .64, .80), fern_c=lambda: fern(106, 9, .42, .70))
+    K['sapling_a'] = lambda: (broadleaf(4, 'beech', beech, 'clump_beech', [(0, -.15, 0), (.05, 1.2, .02), (.0, 2.3, .06), (.10, 3.4, .0)], blobs=[((.66, 2.95, .25), (.38, .24, .36)), ((-.58, 3.2, -.2), (.36, .26, .34)), ((.12, 3.5, -.55), (.32, .24, .36)), ((-.18, 3.7, .5), (.32, .24, .32)), ((.14, 4.2, .05), (.26, .44, .26))], attach=[2.35, 2.55, 2.75, 2.95, 3.3], points=80, counts=(420, 230, 60), size=.39, csize=.55, **slim))
+    K['sapling_b'] = lambda: (broadleaf(5, 'oak', oak, 'clump_oak', [(0, -.15, 0), (-.06, 1.0, .03), (.05, 2.1, -.03), (-.08, 3.0, .04)], blobs=[((-.64, 2.8, .12), (.38, .22, .34)), ((.52, 2.95, .35), (.34, .22, .36)), ((.10, 3.15, -.55), (.32, .24, .32)), ((-.08, 3.6, .02), (.30, .36, .30))], attach=[2.3, 2.4, 2.6, 2.8], points=70, counts=(340, 190, 46), size=.37, csize=.52, **slim))
+    K |= dict(bush_hazel_a=lambda: bush(101, 1.15, ['hazel'], 9, 320, .28, .55), bush_hazel_b=lambda: bush(102, .92, ['hazel', 'hazel', 'beech_a'], 8, 300, .26, .62), bush_bramble=lambda: bramble(103), fern_a=lambda: fern(104, 14, .88, .58), fern_b=lambda: fern(105, 12, .64, .80), fern_c=lambda: fern(106, 9, .42, .70))
     K |= dict(grass_a=lambda: tuft(107, 'grass_a', 13, .72, .10, .50), grass_b=lambda: tuft(108, 'grass_b', 13, .80, .09, .40, ('grass_a',)), grass_c=lambda: tuft(109, 'grass_c', 12, .55, .10, .75), weeds_a=lambda: weeds_a(110), weeds_b=lambda: weeds_b(111), flowers_a=lambda: flowers(112), ivy_patch=lambda: ivy_patch(113), moss_drape=lambda: moss_drape(114), leaf_pile=lambda: leaf_pile(115))
     K |= dict(trunk_great=lambda: trunk_great(), trunk_felled=lambda: trunk_felled(), log_a=lambda: logs('a'), log_b=lambda: logs('b'), stump_a=lambda: stump(False), stump_axe=lambda: stump(True), branch_a=lambda: branch(0), branch_b=lambda: branch(1), branch_c=lambda: branch(2), stakes=lambda: stakes(), mushrooms_a=lambda: mushrooms(0), mushrooms_b=lambda: mushrooms(1), root_surface_a=lambda: root_surface(0), root_surface_b=lambda: root_surface(1))
     return K
@@ -675,10 +675,10 @@ def check(K, path):
     assert sorted(m['name'] for m in doc['materials']) == ['bark', 'deadwood', 'foliage'] and [m.get('alphaMode') for m in doc['materials'] if m['name'] == 'foliage'] == ['MASK']
     assert all('COLOR_0' in p['attributes'] for m in doc['meshes'] for p in m['primitives'])
     for n, p in K.items():
-        tree = n + '_lod1' in K or '_lod' in n; top = 500 if n.endswith('_lod2') else 3000 if n.endswith('_lod1') else 9000; assert not tree or p.tris() <= top, f'{n}: {p.tris()} tris'
+        tree = n + '_lod1' in K or '_lod' in n; top = 500 if n.endswith('_lod2') else 3000 if n.endswith('_lod1') else 10500; assert not tree or p.tris() <= top, f'{n}: {p.tris()} tris'
         for m, ps in p.parts.items():
             for q in ps: assert (np.abs(np.linalg.norm(q[1], axis=1) - 1) < .01).mean() > .98, f'{n} {m} normals'
-    if path == OUT: assert path.stat().st_size <= 9e6, path.stat().st_size
+    if path == OUT: assert path.stat().st_size <= 10.5e6, path.stat().st_size
     print(f'[forest_kit] {path.name}: {len(names)} nodes, {sum(p.tris() for p in K.values())} tris, {path.stat().st_size / 1e6:.2f} MB')
 
 

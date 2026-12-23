@@ -62,6 +62,7 @@ const { mapId, FLIGHT } = await page.evaluate(({ FPS, FLIGHTS }) => {
   if (own) { // a place before anyone plays there: no life bars, no rings, and the party has yet to arrive
     for (const v of b.units.values()) { v.bar.material.visible = false; v.mini.root.traverse((o) => { if (o.isPoints || o.geometry?.type === 'RingGeometry') o.material.visible = false; }); if (v.unit.side === 'hero') v.mini.root.removeFromParent(); }
     b.escort?.actor.root.removeFromParent();
+    const melt = b.terrain.occlude; b.terrain.occlude = (from, watch) => melt(from, now > FLIGHT - 3 ? watch : []); // nothing opens for figures until the board's own view
   }
   // read in the same task that draws: the buffer is not kept
   window.film = (t) => { now = t; b.loop(); return b.renderer.domElement.toDataURL('image/jpeg', .96).split(',')[1]; };

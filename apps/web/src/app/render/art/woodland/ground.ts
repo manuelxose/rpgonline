@@ -46,7 +46,7 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
         float turn = smoothstep(0.42, 0.58, gn(vP.xz * 0.55) * 0.7 + gn(vP.xz * 1.9 + 7.0) * 0.3);
         vec4 c[8]; float hw[8]; float top = 0.0;
         ${each((i, w) => `if (${w} > 0.012) { vec4 a = textureGrad(uC, vec3(p1, ${i}.0), dx1, dy1), b = textureGrad(uC, vec3(p2, ${i}.0), dx2, dy2); c[${i}] = mix(a, b, turn); hw[${i}] = ${w} + (c[${i}].a * 0.75 + (gn(vP.xz * 2.3 + ${i}.0 * 7.1) * 0.55 + gn(vP.xz * 6.1 + ${i}.0 * 3.7) * 0.45 - 0.5) * 0.9) * min(1.0, ${w} * 4.0); top = max(top, hw[${i}]); } else { hw[${i}] = -1.0; c[${i}] = vec4(0.0); }`)}
-        c[4].rgb = mix(vec3(dot(c[4].rgb, vec3(0.3, 0.6, 0.1))), c[4].rgb, 0.68) * 0.92; c[2].rgb = mix(vec3(dot(c[2].rgb, vec3(0.3, 0.6, 0.1))), c[2].rgb, 0.8);
+        c[4].rgb = mix(vec3(dot(c[4].rgb, vec3(0.3, 0.6, 0.1))), c[4].rgb, 0.68) * 0.92; c[2].rgb = mix(vec3(dot(c[2].rgb, vec3(0.3, 0.6, 0.1))), c[2].rgb, 0.8); c[6].rgb *= vec3(0.8, 0.76, 0.68); c[7].rgb = mix(vec3(dot(c[7].rgb, vec3(0.3, 0.6, 0.1))), c[7].rgb, 0.8) * 1.5; // the lair's soil: pale enough for a dark beast to stand out
         // height decides who shows: pebbles come through the mud, leaves lie in the grass
         vec4 mixC = vec4(0.0), mixN = vec4(0.0); float sum = 0.0;
         ${each((i) => `{ float k = max(0.0, hw[${i}] - top + 0.3); if (k > 0.0) { vec4 a = textureGrad(uN, vec3(p1, ${i}.0), dx1, dy1), b = textureGrad(uN, vec3(p2, ${i}.0), dx2, dy2);
@@ -69,8 +69,8 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
         // damp first darkens the soil, then stands on it: water fills from the lowest of the relief up
         float soil = vA.x + vA.y * 0.6 + vB.w * 0.5 + vB.y * 0.4, level = vWet * (0.35 + soil * 0.75);
         float damp = smoothstep(0.15, 0.7, level) * (1.0 - steep), pool = smoothstep(0.0, 0.12, level * 0.98 - 0.36 - mixC.a * 0.55) * (1.0 - steep);
-        alb *= mix(1.0, 0.74, damp); gRough = mix(gRough, gRough * 0.62, damp);
-        alb = mix(alb, alb * vec3(0.5, 0.54, 0.54), pool); gRough = mix(gRough, 0.045, pool); gOcc = mix(gOcc, 1.0, pool);
+        alb *= mix(1.0, 0.74, damp); gRough = mix(gRough, max(0.5, gRough * 0.8), damp); nxy *= 1.0 - 0.4 * damp; // wet, not molten: only standing water is a mirror
+        alb = mix(alb, alb * vec3(0.5, 0.54, 0.54), pool); gRough = mix(gRough, 0.1, pool); gOcc = mix(gOcc, 1.0, pool);
         nxy *= (1.0 - pool * 0.97);
         // cells: a worn groove, never drawn on standing water or a bank
         vec2 g = abs(fract(vP.xz - 0.5) - 0.5) / max(fwidth(vP.xz), vec2(0.004));
@@ -82,7 +82,7 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(gNormal, 0.0)).xyz);')
       .replace('#include <opaque_fragment>', 'outgoingLight *= texture2D(aTint, clamp(vP.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        reflectedLight.indirectDiffuse *= gOcc; reflectedLight.indirectSpecular *= gOcc; reflectedLight.directDiffuse *= mix(1.0, gOcc, 0.45);`);
+        reflectedLight.indirectDiffuse *= gOcc; reflectedLight.indirectSpecular *= gOcc; reflectedLight.directSpecular *= mix(0.22, 0.5, pool); /* a low sun over churned mud glares like metal */ reflectedLight.directDiffuse *= mix(1.0, gOcc, 0.45);`);
   };
   m.customProgramCacheKey = () => `woodland-ground-${W}x${H}`;
   return withHeightFog(m);
