@@ -310,12 +310,12 @@ export function vaultLamps(map: GameMap, places: Record<string, Place[]>): Lamp[
   };
   // pools of light with the dark between them: only the great fires reach far
   from('newel_lamp', [0, 1.45, 0], 0xff9640, 3.4, 4.6);
-  from('bay_shelf', [0, 1.95, 0.75], 0xffa04a, 0.55, 2.8); from('bay_window', [0, 1.6, 0.85], 0xffa550, 2.8, 4); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.1, 2.4); from('bay_hearth', [0, 0.6, 0.85], 0xff9640, 5.5, 6); from('bay_arms', [0, 2.5, 0.9], 0xffa550, 1.3, 2.6);
+  from('bay_shelf', [0, 1.5, 0.8], 0xffa550, 1.25, 2.6); from('bay_window', [0, 1.6, 0.85], 0xffa550, 2.8, 4); from('bay_saint', [0, 0.95, 0.75], 0xffa040, 1.1, 2.4); from('bay_hearth', [0, 0.6, 0.85], 0xff9640, 5.5, 6); from('bay_arms', [0, 2.5, 0.9], 0xffa550, 1.3, 2.6);
   from('tunnel', [0, 0.8, -0.1], water, 3.4, 4.6);
   for (const d of map.def.decor) {
     if (d.kind.startsWith('bay_') || !isKit(d.kind)) continue;
     const spec = KIT[d.kind], a = FACE[d.face] * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), y = map.groundY(d.x, d.y);
-    for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 0.9, 2.2 + (spec.blaze ?? 0.6) * 0.75], [spec.warm, 0xffa550, 2.8, 4], [spec.rune, 0x4fdcff, 2, 5]] as const)
+    for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 0.9, 2.2 + (spec.blaze ?? 0.6) * 0.75], [spec.warm, 0xffa550, spec.blaze ?? 2.8, 4], [spec.rune, 0x4fdcff, 2, 5]] as const)
       if (at) out.push({ x: d.x + 0.5 + at[0] * c + at[2] * s, y: y + at[1] + 0.2, z: d.y + 0.5 - at[0] * s + at[2] * c, color, power, reach });
     // from up behind the halls, slanting towards whoever looks
     if (spec.beam) out.push({ x: d.x - 1.3, y: y + 4.6, z: d.y - 1.1, color: 0xa8cfe0, power: 5, reach: 9, beam: { to: [d.x + 0.5, y, d.y + 0.5], r: spec.beam } });
@@ -364,7 +364,7 @@ function vaultFlames(map: GameMap, places: Record<string, Place[]>): Flame[] {
 
 /** The rock the halls were cut in: level with their folded walls, falling away into the mist. */
 function bedrock(map: GameMap) {
-  const M = 9, S = 5, W = map.width, H = map.height, nx = (W + 2 * M) * S + 1, nz = (H + 2 * M) * S + 1, pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
+  const M = 11, S = 4, W = map.width, H = map.height, nx = (W + 2 * M) * S + 1, nz = (H + 2 * M) * S + 1, pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
   const walls: [number, number, number][] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isWall(map, x, y)) walls.push([x + 0.5, y + 0.5, map.groundY(x, y)]);
   const noise = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), f = (t: number) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j), m = THREE.MathUtils.lerp; return m(m(hash(i, j), hash(i + 1, j), u), m(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
@@ -373,11 +373,11 @@ function bedrock(map: GameMap) {
     let sum = 0, all = 0, near = 99, foot = 99, under = 99; // between two walls of different height it lies at the foot of the higher
     for (const [wx, wz, h] of walls) { if (Math.max(Math.abs(wx - x), Math.abs(wz - z)) < 0.51) under = Math.min(under, h - 0.08); if (Math.max(Math.abs(wx - x), Math.abs(wz - z)) < 1.01) foot = Math.min(foot, h); const d2 = (wx - x) ** 2 + (wz - z) ** 2, w = 1 / (d2 + 0.15) ** 2; sum += w * h; all += w; near = Math.min(near, d2); }
     const d = Math.max(0, Math.sqrt(near) - 0.7), rough = noise(x * 0.42, z * 0.42) * 1.7 + noise(x * 1.1 + 5, z * 1.1) * 0.5 - 1.05;
-    const y = Math.min(sum / (all || 1), foot) + 0.18 + (rough + noise(x * 2.6, z * 2.6 + 9) * 0.22 - 0.11) * Math.min(1.6, 0.12 + d * 0.95) - Math.max(0, d - 0.9) ** 1.5 * 0.9; // a rim of it about the walls, then the drop
+    const y = Math.min(sum / (all || 1), foot) + 0.18 + (rough + noise(x * 2.6, z * 2.6 + 9) * 0.22 - 0.11) * Math.min(1.6, 0.12 + d * 0.95) - Math.max(0, d - 4.2) ** 1.5 * 0.5; // a shelf of it about the walls, wide enough to show behind them, then the drop
     // it lies in beds: flat ledges with a broken step between them
     const bed = 0.55, warp = noise(x * 0.5 + 3, z * 0.5) * 0.9, up = (y + warp) / bed, on = Math.floor(up), ledge = (on + THREE.MathUtils.smoothstep(up - on, 0.7, 0.96)) * bed - warp, top = Math.min(under, THREE.MathUtils.lerp(y, ledge, Math.min(1, d * 1.6))); // under a wall it keeps below the floor that shows when that wall goes down
     pos.push(x, top, z);
-    const shade = (0.6 + noise(x * 1.3 + 9, z * 1.3) * 0.5) * Math.max(0.03, 1 / (1 + d * d * 0.45));
+    const shade = (0.6 + noise(x * 1.3 + 9, z * 1.3) * 0.5) * Math.max(0.03, 1 / (1 + d * d * 0.1));
     col.push(shade, shade * 1.02, shade * 1.06); uv.push((x + top * 0.7) / 7, (z + top * 0.7) / 7);
   }
   for (let k = 0; k < nz - 1; k++) for (let i = 0; i < nx - 1; i++) {

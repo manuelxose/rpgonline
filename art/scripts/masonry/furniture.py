@@ -75,7 +75,8 @@ def reading_desk(p):
 @piece
 def bookcase(p):
     """Free-standing, both sides full."""
-    for x in (-0.46, 0, 0.46): timber(p, 'board', (x, 0, 0), (x, 0, 1.62), 0.055, 0.5)
+    for x in (-0.46, 0, 0.46):
+        for y in (-0.167, 0, 0.167): timber(p, plank(p), (x, y, 0), (x, y, 1.62), 0.055, 0.164)
     for z in (0.1, 0.5, 0.88, 1.24, 1.6): timber(p, 'board', (-0.48, 0, z), (0.48, 0, z), 0.045, 0.52)
     p.box((0, 0, 0.85), (0.92, 0.02, 1.5), (0.03, 0.02, 0.014))
     for i, z in enumerate((0.125, 0.525, 0.905, 1.265)):
@@ -184,6 +185,52 @@ def anvil(p):
     timber(p, 'beam_1', (-0.1, -0.12, 0.8), (0.16, -0.3, 0.8), 0.035, 0.035); p.put('plate', (-0.12, -0.105, 0.82), (0.08, 0.15, 0.08), turn=-0.6)
     p.put('staves', (0.42, 0.3, 0.2), (0.34, 0.34, 0.4)); p.put('hoop', (0.42, 0.3, 0.31), (0.37, 0.37, 0.05)); p.box((0.42, 0.3, 0.36), (0.2, 0.2, 0.01), (0.02, 0.03, 0.03))
     for i in range(3): timber(p, 'bar', (-0.38 + i * 0.07, 0.34 - i * 0.05, 0.02), (-0.2 + i * 0.03, 0.16, 0.62 - i * 0.05), 0.03, 0.03)
+
+
+def coffer(p, opened):
+    """An archive chest: planks all along its length, a round lid of staves, iron bands and a lock."""
+    ang = 1.15 if opened else 0.0; ca, sa = math.cos(ang), math.sin(ang)
+    lid = lambda y, z: (0.2 + (y - 0.2) * ca - (z - 0.42) * -sa, 0.42 + (y - 0.2) * -sa + (z - 0.42) * ca)  # about its hinge
+    p.box((0, 0, 0.12), (0.62, 0.36, 0.16), (0.02, 0.014, 0.01))
+    for sy in (-1, 1): timber(p, 'beam_0', (-0.37, sy * 0.19, 0.03), (0.37, sy * 0.19, 0.03), 0.06, 0.07, tint=0.9)
+    for k in range(3):
+        z = 0.115 + k * 0.122; t = 1.1 + 0.08 * (k % 2)
+        for sy in (-1, 1): timber(p, plank(p), (-0.36, sy * 0.2, z), (0.36, sy * 0.2, z), 0.118, 0.045, tint=t)
+        for sx in (-1, 1): timber(p, plank(p), (sx * 0.335, -0.18, z), (sx * 0.335, 0.18, z), 0.118, 0.045, tint=t)
+    n = 7
+    for i in range(n):
+        a = PI * (i + 0.5) / n; y, z = lid(-math.cos(a) * 0.205, 0.42 + math.sin(a) * 0.165)
+        timber(p, plank(p), (-0.37, y, z), (0.37, y, z), 0.205 * PI / n + 0.012, 0.035, roll=-(a + ang), tint=1.15 + 0.08 * (i % 2))
+    for sx in (-1, 1):
+        for k, half in enumerate((0.185, 0.155, 0.09)):
+            (y0, z0), (y1, z1) = lid(-half, 0.45 + k * 0.05), lid(half, 0.45 + k * 0.05); timber(p, plank(p), (sx * 0.335, y0, z0), (sx * 0.335, y1, z1), 0.05, 0.04, tint=1.05)
+    for x in (-0.23, 0.23):
+        timber(p, 'strap', (x, -0.23, 0.03), (x, -0.23, 0.41), 0.06, 0.014, tint=1.3)
+        for i in range(n):
+            a0, a1 = PI * i / n, PI * (i + 1) / n; (y0, z0), (y1, z1) = (lid(-math.cos(a) * 0.23, 0.42 + math.sin(a) * 0.19) for a in (a0, a1))
+            d = np.array((0, y1 - y0, z1 - z0)); l = np.linalg.norm(d); d /= l
+            p.put('strap', (x, (y0 + y1) / 2, (z0 + z1) / 2), (0.06, 0.014, l + 0.006), basis=np.column_stack([(1, 0, 0), np.cross(d, (1, 0, 0)), d]), tint=1.3)
+    p.put('plate', (0, -0.235, 0.35), (0.13, 0.02, 0.15), tint=1.5); p.put('hoop', (0, -0.25, 0.31), (0.07, 0.07, 0.016), tilt=(PI / 2, 0), tint=1.5)
+    if opened:
+        for i in range(5): p.put('rubble_1', (-0.2 + i * 0.1, 0.02 * (i % 3), 0.24), (0.13, 0.2, 0.05), slot='plain', turn=i, tint=(0.52, 0.44, 0.3))  # papers
+
+
+@piece
+def coffer_closed(p): coffer(p, False)
+
+
+@piece
+def coffer_open(p): coffer(p, True)
+
+
+@piece
+def weapon_rack_b(p):
+    """The same rack, looted: two spears left, a sword on the floor and its shield face down."""
+    for x in (-0.44, 0.44): timber(p, 'beam_0', (x, 0.1, 0), (x, 0.16, 1.35), 0.09, 0.09); timber(p, 'beam_1', (x, -0.2, 0.04), (x, 0.3, 0.04), 0.09, 0.08)
+    timber(p, 'board', (-0.5, 0.1, 0.5), (0.5, 0.1, 0.5), 0.1, 0.09); timber(p, 'board', (-0.5, 0.1, 1.2), (0.42, 0.13, 1.08), 0.1, 0.09)
+    timber(p, 'board', (-0.46, -0.05, 0.1), (0.46, -0.05, 0.1), 0.05, 0.24)
+    spear(p, (-0.3, -0.08, 0.12), (-0.24, 0.08, 1.66)); spear(p, (0.3, -0.34, 0.03), (0.02, 0.1, 1.5))
+    sword(p, (-0.4, -0.4, 0.03), (0.3, -0.3, 0.03)); shield(p, 4, -0.05, 0.02, 0.36, 0.5, roll=-0.3)
 
 
 @piece

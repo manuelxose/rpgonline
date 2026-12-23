@@ -34,7 +34,7 @@ VIEWS = {
 # decor kind -> master, offset and lift (KIT in apps/web/src/app/render/art/kit-props.ts)
 PROPS = {k: (v, (0, 0), 0) for k, v in dict(
     rosette='rosette', carpet='carpet', armillary='armillary', study_table='study_table', study_bench='bench', reading_desk='reading_desk',
-    bookcase='bookcase', ladder='ladder', candelabrum='candelabrum', fire_basket='brazier', arms_rack='weapon_rack', workbench='workbench',
+    bookcase='bookcase', ladder='ladder', candelabrum='candelabrum', fire_basket='brazier', arms_rack='weapon_rack', arms_rack_b='weapon_rack_b', cache_coffer='coffer_closed', cache_shelf='bookcase', cache_rack='weapon_rack', workbench='workbench',
     grindstone='grindstone', anvil='anvil', harness='harness', floor_drain='floor_drain', arms_spilt='arms_spilt', tomes='tomes', crates='crates', barrel_group='barrel_group', store_shelf='store_shelf', rubble_heap='rubble_heap',
     water_light='water_light', cache_sunken='flotsam', vault_support='pillar_whole').items()}
 PROPS |= {'sunk_column': ('sunk_a', (0, 0), -0.4), 'sunk_stump': ('sunk_b', (0, 0), -0.4), 'sluice': ('sluice', (0.5, 0), 0.5), 'chain': ('chain', (0.5, 0), 0)}

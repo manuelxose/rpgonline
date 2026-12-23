@@ -27,7 +27,7 @@ try {
     for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (['water', 'deep'].includes(map.terrainAt(x, y).kind)) water.push([x, y, map.groundY(x, y)]);
     const props = map.def.decor.filter((d) => !d.kind.startsWith('bay_')).map((d) => ({ kind: d.kind, x: d.x, y: d.y, face: d.face, h: map.groundY(d.x, d.y) }));
     for (const s of map.def.mission?.encounter?.supports ?? []) props.push({ kind: 'vault_support', x: s.x, y: s.y, face: 'S', h: map.groundY(s.x, s.y) });
-    for (const o of Object.values(window.__aoth.game.session.localState.objects)) if (o.look === 'sunken') props.push({ kind: 'cache_sunken', x: o.x, y: o.y, face: 'S', h: map.groundY(o.x, o.y) });
+    for (const o of Object.values(window.__aoth.game.session.localState.objects)) if (['sunken', 'coffer', 'shelf', 'rack'].includes(o.look)) props.push({ kind: `cache_${o.look}`, x: o.x, y: o.y, face: 'S', h: map.groundY(o.x, o.y) });
     return { mapId: map.def.id, width: map.width, height: map.height, pieces, sheets, water, props, lamps: b.vault.lamps, fires: b.vault.fires, environment: map.def.environment };
   });
   writeFileSync(out, JSON.stringify(scene));

@@ -211,13 +211,13 @@ export function masonSlot(name: string, fold = false): THREE.MeshStandardMateria
 export function pavingMaterial(kind: string) {
   const key = `pave-${kind}`;
   // the two darkest rocks are lifted a little: a floor has to show who stands on it
-  if (!made.has(key)) made.set(key, lit(new THREE.MeshStandardMaterial({ ...set(key, false), color: kind === 'ceremonial' ? new THREE.Color(0.55, 0.66, 0.72) : STONE.clone().multiplyScalar(kind === 'setts' ? 1.9 : kind === 'quayside' ? 1.35 : 1) }), key, 0.6));
+  if (!made.has(key)) made.set(key, lit(new THREE.MeshStandardMaterial({ ...set(key, false), color: kind === 'ceremonial' ? new THREE.Color(0.42, 0.53, 0.6) : STONE.clone().multiplyScalar(kind === 'setts' ? 1.9 : kind === 'quayside' ? 1.35 : 1) }), key, 0.6));
   return made.get(key) as THREE.MeshStandardMaterial;
 }
 /** The living rock, laid on from three sides because it falls too steeply for one flat projection; its tone is its relief too. */
 export function bedrockMaterial() {
   if (!made.has('bedrock')) {
-    const m = new THREE.MeshStandardMaterial({ map: tex('rock', true, '/assets/textures/ground/'), vertexColors: true, color: new THREE.Color(1.0, 1.02, 1.05), roughness: 0.95 });
+    const m = new THREE.MeshStandardMaterial({ map: tex('rock', true, '/assets/textures/ground/'), vertexColors: true, color: new THREE.Color(1.3, 1.36, 1.44), roughness: 0.95 });
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
         vec3 rkW = inverseTransformDirection(normalize(vNormal), viewMatrix), rkN = pow(abs(rkW), vec3(4.)), rkP = vLmP * .3; rkN /= rkN.x + rkN.y + rkN.z;

@@ -156,8 +156,8 @@ def wall_back(p):
     """The side of a wall that looks out into the dark: seen only from above and past its edge."""
     p.leaf(-0.5, 0.5, -0.05, 2.9, F, depth=0.2, course=0.5, tint=DIM)
     p.box((0, 0.0, 1.42), (0.94, 0.08, 2.85), MORTAR)
-    for i in range(8):  # its core, seen where the next stretch has gone down
-        for sg in (-1, 1): p.put(f'rubble_{p.rnd.integers(3)}', (sg * 0.43, p.rnd.uniform(-0.02, 0.05), 0.2 + i * 0.35), (0.2, 0.3, 0.38), turn=p.rnd.uniform(0, 6), tint=DIM, jitter=0.1)
+    for i in range(8):  # its core, seen where the next stretch has gone down; short of the middle, where a window has its glass
+        for sg in (-1, 1): p.put(f'rubble_{p.rnd.integers(3)}', (sg * 0.43, p.rnd.uniform(-0.15, -0.12), 0.2 + i * 0.35), (0.2, 0.22, 0.38), turn=p.rnd.uniform(0, 6), tint=DIM, jitter=0.1)
     p.row(('slab_1', 'tread_2', 'tread_0'), -0.5, 0.5, 3.03, -0.155, 0.34, 0.14, length=0.75)
 
 
@@ -238,20 +238,36 @@ def bay(p, r=0.68, spring=1.42, sill=0.3, frieze=None, back=(0.05, 0.043, 0.036)
     if jambs: shafts(p, (-r - 0.09, r + 0.09), 0.02 if sill <= 0.3 else sill, spring - 0.09, F - 0.05)
 
 
+def glazing(p, r, z, sill):
+    """Leaded lozenges with the light of the next room behind them, under a round head."""
+    p.box((0, -0.075, (sill + z + r) / 2), (2 * r, 0.02, z + r - sill), (0.02, 0.016, 0.012))  # the leads
+    q, tones = 0.105, np.array(((1.0, 0.60, 0.20), (1.0, 0.70, 0.32), (0.92, 0.48, 0.13), (0.78, 0.66, 0.34), (0.55, 0.62, 0.36)))
+    for i in range(-9, 10):
+        for j in range(26):
+            x, zz = (i + (j % 2) * 0.5) * q, sill + j * q * 0.62
+            if abs(x) > r or (zz > z and math.hypot(x, zz - z) > r): continue
+            w, h = q * 0.46, q * 0.56  # a lozenge, cut to the arch at its edge
+            cut = lambda x, zz: (lambda k: (min(max(x * k, -r), r), -0.09, z + (zz - z) * k if zz > z else zz))(min(1, r / max(math.hypot(x, zz - z), 1e-6)) if zz > z else 1)
+            k = p.rnd.uniform(0.55, 1.0) * (1.15 - 0.45 * abs(x) / r)
+            p.sheet((cut(x, zz - h), cut(x + w, zz), cut(x, zz + h), cut(x - w, zz)), ((0, 0),) * 4, 'glow', col=tones[p.rnd.choice(5, p=(0.34, 0.26, 0.2, 0.12, 0.08))] * k)
+
+
 @piece
 def bay_shelf(p):
-    """Shelves built into the wall from the plinth to the spring of the arch, and candles on the top one, under a blind head."""
-    r, z = 0.72, 1.62
+    """One bay of the archive: books from the plinth up, candles on the top shelf, and a window under the arch over them."""
+    r, z = 0.72, 1.72
     bay(p, r, z)
-    p.leaf(-r + 0.02, r - 0.02, z - 0.1, z + r, F + 0.1, depth=0.08, tint=0.8, tooth=0, course=0.2)
-    p.put('ring', (0, F + 0.09, z + 0.36), (0.4, 0.4, 0.08), tilt=(PI / 2, 0), tint=PALE); p.put('ring', (0, F + 0.05, z + 0.36), (0.2, 0.2, 0.07), tilt=(PI / 2, 0), tint=PALE)
-    for i, x in enumerate((-0.5, -0.4, 0.36, 0.47, 0.55)): candle(p, x, F - 0.02, z + 0.02, 0.09 + (i * 31 % 5) * 0.022)
-    for x in (-r + 0.02, 0, r - 0.02): timber(p, 'beam_0', (x, F + 0.06, 0.28), (x, F + 0.06, z), 0.06, 0.3)
-    for i, zz in enumerate((0.3, 0.63, 0.96, 1.29, 1.6)):
-        top = i == 4  # the candles' shelf: thicker, and standing out from the books
+    glazing(p, r - 0.01, z, 1.46)
+    p.put('shaft', (0, F + 0.05, 1.46 + (z + r - 1.5) / 2), (0.1, 0.1, z + r - 1.5), tint=PALE)  # its mullion and its transom
+    p.row(('tread_0', 'tread_2'), -r + 0.02, r - 0.02, 1.43, F + 0.04, 0.3, 0.09, length=0.7, tint=PALE)
+    for zz in (1.72, 1.98): timber(p, 'bar', (-r, -0.115, zz), (r, -0.115, zz), 0.024, 0.024)
+    for i, x in enumerate((-0.5, -0.4, 0.36, 0.47, 0.55)): candle(p, x, F - 0.1, 1.32, 0.09 + (i * 31 % 5) * 0.022)
+    for x in (-r + 0.02, 0, r - 0.02): timber(p, 'beam_0', (x, F + 0.06, 0.28), (x, F + 0.06, 1.3), 0.06, 0.3)
+    for i, zz in enumerate((0.3, 0.63, 0.96, 1.29)):
+        top = i == 3  # the candles' shelf: thicker, and standing out from the books
         timber(p, 'board', (-r, F + 0.05 - top * 0.05, zz), (r, F + 0.05 - top * 0.05, zz), 0.44 if top else 0.34, 0.07 if top else 0.035, roll=PI / 2, tint=1.4 if top else 1.15)
         if not top: timber(p, 'board', (-r, F + 0.2, zz + 0.165), (r, F + 0.2, zz + 0.165), 0.34, 0.03, tint=0.8)  # the back
-        if i < 4:
+        if not top:
             for a, b in ((-r + 0.06, -0.04), (0.04, r - 0.06)): books(p, a, b, zz + 0.018, F - 0.07, 0.285, full=0.95 if i else 0.8)
 
 
@@ -260,15 +276,7 @@ def bay_window(p):
     """A tall barred window with the light of the next room in it, over a sloping sill."""
     r, z = 0.56, 1.75
     bay(p, r, z, sill=0.98)
-    p.box((0, -0.075, 1.6), (2 * r, 0.02, 1.4), (0.02, 0.016, 0.012))  # the leads
-    q, tones = 0.105, np.array(((1.0, 0.60, 0.20), (1.0, 0.70, 0.32), (0.92, 0.48, 0.13), (0.78, 0.66, 0.34), (0.55, 0.62, 0.36)))
-    for i in range(-9, 10):
-        for j in range(26):
-            x, zz = (i + (j % 2) * 0.5) * q, 0.98 + j * q * 0.62
-            if abs(x) > r - 0.03 or (zz > z and math.hypot(x, zz - z) > r - 0.03): continue
-            w, h = q * 0.46, q * 0.56  # a lozenge
-            k = p.rnd.uniform(0.55, 1.0) * (1.15 - 0.45 * abs(x) / r)
-            p.sheet(((x, -0.09, zz - h), (x + w, -0.09, zz), (x, -0.09, zz + h), (x - w, -0.09, zz)), ((0, 0),) * 4, 'glow', col=tones[p.rnd.choice(5, p=(0.34, 0.26, 0.2, 0.12, 0.08))] * k)
+    glazing(p, r, z, 0.98)
     y, m = F + 0.02, z - 0.06
     p.put('shaft', (0, y + 0.03, (0.98 + m) / 2), (0.13, 0.13, m - 0.98), tint=PALE)
     for sg in (-1, 1): p.arch(sg * r / 2, m, r / 2 - 0.05, 0.075, y - 0.01, 0.1, tint=PALE, count=7)
@@ -385,7 +393,7 @@ def portal(p, n, fallen=False):
     def top(x):
         if x > w * whole: return 2.72
         if missing(x): return 0.0
-        return min(2.72, max(back(x) + 0.06 + 0.13 * math.sin(x * 6.3 + n), 2.35 if x < -w * 0.93 and not fallen else 0))
+        return min(2.72, back(x) + 0.12 if abs(x) < r + ring else z + 0.3)
     for t, s in ((0, 1), (PI, -1)):
         p.leaf(-w - 0.1, w + 0.1, z, 2.72, F, turn=t, hole=lambda a, b: (0, max(0.0, math.sqrt(max((r + ring * 0.6) ** 2 - max(a - z, 0) ** 2, 0)))), tooth=0, top=lambda x: top(x * s))
         p.row('cornice', *sorted((w * whole * s, w * s)), 2.84, F + 0.07, 0.30, 0.25, turn=t, tint=1.04)
@@ -395,19 +403,22 @@ def portal(p, n, fallen=False):
         x = -w + (i + 0.5) * w * (1 + whole) / m; h = top(x) - 0.12; low = max(z, back(x) - 0.1) if abs(x) < r + ring else 0.2
         if h - low < 0.03: continue
         p.box((x, 0, (h + low) / 2), (w * (1 + whole) / m + 0.01, 0.34, h - low), MORTAR)
-        if h > low + 0.05: p.put(p.pick(0.5), (x, p.rnd.uniform(-0.03, 0.03), h + 0.03), (0.5, w * (1 + whole) / m - 0.01, 0.15), turn=PI / 2, tilt=(p.rnd.uniform(-0.05, 0.05), p.rnd.uniform(-0.05, 0.05)), tint=0.92)
+        if h > low + 0.05 and (x > w * whole - 0.1 or abs(x) > r + ring): p.put(p.pick(0.5), (x, p.rnd.uniform(-0.03, 0.03), h + 0.03), (0.5, w * (1 + whole) / m - 0.01, 0.15), turn=PI / 2, tilt=(p.rnd.uniform(-0.05, 0.05), p.rnd.uniform(-0.05, 0.05)), tint=0.92)
     if fallen:
         p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, end=PI * ends[0]); p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE, start=PI * ends[1])
         for i in range(9): p.put(f'rubble_{i % 3}', (-w + 0.16 + abs(p.rnd.normal(0, 0.2)), p.rnd.uniform(-0.62, 0.62), 0.06), np.array((0.3, 0.26, 0.2)) * p.rnd.uniform(0.6, 1.1), turn=i * 0.9, jitter=0.35)
     else:
         p.arch(0, z, r, ring, -0.31, 0.62, tint=PALE)
         p.put('block', (0, 0, z + r + ring * 0.55), (0.26, 0.74, ring * 1.35), tint=1.12)
+    over = math.acos(min(1, (w * whole + 0.08) / (r + ring)))  # where the standing wall takes over from it
+    for a, b in (((over, PI * ends[0]), (PI * ends[1], PI)) if fallen else ((over, PI),)):
+        if b - a > 0.15: p.arch(0, z, r + ring + 0.005, 0.13, -0.26, 0.52, tint=0.92, start=a, end=b, count=max(2, round((b - a) * (r + ring) / 0.42)))
     m = round(z / 0.33)
     for sg in (-1, 1):  # the jambs, bonded right through
-        for i in range(m): p.put(p.pick(0.68), (sg * (w - 0.02), 0, (i + 0.5) * z / m), (0.70 if i % 2 else 0.62, 2 * (w - r) + 0.04, z / m - 0.006), turn=PI / 2, tint=1.02)
+        for i in range(m): p.put(p.pick(0.68), (sg * (w - 0.02), 0, (i + 0.5) * z / m), (0.60 if i % 2 else 0.54, 2 * (w - r) + 0.04, z / m - 0.006), turn=PI / 2, tint=1.02)
     for sg in (-1, 1):  # above them its two faces are tied by quoins, for the pier at its end may be cut down
         n_q = max(0, round((top(sg * w) - z) / 0.33))
-        for i in range(n_q): p.put(p.pick(0.68), (sg * (w + 0.02), 0, z + (i + 0.5) * (top(sg * w) - z) / n_q), (0.70 if i % 2 else 0.64, 0.26, (top(sg * w) - z) / n_q - 0.006), turn=PI / 2)
+        for i in range(n_q): p.put(p.pick(0.68), (sg * (w + 0.02), 0, z + (i + 0.5) * (top(sg * w) - z) / n_q), (0.60 if i % 2 else 0.54, 0.26, (top(sg * w) - z) / n_q - 0.006), turn=PI / 2)
     for sg in (-1, 1): capital(p, (sg * (r + 0.12), 0, z - 0.12), (0.4, 0.7, 0.26))
     shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, -0.2, cap=0.02); shafts(p, (-r - 0.1, r + 0.1), 0, z - 0.25, 0.2, cap=0.02)
 
