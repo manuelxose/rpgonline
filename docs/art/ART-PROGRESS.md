@@ -1,5 +1,11 @@
 # Progreso de arte — M03-B
 
+En `feature/rootbridge-cinematic`, [El Puente de Raíces](PUENTE-DE-RAICES.md): Barranco y Corazón de Savia, sabuesos, cuervos, y Cultista y Morvane sobre base anatómica. Dos revisiones independientes; ningún elemento rechazado, ninguno aprobado sin reservas.
+
+## Dados de referencia
+
+En `feature/dados`, siete dados modelados con `art/scripts/dice.py` para el perfil experimental: 42 caras grabadas, revisadas de forma independiente y aprobadas con reservas. La campaña conserva sus dados pintados. [Entrega](../dados/ENTREGA.md) y [renders](dados/hoja-42-caras.jpg).
+
 ## El reposo de Rellegar
 
 La misión y la isleta visible desde el Paso del Cuervo comparten `CROSSING_LAYOUT`. La letra `d` marca el camino de tierra y `+` las losas de caliza. El resto del suelo se calcula a partir de las charcas, las rocas y los árboles. La ruta oeste atraviesa la calzada rota y la este sube por la pradera. El carro y la hoguera bloquean el paso sin tapar la visión.

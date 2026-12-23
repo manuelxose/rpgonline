@@ -1,5 +1,26 @@
 # Rendimiento de arte
 
+## El Puente de Raíces
+
+Chrome, RTX 3070 Laptop, 1600 × 900, diciembre de 2026. Tiempo de GPU medido con `EXT_disjoint_timer_query`, con la tarjeta frenada por temperatura (86 °C, 780 MHz de 1700): es el peor caso; a 1500 MHz sale la mitad. Encuadres: juego / medio / general.
+
+| Barranco, calidad Alta | GPU ms a 780 MHz |
+|---|---|
+| MSAA ×4 en los dos búferes (antes) | 18,4 / 20,6 / 22,9 |
+| MSAA ×4 solo donde se dibuja la escena | 15,9 / 18,4 / 20,4 |
+| Calidad Media (×2) | 11,3–15,7 / 15,7 / 16,3 |
+
+El mejor de dos pases de cada variante; con la tarjeta estrangulada los pases malos doblan estas cifras. Con la tarjeta menos caliente, las dos salas en reposo dan 60 fps. **En una sesión larga no se sostienen:** 15 minutos en Alta dieron 35 fps de mediana (p10: 19), con la tarjeta por encima de 86 °C y otras pruebas gráficas en marcha. Falta repetirla con la máquina libre y fría.
+
+Barranco: ~160 llamadas y 1,2 M de triángulos en reposo. En acción se redibujaba la sombra de todo el bosque en cada fotograma (mediana de 2,57 M); ahora, uno sí y otro no (1,45 M).
+
+**Carga.** El 90 % era `getProgramInfoLog`: el navegador esperaba cada shader por turno, con la página congelada. `BoardRenderer.shadersReady()` los pide todos a la vez con `compileAsync` y no dibuja hasta tenerlos. Vale para todos los mapas.
+
+| Hasta que la imagen va fluida | Antes | Ahora |
+|---|---:|---:|
+| Barranco, primera carga | 16,3 s | 8,4 s |
+| Corazón de Savia, primera carga | 10,8 s | 1,9 s |
+
 ## El reposo de Rellegar
 
 Chrome WebGL, calidad media, 2049 × 1152, vista general. Con un arbusto por casilla de matorral se registraron 209 llamadas y 1 231 518 triángulos. En alta y ultra se mantienen los dos arbustos. El resultado local está en `test-results/rellegar-final/bench-webgl.json`.
@@ -285,9 +306,22 @@ Partida corriendo a su ritmo (`--fps`), otros programas en marcha:
 - **Memoria:** al acabar se libera lo que añade: 6 geometrías, 2 texturas y entre 11 y 18 programas de shader según el preset. La biblioteca de clips crece de 3,52 a 3,80 MB por los nueve aterrizajes.
 - **Tirones:** había cuatro, de 90 a 320 ms: al aparecer el primer héroe, al devolverle sus materiales, con el primer sonido y al devolver el control. Eran shaders, sombras, reverberación y una ficha de héroe que se preparaban en ese momento; ahora se preparan durante la carga (`rehearse`, `AudioService.hall`, `game.html`). **Queda uno:** el fotograma en que vuelve el control tarda 56 ms, casi todo esperando a que el navegador pinte la barra. Con la máquina saturada el revisor midió ahí saltos de 110–164 ms.
 - **Bruma:** era casi todo el coste, más que la escena entera de la Cripta. Se dibujan solo las teselas donde hay bruma, los píxeles vacíos se descartan antes del ruido y las capas bajan de 12/18/26 a 10/14/20 en Medio, Alto y Ultra, sin diferencia visible al comparar capturas.
-- **Carga:** el primer dibujo del tablero espera a que se enlacen los shaders (21 s con la integrada y sin caché). Ya pasaba sin la llegada, y `main` lo mejora con `shadersReady`.
+- **Carga:** el primer dibujo del tablero espera a que se enlacen los shaders (21 s con la integrada y sin caché). Ya pasaba sin la llegada. Desde la fusión, `shadersReady` pide todos los shaders a la vez y no congela la página; estas cifras son anteriores y no se han repetido.
 
 Lo que no cubre: una máquina en reposo, móviles y la Iris Xe en exteriores.
+
+## Dados modelados (ASHES-DICE-01, 23-12-2026)
+
+Bandeja del laboratorio a 1600×1000 en Iris Xe, con todos los dados parados; 90 fotogramas con lectura de un píxel para esperar a la GPU. Medido con otras sesiones trabajando en el mismo equipo.
+
+| Dados | Aspecto | Llamadas | Triángulos | Mediana | p95 |
+|---|---|---|---|---|---|
+| 4 | Pintados (campaña) | 67 | 5.892 | 6,6 ms | 21,5 ms |
+| 4 | Modelados | 55 | 7.788 | 4,2 ms | 6,6 ms |
+| 12 | Pintados (campaña) | 195 | 17.668 | 8,7 ms | 13,1 ms |
+| 12 | Modelados | 159 | 23.356 | 4,8 ms | 6,4 ms |
+
+Los siete GLB suman 8,7 MB (0,92 a 1,78 MB cada uno, 972 triángulos y mapas de 1536×1024 en KTX2). Solo se descargan con el perfil experimental o en el laboratorio: una partida de campaña no pide ninguno.
 
 ## Pendiente
 

@@ -5,6 +5,7 @@ import { AudioService } from '../core/audio';
 import { lang, t, type I18nKey } from '../core/i18n';
 import type { Quality } from '../render/art/contracts';
 import { DIE_STYLE } from '../render/dice-tray';
+import { DIE_KEYS, SYMBOL_KEYS, faceText } from './die';
 import { IconComponent } from './icon';
 
 @Component({
@@ -41,6 +42,8 @@ import { IconComponent } from './icon';
         <input type="range" min="0" max="1" step="0.1" data-testid="opt-vfx" [value]="s.value().vfx" (change)="s.patch({vfx:+$any($event.target).value})"/>
       </label>
       <label class="row check"><input type="checkbox" [checked]="s.value().showGrid" (change)="s.patch({ showGrid: $any($event.target).checked })" /> <span>{{ t('showGrid') }}</span></label>
+      <label class="row check"><input type="checkbox" [checked]="s.value().demoResume" (change)="s.patch({ demoResume: $any($event.target).checked })" />
+        <span>{{ t('demoResume') }}</span></label>
       <label class="row check"><input type="checkbox" [checked]="s.value().cutawayWalls" (change)="s.patch({ cutawayWalls: $any($event.target).checked })" /> <span>{{ t('cutawayWalls') }}</span></label>
     </section>
     <details>
@@ -62,7 +65,7 @@ export class OptionsComponent {
   readonly t = t;
   readonly langs = [{ v: 'es' as const, l: 'Español' }, { v: 'en' as const, l: 'English' }];
   get channels() { return (['music', 'effects', 'ambience', 'voice'] as const).map((key) => ({ key, label: t(key) })); }
-  readonly graphics=['shadows','antialias','ambientOcclusion','bloom','detailedTextures','particles','dynamicLighting','smoothAnimation','cinematicCamera'] as const;
+  readonly graphics=['shadows','antialias','ambientOcclusion','bloom','detailedTextures','particles','dynamicLighting','smoothAnimation','colorGrading','tiltShift','vignette','filmGrain','dither','cinematicCamera'] as const;
   toggle(option:typeof this.graphics[number]) {this.s.patch({[option]:!this.s.s[option]});}
   get qualities(): { v: Quality; l: string }[] { return [{ v: 'low', l: t('qLow') }, { v: 'medium', l: t('qMedium') }, { v: 'high', l: t('qHigh') }, {v:'ultra',l:'Ultra'}]; }
   get speeds(): { v: DiceSpeed; l: string }[] { return [{ v: 'normal', l: t('diceNormal') }, { v: 'fast', l: t('diceFast') }, { v: 'skip', l: t('diceSkip') }]; }
@@ -74,8 +77,6 @@ export class OptionsComponent {
   click() { this.audio.play('click'); }
 }
 
-const SYMBOL_KEYS: Record<DieSymbol, I18nKey> = { damage: 'symDamage', ember: 'symEmber', range: 'symRange', shield: 'symShield', miss: 'symMiss' };
-export const DIE_KEYS: Record<DieType, I18nKey> = { ivory: 'dieIvory', crimson: 'dieCrimson', amber: 'dieAmber', ash: 'dieAsh', steel: 'dieSteel', obsidian: 'dieObsidian' };
 
 @Component({
   selector: 'aoth-howto',
@@ -165,10 +166,7 @@ export class HowToComponent {
   readonly lang = lang;
   get dice() {
     return (Object.keys(DICE) as DieType[]).map((type) => {
-      const faces = DICE[type].faces.map((f) => {
-        const parts = Object.entries(f.symbols).map(([k, n]) => k === 'range' ? `${t('symRange')} ${n}` : `${n && n > 1 ? n + '× ' : ''}${t(SYMBOL_KEYS[k as DieSymbol])}`);
-        return parts.length ? parts.join(' + ') : t('blankFace');
-      });
+      const faces = DICE[type].faces.map((_, i) => faceText(type, i));
       const e = expectedSymbols(type);
       const parts = (Object.keys(e) as DieSymbol[]).filter((k) => e[k] > 0).map((k) => `${e[k].toFixed(2)} ${t(SYMBOL_KEYS[k]).toLowerCase()}`);
       return { type, name: t(DIE_KEYS[type]), color: DIE_STYLE[type].body, faces: faces.join(' · '), expected: parts.join(', ') };

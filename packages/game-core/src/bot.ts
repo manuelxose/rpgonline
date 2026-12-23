@@ -4,14 +4,17 @@ import { ITEMS } from './content/items';
 import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
-import { expectedDamage } from './dice';
-import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
+import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, staminaOf, unitDef } from './stats';
+
+/** How a party likes to play. `haste`: rounds it sets off early on a crossing; `healAt`: share of health under which a friend is healed. */
+export interface BotStyle { haste?: number; healAt?: number }
 
 /**
  * Heuristic party bot that plays heroes under the normal rules (used by the simulation tool,
  * by the development "autoplay" command and by end-to-end tests).
  */
-export function botCommand(s: GameState): GameCommand | null {
+export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | null {
   if (s.phase !== 'heroes') return null;
   const map = getMap(s.mapId);
   const hero = s.activeHeroId
@@ -35,7 +38,7 @@ export function botCommand(s: GameState): GameCommand | null {
       .find((c) => isWalkable(s, map, c.x, c.y) && map.terrainAt(c.x, c.y).kind !== 'pit' && !unitAt(s, c.x, c.y));
     if (out) return { type: 'move', heroId: hid, to: out };
   }
-  const quest = emberPlan(s, hero);
+  const quest = emberPlan(s, hero, style.haste);
   if (quest) return quest;
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
@@ -69,7 +72,7 @@ export function botCommand(s: GameState): GameCommand | null {
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
     if (hero.hp <= maxHpOf(hero) * 0.4 && hero.inventory.includes('healing_potion')) return { type: 'useItem', heroId: hid, itemId: 'healing_potion' };
     if (heroes(s).filter((h) => h.downed).length >= 2 && can('second_dawn', {})) return ability(hid, 'second_dawn', {});
-    const hurt = heroes(s).filter((h) => !h.downed && h.hp <= maxHpOf(h) * 0.5).sort((a, b) => a.hp - b.hp)[0];
+    const hurt = heroes(s).filter((h) => !h.downed && h.hp <= maxHpOf(h) * (style.healAt ?? 0.5)).sort((a, b) => a.hp - b.hp)[0];
     if (hurt && can('healing_light', { unitId: hurt.id })) return ability(hid, 'healing_light', { unitId: hurt.id });
     if (hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
 
@@ -77,6 +80,7 @@ export function botCommand(s: GameState): GameCommand | null {
   {
     // best attack: `can` knows which cards still have an action, or need none
     let best: { score: number; cmd: GameCommand } | null = null;
+    const exact = !!profileOf(s).exactAi;
     const weapon = weaponCard(hero.equipment.weapon);
     const cards = [...abilitiesOf(hero)];
     if (weapon) cards.push(weapon.id);
@@ -86,8 +90,10 @@ export function botCommand(s: GameState): GameCommand | null {
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a, getMap(s.mapId)), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
-          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
+          const need = neededRange(hero, f, a, getMap(s.mapId)), blows = a.special === 'double' ? 2 : 1;
+          const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, card: a }) : undefined;
+          const exp = Math.max(0.2, (odds?.harm ?? expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, a.pierce ?? 0)) * blows);
+          const score = exp + 3 * (odds ? odds.kill : exp >= f.hp ? 1 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
       } else if (a.targeting === 'area') {
@@ -96,14 +102,14 @@ export function botCommand(s: GameState): GameCommand | null {
           if (!can(abId, { cell: center })) continue;
           const n = foes.filter((g) => chebyshev(g, center) <= (a.radius ?? 0)).length;
           if (n < 2 && !(a.heroic && unitDef(f).boss)) continue;
-          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash'], neededRange(hero, center, a)) * 0.8;
+          const score = n * expectedDamage(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, ['ash']), neededRange(hero, center, a)) * 0.8;
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
         }
       } else if (a.targeting === 'self' && a.radius) {
         const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length
           - (a.special === 'open_page' ? heroes(s).filter((h) => h !== hero && !h.downed && chebyshev(h, hero) <= 1).length : 0); // that page reads allies too
         if (n >= (a.special === 'to_the_last' ? 2 : 1) && can(abId, {})) {
-          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
+          const score = n * expectedDamage(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, ['ash']));
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
         }
       }
@@ -182,7 +188,7 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
 }
 
 /** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
-function emberPlan(s: GameState, hero: Unit): GameCommand | null {
+function emberPlan(s: GameState, hero: Unit, haste = 0): GameCommand | null {
   const map = getMap(s.mapId);
   const m = map.def.mission;
   if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil && !m?.roots && !m?.descent && !m?.ascent) return null;
@@ -352,11 +358,11 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   if (m.summit || m.roots || ascending) {
     // climb while the way is clear; with a monster alongside, fight it first
     if (m.roots ? hero.x > bridgeEnd(map) : map.isExit(hero.x, hero.y)) return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
-    const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= (ascending ? 2 : 1));
+    const close = enemies(s).some((e) => !e.dead && e.awake && e.defId !== m.roots?.defId && chebyshev(e, hero) <= (ascending ? 2 : 1)); // a root is only in the way when no path is left
     if (close) return null;
-    // on the one-cell bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
+    // on the root bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
     const hunting = enemies(s).some((e) => !e.dead && e.awake && unitDef(e).movement > 0 && e.defId !== m.roots?.grower);
-    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 3) return null;
+    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 1 + haste + Math.ceil((bridgeEnd(map) + 1 - hero.x) / 5)) return null;
     // the nearest exit may be taken by a friend: step onto a free one in reach first
     const top = cells.find((c) => map.isExit(c.x, c.y) && (c.cost <= hero.move || hero.ap >= 1));
     return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));

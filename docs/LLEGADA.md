@@ -1,6 +1,6 @@
 # La llegada de los héroes
 
-Al empezar una partida el escenario está vacío. La cámara encuadra la zona de despliegue y los héroes caen de uno en uno desde una grieta. Hasta que el último está en guardia nadie mueve, combate ni pasa turno. Solo ocurre al empezar: las partidas reanudadas y los cambios de sección ponen a los héroes en su casilla.
+Al empezar una partida el escenario está vacío. La cámara encuadra la zona de despliegue y los héroes caen de uno en uno desde una grieta. Hasta que el último está en guardia nadie mueve, combate ni pasa turno. La demostración que juega sola va directa a la mesa, sin llegada. Solo ocurre al empezar: las partidas reanudadas y los cambios de sección ponen a los héroes en su casilla.
 
 ## Quién decide qué
 

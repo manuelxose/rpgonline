@@ -1,6 +1,6 @@
 # Héroes jugables
 
-Los dieciocho de `units.ts`. El aspecto es el de su retrato aprobado (`who-<id>`) y no se cambia. Todos comparten una herida: **guardaron un puesto, o deben una palabra**. Por eso les llegó el plomo.
+Los veintiuno de `units.ts`. El aspecto es el de su retrato aprobado (`who-<id>`) y no se cambia. Todos comparten una herida: **guardaron un puesto, o deben una palabra**. Por eso les llegó el plomo.
 
 **Cómo leer una ficha.** *Reacciones*: V, victoria · D, derrota · E, elección difícil. *Trayectoria*: abre → tuerce → cierra en el Volumen I; ninguna fija el resultado de una misión. Sus frases grabables están en [hero-voices.md](../volumes/volume-01/chapter-01/dialogues/hero-voices.md).
 
@@ -78,6 +78,40 @@ Los dieciocho de `units.ts`. El aspecto es el de su retrato aprobado (`who-<id>`
 - **Reacciones:** V: lo cuenta mejorado. D: se ofrece a ir a por ayuda. E: elige rápido y lo lamenta despacio.
 - **Conexión:** es el mejor para avisar a las tres calles.
 
+### Íñigo — «El Segador» (`inigo`)
+- **Alias:** el del Sombrero; «Vendimias», si quien llama tiene ganas de bronca.
+- **Aspecto:** moreno, barba cerrada, coraza con espigas doradas, faja roja, hacha. Sombrero de paja con una cinta que no se quita ni bajo tierra.
+- **Pasado:** vino de tierras de sol para una sola cosecha y prometió estar en casa para la vendimia. Van seis.
+- **Personalidad:** llano, terco, callado a la hora de comer. No se queja: comenta el tiempo.
+- **Motivación:** volver con algo que explique la tardanza.
+- **Relaciones:** Torvald y él se entienden sin hablar; Tiso le enseña los nudos; Dorrin le discute que un hacha sea una herramienta.
+- **Miedo:** que en casa hayan dejado de poner su plato.
+- **Límite:** no pisa lo sembrado, ni persiguiendo.
+- **Secreto:** no hay nada que le impida volver. Nunca lo ha habido.
+- **Contradicción:** lleva en la cabeza el camino de vuelta y camina siempre en la otra dirección.
+- **Habla:** campo y cielo. Presente. Una sentencia, y a otra cosa.
+- **Objetivo:** cobrar el invierno → entender por qué esta tierra está templada → ponerse en camino.
+- **Trayectoria:** el que está de paso → el que se queda a una siembra que no es suya → el que vuelve.
+- **Reacciones:** V: mira el cielo. D: «se vuelve a sembrar». E: pregunta qué queda para el año que viene.
+- **Conexión:** la cinta de Migas. Es el único que sabe para qué sirve.
+
+### Martiño — «El Último Capitán» (`martino`)
+- **Alias:** Capitán. No lo corrige, pero tarda en volverse.
+- **Aspecto:** castaño, barba, acero gastado con trenzas labradas. Diez placas colgadas de una cadena y del cinto.
+- **Pasado:** mandó aguantar una posición hasta el relevo. De once volvió él.
+- **Personalidad:** sereno, atento, de una cortesía que da frío.
+- **Motivación:** que los diez sigan contando para alguien.
+- **Relaciones:** Ingrith volvió con todos y él con ninguno, y se tratan con mucho cuidado; Kael le hace sitio sin preguntar; Aldous no se atreve a mirar las placas.
+- **Miedo:** tener que colgar la undécima.
+- **Límite:** no da una orden sin decir para qué.
+- **Secreto:** el relevo no llegó tarde. Fue él quien contó mal las horas.
+- **Contradicción:** cree que lo suyo es mandar, y solo descansa cuando manda otro.
+- **Habla:** bajo. Frases cortas y completas. No repite.
+- **Objetivo:** cumplir un encargo sin bajas → decir en voz alta lo de las horas → llevar una placa a su casa.
+- **Trayectoria:** guardián de diez muertos → conoce a quien guarda cuarenta y tres → entrega la primera.
+- **Reacciones:** V: cuenta las placas. D: cuenta las placas. E: obedece, y se le nota el alivio.
+- **Conexión:** Candela. Los dos pasan lista a quien no puede contestar.
+
 ---
 
 ## Exploradores
@@ -149,6 +183,23 @@ Los dieciocho de `units.ts`. El aspecto es el de su retrato aprobado (`who-<id>`
 - **Trayectoria:** va de paso → se queda en una derrota → regresa con nombre.
 - **Reacciones:** V: brinda. D: vuelve a por el que falta. E: vota contra el que manda, y luego lo sigue.
 - **Conexión:** la evacuación; los del Pozo Tibio la adoptan.
+
+### Manveth — «El Último en Irse» (`manveth`)
+- **Alias:** Llaves; «ponme la última».
+- **Aspecto:** moreno, bigote, sonrisa entera, capa azul con lunas. Bandolera con las llaves de las tabernas que ha cerrado.
+- **Pasado:** ha cerrado todas las tabernas de Brasal y dos de sus murallas. De la segunda no habla.
+- **Personalidad:** ruidoso, generoso, atento a quién se ha quedado sin silla.
+- **Motivación:** que nadie se vaya solo.
+- **Relaciones:** Orsen y él son un problema para los que duermen; Garrán no le fía; Nilo le envidia las llaves.
+- **Miedo:** que llamen cuando ya ha cerrado.
+- **Límite:** no echa a nadie. Espera.
+- **Secreto:** una noche se rio de quien llamaba a la puerta de la muralla. Era uno de los suyos.
+- **Contradicción:** se queda siempre hasta el final por alegría, según él. Es una guardia.
+- **Habla:** brindis, exageraciones, y de golpe una frase sin adorno.
+- **Objetivo:** pasar una buena noche → averiguar por qué en Brasal nadie habla de la escalera → abrir una puerta a tiempo.
+- **Trayectoria:** el que cierra → el que cuenta quién llamaba → el que deja la puerta abierta.
+- **Reacciones:** V: se ríe otra vez. D: sujeta la puerta. E: vota en contra y se apunta el primero.
+- **Conexión:** los perros que rascan en las puertas de la plaza.
 
 ---
 
@@ -340,6 +391,7 @@ Los dieciocho de `units.ts`. El aspecto es el de su retrato aprobado (`who-<id>`
 | Sylra · Runa | Matar o llamar | `c1_migas`: Sylra baja la voz ante la perra |
 | Nilo · Kael | Dónde vas tú | `c1_lot`: Nilo confiesa |
 | Torvald · Sabeth | Deber a los muertos | `c1_eve`: «Los muertos no cobran intereses.» |
+| Ingrith · Martiño | Quien volvió con todos y quien volvió solo | `c1_eve`: once cartas y diez placas |
 | Orsen · Liss | Quien sigue y quien se fue | `c1_tower`: primera formulación de la idea del turno |
 | Aldous · Maelis | Nombre o herida | `c1_streets`: a quién se atiende primero |
 | Vesna · Jarek | Bromas | `c1_eve`: el único momento de risa de la víspera |

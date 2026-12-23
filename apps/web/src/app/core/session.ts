@@ -12,6 +12,9 @@ export type Mode = 'none' | 'local' | 'online';
 export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'lost';
 
 const SAVE_KEY = 'aoth.localSave.v1';
+/** The demonstration plays on its own table: no campaign, no player's save, no online room ever sees it. */
+const DEMO_KEY = 'aoth.demoSave.v1';
+export const DEMO_MAP = 'root_gully';
 const RECONNECT_KEY = 'aoth.reconnect.v1';
 const LOCAL_PLAYER = 'local';
 export const localOwners = (heroes: readonly string[]): Record<string, string> => Object.fromEntries(heroes.map((h) => [h, LOCAL_PLAYER]));
@@ -48,6 +51,9 @@ export class SessionService {
   readonly finished$ = new Subject<GameState>();
   /** Seed of the local game on the table. Identifies a campaign-book mission across reloads. */
   readonly localSeed = signal<number | null>(null);
+
+  /** The local game on the table is the demonstration (attract.ts). */
+  readonly demo = signal(false);
 
   private localState: GameState | null = null;
   /** Where the game on the table is saved. The campaign book keeps its dungeon apart, so neither game overwrites the other. */
@@ -100,6 +106,7 @@ export class SessionService {
     this.latest.set(null);
     this.localState = null;
     this.localSeed.set(null);
+    this.demo.set(false);
     this.opening.set(null);
     this.arrival.set(null);
     this.status.set('idle');
@@ -110,6 +117,10 @@ export class SessionService {
     this.playLocal(createEpicGame(epic, { seed, owners: localOwners(heroes), mapId, heroes }));
   }
 
+  startDemo(seed = newSeed(), mapId = DEMO_MAP) {
+    this.playLocal(createEpicGame('basic', { seed, owners: localOwners(HERO_IDS), mapId, heroes: HERO_IDS }), DEMO_KEY);
+  }
+
   /** Puts a prepared game on the table (campaign-book missions bring their own party). */
   playLocal(state: GameState, slot = SAVE_KEY) {
     this.slot = slot;
@@ -117,8 +128,9 @@ export class SessionService {
     this.you.set(LOCAL_PLAYER);
     this.lobby.set(null);
     this.localState = state;
-    this.opening.set(state.mapId);
-    const plan = state.mapId === DRAFT_MAP_ID ? null : planArrival(state, `local-${++this.arrivals}`); // the editor's previews go straight to the board
+    this.demo.set(slot === DEMO_KEY);
+    this.opening.set(this.demo() ? null : state.mapId); // it goes straight to the table
+    const plan = this.demo() || state.mapId === DRAFT_MAP_ID ? null : planArrival(state, `local-${++this.arrivals}`); // the demonstration and the editor's previews go straight to the board
     this.arrival.set(plan && { ...plan, began: null });
     this.emitLocal([], undefined);
   }
@@ -135,6 +147,7 @@ export class SessionService {
       this.slot = slot;
       this.localState = migrateState(JSON.parse(raw) as GameState);
       restoreClassGear(this.localState);
+      this.demo.set(slot === DEMO_KEY);
       this.opening.set(null);
       this.arrival.set(null);
       this.mode.set('local');
@@ -195,7 +208,7 @@ export class SessionService {
     } catch { /* storage full: play continues without save */ }
     const msg: UpdateMessage = { revision: s.revision, events: redactEvents(events, snapshot, prev), snapshot, cmdId, by: LOCAL_PLAYER };
     const over = (g: GameState) => g.phase === 'victory' || g.phase === 'defeat';
-    if (over(s) && before && !over(before)) this.finished$.next(s);
+    if (over(s) && before && !over(before) && !this.demo()) this.finished$.next(s);
     this.latest.set(snapshot);
     this.updates$.next(msg);
   }

@@ -10,7 +10,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = join(ROOT, 'docs/narrative'), CH = join(DOCS, 'volumes/volume-01/chapter-01');
 const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 const errors = [], fail = (m) => { if (!errors.includes(m)) errors.push(m); };
-const HEROES = 'kael torvald ingrith jarek sylra nilo liss kerra eldric ismere vesna sabeth silvia maelis orsen runa aldous dorrin'.split(' ');
+const HEROES = 'kael torvald ingrith jarek inigo martino sylra nilo liss kerra manveth eldric ismere vesna sabeth silvia maelis orsen runa aldous dorrin'.split(' ');
 const GRADES = ['complete', 'costly', 'partial', 'retreat', 'defeat'];
 const NO_CAST = ['narrador', 'hueco', 'cronica', ...HEROES]; // heroes: castBook gives the four canonical parts to whoever plays
 

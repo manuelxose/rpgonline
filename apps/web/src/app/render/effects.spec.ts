@@ -41,6 +41,19 @@ describe('combat presentation', () => {
     await interrupted;
   });
 
+  it('throws finite pieces for every material, gathers power and leaves nothing behind', () => {
+    const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera()), idle = fx.group.children.length;
+    for (const stuff of ['wood', 'bone', 'stone', 'metal', 'ember', 'feather', 'blood', 'sap'] as const) fx.shards(to, from, stuff, 1.6);
+    fx.gather(() => to, 0xff4a1c, .5);
+    expect(fx.group.children.length).toBe(idle + 9);
+    for (let i = 0; i < 40; i++) {
+      fx.update(.05);
+      for (const c of fx.group.children) if (c instanceof THREE.InstancedMesh) expect(c.instanceMatrix.array.every(Number.isFinite)).toBe(true);
+    }
+    expect(fx.group.children.length).toBe(idle);
+    fx.dispose();
+  });
+
   it('suppresses particles and flashes when disabled', () => {
     const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera());
     fx.intensity = 0;

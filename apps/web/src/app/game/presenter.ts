@@ -4,34 +4,51 @@
  */
 import { signal } from '@angular/core';
 import {
-  ABILITIES, ROSTER, UNIT_DEFS, getMap,
-  type AttackBreakdown, type GameEvent, type GameState, type UpdateMessage,
+  ABILITIES, ROSTER, UNIT_DEFS, countSymbols, getMap,
+  type AttackBreakdown, type DieRoll, type GameEvent, type GameState, type UpdateMessage,
 } from '@aoth/game-core';
 import { t, tc, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
+import { isPlant } from '../render/art/root-figures';
 import type { BoardRenderer } from '../render/board';
 import type { DiceTray, TrayRoll } from '../render/dice-tray';
 import type { AudioService, Sfx } from '../core/audio';
 import type { Settings } from '../core/settings';
-import type { BurstKind, ProjectileKind } from '../render/effects';
+import type { BurstKind, ProjectileKind, Stuff } from '../render/effects';
 import type { Barks, Situation } from './barks';
 
 export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'blue'; id: number }
+/** The last throw that was not an attack: an attribute test, or the 2 dice of standing up. */
+export type Check = Extract<GameEvent, { type: 'test' }> | Extract<GameEvent, { type: 'revived' }>;
 export interface Breakdown { attacker: string; target: string; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
 
 const MAX_ANIMATED_EVENTS = 220;
+/** The cult's spells tell themselves apart by the light they gather: ash, ember or rot. */
+const HEX: Record<string, number> = { ash_hex: 0xc9b8a8, ember_curse: 0xff4a1c, dark_mending: 0x8fd060 };
+/** What comes off each creature when it is struck; anyone else bleeds. */
+const STUFF_OF: Record<string, Stuff> = {
+  hollow_guard: 'bone', grave_archer: 'bone', crypt_brute: 'bone', hollow_maw: 'bone', hollow_throne: 'bone', ash_hound: 'ember', ember_crow: 'feather', living_slag: 'stone', crucible: 'stone', echo_mirror: 'stone',
+  bridge_root: 'wood', ash_root: 'wood', sap_heart: 'sap', brasal_cart: 'wood', palanquin: 'wood',
+};
+const VOICE: Record<string, Sfx> = { ash_hound: 'growl', ember_crow: 'caw' };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Why an attack did no harm: a ✕, too little range, a defence that held, or faces that carried no ♥ (which is not a miss). */
+export const noHarmKey = (b: AttackBreakdown) => (b.miss ? (countSymbols(b.attackDice).miss ? 'miss' : 'shortNote') : b.defense > 0 || b.shieldAbsorbed > 0 ? 'blocked' : 'noHarmLbl');
 
 export class Presenter {
   readonly view = signal<GameState | null>(null);
   readonly busy = signal(false);
   readonly banner = signal<Banner | null>(null);
   readonly breakdown = signal<Breakdown | null>(null);
+  readonly check = signal<Check | null>(null);
   readonly rolling = signal(false);
   readonly finale = signal<{unitId:string; abilityId:string} | null>(null);
   private queue: UpdateMessage[] = [];
   private running = false;
   private bannerSeq = 0;
+  /** Roots still coming up: nothing else happens until they stand. */
+  private growing: Promise<unknown>[] = [];
   private cur: GameState | null = null;
   private areaCast: { unitId: string; abilityId: string } | null = null;
   /** Blows already shown of the card being played, so a second arrow or stab gets its own gesture. */
@@ -59,6 +76,12 @@ export class Presenter {
     if (!u || !this.cur) return;
     const at = this.board.unitWorld(unitId, 0);
     this.audio.footstep(getMap(this.cur.mapId).terrainAt(Math.floor(at.x), Math.floor(at.z)).kind, u.defId, at.project(this.board.camera).x);
+  }
+
+  /** The sap hearts beat in turn, each from where it stands; the room goes quiet as they die. */
+  heartbeat(turn: number) {
+    const s = this.view(), hearts = s && s.phase !== 'victory' && s.phase !== 'defeat' ? Object.values(s.units).filter((u) => u.defId === 'sap_heart' && !u.dead) : [];
+    if (hearts.length) this.sfx('beat', hearts[turn % hearts.length]!.id);
   }
 
   private get speed() { const d = this.settings().diceSpeed; return d === 'fast' ? 2 : d === 'skip' ? 3 : 1; }
@@ -95,10 +118,14 @@ export class Presenter {
     }
     // Support effects and damage events may occur between hits of the same cast.
     this.areaCast = null;
-    for (const e of u.events) {
+    const entries = u.snapshot.log;
+    for (const [i, e] of u.events.entries()) {
       await this.playEvent(e, u.snapshot);
-      this.view.set({ ...this.cur!, log: u.snapshot.log, revision: this.cur!.revision });
+      if (e.type === 'log') continue; // written once what it tells has been shown: the chronicle must not give a throw away (a test's own line comes right behind it)
+      const ahead = u.events.slice(i + (e.type === 'test' ? 2 : 1)).filter((x) => x.type === 'log').length;
+      this.view.set({ ...this.cur!, log: entries.slice(0, Math.max(0, entries.length - ahead)), revision: this.cur!.revision });
     }
+    await Promise.all(this.growing.splice(0));
   }
 
   private showBanner(title: string, sub?: string, tone: Banner['tone'] = 'gold', ms = 1600) {
@@ -159,8 +186,24 @@ export class Presenter {
     this.board.patchUnit(u);
   }
 
+  /** Dice that strike nobody: healing, tests and standing up. */
+  private async supportRoll(rolls: DieRoll[]) {
+    this.rolling.set(true);
+    this.sfx('dice');
+    await this.tray.roll([{ rolls, group: 'support' }], this.diceSpeed);
+    this.rolling.set(false);
+  }
+  /** Those same dice when they decide something: the panel tells the result once they have stopped. */
+  private async playCheck(e: Check) {
+    this.breakdown.set(null);
+    this.check.set(null);
+    await this.supportRoll(e.dice!);
+    this.check.set(e);
+  }
+
   private async playEvent(e: GameEvent, snap: GameState) {
     const sp = this.speed;
+    if (e.type !== 'spawned' && this.growing.length) await Promise.all(this.growing.splice(0));
     switch (e.type) {
       case 'phase': {
         this.cur!.phase = e.phase;
@@ -174,7 +217,7 @@ export class Presenter {
         this.acting.set(e.unitId);
         const u = this.cur!.units[e.unitId]!;
         if (u.side === 'hero') { this.cur!.activeHeroId = e.unitId; this.board.setSelected(e.unitId); void this.board.play(e.unitId, 'select', sp); this.say(e.unitId, 'select', .4); }
-        if (this.cinematic) void this.board.focusOn(u.hidden ?? u); // out of sight a hero is off the board: look at the token
+        if (this.cinematic) this.board.follow(u.hidden ?? e.unitId); // out of sight a hero is off the board: look at the token
         break;
       }
       case 'moved': {
@@ -182,7 +225,7 @@ export class Presenter {
         const end = e.path[e.path.length - 1]!;
         if (e.mode === 'teleport') this.sfx('magic');
         const unit = this.cur!.units[e.unitId]!;
-        if (this.cinematic && unit.side === 'enemy') void this.board.focusOn(end);
+        if (this.cinematic) this.board.follow(e.unitId);
         const map = getMap(snap.mapId);
         if (e.mode === 'knockback') void this.board.play(e.unitId, 'knockback', sp);
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
@@ -198,7 +241,7 @@ export class Presenter {
       case 'attack': await this.playAttack(e, snap); break;
       case 'heal': {
         if (!this.ensure(e.targetId, snap)) break;
-        if (e.dice?.length) { this.rolling.set(true); this.sfx('dice'); await this.tray.roll([{ rolls: e.dice, group: 'support' }], this.diceSpeed); this.rolling.set(false); }
+        if (e.dice?.length) await this.supportRoll(e.dice);
         const at = this.board.unitWorld(e.targetId, 0.5);
         this.board.fx.burst(at, 'heal');
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `+${e.amount}`, '#8fe8a0');
@@ -280,8 +323,15 @@ export class Presenter {
         this.board.shake(0.5);
         break;
       }
+      case 'test': {
+        await this.playCheck(e);
+        if (this.ensure(e.unitId, snap)) this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.25), t(e.passed ? 'testPass' : 'testFail'), e.passed ? '#8fe8a0' : '#e6b36a');
+        await sleep(320 / sp);
+        break;
+      }
       case 'revived': {
         if (!this.ensure(e.unitId, snap)) break;
+        if (e.dice?.length) await this.playCheck(e);
         this.patch(e.unitId, { hp: e.hpAfter, downed: false });
         this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy');
         this.mark('revive', e.unitId);
@@ -295,6 +345,17 @@ export class Presenter {
         if (!u) break;
         this.cur!.units[e.unitId] = structuredClone(u);
         this.board.ensureUnit(u);
+        if (isPlant(u.defId)) { // it screws itself out of the wood it grows on
+          if (this.cinematic) this.board.follow({ x: u.x, y: (e.y + getMap(snap.mapId).height / 2) / 2 }, 1, 2.4);
+          this.sfx('grow', u.id);
+          this.board.fx.burst(this.board.cellWorld(e, 0.1), 'dust');
+          this.board.shake(0.45);
+          const grown = this.board.play(u.id, 'entrance', sp);
+          void grown.impact.then(() => this.board.fx.burst(this.board.cellWorld(e, 0.7), 'sap'));
+          this.growing.push(grown.done);
+          await sleep(260 / sp); // a whole row comes up almost at once
+          break;
+        }
         this.board.fx.burst(this.board.cellWorld(e, 0.3), 'summon');
         this.sfx('fire');
         await sleep(450 / sp);
@@ -413,8 +474,16 @@ export class Presenter {
   }
 
   private async kill(id: string) {
-    this.sfx('death', id);
     const u = this.cur!.units[id];
+    if (u && isPlant(u.defId)) { // it bursts: splinters, fibres and sap, and the cell is free
+      this.sfx('snap', id);
+      this.board.shake(0.7);
+      this.board.fx.flash(this.board.unitWorld(id, 0.6), u.defId === 'sap_heart' ? 0x46ffc2 : 0xb9e86a, 7);
+      await this.board.play(id, 'death', this.speed).done;
+      this.board.killUnit(id);
+      return;
+    }
+    this.sfx('death', id);
     if (u?.side === 'enemy') {
       const boss = UNIT_DEFS[u.defId]?.boss;
       if (boss) this.mark(u.defId, id);
@@ -461,6 +530,7 @@ export class Presenter {
       if (!this.settings().reducedMotion) this.board.fx.flash(this.board.unitWorld(e.unitId,.58),hue,4,.65/sp);
     }
     if (e.style === 'magic') this.board.fx.flash(this.board.unitWorld(e.unitId, .25), 0x759cff, 2.5, .45 / sp);
+    if (HEX[e.abilityId]) this.board.fx.gather(() => this.board.muzzleWorld(e.unitId), HEX[e.abilityId]!, .5 / sp);
     const h = this.board.play(e.unitId, v.anim, sp, { ability: e.abilityId });
     await h.impact;
     this.sfx(v.sfx, e.unitId);
@@ -500,6 +570,7 @@ export class Presenter {
     const inArea = this.areaCast && this.areaCast.unitId === e.attackerId && this.areaCast.abilityId === e.abilityId;
     // dice roll runs alongside the wind-up: results are already decided by the server
     this.breakdown.set(null);
+    this.check.set(null);
     this.rolling.set(true);
     this.sfx('dice');
     // an ember-charged hit gets the golden flash criticals used to have
@@ -509,10 +580,13 @@ export class Presenter {
     this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
     let timed!: (at: number) => void;
     const settled = new Promise<number>((r) => (timed = r));
-    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
+    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack', rerolls: e.breakdown.rerolls }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
     if (!inArea) {
       this.say(e.attackerId, 'attack', .35);
-      if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) void this.board.focusOn({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 });
+      if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) { // both of them in the frame, closer the nearer they stand
+        const gap = Math.hypot(attacker.x - target.x, attacker.y - target.y);
+        this.board.follow({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 }, Math.min(1.1, 0.72 + gap * 0.05), 2.2);
+      }
       await this.board.faceToward(e.attackerId, target, sp);
       const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
@@ -524,7 +598,9 @@ export class Presenter {
       void dice.then(() => this.rolling.set(false));
       const lead = (this.board.miniature(e.attackerId)?.leadTime(anim, deed) ?? 0) / sp;
       await sleep(Math.max(0, await settled + 180 / sp - (lead + air) * 1000 - performance.now()));
+      if (HEX[e.abilityId]) this.board.fx.gather(() => this.board.muzzleWorld(e.attackerId), HEX[e.abilityId]!, .5 / sp);
       const h = this.board.play(e.attackerId, anim, sp, deed);
+      if (VOICE[attacker.defId]) this.sfx(VOICE[attacker.defId]!, e.attackerId);
       await h.impact;
       const from = this.board.unitWorld(e.attackerId, 0);
       if (e.style === 'magic' && spell) { const tip = this.board.muzzleWorld(e.attackerId, true); from.x = tip.x; from.z = tip.z; }
@@ -555,17 +631,18 @@ export class Presenter {
     const dmg = e.breakdown.damage;
     if (dmg > 0) {
       this.board.fx.burst(at, surge ? 'crit' : look?.burst ?? (look?.proj === 'fire' || look?.proj === 'frost' || look?.proj === 'holy' ? look.proj : e.style === 'magic' ? 'magic' : 'hit'));
+      this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), STUFF_OF[target.defId] ?? 'blood', surge || e.killed ? 1.6 : .6 + dmg * .15);
       if (melee) this.board.hitStop([e.attackerId, e.targetId], surge || dmg >= 4 ? .1 : .055);
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${dmg}`, surge ? '#ffd27a' : '#ff8a6a', surge);
-      this.sfx('hit', e.targetId);
+      this.sfx(isPlant(target.defId) ? 'wood' : 'hit', e.targetId);
       if (surge || dmg >= 4) this.board.shake(surge ? 0.6 : 0.35);
       if (!e.killed && !e.downed) void this.board.play(e.targetId, surge || dmg >= 4 ? 'stagger' : 'hit', sp);
     } else {
       const blocked = !e.breakdown.miss && (e.breakdown.defense > 0 || e.breakdown.shieldAbsorbed > 0);
       this.board.fx.burst(at, blocked ? 'block' : 'dust');
-      this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), blocked ? t('blocked') : t('miss'), '#cfd6dc');
-      this.sfx(blocked ? 'shield' : 'miss', e.targetId);
-      if (blocked && melee) this.board.hitStop([e.attackerId], .05); // steel met steel
+      this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), t(noHarmKey(e.breakdown)), '#cfd6dc');
+      this.sfx(!blocked ? 'miss' : isPlant(target.defId) ? 'wood' : 'shield', e.targetId);
+      if (blocked && melee) { this.board.hitStop([e.attackerId], .05); this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), isPlant(target.defId) ? 'wood' : 'metal', .8); } // steel met steel
       void this.board.play(e.targetId, blocked ? 'block' : 'dodge', sp);
     }
     this.patch(e.targetId, { hp: e.hpAfter, downed: e.downed, dead: e.killed });

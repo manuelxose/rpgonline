@@ -58,6 +58,10 @@ Del anochecer a la puerta de la cripta. Mercado, fuego, conversaciones pendiente
 | 09 | kael | | I | Alivio | party:ingrith+party:kael | Esperaba que lo quisieras tú. |
 | 09b | sabeth | Le da su cuchara | D | De casa | party:torvald+party:sabeth | Los muertos no cobran intereses, grandullón. Te lo digo yo, que tengo tres. |
 | 09c | torvald | El hacha al lado, no encima | I |  | party:torvald+party:sabeth | El mío no los pide. Los calculo yo. |
+| 09d | ingrith | Señala las placas con la barbilla | D | | party:ingrith+party:martino | ¿Cuántos llevas en esa cadena? |
+| 09e | martino | No necesita mirarlas | I | | party:ingrith+party:martino | Diez. ¿Y los tuyos? |
+| 09f | ingrith | Tarda en decirlo | D | Casi pidiendo perdón | party:ingrith+party:martino | Once. Volvieron los once. |
+| 09g | martino | | I | No es un reproche | party:ingrith+party:martino | Pues escríbeles, sargento. Tú que puedes. |
 
 - **9 Emociones.** Primer calor verdadero entre ellos. El humor es de víspera: un poco alto.
 - **10 Cámara.** Lámina `camp`, plano fijo. Los retratos aparecen junto al fuego, no a los lados.

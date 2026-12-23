@@ -19,6 +19,14 @@ import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
+import { buildGorge, type Gorge } from './art/gorge';
+import { buildHeartwood } from './art/heartwood';
+import { beltLantern, type BeltLantern } from './art/belt-lantern';
+import { asHound } from './art/hound';
+import { crowFigure } from './art/crow-figure';
+import { pathWalk } from './path-walk';
+import { xray } from './art/roots';
+import { isPlant, plantFigure } from './art/root-figures';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
@@ -123,13 +131,11 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'grave_archer', ember_crow: 'ashen_cultist', morvane: 'seradyn', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin' };
+const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', ilvar: 'varkhul', living_slag: 'crypt_brute', chain_jailer: 'hollow_guard', drowned: 'grave_archer', tavia: 'seradyn', seradyn_echo: 'seradyn', seradyn_herald: 'seradyn', votary: 'maelis', ennis: 'maelis', hollow_maw: 'crypt_brute', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin' };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
-  bridge_root: { prop: 'broken_pillar', height: 0.9 }, // II-3b stand-ins: a root on the bridge, a heart of sap as a shrine
-  sap_heart: { prop: 'shrine', height: 1.0 },
   brasal_cart: { prop: 'sarcophagus', height: 0.9, rotation: 1 },
   crucible: { prop: 'brazier', height: 1.6 }, // the Crucible of II-1b, a big brazier over its 2×2 block
   echo_mirror: { prop: 'seal', height: 1.4 }, // the mirrors of II-2a, standing seals until their own model
@@ -144,7 +150,6 @@ const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xb03a4e, transparent: true
 const CAPTAIN_MAT = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
 const EMBER_MAT = new THREE.PointsMaterial({ color: 0xff6a2a, size: 0.05, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
 
-const OVERLAY_INK = 0.83;
 const WALL_H = 1.25;
 const CUT_H = 0.32;
 const levelOf = (kind: string) => (kind === 'water' ? -0.14 : kind === 'platform' ? 0.07 : kind === 'pit' ? -0.22 : 0);
@@ -232,6 +237,7 @@ export class BoardRenderer {
   private runeCircles: THREE.Mesh[] = [];
   private grid!: THREE.LineSegments;
   private gridInk = 1;
+  private overlayInk = 0.83;
 
   // dynamic content
   private units = new Map<string, UnitView>();
@@ -272,6 +278,14 @@ export class BoardRenderer {
   /** Heroes who have not come in yet, and the entrance that brings them (arrival/show.ts). */
   private held = new Set<string>();
   private arrival: { show: ArrivalShow; playing: boolean; end: () => void; over: Promise<void>; home: THREE.Vector3; far: number; near: number; speed: THREE.Vector4; from: THREE.Vector4 | null } | null = null;
+  /** Distance the player likes: what the camera returns to after closing in on a blow. */
+  private homeDist = 13.3;
+  /** What the camera eases toward by itself; the player's hand lets go of it where it stands. */
+  private aim: { at: string | Cell; close: number; hold: number } | null = null;
+  private readonly aimV = new THREE.Vector3(); // x, z of the view centre and distance
+  private handsOff = 0;
+  private readonly lanterns = new Map<string, BeltLantern>();
+  private grade: ShaderPass | null = null;
   private shakeT = 0;
   private shakeAmp = 0;
   private keys = new Set<string>();
@@ -313,6 +327,8 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
+  /** The ravine of root_gully (gorge.ts) or the chamber of sap_heart (heartwood.ts): it is the terrain, and also carries its own torches, grid and see-through. */
+  private gorge: Gorge | null = null;
   private fort?: ReturnType<typeof buildFort>;
   /** The lower floor under the terrain (MapDef.roof), and the floor on view: 1 the decks, 0 the ground, -1 the lower floor with the
    *  rock over it cut away. */
@@ -372,26 +388,32 @@ export class BoardRenderer {
     this.renderer.domElement.className = 'board-canvas';
     container.appendChild(this.renderer.domElement);
     // outdoor maps get the HD-2D chain unless quality is low: diorama focus, bloom, colour grade (saturation, contrast, lift/gain, vignette)
-    const grade = !!this.env && q !== 'low', dof = grade && (this.env!.post?.dof ?? 0) > 0;
-    const bloom = !!opts.graphics?.bloom || (grade && (this.env!.post?.bloom ?? 0) > 0);
+    const G = opts.graphics, dof = !!this.env && (G?.tiltShift ?? q !== 'low') && (this.env.post?.dof ?? 0) > 0;
+    const grade = !!this.env && (G ? G.colorGrading || G.vignette || G.filmGrain || G.dither : q !== 'low');
+    const bloom = G?.bloom ?? (!!this.env && q !== 'low' && (this.env.post?.bloom ?? 0) > 0);
     // shortcut: the WebGPU A/B ports only the dungeon bloom; the outdoor grade and diorama focus stay WebGL-only until adopted.
     if (this.gpuLib) { if (bloom) this.pipeline = this.gpuLib.bloomPipeline(this.renderer as unknown as WebGPURenderer, this.scene, this.camera); }
-    else if (bloom || grade) {
+    else if (bloom || grade || dof) {
       this.renderer.info.autoReset=false;
-      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.renderer.getPixelRatio() < 1.5 ? 4 : 2, ...(dof ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}) });
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q !== 'medium' && this.renderer.getPixelRatio() < 1.5 ? 4 : 2, ...(dof ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}) });
       this.composer = new EffectComposer(this.renderer, rt);
+      this.composer.renderTarget1.samples = 0; // only the buffer the scene is drawn in (renderTarget2) needs its edges smoothed: the effects fill the screen
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       if (dof) this.composer.addPass(this.diorama = new DioramaPass());
       if (bloom) this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), this.env?.post?.bloom ?? 0.5, 0.4, 1.35));
       this.composer.addPass(new OutputPass());
       if (grade) {
         const g = new ShaderPass(GradeShader), post = this.env!.post;
-        g.uniforms['saturation']!.value = post?.saturation ?? 1;
-        g.uniforms['contrast']!.value = post?.contrast ?? 1;
-        g.uniforms['vignette']!.value = post?.vignette ?? 0;
-        if (post?.lift) g.uniforms['lift']!.value.set(...post.lift);
-        if (post?.gain) g.uniforms['gain']!.value.set(...post.gain);
-        this.composer.addPass(g);
+        if (G?.colorGrading ?? true) {
+          g.uniforms['saturation']!.value = post?.saturation ?? 1;
+          g.uniforms['contrast']!.value = post?.contrast ?? 1;
+          if (post?.lift) g.uniforms['lift']!.value.set(...post.lift);
+          if (post?.gain) g.uniforms['gain']!.value.set(...post.gain);
+        }
+        g.uniforms['vignette']!.value = G?.vignette ?? true ? post?.vignette ?? 0 : 0;
+        g.uniforms['grain']!.value = G?.filmGrain ?? true ? post?.grain ?? 0 : 0;
+        g.uniforms['dither']!.value = G?.dither ?? true ? post?.dither ?? 0 : 0;
+        this.composer.addPass(this.grade = g);
       }
     }
     const n = this.map.width * this.map.height;
@@ -525,6 +547,16 @@ export class BoardRenderer {
 
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
+    const kind = env.surroundings.terrain, land = kind === 'gorge' ? buildGorge : kind === 'heartwood' ? buildHeartwood : null;
+    if (land) {
+      this.gorge = this.terrain = land(this.map, env, this.opts.quality);
+      this.gorge.setGrid(this.opts.showGrid);
+      this.pitch = 0.7; this.dist = 11;
+      this.scene.add(this.gorge.group);
+      this.sky = buildSky(env);
+      this.scene.add(this.sky);
+      return;
+    }
     const tower = this.map.def.id.startsWith('raven_tower_');
     this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop ? -5 : undefined);
     if (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id)) {
@@ -552,6 +584,9 @@ export class BoardRenderer {
   private cellY(x: number, y: number, z?: number) {
     return this.terrain ? this.terrain.shape.standY(x, y, z) : levelOf(this.map.terrainAt(x, y).kind);
   }
+
+  /** Height of a tile marker: over the ravine it hangs level with the banks, where it can be read. */
+  private markY(c: Cell) { const y = this.cellY(c.x, c.y, c.z); return this.gorge ? Math.max(y, 0.03) + 0.02 : y; }
 
   private aimY(x: number, y: number) {
     const m = this.map;
@@ -630,7 +665,7 @@ export class BoardRenderer {
     }
     this.grid = new THREE.LineSegments(new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0x221814, transparent: true, opacity: .63 }));
-    this.grid.visible = this.opts.showGrid;
+    this.grid.visible = this.opts.showGrid && !['gorge', 'heartwood'].includes(this.env?.surroundings.terrain ?? ''); // their ground draws its own worn grid
     this.scene.add(this.grid);
     if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
     this.gridInk = (this.grid.material as THREE.LineBasicMaterial).opacity;
@@ -740,9 +775,9 @@ export class BoardRenderer {
           continue;
         }
         switch (ch) {
-          case 'P': this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
+          case 'P': if (!this.gorge) this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
-          case ',': if (!this.terrain || !wildRubble(m, x, y)) this.addProp('rubble', x, y); break;
+          case ',': if (!this.gorge && (!this.terrain || !wildRubble(m, x, y))) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
@@ -862,7 +897,8 @@ export class BoardRenderer {
     const n = this.map.width * this.map.height;
     const tex = makeTileTexture();
     const geo = new THREE.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2);
-    this.overlay = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: OVERLAY_INK, depthWrite: false, blending: THREE.AdditiveBlending }), n);
+    if (this.gorge) this.overlayInk = 0.42; // night: at full strength the reach would drown the ground
+    this.overlay = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: this.overlayInk, depthWrite: false, blending: THREE.AdditiveBlending }), n);
     this.overlay.setColorAt(0, new THREE.Color()); // with its colours from the start the shader is built while loading, not at the first turn
     this.overlay.count = 0;
     this.overlay.renderOrder = 5;
@@ -1041,7 +1077,7 @@ export class BoardRenderer {
     if (this.poolTick <= 0) {
       this.poolTick = 0.25;
       const c = this.target, v = new THREE.Vector3(), cands: { l: THREE.PointLight; d: number }[] = [];
-      for (const p of this.props.values()) {
+      for (const p of [...this.props.values(), ...(this.gorge?.torches ?? []), ...this.lanterns.values()]) {
         if (p.root.userData['hidden'] || !p.root.parent) continue;
         for (const l of p.lights) {
           if (l.intensity <= 0.01) continue;
@@ -1134,7 +1170,7 @@ export class BoardRenderer {
       this.updateBar(v);
       this.updateAura(v);
     }
-    for (const [id, v] of this.units) if (!seen.has(id)) { v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); v.token?.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
+    for (const [id, v] of this.units) if (!seen.has(id)) { this.lanterns.get(id)?.dispose(); this.lanterns.delete(id); v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); v.token?.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
     this.refreshRings();
     const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
     const lead = carrier && this.units.get(carrier.id)?.mini.root;
@@ -1163,8 +1199,7 @@ export class BoardRenderer {
 
   private createUnitView(u: Unit): UnitView {
     const standIn = PROP_STAND_IN[u.defId];
-    const mini = standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation })
-      : createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    const mini = isPlant(u.defId) ? plantFigure(u.defId, { quality: this.opts.quality, seed: u.x * 7 + u.y }) : u.defId === 'ember_crow' ? crowFigure({ seed: u.x * 5 + u.y }) : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
       // flat burgundy capsule under both cells; lives in the scene so the figure's own turning does not swing it
@@ -1194,6 +1229,10 @@ export class BoardRenderer {
         mini.root.add(mark);
       }
     }
+    if (this.gorge) mini.root.traverse((o) => { // rings lie flat and the bridge is arched: they win over the wood just under them
+      const x = o as THREE.Mesh;
+      if (x.geometry?.type === 'RingGeometry') Object.assign(x.material as THREE.Material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1600 });
+    });
     this.scene.add(mini.root);
     const bar = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
     bar.renderOrder = 15;
@@ -1208,6 +1247,21 @@ export class BoardRenderer {
     // Encounter reinforcements can render before the next full unit sync.
     this.updateBar(v);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
+    const env = this.env;
+    if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound') mini.onSettle = () => { // the real model has replaced its stand-in
+      if (u.defId === 'ash_hound' && mini.creature) { asHound(mini.creature); mini.height = 1.05; }
+      if (u.defId === 'morvane' && u.tail && mini.creature) { mini.creature.root.scale.multiplyScalar(1.5); mini.height *= 1.5; } // the tree has grown through her
+      if (!env) return;
+      const k = env.figureLight, seen = new Set<THREE.Material>();
+      if (k != null) mini.root.traverse((o) => { // painted bright for the crypt; at night the lanterns do that work
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!m?.emissiveMap || m.emissiveMap !== m.map || seen.has(m)) return;
+        seen.add(m); m.emissiveIntensity = k; m.color.multiplyScalar(0.62);
+      });
+      if (!env.lanterns || u.side !== 'hero' || this.disposed || this.units.get(u.id) !== v) return;
+      const l = beltLantern(mini.root, this.lanterns.size * 2.3);
+      if (l) { this.lanterns.get(u.id)?.dispose(); this.lanterns.set(u.id, l); this.scene.add(l.root); }
+    };
     this.units.set(u.id, v);
     return v;
   }
@@ -1248,8 +1302,7 @@ export class BoardRenderer {
     const color = v.unit.inventory.includes('vault_ember') ? 0xffa040 : st.includes('shielded') ? 0x9fc8ff : st.includes('immobilized') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
     v.aura.visible = color !== null && !v.unit.dead;
     if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
-    const h = v.mini.height;
-    v.aura.scale.set(0.9, h * 1.1, 0.9);
+    v.aura.scale.set(0.9, v.mini.height * 1.1, 0.9);
   }
 
   private syncLava(s: GameState) {
@@ -1274,6 +1327,9 @@ export class BoardRenderer {
   private syncPits(s: GameState) {
     const m = this.map, cells: Cell[] = [];
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'pit') cells.push({ x, y });
+    const hearts = m.def.mission?.hearts;
+    if (hearts) { const alive = Object.values(s.units).filter((u) => !u.dead); this.gorge?.sap?.(alive.filter((u) => u.defId === hearts.defId), alive.some((u) => u.defId === hearts.herald)); }
+    if (this.gorge) { this.gorge.nests(Object.values(s.units).filter((u) => !u.dead && kindAt(s, m, u.x, u.y) === 'pit')); return; }
     if (!cells.length && !this.pitMesh) return;
     if (!this.pitMesh) {
       const mat = new THREE.MeshBasicMaterial({ color: 0x040306 });
@@ -1310,7 +1366,7 @@ export class BoardRenderer {
     const col = new THREE.Color();
     cells = cells.slice(0, this.map.width * this.map.height);
     cells.forEach((o, i) => {
-      const l = this.cellY(o.cell.x, o.cell.y, o.cell.z);
+      const l = this.markY(o.cell);
       const slope = this.terrain?.shape.ropeDeck.get(o.cell.y * this.map.width + o.cell.x);
       mtx.makeShear(slope?.dx ?? 0, 0, 0, 0, 0, slope?.dz ?? 0);
       this.overlay.setMatrixAt(i, mtx.setPosition(o.cell.x + 0.5, l + 0.014, o.cell.y + 0.5));
@@ -1535,23 +1591,31 @@ export class BoardRenderer {
       this.fx.burst(to.clone().setY(0.1), 'dust');
     } else {
       v.mini.setLocomotion(mode === 'leap' ? 'run' : 'walk');
-      let prev = { x: Math.floor(root.position.x), y: Math.floor(root.position.z) };
-      for (const c of path) {
-        if (c.x === prev.x && c.y === prev.y) continue;
-        await this.faceToward(id, c, speed * 2);
-        const from = root.position.clone(), to = this.cellWorld(c, 0);
-        const diag = c.x !== prev.x && c.y !== prev.y;
-        await this.tween.run(((diag ? 0.36 : 0.28) / speed) * (mode === 'leap' ? 0.7 : 1), (k) => {
-          root.position.lerpVectors(from, to, k);
-          if (mode === 'leap') root.position.y += Math.sin(k * Math.PI) * 0.4;
+      const walk = pathWalk([root.position.clone(), ...path.map((c) => this.cellWorld(c, 0))]);
+      if (walk.length > 0.01) {
+        const yaw = (d: THREE.Vector3) => { const by = Math.atan2(d.x, d.z) - root.rotation.y; return Math.atan2(Math.sin(by), Math.cos(by)); };
+        if (Math.abs(yaw(walk.at(0).way)) > 1.6) await this.faceToward(id, path.find((c) => Math.hypot(c.x + 0.5 - root.position.x, c.y + 0.5 - root.position.z) > 0.1)!, speed * 1.4); // about-turn first, any other turn is made on the move
+        const pace = (mode === 'leap' ? 5.1 : 3.57) * speed, ramp = Math.min(0.42, walk.length / 2), seconds = (walk.length + 2 * ramp) / pace;
+        let step = 0, last = 0;
+        await this.tween.run(seconds, (k) => {
+          const t = k * seconds, up = (2 * ramp) / pace, left = seconds - t; // speed rises over `ramp`, holds, and falls the same way
+          const gone = t < up ? (pace * t * t) / (2 * up) : left < up ? walk.length - (pace * left * left) / (2 * up) : pace * t - ramp;
+          const { point, way } = walk.at(gone);
+          root.position.copy(point);
+          root.rotation.y += yaw(way) * (1 - Math.exp(-(t - last) * 15 * speed));
+          last = t;
+          if (mode === 'leap') root.position.y += Math.abs(Math.sin(walk.progress(gone) * Math.PI)) * 0.4;
+          for (; step < walk.stops.length && gone >= walk.stops[step]! - 0.01; step++) onStep?.();
         }, ease.linear);
-        onStep?.();
-        prev = c;
+        root.position.copy(this.cellWorld(end, 0));
       }
       v.mini.setLocomotion('idle');
     }
     v.moving = false;
   }
+
+  /** What each figure is doing right now. */
+  poses() { return Object.fromEntries([...this.units].map(([id, v]) => [id, v.mini.pose ?? (v.moving ? 'walk' : 'idle')])); }
 
   /** Heroes tell their own footfalls, so a sound per cell would double them. */
   hasFootfalls(id: string) { return this.units.get(id)?.unit.side === 'hero'; }
@@ -1711,7 +1775,8 @@ export class BoardRenderer {
     const seen = (turn: number) => {
       this.yaw = home.yaw + turn * Math.PI / 2; this.updateCutaway(true);
       this.dist = this.arrivalDistance(centre, points); near.set(turn, this.dist); this.target.copy(centre); this.applyCamera(); this.camera.updateMatrixWorld();
-      if (this.terrain) { this.terrain.occlude(this.camera.position, points); this.terrain.update(1, this.clock.getElapsed()); } // trees that fold out of the way do not count
+      if (this.gorge) this.seeThrough(); // what melts or folds out of the way does not count
+      else if (this.terrain) { this.terrain.occlude(this.camera.position, points); this.terrain.update(1, this.clock.getElapsed()); }
       const all = count(marks);
       this.scene.add(marks); const n = count(this.scene); marks.removeFromParent();
       this.pose = home;
@@ -1728,7 +1793,7 @@ export class BoardRenderer {
     const a = this.arrival, ink = this.grid.material as THREE.LineBasicMaterial;
     if ((!a || a.playing && a.show.complete) && ink.opacity < this.gridInk) {
       ink.opacity = Math.min(this.gridInk, ink.opacity + dt * .5);
-      (this.overlay.material as THREE.MeshBasicMaterial).opacity = OVERLAY_INK * ink.opacity / this.gridInk; // the cells in reach come up with the lines
+      (this.overlay.material as THREE.MeshBasicMaterial).opacity = this.overlayInk * ink.opacity / this.gridInk; // the cells in reach come up with the lines
     }
     ink.visible = !a?.playing || ink.opacity > 0; // even clear lines write depth, and the lens would sharpen what is behind them
     if (!a?.playing) return;
@@ -1758,7 +1823,34 @@ export class BoardRenderer {
   get pose() { return { target: this.target.clone(), yawIndex: this.yawIndex, yaw: this.yaw, pitch: this.pitch, dist: this.dist, floor: this.floorView }; }
   set pose(p) { this.target.copy(p.target); this.yawIndex = p.yawIndex; this.yaw = p.yaw; this.pitch = p.pitch; this.dist = p.dist; this.setFloorView(p.floor); }
 
+  /** Eases toward a figure (and stays with it) or a spot, `close` × the player's distance; `hold` seconds later goes back to the hero in play. */
+  follow(at: string | Cell, close = 1, hold = Infinity) {
+    if (this.handsOff > 0 || this.dragging) return;
+    if (this.opts.reducedMotion) { const c = typeof at === 'string' ? this.units.get(at)?.unit : at; if (c) void this.focusOn(c, true); return; }
+    this.aim = { at, close, hold };
+  }
+
+  private updateAim(dt: number) {
+    if (this.handsOff > 0) this.handsOff -= dt;
+    const a = this.aim;
+    if (!a || this.inspection || this.arriving) return;
+    const p = typeof a.at === 'string' ? this.units.get(a.at)?.mini.root.position : { x: a.at.x + 0.5, z: a.at.y + 0.5 };
+    if (!p) { this.aim = null; return; }
+    // critically damped: starts and stops softly and never overshoots, however often the aim changes
+    const v = this.aimV, to = [p.x, p.z, this.homeDist * a.close], at = [this.target.x, this.target.z, this.dist], w = [4, 4, 2.6];
+    for (let i = 0; i < 3; i++) {
+      const s = v.getComponent(i) + ((to[i]! - at[i]!) * w[i]! ** 2 - 2 * w[i]! * v.getComponent(i)) * dt;
+      v.setComponent(i, s); at[i]! += s * dt;
+    }
+    this.target.x = at[0]!; this.target.z = at[1]!; this.dist = at[2]!;
+    if ((a.hold -= dt) <= 0) this.aim = { at: this.selectedId ?? a.at, close: 1, hold: Infinity };
+  }
+
+  private letGo(seconds = 0) { this.aim = null; this.aimV.set(0, 0, 0); this.handsOff = Math.max(this.handsOff, seconds); }
+
   focusOn(c: Cell, instant = false, zoom?: number) {
+    this.letGo();
+    if (instant && zoom) this.homeDist = zoom;
     const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.aimY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
     const from = this.target.clone(), d0 = this.dist;
@@ -1770,7 +1862,7 @@ export class BoardRenderer {
     if (!hs.length) return Promise.resolve();
     const cx = hs.reduce((a, v) => a + v.unit.x, 0) / hs.length, cy = hs.reduce((a, v) => a + v.unit.y, 0) / hs.length;
     // outdoors the start area is a whole stretch of country: frame the party itself, from a little further back
-    if (instant && this.env) return this.focusOn({ x: cx, y: cy }, true, 18);
+    if (instant && this.env) return this.focusOn({ x: cx, y: cy }, true, this.env.view ?? 18);
     if (instant) {
       const room = this.map.def.areas.find(a => a.id === this.map.def.startArea)?.rect;
       if (room) {
@@ -1797,12 +1889,13 @@ export class BoardRenderer {
   zoom(delta: number) {
     if (this.arriving) return;
     if (this.inspection) this.inspection.distance=THREE.MathUtils.clamp(this.inspection.distance*(1+delta),1.2,9);
-    else this.dist = THREE.MathUtils.clamp(this.dist * (1 + delta), 5, 38);
+    else { this.dist = this.homeDist = THREE.MathUtils.clamp(this.dist * (1 + delta), 5, 38); this.letGo(4); }
   }
 
   pan(dx: number, dz: number) {
     if (this.arriving) return;
     // screen-relative pan on the ground plane
+    this.letGo(4);
     const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
     this.target.addScaledVector(right, dx).addScaledVector(fwd, dz);
@@ -1912,9 +2005,9 @@ export class BoardRenderer {
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
         const replaced = this.fort?.update(i, gy + drop, s);
         const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
-        if (f === 0 || replaced || covered) mtx.makeScale(0, 0, 0);
+        if (f === 0 || replaced || covered || this.gorge) mtx.makeScale(0, 0, 0); // the ravine's rim is living land, not masonry
         this.walls.setMatrixAt(e.i, mtx);
-        if(f && !replaced && !covered)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
+        if(f && !replaced && !covered && !this.gorge)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
         this.cornice.setMatrixAt(e.i,mtx);
       } else {
         const l = levelOf(m.terrainAt(x, y).kind);
@@ -2096,7 +2189,7 @@ export class BoardRenderer {
     if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y && (c?.z ?? 0) === (this.hoverCell?.z ?? 0)) return;
     this.hoverCell = c;
     if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
-      this.hoverMesh.position.copy(this.cellWorld(c, 0.018));
+      this.hoverMesh.position.copy(this.cellWorld(c, 0.018)).setY(this.markY(c) + 0.018);
       const slope = this.terrain?.shape.ropeDeck.get(c.y * this.map.width + c.x);
       this.hoverMesh.rotation.set(-Math.atan(slope?.dz ?? 0), 0, Math.atan(slope?.dx ?? 0));
       this.hoverMesh.visible = true;
@@ -2118,6 +2211,7 @@ export class BoardRenderer {
   private loop = () => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
+    if (this.shaders === 'asked') return; // the first pass has put everything in its place; the next ones wait for the shaders
     this.clock.update();
     const elapsed = this.clock.getDelta();
     const dt = Math.min(0.05, elapsed) * this.timeScale + this.nudge;
@@ -2133,6 +2227,7 @@ export class BoardRenderer {
     if (this.keys.has('a') || this.keys.has('arrowleft')) this.pan(-sp, 0);
     if (this.keys.has('d') || this.keys.has('arrowright')) this.pan(sp, 0);
     this.tween.update(dt);
+    this.updateAim(dt);
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.matricesDirty) this.writeMatrices(dt);
     for (const v of this.units.values()) {
@@ -2157,7 +2252,8 @@ export class BoardRenderer {
       if (!p.root.visible || p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
     this.shadowTick -= dt; this.shadowHot -= dt;
-    this.shadowRefresh = this.shadowTick <= 0 || this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving);
+    // while something moves, every other frame: a whole forest is drawn again for them, half of the frame's triangles
+    this.shadowRefresh = this.shadowTick <= 0 || !this.shadowRefresh && (this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving));
     if (this.shadowTick <= 0) this.shadowTick = 0.25;
     if (this.shadowRefresh && this.moon) this.moon.shadow.needsUpdate = true;
     this.updateLightPool(dt);
@@ -2179,8 +2275,10 @@ export class BoardRenderer {
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.tween.busy && !this.arriving) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.arriving && (!this.tween.busy || this.aim)) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
+      for (const p of this.gorge?.torches ?? []) p.update(dt, t);
+      for (const [id, l] of this.lanterns) { const v = this.units.get(id)!; l.update(dt, t, !v.unit.dead && !v.unit.downed && v.mini.root.visible, id === this.selectedId); }
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
@@ -2188,20 +2286,52 @@ export class BoardRenderer {
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
       this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
-      if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;
+      if (this.gorge) this.seeThrough();
+      else if (this.terrain.occlude(this.camera.position, watch, near ? (x, y) => near[y * W + x] === 1 : undefined)) this.shadowHot = 0.2;
       if (this.sky && !this.env?.backdrop) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }
     }
     this.applyCamera();
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
+    if (this.grade && !this.opts.reducedMotion) this.grade.uniforms['time']!.value = t % 60;
     this.updatePieces(); // the view centre pans every frame
-    this.draw(dt);
+    if (this.shadersReady()) this.draw(dt);
   };
+
+  /** What stands before the view centre, the hero in play, the cursor and the figures nearest the centre melts (roots.ts, xray). */
+  private seeThrough() {
+    xray.eye.value.copy(this.camera.position);
+    xray.board.value.set(this.opts.cutaway ? this.map.width : 0, this.map.height);
+    const spots: [THREE.Vector3, number][] = [[this.target, 2.4]];
+    const sel = this.selectedId ? this.units.get(this.selectedId) : undefined;
+    if (sel) spots.push([sel.mini.root.position, 1.5]);
+    if (this.hoverCell) spots.push([this.cellWorld(this.hoverCell, 0), 1.2]);
+    const rest = [...this.units.values()].filter((v) => v !== sel && !v.unit.dead).sort((a, b) => a.mini.root.position.distanceToSquared(this.target) - b.mini.root.position.distanceToSquared(this.target));
+    for (const v of rest) spots.push([v.mini.root.position, 1.3]);
+    xray.spots.value.forEach((s, i) => { const p = spots[i]; if (p) s.set(p[0].x, p[0].y + 0.5, p[0].z, this.opts.cutaway ? p[1] : 0); else s.w = 0; });
+  }
+
+  private shaders: 'new' | 'asked' | 'ready' = 'new';
+  /** Asks for every shader at once, so the driver builds them in parallel: met one by one in the first frame they freeze the page for many seconds. */
+  private shadersReady() {
+    if (this.shaders === 'new' && !this.gpu) {
+      this.shaders = 'asked';
+      const done = () => { this.shaders = 'ready'; };
+      requestAnimationFrame(() => { // the figures are put on the board right after it is built
+        if (this.disposed) return;
+        this.renderer.setRenderTarget(this.composer?.renderTarget2 ?? null); // the shaders differ with what they draw into
+        void this.renderer.compileAsync(this.scene, this.camera).then(done, done);
+        this.renderer.setRenderTarget(null);
+        setTimeout(done, 20_000);
+      });
+    }
+    return this.gpu || this.shaders === 'ready';
+  }
 
   /** One frame through whichever path this board uses (art/scripts/bench.mjs calls it too). */
   draw(dt = 1 / 60) {
     if (this.gpu && !this.gpuReady) return;
     if (this.pipeline) this.pipeline.render();
-    else if (this.composer) { this.renderer.info.reset(); this.composer.render(dt); }
+    else if (this.composer) { const c = this.composer; this.renderer.info.reset(); c.readBuffer = c.renderTarget2; c.writeBuffer = c.renderTarget1; c.render(dt); } // an odd number of effects would leave them swapped
     else this.renderer.render(this.scene, this.camera);
   }
 

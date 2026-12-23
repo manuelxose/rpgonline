@@ -153,6 +153,7 @@ Primera noche y segunda tarde. De la Posta Vieja a la puerta de Brasal.
 |---|---|---|---|---|---|---|
 | 01 | narrador | — | — | Abre el paisaje | | Desde aquí se ve Brasal. Ha nevado en todo el valle menos en sus tejados. |
 | 02 | eldric | Arrobado | D | | | El suelo. Está caliente el suelo. |
+| 02b | inigo | En cuclillas, deshace un terrón | D | Le extraña de verdad | party:inigo | Tierra templada en pleno invierno, y ni un surco. O son muy vagos o saben algo. |
 | 03 | kael | Señala con la barbilla | I | | | Cierran la puerta al anochecer. Por el collado llegamos. |
 | 04 | maelis | Mira hacia abajo | D | | | Por el collado no pasa un carro. Ahí abajo hay una mujer peleándose con una rueda. |
 | 05 | sylra | Husmea | I | Baja | | Y en el collado hay perros. Los mismos. |
