@@ -94,7 +94,8 @@ export class ArrivalShow {
   private motes: Motes;
   readonly haze: Haze;
   private group = new THREE.Group();
-  private epoch = 0;
+  /** Its clock stands still until it begins: counted from the opening of the page it would be over before it started, and never cleared away. */
+  private epoch = Infinity;
   private fogAt = 0;
   private last = 0;
   /** What the camera looks at while they come in. */

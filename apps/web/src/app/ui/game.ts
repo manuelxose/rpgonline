@@ -62,6 +62,7 @@ export class GameComponent {
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
   readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión' } : null; });
+  private readonly film = viewChild(MissionIntroComponent);
   /** The party is still coming in (session.arrival): the table waits for it. */
   readonly arriving = computed(() => !!this.session.arrival());
   readonly busy = computed(() => this.arriving() || (this.presenterRef()?.busy() ?? false));
@@ -351,6 +352,7 @@ export class GameComponent {
       if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
       if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
     });
+    effect(() => { const covered = !!this.cinematic() && !this.film()?.leaving(); if (this.presenterRef()) this.board!.curtain = covered; }); // it fades out onto the live board
     effect(() => {
       const a = this.session.arrival(), film = !!this.cinematic();
       if (this.presenterRef()) untracked(() => void this.stageArrival(a, film));
