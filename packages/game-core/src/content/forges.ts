@@ -53,9 +53,9 @@ export const FORGES_MAP: MapDef = {
   ],
   reinforcementSpawns: [{ x: 18, y: 1 }, { x: 21, y: 1 }, { x: 18, y: 16 }, { x: 21, y: 16 }],
   loot: {
-    '13,5': ['healing_potion', 'antidote'],
+    '13,5': ['healing_potion', 'pool:chest_forge'],
     '13,13': ['enchanted_bow'],
-    '3,15': ['arcane_ring', 'healing_potion'],
+    '3,15': ['arcane_ring', 'pool:chest_act1'],
     '7,15': ['iron_sword'],
   },
   decor: [

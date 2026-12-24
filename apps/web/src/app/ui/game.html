@@ -104,7 +104,17 @@
         }
       </div>
     }
+    @if (hollowRelics().length) {
+      <div class="hollow-relics" data-testid="hollow-relics" [attr.aria-label]="t('hollowRelics')">
+        @for (r of hollowRelics(); track r.id) {
+          <button type="button" [class.on]="relicShown()===r.id" [title]="tc('relic:'+r.id)+' · '+r.who+' · '+tc('relic.desc:'+r.id)" [attr.data-testid]="'relic-'+r.id" (click)="relicShown.set(relicShown()===r.id ? null : r.id)"><aoth-item-art [id]="r.id" [hollow]="true"/></button>
+        }
+      </div>
+    }
   </aside>
+  @for (r of hollowRelics(); track r.id) {
+    @if (relicShown()===r.id) { <aoth-item-card class="relic-card" [id]="r.id" [hollow]="true" [why]="r.who"/> }
+  }
   @if (foeShown(); as f) {
     <section class="foe-card">
       <button class="foe-close" (click)="foeCard.set(null)" [attr.aria-label]="t('cancel')"><aoth-icon name="close" [size]="16"/></button>
@@ -131,6 +141,9 @@
           }
         </svg>
       </section>
+    }
+    @for (z of zonesAt(); track z.id) {
+      <section class="card slim zone-card" [style.--zone]="z.color" data-testid="zone-card"><h3><aoth-icon [name]="z.card" [size]="16" /> {{ abilityName(z.card) }}</h3><p>{{ tc('ability.desc:' + z.card) }}</p><p class="dim">{{ z.by }} · {{ t('zoneUntil', { n: z.until }) }}</p></section>
     }
     @if (hoverInfo(); as hi) {
       @if (hi.unit; as hu) {
@@ -221,7 +234,7 @@
 
   @if (held(); as piece) {
     <div class="held-piece" [class.coin]="!piece.art" [style.left.px]="piece.x" [style.top.px]="piece.y">
-      @if (piece.art) { <img [src]="'assets/illustrations/'+piece.id+'.webp'" alt="" /> }
+      @if (piece.item) { <aoth-item-art [id]="piece.item"/> } @else if (piece.art) { <img [src]="'assets/illustrations/'+piece.id+'.webp'" alt="" /> }
       @else { <aoth-icon [name]="piece.icon" [size]="30" /> }
       <strong>{{ piece.label }}</strong>
     </div>
@@ -270,8 +283,9 @@
                       <article class="object-card" [attr.data-rarity]="it.rarity">
                         <button class="face" [attr.data-piece]="itemAction(it.id)?.id ?? it.id" [attr.data-gear]="it.id"
                           [title]="tc('item.desc:'+it.id)" [disabled]="!canManage()"
+                          (pointerenter)="peek.set(it.id)" (focus)="peek.set(it.id)" (pointerleave)="peek.set(null)" (blur)="peek.set(null)"
                           (click)="itemAction(it.id) ? playItem(it.id) : changeGear(it.id,true)">
-                          <img [src]="'assets/illustrations/'+itemArt(it.id)+'.webp'" alt="" draggable="false"/>
+                          <aoth-item-art [id]="it.id"/>
                           <small>{{slotName(sl)}}</small>
                           <b>{{tc('item:'+it.id)}}</b>
                         </button>
@@ -280,12 +294,15 @@
                           @if (itemAction(it.id); as attack) {
                             <button [disabled]="!canPlayItem()" (click)="playItem(it.id)" [title]="tc('ability.desc:'+attack.id)">{{t('playCard')}} · {{abilityRange(u,attack)}}</button>
                           }
+                          @if (hasUse(it.id)) {
+                            <button [disabled]="!canUse(it.id)" [title]="useNote(it.id)" [attr.data-testid]="'use-'+it.id" (click)="useItem(it.id)">{{useLabel(it.id)}}</button>
+                          }
                           <button [disabled]="!canManage()" (click)="changeGear(it.id,true)">{{t('unequip')}}</button>
                         </footer>
                       </article>
                     } @else {
                       <div class="slot-print">
-                        <aoth-icon [name]="sl==='weapon' ? 'sword' : sl==='offhand' ? 'shield' : 'arcane'" [size]="36"/>
+                        <aoth-icon [name]="sl==='weapon' ? 'sword' : sl==='offhand' ? 'shield' : sl==='armor' ? 'armor' : 'amulet'" [size]="36"/>
                         <b>{{slotName(sl)}}</b><small>{{t('empty')}}</small>
                       </div>
                     }
@@ -299,9 +316,10 @@
                 @for (card of pack(); track card.id) {
                   <article class="object-card" [attr.data-rarity]="card.item.rarity">
                     <button class="face" [attr.data-piece]="card.id" [attr.data-gear]="card.item.slot ? card.id : null"
-                      [disabled]="card.item.slot ? !canManage() : !canPlayItem()" [attr.data-testid]="'gear-'+card.id"
+                      (pointerenter)="peek.set(card.id)" (focus)="peek.set(card.id)" (pointerleave)="peek.set(null)" (blur)="peek.set(null)"
+                      [disabled]="card.item.slot ? !canManage() : !canUse(card.id)" [attr.data-testid]="'gear-'+card.id"
                       (click)="card.item.slot ? changeGear(card.id,false) : playItem(card.id)">
-                      <img [src]="'assets/illustrations/'+itemArt(card.id)+'.webp'" alt="" draggable="false"/>
+                      <aoth-item-art [id]="card.id"/>
                       <small>{{t(card.item.rarity)}} @if (card.count>1) { ×{{card.count}} }</small>
                       <b>{{tc('item:'+card.id)}}</b>
                     </button>
@@ -309,12 +327,14 @@
                     @if (card.item.slot; as slot) {
                       <div class="changes" [title]="t('gearChange')">
                         @for (delta of compareGear(u,card.id); track delta.stat) {
-                          <span [class.loss]="delta.delta<0">{{ t(delta.stat==='maxHp' ? 'gearHealth' : delta.stat) }} {{delta.delta>0?'+':''}}{{delta.delta}}</span>
+                          <span [class.loss]="delta.delta<0">{{ statKey(delta.stat) }} {{delta.delta>0?'+':''}}{{delta.delta}}</span>
                         } @empty {<span>{{t('equalGear')}}</span>}
                       </div>
-                      <footer><button [disabled]="!canManage()" (click)="changeGear(card.id,false)">{{u.equipment[slot] ? t('swapGear') : t('equip')}}</button></footer>
+                      @if (wearNote(card.id); as no) { <span class="wear-no" data-testid="wear-no">{{no}}</span> }
+                      <footer><button [disabled]="!canManage() || !!wearNote(card.id)" (click)="changeGear(card.id,false)">{{u.equipment[slot] && !(slot==='trinket' && !u.equipment.trinket2) ? t('swapGear') : t('equip')}}</button></footer>
                     } @else {
-                      <footer><button [disabled]="!canPlayItem()" (click)="playItem(card.id)">{{t('playCard')}} · 1 {{t('ap')}}</button></footer>
+                      @if (useNote(card.id); as no) { <span class="wear-no">{{no}}</span> }
+                      <footer><button [disabled]="!canUse(card.id)" [title]="useNote(card.id)" (click)="playItem(card.id)">{{useLabel(card.id)}}</button></footer>
                     }
                   </article>
                 } @empty {
@@ -325,6 +345,12 @@
           </div>
           <small class="fold-tip">{{t('foldTip')}}</small>
         </section>
+        @if (peek(); as id) {
+          <div class="peek" data-testid="peek" aria-hidden="true">
+            @if (peekWorn(); as was) { <aoth-item-card [id]="was"><small class="worn-now">{{t('wornNow')}}</small></aoth-item-card> }
+            <aoth-item-card [id]="id" [why]="u.inventory.includes(id) ? wearNote(id) || useNote(id) : useNote(id)"/>
+          </div>
+        }
         </div>
         </div>
       }
@@ -378,14 +404,14 @@
             @if (item(u.equipment[sl]); as it) {
               <button class="stub" [attr.data-testid]="'worn-'+it.id" [attr.data-piece]="itemAction(it.id)?.id ?? null"
                 [attr.aria-label]="tc('item:'+it.id)" [title]="tc('item:'+it.id)+' · '+tc('item.desc:'+it.id)"
-                (click)="itemAction(it.id) && canPlayItem() ? playItem(it.id) : toggleInventory()">
-                <img [src]="'assets/illustrations/'+itemArt(it.id)+'.webp'" alt="" draggable="false"/>
+                (click)="hasUse(it.id) && canUse(it.id) ? useItem(it.id) : itemAction(it.id) && canPlayItem() ? playItem(it.id) : toggleInventory()">
+                <aoth-item-art [id]="it.id"/>
                 <aoth-icon [name]="itemIcon(it.id)" [size]="12"/>
               </button>
             }
           }
           @for(card of consumables(); track card.id) {
-            <button class="stub loose" [attr.data-piece]="card.id" [disabled]="!canPlayItem()" (click)="playItem(card.id)" [title]="tc('item:'+card.id)+' · '+tc('item.desc:'+card.id)"><img draggable="false" [src]="'assets/illustrations/'+itemArt(card.id)+'.webp'" [alt]="tc('item:'+card.id)"/>@if (card.count > 1) {<b>×{{card.count}}</b>}</button>
+            <button class="stub loose" [attr.data-piece]="card.id" [disabled]="!canUse(card.id)" (click)="playItem(card.id)" [attr.aria-label]="tc('item:'+card.id)" [title]="tc('item:'+card.id)+' · '+tc('item.desc:'+card.id)+(useNote(card.id) && ' · '+useNote(card.id))"><aoth-item-art [id]="card.id"/>@if (card.count > 1) {<b>×{{card.count}}</b>}</button>
           }
         </div>
         @if (shield()) {
@@ -436,7 +462,7 @@
           @for (row of abilities(); track row.a.id) {
             <button class="act" [class.on]="isMode(row.a.id)" [class.heroic]="row.a.heroic" [class.off]="!!row.reason" [attr.data-testid]="'ab-' + row.a.id"
               [attr.data-piece]="row.a.id" (click)="pickAbility(row.a.id)" (mouseenter)="hoverAbility.set(row.a.id)" (mouseleave)="hoverAbility.set(null)" [attr.aria-label]="abilityName(row.a.id)">
-              <img draggable="false" [src]="'assets/illustrations/'+itemArt(row.a.id)+'.webp'" alt="" />
+              @if (weaponOf(row.a.id); as w) { <aoth-item-art [id]="w"/> } @else { <img draggable="false" [src]="'assets/illustrations/'+itemArt(row.a.id)+'.webp'" alt="" /> }
               @if (row.a.heroic) {<span class="tag" [class.spent]="u.heroicUsed" [title]="t(row.a.perSection ? 'oncePerSection' : 'heroic')">{{u.heroicUsed ? t('spent') : t(row.a.perSection ? 'sheetFeatSection' : 'finale')}} · {{u.heroicUsed ? '0' : '1'}}/1</span>}
               @if (row.rank) {<span class="rank">+{{row.rank}}</span>}
               <span class="card-name">{{ abilityName(row.a.id) }}</span>
@@ -445,13 +471,30 @@
               <div class="tip" role="tooltip">
                 <b>{{ abilityName(row.a.id) }}</b>@if (row.a.heroic) { <i class="gold"> · {{ t('heroic') }}</i> }
                 <p>{{ tc('ability.desc:' + row.a.id) }}</p>
-                <p class="dim">{{ t('cost') }}: {{ row.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('cooldown') }}: {{ row.recharge }} } </p>
+                <p class="dim">{{ t('cost') }}: {{ row.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('costFatigue', { n: row.recharge }) }} } </p>
                 @if (row.dice.length) { <p class="dice-mini">@for (d of row.dice; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</p> }
+                @if (!row.a.cost && !row.a.heroic) { <p class="dim">{{ t('quickHint') }}</p> }
                 @if (row.reason) { <p class="warn">{{ row.reason }}</p> }
               </div>
             </button>
           }
           <small class="play-hint">{{mode().kind==='move' ? t('dragTip') : t('targetHint')}}</small>
+          @if (standing().length || marks().length) {
+            <div class="standing" role="group" [attr.aria-label]="t('standing')" data-testid="standing">
+              @for (r of standing(); track r.a.id) {
+                <button class="act seal" [class.off]="r.off" [class.reacts]="r.a.kind === 'reaction'" [attr.data-testid]="'st-' + r.a.id" [attr.aria-pressed]="r.a.kind === 'reaction' ? !r.held : null"
+                  [attr.aria-disabled]="r.a.kind === 'passive' || !canAct()" [attr.aria-label]="abilityName(r.a.id) + '. ' + r.state" (click)="r.a.kind === 'reaction' && toggleHold(r.a.id, r.held)">
+                  <aoth-icon [name]="abilityIcon(r.a.id)" [size]="19" />
+                  <div class="tip" role="tooltip">
+                    <b>{{ abilityName(r.a.id) }}</b><i class="gold"> · {{ t(r.a.kind === 'passive' ? 'kindPassive' : 'kindReaction') }}</i>
+                    <p>{{ tc('ability.desc:' + r.a.id) }}</p>
+                    <p class="dim">{{ r.state }}</p>
+                  </div>
+                </button>
+              }
+              @for (m of marks(); track m) { <span class="mark">{{ m }}</span> }
+            </div>
+          }
         </div>
         <div class="ab-end">
           @if (u.downed) {
@@ -474,6 +517,16 @@
     }
   </div>
 
+  @if (presenterRef()?.prize(); as p) {
+    <section class="prize" role="status" data-testid="prize" [attr.data-found]="p.found" (click)="presenterRef()!.prize.set(null)">
+      <h2>{{ t('foundCard') }}</h2>
+      @for (id of p.items; track $index) { <aoth-item-card [id]="id" [found]="p.found==='shop' ? undefined : item(id)?.gold"/> }
+      @if (!p.items.length) { <b>{{ t($any('found_'+p.found)) }}</b> }
+      @if (p.found==='shop') { <p>{{ t('foundKept') }}</p> } @else if (p.items.length) { <p>{{ t('foundWorth') }}</p> }
+      @if (p.gold) { <p>{{ t('foundGold', { n: p.gold }) }}</p> }
+      @if (p.found==='empty' || p.found==='respite' || p.found==='whisper' || p.found==='ambush') { <p>{{ t($any('foundText_'+p.found)) }}</p> }
+    </section>
+  }
   <!-- banner -->
   @if (presenterRef()?.banner(); as b) {
     <div class="banner {{ b.tone }}" aria-live="assertive"><h2>{{ b.title }}</h2>@if (b.sub) { <p>{{ b.sub }}</p> }</div>

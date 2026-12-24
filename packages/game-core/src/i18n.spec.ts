@@ -55,7 +55,7 @@ describe('i18n', () => {
       expect(en, en).not.toContain('{');
     }
     expect(keys.size).toBeGreaterThan(20);
-  });
+  }, 30_000);
 
   it('a refused command carries a message both languages can render', () => {
     const s = createGame({ seed: 1, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p1'])) });

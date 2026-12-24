@@ -10,6 +10,7 @@ import {
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
+import { noticed, zoneDrag } from './specialization';
 import { aside, beastAct, beastOptions, holds, reachNow } from './beasts';
 
 interface Option {
@@ -49,10 +50,12 @@ function fallenHeartFor(s: GameState, e: Unit): Unit | undefined {
 export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const { s, map } = ctx;
   const def = unitDef(e);
-  const targets = foes(s);
-  if (!targets.length) return;
+  const all = foes(s), targets = noticed(s, map, e, all);
+  if (!all.length) return;
   const frozen = !!hasStatus(e, 'immobilized');
   const budget = frozen ? 0 : movementOf(e, s);
+  // everyone is hidden in a penumbra: it gropes its way there and strikes no one
+  if (!targets.length) return approach(ctx, e, all, budget * (oneAction ? 1 : 2));
   const reach = computeReach(s, map, e, budget);
   // a large monster may only end where its body fits (§15)
   let cells: (Cell & { cost: number })[] = [{ x: e.x, y: e.y, cost: 0 }, ...(oneAction ? [] : reachableCells(s, map, e, reach).filter((c) => !e.tail || tailFor(s, map, e, c)))];
@@ -347,11 +350,12 @@ function approach(ctx: Ctx, e: Unit, targets: Unit[], budget: number): void {
 /** Walks as far along `path` as the budget allows, ending on a free cell it may stand on. */
 function walkBudget(ctx: Ctx, e: Unit, path: Cell[], budget: number): void {
   const { s, map } = ctx;
+  const drag = zoneDrag(s, map, e);
   let spent = 0, end = 0;
   for (let i = 1; i < path.length; i++) {
     const c = path[i];
     const from = path[i - 1]!;
-    spent += cellCost(s, map, c.x, c.y, map.surfaceLevel(from.x, from.y, from.z), c.z, unitDef(e).swims) + exitCost(map, e, c.x, c.y);
+    spent += cellCost(s, map, c.x, c.y, map.surfaceLevel(from.x, from.y, from.z), c.z, unitDef(e).swims) + exitCost(map, e, c.x, c.y) + (drag?.(c) ?? 0);
     if (spent > budget) break;
     if (!unitAt(s, c.x, c.y, c.z ?? 0) && isWalkable(s, map, c.x, c.y, c.z) && (!e.tail || tailFor(s, map, e, c))) end = i;
   }

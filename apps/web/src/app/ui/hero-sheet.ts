@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ABILITIES, UNIT_DEFS, illustrationOf } from '@aoth/game-core';
+import { ABILITIES, UNIT_DEFS, classesOf, gearOf, illustrationOf, ITEMS, type AbilityDef, type HeroId } from '@aoth/game-core';
 import { PortraitService } from '../core/portraits';
 import { DIE_STYLE } from '../render/dice-tray';
 import { t, tc, tm, type I18nKey } from '../core/i18n';
@@ -8,6 +8,10 @@ import { ABILITY_ICON, IconComponent } from './icon';
 export const ATTRIBUTES = [
   { id: 'strength', icon: 'hand' }, { id: 'knowledge', icon: 'book' }, { id: 'will', icon: 'sun' }, { id: 'instinct', icon: 'eye' },
 ] as const;
+
+/** How a card is paid for in a dungeon: an action or none, and its fatigue. Never the XP that buys it. */
+export const costOf = (a: AbilityDef): string => [a.kind === 'passive' ? t('kindPassive') : a.kind === 'reaction' ? t('kindReaction') : !a.cost ? t('kindQuick') : t(a.cost > 1 ? 'kindActions' : 'kindAction', { n: a.cost }),
+  a.fatigue ? t('costFatigue', { n: a.fatigue }) : ''].filter(Boolean).join(' · ');
 
 /**
  * Hero sheet as the pieces of a board game (REGLAMENTO §2): a die-cut cardboard sheet with the framed portrait,
@@ -70,6 +74,19 @@ export const ATTRIBUTES = [
         </li>
       }
     </ul>
+    <section class="spec" data-testid="sheet-spec">
+      <h4>{{ t('specTitle') }} · {{ tc('class:' + spec().id) }}</h4>
+      <p class="idea">{{ tc('class.idea:' + spec().id) }}</p>
+      <h5>{{ t('specStarts') }}</h5>
+      <ul>
+        @for (a of starts(); track a.id) { <li [attr.data-testid]="'spec-' + a.id"><aoth-icon [name]="icon(a.id)" [size]="20" /><div><b>{{ tc('ability:' + a.id) }}</b> <small>{{ costOf(a) }}</small><p>{{ tc('ability.desc:' + a.id) }}</p></div><span class="xp own">{{ t('tagStarting') }}</span></li> }
+      </ul>
+      <h5>{{ t('specLearns') }}</h5>
+      <ul>
+        @for (d of spec().deck; track d.ability) { @let a = abilities[d.ability]; <li [attr.data-testid]="'spec-' + a.id"><aoth-icon [name]="icon(a.id)" [size]="20" /><div><b>{{ tc('ability:' + a.id) }}</b> <small>{{ costOf(a) }}</small><p>{{ tc('ability.desc:' + a.id) }}</p></div><span class="xp">{{ t('tagXp', { n: d.xp }) }}</span></li> }
+      </ul>
+      @if (others().length) { <p class="idea">{{ t('specOthers') }}: {{ others().join(', ') }}.</p> }
+    </section>
   </article>`,
   styles: [`
   :host { display: block; container-type: inline-size; }
@@ -148,6 +165,17 @@ export const ATTRIBUTES = [
   .dd { display: flex; justify-content: center; gap: 2px; min-height: 11px; }
   .cost { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; padding: 2px 3px; border-radius: 6px; background: #2a170ecc; }
   .cost span { width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe6a8, #c9a45c 60%, #7a5a2a); box-shadow: 0 0 0 1px #4a2a14; }
+  /* the specialization: a parchment under the hand, one line per card, with what it costs to play apart from what it costs to learn */
+  .spec { margin: 14px 2px 0; padding: 12px 12px 10px; border-radius: 6px; background: radial-gradient(120% 90% at 30% 10%, #f4e9cf, #e2cfa4 75%, #cdb383); box-shadow: inset 0 0 0 1px #8a6236, 0 0 0 2px #2a170e; }
+  .spec h4 { margin: 0; font: 700 16px/1.2 var(--serif); color: #6e1f2a; }
+  .spec h5 { margin: 10px 0 2px; font: 700 12.5px var(--serif); color: #6a4524; border-bottom: 1px solid #a47a48; }
+  .spec p { margin: 1px 0 0; font: 13px/1.32 var(--sans); color: #3a2416; }
+  .spec .idea { font-style: italic; }
+  .spec ul { list-style: none; margin: 0; padding: 0; }
+  .spec li { display: grid; grid-template-columns: 22px 1fr auto; gap: 9px; align-items: start; padding: 6px 0; border-bottom: 1px solid #a47a4855; color: #6e1f2a; }
+  .spec b { font: 700 14px var(--serif); color: #3a1a10; } .spec small { margin-left: 7px; font: 600 12px var(--sans); color: #6a4524; }
+  .xp { padding: 3px 8px; border-radius: 10px; font: 700 12px var(--sans); white-space: nowrap; color: #fff1cf; background: #6e1f2a; }
+  .xp.own { color: #3a1a10; background: #cdaa6a; }
   @container (max-width: 420px) {
     .lore { display: none; }
     .nm { font-size: 9px; }
@@ -162,6 +190,12 @@ export class HeroSheetComponent {
   readonly attributes = ATTRIBUTES;
   readonly hero = computed(() => UNIT_DEFS[this.heroId()]!);
   readonly skills = computed(() => this.hero().abilities.map((a) => ABILITIES[a]!).filter((a) => !a.heroic));
+  readonly abilities = ABILITIES;
+  readonly costOf = costOf;
+  readonly spec = computed(() => classesOf(this.heroId())[0]!);
+  readonly others = computed(() => classesOf(this.heroId()).slice(1).map((k) => tc('class:' + k.id)));
+  /** The free card and the one each piece of its gear brings. */
+  readonly starts = computed(() => [...new Set([this.spec().basic, ...gearOf(this.heroId() as HeroId, this.spec().id).map((i) => ITEMS[i]?.classSkill)])].filter((x): x is string => !!x).map((id) => ABILITIES[id]!));
   readonly feat = computed(() => this.hero().abilities.map((a) => ABILITIES[a]!).find((a) => a.heroic) ?? null);
 
   icon(a: string) { return ABILITY_ICON[a] ?? 'arcane'; }

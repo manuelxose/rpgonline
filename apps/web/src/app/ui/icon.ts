@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { SPEC_GLYPHS } from './spec-glyphs';
 
 /** Hand-drawn 24x24 stroke icons (original). */
 export const ICONS: Record<string, string> = {
+  ...SPEC_GLYPHS,
   sword: 'M20 4 L20 8 L9 19 L5 15 L16 4 Z M7 13 L11 17 M4 20 L6.5 17.5',
   shield: 'M12 3 L19 6 V11 C19 16 15.5 19.5 12 21 C8.5 19.5 5 16 5 11 V6 Z',
   bash: 'M13 4 L19 6.5 V11 C19 15 16.5 18 13 19.5 C9.5 18 7 15 7 11 V6.5 Z M2 9 L4.5 10 M2 14 L4.5 13 M3 11.5 H5',
@@ -45,10 +47,45 @@ export const ICONS: Record<string, string> = {
   bug: 'M8 9 A4 4 0 0 1 16 9 V15 A4 4 0 0 1 8 15 Z M12 9 V19 M4 10 H8 M16 10 H20 M4 15 H8 M16 15 H20 M9 5 L7 3 M15 5 L17 3',
   potion: 'M10 3 H14 M10.5 3 V8 L6 15 A4.5 4.5 0 0 0 10 21 H14 A4.5 4.5 0 0 0 18 15 L13.5 8 V3 M7.5 14 H16.5',
   ring: 'M12 8 A6.5 6.5 0 1 1 11.99 8 Z M9.5 4 L12 7.5 L14.5 4 L12 2 Z',
+  // families of the catalogue (docs/OBJETOS.md)
+  greatsword: 'M12 1.5 L14 4 V14 H10 V4 Z M12 4 V13 M6.5 14 H17.5 M12 14 V20 M10.5 21.5 H13.5',
+  axe: 'M7 21.5 L14.5 5 M12 8 C9 8 6.5 6 6 3 C10 2 13 2.5 15 4.5 C18 5.5 19.5 8.5 19 12.5 C16 12 13.5 10.5 12 8 Z',
+  dagger: 'M12 2 L14 5 V13 H10 V5 Z M7.5 13 H16.5 M12 13 V19 M12 19 A1.4 1.4 0 1 0 12.01 19 Z',
+  mace: 'M8 20.5 L13 10.5 M12 10 A4.2 4.2 0 1 1 17 10.6 A4.2 4.2 0 0 1 12 10 Z M15.5 1.2 V3 M20.8 6.5 H19 M10.6 3 L12 4.4 M19.8 11 L18.4 9.8',
+  flail: 'M4 21 L10 10 M10 10 C11 6 14 5 16 7 M17.5 7.5 A3.6 3.6 0 1 1 17.49 7.5 Z M17.5 6 V4.5 M22.6 11 H21.2 M17.5 16 V14.7 M12.6 11 H13.8',
+  pick: 'M12 6 V21.5 M3 10 C6 4 18 4 21 10 C16 7.5 8 7.5 3 10 Z',
+  spear: 'M4 21 L15 9 M20.5 3 L18.8 9.4 L14.4 5.2 Z M13 8 L16 11',
+  halberd: 'M8 22 V2 M8 2 L6.6 5 H9.4 Z M8 7 C12 5 16 6 18 10 C15 11 12 12.5 8 13 M8 9 L4 7 V12 L8 11',
+  scythe: 'M16 22 L10 4 M10 4 C5 3.5 2.5 7 2 12 C4.5 8.5 7.5 7.5 11.4 8 M13 13 L16 12',
+  sickle: 'M9 21.5 L10.5 15 M10.5 15 C5 12 5 4 13 2.5 C18 3 20 8 18 12 C17.5 8 15 6 12.5 7 C9.5 8.5 10 12.5 13 14.5 Z',
+  polehook: 'M6 22 L13 7 M13 7 C14 3 19 2.5 19.5 6 C19.8 8.5 17 9.5 16 7.8 M13 7 L10 4.5',
+  crossbow: 'M12 3 V21 M10 21 H14 M3 9 C6 4 18 4 21 9 M3 9 L12 13 L21 9 M12 3 L10.5 5 M12 3 L13.5 5',
+  sling: 'M12 3 L6 14 M12 3 L18 14 M6 14 C6 20 18 20 18 14 Z M12 13 A2 2 0 1 1 11.99 13 Z',
+  firearm: 'M2 8 H19 V11 H13 L11.5 13 H9 C8.5 17 6 18.5 3.5 18.5 C4 15 4 12 2 11 Z M10 11 V13 M17 8 V6',
+  wand: 'M4 20.5 L14 9.5 M17 2.5 L18.2 6 L21.5 7 L18.2 8.2 L17 11.5 L15.8 8.2 L12.5 7 L15.8 6 Z',
+  staff: 'M10 22 L12.5 10 M12.5 10 C9 8 9 3 13.5 2.5 C18 3 18 8 14.5 9 M13.6 4.8 A1.5 1.5 0 1 1 13.59 4.8 Z',
+  rune: 'M7 3 L17 2.5 L20 9 L17.5 20.5 L7.5 21.5 L4 13 Z M10 17 V7 L14.5 10.5 L10 13',
+  orb: 'M12 3 A7 7 0 1 1 11.99 3 Z M9 7.5 C10 6 11.5 5.5 13 5.8 M7 21 H17 M8.5 18 L7 21 M15.5 18 L17 21',
+  seal: 'M12 2.5 A7 7 0 1 1 11.99 2.5 Z M12 6 L13.2 8.4 L15.8 8.8 L13.9 10.6 L14.4 13.2 L12 12 L9.6 13.2 L10.1 10.6 L8.2 8.8 L10.8 8.4 Z M8 15.5 L6 21.5 L9.5 20 L11 22 L12 16.5 L13 22 L14.5 20 L18 21.5 L16 15.5',
+  armor: 'M8 3 C9 5.5 15 5.5 16 3 L20.5 6 L18.5 11 L17.5 10.5 V20 C14 21.5 10 21.5 6.5 20 V10.5 L5.5 11 L3.5 6 Z M12 7 V20.5 M7 14.5 H17',
+  cloak: 'M9 3 H15 C16 8 19 14 20 21 C17 19.5 14.5 20 12 21.5 C9.5 20 7 19.5 4 21 C5 14 8 8 9 3 Z M9 3 C10 6 14 6 15 3 M12 6 V21',
+  mask: 'M4 5 C9 3 15 3 20 5 C20.5 12 17.5 18.5 12 21.5 C6.5 18.5 3.5 12 4 5 Z M7 10 C8.5 8.5 10 9 10.5 11 C9 11.8 7.8 11.4 7 10 Z M17 10 C15.5 8.5 14 9 13.5 11 C15 11.8 16.2 11.4 17 10 Z M9.5 16 H14.5',
+  helm: 'M5 13 C4.5 6 8 3 12 3 C16 3 19.5 6 19 13 V20 H14 V14 H10 V20 H5 Z M12 3 V11 M5 11 H19',
+  gloves: 'M7 21 V13 L4 9.5 C3.5 8 5 7 6.2 8.2 L8 10 V4 A1.3 1.3 0 0 1 10.6 4 V9 V3 A1.3 1.3 0 0 1 13.2 3 V9 V4 A1.3 1.3 0 0 1 15.8 4 V10 V6.5 A1.2 1.2 0 0 1 18 6.5 V14 L16.5 21 Z M7 17.5 H17',
+  bracer: 'M7 3 H17 L15.5 21 H8.5 Z M7.3 7 H16.7 M8.2 17 H15.8 M12 9.5 L14 12 L12 14.5 L10 12 Z',
+  belt: 'M2 9 H8 M16 9 H22 V15 H16 M8 15 H2 V9 M8 7 H16 V17 H8 Z M11 10 H13 V14 H11 Z M18.5 12 H18.6',
+  boots: 'M8 3 H15 V13 C17.5 14.5 21 15 21 18.5 V20.5 H8 Z M8 6.5 H15 M8 17.5 H21',
+  food: 'M4 13 C4 7.5 8 5 12 5 C16 5 20 7.5 20 13 C20 16 18.5 18.5 16.5 18.5 H7.5 C5.5 18.5 4 16 4 13 Z M9 8 L7.5 11 M13 7.5 L11.5 11 M17 9 L15.5 12',
+  bomb: 'M11 8.5 A6.5 6.5 0 1 1 10.99 8.5 Z M14 9 L15.5 6.5 C16.5 5 18.5 5.5 18.5 3.5 M20.5 2 L21.5 1 M21 4 H22.5 M8 12 C8.5 11 9.5 10.5 10.5 10.5',
+  scroll: 'M7 3 H18 C20 3 20 6 18 6 H16.5 V18 C16.5 21 13.5 21 13.5 18.5 H4 C4 21 6 21.5 8 21 H15 M7 3 C5 3 5 6 7 6 V18.5 M9.5 9 H14 M9.5 12 H14',
+  map: 'M3 5.5 L9 3.5 L15 5.5 L21 3.5 V18.5 L15 20.5 L9 18.5 L3 20.5 Z M9 3.5 V18.5 M15 5.5 V20.5 M5 10 L7 12 M17 9 L19 11 M19 9 L17 11',
   amulet: 'M6 3 L12 11 L18 3 M12 11 A4.5 4.5 0 1 1 11.99 11 Z',
 };
 
+/** Cards and gear of the specializations carry an emblem under their own id. */
+const own = Object.fromEntries(Object.keys(SPEC_GLYPHS).map((id) => [id, id]));
 export const ABILITY_ICON: Record<string, string> = {
+  ...own,
   sword_strike: 'sword', shield_bash: 'bash', protective_stance: 'stance', interception: 'intercept', unbreakable: 'unbreakable',
   precise_shot: 'bow', double_shot: 'double', disengage: 'disengage', detect_trap: 'eye', rain_of_arrows: 'rain',
   arcane_bolt: 'arcane', fireball: 'fire', frost_nova: 'frost', teleport: 'teleport', arcane_cataclysm: 'cataclysm',
@@ -61,6 +98,7 @@ export const ABILITY_ICON: Record<string, string> = {
   one_more_tree: 'sword', murder_of_crows: 'rain', last_stitch: 'heal', river_run: 'move', between_steps: 'teleport', two_names: 'double', hold_the_line: 'intercept', last_round: 'sun', to_the_last: 'double',
 };
 export const ITEM_ICON: Record<string, string> = {
+  ...own,
   guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',
 ward_charm:'amulet', prayer_beads:'purify', greater_potion:'potion', clean_elixir:'purify', runed_blade:'sword', tower_shield:'shield', longshot_bow:'bow', ember_crown:'ring', vital_band:'amulet',
 last_flame_hammer:'sword', anvil_chain:'shield', choir_lamp:'heal', seradyn_veil:'shield', first_ember:'fire', pocket_anvil:'shield', slag_heart:'fire', veiled_mirror:'ring', watcher_eye:'bow', ash_quill:'purify', white_ash_seed:'amulet', morvane_sickle:'sword',

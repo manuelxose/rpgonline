@@ -62,8 +62,8 @@ export const CRYPT_MAP: MapDef = {
   ],
   loot: {
     '1,1': ['arcane_ring', 'healing_potion'],
-    '12,16': ['enchanted_bow', 'healing_potion'],
-    '10,10': ['sacred_amulet', 'antidote'],
+    '12,16': ['enchanted_bow', 'pool:chest_act1'],
+    '10,10': ['sacred_amulet', 'pool:chest_crypt'],
     '3,3': ['iron_sword'],
     '6,7': ['reinforced_shield'],
   },

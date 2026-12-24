@@ -8,6 +8,7 @@ El [manifiesto generado](../../art/manifests/assets.json) cataloga los archivos 
 | `apps/web/public/assets/textures/floors/{basalt,marble,moss}-{color,normal,roughness}.webp` | `art/scripts/environment.py` | Propia |
 | `apps/web/public/assets/textures/walls/{limestone,basalt,marble}-{color,normal}.webp` | `art/scripts/environment.py` | Propia |
 | `assets/illustrations/*.webp` | Dos láminas locales en `art/scripts/illustration-source` cortadas con FFmpeg por `illustrations.mjs` | Propia |
+| `assets/illustrations/<carta u objeto de especialización>.webp` (63) | **Provisionales**: emblemas propios (`ui/spec-glyphs.ts`) grabados con `art/scripts/spec-plates.mjs`. Lo que falta por pintar está en [art-pending.json](../especializaciones/art-pending.json) | Propia |
 | `assets/models/environment/*.glb` | Bloque de muro del kit de la Cripta (`crypt_wall` y `forge_wall`, `art/scripts/stone_kit.py`) y secciones de mazmorra procedurales de `art/scripts/dungeon_section.py` (Blender 5.3, horneado PBR en Cycles), comprimidas con `tools/optimize-glb.mjs` (KTX2 + meshopt). Fuente editable `art/blender/environment/*.blend` (LFS) | Propia |
 | `assets/models/dice/*` | Siete dados del perfil experimental y su `manifest.json`: `art/scripts/dice.py`, sin fuentes, imágenes ni modelos ajenos, con `tools/optimize-glb.mjs --keep-leaves`. Fuente editable `art/blender/dice/ashes_dice.blend` | Propia |
 | `assets/libs/basis/basis_transcoder.{js,wasm}` | Copia de `three/examples/jsm/libs/basis` hecha por `tools/optimize-glb.mjs` | Apache-2.0 (Binomial) |

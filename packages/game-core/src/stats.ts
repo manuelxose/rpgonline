@@ -1,7 +1,7 @@
 import type { DieType, GameState, StatusEffect, StatusId, Unit } from './types';
 import { UNIT_DEFS, type Attribute, type MonsterTier, type Trait, type UnitDef } from './content/units';
 import { RELICS } from './content/relics';
-import { ITEMS } from './content/items';
+import { ITEMS, wear } from './content/items';
 import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
 import { CLASSES } from './content/classes';
 
@@ -11,10 +11,11 @@ export function unitDef(u: Unit): UnitDef {
   return d;
 }
 
-export function equipmentMods(u: Unit) {
-  const out = { meleeDice: 0, rangedDice: 0, magicDice: 0, defenseDice: 0, maxHp: 0, range: 0, healBonus: 0 };
+/** Flat modifiers of what is worn. `but`: an item left out of the sum. */
+export function equipmentMods(u: Unit, but?: string) {
+  const out = { meleeDice: 0, rangedDice: 0, magicDice: 0, defenseDice: 0, maxHp: 0, range: 0, healBonus: 0, speed: 0, stamina: 0 };
   for (const itemId of Object.values(u.equipment)) {
-    const m = itemId ? ITEMS[itemId]?.mods : undefined;
+    const m = itemId && itemId !== but ? ITEMS[itemId]?.mods : undefined;
     if (!m) continue;
     for (const k of Object.keys(m) as (keyof typeof out)[]) out[k] += m[k] ?? 0;
   }
@@ -55,7 +56,7 @@ export function fatigueCostOf(u: Unit, a: AbilityDef): number {
   return a.dice?.length ? cost : Math.max(0, cost - upgradeCount(u, a.id));
 }
 /** Aliento: the most fatigue a hero can hold. Monsters have none. */
-export function staminaOf(u: Unit): number { return unitDef(u).stamina ?? 0; }
+export function staminaOf(u: Unit): number { const own = unitDef(u).stamina; return own ? Math.max(1, own + equipmentMods(u).stamina) : 0; }
 /**
  * Cards a figure can play. A campaign hero with a class (§19) has the class basic, the card of each class item worn,
  * the cards bought with XP and the hero's own heroic; anyone else has the fixed list of its definition.
@@ -98,12 +99,16 @@ export function healBonusOf(u: Unit): number { return equipmentMods(u).healBonus
 export const ESCORT_SLOW = 1;
 export function movementOf(u: Unit, state?: GameState): number {
   if (!unitDef(u).movement || u.rooted) return 0; // fixed figures (the Palanquin, mirrors, the Crucible) never move, whatever the omens
-  let m = unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0);
+  let m = Math.max(1, unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0) + equipmentMods(u).speed);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
   if (u.notes?.['fleet']) m += 1; // lighter since it broke (beasts.ts)
   if (u.inventory.includes('ward_token')) m -= ESCORT_SLOW;
+  if (u.slow) m = Math.max(1, m - u.slow);
   return m;
 }
+
+/** Conditions its gear keeps away. */
+export const resists = (u: Unit, id: StatusId): boolean => Object.values(u.equipment).some((i) => ITEMS[i!]?.resist?.includes(id));
 
 export function hasStatus(u: Unit, id: StatusId): StatusEffect | undefined {
   return u.statuses.find((s) => s.id === id);
@@ -118,11 +123,14 @@ export function defenseDiceOf(u: Unit, from?: Unit): DieType[] {
   // a captain's first die is one step stronger; obsidian cannot rise, so it gains an ash die instead
   if (u.captain && !tier) { if (STRONGER[own[0]]) own[0] = STRONGER[own[0]]; else own.push('ash'); }
   const relic = relicOf(u)?.defense;
-  return [...own, ...(relic ? [relic] : []), ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
+  const worn = Object.values(u.equipment).flatMap((id) => ITEMS[id!]?.defense ?? []);
+  return [...own, ...(relic ? [relic] : []), ...worn, ...Array<DieType>(Math.max(0, equipmentMods(u).defenseDice)).fill('ash')];
 }
 
 export function abilityRange(u: Unit, a: AbilityDef): number {
-  return a.range + (a.style === 'ranged' && a.range > 1 ? equipmentMods(u).range : 0);
+  if (a.range <= 1 || !isAttack(a) || a.style === 'melee') return a.range;
+  // a bow's reach is no use to a spell
+  return a.range + equipmentMods(u, a.style === 'magic' ? u.equipment?.weapon : undefined).range;
 }
 
 /** Final dice for an ability: ivory (attacks only) plus power dice from the card, upgrades, equipment, Blessed, Weakened and boss enrage. */
@@ -134,7 +142,9 @@ export function attackDiceOf(u: Unit, card: AbilityDef, state?: GameState): DieT
   if (!dice.length) return dice;
   for (let i = upgradeCount(u, a.id); i > 0; i--) dice.push(dice[0]);
   if (!isAttack(a)) return dice;
-  const m = equipmentMods(u);
+  // a weapon's dice are for its own blows and the class's: never for a strike with what is in the other hand
+  const other = u.equipment?.offhand;
+  const m = equipmentMods(u, other && ITEMS[other]?.classSkill === a.id ? u.equipment?.weapon : undefined);
   const extra = a.style === 'melee' ? m.meleeDice : a.style === 'ranged' ? m.rangedDice : a.style === 'magic' ? m.magicDice : 0;
   for (let i = 0; i < extra; i++) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
   if (hasStatus(u, 'blessed')) dice.push('crimson');
@@ -166,7 +176,9 @@ export function compareGear(u: Unit, id: string) {
   const item = ITEMS[id];
   if (!item?.slot) return [];
   const before = equipmentMods(u);
-  const after = equipmentMods({ ...u, equipment: { ...u.equipment, [item.slot]: id } });
+  const l = { equipment: { ...u.equipment }, inventory: [] };
+  wear(l, id);
+  const after = equipmentMods({ ...u, equipment: l.equipment });
   return (Object.keys(before) as (keyof typeof before)[])
     .map(stat => ({ stat, delta: after[stat] - before[stat] }))
     .filter(change => change.delta !== 0);

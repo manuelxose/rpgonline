@@ -1,12 +1,15 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
-import { ITEMS } from './content/items';
-import { chebyshev, getMap, isWalkable, meleeReaches, objectAt } from './map';
+import { ITEMS, handsClash, slotFor, wearBlock } from './content/items';
+import { aimed, handUse, helps, useTargets } from './gear';
+import { chebyshev, getMap, isWalkable, meleeReaches, objectAt, type GameMap } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
 import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { threatens } from './beasts';
-import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef } from './stats';
+import { specPlan } from './bot-spec';
+import { bonusOf, rangeBonusOf } from './specialization';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef, weaponSkillOf } from './stats';
 
 /** How the party takes an escort-and-rescue board (MissionDef.relief): all to the raid first, all to the wounded first, or the
  *  escort to the wounded and the rest to the raid. The balance tool compares them; the bot splits. */
@@ -54,7 +57,11 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
   for (const itemId of hero.inventory) {
     const it = ITEMS[itemId];
     if (!it.slot) continue;
-    const worn = hero.equipment[it.slot];
+    if (wearBlock(hero.defId, hero.equipment, itemId)) continue;
+    const slot = slotFor(hero.equipment, itemId), worn = hero.equipment[slot];
+    if (handsClash({ ...hero.equipment, [slot]: itemId })) continue; // never drops a two-handed weapon for a shield
+    const card = weaponCard(itemId), own = card && !it.classSkill ? ABILITIES[weaponSkillOf(hero)] : undefined;
+    if (own && blow(hero, card!, s) <= blow(hero, own, s)) continue; // nor its own trade's weapon for a worse one
     if (!worn || (ITEMS[worn].classSkill && !it.classSkill)) return { type: 'equip', heroId: hid, itemId };
   }
 
@@ -85,6 +92,10 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     if (hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
 
   }
+  const gear = gearPlan(s, map, hero, foes);
+  if (gear) return gear;
+  const spec = specPlan(s, hero, foes, can);
+  if (spec) return ability(hid, spec.id, spec.target);
   {
     // best attack: `can` knows which cards still have an action, or need none
     let best: { score: number; cmd: GameCommand } | null = null;
@@ -98,9 +109,10 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const need = neededRange(hero, f, a, getMap(s.mapId)), blows = a.special === 'double' ? 2 : 1;
-          const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, card: a }) : undefined;
-          const exp = Math.max(0.2, (odds?.harm ?? expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, a.pierce ?? 0)) * blows);
+          const add = bonusOf(s, map, hero, f, a), pierce = (a.pierce ?? 0) + add.pierce, blows = a.special === 'double' ? 2 : 1;
+          const need = Math.max(0, neededRange(hero, f, a, map) - rangeBonusOf(s, map, hero, a));
+          const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce } }) : undefined;
+          const exp = Math.max(0.2, odds ? odds.harm * blows : expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, pierce) * blows + add.damage);
           const score = exp + 3 * (odds ? odds.kill : exp >= f.hp ? 1 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0) + (f.defId === map.def.mission?.relief?.tough ? 1.5 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
@@ -506,7 +518,26 @@ function exploreTarget(s: GameState, hero: Unit): Cell | undefined {
 }
 
 /** Runs bot commands until the game ends or `maxCommands` is reached. */
-export function autoplay(state: GameState, opts: { maxCommands?: number; debug?: boolean; plan?: ReliefPlan } = {}): { state: GameState; events: GameEvent[]; commands: number } {
+/** What a weapon does in one use against a lightly armoured foe standing where that weapon wants it. */
+const blow = (hero: Unit, a: AbilityDef, s: GameState) => expectedDamage(attackDiceOf(hero, a, s), ['ash'], a.style === 'melee' ? 0 : 2, a.pierce ?? 0) * (a.special === 'double' ? 2 : 1);
+
+/** Consumables and worn things with a use of their own: only when they are worth what they cost, by the engine's own measure of what helps. */
+function gearPlan(s: GameState, map: GameMap, hero: Unit, foes: Unit[]): GameCommand | null {
+  let best: { net: number; cmd: GameCommand } | undefined;
+  for (const id of new Set([...hero.inventory, ...Object.values(hero.equipment)])) {
+    const use = id && handUse(hero, id), e = use && use.e;
+    if (!use || !e || e.do.reveal || e.do.blink || (!foes.length && !e.do.heal && !e.do.rest)) continue;
+    const price = (e.cost?.ap ? 2.6 : 0) + (e.cost?.fatigue ?? 0) * 0.5 + (e.cost?.hp ?? 0) + (!use.worn || e.per === 'mission' ? 1.2 : 0.4);
+    for (const t of useTargets(s, map, hero, id)) {
+      const u = t.unitId ? s.units[t.unitId] : undefined;
+      const net = aimed(s, map, hero, e, { foe: u, ally: u, cell: t.cell }).reduce((n, x) => n + helps(s, map, hero, x, e), 0) - price;
+      if (net > (best?.net ?? 0)) best = { net, cmd: { type: 'useItem', heroId: hero.id, itemId: id, ...(t.unitId ? { targetId: t.unitId } : {}), ...(t.cell ? { cell: t.cell } : {}) } };
+    }
+  }
+  return best?.cmd ?? null;
+}
+
+export function autoplay(state: GameState, opts: { maxCommands?: number; debug?: boolean; plan?: ReliefPlan; /** Called after every command. */ seen?: (s: GameState) => void } = {}): { state: GameState; events: GameEvent[]; commands: number } {
   let s = state;
   const events: GameEvent[] = [];
   let n = 0;
@@ -522,6 +553,7 @@ export function autoplay(state: GameState, opts: { maxCommands?: number; debug?:
     if (!res.ok) break;
     s = res.state;
     events.push(...res.events);
+    opts.seen?.(s);
     n++;
   }
   return { state: s, events, commands: n };

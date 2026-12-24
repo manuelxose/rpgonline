@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { choicesOf, placeOf, sceneOf, type BookProgress, type Victor } from '@aoth/game-core';
+import { ITEMS, RELICS, relicOwner, type Transaction } from '@aoth/game-core';
 import { Desk, art, artSet, painted, type View } from './desk';
+import { MedalsComponent, SpoilsComponent } from './spoils';
 
 /** One line of the diary. Scenes carry the decision taken in them and can be read again. */
-interface Entry { kind: 'scene' | 'mission' | 'note'; at: number; title: string; text: string; art?: string; by?: Victor; decided?: string }
+interface Entry { kind: 'scene' | 'mission' | 'note'; at: number; title: string; text: string; art?: string; by?: Victor; decided?: string; spoils?: Transaction }
 const PER_SPREAD = 8;
 
 function diary(BOOK: import('@aoth/game-core').CampaignBook, p: BookProgress): Entry[] {
@@ -12,7 +14,7 @@ function diary(BOOK: import('@aoth/game-core').CampaignBook, p: BookProgress): E
     switch (j.kind) {
       case 'scene': { const s = sceneOf(BOOK, j.scene); out.push({ kind: 'scene', at, title: s.title, text: s.kicker ?? 'En el camino', art: s.art }); break; }
       case 'decision': { const last = out.filter((e) => e.kind === 'scene').at(-1); if (last) last.decided = choicesOf(BOOK, p, j.scene).find((c) => c.id === j.choice)?.label; break; }
-      case 'mission': { const x = placeOf(BOOK, j.place); out.push({ kind: 'mission', at, title: x.name, text: j.by === 'heroes' ? 'Victoria de los héroes' : 'Victoria del Hueco', art: x.art, by: j.by }); break; }
+      case 'mission': { const x = placeOf(BOOK, j.place); out.push({ kind: 'mission', at, title: x.name, text: j.by === 'heroes' ? 'Victoria de los héroes' : 'Victoria del Hueco', art: x.art, by: j.by, spoils: p.ledger?.find((l) => l.kind === 'mission' && l.place === j.place) }); break; }
       case 'travel': out.push({ kind: 'note', at, title: BOOK.routes.find((r) => r.id === j.route)?.name ?? '', text: 'Camino recorrido' }); break;
       case 'meet': out.push({ kind: 'note', at, title: BOOK.characters[j.who].name, text: 'Os habéis conocido' }); break;
       case 'discover': out.push({ kind: 'note', at, title: placeOf(BOOK, j.place).name, text: 'Añadido al mapa' });
@@ -24,6 +26,7 @@ function diary(BOOK: import('@aoth/game-core').CampaignBook, p: BookProgress): E
 /** The diary of the campaign: a summary spread, then everything that happened, in order. Reading it changes nothing. */
 @Component({
   selector: 'aoth-chronicle-page',
+  imports: [MedalsComponent, SpoilsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./page.css', './chronicle-page.css'],
   template: `
@@ -43,6 +46,13 @@ function diary(BOOK: import('@aoth/game-core').CampaignBook, p: BookProgress): E
         @if (people().length) {
           <ul class="people">@for (c of people(); track c.name) { <li><img [src]="art(c.art)" alt="" /><b>{{ c.name }}</b><span>{{ c.role }}</span></li> }</ul>
         } @else { <p class="empty">Nadie os ha dicho aún su nombre.</p> }
+        @if (relics().length) {
+          <h3>Reliquias halladas</h3>
+          <p class="relics" data-testid="chronicle-relics">
+            @if (ours().length) { <span>Del grupo <aoth-medals [of]="ours()" /></span> }
+            @if (theirs().length) { <span>Del Hueco <aoth-medals [of]="theirs()" /></span> }
+          </p>
+        }
         <h3>Lo que ha cambiado</h3>
         <div class="scroll grow">
           @for (w of world(); track $index) { <p class="change">{{ w }}</p> } @empty { <p class="empty">El mundo sigue como lo encontrasteis.</p> }
@@ -59,6 +69,7 @@ function diary(BOOK: import('@aoth/game-core').CampaignBook, p: BookProgress): E
                 <img class="thumb" [src]="art(e.art!)" [attr.srcset]="artSet(e.art!)" sizes="200px" alt="" />
                 @if (e.by) { <img class="seal" [src]="'assets/campaign/mk-' + (e.by === 'heroes' ? 'won' : 'lost') + '.webp'" alt="" /> }
                 <div><p class="kicker">{{ e.text }}</p><h3>{{ e.title }}</h3>
+                  @if (e.spoils; as x) { <aoth-spoils [of]="x" [attr.data-testid]="'spoils-' + x.place" /> }
                   @if (e.decided) { <p class="decided">{{ e.decided }}</p> }
                   @if (e.kind === 'scene') { <button type="button" class="quiet" [attr.data-testid]="'reread-' + e.at" [attr.aria-label]="'Volver a leer: ' + e.title" (click)="desk.reread(e.at)">Volver a leer</button> }
                 </div>
@@ -82,6 +93,13 @@ export class ChroniclePageComponent {
   readonly at = computed(() => { const g = this.view().page; return g.kind === 'chronicle' ? Math.min(g.at, this.pages() - 1) : 0; });
   readonly missions = computed(() => this.diary().filter((e) => e.kind === 'mission'));
   readonly people = computed(() => this.view().p.met.map((w) => this.book.characters[w]).map((c) => ({ ...c, art: painted(c.art) ? c.art : 'mk-star' })));
+  /** Every relic found so far, with who holds it now and what became of it. */
+  readonly relics = computed(() => Object.keys(RELICS).filter((id) => ITEMS[id]?.relic).flatMap((id) => {
+    const p = this.view().p, by = relicOwner(p, id), told = (p.ledger ?? []).flatMap((x) => (x.relics ?? []).filter((r) => r.id === id).map((r) => `${x.place ? placeOf(this.book, x.place).name : ''}: ${r.to === 'hollow' ? 'se la llevó el Hueco' : r.from ? 'recuperada por el grupo' : 'la ganó el grupo'}`));
+    return by ? [{ id, by, note: told.join('. ') }] : [];
+  }));
+  readonly ours = computed(() => this.relics().filter((r) => r.by === 'heroes'));
+  readonly theirs = computed(() => this.relics().filter((r) => r.by === 'hollow'));
   readonly world = computed(() => [...new Set(this.view().p.journal.flatMap((j) => (j.kind === 'world' ? [j.text] : [])))]);
   readonly sides = computed(() => {
     const from = (this.at() - 1) * PER_SPREAD, e = this.diary().slice(from, from + PER_SPREAD);

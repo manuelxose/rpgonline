@@ -33,7 +33,7 @@ function play(p: BookProgress, to: string, by: Victor, b = built) {
 }
 /** Every hero takes the first class of its pair. */
 const enlist = (p: BookProgress, b = book) => Object.keys(p.party).reduce((x, hero) =>
-  bookStep(b, x, { type: 'class', hero, cls: Object.values(CLASSES).find((k) => classesOf(hero).includes(k))!.id }), p);
+  bookStep(b, x, { type: 'class', hero, cls: classesOf(hero)[0]!.id }), p);
 /** A campaign saved on the last page of the old prologue: it skips Chapter I (ashes-chapter-1.spec.ts), whose gifts and wounds would blur what is measured here. */
 const early = (b: CampaignBook, seed: number) => toMap(startBook({ ...b, prologue: 'prologue_bells' }, seed), b);
 const opened = (seed = 7) => enlist(early(book, seed));
@@ -229,36 +229,36 @@ describe('campaign book: missions', () => {
 
   it('each hero picks a class before setting out, and keeps it once the campaign is under way', () => {
     const fresh = read(book, bookStep(book, early(book, 3), { type: 'go', to: 'crypt' }), (x) => x.phase === 'mission');
-    expect(() => bookStep(book, fresh, { type: 'start', seed: 1 })).toThrow(/clase/);
-    expect(() => bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'arrow' })).toThrow(/no es de ese héroe/);
-    let p = bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'executioner' });
-    expect(p.party.kael).toMatchObject({ cls: 'executioner', skills: [], equipment: { weapon: 'twin_axe' } });
+    expect(() => bookStep(book, fresh, { type: 'start', seed: 1 })).toThrow(/especialización/);
+    expect(() => bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'watcher' })).toThrow(/no es de ese héroe/);
+    let p = bookStep(book, fresh, { type: 'class', hero: 'kael', cls: 'breaker' });
+    expect(p.party.kael).toMatchObject({ cls: 'breaker', skills: [], equipment: { weapon: 'twin_axe' } });
     expect(p.party.kael.equipment.offhand).toBeUndefined();
-    p = bookStep(book, p, { type: 'class', hero: 'kael', cls: 'bulwark' }); // still free to change before the first mission
+    p = bookStep(book, p, { type: 'class', hero: 'kael', cls: 'bastion' }); // still free to change before the first mission
     expect(p.party.kael.equipment).toEqual({ weapon: 'guard_blade', offhand: 'guard_shield' });
     p = enlist(p);
     p = bookStep(book, p, { type: 'start', seed: 2 });
-    expect(() => bookStep(book, p, { type: 'class', hero: 'kael', cls: 'executioner' })).toThrow(/ya no/);
+    expect(() => bookStep(book, p, { type: 'class', hero: 'kael', cls: 'breaker' })).toThrow(/ya no/);
     const done = toMap(bookStep(book, p, { type: 'resolve', report: fake(p, 'hollow') }));
-    expect(() => bookStep(book, done, { type: 'class', hero: 'kael', cls: 'executioner' })).toThrow(/ya no/);
+    expect(() => bookStep(book, done, { type: 'class', hero: 'kael', cls: 'breaker' })).toThrow(/ya no/);
   });
 
   it('every mission gives 1 XP to each hero and to the Hollow, spent on class cards at camp', () => {
     const start = bookStep(book, entrance(), { type: 'start', seed: 1 });
     let p = read(book, bookStep(book, start, { type: 'resolve', report: fake(start, 'heroes') }), (x) => x.phase === 'camp');
     expect(p.xp).toEqual({ kael: 1, sylra: 1, eldric: 1, maelis: 1, hollow: 1 });
-    expect(bookLessons(p, 'kael').map((c) => [c.ability, c.affordable])).toEqual([['interception', true], ['challenge', true], ['ram', false], ['last_bastion', false]]);
-    expect(() => bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'ram' })).toThrow(/experiencia/);
+    expect(bookLessons(p, 'kael').map((c) => [c.ability, c.affordable])).toEqual([['firm_footing', true], ['interception', true], ['iron_escort', false], ['last_bastion', false], ['walking_wall', false]]);
+    expect(() => bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'walking_wall' })).toThrow(/experiencia/);
     expect(() => bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'fireball' })).toThrow();
-    p = bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'challenge' });
-    expect([p.party.kael.skills, p.xp.kael]).toEqual([['challenge'], 0]);
-    expect(() => bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'challenge' })).toThrow();
+    p = bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'interception' });
+    expect([p.party.kael.skills, p.xp.kael]).toEqual([['interception'], 0]);
+    expect(() => bookStep(book, p, { type: 'learn', hero: 'kael', ability: 'interception' })).toThrow();
     const lost = read(book, bookStep(book, start, { type: 'resolve', report: fake(start, 'hollow') }), (x) => x.phase === 'camp');
     expect(lost.xp.hollow).toBe(1);
     expect(ids(toMap(lost))).toEqual(['i1', 'i2', 'i3']); // losing does not stop the campaign (REGLAMENTO §20.2)
     // the bought card is in the hero's hand in the next dungeon
     const game = bookGame(built, bookStep(built, read(built, bookStep(built, toMap(p), { type: 'go', to: 'i1' }), (x) => x.phase === 'mission'), { type: 'start', seed: 5 }), owners);
-    expect(abilitiesOf(game.units.kael)).toEqual(['protective_stance', 'sword_strike', 'shield_bash', 'challenge', 'unbreakable']);
+    expect(abilitiesOf(game.units.kael)).toEqual(['guard_formation', 'sword_strike', 'shield_bash', 'interception', 'unbreakable']);
   });
 
   it('heroes share what they carry at camp, and nothing is duplicated', () => {
@@ -333,8 +333,8 @@ describe('campaign book: saved games', () => {
 });
 
 describe('classes (REGLAMENTO §19)', () => {
-  it('two per hero, with real cards and gear, and decks that cost 1 to 3 XP', () => {
-    for (const hero of Object.keys(owners)) expect(classesOf(hero)).toHaveLength(2);
+  it('three per hero, its own first, with real cards and gear, and decks that cost 1 to 3 XP', () => {
+    for (const hero of Object.keys(owners)) expect(classesOf(hero)).toHaveLength(3);
     for (const k of Object.values(CLASSES)) {
       for (const id of [k.basic, ...k.deck.map((d) => d.ability)]) expect(ABILITIES[id], id).toBeTruthy();
       for (const id of k.gear) expect(ITEMS[id]?.classSkill, id).toBeTruthy();
@@ -476,7 +476,8 @@ describe('a whole simulated campaign through both branches (Hito 05)', () => {
         expect(packs).toEqual(expect.arrayContaining(['last_flame_hammer', 'choir_lamp', 'first_ember', 'veiled_mirror', 'watcher_eye']));
         expect(p.hollow?.relics ?? []).toEqual([]);
       } else {
-        expect(p.hollow!.relics).toEqual(['anvil_chain', 'seradyn_veil', 'first_ember', 'slag_heart', 'morvane_sickle']);
+        expect(p.hollow!.relics).toEqual(expect.arrayContaining(['anvil_chain', 'seradyn_veil', 'first_ember', 'slag_heart', 'morvane_sickle']));
+        expect(new Set(p.hollow!.relics).size).toBe(7); // and one by chance from I-3 and from II-2b
         expect(packs.some((i) => ITEMS[i!]?.relic)).toBe(false);
       }
       // 9 XP each from the missions, plus the Hollow's prizes on its branch, part of it spent on omens

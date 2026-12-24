@@ -53,8 +53,8 @@ export const SANCTUM_MAP: MapDef = {
   ],
   reinforcementSpawns: [{ x: 2, y: 2 }, { x: 21, y: 2 }, { x: 2, y: 4 }, { x: 21, y: 4 }],
   loot: {
-    '20,14': ['healing_potion', 'arcane_ring'],
-    '22,16': ['sacred_amulet'],
+    '20,14': ['arcane_ring', 'pool:chest_act1'],
+    '22,16': ['sacred_amulet', 'pool:chest_crypt'],
     '1,16': ['reinforced_shield', 'healing_potion'],
     '2,7': ['antidote'],
     '21,7': ['healing_potion'],

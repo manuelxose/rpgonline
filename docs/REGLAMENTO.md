@@ -46,7 +46,7 @@ Cada héroe tiene:
 - **Atributos:** Fuerza, Saber, Voluntad e Instinto, de 1 a 5. Se usan en las pruebas (§9).
 - **Capacidad:** una regla propia, siempre activa.
 - **Heroica:** un efecto potente, **una vez por tramo**. Hoy se usa una vez por mazmorra.
-- **Arquetipo:** decide qué dos clases puede elegir (§19).
+- **Arquetipo:** decide qué especializaciones puede elegir (§19).
 
 Estos valores son los del juego desde el Hito 03. De las capacidades de la última columna solo está implementada la de Eldric; las otras tres no aparecen todavía en la ficha.
 
@@ -99,7 +99,7 @@ Sustituye a «todos los héroes y después todos los monstruos».
 |---|---|
 | **Mover** | Gana tantos puntos de movimiento como su Velocidad (§5). |
 | **Atacar** | Ataca con un arma equipada, o sin arma (§7). |
-| **Habilidad** | Usa una carta de clase marcada como acción y paga su coste en fatiga. |
+| **Habilidad** | Usa una carta de su especialización marcada como acción y paga su coste en fatiga. |
 | **Descansar** | Al final de este turno, recupera **toda** la fatiga. |
 | **Buscar** | Revela una ficha de búsqueda en su casilla o en una adyacente (§12). |
 | **Levantarse** | Solo si está derribado (§11). |
@@ -108,7 +108,7 @@ Sustituye a «todos los héroes y después todos los monstruos».
 | **Especial** | Lo que permitan la misión o una carta: palancas, sellos, santuarios, recoger o soltar un objetivo… |
 
 - Las **pociones** y demás cartas de botín de un solo uso se usan en el propio turno, sin gastar acción.
-- La acción *Defender* desaparece. Pasa a ser una habilidad de clase (*Baluarte*, §19).
+- La acción *Defender* desaparece. Pasa a ser una habilidad de clase (*Postura protectora*, §19).
 - Al terminar las acciones, el turno se cierra. Se puede cerrar antes, con confirmación, como ahora.
 
 ## 5. Movimiento
@@ -256,7 +256,9 @@ Límites de lo equipado a la vez:
 - **Objetos no equipados:** se llevan en la mochila, pero no funcionan.
 - **Equipar:** solo en el paso 2 del turno (§4) y en la fase de campaña.
 
-Sustituye a las ranuras actuales (`weapon`, `offhand` y `trinket`).
+En los datos son cinco sitios: arma, mano secundaria, armadura y dos abalorios. El catálogo, los efectos y su importador están en [OBJETOS.md](OBJETOS.md).
+
+Las dos manos se cumplen para todos los héroes desde las especializaciones: al equipar un arma a dos manos, lo que hubiera en la otra pasa a la mochila, y al revés.
 
 ## 11. Daño, derrota y derribo
 
@@ -277,6 +279,8 @@ Sustituye a las ranuras actuales (`weapon`, `offhand` y `trinket`).
 - **Fichas de búsqueda:** cofres, barriles y sarcófagos pasan a ser fichas de búsqueda.
   - *Buscar* revela una, adyacente o en la casilla propia, y roba 1 carta del **mazo de botín**.
   - Cada carta trae un objeto de un solo uso o equipable y un **valor en oro** para la campaña.
+  - Cada mapa dice de qué **bolsa** sale su cofre. Lo que se saca de la bolsa de un acto no vuelve hasta agotarla o cambiar de acto.
+  - También puede salir oro, un suceso, nada o una carta del mercado del acto. Esa carta no se cambia por oro al terminar: es del grupo.
 - **Fichas únicas:** las define la misión: llaves, sellos u objetivos.
 - **Cofre trampa:** se conserva. *Buscar* lo detecta igual que ahora.
 - **Fichas de objetivo:**
@@ -361,7 +365,7 @@ El Hueco es el bando enemigo. Lo juega la IA de utilidad actual, ampliada para q
 
 ## 18. Familiares
 
-- **Qué son:** criaturas que otorga una habilidad de clase.
+- **Qué son:** criaturas que otorga una carta de especialización. La única que hay, el *Servidor de hollín*, sigue las reglas de marca en el tablero (§19), no las de esta sección.
 - **Activación:** se activan una vez en el turno de su héroe, antes o después de sus acciones, sin interrumpirlas.
 - **Qué hacen:** mueven según su Velocidad y hacen lo que diga su carta.
 - **Familiar normal:**
@@ -373,49 +377,53 @@ El Hueco es el bando enemigo. Lo juega la IA de utilidad actual, ampliada para q
   - Falla las pruebas.
   - Si cae, sale del tablero.
 
-## 19. Clases
+## 19. Especializaciones
 
-Cada arquetipo tiene **dos clases**. La clase se elige al empezar la campaña y no se cambia. Cada clase da:
+Cada arquetipo tiene **tres especializaciones** y cinco héroes (Silvia, Dorrin, Íñigo, Manveth y Martiño) tienen la suya, que nadie más puede elegir. La especialización se elige en la entrada de la primera mazmorra, se puede cambiar hasta que se resuelve la primera misión y dos héroes del grupo no pueden compartirla. Cada una da:
 - **equipo inicial**, que no se intercambia y se revende por 25;
-- una **habilidad básica** gratuita;
-- un mazo de habilidades que se compran con XP, de 1 a 3 XP cada una.
+- una **carta inicial** gratuita;
+- un mazo de cinco cartas que se compran con XP en el campamento: dos de 1, dos de 2 y una de 3.
 
-Las habilidades son cartas:
-- algunas se **agotan** al usarse y se reponen al empezar el turno;
-- otras cuestan fatiga;
-- otras son acciones.
+En la mazmorra el héroe juega su carta inicial, la de cada objeto de su equipo inicial que lleve puesto, las que haya comprado y su heroica. En una partida suelta lleva el conjunto fijo de su ficha.
 
-| Héroe | Clase | Idea | Equipo inicial | Básica (procede de) |
-|---|---|---|---|---|
-| Kael | **Baluarte** | Protege y controla. | Espada de hierro (1 mano, Carmesí) y escudo (1 mano, ✦: +1 ▲) | *Postura protectora* (antes *Defender*) |
-| Kael | **Verdugo** | Daño en cuerpo a cuerpo. | Hacha de doble filo (2 manos, Carmesí + Ámbar) | *Tajo de espada* |
-| Sylra | **Saeta** | Disparo a distancia. | Arco largo (2 manos, a distancia, Ámbar + Ámbar) | *Disparo preciso* |
-| Sylra | **Rastreadora** | Movilidad, trampas y botín. | Dagas gemelas (1 mano cada una, Ámbar) | *Detectar trampas* |
-| Eldric | **Piromante** | Área y quemaduras. | Bastón de ascuas (2 manos, a distancia, Carmesí) | *Proyectil arcano* |
-| Eldric | **Criomante** | Control e inmovilización. | Vara de escarcha (2 manos, a distancia, Ámbar, ✦: Inmovilizado) | *Nova de escarcha* |
-| Maelis | **Custodia** | Curación y escudos. | Maza ligera (1 mano, Carmesí) y relicario (abalorio) | *Luz sanadora* |
-| Maelis | **Penitente** | Daño sagrado y bendición. | Martillo votivo (2 manos, Carmesí + Carmesí) | *Golpe sagrado* |
-| Silvia | **Mareante** | Control a distancia. | Tinta de marea (tatuaje, Carmesí + Ámbar, hasta 5) | *Resaca* |
-| Silvia | **Pielmarcada** | El dragón pelea cuerpo a cuerpo. | Tinta del dragón (tatuaje, Carmesí + Ámbar) | *Piel de escamas* |
+| De | Especialización | Idea | Equipo inicial | Inicial | 1 XP | 2 XP | 3 XP |
+|---|---|---|---|---|---|---|---|
+| Guerrero | **Segador de la Guardia** | Dos hojas cortas, pasos medidos y varios enemigos a la vez. | Sable de la Guardia, Hoja corta de la Guardia | *Paso de acero* | *Ritmo de hierro*, *Golpe desgarrador* | *Finta cenicienta*, *Embestida* | *Danza de la brecha* |
+| Guerrero | **Bastión del Hierro** | Cubre a los suyos y sostiene el frente. | Espada del Umbral, Escudo del centinela | *Formación de guardia* | *Punto firme*, *Intercepción* | *Escolta de acero*, *Último bastión* | *Muralla itinerante* |
+| Guerrero | **Quebrantador** | Cambia protección por daño y remata en círculo. | Hacha de doble filo | *Pulso salvaje* | *Cuerpo curtido*, *Hacha giratoria* | *Impacto de ruptura*, *Golpe del verdugo* | *Fulgor del último aliento* |
+| Mago | **Artífice de Sellos** | Prepara el suelo antes de que empiece la pelea. | Báculo de las Brasas | *Trazar el sello* | *Resonancia latente*, *Bola de fuego* | *Cierre del umbral*, *Infierno* | *Convergencia* |
+| Mago | **Custodio de las Cenizas** | Lo que cae alimenta a un servidor de hollín. | Vara de escarcha, Relicario de ceniza | *Recoger vestigios* | *Servidor de hollín*, *Esquirla de hielo* | *Velo de restos*, *Prisión glacial* | *Pacto del rescoldo* |
+| Mago | **Geómetra del Velo** | Clava un ancla y dobla el espacio a su alrededor. | Vara de tormenta, Orbe del Velo | *Punto de anclaje* | *Eco de posición*, *Teletransporte* | *Pliegue del espacio*, *Ventisca* | *Cámara imposible* |
+| Explorador | **Vigía del Umbral** | Lee el terreno y lo domina a distancia. | Arco de Velmorra | *Rastro leído* | *Puesto elevado*, *Doble disparo* | *Disparo de contención*, *Disparo perforante* | *Dominio del terreno* |
+| Explorador | **Tejedor de Penumbras** | Pelea desde sombras que teje sobre el tablero. | Hachuela del camino, Cristal de humo | *Huella velada* | *Borde umbrío*, *Hoja envenenada* | *Desliz del velo*, *Golpe en la sombra* | *Eclipse táctico* |
+| Explorador | **Buscavetas** | Herramientas, trampas y la ocasión justa. | Dagas gemelas, Herramientas de veta | *Manos rápidas* | *Trampa de paso*, *Retirada ágil* | *Ángulo favorable*, *Cuchillos arrojadizos* | *Botín calculado* |
+| Sanador | **Mediador del Rescoldo** | Enlaza a un aliado con quienes ya no están. | Cayado de los cuervos, Relicario de piedra | *Señal del rescoldo* | *Memoria de los vivos*, *Purificación* | *Guía del umbral*, *Plegaria reparadora* | *Círculo de memoria* |
+| Sanador | **Guardaluz** | Protección directa y un refugio que camina. | Maza ligera, Escudo solar, Lámpara de latón | *Luz de refugio* | *Vigilia*, *Escudo divino* | *Mano firme*, *Égida radiante* | *Santuario móvil* |
+| Sanador | **Cronista del Eco** | Lleva el compás: el grupo se mueve con él. | Maza ligera, Salterio del eco | *Compás de marcha* | *Respuesta al motivo*, *Bendición* | *Cambio de cadencia*, *Plegaria reparadora* | *Coro del rescoldo* |
+| Dorrin | **Herrero del Alba** | Cura, prende y golpea sobre lo que arde. | Martillo votivo | *Luz sanadora* | *Escudo divino*, *Juicio* | *Fuego sagrado*, *Temple del horno* | *Martillo del mártir* |
+| Íñigo | **Jornalero de la Siega** | Llama a todos a su alrededor y siega de una pasada. | Hacha de doble filo | *Desafío* | *Hacha giratoria*, *Golpe desgarrador* | *Golpe del verdugo*, *La última gavilla* | *Golpe demoledor* |
+| Manveth | **Último Parroquiano** | Entra, pincha y sale; las risas levantan al grupo. | Dagas gemelas | *Retirada ágil* | *Hoja envenenada*, *Detectar trampas* | *Cuchillos arrojadizos*, *Invita la casa* | *Golpe en la sombra* |
+| Martiño | **Caballero Gris** | Aguanta por los que faltan y cuida de los que quedan. | Espada del Umbral, Escudo del centinela | *Postura protectora* | *Desafío*, *Intercepción* | *Embestida*, *Pasar lista* | *Último bastión* |
+| Silvia | **Mareante** | Control a distancia. | Tinta de marea | *Resaca* | *Rompiente*, *Agua viva* | *Vorágine*, *Piel de tormenta* | *Mordisco del leviatán* |
+| Silvia | **Pielmarcada** | El dragón pelea cuerpo a cuerpo. | Tinta del dragón | *Piel de escamas* | *Zarpazo de sal*, *Rompiente* | *Piel de tormenta*, *Vorágine* | *Abrazo del dragón* |
 
-Las demás habilidades actuales pasan a ser compras de su clase. Por ejemplo: *Bola de fuego* para el Piromante, *Teletransporte* para el Criomante y *Doble disparo* para la Saeta.
+**Presupuesto de XP.** El mazo entero cuesta 9. Cada misión principal da 1 XP a cada héroe, se gane o se pierda, y una campaña tiene nueve: antes de la última hay 8 para gastar. Nadie lo compra todo, y la carta de 3 XP retrasa las demás. Las escaramuzas no dan XP. El XP no gastado se guarda.
 
-**Mazos (Hito 05).** Cada clase tiene 4 cartas que se compran en el campamento: dos de 1 XP, una de 2 y una de 3. En la mazmorra, el héroe juega su básica, la carta de cada objeto de clase que lleve equipado, las que haya comprado y su heroica.
+**Cuatro cosas distintas.** El *XP* compra cartas, una vez, en el campamento. La *fatiga* se paga cada vez que se juega una carta que la pida (§6). La *fatiga opcional* se gasta en mover o levantarse (§5). El *oro* compra objetos en el mercado (§20.4).
 
-| Clase | 1 XP | 1 XP | 2 XP | 3 XP |
-|---|---|---|---|---|
-| Baluarte | *Intercepción* | *Desafío* | *Embestida* | *Último bastión* |
-| Verdugo | *Hacha giratoria* | *Golpe desgarrador* | *Golpe del verdugo* | *Golpe demoledor* |
-| Saeta | *Doble disparo* | *Flecha clavadora* | *Disparo perforante* | *Andanada* |
-| Rastreadora | *Retirada ágil* | *Hoja envenenada* | *Cuchillos arrojadizos* | *Golpe en la sombra* |
-| Piromante | *Bola de fuego* | *Prender* | *Infierno* | *Pira* |
-| Criomante | *Teletransporte* | *Esquirla de hielo* | *Prisión glacial* | *Ventisca* |
-| Custodia | *Escudo divino* | *Purificación* | *Plegaria reparadora* | *Égida radiante* |
-| Penitente | *Bendición* | *Juicio* | *Fuego sagrado* | *Martillo del mártir* |
-| Mareante | *Rompiente* | *Agua viva* | *Vorágine* | *Mordisco del leviatán* |
-| Pielmarcada | *Zarpazo de sal* | *Rompiente* | *Piel de tormenta* | *Abrazo del dragón* |
+**Tipos de carta.**
+- **Acción:** gasta una de las dos del turno.
+- **Sin acción:** solo fatiga, una vez por turno. Hay que jugarla antes de agotar las acciones y el movimiento, porque ahí se cierra el turno (§4).
+- **Pasiva:** siempre activa. No se juega ni gasta nada.
+- **Reacción:** responde sola en su momento, una vez por ronda, y paga entonces su fatiga. El jugador puede reservarla para que no responda, y soltarla después, sin coste. Una reacción nunca provoca otra.
 
-La clase se elige en la entrada de la primera mazmorra y se puede cambiar hasta que se resuelve la primera misión.
+**Marcas en el tablero** (sellos, anclas, penumbras, trampas, santuarios, servidor de hollín…). Todas dicen cuánto duran y cuántas puede haber. Al poner una de más desaparece la más antigua. Se colocan en casillas libres a la vista y respetan la altura. Se borran al caer su dueño, al cambiar de tramo o al acabar su ronda; si el jugador se desconecta, siguen su cuenta. No bloquean el paso ni la vista, y no atraviesan paredes ni puertas cerradas. Las casillas que marcan los monstruos (§15) son otra cosa: no pueden elegir a un héroe oculto en una penumbra, pero sí alcanzarlo si ya estaban puestas.
+
+**Dos armas.** Cada una ataca con su propia carta y gasta su acción: nunca se suman los dados de las dos.
+
+**Las ✦** se gastan una sola vez cada una, en este orden: daño, Perforante, estado y cura de la carta. Solo las que sobran sirven para *Letanía de guerra*.
+
+**Clases anteriores.** Las ocho clases del Hito 05 (Baluarte, Verdugo, Saeta, Rastreadora, Piromante, Criomante, Custodia y Penitente) ya no se eligen. Al abrir una campaña guardada, cada héroe pasa a su especialización, conserva las cartas compradas que sigan en el mazo nuevo y recupera el XP de las demás. No se pierde equipo ni oro. Detalle en [especializaciones/INFORME.md](especializaciones/INFORME.md).
 
 ## 20. Campaña
 
@@ -453,11 +461,12 @@ Se juega después de cada misión, no después de cada tramo.
 2. **Descanso.** Los héroes se curan del todo y los estados se descartan. El Hueco baraja su mazo.
 3. **Recompensas.** Cada héroe y el Hueco ganan 1 XP, y el ganador recibe además la recompensa de la misión.
 4. **Gastar XP.**
-   - Los héroes compran habilidades de su clase.
+   - Los héroes compran cartas de su especialización (§19).
    - El Hueco compra Presagios.
    - El XP es de cada uno y no se reparte. Se puede ahorrar.
 5. **Mercado.** Se muestran 1 objeto por héroe, más 1, del mazo de mercado del acto en curso.
    - El oro es común al grupo.
+   - Se venden unidades: dos copias son dos ventas.
    - Se puede comprar lo que se pague.
    - **Reventa:** a la mitad del precio, redondeando a la baja al múltiplo de 25; el equipo inicial se revende por 25.
    - Los objetos se pueden intercambiar libremente entre héroes.
@@ -471,8 +480,11 @@ Se juega después de cada misión, no después de cada tramo.
 - **Cómo se consiguen:** solo como recompensa de una misión. No se compran ni se venden.
 - **Dos caras:** cada reliquia tiene una cara para los héroes y otra para el Hueco.
 - **En manos del Hueco:**
-  - solo funciona si la lleva un heraldo, y cada heraldo puede llevar una;
-  - si el heraldo cae, la reliquia deja de funcionar durante esa misión, pero el Hueco la conserva.
+  - cada una dice quién la lleva: un heraldo, un grupo de monstruos o el encuentro entero, y nadie lleva dos;
+  - como mucho 2 por misión en el Acto I y 3 en el Acto II, y una menos si el grupo viene de dos derrotas seguidas;
+  - si su portador cae, o el último del grupo, o el último capitán o heraldo en la del encuentro, deja de funcionar durante esa misión, pero el Hueco la conserva.
+- **Un solo dueño:** si la que daba la misión ya la tiene alguien, se entrega la que guardaba para el otro bando.
+- **Recuperarlas:** en las misiones que lo dicen, si cae quien la llevaba, los héroes se la quedan al ganar.
 
 ### 20.6 Acto II
 

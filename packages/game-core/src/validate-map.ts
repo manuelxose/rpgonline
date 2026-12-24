@@ -3,6 +3,7 @@ import { validateEnvironment } from './environment';
 import { AUTO_GROUND, ELEVATION_RULES, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, isWalkable, levelGap, registerMap, unregisterMap, type MapDef } from './map';
 import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
+import { POOL, poolOf } from './loot';
 import { ITEMS } from './content/items';
 import { isBiome } from './encounter';
 
@@ -97,7 +98,7 @@ export function validateMapDef(def: MapDef): string[] {
   for (const [k, items] of Object.entries(def.loot)) {
     const [x, y] = k.split(',').map(Number) as [number, number];
     if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre, sarcófago ni nada hundido.`);
-    for (const it of items) if (!ITEMS[it]) out.push(`Botín en ${k}: objeto desconocido «${it}».`);
+    for (const it of items) if (!ITEMS[it] && !poolOf(it)) out.push(`Botín en ${k}: ${it.startsWith(POOL) ? 'bolsa desconocida' : 'objeto desconocido'} «${it}».`);
   }
   if (out.length) return out;
 

@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, isHeroId, kindAt, raidersInside, ROSTER, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind,
+  ABILITIES, CRYPT_MAP, getMap, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type Zone,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
@@ -56,6 +56,7 @@ import { Tweener, ease } from './art/tween';
 import { Effects, rimLit } from './effects';
 import { ArrivalShow, type ArrivalCue } from './arrival/show';
 import { cursorStep } from './cursor';
+import { SPEC_GLYPHS } from '../ui/spec-glyphs';
 
 export type OverlayKind = 'reach' | 'attack' | 'magic' | 'heal' | 'hazard' | 'target' | 'buff';
 export type Palette = Record<OverlayKind | 'hover', number>;
@@ -200,6 +201,22 @@ function makeLavaTexture(): THREE.Texture {
   return t;
 }
 
+const disposeZone = (g: THREE.Group) => {
+  g.removeFromParent();
+  for (const m of g.children as THREE.InstancedMesh[]) { const mat = m.material as THREE.MeshBasicMaterial; mat.map?.dispose(); mat.dispose(); m.geometry.dispose(); m.dispose(); }
+};
+/** The emblem of the first card that leaves this mark. */
+function emblemTexture(kind: Zone['kind']): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!, path = new Path2D(SPEC_GLYPHS[Object.values(ABILITIES).find((a) => a.zone?.kind === kind)!.id]);
+  g.scale(128 / 24, 128 / 24); g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = '#0008'; g.lineWidth = 2.6; g.stroke(path);
+  g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(path);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 function makeTileTexture(): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -294,6 +311,7 @@ export class BoardRenderer {
   private trapMeshes = new Map<string, THREE.Object3D>();
   private ambient: { update(dt: number, t: number): void; dispose(): void; object: THREE.Object3D; area?: string }[] = [];
   private telegraphMeshes = new Map<string, THREE.InstancedMesh>();
+  private zoneMeshes = new Map<string, THREE.Group>();
   /** Glowing tiles over every lava cell, the map's own and what spread or was poured (MISIONES II-1b). */
   private lavaMesh?: THREE.InstancedMesh;
   private pitMesh?: THREE.InstancedMesh;
@@ -994,6 +1012,7 @@ export class BoardRenderer {
     this.syncObjects(s, instant || first);
     this.syncUnits(s);
     this.syncTelegraphs(s.telegraphs, s.marks);
+    this.syncZones(s);
     this.syncLava(s);
     this.syncPits(s);
     if (first) this.focusParty(true);
@@ -1442,6 +1461,26 @@ export class BoardRenderer {
       im.frustumCulled = false;
       this.scene.add(im);
       this.telegraphMeshes.set(t.id, im);
+    }
+  }
+
+  /** Lasting marks of the specializations: the ground they cover in their colour, and the emblem of their card in the middle. */
+  private syncZones(s: GameState) {
+    const cells = new Map((s.zones ?? []).map((z) => [z, zoneCells(s, this.map, z)]));
+    const key = (z: Zone) => `${z.id}/${cells.get(z)!.map((c) => `${c.x},${c.y},${c.z ?? 0}`).join(' ')}`; // the ones that walk are drawn again
+    const wanted = new Set([...cells.keys()].map(key));
+    for (const [id, g] of this.zoneMeshes) if (!wanted.has(id)) { disposeZone(g); this.zoneMeshes.delete(id); }
+    for (const [z, area] of cells) {
+      if (this.zoneMeshes.has(key(z)) || !area.length) continue;
+      const g = new THREE.Group(), color = ZONES[z.kind].color, at = zoneAt(s, z), mtx = new THREE.Matrix4();
+      const flat = (map: THREE.Texture, opacity: number, size: number) => new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity, depthWrite: false }), size < .9 ? 1 : area.length);
+      const ground = flat(makeTileTexture(), .8, .96), mark = flat(emblemTexture(z.kind), .95, .78);
+      area.forEach((c, i) => ground.setMatrixAt(i, mtx.makeTranslation(c.x + .5, this.cellY(c.x, c.y, c.z) + .024, c.y + .5)));
+      mark.setMatrixAt(0, mtx.makeTranslation(at.x + .5, this.cellY(at.x, at.y, at.z) + .03, at.y + .5));
+      for (const m of [ground, mark]) { m.renderOrder = 4; m.frustumCulled = false; g.add(m); }
+      this.scene.add(g);
+      this.zoneMeshes.set(key(z), g);
     }
   }
 
@@ -2529,6 +2568,7 @@ export class BoardRenderer {
     if (this.sky) { this.sky.geometry.dispose(); (this.sky.material as THREE.Material).dispose(); }
     for(const m of [this.floorDry,this.floorWet,this.cornice,this.walls]) {m.geometry.dispose();m.dispose();}
     for(const m of [this.floorDry,this.floorWet,this.walls,this.cornice]) (m.material as THREE.Material).dispose();
+    for (const g of this.zoneMeshes.values()) disposeZone(g);
     this.fx.dispose();
     this.scene.environment?.dispose();
     this.composer?.dispose();

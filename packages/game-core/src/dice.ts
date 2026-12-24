@@ -199,6 +199,8 @@ export interface Aim {
   /** Health of the target, and harm its `shielded` state swallows first. */
   hp?: number;
   ward?: number;
+  /** Harm added to a roll that hits, whatever its faces. */
+  bonus?: number;
   card?: EmberCard;
   /** What this attacker's ✦ buy, when it is not what the card says (monster sheets). */
   embers?: EmberPrices;
@@ -209,8 +211,8 @@ const oddsCache = new Map<string, AttackOdds>();
  * whoever plans with it (AI, previews, the lab) knows the odds and not the result.
  */
 export function attackOdds(attack: readonly DieId[], defense: readonly DieId[], aim: Aim = {}): AttackOdds {
-  const { need = 0, hp = Infinity, ward = 0, card = {}, embers = card.ember } = aim;
-  const key = [attack, defense, need, hp, ward, card.pierce, !!card.applies, card.applies?.ember, JSON.stringify(embers)].join('|');
+  const { need = 0, hp = Infinity, ward = 0, bonus = 0, card = {}, embers = card.ember } = aim;
+  const key = [attack, defense, need, hp, ward, bonus, card.pierce, !!card.applies, card.applies?.ember, JSON.stringify(embers)].join('|');
   const known = oddsCache.get(key);
   if (known) return known;
   let joint = new Map<string, { c: Pick<Symbols, 'damage' | 'range' | 'ember'>; p: number }>([['', { c: { damage: 0, range: 0, ember: 0 }, p: 1 }]]);
@@ -234,7 +236,7 @@ export function attackOdds(attack: readonly DieId[], defense: readonly DieId[], 
     if (c.range + far < need) { out.short += p; continue; }
     const fx = spendEmbers(card, embers?.mute ? 0 : c.ember - (far ? 1 : 0), embers);
     shields.forEach((q, up) => {
-      const harm = Math.max(0, c.damage + fx.damage - Math.max(0, up - (card.pierce ?? 0) - fx.pierce) - ward);
+      const harm = Math.max(0, c.damage + fx.damage + bonus - Math.max(0, up - (card.pierce ?? 0) - fx.pierce) - ward);
       out.harm += p * q * harm;
       if (harm >= hp) out.kill += p * q;
       else if (harm > 0 && card.applies && fx.status) out.status += p * q;
