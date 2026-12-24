@@ -248,7 +248,46 @@ chapter(BLOOD_BOOK, 'faro', 'casting_channel', [.91,.49], ['liturgia'], [[.54,.7
   page('El archivo de Arrizon', 'foundry', 'Los fundidores van a vaciar la matriz del testamento en el canal. Cerrad las compuertas y alcanzad el crisol antes de que puedan imprimir un segundo sello.'),
   page('La decimocuarta mano', 'inc-find', 'Encontráis trece caligrafías distintas en el diario de Arrizon. La última hoja está en blanco. Helena se la ofrece al niño para que escriba lo que quiere hacer con su herencia.'));
 
-chapter(BLOOD_BOOK, 'abadia', 'crypt_of_ashes', [.15,.14], ['torre','faro'], [[.29,.56],[.26,.36],[.32,.24]],
+// The observatory on the lagoon (crucible_observatory, then crucible_chamber). Both outcomes are flags: how many cores came out, and how Vhar ended.
+chapter(BLOOD_BOOK, 'crisol', 'crucible_observatory', [.92,.255], ['liturgia'], [[.54,.7],[.7,.67],[.8,.5],[.86,.37]],
+  { ...page('Un par de guantes', 'inc-find', 'Llega un paquete sin remite. Dentro hay unos guantes de loza de la talla del niño. Helena los tira al río. A la mañana siguiente hay otro par, un poco más grande.',
+    'El barquero de la laguna reconoce el lacre. Es de la Orden del Crisol, la que alquiló el observatorio. «Buscan aprendices con las manos enteras», dice. Mira las del niño y luego mira el agua.'),
+    choices: [
+      { id: 'who', label: 'Preguntarle a quién se llevaron', effects: [{ type: 'flag', id: 'crisol_receipt' }, { type: 'xp', n: 1 }], outcome: [{ text: '«A mi hijo. Vino un hombre muy educado y me dejó un recibo». Lo lleva plegado en la gorra. Pone: «Un aprendiz, en buen estado».' }] },
+      { id: 'sell', label: 'Vender los guantes en el embarcadero', effects: [{ type: 'gold', n: 30 }], outcome: [{ text: 'Os dan treinta monedas y ninguna conversación. El comprador se cuenta los dedos antes de pagar.' }] },
+    ] },
+  page('El Pacto del Crisol', 'crisol-dome', 'Donde estuvo el telescopio, la Orden encendió un horno. Destila la niebla en cinco núcleos de vidrio y los manda a un crisol que cuelga bajo la roca.',
+    'Asentad los núcleos en un alambique y sacadlos por el andén. Los que dejéis atrás bajarán sin vosotros. Abajo los espera Vhar. También él entró de aprendiz, con las manos enteras.'),
+  { ...page('Treinta nombres', 'crisol-mist', 'Volvéis en la barca con una lista de treinta nombres. El barquero suelta el remo para leerla. La lee entera, despacio, y al llegar al final vuelve a empezar.'),
+    beats: [{ text: 'Volvéis en la barca con una lista de treinta nombres. El barquero suelta el remo para leerla. La lee entera, despacio, y al llegar al final vuelve a empezar.' },
+      { text: '«Este», dice, y pone el dedo en el diecisiete. Tiene la uña limpia. Se la ha lavado para el viaje.', when: [{ flag: 'crisol_receipt' }] },
+      { text: 'En la popa tintinean los núcleos que sacasteis. Nadie sabe qué hacer con ellos. El niño les ha puesto una manta.', when: [{ flag: 'crucible_observatory:strong' }] }] });
+BLOOD_BOOK.places.at(-1)!.reward = { heroes: { gold: 60, xp: 1 }, hollow: { xp: 2 } };
+Object.assign(BLOOD_BOOK.scenes, {
+  crisol_cold: { ...page('La noche más clara', 'crisol-dome', 'Sin humo, la cúpula se abre otra vez. El niño pasa la noche asomado al hueco del telescopio, que no tiene telescopio. Dice que se ve muy bien.',
+    'Por la mañana hay un paquete junto al fuego. Está vacío.'),
+    kicker: 'El crisol, frío', effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'El horno del observatorio se ha apagado. Sobre la laguna vuelven a verse las estrellas.' }] },
+  crisol_dripped: { ...page('Tres días de verde', 'crisol-mist', 'La niebla amanece verde. Se mete en los sacos, en las botas y en el pan. El tercer día se levanta de golpe, como quien recuerda una cita.',
+    'Todos tosen un polvo blanco muy fino. El sacerdote lo junta en un cuenco. Sale una taza.'),
+    kicker: 'El crisol, demasiado tarde', effects: [{ type: 'wound', hero: 'all', n: 1 }, { type: 'world', text: 'Lo que goteó del crisol tiñó de verde la laguna durante tres días.' }] },
+  crisol_lost: { ...page('Devuelta', 'crisol-mist', 'El barquero os recoge sin cobrar. Entre los remos ha encontrado un recibo. Pone: «Una expedición, usada. Se devuelve».'), kicker: 'Derrota · El Pacto del Crisol',
+    next: [{ to: 'crisol_boiled', when: [{ flag: 'crucible_chamber:setback' }] }, { to: 'crisol_gloves' }] },
+  crisol_boiled: { ...page('Una columna muy recta', 'crisol-well', 'Donde estaba el observatorio sube una columna de vapor. Los pastores ya la usan para saber la hora. Al anochecer dice el nombre completo del niño, con los dos apellidos. Él no se lo había contado a nadie.'),
+    effects: [{ type: 'wound', hero: 'random', n: 2 }, { type: 'world', text: 'El crisol rompió a hervir. Una columna de vapor llama al niño por su nombre.' }] },
+  crisol_gloves: { ...page('De vuestra talla', 'crisol-well', 'Os quitáis los guantes en la barca. Salen todos menos uno. Quien lo lleva puesto dice que no pasa nada, que está calentito.'),
+    effects: [{ type: 'wound', hero: 'all', n: 1 }, { type: 'world', text: 'Vhar tiene apuntadas vuestras tallas. El crisol sigue encendido.' }] },
+  crisol_apprentice: { ...page('El diecisiete', 'camp', 'Un muchacho se sienta a vuestro fuego y mete la mano dentro para colocar un leño. Es de loza hasta el codo. «Estaba en la lista», dice. «El diecisiete».',
+    'El niño le enseña la llama azul. El muchacho la coge con dos dedos, como un huevo, y se la devuelve sin romperla.'), layout: 'encounter',
+    choices: [
+      { id: 'stay', label: 'Hacerle sitio', effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'Un aprendiz de la Orden viaja con la caravana.' }], outcome: [{ text: 'Se queda. Cocina mal, pero nunca se quema.' }] },
+      { id: 'father', label: 'Decirle que un barquero pregunta por él', when: [{ flag: 'crisol_receipt' }], effects: [{ type: 'xp', n: 2 }, { type: 'world', text: 'El hijo del barquero ha vuelto a la laguna.' }], outcome: [{ text: '«¿Sigue cobrando doble de noche?». Se marcha antes del alba. En el embarcadero hay un recibo nuevo clavado en un poste. «Un hijo. Recibido».' }] },
+      { id: 'hurts', label: 'Preguntarle si duele', effects: [{ type: 'item', item: 'healing_potion', hero: 'random' }], outcome: [{ text: '«Cuando llueve». Os da el frasco que les repartían para las quemaduras. Está sin abrir. «A mí ya no me hace falta».' }] },
+    ] },
+} satisfies CampaignBook['scenes']);
+BLOOD_BOOK.scenes.crisol_won.next = [{ to: 'crisol_dripped', when: [{ flag: 'crucible_chamber:costly' }] }, { to: 'crisol_cold', when: [{ flag: 'crucible_chamber:strong' }] }];
+BLOOD_BOOK.events.push({ id: 'crisol_apprentice', at: 'camp', scene: 'crisol_apprentice', when: [{ of: ['crisol'], by: 'heroes' }] });
+
+chapter(BLOOD_BOOK, 'abadia', 'crypt_of_ashes', [.15,.14], ['torre','faro','crisol'], [[.29,.56],[.26,.36],[.32,.24]],
   page('La almenara negra', 'inc-deadcamp', 'Desde el castillo del este llega la señal de una muerte. Todas las ventanas de la abadía se iluminan a la vez.'),
   page('Saradyn en llamas', 'lastfire', 'La vampira ha prendido fuego al archivo. El niño entra por voluntad propia, con la hoja de Arrizon bajo la camisa. Abrid la reja y derribad al guardián de la cripta antes de que arda el altar.'),
   page('La letra pequeña', 'procession', 'Helena apoya el pergamino sobre el altar. Eliza espera al otro lado de las llamas. Merick intenta detener a su esposa y Alric, por primera vez desde la noche del cáliz, desobedece una orden. Baja la espada.'), true);

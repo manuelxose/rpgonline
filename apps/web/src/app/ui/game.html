@@ -103,6 +103,7 @@
               @if (view()?.activeHeroId === h) { @for (p of apPips(u); track $index) { <span class="pip" [class.on]="p"></span> } <span class="mv">{{ t('mv') }} {{ u.move }}</span> }
               @else if (u.activated) { <span class="tag-done">{{ t('acted') }}</span> }
               @else if (!u.downed) { <span class="tag-ready">{{ t('readyTag') }}</span> }
+              @if (burden(u); as b) { <span class="tag-load" [class.stable]="b.stable" [title]="b.hint" [attr.data-testid]="'load-' + h">{{ t(b.stable ? 'loadStable' : 'loadRaw') }}</span> }
               @for (st of u.statuses; track st.id) { <span class="st st-{{ st.id }}" [title]="statusName(st.id) + ': ' + statusDesc(st.id)">{{ statusName(st.id) }} {{ st.rounds }}</span> }
             </div>
           </div>

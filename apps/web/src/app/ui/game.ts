@@ -371,7 +371,11 @@ export class GameComponent {
     });
   });
   /** Loads handed in, for the panel, and who has one on their back. */
-  readonly cargo = computed(() => { const s = this.view(), c = cargoOf(this.map); return s && c ? { name: tc(`text:${this.map.def.id}/${c.name}`), out: cargoCount(s, 'out'), lost: cargoCount(s, 'lost'), total: c.at.length } : null; });
+  /** What a figure carries by hand, and whether a station has already settled it. */
+  burden(u: Unit) {
+    const c = cargoOf(this.map), o = u.carries ? this.view()?.objects[u.carries] : undefined;
+    return c && o ? { stable: !!o.stable, hint: t(o.stable ? 'carriesStable' : 'carriesRaw', { what: tc(`text:${this.map.def.id}/${c.name}`) }) } : null;
+  }
   readonly pillars = computed(() => { const s = this.view(), total = encounterOf(this.map)?.supports?.length ?? 0; return s && total ? { up: supportsLeft(s), total } : null; });
   readonly currentArea = computed(() => {
     const u = this.selected();

@@ -190,7 +190,7 @@ export class Presenter {
     }
     await this.settle();
     this.finale.set(null);
-    const end = endingOf(snap, map), won = end?.scene !== 'dark' && end?.scene !== 'blast';
+    const end = endingOf(snap, map), won = !u.events.some((e) => e.type === 'log' && e.entry.msg?.key === 'sectionLost');
     if (!end?.title) return;
     this.sfx(won ? 'victory' : 'defeat');
     await this.playEnding(snap);

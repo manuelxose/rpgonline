@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 43214786,
+  "totalBytes": 44108192,
   "assets": [
     {
       "id": "anochecer",
@@ -328,6 +328,110 @@
       "original": "art/campaign/source/cover-vigilia.png",
       "prompt": "art/campaign/prompts.json#cover-vigilia",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "crisol-dome",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/crisol-dome.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 177244,
+      "variants": [
+        {
+          "runtime": "assets/campaign/crisol-dome.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 59380
+        }
+      ],
+      "original": "art/campaign/source/crisol-dome.png",
+      "prompt": "art/campaign/prompts.json#crisol-dome",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "crisol-mist",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/crisol-mist.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 145552,
+      "variants": [
+        {
+          "runtime": "assets/campaign/crisol-mist.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 49580
+        }
+      ],
+      "original": "art/campaign/source/crisol-mist.png",
+      "prompt": "art/campaign/prompts.json#crisol-mist",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "crisol-well",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/crisol-well.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 167504,
+      "variants": [
+        {
+          "runtime": "assets/campaign/crisol-well.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 52286
+        }
+      ],
+      "original": "art/campaign/source/crisol-well.png",
+      "prompt": "art/campaign/prompts.json#crisol-well",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "crisol-yard",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/crisol-yard.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 183508,
+      "variants": [
+        {
+          "runtime": "assets/campaign/crisol-yard.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 58352
+        }
+      ],
+      "original": "art/campaign/source/crisol-yard.png",
+      "prompt": "art/campaign/prompts.json#crisol-yard",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },

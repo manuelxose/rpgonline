@@ -253,6 +253,8 @@ aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width:
 .mv { color: var(--arcane); font-weight: 700; }
 .tag-done { color: var(--text-dim); }
 .tag-ready { color: var(--emerald-hi); }
+.tag-load { padding: 0 .45em; border-radius: 3px; background: #0007; border: 1px solid currentColor; color: #e9a44a; }
+.tag-load.stable { color: #99d8bf; }
 .st { padding: 0 5px; border-radius: 3px; border: 1px solid var(--line); font-size: 11px; color: var(--text-dim); }
 .st-burning { color: #ffae7a; border-color: rgba(255, 122, 42, 0.5); }
 .st-frozen { color: #bfe6ff; border-color: rgba(159, 220, 255, 0.5); }
