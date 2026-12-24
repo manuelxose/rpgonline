@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input } from '@angular/core';
-import type { MapDef, TriggerDef } from '@aoth/game-core';
+import type { MapDef, RiteDef, TriggerDef } from '@aoth/game-core';
 import { EditorForm, onLabel, type Field, type FormHost, type Path } from './editor-form';
 
 const ENC: Path = ['mission', 'encounter'];
@@ -36,6 +36,20 @@ const SECTIONS: Section[] = [
   { key: 'entries', title: 'Llegada según el desenlace anterior', hint: 'El desenlace del encuentro anterior decide desde qué punto se empieza.', path: [...ENC, 'entries'], byId: true, value: { t: 'pick', from: 'points' } as never, make: '' },
 ];
 
+/** The rite (rite.ts), one form for each of its parts. Lists of numbers are edited by position. */
+const n = (k: string, label: string): Field => ({ k, label, t: 'num' });
+const RITE: { at: Path; title?: string; fields: Field[] }[] = [
+  { at: [], fields: [{ k: 'by', label: 'Quien lo celebra', t: 'pick', from: 'enemies' }, { k: 'area', label: 'Dónde', t: 'pick', from: 'areas' }, n('keeps', 'Vida que nunca paga')] },
+  { at: ['limit'], title: 'Límite', fields: [n('0', 'Con 2 héroes'), n('1', 'Con 3 héroes'), n('2', 'Con 4 héroes')] },
+  { at: ['minor'], title: 'Ofrenda', fields: [n('cost', 'Vida que cuesta'), n('gain', 'Cuánto avanza')] },
+  { at: ['major'], title: 'Gran invocación', fields: [{ k: 'test', label: 'Prueba', t: 'pick', from: 'attributes' }, { k: 'dice', label: 'Dados', t: 'many', from: 'dice' }, n('gain', 'Avance seguro')] },
+  { at: ['blood'], title: 'Sangre en el suelo', fields: [n('minor', 'Casillas de la ofrenda'), n('major', 'Casillas de la invocación'), n('perHero', 'Más por héroe desde el 3.º'), n('most', 'Máximo a la vez'), n('tire', 'Fatiga al pisarla'), { k: 'rises', label: 'Qué se levanta', t: 'pick', from: 'enemies' }, { k: 'stays', label: 'La que sobra se queda', t: 'bool' }, { k: 'spare', label: 'Nunca en', t: 'many', from: 'areas' }] },
+  { at: ['blood', 'near'], title: 'Distancia a los héroes', fields: [n('0', 'Desde'), n('1', 'Hasta')] },
+  { at: ['shield'], title: 'Golpe compartido', fields: [{ k: 'by', label: 'Guardián', t: 'pick', from: 'enemies' }, n('most', 'Daño máximo')] },
+];
+const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, limit: [30, 28, 24], minor: { cost: 1, gain: 1 }, major: { test: 'will', dice: ['crimson'], gain: 1 }, keeps: 4,
+  blood: { minor: 1, major: 1, perHero: 1, most: 8, near: [1, 3], tire: 1, spare: [], rises: 'risen_penitent', stays: true }, shield: { by: 'chalice_warden', most: 3 } });
+
 /** Panel of the world creator for everything declarative in an encounter (encounter.ts), section by section. */
 @Component({
   selector: 'aoth-editor-encounter',
@@ -52,6 +66,16 @@ const SECTIONS: Section[] = [
     <aoth-editor-form [fields]="link" [value]="def().mission ?? {}" [path]="['mission']" [host]="host()" />
     <aoth-editor-form [fields]="clock" [value]="def().clock ?? {}" [path]="['clock']" [host]="host()" />
     @if (def().clock) { <button type="button" class="btn small ghost" (click)="host().set(['clock'], undefined)">Quitar reloj</button> }
+    <details data-testid="ed-sec-rite">
+      <summary>Rito ({{ rite().length ? 1 : 0 }})</summary>
+      <p class="ed-hint">Un enemigo avanza el reloj con sus propias cartas de ofrenda e invocación, y lo paga con vida.</p>
+      @for (r of rite(); track r.title) {
+        @if (r.title) { <h4>{{ r.title }}</h4> }
+        <aoth-editor-form [fields]="r.fields" [value]="r.value" [path]="r.path" [host]="host()" />
+      }
+      @if (rite().length) { <button type="button" class="btn small ghost" (click)="endRite()">Quitar rito</button> }
+      @else { <button type="button" class="btn small ghost" data-testid="ed-add-rite" (click)="addRite()">Añadir rito</button> }
+    </details>
     @for (s of view(); track s.key) {
       <details [attr.data-testid]="'ed-sec-' + s.key" [open]="s.items.some(isFocus)">
         <summary>{{ s.title }} ({{ s.items.length }})</summary>
@@ -92,6 +116,13 @@ export class EditorEncounter {
     });
     return { ...s, items };
   }));
+
+  readonly rite = computed(() => {
+    const rite = this.def().mission?.encounter?.rite as unknown as Record<string, never> | undefined;
+    return rite ? RITE.map((r) => ({ ...r, path: [...ENC, 'rite', ...r.at], value: r.at.reduce<Record<string, never> | undefined>((o, k) => o?.[k], rite) })).filter((r) => r.value) : [];
+  });
+  addRite() { this.host().set([...ENC, 'rite'], NEW_RITE(this.def().bossArea)); this.host().set(['clock'], { rule: 'rite', limit: 24 }); }
+  endRite() { this.host().set([...ENC, 'rite'], undefined); this.host().set(['clock'], undefined); }
 
   constructor() {
     const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

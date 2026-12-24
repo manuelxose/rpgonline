@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { pavingMaterial } from './masonry';
 
-export const PAVINGS = ['flagstone', 'quayside', 'cobble', 'ceremonial', 'setts', 'ruined'] as const;
+export const PAVINGS = ['flagstone', 'quayside', 'cobble', 'ceremonial', 'setts', 'ruined', 'hewn', 'karst'] as const;
 const SHEET = 8;
 
 /** The room whose floor runs on under a quarter (qx, qy: 0 or 1) of a wall cell, walls being thinner than their cell. */

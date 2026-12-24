@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { UNDER_GLSL, underUniforms } from './height-fog';
-import { loadKit } from './kit-props';
+import { loadKit, stoodOn } from './kit-props';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -334,9 +334,9 @@ function onlyBed(m: THREE.MeshStandardMaterial) {
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     own.call(m, sh, r);
-    sh.uniforms['bedTop'] = lampField.lmWater;
-    sh.vertexShader = 'varying float vBedY;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvBedY = (modelMatrix * vec4(transformed, 1.)).y;');
-    sh.fragmentShader = 'varying float vBedY; uniform float bedTop;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'if (vBedY > bedTop - .01) discard;\n#include <map_fragment>');
+    Object.assign(sh.uniforms, { bedTop: lampField.lmWater, bedPool: lampField.lmSeen, bedSize: lampField.lmS });
+    sh.vertexShader = 'varying vec3 vBed;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvBed = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = 'varying vec3 vBed; uniform float bedTop; uniform sampler2D bedPool; uniform vec3 bedSize;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'if (vBed.y > bedTop + texture2D(bedPool, vBed.xz / bedSize.xz).g * 127.5 - 64.01) discard;\n#include <map_fragment>');
   };
   m.customProgramCacheKey = () => key + '-bed';
 }
@@ -1191,7 +1191,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     }
     else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
-    else if (k === 'obstacle' && !hasIsletProp(map, x, y) && !map.def.decor.some((d) => d.x === x && d.y === y)) put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
+    else if (k === 'obstacle' && !hasIsletProp(map, x, y) && !map.def.decor.some((d) => stoodOn(d, x, y))) put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
     else if (wildRubble(map, x, y)) { put('rubble_pile', 1.7 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('rock_slab', 0.7, 1, 0.5); }
     if (twilight) {
       const covered = map.hasRoof(x, y), open = k === 'floor' || covered, soft = map.groundAt(x, y) !== 'stone' && map.groundAt(x, y) !== 'dirt';

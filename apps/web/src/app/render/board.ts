@@ -70,7 +70,7 @@ export const PALETTES: Record<'normal' | 'colorblind', Palette> = {
 /** What a mark of the expansion bestiary means for whoever stands on it: a blow to come, harm, a hindrance, or something of its owner's. */
 const MARK_LOOK: Record<MarkKind, OverlayKind> = {
   blow: 'attack', charge: 'attack', harm: 'hazard', surge: 'hazard', spike: 'hazard',
-  toll: 'magic', mud: 'magic', chill: 'magic', snare: 'magic', duel: 'magic',
+  blood: 'attack', toll: 'magic', mud: 'magic', chill: 'magic', snare: 'magic', duel: 'magic',
   cover: 'target', light: 'target', shard: 'target', perch: 'target', echo: 'target', refuge: 'target', vestige: 'target',
 };
 
@@ -1119,14 +1119,14 @@ export class BoardRenderer {
   private objectPropKind(o: MapObject): PropKind | null {
     switch (o.kind) {
       case 'door': return 'door';
-      case 'gate': return 'iron_gate';
+      case 'gate': return this.greatDoor(o) ? 'sealed_door' : 'iron_gate';
       case 'chest': return 'chest';
       case 'trapped_chest': return 'trapped_chest';
       case 'barrel': return 'barrel';
       case 'shrine': return 'shrine';
       case 'lever': return 'lever';
       case 'seal': return 'seal';
-      case 'sarcophagus': return 'sarcophagus';
+      case 'sarcophagus': return this.vault ? 'vault_tomb' : 'sarcophagus';
       case 'loot': return 'loot_bag';
       case 'bramble': return this.vault ? 'vault_debris' : this.map.def.mission?.encounter ? 'debris' : 'rubble';
       case 'cache': return o.look === 'scout' || !o.look ? null : `cache_${o.look}`;
@@ -1138,6 +1138,15 @@ export class BoardRenderer {
       case 'charge': return o.state === 'empty' ? 'rune_floor' : 'barrel'; // II-1a stand-ins: powder keg loose or set, the rune lit while it waits for one
       default: return null;
     }
+  }
+
+  private greatDoor = (o: MapObject) => this.map.def.decor.some((d) => d.kind === 'great_door' && d.x === o.x && d.y === o.y);
+
+  /** The state an object is drawn in: the great door shows how many seals are still whole. */
+  private shownState(o: MapObject): string {
+    if (o.kind !== 'gate' || o.state === 'open' || !this.greatDoor(o)) return propState(o);
+    const whole = Object.values(this.state!.objects).filter((s) => s.look === 'seal' && s.state === 'closed').length;
+    return String(Math.min(3, Math.max(1, whole)));
   }
 
   private freeSideRotation(x: number, y: number): 0 | 1 | 2 | 3 {
@@ -1170,9 +1179,9 @@ export class BoardRenderer {
       const at = p && this.propCell.get(p);
       if (p && (p.kind !== kind || at!.x !== o.x || at!.y !== o.y)) { this.removeProp(o.id); p = undefined; } // trapped chest revealed, or something the river took
       if (!p) this.placeObject(o);
-      else if (p.root.userData['state'] !== o.state) {
-        p.root.userData['state'] = o.state;
-        void p.setState(propState(o), !instant);
+      else if (p.root.userData['state'] !== this.shownState(o)) {
+        p.root.userData['state'] = this.shownState(o);
+        void p.setState(this.shownState(o), !instant);
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
@@ -1184,13 +1193,13 @@ export class BoardRenderer {
     const kind = this.objectPropKind(o);
     if (!kind) return;
     let rot: 0 | 1 | 2 | 3 = 0;
-    if (kind === 'door' || kind === 'iron_gate') rot = (o.rotation ?? 0) as 0 | 1;
+    if (kind === 'door' || kind === 'iron_gate' || kind === 'sealed_door') rot = (o.rotation ?? 0) as 0 | 1;
     else if (kind === 'vault_support') rot = ((o.x * 3 + o.y) % 4) as 0 | 1 | 2 | 3; // no two broken off the same way
     else if (kind === 'lever') rot = this.map.terrainAt(o.x - 1, o.y).walk ? 3 : 1;
-    else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || kind === 'sarcophagus' || o.kind === 'cache') rot = this.freeSideRotation(o.x, o.y);
+    else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || o.kind === 'sarcophagus' || o.kind === 'cache') rot = this.freeSideRotation(o.x, o.y);
     const p = this.addProp(kind, o.x, o.y, rot, o.id);
-    void p.setState(propState(o), false);
-    p.root.userData['state'] = o.state;
+    void p.setState(this.shownState(o), false);
+    p.root.userData['state'] = this.shownState(o);
     const vis = this.fog[o.y * this.map.width + o.x]! > 0;
     for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
   }

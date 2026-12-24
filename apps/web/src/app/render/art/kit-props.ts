@@ -10,7 +10,7 @@ import { masonSlot } from './masonry';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; /** The colour of the cold one, when it is not the runes' own; it goes out once the thing is open. */ hue?: number; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'mason_coffer_closed' }, open: { model: 'mason_coffer_open' } };
@@ -72,6 +72,19 @@ export const DECOR = {
   sluice: { states: one('mason_sluice', { at: [0.5, 0], lift: 0.5 }) },
   chain: { states: one('mason_chain', { at: [0.5, 0] }) },
   light_shaft: { states: { '': null }, beam: 1.15 },
+  // under the hill (art/scripts/masonry/crypt_kit.py). On the cell of a gate, `great_door` is its front and its leaves, with a lock
+  // lit for each seal still whole (board.ts)
+  great_door: { states: { '': null } },
+  bay_loculi: { states: { '': null }, warm: [0.5, 1.2, 0.5] },
+  bay_chains: { states: { '': null } },
+  rite_altar: { bulk: [1.0, 0.36, 0.95], states: one('mason_rite_altar'), rune: [0, 1.7, 0.2], hue: 0xff2f4c, blaze: 3.2 },
+  rite_ring: { states: one('mason_rite_ring'), rune: [0, 0.35, 0], hue: 0xff2f4c },
+  censer: { states: one('mason_censer'), fire: [0, 0.8, 0], blaze: 1.6 },
+  votives: { states: one('mason_votives'), fire: [0, 0.2, 0], blaze: 1.8 },
+  ossuary: { bulk: [0.4, 0.3, 0.4], states: one('mason_ossuary') },
+  crystals: { states: one('mason_crystals'), rune: [0, 0.8, 0], blaze: 4, hue: 0x58c8ff },
+  dripstone: { bulk: [0.3, 0.3, 1], states: one('mason_dripstone') },
+  blood_roots: { states: one('mason_blood_roots') }, blood_roots_b: { states: one('mason_blood_roots_b') },
 } satisfies Record<string, KitSpec>;
 
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
@@ -83,12 +96,20 @@ const THINGS = {
   support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52, motion: 'fall' },
   vault_support: { bulk: [0.36, 0.36, 3.3], states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56, motion: 'fall' },
   cache_sunken: { states: { closed: { model: 'mason_flotsam' }, open: { model: 'mason_flotsam_open' } }, rune: [0, 0.35, 0], motion: 'float' },
+  cache_seal: { states: { closed: { model: 'mason_seal_closed' }, open: { model: 'mason_seal_open' } }, rune: [0, 1.25, 0], hue: 0x8f78ff },
+  sealed_door: { states: { '3': { model: 'mason_sealed_3' }, '2': { model: 'mason_sealed_2' }, '1': { model: 'mason_sealed_1' }, open: { model: 'mason_sealed_open' } }, rune: [0, 1.5, 0.5], hue: 0x8f78ff },
+  vault_tomb: { bulk: [0.48, 0.28, 0.7], states: { closed: { model: 'mason_tomb_closed' }, open: { model: 'mason_tomb_open' } } },
   debris: { states: { '': { model: 'rellegar_debris', scale: 1.15 }, cut: null, cleared: null }, motion: 'heap' },
   vault_debris: { states: { '': { model: 'mason_rubble_heap' }, cut: null, cleared: null }, motion: 'heap' },
 } satisfies Record<string, KitSpec>;
 
 export const KIT: Record<KitKind, KitSpec> = { ...DECOR, ...THINGS };
 export type DecorKind = keyof typeof DECOR;
+/** Whether a piece of decor takes up a cell: its own, and those a wide one runs over. */
+export function stoodOn(d: { kind: string; x: number; y: number; face: string }, x: number, y: number) {
+  const wide = isKit(d.kind) ? Math.floor((KIT[d.kind].bulk?.[0] ?? 0) + 0.1) : 0, side = d.face === 'E' || d.face === 'W';
+  return Math.abs(d.x - x) <= (side ? 0 : wide) && Math.abs(d.y - y) <= (side ? wide : 0);
+}
 export type KitKind = DecorKind | keyof typeof THINGS;
 export const isKit = (kind: string): kind is KitKind => kind in KIT;
 

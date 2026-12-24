@@ -29,6 +29,8 @@ export interface Place { x: number; y: number; z: number; turn: number; cell: nu
 
 const isWall = (map: GameMap, x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).kind === 'wall';
 export const isRoom = (map: GameMap, x: number, y: number) => map.inBounds(x, y) && !['wall', 'void'].includes(map.terrainAt(x, y).kind);
+/** Floors of living rock (MapDef.ground): what stands or falls away beside them was never laid by anyone. */
+export const isCave = (map: GameMap, x: number, y: number) => isRoom(map, x, y) && ['hewn', 'karst'].includes(map.groundAt(x, y) ?? '');
 const isWet = (map: GameMap, x: number, y: number) => map.inBounds(x, y) && ['water', 'deep'].includes(map.terrainAt(x, y).kind);
 const hash = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -55,20 +57,29 @@ function waterTop(map: GameMap) {
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isWet(map, x, y)) top = Math.max(top, map.groundY(x, y));
   return top;
 }
+/** The level of the water a cell has near it: a map may hold pools at several heights, and each only damps what is about it. */
+export function pools(map: GameMap): (x: number, y: number) => number {
+  const wet: [number, number, number][] = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isWet(map, x, y)) wet.push([x, y, map.groundY(x, y)]);
+  const top = waterTop(map);
+  if (wet.every((w) => w[2] === top)) return () => top;
+  return (x, y) => { let best = 6, h = -60; for (const w of wet) { const d = Math.max(Math.abs(w[0] - x), Math.abs(w[1] - y)); if (d < best) { best = d; h = w[2]; } } return h; };
+}
 
 /** Everything the map's own shape asks for, by piece. */
 export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, open = false): Record<string, Place[]> {
-  const out: Record<string, Place[]> = {}, W = map.width, H = map.height, water = waterTop(map);
+  const out: Record<string, Place[]> = {}, W = map.width, H = map.height, pool = pools(map);
   const put = (kind: string, p: Place) => (out[kind] ??= []).push(p);
   const room = (x: number, y: number) => isRoom(map, x, y), wall = (x: number, y: number) => isWall(map, x, y);
   const floor = (x: number, y: number) => { const p = shape.profile(x, y); return p ? p.lo * 0.5 : map.groundY(x, y); };
   /** Retaining wall in the plane z = -0.4 of a cell, from one height to another. */
-  const stack = (x: number, z: number, turn: number, cell: number, from: number, to: number, wide?: [number, number], end = '') => {
+  const stack = (x: number, z: number, turn: number, cell: number, from: number, to: number, wide?: [number, number], end = '', rock = false) => {
     const h = to - from;
     if (h < 0.05) return;
     put('core', { x, y: from, z, turn, cell, k: h, wide });
+    if (rock) { const n = Math.max(1, Math.round(h)); for (let i = 0; i < n; i++) put(hash(x * 3 + i, z * 5) < 0.5 ? 'cave_cliff_a' : 'cave_cliff_b', { x, y: from + i * h / n, z, turn, cell, k: h / n, wide }); return; }
     // ivy grows in patches, no two strands of a length
-    if (h > 1.6 && !wide && from < water && hash(Math.floor(x / 3), Math.floor(z / 3)) < 0.6 && hash(x * 1.7, z * 2.3) < 0.55) {
+    if (h > 1.6 && !wide && from < pool(Math.floor(x), Math.floor(z)) && hash(Math.floor(x / 3), Math.floor(z / 3)) < 0.6 && hash(x * 1.7, z * 2.3) < 0.55) {
       const off = (hash(z * 3.1, x) - 0.5) * 0.5, long = 0.45 + hash(x, z * 1.3) * 0.95;
       put(h > 2.8 && hash(z, x) < 0.5 ? 'ivy_b' : 'ivy_a', { x: x + Math.cos(turn) * off, y: to, z: z - Math.sin(turn) * off, turn, cell, k: long, wide: [0.7 + hash(z, x * 2.7) * 0.5, 1] });
     }
@@ -90,6 +101,7 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
     if (f.size) faces.set(y * W + x, f);
   }
   const built = (x: number, y: number) => map.inBounds(x, y) && faces.has(y * W + x);
+  const cave = (x: number, y: number) => isCave(map, x, y), rough = (x: number, y: number) => ['cave_a', 'cave_b', 'cave_c', 'cave_d'][Math.floor(hash(x * 1.3, y * 2.1) * 4)]!;
 
   // ---- bays the map asks for: two cells of wall, the decor's own and the next to its right
   const taken = new Set<string>(), piers = new Map<string, { x: number; z: number; cell: number; grand: boolean }>();
@@ -122,8 +134,8 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
       const [ex, ey] = DIRS[(d + q) % 4]!, cx = x + dx + ex, cy = y + dy + ey;
       if (room(x + dx, y + dy) || room(x + ex, y + ey) || !room(cx, cy)) return;
       const px = x + 0.5 + ex * 0.25, pz = y + 0.5 + ey * 0.25, turn = d * Math.PI / 2;
-      stack(px + dx * 0.64, pz + dy * 0.64, turn, key, floor(cx, cy) - (isWet(map, cx, cy) ? 0.5 : 0), top, [0.5, 1]);
-      if (!open) put('wall_a', { x: px, y: top, z: pz, turn, cell: key, fold: top, sink: SINK, wide: [0.5, 1] });
+      stack(px + dx * 0.64, pz + dy * 0.64, turn, key, floor(cx, cy) - (isWet(map, cx, cy) ? 0.5 : 0), top, [0.5, 1], '', cave(cx, cy));
+      if (!open) put(cave(cx, cy) ? rough(px, pz) : 'wall_a', { x: px, y: top, z: pz, turn, cell: key, fold: top, sink: SINK, wide: [0.5, 1] });
     }));
   }
 
@@ -149,19 +161,22 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
   // ---- the walls themselves, and long plain runs broken by a pier
   for (const [key, f] of faces) {
     const x = key % W, y = (key - x) / W, top = map.groundY(x, y);
+    let hewn = false; // some side of it is the wall of a cave
     for (const [d, low] of f) {
       const [dx, dy] = DIRS[d]!, turn = d * Math.PI / 2, wet = isWet(map, x + dx, y + dy);
+      const rock = room(x + dx, y + dy) ? cave(x + dx, y + dy) : [...f.keys()].some((e) => e !== d && cave(x + dx + DIRS[e]![0], y + dy + DIRS[e]![1]));
+      hewn ||= rock;
       const { px, pz, wide, end } = room(x + dx, y + dy) ? fit(x, y, d) : { px: x + 0.5, pz: y + 0.5, wide: undefined, end: '' };
-      stack(px + dx * 0.64, pz + dy * 0.64, turn, key, low - (wet ? 0.5 : 0), top, wide, end);
+      stack(px + dx * 0.64, pz + dy * 0.64, turn, key, low - (wet ? 0.5 : 0), top, wide, end, rock);
       if (taken.has(`${x},${y},${d}`)) continue;
-      const h = hash(x + d * 3, y), kind = open ? (hash(x, y) < 0.55 ? 'ruin_a' : 'ruin_b') : h < 0.12 ? 'wall_d' : h < 0.4 ? 'wall_a' : h < 0.68 ? 'wall_b' : 'wall_c';
+      const h = hash(x + d * 3, y), kind = rock ? rough(x + d * 5, y) : open ? (hash(x, y) < 0.55 ? 'ruin_a' : 'ruin_b') : h < 0.12 ? 'wall_d' : h < 0.4 ? 'wall_a' : h < 0.68 ? 'wall_b' : 'wall_c';
       // at a pier the teeth of its courses have to end inside it, and the end of a wall lies behind the pier's own face
       const at = piers.has(`${x + 0.5},${y + 0.5}`) && room(x + dx, y + dy) ? fit(x, y, d, false, 0.16) : { px, pz, wide }, back = at.wide && at.wide[0] < 0.7 ? 0.05 : 0;
       put(kind, { x: at.px - dx * back, y: top, z: at.pz - dy * back, turn, cell: key, ...(open ? {} : { fold: top, sink: SINK }), wide: at.wide });
     }
-    DIRS.forEach(([dx, dy], d) => { if (!f.has(d) && !built(x + dx, y + dy)) put('wall_back', { x: x + 0.5, y: top, z: y + 0.5, turn: d * Math.PI / 2, cell: key, fold: top, sink: SINK }); });
+    DIRS.forEach(([dx, dy], d) => { if (!f.has(d) && !built(x + dx, y + dy)) put(hewn ? rough(x + d, y) : 'wall_back', { x: x + 0.5, y: top, z: y + 0.5, turn: d * Math.PI / 2, cell: key, fold: top, sink: SINK }); });
     // where the next stretch stands lower its end shows, and is closed with quoins
-    if (!open) DIRS.forEach(([dx, dy]) => { if (built(x + dx, y + dy) && map.groundY(x + dx, y + dy) < top - 0.2) put('wall_end', { x: x + 0.5 + dx * 0.3, y: top, z: y + 0.5 + dy * 0.3, turn: Math.atan2(-dy, dx), cell: key, fold: top, sink: SINK }); });
+    if (!open && !hewn) DIRS.forEach(([dx, dy]) => { if (built(x + dx, y + dy) && map.groundY(x + dx, y + dy) < top - 0.2) put('wall_end', { x: x + 0.5 + dx * 0.3, y: top, z: y + 0.5 + dy * 0.3, turn: Math.atan2(-dy, dx), cell: key, fold: top, sink: SINK }); });
     // above lower ground, rock or another wall, it stands on masonry too
     DIRS.forEach(([dx, dy], d) => {
       const nx = x + dx, ny = y + dy;
@@ -170,8 +185,9 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.inBounds(nx + i, ny + j)) low = Math.min(low, map.groundY(nx + i, ny + j));
       if (!wall(nx, ny)) low = Math.max(low, top - 2); // the rock comes up to there
       const { px, pz, wide, end } = fit(x, y, d, true), out = built(nx, ny) ? 0.9 : 0.64; // over a lower stretch its end comes out to where that begins
-      stack(px + dx * out, pz + dy * out, d * Math.PI / 2, key, low, top, wide, end);
+      stack(px + dx * out, pz + dy * out, d * Math.PI / 2, key, low, top, wide, end, hewn);
     });
+    if (hewn) continue;
     // a joint three cells away from any pier gets one of its own
     for (const [jx, jy] of [[1, 0], [0, 1]] as const) {
       if (!built(x + jx, y + jy) || (jx ? x + y * 2 : y + x * 2) % 4 !== 1) continue;
@@ -185,6 +201,12 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
     let low = top;
     for (const [x, y] of near) for (const [d, h] of faces.get(y! * W + x!)!) low = Math.min(low, h - (isWet(map, x! + DIRS[d]![0], y! + DIRS[d]![1]) ? 0.5 : 0));
     const turn = Math.floor(hash(cx, cz) * 4) * Math.PI / 2;
+    if ([-1, 0, 1].some((j) => [-1, 0, 1].some((i) => cave(cx + i, cz + j)))) {
+      const w = 0.75 + hash(cz, cx) * 0.55, fat: [number, number] = [w, w], n = Math.max(1, Math.round(top - low));
+      put('cave_pier', { x: p.x, y: top, z: p.z, turn: hash(cx, cz) * 6, cell: p.cell, fold: top, sink: SINK, wide: fat });
+      if (top - low > 0.05) for (let i = 0; i < n; i++) put('cave_stump', { x: p.x, y: low + i * (top - low) / n, z: p.z, turn: hash(cx, cz) * 6, cell: p.cell, k: (top - low) / n, wide: fat });
+      continue;
+    }
     put(p.grand && hash(cx * 3, cz * 5) < 0.5 ? 'pier_b' : 'pier_a', { x: p.x, y: top, z: p.z, turn, cell: p.cell, fold: top, sink: SINK, up: open ? hash(cz, cx) * 0.55 : undefined });
     if (top - low > 0.05) { const n = Math.max(1, Math.round(top - low)); for (let i = 0; i < n; i++) put('pier_foot', { x: p.x, y: low + i * (top - low) / n, z: p.z, turn: turn + i * Math.PI / 2, cell: p.cell, k: (top - low) / n }); }
     if (!p.grand && !open) for (const d of faces.get(p.cell)!.keys()) if (near.length > 1 || p.x % 1 === 0 || p.z % 1 === 0) put('rib', { x: p.x, y: top, z: p.z, turn: d * Math.PI / 2, cell: p.cell, fold: top, sink: 4.5 });
@@ -199,11 +221,13 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
     let n = 1;
     while (n < 5 && room(...at(a + n))) n++;
     const through = Array.from({ length: n }, (_, i) => i).every((i) => room(...at(a + i, 1)) && room(...at(a + i, -1)));
+    if (cave(...at(a, 1)) && cave(...at(a, -1))) continue; // no one ever set an arch in the middle of a cave
     if (n > 4 || !built(...at(a + n)) || !through || ![1, -1].some((s) => room(...at(a - 1, s)) && room(...at(a + n, s)))) continue;
     spans.add(`${along},${a},${n},${b}`); // a wide one (r) has often lost its crown
+    const great = n === 1 && map.def.decor.some((d) => d.kind === 'great_door' && d.x === at(a)[0] && d.y === at(a)[1]);
     if (spans.has(`${along},${a},${n},${b - 1}`)) continue;
     const [ex, ey] = at(a - 1), [gx, gy] = at(a + n), y = Math.max(map.groundY(ex, ey), map.groundY(gx, gy)), mid = a + n / 2;
-    put(`portal_${n}${n > 2 && hash(a + b * 3, b) < 0.5 ? 'r' : ''}`, { x: along ? b + 0.5 : mid, y, z: along ? mid : b + 0.5, turn: along * Math.PI / 2 + (hash(b, a) < 0.5 ? Math.PI : 0), cell: ey * W + ex, fold: y - 0.5, sink: 4.2 });
+    put(`portal_${n}${great ? 'g' : n > 2 && hash(a + b * 3, b) < 0.5 ? 'r' : ''}`, { x: along ? b + 0.5 : mid, y, z: along ? mid : b + 0.5, turn: along * Math.PI / 2 + (hash(b, a) < 0.5 ? Math.PI : 0), cell: ey * W + ex, fold: y - 0.5, sink: 4.2 });
     a += n;
   }
 
@@ -253,18 +277,20 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
     if (!room(x, y)) continue;
     const cell = y * W + x, stair = shape.profile(x, y), h = floor(x, y);
     if (stair) {
-      const { dx, dy } = stair, turn = Math.atan2(-dx, -dy), rx = -dy, rz = dx; // the climber's right
-      put(hash(x, y) < 0.5 ? 'steps_a' : 'steps_b', { x: x + 0.5, y: h, z: y + 0.5, turn, cell, k: (stair.hi - stair.lo) / 2 });
+      const { dx, dy } = stair, turn = Math.atan2(-dx, -dy), rx = -dy, rz = dx, rock = cave(x, y); // the climber's right
+      const steps = rock ? 'cave_steps' : hash(x, y) < 0.5 ? 'steps_a' : 'steps_b';
+      put(steps, { x: x + 0.5, y: h, z: y + 0.5, turn, cell, k: (stair.hi - stair.lo) / 2 });
       for (const s of [-1, 1]) {
         const lx = x + rx * s, ly = y + rz * s;
         // the treads run on to the face of a wall, half a cell further
-        if (wall(lx, ly)) put(hash(x, y) < 0.5 ? 'steps_a' : 'steps_b', { x: x + 0.5 + rx * s * 0.75, y: h, z: y + 0.5 + rz * s * 0.75, turn, cell, k: (stair.hi - stair.lo) / 2, wide: [0.5, 1] });
+        if (wall(lx, ly)) put(steps, { x: x + 0.5 + rx * s * 0.75, y: h, z: y + 0.5 + rz * s * 0.75, turn, cell, k: (stair.hi - stair.lo) / 2, wide: [0.5, 1] });
         // and stand on masonry where the flight below does not
-        if (wall(lx, ly) && room(lx - dx, ly - dy) && !shape.profile(lx - dx, ly - dy)) stack(x + 0.5 + rx * s * 0.72 - dx * 0.95, y + 0.5 + rz * s * 0.72 - dy * 0.95, Math.atan2(-dx, -dy), cell, floor(lx - dx, ly - dy) - (isWet(map, lx - dx, ly - dy) ? 0.5 : 0), h, [0.64, 1]);
+        if (wall(lx, ly) && room(lx - dx, ly - dy) && !shape.profile(lx - dx, ly - dy)) stack(x + 0.5 + rx * s * 0.72 - dx * 0.95, y + 0.5 + rz * s * 0.72 - dy * 0.95, Math.atan2(-dx, -dy), cell, floor(lx - dx, ly - dy) - (isWet(map, lx - dx, ly - dy) ? 0.5 : 0), h, [0.64, 1], '', rock);
         if (!room(lx, ly) || shape.profile(lx, ly) || floor(lx, ly) >= stair.hi * 0.5) continue;
-        put('cheek', { x: x + 0.5 + (s < 0 ? -rx : 0), y: h, z: y + 0.5 + (s < 0 ? -rz : 0), turn, cell });
+        if (!rock) put('cheek', { x: x + 0.5 + (s < 0 ? -rx : 0), y: h, z: y + 0.5 + (s < 0 ? -rz : 0), turn, cell });
         const d = DIRS.findIndex(([ex, ey]) => ex === rx * s && ey === rz * s);
-        stack(lx + 0.5, ly + 0.5, d * Math.PI / 2, cell, floor(lx, ly) - (isWet(map, lx, ly) ? 0.5 : 0), h);
+        stack(lx + 0.5, ly + 0.5, d * Math.PI / 2, cell, floor(lx, ly) - (isWet(map, lx, ly) ? 0.5 : 0), h, undefined, '', rock);
+        if (rock) continue;
         const end = (e: number, py: number, kind: string) => post(kind, x + 0.5 + rx * s * 0.5 + dx * 0.66 * e, py, y + 0.5 + rz * s * 0.5 + dy * 0.66 * e, cell);
         // a great flight is lit at both ends, a short one only at its foot
         let drop = 0; for (let i = 0; shape.profile(x - dx * i, y - dy * i); i++) drop++;
@@ -274,16 +300,18 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
       continue;
     }
     if (isWet(map, x, y) || (open && !isPaved(map, x, y))) continue;
+    const rock = cave(x, y);
     DIRS.forEach(([dx, dy], d) => {
       const nx = x + dx, ny = y + dy;
       if (!room(nx, ny) || (open && map.hasRoof(nx, ny))) return;
       const q = shape.profile(nx, ny), turn = d * Math.PI / 2;
-      if (q && q.hi === map.levelAt(x, y) && q.dx === -dx && q.dy === -dy) { put('sill', { x: x + 0.5, y: h, z: y + 0.5, turn, cell }); return; } // a flight comes up here
+      if (q && q.hi === map.levelAt(x, y) && q.dx === -dx && q.dy === -dy) { if (!rock) put('sill', { x: x + 0.5, y: h, z: y + 0.5, turn, cell }); return; } // a flight comes up here
       const low = floor(nx, ny), drop = h - low, wet = isWet(map, nx, ny), at = { x: x + 0.5, y: h, z: y + 0.5, turn, cell };
       if (drop < 0.05) {
-        if (!open && Math.abs(drop) < 0.05 && !q && (d === 0 || d === 1) && map.groundAt(x, y) !== map.groundAt(nx, ny)) put('sill', at);
+        if (!open && Math.abs(drop) < 0.05 && !q && (d === 0 || d === 1) && map.groundAt(x, y) !== map.groundAt(nx, ny) && !(rock && cave(nx, ny))) put('sill', at);
         return;
       }
+      if (rock) { put(wet && drop < 0.9 ? 'cave_shore' : 'cave_lip', at); if (!wet || drop >= 0.9) stack(nx + 0.5, ny + 0.5, turn, cell, low - (wet ? 0.5 : 0), h, undefined, '', true); return; }
       if (wet && drop < 0.9) { // two cells together where a flight goes on down, or where the edge has slid in
         const run = hash(Math.floor((dx ? y : x) / 2) * 7 + d, (dx ? x : y) * 3);
         put(run < 0.25 ? 'kerb_c' : run < 0.45 ? 'kerb_d' : hash(x + d, y * 3) < 0.2 ? 'kerb_b' : 'kerb_a', at); return;
@@ -342,13 +370,14 @@ export function vaultLamps(map: GameMap, places: Record<string, Place[]>): Lamp[
   for (const d of map.def.decor) {
     if (d.kind.startsWith('bay_') || !isKit(d.kind)) continue;
     const spec = KIT[d.kind], a = FACE[d.face] * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), y = map.groundY(d.x, d.y);
-    for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 0.9, 2.2 + (spec.blaze ?? 0.6) * 0.75], [spec.warm, 0xffa550, spec.blaze ?? 2.8, 4], [spec.rune, 0x4fdcff, 2, 5]] as const)
+    for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 0.9, 2.2 + (spec.blaze ?? 0.6) * 0.75], [spec.warm, 0xffa550, spec.blaze ?? 2.8, 4], [spec.hue ? undefined : spec.rune, 0x4fdcff, 2, 5]] as const)
       if (at) out.push({ x: d.x + 0.5 + at[0] * c + at[2] * s, y: y + at[1] + 0.2, z: d.y + 0.5 - at[0] * s + at[2] * c, color, power, reach });
     // from up behind the halls, slanting towards whoever looks
     if (spec.beam) out.push({ x: d.x - 1.3, y: y + 4.6, z: d.y - 1.1, color: 0xa8cfe0, power: 5, reach: 9, beam: { to: [d.x + 0.5, y, d.y + 0.5], r: spec.beam } });
   }
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === 'F') out.push({ x: x + 0.5, y: map.groundY(x, y) + 1.2, z: y + 0.5, color: 0xff9038, power: 4.5, reach: 8.5 });
   if (fires) for (const l of out) if (l.color !== water && !l.beam) { l.color = fires.color; l.power *= fires.power; }
+  for (const d of map.def.decor) if (isKit(d.kind) && KIT[d.kind].hue) { const { rune, hue, blaze } = KIT[d.kind]; out.push({ x: d.x + 0.5, y: map.groundY(d.x, d.y) + rune![1], z: d.y + 0.5, color: hue!, power: blaze ?? 1.6, reach: 5.5 }); }
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isWet(map, x, y) && (x + y * 2) % 4 === 0) out.push({ x: x + 0.5, y: map.groundY(x, y) + 0.12, z: y + 0.5, color: water, power: 0.5, reach: 5, water: true });
   return out;
 }
@@ -462,17 +491,19 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
   group.add(pavement.group, fire);
   owned.push(pavement, fire.geometry, fire.material as THREE.Material);
   if (rock) { group.add(rock); owned.push(rock.geometry); }
-  lampField.lmWater.value = waterTop(map) - (open ? 0.8 : 0); // on a river's banks the ground itself is as low as the water: only a little of its damp
+  const pool = pools(map);
+  lampField.lmWater.value = waterTop(map) > -100 ? (open ? -0.8 : 0) : -1e3; // on a river's banks the ground itself is as low as the water: only a little of its damp
   const lamps = vaultLamps(map, all), light = bakeLamps(map, lamps, solidity(map, shape, open ? 1.4 : TALL));
   owned.push(light);
   const beams = shafts(lamps);
   group.add(beams.group); owned.push(beams);
-  if (all['spout']) { const runs = falls(all['spout'], lampField.lmWater.value); group.add(runs.mesh); owned.push(runs); }
+  if (all['spout']) { const runs = falls(all['spout'], (p) => pool(Math.floor(p.x + Math.sin(p.turn) * 0.5), Math.floor(p.z + Math.cos(p.turn) * 0.5)) + lampField.lmWater.value); group.add(runs.mesh); owned.push(runs); }
   // the fires nearest to water, for it to mirror
   const shore = (f: Flame) => { let d = 9; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (isWet(map, Math.floor(f.x) + i, Math.floor(f.z) + j)) d = Math.min(d, Math.hypot(i, j)); return d; };
   const mirrored = burning.map((f) => ({ f, d: shore(f) })).filter((o) => o.d < 5).sort((a, b) => a.d - b.d);
   lampField.lmFire.value.forEach((v, i) => { const f = mirrored[i]?.f; v.set(f?.x ?? 0, (f?.y ?? 0) + (f?.size ?? 0) * 0.4, f?.z ?? 0, f?.size ?? 0); });
-  const seen = new THREE.DataTexture(new Uint8Array(W * map.height).fill(255), W, map.height, THREE.RedFormat);
+  // red: how well a cell is seen; green: its water's level, in halves from -64 (masonry.ts: lmPool)
+  const seen = new THREE.DataTexture(Uint8Array.from({ length: W * map.height * 2 }, (_, i) => (i % 2 ? Math.min(255, Math.max(0, (pool((i >> 1) % W, Math.floor((i >> 1) / W)) + 64) * 2)) : 255)), W, map.height, THREE.RGFormat);
   seen.minFilter = seen.magFilter = THREE.LinearFilter; seen.unpackAlignment = 1; seen.needsUpdate = true;
   lampField.lmSeen.value = seen;
   owned.push(seen);
@@ -488,7 +519,7 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
     },
     flush() { for (const k of kinds) k.pose.needsUpdate = true; },
     /** Fog of war, a brightness per cell; it spreads softly between them. */
-    setSeen(tint: Float32Array) { const d = seen.image.data as Uint8Array; for (let i = 0; i < d.length; i++) d[i] = Math.min(255, tint[i]! * 255); seen.needsUpdate = true; },
+    setSeen(tint: Float32Array) { const d = seen.image.data as Uint8Array; for (let i = 0; i < tint.length; i++) d[i * 2] = Math.min(255, tint[i]! * 255); seen.needsUpdate = true; },
     /** `watch`: who and what must not be hidden from the `eye`: an arch in between goes down, and a pillar thins out. */
     animate(t: number, scene: THREE.Scene, eye: THREE.Vector3, watch: THREE.Vector3[], pillars: THREE.Object3D[]) {
       const dt = Math.min(0.1, Math.max(0, t - lampField.lmTime.value));

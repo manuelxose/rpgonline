@@ -75,6 +75,12 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   merick_flame: ['ray', 0xff5a32, .09, 3],
   merick_rend: ['wave', 0x9fd4e6, 1.5, 3],
   maw_bite: ['wave', 0x5a2a6a, .9, 2], // the Maw of the Hollow (FIN-A, FIN-B)
+  // the crimson liturgy
+  blood_thread: ['ray', 0xc8283f, 0.09, 3],
+  blood_offering: ['coil', 0xc8283f, 0.5, 4],
+  crimson_invocation: ['sun', 0xd8304a, 1.3, 12],
+  censer_blow: ['wave', 0xe8804a, 0.9, 3],
+  shroud_grasp: ['cut', 0xb08a92, 0.5, 3],
   // bestiary
   soot_knife: ['cut', 0x8f8a82, 0.42, 1],
   brood_sting: ['shards', 0xa9c05a, 0.4, 4],

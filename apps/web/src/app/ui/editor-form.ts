@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { ActionDef, ConditionDef, RoleDef, TriggerOn } from '@aoth/game-core';
 
 /** Where a choice comes from: the map being edited or the game's content. */
-export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules';
+export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice';
 type Union = 'action' | 'condition' | 'on' | 'role';
 /** One property of an encounter object and how it is edited. `opt`: may be left out. */
 export type Field = { k: string; label: string; opt?: true } & (
@@ -29,9 +29,10 @@ const ACTIONS: Schema<ActionDef['type']> = {
   wake: { label: 'Despertar', fields: [pick('defId', 'Enemigo', 'enemies')] },
   open: { label: 'Abrir', fields: [pick('object', 'Puerta, reja o palanca', 'gates')] },
   close: { label: 'Cerrar', fields: [pick('object', 'Puerta, reja o palanca', 'gates')] },
-  objective: { label: 'Avanzar objetivo', fields: [pick('id', 'Objetivo', 'objectives'), num('n', 'Cuánto', true)] },
+  objective: { label: 'Avanzar objetivo', fields: [pick('id', 'Objetivo', 'objectives'), num('n', 'Hasta', true), num('add', 'O sumarle', true)] },
   goal: { label: 'Avanzar objetivo secundario', fields: [pick('id', 'Objetivo', 'goals'), num('n', 'Cuánto', true)] },
   clock: { label: 'Mover el reloj', fields: [num('n', 'Pasos')], make: { n: 1 } },
+  stain: { label: 'Manchar de sangre (con un rito)', fields: [num('n', 'Casillas')], make: { n: 1 } },
   end: { label: 'Terminar el encuentro', fields: [pick('by', 'Gana', 'sides'), { k: 'outcome', label: 'Desenlace', t: 'id' }], make: { by: 'heroes' } },
   crack: { label: 'Agrietar pilar', fields: [pick('support', 'Pilar', 'crackable'), num('n', 'Daño', true)], make: { support: 'weakest' } },
   block: { label: 'Derrumbar sobre', fields: [cells], make: { cells: [] } },
@@ -55,7 +56,7 @@ const CONDITIONS: Schema<ConditionDef['type']> = {
   party: { label: 'Tamaño del grupo', fields: [num('min', 'Mínimo', true), num('max', 'Máximo', true)] },
   act: { label: 'Acto', fields: [pick('act', 'Acto', 'acts')], make: { act: 1 } },
   supports: { label: 'Pilares en pie', fields: [num('min', 'Mínimo', true), num('max', 'Máximo', true)] },
-  clock: { label: 'Reloj', fields: [num('min', 'Mínimo')], make: { min: 1 } },
+  clock: { label: 'Reloj', fields: [num('min', 'Mínimo', true), num('share', 'O parte del límite (0–1)', true)], make: { min: 1 } },
   entered: { label: 'Cómo acabó el encuentro anterior', fields: [{ k: 'by', label: 'Desenlaces (separados por comas)', t: 'id' }, bool('not', 'Ninguno de ellos')], make: { by: [] } },
   alive: { label: 'Enemigo en pie', fields: [pick('defId', 'Enemigo', 'enemies'), bool('not', 'Ya no')] },
   holding: { label: 'Alguien lleva', fields: [pick('item', 'Objeto', 'items'), bool('self', 'Justo quien lo activa'), bool('not', 'Nadie')] },

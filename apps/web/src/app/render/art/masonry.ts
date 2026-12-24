@@ -22,6 +22,7 @@ export const lampField = {
 
 export const LAMP_GLSL = /* glsl */ `
   uniform mediump sampler3D lmTex; uniform mediump sampler3D lmDir; uniform vec3 lmO; uniform vec3 lmS; uniform sampler2D lmSeen; uniform float lmWater; uniform float lmTime; uniform float lmOn;
+  float lmPool(vec2 p) { return lmWater + texture2D(lmSeen, p / lmS.xz).g * 127.5 - 64.; } // the level of the water near there
   float lmHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float lmNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lmHash(i), lmHash(i + vec2(1, 0)), f.x), mix(lmHash(i + vec2(0, 1)), lmHash(i + 1.), f.x), f.y); }
   float lmWeb(vec2 p) { // the net of light a rippling surface throws
@@ -56,7 +57,7 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
         #endif
         #include <map_fragment>`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        float lmUp = vLmP.y - lmWater, lmDamp = ${wet.toFixed(2)} * (1. - smoothstep(.1, .85 + lmNoise(vLmP.xz * 2.3 + vLmP.y) * .9, lmUp));
+        float lmUp = vLmP.y - lmPool(vLmP.xz), lmDamp = ${wet.toFixed(2)} * (1. - smoothstep(.1, .85 + lmNoise(vLmP.xz * 2.3 + vLmP.y) * .9, lmUp));
         if (lmDamp > 0.) {
           float algae = lmDamp * smoothstep(.42, .72, lmNoise(vLmP.xz * 3.1 + vLmP.y * 1.7) * .6 + lmNoise(vLmP.xz * 9. - vLmP.y * 6.) * .4 + (1. - smoothstep(0., .5, lmUp)) * .3);
           diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .47, .45), lmDamp);
@@ -204,6 +205,9 @@ export function masonSlot(name: string, fold = false): THREE.MeshStandardMateria
   else if (name === 'cloth') m = new THREE.MeshStandardMaterial({ ...base, map: tex('cloth', true), roughness: 0.92, side: THREE.DoubleSide });
   else if (name === 'ceremonial') m = new THREE.MeshStandardMaterial({ ...base, ...set('pave-ceremonial', false) });
   else if (name === 'rock') return bedrockMaterial();
+  else if (name === 'cave') m = rockMaterial(new THREE.Color(3.1, 3.0, 2.85), true); // twice over for the kit's colours, and warmer than the crags outside
+  else if (name === 'brass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.34, metalness: 0.85 });
+  else if (name === 'blood') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.14 });
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.9 });
   if (fold) m.defines = { ...m.defines, USE_FOLD: 1 };
   made.set(key, lit(m, key, name === 'glow' || name === 'cloth' ? 0 : 1));
@@ -217,28 +221,36 @@ export function pavingMaterial(kind: string) {
 }
 /** The living rock, laid on from three sides because it falls too steeply for one flat projection; its tone is its relief too. */
 export function bedrockMaterial() {
-  if (!made.has('bedrock')) {
-    const m = new THREE.MeshStandardMaterial({ map: tex('rock', true, '/assets/textures/ground/'), vertexColors: true, color: new THREE.Color(1.3, 1.36, 1.44), roughness: 0.95 });
+  if (!made.has('bedrock')) made.set('bedrock', lit(rockMaterial(), 'bedrock', 0));
+  return made.get('bedrock') as THREE.MeshStandardMaterial;
+}
+/** `near`: seen from close by, its relief is read from the picture itself and not from one pixel to the next. */
+function rockMaterial(color = new THREE.Color(1.3, 1.36, 1.44), near = false) {
+    const m = new THREE.MeshStandardMaterial({ map: tex('rock', true, '/assets/textures/ground/'), vertexColors: true, color, roughness: 0.95 });
     m.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
         vec3 rkW = inverseTransformDirection(normalize(vNormal), viewMatrix), rkN = pow(abs(rkW), vec3(4.)), rkP = vLmP * .3; rkN /= rkN.x + rkN.y + rkN.z;
         vec3 rkC = texture2D(map, rkP.zy).rgb * rkN.x + texture2D(map, rkP.xz).rgb * rkN.y + texture2D(map, rkP.xy).rgb * rkN.z;
         float rkH = dot(rkC, vec3(.3, .6, .1)); rkC = mix(vec3(rkH), rkC, .55); // no sun down here: little of its moss and rust
         diffuseColor.rgb *= rkC * (.55 + .6 * smoothstep(.2, .9, rkW.y)); // ledges catch the light, the risers between them stay dark`)
-        .replace('#include <normal_fragment_maps>', `
+        .replace('#include <normal_fragment_maps>', near ? `
+        { vec3 rkA = step(max(rkN.yzx, rkN.zxy), rkN), rkU = rkA.x > .5 ? vec3(0., 0., 1.) : vec3(1., 0., 0.), rkV = rkA.y > .5 ? vec3(0., 0., 1.) : vec3(0., 1., 0.);
+          vec2 rkQ = vec2(dot(rkP, rkU), dot(rkP, rkV)); const vec3 rkL = vec3(.3, .6, .1); const float rkE = .004;
+          float rk0 = dot(texture2D(map, rkQ).rgb, rkL), rkX = dot(texture2D(map, rkQ + vec2(rkE, 0.)).rgb, rkL) - rk0, rkY = dot(texture2D(map, rkQ + vec2(0., rkE)).rgb, rkL) - rk0;
+          vec3 rkG = rkU * rkX + rkV * rkY; rkG -= rkW * dot(rkG, rkW);
+          normal = normalize(normal - (viewMatrix * vec4(rkG, 0.)).xyz * 3.2); }` : `
         { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), r0 = cross(q1, normal), r1 = cross(normal, q0); float det = dot(q0, r0);
           normal = normalize(abs(det) * normal - .08 * sign(det) * (dFdx(rkH) * r0 + dFdy(rkH) * r1)); }`);
     };
-    made.set('bedrock', lit(m, 'bedrock', 0));
-  }
-  return made.get('bedrock') as THREE.MeshStandardMaterial;
+    m.customProgramCacheKey = () => (near ? 'cave' : 'bedrock');
+    return m;
 }
 
 /** What runs from the outfalls: a sheet that bends over the lip, streaked and thinning as it drops, and the foam where it lands. `y` is the lip, `to` the water's face. */
-export function falls(all: { x: number; y: number; z: number; turn: number }[], to: number) {
+export function falls(all: { x: number; y: number; z: number; turn: number }[], level: (p: { x: number; z: number; turn: number }) => number) {
   const pos: number[] = [], uv: number[] = [], foam: number[] = [], idx: number[] = [], N = 14, C = 6;
   for (const p of all) {
-    const c = Math.cos(p.turn), s = Math.sin(p.turn), drop = p.y - to;
+    const c = Math.cos(p.turn), s = Math.sin(p.turn), to = level(p), drop = p.y - to;
     const add = (x: number, y: number, z: number, u: number, v: number, f: number) => { pos.push(p.x + x * c + z * s, y, p.z - x * s + z * c); uv.push(u, v); foam.push(f); };
     const grid = (rows: number, cols: number, at: (i: number, k: number) => void) => {
       const b = pos.length / 3;

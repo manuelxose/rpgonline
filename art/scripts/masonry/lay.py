@@ -196,7 +196,7 @@ class Piece:
             # tints go past 1: stored at half
             c = np.column_stack([np.clip(col * 127.5, 0, 255), np.full(len(col), 255)]).round().astype('u1')
             at = dict(POSITION=data(p, 'VEC3', 5126, min=p.min(0).tolist(), max=p.max(0).tolist()), NORMAL=data(n, 'VEC3', 5126), COLOR_0=data(c, 'VEC4', 5121, normalized=True))
-            if slot not in ('plain', 'glow'): at['TEXCOORD_0'] = data(np.column_stack([uv[:, 0], 1 - uv[:, 1]]).astype('<f4'), 'VEC2', 5126)
+            if slot not in ('plain', 'glow', 'cave', 'brass', 'blood'): at['TEXCOORD_0'] = data(np.column_stack([uv[:, 0], 1 - uv[:, 1]]).astype('<f4'), 'VEC2', 5126)
             prims.append(dict(attributes=at, indices=data(tri.astype('<u4').ravel(), 'SCALAR', 5125), material=len(mats)))
             mats.append(dict(name=slot))
         doc = dict(asset=dict(version='2.0', generator='ashes masonry'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=self.name)], meshes=[dict(primitives=prims)], materials=mats, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
@@ -242,5 +242,6 @@ def materials():
         l.new(col, b.inputs['Base Color'])
         if glow: l.new(col, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = glow
         out[name] = m
-    simple('plain'); simple('glow', glow=6.0); simple('cloth', 'cloth'); simple('ceremonial', 'pave-ceremonial-color'); simple('rock', 'rock')
+    simple('plain'); simple('glow', glow=6.0); simple('cloth', 'cloth'); simple('ceremonial', 'pave-ceremonial-color'); simple('rock', 'rock'); simple('cave', 'rock'); simple('brass'); simple('blood')
+    for name, metal, rough in (('brass', 0.9, 0.35), ('blood', 0.0, 0.12)): b = out[name].node_tree.nodes['Principled BSDF']; b.inputs['Metallic'].default_value, b.inputs['Roughness'].default_value = metal, rough
     return out

@@ -287,7 +287,7 @@ export class GameComponent {
     return out;
   });
 
-  readonly clockHint = computed(() => (({ round: 'clockRound', bossFree: 'clockBossFree', ritual: 'clockRitual', raid: 'clockRaid' } as const)[this.map.def.clock?.rule ?? 'round']));
+  readonly clockHint = computed(() => (({ round: 'clockRound', bossFree: 'clockBossFree', ritual: 'clockRitual', raid: 'clockRaid', rite: 'clockRite' } as const)[this.map.def.clock?.rule ?? 'round']));
   readonly objectiveText = computed(() => {
     const s = this.view();
     if (!s) return '';

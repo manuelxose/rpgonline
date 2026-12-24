@@ -85,7 +85,9 @@ export interface MapDef {
 export const AUTO_GROUND = 'a';
 export const GROUNDS: Record<string, string> = { g: 'grass', d: 'dirt', m: 'mud', r: 'rock', v: 'gravel', s: 'stone', f: 'forest_floor', w: 'wet',
   // pavings of the masonry kit (render/art/pavement.ts)
-  l: 'flagstone', q: 'quayside', c: 'cobble', e: 'ceremonial', t: 'setts', x: 'ruined' };
+  l: 'flagstone', q: 'quayside', c: 'cobble', e: 'ceremonial', t: 'setts', x: 'ruined',
+  // and its caves: the walls and drops beside these are living rock
+  h: 'hewn', k: 'karst' };
 
 /** Light, sky, fog and surroundings of an outdoor map; every field is editable in the world creator. */
 export interface EnvironmentDef {

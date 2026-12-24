@@ -567,9 +567,7 @@ export function encounterProblems(map: GameMap): string[] {
   const amounts = (x: object) => { for (const [k, v] of Object.entries(x)) if (['n', 'add', 'share', 'perHero', 'hp', 'rounds', 'min', 'max', 'from', 'to', 'every', 'below'].includes(k)) need(Number.isFinite(v), `«${k}» debe ser un número`); };
   const actions = (list: ActionDef[] = []): void => { for (const a of list) { amounts(a); switch (a.type) {
     case 'flag': need(!!a.id, 'una marca no tiene nombre'); break;
-    case 'stain': need(!!enc.rite, 'manchar el suelo necesita un rito');
-    // falls through
-    case 'clock': case 'hurt': case 'tire': need(Number.isFinite(a.n), `«${a.type}» necesita una cantidad`); break;
+    case 'stain': case 'clock': case 'hurt': case 'tire': if (a.type === 'stain') need(!!enc.rite, 'manchar el suelo necesita un rito'); need(Number.isFinite(a.n), `«${a.type}» necesita una cantidad`); break;
     case 'end': need(['heroes', 'hollow'].includes(a.by) && !!a.outcome, 'un final necesita ganador y desenlace'); break;
     case 'status': need(['burning', 'immobilized', 'poisoned', 'stunned', 'shielded', 'blessed', 'weakened', 'taunting'].includes(a.status), `estado desconocido «${a.status}»`); break;
     default: need(false, `acción desconocida «${(a as { type: unknown }).type}»`); break;

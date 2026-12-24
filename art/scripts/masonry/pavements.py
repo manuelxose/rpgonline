@@ -120,6 +120,9 @@ KINDS = {
     'cobble': dict(seed=7, lay=lambda r: scattered(r, 760, 2), src='src_darkstone', src2='src_limestone', tint=(0.92, 0.86, 0.78), joint=0.026, sink=0.014, tilt=0.012, dome=0.024, damage=0.35, moss=0.22, wet=0.18, lost=0.02),
     'ceremonial': dict(seed=9, lay=lambda r: octagons(r, 8 / 6), src='src_limestone', tint=(0.80, 0.72, 0.62), joint=0.014, sink=0.008, tilt=0.006, dome=0.001, damage=0.85, moss=0, wet=0.12, lost=0.02, carved=0.36, settle=0.012, trodden=0.35, inlay=(0.42, 0.36, 0.34)),
     'setts': dict(seed=11, lay=lambda r: courses(r, 23, (0.28, 0.74), 0.022, 15), src='src_darkstone', src2='src_limestone', second=0.12, tint=(1.05, 0.96, 0.88), joint=0.022, sink=0.03, tilt=0.03, dome=0.01, damage=0.9, moss=0, wet=0.14, lost=0.022, rust=0.25, settle=0.03, trodden=0.5),
+    # the floors of the caves: bedrock split in great plates with grit in the cracks, and a darker one the water has worked
+    'hewn': dict(seed=17, lay=lambda r: scattered(r, 46, 0), src='src_limestone', src2='src_darkstone', second=0.25, tint=(0.62, 0.55, 0.46), joint=0.012, sink=0.05, tilt=0.045, dome=0.012, damage=2.2, moss=0.12, wet=0.12, lost=0.16),
+    'karst': dict(seed=19, lay=lambda r: scattered(r, 64, 0), src='src_darkstone', src2='src_limestone', second=0.45, tint=(1.45, 1.42, 1.38), joint=0.03, sink=0.06, tilt=0.05, dome=0.03, damage=1.6, moss=0.35, wet=0.95, lost=0.12),
     'ruined': dict(seed=13, lay=lambda r: laid(r, 0.4, [(3, 2), (2, 2), (4, 2), (2, 3), (2, 1), (3, 1), (1, 2)], 0.05), src='src_limestone', src2='src_darkstone', tint=(0.56, 0.52, 0.46), joint=0.032, sink=0.04, tilt=0.035, dome=0.004, damage=1.5, moss=0.3, wet=0.2, lost=0.34),
 }
 

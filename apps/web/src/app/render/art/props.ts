@@ -14,7 +14,7 @@ import {
 import { flameSprite, glyphTexture, paintGrain, softSprite, wardTexture } from './textures';
 import { masonry, type Family } from './stone';
 import { bake, live } from './bake';
-import { KIT, kitPiece, loadKit, type KitKind } from './kit-props';
+import { DECOR, KIT, kitPiece, loadKit, type KitKind } from './kit-props';
 import { stonesOf, tumble } from './rubble';
 import { Tweener, ease } from './tween';
 
@@ -1247,6 +1247,19 @@ export const createProp: CreateProp = (kind, opts = {}) => {
   }
 };
 
+const hazes = new Map<number, THREE.MeshBasicMaterial>();
+/** A soft pool of coloured light on the floor, one material per colour. */
+function haze(hue: number) {
+  let m = hazes.get(hue);
+  if (!m) {
+    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d')!, r = g.createRadialGradient(64, 64, 6, 64, 64, 64);
+    for (const [at, v] of [[0, 110], [0.25, 70], [0.55, 24], [1, 0]] as const) r.addColorStop(at, `rgb(${v},${v},${v})`);
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    hazes.set(hue, m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: hue, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -400 }));
+  }
+  return m;
+}
+
 /** A piece of the Blender kit with its states (kit-props.ts), one group each, made when first shown. */
 function kitProp(kind: KitKind, opts: PropOptions): Prop {
   const spec = KIT[kind], b = base(kind, opts, spec.ring), made = new Map<string, THREE.Object3D>();
@@ -1265,7 +1278,14 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
     addFlames(b, wick, y, camp ? 0.5 : 0.07, camp ? 3 : 1);
     addFlickerLight(b, 0xffa25a, camp ? 7 : 2.2, camp ? 6 : 3.4, new THREE.Vector3(x, y + 0.25, z), opts.quality);
   }
-  if (spec.rune) addFlickerLight(b, 0x4fdcff, 2.6, 4.2, new THREE.Vector3(...spec.rune), opts.quality);
+  if (spec.rune) {
+    const l = addFlickerLight(b, spec.hue ?? 0x4fdcff, spec.hue ? 7 : 2.6, spec.hue ? 5.5 : 4.2, new THREE.Vector3(...spec.rune), opts.quality);
+    if (spec.hue && !(kind in DECOR)) { // under the halls the lamps are baked: what may go out lays its own light on the floor
+      const pool = put(b.root, new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2), haze(spec.hue)));
+      pool.position.set(0, 0.03, 0); pool.raycast = () => {};
+      b.onUpdate.push((_, t) => { if (now === 'open') l.intensity = 0; pool.visible = now !== 'open'; pool.scale.setScalar(1 + 0.04 * Math.sin(t * 1.7)); });
+    }
+  }
   if (spec.warm) addFlickerLight(b, 0xffab5e, 3, 4.2, new THREE.Vector3(...spec.warm), opts.quality);
   b.setState = async (s, animate) => {
     const key = keyOf(s), old = made.get(now), next = spec.states[key];
