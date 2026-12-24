@@ -134,7 +134,7 @@ test('desde el libro: la portada, la victoria y el cáliz cobrado una vez', asyn
     const { service, simulate } = (window as any).__aothBook;
     service.begin();
     const p = service.prog(), advance = (until: string[]) => { for (let i = 0; i < 20; i++) { const b = service.prog(); if (until.includes(b.phase)) return; const c = b.scene && service.book().scenes[b.scene].choices; service.act(c && !b.chosen ? { type: 'choose', choice: c[0].id } : { type: 'next' }); } throw new Error(service.prog().phase + ' ' + service.prog().scene); };
-    for (const [hero, cls] of Object.entries({ kael: 'bulwark', sylra: 'arrow', eldric: 'pyromancer', maelis: 'warden' })) if (p) service.act({ type: 'class', hero, cls });
+    for (const [hero, cls] of Object.entries({ kael: 'bastion', sylra: 'watcher', eldric: 'sealwright', maelis: 'lightwarden' })) if (p) service.act({ type: 'class', hero, cls });
     advance(['map']);
     for (const to of ['rellegar', 'acolito', 'restos', 'kethiri']) { service.act({ type: 'go', to }); advance(['mission']); simulate('heroes'); advance(['map']); }
   });
