@@ -119,6 +119,18 @@
     "verdict": "PASS",
     "note": "Buey colosal de anatomía sólida, con cruz altísima, yugo, cadenas y cuernos bien resueltos; llena su 2×2 y los clips mantienen el peso y las articulaciones. Detalles menores: el pelo chamuscado es casi piel lisa en grupa y patas (perfil y espalda) y la costra repite un dibujo de celdas muy regular, el mismo de la Escoria Viva (vista desde arriba y juego)."
   },
+  "chalice_priestess": {
+    "verdict": "PASS",
+    "note": "Sacerdotisa de proporciones realistas, con máscara dorada de párpados cerrados que llora granates, diadema de rayos, estola bordada y el cáliz del que sube la sangre; se reconoce al instante en el juego, las dos manos sujetan bien y los clips aguantan. Detalles menores: el cordón dorado del cinturón asoma solo a trozos y sus puntas quedan al aire en la cadera derecha (perfil y render de cripta), las cadenillas se hunden en la falda y se ven como puntos sueltos (frente y 3/4), y el aro de la diadema es más ancho que la cabeza (vista alta y juego)."
+  },
+  "chalice_warden": {
+    "verdict": "PASS",
+    "note": "El yelmo en forma de copa rebosante, la ventana de cáliz del peto y la maza de incensario encendida dan una idea propia, muy legible en el juego, con acero ennegrecido creíble, proporciones realistas y buen agarre en reposo; los clips aguantan. Detalles menores: el mango de la maza se hunde en la cota de malla y su pomo dorado reaparece más abajo, separado a la vista (3/4, juego y fotograma 14), la malla se estira por delante, con una costura vertical y lascas (frente y render de cripta), hace un escalón rígido en la cadera (perfil), y el yelmo tiene alguna esquirla negra sobre los ojos (primer plano)."
+  },
+  "risen_penitent": {
+    "verdict": "PASS",
+    "note": "Muerto encorvado con el sudario roto y manchado, vendas en brazos y espinillas, pies descalzos, regueros de sangre en el vientre y una cara creíble de ojos sangrantes y boca abierta con dientes rotos; las piernas salen limpias bajo los jirones, se lee en el juego y los clips aguantan. Detalles menores: la mano izquierda se hunde en el muslo, donde solo asoman el pulgar y la punta de un dedo (frente y 3/4), y en la tela de la cadera (fotogramas 2 y 3), un trocito de venda flota suelto junto al codo izquierdo (render de cripta y fotograma 9) y el sudario de la cabeza recuerda a una melena larga (clips)."
+  },
   "forge_cinder": {
     "verdict": "PARTIAL",
     "note": "Se reconoce como criatura de fragua por la escoria agrietada con brasa en las juntas y se lee en el juego. El humo es una trenza maciza que parece una cola o un tentáculo, las patas son bloques casi iguales apilados como cuentas y no aparece ninguna cara (todas las vistas); bajo el cuerpo flotan esquirlas sueltas (perfil y render de cripta)."

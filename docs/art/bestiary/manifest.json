@@ -1635,9 +1635,9 @@
   ],
   "cellsFrom": "propuesta",
   "path": "apps/web/public/assets/models/characters/chalice_priestess.glb",
-  "kb": 2909,
-  "triangles": 88472,
-  "vertices": 81641,
+  "kb": 2912,
+  "triangles": 88478,
+  "vertices": 81764,
   "draws": 1,
   "bones": 29,
   "clips": [
@@ -1679,7 +1679,7 @@
    "cinematica": true,
    "juego": true
   },
-  "verdict": "PARTIAL"
+  "verdict": "PASS"
  },
  {
   "id": "chalice_warden",
@@ -1693,9 +1693,9 @@
   ],
   "cellsFrom": "propuesta",
   "path": "apps/web/public/assets/models/characters/chalice_warden.glb",
-  "kb": 3174,
-  "triangles": 80580,
-  "vertices": 82016,
+  "kb": 3113,
+  "triangles": 80568,
+  "vertices": 80941,
   "draws": 1,
   "bones": 28,
   "clips": [
@@ -1737,7 +1737,7 @@
    "cinematica": true,
    "juego": true
   },
-  "verdict": "PARTIAL"
+  "verdict": "PASS"
  },
  {
   "id": "risen_penitent",
@@ -1751,9 +1751,9 @@
   ],
   "cellsFrom": "propuesta",
   "path": "apps/web/public/assets/models/characters/risen_penitent.glb",
-  "kb": 2126,
-  "triangles": 60724,
-  "vertices": 54465,
+  "kb": 2244,
+  "triangles": 60458,
+  "vertices": 54992,
   "draws": 1,
   "bones": 28,
   "clips": [
@@ -1795,7 +1795,7 @@
    "cinematica": true,
    "juego": true
   },
-  "verdict": "PARTIAL"
+  "verdict": "PASS"
  },
  {
   "id": "forge_cinder",

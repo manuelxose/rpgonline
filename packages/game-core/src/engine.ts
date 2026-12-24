@@ -2909,7 +2909,7 @@ function debugCommand(ctx: Ctx, playerId: string, cmd: Extract<GameCommand, { ty
         }
         heroes(s).forEach((h, i) => { const c = spots[i]; if (!c) return; h.x = c.x; h.y = c.y; ctx.events.push({ type: 'moved', unitId: h.id, path: [c], mode: 'teleport' }); });
       }
-      setObjective(ctx, 'boss', 0);
+      if (ctx.map.def.objectives.some((o) => o.id === 'boss')) setObjective(ctx, 'boss', 0); // an encounter may name its goals otherwise
       break;
     }
     case 'downParty':

@@ -27,6 +27,11 @@ describe('La liturgia carmesí', () => {
     expect(JSON.parse(JSON.stringify(def))).toEqual(def);
   });
 
+  it('el atajo de pruebas al jefe funciona aunque aquí ninguna meta se llame «boss»', () => {
+    const r = applyCommand(start(), 'p', { type: 'debug', op: 'skipToBoss' }, { debug: true });
+    expect(r).toMatchObject({ ok: true });
+  });
+
   it('a cada hondura y a cada sello se llega, y a nadie le hace falta el santuario para ello', () => {
     const s = start(), map = getMap(ID), reach = computeReach(s, map, s.units['kael']!, 999);
     for (const id of SEALS) {

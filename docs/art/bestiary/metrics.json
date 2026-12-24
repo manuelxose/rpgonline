@@ -1340,12 +1340,12 @@
   "errors": []
  },
  "chalice_priestess": {
-  "fps": 33,
-  "drawMs": 2.8,
-  "calls": 134,
-  "triangles": 419494,
+  "fps": 31,
+  "drawMs": 3.3,
+  "calls": 132,
+  "triangles": 419496,
   "textures": 98,
-  "loadMs": 845,
+  "loadMs": 826,
   "turn": {
    "round": 3,
    "x": 19,
@@ -1356,12 +1356,12 @@
   "errors": []
  },
  "chalice_warden": {
-  "fps": 33,
-  "drawMs": 2.8,
-  "calls": 135,
-  "triangles": 411604,
-  "textures": 103,
-  "loadMs": 724,
+  "fps": 35,
+  "drawMs": 2.4,
+  "calls": 132,
+  "triangles": 411586,
+  "textures": 98,
+  "loadMs": 781,
   "turn": {
    "round": 3,
    "x": 19,
@@ -1372,11 +1372,11 @@
   "errors": []
  },
  "risen_penitent": {
-  "fps": 33,
-  "drawMs": 2.4,
-  "calls": 135,
-  "triangles": 391748,
-  "textures": 108,
+  "fps": 36,
+  "drawMs": 2.1,
+  "calls": 130,
+  "triangles": 391472,
+  "textures": 98,
   "loadMs": 727,
   "turn": {
    "round": 3,

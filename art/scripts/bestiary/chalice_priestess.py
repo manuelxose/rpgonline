@@ -30,7 +30,7 @@ MATS = dict(skin=M.skin((.72, .66, .63), (.56, .40, .39), (.33, .25, .29)), lip=
 
 def pieces():
     v = b.V; at = lambda x, y, z: HC + v(x, y, z); rng = np.random.default_rng(24)
-    head = b.head('skin', eye=None, lip='lip', tris=6200)
+    head = b.head('skin', eye=None, lip='lip', tris=6200); nk = lambda y: V(0, b.NY + y * k, J['Neck'][2] + .004 * k); head.cut(less(box(nk(-.06), v(.2, .125, .2)), limb(nk(-.13), nk(.10), .0565 * k, .0490 * k)), .003)  # thinner inside the hoops than they are
     # the mask: a sleeping face beaten in silver-gilt, from the brow to the wings of the nose
     ey = b.EL[1]; mk = Piece('mascara', .0019, at(-.115, -.10, -.05), at(.115, .145, .17), 7600, 'Head', blend=.01)
     low = lambda x, y, z: ey - F(.030 * k) - F(.034 * k) * step(.010 * k, .030 * k, np.abs(x)) * step(.086 * k, .055 * k, np.abs(x)) - y  # an arch over the mouth, points down the cheeks
@@ -52,7 +52,7 @@ def pieces():
     def hang(P): y = (P[:, 1] - b.NY) / k; hd = step(.0, .09, y); lw = step(-.14, -.48, y); lo = step(-.45, -.75, y); return {'Head': hd, 'Chest': (1 - hd) * (1 - lw), 'Cape': (1 - hd) * lw * (1 - lo), 'Hem': (1 - hd) * lw * lo}
     vl.weigh = hang
     # diadem: the rays of a monstrance, with her where the host would be
-    di = Piece('diadema', .0023, at(-.31, -.10, -.18), at(.31, .36, .15), 9500, 'Head', blend=.006); T = euler(-9); B0 = at(0, .058, -.010); bd = lambda t, r=1., y=0.: B0 + T @ V(np.sin(t) * .1015 * r, y, np.cos(t) * .1215 * r) * k
+    di = Piece('diadema', .0023, at(-.31, -.10, -.18), at(.31, .36, .15), 9500, 'Head', blend=.006); T = euler(-9); B0 = at(0, .058, -.010); bd = lambda t, r=1., y=0.: B0 + T @ V(np.sin(t) * .0945 * r, y, np.cos(t) * .1155 * r) * k
     for y0, rr in ((0, .0054), (.021, .0036)): di.add(path([bd(t, 1, y0) for t in np.linspace(0, 2 * np.pi, 40)], rr * k, 2), 'rim')
     for i in range(24): t = i * 2 * np.pi / 24; di.add(ball(bd(t, 1.02, .0105), .0058 * k), 'tear' if i % 4 == 0 else 'rim', None, .001)
     O = at(0, .040, -.088); X = lambda a, r, z=0.: O + T @ V(np.sin(a) * r, np.cos(a) * r, z) * k
@@ -63,18 +63,22 @@ def pieces():
         else: di.add(path([X(a + .030 * np.sin(6.5 * t) * (1 - .5 * t), .140 + L * t) for t in np.linspace(0, 1, 7)], [w * k, w * k, w * .95 * k, w * .85 * k, w * .7 * k, w * .5 * k, .0008], 4), 'gold', None, .002)
     for s in (1, -1): di.add(path([X(1.95 * s, .136), at(.108 * s, .010, -.055), bd(1.45 * s, 1.0, .004)], .0048 * k, 5), 'rim', None, .003).add(path([bd(1.30 * s, 1.04, -.004), at(.106 * s, -.020, .024), at(.104 * s, -.070, .026)], .0018 * k, 5), 'rim').add(gem(at(.104 * s, -.088, .026), (0, 1, 0), .0072 * k, .016 * k, .024 * k, 6), 'tear')
     # three robes, one over another: garnet to the floor, charcoal open in front, and a short garnet peplum
-    robe = b.piece('tunica', .0046, 8200, (-.48, 0, -.48), (.48, 1.55, .48)); b.cover(robe, b.torso(high=.0), 'garnet', .003, .022); b.skirt(robe, 'garnet', hem=.012, r=(.100, .285), folds=(15, .021), ragged=.006, power=1.15, flare=.105, thick=.0052); robe.weigh = b.follow(.32)
-    over = b.piece('manto', .0046, 9600, (-.50, 0, -.50), (.50, 1.55, .50)); b.cover(over, b.torso(low=-.02, high=-.030), 'coal', .012, .020); over.cut(limb(v(0, b.NY / k - .02, .15), v(0, b.WY / k + .05, .17), .030 * k, .010 * k), .004); b.skirt(over, 'coal', hem=.050, r=(.116, .312), folds=(10, .022), ragged=.010, power=1.15, flare=.112, thick=.0060, slit=(0, .40)); b.skirt(over, 'garnet', b.WY / k + .024, .70, (.130, .232), folds=(12, .013), ragged=.016, flare=.075, thick=.0056, slit=(0, .62), seed=1.)
+    robe = b.piece('tunica', .0046, 8200, (-.48, 0, -.48), (.48, 1.55, .48)); b.cover(robe, b.torso(high=.0), 'garnet', .003, .022); b.skirt(robe, 'garnet', hem=.012, r=(.100, .285), folds=(15, .021), ragged=.006, power=1.15, flare=.105, thick=.0070); robe.weigh = b.follow(.32)
+    over = b.piece('manto', .0046, 9600, (-.50, 0, -.50), (.50, 1.55, .50)); b.cover(over, less(b.torso(low=-.02, high=-.030), union(*[b.arm(q, .7, 1.9, .085) for q in 'LR'])), 'coal', .012, .020); over.cut(limb(v(0, b.NY / k - .02, .15), v(0, b.WY / k + .05, .17), .030 * k, .010 * k), .004); b.skirt(over, 'coal', hem=.050, r=(.116, .312), folds=(10, .022), ragged=.010, power=1.15, flare=.112, thick=.0060, slit=(0, .40)); b.skirt(over, 'garnet', b.WY / k + .024, .70, (.130, .232), folds=(12, .013), ragged=.016, flare=.075, thick=.0056, slit=(0, .62), seed=1.)
+    def lies(x, y, near=((0, 0),)):
+        """How far out the robes come at a place, or about it; where one of them is open it does not count."""
+        z = np.arange(.45 * k, .02, -.001)
+        return max(z[i[0]] for g in (over, robe) for e, h in near if len(i := np.flatnonzero(g.sample(np.stack([z * 0 + (x + e) * k, z * 0 + (y + h) * k, z], 1).astype(F)) <= 0)))
     for s in (1, -1):  # the stole, from the collar to below the knee
         q = [];
-        for y in (1.300, 1.20, 1.10, 1.02, .90, .75, .60, .45, .33): x = (.056 + .075 * step(.98, .30, y)) * s; q.append(over.fall(v(x, y, .6), (0, 0, -1), .5) if y > .98 else robe.fall(v(x, y, .6), (0, 0, -1), .6) + v(0, 0, .016)); q[-1] = q[-1] + v(0, 0, .007)
+        for y in (1.300, 1.20, 1.10, 1.02, .90, .75, .60, .45, .33): x = (.056 + .075 * step(.98, .30, y)) * s; q.append(V(x * k, y * k, lies(x, y) + .007 * k if y > .98 else lies(x, y, [(e, h) for e in (-.034, -.017, 0, .017, .034) for h in (-.05, 0, .05)]) + .009 * k))  # over whatever fold stands out most
         over.add(path(q, [.029 * k] * 3 + [.027 * k] * 2 + [.031 * k] * 2 + [.034 * k, .035 * k], 6, ((0, .12, 1), .16)), 'stole'); e = q[-1]
         for i in range(7): x = (-.030 + .010 * i) * k; over.add(path([e + (x, -.002, 0), e + (x * 1.05, -.030 * k, .004), e + (x * 1.1, -.058 * k, .006)], [.0036 * k, .0034 * k, .0042 * k], 4), 'rim')
     over.weigh = b.follow(.33); over.weigh.bare = less(over.weigh.bare, box((0, b.WY - .30 * k, 0), (1, .33 * k, 1)))
     slv = b.piece('mangas', .0042, 6400, (-.55, .45, -.34), (.55, 1.52, .34)); b.sleeves(slv, 'garnet', 0, 1.86, .003, .014, .07)
     for q, s in (('L', 1), ('R', -1)):
         A, E, H = J['Arm' + q], J['Forearm' + q], J['Hand' + q]; slv.add(less(ball(A + v(.010 * s, .010, 0), v(.069, .060, .070)), ball(A + v(.004 * s, -.004, 0), v(.056, .052, .057))), 'coal', 'Arm' + q, .012); b.cover(slv, b.arm(q, .1, 1.05, .078), 'coal', .012, .018, 0, 'Arm' + q); d = H - E
-        out = path([E + v(0, .015, 0), E * .55 + H * .45 + v(0, -.010, -.020), H * .86 + E * .14 + v(0, -.012, -.075), H * .80 + E * .20 + v(0, .0, -.205)], [.054 * k, .062 * k, .080 * k, .092 * k], 7, ((1, 0, 0), .46)); lip_ = half((0, -1, .0), H * .90 + E * .10); slv.add(both(less(out, grow(out, -.0100)), lip_), 'coal', 'Forearm' + q, .004)
+        out = path([E + v(0, .015, 0), E * .55 + H * .45 + v(0, -.010, -.020), H * .86 + E * .14 + v(0, -.012, -.075), H * .80 + E * .20 + v(0, .0, -.205)], [.054 * k, .062 * k, .080 * k, .092 * k], 7, ((1, 0, 0), .46)); lip_ = half((0, -1, .0), H * .90 + E * .10); slv.add(both(both(less(out, grow(out, -.0100)), lip_), half((0, 0, -1), H * .80 + E * .20 + v(0, 0, -.196))), 'coal', 'Forearm' + q, .004)  # open at its end, as a bell
     # collar: a gorget of three hoops, and a yoke of engraved plate hung with drops
     co = b.piece('collar', .0034, 9000, (-.24, 1.10, -.22), (.24, 1.56, .24), .02); co.bones = [(ball(v(0, b.NY / k + .055, 0), v(.09, .02, .09)), 'Neck'), (box(v(0, b.NY / k - .09, 0), v(.22, .09, .2)), 'Chest')]; ny = b.NY
     for i, (y, r) in enumerate(((.058, .0600), (.036, .0640), (.012, .0720))): c = (J['Neck'] * (1 - i / 3) + J['Neck'] * (i / 3)) * (0, 0, 1) + V(0, ny + y * k, .004 * k - .004 * i); u = unit(V(0, 1, .26)); co.add(both(less(limb(c - u * .014 * k, c + u * .014 * k, r * k), limb(c - u * .05, c + u * .05, (r - .0065) * k)), box(c, v(.1, .0125, .1), euler(15), .002)), 'gold', None, .001).add(ring(c + u * .0125 * k, u, r * k, .0032 * k), 'rim', None, .001)
@@ -88,7 +92,8 @@ def pieces():
     f = V(0, b.WY - .034 * k, 0); f[2] = max(over.fall((x, f[1], .6), (0, 0, -1), .6)[2] for x in (-.05 * k, .05 * k)) + .020 * k; gd.add(gem(f, (0, 1, .1), .019 * k, .022 * k, .034 * k, 6, .2), 'tear', 'Spine').add(ring(f, (0, .1, 1), .026 * k, .0040 * k, 1.4), 'rim', 'Spine', .002)
     for x, L in ((-.125, .21), (-.095, .27), (.118, .24)):
         p0 = V(x * k, b.WY - .030 * k, 0); p0[2] = over.fall((p0[0], p0[1] - .02, .6), (0, 0, -1), .6)[2] + .012; p1 = V(x * 1.25 * k, p0[1] - L * k, 0); p1[2] = over.fall((p1[0], p1[1], .6), (0, 0, -1), .6)[2] + .016; n = 12
-        for i in range(n): t = (i + .5) / n; gd.add(ring(p0 * (1 - t) + p1 * t, V(1, 0, 0) if i % 2 else V(0, 0, 1), .0062 * k, .0017 * k), 'rim', 'Pelvis')
+        out_ = lambda p: V(p[0], p[1], max(p[2], lies(p[0] / k, p[1] / k) + .008 * k))  # each link lies on the cloth
+        for i in range(n): t = (i + .5) / n; gd.add(ring(out_(p0 * (1 - t) + p1 * t), V(1, 0, 0) if i % 2 else V(0, 0, 1), .0062 * k, .0017 * k), 'rim', 'Pelvis')
         gd.add(ball(p1 - v(0, .014, 0), v(.0135, .0150, .0135)), 'gold', 'Pelvis').add(limb(p1 - v(0, .002, 0), p1 + v(0, .006, 0), .0062 * k), 'rim', 'Pelvis', .002).add(limb(p1 - v(0, .026, 0), p1 - v(0, .040, 0), .0040 * k, .0010 * k), 'rim', 'Pelvis', .002)
     # the cup
     w = J['WeaponL']; q = lambda x, y, z=0.: w + V(x, y, z) * k; cup = Piece('caliz', .0021, q(-.10, -.13, -.10), q(.10, .23, .10), 7200, 'WeaponL', blend=.004); bowl = lambda r, h, y0: ball(q(0, y0), v(r, h, r))

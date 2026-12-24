@@ -4,7 +4,7 @@ Generado con `npx tsx tools/bestiary-manifest.ts` a partir del inventario, las r
 
 Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: volumen, malla, UV, texturas horneadas, esqueleto, clips, GLB, `.blend` y láminas. No interviene ningún servicio de pago ni ningún modelo ajeno; la anatomía humana parte de la base CC0 de MPFB.
 
-**78 figuras** en el juego: 50 PASS, 28 PARTIAL, 0 BLOCKED.
+**78 figuras** en el juego: 53 PASS, 25 PARTIAL, 0 BLOCKED.
 
 - **PASS** exige modelo, materiales, esqueleto, clips, integración, retrato, láminas y captura en el juego, además del visto bueno de la revisión independiente.
 - El tamaño «inventario» está confirmado en las referencias; «reglas» es el que el juego ya usaba; «propuesta» es nuestro y está pendiente de confirmar.
@@ -48,9 +48,9 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 
 | Entrada | Figura propia | Id | Huella | Triángulos | Clips | Estado |
 |---|---|---|---|---|---|---|
-| LIT-1 | [Ivenna, La Sacerdotisa del Cáliz](#chalice_priestess) | `chalice_priestess` | 1×1 | 88.472 | 26 | PARTIAL |
-| LIT-2 | [Custodio del Cáliz, Armadura sin nadie dentro](#chalice_warden) | `chalice_warden` | 1×1 | 80.580 | 26 | PARTIAL |
-| LIT-3 | [Renacido, Llamado antes de tiempo](#risen_penitent) | `risen_penitent` | 1×1 | 60.724 | 26 | PARTIAL |
+| LIT-1 | [Ivenna, La Sacerdotisa del Cáliz](#chalice_priestess) | `chalice_priestess` | 1×1 | 88.478 | 26 | PASS |
+| LIT-2 | [Custodio del Cáliz, Armadura sin nadie dentro](#chalice_warden) | `chalice_warden` | 1×1 | 80.568 | 26 | PASS |
+| LIT-3 | [Renacido, Llamado antes de tiempo](#risen_penitent) | `risen_penitent` | 1×1 | 60.458 | 26 | PASS |
 | MON-001 | [Cenizón de Fragua, Lo que quedó encendido](#forge_cinder) | `forge_cinder` | 1×1 | 31.438 | 26 | PARTIAL |
 | MON-002 | [Centinela de la Cornisa, Gárgola de chapa](#ledge_sentinel) | `ledge_sentinel` | 1×2 | 83.540 | 26 | PARTIAL |
 | MON-003 | [Crustáceo de la Salmuera, Señor de los canales ciegos](#brine_crab) | `brine_crab` | 2×2 | 43.370 | 26 | PASS |
@@ -584,9 +584,9 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Materiales y paleta:** paño carbón y granate con cenefa de oro labrado, máscara dorada de párpados cerrados que llora granates
 - **Equipo:** cáliz del que sube la sangre en hilos y aguja de coser mortajas enhebrada en rojo
 - **En las reglas:** vida 20 + 5 por héroe, movimiento 3, defensa acero. Hilo de sangre (carmesí + ámbar, alcance 4); Ofrenda (apoyo); Gran invocación (apoyo).
-- **Modelo:** [`chalice_priestess.glb`](../../../apps/web/public/assets/models/characters/chalice_priestess.glb), 88.472 triángulos, 29 huesos, 26 clips, 1 dibujado, 2909 KB.
+- **Modelo:** [`chalice_priestess.glb`](../../../apps/web/public/assets/models/characters/chalice_priestess.glb), 88.478 triángulos, 29 huesos, 26 clips, 1 dibujado, 2912 KB.
 - **Láminas:** [vistas](chalice_priestess/turnaround.webp) · [clips](chalice_priestess/clips.webp) · [cinemática](chalice_priestess/cinematic.webp) · [en el juego](chalice_priestess/game.webp).
-- **Estado:** PARTIAL. Sin revisión independiente todavía.
+- **Estado:** PASS. Sacerdotisa de proporciones realistas, con máscara dorada de párpados cerrados que llora granates, diadema de rayos, estola bordada y el cáliz del que sube la sangre; se reconoce al instante en el juego, las dos manos sujetan bien y los clips aguantan. Detalles menores: el cordón dorado del cinturón asoma solo a trozos y sus puntas quedan al aire en la cadera derecha (perfil y render de cripta), las cadenillas se hunden en la falda y se ven como puntos sueltos (frente y 3/4), y el aro de la diadema es más ancho que la cabeza (vista alta y juego).
 
 <a id="chalice_warden"></a>
 
@@ -601,9 +601,9 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Materiales y paleta:** acero negro con óxido en los bordes, filetes de latón, malla y paño granate roto
 - **Equipo:** maza de incensario encendida
 - **En las reglas:** vida 8, movimiento 3, defensa obsidiana. Golpe de incensario (carmesí + ámbar).
-- **Modelo:** [`chalice_warden.glb`](../../../apps/web/public/assets/models/characters/chalice_warden.glb), 80.580 triángulos, 28 huesos, 26 clips, 1 dibujado, 3174 KB.
+- **Modelo:** [`chalice_warden.glb`](../../../apps/web/public/assets/models/characters/chalice_warden.glb), 80.568 triángulos, 28 huesos, 26 clips, 1 dibujado, 3113 KB.
 - **Láminas:** [vistas](chalice_warden/turnaround.webp) · [clips](chalice_warden/clips.webp) · [cinemática](chalice_warden/cinematic.webp) · [en el juego](chalice_warden/game.webp).
-- **Estado:** PARTIAL. Sin revisión independiente todavía.
+- **Estado:** PASS. El yelmo en forma de copa rebosante, la ventana de cáliz del peto y la maza de incensario encendida dan una idea propia, muy legible en el juego, con acero ennegrecido creíble, proporciones realistas y buen agarre en reposo; los clips aguantan. Detalles menores: el mango de la maza se hunde en la cota de malla y su pomo dorado reaparece más abajo, separado a la vista (3/4, juego y fotograma 14), la malla se estira por delante, con una costura vertical y lascas (frente y render de cripta), hace un escalón rígido en la cadera (perfil), y el yelmo tiene alguna esquirla negra sobre los ojos (primer plano).
 
 <a id="risen_penitent"></a>
 
@@ -618,9 +618,9 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Materiales y paleta:** lino sucio de tierra, vendas y piel gris con las marcas del rito todavía abiertas
 - **Equipo:** chapa de plomo del osario y sello de cera
 - **En las reglas:** vida 3, movimiento 3, defensa ceniza. Mano de mortaja (carmesí, Debilitado).
-- **Modelo:** [`risen_penitent.glb`](../../../apps/web/public/assets/models/characters/risen_penitent.glb), 60.724 triángulos, 28 huesos, 26 clips, 1 dibujado, 2126 KB.
+- **Modelo:** [`risen_penitent.glb`](../../../apps/web/public/assets/models/characters/risen_penitent.glb), 60.458 triángulos, 28 huesos, 26 clips, 1 dibujado, 2244 KB.
 - **Láminas:** [vistas](risen_penitent/turnaround.webp) · [clips](risen_penitent/clips.webp) · [cinemática](risen_penitent/cinematic.webp) · [en el juego](risen_penitent/game.webp).
-- **Estado:** PARTIAL. Sin revisión independiente todavía.
+- **Estado:** PASS. Muerto encorvado con el sudario roto y manchado, vendas en brazos y espinillas, pies descalzos, regueros de sangre en el vientre y una cara creíble de ojos sangrantes y boca abierta con dientes rotos; las piernas salen limpias bajo los jirones, se lee en el juego y los clips aguantan. Detalles menores: la mano izquierda se hunde en el muslo, donde solo asoman el pulgar y la punta de un dedo (frente y 3/4), y en la tela de la cadera (fotogramas 2 y 3), un trocito de venda flota suelto junto al codo izquierdo (render de cripta y fotograma 9) y el sudario de la cabeza recuerda a una melena larga (clips).
 
 <a id="forge_cinder"></a>
 
