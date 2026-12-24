@@ -146,9 +146,9 @@ Probabilidad exacta de cada bolsa, comprobada con sorteos en `gear.spec.ts`.
 
 | | Acto I sin comprar | Acto I, 300 de oro | Acto II sin comprar | Acto II, 650 de oro |
 |---|---:|---:|---:|---:|
-| Victorias | 95,0 % | 96,2 % | 59,6 % | 72,9 % |
-| Rondas | 12,2 | 11,9 | 15,7 | 14,0 |
-| Caídas del grupo | 5,1 | 4,2 | 15,0 | 9,8 |
+| Victorias | 94,2 % | 96,2 % | 57,9 % | 72,8 % |
+| Rondas | 12,2 | 11,9 | 15,5 | 14,0 |
+| Caídas del grupo | 5,1 | 4,2 | 14,0 | 9,5 |
 | Mejor turno (♥) | 32 | 34 | 44 | 38 |
 
 Con 40 partidas por casilla, una diferencia de menos de unos 20 puntos en una sola especialización no dice nada.
@@ -156,23 +156,23 @@ Con 40 partidas por casilla, una diferencia de menos de unos 20 puntos en una so
 | Victorias (%) | Acto I sin / con | Acto II sin / con |
 |---|---:|---:|
 | Segador de la Guardia | 100 / 93 | 65 / 73 |
-| Jornalero de la Siega | 93 / 98 | 38 / 45 |
+| Jornalero de la Siega | 93 / 98 | 40 / 45 |
 | Bastión del Hierro | 95 / 98 | 75 / 85 |
-| Caballero Gris | 88 / 95 | 40 / 65 |
+| Caballero Gris | 85 / 98 | 35 / 60 |
 | Quebrantador | 95 / 93 | 70 / 73 |
-| Herrero del Alba | 100 / 100 | 70 / 75 |
+| Herrero del Alba | 100 / 100 | 68 / 73 |
 | Artífice de Sellos | 98 / 100 | 68 / 90 |
-| Mareante | 85 / 88 | 25 / 50 |
+| Mareante | 78 / 90 | 25 / 68 |
 | Custodio de las Cenizas | 95 / 98 | 75 / 80 |
-| Pielmarcada | 85 / 90 | 28 / 57 |
+| Pielmarcada | 85 / 90 | 28 / 55 |
 | Geómetra del Velo | 100 / 100 | 73 / 83 |
 | Último Parroquiano | 83 / 85 | 25 / 33 |
 | Vigía del Umbral | 93 / 98 | 70 / 90 |
-| Mediador del Rescoldo | 100 / 100 | 83 / 85 |
+| Mediador del Rescoldo | 100 / 100 | 63 / 83 |
 | Tejedor de Penumbras | 100 / 100 | 60 / 73 |
-| Guardaluz | 100 / 98 | 70 / 90 |
+| Guardaluz | 100 / 98 | 70 / 88 |
 | Buscavetas | 100 / 98 | 57 / 78 |
-| Cronista del Eco | 100 / 100 | 80 / 88 |
+| Cronista del Eco | 98 / 100 | 78 / 85 |
 
 Qué dice:
 
@@ -188,8 +188,8 @@ Qué dice:
 | | Acto I: victorias | Caídas | Acto II: victorias | Caídas |
 |---|---:|---:|---:|---:|
 | Nadie tiene | 98 % | 2,5 | 85 % | 5,2 |
-| El Hueco tiene 1 | 95 % | 3,4 | 75 % | 5,6 |
-| El Hueco tiene 5 | 98 % | 3,5 | 63 % | 8,9 |
+| El Hueco tiene 1 | 95 % | 3,5 | 75 % | 5,6 |
+| El Hueco tiene 5 | 98 % | 3,7 | 63 % | 8,9 |
 | El Hueco tiene 5, tras dos derrotas | 95 % | 3,7 | 70 % | 8,4 |
 | El grupo tiene 2 | 98 % | 2,2 | 93 % | 4,8 |
 | El grupo tiene 4 | 98 % | 2,4 | 88 % | 4,7 |
@@ -202,11 +202,11 @@ Qué dice:
 
 `pnpm items:campaign 1 16 --trace`: 16 campañas de principio a fin, 144 misiones. La salida completa está en [objetos/campanas-simuladas.txt](objetos/campanas-simuladas.txt).
 
-- **124 de 144** misiones ganadas y **14 de 16** finales.
-- Tras una victoria se gana el 85 % de las siguientes (93 de 110); tras una derrota, 17 de 18. Perder no arrastra al grupo.
-- El grupo obtuvo 96 reliquias y el Hueco 16. De esas, 5 se recuperaron.
-- El Hueco llevó alguna a 34 misiones y las usó 13 veces a voluntad; el resto actúa sin decidirlo.
-- 143 compras de 44 cartas distintas. El oro final va de 0 a 60: el mercado absorbe lo que se gana.
+- **122 de 144** misiones ganadas y **14 de 16** finales.
+- Tras una victoria se gana el 82 % de las siguientes (89 de 108); tras una derrota, 19 de 20. Perder no arrastra al grupo.
+- El grupo obtuvo 94 reliquias y el Hueco 18. De esas, 5 se recuperaron.
+- El Hueco llevó alguna a 43 misiones y las usó 20 veces a voluntad; el resto actúa sin decidirlo.
+- 141 compras de 44 cartas distintas. El oro final va de 0 a 60: el mercado absorbe lo que se gana.
 
 ### Lo que salió mal y se corrigió
 
