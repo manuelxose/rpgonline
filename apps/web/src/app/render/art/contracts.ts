@@ -141,7 +141,7 @@ export interface PropOptions {
   /** Stone family of the dungeon, so frames and carvings match its masonry. */
   family?: Family;
   /** iron_gate: the building brings its own arch, so only the bars, as wide as the cell. */
-  barsOnly?: boolean;
+  barsOnly?: boolean | 'arch';
   /** The woodland's modelled pieces: a chest out there is one of them. */
   kit?: Promise<Kit>;
   /** Share of a brazier's glow: its coals burn out into a disc when seen from above under a dim vault. */

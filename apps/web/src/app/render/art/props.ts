@@ -274,7 +274,7 @@ function ironGate(opts: PropOptions): Prop {
       for (let y = 0.3; y < tall; y += 0.42) for (const z of [-1, 1]) bars.add(mesh(geo('rivet', () => new THREE.SphereGeometry(0.016, 6, 4)), iron, x, y, z * 0.036));
     }
     for (let y = 0.3; y < tall; y += 0.42) bars.add(mesh(box(1, 0.06, 0.07), iron, 0, y, 0));
-    return lifting(b, bars, 1.4);
+    return opts.barsOnly === 'arch' ? lifting(b, bars, 1.7, 0.2) : lifting(b, bars, 1.4); // the masonry's arches are open above: drawn up into the crown
   }
   const depth = 0.66;
   portal(b, famOf(opts), depth);
@@ -310,9 +310,8 @@ function lifting(b: Builder, bars: THREE.Group, up: number, slot = 1): Prop {
     const target = s === 'open' ? up : 0;
     const rest = () => { bars.position.y = target; bars.scale.y = target ? slot : 1; }; // up in its slot, not out through whatever is over the arch
     if (!animate) { rest(); return Promise.resolve(); }
-    const from = bars.position.y;
-    bars.scale.y = 1;
-    return b.tw.run(1.3, (k) => { bars.position.y = from + (target - from) * k; bars.position.x = Math.sin(k * 40) * 0.006 * (1 - k); }, ease.inOutCubic).then(rest);
+    const from = bars.position.y, tall = bars.scale.y, end = target ? slot : 1;
+    return b.tw.run(1.3, (k) => { bars.position.y = from + (target - from) * k; bars.scale.y = tall + (end - tall) * k; bars.position.x = Math.sin(k * 40) * 0.006 * (1 - k); }, ease.inOutCubic).then(rest);
   };
   return finish('iron_gate', b);
 }
