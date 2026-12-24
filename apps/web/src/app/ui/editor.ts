@@ -36,11 +36,14 @@ const DECOR_LABEL: Record<DecorKind, string> = {
   bay_shelf: 'Muro: estantería con ventana (2)', bay_window: 'Muro: ventana enrejada (2)', bay_saint: 'Muro: hornacina tallada (2)', bay_cloth: 'Muro: tapiz (2)', bay_arms: 'Muro: trofeo de armas (2)', bay_hearth: 'Muro: chimenea (2)',
   rosette: 'Rosa de los vientos (3 × 3)', carpet: 'Alfombra (3 × 2)', armillary: 'Esfera armilar', light_shaft: 'Haz de luz fría', study_table: 'Mesa de estudio', study_bench: 'Banco de estudio', reading_desk: 'Atril con vela', bookcase: 'Librería exenta', ladder: 'Escalera de mano', candelabrum: 'Candelabro', fire_basket: 'Brasero de hierro',
   arms_rack: 'Armero', arms_rack_b: 'Armero saqueado', workbench: 'Banco de trabajo', grindstone: 'Muela', anvil: 'Yunque con hoja al rojo', harness: 'Armadura en su percha', arms_spilt: 'Armas por el suelo (se pisa)', floor_drain: 'Rejilla de desagüe (se pisa)', tomes: 'Libros apilados y rollos', crates: 'Cajas', barrel_group: 'Toneles', store_shelf: 'Estante de almacén', rubble_heap: 'Montón de escombros',
+  furnace: 'Horno de cobre, sigue al primer medidor (3 × 3)', crucible: 'Crisol colgado de cadenas, sigue al primer medidor', vat_green: 'Cuba de líquido verde', vat_violet: 'Cuba de líquido violeta', alembic_green: 'Mesa de alambiques, verde', alembic_violet: 'Mesa de alambiques, violeta',
+  standard: 'Estandarte con pie', crane: 'Grúa de madera con caja', floor_pipes: 'Tuberías a ras de suelo', coal_heap: 'Montón de carbón', glass_dome: 'Cúpula acristalada (7 de ancho)', bay_banner: 'Muro: estandarte (2)', bay_pipes: 'Muro: tuberías y válvula (2)', bay_twilight: 'Muro: ventanal al crepúsculo (2)', bay_emblem: 'Muro: gran emblema (2)',
   sunk_column: 'Columna hundida', sunk_stump: 'Columna hundida, rota', water_light: 'Velas a flote', sluice: 'Compuerta con torno (2)', chain: 'Postes con cadena (2)',
 };
 const LOOK_LABEL: Record<PropLook, { es: string; en: string }> = {
   bundle: { es: 'Fardo', en: 'Bundle' }, coffer: { es: 'Arca', en: 'Coffer' }, shelf: { es: 'Anaquel', en: 'Shelf' }, rack: { es: 'Panoplia', en: 'Rack' }, tracks: { es: 'Huellas', en: 'Tracks' },
   scout: { es: 'Herido', en: 'Wounded scout' }, lectern: { es: 'Atril', en: 'Lectern' }, winch: { es: 'Torno', en: 'Winch' }, charm: { es: 'Amuleto', en: 'Charm' }, satchel: { es: 'Zurrón', en: 'Satchel' }, sunken: { es: 'Bulto bajo el agua', en: 'Shape under the water' }, seal: { es: 'Sello', en: 'Seal' },
+  still: { es: 'Alambique', en: 'Still' }, terminal: { es: 'Terminal de carga', en: 'Loading terminal' }, panel: { es: 'Mando con palanca', en: 'Lever panel' }, thermal: { es: 'Regulador térmico', en: 'Thermal regulator' }, cooling: { es: 'Compuerta de enfriamiento', en: 'Cooling sluice' }, purge: { es: 'Palanca de purga', en: 'Purge lever' },
 };
 const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   attributes: [{ id: 'strength', name: 'Fuerza' }, { id: 'knowledge', name: 'Saber' }, { id: 'will', name: 'Voluntad' }, { id: 'instinct', name: 'Instinto' }],
@@ -50,7 +53,8 @@ const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   endings: [{ id: 'light', name: 'salida a la luz' }, { id: 'flight', name: 'huida bajo el derrumbe' }, { id: 'buried', name: 'sepultados' }, { id: 'dark', name: 'se apagan las luces' }, { id: 'descent', name: 'bajada por la puerta abierta' }, { id: 'blast', name: 'la puerta volada' }],
   relics: Object.values(ITEMS).filter((i) => i.relic).map((i) => ({ id: i.id, name: i.name })),
   sides: [{ id: 'heroes', name: 'Los héroes' }, { id: 'hollow', name: 'El Hueco' }], acts: [{ id: '1', name: 'I' }, { id: '2', name: 'II' }],
-  rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }, { id: 'rite', name: 'por el rito de un enemigo' }], dice: [{ id: 'crimson', name: 'Carmesí' }, { id: 'amber', name: 'Ámbar' }],
+  rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }, { id: 'rite', name: 'por el rito de un enemigo' }], gaugeSays: [{ id: 'warned', name: 'pasa a zona de peligro' }, { id: 'calmed', name: 'vuelve a la calma' }, { id: 'broken', name: 'revienta' }], cargoIs: [{ id: 'out', name: 'se han entregado' }, { id: 'lost', name: 'se han perdido' }, { id: 'left', name: 'faltan por decidir' }],
+  dice: [{ id: 'crimson', name: 'Carmesí' }, { id: 'amber', name: 'Ámbar' }],
   looks: PROP_LOOKS.map((l) => ({ id: l, name: LOOK_LABEL[l].es })), items: Object.values(ITEMS).map((i) => ({ id: i.id, name: i.name })), enemies: Object.values(ENEMIES).map((e) => ({ id: e.id, name: e.name })),
 };
 const LEGEND: { ch: string; label: string; color: string }[] = [
@@ -675,12 +679,14 @@ export class EditorComponent {
       case 'goals': return ids((enc?.goals ?? []).map((g) => g.id));
       case 'props': return ids((enc?.props ?? []).map((p) => p.id));
       case 'supports': return ids((enc?.supports ?? []).map((p) => p.id));
+      case 'gauges': return ids((enc?.gauges ?? []).map((g) => g.id));
+      case 'cargo': return [...this.optionsOf('pools'), ...ids(enc?.cargo ? [enc.cargo.id] : [])];
       case 'crackable': return [{ id: 'weakest', name: 'el más débil' }, { id: 'random', name: 'uno al azar' }, ...this.optionsOf('supports')];
       case 'pools': return ids(Object.keys(enc?.pools ?? {}));
       case 'contents': return ids(Object.keys(enc?.contents ?? {}));
       case 'points': return ids(Object.keys(enc?.points ?? {}));
       case 'spawnPoints': return [...this.optionsOf('points'), ...(enc?.supports?.length ? [{ id: 'supports', name: 'junto al pilar más débil' }] : [])];
-      case 'gates': try { return ids(new GameMap(d).initialObjects().map((o) => o.id).filter((id) => /^(door|gate|lever|seal)/.test(id))); } catch { return []; }
+      case 'gates': try { return ids(new GameMap(d).initialObjects().map((o) => o.id).filter((id) => /^(door|gate|lever|seal)/.test(id) || !!d.lifts?.some((l) => l.id === id))); } catch { return []; }
       case 'maps': return [...this.savedList(), ...this.shipped.filter((m) => !this.saved()[m.id])].map((m) => ({ id: m.id, name: m.name }));
       default: return CHOICES[from] ?? [];
     }

@@ -15,6 +15,7 @@ import { flameSprite, glyphTexture, paintGrain, softSprite, wardTexture } from '
 import { masonry, type Family } from './stone';
 import { bake, live } from './bake';
 import { DECOR, KIT, kitPiece, loadKit, type KitKind } from './kit-props';
+import { buildMachine } from './machines';
 import { stonesOf, tumble } from './rubble';
 import { Tweener, ease } from './tween';
 
@@ -65,6 +66,7 @@ interface Builder {
   onUpdate: ((dt: number, t: number) => void)[];
   setState: (s: string, animate: boolean) => Promise<void>;
   ring: THREE.Mesh;
+  machine?: ReturnType<typeof buildMachine>;
 }
 
 function base(kind: PropKind, opts: PropOptions, ringRadius = 0.48): Builder {
@@ -82,6 +84,7 @@ function finish(kind: PropKind, b: Builder): Prop {
     kind,
     root: b.root,
     lights: b.lights,
+    machine: b.machine,
     update(dt, t) {
       b.tw.update(dt);
       for (const f of b.onUpdate) f(dt, t);
@@ -91,6 +94,7 @@ function finish(kind: PropKind, b: Builder): Prop {
     setHighlight(on) { hl = on; b.ring.visible = on; },
     dispose() {
       b.tw.finish();
+      b.machine?.dispose();
       b.root.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
         if (o instanceof THREE.Sprite) o.material.dispose();
@@ -1272,6 +1276,8 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
     for (const [k, o] of made) o.visible = k === key;
   };
   show('');
+  const machine = spec.machine && buildMachine(spec.machine, holder);
+  if (machine) { b.onUpdate.push((dt) => machine.update(dt)); b.machine = machine; }
   if (spec.fire) {
     const [x, y, z] = spec.fire, camp = kind === 'camp_fire' || kind === 'hearth', wick = put(holder, new THREE.Group());
     wick.position.set(x, 0, z);
@@ -1288,6 +1294,7 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
   }
   if (spec.warm) addFlickerLight(b, 0xffab5e, 3, 4.2, new THREE.Vector3(...spec.warm), opts.quality);
   b.setState = async (s, animate) => {
+    if (machine) return machine.set(s, animate);
     const key = keyOf(s), old = made.get(now), next = spec.states[key];
     if (!animate || !spec.motion || !(key !== now || s === 'falling' || spec.motion === 'float' || spec.motion === 'crank')) return show(s);
     await Promise.all([spec.states[now], next].map((p) => p && loadKit(p.model))).catch(() => {});

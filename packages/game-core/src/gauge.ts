@@ -47,6 +47,12 @@ const gaugeKept = (map: GameMap, u: Unit) => gaugesOf(map).find((g) => g.keeper?
 export const gaugeMarks = (map: GameMap, id: string): number[] =>
   [...new Set((encounterOf(map)?.triggers ?? []).flatMap((t) => (t.on.type === 'gauge' && t.on.id === id && t.on.at !== undefined ? [t.on.at] : [])))].sort((a, b) => a - b);
 
+/** Which part of its scale it is in: 0 quiet, 1 climbing, 2 past its warning, 3 at the top. */
+export function gaugeStage(g: GaugeDef, n: number): 0 | 1 | 2 | 3 {
+  const [mid, high] = g.warn ? [g.warn.below, g.warn.at] : [Math.round(g.max / 3), Math.round((g.max * 2) / 3)];
+  return n >= g.max ? 3 : n >= high ? 2 : n >= mid ? 1 : 0;
+}
+
 export function setupGauges(s: GameState, map: GameMap): void {
   delete s.gauges;
   const defs = gaugesOf(map);

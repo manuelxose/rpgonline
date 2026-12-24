@@ -34,7 +34,7 @@ export const UNDER_GLSL = /* glsl */ `
   }
   vec3 hfMist(vec3 w) {
     vec2 p = w.xz * .3 + vec2(hfTime * .03, hfTime * -.018);
-    p += vec2(hfNoise(p * 1.1 + 3.), hfNoise(p * 1.1 + 11.)) * 1.3; // it curls like smoke
+    p += vec2(hfNoise(p * 1.1 + 3.), hfNoise(p * 1.1 + 11.)) * (hfSpread > 1. ? .5 : 1.3); // it curls like smoke; seen whole, from far off, it must not marble
     float n = hfNoise(p) * .5 + hfNoise(p * 2.1 + 7.) * .27 + hfNoise(p * 4.3) * .15 + hfNoise(p * 8.9) * .08;
     if (hfSpread > 1.) return mix(hfSmoke, hfSmokeLit, smoothstep(.15, 1., n)); // round an open vault it is smoke, not veins nor waves
     return mix(vec3(.0045, .017, .0215), vec3(.026, .088, .1), smoothstep(.4, .84, n));

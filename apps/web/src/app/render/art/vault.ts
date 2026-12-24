@@ -651,7 +651,7 @@ export function vaultMist(map: GameMap) {
   heightFog.rooms.value.set(x0 - 1.5, z0 - 1.5, x1 + 1.5, z1 + 1.5);
   heightFog.under.value = 1; heightFog.ceiling.value = 1e3; heightFog.deep.value = map.minLevel * 0.5 - 0.6; const env = map.def.environment, sky = env?.surroundings.mountains ? new THREE.Color(env.heightFog?.color ?? env.fog.color) : null; // under a sky the mist has its colour
   heightFog.smoke.value.setRGB(0.008, 0.027, 0.033, THREE.LinearSRGBColorSpace); heightFog.smokeLit.value.setRGB(0.017, 0.055, 0.064, THREE.LinearSRGBColorSpace);
-  if (sky) { heightFog.smoke.value.copy(sky).multiplyScalar(0.16); heightFog.smokeLit.value.copy(sky).multiplyScalar(0.72); }
+  if (sky) { heightFog.smoke.value.copy(sky).multiplyScalar(0.24); heightFog.smokeLit.value.copy(sky).multiplyScalar(0.62); }
   heightFog.spread.value = map.def.environment?.surroundings.mountains ? 14 : 4.5;
   const group = new THREE.Group(), geo = new THREE.PlaneGeometry(260, 260).rotateX(-Math.PI / 2), mat = withHeightFog(new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
   group.name = 'surroundings';

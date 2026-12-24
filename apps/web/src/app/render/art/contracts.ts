@@ -12,6 +12,7 @@ import type * as THREE from 'three';
 import type { HeroId } from '@aoth/game-core';
 import type { BeastKind } from './bestiary';
 import type { KitKind } from './kit-props';
+import type { buildMachine } from './machines';
 import type { Family } from './stone';
 import type { Kit } from './woodland/kit';
 
@@ -85,6 +86,8 @@ export interface Miniature {
   setDead(): void;
   setSelected(selected: boolean, color?: number): void;
   /** Tints the base ring (e.g. red when targeted). null = off. */
+  /** The stance a keeper shows (gauge.ts): 'guard', 'channel', 'overheat', 'exposed'. */
+  setTemper?(is: string): void;
   setHighlight(color: number | null): void;
   dispose(): void;
 }
@@ -121,6 +124,8 @@ export interface Prop {
   update(dt: number, time: number): void;
   setState(state: string, animate: boolean): Promise<void>;
   setHighlight(on: boolean): void;
+  /** Its moving parts, if it is one of machines.ts. */
+  machine?: ReturnType<typeof buildMachine>;
   dispose(): void;
 }
 

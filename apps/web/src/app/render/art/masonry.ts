@@ -190,6 +190,42 @@ const set = (name: string, down: boolean) => {
 };
 
 const made = new Map<string, THREE.Material>();
+/** Cast iron and copper: the rock's own grain, from three sides of the piece as it was made, for the soot in it and where hands have rubbed it bright. */
+function metal(gloss: number, metalness: number) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(2.3, 2.3, 2.3), map: tex('rock', true, '/assets/textures/ground/'), roughness: 1 - gloss, metalness });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMtP; varying vec3 vMtN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMtP = position; vMtN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMtP; varying vec3 vMtN; float mtG;')
+      .replace('#include <map_fragment>', `
+        { vec3 n = pow(abs(normalize(vMtN)), vec3(4.)), p = vMtP * 1.15; n /= n.x + n.y + n.z; const vec3 l = vec3(.3, .6, .1);
+          mtG = smoothstep(.12, .62, dot(texture2D(map, p.zy).rgb, l) * n.x + dot(texture2D(map, p.xz).rgb, l) * n.y + dot(texture2D(map, p.xy).rgb, l) * n.z);
+          diffuseColor.rgb *= .5 + .8 * mtG; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + .42 - .6 * mtG, .16, 1.);');
+  };
+  return m;
+}
+/** What fills the glass: light through a liquid, deeper towards its middle, with bubbles that climb (or rise and burst, seen from above).
+ *  `tint`: a colour of its own and how far it has taken over; `boil`: how hard it goes. */
+export function fluidMaterial(tint = { value: new THREE.Vector4(0, 0, 0, 0) }, boil = { value: 1 }) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(0.5, 0.5, 0.5), roughness: 0.2 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { flTint: tint, flBoil: boil });
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 flTint; uniform float flBoil;').replace('#include <emissivemap_fragment>', `
+      { vec3 V = normalize(cameraPosition - vLmP), c = mix(vColor.rgb * 2., flTint.rgb, flTint.a), side = normalize(cross(vec3(0., 1., 0.), V));
+        float open = step(.75, inverseTransformDirection(normal, viewMatrix).y), n = abs(dot(normal, normalize(vViewPosition))), b = 0.; // a wide face to the sky boils from under it
+        vec2 q = mix(vec2(dot(vLmP, side), vLmP.y) * 10., vLmP.xz * 3.6, open);
+        for (int i = 0; i < 3; i++) {
+          float k = float(i); vec2 p = q * (1. + k * .6) + vec2(k * 3.7, -lmTime * (.7 + .5 * k) * flBoil * (1. - open)), at = floor(p); float h = lmHash(at + k * 17.), life = mix(1., fract(lmTime * (.25 + .5 * fract(h * 53.)) * flBoil + h * 9.), open);
+          float r = (.10 + .20 * fract(h * 7.)) * mix(1., 1.5 * sqrt(life), open), d = length(fract(p) - .5 - (vec2(fract(h * 17.), fract(h * 31.)) - .5) * .4);
+          b += step(.52, h) * (smoothstep(r, r * .8, d) - .7 * smoothstep(r * .8, r * .45, d)) * mix(1., smoothstep(1., .85, life), open);
+        }
+        float swirl = lmNoise(q * .22 + vec2(lmTime * .13 * flBoil, -lmTime * .09)) * .6 + lmNoise(q * .55 - lmTime * .17 * flBoil) * .4;
+        diffuseColor.rgb = c * .22;
+        totalEmissiveRadiance += c * c * (mix(.32 + .55 * pow(n, .8), .5, open) * mix(.55 + .8 * swirl, .10 + 1.9 * swirl * swirl, open) + b * mix(.55, .4, open)); }`);
+  };
+  m.customProgramCacheKey = () => 'fluid';
+  return lit(m, 'fluid', 0);
+}
 /** The baked limestone, a shade darker and colder: its warmth has to come from the fires. */
 const STONE = new THREE.Color(0.74, 0.79, 0.88);
 /** The material a slot of a mason_ piece stands for (lay.py). Tints are stored at half there. `fold`: for walls that go down. */
@@ -206,11 +242,17 @@ export function masonSlot(name: string, fold = false): THREE.MeshStandardMateria
   else if (name === 'ceremonial') m = new THREE.MeshStandardMaterial({ ...base, ...set('pave-ceremonial', false) });
   else if (name === 'rock') return bedrockMaterial();
   else if (name === 'cave') m = rockMaterial(new THREE.Color(3.1, 3.0, 2.85), true); // twice over for the kit's colours, and warmer than the crags outside
+  else if (name === 'iron') m = metal(0.48, 0.5);
+  else if (name === 'copper') m = metal(0.56, 0.55);
+  else if (name === 'glass') { // seen at its edges and where a lamp catches it
+    m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.08, transparent: true, depthWrite: false });
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.a = mix(.10, .60, pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.));'); };
+  } else if (name === 'fluid') { m = fluidMaterial(); made.set(key, m); return m; }
   else if (name === 'brass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.34, metalness: 0.85 });
   else if (name === 'blood') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.14 });
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.9 });
   if (fold) m.defines = { ...m.defines, USE_FOLD: 1 };
-  made.set(key, lit(m, key, name === 'glow' || name === 'cloth' ? 0 : 1));
+  made.set(key, lit(m, key, ['glow', 'cloth', 'glass', 'iron', 'copper'].includes(name) ? 0 : 1));
   return m;
 }
 export function pavingMaterial(kind: string) {
