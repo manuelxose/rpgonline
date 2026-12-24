@@ -32,7 +32,7 @@ import { crowFigure } from './art/crow-figure';
 import { pathWalk } from './path-walk';
 import { xray } from './art/roots';
 import { isPlant, plantFigure } from './art/root-figures';
-import { isKit, loadKit } from './art/kit-props';
+import { isKit, loadKit, stoodOn } from './art/kit-props';
 import { RiteFont, bloodStains } from './art/rite';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
@@ -677,6 +677,7 @@ export class BoardRenderer {
     }
     this.scene.add(this.terrain.group);
     if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;
+    if (this.vault) this.vault.decks.visible = this.terrain.deck?.visible ?? true;
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
     let x0 = 99, z0 = 99, x1 = 0, z1 = 0;
@@ -909,7 +910,7 @@ export class BoardRenderer {
         }
         switch (ch) {
           case 'P': if (this.vault) { this.addProp('vault_support', x, y); break; } if (this.ruins || m.def.roofKit === 'masonry') { void this.addProp(this.ruins ? 'vault_support' : 'support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : 'cracked', false); break; } if (!this.gorge) this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
-          case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
+          case 'T': if (!trunk.length && !m.def.decor.some((d) => stoodOn(d, x, y))) this.addProp('statue', x, y, 0); break;
           case ',': if (this.vault || this.ruins) { this.addProp('vault_debris', x, y); break; } if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.gorge && (!this.terrain || !wildRubble(m, x, y))) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
@@ -1654,6 +1655,7 @@ export class BoardRenderer {
     if (f === this.viewLevel && !force) return;
     if (this.terrain?.deck) {
       this.terrain.deck.visible = this.map.def.storeyLevel != null ? f === 1 : this.floorView !== 0;
+      if (this.vault) this.vault.decks.visible = this.terrain.deck.visible;
       this.matricesDirty = true;
     }
     const was = this.viewLevel;

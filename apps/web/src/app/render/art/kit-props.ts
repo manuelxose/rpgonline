@@ -10,7 +10,7 @@ import { masonSlot } from './masonry';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; /** The colour of the cold one, when it is not the runes' own; it goes out once the thing is open. */ hue?: number; warm?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Cells to each side of its own that it covers, all round. */ cover?: number; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; /** The colour of the cold one, when it is not the runes' own; it goes out once the thing is open. */ hue?: number; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'mason_coffer_closed' }, open: { model: 'mason_coffer_open' } };
@@ -84,6 +84,9 @@ export const DECOR = {
   ossuary: { bulk: [0.4, 0.3, 0.4], states: one('mason_ossuary') },
   crystals: { states: one('mason_crystals'), rune: [0, 0.8, 0], blaze: 4, hue: 0x58c8ff },
   dripstone: { bulk: [0.3, 0.3, 1], states: one('mason_dripstone') },
+  // the crucible pact (art/scripts/masonry/crucible.py): floors laid in a circle, whose arches and railing the vault look adds, and a way out over the mist
+  round_ring: { states: { '': null } }, round_pit: { states: { '': null }, cover: 2, warm: [0, 0.6, 0], blaze: 7 },
+  viaduct: { states: { '': null } },
   blood_roots: { states: one('mason_blood_roots') }, blood_roots_b: { states: one('mason_blood_roots_b') },
 } satisfies Record<string, KitSpec>;
 
@@ -107,6 +110,8 @@ export const KIT: Record<KitKind, KitSpec> = { ...DECOR, ...THINGS };
 export type DecorKind = keyof typeof DECOR;
 /** Whether a piece of decor takes up a cell: its own, and those a wide one runs over. */
 export function stoodOn(d: { kind: string; x: number; y: number; face: string }, x: number, y: number) {
+  const round = isKit(d.kind) ? KIT[d.kind].cover : undefined;
+  if (round) return Math.abs(d.x - x) <= round && Math.abs(d.y - y) <= round;
   const wide = isKit(d.kind) ? Math.floor((KIT[d.kind].bulk?.[0] ?? 0) + 0.1) : 0, side = d.face === 'E' || d.face === 'W';
   return Math.abs(d.x - x) <= (side ? 0 : wide) && Math.abs(d.y - y) <= (side ? wide : 0);
 }
