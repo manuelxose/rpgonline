@@ -408,7 +408,8 @@ export class BoardRenderer {
     const at = this.map.def.decor.flatMap((d) => (d.kind === 'furnace' ? [near(d, 'furnace', 15)] : d.kind === 'crucible' ? [near(d, 'cauldron', 17)] : /^(vat|alembic)_/.test(d.kind) ? [near(d, 'cauldron', 4)] : d.kind === 'fire_basket' ? [near(d, 'fire', 6)] : []));
     return at.some((s) => s.kind === 'furnace' || s.kind === 'cauldron') ? at : [];
   }
-  get deep() { return !this.env?.surroundings.mountains; }
+  /** Under the ground: neither woods nor heights around, so no wind to hear. */
+  get deep() { const around = this.env?.surroundings; return around?.terrain === 'none' && !around.mountains; }
   ear() {
     if (!this.woodland) return null;
     const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), t = this.target, near = THREE.MathUtils.clamp(1.25 - this.dist / 60, 0.45, 1);

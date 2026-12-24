@@ -277,7 +277,7 @@ Object.assign(BLOOD_BOOK.scenes, {
   crisol_gloves: { ...page('De vuestra talla', 'crisol-well', 'Os quitáis los guantes en la barca. Salen todos menos uno. Quien lo lleva puesto dice que no pasa nada, que está calentito.'),
     effects: [{ type: 'wound', hero: 'all', n: 1 }, { type: 'world', text: 'Vhar tiene apuntadas vuestras tallas. El crisol sigue encendido.' }] },
   crisol_apprentice: { ...page('El diecisiete', 'camp', 'Un muchacho se sienta a vuestro fuego y mete la mano dentro para colocar un leño. Es de loza hasta el codo. «Estaba en la lista», dice. «El diecisiete».',
-    'El niño le enseña la llama azul. El muchacho la coge con dos dedos, como un huevo, y se la devuelve sin romperla.'), layout: 'encounter',
+    'El niño le enseña la llama azul. El muchacho la coge con dos dedos, como un huevo.'), layout: 'encounter',
     choices: [
       { id: 'stay', label: 'Hacerle sitio', effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'Un aprendiz de la Orden viaja con la caravana.' }], outcome: [{ text: 'Se queda. Cocina mal, pero nunca se quema.' }] },
       { id: 'father', label: 'Decirle que un barquero pregunta por él', when: [{ flag: 'crisol_receipt' }], effects: [{ type: 'xp', n: 2 }, { type: 'world', text: 'El hijo del barquero ha vuelto a la laguna.' }], outcome: [{ text: '«¿Sigue cobrando doble de noche?». Se marcha antes del alba. En el embarcadero hay un recibo nuevo clavado en un poste. «Un hijo. Recibido».' }] },
