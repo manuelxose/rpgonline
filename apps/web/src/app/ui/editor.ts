@@ -7,7 +7,10 @@ import {
 import { SessionService } from '../core/session';
 import { graphicsPreset } from '../core/settings';
 import { BoardRenderer } from '../render/board';
+import { EditorArmouryComponent } from './editor-armoury';
+import { EditorCampaignComponent } from './editor-campaign';
 import { EditorEnvironment, type ContourBrush } from './editor-environment';
+import { EditorLootComponent } from './editor-loot';
 
 /**
  * Dev-only world creator (never in production builds: AppComponent imports it lazily behind DEV).
@@ -81,7 +84,7 @@ function load(): MapDef {
 
 @Component({
   selector: 'aoth-editor',
-  imports: [EditorEnvironment],
+  imports: [EditorArmouryComponent, EditorCampaignComponent, EditorEnvironment, EditorLootComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:pointerup)': 'painting = false', '(document:keydown)': 'keys($event)' },
   template: `
@@ -102,9 +105,11 @@ function load(): MapDef {
       <button class="btn small ghost" (click)="copy()">{{ copied() ? 'Copiado' : 'Copiar JSON' }}</button>
       <button class="btn small ghost" (click)="download()">Descargar .json</button>
       <label class="btn small ghost">Importar .json<input type="file" accept=".json,application/json" hidden (change)="upload($event)" /></label>
+      @for (d of desks; track d.id) { <button class="btn small ghost" [attr.data-testid]="'ed-' + d.id" [class.on]="desk() === d.id" (click)="desk.set(desk() === d.id ? 'map' : d.id)">{{ desk() === d.id ? 'Volver al mapa' : d.label }}</button> }
       <button class="btn small ghost" (click)="go()('menu')">Menú</button>
     </header>
-    <div class="ed-body">
+    @switch (desk()) { @case ('campaign') { <aoth-editor-campaign [go]="go()" /> } @case ('armoury') { <aoth-editor-armoury /> } }
+    <div class="ed-body" [style.display]="desk() === 'map' ? null : 'none'">
       <aside class="ed-tools">
         <div class="ed-modes">
           @for (m of modes; track m.id) { <button [class.on]="mode() === m.id" [attr.data-testid]="'ed-mode-' + m.id" (click)="mode.set(m.id)">{{ m.label }}</button> }
@@ -251,6 +256,7 @@ function load(): MapDef {
         </ul>
         @if (!env()) { <aoth-editor-environment [env]="underground()" [painting]="tool().kind === 'contour'"
           (brush)="tool.set($event)" (changed)="patch({ underground: $event })" /> }
+        <aoth-editor-loot [def]="def()" (changed)="patch({ loot: $event })" />
         <h3>Áreas</h3>
         @for (a of def().areas; track $index; let i = $index) {
           <div class="ed-area" [style.border-color]="areaColor(i)">
@@ -278,7 +284,10 @@ function load(): MapDef {
 })
 export class EditorComponent {
   private session = inject(SessionService);
-  readonly go = input.required<(screen: 'menu' | 'game') => void>();
+  readonly go = input.required<(screen: 'menu' | 'game' | 'book') => void>();
+  /** What the campaign sells and pays, instead of the map. */
+  readonly desks = [{ id: 'campaign', label: 'Campaña' }, { id: 'armoury', label: 'Armería' }] as const;
+  readonly desk = signal<'map' | 'campaign' | 'armoury'>('map');
   readonly legend = LEGEND;
   readonly shipped = Object.values(MAPS).filter((m) => m.id !== DRAFT_MAP_ID);
   readonly enemyDefs = Object.values(ENEMIES);

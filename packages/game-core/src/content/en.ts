@@ -2,6 +2,7 @@
  * English text for the game content. Spanish lives next to each definition (units.ts, abilities.ts…);
  * this table is keyed by the same ids and `i18n.spec.ts` checks it is complete.
  */
+import { CATALOG_EN } from './catalog';
 import { BEAST_EN } from './beasts';
 
 export interface UnitText { name: string; title: string; role: string; defenseLabel?: string; lore: string; bossText?: { intro: string; defensive: string; enraged: string; defeated: string } }
@@ -10,7 +11,8 @@ export interface MapText { name: string; intro: string; areas: Record<string, st
 export const CONTENT_EN: {
   units: Record<string, UnitText>;
   abilities: Record<string, { name: string; description: string }>;
-  items: Record<string, { name: string; description: string }>;
+  items: Record<string, { name: string; description: string; flavor?: string }>;
+  relics: Record<string, { name: string; description: string; flavor: string }>;
   statuses: Record<string, { name: string; description: string }>;
   maps: Record<string, MapText>;
   omens: Record<string, { name: string; description: string }>;
@@ -123,6 +125,7 @@ export const CONTENT_EN: {
     brasal_cart: { name: 'The Cart of Brasal', title: 'Supply cart', role: 'Must be escorted', lore: 'It carries grain, oil and medicine to Vallegrís. If it does not arrive, the village will not see out the winter.' },
   },
   abilities: {
+    ...CATALOG_EN.abilities,
     saber_cut: { name: 'Saber Cut', description: 'Ivory + 1 crimson + 1 amber in melee. ✦: Pierce 2.' },
     dirk_lunge: { name: 'Dirk Lunge', description: 'With the short blade: ivory + 1 crimson in melee. Pierce 2.' },
     steel_step: { name: 'Steel Step', description: 'If you have already moved and have not attacked yet, step onto an adjacent empty square: your next attack deals +1 damage. Costs 1 fatigue.' },
@@ -304,7 +307,9 @@ export const CONTENT_EN: {
     summon_acolytes: { name: 'Choir of Acolytes', description: 'Summons 2 Ashen Cultists at the reinforcement points.' },
     summon_hollow: { name: 'Call of the Hollow', description: 'Summons 2 Hollow Guards at the reinforcement points.' },
   },
+  relics: CATALOG_EN.relics,
   items: {
+    ...CATALOG_EN.items,
     watch_saber: { name: 'Watch Saber', description: 'One-handed. Saber Cut: ivory + 1 crimson + 1 amber; ✦: Pierce 2.' },
     watch_dirk: { name: 'Watch Dirk', description: 'One-handed, off hand. Dirk Lunge: ivory + 1 crimson, Pierce 2. It attacks on its own: its dice are never added to the saber\'s.' },
     ash_reliquary: { name: 'Ash Reliquary', description: 'Holds the vestiges. Shows Gather Vestiges.' },
@@ -323,18 +328,6 @@ export const CONTENT_EN: {
     vault_ember: {name:'The Ember', description:'Whoever carries it suffers 1 fatigue at the start of their turn. Take it out through an exit.'},
     passage_seal: {name:'Seal of Passage', description:'You leave through an exit without spending movement.'},
     oil_flask: {name:'Oil Flask', description:'Your next attack on a root deals +2 damage. Used up on its own.'},
-    last_flame_hammer: {name:'Hammer of the Last Flame', description:'Relic. +1 crimson melee die and +2 maximum health.'},
-    anvil_chain: {name:'Anvil Chain', description:'Relic. +1 ash defense die.'},
-    choir_lamp: {name:'Choir Lamp', description:'Relic. +1 to your heals and +1 crimson die on magic attacks.'},
-    seradyn_veil: {name:'Veil of Seradyn', description:'Relic. +1 ash defense die and +1 maximum health.'},
-    first_ember: {name:'First Ember', description:'Relic. +1 die on all your attacks.'},
-    pocket_anvil: {name:'Pocket Anvil', description:'Relic. +1 ash defense die and +2 maximum health.'},
-    slag_heart: {name:'Slag Heart', description:'Relic. +4 maximum health.'},
-    veiled_mirror: {name:'Veiled Mirror', description:'Relic. +1 crimson die and +1 range on magic attacks.'},
-    watcher_eye: {name:'Eye of the Watch', description:'Relic. +1 amber die and +2 range on ranged attacks.'},
-    ash_quill: {name:'Ash Quill', description:'Relic. +2 to your heals.'},
-    white_ash_seed: {name:'White Ash Seed', description:'Relic. +3 maximum health and +1 to your heals.'},
-    morvane_sickle: {name:'Morvane\'s Sickle', description:'Relic. +2 crimson melee dice.'},
     greater_potion: {name:'Greater Potion', description:'Restores 8 health to you or an adjacent ally.'},
     clean_elixir: {name:'Clean Elixir', description:'Removes Poisoned, Burning and Weakened and heals 3.'},
     runed_blade: {name:'Runed Blade', description:'+2 crimson dice on melee attacks.'},

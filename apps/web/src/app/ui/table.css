@@ -103,7 +103,7 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .hand .act:nth-child(4){transform:translateY(1px) rotate(2deg)}
 .hand .act:nth-child(5){transform:translateY(6px) rotate(4deg)}
 .hand .act.heroic {background:linear-gradient(#741d22,#551315) padding-box,var(--rim) border-box;box-shadow:0 0 0 1px #8f4e27,0 4px 9px #080305,0 0 12px #f4a9495c}
-.hand .act img {width:100%;height:calc(100% - 39px);object-fit:cover;border-radius:3px 3px 0 0; border:1px solid #bd9559}
+.hand .act :is(img,aoth-item-art) {width:100%;height:calc(100% - 39px);object-fit:cover;border-radius:3px 3px 0 0; border:1px solid #bd9559}
 .hand .act.off img {filter:saturate(.38) brightness(.77)}
 .hand .act .card-name {display:grid;place-items:center;flex:1;background:radial-gradient(ellipse,#fbecc6,#cba264);color:#301909;font:700 14px/1 var(--sans);padding:6px 2px 1px;box-shadow:inset 0 1px 4px #634321}
 .hand .act .sigil,.price,.hand kbd,.hand .act .cd {display:grid;place-items:center;position:absolute;background:#231714;border:1px solid #f3cb7e;color:#ffe7a7;border-radius:50%;box-shadow:0 2px 3px #000a}
@@ -220,7 +220,7 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .fold h3::before,.fold h3::after {content:"";height:1px;background:#a57747;flex:1}
 .cards {display:flex;align-items:stretch;gap:10px;padding:8px 5px 10px;overflow-x:auto;scrollbar-color:#895126 #dec58d;scrollbar-width:thin;scroll-snap-type:x proximity}
 .socket,.pack .object-card {flex:0 0 146px;scroll-snap-align:start}
-.socket {display:grid;flex:1 1 0;min-width:0;border-radius:9px}
+.socket {display:grid;flex:1 0 128px;min-width:0;border-radius:9px}
 .object-card,.camp-choice {
   --edge:#795730;display:flex;flex-direction:column;align-items:stretch;position:relative;min-width:0;gap:3px;
   min-height:197px;padding:5px;border:3px double var(--edge);border-radius:8px;text-align:center;
@@ -240,6 +240,20 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .empty-stack::after {rotate:7deg;translate:9px 0;background:url('/art/emboss.svg') center/100% 100%,repeating-linear-gradient(45deg,#965b270d 0 3px,#592b0714 3px 5px)}
 .face {display:grid;position:relative;gap:4px;padding:0;background:none;color:#381c0e;border:none;text-align:center}
 .face:disabled {opacity:.85}
+.face aoth-item-art {height:78px;border-radius:4px;border:1px solid var(--edge)}
+.stub aoth-item-art {width:100%;height:100%;border-radius:3px}
+.wear-no {font:700 12px/1.1 var(--sans);color:#8e1b12}
+.peek {position:absolute;z-index:30;right:12px;bottom:calc(100% + 8px);display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.peek aoth-item-card,.prize aoth-item-card,.relic-card {width:248px}
+.worn-now {font:700 12px var(--sans);color:#6d4c2a;text-align:center;border-top:1px solid #b78147;padding-top:3px}
+.hollow-relics {display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.hollow-relics::before {content:attr(aria-label);flex-basis:100%;font:700 12px var(--sans);color:#ffb09c;text-shadow:0 1px 3px #000}
+.hollow-relics button {width:40px;height:40px;padding:0;border-radius:50%;overflow:hidden;border:2px solid #a83a2e;background:#10070c;box-shadow:0 0 0 2px #17101a,0 0 12px #a8202066;cursor:pointer}
+.hollow-relics button:is(:hover,:focus-visible,.on) {border-color:#ffb09c}
+.hollow-relics aoth-item-art {width:100%;height:100%}
+.relic-card {position:absolute;z-index:16;left:206px;top:58px}
+.prize {position:absolute;z-index:28;left:50%;top:84px;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:7px;max-width:300px;padding:12px 16px;text-align:center;color:#f3dfae;background:#150e10f0;border:1px solid #9e7645;border-radius:10px;box-shadow:0 8px 26px #000a;cursor:pointer}
+.prize h2 {font-size:17px} .prize p {margin:0;font:14px/1.25 var(--sans)}
 .face img,.camp-choice img {width:100%;height:78px;object-fit:cover;object-position:50% 36%;border-radius:4px;border:1px solid var(--edge);pointer-events:none}
 .face small,.camp-choice i {position:absolute;top:-3px;left:-4px;max-width:100%;padding:3px 6px;font:bold 11px/1.1 var(--sans);color:#ffedc9;background:var(--edge);border:1px solid #e6bd77;border-radius:3px;box-shadow:0 2px 3px #32170377}
 .face b,.camp-choice b {font:700 14px/1.06 var(--serif);overflow-wrap:anywhere}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ASHES_CHAPTER_1 } from './content/ashes-chapter-1';
 import { ROSTER } from './content/units';
 import {
-  ASHES_BOOK as book, bookGame, bookHealth, bookStep, castBook, choicesOf, classesOf, destinations, entrance, gradeOf, ITEMS, shopAt, pageOf, restoreBook, startBook,
+  ASHES_BOOK as book, bookGame, bookHealth, bookStep, castBook, choicesOf, classesOf, destinations, entrance, gradeOf, ITEMS, marketDeck, shopAt, pageOf, restoreBook, startBook,
   type BookAction, type BookProgress, type Condition, type Grade, type HeroId, type MissionReport, type Victor,
 } from './index';
 
@@ -312,7 +312,7 @@ describe('Chapter I in the campaign book', () => {
       for (const [flags, n] of [[[], 5], [['streets_lost'], 3]] as const) {
         const camp = { ...at('c1_dawn', { flags: [...flags], events: book.events.map((e) => e.id) }), phase: 'camp' as const, scene: undefined };
         const p = step(camp, { type: 'next' });
-        expect([p.phase, p.market!.shown.length, p.market!.shown.length + p.market!.deck.length]).toEqual(['shop', n, 8]);
+        expect([p.phase, p.market!.shown.length, p.market!.shown.length + p.market!.deck.length]).toEqual(['shop', n, marketDeck(1).length]);
       }
     });
   });

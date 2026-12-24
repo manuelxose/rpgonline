@@ -26,7 +26,7 @@ export interface DieFace { id: string; symbols: Partial<Record<DieSymbol, number
 /** `face`: index among the die's faces. The id is `faceOf(roll).id`; the side of the cube that shows it is the client's business. */
 export interface DieRoll { die: DieId; face: number }
 /** One die thrown again, in the order it happened: its place in the pool, the face it had and the one that stays. */
-export interface Reroll { index: number; from: number; to: number; by: 'second_reading' | 'omen' | 'beast' }
+export interface Reroll { index: number; from: number; to: number; by: 'second_reading' | 'omen' | 'beast' | 'gear' }
 
 export type StatusId = 'burning' | 'immobilized' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
 
@@ -38,7 +38,8 @@ export interface StatusEffect {
   value?: number;
 }
 
-export type EquipSlot = 'weapon' | 'offhand' | 'trinket';
+/** Two hands, one armour and two accessories (REGLAMENTO §10). An item names `trinket`; `trinket2` is only the second place for one. */
+export type EquipSlot = 'weapon' | 'offhand' | 'armor' | 'trinket' | 'trinket2';
 
 export interface Unit {
   id: string;
@@ -81,8 +82,10 @@ export interface Unit {
   captain?: boolean;
   /** Heralds: health added for the party size (§17). */
   bonusHp?: number;
-  /** Heralds: relic of the Hollow carried this mission (REGLAMENTO §20.5). */
+  /** Relic of the Hollow a herald carries, or that its whole group shares (REGLAMENTO §20.5). */
   relic?: string;
+  /** Times each effect of its gear has answered, by `item#effect`, and when: the round, or 0 for the whole mission (gear.ts). */
+  spent?: Uses;
   /** Left the board through the city gate (INT-B): gone, not killed. */
   escaped?: boolean;
   /** Monsters in Act II: second values (REGLAMENTO §20.6). */
@@ -141,6 +144,7 @@ export interface Unit {
   loud?: number;
 }
 
+export type Uses = Record<string, { n: number; at: number }>;
 export type Stance = 'fury' | 'dance' | 'perch';
 export type ZoneKind = 'seal' | 'convergence' | 'anchor' | 'chamber' | 'gloom' | 'snare' | 'wall' | 'sector' | 'sanctuary' | 'memory' | 'motif' | 'ash_veil' | 'servant';
 /** A lasting mark of a hero's card on the board. It blocks nothing and nobody attacks it; it goes when its owner falls. */
@@ -304,6 +308,14 @@ export interface GameState {
   /** Campaign setup kept for the next section: Act II and the herald relics not yet handed out. */
   act?: 2;
   relics?: string[];
+  /** What the Hollow does with them this mission: the one over the whole encounter, uses, those lost with their bearer, and why (arsenal.ts). */
+  arsenal?: { field?: string; spent?: Uses; lost?: string[]; /** Relics that have seen this mission: who bore each one and how often it answered. */ brought?: Record<string, { by: string; used: number }>; why: string[] };
+  /** Missions the party has lost in a row: the Hollow brings one relic less (arsenal.ts). */
+  mercy?: number;
+  /** Chest pools drawn from: what is left in each bag, by entry (loot.ts). */
+  bags?: Record<string, number[]>;
+  /** Gold found in chests, credited once with the mission's result. */
+  goldFound?: number;
   log: LogEntry[];
   /** Last AI decision explanations (debug panel). */
   aiTrace: string[];
@@ -323,8 +335,8 @@ export type GameCommand =
   | { type: 'move'; heroId: string; to: Cell }
   | { type: 'ability'; heroId: string; abilityId: string; target: Target }
   | { type: 'interact'; heroId: string; objectId: string; attribute?: FissureAttribute }
-  | { type: 'useItem'; heroId: string; itemId: string; targetId?: string }
-  | { type: 'equip'; heroId: string; itemId: string }
+  | { type: 'useItem'; heroId: string; itemId: string; targetId?: string; cell?: Cell }
+  | { type: 'equip'; heroId: string; itemId: string; slot?: EquipSlot }
   | { type: 'unequip'; heroId: string; slot: EquipSlot }
   | { type: 'revive'; heroId: string; targetId: string }
   | { type: 'rest'; heroId: string }
@@ -391,7 +403,9 @@ export type GameEvent =
   | { type: 'status'; targetId: string; status: StatusId; added: boolean; rounds?: number; value?: number }
   | { type: 'object'; objectId: string; state: string; byId?: string }
   | { type: 'areaRevealed'; areaId: string; enemyIds: string[] }
-  | { type: 'loot'; heroId: string; itemIds: string[]; objectId?: string }
+  | { type: 'loot'; heroId: string; itemIds: string[]; objectId?: string; gold?: number; found?: string }
+  /** An item or a relic did something: `text` names the effect in the chronicle. */
+  | { type: 'gear'; unitId: string; itemId: string; targetId?: string }
   | { type: 'trap'; unitId: string; objectId: string; damage: number }
   | { type: 'revived'; unitId: string; byId: string; hpAfter: number; dice?: DieRoll[] }
   /** An attribute test (§9): passed with no more ▲ than `limit`. */

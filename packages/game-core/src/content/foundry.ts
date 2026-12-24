@@ -36,7 +36,7 @@ export const FOUNDRY_CHANNEL_MAP: MapDef = {
   loot: {
     '5,2': ['healing_potion'],
     '2,7': ['antidote'],
-    '14,3': ['healing_potion'],
+    '14,3': ['pool:chest_act2'],
     '16,7': ['greater_potion'],
   },
   decor: [],
@@ -82,7 +82,7 @@ export const FOUNDRY_CRUCIBLE_MAP: MapDef = {
   loot: {
     '2,10': ['healing_potion'],
     '3,11': ['antidote'],
-    '16,10': ['healing_potion'],
+    '16,10': ['pool:chest_hollow'],
     '16,11': ['greater_potion'],
   },
   decor: [],

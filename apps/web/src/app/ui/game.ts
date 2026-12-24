@@ -9,6 +9,7 @@ import {
 import {
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
+  handUse, useBlock, useTargets, fieldRelic, ref, type UseTarget,
   canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
   attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
@@ -24,18 +25,18 @@ import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Barks } from '../game/barks';
 import { Presenter, noHarmKey } from '../game/presenter';
 import { AttractMode } from '../game/attract';
-import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
+import { ABILITY_ICON, IconComponent } from './icon';
+import { ItemArtComponent, ItemCardComponent, itemIcon, slotKey, wearText } from './item-card';
 import { OptionsComponent, HowToComponent } from './panels';
 import { MISSION_INTROS, MissionIntroComponent } from './mission-intro';
 
 type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: string } | { kind: 'none' } | {kind:'token'; id:string};
 const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
-const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
 
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar],
+  imports: [IconComponent, ItemArtComponent, ItemCardComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -580,7 +581,15 @@ export class GameComponent {
     for (const o of Object.values(s.objects)) if (o.kind === 'trap' && o.state === 'armed') cells.push({ cell: o, kind: 'hazard' });
     const m = this.mode();
     const previewAbility = this.hoverAbility() ?? (m.kind === 'ability' ? m.abilityId : null);
-    if (u && m.kind==='token' && !previewAbility) {
+    if (u && m.kind==='token' && handUse(u,m.id) && !previewAbility) {
+      const e = handUse(u,m.id)!.e, kind: OverlayKind = e.to==='foe' || e.to==='blast' ? 'attack' : e.to==='spot' ? 'reach' : 'heal', h = this.hover();
+      for (const tg of this.spots(m.id)) {
+        const at = tg.unitId ? s.units[tg.unitId]! : tg.cell!;
+        cells.push({cell:at, kind});
+        if (tg.unitId) hl.set(tg.unitId, kind==='attack' ? pal.attack : pal.heal);
+      }
+      if (h && e.to==='blast' && cells.some(c => c.cell.x===h.x && c.cell.y===h.y)) for (const c of areaCells(this.map,h,e.radius ?? 0)) cells.push({cell:c, kind:'target'});
+    } else if (u && m.kind==='token' && !previewAbility) {
       for (const target of Object.values(s.units)) if (this.acceptsToken(m.id,u,target)) {
         cells.push({cell:target, kind:'heal'});
         hl.set(target.id,pal.heal);
@@ -618,12 +627,13 @@ export class GameComponent {
     this.session.send(cmd);
   }
 
-  readonly held = signal<{id:string; x:number; y:number; art:boolean; label:string; icon:string} | null>(null);
+  readonly held = signal<{id:string; x:number; y:number; art:boolean; label:string; icon:string; item?:string} | null>(null);
   readonly recipients = computed(() => {
     const m=this.mode(), u=this.selected(), s=this.view();
     const ids = new Set<string>();
     if (!u || !s || !this.selectedCanAct()) return ids;
-    if (m.kind==='token') {
+    if (m.kind==='token' && handUse(u,m.id)) for (const tg of this.spots(m.id)) { if (tg.unitId) ids.add(tg.unitId); }
+    else if (m.kind==='token') {
       for (const target of Object.values(s.units)) if (this.acceptsToken(m.id,u,target)) ids.add(target.id);
     } else if (m.kind==='ability') {
       const a=ABILITIES[m.abilityId];
@@ -642,12 +652,49 @@ export class GameComponent {
     const ids = this.selected()?.inventory ?? [];
     return [...new Set(ids)].map(id => ({id, item: ITEMS[id]!, count: ids.filter(x=>x===id).length}));
   });
-  readonly consumables = computed(() => this.pack().filter(card => card.item.kind==='consumable' && !!card.item.use)); // passive ones (oil flask) are not drunk
+  readonly consumables = computed(() => this.pack().filter(card => card.item.kind==='consumable' && (!!card.item.use || !!handUse(this.selected()!,card.id)))); // passive ones (oil flask) are not drunk
   itemAction(id:string) {
     const skill=ITEMS[id]?.classSkill;
     return skill ? ABILITIES[skill] : weaponCard(id);
   }
   itemArt(id:string) { return illustrationOf(id); }
+  /** The card of a catalogue weapon shows its weapon. */
+  weaponOf(id:string) { return ABILITIES[id]?.weapon; }
+  /** Where an item with a use of its own (docs/OBJETOS.md) can be used now: the engine's own answer. */
+  private spots(id:string): UseTarget[] {
+    const u=this.selected(), s=this.view();
+    return u && s && this.selectedCanAct() && !this.blockingHero() ? useTargets(s,this.map,u,id) : [];
+  }
+  hasUse(id:string) { const u=this.selected(); return !!u && !!handUse(u,id); }
+  canUse(id:string) { return this.hasUse(id) ? this.spots(id).length>0 : this.canPlayItem(); }
+  /** The word on its button, with what the use costs. */
+  useLabel(id:string) {
+    const u=this.selected(), use=u && handUse(u,id), c=use ? use.e.cost : undefined;
+    return use ? [t('use'),...(c?.ap ? [`${c.ap} ${t('ap')}`] : []),...(c?.fatigue ? [t('costFatigue',{n:c.fatigue})] : []),...(c?.hp ? [t('costHp',{n:c.hp})] : [])].join(' · ') : `${t('playCard')} · 1 ${t('ap')}`;
+  }
+  /** Why it cannot be used now. */
+  useNote(id:string) {
+    const u=this.selected(), s=this.view();
+    if (!u || !s || !this.selectedCanAct() || !this.hasUse(id) || this.canUse(id)) return '';
+    const why=useBlock(s,this.map,u,id,{});
+    return tm({key: !why || why==='pickEnemy' || why==='pickAlly' || why==='pickCell' ? 'itemNoUse' : why, args:{item:ref.item(id)}});
+  }
+  wearNote(id:string) { const u=this.selected(); return u ? wearText(u.defId,u.equipment,id) : ''; }
+  useItem(id:string) {
+    const u=this.selected(), spots=this.spots(id);
+    if (!u || !spots.length) { this.session.toast(this.useNote(id) || t('noValidTargets')); return; }
+    this.browsing.set(null);
+    if (!spots[0]!.unitId && !spots[0]!.cell) { this.send({type:'useItem',heroId:u.id,itemId:id}); return; }
+    this.mode.set({kind:'token',id});
+    this.hoverAbility.set(null);
+  }
+  /** Card being read in full, beside what is worn in its place. */
+  readonly peek = signal<string|null>(null);
+  readonly peekWorn = computed(() => {
+    const id=this.peek(), u=this.selected(), slot=id && ITEMS[id]?.slot;
+    if (!u || !slot || Object.values(u.equipment).includes(id)) return null;
+    return slot==='trinket' ? (u.equipment.trinket2 ? u.equipment.trinket ?? null : null) : u.equipment[slot] ?? null;
+  });
   readonly abilitiesOf = abilitiesOf;
   readonly abilityRange = abilityRange;
   readonly canPlayItem = computed(() => this.selectedCanAct() && !this.blockingHero() && !!this.selected()?.ap);
@@ -688,6 +735,7 @@ export class GameComponent {
     this.endPull();
     this.stopDrag();
     this.clearTarget();
+    this.peek.set(null);
     this.browsing.set(this.browsing() ? null : this.selected()?.id ?? this.mine()[0] ?? null);
     this.audio.play('parchment');
   }
@@ -704,6 +752,7 @@ export class GameComponent {
     this.hover.set(null);
   }
   playItem(id: string) {
+    if (this.hasUse(id)) { this.useItem(id); return; }
     if (!this.canPlayItem()) return;
     const action = this.itemAction(id);
     if (action) this.pickAbility(action.id);
@@ -713,7 +762,8 @@ export class GameComponent {
     const u = this.selected(), slot = ITEMS[itemId]?.slot;
     if (!u || !slot || !this.canManage()) return;
     this.clearTarget();
-    if (remove && u.equipment[slot]===itemId) this.send({type:'unequip',heroId:u.id,slot});
+    const at = (Object.keys(u.equipment) as EquipSlot[]).find(k => u.equipment[k]===itemId);
+    if (remove && at) this.send({type:'unequip',heroId:u.id,slot:at});
     if (!remove && u.inventory.includes(itemId)) this.send({type:'equip',heroId:u.id,itemId});
   }
   availableMove(u:Unit) { return this.reach() ? u.move + (u.ap ? movementOf(u,this.view()!) : 0) : 0; }
@@ -761,7 +811,7 @@ export class GameComponent {
         skill ? {kind:'ability',abilityId:id} : id==='move' || id==='stamina' ? {kind:'move'} : {kind:'token',id});
     }
     const label=skill ? this.abilityName(id) : item ? tc('item:'+id) : t(id==='revive'?'reviveToken':id==='stamina'?'stamina':'move');
-    this.held.set({id:this.itemArt(skill?.weapon ?? id),x:e.clientX,y:e.clientY,label,art:!!(skill||item),icon:id==='revive'?'heart':id==='move'?'move':'hourglass'});
+    this.held.set({id:this.itemArt(skill?.weapon ?? id),x:e.clientX,y:e.clientY,label,item:item ? id : skill?.weapon,art:!!(skill||item),icon:id==='revive'?'heart':id==='move'?'move':'hourglass'});
     this.hover.set(this.destination(e));
   }
 
@@ -779,7 +829,7 @@ export class GameComponent {
     if (p.gear) {
       const slot = over?.closest<HTMLElement>('[data-slot]')?.dataset['slot'];
       if (p.worn && over?.closest('[data-pack]')) { this.changeGear(p.gear,true); return; }
-      if (!p.worn && slot && ITEMS[p.gear]?.slot===slot) { this.changeGear(p.gear,false); return; }
+      if (!p.worn && slot && ITEMS[p.gear]?.slot===slot.replace('2','')) { this.changeGear(p.gear,false); return; }
       if (!p.worn || !ABILITIES[p.id] || !this.canPlayItem()) return;
     }
     const other = over?.closest<HTMLElement>('.hand .act')?.dataset['piece'];
@@ -812,6 +862,9 @@ export class GameComponent {
     } else if (id==='move' || id==='stamina') {
       if (!unit && this.reachCells().some(same)) {this.send({type:'move',heroId:u.id,to:{x:cell.x,y:cell.y}});return;}
       if (id==='stamina' && u.ap && unit?.side==='enemy') {this.onCellClick(cell,0);return;}
+    } else if (this.hasUse(id)) {
+      const spot=this.spots(id).find(tg => tg.unitId ? tg.unitId===unit?.id : tg.cell ? same(tg.cell) : same(u));
+      if (spot) { this.browsing.set(null); this.send({type:'useItem',heroId:u.id,itemId:id,...(spot.unitId ? {targetId:spot.unitId} : {}),...(spot.cell ? {cell:spot.cell} : {})}); return; }
     } else if (unit && this.acceptsToken(id,u,unit)) {
       this.browsing.set(null);
       if (id==='revive') this.send({type:'revive',heroId:u.id,targetId:unit.id});
@@ -1067,11 +1120,23 @@ export class GameComponent {
   });
 
   // ------------------------------------------------------------------ inventory
-  readonly slots: EquipSlot[] = ['weapon', 'offhand', 'trinket'];
-  slotName(s: EquipSlot) { return t(SLOT_KEYS[s]); }
+  readonly slots: EquipSlot[] = ['weapon', 'offhand', 'armor', 'trinket', 'trinket2'];
+  slotName(s: EquipSlot) { return t(slotKey[s]); }
+  /** Relics the Hollow has on the board: who bears each one, or none when it hangs over the encounter. */
+  readonly hollowRelics = computed(() => {
+    const s = this.view();
+    if (!s) return [];
+    const out = new Map<string, string>();
+    for (const u of Object.values(s.units)) if (u.side === 'enemy' && !u.dead && u.relic) out.set(u.relic, t('bornBy', { n: this.name(u) }));
+    const field = fieldRelic(s);
+    if (field) out.set(field, t('overAll'));
+    return [...out].map(([id, who]) => ({ id, who }));
+  });
+  readonly relicShown = signal<string | null>(null);
+  statKey(stat: string) { return t((({ maxHp: 'gearHealth', stamina: 'sheetStamina' } as Record<string, I18nKey>)[stat] ?? stat) as I18nKey); }
   item(id: string | undefined) { return id ? ITEMS[id] : undefined; }
   readonly compareGear = compareGear;
-  itemIcon(id: string) { return ITEM_ICON[id] ?? 'bag'; }
+  readonly itemIcon = itemIcon;
 
   // ------------------------------------------------------------------ view helpers
   unit(id: string) { return this.view()?.units[id] ?? null; }

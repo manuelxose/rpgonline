@@ -43,8 +43,8 @@ export const FOREST_ROAD_MAP: MapDef = {
   ],
   reinforcementSpawns: [{ x: 20, y: 9 }],
   loot: {
-    '3,2': ['healing_potion'],
-    '3,9': ['antidote', 'healing_potion'],
+    '3,2': ['pool:chest_wilds'],
+    '3,9': ['healing_potion', 'pool:chest_act1'],
     '18,9': ['enchanted_bow'],
   },
   decor: [
@@ -104,7 +104,7 @@ export const FOREST_TREE_MAP: MapDef = {
   reinforcementSpawns: [{ x: 1, y: 1 }, { x: 18, y: 1 }],
   loot: {
     '5,10': ['healing_potion'],
-    '13,10': ['antidote'],
+    '13,10': ['pool:chest_wilds'],
   },
   decor: [{ kind: 'bones', x: 5, y: 8, face: 'S' }],
   features: { mist: 'tree', runeCircles: [{ x: 9, y: 1, area: 'tree' }] },

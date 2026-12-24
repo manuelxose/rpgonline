@@ -1,0 +1,35 @@
+{
+ "schemaVersion": 1,
+ "market": {
+  "1": {
+   "extra": 1,
+   "most": {"rare": 1}
+  },
+  "2": {
+   "extra": 1,
+   "most": {"rare": 2}
+  }
+ },
+ "rewards": {
+  "i3": {
+   "heroes": {"gold": 50, "relic": ["first_watch_brazier", "she_wolf_collar", "lost_north_compass", "two_shores_chalice", "black_snow_globe"]},
+   "hollow": {"xp": 1, "relic": ["first_watch_brazier", "she_wolf_collar", "lost_north_compass", "two_shores_chalice", "black_snow_globe"]}
+  },
+  "ii1a": {
+   "heroes": {"gold": 50, "relic": ["surveyor_chain", "sergeant_whistle", "company_roll", "souls_box", "widow_nail", "lighthouse_lens", "anvil_chain", "seradyn_veil", "pocket_anvil", "slag_heart", "ash_quill", "morvane_sickle"]},
+   "hollow": {"xp": 1, "relic": ["surveyor_chain", "sergeant_whistle", "company_roll", "souls_box", "widow_nail", "lighthouse_lens", "anvil_chain", "seradyn_veil", "pocket_anvil", "slag_heart", "ash_quill", "morvane_sickle"]}
+  },
+  "ii2b": {
+   "heroes": {"gold": 50, "relic": ["still_water_sluice", "cradle_bell", "drummer_sticks", "unstitched_banner", "ninth_house_knocker", "last_inn_key", "unfinished_book", "choir_lamp", "veiled_mirror", "last_flame_hammer", "watcher_eye", "white_ash_seed"]},
+   "hollow": {"xp": 1, "relic": ["still_water_sluice", "cradle_bell", "drummer_sticks", "unstitched_banner", "ninth_house_knocker", "last_inn_key", "unfinished_book", "choir_lamp", "veiled_mirror", "last_flame_hammer", "watcher_eye", "white_ash_seed"]}
+  },
+  "ii3a": {
+   "heroes": {"relic": "watcher_eye", "recover": true},
+   "hollow": {"relic": "ash_quill"}
+  },
+  "ii3b": {
+   "heroes": {"relic": "white_ash_seed", "recover": true},
+   "hollow": {"relic": "morvane_sickle"}
+  }
+ }
+}

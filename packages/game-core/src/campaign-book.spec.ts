@@ -476,7 +476,8 @@ describe('a whole simulated campaign through both branches (Hito 05)', () => {
         expect(packs).toEqual(expect.arrayContaining(['last_flame_hammer', 'choir_lamp', 'first_ember', 'veiled_mirror', 'watcher_eye']));
         expect(p.hollow?.relics ?? []).toEqual([]);
       } else {
-        expect(p.hollow!.relics).toEqual(['anvil_chain', 'seradyn_veil', 'first_ember', 'slag_heart', 'morvane_sickle']);
+        expect(p.hollow!.relics).toEqual(expect.arrayContaining(['anvil_chain', 'seradyn_veil', 'first_ember', 'slag_heart', 'morvane_sickle']));
+        expect(new Set(p.hollow!.relics).size).toBe(7); // and one by chance from I-3 and from II-2b
         expect(packs.some((i) => ITEMS[i!]?.relic)).toBe(false);
       }
       // 9 XP each from the missions, plus the Hollow's prizes on its branch, part of it spent on omens

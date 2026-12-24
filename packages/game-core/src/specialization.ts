@@ -5,7 +5,7 @@
  */
 import type { Cell, GameState, HeroProgress, Unit, Zone } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
-import { ITEMS, gearOf, handsClash, wear } from './content/items';
+import { ITEMS, gearOf, handsClash, slotFor, wear } from './content/items';
 import { CLASSES, LEGACY_CLASSES, SPEC_OF, classesOf } from './content/classes';
 import type { HeroId } from './content/units';
 import { ZONES } from './content/zones';
@@ -15,6 +15,7 @@ import { abilitiesOf, abilityRange, fatigueCostOf, hasStatus, isBoss, maxHpOf, s
 import {
   type Ctx, RuleError, addStatus, areaCells, bossFell, dealDamage, enemies, heal, heroes, isUnitVisible, living, pushLog, removeStatus, shove, unitAt, walkPath,
 } from './engine';
+import { gearBonus, gearRange, spendGear } from './gear';
 import { ref, type MsgKey } from './i18n';
 
 const fail = (key: MsgKey): never => { throw new RuleError({ key }); };
@@ -75,13 +76,13 @@ export const noticed = (s: GameState, map: GameMap, e: Unit, list: Unit[]): Unit
 
 // ====================================================================== small gains
 
-const boost = (ctx: Ctx, u: Unit, damage: number) => {
+export const boost = (ctx: Ctx, u: Unit, damage: number) => {
   if (u.edge && u.edge.damage > damage) return; // the best one stays: they never add up
   u.edge = { damage, until: ctx.s.round + 1 };
 };
-const brace = (ctx: Ctx, u: Unit, value: number) => { u.guard = { value: Math.max(value, u.guard?.value ?? 0), until: ctx.s.round + 1 }; };
+export const brace = (ctx: Ctx, u: Unit, value: number) => { u.guard = { value: Math.max(value, u.guard?.value ?? 0), until: ctx.s.round + 1 }; };
 /** Movement now, or for its next turn when it is not playing. Kept movement does not pile up. */
-const stride = (ctx: Ctx, u: Unit, n: number) => {
+export const stride = (ctx: Ctx, u: Unit, n: number) => {
   if (ctx.s.activeHeroId === u.id && !u.activated) u.move += n; else u.saved = Math.max(u.saved ?? 0, n);
 };
 const once = (u: Unit, id: string): boolean => (u.reacted?.includes(id) ? false : ((u.reacted ??= []).push(id), true));
@@ -344,11 +345,13 @@ export function specRoundEnd(ctx: Ctx): void {
   const { s } = ctx;
   dropZones(ctx, (z) => z.until <= s.round);
   for (const z of s.zones ?? []) delete z.used;
-  for (const u of heroes(s)) {
-    delete u.reacted;
+  for (const u of Object.values(s.units)) {
     if (u.edge && u.edge.until <= s.round) delete u.edge;
     if (u.angle && u.angle.until <= s.round) delete u.angle;
     if (u.guard && u.guard.until <= s.round) delete u.guard;
+  }
+  for (const u of heroes(s)) {
+    delete u.reacted;
     if (u.bond && u.bond.until <= s.round) delete u.bond;
   }
 }
@@ -406,19 +409,20 @@ export function handled(ctx: Ctx, hero: Unit): void {
 export interface Bonus { damage: number; pierce: number; armor: number }
 /** What the cards add to this attack, without spending anything: the engine, the bot and the preview all read it. */
 export function bonusOf(s: GameState, map: GameMap, attacker: Unit, target: Unit, a: AbilityDef): Bonus {
-  const out: Bonus = { damage: 0, pierce: 0, armor: 0 };
+  const out: Bonus = gearBonus(s, map, attacker, target, a);
+  out.armor += target.guard?.value ?? 0;
+  out.damage += Math.max(attacker.edge?.damage ?? 0, attacker.angle?.foe === target.id ? attacker.angle.damage : 0);
   if (target.side === 'hero') {
-    out.armor = (target.guard?.value ?? 0) + Math.max(0, ...zonesHere(s, map, target).map((z) => ZONES[z.kind].armor ?? 0));
+    out.armor += Math.max(0, ...zonesHere(s, map, target).map((z) => ZONES[z.kind].armor ?? 0));
   }
   if (attacker.side !== 'hero') return out;
-  out.damage += Math.max(attacker.edge?.damage ?? 0, attacker.angle?.foe === target.id ? attacker.angle.damage : 0);
   if (attacker.stance === 'fury') out.damage += a.special === 'last_gasp' ? 2 : 1;
   if (attacker.stance === 'perch' && a.style === 'ranged') out.damage += 1;
   if (knows(attacker, 'furnace_temper') && hasStatus(target, 'burning')) out.damage += 1;
   if (rhythm(attacker, a)) out.damage += 1;
   // standing in several of them counts once
   out.damage += Math.max(0, ...zonesHere(s, map, attacker).map((z) => (ZONES[z.kind].once && z.used?.length ? 0 : ZONES[z.kind].damage ?? 0)));
-  out.pierce = Math.max(0, ...zonesHere(s, map, target).map((z) => ZONES[z.kind].exposes ?? 0));
+  out.pierce += Math.max(0, ...zonesHere(s, map, target).map((z) => ZONES[z.kind].exposes ?? 0));
   return out;
 }
 const rhythm = (u: Unit, a: AbilityDef) => knows(u, 'iron_rhythm') && !!u.lastCard && u.lastCard !== a.id && !u.reacted?.includes('iron_rhythm');
@@ -428,16 +432,17 @@ const resonates = (s: GameState, z: Zone, u: Unit) => { const by = s.units[z.by]
 export function rangeBonusOf(s: GameState, map: GameMap, u: Unit, a: AbilityDef): number {
   if (u.side !== 'hero' || a.style === 'melee') return 0;
   const seal = liveSeal(s, map, u);
-  return (u.stance === 'perch' && a.style === 'ranged' ? 2 : 0) + (seal && resonates(s, seal, u) ? 2 : 0);
+  return gearRange(s, map, u, a) + (u.stance === 'perch' && a.style === 'ranged' ? 2 : 0) + (seal && resonates(s, seal, u) ? 2 : 0);
 }
 
 /** A hero's attack has rolled: what helps it is spent, except by a miss; from now on it has attacked this round. */
 export function spendBonus(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityDef, miss: boolean): void {
-  if (attacker.side !== 'hero') return;
+  spendGear(ctx, attacker, victims, a, miss);
   if (!miss) {
     delete attacker.edge;
     if (victims.some((v) => v.id === attacker.angle?.foe)) delete attacker.angle;
   }
+  if (attacker.side !== 'hero') return;
   if (!miss && rhythm(attacker, a) && once(attacker, 'iron_rhythm')) answers(ctx, attacker, 'iron_rhythm');
   attacker.lastCard = a.id;
   attacker.loud = ctx.s.round;
@@ -569,9 +574,9 @@ export function enemyTurn(ctx: Ctx, e: Unit): void {
   const reach = Math.max(1, ...unitDef(e).abilities.map((id) => (ABILITIES[id]!.targeting === 'enemy' ? abilityRange(e, ABILITIES[id]!) : 0)));
   if (heroes(s).some((h) => living(h) && chebyshev(h, e) <= reach && hasLineOfSight(s, map, e, h))) return;
   const seal = (s.zones ?? []).find((z) => z.kind === 'seal' && chebyshev(z, e) <= 3 && ready(s.units[z.by]!, 'threshold_closing'));
-  if (seal) return react(ctx, s.units[seal.by]!, 'threshold_closing', e, () => { dropZones(ctx, (z) => z === seal); e.slow = 2; });
+  if (seal) return react(ctx, s.units[seal.by]!, 'threshold_closing', e, () => { dropZones(ctx, (z) => z === seal); e.slow = Math.max(e.slow ?? 0, 2); });
   const archer = isUnitVisible(s, map, e) ? heroes(s).find((h) => ready(h, 'containing_shot') && chebyshev(h, e) <= 5 && hasLineOfSight(s, map, h, e)) : undefined;
-  if (archer) react(ctx, archer, 'containing_shot', e, () => { e.slow = 2; });
+  if (archer) react(ctx, archer, 'containing_shot', e, () => { e.slow = Math.max(e.slow ?? 0, 2); });
 }
 
 /** A Shielded somebody gave has run out, by blows or by time. */
@@ -599,7 +604,7 @@ function refit(hero: HeroId, h: Kit): void {
   for (const id of gearOf(hero, h.cls)) {
     if (Object.values(h.equipment).includes(id)) continue;
     if (!h.inventory.includes(id)) h.inventory.push(id);
-    const slot = ITEMS[id]!.slot!, worn = h.equipment[slot];
+    const slot = slotFor(h.equipment, id), worn = h.equipment[slot];
     const other = slot === 'weapon' ? h.equipment.offhand : slot === 'offhand' ? h.equipment.weapon : undefined;
     const bought = (i?: string) => !!i && !ITEMS[i]?.classSkill;
     if (!bought(worn) && !(bought(other) && handsClash({ ...h.equipment, [slot]: id }))) wear(h, id);

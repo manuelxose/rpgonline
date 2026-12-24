@@ -256,7 +256,7 @@ Límites de lo equipado a la vez:
 - **Objetos no equipados:** se llevan en la mochila, pero no funcionan.
 - **Equipar:** solo en el paso 2 del turno (§4) y en la fase de campaña.
 
-Sustituye a las ranuras actuales (`weapon`, `offhand` y `trinket`).
+En los datos son cinco sitios: arma, mano secundaria, armadura y dos abalorios. El catálogo, los efectos y su importador están en [OBJETOS.md](OBJETOS.md).
 
 Las dos manos se cumplen para todos los héroes desde las especializaciones: al equipar un arma a dos manos, lo que hubiera en la otra pasa a la mochila, y al revés.
 
@@ -279,6 +279,8 @@ Las dos manos se cumplen para todos los héroes desde las especializaciones: al 
 - **Fichas de búsqueda:** cofres, barriles y sarcófagos pasan a ser fichas de búsqueda.
   - *Buscar* revela una, adyacente o en la casilla propia, y roba 1 carta del **mazo de botín**.
   - Cada carta trae un objeto de un solo uso o equipable y un **valor en oro** para la campaña.
+  - Cada mapa dice de qué **bolsa** sale su cofre. Lo que se saca de la bolsa de un acto no vuelve hasta agotarla o cambiar de acto.
+  - También puede salir oro, un suceso, nada o una carta del mercado del acto. Esa carta no se cambia por oro al terminar: es del grupo.
 - **Fichas únicas:** las define la misión: llaves, sellos u objetivos.
 - **Cofre trampa:** se conserva. *Buscar* lo detecta igual que ahora.
 - **Fichas de objetivo:**
@@ -464,6 +466,7 @@ Se juega después de cada misión, no después de cada tramo.
    - El XP es de cada uno y no se reparte. Se puede ahorrar.
 5. **Mercado.** Se muestran 1 objeto por héroe, más 1, del mazo de mercado del acto en curso.
    - El oro es común al grupo.
+   - Se venden unidades: dos copias son dos ventas.
    - Se puede comprar lo que se pague.
    - **Reventa:** a la mitad del precio, redondeando a la baja al múltiplo de 25; el equipo inicial se revende por 25.
    - Los objetos se pueden intercambiar libremente entre héroes.
@@ -477,8 +480,11 @@ Se juega después de cada misión, no después de cada tramo.
 - **Cómo se consiguen:** solo como recompensa de una misión. No se compran ni se venden.
 - **Dos caras:** cada reliquia tiene una cara para los héroes y otra para el Hueco.
 - **En manos del Hueco:**
-  - solo funciona si la lleva un heraldo, y cada heraldo puede llevar una;
-  - si el heraldo cae, la reliquia deja de funcionar durante esa misión, pero el Hueco la conserva.
+  - cada una dice quién la lleva: un heraldo, un grupo de monstruos o el encuentro entero, y nadie lleva dos;
+  - como mucho 2 por misión en el Acto I y 3 en el Acto II, y una menos si el grupo viene de dos derrotas seguidas;
+  - si su portador cae, o el último del grupo, o el último capitán o heraldo en la del encuentro, deja de funcionar durante esa misión, pero el Hueco la conserva.
+- **Un solo dueño:** si la que daba la misión ya la tiene alguien, se entrega la que guardaba para el otro bando.
+- **Recuperarlas:** en las misiones que lo dicen, si cae quien la llevaba, los héroes se la quedan al ganar.
 
 ### 20.6 Acto II
 

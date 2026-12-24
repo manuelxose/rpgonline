@@ -4,6 +4,7 @@ import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, art, artSet, key, painted, type View } from './desk';
 import { handOf, stageOf } from './stage';
+import { SpoilsComponent, freshSpoils } from './spoils';
 import { TownPlanComponent } from './town-plan';
 
 const GAINED: Record<'gold' | 'xp', string> = { gold: 'de oro para la bolsa común', xp: 'de experiencia' };
@@ -19,7 +20,7 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
 @Component({
   selector: 'aoth-scene-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TownPlanComponent],
+  imports: [SpoilsComponent, TownPlanComponent],
   styleUrls: ['./page.css', './scene-page.css'],
   host: { '[class]': "'lay-' + scene().layout", '[class.still]': 'still()', '[class.calm]': 'settings.s.reducedMotion || still()', '[class.tremble]': 'trembling()', '[class.blank]': 'blank()', '[style.--ra]': 'ratio()', '[style.--x]': 'frame().x', '[style.--y]': 'frame().y', '[style.--z]': 'frame().zoom' },
   template: `
@@ -79,6 +80,8 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
         }
         @if (told() && chosen(); as c) { @if (past()) { <p class="note decided">Decidisteis: {{ c.label }}</p> } }
         @if (told() && gains().length) { <ul class="gains" data-testid="gains">@for (g of gains(); track $index) { <li>{{ g }}</li> }</ul> }
+
+        @if (told() && !past() && spoils(); as x) { <aoth-spoils class="gains" data-testid="spoils" [of]="x" /> }
 
         @if (mission(); as m) {
           <ul class="four" aria-label="Vida del grupo">
@@ -180,6 +183,8 @@ export class ScenePageComponent implements OnDestroy {
   readonly ABILITIES = ABILITIES;
   readonly HEROES = HEROES;
   /** Heroes who may take this one's place: only before the first mission, and as long as the party stays legal. */
+  /** What the mission just finished paid, on the page that follows it. */
+  readonly spoils = computed(() => freshSpoils(this.view().p));
   reserves(out: string) { const p = this.view().p; return Object.keys(p.results).length ? [] : ROSTER.filter((h) => !p.party[h] && validParty(Object.keys(p.party).map((x) => (x === out ? h : x)))); }
   /** Heroes still without a class (REGLAMENTO §19): they pick it at the entrance of their first dungeon. */
   /** What it starts with and what it may learn, for the choice that lasts the whole campaign. */

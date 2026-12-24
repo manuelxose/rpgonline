@@ -3,6 +3,7 @@ import { ABILITIES } from './content/abilities';
 import { OMENS } from './content/omens';
 import { CLASSES } from './content/classes';
 import { ITEMS } from './content/items';
+import { RELICS } from './content/relics';
 import { CONTENT_EN } from './content/en';
 import { STATUS_INFO } from './stats';
 import { MAPS } from './map';
@@ -244,6 +245,22 @@ const ES = {
   searchFoundOne: '{hero} registra la zona y descubre 1 trampa.',
   searchFoundMany: '{hero} registra la zona y descubre {n} trampas.',
   searchNothing: '{hero} registra la zona sin encontrar nada.',
+  gear: '{unit}: {item}.',
+  gearOn: '{unit}: {item} ({target}).',
+  relicSilenced: 'Con {unit} calla {item}: el Hueco no la usará más en esta misión.',
+  findsKept: '{hero} encuentra algo que vale la pena guardar: {items}.',
+  findsGold: '{hero} encuentra {n} de oro.',
+  findsNothing: '{hero} no encuentra más que polvo.',
+  findsRespite: 'Hay mantas secas y algo caliente. El grupo recobra el aliento.',
+  findsWhisper: 'Algo susurra dentro del arcón. El Hueco roba un Presagio.',
+  findsAmbush: '¡Era un cebo! Alguien esperaba a que lo abrierais.',
+  findsNoAmbush: 'Era un cebo, pero ya no queda quien lo vigile.',
+  itemSpent: '{item}: no le quedan usos por ahora.',
+  itemTooTired: '{item}: no te queda Aliento para usarlo.',
+  itemTooHurt: '{item}: te costaría la vida.',
+  itemNoUse: '{item}: ahí no serviría de nada.',
+  wornTwice: 'Ya llevas {item} puesto.',
+  needsAttribute: '{item} pide {attribute} {n}.',
   noSuchItem: 'No tienes ese objeto.',
   notConsumable: 'Ese objeto se equipa, no se consume.',
   invalidTarget: 'Objetivo no válido.',
@@ -554,6 +571,22 @@ const EN: Record<MsgKey, string> = {
   searchFoundOne: '{hero} searches the area and discovers 1 trap.',
   searchFoundMany: '{hero} searches the area and discovers {n} traps.',
   searchNothing: '{hero} searches the area and finds nothing.',
+  gear: '{unit}: {item}.',
+  gearOn: '{unit}: {item} ({target}).',
+  relicSilenced: '{item} falls silent with {unit}: the Hollow will not use it again this mission.',
+  findsKept: '{hero} finds something worth keeping: {items}.',
+  findsGold: '{hero} finds {n} gold.',
+  findsNothing: '{hero} finds nothing but dust.',
+  findsRespite: 'There are dry blankets and something warm. The party catches its breath.',
+  findsWhisper: 'Something whispers inside the chest. The Hollow draws an Omen.',
+  findsAmbush: 'It was bait! Somebody was waiting for you to open it.',
+  findsNoAmbush: 'It was bait, but nobody is left to watch it.',
+  itemSpent: '{item}: no uses left for now.',
+  itemTooTired: '{item}: you have no Breath left to use it.',
+  itemTooHurt: '{item}: it would cost you your life.',
+  itemNoUse: '{item}: it would do nothing there.',
+  wornTwice: 'You are already wearing {item}.',
+  needsAttribute: '{item} asks for {attribute} {n}.',
   noSuchItem: "You don't have that item.",
   notConsumable: 'That item is equipped, not consumed.',
   invalidTarget: 'Invalid target.',
@@ -640,6 +673,7 @@ export const ref = {
   ability: (id: string) => ({ ref: `ability:${id}` }),
   omen: (id: string) => ({ ref: `omen:${id}` }),
   item: (id: string) => ({ ref: `item:${id}` }),
+  relic: (id: string) => ({ ref: `relic:${id}` }),
   status: (id: string) => ({ ref: `status:${id}` }),
   map: (id: string) => ({ ref: `map:${id}` }),
   intro: (mapId: string) => ({ ref: `intro:${mapId}` }),
@@ -670,6 +704,10 @@ export function contentText(lang: Lang, r: string): string {
     case 'class.idea': return en?.classes[id]?.idea ?? CLASSES[id]?.idea ?? '';
     case 'item': return en?.items[id]?.name ?? ITEMS[id]?.name ?? id;
     case 'item.desc': return en?.items[id]?.description ?? ITEMS[id]?.description ?? '';
+    case 'item.flavor': return en?.items[id]?.flavor ?? ITEMS[id]?.flavor ?? '';
+    case 'relic': return en?.relics[id]?.name ?? RELICS[id]?.name ?? id;
+    case 'relic.desc': return en?.relics[id]?.description ?? RELICS[id]?.hollow.description ?? '';
+    case 'relic.flavor': return en?.relics[id]?.flavor ?? RELICS[id]?.hollow.flavor ?? '';
     case 'status': return en?.statuses[id]?.name ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.name ?? id;
     case 'status.desc': return en?.statuses[id]?.description ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.description ?? '';
     case 'map': return en?.maps[id]?.name ?? MAPS[id]?.name ?? id;

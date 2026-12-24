@@ -63,7 +63,7 @@ test('la ficha de cartón es el único panel del héroe, con atributos, capacida
   await expect(sheet.getByTestId('worn-ember_staff')).toBeVisible();
   await page.getByTestId('act-inventory').click();
   await expect(sheet.locator('.tucked')).toBeHidden(); // the tucked cards are the ones now out on the tray
-  await expect(sheet.getByTestId('inventory').locator('[data-slot]')).toHaveCount(3);
+  await expect(sheet.getByTestId('inventory').locator('[data-slot]')).toHaveCount(5);
 });
 test('el equipo inicial está sobre el retrato y se puede guardar y volver a equipar',async({page})=>{
   const sheet=page.getByTestId('actionbar');
@@ -96,7 +96,7 @@ test('intercambiar cartas y abrir la mochila conserva las acciones',async({page}
   await expect(final.locator('kbd')).toHaveText(key!);
   await page.getByTestId('act-inventory').click();
   const tray = page.getByTestId('actionbar');
-  await expect(tray.getByTestId('inventory').locator('[data-slot]')).toHaveCount(3);
+  await expect(tray.getByTestId('inventory').locator('[data-slot]')).toHaveCount(5);
   await expect(tray.locator('[data-pack]')).toBeVisible();
   await expect(tray.locator('.hand > .act')).toHaveCount(5);
   await expect(final.locator('kbd')).toHaveText(key!);

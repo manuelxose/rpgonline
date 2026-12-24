@@ -40,7 +40,7 @@ export const PROCESSION_CAUSEWAY_MAP: MapDef = {
   ],
   reinforcementSpawns: [{ x: 21, y: 7 }],
   loot: {
-    '2,2': ['healing_potion'],
+    '2,2': ['pool:chest_act2'],
     '21,2': ['antidote'],
     '2,7': ['healing_potion'],
     '11,7': ['greater_potion'],
@@ -86,7 +86,7 @@ export const PROCESSION_PITS_MAP: MapDef = {
   loot: {
     '3,5': ['healing_potion'],
     '16,5': ['antidote'],
-    '2,9': ['healing_potion'],
+    '2,9': ['pool:chest_hollow'],
     '17,9': ['greater_potion'],
   },
   decor: [],
