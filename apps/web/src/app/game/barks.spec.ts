@@ -21,8 +21,8 @@ describe('barks', () => {
     const first = b.speech()!.text;
     b.say('kael', 'attack');
     expect(b.speech()!.text).toBe(first);
-    b.say('kael', 'down', 'must');
-    expect(b.speech()!.text).toBe('cae');
+    b.say('kael', 'down', 'must', 'Mauler'); // the name its mission gives a figure signs what it says
+    expect(b.speech()).toEqual({ who: 'Mauler', text: 'cae' });
     vi.advanceTimersByTime(20_000);
     expect(b.speech()).toBeNull();
     b.say('kael', 'attack');

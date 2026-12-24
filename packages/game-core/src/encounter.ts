@@ -404,7 +404,7 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
         h.inventory.push(a.item);
         if (!ITEMS[a.item]?.quest) (s.found ??= []).push(a.item); // loot cards turn into gold at the end (REGLAMENTO §20.4.1)
         ctx.events.push({ type: 'loot', heroId: h.id, itemIds: [a.item] });
-        pushLog(ctx, 'obtains', { hero: ref.unit(h.defId), items: { list: [ref.item(a.item)] } }, 'loot');
+        pushLog(ctx, 'obtains', { hero: ref.unit(h), items: { list: [ref.item(a.item)] } }, 'loot');
         break;
       }
       case 'ruleOut': {
@@ -463,7 +463,7 @@ const driftOf = (map: GameMap) => encounterOf(map)?.triggers?.filter((t) => t.on
 export function openCache(ctx: Ctx, hero: Unit, o: MapObject): void {
   const enc = encounterOf(ctx.map)!, def = enc.props?.find((p) => p.id === o.id);
   if (def?.test && !attributeTest(ctx, hero, def.test)) {
-    pushLog(ctx, 'cacheResists', { hero: ref.unit(hero.defId), name: T(ctx, def.name) }, 'info');
+    pushLog(ctx, 'cacheResists', { hero: ref.unit(hero), name: T(ctx, def.name) }, 'info');
     if (def.fail) run(ctx, def.fail, hero);
     return;
   }
@@ -477,7 +477,7 @@ export function openCache(ctx: Ctx, hero: Unit, o: MapObject): void {
     // a quest item that fell with its bearer
     hero.inventory.push(o.holds);
     ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: [o.holds] });
-    pushLog(ctx, 'obtains', { hero: ref.unit(hero.defId), items: { list: [ref.item(o.holds)] } }, 'loot');
+    pushLog(ctx, 'obtains', { hero: ref.unit(hero), items: { list: [ref.item(o.holds)] } }, 'loot');
     delete ctx.s.objects[o.id];
   }
   fire(ctx, { type: 'opened', prop: o.id }, hero);
@@ -493,7 +493,7 @@ export function dropQuestItems(ctx: Ctx, u: Unit): void {
     const at = onGround(ctx, u);
     ctx.s.objects[`drop_${item}`] = { id: `drop_${item}`, kind: 'cache', x: at.x, y: at.y, state: 'closed', look: 'satchel', holds: item, known: true };
     ctx.events.push({ type: 'object', objectId: `drop_${item}`, state: 'closed' });
-    pushLog(ctx, 'questDropped', { unit: ref.unit(u.defId), item: ref.item(item) }, 'danger');
+    pushLog(ctx, 'questDropped', { unit: ref.unit(u), item: ref.item(item) }, 'danger');
   }
 }
 
@@ -514,11 +514,11 @@ export function crack(ctx: Ctx, o: MapObject, n: number): void {
 
 /** A hero props a pillar up: a Strength test gives it back one point of integrity. */
 export function shore(ctx: Ctx, hero: Unit, o: MapObject): void {
-  if (!attributeTest(ctx, hero, 'strength')) { pushLog(ctx, 'shoreFails', { hero: ref.unit(hero.defId) }, 'info'); return; }
+  if (!attributeTest(ctx, hero, 'strength')) { pushLog(ctx, 'shoreFails', { hero: ref.unit(hero) }, 'info'); return; }
   o.hp = Math.min(o.maxHp!, o.hp! + 1);
   o.state = o.hp <= o.maxHp! / 2 ? 'cracked' : 'whole';
   ctx.events.push({ type: 'object', objectId: o.id, state: o.state, byId: hero.id });
-  pushLog(ctx, 'shored', { hero: ref.unit(hero.defId), n: o.hp, total: o.maxHp! }, 'info');
+  pushLog(ctx, 'shored', { hero: ref.unit(hero), n: o.hp, total: o.maxHp! }, 'info');
 }
 
 /** Debris fills a cell: whoever stood there is hurt and pushed out, and nobody walks or sees through it. */

@@ -10,7 +10,7 @@ import {
   addStatus, collapse, dealDamage, enemies, fail, freeSpots, heroes, hollowWins, land, pushLog, reshape, spawnAt, spendAp, unitAt, type Ctx,
 } from './engine';
 
-const U = (u: Unit) => ref.unit(u.defId);
+const U = (u: Unit) => ref.unit(u);
 const over = (s: GameState) => s.phase === 'victory' || s.phase === 'defeat';
 
 /** Called once the board is filled: gates start open, the levers are dealt, the wounded lie where the map says. */
@@ -146,7 +146,7 @@ function bring(ctx: Ctx, kinds: string[], count: number, points: Cell[]): void {
     const kind = kinds[(i + misses + ctx.s.round) % kinds.length]!;
     if (spawnAt(ctx, kind, 1, points)) { came[kind] = (came[kind] ?? 0) + 1; i++; misses = 0; } else misses++;
   }
-  for (const [kind, n] of Object.entries(came)) pushLog(ctx, 'reinforcements', { n, unit: ref.unit(kind) }, 'danger');
+  for (const [kind, n] of Object.entries(came)) pushLog(ctx, 'reinforcements', { n, unit: ref.unit({ defId: kind, name: ctx.map.def.names?.[kind] }) }, 'danger');
 }
 
 /** Fires every board event whose moment has come, each one once. */

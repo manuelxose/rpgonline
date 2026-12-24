@@ -11,7 +11,7 @@ El catálogo principal contiene 78 registros, de los que 49 se añaden respecto 
 Los 84 nombres se pueden usar en las campañas tal como están escritos aquí (decisión del 24/12/2026, [REGLAMENTO §0](../../REGLAMENTO.md)). Solo el nombre: la historia, las frases, el modelo y las cifras los pone ASHES. Los mismos datos, para herramientas, en [nombres-descent2e.json](nombres-descent2e.json).
 
 - **En los textos** (escenas, diálogos, diario) se escribe el nombre y ya está.
-- **En el tablero** cada enemigo sale con el nombre de su ficha de `units.ts`, que es el mismo en todas las misiones. Los 34 de esta tabla ya tienen figura; los otros 50 no tienen todavía ni figura ni ficha asignada.
+- **En el tablero** cada misión nombra a sus enemigos con `names` en su mapa, por tipo de figura: `names: { odrana: 'Kyndrithul', crypt_brute: 'Ettin' }`. Lo llevan todos los de ese tipo, también los refuerzos, y es igual en español y en inglés. Sin `names`, sale el nombre de la ficha. Un enemigo renombrado no enseña el título, la historia ni las líneas de jefe de su ficha, porque cuentan la del original. Lo que nombre al enemigo en los objetivos o la introducción del mapa se escribe a mano. Los 34 de esta tabla ya tienen figura; los otros 50 no tienen todavía ni figura ni ficha asignada.
 - **Aparte**, la misión de la Torre Celestial (`broken_tower`) trae figuras propias, ya con su nombre, de Sir Alric Farrow, Belthir y las arañas de las cavernas.
 
 | Nombre | Figura (`id`) | Cómo se llama hoy en el juego | Referencia |

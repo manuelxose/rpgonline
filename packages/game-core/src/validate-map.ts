@@ -106,6 +106,7 @@ export function checkMapDef(def: MapDef): string[] {
     if (d.boss) { bosses++; if (!def.mission?.siege && m.areaAt(e.x, e.y, e.z) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
     else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }
+  for (const [id, n] of Object.entries(def.names ?? {})) if (UNIT_DEFS[id]?.side !== 'enemy' || !n.trim()) out.push(`Nombre propio «${n}» sin texto o para un enemigo desconocido («${id}»).`);
   if (def.muster) {
     place(def.muster.at, 'El grupo según el lugar');
     if (!isBiome(def.muster.biome)) out.push(`Lugar desconocido «${def.muster.biome}» para el grupo.`);

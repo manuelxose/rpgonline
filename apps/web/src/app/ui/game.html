@@ -74,7 +74,7 @@
       @for (e of turnBar(); track e.id) {
         <li [class.foe]="e.foe" [class.now]="e.now" [class.done]="e.done" [class.cap]="e.unit.captain" [attr.data-unit]="e.id">
           <button [title]="name(e.unit) + ' · ' + t('initiative') + ' ' + e.init" (click)="barClick(e)">
-            <span class="pt">@if (portraits.images()[e.unit.defId]; as src) { <img [src]="src" alt="" /> } @else { <span>{{ tc('unit:' + e.unit.defId).charAt(0) }}</span> }</span>
+            <span class="pt">@if (portraits.images()[e.unit.defId]; as src) { <img [src]="src" alt="" /> } @else { <span>{{ (e.unit.name ?? tc('unit:' + e.unit.defId)).charAt(0) }}</span> }</span>
             <i class="hp"><i [style.width.%]="100 * e.unit.hp / maxHp(e.unit)"></i></i>
           </button>
         </li>
@@ -104,8 +104,8 @@
     @if (foes().length) {
       <div class="foe-rail" [attr.aria-label]="t('foes')">
         @for (f of foes(); track f.unit.defId) {
-          <button class="foe-chip" [class.on]="foeCard() === f.unit.defId" [title]="tc('unit:' + f.unit.defId)" [attr.data-testid]="'foe-' + f.unit.defId" (click)="toggleFoe(f.unit.defId)">
-            <div class="pt">@if (portraits.images()[f.unit.defId]; as src) { <img [src]="src" alt="" /> } @else { <span>{{ tc('unit:' + f.unit.defId).charAt(0) }}</span> }</div>
+          <button class="foe-chip" [class.on]="foeCard() === f.unit.defId" [title]="f.unit.name ?? tc('unit:' + f.unit.defId)" [attr.data-testid]="'foe-' + f.unit.defId" (click)="toggleFoe(f.unit.defId)">
+            <div class="pt">@if (portraits.images()[f.unit.defId]; as src) { <img [src]="src" alt="" /> } @else { <span>{{ (f.unit.name ?? tc('unit:' + f.unit.defId)).charAt(0) }}</span> }</div>
             <b>{{ f.counts[0] + f.counts[1] }}</b>
           </button>
         }
@@ -177,7 +177,7 @@
         <section class="card unit-card" [class.enemy]="hu.side === 'enemy'">
           <header>
             <div class="pt sm">@if (portraits.images()[hu.defId]; as src) { <img [src]="src" alt="" /> }</div>
-            <div><h3>{{ name(hu) }}</h3><p>{{ tc('unit.title:' + hu.defId) }}</p></div>
+            <div><h3>{{ name(hu) }}</h3>@if (!hu.name) { <p>{{ tc('unit.title:' + hu.defId) }}</p> }</div>
           </header>
           <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>@for (d of defDice(hu); track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
           @if (duel(); as du) {
@@ -617,7 +617,7 @@
       }
       @if (!ending()?.title) {
       <p class="lead">
-        @if (phase() === 'victory') { {{ reliefEnd() ? t('reliefWon') : boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
+        @if (phase() === 'victory') { {{ reliefEnd() ? t('reliefWon') : bossFalls() }} }
         @else if (looted()) { {{ t('reliefLooted') }} }
         @else { {{ withdrawn() ? t('withdrawnLead') : t('darknessClaims') }} }
       </p>

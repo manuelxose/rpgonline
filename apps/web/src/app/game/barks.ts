@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { tc } from '../core/i18n';
+import { unitName } from '../core/i18n';
 import type { Settings } from '../core/settings';
 
 const BASE = 'assets/voice/';
@@ -30,7 +30,7 @@ export class Barks {
   }
 
   /** `must`: a big moment, said over anything else; the rest wait for silence and only come up now and then. */
-  say(defId: string, situation: Situation, chance: number | 'must' = 1) {
+  say(defId: string, situation: Situation, chance: number | 'must' = 1, name?: string) {
     const who = SAME[defId] ?? defId, options = this.lines[who]?.[situation], now = Date.now();
     if (!options?.length) return;
     if (chance !== 'must' && (now < this.until || now < this.quiet || Math.random() >= chance)) return;
@@ -42,7 +42,7 @@ export class Barks {
     const ms = 1400 + text.length * 65;
     this.until = now + ms;
     this.quiet = this.until + QUIET_MS;
-    this.speech.set({ who: tc('unit:' + defId), text });
+    this.speech.set({ who: unitName({ defId, name }), text });
     clearTimeout(this.hide);
     this.hide = setTimeout(() => this.speech.set(null), ms);
     this.player?.pause();
