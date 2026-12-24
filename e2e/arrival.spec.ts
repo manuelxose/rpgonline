@@ -96,6 +96,24 @@ test('se puede saltar, y saltarla no cambia la partida', async ({ browser }) => 
   await page.context().close();
 });
 
+test('saltarla mientras aún carga deja a los héroes a la vista', async ({ browser }) => {
+  const { page, errors } = await player(browser);
+  await page.goto('/');
+  await page.getByTestId('new-game').click();
+  await page.waitForFunction(() => (window as any).__aoth?.game?.staged, null, { timeout: 120_000 });
+  expect(await page.evaluate(() => (window as any).__aoth.game.session.arrival().began)).toBeNull(); // still loading
+  await page.getByTestId('arrival-skip').click();
+  const left = await page.evaluate(async () => {
+    const { game } = (window as any).__aoth, board = game.board, dressed: string[] = [];
+    await game.staged.ready;
+    for (const [id, v] of board.units as Map<string, any>) v.mini.root.traverse((o: any) => { if (o.isMesh && !dressed.includes(id) && o.material.customProgramCacheKey().startsWith('arrival:')) dressed.push(id); });
+    return { pending: !!board.arrival, held: board.held.size, dressed };
+  });
+  expect(left).toEqual({ pending: false, held: 0, dressed: [] }); // the entrance's materials draw nothing until it plays
+  expect(errors).toEqual([]);
+  await page.context().close();
+});
+
 test('dos jugadores ven la misma llegada a la vez, y quien recarga a mitad vuelve a entrar en ella', async ({ browser }) => {
   const a = await player(browser), b = await player(browser), host = a.page, guest = b.page;
   await Promise.all([host.goto('/'), guest.goto('/')]);
