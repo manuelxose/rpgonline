@@ -120,7 +120,8 @@ La biblioteca local (`aoth.editor.library.v1`) guarda copias con nombre. La vist
   no simula nada por fotograma. De los golpes salen las gotas y la bruma.
 - **Agua guiada** (`render/art/waterfall.ts`): para los mapas sin río propio. Un `flume` lleva el agua por encima de los tableros que
   tiene delante y la vierte por el último; un `spout` es una boca en un muro o un manantial.
-- **Interiores cálidos** (`render/art/warmth.ts`): la piedra cercana a un fuego se tiñe de su luz; fuera queda fría y mojada.
+- **Interiores cálidos** (`render/art/warmth.ts`): la piedra cercana a un fuego se tiñe de su luz; fuera queda fría y mojada. Las ocho farolas de los
+  caminos entran en la luz horneada del castillo (función `torches()` de `celestial_castle.py`): si se mueven en el mapa, hay que rehornear.
 - **Corte por casilla**: una textura guarda la altura de corte de cada casilla. Al mirar una planta, lo de encima se disuelve.
 - **Puerta de la cascada** (`render/art/cascade.ts`): con la puerta abierta, la cortina de agua se aparta y deja ver los peldaños y
   el arco que da a la Sala del Agua; al cerrarla, el agua se junta. Va con el estado de la reja, así que en línea se ve igual en todos los clientes.

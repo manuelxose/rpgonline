@@ -9,7 +9,7 @@ import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import { masonry } from './fortress';
 
 /** Fires among the decor: height over the floor and strength. */
-const FIRES: Record<string, [number, number]> = { wall_torch: [1.45, 1], surgeon: [1, 0.5], hearth: [0.7, 1.9], chandelier: [2.1, 1.7], lantern: [1.5, 0.8], table: [1, 0.6], house: [0.9, 0.8], turret: [1.2, 0.8] };
+const FIRES: Record<string, [number, number]> = { wall_torch: [1.45, 1], surgeon: [1, 0.5], hearth: [0.7, 1.9], chandelier: [2.1, 1.7], lantern: [1.35, 2.2], table: [1, 0.6], house: [0.9, 0.8], turret: [1.2, 0.8] };
 const REACH = 6.5, RANGE = 5;
 
 export const WARMTH = {

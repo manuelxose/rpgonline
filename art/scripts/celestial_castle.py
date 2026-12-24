@@ -79,6 +79,7 @@ NICHES = {
 OPPOSITE = {'S': ('N', -1), 'N': ('S', 1), 'E': ('W', -1), 'W': ('E', 1)}
 LIGHTS = []                                         # x, h, z, power, radius
 def light(x, h, z, power, r=.07): LIGHTS.append((x, h, z, power, r))
+LAMP = .28, 1.34                                     # where a road lantern burns: out from its post, up
 
 
 COLD = np.array((.60, .70, .80))                    # worked stone out in the weather
@@ -562,6 +563,9 @@ def rooms():
 
 def torches():
     for d in MAP['decor']:
+        if d['kind'] == 'lantern':                       # the posts along the roads hang their lamp to one side (siege_kit.py)
+            t, x, z = math.radians(d.get('turn', 0)), d['x'] + .5, d['y'] + .5
+            light(x + LAMP[0] * math.cos(t), ground(int(x), int(z)) + LAMP[1], z - LAMP[0] * math.sin(t), 170, .07)
         if d['kind'] != 'wall_torch': continue
         dx, dz = DIRS[d['face']]; x, z = int(d['x'] + dx), int(d['y'] + dz)
         light(d['x'] + .5 + dx * .82, {0: ground(x, z), 1: deck(x, z), 2: F2, 3: F3}[d.get('z', 0)] + 1.5, d['y'] + .5 + dz * .82, 34, .06)
