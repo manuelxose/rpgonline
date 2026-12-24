@@ -63,7 +63,7 @@ Todo es dato y se edita en el creador: `outcomes` (título, texto y escena de ca
 
 - Pilares y escombros caen piedra a piedra (`render/art/rubble.ts` separa la malla en sus sillares); las arcas abren la tapa y los bultos flotan y se hunden. Lo decide `KitSpec.motion` en `kit-props.ts`, así que sirve para cualquier mazmorra.
 - Los que llegan lo hacen según `enter`: `grave` (se levantan del suelo), `flame` (salen de una llama) o `road` (bajan andando).
-- Merick golpea el pilar antes de que se agriete, cambia de actitud a la vista y arde al caer. El Registro y el farol se alzan ante la cámara al cogerlos. La corriente hunde al héroe y lo escupe en la otra orilla.
+- Merick golpea el pilar antes de que se agriete, cambia de actitud a la vista y arde al caer. El Registro y el farol se alzan ante la cámara al cogerlos. Nada de esto está escrito para este mapa: sale de sus datos (ver ARQUITECTURA.md §4). La corriente hunde al héroe y lo escupe en la otra orilla.
 - Con movimiento reducido no hay caídas ni planos: solo el estado final.
 
 Partida automática, 40 semillas, victorias en los archivos sueltos con 2/3/4 héroes: 33/48/50 %. El vado no ha cambiado (25/15/50 % con 20 semillas). Son robots, no personas: sirven para comparar versiones, no para saber lo difícil que es. Un arquero por turno desde la ronda 3 y Merick de vuelta en 3 rondas, como en el juego de mesa, dejaba las victorias entre 0 y 3 de cada 10.

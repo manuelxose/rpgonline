@@ -453,7 +453,7 @@ const ARCHIVES: EncounterDef = {
   entries: { canal: 'towpath', key: 'foot', splig: 'foot', forced: 'foot', hollow: 'foot' },
   goals: [{ id: 'merick', text: 'goal_merick' }, { id: 'lantern', text: 'goal_lantern' }, { id: 'treasure', text: 'goal_treasure' }, { id: 'testimony', text: 'goal_testimony' }],
   outcomes: {
-    preserved: { title: 'end_preserved', text: 'end_preserved_told', scene: 'light' }, ruined: { title: 'end_ruined', text: 'end_ruined_told', scene: 'flight' },
+    preserved: { title: 'end_preserved', text: 'end_preserved_told', scene: 'light', item: 'sleepers_register' }, ruined: { title: 'end_ruined', text: 'end_ruined_told', scene: 'flight', item: 'sleepers_register' },
     buried: { title: 'end_buried', text: 'end_buried_told', scene: 'buried' }, hollow: { title: 'end_hollow', text: 'end_hollow_told', scene: 'dark' },
   },
   prizes: [{ relic: 'rellegar_lantern', item: 'sunk_lantern' }, { relic: 'farrow_seal' }],

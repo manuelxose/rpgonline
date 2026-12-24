@@ -79,5 +79,7 @@ pnpm blender art/scripts/masonry/render.py test-results/vault-scene.json test-re
 - Una escalera de una casilla sube dos niveles (1 m). Una monumental son varias seguidas.
 
 - Lo que cae, se abre o flota ya viene animado con la pieza (`KitSpec.motion`). En el encuentro se elige cómo llegan los refuerzos («enter»), el texto y la escena de cada final («Finales») y las reliquias («Reliquias al terminar»).
+- Se alza ante la cámara todo objeto del que dependa el encuentro: el que pide una condición, una cerradura, un premio o un final. Con su pieza si tiene (`model` en su ficha de `items.ts`); si no, con su pintura; si su carta usa la de otro objeto (`art`), sube solo una luz. «Objeto que se alza», en cada final, dice de quién trata la escena y qué levanta al salir a la luz.
+- Arde al caer quien el encuentro pueda traer de vuelta «de una llama». No hay que marcar nada más.
 - «Haz de luz fría», en Decoración, abre un hueco en la bóveda: baja luz de día con polvo y con sombra. Las antorchas no le cambian el color.
 - Los arcos de tres y cuatro casillas pueden salir enteros o con la clave caída (`portal_3r`, `portal_4r`). Lo decide la posición en el mapa, así que un mapa sale siempre igual.

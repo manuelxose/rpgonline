@@ -6,7 +6,7 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ROSTER, UNIT_DEFS, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameState, type Unit, type UpdateMessage,
-  ITEMS, chebyshev, encounterOf, endingOf,
+  burnsAway, chebyshev, encounterOf, endingOf, mattersIn,
 } from '@aoth/game-core';
 import { t, tc, tm, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
@@ -22,12 +22,6 @@ export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'b
 export interface Breakdown { attacker: Unit; target: Unit; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
 /** The last throw that was not an attack: an attribute test, or the 2 dice of standing up. */
 export type Check = Extract<GameEvent, { type: 'test' }> | Extract<GameEvent, { type: 'revived' }>;
-/** Quest items with a model of their own to be shown when they are found. */
-const FINDS: Record<string, { model: string; hue: number; tilt?: number }> = {
-  sleepers_register: { model: 'mason_register', hue: 0xffd9a0, tilt: 1.13 }, sunk_lantern: { model: 'mason_lantern', hue: 0xffb45e },
-};
-/** Bosses that leave in the flame they came by. */
-const BURNS = new Set(['merick']);
 
 const MAX_ANIMATED_EVENTS = 220;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -335,7 +329,7 @@ export class Presenter {
       case 'loot': {
         if (!this.board.hasUnit(e.heroId)) break;
         const names = e.itemIds.map((i) => tc('item:' + i)).join(', ');
-        for (const i of e.itemIds) if (ITEMS[i]?.quest) await this.playFind(e.heroId, i);
+        for (const i of e.itemIds) if (mattersIn(encounterOf(getMap(snap.mapId)), i)) await this.playFind(e.heroId, i);
         if (names) { this.say(e.heroId, 'loot', .6); this.board.fx.floatText(this.board.unitWorld(e.heroId, 1.3), names, '#ffd27a'); this.sfx('loot'); }
         await sleep(400 / sp);
         break;
@@ -559,17 +553,17 @@ export class Presenter {
 
   /** What an encounter is played for changes hands: everything else holds its breath. */
   private async playFind(heroId: string, itemId: string) {
-    const find = FINDS[itemId], hero = this.cur!.units[heroId];
+    const hero = this.cur!.units[heroId];
     this.sfx('seal', heroId);
     this.board.fx.burst(this.board.unitWorld(heroId, 0.9), 'holy');
-    if (!find || !hero || this.settings().reducedMotion) return;
+    if (!hero || this.settings().reducedMotion) return;
     const back = this.cinematic ? this.board.saveCamera() : null;
     void this.board.dim(0.45, 0.6);
-    if (back) await this.board.focusOn(hero, false, 8);
+    if (back) await this.board.focusOn(hero, false, 8, 2);
     this.showBanner(tc('item:' + itemId), undefined, 'gold', 2600);
     await this.board.faceCamera(heroId);
     void this.board.play(heroId, 'victory', 1);
-    await this.board.holdUp(heroId, find);
+    await this.board.holdUp(heroId, itemId);
     void this.board.dim(1, 0.7);
     if (back) await back();
   }
@@ -580,7 +574,7 @@ export class Presenter {
     if (!scene || this.settings().reducedMotion) return;
     const units = Object.values(this.cur!.units).filter((u) => !u.dead && this.board.hasUnit(u.id));
     const party = units.filter((u) => u.side === 'hero'), foes = units.filter((u) => u.side === 'enemy');
-    const bearer = party.find((u) => !u.downed && u.inventory.some((i) => FINDS[i]?.tilt)) ?? party.find((u) => !u.downed) ?? party[0];
+    const bearer = party.find((u) => !u.downed && !!end.item && u.inventory.includes(end.item)) ?? party.find((u) => !u.downed) ?? party[0];
     if (!bearer) return;
     const fx = this.board.fx, at = bearer.hidden ?? bearer;
     /** The roof over these cells, a stone heap at a time. */
@@ -606,8 +600,7 @@ export class Presenter {
       void this.board.dim(1.35, 2.2);
       await this.board.faceCamera(bearer.id);
       for (const h of party) if (!h.downed) void this.board.play(h.id, 'victory', 1);
-      const book = FINDS['sleepers_register']!;
-      await Promise.all([this.board.holdUp(bearer.id, book, 3), sleep(500).then(() => fx.burst(this.board.unitWorld(bearer.id, 1), 'holy'))]);
+      await Promise.all([end.item && this.board.holdUp(bearer.id, end.item, 3), sleep(500).then(() => fx.burst(this.board.unitWorld(bearer.id, 1), 'holy'))]);
     } else if (scene === 'flight') {
       this.board.shake(1.6); this.sfx('heavy');
       await cave(near(at, 2, 4, 6), 260);
@@ -639,7 +632,7 @@ export class Presenter {
       await this.board.play(id, 'death', this.speed).done;
       this.mark('death', id);
       this.board.fx.burst(this.board.unitWorld(id, 0.2), 'death');
-      if (BURNS.has(u.defId)) await this.board.consume(id);
+      if (burnsAway(encounterOf(getMap(this.cur!.mapId)), u.defId)) await this.board.consume(id);
       this.board.killUnit(id);
     } else await sleep(300);
   }

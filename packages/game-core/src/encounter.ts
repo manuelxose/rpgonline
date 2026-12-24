@@ -33,8 +33,9 @@ export interface EncounterDef {
   /** Side objectives, shown next to the main one and reported to the campaign once done. */
   goals?: { id: string; text: string; total?: number }[];
   triggers?: TriggerDef[];
-  /** How each ending is told on the last screen, by outcome (a fall of the whole party ends as 'hollow'), and what is seen of it. */
-  outcomes?: Record<string, { title: string; text: string; scene?: EndScene }>;
+  /** How each ending is told on the last screen, by outcome (a fall of the whole party ends as 'hollow'), and what is seen of it.
+   *  `item`: the scene is about whoever carries it, and it is held up on the way out to the light. */
+  outcomes?: Record<string, { title: string; text: string; scene?: EndScene; item?: string }>;
   /** Relics the campaign hands out after it, whoever won: to the heroes if one of them still carries `item`, to the Hollow otherwise. */
   prizes?: { relic: string; item?: string }[];
   /** Chronicle, names and goals, by id. */
@@ -169,6 +170,18 @@ export function endingOf(s: GameState, map: GameMap) {
 }
 export const prizesOf = (enc: EncounterDef, mapId: string, outcomes: string[]) =>
   (enc.prizes ?? []).map((p) => ({ relic: p.relic, to: p.item && outcomes.includes(`${mapId}:carries:${p.item}`) ? 'heroes' as const : 'hollow' as const }));
+/** Everything written in an encounter, however deep: actions, conditions, props, endings. */
+function* written(v: unknown): Generator<Record<string, unknown>> {
+  if (!v || typeof v !== 'object') return;
+  yield v as Record<string, unknown>;
+  for (const x of Object.values(v)) yield* written(x);
+}
+/** An item the encounter turns on (a condition, a lock, a prize or an ending asks for it), not just something it gives away. */
+export const mattersIn = (enc: EncounterDef | undefined, item: string) =>
+  !!ITEMS[item]?.quest || [...written(enc)].some((n) => n['type'] !== 'give' && (n['item'] === item || n['needs'] === item));
+/** Whoever the encounter can bring out of a flame leaves in one, instead of leaving a body. */
+export const burnsAway = (enc: EncounterDef | undefined, defId: string) =>
+  [...written(enc)].some((n) => n['type'] === 'spawn' && n['enter'] === 'flame' && n['defId'] === defId);
 /** Quest items fall where their bearer falls (ITEMS[..].quest). */
 export const questItems = (u: Unit) => u.inventory.filter((i) => ITEMS[i]?.quest);
 const T = (ctx: Ctx, id: string) => ref.text(ctx.map.def.id, id);
@@ -558,7 +571,7 @@ export function encounterProblems(map: GameMap): string[] {
   }
   for (const c of Object.values(enc.contents ?? {})) { text(c.text); actions(c.do); }
   for (const g of enc.goals ?? []) text(g.text);
-  for (const o of Object.values(enc.outcomes ?? {})) { text(o.title); text(o.text); need(!o.scene || ['light', 'flight', 'buried', 'dark'].includes(o.scene), `escena final desconocida «${o.scene}»`); }
+  for (const o of Object.values(enc.outcomes ?? {})) { text(o.title); text(o.text); need(!o.scene || ['light', 'flight', 'buried', 'dark'].includes(o.scene), `escena final desconocida «${o.scene}»`); need(!o.item || !!ITEMS[o.item], `el final pide un objeto desconocido «${o.item}»`); }
   for (const p of enc.prizes ?? []) need(!!ITEMS[p.relic]?.relic && (!p.item || !!ITEMS[p.item]?.quest), `premio desconocido «${p.relic}»`);
   for (const x of enc.supports ?? []) actions(x.fall);
   for (const [id, cs] of Object.entries(enc.points ?? {})) for (const c of cs) need(map.inBounds(c.x, c.y) && (c.z ? map.hasDeck(c.x, c.y) : map.terrainAt(c.x, c.y).walk), `el punto «${id}» (${c.x},${c.y}) no es transitable`);

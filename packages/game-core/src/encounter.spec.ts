@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GameMap, HERO_IDS, MAPS, applyCommand, autoplay, createGame, encounterProblems, getMap, isWalkable, redactState, supportsLeft, undergroundTemplate, validateMapDef, type GameState } from './index';
-import { besideSupport, crack, encounterOf, endingOf, fire, run } from './encounter';
+import { besideSupport, burnsAway, crack, encounterOf, endingOf, fire, mattersIn, run } from './encounter';
 import { hasLineOfSight, rockBetween } from './pathfinding';
 import { runHollowTurn, turnOrder } from './engine';
 
@@ -244,6 +244,19 @@ describe('pisos', () => {
     delete s.units['sylra']!.z;
     expect(applyCommand(s, 'p', { type: 'revive', heroId: 'kael', targetId: 'sylra' } as never).ok).toBe(true);
   });
+});
+
+it('lo que se enseña de un encuentro sale de sus datos, sea cual sea el mapa', () => {
+  const def = undergroundTemplate(), enc = def.mission!.encounter!;
+  expect([mattersIn(enc, 'healing_potion'), burnsAway(enc, 'crypt_brute'), mattersIn(undefined, 'bronze_key'), burnsAway(undefined, 'merick')]).toEqual([false, false, true, false]); // the potion is only given away
+  enc.triggers!.push({ id: 'vuelve', on: { type: 'killed', defId: 'crypt_brute' }, do: [{ type: 'later', rounds: 2, do: [{ type: 'spawn', defId: 'crypt_brute', at: Object.keys(enc.points!)[0]!, enter: 'flame' }] }] });
+  enc.outcomes = { fuera: { title: Object.keys(enc.texts)[0]!, text: Object.keys(enc.texts)[0]!, scene: 'light', item: 'healing_potion' } };
+  expect([mattersIn(enc, 'healing_potion'), burnsAway(enc, 'crypt_brute'), burnsAway(enc, 'hollow_guard')]).toEqual([true, true, false]);
+  expect(validateMapDef(def)).toEqual([]);
+  enc.outcomes['fuera']!.item = 'nada';
+  expect(validateMapDef(def).join()).toContain('objeto desconocido');
+  const own = encounterOf(getMap('rellegar_archives'));
+  expect([burnsAway(own, 'merick'), mattersIn(own, 'sunk_lantern'), own!.outcomes!['preserved']!.item]).toEqual([true, true, 'sleepers_register']);
 });
 
 it('disparadores que se llaman entre sí se detienen en vez de colgar la partida', () => {

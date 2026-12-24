@@ -1,10 +1,12 @@
 import { expect, type Page } from '@playwright/test';
-import { fastSettings, idle, test } from './helpers';
+import { fastSettings, idle, send, test } from './helpers';
 
 // The world creator as an encounter editor: the two shipped encounters open, change, save, copy and play as plain data, and a
 // new one is made from a template without touching code.
 const draft = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aoth.editor.v1')!));
 const openEditor = async (page: Page) => { await fastSettings(page); await page.goto('/'); await page.evaluate(() => { localStorage.removeItem('aoth.editor.v1'); localStorage.removeItem('aoth.editor.maps.v1'); }); await page.getByTestId('open-editor').click(); };
+/** The click returns once the board's materials are compiled: over 30 s on a busy machine. */
+const onBoard = (page: Page) => page.getByTestId('ed-play').click({ timeout: 120_000 });
 const valid = (page: Page) => expect(page.getByTestId('ed-problems')).toHaveText('Mazmorra válida.');
 
 test('ida y vuelta: Rellegar del juego al creador, al tablero y de vuelta sin perder nada', async ({ page }) => {
@@ -21,7 +23,7 @@ test('ida y vuelta: Rellegar del juego al creador, al tablero y de vuelta sin pe
     await page.locator('input[type=file][accept*=json]').setInputFiles({ name: `${id}.json`, mimeType: 'application/json', buffer: Buffer.from(text) });
     await expect.poll(() => draft(page)).toEqual(before);
     // played on the real board, it is the same map
-    await page.getByTestId('ed-play').click();
+    await onBoard(page);
     await idle(page);
     const played = await page.evaluate(() => (window as any).__aoth.board.map.def);
     expect({ ...played, id }).toEqual(before);
@@ -96,7 +98,7 @@ test('editar un encuentro: objeto, pilar, derrumbe, evento, decoración, bosque,
   await page.getByTestId('ed-load').selectOption(`saved:${first.id}`);
   expect(await draft(page)).toEqual(first);
 
-  await page.getByTestId('ed-play').click();
+  await onBoard(page);
   await idle(page);
   const s = await page.evaluate(() => (window as any).__aoth.game.session.localState);
   expect([s.mapId, s.objects['pilar_1'].hp, s.objects['satchel_1'].state]).toEqual(['editor_draft', 2, 'closed']);
@@ -112,7 +114,7 @@ test('mazmorra de cantería: de la plantilla a una obra propia, con sus arcos, p
   await page.getByTestId('ed-load').selectOption('__tpl_dungeon');
   await valid(page);
   const pieces = () => page.evaluate(() => { const n: Record<string, number> = {}; (window as any).__aoth.board.vault.group.traverse((o: any) => { if (o.isInstancedMesh) { const k = o.name.slice(6).replace(/^(portal_\d)r$/, '$1'); n[k] = Math.max(n[k] ?? 0, o.count); } }); /* an arch whole or fallen is an arch */ return n; });
-  const play = async () => { await page.getByTestId('ed-play').click(); await idle(page); await page.waitForTimeout(4000); };
+  const play = async () => { await onBoard(page); await idle(page); await page.waitForTimeout(4000); };
   await play();
   const kinds = ['wall_a', 'pier_b', 'portal_4', 'steps_a', 'cheek', 'newel_lamp', 'retain', 'kerb_a', 'bay_shelf', 'bay_window'];
   await expect.poll(async () => { const n = await pieces(); return kinds.filter((k) => !n[k]); }, { timeout: 30000 }).toEqual([]); // each comes in as its model loads
@@ -159,5 +161,60 @@ test('mazmorra de cantería: de la plantilla a una obra propia, con sus arcos, p
   await page.goto('/');
   await page.getByTestId('open-editor').click();
   expect(await draft(page)).toEqual(made);
+  expect(errors).toEqual([]);
+});
+
+test('un mapa propio alza su objeto, sale a la luz con él y quema a quien puede volver de una llama', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openEditor(page);
+  await page.getByTestId('ed-load').selectOption('__tpl_dungeon');
+  const def = await draft(page), enc = def.mission.encounter;
+  enc.props.push({ id: 'zurron', look: 'satchel', x: 9, y: 17, name: 'arca', holds: 'anillo' });
+  enc.contents.anillo = { text: 'hay_frasco', do: [{ type: 'give', item: 'arcane_ring' }] };
+  enc.triggers = [
+    { id: 'fuera', on: { type: 'enters', area: 'canal' }, when: [{ type: 'holding', item: 'arcane_ring', self: true }], do: [{ type: 'end', by: 'heroes', outcome: 'fuera' }] },
+    { id: 'vuelve', on: { type: 'killed', defId: 'hollow_guard' }, do: [{ type: 'later', rounds: 3, do: [{ type: 'spawn', defId: 'hollow_guard', at: 'fondo', enter: 'flame' }] }] },
+  ];
+  def.enemies.push({ defId: 'hollow_guard', x: 14, y: 17 });
+  await page.locator('input[type=file][accept*=json]').setInputFiles({ name: 'propio.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(def)) });
+  await valid(page);
+  // the ending, from the panel
+  await page.getByTestId('ed-mode-mission').click();
+  const endings = page.getByTestId('ed-sec-outcomes');
+  await endings.locator('summary').first().click();
+  await endings.getByLabel('Id nuevo en Finales').fill('fuera');
+  await endings.getByRole('button', { name: 'Añadir' }).click();
+  const ending = page.getByTestId('ed-item-outcomes-fuera');
+  await ending.locator('summary').click();
+  for (const [label, text] of [['Título (español)', 'Con el anillo'], ['Título (inglés)', 'With the ring'], ['Lo que se cuenta (español)', 'El anillo ve la luz.'], ['Lo que se cuenta (inglés)', 'The ring sees the light.']]) {
+    await ending.getByLabel(label!).fill(text!); await ending.getByLabel(label!).blur();
+  }
+  await ending.getByLabel('Escena').selectOption('light');
+  await ending.getByLabel('Objeto que se alza').selectOption('arcane_ring');
+  await valid(page);
+
+  await onBoard(page);
+  await idle(page);
+  await page.evaluate(() => {
+    const b = (window as any).__aoth.game.board, seen: unknown[] = (window as any).__seen = [];
+    for (const k of ['holdUp', 'consume']) { const was = b[k].bind(b); b[k] = async (...a: unknown[]) => { seen.push([k, a[0], ...(k === 'holdUp' ? [a[1]] : [])]); await was(...a); }; }
+  });
+  const seen = () => page.evaluate(() => (window as any).__seen as string[][]);
+  const act = async (cmd: object, shot?: string) => {
+    await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units.kael, { ap: 2, move: 5, activated: false }); s.activeHeroId = 'kael'; g.session.localState = s; });
+    const n = (await seen()).length;
+    await send(page, cmd as never);
+    if (shot) { await expect.poll(async () => (await seen()).length, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(n); await page.waitForTimeout(1100); await page.screenshot({ path: shot, type: 'jpeg', quality: 88 }); }
+    await idle(page);
+  };
+  await act({ type: 'interact', heroId: 'kael', objectId: 'zurron' }, 'test-results/propio-anillo.jpg');
+  await act({ type: 'debug', op: 'killEnemies' });
+  const burnt = (await seen()).filter((x) => x[0] === 'consume').length;
+  await act({ type: 'move', heroId: 'kael', to: { x: 10, y: 15 } }, 'test-results/propio-luz.jpg');
+  await expect(page.getByText('Con el anillo')).toBeVisible();
+  expect((await seen()).filter((x) => x[0] === 'holdUp')).toEqual([['holdUp', 'kael', 'arcane_ring'], ['holdUp', 'kael', 'arcane_ring']]);
+  expect(burnt, 'the guards burn, the archers do not').toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

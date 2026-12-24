@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type SpawnFrom,
+  CRYPT_MAP, ITEMS, getMap, illustrationOf, isHeroId, kindAt, ROSTER, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
@@ -1736,13 +1736,21 @@ export class BoardRenderer {
     await this.tween.run(0.9, (k) => v.mini.root.scale.setScalar(Math.max(0.001, 1 - k)), ease.inOutCubic);
   }
 
-  /** A find held up for everyone to see: its model climbs out of the hands, turns once in its own light and is gone. */
-  async holdUp(id: string, { model, hue, tilt = 0 }: { model: string; hue: number; tilt?: number }, seconds = 2.2) {
-    const v = this.units.get(id), parts = await loadKit(model).catch(() => []);
-    if (!v || !parts.length || this.opts.reducedMotion) return;
+  /** A find held up for everyone to see: its model, or its own painting, climbs out of the hands, turns once in its own light and is gone.
+   *  With neither (its card borrows another's painting) only the light goes up. */
+  async holdUp(id: string, itemId: string, seconds = 2.2) {
+    const { id: model, hue, tilt = 0 } = ITEMS[itemId]?.model ?? { id: '', hue: 0xffd9a0 };
+    const v = this.units.get(id), parts = model ? await loadKit(model).catch(() => []) : [];
+    const card = parts.length || ITEMS[itemId]?.art ? null : await new THREE.TextureLoader().loadAsync(`assets/illustrations/${illustrationOf(itemId)}.webp`).catch(() => null);
+    if (!v || this.opts.reducedMotion) return;
     const thing = new THREE.Group(), turn = new THREE.Group(), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softSprite(), color: hue, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     for (const p of parts) { const m = new THREE.Mesh(p.geometry, p.material); m.raycast = () => {}; turn.add(m); }
-    turn.rotation.x = tilt;
+    if (card) {
+      card.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshBasicMaterial({ map: card, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); // the black behind the painting vanishes
+      m.raycast = () => {}; turn.add(m);
+    }
+    turn.rotation.x = card ? -this.pitch : tilt;
     glow.scale.setScalar(1.9); glow.raycast = () => {};
     thing.add(turn, glow);
     this.scene.add(thing);
@@ -1753,9 +1761,10 @@ export class BoardRenderer {
       thing.position.set(base.x, base.y + v.mini.height * (0.6 + 0.72 * (1 - (1 - up) ** 3)), base.z);
       thing.rotation.y = this.yaw + Math.sin(k * Math.PI * 2) * 0.5;
       thing.scale.setScalar(Math.max(0.001, Math.min(1, k * 5) * (1 - out) * 0.95));
-      glow.material.opacity = 0.26 * up * (1 - out);
+      glow.material.opacity = (turn.children.length ? 0.26 : 0.8) * up * (1 - out);
     }, ease.linear);
     thing.removeFromParent(); glow.material.dispose();
+    if (card) { const m = turn.children[0] as THREE.Mesh<THREE.CircleGeometry, THREE.Material>; m.geometry.dispose(); m.material.dispose(); card.dispose(); }
   }
 
   /** Every light of the scene at once, 1 being its own measure; the next game starts at 1 again. */
@@ -1783,8 +1792,9 @@ export class BoardRenderer {
   get pose() { return { target: this.target.clone(), yawIndex: this.yawIndex, yaw: this.yaw, pitch: this.pitch, dist: this.dist, floor: this.floorView }; }
   set pose(p) { this.target.copy(p.target); this.yawIndex = p.yawIndex; this.yaw = p.yaw; this.pitch = p.pitch; this.dist = p.dist; this.setFloorView(p.floor); }
 
-  focusOn(c: Cell, instant = false, zoom?: number) {
-    const to = new THREE.Vector3(c.x + 0.5, this.terrain ? this.aimY(Math.floor(c.x), Math.floor(c.y)) : 0, c.y + 0.5);
+  /** `rise` aims that much over the floor, so what happens above a head is seen clear of the titles. */
+  focusOn(c: Cell, instant = false, zoom?: number, rise = 0) {
+    const to = new THREE.Vector3(c.x + 0.5, (this.terrain ? this.aimY(Math.floor(c.x), Math.floor(c.y)) : 0) + rise, c.y + 0.5);
     if (instant || this.opts.reducedMotion) { this.target.copy(to); if (zoom) this.dist = zoom; return Promise.resolve(); }
     const from = this.target.clone(), d0 = this.dist;
     return this.tween.run(0.6, (k) => { this.target.lerpVectors(from, to, k); if (zoom) this.dist = d0 + (zoom - d0) * k; }, ease.inOutCubic);
