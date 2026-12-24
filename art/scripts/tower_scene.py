@@ -172,15 +172,40 @@ def water_material():
     bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35; bump.inputs['Distance'].default_value = 0.12
     l.new(math_node(n, l, 'ADD', a.outputs[0], math_node(n, l, 'MULTIPLY', b.outputs[0], 0.35)), bump.inputs['Height'])
     foam = math_node(n, l, 'MULTIPLY', math_node(n, l, 'SUBTRACT', math_node(n, l, 'MULTIPLY', a.outputs[0], b.outputs[0]), 0.33), 5, True)
-    # the pool boils where the falls land, and the froth thins out downstream
-    d = n.new('ShaderNodeVectorMath'); d.operation = 'DISTANCE'; d.inputs[1].default_value = at(12.4, 5.3, -1)
-    l.new(g.outputs['Position'], d.inputs[0])
-    boil = math_node(n, l, 'SUBTRACT', 1.15, math_node(n, l, 'MULTIPLY', d.outputs['Value'], 0.36), True)
+    # the pool boils where the falls land, and the froth thins out downstream (celestial_river.py)
+    d, s = n.new('ShaderNodeAttribute'), n.new('ShaderNodeSeparateXYZ'); d.attribute_name = '_FROTH'; l.new(d.outputs['Vector'], s.inputs[0])
+    boil = math_node(n, l, 'MULTIPLY', s.outputs[0], 1.15, True)
     foam = math_node(n, l, 'MAXIMUM', foam, math_node(n, l, 'MULTIPLY', math_node(n, l, 'SUBTRACT', math_node(n, l, 'ADD', boil, math_node(n, l, 'MULTIPLY', a.outputs[0], 0.9)), 0.95), 2.4, True))
     l.new(mix(n, l, foam, (0.012, 0.042, 0.048, 1), (0.55, 0.62, 0.62, 1)), bs.inputs['Base Color'])
     l.new(math_node(n, l, 'ADD', 0.05, math_node(n, l, 'MULTIPLY', foam, 0.5)), bs.inputs['Roughness'])
     bs.inputs['IOR'].default_value = 1.33
     l.new(bump.outputs[0], bs.inputs['Normal'])
+    return m
+
+
+def threads_material():
+    """The river's threads (render/art/river-model.ts): the same sums, so each is torn into strands by the baked water, white where it has struck, glass where it runs smooth."""
+    m, n, l, bs, out = tree('THREADS', True)
+    M = lambda op, a, b=None, c=False: math_node(n, l, op, a, b, c)
+    def part(name):
+        a, s = n.new('ShaderNodeAttribute'), n.new('ShaderNodeSeparateXYZ'); a.attribute_name = name; l.new(a.outputs['Vector'], s.inputs[0]); return s.outputs
+    def ease(a, b, x):
+        r = n.new('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; r.inputs[1].default_value, r.inputs[2].default_value = a, b; l.new(x, r.inputs[0]); return r.outputs[0]
+    (u, since, foam), (_, seed, ends) = part('_RUN'), part('_KIND')
+    clock = n.new('ShaderNodeValue'); clock.outputs[0].driver_add('default_value').driver.expression = 'frame / 24 + 7'
+    born = M('SUBTRACT', clock.outputs[0], since)
+    def water(ks, ku, kv):
+        c, s = n.new('ShaderNodeCombineXYZ'), n.new('ShaderNodeSeparateColor')
+        l.new(M('ADD', M('MULTIPLY', seed, ks), M('MULTIPLY', u, ku)), c.inputs[0]); l.new(M('ADD', M('MULTIPLY', born, kv), seed), c.inputs[1])
+        l.new(picture(n, TEX / 'fortress/cascade.webp', True, None, c.outputs[0], l).outputs[0], s.inputs[0]); return s.outputs
+    a, b = water(7.3, .06, .33), water(3.1, .17, .71)
+    k, torn, smooth = ease(.1, .55, foam), M('ADD', M('MULTIPLY', a[0], .75), M('MULTIPLY', b[0], .55)), M('ADD', M('MULTIPLY', a[1], .8), .3)
+    body = M('ADD', M('MULTIPLY', torn, k), M('MULTIPLY', smooth, M('SUBTRACT', 1, k)))
+    hem = M('SUBTRACT', 1, ease(.3, 1, M('ABSOLUTE', u)))
+    al = M('MULTIPLY', M('MULTIPLY', hem, ease(.14, .8, M('MULTIPLY', body, .9))), M('MULTIPLY', M('ADD', M('MULTIPLY', ease(.05, .7, foam), .62), .2), ease(0, .5, ends)))
+    l.new(mix(n, l, M('ADD', M('MULTIPLY', foam, .95), M('MULTIPLY', M('SUBTRACT', body, .5), .7), True), (.12, .21, .26, 1), (.80, .88, .92, 1)), bs.inputs['Base Color'])
+    l.new(al, bs.inputs['Alpha'])
+    bs.inputs['Roughness'].default_value = .35
     return m
 
 
@@ -279,7 +304,7 @@ def build(dump):
     bpy.ops.import_scene.gltf(filepath=str(Path(dump) / 'board.glb'))
     info = json.loads((Path(dump) / 'map.json').read_text(encoding='utf8'))
     rock, land, ground, water = rock_material('ROCK'), rock_material('LAND', True), ground_material(), water_material()
-    falls = [cascade_material(k) for k in range(3)]
+    falls, threads = [cascade_material(k) for k in range(3)], threads_material()
     lily = tree('LILY', True); lily[3].inputs['Base Color'].default_value, lily[3].inputs['Roughness'].default_value = (0.05, 0.13, 0.03, 1), 0.4
 
     def owner(o):
@@ -307,6 +332,7 @@ def build(dump):
         for s in o.material_slots:
             bs = s.material and s.material.node_tree and s.material.node_tree.nodes.get('Principled BSDF')
             if name.startswith('cascade-') and name[-1].isdigit(): s.material = falls[int(name[-1])]
+            elif name == 'river-threads': s.material = threads
             elif name == 'terrain-roof' and s.material.name.startswith('plain'): s.material = ground
             elif s.material and s.material.name.startswith('cave_'): s.material = rock
             elif name == 'terrain-deck': s.material = next(m for m in bpy.data.materials if m.name.startswith('oak'))

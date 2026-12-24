@@ -1,4 +1,5 @@
 import { stoneDecks } from './fortress';
+import { castlePlan } from './modelled-castle';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -71,7 +72,8 @@ export function bridgeLayout(map: GameMap, groundAt: (x: number, y: number) => n
 export function buildBridges(map: GameMap, groundAt: (x: number, y: number) => number) {
   const group = new THREE.Group();
   group.name = 'bridges';
-  const { cells, pieces } = bridgeLayout(map, groundAt);
+  const { cells, pieces: laid } = bridgeLayout(map, groundAt), castle = castlePlan(map);
+  const pieces = laid.filter((p) => !castle?.within(Math.floor(p.x), Math.floor(p.z))); // a modelled castle has its own galleries, and they can fall
   const disposables: { dispose(): void }[] = [];
   let disposed = false;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

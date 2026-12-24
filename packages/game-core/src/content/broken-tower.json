@@ -930,20 +930,6 @@
    "y": 17,
    "face": "S",
    "scale": 3.4
-  },
-  {
-   "kind": "spout",
-   "x": 25,
-   "y": 19,
-   "face": "E",
-   "scale": 0.8
-  },
-  {
-   "kind": "spout",
-   "x": 25,
-   "y": 8,
-   "face": "E",
-   "scale": 0.9
   }
  ],
  "objectives": [
@@ -1385,7 +1371,7 @@
     "when": {
      "clock": 3
     },
-    "text": "Una piedra del tamaño de un carro pasa sobre la cascada y se lleva un tramo de la galería.",
+    "text": "Una piedra del tamaño de un carro pasa sobre la cascada, descabeza la torrecilla y se lleva un tramo de la galería. Queda en la sala, entre vigas y sillares.",
     "effects": [
      {
       "type": "collapse",
@@ -1401,6 +1387,16 @@
         "z": 1
        }
       ]
+     },
+     {
+      "type": "terrain",
+      "cells": [
+       {
+        "x": 21,
+        "y": 17
+       }
+      ],
+      "char": ","
      }
     ]
    },
@@ -1409,7 +1405,7 @@
     "when": {
      "clock": 5
     },
-    "text": "Cede el tapiado de la vieja escalera. De la sala se sube a la armería sin dar la vuelta por el cruce.",
+    "text": "Cede el tapiado de la vieja escalera y arrastra la galería. De la sala se sube a la armería sin dar la vuelta por el cruce.",
     "effects": [
      {
       "type": "terrain",
@@ -1424,6 +1420,21 @@
        }
       ],
       "char": "s"
+     },
+     {
+      "type": "collapse",
+      "cells": [
+       {
+        "x": 22,
+        "y": 17,
+        "z": 1
+       },
+       {
+        "x": 23,
+        "y": 17,
+        "z": 1
+       }
+      ]
      }
     ]
    },
@@ -1470,25 +1481,25 @@
  },
  "environment": {
   "preset": "forest",
-  "timeOfDay": 21.5,
+  "timeOfDay": 19.5,
   "sun": {
    "azimuth": 150,
    "elevation": 44,
-   "intensity": 1.25,
-   "color": "#9dbbe8"
+   "intensity": 1.9,
+   "color": "#c3d3e6"
   },
   "ambient": {
-   "sky": "#3f6488",
-   "ground": "#141c22",
-   "intensity": 0.95
+   "sky": "#7f9cb4",
+   "ground": "#2b343a",
+   "intensity": 1.45
   },
   "sky": {
-   "zenith": "#070d18",
-   "horizon": "#1b2f42"
+   "zenith": "#27343f",
+   "horizon": "#6b8191"
   },
   "fog": {
-   "color": "#15242f",
-   "density": 0.0105
+   "color": "#3a4c58",
+   "density": 0.0125
   },
   "surroundings": {
    "terrain": "mountain",
@@ -1501,19 +1512,19 @@
    "mist"
   ],
   "grading": {
-   "exposure": 1.12
+   "exposure": 1.14
   },
   "heightFog": {
-   "color": "#35505f",
-   "height": -2.4,
-   "density": 0.55,
-   "falloff": 0.8
+   "color": "#6d8794",
+   "height": -2.2,
+   "density": 0.5,
+   "falloff": 0.62
   },
   "post": {
-   "bloom": 0.24,
-   "saturation": 1.05,
-   "contrast": 1.08,
-   "vignette": 0.3,
+   "bloom": 0.2,
+   "saturation": 1.0,
+   "contrast": 1.07,
+   "vignette": 0.22,
    "lift": [
     0.012,
     0.018,

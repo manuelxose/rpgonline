@@ -71,8 +71,13 @@ El río cruza el mapa del fondo al frente, siempre por x 14–17:
 4. Sale por la fachada, entre dos torreones, y cae a la poza del frente (−0,5) tapando la puerta de la cascada.
 5. Corre al este por el pie de la muralla hasta la Poza y sale por el borde del frente en dos rápidos.
 
-Sucesos: en la tercera campanada cae un tramo de la galería de la Sala del Agua; en la quinta cede el tapiado de la vieja
-escalera entre la Sala del Agua y la Armería; en la sexta la corona de la torre cae a la barbacana.
+Sucesos de calendario. Cada uno cambia el tablero y deja su ruina a la vista:
+
+| Campanada | Qué cae | Qué cambia en las reglas |
+|---:|---|---|
+| 3 | Una piedra de catapulta descabeza la torrecilla derecha de la puerta y se lleva media galería de la Sala del Agua | Quien estaba en la galería cae a la sala. Una casilla de la sala queda con escombros |
+| 5 | Cede el tapiado de la vieja escalera y arrastra la otra media galería | Se sube de la sala a la armería sin pasar por el Cruce |
+| 6 | Se parte la corona de la torre rota | Desaparece parte de sus plantas altas y cae escombro en la barbacana |
 
 ## 4. Mandos y fuerzas
 
@@ -100,16 +105,21 @@ La biblioteca local (`aoth.editor.library.v1`) guarda copias con nombre. La vist
 ## 6. Cómo se ve
 
 - **Castillo modelado entero** (`render/art/modelled-castle.ts`): `celestial_castle.py` lo levanta en Blender sobre las casillas,
-  alturas y plantas del mapa, con unas 133.000 caras, y hornea en una textura la luz de todos sus fuegos. Es la excepción D-10 de
-  [ART-DECISIONS.md](art/ART-DECISIONS.md).
-- **Montaña modelada** (`celestial_crags.py`): basalto junto a las caídas del fondo, el risco del castillo y las peñas del río hasta
-  el llano, 90.000 caras. Sustituye al suelo y a las piezas de roca del kit.
+  alturas y plantas del mapa, con unas 176.000 caras, y hornea en una textura la luz de todos sus fuegos. Por fuera, sillares grandes y
+  fríos con musgo, zócalo gastado y remates rotos; por dentro, piedra cálida. Es la excepción D-10 de [ART-DECISIONS.md](art/ART-DECISIONS.md).
+- **Ruinas modeladas** (`celestial_wreck.glb`): cada suceso tiene las suyas, hechas por el mismo guion. Al ocurrir, los muros se cortan
+  piedra a piedra por el borde roto y los restos caen al suelo. Al cargar una partida guardada aparecen ya caídos.
+- **Montaña modelada** (`celestial_rock.py` y `celestial_crags.py`): la roca se esculpe como un volumen y se convierte en malla, 170.000
+  caras. Sustituye al suelo y a las piezas de roca del kit.
 - **Kit de piezas** (`render/art/fortress.ts`): sigue levantando el resto (puente este, laterales) y también
   el castillo si alguien cambia su plano en el Creador.
 - **Casa de muñecas**: los muros que cierran el castillo hacia la cámara bajan a la altura de un antepecho. Lo cortado enseña la
   sección de mampostería, y cada pieza colgada de un muro se corta con él. Los dos torreones de la gran caída no se cortan.
-- **Agua guiada** (`render/art/waterfall.ts`): un `flume` lleva el río por encima de los tableros que tiene delante y lo
-  vierte por el último; un `spout` es una boca en un muro o un manantial. Son decorado del mapa, y el agua se corta con el castillo.
+- **Río simulado** (`celestial_river.py`, `render/art/river-model.ts`): se calcula una vez cómo corre el agua sobre esa roca y se siguen
+  unos 2.000 hilos, del nacimiento al llano. Cada hilo guarda por dónde pasa, cuándo, cuánta espuma lleva y dónde golpea. El juego solo los dibuja:
+  no simula nada por fotograma. De los golpes salen las gotas y la bruma.
+- **Agua guiada** (`render/art/waterfall.ts`): para los mapas sin río propio. Un `flume` lleva el agua por encima de los tableros que
+  tiene delante y la vierte por el último; un `spout` es una boca en un muro o un manantial.
 - **Interiores cálidos** (`render/art/warmth.ts`): la piedra cercana a un fuego se tiñe de su luz; fuera queda fría y mojada.
 - **Corte por casilla**: una textura guarda la altura de corte de cada casilla. Al mirar una planta, lo de encima se disuelve.
 - **Puerta de la cascada** (`render/art/cascade.ts`): con la puerta abierta, la cortina de agua se aparta y deja ver los peldaños y
@@ -132,12 +142,17 @@ pnpm blender art/scripts/tower_scene.py render 01_aerial,03_waterfall --res 2560
 Para rehacer el castillo o el risco tras cambiar el mapa (el tamaño del horneado y el de la exportación deben coincidir):
 
 ```powershell
-pnpm blender art/scripts/celestial_castle.py --bake --export --size 2048 --spp 256
-python -B art/scripts/castle_textures.py --light
-node tools/optimize-glb.mjs test-results/castle/castle.raw.glb apps/web/public/assets/models/environment/celestial_castle.glb --webp
+python -B art/scripts/celestial_rock.py
+Push-Location art/scripts; python -B celestial_river.py; Pop-Location
 pnpm blender art/scripts/celestial_crags.py
 node tools/optimize-glb.mjs test-results/castle/crags.raw.glb apps/web/public/assets/models/environment/celestial_crags.glb --webp
+pnpm blender art/scripts/celestial_castle.py --bake --export --wreck --size 2048 --spp 160
+python -B art/scripts/castle_textures.py --light
+node tools/optimize-glb.mjs test-results/castle/castle.raw.glb apps/web/public/assets/models/environment/celestial_castle.glb --webp
+node tools/optimize-glb.mjs test-results/castle/wreck.raw.glb apps/web/public/assets/models/environment/celestial_wreck.glb --webp
 ```
+
+El servidor de desarrollo no sirve un archivo nuevo de `public/` hasta que se reinicia. Si falta uno de los tres modelos, no carga ninguno.
 
 ## 7. Límites conocidos
 

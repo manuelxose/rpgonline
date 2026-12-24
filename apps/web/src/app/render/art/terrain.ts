@@ -124,23 +124,27 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
     if (k === 'water' || k === 'deep' || k === 'falls' || k === 'stepstone' || wet.has(y * W + x)) return 'bed';
     return map.def.ground ? map.groundAt(x, y) ?? 'grass' : 'stone';
   };
+  // a stair walled up until the siege breaks the wall is already the stair it will be
+  const bared = new Set((map.def.mission?.events ?? []).flatMap((e) => e.effects).flatMap((f) => (f.type === 'terrain' && f.char === 's' ? f.cells.map((c) => c.y * W + c.x) : [])));
+  const walks = (x: number, y: number) => map.terrainAt(x, y).walk || bared.has(y * W + x);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind;
-    if (k !== 'stairs' && k !== 'ramp') continue;
+    if (k !== 'stairs' && k !== 'ramp' && !bared.has(y * W + x)) continue;
     const own = map.levelAt(x, y), cave = map.hasRoof(x, y);
     let best: Profile | null = null;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = x + dx, ny = y + dy;
       if (!map.inBounds(nx, ny)) continue;
       const cands = cave ? (map.terrainAt(nx, ny).walk && map.canClimb(x, y, nx, ny) ? [map.levelAt(nx, ny)] : [])
-        : [...(map.terrainAt(nx, ny).walk ? [map.levelAt(nx, ny)] : []), ...(map.hasDeck(nx, ny) ? [map.surfaceLevel(nx, ny, 1)] : [])];
+        : [...(walks(nx, ny) ? [map.levelAt(nx, ny)] : []), ...(map.hasDeck(nx, ny) ? [map.surfaceLevel(nx, ny, 1)] : [])];
       for (const hi of cands) {
-        if (hi <= own || (best && hi <= best.hi)) continue;
+        const ox = x - dx, oy = y - dy;
+        const lo = Math.min(own, map.inBounds(ox, oy) && walks(ox, oy) ? map.levelAt(ox, oy) : own);
+        // between two landings as high, the one straight up from the flight the breach bares
+        if (hi <= own || (best && (hi < best.hi || (hi === best.hi && !bared.has(oy * W + ox))))) continue;
         // A gallery passing overhead is not a landing for the stair below.
         if (map.hasDeck(nx, ny) && hi === map.surfaceLevel(nx, ny, 1) && !map.canClimb(x, y, nx, ny, 0, 1)) continue;
-        const ox = x - dx, oy = y - dy;
-        const opp = map.inBounds(ox, oy) && map.terrainAt(ox, oy).walk ? map.levelAt(ox, oy) : own;
-        best = { dx, dy, lo: Math.min(own, opp), hi };
+        best = { dx, dy, lo, hi };
       }
     }
     if (best) profiles.set(y * W + x, best);
@@ -181,7 +185,7 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { profil
   const stairTread = (p: Profile, x: number, y: number, u: number, v: number) => {
     // t runs from the low edge (0) to the edge facing the high side (1)
     const t = p.dx ? (p.dx > 0 ? u : 1 - u) : (p.dy > 0 ? v : 1 - v);
-    const k = map.terrainAt(x, y).kind === 'stairs' ? (Math.min(3, Math.floor(t * 4)) + 1) / 4 : t;
+    const k = map.terrainAt(x, y).kind !== 'ramp' ? (Math.min(3, Math.floor(t * 4)) + 1) / 4 : t;
     return (p.lo + (p.hi - p.lo) * k) * LEVEL_HEIGHT;
   };
   const caveFloor = (x: number, y: number, u = 0.5, v = 0.5) => { const p = profile(x, y); return p ? stairTread(p, x, y, u, v) : map.groundY(x, y); };
@@ -424,15 +428,16 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       }
     } else if (p && !roofed && map.terrainAt(x, y).kind === 'stairs') {
       // four treads with risers, rising from the low edge toward the high side
-      const st = tower ? new THREE.Color(0x706557) : lin(GROUND_RGB['gravel']!).multiplyScalar(1.08);
+      const st = tower ? new THREE.Color(0x706557) : lin(GROUND_RGB['gravel']!).multiplyScalar(1.08), own = castle?.within(x, y); // under the model's treads, only to be pointed at
       for (let k = 0; k < 4; k++) {
         const t0 = k / 4, t1 = (k + 1) / 4;
         const yTop = (p.lo + (p.hi - p.lo) * (k + 1) / 4) * LEVEL_HEIGHT, yLow = (p.lo + (p.hi - p.lo) * k / 4) * LEVEL_HEIGHT;
         const at = (t: number, s: number) => p.dx ? V(x + (p.dx > 0 ? t : 1 - t), 0, y + s) : V(x + s, 0, y + (p.dy > 0 ? t : 1 - t));
-        const q = [at(t0, 0), at(t0, 1), at(t1, 1), at(t1, 0)].map((v) => v.setY(yTop));
+        const q = [at(t0, 0), at(t0, 1), at(t1, 1), at(t1, 0)].map((v) => v.setY(own ? yTop - 0.03 : yTop));
         const up = q[1]!.clone().sub(q[0]!).cross(q[3]!.clone().sub(q[0]!)).y > 0;
         const ord = up ? q : [q[0]!, q[3]!, q[2]!, q[1]!];
         tops.quad(ord[0]!, ord[1]!, ord[2]!, ord[3]!, ord.flatMap((v) => [v.x * 0.5, v.z * 0.5]), [st, st, st, st].map((c, i) => tint(c, yTop, x + i)), ci);
+        if (own) continue;
         // riser facing the low side
         const r0 = at(t0, 0), r1 = at(t0, 1);
         const face = [r0.clone().setY(yLow), r1.clone().setY(yLow), r1.clone().setY(yTop), r0.clone().setY(yTop)];
@@ -569,7 +574,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   // clear toward the shore (waterTint)
   const wb: number[] = [], wc: number[] = [], wf: number[] = [], rivers = riverCells(map, isWater);
   const flow = flowField(map, isWater);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  if (!castle?.land) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     // the sheet runs a cell past the water over sloping banks: where the ground rises through it is the waterline
     let src = isWater(x, y) ? y * W + x : -1;
     if (src < 0 && NATURAL.has(groundName(x, y)) && !map.hasRoof(x, y) && map.terrainAt(x, y).kind !== 'void')
@@ -744,8 +749,9 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   };
 }
 
-export function riverMaterial() {
-  return cached('terrain-river', () => {
+/** `own`: a fresh one, for water that is dressed further (river-model.ts). */
+export function riverMaterial(own = false) {
+  const make = () => {
     const n = cached('terrain-river-normal', () => paint(128, (x, y) => {
       const u = x / 128, v = y / 128;
       return { c: [128, 128, 255], h: fbm(u * 4, v * 4, 4, 77, 4) };
@@ -768,7 +774,8 @@ export function riverMaterial() {
         vec3 mapN = mix(texture2D(normalMap, vNormalMapUv - fd * fp0).xyz, texture2D(normalMap, vNormalMapUv - fd * fp1 + 0.37).xyz, abs(1.0 - 2.0 * fp0)) * 2.0 - 1.0;`);
     };
     return m;
-  });
+  };
+  return own ? make() : cached('terrain-river', make);
 }
 const FLOW_TIME = { value: 0 };
 

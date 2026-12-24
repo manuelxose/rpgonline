@@ -85,10 +85,12 @@ test('Torre Celestial: guarnición, palancas, puerta de la cascada, vuelo, refue
   const shot = (name: string, c: Cell, dist: number, floor = 'auto') => page.evaluate(async ({ c, dist, floor }) => {
     const b = (window as any).__aoth.game.board; b.setFloorView(floor); await new Promise((r) => setTimeout(r, 900)); await b.focusOn(c, false, dist); await new Promise((r) => setTimeout(r, 900));
   }, { c, dist, floor: floor === 'auto' ? floor : Number(floor) }).then(() => page.screenshot({ path: `test-results/levels/torre-${name}.png` }));
-  const falls = (uniform: string) => page.evaluate((u) => { let t = -1; (window as any).__aoth.game.board.scene.traverse((o: any) => { if (/^cascade-\d/.test(o.name) && o.material.uniforms[u]) t = Math.max(t, o.material.uniforms[u].value); }); return t; }, uniform);
+  const falls = (uniform: string) => page.evaluate((u) => { let t = -1; (window as any).__aoth.game.board.scene.traverse((o: any) => { if (o.name === 'river-threads' && o.material.uniforms[u]) t = Math.max(t, o.material.uniforms[u].value); }); return t; }, uniform);
+  const ruins = () => page.evaluate(() => { const out: string[] = []; (window as any).__aoth.game.board.scene.traverse((o: any) => { if (/^wreck-/.test(o.name) && o.visible) out.push(o.name.slice(6)); }); return out.sort(); });
   const one = async (defId: string) => Object.values((await now()).units).find((u) => u.defId === defId && !u.dead)!.id;
   const water = await falls('uTime');
   expect(water).toBeGreaterThan(0);
+  expect(await ruins()).toEqual([]); // nothing has fallen yet
 
   // both commanders and the nest wear their own bodies
   await expect.poll(() => page.evaluate(() => [...(window as any).__aoth.game.board.units.values()].filter((v: any) => ['alric', 'belthir', 'cave_spider'].includes(v.unit.defId)).every((v: any) => v.mini.character)), { timeout: 60_000 }).toBe(true);
@@ -124,7 +126,8 @@ test('Torre Celestial: guarnición, palancas, puerta de la cascada, vuelo, refue
   const end = await now();
   expect(Object.keys(end.units).length).toBeGreaterThan(count);
   expect(end.fired).toContain('boquete');
-  expect(end.gone).toContain('20,17,1');
+  expect(end.gone).toEqual(expect.arrayContaining(['20,17,1', '23,17,1']));
+  expect(await ruins()).toEqual(expect.arrayContaining(['boquete', 'impacto'])); // and what came down lies there to be seen
   expect([end.units['kael']!.x, end.units['kael']!.y, end.units['kael']!.z ?? 0]).toEqual([20, 17, 0]);
   await shot('boquete', { x: 22, y: 17 }, 14, '0');
 

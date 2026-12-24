@@ -62,23 +62,68 @@ function strandGeometry(spec: CascadeSpec, s: Strand) {
   return { g, splashes };
 }
 
-export function buildCascade(spec: CascadeSpec, quality: Quality, light: number, sunward: THREE.Vector3) {
-  const group = new THREE.Group(), gone: { dispose(): void }[] = [], { width: w, drop, rand, lip, dir } = spec;
-  group.name = 'cascade';
-  const water = cached('cascade-water', () => {
-    const t = new THREE.TextureLoader().load('/assets/textures/fortress/cascade.webp');
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
-    return t;
-  });
-  const time = { value: 0 }, view = { value: 1 }, part = { value: 0 }, door = spec.door;
-  // the doorway: its middle and half its width across the fall, the height of the brow that splits the water, how far it is open
-  const uDoor = { value: door ? new THREE.Vector4(door.at.x, door.at.z, door.half + 0.12, door.at.y + door.rise) : new THREE.Vector4() };
-  const PARTING = /* glsl */ `
+/** Threads, sheet and drops of the simulated water (waterfall_bake.py), one picture for every fall. */
+export const cascadeWater = () => cached('cascade-water', () => {
+  const t = new THREE.TextureLoader().load('/assets/textures/fortress/cascade.webp');
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+});
+
+/** uDoor: the doorway behind the water, its middle and half its width across the fall, the height of the brow that splits it; uPart: how far it is open. */
+export const parting = (dir: THREE.Vector3) => /* glsl */ `
     uniform vec4 uDoor; uniform float uPart;
     // how wide the water stands open at a height, and how far across the fall a point lies from its middle
     float gapAt(float y) { return uDoor.z * uPart * smoothstep(uDoor.w + .9, uDoor.w - .9, y); }
     float acrossDoor(vec3 p) { return dot(p.xz - uDoor.xy, vec2(${(-dir.z).toFixed(1)}, ${dir.x.toFixed(1)})); }`;
+
+/** Drops and mist flying by formula: where from, how fast, and (life, phase, size, 1 mist | 0 drop) for each. */
+export function sprayPoints(from: number[], vel: number[], kind: number[], dir: THREE.Vector3, light: number, shared: Record<'uTime' | 'uAlpha' | 'uWater' | 'uDoor' | 'uPart', THREE.IUniform>) {
+  const g = new THREE.BufferGeometry(), view = { value: 1 };
+  g.setAttribute('position', new THREE.Float32BufferAttribute(from, 3));
+  g.setAttribute('vel', new THREE.Float32BufferAttribute(vel, 3));
+  g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 4));
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uLight: { value: light }, uView: view, ...shared },
+    vertexShader: /* glsl */ `
+      attribute vec3 vel; attribute vec4 kind; uniform float uTime, uView; varying vec3 vP;
+      ${parting(dir)}
+      void main() {
+        float age = fract(uTime / kind.x + kind.y), s = age * kind.x;
+        vec3 p = position + vel * s + vec3(0., (kind.w > .5 ? -.02 : -${(G / 2).toFixed(2)}) * s * s, 0.);
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * mv;
+        float size = kind.z * (kind.w > .5 ? .6 + age * 1.5 : 1.);
+        gl_PointSize = clamp(size * uView * projectionMatrix[1][1] / -mv.z, 1.2, 380.);
+        vP = vec3(kind.w > .5 ? .105 * smoothstep(0., .18, age) * (1. - smoothstep(.35, 1., age)) : .8 * (1. - age * age) , kind.w, kind.y);
+        if (kind.w < .5 && abs(acrossDoor(position)) < gapAt(position.y)) vP.x = 0.;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uLight, uAlpha, uTime; uniform sampler2D uWater; varying vec3 vP;
+      void main() {
+        vec2 c = gl_PointCoord - .5; float r = length(c) * 2., a = vP.x * smoothstep(1., vP.y > .5 ? 0. : .35, r);
+        if (vP.y > .5) a *= .45 + texture2D(uWater, gl_PointCoord * vec2(.22, .1) + vP.z * 7. + uTime * .012).g * 1.3; // ragged, never a disc
+        if (a < .004) discard;
+        gl_FragColor = vec4(vec3(.9, .95, .97) * uLight, a * uAlpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false,
+  });
+  const points = new THREE.Points(g, material);
+  points.frustumCulled = false;
+  points.renderOrder = 6;
+  points.raycast = () => {};
+  const size = new THREE.Vector2();
+  points.onBeforeRender = (r) => { view.value = (r.getRenderTarget()?.height ?? r.getDrawingBufferSize(size).y) / 2; };
+  return { points, material, dispose() { g.dispose(); material.dispose(); } };
+}
+
+export function buildCascade(spec: CascadeSpec, quality: Quality, light: number, sunward: THREE.Vector3) {
+  const group = new THREE.Group(), gone: { dispose(): void }[] = [], { width: w, drop, rand, lip, dir } = spec;
+  group.name = 'cascade';
+  const water = cascadeWater(), time = { value: 0 }, part = { value: 0 }, door = spec.door;
+  const uDoor = { value: door ? new THREE.Vector4(door.at.x, door.at.z, door.half + 0.12, door.at.y + door.rise) : new THREE.Vector4() };
   const strand = (layer: 0 | 1 | 2) => {
     const m = new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
@@ -88,7 +133,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
         attribute vec3 air; uniform float uTime; uniform sampler2D uWater; uniform float uLayer, uLump;
         varying vec2 vUv; varying vec3 vAir; varying vec3 vAt; varying vec2 vDoor;
         #include <fog_pars_vertex>
-        ${PARTING}
+        ${parting(dir)}
         void main() {
           vUv = uv; vAir = air; vAt = position;
           // lumps of water travel down the sheet and stand out from it
@@ -212,49 +257,11 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
     const far = rand(), p = pool.clone().addScaledVector(side, (rand() - 0.5) * w * 1.3).addScaledVector(dir, far * 1.6);
     throwOff(p, dir.x * (0.25 + rand() * 0.7) + side.x * (rand() - 0.5) * 0.4, 0.22 + rand() * 0.6, dir.z * (0.25 + rand() * 0.7) + side.z * (rand() - 0.5) * 0.4, 4 + rand() * 5, (1.5 + rand() * 2.2) * tall, 1);
   }
-  let spray: THREE.Points | null = null;
   if (from.length) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(from, 3));
-    g.setAttribute('vel', new THREE.Float32BufferAttribute(vel, 3));
-    g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 4));
-    const m = new THREE.ShaderMaterial({
-      uniforms: { uLight: { value: light }, uAlpha: { value: 1 } },
-      vertexShader: /* glsl */ `
-        attribute vec3 vel; attribute vec4 kind; uniform float uTime, uView; varying vec3 vP;
-        ${PARTING}
-        void main() {
-          float age = fract(uTime / kind.x + kind.y), s = age * kind.x;
-          vec3 p = position + vel * s + vec3(0., (kind.w > .5 ? -.02 : -${(G / 2).toFixed(2)}) * s * s, 0.);
-          vec4 mv = modelViewMatrix * vec4(p, 1.);
-          gl_Position = projectionMatrix * mv;
-          float size = kind.z * (kind.w > .5 ? .6 + age * 1.5 : 1.);
-          gl_PointSize = clamp(size * uView * projectionMatrix[1][1] / -mv.z, 1.2, 380.);
-          vP = vec3(kind.w > .5 ? .105 * smoothstep(0., .18, age) * (1. - smoothstep(.35, 1., age)) : .8 * (1. - age * age) , kind.w, kind.y);
-          if (kind.w < .5 && abs(acrossDoor(position)) < gapAt(position.y)) vP.x = 0.;
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform float uLight, uAlpha, uTime; uniform sampler2D uWater; varying vec3 vP;
-        void main() {
-          vec2 c = gl_PointCoord - .5; float r = length(c) * 2., a = vP.x * smoothstep(1., vP.y > .5 ? 0. : .35, r);
-          if (vP.y > .5) a *= .45 + texture2D(uWater, gl_PointCoord * vec2(.22, .1) + vP.z * 7. + uTime * .012).g * 1.3; // ragged, never a disc
-          if (a < .004) discard;
-          gl_FragColor = vec4(vec3(.9, .95, .97) * uLight, a * uAlpha);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-      transparent: true, depthWrite: false,
-    });
-    m.uniforms['uTime'] = time; m.uniforms['uView'] = view; m.uniforms['uWater'] = { value: water }; m.uniforms['uDoor'] = uDoor; m.uniforms['uPart'] = part;
-    spray = new THREE.Points(g, m);
-    spray.frustumCulled = false;
-    spray.renderOrder = 6;
-    spray.raycast = () => {};
-    const size = new THREE.Vector2();
-    spray.onBeforeRender = (r) => { view.value = (r.getRenderTarget()?.height ?? r.getDrawingBufferSize(size).y) / 2; };
-    group.add(spray);
-    gone.push(g, m);
-    mats.push(m);
+    const spray = sprayPoints(from, vel, kind, dir, light, { uTime: time, uAlpha: { value: 1 }, uWater: { value: water }, uDoor, uPart: part });
+    group.add(spray.points);
+    gone.push(spray);
+    mats.push(spray.material);
   }
   return {
     group, mats, door, part,

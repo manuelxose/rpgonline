@@ -30,6 +30,14 @@ export const heightFog = {
   density: { value: 0 },
 };
 /** Adds a low-lying fog layer to a material: densest at `base`, thinning with height, none right at the camera. */
+/** For what no fire reaches or has its fires baked: the light chunk without the point lights, which every pixel would pay for. */
+export const FIRELESS = THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
+export function fireless<T extends THREE.Material>(m: T): T {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { own.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', FIRELESS); };
+  m.customProgramCacheKey = () => key + '|fireless';
+  return m;
+}
 export function withHeightFog<T extends THREE.Material>(m: T): T {
   // shared materials come round once per mesh; a material's own shader tweak (e.g. the headwall's see-through) runs first
   if (m.userData['hfog']) return m;
@@ -136,6 +144,7 @@ function farForest(trees: THREE.Matrix4[], cx: number, cz: number, hash: (a: num
             if (k < .98 && off < wide * (.8 + n * .4)) discard; }`);
       };
       mat.customProgramCacheKey = () => 'far-tree';
+      fireless(mat);
       made.push(geo, mat);
       // eight slices around the board, so the ones behind the camera are not drawn
       const slices: THREE.Matrix4[][] = Array.from({ length: 8 }, () => []);
@@ -147,6 +156,7 @@ function farForest(trees: THREE.Matrix4[], cx: number, cz: number, hash: (a: num
         slice.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setScalar(0.7 + hash(i, k + s * 3, 6) * 0.45)); });
         mesh.name = `tree-${name}`;
         mesh.receiveShadow = true;
+        mesh.renderOrder = 1; // board, crags, land, forest: what the nearer one hides is not shaded
         made.push(mesh);
         group.add(mesh);
       });
@@ -221,9 +231,10 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     col.set([c.r, c.g, c.b], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const groundMat = withHeightFog(crags && quality !== 'low' ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), groundDetail().map)) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }));
+  const groundMat = (crags ? fireless : <T>(m: T) => m)(withHeightFog(crags && quality !== 'low' ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), groundDetail().map)) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 })));
   const land = new THREE.Mesh(geo, groundMat);
   land.name = 'land';
+  land.renderOrder = 0.75;
   land.receiveShadow = true;
   if (!plateau) group.add(land); // shortcut: the land is still built (a few ms) when a painting replaces it; skip it if load time matters
   disposables.push(geo, groundMat);

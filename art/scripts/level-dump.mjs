@@ -42,13 +42,13 @@ const { glb, info } = await page.evaluate(async () => {
   const FIT_OUT = /siege-(rack|stand|surgeon|cot|supplies|windlass|great_bell)|prop:(chest|lever)/, WAYS = /ladder|flight|step|bridge_|terrain-deck|beam|iron_gate/;
   const collection = (o, t) => {
     const n = `${t}/${o.name}`;
-    if (/cascade-\d|\/river|water/.test(n) || o.userData.water) return 'Water';
+    if (/cascade-\d|\/river|river-|water/.test(n) || o.userData.water) return 'Water';
     if (/plant-|tree-/.test(n)) return 'Vegetation';
     if (/^mini/.test(t)) return 'Figures';
     if (/^surroundings/.test(t)) return 'Mountains';
     if (/cave/.test(n) || FIT_OUT.test(n)) return 'Interior spaces';
     if (WAYS.test(n)) return 'Bridges and traversal';
-    if (/fortress-crag|cascade-rocks|^terrain/.test(n)) return 'Terrain';
+    if (/fortress-crag|castle-crags|cascade-rocks|^terrain/.test(n)) return 'Terrain';
     if (/^fortress/.test(t)) return 'Architecture';
     return 'Props';
   };
@@ -70,6 +70,22 @@ const { glb, info } = await page.evaluate(async () => {
     const g = o.geometry;
     // the falls open over their doorway in the shader (render/art/cascade.ts): the same shift, written into the vertices
     const { uDoor, uPart } = mats[0].uniforms ?? {}, dir = mats[0].userData.dir;
+    // a modelled river's threads are ribbons only in their shader (render/art/river-model.ts): the same, seen from the south and above
+    if (o.name === 'river-threads') {
+      const A = g.attributes, D = uDoor.value, ease = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); }, out = new Float32Array(A.position.count * 3), gone = [], v = (a) => o.position.clone().set(...a);
+      for (let i = 0; i < A.position.count; i++) {
+        const x = A.position.getX(i), y = A.position.getY(i), z = A.position.getZ(i), along = v([A.along.getX(i), A.along.getY(i), A.along.getZ(i)]), air = A.kind.getX(i);
+        const s = D.x - x, gap = z >= 22.9 && z <= 24.9 ? D.z * uPart.value * ease(D.w + 0.9, D.w - 0.9, y) * air : 0, k = gap > 0 ? Math.max(0, 1 - Math.abs(s) / (D.z * 2.7)) : 0;
+        const flat = along.clone().cross(v([0, 1, 0])).normalize(), turned = along.clone().cross(v([0.25, 0.5, 0.83])).normalize();
+        if (flat.dot(turned) < 0) flat.negate();
+        const up = Math.max(air, ease(0.35, 0.8, Math.abs(along.y))), wide = A.run.getX(i) * A.kind.getZ(i) * (0.05 + 0.06 * A.run.getZ(i)) * (1 + 1.1 * up), side = flat.lerp(turned, up).normalize();
+        gone[i] = gap > 0.02 && Math.abs(s + Math.sign(s) * gap * k) < gap;
+        out.set([x - Math.sign(s) * gap * k + side.x * wide, y + side.y * wide, z + k * uPart.value * 0.3 + side.z * wide], i * 3);
+      }
+      const c = g.clone(), ix = g.index.array, keep = [];
+      for (let i = 0; i < ix.length; i += 3) if (!gone[ix[i]] && !gone[ix[i + 1]] && !gone[ix[i + 2]]) keep.push(ix[i], ix[i + 1], ix[i + 2]);
+      const P = A.position.clone(); P.array = out; c.setAttribute('position', P); c.setIndex(keep); put(o, 'geometry', c);
+    }
     if (dir && uDoor.value.z) {
       const D = uDoor.value, p = g.getAttribute('position').clone(), uv = g.getAttribute('uv'), smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
       const inside = Array.from({ length: p.count }, (_, i) => {
@@ -85,7 +101,7 @@ const { glb, info } = await page.evaluate(async () => {
     if (g.getAttribute('gw0') && !g.getAttribute('_gw0')) { g.setAttribute('_gw0', g.getAttribute('gw0')); g.setAttribute('_gw1', g.getAttribute('gw1')); undo.push(() => { g.deleteAttribute('_gw0'); g.deleteAttribute('_gw1'); }); }
     const swap = mats.map((m, i) => {
       const key = m.customProgramCacheKey?.() ?? '';
-      if (shader) return stand(/cascade/.test(o.name) ? 'CASCADE' : 'WATER', 2);
+      if (shader) return stand(o.name === 'river-threads' ? 'THREADS' : /cascade/.test(o.name) ? 'CASCADE' : 'WATER', 2);
       if (o.name === 'terrain-ground' && i === 0) return stand('GROUND', 0);
       if (key.startsWith('land') || o.name === 'land') return stand('LAND', 0);
       if (key.includes('rock')) return stand('ROCK', 2);

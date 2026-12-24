@@ -4,7 +4,8 @@ Rama `feature/torre-quebrada`. Sin unir a `main` ni desplegar. Diseño y arquite
 
 **Estado: pendiente del visto bueno del autor del juego.** La primera versión se rechazó el 23/12/2026: ni la misión, ni los mandos, ni el
 tablero, ni el arte eran los de la referencia. La segunda se rechazó por el arte y por el plano: el llano quedaba detrás y tras la cascada
-había una cueva. Este informe describe la tercera, con mapa y castillo nuevos.
+había una cueva. La tercera cambió el mapa, y se rechazó por el detalle: la cascada quedaba lejos de la lámina, el castillo parecía un bloque
+de hormigón y los derrumbes no se notaban. Este informe describe la cuarta: mismo mapa y mismas reglas, con río, piedra y ruinas rehechos.
 
 ## Qué cambia respecto a las versiones rechazadas
 
@@ -18,6 +19,9 @@ había una cueva. Este informe describe la tercera, con mapa y castillo nuevos.
 | El llano quedaba detrás | El llano de los atacantes está delante, al pie de la muralla |
 | El río no cruzaba el castillo | Baja desde el fondo en varias caídas, pasa bajo el puente y sobre la sala, y cae en el llano |
 | Tras la cascada había una cueva | Tras la gran caída se entra a la Sala del Agua, dentro del castillo |
+| La cascada no llegaba al detalle de la lámina | Río simulado sobre la roca: unos 2.000 hilos que se parten en los salientes, con espuma, gotas y bruma |
+| El castillo parecía un bloque de hormigón | Fuera, sillares grandes y fríos con musgo, contrafuertes, torreones con almenas y remates rotos; dentro, piedra cálida. Las escaleras laterales tienen peldaños y pretil |
+| No se veía qué se destruía | Tres derrumbes con ruina propia: torrecilla y galería, tapiado de la escalera y corona de la torre |
 
 Se conserva de la primera versión lo que no dependía del tablero: el motor vertical, el asedio configurable, el Creador de mundos y las salas en línea.
 
@@ -28,7 +32,7 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
   paso tras la cascada, vuelo de Belthir, refuerzos, una araña por turno y fuerza de apoyo.
 - **Guarnición:** los Brutos de la barbacana no salen de ella. Sin esta regla, las partidas de dos héroes se perdían en la tercera campanada.
 - **Campaña:** guarda el resultado y los rescatados. Da el Escudo de la Torre si cae Alric, y 25 o 50 de oro si se aguanta por poco.
-- **Sucesos propios:** cae un tramo de la galería, cede el tapiado de la escalera entre la sala y la armería, y se parte la corona de la torre.
+- **Sucesos propios:** una piedra descabeza la torrecilla y tira media galería; cede el tapiado de la escalera entre la sala y la armería con la otra media; se parte la corona de la torre.
 - **Paso ocupado:** si las dos casillas del otro lado de la cascada están tomadas, quien entra sale en la casilla libre más cercana de la sala.
 - **Cinemática y lámina del libro** nuevas, filmadas en el propio juego.
 
@@ -41,7 +45,8 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
 | Los mandos y las arañas llevan su propia figura | segunda prueba |
 | Un volador llega a lo alto de la torre | segunda prueba |
 | Llegan refuerzos | segunda prueba |
-| Una caída se resuelve | segunda prueba: Kael baja con el muro que cede |
+| Una caída se resuelve | segunda prueba: Kael baja con la galería que cede |
+| Lo que se destruye se ve | segunda prueba: las ruinas de los dos primeros sucesos aparecen al ocurrir, no antes |
 | La cascada no se para | segunda prueba: su reloj avanza de principio a fin |
 | La campaña guarda el resultado | tercera prueba, con recarga incluida |
 | Dos jugadores ven lo mismo | cuarta prueba, con dos navegadores, y `apps/game-server/src/room.spec.ts` |
@@ -57,7 +62,9 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
 | Navegador: asedio, Creador del asedio, cinemáticas, libro, plantas, arte y efectos | 26 de 26 |
 | Navegador: Paso del Cuervo, partida completa, mesa, sala de cuatro, narración, Silvia, menú, Creador, isleta, introducción y accesibilidad | 23 pasan; 2 se saltan porque necesitan las grabaciones del narrador, que no están en git |
 
-Las pruebas de reglas, cliente y servidor y todas las de navegador se han pasado con el mapa y el castillo nuevos.
+Todas se han pasado con el castillo y el río nuevos. Tras los últimos retoques de dibujo (agua del borde y luces) se repitieron las del asedio,
+el Creador del asedio, plantas, arte, efectos, Paso del Cuervo, cinemáticas y libro: todas pasan. El resto no se ha repetido después. Dos del libro
+fallaron por tiempo en una pasada con el equipo saturado; repetidas a solas, pasan las 12.
 
 ## Fallos encontrados al validar, ya corregidos
 
@@ -67,6 +74,9 @@ Las pruebas de reglas, cliente y servidor y todas las de navegador se han pasado
 - Tras la cascada se veía roca, como si fuera una cueva. Ahora se ve el muro de la Sala del Agua.
 - Si las dos casillas del otro lado de la cascada estaban ocupadas, no se podía pasar. Ahora la figura sale en la libre más cercana de la sala.
 - Las rejas traían sus propios pilares dentro de los arcos del castillo.
+- Al caer la galería seguía viéndose la pasarela genérica encima, y parecía que no caía nada.
+- Al caer la corona quedaban trozos de tejado y de muro flotando, porque el corte no llegaba al alero.
+- El agua del borde del acueducto flotaba sobre la barbacana al abrirse el corte.
 
 ## Material
 
@@ -81,33 +91,35 @@ Doce partidas de bots por tamaño de grupo. Son bots: orientan, no sustituyen a 
 
 | Héroes | Victorias |
 |---:|---:|
-| 1 | 10 de 12 |
+| 1 | 11 de 12 |
 | 2 | 5 de 12 |
-| 3 | 6 de 12 |
-| 4 | 10 de 12 |
+| 3 | 7 de 12 |
+| 4 | 9 de 12 |
 
 Con uno y con cuatro héroes sale fácil; con dos, algo difícil. Conviene ajustarlo con partidas de personas.
 
 ## Rendimiento
 
-**Falta una medida válida con el castillo nuevo.** La noche del 24-12 la gráfica estaba a más de 90 °C y se frenó sola a 210 MHz, unas ocho veces
-por debajo de lo normal. En esas condiciones solo vale comparar con el Paso del Cuervo, medido en la misma pasada:
+RTX 3070 de portátil a 1920 × 1080, partida real con la cámara girando. La gráfica estaba caliente y se frenaba sola a menos de la mitad de su velocidad:
 
-| Calidad | Vista de juego, coste en GPU | Mapa entero, coste en GPU |
+| Calidad | Paso del Cuervo | Torre Celestial |
 |---|---:|---:|
-| Media | 2,4 veces el Paso del Cuervo | 1,9 veces |
-| Alta | 2,6 veces | 2,1 veces |
+| Baja | 136 FPS | 149 FPS |
+| Media | 100 FPS | 45 FPS |
+| Alta | 42 FPS | 34 FPS |
 
-Con la gráfica a su ritmo eso apunta a entre 5 y 10 ms (60 FPS piden 16,7), pero es una estimación. No se han medido en este tablero
-las calidades baja y ultra ni la gráfica integrada. Detalle en [PERFORMANCE.md](art/PERFORMANCE.md).
+Así, la Torre solo pasa de 60 FPS en calidad baja. Con menos resolución (1600 × 900) y la cámara quieta llega a 60 en media. El coste está en pintar
+las superficies, repartido entre castillo, riscos y terreno; el río casi no pesa. Detalle en [PERFORMANCE.md](art/PERFORMANCE.md).
 
 ## Qué falta o queda por debajo de lo pedido
 
+- **Rendimiento en media y alta** con la gráfica caliente: 45 y 34 FPS.
 - **La guarnición no tiene mando en el Creador.** Se edita en el JSON del mapa.
-- **Los renders de Blender quedan por debajo del juego** en luz y ambiente. Por eso la lámina y la cinemática salen del juego.
+- **Los renders de Blender quedan por debajo del juego** en luz y ambiente. En la fachada de la sala, un estandarte cruza un ventanal; en el juego esa pared va siempre cortada. Por eso la lámina y la cinemática salen del juego.
 - **Mirando desde detrás de la montaña** (cámara al norte) ya se ve el tablero, pero asoman trozos de roca y árboles cortados.
 - **Desde el oeste, los pinos tapan parte de la escalera** de ese lado.
 - **Gráfica integrada sin comprobar.** Al filmar sin forzar la gráfica rápida, una toma salió en negro y dos muy oscuras. La causa no está confirmada.
 - **WebGPU.** El corte por plantas, la roca, la cascada y el humo solo funcionan en WebGL, el camino por defecto.
 - **`validate_assets.py` falla** en `campaign/who-aldous.sm.webp`, que falta en el manifiesto. Ya fallaba en `main`, y corta la comprobación ahí.
+  Sus reglas tampoco contemplan los archivos de este castillo, ni los del bosque, los personajes o las texturas de hitos anteriores.
 - **Unión con `main`.** `main` ha avanzado mucho y tocará resolver choques en el motor y el tablero. Al unir hay que repetir toda la regresión.

@@ -2,25 +2,23 @@
 
 ## La Torre Celestial
 
-Chrome WebGL, RTX 3070 Laptop, 24-12-2026, `BENCH_MAPS=raven_pass,broken_tower`. Una pasada, mediana por fotograma en ms, 2049 × 1152.
+Chrome WebGL, RTX 3070 Laptop, 24-12-2026, ventana de 1920 × 1080. Partida real con la cámara girando sin parar, siete segundos y una sola
+pasada por fila, sin límite de fotogramas. **La gráfica estaba caliente:** entre 85 y 88 °C, y con carga continua se frena sola de 1.710 a unos 780 MHz.
 
-**Esta medida no dice cuántos FPS da el tablero.** La gráfica estaba a más de 90 °C, se frenó sola a 210 MHz (lo normal son unos 1.700) y así
-siguió en las ocho filas. Sirve para comparar los dos mapas, medidos en la misma pasada y con el mismo freno.
+| Calidad | Paso del Cuervo | Torre Celestial, antes del ajuste | Torre Celestial, ahora |
+|---|---:|---:|---:|
+| Baja | 136 FPS | 149 FPS | sin repetir |
+| Media | 100 FPS | 39 FPS | 45 FPS |
+| Alta | 42 FPS | 21 FPS | 34 FPS |
 
-| Calidad | Vista | Paso del Cuervo, GPU | Torre Celestial, GPU | Torre / Cuervo | Torre Celestial, CPU | Dibujos | Triángulos |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Media | Apertura | 15,9 | 37,6 | 2,4 | 7,1 | 415 | 2,5 M |
-| Alta | Apertura | 17,5 | 45,5 | 2,6 | 7,3 | 725 | 2,9 M |
-| Media | Mapa entero | 20,6 | 39,2 | 1,9 | 8,6 | 542 | 4,7 M |
-| Alta | Mapa entero | 22,3 | 47,7 | 2,1 | 7,9 | 542 | 3,1 M |
-
-- **La Torre cuesta entre 1,9 y 2,6 veces lo que el Paso del Cuervo** en la gráfica.
-- **Estimación, sin comprobar:** a 1.700 MHz los tiempos de la Torre quedarían entre 5 y 10 ms, dentro de los 16,7 ms que piden 60 FPS.
-- **El procesador tarda de 7 a 9 ms**, también con el mapa entero. En pasadas anteriores de esa noche llegó a 37 ms, así que conviene repetirla.
-- **`bench.mjs` espera ahora a que esté todo cargado.** Antes esperaba 3,5 s fijos, y la primera fila de la Torre salía sin el castillo. Las tablas
-  de más abajo son de antes de ese cambio: sus filas de apertura pueden tener el mismo defecto.
-- **Falta repetirla con la gráfica fría.** Mientras, `nvidia-smi --query-gpu=clocks.gr,temperature.gpu --format=csv -l 1` dice si está frenada.
-- **Sin medir en este tablero:** calidades baja y ultra, y la gráfica integrada. En el tablero anterior la Iris Xe solo cumplía en baja.
+- **Con la gráfica frenada, la Torre no llega a 60 FPS en media ni en alta. En baja, sí.** A 1600 × 900, en media y con la cámara quieta, dio 60,9 FPS.
+- **Los números bailan.** El freno entra y sale: repetida en otro momento, la fila del Paso del Cuervo en media dio entre 63 y 78 FPS. Valen como orden de magnitud.
+- **El ajuste:** el castillo horneado, los riscos, el monte y el bosque ya no calculan los 13 fuegos, que no les llegan o ya llevan horneados. Riscos,
+  monte y bosque se dibujan después del castillo, que los tapa en parte. La imagen casi no cambia: algo menos de brillo junto a los braseros.
+- **Dónde se va el resto:** en pintar superficies. Sin escena, el fotograma baja a 5 ms. Castillo, riscos y terreno cuestan de 4 a 7 ms cada uno, y el
+  suavizado de bordes ×4, otros 4. El río no se distingue del ruido.
+- **Medir en ráfagas cortas engaña aquí.** `bench.mjs` mide 40 fotogramas y puede pillar la gráfica frenada o sin frenar. Para comparar, carga continua y control antes de cada prueba.
+- **Sin medir en este tablero:** la calidad ultra y la gráfica integrada. En el tablero anterior la Iris Xe solo cumplía en baja.
 - **Chrome elige la gráfica, no el juego.** En un portátil con dos, puede dibujar con la integrada aunque el juego pida la rápida. El medidor
   y las pruebas de navegador fuerzan ya la rápida; `BENCH_GPU=integrated` mide la otra y la primera línea de la salida dice cuál se usó.
 - **Contexto gráfico.** Con el equipo cargado, Chrome a veces no consigue crear el contexto WebGL al arrancar. Ese día fallaron dos de

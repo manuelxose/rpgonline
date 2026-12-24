@@ -11,6 +11,8 @@ import type { GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { buildCascade } from './cascade';
 import { rockSurface, sliced, SOAKED } from './fortress';
+import { castlePlan } from './modelled-castle';
+import { buildModelledRiver } from './river-model';
 import { fbm, softSprite } from './textures';
 
 const WET = new Set(['water', 'deep', 'falls']);
@@ -86,7 +88,7 @@ const NOISE = /* glsl */ `
   }
   float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p *= 2.03; a *= .5; } return s; }`;
 
-interface SheetSpec { lip: THREE.Vector3; dir: THREE.Vector3; width: number; drop: number; reach: number; seed: number; bare?: boolean; channel?: number; led?: boolean }
+interface SheetSpec { lip: THREE.Vector3; dir: THREE.Vector3; width: number; drop: number; reach: number; seed: number; bare?: boolean; channel?: number; led?: boolean; /** Out of a wall, not of the river. */ spout?: boolean }
 
 /** A falling sheet: a flat tongue on the upper water, then a parabola from the lip to the landing; uv.x across, `fall` 0→1 down. */
 function sheetGeometry({ lip, dir, width, drop, reach, seed }: SheetSpec, tongue = 0.7) {
@@ -269,11 +271,13 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
   let seed = 31;
   const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const cascades: ReturnType<typeof buildCascade>[] = [], doors = fallGates(map);
+  const sunward = () => { const az = THREE.MathUtils.degToRad(env?.sun.azimuth ?? 200), el = THREE.MathUtils.degToRad(env?.sun.elevation ?? 45); return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); };
+  // a modelled castle has its river modelled too: here only where it falls is noted, for its roar
+  const river = castlePlan(map)?.land ? buildModelledRiver(quality, light, sunward(), doors[0]) : null;
   // where a passage lies behind the water every fall is of the great one's make
   const addSheet = (spec: SheetSpec, great = spec.drop >= GREAT || (doors.length > 0 && spec.drop > 0.8)) => {
-    if (great && quality !== 'low') {
-      const az = THREE.MathUtils.degToRad(env?.sun.azimuth ?? 200), el = THREE.MathUtils.degToRad(env?.sun.elevation ?? 45);
-      const c = buildCascade({ ...spec, bare: spec.bare ?? spec.drop < GREAT, rand, door: spec.channel ? undefined : doors.find((g) => g.dir.dot(spec.dir) > 0.9 && Math.abs(g.at.clone().sub(spec.lip).dot(spec.dir)) < 2 && Math.hypot(g.at.x - spec.lip.x, g.at.z - spec.lip.z) < spec.width / 2 + 1) }, quality, light, new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)));
+    if (great && quality !== 'low' && (!river || spec.spout)) {
+      const c = buildCascade({ ...spec, bare: spec.bare ?? spec.drop < GREAT, rand, door: spec.channel ? undefined : doors.find((g) => g.dir.dot(spec.dir) > 0.9 && Math.abs(g.at.clone().sub(spec.lip).dot(spec.dir)) < 2 && Math.hypot(g.at.x - spec.lip.x, g.at.z - spec.lip.z) < spec.width / 2 + 1) }, quality, light, sunward());
       const { pool, side, width } = c.foot, a = pool.clone().addScaledVector(side, -width / 2), b = pool.clone().addScaledVector(side, width / 2);
       if (spec.drop >= GREAT && !SOAKED.value.w) { SOAKED.value.set(pool.x, pool.z, 9, spec.lip.y); disposables.push({ dispose: () => SOAKED.value.set(0, 0, 0, 0) }); }
       cascades.push(c);
@@ -285,7 +289,7 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
       drops.push(spec.drop); feet.push(pool.y);
       return;
     }
-    for (const back of [true, false]) {
+    if (!river || spec.spout) for (const back of [true, false]) {
       const s = back ? { ...spec, width: spec.width * 0.86, lip: spec.lip.clone().addScaledVector(spec.dir, -0.12), reach: spec.reach * 0.9 } : spec;
       const { geometry, lipAt, length } = sheetGeometry(s);
       const m = sheetMaterial(light, s.width, lipAt, length, back);
@@ -343,11 +347,11 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
     }
     if (!kind(1)) continue;
     const wall = kind(0) === 'wall', top = !wall ? surface(map, x, y) : WET.has(kind(-1) ?? '') ? surface(map, x - dx, y - dy) : map.surfaceY(x, y, 1) - 0.92, drop = top - surface(map, x + dx, y + dy);
-    if (drop > 0.3) addSheet({ lip: spot(wall ? 0.82 : 0.5, top), dir, width, drop, reach: 0.4, seed, bare: wall }, true);
+    if (drop > 0.3) addSheet({ lip: spot(wall ? 0.82 : 0.5, top), dir, width, drop, reach: 0.4, seed, bare: wall, spout: true }, true);
   }
 
   // where the river comes in from above: a rock headwall off the edge and a tall veil pouring from it
-  const src = riverSource(map);
+  const src = river ? null : riverSource(map);
   if (src) {
     const out = src.edge === 'N' ? -1 : 1, z0 = src.edge === 'N' ? 0 : H, dir = new THREE.Vector3(0, 0, -out);
     const rise = 5.2, foot = -10;
@@ -407,12 +411,20 @@ export function buildWaterfalls(map: GameMap, quality: Quality) {
   };
   /** Thins the curtains to see through them (the lower floor on view under the falls); 1 is as painted. */
   const fade = (k: number) => {
+    if (river) river.alpha.value = k;
     for (const m of mats) { const a = m.uniforms['uAlpha']; if (a) a.value = (m.userData['alpha'] ??= a.value) * k; }
     group.traverse((o) => { if ((o as THREE.Points).isPoints) o.visible = k > 0.5; });
   };
   /** Parts the water before a gate behind a fall: 0 the curtain is whole, 1 the doorway is clear. */
-  const part = (gate: string, k: number) => { for (const c of cascades) if (c.door?.gate === gate) c.part.value = k; };
+  const part = (gate: string, k: number) => { for (const c of river ? [river] : cascades) if (c.door?.gate === gate) c.part.value = k; };
   if (!segs.length) return { group, roarAt, fade, part, update() {}, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+
+  if (river) {
+    group.add(river.group);
+    disposables.push(river);
+    river.load().catch((e) => console.warn('river', e));
+    return { group, roarAt, fade, part, update(t: number) { river.update(t); for (const c of cascades) c.update(t); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  }
 
   // foam and ripples over the water near every landing
   const dist = (x: number, z: number) => Math.min(...segs.map((s) => {

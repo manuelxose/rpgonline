@@ -69,6 +69,9 @@ export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture,
           diffuseColor.rgb = mix(vColor.rgb * g * 1.3, diffuseColor.rgb * .62, rockK); }` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         float soak = uSoaked.z > 0. ? (1. - smoothstep(uSoaked.z * .25, uSoaked.z, length(vRockAt.xz - uSoaked.xy) + (diffuseColor.g - .3) * 3.)) * (1. - smoothstep(uSoaked.w - 1., uSoaked.w + 1., vRockAt.y)) : 0.;
+        #ifdef USE_COLOR_ALPHA
+          soak = max(soak, 1. - vColor.a); // modelled rock knows where its river wets it
+        #endif
         diffuseColor.rgb *= 1. - soak * .5; roughnessFactor = mix(roughnessFactor, .22, soak);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 a = texture2D(uRockN, rockP.zy).xyz * 2. - 1., b = texture2D(uRockN, rockP.xz).xyz * 2. - 1., c = texture2D(uRockN, rockP.xy).xyz * 2. - 1.;
@@ -262,6 +265,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   const modelled = castlePlan(map);
   const ours = (p: Put) => {
     const [dx, dy] = SIDES[p.turn]!, x = Math.floor(p.x - dx * 0.12), y = Math.floor(p.z - dy * 0.12);
+    if (modelled!.land && (map.char(x, y) === 's' || p.piece === 'parapet')) return true; // the roads beside it are modelled too
     return ROCK.has(p.piece) || modelled!.within(x, y) || (p.piece === 'quoin' && [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([i, k]) => modelled!.within(Math.floor(p.x + i! * 0.1), Math.floor(p.z + k! * 0.1))));
   };
   if (modelled) puts.splice(0, puts.length, ...puts.filter((p) => !ours(p)));
@@ -270,7 +274,11 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
 
   // ---- the cut: one height per cell, read by every material of the castle
   const cut = new Float32Array(W * H).fill(OPEN), goal = new Float32Array(W * H).fill(OPEN);
-  const tex = new THREE.DataTexture(cut, W, H, THREE.RedFormat, THREE.FloatType);
+  /** Cells the siege has broken (1: down to a floor, 2: a wall whose top came off), and the cut as the camera alone asks for it. */
+  const broken = new Uint8Array(W * H), looked = new Float32Array(W * H).fill(OPEN);
+  const cells = new Float32Array(W * H * 4).fill(OPEN); // cut, broken, looked, -
+  for (let i = 0; i < W * H; i++) cells[i * 4 + 1] = 0;
+  const tex = new THREE.DataTexture(cells, W, H, THREE.RGBAFormat, THREE.FloatType);
   tex.minFilter = tex.magFilter = THREE.NearestFilter;
   tex.needsUpdate = true;
   const uniforms = { uCut: { value: tex }, uCutSize: { value: new THREE.Vector2(W, H) } };
@@ -326,7 +334,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   }
 
   // the modelled kit takes the drafts' place once it is here; Low keeps the drafts
-  const castle = modelled && buildModelledCastle(uniforms, quality);
+  const castle = modelled && buildModelledCastle(uniforms, quality, modelled.land);
   if (castle) group.add(castle.group);
   const load = async (renderer: THREE.WebGLRenderer) => {
     await castle?.load(renderer);
@@ -402,8 +410,9 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
     /** Is this height over the cell cut away? Where a wall has come down nothing is: what stands there shows. */
     hides: (x: number, y: number, h: number) => map.inBounds(x, y) && h > goal[y * W + x]! + 0.05 && !(breached.has(y * W + x) && goal[y * W + x]! > shape.heightAt(x, y) - 0.1),
     /** `floor`: the floor on view picked by hand (everything over it opens), or null: only what stands over or before `watched`. */
-    aim(floor: number | null, watched: { cell: Cell; main: boolean }[], eye: THREE.Vector3, state: GameState | null) {
+    aim(floor: number | null, watched: { cell: Cell; main: boolean }[], eye: THREE.Vector3, state: GameState | null, still = false) {
       goal.fill(OPEN);
+      broken.fill(0);
       breached.clear();
       const lower = (x: number, y: number, h: number) => { if (map.inBounds(x, y)) goal[y * W + x] = Math.min(goal[y * W + x]!, h); };
       const open = (x: number, y: number, base: number) => { if (built(x, y)) lower(x, y, base + (map.terrainAt(x, y).kind === 'wall' || solidAt(x, y, base + 0.5) ? 1.05 : 1.95)); };
@@ -467,9 +476,16 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
           }
         }
       }
+      looked.set(goal);
       // a wall broken through is down to the ground under it
-      for (const [k, ch] of Object.entries(state?.terrain ?? {})) { const [x, y] = k.split(',').map(Number) as [number, number]; if (map.terrainAt(x, y).kind === 'wall' && ch !== '#') { lower(x, y, shape.heightAt(x, y) - 0.02); breached.add(y * W + x); } }
-      for (const k of state?.gone ?? []) { const [x, y, z] = k.split(',').map(Number) as [number, number, number]; lower(x, y, map.surfaceY(x, y, z) - 0.36); }
+      for (const [k, ch] of Object.entries(state?.terrain ?? {})) { const [x, y] = k.split(',').map(Number) as [number, number]; if (map.terrainAt(x, y).kind === 'wall' && ch !== '#') { lower(x, y, shape.heightAt(x, y) - 0.02); breached.add(y * W + x); broken[y * W + x] = 1; } }
+      for (const k of state?.gone ?? []) { const [x, y, z] = k.split(',').map(Number) as [number, number, number]; lower(x, y, map.surfaceY(x, y, z) - 0.36); broken[y * W + x] = 1; }
+      // and what stood round it, where the castle is modelled with its ruins
+      if (castle && state) {
+        const fallen = modelled!.wrecks.filter((w) => state.gone?.includes(w.at) || w.at in (state.terrain ?? {}));
+        for (const w of fallen) for (const [x, y, h] of w.cut as [number, number, number][]) { lower(x, y, h); broken[y * W + x] ||= 2; }
+        castle.fell(fallen.map((w) => w.name), still);
+      }
     },
     update(dt: number, t = 0) {
       castle?.update(t);
@@ -482,6 +498,11 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
         const v = from === OPEN ? Math.min(OPEN, g + 6) : g === OPEN ? from + dt * 14 : from + (g - from) * k;
         cut[i] = g === OPEN && v > 14 ? OPEN : Math.abs(v - g) < 0.01 ? g : v;
         moving = true;
+      }
+      for (let i = 0; i < cut.length; i++) {
+        const k = i * 4;
+        if (cells[k + 1] !== broken[i] || cells[k + 2] !== looked[i]) moving = true;
+        cells[k] = cut[i]!; cells[k + 1] = broken[i]!; cells[k + 2] = looked[i]!;
       }
       if (moving) tex.needsUpdate = true;
       return moving;
@@ -532,10 +553,11 @@ function draft(name: PieceName): THREE.BufferGeometry {
 }
 
 /** A GLB mesh as a float geometry in cell units: instances need its node transform baked in, and meshopt quantizes positions. */
-export function plainGeometry(mesh: THREE.Mesh): THREE.BufferGeometry {
+/** `damp`: the colour's fourth value counts (how dry the rock is, rockSurface). */
+export function plainGeometry(mesh: THREE.Mesh, damp = false): THREE.BufferGeometry {
   const out = new THREE.BufferGeometry();
   for (const [name, attr] of Object.entries(mesh.geometry.attributes)) {
-    const a = attr as THREE.BufferAttribute, n = name === 'color' ? 3 : a.itemSize, v = new Float32Array(a.count * n);
+    const a = attr as THREE.BufferAttribute, n = name === 'color' && !damp ? 3 : a.itemSize, v = new Float32Array(a.count * n);
     for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) v[i * n + k] = a.getComponent(i, k);
     out.setAttribute(name, new THREE.BufferAttribute(v, n));
   }

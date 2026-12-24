@@ -909,12 +909,17 @@ export class BoardRenderer {
     }
   }
 
+  /** Where the last engine's stone hit. */
+  private struck: THREE.Vector3 | null = null;
+
   /** The board itself breaks: an engine's stone opens a wall, a storey comes down. Resolves when the dust is up; then sync the state. */
   async breakGround(cells: Cell[], effect: 'breach' | 'collapse' | 'rubble', speed = 1) {
     const at = cells.map((c) => this.cellWorld(c, 0.2)), mid = at.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(at.length);
     await this.focusOn({ x: mid.x - 0.5, y: mid.z - 0.5 });
-    if (effect === 'breach') {
-      const engine = this.map.def.decor.find((d) => d.kind === 'catapult' || d.kind === 'ballista');
+    const engine = this.map.def.decor.find((d) => d.kind === 'catapult' || d.kind === 'ballista');
+    // a gallery is brought down by an engine's stone, a tower's crown by its own weight, and what falls next to a breach falls with it
+    if (effect === 'breach' || (effect === 'collapse' && engine && cells.every((c) => c.z === 1) && !(this.struck && this.struck.distanceTo(mid) < 5))) {
+      this.struck = mid;
       const from = engine ? this.cellWorld({ x: Math.round(engine.x), y: Math.round(engine.y) }, 2) : new THREE.Vector3(-4, mid.y + 4, mid.z);
       if (!this.opts.reducedMotion) await this.fx.boulder(from, mid, 1.5 / speed);
     }
@@ -2157,7 +2162,7 @@ export class BoardRenderer {
         for (const { unit: u } of this.units.values()) if (!u.dead && !u.hidden && shows(u) && (u.side === 'hero' || u.id === this.selectedId || Math.hypot(u.x + 0.5 - this.target.x, u.y + 0.5 - this.target.z) < 1.2)) watched.push({ cell: u, main: u.id === this.selectedId });
         if (this.hoverCell && shows(this.hoverCell) && this.fog[this.hoverCell.y * this.map.width + this.hoverCell.x]) watched.push({ cell: this.hoverCell, main: false });
       }
-      f.aim(this.viewLevel < 0 ? -1 : typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state);
+      f.aim(this.viewLevel < 0 ? -1 : typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state, this.opts.reducedMotion);
       for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + (p.root.userData['bars'] && p.root.userData['state'] === 'open' ? 2.3 : 0.2)) || this.camera.position.distanceTo(p.root.position) < this.dist / 2; } // raised bars go with the wall that holds them; so does what stands right before the lens
     }
     if (f.update(dt, t)) this.shadowHot = 0.2;

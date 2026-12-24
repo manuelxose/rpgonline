@@ -173,6 +173,34 @@ def ashlar(n=2048):
     save('ashlar', col, h, np.clip(.9 - .1 * smooth(.9, 1.3, g) + .05 * lo, 0, 1), 7.5)
 
 
+def rampart(n=2048):
+    """The castle's weather side, 5 x 5 cells: great uneven stones of a cold grey, small ones wedged between them, black where the water runs, green where it stays."""
+    st = Stones(n, 23); r = st.rng; y = 0.
+    for ch in splits(r, n, 92, 205):
+        x = r.uniform(0, n)
+        for w in splits(r, n, ch * .8, ch * 2.1):
+            j = lambda: r.uniform(-7, 7)
+            if ch > 125 and r.random() < .34:
+                k = r.uniform(.35, .65); st.lay(x, y + j(), w, ch * k, 6, 13, 7, .5, .45); st.lay(x + j(), y + ch * k, w, ch * (1 - k), 6, 13, 7, .5, .45)
+            elif w > ch * 1.5 and r.random() < .3:
+                k = r.uniform(.6, .75); st.lay(x, y, w * k, ch, 6, 14, 8, .5, .45); st.lay(x + w * k, y, w * (1 - k), ch * .5, 6, 11, 6, .45, .4); st.lay(x + w * k, y + ch * .5, w * (1 - k), ch * .5, 6, 11, 6, .45, .4)
+            else: st.lay(x + j(), y + j(), w, ch, 6, 15, 8, .55, .45)
+            x += w
+        y += ch
+    for _ in range(420): s = r.uniform(16, 38); st.lay(r.uniform(0, n), r.uniform(0, n), s * r.uniform(1, 1.8), s, 4, 8, 6, .1, .3)   # they show in the joints only
+    d, _ = photo('rock', 1024); g = .5 * st.grain(d, .42) + .5 * blur(st.grain(d, .42), 3); fine = fbm(n, 190, 2, 81); big = fbm(n, 3, 5, 67); lo = st.id < 0; sand = fbm(n, 90, 3, 52) - .5
+    chip = smooth(.62, .8, fbm(n, 34, 4, 72)) * st.s
+    h = np.where(lo, -.95 + sand * .6 + (fbm(n, 12, 3, 73) - .5) * .8, st.h + (np.minimum(g, 1.3) - 1) * .75 * st.s - chip * .35)
+    col = palette(st, [(.46, .465, .47), (.42, .43, .445), (.50, .495, .48), (.44, .44, .43), (.38, .395, .415), (.48, .455, .42)], [5, 4, 3, 3, 2, 1.4], .13)
+    col = col * np.clip(g, .35, 1.6)[..., None] ** np.array([.75, .73, .70], np.float32) * (.88 + .24 * fine)[..., None]
+    col = mix(col, np.array([.30, .295, .28], np.float32) ** 2.2 * (.8 + sand * 1.2)[..., None], lo * 1.)
+    col *= (cavity(h) ** 1.05)[..., None]; col *= (1 + np.clip(h - blur(h, 6), 0, .6) * .7)[..., None]
+    run = smooth(.5, .78, fbm(n, 5, 5, 31, aspect=8)); lime = smooth(.7, .86, fbm(n, 9, 4, 35, aspect=9)); col *= (1 - .5 * run * (.6 + .8 * big))[..., None]; col = mix(col, np.array([.62, .63, .60], np.float32) ** 2.2, lime * .16)
+    damp = smooth(.38, .66, big + .35 * (fbm(n, 24, 4, 57) - .5)); low = smooth(.15, -.75, h - blur(h, 26)); up = np.clip(np.roll(h, 5, 0) - h, -1, 1)
+    moss = np.clip(damp * (.4 + .9 * low + .8 * np.clip(-up, 0, 1)), 0, 1) * smooth(.3, .62, fbm(n, 70, 3, 58)); col = mix(col, np.array([.23, .29, .14], np.float32) ** 2.2 * (.7 + .7 * fine)[..., None], moss * .9); h = h + moss * .18
+    save('rampart', col, h, np.clip(.88 - .16 * run + .08 * moss, 0, 1), 9.5)
+
+
 def paving(n=2048):
     """Flagged floor, 4 x 4 cells: slabs of a third to most of a cell, trodden smooth in the middle, tight joints full of dirt."""
     st = Stones(n, 19); r = st.rng; y = 0.
@@ -322,7 +350,7 @@ def cloth(n=512):
     save('cloth', col, h, np.full((n, n), .95, np.float32), 2.)
 
 
-MAKE = {'ashlar': ashlar, 'paving': paving, 'cliff': cliff, 'slate': slate, 'oak': wood, 'plaster': plaster, 'dressed': dressed, 'timber': timber, 'cloth': cloth}
+MAKE = {'ashlar': ashlar, 'rampart': rampart, 'paving': paving, 'cliff': cliff, 'slate': slate, 'oak': wood, 'plaster': plaster, 'dressed': dressed, 'timber': timber, 'cloth': cloth}
 
 
 def light():

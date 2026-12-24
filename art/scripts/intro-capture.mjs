@@ -73,7 +73,7 @@ else {
   // JPEG frames are full range, and Chrome's hardware decoder gives up on such a VP9 film
   const LIMITED = ['-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
   const video = `apps/web/public/assets/intros/${mapId}.webm`;
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', `${dir}/f-%04d.jpg`, ...LIMITED, '-c:v', 'libvpx-vp9', '-g', '48', '-crf', mapId === 'broken_tower' ? '44' : '34', /* wet stone and water cost thrice as much */ '-b:v', '0', '-row-mt', '1', '-an', video]);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-framerate', String(FPS), '-i', `${dir}/f-%04d.jpg`, ...LIMITED, '-c:v', 'libvpx-vp9', '-g', '48', '-crf', mapId === 'broken_tower' ? '45' : '34', /* wet stone and water cost thrice as much */ '-b:v', '0', '-row-mt', '1', '-an', video]);
   console.log('video', video);
 }
 await browser.close();

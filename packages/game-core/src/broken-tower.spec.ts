@@ -137,6 +137,8 @@ describe('El asedio de la Torre Celestial', () => {
     boardEvents(ctxOf(s));
     expect(s.fired).toEqual(expect.arrayContaining(['impacto', 'boquete']));
     expect(before - steps()).toBeGreaterThan(6);
+    expect(s.gone).toEqual(['20,17,1', '21,17,1', '22,17,1', '23,17,1']); // the whole gallery, in two blows
+    expect(s.terrain).toMatchObject({ '21,17': ',', '22,16': 's', '23,16': 's' });
     expect([kael.x, kael.y, kael.z ?? 0]).toEqual([20, 17, 0]);
     expect(kael.hp).toBeLessThan(hp);
   });

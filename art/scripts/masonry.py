@@ -13,7 +13,7 @@ from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
 # cells one tile of each material covers
-TILE = {'ashlar': 4., 'paving': 4., 'cliff': 5., 'slate': 2., 'oak': 2., 'plaster': 3., 'dressed': 2., 'timber': 1., 'iron': 1., 'cloth': 1., 'gold': 1., 'glass': 1., 'glow': 1.}
+TILE = {'ashlar': 4., 'rampart': 5., 'road': 2., 'paving': 4., 'cliff': 5., 'slate': 2., 'oak': 2., 'plaster': 3., 'dressed': 2., 'timber': 1., 'iron': 1., 'cloth': 1., 'gold': 1., 'glass': 1., 'glow': 1.}
 
 
 # dyes of the cloth, linear; every colour travels at COLOR_SCALE so a pale stone can go over 1
@@ -59,7 +59,7 @@ def held(f):
 
 class Mesh:
     def __init__(self, seed=1):
-        self.r = random.Random(seed); self.faces = {}; self.charts = []; self.tint = np.ones(3); self.own = None
+        self.r = random.Random(seed); self.faces = {}; self.charts = []; self.tint = np.ones(3); self.own = None; self.fine = 1.   # `fine`: how much of the light map a face gets for its size
 
     def dyed(self, color, f, *a, **k):
         """Runs `f` with everything it makes in one colour."""
@@ -69,12 +69,20 @@ class Mesh:
         """Runs `f` with everything it makes cut by the cell at (x, z)."""
         was = self.own; self.own = lambda p: (x, z); f(*a, **k); self.own = was
 
+    def tumbled(self, at, turn, f, *a, **k):
+        """Runs `f`, which builds round the origin, and throws what it made to `at`: `turn` is (yaw, pitch, roll) in degrees."""
+        was = {m: len(l) for m, l in self.faces.items()}; f(*a, **k); y, p, r = (math.radians(t) for t in turn); cy, sy, cp, sp, cr, sr = math.cos(y), math.sin(y), math.cos(p), math.sin(p), math.cos(r), math.sin(r)
+        T = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cp, -sp], [0, sp, cp]]) @ np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1]])
+        for m, l in self.faces.items():
+            for i in range(was.get(m, 0), len(l)): q = [tuple(T @ np.array(v) + np.array(at)) for v in l[i][0]]; l[i] = (q, *l[i][1:5], [(v[0], v[2]) for v in q])
+
     # ---- faces and light charts
     def chart(self): self.charts.append([]); return len(self.charts) - 1
 
     def add(self, mat, pts, uv, chart, lc, color=None):
         k = len(self.faces.setdefault(mat, [])); n = unit(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0])))
         # a face on the line between two cells is cut with the masonry behind it
+        lc = [(p[0] * self.fine, p[1] * self.fine) for p in lc]
         self.faces[mat].append((pts, uv, chart, lc, color if color is not None else self.tint, [(x - n[0] * .02, z - n[2] * .02) for x, z in ([self.own(p) for p in pts] if self.own else [(p[0], p[2]) for p in pts])]))
         self.charts[chart].append((mat, k))
 
@@ -140,8 +148,8 @@ class Mesh:
             self.add(mat, f, uv or self.worlduv(mat, f, n), ch[key], lc, color)
 
     @held
-    def block(self, fr, a, b, c, w, h, d, mat='dressed', bevel=.022, jit=.012, turn=0.):
-        """One worked stone (centre a, foot b, centre c), its edges worn, none quite square."""
+    def block(self, fr, a, b, c, w, h, d, mat='dressed', bevel=.022, jit=.012, turn=0., back=True):
+        """One worked stone (centre a, foot b, centre c), its edges worn, none quite square; without `back`, only what shows of one set in a wall."""
         r = self.r; j = lambda s: r.uniform(-s, s)
         w, h, d = w * (1 + j(jit * 2)), h * (1 + j(jit)), d * (1 + j(jit * 2)); yaw = j(jit * 2.2) + turn; ca, sa = math.cos(yaw), math.sin(yaw); lean = j(jit)
         t = min(bevel * r.uniform(.7, 1.6), w * .3, h * .3, d * .3); P = {}; Q = {}
@@ -164,10 +172,11 @@ class Mesh:
             for sy in Y:
                 for sz in S: keys.append([(sx, sy, sz, 0), (sx, sy, sz, 1), (sx, sy, sz, 2)])
         off = (r.uniform(0, 9), r.uniform(0, 9)); polys = [[P[k] for k in f] for f in keys]
+        lit = [i for i, f in enumerate(keys) if back or any(k[2] > 0 for k in f)]
         # front and top unroll into one chart; the back and the bed, seldom seen, share the light of the front's foot
         lcs = [[(0., .02)] * len(f) if i in (2, 4) else [Q[k] for k in f] for i, f in enumerate(keys)]
         uvs = [self.worlduv(mat, f, cross(sub(f[1], f[0]), sub(f[2], f[0])), off) for f in polys]
-        self.convex(mat, polys, uvs, self.tint * r.uniform(.82, 1.12), lcs)
+        self.convex(mat, *([l[i] for i in lit] for l in (polys, uvs)), self.tint * r.uniform(.82, 1.12), [lcs[i] for i in lit])
 
     def beam(self, p, q, w=.14, d=None, mat='timber', up=(0, 1, 0), along=None):
         """A squared timber from p to q (game coordinates), the grain along it."""
@@ -446,6 +455,6 @@ class Mesh:
             me.from_pydata(np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1).tolist(), [], [tuple(range(start[i], start[i + 1])) for i in range(len(n))])
             me.uv_layers.new(name='UVMap').data.foreach_set('uv', U.ravel()); me.uv_layers.new(name='Light').data.foreach_set('uv', L.ravel())
             me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', np.concatenate([np.minimum(1, C * COLOR_SCALE), np.ones((len(C), 1))], 1).astype(np.float32).ravel())
-            me.attributes.new('_CUT', 'FLOAT2', 'CORNER').data.foreach_set('vector', np.array([p for f in faces for p in f[5]], np.float32).ravel())
+            me.attributes.new('_CUT', 'FLOAT_VECTOR', 'CORNER').data.foreach_set('vector', np.array([(p[0], p[1], 0) for f in faces for p in f[5]], np.float32).ravel())   # as a pair it would go out as a picture's coordinates too
             ob = bpy.data.objects.new(mat, me); collection.objects.link(ob); out.append(ob)
         return out

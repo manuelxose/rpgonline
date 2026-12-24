@@ -1729,7 +1729,7 @@
         1536,
         1024
       ],
-      "bytes": 313604,
+      "bytes": 303296,
       "variants": [
         {
           "runtime": "assets/campaign/siege.sm.webp",
@@ -1737,11 +1737,11 @@
             768,
             512
           ],
-          "bytes": 80558
+          "bytes": 96502
         }
       ],
       "original": "packages/game-core/src/content/broken-tower.json",
-      "provenance": "Captura del juego / cámara (34, 20, 44) hacia (16, 3, 18), calidad alta, 1536x1024",
+      "provenance": "Captura del juego / segundo 1,2 de la cinemática (art/scripts/intro-capture.mjs), calidad alta, 1536x1024",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },

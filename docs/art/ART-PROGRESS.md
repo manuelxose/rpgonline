@@ -2,10 +2,12 @@
 
 ## La Torre Celestial
 
-Castillo en terrazas con interiores en corte. Un río baja desde el fondo, lo atraviesa en varias caídas y acaba en el llano de delante; tras la última está una de sus puertas. Hubo dos versiones rechazadas: el 23/12/2026 por la misión y los mandos, y después por el arte y el plano. [Informe del hito](../INFORME-HITO-07.md).
+Castillo en terrazas con interiores en corte. Un río baja desde el fondo, lo atraviesa en varias caídas y acaba en el llano de delante; tras la última está una de sus puertas. Hubo tres versiones rechazadas: por la misión y los mandos, por el arte y el plano, y por el detalle (cascada pobre, castillo de aspecto macizo). [Informe del hito](../INFORME-HITO-07.md).
 
-- **Castillo y montaña** modelados enteros a partir del mapa (`celestial_castle.py`, `celestial_crags.py`), con la luz de los fuegos horneada. Es la excepción D-10 de [ART-DECISIONS.md](ART-DECISIONS.md).
-- **Kits** en `art/blender/environment/`: `fortress_kit.blend` y `siege_kit.blend`. La cascada la hornea `waterfall_bake.py`, el bosque lejano sale de `forest_far.py` y la luz de los fuegos sobre la piedra es `render/art/warmth.ts`.
+- **Castillo, ruinas y montaña** modelados enteros a partir del mapa (`celestial_castle.py`, `celestial_rock.py`, `celestial_crags.py`), con la luz de los fuegos horneada. Es la excepción D-10 de [ART-DECISIONS.md](ART-DECISIONS.md).
+- **Río** simulado una vez sobre esa roca (`celestial_river.py`) y dibujado como unos 2.000 hilos de agua con espuma, gotas y bruma.
+- **Sucesos:** la torrecilla y media galería, el tapiado de la escalera y la corona de la torre caen de verdad y dejan sus restos.
+- **Kits** en `art/blender/environment/`: `fortress_kit.blend` y `siege_kit.blend`. La textura del agua la hornea `waterfall_bake.py`, el bosque lejano sale de `forest_far.py` y la luz de los fuegos sobre la piedra es `render/art/warmth.ts`.
 - **Mandos:** Sir Alric Farrow y Belthir tienen figura propia, esculpida con las herramientas del bestiario (`art/scripts/bestiary/alric.py` y `belthir.py`), con 26 animaciones. Las arañas usan la figura del bestiario.
 - **Cinemática de apertura y lámina del libro** (`campaign/siege.webp`): filmadas en el propio juego con `art/scripts/intro-capture.mjs`.
 - **Escena maestra** `broken_tower_scene.blend`: se monta desde el tablero del juego con `art/scripts/tower_scene.py`. De ella salen los [renders](torre-celestial/renders).
