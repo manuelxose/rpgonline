@@ -340,13 +340,13 @@ export const ENEMIES: Record<string, UnitDef> = {
   ash_watch: {
     id: 'ash_watch', name: 'Vigía de Ceniza', title: 'Farolero de la Orden', side: 'enemy', role: 'Guarda las estaciones y dispara desde lejos',
     maxHp: 5, movement: 3, defense: ['steel'], ap: 1, abilities: ['cinder_lantern'], basic: 'cinder_lantern', color: '#8a7a64',
-    group: { 2: [2, 0], 3: [2, 1], 4: [3, 1] },
+    group: { 2: [1, 0], 3: [2, 0], 4: [3, 1] },
     lore: 'Apunta en una libreta quién entra y quién sale. La primera columna tiene once páginas. La segunda, tres líneas.',
   },
   slag_hound: {
     id: 'slag_hound', name: 'Sabueso de Escoria', title: 'Lo que rebosó del molde', side: 'enemy', role: 'Rápido, va a por quien lleva la carga',
     maxHp: 4, movement: 6, defense: ['ash'], ap: 1, abilities: ['slag_bite'], basic: 'slag_bite', color: '#a8502a',
-    group: { 2: [2, 0], 3: [2, 1], 4: [3, 1] },
+    group: { 2: [2, 0], 3: [3, 0], 4: [3, 1] },
     lore: 'Los fundieron para que oliesen el vidrio caliente. Duermen junto al horno, y por la mañana hay que despegarlos del suelo.',
   },
   soot_automaton: {
@@ -357,7 +357,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   vhar: {
     id: 'vhar', name: 'Vhar', title: 'Custodio del Crisol', side: 'enemy', role: 'Heraldo. Alimenta la presión y, si lo sorprenden haciéndolo, se agrieta',
-    maxHp: 18, hpPerHero: 6, attributes: { strength: 4, knowledge: 3, will: 4, instinct: 2 }, movement: 3, defense: ['steel'], ap: 1,
+    maxHp: 10, hpPerHero: 5, attributes: { strength: 4, knowledge: 3, will: 4, instinct: 2 }, movement: 3, defense: ['steel'], ap: 1,
     abilities: ['crucible_staff', 'molten_ladle', 'ceramic_rain', 'crucible_draught'], basic: 'crucible_staff', color: '#b3542e', boss: true, summon: 'ash_watch',
     lore: 'Entró de aprendiz con las manos enteras. La Orden le fue cambiando lo que se quemaba por cerámica, pieza a pieza, y él nunca preguntó cuántas quedaban.',
     bossText: {

@@ -199,10 +199,10 @@ describe('El Pacto del Crisol', () => {
     const room = (n: number) => { const s = calm(start(B)); s.gauges!['pressure'] = { n }; return s; };
     const close = (s: GameState, round: number) => { s.phase = 'enemies'; s.round = round; tickGauges(ctxOf(s)); };
 
-    it('no sale de 0 a 100, y sube 12 por ronda', () => {
+    it('no sale de 0 a 100, y con cuatro héroes sube 8 por ronda', () => {
       const s = room(5), c = ctxOf(s);
       moveGauge(c, 'pressure', -50); expect(s.gauges!['pressure']!.n).toBe(0);
-      close(s, 1); expect(s.gauges!['pressure']!.n).toBe(12);
+      close(s, 1); expect(s.gauges!['pressure']!.n).toBe(8);
       moveGauge(c, 'pressure', 500); expect(s.gauges!['pressure']!.n).toBe(100);
     });
 
@@ -225,9 +225,9 @@ describe('El Pacto del Crisol', () => {
       put(s, 'kael', s.units['kael']!.x, s.units['kael']!.y);
       expect(use(s, 'kael', 'purge').ok).toBe(false);
       close(s, 1);
-      expect(s.gauges!['pressure']).toEqual({ n: 21 });
+      expect(s.gauges!['pressure']).toEqual({ n: 17 });
       close(s, 2);
-      expect(s.gauges!['pressure']).toEqual({ n: 33 });
+      expect(s.gauges!['pressure']).toEqual({ n: 25 });
       expect(s.objects['thermal']).toMatchObject({ state: 'resting', until: 3 });
     });
 
@@ -262,7 +262,7 @@ describe('El Pacto del Crisol', () => {
       expect(s.gauges!['pressure']!.breaks).toBeUndefined();
       close(s, 4);
       expect(s.phase).toBe('enemies');
-      expect(s.gauges!['pressure']!.n).toBe(92);
+      expect(s.gauges!['pressure']!.n).toBe(88);
     });
   });
 

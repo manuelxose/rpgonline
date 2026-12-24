@@ -122,7 +122,7 @@ const CONFRONTATION: EncounterDef = {
     found_pool: { text: 'found_pool', do: [{ type: 'give', item: 'healing_potion' }] },
   },
   gauges: [{
-    id: 'pressure', name: 'pressure', max: 100, start: 35, entered: { strong: 20, partial: 35, setback: 50, hollow: 50 }, perRound: 8, perHero: 2,
+    id: 'pressure', name: 'pressure', max: 100, start: 35, entered: { strong: 20, partial: 35, setback: 50, hollow: 50 }, perRound: 4, perHero: 2,
     warn: { at: 70, below: 45 }, grace: 1, keeper: { by: 'vhar', gain: 8, breaks: [4, 6, 8] },
   }],
   points: { landing: [{ x: 35, y: 18 }, { x: 35, y: 19 }, { x: 4, y: 10 }, { x: 5, y: 10 }, { x: 31, y: 24 }] },
