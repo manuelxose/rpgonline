@@ -19,6 +19,28 @@ export type MsgArg = string | number | { ref: string } | { msg: Msg } | { list: 
 export interface Msg { key: MsgKey; args?: Record<string, MsgArg> }
 
 const ES = {
+  story: '{text}',
+  encounterLost: 'El Hueco se impone.',
+  goalDone: 'Objetivo cumplido: {goal}.',
+  cacheResists: '{hero} lo intenta, sin éxito: {name}.',
+  cacheDone: 'Ahí ya no queda nada por buscar.',
+  cacheTaken: 'Se lo están llevando.',
+  needsItem: 'Hace falta: {item}.',
+  cacheRead: '{hero} estudia los indicios: {name}. {text}',
+  questDropped: '{unit} suelta {item}.',
+  cacheDrifts: 'La corriente se lleva un fardo al estanque: {name}. {text}',
+  marksDrift: 'La próxima crecida se llevará: {name}.',
+  cannotMark: 'La corriente ya no puede llevarse eso.',
+  bearerLifts: '{unit} carga con un fardo.',
+  bearerDrops: '{unit} suelta el fardo.',
+  bearerArrives: '{unit} deja el fardo en su campamento.',
+  supportCracks: 'Un pilar se agrieta: le quedan {n} de {total}.',
+  supportFalls: 'Un pilar cede y la bóveda se viene abajo.',
+  supportStrikes: '{unit} descarga su peso contra un pilar.',
+  supportSound: 'Ese pilar está entero.',
+  supportGone: 'De ese pilar solo quedan escombros.',
+  shored: '{hero} apuntala el pilar: {n} de {total}.',
+  shoreFails: '{hero} no consigue apuntalar el pilar.',
   mapIntro: '{text}',
   gameOver: 'La partida ha terminado.',
   debugOff: 'Comandos de depuración desactivados.',
@@ -328,6 +350,8 @@ const ES = {
   prepares: '{unit} prepara {ability}. ¡Apartaos antes de su próximo turno!',
   beastUses: '{unit}: {ability}.',
   beastLends: '{unit} usa {ability} en {target}.',
+  riteTick: 'El rito avanza: {n} de {limit}.', riteMinor: '{unit} se abre la palma sobre el cáliz: paga {cost} de vida y el rito gana {n}.', riteGreat: '{unit} alza el cáliz y lo vuelca: paga {cost} de vida y el rito gana {n}.', riteUnseen: 'Detrás de la puerta sellada alguien canta, y el suelo responde.',
+  bloodTrodden: '{unit} pisa la sangre: {n} de fatiga. La mancha se borra.', bloodRises: 'De la sangre que nadie borró se levantan {n}: {unit}.', blowShared: '{unit} recibe {n} del golpe por {target}.',
   markHurts: '{unit} sufre {ability}.',
   markTolls: '{unit} sigue en la marca: {ability} le quita 1 de movimiento.',
   markSnares: '{unit} queda sujeto: {ability} corta su movimiento.',
@@ -345,6 +369,28 @@ const ES = {
 export type MsgKey = keyof typeof ES;
 
 const EN: Record<MsgKey, string> = {
+  story: '{text}',
+  encounterLost: 'The Hollow prevails.',
+  goalDone: 'Objective done: {goal}.',
+  cacheResists: '{hero} tries and fails: {name}.',
+  cacheDone: 'There is nothing left to search there.',
+  cacheTaken: 'It is being carried away.',
+  needsItem: 'You need: {item}.',
+  cacheRead: '{hero} studies the signs: {name}. {text}',
+  questDropped: '{unit} drops {item}.',
+  cacheDrifts: 'The current carries a bundle off to the pond: {name}. {text}',
+  marksDrift: 'The next surge will take: {name}.',
+  cannotMark: 'The current can no longer take that.',
+  bearerLifts: '{unit} shoulders a bundle.',
+  bearerDrops: '{unit} drops the bundle.',
+  bearerArrives: '{unit} leaves the bundle at their camp.',
+  supportCracks: 'A pillar cracks: {n} of {total} left.',
+  supportFalls: 'A pillar gives way and the vault comes down.',
+  supportStrikes: '{unit} throws their weight against a pillar.',
+  supportSound: 'That pillar is whole.',
+  supportGone: 'Only rubble is left of that pillar.',
+  shored: '{hero} props up the pillar: {n} of {total}.',
+  shoreFails: '{hero} fails to prop up the pillar.',
   mapIntro: '{text}',
   gameOver: 'The game is over.',
   debugOff: 'Debug commands are disabled.',
@@ -654,6 +700,8 @@ const EN: Record<MsgKey, string> = {
   prepares: '{unit} prepares {ability}. Get clear before its next turn!',
   beastUses: '{unit}: {ability}.',
   beastLends: '{unit} uses {ability} on {target}.',
+  riteTick: 'The rite goes on: {n} of {limit}.', riteMinor: '{unit} opens a palm over the chalice: it pays {cost} health and the rite gains {n}.', riteGreat: '{unit} lifts the chalice and empties it: it pays {cost} health and the rite gains {n}.', riteUnseen: 'Behind the sealed door someone sings, and the floor answers.',
+  bloodTrodden: '{unit} steps in the blood: {n} fatigue. The stain is wiped.', bloodRises: 'Out of the blood nobody wiped rise {n}: {unit}.', blowShared: '{unit} takes {n} of the blow for {target}.',
   markHurts: '{unit} suffers {ability}.',
   markTolls: '{unit} is still on the mark: {ability} takes 1 movement.',
   markSnares: '{unit} is held: {ability} cuts the move short.',
@@ -680,6 +728,8 @@ export const ref = {
   map: (id: string) => ({ ref: `map:${id}` }),
   intro: (mapId: string) => ({ ref: `intro:${mapId}` }),
   area: (mapId: string, areaId: string) => ({ ref: `area:${mapId}/${areaId}` }),
+  /** A text of a map's encounter (encounter.ts). */
+  text: (mapId: string, id: string) => ({ ref: `text:${mapId}/${id}` }),
   boss: (defId: string, line: 'intro' | 'defensive' | 'enraged' | 'defeated') => ({ ref: `boss.${line}:${defId}` }),
 };
 
@@ -714,6 +764,7 @@ export function contentText(lang: Lang, r: string): string {
     case 'status.desc': return en?.statuses[id]?.description ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.description ?? '';
     case 'map': return en?.maps[id]?.name ?? MAPS[id]?.name ?? id;
     case 'intro': return en?.maps[id]?.intro ?? MAPS[id]?.intro ?? '';
+    case 'text': { const [mapId, sub] = id.split('/') as [string, string]; const t = MAPS[mapId]?.mission?.encounter?.texts[sub]; return t?.[lang] ?? t?.es ?? sub; }
     case 'area': case 'objective': {
       const [mapId, sub] = id.split('/') as [string, string];
       if (kind === 'area') return en?.maps[mapId]?.areas[sub] ?? MAPS[mapId]?.areas.find((a) => a.id === sub)?.name ?? sub;

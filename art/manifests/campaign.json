@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 38135864,
+  "totalBytes": 42814988,
   "assets": [
     {
       "id": "anochecer",
@@ -946,6 +946,110 @@
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },
     {
+      "id": "liturgia-altar",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/liturgia-altar.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 166838,
+      "variants": [
+        {
+          "runtime": "assets/campaign/liturgia-altar.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 57364
+        }
+      ],
+      "original": "art/campaign/source/liturgia-altar.png",
+      "prompt": "art/campaign/prompts.json#liturgia-altar",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "liturgia-door",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/liturgia-door.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 150236,
+      "variants": [
+        {
+          "runtime": "assets/campaign/liturgia-door.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 48668
+        }
+      ],
+      "original": "art/campaign/source/liturgia-door.png",
+      "prompt": "art/campaign/prompts.json#liturgia-door",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "liturgia-names",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/liturgia-names.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 144262,
+      "variants": [
+        {
+          "runtime": "assets/campaign/liturgia-names.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 48884
+        }
+      ],
+      "original": "art/campaign/source/liturgia-names.png",
+      "prompt": "art/campaign/prompts.json#liturgia-names",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "liturgia-well",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/liturgia-well.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 108976,
+      "variants": [
+        {
+          "runtime": "assets/campaign/liturgia-well.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 39014
+        }
+      ],
+      "original": "art/campaign/source/liturgia-well.png",
+      "prompt": "art/campaign/prompts.json#liturgia-well",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
       "id": "lost",
       "use": "Ilustración de escena o lugar",
       "format": "WebP",
@@ -1539,6 +1643,188 @@
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },
     {
+      "id": "rellegar-descent",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/rellegar-descent.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 323748,
+      "variants": [
+        {
+          "runtime": "assets/campaign/rellegar-descent.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 97642
+        }
+      ],
+      "original": "art/campaign/source/rellegar-descent.png",
+      "prompt": "art/campaign/prompts.json#rellegar-descent",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "rellegar-ford",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/rellegar-ford.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 382942,
+      "variants": [
+        {
+          "runtime": "assets/campaign/rellegar-ford.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 120412
+        }
+      ],
+      "original": "art/campaign/source/rellegar-ford.png",
+      "prompt": "art/campaign/prompts.json#rellegar-ford",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "rellegar-lost",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/rellegar-lost.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 246198,
+      "variants": [
+        {
+          "runtime": "assets/campaign/rellegar-lost.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 78212
+        }
+      ],
+      "original": "art/campaign/source/rellegar-lost.png",
+      "prompt": "art/campaign/prompts.json#rellegar-lost",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "rellegar-merick",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/rellegar-merick.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 323214,
+      "variants": [
+        {
+          "runtime": "assets/campaign/rellegar-merick.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 104996
+        }
+      ],
+      "original": "art/campaign/source/rellegar-merick.png",
+      "prompt": "art/campaign/prompts.json#rellegar-merick",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "rellegar-register",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/rellegar-register.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 357226,
+      "variants": [
+        {
+          "runtime": "assets/campaign/rellegar-register.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 119640
+        }
+      ],
+      "original": "art/campaign/source/rellegar-register.png",
+      "prompt": "art/campaign/prompts.json#rellegar-register",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "rellegar-road",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/rellegar-road.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 458778,
+      "variants": [
+        {
+          "runtime": "assets/campaign/rellegar-road.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 143570
+        }
+      ],
+      "original": "art/campaign/source/rellegar-road.png",
+      "prompt": "art/campaign/prompts.json#rellegar-road",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "rellegar-ruined",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/rellegar-ruined.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 368632,
+      "variants": [
+        {
+          "runtime": "assets/campaign/rellegar-ruined.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 118874
+        }
+      ],
+      "original": "art/campaign/source/rellegar-ruined.png",
+      "prompt": "art/campaign/prompts.json#rellegar-ruined",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
       "id": "road-forest",
       "use": "Tramo de camino",
       "format": "WebP",
@@ -2066,6 +2352,32 @@
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },
     {
+      "id": "who-goblin_cutter",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-goblin_cutter.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 244232,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-goblin_cutter.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 79378
+        }
+      ],
+      "original": "art/campaign/source/who-goblin_cutter.png",
+      "prompt": "art/campaign/prompts.json#who-goblin_cutter",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
       "id": "who-kael",
       "use": "Retrato de personaje",
       "format": "WebP",
@@ -2113,6 +2425,32 @@
       ],
       "original": "art/campaign/source/who-maelis.png",
       "prompt": "art/campaign/prompts.json#who-maelis",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "who-merick",
+      "use": "Retrato de personaje",
+      "format": "WebP",
+      "runtime": "assets/campaign/who-merick.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 264150,
+      "variants": [
+        {
+          "runtime": "assets/campaign/who-merick.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 83038
+        }
+      ],
+      "original": "art/campaign/source/who-merick.png",
+      "prompt": "art/campaign/prompts.json#who-merick",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
@@ -2175,16 +2513,16 @@
       "format": "WebP",
       "runtime": "assets/campaign/who-silvia.webp",
       "dimensions": [
-        1152,
-        1536
+        1086,
+        1448
       ],
       "bytes": 145486,
       "variants": [
         {
           "runtime": "assets/campaign/who-silvia.sm.webp",
           "dimensions": [
-            576,
-            768
+            543,
+            724
           ],
           "bytes": 57316
         }

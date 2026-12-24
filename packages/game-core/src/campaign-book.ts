@@ -1,5 +1,7 @@
 import type { EquipSlot, GameState, HeroProgress } from './types';
 import { applyOdds, createGame, npcs, partyOf, type Odds } from './engine';
+import { MAPS } from './map';
+import { prizesOf } from './encounter';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
 import { ITEMS, MISSION_ONLY, gearOf, handsClash, wear, wearBlock, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { ROWS, stateOf } from './content/catalog';
@@ -328,6 +330,8 @@ export interface MissionReport {
   withdrew?: true;
   /** Everyone escorted, guarded or led out, by unit; the dead have 0. */
   npcs?: Record<string, { hp: number; max: number }>;
+  /** How its encounters ended and the side objectives done (GameState.outcomes): each becomes a flag of the book. */
+  outcomes?: string[];
 }
 
 /** One movement of the party's goods: what the purse held before and after, and what changed hands. `id` never repeats, so nothing is paid twice. */
@@ -821,6 +825,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
       if (slot) { delete h.equipment[slot]; break; }
     }
   }
+  for (const o of r.outcomes ?? []) if (typeof o === 'string' && !p.flags.includes(o)) p.flags.push(o);
   // a market card found in a chest is a copy the market no longer has
   const kept = goods(p);
   for (const i of had) { const k = kept.indexOf(i); if (k >= 0) kept.splice(k, 1); }
@@ -829,6 +834,8 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
   const relics = reward(p, place.reward, r);
+  for (const [m, d] of Object.entries(MAPS)) if (d.mission?.encounter?.prizes && r.outcomes?.some((o) => o.startsWith(m + ':')))
+    for (const w of prizesOf(d.mission.encounter, m, r.outcomes)) relics.push(...reward(p, { [w.to]: { relic: w.relic } }, { ...r, by: w.to }));
   record(p, { id, kind: 'mission', gold: [before, p.purse.gold], place: place.id, by: r.by, ...(kept.length ? { items: kept } : {}), ...(relics.length ? { relics } : {}) });
   hollowShops(p);
   p.phase = 'epilogue';
@@ -1007,6 +1014,7 @@ export function missionReport(s: GameState): MissionReport | null {
     ...(s.rescuedIds?.length ? { rescuedIds: [...s.rescuedIds] } : {}),
     ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),
     ...(s.flags['withdrawn'] ? { withdrew: true as const } : {}),
+    ...(s.outcomes?.length ? { outcomes: [...s.outcomes] } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
     ...(s.goldFound ? { gold: s.goldFound } : {}), ...(s.bags ? { bags: s.bags } : {}),
     ...(Object.keys(s.arsenal?.brought ?? {}).length ? { arsenal: Object.fromEntries(Object.entries(s.arsenal!.brought!).map(([id, x]) => [id, { ...x, ...(s.arsenal!.lost?.includes(id) ? { lost: true as const } : {}) }])) } : {}),

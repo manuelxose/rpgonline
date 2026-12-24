@@ -3,7 +3,8 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { CAST, castAsset, dressCast } from './cast-figure';
-import { heroic } from './hero-figure';
+import { heroic, load as loadGear } from './hero-figure';
+import { dress } from './loadout';
 import type { CharacterFile, MiniatureKind, Mood, OneShotAnim } from './contracts';
 
 const loaded = new Map<CharacterFile, Promise<GLTF>>();
@@ -13,8 +14,19 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // GLBs from 
 export function loadCharacter(kind: CharacterFile, timing: Partial<Record<string, [number, number]>>) {
   let asset = loaded.get(kind);
   if (!asset) {
+    const cutter = (kind as string) === 'goblin_cutter'; // the archer's own body, with a hatchet instead of the bow and the arrows
     const load = (file: string) => loader.loadAsync(`/assets/models/characters/${file}.glb`), cast = CAST[kind];
-    asset = (cast ? Promise.all([load(cast.file), load('hero-clips')]).then(([figure, library]) => castAsset(kind, figure, library, timing)) : load(kind)).then(gltf => {
+    asset = (cast ? Promise.all([load(cast.file), load('hero-clips')]).then(([figure, library]) => castAsset(kind, figure, library, timing)) : load(cutter ? 'goblin_archer' : kind)).then(async gltf => {
+      if (cutter) {
+        const bow: THREE.Object3D[] = [];
+        gltf.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && !(o.material as THREE.MeshStandardMaterial).map) bow.push(o); });
+        bow.forEach(o => o.removeFromParent());
+        const gear = (await loadGear('gear/class-gear.glb')).scene;
+        dress(gear);
+        const hatchet = gear.getObjectByName('road_hatchet')!.clone();
+        hatchet.position.set(0, 0, 0);
+        gltf.scene.getObjectByName('WeaponR')!.add(hatchet);
+      }
       const clips = new Set(gltf.animations.map(clip=>clip.name));
       if (!['idle', 'walk', 'run', ...Object.keys(timing)].every(name=>clips.has(name)) ||
           !['WeaponL','WeaponR','Head','Chest'].every(name=>gltf.scene.getObjectByName(name))) {

@@ -20,9 +20,9 @@ export function view(p: Page): Promise<GameState | null> {
   return p.evaluate(() => (window as any).__aoth?.game?.view() ?? null);
 }
 
-/** Wait until the presenter finished animating the latest update. */
+/** Wait until the presenter finished animating the latest update. The ending of a section waits to be read: whoever only wants the table goes on at once. */
 export async function idle(p: Page, timeout = 90_000) {
-  await p.waitForFunction(() => { const g = (window as any).__aoth?.game; return !!g?.view() && !g.busy(); }, null, { timeout });
+  await p.waitForFunction(() => { const g = (window as any).__aoth?.game; if (g?.presenterRef()?.interlude()) g.goOn(); return !!g?.view() && !g.busy(); }, null, { timeout });
 }
 
 export async function send(p: Page, cmd: GameCommand) {

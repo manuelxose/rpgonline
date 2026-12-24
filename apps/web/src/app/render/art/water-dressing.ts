@@ -66,11 +66,18 @@ const TINTS = {
   river: { shallow: new THREE.Color(0x5b8ea8), deep: new THREE.Color(0x0e2a42), foam: new THREE.Color(0xd8e8f0) },
   pond: { shallow: new THREE.Color(0x46646c), deep: new THREE.Color(0x0d1b22), foam: new THREE.Color(0xbac9cc) },
 };
+/** The same for a river under the open sky, by how deep it runs at that point. */
+export function riverTint(map: GameMap, depth: number): [number, number, number, number] {
+  const own = map.def.environment?.water, t = THREE.MathUtils.smoothstep(depth, 0.04, 0.42);
+  const c = (own ? new THREE.Color(own.shallow) : TINTS.river.shallow.clone()).lerp(own ? new THREE.Color(own.deep) : TINTS.river.deep, t);
+  return [c.r, c.g, c.b, THREE.MathUtils.smoothstep(depth, -0.02, 0.09) * 0.42 + t * 0.5];
+}
 /** RGBA per vertex of the water sheet: a pale lip at the very edge, clear shallows, dark and opaque in the middle. */
 export function waterTint(map: GameMap, isWater: Pred, x: number, z: number, river = false, edged = true): [number, number, number, number] {
   const d = distTo(map, x, z, (cx, cy) => !isWater(cx, cy), 3), k = river ? TINTS.river : TINTS.pond;
   const t = THREE.MathUtils.smoothstep(d, 0, 1.6), lip = edged ? 1 - THREE.MathUtils.smoothstep(d, 0, 0.14) : 0; // no lip along the grid where the bank slopes into the water
-  const c = k.shallow.clone().lerp(k.deep, t).lerp(k.foam, lip * 0.35);
+  const own = map.def.environment?.water; // the map's own water, else the river's or the pond's
+  const c = (own ? new THREE.Color(own.shallow) : k.shallow.clone()).lerp(own ? new THREE.Color(own.deep) : k.deep, t).lerp(k.foam, lip * 0.35);
   return [c.r, c.g, c.b, 0.5 + t * 0.4 + lip * 0.08];
 }
 
@@ -136,6 +143,7 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
   const reeds: THREE.Matrix4[] = [], pebbles: THREE.Matrix4[] = [];
   const perCell = quality === 'low' ? 2 : quality === 'medium' ? 4 : 7;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
+    if (map.hasRoof(x, y) || map.def.environment?.look === 'vault') continue; // nothing grows in a covered canal
     const wet = isWater(x, y), k = kind(x, y);
     if (wet ? k !== 'water' : !['floor', 'tree', 'thicket', 'boulder'].includes(k) || map.groundAt(x, y) === 'stone') continue;
     if (!wet && distTo(map, x + 0.5, y + 0.5, isWater, 1) > 0.6) continue;
@@ -180,7 +188,7 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
   disposables.push(wmat);
   for (const body of waterBodies(map, isWater)) {
     const still = body.filter((c) => { const kk = kind(c % W, Math.floor(c / W)); return kk === 'water' || kk === 'deep'; });
-    if (still.length < 6) continue;
+    if (still.length < 6 || map.def.environment?.look === 'vault' || still.some((c) => map.hasRoof(c % W, Math.floor(c / W))) || map.def.decor.some((d) => d.kind === 'sunken_boat' && body.includes(d.y * W + d.x))) continue; // the map has put its own wreck there
     const room = (c: number) => distTo(map, (c % W) + 0.5, Math.floor(c / W) + 0.5, (cx, cy) => !isWater(cx, cy) || kind(cx, cy) === 'falls', 3);
     // one wreck per pond, and one more for every 60 cells of a long river, spread apart
     const picks: number[] = [];
@@ -208,7 +216,7 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
   const rivers = riverCells(map, isWater), src = riverSource(map)?.edge;
   const stones = [...rivers].filter((c) => (kind(c % W, Math.floor(c / W)) as string) === 'stepstone'); // stepping stones (':'); the cast keeps this building before the kind lands in game-core
   if (stones.length) {
-    const mat = breakMaterial();
+    const mat = breakMaterial(map.def.environment?.look ? 0.24 : 1);
     const geo = new THREE.PlaneGeometry(1.9, 3, 1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.55); // +z downstream
     for (const c of stones) {
       const x = c % W, y = Math.floor(c / W);
@@ -228,12 +236,12 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
 }
 
 /** Foam where running water meets a stone: bunched against its upstream face, torn into streaks that drift off downstream. */
-function breakMaterial() {
+function breakMaterial(strength = 1) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uStrength: { value: strength } },
     vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uTime;
+    fragmentShader: `varying vec2 vP; uniform float uTime, uStrength;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
       void main() {
@@ -244,7 +252,7 @@ function breakMaterial() {
         float flow = n(vec2(p.x * 7., p.y * 2.6 - uTime * 1.6)) * 0.6 + n(vec2(p.x * 15., p.y * 5. - uTime * 2.4)) * 0.4;
         float a = ring * smoothstep(0.45, 0.85, flow + ring * 0.2) * 0.55;
         a *= 1. - smoothstep(0.6, 1.2, p.y); // the wake dies out
-        gl_FragColor = vec4(vec3(0.72, 0.8, 0.85), a); // below bloom's threshold: foam, not a light
+        gl_FragColor = vec4(vec3(0.72, 0.8, 0.85), a * uStrength); // below bloom's threshold: foam, not a light
       }`,
   });
 }

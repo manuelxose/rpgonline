@@ -184,5 +184,8 @@
 "souls_box": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "unfinished_book": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "lost_north_compass": {"state":"GAMEPLAY_READY","art":"ART_READY"},
-"last_inn_key": {"state":"GAMEPLAY_READY","art":"ART_READY"}
+"last_inn_key": {"state":"GAMEPLAY_READY","art":"ART_READY"},
+"rellegar_lantern": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
+"farrow_seal": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
+"ivenna_chalice": {"state":"GAMEPLAY_READY","art":"ART_PENDING"}
 }

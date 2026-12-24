@@ -17,6 +17,7 @@ import {
   type Ctx, addStatus, areaCells, attackTargets, bossLine, breakObject, dealDamage, enemies, foes, heal, heroes, living, neededRange, pushLog, removeStatus,
   resolveAttack, setSluice, slide, spawnAt, tailFor, unitAt, walkPath,
 } from './engine';
+import { treadBlood } from './rite';
 import { ref } from './i18n';
 import { noticed, standsFirm } from './specialization';
 
@@ -62,7 +63,7 @@ function publish(ctx: Ctx): void {
   if (s.marks && !s.marks.length) delete s.marks;
   ctx.events.push({ type: 'marks', marks: (s.marks ?? []).map((m) => ({ ...m, cells: [...m.cells] })) });
 }
-function lay(ctx: Ctx, by: Unit, kind: MarkKind, cells: Cell[], opts: { lasts?: number; once?: boolean; ability?: string } = {}): void {
+export function lay(ctx: Ctx, by: Unit, kind: MarkKind, cells: Cell[], opts: { lasts?: number; once?: boolean; ability?: string } = {}): void {
   if (!cells.length) return;
   const { s } = ctx, marks = (s.marks ??= []);
   let n = marks.length;
@@ -70,13 +71,13 @@ function lay(ctx: Ctx, by: Unit, kind: MarkKind, cells: Cell[], opts: { lasts?: 
   marks.push({ id: `mk${s.round}_${n}_${by.id}`, by: by.id, kind, cells: cells.map(({ x, y }) => ({ x, y })), until: s.round + (opts.lasts ?? 1), ...(opts.once && { once: true }), ...(opts.ability && { ability: opts.ability }) });
   publish(ctx);
 }
-function lift(ctx: Ctx, gone: (m: Mark) => boolean): Mark[] {
+export function lift(ctx: Ctx, gone: (m: Mark) => boolean): Mark[] {
   const out = ctx.s.marks?.filter(gone) ?? [];
   if (out.length) { ctx.s.marks = ctx.s.marks!.filter((m) => !out.includes(m)); publish(ctx); }
   return out;
 }
 /** Takes one square off a mark, and the mark with its last one. */
-function wear(ctx: Ctx, m: Mark, c: Cell): void {
+export function wear(ctx: Ctx, m: Mark, c: Cell): void {
   m.cells = m.cells.filter((x) => !same(x, c));
   if (!m.cells.length) ctx.s.marks = ctx.s.marks!.filter((x) => x !== m);
   publish(ctx);
@@ -107,7 +108,7 @@ const around = (map: GameMap, u: Cell & { tail?: Cell }, r = 1): Cell[] => {
 const safe = (ctx: Ctx, c: Cell) => isWalkable(ctx.s, ctx.map, c.x, c.y) && !['pit', 'lava', 'stepstone'].includes(kindAt(ctx.s, ctx.map, c.x, c.y));
 const wet = (ctx: Ctx, c: Cell) => kindAt(ctx.s, ctx.map, c.x, c.y) === 'water' && !ctx.s.flags['drained'];
 /** Free for a mark: ground, with nothing to use on it and no way out under it. */
-const markable = (ctx: Ctx, c: Cell) => safe(ctx, c) && !ctx.map.isExit(c.x, c.y) && !Object.values(ctx.s.objects).some((o) => same(o, c) && o.kind !== 'trap');
+export const markable = (ctx: Ctx, c: Cell) => safe(ctx, c) && !ctx.map.isExit(c.x, c.y) && !Object.values(ctx.s.objects).some((o) => same(o, c) && o.kind !== 'trap');
 const hot = (ctx: Ctx, c: Cell) => kindAt(ctx.s, ctx.map, c.x, c.y) === 'lava' || !!markAt(ctx.s, c, 'harm')
   || areaCells(ctx.map, c, 1).some((x) => ['lava', 'brazier'].includes(ctx.map.terrainAt(x.x, x.y).kind));
 const byWall = (map: GameMap, u: Unit) => around(map, u).some((c) => ['wall', 'thicket', 'pillar', 'boulder'].includes(map.terrainAt(c.x, c.y).kind));
@@ -291,6 +292,7 @@ export function afterSteps(ctx: Ctx, u: Unit, path: Cell[], walked: boolean): vo
     const mud = markAt(s, c, 'mud');
     if (mud?.once) wear(ctx, mud, c);
     if (u.side !== 'hero') continue;
+    treadBlood(ctx, u, c);
     const echo = markAt(s, c, 'echo');
     if (echo) lift(ctx, (m) => m === echo);
     const spike = i === path.length - 1 ? markAt(s, c, 'spike') : undefined;

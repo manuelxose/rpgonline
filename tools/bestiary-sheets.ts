@@ -44,6 +44,10 @@ export const SHEETS: Record<string, Sheet> = {
   bell_golem: { shape: 'una campana mayor con piernas de forja y dos brazos de cadena; la cabeza es el yugo', surface: 'bronce con cardenillo, hierro remachado y madera vieja', gear: 'el badajo, usado como puño' },
   living_slag: { shape: 'bloque de hombros sin cabeza, más estrecho abajo, que gotea al andar', surface: 'escoria negra agrietada sobre metal fundido, vidrio y hierro a medio tragar', gear: 'herramientas de la fundición atrapadas dentro' },
   pit_behemoth: { shape: 'buey colosal de cruz altísima con el yugo todavía puesto', surface: 'pelo chamuscado, costra de escoria con brasas y cuerno', gear: 'yugo, cadenas y un trozo de la rueda' },
+  // La liturgia carmesí
+  chalice_priestess: { shape: 'mujer alta y serena; tres túnicas superpuestas en campana, velo hasta la cadera y una diadema de rayos como un ostensorio', surface: 'paño carbón y granate con cenefa de oro labrado, máscara dorada de párpados cerrados que llora granates', gear: 'cáliz del que sube la sangre en hilos y aguja de coser mortajas enhebrada en rojo' },
+  chalice_warden: { shape: 'arnés vacío que anda: el yelmo es una copa y rebosa; en las juntas hay hilos donde debería haber un cuerpo', surface: 'acero negro con óxido en los bordes, filetes de latón, malla y paño granate roto', gear: 'maza de incensario encendida' },
+  risen_penitent: { shape: 'muerto encorvado dentro de su sudario, con los brazos abiertos y los pies descalzos', surface: 'lino sucio de tierra, vendas y piel gris con las marcas del rito todavía abiertas', gear: 'chapa de plomo del osario y sello de cera' },
   // the expansion
   forge_cinder: { shape: 'cuerpecillo de escoria hueca sobre tres patas de carbón; una cara que nadie talló', surface: 'escoria agrietada, carbón y brasa ámbar en las juntas', gear: 'un clavo que se tragó y su penacho de humo' },
   ledge_sentinel: { shape: 'autómata erguido de yelmo ciego; el manto son placas rectangulares articuladas como alas', surface: 'bronce con cardenillo y hierro oscuro', gear: 'pica corta y el trozo de cornisa que se trajo al bajar' },

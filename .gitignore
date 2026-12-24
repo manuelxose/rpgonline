@@ -8,6 +8,7 @@ playwright-report/
 apps/game-server/data/
 art/campaign/source/
 art/outdoor/source/
+art/rellegar/source/
 art/items/source/
 art/narration/demo/
 *.blend1

@@ -6,7 +6,7 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import {
+import { adrift, encounterOf, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, useBlock, useTargets, fieldRelic, ref, type UseTarget,
@@ -31,7 +31,7 @@ import { OptionsComponent, HowToComponent } from './panels';
 import { MISSION_INTROS, MissionIntroComponent } from './mission-intro';
 
 type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: string } | { kind: 'none' } | {kind:'token'; id:string};
-const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'cache', 'support']);
 
 @Component({
   selector: 'aoth-game',
@@ -63,7 +63,12 @@ export class GameComponent {
 
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
-  readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión' } : null; });
+  readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión', line: this.arrival(id) } : null; });
+  /** How an encounter opens for this party (entryText): the way in found upstairs changes the first page downstairs. */
+  private arrival(mapId: string) {
+    const said = entryText(getMap(mapId).def, this.session.latest()?.entered);
+    return said ? tc(`text:${mapId}/${said}`) : '';
+  }
   private readonly film = viewChild(MissionIntroComponent);
   /** The party is still coming in (session.arrival): the table waits for it. */
   readonly arriving = computed(() => !!this.session.arrival());
@@ -152,6 +157,24 @@ export class GameComponent {
   /** The demonstration at the wheel, and whether it is the one playing now. */
   readonly attract = signal<AttractMode | null>(null);
   readonly autopilot = computed(() => this.attract()?.state() === 'auto');
+  /** Which of the things in the river the party lets the current take in the Hollow's turn (encounter.ts: drift). */
+  readonly current = computed(() => {
+    const s = this.view(), left = s && !this.over() ? adrift(s, this.map) : [], enc = encounterOf(this.map);
+    return left.length < 2 ? null : left.map((o) => ({ id: o.id, name: this.objName(o), marked: o.id === s!.marked, dud: !!(o.dud || (o.known && o.pool && o.holds !== enc?.pools?.[o.pool]?.[0])) }));
+  });
+  /** The bundle the pointer is on in that list, shown on the board. */
+  readonly pointed = signal<string | null>(null);
+  letGo(id: string) {
+    const o = this.view()?.objects[id];
+    if (o) void this.board?.focusOn(o);
+    this.session.send({ type: 'mark', objectId: id });
+  }
+  /** On to the next section, once its ending has been read. */
+  goOn() {
+    const next = this.session.latest()?.mapId;
+    if (next) this.session.opening.set(next); // a section reached in play opens with its cinematic too
+    this.rebuildBoard();
+  }
   readonly canAct = computed(() => this.phase() === 'heroes' && !this.busy() && !this.over() && !this.autopilot());
 
   readonly selected = computed<Unit | null>(() => {
@@ -298,7 +321,7 @@ export class GameComponent {
     return out;
   });
 
-  readonly clockHint = computed(() => (({ round: 'clockRound', bossFree: 'clockBossFree', ritual: 'clockRitual', raid: 'clockRaid' } as const)[this.map.def.clock?.rule ?? 'round']));
+  readonly clockHint = computed(() => (({ round: 'clockRound', bossFree: 'clockBossFree', ritual: 'clockRitual', raid: 'clockRaid', rite: 'clockRite' } as const)[this.map.def.clock?.rule ?? 'round']));
   readonly objectiveText = computed(() => {
     const s = this.view();
     if (!s) return '';
@@ -306,9 +329,28 @@ export class GameComponent {
     return def ? `${tc(`objective:${this.map.def.id}/${def.id}`)}${s.objective.total > 1 ? ` (${s.objective.progress}/${s.objective.total})` : ''}` : '';
   });
 
+  /** Side objectives of the encounter and its pillars (encounter.ts). */
+  readonly goals = computed(() => (encounterOf(this.map)?.goals ?? []).map((g) => ({ id: g.id, text: tc(`text:${this.map.def.id}/${g.text}`), n: this.view()?.goals?.[g.id] ?? 0, total: g.total ?? 1 })));
+  /** How this level ended, in its own words, and what it leaves in the campaign (EncounterDef.outcomes, prizes; the chapter's reward). */
+  readonly ending = computed(() => {
+    const s = this.view(), end = this.over() && s ? endingOf(s, this.map) : null;
+    if (!s || !end) return null;
+    const won = s.phase === 'victory', id = s.firstMapId ?? s.mapId, told = (x?: string) => (x ? tc(`text:${this.map.def.id}/${x}`) : '');
+    const pay = !this.campaignBook.atTable() ? undefined // only the book pays: a loose game must not announce it
+      : this.campaignBook.books.flatMap((b) => b.places).find((p) => p.mapId === id)?.reward?.[won ? 'heroes' : 'hollow'];
+    return {
+      title: told(end.title), text: told(end.text), goals: end.goals.map((g) => ({ id: g.id, text: told(g.text), done: g.done })),
+      prizes: !pay ? [] : [
+        { text: t('prizeXp'), ours: true }, ...(won && pay.gold ? [{ text: t('prizeGold', { n: pay.gold }), ours: true }] : []), ...(!won && pay.xp ? [{ text: t('prizeHollow'), ours: false }] : []),
+        ...(pay.relic ? [{ text: t(won ? 'prizeHeroes' : 'prizeLost', { relic: tc('item:' + pay.relic) }), ours: won }] : []),
+        ...end.prizes.map((p) => ({ text: t(p.to === 'heroes' ? 'prizeHeroes' : 'prizeLost', { relic: tc('item:' + p.relic) }), ours: p.to === 'heroes' })),
+      ],
+    };
+  });
+  readonly pillars = computed(() => { const s = this.view(), total = encounterOf(this.map)?.supports?.length ?? 0; return s && total ? { up: supportsLeft(s), total } : null; });
   readonly currentArea = computed(() => {
     const u = this.selected();
-    const at = u?.hidden ?? u, a = at ? this.map.areaAt(at.x, at.y) : null;
+    const at = u?.hidden ?? u, a = at ? this.map.areaAt(at.x, at.y, at.z) : null;
     return a ? tc(`area:${this.map.def.id}/${a}`) : tc('map:' + this.map.def.id);
   });
 
@@ -360,7 +402,10 @@ export class GameComponent {
     return rosterOf(s).filter((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && s.owners[h] !== this.session.you(); }).length;
   });
 
-  readonly boss = computed(() => { const e = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss); return e ? UNIT_DEFS[e.defId]! : null; });
+  readonly bossFalls = computed(() => {
+    const { enemies, names } = this.map.def, id = enemies.find((x) => UNIT_DEFS[x.defId]?.boss)?.defId, name = id && names?.[id];
+    return name ? tm({ key: 'bossDefeatedGeneric', args: { unit: name } }) : id ? tc('boss.defeated:' + id) : '';
+  });
 
   readonly stats = computed(() => {
     const s = this.view();
@@ -382,7 +427,7 @@ export class GameComponent {
     });
     // overlays follow selection, mode, hover and state
     effect(() => {
-      this.view(); this.mode(); this.hover(); this.selected(); this.hoverAbility(); this.busy();
+      this.view(); this.mode(); this.hover(); this.selected(); this.hoverAbility(); this.busy(); this.pointed();
       untracked(() => this.refreshOverlays());
     });
     effect(() => {
@@ -472,9 +517,11 @@ export class GameComponent {
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
     if (cur?.dice) void this.tray.preload(Object.values(profileOf(cur).swap));
     const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
+    p.onLeft = () => this.goOn();
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
       // a new expedition (play again, next campaign dungeon, retry) gets a fresh board; initBoard replays session.latest()
+      if (p.leaving) return;
       const shown = p.view();
       if (shown && (shown.phase !== u.snapshot.phase || shown.mapId !== u.snapshot.mapId)) {
         this.browsing.set(null);
@@ -482,6 +529,7 @@ export class GameComponent {
         this.stopDrag();
       }
       const ended = shown?.phase === 'victory' || shown?.phase === 'defeat';
+      if (shown && !ended && u.events.some((e) => e.type === 'section')) { p.enqueue(u); return; }
       if (shown && shown.mapId !== u.snapshot.mapId && !this.session.demo()) this.session.opening.set(u.snapshot.mapId); // a section reached in play opens with its cinematic too
       if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || (shown && shown.mapId !== u.snapshot.mapId)) { this.rebuildBoard(); return; }
       p.enqueue(u);
@@ -579,6 +627,7 @@ export class GameComponent {
     let path: Cell[] | null = null;
     // hazards are always shown: detected traps (telegraphs have their own markers)
     for (const o of Object.values(s.objects)) if (o.kind === 'trap' && o.state === 'armed') cells.push({ cell: o, kind: 'hazard' });
+    for (const id of new Set([s.marked, this.pointed()])) { const o = id && s.objects[id]; if (o) cells.push({ cell: o, kind: 'magic' }); } // what the river is to take
     const m = this.mode();
     const previewAbility = this.hoverAbility() ?? (m.kind === 'ability' ? m.abilityId : null);
     if (u && m.kind==='token' && handUse(u,m.id) && !previewAbility) {
@@ -952,12 +1001,21 @@ export class GameComponent {
       case 'gate': return o.state === 'closed';
       case 'loot': return o.state !== 'taken';
       case 'fissure': return o.state === 'active';
+      case 'cache': return o.state === 'closed';
+      case 'support': return o.state !== 'fallen' && o.hp! < o.maxHp!;
       default: return false;
     }
   }
 
   objectHint(o: MapObject): string {
     if (o.kind === 'trap') return t('trapHint');
+    if (o.kind === 'support') return t(this.objectActionable(o) ? 'supportHint' : 'supportState', { n: o.hp ?? 0, total: o.maxHp ?? 0 });
+    if (o.kind === 'cache' && this.objectActionable(o)) {
+      const enc = encounterOf(this.map), def = enc?.props?.find((p) => p.id === o.id);
+      if (o.dud || (o.known && o.pool && o.holds !== enc?.pools?.[o.pool]?.[0])) return t('cacheRuledOut');
+      if (def?.needs && !this.selected()?.inventory.includes(def.needs)) return t('cacheNeeds', { item: tc('item:' + def.needs) });
+      return def?.test ? t('cacheTest', { attr: this.attrName(def.test) }) : t('cacheHint');
+    }
     if (!this.objectActionable(o)) return o.kind === 'door' || o.kind === 'gate' ? t('open') : t('alreadyUsed');
     if (o.kind === 'gate') return t('gateHint');
     if (o.kind === 'barrel') return t('barrelHint');
@@ -1075,8 +1133,9 @@ export class GameComponent {
 
   onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
-    if (this.cinematic()) return; // the cinematic takes Escape; nothing reaches the table under it
+    if (this.cinematic() || this.presenterRef()?.interlude()) return; // the cinematic takes Escape; nothing reaches the table under it
     if (this.arriving()) { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.skipArrival(); } return; }
+    if (this.presenterRef()?.staging() && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); this.presenterRef()!.skipScene(); return; }
     const k = e.key;
     if (this.inspecting()) {
       if (k==='Escape' || k.toLowerCase()==='v') this.inspect();
@@ -1146,7 +1205,11 @@ export class GameComponent {
   apPips(u: Unit) { return Array.from({ length: unitDef(u).ap }, (_, i) => i < u.ap); }
   statusName(id: string) { return tc('status:' + id); }
   statusDesc(id: string) { return tc('status.desc:' + id); }
-  objName(o: MapObject) { const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind; }
+  objName(o: MapObject) {
+    const prop = o.kind === 'cache' && encounterOf(this.map)?.props?.find((p) => p.id === o.id);
+    if (prop) return tc(`text:${this.map.def.id}/${prop.name}`);
+    const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind;
+  }
   defDice(u: Unit) { return diceOf(this.view() ?? {}, defenseDiceOf(u)); }
   maxHp(u: Unit) { return maxHpOf(u); }
   abilityName(id: string) { return tc('ability:' + id); }

@@ -157,7 +157,8 @@ export class CryptRoom extends Room {
           owners[h] = c && this.player(c) ? c : me; // the host controls unclaimed heroes
           this.lobby.claims[h] = owners[h];
         }
-        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes, mapId: this.lobby.mapId, dice: this.dice }), me);
+        const mapId = this.debug && Object.hasOwn(MAPS, String(msg.mapId)) ? msg.mapId : undefined;
+        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes, mapId: mapId ?? this.lobby.mapId, dice: this.dice }), me);
         break;
       }
       case 'returnToLobby':

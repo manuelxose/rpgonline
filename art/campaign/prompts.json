@@ -449,6 +449,71 @@
     "who-silvia": {
       "size": "portrait 3:4",
       "prompt": "Silvia, the Daughter of the Tide: not from this list's image API. Cut from her front view (docs/art/silvia/title/silvia-front.webp) by art/scripts/silvia_portrait.py, over a dark sea-green ground."
+    },
+    "rellegar-road": {
+      "size": "landscape 16:9",
+      "prompt": "Late afternoon in a lush deep-green wooded valley: a muddy forest road ends at a shallow clear teal ford with wet stones and foam; on the far bank, half swallowed by oaks, ivy and moss, the roofless ruins of an abbey with one standing gothic arch, a thin smoke column from a raiders' camp; four travellers crouch behind a mossy boulder in the near left foreground looking across. Warm light shafts through the canopy, light mist on the water. Wide cinematic composition, readable at a glance."
+    },
+    "rellegar-ford": {
+      "size": "portrait 3:4",
+      "prompt": "High view over a wooded valley: a winding teal river with a deep dark pond holding a half-sunken rowing boat, stepping stones across the ford, a mossy ruined abbey on a rise, and at its heart a sunken stone stair going down into the ground under a carved portico with a faint cold glow below. Small goblin raiders carry bundles up the path with torches. Dense dark green forest to every edge. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "rellegar-descent": {
+      "size": "landscape 16:9",
+      "prompt": "Seen from below: four adventurers with one torch come down a broad worn stone stair from a daylit green forest opening into an immense vaulted underground hall; four colossal carved pillars hold the roof, hairline cracks in one of them, dusty bookshelves climb into the dark on the right, a black-teal canal reflects bronze braziers on the left. Warm torches against cold ambient light. Wide cinematic composition, readable at a glance."
+    },
+    "rellegar-register": {
+      "size": "portrait 3:4",
+      "prompt": "Dawn in a mossy ruined cloister: an elderly priest in a travelling hood reads aloud from a huge heavy leather register on his knees; around him a dozen dirty exhausted travellers wrapped in blankets lift their heads one after another, some weeping, some smiling; a small boy grips the priest's sleeve. Behind them, intact, the dark stair down to the archives. The book pages show only blurred indistinct ink lines. Warm first light, green forest. Full-bleed vertical composition."
+    },
+    "rellegar-ruined": {
+      "size": "portrait 3:4",
+      "prompt": "The ground of a ruined abbey has just sunk into a great pit: a broken gothic arch leans over it, a column of pale dust rises through deep-green trees, hundreds of loose book pages drift down like snow, teal water pours into the hole from a burst canal; four small dust-covered adventurers stand at the edge, one hugging a big leather book. Low golden evening light. Full-bleed vertical composition, strong silhouette, monumental scale, tiny figures at most."
+    },
+    "rellegar-lost": {
+      "size": "portrait 3:4",
+      "prompt": "Night in an underground scriptorium: an open register on a stone lectern, one page torn out; a man's scorched black right hand with glowing ember cracks writes the last line of a new list, its sleeve crimson and black with bronze embroidery, entering from the dark at the right; on the floor in front of it four abandoned objects in a row: a dented round shield, a broken bow, a cracked wizard's staff, a small golden sun pendant. Behind, burial niches, four of them freshly swept and empty. The writing is blurred and unreadable. Full-bleed vertical composition."
+    },
+    "who-goblin_cutter": {
+      "size": "portrait 3:4",
+      "prompt": "A wiry adult goblin thief of the forest: mottled olive skin, long torn ears, yellow eyes, hooked nose, a dented iron pot-helmet, patched ochre leather, a chipped cleaver in one hand and a stolen travelling bundle hugged tightly under the other arm. Wary and greedy expression. Realistic grim anatomy, not cartoonish. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by a warm lantern from one side, dark smoky background that fades to near black at the edges. Original character."
+    },
+    "rellegar-merick": {
+      "size": "portrait 3:4",
+      "prompt": "In a vaulted underground library of an abandoned abbey a mage tears one page out of a huge register on a stone lectern without looking up. Lord Merick Farrow: a lean nobleman and battle mage of about forty-five, pale hollow-cheeked face, dark tired eyes with faint ember light in them, black hair swept back to the nape with two grey streaks, short trimmed beard, high stiff collar; a floor-length closed crimson and black war-mage robe with worn bronze embroidery, a dark steel gorget and pauldrons, a wide belt with a bronze buckle, a short black half-cape; his right hand is scorched black to the wrist with glowing ember cracks, his left hand is pale blue and rimed with frost. Unnatural red flames coil round him without burning the books; frost spreads over the lectern under his left hand. Behind him, in burial niches up to the vault, shrouded sleepers lie as if on shelves. A carved pillar beside him is split by glowing cracks. Full-bleed vertical composition, the mage clearly readable at the centre."
+    },
+    "who-merick": {
+      "size": "portrait 3:4",
+      "prompt": "Lord Merick Farrow: a lean nobleman and battle mage of about forty-five, pale hollow-cheeked face, dark tired eyes with faint ember light in them, black hair swept back to the nape with two grey streaks, short trimmed beard, high stiff collar; a floor-length closed crimson and black war-mage robe with worn bronze embroidery, a dark steel gorget and pauldrons, a wide belt with a bronze buckle, a short black half-cape; his right hand is scorched black to the wrist with glowing ember cracks, his left hand is pale blue and rimed with frost. Proud, sleepless, grieving expression; a half-frozen, half-charred birch splinter held between his fingers. Half-length painted portrait, three-quarter view, looking towards the viewer, face clearly lit by a warm lantern from one side, dark smoky background that fades to near black at the edges. Original character. Adult.",
+      "refs": [
+        "source/rellegar-merick.png"
+      ],
+      "refNote": "it shows the same man; keep his face, hair and clothes"
+    },
+    "ref-merick": {
+      "size": "landscape 16:9",
+      "style": false,
+      "prompt": "Production model sheet for a 3D sculptor: the same man drawn four times side by side, orthographic, no perspective, identical height and scale, feet on the same line, plain pure white background, even flat studio light, no shadows on the ground: 1 front view, 2 left profile facing left, 3 back view, 4 right profile facing right. Lord Merick Farrow: a lean nobleman and battle mage of about forty-five, pale hollow-cheeked face, dark tired eyes with faint ember light in them, black hair swept back to the nape with two grey streaks, short trimmed beard, high stiff collar; a floor-length closed crimson and black war-mage robe with worn bronze embroidery, a dark steel gorget and pauldrons, a wide belt with a bronze buckle, a short black half-cape; his right hand is scorched black to the wrist with glowing ember cracks, his left hand is pale blue and rimed with frost. Neutral standing pose, arms hanging straight and held clearly away from the body with a visible white gap between each arm and the robe, hands open and empty, closed fists not needed. Robe hem reaches the floor and shows only boot tips. Realistic human proportions, seven and a half heads tall, realistic dark fantasy painting, crisp detail, whole figures inside the frame with margin. No text, no labels.",
+      "refs": [
+        "source/rellegar-merick.png"
+      ],
+      "refNote": "it shows this man; keep his face, hair and clothes, without flames"
+    },
+    "liturgia-altar": {
+      "size": "portrait 3:4",
+      "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the sanctuary under the hermitage, the altar and the chalice smoking (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "liturgia-door": {
+      "size": "landscape 16:9",
+      "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the atrium steps and the door with its three violet locks (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "liturgia-names": {
+      "size": "portrait 3:4",
+      "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the burial grotto, its seal and one lit tomb (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "liturgia-well": {
+      "size": "portrait 3:4",
+      "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the flooded oratory, its seal and the spring in the wall (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
     }
   }
 }

@@ -18,9 +18,10 @@ interface Tween { t: number; dur: number; fn: (k: number) => void; ease: Ease; d
 
 export class Tweener {
   private list: Tween[] = [];
+  private over = false;
   run(dur: number, fn: (k: number) => void, e: Ease = ease.inOutCubic): Promise<void> {
     return new Promise((done) => {
-      if (dur <= 0) { fn(1); done(); return; }
+      if (dur <= 0 || this.over) { fn(1); done(); return; }
       this.list.push({ t: 0, dur, fn, ease: e, done });
     });
   }
@@ -31,5 +32,7 @@ export class Tweener {
       if (tw.t >= tw.dur) { this.list.splice(this.list.indexOf(tw), 1); tw.done(); }
     }
   }
+  /** Its owner is taken off the board: all of it ends now, and so does whatever is asked for later. Nobody is left waiting for frames that will not come. */
+  finish(): void { this.over = true; this.update(Infinity); }
   get busy() { return this.list.length > 0; }
 }

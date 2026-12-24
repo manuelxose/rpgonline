@@ -1,7 +1,10 @@
 import { ESCORT } from './content/acolyte-road';
 import { RELLEGAR, SARADYN } from './content/saradyn';
+import { CRIMSON_LITURGY } from './content/crimson-liturgy';
+import { RELLEGAR_ARCHIVES, RELLEGAR_FORD } from './content/rellegar-ruins';
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
 import type { Biome } from './content/beasts';
+import type { EncounterDef, RoleDef } from './encounter';
 import { ENVIRONMENT_PRESETS, type UndergroundEnvironment } from './environment';
 import { CRYPT_MAP } from './content/crypt';
 import { FORGES_MAP } from './content/forges';
@@ -25,16 +28,18 @@ export interface MapDef {
   id: string;
   name: string;
   rows: string[];
-  areas: { id: string; name: string; rect: { x0: number; y0: number; x1: number; y1: number } }[];
+  /** `floor`: the area belongs to that floor only; without it, to every floor over and under its cells. */
+  areas: { id: string; name: string; rect: { x0: number; y0: number; x1: number; y1: number }; floor?: Floor }[];
   startArea: string;
   heroSpawns: Cell[];
   /** Party's entrance (arrival.ts): spawn slots in the order they come, and seconds between them. Absent = party order. */
   arrival?: { order?: number[]; gap?: number };
-  enemies: { defId: string; x: number; y: number; z?: number }[];
+  /** `role`: what it does besides fighting; `party`: comes only with that many heroes or more. */
+  enemies: { defId: string; x: number; y: number; z?: number; role?: RoleDef; party?: number }[];
   /** Names this mission gives its monsters, by kind (reinforcements too) and the same in every language. Title, lore and boss lines
    *  tell the sheet's own story, so a renamed kind goes without them. */
   names?: Record<string, string>;
-  /** A fight put together when the game starts, by the place, the party and the seed (encounter.ts), gathered around `at`. */
+  /** A fight put together when the game starts, by the place, the party and the seed (muster.ts), gathered around `at`. */
   muster?: { biome: Biome; at: Cell; radius?: number };
   reinforcementSpawns: Cell[];
   loot: Record<string, string[]>;
@@ -42,7 +47,7 @@ export interface MapDef {
   objectives: { id: string; text: string; total: number }[];
   /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, each Hollow turn a cultist
    *  holds a rune, or twice each Hollow turn while a raider holds the raided area (MissionDef.relief). */
-  clock?: { rule: 'round' | 'bossFree' | 'ritual' | 'raid'; limit: number };
+  clock?: { rule: 'round' | 'bossFree' | 'ritual' | 'raid' | 'rite'; limit: number };
   /** Revealing this area turns 'explore' into 'seals'. */
   keyArea: string;
   /** Area guarded by the boss (summons and the AI count guards here). */
@@ -70,6 +75,8 @@ export interface MapDef {
    *  a deck (z 1); the cell's own ground (MapDef.rows, elevation, usually under 0) is the lower floor under it, reached only through the cave's
    *  mouths. A cell has a deck or a roof, never both. The roof blocks sight and steps between the cave and anything above it. */
   roof?: string[];
+  /** What the lower floor is dug as: a natural cave (default) or a masonry vault cut into the hill. */
+  roofKit?: 'cave' | 'masonry';
   /** Ground material under every cell in the shape of `rows` (GROUNDS); absent = the dungeon's flagstones. Presentation only. */
   ground?: string[];
   /** Outdoor maps: sun, sky, fog and the landscape beyond the grid. Presentation only; absent = dungeon mood by id. */
@@ -79,11 +86,20 @@ export interface MapDef {
 /** Ground paint characters for `MapDef.ground`. */
 /** `MapDef.ground` character for a cell left to take its ground from what stands around it (GameMap.groundAt). */
 export const AUTO_GROUND = 'a';
-export const GROUNDS: Record<string, string> = { g: 'grass', d: 'dirt', m: 'mud', r: 'rock', v: 'gravel', s: 'stone', f: 'forest_floor', w: 'wet' };
+export const GROUNDS: Record<string, string> = { g: 'grass', d: 'dirt', m: 'mud', r: 'rock', v: 'gravel', s: 'stone', f: 'forest_floor', w: 'wet',
+  // pavings of the masonry kit (render/art/pavement.ts)
+  l: 'flagstone', q: 'quayside', c: 'cobble', e: 'ceremonial', t: 'setts', x: 'ruined',
+  // and its caves: the walls and drops beside these are living rock
+  h: 'hewn', k: 'karst' };
 
 /** Light, sky, fog and surroundings of an outdoor map; every field is editable in the world creator. */
 export interface EnvironmentDef {
   preset: 'forest' | 'dungeon';
+  /** `twilight`: the enchanted-valley look (docs/art/RELLEGAR.md): painted ground of its own, dirt cells joined into winding
+   *  trails, broadleaf forest and undergrowth, glowing water, and lower floors that open in teal mist. `vault`: halls under
+   *  the ground open from above, on several heights: masonry walls that fold for the camera, balustrades, water alight and mist
+   *  instead of sky (render/art/vault.ts). Absent: the usual look. */
+  look?: 'twilight' | 'vault';
   /** 0–24; informative, the sun below gives the actual light. */
   timeOfDay: number;
   sun: { azimuth: number; elevation: number; intensity: number; color: string };
@@ -96,6 +112,10 @@ export interface EnvironmentDef {
   surroundings: { terrain: 'valley' | 'woodland' | 'none' | 'gorge' | 'heartwood'; trees: number; mountains: boolean; ruins: boolean };
   particles: ('leaves' | 'fireflies' | 'dust' | 'mist')[];
   grading: { exposure: number };
+  /** The vault look: colour and strength (1 = as the pieces burn) of its torches, candles and windows. */
+  fires?: { color: string; power: number };
+  /** Colour of rivers, ponds and canals, near the shore and where they are deep; absent = by what the water is. */
+  water?: { shallow: string; deep: string };
   /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */
   heightFog?: { color: string; height: number; density: number; falloff: number };
   /** Painted HD-2D backdrop, like the underground paintings but seen from above: `below` is a square radial painting of the land
@@ -255,6 +275,8 @@ export interface MissionDef {
   maw?: { defId: string; throne?: string; guard?: string };
   /** Burning Brasal (MISIONES FIN-B): at the end of each Hollow turn one floor cell beside lava catches fire. */
   fire?: boolean;
+  /** Props, pillars, triggers, side objectives and outcomes written as data (encounter.ts). */
+  encounter?: EncounterDef;
   /** The mission goes on in another map once this one is decided. */
   next?: { mapId: string; carry?: Partial<Record<'heroes' | 'hollow', Carry>> };
 }
@@ -352,6 +374,7 @@ export class GameMap {
     for (const [k, rows] of [['Elevation', def.elevation], ['Deck', def.deck], ['Roof', def.roof], ['Ground', def.ground]] as const)
       if (rows && (rows.length !== this.height || rows.some((r) => r.length !== this.width))) throw new Error(`${k} rows must match the layout`);
     this.terrain = [];
+    this.areaFloors = Object.fromEntries(def.areas.map((a) => [a.id, a.floor]));
     this.areaIds = [];
     this.levels = new Int8Array(this.width * this.height);
     this.decks = new Int8Array(this.width * this.height).fill(NO_DECK);
@@ -390,7 +413,21 @@ export class GameMap {
   /** Exit cells: `Z`, `>` (a way down to a crypt or a lower level) and `<` (a way up a tower). */
   isExit(x: number, y: number): boolean { const c = this.char(x, y); return c === 'Z' || c === '>' || c === '<'; }
   terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x] ?? CHAR_TERRAIN['#']!; }
-  areaAt(x: number, y: number): string | null { return this.inBounds(x, y) ? this.areaIds[y * this.width + x] : null; }
+  private readonly areaFloors: Record<string, Floor | undefined>;
+  areaAt(x: number, y: number, z = 0): string | null {
+    const id = this.inBounds(x, y) ? this.areaIds[y * this.width + x]! : null;
+    const floor = id ? this.areaFloors[id] : undefined;
+    return floor === undefined || floor === this.floorOf(x, y, z) ? id : null;
+  }
+  /** Solid beside a door: masonry, or the rock a lower floor is dug in. */
+  private solid(x: number, y: number, door: { x: number; y: number }): boolean {
+    return this.terrainAt(x, y).kind === 'wall' || (this.hasRoof(door.x, door.y) && this.inBounds(x, y) && !this.hasRoof(x, y) && this.levelAt(x, y) > this.levelAt(door.x, door.y) + 1);
+  }
+  /** The way a door on this cell faces: 0 a passage along grid Y, 1 along grid X, null when it has no jambs. */
+  doorAxis(x: number, y: number): 0 | 1 | null {
+    const at = { x, y };
+    return this.solid(x - 1, y, at) && this.solid(x + 1, y, at) ? 0 : this.solid(x, y - 1, at) && this.solid(x, y + 1, at) ? 1 : null;
+  }
   /** Height level of a cell (0 outside the map). */
   levelAt(x: number, y: number): number { return this.inBounds(x, y) ? this.levels[y * this.width + x] : 0; }
   /** Ground height of a cell in world units. */
@@ -470,8 +507,7 @@ export class GameMap {
         else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'sarcophagus') o.loot = [];
         if (kind === 'trap' || kind === 'trapped_chest') o.detected = false;
         if (kind === 'door' || kind === 'gate') {
-          const wallsEW = this.terrainAt(x - 1, y).kind === 'wall' && this.terrainAt(x + 1, y).kind === 'wall';
-          o.rotation = wallsEW ? 0 : 1; // 0 = passage along grid Y (world Z), 1 = along grid X
+          o.rotation = this.doorAxis(x, y) ?? 1; // 0 = passage along grid Y (world Z), 1 = along grid X
         }
         out.push(o);
       }
@@ -504,7 +540,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
+export const MAPS: Record<string, MapDef> = { [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
   MAPS[preset].underground = { preset, ...settings };
 }
@@ -538,7 +574,8 @@ export function objectBlocksMove(o: MapObject): boolean {
   switch (o.kind) {
     case 'door': case 'gate': return o.state !== 'open';
     case 'barrel': return o.state !== 'broken';
-    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': case 'lantern': return true;
+    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': case 'lantern': case 'support': return true;
+    case 'cache': return !!o.solid && o.state !== 'carried';
     default: return false;
   }
 }
@@ -556,7 +593,7 @@ export function blocksLos(state: GameState, map: GameMap, x: number, y: number):
   if (!map.inBounds(x, y)) return true;
   if (map.terrainAt(x, y).los) return true;
   for (const o of Object.values(state.objects)) {
-    if (o.x === x && o.y === y && (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble')) return true;
+    if (o.x === x && o.y === y && (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble' || o.kind === 'support')) return true;
   }
   return false;
 }
@@ -566,7 +603,7 @@ export function cellCost(state: GameState, map: GameMap, x: number, y: number, f
   const climb = fromLevel === undefined ? 0 : Math.max(0, map.surfaceLevel(x, y, z) - fromLevel) * ELEVATION_RULES.climbCost;
   // difficult ground left by the bestiary slows everyone alike
   const mud = !z && state.marks?.some((m) => m.kind === 'mud' && m.cells.some((c) => c.x === x && c.y === y)) ? 1 : 0;
-  if (!z && t.kind === 'water' && !swims && !state.flags['drained']) return 2 + climb + mud;
+  if (!z && !swims && (t.kind === 'water' ? !state.flags['drained'] : !!state.flood?.[`${x},${y}`])) return 2 + climb + mud;
   return 1 + climb + mud;
 }
 
@@ -599,11 +636,12 @@ export const cellsOf = (u: Spot): Cell[] => {
   return out;
 };
 
-/** Terrain kind of a cell, with the lava that spread or was poured during the game (MISIONES II-1b). */
+/** Terrain kind of a cell, with the lava (MISIONES II-1b) or the water (encounter.ts) that came during the game. */
 export function kindAt(state: GameState, map: GameMap, x: number, y: number): TerrainKind {
   const k = map.terrainAt(x, y).kind;
   const until = state.lava?.[`${x},${y}`];
-  return until !== undefined && (until === 0 || until >= state.round) ? 'lava' : k;
+  if (until !== undefined && (until === 0 || until >= state.round)) return 'lava';
+  return state.flood?.[`${x},${y}`] && k === 'floor' ? 'water' : k;
 }
 export const ORTHOGONAL: Cell[] = [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 0, y: -1 }];
 

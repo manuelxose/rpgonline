@@ -37,7 +37,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
   const tilt: TerrainShape['ropeDeck'] = new Map(); // every cell carries the slope of its ground, so marks lie on it
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (map.terrainAt(x, y).walk)
     tilt.set(y * W + x, { height: at(x, y), dx: at(x, y, 0.95) - at(x, y, 0.05), dz: at(x, y, 0.5, 0.95) - at(x, y, 0.5, 0.05), alongX: true });
-  const shape: TerrainShape = { ropeDeck: tilt, heightAt: at, standY: (x, y) => at(x, y), caveFloor: at };
+  const shape: TerrainShape = { profile: () => null, ropeDeck: tilt, heightAt: at, standY: (x, y) => at(x, y), caveFloor: at };
 
   const grid = { value: 1 }, aniso = renderer.capabilities.getMaxAnisotropy();
   air.tint.value?.dispose();

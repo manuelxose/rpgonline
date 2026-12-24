@@ -6,7 +6,7 @@ import { BEASTS } from '@aoth/game-core';
 
 export interface Beast {
   /** Entry of the inventory, or of the expansion document. */
-  ref: `REF-${number}` | `MON-${number}` | `BOSS-${number}`;
+  ref: `REF-${number}` | `MON-${number}` | `BOSS-${number}` | `LIT-${number}`;
   /** Short and long side of the block it covers. */
   cells: readonly [number, number];
   /** Where that size comes from: the inventory, the rules already in the game, or our own proposal. */
@@ -46,6 +46,10 @@ export const BESTIARY = {
   bell_golem: { ref: 'REF-27', cells: [1, 2], from: 'propuesta', radius: .6 },
   living_slag: { ref: 'REF-28', cells: [1, 2], from: 'reglas', radius: .6 },
   pit_behemoth: { ref: 'REF-29', cells: [2, 2], from: 'propuesta', radius: .9 },
+  // La liturgia carmesí (docs/art/LITURGIA-CARMESI.md)
+  chalice_priestess: { ref: 'LIT-1', cells: [1, 1], from: 'propuesta', radius: .46 },
+  chalice_warden: { ref: 'LIT-2', cells: [1, 1], from: 'propuesta', radius: .46 },
+  risen_penitent: { ref: 'LIT-3', cells: [1, 1], from: 'propuesta', radius: .4 },
 } as const satisfies Record<string, Beast>;
 
 /** Upright figures of the expansion that cover two squares: they face their prey instead of lying along the block. */

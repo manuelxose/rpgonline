@@ -14,7 +14,7 @@ import type { FigureEvent } from './contracts';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const once = new Map<string, Promise<GLTF>>();
-function load(path: string) {
+export function load(path: string) {
   let g = once.get(path);
   if (!g) { g = loader.loadAsync('/assets/models/' + path); g.catch(() => once.delete(path)); once.set(path, g); }
   return g;

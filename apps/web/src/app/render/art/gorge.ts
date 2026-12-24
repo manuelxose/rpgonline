@@ -86,7 +86,7 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     const k = map.inBounds(x, y) ? map.terrainAt(x, y).kind : 'void';
     return onDeck(x, y) ? deckY(x + u) : k === 'pit' ? CAUGHT : landY(x + u, y + v);
   };
-  const shape: TerrainShape = { ropeDeck: new Map(), heightAt, standY: (x, y) => heightAt(x, y), caveFloor: (x, y, u, v) => heightAt(x, y, u, v) };
+  const shape: TerrainShape = { profile: () => null, ropeDeck: new Map(), heightAt, standY: (x, y) => heightAt(x, y), caveFloor: (x, y, u, v) => heightAt(x, y, u, v) };
 
   // ---------------------------------------------------------------- ground paint: weights of the painted grounds, wandering off the grid
   const LAYER = (g: string) => Math.max(0, GROUND_LAYERS.indexOf(g));

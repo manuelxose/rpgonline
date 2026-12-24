@@ -1,5 +1,10 @@
 # Progreso de arte — M03-B
 
+## La liturgia carmesí (diciembre de 2026)
+
+En `feature/liturgia-carmesi`, seis salas nuevas bajo la ermita de la ribera, con su kit de grutas, tumbas, sellos y altar, tres figuras (Ivenna, el Custodio del Cáliz y el Renacido) y las escenas del rito. Sin servicios de pago. Reglas, equilibrio, arte y comprobaciones: [LITURGIA-CARMESI.md](LITURGIA-CARMESI.md).
+
+
 ## Ampliación del bestiario (diciembre de 2026)
 
 Las 40 criaturas y los 7 jefes del documento de ampliación tienen figura, reglas y ficha: 47 figuras esculpidas con el mismo taller que las del inventario, sin servicios de pago ni modelos ajenos. Los capitanes son la misma figura a ×1,15 con peana granate y ascuas, no un modelo aparte.
@@ -21,6 +26,8 @@ En `feature/rootbridge-cinematic`, [El Puente de Raíces](PUENTE-DE-RAICES.md): 
 En `feature/dados`, siete dados modelados con `art/scripts/dice.py` para el perfil experimental: 42 caras grabadas, revisadas de forma independiente y aprobadas con reservas. La campaña conserva sus dados pintados. [Entrega](../dados/ENTREGA.md) y [renders](dados/hoja-42-caras.jpg).
 
 ## El reposo de Rellegar
+
+La misión se juega ahora en dos mapas propios con su estilo, descritos en [RELLEGAR.md](RELLEGAR.md). Lo que sigue describe la isleta que se ve desde el Paso del Cuervo y a Splig, que no cambian.
 
 La misión y la isleta visible desde el Paso del Cuervo comparten `CROSSING_LAYOUT`. La letra `d` marca el camino de tierra y `+` las losas de caliza. El resto del suelo se calcula a partir de las charcas, las rocas y los árboles. La ruta oeste atraviesa la calzada rota y la este sube por la pradera. El carro y la hoguera bloquean el paso sin tapar la visión.
 
