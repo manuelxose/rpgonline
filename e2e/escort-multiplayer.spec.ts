@@ -40,4 +40,5 @@ test('la caravana entre dos: traspaso visto por ambos, reconexión y rescate de 
   for (const p of players) { await expect(p.getByTestId('relief-wounded')).toContainText('1/4'); await expect(p.getByTestId('relief-gold')).toContainText('25'); }
   const [a, b] = await Promise.all(players.map(async (p) => (await view(p))!.rescuedIds)); expect(a).toHaveLength(1); expect(b).toEqual(a);
   expect(errors).toEqual([]);
+  await Promise.all(players.map((p) => p.context().close())); // left open they keep drawing under the next test
 });
