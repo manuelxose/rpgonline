@@ -187,3 +187,11 @@ defensor no frena a tres arqueros con más vida.
 Después de esa tabla el segundo herido pasó de (24,10) a (26,10), junto al primero, para que la elección entre dos exista también con
 dos y tres héroes. Medido con 40 partidas por casilla, reparto: 55 % (acto 1, dos héroes), 10 % (acto 2, dos héroes) y 38 % (acto 2, tres
 héroes). El resto de casillas no se ha vuelto a medir. **Dos héroes en el acto 2 sigue sin cumplir el objetivo.**
+
+## Unión con `main` (24-12-2026)
+
+- La llegada de los héroes ocurre también aquí, después de la película; el acólito aparece cuando su escolta ya ha caído en pie.
+- Bajo la película vale el telón de `main` (no se dibuja nada); se quitó el fotograma por segundo de esta rama.
+- Reparto tras la unión, con 20 partidas por casilla y 2, 3 y 4 héroes: 55, 70 y 75 % en el acto 1; 10, 45 y 70 % en el 2.
+- `e2e/multiplayer.spec.ts` (cripta, 4 jugadores) falla igual en `main` sin la caravana: al recargar, el tablero del cuarto jugador
+  tarda más de 20 s con los otros tres dibujando en la misma gráfica integrada.

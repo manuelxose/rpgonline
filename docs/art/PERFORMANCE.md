@@ -67,7 +67,7 @@ de 17,2 a 8,2 ms en Media y de 30,3 a 12,4 ms en Alta. La tarjeta varía con la 
 
 **Carga.** El primer bloqueo de la página bajó de 5,5 a 1,9 s: 4 s eran la distancia de cada punto del suelo al camino y al arroyo (`along`,
 `land.ts`), que ahora prepara cada tramo una vez y recuerda el último punto. Los sombreadores del bosque se piden juntos al llegar sus modelos, y
-el parón de 3 s a mitad de la película desaparece. Mientras una película de misión tapa el tablero, este pinta un fotograma por segundo:
+el parón de 3 s a mitad de la película desaparece. Mientras una película de misión tapa el tablero, este no se dibuja (telón de `board.ts`):
 en la Iris la película iba a tirones y ahora va a su ritmo.
 
 **En gráfica integrada solo Baja va fluida.** Media y Alta dan unos 20 fps en juego; el Puente, en la misma Iris, 75 y 71 ms. Falta bajar el
