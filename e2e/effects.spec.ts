@@ -29,3 +29,27 @@ test('la bandeja WebGL respeta las treinta y seis caras y no modifica la partida
   expect((await view(page))!.revision).toBe(revision);
   expect(errors).toEqual([]);
 });
+
+test('el tablero recupera sus reflejos cuando se pierde el contexto gráfico', async ({page}) => {
+  await page.goto('/');
+  await page.getByTestId('new-game').click();
+  await idle(page);
+  const seen = await page.evaluate(async () => {
+    const board = (window as any).__aoth.game.board, renderer = board.renderer, gl = renderer.getContext();
+    const mean = () => {
+      renderer.setRenderTarget(null); renderer.render(board.scene, board.camera);
+      const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px.reduce((sum, v, i) => i % 4 === 3 ? sum : sum + v, 0) / (w * h * 3);
+    };
+    const before = mean(), intensity = board.scene.environmentIntensity;
+    board.scene.environmentIntensity = 0; const bare = mean(); board.scene.environmentIntensity = intensity;
+    const lose = gl.getExtension('WEBGL_lose_context');
+    const back = new Promise((done) => renderer.domElement.addEventListener('webglcontextrestored', done, { once: true }));
+    lose.loseContext(); await new Promise((r) => setTimeout(r, 200)); lose.restoreContext(); await back;
+    await new Promise((r) => setTimeout(r, 1500));
+    return { before, bare, after: mean() };
+  });
+  expect(seen.before - seen.bare).toBeGreaterThan(1); // the reflections do count on this board
+  expect(seen.after - seen.bare).toBeGreaterThan((seen.before - seen.bare) * 0.7);
+});

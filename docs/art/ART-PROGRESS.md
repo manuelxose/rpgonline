@@ -22,6 +22,8 @@ En `feature/dados`, siete dados modelados con `art/scripts/dice.py` para el perf
 
 ## El reposo de Rellegar
 
+La misión se juega ahora en dos mapas propios con su estilo, descritos en [RELLEGAR.md](RELLEGAR.md). Lo que sigue describe la isleta que se ve desde el Paso del Cuervo y a Splig, que no cambian.
+
 La misión y la isleta visible desde el Paso del Cuervo comparten `CROSSING_LAYOUT`. La letra `d` marca el camino de tierra y `+` las losas de caliza. El resto del suelo se calcula a partir de las charcas, las rocas y los árboles. La ruta oeste atraviesa la calzada rota y la este sube por la pradera. El carro y la hoguera bloquean el paso sin tapar la visión.
 
 Splig ocupa una casilla en el recinto y llama a sabuesos. La tarjeta conserva el retrato de 512 px de `assets/illustrations/splig.webp`, reinterpretado a partir de la foto de la misión. En el tablero, `splig.glb` usa las 26 animaciones de los héroes. La maza de ocho aletas va unida a `WeaponR`. El Mazazo del rey conserva el identificador `splig_chop` por compatibilidad.

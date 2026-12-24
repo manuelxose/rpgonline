@@ -1,5 +1,7 @@
 import type { GameState, HeroProgress } from './types';
 import { applyOdds, createGame, npcs, partyOf, type Odds } from './engine';
+import { MAPS } from './map';
+import { prizesOf } from './encounter';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
 import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES, classesOf } from './content/classes';
@@ -248,6 +250,8 @@ export interface MissionReport {
   withdrew?: true;
   /** Everyone escorted, guarded or led out, by unit; the dead have 0. */
   npcs?: Record<string, { hp: number; max: number }>;
+  /** How its encounters ended and the side objectives done (GameState.outcomes): each becomes a flag of the book. */
+  outcomes?: string[];
 }
 
 /** Written once and never edited. Scenes are kept by id, so the page can be read again as it was. */
@@ -712,10 +716,13 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
       if (slot) { delete h.equipment[slot]; break; }
     }
   }
+  for (const o of r.outcomes ?? []) if (typeof o === 'string' && !p.flags.includes(o)) p.flags.push(o);
   p.purse.gold += rescueGold(r.by, r.rescued ?? 0);
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
   reward(p, place.reward?.[r.by], r.by);
+  for (const [id, m] of Object.entries(MAPS)) if (m.mission?.encounter?.prizes && r.outcomes?.some((o) => o.startsWith(id + ':')))
+    for (const w of prizesOf(m.mission.encounter, id, r.outcomes)) reward(p, { relic: w.relic }, w.to);
   hollowShops(p);
   p.phase = 'epilogue';
   tell(book, p, (r.by === 'heroes' ? place.won : (r.withdrew && place.withdrew) || place.lost) ?? book.epilogue[r.by]);
@@ -846,12 +853,13 @@ export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<str
 export function missionReport(s: GameState): MissionReport | null {
   if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
   const party = partyOf(s), guarded = npcs(s);
-  for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => i !== 'ward_token'); // the escorted stays behind
+  for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => i !== 'ward_token' && !ITEMS[i]?.quest); // the escorted stays behind, and so does an encounter's prize
   return {
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
     ...(s.rescuedIds?.length ? { rescuedIds: [...s.rescuedIds] } : {}),
     ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),
     ...(s.flags['withdrawn'] ? { withdrew: true as const } : {}),
+    ...(s.outcomes?.length ? { outcomes: [...s.outcomes] } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],
     hp: Object.fromEntries(Object.keys(party).map((h) => [h, { hp: s.units[h].hp, max: s.units[h].maxHp }])),
   };

@@ -32,6 +32,7 @@
       <span class="obj-label">{{ t('objective') }}</span>
       <span class="obj" data-testid="objective">{{ objectiveText() }}</span>
       @if (!relief() && view()?.clock; as c) { <span class="clock" data-testid="hollow-clock" [class.near]="c.limit - c.progress <= 2" [title]="t(clockHint())"><aoth-icon name="hourglass" [size]="15" />{{ c.progress }}/{{ c.limit }}</span> }
+      @if (pillars(); as p) { <span class="clock" data-testid="pillars" [class.near]="p.up <= 2" [title]="t('supportsHint')"><aoth-icon name="pillar" [size]="15" />{{ p.up }}/{{ p.total }}</span> }
       @if (view()?.hollow; as h) { <span class="clock" data-testid="hollow-hand" [title]="t('omensHint')"><aoth-icon name="skull" [size]="15" />{{ h.handCount ?? h.hand.length }}</span> }
     </div>
     <div class="tb-right">
@@ -132,6 +133,26 @@
         </svg>
       </section>
     }
+    @if (current(); as bundles) {
+      <section class="card current" data-testid="current" aria-labelledby="current-title">
+        <h3 id="current-title">{{ t('currentTitle') }}</h3>
+        <p>{{ t('currentHint') }}</p>
+        <ul>
+          @for (b of bundles; track b.id) {
+            <li><button type="button" [class.on]="b.marked" [attr.aria-pressed]="b.marked" [disabled]="phase() !== 'heroes' || busy()" (click)="letGo(b.id)"
+              (mouseenter)="pointed.set(b.id)" (mouseleave)="pointed.set(null)" (focus)="pointed.set(b.id)" (blur)="pointed.set(null)">{{ b.name }}@if (b.dud) { <small>{{ t('currentDud') }}</small> }</button></li>
+          }
+        </ul>
+      </section>
+    }
+    @if (goals().length) {
+      <section class="card">
+        <h3>{{ t('goalsLabel') }}</h3>
+        <ul class="goals" data-testid="goals">
+          @for (g of goals(); track g.id) { <li [class.done]="g.n >= g.total">{{ g.text }}@if (g.total > 1) { ({{ g.n }}/{{ g.total }}) }</li> }
+        </ul>
+      </section>
+    }
     @if (hoverInfo(); as hi) {
       @if (hi.unit; as hu) {
         <section class="card unit-card" [class.enemy]="hu.side === 'enemy'">
@@ -160,7 +181,7 @@
     }
     @if (presenterRef()?.breakdown(); as bd) {
       <section class="card breakdown" data-testid="breakdown">
-        <h3>{{ unitName(bd.attacker) }} <span class="dim">→</span> {{ unitName(bd.target) }}</h3>
+        <h3>{{ name(bd.attacker) }} <span class="dim">→</span> {{ name(bd.target) }}</h3>
         <p class="dim">{{ bd.ability }}</p>
         <div class="dice-row"><span class="lbl">{{ t('attackLbl') }}</span>
           @for (d of bd.b.attackDice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }
@@ -185,6 +206,15 @@
         <h3>{{ unitName(c.unitId) }}</h3>
         <p class="dim">{{ c.type === 'test' ? t('testLbl', { attribute: attrName(c.attribute) }) : t(c.byId === c.unitId ? 'stand' : 'revive') }}</p>
         <div class="dice-row">@for (d of c.dice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }</div>
+        @if (c.type === 'test') { <p class="result" [class.good]="c.passed">{{ t(c.passed ? 'testPass' : 'testFail') }} · {{ t('testMax', { n: c.shields, limit: c.limit }) }}</p> }
+        @else { <p class="result good">{{ t('riseNote', { n: c.hpAfter }) }}</p> }
+      </section>
+    }
+    @if (presenterRef()?.check(); as c) {
+      <section class="card breakdown" data-testid="check">
+        <h3>{{ unitName(c.unitId) }}</h3>
+        <p class="dim">{{ c.type === 'test' ? t('testLbl', { attribute: attrName(c.attribute) }) : t(c.byId === c.unitId ? 'stand' : 'revive') }}</p>
+        <div class="dice-row">@for (d of c.dice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }</div>
         @if (c.type === 'test') { <p class="result" [class.good]="c.passed">{{ t(c.passed ? 'testPass' : 'testFail') }} · {{ t('testMax', { n: c.shields, limit: c.limit }) }}</p> }
         @else { <p class="result good">{{ t('riseNote', { n: c.hpAfter }) }}</p> }
       </section>
@@ -474,6 +504,8 @@
     }
   </div>
 
+  @if (presenterRef()?.story(); as s) { <p class="story {{ s.kind }}" data-testid="story" aria-live="polite">{{ s.text }}</p> }
+
   <!-- banner -->
   @if (presenterRef()?.banner(); as b) {
     <div class="banner {{ b.tone }}" aria-live="assertive"><h2>{{ b.title }}</h2>@if (b.sub) { <p>{{ b.sub }}</p> }</div>
@@ -498,17 +530,39 @@
     }
   }
 
+  <!-- a section is over, the mission is not -->
+  @if (presenterRef()?.interlude(); as e) {
+    <div class="scrim dark"></div>
+    <div class="panel results" [class.victory]="e.won" role="dialog" aria-modal="true" aria-labelledby="interlude-title" data-testid="interlude">
+      <aoth-icon [name]="e.won ? 'crown' : 'skull'" [size]="40" />
+      <h1>{{ e.won ? t('sectionWonTitle') : t('sectionLostTitle') }}</h1>
+      <h2 id="interlude-title" data-testid="ending">{{ e.title }}</h2>
+      <p class="lead">{{ e.text }}</p>
+      @if (e.goals.length) { <div class="spoils"><section><h3>{{ t('goalsLabel') }}</h3><ul>@for (g of e.goals; track g.id) { <li [class.done]="g.done"><aoth-icon [name]="g.done ? 'check' : 'close'" [size]="14" /> {{ g.text }}</li> }</ul></section></div> }
+      <div class="row-btns"><button class="btn primary" data-testid="go-on" (click)="goOn()">{{ t('sectionGoOn') }}</button></div>
+    </div>
+  }
+
   <!-- results -->
   @if (over() && !busy()) {
     <div class="scrim dark"></div>
     <div class="panel results" [class.victory]="phase() === 'victory'" data-testid="results">
       <aoth-icon [name]="phase() === 'victory' ? 'crown' : 'skull'" [size]="40" />
       <h1>{{ phase() === 'victory' ? t('victoryTitle') : withdrawn() ? t('withdrawnTitle') : t('defeat') }}</h1>
+      @if (ending(); as e) {
+        @if (e.title) { <h2 data-testid="ending">{{ e.title }}</h2> <p class="lead">{{ e.text }}</p> }
+        <div class="spoils">
+          @if (e.goals.length) { <section><h3>{{ t('goalsLabel') }}</h3><ul>@for (g of e.goals; track g.id) { <li [class.done]="g.done"><aoth-icon [name]="g.done ? 'check' : 'close'" [size]="14" /> {{ g.text }}</li> }</ul></section> }
+          @if (e.prizes.length) { <section data-testid="prizes"><h3>{{ t('prizesLabel') }}</h3><ul>@for (p of e.prizes; track p.text) { <li [class.done]="p.ours"><aoth-icon [name]="p.ours ? 'check' : 'close'" [size]="14" /> {{ p.text }}</li> }</ul></section> }
+        </div>
+      }
+      @if (!ending()?.title) {
       <p class="lead">
         @if (phase() === 'victory') { {{ reliefEnd() ? t('reliefWon') : boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
         @else if (looted()) { {{ t('reliefLooted') }} }
         @else { {{ withdrawn() ? t('withdrawnLead') : t('darknessClaims') }} }
       </p>
+      }
       @if (reliefEnd(); as r) { <p data-testid="results-relief">{{ t('reliefTally', { n: r.rescued.length, total: r.rescued.length + r.pending.length, gold: phase() === 'victory' ? r.gold.won : r.gold.lost }) }}</p> }
       <p class="dim">{{ t('rounds') }}: {{ view()?.round }} · {{ t('enemiesSlain') }}: {{ view()?.enemiesKilled }}</p>
       <table class="res-table">
@@ -576,4 +630,4 @@
     </div>
   }
 </div>
-@if (cinematic(); as c) { <aoth-mission-intro [mapId]="c.id" [src]="c.src" [kicker]="c.kicker" (done)="session.opening.set(null)" /> }
+@if (cinematic(); as c) { <aoth-mission-intro [mapId]="c.id" [src]="c.src" [kicker]="c.kicker" [line]="c.line" (done)="session.opening.set(null)" /> }

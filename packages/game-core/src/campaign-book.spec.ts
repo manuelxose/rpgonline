@@ -46,12 +46,43 @@ it('presenta al grupo antes del paso y conduce a las dos isletas antes del carro
   expect(crossed.journal).toContainEqual(expect.objectContaining({ scene: 'vigilia' }));
   expect(destinations(VIGIL_BOOK, crossed).map(p => p.id)).toEqual(['memoria']);
   let p = enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK);
-  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['rellegar_rest']);
+  expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['rellegar_ford']);
   p = play(p, 'rellegar', 'heroes', BLOOD_BOOK);
   expect(destinations(BLOOD_BOOK, p).map(p => p.mapId)).toEqual(['saradyn_escort']);
   expect(routesTo(BLOOD_BOOK, p, 'acolito').map(r => r.id)).toContain('boat');
   p = play(p, 'acolito', 'hollow', BLOOD_BOOK);
   expect(destinations(BLOOD_BOOK, p).map(p => p.id)).toEqual(['restos']);
+});
+
+it('Rellegar deja en el libro cómo acabó: cada desenlace tiene su página, su camino y su precio', () => {
+  const to = (outcomes: string[], by: Victor) => {
+    let p = bookStep(BLOOD_BOOK, enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK), { type: 'go', to: 'rellegar' });
+    p = bookStep(BLOOD_BOOK, read(BLOOD_BOOK, p, x => x.phase === 'mission'), { type: 'start', seed: 5 });
+    p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report: { ...fake(p, by, BLOOD_BOOK), outcomes } });
+    p = toMap(p, BLOOD_BOOK);
+    const scenes = (x: BookProgress) => x.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []);
+    const told = scenes(p), relics = { heroes: Object.values(p.party).flatMap(h => h.inventory).filter(i => ITEMS[i]?.relic), hollow: [...p.hollow?.relics ?? []] };
+    p = play(p, 'acolito', 'heroes', BLOOD_BOOK);
+    p = play(p, 'restos', 'heroes', BLOOD_BOOK);
+    return { told, relics, ways: routesTo(BLOOD_BOOK, p, 'kethiri').map(r => r.id), letter: scenes(p).includes('merick_letter'), gold: p.purse.gold };
+  };
+  const whole = to(['rellegar_ford:key', 'rellegar_ford:goal:caravan', 'rellegar_archives:preserved', 'rellegar_archives:goal:testimony'], 'heroes');
+  expect(whole.told).toEqual(expect.arrayContaining(['rellegar_won', 'rellegar_whole', 'rellegar_names', 'rellegar_caravan', 'rellegar_copyist']));
+  expect(whole.ways).toContain('archive_way');
+  expect(whole.letter).toBe(true); // left alive, he writes back
+  const ruin = to(['rellegar_ford:splig', 'rellegar_archives:ruined', 'rellegar_archives:goal:merick'], 'heroes');
+  expect(ruin.told).toContain('rellegar_ruined');
+  expect(ruin.told).not.toContain('rellegar_caravan');
+  expect(ruin.told).not.toContain('rellegar_lantern');
+  expect(ruin.told).toContain('rellegar_drowned');
+  expect(ruin.relics).toEqual({ heroes: [], hollow: ['rellegar_lantern', 'farrow_seal'] });
+  const lit = to(['rellegar_ford:key', 'rellegar_archives:ruined', 'rellegar_archives:goal:lantern', 'rellegar_archives:carries:sunk_lantern', 'rellegar_archives:goal:testimony'], 'heroes');
+  expect(lit.told).toEqual(expect.arrayContaining(['rellegar_lantern', 'rellegar_copyist']));
+  expect(lit.relics).toEqual({ heroes: ['rellegar_lantern'], hollow: ['farrow_seal'] });
+  expect(ruin.ways).not.toContain('archive_way');
+  expect(ruin.letter).toBe(false);
+  expect(to(['rellegar_ford:forced', 'rellegar_archives:buried'], 'hollow').told).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_buried']));
+  expect(to(['rellegar_ford:forced', 'rellegar_archives:hollow'], 'hollow').told).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_written']));
 });
 
 for (const volume of [VIGIL_BOOK, BLOOD_BOOK]) {

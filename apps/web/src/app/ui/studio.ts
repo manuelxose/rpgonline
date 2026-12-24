@@ -6,7 +6,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { studioReflections } from '../render/reflections';
 import type { Miniature, MiniatureKind, OneShotAnim, Prop, PropKind } from '../render/art/contracts';
 import { createProp } from '../render/art/props';
 import { createMiniature } from '../render/art/miniatures';
@@ -20,7 +20,7 @@ import { Effects } from '../render/effects';
 import { ABILITIES, ENEMIES, createGame, CRYPT_MAP, FORGES_MAP, SANCTUM_MAP, DICE, type DieType } from '@aoth/game-core';
 import { inspectScene, saveFile } from './studio-report';
 
-const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'grave_archer', 'ashen_cultist', 'morvane', 'goblin_archer', 'barghest', 'splig',
+const KINDS: MiniatureKind[] = ['kael', 'sylra', 'eldric', 'maelis', 'silvia', 'grave_archer', 'ashen_cultist', 'morvane', 'goblin_archer', 'goblin_cutter', 'barghest', 'splig', 'merick',
   ...Object.entries(ALL_BEASTS).flatMap(([id, b]) => (b.captain ? [id, `${id}_captain`] : [id])) as MiniatureKind[]];
 /** White key, soft fill: shows the figure as it is, with nothing to hide behind. */
 const NEUTRAL: (typeof MOODS)[string] = { ...MOODS[CRYPT_MAP.id]!, void: 0x8a8c90, sky: 0xffffff, ground: 0xb0aca6, hemi: 1.5, moon: 0xffffff, moonI: 1.6, warm: 0xffffff, warmI: 1.4 };
@@ -270,12 +270,7 @@ export class ArtStudio implements AfterViewInit, OnDestroy {
     this.controls.target.set(0, 0.6, 0);
     this.controls.enableDamping = true;
     this.camera.position.set(1.8, 1.5, 3.2);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const room = new RoomEnvironment();
-    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
-    room.dispose();
-    this.scene.environmentIntensity = 0.3;
-    pmrem.dispose();
+    studioReflections(this.renderer, this.scene, 0.3);
     this.scene.add(this.lights, this.stage);
     this.setMood(this.mood);
     const tab = query.get('section') as Section;

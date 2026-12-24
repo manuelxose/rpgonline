@@ -14,7 +14,7 @@ it('Rellegar conserva calzada y camino de tierra entre orillas y bosque automát
 });
 
 it('el Acto I abre a Splig en Rellegar y la escolta en el acólito', () => {
-  expect(['rellegar', 'acolito'].map(id => placeOf(BLOOD_BOOK, id).mapId)).toEqual(['rellegar_rest', 'saradyn_escort']);
+  expect(['rellegar', 'acolito'].map(id => placeOf(BLOOD_BOOK, id).mapId)).toEqual(['rellegar_ford', 'saradyn_escort']);
 });
 
 // saradyn_escort has a map of its own since the caravan was redrawn: relief.spec.ts validates it and plays it to the end

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { ASHES_BOOK, UNIT_DEFS, chebyshev, computeReach, getMap, narrationHash, reachableCells, type BookProgress } from '../packages/game-core/src/index';
 import { ITEMS } from '../packages/game-core/src/content/items';
-import { entrance, fastSettings, idle, missingOwnerVoice, playUntilOver, skipChapter, view, test } from './helpers';
+import { entrance, fastSettings, idle, missingOwnerVoice, playUntilOver, send, skipChapter, view, test } from './helpers';
 
 const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
 const pages = (p: Page) => p.locator('.pages');
@@ -90,7 +90,7 @@ test('la compañía se presenta en el cruce y entra por el bosque del Paso del C
   expect((await view(page))!.mapId).toBe('raven_pass');
 });
 
-test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', async ({ page }) => {
+test('Rellegar desde el libro abre con su cinemática, y al salir con el Registro se cobra lo prometido', async ({ page }) => {
   await fastSettings(page);
   await page.goto('/');
   await page.getByTestId('campaign-book').click();
@@ -101,12 +101,89 @@ test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', 
   await travel(page, 'rellegar');
   await readUntil(page, b => b.phase === 'mission');
   await enlist(page);
-  await pages(page).getByTestId('book-play').click();
+  await pages(page).getByTestId('book-play').click({ timeout: 150_000 }); // the click returns once the board is up
   await expect(page.getByTestId('mission-intro')).toContainText('Acto I · Herederos de Sangre');
   await expect(page.getByTestId('mission-intro')).toHaveCount(0, { timeout: 60_000 }); // left to end by itself; mission-intro.spec.ts skips it
-  expect((await view(page))!.mapId).toBe('rellegar_rest');
+  expect((await view(page))!.mapId).toBe('rellegar_ford');
+  // both ways out are walked with a real step; what the party would have found on the way is put in its hands
   await idle(page);
   expect(await entrance(page)).toEqual({ pending: false, held: 0, dressed: [] }); // the heroes can be seen
+  const step = async (at: [number, number], to: [number, number], ...bag: string[]) => {
+    await page.evaluate(([at, bag]) => {
+      const { session } = (window as any).__aoth.game, s = structuredClone(session.localState);
+      Object.assign(s.units.kael, { x: at[0], y: at[1], ap: 2, move: 5, activated: false }); s.units.kael.inventory.push(...bag); s.activeHeroId = 'kael';
+      session.localState = s;
+    }, [at, bag] as const);
+    await send(page, { type: 'move', heroId: 'kael', to: { x: to[0], y: to[1] } } as never);
+  };
+  await step([14, 17], [15, 16], 'bronze_key');
+  await page.getByTestId('go-on').click({ timeout: 150_000 }); // the ford's own ending is read first
+  await expect.poll(async () => (await view(page))?.mapId, { timeout: 60_000 }).toBe('rellegar_archives');
+  await idle(page);
+  await step([19, 22], [19, 23], 'sleepers_register', 'sunk_lantern');
+  await expect(page.getByTestId('ending')).toHaveText('El archivo, en pie', { timeout: 60_000 });
+  await expect(page.getByTestId('prizes').locator('li')).toHaveText([/1 PE para cada héroe/, /25 de oro por héroe/, /Farol de Rellegar, para los héroes/, /Farrow/]);
+  await page.screenshot({ path: 'docs/evidencias/rellegar/recompensas.jpg', type: 'jpeg', quality: 88 });
+  const b = await prog(page);
+  expect(Object.values(b.party).some((h) => h.inventory.includes('rellegar_lantern'))).toBe(true);
+  expect(b.hollow?.relics).toContain('farrow_seal');
+  expect(b.xp).toEqual({ kael: 1, sylra: 1, eldric: 1, maelis: 1, hollow: 1 }); // both sides learn, whoever wins
+  expect(b.purse.gold).toBe(100);
+});
+
+test('Rellegar en el libro: cada final tiene sus páginas, y Merick escribe a quien no lo hizo retroceder', async ({ page }) => {
+  await fastSettings(page);
+  const errors = problems(page);
+  await page.goto('/');
+  await page.getByTestId('campaign-book').click();
+  await page.getByTestId('volume-sangre').click();
+  await page.getByTestId('book-open').click();
+  await expect(page.getByTestId('mark-now')).toBeVisible();
+  const shot = async (name: string) => { await expect(page.locator('.leaf')).toHaveCount(0); await page.waitForTimeout(700); await page.screenshot({ path: `docs/evidencias/rellegar/libro-${name}.jpg`, type: 'jpeg', quality: 82 }); };
+  /** Reads the pages one by one, keeping the title of each scene met before `until`. */
+  const told = async (until: string, shots: string[] = []) => {
+    const seen: string[] = [];
+    await readUntil(page, (b) => { if (b.scene && seen.at(-1) !== b.scene) seen.push(b.scene); return b.phase === until || shots.includes(b.scene ?? ''); }, { rellegar_road: 'bell' });
+    while (shots.length && shots.includes((await prog(page)).scene ?? '')) {
+      const scene = (await prog(page)).scene!;
+      await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+      await shot(scene);
+      await readUntil(page, (b) => b.phase === until || b.scene !== scene);
+      const b = await prog(page); if (b.scene) seen.push(b.scene);
+      if (b.phase === until) break;
+      if (!shots.includes(b.scene ?? '')) await readUntil(page, (x) => { if (x.scene && seen.at(-1) !== x.scene) seen.push(x.scene); return x.phase === until || shots.includes(x.scene ?? ''); });
+    }
+    return seen;
+  };
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'rellegar');
+  await told('mission', ['rellegar_road']);
+  await enlist(page);
+  await shot('rellegar');
+  const start = await page.evaluate(() => { const { service } = (window as any).__aothBook; service.act({ type: 'start', seed: 5 }); return JSON.stringify(service.prog()); });
+  // the same report the dungeon sends, once per ending (the dungeon itself is played in rellegar-ruins.spec.ts)
+  const end = (by: string, outcomes: string[]) => page.evaluate(([json, by, outcomes]) => {
+    const { service } = (window as any).__aothBook, p = JSON.parse(json as string);
+    service.prog.set(p);
+    service.act({ type: 'resolve', report: { seed: 5, mapId: 'rellegar_ford', by, rounds: 9, kills: 7, party: p.party, hp: {}, outcomes } });
+  }, [start, by, outcomes] as const);
+  await end('hollow', ['rellegar_ford:forced', 'rellegar_archives:buried']);
+  expect(await told('camp', ['rellegar_buried'])).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_buried']));
+  await end('hollow', ['rellegar_ford:forced', 'rellegar_archives:hollow']);
+  expect(await told('camp', ['rellegar_written'])).toContain('rellegar_written');
+  await end('heroes', ['rellegar_ford:splig', 'rellegar_archives:ruined']);
+  expect(await told('camp', ['rellegar_ruined'])).toContain('rellegar_ruined');
+  await end('heroes', ['rellegar_ford:key', 'rellegar_ford:goal:caravan', 'rellegar_archives:preserved', 'rellegar_archives:goal:testimony']);
+  expect(await told('camp', ['rellegar_whole', 'rellegar_copyist'])).toEqual(expect.arrayContaining(['rellegar_won', 'rellegar_whole', 'rellegar_names', 'rellegar_caravan', 'rellegar_copyist']));
+  await readUntil(page, (b) => b.phase === 'map');
+  await travel(page, 'acolito');
+  await readUntil(page, (b) => b.phase === 'mission');
+  await page.evaluate(() => (window as any).__aothBook.simulate('heroes'));
+  await readUntil(page, (b) => b.scene === 'merick_letter');
+  await pages(page).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
+  await expect(pages(page).getByTestId('choose-daughter')).toBeEnabled(); // open only for whoever found the copyist's confession
+  await shot('merick_letter');
+  expect(errors).toEqual([]);
 });
 
 test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I guardado', async ({ page }) => {

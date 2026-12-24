@@ -1233,9 +1233,9 @@ type Foe = Exclude<MiniatureKind, HeroId>;
 const HERO_STAND = { warrior: buildKael, scout: buildSylra, mage: buildEldric, healer: buildMaelis };
 const BUILDERS: Partial<Record<Foe, (baseTop: number) => Built>> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
-  crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, morvane: buildSeradyn, splig: buildSplig,
+  crypt_brute: buildBrute, goblin_archer: buildGraveArcher, goblin_cutter: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, morvane: buildSeradyn, splig: buildSplig, merick: buildCultist,
 };
-const FOE_RADIUS = { grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, morvane: 0.5, varkhul: 0.62, brannoc: 0.6, splig: 0.44 };
+const FOE_RADIUS = { grave_archer: 0.4, goblin_archer: 0.36, goblin_cutter: 0.36, barghest: 0.46, ashen_cultist: 0.4, morvane: 0.5, varkhul: 0.62, brannoc: 0.6, splig: 0.44, merick: 0.46 };
 export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : beastOf(kind)?.radius ?? FOE_RADIUS[kind as keyof typeof FOE_RADIUS] ?? .4;
 
 // ---------------------------------------------------------------- animation

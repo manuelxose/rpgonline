@@ -1,4 +1,5 @@
 import type { Msg } from './i18n';
+import type { ActionDef, PropLook, RoleDef } from './encounter';
 import type { Attribute } from './content/units';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
@@ -27,6 +28,8 @@ export interface DieFace { id: string; symbols: Partial<Record<DieSymbol, number
 export interface DieRoll { die: DieId; face: number }
 /** One die thrown again, in the order it happened: its place in the pool, the face it had and the one that stays. */
 export interface Reroll { index: number; from: number; to: number; by: 'second_reading' | 'omen' | 'beast' }
+/** Out of the ground, out of a flame, or on foot from beyond the board. */
+export type SpawnFrom = 'grave' | 'flame' | 'road';
 
 export type StatusId = 'burning' | 'immobilized' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
 
@@ -93,6 +96,9 @@ export interface Unit {
   trueMirror?: boolean;
   /** Grown into the ground (Morvane in the heart of sap, II-3b): never moves. */
   rooted?: boolean;
+  /** What it does besides fighting, and the prop it carries (encounter.ts). */
+  role?: RoleDef;
+  carries?: string;
   /** A freed prisoner (MISIONES II-2b) follows this hero. */
   follows?: string;
   /** What the expansion bestiary has pinned on this figure, by name, with the last round it holds (beasts.ts). */
@@ -144,7 +150,9 @@ export type ObjectKind =
   /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
   | 'sunken'
   /** Someone hurt waiting to be lifted by the hero who carries the ward token (MissionDef.relief); blocks nothing. */
-  | 'wounded';
+  | 'wounded'
+  /** Something to search, open or work, and a structural pillar (encounter.ts). */
+  | 'cache' | 'support';
 
 export interface MapObject {
   id: string;
@@ -165,6 +173,16 @@ export interface MapObject {
   /** II-1a: the chest that hides the Vein Map (secret until opened or read by the guide), and whether its secret is out. */
   plan?: boolean;
   known?: boolean;
+  /** Encounter props: everybody has learnt that its pool's prize is not here; what it does hold stays secret. */
+  dud?: boolean;
+  /** Encounter props: how it looks, whether it stands in the way, the pool it was dealt from and what it hides (secret until `known`). */
+  look?: PropLook;
+  solid?: boolean;
+  pool?: string;
+  holds?: string;
+  /** Pillars: integrity left. */
+  hp?: number;
+  maxHp?: number;
 }
 
 export type FissureAttribute = 'strength' | 'knowledge' | 'instinct';
@@ -237,6 +255,19 @@ export interface GameState {
   flags: Record<string, boolean | number>;
   /** Wounded lifted so far (MissionDef.relief), by id and in order; `flags.rescued` keeps their number. */
   rescuedIds?: string[];
+  /** Encounters (encounter.ts): side objectives, triggers already spent, actions put off, flooded cells by "x,y". */
+  goals?: Record<string, number>;
+  fired?: string[];
+  pending?: { round: number; do: ActionDef[] }[];
+  flood?: Record<string, true>;
+  /** The prop the heroes would let the water take next (encounter.ts, `drift`). */
+  marked?: string;
+  /** How the section before ended, how each one did (`mapId:outcome`, and `mapId:goal:id`), and the monsters left standing in it. */
+  entered?: string;
+  /** Round this section began (missions in several sections keep counting rounds). */
+  since?: number;
+  outcomes?: string[];
+  left?: Record<string, number>;
   /** Monsters that broke out through the city gate (INT-B). */
   escaped?: number;
   /** Lava that came after the map was drawn (MISIONES II-1b), by "x,y": the last round it lasts, or 0 for good. */
@@ -288,6 +319,8 @@ export type GameCommand =
   /** The party gives the mission up, everyone standing on the stairs it came down (flag `stair`). */
   | { type: 'withdraw'; heroId: string }
   | { type: 'endRound' }
+  /** Any player, for the whole party: which prop the water takes on the Hollow's turn. */
+  | { type: 'mark'; objectId: string }
   // development-only commands (rejected unless debug is enabled)
   | { type: 'debug'; op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear' }
   /** Map design: drops a figure on any free walkable cell (z 1 = deck/roof top), wherever it is. */
@@ -327,7 +360,7 @@ export interface AttackBreakdown {
 export type GameEvent =
   | { type: 'phase'; phase: Phase; round: number }
   | { type: 'activated'; unitId: string }
-  | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' }
+  | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'swept' }
   | { type: 'attack'; attackerId: string; targetId: string; abilityId: string; style: 'melee' | 'ranged' | 'magic'; breakdown: AttackBreakdown; hpAfter: number; killed: boolean; downed: boolean }
   | { type: 'abilityCast'; unitId: string; abilityId: string; cells?: Cell[]; center?: Cell; targetId?: string; style: 'melee' | 'ranged' | 'magic' | 'support' }
   /** A hero's standing capacity made a difference (§2). */
@@ -342,15 +375,26 @@ export type GameEvent =
   | { type: 'revived'; unitId: string; byId: string; hpAfter: number; dice?: DieRoll[] }
   /** An attribute test (§9): passed with no more ▲ than `limit`. */
   | { type: 'test'; unitId: string; attribute: Attribute; dice: DieRoll[]; shields: number; limit: number; passed: boolean }
-  | { type: 'spawned'; unitId: string; x: number; y: number }
+  /** `from`: how an encounter brings it in. */
+  | { type: 'spawned'; unitId: string; x: number; y: number; from?: SpawnFrom }
   | { type: 'telegraph'; telegraph: Telegraph }
   | { type: 'telegraphResolved'; telegraphId: string }
   /** Every mark on the board after a change. */
   | { type: 'marks'; marks: Mark[] }
   | { type: 'bossIntro'; unitId: string }
-  | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' }
+  | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' | 'turn' }
   | { type: 'objective'; id: string; progress: number; total: number }
   | { type: 'section'; mapId: string }
+  /** A side objective of the encounter moved on. */
+  | { type: 'goal'; id: string; progress: number; total: number }
+  /** The party points at a prop; the water carries one off and shows what it hides. */
+  | { type: 'marked'; objectId: string }
+  | { type: 'drifted'; objectId: string; from: Cell; to: Cell }
+  /** A pillar came down there; water covered those cells. */
+  /** A monster turns on a pillar; its loss of integrity comes right behind. */
+  | { type: 'strikes'; unitId: string; objectId: string }
+  | { type: 'collapse'; x: number; y: number }
+  | { type: 'flood'; cells: Cell[] }
   /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */
   | { type: 'lava' }
   | { type: 'clock'; progress: number; limit: number }

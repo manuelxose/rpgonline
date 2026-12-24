@@ -39,6 +39,8 @@ export interface AbilityDef {
   beast?: BeastAct;
   /** Engine hook for non-generic behaviour. */
   special?: string;
+  /** Pillars beside its marked cells lose integrity when it lands (encounter.ts). */
+  quake?: boolean;
   /** Can be used only once per activation (default true). */
   oncePerActivation?: boolean;
   /** Illustration to show when the card has none of its own (id of another card or item). */
@@ -151,6 +153,9 @@ export const ABILITIES: Record<string, AbilityDef> = {
   drowned_drag: a({ id: 'drowned_drag', name: 'Arrastrar', description: 'Marfil + carmesí a 2 casillas; acerca 1 al objetivo. ✦: Inmovilizado.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 2, los: true, dice: ['crimson'], applies: { status: 'immobilized', rounds: 1, ember: true }, special: 'drag', hint: 'attack' }),
   echo_lance: a({ id: 'echo_lance', name: 'Lanza del eco', description: 'Ataque mágico (hasta 5): marfil + carmesí.', cost: 1, cooldown: 0, style: 'magic', targeting: 'enemy', range: 5, los: true, dice: ['crimson'], hint: 'attack' }),
   goblin_arrow: a({ id: 'goblin_arrow', name: 'Flecha goblin', description: 'A distancia (hasta 6), con los dados de su ficha. ✦: más alcance o más daño.', cost: 1, cooldown: 0, style: 'ranged', targeting: 'enemy', range: 6, los: true, dice: ['amber'], art: 'bone_arrow', hint: 'attack' }),
+  goblin_cut: a({ id: 'goblin_cut', name: 'Tajo rastrero', description: 'Marfil + ámbar cuerpo a cuerpo. ✦: +1 de daño.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['amber'], ember: { damage: 1 }, art: 'splig', hint: 'attack' }),
+  merick_flame: a({ id: 'merick_flame', name: 'Llama de Kastellion', description: 'Marfil + carmesí a 4 casillas. ✦: Ardiendo.', cost: 1, cooldown: 0, style: 'magic', targeting: 'enemy', range: 4, los: true, dice: ['crimson'], applies: { status: 'burning', rounds: 2, ember: true }, art: 'fireball', hint: 'magic' }),
+  merick_rend: a({ id: 'merick_rend', name: 'Hielo y brasa', description: 'Marca un área 3x3 y la quiebra al inicio de la siguiente fase enemiga: marfil + 2 carmesí. Los pilares que toque pierden 1 de integridad.', cost: 1, cooldown: 2, style: 'magic', targeting: 'area', range: 6, los: false, radius: 1, dice: ['crimson', 'crimson'], special: 'telegraph', quake: true, art: 'ash_eruption', hint: 'magic' }),
   barghest_bite: a({ id: 'barghest_bite', name: 'Mordisco', description: 'Cuerpo a cuerpo, con los dados de su ficha. ✦: más daño.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson'], art: 'hound_bite', hint: 'attack' }),
   howl: a({ id: 'howl', name: 'Aullido', description: 'Acción. Cada héroe a 3 casillas o menos hace una prueba de Voluntad; quien la falla sufre 1 de fatiga.', cost: 1, cooldown: 0, style: 'support', targeting: 'self', range: 0, radius: 3, los: false, special: 'howl', art: 'hound_bite', hint: 'attack' }),
   hound_bite: a({ id: 'hound_bite', name: 'Dentellada', description: 'Marfil + ámbar cuerpo a cuerpo. Manada: +1 de daño si otro sabueso está junto al objetivo.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['amber'], special: 'pack', hint: 'attack' }),

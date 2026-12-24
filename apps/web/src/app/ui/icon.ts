@@ -39,6 +39,7 @@ export const ICONS: Record<string, string> = {
   close: 'M5 5 L19 19 M19 5 L5 19',
   check: 'M4 12.5 L9.5 18 L20 6',
   door: 'M5 21 V4 C5 3 6 2 7 2 H17 C18 2 19 3 19 4 V21 M3 21 H21 M15 12 H16',
+  pillar: 'M5 3 H19 V7 H5 Z M5 18 H19 V21 H5 Z M8 7 V18 M12 7 V18 M16 7 V18',
   flag: 'M5 21 V3 M5 4 H17 L15 8 L17 12 H5',
   wifi: 'M2 9 C8 3.5 16 3.5 22 9 M5.5 12.5 C9.5 9 14.5 9 18.5 12.5 M9 16 C11 14.5 13 14.5 15 16 M12 19.5 V19.6',
   book: 'M4 4 H10 C11 4 12 5 12 6 V20 C12 19 11 18 10 18 H4 Z M20 4 H14 C13 4 12 5 12 6 V20 C12 19 13 18 14 18 H20 Z',
@@ -63,7 +64,7 @@ export const ABILITY_ICON: Record<string, string> = {
 export const ITEM_ICON: Record<string, string> = {
   guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',
 ward_charm:'amulet', prayer_beads:'purify', greater_potion:'potion', clean_elixir:'purify', runed_blade:'sword', tower_shield:'shield', longshot_bow:'bow', ember_crown:'ring', vital_band:'amulet',
-last_flame_hammer:'sword', anvil_chain:'shield', choir_lamp:'heal', seradyn_veil:'shield', first_ember:'fire', pocket_anvil:'shield', slag_heart:'fire', veiled_mirror:'ring', watcher_eye:'bow', ash_quill:'purify', white_ash_seed:'amulet', morvane_sickle:'sword',
+last_flame_hammer:'sword', anvil_chain:'shield', choir_lamp:'heal', seradyn_veil:'shield', first_ember:'fire', pocket_anvil:'shield', slag_heart:'fire', veiled_mirror:'ring', watcher_eye:'bow', ash_quill:'purify', white_ash_seed:'amulet', morvane_sickle:'sword', rellegar_lantern:'sun', farrow_seal:'ring', sunk_lantern:'sun',
   twin_axe:'sword', twin_daggers:'double', frost_rod:'frost', storm_rod:'arcane', crow_crook:'hammer', road_hatchet:'sword', light_mace:'hammer', votive_hammer:'hammer',
     healing_potion: 'potion', antidote: 'purify', iron_sword: 'sword', reinforced_shield: 'shield', enchanted_bow: 'bow', arcane_ring: 'ring', sacred_amulet: 'amulet',
 };

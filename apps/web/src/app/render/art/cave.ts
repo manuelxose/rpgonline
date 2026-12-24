@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { GameMap } from '@aoth/game-core';
+import { loadKit } from './kit-props';
 import { ashlarDetail, caveCeiling, rockDetail, type TerrainShape } from './terrain';
 
 /** One side of a cave cell facing solid rock (a wall) or the open air it steps out to (a mouth). */
@@ -83,8 +84,10 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   floorGeo.setAttribute('color', new THREE.Float32BufferAttribute(fcol, 3));
   floorGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2));
   floorGeo.computeVertexNormals();
+  const twilight = map.def.environment?.look === 'twilight', slab = twilight ? new THREE.TextureLoader().load('/assets/textures/twilight/slab.webp') : null;
+  if (slab) { slab.wrapS = slab.wrapT = THREE.RepeatWrapping; slab.repeat.setScalar(0.24); slab.colorSpace = THREE.SRGBColorSpace; slab.anisotropy = 8; disposables.push(slab); }
   const fd = ashlarDetail(); // flagstones: the rock's strata laid flat read as planks
-  const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a, side: THREE.DoubleSide });
+  const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, ...(slab ? { map: slab, roughness: 0.62, color: new THREE.Color(1.5, 1.42, 1.3) } : { map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a }), side: THREE.DoubleSide });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.name = 'cave-floor';
   floor.receiveShadow = floor.castShadow = true;
@@ -137,13 +140,49 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
       if (track) panels.push({ mesh: inst, ...track, base: mats.map((x) => x.clone()) });
     }).catch((e) => console.error('[cave]', model, e));
   };
+  /** The same for the abbey's masonry (kit-props.ts): a piece has several materials and its geometry is shared. */
+  const build = (model: string, mats: THREE.Matrix4[], track?: { normals: THREE.Vector3[]; centres: THREE.Vector3[] }) => {
+    if (mats.length) loadKit(`rellegar_${model}`).then((parts) => {
+      if (disposed) return;
+      for (const p of parts) {
+        const inst = new THREE.InstancedMesh(p.geometry, p.material, mats.length);
+        mats.forEach((x, i) => inst.setMatrixAt(i, x));
+        inst.castShadow = inst.receiveShadow = true;
+        inst.raycast = () => {};
+        inst.name = `masonry-${model}`;
+        group.add(inst);
+        disposables.push(inst);
+        if (track) panels.push({ mesh: inst, ...track, base: mats });
+      }
+    }).catch((e) => console.error('[cave]', model, e));
+  };
+  const masonry = map.def.roofKit === 'masonry';
   const turn = (dx: number, dy: number) => Math.atan2(-dx, -dy); // the piece's +z (into the cave) points away from the rock
   const wallMats: THREE.Matrix4[] = [], normals: THREE.Vector3[] = [], centres: THREE.Vector3[] = [];
+  const key = (x: number, y: number, dx: number, dy: number) => `${x},${y},${dx},${dy}`;
+  const sides = new Map(walls.map((s) => [key(s.x, s.y, s.dx, s.dy), s]));
+  const crustMats: THREE.Matrix4[] = [], pierMats: THREE.Matrix4[] = [], pierNormals: THREE.Vector3[] = [], pierCentres: THREE.Vector3[] = [];
   for (const s of walls) {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn(s.dx, s.dy));
     // the piece's origin is its left foot at the wall plane: from inside, left is (-dy, dx) rotated with it
     const ex = s.x + 0.5 + s.dx * 0.5, ez = s.y + 0.5 + s.dy * 0.5;
     const local = new THREE.Vector3(-0.5, 0, 0).applyQuaternion(q);
+    if (masonry) {
+      const at = (y: number, k: number) => new THREE.Matrix4().compose(V(ex + local.x, y, ez + local.z), q, V(1, k, 1));
+      wallMats.push(at(s.floor - 0.02, (s.ceil - s.floor + 0.02) / 1.75));
+      crustMats.push(at(s.ceil, s.top - s.ceil));
+      normals.push(V(-s.dx, 0, -s.dy));
+      centres.push(V(ex, (s.floor + s.ceil) / 2, ez));
+      // a pier on every other joint of a straight stretch of wall
+      const nx = s.x - s.dy, ny = s.y + s.dx, next = sides.get(key(nx, ny, s.dx, s.dy));
+      if (next && Math.abs(next.floor - s.floor) < 0.1 && (s.x + s.y) % 2 === 0) {
+        const jx = ex - s.dy / 2, jz = ez + s.dx / 2;
+        pierMats.push(new THREE.Matrix4().compose(V(jx, s.floor, jz), q, V(1, (s.ceil - s.floor) / 1.75, 1)));
+        pierNormals.push(V(-s.dx, 0, -s.dy));
+        pierCentres.push(V(jx, s.floor, jz));
+      }
+      continue;
+    }
     // courses of the 1-tall piece stacked up to the ceiling, never stretched past 1.15
     const hgt = s.ceil - s.floor + 0.05, rows = Math.ceil(hgt / 1.15), k = hgt / rows;
     for (let r = 0; r < rows; r++) {
@@ -152,10 +191,14 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
       centres.push(V(ex, (s.floor + s.ceil) / 2, ez));
     }
   }
-  place('cave_wall', wallMats, { normals, centres });
+  if (masonry) {
+    build('wall', wallMats, { normals, centres });
+    build('crust', crustMats, { normals, centres });
+    build('buttress', pierMats, { normals: pierNormals, centres: pierCentres });
+  } else place('cave_wall', wallMats, { normals, centres });
   const hash = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
   const mites: THREE.Matrix4[] = [];
-  for (const [x, y] of cells) {
+  if (!masonry) for (const [x, y] of cells) {
     if (map.terrainAt(x, y).kind !== 'floor' || map.char(x, y) !== '.' || hash(x, y) > 0.55) continue;
     // a corner where two walls meet, or the middle of a wall's foot
     const near = DIRS.filter(([dx, dy]) => !map.hasRoof(x + dx, y + dy) && !(map.inBounds(x + dx, y + dy) && map.terrainAt(x + dx, y + dy).walk && map.canClimb(x, y, x + dx, y + dy)));
@@ -166,7 +209,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
     mites.push(new THREE.Matrix4().compose(V(cx, shape.caveFloor(x, y), cz), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), hash(x + 3, y) * 6.3), V(s, s, s)));
   }
   place('cave_stalagmites', mites);
-  place('cave_arch', mouths.map((s) => {
+  (masonry ? (m: THREE.Matrix4[]) => build('doorway', m) : (m: THREE.Matrix4[]) => place('cave_arch', m))(mouths.map((s) => {
     const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), turn(s.dx, s.dy));
     return new THREE.Matrix4().compose(V(s.x + 0.5 + s.dx * 0.5, s.floor, s.y + 0.5 + s.dy * 0.5), q, V(1, (s.ceil - s.floor) / 1.75, 1));
   }));
@@ -178,6 +221,13 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const fill = new THREE.PointLight(0xffb070, 0, 7, 1.4);
   fill.position.set(cx / cells.length, cy / cells.length, cz / cells.length);
   group.add(fill);
+  // covered water shines in the twilight look (twilightWater in terrain.ts): a cold light over every few cells of it
+  const pools = twilight ? cells.filter(([x, y]) => ['water', 'deep'].includes(map.terrainAt(x, y).kind)).filter((_, i) => i % 7 === 3).slice(0, 4).map(([x, y]) => {
+    const l = new THREE.PointLight(0x3fb4ff, 0, 6.5, 1.6);
+    l.position.set(x + 0.5, shape.caveFloor(x, y) + 1.7, y + 0.5);
+    group.add(l);
+    return l;
+  }) : [];
   const glows = mouths.map((s) => {
     const l = new THREE.PointLight(0xffa860, 0, 4, 1.5);
     l.position.set(s.x + 0.5 + s.dx * 0.35, s.floor + 0.9, s.y + 0.5 + s.dy * 0.35);
@@ -189,7 +239,8 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   return {
     group, floor,
     update(t, eye, open) {
-      fill.intensity = open ? 3.2 * (0.92 + Math.sin(t * 2.3) * 0.05 + Math.sin(t * 7.1) * 0.03) : 0;
+      fill.intensity = open && !twilight ? 3.2 * (0.92 + Math.sin(t * 2.3) * 0.05 + Math.sin(t * 7.1) * 0.03) : 0;
+      for (const l of pools) l.intensity = open ? 3.4 * (0.9 + Math.sin(t * 0.9 + l.position.z) * 0.1) : 0;
       for (const l of glows) l.intensity = (open ? 1.6 : 2.4) * (0.9 + Math.sin(t * 5.3 + l.position.x) * 0.06);
       // boulders on a wall the camera looks at from behind would stand in front of the cave: fold them away
       for (const p of panels) {

@@ -4,7 +4,7 @@ import { BEASTS } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
-export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death' | 'sap';
+export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death' | 'sap' | 'splash';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
   hit: { color: 0xd8a070, count: 14, speed: 1.6, life: 0.45, size: 0.09, up: 0.6 },
@@ -16,6 +16,7 @@ const BURST: Record<BurstKind, { color: number; count: number; speed: number; li
   heal: { color: 0x8fe8a0, count: 18, speed: 0.5, life: 1.1, size: 0.1, up: 1.2 },
   holy: { color: 0xffe2a0, count: 22, speed: 0.8, life: 1.0, size: 0.12, up: 1.4 },
   dust: { color: 0x8a7f70, count: 12, speed: 0.6, life: 0.7, size: 0.18, up: 0.3 },
+  splash: { color: 0xbfe4e8, count: 70, speed: 1.5, life: 0.95, size: 0.2, up: 2.9 },
   poison: { color: 0x8fd060, count: 14, speed: 0.5, life: 0.9, size: 0.12, up: 0.7 },
   shield: { color: 0x9fc8ff, count: 16, speed: 0.9, life: 0.6, size: 0.1, up: 0.5 },
   summon: { color: 0xff6a1a, count: 30, speed: 1.0, life: 1.2, size: 0.18, up: 1.6, tex: 'flame' },
@@ -70,6 +71,9 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   crow_talons: ['shards', 0xff6a28, .5, 4],
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
   splig_chop: ['wave', 0xffae45, .8, 2],
+  goblin_cut: ['cut', 0xc8b06a, .44, 1],
+  merick_flame: ['ray', 0xff5a32, .09, 3],
+  merick_rend: ['wave', 0x9fd4e6, 1.5, 3],
   maw_bite: ['wave', 0x5a2a6a, .9, 2], // the Maw of the Hollow (FIN-A, FIN-B)
   // bestiary
   soot_knife: ['cut', 0x8f8a82, 0.42, 1],
@@ -408,6 +412,34 @@ export class Effects {
         return t < c.life;
       },
       dispose: () => { this.group.remove(pts); geo.dispose(); mat.dispose(); },
+    });
+  }
+
+  /** What billows: the dust of falling masonry or the smother of a rising column of fire; puffs that swell as they climb. */
+  plume(at: THREE.Vector3, kind: 'dust' | 'fire', size = 1) {
+    if (this.intensity === 0) return;
+    const fire = kind === 'fire', n = Math.round((fire ? 34 : 18) * Math.max(0.4, Math.min(1, this.intensity)));
+    const puffs = Array.from({ length: n }, (_, i) => {
+      const m = new THREE.SpriteMaterial({ map: fire ? flameSprite() : softSprite(), color: fire ? (i % 3 ? 0xff7a2a : 0xffc060) : (i % 2 ? 0x8a8070 : 0x6f6655), transparent: true, opacity: 0, depthWrite: false, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending });
+      const s = new THREE.Sprite(m);
+      s.raycast = () => {};
+      this.group.add(s);
+      return { s, m, a: Math.random() * Math.PI * 2, r: Math.random(), wait: fire ? (i / n) * 0.9 : Math.random() * 0.3, life: fire ? 0.55 + Math.random() * 0.35 : 1.3 + Math.random() * 1.1 };
+    });
+    const end = Math.max(...puffs.map((p) => p.wait + p.life));
+    let t = 0;
+    this.live.push({
+      update: (dt) => {
+        t += dt;
+        for (const p of puffs) {
+          const k = Math.min(1, Math.max(0, (t - p.wait) / p.life)), out = 1 - (1 - k) * (1 - k);
+          if (fire) { const lean = p.a + k * 3; p.s.position.set(at.x + Math.cos(lean) * 0.28 * size * (1 - k * 0.6) * p.r, at.y + k * 1.9 * size, at.z + Math.sin(lean) * 0.28 * size * (1 - k * 0.6) * p.r); p.s.scale.setScalar(size * 0.55 * (1 - k * 0.55)); }
+          else { const far = size * (0.25 + out * (0.5 + p.r)); p.s.position.set(at.x + Math.cos(p.a) * far, at.y + size * (0.15 + out * p.r * 0.7), at.z + Math.sin(p.a) * far); p.s.scale.setScalar(size * (0.45 + out * 1.1)); }
+          p.m.opacity = (fire ? 0.75 : 0.5) * Math.min(1, k * 8) * (1 - k);
+        }
+        return t < end;
+      },
+      dispose: () => { for (const p of puffs) { this.group.remove(p.s); p.m.dispose(); } },
     });
   }
 
