@@ -1,8 +1,15 @@
-import type { DieType, StatusId } from '../types';
+import type { DieType, StatusId, Stance, ZoneKind } from '../types';
 import { BEAST_ABILITIES, type BeastAct } from './beasts';
+import { SPEC_CARDS } from './spec-cards';
+import { CATALOG_CARDS } from './catalog';
 
 export type AbilityStyle = 'melee' | 'ranged' | 'magic' | 'support';
 export type Targeting = 'enemy' | 'ally' | 'allyOrSelf' | 'self' | 'cell' | 'area';
+
+/** What a card asks of the moment besides its costs (specialization.ts `unmet`). */
+export type Need = 'moved' | 'still' | 'fury' | 'unspent' | 'seals' | 'anchor' | 'servant' | 'vestige' | 'gloom' | 'bond' | 'motif';
+/** When a reaction answers: after an attack's roll and before the defence, after its result, as a monster starts its turn… */
+export type ReactionWindow = 'before_defence' | 'after_defence' | 'enemy_turn' | 'foe_shoved' | 'shield_ends';
 
 export interface AbilityDef {
   id: string;
@@ -41,6 +48,14 @@ export interface AbilityDef {
   special?: string;
   /** Pillars beside its marked cells lose integrity when it lands (encounter.ts). */
   quake?: boolean;
+  /** Never played by hand: a passive is always on, a reaction answers on its own once per round and pays its fatigue then. */
+  kind?: 'passive' | 'reaction';
+  window?: ReactionWindow;
+  needs?: Need;
+  /** Lasting mark it leaves on the board. `rounds` counts this one; `max`: the oldest of its owner's goes when passed. */
+  zone?: { kind: ZoneKind; radius: number; rounds: number; max: number };
+  /** Posture it puts its user in. */
+  stance?: Stance;
   /** Can be used only once per activation (default true). */
   oncePerActivation?: boolean;
   /** Illustration to show when the card has none of its own (id of another card or item). */
@@ -52,6 +67,7 @@ export interface AbilityDef {
 const a = (d: AbilityDef) => d;
 
 export const ABILITIES: Record<string, AbilityDef> = {
+  ...CATALOG_CARDS,
   returning_blade: a({id:'returning_blade', weapon:'iron_sword', name:'Hoja de retorno', description: 'Lanza la espada a un enemigo visible a 3 casillas: marfil + 1 carmesí. Regresa a la mano tras el impacto.',cost:1,cooldown:0,style:'ranged',targeting:'enemy',range:3,los:true,dice: ['crimson'],oncePerActivation:false,hint:'attack'}),
   enchanted_shot: a({id:'enchanted_shot', weapon:'enchanted_bow', name:'Flecha encantada',description: 'Dispara a un enemigo visible a 6 casillas: marfil + 2 ámbar.',cost:1,cooldown:0,style:'ranged',targeting:'enemy',range:6,los:true,dice: ['amber', 'amber'],oncePerActivation:false,hint:'attack'}),
   // ---------------- class decks (REGLAMENTO §19, Hito 05)
@@ -141,6 +157,7 @@ export const ABILITIES: Record<string, AbilityDef> = {
   salt_rend: a({ id: 'salt_rend', art: 'sword_strike', name: 'Zarpazo de sal', description: 'Marfil + 2 carmesí cuerpo a cuerpo. Perforante 1. Cuesta 1 de fatiga.', cost: 1, cooldown: 0, fatigue: 1, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson', 'crimson'], pierce: 1, hint: 'attack' }),
   storm_skin: a({ id: 'storm_skin', art: 'unbreakable', name: 'Piel de tormenta', description: 'Silvia gana Escudado 5 durante 2 rondas. Cuesta 2 de fatiga.', cost: 1, cooldown: 0, fatigue: 2, style: 'support', targeting: 'self', range: 0, los: false, applies: { status: 'shielded', rounds: 2, value: 5 }, hint: 'buff' }),
   dragon_coil: a({ id: 'dragon_coil', art: 'unbreakable', name: 'Abrazo del dragón', description: 'Marfil + 2 carmesí contra cada enemigo adyacente. Debilitado a quien hiera. Cuesta 2 de fatiga.', cost: 1, cooldown: 0, fatigue: 2, style: 'melee', targeting: 'self', range: 0, los: false, radius: 1, dice: ['crimson', 'crimson'], applies: { status: 'weakened', rounds: 1 }, hint: 'attack' }),
+  ...SPEC_CARDS,
   // ---------------- Enemies
   splig_chop: a({ id: 'splig_chop', name: 'Mazazo del rey', art: 'splig', description: 'Marfil + carmesí a 2 casillas. ✦: Debilitado durante una ronda.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 2, los: true, dice: ['crimson'], applies: { status: 'weakened', rounds: 1, ember: true }, hint: 'attack' }),
   rusty_blade: a({ id: 'rusty_blade', name: 'Hoja oxidada', description: 'Marfil + 2 carmesí cuerpo a cuerpo. ✦: +1 de daño.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson', 'crimson'], ember: { damage: 1 }, hint: 'attack' }),

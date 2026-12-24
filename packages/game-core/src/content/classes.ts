@@ -1,6 +1,9 @@
-import { HEROES, type Archetype } from './units';
+import { HEROES, type Archetype, type HeroId } from './units';
 
-/** A class (REGLAMENTO §19): chosen once per campaign; gives starting gear, a free basic card and a deck bought with XP. */
+/**
+ * A specialization (REGLAMENTO §19; «clase» in the save files): chosen once per campaign; gives starting gear, a free initial
+ * card and a deck bought with XP. Every deck is worth 9 XP and a hero can spend 8 before the last mission, so no one owns it all.
+ */
 export interface ClassDef {
   id: string;
   archetype: Archetype;
@@ -8,39 +11,83 @@ export interface ClassDef {
   hero?: string;
   name: string;
   idea: string;
-  /** Starting equipment: never traded, resold for 25. */
+  /** Starting equipment: never traded, resold for 25. A hero in its own specialization brings its own weapon (items.ts KITS). */
   gear: string[];
   basic: string;
   /** Cards bought at camp, each for 1 to 3 XP. */
   deck: { ability: string; xp: 1 | 2 | 3 }[];
 }
 
-const c = (d: ClassDef) => d;
+const c = (d: Omit<ClassDef, 'deck'> & { deck: [one: string, one: string, two: string, two: string, three: string] }): ClassDef =>
+  ({ ...d, deck: d.deck.map((ability, i) => ({ ability, xp: ([1, 1, 2, 2, 3] as const)[i]! })) });
 
 export const CLASSES: Record<string, ClassDef> = {
-  bulwark: c({ id: 'bulwark', archetype: 'warrior', name: 'Baluarte', idea: 'Protege y controla.', gear: ['guard_blade', 'guard_shield'], basic: 'protective_stance',
-    deck: [{ ability: 'interception', xp: 1 }, { ability: 'challenge', xp: 1 }, { ability: 'ram', xp: 2 }, { ability: 'last_bastion', xp: 3 }] }),
-  executioner: c({ id: 'executioner', archetype: 'warrior', name: 'Verdugo', idea: 'Daño en cuerpo a cuerpo.', gear: ['twin_axe'], basic: 'brutal_cleave',
-    deck: [{ ability: 'whirling_axe', xp: 1 }, { ability: 'rending_blow', xp: 1 }, { ability: 'headsman_stroke', xp: 2 }, { ability: 'crushing_blow', xp: 3 }] }),
-  arrow: c({ id: 'arrow', archetype: 'scout', name: 'Saeta', idea: 'Disparo a distancia.', gear: ['forest_bow'], basic: 'precise_shot',
-    deck: [{ ability: 'double_shot', xp: 1 }, { ability: 'pinning_arrow', xp: 1 }, { ability: 'piercing_shot', xp: 2 }, { ability: 'volley', xp: 3 }] }),
-  tracker: c({ id: 'tracker', archetype: 'scout', name: 'Rastreadora', idea: 'Movilidad, trampas y botín.', gear: ['twin_daggers'], basic: 'detect_trap',
-    deck: [{ ability: 'disengage', xp: 1 }, { ability: 'venom_blade', xp: 1 }, { ability: 'throwing_knives', xp: 2 }, { ability: 'shadow_strike', xp: 3 }] }),
-  pyromancer: c({ id: 'pyromancer', archetype: 'mage', name: 'Piromante', idea: 'Área y quemaduras.', gear: ['ember_staff'], basic: 'arcane_bolt',
-    deck: [{ ability: 'fireball', xp: 1 }, { ability: 'kindle', xp: 1 }, { ability: 'inferno', xp: 2 }, { ability: 'pyre', xp: 3 }] }),
-  cryomancer: c({ id: 'cryomancer', archetype: 'mage', name: 'Criomante', idea: 'Control e inmovilización.', gear: ['frost_rod'], basic: 'frost_nova',
-    deck: [{ ability: 'teleport', xp: 1 }, { ability: 'ice_shard', xp: 1 }, { ability: 'glacial_prison', xp: 2 }, { ability: 'blizzard', xp: 3 }] }),
-  warden: c({ id: 'warden', archetype: 'healer', name: 'Custodia', idea: 'Curación y escudos.', gear: ['light_mace', 'solar_relic'], basic: 'healing_light',
-    deck: [{ ability: 'divine_shield', xp: 1 }, { ability: 'purification', xp: 1 }, { ability: 'mending_prayer', xp: 2 }, { ability: 'radiant_ward', xp: 3 }] }),
-  penitent: c({ id: 'penitent', archetype: 'healer', name: 'Penitente', idea: 'Daño sagrado y bendición.', gear: ['votive_hammer'], basic: 'sacred_strike',
-    deck: [{ ability: 'blessing', xp: 1 }, { ability: 'judgement', xp: 1 }, { ability: 'holy_fire', xp: 2 }, { ability: 'martyr_hammer', xp: 3 }] }),
+  // ---------------- warriors
+  reaper: c({ id: 'reaper', archetype: 'warrior', name: 'Segador de la Guardia', idea: 'Dos hojas cortas, pasos medidos y varios enemigos a la vez.', gear: ['watch_saber', 'watch_dirk'], basic: 'steel_step',
+    deck: ['iron_rhythm', 'rending_blow', 'ashen_feint', 'ram', 'breach_dance'] }),
+  bastion: c({ id: 'bastion', archetype: 'warrior', name: 'Bastión del Hierro', idea: 'Cubre a los suyos y sostiene el frente.', gear: ['guard_blade', 'guard_shield'], basic: 'guard_formation',
+    deck: ['firm_footing', 'interception', 'iron_escort', 'last_bastion', 'walking_wall'] }),
+  breaker: c({ id: 'breaker', archetype: 'warrior', name: 'Quebrantador', idea: 'Cambia protección por daño y remata en círculo.', gear: ['twin_axe'], basic: 'savage_pulse',
+    deck: ['hardened_hide', 'whirling_axe', 'rupture_blow', 'headsman_stroke', 'last_gasp_flash'] }),
+  // ---------------- mages
+  sealwright: c({ id: 'sealwright', archetype: 'mage', name: 'Artífice de Sellos', idea: 'Prepara el suelo antes de que empiece la pelea.', gear: ['ember_staff'], basic: 'trace_seal',
+    deck: ['latent_resonance', 'fireball', 'threshold_closing', 'inferno', 'convergence'] }),
+  ashkeeper: c({ id: 'ashkeeper', archetype: 'mage', name: 'Custodio de las Cenizas', idea: 'Lo que cae alimenta a un servidor de hollín.', gear: ['frost_rod', 'ash_reliquary'], basic: 'gather_vestiges',
+    deck: ['soot_servant', 'ice_shard', 'veil_of_remains', 'glacial_prison', 'ember_pact'] }),
+  veilwright: c({ id: 'veilwright', archetype: 'mage', name: 'Geómetra del Velo', idea: 'Clava un ancla y dobla el espacio a su alrededor.', gear: ['storm_rod', 'veil_orrery'], basic: 'anchor_point',
+    deck: ['position_echo', 'teleport', 'space_fold', 'blizzard', 'impossible_chamber'] }),
+  // ---------------- scouts
+  watcher: c({ id: 'watcher', archetype: 'scout', name: 'Vigía del Umbral', idea: 'Lee el terreno y lo domina a distancia.', gear: ['forest_bow'], basic: 'read_trail',
+    deck: ['high_post', 'double_shot', 'containing_shot', 'piercing_shot', 'terrain_mastery'] }),
+  gloomweaver: c({ id: 'gloomweaver', archetype: 'scout', name: 'Tejedor de Penumbras', idea: 'Pelea desde sombras que teje sobre el tablero.', gear: ['road_hatchet', 'smoke_glass'], basic: 'veiled_trail',
+    deck: ['shade_edge', 'venom_blade', 'veil_slip', 'shadow_strike', 'tactical_eclipse'] }),
+  veinseeker: c({ id: 'veinseeker', archetype: 'scout', name: 'Buscavetas', idea: 'Herramientas, trampas y la ocasión justa.', gear: ['twin_daggers', 'vein_tools'], basic: 'quick_hands',
+    deck: ['step_trap', 'disengage', 'favorable_angle', 'throwing_knives', 'calculated_haul'] }),
+  // ---------------- healers
+  embermediator: c({ id: 'embermediator', archetype: 'healer', name: 'Mediador del Rescoldo', idea: 'Enlaza a un aliado con quienes ya no están.', gear: ['crow_crook', 'stone_reliquary'], basic: 'ember_signal',
+    deck: ['memory_of_living', 'purification', 'threshold_guide', 'mending_prayer', 'memory_circle'] }),
+  lightwarden: c({ id: 'lightwarden', archetype: 'healer', name: 'Guardaluz', idea: 'Protección directa y un refugio que camina.', gear: ['light_mace', 'solar_relic', 'brass_lamp'], basic: 'shelter_light',
+    deck: ['vigil', 'divine_shield', 'steady_hand', 'radiant_ward', 'moving_sanctuary'] }),
+  echochronicler: c({ id: 'echochronicler', archetype: 'healer', name: 'Cronista del Eco', idea: 'Lleva el compás: el grupo se mueve con él.', gear: ['light_mace', 'echo_psaltery'], basic: 'marching_beat',
+    deck: ['motif_answer', 'blessing', 'cadence_change', 'mending_prayer', 'ember_chorus'] }),
+  // ---------------- personal ones: only their own cards, nothing from the twelve above
+  dawnsmith: c({ id: 'dawnsmith', archetype: 'healer', hero: 'dorrin', name: 'Herrero del Alba', idea: 'Cura, prende y golpea sobre lo que arde.', gear: ['votive_hammer'], basic: 'healing_light',
+    deck: ['divine_shield', 'judgement', 'holy_fire', 'furnace_temper', 'martyr_hammer'] }),
+  sunreaper: c({ id: 'sunreaper', archetype: 'warrior', hero: 'inigo', name: 'Jornalero de la Siega', idea: 'Llama a todos a su alrededor y siega de una pasada.', gear: ['twin_axe'], basic: 'challenge',
+    deck: ['whirling_axe', 'rending_blow', 'headsman_stroke', 'last_sheaf', 'crushing_blow'] }),
+  lastcaller: c({ id: 'lastcaller', archetype: 'scout', hero: 'manveth', name: 'Último Parroquiano', idea: 'Entra, pincha y sale; las risas levantan al grupo.', gear: ['twin_daggers'], basic: 'disengage',
+    deck: ['venom_blade', 'detect_trap', 'throwing_knives', 'house_round', 'shadow_strike'] }),
+  greyknight: c({ id: 'greyknight', archetype: 'warrior', hero: 'martino', name: 'Caballero Gris', idea: 'Aguanta por los que faltan y cuida de los que quedan.', gear: ['guard_blade', 'guard_shield'], basic: 'protective_stance',
+    deck: ['challenge', 'interception', 'ram', 'roll_call', 'last_bastion'] }),
   tidecaller: c({ id: 'tidecaller', archetype: 'mage', hero: 'silvia', name: 'Mareante', idea: 'Control a distancia.', gear: ['tide_ink'], basic: 'undertow',
-    deck: [{ ability: 'tide_break', xp: 1 }, { ability: 'living_water', xp: 1 }, { ability: 'maelstrom', xp: 2 }, { ability: 'leviathan_bite', xp: 3 }] }),
+    deck: ['tide_break', 'living_water', 'maelstrom', 'storm_skin', 'leviathan_bite'] }),
   inkbound: c({ id: 'inkbound', archetype: 'mage', hero: 'silvia', name: 'Pielmarcada', idea: 'El dragón pelea cuerpo a cuerpo.', gear: ['dragon_ink'], basic: 'scale_skin',
-    deck: [{ ability: 'salt_rend', xp: 1 }, { ability: 'tide_break', xp: 1 }, { ability: 'storm_skin', xp: 2 }, { ability: 'dragon_coil', xp: 3 }] }),
+    deck: ['salt_rend', 'tide_break', 'storm_skin', 'maelstrom', 'dragon_coil'] }),
 };
 
+/** The specialization each hero is made for: the first one offered, and the cards and gear of a game outside the campaign. */
+export const SPEC_OF: Record<HeroId, string> = {
+  kael: 'bastion', ingrith: 'bastion', jarek: 'reaper', torvald: 'breaker',
+  eldric: 'sealwright', sabeth: 'ashkeeper', vesna: 'veilwright', ismere: 'veilwright',
+  sylra: 'watcher', liss: 'watcher', kerra: 'gloomweaver', nilo: 'veinseeker',
+  runa: 'embermediator', maelis: 'lightwarden', aldous: 'lightwarden', orsen: 'echochronicler',
+  dorrin: 'dawnsmith', inigo: 'sunreaper', manveth: 'lastcaller', martino: 'greyknight', silvia: 'tidecaller',
+};
+
+/** What a hero may be: its own specializations if it has any; otherwise its archetype's three, its own first. */
 export const classesOf = (hero: string): ClassDef[] => {
-  const all = Object.values(CLASSES), own = all.filter((k) => k.hero === hero);
-  return own.length ? own : all.filter((k) => !k.hero && k.archetype === HEROES[hero]?.archetype);
+  const all = Object.values(CLASSES), own = all.filter((k) => k.hero === hero), spec = SPEC_OF[hero as HeroId];
+  return own.length ? own : all.filter((k) => !k.hero && k.archetype === HEROES[hero]?.archetype).sort((a, b) => Number(b.id === spec) - Number(a.id === spec));
+};
+
+/** Decks of the classes before the specializations: what each card had cost, for refunds, and where each class goes. */
+export const LEGACY_CLASSES: Record<string, { to: string; deck: Record<string, number> }> = {
+  bulwark: { to: 'bastion', deck: { interception: 1, challenge: 1, ram: 2, last_bastion: 3 } },
+  executioner: { to: 'breaker', deck: { whirling_axe: 1, rending_blow: 1, headsman_stroke: 2, crushing_blow: 3 } },
+  arrow: { to: 'watcher', deck: { double_shot: 1, pinning_arrow: 1, piercing_shot: 2, volley: 3 } },
+  tracker: { to: 'veinseeker', deck: { disengage: 1, venom_blade: 1, throwing_knives: 2, shadow_strike: 3 } },
+  pyromancer: { to: 'sealwright', deck: { fireball: 1, kindle: 1, inferno: 2, pyre: 3 } },
+  cryomancer: { to: 'veilwright', deck: { teleport: 1, ice_shard: 1, glacial_prison: 2, blizzard: 3 } },
+  warden: { to: 'lightwarden', deck: { divine_shield: 1, purification: 1, mending_prayer: 2, radiant_ward: 3 } },
+  penitent: { to: 'echochronicler', deck: { blessing: 1, judgement: 1, holy_fire: 2, martyr_hammer: 3 } },
 };

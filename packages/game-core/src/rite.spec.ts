@@ -187,6 +187,16 @@ describe('el rito', () => {
     expect(s.clock!.progress).toBeGreaterThan(was);
   });
 
+  it('no lo deja parado más de dos rondas por rematar a quien se acaba de levantar', () => {
+    for (const [idle, goes] of [[2, false], [3, true]] as const) {
+      const s = start(4); open(s);
+      const e = boss(s), k = s.units['kael']!; Object.assign(k, { x: e.x, y: e.y + 2, hp: 1 });
+      s.revealedAreas.push('santuario'); s.phase = 'enemies'; s.round = 10; s.flags['rite_at'] = 10 - idle;
+      const was = s.clock!.progress; runEnemyTurn(ctxOf(s), e);
+      expect(s.clock!.progress > was, `${idle} rondas`).toBe(goes);
+    }
+  });
+
   it('dos partidas con la misma semilla son la misma', () => {
     const play = () => autoplay(start(9, 3), { maxCommands: 60 });
     const a = play(), b = play();

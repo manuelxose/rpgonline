@@ -40,7 +40,7 @@ export const ROOTBRIDGE_GULLY_MAP: MapDef = {
   loot: {
     '3,4': ['healing_potion'],
     '18,4': ['antidote'],
-    '2,8': ['healing_potion'],
+    '2,8': ['pool:chest_act2'],
     '17,7': ['greater_potion'],
   },
   decor: [],
@@ -114,7 +114,7 @@ export const ROOTBRIDGE_HEART_MAP: MapDef = {
   loot: {
     '2,7': ['healing_potion'],
     '17,7': ['antidote'],
-    '2,9': ['healing_potion'],
+    '2,9': ['pool:chest_hollow'],
     '17,9': ['greater_potion'],
   },
   decor: [],

@@ -2,7 +2,7 @@
 import type { EquipSlot, GameState, HeroProgress } from './types';
 import { HERO_IDS, type HeroId } from './content/units';
 import { CLASSES, classesOf } from './content/classes';
-import { ITEMS, marketDeck, startingLoadout } from './content/items';
+import { ITEMS, handsClash, marketDeck, startingLoadout } from './content/items';
 import { createGame, type NewGameOptions } from './engine';
 import { hollowShops, type BookProgress } from './campaign-book';
 
@@ -24,8 +24,8 @@ export function epicSetup(level: EpicLevel, seed: number, heroes: readonly HeroI
   if (!L.xp) return {};
   const party: Record<string, HeroProgress> = {};
   heroes.forEach((hero, i) => {
-    const options = classesOf(hero), pick = options[(seed + i) % 2]!.id;
-    const cls = Object.values(party).some((h) => h.cls === pick) ? options[(seed + i + 1) % 2]!.id : pick; // no class is played twice
+    const options = classesOf(hero), pick = options[(seed + i) % options.length]!.id;
+    const cls = Object.values(party).some((h) => h.cls === pick) ? options.find((k) => !Object.values(party).some((h) => h.cls === k.id))!.id : pick; // no class is played twice
     const start = startingLoadout(hero, cls);
     let xp = L.xp;
     const skills: string[] = [];
@@ -38,7 +38,7 @@ export function epicSetup(level: EpicLevel, seed: number, heroes: readonly HeroI
     const item = ITEMS[id]!;
     if (item.price! > gold) continue;
     const slot = item.slot as EquipSlot | undefined;
-    const who = slot ? Object.values(party).find((h) => !h.equipment[slot]) : Object.values(party).sort((a, b) => a.inventory.length - b.inventory.length)[0];
+    const who = slot ? Object.values(party).find((h) => !h.equipment[slot] && !handsClash({ ...h.equipment, [slot]: id })) : Object.values(party).sort((a, b) => a.inventory.length - b.inventory.length)[0];
     if (!who) continue;
     if (slot) who.equipment[slot] = id; else who.inventory.push(id);
     gold -= item.price!;

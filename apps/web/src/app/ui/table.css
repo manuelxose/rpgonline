@@ -103,7 +103,7 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .hand .act:nth-child(4){transform:translateY(1px) rotate(2deg)}
 .hand .act:nth-child(5){transform:translateY(6px) rotate(4deg)}
 .hand .act.heroic {background:linear-gradient(#741d22,#551315) padding-box,var(--rim) border-box;box-shadow:0 0 0 1px #8f4e27,0 4px 9px #080305,0 0 12px #f4a9495c}
-.hand .act img {width:100%;height:calc(100% - 39px);object-fit:cover;border-radius:3px 3px 0 0; border:1px solid #bd9559}
+.hand .act :is(img,aoth-item-art) {width:100%;height:calc(100% - 39px);object-fit:cover;border-radius:3px 3px 0 0; border:1px solid #bd9559}
 .hand .act.off img {filter:saturate(.38) brightness(.77)}
 .hand .act .card-name {display:grid;place-items:center;flex:1;background:radial-gradient(ellipse,#fbecc6,#cba264);color:#301909;font:700 14px/1 var(--sans);padding:6px 2px 1px;box-shadow:inset 0 1px 4px #634321}
 .hand .act .sigil,.price,.hand kbd,.hand .act .cd {display:grid;place-items:center;position:absolute;background:#231714;border:1px solid #f3cb7e;color:#ffe7a7;border-radius:50%;box-shadow:0 2px 3px #000a}
@@ -114,6 +114,16 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .hand .act .cd {top:30%;left:30%;width:40%;aspect-ratio:1;font-size:20px}
 .hand .act:is(:hover,:focus-visible,.on) {transform:translateY(-15px) scale(1.07);z-index:6;box-shadow:0 0 0 2px #f6d780,0 6px 15px #0008}
 .hand .act:hover img {filter:none}
+.zone-card {border-left:3px solid var(--zone)}
+.zone-card h3 {display:flex;align-items:center;gap:6px}
+/* what acts by itself, as wax seals along the board's top edge over the hand, and what the hero is keeping for later */
+.standing {position:absolute;z-index:5;left:0;right:0;bottom:calc(100% + 7px);display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;pointer-events:none}
+.standing > * {pointer-events:auto}
+.hand .standing .seal {width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50%;transform:none;color:#ffe9b4;background:radial-gradient(circle at 38% 30%,#5b3a24,#2a170e) padding-box,var(--rim) border-box}
+.hand .standing .reacts {cursor:pointer;background:radial-gradient(circle at 38% 30%,#a8323a,#4c1119) padding-box,var(--rim) border-box}
+.hand .standing .off {filter:saturate(.25) brightness(.72)}
+.hand .standing .seal:is(:hover,:focus-visible) {transform:translateY(-2px);filter:none}
+.mark {padding:3px 9px;border:1px solid #c8a562;border-radius:11px;background:#2a170ee6;color:#ffe9b4;font:600 12px/1.2 var(--sans)}
 .play-hint {position:absolute;width:100%;text-align:center;bottom:-3px;color:#e9d3a2;text-shadow:0 1px 2px #000;font:italic 700 14px Georgia,serif}
 .hand .act .tag,.hand .rank {position:absolute;top:24px;right:-4px;padding:3px 6px;border:1px solid #e6ba71;color:#fff4c4;background:linear-gradient(110deg,#823323,#47121b);font:bold 12px Georgia,serif;box-shadow:0 2px 4px #150705aa;rotate:4deg}
 .hand .act .tag.spent {background:#302624}
@@ -210,7 +220,7 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .fold h3::before,.fold h3::after {content:"";height:1px;background:#a57747;flex:1}
 .cards {display:flex;align-items:stretch;gap:10px;padding:8px 5px 10px;overflow-x:auto;scrollbar-color:#895126 #dec58d;scrollbar-width:thin;scroll-snap-type:x proximity}
 .socket,.pack .object-card {flex:0 0 146px;scroll-snap-align:start}
-.socket {display:grid;flex:1 1 0;min-width:0;border-radius:9px}
+.socket {display:grid;flex:1 0 128px;min-width:0;border-radius:9px}
 .object-card,.camp-choice {
   --edge:#795730;display:flex;flex-direction:column;align-items:stretch;position:relative;min-width:0;gap:3px;
   min-height:197px;padding:5px;border:3px double var(--edge);border-radius:8px;text-align:center;
@@ -230,6 +240,20 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .empty-stack::after {rotate:7deg;translate:9px 0;background:url('/art/emboss.svg') center/100% 100%,repeating-linear-gradient(45deg,#965b270d 0 3px,#592b0714 3px 5px)}
 .face {display:grid;position:relative;gap:4px;padding:0;background:none;color:#381c0e;border:none;text-align:center}
 .face:disabled {opacity:.85}
+.face aoth-item-art {height:78px;border-radius:4px;border:1px solid var(--edge)}
+.stub aoth-item-art {width:100%;height:100%;border-radius:3px}
+.wear-no {font:700 12px/1.1 var(--sans);color:#8e1b12}
+.peek {position:absolute;z-index:30;right:12px;bottom:calc(100% + 8px);display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.peek aoth-item-card,.prize aoth-item-card,.relic-card {width:248px}
+.worn-now {font:700 12px var(--sans);color:#6d4c2a;text-align:center;border-top:1px solid #b78147;padding-top:3px}
+.hollow-relics {display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.hollow-relics::before {content:attr(aria-label);flex-basis:100%;font:700 12px var(--sans);color:#ffb09c;text-shadow:0 1px 3px #000}
+.hollow-relics button {width:40px;height:40px;padding:0;border-radius:50%;overflow:hidden;border:2px solid #a83a2e;background:#10070c;box-shadow:0 0 0 2px #17101a,0 0 12px #a8202066;cursor:pointer}
+.hollow-relics button:is(:hover,:focus-visible,.on) {border-color:#ffb09c}
+.hollow-relics aoth-item-art {width:100%;height:100%}
+.relic-card {position:absolute;z-index:16;left:206px;top:58px}
+.prize {position:absolute;z-index:28;left:50%;top:84px;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:7px;max-width:300px;padding:12px 16px;text-align:center;color:#f3dfae;background:#150e10f0;border:1px solid #9e7645;border-radius:10px;box-shadow:0 8px 26px #000a;cursor:pointer}
+.prize h2 {font-size:17px} .prize p {margin:0;font:14px/1.25 var(--sans)}
 .face img,.camp-choice img {width:100%;height:78px;object-fit:cover;object-position:50% 36%;border-radius:4px;border:1px solid var(--edge);pointer-events:none}
 .face small,.camp-choice i {position:absolute;top:-3px;left:-4px;max-width:100%;padding:3px 6px;font:bold 11px/1.1 var(--sans);color:#ffedc9;background:var(--edge);border:1px solid #e6bd77;border-radius:3px;box-shadow:0 2px 3px #32170377}
 .face b,.camp-choice b {font:700 14px/1.06 var(--serif);overflow-wrap:anywhere}

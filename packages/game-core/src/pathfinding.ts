@@ -2,6 +2,7 @@ import type { Cell, GameState, Unit } from './types';
 import { hasTrait } from './stats';
 import { ELEVATION_RULES, levelGap, DECK_THICKNESS, EYE_HEIGHT, LEVEL_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, type Spot } from './map';
 import { UNIT_DEFS } from './content/units';
+import { zoneDrag } from './specialization';
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -67,7 +68,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
   const flying = !!UNIT_DEFS[mover.defId]?.flying;
   const start = key(map, mover.x, mover.y, mover.z ?? 0);
   out.set(start, { cost: 0, hazards: 0, prev: -1 });
-  const occ = occupancy(state, map);
+  const occ = occupancy(state, map), drag = zoneDrag(state, map, mover);
   const open: number[] = [start];
   while (open.length) {
     // small grids: linear extraction is fine
@@ -83,7 +84,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
       const nx = x + dx, ny = y + dy;
       for (const nz of map.surfaces(nx, ny)) {
         if (!canStep(state, map, mover, x, y, z, nx, ny, nz, occ)) continue;
-        const cost = ci.cost + (flying ? 1 : cellCost(state, map, nx, ny, map.surfaceLevel(x, y, z), nz, UNIT_DEFS[mover.defId]?.swims)) + exitCost(map, mover, nx, ny);
+        const cost = ci.cost + (flying ? 1 : cellCost(state, map, nx, ny, map.surfaceLevel(x, y, z), nz, UNIT_DEFS[mover.defId]?.swims)) + exitCost(map, mover, nx, ny) + (drag?.({ x: nx, y: ny, z: nz }) ?? 0);
         if (cost > budget) continue;
         const hazards = ci.hazards + (!nz && isHazard(state, nx, ny, map) ? 1 : 0);
         const k = key(map, nx, ny, nz);
@@ -139,7 +140,7 @@ export function pathToExit(state: GameState, map: GameMap, mover: Unit): Cell[] 
 export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: Cell, goalAdjacent = false): Cell[] | null {
   const h = (x: number, y: number) => Math.max(Math.abs(x - to.x), Math.abs(y - to.y));
   const start = key(map, mover.x, mover.y, mover.z ?? 0);
-  const g = new Map<number, number>([[start, 0]]);
+  const g = new Map<number, number>([[start, 0]]), drag = zoneDrag(state, map, mover);
   const prev = new Map<number, number>();
   // binary heap of [f, key]; stale entries (a better g was found later) are skipped when popped
   const heap: [number, number][] = [[h(mover.x, mover.y), start]];
@@ -182,7 +183,7 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
       for (const nz of map.surfaces(nx, ny)) {
         if (!canStep(state, map, mover, c.x, c.y, c.z ?? 0, nx, ny, nz, occ)) continue;
         const nk = key(map, nx, ny, nz);
-        const ng = g.get(cur)! + cellCost(state, map, nx, ny, map.surfaceLevel(c.x, c.y, c.z), nz, UNIT_DEFS[mover.defId]?.swims);
+        const ng = g.get(cur)! + cellCost(state, map, nx, ny, map.surfaceLevel(c.x, c.y, c.z), nz, UNIT_DEFS[mover.defId]?.swims) + (drag?.({ x: nx, y: ny, z: nz }) ?? 0);
         if (ng < (g.get(nk) ?? Infinity)) {
           g.set(nk, ng);
           prev.set(nk, cur);

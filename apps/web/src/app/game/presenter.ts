@@ -4,7 +4,7 @@
  */
 import { signal } from '@angular/core';
 import {
-  ABILITIES, ROSTER, UNIT_DEFS, countSymbols, getMap,
+  ABILITIES, ITEMS, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
   burnsAway, chebyshev, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase,
 } from '@aoth/game-core';
@@ -81,6 +81,8 @@ export class Presenter {
 
   /** Whose turn is being shown while events play back, for the turn bar. */
   readonly acting = signal<string | null>(null);
+  /** What a chest has just given. */
+  readonly prize = signal<{ items: string[]; gold: number; found: string } | null>(null);
 
   /** The section is over: how it ended, until the party goes on to the next one. */
   readonly interlude = signal<{ title: string; text: string; won: boolean; goals: { id: string; text: string; done: boolean }[] } | null>(null);
@@ -426,7 +428,12 @@ export class Presenter {
       }
       case 'loot': {
         if (!this.board.hasUnit(e.heroId)) break;
-        const names = e.itemIds.map((i) => tc('item:' + i)).join(', ');
+        if (e.found) { // a draw from the chest's pool: its card stays up while the game goes on
+          const prize = { items: e.itemIds, gold: e.gold ?? 0, found: e.found };
+          this.prize.set(prize);
+          setTimeout(() => { if (this.prize() === prize) this.prize.set(null); }, 4500);
+        }
+        const names = [...e.itemIds.map((i) => tc('item:' + i)), ...(e.gold ? [t('priceGold', { n: e.gold })] : [])].join(', ');
         for (const i of e.itemIds) if (mattersIn(encounterOf(getMap(snap.mapId)), i)) await this.playFind(e.heroId, i);
         if (names) { this.say(e.heroId, 'loot', .6); this.board.fx.floatText(this.board.unitWorld(e.heroId, 1.3), names, '#ffd27a'); this.sfx('loot'); }
         await sleep(400 / sp);
@@ -647,8 +654,27 @@ export class Presenter {
         if (def && isNew) this.showBanner(t('newObjective'), tc(`objective:${snap.mapId}/${def.id}`), 'blue', 2200);
         break;
       }
+      case 'gear': {
+        if (!this.ensure(e.unitId, snap)) break;
+        const foe = this.cur!.units[e.unitId]?.side === 'enemy';
+        this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), tc((foe ? 'relic:' : 'item:') + e.itemId), foe ? '#ff9a86' : '#e8cf8a');
+        this.board.fx.ring(this.board.unitWorld(e.unitId, .02), .55, foe ? 0xc23a2c : 0xe8cf8a, .4 / sp);
+        await sleep(220 / sp);
+        break;
+      }
       case 'itemUsed': {
         if (!this.board.hasUnit(e.heroId)) break;
+        const family = ITEMS[e.itemId]?.family;
+        if (family && family !== 'potion' && family !== 'food') { // thrown, unrolled or set to work: nothing is drunk
+          const aim = e.targetId !== e.heroId && this.board.hasUnit(e.targetId) ? this.cur!.units[e.targetId] : undefined;
+          if (aim) await this.board.faceToward(e.heroId, aim, sp);
+          const deed = this.board.play(e.heroId, family === 'bomb' || aim ? 'toss' : 'interact', sp);
+          await deed.impact;
+          this.board.fx.burst(this.board.unitWorld(e.targetId, .48), aim?.side === 'enemy' ? 'hit' : 'magic');
+          this.sfx(aim?.side === 'enemy' ? 'hit' : 'loot', e.targetId);
+          await deed.done;
+          break;
+        }
         const toss=e.targetId!==e.heroId && this.board.hasUnit(e.targetId);
         const ally=this.cur!.units[e.targetId];
         if (toss && ally) await this.board.faceToward(e.heroId,ally,sp);
@@ -673,6 +699,25 @@ export class Presenter {
         this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), t(`capacity_${e.capacity}` as I18nKey), '#e8cf8a');
         this.board.fx.ring(this.board.unitWorld(e.unitId, .02), .55, 0xe8cf8a, .4 / sp);
         await sleep(160 / sp);
+        break;
+      }
+      case 'answer': { // a passive or a reaction that played itself
+        if (!this.ensure(e.unitId, snap)) break;
+        this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), tc('ability:' + e.abilityId), '#e8cf8a');
+        this.mark(e.abilityId, e.unitId);
+        const own = CASTS[e.abilityId];
+        if (own) {
+          const target = e.targetId && e.targetId !== e.unitId ? this.cur!.units[e.targetId] : undefined;
+          if (target) await this.board.faceToward(e.unitId, target, sp);
+          this.sfx(own.sfx, e.unitId);
+          await this.board.play(e.unitId, 'cast', sp, { ability: e.abilityId }).impact;
+        }
+        await sleep(220 / sp);
+        break;
+      }
+      case 'zones': {
+        this.cur!.zones = structuredClone(snap.zones);
+        this.board.sync(this.cur!);
         break;
       }
       case 'gameOver': await this.settle(); this.onGameOver(e); await this.playEnding(snap); await sleep(600); break;

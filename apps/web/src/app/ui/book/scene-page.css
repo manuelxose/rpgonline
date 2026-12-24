@@ -68,12 +68,16 @@ p.way { margin-bottom: 0; }
 .choices { display: flex; flex-direction: column; gap: .85em; align-items: stretch; width: 100%; }
 .choices .ink { text-align: left; }
 .choices small { display: block; font: italic 400 .86em/1.2 var(--book); margin-top: .2em; }
-.muster { display: grid; gap: .5em; width: 100%; }
-.muster select { grid-column: 2 / -1; min-width: 0; }
-.muster .pick { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: .45em; margin: 0; }
-.muster .pick b { align-self: center; font-family: var(--display, serif); }
-.muster .ink { text-align: left; }
-.muster small { display: block; font: italic 400 .8em/1.2 var(--book); margin-top: .15em; }
+.muster { display: grid; gap: .45em; width: 100%; font-size: .8em; }
+.told:has(.muster) h2 { font-size: 1.7em; }
+.way:has(.muster) { overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1 1 60%; align-content: flex-start; } /* heroes with a specialization of their own have more to choose from */
+.told:has(.muster) .text { flex: 0 0 auto; height: 2lh; } /* the last two lines told; the rest is scrolled */
+.muster select { align-self: center; min-width: 0; } /* fills the cell the third choice leaves free */
+.muster .pick { display: grid; grid-template-columns: 4.2em repeat(2, minmax(0, 1fr)); align-items: stretch; gap: .45em; margin: 0; }
+.muster .pick b { grid-row: 1 / span 2; align-self: center; font-family: var(--display, serif); }
+.muster .ink { text-align: left; padding: .4em .7em; font-size: .9em; text-wrap: wrap; }
+.muster .ink::before { border-radius: .5em; }
+.muster small { display: block; font: italic 400 .88em/1.2 var(--book); margin-top: .15em; }
 .gains { list-style: none; margin: .2em 0 .8em; padding: .55em 0 .6em; border-block: 1px solid rgba(122, 31, 20, .4); color: #7a1f14; font-style: italic; line-height: 1.35; }
 .gains li + li { margin-top: .3em; }
 .decided { color: #7a1f14; }
@@ -135,7 +139,6 @@ p.way { margin-bottom: 0; }
 @media (orientation: landscape) and (max-height: 555px) {
   :host(.lay-encounter) .picture:not(.over) { bottom: 47%; }
   :host(.lay-encounter) .picture ~ .told { top: 50%; }
-  .way:has(.muster) { overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1 1 60%; align-content: flex-start; }
   .muster .ink { padding: .5em .8em; }
   :host(.lay-plate) .told:has(.muster) h2 { font-size: 1.5em; }
   .told:has(.muster) .text { flex: 0 1 30%; }

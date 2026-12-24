@@ -58,20 +58,20 @@ Perder no corta la campaña. El **Cáliz de Ivenna** (reliquia) se entrega una s
 
 | Dificultad | Héroes | Gana | Pierde por el rito | Cae el grupo | Rondas | Puerta abierta en la ronda |
 | --- | --- | --- | --- | --- | --- | --- |
-| Acto I | 2 | 45 % | 20 % | 35 % | 28,9 | 20,6 |
-| Acto I | 3 | 65 % | 30 % | 5 % | 29,5 | 19,6 |
-| Acto I | 4 | 85 % | 15 % | 0 % | 22,9 | 15,5 |
-| Acto II | 2 | 5 % | 35 % | 60 % | 25,3 | 25,1 |
-| Acto II | 3 | 0 % | 40 % | 60 % | 17,8 | 27 |
-| Acto II | 4 | 35 % | 35 % | 30 % | 20 | 18,1 |
-| Épico avanzado | 2 | 45 % | 30 % | 25 % | 30,5 | 19,8 |
-| Épico avanzado | 3 | 45 % | 35 % | 20 % | 26,6 | 19,9 |
-| Épico avanzado | 4 | 80 % | 15 % | 5 % | 22,6 | 14,4 |
-| Épico experto | 2 | 20 % | 30 % | 50 % | 30,3 | 25,9 |
-| Épico experto | 3 | 0 % | 55 % | 45 % | 21,9 | 27,7 |
-| Épico experto | 4 | 25 % | 35 % | 40 % | 21,1 | 20 |
+| Acto I | 2 | 45 % | 15 % | 40 % | 26,3 | 18,1 |
+| Acto I | 3 | 70 % | 15 % | 15 % | 24,8 | 17,2 |
+| Acto I | 4 | 90 % | 10 % | 0 % | 22,3 | 14,5 |
+| Acto II | 2 | 10 % | 20 % | 70 % | 24,6 | 19,4 |
+| Acto II | 3 | 5 % | 45 % | 50 % | 20,6 | 22,6 |
+| Acto II | 4 | 15 % | 60 % | 25 % | 21,3 | 19 |
+| Épico avanzado | 2 | 20 % | 40 % | 40 % | 27,4 | 18,1 |
+| Épico avanzado | 3 | 45 % | 35 % | 20 % | 27,7 | 20,2 |
+| Épico avanzado | 4 | 85 % | 10 % | 5 % | 21,4 | 13,4 |
+| Épico experto | 2 | 5 % | 30 % | 65 % | 23,9 | 24,4 |
+| Épico experto | 3 | 10 % | 45 % | 45 % | 21,4 | 22,3 |
+| Épico experto | 4 | 20 % | 55 % | 25 % | 20,6 | 17 |
 
-Ninguna partida se atascó. El mismo jugador gana entre el 38 y el 56 % de los archivos de Rellegar en Acto I, y entre el 6 y el 25 % en Acto II, así que la dificultad es comparable. Con tres héroes en Acto II y en Épico experto no ganó ninguna de veinte: es la combinación que conviene mirar primero en mesa.
+Medido otra vez el 24-12-2026, con las especializaciones, los objetos y las reliquias de `main`. Al medir apareció una partida de 1.513 rondas: dos héroes caían y se levantaban por turnos e Ivenna prefería rematarlos a seguir. Desde entonces no deja pasar tres rondas sin avanzar el rito si puede pagarlo. Las combinaciones más duras siguen siendo dos y tres héroes en Acto II y en Épico experto (del 5 al 10 %): conviene mirarlas primero en mesa.
 
 ## Arte
 
@@ -148,7 +148,7 @@ Sigue la lista de `05-Pruebas-Aceptacion.md`. PASS significa probado; PARCIAL, q
 | Sangre una vez, refuerzos en su cupo | PASS | ídem |
 | IA legal, sin información oculta ni atascos | PASS | ídem; 240 partidas simuladas, ninguna atascada |
 | Victoria, derrotas, empate y estados terminales | PASS | ídem y tres finales en `crimson-liturgy.spec.ts` |
-| Equilibrio por grupo y dificultad | PARCIAL | Tabla de arriba. Tres héroes en Acto II y experto: 0 de 20 |
+| Equilibrio por grupo y dificultad | PARCIAL | Tabla de arriba. Dos y tres héroes en Acto II y experto ganan entre el 5 y el 10 % |
 
 ### 4. Persistencia y red
 
@@ -158,7 +158,7 @@ Sigue la lista de `05-Pruebas-Aceptacion.md`. PASS significa probado; PARCIAL, q
 | Reconexión en plena escena y en el turno enemigo | PASS | «entre dos» |
 | Guardado, campaña y recompensa una vez | PASS | `crimson-liturgy.spec.ts`, `campaign-book.spec.ts` |
 | Nadie aparece fuera de fase ni tras el final | PASS | `rite.spec.ts` |
-| Regresión | PASS | 536 pruebas de reglas, 297 de web y 20 de servidor. En navegador: libro, creador de encuentros y de mundos, cinemáticas, Rellegar entero y multijugador de 2 y de 4. Con la máquina cargada por otras sesiones, algunas agotaron su tiempo y pasaron al repetirse solas |
+| Regresión | PASS | Tras unir `main`: 850 pruebas de reglas, 300 de web y 21 de servidor. En navegador: libro, creador de encuentros y de mundos, cinemáticas, Rellegar entero y multijugador de 2 y de 4. Con la máquina cargada por otras sesiones, algunas agotaron su tiempo y pasaron al repetirse solas |
 
 ### 5. Rendimiento
 

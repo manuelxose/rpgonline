@@ -187,10 +187,10 @@ describe('turns and action points', () => {
   });
   it('ability costs, fatigue and once-per-activation are enforced; resting clears fatigue at the end of the turn', () => {
     let s = newGame();
-    s = ok(s, { type: 'ability', heroId: 'kael', abilityId: 'protective_stance', target: {} });
+    s = ok(s, { type: 'ability', heroId: 'kael', abilityId: 'walking_wall', target: {} });
     expect(s.units.kael.ap).toBe(1);
-    expect(s.units.kael.fatigue).toBe(1);
-    expect(run(s, { type: 'ability', heroId: 'kael', abilityId: 'protective_stance', target: {} }).ok).toBe(false);
+    expect(s.units.kael.fatigue).toBe(2);
+    expect(run(s, { type: 'ability', heroId: 'kael', abilityId: 'walking_wall', target: {} }).ok).toBe(false);
     s = ok(s, { type: 'rest', heroId: 'kael' });
     expect(s.units.kael.activated).toBe(true); // auto-ends with no AP and no movement
     expect(s.units.kael.fatigue).toBe(0);
@@ -350,6 +350,7 @@ describe('combat', () => {
     for (const heroId of HERO_IDS) {
       for (const abId of HEROES[heroId].abilities) {
         const a = ABILITIES[abId];
+        if (a.kind || a.needs || abId === 'guard_formation') continue; // their moment has to be set up: specialization.spec.ts
         const s = newGame(3);
         openAll(s);
         place(s, heroId, 3, 13);
@@ -419,6 +420,7 @@ describe('status effects', () => {
     place(s, 'e1_hollow_guard', 3, 12);
     s.units.e1_hollow_guard.hp = 50;
     s.units.e1_hollow_guard.statuses.push({ id: 'burning', rounds: 1 });
+    Object.assign(s.units.eldric, { cls: 'sealwright', skills: ['fireball'] });
     const r = applyCommand(s, P, { type: 'ability', heroId: 'eldric', abilityId: 'fireball', target: { cell: { x: 3, y: 12 } } });
     expect(r.ok).toBe(true);
     const burns = r.state.units.e1_hollow_guard.statuses.filter((x) => x.id === 'burning');
@@ -442,6 +444,7 @@ describe('enemy AI', () => {
     openAll(s);
     for (const u of Object.values(s.units)) if (u.side === 'enemy' && u.id !== 'e1_hollow_guard') u.dead = true;
     place(s, 'e1_hollow_guard', 3, 10);
+    s.units.sylra.held = ['containing_shot']; // nobody holds it back
     const ctx = { s, map, events: [] as any[], debug: false };
     runHollowTurn(ctx);
     const moved = ctx.events.find((e) => e.type === 'moved' && e.unitId === 'e1_hollow_guard');
@@ -525,7 +528,7 @@ describe('interactions, loot and equipment', () => {
     const s2 = newGame();
     openAll(s2);
     place(s2, 'sylra', 3, 2);
-    const s3 = ok(s2, { type: 'ability', heroId: 'sylra', abilityId: 'detect_trap', target: {} });
+    const s3 = ok(s2, { type: 'search', heroId: 'sylra' });
     expect(s3.objects.trapped_chest_1_1.detected).toBe(true);
     place(s3, 'sylra', 2, 1);
     const s4 = ok(s3, { type: 'interact', heroId: 'sylra', objectId: 'trapped_chest_1_1' });

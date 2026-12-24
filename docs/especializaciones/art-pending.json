@@ -1,0 +1,1848 @@
+{
+ "version": 1,
+ "updated": "2026-12-22",
+ "status": "ART_PENDING",
+ "about": "Ilustraciones 2D que faltan por pintar. El juego enseña mientras tanto un emblema grabado provisional en la misma ruta: no es arte final.",
+ "direction": {
+  "style": "Pintura de fantasía oscura realista, pincelada visible, como las ilustraciones ya aprobadas de assets/illustrations y los retratos de assets/art. Un solo motivo, contraste alto, bordes que se oscurecen",
+  "format": "WebP cuadrado, 1024 px de trabajo, 512 px publicado (calidad 82), sin marco: el marco lo pone la interfaz",
+  "rights": "Solo recursos propios o generados para ASHES. Sin copiar láminas, emblemas, texto ni marcos comerciales",
+  "heroes": "Ninguna lámina enseña el rostro de un héroe: varias cartas las usan héroes distintos y los protegidos no se redibujan",
+  "acceptance": [
+   "Se entiende la acción sin leer el nombre",
+   "Se reconoce a 64 px en claro y en gris",
+   "No se confunde con otra carta de la misma especialización",
+   "Paleta y luz de su especialización",
+   "Revisión del propietario antes de sustituir el emblema"
+  ]
+ },
+ "entries": [
+  {
+   "id": "saber_cut",
+   "name": "Corte de sable",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "reaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/saber_cut.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Marfil + 1 carmesí + 1 ámbar cuerpo a cuerpo. ✦: Perforante 2.",
+   "subject": "Sable curvo de una mano en pleno tajo",
+   "action": "El filo cruza en diagonal y deja una estela de aire caliente",
+   "composition": "Diagonal de abajo izquierda a arriba derecha; mano enguantada en el tercio inferior",
+   "materials": "Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "light": "Brasero bajo a la izquierda y luna fría detrás; el filo recoge las dos",
+   "palette": [
+    "#7a1f1c",
+    "#c4622d",
+    "#1a1310",
+    "#d8b27a"
+   ],
+   "background": "Adarve de muralla de noche, almenas desenfocadas y ceniza en el aire",
+   "silhouette": "Media luna de acero",
+   "thumbnail": "A 64 px se debe reconocer: media luna de acero. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con y sin salpicadura de chispas",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "dirk_lunge",
+   "name": "Estocada corta",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "reaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/dirk_lunge.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Con la hoja corta: marfil + 1 carmesí cuerpo a cuerpo. Perforante 2.",
+   "subject": "Hoja corta y recta en estocada",
+   "action": "Punta que atraviesa la juntura de una placa",
+   "composition": "Horizontal corta, punta en el centro exacto",
+   "materials": "Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "light": "Brasero bajo a la izquierda y luna fría detrás; el filo recoge las dos",
+   "palette": [
+    "#7a1f1c",
+    "#c4622d",
+    "#1a1310",
+    "#d8b27a"
+   ],
+   "background": "Adarve de muralla de noche, almenas desenfocadas y ceniza en el aire",
+   "silhouette": "Línea recta con guarda pequeña",
+   "thumbnail": "A 64 px se debe reconocer: línea recta con guarda pequeña. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Punta entrando / punta detenida",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "steel_step",
+   "name": "Paso de acero",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "reaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/steel_step.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Si ya te has movido y aún no has atacado, da un paso a una casilla libre adyacente: tu próximo ataque hace +1 de daño. Cuesta 1 de fatiga.",
+   "subject": "Bota ligera que pisa una losa mientras la otra ya gira",
+   "action": "Paso lateral antes del golpe; capa que todavía va hacia el lado contrario",
+   "composition": "Encuadre bajo, de rodilla a suelo, huella de ceniza en primer término",
+   "materials": "Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "light": "Brasero bajo a la izquierda y luna fría detrás; el filo recoge las dos",
+   "palette": [
+    "#7a1f1c",
+    "#c4622d",
+    "#1a1310",
+    "#d8b27a"
+   ],
+   "background": "Adarve de muralla de noche, almenas desenfocadas y ceniza en el aire",
+   "silhouette": "Ángulo de pierna y flecha de capa",
+   "thumbnail": "A 64 px se debe reconocer: ángulo de pierna y flecha de capa. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Losa de piedra / tablón de adarve",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "iron_rhythm",
+   "name": "Ritmo de hierro",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "reaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/iron_rhythm.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Una vez por ronda, si atacas con una carta distinta a la de tu ataque anterior, haces +1 de daño.",
+   "subject": "Sable y hoja corta cruzados en alturas distintas",
+   "action": "Dos golpes encadenados congelados en un mismo fotograma, con tres ecos del filo",
+   "composition": "Simétrica, las hojas forman una equis descentrada",
+   "materials": "Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "light": "Brasero bajo a la izquierda y luna fría detrás; el filo recoge las dos",
+   "palette": [
+    "#7a1f1c",
+    "#c4622d",
+    "#1a1310",
+    "#d8b27a"
+   ],
+   "background": "Adarve de muralla de noche, almenas desenfocadas y ceniza en el aire",
+   "silhouette": "Equis de dos largos distintos",
+   "thumbnail": "A 64 px se debe reconocer: equis de dos largos distintos. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Tres ecos / cinco ecos",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "ashen_feint",
+   "name": "Finta cenicienta",
+   "type": "skill",
+   "kind": "reaction",
+   "specializations": [
+    "reaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/ashen_feint.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando un enemigo adyacente te ataca y no te hiere, te apartas 1 casilla. Cuesta 1 de fatiga.",
+   "subject": "Figura embozada que se aparta de una maza",
+   "action": "La maza parte una silueta de ceniza; el cuerpo ya está a un lado",
+   "composition": "Dos masas: ceniza rota al centro, figura al borde derecho",
+   "materials": "Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "light": "Brasero bajo a la izquierda y luna fría detrás; el filo recoge las dos",
+   "palette": [
+    "#7a1f1c",
+    "#c4622d",
+    "#1a1310",
+    "#d8b27a"
+   ],
+   "background": "Adarve de muralla de noche, almenas desenfocadas y ceniza en el aire",
+   "silhouette": "Hueco con forma de persona",
+   "thumbnail": "A 64 px se debe reconocer: hueco con forma de persona. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Maza / hacha como arma enemiga",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "breach_dance",
+   "name": "Danza de la brecha",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "reaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/breach_dance.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Hasta el final del turno, cada enemigo distinto al que hieras te da 2 de movimiento y +1 de daño en tu próximo ataque (máximo 3 enemigos). No gasta acción. Cuesta 2 de fatiga.",
+   "subject": "Figura de espaldas que gira entre tres enemigos",
+   "action": "Giro completo con las dos hojas, cada una deja un arco",
+   "composition": "Cenital inclinada, arcos en espiral alrededor de la figura",
+   "materials": "Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "light": "Brasero bajo a la izquierda y luna fría detrás; el filo recoge las dos",
+   "palette": [
+    "#7a1f1c",
+    "#c4622d",
+    "#1a1310",
+    "#d8b27a"
+   ],
+   "background": "Adarve de muralla de noche, almenas desenfocadas y ceniza en el aire",
+   "silhouette": "Espiral de dos brazos",
+   "thumbnail": "A 64 px se debe reconocer: espiral de dos brazos. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Dos enemigos / tres enemigos",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "guard_formation",
+   "name": "Formación de guardia",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "bastion"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/guard_formation.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Un aliado adyacente suma 2 ▲ a su próxima defensa y tú 1 ▲ a la tuya. Dura hasta el final de la ronda siguiente. Cuesta 1 de fatiga.",
+   "subject": "Dos escudos que solapan sus bordes",
+   "action": "Uno se adelanta y tapa al otro en el instante del choque",
+   "composition": "Frontal, los dos escudos ocupan tres cuartos del cuadro",
+   "materials": "Hierro forjado, roble con herrajes, cuero engrasado",
+   "light": "Amanecer gris de frente y rebote cálido de antorcha a ras de suelo",
+   "palette": [
+    "#2f3f57",
+    "#8fa3bd",
+    "#1b1d22",
+    "#c9a45c"
+   ],
+   "background": "Puerta de fortaleza cerrada, piedra caliza húmeda",
+   "silhouette": "Dos óvalos solapados",
+   "thumbnail": "A 64 px se debe reconocer: dos óvalos solapados. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Escudos redondos / de lágrima",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "firm_footing",
+   "name": "Punto firme",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "bastion"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/firm_footing.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Una vez por ronda, el primer empujón o arrastre enemigo no te mueve.",
+   "subject": "Botas de hierro hincadas en piedra agrietada",
+   "action": "Algo empuja desde la izquierda; las grietas salen hacia atrás y el cuerpo no cede",
+   "composition": "Muy baja, solo de la espinilla al suelo",
+   "materials": "Hierro forjado, roble con herrajes, cuero engrasado",
+   "light": "Amanecer gris de frente y rebote cálido de antorcha a ras de suelo",
+   "palette": [
+    "#2f3f57",
+    "#8fa3bd",
+    "#1b1d22",
+    "#c9a45c"
+   ],
+   "background": "Puerta de fortaleza cerrada, piedra caliza húmeda",
+   "silhouette": "Dos columnas y grietas en abanico",
+   "thumbnail": "A 64 px se debe reconocer: dos columnas y grietas en abanico. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Losa / barro",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "iron_escort",
+   "name": "Escolta de acero",
+   "type": "skill",
+   "kind": "reaction",
+   "specializations": [
+    "bastion"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/iron_escort.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando un ataque va a alcanzar a un aliado a 3 casillas o menos, acudes a una casilla libre junto a él: el ataque sigue, pero él suma 1 dado de acero a esa defensa. Cuesta 1 de fatiga.",
+   "subject": "Guardia que irrumpe entre una lanza y un compañero caído",
+   "action": "Llega corriendo, el escudo aún en movimiento",
+   "composition": "La lanza entra por la izquierda y choca en el tercio derecho",
+   "materials": "Hierro forjado, roble con herrajes, cuero engrasado",
+   "light": "Amanecer gris de frente y rebote cálido de antorcha a ras de suelo",
+   "palette": [
+    "#2f3f57",
+    "#8fa3bd",
+    "#1b1d22",
+    "#c9a45c"
+   ],
+   "background": "Puerta de fortaleza cerrada, piedra caliza húmeda",
+   "silhouette": "Flecha contra escudo",
+   "thumbnail": "A 64 px se debe reconocer: flecha contra escudo. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Lanza / flecha",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "walking_wall",
+   "name": "Muralla itinerante",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "bastion"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/walking_wall.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Línea defensiva de 3x3 alrededor de ti hasta el final de la ronda siguiente. Los aliados dentro suman 1 ▲ a su próxima defensa. Quien empieza su turno en ella gana Escudado 2 si tiene un enemigo al lado; si no, 2 de movimiento. Cuesta 2 de fatiga.",
+   "subject": "Hilera de tres escudos que avanza",
+   "action": "Paso al unísono, polvo a la altura de los tobillos",
+   "composition": "Tres cuartos, los escudos se repiten hacia el fondo",
+   "materials": "Hierro forjado, roble con herrajes, cuero engrasado",
+   "light": "Amanecer gris de frente y rebote cálido de antorcha a ras de suelo",
+   "palette": [
+    "#2f3f57",
+    "#8fa3bd",
+    "#1b1d22",
+    "#c9a45c"
+   ],
+   "background": "Puerta de fortaleza cerrada, piedra caliza húmeda",
+   "silhouette": "Almenas que caminan",
+   "thumbnail": "A 64 px se debe reconocer: almenas que caminan. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con estandarte / sin él",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "savage_pulse",
+   "name": "Pulso salvaje",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "breaker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/savage_pulse.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Pierdes Escudado y no puedes ganarlo hasta tu próximo turno. Hasta el final de este, tus ataques hacen +1 de daño. Cuesta 1 de fatiga.",
+   "subject": "Torso de espaldas con las correas del escudo cortadas",
+   "action": "El escudo cae mientras las manos aprietan el mango del hacha",
+   "composition": "El escudo a medio caer abajo, puños en el centro",
+   "materials": "Hierro basto, piel curtida, madera de fresno, tierra levantada",
+   "light": "Luz de fragua por la derecha, contraluz de chispas",
+   "palette": [
+    "#6b2d12",
+    "#c9762f",
+    "#140e0b",
+    "#e8a35a"
+   ],
+   "background": "Claro de bosque talado entre humo, tocones negros",
+   "silhouette": "Puño y escudo que cae",
+   "thumbnail": "A 64 px se debe reconocer: puño y escudo que cae. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Vapor de aliento / sin vapor",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "hardened_hide",
+   "name": "Cuerpo curtido",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "breaker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/hardened_hide.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Si acabas tu turno habiendo atacado y con un enemigo al lado, sumas 2 ▲ a tu próxima defensa.",
+   "subject": "Antebrazo cubierto de cicatrices que para un filo",
+   "action": "El filo resbala y solo deja una línea blanca",
+   "composition": "Primerísimo plano en diagonal",
+   "materials": "Hierro basto, piel curtida, madera de fresno, tierra levantada",
+   "light": "Luz de fragua por la derecha, contraluz de chispas",
+   "palette": [
+    "#6b2d12",
+    "#c9762f",
+    "#140e0b",
+    "#e8a35a"
+   ],
+   "background": "Claro de bosque talado entre humo, tocones negros",
+   "silhouette": "Barra ancha cruzada por una fina",
+   "thumbnail": "A 64 px se debe reconocer: barra ancha cruzada por una fina. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con muñequera / piel desnuda",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "rupture_blow",
+   "name": "Impacto de ruptura",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "breaker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/rupture_blow.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Ataque con tu arma. Si hiere, empuja 1 casilla; si no hay sitio detrás, el golpe lo deja Debilitado. Cuesta 1 de fatiga.",
+   "subject": "Cabeza de hacha contra una coraza que se abre",
+   "action": "La coraza se abomba y el enemigo sale despedido hacia atrás",
+   "composition": "El impacto en el centro, líneas de rotura radiales",
+   "materials": "Hierro basto, piel curtida, madera de fresno, tierra levantada",
+   "light": "Luz de fragua por la derecha, contraluz de chispas",
+   "palette": [
+    "#6b2d12",
+    "#c9762f",
+    "#140e0b",
+    "#e8a35a"
+   ],
+   "background": "Claro de bosque talado entre humo, tocones negros",
+   "silhouette": "Estrella de fisuras",
+   "thumbnail": "A 64 px se debe reconocer: estrella de fisuras. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Coraza / muro detrás",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "last_gasp_flash",
+   "name": "Fulgor del último aliento",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "breaker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/last_gasp_flash.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Solo con Pulso salvaje activo. Ataque con tu arma a cada enemigo adyacente, con +1 de daño más. El Pulso termina y no puede volver esta ronda. Cuesta 2 de fatiga.",
+   "subject": "Figura agachada en el centro de un anillo de fuego breve",
+   "action": "Barrido final con el hacha a ras de suelo; el aire se incendia un instante",
+   "composition": "Circular cenital, figura oscura y anillo claro",
+   "materials": "Hierro basto, piel curtida, madera de fresno, tierra levantada",
+   "light": "Luz de fragua por la derecha, contraluz de chispas",
+   "palette": [
+    "#6b2d12",
+    "#c9762f",
+    "#140e0b",
+    "#e8a35a"
+   ],
+   "background": "Claro de bosque talado entre humo, tocones negros",
+   "silhouette": "Anillo con una muesca",
+   "thumbnail": "A 64 px se debe reconocer: anillo con una muesca. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Anillo completo / a tres cuartos",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "trace_seal",
+   "name": "Trazar el sello",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "sealwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/trace_seal.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Graba un sello en una casilla libre a 4 casillas o menos, hasta el final de la ronda siguiente (máximo 2). Una vez por ronda, el héroe que ataque desde un sello hace +1 de daño. Cuesta 1 de fatiga.",
+   "subject": "Mano que dibuja un signo triangular en el suelo con un punzón de ascua",
+   "action": "El último trazo cierra la figura y se enciende",
+   "composition": "Picado, la mano entra por arriba a la derecha",
+   "materials": "Piedra tallada, tiza de ascua, tinta metálica, pergamino",
+   "light": "Única fuente: el propio trazo del sello, ámbar, desde abajo",
+   "palette": [
+    "#8a4a10",
+    "#e09a3c",
+    "#120d0a",
+    "#f3d9a0"
+   ],
+   "background": "Suelo de losas de cripta, polvo suspendido",
+   "silhouette": "Triángulo dentro de círculo",
+   "thumbnail": "A 64 px se debe reconocer: triángulo dentro de círculo. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Sello encendido / a medio trazar",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "latent_resonance",
+   "name": "Resonancia latente",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "sealwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/latent_resonance.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "El primer aliado que usa un sello en cada ronda gana además 2 de movimiento o, si su ataque es a distancia, 2 de alcance para ese ataque.",
+   "subject": "Un sello del suelo que vibra bajo una bota",
+   "action": "Ondas concéntricas que suben por la pierna de quien lo pisa",
+   "composition": "Baja, ondas que llenan el fondo",
+   "materials": "Piedra tallada, tiza de ascua, tinta metálica, pergamino",
+   "light": "Única fuente: el propio trazo del sello, ámbar, desde abajo",
+   "palette": [
+    "#8a4a10",
+    "#e09a3c",
+    "#120d0a",
+    "#f3d9a0"
+   ],
+   "background": "Suelo de losas de cripta, polvo suspendido",
+   "silhouette": "Anillos concéntricos partidos por una bota",
+   "thumbnail": "A 64 px se debe reconocer: anillos concéntricos partidos por una bota. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Bota / pie de bastón",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "threshold_closing",
+   "name": "Cierre del umbral",
+   "type": "skill",
+   "kind": "reaction",
+   "specializations": [
+    "sealwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/threshold_closing.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando un enemigo a 3 casillas o menos de un sello tuyo va a moverse, consumes el sello: su Movimiento baja 2 en ese turno, sin bajar de 1. Cuesta 1 de fatiga.",
+   "subject": "Sello que se consume bajo la garra de un monstruo",
+   "action": "Barrotes de luz brotan del suelo y le cierran el paso",
+   "composition": "La garra se queda a un dedo de los barrotes",
+   "materials": "Piedra tallada, tiza de ascua, tinta metálica, pergamino",
+   "light": "Única fuente: el propio trazo del sello, ámbar, desde abajo",
+   "palette": [
+    "#8a4a10",
+    "#e09a3c",
+    "#120d0a",
+    "#f3d9a0"
+   ],
+   "background": "Suelo de losas de cripta, polvo suspendido",
+   "silhouette": "Reja vertical",
+   "thumbnail": "A 64 px se debe reconocer: reja vertical. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Garra / pezuña",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "convergence",
+   "name": "Convergencia",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "sealwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/convergence.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Consume dos sellos tuyos y abre en uno de ellos una zona de 3x3 hasta el final de la ronda siguiente: los aliados dentro hacen +1 de daño y suman 1 ▲. Cuesta 2 de fatiga.",
+   "subject": "Dos sellos cuyos trazos se buscan por el suelo hasta juntarse",
+   "action": "Las líneas se encuentran y abren un círculo mayor",
+   "composition": "Cenital, simétrica en diagonal",
+   "materials": "Piedra tallada, tiza de ascua, tinta metálica, pergamino",
+   "light": "Única fuente: el propio trazo del sello, ámbar, desde abajo",
+   "palette": [
+    "#8a4a10",
+    "#e09a3c",
+    "#120d0a",
+    "#f3d9a0"
+   ],
+   "background": "Suelo de losas de cripta, polvo suspendido",
+   "silhouette": "Dos círculos que forman un tercero",
+   "thumbnail": "A 64 px se debe reconocer: dos círculos que forman un tercero. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Figuras de pie dentro / vacío",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "gather_vestiges",
+   "name": "Recoger vestigios",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "ashkeeper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/gather_vestiges.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Empiezas cada tramo con 1 vestigio. Cuando un enemigo cae a 4 casillas o menos, ganas otro (máximo 2) y recuperas 1 de fatiga.",
+   "subject": "Mano de arcilla abierta sobre un relicario",
+   "action": "Hebras de ceniza suben de un cuerpo caído y entran en él",
+   "composition": "Relicario abajo al centro, hebras en embudo",
+   "materials": "Ceniza en suspensión, hueso, hollín, arcilla agrietada",
+   "light": "Gris difuso de turbera con un punto de brasa en el centro",
+   "palette": [
+    "#46403d",
+    "#9c958c",
+    "#171514",
+    "#c4622d"
+   ],
+   "background": "Turbera al anochecer, niebla baja y juncos quemados",
+   "silhouette": "Embudo invertido",
+   "thumbnail": "A 64 px se debe reconocer: embudo invertido. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Una hebra / tres",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "soot_servant",
+   "name": "Servidor de hollín",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "ashkeeper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/soot_servant.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Gasta 1 vestigio: un servidor de hollín aparece a 3 casillas o menos durante 3 rondas (máximo 1). No bloquea ni puede ser atacado. Los ataques contra enemigos a su lado ganan Perforante 1, y al acabar tu turno avanza 3 casillas hacia el enemigo más cercano. Cuesta 1 de fatiga.",
+   "subject": "Figura encorvada hecha de hollín con una brasa por corazón",
+   "action": "Se levanta de un montón de ceniza sin terminar de formarse",
+   "composition": "Cuerpo entero, centrada, piernas aún en polvo",
+   "materials": "Ceniza en suspensión, hueso, hollín, arcilla agrietada",
+   "light": "Gris difuso de turbera con un punto de brasa en el centro",
+   "palette": [
+    "#46403d",
+    "#9c958c",
+    "#171514",
+    "#c4622d"
+   ],
+   "background": "Turbera al anochecer, niebla baja y juncos quemados",
+   "silhouette": "Encorvada con punto claro en el pecho",
+   "thumbnail": "A 64 px se debe reconocer: encorvada con punto claro en el pecho. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "De frente / de lado; ha de servir de referencia para el modelo 3D",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "veil_of_remains",
+   "name": "Velo de restos",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "ashkeeper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/veil_of_remains.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Gasta 1 vestigio: hasta el final de la ronda siguiente, quien esté en una casilla a 4 casillas o menos suma 2 ▲ a su defensa. No tapa la visión. Cuesta 1 de fatiga.",
+   "subject": "Cortina de ceniza que rodea a una figura agachada",
+   "action": "Una flecha se deshace al cruzarla",
+   "composition": "Figura a la derecha, flecha a la izquierda, velo en medio",
+   "materials": "Ceniza en suspensión, hueso, hollín, arcilla agrietada",
+   "light": "Gris difuso de turbera con un punto de brasa en el centro",
+   "palette": [
+    "#46403d",
+    "#9c958c",
+    "#171514",
+    "#c4622d"
+   ],
+   "background": "Turbera al anochecer, niebla baja y juncos quemados",
+   "silhouette": "Curva que protege",
+   "thumbnail": "A 64 px se debe reconocer: curva que protege. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Flecha / hoja",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "ember_pact",
+   "name": "Pacto del rescoldo",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "ashkeeper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/ember_pact.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Disuelve a tu servidor: tú o un aliado a 4 casillas o menos hacéis +3 de daño en el próximo ataque y sumáis 2 ▲ a la próxima defensa. No gasta acción. Cuesta 2 de fatiga.",
+   "subject": "El servidor de hollín se deshace sobre el arma de un aliado",
+   "action": "La brasa de su pecho pasa al filo",
+   "composition": "Diagonal: silueta que se deshace arriba, arma encendida abajo",
+   "materials": "Ceniza en suspensión, hueso, hollín, arcilla agrietada",
+   "light": "Gris difuso de turbera con un punto de brasa en el centro",
+   "palette": [
+    "#46403d",
+    "#9c958c",
+    "#171514",
+    "#c4622d"
+   ],
+   "background": "Turbera al anochecer, niebla baja y juncos quemados",
+   "silhouette": "Dos siluetas unidas por un punto claro",
+   "thumbnail": "A 64 px se debe reconocer: dos siluetas unidas por un punto claro. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Espada / arco",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "anchor_point",
+   "name": "Punto de anclaje",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "veilwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/anchor_point.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Clava un ancla visible en una casilla libre a 4 casillas o menos durante 3 rondas (máximo 1). Quien ataca a un enemigo a 1 casilla del ancla gana Perforante 1. Cuesta 1 de fatiga.",
+   "subject": "Ancla de latón con anillos, clavada en el aire a un palmo del suelo",
+   "action": "Los anillos se detienen y el suelo se comba hacia ella",
+   "composition": "Centrada, líneas del suelo curvadas",
+   "materials": "Latón con pátina, vidrio, tela rígida por el viento, piedra partida",
+   "light": "Dos luces que no concuerdan: luna a un lado y violeta desde el pliegue",
+   "palette": [
+    "#3b3a7d",
+    "#8f8fe0",
+    "#0f0f1c",
+    "#d9d6f2"
+   ],
+   "background": "Claustro cuyos arcos se repiten en ángulos imposibles",
+   "silhouette": "Ancla con dos anillos",
+   "thumbnail": "A 64 px se debe reconocer: ancla con dos anillos. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Losas / tierra",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "position_echo",
+   "name": "Eco de posición",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "veilwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/position_echo.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "El primer héroe que acaba su turno a 1 casilla o menos de tu ancla en cada ronda reserva 2 de movimiento para el siguiente.",
+   "subject": "Dos huellas iguales en sitios distintos",
+   "action": "La segunda aparece antes de que nadie pise",
+   "composition": "Picado, huellas enfrentadas",
+   "materials": "Latón con pátina, vidrio, tela rígida por el viento, piedra partida",
+   "light": "Dos luces que no concuerdan: luna a un lado y violeta desde el pliegue",
+   "palette": [
+    "#3b3a7d",
+    "#8f8fe0",
+    "#0f0f1c",
+    "#d9d6f2"
+   ],
+   "background": "Claustro cuyos arcos se repiten en ángulos imposibles",
+   "silhouette": "Par de huellas en espejo",
+   "thumbnail": "A 64 px se debe reconocer: par de huellas en espejo. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Bota / pie descalzo",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "space_fold",
+   "name": "Pliegue del espacio",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "veilwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/space_fold.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Apareces en tu ancla, que se consume. Si hay un aliado en ella, cambiáis de sitio. No gasta acción. Cuesta 1 de fatiga.",
+   "subject": "Mano que levanta una esquina del suelo como si fuera papel",
+   "action": "Por debajo asoma otra parte de la sala",
+   "composition": "La esquina doblada ocupa la mitad derecha",
+   "materials": "Latón con pátina, vidrio, tela rígida por el viento, piedra partida",
+   "light": "Dos luces que no concuerdan: luna a un lado y violeta desde el pliegue",
+   "palette": [
+    "#3b3a7d",
+    "#8f8fe0",
+    "#0f0f1c",
+    "#d9d6f2"
+   ],
+   "background": "Claustro cuyos arcos se repiten en ángulos imposibles",
+   "silhouette": "Página doblada",
+   "thumbnail": "A 64 px se debe reconocer: página doblada. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Losas / hierba",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "impossible_chamber",
+   "name": "Cámara imposible",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "veilwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/impossible_chamber.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Tu ancla se abre en una zona de 3x3 hasta el final de la ronda siguiente: cada casilla cuesta 1 de movimiento más a los enemigos, y el primer aliado que empieza su turno dentro en cada ronda gana 3 de movimiento. Cuesta 2 de fatiga.",
+   "subject": "Sala cuyas escaleras suben por las cuatro paredes",
+   "action": "Un monstruo camina por el techo sin llegar nunca",
+   "composition": "Perspectiva central rota",
+   "materials": "Latón con pátina, vidrio, tela rígida por el viento, piedra partida",
+   "light": "Dos luces que no concuerdan: luna a un lado y violeta desde el pliegue",
+   "palette": [
+    "#3b3a7d",
+    "#8f8fe0",
+    "#0f0f1c",
+    "#d9d6f2"
+   ],
+   "background": "Claustro cuyos arcos se repiten en ángulos imposibles",
+   "silhouette": "Cubo con escalones por dentro",
+   "thumbnail": "A 64 px se debe reconocer: cubo con escalones por dentro. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con enemigo / vacía",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "read_trail",
+   "name": "Rastro leído",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "watcher"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/read_trail.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando el grupo descubre una zona, ves las trampas de esa zona a 6 casillas o menos y ganas 1 de movimiento para tu próximo turno.",
+   "subject": "Dedos que apartan hojas y descubren un cable de trampa",
+   "action": "La yema se detiene a un pelo del cable",
+   "composition": "Primer plano, cable en diagonal",
+   "materials": "Madera de tejo, pluma, cuero verde, corteza",
+   "light": "Primera luz filtrada por hojas, borde dorado en el contorno",
+   "palette": [
+    "#2f5a34",
+    "#7fae6a",
+    "#131a12",
+    "#d8c48a"
+   ],
+   "background": "Cresta de bosque de pinos sobre un valle con bruma",
+   "silhouette": "Mano y línea tensa",
+   "thumbnail": "A 64 px se debe reconocer: mano y línea tensa. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Cable / losa hundida",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "high_post",
+   "name": "Puesto elevado",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "watcher"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/high_post.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Si no te has movido este turno, preparas la posición: hasta que te muevas, tus disparos hacen +1 de daño y ganan 2 de alcance. Cuesta 1 de fatiga.",
+   "subject": "Arquera de espaldas en una cresta",
+   "action": "Tensa sin prisa, el viento quieto",
+   "composition": "Figura pequeña en el tercio alto, valle debajo",
+   "materials": "Madera de tejo, pluma, cuero verde, corteza",
+   "light": "Primera luz filtrada por hojas, borde dorado en el contorno",
+   "palette": [
+    "#2f5a34",
+    "#7fae6a",
+    "#131a12",
+    "#d8c48a"
+   ],
+   "background": "Cresta de bosque de pinos sobre un valle con bruma",
+   "silhouette": "Arco sobre horizonte",
+   "thumbnail": "A 64 px se debe reconocer: arco sobre horizonte. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Roca / torre de madera",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "containing_shot",
+   "name": "Disparo de contención",
+   "type": "skill",
+   "kind": "reaction",
+   "specializations": [
+    "watcher"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/containing_shot.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando un enemigo a la vista a 5 casillas o menos va a moverse, lo frenas: su Movimiento baja 2 en ese turno, sin bajar de 1. Cuesta 1 de fatiga.",
+   "subject": "Flecha clavada delante de una zarpa",
+   "action": "La zarpa frena y levanta tierra",
+   "composition": "Baja, flecha vertical en el centro",
+   "materials": "Madera de tejo, pluma, cuero verde, corteza",
+   "light": "Primera luz filtrada por hojas, borde dorado en el contorno",
+   "palette": [
+    "#2f5a34",
+    "#7fae6a",
+    "#131a12",
+    "#d8c48a"
+   ],
+   "background": "Cresta de bosque de pinos sobre un valle con bruma",
+   "silhouette": "Flecha y garra",
+   "thumbnail": "A 64 px se debe reconocer: flecha y garra. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Zarpa / bota enemiga",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "terrain_mastery",
+   "name": "Dominio del terreno",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "watcher"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/terrain_mastery.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Señala un sector visible de 5x5 a 5 casillas o menos hasta el final de la ronda siguiente: cada casilla cuesta 1 de movimiento más a los enemigos, y los héroes que empiezan su turno dentro ganan 2 de movimiento. Se pierde si te hieren. Cuesta 2 de fatiga.",
+   "subject": "Mapa de corteza sobre el que se posa una mano",
+   "action": "Las curvas del dibujo continúan en el terreno real",
+   "composition": "Mitad mapa y mitad paisaje, unidos por la mano",
+   "materials": "Madera de tejo, pluma, cuero verde, corteza",
+   "light": "Primera luz filtrada por hojas, borde dorado en el contorno",
+   "palette": [
+    "#2f5a34",
+    "#7fae6a",
+    "#131a12",
+    "#d8c48a"
+   ],
+   "background": "Cresta de bosque de pinos sobre un valle con bruma",
+   "silhouette": "Curvas de nivel",
+   "thumbnail": "A 64 px se debe reconocer: curvas de nivel. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Ladera / vado",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "veiled_trail",
+   "name": "Huella velada",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "gloomweaver"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/veiled_trail.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Deja una penumbra de 3x3 a tu alrededor hasta el final de la ronda siguiente (máximo 2). Los enemigos a más de 2 casillas no pueden elegir a quien esté dentro, salvo que haya atacado esta ronda. Cuesta 1 de fatiga.",
+   "subject": "Huellas que se llenan de penumbra",
+   "action": "Cada paso suelta un humo que cubre la siguiente",
+   "composition": "Huellas que se alejan hacia el fondo",
+   "materials": "Humo denso, seda oscura, vidrio ahumado, acero mate",
+   "light": "Casi todo en sombra; un filo de luz fría recorta el contorno",
+   "palette": [
+    "#3f2f5c",
+    "#8a76b0",
+    "#0c0a12",
+    "#cfc3e6"
+   ],
+   "background": "Callejón de tejados bajos, farol apagándose al fondo",
+   "silhouette": "Rastro ascendente",
+   "thumbnail": "A 64 px se debe reconocer: rastro ascendente. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Nieve / piedra",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "shade_edge",
+   "name": "Borde umbrío",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "gloomweaver"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/shade_edge.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "La primera vez que sales de una penumbra en cada ronda, ganas 2 de movimiento y tu próximo ataque hace +1 de daño.",
+   "subject": "Hoja que asoma de una sombra",
+   "action": "Sale de la oscuridad un instante antes que quien la empuña",
+   "composition": "Mitad del cuadro en negro, filo en el límite",
+   "materials": "Humo denso, seda oscura, vidrio ahumado, acero mate",
+   "light": "Casi todo en sombra; un filo de luz fría recorta el contorno",
+   "palette": [
+    "#3f2f5c",
+    "#8a76b0",
+    "#0c0a12",
+    "#cfc3e6"
+   ],
+   "background": "Callejón de tejados bajos, farol apagándose al fondo",
+   "silhouette": "Filo cortado por una línea recta",
+   "thumbnail": "A 64 px se debe reconocer: filo cortado por una línea recta. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Hachuela / daga",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "veil_slip",
+   "name": "Desliz del velo",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "gloomweaver"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/veil_slip.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Desde una penumbra tuya, apareces en otra casilla libre en penumbra a 6 casillas o menos. Cuesta 1 de fatiga.",
+   "subject": "Figura que entra en una sombra y sale de otra",
+   "action": "Medio cuerpo en cada lado, sin cuerpo en medio",
+   "composition": "Dos manchas oscuras en los extremos",
+   "materials": "Humo denso, seda oscura, vidrio ahumado, acero mate",
+   "light": "Casi todo en sombra; un filo de luz fría recorta el contorno",
+   "palette": [
+    "#3f2f5c",
+    "#8a76b0",
+    "#0c0a12",
+    "#cfc3e6"
+   ],
+   "background": "Callejón de tejados bajos, farol apagándose al fondo",
+   "silhouette": "Dos medias figuras",
+   "thumbnail": "A 64 px se debe reconocer: dos medias figuras. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Horizontal / vertical",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "tactical_eclipse",
+   "name": "Eclipse táctico",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "gloomweaver"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/tactical_eclipse.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Penumbra de 5x5 a 4 casillas o menos hasta el final de la ronda siguiente. Cada héroe dentro gana 2 de movimiento. Cuesta 2 de fatiga.",
+   "subject": "Disco oscuro que tapa la luna sobre unos tejados",
+   "action": "La sombra cae sobre la calle como un telón",
+   "composition": "Disco en el tercio alto, siluetas abajo",
+   "materials": "Humo denso, seda oscura, vidrio ahumado, acero mate",
+   "light": "Casi todo en sombra; un filo de luz fría recorta el contorno",
+   "palette": [
+    "#3f2f5c",
+    "#8a76b0",
+    "#0c0a12",
+    "#cfc3e6"
+   ],
+   "background": "Callejón de tejados bajos, farol apagándose al fondo",
+   "silhouette": "Corona alrededor de un disco",
+   "thumbnail": "A 64 px se debe reconocer: corona alrededor de un disco. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con siluetas / sin ellas",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "quick_hands",
+   "name": "Manos rápidas",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "veinseeker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/quick_hands.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "La primera vez que interactúas o buscas en cada turno, ganas 2 de movimiento.",
+   "subject": "Manos ágiles sobre una cerradura",
+   "action": "El último perno salta mientras la otra mano ya recoge",
+   "composition": "Primer plano, ganzúas en abanico",
+   "materials": "Latón, muelles de acero, cuerda, madera de entibar, polvo de mena",
+   "light": "Lámpara de minero colgada arriba, luz ocre y concentrada",
+   "palette": [
+    "#70571a",
+    "#d8b04a",
+    "#17120a",
+    "#8a5a2a"
+   ],
+   "background": "Galería de mina apuntalada, veta brillante en la roca",
+   "silhouette": "Dos manos y una cerradura",
+   "thumbnail": "A 64 px se debe reconocer: dos manos y una cerradura. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Cofre / puerta",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "step_trap",
+   "name": "Trampa de paso",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "veinseeker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/step_trap.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Coloca una trampa visible en una casilla libre a 3 casillas o menos durante 3 rondas (máximo 1). El primer enemigo que la pisa se detiene y sufre 2 de daño. Cuesta 1 de fatiga.",
+   "subject": "Cepo de muelles medio cubierto de polvo",
+   "action": "La placa cede bajo una garra",
+   "composition": "Baja, dientes en primer término",
+   "materials": "Latón, muelles de acero, cuerda, madera de entibar, polvo de mena",
+   "light": "Lámpara de minero colgada arriba, luz ocre y concentrada",
+   "palette": [
+    "#70571a",
+    "#d8b04a",
+    "#17120a",
+    "#8a5a2a"
+   ],
+   "background": "Galería de mina apuntalada, veta brillante en la roca",
+   "silhouette": "Mandíbula abierta",
+   "thumbnail": "A 64 px se debe reconocer: mandíbula abierta. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Abierto / cerrándose",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "favorable_angle",
+   "name": "Ángulo favorable",
+   "type": "skill",
+   "kind": "reaction",
+   "specializations": [
+    "veinseeker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/favorable_angle.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando un aliado empuja o arrastra a un enemigo a 5 casillas o menos, o cae en tu trampa, tu próximo ataque contra él hace +2 de daño. Cuesta 1 de fatiga.",
+   "subject": "Mirada entre dos puntales de mina",
+   "action": "El enemigo tropieza justo en la línea de tiro",
+   "composition": "Marco natural en uve, enemigo al fondo",
+   "materials": "Latón, muelles de acero, cuerda, madera de entibar, polvo de mena",
+   "light": "Lámpara de minero colgada arriba, luz ocre y concentrada",
+   "palette": [
+    "#70571a",
+    "#d8b04a",
+    "#17120a",
+    "#8a5a2a"
+   ],
+   "background": "Galería de mina apuntalada, veta brillante en la roca",
+   "silhouette": "Uve con un punto",
+   "thumbnail": "A 64 px se debe reconocer: uve con un punto. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Empujón / trampa",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "calculated_haul",
+   "name": "Botín calculado",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "veinseeker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/calculated_haul.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Un aliado a 3 casillas o menos recibe lo que más le falta: se libra de un estado; si no tiene ninguno, recupera 2 de fatiga; si tampoco, hace +2 de daño en su próximo ataque. No gasta acción. Cuesta 1 de fatiga.",
+   "subject": "Morral abierto del que sale lo justo",
+   "action": "Una mano lanza un frasco a otra que ya lo espera",
+   "composition": "Frasco en el aire, en el centro",
+   "materials": "Latón, muelles de acero, cuerda, madera de entibar, polvo de mena",
+   "light": "Lámpara de minero colgada arriba, luz ocre y concentrada",
+   "palette": [
+    "#70571a",
+    "#d8b04a",
+    "#17120a",
+    "#8a5a2a"
+   ],
+   "background": "Galería de mina apuntalada, veta brillante en la roca",
+   "silhouette": "Dos manos y un frasco",
+   "thumbnail": "A 64 px se debe reconocer: dos manos y un frasco. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Frasco / venda / piedra de afilar",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "ember_signal",
+   "name": "Señal del rescoldo",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "embermediator"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/ember_signal.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Enlaza a un aliado a 4 casillas o menos hasta el final de la ronda siguiente: el próximo ataque que lo hiera hace 2 menos de daño y el enlace se apaga. Cuesta 1 de fatiga.",
+   "subject": "Hebra de brasa que une dos muñecas",
+   "action": "La hebra se tensa y desvía un golpe",
+   "composition": "Manos en los bordes, hebra en arco",
+   "materials": "Piedra pulida por el uso, lana cruda, pluma negra, brasa",
+   "light": "Brasa verde azulada entre las manos, resto en penumbra",
+   "palette": [
+    "#1f5c55",
+    "#6fc0ae",
+    "#0e1514",
+    "#e0c79a"
+   ],
+   "background": "Círculo de piedras en un páramo, cuervos al fondo",
+   "silhouette": "Arco entre dos puntos",
+   "thumbnail": "A 64 px se debe reconocer: arco entre dos puntos. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Manos / cayado y mano",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "memory_of_living",
+   "name": "Memoria de los vivos",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "embermediator"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/memory_of_living.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Una vez por ronda, cuando tu enlace protege a su aliado, recuperas 1 de fatiga y él 1 ♥.",
+   "subject": "Rostros apenas insinuados en el humo de una vela",
+   "action": "El humo se inclina hacia un herido",
+   "composition": "Vela abajo, humo que ocupa el resto; ningún rostro reconocible",
+   "materials": "Piedra pulida por el uso, lana cruda, pluma negra, brasa",
+   "light": "Brasa verde azulada entre las manos, resto en penumbra",
+   "palette": [
+    "#1f5c55",
+    "#6fc0ae",
+    "#0e1514",
+    "#e0c79a"
+   ],
+   "background": "Círculo de piedras en un páramo, cuervos al fondo",
+   "silhouette": "Llama con volutas",
+   "thumbnail": "A 64 px se debe reconocer: llama con volutas. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Dos volutas / cuatro",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "threshold_guide",
+   "name": "Guía del umbral",
+   "type": "skill",
+   "kind": "reaction",
+   "specializations": [
+    "embermediator"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/threshold_guide.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando termina un ataque contra tu aliado enlazado, si sigue en pie y hay una casilla mejor, da un paso para apartarse. El enlace se apaga. Cuesta 1 de fatiga.",
+   "subject": "Cuervo que tira de una manga",
+   "action": "Aparta a alguien de una hoja que cae",
+   "composition": "El cuervo arriba, la hoja en diagonal",
+   "materials": "Piedra pulida por el uso, lana cruda, pluma negra, brasa",
+   "light": "Brasa verde azulada entre las manos, resto en penumbra",
+   "palette": [
+    "#1f5c55",
+    "#6fc0ae",
+    "#0e1514",
+    "#e0c79a"
+   ],
+   "background": "Círculo de piedras en un páramo, cuervos al fondo",
+   "silhouette": "Ala y filo",
+   "thumbnail": "A 64 px se debe reconocer: ala y filo. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Cuervo / mano de humo",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "memory_circle",
+   "name": "Círculo de memoria",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "embermediator"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/memory_circle.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Tu enlace se abre en una zona de 3x3 alrededor de ese aliado hasta el final de la ronda siguiente. Los héroes dentro curan 2 ahora, y 2 más al empezar su turno en ella. Cuesta 2 de fatiga.",
+   "subject": "Círculo de piedras con velas y gente sentada",
+   "action": "Las heridas se cierran a la luz del centro",
+   "composition": "Cenital inclinada",
+   "materials": "Piedra pulida por el uso, lana cruda, pluma negra, brasa",
+   "light": "Brasa verde azulada entre las manos, resto en penumbra",
+   "palette": [
+    "#1f5c55",
+    "#6fc0ae",
+    "#0e1514",
+    "#e0c79a"
+   ],
+   "background": "Círculo de piedras en un páramo, cuervos al fondo",
+   "silhouette": "Anillo de puntos claros",
+   "thumbnail": "A 64 px se debe reconocer: anillo de puntos claros. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Cinco piedras / ocho",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "shelter_light",
+   "name": "Luz de refugio",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "lightwarden"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/shelter_light.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Tú o un aliado a 4 casillas o menos ganáis Escudado 2 durante 2 rondas y, a media vida o menos, curáis 3. Cuesta 1 de fatiga.",
+   "subject": "Lámpara de latón que alguien alza sobre un herido",
+   "action": "La luz forma una bóveda y la lluvia resbala por ella",
+   "composition": "Lámpara en el tercio alto, bóveda debajo",
+   "materials": "Latón repujado, vidrio soplado, lino, cera",
+   "light": "Lámpara de latón como fuente única, oro cálido con caída rápida",
+   "palette": [
+    "#8a6414",
+    "#e6c05a",
+    "#1c150b",
+    "#fff0c4"
+   ],
+   "background": "Hospital de campaña: lona, camillas desenfocadas",
+   "silhouette": "Casa hecha de luz",
+   "thumbnail": "A 64 px se debe reconocer: casa hecha de luz. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Lluvia / ceniza",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "vigil",
+   "name": "Vigilia",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "lightwarden"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/vigil.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Una vez por ronda, al usar una carta de apoyo sobre otro héroe sumas 1 ▲ a tu próxima defensa.",
+   "subject": "Silla junto a una camilla, lámpara encendida",
+   "action": "Alguien vela con la mano sobre un escudo apoyado",
+   "composition": "Interior estrecho, figura de espaldas",
+   "materials": "Latón repujado, vidrio soplado, lino, cera",
+   "light": "Lámpara de latón como fuente única, oro cálido con caída rápida",
+   "palette": [
+    "#8a6414",
+    "#e6c05a",
+    "#1c150b",
+    "#fff0c4"
+   ],
+   "background": "Hospital de campaña: lona, camillas desenfocadas",
+   "silhouette": "Llama y respaldo",
+   "thumbnail": "A 64 px se debe reconocer: llama y respaldo. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Noche / alba",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "steady_hand",
+   "name": "Mano firme",
+   "type": "skill",
+   "kind": "reaction",
+   "specializations": [
+    "lightwarden"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/steady_hand.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando se agota o caduca un Escudado que diste tú, ese aliado cura 2 si sigue en pie. Cuesta 1 de fatiga.",
+   "subject": "Mano que cose a la luz de la lámpara",
+   "action": "El pulso no tiembla aunque el escudo de luz se apaga",
+   "composition": "Primer plano de aguja e hilo",
+   "materials": "Latón repujado, vidrio soplado, lino, cera",
+   "light": "Lámpara de latón como fuente única, oro cálido con caída rápida",
+   "palette": [
+    "#8a6414",
+    "#e6c05a",
+    "#1c150b",
+    "#fff0c4"
+   ],
+   "background": "Hospital de campaña: lona, camillas desenfocadas",
+   "silhouette": "Aguja con hilo en curva",
+   "thumbnail": "A 64 px se debe reconocer: aguja con hilo en curva. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Aguja / venda",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "moving_sanctuary",
+   "name": "Santuario móvil",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "lightwarden"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/moving_sanctuary.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Zona de 3x3 que te acompaña hasta el final de la ronda siguiente. Quien empieza su turno dentro cura 2 si está herido; si no, gana Escudado 1. Cuesta 2 de fatiga.",
+   "subject": "Procesión corta bajo un palio de luz",
+   "action": "El palio avanza con quien lleva la lámpara",
+   "composition": "Lateral, de izquierda a derecha",
+   "materials": "Latón repujado, vidrio soplado, lino, cera",
+   "light": "Lámpara de latón como fuente única, oro cálido con caída rápida",
+   "palette": [
+    "#8a6414",
+    "#e6c05a",
+    "#1c150b",
+    "#fff0c4"
+   ],
+   "background": "Hospital de campaña: lona, camillas desenfocadas",
+   "silhouette": "Tejado sobre tres figuras",
+   "thumbnail": "A 64 px se debe reconocer: tejado sobre tres figuras. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con lona / solo luz",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "marching_beat",
+   "name": "Compás de marcha",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "echochronicler"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/marching_beat.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Marca un motivo que te acompaña hasta el final de la ronda siguiente. Los héroes que empiezan su turno a 2 casillas o menos de ti ganan 2 de movimiento y curan 1. Cuesta 1 de fatiga.",
+   "subject": "Pies que marcan el mismo paso sobre un camino",
+   "action": "Las cuerdas del salterio vibran al ritmo",
+   "composition": "Baja, pies en fila y cuerdas superpuestas en primer término",
+   "materials": "Madera barnizada, cuerda de tripa, bronce con verdín, vitela",
+   "light": "Tarde baja por una ventana de campanario, motas doradas",
+   "palette": [
+    "#74421a",
+    "#d29a4c",
+    "#1a110a",
+    "#efd9ae"
+   ],
+   "background": "Campanario en ruinas con una campana rajada",
+   "silhouette": "Pasos regulares",
+   "thumbnail": "A 64 px se debe reconocer: pasos regulares. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Tierra / piedra",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "motif_answer",
+   "name": "Respuesta al motivo",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "echochronicler"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/motif_answer.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "El primer aliado que se mueve gracias a tu motivo en cada ronda hace además +1 de daño en su próximo ataque.",
+   "subject": "Campana pequeña que contesta a otra grande",
+   "action": "El sonido se ve como dos ondas que encajan",
+   "composition": "Las dos campanas en diagonal",
+   "materials": "Madera barnizada, cuerda de tripa, bronce con verdín, vitela",
+   "light": "Tarde baja por una ventana de campanario, motas doradas",
+   "palette": [
+    "#74421a",
+    "#d29a4c",
+    "#1a110a",
+    "#efd9ae"
+   ],
+   "background": "Campanario en ruinas con una campana rajada",
+   "silhouette": "Dos campanas",
+   "thumbnail": "A 64 px se debe reconocer: dos campanas. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Bronce / plata",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "cadence_change",
+   "name": "Cambio de cadencia",
+   "type": "skill",
+   "kind": "reaction",
+   "specializations": [
+    "echochronicler"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/cadence_change.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando un ataque va a alcanzar a un aliado a media vida o menos dentro de tu motivo, el motivo termina y ese aliado suma 2 ▲ a esa defensa. Cuesta 1 de fatiga.",
+   "subject": "Cuerda que se rompe y corta un golpe en el aire",
+   "action": "La onda frena una espada a un palmo de un hombro",
+   "composition": "Espada por la izquierda, cuerda por la derecha",
+   "materials": "Madera barnizada, cuerda de tripa, bronce con verdín, vitela",
+   "light": "Tarde baja por una ventana de campanario, motas doradas",
+   "palette": [
+    "#74421a",
+    "#d29a4c",
+    "#1a110a",
+    "#efd9ae"
+   ],
+   "background": "Campanario en ruinas con una campana rajada",
+   "silhouette": "Línea ondulada contra línea recta",
+   "thumbnail": "A 64 px se debe reconocer: línea ondulada contra línea recta. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Espada / maza",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "ember_chorus",
+   "name": "Coro del rescoldo",
+   "type": "skill",
+   "kind": "active",
+   "specializations": [
+    "echochronicler"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/ember_chorus.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Consume tu motivo: cada héroe a 3 casillas o menos recupera 1 de fatiga, gana 2 de movimiento y hace +1 de daño en su próximo ataque. Cuesta 2 de fatiga.",
+   "subject": "Grupo de espaldas que canta alrededor de una brasa",
+   "action": "El aliento de todos se junta en una sola llama alta",
+   "composition": "Simétrica, llama en el centro",
+   "materials": "Madera barnizada, cuerda de tripa, bronce con verdín, vitela",
+   "light": "Tarde baja por una ventana de campanario, motas doradas",
+   "palette": [
+    "#74421a",
+    "#d29a4c",
+    "#1a110a",
+    "#efd9ae"
+   ],
+   "background": "Campanario en ruinas con una campana rajada",
+   "silhouette": "Llama coronada de siluetas",
+   "thumbnail": "A 64 px se debe reconocer: llama coronada de siluetas. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Tres voces / cuatro",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "furnace_temper",
+   "name": "Temple del horno",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "dawnsmith"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/furnace_temper.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Tus ataques contra un enemigo Ardiendo hacen +1 de daño.",
+   "subject": "Cabeza de martillo de forja al rojo sobre el yunque",
+   "action": "Golpea algo que ya arde y la llama se vuelve blanca",
+   "composition": "Martillo en el centro, chispas en abanico; sin rostro ni figura completa",
+   "materials": "Hierro al rojo, delantal de cuero, latón, escoria",
+   "light": "Boca de horno a la derecha, naranja intenso; frente en sombra",
+   "palette": [
+    "#8a3a10",
+    "#ff8a2a",
+    "#160d08",
+    "#ffd9a0"
+   ],
+   "background": "Forja de aldea con el yunque a contraluz",
+   "silhouette": "Martillo con corona de chispas",
+   "thumbnail": "A 64 px se debe reconocer: martillo con corona de chispas. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Yunque / escudo enemigo",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "last_sheaf",
+   "name": "La última gavilla",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "sunreaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/last_sheaf.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Una vez por ronda, si un solo golpe tuyo hiere a dos o más enemigos, recuperas 1 de fatiga y sumas 1 ▲ a tu próxima defensa.",
+   "subject": "Gavilla atada que queda en pie en un campo segado",
+   "action": "Una hoja ancha acaba de pasar; caen las últimas espigas",
+   "composition": "Gavilla centrada, arco del tajo detrás; sin rostro ni figura completa",
+   "materials": "Paja, espiga, acero de hoz ancha, lino sudado",
+   "light": "Sol de siega alto, sombras cortas y duras",
+   "palette": [
+    "#7d5a08",
+    "#f2b824",
+    "#2a1c08",
+    "#8c2f1a"
+   ],
+   "background": "Trigal a medio segar, polvo dorado",
+   "silhouette": "Haz atado por la cintura",
+   "thumbnail": "A 64 px se debe reconocer: haz atado por la cintura. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Una gavilla / tres",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "house_round",
+   "name": "Invita la casa",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "lastcaller"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/house_round.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Cuando tu Carcajada le devuelve el aliento a un héroe, su próximo ataque hace además +1 de daño.",
+   "subject": "Jarras de estaño que chocan sobre la barra",
+   "action": "La espuma salta y una vuelve a llenarse sola",
+   "composition": "Cuatro jarras en estrella; solo manos",
+   "materials": "Madera con cercos de jarra, estaño, vidrio, espuma",
+   "light": "Candiles de taberna detrás, reflejo azul de la calle mojada",
+   "palette": [
+    "#1d5673",
+    "#4fb4ec",
+    "#120f10",
+    "#e0a050"
+   ],
+   "background": "Barra de taberna a la hora de cerrar",
+   "silhouette": "Jarras en estrella",
+   "thumbnail": "A 64 px se debe reconocer: jarras en estrella. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Tres jarras / cuatro",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "roll_call",
+   "name": "Pasar lista",
+   "type": "skill",
+   "kind": "passive",
+   "specializations": [
+    "greyknight"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/roll_call.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Al empezar tu turno, si hay un compañero derribado o a media vida a 3 casillas o menos, los dos sumáis 2 ▲ a vuestra próxima defensa.",
+   "subject": "Lista de nombres sobre un casco, con un lápiz de cera",
+   "action": "Un nombre que iba a tacharse queda sin tachar",
+   "composition": "Papel en primer plano, patio al fondo; solo manos, texto ilegible",
+   "materials": "Malla sin brillo, paño gris, barro, papel de lista con cera",
+   "light": "Día nublado, luz plana con un claro detrás",
+   "palette": [
+    "#4b4a45",
+    "#b8ae96",
+    "#1b1a18",
+    "#7d8a6a"
+   ],
+   "background": "Patio de armas embarrado tras la batalla",
+   "silhouette": "Papel con renglones y una marca",
+   "thumbnail": "A 64 px se debe reconocer: papel con renglones y una marca. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Casco / tambor como mesa",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "watch_saber",
+   "name": "Sable de la Guardia",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "reaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/watch_saber.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "A una mano. Corte de sable: marfil + 1 carmesí + 1 ámbar; ✦: Perforante 2.",
+   "subject": "Sable curvo de una mano con guarda de lazo",
+   "action": "En reposo sobre paño rojo",
+   "composition": "Diagonal completa, sin cortes",
+   "materials": "Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "light": "Brasero bajo a la izquierda y luna fría detrás; el filo recoge las dos",
+   "palette": [
+    "#7a1f1c",
+    "#c4622d",
+    "#1a1310",
+    "#d8b27a"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Adarve de muralla de noche, almenas desenfocadas y ceniza en el aire",
+   "silhouette": "Media luna con lazo",
+   "thumbnail": "A 64 px se debe reconocer: media luna con lazo. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Envainado / desnudo; ha de servir de referencia para el modelo 3D",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "watch_dirk",
+   "name": "Hoja corta de la Guardia",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "reaper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/watch_dirk.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "A una mano, en la otra mano. Estocada corta: marfil + 1 carmesí, Perforante 2. Ataca por su cuenta: nunca suma sus dados a los del sable.",
+   "subject": "Hoja corta recta con guarda en ese",
+   "action": "En reposo, funda al lado",
+   "composition": "Vertical con la punta abajo",
+   "materials": "Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "light": "Brasero bajo a la izquierda y luna fría detrás; el filo recoge las dos",
+   "palette": [
+    "#7a1f1c",
+    "#c4622d",
+    "#1a1310",
+    "#d8b27a"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Adarve de muralla de noche, almenas desenfocadas y ceniza en el aire",
+   "silhouette": "Cruz corta",
+   "thumbnail": "A 64 px se debe reconocer: cruz corta. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con funda / sin ella; ha de servir de referencia para el modelo 3D",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "ash_reliquary",
+   "name": "Relicario de ceniza",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "ashkeeper"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/ash_reliquary.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Guarda los vestigios. Muestra Recoger vestigios.",
+   "subject": "Caja de hueso y hierro colgada de una cadena",
+   "action": "Una rendija deja escapar ceniza",
+   "composition": "Tres cuartos, cadena hacia arriba",
+   "materials": "Ceniza en suspensión, hueso, hollín, arcilla agrietada",
+   "light": "Gris difuso de turbera con un punto de brasa en el centro",
+   "palette": [
+    "#46403d",
+    "#9c958c",
+    "#171514",
+    "#c4622d"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Turbera al anochecer, niebla baja y juncos quemados",
+   "silhouette": "Caja con cadena",
+   "thumbnail": "A 64 px se debe reconocer: caja con cadena. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Abierta / cerrada",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "veil_orrery",
+   "name": "Orbe del Velo",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "veilwright"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/veil_orrery.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Anillos que señalan dónde cede el espacio. Muestra Punto de anclaje.",
+   "subject": "Esfera de anillos de latón con un hueco en el centro",
+   "action": "Los anillos giran a distinto ritmo",
+   "composition": "Centrada, luz violeta desde el hueco",
+   "materials": "Latón con pátina, vidrio, tela rígida por el viento, piedra partida",
+   "light": "Dos luces que no concuerdan: luna a un lado y violeta desde el pliegue",
+   "palette": [
+    "#3b3a7d",
+    "#8f8fe0",
+    "#0f0f1c",
+    "#d9d6f2"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Claustro cuyos arcos se repiten en ángulos imposibles",
+   "silhouette": "Esfera de anillos",
+   "thumbnail": "A 64 px se debe reconocer: esfera de anillos. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Tres anillos / cuatro",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "smoke_glass",
+   "name": "Cristal de humo",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "gloomweaver"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/smoke_glass.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Dentro no deja de anochecer. Muestra Huella velada.",
+   "subject": "Frasco plano de vidrio ahumado",
+   "action": "Dentro hay un cielo de noche que se mueve",
+   "composition": "Centrado, contraluz",
+   "materials": "Humo denso, seda oscura, vidrio ahumado, acero mate",
+   "light": "Casi todo en sombra; un filo de luz fría recorta el contorno",
+   "palette": [
+    "#3f2f5c",
+    "#8a76b0",
+    "#0c0a12",
+    "#cfc3e6"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Callejón de tejados bajos, farol apagándose al fondo",
+   "silhouette": "Gota aplastada",
+   "thumbnail": "A 64 px se debe reconocer: gota aplastada. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con tapón / colgado",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "vein_tools",
+   "name": "Herramientas de veta",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "veinseeker"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/vein_tools.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Ganzúas, cuñas y un muelle de trampa. Muestra Manos rápidas.",
+   "subject": "Rollo de cuero con ganzúas, cuñas y un muelle",
+   "action": "A medio desenrollar sobre madera",
+   "composition": "Picado, herramientas en abanico",
+   "materials": "Latón, muelles de acero, cuerda, madera de entibar, polvo de mena",
+   "light": "Lámpara de minero colgada arriba, luz ocre y concentrada",
+   "palette": [
+    "#70571a",
+    "#d8b04a",
+    "#17120a",
+    "#8a5a2a"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Galería de mina apuntalada, veta brillante en la roca",
+   "silhouette": "Abanico de útiles",
+   "thumbnail": "A 64 px se debe reconocer: abanico de útiles. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Cuero oscuro / claro",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "stone_reliquary",
+   "name": "Relicario de piedra",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "embermediator"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/stone_reliquary.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "Una brasa que no quema la mano. Muestra Señal del rescoldo.",
+   "subject": "Piedra pulida hueca con una brasa dentro",
+   "action": "La brasa late sin quemar la mano que la sostiene",
+   "composition": "Mano abierta desde abajo",
+   "materials": "Piedra pulida por el uso, lana cruda, pluma negra, brasa",
+   "light": "Brasa verde azulada entre las manos, resto en penumbra",
+   "palette": [
+    "#1f5c55",
+    "#6fc0ae",
+    "#0e1514",
+    "#e0c79a"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Círculo de piedras en un páramo, cuervos al fondo",
+   "silhouette": "Huevo con grieta clara",
+   "thumbnail": "A 64 px se debe reconocer: huevo con grieta clara. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "En la mano / sobre lana",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "brass_lamp",
+   "name": "Lámpara de latón",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "lightwarden"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/brass_lamp.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "La llama se inclina hacia los heridos. Muestra Luz de refugio.",
+   "subject": "Lámpara de mano de latón con vidrio facetado",
+   "action": "La llama se inclina hacia un lado",
+   "composition": "Tres cuartos, asa a la izquierda",
+   "materials": "Latón repujado, vidrio soplado, lino, cera",
+   "light": "Lámpara de latón como fuente única, oro cálido con caída rápida",
+   "palette": [
+    "#8a6414",
+    "#e6c05a",
+    "#1c150b",
+    "#fff0c4"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Hospital de campaña: lona, camillas desenfocadas",
+   "silhouette": "Farol con asa",
+   "thumbnail": "A 64 px se debe reconocer: farol con asa. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Encendida / apagada",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  },
+  {
+   "id": "echo_psaltery",
+   "name": "Salterio del eco",
+   "type": "item",
+   "kind": "item",
+   "specializations": [
+    "echochronicler"
+   ],
+   "status": "ART_PENDING",
+   "file": "apps/web/public/assets/illustrations/echo_psaltery.webp",
+   "placeholder": "Emblema grabado provisional (art/scripts/spec-plates.mjs)",
+   "rules": "A una mano. Diez cuerdas y una campana rota. Muestra Compás de marcha.",
+   "subject": "Salterio trapezoidal de diez cuerdas con una campana rota engastada",
+   "action": "Una cuerda todavía vibra",
+   "composition": "Diagonal, cuerdas en fuga",
+   "materials": "Madera barnizada, cuerda de tripa, bronce con verdín, vitela",
+   "light": "Tarde baja por una ventana de campanario, motas doradas",
+   "palette": [
+    "#74421a",
+    "#d29a4c",
+    "#1a110a",
+    "#efd9ae"
+   ],
+   "background": "Paño oscuro o madera; detrás, muy desenfocado: Campanario en ruinas con una campana rajada",
+   "silhouette": "Trapecio con líneas",
+   "thumbnail": "A 64 px se debe reconocer: trapecio con líneas. Motivo en el 70 % central, sin detalle importante en las esquinas",
+   "variants": "Con correa / sin ella",
+   "negative": "texto, letras, números, marcos o símbolos de cartas comerciales, logotipos, marcas de agua, figuras chibi o de juguete, estilo anime, plástico, brillo digital, dedos de más, manos deformes, rostros reconocibles, retrato de ningún héroe de ASHES, armas modernas, sangre explícita"
+  }
+ ]
+}

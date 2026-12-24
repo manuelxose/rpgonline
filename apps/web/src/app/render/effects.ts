@@ -1,6 +1,6 @@
 /** Short-lived combat effects. Kept restrained: small particle counts, additive sprites, no bloom. */
 import * as THREE from 'three';
-import { BEASTS } from '@aoth/game-core';
+import { BEASTS, CATALOG_CARDS, ITEMS, type Theme } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote' | 'blood';
@@ -57,7 +57,13 @@ interface Live { update(dt: number): boolean; dispose(): void }
 
 // Each line describes the shape, enamel colour, radial extent and number of elements.
 type Motif = 'cut' | 'ward' | 'ray' | 'shell' | 'coil' | 'shards' | 'seal' | 'wave' | 'sun';
+/** Light of the catalogue's weapons, by what they are made of (docs/OBJETOS.md). */
+const HUE: Record<Theme, number> = { forge: 0xff9a4a, bone: 0xeadfbe, crystal: 0xa9b6ff, root: 0xa9c56a, marsh: 0x79c7a8, ruin: 0xd8b98a, ash: 0xb9b2ab, ice: 0xbfe6ff, fire: 0xff7a2a, light: 0xffe2a0, shadow: 0xb48ad6 };
 const motifs: Record<string, [Motif, number, number, number]> = {
+  ...Object.fromEntries(Object.values(CATALOG_CARDS).map((a): [string, [Motif, number, number, number]] => {
+    const hue = HUE[(ITEMS[a.weapon!]?.theme ?? 'ruin') as Theme];
+    return [a.id, a.style === 'melee' ? ['cut', hue, .6, 2] : a.style === 'ranged' ? ['ray', hue, .09, 1] : ['shards', hue, .62, 9]];
+  })),
   returning_blade: ['cut', 0xffc878, .56, 2],
   // El Bosque de Ceniza Fría
   hound_bite: ['cut', 0xff8a3a, .46, 2],
@@ -204,6 +210,25 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   hold_the_line: ['shell', 0xdfe6f5, .6, 4],
   last_round: ['wave', 0x6fc4f4, 1.3, 4],
   to_the_last: ['cut', 0xe9dfc8, .7, 8],
+  // specializations (docs/especializaciones): existing shapes in each one's colour, provisional until their own VFX
+  saber_cut: ['cut', 0xffe0b0, .7, 1], dirk_lunge: ['ray', 0xffc9a0, .09, 1], steel_step: ['cut', 0xd9a27a, .5, 2],
+  iron_rhythm: ['cut', 0xff9a6a, .6, 2], ashen_feint: ['coil', 0xb8a89a, .42, 2], breach_dance: ['wave', 0xff7a4a, 1.1, 3],
+  guard_formation: ['shell', 0x9fc0e8, .6, 4], firm_footing: ['wave', 0xb9c4d0, .6, 2], iron_escort: ['ward', 0x9fc0e8, .6, 6],
+  walking_wall: ['ward', 0xb9c4d0, 1.2, 8], savage_pulse: ['wave', 0xff5a3a, .9, 3], hardened_hide: ['shell', 0xc98a5a, .6, 4],
+  rupture_blow: ['wave', 0xe7a070, .85, 2], last_gasp_flash: ['sun', 0xff6a3a, 1.1, 8], trace_seal: ['seal', 0xff9a3c, .45, 5],
+  latent_resonance: ['wave', 0xffb060, .8, 2], threshold_closing: ['ward', 0xff9a3c, .7, 5], convergence: ['seal', 0xffc46b, 1.2, 10],
+  gather_vestiges: ['coil', 0xc8beb4, .4, 3], soot_servant: ['coil', 0x9c958c, .5, 4], veil_of_remains: ['shell', 0x9c958c, .6, 5],
+  ember_pact: ['sun', 0xffa060, .7, 6], anchor_point: ['seal', 0x8fa8ff, .4, 4], position_echo: ['wave', 0x8fa8ff, .7, 2],
+  space_fold: ['coil', 0x8f8fff, .45, 3], impossible_chamber: ['ward', 0x7a6cff, 1.3, 8], read_trail: ['wave', 0xbfe08a, 1.2, 2],
+  high_post: ['ward', 0x9adf8a, .5, 5], containing_shot: ['ray', 0xaee89a, .08, 1], terrain_mastery: ['wave', 0x6fce7a, 1.7, 3],
+  veiled_trail: ['coil', 0x8a76b0, .7, 4], shade_edge: ['cut', 0x9a86c8, .5, 2], veil_slip: ['coil', 0x8a76b0, .42, 3],
+  tactical_eclipse: ['seal', 0x8a76b0, 1.4, 9], quick_hands: ['cut', 0xe8cf8a, .4, 2], step_trap: ['seal', 0xd8b04a, .4, 6],
+  favorable_angle: ['ray', 0xe8cf6a, .07, 1], calculated_haul: ['coil', 0xe8cf6a, .4, 3], ember_signal: ['coil', 0x7fd8c4, .42, 3],
+  memory_of_living: ['coil', 0x9fe8d4, .36, 2], threshold_guide: ['wave', 0x7fd8c4, .6, 2], memory_circle: ['seal', 0x7fd8c4, 1.2, 8],
+  shelter_light: ['shell', 0xffe2a0, .62, 6], vigil: ['ward', 0xffe2a0, .5, 5], steady_hand: ['coil', 0xffe8b0, .4, 3],
+  moving_sanctuary: ['sun', 0xffe2a0, 1.1, 8], marching_beat: ['wave', 0xe0b354, 1.3, 3], motif_answer: ['wave', 0xf0c878, .6, 2],
+  cadence_change: ['shell', 0xe0b354, .6, 5], ember_chorus: ['wave', 0xffb860, 1.7, 4], furnace_temper: ['coil', 0xff8a2a, .4, 3],
+  last_sheaf: ['cut', 0xf2c84a, .7, 3], house_round: ['wave', 0x6fc4f4, .8, 2], roll_call: ['shell', 0xe9dfc8, .6, 4],
 };
 // The expansion's creatures read theirs from their own sheet: what the action does gives the shape, their colour the enamel.
 for (const { color, size, hit, act, trait } of Object.values(BEASTS)) {

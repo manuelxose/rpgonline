@@ -6,8 +6,9 @@ import { painted } from './desk';
 import { H, W, along, path, progress, road, type Pt } from './geometry';
 
 let copies = 0;
-const ROADS = new Map(BOOKS.flatMap(book => book.routes.map(r => [r, road(book, r)] as const)));
-export const roadOf = (r: Route): Pt[] => ROADS.get(r)!;
+// by id, not by object: a party with stand-ins reads a copy of the book (`castBook`)
+const ROADS = new Map(BOOKS.flatMap(book => book.routes.map(r => [r.id, road(book, r)] as const)));
+export const roadOf = (r: Route): Pt[] => ROADS.get(r.id)!;
 
 /**
  * The world map, in layers: ink terrain, painted terrain where the party has been, fog, roads, markers, names and the party.

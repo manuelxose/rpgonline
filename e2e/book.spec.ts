@@ -43,14 +43,20 @@ async function readUntil(p: Page, done: (b: BookProgress) => boolean, prefer: Re
 /** At the entrance of the first dungeon every hero picks a class (REGLAMENTO §19): the first of each pair. */
 async function enlist(p: Page) {
   await pages(p).getByTestId('tell-all').click({ timeout: 2000 }).catch(() => {});
-  for (const [hero, cls] of [['kael', 'bulwark'], ['sylra', 'arrow'], ['eldric', 'pyromancer'], ['maelis', 'warden']]) {
-    await pages(p).getByTestId(`class-${hero}-${cls}`).click();
-    await expect.poll(async () => (await prog(p)).party[hero]?.cls).toBe(cls);
+  for (const [hero, cls] of [['kael', 'bastion'], ['sylra', 'watcher'], ['eldric', 'sealwright'], ['maelis', 'lightwarden']]) {
+    // a page that has just turned ignores clicks for a moment: retry until the step lands
+    await expect(async () => {
+      if ((await prog(p)).party[hero]?.cls !== cls) await pages(p).getByTestId(`class-${hero}-${cls}`).click({ timeout: 1000 });
+      expect((await prog(p)).party[hero]?.cls).toBe(cls);
+    }).toPass({ timeout: 20_000 });
   }
 }
 async function travel(p: Page, to: string) {
   await pages(p).getByTestId(`go-${to}`).click();
-  await pages(p).getByTestId('set-out').click();
+  await expect(async () => { // a page just opened ignores clicks for 350 ms (Desk.act)
+    if ((await prog(p)).phase === 'map') await pages(p).getByTestId('set-out').click({ timeout: 1500 });
+    expect((await prog(p)).phase).not.toBe('map');
+  }).toPass({ timeout: 20_000 });
 }
 
 test('la biblioteca conserva cada volumen y su mapa', async ({ page }) => {
@@ -194,7 +200,7 @@ test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I g
   await page.evaluate(() => {
     const { service, simulate } = (window as any).__aothBook;
     service.begin();
-    for (const [hero, cls] of Object.entries({ kael: 'bulwark', sylra: 'arrow', eldric: 'pyromancer', maelis: 'warden' })) {
+    for (const [hero, cls] of Object.entries({ kael: 'bastion', sylra: 'watcher', eldric: 'sealwright', maelis: 'lightwarden' })) {
       service.act({ type: 'class', hero, cls });
     }
     const advance = (until: string[]) => {
@@ -215,7 +221,7 @@ test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I g
   });
   await page.getByTestId('next-volume').click();
   await expect(page.getByTestId('mark-now')).toBeVisible();
-  expect((await prog(page)).party.kael.cls).toBe('bulwark');
+  expect((await prog(page)).party.kael.cls).toBe('bastion');
   await readUntil(page, b => b.phase === 'map');
   await page.getByTestId('close-book').click();
   await page.getByTestId('volume-vigilia').click();
@@ -417,7 +423,8 @@ test('en una escena se compra, se equipa y se sigue leyendo; lo agotado no vuelv
   await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_market');
   await expect(async () => {
     await pages(page).getByTestId('tell-all').click({ timeout: 500 }).catch(() => {});
-    await pages(page).getByTestId('book-shop').click({ timeout: 500 });
+    // a slow click can open the market and still time out
+    if (!(await pages(page).getByRole('heading', { name: 'El mercado de noche' }).count())) await pages(page).getByTestId('book-shop').click({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
   await expect(pages(page).getByRole('heading', { name: 'El mercado de noche' })).toBeVisible();
   await expect(pages(page).locator('[data-testid^=ware-]')).toHaveCount(5);
@@ -444,7 +451,8 @@ test('en una escena se compra, se equipa y se sigue leyendo; lo agotado no vuelv
   await openBook(page);
   await expect(async () => {
     await pages(page).getByTestId('tell-all').click({ timeout: 500 }).catch(() => {});
-    await pages(page).getByTestId('book-shop').click({ timeout: 500 });
+    // a slow click can open the market and still time out
+    if (!(await pages(page).getByRole('heading', { name: 'El mercado de noche' }).count())) await pages(page).getByTestId('book-shop').click({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
   await expect(pages(page).locator('[data-testid^=ware-]')).toHaveCount(4);
   await page.getByTestId('page-back').click();
@@ -552,18 +560,30 @@ test('fase de campaña: carta de clase, compra, reventa y elección de misión',
   await page.getByTestId('mark-now').click();
   await readUntil(page, (b) => b.phase === 'camp', { night_watch: 'sylra' });
 
-  // camp: every hero earned 1 XP; Kael buys a card of his class
+  // camp: every hero earned 1 XP; Kael buys a card of his specialization
   // a page that has just turned ignores clicks for a moment: retry until the step lands
   await expect(async () => {
     if ((await prog(page)).party.kael.skills?.length === 0) await pages(page).getByTestId('learn-kael-interception').click({ timeout: 1000 });
     expect((await prog(page)).party.kael.skills).toEqual(['interception']);
   }).toPass({ timeout: 15_000 });
-  await expect(pages(page).getByTestId('learn-kael-challenge')).toBeDisabled(); // no XP left
+  await expect(pages(page).getByTestId('learn-kael-firm_footing')).toBeDisabled(); // no XP left
   await readUntil(page, (b) => b.phase === 'shop', { night_watch: 'sylra' });
 
   // market: the loot became 125 gold, plus the Crypt's prize of 25 per hero; buy the cheapest card laid out, then resell Kael's shield
   let b = await prog(page);
   expect(b.purse.gold).toBe(225);
+  await expect(page.locator('.leaf, .inked')).toHaveCount(0);
+  await page.screenshot({ path: 'docs/evidencias/13-mercado.jpg', quality: 80 });
+  // the five longest cards of the act still fit on the page
+  const over = await page.evaluate(async (long) => {
+    const s = (window as any).__aothBook.service, was = structuredClone(s.prog());
+    s.save({ ...was, market: { ...was.market, shown: long } });
+    await new Promise((r) => setTimeout(r, 300));
+    const stall = document.querySelector('.pages .stall')!.getBoundingClientRect(), most = Math.max(...[...document.querySelectorAll('.pages .stall li')].map((x) => x.getBoundingClientRect().bottom));
+    s.save(was);
+    return Math.round(most - stall.bottom);
+  }, Object.values(ITEMS).filter((i) => i.market === 1).sort((x, y) => (y.name + y.description).length - (x.name + x.description).length).slice(0, 5).map((i) => i.id));
+  expect(over).toBeLessThanOrEqual(1);
   const ware = [...b.market!.shown].sort((x, y) => ITEMS[x].price! - ITEMS[y].price!)[0];
   await expect(async () => {
     if ((await prog(page)).purse.gold === 225) {

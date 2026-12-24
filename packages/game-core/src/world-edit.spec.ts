@@ -110,7 +110,7 @@ describe('vegetación, plantillas y copias', () => {
     registerMap(d);
     try {
       const from = new Set<string>(), told = new Set<string>(), kept = new Set<string>();
-      for (const [seed, n] of [[23, 2], [1, 3], [2, 4], [4, 4]] as const) { // 23: two heroes who fall and stand up by turns
+      for (const [seed, n] of [[23, 2], [5, 3], [6, 4], [4, 4]] as const) { // 23: two heroes who fall and stand up by turns; 5 and 6 end badly and half badly
         const { state, events } = autoplay(createGame({ seed, mapId: d.id, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p'])), heroes: HERO_IDS.slice(0, n) }));
         expect(['victory', 'defeat']).toContain(state.phase);
         expect(state.round).toBeLessThan(30);

@@ -76,9 +76,10 @@ export function riteOptions<C extends Cell & { cost: number }>(ctx: Ctx, e: Unit
   const hearts = great ? Math.min(pays, mean(r.major.dice)) : r.minor.cost;
   const gain = great ? r.major.gain + hearts * testChance(attributeOf(e, r.major.test), s) : r.minor.gain;
   const left = c.limit - c.progress, ends = left <= (great ? r.major.gain : r.minor.gain);
-  const brims = ritePhase(c) === 2; // three quarters full: no blow is worth more than going on, or two heroes who take turns to fall could hold the last drop for ever
-  const score = 9 * Math.min(gain, left) + 12 * (c.progress / c.limit) + (ends ? 60 : brims ? 40 : 0) - hearts * (e.hp <= maxHpOf(e) * 0.4 ? 8 : 5);
-  const why = `rito ${c.progress}/${c.limit}, +${gain.toFixed(1)} por ${hearts.toFixed(1)} de vida${ends ? ', lo cierra' : brims ? ', está a punto de rebosar' : ''}`;
+  // no blow is worth more than going on once it is three quarters full or has stood still for three rounds: two heroes who take turns to fall would hold it for ever
+  const brims = ritePhase(c) === 2, still = s.round - (Number(s.flags['rite_at']) || s.round) >= 3;
+  const score = 9 * Math.min(gain, left) + 12 * (c.progress / c.limit) + (ends ? 60 : brims || still ? 40 : 0) - hearts * (e.hp <= maxHpOf(e) * 0.4 ? 8 : 5);
+  const why = `rito ${c.progress}/${c.limit}, +${gain.toFixed(1)} por ${hearts.toFixed(1)} de vida${ends ? ', lo cierra' : brims ? ', está a punto de rebosar' : still ? ', lleva tres rondas parado' : ''}`;
   return cells.filter((k) => map.areaAt(k.x, k.y, k.z) === r.area).map((k) => ({ score: score + riteStance(s, r, k) - 0.4 * k.cost, cell: k, ability: a, why }));
 }
 /** Mean ♥ of a pool. */
@@ -90,6 +91,7 @@ const mean = (dice: DieType[]) => dice.reduce((n, d) => n + ({ crimson: 1.5, amb
 export function celebrate(ctx: Ctx, e: Unit, a: AbilityDef): void {
   const { s, map } = ctx, r = riteBy(map, e);
   if (!r || !s.clock) return;
+  s.flags['rite_at'] = s.round;
   const great = a.special === 'invocation', seen = isUnitVisible(s, map, e);
   const passed = great && attributeTest(ctx, e, r.major.test, !seen);
   const dice = great ? rollDice(s, r.major.dice) : undefined;

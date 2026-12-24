@@ -123,9 +123,9 @@ export class CarriedGear {
   }
 
   update({equipment,inventory}: Loadout) {
-    const {weapon,offhand,trinket} = equipment;
+    const {weapon,offhand} = equipment, charms = [equipment.trinket,equipment.trinket2];
     const potions = ['healing_potion','antidote'].filter(id=>inventory.includes(id));
-    const key = [weapon,offhand,trinket,...potions].join('/');
+    const key = [weapon,offhand,...charms,...potions].join('/');
     if (this.key===key) return;
     this.key = key;
     this.clear();
@@ -178,8 +178,8 @@ export class CarriedGear {
         ? mount(offhand,back?'Chest':'WeaponL',back?[0,-66,-227]:[0,0,92],back?[-.24,Math.PI,0]:[0,.32,0]) : piece(offhand,back?'Chest':'WeaponL');
       if (it && back && offhand!=='reinforced_shield') { it.position.set(0,-.02,-.2); it.rotation.set(-.24,Math.PI,0); }
     }
-    if (trinket==='sacred_amulet') mount(trinket,'Chest',[0,18,150],[0,0,0]);
-    if (trinket==='arcane_ring') mount(trinket,this.kit?'HandR':'WeaponR',[-3,-4,8],[0,-1.28,0]);
+    if (charms.includes('sacred_amulet')) mount('sacred_amulet','Chest',[0,18,150],[0,0,0]);
+    if (charms.includes('arcane_ring')) mount('arcane_ring',this.kit?'HandR':'WeaponR',[-3,-4,8],[0,-1.28,0]);
     potions.forEach((id,i)=>mount(id,'Pelvis',this.kit ? [i ? 82 : -82,-38,this.belt/scale-14] : [i ? 96 : -96,-35,146],[.07,i ? .24 : -.24,i ? .13 : -.16]));
   }
 
