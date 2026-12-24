@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import {
   AUTO_GROUND, DRAFT_MAP_ID, ENEMIES, createGame, paintPath, paintRiver, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
   validateEnvironment, validateMapDef, walkableFromStart,
-  GameMap, type Cell, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
+  GameMap, type Biome, type Cell, type EnvironmentDef, type MapDef, type SculptOp, type UndergroundEnvironment,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { graphicsPreset } from '../core/settings';
@@ -45,7 +45,12 @@ function shade(hex: string, level: number): string {
   return `#${c(n >> 16)}${c((n >> 8) & 255)}${c(n & 255)}`;
 }
 const COLOR = Object.fromEntries(LEGEND.map((l) => [l.ch, l.color]));
-type Tool = ContourBrush | { kind: 'river' } | { kind: 'path' } | { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'erase' };
+type Tool = ContourBrush | { kind: 'river' } | { kind: 'path' } | { kind: 'char'; ch: string } | { kind: 'hero'; i: number } | { kind: 'enemy'; defId: string } | { kind: 'reinf' } | { kind: 'muster' } | { kind: 'erase' };
+/** Places a mustered fight can belong to (game-core encounter.ts). */
+const BIOMES: Record<Biome, string> = {
+  forge: 'Fragua', volcano: 'Volcán', mine: 'Mina', tower: 'Torre', mountain: 'Montaña', ruins: 'Ruinas', canal: 'Canal', coast: 'Costa', cave: 'Cueva', marsh: 'Marisma', cult: 'Culto', city: 'Ciudad', forest: 'Bosque',
+  road: 'Camino', crypt: 'Cripta', temple: 'Templo', graveyard: 'Cementerio', fortress: 'Fortaleza', sanctuary: 'Santuario', snow: 'Nieve', village: 'Aldea',
+};
 
 function blank(): MapDef {
   const w = 24, h = 18;
@@ -139,6 +144,10 @@ function load(): MapDef {
               </select>
               <label class="ed-check"><input type="checkbox" [checked]="onDeck()" (change)="onDeck.set($any($event.target).checked)" /> En la planta de arriba (z 1: tablero o roca sobre el subsuelo)</label>
               <button [class.on]="tool().kind === 'reinf'" (click)="tool.set({ kind: 'reinf' })"><i class="foe">r</i>Refuerzo del jefe</button>
+              <button data-testid="ed-tool-muster" [class.on]="tool().kind === 'muster'" title="Al empezar la partida reúne criaturas de ese lugar según el número de héroes" (click)="tool.set({ kind: 'muster' })"><i class="foe">⚔</i>Grupo según el lugar:</button>
+              <select data-testid="ed-biome" (change)="biome.set($any($event.target).value); tool.set({ kind: 'muster' })">
+                @for (b of biomes; track b[0]) { <option [value]="b[0]" [selected]="b[0] === biome()">{{ b[1] }}</option> }
+              </select>
               <button data-testid="ed-tool-erase" [class.on]="tool().kind === 'erase'" (click)="tool.set({ kind: 'erase' })"><i>✕</i>Quitar unidad</button>
             </div>
           }
@@ -197,6 +206,9 @@ function load(): MapDef {
                 <label class="ed-row">Escala {{ bd.scale ?? 1 }} <input type="range" min="0.5" max="2" step="0.05" [value]="bd.scale ?? 1" (change)="setEnv('backdrop', 'scale', +$any($event.target).value)" /></label>
                 <p class="ed-hint">Con fondo pintado el tablero flota como un diorama sobre la pintura del valle (con paralaje al mover la cámara); no se dibujan el valle 3D, las montañas ni las ruinas.</p>
               }
+              <label class="ed-row">Terreno <select data-testid="ed-terrain" (change)="setEnv('surroundings', 'terrain', $any($event.target).value)">
+                @for (k of terrains; track k.id) { <option [value]="k.id" [selected]="k.id === e.surroundings.terrain">{{ k.name }}</option> }
+              </select></label>
               <label class="ed-row">Árboles {{ e.surroundings.trees }} <input type="range" min="0" max="1" step="0.05" [value]="e.surroundings.trees" (change)="setEnv('surroundings', 'trees', +$any($event.target).value)" /></label>
               <label class="ed-check"><input type="checkbox" [checked]="e.surroundings.mountains" (change)="setEnv('surroundings', 'mountains', $any($event.target).checked)" /> Montañas</label>
               <label class="ed-check"><input type="checkbox" [checked]="e.surroundings.ruins" (change)="setEnv('surroundings', 'ruins', $any($event.target).checked)" /> Ruinas lejanas</label>
@@ -279,6 +291,8 @@ export class EditorComponent {
   readonly legend = LEGEND;
   readonly shipped = Object.values(MAPS).filter((m) => m.id !== DRAFT_MAP_ID);
   readonly enemyDefs = Object.values(ENEMIES);
+  readonly biomes = Object.entries(BIOMES) as [Biome, string][];
+  readonly biome = signal<Biome>('crypt');
   readonly rectKeys = ['x0', 'y0', 'x1', 'y1'] as const;
   readonly roles = [{ key: 'startArea', label: 'Inicio' }, { key: 'keyArea', label: 'Clave' }, { key: 'bossArea', label: 'Jefe' }] as const;
   readonly modes: { id: Mode; label: string }[] = [{ id: 'paint', label: 'Pintar' }, { id: 'height', label: 'Alturas' }, { id: 'ground', label: 'Suelo' }, { id: 'deck', label: 'Nivel 1' }, { id: 'under', label: 'Nivel −1' }, { id: 'env', label: 'Entorno' }];
@@ -289,6 +303,7 @@ export class EditorComponent {
   readonly underDepths = ['4', '5', '6'];
   readonly roofClearance = ROOF_CLEARANCE;
   readonly presets = Object.entries(OUTDOOR_PRESETS).map(([id, p]) => ({ id, name: p.name }));
+  readonly terrains: { id: EnvironmentDef['surroundings']['terrain']; name: string }[] = [{ id: 'valley', name: 'Valle tallado' }, { id: 'woodland', name: 'Bosque natural' }, { id: 'none', name: 'Ninguno' }];
   readonly particleKinds: { id: EnvironmentDef['particles'][number]; label: string }[] = [{ id: 'leaves', label: 'Hojas que caen' }, { id: 'fireflies', label: 'Luciérnagas' }, { id: 'mist', label: 'Bruma' }, { id: 'dust', label: 'Polvo' }];
   readonly postKeys = [{ id: 'bloom', label: 'Resplandor', min: 0, max: 1.5, def: 0.35 }, { id: 'saturation', label: 'Saturación', min: 0.3, max: 1.6, def: 1 }, { id: 'contrast', label: 'Contraste', min: 0.7, max: 1.5, def: 1 }, { id: 'vignette', label: 'Viñeta', min: 0, max: 1, def: 0 }, { id: 'dof', label: 'Diorama (desenfoque de profundidad)', min: 0, max: 1, def: 0 }, { id: 'shafts', label: 'Rayos de sol', min: 0, max: 1, def: 0 }] as const;
   readonly levelHeight = 0.5;
@@ -355,6 +370,7 @@ export class EditorComponent {
     const d = this.def(), m = new Map<string, string>();
     d.reinforcementSpawns.forEach((c) => m.set(`${c.x},${c.y}`, 'r'));
     d.enemies.forEach((e) => m.set(`${e.x},${e.y}`, (ENEMIES[e.defId]?.boss ? '★' : (ENEMIES[e.defId]?.name ?? e.defId).slice(0, 2)) + (e.z ? '↑' : '')));
+    if (d.muster) m.set(`${d.muster.at.x},${d.muster.at.y}`, '⚔');
     d.heroSpawns.forEach((c, i) => m.set(`${c.x},${c.y}`, String(i + 1)));
     return m;
   });
@@ -487,7 +503,9 @@ export class EditorComponent {
       if (t.kind === 'char') return paintLayer(d, 'rows', x, y, r, t.ch);
       d.enemies = d.enemies.filter((e) => !at(e));
       d.reinforcementSpawns = d.reinforcementSpawns.filter((c) => !at(c));
+      if (d.muster && at(d.muster.at)) delete d.muster;
       if (t.kind === 'hero') { d.heroSpawns[t.i] = { x, y }; }
+      else if (t.kind === 'muster') d.muster = { biome: this.biome(), at: { x, y } };
       else if (t.kind === 'enemy') d.enemies.push({ defId: t.defId, x, y, ...(this.onDeck() ? { z: 1 } : {}) });
       else if (t.kind === 'reinf') d.reinforcementSpawns.push({ x, y });
     });

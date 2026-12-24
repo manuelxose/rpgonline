@@ -166,11 +166,19 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .claim { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .claim .owner { font-size: 14px; color: var(--gold-hi); }
 .assign { padding: 4px 6px; border-radius: 4px; border: 1px solid var(--line); background: #0f0d10; font-size: 13px; }
+.players .hint + h2 { margin-top: 20px; }
 .lobby-foot { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 .waiting { color: var(--text-dim); }
 
 /* ---------------------------------------------------------------- game HUD */
 .game-screen { position: fixed; inset: 0; --side-l: 252px; --side-r: 306px; }
+/* while the party comes in the table steps back and leaves the scene to it; menus and the way out stay */
+.game-screen > :not(.board-host) { transition: opacity .7s ease; }
+.game-screen.arriving > :not(.board-host):not(.scrim):not(.panel):not(aoth-options):not(aoth-howto):not(.topbar):not(.arrival-skip):not(.arrival-wait):not(.sr-only) { opacity: .001; pointer-events: none; } /* not 0: painted all along, it does not freeze the picture when it comes back */
+.game-screen.arriving > .topbar { opacity: .35; }
+.game-screen.arriving > .topbar:is(:hover, :focus-within) { opacity: 1; }
+.game-screen > .arrival-skip { right: 3vw; bottom: 4vh; }
+.game-screen > .arrival-wait { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); margin: 0; color: var(--text); text-shadow: 0 1px 6px #000; }
 .board-host { position: absolute; inset: 0; }
 .board-canvas { display: block; width: 100%; height: 100%; }
 .game-screen > :not(.board-host):not(.scrim):not(.panel):not(aoth-options):not(aoth-howto) { position: absolute; z-index: 5; } /* panel hosts must not trap their .panel under the scrim */
@@ -186,6 +194,22 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .obj-label { font: 500 12px var(--serif); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
 .clock { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; padding: 1px 8px; border: 1px solid rgba(201,141,68,.45); border-radius: 10px; font: 600 13px var(--serif); color: var(--text-dim); }
 .clock.near { color: #ff8a6a; border-color: #ff8a6a; }
+/* escort missions: everything that decides them, in one strip under the turn order */
+aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2 * var(--side-l) - 40px); }
+.relief { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 0; padding: 3px 4px; border: 1px solid #ad8e504f; border-radius: 6px; background: linear-gradient(#0b0b10eb, #0c1015d6); font: 500 14px var(--serif); color: var(--text); }
+.relief > span { display: inline-flex; align-items: center; gap: 6px; padding: 2px 11px; white-space: nowrap; }
+.relief > span + span { border-left: 1px solid var(--line); }
+.relief aoth-icon { color: var(--gold); }
+.relief b { font-weight: 500; color: var(--text-dim); }
+.relief em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.relief .cost { font-weight: 500; color: var(--text-dim); }
+.relief .pips, .relief .hearts { display: inline-flex; gap: 3px; }
+.relief .pips u { width: 7px; height: 14px; border: 1px solid #c98d4473; border-radius: 1px; background: #0008; transition: background .3s; }
+.relief .pips u.on { background: linear-gradient(#e0803c, #8c2f1c); border-color: #e8925a; }
+.relief .hearts u { width: 9px; height: 9px; border: 1px solid #ad8e5099; border-radius: 50%; }
+.relief .hearts u.on { background: var(--gold-hi); border-color: var(--gold-hi); }
+.relief .held b, .relief .held em, .relief .near em, .relief .warn em, .relief .warn aoth-icon { color: #ff9c7a; }
+.relief .held .pips { outline: 1px solid #ff8a6a; outline-offset: 3px; border-radius: 1px; }
 .obj { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-right { display: flex; align-items: center; gap: 4px; }
 /* floor on view (maps with decks or a lower floor): the floor shown under Auto carries an underline */
@@ -247,9 +271,13 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .breakdown .dice-row b { margin-left: auto; font: 700 16px var(--serif); }
 .die { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; font: 700 11px var(--sans); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3); }
 .die.sm { width: 12px; height: 12px; }
+.breakdown .again { font-size: 13px; color: var(--text-dim); }
+.duel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0; font-size: 13px; }
+.duel small { flex-basis: 100%; color: var(--text-dim); }
 .calc { color: var(--text-dim); font-size: 13px !important; }
 .result { font: 600 15px var(--serif) !important; color: #ffb4a4; }
 .result.zero { color: var(--text-dim); }
+.result.good { color: #8fe8a0; }
 .log { flex: 1; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; }
 .log ol { list-style: none; margin: 6px 0 0; padding: 0; overflow: auto; flex: 1; display: grid; align-content: start; gap: 3px; }
 .log li { font-size: 13.5px; color: var(--text); line-height: 1.3; }
@@ -265,7 +293,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .tray.rolling { opacity: 1; transition: opacity 0.18s ease; }
 .tray.aside { left: 27%; top: auto; bottom: 1%; width: min(560px, 38vw); height: min(340px, 38vh); transform: translateX(-50%); transition-delay: 0.5s; } /* a mission framed on the fighters keeps the dice off them */
 .tray.aside.rolling { transition-delay: 0s; }
-.tray canvas { width: 100%; height: 100%; display: block; }
+.tray canvas { width: 100%; height: 100%; display: block; } /* its box is also the frame of the 2D view */
 
 .actionbar {
   left: calc(var(--side-l) + 22px); right: calc(var(--side-r) + 22px); bottom: 10px;

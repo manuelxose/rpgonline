@@ -3,6 +3,7 @@
  * this table is keyed by the same ids and `i18n.spec.ts` checks it is complete.
  */
 import { CATALOG_EN } from './catalog';
+import { BEAST_EN } from './beasts';
 
 export interface UnitText { name: string; title: string; role: string; defenseLabel?: string; lore: string; bossText?: { intro: string; defensive: string; enraged: string; defeated: string } }
 export interface MapText { name: string; intro: string; areas: Record<string, string>; objectives: Record<string, string> }
@@ -98,6 +99,22 @@ export const CONTENT_EN: {
     sap_heart: { name: 'Heart of Sap', title: 'Heartbeat of the Hollow Tree', role: 'While it beats, Morvane takes no harm', lore: 'A knot of sap that beats. If a monster touches it, it beats again.' },
     hollow_maw: { name: 'The Maw of the Hollow', title: 'The bodiless hunger', role: 'Final herald, large', lore: 'A ring of obsidian teeth round a well of nothing. Whatever comes too close is left without strength.' },
     hollow_throne: { name: 'The Throne of Brasal', title: 'Seat of the Hollow', role: 'While it stands, it heals the Maw', lore: 'The kings of Brasal sat here above the Ember. Now the Hollow drinks from it.' },
+    ...BEAST_EN.units,
+    mourning_root: { name: 'Mourning Root', title: 'What holds her up', role: 'Objective: neither moves nor attacks', lore: 'This is how the Widow breathes. Cut it, and it is you who will have a breather.' },
+    sootling: { name: 'Sootling', title: 'Chimney thief', role: 'Fast, stabs in the back', lore: 'They swept the chimneys of Vallegrís and kept sweeping after the fire. They steal in gangs and tap the plan to each other on the stone.' },
+    brood_strider: { name: 'Brood Strider', title: 'Patient mother', role: 'Swift, poisons', lore: 'It carries its whole clutch slung beneath it, warm and lit from within. Where someone falls, it leaves it.' },
+    veil_spider: { name: 'Blind Weaver', title: 'Spider of the veils', role: 'Immobilizes at range', lore: 'Its eyes healed over and it learned to weave by touch. Its last guest still pushes at the silk from inside.' },
+    borrowed_face: { name: 'Borrowed Face', title: 'Collector of faces', role: 'Weakens in melee', lore: 'It has no face, so it wears the ones it has asked to borrow. It joins a company as the one nobody remembers counting.' },
+    rat_tide: { name: 'Rat Tide', title: 'Swarm of the cellars', role: 'Large, rushes as a pack', lore: 'It is not a pack but a single hunger. It carries the gravedigger who used to feed it.' },
+    ossuary: { name: 'Walking Ossuary', title: 'What the pit was keeping', role: 'Large, throws splinters', lore: 'One night the charnel house of Vallegrís got up. It walks on whatever bones reach the ground, and nothing in it agrees.' },
+    bell_golem: { name: 'Bell Golem', title: 'Bronze that still tolls', role: 'Large, pushes and endures', lore: 'The great bell of Vallegrís, taken down and given legs. It has no voice of its own: every blow it takes strikes the hour.' },
+    mire_mother: { name: 'Old Mire', title: 'What lies under the pool', role: 'Huge, lashes and holds', lore: 'It is older than the flood that opened its cave. It drags itself on two hands and holds what it catches with the rest.' },
+    pit_behemoth: { name: 'Cinder Behemoth', title: 'Beast of the boiler', role: 'Huge, crushes and scorches', lore: 'The ox that turned the wheel of the deep forge. They closed the shaft and no one remembered it; it kept on walking in circles.' },
+    umbral_wyrm: { name: 'Umbral Wyrm', title: 'Dragon without a sun', role: 'Colossal, fire and shadow', lore: 'It grew in a mine without light and never learned colour. It keeps its fire behind the ribs because it is the only thing it can see.' },
+    odrana: { name: 'Odrana', title: 'The Genealogist', role: 'Lieutenant, calls her lineage', lore: 'She keeps the line of her house by wearing it: every ancestor gave one bone to the gown. When she reads a name, someone answers.' },
+    ulvane: { name: 'Ulvane', title: 'The Winged Bell-ringer', role: 'Lieutenant, flies and poisons', lore: 'He tolled for the dead of Vallegrís until no one was left to bury him. He sewed his wings from the shrouds he was owed.' },
+    hathar: { name: 'Hathar', title: 'The Captain without a Company', role: 'Lieutenant, flanks and pierces', lore: 'The last of forty. He carries the broken standards of the others on his back, and fights as if they still held his flank.' },
+    edrec: { name: 'Edrec', title: 'The Pale Apothecary', role: 'Lieutenant, ranged', lore: 'He cured the plague of Vallegrís with a draught of his own, and drank first. What glows in his veins is still working.' },
     townsfolk: { name: 'Brasal Neighbour', title: 'Caught in the fire', role: 'Must be taken out through the exit', lore: 'They stayed at home because no one believed the fire would climb so high.' },
     ennis: { name: 'Ennis the Watcher', title: 'Keeper of the lantern', role: 'If she falls, the Hollow wins', lore: 'For thirty winters she has not let the lantern on the ridge go out. She does not mean to start tonight.' },
     tiso: { name: 'Tiso Barral', title: 'He who kept the dogs', role: 'If he falls, the Hollow wins', lore: 'He knows every one of them by name. He never asked to be defended; he asked you not to aim for the head.' },
@@ -163,6 +180,22 @@ export const CONTENT_EN: {
     last_sheaf: { name: 'The Last Sheaf', description: 'Once per round, if a single blow of yours wounds two or more enemies, you recover 1 fatigue and add 1 ▲ to your next defense.' },
     house_round: { name: 'On the House', description: 'When your Belly Laugh gives a hero their breath back, their next attack also deals +1 damage.' },
     roll_call: { name: 'Roll Call', description: 'At the start of your turn, if a companion within 3 squares is knocked down or at half health or less, you both add 2 ▲ to your next defense.' },
+    ...BEAST_EN.abilities,
+    soot_knife: { name: 'Soot Knife', description: 'Ivory + amber melee. Pierce 1. ✦: +1 damage.' },
+    brood_sting: { name: 'Brood Sting', description: 'Ivory + amber melee. ✦: Poisoned.' },
+    web_snare: { name: 'Shroud Thread', description: 'Ivory + amber within 4 cells. ✦: Immobilized.' },
+    borrowed_hand: { name: 'Borrowed Hand', description: 'Ivory + crimson melee. ✦: Weakened.' },
+    tide_gnaw: { name: 'A Thousand Teeth', description: 'Ivory + amber melee. Pack: +1 damage if another tide is next to the target.' },
+    bone_splinters: { name: 'Bone Splinters', description: 'Ivory + crimson at range (up to 5). Pierce 1.' },
+    charnel_fist: { name: 'Charnel Fist', description: 'Ivory + 2 crimson melee. ✦: +1 damage.' },
+    bell_blow: { name: 'Bronze Toll', description: 'Ivory + 2 crimson melee. Pushes 1 cell.' },
+    mire_lash: { name: 'Mire Lash', description: 'Long reach: ivory + 2 crimson within 2 cells. ✦: Immobilized.' },
+    cinder_stomp: { name: 'Cinder Stomp', description: 'Ivory + 3 crimson melee. ✦: Burning.' },
+    wyrm_bite: { name: 'Umbral Jaws', description: 'Ivory + 2 crimson + amber melee. ✦: +1 damage.' },
+    shadow_fire: { name: 'Fire Breath', description: 'Marks a 3x3 area. At the start of the next enemy phase: ivory + 2 crimson and Burning.' },
+    verdigris_spear: { name: 'Verdigris Spear', description: 'Long reach: ivory + crimson within 2 cells. Poisons whoever it wounds.' },
+    company_blade: { name: 'Company Steel', description: 'Ivory + 2 crimson melee. Pierce 1.' },
+    green_ether: { name: 'Green Ether', description: 'Ivory + crimson at range (up to 6). ✦: +2 damage.' },
     ilvar_blade: { name: 'Keeper\'s Blade', description: 'Ivory + amber melee.' },
     slag_fist: { name: 'Slag Fist', description: 'Ivory + crimson melee. ✦: Burning.' },
     chain_hook: { name: 'Chain Hook', description: 'Ivory + crimson up to 3 cells. ✦: Immobilized. Another ✦: drags it 2 cells.' },
@@ -289,7 +322,7 @@ export const CONTENT_EN: {
     ward_charm: {name:'Ward Charm', description:'+2 maximum health.'},
     prayer_beads: {name:'Prayer Beads', description:'+1 to your heals.'},
     vein_map: {name:'Vein Map', description:'Tavia\'s map of the galleries. Take it out through the exit.'},
-    ward_token: {name:'Escorted', description:'Stays with you: -1 Speed. Hand it to an adjacent hero (1 action). End your turn next to a wounded to lift them.'},
+    ward_token: {name:'Escorted', description:'Stays with you: -1 Speed. Hand it to an adjacent hero (1 action). End your turn next to the wounded to lift the one you choose.'},
     lamp_oil: {name:'Skin of Oil', description:'Pour it into the great lantern, beside Ennis (1 action).'},
     powder_charge: {name:'Powder Charge', description:'Set it on a rune of the mother vein (1 action).'},
     vault_ember: {name:'The Ember', description:'Whoever carries it suffers 1 fatigue at the start of their turn. Take it out through an exit.'},
@@ -344,8 +377,8 @@ export const CONTENT_EN: {
       objectives: { explore: 'Reach the pools', seals: 'Light both beacons', boss: 'Defeat Splig' },
     },
     saradyn_escort: {
-      name: 'The Acolyte of Saradyn', intro: 'Mechanics test: escort and rescue.',
-      areas: { caravan: 'The Caravan', camp: 'The Camp', bank: 'The Battlefield', pools: 'The Pools', lair: 'The Lair' },
+      name: 'The Acolyte of Saradyn', intro: 'The clerics\' caravan never reached Saradyn. Their wagons are left in the mud, with the smoke of a camp and something growling among the roots.',
+      areas: { road: 'The Old Road', ford: 'The Ford', caravan: 'The Caravan', field: 'The Battlefield', crag: 'The Crag', dell: 'The Dell', lair: 'The Lair', pass: 'The Felled Tree', camp: 'The Camp' },
       objectives: { beasts: 'Finish off the barghests' },
     },
     saradyn_isle: {

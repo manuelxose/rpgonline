@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { ASHES_BOOK, UNIT_DEFS, chebyshev, computeReach, getMap, narrationHash, reachableCells, type BookProgress } from '../packages/game-core/src/index';
 import { ITEMS } from '../packages/game-core/src/content/items';
-import { fastSettings, idle, missingOwnerVoice, playUntilOver, skipChapter, view, test } from './helpers';
+import { entrance, fastSettings, idle, missingOwnerVoice, playUntilOver, skipChapter, view, test } from './helpers';
 
 const prog = (p: Page): Promise<BookProgress> => p.evaluate(() => (window as any).__aothBook.service.prog());
 const pages = (p: Page) => p.locator('.pages');
@@ -108,6 +108,8 @@ test('Rellegar desde el libro abre con su cinemática y el acto en la cartela', 
   await expect(page.getByTestId('mission-intro')).toContainText('Acto I · Herederos de Sangre');
   await expect(page.getByTestId('mission-intro')).toHaveCount(0, { timeout: 60_000 }); // left to end by itself; mission-intro.spec.ts skips it
   expect((await view(page))!.mapId).toBe('rellegar_rest');
+  await idle(page);
+  expect(await entrance(page)).toEqual({ pending: false, held: 0, dressed: [] }); // the heroes can be seen
 });
 
 test('el ciclo de Saradyn conserva las clases al continuar y respeta el Acto I guardado', async ({ page }) => {

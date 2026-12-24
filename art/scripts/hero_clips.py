@@ -128,6 +128,78 @@ for st, b in S.items():
         return q
     cycle(f'sick_{st}', 2.8, sick)
 
+# ---------------------------------------------------------------- arrival (render/arrival): out of the rift, down, landing, up into the stance
+AIR = .65  # seconds from the opening to the feet on the slab: the clip's hit. The game lowers the figure; here the pelvis only gives
+def arrive(st, dur, air, near, touch, low, sink, rise, wide=0, toes=0, wind=22):
+    """Six poses over the stance. The feet land where the stance has them; `wide` sets the back one further out and walks it in with a real step."""
+    b = S[st]; fr, fl = b['fr'], b['fl']; out = (fr[0] - wide * .5, fr[1] - wide, 0, 0, fr[4])
+    def feet(k, a, c): return dict(fr=(fr[0] * .7 - .01, fr[1] * .5 - .05 * k, .085 * k, a, fr[4] * .5), fl=(fl[0] * .75, fl[1] * .4 + .04 * k, .12 * k, c, fl[4] * .5))
+    ks = [(0, {**b, **feet(1.1, 38, 24), **air, 'wind': wind}, 'io'), (.4, {**b, **feet(1, 34, 28), **near, 'wind': wind}, 'io'),
+          (AIR - .07, {**b, 'fr': (*out[:2], .06, 24, out[4]), 'fl': (fl[0], fl[1], .05, 18, fl[4]), **touch, 'wind': wind}, 'io'), (AIR, {**b, 'fr': (*out[:3], toes, out[4]), 'fl': (*fl[:3], toes * .6, fl[4]), **touch, 'wind': wind * .6}, 'lin'),
+          (AIR + .17, {**b, 'fr': out, **low, 'wind': 0}, 'dec'), (AIR + .36, {**b, 'fr': out, **low, **sink, 'p': add(sink['p'], 0, .025, 0), 'wind': 0}, 'io')]  # the knees give, then push back
+    if wide: ks += [(AIR + .62, {**b, 'fr': ((out[0] + fr[0]) / 2, (out[1] + fr[1]) / 2, .04, 9, fr[4]), **rise, 'wind': 0}, 'io'), (AIR + .78, {**b, **rise, 'p': add(b['p'], 0, -.035, 0), 'wind': 0}, 'io')]
+    else: ks.append((AIR + .74, {**b, **rise, 'wind': 0}, 'io'))
+    ks.append((dur, {**b, 'wind': 0}, 'io'))
+    keep(f'arrive_{st}', sample([(x / dur, q, e) for x, q, e in ks], dur, FPS), hits=[AIR])
+# heavy: arms thrown wide in the air, the whole weight goes into the knees, the iron arrives a moment later
+arrive('guard', 2.0, air=dict(p=(0, .02, -.02), pr=(-8, -10, 0), s=(-12, 4, 0), look=(14, 0), r=(-.3, .2, .02), er=(-1, -.1, -.4), w=(-.5, .8, -.2), l=(.27, .16, .12), vz=(.7, 0, .7)),
+    near=dict(p=(0, .02, 0), pr=(2, -14, 0), s=(2, 0, 0), look=(26, 0), r=(-.27, .27, .02), er=(-1, .1, -.4), w=(-.35, .85, -.4), l=(.24, .2, .15), vz=(.6, 0, .8)),
+    touch=dict(p=(0, .0, .01), pr=(6, -18, 0), s=(12, 0, 0), look=(20, 0), r=(-.25, .22, .06), er=(-1, -.2, -.4), w=(-.3, .9, -.1), l=(.18, .16, .2), vz=(.3, 0, 1)),
+    low=dict(p=(0, -.27, -.01), pr=(12, -20, 0), s=(30, 4, 0), look=(2, 0), r=(-.27, -.02, .1), w=(-.2, .55, .7), l=(.09, .07, .25)),
+    sink=dict(p=(0, -.255, 0), s=(27, 5, 0), look=(-2, 0), r=(-.27, -.08, .12), w=(-.1, .2, .95), l=(.08, .1, .26)),
+    rise=dict(p=(0, -.1, .01), pr=(4, -20, 0), s=(9, 4, 0), look=(0, 0), r=(-.2, .0, .19), w=(.0, .8, .55), l=(.09, .13, .25)), wide=.08)
+arrive('axe', 2.05, air=dict(p=(0, .02, -.03), pr=(-10, -14, 0), s=(-14, -8, 0), look=(14, 0), r=(-.17, .3, .1), er=(-1, 0, -.2), w=(-.6, .75, -.35), go=-.12),
+    near=dict(p=(0, .02, -.01), pr=(0, -18, 0), s=(-4, -10, 0), look=(26, 0), r=(-.15, .36, .1), er=(-1, .1, -.1), w=(-.45, .75, -.55), go=-.11),
+    touch=dict(p=(0, .0, .01), pr=(6, -18, 0), s=(12, -4, 0), look=(20, 0), r=(-.12, .26, .18), er=(-1, 0, -.3), w=(-.5, .85, .0)),
+    low=dict(p=(0, -.29, -.01), pr=(14, -18, 0), s=(34, 0, 0), look=(4, 0), r=(-.1, -.02, .25), w=(-.75, .315, .51)),
+    sink=dict(p=(0, -.275, 0), s=(31, 0, 0), look=(-3, 0), r=(-.1, -.05, .24), w=(-.8, .27, .51)),
+    rise=dict(p=(0, -.12, .01), pr=(5, -20, 0), s=(12, 4, 0), look=(0, 0), r=(-.1, .02, .23), w=(-.68, .6, .4)), wide=.09)
+# agile: gathered in the air, toes first, a low spring that gives the weight back at once
+arrive('dagger', 1.8, air=dict(p=(0, .03, 0), pr=(6, 24, 0), s=(20, 10, 0), look=(10, 0), r=(-.12, .12, .22), w=(.6, .5, .5), l=(.1, .14, .22), v=(-.6, .5, .5)),
+    near=dict(p=(0, .03, 0), pr=(6, 0, 0), s=(22, 4, 0), look=(24, 0), r=(-.26, .12, .04), w=(-.3, .1, .9), l=(.26, .14, .06), v=(.3, .1, .9)),
+    touch=dict(p=(0, .0, 0), pr=(8, -14, 0), s=(20, 4, 0), look=(16, 0), r=(-.28, .12, .0), er=(-.8, 0, -.8), w=(-.4, .2, .8), l=(.27, .12, .04), v=(.4, .2, .8)),
+    low=dict(p=(0, -.3, .0), pr=(16, -26, 0), s=(40, 8, 0), look=(0, 0), r=(-.27, .0, -.03), er=(-.6, .3, -1), w=(-.3, .1, -.9), l=(.12, -.02, .27), v=(-.7, .1, .7)),
+    sink=dict(p=(0, -.285, .01), s=(37, 10, 0), look=(-6, 0), r=(-.27, .03, -.02), l=(.12, .0, .27)),
+    rise=dict(p=(0, -.12, .02), pr=(5, -25, 0), s=(17, 7, 0), look=(2, 0), r=(-.18, .04, .17), w=(.1, .35, .9), l=(.13, .08, .22)), toes=20, wind=18)
+arrive('hatchet', 1.85, air=dict(p=(0, .02, 0), pr=(2, 14, 0), s=(8, 10, 0), look=(12, 0), r=(-.25, .2, .08), er=(-1, 0, -.3), w=(-.3, .9, .1), l=(.25, .14, .12), v=(.4, .8, .3)),
+    near=dict(p=(0, .02, 0), pr=(4, -6, 0), s=(12, 0, 0), look=(26, 0), r=(-.26, .26, .04), er=(-1, .1, -.3), w=(-.3, .85, -.3), l=(.27, .16, .08)),
+    touch=dict(p=(0, .0, 0), pr=(7, -20, 0), s=(16, 2, 0), look=(18, 0), r=(-.26, .2, .05), er=(-1, 0, -.4), w=(-.3, .9, .0), l=(.26, .1, .06)),
+    low=dict(p=(0, -.26, .0), pr=(14, -26, 0), s=(34, 8, 0), look=(0, 0), r=(-.25, .0, .08), w=(-.2, .2, .9), l=(.18, -.04, .22)),
+    sink=dict(p=(0, -.245, .01), s=(31, 9, 0), look=(-5, 0), r=(-.25, -.03, .1), l=(.17, .0, .22)),
+    rise=dict(p=(0, -.1, .02), pr=(4, -26, 0), s=(12, 8, 0), look=(0, 0), r=(-.19, .02, .18), w=(.05, .65, .7), l=(.14, .08, .2)), toes=16, wind=18)
+arrive('bow', 1.8, air=dict(p=(0, .03, 0), pr=(-2, 10, 0), s=(2, 14, 0), look=(12, 0), r=(-.24, .2, .06), er=(-1, 0, -.5), l=(.29, .14, .1), v=(.1, .95, .2), vz=(.9, 0, .4)),
+    near=dict(p=(0, .03, 0), pr=(0, -6, 0), s=(6, 10, 0), look=(26, 0), r=(-.27, .24, .0), er=(-1, 0, -.6), l=(.31, .2, .08), v=(.15, .95, .1), vz=(.9, 0, .4)),
+    touch=dict(p=(0, .0, 0), pr=(4, -22, 0), s=(10, 8, 0), look=(18, 0), r=(-.27, .16, .0), er=(-.8, -.2, -.8), l=(.29, .14, .1), v=(.1, .95, .1), vz=(.8, 0, .6)),
+    low=dict(p=(0, -.24, .0), pr=(10, -30, 0), s=(27, 10, 0), look=(0, 0), r=(-.25, -.02, .05), er=(-.7, -.2, -.8), l=(.25, .02, .18), v=(-.35, .75, .55), vz=(.7, -.2, .7)),
+    sink=dict(p=(0, -.225, .005), s=(24, 11, 0), look=(-5, 0), r=(-.24, -.05, .07), l=(.24, .04, .18)),
+    rise=dict(p=(0, -.07, .01), pr=(2, -29, 0), s=(7, 9, 0), look=(0, 4), r=(-.19, -.03, .11), l=(.2, .02, .17), v=(-.28, .84, .48)), toes=22, wind=18)
+# arcane: let down more than fallen, arms open over the rift's breath; toes, heels, and the staff's foot closes the landing
+arrive('staff', 2.1, air=dict(p=(0, .03, -.01), pr=(-8, 10, 0), s=(-12, -2, 0), look=(-8, 0), r=(-.3, .2, .1), er=(-1, 0, -.2), w=(-.2, 1, .0), l=(.3, .18, .1), el=(1, 0, -.3)),
+    near=dict(p=(0, .03, 0), pr=(-5, 10, 0), s=(-8, -2, 0), look=(10, 0), r=(-.29, .24, .12), er=(-1, 0, -.2), w=(-.14, 1, .0), l=(.32, .1, .12), el=(1, -.1, -.3)),
+    touch=dict(p=(0, .02, 0), pr=(-2, 10, 0), s=(-3, -2, 0), look=(18, 0), r=(-.27, .22, .14), er=(-1, -.1, -.2), w=(-.1, 1, .02), l=(.29, .02, .14)),
+    low=dict(p=(0, -.09, .0), pr=(3, 10, 0), s=(12, -2, 0), look=(20, 0), r=(-.24, .12, .16), w=(-.07, 1, .03), l=(.24, -.1, .16)),
+    sink=dict(p=(0, -.1, .0), s=(14, -2, 0), look=(22, 0), r=(-.22, .02, .16), l=(.22, -.12, .17)),
+    rise=dict(p=(0, -.03, 0), pr=(0, 10, 0), s=(1, -2, 0), look=(-2, 0), r=(-.21, .05, .15), l=(.2, -.02, .16)), toes=26, wind=26)
+arrive('crook', 2.05, air=dict(p=(0, .03, 0), pr=(-4, 4, 0), s=(-6, 4, 0), look=(4, 0), r=(-.24, .22, .16), er=(-1, 0, -.2), w=(-.1, 1, .05), l=(.28, .1, .12), el=(1, 0, -.4)),
+    near=dict(p=(0, .03, 0), pr=(-2, -2, 0), s=(0, 2, 0), look=(20, 0), r=(-.23, .25, .16), er=(-1, 0, -.2), w=(-.05, 1, .05), l=(.29, .04, .12)),
+    touch=dict(p=(0, .01, 0), pr=(2, -6, 0), s=(5, 0, 0), look=(20, 0), r=(-.21, .22, .18), er=(-1, -.1, -.2), w=(.0, 1, .1), l=(.26, .0, .12)),
+    low=dict(p=(0, -.14, .0), pr=(6, -10, 0), s=(22, 2, 0), look=(14, 0), r=(-.18, .1, .23), w=(.08, .97, .24), l=(.2, -.1, .16)),
+    sink=dict(p=(0, -.145, .005), s=(23, 2, 0), look=(12, 0), r=(-.17, .05, .23), l=(.16, .0, .2)),
+    rise=dict(p=(0, -.05, .005), pr=(2, -9, 0), s=(7, 1, 0), look=(0, 0), r=(-.17, .07, .19), l=(.14, .02, .17)), toes=20, wind=22)
+# solemn: upright, the relic before the chest; a bow of the head before the eyes come up
+arrive('mace', 2.1, air=dict(p=(0, .02, -.01), pr=(-6, -6, 0), s=(-10, 2, 0), look=(-10, 0), r=(-.23, .24, .12), er=(-1, 0, -.2), w=(-.1, 1, .1), l=(.24, .12, .16), vz=(.5, 0, .9)),
+    near=dict(p=(0, .02, 0), pr=(-3, -10, 0), s=(-4, 2, 0), look=(12, 0), r=(-.21, .27, .14), er=(-1, 0, -.2), w=(-.05, 1, .1), l=(.2, .14, .19), vz=(.4, 0, .9)),
+    touch=dict(p=(0, .01, 0), pr=(3, -13, 0), s=(5, 2, 0), look=(20, 0), r=(-.2, .22, .16), er=(-1, -.1, -.3), w=(.0, 1, .15), l=(.15, .1, .22)),
+    low=dict(p=(0, -.19, -.005), pr=(8, -14, 0), s=(24, 2, 0), look=(26, 0), r=(-.16, .02, .22), w=(.05, .85, .5), l=(.08, .03, .24)),
+    sink=dict(p=(0, -.185, 0), s=(24, 2, 0), look=(30, 0), r=(-.14, .05, .23), w=(.08, .92, .35), l=(.07, .06, .245)),
+    rise=dict(p=(0, -.05, 0), pr=(2, -14, 0), s=(3, 2, 0), look=(-6, 0), r=(-.16, .1, .2), w=(.05, .97, .25), l=(.1, .09, .23)), wide=.05, wind=22)
+arrive('hammer', 2.1, air=dict(p=(0, .02, -.02), pr=(-8, -6, 0), s=(-12, -4, 0), look=(-4, 0), r=(-.13, .28, .16), er=(-1, 0, -.2), w=(-.45, .85, -.15), go=-.12),
+    near=dict(p=(0, .02, 0), pr=(-2, -10, 0), s=(-4, -4, 0), look=(20, 0), r=(-.12, .32, .17), er=(-1, .1, -.2), w=(-.35, .85, -.35), go=-.12),
+    touch=dict(p=(0, .0, 0), pr=(4, -11, 0), s=(9, 0, 0), look=(20, 0), r=(-.1, .24, .21), er=(-1, 0, -.3), w=(-.42, .88, .1)),
+    low=dict(p=(0, -.22, -.005), pr=(11, -12, 0), s=(29, 2, 0), look=(12, 0), r=(-.09, .0, .25), w=(-.65, .4, .6)),
+    sink=dict(p=(0, -.21, 0), s=(28, 2, 0), look=(8, 0), r=(-.09, -.03, .24), w=(-.68, .25, .65)),
+    rise=dict(p=(0, -.08, .005), pr=(4, -12, 0), s=(9, 2, 0), look=(0, 0), r=(-.1, .02, .22), w=(-.55, .7, .42)), wide=.06, wind=22)
+
 # ---------------------------------------------------------------- sword and shield
 G = S['guard']
 act('slash', 'guard', .9, (.24, dict(p=(-.02, -.05, -.05), pr=(-2, -42, 0), s=(-4, -26, -4), look=(0, 0), r=(-.24, .33, -.02), er=(-1, 0, -.4), w=(-.25, .75, -.62), ws=(.3, .5, .8)), 'io'),
@@ -340,8 +412,11 @@ if argv[:1] == ['--sheet']:
             sc.frame_set(f); sc.render.filepath = os.path.join(out, f'.{hero}-{nm}-{i}.jpg'); bpy.ops.render.render(write_still=True)
         print('SHEET', nm, len(fr), CLIPS[nm]['miss'])
 else:
-    arm = rig('sylra')  # the rig with the bowstring; proportions do not matter, only rotations travel
-    for o in [o for o in sc.objects if o.type == 'MESH']: bpy.data.objects.remove(o)
+    # the library keeps its own skeleton (the rig with the bowstring): taken from a hero, every clip would shift whenever that figure is rebuilt
+    with bpy.data.libraries.load(os.path.join(ROOT, 'art/blender/heroes/hero_clips.blend')) as (_, got): got.objects = ['HeroRig']
+    arm = got.objects[0]; sc.collection.objects.link(arm); arm.animation_data_clear()
+    for x in list(bpy.data.actions): bpy.data.actions.remove(x)
+    for x in list(bpy.data.libraries): bpy.data.libraries.remove(x)  # or Blender refuses to save over the file it read
     arm.name = arm.data.name = 'HeroRig'
     slots = {nm: action(arm, nm) for nm in CLIPS}
     play(arm, *slots['idle_guard'])

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { CUBE_ROTATIONS, FACE_NORMALS, correctionFor, relabelRotation, upFace } from './dice-orient';
-import { DICE, type DieType } from '@aoth/game-core';
+import { CUBE_ROTATIONS, FACE_NORMALS, FACE_TOPS, correctionFor, relabelRotation, sideOf, upFace } from './dice-orient';
+import { dieGeometry } from './dice-tray';
+import { ALL_DICE, DICE, type DieId } from '@aoth/game-core';
 
 describe('dice face orientation', () => {
   it('has exactly the 24 cube rotations', () => {
@@ -37,7 +38,29 @@ describe('dice face orientation', () => {
     }
   });
 
-  it('every die type face index maps to a defined face (6 faces each)', () => {
-    for (const t of Object.keys(DICE) as DieType[]) expect(DICE[t].faces.length).toBe(6);
+  it('leaves the picture upright for the camera: never more than 45 degrees away', () => {
+    for (let i = 0; i < 400; i++) {
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 0.37).multiply(CUBE_ROTATIONS[i % 24]!);
+      const side = i % 6, top = FACE_TOPS[side]!.clone().applyQuaternion(q.clone().multiply(correctionFor(q, side)));
+      expect(-top.z).toBeGreaterThan(Math.SQRT1_2 - 1e-6);
+    }
+  });
+
+  it('knows where the top of each picture is on the painted dice', () => {
+    const g = dieGeometry(), p = g.getAttribute('position'), uv = g.getAttribute('uv');
+    for (const { start, count, materialIndex: side } of g.groups) {
+      const up = new THREE.Vector3();
+      for (let i = start; i < start + count; i++) up.addScaledVector(new THREE.Vector3().fromBufferAttribute(p, i), uv.getY(i) - 0.5);
+      expect(up.normalize().dot(FACE_TOPS[side!]!)).toBeGreaterThan(0.99);
+    }
+  });
+
+  it('every face of every die has a side of its own, and only the research dice move them', () => {
+    for (const d of Object.keys(ALL_DICE) as DieId[]) {
+      const sides = ALL_DICE[d].faces.map((_, i) => sideOf(d, i));
+      expect([...sides].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+      sides.forEach((s, i) => expect(sideOf(d, s)).toBe(i)); // its own inverse: painted materials rely on it
+      if (d in DICE) expect(sides).toEqual([0, 1, 2, 3, 4, 5]);
+    }
   });
 });

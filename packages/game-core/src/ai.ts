@@ -1,16 +1,17 @@
 import type { Cell, GameState, Unit } from './types';
 import { ABILITIES, type AbilityDef } from './content/abilities';
-import { ELEVATION_RULES, chebyshev, getMap, isWalkable, kindAt, levelGap } from './map';
-import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { expectedDamage } from './dice';
+import { ELEVATION_RULES, chebyshev, getMap, isWalkable, kindAt, levelGap, type GameMap } from './map';
+import { computeReach, exitCost, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachKey, reachableCells } from './pathfinding';
+import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, unitDef } from './stats';
 import {
   type Ctx, addStatus, areaCells, attackTargets, carriesEmber, enemies, foes, heal, name, neededRange, pushLog, resolveAttack, summon, tailFor, takeEmber, unitAt, walkPath,
-  howl,
+  embersFor, howl, raidersInside,
 } from './engine';
 import { ref } from './i18n';
 import { cellCost } from './map';
-import { veiled, zoneDrag } from './specialization';
+import { noticed, zoneDrag } from './specialization';
+import { aside, beastAct, beastOptions, holds, reachNow } from './beasts';
 
 interface Option {
   score: number;
@@ -18,6 +19,9 @@ interface Option {
   ability: AbilityDef;
   target?: Unit;
   center?: Cell;
+  /** Squares marked and further allies aided by an action of the expansion bestiary (beasts.ts). */
+  marks?: Cell[];
+  others?: Unit[];
   why: string;
 }
 
@@ -46,7 +50,7 @@ function fallenHeartFor(s: GameState, e: Unit): Unit | undefined {
 export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const { s, map } = ctx;
   const def = unitDef(e);
-  const all = foes(s), targets = all.filter((t) => chebyshev(e, t) <= 2 || !veiled(s, map, t));
+  const all = foes(s), targets = noticed(s, map, e, all);
   if (!all.length) return;
   const frozen = !!hasStatus(e, 'immobilized');
   const budget = frozen ? 0 : movementOf(e, s);
@@ -74,29 +78,57 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const carrier = quest ? targets.find(carriesEmber) : undefined;
   if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
   const options: Option[] = [];
+  const exact = !!profileOf(s).exactAi; // the campaign's monsters keep the estimate they were balanced with
   // the ritual clock (Ábside): cultists want to stand on runes
   const ritual = map.def.clock?.rule === 'ritual' && e.defId === 'ashen_cultist';
   const onRune = (c: Cell) => ritual && map.terrainAt(c.x, c.y).kind === 'rune';
+
+  // escort and rescue (MissionDef.relief): the raiders play for the raided area, the hounds for the escort and whoever is alone
+  const relief = map.def.mission?.relief;
+  const raider = relief?.raider === e.defId, hound = relief?.tough === e.defId;
+  const inRaid = (c: Cell) => map.areaAt(c.x, c.y) === relief!.raid;
+  // one inside is enough for a check (two once three heroes guard the wagons); the others cover that one
+  const mates = raider ? raidersInside(s).filter((x) => x !== e) : [];
+  const guards = raider ? targets.filter((h) => raidGap(map, relief!.raid, h) <= 3).length : 0;
+  const holder = mates.length >= Math.max(1, guards - 1) ? mates[0] : undefined;
+  // goblins dare beside their captain; on their own they keep to cover until the raid is well on, and all of them rush its last check
+  const bold = raider && (!!e.captain || enemies(s).some((x) => !x.dead && x.captain && x.defId === e.defId && chebyshev(x, e) <= 6));
+  const hold = !raider || holder || !s.clock ? 0 : s.clock.progress + 1 >= s.clock.limit ? 40 : (bold ? 4 : -4) + s.clock.progress;
+  // and none likes to stand where a hero can cut it off
+  const fear = (c: Cell) => (raider && targets.some((h) => chebyshev(h, c) <= 3) ? 6 : 0);
+  const prey = (t: Unit) => (t.inventory.includes('ward_token') ? 6 : 0) + (targets.some((h) => h !== t && chebyshev(h, t) <= 3) ? 0 : 3);
 
   for (const abId of def.abilities) {
     const a = ABILITIES[abId];
     if ((e.cooldowns[a.id] ?? 0) > 0) continue;
     const dice = attackDiceOf(e, a, s);
+    if (a.beast) { options.push(...beastOptions(ctx, e, a, cells, targets)); continue; }
     const ranged = a.range > 1;
+    const reachable = reachNow(s, e, a);
     if (a.targeting === 'enemy') {
       for (const c of cells) {
         const adjacentHeroes = targets.filter((h) => chebyshev(h, c) <= 1).length;
         for (const t of targets) {
-          if (chebyshev(c, t) > a.range) continue;
+          if (chebyshev(c, t) > reachable) continue;
           if (a.style === 'melee' && levelGap(map, c, t) > ELEVATION_RULES.meleeLevels) continue;
           if (a.los && !hasLineOfSight(s, map, c, t)) continue;
-          const exp = Math.max(0.3, expectedDamage(dice, defenseDiceOf(t), neededRange(c, t, a, map), a.pierce ?? 0));
-          let score = 10 * exp + (exp >= t.hp ? 12 : 0) + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c) + (onRune(c) ? 12 : 0);
+          const need = neededRange(c, t, a, map);
+          const odds = exact ? attackOdds(diceOf(s, dice), diceOf(s, defenseDiceOf(t, { ...e, x: c.x, y: c.y })), { need, hp: t.hp, ward: hasStatus(t, 'shielded')?.value, card: a, embers: embersFor(s, e, a) }) : undefined;
+          const exp = Math.max(0.3, odds?.harm ?? expectedDamage(dice, defenseDiceOf(t), need, a.pierce ?? 0));
+          const fell = odds ? odds.kill : exp >= t.hp ? 1 : 0;
+          let score = 10 * exp + 12 * fell + 6 * (1 - t.hp / maxHpOf(t)) - 0.4 * c.cost - danger(c) + (onRune(c) ? 12 : 0);
           const why: string[] = [`daño esp. ${exp.toFixed(1)}`];
-          if (exp >= t.hp) why.push('puede rematar');
+          if (odds) { score += 4 * odds.status; why.push(`fallo ${Math.round((odds.miss + odds.short) * 100)} %, remate ${Math.round(odds.kill * 100)} %`); }
+          else if (fell) why.push('puede rematar');
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
+          if (t.notes && (holds(s, t, 'marked') || holds(s, t, 'spotted'))) { score += 4; why.push('señalado'); }
           // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
           if (t.side === 'npc') { score += map.def.mission?.ward?.hunted ? 6 : -6; why.push('protegido'); }
+          score -= fear(c);
+          if (hold && inRaid(c)) { score += hold; if (hold > 0) why.push('en la caravana'); }
+          if (holder && chebyshev(c, holder) <= 4) { score += 2; why.push('cubre el saqueo'); }
+          if (raider && inRaid(t)) { score += 3; why.push('amenaza el saqueo'); }
+          if (hound && prey(t)) { score += prey(t); why.push('presa'); }
           if (t === carrier) { score += e.defId === quest!.thief ? 20 : 6; why.push('lleva el Ascua'); }
           if (ranged) {
             if (adjacentHeroes) { score -= 4; why.push('trabado'); }
@@ -120,8 +152,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
       }
     } else if (a.targeting === 'self' && a.dice) {
       for (const c of cells) {
-        const n = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1)).length;
-        if (n >= 2) options.push({ score: n * expectedDamage(dice, ['steel']) * 6 - 0.4 * c.cost - danger(c), cell: c, ability: a, why: `${n} héroes adyacentes` });
+        const caught = targets.filter((h) => chebyshev(h, c) <= (a.radius ?? 1)), n = caught.length;
+        const harm = exact ? caught.reduce((sum, t) => sum + attackOdds(diceOf(s, dice), diceOf(s, defenseDiceOf(t, e)), { ward: hasStatus(t, 'shielded')?.value, card: a, embers: embersFor(s, e, a) }).harm, 0) : n * expectedDamage(dice, ['steel']);
+        if (n >= 2) options.push({ score: harm * 6 - 0.4 * c.cost - danger(c), cell: c, ability: a, why: `${n} héroes adyacentes` });
       }
     } else if (a.special === 'telegraph') {
       for (const center of targets) {
@@ -143,10 +176,33 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   }
 
   options.sort((p, q) => q.score - p.score);
+  // one of the expansion bestiary that strikes from where it is plays its own card first (§15), so staying is worth both
+  const still = (o: Option) => o.cell.x === e.x && o.cell.y === e.y;
+  const card = oneAction ? undefined : options.find((o) => o.ability.beast && aside(o.ability.beast) && still(o));
+  if (card) {
+    for (const o of options) if (still(o) && !o.ability.beast) o.score += card.score;
+    options.sort((p, q) => q.score - p.score);
+  }
   const best = options[0];
+  // nobody holds the raid and no shot is worth more than going in; with nobody to shoot, in or near the wagons
+  if (raider && !frozen && !(best && (holder || inRaid(best.cell)))) {
+    const moves = budget * (oneAction ? 1 : 2);
+    const inside = holder ? undefined : raidSpot(ctx, e, moves, inRaid, fear), goes = inside && (bold || hold >= fear(inside));
+    const spot = goes ? inside : best ? undefined : raidSpot(ctx, e, moves, (c) => !inRaid(c) && raidGap(map, relief!.raid, c) <= 4, fear);
+    if (spot && (!best || (spot.cost <= moves && hold - fear(spot) > best.score))) {
+      trace(ctx, `${name(e)} ${!goes ? 'cubre' : inRaid(e) ? 'saquea' : 'avanza hacia'} la caravana.`);
+      closeIn(ctx, e, spot, moves);
+      return;
+    }
+  }
   // two actions (§15): one that strikes without moving howls first; one with no one to strike moves and howls
   const howls = def.abilities.includes('howl') && !frozen ? (c: Cell) => targets.filter((h) => h.side === 'hero' && chebyshev(h, c) <= 3).length : undefined;
   if (howls && !oneAction && best && best.cell.x === e.x && best.cell.y === e.y && howls(e)) howl(ctx, e);
+  if (card && best && still(best) && !best.ability.beast) {
+    trace(ctx, `${name(e)} → ${card.ability.name} antes de golpear [${card.why}]`);
+    perform(ctx, e, card);
+    if (e.dead) return;
+  }
   if (howls && !best) {
     const spot = cells.filter((c) => howls(c)).sort((p, q) => howls(q) - howls(p) || p.cost - q.cost)[0];
     if (spot) {
@@ -178,19 +234,43 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     // shortcut: one move a turn toward the gate (not two) keeps the breakout at the sheet's pace; tune with playtests
     if (path) { trace(ctx, `${name(e)} avanza hacia la puerta de la ciudad.`); walkBudget(ctx, e, path, budget); return; }
   }
-  // the raid (MissionDef.relief): with no one to shoot, a raider makes for the raided area and holds it
-  const relief = map.def.mission?.relief;
-  if (relief?.raider === e.defId) {
-    if (map.areaAt(e.x, e.y) === relief.raid) { trace(ctx, `${name(e)} saquea la caravana.`); return; }
-    const r = map.def.areas.find((a) => a.id === relief.raid)!.rect;
-    let goal: Cell | undefined;
-    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
-      if (isWalkable(s, map, x, y) && !unitAt(s, x, y) && (!goal || chebyshev(e, { x, y }) < chebyshev(e, goal))) goal = { x, y };
-    }
-    const path = goal && findPathAStar(s, map, e, goal);
-    if (path) { trace(ctx, `${name(e)} avanza hacia la caravana.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
+  // the leader of the pack keeps the den until somebody comes near, hurts it or bleeds where it can see them
+  if (hound && e.captain && map.areaAt(e.x, e.y) === map.def.bossArea && e.hp >= maxHpOf(e)
+    && !targets.some((h) => chebyshev(h, e) <= 10 || (h.hp < maxHpOf(h) && hasLineOfSight(s, map, e, h)))) {
+    trace(ctx, `${name(e)} guarda la guarida.`);
+    return;
+  }
+  if (hound && !frozen) {
+    const t = [...targets].sort((p, q) => chebyshev(p, e) - prey(p) - chebyshev(q, e) + prey(q))[0]!;
+    trace(ctx, `${name(e)} acecha a ${name(t)}.`);
+    closeIn(ctx, e, t, budget * (oneAction ? 1 : 2));
+    return;
   }
   approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * (oneAction ? 1 : 2));
+}
+
+/** Squares from a cell to the edge of the raided area. */
+function raidGap(map: GameMap, area: string, c: Cell): number {
+  const r = map.def.areas.find((a) => a.id === area)!.rect;
+  return Math.max(r.x0 - c.x, c.x - r.x1, r.y0 - c.y, c.y - r.y1, 0);
+}
+
+/** Where a raider makes for among the cells that serve: of those it gets to this turn the one fewest heroes reach or see, else the nearest. */
+function raidSpot(ctx: Ctx, e: Unit, moves: number, serves: (c: Cell) => boolean, fear: (c: Cell) => number): (Cell & { cost: number }) | undefined {
+  const { s, map } = ctx;
+  const inside = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, computeReach(s, map, e, Infinity))].filter(serves);
+  const risk = (c: Cell) => fear(c) + foes(s).filter((h) => chebyshev(h, c) <= 9 && hasLineOfSight(s, map, h, c)).length;
+  const near = inside.filter((c) => c.cost <= moves).map((c) => ({ c, risk: risk(c) }));
+  return near.length ? near.sort((a, b) => a.risk - b.risk || a.c.cost - b.c.cost)[0]!.c : inside.sort((a, b) => a.cost - b.cost)[0];
+}
+
+/** Walks to `to` or, when it is far or somebody stands in the way, to the free cell in reach with the least way left. */
+function closeIn(ctx: Ctx, e: Unit, to: Cell, moves: number): void {
+  const { s, map } = ctx;
+  const back = computeReach(s, map, { ...e, x: to.x, y: to.y }, Infinity), reach = computeReach(s, map, e, moves);
+  const left = (c: Cell) => back.get(reachKey(map, c))?.cost ?? 100 + chebyshev(c, to);
+  const cell = [{ x: e.x, y: e.y, cost: 0 }, ...reachableCells(s, map, e, reach)].sort((a, b) => left(a) - left(b) || a.cost - b.cost)[0]!;
+  if (cell.cost) moveAlong(ctx, e, pathFromReach(map, reach, cell)!);
 }
 
 /** Ilvar's turn while the Ember is not in a hero's hands. Returns false to fight as usual. */
@@ -225,7 +305,8 @@ function moveAlong(ctx: Ctx, e: Unit, path: Cell[]): void {
 function perform(ctx: Ctx, e: Unit, o: Option): void {
   const a = o.ability;
   if (a.cooldown) e.cooldowns[a.id] = a.cooldown;
-  ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: a.id, style: a.style, targetId: o.target?.id, cells: o.center ? areaCells(ctx.map, o.center, 1) : undefined });
+  ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: a.id, style: a.style, targetId: o.target?.id, cells: o.marks ?? (o.center && !a.beast ? areaCells(ctx.map, o.center, 1) : undefined) });
+  if (a.beast) { beastAct(ctx, e, o); return; }
   if (a.targeting === 'enemy' && o.target) {
     resolveAttack(ctx, e, o.target, a);
     if (a.special === 'ember_curse' && !o.target.downed) addStatus(ctx, o.target, 'burning', 2);

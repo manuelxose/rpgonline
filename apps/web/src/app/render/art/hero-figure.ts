@@ -107,8 +107,9 @@ export class HeroFigure {
   /** What is playing, for the laboratory. */
   state = '';
   get clock() { return this.current?.time ?? 0; }
-  /** Laboratory: holds this clip at this moment, whatever else happens. */
-  scrub: { clip: string; t: number } | null = null;
+  /** Laboratory and entrance: holds this clip at this moment, whatever else happens. `plant` keeps a deep crouch from pushing soles and hems through the slab. */
+  scrub: { clip: string; t: number; plant?: boolean } | null = null;
+  private soles?: { mesh: THREE.SkinnedMesh; at: number[] };
   private stance: Stance = 'guard';
   private mixer: THREE.AnimationMixer;
   private actions = new Map<string, THREE.AnimationAction>();
@@ -120,7 +121,8 @@ export class HeroFigure {
   private speed = 0;
   private slope = 0;
   private spin = 0;
-  private rest = 4 + Math.random() * 8;
+  /** Seconds until it next stretches or looks about. */
+  rest = 4 + Math.random() * 8;
   private fidget: Shot | null = null;
   private fallen: boolean | null = null;
   private fall: Shot | null = null;
@@ -179,9 +181,11 @@ export class HeroFigure {
     if (this.scrub) {
       if (this.state !== this.scrub.clip || this.current!.paused) { this.mixer.stopAllAction(); this.current = undefined; this.show(this.scrub.clip, null); }
       this.current!.time = this.scrub.t; this.mixer.update(0); this.gear.pose();
+      this.root.position.y = this.scrub.plant ? this.sunk() : 0;
       this.shot = null; this.last = undefined;
       return;
     }
+    this.root.position.y = 0;
     const at = this.root.parent, now = at && { at: at.position.clone(), yaw: at.rotation.y };
     if (now && this.last && dt > 0) {
       const k = Math.min(1, dt * 14), go = Math.hypot(now.at.x - this.last.at.x, now.at.z - this.last.at.z), yaw = Math.abs(Math.atan2(Math.sin(now.yaw - this.last.yaw), Math.cos(now.yaw - this.last.yaw)));
@@ -212,6 +216,29 @@ export class HeroFigure {
     this.mixer.update(dt);
     this.gear.pose();
     if (info && dt > 0) this.emit(info, before, action.time);
+  }
+
+  /** How far the lowest of its soles and hems lies under its cell: every body bends the shared skeleton a little differently. */
+  private sunk(): number {
+    const p = new THREE.Vector3();
+    if (!this.soles) {
+      let mesh!: THREE.SkinnedMesh;
+      this.root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) mesh ??= o; });
+      const { position, skinIndex, skinWeight } = mesh.geometry.attributes, trails = mesh.skeleton.bones.map((b) => /^(Cape|Hem|Hair|Locks)$/.test(b.name)), at: number[] = [];
+      for (let i = 0; i < position!.count; i++) {
+        if (position!.getY(i) > this.height * .02) continue;
+        let loose = 0;
+        for (let k = 0; k < 4; k++) if (trails[skinIndex!.getComponent(i, k)]) loose += skinWeight!.getComponent(i, k);
+        if (loose < .3) at.push(i);
+      }
+      const every = Math.ceil(at.length / 90);
+      this.soles = { mesh, at: at.filter((_, n) => n % every === 0) };
+    }
+    const { mesh, at } = this.soles, floor = this.root.parent!.getWorldPosition(p).y;
+    this.root.position.y = 0; this.root.updateMatrixWorld(true); // not updateWorldMatrix: skinned meshes refresh their bind matrix only here
+    let low = 0;
+    for (const i of at) low = Math.min(low, mesh.localToWorld(mesh.getVertexPosition(i, p)).y - floor);
+    return Math.max(0, -low - .012); // a sole rests in the slab's grain, as it does in every stance
   }
 
   /** Footfalls and swings, read off the clip that is playing. */

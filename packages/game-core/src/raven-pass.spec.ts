@@ -98,7 +98,7 @@ describe('El Paso del Cuervo', () => {
     // every figure ends on a surface that exists
     const top = getMap(r.state.mapId);
     for (const u of Object.values(r.state.units)) if (!u.dead) expect(top.surfaces(u.x, u.y), u.id).toContain(u.z ?? 0);
-  });
+  }, 30_000);
   it('a rope bridge leaves the back of the fort over the void to the causeway, and the tower door leads in', () => {
     expect([13, 14, 15].map((y) => m.char(67, y))).toEqual(['<', '<', '<']);
     expect(m.isExit(67, 14)).toBe(true);

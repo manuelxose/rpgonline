@@ -34,7 +34,7 @@ export function redactEvents(events: GameEvent[], visibleAfter: GameState, visib
   const known = (id: string) => !!visibleAfter.units[id] || !!visibleBefore.units[id];
   return events.filter((e) => {
     switch (e.type) {
-      case 'moved': case 'spawned': case 'activated': case 'gear': return known(e.unitId);
+      case 'moved': case 'spawned': case 'activated': case 'gear': case 'test': return known(e.unitId);
       case 'abilityCast': return known(e.unitId);
       case 'attack': return known(e.attackerId) || known(e.targetId);
       case 'status': case 'damage': return known(e.targetId);

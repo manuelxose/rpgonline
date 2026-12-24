@@ -112,7 +112,9 @@ describe('limits', () => {
     const r = blow(near('kael', { weapon: 'long_vigil_sword', trinket: 'player_ring' }), 'w_long_vigil_sword', (e) => !e.breakdown.miss);
     const rolled = r.ev.some((e) => e.type === 'gear' && e.itemId === 'player_ring');
     expect(r.me.spent?.['player_ring#0']?.n ?? 0).toBe(rolled ? 1 : 0);
-    expect(blow(near('kael', { weapon: 'long_vigil_sword', trinket: 'player_ring' }), 'w_long_vigil_sword', (e) => e.breakdown.miss).me.spent?.['player_ring#0']?.n).toBe(1);
+    // the table shows which die was thrown again
+    expect(r.hit.breakdown.rerolls?.some((x) => x.by === 'gear') ?? false).toBe(rolled);
+    expect(blow(near('kael', { weapon: 'long_vigil_sword', trinket: 'player_ring' }), 'w_long_vigil_sword', (e) => e.breakdown.miss && !!e.breakdown.rerolls?.some((x) => x.by === 'gear')).me.spent?.['player_ring#0']?.n).toBe(1);
   });
 });
 

@@ -7,7 +7,7 @@
 Este reglamento adapta la **estructura de reglas** de un dungeon crawler de tablero conocido: dos acciones por héroe, fatiga, dados de ataque con alcance, incrementos, grupos de monstruos, cartas del villano y una campaña con experiencia, oro y actos.
 
 **Se adoptan** las mecánicas, porque son de género. **No se toma nada más:**
-- ni nombres de héroes, monstruos, lugares, misiones, clases o cartas;
+- ni nombres de héroes, lugares, misiones, clases o cartas (los de enemigos sí, ver «Nombres de enemigos» en la tabla);
 - ni textos de cartas ni del manual;
 - ni el mapa de campaña, ni las distribuciones de los dados, ni el arte.
 
@@ -21,6 +21,7 @@ Decisiones tomadas el 17/12/2026:
 | Dados | Se adopta la estructura: dado de ataque con fallo y alcance, dados de potencia y de defensa, y **brasas** (incrementos). |
 | Progresión | XP, clases, oro, mercado por actos y reliquias. Sustituye a «un nivel por mazmorra». |
 | Entrega | Este documento primero; después, tres hitos (§23). |
+| Nombres de enemigos (24/12/2026) | Las campañas pueden usar los 84 nombres de [nombres-descent2e.md](narrative/bestiary/nombres-descent2e.md). Solo el nombre: historia, frases, modelos y cifras siguen siendo propios. |
 
 ### Reglas de oro
 
@@ -316,6 +317,8 @@ Las dos manos se cumplen para todos los héroes desde las especializaciones: al 
   - Mueven como si ocuparan solo una (a elección del Hueco) y al terminar se recolocan con cualquier orientación que quepa.
   - Solo cuenta como «entrada» la casilla final.
   - El foso y la lava solo los afectan si **todas** sus casillas lo son.
+- **Bestiario ampliado:** las 40 criaturas y los 7 jefes de la ampliación añaden avisos en el suelo, zonas que caducan y cartas propias; sus fichas, en [art/bestiary](art/bestiary/README.md), y cómo encajan en estas reglas, en [BESTIARIO.md](BESTIARIO.md).
+- **Encuentros según el lugar:** un mapa puede pedir un grupo por escenario en vez de nombrar cada monstruo (`muster`). El grupo se forma con un tope de amenaza de 8, 11 o 14 para 2, 3 o 4 héroes.
 
 Correspondencia con los enemigos actuales:
 

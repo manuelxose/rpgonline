@@ -95,11 +95,14 @@ export function attributeOf(u: Unit, k: Attribute): number { return unitDef(u).a
 /** Attacks roll the ivory die; support cards (heals) roll only their own dice. */
 export const isAttack = (a: AbilityDef): boolean => a.style !== 'support' && !!a.dice?.length;
 export function healBonusOf(u: Unit): number { return equipmentMods(u).healBonus; }
+/** Movement the escorted costs whoever carries the ward token (MissionDef.relief). */
+export const ESCORT_SLOW = 1;
 export function movementOf(u: Unit, state?: GameState): number {
   if (!unitDef(u).movement || u.rooted) return 0; // fixed figures (the Palanquin, mirrors, the Crucible) never move, whatever the omens
   let m = Math.max(1, unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0) + equipmentMods(u).speed);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
-  if (u.inventory.includes('ward_token')) m -= 1; // escorting slows (MissionDef.relief)
+  if (u.notes?.['fleet']) m += 1; // lighter since it broke (beasts.ts)
+  if (u.inventory.includes('ward_token')) m -= ESCORT_SLOW;
   if (u.slow) m = Math.max(1, m - u.slow);
   return m;
 }
@@ -133,6 +136,7 @@ export function abilityRange(u: Unit, a: AbilityDef): number {
 /** Final dice for an ability: ivory (attacks only) plus power dice from the card, upgrades, equipment, Blessed, Weakened and boss enrage. */
 export function attackDiceOf(u: Unit, card: AbilityDef, state?: GameState): DieType[] {
   const a = castAs(u, card);
+  if (a.special === 'bare') return ['ivory']; // a blow at full stretch has no strength behind it
   const tier = isAttack(a) ? tierOf(u) : undefined;
   const dice = [...(tier?.dice ?? a.dice ?? [])];
   if (!dice.length) return dice;

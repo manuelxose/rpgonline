@@ -300,6 +300,8 @@ export type BookPhase = 'prologue' | 'map' | 'event' | 'travel' | 'mission' | 'e
 
 /** Gold for each wounded lifted in an escort-and-rescue mission. */
 export const RESCUE_GOLD = 25;
+/** What the rescued pay: each of them if the heroes won, one at most if the Hollow did. */
+export const rescueGold = (by: Victor, rescued: number): number => RESCUE_GOLD * (by === 'heroes' ? rescued : Math.min(1, rescued));
 
 /** How a dungeon ended, taken from its final GameState. */
 export interface MissionReport {
@@ -320,6 +322,8 @@ export interface MissionReport {
   arsenal?: Record<string, { by: string; used: number; lost?: true }>;
   /** Wounded lifted or prisoners led out (MissionDef.relief, .prisoners): gold for each, one at most if the Hollow won. */
   rescued?: number;
+  /** Which wounded they were, in the order they were lifted (MissionDef.relief). */
+  rescuedIds?: string[];
   /** The Hollow won because the party left by the stairs. */
   withdrew?: true;
   /** Everyone escorted, guarded or led out, by unit; the dead have 0. */
@@ -821,7 +825,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   const kept = goods(p);
   for (const i of had) { const k = kept.indexOf(i); if (k >= 0) kept.splice(k, 1); }
   for (const i of kept) if (p.market && ITEMS[i]?.market === p.market.act) { const l = [p.market.deck, p.market.shown].find((x) => x.includes(i)); l?.splice(l.indexOf(i), 1); }
-  p.purse.gold += RESCUE_GOLD * (r.by === 'heroes' ? r.rescued ?? 0 : Math.min(1, r.rescued ?? 0));
+  p.purse.gold += rescueGold(r.by, r.rescued ?? 0);
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
   const relics = reward(p, place.reward, r);
@@ -1000,6 +1004,7 @@ export function missionReport(s: GameState): MissionReport | null {
   for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => !MISSION_ONLY.includes(i));
   return {
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
+    ...(s.rescuedIds?.length ? { rescuedIds: [...s.rescuedIds] } : {}),
     ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),
     ...(s.flags['withdrawn'] ? { withdrew: true as const } : {}),
     seed: s.seed, mapId: s.firstMapId ?? s.mapId, by: s.phase === 'victory' ? 'heroes' : 'hollow', rounds: s.round, kills: s.enemiesKilled, party, loot: [...(s.found ?? [])],

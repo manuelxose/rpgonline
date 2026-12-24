@@ -3,17 +3,17 @@
  * things worn, a monster's are the relic it carries or shares and the one that hangs over the encounter. Effects answer on
  * their own when they help, never set off another effect (`Ctx.gearing`) and only spend a use when they did something.
  */
-import type { Cell, DieRoll, GameState, Unit } from './types';
+import type { Cell, DieRoll, GameState, Reroll, Unit } from './types';
 import type { AbilityDef } from './content/abilities';
 import { ITEMS } from './content/items';
 import { RELICS } from './content/relics';
 import type { Cond, Effect, When } from './content/effects';
 import { ELEVATION_RULES, chebyshev, isWalkable, levelGap, type GameMap } from './map';
 import { hasLineOfSight } from './pathfinding';
-import { countSymbols, rollDice } from './dice';
+import { countSymbols } from './dice';
 import { NEGATIVE_STATUSES, hasStatus, isBoss, maxHpOf, resists, staminaOf, unitDef } from './stats';
 import {
-  type Ctx, RuleError, addStatus, advanceClock, areaCells, bossFell, dealDamage, enemies, heal, heroes, isUnitVisible, living, pull, pushLog, removeStatus, shove, spawnAt, unitAt, walkPath,
+  type Ctx, RuleError, addStatus, advanceClock, areaCells, bossFell, dealDamage, enemies, heal, heroes, isUnitVisible, living, pull, pushLog, removeStatus, rerollDie, shove, spawnAt, unitAt, walkPath,
 } from './engine';
 import { drawOmen } from './omens';
 import { boost, brace, cannotShield, stride } from './specialization';
@@ -120,7 +120,7 @@ export function spendGear(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityD
 }
 
 /** A missed roll that some gear rolls again: the ✕, or the die that came up shortest. */
-export function gearReroll(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll[], need: number): DieRoll[] {
+export function gearReroll(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll[], need: number, log: Reroll[]): DieRoll[] {
   const c = countSymbols(rolled), of = (r: DieRoll) => countSymbols([r]);
   if (!c.miss && c.range >= need) return rolled;
   const x = live(ctx.s, ctx.map, attacker, 'miss', { a }).find((l) => l.e.do.reroll);
@@ -128,7 +128,7 @@ export function gearReroll(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieR
   const i = c.miss ? rolled.findIndex((r) => of(r).miss > 0) : rolled.reduce((low, r, k) => (of(r).range < of(rolled[low]!).range ? k : low), 0);
   spend(ctx.s, attacker, x);
   told(ctx, attacker, x.src);
-  return rolled.map((r, k) => (k === i ? rollDice(ctx.s, [r.die])[0]! : r));
+  return rerollDie(ctx, rolled, i, 'gear', log);
 }
 
 /** ✦ left after the card's own, spent on harm and piercing where they count. Each option pays its own ✦, once per attack. */

@@ -71,6 +71,9 @@ function dropZones(ctx: Ctx, gone: (z: Zone) => boolean): void {
 export const veiled = (s: GameState, map: GameMap, u: Unit): boolean =>
   u.side === 'hero' && !!s.zones && u.loud !== s.round && s.zones.some((z) => z.kind === 'gloom' && inZone(s, map, z, u));
 
+/** Of these figures, the ones this monster may choose. */
+export const noticed = (s: GameState, map: GameMap, e: Unit, list: Unit[]): Unit[] => list.filter((t) => chebyshev(e, t) <= 2 || !veiled(s, map, t));
+
 // ====================================================================== small gains
 
 export const boost = (ctx: Ctx, u: Unit, damage: number) => {

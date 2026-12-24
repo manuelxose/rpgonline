@@ -1,0 +1,516 @@
+{
+  "schema_version": "1.0.0",
+  "proyecto": "ASHES",
+  "id_perfil": "ashes-dice-reference-2026-12-22",
+  "estado": "PROVISIONAL_REFERENCE",
+  "fecha_registro": "2026-12-22",
+  "procedencia": {
+    "archivo": "ASHES-inventario-referencias.json",
+    "library_file_id": "libfile_cad6b1378c548191b310ac01ee78b6b8",
+    "seccion": "dados_referencia",
+    "metodo": "Extracción de la transcripción oral guardada; sin cambios en los resultados de las caras."
+  },
+  "advertencias": [
+    "No es una distribución validada para producción. Revisar la lectura y confirmar antes de activar el perfil como regla canónica.",
+    "El orden de transcripción no implica coordenadas, caras opuestas ni orientación de símbolos. El ciclo y los laterales se conservan como indicios, no como especificación física.",
+    "Los recuentos se refieren a los dados físicos observados; no constituyen un límite del pool digital.",
+    "Los símbolos describen funciones mecánicas; el arte, la tipografía, las texturas y la distribución visual deben ser originales de ASHES."
+  ],
+  "total_dados_fisicos": 11,
+  "total_tipos": 7,
+  "total_caras_por_tipo": 6,
+  "total_caras_distintas_por_id": 42,
+  "dados": [
+    {
+      "color": "rojo",
+      "cantidad": 2,
+      "tipo": "ataque",
+      "caras_transcritas": [
+        {
+          "id": "rojo-01",
+          "corazones": 3,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "rojo-02",
+          "corazones": 1,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "rojo-03",
+          "corazones": 2,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "rojo-04",
+          "corazones": 2,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "rojo-05",
+          "corazones": 1,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "rojo-06",
+          "corazones": 2,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        }
+      ],
+      "ciclo_cuatro_caras": null,
+      "laterales_opuestas_declaradas": null,
+      "orientacion_estado": "provisional; no verificada en imágenes de dados",
+      "nota": "La sesión contiene transiciones contradictorias; no se puede certificar la relación exacta de caras opuestas."
+    },
+    {
+      "color": "gris",
+      "cantidad": 2,
+      "tipo": "defensa",
+      "caras_transcritas": [
+        {
+          "id": "gris-01",
+          "escudos": 1
+        },
+        {
+          "id": "gris-02",
+          "escudos": 1
+        },
+        {
+          "id": "gris-03",
+          "escudos": 0
+        },
+        {
+          "id": "gris-04",
+          "escudos": 1
+        },
+        {
+          "id": "gris-05",
+          "escudos": 3
+        },
+        {
+          "id": "gris-06",
+          "escudos": 2
+        }
+      ],
+      "ciclo_cuatro_caras": [
+        {
+          "escudos": 1
+        },
+        {
+          "escudos": 1
+        },
+        {
+          "escudos": 0
+        },
+        {
+          "escudos": 1
+        }
+      ],
+      "laterales_opuestas_declaradas": [
+        {
+          "escudos": 3
+        },
+        {
+          "escudos": 2
+        }
+      ],
+      "orientacion_estado": "provisional; no verificada en imágenes de dados",
+      "nota": "Ciclo reconstruido del dictado tras caída; revisar orientación física."
+    },
+    {
+      "color": "marrón",
+      "cantidad": 1,
+      "tipo": "defensa",
+      "caras_transcritas": [
+        {
+          "id": "marron-01",
+          "escudos": 1
+        },
+        {
+          "id": "marron-02",
+          "escudos": 1
+        },
+        {
+          "id": "marron-03",
+          "escudos": 0
+        },
+        {
+          "id": "marron-04",
+          "escudos": 0
+        },
+        {
+          "id": "marron-05",
+          "escudos": 0
+        },
+        {
+          "id": "marron-06",
+          "escudos": 2
+        }
+      ],
+      "ciclo_cuatro_caras": [
+        {
+          "escudos": 1
+        },
+        {
+          "escudos": 1
+        },
+        {
+          "escudos": 0
+        },
+        {
+          "escudos": 0
+        }
+      ],
+      "laterales_opuestas_declaradas": [
+        {
+          "escudos": 0
+        },
+        {
+          "escudos": 2
+        }
+      ],
+      "orientacion_estado": "provisional; no verificada en imágenes de dados",
+      "nota": ""
+    },
+    {
+      "color": "azul",
+      "cantidad": 1,
+      "tipo": "ataque",
+      "caras_transcritas": [
+        {
+          "id": "azul-01",
+          "corazones": 0,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": true
+        },
+        {
+          "id": "azul-02",
+          "corazones": 1,
+          "alcance": 5,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "azul-03",
+          "corazones": 2,
+          "alcance": 4,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "azul-04",
+          "corazones": 2,
+          "alcance": 3,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "azul-05",
+          "corazones": 1,
+          "alcance": 6,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "azul-06",
+          "corazones": 2,
+          "alcance": 2,
+          "incrementos": 1,
+          "fallo": false
+        }
+      ],
+      "ciclo_cuatro_caras": [
+        {
+          "corazones": 0,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": true
+        },
+        {
+          "corazones": 1,
+          "alcance": 5,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "corazones": 2,
+          "alcance": 4,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "corazones": 2,
+          "alcance": 3,
+          "incrementos": 0,
+          "fallo": false
+        }
+      ],
+      "laterales_opuestas_declaradas": [
+        {
+          "corazones": 1,
+          "alcance": 6,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "corazones": 2,
+          "alcance": 2,
+          "incrementos": 1,
+          "fallo": false
+        }
+      ],
+      "orientacion_estado": "provisional; no verificada en imágenes de dados",
+      "nota": "Última cara corregida a dos corazones por el usuario."
+    },
+    {
+      "color": "amarillo",
+      "cantidad": 2,
+      "tipo": "ataque",
+      "caras_transcritas": [
+        {
+          "id": "amarillo-01",
+          "corazones": 2,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "amarillo-02",
+          "corazones": 1,
+          "alcance": 2,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "amarillo-03",
+          "corazones": 0,
+          "alcance": 1,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "amarillo-04",
+          "corazones": 1,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "amarillo-05",
+          "corazones": 2,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "amarillo-06",
+          "corazones": 1,
+          "alcance": 1,
+          "incrementos": 0,
+          "fallo": false
+        }
+      ],
+      "ciclo_cuatro_caras": [
+        {
+          "corazones": 2,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "corazones": 1,
+          "alcance": 2,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "corazones": 0,
+          "alcance": 1,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "corazones": 1,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        }
+      ],
+      "laterales_opuestas_declaradas": [
+        {
+          "corazones": 2,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "corazones": 1,
+          "alcance": 1,
+          "incrementos": 0,
+          "fallo": false
+        }
+      ],
+      "orientacion_estado": "provisional; no verificada en imágenes de dados",
+      "nota": "Cara lateral corregida a dos corazones y un incremento."
+    },
+    {
+      "color": "negro",
+      "cantidad": 1,
+      "tipo": "defensa",
+      "caras_transcritas": [
+        {
+          "id": "negro-01",
+          "escudos": 4
+        },
+        {
+          "id": "negro-02",
+          "escudos": 0
+        },
+        {
+          "id": "negro-03",
+          "escudos": 3
+        },
+        {
+          "id": "negro-04",
+          "escudos": 2
+        },
+        {
+          "id": "negro-05",
+          "escudos": 2
+        },
+        {
+          "id": "negro-06",
+          "escudos": 2
+        }
+      ],
+      "ciclo_cuatro_caras": [
+        {
+          "escudos": 4
+        },
+        {
+          "escudos": 0
+        },
+        {
+          "escudos": 3
+        },
+        {
+          "escudos": 2
+        }
+      ],
+      "laterales_opuestas_declaradas": [
+        {
+          "escudos": 2
+        },
+        {
+          "escudos": 2
+        }
+      ],
+      "orientacion_estado": "provisional; no verificada en imágenes de dados",
+      "nota": "Última lateral corregida de tres a dos escudos."
+    },
+    {
+      "color": "verde",
+      "cantidad": 2,
+      "tipo": "ataque",
+      "caras_transcritas": [
+        {
+          "id": "verde-01",
+          "corazones": 1,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "verde-02",
+          "corazones": 1,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "id": "verde-03",
+          "corazones": 1,
+          "alcance": 1,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "verde-04",
+          "corazones": 0,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "verde-05",
+          "corazones": 0,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "id": "verde-06",
+          "corazones": 1,
+          "alcance": 1,
+          "incrementos": 0,
+          "fallo": false
+        }
+      ],
+      "ciclo_cuatro_caras": [
+        {
+          "corazones": 1,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "corazones": 1,
+          "alcance": 0,
+          "incrementos": 0,
+          "fallo": false
+        },
+        {
+          "corazones": 1,
+          "alcance": 1,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "corazones": 0,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        }
+      ],
+      "laterales_opuestas_declaradas": [
+        {
+          "corazones": 0,
+          "alcance": 0,
+          "incrementos": 1,
+          "fallo": false
+        },
+        {
+          "corazones": 1,
+          "alcance": 1,
+          "incrementos": 0,
+          "fallo": false
+        }
+      ],
+      "orientacion_estado": "provisional; no verificada en imágenes de dados",
+      "nota": "Sexta cara corregida a un corazón y alcance uno."
+    }
+  ]
+}

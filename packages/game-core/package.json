@@ -14,6 +14,7 @@
     "simulate": "tsx src/tools/simulate.ts",
     "items:campaign": "tsx src/tools/campaign-run.ts",
     "items:sim": "tsx src/tools/gear-sim.ts",
+    "dice": "tsx src/tools/dice-report.ts",
     "items": "tsx src/tools/items.ts"
   },
   "devDependencies": {

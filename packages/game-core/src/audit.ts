@@ -13,6 +13,7 @@ import { RELICS } from './content/relics';
 import { ENEMIES } from './content/units';
 import { countSymbols, rollDice } from './dice';
 import { oddsOf } from './loot';
+import { MAPS } from './map';
 import type { DieType, StatusId } from './types';
 
 /** How often a condition is there to be used. Estimates, not measurements: the same for every item. */
@@ -41,7 +42,9 @@ export function effectPower(e: Effect): number {
   return Math.max(0, yieldOf(e) - (yieldOf(e) > 0 ? price : 0)) * Math.min(cap, TIMES[e.on] ?? 1) + Math.min(0, yieldOf(e)) * Math.min(cap, TIMES[e.on] ?? 1);
 }
 
-const DEFENCES = Object.values(ENEMIES).filter((e) => !e.boss && e.movement).map((e) => e.defense ?? []);
+/** Only monsters some board places: a new sheet in the bestiary must not move the price of every weapon. */
+const PLACED = new Set(Object.values(MAPS).flatMap((m) => m.enemies.map((e) => e.defId)));
+const DEFENCES = Object.values(ENEMIES).filter((e) => !e.boss && e.movement && PLACED.has(e.id)).map((e) => e.defense ?? []);
 /** ♥ of one swing of a weapon on its own: its dice, ✦ and states, over the common monsters. */
 export function swing(it: ItemDef, rolls = 1500): { damage: number; miss: number; power: number } {
   const a = ABILITIES[`w_${it.id}`] ?? (it.classSkill ? ABILITIES[it.classSkill] : undefined);
@@ -79,12 +82,12 @@ export function powerOf(it: ItemDef): number {
 export const doseOf = (it: ItemDef): number => (it.use ? 0 : (it.fx ?? []).reduce((n, e) => n + yieldOf(e) - (e.cost?.ap ? .8 : 0) - (e.cost?.hp ?? 0) * .6, 0));
 
 /** What a class weapon is worth on its own, on average: the cards that only add dice to it are weighed on top. */
-const OWN_WEAPON = { melee: 4.3, ranged: 5.6 };
+const OWN_WEAPON = { melee: 4.1, ranged: 5.4 };
 /**
  * Gold a card should cost by its power, one line per act and kind of card. The lines are laid over the sixteen cards the market had before
  * the catalogue, whose prices the campaign's income was built around; they are not fitted to the new ones.
  */
-const LINE = { weapon: { 1: [-42, 28], 2: [60, 35] }, gear: { 1: [80, 60], 2: [200, 55] }, dose: { 1: [25, 22], 2: [25, 22] } } as const;
+const LINE = { weapon: { 1: [-36, 28], 2: [67, 35] }, gear: { 1: [80, 60], 2: [200, 55] }, dose: { 1: [25, 22], 2: [25, 22] } } as const;
 export interface Weighed { id: string; act: 1 | 2; group: keyof typeof LINE; power: number; price: number; fair: number; off: number }
 /** Price against power; `off` is how far from its line, in shares of it. */
 export const weigh = (): Weighed[] => Object.values(ITEMS).filter((i) => i.market && i.price && !i.use).map((i) => {
