@@ -36,7 +36,7 @@ export function redactEvents(events: GameEvent[], visibleAfter: GameState, visib
   return events.filter((e) => {
     switch (e.type) {
       case 'moved': case 'spawned': case 'activated': case 'test': case 'strikes': return known(e.unitId);
-      case 'abilityCast': return known(e.unitId);
+      case 'abilityCast': case 'rite': case 'link': return known(e.unitId);
       case 'attack': return known(e.attackerId) || known(e.targetId);
       case 'status': case 'damage': return known(e.targetId);
       case 'heal': return known(e.targetId);

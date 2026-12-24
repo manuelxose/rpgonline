@@ -1,4 +1,4 @@
-import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
+import type { Cell, GameCommand, GameEvent, GameState, MapObject, Unit } from './types';
 import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
 import { ITEMS } from './content/items';
 import { chebyshev, getMap, isWalkable, levelGap, meleeReaches, objectAt } from './map';
@@ -7,6 +7,7 @@ import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit,
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
 import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { threatens } from './beasts';
+import { riteBy, riteOf } from './rite';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef } from './stats';
 
 /** How the party takes an escort-and-rescue board (MissionDef.relief): all to the raid first, all to the wounded first, or the
@@ -69,9 +70,12 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
     || f.defId === map.def.mission?.palanquin?.defId
     || (rule === 'raid' && raiding.includes(f)) // it is running the clock
+    || !!riteBy(map, f)
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
   if (s.flags['relief'] && hero.ap > 0 && heraldBeside(s, hero)) return { type: 'leaveName', heroId: hid };
+  const seal = foes.some((f) => chebyshev(f, hero) <= 4) ? null : ritePlan(s, hero, foes);
+  if (seal) return seal;
   const rush = encounterPlan(s, hero, foes, true);
   if (rush) return rush;
   const feat = featPlan(s, hero, foes, can);
@@ -127,7 +131,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     }
     if (best) return best.cmd;
   }
-  const aim = encounterPlan(s, hero, foes);
+  const aim = ritePlan(s, hero, foes) ?? encounterPlan(s, hero, foes);
   if (aim) return aim;
 
   // tired and nothing better to do: rest
@@ -171,6 +175,9 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
         if (step) return { type: 'move', heroId: hid, to: step };
       }
     }
+    // blood on the floor is cheap to wipe with what is left of the turn (EncounterDef.rite)
+    const stain = riteOf(map) && hero.fatigue < staminaOf(hero) ? cells.filter((c) => c.cost <= hero.move && s.marks?.some((m) => m.kind === 'blood' && m.cells.some((x) => same(x, c)))).sort((a, b) => a.cost - b.cost)[0] : undefined;
+    if (stain) return { type: 'move', heroId: hid, to: pick(stain) };
     // nothing better to do with what is left of the turn than stepping off a square about to be struck
     const off = marked(s, hero) ? cells.filter((c) => !marked(s, c)).sort((a, b) => a.cost - b.cost)[0] : undefined;
     if (off) return { type: 'move', heroId: hid, to: pick(off) };
@@ -572,6 +579,29 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): Ga
     if (step) return step;
   }
   return null;
+}
+
+/** Against a rite nobody waits for the others: they walk to the seals first, clear whoever comes near, and then go for the celebrant. */
+function ritePlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
+  const map = getMap(s.mapId);
+  if (!riteOf(map) || !hero.ap) return null;
+  const hid = hero.id, up = heroes(s).filter((h) => !h.downed), seals = Object.values(s.objects).filter((o) => o.look === 'seal' && o.state === 'closed');
+  const walk = (h: Unit, to: Cell) => findPathAStar(s, map, h, to, true)?.length ?? 99;
+  let goal: Cell | undefined = heroes(s).filter((h) => h.downed).sort((a, b) => walk(hero, a) - walk(hero, b))[0];
+  if (goal && walk(hero, goal) > 10) goal = undefined;
+  if (goal) { /* nobody is left lying */ } else if (seals.length) {
+    const beside = seals.find((o) => chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= 2);
+    if (beside) return { type: 'interact', heroId: hid, objectId: beside.id };
+    // nobody goes alone: two at least to a seal, the seals nearest to the whole party first
+    const groups = Math.min(seals.length, Math.max(1, up.length >> 1)), most = Math.ceil(up.length / groups), taken = new Map<string, number>(), mine = new Map<string, MapObject>();
+    const near = seals.map((o) => ({ o, n: up.reduce((k, h) => k + walk(h, o), 0) })).sort((a, b) => a.n - b.n).slice(0, groups).map((x) => x.o);
+    for (const p of up.flatMap((h) => near.map((o) => ({ h, o, n: walk(h, o) }))).sort((a, b) => a.n - b.n)) if (!mine.has(p.h.id) && (taken.get(p.o.id) ?? 0) < most) { mine.set(p.h.id, p.o); taken.set(p.o.id, (taken.get(p.o.id) ?? 0) + 1); }
+    goal = mine.get(hid);
+  } else goal = enemies(s).find((e) => riteBy(map, e) && !e.dead);
+  if (!goal || foes.some((f) => riteBy(map, f) && chebyshev(f, hero) <= abilityRange(hero, ABILITIES[unitDef(hero).basic]!))) return null;
+  const budget = Math.min(moveBudgetOf(hero, s), hero.move + unitDef(hero).movement);
+  const step = stepToward(s, hero, goal, reachableCells(s, map, hero, computeReach(s, map, hero, budget)));
+  return step && (step.x !== hero.x || step.y !== hero.y) ? { type: 'move', heroId: hid, to: step } : null;
 }
 
 /** Runs bot commands until the game ends or `maxCommands` is reached. */

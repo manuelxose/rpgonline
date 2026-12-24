@@ -75,6 +75,18 @@ export const CONTENT_EN: {
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     goblin_cutter: { name: 'Goblin Cutter', title: 'Thief of Rellegar', role: 'Light, carries the loot', lore: 'Fights just enough to keep what it is carrying.' },
+    chalice_priestess: {
+      name: 'Ivenna', title: 'The Priestess of the Chalice', role: 'Herald. Pays in blood for the rite around her',
+      lore: 'She buried her brother twice. The second time he weighed nothing. Since then she sings to have him back, and pays in advance.',
+      bossText: {
+        intro: 'IVENNA does not turn round. She ends the verse, lets a drop fall into the chalice and only then looks at you. “You are late for the offertory.”',
+        defensive: 'Ivenna closes her fingers over the chalice. The wardens take a step towards her.',
+        enraged: 'Ivenna stops counting drops and turns her whole hand over.',
+        defeated: 'Ivenna feels for the rim of the chalice, does not find it, and sits down on the step like someone whose shift is over.',
+      },
+    },
+    chalice_warden: { name: 'Chalice Warden', title: 'Armour with no one inside', role: 'Takes part of the blows meant for whoever celebrates beside it', lore: 'They emptied themselves out to make room for what she asked them to keep.' },
+    risen_penitent: { name: 'Risen Penitent', title: 'Called before time', role: 'Comes out of the blood nobody wipes', lore: 'It wears the shroud it was buried in and answers the prayers half a beat late.' },
     merick: {
       name: 'Lord Merick Farrow', title: 'The Mage of Kastellion', role: 'Lord of the Farrows. Fire, frost and broken stone',
       lore: 'He has heard voices since he was a child. They only fell silent beside the cradle of his brother Alric. Now they also fall silent when three hundred people sleep at once.',
@@ -161,6 +173,11 @@ export const CONTENT_EN: {
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
     goblin_cut: { name: 'Low Cut', description: 'Ivory + amber melee. ✦: +1 damage.' },
+    blood_thread: { name: 'Thread of Blood', description: 'Ivory + crimson + amber within 4 squares. ✦: +1 damage.' },
+    blood_offering: { name: 'Offering', description: 'Pays health to move the rite on, always the same, and stains the floor with blood near the heroes.' },
+    crimson_invocation: { name: 'Great Invocation', description: 'Throws the dice of the rite and pays one health for every ♥. The rite moves on; if the test is passed, once more for every ♥ paid. It stains more floor. The blood tires whoever steps on it and is wiped. What is still there on the Hollow\'s next turn raises a penitent.' },
+    censer_blow: { name: 'Censer Blow', description: 'Ivory + crimson + amber in melee. ✦: +1 damage.' },
+    shroud_grasp: { name: 'Shroud Grasp', description: 'Ivory + crimson in melee. ✦: Weakened for a round.' },
     merick_flame: { name: 'Flame of Kastellion', description: 'Ivory + crimson within 4 squares. ✦: Burning.' },
     merick_rend: { name: 'Ice and Ember', description: 'Marks a 3x3 area and shatters it at the start of the next enemy phase: ivory + 2 crimson. Pillars it touches lose 1 integrity.' },
     splig_chop: { name: 'Royal Smash', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
@@ -338,6 +355,11 @@ export const CONTENT_EN: {
       name: 'The Ford of the Ruins', intro: 'The road ends in the water. On the far side, among the trees, raiders turn over what is left of Rellegar abbey.',
       areas: { camino: 'Forest Road', orilla: 'South Shore', vado: 'The Ford', estanque: 'The Deep Pond', ribera: 'The Abbey\'s Bank', atrio: 'The Court', umbral: 'The Sunken Stair', toma: 'The Intake', campamento: 'The Raiders\' Camp', nave: 'The Roofless Nave', claustro: 'The Cloister' },
       objectives: { way: 'Find the key in the five bundles in the river', down: 'Take the key to the sunken stair. Without it, go down all together' },
+    },
+    crimson_liturgy: {
+      name: 'The Crimson Liturgy', intro: 'Under the hill there is a church with no tower. The neighbours stopped going down when they began to hear their prayers answered.',
+      areas: { vestibulo: 'The Vestibule', atrio: 'The Atrium of the Three Locks', funeraria: 'The Burial Cave', abismo: 'The Abyssal Cave', oratorio: 'The Drowned Oratory', santuario: 'The Crimson Sanctuary' },
+      objectives: { explore: 'Enter the atrium', seals: 'Break the three seals', priestess: 'Silence Ivenna before the last drop falls' },
     },
     rellegar_archives: {
       name: 'The Archives Under the Ruins', intro: 'Under the abbey there is more abbey. One stair climbs toward the light of the library and another goes down to a pool that shines by itself. Someone is reading aloud.',

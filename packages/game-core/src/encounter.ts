@@ -6,6 +6,9 @@ import { ORTHOGONAL, chebyshev, isWalkable, objectAt, type GameMap, type MapDef 
 import {
   type Ctx, addStatus, advanceClock, attributeTest, dealDamage, endMission, enemies, heroes, nearestFree, pushLog, revealArea, setObjective, spawnAt, unitAt,
 } from './engine';
+import { type RiteDef, stain } from './rite';
+import { ABILITIES } from './content/abilities';
+import { DICE } from './dice';
 import { randomInt } from './rng';
 import { maxHpOf } from './stats';
 import { ref } from './i18n';
@@ -32,6 +35,8 @@ export interface EncounterDef {
   entries?: Record<string, string>;
   /** Side objectives, shown next to the main one and reported to the campaign once done. */
   goals?: { id: string; text: string; total?: number }[];
+  /** A rite a figure carries out with its own actions; it needs `clock: { rule: 'rite' }` (rite.ts). */
+  rite?: RiteDef;
   triggers?: TriggerDef[];
   /** How each ending is told on the last screen, by outcome (a fall of the whole party ends as 'hollow'), and what is seen of it.
    *  `item`: the scene is about whoever carries it, and it is held up on the way out; `at`: the door the scene goes through (a descent with none goes into the nearest water). */
@@ -49,7 +54,7 @@ export const END_SCENES = ['light', 'flight', 'buried', 'dark', 'descent', 'blas
 export type EndScene = typeof END_SCENES[number];
 
 /** Look of a prop: which model the board draws. */
-export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken'] as const;
+export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken', 'seal'] as const;
 export type PropLook = typeof PROP_LOOKS[number];
 
 export interface PropDef {
@@ -114,7 +119,8 @@ export type ConditionDef =
   | { type: 'party'; min?: number; max?: number }
   | { type: 'act'; act: 1 | 2 }
   | { type: 'supports'; min?: number; max?: number }
-  | { type: 'clock'; min: number }
+  /** `share`: of the way to its end. */
+  | { type: 'clock'; min?: number; share?: number }
   /** How the section before ended. */
   | { type: 'entered'; by: string[]; not?: boolean }
   | { type: 'alive'; defId: string; not?: boolean }
@@ -134,9 +140,12 @@ export type ActionDef =
   | { type: 'wake'; defId: string }
   /** Doors, gates and levers by object id. */
   | { type: 'open'; object: string } | { type: 'close'; object: string }
-  | { type: 'objective'; id: string; n?: number }
+  /** `n` is how far it stands; `add`, how much further it goes. */
+  | { type: 'objective'; id: string; n?: number; add?: number }
   | { type: 'goal'; id: string; n?: number }
   | { type: 'clock'; n: number }
+  /** The rite stains `n` squares near whoever set it off. */
+  | { type: 'stain'; n: number }
   | { type: 'end'; by: 'heroes' | 'hollow'; outcome: string }
   | { type: 'crack'; support: string | 'weakest' | 'random'; n?: number }
   | { type: 'block'; cells: Cell[] } | { type: 'clear'; cells: Cell[] } | { type: 'flood'; cells: Cell[] }
@@ -202,6 +211,7 @@ export function setupEncounter(s: GameState, map: GameMap): void {
   delete s.fired; delete s.pending; delete s.goals; delete s.flood; delete s.marked;
   const enc = encounterOf(map);
   if (!enc) return;
+  if (enc.rite?.limit && s.clock) s.clock.limit = enc.rite.limit[Math.min(4, Math.max(2, heroes(s).length)) - 2]!;
   s.fired = [];
   const props = (enc.props ?? []).filter((p) => (p.party ?? 0) <= heroes(s).length);
   if (enc.goals?.length) s.goals = Object.fromEntries(enc.goals.map((g) => [g.id, 0]));
@@ -268,7 +278,7 @@ export function holds(ctx: Ctx, c: ConditionDef, by?: Unit): boolean {
     case 'party': { const n = heroes(s).length; return n >= (c.min ?? 0) && n <= (c.max ?? Infinity); }
     case 'act': return (s.act ?? 1) === c.act;
     case 'supports': { const n = supportsLeft(s); return n >= (c.min ?? 0) && n <= (c.max ?? Infinity); }
-    case 'clock': return (s.clock?.progress ?? 0) >= c.min;
+    case 'clock': return (s.clock?.progress ?? 0) >= Math.max(c.min ?? 0, (c.share ?? 0) * (s.clock?.limit ?? Infinity));
     case 'entered': return c.by.includes(s.entered ?? '') !== !!c.not;
     case 'alive': return enemies(s).some((e) => !e.dead && e.defId === c.defId) !== !!c.not;
     case 'holding': return (c.self ? by ? [by] : [] : heroes(s)).some((h) => h.inventory.includes(c.item)) !== !!c.not;
@@ -352,8 +362,9 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
         // once done, the next one of the list takes its place; one already behind stays behind
         const list = map.def.objectives, i = list.findIndex((o) => o.id === a.id);
         if (i < list.findIndex((o) => o.id === s.objective.id)) break;
-        setObjective(ctx, a.id, a.n ?? 0);
-        if ((a.n ?? 0) >= list[i]!.total && list[i + 1]) setObjective(ctx, list[i + 1]!.id, 0);
+        const n = a.add ? Math.min(list[i]!.total, (s.objective.id === a.id ? s.objective.progress : 0) + a.add) : a.n ?? 0;
+        setObjective(ctx, a.id, n);
+        if (n >= list[i]!.total && list[i + 1]) setObjective(ctx, list[i + 1]!.id, 0);
         break;
       }
       case 'goal': {
@@ -365,6 +376,7 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
         break;
       }
       case 'clock': advanceClock(ctx, a.n); break;
+      case 'stain': stain(ctx, a.n, onto()); break;
       case 'end': endMission(ctx, a.by, a.outcome); return;
       case 'crack': {
         const up = standing(s);
@@ -552,9 +564,11 @@ export function encounterProblems(map: GameMap): string[] {
   const unit = (id: string) => need(UNIT_DEFS[id]?.side === 'enemy', `enemigo desconocido «${id}»`);
   const cells = (cs: Cell[]) => { for (const c of cs) need(map.inBounds(c.x, c.y), `la casilla ${c.x},${c.y} está fuera del mapa`); };
   const role = (r?: RoleDef) => { if (r) need(['guard', 'bearer', 'wrecker'].includes(r.kind), `papel desconocido «${(r as { kind: unknown }).kind}»`); if (r && r.kind !== 'wrecker') area(r.area); if (r?.kind === 'bearer') need(!!enc.pools?.[r.pool], `el grupo «${r.pool}» no existe`); };
-  const amounts = (x: object) => { for (const [k, v] of Object.entries(x)) if (['n', 'perHero', 'hp', 'rounds', 'min', 'max', 'from', 'to', 'every', 'below'].includes(k)) need(Number.isFinite(v), `«${k}» debe ser un número`); };
+  const amounts = (x: object) => { for (const [k, v] of Object.entries(x)) if (['n', 'add', 'share', 'perHero', 'hp', 'rounds', 'min', 'max', 'from', 'to', 'every', 'below'].includes(k)) need(Number.isFinite(v), `«${k}» debe ser un número`); };
   const actions = (list: ActionDef[] = []): void => { for (const a of list) { amounts(a); switch (a.type) {
     case 'flag': need(!!a.id, 'una marca no tiene nombre'); break;
+    case 'stain': need(!!enc.rite, 'manchar el suelo necesita un rito');
+    // falls through
     case 'clock': case 'hurt': case 'tire': need(Number.isFinite(a.n), `«${a.type}» necesita una cantidad`); break;
     case 'end': need(['heroes', 'hollow'].includes(a.by) && !!a.outcome, 'un final necesita ganador y desenlace'); break;
     case 'status': need(['burning', 'immobilized', 'poisoned', 'stunned', 'shielded', 'blessed', 'weakened', 'taunting'].includes(a.status), `estado desconocido «${a.status}»`); break;
@@ -603,6 +617,15 @@ export function encounterProblems(map: GameMap): string[] {
   for (const o of Object.values(enc.outcomes ?? {})) { text(o.title); text(o.text); need(!o.scene || END_SCENES.includes(o.scene), `escena final desconocida «${o.scene}»`); need(!o.at || map.initialObjects().some((x) => x.id === o.at), `el final busca una puerta desconocida «${o.at}»`); need(!o.item || !!ITEMS[o.item], `el final pide un objeto desconocido «${o.item}»`); }
   for (const [id, at] of Object.entries(enc.flees ?? {})) need(!!UNIT_DEFS[id] && !!enc.points?.[at], `«${id}» huye a un punto desconocido «${at}»`);
   for (const p of enc.prizes ?? []) need(!!ITEMS[p.relic]?.relic && (!p.item || !!ITEMS[p.item]?.quest), `premio desconocido «${p.relic}»`);
+  const r = enc.rite;
+  need(!!r === (map.def.clock?.rule === 'rite'), 'un rito necesita el reloj «rite», y ese reloj un rito');
+  if (r) {
+    unit(r.by); area(r.area); unit(r.blood.rises); r.blood.spare.forEach(area); if (r.shield) unit(r.shield.by);
+    need(!!UNIT_DEFS[r.by]?.abilities.some((id) => ['offering', 'invocation'].includes(ABILITIES[id]?.special ?? '')), `«${r.by}» no tiene ninguna carta de ofrenda o invocación`);
+    need([r.minor.cost, r.minor.gain, r.major.gain, r.keeps, r.blood.minor, r.blood.major, r.blood.perHero, r.blood.most, r.blood.tire, ...r.blood.near, ...(r.limit ?? []), r.shield?.most ?? 0].every((n) => Number.isInteger(n) && n >= 0) && r.minor.gain > 0 && r.keeps > 0, 'las cantidades del rito deben ser enteros, con avance y vida mínima mayores que 0');
+    need(!r.limit || (r.limit.length === 3 && r.limit.every((n) => n > 0)), 'el límite del rito son tres números, para 2, 3 y 4 héroes');
+    need(r.major.dice.length > 0 && r.major.dice.every((d) => DICE[d]?.kind === 'power'), 'la gran invocación tira dados de potencia');
+  }
   for (const x of enc.supports ?? []) actions(x.fall);
   for (const [id, cs] of Object.entries(enc.points ?? {})) for (const c of cs) need(map.inBounds(c.x, c.y) && (c.z ? map.hasDeck(c.x, c.y) : map.terrainAt(c.x, c.y).walk), `el punto «${id}» (${c.x},${c.y}) no es transitable`);
   for (const id of Object.values(enc.entries ?? {})) need((enc.points?.[id]?.length ?? 0) >= 4, `la entrada «${id}» necesita 4 casillas`);

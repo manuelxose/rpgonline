@@ -197,8 +197,8 @@ export interface HeroStats {
 
 /** Marks the expansion bestiary leaves on the floor (beasts.ts). Announced threats: harm, surge (harm and a push), blow, charge, toll
  *  (movement). Ground: mud, chill (mud to come), spike, snare. For its own side: cover, light, shard, perch, echo, duel, refuge. A
- *  vestige only shows that something happened there. */
-export type MarkKind = 'harm' | 'surge' | 'blow' | 'charge' | 'toll' | 'mud' | 'chill' | 'spike' | 'snare' | 'cover' | 'light' | 'shard' | 'perch' | 'echo' | 'duel' | 'refuge' | 'vestige';
+ *  vestige only shows that something happened there. Blood is what a rite leaves (rite.ts): `until` is the round it gives up its dead. */
+export type MarkKind = 'harm' | 'surge' | 'blow' | 'charge' | 'toll' | 'mud' | 'chill' | 'spike' | 'snare' | 'cover' | 'light' | 'shard' | 'perch' | 'echo' | 'duel' | 'refuge' | 'vestige' | 'blood';
 export interface Mark {
   id: string;
   /** Unit that left it. */
@@ -398,6 +398,10 @@ export type GameEvent =
   /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */
   | { type: 'lava' }
   | { type: 'clock'; progress: number; limit: number }
+  /** An action of a rite (rite.ts): the health it cost, what it moves it on and the dice of the great one. */
+  | { type: 'rite'; unitId: string; abilityId: string; cost: number; gain: number; dice?: DieRoll[] }
+  /** Part of a blow on `targetId` is taken by a figure beside it. */
+  | { type: 'link'; unitId: string; targetId: string; amount: number }
   | { type: 'omen'; omenId: string; targetId?: string }
   | { type: 'itemUsed'; heroId: string; itemId: string; targetId: string }
   | { type: 'equipment'; heroId: string }

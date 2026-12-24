@@ -311,6 +311,31 @@ export const ENEMIES: Record<string, UnitDef> = {
       defeated: 'Merick apaga una llama con la mano helada. «Mi señora ya sabe lo que quería saber». El fuego se cierra a su alrededor y, cuando se abre, no hay nadie.',
     },
   },
+  // La liturgia carmesí (docs/art/LITURGIA-CARMESI.md)
+  chalice_priestess: {
+    id: 'chalice_priestess', name: 'Ivenna', title: 'La Sacerdotisa del Cáliz', side: 'enemy', role: 'Heraldo. Paga con su sangre el rito que la rodea',
+    maxHp: 20, hpPerHero: 5, attributes: { strength: 2, knowledge: 4, will: 4, instinct: 3 }, movement: 3, defense: ['steel'], ap: 1,
+    abilities: ['blood_thread', 'blood_offering', 'crimson_invocation'], basic: 'blood_thread', color: '#a32949', boss: true, summon: 'risen_penitent',
+    lore: 'Enterró a su hermano dos veces. La segunda no pesaba nada. Desde entonces canta para que se lo devuelvan, y paga por adelantado.',
+    bossText: {
+      intro: 'IVENNA no se vuelve. Acaba el verso, deja caer una gota en el cáliz y solo entonces os mira. «Llegáis tarde al ofertorio».',
+      defensive: 'Ivenna cierra los dedos sobre el cáliz. Los guardianes dan un paso hacia ella.',
+      enraged: 'Ivenna deja de medir las gotas y vuelca la mano entera.',
+      defeated: 'Ivenna busca con la mano el borde del cáliz, no lo encuentra, y se sienta en el escalón como quien ha terminado el turno.',
+    },
+  },
+  chalice_warden: {
+    id: 'chalice_warden', name: 'Custodio del Cáliz', title: 'Armadura sin nadie dentro', side: 'enemy', role: 'Recibe parte de los golpes de quien celebra a su lado',
+    maxHp: 8, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['censer_blow'], basic: 'censer_blow', color: '#4d4f58',
+    group: { 2: [2, 0], 3: [2, 1], 4: [2, 1] },
+    lore: 'Se vaciaron por dentro para que cupiera lo que ella les pidió guardar.',
+  },
+  risen_penitent: {
+    id: 'risen_penitent', name: 'Renacido', title: 'Llamado antes de tiempo', side: 'enemy', role: 'Sale de la sangre que nadie borra',
+    maxHp: 3, movement: 3, defense: ['ash'], ap: 1, abilities: ['shroud_grasp'], basic: 'shroud_grasp', color: '#7d6a5c',
+    group: { 2: [2, 0], 3: [3, 0], 4: [4, 0] },
+    lore: 'Lleva la mortaja con la que lo enterraron y contesta a los rezos con medio compás de retraso.',
+  },
   barghest: {
     id: 'barghest', name: 'Barghest', title: 'Bestia de la guarida', side: 'enemy', role: 'Fuerte, guía a la partida',
     maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['barghest_bite', 'howl'], basic: 'barghest_bite', color: '#3b3440',

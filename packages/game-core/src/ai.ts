@@ -11,6 +11,7 @@ import {
 import { ref } from './i18n';
 import { cellCost } from './map';
 import { aside, beastAct, beastOptions, holds, reachNow } from './beasts';
+import { celebrate, riteBy, riteOf, riteOptions, riteStance } from './rite';
 import { besideSupport, crack, dropLoad, fire } from './encounter';
 
 interface Option {
@@ -79,6 +80,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const quest = map.def.mission?.ember;
   const carrier = quest ? targets.find(carriesEmber) : undefined;
   if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
+  // whoever celebrates a rite minds where it stands, and its guardians keep beside it (EncounterDef.rite)
+  const rite = riteBy(map, e), warded = riteOf(map)?.shield?.by === e.defId ? enemies(s).find((x) => riteBy(map, x) && !x.dead) : undefined;
   const options: Option[] = [];
   const exact = !!profileOf(s).exactAi; // the campaign's monsters keep the estimate they were balanced with
   // the ritual clock (Ábside): cultists want to stand on runes
@@ -104,6 +107,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     const a = ABILITIES[abId];
     if ((e.cooldowns[a.id] ?? 0) > 0) continue;
     const dice = attackDiceOf(e, a, s);
+    if (a.special === 'offering' || a.special === 'invocation') { options.push(...riteOptions(ctx, e, a, cells)); continue; }
     if (a.beast) { options.push(...beastOptions(ctx, e, a, cells, targets)); continue; }
     const ranged = a.range > 1;
     const reachable = reachNow(s, e, a);
@@ -127,6 +131,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
           if (t.side === 'npc') { score += map.def.mission?.ward?.hunted ? 6 : -6; why.push('protegido'); }
           score -= fear(c);
+          if (rite) score += riteStance(s, rite, c);
+          if (warded && chebyshev(c, warded) <= 1) { score += 8; why.push('protege a quien celebra'); }
           if (hold && inRaid(c)) { score += hold; if (hold > 0) why.push('en la caravana'); }
           if (holder && chebyshev(c, holder) <= 4) { score += 2; why.push('cubre el saqueo'); }
           if (raider && inRaid(t)) { score += 3; why.push('amenaza el saqueo'); }
@@ -248,6 +254,10 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     closeIn(ctx, e, t, budget * (oneAction ? 1 : 2));
     return;
   }
+  if (warded && !frozen && chebyshev(e, warded) > 1) {
+    const path = findPathAStar(s, map, e, warded, true);
+    if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(warded)}.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
+  }
   if (post && map.areaAt(e.x, e.y, e.z) === post && !targets.some((t) => map.areaAt(t.x, t.y, t.z) === post)) { trace(ctx, `${name(e)} guarda su puesto.`); return; }
   approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * (oneAction ? 1 : 2));
 }
@@ -349,6 +359,7 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
   const a = o.ability;
   if (a.cooldown) e.cooldowns[a.id] = a.cooldown;
   ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: a.id, style: a.style, targetId: o.target?.id, cells: o.marks ?? (o.center && !a.beast ? areaCells(ctx.map, o.center, 1) : undefined) });
+  if (a.special === 'offering' || a.special === 'invocation') { celebrate(ctx, e, a); return; }
   if (a.beast) { beastAct(ctx, e, o); return; }
   if (a.targeting === 'enemy' && o.target) {
     resolveAttack(ctx, e, o.target, a);

@@ -21,6 +21,7 @@ import { ref, renderMsg, type Msg, type MsgKey } from './i18n';
 import { afterBlow, afterHarm, afterSteps, beastEmber, beastEnd, beastRound, beastStart, burntPlan, edgeOf, fadeMarks, heldFast, pullCounterweight, reread, snares, soften, startingMove } from './beasts';
 import { BEASTS } from './content/beasts';
 import { bySize, gather, muster } from './muster';
+import { raiseBlood, riteOf, shareOf, takeShare } from './rite';
 import { adrift, carryLoad, crack, dropLoad, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore } from './encounter';
 
 export interface Ctx {
@@ -760,12 +761,13 @@ function finishActivation(ctx: Ctx, hero: Unit, woundedId?: string): void {
 }
 
 /** Attribute test (§9): heroes roll steel + obsidian and pass with no more ▲ than the attribute; monsters always fail. */
-export function attributeTest(ctx: Ctx, u: Unit, attr: Attribute): boolean {
+/** `hushed`: the chronicle says nothing of it (somebody out of everyone's sight). */
+export function attributeTest(ctx: Ctx, u: Unit, attr: Attribute, hushed = false): boolean {
   if (!unitDef(u).attributes) return false; // plain monsters fail every test (§9)
   const dice = rollDice(ctx.s, TEST_DICE), shields = countSymbols(dice).shield, limit = attributeOf(u, attr);
   const ok = shields <= limit;
   ctx.events.push({ type: 'test', unitId: u.id, attribute: attr, dice, shields, limit, passed: ok });
-  pushLog(ctx, ok ? 'testPassed' : 'testFailed', { unit: U(u), attribute: { msg: { key: `attr_${attr}` as MsgKey } }, n: shields }, 'info');
+  if (!hushed) pushLog(ctx, ok ? 'testPassed' : 'testFailed', { unit: U(u), attribute: { msg: { key: `attr_${attr}` as MsgKey } }, n: shields }, 'info');
   return ok;
 }
 
@@ -1126,6 +1128,8 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
     if (soaked > 0) { raw -= soaked; target.fatigue += soaked; capacity(ctx, target, 'capRiver', { n: soaked }); }
   }
   const before = ctx.events.length; // the blow is told before all that it brings about
+  const share = shareOf(ctx, target, attacker, raw);
+  if (share) raw -= share.n;
   const { taken, absorbed } = dealDamage(ctx, target, raw, attacker.id, false);
   const breakdown: AttackBreakdown = {
     profile: profileIdOf(s), attackDice: atk, defenseDice: def, ...(rerolls.length ? { rerolls } : {}), attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
@@ -1135,6 +1139,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
     type: 'attack', attackerId: attacker.id, targetId: target.id, abilityId: a.id,
     style: a.style === 'support' ? 'magic' : a.style, breakdown, hpAfter: target.hp, killed: target.dead, downed: target.downed,
   });
+  if (share) takeShare(ctx, target, share);
   if (attacker.side === 'hero') {
     const st = stat(s, attacker.id)!;
     st.damageDealt += taken;
@@ -2520,7 +2525,7 @@ export function advanceClock(ctx: Ctx, n = 1): void {
   c.progress = Math.min(c.limit, c.progress + n);
   ctx.events.push({ type: 'clock', progress: c.progress, limit: c.limit });
   const raid = !!ctx.map.def.mission?.relief;
-  pushLog(ctx, raid ? 'raidTick' : 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
+  pushLog(ctx, raid ? 'raidTick' : riteOf(ctx.map) ? 'riteTick' : 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
   if (c.progress < c.limit) return;
   if (fire(ctx, { type: 'clock' })) return;
   if (ctx.map.def.mission?.survive) { pushLog(ctx, 'dawnBreaks', {}, 'system'); heroesWin(ctx); } else hollowWins(ctx, raid ? 'raidLost' : 'clockLost');
@@ -2705,6 +2710,7 @@ function hollowStep(ctx: Ctx): boolean {
   if (s.phase !== 'enemies') return false;
   fire(ctx, { type: 'hollow' });
   if (s.phase !== 'enemies') return false; // an encounter may end, or go down to its next section, on the Hollow's turn
+  raiseBlood(ctx);
   drawOmen(ctx);
   omensAtHollowStart(ctx);
   if (map.def.mission?.reinforce) spawnAt(ctx, map.def.mission.reinforce, 1);

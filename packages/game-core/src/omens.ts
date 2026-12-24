@@ -6,6 +6,7 @@ import { isAttackDie } from './dice';
 import { chebyshev } from './map';
 import { groupSize, maxHpOf, movementOf, staminaOf, unitDef, abilityRange, hasStatus } from './stats';
 import { ABILITIES } from './content/abilities';
+import { riteOf } from './rite';
 import { ref } from './i18n';
 import { type Ctx, addStatus, advanceClock, attributeTest, dealDamage, enemies, heal, heroes, living, pushLog, summon } from './engine';
 
@@ -99,8 +100,8 @@ export function omensAtHollowStart(ctx: Ctx): void {
   if (short && ctx.map.def.reinforcementSpawns.length) { const d = playBest(ctx, 'hollowStart', undefined, (c) => !!c.summon, (c) => c.summon!); if (d) summon(ctx, short, d.summon!, short.defId); }
   // a thin hand draws; a mission clock is pushed when it can still run out
   if ((s.hollow?.hand.length ?? 0) <= n) { const d = playBest(ctx, 'hollowStart', undefined, (c) => !!c.draw); for (let i = 0; i < (d?.draw ?? 0); i++) drawOmen(ctx); }
-  // a clock counting down to the heroes' dawn is never pushed by the Hollow (MISIONES II-3a)
-  if (s.clock && s.clock.progress < s.clock.limit && !ctx.map.def.mission?.survive) { const d = playBest(ctx, 'hollowStart', undefined, (c) => !!c.clock); if (d) advanceClock(ctx, d.clock!); }
+  // a clock counting down to the heroes' dawn is never pushed by the Hollow (MISIONES II-3a), nor a rite by anyone but its celebrant
+  if (s.clock && s.clock.progress < s.clock.limit && !ctx.map.def.mission?.survive && !riteOf(ctx.map)) { const d = playBest(ctx, 'hollowStart', undefined, (c) => !!c.clock); if (d) advanceClock(ctx, d.clock!); }
 }
 
 /** Extra speed for a monster that cannot strike anyone from where it stands but could close in. */
