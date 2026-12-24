@@ -1386,5 +1386,69 @@
    "hurt": 1
   },
   "errors": []
+ },
+ "ash_watch": {
+  "fps": 37,
+  "drawMs": 2.4,
+  "calls": 130,
+  "triangles": 421378,
+  "textures": 98,
+  "loadMs": 1155,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "slag_hound": {
+  "fps": 38,
+  "drawMs": 2.1,
+  "calls": 131,
+  "triangles": 375516,
+  "textures": 103,
+  "loadMs": 714,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "soot_automaton": {
+  "fps": 35,
+  "drawMs": 2.8,
+  "calls": 131,
+  "triangles": 422584,
+  "textures": 108,
+  "loadMs": 1154,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 3
+  },
+  "errors": []
+ },
+ "vhar": {
+  "fps": 37,
+  "drawMs": 2.7,
+  "calls": 131,
+  "triangles": 450486,
+  "textures": 114,
+  "loadMs": 1245,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
  }
 }

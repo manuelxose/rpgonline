@@ -94,6 +94,17 @@ it('the archer draws an arrow from its quiver, holds the string and lets it go a
   expect(p.pos('Nock').distanceTo(p.pos('WeaponL'))).toBeLessThan(pull * .5);
 });
 
+it('holds the stance a keeper shows, embers and all, until it goes back to its guard', async () => {
+  const g = await open('vhar'), c = new Character(g, 'vhar', () => undefined), mini = new THREE.Group().add(c.root);
+  const run = () => { for (let t = 0; t < 2; t += 1 / 60) c.update(1 / 60, 'idle'); return (c as unknown as { state: string }).state; };
+  const embers = () => { let n = 0; mini.traverse((o) => { if (o instanceof THREE.SkinnedMesh) n = (o.material as THREE.MeshStandardMaterial).emissiveIntensity; }); return n; };
+  expect(run()).toBe('idle'); const rest = embers();
+  for (const is of ['channel', 'overheat']) { c.setTemper(is); expect(run()).toBe(is); expect(embers()).toBeGreaterThan(rest); }
+  c.setTemper('exposed'); expect(run()).toBe('exposed'); expect(embers()).toBeLessThan(rest);
+  c.setTemper('guard'); expect(run()).toBe('idle');
+  c.setTemper('overheat'); c.markDead(); run(); expect(embers()).toBe(0);
+});
+
 it('loots instead of idling until told to stop, and runs when the board hurries it', async () => {
   const g = await open('goblin_archer'), c = new Character(g, 'goblin_archer', () => undefined), mini = new THREE.Group().add(c.root);
   const playing = () => g.animations.filter((a) => (c as unknown as { actions: Map<string, THREE.AnimationAction> }).actions.get(a.name)!.getEffectiveWeight() > .5 && (c as unknown as { current: THREE.AnimationAction }).current.getClip() === a).map((a) => a.name)[0];

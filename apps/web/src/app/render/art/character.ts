@@ -44,6 +44,9 @@ function selfLit(m: THREE.MeshStandardMaterial) {
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(.82));').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .16;'); };
 }
 
+/** How bright the embers of a keeper burn in each stance (gauge.ts). */
+const EMBERS: Record<string, number> = { channel: 1.9, overheat: 2.6, exposed: .25 };
+
 type State = OneShotAnim | Mood | 'idle' | 'walk' | 'run' | 'fallen';
 
 /** Shared geometry, separate skeletons and materials for each animated combatant. */
@@ -64,6 +67,8 @@ export class Character {
   private speed = 0;
   private galloping = false;
   private mood: Mood | null = null;
+  private temper: Mood | null = null;
+  private embers = 1;
 
   constructor(asset: GLTF, kind: MiniatureKind, paint: (material: THREE.MeshStandardMaterial) => void) {
     this.root = clone(asset.scene);
@@ -93,6 +98,9 @@ export class Character {
   /** What the figure does instead of idling, until null. A figure without that clip keeps idling. */
   setMood(mood: Mood | null) { this.mood = mood && this.actions.has(mood) ? mood : null; }
 
+  /** The stance a keeper shows: its own loop, if the figure has one, and how hot its embers burn. */
+  setTemper(is: string) { this.temper = this.actions.has(is) && is in EMBERS ? is as Mood : null; if (this.embers) this.embers = EMBERS[is] ?? 1; }
+
   /** Ground speed at which the feet of a clip do not slide; the newer rigs carry it in the file. */
   private pace(gait: 'walk' | 'run') { return this.actions.get(gait)!.getClip().userData['pace'] as number | undefined; }
 
@@ -102,7 +110,8 @@ export class Character {
       this.speed += (Math.hypot(at.x - this.last.x, at.z - this.last.z) / dt - this.speed) * Math.min(1, dt * 12);
       this.last.copy(at);
     }
-    if (state === 'idle' && this.mood) state = this.mood;
+    if (state === 'idle') state = this.mood ?? this.temper ?? state;
+    if (this.embers) for (const m of this.materials) if (m.emissiveMap && Math.abs(m.emissiveIntensity - this.embers) > .01) m.emissiveIntensity += (this.embers - m.emissiveIntensity) * Math.min(1, dt * 3);
     const walk = this.pace('walk'), run = this.pace('run');
     if (state === 'walk' && walk && run) { // the board asks for a walk at any speed: past a trot these figures run
       this.galloping = this.speed > (this.galloping ? walk * 1.3 : Math.sqrt(walk * run));
@@ -122,7 +131,7 @@ export class Character {
           next.paused = true;
         } else if (shot) next.time = Math.max(0,shot.t-dt)*next.timeScale;
       }
-      if (previous && next!==previous) next.crossFadeFrom(previous, Math.min(.13,(shot?.dur ?? 1)*.15), false);
+      if (previous && next!==previous) next.crossFadeFrom(previous, state === this.temper ? .4 : Math.min(.13,(shot?.dur ?? 1)*.15), false);
       this.current = next.play();
       this.state = state;
     }
@@ -142,6 +151,7 @@ export class Character {
   }
 
   markDead() {
+    this.embers = 0;
     this.materials.forEach(m=>{m.color.setScalar(.45);m.emissiveIntensity=0;});
   }
 

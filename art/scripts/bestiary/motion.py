@@ -87,6 +87,17 @@ def human(cr, fps):
         br, sw = sin(TAU * f * 2), sin(TAU * f); return {**b, 'p': add(b['p'], .012 * sw * w, -.004 - .005 * br, .004 * cos(TAU * f)), 'pr': add(b['pr'], 0, 1.6 * sw * w, 1.2 * sw * w), 's': add(b['s'], 1.6 * br, -1.6 * sw * w, -1.3 * sw * w), 'look': add(b['look'], 1.2 * br, 7 * sin(TAU * f + 1) * w), 'nod': 2.5 * sin(TAU * f + 2) * w, 'r': add(b['r'], 0, .008 * br, .005 * sw), 'l': add(b['l'], 0, .008 * br, 0), 'wind': 2 + 2 * sw, 'jaw': .12 + .08 * br}
     cycle('idle', 4, idle)
 
+    def temper(name, dur, q, breath, shake):
+        """A stance a keeper holds instead of idling (gauge.ts): breath in degrees of chest, shake in metres of hand."""
+        def fn(f):
+            br = sin(TAU * f); sh = shake * (sin(TAU * f * 7) + .6 * sin(TAU * f * 11 + 1)); z = {**b, **q}
+            return {**z, 'p': add(z['p'], 0, -.006 * br * breath / 3, 0), 's': add(z['s'], breath * br, .5 * sh * 100, 0), 'look': add(z['look'], -breath * .5 * br, 0), 'r': add(z['r'], sh, .012 * br, 0), 'l': add(z['l'], sh, .012 * br, 0)}
+        cycle(name, dur, fn)
+    if getattr(cr, 'TEMPERS', False):
+        temper('channel', 2.4, dict(p=(0, -.03, .02), pr=(-4, -8, 0), s=(-12, 0, 0), look=(-16, 0), r=(-.05, .30, .27), er=(-1, -.2, -.3), el=(1, -.3, -.3), w=(-.10, .97, .22), ws=(0, 0, 1), go=-.24, jaw=.5), 2.2, .0045)
+        temper('overheat', 1.2, dict(p=add(b['p'], 0, -.07, .02), pr=add(b['pr'], 8, 0, 0), s=add(b['s'], 16, 0, 0), look=(-12, 0), jaw=1), 5., .003)
+        temper('exposed', 3., dict(p=(0, -.36, .02), pr=(6, -10, 0), s=(30, 4, 6), look=(30, 12), r=(-.13, .14, .26), er=(-1, -.3, -.2), w=(-.06, 1, -.04), ws=(0, 0, 1), g=0, l=(.17, -.16, .13), el=(1, -.2, -.6), v=(0, -.6, .8), fr=(-.13, -.30, -.01, 50, -14), fl=(.15, .22, 0, 0, 14), jaw=.7), 3.4, .0008)
+
     def gait(name, dur, speed, hold, lift, crouch, lean, bob):
         dist = speed * dur / leg; half = dist * hold / 2; robe = y['robe']; lift *= .55 if robe else 1; swing = .55 if b['g'] or b['k'] else 1.
         def foot(f, k):

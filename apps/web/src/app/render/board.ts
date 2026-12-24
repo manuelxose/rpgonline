@@ -1424,6 +1424,7 @@ export class BoardRenderer {
       }
       v.mini.setDowned(u.downed);
       v.mini.setStatuses?.(u.statuses.map((x) => x.id));
+      v.mini.setTemper?.(u.temper?.is ?? 'guard');
       if (u.side === 'hero') { v.mini.setLoadout?.(u); this.syncToken(v, u); }
       v.unit = u;
       this.updateBar(v);

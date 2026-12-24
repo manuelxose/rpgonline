@@ -32,7 +32,7 @@ export type OneShotAnim =
 export type CharacterFile = MiniatureKind | 'barghest-captain' | 'ash_hound';
 
 /** What an enemy may do instead of idling. */
-export type Mood = 'loot';
+export type Mood = 'loot' | 'channel' | 'overheat' | 'exposed';
 
 export interface AnimHandle {
   /** Resolves at the moment of impact / projectile release / spell release. */

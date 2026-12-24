@@ -4,7 +4,7 @@ Generado con `npx tsx tools/bestiary-manifest.ts` a partir del inventario, las r
 
 Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: volumen, malla, UV, texturas horneadas, esqueleto, clips, GLB, `.blend` y láminas. No interviene ningún servicio de pago ni ningún modelo ajeno; la anatomía humana parte de la base CC0 de MPFB.
 
-**78 figuras** en el juego: 53 PASS, 25 PARTIAL, 0 BLOCKED.
+**82 figuras** en el juego: 53 PASS, 29 PARTIAL, 0 BLOCKED.
 
 - **PASS** exige modelo, materiales, esqueleto, clips, integración, retrato, láminas y captura en el juego, además del visto bueno de la revisión independiente.
 - El tamaño «inventario» está confirmado en las referencias; «reglas» es el que el juego ya usaba; «propuesta» es nuestro y está pendiente de confirmar.
@@ -51,6 +51,10 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 | LIT-1 | [Ivenna, La Sacerdotisa del Cáliz](#chalice_priestess) | `chalice_priestess` | 1×1 | 88.478 | 26 | PASS |
 | LIT-2 | [Custodio del Cáliz, Armadura sin nadie dentro](#chalice_warden) | `chalice_warden` | 1×1 | 80.568 | 26 | PASS |
 | LIT-3 | [Renacido, Llamado antes de tiempo](#risen_penitent) | `risen_penitent` | 1×1 | 60.458 | 26 | PASS |
+| CRI-1 | [Vigía de Ceniza, Farolero de la Orden](#ash_watch) | `ash_watch` | 1×1 | 90.364 | 26 | PARTIAL |
+| CRI-2 | [Sabueso de Escoria, Lo que rebosó del molde](#slag_hound) | `slag_hound` | 1×1 | 44.500 | 26 | PARTIAL |
+| CRI-3 | [Autómata de Hollín, El fogonero que no se cansa](#soot_automaton) | `soot_automaton` | 1×1 | 91.568 | 26 | PARTIAL |
+| CRI-4 | [Vhar, Custodio del Crisol](#vhar) | `vhar` | 1×1 | 119.470 | 29 | PARTIAL |
 | MON-001 | [Cenizón de Fragua, Lo que quedó encendido](#forge_cinder) | `forge_cinder` | 1×1 | 31.438 | 26 | PARTIAL |
 | MON-002 | [Centinela de la Cornisa, Gárgola de chapa](#ledge_sentinel) | `ledge_sentinel` | 1×2 | 83.540 | 26 | PARTIAL |
 | MON-003 | [Crustáceo de la Salmuera, Señor de los canales ciegos](#brine_crab) | `brine_crab` | 2×2 | 43.370 | 26 | PASS |
@@ -621,6 +625,74 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Modelo:** [`risen_penitent.glb`](../../../apps/web/public/assets/models/characters/risen_penitent.glb), 60.458 triángulos, 28 huesos, 26 clips, 1 dibujado, 2244 KB.
 - **Láminas:** [vistas](risen_penitent/turnaround.webp) · [clips](risen_penitent/clips.webp) · [cinemática](risen_penitent/cinematic.webp) · [en el juego](risen_penitent/game.webp).
 - **Estado:** PASS. Muerto encorvado con el sudario roto y manchado, vendas en brazos y espinillas, pies descalzos, regueros de sangre en el vientre y una cara creíble de ojos sangrantes y boca abierta con dientes rotos; las piernas salen limpias bajo los jirones, se lee en el juego y los clips aguantan. Detalles menores: la mano izquierda se hunde en el muslo, donde solo asoman el pulgar y la punta de un dedo (frente y 3/4), y en la tela de la cadera (fotogramas 2 y 3), un trocito de venda flota suelto junto al codo izquierdo (render de cripta y fotograma 9) y el sudario de la cabeza recuerda a una melena larga (clips).
+
+<a id="ash_watch"></a>
+
+### Vigía de Ceniza, Farolero de la Orden · `ash_watch`
+
+![Vigía de Ceniza](ash_watch/cinematic.webp)
+
+*Apunta en una libreta quién entra y quién sale. La primera columna tiene once páginas. La segunda, tres líneas.*
+
+- **Referencia:** CRI-1. **Papel:** Guarda las estaciones y dispara desde lejos. **Huella:** 1×1 (propuesta).
+- **Anatomía y silueta:** farolero de pie, vertical y quieto: capucha corta y una máscara de loza que no parpadea, remendada con cobre; ascuas al fondo de las lentes
+- **Materiales y paleta:** loza vidriada y craquelada, fieltro negro, cuero y cobre con hollín
+- **Equipo:** pértiga de gancho con farol encendido, brigantina de baldosas, llaves y aceitera
+- **En las reglas:** vida 5, movimiento 3, defensa acero. Farol de pavesas (ámbar, alcance 5).
+- **Modelo:** [`ash_watch.glb`](../../../apps/web/public/assets/models/characters/ash_watch.glb), 90.364 triángulos, 28 huesos, 26 clips, 1 dibujado, 2848 KB.
+- **Láminas:** [vistas](ash_watch/turnaround.webp) · [clips](ash_watch/clips.webp) · [cinemática](ash_watch/cinematic.webp) · [en el juego](ash_watch/game.webp).
+- **Estado:** PARTIAL. Sin revisión independiente todavía.
+
+<a id="slag_hound"></a>
+
+### Sabueso de Escoria, Lo que rebosó del molde · `slag_hound`
+
+![Sabueso de Escoria](slag_hound/cinematic.webp)
+
+*Los fundieron para que oliesen el vidrio caliente. Duermen junto al horno, y por la mañana hay que despegarlos del suelo.*
+
+- **Referencia:** CRI-2. **Papel:** Rápido, va a por quien lleva la carga. **Huella:** 1×1 (propuesta).
+- **Anatomía y silueta:** cuadrúpedo bajo de escoria enfriada a medias; bandas de loza en el lomo, media calavera de máscara y dos respiraderos tras las orejas
+- **Materiales y paleta:** escoria negra con grietas al rojo, loza craquelada y pasadores de cobre
+- **Equipo:** nada: garras de hierro y la boca encendida
+- **En las reglas:** vida 4, movimiento 6, defensa ceniza. Dentellada de escoria (carmesí, Ardiendo).
+- **Modelo:** [`slag_hound.glb`](../../../apps/web/public/assets/models/characters/slag_hound.glb), 44.500 triángulos, 25 huesos, 26 clips, 1 dibujado, 2288 KB.
+- **Láminas:** [vistas](slag_hound/turnaround.webp) · [clips](slag_hound/clips.webp) · [cinemática](slag_hound/cinematic.webp) · [en el juego](slag_hound/game.webp).
+- **Estado:** PARTIAL. Sin revisión independiente todavía.
+
+<a id="soot_automaton"></a>
+
+### Autómata de Hollín, El fogonero que no se cansa · `soot_automaton`
+
+![Autómata de Hollín](soot_automaton/cinematic.webp)
+
+*El primero lo construyeron para sustituir a un hombre. Al hombre lo pusieron dentro, para que le enseñara.*
+
+- **Referencia:** CRI-3. **Papel:** Se cierra, marca el suelo y luego embiste. **Huella:** 1×1 (propuesta).
+- **Anatomía y silueta:** horno que anda: panza de caldera con parrilla encendida, hombro derecho de cúpula y el izquierdo de tejas, chimenea alta y otra rota
+- **Materiales y paleta:** hierro remachado con óxido, loza en muslos y antebrazo, fuelles de cuero
+- **Equipo:** puño de pistón, tenaza de tres dedos, termómetro y la pala del fogonero a la espalda
+- **En las reglas:** vida 10, movimiento 3, defensa obsidiana. Puño de émbolo (carmesí + carmesí); Boca del horno (carmesí + carmesí, alcance 5, Ardiendo).
+- **Modelo:** [`soot_automaton.glb`](../../../apps/web/public/assets/models/characters/soot_automaton.glb), 91.568 triángulos, 28 huesos, 26 clips, 1 dibujado, 2881 KB.
+- **Láminas:** [vistas](soot_automaton/turnaround.webp) · [clips](soot_automaton/clips.webp) · [cinemática](soot_automaton/cinematic.webp) · [en el juego](soot_automaton/game.webp).
+- **Estado:** PARTIAL. Sin revisión independiente todavía.
+
+<a id="vhar"></a>
+
+### Vhar, Custodio del Crisol · `vhar`
+
+![Vhar](vhar/cinematic.webp)
+
+*Entró de aprendiz con las manos enteras. La Orden le fue cambiando lo que se quemaba por cerámica, pieza a pieza, y él nunca preguntó cuántas quedaban.*
+
+- **Referencia:** CRI-4. **Papel:** Heraldo. Alimenta la presión y, si lo sorprenden haciéndolo, se agrieta. **Huella:** 1×1 (propuesta).
+- **Anatomía y silueta:** viejo ancho con media cabeza, un brazo y una pierna rehechos en loza y cosidos con grapas de cobre; peto agrietado con la colada dentro
+- **Materiales y paleta:** hierro oscuro laminado, loza craquelada, malla, mandil quemado y manto corto color vino
+- **Equipo:** báculo corto con un crisol torcido y lleno en la punta; posturas propias al canalizar, sobrecalentarse y agrietarse
+- **En las reglas:** vida 18 + 6 por héroe, movimiento 3, defensa acero. Báculo del crisol (carmesí + ámbar, Ardiendo); Cucharada de metal (ámbar + ámbar, alcance 6); Lluvia de cerámica (carmesí + carmesí, alcance 8, Ardiendo); Alimentar el crisol (apoyo).
+- **Modelo:** [`vhar.glb`](../../../apps/web/public/assets/models/characters/vhar.glb), 119.470 triángulos, 28 huesos, 29 clips, 1 dibujado, 3675 KB.
+- **Láminas:** [vistas](vhar/turnaround.webp) · [clips](vhar/clips.webp) · [cinemática](vhar/cinematic.webp) · [en el juego](vhar/game.webp).
+- **Estado:** PARTIAL. Sin revisión independiente todavía.
 
 <a id="forge_cinder"></a>
 
