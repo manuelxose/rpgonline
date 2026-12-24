@@ -210,6 +210,37 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     await rooms[0].leave();
   });
 
+  it('the last seal of the liturgy, tried by two players at once, opens the sanctuary exactly once', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    heroes.forEach((h, i) => rooms[i % 2].send('lobby', { action: 'claim', heroId: h }));
+    rooms[1].send('lobby', { action: 'ready', ready: true });
+    await new Promise((r) => setTimeout(r, 150));
+    let last!: UpdateMessage['snapshot'];
+    const events: UpdateMessage['events'] = [], pair = [['kael', 0], ['sylra', 1]] as const, settle = () => new Promise((r) => setTimeout(r, 90));
+    rooms[0].onMessage('update', (u: UpdateMessage) => { last = u.snapshot; events.push(...u.events); });
+    rooms[0].send('lobby', { action: 'start', seed: 11, mapId: 'crimson_liturgy' });
+    await settle();
+    for (const [seal, cells] of [['seal_font', [[5, 7], [4, 6]]], ['seal_grave', [[5, 24], [4, 23]]], ['seal_deep', [[32, 12], [31, 11]]]] as const) {
+      for (const [i, [heroId, r]] of pair.entries()) cmd(rooms[r], { type: 'debug', op: 'place', unitId: heroId, cell: { x: cells[i]![0], y: cells[i]![1] } });
+      await settle();
+      for (let i = 0; i < 12 && last.objects[seal]!.state !== 'open'; i++) {
+        for (const [heroId, r] of pair) cmd(rooms[r], { type: 'interact', heroId, objectId: seal }); // both at the same instant: the server takes them one after the other
+        await settle();
+        if (last.objects[seal]!.state === 'open') break;
+        for (const heroId of ['sylra', 'maelis']) cmd(rooms[1], { type: 'endActivation', heroId });
+        await settle();
+        cmd(rooms[0], { type: 'endRound' });
+        await settle();
+        await settle();
+      }
+      expect(last.objects[seal]!.state).toBe('open');
+      expect(events.filter((e) => e.type === 'object' && e.objectId === seal && e.state === 'open')).toHaveLength(1);
+    }
+    expect(last.objects['gate_18_10']!.state).toBe('open');
+    expect(events.filter((e) => e.type === 'object' && e.objectId === 'gate_18_10')).toHaveLength(1);
+    await Promise.all(rooms.map((r) => r.leave()));
+  });
+
   it('plays the ford: either of two players says which bundle the river takes, and only then is it shown', async () => {
     const { rooms, boxes } = await lobbyWith(2);
     heroes.forEach((h, i) => rooms[i % 2].send('lobby', { action: 'claim', heroId: h }));
