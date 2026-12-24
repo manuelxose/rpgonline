@@ -29,7 +29,7 @@ type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: str
 /** Same cell on the same floor: two figures can share x and y, one on the bridge and one under it. */
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const stands = (u: Unit, c: Cell) => (u.z ?? 0) === (c.z ?? 0) && cellsOf(u).some((p) => p.x === c.x && p.y === c.y);
-const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure']);
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'bell']);
 const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slotTrinket' } as const satisfies Record<EquipSlot, string>;
 
 @Component({
@@ -264,7 +264,8 @@ export class GameComponent {
     const s = this.view(), d = this.map.def.mission?.siege;
     if (!s || !d) return null;
     const gates = (d.gates?.groups ?? []).map((g, i) => ({ name: tc(`gate:${s.mapId}/${i}`), shut: g.objects.some((id) => s.objects[id]?.state === 'closed'), lost: g.objects.every((id) => !s.objects[id]) }));
-    return { breach: s.escaped ?? 0, limit: d.breach?.limit ?? 0, gates };
+    const bell = this.map.def.objects?.find((o) => o.kind === 'bell')?.id;
+    return { breach: s.escaped ?? 0, limit: d.breach?.limit ?? 0, gates, bell: bell && (s.objects[bell]?.state ?? 'lost') };
   });
   readonly objectiveText = computed(() => {
     const s = this.view();
@@ -759,7 +760,7 @@ export class GameComponent {
       case 'door': case 'chest': case 'trapped_chest': case 'sarcophagus': return o.state === 'closed';
       case 'barrel': return o.state === 'intact';
       case 'shrine': return o.state === 'ready';
-      case 'lever': return o.state === 'idle';
+      case 'lever': case 'bell': return o.state === 'idle';
       case 'seal': return o.state === 'inactive';
       case 'gate': return o.state === 'closed';
       case 'loot': return o.state !== 'taken';
@@ -768,12 +769,21 @@ export class GameComponent {
     }
   }
 
+  /** What the alarm bell does and, if its floor is due to collapse, when that is. */
+  bellHint(): string {
+    const at = this.map.def.objects?.find((o) => o.kind === 'bell'), events = this.map.def.mission?.events ?? [];
+    const does = events.filter((e) => e.when.object?.id === at?.id).flatMap((e) => e.effects.map((f) => f.type));
+    const falls = events.find((e) => e.effects.some((f) => f.type === 'collapse' && f.cells.some((c) => c.x === at?.x && c.y === at.y && c.z === at.z)))?.when.clock;
+    return [t('bellHint'), does.includes('hold') && t('bellHolds'), does.includes('stun') && t('bellStuns'), falls && t('bellFalls', { n: falls })].filter(Boolean).join(' ');
+  }
+
   objectHint(o: MapObject): string {
     if (o.kind === 'trap') return t('trapHint');
     if (!this.objectActionable(o)) return o.kind === 'door' || o.kind === 'gate' ? t('open') : t('alreadyUsed');
     if (o.kind === 'gate') return t('gateHint');
     if (o.kind === 'barrel') return t('barrelHint');
     if (o.kind === 'fissure') return t('fissureHint');
+    if (o.kind === 'bell') return this.bellHint();
     return t('interactHint');
   }
 

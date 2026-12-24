@@ -30,6 +30,7 @@
       @if (siege(); as g) {
         @if (g.limit) { <span class="clock" data-testid="siege-breach" [class.near]="g.limit - g.breach <= 3" [title]="t('breachHint')"><aoth-icon name="flag" [size]="15" />{{ g.breach }}/{{ g.limit }}</span> }
         @for (d of g.gates; track d.name) { <span class="clock" data-testid="siege-gate" [class.near]="d.lost" [title]="d.name + ': ' + t(d.lost ? 'gateLost' : d.shut ? 'gateShut' : 'gateOpen')"><aoth-icon name="door" [size]="15" />{{ d.lost ? '✕' : d.shut ? '↓' : '↑' }}</span> }
+        @if (g.bell) { <span class="clock" data-testid="siege-bell" [class.near]="g.bell === 'lost'" [title]="t('objBell') + ': ' + (g.bell === 'lost' ? t('gateLost') : g.bell === 'rung' ? t('alreadyUsed') : bellHint())"><aoth-icon name="bell" [size]="15" />{{ g.bell === 'lost' ? '✕' : g.bell === 'rung' ? '✓' : '1' }}</span> }
       }
       @if (view()?.hollow; as h) { <span class="clock" data-testid="hollow-hand" [title]="t('omensHint')"><aoth-icon name="skull" [size]="15" />{{ h.handCount ?? h.hand.length }}</span> }
     </div>

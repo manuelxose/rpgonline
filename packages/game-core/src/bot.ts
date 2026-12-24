@@ -209,6 +209,9 @@ function siegePlan(s: GameState, hero: Unit): GameCommand | null {
     const lever = through[worst]! >= 3 ? sure ?? guess : undefined;
     if (lever) return go(lever);
   }
+  // from three up, one climbs to the alarm bell
+  const bell = Object.values(s.objects).find((o) => o.kind === 'bell' && o.state === 'idle');
+  if (bell && standing.length > 2 && standing[1] === hero) return go(bell);
   const hurt = Object.values(s.objects).filter((o) => o.kind === 'wounded' && !(siege.garrison && map.areaAt(o.x, o.y) === siege.garrison.area)).sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0];
   return hurt && standing.at(-1) === hero && !enemies(s).some((e) => !e.dead && chebyshev(e, hero) <= 2) ? go(hurt) : null;
 }

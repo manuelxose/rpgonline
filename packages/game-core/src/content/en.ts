@@ -431,7 +431,7 @@ export const CONTENT_EN: {
       objectives: { hold: 'Hold for eight bells: let none reach the Way Out' },
       floors: ['Second storey', 'The Crown'],
       gates: ['the west gate', 'the gate of the falls', 'the east gate'],
-      events: { impacto: 'A stone the size of a cart flies over the falls, beheads the turret and takes a stretch of the gallery with it. It comes to rest in the hall, among beams and ashlar.', boquete: 'The walling of the old stair gives way and drags the gallery down with it. From the hall it is one flight up to the armoury, with no need to go round by the crossing.', corona: 'The crown of the tower splits and comes down into the barbican.' },
+      events: { impacto: 'A stone the size of a cart flies over the falls, beheads the turret and takes a stretch of the gallery with it. It comes to rest in the hall, among beams and ashlar.', boquete: 'The walling of the old stair gives way and drags the gallery down with it. From the hall it is one flight up to the armoury, with no need to go round by the crossing.', corona: 'The crown of the tower splits and comes down into the barbican.', campana: 'After so many years the great bell tolls over the valley again. Down on the plain no one moves up, and those already inside falter: they think relief is coming.' },
     },
     raven_pass: {
       name: 'The Raven Pass', intro: 'The pass road drops between black pines down to the river. Across it, on the hill, the Raven Fort is manned again, and over it rises Morvane\'s tower.',

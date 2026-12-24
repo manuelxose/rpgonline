@@ -127,6 +127,8 @@ export type ObjectKind =
   | 'shackle'
   /** A skin of lamp oil of II-3a, 'loose' until taken, and the great lantern it is poured into. */
   | 'oil' | 'lantern'
+  /** An alarm bell, 'idle' until a hero rings it, once: what comes of it is a BoardEvent of its map waiting for 'rung'. */
+  | 'bell'
   /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
   | 'sunken'
   /** Someone hurt waiting to be lifted by the hero who carries the ward token (MissionDef.relief); blocks nothing. */
@@ -209,6 +211,8 @@ export interface GameState {
   siege?: { levers: Record<string, number>; known: string[] };
   /** Board events and one-off spawners already spent. */
   fired?: string[];
+  /** Spawners kept out the next time they would come (BoardEvent, 'hold'). */
+  held?: string[];
   /** Lava that came after the map was drawn (MISIONES II-1b), by "x,y": the last round it lasts, or 0 for good. */
   lava?: Record<string, number>;
   /** Ground that changed during the game (a breach, a cave-in), by "x,y": the MapDef.rows character the cell has now. */

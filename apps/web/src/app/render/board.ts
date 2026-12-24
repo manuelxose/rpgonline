@@ -2164,6 +2164,8 @@ export class BoardRenderer {
       }
       f.aim(this.viewLevel < 0 ? -1 : typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state, this.opts.reducedMotion);
       for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + (p.root.userData['bars'] && p.root.userData['state'] === 'open' ? 2.3 : 0.2)) || this.camera.position.distanceTo(p.root.position) < this.dist / 2; } // raised bars go with the wall that holds them; so does what stands right before the lens
+      const b = this.siege?.bell;
+      if (b) for (const m of this.siege!.group.children) if (m.name === 'siege-great_bell') m.visible = !f.hides(Math.round(b.x), Math.round(b.y), this.cellY(Math.round(b.x), Math.round(b.y), b.z) + 0.2);
     }
     if (f.update(dt, t)) this.shadowHot = 0.2;
     if (this.floorView !== this.overlaidOn && this.aimIn === 0.12) { this.overlaidOn = this.floorView; this.setOverlay(this.overlaid); }

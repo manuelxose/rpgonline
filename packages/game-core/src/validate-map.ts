@@ -172,6 +172,8 @@ function links(def: MapDef, m: GameMap, walk: (c: At) => boolean, at: (c: At) =>
   for (const e of mission?.events ?? []) for (const f of e.effects) {
     if (f.type === 'object') known(f.id, `Suceso ${e.id}`);
     else if (f.type === 'collapse') { for (const c of f.cells) if (!c.z || !m.hasSurface(c.x, c.y, c.z)) out.push(`Suceso ${e.id}: ${at(c)} no tiene una planta que pueda hundirse.`); }
+    else if (f.type === 'hold') { for (const id of f.spawners) if (!mission?.spawners?.some((p) => p.id === id)) out.push(`Suceso ${e.id}: no existe el refuerzo «${id}».`); }
+    else if (f.type === 'stun') f.kinds.forEach((k) => kind(k, `Suceso ${e.id}`));
     else if (f.type === 'spawn') { f.kinds.forEach((k) => kind(k, `Suceso ${e.id}`)); f.points.forEach((c) => free(c, `Suceso ${e.id}`)); }
   }
   return out;

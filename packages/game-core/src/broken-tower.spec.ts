@@ -143,6 +143,37 @@ describe('El asedio de la Torre Celestial', () => {
     expect(kael.hp).toBeLessThan(hp);
   });
 
+  it('the great bell on the crown can be reached; rung, nobody comes in the next turn, and only once', () => {
+    let s = game();
+    const bell = s.objects['campana']!, come = () => all(s, 'hollow_guard').length + all(s, 'goblin_archer').length + all(s, 'crypt_brute').length;
+    expect(findPathAStar(s, m, s.units['kael']!, bell, true)).toBeTruthy();
+    only(s);
+    s.turn = undefined;
+    put(s.units['kael']!, { x: 9, y: 12, z: 2 }); // right under it there is no reaching it
+    expect(applyCommand(s, P, { type: 'interact', heroId: 'kael', objectId: 'campana' }).ok).toBe(false);
+    put(s.units['kael']!, { x: 9, y: 11, z: 3 });
+    const inside = put(all(s, 'crypt_brute')[0] ?? Object.values(s.units).find((u) => u.defId === 'crypt_brute')!, { x: 20, y: 19 });
+    inside.dead = false; inside.defId = 'hollow_guard'; delete inside.tail;
+    s = applyCommand(s, P, { type: 'interact', heroId: 'kael', objectId: 'campana' }).state;
+    expect(s.units[inside.id]!.statuses.some((x) => x.id === 'stunned')).toBe(true); // those already in lose a turn
+    s.units[inside.id]!.dead = true;
+    expect([s.objects['campana']!.state, s.fired]).toEqual(['rung', ['campana']]);
+    s.units['kael']!.ap = 2;
+    expect(applyCommand(s, P, { type: 'interact', heroId: 'kael', objectId: 'campana' }).ok).toBe(false);
+    s.clock!.progress = 4; // the brutes were due as well, and will not come later
+    runSpawners(ctxOf(s), 'start');
+    expect(come()).toBe(0);
+    runSpawners(ctxOf(s), 'start');
+    expect([come(), all(s, 'crypt_brute').length]).toEqual([4, 0]);
+  });
+
+  it('on the sixth bell the crown comes down, and the great bell with it', () => {
+    const s = game();
+    s.clock!.progress = 6;
+    boardEvents(ctxOf(s));
+    expect(s.objects['campana']).toBeUndefined();
+  });
+
   it('bots play it to an end', () => {
     const r = autoplay(game(4), { maxCommands: 4000 });
     expect(['victory', 'defeat']).toContain(r.state.phase);

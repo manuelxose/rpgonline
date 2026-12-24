@@ -212,6 +212,10 @@ export interface BoardEvent {
     | { type: 'object'; id: string; state: string }
     | { type: 'spawn'; kinds: string[]; count: number; points: Cell[] }
     | { type: 'flag'; id: string }
+    /** These spawners bring nobody in the next Hollow turn; a one-off among them is spent if it was due. */
+    | { type: 'hold'; spawners: string[] }
+    /** Every foe of these kinds on the board is stunned. */
+    | { type: 'stun'; kinds: string[] }
   )[];
 }
 
@@ -608,7 +612,7 @@ function initialState(kind: ObjectKind): string {
     case 'door': case 'gate': case 'chest': case 'trapped_chest': return 'closed';
     case 'barrel': return 'intact';
     case 'shrine': return 'ready';
-    case 'lever': return 'idle';
+    case 'lever': case 'bell': return 'idle';
     case 'seal': return 'inactive';
     case 'sarcophagus': return 'closed';
     case 'trap': return 'armed';
@@ -652,7 +656,7 @@ export function objectBlocksMove(o: MapObject): boolean {
   switch (o.kind) {
     case 'door': case 'gate': return o.state !== 'open';
     case 'barrel': return o.state !== 'broken';
-    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': case 'lantern': return true;
+    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': case 'lantern': case 'bell': return true;
     default: return false;
   }
 }

@@ -62,6 +62,22 @@ test('Torre Celestial: dos figuras en la misma casilla, una en la galería y otr
   expect(await selected()).toBe(below);
   await click({ x: 19, y: 19 });
   expect(await at(below)).toEqual({ x: 19, y: 19, z: 0 });
+
+  // the great bell on the crown: a hero beside it, one click, and the next wave stays away
+  await page.evaluate((id) => (window as any).__aoth.game.session.send({ type: 'endActivation', heroId: id }), below);
+  await idle(page);
+  const ringer = heroes[2]!, crown = { x: 9, y: 12, z: 3 };
+  await expect(page.getByTestId('siege-bell')).toHaveText('1');
+  await place(ringer, { x: 9, y: 11, z: 3 });
+  await look('floor-3');
+  await page.evaluate((c) => (window as any).__aoth.game.board.focusOn(c, true, 12), crown);
+  await page.waitForTimeout(1500);
+  await click({ x: 9, y: 11, z: 3 }, 0.5);
+  expect(await selected()).toBe(ringer);
+  await click(crown, 0.05);
+  await expect(page.getByTestId('siege-bell')).toHaveText('✓');
+  expect(await page.evaluate(() => (window as any).__aoth.game.view().held)).toEqual(['invasores', 'apoyo']);
+  await page.screenshot({ path: 'test-results/levels/e2e-campana.png' });
   expect(errors).toEqual([]);
 });
 

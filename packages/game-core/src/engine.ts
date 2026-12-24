@@ -1130,6 +1130,7 @@ export function collapse(ctx: Ctx, cells: Cell[]): void {
   if (!down.length) return;
   (s.gone ??= []).push(...down.map((c) => `${c.x},${c.y},${c.z}`));
   ctx.events.push({ type: 'terrain', cells: down, effect: 'collapse' });
+  for (const o of Object.values(s.objects)) if (down.some((c) => c.x === o.x && c.y === o.y && c.z === o.z)) delete s.objects[o.id]; // what stood there is lost
   for (const c of down) { const u = unitAt(s, c.x, c.y, c.z); if (u && !unitDef(u).flying) fall(ctx, u, c.x, c.y); }
 }
 
@@ -2087,6 +2088,14 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
     case 'wounded':
       if (!ctx.map.def.mission?.siege?.rescue) fail('cannotInteract');
       rescueWounded(ctx, hero, o);
+      return;
+    case 'bell':
+      if (o.state !== 'idle') fail('bellSpent');
+      spendAp(hero);
+      o.state = 'rung';
+      ctx.events.push({ type: 'object', objectId: o.id, state: 'rung', byId: hero.id });
+      pushLog(ctx, 'ringsBell', { hero: U(hero) }, 'system');
+      boardEvents(ctx);
       return;
     case 'lever': {
       if (pullSiegeLever(ctx, hero, o)) return;

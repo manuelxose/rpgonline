@@ -20,7 +20,7 @@ sigue siendo `broken_tower`, para no romper partidas ni campañas guardadas.
 | Una araña por turno en el nido | Oleada `nido`, al acabar el turno |
 | Fuerza de apoyo a mitad de reloj | Oleada `apoyo`: Brutos de la Cripta en la cuarta campanada |
 | Escudo reliquia si cae Alric, y oro si quedan pocas fichas | `spoils` (Escudo de la Torre) y `held` (25 o 50 de oro) en el libro de campaña |
-| — | Propio: las plantas altas, las escalas, las caídas, los tres sucesos de calendario y el rescate opcional |
+| — | Propio: las plantas altas, las escalas, las caídas, los tres sucesos de calendario, la campana mayor y el rescate opcional |
 
 ## 2. Modelo espacial
 
@@ -77,7 +77,17 @@ Sucesos de calendario. Cada uno cambia el tablero y deja su ruina a la vista:
 |---:|---|---|
 | 3 | Una piedra de catapulta descabeza la torrecilla derecha de la puerta y se lleva media galería de la Sala del Agua | Quien estaba en la galería cae a la sala. Una casilla de la sala queda con escombros |
 | 5 | Cede el tapiado de la vieja escalera y arrastra la otra media galería | Se sube de la sala a la armería sin pasar por el Cruce |
-| 6 | Se parte la corona de la torre rota | Desaparece parte de sus plantas altas y cae escombro en la barbacana |
+| 6 | Se parte la corona de la torre rota | Desaparece parte de sus plantas altas, con la campana mayor, y cae escombro en la barbacana |
+
+**La campana mayor** es el motivo para subir a la torre. Cuelga en la corona, casilla (9, 12, 3). Un héroe contiguo la toca con 1 PA,
+una sola vez por partida, y entonces:
+
+- en el siguiente turno del Hueco no entra nadie por la Entrada; si tocaba la fuerza de apoyo, ya no vendrá;
+- los invasores que ya han entrado quedan aturdidos y pierden un turno. Alric, Belthir, los Brutos y las arañas, no.
+
+Desde la Armería son unos 27 puntos de movimiento, así que se llega hacia la cuarta ronda, y con la sexta campanada se hunde. Es un
+objeto de clase `bell` (`idle`, `rung`) y un suceso que espera a `rung`, con los efectos `hold` (qué oleadas no vienen) y `stun` (a qué
+enemigos aturde). Cualquier mapa del Creador puede usarlos.
 
 ## 4. Mandos y fuerzas
 
@@ -96,9 +106,9 @@ exporta. Nada del encuentro vive fuera de él, y se puede levantar otro asedio d
 |---|---|
 | Plantas | Añadir, pintar, renombrar y quitar plantas; niveles −9…35; ajustes de altura del mapa |
 | Conexiones | Escaleras, escalas, saltos, caídas y túneles entre dos superficies, dibujados sobre el plano |
-| Objetos | Palancas, rejas, cofres y decorado de asedio en la planta elegida |
+| Objetos | Palancas, rejas, cofres, campanas y decorado de asedio en la planta elegida |
 | Asedio | Rejas y palancas enlazadas, brecha, fugas, posaderos, rescates y duración. La guarnición (`garrison`) se edita aún en el JSON |
-| Sucesos | Cambiar terreno, hundir superficies y sacar refuerzos según la campanada |
+| Sucesos | Cambiar terreno, hundir superficies, sacar o frenar refuerzos y aturdir enemigos, según la campanada, la ronda, un objeto o una baja |
 
 La biblioteca local (`aoth.editor.library.v1`) guarda copias con nombre. La vista 3D coloca en la superficie que se señala.
 

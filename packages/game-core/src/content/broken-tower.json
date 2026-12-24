@@ -532,14 +532,6 @@
    "face": "S"
   },
   {
-   "kind": "great_bell",
-   "x": 10.6,
-   "y": 8.95,
-   "face": "S",
-   "z": 3,
-   "scale": 0.7
-  },
-  {
    "kind": "ballista",
    "x": 13,
    "y": 16.1,
@@ -1105,6 +1097,13 @@
    "y": 20
   },
   {
+   "id": "campana",
+   "kind": "bell",
+   "x": 9,
+   "y": 12,
+   "z": 3
+  },
+  {
    "id": "busqueda_0",
    "kind": "chest",
    "x": 24,
@@ -1474,6 +1473,32 @@
        }
       ],
       "char": ","
+     }
+    ]
+   },
+   {
+    "id": "campana",
+    "when": {
+     "object": {
+      "id": "campana",
+      "state": "rung"
+     }
+    },
+    "text": "La campana mayor vuelve a sonar sobre el valle después de tantos años. En el llano nadie avanza, y los que ya están dentro titubean: creen que llega socorro.",
+    "effects": [
+     {
+      "type": "hold",
+      "spawners": [
+       "invasores",
+       "apoyo"
+      ]
+     },
+     {
+      "type": "stun",
+      "kinds": [
+       "hollow_guard",
+       "goblin_archer"
+      ]
      }
     ]
    }

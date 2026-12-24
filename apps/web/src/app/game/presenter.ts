@@ -240,10 +240,10 @@ export class Presenter {
       case 'object': {
         const o = this.cur!.objects[e.objectId] ?? snap.objects[e.objectId];
         if (o) {
-          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', sarcophagus: 'door', loot: 'loot', trap: 'trap' };
+          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', sarcophagus: 'door', loot: 'loot', trap: 'trap', bell: 'bell' };
           if (e.byId && this.board.hasUnit(e.byId)) {
             const action = o.kind === 'door' || o.kind === 'gate' ? 'door'
-              : o.kind === 'chest' || o.kind === 'trapped_chest' ? 'chest' : o.kind === 'lever' ? 'lever' : 'interact';
+              : o.kind === 'chest' || o.kind === 'trapped_chest' ? 'chest' : o.kind === 'lever' || o.kind === 'bell' ? 'lever' : 'interact';
             await this.board.faceToward(e.byId, o, sp);
             await this.board.play(e.byId, action, sp).impact;
           }
@@ -252,6 +252,7 @@ export class Presenter {
           await this.board.setObjectState(e.objectId, e.state);
           if (o.kind === 'seal') { this.board.fx.burst(this.board.cellWorld(o, 1), 'magic'); this.board.shake(0.4); }
           if (o.kind === 'gate') this.board.shake(0.6);
+          if (o.kind === 'bell') { this.board.fx.burst(this.board.cellWorld(o, 1), 'heal'); this.board.shake(0.5); }
         }
         break;
       }

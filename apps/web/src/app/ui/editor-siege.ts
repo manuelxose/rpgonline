@@ -17,7 +17,7 @@ export type SiegeTool =
 export type SiegeMode = 'floors' | 'links' | 'things' | 'siege' | 'events';
 
 const LINKS: Record<MapLink['kind'], string> = { ladder: 'Escala', stairs: 'Escalera', jump: 'Salto', drop: 'Descuelgue', tunnel: 'Túnel' };
-const OBJECTS: Partial<Record<MapObject['kind'], string>> = { gate: 'Reja', door: 'Puerta', lever: 'Palanca', chest: 'Cofre', trapped_chest: 'Cofre trampa', barrel: 'Barril', shrine: 'Santuario', seal: 'Sello', trap: 'Trampa oculta' };
+const OBJECTS: Partial<Record<MapObject['kind'], string>> = { gate: 'Reja', door: 'Puerta', lever: 'Palanca', bell: 'Campana de alarma', chest: 'Cofre', trapped_chest: 'Cofre trampa', barrel: 'Barril', shrine: 'Santuario', seal: 'Sello', trap: 'Trampa oculta' };
 const DECOR: Record<string, string> = {
   wall_torch: 'Antorcha de pared', smoke: 'Columna de humo', ram: 'Ariete', catapult: 'Catapulta', ballista: 'Balista', mantlet: 'Mantelete', stakes: 'Estacas', siege_ladder: 'Escala de asalto',
   wreck: 'Restos de carro', rack: 'Armero', stand: 'Maniquí de armadura', surgeon: 'Mesa de cirujano', cot: 'Catre', supplies: 'Suministros', windlass: 'Torno de la reja', standard: 'Estandarte', great_bell: 'Campana mayor',
@@ -167,7 +167,7 @@ const RULES: { id: keyof typeof ELEVATION_RULES; label: string }[] = [
           @if (e.when.felled !== undefined) { <label class="ed-row">Quién <select (change)="set(['mission', 'events', i, 'when', 'felled'], text($event))">@for (u of enemies; track u.id) { <option [value]="u.id" [selected]="u.id === e.when.felled">{{ u.name }}</option> }</select></label> }
           @if (e.when.object; as w) {
             <label class="ed-row">Objeto <select (change)="set(['mission', 'events', i, 'when', 'object', 'id'], text($event))">@for (o of objectIds(); track o) { <option [value]="o" [selected]="o === w.id">{{ o }}</option> }</select></label>
-            <label class="ed-row">Estado <input [value]="w.state" (change)="set(['mission', 'events', i, 'when', 'object', 'state'], text($event) ?? 'open')" /></label>
+            <label class="ed-row" title="open: abierto · pulled: palanca bajada · rung: campana tocada">Estado <input [value]="w.state" (change)="set(['mission', 'events', i, 'when', 'object', 'state'], text($event) ?? 'open')" /></label>
           }
           <label class="ed-row">Texto de la crónica <textarea rows="2" [value]="e.text ?? ''" (change)="set(['mission', 'events', i, 'text'], text($event))"></textarea></label>
           @for (f of e.effects; track $index; let j = $index) {
@@ -186,6 +186,8 @@ const RULES: { id: keyof typeof ELEVATION_RULES; label: string }[] = [
                 <label class="ed-row">Cuántos <input type="number" min="1" max="8" [value]="f.count" (change)="set(['mission', 'events', i, 'effects', j, 'count'], num($event) ?? 1)" /></label>
                 <button class="btn small ghost" [class.on]="picking(['mission', 'events', i, 'effects', j, 'points'])" (click)="pick(['mission', 'events', i, 'effects', j, 'points'], e.id)">Puntos de entrada: {{ f.points.length }}</button>
               }
+              @if (f.type === 'stun') { <label class="ed-row">Quiénes <select multiple size="4" (change)="set(['mission', 'events', i, 'effects', j, 'kinds'], many($event))">@for (u of enemies; track u.id) { <option [value]="u.id" [selected]="f.kinds.includes(u.id)">{{ u.name }}</option> }</select></label> }
+              @if (f.type === 'hold') { <label class="ed-row">Cuáles <select multiple size="4" (change)="set(['mission', 'events', i, 'effects', j, 'spawners'], many($event))">@for (p of def().mission?.spawners ?? []; track $index) { <option [value]="p.id" [selected]="f.spawners.includes(p.id)">{{ p.id }}</option> }</select></label> }
               @if (f.type === 'flag') { <label class="ed-row">Marca de campaña <input [value]="f.id" (change)="set(['mission', 'events', i, 'effects', j, 'id'], text($event) ?? 'marca')" /></label> }
             </div>
           }
@@ -210,7 +212,7 @@ export class EditorSiege {
   readonly decorKinds = Object.entries(DECOR).filter(([k]) => k === 'wall_torch' || KIT[k]);
   readonly faces = [['S', 'sur'], ['E', 'este'], ['N', 'norte'], ['W', 'oeste']] as const;
   readonly grounds = [['.', 'suelo despejado'], [',', 'escombros'], ['#', 'muro'], ['~', 'agua'], ['%', 'lava'], ['_', 'foso']] as const;
-  readonly effectKinds = [['terrain', 'Cambia el suelo (brecha, escombros)'], ['collapse', 'Se hunde una planta'], ['object', 'Un objeto cambia'], ['spawn', 'Entran enemigos'], ['flag', 'Marca de campaña']] as const;
+  readonly effectKinds = [['terrain', 'Cambia el suelo (brecha, escombros)'], ['collapse', 'Se hunde una planta'], ['object', 'Un objeto cambia'], ['spawn', 'Entran enemigos'], ['hold', 'Los próximos refuerzos no llegan'], ['stun', 'Aturde a los enemigos de un tipo'], ['flag', 'Marca de campaña']] as const;
   rotation: 0 | 1 = 0;
   decor = 'wall_torch';
   face: 'N' | 'S' | 'E' | 'W' = 'S';
@@ -293,7 +295,7 @@ export class EditorSiege {
   newEffect(i: number, k?: string) {
     const made: Record<string, BoardEvent['effects'][number]> = {
       terrain: { type: 'terrain', cells: [], char: '.' }, collapse: { type: 'collapse', cells: [] }, object: { type: 'object', id: this.objectIds()[0] ?? '', state: 'open' },
-      spawn: { type: 'spawn', kinds: ['hollow_guard'], count: 2, points: [] }, flag: { type: 'flag', id: 'marca' },
+      spawn: { type: 'spawn', kinds: ['hollow_guard'], count: 2, points: [] }, hold: { type: 'hold', spawners: (this.def().mission?.spawners ?? []).map((p) => p.id) }, stun: { type: 'stun', kinds: ['hollow_guard'] }, flag: { type: 'flag', id: 'marca' },
     };
     if (!k || !made[k]) return;
     const path: DefPath = ['mission', 'events', i, 'effects'], j = this.def().mission!.events![i]!.effects.length;

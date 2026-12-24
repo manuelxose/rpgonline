@@ -124,15 +124,19 @@ export function rescueWounded(ctx: Ctx, hero: Unit, o: MapObject): void {
 }
 
 export function runSpawners(ctx: Ctx, at: 'start' | 'end'): void {
-  const { s, map } = ctx;
-  for (const sp of map.def.mission?.spawners ?? []) {
+  const { s, map } = ctx, all = map.def.mission?.spawners ?? [];
+  let stopped = false;
+  for (const sp of all) {
     if (sp.at !== at || over(s)) continue;
     if (sp.atClock !== undefined) {
       if ((s.clock?.progress ?? 0) < sp.atClock || s.fired?.includes(sp.id)) continue;
       (s.fired ??= []).push(sp.id);
     } else if (s.round < (sp.from ?? 1) || s.round > (sp.until ?? Infinity) || (s.round - (sp.from ?? 1)) % (sp.every ?? 1)) continue;
-    bring(ctx, sp.kinds, sp.count === 'heroes' ? heroes(s).length : sp.count, sp.points);
+    if (s.held?.includes(sp.id)) stopped = true;
+    else bring(ctx, sp.kinds, sp.count === 'heroes' ? heroes(s).length : sp.count, sp.points);
   }
+  if (stopped) pushLog(ctx, 'heldOff', {}, 'system');
+  if (s.held) s.held = s.held.filter((id) => all.some((sp) => sp.id === id && sp.at !== at));
 }
 
 /** Brings `count` figures in, taking turns between the kinds; a kind whose group is complete leaves its place to the next. */
@@ -160,6 +164,8 @@ export function boardEvents(ctx: Ctx): void {
       else if (f.type === 'terrain') reshape(ctx, f.cells, f.char);
       else if (f.type === 'spawn') bring(ctx, f.kinds, f.count, f.points);
       else if (f.type === 'flag') s.flags[f.id] = true;
+      else if (f.type === 'hold') s.held = [...s.held ?? [], ...f.spawners];
+      else if (f.type === 'stun') { for (const u of enemies(s)) if (f.kinds.includes(u.defId)) addStatus(ctx, u, 'stunned', 1); }
       else if (s.objects[f.id]) { s.objects[f.id].state = f.state; ctx.events.push({ type: 'object', objectId: f.id, state: f.state }); }
     }
   }

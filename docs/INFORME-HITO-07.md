@@ -33,6 +33,7 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
 - **Guarnición:** los Brutos de la barbacana no salen de ella. Sin esta regla, las partidas de dos héroes se perdían en la tercera campanada.
 - **Campaña:** guarda el resultado y los rescatados. Da el Escudo de la Torre si cae Alric, y 25 o 50 de oro si se aguanta por poco.
 - **Sucesos propios:** una piedra descabeza la torrecilla y tira media galería; cede el tapiado de la escalera entre la sala y la armería con la otra media; se parte la corona de la torre.
+- **Campana mayor:** en lo alto de la torre. Se toca una vez por partida: la siguiente oleada no entra y los invasores que ya están dentro pierden un turno. Se hunde con la corona.
 - **Paso ocupado:** si las dos casillas del otro lado de la cascada están tomadas, quien entra sale en la casilla libre más cercana de la sala.
 - **Cinemática y lámina del libro** nuevas, filmadas en el propio juego.
 
@@ -45,6 +46,7 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
 | Los mandos y las arañas llevan su propia figura | segunda prueba |
 | Un volador llega a lo alto de la torre | segunda prueba |
 | Llegan refuerzos | segunda prueba |
+| La campana de la torre se toca y frena la oleada | primera prueba, con ratón |
 | Una caída se resuelve | segunda prueba: Kael baja con la galería que cede |
 | Lo que se destruye se ve | segunda prueba: las ruinas de los dos primeros sucesos aparecen al ocurrir, no antes |
 | La cascada no se para | segunda prueba: su reloj avanza de principio a fin |
@@ -56,7 +58,7 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
 
 | Pruebas | Resultado |
 |---|---|
-| Reglas (`packages/game-core`) | 359 de 359 |
+| Reglas (`packages/game-core`) | 361 de 361 |
 | Cliente (`apps/web`) | 61 de 61 |
 | Servidor (`apps/game-server`) | 9 de 9 |
 | Navegador: asedio, Creador del asedio, cinemáticas, libro, plantas, arte y efectos | 26 de 26 |
@@ -93,8 +95,18 @@ Doce partidas de bots por tamaño de grupo. Son bots: orientan, no sustituyen a 
 |---:|---:|
 | 1 | 11 de 12 |
 | 2 | 5 de 12 |
-| 3 | 7 de 12 |
-| 4 | 9 de 12 |
+| 3 | 9 de 12 |
+| 4 | 10 de 12 |
+
+**La campana.** Con tres o más héroes los bots mandan a uno a tocarla. En las mismas partidas, con y sin ella:
+
+| Héroes | Sin campana | Solo frena la oleada | Frena la oleada y aturde (la que queda) |
+|---:|---:|---:|---:|
+| 3 | 16 de 24 | 11 de 24 | 17 de 24 |
+| 4 | 31 de 36 | 32 de 36 | 31 de 36 |
+
+Frenar solo la oleada no compensaba con tres héroes: quien sube falta varias rondas abajo, y los invasores que entran tan tarde ya no
+alcanzan la Salida. Con el aturdimiento, subir ni regala la partida ni la estropea.
 
 Con uno y con cuatro héroes sale fácil; con dos, algo difícil. Conviene ajustarlo con partidas de personas.
 

@@ -3,6 +3,7 @@
  * material (art/scripts/siege_kit.py). They only dress: what blocks the way is the terrain under them.
  */
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import type { Quality } from './contracts';
 import { kitSurface, plainGeometry } from './fortress';
@@ -84,6 +85,11 @@ function smoke(map: GameMap) {
 /** `cut`: the castle's section cut (fortress.ts), so what stands on a floor goes with it. */
 export function buildSiege(map: GameMap, quality: Quality, cut?: <T extends THREE.Material>(m: T) => T) {
   const group = new THREE.Group(), gone: { dispose(): void }[] = [], list = map.def.decor.filter((d) => KIT[d.kind]);
+  // an alarm bell is an object of the game with the look of this kit
+  for (const o of map.def.objects ?? []) if (o.kind === 'bell') list.push({ kind: 'great_bell', x: o.x, y: o.y, face: 'S', scale: 0.7, ...(o.z ? { z: o.z } : {}) });
+  // it shows whole or not at all, like the other objects: the section would take it away from in front of whoever rings it
+  // shortcut: every bell of a map comes and goes with the first; give each its mesh when a map hangs two on different floors
+  const bell = list.find((d) => d.kind === 'great_bell');
   group.name = 'siege';
   const fumes = quality === 'low' ? null : smoke(map);
   if (fumes) { group.add(fumes); gone.push(fumes.geometry, fumes.material); }
@@ -96,6 +102,7 @@ export function buildSiege(map: GameMap, quality: Quality, cut?: <T extends THRE
     if (over) return;
     gltf.scene.updateMatrixWorld(true);
     const dress = (m: THREE.MeshStandardMaterial) => withHeightFog(cut ? cut(m) : m);
+    const whole = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
     // the oak is weathered grey: these have stood in the rain
     const mats: Record<string, THREE.MeshStandardMaterial> = {
       oak_: dress(new THREE.MeshStandardMaterial({ ...kitSurface('oak', quality !== 'low'), vertexColors: true, color: new THREE.Color().setRGB(0.85, 1.02, 1.2) })),
@@ -110,7 +117,18 @@ export function buildSiege(map: GameMap, quality: Quality, cut?: <T extends THRE
       node?.traverse((o) => {
         const src = o as THREE.Mesh;
         if (!src.isMesh) return;
-        const geo = plainGeometry(src), mesh = new THREE.InstancedMesh(geo, mats[(src.material as THREE.Material).name] ?? mats['plain_']!, mine.length);
+        let geo = plainGeometry(src);
+        const named = mats[(src.material as THREE.Material).name] ?? mats['plain_']!;
+        let mat = named;
+        if (kind === 'great_bell') {
+          mat = whole.get(named) ?? withHeightFog(new THREE.MeshStandardMaterial({ map: named.map, normalMap: named.normalMap, roughnessMap: named.roughnessMap, vertexColors: true, color: named.color, roughness: named.roughness, metalness: named.metalness }));
+          whole.set(named, mat); gone.push(mat);
+          if (named === mats['plain_']) { // old bronze, cast round
+            mat.color.setRGB(0.5, 0.33, 0.16); mat.metalness = 0.55; mat.roughness = 0.42;
+            const flat = geo; geo = toCreasedNormals(flat, 0.9); flat.dispose();
+          }
+        }
+        const mesh = new THREE.InstancedMesh(geo, mat, mine.length);
         mine.forEach((d, i) => {
           const x = Math.round(d.x), y = Math.round(d.y), s = d.scale ?? 1;
           mesh.setMatrixAt(i, at.compose(new THREE.Vector3(d.x + 0.5, footing(d, x, y), d.y + 0.5), q.setFromAxisAngle(up, turnOf(d)), new THREE.Vector3(s, s, s)));
@@ -125,5 +143,5 @@ export function buildSiege(map: GameMap, quality: Quality, cut?: <T extends THRE
       });
     }
   };
-  return { group, load, update(t: number, underground: boolean) { if (fumes) { fumes.visible = !underground; fumes.material.uniforms['t']!.value = t; } }, dispose() { over = true; gone.forEach((d) => d.dispose()); group.removeFromParent(); } };
+  return { group, load, bell, update(t: number, underground: boolean) { if (fumes) { fumes.visible = !underground; fumes.material.uniforms['t']!.value = t; } }, dispose() { over = true; gone.forEach((d) => d.dispose()); group.removeFromParent(); } };
 }
