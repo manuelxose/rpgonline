@@ -8,6 +8,8 @@ playwright-report/
 apps/game-server/data/
 art/campaign/source/
 art/outdoor/source/
+art/rellegar/source/
+art/items/source/
 art/narration/demo/
 *.blend1
 art/library/materials/**/*.jpg
@@ -22,3 +24,5 @@ apps/web/public/assets/narration/**/*.owner.*.ogg
 .env
 # Silvia speaks with a cloned personal voice: generated locally, never committed
 apps/web/public/assets/voice/es/silvia-*.ogg
+# rebuilt by art/scripts/robed_figure.py
+docs/art/*/*-mpfb.glb

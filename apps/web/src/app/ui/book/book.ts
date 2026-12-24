@@ -25,7 +25,7 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
       <img class="table" src="assets/campaign/table.webp" alt="" draggable="false" />
       <div class="candles" aria-hidden="true"><i></i><i></i><i></i></div>
 
-      <div class="stage" [attr.inert]="desk.inspecting() ? '' : null">
+      <div class="stage" [attr.inert]="desk.inspecting() || desk.torn() ? '' : null">
         <div class="book">
           <div class="shade" aria-hidden="true"></div>
           <div class="board back" aria-hidden="true"></div>
@@ -35,12 +35,19 @@ const AIR: Partial<Record<Page['kind'], Ambience>> = { map: 'wind', shop: 'marke
 
           @if (desk.view(); as v) {
             <div class="pages" tabindex="-1" role="group" aria-label="Páginas abiertas" [class.shut]="!desk.opened()" [class.first]="desk.flip()?.from?.page?.kind === 'flyleaf'" [attr.inert]="desk.opened() ? null : ''"><aoth-spread [view]="v" /></div>
-            @if (desk.flip(); as f) {
+            @for (f of flips(); track f.from) {
+              @if (f.ink; as ink) {
+                <div class="inked" aria-hidden="true" inert [style.--at]="ink.x + '% ' + ink.y + '%'" (animationend)="landed($event)"><aoth-spread [view]="f.from" [still]="true" /></div>
+              } @else {
               <div class="half" [class.r]="f.back" aria-hidden="true" inert><div><aoth-spread [view]="f.from" [still]="true" /></div></div>
               <div class="leaf" [class.back]="f.back" aria-hidden="true" inert (animationend)="landed($event)">
                 <div class="face r"><div><aoth-spread [view]="f.back ? v : f.from" [still]="true" /></div></div>
                 <div class="face l"><div><aoth-spread [view]="f.back ? f.from : v" [still]="true" /></div></div>
               </div>
+              }
+            }
+            @if (desk.torn()) {
+              <div class="torn" aria-hidden="true" inert><div><aoth-spread [view]="v" [still]="true" /></div><div><aoth-spread [view]="v" [still]="true" /></div></div>
             }
           }
 
@@ -136,6 +143,8 @@ export class BookComponent implements OnDestroy {
   readonly asking = signal(false);
 
   readonly kind = computed(() => this.desk.view()?.page.kind);
+  /** A list, so that every turn is a sheet of its own: one that follows another at once would find the last one already fallen, and never land. */
+  readonly flips = computed(() => { const f = this.desk.flip(); return f ? [f] : []; });
   /** The first sheet has been turned: there are pages on the left. */
   readonly turned = computed(() => this.desk.opened() && this.kind() !== 'flyleaf');
   /** How much of the book lies on the left, 0–1. */
@@ -150,14 +159,23 @@ export class BookComponent implements OnDestroy {
   });
 
   constructor() {
-    this.desk.play = () => { if (this.desk.campaign.play()) this.leave.emit('game'); };
+    this.desk.play = () => {
+      if (this.desk.torn() || !this.desk.campaign.play()) return;
+      if (this.desk.still()) return this.leave.emit('game');
+      this.desk.torn.set(true);
+      this.desk.audio.play('parchment');
+      this.tear = setTimeout(() => this.leave.emit('game'), 850);
+    };
     effect(() => {
-      const g = this.desk.view()?.page;
-      this.desk.audio.setScene(!g || !this.desk.opened() ? 'hearth' : g.kind === 'scene' ? sceneOf(this.book, g.scene).ambience ?? 'wind' : AIR[g.kind] ?? 'hearth');
+      const v = this.desk.view(), g = v?.page, scene = g?.kind === 'scene' ? g.scene : g?.kind === 'shop' ? v!.p.scene : undefined; // a merchant is met inside a scene
+      const open = this.desk.opened(), hush = this.desk.hush(), told = scene && open ? sceneOf(this.book, scene) : undefined;
+      this.desk.audio.setScene(hush ? null : !g || !open ? 'hearth' : told ? told.ambience ?? 'wind' : AIR[g.kind] ?? 'hearth');
+      this.desk.audio.theme(!hush && told?.music || 'none');
     });
     for (const id of ['endpaper', 'page-left', 'page-right', 'chapter-1']) new Image().src = `assets/campaign/${id}.webp`;
   }
-  ngOnDestroy() { this.desk.destroy(); }
+  private tear?: ReturnType<typeof setTimeout>;
+  ngOnDestroy() { clearTimeout(this.tear); this.desk.destroy(); }
 
   /** Pages, buttons and panels come and go under the reader: the keyboard is never left pointing at nothing. */
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -172,7 +190,7 @@ export class BookComponent implements OnDestroy {
   lifted(e: TransitionEvent) { if (e.target === e.currentTarget) setTimeout(() => this.desk.settle(), 500); } // time to see the frontispiece
   landed(e: AnimationEvent) { if (e.target === e.currentTarget) this.desk.flip.set(null); }
   keys(e: KeyboardEvent) {
-    if (!this.turned() || this.desk.inspecting() || e.repeat) return; // one page for each press
+    if (this.desk.torn() || !this.turned() || this.desk.inspecting() || e.repeat) return; // one page for each press
     if (e.key === 'Escape') { if (this.desk.sound()) this.desk.sound.set(false); else if (this.desk.picked()) this.desk.picked.set(null); else this.desk.close(); }
     if (e.target instanceof HTMLInputElement) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') this.desk.ahead();

@@ -1,4 +1,5 @@
 import type { DieType } from '../types';
+import { BEAST_UNITS, type EmberIf, type EmberThen } from './beasts';
 
 export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 
@@ -6,7 +7,7 @@ export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 export type Trait = 'night_hunter' | 'craven' | 'slippery';
 /** Standing capacity of a hero sheet (§2). */
 export type Capacity = 'ember_hush' | 'war_litany' | 'borrowed_cover' | 'storm_ward' | 'shake_off' | 'crow_eyes' | 'field_surgeon'
-  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep' | 'belly_laugh';
+  | 'river_calm' | 'blood_rush' | 'second_reading' | 'steady_guard' | 'sidestep' | 'belly_laugh' | 'captains_debt';
 /** What a hero is trained as (§19): decides the two classes on offer. */
 export type Archetype = 'warrior' | 'scout' | 'mage' | 'healer';
 /** One side of a monster sheet: the values of a common or a captain in one act (§15). */
@@ -16,7 +17,7 @@ export interface MonsterTier {
   /** Power dice of its attacks, on top of the ivory die. */
   dice: DieType[];
   /** What one ✦ buys: more damage, or reach when the shot falls short. */
-  ember?: { damage?: number; range?: number };
+  ember?: { damage?: number; range?: number; pierce?: number; if?: EmberIf; then?: EmberThen };
   traits?: Trait[];
 }
 
@@ -44,6 +45,8 @@ export interface UnitDef {
   boss?: boolean;
   /** Flies: ignores terrain and figures while moving, and still ends on a free floor cell. */
   flying?: boolean;
+  /** Water costs it nothing extra. */
+  swims?: boolean;
   /** Walks through closed doors and gates (Ilvar, MISIONES INT-A). */
   phasing?: boolean;
   /** Living Slag: the cells it leaves burn whoever steps in until its next activation. */
@@ -54,8 +57,12 @@ export interface UnitDef {
   sheet?: Record<1 | 2, [MonsterTier, MonsterTier]>;
   /** Heralds (§17): health is `maxHp` plus this much per hero. */
   hpPerHero?: number;
+  /** Bosses of the expansion: a quarter more health for the third hero and another for the fourth, rounded up. */
+  grows?: boolean;
   /** Covers two cells (1×2) and re-places itself after moving (§15). */
   large?: boolean;
+  /** Large monsters bigger than 1×2: the short and the long side of the block they cover, 2×2 or 2×3. */
+  size?: [number, number];
   /** Bosses: unit summoned by the defensive phase, the periodic call and 'summon' abilities. */
   summon?: string;
   /** Bosses: chronicle lines for intro, phase changes and defeat. */
@@ -68,28 +75,28 @@ export const HEROES: Record<string, UnitDef> = {
     id: 'kael', name: 'Kael', title: 'El Guardián de Hierro', side: 'hero', archetype: 'warrior', role: 'Tanque y combate cuerpo a cuerpo',
     maxHp: 14, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 4, knowledge: 2, will: 3, instinct: 2 },
-    abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'interception', 'unbreakable'], basic: 'sword_strike',
+    abilities: ['sword_strike', 'shield_bash', 'guard_formation', 'firm_footing', 'iron_escort', 'walking_wall', 'unbreakable'], basic: 'sword_strike',
     color: '#8c2a34', lore: 'Último centinela de la Orden del Umbral. Su escudo lleva las muescas de cien asedios.',
   },
   sylra: {
     id: 'sylra', name: 'Sylra', title: 'La Cazadora Nocturna', side: 'hero', archetype: 'scout', role: 'Daño a distancia y movilidad',
     maxHp: 10, movement: 5, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
     attributes: { strength: 2, knowledge: 3, will: 2, instinct: 4 },
-    abilities: ['precise_shot', 'double_shot', 'disengage', 'detect_trap', 'rain_of_arrows'], basic: 'precise_shot',
+    abilities: ['precise_shot', 'read_trail', 'high_post', 'containing_shot', 'terrain_mastery', 'rain_of_arrows'], basic: 'precise_shot',
     color: '#3f6a4a', lore: 'Rastreadora de los bosques de Velmorra. Ninguna sombra le es ajena.',
   },
   eldric: {
     id: 'eldric', name: 'Eldric', title: 'El Sabio de las Brasas', side: 'hero', archetype: 'mage', role: 'Daño en área y control',
     maxHp: 8, movement: 4, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
     attributes: { strength: 1, knowledge: 5, will: 3, instinct: 2 }, capacity: 'ember_hush',
-    abilities: ['arcane_bolt', 'fireball', 'frost_nova', 'teleport', 'arcane_cataclysm'], basic: 'arcane_bolt',
+    abilities: ['arcane_bolt', 'trace_seal', 'latent_resonance', 'threshold_closing', 'convergence', 'arcane_cataclysm'], basic: 'arcane_bolt',
     color: '#3b6fb6', lore: 'Archivista exiliado que aprendió a leer el fuego dormido bajo la piedra.',
   },
   maelis: {
     id: 'maelis', name: 'Maelis', title: 'La Guardiana del Alba', side: 'hero', archetype: 'healer', role: 'Curación y apoyo',
     maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 2, knowledge: 3, will: 4, instinct: 2 },
-    abilities: ['sacred_strike', 'healing_light', 'divine_shield', 'purification', 'second_dawn'], basic: 'sacred_strike',
+    abilities: ['sacred_strike', 'healing_light', 'shelter_light', 'vigil', 'steady_hand', 'moving_sanctuary', 'second_dawn'], basic: 'sacred_strike',
     color: '#d8b46a', lore: 'Portadora de la Reliquia Solar. Donde camina, la ceniza vuelve a ser tierra.',
   },
   // ---------------- roster (docs/HEROES.md): numbers and mechanics of the supplied sheets, characters of this world
@@ -97,84 +104,84 @@ export const HEROES: Record<string, UnitDef> = {
     id: 'orsen', name: 'Orsen', title: 'El Capellán del Asedio', side: 'hero', archetype: 'healer', role: 'Curación en grupo y primera línea',
     maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 2, knowledge: 3, will: 4, instinct: 2 }, capacity: 'war_litany',
-    abilities: ['mace_blow', 'healing_light', 'divine_shield', 'blessing', 'bell_of_mercy'], basic: 'mace_blow',
+    abilities: ['mace_blow', 'marching_beat', 'motif_answer', 'cadence_change', 'ember_chorus', 'bell_of_mercy'], basic: 'mace_blow',
     color: '#c98a1e', lore: 'Tocó la campana durante los noventa días del cerco de Halden. Cuando cayó la torre, siguió tocándola a pie.',
   },
   ismere: {
     id: 'ismere', name: 'Ismere', title: 'La Archivista Púrpura', side: 'hero', archetype: 'mage', role: 'Daño en área a corta distancia',
     maxHp: 8, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 5,
     attributes: { strength: 1, knowledge: 5, will: 2, instinct: 3 }, capacity: 'ember_hush',
-    abilities: ['arcane_bolt', 'fireball', 'ice_shard', 'teleport', 'open_page'], basic: 'arcane_bolt',
+    abilities: ['arcane_bolt', 'anchor_point', 'position_echo', 'space_fold', 'impossible_chamber', 'open_page'], basic: 'arcane_bolt',
     color: '#6d2450', lore: 'Lleva encima los rollos que no se atreve a dejar en ningún estante. Algunos todavía hablan.',
   },
   nilo: {
     id: 'nilo', name: 'Nilo', title: 'El Ladrón de Tejados', side: 'hero', archetype: 'scout', role: 'Emboscada y evasión',
     maxHp: 8, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 5,
     attributes: { strength: 1, knowledge: 2, will: 3, instinct: 5 }, capacity: 'borrowed_cover',
-    abilities: ['dagger_flurry', 'throwing_knives', 'disengage', 'detect_trap', 'vanish'], basic: 'dagger_flurry',
+    abilities: ['dagger_flurry', 'quick_hands', 'step_trap', 'favorable_angle', 'calculated_haul', 'vanish'], basic: 'dagger_flurry',
     color: '#b8862b', lore: 'Conoce cada chimenea de Brasal. Sostiene que nunca ha robado nada que estuviera bien vigilado.',
   },
   vesna: {
     id: 'vesna', name: 'Vesna', title: 'La Llamatormentas', side: 'hero', archetype: 'mage', role: 'Daño a distancia y defensa propia',
     maxHp: 8, movement: 4, defense: ['obsidian'], defenseLabel: 'Obsidiana', ap: 2, stamina: 5,
     attributes: { strength: 1, knowledge: 4, will: 2, instinct: 4 }, capacity: 'storm_ward',
-    abilities: ['storm_lash', 'kindle', 'frost_nova', 'teleport', 'eye_of_storm'], basic: 'storm_lash',
+    abilities: ['storm_lash', 'anchor_point', 'position_echo', 'space_fold', 'impossible_chamber', 'eye_of_storm'], basic: 'storm_lash',
     color: '#1f6f73', lore: 'Un rayo la alcanzó a los nueve años y no terminó de irse. El aire huele a lluvia cuando se enfada.',
   },
   torvald: {
     id: 'torvald', name: 'Torvald', title: 'El Leñador del Norte', side: 'hero', archetype: 'warrior', role: 'Daño sostenido y aguante',
     maxHp: 14, movement: 3, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 5, knowledge: 2, will: 3, instinct: 1 }, capacity: 'shake_off',
-    abilities: ['brutal_cleave', 'whirling_axe', 'rending_blow', 'challenge', 'one_more_tree'], basic: 'brutal_cleave',
+    abilities: ['brutal_cleave', 'savage_pulse', 'hardened_hide', 'rupture_blow', 'last_gasp_flash', 'one_more_tree'], basic: 'brutal_cleave',
     color: '#7a5230', lore: 'Bajó del bosque para devolver un hacha prestada. El dueño había muerto, así que se quedó con la deuda.',
   },
   runa: {
     id: 'runa', name: 'Runa', title: 'La Pastora de Cuervos', side: 'hero', archetype: 'healer', role: 'Control de grupos y curación',
     maxHp: 10, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 2, knowledge: 2, will: 3, instinct: 4 }, capacity: 'crow_eyes',
-    abilities: ['crook_sweep', 'mending_prayer', 'purification', 'blessing', 'murder_of_crows'], basic: 'crook_sweep',
+    abilities: ['crook_sweep', 'ember_signal', 'memory_of_living', 'threshold_guide', 'memory_circle', 'murder_of_crows'], basic: 'crook_sweep',
     color: '#a33a2c', lore: 'Los cuervos del paso bajan cuando silba. Dice que ella no los manda, que solo les pide las cosas por favor.',
   },
   aldous: {
     id: 'aldous', name: 'Aldous', title: 'El Cirujano de Campaña', side: 'hero', archetype: 'healer', role: 'Reanimación y curación',
     maxHp: 10, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 2, knowledge: 3, will: 5, instinct: 1 }, capacity: 'field_surgeon',
-    abilities: ['votive_smash', 'healing_light', 'purification', 'divine_shield', 'last_stitch'], basic: 'votive_smash',
+    abilities: ['votive_smash', 'shelter_light', 'vigil', 'steady_hand', 'moving_sanctuary', 'last_stitch'], basic: 'votive_smash',
     color: '#2f6b43', lore: 'Ha cosido a los dos bandos de tres guerras. Nunca pregunta el nombre hasta que el paciente despierta.',
   },
   liss: {
     id: 'liss', name: 'Liss', title: 'La Guardiana del Vado', side: 'hero', archetype: 'scout', role: 'Disparo a distancia y movilidad',
     maxHp: 8, movement: 5, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 5,
     attributes: { strength: 2, knowledge: 3, will: 2, instinct: 4 }, capacity: 'river_calm',
-    abilities: ['precise_shot', 'double_shot', 'pinning_arrow', 'disengage', 'river_run'], basic: 'precise_shot',
+    abilities: ['precise_shot', 'read_trail', 'high_post', 'containing_shot', 'terrain_mastery', 'river_run'], basic: 'precise_shot',
     color: '#33507a', lore: 'Vigila el vado de Kethiri desde hace quince inviernos. El río le enseñó a ceder sin romperse.',
   },
   kerra: {
     id: 'kerra', name: 'Kerra', title: 'La Forajida del Camino', side: 'hero', archetype: 'scout', role: 'Cuerpo a cuerpo y persecución',
     maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 3, knowledge: 2, will: 3, instinct: 3 }, capacity: 'blood_rush',
-    abilities: ['hatchet_chop', 'throwing_knives', 'venom_blade', 'disengage', 'between_steps'], basic: 'hatchet_chop',
+    abilities: ['hatchet_chop', 'veiled_trail', 'shade_edge', 'veil_slip', 'tactical_eclipse', 'between_steps'], basic: 'hatchet_chop',
     color: '#8f2f2a', lore: 'Tiene cartel en cuatro ciudades. En el quinto camino la esperan con pan caliente.',
   },
   sabeth: {
     id: 'sabeth', name: 'Sabeth', title: 'La Viuda del Cenagal', side: 'hero', archetype: 'mage', role: 'Control y repetición de tiradas',
     maxHp: 10, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 2, knowledge: 4, will: 3, instinct: 2 }, capacity: 'second_reading',
-    abilities: ['frost_bolt', 'ice_shard', 'frost_nova', 'glacial_prison', 'two_names'], basic: 'frost_bolt',
+    abilities: ['frost_bolt', 'gather_vestiges', 'soot_servant', 'veil_of_remains', 'ember_pact', 'two_names'], basic: 'frost_bolt',
     color: '#5b5a2a', lore: 'Enterró a tres maridos en la turba y los tres le contestan. Lee dos veces cada presagio, por si el primero mentía.',
   },
   ingrith: {
     id: 'ingrith', name: 'Ingrith', title: 'La Sargento del Puente', side: 'hero', archetype: 'warrior', role: 'Defensa y maniobra del grupo',
     maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
     attributes: { strength: 4, knowledge: 3, will: 2, instinct: 2 }, capacity: 'steady_guard',
-    abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'challenge', 'hold_the_line'], basic: 'sword_strike',
+    abilities: ['sword_strike', 'shield_bash', 'guard_formation', 'firm_footing', 'iron_escort', 'walking_wall', 'hold_the_line'], basic: 'sword_strike',
     color: '#b03038', lore: 'Defendió el puente de Tamilir con once hombres y volvió con once. Todavía les pasa revista por carta.',
   },
   jarek: {
     id: 'jarek', name: 'Jarek', title: 'El Corredor de Almenas', side: 'hero', archetype: 'warrior', role: 'Movilidad y ataque en área',
     maxHp: 10, movement: 5, defense: ['ash'], defenseLabel: 'Ceniza', ap: 2, stamina: 5,
     attributes: { strength: 4, knowledge: 1, will: 2, instinct: 4 }, capacity: 'sidestep',
-    abilities: ['brutal_cleave', 'whirling_axe', 'ram', 'rending_blow'], basic: 'brutal_cleave',
+    abilities: ['saber_cut', 'dirk_lunge', 'steel_step', 'iron_rhythm', 'ashen_feint', 'breach_dance'], basic: 'saber_cut',
     color: '#c65a1e', lore: 'Llevaba mensajes por lo alto de la muralla mientras la batían. Ninguna piedra acertó dos veces.',
   },
   dorrin: {
@@ -204,6 +211,13 @@ export const HEROES: Record<string, UnitDef> = {
     attributes: { strength: 2, knowledge: 2, will: 3, instinct: 4 }, capacity: 'belly_laugh',
     abilities: ['dagger_flurry', 'throwing_knives', 'venom_blade', 'disengage', 'last_round'], basic: 'dagger_flurry',
     color: '#3f8fc4', lore: 'Ha cerrado todas las tabernas de Brasal y dos de sus murallas. Se ríe antes de la pelea, porque después nunca se sabe.',
+  },
+  martino: {
+    id: 'martino', name: 'Martiño', title: 'El Último Capitán', side: 'hero', archetype: 'warrior', role: 'Aguante y contraataque',
+    maxHp: 12, movement: 4, defense: ['steel'], defenseLabel: 'Acero', ap: 2, stamina: 4,
+    attributes: { strength: 4, knowledge: 2, will: 4, instinct: 1 }, capacity: 'captains_debt',
+    abilities: ['sword_strike', 'shield_bash', 'protective_stance', 'challenge', 'to_the_last'], basic: 'sword_strike',
+    color: '#d8ccb0', lore: 'De su compañía solo volvió él, con las placas de todos colgadas al pecho. No levanta la voz: dice que ya le oyen los que tienen que oírle.',
   },
 };
 
@@ -279,6 +293,49 @@ export const ENEMIES: Record<string, UnitDef> = {
     },
     lore: 'Dispara desde la espesura y corre hacia lo que pueda llevarse.',
   },
+  goblin_cutter: {
+    id: 'goblin_cutter', name: 'Tajador Goblin', title: 'Ratero de Rellegar', side: 'enemy', role: 'Ligero, carga con el botín',
+    maxHp: 3, movement: 5, defense: ['steel'], ap: 1, abilities: ['goblin_cut'], basic: 'goblin_cut', color: '#8a6a3a',
+    group: { 2: [3, 0], 3: [3, 1], 4: [4, 1] },
+    lore: 'Pelea lo justo para que no le quiten lo que lleva.',
+  },
+  merick: {
+    id: 'merick', name: 'Lord Merick Farrow', title: 'El Mago de Kastellion', side: 'enemy', role: 'Señor de los Farrow. Fuego, escarcha y piedra rota',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 2, knowledge: 5, will: 4, instinct: 3 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['merick_flame', 'merick_rend'], basic: 'merick_flame', color: '#8e2f2a', boss: true,
+    lore: 'Desde niño oye voces. Solo callaban junto a la cuna de su hermano Alric. Ahora callan también cuando trescientas personas duermen a la vez.',
+    bossText: {
+      intro: 'LORD MERICK FARROW arranca una hoja del Registro y la guarda junto al pecho. «Bajad la voz. Están durmiendo».',
+      defensive: 'La escarcha le trepa por el brazo izquierdo y se cierra sobre él como una cota.',
+      enraged: '«¡Callaos todos!» No os lo dice a vosotros. Las paredes se abren.',
+      defeated: 'Merick apaga una llama con la mano helada. «Mi señora ya sabe lo que quería saber». El fuego se cierra a su alrededor y, cuando se abre, no hay nadie.',
+    },
+  },
+  // La liturgia carmesí (docs/art/LITURGIA-CARMESI.md)
+  chalice_priestess: {
+    id: 'chalice_priestess', name: 'Ivenna', title: 'La Sacerdotisa del Cáliz', side: 'enemy', role: 'Heraldo. Paga con su sangre el rito que la rodea',
+    maxHp: 20, hpPerHero: 5, attributes: { strength: 2, knowledge: 4, will: 4, instinct: 3 }, movement: 3, defense: ['steel'], ap: 1,
+    abilities: ['blood_thread', 'blood_offering', 'crimson_invocation'], basic: 'blood_thread', color: '#a32949', boss: true, summon: 'risen_penitent',
+    lore: 'Enterró a su hermano dos veces. La segunda no pesaba nada. Desde entonces canta para que se lo devuelvan, y paga por adelantado.',
+    bossText: {
+      intro: 'IVENNA no se vuelve. Acaba el verso, deja caer una gota en el cáliz y solo entonces os mira. «Llegáis tarde al ofertorio».',
+      defensive: 'Ivenna cierra los dedos sobre el cáliz. Los guardianes dan un paso hacia ella.',
+      enraged: 'Ivenna deja de medir las gotas y vuelca la mano entera.',
+      defeated: 'Ivenna busca con la mano el borde del cáliz, no lo encuentra, y se sienta en el escalón como quien ha terminado el turno.',
+    },
+  },
+  chalice_warden: {
+    id: 'chalice_warden', name: 'Custodio del Cáliz', title: 'Armadura sin nadie dentro', side: 'enemy', role: 'Recibe parte de los golpes de quien celebra a su lado',
+    maxHp: 8, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['censer_blow'], basic: 'censer_blow', color: '#4d4f58',
+    group: { 2: [2, 0], 3: [2, 1], 4: [2, 1] },
+    lore: 'Se vaciaron por dentro para que cupiera lo que ella les pidió guardar.',
+  },
+  risen_penitent: {
+    id: 'risen_penitent', name: 'Renacido', title: 'Llamado antes de tiempo', side: 'enemy', role: 'Sale de la sangre que nadie borra',
+    maxHp: 3, movement: 3, defense: ['ash'], ap: 1, abilities: ['shroud_grasp'], basic: 'shroud_grasp', color: '#7d6a5c',
+    group: { 2: [2, 0], 3: [3, 0], 4: [4, 0] },
+    lore: 'Lleva la mortaja con la que lo enterraron y contesta a los rezos con medio compás de retraso.',
+  },
   barghest: {
     id: 'barghest', name: 'Barghest', title: 'Bestia de la guarida', side: 'enemy', role: 'Fuerte, guía a la partida',
     maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['barghest_bite', 'howl'], basic: 'barghest_bite', color: '#3b3440',
@@ -337,12 +394,12 @@ export const ENEMIES: Record<string, UnitDef> = {
     id: 'splig', name: 'Splig', title: 'Rey de todos los goblins', side: 'enemy', role: 'Jefe de Rellegar',
     maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 2, will: 3, instinct: 5 }, movement: 4, defense: ['steel'], ap: 1,
     abilities: ['splig_chop'], basic: 'splig_chop', color: '#b35227', boss: true, summon: 'ash_hound',
-    lore: 'Desde que encontró la llave del recinto, Splig cobra peaje por las dos calzadas. Nadie le ha dicho que la puerta lleva años sin cerradura.',
+    lore: 'Cobra peaje por las dos calzadas de Rellegar. Lo que no sabe abrir lo tira al río.',
     bossText: {
       intro: 'Splig se cala el casco. «¡Un peaje por cabeza! Y otro por cada espada».',
       defensive: 'Splig silba entre los colmillos. Los sabuesos acuden a proteger a su rey.',
       enraged: '«¡Se acabaron las rebajas!» Splig ataca dos veces por ronda.',
-      defeated: 'Splig pierde el casco y sale corriendo. La llave tintinea sobre las losas.',
+      defeated: 'Splig pierde el casco, empuja contra vosotros al primero que encuentra y sale corriendo.',
     },
   },
   morvane: {
@@ -381,8 +438,7 @@ export const ENEMIES: Record<string, UnitDef> = {
   },
   drowned: {
     id: 'drowned', name: 'Ahogado', title: 'Minero de la veta inundada', side: 'enemy', role: 'Arrastra con sus brazos largos',
-    // shortcut: the sheet's "water costs it nothing extra" is left out, as no map with water uses it yet
-    maxHp: 5, movement: 3, defense: ['steel'], ap: 1, abilities: ['drowned_drag'], basic: 'drowned_drag', color: '#4a5a56',
+    maxHp: 5, movement: 3, swims: true, defense: ['steel'], ap: 1, abilities: ['drowned_drag'], basic: 'drowned_drag', color: '#4a5a56',
     group: { 2: [2, 1], 3: [2, 1], 4: [3, 1] },
     lore: 'Bajaron a la veta madre cuando el agua subía. Siguen allí abajo, tirando de quien pasa.',
   },
@@ -430,6 +486,97 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 10, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#5a4a3a',
     lore: 'Los reyes de Brasal se sentaron aquí sobre el Ascua. Ahora el Hueco bebe de él.',
   },
+  ...BEAST_UNITS,
+  mourning_root: {
+    id: 'mourning_root', name: 'Raíz de Luto', title: 'Lo que la sostiene', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',
+    maxHp: 4, movement: 0, defense: [], ap: 1, abilities: [], basic: '', color: '#4e463a',
+    lore: 'Por aquí respira la Viuda. Cortadla y tendréis un respiro vosotros.',
+  },
+  // ---------------- Bestiario (docs/art/bestiary): criaturas para el creador de mundos; su tamaño y sus cifras dicen allí si son dato o propuesta
+  sootling: {
+    id: 'sootling', name: 'Tiznado', title: 'Ratero de las chimeneas', side: 'enemy', role: 'Rápido, apuñala por la espalda',
+    maxHp: 3, movement: 6, defense: ['ash'], ap: 1, abilities: ['soot_knife'], basic: 'soot_knife', color: '#3c3835',
+    group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
+    lore: 'Limpiaban las chimeneas de Vallegrís y siguieron limpiando después del incendio. Roban en cuadrilla y se cuentan el plan a golpes en la piedra.',
+  },
+  brood_strider: {
+    id: 'brood_strider', name: 'Zancuda de Puesta', title: 'Madre paciente', side: 'enemy', role: 'Veloz, envenena',
+    maxHp: 5, movement: 5, defense: ['ash'], ap: 1, abilities: ['brood_sting'], basic: 'brood_sting', color: '#8a7f5e',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
+    lore: 'Lleva toda la puesta colgada debajo, tibia y encendida por dentro. Donde alguien cae, ella la deja.',
+  },
+  veil_spider: {
+    id: 'veil_spider', name: 'Tejedora Ciega', title: 'Araña de los velos', side: 'enemy', role: 'Inmoviliza a distancia',
+    maxHp: 4, movement: 5, defense: ['steel'], ap: 1, abilities: ['web_snare', 'brood_sting'], basic: 'web_snare', color: '#b9b2a4',
+    group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
+    lore: 'Se le cerraron los ojos y aprendió a tejer al tacto. Su último invitado todavía empuja la seda desde dentro.',
+  },
+  borrowed_face: {
+    id: 'borrowed_face', name: 'Rostro Prestado', title: 'Coleccionista de caras', side: 'enemy', role: 'Debilita cuerpo a cuerpo',
+    maxHp: 5, movement: 5, defense: ['steel'], ap: 1, abilities: ['borrowed_hand'], basic: 'borrowed_hand', color: '#b08a78',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
+    lore: 'No tiene cara, así que lleva las que ha pedido prestadas. Entra en las compañías como ese al que nadie recuerda haber contado.',
+  },
+  rat_tide: {
+    id: 'rat_tide', name: 'Marea de Ratas', title: 'Enjambre de las bodegas', side: 'enemy', role: 'Grande, se lanza en manada',
+    maxHp: 6, movement: 5, defense: [], ap: 1, abilities: ['tide_gnaw'], basic: 'tide_gnaw', color: '#5a4a40', large: true,
+    group: { 2: [1, 0], 3: [1, 1], 4: [2, 1] },
+    lore: 'No es una manada: es una sola hambre. Lleva encima al enterrador que les daba de comer.',
+  },
+  ossuary: {
+    id: 'ossuary', name: 'Osario Andante', title: 'Lo que guardaba la fosa', side: 'enemy', role: 'Grande, lanza esquirlas',
+    maxHp: 9, movement: 3, defense: ['steel'], ap: 1, abilities: ['charnel_fist', 'bone_splinters'], basic: 'charnel_fist', color: '#c2b79c', large: true,
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
+    lore: 'Una noche el osario de Vallegrís se levantó. Anda con los huesos que llegan al suelo, y nada en él se pone de acuerdo.',
+  },
+  bell_golem: {
+    id: 'bell_golem', name: 'Gólem de Campana', title: 'Bronce que aún toca', side: 'enemy', role: 'Grande, empuja y resiste',
+    maxHp: 10, movement: 2, defense: ['obsidian'], ap: 1, abilities: ['bell_blow'], basic: 'bell_blow', color: '#4f7a68', large: true,
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
+    lore: 'La campana mayor de Vallegrís, descolgada y con piernas. No tiene voz propia: cada golpe que recibe da la hora.',
+  },
+  mire_mother: {
+    id: 'mire_mother', name: 'Légamo Viejo', title: 'Lo que hay bajo la poza', side: 'enemy', role: 'Enorme, azota y atrapa',
+    maxHp: 12, movement: 3, swims: true, defense: ['steel'], ap: 1, abilities: ['mire_lash', 'sweeping_blow'], basic: 'mire_lash', color: '#4c5a44', large: true, size: [2, 2],
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
+    lore: 'Es más viejo que la riada que le abrió la cueva. Se arrastra con dos manos y con el resto sujeta lo que atrapa.',
+  },
+  pit_behemoth: {
+    id: 'pit_behemoth', name: 'Mole del Rescoldo', title: 'Bestia de la caldera', side: 'enemy', role: 'Enorme, aplasta y abrasa',
+    maxHp: 16, movement: 3, defense: ['obsidian', 'ash'], ap: 1, abilities: ['cinder_stomp', 'ash_eruption'], basic: 'cinder_stomp', color: '#7a3a22', large: true, size: [2, 2],
+    group: { 2: [1, 0], 3: [0, 1], 4: [0, 1] },
+    lore: 'El buey que movía la rueda de la forja honda. Cerraron el pozo y nadie se acordó de él; siguió dando vueltas.',
+  },
+  umbral_wyrm: {
+    id: 'umbral_wyrm', name: 'Sierpe de Penumbra', title: 'Dragón sin sol', side: 'enemy', role: 'Colosal, fuego y sombra',
+    maxHp: 18, movement: 4, defense: ['obsidian', 'ash'], ap: 1, abilities: ['wyrm_bite', 'shadow_fire'], basic: 'wyrm_bite', color: '#2b2734', large: true, size: [2, 3],
+    group: { 2: [1, 0], 3: [1, 0], 4: [0, 1] },
+    lore: 'Creció en una mina sin luz y nunca aprendió los colores. Guarda el fuego tras las costillas porque es lo único que ve.',
+  },
+  odrana: {
+    id: 'odrana', name: 'Odrana', title: 'La Genealogista', side: 'enemy', role: 'Lugarteniente, llama a su estirpe',
+    maxHp: 8, hpPerHero: 3, attributes: { strength: 2, knowledge: 5, will: 4, instinct: 2 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['bone_splinters', 'ash_hex', 'summon_hollow'], basic: 'bone_splinters', color: '#8c7a5a', boss: true, summon: 'hollow_guard',
+    lore: 'Guarda la línea de su casa llevándola puesta: cada antepasado dio un hueso para el vestido. Cuando lee un nombre, alguien contesta.',
+  },
+  ulvane: {
+    id: 'ulvane', name: 'Ulvane', title: 'El Campanero Alado', side: 'enemy', role: 'Lugarteniente, vuela y envenena',
+    maxHp: 7, hpPerHero: 3, attributes: { strength: 4, knowledge: 2, will: 3, instinct: 4 }, movement: 5, flying: true, defense: ['steel'], ap: 1,
+    abilities: ['verdigris_spear', 'sweeping_blow'], basic: 'verdigris_spear', color: '#4f7a68', boss: true,
+    lore: 'Dobló por los muertos de Vallegrís hasta que no quedó nadie para enterrarlo a él. Se cosió las alas con las mortajas que le debían.',
+  },
+  hathar: {
+    id: 'hathar', name: 'Hathar', title: 'El Capitán sin Compañía', side: 'enemy', role: 'Lugarteniente, flanquea y perfora',
+    maxHp: 9, hpPerHero: 3, attributes: { strength: 4, knowledge: 2, will: 3, instinct: 4 }, movement: 5, defense: ['steel'], ap: 1,
+    abilities: ['company_blade', 'sweeping_blow'], basic: 'company_blade', color: '#7a5a48', boss: true,
+    lore: 'El último de cuarenta. Lleva a la espalda los estandartes rotos de los demás y lucha como si aún le cubrieran el flanco.',
+  },
+  edrec: {
+    id: 'edrec', name: 'Edrec', title: 'El Boticario Pálido', side: 'enemy', role: 'Lugarteniente, a distancia',
+    maxHp: 6, hpPerHero: 2, attributes: { strength: 2, knowledge: 4, will: 4, instinct: 2 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['green_ether'], basic: 'green_ether', color: '#7fae7a', boss: true,
+    lore: 'Curó la peste de Vallegrís con una pócima suya, y la probó antes que nadie. Lo que le brilla en las venas sigue trabajando.',
+  },
   townsfolk: {
     id: 'townsfolk', name: 'Vecino de Brasal', title: 'Atrapado en el incendio', side: 'npc', role: 'Hay que sacarlo por la salida',
     maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
@@ -444,6 +591,17 @@ export const ENEMIES: Record<string, UnitDef> = {
     id: 'votary', name: 'Prisionero del Voto', title: 'Ofrenda al Hueco', side: 'npc', role: 'Hay que liberarlo y sacarlo',
     maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
     lore: 'Peregrinos del Santuario. Los encadenaron al borde de la fosa para que oyeran el cántico entero.',
+  },
+  // CAPÍTULO I (docs/narrative): the skirmishes
+  tiso: {
+    id: 'tiso', name: 'Tiso Barral', title: 'El que tenía los perros', side: 'npc', role: 'Si cae, gana el Hueco',
+    maxHp: 8, movement: 0, defense: ['ash'], ap: 0, abilities: [], basic: '', color: '#7a6a58',
+    lore: 'Sabe el nombre de todos. No ha pedido que lo defiendan; ha pedido que no les tiren a la cabeza.',
+  },
+  miner: {
+    id: 'miner', name: 'Minero', title: 'De la Cuadrilla del Siete', side: 'npc', role: 'Hay que liberarlo y sacarlo',
+    maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#6a5c4c',
+    lore: 'Cuatro bajaron y cuatro cuentan en voz alta, para que arriba sepan que siguen siendo cuatro.',
   },
   tavia: {
     id: 'tavia', name: 'Tavia la Fundidora', title: 'Guía de las minas', side: 'npc', role: 'Guía: lee las vetas',
@@ -461,7 +619,7 @@ export const UNIT_DEFS: Record<string, UnitDef> = { ...HEROES, ...ENEMIES };
 /** The default party. */
 export const HERO_IDS = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 /** Every playable hero; HERO_IDS stays the party a game starts with when nobody picks one. */
-export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia', 'inigo', 'manveth'] as const;
+export const ROSTER = [...HERO_IDS, 'orsen', 'ismere', 'nilo', 'vesna', 'torvald', 'runa', 'aldous', 'liss', 'kerra', 'sabeth', 'ingrith', 'jarek', 'dorrin', 'silvia', 'inigo', 'manveth', 'martino'] as const;
 export type HeroId = (typeof ROSTER)[number];
 export const isHeroId = (id: unknown): id is HeroId => (ROSTER as readonly unknown[]).includes(id);
 /** Party composition: 1 to 4 different heroes, no more than two of an archetype (each has two classes and no class is played twice). */

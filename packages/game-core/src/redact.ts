@@ -19,12 +19,13 @@ export function redactState(state: GameState, opts: { debug?: boolean } = {}): G
     else if (o.kind === 'trapped_chest' && !o.detected) { o.kind = 'chest'; delete o.detected; }
     if ((o.kind === 'chest' || o.kind === 'trapped_chest' || o.kind === 'sarcophagus') && o.loot) o.loot = [];
     if (o.kind === 'fissure') delete o.attribute; // the attribute that closes it is secret (MISIONES INT-B)
+    if (!o.known) delete o.holds; // what an encounter's prop hides (encounter.ts)
     if (!o.known) delete o.plan; // so is the chest that hides the Vein Map (MISIONES II-1a)
   }
   if (s.siege && !opts.debug) for (const id of Object.keys(s.siege.levers)) if (!s.siege.known.includes(id)) delete s.siege.levers[id]; // which gate a lever works is learnt by pulling it
   if (!opts.debug) for (const u of Object.values(s.units)) delete u.trueMirror; // which mirror holds Seradyn is secret (MISIONES II-2a)
   if (s.order) { const at = s.order[s.turn ?? 0]; s.order = s.order.filter((id) => s.units[id]); s.turn = Math.max(0, s.order.indexOf(at!)); } // hidden monsters stay out of the turn bar
-  if (!opts.debug) s.aiTrace = [];
+  if (!opts.debug) { s.aiTrace = []; delete s.pending; delete s.bags; if (s.arsenal) s.arsenal.why = []; } // nor what is left in a chest's bag, nor why the Hollow chose its relics
   // the Hollow's hand and the order of its deck stay secret (§16); only the hand size is public
   if (s.hollow && !opts.debug) s.hollow = { deck: [], hand: [], discard: s.hollow.discard, usedOn: s.hollow.usedOn, handCount: s.hollow.hand.length };
   return s;
@@ -35,8 +36,8 @@ export function redactEvents(events: GameEvent[], visibleAfter: GameState, visib
   const known = (id: string) => !!visibleAfter.units[id] || !!visibleBefore.units[id];
   return events.filter((e) => {
     switch (e.type) {
-      case 'moved': case 'spawned': case 'activated': return known(e.unitId);
-      case 'abilityCast': return known(e.unitId);
+      case 'moved': case 'spawned': case 'activated': case 'gear': case 'test': case 'strikes': return known(e.unitId);
+      case 'abilityCast': case 'rite': case 'link': return known(e.unitId);
       case 'attack': return known(e.attackerId) || known(e.targetId);
       case 'status': case 'damage': return known(e.targetId);
       case 'heal': return known(e.targetId);

@@ -1,35 +1,17 @@
 /**
  * The light of every fire of a castle, however many there are, and how much sky each corner sees: one small 3D texture worked out
  * from the map when the board is built, two voxels to a cell, walls and floors stopping it. Read by every material that goes
- * through withHeightFog (outdoors.ts), so a room glows for one texture fetch where point lights would not fit.
+ * through withHeightFog (height-fog.ts), so a room glows for one texture fetch where point lights would not fit.
  * shortcut: worked out once, a wall that comes down in play does not let the light through; rebuild it if that ever shows.
  */
 import * as THREE from 'three';
 import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import { masonry } from './fortress';
+import { RANGE, WARMTH } from './height-fog';
 
 /** Fires among the decor: height over the floor and strength. */
 const FIRES: Record<string, [number, number]> = { wall_torch: [1.45, 1], surgeon: [1, 0.5], hearth: [0.7, 1.9], chandelier: [2.1, 1.7], lantern: [1.35, 2.2], table: [1, 0.6], house: [0.9, 0.8], turret: [1.2, 0.8] };
-const REACH = 6.5, RANGE = 5;
-
-export const WARMTH = {
-  uWarm: { value: null as THREE.Data3DTexture | null },
-  /** Height of its floor, then its size across, up and deep; no size: no castle on the board. */
-  uWarmAt: { value: new THREE.Vector4() },
-  uWarmK: { value: 0.5 },
-};
-export const WARMTH_GLSL = {
-  head: 'uniform highp sampler3D uWarm; uniform vec4 uWarmAt; uniform float uWarmK;\n',
-  lights: `#include <lights_fragment_end>
-    if (uWarmAt.y > 0.) {
-      vec3 warmAt = (vHfP + inverseTransformDirection(normal, viewMatrix) * .42 - vec3(0., uWarmAt.x, 0.)) / uWarmAt.yzw;
-      if (all(greaterThan(warmAt, vec3(0.))) && all(lessThan(warmAt, vec3(1.)))) {
-        vec2 fire = texture(uWarm, warmAt).rg; float glow = fire.r * fire.r;
-        reflectedLight.indirectDiffuse *= mix(.38, 1., fire.g);
-        reflectedLight.directDiffuse += BRDF_Lambert(material.diffuseColor) * vec3(1., .44 + .2 * glow, .13 + .24 * glow) * glow * ${RANGE.toFixed(1)} * PI * uWarmK;
-      }
-    }`,
-};
+const REACH = 6.5;
 
 export function buildWarmth(map: GameMap, heightAt: (x: number, y: number) => number) {
   const W = map.width, H = map.height, V = 2, y0 = map.minLevel * LEVEL_HEIGHT;

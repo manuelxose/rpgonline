@@ -9,7 +9,8 @@ describe('narration', () => {
   it('scripts every scene, incident and decision outcome once', () => {
     const ids = script.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of Object.keys(book.scenes)) expect(ids).toContain(id);
+    // Chapter I is recorded line by line: not every party hears them all
+    for (const [id, s] of Object.entries(book.scenes)) expect(ids).toEqual(expect.arrayContaining(s.beats[0]!.id ? s.beats.map((b) => b.id) : [id]));
     expect(ids.some((id) => id.startsWith('incident:'))).toBe(true);
     expect(ids.some((id) => id.includes('#'))).toBe(true);
     for (const l of script) expect(l.beats.length).toBeGreaterThan(0);

@@ -46,7 +46,7 @@ export const WATCHTOWER_STAIR_MAP: MapDef = {
   ],
   reinforcementSpawns: [],
   loot: {
-    '3,4': ['healing_potion'],
+    '3,4': ['pool:chest_act2'],
     '8,7': ['antidote'],
     '14,9': ['healing_potion'],
     '4,11': ['greater_potion'],
@@ -85,7 +85,7 @@ export const WATCHTOWER_LANTERN_MAP: MapDef = {
   loot: {
     '3,6': ['healing_potion'],
     '14,6': ['antidote'],
-    '2,8': ['healing_potion'],
+    '2,8': ['pool:chest_hollow'],
     '15,8': ['greater_potion'],
   },
   decor: [],

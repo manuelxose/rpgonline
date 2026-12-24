@@ -1,21 +1,21 @@
 import type { MapDef } from '../map';
 
 // EL PUENTE DE RAÍCES — Act II mission II-3b (if the Hollow won I-3), two sections. Same legend as crypt.ts; `_` is a pit,
-// `=` the bridge. Section 1: Morvane grows roots over the bridge from the east; everyone must cross before it is shut.
+// `-` and `=` the bridge, `=` its narrow middle, where the roots grow. Section 1: Morvane grows roots over the bridge from the east; everyone must cross before it is shut.
 
 export const ROOTBRIDGE_GULLY_MAP: MapDef = {
   id: 'root_gully',
   name: 'El Barranco',
   rows: [
     '######################',
-    '#.......____......P..#',
-    '#....,..____..,......#',
-    '#.......____.........#',
-    '#..C....____......C..#',
-    '#....P.======.......Z#',
-    '#.......____......P.Z#',
-    '#.......____.........#',
-    '#.C.,...____...C.....#',
+    '#...______________P..#',
+    '#...----______----...#',
+    '#...----======----...#',
+    '#..C----======----C..#',
+    '#...-P--======----..Z#',
+    '#...----======----P.Z#',
+    '#...----______---C...#',
+    '#.C.______________...#',
     '######################',
   ],
   areas: [{ id: 'gully', name: 'El Barranco', rect: { x0: 1, y0: 1, x1: 20, y1: 8 } }],
@@ -40,14 +40,41 @@ export const ROOTBRIDGE_GULLY_MAP: MapDef = {
   loot: {
     '3,4': ['healing_potion'],
     '18,4': ['antidote'],
-    '2,8': ['healing_potion'],
-    '15,8': ['greater_potion'],
+    '2,8': ['pool:chest_act2'],
+    '17,7': ['greater_potion'],
   },
   decor: [],
   features: {},
   objectives: [{ id: 'cross', text: 'Cruzad todos el barranco', total: 1 }],
   clock: { rule: 'round', limit: 9 },
   mission: { roots: { defId: 'bridge_root', grower: 'morvane', hpBonus: 2 }, next: { mapId: 'sap_heart' } },
+  // Presentation only (gorge.ts): moss and mud on the two strips of land, bare rock along the ravine.
+  ground: [
+    'ffgfrrrrrrrrrrrrrrfggf',
+    'fffdrrrrrrrrrrrrrrvfgf',
+    'ffddrrrrrrrrrrrrrrmfgf',
+    'fgfdrrrrrrrrrrrrrrmdff',
+    'ggddrrrrrrrrrrrrrrddff',
+    'gfddrrrrrrrrrrrrrrdddd',
+    'ffdmrrrrrrrrrrrrrrddfd',
+    'fgfmrrrrrrrrrrrrrrmfgf',
+    'ffdvrrrrrrrrrrrrrrvfgf',
+    'ffgfrrrrrrrrrrrrrrfggf',
+  ],
+  environment: {
+    preset: 'forest',
+    timeOfDay: 23,
+    sun: { azimuth: 318, elevation: 44, intensity: 3.4, color: '#9dbdf2' },
+    ambient: { sky: '#456288', ground: '#1a1a16', intensity: 0.7 },
+    sky: { zenith: '#0b1424', horizon: '#2c4258' },
+    fog: { color: '#1d2f3c', density: 0.013 },
+    surroundings: { terrain: 'gorge', trees: 1, mountains: true, ruins: true },
+    particles: ['fireflies', 'leaves'],
+    grading: { exposure: 1.15 },
+    heightFog: { color: '#27434c', height: -10, density: 0.6, falloff: 0.24 },
+    post: { bloom: 0.42, saturation: 1.06, contrast: 1.05, vignette: 0.34, lift: [0.008, 0.012, 0.022], gain: [1.03, 1.0, 0.97], dof: 0.5, grain: 0.035, dither: 1 },
+    view: 15, lanterns: true, figureLight: 0.35,
+  },
 };
 
 /** Section 2: Morvane, grown into the tree, cannot be hurt while one of its three hearts beats. */
@@ -87,7 +114,7 @@ export const ROOTBRIDGE_HEART_MAP: MapDef = {
   loot: {
     '2,7': ['healing_potion'],
     '17,7': ['antidote'],
-    '2,9': ['healing_potion'],
+    '2,9': ['pool:chest_hollow'],
     '17,9': ['greater_potion'],
   },
   decor: [],
@@ -95,4 +122,18 @@ export const ROOTBRIDGE_HEART_MAP: MapDef = {
   objectives: [{ id: 'boss', text: 'Derrotad a Morvane', total: 1 }],
   clock: { rule: 'round', limit: 10 },
   mission: { hearts: { defId: 'sap_heart', herald: 'morvane', regrow: 3 } },
+  // Presentation only (heartwood.ts): a hall inside the tree, moonlight through the crown, amber flames against the sap.
+  environment: {
+    preset: 'forest',
+    timeOfDay: 23,
+    sun: { azimuth: 205, elevation: 62, intensity: 1.9, color: '#a9cbe6' },
+    ambient: { sky: '#3f6a66', ground: '#2a1c12', intensity: 0.75 },
+    sky: { zenith: '#050a0c', horizon: '#0c1a1a' },
+    fog: { color: '#0f2422', density: 0.014 },
+    surroundings: { terrain: 'heartwood', trees: 0, mountains: false, ruins: true },
+    particles: ['fireflies', 'dust'],
+    grading: { exposure: 1.15 },
+    post: { bloom: 0.45, saturation: 1.05, contrast: 1.06, vignette: 0.36, lift: [0.006, 0.013, 0.014], gain: [1.03, 1.0, 0.96], dof: 0.5, grain: 0.035, dither: 1 },
+    view: 14, lanterns: true, figureLight: 0.35,
+  },
 };

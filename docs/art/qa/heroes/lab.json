@@ -958,6 +958,74 @@
   "error": ""
  },
  {
+  "hero": "martino",
+  "ability": "sword_strike",
+  "expected": "slash",
+  "played": [
+   "select",
+   "slash",
+   "idle_guard"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 2651,
+  "error": ""
+ },
+ {
+  "hero": "martino",
+  "ability": "shield_bash",
+  "expected": "bash",
+  "played": [
+   "select",
+   "idle_guard",
+   "bash",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 1762,
+  "error": ""
+ },
+ {
+  "hero": "martino",
+  "ability": "protective_stance",
+  "expected": "brace",
+  "played": [
+   "brace",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 583,
+  "error": ""
+ },
+ {
+  "hero": "martino",
+  "ability": "challenge",
+  "expected": "taunt",
+  "played": [
+   "taunt",
+   "idle_guard"
+  ],
+  "events": [],
+  "ms": 667,
+  "error": ""
+ },
+ {
+  "hero": "martino",
+  "ability": "to_the_last",
+  "expected": "sweep",
+  "played": [
+   "select",
+   "sweep",
+   "idle_guard"
+  ],
+  "events": [
+   "swing"
+  ],
+  "ms": 3617,
+  "error": ""
+ },
+ {
   "hero": "nilo",
   "ability": "dagger_flurry",
   "expected": "flurry",

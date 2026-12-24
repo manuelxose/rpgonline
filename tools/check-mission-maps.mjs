@@ -2,7 +2,7 @@
 // Usage: node tools/check-mission-maps.mjs [path]. Exit code 1 if any map is invalid.
 import { readFileSync } from 'node:fs';
 
-const LEGEND = '#.~=RDGLPT,FSKOEZ_%234*onglhvrHCXB^s';
+const LEGEND = '#.~=-RDGLPT,FSKOEZ_%234*onglhvrHCXB^s';
 const BLOCKED = '#LPT,FSK';
 const file = process.argv[2] ?? new URL('../docs/MISIONES.md', import.meta.url);
 const text = readFileSync(file, 'utf8');

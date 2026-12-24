@@ -1,0 +1,1390 @@
+{
+ "hollow_guard": {
+  "fps": 42,
+  "drawMs": 3.1,
+  "calls": 112,
+  "triangles": 372958,
+  "textures": 79,
+  "loadMs": 81,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "crypt_brute": {
+  "fps": 42,
+  "drawMs": 2.4,
+  "calls": 117,
+  "triangles": 368534,
+  "textures": 83,
+  "loadMs": 282,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 4
+  },
+  "errors": []
+ },
+ "seradyn": {
+  "fps": 17,
+  "drawMs": 6.6,
+  "calls": 114,
+  "triangles": 376262,
+  "textures": 91,
+  "loadMs": 2038,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "hollow_maw": {
+  "fps": 28,
+  "drawMs": 5.4,
+  "calls": 119,
+  "triangles": 378214,
+  "textures": 131,
+  "loadMs": 12199,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 4
+  },
+  "errors": []
+ },
+ "hollow_guard_captain": {
+  "fps": 42,
+  "drawMs": 2.3,
+  "calls": 113,
+  "triangles": 383622,
+  "textures": 80,
+  "loadMs": 878,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "crypt_brute_captain": {
+  "fps": 46,
+  "drawMs": 2,
+  "calls": 119,
+  "triangles": 379610,
+  "textures": 84,
+  "loadMs": 65,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 4
+  },
+  "errors": []
+ },
+ "seradyn_echo": {
+  "fps": 16,
+  "drawMs": 2.4,
+  "calls": 110,
+  "triangles": 381340,
+  "textures": 88,
+  "loadMs": 1403,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "seradyn_herald": {
+  "fps": 40,
+  "drawMs": 2,
+  "calls": 114,
+  "triangles": 392344,
+  "textures": 89,
+  "loadMs": 805,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "odrana": {
+  "fps": 28,
+  "drawMs": 3,
+  "calls": 109,
+  "triangles": 394448,
+  "textures": 88,
+  "loadMs": 1162,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "morvane": {
+  "fps": 27,
+  "drawMs": 2.9,
+  "calls": 114,
+  "triangles": 396094,
+  "textures": 83,
+  "loadMs": 367,
+  "turn": {
+   "round": 3,
+   "x": 21,
+   "y": 5,
+   "tail": {
+    "x": 0,
+    "y": 1
+   },
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "varkhul": {
+  "fps": 9,
+  "drawMs": 5.8,
+  "calls": 111,
+  "triangles": 393736,
+  "textures": 92,
+  "loadMs": 605,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "ilvar": {
+  "fps": 26,
+  "drawMs": 2.3,
+  "calls": 110,
+  "triangles": 393532,
+  "textures": 88,
+  "loadMs": 1032,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "ulvane": {
+  "fps": 38,
+  "drawMs": 2.9,
+  "calls": 112,
+  "triangles": 391836,
+  "textures": 89,
+  "loadMs": 771,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": null,
+   "hurt": 3
+  },
+  "errors": []
+ },
+ "brannoc": {
+  "fps": 41,
+  "drawMs": 1.8,
+  "calls": 111,
+  "triangles": 392418,
+  "textures": 100,
+  "loadMs": 789,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 8,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "sootling": {
+  "fps": 30,
+  "drawMs": 4.5,
+  "calls": 111,
+  "triangles": 386756,
+  "textures": 88,
+  "loadMs": 992,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "chain_jailer": {
+  "fps": 34,
+  "drawMs": 2.1,
+  "calls": 109,
+  "triangles": 374536,
+  "textures": 89,
+  "loadMs": 1031,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "hathar": {
+  "fps": 29,
+  "drawMs": 4.3,
+  "calls": 111,
+  "triangles": 401812,
+  "textures": 93,
+  "loadMs": 1402,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 3
+  },
+  "errors": []
+ },
+ "brood_strider": {
+  "fps": 28,
+  "drawMs": 7.4,
+  "calls": 114,
+  "triangles": 374558,
+  "textures": 145,
+  "loadMs": 1677,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "rat_tide": {
+  "fps": 28,
+  "drawMs": 5.8,
+  "calls": 116,
+  "triangles": 393000,
+  "textures": 93,
+  "loadMs": 1368,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "drowned": {
+  "fps": 32,
+  "drawMs": 3.4,
+  "calls": 112,
+  "triangles": 386928,
+  "textures": 97,
+  "loadMs": 912,
+  "turn": {
+   "round": 3,
+   "x": 20,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "veil_spider": {
+  "fps": 30,
+  "drawMs": 6.6,
+  "calls": 114,
+  "triangles": 365558,
+  "textures": 154,
+  "loadMs": 2300,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "ossuary": {
+  "fps": 28,
+  "drawMs": 5,
+  "calls": 119,
+  "triangles": 368538,
+  "textures": 159,
+  "loadMs": 2380,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "edrec": {
+  "fps": 49,
+  "drawMs": 1.4,
+  "calls": 113,
+  "triangles": 388106,
+  "textures": 83,
+  "loadMs": 302,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "ashen_cultist": {
+  "fps": 29,
+  "drawMs": 2.6,
+  "calls": 110,
+  "triangles": 371536,
+  "textures": 103,
+  "loadMs": 102,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "borrowed_face": {
+  "fps": 42,
+  "drawMs": 2,
+  "calls": 111,
+  "triangles": 381272,
+  "textures": 110,
+  "loadMs": 768,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "bell_golem": {
+  "fps": 15,
+  "drawMs": 5.6,
+  "calls": 116,
+  "triangles": 393318,
+  "textures": 111,
+  "loadMs": 1300,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 7,
+   "tail": {
+    "x": 0,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "living_slag": {
+  "fps": 32,
+  "drawMs": 2,
+  "calls": 120,
+  "triangles": 358512,
+  "textures": 98,
+  "loadMs": 767,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "pit_behemoth": {
+  "fps": 27,
+  "drawMs": 6.1,
+  "calls": 123,
+  "triangles": 377402,
+  "textures": 185,
+  "loadMs": 2196,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "mire_mother": {
+  "fps": 31,
+  "drawMs": 3,
+  "calls": 119,
+  "triangles": 385394,
+  "textures": 118,
+  "loadMs": 845,
+  "turn": {
+   "round": 3,
+   "x": 20,
+   "y": 5,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 3
+  },
+  "errors": []
+ },
+ "umbral_wyrm": {
+  "fps": 33,
+  "drawMs": 4.4,
+  "calls": 129,
+  "triangles": 388756,
+  "textures": 98,
+  "loadMs": 1124,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 7,
+   "tail": {
+    "x": -1,
+    "y": -2
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "mire_fang": {
+  "fps": 31,
+  "drawMs": 1.9,
+  "calls": 119,
+  "triangles": 367398,
+  "textures": 198,
+  "loadMs": 826,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "tar_runner": {
+  "fps": 26,
+  "drawMs": 1.9,
+  "calls": 118,
+  "triangles": 361032,
+  "textures": 242,
+  "loadMs": 853,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "forge_cinder": {
+  "fps": 46,
+  "drawMs": 2.1,
+  "calls": 110,
+  "triangles": 361992,
+  "textures": 83,
+  "loadMs": 307,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "ledge_sentinel": {
+  "fps": 31,
+  "drawMs": 3.7,
+  "calls": 116,
+  "triangles": 414072,
+  "textures": 89,
+  "loadMs": 994,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "brine_crab": {
+  "fps": 29,
+  "drawMs": 5.1,
+  "calls": 119,
+  "triangles": 374768,
+  "textures": 94,
+  "loadMs": 1352,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "carrion_wader": {
+  "fps": 47,
+  "drawMs": 2.9,
+  "calls": 116,
+  "triangles": 376220,
+  "textures": 99,
+  "loadMs": 896,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "soot_seer": {
+  "fps": 26,
+  "drawMs": 3.8,
+  "calls": 113,
+  "triangles": 387054,
+  "textures": 83,
+  "loadMs": 319,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "carver_beetle": {
+  "fps": 21,
+  "drawMs": 3.7,
+  "calls": 117,
+  "triangles": 371534,
+  "textures": 108,
+  "loadMs": 1229,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "crag_stalker": {
+  "fps": 25,
+  "drawMs": 4.3,
+  "calls": 110,
+  "triangles": 365546,
+  "textures": 113,
+  "loadMs": 1580,
+  "turn": {
+   "round": 3,
+   "x": 18,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "sump_larva": {
+  "fps": 47,
+  "drawMs": 3.5,
+  "calls": 118,
+  "triangles": 360036,
+  "textures": 118,
+  "loadMs": 1465,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "tithe_robber": {
+  "fps": 54,
+  "drawMs": 1.9,
+  "calls": 110,
+  "triangles": 394012,
+  "textures": 123,
+  "loadMs": 711,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "vault_echo": {
+  "fps": 52,
+  "drawMs": 2,
+  "calls": 110,
+  "triangles": 395234,
+  "textures": 128,
+  "loadMs": 805,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "ossuary_archer": {
+  "fps": 41,
+  "drawMs": 1.8,
+  "calls": 110,
+  "triangles": 373046,
+  "textures": 133,
+  "loadMs": 698,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "walking_vault": {
+  "fps": 47,
+  "drawMs": 1.8,
+  "calls": 119,
+  "triangles": 373898,
+  "textures": 137,
+  "loadMs": 621,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "last_taper": {
+  "fps": 50,
+  "drawMs": 2,
+  "calls": 110,
+  "triangles": 383750,
+  "textures": 142,
+  "loadMs": 722,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "cauldron_mastiff": {
+  "fps": 54,
+  "drawMs": 2.1,
+  "calls": 117,
+  "triangles": 361508,
+  "textures": 147,
+  "loadMs": 716,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "slab_borer": {
+  "fps": 49,
+  "drawMs": 2.2,
+  "calls": 118,
+  "triangles": 361500,
+  "textures": 152,
+  "loadMs": 675,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "snow_maw": {
+  "fps": 28,
+  "drawMs": 1.8,
+  "calls": 120,
+  "triangles": 366288,
+  "textures": 157,
+  "loadMs": 840,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "glass_viper": {
+  "fps": 29,
+  "drawMs": 1.8,
+  "calls": 117,
+  "triangles": 374534,
+  "textures": 162,
+  "loadMs": 1006,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": {
+    "x": 0,
+    "y": 1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "rot_fly": {
+  "fps": 31,
+  "drawMs": 1.9,
+  "calls": 110,
+  "triangles": 388360,
+  "textures": 83,
+  "loadMs": 241,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "wicker_man": {
+  "fps": 31,
+  "drawMs": 1.9,
+  "calls": 109,
+  "triangles": 423442,
+  "textures": 172,
+  "loadMs": 899,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "sluice_newt": {
+  "fps": 31,
+  "drawMs": 1.9,
+  "calls": 110,
+  "triangles": 389052,
+  "textures": 177,
+  "loadMs": 873,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "quarry_warden": {
+  "fps": 29,
+  "drawMs": 1.8,
+  "calls": 120,
+  "triangles": 414490,
+  "textures": 182,
+  "loadMs": 805,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "marsh_weaver": {
+  "fps": 32,
+  "drawMs": 2.7,
+  "calls": 117,
+  "triangles": 377512,
+  "textures": 187,
+  "loadMs": 917,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": {
+    "x": 0,
+    "y": 1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "mirror_wanderer": {
+  "fps": 29,
+  "drawMs": 1.6,
+  "calls": 111,
+  "triangles": 391442,
+  "textures": 192,
+  "loadMs": 888,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "bell_stag": {
+  "fps": 26,
+  "drawMs": 2.3,
+  "calls": 118,
+  "triangles": 370028,
+  "textures": 203,
+  "loadMs": 880,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "root_flayer": {
+  "fps": 51,
+  "drawMs": 1.7,
+  "calls": 119,
+  "triangles": 423898,
+  "textures": 208,
+  "loadMs": 724,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "obsidian_pilgrim": {
+  "fps": 27,
+  "drawMs": 1.7,
+  "calls": 111,
+  "triangles": 393580,
+  "textures": 213,
+  "loadMs": 792,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "cliff_ram": {
+  "fps": 49,
+  "drawMs": 1.6,
+  "calls": 117,
+  "triangles": 370572,
+  "textures": 218,
+  "loadMs": 671,
+  "turn": {
+   "round": 3,
+   "x": 21,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "thorn_beggar": {
+  "fps": 24,
+  "drawMs": 2.5,
+  "calls": 110,
+  "triangles": 395532,
+  "textures": 222,
+  "loadMs": 819,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "cold_crystal_monk": {
+  "fps": 25,
+  "drawMs": 1.9,
+  "calls": 110,
+  "triangles": 391750,
+  "textures": 227,
+  "loadMs": 1008,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "mausoleum_owl": {
+  "fps": 25,
+  "drawMs": 2.2,
+  "calls": 111,
+  "triangles": 384736,
+  "textures": 232,
+  "loadMs": 891,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "echo_jar": {
+  "fps": 18,
+  "drawMs": 3.3,
+  "calls": 111,
+  "triangles": 382754,
+  "textures": 237,
+  "loadMs": 1100,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "charcoal_bear": {
+  "fps": 27,
+  "drawMs": 2.1,
+  "calls": 119,
+  "triangles": 365778,
+  "textures": 247,
+  "loadMs": 904,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "urn_bearer": {
+  "fps": 27,
+  "drawMs": 1.7,
+  "calls": 110,
+  "triangles": 387414,
+  "textures": 252,
+  "loadMs": 978,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "crimson_firefly": {
+  "fps": 42,
+  "drawMs": 1.5,
+  "calls": 113,
+  "triangles": 378668,
+  "textures": 83,
+  "loadMs": 188,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 4,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "lead_ox": {
+  "fps": 24,
+  "drawMs": 2.1,
+  "calls": 120,
+  "triangles": 367400,
+  "textures": 262,
+  "loadMs": 1020,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "tide_oracle": {
+  "fps": 37,
+  "drawMs": 1.9,
+  "calls": 113,
+  "triangles": 400316,
+  "textures": 89,
+  "loadMs": 891,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "broken_lance": {
+  "fps": 25,
+  "drawMs": 2.3,
+  "calls": 119,
+  "triangles": 407154,
+  "textures": 272,
+  "loadMs": 1028,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": 1,
+    "y": 0
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "cistern_hydra": {
+  "fps": 31,
+  "drawMs": 2,
+  "calls": 131,
+  "triangles": 385758,
+  "textures": 93,
+  "loadMs": 919,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 7,
+   "tail": {
+    "x": -1,
+    "y": -2
+   },
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "counterweight_warden": {
+  "fps": 36,
+  "drawMs": 2.6,
+  "calls": 121,
+  "triangles": 435362,
+  "textures": 93,
+  "loadMs": 1065,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "blind_cartographer": {
+  "fps": 21,
+  "drawMs": 3.2,
+  "calls": 113,
+  "triangles": 416550,
+  "textures": 99,
+  "loadMs": 928,
+  "turn": {
+   "round": 3,
+   "x": 20,
+   "y": 3,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "lantern_mother": {
+  "fps": 24,
+  "drawMs": 1.9,
+  "calls": 116,
+  "triangles": 425124,
+  "textures": 291,
+  "loadMs": 1039,
+  "turn": {
+   "round": 3,
+   "x": 20,
+   "y": 4,
+   "tail": {
+    "x": 0,
+    "y": 1
+   },
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "copper_oath": {
+  "fps": 28,
+  "drawMs": 2.4,
+  "calls": 110,
+  "triangles": 421330,
+  "textures": 296,
+  "loadMs": 787,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "sluice_mouth": {
+  "fps": 25,
+  "drawMs": 2.8,
+  "calls": 130,
+  "triangles": 400758,
+  "textures": 301,
+  "loadMs": 1128,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 7,
+   "tail": {
+    "x": -1,
+    "y": -2
+   },
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "quarry_widow": {
+  "fps": 25,
+  "drawMs": 3.8,
+  "calls": 120,
+  "triangles": 467992,
+  "textures": 306,
+  "loadMs": 1188,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 6,
+   "tail": {
+    "x": -1,
+    "y": -1
+   },
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "black_salt_alchemist": {
+  "fps": 22,
+  "drawMs": 2.4,
+  "calls": 110,
+  "triangles": 419441,
+  "textures": 311,
+  "loadMs": 1130,
+  "turn": {
+   "round": 3,
+   "x": 20,
+   "y": 3,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "chalice_priestess": {
+  "fps": 31,
+  "drawMs": 3.3,
+  "calls": 132,
+  "triangles": 419496,
+  "textures": 98,
+  "loadMs": 826,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "chalice_warden": {
+  "fps": 35,
+  "drawMs": 2.4,
+  "calls": 132,
+  "triangles": 411586,
+  "textures": 98,
+  "loadMs": 781,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "risen_penitent": {
+  "fps": 36,
+  "drawMs": 2.1,
+  "calls": 130,
+  "triangles": 391472,
+  "textures": 98,
+  "loadMs": 727,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ }
+}

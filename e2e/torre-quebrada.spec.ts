@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { ASHES_BOOK, choicesOf, getMap, pathToExit, type BookAction, type BookProgress, type Cell, type GameCommand, type GameState } from '../packages/game-core/src/index';
-import { expectSameRevision, fastSettings, idle, send, skipIntro, test, view } from './helpers';
+import { expectSameRevision, fastSettings, idle, send, skipChapter, skipIntro, test, view } from './helpers';
 
 // The siege of the Celestial Tower through the real client, with the mouse: floors that share the same cells.
 test('Torre Celestial: dos figuras en la misma casilla, una en la galería y otra en la sala', async ({ page }) => {
@@ -172,6 +172,7 @@ test('Torre Celestial: la campaña abre el asedio y guarda el resultado', async 
   };
   await page.evaluate((h) => (window as any).__aothBook.service.begin(h), ['kael', 'sylra', 'eldric', 'maelis']);
   for (const [hero, cls] of Object.entries({ kael: 'bulwark', sylra: 'arrow', eldric: 'pyromancer', maelis: 'warden' })) await step({ type: 'class', hero, cls } as BookAction);
+  await skipChapter(page);
   await read('map');
   for (const to of ['crypt', 'i1', 'i2', 'i3', 'intA']) {
     await step({ type: 'go', to });
@@ -222,15 +223,16 @@ test('Torre Celestial en línea: el anfitrión elige el asedio y los dos navegad
   };
   const host = await join('create-room', 'Ana');
   const guest = await join('join-room', 'Bruno', (await host.getByTestId('lobby-code').textContent())!.trim());
-  await expect(guest.getByTestId('lobby-map')).toHaveCount(0); // only the host chooses
-  await host.getByTestId('lobby-map').selectOption('broken_tower');
-  await expect(guest.getByTestId('lobby-map-name')).toHaveText('El asedio de la Torre Celestial');
+  await expect(guest.locator('select[data-testid="lobby-mission"]')).toHaveCount(0); // only the host chooses
+  await host.getByTestId('lobby-mission').selectOption('broken_tower');
+  await expect(guest.getByTestId('lobby-mission')).toHaveText('El asedio de la Torre Celestial');
   await host.getByTestId('claim-kael').click();
   await guest.getByTestId('claim-sylra').click();
   await guest.getByTestId('ready').click();
   await host.getByTestId('start').click();
   const pages = [host, guest];
   for (const p of pages) await p.waitForFunction(() => (window as any).__aoth?.game?.board?.map.def.id === 'broken_tower', undefined, { timeout: 120_000 });
+  for (const p of pages) await p.waitForFunction(() => !(window as any).__aoth.game.arriving(), undefined, { timeout: 120_000 }); // nobody plays until the party has landed
   await send(host, { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 10, y: 20 } });
   for (const p of pages) await expect.poll(async () => (await view(p))!.units['kael']!.x, { timeout: 60_000 }).toBe(10);
   await idle(host);

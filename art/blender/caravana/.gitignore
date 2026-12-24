@@ -1,0 +1,5 @@
+# regenerable masters, baked images and .blend files
+*
+# the goblin archer's mesh and texture are a source, not an output
+!goblin_archer_src.*
+!.gitignore

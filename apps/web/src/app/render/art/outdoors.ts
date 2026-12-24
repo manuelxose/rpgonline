@@ -4,6 +4,7 @@
  * Configured by MapDef.environment; every effect can be turned down without touching the tactical board.
  */
 import * as THREE from 'three';
+import { loadKit } from './kit-props';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { EnvironmentDef, GameMap } from '@aoth/game-core';
 import type { Atmosphere, Quality } from './contracts';
@@ -13,8 +14,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { waterTint } from './water-dressing';
 import { plainGeometry, rockSurface, sliced } from './fortress';
 import { fbm, mistTexture, softSprite } from './textures';
+import { fireless, withHeightFog } from './height-fog';
 import { riverSource } from './waterfall';
-import { WARMTH, WARMTH_GLSL } from './warmth';
 import { buildOutflowFalls, waterEnds } from './outflows';
 import { buildIsland } from './outdoor-island';
 import { buildIsletProps } from './islet-props';
@@ -23,50 +24,7 @@ import { buildSkyTower } from './sky-tower';
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ---------------------------------------------------------------- height fog (shared uniforms, injected into lit materials)
-export const heightFog = {
-  color: { value: new THREE.Color(0xb8b3a3) },
-  base: { value: 0 },
-  falloff: { value: 1.2 },
-  density: { value: 0 },
-};
-/** Adds a low-lying fog layer to a material: densest at `base`, thinning with height, none right at the camera. */
-/** For what no fire reaches or has its fires baked: the light chunk without the point lights, which every pixel would pay for. */
-export const FIRELESS = THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
-export function fireless<T extends THREE.Material>(m: T): T {
-  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => { own.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', FIRELESS); };
-  m.customProgramCacheKey = () => key + '|fireless';
-  return m;
-}
-export function withHeightFog<T extends THREE.Material>(m: T): T {
-  // shared materials come round once per mesh; a material's own shader tweak (e.g. the headwall's see-through) runs first
-  if (m.userData['hfog']) return m;
-  m.userData['hfog'] = true;
-  const own = m.onBeforeCompile, ownKey = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => {
-    own.call(m, sh, r);
-    Object.assign(sh.uniforms, { hfColor: heightFog.color, hfBase: heightFog.base, hfFalloff: heightFog.falloff, hfDensity: heightFog.density }, WARMTH);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHfP;\nvarying float vHfD;')
-      .replace('#include <fog_vertex>', `#include <fog_vertex>
-        vec4 hfW = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          hfW = instanceMatrix * hfW;
-        #endif
-        hfW = modelMatrix * hfW;
-        vHfP = hfW.xyz;
-        vHfD = length((viewMatrix * hfW).xyz);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform vec3 hfColor; uniform float hfBase; uniform float hfFalloff; uniform float hfDensity;
-${WARMTH_GLSL.head}varying vec3 vHfP;
-varying float vHfD;`)
-      .replace('#include <lights_fragment_end>', WARMTH_GLSL.lights)
-      .replace('#include <fog_fragment>', `#include <fog_fragment>
-        float hf = hfDensity * exp(-max(vHfP.y - hfBase, 0.0) * hfFalloff) * (1.0 - exp(-vHfD * 0.035));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, hfColor, clamp(hf, 0.0, 0.85));`);
-  };
-  m.customProgramCacheKey = () => 'hfog' + ownKey;
-  return m;
-}
+export { heightFog, withHeightFog } from './height-fog';
 
 // ---------------------------------------------------------------- sky dome
 export function buildSky(env: EnvironmentDef): THREE.Mesh {
@@ -174,27 +132,34 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   const group = new THREE.Group();
   group.name = 'surroundings';
   const disposables: { dispose(): void }[] = [];
-  // where the river leaves the board, north and south
-  const riverAt = (row: number) => {
-    const xs: number[] = [];
-    for (let x = 0; x < W; x++) if (['water', 'deep'].includes(map.terrainAt(x, row).kind)) xs.push(x + 0.5);
-    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
-  };
-  // the edge a river comes in from above has a headwall and its own fall (waterfall.ts): no channel, no fall off the board there
-  const src = riverSource(map)?.edge;
-  const rivN = src === 'N' ? null : riverAt(0), rivS = src === 'S' ? null : riverAt(H - 1);
+  // where the river leaves the board, on any side: the middle of its water along that edge and half its width. The edge a
+  // river comes in from above has a headwall and its own fall (waterfall.ts): no channel, no fall off the board there
+  const src = riverSource(map)?.edge, crags = env.surroundings.terrain === 'mountain';
+  const exits = (['N', 'S', 'W', 'E'] as const).flatMap((side) => {
+    const across = side === 'N' || side === 'S', at: number[] = [];
+    for (let i = 0; i < (across ? W : H); i++) {
+      const [x, y] = across ? [i, side === 'N' ? 0 : H - 1] : [side === 'W' ? 0 : W - 1, i];
+      if (['water', 'deep'].includes(map.terrainAt(x, y).kind)) at.push(i + 0.5);
+    }
+    if (side === src || !at.length) return [];
+    const mid = at.reduce((a, v) => a + v, 0) / at.length, [ex, ey] = across ? [Math.floor(mid), side === 'N' ? 0 : H - 1] : [side === 'W' ? 0 : W - 1, Math.floor(mid)];
+    // in mountain land the river leaves at the level it runs at on the board
+    return [{ side, across, mid, half: Math.max(1.5, at.length / 2), level: crags ? map.groundY(ex, ey) - 0.05 : -0.05 }];
+  });
+  type Exit = (typeof exits)[number];
+  /** How far out along a river a point lies, and how far from its winding middle. */
+  const along = (e: Exit, wx: number, wz: number) => ({ N: -wz, S: wz - H, W: -wx, E: wx - W })[e.side];
+  const bend = (e: Exit, out: number) => e.mid + Math.sin(out * 0.07) * 4 * smooth(0, 20, out);
   const edgeH = (wx: number, wz: number) => shape.heightAt(Math.min(W - 1, Math.max(0, Math.floor(wx))), Math.min(H - 1, Math.max(0, Math.floor(wz))));
   const outside = (wx: number, wz: number) => Math.max(0, -wx, wx - W, -wz, wz - H);
-  const channel = (wx: number, wz: number) => {
-    const riv = wz < 0 ? rivN : wz > H ? rivS : null;
-    if (riv === null) return 99;
-    return Math.abs(wx - riv - Math.sin(wz * 0.07) * 4 * smooth(0, 20, Math.abs(wz < 0 ? wz : wz - H)));
-  };
+  /** Distance to the nearest river bank out there: 0 or less in the water. */
+  const channel = (wx: number, wz: number) => exits.reduce((d, e) => {
+    const out = along(e, wx, wz);
+    return out < 0 ? d : Math.min(d, Math.abs((e.across ? wx : wz) - bend(e, out)) - e.half);
+  }, 99);
   // with a painted backdrop the board floats like a diorama over the painting: no 3D valley, only the river falling off its edges
-  const plateau = !!env.backdrop, crags = env.surroundings.terrain === 'mountain';
-  // in mountain land the river leaves at the level it runs at on the board
-  const bed = (row: number, x: number | null) => (crags && x !== null ? map.groundY(Math.floor(x), row) - 0.05 : -0.05);
-  const levelN = bed(0, rivN), levelS = bed(H - 1, rivS);
+  const plateau = !!env.backdrop;
+  const sill = (wx: number, wz: number) => (exits.find((e) => along(e, wx, wz) > 0) ?? exits[0]!).level;
   const heightOut = (wx: number, wz: number) => {
     const d = outside(wx, wz);
     if (d <= 0) return -3;
@@ -209,7 +174,8 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
       y = e * (1 - smooth(1.5, 26, d)) + wild * smooth(0.4, 9, d) - 2.5 * smooth(2, 14, d) * (1 - smooth(20, 40, d));
     }
     const ch = channel(wx, wz);
-    if (ch < 7) y = THREE.MathUtils.lerp((wz < 0 ? levelN : levelS) - (crags ? 0.9 : 0.4), y, crags ? smooth(2.2, 5.5, ch) : smooth(1.6, 7, ch));
+    if (crags) { if (ch < 3) y = THREE.MathUtils.lerp(sill(wx, wz) - 0.9, y, smooth(-0.3, 3, ch)); }
+    else if (ch < 5.5) y = THREE.MathUtils.lerp(-0.45, y, smooth(-0.2, 5.5, ch));
     return y;
   };
   const S = 340, SEG = quality === 'low' ? 80 : crags ? 190 : 120;
@@ -219,46 +185,69 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     // crags need their detail beside the board: the grid is packed there and opens out with distance
     const pack = (v: number) => { const t = v / (S / 2); return crags ? (t * 0.3 + t * Math.abs(t) ** 2.2 * 0.7) * S / 2 : v; };
     const wx = pack(pos.getX(i)) + cx, wz = pack(pos.getZ(i)) + cz;
-    pos.setXYZ(i, wx, heightOut(wx, wz), wz);
+    pos.setXYZ(i, wx, heightOut(wx, wz) - (crags ? 0 : 0.25 * (1 - smooth(5, 9, outside(wx, wz)))), wz); // under the fine rim below
   }
+  const twilight = env.look === 'twilight'; // its grass is painted in its own colour: the land only darkens it
+  const [grass, forest, rock, bank] = (twilight ? [0x96a0a0, 0x68787c, 0x7c7c88, 0x6a6a72] : [0x5f7a3c, 0x45532e, 0x6e6a60, 0x4a4636]).map((h) => new THREE.Color(h)) as [THREE.Color, THREE.Color, THREE.Color, THREE.Color], c = new THREE.Color();
+  const dress = (geo: THREE.BufferGeometry) => {
   geo.computeVertexNormals();
-  const nor = geo.getAttribute('normal') as THREE.BufferAttribute, col = new Float32Array(pos.count * 3);
-  const grass = new THREE.Color(0x56623a), forest = new THREE.Color(0x3c3a28), rock = new THREE.Color(0x6e6a60), bank = new THREE.Color(0x4a4636), c = new THREE.Color();
+  const pos = geo.getAttribute('position'), nor = geo.getAttribute('normal'), col = new Float32Array(pos.count * 3), uv = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {
     const wx = pos.getX(i), wz = pos.getZ(i), slope = 1 - nor.getY(i), n = fbm(wx * 0.05, wz * 0.05, 64, 21, 3);
-    c.copy(grass).lerp(forest, smooth(0.35, 0.7, n)).lerp(rock, smooth(0.18, 0.42, slope)).lerp(bank, 1 - smooth(1.5, 5, channel(wx, wz)));
+    c.copy(grass).lerp(forest, smooth(0.35, 0.7, n)).lerp(rock, smooth(0.18, 0.42, slope)).lerp(bank, 1 - smooth(0, 3.5, channel(wx, wz)));
     c.multiplyScalar(0.85 + fbm(wx * 0.3, wz * 0.3, 64, 2, 2) * 0.3);
     col.set([c.r, c.g, c.b], i * 3);
+    uv.set([wx / 4, wz / 4], i * 2);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const groundMat = (crags ? fireless : <T>(m: T) => m)(withHeightFog(crags && quality !== 'low' ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), groundDetail().map)) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 })));
-  const land = new THREE.Mesh(geo, groundMat);
-  land.name = 'land';
-  land.renderOrder = 0.75;
-  land.receiveShadow = true;
-  if (!plateau) group.add(land); // shortcut: the land is still built (a few ms) when a painting replaces it; skip it if load time matters
-  disposables.push(geo, groundMat);
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+  };
+  dress(geo);
+  // the first cells out, in one-cell steps from the board's own edge, so no gap shows between the two
+  const RIM = 9, rim: number[] = [], rimIndex: number[] = [], RW = W + RIM * 2 + 1, RH = H + RIM * 2 + 1;
+  for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
+    const wx = i - RIM, wz = j - RIM;
+    rim.push(wx, outside(wx, wz) > 0 ? heightOut(wx, wz) : edgeH(wx, wz) - 0.06, wz);
+    if (i < RW - 1 && j < RH - 1 && outside(wx + 0.5, wz + 0.5) > 0) { const a = j * RW + i; rimIndex.push(a, a + RW, a + 1, a + 1, a + RW, a + RW + 1); }
+  }
+  const rimGeo = new THREE.BufferGeometry();
+  rimGeo.setAttribute('position', new THREE.Float32BufferAttribute(rim, 3));
+  rimGeo.setIndex(rimIndex);
+  dress(rimGeo);
+  const litter = plateau || crags ? null : new THREE.TextureLoader().load(`/assets/textures/${twilight ? 'valley/woodland-color' : 'ground/grass'}.webp`);
+  if (litter) { litter.wrapS = litter.wrapT = THREE.RepeatWrapping; litter.colorSpace = THREE.SRGBColorSpace; disposables.push(litter); }
+  const groundMat = crags ? fireless(withHeightFog(quality === 'low' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 }) : sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true }), groundDetail().map))))
+    : withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, map: litter, color: litter ? new THREE.Color().setScalar(3.4) : 0xffffff }));
+  const land = new THREE.Mesh(geo, groundMat), shore = new THREE.Mesh(rimGeo, groundMat);
+  if (crags) { land.name = 'land'; land.renderOrder = 0.75; shore.visible = false; } // its own grid is fine enough beside the board
+  land.receiveShadow = shore.receiveShadow = true;
+  if (!plateau) group.add(land, shore); // shortcut: the land is still built (a few ms) when a painting replaces it; skip it if load time matters
+  disposables.push(geo, rimGeo, groundMat);
 
   // the river continues past the map, in its channel
-  const riverMat = crags ? riverMaterial() : new THREE.MeshStandardMaterial({ color: 0x2f4a44, transparent: true, opacity: 0.75, roughness: 0.06, metalness: 0.2, depthWrite: false });
-  for (const [riv, z0, z1] of [[rivN, -170, crags ? 0 : 0.2], [rivS, crags ? H : H - 0.2, H + 170]] as const) {
-    if (riv === null || plateau) continue;
-    const g = new THREE.PlaneGeometry(10, z1 - z0, crags ? 4 : 1, 60).rotateX(-Math.PI / 2);
-    const p = g.getAttribute('position') as THREE.BufferAttribute;
+  const riverMat = riverMaterial(!!env.water, twilight), shallow = new THREE.Color(env.water?.shallow ?? 0x46646c), deep = new THREE.Color(env.water?.deep ?? 0x0e2a30);
+  if (!plateau) for (const e of exits) {
+    const g = new THREE.PlaneGeometry(1, 1, 8, 60).rotateX(-Math.PI / 2), flip = e.side === 'N' || e.side === 'E' ? -1 : 1;
+    const p = g.getAttribute('position') as THREE.BufferAttribute, tint = new Float32Array(p.count * 4), flow = new Float32Array(p.count * 2), uv = g.getAttribute('uv'), c = new THREE.Color();
+    const wet = (x: number, y: number) => map.inBounds(x, y) && ['water', 'deep', 'falls'].includes(map.terrainAt(x, y).kind);
     for (let i = 0; i < p.count; i++) {
-      const wz = p.getZ(i) + (z0 + z1) / 2, k = smooth(0, 20, Math.abs(wz < 0 ? wz : wz - H));
-      const w = THREE.MathUtils.lerp(crags ? 2.6 : 3, 4.5, k);
-      p.setXYZ(i, riv + (crags ? p.getX(i) / 5 : Math.sign(p.getX(i))) * w + Math.sin(wz * 0.07) * 4 * k, z0 < 0 ? levelN : levelS, wz);
+      const out = (p.getZ(i) + 0.5) * 170 - 0.02, side = p.getX(i) * 2, at = bend(e, out) + side * (e.half + (crags ? THREE.MathUtils.lerp(0.1, 2, smooth(0, 20, out)) : 1.4)) * flip;
+      const wx = e.across ? at : e.side === 'W' ? -out : W + out, wz = e.across ? (e.side === 'N' ? -out : H + out) : at;
+      p.setXYZ(i, wx, e.level, wz);
+      uv.setXY(i, wx * 0.25, wz * 0.25);
+      const t = smooth(0.1, twilight ? 0.3 : 0.8, 1 - Math.abs(side));
+      c.copy(shallow).lerp(deep, t);
+      tint.set([c.r, c.g, c.b, twilight ? smooth(0, 0.14, 1 - Math.abs(side)) * 0.42 + t * 0.5 : 0.55 + t * 0.35], i * 4); // the valley's thins out to nothing at its banks, like the board's (riverTint)
+      flow.set(e.across ? [0, e.side === 'N' ? -0.4 : 0.4] : [e.side === 'W' ? -0.4 : 0.4, 0], i * 2);
+      if (!crags) continue;
+      // a mountain river: the colours it leaves the board with, and its run
+      const edge = e.mid + side * (e.half - 0.05), [r, gr, b, a] = waterTint(map, wet, e.across ? edge : e.side === 'W' ? 0.5 : W - 0.5, e.across ? (e.side === 'N' ? 0.5 : H - 0.5) : edge, true, false);
+      tint.set([r * 0.6, gr * 0.6, b * 0.6, Math.min(1, a + 0.08)], i * 4);
+      flow.set(e.across ? [0, e.side === 'N' ? -1.1 : 1.1] : [e.side === 'W' ? -1.1 : 1.1, 0], i * 2);
     }
-    if (crags) {
-      // the colours it leaves the board with
-      const wet = (x: number, y: number) => map.inBounds(x, y) && ['water', 'deep', 'falls'].includes(map.terrainAt(x, y).kind);
-      const rgba: number[] = [], run: number[] = [], uv: number[] = [];
-      for (let i = 0; i < p.count; i++) { const [r, gr, b, a] = waterTint(map, wet, riv - 2.45 + (i % 5) * 1.225, z0 < 0 ? 0.5 : H - 0.5, true, false); rgba.push(r * 0.6, gr * 0.6, b * 0.6, Math.min(1, a + 0.08)); run.push(0, 1.1); uv.push(p.getX(i) * 0.25, p.getZ(i) * 0.25); }
-      g.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
-      g.setAttribute('flow', new THREE.Float32BufferAttribute(run, 2));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    }
+    g.setAttribute('color', new THREE.BufferAttribute(tint, 4));
+    g.setAttribute('flow', new THREE.BufferAttribute(flow, 2));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, riverMat);
     m.name = 'river';
@@ -266,7 +255,6 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
     group.add(m);
     disposables.push(g);
   }
-  if (!crags) disposables.push(riverMat); // the board's own water is shared
 
   // where water leaves a floating board, over its rim or into the air between islets, it falls (outflows.ts); the river's source edge is waterfall.ts's
   const outflow = plateau ? buildOutflowFalls(map, waterEnds(map, src).flows) : null;
@@ -286,35 +274,56 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   disposables.push(tower);
   if (plateau) return { group, update(t, eye, watch) { outflow?.update(t); props?.update(t, eye, watch); }, dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); } };
 
-  // the forest: dense on the valley sides, thinning on the far ridges, never in the river
-  let trees: THREE.Matrix4[] = [];
-  const rocks: THREE.Matrix4[] = [];
+  // the forest: a thick rim round the board, dense on the valley sides, thinning on the far ridges, never in the river. Planted
+  // from the board outwards, so whatever the quality can afford stands where it is seen
+  const trees: { m: THREE.Matrix4; d: number }[] = [], rocks: THREE.Matrix4[] = [];
   const cap = { low: 450, medium: 900, high: 1500, ultra: 2400 }[quality];
   const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const hash = (a: number, b: number, k: number) => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
-  for (let gz = -70; gz < H + 70; gz += 1.7) for (let gx = -70; gx < W + 70; gx += 1.7) {
+  for (let gz = -70; gz < H + 70; gz += 1.45) for (let gx = -70; gx < W + 70; gx += 1.45) {
     const wx = gx + (hash(gx, gz, 1) - 0.5) * 1.5, wz = gz + (hash(gx, gz, 2) - 0.5) * 1.5;
     const d = outside(wx, wz);
-    if (d < 0.6 || channel(wx, wz) < 5.5) continue;
+    if (d < 0.6 || channel(wx, wz) < (crags ? 3 : 1.5)) continue;
     if (map.def.upper && (wx > W || wz > H)) continue; // nothing tall between the camera and a castle
     if (crags && Math.abs(heightOut(wx + 0.7, wz) - heightOut(wx - 0.7, wz)) + Math.abs(heightOut(wx, wz + 0.7) - heightOut(wx, wz - 0.7)) > 2.2) continue; // too steep to root
     const cluster = fbm(wx * 0.06, wz * 0.06, 64, 33, 3);
-    const p = env.surroundings.trees * smooth(0.3, 0.6, cluster) * (1 - smooth(45, 70, d)) * (d < 4 ? 1.3 : 1);
+    const p = env.surroundings.trees * (d < 12 && !crags ? 1 : smooth(0.3, 0.6, cluster)) * (1 - smooth(45, 70, d));
     if (hash(gx, gz, 3) > p) { if (hash(gx, gz, 4) < 0.012 * (1 - smooth(20, 40, d))) rocks.push(new THREE.Matrix4().compose(new THREE.Vector3(wx, heightOut(wx, wz) - 0.1, wz), q.setFromAxisAngle(up, hash(gx, gz, 5) * 6), new THREE.Vector3().setScalar(1 + hash(gx, gz, 6) * 2))); continue; }
     const s = 1.1 + hash(gx, gz, 7) * 0.8 + smooth(0, 30, d) * 0.5;
-    trees.push(new THREE.Matrix4().compose(new THREE.Vector3(wx, heightOut(wx, wz) - 0.05, wz), q.setFromAxisAngle(up, hash(gx, gz, 8) * 6.28), new THREE.Vector3(s, s * (0.9 + hash(gx, gz, 9) * 0.4), s)));
+    trees.push({ d, m: new THREE.Matrix4().compose(new THREE.Vector3(wx, heightOut(wx, wz) - 0.05, wz), q.setFromAxisAngle(up, hash(gx, gz, 8) * 6.28), new THREE.Vector3(s, s * (0.9 + hash(gx, gz, 9) * 0.4), s)) });
   }
-  // the nearest ones first: the cap must not spend itself on one far corner
-  const far = (m: THREE.Matrix4) => outside(m.elements[12]!, m.elements[14]!);
-  trees = trees.sort((a, b) => far(a) - far(b)).slice(0, cap);
-  const stands = crags && quality !== 'low' ? farForest(trees, cx, cz, hash) : null;
-  if (stands) { group.add(stands.group); disposables.push(stands); trees = []; }
+  trees.sort((a, b) => a.d - b.d).splice(cap);
+  const stands = crags && quality !== 'low' ? farForest(trees.map((t) => t.m), cx, cz, hash) : null;
+  if (stands) { group.add(stands.group); disposables.push(stands); trees.length = 0; }
   const treeGeo = coniferGeometry(7, 0), vegMat = withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
-  const forest3d = new THREE.InstancedMesh(treeGeo, vegMat, trees.length);
-  const tc = new THREE.Color();
-  trees.forEach((m, i) => { forest3d.setMatrixAt(i, m); forest3d.setColorAt(i, tc.setRGB(0.85 + hash(i, 1, 1) * 0.3, 0.85 + hash(i, 2, 1) * 0.3, 0.85 + hash(i, 3, 1) * 0.2)); });
-  forest3d.receiveShadow = true;
-  group.add(forest3d);
+  const tc = new THREE.Color(), crowns: { mesh: THREE.InstancedMesh; base: THREE.Matrix4[]; fold: Float32Array }[] = [];
+  const plant = (geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shade = 1) => {
+    const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, tc.setRGB(0.85 + hash(i, 1, 1) * 0.3, 0.85 + hash(i, 2, 1) * 0.3, 0.85 + hash(i, 3, 1) * 0.2).multiplyScalar(shade)); });
+    mesh.receiveShadow = true;
+    mesh.raycast = () => {};
+    group.add(mesh);
+    disposables.push(mesh);
+    if (twilight) crowns.push({ mesh, base: list, fold: new Float32Array(list.length).fill(1) });
+    return mesh;
+  };
+  // the nearest wear the board's own species, in their far version (art/scripts/forest-lod.mjs); the procedural tree stands in
+  // for them until they load, and for the rest for good
+  const close = twilight ? cap : { low: 0, medium: 420, high: 900, ultra: 1200 }[quality], species = twilight ? ['far_tree', 'far_tree_b', 'far_tree', 'far_tree'] : ['conifer_a', 'conifer_b', 'conifer_a', 'broadleaf_b'];
+  for (const [i, name] of [...new Set(species)].entries()) {
+    const mine = trees.slice(0, close).filter((_, k) => species[Math.floor(hash(k, 5, 2) * species.length)] === name).map((t) => t.m);
+    if (!mine.length) continue;
+    const mesh = plant(treeGeo, vegMat, mine, twilight ? 0.62 : 1);
+    loadKit(twilight ? `rellegar_${name}` : `forest/far_${name}`).then(([part]) => {
+      if (!part || !mesh.parent) return;
+      mesh.geometry = part.geometry;
+      // its normals round the crown (forest_lod.py): the back of a leaf is lit like its face
+      if (!twilight) part.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+      mesh.material = part.material;
+      mesh.boundingSphere = null;
+    }).catch(() => console.warn('[forest] far', name, i));
+  }
+  plant(treeGeo, vegMat, trees.slice(close).map((t) => t.m), 0.5);
   const rockGeo = boulderGeometry(9), stones = new THREE.InstancedMesh(rockGeo, vegMat, rocks.length);
   rocks.forEach((m, i) => stones.setMatrixAt(i, m));
   group.add(stones);
@@ -362,7 +371,25 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   }
   return {
     group,
-    update(t, eye, watch) { outflow?.update(t); stands?.look(eye, watch?.[0]); },
+    update(t, eye, watch) {
+      outflow?.update(t);
+      stands?.look(eye, watch?.[0]);
+      // round crowns are wider than conifers: those between the eye and what is watched fold down, like the board's own
+      if (!watch) return;
+      const at = new THREE.Vector3(), rel = new THREE.Vector3(), low = new THREE.Matrix4();
+      const rays = watch.map((w) => { const d = w.clone().sub(eye), len = d.length(); return { d: d.divideScalar(len), len }; });
+      for (const { mesh, base, fold } of crowns) for (let i = 0; i < base.length; i++) {
+        at.setFromMatrixPosition(base[i]!);
+        if (outside(at.x, at.z) > 14) continue; // farther out the hill hides nothing on the board
+        at.y += 2.4;
+        const hides = rays.some(({ d, len }) => { const along = rel.copy(at).sub(eye).dot(d); return along > 0 && along < len - 0.8 && rel.addScaledVector(d, -along).length() < 3; });
+        const want = hides ? 0.12 : 1, cur = fold[i]!;
+        if (Math.abs(cur - want) < 0.01) continue;
+        fold[i] = cur + (want - cur) * 0.2;
+        mesh.setMatrixAt(i, low.copy(base[i]!).scale(rel.set(1, fold[i]!, 1)));
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    },
     dispose() { disposables.forEach((d) => d.dispose()); group.removeFromParent(); },
   };
 }
@@ -371,7 +398,9 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
 interface Bounds { minX: number; maxX: number; minZ: number; maxZ: number }
 
 export function createLeaves(b: Bounds, count: number, groundAt: (x: number, z: number) => number): Atmosphere {
-  const geo = new THREE.PlaneGeometry(0.07, 0.045);
+  const geo = new THREE.BufferGeometry().setIndex([0, 1, 5, 1, 4, 5, 1, 2, 4, 2, 3, 4]); // pointed, and curled along the midrib
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.042, 0, 0.012, -0.012, -0.017, 0, 0.016, -0.013, 0, 0.042, 0, 0.012, 0.016, 0.013, 0.006, -0.012, 0.017, 0.006], 3));
+  geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   mesh.frustumCulled = false;
@@ -401,7 +430,7 @@ export function createLeaves(b: Bounds, count: number, groundAt: (x: number, z: 
   };
 }
 
-export function createFireflies(b: Bounds, count: number, groundAt: (x: number, z: number) => number): Atmosphere {
+export function createFireflies(b: Bounds, count: number, groundAt: (x: number, z: number) => number, hue: [number, number, number] = [0.75, 0.62, 0.25]): Atmosphere {
   const pos = new Float32Array(count * 3), col = new Float32Array(count * 3);
   const seeds = Array.from({ length: count }, () => ({ x: b.minX + Math.random() * (b.maxX - b.minX), z: b.minZ + Math.random() * (b.maxZ - b.minZ), h: 0.4 + Math.random() * 1.3, ph: Math.random() * 10, sp: 0.3 + Math.random() * 0.5 }));
   const geo = new THREE.BufferGeometry();
@@ -417,7 +446,7 @@ export function createFireflies(b: Bounds, count: number, groundAt: (x: number, 
         const x = s.x + Math.sin(t * s.sp + s.ph) * 0.8, z = s.z + Math.cos(t * s.sp * 0.8 + s.ph) * 0.8;
         pos.set([x, groundAt(x, z) + s.h + Math.sin(t * 1.3 + s.ph) * 0.15, z], i * 3);
         const glow = Math.max(0, Math.sin(t * 1.7 + s.ph * 3)) ** 3;
-        col.set([0.75 * glow, 0.62 * glow, 0.25 * glow], i * 3); // dim: the diorama blur and bloom swell bright points into discs
+        col.set([hue[0] * glow, hue[1] * glow, hue[2] * glow], i * 3); // dim: the diorama blur and bloom swell bright points into discs
       });
       (geo.attributes['position'] as THREE.BufferAttribute).needsUpdate = true;
       (geo.attributes['color'] as THREE.BufferAttribute).needsUpdate = true;
@@ -432,10 +461,13 @@ export const GradeShader = {
     tDiffuse: { value: null as THREE.Texture | null },
     saturation: { value: 1 }, contrast: { value: 1 }, vignette: { value: 0 },
     lift: { value: new THREE.Vector3(0, 0, 0) }, gain: { value: new THREE.Vector3(1, 1, 1) },
+    grain: { value: 0 }, dither: { value: 0 }, time: { value: 0 },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float saturation, contrast, vignette; uniform vec3 lift, gain; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float saturation, contrast, vignette, grain, dither, time; uniform vec3 lift, gain; varying vec2 vUv;
+    float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+    float bayer8(vec2 a) { return bayer2(a * 0.25) * 0.0625 + bayer2(a * 0.5) * 0.25 + bayer2(a); }
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
       vec3 col = c.rgb * gain + lift * (1.0 - c.rgb);
@@ -444,6 +476,9 @@ export const GradeShader = {
       col = (col - 0.5) * contrast + 0.5;
       vec2 d = vUv - 0.5;
       col *= 1.0 - vignette * smoothstep(0.25, 0.75, length(d * vec2(1.0, 0.8)));
+      // grain lives in the mid tones, a new plate 24 times a second; the ordered pattern breaks the bands of dark gradients
+      float g = fract(sin(dot(gl_FragCoord.xy + floor(time * 24.0) * 7.13, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      col += g * grain * (1.0 - abs(2.0 * clamp(l, 0.0, 1.0) - 1.0)) + (bayer8(gl_FragCoord.xy) - 0.66) * dither * 2.5 / 255.0;
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
     }`,
 };
@@ -524,6 +559,7 @@ export function createSunShafts(b: Bounds, env: EnvironmentDef, strength: number
   const geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   const mat = new THREE.MeshBasicMaterial({ map: shaftTexture(), color: env.sun.color, transparent: true, opacity: 0.28 * strength, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const mesh = new THREE.InstancedMesh(geo, mat, count);
+  mesh.name = 'sun-shafts';
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   const axis = sunDirection(env).normalize();

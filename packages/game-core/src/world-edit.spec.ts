@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { OUTDOOR_PRESETS, addStorey, paintStorey, readPath, removeStorey, toggleCell, writePath, dig, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
-import { GameMap, RAVEN_PASS_MAP, validateMapDef } from './index';
+import { OUTDOOR_PRESETS, addStorey, paintStorey, readPath, removeStorey, toggleCell, writePath, dig, duplicateMap, regrow, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
+import { GameMap, HERO_IDS, MAPS, RAVEN_PASS_MAP, autoplay, burnsAway, createGame, dungeonTemplate, endingOf, getMap, mattersIn, outdoorTemplate, registerMap, undergroundTemplate, unregisterMap, validateMapDef } from './index';
 
 describe('world creator operations', () => {
   it('raises a hill, lowers it, flattens and smooths, always within 0–35', () => {
@@ -108,5 +108,60 @@ describe('world creator operations', () => {
     expect(d.mission!.siege!.breach!.limit).toBe(6);
     writePath(d, ['mission', 'siege'], undefined);
     expect(d.mission).toEqual({});
+  });
+});
+
+describe('vegetación, plantillas y copias', () => {
+  it.each([['exterior', outdoorTemplate], ['subsuelo', undergroundTemplate], ['mazmorra', dungeonTemplate]] as const)('la plantilla de %s es un encuentro válido que un grupo puede terminar', (_n, make) => {
+    const d = make();
+    expect(validateMapDef(d)).toEqual([]);
+    expect(JSON.parse(JSON.stringify(d))).toEqual(JSON.parse(JSON.stringify(make()))); // no hidden randomness
+    registerMap(d);
+    try {
+      const ends = [1, 2, 3].map((seed) => autoplay(createGame({ seed, mapId: d.id, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p'])), heroes: ['kael', 'sylra', 'eldric', 'maelis'] })).state.phase);
+      for (const p of ends) expect(['victory', 'defeat']).toContain(p);
+    } finally { unregisterMap(d.id); }
+  });
+
+  it('la mazmorra de plantilla enseña sus finales, sus llegadas y su premio, y siempre se acaba', () => {
+    const d = dungeonTemplate(), enc = d.mission!.encounter!;
+    expect(Object.values(enc.outcomes!).map((o) => o.scene).sort()).toEqual(['buried', 'dark', 'flight', 'light']);
+    expect([mattersIn(enc, 'sunk_lantern'), burnsAway(enc, 'ashen_cultist')]).toEqual([true, true]);
+    registerMap(d);
+    try {
+      const from = new Set<string>(), told = new Set<string>(), kept = new Set<string>();
+      for (const [seed, n] of [[23, 2], [5, 3], [6, 4], [4, 4]] as const) { // 23: two heroes who fall and stand up by turns; 5 and 6 end badly and half badly
+        const { state, events } = autoplay(createGame({ seed, mapId: d.id, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p'])), heroes: HERO_IDS.slice(0, n) }));
+        expect(['victory', 'defeat']).toContain(state.phase);
+        expect(state.round).toBeLessThan(30);
+        for (const e of events) if (e.type === 'spawned' && e.from) from.add(e.from);
+        const end = endingOf(state, getMap(d.id))!;
+        told.add(end.title!); kept.add(end.prizes[0]!.to);
+      }
+      expect([...from].sort()).toEqual(['flame', 'grave', 'road']);
+      expect(told.size).toBeGreaterThan(1);
+      expect(kept.has('heroes')).toBe(true);
+    } finally { unregisterMap(d.id); }
+  });
+
+  it('regenerar cambia el bosque y nada más, y nunca corta el paso', () => {
+    const a = structuredClone(MAPS['rellegar_ford']!), b = structuredClone(a);
+    for (const seed of [1, 2, 3, 4]) {
+      regrow(b, 'forest', 0.5, seed);
+      expect(validateMapDef(b)).toEqual([]);
+      a.rows.forEach((r, y) => [...r].forEach((c, x) => { if (!'Y&.'.includes(c)) expect(b.rows[y]![x], `${x},${y}`).toBe(c); }));
+      expect({ ...b, rows: 0 }).toEqual({ ...a, rows: 0 });
+    }
+    const again = structuredClone(a);
+    regrow(again, 'forest', 0.5, 4);
+    expect(again.rows).toEqual(b.rows);
+  });
+
+  it('una copia no comparte nada con el original', () => {
+    const a = MAPS['rellegar_archives']!, c = duplicateMap(a);
+    expect(c.id).toBe('rellegar_archives_copia');
+    expect(validateMapDef(c)).toEqual([]);
+    c.mission!.encounter!.supports![0]!.integrity = 9;
+    expect(a.mission!.encounter!.supports![0]!.integrity).toBe(4);
   });
 });

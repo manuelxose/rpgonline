@@ -34,6 +34,7 @@ type Sub = 'none' | 'create' | 'join' | 'options' | 'howto' | 'atlas' | 'company
         <button class="menu-btn" data-testid="create-room" (click)="open('create')">{{ t('createRoom') }}<small>{{ t('createRoomHint') }}</small></button>
         <button class="menu-btn" data-testid="join-room" (click)="open('join')">{{ t('joinRoom') }}<small>{{ t('joinRoomHint') }}</small></button>
         <button class="menu-btn" data-testid="continue" [disabled]="!canContinue()" (click)="continueGame()">{{ t('continueGame') }}<small>{{ continueHint() }}</small></button>
+        <button class="menu-btn" data-testid="demo" (click)="demo()">{{ t('demo') }}<small>{{ t('demoHint') }}</small></button>
         <button class="menu-btn" (click)="open('options')">{{ t('options') }}</button>
         <button class="menu-btn" (click)="open('howto')">{{ t('howToPlay') }}</button>
         @if (dev) { <button class="menu-btn dev" data-testid="open-editor" (click)="go.emit('editor')">Creador de mundos<small>Solo en desarrollo</small></button> }
@@ -157,6 +158,13 @@ export class MenuComponent {
     this.go.emit('game');
   }
 
+  demo() {
+    this.audio.unlock();
+    this.audio.play('click');
+    this.session.startDemo();
+    this.go.emit('game');
+  }
+
   async continueGame() {
     this.audio.unlock();
     if (this.session.hasReconnect() && (await this.session.reconnect())) {
@@ -193,7 +201,7 @@ function actLabel(p: Place): string {
 }
 
 /** Every book's missions grouped by act, in the book's own order. */
-function shelves() {
+export function shelves() {
   return BOOKS.map((book) => {
     const acts: { label: string; places: { id: string; title: string; art: string; sections: string[] }[] }[] = [];
     for (const p of book.places) {

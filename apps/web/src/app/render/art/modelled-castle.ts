@@ -10,7 +10,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { Quality } from './contracts';
 import PLAN from './celestial-castle.json';
 import { plainGeometry, rockSurface, sliced } from './fortress';
-import { FIRELESS, fireless, withHeightFog } from './outdoors';
+import { FIRELESS, fireless, withHeightFog } from './height-fog';
 import { gltfLoader } from './set-pieces';
 import { cached } from './textures';
 

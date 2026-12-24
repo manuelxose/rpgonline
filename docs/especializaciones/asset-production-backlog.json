@@ -1,0 +1,4026 @@
+{
+ "version": 1,
+ "updated": "2026-12-22",
+ "about": "Qué hace falta para el acabado 3D, de animación, efectos y sonido de las especializaciones. No se ha producido nada de esto en este hito.",
+ "states": [
+  "REUSE_VERIFIED",
+  "NEW_3D_REQUIRED",
+  "NEW_ANIMATION_REQUIRED",
+  "NEW_VFX_REQUIRED",
+  "NEW_SFX_REQUIRED",
+  "UNKNOWN"
+ ],
+ "totals": {
+  "REUSE_VERIFIED": 110,
+  "NEW_3D_REQUIRED": 12,
+  "NEW_ANIMATION_REQUIRED": 9,
+  "NEW_VFX_REQUIRED": 23,
+  "NEW_SFX_REQUIRED": 8,
+  "UNKNOWN": 1
+ },
+ "entries": [
+  {
+   "assetId": "gear.bastion.guard_blade",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": null,
+   "itemId": "guard_blade",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#guard_blade",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.bastion.guard_shield",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": null,
+   "itemId": "guard_shield",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#guard_shield",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponL",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.breaker.twin_axe",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": null,
+   "itemId": "twin_axe",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#twin_axe",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.sealwright.ember_staff",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": null,
+   "itemId": "ember_staff",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#ember_staff",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.ashkeeper.frost_rod",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": null,
+   "itemId": "frost_rod",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#frost_rod",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.veilwright.storm_rod",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": null,
+   "itemId": "storm_rod",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#storm_rod",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.watcher.forest_bow",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": null,
+   "itemId": "forest_bow",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#forest_bow",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.gloomweaver.road_hatchet",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": null,
+   "itemId": "road_hatchet",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#road_hatchet",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.veinseeker.twin_daggers",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": null,
+   "itemId": "twin_daggers",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#twin_daggers",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.embermediator.crow_crook",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": null,
+   "itemId": "crow_crook",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#crow_crook",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.lightwarden.light_mace",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": null,
+   "itemId": "light_mace",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#light_mace",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.lightwarden.solar_relic",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": null,
+   "itemId": "solar_relic",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#solar_relic",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponL",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.echochronicler.light_mace",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": null,
+   "itemId": "light_mace",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#light_mace",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.dawnsmith.votive_hammer",
+   "heroId": "dorrin",
+   "specializationId": "dawnsmith",
+   "skillId": null,
+   "itemId": "votive_hammer",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#votive_hammer",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.sunreaper.twin_axe",
+   "heroId": "inigo",
+   "specializationId": "sunreaper",
+   "skillId": null,
+   "itemId": "twin_axe",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#twin_axe",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.lastcaller.twin_daggers",
+   "heroId": "manveth",
+   "specializationId": "lastcaller",
+   "skillId": null,
+   "itemId": "twin_daggers",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#twin_daggers",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.greyknight.guard_blade",
+   "heroId": "martino",
+   "specializationId": "greyknight",
+   "skillId": null,
+   "itemId": "guard_blade",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#guard_blade",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.greyknight.guard_shield",
+   "heroId": "martino",
+   "specializationId": "greyknight",
+   "skillId": null,
+   "itemId": "guard_shield",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#guard_shield",
+   "artDescription": "Pieza ya esculpida, sin cambios",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "WeaponL",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Existe en class-gear.glb (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "gear.tidecaller.tide_ink",
+   "heroId": "silvia",
+   "specializationId": "tidecaller",
+   "skillId": null,
+   "itemId": "tide_ink",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/characters/silvia.glb",
+   "artDescription": "Tatuaje: no se empuña nada. La figura protegida ya lo lleva pintado y no se toca",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "La figura no cambia (huella de protegidos)"
+   ]
+  },
+  {
+   "assetId": "gear.inkbound.dragon_ink",
+   "heroId": "silvia",
+   "specializationId": "inkbound",
+   "skillId": null,
+   "itemId": "dragon_ink",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/characters/silvia.glb",
+   "artDescription": "Tatuaje: no se empuña nada. La figura protegida ya lo lleva pintado y no se toca",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "La figura no cambia (huella de protegidos)"
+   ]
+  },
+  {
+   "assetId": "gear.reaper.watch_saber",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": null,
+   "itemId": "watch_saber",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#guard_blade (provisional)",
+   "artDescription": "Sable curvo de una mano con guarda de lazo. Hoy usa la pieza guard_blade",
+   "dimensions": "0,30 × 0,07 × 0,02 (guard_blade mide 0,28 × 0,05 × 0,04), en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "rigAttachments": "WeaponR",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "gear.reaper.watch_dirk",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": null,
+   "itemId": "watch_dirk",
+   "assetType": "MESH",
+   "reusePath": "apps/web/public/assets/models/gear/class-gear.glb#twin_daggers (provisional)",
+   "artDescription": "Hoja corta recta con guarda en ese. Hoy usa la pieza twin_daggers en la mano izquierda",
+   "dimensions": "0,20 × 0,05 × 0,02, en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Acero bruñido con mellas, cuero cocido, lana roja gastada",
+   "rigAttachments": "WeaponL",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "gear.echochronicler.echo_psaltery",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": null,
+   "itemId": "echo_psaltery",
+   "assetType": "MESH",
+   "reusePath": null,
+   "artDescription": "Salterio trapezoidal de diez cuerdas con una campana rota engastada. Hoy no se ve en la figura: solo en ficha y mochila",
+   "dimensions": "0,24 × 0,16 × 0,05, en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Madera barnizada, cuerda de tripa, bronce con verdín, vitela",
+   "rigAttachments": "WeaponL; ForearmL como apoyo de la correa",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "gear.ashkeeper.ash_reliquary",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": null,
+   "itemId": "ash_reliquary",
+   "assetType": "MESH",
+   "reusePath": null,
+   "artDescription": "Caja de hueso y hierro colgada de una cadena. Hoy no se ve en la figura",
+   "dimensions": "0,07 × 0,09 × 0,05 con cadena, en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Ceniza en suspensión, hueso, hollín, arcilla agrietada",
+   "rigAttachments": "Pelvis, lado izquierdo",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "gear.veilwright.veil_orrery",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": null,
+   "itemId": "veil_orrery",
+   "assetType": "MESH",
+   "reusePath": null,
+   "artDescription": "Esfera de anillos de latón con un hueco en el centro. Hoy no se ve en la figura",
+   "dimensions": "0,10 de diámetro, en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Latón con pátina, vidrio, tela rígida por el viento, piedra partida",
+   "rigAttachments": "WeaponL, suspendido sobre la palma",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "gear.gloomweaver.smoke_glass",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": null,
+   "itemId": "smoke_glass",
+   "assetType": "MESH",
+   "reusePath": null,
+   "artDescription": "Frasco plano de vidrio ahumado. Hoy no se ve en la figura",
+   "dimensions": "0,05 × 0,07 × 0,03, en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Humo denso, seda oscura, vidrio ahumado, acero mate",
+   "rigAttachments": "Pelvis, lado derecho",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "gear.veinseeker.vein_tools",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": null,
+   "itemId": "vein_tools",
+   "assetType": "MESH",
+   "reusePath": null,
+   "artDescription": "Rollo de cuero con ganzúas, cuñas y un muelle. Hoy no se ve en la figura",
+   "dimensions": "0,12 × 0,05 × 0,05 enrollado, en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Latón, muelles de acero, cuerda, madera de entibar, polvo de mena",
+   "rigAttachments": "Pelvis, detrás",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "gear.embermediator.stone_reliquary",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": null,
+   "itemId": "stone_reliquary",
+   "assetType": "MESH",
+   "reusePath": null,
+   "artDescription": "Piedra pulida hueca con una brasa dentro. Hoy no se ve en la figura",
+   "dimensions": "0,07 × 0,06 × 0,06, en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Piedra pulida por el uso, lana cruda, pluma negra, brasa",
+   "rigAttachments": "WeaponL",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "gear.lightwarden.brass_lamp",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": null,
+   "itemId": "brass_lamp",
+   "assetType": "MESH",
+   "reusePath": null,
+   "artDescription": "Lámpara de mano de latón con vidrio facetado. Hoy no se ve en la figura",
+   "dimensions": "0,08 × 0,13 × 0,08, en unidades del kit",
+   "pbrMaterials": "Atlas propio de 512 px: color, normal y ORM. Latón repujado, vidrio soplado, lino, cera",
+   "rigAttachments": "Pelvis, lado izquierdo; WeaponL al alzarla",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Una sola malla de hasta 2.000 triángulos: la pieza se ve a distancia de tablero; las actuales tienen entre 344 y 4.000",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "La pieza se reconoce a la distancia normal de juego",
+    "No atraviesa mano, capa ni faldón en reposo, carrera, golpe, defensa y caída",
+    "El origen de la malla coincide con el agarre, como guard_blade",
+    "class-gear.glb no crece más de 60 kB por pieza",
+    "archetypes.spec.ts pasa con el nombre nuevo en HELD",
+    "Captura en juego aprobada por el propietario"
+   ]
+  },
+  {
+   "assetId": "board.ashkeeper.soot_servant",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "soot_servant",
+   "itemId": null,
+   "assetType": "FIGURE",
+   "reusePath": null,
+   "artDescription": "Figura encorvada de hollín con una brasa en el pecho, sin rostro, piernas a medio formar. Hoy es solo una marca de suelo con el emblema",
+   "dimensions": "0,8 de la altura de un héroe, sobre una casilla",
+   "pbrMaterials": "Ceniza mate sin brillo, brasa emisiva",
+   "rigAttachments": "Esqueleto propio de pocos huesos o el compartido (HeroRig) si encaja",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Hasta 6.000 triángulos cerca y 1.500 lejos",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "Se lee desde las cuatro rotaciones de cámara y a pantalla de móvil",
+    "No tapa a la figura que ocupe la casilla",
+    "Aparece y desaparece con el evento zones, sin reglas nuevas en el cliente",
+    "Se libera la memoria al caducar la zona"
+   ]
+  },
+  {
+   "assetId": "anim.ashkeeper.soot_servant",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "soot_servant",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": null,
+   "artDescription": "Ciclo y transiciones de lo anterior",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "Esqueleto propio de pocos huesos o el compartido (HeroRig) si encaja",
+   "clips": [
+    "servant_rise",
+    "servant_idle",
+    "servant_walk",
+    "servant_dissolve"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Entradas y salidas sin salto de pose",
+    "Respeta movimiento reducido"
+   ]
+  },
+  {
+   "assetId": "board.veilwright.anchor_point",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "anchor_point",
+   "itemId": null,
+   "assetType": "PROP",
+   "reusePath": null,
+   "artDescription": "Ancla de latón con dos anillos que flota a un palmo del suelo. Hoy, marca de suelo",
+   "dimensions": "0,5 de casilla de alto",
+   "pbrMaterials": "Latón con pátina, línea emisiva violeta",
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Hasta 1.500 triángulos",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "Se lee desde las cuatro rotaciones de cámara y a pantalla de móvil",
+    "No tapa a la figura que ocupe la casilla",
+    "Aparece y desaparece con el evento zones, sin reglas nuevas en el cliente",
+    "Se libera la memoria al caducar la zona"
+   ]
+  },
+  {
+   "assetId": "anim.veilwright.anchor_point",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "anchor_point",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": null,
+   "artDescription": "Ciclo y transiciones de lo anterior",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": [
+    "anchor_spin"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Entradas y salidas sin salto de pose",
+    "Respeta movimiento reducido"
+   ]
+  },
+  {
+   "assetId": "board.veinseeker.step_trap",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "step_trap",
+   "itemId": null,
+   "assetType": "PROP",
+   "reusePath": null,
+   "artDescription": "Cepo de muelles abierto, medio cubierto de polvo. Hoy, marca de suelo",
+   "dimensions": "0,5 de casilla de diámetro",
+   "pbrMaterials": "Acero oxidado, latón",
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": "Hasta 1.200 triángulos",
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_3D_REQUIRED",
+   "acceptanceCriteria": [
+    "Se lee desde las cuatro rotaciones de cámara y a pantalla de móvil",
+    "No tapa a la figura que ocupe la casilla",
+    "Aparece y desaparece con el evento zones, sin reglas nuevas en el cliente",
+    "Se libera la memoria al caducar la zona"
+   ]
+  },
+  {
+   "assetId": "anim.veinseeker.step_trap",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "step_trap",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": null,
+   "artDescription": "Ciclo y transiciones de lo anterior",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": [
+    "snare_shut"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Entradas y salidas sin salto de pose",
+    "Respeta movimiento reducido"
+   ]
+  },
+  {
+   "assetId": "anim.reaper.saber_cut",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "saber_cut",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#slash",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "slash"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.reaper.saber_cut",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "saber_cut",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#sword",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "sword"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.reaper.saber_cut",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "saber_cut",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.saber_cut",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "saber_cut"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.reaper.dirk_lunge",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "dirk_lunge",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#backslash",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "backslash"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.reaper.dirk_lunge",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "dirk_lunge",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#sword",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "sword"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.reaper.dirk_lunge",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "dirk_lunge",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.dirk_lunge",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "dirk_lunge"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.reaper.steel_step",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "steel_step",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#dash (provisional)",
+   "artDescription": "Paso lateral corto que acaba con el arma armada, no una carrera. Hoy usa el clip dash",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "side_step"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Misma duración que el clip actual, con el impacto en el mismo instante",
+    "Sin deslizamiento de pies",
+    "Funciona en las posturas que admite la carta (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.reaper.steel_step",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "steel_step",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#step",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "step"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.reaper.steel_step",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "steel_step",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.steel_step",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "steel_step"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "vfx.reaper.iron_rhythm",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "iron_rhythm",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.iron_rhythm",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "iron_rhythm"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.reaper.ashen_feint",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "ashen_feint",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#slip",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "slip"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.reaper.ashen_feint",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "ashen_feint",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#step",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "step"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.reaper.ashen_feint",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "ashen_feint",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.ashen_feint",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "ashen_feint"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.reaper.breach_dance",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "breach_dance",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#flourish (provisional)",
+   "artDescription": "Giro completo con sable y hoja corta, tres apoyos, vuelve a la guardia. Hoy usa el clip flourish",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "dance_twin"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Misma duración que el clip actual, con el impacto en el mismo instante",
+    "Sin deslizamiento de pies",
+    "Funciona en las posturas que admite la carta (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.reaper.breach_dance",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "breach_dance",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#sword",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "sword"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.reaper.breach_dance",
+   "heroId": "jarek",
+   "specializationId": "reaper",
+   "skillId": "breach_dance",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.breach_dance (provisional)",
+   "artDescription": "Giro completo con las dos hojas, cada una deja un arco. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "breach_dance"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.bastion.guard_formation",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "guard_formation",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#point",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "point"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.bastion.guard_formation",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "guard_formation",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#shield",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "shield"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.bastion.guard_formation",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "guard_formation",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.guard_formation",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "guard_formation"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "vfx.bastion.firm_footing",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "firm_footing",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.firm_footing",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "firm_footing"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.bastion.iron_escort",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "iron_escort",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#dash",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "dash"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.bastion.iron_escort",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "iron_escort",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#shield",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "shield"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.bastion.iron_escort",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "iron_escort",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.iron_escort",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "iron_escort"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.bastion.walking_wall",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "walking_wall",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#brace",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "brace"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.bastion.walking_wall",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "walking_wall",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#shield",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "shield"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.bastion.walking_wall",
+   "heroId": "kael,ingrith",
+   "specializationId": "bastion",
+   "skillId": "walking_wall",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.walking_wall (provisional)",
+   "artDescription": "Marca de zona «wall»: borde legible y fondo tenue según la ilustración (paso al unísono, polvo a la altura de los tobillos). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "walking_wall"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.breaker.savage_pulse",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "savage_pulse",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#taunt",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "taunt"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.breaker.savage_pulse",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "savage_pulse",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#heavy",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "heavy"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.breaker.savage_pulse",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "savage_pulse",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.savage_pulse",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "savage_pulse"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "vfx.breaker.hardened_hide",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "hardened_hide",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.hardened_hide",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "hardened_hide"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.breaker.rupture_blow",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "rupture_blow",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#hew",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "hew"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.breaker.rupture_blow",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "rupture_blow",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#heavy",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "heavy"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.breaker.rupture_blow",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "rupture_blow",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.rupture_blow",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "rupture_blow"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.breaker.last_gasp_flash",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "last_gasp_flash",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#whirl",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "whirl"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.breaker.last_gasp_flash",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "last_gasp_flash",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#heavy",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "heavy"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.breaker.last_gasp_flash",
+   "heroId": "torvald",
+   "specializationId": "breaker",
+   "skillId": "last_gasp_flash",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.last_gasp_flash (provisional)",
+   "artDescription": "Barrido final con el hacha a ras de suelo; el aire se incendia un instante. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "last_gasp_flash"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.sealwright.trace_seal",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "trace_seal",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#conjure",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "conjure"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.sealwright.trace_seal",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "trace_seal",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#seal",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "seal"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.sealwright.trace_seal",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "trace_seal",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.trace_seal (provisional)",
+   "artDescription": "Marca de zona «seal»: borde legible y fondo tenue según la ilustración (el último trazo cierra la figura y se enciende). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "trace_seal"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.sealwright.latent_resonance",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "latent_resonance",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.latent_resonance",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "latent_resonance"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.sealwright.threshold_closing",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "threshold_closing",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#nova",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "nova"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.sealwright.threshold_closing",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "threshold_closing",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#seal",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "seal"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.sealwright.threshold_closing",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "threshold_closing",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.threshold_closing (provisional)",
+   "artDescription": "Barrotes de luz brotan del suelo y le cierran el paso. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "threshold_closing"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.sealwright.convergence",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "convergence",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#cataclysm",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "cataclysm"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.sealwright.convergence",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "convergence",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#magic",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "magic"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.sealwright.convergence",
+   "heroId": "eldric",
+   "specializationId": "sealwright",
+   "skillId": "convergence",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.convergence (provisional)",
+   "artDescription": "Marca de zona «convergence»: borde legible y fondo tenue según la ilustración (las líneas se encuentran y abren un círculo mayor). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "convergence"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.ashkeeper.gather_vestiges",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "gather_vestiges",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.gather_vestiges",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "gather_vestiges"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "sfx.ashkeeper.soot_servant",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "soot_servant",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#magic (provisional)",
+   "artDescription": "Ceniza que se junta y un latido. Hoy suena 'magic'",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "soot_servant"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "NEW_SFX_REQUIRED",
+   "acceptanceCriteria": [
+    "Sintetizado con WebAudio como el resto, sin muestras de terceros",
+    "Menos de 1,2 s",
+    "Se distingue con música y ambiente al volumen por defecto"
+   ]
+  },
+  {
+   "assetId": "vfx.ashkeeper.soot_servant",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "soot_servant",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.soot_servant (provisional)",
+   "artDescription": "Marca de zona «servant»: borde legible y fondo tenue según la ilustración (se levanta de un montón de ceniza sin terminar de formarse). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "soot_servant"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.ashkeeper.veil_of_remains",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "veil_of_remains",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#conjure",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "conjure"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.ashkeeper.veil_of_remains",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "veil_of_remains",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#magic",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "magic"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.ashkeeper.veil_of_remains",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "veil_of_remains",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.veil_of_remains (provisional)",
+   "artDescription": "Marca de zona «ash_veil»: borde legible y fondo tenue según la ilustración (una flecha se deshace al cruzarla). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "veil_of_remains"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.ashkeeper.ember_pact",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "ember_pact",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#twin_hex",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "twin_hex"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.ashkeeper.ember_pact",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "ember_pact",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#fire",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "fire"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.ashkeeper.ember_pact",
+   "heroId": "sabeth",
+   "specializationId": "ashkeeper",
+   "skillId": "ember_pact",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.ember_pact (provisional)",
+   "artDescription": "La brasa de su pecho pasa al filo. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "ember_pact"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "sfx.veilwright.anchor_point",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "anchor_point",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#magic",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "magic"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.veilwright.anchor_point",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "anchor_point",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.anchor_point (provisional)",
+   "artDescription": "Marca de zona «anchor»: borde legible y fondo tenue según la ilustración (los anillos se detienen y el suelo se comba hacia ella). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "anchor_point"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.veilwright.position_echo",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "position_echo",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.position_echo",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "position_echo"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.veilwright.space_fold",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "space_fold",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#blink (provisional)",
+   "artDescription": "Pliega el espacio con las dos manos antes de aparecer en el ancla. Hoy usa el clip blink",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "fold"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Misma duración que el clip actual, con el impacto en el mismo instante",
+    "Sin deslizamiento de pies",
+    "Funciona en las posturas que admite la carta (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.veilwright.space_fold",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "space_fold",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#magic (provisional)",
+   "artDescription": "Papel grande que se dobla. Hoy suena 'magic'",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "space_fold"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "NEW_SFX_REQUIRED",
+   "acceptanceCriteria": [
+    "Sintetizado con WebAudio como el resto, sin muestras de terceros",
+    "Menos de 1,2 s",
+    "Se distingue con música y ambiente al volumen por defecto"
+   ]
+  },
+  {
+   "assetId": "vfx.veilwright.space_fold",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "space_fold",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.space_fold (provisional)",
+   "artDescription": "Por debajo asoma otra parte de la sala. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "space_fold"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.veilwright.impossible_chamber",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "impossible_chamber",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#cataclysm",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "cataclysm"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.veilwright.impossible_chamber",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "impossible_chamber",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#magic",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "magic"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.veilwright.impossible_chamber",
+   "heroId": "vesna,ismere",
+   "specializationId": "veilwright",
+   "skillId": "impossible_chamber",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.impossible_chamber (provisional)",
+   "artDescription": "Marca de zona «chamber»: borde legible y fondo tenue según la ilustración (un monstruo camina por el techo sin llegar nunca). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "impossible_chamber"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.watcher.read_trail",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "read_trail",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.read_trail",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "read_trail"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.watcher.high_post",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "high_post",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#listen",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "listen"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.watcher.high_post",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "high_post",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#step",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "step"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.watcher.high_post",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "high_post",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.high_post",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "high_post"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.watcher.containing_shot",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "containing_shot",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#shoot_low",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "shoot_low"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.watcher.containing_shot",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "containing_shot",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#arrow",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "arrow"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.watcher.containing_shot",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "containing_shot",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.containing_shot",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "containing_shot"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.watcher.terrain_mastery",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "terrain_mastery",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#listen",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "listen"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.watcher.terrain_mastery",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "terrain_mastery",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#magic",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "magic"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.watcher.terrain_mastery",
+   "heroId": "sylra,liss",
+   "specializationId": "watcher",
+   "skillId": "terrain_mastery",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.terrain_mastery (provisional)",
+   "artDescription": "Marca de zona «sector»: borde legible y fondo tenue según la ilustración (las curvas del dibujo continúan en el terreno real). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "terrain_mastery"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.gloomweaver.veiled_trail",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "veiled_trail",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#smoke",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "smoke"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.gloomweaver.veiled_trail",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "veiled_trail",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#step (provisional)",
+   "artDescription": "Humo que apaga el eco. Hoy suena 'step'",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "veiled_trail"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "NEW_SFX_REQUIRED",
+   "acceptanceCriteria": [
+    "Sintetizado con WebAudio como el resto, sin muestras de terceros",
+    "Menos de 1,2 s",
+    "Se distingue con música y ambiente al volumen por defecto"
+   ]
+  },
+  {
+   "assetId": "vfx.gloomweaver.veiled_trail",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "veiled_trail",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.veiled_trail (provisional)",
+   "artDescription": "Marca de zona «gloom»: borde legible y fondo tenue según la ilustración (cada paso suelta un humo que cubre la siguiente). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "veiled_trail"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.gloomweaver.shade_edge",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "shade_edge",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.shade_edge",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "shade_edge"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.gloomweaver.veil_slip",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "veil_slip",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#slip",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "slip"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.gloomweaver.veil_slip",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "veil_slip",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#step",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "step"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.gloomweaver.veil_slip",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "veil_slip",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.veil_slip (provisional)",
+   "artDescription": "Medio cuerpo en cada lado, sin cuerpo en medio. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "veil_slip"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.gloomweaver.tactical_eclipse",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "tactical_eclipse",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#smoke",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "smoke"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.gloomweaver.tactical_eclipse",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "tactical_eclipse",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#magic (provisional)",
+   "artDescription": "Humo que apaga el eco, más grave. Hoy suena 'magic'",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "tactical_eclipse"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "NEW_SFX_REQUIRED",
+   "acceptanceCriteria": [
+    "Sintetizado con WebAudio como el resto, sin muestras de terceros",
+    "Menos de 1,2 s",
+    "Se distingue con música y ambiente al volumen por defecto"
+   ]
+  },
+  {
+   "assetId": "vfx.gloomweaver.tactical_eclipse",
+   "heroId": "kerra",
+   "specializationId": "gloomweaver",
+   "skillId": "tactical_eclipse",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.tactical_eclipse (provisional)",
+   "artDescription": "Marca de zona «gloom»: borde legible y fondo tenue según la ilustración (la sombra cae sobre la calle como un telón). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "tactical_eclipse"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.veinseeker.quick_hands",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "quick_hands",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.quick_hands",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "quick_hands"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "sfx.veinseeker.step_trap",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "step_trap",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#lever (provisional)",
+   "artDescription": "Muelle que salta. Hoy suena 'lever'",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "step_trap"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "NEW_SFX_REQUIRED",
+   "acceptanceCriteria": [
+    "Sintetizado con WebAudio como el resto, sin muestras de terceros",
+    "Menos de 1,2 s",
+    "Se distingue con música y ambiente al volumen por defecto"
+   ]
+  },
+  {
+   "assetId": "vfx.veinseeker.step_trap",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "step_trap",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.step_trap (provisional)",
+   "artDescription": "Marca de zona «snare»: borde legible y fondo tenue según la ilustración (la placa cede bajo una garra). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "step_trap"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.veinseeker.favorable_angle",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "favorable_angle",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#show",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "show"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.veinseeker.favorable_angle",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "favorable_angle",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#step",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "step"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.veinseeker.favorable_angle",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "favorable_angle",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.favorable_angle",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "favorable_angle"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.veinseeker.calculated_haul",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "calculated_haul",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#toss",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "toss"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.veinseeker.calculated_haul",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "calculated_haul",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#loot",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "loot"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.veinseeker.calculated_haul",
+   "heroId": "nilo",
+   "specializationId": "veinseeker",
+   "skillId": "calculated_haul",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.calculated_haul",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "calculated_haul"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.embermediator.ember_signal",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "ember_signal",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#bless",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "bless"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.embermediator.ember_signal",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "ember_signal",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#heal",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "heal"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.embermediator.ember_signal",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "ember_signal",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.ember_signal (provisional)",
+   "artDescription": "La hebra se tensa y desvía un golpe. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "ember_signal"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.embermediator.memory_of_living",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "memory_of_living",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.memory_of_living",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "memory_of_living"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.embermediator.threshold_guide",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "threshold_guide",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#point",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "point"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.embermediator.threshold_guide",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "threshold_guide",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#step",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "step"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.embermediator.threshold_guide",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "threshold_guide",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.threshold_guide",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "threshold_guide"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.embermediator.memory_circle",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "memory_circle",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#dawn",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "dawn"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.embermediator.memory_circle",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "memory_circle",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#heal",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "heal"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.embermediator.memory_circle",
+   "heroId": "runa",
+   "specializationId": "embermediator",
+   "skillId": "memory_circle",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.memory_circle (provisional)",
+   "artDescription": "Marca de zona «memory»: borde legible y fondo tenue según la ilustración (las heridas se cierran a la luz del centro). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "memory_circle"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.lightwarden.shelter_light",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "shelter_light",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#ward",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "ward"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.lightwarden.shelter_light",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "shelter_light",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#shield",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "shield"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.lightwarden.shelter_light",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "shelter_light",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.shelter_light",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "shelter_light"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "vfx.lightwarden.vigil",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "vigil",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.vigil",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "vigil"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.lightwarden.steady_hand",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "steady_hand",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#heal",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "heal"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.lightwarden.steady_hand",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "steady_hand",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#heal",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "heal"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.lightwarden.steady_hand",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "steady_hand",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.steady_hand",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "steady_hand"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.lightwarden.moving_sanctuary",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "moving_sanctuary",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#dawn",
+   "artDescription": "Gesto existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "dawn"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "El clip existe y admite el arma en mano (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.lightwarden.moving_sanctuary",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "moving_sanctuary",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#heal",
+   "artDescription": "Sonido existente adecuado",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "heal"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Suena al jugar la carta"
+   ]
+  },
+  {
+   "assetId": "vfx.lightwarden.moving_sanctuary",
+   "heroId": "maelis,aldous",
+   "specializationId": "lightwarden",
+   "skillId": "moving_sanctuary",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.moving_sanctuary (provisional)",
+   "artDescription": "Marca de zona «sanctuary»: borde legible y fondo tenue según la ilustración (el palio avanza con quien lleva la lámpara). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "moving_sanctuary"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.echochronicler.marching_beat",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "marching_beat",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#toll (provisional)",
+   "artDescription": "Pulsa el salterio y marca el paso con el pie. Hoy usa el clip toll",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "strum"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Misma duración que el clip actual, con el impacto en el mismo instante",
+    "Sin deslizamiento de pies",
+    "Funciona en las posturas que admite la carta (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.echochronicler.marching_beat",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "marching_beat",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#bell (provisional)",
+   "artDescription": "Motivo breve de salterio, dos compases. Hoy suena 'bell'",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "marching_beat"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "NEW_SFX_REQUIRED",
+   "acceptanceCriteria": [
+    "Sintetizado con WebAudio como el resto, sin muestras de terceros",
+    "Menos de 1,2 s",
+    "Se distingue con música y ambiente al volumen por defecto"
+   ]
+  },
+  {
+   "assetId": "vfx.echochronicler.marching_beat",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "marching_beat",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.marching_beat (provisional)",
+   "artDescription": "Marca de zona «motif»: borde legible y fondo tenue según la ilustración (las cuerdas del salterio vibran al ritmo). Hoy, casillas teñidas con el emblema en el centro",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "marching_beat"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.echochronicler.motif_answer",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "motif_answer",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.motif_answer",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "motif_answer"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "anim.echochronicler.cadence_change",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "cadence_change",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#toll (provisional)",
+   "artDescription": "Corta la cuerda con la palma, gesto seco. Hoy usa el clip toll",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "strum_break"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Misma duración que el clip actual, con el impacto en el mismo instante",
+    "Sin deslizamiento de pies",
+    "Funciona en las posturas que admite la carta (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.echochronicler.cadence_change",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "cadence_change",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#bell (provisional)",
+   "artDescription": "Cuerda que se corta. Hoy suena 'bell'",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "cadence_change"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "NEW_SFX_REQUIRED",
+   "acceptanceCriteria": [
+    "Sintetizado con WebAudio como el resto, sin muestras de terceros",
+    "Menos de 1,2 s",
+    "Se distingue con música y ambiente al volumen por defecto"
+   ]
+  },
+  {
+   "assetId": "vfx.echochronicler.cadence_change",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "cadence_change",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.cadence_change (provisional)",
+   "artDescription": "La onda frena una espada a un palmo de un hombro. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "cadence_change"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "anim.echochronicler.ember_chorus",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "ember_chorus",
+   "itemId": null,
+   "assetType": "ANIMATION",
+   "reusePath": "apps/web/public/assets/models/characters/hero-clips.glb#toll (provisional)",
+   "artDescription": "Alza el salterio y canta. Hoy usa el clip toll",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "HeroRig",
+   "clips": [
+    "strum_high"
+   ],
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "GLB con EXT_meshopt_compression, EXT_texture_webp y KHR_mesh_quantization",
+   "status": "NEW_ANIMATION_REQUIRED",
+   "acceptanceCriteria": [
+    "Misma duración que el clip actual, con el impacto en el mismo instante",
+    "Sin deslizamiento de pies",
+    "Funciona en las posturas que admite la carta (archetypes.spec.ts)"
+   ]
+  },
+  {
+   "assetId": "sfx.echochronicler.ember_chorus",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "ember_chorus",
+   "itemId": null,
+   "assetType": "SFX",
+   "reusePath": "apps/web/src/app/core/audio.ts#bell (provisional)",
+   "artDescription": "Acorde de salterio con campana. Hoy suena 'bell'",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": null,
+   "sfx": [
+    "ember_chorus"
+   ],
+   "lod": null,
+   "exportFormat": "Función de WebAudio",
+   "status": "NEW_SFX_REQUIRED",
+   "acceptanceCriteria": [
+    "Sintetizado con WebAudio como el resto, sin muestras de terceros",
+    "Menos de 1,2 s",
+    "Se distingue con música y ambiente al volumen por defecto"
+   ]
+  },
+  {
+   "assetId": "vfx.echochronicler.ember_chorus",
+   "heroId": "orsen",
+   "specializationId": "echochronicler",
+   "skillId": "ember_chorus",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.ember_chorus (provisional)",
+   "artDescription": "El aliento de todos se junta en una sola llama alta. Hoy, una forma genérica en el color de la especialización",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "ember_chorus"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts / board.ts",
+   "status": "NEW_VFX_REQUIRED",
+   "acceptanceCriteria": [
+    "No oculta casillas, alcance ni figuras",
+    "Distinguible en modo daltónico por forma, no solo por color",
+    "Se apaga con partículas desactivadas y con movimiento reducido",
+    "Sin recompilar shaders al aparecer"
+   ]
+  },
+  {
+   "assetId": "vfx.dawnsmith.furnace_temper",
+   "heroId": "dorrin",
+   "specializationId": "dawnsmith",
+   "skillId": "furnace_temper",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.furnace_temper",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "furnace_temper"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "vfx.sunreaper.last_sheaf",
+   "heroId": "inigo",
+   "specializationId": "sunreaper",
+   "skillId": "last_sheaf",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.last_sheaf",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "last_sheaf"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "vfx.lastcaller.house_round",
+   "heroId": "manveth",
+   "specializationId": "lastcaller",
+   "skillId": "house_round",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.house_round",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "house_round"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "vfx.greyknight.roll_call",
+   "heroId": "martino",
+   "specializationId": "greyknight",
+   "skillId": "roll_call",
+   "itemId": null,
+   "assetType": "VFX",
+   "reusePath": "apps/web/src/app/render/effects.ts#motifs.roll_call",
+   "artDescription": "Forma existente en el color de la especialización; basta para una carta de este peso",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": null,
+   "clips": null,
+   "vfx": [
+    "roll_call"
+   ],
+   "sfx": null,
+   "lod": null,
+   "exportFormat": "TypeScript y three.js en effects.ts",
+   "status": "REUSE_VERIFIED",
+   "acceptanceCriteria": [
+    "Se ve al jugar la carta o al dispararse la pasiva"
+   ]
+  },
+  {
+   "assetId": "rig.trinket-socket",
+   "heroId": null,
+   "specializationId": null,
+   "skillId": null,
+   "itemId": null,
+   "assetType": "RIG",
+   "reusePath": null,
+   "artDescription": "Los abalorios nuevos no tienen punto de anclaje decidido: hoy solo se montan el amuleto (Chest) y el anillo (HandR). Falta decidir si se cuelgan de Pelvis, cómo conviven con las pociones del cinturón y si se enseñan en los héroes protegidos (no deberían)",
+   "dimensions": null,
+   "pbrMaterials": null,
+   "rigAttachments": "Pelvis, WeaponL",
+   "clips": null,
+   "vfx": null,
+   "sfx": null,
+   "lod": null,
+   "exportFormat": null,
+   "status": "UNKNOWN",
+   "acceptanceCriteria": [
+    "Decisión del propietario antes de modelar los siete abalorios"
+   ]
+  }
+ ]
+}

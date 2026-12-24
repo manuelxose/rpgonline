@@ -75,7 +75,7 @@ export function buildModelledRiver(quality: Quality, light: number, sun: THREE.V
   gone.push(threads);
 
   // the standing water: dark where it is deep, clear at its edge, foam carried by the current
-  const still = withHeightFog(riverMaterial(true));
+  const still = withHeightFog(riverMaterial(false, false, true));
   const own = still.onBeforeCompile;
   still.onBeforeCompile = (s, r) => {
     own.call(still, s, r);

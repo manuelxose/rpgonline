@@ -1,4 +1,5 @@
 // Network protocol shared by the game server and the web client (transport-agnostic).
+import type { ArrivalState } from './arrival';
 import type { CommandEnvelope, GameEvent, GameState } from './types';
 
 export const ROOM_NAME = 'crypt';
@@ -18,9 +19,9 @@ export interface LobbyState {
   players: PlayerInfo[];
   /** heroId -> playerId (null = unclaimed). */
   claims: Record<string, string | null>;
-  /** Scenario the host has chosen. */
-  mapId: string;
   debug: boolean;
+  /** The mission the host picked; none is the Crypt of Ashes. */
+  mapId?: string;
 }
 
 export type LobbyAction =
@@ -29,9 +30,8 @@ export type LobbyAction =
   | { action: 'release'; heroId: string }
   | { action: 'assign'; heroId: string; playerId: string | null }
   | { action: 'ready'; ready: boolean }
-  | { action: 'map'; mapId: string }
-  | { action: 'start'; seed?: number }
-  | { action: 'restart'; seed?: number }
+  | { action: 'mission'; mapId: string }
+  | { action: 'start' | 'restart'; seed?: number; mapId?: string } // seed and map are only heeded by a debug server
   | { action: 'returnToLobby' };
 
 /** Server -> client messages. */
@@ -42,8 +42,12 @@ export interface UpdateMessage {
   /** Command that produced this update (if any) and its author. */
   cmdId?: string;
   by?: string;
+  /** The party's entrance, with the update that opens a game. Then an `arrival` message starts it (or null calls it off). */
+  arrival?: ArrivalState;
 }
 export interface RejectedMessage { cmdId: string; error: string }
-export interface WelcomeMessage { you: string; lobby: LobbyState; snapshot: GameState | null }
+export interface WelcomeMessage { you: string; lobby: LobbyState; snapshot: GameState | null; arrival?: ArrivalState }
+/** Client -> server `arrival`: board loaded, ready to show it. `skip`: this player does without it; it is not shown, or ends there, if all do. */
+export interface ArrivalReady { id: string; skip?: boolean }
 
 export type { CommandEnvelope };

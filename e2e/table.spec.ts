@@ -63,7 +63,7 @@ test('la ficha de cartón es el único panel del héroe, con atributos, capacida
   await expect(sheet.getByTestId('worn-ember_staff')).toBeVisible();
   await page.getByTestId('act-inventory').click();
   await expect(sheet.locator('.tucked')).toBeHidden(); // the tucked cards are the ones now out on the tray
-  await expect(sheet.getByTestId('inventory').locator('[data-slot]')).toHaveCount(3);
+  await expect(sheet.getByTestId('inventory').locator('[data-slot]')).toHaveCount(5);
 });
 test('el equipo inicial está sobre el retrato y se puede guardar y volver a equipar',async({page})=>{
   const sheet=page.getByTestId('actionbar');
@@ -89,16 +89,16 @@ test('el equipo inicial está sobre el retrato y se puede guardar y volver a equ
 });
 test('intercambiar cartas y abrir la mochila conserva las acciones',async({page})=>{
   const before = (await view(page))!;
-  const stance=page.getByTestId('ab-protective_stance');
+  const stance=page.getByTestId('ab-walking_wall');
   const final=page.getByTestId('ab-unbreakable');
   const key=await stance.locator('kbd').textContent();
   await drag(page,stance,await center(final));
   await expect(final.locator('kbd')).toHaveText(key!);
   await page.getByTestId('act-inventory').click();
   const tray = page.getByTestId('actionbar');
-  await expect(tray.getByTestId('inventory').locator('[data-slot]')).toHaveCount(3);
+  await expect(tray.getByTestId('inventory').locator('[data-slot]')).toHaveCount(5);
   await expect(tray.locator('[data-pack]')).toBeVisible();
-  await expect(tray.locator('.hand .act')).toHaveCount(5);
+  await expect(tray.locator('.hand > .act')).toHaveCount(5);
   await expect(final.locator('kbd')).toHaveText(key!);
   await page.keyboard.press('i');
   await expect(tray.getByTestId('inventory')).toBeHidden();
@@ -116,19 +116,20 @@ test('el ataque final muestra el sello y sincroniza mesa y tablero',async({page}
 });
 test('cartas sobre aliados, objetivos inválidos y cancelación',async({page})=>{
   const before=(await view(page))!;
-  const card=page.getByTestId('ab-protective_stance');
+  const card=page.getByTestId('ab-walking_wall');
   const self=await center(page.getByTestId('party-kael'));
   await drag(page,card,await center(page.getByTestId('party-sylra')));
   await drag(page,card,self,true);
   expect((await view(page))!.revision).toBe(before.revision);
   await drag(page,card,self);
   await expect.poll(async()=> (await view(page))!.units.kael.ap).toBe(1);
-  expect((await view(page))!.units.kael.statuses.some(s=>s.id==='shielded')).toBeTruthy();
+  expect((await view(page))!.zones?.map(z=>z.kind)).toEqual(['wall']);
 });
 test('ficha de estamina en casilla y cámara de inspección',async({page})=>{
   await page.getByTestId('inspect-hero').click();
   await expect(page.getByTestId('return-board')).toBeVisible();
   await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>{const w=window as any,at=w.__aoth.board.camera.matrixWorld.elements.map((v:number)=>v.toFixed(3)).join(),still=w.__still===at;w.__still=at;return still},null,{polling:300}); // the camera is on its way back
   const dest=await page.evaluate(()=>{
     const {board:b,game:g}=(window as any).__aoth;
     const rect=b.renderer.domElement.getBoundingClientRect();

@@ -16,6 +16,8 @@ OUT = ROOT / 'apps/web/public/assets/campaign'
 MANIFEST = ROOT / 'art/manifests/campaign.json'
 PROMPTS = json.loads((ROOT / 'art/campaign/prompts.json').read_text('utf-8'))['images']
 FORCE = '--force' in sys.argv
+# plates made without a service: photographs of the real board, painted over
+OWN = {'liturgia-': 'Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py'}
 METHOD = 'OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs'
 
 # id -> where it is used. Everything not listed here falls in one of the prefixes below.
@@ -54,7 +56,7 @@ def save(image, name, source, quality=86, small=True):
         variants.append(dict(runtime=f'assets/campaign/{path.name}', dimensions=size, bytes=path.stat().st_size))
     use = USE.get(name) or next((v for k, v in PREFIX.items() if name.startswith(k)), 'Ilustración de escena o lugar')
     entries.append(dict(id=name, use=use, format='WebP', **variants[0], variants=variants[1:],
-                        original=f'art/campaign/source/{source}.png', prompt=f'art/campaign/prompts.json#{source}', provenance=METHOD,
+                        original=f'art/campaign/source/{source}.png', prompt=f'art/campaign/prompts.json#{source}', provenance=next((v for k, v in OWN.items() if name.startswith(k)), METHOD),
                         status='definitivo', rights='Original generado para Ashes of the Hollow. Sin licencia pública declarada.'))
 
 
@@ -165,11 +167,17 @@ def build():
             missing.append(name)
             continue
         save(load(name).convert('RGB'), name, name, 86)
-    # plates rendered from a Blender scene have no prompt: they stay as registered
-    entries.extend(e for e in json.loads(MANIFEST.read_text('utf-8'))['assets'] if e.get('original', '').endswith('.blend'))
+    # only what an earlier run of this script wrote: other tools keep their portraits in the same folder
+    before = json.loads(MANIFEST.read_text('utf-8'))['assets'] if MANIFEST.exists() else []
+    # the originals are not in git: one that is not on this computer leaves its finished plate as it is
+    kept = [e for e in before if e['id'] in missing and (OUT / Path(e['runtime']).name).exists()]
+    entries.extend(kept)
+    missing = [m for m in missing if m not in {e['id'] for e in kept}]
+    # plates filmed in the game have no prompt: they stay as registered
+    entries.extend(e for e in before if e.get('original', '').startswith('packages/') and e not in kept)
     used = {Path(v['runtime']).name for e in entries for v in (e, *e['variants'])}
-    for stale in {p.name for p in OUT.glob('*.webp')} - used:
-        (OUT / stale).unlink()
+    for stale in {Path(v['runtime']).name for e in before for v in (e, *e['variants'])} - used:
+        (OUT / stale).unlink(missing_ok=True)
     pending = [dict(id=m, status='pendiente', prompt=f'art/campaign/prompts.json#{m}') for m in missing]
     rejected = [dict(id=k, status='descartado', reason=v, prompt=f'art/campaign/prompts.json#{k}') for k, v in REJECTED.items()]
     entries.sort(key=lambda e: e['id'])

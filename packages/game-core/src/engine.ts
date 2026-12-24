@@ -1,30 +1,51 @@
 import type {
-  AttackBreakdown, Cell, CommandResult, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroProgress, HeroStats, LogEntry, MapObject,
-  Phase, StatusEffect, StatusId, Target, Unit, FissureAttribute,
+  EquipSlot, AttackBreakdown, Cell, CommandResult, DiceProfileId, DieRoll, DieType, GameCommand, GameEvent, GameState, HeroProgress, HeroStats, LogEntry, MapObject,
+  Phase, Reroll, SpawnFrom, StatusEffect, StatusId, Target, Unit, FissureAttribute,
 } from './types';
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, ROSTER, UNIT_DEFS, type Capacity, type HeroId } from './content/units';
-import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
-import { GameMap, LEVEL_HEIGHT, ORTHOGONAL, cellsOf, chebyshev, distance, getMap, hasCover, isWalkable, kindAt, levelGap, objectAt, standable, terrainNow, type Spot } from './map';
-import { computeReach, findPathAStar, hasLineOfSight, linkBetween, pathFromReach, pathToExit, reachKey } from './pathfinding';
-import { TEST_DICE, countSymbols, rollDice } from './dice';
-import type { Attribute } from './content/units';
+import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout, wear, wearBlock } from './content/items';
+import { GameMap, LEVEL_HEIGHT, ORTHOGONAL, type MapDef, cellsOf, chebyshev, distance, getMap, hasCover, isWalkable, kindAt, levelGap, meleeReaches, objectAt, standable, terrainNow, type Spot } from './map';
+import { computeReach, findPathAStar, hasLineOfSight, linkBetween, pathFromReach, pathToExit, reachKey, rockBetween } from './pathfinding';
+import { DICE_PROFILES, TEST_DICE, type EmberPrices, countSymbols, isAttackDie, profileIdOf, rollDice, spendEmbers, stretch } from './dice';
+import type { Attribute, MonsterTier } from './content/units';
 import { randomInt } from './rng';
 import {
   NEGATIVE_STATUSES, TIMED_STATUSES, abilityRange, attackDiceOf, attributeOf, defenseDiceOf, fatigueCostOf, hasStatus, healBonusOf,
   abilitiesOf, groupSize, isBoss, maxHpOf, movementOf, staminaOf, unitDef,
-  hasTrait, tierOf, actionCostOf, castAs, weaponSkillOf,
+  hasTrait, tierOf, actionCostOf, castAs, resists, weaponSkillOf,
 } from './stats';
 import { runEnemyTurn } from './ai';
+import { considerRelic, planArsenal, silence } from './arsenal';
+import { consumed, fieldMoment, gearEmbers, gearReroll, gearStand, gearStruck, handUse, moment, useGear, type UseTarget } from './gear';
+import { drawPool, poolOf } from './loot';
 import { boardEvents, breakThrough, pullSiegeLever, rescueWounded, runSpawners, setupSiege, siegeFelled } from './siege';
 import { drawOmen, omenAfterHeroMove, omenAgainstHeroHit, omenAtActivation, omenAtHeroTurn, omenAtInteract, omenAttackDice, omenMonsterMissed, omensAtHollowStart, setupHollow } from './omens';
 import { ref, renderMsg, type Msg, type MsgKey } from './i18n';
+import {
+  afterCard, afterEnemyAttack, afterHeroAttack, afterSweep, areaSeen, beforeDefence, bonusOf, cannotShield, castSpec, clearSpec, enemyFell, enemyTurn, foeShoved, handled,
+  heroFell, heroHurt, heroMoved, hold, laughed, linkedBy, migrateKits, rangeBonusOf, shieldEnded, snareAt, specRoundEnd, specTurnEnd, specTurnStart, spendBonus,
+  springSnare, standsFirm, throughBond, unmet, validateSpecTarget, type Bonus,
+} from './specialization';
+import { afterBlow, afterHarm, afterSteps, beastEmber, beastEnd, beastRound, beastStart, burntPlan, edgeOf, fadeMarks, heldFast, pullCounterweight, reread, snares, soften, startingMove } from './beasts';
+import { BEASTS } from './content/beasts';
+import { bySize, gather, muster } from './muster';
+import { raiseBlood, riteOf, shareOf, takeShare } from './rite';
+import { adrift, carryLoad, crack, dropLoad, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore } from './encounter';
 
 export interface Ctx {
   s: GameState;
   map: GameMap;
   events: GameEvent[];
   debug: boolean;
+  /** A reaction is being resolved: no other one answers to it. */
+  answering?: boolean;
+  /** An item or a relic is doing its thing: no other one answers to it (gear.ts). */
+  gearing?: boolean;
+  /** One roll against several figures: gear effects its attacker has already had from it. */
+  swept?: Set<string>;
+  /** ✦ of the attack in hand that gear has spent. */
+  gearEmbers?: number;
 }
 
 export class RuleError extends Error {
@@ -52,12 +73,19 @@ export interface NewGameOptions {
   heroes?: readonly HeroId[];
   /** Campaign: omens the Hollow bought, shuffled into its deck (§16). */
   omens?: readonly string[];
-  /** Campaign: relics of the Hollow, handed to the heralds in order, one each (REGLAMENTO §20.5). */
+  /** Campaign: relics of the Hollow; it chooses which ones to bring and who bears them (arsenal.ts, REGLAMENTO §20.5). */
   relics?: readonly string[];
+  /** Campaign: missions the party has just lost in a row, and what is left in the chest pools of the act. */
+  mercy?: number;
+  /** Class gear each hero of the campaign has sold: it does not come back. */
+  sold?: Record<string, string[]>;
+  bags?: GameState['bags'];
   /** Campaign: Act II puts every monster on its second values (REGLAMENTO §20.6). */
   act?: 1 | 2;
   /** 'camp' opens the dungeon with the level-up choice; default 'heroes'. */
   phase?: Phase;
+  /** Dice rules; default those of the campaign. Anything else is for development (docs/dados). */
+  dice?: DiceProfileId;
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -66,8 +94,9 @@ export function createGame(opts: NewGameOptions): GameState {
     revision: 0, mapId: map.def.id, seed: opts.seed, rngState: opts.seed | 0, round: 1, phase: opts.phase ?? 'heroes',
     activeHeroId: null, units: {}, objects: {}, revealedAreas: [], owners: { ...opts.owners },
     objective: { id: map.def.objectives[0].id, progress: 0, total: map.def.objectives[0].total },
-    flags: {}, telegraphs: [], stats: {}, enemiesKilled: 0, log: [], aiTrace: [],
+    flags: {}, telegraphs: [], stats: {}, enemiesKilled: 0, log: [], aiTrace: [], kits: 2,
   };
+  if (opts.dice && opts.dice !== 'ashes-1') s.dice = opts.dice;
   if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit };
   s.hollow = setupHollow(s, (opts.heroes ?? HERO_IDS).length, opts.omens);
   const party = opts.heroes ?? HERO_IDS;
@@ -87,29 +116,61 @@ export function createGame(opts: NewGameOptions): GameState {
     s.units[id] = u;
     s.stats[id] = { damageDealt: 0, damageBlocked: 0, healing: 0, kills: 0, loot: 0 };
   });
-  if (opts.party) restoreClassGear(s);
+  if (opts.party) restoreClassGear(s, opts.sold);
   if (opts.act === 2) s.act = 2;
   if (opts.relics?.length) s.relics = [...opts.relics];
+  if (opts.mercy) s.mercy = opts.mercy;
+  if (opts.bags && Object.keys(opts.bags).length) s.bags = structuredClone(opts.bags);
   populate(s, map);
   const ctx: Ctx = { s, map, events: [], debug: false };
   revealArea(ctx, map.def.startArea);
   pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
+  fire(ctx, { type: 'start' });
   turnOrder(s);
   s.revision = 1;
   return s;
 }
 
+/** What was done before a mission and shows on its board (`Place.odds`). */
+export interface Odds {
+  /** More rounds on the clock. */
+  rounds?: number;
+  /** Flags the map or these rules read: `stair`, `relief`, `bell` (its guards look away in rounds 4, 8 and 12)… */
+  flags?: Record<string, number>;
+  /** Monster that strikes no one until attacked. */
+  still?: string;
+  /** Monsters that do not come. */
+  without?: string[];
+  /** Area already seen from outside. */
+  scouted?: string;
+  /** Told in the chronicle of the board as it opens. */
+  note?: MsgKey;
+}
+
+export function applyOdds(s: GameState, o: Odds): void {
+  const map = getMap(s.mapId);
+  Object.assign(s.flags, o.flags);
+  if (s.clock) s.clock.limit += o.rounds ?? 0;
+  if (o.still && s.units[o.still]) s.units[o.still]!.still = true;
+  for (const id of o.without ?? []) delete s.units[id];
+  if (o.scouted && !s.revealedAreas.includes(o.scouted)) { s.revealedAreas.push(o.scouted); (s.scouted ??= []).push(o.scouted); }
+  if (o.note) pushLog({ s, map, events: [], debug: false }, o.note, {}, 'system');
+  delete s.order;
+  turnOrder(s);
+}
+
 /**
  * Puts a map's monsters, mission figures and objects on the board. Monster groups (§15): each type keeps as many
- * figures as the party size allows; the deepest ones lead as captains. Heralds take the Hollow's relics in order.
+ * figures as the party size allows; the deepest ones lead as captains. Last, the Hollow hands out its relics.
  */
 function populate(s: GameState, map: GameMap): void {
   delete s.order;
   const party = heroes(s).length;
   const kept = new Map<string, number[]>();
   // the Ember's old custodian comes only with the Hollow holding it (MISIONES FIN-A)
+  const small = (e: MapDef['enemies'][number]) => (e.party ?? 0) > party; // the extra figures of a bigger party (encounters)
   const absent = map.def.mission?.custodian && !s.relics?.includes('first_ember') ? map.def.mission.custodian : undefined;
-  map.def.enemies.forEach((e, i) => e.defId !== absent && kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
+  map.def.enemies.forEach((e, i) => e.defId !== absent && !small(e) && kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
   const large: Unit[] = [];
   for (const [defId, idx] of kept) {
     const { commons, captains } = groupSize(defId, party);
@@ -120,18 +181,31 @@ function populate(s: GameState, map: GameMap): void {
       const id = `e${i + 1}_${e.defId}`;
       const u = makeUnit(id, e.defId, e.x, e.y);
       if (e.z) u.z = e.z;
+      if (e.role) u.role = e.role;
       if (k >= take.length - lead) u.captain = true;
       const d = UNIT_DEFS[e.defId]!;
       if (d.hpPerHero) u.bonusHp = d.hpPerHero * party;
       if (e.defId === map.def.mission?.relief?.tough) u.bonusHp = 2;
-      if (d.boss && s.relics?.length) u.relic = s.relics.shift();
       if (s.act === 2 && d.side === 'enemy') u.act = 2;
+      if (d.grows) u.bonusHp = Math.ceil(maxHpOf(u) * .25 * Math.max(0, party - 2));
       u.maxHp = u.hp = maxHpOf(u);
       s.units[id] = u;
-      if (d.large) large.push(u);
+      if (d.large || d.size) large.push(u);
     });
   }
   for (const u of large) u.tail = tailFor(s, map, u, u) ?? undefined;
+  const call = map.def.muster;
+  if (call) {
+    const free = (c: Cell) => map.inBounds(c.x, c.y) && isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y) && !map.isExit(c.x, c.y) && !['pit', 'lava'].includes(kindAt(s, map, c.x, c.y));
+    muster(s, { heroes: party, act: s.act === 2 ? 2 : 1, biome: call.biome }).sort(bySize).forEach((r, i) => {
+      const u = makeUnit(`m${i + 1}_${r.defId}`, r.defId, 0, 0), big = !!UNIT_DEFS[r.defId]!.large;
+      const at = gather(call.at, call.radius ?? 4, free).find((c) => !big || tailFor(s, map, u, c));
+      if (!at) return; // no room for its body here: the fight goes on without it
+      Object.assign(u, { x: at.x, y: at.y, ...(big && { tail: tailFor(s, map, u, at)! }), ...(r.captain && { captain: true }), ...(s.act === 2 && { act: 2 }) });
+      u.maxHp = u.hp = maxHpOf(u);
+      s.units[u.id] = u;
+    });
+  }
   const cru = map.def.mission?.crucible;
   if (cru) for (const u of Object.values(s.units)) if (u.defId === cru.defId) u.tail = { x: 1, y: 1 }; // 2×2 block
   const hearts = map.def.mission?.hearts;
@@ -144,6 +218,7 @@ function populate(s: GameState, map: GameMap): void {
     s.units[cart.id] = cart;
   }
   for (const o of map.initialObjects()) if (!map.def.objects?.some((p) => (p.minHeroes ?? 0) > party && p.x === o.x && p.y === o.y && (p.z ?? 0) === (o.z ?? 0))) s.objects[o.id] = o;
+  setupEncounter(s, map);
   const rifts = map.def.mission?.fissures;
   if (rifts) {
     // each rift is closed by a different attribute, dealt in secret (MISIONES INT-B)
@@ -200,6 +275,7 @@ function populate(s: GameState, map: GameMap): void {
     charges.loose.forEach((c, i) => (s.objects[`charge_${i}`] = { id: `charge_${i}`, kind: 'charge', x: c.x, y: c.y, state: 'loose' }));
     charges.sockets.forEach((c, i) => (s.objects[`socket_${i}`] = { id: `socket_${i}`, kind: 'charge', x: c.x, y: c.y, state: 'empty' }));
   }
+  planArsenal(s);
 }
 
 // LAS MINAS DEL LINGOTE (MISIONES II-1a): the Vein Map, the cave-ins, Tavia and the powder charges
@@ -364,7 +440,7 @@ function refluxStep(ctx: Ctx): void {
 }
 
 /** Every lever of the sluice shows the wing's state. */
-function setSluice(ctx: Ctx, drained: boolean, byId?: string): void {
+export function setSluice(ctx: Ctx, drained: boolean, byId?: string): void {
   ctx.s.flags['drained'] = drained;
   for (const o of Object.values(ctx.s.objects)) {
     if (o.kind !== 'lever') continue;
@@ -444,15 +520,19 @@ function emberAfterMove(ctx: Ctx, u: Unit): void {
 
 /** Saves from before the Hito 03 rules: no fatigue yet and 'frozen' instead of 'immobilized'. */
 export function migrateState(s: GameState): GameState {
+  if (s.dice && !(s.dice in DICE_PROFILES)) delete s.dice; // an experiment since retired: back to the campaign's dice
   if ((s.phase as string) === 'environment') s.phase = 'heroes';
   const clock = getMap(s.mapId).def.clock;
   if (!s.clock && clock) s.clock = { progress: 0, limit: clock.limit };
   s.hollow ??= setupHollow(s, heroes(s).length);
-  for (const u of enemies(s)) if (UNIT_DEFS[u.defId]?.large && !u.tail && !u.dead) u.tail = tailFor(s, getMap(s.mapId), u, u) ?? undefined;
+  // saves from before each wounded was written down: the ones no longer lying there
+  if (s.flags['rescued'] && !s.rescuedIds) s.rescuedIds = getMap(s.mapId).def.mission?.relief?.wounded.slice(0, heroes(s).length).map((_, i) => `wounded_${i}`).filter((id) => !s.objects[id]);
+  for (const u of enemies(s)) if ((UNIT_DEFS[u.defId]?.large || UNIT_DEFS[u.defId]?.size) && !u.tail && !u.dead) u.tail = tailFor(s, getMap(s.mapId), u, u) ?? undefined;
   for (const u of Object.values(s.units)) {
     u.fatigue ??= 0;
     for (const st of u.statuses) if ((st.id as string) === 'frozen') st.id = 'immobilized';
   }
+  migrateKits(s);
   return s;
 }
 
@@ -502,12 +582,23 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     afterHeroAction(ctx);
     return;
   }
+  if (cmd.type === 'mark') {
+    if (!Object.values(s.owners).includes(playerId)) fail('notYourHero');
+    if (s.phase !== 'heroes') fail('waitEnemyPhase');
+    const o = adrift(s, ctx.map).find((x) => x.id === cmd.objectId), def = encounterOf(ctx.map)?.props?.find((p) => p.id === o?.id);
+    if (!o || !def) fail('cannotMark');
+    s.marked = o!.id;
+    ctx.events.push({ type: 'marked', objectId: o!.id });
+    pushLog(ctx, 'marksDrift', { name: ref.text(ctx.map.def.id, def!.name) }, 'info');
+    return;
+  }
   const hero = s.units[cmd.heroId];
   if (!hero || hero.side !== 'hero') fail('unknownHero');
   if (s.owners[hero.id] !== playerId) fail('notYourHero');
   if (s.phase !== 'heroes') fail('waitEnemyPhase');
   // inventory management is free and does not activate the hero
-  if (cmd.type === 'equip' || cmd.type === 'unequip') return cmd.type === 'equip' ? equip(ctx, hero, cmd.itemId) : unequip(ctx, hero, cmd.slot);
+  if (cmd.type === 'equip' || cmd.type === 'unequip') return cmd.type === 'equip' ? equip(ctx, hero, cmd.itemId, cmd.slot) : unequip(ctx, hero, cmd.slot);
+  if (cmd.type === 'hold') return hold(ctx, hero, cmd.abilityId, cmd.on);
 
   // a knocked-down hero's turn holds only Levantarse (§11)
   if (hero.downed && !['activate', 'stand', 'endActivation'].includes(cmd.type)) fail('heroDowned', { hero: U(hero) });
@@ -517,24 +608,28 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   if (cmd.type === 'activate') { ensureActive(ctx, hero); return; }
   if (cmd.type === 'endActivation') {
     if (hero.activated) fail('alreadyActed', { hero: U(hero) });
-    finishActivation(ctx, hero);
+    if (cmd.woundedId !== undefined && !woundedBeside(s, hero.id).some((o) => o.id === cmd.woundedId)) fail('mustBeByWounded');
+    finishActivation(ctx, hero, cmd.woundedId);
     s.activeHeroId = null;
     afterHeroAction(ctx);
     return;
   }
+  if (cmd.type === 'withdraw') return withdraw(ctx);
   ensureActive(ctx, hero);
   switch (cmd.type) {
     case 'move': doMove(ctx, hero, cmd.to); omenAfterHeroMove(ctx, hero); break;
     case 'ability': doAbility(ctx, hero, cmd.abilityId, cmd.target); break;
-    case 'interact': doInteract(ctx, hero, cmd.objectId, cmd.attribute); omenAtInteract(ctx, hero); break;
-    case 'useItem': doUseItem(ctx, hero, cmd.itemId, cmd.targetId); break;
+    case 'interact': doInteract(ctx, hero, cmd.objectId, cmd.attribute); handled(ctx, hero); omenAtInteract(ctx, hero); break;
+    case 'useItem': doUseItem(ctx, hero, cmd.itemId, { unitId: cmd.targetId, cell: cmd.cell }); break;
     case 'revive': doRevive(ctx, hero, cmd.targetId); break;
     case 'rest': doRest(ctx, hero); break;
     case 'stand': doStand(ctx, hero); break;
-    case 'search': doSearch(ctx, hero); omenAtInteract(ctx, hero); break;
+    case 'search': doSearch(ctx, hero); handled(ctx, hero); omenAtInteract(ctx, hero); break;
+    case 'leaveName': leaveName(ctx, hero); break;
   }
-  // a hero with nothing left to do ends automatically, but not with a free feat still in hand or a companion yet to march
-  if (s.phase === 'heroes' && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
+  // a hero with nothing left to do ends automatically, but not with a free feat still in hand, a companion yet to march or
+  // several wounded to choose from
+  if (s.phase === 'heroes' && woundedBeside(s, hero.id).length < 2 && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
     finishActivation(ctx, hero);
     s.activeHeroId = null;
   }
@@ -584,10 +679,12 @@ export function unitAt(s: GameState, x: number, y: number, z?: number): Unit | u
 
 /** Orientation a large monster (§15) can take with its first cell at `at`: the current one if it still fits, else any that does. */
 export function tailFor(s: GameState, map: GameMap, u: Unit, at: Cell): Cell | null {
-  const free = (c: Cell) => isWalkable(s, map, c.x, c.y) && [undefined, u].includes(unitAt(s, c.x, c.y, 0)) && !(c.x === at.x && c.y === at.y);
-  const dirs = u.tail ? [u.tail, ...ORTHOGONAL] : ORTHOGONAL;
-  return dirs.find((d) => free({ x: at.x + d.x, y: at.y + d.y })) ?? null;
+  const free = (c: Cell) => (c.x === at.x && c.y === at.y) || (isWalkable(s, map, c.x, c.y) && [undefined, u].includes(unitAt(s, c.x, c.y, 0)));
+  const size = UNIT_DEFS[u.defId]?.size, turns = size ? bodies(size) : ORTHOGONAL;
+  return (u.tail ? [u.tail, ...turns] : turns).find((d) => cellsOf({ x: at.x, y: at.y, tail: d }).every(free)) ?? null;
 }
+/** Every way a block of that size can lie with one corner on its cell. */
+const bodies = ([w, l]: [number, number]): Cell[] => [[w - 1, l - 1], ...(w === l ? [] : [[l - 1, w - 1]])].flatMap(([x, y]) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => ({ x: x * i, y: y * j })));
 
 /** Large monsters suffer a pit or lava only when every cell they cover is one (§15). */
 function terrainKindOf(ctx: Ctx, u: Unit, at: Cell): string {
@@ -616,7 +713,7 @@ function ensureActive(ctx: Ctx, hero: Unit): void {
   if (!turnBlock(s).includes(hero.id)) fail('notYourTurn', { hero: U(hero) });
   if (s.activeHeroId) {
     const cur = s.units[s.activeHeroId];
-    const untouched = cur.ap === startAp(cur) && cur.move === 0 && cur.usedThisActivation.every((x) => x === TURN);
+    const untouched = cur.ap === startAp(cur) && cur.move === (cur.gift ?? 0) && cur.usedThisActivation.every((x) => x === TURN);
     if (!untouched) fail('finishActivation', { hero: U(cur) });
   }
   s.activeHeroId = hero.id;
@@ -650,16 +747,25 @@ function startTurn(ctx: Ctx, hero: Unit, hexes = true): void {
     pushLog(ctx, 'statusDamage', { unit: U(hero), status: ref.status('burning') }, 'combat');
     dealDamage(ctx, hero, 1, 'burning', true);
   }
+  if (!hero.downed) { specTurnStart(ctx, hero); moment(ctx, hero, 'turnStart'); hero.gift = hero.move; }
   if (hexes) omenAtHeroTurn(ctx, hero);
 }
 
+/** The wounded this hero would lift by ending the turn here (MissionDef.relief): none without the ward token. With no choice
+ *  made it is the first, by id: the order in which the map lists them. */
+export function woundedBeside(s: GameState, heroId: string): MapObject[] {
+  const hero = s.units[heroId], map = getMap(s.mapId);
+  if (!hero || !living(hero) || !hero.inventory.includes('ward_token')) return [];
+  return Object.values(s.objects).filter((o) => o.kind === 'wounded' && meleeReaches(map, hero, o)).sort((a, b) => a.id.localeCompare(b.id));
+}
+
 /** The hero carrying the ward token, ending a turn next to the wounded, lifts one of them (MissionDef.relief). */
-function liftWounded(ctx: Ctx, hero: Unit): void {
-  const { s } = ctx;
-  if (!hero.inventory.includes('ward_token')) return;
-  const o = Object.values(s.objects).find((x) => x.kind === 'wounded' && far(s, x, hero) <= 1);
+function liftWounded(ctx: Ctx, hero: Unit, chosen?: string): void {
+  const { s } = ctx, near = woundedBeside(s, hero.id);
+  const o = near.find((x) => x.id === chosen) ?? near[0];
   if (!o) return;
   delete s.objects[o.id];
+  (s.rescuedIds ??= []).push(o.id);
   const n = (Number(s.flags['rescued']) || 0) + 1;
   s.flags['rescued'] = n;
   ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
@@ -667,7 +773,7 @@ function liftWounded(ctx: Ctx, hero: Unit): void {
 }
 
 /** Turn end (§4, §8): Descansar clears fatigue, tests end Burning, Immobilized and Weakened, Stunned wears off, lava kills. */
-function finishActivation(ctx: Ctx, hero: Unit): void {
+function finishActivation(ctx: Ctx, hero: Unit, woundedId?: string): void {
   if (!hero.usedThisActivation.includes(TURN)) startTurn(ctx, hero, false); // a skipped turn draws no hexes
   // a skipped turn still brings a hidden hero back, on its token or beside it
   if (hero.hidden && !hero.usedThisActivation.includes('vanish')) reappear(ctx, hero);
@@ -681,7 +787,10 @@ function finishActivation(ctx: Ctx, hero: Unit): void {
     hero.fatigue = Math.max(0, hero.fatigue - 2);
     capacity(ctx, hero, 'capGuard');
   }
-  liftWounded(ctx, hero);
+  specTurnEnd(ctx, hero);
+  moment(ctx, hero, 'turnEnd');
+  delete hero.slow;
+  liftWounded(ctx, hero, woundedId);
   if (hero.usedThisActivation.includes('rest')) hero.fatigue = 0;
   const tests: [StatusId, Attribute][] = [['burning', 'instinct'], ['immobilized', 'strength'], ['weakened', 'will']];
   for (const [st, attr] of tests) if (hasStatus(hero, st) && attributeTest(ctx, hero, attr)) removeStatus(ctx, hero, st);
@@ -690,11 +799,13 @@ function finishActivation(ctx: Ctx, hero: Unit): void {
 }
 
 /** Attribute test (§9): heroes roll steel + obsidian and pass with no more ▲ than the attribute; monsters always fail. */
-export function attributeTest(ctx: Ctx, u: Unit, attr: Attribute): boolean {
+/** `hushed`: the chronicle says nothing of it (somebody out of everyone's sight). */
+export function attributeTest(ctx: Ctx, u: Unit, attr: Attribute, hushed = false): boolean {
   if (!unitDef(u).attributes) return false; // plain monsters fail every test (§9)
-  const shields = countSymbols(rollDice(ctx.s, TEST_DICE)).shield;
-  const ok = shields <= attributeOf(u, attr);
-  pushLog(ctx, ok ? 'testPassed' : 'testFailed', { unit: U(u), attribute: { msg: { key: `attr_${attr}` as MsgKey } }, n: shields }, 'info');
+  const dice = rollDice(ctx.s, TEST_DICE), shields = countSymbols(dice).shield, limit = attributeOf(u, attr);
+  const ok = shields <= limit;
+  ctx.events.push({ type: 'test', unitId: u.id, attribute: attr, dice, shields, limit, passed: ok });
+  if (!hushed) pushLog(ctx, ok ? 'testPassed' : 'testFailed', { unit: U(u), attribute: { msg: { key: `attr_${attr}` as MsgKey } }, n: shields }, 'info');
   return ok;
 }
 
@@ -718,8 +829,11 @@ export function freeSpots(s: GameState, map: GameMap, c: Cell, r: number): Cell[
     .filter((p) => isWalkable(s, map, p.x, p.y, p.z) && !unitAt(s, p.x, p.y, p.z ?? 0) && map.underground(p.x, p.y, p.z) === map.underground(c.x, c.y, c.z)).sort((a, b) => gap(a) - gap(b));
 }
 
+/** Within `n` cells, height included where the map counts it, and with no rock in between. */
+const within = (ctx: Ctx, a: Spot, b: Spot, n: number) => distance(ctx.map, a, b) <= n && !rockBetween(ctx.s, ctx.map, a, b);
+
 /** Closest walkable, unoccupied cell to `from` (rings of growing Chebyshev distance) that passes `ok`. */
-function nearestFree(ctx: Ctx, from: Cell, ok: (c: Cell) => boolean = () => true): Cell | undefined {
+export function nearestFree(ctx: Ctx, from: Cell, ok: (c: Cell) => boolean = () => true): Cell | undefined {
   const { s, map } = ctx;
   for (let r = 1; r < Math.max(map.width, map.height); r++) {
     const c = freeSpots(s, map, from, r).find((p) => chebyshev(p, from) === r && ok(p));
@@ -734,7 +848,8 @@ export function spendAp(hero: Unit, n = 1): void {
 }
 
 export function addStatus(ctx: Ctx, u: Unit, id: StatusId, rounds: number, value?: number): void {
-  if (u.dead || u.side === 'npc') return;
+  if (u.dead || u.side === 'npc' || (id === 'shielded' && cannotShield(u)) || resists(u, id)) return;
+  if (id === 'shielded') delete u.wardBy; // whoever gives it signs it afterwards
   const cur = u.statuses.find((x) => x.id === id);
   if (cur) {
     cur.rounds = Math.max(cur.rounds, rounds);
@@ -748,7 +863,7 @@ export function addStatus(ctx: Ctx, u: Unit, id: StatusId, rounds: number, value
   ctx.events.push({ type: 'status', targetId: u.id, status: id, added: true, rounds: final.rounds, value: final.value });
 }
 
-function removeStatus(ctx: Ctx, u: Unit, id: StatusId): void {
+export function removeStatus(ctx: Ctx, u: Unit, id: StatusId): void {
   const i = u.statuses.findIndex((x) => x.id === id);
   if (i < 0) return;
   u.statuses.splice(i, 1);
@@ -769,25 +884,43 @@ function surgeon(ctx: Ctx, by: Unit, target: Unit): void {
   heal(ctx, by, by, 2);
 }
 
+/** Captain's debt (§2): when another hero falls within 3 cells of its bearer, the bearer recovers 3 ♥ and 2 fatigue. */
+function captainsDebt(ctx: Ctx, fallen: Unit): void {
+  for (const h of heroes(ctx.s)) {
+    if (h === fallen || !living(h) || !has(h, 'captains_debt') || chebyshev(h, fallen) > 3) continue;
+    h.fatigue = Math.max(0, h.fatigue - 2);
+    capacity(ctx, h, 'capDebt', { target: U(fallen) }, fallen);
+    heal(ctx, h, h, 3);
+  }
+}
+
 function stat(s: GameState, id: string): HeroStats | undefined { return s.stats[id]; }
+
+/** Whoever attacks or harms it brings a still guard back to its duty. */
+function stir(ctx: Ctx, u: Unit): void {
+  if (!u.still) return;
+  delete u.still;
+  pushLog(ctx, 'stillWakes', { unit: U(u) }, 'danger');
+}
 
 /** Applies damage after dice (shielded absorbs first). Returns damage actually taken. */
 export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, emit: boolean): { taken: number; absorbed: number } {
+  stir(ctx, target);
   if (raw > 0 && echoShielded(ctx.s, ctx.map, target)) {
     pushLog(ctx, ctx.map.def.mission?.hearts ? 'heartUnharmed' : 'echoUnharmed', { unit: U(target) }, 'info');
     if (emit) ctx.events.push({ type: 'damage', targetId: target.id, amount: 0, hpAfter: target.hp, source, killed: false, downed: false });
     return { taken: 0, absorbed: 0 };
   }
-  let absorbed = 0;
+  let absorbed = 0, spent = false;
   const sh = hasStatus(target, 'shielded');
   if (sh && raw > 0) {
     absorbed = Math.min(sh.value ?? 0, raw);
     sh.value = (sh.value ?? 0) - absorbed;
-    if ((sh.value ?? 0) <= 0) removeStatus(ctx, target, 'shielded');
+    if ((sh.value ?? 0) <= 0) { removeStatus(ctx, target, 'shielded'); spent = true; }
   }
-  const taken = Math.max(0, raw - absorbed);
+  const taken = Math.max(0, raw - absorbed), before = ctx.events.length;
   target.hp = Math.max(0, target.hp - taken);
-  const killed = target.hp <= 0;
+  const killed = target.hp <= 0, was = (target.hp + taken) / maxHpOf(target);
   if (killed) onZeroHp(ctx, target);
   const mirrors = ctx.map.def.mission?.mirrors;
   if (killed && mirrors && target.defId === mirrors.defId) {
@@ -795,43 +928,62 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
     if (target.trueMirror && herald) pushLog(ctx, 'mirrorTrue', { unit: U(herald) }, 'system');
     else if (!target.trueMirror) pushLog(ctx, 'mirrorFalse', {}, 'info');
   }
-  if (emit) ctx.events.push({ type: 'damage', targetId: target.id, amount: taken, hpAfter: target.hp, source, killed: target.dead, downed: target.downed });
+  if (emit) ctx.events.splice(before, 0, { type: 'damage', targetId: target.id, amount: taken, hpAfter: target.hp, source, killed: target.dead, downed: target.downed });
   if (target.side === 'hero') { const st = stat(ctx.s, target.id); if (st) st.damageBlocked += absorbed; }
-  if (isBoss(target) && !target.dead) checkBossPhases(ctx, target);
+  // a herald whose encounter writes its phases has only those
+  if (target.side === 'enemy' && !target.dead && taken) fire(ctx, { type: 'hurt', defId: target.defId, from: was, to: target.hp / maxHpOf(target) });
+  if (taken > 0) heroHurt(ctx, target);
+  if (spent) shieldEnded(ctx, target);
+  if (isBoss(target) && !target.dead && !encounterOf(ctx.map)?.triggers?.some((t) => t.on.type === 'hurt' && t.on.defId === target.defId)) checkBossPhases(ctx, target);
+  if (raw > 0) afterHarm(ctx, target, absorbed > 0 && !hasStatus(target, 'shielded'));
   return { taken, absorbed };
 }
 
 function onZeroHp(ctx: Ctx, u: Unit): void {
   if (u.side === 'hero') {
     if (!u.downed) {
+      const up = gearStand(ctx, u);
+      if (up) { u.hp = Math.min(maxHpOf(u), up); return; }
       dropEmber(ctx, u);
+      dropQuestItems(ctx, u);
       u.downed = true;
       u.statuses = [];
+      heroFell(ctx, u);
       u.fatigue = staminaOf(u);
       pushLog(ctx, 'fallsUnconscious', { unit: U(u) }, 'danger');
+      captainsDebt(ctx, u);
       drawOmen(ctx); // the Hollow draws for every hero it knocks down (§16)
       if (ctx.s.activeHeroId === u.id) { ctx.s.activeHeroId = null; finishActivation(ctx, u); }
     }
   } else if (!u.dead) {
+    const up = gearStand(ctx, u);
+    if (up) { u.hp = Math.min(maxHpOf(u), up); return; }
     dropEmber(ctx, u);
+    if (u.carries) { dropLoad(ctx, u); pushLog(ctx, 'bearerDrops', { unit: U(u) }, 'loot'); }
     u.dead = true;
     u.statuses = [];
     pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
     if (u.side === 'npc' && ctx.map.def.mission?.escort) { hollowWins(ctx, 'escortLost'); return; }
-    if (u.side === 'npc' && u.defId === ctx.map.def.mission?.ward?.defId) { hollowWins(ctx, 'wardLost'); return; }
+    if (u.side === 'npc' && u.defId === ctx.map.def.mission?.ward?.defId) { hollowWins(ctx, 'wardLost', { unit: U(u) }); return; }
     const pr = ctx.map.def.mission?.prisoners;
     if (u.side === 'npc' && pr && u.defId === pr.defId) {
       const n = (Number(ctx.s.flags['offered']) || 0) + 1;
       ctx.s.flags['offered'] = n;
-      pushLog(ctx, 'prisonerDies', { unit: U(u), n, total: pr.needed }, 'danger');
-      if (n >= pr.needed) hollowWins(ctx, 'prisonersLost');
+      const most = Math.min(pr.needed, pr.cells.length - pr.needed + 1);
+      pushLog(ctx, 'prisonerDies', { unit: U(u), n, total: most }, 'danger');
+      if (n >= most) hollowWins(ctx, 'prisonersLost');
       return;
     }
     if (u.side === 'npc') return;
     ctx.s.enemiesKilled++;
+    enemyFell(ctx, u);
+    const quiet = silence(ctx.s, u);
+    if (quiet) pushLog(ctx, 'relicSilenced', { item: ref.relic(quiet), unit: U(u) }, 'system');
+    fieldMoment(ctx, 'fell', { fallen: u });
+    if (encounterOf(ctx.map)) { if (isBoss(u)) bossLine(ctx, u, 'defeated', 'bossDefeatedGeneric', 'system'); fire(ctx, { type: 'killed', defId: u.defId }); return; }
     const kind = ctx.map.def.mission?.destroy;
-    if (kind === u.defId) {
-      const left = enemies(ctx.s).filter((e) => !e.dead && e.defId === kind).length;
+    if (kind === u.defId || kind === '*') {
+      const left = enemies(ctx.s).filter((e) => !e.dead && (kind === '*' || e.defId === kind)).length;
       const total = ctx.s.objective.total;
       setObjective(ctx, ctx.s.objective.id, total - left);
       ctx.s.objective.total = total; // a group sized by the party (MissionDef.relief) keeps its own count
@@ -856,6 +1008,7 @@ export function heal(ctx: Ctx, source: Unit, target: Unit, amount: number, dice?
   ctx.events.push({ type: 'heal', sourceId: source.id, targetId: target.id, amount: healed, hpAfter: target.hp, dice });
   const st = stat(ctx.s, source.id);
   if (st && source.side === 'hero') st.healing += healed;
+  if (healed > 0 && target !== source && source.side === 'hero' && living(source)) moment(ctx, source, 'heal', { ally: target });
   return healed;
 }
 
@@ -878,23 +1031,27 @@ export function neededRange(attacker: Cell, target: Cell, a: AbilityDef, map?: G
 }
 
 /** One roll against several targets (§7.2): each defends on its own; the ✦ fatigue recovery happens once. */
-export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityDef, opts: { center?: Cell; ignoreRange?: boolean } = {}): void {
+export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityDef, opts: { center?: Cell; ignoreRange?: boolean; bonus?: number } = {}): void {
   if (!victims.length) return;
-  const first = opts.center ?? victims[0]!;
-  const rolled = secondReading(ctx, attacker, rollAttack(ctx, attacker, a), opts.ignoreRange ? 0 : neededRange(attacker, first, a, ctx.map));
-  for (const v of victims) if (!v.dead) resolveAttack(ctx, attacker, v, a, { ...opts, rolled });
-  recoverByEmber(ctx, attacker, a, rolled, opts.center ?? victims[0], opts.ignoreRange);
+  const first = opts.center ?? victims[0]!, ease = rangeBonusOf(ctx.s, ctx.map, attacker, a);
+  const need = opts.ignoreRange ? 0 : Math.max(0, neededRange(attacker, first, a, ctx.map) - ease);
+  const rerolls: Reroll[] = [];
+  const rolled = gearReroll(ctx, attacker, a, secondReading(ctx, attacker, rollAttack(ctx, attacker, a), need, rerolls), need, rerolls);
+  const extra = victims.map((v) => bonusOf(ctx.s, ctx.map, attacker, v, a)); // one attack: what it spends counts for all of them
+  spendBonus(ctx, attacker, victims, a, isMiss(rolled, need));
+  let wounded = 0;
+  ctx.swept = new Set();
+  victims.forEach((v, i) => { if (!v.dead && resolveAttack(ctx, attacker, v, a, { ...opts, rolled, rerolls, ease, extra: extra[i] }) > 0) wounded++; });
+  delete ctx.swept;
+  afterSweep(ctx, attacker, wounded);
+  recoverByEmber(ctx, attacker, a, rolled, opts.center ?? victims[0], opts.ignoreRange, ease);
 }
 
-/** ✦ effects paid in order damage, pierce, status, heal; returns what is bought and the embers left. */
-function spendEmbers(a: AbilityDef, embers: number, em: { damage?: number; pierce?: number; heal?: number } | undefined = a.ember) {
-  let left = embers;
-  const buy = (want: boolean) => (want && left > 0 ? (left--, true) : false);
-  const damage = buy(!!em?.damage) ? em!.damage! : 0;
-  const pierce = buy(!!em?.pierce) ? em!.pierce! : 0;
-  const status = a.applies?.ember ? buy(true) : true;
-  const heal = buy(!!em?.heal) ? em!.heal! : 0;
-  return { damage, pierce, status, heal, left };
+/** Throws one die of a roll again and writes down what it was. */
+export function rerollDie(ctx: Ctx, rolled: DieRoll[], index: number, by: Reroll['by'], log: Reroll[]): DieRoll[] {
+  const again = rollDice(ctx.s, [rolled[index]!.die])[0]!;
+  log.push({ index, from: rolled[index]!.face, to: again.face, by });
+  return rolled.map((r, k) => (k === index ? again : r));
 }
 
 function isMiss(rolled: DieRoll[], need: number): boolean {
@@ -906,16 +1063,16 @@ function isMiss(rolled: DieRoll[], need: number): boolean {
  * Second reading (§2): once per round, after rolling an attack, one of its dice is rolled again and the new face stays.
  * Used on its own when it helps: a ✕, a shot that falls short, or a power die that came up empty.
  */
-function secondReading(ctx: Ctx, attacker: Unit, rolled: DieRoll[], need: number): DieRoll[] {
+function secondReading(ctx: Ctx, attacker: Unit, rolled: DieRoll[], need: number, log: Reroll[]): DieRoll[] {
   if (attacker.side !== 'hero' || !has(attacker, 'second_reading') || attacker.usedThisActivation.includes('second_reading')) return rolled;
   const c = countSymbols(rolled), of = (r: DieRoll) => countSymbols([r]);
   const i = c.miss ? rolled.findIndex((r) => of(r).miss > 0)
     : c.range < need ? rolled.reduce((low, r, k) => (of(r).range < of(rolled[low]!).range ? k : low), 0)
-    : rolled.findIndex((r) => r.die !== 'ivory' && !of(r).damage && !of(r).ember && c.range - of(r).range >= need);
+    : rolled.findIndex((r) => !isAttackDie(r) && !of(r).damage && !of(r).ember && c.range - of(r).range >= need);
   if (i < 0) return rolled;
   attacker.usedThisActivation.push('second_reading');
   capacity(ctx, attacker, 'capReread');
-  return rolled.map((r, k) => (k === i ? rollDice(ctx.s, [r.die])[0]! : r));
+  return rerollDie(ctx, rolled, i, 'second_reading', log);
 }
 
 /** Sidestep (§2): hurt by a monster, the hero slips to the neighbouring cell with the fewest monsters beside it, if that is better. */
@@ -940,83 +1097,98 @@ function bellyLaugh(ctx: Ctx, attacker: Unit): void {
   by.laughed = ctx.s.round;
   attacker.fatigue--;
   capacity(ctx, by, 'capLaugh', { target: U(attacker) }, attacker);
+  laughed(ctx, by, attacker);
 }
 
 /** A hero may spend one leftover ✦ per attack to recover 1 fatigue (§7.2). */
-function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll[], target: Cell, ignoreRange?: boolean): void {
+function recoverByEmber(ctx: Ctx, attacker: Unit, a: AbilityDef, rolled: DieRoll[], target: Cell, ignoreRange?: boolean, ease = 0): void {
+  const taken = ctx.gearEmbers ?? 0;
+  delete ctx.gearEmbers;
   if (attacker.side !== 'hero') return;
-  if (isMiss(rolled, ignoreRange ? 0 : neededRange(attacker, target, a, ctx.map))) return bellyLaugh(ctx, attacker);
-  let left = spendEmbers(a, countSymbols(rolled).ember).left;
+  if (isMiss(rolled, ignoreRange ? 0 : Math.max(0, neededRange(attacker, target, a, ctx.map) - ease))) { bellyLaugh(ctx, attacker); return moment(ctx, attacker, 'miss', { a }); }
+  let left = spendEmbers(a, countSymbols(rolled).ember).left - taken;
   // War litany (§2): near the chaplain a ✦ also buys 1 ♥ back
-  const chaplain = left > 0 && attacker.hp < maxHpOf(attacker) && heroes(ctx.s).find((h) => living(h) && has(h, 'war_litany') && far(ctx.s, h, attacker) <= 3);
+  const chaplain = left > 0 && attacker.hp < maxHpOf(attacker) && heroes(ctx.s).find((h) => living(h) && has(h, 'war_litany') && within(ctx, h, attacker, 3));
   if (chaplain) { left--; capacity(ctx, chaplain, 'capLitany', { target: U(attacker) }, attacker); heal(ctx, chaplain, attacker, 1); }
   if (left > 0 && attacker.fatigue > 0) attacker.fatigue--;
 }
 
 /** What a ✦ buys for this attacker: its own sheet's (§15) or the card's. A craven monster spends none away from a captain or a herald. */
-function embersFor(s: GameState, attacker: Unit, a: AbilityDef): { damage?: number; pierce?: number; heal?: number; range?: number; mute?: boolean } | undefined {
+export function embersFor(ctx: Ctx, attacker: Unit, a: AbilityDef): (EmberPrices & NonNullable<MonsterTier['ember']>) | undefined {
   const tier = tierOf(attacker);
   if (!tier) return a.ember;
-  if (hasTrait(attacker, 'craven') && !enemies(s).some((x) => !x.dead && x.id !== attacker.id && (x.captain || isBoss(x)) && far(s, x, attacker) <= 3)) return { mute: true };
+  if (hasTrait(attacker, 'craven') && !enemies(ctx.s).some((x) => !x.dead && x.id !== attacker.id && (x.captain || isBoss(x)) && within(ctx, x, attacker, 3))) return { mute: true };
   return tier.ember;
 }
-/** Reach bought with one ✦ when the shot would fall short and that ✦ makes it arrive. */
-function stretch(em: ReturnType<typeof embersFor>, rolled: DieRoll[], need: number): number {
-  const c = countSymbols(rolled), r = em?.range ?? 0;
-  return r && c.ember > 0 && c.range < need && c.range + r >= need ? r : 0;
-}
-
 /** Howl (§15): every hero within 3 cells tests Will; forced fatigue that does not fit becomes harm (§6). */
 export function howl(ctx: Ctx, e: Unit): void {
   ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: 'howl', style: 'support' });
   pushLog(ctx, 'howls', { unit: U(e) }, 'danger');
   for (const h of heroes(ctx.s)) {
-    if (!living(h) || far(ctx.s, h, e) > (ABILITIES['howl'].radius ?? 3) || attributeTest(ctx, h, 'will')) continue;
+    if (!living(h) || !within(ctx, h, e, ABILITIES['howl'].radius ?? 3) || attributeTest(ctx, h, 'will')) continue;
     if (h.fatigue < staminaOf(h)) h.fatigue++; else dealDamage(ctx, h, 1, e.id, true);
   }
 }
 
 const weight = (dice: DieType[]) => dice.reduce((n, d) => n + ({ ash: 1, steel: 2, obsidian: 3 } as Partial<Record<DieType, number>>)[d]!, 0);
 
-export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; center?: Cell; ignoreRange?: boolean } = {}): number {
+export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: AbilityDef, opts: { rolled?: DieRoll[]; rerolls?: Reroll[]; center?: Cell; ignoreRange?: boolean; bonus?: number; ease?: number; extra?: Bonus } = {}): number {
   const { s } = ctx;
+  const rerolls = opts.rerolls ?? [];
+  stir(ctx, target);
   face(attacker, target);
   let atk = opts.rolled ?? rollAttack(ctx, attacker, a, target);
-  const em = embersFor(s, attacker, a);
-  const reach = opts.ignoreRange ? 0 : neededRange(attacker, opts.center ?? target, a, ctx.map);
-  if (!opts.rolled) atk = secondReading(ctx, attacker, atk, reach);
-  let needRange = reach - stretch(em, atk, reach);
+  const edge = edgeOf(ctx, attacker, target, a);
+  if (edge.reread) atk = reread(s, atk, rerolls);
+  const sheet = embersFor(ctx, attacker, a);
+  const em: typeof sheet = sheet && BEASTS[attacker.defId] ? beastEmber(ctx, attacker, target, sheet, atk) : sheet;
+  const ease = opts.ease ?? rangeBonusOf(s, ctx.map, attacker, a);
+  const reach = opts.ignoreRange ? 0 : Math.max(0, neededRange(attacker, opts.center ?? target, a, ctx.map) - edge.range - ease);
+  if (!opts.rolled) atk = gearReroll(ctx, attacker, a, secondReading(ctx, attacker, atk, reach, rerolls), reach, rerolls);
+  const asked = () => reach - stretch(em, countSymbols(atk), reach);
+  let needRange = asked();
   // omens on a single-target roll (§16): a missed monster may roll again; a hero's felling blow meets Doubt or Gravestone Skin
   let omenDefense: DieType[] = [];
   if (!opts.rolled) {
-    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) { atk = rollDice(s, attackDiceOf(attacker, a, s)); needRange = reach - stretch(em, atk, reach); }
+    // the whole attack again, without the dice an omen or Blessed had added to the first throw
+    if (isMiss(atk, needRange) && omenMonsterMissed(ctx, attacker, target)) {
+      const first = atk;
+      atk = rollDice(s, attackDiceOf(attacker, a, s));
+      atk.forEach((r, index) => { if (first[index]?.die === r.die) rerolls.push({ index, from: first[index]!.face, to: r.face, by: 'omen' }); });
+      needRange = asked();
+    }
     if (!isMiss(atk, needRange)) {
       const c = countSymbols(atk);
       const o = omenAgainstHeroHit(ctx, attacker, target, atk, c.damage + spendEmbers(a, c.ember).damage >= target.hp);
-      if (o.reroll) { const i = atk.findIndex((r) => r.die === 'ivory'); atk = atk.map((r, k) => (k === i ? rollDice(s, ['ivory'])[0]! : r)); needRange = reach - stretch(em, atk, reach); }
+      if (o.reroll) { atk = rerollDie(ctx, atk, atk.findIndex(isAttackDie), 'omen', rerolls); needRange = asked(); }
       omenDefense = o.defense;
     }
   }
   const ac = countSymbols(atk);
   const miss = isMiss(atk, needRange);
+  const extra = opts.extra ?? bonusOf(s, ctx.map, attacker, target, a), linked = attacker.side === 'enemy' ? linkedBy(s, target) : undefined;
+  if (!opts.extra) spendBonus(ctx, attacker, [target], a, miss);
+  if (!miss) delete target.guard;
+  const aid = !miss && attacker.side === 'enemy' && ac.damage > 0 ? beforeDefence(ctx, target) : undefined;
   // Borrowed cover (§2): next to another hero, its best neighbour's defence dice are added to its own
   const cover = !miss && has(target, 'borrowed_cover')
-    ? heroes(s).filter((h) => h !== target && living(h) && far(s, h, target) <= 1).map((h) => ({ h, dice: defenseDiceOf(h, attacker) })).sort((p, q) => weight(q.dice) - weight(p.dice))[0] : undefined;
+    ? heroes(s).filter((h) => h !== target && living(h) && within(ctx, h, target, 1)).map((h) => ({ h, dice: defenseDiceOf(h, attacker) })).sort((p, q) => weight(q.dice) - weight(p.dice))[0] : undefined;
   if (cover) capacity(ctx, target, 'capCover', { hero: U(cover.h) }, cover.h);
-  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target, attacker), ...omenDefense, ...(cover?.dice ?? [])]);
+  const def = miss ? [] : rollDice(s, [...defenseDiceOf(target, attacker), ...omenDefense, ...(cover?.dice ?? []), ...(aid?.steel ? ['steel' as const] : [])]);
   const fx = spendEmbers(a, miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0), em);
   // Rescoldo (§2): a monster within 3 cells of its bearer loses 1 ♥ from its attack, never below 1; two bearers do not add up
-  const hushed = attacker.side === 'enemy' && heroes(s).some((h) => living(h) && has(h, 'ember_hush') && far(s, h, attacker) <= 3);
-  const rolledHarm = ac.damage + fx.damage;
+  const hushed = attacker.side === 'enemy' && heroes(s).some((h) => living(h) && has(h, 'ember_hush') && within(ctx, h, attacker, 3));
+  const bought = miss ? { damage: 0, pierce: 0, spent: 0 } : gearEmbers(ctx, attacker, target, a, fx.left, countSymbols(def).shield + extra.armor + (aid?.armor ?? 0) - (a.pierce ?? 0) - fx.pierce - edge.pierce - extra.pierce);
+  const rolledHarm = ac.damage + fx.damage + edge.damage + (opts.bonus ?? 0) + extra.damage + bought.damage;
   const attack = hushed && rolledHarm > 1 ? rolledHarm - 1 : rolledHarm;
-  const pierce = (a.pierce ?? 0) + fx.pierce;
-  let defense = countSymbols(def).shield;
+  const pierce = (a.pierce ?? 0) + fx.pierce + edge.pierce + extra.pierce + bought.pierce;
+  let defense = miss ? 0 : countSymbols(def).shield + extra.armor + (aid?.armor ?? 0);
   // Storm ward (§2): a blank face among the defence dice is worth 1 ▲
   if (has(target, 'storm_ward') && def.some((r) => !countSymbols([r]).shield)) { defense++; capacity(ctx, target, 'capWard'); }
   // partial cover against shots (rules.coverShields)
   if (!miss && a.style !== 'melee' && !opts.center && hasCover(s, ctx.map, attacker, target)) { defense += ctx.map.rules.coverShields; pushLog(ctx, 'inCover', { unit: U(target), n: ctx.map.rules.coverShields }, 'info'); }
   // Pack (MISIONES §5.1): +1 when another monster of the same kind stands next to the target
-  const pack = !miss && a.special === 'pack' && enemies(s).some((x) => x.id !== attacker.id && !x.dead && x.defId === attacker.defId && far(s, x, target) <= 1) ? 1 : 0;
+  const pack = !miss && a.special === 'pack' && enemies(s).some((x) => x.id !== attacker.id && !x.dead && x.defId === attacker.defId && within(ctx, x, target, 1)) ? 1 : 0;
   if (target.armed === 'eye_of_storm' && !miss && attack + pack > Math.max(0, defense - pierce)) {
     delete target.armed;
     ctx.events.push({ type: 'abilityCast', unitId: target.id, abilityId: 'eye_of_storm', style: 'support' });
@@ -1027,21 +1199,26 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   // an oil flask burns into the next hit on a mission target (MISIONES I-3)
   const oil = !miss && attacker.side === 'hero' && target.defId === ctx.map.def.mission?.destroy ? attacker.inventory.indexOf('oil_flask') : -1;
   if (oil >= 0) attacker.inventory.splice(oil, 1);
-  let raw = miss ? 0 : Math.max(0, attack + pack + (oil >= 0 ? 2 : 0) - effDef);
+  let raw = soften(ctx, target, attacker, a, miss ? 0 : Math.max(0, attack + pack + (oil >= 0 ? 2 : 0) - effDef));
+  if (linked) raw = throughBond(ctx, target, raw);
   // River calm (§2): harm from an attack is taken as fatigue while any Aliento is left
   if (has(target, 'river_calm')) {
     const soaked = Math.min(Math.max(0, raw - (hasStatus(target, 'shielded')?.value ?? 0)), staminaOf(target) - target.fatigue);
     if (soaked > 0) { raw -= soaked; target.fatigue += soaked; capacity(ctx, target, 'capRiver', { n: soaked }); }
   }
+  const before = ctx.events.length; // the blow is told before all that it brings about
+  const share = shareOf(ctx, target, attacker, raw);
+  if (share) raw -= share.n;
   const { taken, absorbed } = dealDamage(ctx, target, raw, attacker.id, false);
   const breakdown: AttackBreakdown = {
-    attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
+    profile: profileIdOf(s), attackDice: atk, defenseDice: def, ...(rerolls.length ? { rerolls } : {}), attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
     shieldAbsorbed: absorbed, damage: taken,
   };
-  ctx.events.push({
+  ctx.events.splice(before, 0, {
     type: 'attack', attackerId: attacker.id, targetId: target.id, abilityId: a.id,
     style: a.style === 'support' ? 'magic' : a.style, breakdown, hpAfter: target.hp, killed: target.dead, downed: target.downed,
   });
+  if (share) takeShare(ctx, target, share);
   if (attacker.side === 'hero') {
     const st = stat(s, attacker.id)!;
     st.damageDealt += taken;
@@ -1059,42 +1236,65 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   // status on hit: at least 1 ♥ through the defence (§7.3)
   if (a.applies && fx.status && taken > 0 && !target.dead && !target.downed) addStatus(ctx, target, a.applies.status, a.applies.rounds, a.applies.value);
   if (fx.heal && attacker.side === 'hero') {
-    const ally = heroes(s).filter((h) => living(h) && far(s, h, attacker) <= 3).sort((p, q) => (p.hp - maxHpOf(p)) - (q.hp - maxHpOf(q)))[0];
+    const ally = heroes(s).filter((h) => living(h) && within(ctx, h, attacker, 3)).sort((p, q) => (p.hp - maxHpOf(p)) - (q.hp - maxHpOf(q)))[0];
     if (ally) heal(ctx, attacker, ally, fx.heal + healBonusOf(attacker));
   }
   if (a.special === 'knockback' && taken > 0 && !target.dead && !target.downed) knockback(ctx, attacker, target);
   // ✦ Atraer: a second ember left over after the status drags the target in
   // the Jailer's hook needs a spare ✦; the Drowned's long arms always drag (MISIONES §5.1)
   if (((a.special === 'pull' && fx.left > 0) || a.special === 'drag') && taken > 0 && !target.dead && !target.downed) pull(ctx, attacker, target, a.special === 'drag' ? 1 : 2);
+  if (attacker.side === 'hero') afterHeroAttack(ctx, attacker, target, a, taken);
+  const paid = bought.spent + gearStruck(ctx, attacker, target, a, taken, fx.left - bought.spent);
+  if (paid) ctx.gearEmbers = Math.max(ctx.gearEmbers ?? 0, paid);
+  afterBlow(ctx, attacker, target, a, breakdown, fx.left > 0 ? em?.then : undefined);
   if (isBoss(target) && target.dead) bossDefeated(ctx, target);
-  if (!opts.rolled) recoverByEmber(ctx, attacker, a, atk, opts.center ?? target, opts.ignoreRange);
+  if (!opts.rolled) recoverByEmber(ctx, attacker, a, atk, opts.center ?? target, opts.ignoreRange, ease);
   if (taken > 0 && attacker.side === 'enemy' && living(target) && has(target, 'sidestep') && s.phase === 'enemies') sidestep(ctx, target, attacker);
+  if (attacker.side === 'enemy' && target.side === 'hero' && s.phase === 'enemies') afterEnemyAttack(ctx, attacker, target, taken, linked);
   return taken;
 }
 
-function knockback(ctx: Ctx, from: Unit, target: Unit): void {
-  if (!unitDef(target).movement) return; // fixed figures (a root, the Crucible) do not budge
-  const dx = Math.sign(target.x - from.x), dy = Math.sign(target.y - from.y);
+/** Pushes a figure one square away from `from`; false when it stands its ground or nothing behind it is free. */
+export const shove = (ctx: Ctx, from: Unit, target: Unit): boolean =>
+  !!unitDef(target).movement && !heldFast(ctx, target) && slide(ctx, target, Math.sign(target.x - from.x), Math.sign(target.y - from.y), from);
+export function knockback(ctx: Ctx, from: Unit, target: Unit): void {
+  if (!unitDef(target).movement || standsFirm(ctx, from, target) || heldFast(ctx, target)) return; // fixed figures (a root, the Crucible) do not budge
+  const dx = Math.sign(target.x - from.x), dy = Math.sign(target.y - from.y), was = { x: target.x, y: target.y };
+  if (slide(ctx, target, dx, dy, from)) return;
+  if (ctx.map.rules.falls && !target.tail && !unitDef(target).flying && overEdge(ctx, target, target.x + dx, target.y + dy)) {
+    pushLog(ctx, 'knockedBack', { unit: U(target) }, 'combat');
+    fall(ctx, target, target.x + dx, target.y + dy);
+    if (target.side === 'hero') heroMoved(ctx, target, was);
+    foeShoved(ctx, from, target);
+    return;
+  }
+  pushLog(ctx, 'slams', { unit: U(target) }, 'combat');
+  dealDamage(ctx, target, 1, from.id, true);
+}
+
+/** Moves a figure one square against its will; false when it does not fit there. `by`: who pushes it. */
+export function slide(ctx: Ctx, target: Unit, dx: number, dy: number, by?: Unit): boolean {
+  if (!unitDef(target).movement) return false;
+  const was = { x: target.x, y: target.y };
   const nx = target.x + dx, ny = target.y + dy;
   // every cell the figure covers slides one square (§15)
   // it slides along its own surface, never over a cliff edge or off a deck
   const z = target.z ?? 0;
   const lands = cellsOf(target).every((c) => isWalkable(ctx.s, ctx.map, c.x + dx, c.y + dy, z) && ctx.map.canClimb(c.x, c.y, c.x + dx, c.y + dy, z, z)
     && [undefined, target].includes(unitAt(ctx.s, c.x + dx, c.y + dy, z)));
-  if (lands) {
+  if (!lands) return false;
+  {
     const path = [{ x: target.x, y: target.y, ...(z ? { z } : {}) }, { x: nx, y: ny, ...(z ? { z } : {}) }];
     target.x = nx; target.y = ny;
     ctx.events.push({ type: 'moved', unitId: target.id, path, mode: 'knockback' });
     pushLog(ctx, 'knockedBack', { unit: U(target) }, 'combat');
     pickupLoot(ctx, target);
     enterTerrain(ctx, target, [path[1]!]);
-  } else if (ctx.map.rules.falls && !target.tail && !unitDef(target).flying && overEdge(ctx, target, nx, ny)) {
-    pushLog(ctx, 'knockedBack', { unit: U(target) }, 'combat');
-    fall(ctx, target, nx, ny);
-  } else {
-    pushLog(ctx, 'slams', { unit: U(target) }, 'combat');
-    dealDamage(ctx, target, 1, from.id, true);
+    if (target.side === 'hero') heroMoved(ctx, target, was);
+    if (by) foeShoved(ctx, by, target);
+    springSnare(ctx, target);
   }
+  return lands;
 }
 
 /** Is there nothing but air at body height over (x, y), seen from where `u` stands? Then a push throws it down there. */
@@ -1145,6 +1345,7 @@ export function reshape(ctx: Ctx, cells: Cell[], ch: string): void {
 function checkBossPhases(ctx: Ctx, boss: Unit): void {
   const { s } = ctx;
   if (ctx.map.def.mission?.siege) return; // its leaders bring no guards of their own: the calendar does
+  if (BEASTS[boss.defId]) return; // its phases are its own (beasts.ts)
   const ratio = boss.hp / maxHpOf(boss);
   if (ratio <= 0.7 && !s.flags['bossDefensive']) {
     s.flags['bossDefensive'] = true;
@@ -1160,14 +1361,17 @@ function checkBossPhases(ctx: Ctx, boss: Unit): void {
   }
 }
 
-function bossLine(ctx: Ctx, boss: Unit, line: 'intro' | 'defensive' | 'enraged' | 'defeated', generic: MsgKey, kind: LogEntry['kind']): void {
+export function bossLine(ctx: Ctx, boss: Unit, line: 'intro' | 'defensive' | 'enraged' | 'defeated', generic: MsgKey, kind: LogEntry['kind']): void {
   if (unitDef(boss).bossText) pushLog(ctx, 'bossLine', { text: ref.boss(boss.defId, line) }, kind);
   else pushLog(ctx, generic, { unit: U(boss) }, kind);
 }
 
+/** For harm that does not come from an attack (a hero's trap). */
+export const bossFell = (ctx: Ctx, boss: Unit): void => bossDefeated(ctx, boss);
+
 function bossDefeated(ctx: Ctx, boss: Unit): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
-  if (siegeFelled(ctx, boss)) return;
+  if (siegeFelled(ctx, boss) || encounterOf(ctx.map)) return; // an encounter's triggers say what a felled herald means
   // where the goal is something else, a felled herald flees and comes back later (MISIONES I-3)
   if ((ctx.map.def.mission?.destroy && !ctx.map.def.mission.crucible) || ctx.map.def.mission?.prisoners || ctx.map.def.mission?.roots || ctx.map.def.mission?.descent) { pushLog(ctx, 'heraldFlees', { unit: U(boss) }, 'system'); return; }
   const maw = ctx.map.def.mission?.maw;
@@ -1183,8 +1387,22 @@ function bossDefeated(ctx: Ctx, boss: Unit): void {
   heroesWin(ctx);
 }
 
-function heroesWin(ctx: Ctx): void {
-  if (ctx.map.def.mission?.next) { nextSection(ctx, 'heroes'); return; }
+/** An encounter ends as one of its outcomes: the next section, or the campaign, reads how. */
+export function endMission(ctx: Ctx, by: 'heroes' | 'hollow', outcome: string): void {
+  if (by === 'heroes') heroesWin(ctx, outcome); else hollowWins(ctx, 'encounterLost', {}, outcome);
+}
+/** Writes down how this map ended: its outcome, the side objectives done and the quest items still in the party's hands. */
+function recordOutcome(s: GameState, map: GameMap, outcome: string): void {
+  const enc = encounterOf(map);
+  if (!enc) return;
+  s.outcomes = [...(s.outcomes ?? []), `${map.def.id}:${outcome}`, ...(enc.goals ?? []).filter((g) => (s.goals?.[g.id] ?? 0) >= (g.total ?? 1)).map((g) => `${map.def.id}:goal:${g.id}`),
+    ...heroes(s).flatMap(questItems).map((i) => `${map.def.id}:carries:${i}`)];
+}
+
+function heroesWin(ctx: Ctx, outcome = 'heroes'): void {
+  if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return; // a mission ends once
+  if (ctx.map.def.mission?.next) { nextSection(ctx, 'heroes', outcome); return; }
+  recordOutcome(ctx.s, ctx.map, outcome);
   ctx.s.phase = 'victory';
   ctx.events.push({ type: 'gameOver', result: 'victory' });
 }
@@ -1193,22 +1411,31 @@ function heroesWin(ctx: Ctx): void {
  * The mission goes on in its next map (MISIONES §6): monsters and objects are those of the new map, heroes keep their
  * wounds and gear, a fallen one gets up with 1 health, and the winner of the section sets what carries over.
  */
-function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
+function nextSection(ctx: Ctx, by: 'heroes' | 'hollow', outcome: string): void {
   const { s } = ctx;
   const next = ctx.map.def.mission!.next!;
   const carry = next.carry?.[by];
   pushLog(ctx, by === 'heroes' ? 'sectionWon' : 'sectionLost', {}, by === 'heroes' ? 'system' : 'danger');
   const map = getMap(next.mapId);
   const rootDef = ctx.map.def.mission?.roots;
-  const roots = rootDef ? enemies(s).filter((u) => u.defId === rootDef.defId && !u.dead).length : 0; // each feeds Morvane (MISIONES II-3b)
+  const roots = rootDef ? new Set(enemies(s).filter((u) => u.defId === rootDef.defId && !u.dead).map((u) => u.x)).size : 0; // each row still held feeds Morvane (MISIONES II-3b)
   // each floodgate left open brings one lava cell round the next section's Crucible (MISIONES II-1b)
   const flow = ctx.map.def.mission?.flow;
   const spilled = flow ? Object.keys(flow.gates).filter((id) => s.objects[id]?.state !== 'pulled').length : 0;
+  // an encounter that falls to a wipe or to the clock ends as 'hollow'; its survivors may come after the party
+  recordOutcome(s, ctx.map, outcome);
+  if (encounterOf(ctx.map)) {
+    s.entered = outcome;
+    s.left = {};
+    for (const e of enemies(s)) if (!e.dead && !isBoss(e)) s.left[e.defId] = (s.left[e.defId] ?? 0) + 1;
+  }
   delete s.lava;
   delete s.trails;
   delete s.terrain;
   delete s.gone;
+  delete s.zones;
   s.firstMapId ??= s.mapId;
+  s.since = s.round;
   s.mapId = map.def.id;
   ctx.map = map;
   for (const [id, u] of Object.entries(s.units)) if (u.side !== 'hero') delete s.units[id];
@@ -1223,10 +1450,11 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit }; else delete s.clock;
   if (s.hollow) s.hollow.usedOn = [];
   heroes(s).forEach((h, i) => {
-    const sp = map.def.heroSpawns[i]!;
+    const sp = entryCell(s, map, i);
     land(h, sp);
+    h.inventory = h.inventory.filter((it) => !questItems(h).includes(it));
     if (h.downed) { h.downed = false; h.hp = 1; }
-    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; delete h.laughed; h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
+    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; delete h.laughed; clearSpec(h); h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
     if (carry?.fatigue) h.fatigue = Math.min(staminaOf(h), h.fatigue + carry.fatigue);
   });
   // carried items go round the party one each
@@ -1272,31 +1500,31 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
     for (const h of heroes(s)) { h.activated = true; h.ap = 0; }
     runHollowTurn(ctx);
   }
+  fire(ctx, { type: 'start' });
 }
 
-/** The east end of the bridge `=`: beyond it a hero has crossed the gully (MISIONES II-3b). */
+/** The east end of the bridge (`=` and `-`): beyond it a hero has crossed the gully (MISIONES II-3b). */
 export function bridgeEnd(map: GameMap): number {
   let end = -1;
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === '=') end = Math.max(end, x);
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.terrainAt(x, y).kind === 'platform') end = Math.max(end, x);
   return end;
 }
 
-/** End of the Hollow turn on the root bridge (MISIONES II-3b): a root grows on the easternmost free bridge cell; shut end to end, the Hollow wins. */
+/** End of the Hollow turn on the root bridge (MISIONES II-3b): roots grow across the easternmost row of the bridge with a free cell, one on each; shut end to end, the Hollow wins. */
 function rootStep(ctx: Ctx): void {
   const { s, map } = ctx;
   const r = map.def.mission?.roots;
   if (!r || s.phase !== 'enemies' || !enemies(s).some((e) => e.defId === r.grower && !e.dead)) return;
   const bridge: Cell[] = [];
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === '=') bridge.push({ x, y });
-  bridge.sort((a, b) => b.x - a.x);
-  const c = bridge.find((b) => !unitAt(s, b.x, b.y));
-  if (c) {
+  const free = bridge.filter((b) => !unitAt(s, b.x, b.y)), front = Math.max(...free.map((b) => b.x));
+  for (const c of free.filter((b) => b.x === front)) {
     const id = `${r.defId}_${c.x}_${c.y}_${s.round}`;
     s.units[id] = makeUnit(id, r.defId, c.x, c.y);
     s.units[id].awake = true;
     ctx.events.push({ type: 'spawned', unitId: id, x: c.x, y: c.y });
-    pushLog(ctx, 'rootGrows', {}, 'danger');
   }
+  if (free.length) pushLog(ctx, 'rootGrows', {}, 'danger');
   if (bridge.every((b) => unitAt(s, b.x, b.y)?.defId === r.defId)) hollowWins(ctx, 'bridgeBlocked');
 }
 
@@ -1367,26 +1595,35 @@ export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number
   return n;
 }
 
+/** The points where up to `count` more of a kind would come in now: free, and never past the group's size for this party (§15). */
+export function freeSpawns(s: GameState, defId: string, count: number, points: Cell[] = getMap(s.mapId).def.reinforcementSpawns): Cell[] {
+  const map = getMap(s.mapId), size = groupSize(defId, heroes(s).length);
+  const room = size.commons + size.captains - enemies(s).filter((x) => !x.dead && x.defId === defId).length;
+  const on = (p: Cell) => (map.def.upper ? p.z ?? 0 : undefined);
+  return points.filter((p) => map.inBounds(p.x, p.y) && !unitAt(s, p.x, p.y, on(p)) && isWalkable(s, map, p.x, p.y, on(p))).slice(0, Math.max(0, Math.min(count, room)));
+}
+
 /** Brings up to `count` monsters of a kind in at free reinforcement points, never past the group's size. */
-export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.map.def.reinforcementSpawns): number {
+export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.map.def.reinforcementSpawns, from?: SpawnFrom): number {
   const { s, map } = ctx;
   let n = 0;
-  // reinforcements never take a group past its size for this party (§15)
-  const size = groupSize(defId, heroes(s).length);
-  const onBoard = () => enemies(s).filter((x) => !x.dead && x.defId === defId).length;
   for (const sp of points) {
-    if (n >= count || onBoard() >= size.commons + size.captains) break;
-    if (!map.inBounds(sp.x, sp.y) || unitAt(s, sp.x, sp.y, map.def.upper ? sp.z ?? 0 : undefined) || !isWalkable(s, map, sp.x, sp.y, sp.z)) continue;
+    if (n >= count) break;
+    if (sp.z && !map.def.upper ? unitAt(s, sp.x, sp.y, sp.z) || !isWalkable(s, map, sp.x, sp.y, sp.z) : !freeSpawns(s, defId, 1, [sp]).length) continue;
     let idx = Object.keys(s.units).length + 1;
     while (s.units[`r${idx}_${defId}`]) idx++;
     const id = `r${idx}_${defId}`;
-    s.units[id] = makeUnit(id, defId, sp.x, sp.y);
-    if (sp.z) s.units[id].z = sp.z;
-    if (UNIT_DEFS[defId]?.large) { const tail = tailFor(s, map, s.units[id], sp); if (!tail) { delete s.units[id]; continue; } s.units[id].tail = tail; }
+    const body = makeUnit(id, defId, sp.x, sp.y);
+    if (UNIT_DEFS[defId]?.large || UNIT_DEFS[defId]?.size) { const tail = tailFor(s, map, body, sp); if (!tail) continue; body.tail = tail; } // no room for the whole body here
+    if (sp.z) body.z = sp.z;
+    s.units[id] = body;
     s.units[id].awake = true;
     if (s.act === 2) s.units[id].act = 2;
+    // a newcomer shares the relic of its group while any of it still stands
+    const shared = isBoss(s.units[id]) ? undefined : enemies(s).find((x) => !x.dead && x.defId === defId && x.relic)?.relic;
+    if (shared) s.units[id].relic = shared;
     s.units[id].maxHp = s.units[id].hp = maxHpOf(s.units[id]);
-    ctx.events.push({ type: 'spawned', unitId: id, ...at(sp.x, sp.y, sp.z) });
+    ctx.events.push({ type: 'spawned', unitId: id, ...at(sp.x, sp.y, sp.z), ...(from ? { from } : {}) });
     n++;
   }
   return n;
@@ -1396,15 +1633,18 @@ export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] =
 
 export function isUnitVisible(s: GameState, map: GameMap, u: Unit): boolean {
   if (u.side === 'hero' || map.def.mission?.relief || map.def.mission?.open) return true; // an ambush in the open hides no one
-  const area = map.areaAt(u.x, u.y);
+  const area = map.areaAt(u.x, u.y, u.z);
+  if (area && s.scouted?.includes(area)) return true;
   if (area && !s.revealedAreas.includes(area)) return false;
   if (u.dead) return true;
-  return heroes(s).some((h) => !h.downed && !h.hidden && ((area && map.areaAt(h.x, h.y) === area) || hasLineOfSight(s, map, h, u)));
+  return heroes(s).some((h) => !h.downed && !h.hidden && ((area && map.areaAt(h.x, h.y, h.z) === area) || hasLineOfSight(s, map, h, u)));
 }
 
 /** Throws a RuleError describing why the ability cannot be used now on that target. */
 export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, target: Target): void {
   if (a.weapon ? hero.equipment.weapon !== a.weapon : !abilitiesOf(hero).includes(a.id)) fail('unknownToHero');
+  const why = unmet(s, map, hero, a);
+  if (why) fail(why, { ability: A(a.id) });
   if (a.heroic && hero.heroicUsed) fail('heroicUsed');
   if ((hero.fatigue ?? 0) + fatigueCostOf(hero, a) > staminaOf(hero)) fail('tooTired', { ability: A(a.id) });
   if (hero.ap < actionCostOf(hero, a)) fail('noAp');
@@ -1414,7 +1654,7 @@ export function validateAbility(s: GameState, map: GameMap, hero: Unit, a: Abili
 
 /** The target half of `validateAbility`, without costs or uses. */
 function validateTarget(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, target: Target): void {
-  const range = abilityRange(hero, a);
+  const range = abilityRange(hero, a) + (a.targeting === 'enemy' && a.range > 1 ? rangeBonusOf(s, map, hero, a) : 0);
   switch (a.targeting) {
     case 'enemy': {
       const t = target.unitId ? s.units[target.unitId] : undefined;
@@ -1433,6 +1673,7 @@ function validateTarget(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, t
       if (a.targeting === 'ally' && t!.id === hero.id) fail('otherAlly');
       if (a.special === 'full_revive' ? !t!.downed : t!.downed && a.special !== 'heal') fail(a.special === 'full_revive' ? 'reviveOnlyDowned' : 'allyDowned', { hero: U(t!) });
       if (far(s, hero, t!) > range) fail('allyOutOfRange');
+      if (rockBetween(s, map, hero, t!)) fail('noLos');
       if (a.los && t!.id !== hero.id && !hasLineOfSight(s, map, hero, t!)) fail('noLos');
       break;
     }
@@ -1441,9 +1682,10 @@ function validateTarget(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, t
       if (!c || !map.inBounds(c.x, c.y)) fail('pickCell');
       if (far(s, a.special === 'reappear' ? hero.hidden! : hero, c!) > range) fail('cellOutOfRange');
       if (a.los && !(c!.x === hero.x && c!.y === hero.y) && !hasLineOfSight(s, map, hero, c!)) fail('noLos');
-      const area = map.areaAt(c!.x, c!.y);
+      const area = map.areaAt(c!.x, c!.y, c!.z);
       if (area && !s.revealedAreas.includes(area)) fail('unexplored');
       if (a.special === 'teleport' || a.special === 'reappear') {
+        if (rockBetween(s, map, a.special === 'reappear' ? hero.hidden! : hero, c!)) fail('noLos');
         if (!isWalkable(s, map, c!.x, c!.y, c!.z) || unitAt(s, c!.x, c!.y, c!.z ?? 0)) fail('cellMustBeFree');
       }
       if (a.special === 'disengage') {
@@ -1454,6 +1696,7 @@ function validateTarget(s: GameState, map: GameMap, hero: Unit, a: AbilityDef, t
     }
     case 'self': break;
   }
+  validateSpecTarget(s, map, hero, a, target.cell);
 }
 
 export function areaCells(map: GameMap, c: Cell, r: number): Cell[] {
@@ -1532,10 +1775,12 @@ export function moveBudgetOf(hero: Unit, s: GameState): number {
 
 /** Moves along a path, triggering traps and terrain, picking up loot and revealing areas. Shared with the AI. */
 export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'teleport' | 'leap'): void {
-  const { s } = ctx;
+  const { s } = ctx, was = { x: u.x, y: u.y };
   let stopAt = path.length - 1;
   let trap: MapObject | undefined, fell = false, gap: Cell | undefined;
+  const here = ctx.map.def.id;
   for (let i = 1; i < path.length; i++) {
+    if (u.side === 'enemy' && !unitDef(u).flying && snareAt(s, path[i])) { stopAt = i; break; }
     // a jump that asks for a test and fails it ends in the gap
     if (mode === 'walk' && !unitDef(u).flying && linkBetween(ctx.map, path[i - 1], path[i])?.test && !attributeTest(ctx, u, 'instinct')) {
       stopAt = i - 1; gap = { x: Math.round((path[i - 1].x + path[i].x) / 2), y: Math.round((path[i - 1].y + path[i].y) / 2) }; break;
@@ -1546,6 +1791,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
     // falling into a pit ends the movement (§14); a large monster walks over it (§15)
     if (!u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'pit') { stopAt = i; break; }
     // every jump onto a stepping stone is an Instinct test; a miss ends the move in the river
+    if (mode === 'walk' && snares(ctx, u, path[i])) { stopAt = i; break; }
     if (mode === 'walk' && !u.tail && !unitDef(u).flying && ctx.map.terrainAt(path[i].x, path[i].y).kind === 'stepstone' && !attributeTest(ctx, u, 'instinct')) { stopAt = i; fell = true; break; }
   }
   const final = path.slice(0, stopAt + 1);
@@ -1559,10 +1805,11 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   if (u.tail) u.tail = tailFor(s, ctx.map, u, last) ?? u.tail;
   u.x = last.x; u.y = last.y;
   if (last.z) u.z = last.z; else delete u.z;
+  carryLoad(ctx, u);
   ctx.events.push({ type: 'moved', unitId: u.id, path: final, mode });
   if (u.side === 'hero') {
     for (const c of final) {
-      const area = ctx.map.areaAt(c.x, c.y);
+      const area = ctx.map.areaAt(c.x, c.y, c.z);
       if (area) revealArea(ctx, area);
     }
     pickupLoot(ctx, u);
@@ -1571,14 +1818,19 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   if (gap && !u.dead && !u.downed) fall(ctx, u, gap.x, gap.y);
   if (fell && !u.dead && !u.downed) fallIntoRiver(ctx, u, final.length >= 2 ? final[final.length - 2] : last);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
+  springSnare(ctx, u);
+  if (u.side === 'hero') heroMoved(ctx, u, was);
   if (unitDef(u).trail) {
     const body = cellsOf(u);
     for (const c of final.slice(0, -1)) if (!body.some((b) => b.x === c.x && b.y === c.y)) (s.trails ??= []).push({ x: c.x, y: c.y, by: u.id });
   }
+  afterSteps(ctx, u, final, mode === 'walk');
+  if (u.side === 'hero' && !u.downed) fire(ctx, { type: 'enters', unit: u }, u);
+  if (ctx.map.def.id !== here) return; // the section ended with this step
   emberAfterMove(ctx, u);
   breakOut(ctx, u);
   allOut(ctx, u);
-  if (u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.isExit(u.x, u.y)) {
+  if (ctx.map.def.mission?.plan && u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.isExit(u.x, u.y)) {
     u.inventory.splice(u.inventory.indexOf(PLAN), 1);
     pushLog(ctx, 'planEscapes', { unit: U(u) }, 'system');
     setObjective(ctx, 'plan', 1);
@@ -1645,8 +1897,9 @@ function pour(ctx: Ctx, pourer: Unit): void {
 }
 
 /** Chain Jailer (MISIONES §5.1): drags the target up to `n` cells towards it. */
-function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
-  if (!unitDef(target).movement) return;
+export function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
+  if (!unitDef(target).movement || standsFirm(ctx, from, target) || heldFast(ctx, target)) return;
+  const was = { x: target.x, y: target.y };
   const z = target.z ?? 0;
   const path = [at(target.x, target.y, z)];
   for (let i = 0; i < n && chebyshev(from, target) > 1; i++) {
@@ -1659,6 +1912,9 @@ function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
   ctx.events.push({ type: 'moved', unitId: target.id, path, mode: 'knockback' });
   pushLog(ctx, 'pulledIn', { unit: U(target), by: U(from) }, 'combat');
   enterTerrain(ctx, target, path.slice(1));
+  if (target.side === 'hero') heroMoved(ctx, target, was);
+  foeShoved(ctx, from, target);
+  springSnare(ctx, target);
 }
 
 /** A monster (not the herald) on an exit leaves the board through the city gate (MISIONES INT-B). */
@@ -1750,19 +2006,48 @@ function pickupLoot(ctx: Ctx, u: Unit): void {
   if (u.side !== 'hero') return;
   const o = objectAt(ctx.s, u.x, u.y, ['loot'], u.z ?? 0);
   if (!o || o.state === 'taken' || !o.loot?.length) return;
-  giveLoot(ctx, u, o.loot, o.id);
+  emptyChest(ctx, u, o);
   o.loot = [];
   o.state = 'taken';
   ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: u.id });
 }
 
-function giveLoot(ctx: Ctx, hero: Unit, items: string[], objectId?: string): void {
+function giveLoot(ctx: Ctx, hero: Unit, items: string[], objectId?: string, told = false): void {
   if (!items.length) return;
   hero.inventory.push(...items);
   (ctx.s.found ??= []).push(...items);
   ctx.s.stats[hero.id].loot += items.length;
-  ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: [...items], objectId });
+  if (!told) ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: [...items], objectId });
   pushLog(ctx, 'obtains', { hero: U(hero), items: { list: items.map(I) } }, 'loot');
+}
+
+/** What a chest, a sarcophagus or something lying about holds: fixed things, and results drawn from the pools it names (loot.ts). */
+function emptyChest(ctx: Ctx, hero: Unit, o: MapObject): void {
+  const { s } = ctx, loot = o.loot ?? [], who = { hero: U(hero) };
+  giveLoot(ctx, hero, loot.filter((x) => !poolOf(x)), o.id);
+  for (const pool of loot.flatMap((x) => poolOf(x) ?? [])) {
+    const d = drawPool(s, pool);
+    if (d.kept && d.items.length) {
+      hero.inventory.push(...d.items);
+      s.stats[hero.id].loot += d.items.length;
+      pushLog(ctx, 'findsKept', { ...who, items: { list: d.items.map(I) } }, 'loot');
+    } else giveLoot(ctx, hero, d.items, o.id, true);
+    if (d.gold) { s.goldFound = (s.goldFound ?? 0) + d.gold; pushLog(ctx, 'findsGold', { ...who, n: d.gold }, 'loot'); }
+    ctx.events.push({ type: 'loot', heroId: hero.id, itemIds: d.items, objectId: o.id, ...(d.gold ? { gold: d.gold } : {}), found: d.event ?? d.entry.kind });
+    if (d.entry.kind === 'empty') pushLog(ctx, 'findsNothing', who, 'info');
+    if (d.event === 'respite') {
+      pushLog(ctx, 'findsRespite', who, 'info');
+      for (const h of heroes(s)) if (living(h)) { h.fatigue = Math.max(0, h.fatigue - 1); if (h.hp < maxHpOf(h)) heal(ctx, hero, h, 2); }
+    } else if (d.event === 'whisper') { pushLog(ctx, 'findsWhisper', who, 'danger'); drawOmen(ctx); } else if (d.event === 'ambush') {
+      // whoever was guarding it: one more of the kind there is most of
+      const count = new Map<string, number>();
+      for (const e of enemies(s)) if (!e.dead && !isBoss(e) && unitDef(e).movement) count.set(e.defId, (count.get(e.defId) ?? 0) + 1);
+      const kind = [...count].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0]))[0]?.[0];
+      pushLog(ctx, kind && spawnAt(ctx, kind, 1) ? 'findsAmbush' : 'findsNoAmbush', who, 'danger');
+    }
+  }
+  moment(ctx, hero, 'chest');
+  fieldMoment(ctx, 'chest');
 }
 
 function markUsed(hero: Unit, a: AbilityDef): void {
@@ -1790,7 +2075,13 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     targetId: tUnit?.id, cells: a.radius !== undefined ? areaCells(map, a.targeting === 'self' ? hero : cell!, a.radius) : cell ? [cell] : undefined,
   });
   if (a.heroic) pushLog(ctx, 'unleashes', { hero: U(hero), ability: A(a.id) }, 'system');
+  playCard(ctx, hero, a, target);
+  afterCard(ctx, hero, a, tUnit);
+}
 
+function playCard(ctx: Ctx, hero: Unit, a: AbilityDef, target: Target): void {
+  const { s, map } = ctx, cell = target.cell, tUnit = target.unitId ? s.units[target.unitId] : undefined;
+  if (castSpec(ctx, hero, a, tUnit, cell)) return;
   switch (a.special) {
     case 'double':
       resolveAttack(ctx, hero, tUnit!, a);
@@ -1798,7 +2089,8 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
       return;
     case 'interception': {
       if (far(s, hero, tUnit!) > 1) {
-        const free = (map.def.upper || tUnit!.z ? freeSpots(s, map, tUnit!, 1) : areaCells(map, tUnit!, 1).filter((c) => isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y, 0)))
+        const free = areaCells(map, tUnit!, 1).flatMap(({ x, y }): Cell[] => map.surfaces(x, y).map((z) => at(x, y, z)))
+          .filter((c) => isWalkable(s, map, c.x, c.y, c.z) && !unitAt(s, c.x, c.y, c.z ?? 0) && meleeReaches(map, c, tUnit!))
           .sort((p, q) => far(s, hero, p) - far(s, hero, q))[0];
         if (!free) fail('noRoomByAlly');
         hero.usedThisActivation.push('moved');
@@ -1819,12 +2111,12 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
       return;
     }
     case 'teleport':
-      walkPath(ctx, hero, [{ x: hero.x, y: hero.y }, cell!], 'teleport');
+      walkPath(ctx, hero, [{ x: hero.x, y: hero.y, z: hero.z }, cell!], 'teleport');
       return;
     // ---- feats of the roster (docs/HEROES.md)
     case 'bell': {
       const dice = rollDice(s, a.dice!), n = countSymbols(dice).damage;
-      for (const h of heroes(s)) if (!h.dead && !h.hidden && far(s, h, hero) <= a.radius!) heal(ctx, hero, h, n, dice);
+      for (const h of heroes(s)) if (!h.dead && !h.hidden && within(ctx, h, hero, a.radius!)) heal(ctx, hero, h, n, dice);
       pushLog(ctx, 'bellTolls', { hero: U(hero), n }, 'info');
       return;
     }
@@ -1834,7 +2126,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
       return;
     case 'open_page': {
       // every figure beside the caster, friend or foe, under one roll
-      const near = Object.values(s.units).filter((u) => u !== hero && !u.dead && !u.downed && u.side !== 'npc' && far(s, u, hero) <= 1 && isUnitVisible(s, map, u));
+      const near = Object.values(s.units).filter((u) => u !== hero && !u.dead && !u.downed && u.side !== 'npc' && within(ctx, u, hero, 1) && isUnitVisible(s, map, u));
       attackTargets(ctx, hero, near, a, { ignoreRange: true });
       if (!near.length) pushLog(ctx, 'missesAll', { ability: A(a.id) }, 'info');
       return;
@@ -1881,7 +2173,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     case 'detect': {
       let found = 0;
       for (const o of Object.values(s.objects)) {
-        if (far(s, hero, o) > (a.radius ?? 5)) continue;
+        if (!within(ctx, hero, o, a.radius ?? 5)) continue;
         if (o.kind === 'trap' && o.state === 'armed') { o.state = 'disarmed'; o.detected = true; found++; ctx.events.push({ type: 'object', objectId: o.id, state: 'disarmed', byId: hero.id }); }
         if (o.kind === 'trapped_chest' && !o.detected && o.state === 'closed') { o.detected = true; found++; ctx.events.push({ type: 'object', objectId: o.id, state: 'disarmed', byId: hero.id }); }
       }
@@ -1897,7 +2189,7 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
     }
     case 'purify': {
       for (const h of heroes(s)) {
-        if (!living(h) || far(s, h, hero) > (a.radius ?? 2)) continue;
+        if (!living(h) || !within(ctx, h, hero, a.radius ?? 2)) continue;
         for (const st of NEGATIVE_STATUSES) removeStatus(ctx, h, st);
         heal(ctx, hero, h, 1 + healBonusOf(hero));
       }
@@ -1925,11 +2217,11 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
   if (a.targeting === 'area' || (a.targeting === 'self' && a.dice)) {
     const center = a.targeting === 'self' ? at(hero.x, hero.y, hero.z) : cell!;
     const cells = areaCells(map, center, a.radius ?? 0);
-    const victims = enemies(s).filter((e) => !e.dead && cells.some((c) => c.x === e.x && c.y === e.y) && far(s, center, e) <= (a.radius ?? 0) && isUnitVisible(s, map, e)
+    const victims = enemies(s).filter((e) => !e.dead && cells.some((c) => c.x === e.x && c.y === e.y) && far(s, center, e) <= (a.radius ?? 0) && !rockBetween(s, map, center, e) && isUnitVisible(s, map, e)
       && !(a.targeting==='self' && a.los && !hasLineOfSight(s,map,hero,e)));
-    attackTargets(ctx, hero, victims, a, { center });
+    attackTargets(ctx, hero, victims, a, { center, bonus: a.special === 'to_the_last' ? victims.length : 0 });
     for (const o of Object.values(s.objects)) {
-      if (o.kind === 'barrel' && o.state === 'intact' && cells.some((c) => c.x === o.x && c.y === o.y) && a.targeting === 'area') breakBarrel(ctx, o, hero, true);
+      if (o.kind === 'barrel' && o.state === 'intact' && cells.some((c) => c.x === o.x && c.y === o.y) && !rockBetween(s, map, center, o) && a.targeting === 'area') breakBarrel(ctx, o, hero, true);
     }
     if (!victims.length && !(a.heroic && a.targeting==='self')) pushLog(ctx, 'missesAll', { ability: A(a.id) }, 'info');
     return;
@@ -1941,6 +2233,12 @@ function doAbility(ctx: Ctx, hero: Unit, abilityId: string, target: Target): voi
   }
 }
 
+/** A monster smashes its way through a barrel, a bramble or a cave-in. */
+export function breakObject(ctx: Ctx, o: MapObject, by: Unit): void {
+  if (o.kind === 'barrel') return breakBarrel(ctx, o, by, true);
+  delete ctx.s.objects[o.id];
+  ctx.events.push({ type: 'object', objectId: o.id, state: 'removed', byId: by.id });
+}
 function breakBarrel(ctx: Ctx, o: MapObject, hero: Unit, dropOnFloor: boolean): void {
   o.state = 'broken';
   ctx.events.push({ type: 'object', objectId: o.id, state: 'broken', byId: hero.id });
@@ -1986,7 +2284,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
         dealDamage(ctx, hero, 3, o.id, true);
         if (!hero.downed) addStatus(ctx, hero, 'poisoned', 2);
       }
-      if (!hero.downed) giveLoot(ctx, hero, o.loot ?? [], o.id);
+      if (!hero.downed) emptyChest(ctx, hero, o);
       o.loot = [];
       if (ctx.map.def.mission?.plan?.chests.some((c) => c.x === o.x && c.y === o.y)) {
         o.known = true;
@@ -2020,9 +2318,24 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       ctx.events.push({ type: 'object', objectId: o.id, state: 'used', byId: hero.id });
       pushLog(ctx, 'shrineGlows', {}, 'info');
       heal(ctx, hero, hero, 5);
-      for (const h of heroes(s)) if (h !== hero && living(h) && chebyshev(h, o) <= 2) heal(ctx, hero, h, 2);
+      for (const h of heroes(s)) if (h !== hero && living(h) && within(ctx, h, o, 2)) heal(ctx, hero, h, 2);
       return;
     }
+    case 'cache': {
+      if (o.state === 'carried') fail('cacheTaken');
+      if (o.state !== 'closed') fail('cacheDone');
+      const needs = encounterOf(ctx.map)?.props?.find((p) => p.id === o.id)?.needs;
+      if (needs && !hero.inventory.includes(needs)) fail('needsItem', { item: I(needs) });
+      spendAp(hero);
+      openCache(ctx, hero, o);
+      return;
+    }
+    case 'support':
+      if (o.state === 'fallen') fail('supportGone');
+      if (o.hp! >= o.maxHp!) fail('supportSound');
+      spendAp(hero);
+      shore(ctx, hero, o);
+      return;
     case 'fissure':
       closeFissure(ctx, hero, o, attribute);
       return;
@@ -2099,6 +2412,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       return;
     case 'lever': {
       if (pullSiegeLever(ctx, hero, o)) return;
+      if (o.state === 'idle' && o.id.startsWith('counterweight_')) { spendAp(hero); pullCounterweight(ctx, hero, o); return; }
       const flow = ctx.map.def.mission?.flow;
       if (flow?.gates[o.id]) {
         // a floodgate (MISIONES II-1b) needs a Strength test to shut
@@ -2174,7 +2488,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       spendAp(hero);
       o.state = 'searched';
       ctx.events.push({ type: 'object', objectId: o.id, state: 'searched', byId: hero.id });
-      if (o.loot?.length) giveLoot(ctx, hero, o.loot, o.id);
+      if (o.loot?.length) emptyChest(ctx, hero, o);
       else pushLog(ctx, 'sarcophagusDust', { hero: U(hero) }, 'info');
       o.loot = [];
       return;
@@ -2200,7 +2514,7 @@ function doSearch(ctx: Ctx, hero: Unit): void {
   spendAp(hero);
   let found = 0;
   for (const o of Object.values(ctx.s.objects)) {
-    if (far(ctx.s, hero, o) > 2) continue;
+    if (!within(ctx, hero, o, 2)) continue;
     if ((o.kind === 'trap' && o.state === 'armed' && !o.detected) || (o.kind === 'trapped_chest' && !o.detected && o.state === 'closed')) {
       o.detected = true;
       found++;
@@ -2208,15 +2522,26 @@ function doSearch(ctx: Ctx, hero: Unit): void {
       if (o.kind === 'trapped_chest') o.detected = true;
     }
   }
+  // the nearest prop not yet understood can be read before anyone lays a hand on it
+  const sign = Object.values(ctx.s.objects).filter((o) => o.kind === 'cache' && o.state === 'closed' && o.holds && !o.known && chebyshev(hero, o) <= 2 && levelGap(ctx.map, hero, o) <= ctx.map.rules.meleeLevels)
+    .sort((a, b) => chebyshev(hero, a) - chebyshev(hero, b))[0];
+  const enc = encounterOf(ctx.map), what = sign && enc?.contents?.[sign.holds!], prop = sign && enc?.props?.find((p) => p.id === sign.id);
+  if (sign && what && prop && attributeTest(ctx, hero, 'knowledge')) {
+    sign.known = true;
+    found++;
+    ctx.events.push({ type: 'object', objectId: sign.id, state: sign.state, byId: hero.id });
+    pushLog(ctx, 'cacheRead', { hero: U(hero), name: ref.text(ctx.map.def.id, prop.name), text: ref.text(ctx.map.def.id, what.text) }, 'info');
+    return;
+  }
   // and the water at hand: whatever lies on the bottom next to the hero is fished out
   let fished = 0;
   for (const o of Object.values(ctx.s.objects)) {
-    if (o.kind !== 'sunken' || o.state !== 'hidden' || far(ctx.s, hero, o) > 1) continue;
+    if (o.kind !== 'sunken' || o.state !== 'hidden' || !within(ctx, hero, o, 1)) continue;
     o.state = 'taken';
     fished++;
     ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
     pushLog(ctx, 'searchSunken', { hero: U(hero) }, 'loot');
-    giveLoot(ctx, hero, o.loot ?? [], o.id);
+    emptyChest(ctx, hero, o);
     o.loot = [];
   }
   if (found || !fished) pushLog(ctx, found === 1 ? 'searchFoundOne' : found ? 'searchFoundMany' : 'searchNothing', { hero: U(hero), n: found }, 'info');
@@ -2230,14 +2555,16 @@ export function canApplyItem(hero: Unit, itemId: string, target: Unit): boolean 
     (use.cleanse && target.statuses.some(st => ['burning','weakened','poisoned'].includes(st.id))));
 }
 
-function doUseItem(ctx: Ctx, hero: Unit, itemId: string, targetId?: string): void {
+function doUseItem(ctx: Ctx, hero: Unit, itemId: string, aim: UseTarget): void {
+  if (ITEMS[itemId]?.fx && !(ITEMS[itemId]!.use && hero.inventory.includes(itemId))) return handUse(hero, itemId) ? useGear(ctx, hero, itemId, aim) : fail('noSuchItem');
+  const targetId = aim.unitId;
   const idx = hero.inventory.indexOf(itemId);
   if (idx < 0) fail('noSuchItem');
   const item = ITEMS[itemId];
   if (item.kind !== 'consumable') fail('notConsumable');
   const target = targetId ? ctx.s.units[targetId] : hero;
   if (!target || target.side !== 'hero' || target.dead) fail('invalidTarget');
-  if (far(ctx.s, hero, target!) > 1) fail('allyMustBeAdjacent');
+  if (!within(ctx, hero, target!, 1)) fail('allyMustBeAdjacent');
   if (!canApplyItem(hero,itemId,target!)) fail('invalidTarget');
   // choosing who escorts: in round 1, handing the token over before doing anything else is free
   if (!(item.use?.pass && ctx.s.round === 1 && hero.ap === HEROES[hero.defId].ap && !hero.move)) spendAp(hero);
@@ -2251,32 +2578,32 @@ function doUseItem(ctx: Ctx, hero: Unit, itemId: string, targetId?: string): voi
     ctx.events.push({ type: 'revived', unitId: target!.id, byId: hero.id, hpAfter: target!.hp });
     surgeon(ctx, hero, target!);
     pushLog(ctx, 'revivesWith', { hero: U(hero), target: U(target!), item: I(item.id) }, 'info');
+    consumed(ctx, hero, true);
     return;
   }
   if (item.use?.heal) heal(ctx, hero, target!, item.use.heal);
   pushLog(ctx, target !== hero ? 'usesItemOn' : 'usesItem', { hero: U(hero), item: I(item.id), target: U(target!) }, 'info');
+  consumed(ctx, hero, true);
 }
 
-function equip(ctx: Ctx, hero: Unit, itemId: string): void {
+function equip(ctx: Ctx, hero: Unit, itemId: string, slot?: EquipSlot): void {
   const idx = hero.inventory.indexOf(itemId);
   if (idx < 0) fail('noSuchItem');
   const item = ITEMS[itemId];
   if (item.kind !== 'equipment' || !item.slot) fail('notEquippable');
-  const before = maxHpOf(hero);
-  hero.inventory.splice(idx, 1);
-  const prev = hero.equipment[item.slot!];
-  if (prev) hero.inventory.push(prev);
-  hero.equipment[item.slot!] = itemId;
-  const after = maxHpOf(hero);
-  if (after > before && !hero.downed) hero.hp += after - before;
-  hero.hp = Math.min(hero.hp, after);
-  hero.maxHp = after;
+  const no = wearBlock(hero.defId, hero.equipment, itemId);
+  if (no === 'twice') fail('wornTwice', { item: I(itemId) });
+  else if (no) fail('needsAttribute', { item: I(itemId), attribute: { msg: { key: `attr_${no.attribute}` as MsgKey } }, n: no.need });
+  wear(hero, itemId, slot);
+  // more room for health is not health: otherwise taking a thing off and on again would heal
+  hero.maxHp = maxHpOf(hero);
+  hero.hp = Math.min(hero.hp, hero.maxHp);
   ctx.events.push({ type: 'equipment', heroId: hero.id });
   pushLog(ctx, 'equips', { hero: U(hero), item: I(item.id) }, 'loot');
 }
 
 function unequip(ctx: Ctx, hero: Unit, slot: keyof Unit['equipment']): void {
-  const itemId = hero.equipment[slot] ?? fail('slotEmpty');
+  const itemId = (Object.hasOwn(hero.equipment, slot) && hero.equipment[slot]) || fail('slotEmpty');
   delete hero.equipment[slot];
   hero.inventory.push(itemId);
   hero.maxHp = maxHpOf(hero);
@@ -2292,7 +2619,7 @@ function rise(ctx: Ctx, t: Unit, by: Unit): void {
   t.downed = false;
   t.hp = Math.min(maxHpOf(t), Math.max(1, c.damage));
   t.fatigue = Math.max(0, staminaOf(t) - c.ember);
-  ctx.events.push({ type: 'revived', unitId: t.id, byId: by.id, hpAfter: t.hp });
+  ctx.events.push({ type: 'revived', unitId: t.id, byId: by.id, hpAfter: t.hp, dice });
   surgeon(ctx, by, t);
   pushLog(ctx, t === by ? 'standsUp' : 'revives', { hero: U(by), target: U(t), n: t.hp }, 'info');
 }
@@ -2300,7 +2627,7 @@ function rise(ctx: Ctx, t: Unit, by: Unit): void {
 function doRevive(ctx: Ctx, hero: Unit, targetId: string): void {
   const t = ctx.s.units[targetId];
   if (!t || t.side !== 'hero' || !t.downed) fail('reviveOnlyDowned');
-  if (far(ctx.s, hero, t!) > 1) fail('mustBeByAlly');
+  if (!within(ctx, hero, t!, 1)) fail('mustBeByAlly');
   spendAp(hero);
   rise(ctx, t!, hero);
 }
@@ -2324,21 +2651,61 @@ function doRest(ctx: Ctx, hero: Unit): void {
   if (st) { removeStatus(ctx, hero, st); capacity(ctx, hero, 'capShake', { status: ref.status(st) }); }
 }
 
+// THE CRYPT LISTENS (Chapter I): only where the book sets these flags (`Odds`)
+/** A herald awake and beside this hero, who may be told the watch is relieved. */
+export const heraldBeside = (s: GameState, hero: Unit): Unit | undefined =>
+  enemies(s).find((e) => isBoss(e) && !e.dead && e.awake && cellsOf(e).some((c) => chebyshev(c, hero) <= 1));
+/** Everyone still standing is on the stairs. */
+export function canWithdraw(s: GameState): boolean {
+  const map = getMap(s.mapId), standing = heroes(s).filter((h) => !h.downed);
+  return !!s.flags['stair'] && standing.length > 0 && standing.every((h) => !h.hidden && map.terrainAt(h.x, h.y).kind === 'stairs');
+}
+
+/** «Dejad el nombre»: once a mission, an action and a Will test; the herald who hears it loses its next activation. */
+function leaveName(ctx: Ctx, hero: Unit): void {
+  const { s } = ctx;
+  if (!s.flags['relief']) fail('nameNotNow');
+  const herald = heraldBeside(s, hero) ?? fail('mustBeByHerald');
+  spendAp(hero);
+  delete s.flags['relief'];
+  face(hero, herald);
+  pushLog(ctx, 'nameLeft', { hero: U(hero) }, 'info');
+  if (!attributeTest(ctx, hero, 'will')) { pushLog(ctx, 'nameUnheard', { unit: U(herald) }, 'danger'); return; }
+  addStatus(ctx, herald, 'stunned', 1);
+  pushLog(ctx, 'nameHeard', { unit: U(herald) }, 'system');
+}
+
+function withdraw(ctx: Ctx): void {
+  if (!ctx.s.flags['stair']) fail('withdrawNotHere');
+  if (!canWithdraw(ctx.s)) fail('withdrawAll');
+  ctx.s.flags['withdrawn'] = 1;
+  hollowWins(ctx, 'withdrawn');
+}
+
+/** The bell above rings in these rounds: guards outside the herald's room look at the stairs unless a hero is within 3 cells. */
+const bellRings = (s: GameState) => !!s.flags['bell'] && [4, 8, 12].includes(s.round);
+const distracted = (s: GameState, map: GameMap, e: Unit) => bellRings(s) && e.defId === 'hollow_guard' && map.areaAt(e.x, e.y) !== map.def.bossArea
+  && !heroes(s).some((h) => living(h) && chebyshev(h, e) <= 3);
+
 // ====================================================================== exploration and objectives
 
 export function revealArea(ctx: Ctx, areaId: string): void {
   const { s, map } = ctx;
-  if (s.revealedAreas.includes(areaId)) return;
-  s.revealedAreas.push(areaId);
+  if (s.scouted?.includes(areaId)) s.scouted = s.scouted.filter((a) => a !== areaId);
+  else if (s.revealedAreas.includes(areaId)) return;
+  else s.revealedAreas.push(areaId);
   const found: string[] = [];
   for (const u of enemies(s)) {
-    if (!u.dead && map.areaAt(u.x, u.y) === areaId) { u.awake = true; found.push(u.id); }
+    if (!u.dead && map.areaAt(u.x, u.y, u.z) === areaId) { u.awake = true; found.push(u.id); }
   }
   ctx.events.push({ type: 'areaRevealed', areaId, enemyIds: found });
   const area = map.def.areas.find((a) => a.id === areaId)!;
   if (s.round > 1 || s.revealedAreas.length > 1) pushLog(ctx, found.length ? 'discoverAreaEnemies' : 'discoverArea', { area: ref.area(map.def.id, area.id), n: found.length }, found.length ? 'danger' : 'info');
-  if (areaId === map.def.keyArea && s.objective.id === 'explore') setObjective(ctx, 'seals', 0);
-  const boss = enemies(s).find((u) => isBoss(u) && !u.dead && map.areaAt(u.x, u.y) === areaId);
+  if (found.some((id) => s.units[id]!.still)) pushLog(ctx, 'guardStill', {}, 'system');
+  const next = map.def.objectives[map.def.objectives.findIndex((o) => o.id === 'explore') + 1];
+  if (areaId === map.def.keyArea && s.objective.id === 'explore' && next) setObjective(ctx, next.id, 0);
+  areaSeen(ctx, areaId);
+  const boss = enemies(s).find((u) => isBoss(u) && !u.dead && map.areaAt(u.x, u.y, u.z) === areaId);
   if (boss) {
     ctx.events.push({ type: 'bossIntro', unitId: boss.id });
     bossLine(ctx, boss, 'intro', 'bossIntroGeneric', 'danger');
@@ -2354,6 +2721,11 @@ export function setObjective(ctx: Ctx, id: string, progress: number): void {
 
 // ====================================================================== phases
 
+// How an escort-and-rescue mission ends (MissionDef.relief). The first of these to happen ends it, and nothing after it counts:
+//   1. the last hound dies, on anyone's turn and from anything (a burn too): the heroes win there and then, raid and fallen aside;
+//   2. the raid reaches its limit in the opening check, before any monster still to play does;
+//   3. or in the closing check, after they have all played;
+//   4. every hero is down once the closing check is made. Reinforcements only come after all this, if the mission goes on.
 /** The Hollow wins when every hero is down at the end of a round (MISIONES §6), not the moment the last one falls. */
 function checkAllDown(ctx: Ctx): void {
   const { s } = ctx;
@@ -2361,11 +2733,12 @@ function checkAllDown(ctx: Ctx): void {
   if (heroes(s).every((h) => h.downed)) hollowWins(ctx, 'allFallen');
 }
 
-export function hollowWins(ctx: Ctx, why: MsgKey): void {
+export function hollowWins(ctx: Ctx, why: MsgKey, args: Msg['args'] = {}, outcome = 'hollow'): void {
   if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
-  if (ctx.map.def.mission?.next) { pushLog(ctx, why, {}, 'danger'); nextSection(ctx, 'hollow'); return; }
+  if (ctx.map.def.mission?.next) { pushLog(ctx, why, args, 'danger'); nextSection(ctx, 'hollow', outcome); return; }
+  recordOutcome(ctx.s, ctx.map, outcome);
   ctx.s.phase = 'defeat';
-  pushLog(ctx, why, {}, 'danger');
+  pushLog(ctx, why, args, 'danger');
   ctx.events.push({ type: 'gameOver', result: 'defeat' });
 }
 
@@ -2374,9 +2747,17 @@ export function advanceClock(ctx: Ctx, n = 1): void {
   if (!c || ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   c.progress = Math.min(c.limit, c.progress + n);
   ctx.events.push({ type: 'clock', progress: c.progress, limit: c.limit });
-  pushLog(ctx, 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
+  const raid = !!ctx.map.def.mission?.relief;
+  pushLog(ctx, raid ? 'raidTick' : riteOf(ctx.map) ? 'riteTick' : 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
   if (c.progress < c.limit) return;
-  if (ctx.map.def.mission?.survive) { pushLog(ctx, ctx.map.def.mission.siege ? 'siegeHeld' : 'dawnBreaks', {}, 'system'); heroesWin(ctx); } else hollowWins(ctx, 'clockLost');
+  if (fire(ctx, { type: 'clock' })) return;
+  if (ctx.map.def.mission?.survive) { pushLog(ctx, ctx.map.def.mission.siege ? 'siegeHeld' : 'dawnBreaks', {}, 'system'); heroesWin(ctx); } else hollowWins(ctx, raid ? 'raidLost' : 'clockLost');
+}
+
+/** Raiders standing in the raided area (MissionDef.relief): with one or more, a check moves the raid on. */
+export function raidersInside(s: GameState): Unit[] {
+  const map = getMap(s.mapId), r = map.def.mission?.relief;
+  return r ? enemies(s).filter((e) => !e.dead && e.defId === r.raider && map.areaAt(e.x, e.y) === r.raid) : [];
 }
 
 /** One Hollow-turn tick of the mission clock, by the map's rule. */
@@ -2390,8 +2771,7 @@ function tickClock(ctx: Ctx, when: 'start' | 'end'): void {
     if (boss && !heroes(s).some((h) => !h.downed && chebyshev(h, boss) <= 1)) advanceClock(ctx);
   } else if (rule === 'round' && when === 'end') advanceClock(ctx);
   else if (rule === 'raid') {
-    const r = map.def.mission?.relief;
-    if (r && enemies(s).some((e) => !e.dead && e.defId === r.raider && map.areaAt(e.x, e.y) === r.raid)) advanceClock(ctx);
+    if (raidersInside(s).length) advanceClock(ctx); // one a check, however many they are
   }
 }
 
@@ -2408,11 +2788,11 @@ function initiativeOf(s: GameState, u: Unit): number {
   const key = u.side === 'enemy' ? u.defId : u.id, d = unitDef(u);
   return ((s.init ??= {})[key] ??= 1 + (hash(s.seed, key) % 4) + (d.attributes?.instinct ?? Math.max(0, d.movement - 2)));
 }
-/** This round's order, built when missing: by initiative, heroes ahead on ties; the first round of a board is the heroes'. */
+/** This round's order, built when missing: by initiative, heroes ahead on ties; the first round of a board, or of its next section, is the heroes'. */
 export function turnOrder(s: GameState): string[] {
   if (s.order) return s.order;
   const all = Object.values(s.units).filter((u) => !u.dead && (u.side === 'hero' || (u.side === 'enemy' && u.awake)));
-  const rank = (u: Unit) => (s.round === 1 && u.side === 'hero' ? 99 : initiativeOf(s, u)) * 2 + Number(u.side === 'hero');
+  const rank = (u: Unit) => ((s.round === 1 || s.round === s.since) && u.side === 'hero' ? 99 : initiativeOf(s, u)) * 2 + Number(u.side === 'hero');
   all.sort((a, b) => rank(b) - rank(a) || a.defId.localeCompare(b.defId) || a.id.localeCompare(b.id));
   s.turn = 0;
   return (s.order = all.map((u) => u.id));
@@ -2488,7 +2868,7 @@ function mawStep(ctx: Ctx, e: Unit): void {
   const { s, map } = ctx;
   const maw = map.def.mission?.maw;
   if (!maw || e.defId !== maw.defId) return;
-  for (const h of heroes(s)) if (!h.downed && chebyshev(e, h) <= 3) h.fatigue = Math.min(staminaOf(h), h.fatigue + 1);
+  for (const h of heroes(s)) if (!h.downed && within(ctx, e, h, 3)) h.fatigue = Math.min(staminaOf(h), h.fatigue + 1);
   pushLog(ctx, 'mawEmpties', {}, 'danger');
   if (!maw.throne || !enemies(s).some((u) => u.defId === maw.throne && !u.dead) || e.hp >= e.maxHp) return;
   const healed = Math.min(2, e.maxHp - e.hp);
@@ -2551,12 +2931,21 @@ function hollowStep(ctx: Ctx): boolean {
   if (s.phase !== 'enemies') return false;
   tickClock(ctx, 'start');
   if (s.phase !== 'enemies') return false;
+  fire(ctx, { type: 'hollow' });
+  if (s.phase !== 'enemies') return false; // an encounter may end, or go down to its next section, on the Hollow's turn
+  raiseBlood(ctx);
   drawOmen(ctx);
   omensAtHollowStart(ctx);
+  fieldMoment(ctx, 'round');
+  if (s.phase !== 'enemies') return false;
   if (map.def.mission?.reinforce) spawnAt(ctx, map.def.mission.reinforce, 1);
+  const relays = map.def.mission?.relays;
+  if (relays?.rounds.includes(s.round)) spawnAt(ctx, relays.defId, Infinity);
   const waves = map.def.mission?.waves;
+  const lanes = map.def.reinforcementSpawns.filter((p) => s.flags['shut'] !== (p.x < map.width / 2 ? 1 : 2));
   // balance: one point rests each turn, round the room (MISIONES II-3a)
-  if (waves) map.def.reinforcementSpawns.forEach((p, i) => i !== s.round % map.def.reinforcementSpawns.length && spawnAt(ctx, waves[(s.round + i) % waves.length]!, 1, [p]));
+  const resting = s.round === 1 && s.flags['calm'] ? 2 : 1;
+  if (waves) lanes.forEach((p, i) => (i - (s.round % lanes.length) + lanes.length) % lanes.length >= resting && spawnAt(ctx, waves[(s.round + i) % waves.length]!, 1, [p]));
   for (const f of Object.values(s.objects)) {
     if (f.kind !== 'fissure' || f.state !== 'active' || !f.spawns) continue;
     spawnAt(ctx, f.spawns, 1, [f]); // a figure standing on the fissure keeps it shut
@@ -2566,7 +2955,7 @@ function hollowStep(ctx: Ctx): boolean {
   boardEvents(ctx);
   if (s.phase !== 'enemies') return false;
   const lord = enemies(s).find((e) => isBoss(e) && !e.dead && e.awake);
-  if (lord && s.round % 3 === 0 && !map.def.mission?.roots && !map.def.mission?.siege) summon(ctx, lord, 1); // on the bridge Morvane only sings
+  if (lord && s.round % 3 === 0 && !map.def.mission?.roots && !map.def.mission?.siege && !BEASTS[lord.defId]) summon(ctx, lord, 1); // on the bridge Morvane only sings
   heartStep(ctx);
 
   // telegraphed attacks resolve first so heroes had a full hero phase to dodge
@@ -2577,16 +2966,18 @@ function hollowStep(ctx: Ctx): boolean {
     ctx.events.push({ type: 'telegraphResolved', telegraphId: t.id });
     if (!src || src.dead) continue;
     const a = abilityDef(t.abilityId ?? 'ash_eruption');
-    const victims = heroes(s).filter((h) => !h.downed && t.cells.some((c) => c.x === h.x && c.y === h.y));
+    const victims = heroes(s).filter((h) => !h.downed && t.cells.some((c) => c.x === h.x && c.y === h.y && (!map.hasRoof(h.x, h.y) || (c.z ?? 0) === (h.z ?? 0))));
     if (!victims.length) pushLog(ctx, 'eruptsEmpty', { ability: A(a.id) }, 'info');
     // one roll for everyone caught; the ability's own `applies` (burning, immobilized…) lands through resolveAttack
     attackTargets(ctx, src, victims, a, { ignoreRange: true });
+    if (a.quake) for (const o of Object.values(s.objects)) if (o.kind === 'support' && s.phase === 'enemies' && t.cells.some((c) => within(ctx, c, o, 1))) crack(ctx, o, 1);
+    if (s.phase !== 'enemies') return false;
   }
   return s.phase === 'enemies';
 }
 
 /** One monster's turn. False when it ended the mission. */
-function activateEnemy(ctx: Ctx, e: Unit): boolean {
+export function activateEnemy(ctx: Ctx, e: Unit): boolean {
   const { s, map } = ctx;
   {
     if (e.dead || e.defId === map.def.mission?.roots?.grower) return true;
@@ -2598,28 +2989,37 @@ function activateEnemy(ctx: Ctx, e: Unit): boolean {
       if (st === 'poisoned' && herald && attributeTest(ctx, e, 'strength')) { removeStatus(ctx, e, st); continue; }
       pushLog(ctx, 'statusDamage', { unit: U(e), status: ref.status(st) }, 'combat');
       dealDamage(ctx, e, 1, st, true);
-      if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return s.phase === 'enemies'; }
+      if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return s.phase === 'enemies'; } // where a felled herald ends nothing, the rest still play
     }
     if (e.dead) return true;
-    const dazed = hasStatus(e, 'stunned'); // one it gives itself this turn (SiegeDef.wings) lasts for the next
-    if (dazed) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
-    else {
+    const busy = beastStart(ctx, e);
+    if (s.phase !== 'enemies') return false;
+    if (e.dead) return true;
+    const dazed = hasStatus(e, 'stunned');
+    // what it had announced was this turn's action
+    if (!busy && dazed) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
+    else if (!busy && !e.still && !distracted(s, map, e)) {
       omenAtActivation(ctx, e);
       mawStep(ctx, e);
       if (s.trails && unitDef(e).trail) s.trails = s.trails.filter((t) => t.by !== e.id);
       if (map.def.mission?.crucible?.pourer === e.defId) pour(ctx, e);
       // Crow eyes (§2): a common monster that starts beside the shepherdess keeps 1 of its 2 actions, so it strikes or steps, not both
-      const crows = !e.captain && !isBoss(e) && heroes(s).find((h) => living(h) && has(h, 'crow_eyes') && far(s, h, e) <= 1);
+      const crows = !e.captain && !isBoss(e) && heroes(s).find((h) => living(h) && has(h, 'crow_eyes') && within(ctx, h, e, 1));
       if (crows) capacity(ctx, crows, 'capCrows', { target: U(e) }, e);
+      enemyTurn(ctx, e);
+      moment(ctx, e, 'turnStart');
+      considerRelic(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
-      for (let i = 0; i < actions && s.phase === 'enemies'; i++) runEnemyTurn(ctx, e, !!crows);
+      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows);
       if (s.phase !== 'enemies') return false;
     }
+    beastEnd(ctx, e);
     delete e.surge;
+    delete e.slow;
     if (herald) {
       const tests: [StatusId, Attribute][] = [['burning', 'instinct'], ['immobilized', 'strength'], ['weakened', 'will']];
       for (const [st, attr] of tests) if (hasStatus(e, st) && attributeTest(ctx, e, attr)) removeStatus(ctx, e, st);
-      if (dazed) removeStatus(ctx, e, 'stunned');
+      if (dazed || !map.def.mission?.siege) removeStatus(ctx, e, 'stunned'); // one it gives itself this turn (SiegeDef.wings) lasts for the next
     } else for (const st of NEGATIVE_STATUSES) removeStatus(ctx, e, st);
     endTurnOnLava(ctx, e);
     if (isBoss(e) && e.dead && !e.escaped) { bossDefeated(ctx, e); return s.phase === 'enemies'; }
@@ -2641,9 +3041,10 @@ function closeRound(ctx: Ctx): void {
   if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
   if (s.phase === 'enemies') { runSpawners(ctx, 'end'); boardEvents(ctx); }
-  if (s.phase === 'enemies' && map.def.mission?.relief) spawnAt(ctx, ...map.def.mission.relief.reinforce);
+  beastRound(ctx);
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;
+  if (map.def.mission?.relief) spawnAt(ctx, ...map.def.mission.relief.reinforce);
 
   // end of round
   if (s.hollow) s.hollow.usedOn = [];
@@ -2651,29 +3052,34 @@ function closeRound(ctx: Ctx): void {
     for (const st of [...u.statuses]) {
       if (!TIMED_STATUSES.includes(st.id)) continue;
       st.rounds--;
-      if (st.rounds <= 0) removeStatus(ctx, u, st.id);
+      if (st.rounds <= 0) { removeStatus(ctx, u, st.id); if (st.id === 'shielded') shieldEnded(ctx, u); }
     }
     for (const k of Object.keys(u.cooldowns)) u.cooldowns[k] = Math.max(0, u.cooldowns[k] - 1);
     if (u.side === 'hero') {
       u.activated = false;
       if (!unitDef(u).abilities.some((x) => ABILITIES[x]?.perSection)) u.heroicUsed = false; // a feat comes back with the next section
       u.ap = HEROES[u.defId].ap;
-      u.move = 0;
+      u.move = startingMove(s, u);
       u.usedThisActivation = [];
     }
   }
+  specRoundEnd(ctx);
   if (escortStep(ctx)) return;
   blastStep(ctx);
   if (s.phase !== 'enemies') return;
   s.round++;
   delete s.order;
+  fadeMarks(ctx);
   mawGuard(s, map);
   // poured lava that has run its course cools (MISIONES II-1b)
   if (s.lava) for (const [k, until] of Object.entries(s.lava)) if (until && until < s.round) delete s.lava[k];
   s.phase = 'heroes';
   ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round });
   pushLog(ctx, 'roundHeader', { n: s.round }, 'system');
+  if (bellRings(s)) pushLog(ctx, 'bellRings', {}, 'system');
   windStep(ctx);
+  runPending(ctx);
+  fire(ctx, { type: 'round' });
 }
 
 /** Start of the round on the outer stair (MISIONES II-3a): a hero beside a pit tests Instinct or the wind throws them in. */
@@ -2737,7 +3143,7 @@ function debugCommand(ctx: Ctx, playerId: string, cmd: Extract<GameCommand, { ty
         }
         heroes(s).forEach((h, i) => { const c = spots[i]; if (!c) return; h.x = c.x; h.y = c.y; ctx.events.push({ type: 'moved', unitId: h.id, path: [c], mode: 'teleport' }); });
       }
-      setObjective(ctx, 'boss', 0);
+      if (ctx.map.def.objectives.some((o) => o.id === 'boss')) setObjective(ctx, 'boss', 0); // an encounter may name its goals otherwise
       break;
     }
     case 'downParty':

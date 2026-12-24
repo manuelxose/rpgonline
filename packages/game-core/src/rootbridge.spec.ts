@@ -20,18 +20,20 @@ const roots = (s: GameState) => Object.values(s.units).filter((u) => u.defId ===
 const morvane = (s: GameState) => Object.values(s.units).find((u) => u.defId === 'morvane')!;
 
 describe('El Puente de Raíces', () => {
-  it('at the end of each Hollow turn a root grows on the easternmost free bridge cell, and Morvane neither moves nor fights', () => {
+  it('at the end of each Hollow turn roots grow across the easternmost row of the bridge with a free cell, and Morvane neither moves nor fights', () => {
     let s = quiet('root_gully', ['morvane']);
     const at = { x: morvane(s).x, y: morvane(s).y };
     s = ok(s, { type: 'endRound' });
-    expect(roots(s).map((r) => r.x)).toEqual([12]);
-    Object.assign(s.units.kael!, { x: 11, y: 5 }); // a hero on the bridge keeps that cell clear
+    expect(roots(s).map((r) => [r.x, r.y])).toEqual([[13, 3], [13, 4], [13, 5], [13, 6]]);
+    Object.assign(s.units.kael!, { x: 12, y: 5 }); // a hero on the bridge keeps that cell clear
     s = ok(s, { type: 'endRound' });
-    expect(roots(s).map((r) => r.x).sort()).toEqual([10, 12]);
+    expect(roots(s).filter((r) => r.x < 13).map((r) => [r.x, r.y])).toEqual([[12, 3], [12, 4], [12, 6]]);
+    s = ok(s, { type: 'endRound' }); // that row is full: the next one closes behind the hero
+    expect(roots(s).filter((r) => r.x < 12).map((r) => [r.x, r.y])).toEqual([[11, 3], [11, 4], [11, 5], [11, 6]]);
     expect(morvane(s)).toMatchObject(at);
   });
 
-  it('a bridge shut end to end wins the section for the Hollow, and every root feeds Morvane 2 health', () => {
+  it('a bridge shut end to end wins the section for the Hollow, and every row of roots feeds Morvane 2 health', () => {
     let s = quiet('root_gully', ['morvane']);
     for (let i = 0; i < 6 && s.mapId === 'root_gully'; i++) s = ok(s, { type: 'endRound' });
     expect(s.mapId).toBe('sap_heart');
@@ -42,11 +44,11 @@ describe('El Puente de Raíces', () => {
 
   it('every standing hero past the bridge wins; in the heart Morvane is a rooted 2×2 block', () => {
     let s = quiet('root_gully', ['morvane']);
-    Object.assign(s.units.kael!, { x: 14, y: 5 });
-    Object.assign(s.units.sylra!, { x: 15, y: 6 });
-    Object.assign(s.units.eldric!, { x: 16, y: 3 });
-    Object.assign(s.units.maelis!, { x: 11, y: 5 });
-    s = ok(s, { type: 'move', heroId: 'maelis', to: { x: 13, y: 5 } });
+    Object.assign(s.units.kael!, { x: 18, y: 5 });
+    Object.assign(s.units.sylra!, { x: 19, y: 5 });
+    Object.assign(s.units.eldric!, { x: 19, y: 3 });
+    Object.assign(s.units.maelis!, { x: 16, y: 4 });
+    s = ok(s, { type: 'move', heroId: 'maelis', to: { x: 18, y: 3 } });
     expect(s.mapId).toBe('sap_heart');
     expect(morvane(s)).toMatchObject({ tail: { x: 1, y: 1 }, rooted: true });
   });

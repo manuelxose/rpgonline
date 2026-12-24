@@ -4,7 +4,7 @@
 
 Castillo en terrazas con interiores en corte. Un río baja desde el fondo, lo atraviesa en varias caídas y acaba en el llano de delante; tras la última está una de sus puertas. Hubo tres versiones rechazadas: por la misión y los mandos, por el arte y el plano, y por el detalle (cascada pobre, castillo de aspecto macizo). [Informe del hito](../INFORME-HITO-07.md).
 
-- **Castillo, ruinas y montaña** modelados enteros a partir del mapa (`celestial_castle.py`, `celestial_rock.py`, `celestial_crags.py`), con la luz de los fuegos horneada. Es la excepción D-10 de [ART-DECISIONS.md](ART-DECISIONS.md).
+- **Castillo, ruinas y montaña** modelados enteros a partir del mapa (`celestial_castle.py`, `celestial_rock.py`, `celestial_crags.py`), con la luz de los fuegos horneada. Es la excepción D-11 de [ART-DECISIONS.md](ART-DECISIONS.md).
 - **Río** simulado una vez sobre esa roca (`celestial_river.py`) y dibujado como unos 2.000 hilos de agua con espuma, gotas y bruma.
 - **Sucesos:** la torrecilla y media galería, el tapiado de la escalera y la corona de la torre caen de verdad y dejan sus restos.
 - **Kits** en `art/blender/environment/`: `fortress_kit.blend` y `siege_kit.blend`. La textura del agua la hornea `waterfall_bake.py`, el bosque lejano sale de `forest_far.py` y la luz de los fuegos sobre la piedra es `render/art/warmth.ts`.
@@ -12,7 +12,34 @@ Castillo en terrazas con interiores en corte. Un río baja desde el fondo, lo at
 - **Cinemática de apertura y lámina del libro** (`campaign/siege.webp`): filmadas en el propio juego con `art/scripts/intro-capture.mjs`.
 - **Escena maestra** `broken_tower_scene.blend`: se monta desde el tablero del juego con `art/scripts/tower_scene.py`. De ella salen los [renders](torre-celestial/renders).
 
+## La liturgia carmesí (diciembre de 2026)
+
+En `feature/liturgia-carmesi`, seis salas nuevas bajo la ermita de la ribera, con su kit de grutas, tumbas, sellos y altar, tres figuras (Ivenna, el Custodio del Cáliz y el Renacido) y las escenas del rito. Sin servicios de pago. Reglas, equilibrio, arte y comprobaciones: [LITURGIA-CARMESI.md](LITURGIA-CARMESI.md).
+
+
+## Ampliación del bestiario (diciembre de 2026)
+
+Las 40 criaturas y los 7 jefes del documento de ampliación tienen figura, reglas y ficha: 47 figuras esculpidas con el mismo taller que las del inventario, sin servicios de pago ni modelos ajenos. Los capitanes son la misma figura a ×1,15 con peana granate y ascuas, no un modelo aparte.
+
+La revisión independiente aprueba 29 de 47; el resto queda en PARTIAL con el motivo escrito en [bestiary/README.md](bestiary/README.md). Reglas, equilibrio y límites, en [BESTIARIO.md](../BESTIARIO.md). [Mediciones](PERFORMANCE.md).
+
+## Bestiario del inventario (diciembre de 2026)
+
+Las 29 referencias del inventario tienen figura en el juego: cinco ya existían y se conservan (Splig, arquero goblin, barghest y, de El Puente de Raíces, Morvane y el Cultista de Ceniza) y las demás son 28 figuras nuevas contando variantes y capitanes. Las esculturas propias de esos dos últimos quedan como alternativa en `bestiary/morvane/` y `bestiary/ashen_cultist/`. La trigésima carta que anuncia el inventario no está descrita y queda pendiente de confirmar.
+
+Cada una se esculpe con código en Blender (`pnpm blender art/scripts/bestiary/build.py <id>`): volumen, malla, UV, color, relieve, rugosidad y brillo horneados a 2K, esqueleto, pesos, 26 clips, GLB, `.blend`, retrato y láminas. La anatomía humana sale de la base CC0 de MPFB. No se ha usado ningún servicio de pago ni ningún modelo ajeno.
+
+La revisión independiente aprueba 21 de 28; el resto queda en PARTIAL con el motivo escrito. El cuadro completo, con ficha, huella, clips, capturas y veredicto de cada figura, está en [bestiary/README.md](bestiary/README.md). [Mediciones](PERFORMANCE.md).
+
+En `feature/rootbridge-cinematic`, [El Puente de Raíces](PUENTE-DE-RAICES.md): Barranco y Corazón de Savia, sabuesos, cuervos, y Cultista y Morvane sobre base anatómica. Dos revisiones independientes; ningún elemento rechazado, ninguno aprobado sin reservas.
+
+## Dados de referencia
+
+En `feature/dados`, siete dados modelados con `art/scripts/dice.py` para el perfil experimental: 42 caras grabadas, revisadas de forma independiente y aprobadas con reservas. La campaña conserva sus dados pintados. [Entrega](../dados/ENTREGA.md) y [renders](dados/hoja-42-caras.jpg).
+
 ## El reposo de Rellegar
+
+La misión se juega ahora en dos mapas propios con su estilo, descritos en [RELLEGAR.md](RELLEGAR.md). Lo que sigue describe la isleta que se ve desde el Paso del Cuervo y a Splig, que no cambian.
 
 La misión y la isleta visible desde el Paso del Cuervo comparten `CROSSING_LAYOUT`. La letra `d` marca el camino de tierra y `+` las losas de caliza. El resto del suelo se calcula a partir de las charcas, las rocas y los árboles. La ruta oeste atraviesa la calzada rota y la este sube por la pradera. El carro y la hoguera bloquean el paso sin tapar la visión.
 
@@ -83,6 +110,7 @@ Rama `feature/m03b-art-direction-overhaul`. Estado detallado por tarea en `art/p
 - **Kit modular de la Cripta (M03-D):** `crypt_kit.py` esculpe en Blender las 16 losas del suelo de caliza y un bloque de muro con cuatro caras de sillería como relieve real (hombros gastados, desconchones, grietas, losas hundidas, grava, rosetas grabadas) y hornea en Cycles su luz de cielo, la oclusión y un sol bajo. El suelo sustituye al atlas pintado con los mismos archivos e índices. El muro (`crypt_wall.glb`, 12 triángulos, 414 KB) sustituye a la caja pintada en el `InstancedMesh`, con giro por casilla. Una primera versión con piedras de poco relieve quedó por debajo del pintado y se descartó; esta se aceptó tras compararla lado a lado en el Estudio de arte (`after/m03d-pintado-vs-blender-*.webp`). Medidas en `PERFORMANCE.md`.
 - **Kit modular de las Forjas (M03-D):** el generador pasa a ser `stone_kit.py --family limestone|basalt`, y la caliza sale igual que antes. El basalto lleva vesículas, juntas anchas casi negras, hollín, óxido, sales de cobre, escoria quemada y una roseta de bronce embutido. El muro es `forge_wall.glb`, con regueros de óxido. Una primera pasada quedó gris y con poco contraste frente al pintado. Con el mortero y las manchas oscurecidos (sin mover la media) ganó en el Estudio de arte, de cerca y a distancia de juego (`after/m03d-forjas-pintado-vs-blender-*.webp`).
 - **A/B de WebGPU (M07):** en desarrollo, `?renderer=webgpu` (o `webgpu-gl`) dibuja el tablero con `WebGPURenderer`. Incluye bloom en TSL y el suelo de losas como material de nodos. El código va en un chunk aparte, así que la descarga normal no crece. Comparado con WebGL, la GPU queda igual o mejor y la CPU, un 30–60 % peor. Faltan la pintura de miniaturas y personajes, los efectos y las partículas. El juego sigue en WebGL. Medidas y decisión en `PERFORMANCE.md`.
+- **Llegada de los héroes (22-12-2026, rama `feature/hero-arrival`):** al empezar una partida el escenario está vacío y los héroes caen de uno en uno desde una grieta. Nueve aterrizajes nuevos sobre el esqueleto común, uno por postura. Reconstrucción del cuerpo por shader, bruma simulada en casillas y sonido sintetizado en siete capas. Cómo funciona, en [`LLEGADA.md`](../LLEGADA.md); decisiones, en D-10; medidas, en `PERFORMANCE.md`; revisión independiente, en [`LLEGADA-REVISION.md`](LLEGADA-REVISION.md).
 
 M03B-21 sigue en PARTIAL por dos cosas: el E2E, bloqueado por el libro de carga del menú, y repetir el banco de rendimiento con estos cambios.
 

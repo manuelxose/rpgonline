@@ -1,8 +1,8 @@
 # Informe del Hito 07 — El asedio de la Torre Celestial
 
-Rama `feature/torre-quebrada`. Sin unir a `main` ni desplegar. Diseño y arquitectura: [ASEDIO-TORRE-CELESTIAL.md](ASEDIO-TORRE-CELESTIAL.md).
+Unido a `main` el 24/12/2026, sin desplegar. Diseño y arquitectura: [ASEDIO-TORRE-CELESTIAL.md](ASEDIO-TORRE-CELESTIAL.md).
 
-**Estado: pendiente del visto bueno del autor del juego.** La primera versión se rechazó el 23/12/2026: ni la misión, ni los mandos, ni el
+**Estado: aceptado por el autor del juego el 24/12/2026.** La primera versión se rechazó el 23/12/2026: ni la misión, ni los mandos, ni el
 tablero, ni el arte eran los de la referencia. La segunda se rechazó por el arte y por el plano: el llano quedaba detrás y tras la cascada
 había una cueva. La tercera cambió el mapa, y se rechazó por el detalle: la cascada quedaba lejos de la lámina, el castillo parecía un bloque
 de hormigón y los derrumbes no se notaban. Este informe describe la cuarta: mismo mapa y mismas reglas, con río, piedra y ruinas rehechos.
@@ -58,9 +58,9 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
 
 | Pruebas | Resultado |
 |---|---|
-| Reglas (`packages/game-core`) | 361 de 361 |
-| Cliente (`apps/web`) | 61 de 61 |
-| Servidor (`apps/game-server`) | 9 de 9 |
+| Reglas (`packages/game-core`) | 879 de 879 |
+| Cliente (`apps/web`) | 300 de 300 |
+| Servidor (`apps/game-server`) | 22 de 22 |
 | Navegador: asedio, Creador del asedio, cinemáticas, libro, plantas, arte y efectos | 26 de 26 |
 | Navegador: Paso del Cuervo, partida completa, mesa, sala de cuatro, narración, Silvia, menú, Creador, isleta, introducción y accesibilidad | 23 pasan; 2 se saltan porque necesitan las grabaciones del narrador, que no están en git |
 
@@ -94,11 +94,13 @@ Doce partidas de bots por tamaño de grupo. Son bots: orientan, no sustituyen a 
 | Héroes | Victorias |
 |---:|---:|
 | 1 | 11 de 12 |
-| 2 | 5 de 12 |
-| 3 | 9 de 12 |
+| 2 | 8 de 12 |
+| 3 | 10 de 12 |
 | 4 | 10 de 12 |
 
-**La campana.** Con tres o más héroes los bots mandan a uno a tocarla. En las mismas partidas, con y sin ella:
+Medido tras unir `main`, con sus especializaciones, objetos y bestiario. Antes de unirlo eran 11, 5, 9 y 10.
+
+**La campana.** Con tres o más héroes los bots mandan a uno a tocarla. En las mismas partidas, con y sin ella (medido antes de unir `main`):
 
 | Héroes | Sin campana | Solo frena la oleada | Frena la oleada y aturde (la que queda) |
 |---:|---:|---:|---:|
@@ -108,7 +110,7 @@ Doce partidas de bots por tamaño de grupo. Son bots: orientan, no sustituyen a 
 Frenar solo la oleada no compensaba con tres héroes: quien sube falta varias rondas abajo, y los invasores que entran tan tarde ya no
 alcanzan la Salida. Con el aturdimiento, subir ni regala la partida ni la estropea.
 
-Con uno y con cuatro héroes sale fácil; con dos, algo difícil. Conviene ajustarlo con partidas de personas.
+Con uno, tres y cuatro héroes sale fácil; con dos, algo menos. Conviene ajustarlo con partidas de personas.
 
 ## Rendimiento
 

@@ -11,6 +11,9 @@
     "test": "pnpm -r run test",
     "test:e2e": "playwright test",
     "simulate": "pnpm --filter @aoth/game-core simulate",
+    "items": "pnpm --filter @aoth/game-core items",
+    "items:campaign": "pnpm --filter @aoth/game-core items:campaign",
+    "items:sim": "pnpm --filter @aoth/game-core items:sim",
     "blender": "node tools/blender.mjs"
   },
   "devDependencies": {

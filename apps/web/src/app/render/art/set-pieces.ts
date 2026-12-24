@@ -17,11 +17,9 @@ export const hasNorthSetPiece = (mapId: string, area: string, start: number, end
   (SET_PIECES[mapId] ?? []).some((p) => p.area === area && p.side === 0 && p.x <= start && end < p.x + p.cells);
 
 let ktx2: KTX2Loader | null = null;
-export function gltfLoader(renderer: THREE.WebGLRenderer) {
-  // Basis transcoder copied to public/assets/libs/basis (tools/optimize-glb.mjs); one worker pool per session.
-  ktx2 ??= new KTX2Loader().setTranscoderPath('/assets/libs/basis/').detectSupport(renderer);
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
-}
+/** Basis transcoder copied to public/assets/libs/basis (tools/optimize-glb.mjs); one worker pool per session. */
+export const ktxLoader = (renderer: THREE.WebGLRenderer) => ktx2 ??= new KTX2Loader().setTranscoderPath('/assets/libs/basis/').detectSupport(renderer);
+export const gltfLoader = (renderer: THREE.WebGLRenderer) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktxLoader(renderer));
 
 /** Blender wall blocks (art/scripts/stone_kit.py) per stone family: a cell wide, WALL_H tall, origin at the base. */
 const KIT_WALLS: Partial<Record<string, string>> = { limestone: 'crypt_wall', basalt: 'forge_wall' };

@@ -10,10 +10,10 @@ export type SiegeTool =
   | { kind: 'none' }
   | { kind: 'storey'; k: number; ch: string }
   /** Clicks add cells to the list at `path`, or take them out. */
-  | { kind: 'cells'; path: DefPath; label: string; /** only a position: no floor */ flat?: boolean }
+  | { kind: 'cellset'; path: DefPath; label: string; /** only a position: no floor */ flat?: boolean }
   | { kind: 'object'; object: string; rotation: 0 | 1 }
-  | { kind: 'decor'; decor: string; face: 'N' | 'S' | 'E' | 'W'; turn: number; scale: number }
-  | { kind: 'unplace' };
+  | { kind: 'dress'; decor: string; face: 'N' | 'S' | 'E' | 'W'; turn: number; scale: number }
+  | { kind: 'clear' };
 export type SiegeMode = 'floors' | 'links' | 'things' | 'siege' | 'events';
 
 const LINKS: Record<MapLink['kind'], string> = { ladder: 'Escala', stairs: 'Escalera', jump: 'Salto', drop: 'Descuelgue', tunnel: 'Túnel' };
@@ -94,7 +94,7 @@ const RULES: { id: keyof typeof ELEVATION_RULES; label: string }[] = [
       <label class="ed-row">Mira al <select (change)="face = $any(text($event)); dress()">@for (f of faces; track f[0]) { <option [value]="f[0]" [selected]="f[0] === face">{{ f[1] }}</option> }</select></label>
       <label class="ed-row">Giro {{ turn }}° <input type="range" min="-90" max="90" step="2" [value]="turn" (change)="turn = num($event) ?? 0; dress()" /></label>
       <label class="ed-row">Tamaño {{ scale }} <input type="range" min="0.5" max="2" step="0.05" [value]="scale" (change)="scale = num($event) ?? 1; dress()" /></label>
-      <button class="btn small ghost" data-testid="ed-unplace" [class.on]="tool().kind === 'unplace'" (click)="tool.set({ kind: 'unplace' })">Quitar lo que pinche</button>
+      <button class="btn small ghost" data-testid="ed-unplace" [class.on]="tool().kind === 'clear'" (click)="tool.set({ kind: 'clear' })">Quitar lo que pinche</button>
       @if ((def().objects ?? []).length) {
         <h3>Nombres de los objetos</h3>
         @for (o of def().objects ?? []; track $index; let i = $index) { <label class="ed-row">{{ o.kind }} ({{ o.x }},{{ o.y }}{{ o.z ? ' · planta ' + o.z : '' }}) <input [value]="o.id ?? ''" [placeholder]="o.kind + '_' + o.x + '_' + o.y" (change)="set(['objects', i, 'id'], text($event))" /></label> }
@@ -245,13 +245,13 @@ export class EditorSiege {
   private push(path: DefPath, v: unknown) { this.edit.emit((d) => writePath(d, path, [...((readPath(d, path) as unknown[] | undefined) ?? []), v])); }
 
   // ---- what the next click does
-  picking(path: DefPath) { const t = this.tool(); return t.kind === 'cells' && t.path.join() === path.join(); }
-  pick(path: DefPath, label: string, flat = false) { this.tool.set(this.picking(path) ? { kind: 'none' } : { kind: 'cells', path, label, flat }); }
+  picking(path: DefPath) { const t = this.tool(); return t.kind === 'cellset' && t.path.join() === path.join(); }
+  pick(path: DefPath, label: string, flat = false) { this.tool.set(this.picking(path) ? { kind: 'none' } : { kind: 'cellset', path, label, flat }); }
   brush(k: number, ch: string) { const t = this.tool(); return t.kind === 'storey' && t.k === k && t.ch === ch; }
   isObject(k: string) { const t = this.tool(); return t.kind === 'object' && t.object === k; }
-  isDecor(k: string) { const t = this.tool(); return t.kind === 'decor' && t.decor === k; }
+  isDecor(k: string) { const t = this.tool(); return t.kind === 'dress' && t.decor === k; }
   turnObjects(on: boolean) { this.rotation = on ? 1 : 0; const t = this.tool(); if (t.kind === 'object') this.tool.set({ ...t, rotation: this.rotation }); }
-  dress() { this.tool.set({ kind: 'decor', decor: this.decor, face: this.face, turn: this.turn, scale: this.scale }); }
+  dress() { this.tool.set({ kind: 'dress', decor: this.decor, face: this.face, turn: this.turn, scale: this.scale }); }
 
   // ---- new pieces
   newStorey() {
@@ -263,7 +263,7 @@ export class EditorSiege {
   newLink() {
     const i = this.def().links?.length ?? 0;
     this.push(['links'], { kind: 'ladder', cells: [], cost: 2 } satisfies MapLink);
-    this.tool.set({ kind: 'cells', path: ['links', i, 'cells'], label: `conexión ${i + 1}` });
+    this.tool.set({ kind: 'cellset', path: ['links', i, 'cells'], label: `conexión ${i + 1}` });
   }
   toggleSiege(on: boolean) {
     this.edit.emit((d) => {
@@ -285,7 +285,7 @@ export class EditorSiege {
   newSpawner() {
     const i = this.def().mission?.spawners?.length ?? 0;
     this.push(['mission', 'spawners'], { id: `refuerzo_${i + 1}`, kinds: ['hollow_guard'], count: 'heroes', points: [], at: 'start', from: 2 } satisfies SpawnerDef);
-    this.tool.set({ kind: 'cells', path: ['mission', 'spawners', i, 'points'], label: `refuerzo ${i + 1}` });
+    this.tool.set({ kind: 'cellset', path: ['mission', 'spawners', i, 'points'], label: `refuerzo ${i + 1}` });
   }
   newEvent() { this.push(['mission', 'events'], { id: `suceso_${(this.def().mission?.events?.length ?? 0) + 1}`, when: { clock: 3 }, effects: [] } satisfies BoardEvent); }
   setWhen(i: number, k?: string) {
@@ -300,6 +300,6 @@ export class EditorSiege {
     if (!k || !made[k]) return;
     const path: DefPath = ['mission', 'events', i, 'effects'], j = this.def().mission!.events![i]!.effects.length;
     this.push(path, made[k]);
-    if (k === 'terrain' || k === 'collapse') this.tool.set({ kind: 'cells', path: [...path, j, 'cells'], label: `suceso ${i + 1}`, flat: k === 'terrain' });
+    if (k === 'terrain' || k === 'collapse') this.tool.set({ kind: 'cellset', path: [...path, j, 'cells'], label: `suceso ${i + 1}`, flat: k === 'terrain' });
   }
 }

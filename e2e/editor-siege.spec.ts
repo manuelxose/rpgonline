@@ -12,7 +12,7 @@ const open = async (page: Page) => {
 // A designer makes an upright siege from an empty map with the tools alone: no JSON, no source.
 test('creador de mundos: un asedio con plantas, conexiones, puertas, refuerzos y sucesos sin tocar código', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.addInitScript((k) => { if (!sessionStorage.getItem('clean')) { localStorage.removeItem(k); localStorage.removeItem('aoth.editor.library.v1'); sessionStorage.setItem('clean', '1'); } }, KEY);
+  await page.addInitScript((k) => { if (!sessionStorage.getItem('clean')) { localStorage.removeItem(k); localStorage.removeItem('aoth.editor.maps.v1'); sessionStorage.setItem('clean', '1'); } }, KEY);
   await open(page);
   const id = (t: string) => page.getByTestId(t), cell = (x: number, y: number) => id(`ed-cell-${x}-${y}`);
   await id('ed-load').selectOption('__blank');
@@ -81,7 +81,7 @@ test('creador de mundos: un asedio con plantas, conexiones, puertas, refuerzos y
 
 test('creador de mundos: la Torre Celestial se abre, se duplica, se modifica y se vuelve a abrir igual', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.addInitScript((k) => { if (!sessionStorage.getItem('clean')) { localStorage.removeItem(k); localStorage.removeItem('aoth.editor.library.v1'); sessionStorage.setItem('clean', '1'); } }, KEY);
+  await page.addInitScript((k) => { if (!sessionStorage.getItem('clean')) { localStorage.removeItem(k); localStorage.removeItem('aoth.editor.maps.v1'); sessionStorage.setItem('clean', '1'); } }, KEY);
   await open(page);
   await page.getByTestId('ed-load').selectOption('broken_tower');
   await expect(page.getByTestId('ed-problems')).toHaveText('Mazmorra válida.');
@@ -103,7 +103,7 @@ test('creador de mundos: la Torre Celestial se abre, se duplica, se modifica y s
   }).toPass({ timeout: 60_000 });
   await page.reload();
   await page.getByTestId('open-editor').click();
-  await page.getByTestId('ed-load').selectOption('__own:broken_tower_copia');
+  await page.getByTestId('ed-load').selectOption('saved:broken_tower_copia');
   await expect(page.getByTestId('ed-problems')).toHaveText('Mazmorra válida.');
   const copy = await draft(page);
   original.id = 'broken_tower_copia';

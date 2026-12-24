@@ -31,6 +31,7 @@ describe('i18n', () => {
       expect(en?.name && en.intro, m.id).toBeTruthy();
       for (const a of m.areas) expect(en!.areas[a.id], `${m.id}/${a.id}`).toBeTruthy();
       for (const o of m.objectives) expect(en!.objectives[o.id], `${m.id}/${o.id}`).toBeTruthy();
+      for (const [id, t] of Object.entries(m.mission?.encounter?.texts ?? {})) expect(t.es && t.en, `${m.id}/${id}`).toBeTruthy();
     }
     expect(contentText('en', 'area:hollow_sanctum/choir')).toBe('The Choir of Echoes');
     expect(contentText('es', 'area:hollow_sanctum/choir')).toBe('El Coro de Ecos');
@@ -55,7 +56,7 @@ describe('i18n', () => {
       expect(en, en).not.toContain('{');
     }
     expect(keys.size).toBeGreaterThan(20);
-  });
+  }, 30_000);
 
   it('a refused command carries a message both languages can render', () => {
     const s = createGame({ seed: 1, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p1'])) });

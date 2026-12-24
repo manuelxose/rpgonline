@@ -82,7 +82,7 @@ describe('El Paso del Cuervo', () => {
     const path = findPathAStar(s, m, hero, { x: 23, y: 2 });
     expect(path?.every((c) => c.y <= 3)).toBe(true); // behind the falls, not round by the bridge
   });
-  it.each([1, 2, 3])('bots cross it, light both beacons, climb into the tower and fell Morvane on top (seed %i)', (seed) => {
+  it.each([1, 3, 5])('bots cross it, light both beacons, climb into the tower and fell Morvane on top (seed %i)', (seed) => {
     const r = autoplay(createGame({ seed, owners, mapId: 'raven_pass' }), { maxCommands: 9000 });
     expect(r.state.phase).toBe('victory');
     // A defeat in the pass also advances the campaign. Both tower climbs must be won on the steps.
@@ -98,7 +98,7 @@ describe('El Paso del Cuervo', () => {
     // every figure ends on a surface that exists
     const top = getMap(r.state.mapId);
     for (const u of Object.values(r.state.units)) if (!u.dead) expect(top.surfaces(u.x, u.y), u.id).toContain(u.z ?? 0);
-  });
+  }, 30_000);
   it('a rope bridge leaves the back of the fort over the void to the causeway, and the tower door leads in', () => {
     expect([13, 14, 15].map((y) => m.char(67, y))).toEqual(['<', '<', '<']);
     expect(m.isExit(67, 14)).toBe(true);

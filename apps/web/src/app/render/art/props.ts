@@ -14,6 +14,8 @@ import {
 import { flameSprite, glyphTexture, paintGrain, softSprite, wardTexture } from './textures';
 import { masonry, type Family } from './stone';
 import { bake, live } from './bake';
+import { DECOR, KIT, kitPiece, loadKit, type KitKind } from './kit-props';
+import { stonesOf, tumble } from './rubble';
 import { Tweener, ease } from './tween';
 
 // ---------------------------------------------------------------- shared helpers
@@ -88,6 +90,7 @@ function finish(kind: PropKind, b: Builder): Prop {
     setState: (s, a) => b.setState(s, a),
     setHighlight(on) { hl = on; b.ring.visible = on; },
     dispose() {
+      b.tw.finish();
       b.root.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
         if (o instanceof THREE.Sprite) o.material.dispose();
@@ -133,7 +136,7 @@ function addFlames(b: Builder, parent: THREE.Object3D, y: number, scale: number,
 // ---------------------------------------------------------------- carved stone & gothic portals
 const V2 = THREE.Vector2;
 /** Adds a mesh and returns it (Object3D.add returns the parent). */
-const put = (parent: THREE.Object3D, m: THREE.Mesh) => { parent.add(m); return m; };
+const put = <T extends THREE.Object3D>(parent: THREE.Object3D, m: T): T => { parent.add(m); return m; };
 /** Light / dark carving tones per dungeon, matched to its masonry atlas. */
 const STONE: Record<Family, [number, number]> = {
   limestone: [0x7d7366, 0x4a423a], moss: [0x7d7366, 0x4a423a],
@@ -293,17 +296,19 @@ function ironGate(opts: PropOptions): Prop {
     for (let i = -3; i <= 3; i++) if (Math.abs(i * 0.1) < half) for (const z of [-1, 1]) bars.add(mesh(geo('rivet', () => new THREE.SphereGeometry(0.016, 6, 4)), iron, i * 0.1, y, z * 0.016));
   }
   b.onUpdate.push((_dt, t) => { glyph.opacity = 0.6 + 0.3 * Math.sin(t * 2.2); });
-  return lifting(b, bars, 1.05);
+  return lifting(b, bars, 1.05, 0.3);
 }
 
-/** A portcullis that goes `up` this far to open. */
-function lifting(b: Builder, bars: THREE.Group, up: number): Prop {
+/** A portcullis that goes `up` this far to open; `slot`: how short it is drawn up there. */
+function lifting(b: Builder, bars: THREE.Group, up: number, slot = 1): Prop {
   bake(b.root);
   b.setState = (s, animate) => {
     const target = s === 'open' ? up : 0;
-    if (!animate) { bars.position.y = target; return Promise.resolve(); }
+    const rest = () => { bars.position.y = target; bars.scale.y = target ? slot : 1; }; // up in its slot, not out through whatever is over the arch
+    if (!animate) { rest(); return Promise.resolve(); }
     const from = bars.position.y;
-    return b.tw.run(1.3, (k) => { bars.position.y = from + (target - from) * k; bars.position.x = Math.sin(k * 40) * 0.006 * (1 - k); }, ease.inOutCubic);
+    bars.scale.y = 1;
+    return b.tw.run(1.3, (k) => { bars.position.y = from + (target - from) * k; bars.position.x = Math.sin(k * 40) * 0.006 * (1 - k); }, ease.inOutCubic).then(rest);
   };
   return finish('iron_gate', b);
 }
@@ -312,48 +317,67 @@ function chest(kind: 'chest' | 'trapped_chest', opts: PropOptions): Prop {
   const b = base(kind, opts, 0.44);
   const wood = agedWood(), iron = blackIron(), brass = getBrassMaterial(), dark = groove();
   const W = 0.62, H = 0.32, D = 0.4, F = 0.03;
-  const body = new THREE.Group();
+  const body = new THREE.Group(), lidPivot = new THREE.Group();
   body.rotation.y = 0.25;
   b.root.add(body);
-  // planked box on iron feet, L-brackets on every corner, wrapping bands, side handles and a lock plate
-  body.add(mesh(box(W, H, D), wood, 0, F + H / 2, 0));
-  for (const y of [F + H / 3, F + 2 * H / 3]) body.add(mesh(box(W + 0.004, 0.006, D + 0.004), dark, 0, y, 0));
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    body.add(mesh(box(0.07, 0.03, 0.07), iron, x * (W / 2 - 0.04), F / 2, z * (D / 2 - 0.04)));
-    body.add(mesh(box(0.06, H + 0.01, 0.012), iron, x * (W / 2 - 0.028), F + H / 2, z * (D / 2 + 0.004)));
-    body.add(mesh(box(0.012, H + 0.01, 0.06), iron, x * (W / 2 + 0.004), F + H / 2, z * (D / 2 - 0.028)));
-  }
-  for (const x of [-0.17, 0.17]) body.add(mesh(box(0.045, H + 0.012, D + 0.012), iron, x, F + H / 2, 0));
-  for (const x of [-1, 1]) {
-    const h = mesh(geo('chesthandle', () => new THREE.TorusGeometry(0.035, 0.007, 6, 12, Math.PI)), iron, x * (W / 2 + 0.014), F + H * 0.62, 0);
-    h.rotation.set(Math.PI, x * Math.PI / 2, 0);
-    body.add(h);
-  }
-  body.add(mesh(box(0.1, 0.11, 0.012), brass, 0, F + H - 0.06, D / 2 + 0.008));
-  body.add(mesh(box(0.012, 0.03, 0.004), dark, 0, F + H - 0.07, D / 2 + 0.015));
-  if (kind === 'trapped_chest') {
-    body.add(mesh(geo('needle', () => new THREE.SphereGeometry(0.012, 5, 4)), iron, 0.035, F + H - 0.045, D / 2 + 0.016));
-    body.add(mesh(box(0.04, 0.04, 0.006), emissiveMat(0x7a1414, 0.6), -0.2, F + H - 0.08, D / 2 + 0.009));
-  }
   const glow = new THREE.Mesh(box(0.54, 0.02, 0.32), goldGlow());
   glow.position.y = F + H - 0.01;
-  body.add(glow);
-  const lidPivot = new THREE.Group();
   lidPivot.position.set(0, F + H, -D / 2);
-  body.add(lidPivot);
-  lidPivot.add(mesh(geo('lid', () => new THREE.CylinderGeometry(0.2, 0.2, 0.62, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), wood, 0, 0, D / 2));
-  for (const x of [-0.17, 0.17]) lidPivot.add(mesh(geo('lidband', () => new THREE.CylinderGeometry(0.205, 0.205, 0.045, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2)), iron, x, 0, D / 2));
-  for (const x of [-1, 1]) lidPivot.add(mesh(geo('lidcap', () => new THREE.CylinderGeometry(0.206, 0.206, 0.03, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), brass, x * (W / 2 - 0.012), 0, D / 2));
-  lidPivot.add(mesh(box(W, 0.025, 0.014), brass, 0, 0.012, D + 0.004));
-  lidPivot.add(mesh(box(0.04, 0.07, 0.012), brass, 0, -0.025, D + 0.012));
-  bake(b.root);
-  b.setState = (s, animate) => {
-    const target = s === 'open' ? -1.95 : 0;
-    const glowTo = s === 'open' ? 0.85 : 0;
-    if (!animate) { lidPivot.rotation.x = target; (glow.material as THREE.MeshBasicMaterial).opacity = glowTo; return Promise.resolve(); }
-    return b.tw.run(0.8, (k) => { lidPivot.rotation.x = target * k; (glow.material as THREE.MeshBasicMaterial).opacity = glowTo * k; }, ease.outBack);
+  body.add(glow, lidPivot);
+  const trap = (y: number, z: number, x: number) => {
+    body.add(mesh(geo('needle', () => new THREE.SphereGeometry(0.012, 5, 4)), iron, 0.035, y + 0.035, z + 0.007));
+    body.add(mesh(box(0.04, 0.04, 0.006), emissiveMat(0x7a1414, 0.6), x, y, z));
   };
+  const swing = (target: number, animate: boolean, shine: (k: number) => number) => {
+    const lit = glow.material as THREE.MeshBasicMaterial;
+    if (!animate) { lidPivot.rotation.x = target; lit.opacity = shine(1); return Promise.resolve(); }
+    return b.tw.run(0.8, (k) => { lidPivot.rotation.x = target * k; lit.opacity = shine(k); }, ease.outBack);
+  };
+  if (opts.kit) { // art/scripts/chest_kit.py: box and lid, the lid's origin on its hinge
+    void opts.kit.then((kit) => {
+      if (!kit.pieces.has('chest_box') || !kit.pieces.has('chest_lid')) return plain();
+      for (const [name, parent] of [['chest_box', body], ['chest_lid', lidPivot]] as const) {
+        const lod = new THREE.LOD(); parent.add(lod);
+        kit.pieces.get(name)!.lods.forEach((prims, i) => {
+          const g = new THREE.Group(); lod.addLevel(g, i * 8);
+          for (const { mat, geo } of prims) { const m = new THREE.Mesh(geo, kit.materials.get(mat)); m.castShadow = m.receiveShadow = true; g.add(m); }
+        });
+      }
+      lidPivot.position.set(0, 0.301, -0.21); glow.position.y = 0.2;
+      if (kind === 'trapped_chest') trap(0.235, 0.203, 0.11);
+    });
+    b.setState = (s, animate) => swing(s === 'open' ? -1.95 : 0, animate, (k) => (s === 'open' ? 0.85 * Math.max(0, Math.sin(Math.PI * k)) : 0)); // light as it opens; open, it is empty
+    return finish(kind, b);
+  }
+  plain();
+  b.setState = (s, animate) => swing(s === 'open' ? -1.95 : 0, animate, (k) => (s === 'open' ? 0.85 * k : 0));
   return finish(kind, b);
+
+  function plain() {
+    // planked box on iron feet, L-brackets on every corner, wrapping bands, side handles and a lock plate
+    body.add(mesh(box(W, H, D), wood, 0, F + H / 2, 0));
+    for (const y of [F + H / 3, F + 2 * H / 3]) body.add(mesh(box(W + 0.004, 0.006, D + 0.004), dark, 0, y, 0));
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      body.add(mesh(box(0.07, 0.03, 0.07), iron, x * (W / 2 - 0.04), F / 2, z * (D / 2 - 0.04)));
+      body.add(mesh(box(0.06, H + 0.01, 0.012), iron, x * (W / 2 - 0.028), F + H / 2, z * (D / 2 + 0.004)));
+      body.add(mesh(box(0.012, H + 0.01, 0.06), iron, x * (W / 2 + 0.004), F + H / 2, z * (D / 2 - 0.028)));
+    }
+    for (const x of [-0.17, 0.17]) body.add(mesh(box(0.045, H + 0.012, D + 0.012), iron, x, F + H / 2, 0));
+    for (const x of [-1, 1]) {
+      const h = mesh(geo('chesthandle', () => new THREE.TorusGeometry(0.035, 0.007, 6, 12, Math.PI)), iron, x * (W / 2 + 0.014), F + H * 0.62, 0);
+      h.rotation.set(Math.PI, x * Math.PI / 2, 0);
+      body.add(h);
+    }
+    body.add(mesh(box(0.1, 0.11, 0.012), brass, 0, F + H - 0.06, D / 2 + 0.008));
+    body.add(mesh(box(0.012, 0.03, 0.004), dark, 0, F + H - 0.07, D / 2 + 0.015));
+    if (kind === 'trapped_chest') trap(F + H - 0.08, D / 2 + 0.009, -0.2);
+    lidPivot.add(mesh(geo('lid', () => new THREE.CylinderGeometry(0.2, 0.2, 0.62, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), wood, 0, 0, D / 2));
+    for (const x of [-0.17, 0.17]) lidPivot.add(mesh(geo('lidband', () => new THREE.CylinderGeometry(0.205, 0.205, 0.045, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2)), iron, x, 0, D / 2));
+    for (const x of [-1, 1]) lidPivot.add(mesh(geo('lidcap', () => new THREE.CylinderGeometry(0.206, 0.206, 0.03, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), brass, x * (W / 2 - 0.012), 0, D / 2));
+    lidPivot.add(mesh(box(W, 0.025, 0.014), brass, 0, 0.012, D + 0.004));
+    lidPivot.add(mesh(box(0.04, 0.07, 0.012), brass, 0, -0.025, D + 0.012));
+    bake(b.root);
+  }
 }
 
 function barrel(opts: PropOptions): Prop {
@@ -629,7 +653,7 @@ function brazier(opts: PropOptions): Prop {
     b.root.add(mesh(geo('brivet', () => new THREE.SphereGeometry(0.012, 5, 4)), brass, Math.cos(a + 0.4) * 0.262, 0.83, Math.sin(a + 0.4) * 0.262));
   }
   // heaped coals: charred lumps over a glowing bed that breathes with the flames
-  const glow = emissiveMat(0xff4a0e, 1.4);
+  const k = opts.glow ?? 1, glow = emissiveMat(0xff6a1a, 2.2 * k);
   b.root.add(mesh(geo('coals', () => new THREE.SphereGeometry(0.22, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1)), glow, 0, 0.8, 0, false));
   const char = cachedMat('char', () => new THREE.MeshStandardMaterial({ color: 0x1c1512, roughness: 1, emissive: 0x501a06, emissiveIntensity: 0.6 }));
   const r = rng(opts.seed ?? 5);
@@ -641,9 +665,12 @@ function brazier(opts: PropOptions): Prop {
   }
   addFlames(b, b.root, 0.86, 0.74, 3);
   // A pool of warm light around the bowl, not a room flood: the chapter's cool key light must survive in boss halls.
-  addFlickerLight(b, 0xff9a4a, 5.4, 4.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
+  // In a lit vault (`glow` below 1) it hangs higher: right over the coals it would burn them white.
+  if (k < 1) addFlickerLight(b, 0xff8f3c, 11, 6.5, new THREE.Vector3(0, 2.1, 0), opts.quality);
+  else addFlickerLight(b, 0xff9a4a, 5.4, 4.5, new THREE.Vector3(0, 1.2, 0), opts.quality);
+  if (k < 1) glow.color.set(0x30100a);
   const ph = r() * 10;
-  b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = 1.4 + 0.3 * Math.sin(t * 7 + ph) + 0.15 * Math.sin(t * 17.3); });
+  b.onUpdate.push((_dt, t) => { glow.emissiveIntensity = k * (2 + 0.35 * Math.sin(t * 7 + ph) + 0.2 * Math.sin(t * 17.3)); });
   bake(b.root);
   return finish('brazier', b);
 }
@@ -1233,5 +1260,107 @@ export const createProp: CreateProp = (kind, opts = {}) => {
     case 'candles': return candles(opts);
     case 'bones': return bones(opts);
     case 'loot_bag': return lootBag(opts);
+    default: return kitProp(kind, opts);
   }
 };
+
+const hazes = new Map<number, THREE.MeshBasicMaterial>();
+/** A soft pool of coloured light on the floor, one material per colour. */
+function haze(hue: number) {
+  let m = hazes.get(hue);
+  if (!m) {
+    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d')!, r = g.createRadialGradient(64, 64, 6, 64, 64, 64);
+    for (const [at, v] of [[0, 110], [0.25, 70], [0.55, 24], [1, 0]] as const) r.addColorStop(at, `rgb(${v},${v},${v})`);
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    hazes.set(hue, m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: hue, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -400 }));
+  }
+  return m;
+}
+
+/** A piece of the Blender kit with its states (kit-props.ts), one group each, made when first shown. */
+function kitProp(kind: KitKind, opts: PropOptions): Prop {
+  const spec = KIT[kind], b = base(kind, opts, spec.ring), made = new Map<string, THREE.Object3D>();
+  const holder = put(b.root, new THREE.Group());
+  const keyOf = (s: string) => (s in spec.states ? s : Object.keys(spec.states)[0]!);
+  let now = '';
+  const show = (s: string) => {
+    const key = now = keyOf(s), piece = spec.states[key];
+    if (piece && !made.has(key)) made.set(key, put(holder, kitPiece(piece)));
+    for (const [k, o] of made) o.visible = k === key;
+  };
+  show('');
+  if (spec.fire) {
+    const [x, y, z] = spec.fire, camp = kind === 'camp_fire' || kind === 'hearth', wick = put(holder, new THREE.Group());
+    wick.position.set(x, 0, z);
+    addFlames(b, wick, y, camp ? 0.5 : 0.07, camp ? 3 : 1);
+    addFlickerLight(b, 0xffa25a, camp ? 7 : 2.2, camp ? 6 : 3.4, new THREE.Vector3(x, y + 0.25, z), opts.quality);
+  }
+  if (spec.rune) {
+    const l = addFlickerLight(b, spec.hue ?? 0x4fdcff, spec.hue ? 7 : 2.6, spec.hue ? 5.5 : 4.2, new THREE.Vector3(...spec.rune), opts.quality);
+    if (spec.hue && !(kind in DECOR)) { // under the halls the lamps are baked: what may go out lays its own light on the floor
+      const pool = put(b.root, new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2), haze(spec.hue)));
+      pool.position.set(0, 0.03, 0); pool.raycast = () => {};
+      b.onUpdate.push((_, t) => { if (now === 'open') l.intensity = 0; pool.visible = now !== 'open'; pool.scale.setScalar(1 + 0.04 * Math.sin(t * 1.7)); });
+    }
+  }
+  if (spec.warm) addFlickerLight(b, 0xffab5e, 3, 4.2, new THREE.Vector3(...spec.warm), opts.quality);
+  b.setState = async (s, animate) => {
+    const key = keyOf(s), old = made.get(now), next = spec.states[key];
+    if (!animate || !spec.motion || !(key !== now || s === 'falling' || spec.motion === 'float' || spec.motion === 'crank')) return show(s);
+    await Promise.all([spec.states[now], next].map((p) => p && loadKit(p.model))).catch(() => {});
+    switch (spec.motion) {
+      case 'fall':
+        if (key === 'fallen') await tumble(b.tw, holder, old!, 'topple', Math.random() * Math.PI * 2, () => { show(s); old!.visible = false; });
+        else { show(s); await b.tw.run(0.4, (k) => { holder.position.set(Math.sin(k * 40) * 0.025 * (1 - k), 0, Math.cos(k * 33) * 0.025 * (1 - k)); }, ease.linear); }
+        break;
+      case 'heap':
+        if (key) { await tumble(b.tw, holder, old!, 'scatter'); show(s); }
+        else { show(s); await tumble(b.tw, holder, made.get('')!, 'drop'); made.get('')!.visible = true; }
+        break;
+      case 'lid': if (key === 'open') await lift(old!); show(s); break;
+      case 'crank': await wind(old!); break;
+      case 'float': // up to the hand that searches it, or under and up again when the water has moved everything
+        await b.tw.run(0.35, (k) => { holder.position.y = (key === now ? -0.7 : 0.22) * k; }, ease.outCubic);
+        show(s);
+        await b.tw.run(0.8, (k) => { holder.position.y = (key === 'open' ? 0.22 : -0.7) * (1 - k) + Math.sin(k * 9) * 0.05 * (1 - k); }, ease.outCubic);
+        break;
+    }
+  };
+  /** The lid of a coffer about its hinge: whatever of it lies over the box (furniture.py: coffer). */
+  const lift = async (piece: THREE.Object3D) => {
+    const hinge = new THREE.Group(), rest = new THREE.Group();
+    hinge.position.set(0, 0.42, -0.2);
+    for (const m of piece.children) if (m instanceof THREE.Mesh) for (const s of stonesOf(m.geometry as THREE.BufferGeometry)) {
+      const lid = s.middle.y > 0.42, part = new THREE.Mesh(s.geometry, m.material as THREE.Material);
+      part.castShadow = part.receiveShadow = true; part.raycast = () => {};
+      part.position.copy(s.middle); if (lid) part.position.sub(hinge.position);
+      (lid ? hinge : rest).add(part);
+    }
+    const whole = new THREE.Group().add(rest, hinge);
+    whole.position.copy(piece.position); whole.rotation.copy(piece.rotation); whole.scale.copy(piece.scale);
+    holder.add(whole); piece.visible = false;
+    await b.tw.run(0.75, (k) => { hinge.rotation.x = -1.15 * k; }, ease.outBack);
+    whole.removeFromParent();
+  };
+  /** The handle of a winch about its drum: whatever of it lies past the post (rellegar_kit.py: winch). */
+  const wind = async (piece: THREE.Object3D) => {
+    const axle = new THREE.Group(), rest = new THREE.Group();
+    axle.position.y = 0.5;
+    for (const m of piece.children) if (m instanceof THREE.Mesh) for (const s of stonesOf(m.geometry as THREE.BufferGeometry)) {
+      const arm = s.middle.x > 0.4 && Math.abs(s.middle.y - 0.5) < 0.3, part = new THREE.Mesh(s.geometry, m.material as THREE.Material);
+      part.castShadow = part.receiveShadow = true; part.raycast = () => {};
+      part.position.copy(s.middle); if (arm) part.position.sub(axle.position);
+      (arm ? axle : rest).add(part);
+    }
+    const whole = new THREE.Group().add(rest, axle);
+    whole.position.copy(piece.position); whole.rotation.copy(piece.rotation); whole.scale.copy(piece.scale);
+    holder.add(whole); piece.visible = false;
+    await b.tw.run(2.4, (k) => { axle.rotation.x = -Math.PI * 6 * k + Math.sin(k * Math.PI * 12) * 0.12; }, ease.inOutCubic);
+    whole.removeFromParent(); piece.visible = true;
+  };
+  if (spec.motion === 'float') { // what lies in moving water is never still
+    const lag = (opts.seed ?? 0) % 7;
+    b.onUpdate.push((_, t) => { if (b.root.userData['afloat']) holder.rotation.set(Math.sin(t * 1.1 + lag) * 0.07, Math.sin(t * 0.37 + lag) * 0.2, Math.sin(t * 1.45 + lag * 2) * 0.09); });
+  }
+  return finish(kind, b);
+}

@@ -1,9 +1,10 @@
 /** Short-lived combat effects. Kept restrained: small particle counts, additive sprites, no bloom. */
 import * as THREE from 'three';
+import { BEASTS, CATALOG_CARDS, ITEMS, type Theme } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
-export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
-export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'debris' | 'poison' | 'shield' | 'summon' | 'death';
+export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote' | 'blood';
+export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'debris' | 'poison' | 'shield' | 'summon' | 'death' | 'sap' | 'splash' | 'blood';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
   hit: { color: 0xd8a070, count: 14, speed: 1.6, life: 0.45, size: 0.09, up: 0.6 },
@@ -16,12 +17,27 @@ const BURST: Record<BurstKind, { color: number; count: number; speed: number; li
   holy: { color: 0xffe2a0, count: 22, speed: 0.8, life: 1.0, size: 0.12, up: 1.4 },
   dust: { color: 0x8a7f70, count: 12, speed: 0.6, life: 0.7, size: 0.18, up: 0.3 },
   debris: { color: 0x9a9184, count: 26, speed: 1.7, life: 1.9, size: 0.75, up: 1.7 },
+  splash: { color: 0xbfe4e8, count: 70, speed: 1.5, life: 0.95, size: 0.2, up: 2.9 },
   poison: { color: 0x8fd060, count: 14, speed: 0.5, life: 0.9, size: 0.12, up: 0.7 },
   shield: { color: 0x9fc8ff, count: 16, speed: 0.9, life: 0.6, size: 0.1, up: 0.5 },
   summon: { color: 0xff6a1a, count: 30, speed: 1.0, life: 1.2, size: 0.18, up: 1.6, tex: 'flame' },
+  sap: { color: 0x9fdc6a, count: 18, speed: 0.9, life: 1.1, size: 0.08, up: 1.1 },
+  blood: { color: 0xd81e36, count: 22, speed: 1.1, life: 0.85, size: 0.1, up: 1.1 },
   death: { color: 0x5a5048, count: 20, speed: 0.7, life: 1.2, size: 0.2, up: 0.6 },
 };
 
+/** What flies off whoever is struck. `size` is thickness, length, width; `glow` lights the piece from within. */
+export type Stuff = 'wood' | 'bone' | 'stone' | 'metal' | 'ember' | 'feather' | 'blood' | 'sap';
+const STUFF: Record<Stuff, { color: number; glow: number; size: [number, number, number]; count: number; fall: number; life: number }> = {
+  wood: { color: 0x7a5232, glow: 0, size: [0.018, 0.13, 0.026], count: 16, fall: 7, life: 1.1 },
+  bone: { color: 0xcfc3a4, glow: 0, size: [0.024, 0.07, 0.024], count: 13, fall: 7.5, life: 1.1 },
+  stone: { color: 0x7d7a76, glow: 0, size: [0.045, 0.05, 0.04], count: 14, fall: 8.5, life: 1.1 },
+  metal: { color: 0xffc27a, glow: 5, size: [0.008, 0.075, 0.008], count: 18, fall: 6, life: 0.42 },
+  ember: { color: 0xff6a22, glow: 3, size: [0.022, 0.03, 0.022], count: 15, fall: 3.2, life: 0.9 },
+  feather: { color: 0x1c1b22, glow: 0.05, size: [0.004, 0.12, 0.032], count: 12, fall: 0.9, life: 1.5 },
+  blood: { color: 0x5c0f0c, glow: 0, size: [0.018, 0.034, 0.018], count: 11, fall: 7, life: 0.65 },
+  sap: { color: 0xa6e06a, glow: 1.4, size: [0.02, 0.036, 0.02], count: 14, fall: 5, life: 0.9 },
+};
 /** Only the grazing edge of a shell shows, so it never veils the figure inside. */
 export function rimLit(mat: THREE.MeshBasicMaterial) {
   mat.onBeforeCompile = shader => {
@@ -42,7 +58,13 @@ interface Live { update(dt: number): boolean; dispose(): void }
 
 // Each line describes the shape, enamel colour, radial extent and number of elements.
 type Motif = 'cut' | 'ward' | 'ray' | 'shell' | 'coil' | 'shards' | 'seal' | 'wave' | 'sun';
+/** Light of the catalogue's weapons, by what they are made of (docs/OBJETOS.md). */
+const HUE: Record<Theme, number> = { forge: 0xff9a4a, bone: 0xeadfbe, crystal: 0xa9b6ff, root: 0xa9c56a, marsh: 0x79c7a8, ruin: 0xd8b98a, ash: 0xb9b2ab, ice: 0xbfe6ff, fire: 0xff7a2a, light: 0xffe2a0, shadow: 0xb48ad6 };
 const motifs: Record<string, [Motif, number, number, number]> = {
+  ...Object.fromEntries(Object.values(CATALOG_CARDS).map((a): [string, [Motif, number, number, number]] => {
+    const hue = HUE[(ITEMS[a.weapon!]?.theme ?? 'ruin') as Theme];
+    return [a.id, a.style === 'melee' ? ['cut', hue, .6, 2] : a.style === 'ranged' ? ['ray', hue, .09, 1] : ['shards', hue, .62, 9]];
+  })),
   returning_blade: ['cut', 0xffc878, .56, 2],
   // El Bosque de Ceniza Fría
   spider_bite: ['cut', 0xb9a48c, .4, 2], // the siege of the Celestial Tower
@@ -61,7 +83,33 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   crow_talons: ['shards', 0xff6a28, .5, 4],
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
   splig_chop: ['wave', 0xffae45, .8, 2],
+  goblin_cut: ['cut', 0xc8b06a, .44, 1],
+  merick_flame: ['ray', 0xff5a32, .09, 3],
+  merick_rend: ['wave', 0x9fd4e6, 1.5, 3],
   maw_bite: ['wave', 0x5a2a6a, .9, 2], // the Maw of the Hollow (FIN-A, FIN-B)
+  // the crimson liturgy
+  blood_thread: ['ray', 0xc8283f, 0.09, 3],
+  blood_offering: ['coil', 0xc8283f, 0.5, 4],
+  crimson_invocation: ['sun', 0xd8304a, 1.3, 12],
+  censer_blow: ['wave', 0xe8804a, 0.9, 3],
+  blood_link: ['ray', 0xff2f45, 0.07, 4],
+  shroud_grasp: ['cut', 0xb08a92, 0.5, 3],
+  // bestiary
+  soot_knife: ['cut', 0x8f8a82, 0.42, 1],
+  brood_sting: ['shards', 0xa9c05a, 0.4, 4],
+  web_snare: ['ray', 0xe6e0d2, 0.07, 3],
+  borrowed_hand: ['cut', 0xd8a890, 0.5, 3],
+  tide_gnaw: ['shards', 0x9a7a64, 0.6, 8],
+  bone_splinters: ['shards', 0xe0d6ba, 0.42, 6],
+  charnel_fist: ['wave', 0xd8cba8, 0.8, 2],
+  bell_blow: ['wave', 0x7fc4a4, 1.1, 4],
+  mire_lash: ['wave', 0x6a8a5a, 0.9, 3],
+  cinder_stomp: ['wave', 0xff6a28, 1.1, 3],
+  wyrm_bite: ['cut', 0x8a6ad0, 0.9, 3],
+  shadow_fire: ['shards', 0xff7a34, 1.35, 10],
+  verdigris_spear: ['ray', 0x7fc4a4, 0.12, 3],
+  company_blade: ['cut', 0xd0a890, 0.7, 2],
+  green_ether: ['coil', 0x8fe08a, 0.5, 4],
   morvane_sap: ['coil', 0x9fd06a, .5, 3],
   enchanted_shot: ['ray', 0x8befc6, .11, 3],
   sword_strike: ['cut', 0xffe6ac, .72, 1],
@@ -166,7 +214,35 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   two_names: ['seal', 0xb9b0e0, .5, 5],
   hold_the_line: ['shell', 0xdfe6f5, .6, 4],
   last_round: ['wave', 0x6fc4f4, 1.3, 4],
+  to_the_last: ['cut', 0xe9dfc8, .7, 8],
+  // specializations (docs/especializaciones): existing shapes in each one's colour, provisional until their own VFX
+  saber_cut: ['cut', 0xffe0b0, .7, 1], dirk_lunge: ['ray', 0xffc9a0, .09, 1], steel_step: ['cut', 0xd9a27a, .5, 2],
+  iron_rhythm: ['cut', 0xff9a6a, .6, 2], ashen_feint: ['coil', 0xb8a89a, .42, 2], breach_dance: ['wave', 0xff7a4a, 1.1, 3],
+  guard_formation: ['shell', 0x9fc0e8, .6, 4], firm_footing: ['wave', 0xb9c4d0, .6, 2], iron_escort: ['ward', 0x9fc0e8, .6, 6],
+  walking_wall: ['ward', 0xb9c4d0, 1.2, 8], savage_pulse: ['wave', 0xff5a3a, .9, 3], hardened_hide: ['shell', 0xc98a5a, .6, 4],
+  rupture_blow: ['wave', 0xe7a070, .85, 2], last_gasp_flash: ['sun', 0xff6a3a, 1.1, 8], trace_seal: ['seal', 0xff9a3c, .45, 5],
+  latent_resonance: ['wave', 0xffb060, .8, 2], threshold_closing: ['ward', 0xff9a3c, .7, 5], convergence: ['seal', 0xffc46b, 1.2, 10],
+  gather_vestiges: ['coil', 0xc8beb4, .4, 3], soot_servant: ['coil', 0x9c958c, .5, 4], veil_of_remains: ['shell', 0x9c958c, .6, 5],
+  ember_pact: ['sun', 0xffa060, .7, 6], anchor_point: ['seal', 0x8fa8ff, .4, 4], position_echo: ['wave', 0x8fa8ff, .7, 2],
+  space_fold: ['coil', 0x8f8fff, .45, 3], impossible_chamber: ['ward', 0x7a6cff, 1.3, 8], read_trail: ['wave', 0xbfe08a, 1.2, 2],
+  high_post: ['ward', 0x9adf8a, .5, 5], containing_shot: ['ray', 0xaee89a, .08, 1], terrain_mastery: ['wave', 0x6fce7a, 1.7, 3],
+  veiled_trail: ['coil', 0x8a76b0, .7, 4], shade_edge: ['cut', 0x9a86c8, .5, 2], veil_slip: ['coil', 0x8a76b0, .42, 3],
+  tactical_eclipse: ['seal', 0x8a76b0, 1.4, 9], quick_hands: ['cut', 0xe8cf8a, .4, 2], step_trap: ['seal', 0xd8b04a, .4, 6],
+  favorable_angle: ['ray', 0xe8cf6a, .07, 1], calculated_haul: ['coil', 0xe8cf6a, .4, 3], ember_signal: ['coil', 0x7fd8c4, .42, 3],
+  memory_of_living: ['coil', 0x9fe8d4, .36, 2], threshold_guide: ['wave', 0x7fd8c4, .6, 2], memory_circle: ['seal', 0x7fd8c4, 1.2, 8],
+  shelter_light: ['shell', 0xffe2a0, .62, 6], vigil: ['ward', 0xffe2a0, .5, 5], steady_hand: ['coil', 0xffe8b0, .4, 3],
+  moving_sanctuary: ['sun', 0xffe2a0, 1.1, 8], marching_beat: ['wave', 0xe0b354, 1.3, 3], motif_answer: ['wave', 0xf0c878, .6, 2],
+  cadence_change: ['shell', 0xe0b354, .6, 5], ember_chorus: ['wave', 0xffb860, 1.7, 4], furnace_temper: ['coil', 0xff8a2a, .4, 3],
+  last_sheaf: ['cut', 0xf2c84a, .7, 3], house_round: ['wave', 0x6fc4f4, .8, 2], roll_call: ['shell', 0xe9dfc8, .6, 4],
 };
+// The expansion's creatures read theirs from their own sheet: what the action does gives the shape, their colour the enamel.
+for (const { color, size, hit, act, trait } of Object.values(BEASTS)) {
+  const enamel = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .35).getHex(), reach = .3 + .2 * (size?.[1] ?? 1);
+  motifs[hit.id] = hit.style === 'melee' ? ['cut', enamel, reach, 2] : ['ray', enamel, hit.style === 'magic' ? .13 : .07, hit.style === 'magic' ? 3 : 1];
+  const { kind } = act.rule;
+  motifs[act.id] = kind === 'zone' ? ['seal', enamel, .6, 4] : kind === 'aid' || kind === 'self' ? ['ward', enamel, .6, 2] : ['wave', enamel, reach + .4, 3];
+  motifs[trait.id] = ['ward', enamel, .5, 2];
+}
 
 export class Effects {
   private live: Live[] = [];
@@ -187,12 +263,12 @@ export class Effects {
     }
   }
 
-  private acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null {
+  acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null {
     const slot = this.lightPool.find((s) => !s.busy);
     if (!slot) return null;
     slot.busy = true;
     slot.light.color.setHex(color);
-    return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; } };
+    return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; slot.light.decay = 2; } };
   }
 
   update(dt: number) {
@@ -291,6 +367,60 @@ export class Effects {
     this.live.push({update:animate, dispose:()=>{mesh.removeFromParent(); mesh.dispose(); mat.dispose(); geo.dispose();}});
   }
 
+  /** Power drawn in from the air towards a hand or a staff while a spell is made ready. */
+  gather(to: () => THREE.Vector3, color: number, seconds: number) {
+    if (this.intensity < .5) return;
+    const n = 26, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), out = new THREE.Vector3();
+    const mat = new THREE.PointsMaterial({ map: softSprite(), color, size: .09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const from = Array.from({ length: n }, () => ({ d: new THREE.Vector3().randomDirection().multiplyScalar(.45 + Math.random() * .5), at: Math.random() * .55 }));
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; this.group.add(pts);
+    const slot = this.acquireLight(color);
+    let t = 0;
+    const step = (dt: number) => {
+      t += dt;
+      const k = t / seconds, c = to();
+      from.forEach((f, i) => { const p = THREE.MathUtils.clamp((k - f.at) / .45, 0, 1); out.copy(f.d).applyAxisAngle(THREE.Object3D.DEFAULT_UP, p * 2.4).multiplyScalar(1 - p * p).add(c); if (p <= 0) out.y = -99; out.toArray(pos, i * 3); });
+      geo.getAttribute('position').needsUpdate = true;
+      mat.opacity = Math.min(1, (1 - k) * 6);
+      if (slot) { slot.light.position.copy(c); slot.light.intensity = 3 * k; }
+      return k < 1;
+    };
+    step(0);
+    this.live.push({ update: step, dispose: () => { pts.removeFromParent(); geo.dispose(); mat.dispose(); slot?.release(); } });
+  }
+
+  /** Pieces of what was hit, thrown on in the direction of the blow; they fall, bounce on `floor` and dwindle. */
+  shards(at: THREE.Vector3, from: THREE.Vector3, stuff: Stuff, power = 1, floor = at.y - 0.5) {
+    if (this.intensity < .5) return;
+    const s = STUFF[stuff], n = Math.round(s.count * Math.min(1.8, power) * this.intensity), away = Math.atan2(at.x - from.x, at.z - from.z);
+    const geo = new THREE.OctahedronGeometry(.5).scale(...s.size), mat = new THREE.MeshStandardMaterial({ color: s.color, roughness: .8, emissive: s.color, emissiveIntensity: s.glow });
+    const mesh = new THREE.InstancedMesh(geo, mat, n), pose = new THREE.Object3D(), spin = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), way = new THREE.Vector3();
+    mesh.frustumCulled = false;
+    const bits = Array.from({ length: n }, () => {
+      const a = away + (Math.random() - .5) * 2.1, v = (1 + Math.random() * 2.2) * (.75 + power * .3) * (s.life < .5 ? 1.7 : 1);
+      return { p: at.clone(), v: new THREE.Vector3(Math.sin(a) * v, .6 + Math.random() * 2, Math.cos(a) * v), r: spin.randomDirection().multiplyScalar(9).clone(), k: .55 + Math.random() * .8 };
+    });
+    let t = 0;
+    const step = (dt: number) => {
+      t += dt;
+      bits.forEach((b, i) => {
+        b.v.y -= s.fall * dt;
+        if (stuff === 'feather') b.v.multiplyScalar(Math.exp(-dt * 2.6));
+        b.p.addScaledVector(b.v, dt);
+        if (b.p.y < floor) { b.p.y = floor; b.v.y *= -.32; b.v.x *= .5; b.v.z *= .5; b.r.multiplyScalar(.5); }
+        pose.position.copy(b.p); pose.scale.setScalar(b.k * Math.min(1, (1 - t / s.life) * 2.2));
+        if (stuff === 'metal') pose.quaternion.setFromUnitVectors(up, way.copy(b.v).normalize()); // a spark is a streak along its path
+        else pose.rotation.set(b.r.x * t, b.r.y * t, b.r.z * t);
+        pose.updateMatrix(); mesh.setMatrixAt(i, pose.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      return t < s.life;
+    };
+    step(0);
+    this.group.add(mesh);
+    this.live.push({ update: step, dispose: () => { mesh.removeFromParent(); mesh.dispose(); geo.dispose(); mat.dispose(); } });
+  }
+
   burst(at: THREE.Vector3, kind: BurstKind) {
     if (this.intensity === 0) return;
     const c = BURST[kind];
@@ -375,6 +505,34 @@ export class Effects {
     });
   }
 
+  /** What billows: the dust of falling masonry or the smother of a rising column of fire; puffs that swell as they climb. */
+  plume(at: THREE.Vector3, kind: 'dust' | 'fire', size = 1) {
+    if (this.intensity === 0) return;
+    const fire = kind === 'fire', n = Math.round((fire ? 34 : 18) * Math.max(0.4, Math.min(1, this.intensity)));
+    const puffs = Array.from({ length: n }, (_, i) => {
+      const m = new THREE.SpriteMaterial({ map: fire ? flameSprite() : softSprite(), color: fire ? (i % 3 ? 0xff7a2a : 0xffc060) : (i % 2 ? 0x8a8070 : 0x6f6655), transparent: true, opacity: 0, depthWrite: false, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending });
+      const s = new THREE.Sprite(m);
+      s.raycast = () => {};
+      this.group.add(s);
+      return { s, m, a: Math.random() * Math.PI * 2, r: Math.random(), wait: fire ? (i / n) * 0.9 : Math.random() * 0.3, life: fire ? 0.55 + Math.random() * 0.35 : 1.3 + Math.random() * 1.1 };
+    });
+    const end = Math.max(...puffs.map((p) => p.wait + p.life));
+    let t = 0;
+    this.live.push({
+      update: (dt) => {
+        t += dt;
+        for (const p of puffs) {
+          const k = Math.min(1, Math.max(0, (t - p.wait) / p.life)), out = 1 - (1 - k) * (1 - k);
+          if (fire) { const lean = p.a + k * 3; p.s.position.set(at.x + Math.cos(lean) * 0.28 * size * (1 - k * 0.6) * p.r, at.y + k * 1.9 * size, at.z + Math.sin(lean) * 0.28 * size * (1 - k * 0.6) * p.r); p.s.scale.setScalar(size * 0.55 * (1 - k * 0.55)); }
+          else { const far = size * (0.25 + out * (0.5 + p.r)); p.s.position.set(at.x + Math.cos(p.a) * far, at.y + size * (0.15 + out * p.r * 0.7), at.z + Math.sin(p.a) * far); p.s.scale.setScalar(size * (0.45 + out * 1.1)); }
+          p.m.opacity = (fire ? 0.75 : 0.5) * Math.min(1, k * 8) * (1 - k);
+        }
+        return t < end;
+      },
+      dispose: () => { for (const p of puffs) { this.group.remove(p.s); p.m.dispose(); } },
+    });
+  }
+
   /** Seconds a projectile is in the air. */
   flight(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1) {
     return (kind==='potion' || kind==='antidote' ? .55 : kind==='blade' ? .4 : kind==='knife' ? .26 : Math.max(0.18, a.distanceTo(b) / (kind === 'arrow' ? 14 : 8))) / speed;
@@ -384,7 +542,7 @@ export class Effects {
   projectile(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1): Promise<void> {
     const obj = new THREE.Group();
     let lightSlot: ReturnType<Effects['acquireLight']> = null;
-    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,knife:0xd8e8c0,potion:0xff394c,antidote:0x50ffa3 }[kind];
+    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,knife:0xd8e8c0,potion:0xff394c,blood: 0xff2f45, antidote:0x50ffa3 }[kind];
     const vial=kind==='potion' || kind==='antidote';
     const thrown=kind==='blade' || kind==='knife';
     if (vial || thrown) {

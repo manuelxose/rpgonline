@@ -13,7 +13,7 @@ h3 { font-size: 1.3em; padding-top: .2em; }
 .pack { clear: both; display: flex; flex-wrap: wrap; gap: .6em .7em; padding: .8em .3em .3em; max-height: 9.6em; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a5804c transparent; }
 /* belongings as small enamelled medals, like the seals on the map */
 .item { position: relative; flex: none; width: 3.4em; height: 3.4em; padding: 0; border: 0; background: none; border-radius: 50%; box-shadow: 0 0 0 1px #4d2c10, 0 0 0 .18em #b98d45, 0 0 0 calc(.18em + 1px) #4d2c10, 0 .2em .4em rgba(40, 18, 4, .55); }
-.item img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.item aoth-item-art { width: 100%; height: 100%; border-radius: 50%; }
 .item b { position: absolute; right: -.35em; bottom: -.35em; min-width: 1.5em; font: 700 .86em/1.5 var(--serif); text-align: center; color: #f7e3b8; background: #7a1f14; border-radius: 1em; box-shadow: 0 0 0 1px #3d0a07; }
 button.item { cursor: pointer; }
 button.item:hover, button.item:focus-visible { outline: 2px solid #a5351f; outline-offset: .26em; }
@@ -22,8 +22,14 @@ button.item.on { outline: 3px solid #7a1f14; outline-offset: .26em; }
 article .note { margin: .5em 0 0; }
 article .quiet { display: block; padding: .5em 0; }
 .ask { clear: both; margin: 0; padding-top: .5em; font-style: italic; color: #7a1f14; }
-.learn { display: grid; margin-top: .2em; }
-.lesson { display: flex; align-items: center; gap: .65em; padding: .24em 0; text-align: left; font: italic 400 1.06em/1.1 var(--book); min-width: 0; color: #42200d; background: none; border: 0; border-bottom: 1px solid rgba(98, 54, 20, .3); cursor: pointer; }
+.learn { display: grid; }
+/* five cards per hero: the camp's picture gives them the room */
+@media (min-height: 556px), (orientation: portrait) {
+  :host(:not(.market)) .picture:has(~ .heroes .learn) { bottom: 57%; }
+  :host(:not(.market)) .title:has(~ .heroes .learn) { top: 41%; }
+  :host(:not(.market)) .heroes:has(.learn) { top: 49%; }
+}
+.lesson { position: relative; display: flex; align-items: center; gap: .65em; padding: .24em 0; white-space: nowrap; text-align: left; font: italic 400 1.06em/1.1 var(--book); min-width: 0; color: #42200d; background: none; border: 0; border-bottom: 1px solid rgba(98, 54, 20, .3); cursor: pointer; }
 .lesson img { width: 1.7em; height: 1.7em; object-fit: cover; flex: none; border-radius: 50%; box-shadow: 0 0 0 1px #4d2c10, 0 0 0 2px #b98d45; }
 .lesson:hover, .lesson:focus-visible { color: #8e1b12; border-color: #8e1b12; }
 .lesson:focus-visible { outline: 2px solid #7a1f14; outline-offset: 1px; }
@@ -42,18 +48,52 @@ footer .note { margin: 0; max-width: 24em; line-height: 1.25; }
 /* the closing Act I sale may lay out the whole deck: drop the descriptions (they stay in the tooltip) so it fits the page */
 .wares:has(li:nth-child(6)) small br, .wares:has(li:nth-child(6)) small span { display: none; }
 .ware { display: grid; grid-template-columns: 3.3em 1fr; column-gap: .9em; align-items: start; width: 100%; padding: .15em; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: .3em; cursor: pointer; }
+/* the last stall of an act lays out three cards per hero: six rows, each on its line */
+.wares:has(li:nth-child(9)) { gap: .1em 1.1em; }
+.wares:has(li:nth-child(9)) .ware { grid-template-columns: 2.3em 1fr auto; column-gap: .6em; align-items: center; }
+.wares:has(li:nth-child(9)) .ware > * { grid-row: 1; } .wares:has(li:nth-child(9)) b { grid-column: 2; } .wares:has(li:nth-child(9)) small { grid-column: 3; white-space: nowrap; }
+.wares:has(li:nth-child(9)) aoth-item-art { width: 2.3em; height: 2.3em; }
+.wares:has(li:nth-child(9)) b { font-size: .82em; line-height: 1.08; } .wares:has(li:nth-child(9)) small { font-size: .78em; }
 .ware:hover, .ware:focus-visible { background: rgba(122, 31, 20, .08); }
 .ware.on { outline: 2px solid #7a1f14; }
 .ware:disabled { cursor: default; }
-.wares img { grid-row: 1 / 3; width: 3.3em; height: 3.3em; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px #4d2c10, 0 0 0 .18em #b98d45, 0 0 0 calc(.18em + 1px) #4d2c10, 0 .2em .4em rgba(40, 18, 4, .55); filter: saturate(.8); }
+.ware.dear small, .ware.gone { opacity: .62; }
+.ware.gone { margin: 0; cursor: default; } .ware.gone aoth-item-art { filter: grayscale(1); } .ware.gone b { text-decoration: line-through; }
+/* the card being considered, over the painting, with what that hero wears beside it */
+.shown { position: absolute; z-index: 3; left: 4.4%; top: 3.5%; display: flex; align-items: flex-start; gap: 1em; max-height: 44%; }
+.shown aoth-item-card { width: 21em; max-height: 25em; overflow-y: auto; scrollbar-width: thin; font-size: max(13px, .84em); }
+.shown .was { opacity: .94; }
+.fit { margin: 0; overflow: hidden; font-size: .84em; line-height: 1.2; color: #4c5a22; } .fit.no { color: #8e1b12; font-weight: 700; }
+.wares aoth-item-art { grid-row: 1 / 3; width: 3.3em; height: 3.3em; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px #4d2c10, 0 0 0 .18em #b98d45, 0 0 0 calc(.18em + 1px) #4d2c10, 0 .2em .4em rgba(40, 18, 4, .55); filter: saturate(.8); }
 .wares b { font: 700 .95em/1.2 var(--serif); color: #42200d; }
 .wares small { font-size: .88em; color: #6d4c2a; }
-:host(.market) .heroes { left: 54.5%; top: 54%; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); bottom: 11%; row-gap: .4em; column-gap: 5%; }
+/* two lines on the stall; the whole text is on the card that opens */
+.wares small span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+:host(.market) .heroes { left: 54.5%; top: 48.5%; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); bottom: 12.5%; row-gap: .4em; column-gap: 5%; }
 :host(.market) .heroes article { margin: 0; }
 :host(.market) .face { width: 3.6em; height: 4.2em; }
-:host(.market) .pack { clear: none; padding: .6em .3em .3em; max-height: 4.2em; }
+/* what can be done with the chosen item takes the place of the class and health lines, so nothing moves */
+:host(.market) article:has(> .quiet) .state { display: none; }
+:host(.market) .pack { gap: .4em .5em; padding: .3em; max-height: 4.9em; }
 .stall .note { margin: .3em 0 0; }
-:host(.market) .item { width: 2.5em; height: 2.5em; }
+:host(.market) .item { width: 1.95em; height: 1.95em; }
 :host(.market) footer { left: 54.5%; }
-.lesson small { margin-left: auto; font-style: normal; font-size: .8em; opacity: .75; }
+.lesson small { position: absolute; right: 0; bottom: .3em; font-style: normal; font-size: .8em; opacity: .75; }
+.lesson i { display: block; font-size: .74em; opacity: .8; }
 .lesson:disabled { opacity: .5; cursor: default; }
+.lesson.known { opacity: .8; color: #4c5a22; }
+
+/* a phone lying down (book.css): the painting is a strip, and stall and packs are scrolled inside the page */
+@media (orientation: landscape) and (max-height: 555px) {
+  .picture, :host(.market) .picture { bottom: 75%; }
+  .title, :host(.market) .title { top: 23%; }
+  .heroes, :host(.market) .heroes { top: 35%; bottom: 14.5%; overflow-y: auto; scrollbar-width: thin; padding: .2em; }
+  :host(.market) .heroes { top: 25%; grid-auto-rows: max-content; }
+  .stall { top: 34%; overflow: hidden auto; scrollbar-width: thin; }
+  .wares { flex: none; }
+  .pack, :host(.market) .pack { max-height: none; }
+  :host(.market) .item { width: 2.8em; height: 2.8em; }
+  footer { bottom: 3%; }
+  .shown { top: 2%; max-height: 94%; } /* over the stall: the packs, where it is bought, stay free. A touch puts it away */
+  .shown .was { display: none; }
+}

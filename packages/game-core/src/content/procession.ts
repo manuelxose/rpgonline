@@ -23,6 +23,7 @@ export const PROCESSION_CAUSEWAY_MAP: MapDef = {
   startArea: 'causeway', keyArea: 'causeway', bossArea: 'causeway',
   intro: 'Los Huecos cargan el Palanquín de Seradyn por la calzada, entre cánticos. Si llega a la puerta de la fosa, ella llegará entera.',
   heroSpawns: [{ x: 5, y: 7 }, { x: 17, y: 7 }, { x: 6, y: 8 }, { x: 18, y: 8 }],
+  arrival: { order: [0, 2, 1, 3] }, // one ramp and then the other: the camera crosses the causeway once
   enemies: [
     { defId: 'palanquin', x: 1, y: 4 },
     // the fixed groups flank the Palanquin; the free one (Cripta) waits along the north edge. Three of each: the whole
@@ -39,7 +40,7 @@ export const PROCESSION_CAUSEWAY_MAP: MapDef = {
   ],
   reinforcementSpawns: [{ x: 21, y: 7 }],
   loot: {
-    '2,2': ['healing_potion'],
+    '2,2': ['pool:chest_act2'],
     '21,2': ['antidote'],
     '2,7': ['healing_potion'],
     '11,7': ['greater_potion'],
@@ -85,7 +86,7 @@ export const PROCESSION_PITS_MAP: MapDef = {
   loot: {
     '3,5': ['healing_potion'],
     '16,5': ['antidote'],
-    '2,9': ['healing_potion'],
+    '2,9': ['pool:chest_hollow'],
     '17,9': ['greater_potion'],
   },
   decor: [],

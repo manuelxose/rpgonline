@@ -5,7 +5,7 @@ import { ASHES_BOOK } from './ashes-book';
 const regions = [
   { id: 'west', name: 'Los riscos de Saradyn', art: 'valley', x: 0, y: 0, w: .54, h: .54, text: 'Una hilera de almenaras une la torre con la abadía. Solo se encienden para anunciar una muerte en la casa Cathori.' },
   { id: 'ford', name: 'El vado de Kethiri', art: 'valley', x: .06, y: .4, w: .6, h: .6, text: 'En la posada del cruce se guarda una llave por cada casa que se llevó el río.' },
-  { id: 'east', name: 'La orilla de los juramentos', art: 'valley', x: .42, y: 0, w: .58, h: .58, text: 'Los barqueros cobran doble por cruzar de noche. A veces vuelven con un pasajero más.' },
+  { id: 'east', name: 'La orilla de los juramentos', art: 'valley', x: .42, y: .2, w: .58, h: .58, text: 'Los barqueros cobran doble por cruzar de noche. A veces vuelven con un pasajero más.' },
 ];
 
 function page(title: string, art: string, ...lines: string[]): Scene {
@@ -129,17 +129,61 @@ BLOOD_BOOK.scenes.caravana = page('El puente de los carros', 'inc-bridge',
   'Al amanecer os reunís en la barrera de poniente. Sois la compañía que regresó del Paso del Cuervo con la hija del portero. Ahora ha desaparecido la escolta de Helena. Su último relevo debía esperar en Rellegar.',
   '«¿También oís a mi madre?», pregunta el niño. Al otro lado del puente una voz lo llama por su nombre. El sacerdote os confiesa que su madre está muerta. Dejáis los carros en el cruce y os adelantáis con ellos dos.');
 
-chapter(BLOOD_BOOK, 'rellegar', 'rellegar_rest', [.44,.365], [], [[.28,.6],[.3,.46]],
-  { ...page('La senda del cuervo', 'inc-path', 'Cruzáis el puente de madera hasta la primera isleta. Pasáis junto a un carro con el eje roto y os detenéis al sur de la hoguera. La escolta duerme. Todos respiran al compás.'),
+// Two linked encounters: the valley (rellegar_ford) and the archives under it. The testimony depends on how they ended:
+// each outcome and each side goal is a flag (MissionReport.outcomes).
+chapter(BLOOD_BOOK, 'rellegar', 'rellegar_ford', [.44,.365], [], [[.28,.6],[.3,.46]],
+  { ...page('La senda del cuervo', 'rellegar-road', 'El camino baja entre robles hasta que se lo traga un vado. Al otro lado, bajo la hiedra, está la abadía de Rellegar. La escolta duerme sentada junto a los carros. Todos respiran al compás.'),
     choices: [
-      { id: 'bell', label: 'Tocar la campana de Helena', effects: [{ type: 'flag', id: 'bell' }, { type: 'wound', hero: 'random', n: 1 }], outcome: [{ text: 'Una flecha roza al campanero. Los cautivos despiertan y señalan una barca bajo el puente.' }] },
+      { id: 'bell', label: 'Tocar la campana de Helena', effects: [{ type: 'flag', id: 'bell' }, { type: 'wound', hero: 'random', n: 1 }], outcome: [{ text: 'Una flecha roza al campanero. Un barquero abre los ojos y señala su barca, amarrada bajo los sauces.' }] },
       { id: 'quiet', label: 'Pasar entre los carros', effects: [{ type: 'gold', n: 50 }], outcome: [{ text: 'Encontráis la caja de la escolta. El sueño continúa.' }] },
     ] },
-  page('El reposo de Rellegar', 'camp', 'Seguid las dos calzadas entre las charcas. Encended las señales del viejo campamento y expulsad a Splig del recinto amurallado antes de que la manada llegue al carro.'),
-  page('Los nombres de los dormidos', 'inc-pilgrims', 'El sacerdote lee el registro de los viajeros. Una voz contesta a cada nombre, siempre desde la misma garganta. El niño rompe la lista por la mitad. Por primera vez oís llorar a dos personas distintas. Un barquero señala la segunda isleta. «Buscad al acólito en el embarcadero. Él sabe callar esa voz».'));
+  page('El reposo de Rellegar', 'rellegar-ford', 'Los saqueadores de Splig revuelven la abadía en busca de la llave de sus archivos. Dentro hay un libro con el nombre de cada dormido. El sacerdote sabe leerlo. «Traédmelo entero. Y si abajo os habla un hombre de luto, no le digáis cómo se llama el niño».',
+    'Splig tiró cinco fardos al río y en uno está la llave. La corriente se los lleva de uno en uno: buscad deprisa, y que quien la encuentre llegue a la escalera antes de que los goblins vuelen la puerta. También se entra por la toma de agua, o por encima de Splig.'),
+  page('Con el libro a cuestas', 'rellegar-road', 'Salís al valle con el Registro de los Dormidos. La escolta sigue junto a los carros, con los ojos abiertos y sin ver. El sacerdote se sienta en una piedra y pide que le pongáis el libro en las rodillas.'));
+// what the monks sank goes to whoever ends up holding it, win or lose
+const LANTERN: NonNullable<Scene['next']> = [{ to: 'rellegar_lantern', when: [{ flag: 'rellegar_archives:carries:sunk_lantern' }] }, { to: 'rellegar_drowned' }];
+const COPYIST: NonNullable<Scene['next']> = [{ to: 'rellegar_copyist', when: [{ flag: 'rellegar_archives:goal:testimony' }, { of: ['rellegar'], by: 'heroes' }] }];
+const SEAL = [{ type: 'world', text: 'Lord Merick Farrow conserva el sello de su casa. Con él firma ya en nombre de la Hueca.' }] satisfies Scene['effects'];
+Object.assign(BLOOD_BOOK.scenes, {
+  rellegar_whole: { ...page('Los nombres de los dormidos', 'rellegar-register', 'El sacerdote lee sin prisa. A cada nombre, alguien junto a los carros levanta la cabeza. Al llegar a trescientos el niño le tira de la manga. «Falta una hoja». El borde está chamuscado por un lado y escarchado por el otro.',
+    'El archivo aguanta en pie. En una de sus paredes, un copista dibujó las galerías que unían Rellegar con Kethiri. Las copiáis antes de cerrar la puerta.'),
+    kicker: 'El archivo, en pie', effects: [{ type: 'world', text: 'Los archivos de Rellegar siguen en pie. Sus galerías llegan hasta Kethiri.' }], next: [{ to: 'rellegar_names' }] },
+  rellegar_ruined: { ...page('Lo que cabía en los brazos', 'rellegar-ruined', 'El suelo de la abadía se hunde a vuestra espalda. Durante una hora llueven páginas sobre el valle. El sacerdote lee el Registro mientras el niño corre de un lado a otro intentando cogerlas todas.',
+    'Los dormidos despiertan. Los demás libros se quedan bajo la piedra. El sacerdote duda de que lord Merick esté entre ellos.'),
+    kicker: 'El archivo, perdido', effects: [{ type: 'world', text: 'Los archivos de Rellegar se han hundido. En el valle aún aparecen páginas sueltas.' }, { type: 'gold', n: 40 }], next: [{ to: 'rellegar_names' }] },
+  rellegar_names: { ...page('La misma garganta', 'inc-pilgrims', 'Queda una voz que contesta a todos los nombres, siempre desde la misma garganta. El niño arranca la última hoja que queda y la rompe por la mitad. Por primera vez oís llorar a dos personas distintas.',
+    'El barquero señala río arriba. «Buscad al acólito en el embarcadero. Él sabe callar esa voz».'),
+    effects: SEAL, next: [{ to: 'rellegar_caravan', when: [{ flag: 'rellegar_ford:goal:caravan' }] }, ...LANTERN] },
+  rellegar_caravan: { ...page('Las cuentas de la escolta', 'inc-find', 'Devolvéis a los carreteros lo que los goblins les quitaron. El más viejo cuenta las monedas dos veces, aparta un montón y lo empuja hacia vosotros. «Esto era para el entierro».'),
+    effects: [{ type: 'gold', n: 60 }], next: [...LANTERN] },
+  rellegar_lantern: { ...page('El farol que no se apaga', 'rellegar-register', 'El farol que sacasteis del estanque sigue encendido dentro de la mochila, y la mochila no arde. El sacerdote lo cuelga del primer carro. «Lo hundieron para que ellos no lo encontraran a oscuras». Pregunta quiénes son ellos. Nadie contesta.'),
+    effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'El farol de Rellegar cuelga del primer carro. Junto a él nadie habla en sueños.' }], next: COPYIST },
+  rellegar_drowned: { ...page('Una luz bajo el agua', 'rellegar-lost', 'Al anochecer una luz se mueve por debajo de la abadía. Va despacio, de sala en sala, como quien busca algo con un farol en la mano. El sacerdote os cuenta uno por uno. «Estáis todos», dice, y no parece aliviado.'),
+    effects: [{ type: 'world', text: 'La Hueca tiene el farol que hundieron los monjes de Rellegar.' }], next: COPYIST },
+  rellegar_copyist: { ...page('La hija del copista', 'rellegar-merick', 'El sacerdote lee también la confesión que hallasteis tras los anaqueles. «Escribí el nombre de mi hija porque lord Farrow me lo pidió. Dijo que así dormiría mejor». Una mujer de la escolta se tapa la boca. Lleva ese nombre. No recordaba tener padre.'),
+    effects: [{ type: 'flag', id: 'copyist' }, { type: 'xp', n: 1 }] },
+  rellegar_lost: { ...page('Las manos vacías', 'rellegar-road', 'Volvéis al vado sin el libro. El sacerdote no pregunta. Va de carro en carro, probando nombres al oído de los dormidos. Acierta con cuatro.'), kicker: 'Derrota · El reposo de Rellegar', effects: SEAL,
+    next: [{ to: 'rellegar_buried', when: [{ flag: 'rellegar_archives:buried' }] }, { to: 'rellegar_written' }] },
+  rellegar_buried: { ...page('El pozo', 'rellegar-ruined', 'Donde estaba la abadía hay un pozo lleno de agua verde. Suben burbujas y, de vez en cuando, una hoja en blanco. El agua ha borrado la tinta. Los que dormían se levantan sin saber cómo se llaman.',
+    'El niño les va poniendo nombres prestados. Un barquero acepta el suyo y señala río arriba. «Buscad al acólito en el embarcadero. Quizá él sepa el de verdad».'),
+    effects: [{ type: 'world', text: 'Rellegar es un pozo. Los dormidos han despertado sin nombre.' }, { type: 'wound', hero: 'all', n: 1 }], next: LANTERN },
+  rellegar_written: { ...page('Cuatro líneas nuevas', 'rellegar-lost', 'Esa noche, muy por debajo de la hierba, una mano quemada moja la pluma. Escribe cuatro nombres con letra de señor y deja un espacio después de cada uno. Son los vuestros.',
+    'Al despertar os cuesta recordar la cara de vuestra madre. El sacerdote os ata una campanilla a la muñeca y señala río arriba. «El acólito del embarcadero sabe callar esa voz. Daos prisa».'),
+    effects: [{ type: 'wound', hero: 'random', n: 2 }, { type: 'world', text: 'Lord Merick Farrow ha escrito vuestros nombres en el Registro de los Dormidos.' }], next: LANTERN },
+  merick_letter: { ...page('Una carta de lord Farrow', 'rellegar-merick', 'En el fondo de vuestra mochila hay una carta que nadie ha metido. El lacre está helado. «Me habéis visto perder los nervios y os pido disculpas. Decid al niño que su madre pregunta por él. Quemad esto al terminar».', 'Al pie, con otra tinta y peor letra, ha añadido una línea. «¿Alguno de vosotros tiene hermanos?».'), layout: 'encounter',
+    choices: [
+      { id: 'tear', label: 'Quemar la carta', effects: [{ type: 'wound', hero: 'random', n: 2 }], outcome: [{ text: 'La llama sale fría y muerde los dedos de quien la sostiene. En el papel ya no queda nada que leer.' }] },
+      { id: 'daughter', label: 'Contestar con la confesión del copista', when: [{ flag: 'copyist' }], effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'Lord Merick Farrow ha leído el nombre de la hija del copista.' }], outcome: [{ text: 'La respuesta aparece al alba en el mismo papel. Son tres palabras, tachadas y vueltas a escribir. «No lo sabía».' }] },
+      { id: 'sign', label: 'Preguntarle cuánto paga', effects: [{ type: 'gold', n: 75 }, { type: 'wound', hero: 'all', n: 1 }], outcome: [{ text: 'El sobre pesa de pronto. Dentro hay monedas de Tamilir, todavía calientes. Esa noche nadie consigue despertar a nadie hasta bien entrado el día.' }] },
+    ] },
+} satisfies CampaignBook['scenes']);
+BLOOD_BOOK.scenes.rellegar_won.next = [{ to: 'rellegar_whole', when: [{ flag: 'rellegar_archives:preserved' }] }, { to: 'rellegar_ruined', when: [{ flag: 'rellegar_archives:ruined' }] }, { to: 'rellegar_names' }];
+// Lord Merick writes to whoever never made him give ground. Books played before the archives existed carry no outcome and never meet him.
+for (const outcome of ['preserved', 'ruined', 'hollow']) BLOOD_BOOK.events.push({ id: 'merick_' + outcome, at: 'camp', scene: 'merick_letter',
+  when: [{ of: ['acolito'] }, { flag: 'rellegar_archives:' + outcome }, { not: { flag: 'rellegar_archives:goal:merick' } }] });
 
 chapter(BLOOD_BOOK, 'acolito', 'saradyn_escort', [.75,.41], ['rellegar'], [[.32,.72],[.53,.69],[.66,.68],[.74,.56]],
-  page('La escalera del agua', 'inc-bridge', 'Seguís la orilla hasta la pasarela de los pescadores. Al pisar el embarcadero de la segunda isleta veis que el arroyo cae hacia las nubes.'),
+  page('La escalera del agua', 'inc-bridge', 'Seguís la orilla hasta la pasarela de los pescadores. Al pisar el embarcadero veis que el arroyo cae hacia las nubes.'),
   page('El acólito de Saradyn', 'sanctum', 'Llevad al escoltado hasta los heridos del campamento y acabad con las bestias de la guarida antes de que los arqueros saqueen la caravana.'),
   page('Lo que aprende un hijo', 'prologue-ember', 'El acólito entrega al chico la plegaria. La lee al revés, como le enseñó la mujer de la posada. Por un instante la voz de Eliza deja de sonar en su cabeza. «Otra vez», pide. «Quiero saber cómo suena la mía».'));
 BLOOD_BOOK.routes.push({ id: 'boat', to: 'acolito', name: 'La barca de los cautivos', rumour: 'El barquero os debe un favor.', when: [{ flag: 'bell' }], path: [[.39,.8],[.62,.55]], stops: [] });
@@ -154,12 +198,52 @@ chapter(BLOOD_BOOK, 'kethiri', 'ingot_galleries', [.44,.64], ['restos','rellegar
   page('Ruinas de Kethiri', 'mines', 'Bajo la ciudad hay una veta de metal vivo. La usaron para fabricar el sello de los Cathori. Acompañad al guía por las galerías y cerrad el paso a quienes siguen el rastro.'),
   page('Los dos mandatos', 'vault', 'Una inscripción ordena proteger al heredero. La otra exige obedecer al portador del sello. Eliza necesita que ambas órdenes recaigan sobre la misma persona. Helena propone separar al portador del niño.'));
 
-chapter(BLOOD_BOOK, 'torre', 'hollow_sanctum', [.09,.39], ['kethiri'], [[.14,.55]],
+BLOOD_BOOK.routes.push({ id: 'archive_way', to: 'kethiri', name: 'La galería de los copistas', rumour: 'El plano del archivo la da por abierta. No dice desde cuándo.', when: [{ flag: 'rellegar_archives:preserved' }], path: [[.3,.46],[.41,.44]], stops: [{ scene: 'copyists_way' }, { scene: 'kethiri_road' }] });
+BLOOD_BOOK.scenes.copyists_way = { ...page('La galería de los copistas', 'vault', 'Bajáis otra vez por Rellegar y seguís el plano. Cada cien pasos hay una mesa de copista con su candil. En la última encontráis pan reciente y una lista de la compra. Está escrita con vuestra letra.'), layout: 'encounter', effects: [{ type: 'xp', n: 1 }] };
+
+// Under the hermitage (crimson_liturgy). How it ended and what the party brought up are flags; the chalice goes to whoever wins.
+chapter(BLOOD_BOOK, 'liturgia', 'crimson_liturgy', [.823,.72], ['kethiri'], [[.32,.71],[.53,.69],[.69,.73],[.79,.76]],
+  { ...page('La ermita de la ribera', 'inc-pilgrims', 'La inscripción de Kethiri nombra a quien fundió los dos mandatos en una copa, Ivenna. El plano la sitúa bajo una ermita, al otro lado del puente. Las puertas están clavadas por fuera.',
+    'El ermitaño os ofrece agua del pozo y os pide que no dejéis los vasos cerca de la pared. «Tiemblan cuando ella canta».'),
+    choices: [
+      { id: 'who', label: 'Preguntar a quién canta', effects: [{ type: 'flag', id: 'ivenna_sister' }, { type: 'xp', n: 1 }], outcome: [{ text: '«A su hermana. La enterraron un martes. El jueves llegó el médico y dijo que aún estaba a tiempo».' }] },
+      { id: 'drink', label: 'Aceptar un frasco para el camino', effects: [{ type: 'item', item: 'healing_potion', hero: 'random' }], outcome: [{ text: 'El ermitaño llena un frasco y lo cierra con cera. Después se lava las manos. El agua del barreño se queda quieta mirando al suelo.' }] },
+    ] },
+  page('La liturgia carmesí', 'liturgia-altar', 'Ivenna sostuvo el cáliz la noche en que Alric volvió a respirar, y guardó lo que quedaba en el fondo. Desde entonces lo rellena con su propia sangre. Bajo las losas ya le contestan.',
+    'Tres sellos cierran el santuario. Uno está en la gruta de las tumbas, otro en la sima y otro en el oratorio inundado. Rompedlos en el orden que queráis y calladla antes de que caiga la última gota.'),
+  page('Una copa tapada', 'liturgia-door', 'Subís con el cáliz envuelto en una capa. El ermitaño no quiere verlo. Pregunta si ella dijo algo al final. Le contáis que nombró a alguien, y él asiente como si hubiera ganado una apuesta muy triste.'));
+BLOOD_BOOK.places.at(-1)!.reward = { heroes: { gold: 25, relic: 'ivenna_chalice' }, hollow: { xp: 1, relic: 'ivenna_chalice' } };
+const RINGS: NonNullable<Scene['next']> = [{ to: 'liturgia_rings', when: [{ flag: 'crimson_liturgy:goal:belongings' }] }];
+Object.assign(BLOOD_BOOK.scenes, {
+  liturgia_silenced: { ...page('El agua quieta', 'liturgia-well', 'Al amanecer el agua del pozo no se mueve. El ermitaño saca los clavos de la puerta uno por uno y se los guarda en el bolsillo, por si acaso.'),
+    kicker: 'Ivenna, en silencio', effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'La iglesia que hay bajo la ermita está en silencio.' }], next: RINGS },
+  liturgia_spilled: { ...page('Lo que rebosó', 'liturgia-well', 'El cáliz se había llenado antes de que ella callara. El ermitaño sube el cubo, lo huele y vuelve a bajarlo despacio. En la otra orilla las ovejas han dejado de beber y miran hacia aquí.',
+    'Esa noche pasáis sed.'),
+    kicker: 'Ivenna, demasiado tarde', effects: [{ type: 'wound', hero: 'all', n: 1 }, { type: 'world', text: 'Lo que rebosó del cáliz ha llegado a los pozos de la ribera.' }], next: RINGS },
+  liturgia_rings: { ...page('De dos en dos', 'liturgia-names', 'Dejáis en el atrio las alianzas del arca. Antes del mediodía la cola llega hasta el puente. Un viejo se prueba un anillo, se lo quita y se lo pasa al siguiente. «No es el mío. Pero ella tenía las manos así».', 'Al marcharos encontráis monedas en los estribos. Nadie dice haberlas puesto.'),
+    effects: [{ type: 'gold', n: 60 }] },
+  liturgia_lost: { ...page('Los clavos', 'inc-deadcamp', 'Volvéis a la ermita sin el cáliz. Las puertas están abiertas de par en par. Alguien ha dejado los clavos en el escalón, en fila, del más largo al más corto.'), kicker: 'Derrota · La liturgia carmesí',
+    next: [{ to: 'liturgia_risen', when: [{ flag: 'crimson_liturgy:completed' }] }, { to: 'liturgia_written' }] },
+  liturgia_risen: { ...page('Los que volvieron a casa', 'inc-pilgrims', 'Suben de madrugada con la ropa doblada bajo el brazo y preguntan por casas que ya no existen. Ninguno tiene frío. Ivenna va la última y les mira la cara uno por uno.'),
+    effects: [{ type: 'wound', hero: 'random', n: 2 }, { type: 'world', text: 'Los muertos de la ribera han vuelto a casa. Ivenna sigue buscando.' }] },
+  liturgia_written: { ...page('Por orden de llegada', 'liturgia-names', 'El ermitaño baja solo y vuelve con las rodillas blancas de cal. Ha borrado vuestros nombres de la losa. «El mío no sale», dice, y enseña los dedos despellejados.'),
+    effects: [{ type: 'wound', hero: 'all', n: 1 }, { type: 'world', text: 'Bajo la ermita, Ivenna sigue cantando.' }] },
+  ivenna_fire: { ...page('La última de la fila', 'inc-presence', 'Una mujer descalza se sienta junto a vuestro fuego sin pedir permiso. Lleva la túnica manchada hasta los codos. «He mirado a todos», dice Ivenna. «Ninguna era ella. ¿La habéis visto vosotros?».'), layout: 'encounter',
+    choices: [
+      { id: 'truth', label: 'Decirle que no va a volver', effects: [{ type: 'wound', hero: 'random', n: 1 }, { type: 'xp', n: 1 }], outcome: [{ text: 'Se levanta. Por un momento parece que va a gritar. Luego os arropa con la manta, de uno en uno, y se va por donde vino.' }] },
+      { id: 'sister', label: 'Preguntarle cómo se llamaba su hermana', when: [{ flag: 'ivenna_sister' }], effects: [{ type: 'xp', n: 2 }, { type: 'world', text: 'Ivenna ha dejado de cantar. No recuerda el nombre de su hermana.' }], outcome: [{ text: 'Abre la boca. La cierra. Se queda así hasta que amanece, contando con los dedos nombres que no son.' }] },
+      { id: 'lie', label: 'Señalar hacia el norte', effects: [{ type: 'gold', n: 40 }], outcome: [{ text: 'Os besa las manos y deja una bolsa en el suelo. Las monedas están ordenadas por fecha. La última es del año que viene.' }] },
+    ] },
+} satisfies CampaignBook['scenes']);
+BLOOD_BOOK.scenes.liturgia_won.next = [{ to: 'liturgia_spilled', when: [{ flag: 'crimson_liturgy:spilled' }] }, { to: 'liturgia_silenced', when: [{ flag: 'crimson_liturgy:silenced' }] }];
+BLOOD_BOOK.events.push({ id: 'ivenna_fire', at: 'camp', scene: 'ivenna_fire', when: [{ flag: 'crimson_liturgy:completed' }] });
+
+chapter(BLOOD_BOOK, 'torre', 'hollow_sanctum', [.09,.39], ['liturgia'], [[.14,.55]],
   page('El atajo de la torre', 'inc-storm', 'El vigía lleva tres noches izando la misma bandera de rendición.'),
   page('El asedio de la Torre Quebrada', 'sanctum', 'Desviad hacia la torre la persecución. Mientras el sacerdote lleva al niño por la orilla opuesta, defended el estandarte y derrotad a la voz que da órdenes a los sitiadores.'),
   page('Un caballero sin sueño', 'lost', 'Alric desmonta para ayudar a un soldado herido. Esperáis una orden de ejecución. En cambio le ata una venda con los dientes, como hacía en Yitharn. Queda algo de él bajo el oro.'));
 
-chapter(BLOOD_BOOK, 'faro', 'casting_channel', [.91,.49], ['kethiri'], [[.54,.7],[.7,.67],[.8,.56]],
+chapter(BLOOD_BOOK, 'faro', 'casting_channel', [.91,.49], ['liturgia'], [[.54,.7],[.7,.67],[.8,.56]],
   page('El faro del este', 'inc-presence', 'La luz del faro proyecta una sombra de mujer sobre cada puerta del valle.'),
   page('El archivo de Arrizon', 'foundry', 'Los fundidores van a vaciar la matriz del testamento en el canal. Cerrad las compuertas y alcanzad el crisol antes de que puedan imprimir un segundo sello.'),
   page('La decimocuarta mano', 'inc-find', 'Encontráis trece caligrafías distintas en el diario de Arrizon. La última hoja está en blanco. Helena se la ofrece al niño para que escriba lo que quiere hacer con su herencia.'));

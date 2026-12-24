@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
-  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, fillParty, missionReport, placeOf, restoreBook, startBook, type HeroId,
+  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, entrance, fillParty, missionReport, restoreBook, startBook, type HeroId,
   type BookAction, type BookProgress, type GameState, type Victor,
 } from '@aoth/game-core';
 import { DEV } from './env';
@@ -16,6 +16,8 @@ const SAVE = 'aoth.book.v2';
 const OLD_SAVE = 'aoth.book.v1';
 /** The book's own dungeon, left half-way. */
 const RUN = 'aoth.bookRun.v1';
+/** Copy of a book from before the catalogue of items, as it was: the way back if the new one is not wanted (docs/OBJETOS.md). */
+const BEFORE_ITEMS = 'aoth.book.before-items';
 /** Copy of a book that could not be read, so starting again does not destroy it. */
 const DAMAGED = 'aoth.book.damaged';
 
@@ -23,6 +25,7 @@ function load(book: CampaignBook): BookProgress | null {
   const read = (key: string) => { try { return restoreBook(book, JSON.parse(localStorage.getItem(slot(book, key)) ?? 'null')); } catch { return null; } };
   try {
     const raw = localStorage.getItem(slot(book, SAVE)), p = read(SAVE);
+    if (p && raw && !('ledger' in JSON.parse(raw)) && !localStorage.getItem(slot(book, BEFORE_ITEMS))) localStorage.setItem(slot(book, BEFORE_ITEMS), raw);
     if (p || !raw) return p ?? (book.id === ASHES_BOOK.id ? read(OLD_SAVE) : null);
     localStorage.setItem(slot(book, DAMAGED), raw);
   } catch { /* storage blocked: play without saving */ }
@@ -42,9 +45,9 @@ export class CampaignService {
   private written = signal(ASHES_BOOK);
   private get saveKey() { return slot(this.written(), SAVE); }
   private get runKey() {
-    // The older indoor boards have incompatible positions. Keep their snapshots separate.
-    const island = this.written() === BLOOD_BOOK && ['rellegar', 'acolito'].includes(this.prog()?.target ?? '');
-    return slot(this.written(), island ? RUN + '.islands' : RUN);
+    // These places changed boards after books were already in play. Keep the snapshots of the old ones separate.
+    const redrawn: Record<string, string> = this.written() === BLOOD_BOOK ? { rellegar: '.valley', acolito: '.islands' } : {};
+    return slot(this.written(), RUN + (redrawn[this.prog()?.target ?? ''] ?? ''));
   }
 
   select(book: CampaignBook) {
@@ -110,8 +113,9 @@ export class CampaignService {
   /** Development and tests only: writes an outcome for the current mission without playing it, built or not. */
   private simulate(by: Victor, loot: string[] = []) {
     const p = this.prog();
-    if (!DEV || p?.phase !== 'mission') return;
-    const real = placeOf(this.book(), p.target!), mapId = real.mapId ?? 'simulated', n = seed();
+    const real = p && entrance(this.book(), p);
+    if (!DEV || !real) return;
+    const mapId = real.mapId ?? 'simulated', n = seed();
     const book = { ...this.book(), places: this.book().places.map((x) => (x.id === real.id ? { ...x, mapId } : x)) };
     const run = bookStep(book, p, { type: 'start', seed: n });
     this.save(bookStep(book, run, { type: 'resolve', report: { seed: n, mapId, by, rounds: 0, kills: 0, party: p.party, hp: {}, loot } }));

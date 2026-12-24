@@ -107,9 +107,10 @@ function towerPart(map: GameMap, x: number, y: number) {
 export function buildFort(map: GameMap) {
   const group = new THREE.Group(), material = ashlarMaterial();
   material.vertexColors = true;
+  if (map.def.roofKit === 'masonry') material.color.multiplyScalar(1.75); // the abbey's limestone, as pale as its kit (kit-props.ts)
   const batches = new Map<string, THREE.InstancedMesh>();
   const entries = new Map<number, { part: NonNullable<ReturnType<typeof fortPart>>; mesh: THREE.InstancedMesh; index: number }>();
-  const tower = map.def.id.startsWith('raven_tower_');
+  const tower = map.def.id.startsWith('raven_tower_') || map.def.roofKit === 'masonry';
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     if (map.terrainAt(x, y).kind !== 'wall') continue;
     const part = tower ? towerPart(map, x, y) : fortPart(x, y);

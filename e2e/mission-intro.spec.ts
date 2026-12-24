@@ -22,6 +22,19 @@ test('la cinemática de la isleta cubre la carga del tablero y se puede saltar',
   expect((await view(page))!.mapId).toBe('saradyn_escort');
 });
 
+test('bajo la cinemática el tablero no se dibuja, y vuelve en cuanto se quita', async ({ page }) => {
+  await fastSettings(page);
+  await rellegar(page);
+  await expect(page.getByTestId('mission-intro')).toBeVisible();
+  // unseen frames built the shaders one by one and froze the film; the entrance's rehearsals are drawn with no time passing
+  await page.evaluate(() => { const b = (window as any).__aoth.board, draw = b.draw; b.frames = 0; b.draw = function (dt: number) { if (dt) this.frames++; draw.call(this, dt); }; });
+  const frames = () => page.evaluate(() => (window as any).__aoth.board.frames as number);
+  await expect.poll(() => page.locator('[data-testid="mission-intro"] video').evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 60_000 }).toBeGreaterThan(4);
+  expect(await frames()).toBe(0);
+  await page.getByTestId('mission-intro-skip').click();
+  await expect.poll(frames).toBeGreaterThan(0);
+});
+
 for (const [mapId, title] of [['raven_tower_1', 'La Torre del Cuervo — El Cuerpo de Guardia'], ['broken_tower', 'El asedio de la Torre Celestial']] as const) test(`${title} abre con su cinemática y su cartela`, async ({ page }) => {
   await fastSettings(page);
   await page.addInitScript(() => addEventListener('play', (e) => { (e.target as HTMLVideoElement).playbackRate = 0.2; }, true)); // a slow machine may take longer to build the board than the film lasts

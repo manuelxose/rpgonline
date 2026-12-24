@@ -1,18 +1,32 @@
-import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
+import type { Cell, GameCommand, GameEvent, GameState, MapObject, Unit } from './types';
 import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
-import { ITEMS } from './content/items';
-import { chebyshev, getMap, isWalkable, objectAt } from './map';
+import { ITEMS, handsClash, slotFor, wearBlock } from './content/items';
+import { aimed, handUse, helps, useTargets } from './gear';
+import { chebyshev, getMap, isWalkable, levelGap, meleeReaches, objectAt, type GameMap } from './map';
+import { encounterOf, holds } from './encounter';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { applyCommand, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
+import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
 import { holdsPost } from './siege';
-import { expectedDamage } from './dice';
-import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
+import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
+import { threatens } from './beasts';
+import { riteBy, riteOf } from './rite';
+import { specPlan } from './bot-spec';
+import { bonusOf, rangeBonusOf } from './specialization';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef, weaponSkillOf } from './stats';
+
+/** How the party takes an escort-and-rescue board (MissionDef.relief): all to the raid first, all to the wounded first, or the
+ *  escort to the wounded and the rest to the raid. The balance tool compares them; the bot splits. */
+export type ReliefPlan = 'raid' | 'rescue' | 'split';
+
+/** How a party likes to play. `haste`: rounds it sets off early on a crossing; `healAt`: share of health under which a friend is healed;
+ *  `plan`: how it takes an escort-and-rescue board. */
+export interface BotStyle { haste?: number; healAt?: number; plan?: ReliefPlan }
 
 /**
  * Heuristic party bot that plays heroes under the normal rules (used by the simulation tool,
  * by the development "autoplay" command and by end-to-end tests).
  */
-export function botCommand(s: GameState): GameCommand | null {
+export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | null {
   if (s.phase !== 'heroes') return null;
   const map = getMap(s.mapId);
   const hero = s.activeHeroId
@@ -36,7 +50,7 @@ export function botCommand(s: GameState): GameCommand | null {
       .find((c) => isWalkable(s, map, c.x, c.y) && map.terrainAt(c.x, c.y).kind !== 'pit' && !unitAt(s, c.x, c.y));
     if (out) return { type: 'move', heroId: hid, to: out };
   }
-  const quest = siegePlan(s, hero) ?? emberPlan(s, hero);
+  const quest = siegePlan(s, hero) ?? emberPlan(s, hero, style.haste);
   if (quest) return quest;
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
@@ -46,40 +60,57 @@ export function botCommand(s: GameState): GameCommand | null {
   for (const itemId of hero.inventory) {
     const it = ITEMS[itemId];
     if (!it.slot) continue;
-    const worn = hero.equipment[it.slot];
+    if (wearBlock(hero.defId, hero.equipment, itemId)) continue;
+    const slot = slotFor(hero.equipment, itemId), worn = hero.equipment[slot];
+    if (handsClash({ ...hero.equipment, [slot]: itemId })) continue; // never drops a two-handed weapon for a shield
+    const card = weaponCard(itemId), own = card && !it.classSkill ? ABILITIES[weaponSkillOf(hero)] : undefined;
+    if (own && blow(hero, card!, s) <= blow(hero, own, s)) continue; // nor its own trade's weapon for a worse one
     if (!worn || (ITEMS[worn].classSkill && !it.classSkill)) return { type: 'equip', heroId: hid, itemId };
   }
 
   // Seradyn's Echo cannot be hurt while her mirror stands (MISIONES II-2a): the mirrors come first
   // and a garrison nobody has stirred is best left at its post
-  const foes = enemies(s).filter((e) => !e.dead && e.awake && isUnitVisible(s, map, e) && !echoShielded(s, map, e) && !(holdsPost({ s, map }, e) && chebyshev(e, hero) > 1));
+  const foes = enemies(s).filter((e) => !e.dead && e.awake && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e) && !(holdsPost({ s, map }, e) && chebyshev(e, hero) > 1));
   const mirrored = foes.some((f) => f.defId === map.def.mission?.mirrors?.defId) && enemies(s).some((e) => !e.dead && echoShielded(s, map, e));
   // what feeds the Hollow's clock is worth more than raw damage
-  const rule = map.def.clock?.rule;
+  const rule = map.def.clock?.rule, raiding = raidersInside(s);
   const fleeing = new Map<string, boolean>();
   const urgent = (f: Unit): boolean => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
     || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1))
     || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
     || f.defId === map.def.mission?.palanquin?.defId
     || (!!map.def.mission?.siege && (fleeing.get(f.id) ?? fleeing.set(f.id, (pathToExit(s, map, f)?.length ?? 99) <= 10).get(f.id))!) // about to get out
-    || (rule === 'raid' && f.defId === map.def.mission?.relief?.raider && map.areaAt(f.x, f.y) === map.def.mission.relief.raid) // it is running the clock
+    || (rule === 'raid' && raiding.includes(f)) // it is running the clock
+    || !!riteBy(map, f)
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
+  if (s.flags['relief'] && hero.ap > 0 && heraldBeside(s, hero)) return { type: 'leaveName', heroId: hid };
+  const seal = foes.some((f) => chebyshev(f, hero) <= 4) ? null : ritePlan(s, hero, foes);
+  if (seal) return seal;
+  const rush = encounterPlan(s, hero, foes, true);
+  if (rush) return rush;
   const feat = featPlan(s, hero, foes, can);
   if (feat) return feat;
+  const heir = map.def.mission?.relief && heirOf(s, hero);
+  if (heir) return { type: 'useItem', heroId: hid, itemId: 'ward_token', targetId: heir.id };
   if (hero.ap > 0) {
     const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
     if (hero.hp <= maxHpOf(hero) * 0.4 && hero.inventory.includes('healing_potion')) return { type: 'useItem', heroId: hid, itemId: 'healing_potion' };
     if (heroes(s).filter((h) => h.downed).length >= 2 && can('second_dawn', {})) return ability(hid, 'second_dawn', {});
-    const hurt = heroes(s).filter((h) => !h.downed && h.hp <= maxHpOf(h) * 0.5).sort((a, b) => a.hp - b.hp)[0];
+    const hurt = heroes(s).filter((h) => !h.downed && h.hp <= maxHpOf(h) * (style.healAt ?? 0.5)).sort((a, b) => a.hp - b.hp)[0];
     if (hurt && can('healing_light', { unitId: hurt.id })) return ability(hid, 'healing_light', { unitId: hurt.id });
     if (hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
 
   }
+  const gear = gearPlan(s, map, hero, foes);
+  if (gear) return gear;
+  const spec = specPlan(s, hero, foes, can);
+  if (spec) return ability(hid, spec.id, spec.target);
   {
     // best attack: `can` knows which cards still have an action, or need none
     let best: { score: number; cmd: GameCommand } | null = null;
+    const exact = !!profileOf(s).exactAi;
     const weapon = weaponCard(hero.equipment.weapon);
     const cards = [...abilitiesOf(hero)];
     if (weapon) cards.push(weapon.id);
@@ -89,8 +120,11 @@ export function botCommand(s: GameState): GameCommand | null {
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a, getMap(s.mapId)), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
-          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
+          const add = bonusOf(s, map, hero, f, a), pierce = (a.pierce ?? 0) + add.pierce, blows = a.special === 'double' ? 2 : 1;
+          const need = Math.max(0, neededRange(hero, f, a, map) - rangeBonusOf(s, map, hero, a));
+          const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce } }) : undefined;
+          const exp = Math.max(0.2, odds ? odds.harm * blows : expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, pierce) * blows + add.damage);
+          const score = exp + 3 * (odds ? odds.kill : exp >= f.hp ? 1 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0) + (f.defId === map.def.mission?.relief?.tough ? 1.5 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
       } else if (a.targeting === 'area') {
@@ -99,20 +133,22 @@ export function botCommand(s: GameState): GameCommand | null {
           if (!can(abId, { cell: center })) continue;
           const n = foes.filter((g) => chebyshev(g, center) <= (a.radius ?? 0)).length;
           if (n < 2 && !(a.heroic && unitDef(f).boss)) continue;
-          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash'], neededRange(hero, center, a)) * 0.8;
+          const score = n * expectedDamage(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, ['ash']), neededRange(hero, center, a)) * 0.8;
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
         }
       } else if (a.targeting === 'self' && a.radius) {
         const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length
           - (a.special === 'open_page' ? heroes(s).filter((h) => h !== hero && !h.downed && chebyshev(h, hero) <= 1).length : 0); // that page reads allies too
-        if (n >= 1 && can(abId, {})) {
-          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
+        if (n >= (a.special === 'to_the_last' ? 2 : 1) && can(abId, {})) {
+          const score = n * expectedDamage(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, ['ash']));
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
         }
       }
     }
     if (best) return best.cmd;
   }
+  const aim = ritePlan(s, hero, foes) ?? encounterPlan(s, hero, foes);
+  if (aim) return aim;
 
   // tired and nothing better to do: rest
   if (hero.ap > 0 && (hero.fatigue ?? 0) >= staminaOf(hero) - 1 && staminaOf(hero) > 0 && !hero.usedThisActivation.includes('rest') && !foes.some((f) => chebyshev(f, hero) <= 2)) {
@@ -126,21 +162,15 @@ export function botCommand(s: GameState): GameCommand | null {
     const cells = reachableCells(s, map, hero, reach).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit'); // a pit ends the move and costs an action to leave
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
-    // escort and rescue (MissionDef.relief): whoever carries the token walks to the nearest wounded and ends the turn beside them
-    const hurt = hero.inventory.includes('ward_token') ? Object.values(s.objects).filter((o) => o.kind === 'wounded').sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0] : undefined;
-    if (hurt) {
-      if (chebyshev(hurt, hero) <= 1) return { type: 'endActivation', heroId: hid };
-      const step = stepToward(s, hero, hurt, cells);
-      if (step) return { type: 'move', heroId: hid, to: step };
-    }
-    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake && !holdsPost({ s, map }, e));
+    if (map.def.mission?.relief) return reliefMove(s, hero, foes, cells, style.plan ?? 'split');
+    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake && !e.still && !holdsPost({ s, map }, e));
     if (awake.length) {
       const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
       if (hero.ap > 0) {
         // can we reach a cell to attack from (spending at most the move pool or 1 AP and keeping 1 AP)?
         const attackCells = cells.filter((c) => chebyshev(c, target) <= range && hasLineOfSight(s, map, c, target) && (c.cost <= hero.move || hero.ap >= 2));
         if (attackCells.length && !(chebyshev(hero, target) <= range && hasLineOfSight(s, map, hero, target))) {
-          attackCells.sort((a, b) => (range > 1 ? chebyshev(b, target) - chebyshev(a, target) : 0) || a.cost - b.cost);
+          attackCells.sort((a, b) => marked(s, a) - marked(s, b) || (range > 1 ? chebyshev(b, target) - chebyshev(a, target) : 0) || a.cost - b.cost);
           return { type: 'move', heroId: hid, to: pick(attackCells[0]) };
         }
       }
@@ -161,6 +191,12 @@ export function botCommand(s: GameState): GameCommand | null {
         if (step) return { type: 'move', heroId: hid, to: step };
       }
     }
+    // blood on the floor is cheap to wipe with what is left of the turn (EncounterDef.rite)
+    const stain = riteOf(map) && hero.fatigue < staminaOf(hero) ? cells.filter((c) => c.cost <= hero.move && s.marks?.some((m) => m.kind === 'blood' && m.cells.some((x) => same(x, c)))).sort((a, b) => a.cost - b.cost)[0] : undefined;
+    if (stain) return { type: 'move', heroId: hid, to: pick(stain) };
+    // nothing better to do with what is left of the turn than stepping off a square about to be struck
+    const off = marked(s, hero) ? cells.filter((c) => !marked(s, c)).sort((a, b) => a.cost - b.cost)[0] : undefined;
+    if (off) return { type: 'move', heroId: hid, to: pick(off) };
   } else if (hero.ap > 0 && !foes.length) {
     const goal = objectiveTarget(s, hero);
     if (goal && chebyshev(hero, goal) <= 1) return { type: 'interact', heroId: hid, objectId: goal.id };
@@ -168,6 +204,8 @@ export function botCommand(s: GameState): GameCommand | null {
   return { type: 'endActivation', heroId: hid };
 }
 
+/** 1 on a square that a mark of the expansion bestiary is about to harm. */
+const marked = (s: GameState, c: Cell): number => +!!s.marks?.some((m) => threatens(m) && m.cells.some((x) => same(x, c)));
 const pick = (c: Cell): Cell => (c.z ? { x: c.x, y: c.y, z: c.z } : { x: c.x, y: c.y });
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const ability = (heroId: string, abilityId: string, target: { unitId?: string; cell?: Cell }): GameCommand => ({ type: 'ability', heroId, abilityId, target });
@@ -216,8 +254,61 @@ function siegePlan(s: GameState, hero: Unit): GameCommand | null {
   return hurt && standing.at(-1) === hero && !enemies(s).some((e) => !e.dead && chebyshev(e, hero) <= 2) ? go(hurt) : null;
 }
 
+/** Whom the escort hands the ward token to: in round 1, when it is free, the quickest beside them; later, whoever is fitter when they are spent. */
+function heirOf(s: GameState, hero: Unit): Unit | undefined {
+  if (!hero.inventory.includes('ward_token') || !hero.ap || hero.usedThisActivation.includes('moved')) return undefined;
+  const beside = heroes(s).filter((h) => h !== hero && !h.downed && !h.hidden && chebyshev(h, hero) <= 1);
+  if (s.round === 1) return beside.filter((h) => unitDef(h).movement > unitDef(hero).movement).sort((a, b) => unitDef(b).movement - unitDef(a).movement)[0];
+  return hero.hp <= maxHpOf(hero) * 0.4 ? beside.filter((h) => h.hp > maxHpOf(h) * 0.6).sort((a, b) => b.hp - a.hp)[0] : undefined;
+}
+
+/** A move on an escort-and-rescue board (MissionDef.relief), once there is nobody to strike from here. */
+function reliefMove(s: GameState, hero: Unit, foes: Unit[], cells: (Cell & { cost: number })[], plan: ReliefPlan): GameCommand {
+  const map = getMap(s.mapId), relief = map.def.mission!.relief!, hid = hero.id;
+  const go = (to: Cell | null | undefined): GameCommand | null => (to ? { type: 'move', heroId: hid, to: pick(to) } : null);
+  const stay: GameCommand = { type: 'endActivation', heroId: hid };
+  const inside = raidersInside(s), raid = s.clock?.progress ?? 0, hounds = foes.filter((f) => f.defId === relief.tough);
+  const by = (a: Cell, b: Cell) => chebyshev(a, hero) - chebyshev(b, hero);
+  const r = map.def.areas.find((a) => a.id === relief.raid)!.rect, wagons = { x: (r.x0 + r.x1) >> 1, y: (r.y0 + r.y1) >> 1 };
+  // the escort goes for the wounded, but not hurt into more hounds than friends; a party set on the raid clears it first
+  const hurt = hero.inventory.includes('ward_token') ? Object.values(s.objects).filter((o) => o.kind === 'wounded').sort(by)[0] : undefined;
+  const cleared = s.round > 2 && !foes.some((f) => f.defId === relief.raider && chebyshev(f, wagons) <= 10);
+  let tending = false; // beside one: it may still shoot, but from where the turn ends within reach of them
+  if (hurt && (plan !== 'raid' || cleared)) {
+    const round = (list: Unit[]) => list.filter((u) => u !== hero && !u.downed && chebyshev(u, hurt) <= 5).length;
+    if (hero.hp > maxHpOf(hero) * 0.5 || round(hounds) <= round(heroes(s))) {
+      tending = woundedBeside(s, hid).length > 0;
+      const step = !tending && go(stepToward(s, hero, hurt, cells));
+      if (step) return step;
+    }
+  }
+  // points left over after the last action: closer to the fight, never out of it
+  if (!hero.ap && (map.areaAt(hero.x, hero.y) === relief.raid || foes.some((f) => chebyshev(f, hero) <= 1))) return stay;
+  const worth = (f: Unit) => (inside.includes(f) ? 8 + raid : f.defId === relief.tough ? 8 : 4);
+  // the best foe it can still strike this turn, tiring itself if need be
+  if (hero.ap >= 2 || hero.move > 0) {
+    const range = abilityRange(hero, ABILITIES[unitDef(hero).basic]!), walk = hero.move + (hero.ap >= 2 ? movementOf(hero, s) : 0);
+    const spare = hero.ap >= 2 ? Math.max(0, staminaOf(hero) - hero.fatigue - 1) : 0;
+    const far = reachableCells(s, map, hero, computeReach(s, map, hero, walk + spare)).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit' && (!tending || meleeReaches(map, c, hurt!)));
+    const price = (c: { cost: number }) => 0.2 * c.cost + 2 * Math.max(0, c.cost - walk);
+    let best: { at: Cell; score: number } | undefined;
+    if (hero.ap) for (const f of foes) for (const c of far) {
+      if (chebyshev(c, f) > range || (range === 1 && !meleeReaches(map, c, f))) continue;
+      const score = worth(f) - f.hp * 0.3 - price(c) + (range > 1 ? Math.min(4, chebyshev(c, f)) * 0.5 : 0);
+      if ((!best || score > best.score) && hasLineOfSight(s, map, c, f)) best = { at: c, score };
+    }
+    if (best && best.score > 0) return go(best.at)!;
+  }
+  if (tending) return stay;
+  // else whoever is worth walking to, the hounds that will not come out of the den, or the ground this plan cares about
+  const target = [...foes].sort((a, b) => worth(b) - chebyshev(b, hero) - worth(a) + chebyshev(a, hero))[0];
+  const den = hounds.length && hounds.every((f) => map.areaAt(f.x, f.y) === map.def.bossArea) ? [...hounds].sort(by)[0] : undefined;
+  const post = target && (inside.includes(target) || chebyshev(target, hero) <= 10) ? target : den ?? (plan === 'rescue' && hurt ? hurt : wagons);
+  return (chebyshev(hero, post) > (post === wagons ? 2 : 1) && go(stepToward(s, hero, post, cells))) || stay;
+}
+
 /** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
-function emberPlan(s: GameState, hero: Unit): GameCommand | null {
+function emberPlan(s: GameState, hero: Unit, haste = 0): GameCommand | null {
   const map = getMap(s.mapId);
   const m = map.def.mission;
   if (!m?.ember && !m?.fissures && !m?.flow && !m?.plan && !m?.charges && !m?.tomes && !m?.prisoners && !m?.summit && !m?.oil && !m?.roots && !m?.descent && !m?.ascent) return null;
@@ -263,7 +354,14 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
     const safe = (o: { x: number; y: number }) => late || !enemies(s).some((e) => !e.dead && unitDef(e).movement > 0 && chebyshev(e, o) <= 3);
     const pairs = Object.values(s.objects).filter((o) => o.kind === 'shackle' && o.state === 'locked' && safe(o))
       .flatMap((o) => free.map((h) => ({ o, h, d: chebyshev(h, o) }))).sort((a, b) => a.d - b.d);
-    return pairs[0]?.h === hero ? use(pairs[0].o) : null;
+    // with most of them to bring out, there is no time to go one by one
+    const wanted = prisoners.needed > 2 ? prisoners.needed - (Number(s.flags['rescued']) || 0) - leading.size : 1, sent: typeof pairs = [];
+    for (const p of pairs) if (sent.length < wanted && !sent.some((q) => q.o === p.o || q.h === p.h)) sent.push(p);
+    const mine = sent.find((p) => p.h === hero)?.o;
+    if (!mine) return null;
+    const door = chebyshev(hero, mine) > 1 && !findPathAStar(s, map, hero, mine, true)
+      ? Object.values(s.objects).filter((o) => o.kind === 'door' && o.state !== 'open' && findPathAStar(s, map, hero, o, true)).sort((a, b) => chebyshev(a, mine) - chebyshev(b, mine))[0] : undefined;
+    return use(door ?? mine);
   }
   const tomes = m?.tomes;
   if (tomes) {
@@ -380,11 +478,11 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   if (m.summit || m.roots || ascending) {
     // climb while the way is clear; with a monster alongside, fight it first
     if (m.roots ? hero.x > bridgeEnd(map) : map.isExit(hero.x, hero.y)) return enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= 1) ? null : { type: 'endActivation', heroId: hid };
-    const close = enemies(s).some((e) => !e.dead && e.awake && chebyshev(e, hero) <= (ascending ? 2 : 1));
+    const close = enemies(s).some((e) => !e.dead && e.awake && e.defId !== m.roots?.defId && chebyshev(e, hero) <= (ascending ? 2 : 1)); // a root is only in the way when no path is left
     if (close) return null;
-    // on the one-cell bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
+    // on the root bridge (MISIONES II-3b) the party clears the monsters first and crosses together, unless time is short
     const hunting = enemies(s).some((e) => !e.dead && e.awake && unitDef(e).movement > 0 && e.defId !== m.roots?.grower);
-    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 3) return null;
+    if (m.roots && hunting && (s.clock?.limit ?? 9) - (s.clock?.progress ?? 0) > 1 + haste + Math.ceil((bridgeEnd(map) + 1 - hero.x) / 5)) return null;
     // the nearest exit may be taken by a friend: step onto a free one in reach first
     const top = cells.find((c) => map.isExit(c.x, c.y) && (c.cost <= hero.move || hero.ap >= 1));
     return top ? { type: 'move', heroId: hid, to: pick(top) } : along(exitPath(hero));
@@ -431,20 +529,23 @@ function emberPlan(s: GameState, hero: Unit): GameCommand | null {
   return door ? use(door) : null;
 }
 
+/** An area only seen from outside still has to be entered. */
+const entered = (s: GameState, area: string) => s.revealedAreas.includes(area) && !s.scouted?.includes(area);
+
 function objectiveTarget(s: GameState, hero: Unit) {
   const map = getMap(s.mapId);
   const objs = Object.values(s.objects);
   const reachable = (o: { x: number; y: number }) => !!findPathAStar(s, map, hero, o, true);
   const byDist = <T extends Cell>(list: T[]) => list.filter(reachable).sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero));
-  const seals = objs.filter((o) => o.kind === 'seal' && o.state !== 'active' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
+  const seals = objs.filter((o) => o.kind === 'seal' && o.state !== 'active' && entered(s, map.areaAt(o.x, o.y) ?? ''));
   if (seals.length) return byDist(seals)[0];
-  const doors = byDist(objs.filter((o) => o.kind === 'door' && o.state !== 'open' && map.areasAround(o.x, o.y).some((a) => !s.revealedAreas.includes(a))));
+  const doors = byDist(objs.filter((o) => o.kind === 'door' && o.state !== 'open' && map.areasAround(o.x, o.y).some((a) => !entered(s, a))));
   // prefer doors toward the key chamber (the seals)
   // on the last descent (MISIONES FIN-A) the seals are known: the doors toward an unlit one come first
   const unlit = new Set(map.def.mission?.descent ? objs.filter((o) => o.kind === 'seal' && o.state !== 'active').map((o) => map.areaAt(o.x, o.y)) : []);
   const d = doors.find((x) => map.areasAround(x.x, x.y).some((a) => unlit.has(a))) ?? doors.find((x) => map.areasAround(x.x, x.y).includes(map.def.keyArea)) ?? doors[0];
   if (d) return d;
-  const chests = objs.filter((o) => (o.kind === 'chest' || (o.kind === 'trapped_chest' && o.detected)) && o.state === 'closed' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
+  const chests = objs.filter((o) => (o.kind === 'chest' || (o.kind === 'trapped_chest' && o.detected)) && o.state === 'closed' && entered(s, map.areaAt(o.x, o.y) ?? ''));
   return byDist(chests)[0];
 }
 
@@ -452,7 +553,7 @@ function objectiveTarget(s: GameState, hero: Unit) {
 function exploreTarget(s: GameState, hero: Unit): Cell | undefined {
   const map = getMap(s.mapId);
   const centre = (r: { x0: number; y0: number; x1: number; y1: number }) => ({ x: (r.x0 + r.x1) >> 1, y: (r.y0 + r.y1) >> 1 });
-  const areas = map.def.areas.filter((a) => !s.revealedAreas.includes(a.id))
+  const areas = map.def.areas.filter((a) => !entered(s, a.id))
     .sort((a, b) => Number(b.id === map.def.keyArea) - Number(a.id === map.def.keyArea) || chebyshev(centre(a.rect), hero) - chebyshev(centre(b.rect), hero));
   for (const a of areas) {
     const c = centre(a.rect), cells: Cell[] = [];
@@ -464,14 +565,120 @@ function exploreTarget(s: GameState, hero: Unit): Cell | undefined {
   return undefined;
 }
 
+/**
+ * What an encounter asks for next (encounter.ts): the way out once it would count, a bundle or coffer not yet opened otherwise.
+ * `rush`: only what is worth more than a blow, taking the prize out or opening a hiding place within this turn's reach.
+ */
+function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): GameCommand | null {
+  const map = getMap(s.mapId), enc = encounterOf(map);
+  if (!enc) return null;
+  const ends = (enc.triggers ?? []).filter((t) => t.on.type === 'enters' && t.do.some((a) => a.type === 'end'));
+  // the pools that hide what the way out asks for
+  const wanted = Object.entries(enc.pools ?? {}).filter(([, p]) => enc.contents?.[p[0]!]?.do?.some((a) => a.type === 'give' && ends.some((t) => t.when?.some((c) => c.type === 'holding' && c.item === a.item)))).map(([id]) => id);
+  if (rush && (!s.clock || !wanted.length)) return null; // with no clock running, clearing the way first pays
+  const ctx = { s, map, events: [], debug: false }, hid = hero.id;
+  const far = reachableCells(s, map, hero, computeReach(s, map, hero, 99));
+  const go = (to: Cell): GameCommand | null => {
+    const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
+    const cells = budget > 0 ? reachableCells(s, map, hero, computeReach(s, map, hero, budget)) : [];
+    const step = cells.find((c) => c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0)) ?? stepToward(s, hero, to, cells);
+    return step ? { type: 'move', heroId: hid, to: { x: step.x, y: step.y, ...(step.z ? { z: step.z } : {}) } } : null;
+  };
+  const open = (h: Unit) => ends.filter((t) => !h.downed && (t.when ?? []).every((c) => holds(ctx, c, h))) as (typeof ends[number] & { on: { area: string | string[]; all?: boolean } })[];
+  const mine = open(hero).filter((t) => !t.on.all), exits = (rush ? mine : heroes(s).flatMap(open)).flatMap((t) => [t.on.area].flat());
+  if (exits.length) {
+    if (exits.includes(map.areaAt(hero.x, hero.y, hero.z) ?? '')) return { type: 'endActivation', heroId: hid };
+    // not the first cell of the way out, so whoever comes behind still fits
+    const cells = far.filter((c) => exits.includes(map.areaAt(c.x, c.y, c.z) ?? '')).sort((a, b) => a.cost - b.cost);
+    const goal = cells[Math.min(cells.length - 1, mine.length ? 0 : 3)];
+    const step = goal && go(goal);
+    if (step) return step;
+  }
+  if (rush) {
+    const missing = Object.values(s.objects).filter((o) => o.kind === 'cache' && wanted.includes(o.pool!) && o.state === 'closed' && !o.dud && (!o.known || o.holds === enc.pools![o.pool!]![0]));
+    const budget = hero.move + (hero.ap > 1 ? unitDef(hero).movement : 0);
+    // the prize itself, once everyone knows where it lies, is worth crossing the map for the two who stand nearest
+    const seen = missing.find((o) => o.known), first = seen && heroes(s).filter((h) => !h.downed).sort((a, b) => chebyshev(a, seen) - chebyshev(b, seen)).slice(0, 2).includes(hero);
+    const near = (seen ? [seen] : missing).map((o) => ({ o, at: far.filter((c) => (first || c.cost <= budget) && chebyshev(c, o) <= 1 && levelGap(map, c, o) <= 2).sort((a, b) => a.cost - b.cost)[0], here: chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= 2 }))
+      .filter((p) => hero.ap > 0 && (p.here || p.at)).sort((a, b) => Number(b.here) - Number(a.here) || (a.at?.cost ?? 0) - (b.at?.cost ?? 0))[0];
+    if (!near) return null;
+    return near.here ? { type: 'interact', heroId: hid, objectId: near.o.id } : go(near.at!);
+  }
+  // the roof before anything else, once it hangs from two pillars and one of them is about to go
+  const up = Object.values(s.objects).filter((o) => o.kind === 'support' && o.state !== 'fallen'), weak = up.length <= 2 ? up.find((o) => o.hp === 1) : undefined;
+  if (weak && hero.ap > 0) {
+    if (chebyshev(weak, hero) <= 1 && levelGap(map, hero, weak) <= 2) return { type: 'interact', heroId: hid, objectId: weak.id };
+    const near = far.filter((c) => c.cost <= 8 && chebyshev(c, weak) <= 1 && levelGap(map, c, weak) <= 2).sort((a, b) => a.cost - b.cost)[0], step = near && go(near);
+    if (step) return step;
+  }
+  if (foes.some((f) => chebyshev(f, hero) <= 4)) return null;
+  const props = Object.values(s.objects).filter((o) => (o.kind === 'cache' || o.kind === 'door') && o.state === 'closed' && !enc.props?.find((p) => p.id === o.id && p.needs && !hero.inventory.includes(p.needs)))
+    .map((o) => {
+      // beside it on its own floor, never on the roof over it, and inside its room, or it stays out of sight
+      const area = o.kind === 'door' ? null : map.areaAt(o.x, o.y), seen = !area || s.revealedAreas.includes(area);
+      if (seen && chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= 2) return { o, n: 0, at: o as Cell };
+      const best = far.filter((c) => chebyshev(c, o) <= 1 && levelGap(map, c, o) <= 2 && (seen || map.areaAt(c.x, c.y, c.z) === area)).sort((a, b) => a.cost - b.cost)[0];
+      return { o, n: best?.cost ?? Infinity, at: best ?? (o as Cell) };
+    }).filter((p) => p.n < Infinity)
+    .sort((a, b) => Number(b.o.look === 'satchel') - Number(a.o.look === 'satchel') || Number(!!b.o.pool) - Number(!!a.o.pool) || Number(b.o.kind === 'door') - Number(a.o.kind === 'door') || a.n - b.n);
+  for (const { o, n, at } of props) {
+    if (!n) return hero.ap > 0 ? { type: 'interact', heroId: hid, objectId: o.id } : { type: 'endActivation', heroId: hid }; // out of actions: it waits here for its next turn
+    const step = go(at);
+    if (step) return step;
+  }
+  return null;
+}
+
+/** Against a rite nobody waits for the others: they walk to the seals first, clear whoever comes near, and then go for the celebrant. */
+function ritePlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
+  const map = getMap(s.mapId);
+  if (!riteOf(map) || !hero.ap) return null;
+  const hid = hero.id, up = heroes(s).filter((h) => !h.downed), seals = Object.values(s.objects).filter((o) => o.look === 'seal' && o.state === 'closed');
+  const walk = (h: Unit, to: Cell) => findPathAStar(s, map, h, to, true)?.length ?? 99;
+  let goal: Cell | undefined = heroes(s).filter((h) => h.downed).sort((a, b) => walk(hero, a) - walk(hero, b))[0];
+  if (goal && walk(hero, goal) > 10) goal = undefined;
+  if (goal) { /* nobody is left lying */ } else if (seals.length) {
+    const beside = seals.find((o) => chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= 2);
+    if (beside) return { type: 'interact', heroId: hid, objectId: beside.id };
+    // nobody goes alone: two at least to a seal, the seals nearest to the whole party first
+    const groups = Math.min(seals.length, Math.max(1, up.length >> 1)), most = Math.ceil(up.length / groups), taken = new Map<string, number>(), mine = new Map<string, MapObject>();
+    const near = seals.map((o) => ({ o, n: up.reduce((k, h) => k + walk(h, o), 0) })).sort((a, b) => a.n - b.n).slice(0, groups).map((x) => x.o);
+    for (const p of up.flatMap((h) => near.map((o) => ({ h, o, n: walk(h, o) }))).sort((a, b) => a.n - b.n)) if (!mine.has(p.h.id) && (taken.get(p.o.id) ?? 0) < most) { mine.set(p.h.id, p.o); taken.set(p.o.id, (taken.get(p.o.id) ?? 0) + 1); }
+    goal = mine.get(hid);
+  } else goal = enemies(s).find((e) => riteBy(map, e) && !e.dead);
+  if (!goal || foes.some((f) => riteBy(map, f) && chebyshev(f, hero) <= abilityRange(hero, ABILITIES[unitDef(hero).basic]!))) return null;
+  const budget = Math.min(moveBudgetOf(hero, s), hero.move + unitDef(hero).movement);
+  const step = stepToward(s, hero, goal, reachableCells(s, map, hero, computeReach(s, map, hero, budget)));
+  return step && (step.x !== hero.x || step.y !== hero.y) ? { type: 'move', heroId: hid, to: step } : null;
+}
+
 /** Runs bot commands until the game ends or `maxCommands` is reached. */
-export function autoplay(state: GameState, opts: { maxCommands?: number; debug?: boolean } = {}): { state: GameState; events: GameEvent[]; commands: number } {
+/** What a weapon does in one use against a lightly armoured foe standing where that weapon wants it. */
+const blow = (hero: Unit, a: AbilityDef, s: GameState) => expectedDamage(attackDiceOf(hero, a, s), ['ash'], a.style === 'melee' ? 0 : 2, a.pierce ?? 0) * (a.special === 'double' ? 2 : 1);
+
+/** Consumables and worn things with a use of their own: only when they are worth what they cost, by the engine's own measure of what helps. */
+function gearPlan(s: GameState, map: GameMap, hero: Unit, foes: Unit[]): GameCommand | null {
+  let best: { net: number; cmd: GameCommand } | undefined;
+  for (const id of new Set([...hero.inventory, ...Object.values(hero.equipment)])) {
+    const use = id && handUse(hero, id), e = use && use.e;
+    if (!use || !e || e.do.reveal || e.do.blink || (!foes.length && !e.do.heal && !e.do.rest)) continue;
+    const price = (e.cost?.ap ? 2.6 : 0) + (e.cost?.fatigue ?? 0) * 0.5 + (e.cost?.hp ?? 0) + (!use.worn || e.per === 'mission' ? 1.2 : 0.4);
+    for (const t of useTargets(s, map, hero, id)) {
+      const u = t.unitId ? s.units[t.unitId] : undefined;
+      const net = aimed(s, map, hero, e, { foe: u, ally: u, cell: t.cell }).reduce((n, x) => n + helps(s, map, hero, x, e), 0) - price;
+      if (net > (best?.net ?? 0)) best = { net, cmd: { type: 'useItem', heroId: hero.id, itemId: id, ...(t.unitId ? { targetId: t.unitId } : {}), ...(t.cell ? { cell: t.cell } : {}) } };
+    }
+  }
+  return best?.cmd ?? null;
+}
+
+export function autoplay(state: GameState, opts: { maxCommands?: number; debug?: boolean; plan?: ReliefPlan; /** Called after every command. */ seen?: (s: GameState) => void } = {}): { state: GameState; events: GameEvent[]; commands: number } {
   let s = state;
   const events: GameEvent[] = [];
   let n = 0;
   const max = opts.maxCommands ?? 3000;
   while (n < max && s.phase === 'heroes') {
-    const cmd = botCommand(s);
+    const cmd = botCommand(s, { plan: opts.plan });
     if (!cmd) break;
     const heroId = 'heroId' in cmd ? cmd.heroId : heroes(s).find((h) => !h.activated)?.id;
     const player = heroId ? s.owners[heroId] : Object.values(s.owners)[0];
@@ -481,6 +688,7 @@ export function autoplay(state: GameState, opts: { maxCommands?: number; debug?:
     if (!res.ok) break;
     s = res.state;
     events.push(...res.events);
+    opts.seen?.(s);
     n++;
   }
   return { state: s, events, commands: n };

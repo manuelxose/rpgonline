@@ -121,7 +121,7 @@ describe('fatigue and Aliento (§5, §6)', () => {
   it('a cost that would pass the Aliento is refused', () => {
     const s = game();
     s.units.kael.fatigue = 4;
-    const r = applyCommand(s, P, { type: 'ability', heroId: 'kael', abilityId: 'protective_stance', target: {} });
+    const r = applyCommand(s, P, { type: 'ability', heroId: 'kael', abilityId: 'walking_wall', target: {} });
     expect(r.ok).toBe(false);
     expect(r.errorMsg?.key).toBe('tooTired');
   });

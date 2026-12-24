@@ -32,38 +32,6 @@ export const RELLEGAR: MapDef = {
   ],
 };
 
-/** The same islet: a test of escort and rescue (MissionDef.relief), with no story. */
-export const ESCORT: MapDef = {
-  id: 'saradyn_escort', name: 'El acólito de Saradyn', environment: RAVEN_PASS_MAP.environment,
-  ...playableIslet('crossing', []),
-  intro: 'Prueba de dinámica: escolta y rescate.',
-  startArea: 'caravan', keyArea: 'camp', bossArea: 'lair',
-  areas: [
-    { id: 'caravan', name: 'La caravana', rect: { x0: 1, y0: 21, x1: 9, y1: 26 } },
-    { id: 'camp', name: 'El campamento', rect: { x0: 10, y0: 21, x1: 16, y1: 26 } },
-    { id: 'pools', name: 'Las charcas', rect: { x0: 1, y0: 10, x1: 16, y1: 20 } },
-    { id: 'bank', name: 'El campo de batalla', rect: { x0: 1, y0: 1, x1: 8, y1: 9 } },
-    { id: 'lair', name: 'La guarida', rect: { x0: 9, y0: 1, x1: 16, y1: 9 } },
-  ],
-  heroSpawns: [{ x: 2, y: 24 }, { x: 1, y: 24 }, { x: 2, y: 23 }, { x: 3, y: 24 }],
-  // more than any party needs: the groups keep what their size allows (§15)
-  enemies: [
-    { defId: 'goblin_archer', x: 3, y: 3 }, { defId: 'goblin_archer', x: 6, y: 3 }, { defId: 'goblin_archer', x: 4, y: 4 }, { defId: 'goblin_archer', x: 5, y: 6 }, { defId: 'goblin_archer', x: 4, y: 7 },
-    { defId: 'barghest', x: 12, y: 3 }, { defId: 'barghest', x: 13, y: 7 }, { defId: 'barghest', x: 11, y: 4 }, { defId: 'barghest', x: 14, y: 8 },
-  ],
-  reinforcementSpawns: [{ x: 11, y: 2 }, { x: 13, y: 2 }],
-  loot: {}, decor: [], clock: { rule: 'raid', limit: 7 },
-  objectives: [{ id: 'beasts', text: 'Acaba con los barghests', total: 3 }],
-  mission: {
-    destroy: 'barghest',
-    relief: {
-      wounded: [{ x: 13, y: 22 }, { x: 15, y: 22 }, { x: 12, y: 23 }, { x: 14, y: 24 }],
-      search: [{ x: 4, y: 12, loot: ['healing_potion'] }, { x: 15, y: 12, loot: ['clean_elixir'] }, { x: 6, y: 7, loot: ['healing_potion'] }, { x: 15, y: 5, loot: ['greater_potion'] }],
-      tough: 'barghest', reinforce: ['goblin_archer', 2], raider: 'goblin_archer', raid: 'caravan',
-    },
-  },
-};
-
 /** The ford islet and the crypt under it. No chapter of the book plays it now: it opens from the map menu. */
 export const SARADYN: MapDef = {
   id: 'saradyn_isle', name: 'La cripta del agua', environment: RAVEN_PASS_MAP.environment,

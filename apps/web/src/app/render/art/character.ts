@@ -2,18 +2,33 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { heroic } from './hero-figure';
-import type { MiniatureKind, OneShotAnim } from './contracts';
+import { CAST, castAsset, dressCast } from './cast-figure';
+import { heroic, load as loadGear } from './hero-figure';
+import { dress } from './loadout';
+import type { CharacterFile, MiniatureKind, Mood, OneShotAnim } from './contracts';
 
-const loaded = new Map<MiniatureKind, Promise<GLTF>>();
+const loaded = new Map<CharacterFile, Promise<GLTF>>();
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // GLBs from tools/compress-character.mjs
 
-export function loadCharacter(kind: MiniatureKind, required: string[]) {
+/** `timing`: length and moment of impact of every gesture the figure must have. */
+export function loadCharacter(kind: CharacterFile, timing: Partial<Record<string, [number, number]>>) {
   let asset = loaded.get(kind);
   if (!asset) {
-    asset = loader.loadAsync('/assets/models/characters/' + kind + '.glb').then(gltf => {
+    const cutter = (kind as string) === 'goblin_cutter'; // the archer's own body, with a hatchet instead of the bow and the arrows
+    const load = (file: string) => loader.loadAsync(`/assets/models/characters/${file}.glb`), cast = CAST[kind];
+    asset = (cast ? Promise.all([load(cast.file), load('hero-clips')]).then(([figure, library]) => castAsset(kind, figure, library, timing)) : load(cutter ? 'goblin_archer' : kind)).then(async gltf => {
+      if (cutter) {
+        const bow: THREE.Object3D[] = [];
+        gltf.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && !(o.material as THREE.MeshStandardMaterial).map) bow.push(o); });
+        bow.forEach(o => o.removeFromParent());
+        const gear = (await loadGear('gear/class-gear.glb')).scene;
+        dress(gear);
+        const hatchet = gear.getObjectByName('road_hatchet')!.clone();
+        hatchet.position.set(0, 0, 0);
+        gltf.scene.getObjectByName('WeaponR')!.add(hatchet);
+      }
       const clips = new Set(gltf.animations.map(clip=>clip.name));
-      if (!required.every(name=>clips.has(name)) ||
+      if (!['idle', 'walk', 'run', ...Object.keys(timing)].every(name=>clips.has(name)) ||
           !['WeaponL','WeaponR','Head','Chest'].every(name=>gltf.scene.getObjectByName(name))) {
         throw Error('Incomplete rig: ' + kind);
       }
@@ -29,7 +44,7 @@ function selfLit(m: THREE.MeshStandardMaterial) {
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(.82));').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .16;'); };
 }
 
-type State = OneShotAnim | 'idle' | 'walk' | 'run' | 'fallen';
+type State = OneShotAnim | Mood | 'idle' | 'walk' | 'run' | 'fallen';
 
 /** Shared geometry, separate skeletons and materials for each animated combatant. */
 export class Character {
@@ -42,10 +57,13 @@ export class Character {
   private actions = new Map<string, THREE.AnimationAction>();
   private materials = new Set<THREE.MeshStandardMaterial>();
   private skeletons = new Set<THREE.Skeleton>();
+  private carried: { dispose(): void }[] = [];
   /** The board crosses a cell in 0.28 s or less: a textured, life-size figure keeps its feet on the floor only if the gait follows its real speed. */
   private readonly paced: boolean;
   private last = new THREE.Vector3();
   private speed = 0;
+  private galloping = false;
+  private mood: Mood | null = null;
 
   constructor(asset: GLTF, kind: MiniatureKind, paint: (material: THREE.MeshStandardMaterial) => void) {
     this.root = clone(asset.scene);
@@ -65,13 +83,31 @@ export class Character {
       // The material groups share the position buffer. Use a fixed envelope for motion.
       obj.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,height*.45,0),height*1.1);
     });
+    if (CAST[kind]) this.carried = dressCast(kind, this.root);
     this.height = height;
     this.paced = [...this.materials].some(m=>m.map);
     this.muzzle = this.root.getObjectByName('Orrery') ??
       this.root.getObjectByName(kind==='grave_archer' || kind==='goblin_archer'?'WeaponL':'WeaponR')!;
   }
 
+  /** What the figure does instead of idling, until null. A figure without that clip keeps idling. */
+  setMood(mood: Mood | null) { this.mood = mood && this.actions.has(mood) ? mood : null; }
+
+  /** Ground speed at which the feet of a clip do not slide; the newer rigs carry it in the file. */
+  private pace(gait: 'walk' | 'run') { return this.actions.get(gait)!.getClip().userData['pace'] as number | undefined; }
+
   update(dt: number, state: State, shot?: {dur: number; t: number} | null) {
+    const at = this.root.parent?.position;
+    if (this.paced && at && dt > 0) {
+      this.speed += (Math.hypot(at.x - this.last.x, at.z - this.last.z) / dt - this.speed) * Math.min(1, dt * 12);
+      this.last.copy(at);
+    }
+    if (state === 'idle' && this.mood) state = this.mood;
+    const walk = this.pace('walk'), run = this.pace('run');
+    if (state === 'walk' && walk && run) { // the board asks for a walk at any speed: past a trot these figures run
+      this.galloping = this.speed > (this.galloping ? walk * 1.3 : Math.sqrt(walk * run));
+      if (this.galloping) state = 'run';
+    }
     if (this.state !== state || (shot && shot.t <= dt)) {
       const fallen = state === 'fallen';
       const next = this.actions.get(fallen ? 'death' : state)!;
@@ -90,16 +126,19 @@ export class Character {
       this.current = next.play();
       this.state = state;
     }
-    if (this.paced) {
-      const at = this.root.parent?.position;
-      if (at && dt > 0) {
-        this.speed += (Math.hypot(at.x - this.last.x, at.z - this.last.z) / dt - this.speed) * Math.min(1, dt * 12);
-        this.last.copy(at);
-      }
-      // metres per second of one authored cycle: walk ~0.9 m in 0.83 s, run ~1.2 m in 0.58 s
-      if (this.current && (state === 'walk' || state === 'run')) this.current.timeScale = Math.min(5, Math.max(1, this.speed / (state === 'walk' ? 1.1 : 2.1)));
+    // metres per second of one authored cycle: walk ~0.9 m in 0.83 s, run ~1.2 m in 0.58 s
+    if (this.paced && this.current && (state === 'walk' || state === 'run')) {
+      const pace = this.pace(state);
+      this.current.timeScale = Math.min(5, Math.max(pace ? .5 : 1, this.speed / (pace ?? (state === 'walk' ? 1.1 : 2.1))));
     }
     this.mixer.update(dt);
+  }
+
+  /** Replaces the figure's clips by others of the same names on the same rig (hound-clips.ts). */
+  restage(clips: THREE.AnimationClip[]) {
+    this.mixer.stopAllAction();
+    for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
+    this.state = this.current = undefined;
   }
 
   markDead() {
@@ -111,6 +150,7 @@ export class Character {
     this.mixer.uncacheRoot(this.root);
     this.skeletons.forEach(s=>s.dispose());
     this.materials.forEach(m=>m.dispose());
+    this.carried.forEach(x=>x.dispose());
     this.root.removeFromParent();
   }
 }

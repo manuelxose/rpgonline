@@ -31,7 +31,7 @@ it('ships Splig with the full foe animation set and a skinned right-hand mace', 
   });
 });
 
-it.each(['rellegar_rest', 'saradyn_escort', 'raven_pass'])('keeps the old camp aligned on %s', id => {
+it.each(['rellegar_rest', 'raven_pass'])('keeps the old camp aligned on %s', id => {
   const map = getMap(id);
   const [dx, dy] = id === 'raven_pass' ? [27, 35] as const : [0, 0] as const;
   const cell = (x: number, y: number) => (y + dy) * map.width + x + dx;

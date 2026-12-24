@@ -1,13 +1,18 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { SettingsService } from './settings';
-import type { Ambience, TerrainKind } from '@aoth/game-core';
+import type { Ambience, Music, TerrainKind } from '@aoth/game-core';
+import { FOLEY, THEMES } from './foley';
+import { Soundscape, type Ear, type SoundSource } from './soundscape';
+import { arrivalSound, roomImpulse } from './arrival-sound';
+import type { ARRIVALS } from '../render/arrival/profiles';
 
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'crash' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
-  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell';
+  | 'plunder' | 'rescue'
+  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell' | 'grow' | 'wood' | 'snap' | 'beat' | 'growl' | 'caw' | 'chant' | 'spill' | 'grave';
 
-type Mood = 'title' | 'explore' | 'boss' | 'none';
+type Mood = 'title' | 'explore' | 'boss' | 'none' | Music;
 
 /**
  * Synthesized audio: three independent buses for music, effects and ambience. The only recording is the
@@ -26,6 +31,7 @@ export class AudioService {
   private dungeon = '';
   private scene: Ambience | null = null;
   private positionBus?: StereoPannerNode;
+  private foleyBus?: GainNode;
   private musicMood: Mood = 'none';
   /** Music asked for before the browser allowed any sound. */
   private pendingMood: Mood = 'none';
@@ -126,8 +132,30 @@ export class AudioService {
     try { emit(); } finally { this.positionBus = undefined; }
   }
 
-  footstep(terrain: TerrainKind, unit: string, pan: number) {
+  private halls: Partial<Record<'stone' | 'open', ConvolverNode>> = {};
+  /** The echo of the place. It takes a moment to work out, so the board asks for it while it loads. */
+  hall(place: 'stone' | 'open') {
+    const ctx = this.ctx;
+    return ctx && (this.halls[place] ??= (() => { const c = ctx.createConvolver(); c.buffer = roomImpulse(ctx, place === 'stone' ? 2.4 : .8); const g = ctx.createGain(); g.gain.value = place === 'stone' ? .5 : .22; c.connect(g).connect(this.bus.effects); return c; })());
+  }
+  /** A hero comes in at `at` (metres from the eye: right, up, towards the viewer), `late` seconds ago. */
+  arrival(kind: keyof typeof ARRIVALS, at: { x: number; y: number; z: number }, late: number, place: 'stone' | 'open') {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const spot = ctx.createPanner();
+    spot.panningModel = 'equalpower'; spot.refDistance = 11; spot.rolloffFactor = .7;
+    spot.positionX.value = at.x; spot.positionY.value = at.y; spot.positionZ.value = at.z;
+    spot.connect(this.bus.effects);
+    const hall = this.hall(place)!;
+    arrivalSound(ctx, this.noise, spot, hall, kind, late);
+    setTimeout(() => spot.disconnect(), 7000);
+  }
+
+  /** `ground`: what the cell is laid with outdoors (GameMap.groundAt); only an open place (`outdoors`) listens to it. */
+  footstep(terrain: TerrainKind, unit: string, pan: number, ground?: string) {
     this.positioned(pan, () => {
+      if (unit === 'ember_crow') { for (let i = 0; i < 2; i++) this.burst(.13, { freq: 620, sweep: .45, q: .8, vol: .11, attack: .03, delay: i * .11 }); return; } // wings, not feet
+      if (this.open && ground && terrain !== 'water') return this.softStep(ground, unit);
       const heavy = ['kael','varkhul','brannoc','crypt_brute','hollow_guard'].includes(unit);
       this.burst(.085, {freq: heavy ? 235 : 390, type: 'lowpass', vol: heavy ? .19 : .11});
       if (terrain === 'water') {
@@ -137,6 +165,13 @@ export class AudioService {
         this.tone(660, .34, {vol:.032, detune: Math.random()*25});
       } else if (terrain === 'rubble' || terrain === 'stairs') {
         for(let i=0;i<3;i++) this.burst(.05, {freq: 900 + Math.random()*1200, q:4, vol:.12, delay:i*.033});
+      } else if (terrain === 'platform' && this.dungeon === 'root_gully') { // the living bridge: hollow, and now and then it complains
+        this.tone(128 + Math.random() * 34, .13, { type: 'triangle', vol: heavy ? .15 : .09, slide: .7 });
+        this.burst(.05, { freq: 640 + Math.random() * 240, q: 5, vol: .13 });
+        if (Math.random() < .16) this.tone(92 + Math.random() * 40, .5, { type: 'sawtooth', vol: .014, slide: 1.35, attack: .12 });
+      } else if (terrain === 'floor' && (this.dungeon === 'root_gully' || this.dungeon === 'sap_heart')) { // wet earth lets go of the sole
+        this.burst(.12, { freq: 300, type: 'lowpass', vol: .13, attack: .015 });
+        this.burst(.1, { freq: 880, sweep: 1.7, q: 2.5, vol: .045, delay: .09 });
       } else if (terrain === 'platform' || this.dungeon === 'drowned_forges') {
         this.tone(210, .23, {vol:.038, type:'triangle', detune:Math.random()*65});
       }
@@ -145,6 +180,44 @@ export class AudioService {
         this.burst(.09, {freq: 2430, q: 5, vol:.09, delay: .025});
       } else this.burst(.18, {freq: 1270, sweep:.45, vol:.038, attack:.04});
     });
+  }
+
+  /** A step on natural ground; a beast's paw is lighter and brings its claws. */
+  private softStep(ground: string, unit: string) {
+    const paw = unit === 'barghest', w = paw ? .6 : ['kael', 'martino', 'torvald'].includes(unit) ? 1.35 : 1, r = Math.random;
+    if (ground === 'mud' || ground === 'wet') { this.burst(.13, { freq: 280 + r() * 60, type: 'lowpass', vol: .15 * w, attack: .015 }); this.burst(.1, { freq: 860, sweep: 1.8, q: 2.5, vol: .05 * w, delay: .1 }); }
+    else if (ground === 'forest_floor') { this.burst(.08, { freq: 260, type: 'lowpass', vol: .1 * w }); for (let i = 0; i < 4; i++) this.burst(.03, { freq: 2200 + r() * 2600, q: 2, vol: .045 * w, delay: r() * .11 }); }
+    else if (ground === 'gravel' || ground === 'rock' || ground === 'stone') { this.burst(.06, { freq: 620 + r() * 200, type: 'lowpass', vol: .13 * w }); for (let i = 0; i < 3; i++) this.burst(.03, { freq: 1500 + r() * 1300, q: 5, vol: .05 * w, delay: .02 + r() * .08 }); }
+    else { this.burst(.09, { freq: 300, type: 'lowpass', vol: .11 * w }); this.burst(.13, { freq: ground === 'grass' ? 3100 : 1300, sweep: .6, q: .8, vol: .03 * w, attack: .03 }); }
+    if (paw) this.burst(.02, { freq: 2600 + r() * 700, q: 8, vol: .05, delay: .03 });
+  }
+
+  private open?: Soundscape;
+  private openAt: readonly SoundSource[] | null = null;
+  /** An open place instead of the dungeon's cavern air: wind and the things that sound on the board; null goes back indoors. */
+  outdoors(sources: readonly SoundSource[] | null) {
+    this.openAt = sources; this.open?.stop(); this.open = undefined;
+    if (sources && this.ctx) { this.stopAmbience(); this.open = new Soundscape(this.ctx, this.bus.ambience, this.noise, sources); }
+  }
+  /** Where the view is, for an open place. */
+  listen(ear: Ear) { if (this.openAt && !this.open) this.outdoors(this.openAt); this.open?.listen(ear); }
+
+  /** Effect of a scene of the book. The notes are given to the browser at once: `hushFoley` is what cuts them short. */
+  foley(name: string, delay = 0) {
+    if (!this.ctx) return;
+    const bus = this.foleyBus ??= (() => { const g = this.ctx!.createGain(); g.connect(this.bus.effects); return g; })();
+    for (const { f, d, v, q, low, at = 0, to, a, type, n = 1, gap = 0 } of FOLEY[name] ?? []) for (let i = 0; i < n; i++) {
+      const o = { vol: v, attack: a, bus, delay: delay + at + i * gap };
+      if (q) this.burst(d, { ...o, freq: f, q, sweep: to, type: low ? 'lowpass' : 'bandpass' }); else this.tone(f, d, { ...o, slide: to, type });
+    }
+  }
+  /** The page has been turned: whatever was still sounding on it fades, and nothing left in it will start. */
+  hushFoley() {
+    const g = this.foleyBus;
+    this.foleyBus = undefined;
+    if (!g || !this.ctx) return;
+    g.gain.setTargetAtTime(0, this.ctx.currentTime, .25);
+    setTimeout(() => g.disconnect(), 1500);
   }
 
   play(name: Sfx, pan = 0) {
@@ -175,6 +248,38 @@ export class AudioService {
         break;
       case 'magic': this.tone(520, 0.5, { type: 'sine', vol: 0.12, slide: 2 }); this.tone(780, 0.5, { type: 'triangle', vol: 0.06, slide: 2, detune: 8 }); this.burst(0.4, { freq: 5000, q: 8, vol: 0.05 }); break;
       case 'fire': this.burst(0.8, { freq: 600, sweep: 0.3, type: 'lowpass', vol: 0.45, attack: 0.02 }); this.tone(90, 0.6, { vol: 0.3, slide: 0.6 }); break;
+      case 'grow': // wood under strain: a groan that climbs, fibres giving way one by one, earth falling
+        this.tone(46, 1.9, { type: 'sawtooth', vol: .1, slide: 1.7, attack: .35 });
+        this.tone(71, 1.7, { type: 'triangle', vol: .13, slide: 1.45, attack: .3, detune: 14 });
+        for (let i = 0; i < 11; i++) this.burst(.045, { freq: 420 + Math.random() * 900, q: 9, vol: .2, delay: .08 + i * .15 + Math.random() * .08 });
+        this.burst(1.5, { freq: 340, type: 'lowpass', vol: .26, attack: .25 });
+        break;
+      case 'wood': this.burst(.07, { freq: 760, q: 5, vol: .42 }); this.tone(172, .12, { type: 'triangle', vol: .24, slide: .6 }); this.burst(.05, { freq: 1500, q: 9, vol: .16, delay: .05 }); break;
+      case 'snap': // a trunk breaking: the crack, the splinters, the weight coming down, the sap
+        this.burst(.09, { freq: 1300, q: 2, vol: .7 }); this.burst(.3, { freq: 520, sweep: .4, vol: .5, delay: .03 });
+        for (let i = 0; i < 9; i++) this.burst(.04, { freq: 700 + Math.random() * 1900, q: 8, vol: .2, delay: .08 + Math.random() * .55 });
+        this.tone(64, .7, { vol: .34, slide: .5, delay: .16 }); this.burst(.6, { freq: 240, type: 'lowpass', vol: .24, delay: .3, attack: .08 });
+        break;
+      case 'beat': this.tone(52, .2, { vol: .3, slide: .7 }); this.tone(46, .26, { vol: .22, slide: .7, delay: .24 }); break;
+      case 'chant': { // one voice in a stone room: a phrase that never lands on its last note, and the room answering a fifth below
+        const at = [0, .62, 1.05, 1.5, 2.3], notes = [440, 466.2, 440, 392, 415.3];
+        notes.forEach((f, i) => { for (const [h, v] of [[1, .05], [2, .018], [3, .009]] as const) this.tone(f * h, i === 4 ? 1.9 : .75, { vol: v, attack: .16, delay: at[i], detune: (i % 2 ? 7 : -5) * h }); });
+        this.tone(146.8, 3.8, { type: 'triangle', vol: .045, attack: 1.1 }); this.tone(220, 3.4, { vol: .03, attack: 1.3, detune: 9 });
+        break;
+      }
+      case 'spill': // something thick poured from high up, and the floor drinking it
+        this.tone(170, .34, { vol: .2, slide: .42 }); this.burst(.5, { freq: 620, sweep: .4, q: 1.3, vol: .22, attack: .04 });
+        for (let i = 0; i < 6; i++) this.tone(260 + Math.random() * 420, .09, { vol: .06, slide: 1.7, delay: .1 + Math.random() * .5 });
+        break;
+      case 'grave': // a slab pushed from under, earth running off it, nails
+        this.tone(58, .9, { type: 'sawtooth', vol: .1, slide: 1.3, attack: .12 }); this.burst(1.1, { freq: 300, sweep: 1.5, type: 'lowpass', vol: .4, attack: .15 });
+        for (let i = 0; i < 7; i++) this.burst(.05, { freq: 1900 + Math.random() * 1700, q: 8, vol: .1, delay: .25 + i * .1 + Math.random() * .05 });
+        break;
+      case 'growl': // breath through a wet throat, then the snap of the jaw
+        this.tone(74, .55, { type: 'sawtooth', vol: .13, slide: 1.35, attack: .08 }); this.tone(79, .55, { type: 'sawtooth', vol: .09, slide: 1.3, attack: .1, detune: 35 });
+        this.burst(.5, { freq: 420, sweep: 2.1, q: 1.6, vol: .24, attack: .1 }); this.burst(.05, { freq: 1500, q: 4, vol: .22, delay: .5 });
+        break;
+      case 'caw': for (const at of [0, .2]) { this.tone(640, .16, { type: 'sawtooth', vol: .045, slide: .72, attack: .015, delay: at }); this.burst(.16, { freq: 1500, sweep: .7, q: 3, vol: .13, delay: at }); } break;
       case 'frost': this.burst(0.6, { freq: 6000, q: 3, vol: 0.12, sweep: 0.5 }); this.tone(1800, 0.5, { type: 'sine', vol: 0.05, slide: 0.7 }); break;
       case 'heal': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.6, { type: 'sine', vol: 0.08, delay: i * 0.07, attack: 0.02 })); break;
       case 'shield': this.tone(300, 0.35, { type: 'triangle', vol: 0.15, slide: 1.5 }); this.tone(600, 0.35, { type: 'sine', vol: 0.06, delay: 0.04 }); break;
@@ -210,6 +315,14 @@ export class AudioService {
         [587, 880, 1319].forEach((f, i) => this.tone(f, 1.9, { vol: .05, delay: 1.12 + i * .03, detune: i * 6 }));
         for (let i = 0; i < 7; i++) this.burst(.05, { freq: 1500 + Math.random() * 2400, q: 12, vol: .12, delay: 1.45 + Math.random() * .6 });
         break;
+      case 'plunder': // a lid forced, boards giving, coin and crockery
+        this.tone(118, .5, { type: 'sawtooth', vol: .06, slide: 1.5, attack: .12 }); this.burst(.08, { freq: 720, q: 3, vol: .5, delay: .42 });
+        for (let i = 0; i < 6; i++) this.burst(.05, { freq: 500 + Math.random() * 1500, q: 6, vol: .2, delay: .46 + Math.random() * .35 });
+        for (let i = 0; i < 5; i++) this.tone(2100 + Math.random() * 1500, .12, { type: 'triangle', vol: .035, delay: .7 + Math.random() * .4 });
+        break;
+      case 'rescue': // cloth and breath, then a small light
+        this.burst(.5, { freq: 900, sweep: .6, q: .7, vol: .09, attack: .12 }); [330, 440, 554, 659].forEach((f, i) => this.tone(f, 1.6, { vol: .055, delay: .35 + i * .16, attack: .08 }));
+        break;
       case 'error': this.tone(180, 0.18, { type: 'square', vol: 0.05 }); break;
     }
   }
@@ -220,6 +333,9 @@ export class AudioService {
     this.dungeon = id;
     if (this.ambientSources.length) { this.stopAmbience(); this.startAmbience(); }
   }
+
+  /** How far a rite has gone (0–1): the more, the oftener it is heard through the walls. */
+  rite = 0;
 
   private roar?: { src: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode };
   /** The roar of falling water nearby (0–1, by how close the view is): band-limited noise that swells and fades smoothly. */
@@ -248,16 +364,16 @@ export class AudioService {
   }
 
   startAmbience() {
-    if (!this.ctx || this.ambientSources.length) return;
+    if (!this.ctx || this.ambientSources.length || this.openAt) return;
     const ctx = this.ctx;
-    const forge = this.dungeon === 'drowned_forges', sanctuary = this.dungeon === 'hollow_sanctum';
+    const forge = this.dungeon === 'drowned_forges', sanctuary = this.dungeon === 'hollow_sanctum', gully = this.dungeon === 'root_gully', heart = this.dungeon === 'sap_heart';
     // low cavern wind
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
     src.loop = true;
     const f = ctx.createBiquadFilter();
     f.type = 'lowpass';
-    f.frequency.value = forge ? 390 : sanctuary ? 165 : 220;
+    f.frequency.value = forge ? 390 : sanctuary ? 165 : gully ? 460 : 220;
     const lfo = ctx.createOscillator();
     const lfoGain = ctx.createGain();
     lfo.frequency.value = 0.07;
@@ -282,6 +398,17 @@ export class AudioService {
     // water drips and distant fire crackle
     const drip = () => {
       if (!this.ctx) return;
+      if (gully || heart) { // wood that strains and grows, embers of the torches, and something far off that howls
+        const bus = this.bus.ambience, r = Math.random, low = 58 + r() * 44;
+        this.tone(low, 1.1 + r(), { type: 'sawtooth', vol: .022, slide: 1.2 + r() * .4, attack: .35, bus });
+        for (let i = 0; i < 3; i++) this.burst(.04, { freq: 420 + r() * 700, q: 9, vol: .07, delay: .3 + r(), bus });
+        for (let i = 0; i < 3; i++) this.burst(.03, { freq: 1600 + r() * 2400, q: 3, vol: .035, delay: r() * 1.5, bus });
+        if (gully && r() < .22) for (const h of [1, 2.01]) this.tone(290 * h, 2.2, { vol: .02 / h, slide: 1.35, attack: .7, bus });
+        if (heart) this.tone(38, 2.6, { vol: .09, slide: 1.15, attack: 1.1, bus });
+        this.ambientTimer = setTimeout(drip, 1600 + r() * 3800);
+        return;
+      }
+      if (this.rite > 0 && Math.random() < .12 + .3 * this.rite) this.cue('chant');
       const f0 = 900 + Math.random() * 900;
       this.tone(f0, 0.18, { type: 'sine', vol: 0.05, slide: 1.8, bus: this.bus.ambience });
       if (Math.random() < 0.5) this.burst(0.03, { freq: 2500, q: 2, vol: 0.03, bus: this.bus.ambience, delay: Math.random() * 0.5 });
@@ -356,14 +483,36 @@ export class AudioService {
     else this.titleTimer = setTimeout(() => { player.pause(); player.currentTime = 0; }, 2500);
   }
 
+  /** The music of a scene, bar by bar while it is the one asked for. */
+  private playTheme(name: Music) {
+    const { bar, chords, pad = ['sine', .05], tune, pluck = ['sine', .05, 1], drone, hits = [] } = THEMES[name], bus = this.bus.music;
+    let i = 0;
+    const step = () => {
+      if (!this.ctx || this.musicMood !== name) return;
+      for (const f of chords?.[i % chords.length] ?? []) this.tone(f, bar * 1.15, { type: pad[0], vol: pad[1], attack: bar * .3, bus, detune: Math.random() * 6 });
+      if (drone) this.tone(drone, bar * 1.2, { vol: .018, attack: bar * .4, bus });
+      const notes = tune?.[i % tune.length] ?? [];
+      notes.forEach((f, n) => { if (f) this.tone(f, pluck[2], { type: pluck[0], vol: pluck[1], attack: .02, delay: (n / notes.length) * bar, bus }); });
+      for (const h of hits) { this.tone(62, .3, { vol: .16, slide: .6, delay: h * bar, bus }); this.burst(.1, { freq: 240, type: 'lowpass', vol: .1, delay: h * bar, bus }); }
+      i++;
+      this.musicTimer = setTimeout(step, bar * 1000);
+    };
+    step();
+  }
+
   setMusic(mood: Mood) {
-    if (mood === 'none') this.stopAmbience();
+    if (mood === 'none') { this.stopAmbience(); this.outdoors(null); }
+    this.theme(mood);
+  }
+  /** Changes the music and leaves the ambience alone. */
+  theme(mood: Mood) {
     this.pendingMood = mood;
     if (!this.ctx || mood === this.musicMood) return;
     this.musicMood = mood;
     if (this.musicTimer) clearTimeout(this.musicTimer);
     this.playTitle(mood === 'title');
     if (mood === 'none' || mood === 'title') return;
+    if (mood !== 'explore' && mood !== 'boss') return this.playTheme(mood);
     // Slow minor-mode chord progression with a sparse plucked melody.
     const progressions = {
       explore: [[110, 130.8, 164.8], [87.3, 110, 130.8], [98, 123.5, 146.8], [82.4, 103.8, 123.5]],

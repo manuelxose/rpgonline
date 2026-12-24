@@ -38,7 +38,7 @@ export const BREACH_MAP: MapDef = {
   loot: {
     '3,6': ['healing_potion'],
     '19,6': ['antidote'],
-    '2,9': ['healing_potion'],
+    '2,9': ['pool:chest_act1'],
     '20,9': ['greater_potion'],
   },
   decor: [

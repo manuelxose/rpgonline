@@ -21,7 +21,7 @@ type Screen = 'menu' | 'lobby' | 'game' | 'editor' | 'studio' | 'book';
   host: { '(document:pointerdown)': 'audio.unlock()', '(document:keydown)': 'audio.unlock()' },
   template: `
     @switch (screen()) {
-      @case ('studio') { @if (studio(); as c) { <ng-container *ngComponentOutlet="c" /> } }
+      @case ('studio') { @if (studio(); as c) { <ng-container *ngComponentOutlet="c; inputs: studioInputs()" /> } }
       @case ('menu') { @if (intro() !== 'loading') { <div class="title" [class.arriving]="intro() !== 'done' && !settings.s.reducedMotion" [class.go]="intro() === 'opening'" [inert]="intro() !== 'done'"><aoth-menu [inviteCode]="invite" (go)="open($event)" /></div> } }
       @case ('editor') { @if (editor(); as c) { <ng-container *ngComponentOutlet="c; inputs: { go: goFn }" /> } }
       @case ('lobby') { <aoth-lobby (go)="screen.set($event)" /> }
@@ -48,6 +48,7 @@ export class AppComponent {
   /** Dev-only dungeon editor, loaded on demand: the DEV-guarded import keeps it out of production bundles. */
   readonly editor = signal<Type<unknown> | null>(null);
   readonly studio = signal<Type<unknown> | null>(null);
+  readonly studioInputs = signal<Record<string, unknown>>({});
   readonly goFn = (s: Screen) => this.screen.set(s);
   open(s: Screen) {
     // AOTH_DEV (not DEV): the build constant must sit right here for esbuild to drop the import, and the chunk with it
@@ -57,9 +58,20 @@ export class AppComponent {
   }
 
   constructor() {
+    const link = new URLSearchParams(location.search); // ?demo[&seed=n] opens the demonstration, whatever was left on the title
+    if (link.has('demo')) {
+      this.intro.set('done');
+      this.session.startDemo(link.has('seed') ? Number(link.get('seed')) | 0 : undefined);
+      this.screen.set('game');
+    }
     if (AOTH_DEV && location.pathname === '/dev/animation-lab') {
       this.screen.set('studio');
       void import('./ui/lab').then(m=>this.studio.set(m.AnimationLab));
+    }
+    if (AOTH_DEV && location.pathname === '/dev/dice-lab') {
+      this.screen.set('studio');
+      this.studioInputs.set({ go: this.goFn }); // it can open a game with the dice under test
+      void import('./ui/dice-lab').then(m=>this.studio.set(m.DiceLab));
     }
     if (AOTH_DEV && location.pathname === '/dev/art-studio') {
       this.screen.set('studio');

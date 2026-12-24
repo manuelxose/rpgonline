@@ -56,11 +56,11 @@ function struck(hero: HeroId, seed: number, prep: (s: GameState) => void = () =>
 }
 
 describe('roster', () => {
-  it('twenty heroes, each with cards, gear of its archetype and a basic attack its own weapon gives', () => {
-    expect(ROSTER).toHaveLength(20);
+  it('twenty-one heroes, each with cards, gear of its archetype and a basic attack its own weapon gives', () => {
+    expect(ROSTER).toHaveLength(21);
     for (const id of ROSTER) {
       const d = UNIT_DEFS[id]!;
-      expect(classesOf(id), id).toHaveLength(2);
+      expect(classesOf(id), id).toHaveLength(({ silvia: 2, dorrin: 1, inigo: 1, manveth: 1, martino: 1 } as Record<string, number>)[id] ?? 3);
       for (const a of d.abilities) expect(ABILITIES[a], a).toBeTruthy();
       const kit = startingLoadout(id);
       expect(ITEMS[kit.equipment.weapon!]?.classSkill, id).toBe(d.basic);
@@ -169,6 +169,36 @@ describe('manveth', () => {
   });
 });
 
+describe('martino', () => {
+  /** A guard fells Kael, `gap` cells from Martiño. */
+  const fall = (gap: number) => some((seed) => struck('kael', seed, (s) => {
+    s.units.kael!.hp = 1; s.units.martino!.hp = 8; s.units.martino!.fatigue = 3; at(s, 'martino', 6 - gap, 4);
+  }, 'martino'), (x) => x.s.units.kael!.downed);
+  it("captain's debt: 3 ♥ and 2 fatigue when a hero falls within 3 cells, nothing farther away", () => {
+    const healed = (ev: GameEvent[]) => ev.flatMap((e) => (e.type === 'heal' && e.targetId === 'martino' ? [e.amount] : [])); // the guard may strike him afterwards
+    const near = fall(3);
+    expect(cap(near.ev, 'captains_debt')).toBe(true);
+    expect([healed(near.ev), near.s.units.martino!.fatigue]).toEqual([[3], 1]);
+    const far = fall(4);
+    expect(cap(far.ev, 'captains_debt')).toBe(false);
+    expect([healed(far.ev), far.s.units.martino!.fatigue]).toEqual([[], 3]);
+  });
+  it('to the last: every adjacent enemy, +1 damage for each, allies spared, once per section', () => {
+    const run = (seed: number, second: boolean) => {
+      const s = game('martino', seed), [g, h] = foes(s);
+      at(s, 'martino', 5, 4); at(s, 'kael', 5, 5); at(s, g!.id, 6, 4); at(s, h!.id, second ? 4 : 10, 4);
+      const r = cast(s, 'martino', 'to_the_last');
+      return { s: r.s, hits: r.ev.flatMap((e) => (e.type === 'attack' ? [e] : [])) };
+    };
+    const seed = some((n) => n, (n) => !run(n, true).hits[0]!.breakdown.miss);
+    const one = run(seed, false), two = run(seed, true);
+    expect([one.hits.length, two.hits.length]).toEqual([1, 2]);
+    expect(two.hits.some((e) => e.targetId === 'kael')).toBe(false);
+    for (const e of two.hits) expect(e.breakdown.attack).toBe(one.hits[0]!.breakdown.attack + 1); // same dice, one more enemy
+    expect(applyCommand(two.s, P, { type: 'ability', heroId: 'martino', abilityId: 'to_the_last', target: {} }).ok).toBe(false);
+  });
+});
+
 describe('capacities and feats at their edges', () => {
   it('sidestep needs a less crowded cell: a lone archer far away moves nobody', () => {
     for (let seed = 1; seed < 60; seed++) {
@@ -178,7 +208,7 @@ describe('capacities and feats at their edges', () => {
   });
   it('steady guard does not pay after a leap', () => {
     const s = game('ingrith'); at(s, 'ingrith', 3, 4); at(s, 'kael', 6, 4);
-    Object.assign(s.units.ingrith!, { cls: 'bulwark', skills: ['interception'], fatigue: 1 });
+    Object.assign(s.units.ingrith!, { cls: 'bastion', skills: ['interception'], fatigue: 1 });
     const r = applyCommand(s, P, { type: 'ability', heroId: 'ingrith', abilityId: 'interception', target: { unitId: 'kael' } });
     if (!r.ok) throw new Error(r.error);
     const before = r.state.units.ingrith!.fatigue;
@@ -200,7 +230,7 @@ describe('capacities and feats at their edges', () => {
   });
   it('the river run pays for the weapon in hand even if the class has no card for it', () => {
     const s = game('liss'), g = foes(s)[0]!; at(s, 'liss', 3, 4); at(s, g.id, 7, 4); g.hp = 90;
-    Object.assign(s.units.liss!, { cls: 'tracker', skills: [] }); s.units.liss!.equipment.weapon = 'longshot_bow';
+    Object.assign(s.units.liss!, { cls: 'veinseeker', skills: [] }); s.units.liss!.equipment.weapon = 'longshot_bow';
     const r = cast(s, 'liss', 'river_run').s;
     expect(cast(r, 'liss', 'precise_shot', { unitId: g.id }).s.units.liss!.freeAttack).toBeUndefined();
   });

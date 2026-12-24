@@ -6,7 +6,8 @@ import { t, tc, tm } from '../core/i18n';
 import { DIE_STYLE } from '../render/dice-tray';
 import { HeroStage, type Gesture } from '../render/hero-stage';
 import { ATTRIBUTES, HeroSheetComponent } from './hero-sheet';
-import { ITEM_ICON, IconComponent } from './icon';
+import { IconComponent } from './icon';
+import { itemIcon } from './item-card';
 
 const GUARD: Record<string, number> = { ash: 1, steel: 2, obsidian: 3 };
 /** What a sheet can be good or bad at, read from its own numbers. */
@@ -134,6 +135,6 @@ export class RosterComponent {
   }
 
   fits(h: HeroId) { return validParty(ROSTER.filter((x) => x === h || this.taken()[x])); }
-  itemIcon(id: string) { return ITEM_ICON[id] ?? 'bag'; }
+  readonly itemIcon = itemIcon;
   dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }
 }

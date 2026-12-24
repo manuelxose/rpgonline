@@ -1,0 +1,456 @@
+{
+ "style": "Style: original dark medieval fantasy illustration for a premium tabletop-inspired video game. Painterly, professional finish, visible confident brushwork, rich material detail, cinematic light, deep shadows, natural desaturated palette with ember-orange accents. Grim, melancholic, monumental. Absolutely no text, letters, numbers, runes that read as letters, watermark, signature, interface elements, frame or border unless the prompt asks for it. Do not imitate any existing game, book or franchise.",
+ "images": {
+  "items-01": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "water_skin",
+    "ward_charm",
+    "oil_flask",
+    "prayer_beads",
+    "greater_potion",
+    "clean_elixir",
+    "runed_blade",
+    "tower_shield",
+    "longshot_bow"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Water Skin\", a consumable.\nRow 1, column 2: \"Ward Charm\", a talisman of pale brass, worn gold leaf, candle warmth.\nRow 1, column 3: \"Oil Flask\", a consumable.\nRow 2, column 1: \"Prayer Beads\", a talisman of pale brass, worn gold leaf, candle warmth.\nRow 2, column 2: \"Greater Potion\", a potion of pale brass, worn gold leaf, candle warmth.\nRow 2, column 3: \"Clean Elixir\", a potion of bog oak, wet reed and verdigris.\nRow 3, column 1: \"Runed Blade\", a longsword of clouded mineral crystal with a pale inner glint.\nRow 3, column 2: \"Tower Shield\", a shield of soot-black iron and hot brass, hammer marks, slag.\nRow 3, column 3: \"Longshot Bow\", a longbow held in two hands of living root, bark and moss."
+  },
+  "items-02": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "ember_crown",
+    "vital_band",
+    "doorway_blade",
+    "long_vigil_sword",
+    "bellfounder_greatsword",
+    "charcoal_axe",
+    "sapper_pick",
+    "fishwife_knife",
+    "bone_awl"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Ember Diadem\", a helm of scorched metal with a banked ember-orange glow.\nRow 1, column 2: \"Vital Band\", a bracer of pale brass, worn gold leaf, candle warmth.\nRow 1, column 3: \"Doorway Blade\", a shortsword of weathered stone and grave-worn steel. Made for fights where nobody has room to spread their arms.\nRow 2, column 1: \"Long Vigil Sword\", a longsword of pale brass, worn gold leaf, candle warmth. Its guard bears a notch for every night without relief.\nRow 2, column 2: \"Bellfounder's Greatsword\", a greatsword held in two hands of soot-black iron and hot brass, hammer marks, slag. Cast from what was left of a bell. It still rings when it lands.\nRow 2, column 3: \"Charcoal Burner's Axe\", a axe of scorched metal with a banked ember-orange glow. It spent so many winters by the stack that it no longer cools.\nRow 3, column 1: \"Sapper's Pick\", a pick of weathered stone and grave-worn steel. It draws no line between a wall and whoever hides behind it.\nRow 3, column 2: \"Fishwife's Knife\", a dagger of bog oak, wet reed and verdigris. It goes in where it already hurts.\nRow 3, column 3: \"Bone Awl\", a sidearm of yellowed bone, sinew and horn. For the other hand, once the first has drawn the eye."
+  },
+  "items-03": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "toll_mace",
+    "quarry_maul",
+    "boar_spear",
+    "bridge_halberd",
+    "reed_reaper",
+    "fairground_cudgel",
+    "tether_flail",
+    "throwing_hatchets",
+    "root_hook"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Toll Mace\", a mace of soot-black iron and hot brass, hammer marks, slag. Nobody crossed the bridge without paying. Hardly anybody.\nRow 1, column 2: \"Quarry Maul\", a hammer held in two hands of weathered stone and grave-worn steel. You lift it once. The weight does the rest.\nRow 1, column 3: \"Boar Spear\", a spear held in two hands of living root, bark and moss. The iron crossbar keeps it from climbing the shaft.\nRow 2, column 1: \"Old Bridge Halberd\", a halberd held in two hands of soot-black iron and hot brass, hammer marks, slag. The hook on the back is the part the guards used.\nRow 2, column 2: \"Reed Reaper\", a scythe held in two hands of bog oak, wet reed and verdigris. One pass, one clearing.\nRow 2, column 3: \"Fairground Cudgel\", a club of living root, bark and moss. It won three hams and cost two teeth, none of them its owner's.\nRow 3, column 1: \"Chain Flail\", a flail of soot-black iron and hot brass, hammer marks, slag. It goes over shields. When it misses, it comes back.\nRow 3, column 2: \"Throwing Hatchets\", a thrown weapon of living root, bark and moss. Three on the belt and none for show.\nRow 3, column 3: \"Rootstock Hook\", a polehook of living root, bark and moss. Root bent over a fire. What it catches comes along."
+  },
+  "items-05": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "gallery_blunderbuss",
+    "cinder_wand",
+    "reed_staff",
+    "bent_lightning_rod",
+    "frost_lens",
+    "ash_censer",
+    "salt_grimoire",
+    "quicksilver_orb",
+    "seal_of_names"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Gallery Blunderbuss\", a firearm held in two hands of soot-black iron and hot brass, hammer marks, slag. The powder that opens the seams, with worse aim.\nRow 1, column 2: \"Cinder Wand\", a wand of scorched metal with a banked ember-orange glow. A branch that never finished burning.\nRow 1, column 3: \"Reed Staff\", a staff held in two hands of bog oak, wet reed and verdigris. It weighs less than the hand that carries it.\nRow 2, column 1: \"Bent Lightning Rod\", a staff held in two hands of pale brass, worn gold leaf, candle warmth. A storm tore it off a roof. The storm is still inside.\nRow 2, column 2: \"Frost Lens\", a focus of rimed steel and blue ice. It fogs from the inside.\nRow 2, column 3: \"Ash Censer\", a focus of grey ash, charred wood, one dull ember. The smoke does not rise. It stays with you.\nRow 3, column 1: \"Salt Grimoire\", a grimoire of bog oak, wet reed and verdigris. Its pages crackle. Wounds do so less.\nRow 3, column 2: \"Quicksilver Orb\", a orb of clouded mineral crystal with a pale inner glint. It shows the mistake an instant early.\nRow 3, column 3: \"Wax Seal of Names\", a seal of blackened leather and dull violet-black metal. What already has a name can be called."
+  },
+  "items-06": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "root_scepter",
+    "gravedigger_rune",
+    "bell_staff",
+    "moth_lantern",
+    "wicker_buckler",
+    "oak_kite",
+    "spiked_targe",
+    "quilted_jack",
+    "ford_leathers"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Root Scepter\", a scepter of living root, bark and moss. Where you rest it, the ground remembers the forest.\nRow 1, column 2: \"Gravedigger's Rune\", a rune of yellowed bone, sinew and horn. Every finished hole is a rest.\nRow 1, column 3: \"Bell Staff\", a staff held in two hands of pale brass, worn gold leaf, candle warmth. Twelve mourning bells. All at once.\nRow 2, column 1: \"Moth Lantern\", a summoner of blackened leather and dull violet-black metal. They come out, feed and go back to the light.\nRow 2, column 2: \"Wicker Buckler\", a buckler of living root, bark and moss. It stops an arrow. Sometimes two.\nRow 2, column 3: \"Split Oak Shield\", a shield of living root, bark and moss. It split on the blow it stopped.\nRow 3, column 1: \"Spiked Targe\", a shield of soot-black iron and hot brass, hammer marks, slag. It pushes back, if you lean in wrong.\nRow 3, column 2: \"Quilted Jack\", a light armour of weathered stone and grave-worn steel. Sixteen layers of linen and one of someone else's bad luck.\nRow 3, column 3: \"Ford Leathers\", a light armour of bog oak, wet reed and verdigris. Greased so that nothing holds on, not even the river."
+  },
+  "items-07": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "ring_shirt",
+    "pit_plate",
+    "novice_robe",
+    "ash_cloak",
+    "tanner_apron",
+    "crow_mantle",
+    "player_ring",
+    "copper_brooch",
+    "deaf_mask"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Ring Shirt\", a medium armour of soot-black iron and hot brass, hammer marks, slag. Eleven rings are missing. Someone counted.\nRow 1, column 2: \"Pit Plate\", a heavy armour of soot-black iron and hot brass, hammer marks, slag. Forged for someone who did not mean to step back.\nRow 1, column 3: \"Novice's Robe\", a robe of pale brass, worn gold leaf, candle warmth. It still smells of wax and sleep.\nRow 2, column 1: \"Ash Cloak\", a cloak of grey ash, charred wood, one dull ember. The colour of everything that is left.\nRow 2, column 2: \"Tanner's Apron\", a medium armour of scorched metal with a banked ember-orange glow. It has seen worse acids than you.\nRow 2, column 3: \"Feather Mantle\", a cloak of blackened leather and dull violet-black metal. Sewn from fallen feathers. None were plucked.\nRow 3, column 1: \"Player's Tin Ring\", a ring of weathered stone and grave-worn steel. Fake, like half its stories. The other half works.\nRow 3, column 2: \"Copper Brooch\", a brooch of soot-black iron and hot brass, hammer marks, slag. It closes the cloak and clears the way.\nRow 3, column 3: \"Mask of the Deaf\", a mask of blackened leather and dull violet-black metal. No ears. The Hollow finds it harder to speak to."
+  },
+  "items-08": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "miner_helm",
+    "cutpurse_gloves",
+    "three_buckle_belt",
+    "wayfarer_boots",
+    "knotted_cord",
+    "split_coin",
+    "smoke_pot",
+    "pitch_flask",
+    "tracker_chalk"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Miner's Helm\", a helm of weathered stone and grave-worn steel. The candle goes first. The head goes after.\nRow 1, column 2: \"Fingerless Gloves\", a gloves of blackened leather and dull violet-black metal. They know where the unrecorded things were kept.\nRow 1, column 3: \"Three-Buckle Belt\", a belt of weathered stone and grave-worn steel. One for the trousers and two for what matters.\nRow 2, column 1: \"Long Road Boots\", a boots of living root, bark and moss. Four owners, and never once a different pace.\nRow 2, column 2: \"Knotted Cord\", a talisman of pale brass, worn gold leaf, candle warmth. One knot for each name. You pray with your fingers.\nRow 2, column 3: \"Split Coin\", a pendant of grey ash, charred wood, one dull ember. The other half belongs to someone waiting for you.\nRow 3, column 1: \"Smoke Pot\", a device of grey ash, charred wood, one dull ember. Smash it at your feet and be counted as fog.\nRow 3, column 2: \"Pitch Flask\", a bomb of scorched metal with a banked ember-orange glow. You throw it lit or not at all.\nRow 3, column 3: \"Tracker's Chalk\", a tool of weathered stone and grave-worn steel. It marks where not to tread."
+  },
+  "items-09": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "marrow_broth",
+    "gravesilver_saber",
+    "mute_regent_sword",
+    "undertow_greatsword",
+    "cinderjaw_axe",
+    "glass_stiletto",
+    "twin_fang",
+    "knell_mace",
+    "hollow_mountain_hammer"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Marrow Broth\", a provision of yellowed bone, sinew and horn. Down it in one. You feel it in the knees.\nRow 1, column 2: \"Gravesilver Saber\", a shortsword of yellowed bone, sinew and horn. The silver was someone else's. The edge is yours.\nRow 1, column 3: \"Mute Regent's Sword\", a longsword of weathered stone and grave-worn steel. He never gave an order. Raising it was enough.\nRow 2, column 1: \"Undertow Greatsword\", a greatsword held in two hands of bog oak, wet reed and verdigris. First it shoves. Then it takes everything back in.\nRow 2, column 2: \"Cinderjaw Axe\", a axe held in two hands of scorched metal with a banked ember-orange glow. It bites twice: going in, and while it burns.\nRow 2, column 3: \"Glass Stiletto\", a dagger of clouded mineral crystal with a pale inner glint. The tip stays inside. It always has a tip again.\nRow 3, column 1: \"Twin Fang\", a sidearm of yellowed bone, sinew and horn. Its brother is out there somewhere, biting too.\nRow 3, column 2: \"Knell Mace\", a mace of grey ash, charred wood, one dull ember. Three strokes for a man. For a herald, as many as it takes.\nRow 3, column 3: \"Hollow Mountain Hammer\", a hammer held in two hands of weathered stone and grave-worn steel. Strike the floor and the mountain answers."
+  },
+  "items-10": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "blackthorn_spear",
+    "broken_oath_halberd",
+    "low_moon_scythe",
+    "iron_rosary",
+    "returning_javelin",
+    "shadow_kris",
+    "winter_cleaver",
+    "sealbreaker",
+    "vesper_blade"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Blackthorn Spear\", a spear held in two hands of living root, bark and moss. No need to polish it. There is nowhere safe to hold it.\nRow 1, column 2: \"Broken Oath Halberd\", a halberd held in two hands of blackened leather and dull violet-black metal. Its sworn bearer fell standing. It has forgiven no one.\nRow 1, column 3: \"Low Moon Scythe\", a scythe held in two hands of pale brass, worn gold leaf, candle warmth. It reaps at night. Nobody has seen its owner.\nRow 2, column 1: \"Iron Rosary\", a flail of pale brass, worn gold leaf, candle warmth. Fifty-nine beads. The last one weighs two pounds.\nRow 2, column 2: \"Homeward Javelin\", a thrown weapon of pale brass, worn gold leaf, candle warmth. You throw it from above and it waits for you below.\nRow 2, column 3: \"Shadow Kris\", a dagger of blackened leather and dull violet-black metal. The blade ripples because it is never quite here.\nRow 3, column 1: \"Winter Cleaver\", a axe of rimed steel and blue ice. It cuts meat without a drip.\nRow 3, column 2: \"Sealbreaker\", a pick held in two hands of soot-black iron and hot brass, hammer marks, slag. Heralds trust their armour. They should not.\nRow 3, column 3: \"Vesper Blade\", a longsword of pale brass, worn gold leaf, candle warmth. It reflects a light that is not in the room."
+  },
+  "items-11": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "antler_bow",
+    "widow_longbow",
+    "storm_recurve",
+    "siege_arbalest",
+    "double_handbow",
+    "comet_sling",
+    "chain_harpoon",
+    "ash_musket",
+    "mist_bow"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Antler Bow\", a light bow held in two hands of living root, bark and moss. The stag never stood still. The bow does not ask you to.\nRow 1, column 2: \"Widow's Longbow\", a longbow held in two hands of blackened leather and dull violet-black metal. It always looks for whoever has been left alone.\nRow 1, column 3: \"Storm Recurve\", a composite bow held in two hands of pale brass, worn gold leaf, candle warmth. The string hums before you let it go.\nRow 2, column 1: \"Siege Arbalest\", a crossbow held in two hands of soot-black iron and hot brass, hammer marks, slag. It was invented for gates.\nRow 2, column 2: \"Double Handbow\", a hand crossbow of soot-black iron and hot brass, hammer marks, slag. Two strings and a single opinion.\nRow 2, column 3: \"Comet Sling\", a sling of scorched metal with a banked ember-orange glow. The stone leaves cold and arrives otherwise.\nRow 3, column 1: \"Chain Harpoon\", a exotic weapon held in two hands of bog oak, wet reed and verdigris. It fishes on dry land.\nRow 3, column 2: \"Ash Musket\", a firearm held in two hands of grey ash, charred wood, one dull ember. It loads with what is left of the others.\nRow 3, column 3: \"Mist Bow\", a exotic weapon held in two hands of bog oak, wet reed and verdigris. After the shot, only mist is left where you stood."
+  },
+  "items-12": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "pyre_staff",
+    "glacier_rod",
+    "choir_scepter",
+    "void_codex",
+    "blood_inkwell",
+    "prism_heart",
+    "saint_bone",
+    "postern_rune",
+    "swarm_lantern"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Pyre Staff\", a staff held in two hands of scorched metal with a banked ember-orange glow. Nobody knows who burned on it. You can hear them.\nRow 1, column 2: \"Glacier Rod\", a staff held in two hands of rimed steel and blue ice. It moves a hand's breadth a year. Today it is in a hurry.\nRow 1, column 3: \"Choir Scepter\", a scepter of pale brass, worn gold leaf, candle warmth. It holds the note when the voice no longer can.\nRow 2, column 1: \"Codex of Empty Leaves\", a grimoire of blackened leather and dull violet-black metal. You read what is missing. It reads you too.\nRow 2, column 2: \"Blood Inkwell\", a focus of yellowed bone, sinew and horn. What is signed in this ink comes to pass.\nRow 2, column 3: \"Prism Heart\", a orb of clouded mineral crystal with a pale inner glint. It splits light seven ways and keeps the one that burns.\nRow 3, column 1: \"Lesser Saint's Bone\", a focus of yellowed bone, sinew and horn. A small saint, the kind who still has time.\nRow 3, column 2: \"Postern Rune\", a rune of clouded mineral crystal with a pale inner glint. Every wall remembers where its door was meant to be.\nRow 3, column 3: \"Swarm Lantern\", a summoner of blackened leather and dull violet-black metal. The moths learned. Then they told the others."
+  },
+  "items-13": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "ebb_orb",
+    "warden_seal",
+    "dusk_wand",
+    "mirror_shield",
+    "portable_gate",
+    "bramble_buckler",
+    "slag_scale",
+    "black_iron_harness",
+    "moonthread_robe"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Ebb Orb\", a orb of bog oak, wet reed and verdigris. Inside, the tide is always going out.\nRow 1, column 2: \"Warden's Seal\", a seal of soot-black iron and hot brass, hammer marks, slag. It stays here. The seal says so.\nRow 1, column 3: \"Dusk Wand\", a wand of blackened leather and dull violet-black metal. It always tells the same hour.\nRow 2, column 1: \"Mirror Shield\", a shield of clouded mineral crystal with a pale inner glint. What comes from afar sees itself arrive.\nRow 2, column 2: \"Portable Gate\", a shield of soot-black iron and hot brass, hammer marks, slag. It lacks a house. It does not need one.\nRow 2, column 3: \"Bramble Buckler\", a buckler of living root, bark and moss. It grows a little each time it is struck.\nRow 3, column 1: \"Slag Scale Coat\", a medium armour of scorched metal with a banked ember-orange glow. What the forge threw away, well stitched.\nRow 3, column 2: \"Black Iron Harness\", a heavy armour of soot-black iron and hot brass, hammer marks, slag. Inside, you hear nobody. Not even yourself.\nRow 3, column 3: \"Moonthread Robe\", a robe of pale brass, worn gold leaf, candle warmth. Sewn only at night, and only when it feels like it."
+  },
+  "items-14": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "pilgrim_shroud",
+    "stalker_leathers",
+    "banner_cloak",
+    "bone_lamellar",
+    "living_root_mail",
+    "cardsharp_ring",
+    "founder_gauntlets",
+    "falcon_bracer",
+    "thaw_circlet"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Pilgrim's Shroud\", a robe of grey ash, charred wood, one dull ember. He bought it for himself. He has yet to wear it as meant.\nRow 1, column 2: \"Stalker's Leathers\", a light armour of blackened leather and dull violet-black metal. No buckles. Buckles talk.\nRow 1, column 3: \"Banner Cloak\", a cloak of pale brass, worn gold leaf, candle warmth. Whoever walks behind it knows the way.\nRow 2, column 1: \"Bone Lamellar\", a medium armour of yellowed bone, sinew and horn. Every plate remembers being cold.\nRow 2, column 2: \"Living Root Mail\", a medium armour of living root, bark and moss. Stand still and it takes you for soil.\nRow 2, column 3: \"Cardsharp's Ring\", a ring of blackened leather and dull violet-black metal. This is the good one. The tin one was the sample.\nRow 3, column 1: \"Founder's Gauntlets\", a gloves of soot-black iron and hot brass, hammer marks, slag. They keep the shape of much bigger hands.\nRow 3, column 2: \"Falcon Bracer\", a bracer of yellowed bone, sinew and horn. The marks are from whoever used to perch there.\nRow 3, column 3: \"Thaw Circlet\", a helm of rimed steel and blue ice. It always drips on the side of the heart."
+  },
+  "items-15": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "raven_mask",
+    "stopped_hourglass",
+    "seven_ravine_boots",
+    "martyr_belt",
+    "lodestone_talisman",
+    "sun_flask",
+    "veil_powder",
+    "iron_tonic",
+    "vigil_bread"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Raven Mask\", a mask of blackened leather and dull violet-black metal. First to arrive and first to leave.\nRow 1, column 2: \"Stopped Hourglass\", a pendant of clouded mineral crystal with a pale inner glint. It keeps one instant. One.\nRow 1, column 3: \"Boots of Seven Ravines\", a boots of living root, bark and moss. Nobody jumped the eighth.\nRow 2, column 1: \"Martyr's Belt\", a belt of grey ash, charred wood, one dull ember. It tightens one more hole with every wound.\nRow 2, column 2: \"Lodestone Talisman\", a talisman of soot-black iron and hot brass, hammer marks, slag. Everything with iron in it comes in the end.\nRow 2, column 3: \"Sun Flask\", a bomb of pale brass, worn gold leaf, candle warmth. Bottled in August. Opened when August is needed.\nRow 3, column 1: \"Veil Powder\", a scroll of blackened leather and dull violet-black metal. One pinch and you are no longer where they look.\nRow 3, column 2: \"Iron Tonic\", a potion of soot-black iron and hot brass, hammer marks, slag. It tastes of nails. For a while, you are the nail.\nRow 3, column 3: \"Vigil Bread\", a provision of pale brass, worn gold leaf, candle warmth. It breaks into as many pieces as there are people."
+  },
+  "items-16": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "lint_and_thread",
+    "frost_vial",
+    "warding_salt",
+    "second_wind_snuff",
+    "borrowed_luck",
+    "thunder_nut",
+    "rope_and_grapnel",
+    "map_scrap",
+    "mending_wax"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Lint and Thread\", a potion of pale brass, worn gold leaf, candle warmth. It is no cure. It just keeps the rest in.\nRow 1, column 2: \"Frost Vial\", a bomb of rimed steel and blue ice. A whole village's winter, with a stopper.\nRow 1, column 3: \"Warding Salt\", a device of bog oak, wet reed and verdigris. A handful for the threshold. You are the threshold.\nRow 2, column 1: \"Second Wind Snuff\", a provision of grey ash, charred wood, one dull ember. You sneeze and carry on.\nRow 2, column 2: \"Borrowed Luck\", a scroll of blackened leather and dull violet-black metal. A card with no suit. Somebody will miss it.\nRow 2, column 3: \"Thunder Nut\", a bomb of pale brass, worn gold leaf, candle warmth. A walnut shell packed with July.\nRow 3, column 1: \"Rope and Grapnel\", a tool of weathered stone and grave-worn steel. Twenty fathoms and one knot you can trust.\nRow 3, column 2: \"Map Scrap\", a map of weathered stone and grave-worn steel. The legend is missing. The warnings are not.\nRow 3, column 3: \"Mending Wax\", a tool of soot-black iron and hot brass, hammer marks, slag. For whatever still has one more blow in it."
+  },
+  "items-17": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "fireproof_rag",
+    "bitter_root",
+    "hollow_shard",
+    "bone_flute",
+    "phoenix_egg_shell"
+   ],
+   "prompt": "A sheet of 5 separate objects in a strict grid of 3 columns by 3 rows, filled from the top left; the squares left over stay empty. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares.\nRow 1, column 1: \"Fireproof Rag\", a device of scorched metal with a banked ember-orange glow. It used to be an apron. It is still working.\nRow 1, column 2: \"Bitter Root\", a potion of living root, bark and moss. Chew until the sickness gets tired.\nRow 1, column 3: \"Shard of the Hollow\", a scroll of blackened leather and dull violet-black metal. It offers help. It never says in exchange for what.\nRow 2, column 1: \"Bone Flute\", a device of yellowed bone, sinew and horn. A single note, and nobody wants to be near it.\nRow 2, column 2: \"Warm Eggshell\", a device of scorched metal with a banked ember-orange glow. What hatched from it never came back. The warmth did."
+  },
+  "relics-01": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "last_flame_hammer",
+    "anvil_chain",
+    "choir_lamp",
+    "last_flame_hammer.hollow",
+    "anvil_chain.hollow",
+    "choir_lamp.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Hammer of the Last Flame\", a relic of scorched metal with a banked ember-orange glow. Forged by someone who wanted somebody to stay awake.\nColumn 1, bottom: \"Hammer of the Dead Flame\", a relic of scorched metal with a banked ember-orange glow. The head is still warm. The flame is not.\nColumn 2, top: \"Anvil Chain\", a relic of soot-black iron and hot brass, hammer marks, slag. It binds what wants to leave. Today, the blow.\nColumn 2, bottom: \"Captive's Chain\", a relic of soot-black iron and hot brass, hammer marks, slag. Every link was somebody's wrist.\nColumn 3, top: \"Choir Lamp\", a relic of pale brass, worn gold leaf, candle warmth. The flame sings softly when there are wounded.\nColumn 3, bottom: \"Lamp of the Silent Choir\", a relic of pale brass, worn gold leaf, candle warmth. It lights inwards. Its own get up so as not to see it."
+  },
+  "relics-02": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "seradyn_veil",
+    "first_ember",
+    "pocket_anvil",
+    "seradyn_veil.hollow",
+    "first_ember.hollow",
+    "pocket_anvil.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Seradyn's Veil\", a relic of blackened leather and dull violet-black metal. Washed three times. It hardly remembers her face now.\nColumn 1, bottom: \"Veil of the Empty Bride\", a relic of blackened leather and dull violet-black metal. The arrow looks for a body and finds cloth.\nColumn 2, top: \"First Ember\", a relic of scorched metal with a banked ember-orange glow. The first one anybody dared to keep.\nColumn 2, bottom: \"Captive Ember\", a relic of scorched metal with a banked ember-orange glow. It burns against whoever came to fetch it.\nColumn 3, top: \"Pocket Anvil\", a relic of soot-black iron and hot brass, hammer marks, slag. It weighs as much as a watch and holds as much as an anvil.\nColumn 3, bottom: \"Smithless Anvil\", a relic of soot-black iron and hot brass, hammer marks, slag. Nobody strikes it now. It remembers how."
+  },
+  "relics-03": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "slag_heart",
+    "veiled_mirror",
+    "watcher_eye",
+    "slag_heart.hollow",
+    "veiled_mirror.hollow",
+    "watcher_eye.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Slag Heart\", a relic of soot-black iron and hot brass, hammer marks, slag. Cold outside. Inside beats something that will not give up.\nColumn 1, bottom: \"Living Slag Heart\", a relic of soot-black iron and hot brass, hammer marks, slag. It spatters when it is wounded.\nColumn 2, top: \"Veiled Mirror\", a relic of clouded mineral crystal with a pale inner glint. Under the cloth, the far side of the room.\nColumn 2, bottom: \"Unveiled Mirror\", a relic of clouded mineral crystal with a pale inner glint. The blow that missed was the reflection's.\nColumn 3, top: \"Watcher's Eye\", a relic of pale brass, worn gold leaf, candle warmth. It blinks before there is anything to see.\nColumn 3, bottom: \"Watching Eye\", a relic of pale brass, worn gold leaf, candle warmth. It has not blinked since it changed hands."
+  },
+  "relics-04": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "ash_quill",
+    "white_ash_seed",
+    "morvane_sickle",
+    "ash_quill.hollow",
+    "white_ash_seed.hollow",
+    "morvane_sickle.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Ash Quill\", a relic of grey ash, charred wood, one dull ember. It writes the name of the wounded and the name stays.\nColumn 1, bottom: \"Striking Quill\", a relic of grey ash, charred wood, one dull ember. One line, and somebody finds it harder to breathe.\nColumn 2, top: \"White Ash Seed\", a relic of living root, bark and moss. It is in a hurry to be somebody's shade.\nColumn 2, bottom: \"Black Ash Seed\", a relic of living root, bark and moss. It takes root in whoever carries it.\nColumn 3, top: \"Morvane's Sickle\", a relic of living root, bark and moss. It cuts what she let grow.\nColumn 3, bottom: \"Harvest Sickle\", a relic of living root, bark and moss. Everything it reaps feeds it."
+  },
+  "relics-05": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "widow_nail",
+    "first_watch_brazier",
+    "ninth_house_knocker",
+    "widow_nail.hollow",
+    "first_watch_brazier.hollow",
+    "ninth_house_knocker.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Widow's Nail\", a relic of blackened leather and dull violet-black metal. It held a promise for thirty years. It still does.\nColumn 1, bottom: \"Bent Nail\", a relic of blackened leather and dull violet-black metal. It looks for whoever has strayed from the rest.\nColumn 2, top: \"Brazier of the First Watch\", a relic of scorched metal with a banked ember-orange glow. It lights with whatever it finds first. Try to be the one aiming.\nColumn 2, bottom: \"Overturned Brazier\", a relic of scorched metal with a banked ember-orange glow. Its own pass the same coal from hand to hand.\nColumn 3, top: \"Knocker of the Ninth House\", a relic of weathered stone and grave-worn steel. You may knock. Coming in is another matter.\nColumn 3, bottom: \"Doorless Knocker\", a relic of weathered stone and grave-worn steel. You strike and nobody answers. The first blow each round always bounces."
+  },
+  "relics-06": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "two_shores_chalice",
+    "cradle_bell",
+    "surveyor_chain",
+    "two_shores_chalice.hollow",
+    "cradle_bell.hollow",
+    "surveyor_chain.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Chalice of Two Shores\", a relic of bog oak, wet reed and verdigris. It fills itself. Nobody has seen from which shore.\nColumn 1, bottom: \"Empty Chalice\", a relic of bog oak, wet reed and verdigris. It fills with what is yours.\nColumn 2, top: \"Cradle Bell\", a relic of pale brass, worn gold leaf, candle warmth. It hung over a child who slept right through.\nColumn 2, bottom: \"Cracked Bell\", a relic of pale brass, worn gold leaf, candle warmth. Nobody sleeps through that noise. Nor rests.\nColumn 3, top: \"Surveyor's Chain\", a relic of weathered stone and grave-worn steel. It measures the ground. Then it corrects it.\nColumn 3, bottom: \"Boundary Chain\", a relic of weathered stone and grave-worn steel. From here to there, all of it is theirs. You too."
+  },
+  "relics-07": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "still_water_sluice",
+    "black_snow_globe",
+    "lighthouse_lens",
+    "still_water_sluice.hollow",
+    "black_snow_globe.hollow",
+    "lighthouse_lens.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Still Water Sluice\", a relic of bog oak, wet reed and verdigris. Open it a finger's width and everyone needs something to lean on.\nColumn 1, bottom: \"Choked Sluice\", a relic of bog oak, wet reed and verdigris. The water does not run. Neither do your feet.\nColumn 2, top: \"Black Snow Globe\", a relic of rimed steel and blue ice. There is a village inside. It is not snowing there today.\nColumn 2, bottom: \"Shaken Snow Globe\", a relic of rimed steel and blue ice. It has been shaken. Now it snows here.\nColumn 3, top: \"Lighthouse Lens\", a relic of clouded mineral crystal with a pale inner glint. There is no sea nearby. Somebody brought it for something else.\nColumn 3, bottom: \"Blind Lens\", a relic of clouded mineral crystal with a pale inner glint. Light bends before it arrives. So do arrows."
+  },
+  "relics-08": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "sergeant_whistle",
+    "company_roll",
+    "unstitched_banner",
+    "sergeant_whistle.hollow",
+    "company_roll.hollow",
+    "unstitched_banner.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Sergeant's Whistle\", a relic of yellowed bone, sinew and horn. Two short blasts: you, there.\nColumn 1, bottom: \"Hollow Bone Whistle\", a relic of yellowed bone, sinew and horn. You cannot hear it. They quicken their step.\nColumn 2, top: \"Company Roll\", a relic of grey ash, charred wood, one dull ember. They all answered \"present\". Some of them later.\nColumn 2, bottom: \"Roll of the Dead\", a relic of grey ash, charred wood, one dull ember. It calls the names. And they answer again.\nColumn 3, top: \"Unstitched Banner\", a relic of pale brass, worn gold leaf, candle warmth. Its shield is missing. You are the shield.\nColumn 3, bottom: \"Banner of the Hollow\", a relic of pale brass, worn gold leaf, candle warmth. It bears no device. Everyone knows whose it is."
+  },
+  "relics-09": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "drummer_sticks",
+    "she_wolf_collar",
+    "souls_box",
+    "drummer_sticks.hollow",
+    "she_wolf_collar.hollow",
+    "souls_box.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Drummer's Sticks\", a relic of yellowed bone, sinew and horn. The drum was lost. The beat was not.\nColumn 1, bottom: \"Thighbone Sticks\", a relic of yellowed bone, sinew and horn. They keep time for those who no longer tire.\nColumn 2, top: \"She-Wolf's Collar\", a relic of living root, bark and moss. It is not a leash. It is so she knows you.\nColumn 2, bottom: \"Ownerless Collar\", a relic of living root, bark and moss. They bite together or not at all.\nColumn 3, top: \"Poor Souls' Box\", a relic of weathered stone and grave-worn steel. What you leave here comes back some other way.\nColumn 3, bottom: \"Plundered Box\", a relic of weathered stone and grave-worn steel. Every chest you open, somebody hears."
+  },
+  "relics-10": {
+   "size": "landscape 3:2",
+   "cols": 3,
+   "rows": 2,
+   "cells": [
+    "unfinished_book",
+    "lost_north_compass",
+    "last_inn_key",
+    "unfinished_book.hollow",
+    "lost_north_compass.hollow",
+    "last_inn_key.hollow"
+   ],
+   "prompt": "A sheet of 3 relics, each painted twice, in a strict grid of 3 columns by 2 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. No hands, no people, no lines between squares. The top row shows each relic cared for and awake; right below it, in the same pose, the very same object taken by the enemy: soot-stained, cracked and cold, with a thin ember-red light where the warm one was.\nColumn 1, top: \"Book Without a Last Chapter\", a relic of blackened leather and dull violet-black metal. You may read the last line again. Twice.\nColumn 1, bottom: \"Book That Ends\", a relic of blackened leather and dull violet-black metal. It has the ending written. And it reads ahead of you.\nColumn 2, top: \"Compass of the Lost North\", a relic of soot-black iron and hot brass, hammer marks, slag. It does not point north. It points the way back.\nColumn 2, bottom: \"Lodestone Compass\", a relic of soot-black iron and hot brass, hammer marks, slag. It takes you the long way round. Once is enough.\nColumn 3, top: \"Key to the Last Inn\", a relic of grey ash, charred wood, one dull ember. There is always one bed left. Nobody asks whose it was.\nColumn 3, bottom: \"Innless Key\", a relic of grey ash, charred wood, one dull ember. They will not let him in yet either."
+  },
+  "items-18": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "mourner_sickle",
+    "hedge_bow",
+    "heron_bow",
+    "laminated_bow",
+    "gate_crossbow",
+    "sleeve_crossbow",
+    "shepherd_sling",
+    "fowler_net",
+    "whistling_bow"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. Nobody holds them: no hands, no arms, no people, no lines between squares.\nRow 1, column 1: \"Mourner's Sickle\", a sickle of grey ash, charred wood, one dull ember. It cuts the threads when there is nothing left to sew.\nRow 1, column 2: \"Hedge Bow\", a two-handed light bow of living root, bark and moss. Short, ugly and always to hand.\nRow 1, column 3: \"Heron Bow\", a two-handed longbow of bog oak, wet reed and verdigris. The heron teaches it: still, and then not.\nRow 2, column 1: \"Laminated Bow\", a two-handed composite bow of yellowed bone, sinew and horn. Horn, yew and sinew. A day to string, a lifetime to shoot.\nRow 2, column 2: \"Postern Crossbow\", a two-handed crossbow of soot-black iron and hot brass, hammer marks, slag. One shot a turn. The second is rarely needed.\nRow 2, column 3: \"Sleeve Crossbow\", a hand crossbow of blackened leather and dull violet-black metal. People watch the other hand.\nRow 3, column 1: \"Shepherd's Sling\", a sling of living root, bark and moss. The stones are free.\nRow 3, column 2: \"Fowler's Net\", a two-handed exotic weapon of bog oak, wet reed and verdigris. Lead at the edges and patience in the middle.\nRow 3, column 3: \"Whistling Bow\", a two-handed exotic weapon of yellowed bone, sinew and horn. Its arrows carry a hollow bone. The others hear whose turn it is."
+  },
+  "items-19": {
+   "size": "square 1:1",
+   "cols": 3,
+   "rows": 3,
+   "cells": [
+    "antler_bow",
+    "widow_longbow",
+    "storm_recurve",
+    "siege_arbalest",
+    "double_handbow",
+    "chain_harpoon",
+    "ash_musket",
+    "mist_bow",
+    "veil_powder"
+   ],
+   "prompt": "A sheet of 9 separate objects in a strict grid of 3 columns by 3 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. Nobody holds them: no hands, no arms, no people, no lines between squares.\nRow 1, column 1: \"Antler Bow\", a two-handed light bow of living root, bark and moss. The stag never stood still. The bow does not ask you to.\nRow 1, column 2: \"Widow's Longbow\", a two-handed longbow of blackened leather and dull violet-black metal. It always looks for whoever has been left alone.\nRow 1, column 3: \"Storm Recurve\", a two-handed composite bow of pale brass, worn gold leaf, candle warmth. The string hums before you let it go.\nRow 2, column 1: \"Siege Arbalest\", a two-handed crossbow of soot-black iron and hot brass, hammer marks, slag. It was invented for gates.\nRow 2, column 2: \"Double Handbow\", a hand crossbow of soot-black iron and hot brass, hammer marks, slag. Two strings and a single opinion.\nRow 2, column 3: \"Chain Harpoon\", a two-handed exotic weapon of bog oak, wet reed and verdigris. It fishes on dry land.\nRow 3, column 1: \"Ash Musket\", a two-handed firearm of grey ash, charred wood, one dull ember. It loads with what is left of the others.\nRow 3, column 2: \"Mist Bow\", a two-handed exotic weapon of bog oak, wet reed and verdigris. After the shot, only mist is left where you stood.\nRow 3, column 3: \"Veil Powder\", a small open pouch of blackened leather spilling fine violet-grey powder. One pinch and you are no longer where they look."
+  },
+  "items-20": {
+   "size": "square 1:1",
+   "cols": 1,
+   "rows": 1,
+   "cells": [
+    "hollow_shard"
+   ],
+   "prompt": "A sheet of 1 separate object in a strict grid of 1 columns by 1 rows. Each object alone and whole in its own equal square, centred with a little air, three-quarter view, same scale and same light from the upper left, over a plain dark umber ground that runs unbroken behind all of them. Nobody holds them: no hands, no arms, no people, no lines between squares.\nRow 1, column 1: \"Shard of the Hollow\", a single jagged splinter of black glassy stone with a dull violet light caught inside. It offers help. It never says in exchange for what."
+  }
+ }
+}

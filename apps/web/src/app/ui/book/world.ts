@@ -6,8 +6,9 @@ import { painted } from './desk';
 import { H, W, along, path, progress, road, type Pt } from './geometry';
 
 let copies = 0;
-const ROADS = new Map(BOOKS.flatMap(book => book.routes.map(r => [r, road(book, r)] as const)));
-export const roadOf = (r: Route): Pt[] => ROADS.get(r)!;
+// by id, not by object: a party with stand-ins reads a copy of the book (`castBook`)
+const ROADS = new Map(BOOKS.flatMap(book => book.routes.map(r => [r.id, road(book, r)] as const)));
+export const roadOf = (r: Route): Pt[] => ROADS.get(r.id)!;
 
 /**
  * The world map, in layers: ink terrain, painted terrain where the party has been, fog, roads, markers, names and the party.
@@ -84,6 +85,7 @@ export class WorldComponent {
   readonly marks = computed(() => {
     const p = this.p(), open = new Set(this.p().phase === 'map' ? this.open().map((x) => x.id) : []);
     return this.book.places.flatMap((place) => {
+      if (place.kind === 'skirmish') return []; // part of the story of the town, not a place of its own
       const done = p.results[place.id], target = place.id === p.target;
       if (done) return [{ place, state: done === 'heroes' ? 'won' : 'lost', icon: done === 'heroes' ? 'mk-won' : 'mk-lost', open: false, tag: '', note: done === 'heroes' ? 'Victoria de los héroes' : 'Victoria del Hueco' }];
       if (target) return [{ place, state: 'target', icon: 'mk-target', open: false, tag: '', note: 'Destino de la expedición' }];

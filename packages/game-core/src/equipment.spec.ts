@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {HERO_IDS,createGame,compareGear,applyCommand,abilityRange,attackDiceOf,ABILITIES,ITEMS,MAPS,restoreClassGear,HEROES} from './index';
+import {poolOf,HERO_IDS,createGame,compareGear,applyCommand,abilityRange,attackDiceOf,ABILITIES,ITEMS,MAPS,restoreClassGear,HEROES} from './index';
 
 const state = () => createGame({seed:4,owners:Object.fromEntries(HERO_IDS.map(id=>[id,'p1']))});
 describe('Botín de campaña',()=>{
@@ -30,7 +30,7 @@ describe('Botín de campaña',()=>{
     expect(next.units.kael.inventory).toEqual(['guard_blade','guard_shield']);
   });
   it('el botín de todos los mapas incluye rareza',()=>{
-    for(const map of Object.values(MAPS)) for(const id of Object.values(map.loot).flat())
+    for(const map of Object.values(MAPS)) for(const id of Object.values(map.loot).flat().filter(x=>!poolOf(x)))
       expect(ITEMS[id].rarity).toMatch(/^(common|uncommon|rare|relic)$/);
   });
   it('calcula pérdidas y ganancias sin mutar el equipo',()=>{

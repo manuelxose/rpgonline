@@ -110,13 +110,13 @@ exporta. Nada del encuentro vive fuera de él, y se puede levantar otro asedio d
 | Asedio | Rejas y palancas enlazadas, brecha, fugas, posaderos, rescates y duración. La guarnición (`garrison`) se edita aún en el JSON |
 | Sucesos | Cambiar terreno, hundir superficies, sacar o frenar refuerzos y aturdir enemigos, según la campanada, la ronda, un objeto o una baja |
 
-La biblioteca local (`aoth.editor.library.v1`) guarda copias con nombre. La vista 3D coloca en la superficie que se señala.
+La biblioteca local («Mis mundos», `aoth.editor.maps.v1`) guarda copias con nombre. La vista 3D coloca en la superficie que se señala.
 
 ## 6. Cómo se ve
 
 - **Castillo modelado entero** (`render/art/modelled-castle.ts`): `celestial_castle.py` lo levanta en Blender sobre las casillas,
   alturas y plantas del mapa, con unas 176.000 caras, y hornea en una textura la luz de todos sus fuegos. Por fuera, sillares grandes y
-  fríos con musgo, zócalo gastado y remates rotos; por dentro, piedra cálida. Es la excepción D-10 de [ART-DECISIONS.md](art/ART-DECISIONS.md).
+  fríos con musgo, zócalo gastado y remates rotos; por dentro, piedra cálida. Es la excepción D-11 de [ART-DECISIONS.md](art/ART-DECISIONS.md).
 - **Ruinas modeladas** (`celestial_wreck.glb`): cada suceso tiene las suyas, hechas por el mismo guion. Al ocurrir, los muros se cortan
   piedra a piedra por el borde roto y los restos caen al suelo. Al cargar una partida guardada aparecen ya caídos.
 - **Montaña modelada** (`celestial_rock.py` y `celestial_crags.py`): la roca se esculpe como un volumen y se convierte en malla, 170.000

@@ -24,7 +24,7 @@ const run = (...a) => {
 };
 
 const tmp = (n) => join(tmpdir(), `optimize-glb-${process.pid}-${n}.glb`);
-const keep = ['--simplify', 'false', '--flatten', 'false', '--join', 'false', '--instance', 'false', '--palette', 'false', '--prune-attributes', 'false']; // a kit without textures still needs its UVs
+const keep = ['--simplify', 'false', '--flatten', 'false', '--join', 'false', '--instance', 'false', '--palette', 'false', '--prune-attributes', 'false', /* a kit without textures still needs its UVs */ ...(args.includes('--keep-leaves') ? ['--prune', 'false'] : [])]; // empty nodes that mean something (art/scripts/dice.py)
 const before = statSync(input).size;
 if (webp) {
   run('optimize', input, tmp(1), '--compress', 'meshopt', '--texture-compress', 'webp', ...keep);

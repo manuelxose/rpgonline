@@ -1,0 +1,39 @@
+"""Ahogado (REF-21): a miner of the flooded vein. Grey, swollen, still wet; arms too long from pulling, weed for hair, the helmet lamp still trying to burn."""
+import matter as M
+from wardrobe import *
+
+b = Body('drowned', 1.44, dict(age=.72, muscle=.45, weight=.62, proportions=.3, height=.45), {'stomach-pregnant-incr': .55, 'head-fat-incr': .5, 'mouth-angles-down': 1, '*-eye-bag-incr': 1, 'head-trans-forward': .8, 'neck-scale-vert-decr': .8}, dict(hand_=(1.18, 1.35), lowerarm_=(.98, 1.56), upperarm_=(.95, 1.30)), curl=[.35, .35], elbow=20, open_arms=15)
+J, BONES, k, HC = b.J, b.BONES, b.k, b.HC; PLAN = 'biped'; STYLE = dict(stance='claws', stoop=24, crouch=.04, wide=1.05, step=1.2, sway=1.6, jaw=20, lie=.13); FACE = (None, .5); TURN = 20
+hide = M.flesh((.30, .34, .29), (.19, .15, .20), (.50, .54, .44), 1.2)
+def wet(s): rgb, r, m = hide.paint(s); g = step(.25, 1.1, M.fbm(s.P, .16, 4, 8) + .5 * s.cav + .3 * step(.7, .2, s.P[:, 1])); return M.mix(rgb, M.C(.12, .17, .10), .6 * g), np.clip(.40 + .22 * g + .1 * s.cav, .1, 1), 0
+def glim(s): return np.tile(M.C(.62, .92, .80), (len(s.P), 1)), .2, 0., np.tile(M.C(.30, .75, .58), (len(s.P), 1)) * (.35 + .5 * s.edge)[:, None]
+MATS = dict(skin=M.Matter(wet, hide.relief, hide.micro), eye=M.eye(b.eyes(.0118, .003), (.52, .60, .56), (.66, .68, .60), (0, .1, 1), .5, .18), lip=M.flesh((.20, .17, .22), (.12, .08, .12), (.33, .30, .34)), weed=M.hair((.045, .085, .06), (.19, .26, .13), .007), shirt=M.cloth((.13, .155, .15), (.27, .31, .28), stain=1.), trews=M.cloth((.075, .085, .085), (.17, .19, .18), stain=1.), leather=M.leather((.10, .085, .07), (.25, .21, .16)), strap=M.leather((.08, .06, .05), (.20, .15, .11)), iron=M.iron(.92, (.24, .25, .25), 1.3), lamp=M.Matter(glim), brass=M.metal((.30, .36, .26), (.56, .58, .38), (.07, .10, .08), .55), shell=M.bone((.62, .60, .54), (.18, .17, .14), .4), void=M.flat((.02, .02, .025), .3), rope=M.cloth((.20, .20, .14), (.38, .37, .26), .01, 1.), nail=M.horn((.16, .17, .13), (.42, .42, .33)))
+
+
+def pieces():
+    v = b.V; at = lambda x, y, z: HC + v(x, y, z); rng = np.random.default_rng(21); body = b.skin('torso', union(b.torso(low=-.1, high=.1), *[b.arm(q, 0, 1.7, .1) for q in 'LR'], *[ball(J['Clavicle' + q] * .4 + J['Arm' + q] * .6, .12 * k) for q in 'LR']), 'skin', .0046, 9000)
+    head = b.head('skin', lip='lip', tris=7200, r=.0118, out=.003); my, fz = b.MO[1], b.z(0, b.MO[1]); head.cut(ball((0, my - .010 * k, fz - .008), v(.0185, .0115, .024)), .004, 'void')  # mouth agape, water still in it
+    for x in (-.010, -.003, .004, .011): head.add(limb((x * k, my + .0008, fz - .010 * k), (x * k, my - .0055 * k, fz - .009 * k), .0032 * k, .0024 * k), 'shell', 'Head')
+    for x, y, z, r in ((-.055, .03, .055, .010), (-.064, .012, .045, .0075), (-.05, .046, .052, .007), (.03, -.075, .082, .006)): p = head.snap(np.array([at(x, y, z)], F), 20)[0]; n = head.grad(np.array([p], F))[0][0]; head.add(less(limb(p - n * .002, p + n * r * .9 * k, r * k, r * .62 * k), ball(p + n * r * 1.2 * k, r * .5 * k)), 'shell', 'Head', .002)
+    hat = Piece('helmet', .0027, at(-.17, .0, -.18), at(.17, .19, .22), 4200, 'Head'); c = at(0, .022, -.008); T = euler(-9, 0, 7); dome = ball(c, v(.092, .108, .108), T); hat.add(both(less(dome, grow(dome, -.0068 * k)), half(T @ V(0, -1, 0), c + v(0, .02, 0))), 'iron').add(both(less(ball(c + v(0, .022, .008), v(.132, .016, .150), T), grow(dome, -.004 * k)), box(c + v(0, .02, 0), (.3, .02, .3), T)), 'iron', None, .006)
+    for a in (0, 1): R = T @ euler(0, 90 * a); hat.add(both(less(grow(dome, .005 * k), grow(dome, -.002)), both(box(c + v(0, .06, 0), v(.011, .08, .2), R), half(T @ V(0, -1, 0), c + v(0, .02, 0)))), 'iron', None, .003)
+    l = c + T @ v(0, .062, .112); d = unit(T @ V(0, .12, 1)); hat.add(limb(l - d * .012, l + d * .020 * k, .025 * k), 'brass', None, .003).add(less(limb(l + d * .012 * k, l + d * .032 * k, .029 * k), limb(l + d * .02 * k, l + d * .06, .0235 * k)), 'brass', None, .002).add(ball(l + d * .024 * k, v(.0215, .0215, .012)), 'lamp'); hat.cut(ball(c + v(-.075, .075, -.02), v(.03, .028, .035)), .012)
+    weed = Piece('weed', .0030, (-.42, .22, -.34), (.42, 1.52, .34), 7500, blend=.03)
+    def strand(p, L, o, r, bone, n=5): w = rng.uniform(-.022, .022, (n, 3)) * (1, 0, 1); q = [p + o * .03 * np.sqrt(i) - V(0, L * i / (n - 1), 0) + w[i] * (i > 0) for i in range(n)]; weed.add(path(q, [r, r * 1.15, r, r * .8, .0012][:n], 5, (rng.normal(size=3), .5)), 'weed', bone, .003)
+    for i in range(30): a = .55 + (2 * np.pi - 1.1) * i / 29; o = V(np.sin(a), 0, np.cos(a)); strand(c + o * v(.092, 0, .108) + v(0, .012, 0), rng.uniform(.12, .30) * k, o * .7, .0072, None)
+    for q, s in (('L', 1), ('R', -1)):
+        A, E, H = J['Arm' + q], J['Forearm' + q], J['Hand' + q]
+        for t in np.linspace(.05, 1, 9): strand(A * (1 - t) + E * t + v(.012 * s, .0, .0), rng.uniform(.08, .2) * k, V(s * .5, 0, rng.uniform(-1, 1)), .0068, 'Arm' + q)
+        for t in np.linspace(.1, .9, 8): strand(E * (1 - t) + H * t, rng.uniform(.10, .24) * k, V(s * .6, 0, rng.uniform(-.8, .8)), .0062, 'Forearm' + q)
+    weed.bones += [(ball(HC, .13 * k), 'Head'), (box((0, b.NY - .16 * k, 0), v(.17, .14, .2)), 'Chest')]
+    shirt = b.piece('shirt', .0044, 6500, (-.52, .4, -.34), (.52, 1.45, .36)); b.cover(shirt, both(b.torso(low=-.11, high=-.01), less(ball((0, b.WY + .13 * k, 0), v(.4, .3, .4)), union(ball((-.05, b.WY + .07 * k, .17), v(.055, .075, .08)), ball((.11, b.WY + .22 * k, .12), v(.04, .03, .08))))), 'shirt', .003, .018); b.sleeves(shirt, 'shirt', 0, .52, .003, .018, .085)
+    for s in (1, -1): b.cover(shirt, both(box((.075 * s * k, b.WY + .18 * k, 0), v(.0135, .32, .4), euler(0, 0, 6 * s)), box((0, b.WY + .15 * k, 0), v(.3, .2, .4))), 'leather', .016, .010, 0, 'Chest')
+    tail = b.piece('tail', .0046, 3400, (-.36, .28, -.34), (.36, 1.08, .36)); b.skirt(tail, 'shirt', b.WY / k + .022, .44, (.120, .225), 1.05, (8, .018), 1.1, .04, None, .0062, .06, seed=2); tail.weigh = b.follow(.42); del tail.weigh.bare  # his long arms hang beside the skirt and would slit it
+    legs = b.piece('trews', .005, 4200, (-.32, 0, -.3), (.32, .95, .3)); b.cover(legs, union(*[b.leg(q, -.1, 1.5 if q == 'L' else 1.22, .115) for q in 'LR'], box((0, J['Pelvis'][1], 0), v(.2, .08, .22), r=.04)), 'trews', .004, .022); shin = b.skin('shin', b.leg('R', 1.1, 2.4, .085), 'skin', .0042, 1800); shin.add(ball(J['FootR'] + v(0, -.02, .04), v(.05, .03, .08)), 'skin', 'FootR', .02)
+    boot = b.piece('boots', .0044, 2600, (-.32, -.01, -.3), (.32, .5, .34)); q = 'L'; b.boots(boot, 'leather', 1.2, 'strap', .008, .02); boot.cut(box((-.2, .25, 0), (.2, .4, .5)))  # he lost one
+    foot = b.skin('foot', union(limb(J['FootR'], J['ToesR'] + v(0, 0, .07), .06 * k), limb(J['FootR'], J['FootR'] - v(0, .05, .02), .055 * k)), 'skin', .0036, 1600)
+    gear = Piece('gear', .0034, (-.4, .3, -.3), (.4, 1.3, .36), 4200, blend=.012); gear.bones = []; b.belt(gear, 'leather', b.WY - .01, .022, .022, .012, 'brass'); y = b.WY - .035
+    for i in range(3): b.rope(y - .018 * i, .034 + .003 * i, .0085, 'rope', gear, 'Pelvis', .01)
+    e = V(-.13 * k, y - .03, .07); gear.add(path([e, e + (-.02, -.08, .02), e + (-.015, -.18, .015), e + (-.03, -.28, .03)], .0085), 'rope', 'ThighR', .002); gear.add(limb(V(.14, y - .02, -.04), V(.165, y - .15, -.02), .011), 'rope', 'ThighL').add(limb(V(.12, y - .15, -.10), V(.20, y - .155, .06), .0115, .0095), 'iron', 'ThighL', .004).add(limb(V(.12, y - .15, -.10), V(.10, y - .15, -.155), .013, .002), 'iron', 'ThighL', .004)
+    for q, s in (('L', 1), ('R', -1)): H, W = J['Hand' + q], J['Weapon' + q]; gear.add(ring(H + (J['Forearm' + q] - H) * .14, H - J['Forearm' + q], .034 * k, .0075 * k, 1.8), 'iron' if s > 0 else 'rope', 'Forearm' + q)
+    return [body, head, hat, weed, shirt, tail, legs, shin, foot, boot, gear, b.hands('skin', .3, .003, 4200)]
