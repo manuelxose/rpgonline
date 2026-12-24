@@ -104,7 +104,7 @@ test('el editor asigna bolsas a los cofres y simula la campaña sin tocar ningun
 
   await page.getByTestId('ed-armoury').click();
   await page.getByTestId('arm-relics').click();
-  await expect(page.locator('aoth-editor-armoury aoth-item-card')).toHaveCount(60);
+  await expect(page.locator('aoth-editor-armoury aoth-item-card')).toHaveCount(66);
   await page.screenshot({ path: 'docs/evidencias/12-reliquias-dos-caras.jpg', quality: 80 });
 });
 
