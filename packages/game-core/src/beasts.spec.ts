@@ -1,7 +1,7 @@
 // Rules of the expansion bestiary: marks, notes, traits, boss halves, mustered fights.
 import { describe, expect, it } from 'vitest';
 import {
-  ABILITIES, BEASTS, BUDGET, CONTENT_EN, ENEMIES, HERO_IDS, applyCommand, cellsOf, computeReach, costOf, createGame, getMap, isWalkable, maxHpOf, movementOf, muster, reachKey, registerMap,
+  ABILITIES, BEASTS, BUDGET, CONTENT_EN, ENEMIES, HEROES, HERO_IDS, applyCommand, cellsOf, computeReach, costOf, createGame, getMap, isWalkable, maxHpOf, movementOf, muster, reachKey, registerMap,
   type Biome, type GameState, type MapDef, type Unit,
 } from './index';
 import { beastAct, beastEnd, beastOptions, beastStart, edgeOf, note, startingMove } from './beasts';
@@ -29,6 +29,13 @@ const use = (ctx: Ctx, e: Unit) => {
 };
 /** The round turns: what was announced comes due. */
 const next = (ctx: Ctx, e: Unit) => { ctx.s.round++; return beastStart(ctx, e); };
+
+it('no creature of the expansion takes the id of a card that heroes or older monsters play', () => {
+  const others = Object.values({ ...HEROES, ...ENEMIES }).filter((u) => !BEASTS[u.id]).flatMap((u) => u.abilities);
+  const own = Object.values(BEASTS).flatMap((b) => [b.hit.id, b.act.id, b.trait.id]);
+  expect(own.filter((id) => others.includes(id))).toEqual([]);
+  expect(ABILITIES.tide_lash!.dice).toEqual(['crimson', 'amber']); // Silvia's
+});
 
 describe('marks', () => {
   it('a brazier burns whoever is still on it, once, and goes out', () => {

@@ -503,7 +503,7 @@ export const BEASTS: Record<string, BeastSheet> = {
     ref: 'MON-038', name: ['Oráculo de las Mareas', 'Oracle of the Tides'], title: ['Quien lee lo que trae el agua', 'Who reads what the water brings'], role: ['A distancia, enturbia el agua', 'Ranged, troubles the water'],
     job: 'controller', biomes: ['canal', 'coast', 'temple'], color: '#4c7080', swims: true,
     hp: [8, 11, 11, 14], cost: [3, 4, 4, 5], move: 3, dice: ['amber'], defense: ['steel'], group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
-    hit: { id: 'tide_lash', name: ['Látigo de marea', 'Tide Lash'], style: 'magic', range: 5 },
+    hit: { id: 'oracle_lash', name: ['Látigo de marea', 'Tide Lash'], style: 'magic', range: 5 },
     ember: { rule: { damage: 1, if: 'byWater' }, text: ['+1 de daño si el objetivo está junto al agua', '+1 damage if the target is beside water'] },
     act: { id: 'tide_forecast', rule: { kind: 'zone', mark: 'chill', cells: 1, range: 3, on: 'water' }, name: ['Pronóstico de marea', 'Tide Forecast'],
       text: ['Marca una casilla de agua a 3: desde su próximo turno es terreno difícil durante una ronda.', 'Marks a square of water within 3: from her next turn it is difficult ground for a round.'] },

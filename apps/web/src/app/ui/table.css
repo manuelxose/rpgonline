@@ -114,6 +114,16 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .hand .act .cd {top:30%;left:30%;width:40%;aspect-ratio:1;font-size:20px}
 .hand .act:is(:hover,:focus-visible,.on) {transform:translateY(-15px) scale(1.07);z-index:6;box-shadow:0 0 0 2px #f6d780,0 6px 15px #0008}
 .hand .act:hover img {filter:none}
+.zone-card {border-left:3px solid var(--zone)}
+.zone-card h3 {display:flex;align-items:center;gap:6px}
+/* what acts by itself, as wax seals along the board's top edge over the hand, and what the hero is keeping for later */
+.standing {position:absolute;z-index:5;left:0;right:0;bottom:calc(100% + 7px);display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 6px;pointer-events:none}
+.standing > * {pointer-events:auto}
+.hand .standing .seal {width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50%;transform:none;color:#ffe9b4;background:radial-gradient(circle at 38% 30%,#5b3a24,#2a170e) padding-box,var(--rim) border-box}
+.hand .standing .reacts {cursor:pointer;background:radial-gradient(circle at 38% 30%,#a8323a,#4c1119) padding-box,var(--rim) border-box}
+.hand .standing .off {filter:saturate(.25) brightness(.72)}
+.hand .standing .seal:is(:hover,:focus-visible) {transform:translateY(-2px);filter:none}
+.mark {padding:3px 9px;border:1px solid #c8a562;border-radius:11px;background:#2a170ee6;color:#ffe9b4;font:600 12px/1.2 var(--sans)}
 .play-hint {position:absolute;width:100%;text-align:center;bottom:-3px;color:#e9d3a2;text-shadow:0 1px 2px #000;font:italic 700 14px Georgia,serif}
 .hand .act .tag,.hand .rank {position:absolute;top:24px;right:-4px;padding:3px 6px;border:1px solid #e6ba71;color:#fff4c4;background:linear-gradient(110deg,#823323,#47121b);font:bold 12px Georgia,serif;box-shadow:0 2px 4px #150705aa;rotate:4deg}
 .hand .act .tag.spent {background:#302624}

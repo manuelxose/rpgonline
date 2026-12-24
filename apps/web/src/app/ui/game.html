@@ -132,6 +132,9 @@
         </svg>
       </section>
     }
+    @for (z of zonesAt(); track z.id) {
+      <section class="card slim zone-card" [style.--zone]="z.color" data-testid="zone-card"><h3><aoth-icon [name]="z.card" [size]="16" /> {{ abilityName(z.card) }}</h3><p>{{ tc('ability.desc:' + z.card) }}</p><p class="dim">{{ z.by }} · {{ t('zoneUntil', { n: z.until }) }}</p></section>
+    }
     @if (hoverInfo(); as hi) {
       @if (hi.unit; as hu) {
         <section class="card unit-card" [class.enemy]="hu.side === 'enemy'">
@@ -445,13 +448,30 @@
               <div class="tip" role="tooltip">
                 <b>{{ abilityName(row.a.id) }}</b>@if (row.a.heroic) { <i class="gold"> · {{ t('heroic') }}</i> }
                 <p>{{ tc('ability.desc:' + row.a.id) }}</p>
-                <p class="dim">{{ t('cost') }}: {{ row.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('cooldown') }}: {{ row.recharge }} } </p>
+                <p class="dim">{{ t('cost') }}: {{ row.cost }} {{ t('ap') }} · {{ t('range') }}: {{ rangeText(row.a) }}@if (row.recharge) { · {{ t('costFatigue', { n: row.recharge }) }} } </p>
                 @if (row.dice.length) { <p class="dice-mini">@for (d of row.dice; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</p> }
+                @if (!row.a.cost && !row.a.heroic) { <p class="dim">{{ t('quickHint') }}</p> }
                 @if (row.reason) { <p class="warn">{{ row.reason }}</p> }
               </div>
             </button>
           }
           <small class="play-hint">{{mode().kind==='move' ? t('dragTip') : t('targetHint')}}</small>
+          @if (standing().length || marks().length) {
+            <div class="standing" role="group" [attr.aria-label]="t('standing')" data-testid="standing">
+              @for (r of standing(); track r.a.id) {
+                <button class="act seal" [class.off]="r.off" [class.reacts]="r.a.kind === 'reaction'" [attr.data-testid]="'st-' + r.a.id" [attr.aria-pressed]="r.a.kind === 'reaction' ? !r.held : null"
+                  [attr.aria-disabled]="r.a.kind === 'passive' || !canAct()" [attr.aria-label]="abilityName(r.a.id) + '. ' + r.state" (click)="r.a.kind === 'reaction' && toggleHold(r.a.id, r.held)">
+                  <aoth-icon [name]="abilityIcon(r.a.id)" [size]="19" />
+                  <div class="tip" role="tooltip">
+                    <b>{{ abilityName(r.a.id) }}</b><i class="gold"> · {{ t(r.a.kind === 'passive' ? 'kindPassive' : 'kindReaction') }}</i>
+                    <p>{{ tc('ability.desc:' + r.a.id) }}</p>
+                    <p class="dim">{{ r.state }}</p>
+                  </div>
+                </button>
+              }
+              @for (m of marks(); track m) { <span class="mark">{{ m }}</span> }
+            </div>
+          }
         </div>
         <div class="ab-end">
           @if (u.downed) {

@@ -1,11 +1,13 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
-import { ITEMS } from './content/items';
+import { ITEMS, handsClash } from './content/items';
 import { chebyshev, getMap, isWalkable, meleeReaches, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
 import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { threatens } from './beasts';
+import { specPlan } from './bot-spec';
+import { bonusOf, rangeBonusOf } from './specialization';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef } from './stats';
 
 /** How the party takes an escort-and-rescue board (MissionDef.relief): all to the raid first, all to the wounded first, or the
@@ -55,6 +57,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     const it = ITEMS[itemId];
     if (!it.slot) continue;
     const worn = hero.equipment[it.slot];
+    if (it.slot !== 'trinket' && handsClash({ ...hero.equipment, [it.slot]: itemId })) continue; // never drops a two-handed weapon for a shield
     if (!worn || (ITEMS[worn].classSkill && !it.classSkill)) return { type: 'equip', heroId: hid, itemId };
   }
 
@@ -85,6 +88,8 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     if (hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
 
   }
+  const spec = specPlan(s, hero, foes, can);
+  if (spec) return ability(hid, spec.id, spec.target);
   {
     // best attack: `can` knows which cards still have an action, or need none
     let best: { score: number; cmd: GameCommand } | null = null;
@@ -98,9 +103,10 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const need = neededRange(hero, f, a, getMap(s.mapId)), blows = a.special === 'double' ? 2 : 1;
-          const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, card: a }) : undefined;
-          const exp = Math.max(0.2, (odds?.harm ?? expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, a.pierce ?? 0)) * blows);
+          const add = bonusOf(s, map, hero, f, a), pierce = (a.pierce ?? 0) + add.pierce, blows = a.special === 'double' ? 2 : 1;
+          const need = Math.max(0, neededRange(hero, f, a, map) - rangeBonusOf(s, map, hero, a));
+          const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce } }) : undefined;
+          const exp = Math.max(0.2, odds ? odds.harm * blows : expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, pierce) * blows + add.damage);
           const score = exp + 3 * (odds ? odds.kill : exp >= f.hp ? 1 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0) + (f.defId === map.def.mission?.relief?.tough ? 1.5 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }

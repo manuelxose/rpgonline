@@ -472,6 +472,25 @@ export class Presenter {
         await sleep(160 / sp);
         break;
       }
+      case 'answer': { // a passive or a reaction that played itself
+        if (!this.ensure(e.unitId, snap)) break;
+        this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), tc('ability:' + e.abilityId), '#e8cf8a');
+        this.mark(e.abilityId, e.unitId);
+        const own = CASTS[e.abilityId];
+        if (own) {
+          const target = e.targetId && e.targetId !== e.unitId ? this.cur!.units[e.targetId] : undefined;
+          if (target) await this.board.faceToward(e.unitId, target, sp);
+          this.sfx(own.sfx, e.unitId);
+          await this.board.play(e.unitId, 'cast', sp, { ability: e.abilityId }).impact;
+        }
+        await sleep(220 / sp);
+        break;
+      }
+      case 'zones': {
+        this.cur!.zones = structuredClone(snap.zones);
+        this.board.sync(this.cur!);
+        break;
+      }
       case 'gameOver': this.onGameOver(e); await sleep(600); break;
       default: break;
     }

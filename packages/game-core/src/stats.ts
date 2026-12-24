@@ -102,6 +102,7 @@ export function movementOf(u: Unit, state?: GameState): number {
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
   if (u.notes?.['fleet']) m += 1; // lighter since it broke (beasts.ts)
   if (u.inventory.includes('ward_token')) m -= ESCORT_SLOW;
+  if (u.slow) m = Math.max(1, m - u.slow);
   return m;
 }
 

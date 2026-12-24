@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { SPEC_GLYPHS } from './spec-glyphs';
 
 /** Hand-drawn 24x24 stroke icons (original). */
 export const ICONS: Record<string, string> = {
+  ...SPEC_GLYPHS,
   sword: 'M20 4 L20 8 L9 19 L5 15 L16 4 Z M7 13 L11 17 M4 20 L6.5 17.5',
   shield: 'M12 3 L19 6 V11 C19 16 15.5 19.5 12 21 C8.5 19.5 5 16 5 11 V6 Z',
   bash: 'M13 4 L19 6.5 V11 C19 15 16.5 18 13 19.5 C9.5 18 7 15 7 11 V6.5 Z M2 9 L4.5 10 M2 14 L4.5 13 M3 11.5 H5',
@@ -48,7 +50,10 @@ export const ICONS: Record<string, string> = {
   amulet: 'M6 3 L12 11 L18 3 M12 11 A4.5 4.5 0 1 1 11.99 11 Z',
 };
 
+/** Cards and gear of the specializations carry an emblem under their own id. */
+const own = Object.fromEntries(Object.keys(SPEC_GLYPHS).map((id) => [id, id]));
 export const ABILITY_ICON: Record<string, string> = {
+  ...own,
   sword_strike: 'sword', shield_bash: 'bash', protective_stance: 'stance', interception: 'intercept', unbreakable: 'unbreakable',
   precise_shot: 'bow', double_shot: 'double', disengage: 'disengage', detect_trap: 'eye', rain_of_arrows: 'rain',
   arcane_bolt: 'arcane', fireball: 'fire', frost_nova: 'frost', teleport: 'teleport', arcane_cataclysm: 'cataclysm',
@@ -61,6 +66,7 @@ export const ABILITY_ICON: Record<string, string> = {
   one_more_tree: 'sword', murder_of_crows: 'rain', last_stitch: 'heal', river_run: 'move', between_steps: 'teleport', two_names: 'double', hold_the_line: 'intercept', last_round: 'sun', to_the_last: 'double',
 };
 export const ITEM_ICON: Record<string, string> = {
+  ...own,
   guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',
 ward_charm:'amulet', prayer_beads:'purify', greater_potion:'potion', clean_elixir:'purify', runed_blade:'sword', tower_shield:'shield', longshot_bow:'bow', ember_crown:'ring', vital_band:'amulet',
 last_flame_hammer:'sword', anvil_chain:'shield', choir_lamp:'heal', seradyn_veil:'shield', first_ember:'fire', pocket_anvil:'shield', slag_heart:'fire', veiled_mirror:'ring', watcher_eye:'bow', ash_quill:'purify', white_ash_seed:'amulet', morvane_sickle:'sword',

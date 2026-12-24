@@ -41,10 +41,10 @@ const picture = (id: string) => `assets/illustrations/${illustrationOf(id)}.webp
           <h3>{{ h.name }}</h3>
           <p class="state">{{ h.cls ?? h.role }} · <span data-testid="xp">{{ h.xp }} XP</span><br /><span [class.hurt]="h.hp < h.max">{{ h.hp }} de {{ h.max }} de vida</span></p>
           @if (h.lessons.length) {
-            <p class="ask">Cartas de su clase</p>
+            <p class="ask">Cartas de su especialización</p>
             <div class="learn">
               @for (u of h.lessons; track u.ability) {
-                <button type="button" class="lesson" [disabled]="still() || !u.affordable" [title]="ABILITIES[u.ability].description" [attr.data-testid]="'learn-' + h.id + '-' + u.ability" (click)="learn(h.id, u.ability)"><img [src]="picture(u.ability)" alt="" />{{ ABILITIES[u.ability].name }} <small>{{ u.xp }} XP</small></button>
+                <button type="button" class="lesson" [class.known]="u.owned" [disabled]="still() || u.owned || !u.affordable" [title]="ABILITIES[u.ability].description + (u.owned || u.affordable ? '' : ' Faltan ' + (u.xp - h.xp) + ' XP.')" [attr.data-testid]="'learn-' + h.id + '-' + u.ability" (click)="learn(h.id, u.ability)"><img [src]="picture(u.ability)" alt="" /><span>{{ ABILITIES[u.ability].name }}<i>{{ costOf(u.ability) }}</i></span><small>{{ u.owned ? 'Suya' : u.xp + ' XP' }}</small></button>
               }
             </div>
           }
@@ -118,8 +118,8 @@ export class RestPageComponent {
     const p = this.view().p;
     return Object.entries(p.party).map(([id, h]) => ({
       id, ...this.book.characters[id], ...bookHealth(p, id), cls: h.cls ? CLASSES[h.cls]?.name : undefined, xp: p.xp?.[id] ?? 0,
-      // cards are bought at camp (REGLAMENTO §20.4.4); the ones already known are not offered again
-      lessons: this.camp() ? bookLessons(p, id).filter((c) => !c.owned) : [],
+      // cards are bought at camp (REGLAMENTO §20.4.4); once all are known the pack takes their place
+      lessons: this.camp() && bookLessons(p, id).some((c) => !c.owned) ? bookLessons(p, id) : [],
       worn: SLOTS.flatMap((s) => (h.equipment[s] ? [ITEMS[h.equipment[s]!]] : [])),
       items: [...new Set(h.inventory)].map((i) => ({ ...ITEMS[i], n: h.inventory.filter((x) => x === i).length })),
     }));
@@ -132,6 +132,11 @@ export class RestPageComponent {
     });
   }
   leave() { if (this.shop()) this.desk.browse(false); else this.desk.act({ type: 'next' }); }
+  /** What playing it costs in a dungeon, apart from the XP of learning it. */
+  costOf(id: string) {
+    const a = ABILITIES[id]!;
+    return (a.kind === 'passive' ? 'Pasiva' : a.kind === 'reaction' ? 'Reacción' : a.cost ? 'Acción' : 'Sin acción') + (a.fatigue ? ` · ${a.fatigue} de fatiga` : '');
+  }
   learn(hero: string, ability: string) { this.desk.audio.play('stamp'); this.desk.act({ type: 'learn', hero, ability }); }
   hold(from: string, item: string, worn = false) {
     const k = this.held();

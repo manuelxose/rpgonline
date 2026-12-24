@@ -18,6 +18,7 @@ import {
   resolveAttack, setSluice, slide, spawnAt, tailFor, unitAt, walkPath,
 } from './engine';
 import { ref } from './i18n';
+import { noticed, standsFirm } from './specialization';
 
 /** A note that never runs out. */
 const EVER = 999;
@@ -221,6 +222,7 @@ function shift(ctx: Ctx, from: Unit, t: Unit, way: 'shift' | 'toWater' | 'toLow'
   const land = (d: readonly number[]) => ({ x: t.x + d[0]!, y: t.y + d[1]! });
   const dirs = way === 'shift' ? [[-dy, dx], [dy, -dx]]
     : FREE_DIRS.filter((d) => wet(ctx, land(d)) || (way === 'toLow' && ctx.map.inBounds(land(d).x, land(d).y) && level(ctx.map, land(d)) < level(ctx.map, t)));
+  if (standsFirm(ctx, from, t)) return false;
   return dirs.some((d) => (d[0] || d[1]) && safe(ctx, land(d)) && slide(ctx, t, d[0]!, d[1]!));
 }
 
@@ -409,7 +411,7 @@ export function beastStart(ctx: Ctx, e: Unit): boolean {
     dealDamage(ctx, h, 1, e.id, true);
     if (living(h) && due.some((m) => m.kind === 'surge' && stands(h, m))) {
       const d = [Math.sign(h.x - e.x), Math.sign(h.y - e.y)];
-      if (d[0] || d[1]) slide(ctx, h, d[0]!, d[1]!);
+      if ((d[0] || d[1]) && !standsFirm(ctx, e, h)) slide(ctx, h, d[0]!, d[1]!);
     }
   }
   for (const h of hits('toll')) { note(s, h, 'hobbled'); pushLog(ctx, 'markTolls', { unit: U(h), ability: A(act.id) }, 'danger'); }
@@ -447,7 +449,7 @@ export function beastStart(ctx: Ctx, e: Unit): boolean {
     if (swap && once(s, e, 'relay')) { trade(ctx, e, swap); says(ctx, e, 'relay_hand'); }
   }
   if (e.defId === 'mausoleum_owl') {
-    const seen = heroes(s).filter((h) => living(h) && hasLineOfSight(s, map, e, h)).sort((p, q) => p.hp - q.hp)[0];
+    const seen = noticed(s, map, e, heroes(s)).filter((h) => living(h) && hasLineOfSight(s, map, e, h)).sort((p, q) => p.hp - q.hp)[0];
     if (seen && !holds(s, seen, 'spotted')) { note(s, seen, 'spotted'); pushLog(ctx, 'beastLends', { unit: U(e), ability: A(act.id), target: U(seen) }, 'danger'); }
   }
   return false;
@@ -536,17 +538,17 @@ export const reachNow = (s: GameState, e: Unit, a: AbilityDef): number => a.rang
 
 /** Squares it would mark from `from` with the board as it stands: only what anyone can see. */
 function zoneFor(ctx: Ctx, e: Unit, from: Unit, z: Extract<BeastAct, { kind: 'zone' }>): Cell[] {
-  const { s, map } = ctx;
+  const { s, map } = ctx, known = noticed(s, map, e, foes(s));
   const count = e.defId === 'sluice_mouth' && holds(s, e, 'half') ? 2 : e.defId === 'black_salt_alchemist' && holds(s, e, 'half') ? 1 : z.cells;
   const reach = Math.max(z.range, 1);
   const ok = (c: Cell) => markable(ctx, c) && (z.on !== 'water' || wet(ctx, c)) && !markAt(s, c, z.mark) && chebyshev(from, c) <= reach && !cellsOf(from).some((b) => same(b, c))
     && hasLineOfSight(s, map, from, c);
   const enemyOn = (c: Cell) => { const u = unitAt(s, c.x, c.y); return !!u && u.side === 'enemy' && u !== e; };
   const free = (c: Cell) => { const u = unitAt(s, c.x, c.y); return !u || u === e; };
-  const heroOn = (c: Cell) => foes(s).some((h) => cellsOf(h).some((x) => same(x, c)));
-  const prey = foes(s).filter((h) => chebyshev(from, h) <= reach + 2).sort((p, q) => chebyshev(from, p) - chebyshev(from, q) || p.hp - q.hp);
+  const heroOn = (c: Cell) => known.some((h) => cellsOf(h).some((x) => same(x, c)));
+  const prey = known.filter((h) => chebyshev(from, h) <= reach + 2).sort((p, q) => chebyshev(from, p) - chebyshev(from, q) || p.hp - q.hp);
   if (!prey.length && z.mark !== 'cover') return [];
-  const touch = (c: Cell, d = 1) => foes(s).filter((h) => chebyshev(h, c) <= d).length;
+  const touch = (c: Cell, d = 1) => known.filter((h) => chebyshev(h, c) <= d).length;
 
   if (z.line) {
     // a straight strip out from its body, toward the hero it can catch
@@ -574,7 +576,7 @@ function zoneFor(ctx: Ctx, e: Unit, from: Unit, z: Extract<BeastAct, { kind: 'zo
     // water joined to its body, spreading toward the heroes who stand in it
     const seen = new Set(cellsOf(from).map((c) => `${c.x},${c.y}`)), out: Cell[] = [];
     let edge = cellsOf(from).filter((c) => wet(ctx, c));
-    const swimmers = foes(s).filter((h) => wet(ctx, h));
+    const swimmers = known.filter((h) => wet(ctx, h));
     if (!swimmers.length || !edge.length) return [];
     const near = (c: Cell) => Math.min(...swimmers.map((h) => chebyshev(h, c)));
     while (out.length < count) {

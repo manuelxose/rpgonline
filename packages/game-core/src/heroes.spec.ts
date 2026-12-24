@@ -60,7 +60,7 @@ describe('roster', () => {
     expect(ROSTER).toHaveLength(21);
     for (const id of ROSTER) {
       const d = UNIT_DEFS[id]!;
-      expect(classesOf(id), id).toHaveLength(2);
+      expect(classesOf(id), id).toHaveLength(({ silvia: 2, dorrin: 1, inigo: 1, manveth: 1, martino: 1 } as Record<string, number>)[id] ?? 3);
       for (const a of d.abilities) expect(ABILITIES[a], a).toBeTruthy();
       const kit = startingLoadout(id);
       expect(ITEMS[kit.equipment.weapon!]?.classSkill, id).toBe(d.basic);
@@ -208,7 +208,7 @@ describe('capacities and feats at their edges', () => {
   });
   it('steady guard does not pay after a leap', () => {
     const s = game('ingrith'); at(s, 'ingrith', 3, 4); at(s, 'kael', 6, 4);
-    Object.assign(s.units.ingrith!, { cls: 'bulwark', skills: ['interception'], fatigue: 1 });
+    Object.assign(s.units.ingrith!, { cls: 'bastion', skills: ['interception'], fatigue: 1 });
     const r = applyCommand(s, P, { type: 'ability', heroId: 'ingrith', abilityId: 'interception', target: { unitId: 'kael' } });
     if (!r.ok) throw new Error(r.error);
     const before = r.state.units.ingrith!.fatigue;
@@ -230,7 +230,7 @@ describe('capacities and feats at their edges', () => {
   });
   it('the river run pays for the weapon in hand even if the class has no card for it', () => {
     const s = game('liss'), g = foes(s)[0]!; at(s, 'liss', 3, 4); at(s, g.id, 7, 4); g.hp = 90;
-    Object.assign(s.units.liss!, { cls: 'tracker', skills: [] }); s.units.liss!.equipment.weapon = 'longshot_bow';
+    Object.assign(s.units.liss!, { cls: 'veinseeker', skills: [] }); s.units.liss!.equipment.weapon = 'longshot_bow';
     const r = cast(s, 'liss', 'river_run').s;
     expect(cast(r, 'liss', 'precise_shot', { unitId: g.id }).s.units.liss!.freeAttack).toBeUndefined();
   });

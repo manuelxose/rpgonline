@@ -27,7 +27,9 @@ export { ABILITIES, ability, weaponCard, type AbilityDef } from './content/abili
 export { OMENS, BASIC_OMENS, CAMPAIGN_OMENS, type OmenDef, type OmenKind, type OmenWhen } from './content/omens';
 export { RELICS, type RelicDef } from './content/relics';
 export { setupHollow, drawOmen } from './omens';
-export { CLASSES, classesOf, type ClassDef } from './content/classes';
+export { CLASSES, SPEC_OF, LEGACY_CLASSES, classesOf, type ClassDef } from './content/classes';
+export { ZONES, type ZoneDef } from './content/zones';
+export { knows, veiled, zoneAt, zoneCells, inZone, unmet, bonusOf, rangeBonusOf, vestigesOf, respecialize, undoRespecialize, type Bonus } from './specialization';
 export { HEROES, ENEMIES, UNIT_DEFS, HERO_IDS, ROSTER, isHeroId, validParty, fillParty, type UnitDef, type HeroId, type Archetype, type Capacity } from './content/units';
 export { ITEMS, BARREL_LOOT, gearOf, marketDeck, resaleOf, startingLoadout, restoreClassGear, type ItemDef } from './content/items';
 export { CRYPT_MAP } from './content/crypt';

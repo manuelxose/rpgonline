@@ -16,7 +16,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     actionTimeout: 30_000, // fail fast on a missing/blocked control instead of hanging until the test timeout
-    launchOptions: { args: ['--ignore-gpu-blocklist'] },
+    launchOptions: { args: ['--ignore-gpu-blocklist', '--force_high_performance_gpu'] }, // with two graphics cards Chrome would take the slow one
   },
   // Uses the locally installed Chrome (PW_CHANNEL=msedge for Edge, PW_CHANNEL=chromium after `npx playwright install chromium`).
   projects: [{ name: 'chrome', use: { ...devices['Desktop Chrome'], channel: process.env['PW_CHANNEL'] ?? 'chrome', viewport: { width: 1920, height: 1080 }, locale: 'es-ES' } }],

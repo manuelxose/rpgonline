@@ -9,7 +9,7 @@ import {
 import {
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
-  canWithdraw, defenseDiceOf, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
+  canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
   attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
 import { SessionService, type Arrival } from '../core/session';
@@ -233,16 +233,17 @@ export class GameComponent {
     const u = this.selected(), s = this.view();
     if (!u || !s) return [];
     const weapon = weaponCard(u.equipment.weapon);
-    const deck = [...abilitiesOf(u)];
+    const deck = abilitiesOf(u).filter((id) => !ABILITIES[id]!.kind); // what acts by itself lies apart (standing)
     if (weapon) deck.push(weapon.id);
     const saved = this.order()[u.id] ?? [];
     const ids = [...saved.filter(id=>deck.includes(id)), ...deck.filter(id=>!saved.includes(id))];
     return ids.map((id, i) => {
       const a = ABILITIES[id]!;
-      const fatigue = fatigueCostOf(u, a), cost = actionCostOf(u, a);
+      const fatigue = fatigueCostOf(u, a), cost = actionCostOf(u, a), need = unmet(s, this.map, u, a);
       let reason = '';
       if (!this.selectedCanAct()) reason = t('notAvailable');
       else if (a.heroic && u.heroicUsed) reason = t('usedThisRound');
+      else if (need) reason = tm({ key: need, args: { ability: tc('ability:' + id) } }).replace(/\.$/, '');
       else if ((u.fatigue ?? 0) + fatigue > staminaOf(u)) reason = t('tooTired');
       else if (u.ap < cost) reason = t('notEnoughAp');
       else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
@@ -250,6 +251,38 @@ export class GameComponent {
       const rank = u.upgrades?.filter(x => x === id).length ?? 0;
       return { a, rank, cost, dice: diceOf(s, attackDiceOf(u,a,s)), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
     });
+  });
+
+  /** Passives and reactions of the hero in hand. A reaction can be held back, for free, so it does not spend fatigue. */
+  readonly standing = computed(() => {
+    const u = this.selected(), s = this.view();
+    if (!u || !s) return [];
+    return abilitiesOf(u).map((id) => ABILITIES[id]!).filter((a) => a.kind).map((a) => {
+      const held = !!u.held?.includes(a.id), spent = !!u.reacted?.includes(a.id), tired = (u.fatigue ?? 0) + (a.fatigue ?? 0) > staminaOf(u);
+      const state = a.kind === 'passive' ? t('passiveHint') : held ? t('reactionOff') : spent ? t('reactionSpent') : tired ? `${t('tooTired')}.` : t('reactionOn');
+      return { a, held, off: held || a.kind === 'reaction' && (spent || tired), state };
+    });
+  });
+  toggleHold(id: string, held: boolean) { const u = this.selected(); if (u && this.canAct()) this.send({ type: 'hold', heroId: u.id, abilityId: id, on: !held }); }
+  /** What the hero in hand carries for later: bonuses waiting for an attack, a defence or the next turn. */
+  readonly marks = computed(() => {
+    const u = this.selected(), s = this.view(), out: string[] = [];
+    if (!u || !s) return out;
+    if (u.edge) out.push(t('markEdge', { n: u.edge.damage }));
+    if (u.angle) out.push(t('markAngle', { n: u.angle.damage, name: this.unitName(u.angle.foe) }));
+    if (u.guard) out.push(t('markGuard', { n: u.guard.value }));
+    if (u.saved) out.push(t('markSaved', { n: u.saved }));
+    if (abilitiesOf(u).includes('gather_vestiges')) out.push(t('markVestiges', { n: vestigesOf(u) }));
+    if (u.stance) out.push(t(`markStance_${u.stance}`));
+    if (u.bond) out.push(t('markBond', { name: this.unitName(u.bond.to) }));
+    return out;
+  });
+  /** Lasting marks on the cell under the cursor. */
+  readonly zonesAt = computed(() => {
+    const c = this.hover(), s = this.view();
+    if (!c || !s?.zones) return [];
+    return s.zones.filter((z) => zoneCells(s, this.map, z).some((p) => p.x === c.x && p.y === c.y))
+      .map((z) => ({ id: z.id, card: Object.values(ABILITIES).find((a) => a.zone?.kind === z.kind)!.id, color: '#' + ZONES[z.kind].color.toString(16).padStart(6, '0'), by: this.unitName(z.by), until: z.until }));
   });
 
   readonly owners = computed(() => {
@@ -311,7 +344,10 @@ export class GameComponent {
     const a = ABILITIES[m.kind === 'ability' ? m.abilityId : unitDef(u).basic];
     if (!a?.dice?.length || a.style === 'support' || !this.validTargets(a, u, s).some((x) => x.unitId === foe.id)) return null;
     const attack = diceOf(s, attackDiceOf(u, a, s)), defense = diceOf(s, defenseDiceOf(foe, u));
-    const odds = profileOf(s).exactAi ? attackOdds(attack, defense, { need: neededRange(u, foe, a, this.map), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, card: a }) : null;
+    const add = bonusOf(s, this.map, u, foe, a);
+    const odds = profileOf(s).exactAi ? attackOdds(attack, defense, {
+      need: Math.max(0, neededRange(u, foe, a, this.map) - rangeBonusOf(s, this.map, u, a)), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce: (a.pierce ?? 0) + add.pierce },
+    }) : null;
     return { ability: a.id, attack, defense, odds };
   });
   pct(p: number) { return `${Math.round(p * 100)} %`; }
@@ -560,7 +596,7 @@ export class GameComponent {
       }
       if (a.targeting === 'self' && a.radius) for (const c of areaCells(this.map, u, a.radius)) cells.push({ cell: c, kind });
       const h = this.hover();
-      if (m.kind === 'ability' && h && a.radius !== undefined && a.targeting === 'area' && targets.some((tg) => tg.cell?.x === h.x && tg.cell?.y === h.y)) {
+      if (m.kind === 'ability' && h && a.radius !== undefined && (a.targeting === 'area' || a.targeting === 'cell') && targets.some((tg) => tg.cell?.x === h.x && tg.cell?.y === h.y)) {
         for (const c of areaCells(this.map, h, a.radius)) cells.push({ cell: c, kind: 'target' });
       }
     } else if (u && m.kind === 'move' && (this.selectedCanAct() || this.reach())) {
@@ -1051,6 +1087,7 @@ export class GameComponent {
   abilityName(id: string) { return tc('ability:' + id); }
   dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }
   dieInk(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.ink ?? '#fff'; }
+  abilityIcon(id: string) { return ABILITY_ICON[id] ?? 'arcane'; }
   unitName(id: string) { const u = this.view()?.units[id]; return u ? this.name(u) : id; }
   rangeText(a: AbilityDef) {
     const u = this.selected(), n = u ? abilityRange(u,a) : a.range;

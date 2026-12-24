@@ -1,7 +1,7 @@
 // The registry against the rules and against the exported files: no card without its movement, no weapon without its piece.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, HEROES, ITEMS, ROSTER, createGame } from '@aoth/game-core';
+import { ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, createGame, illustrationOf } from '@aoth/game-core';
 import { BASIC, CASTS, CLIP_STANCE, HELD, LOOKS, clipFor, missingClips, stanceOf } from './archetypes';
 import { CLIPS } from './clips';
 
@@ -20,10 +20,20 @@ describe('hero registry', () => {
   it('every card of every hero has its own entry and a clip for the weapon in hand', () => {
     for (const h of ROSTER) for (const a of HEROES[h].abilities) {
       expect(ABILITIES[a], a).toBeTruthy();
+      if (ABILITIES[a]!.kind === 'passive') continue; // always on: nobody plays it
       expect(CASTS[a], `${h}: ${a}`).toBeTruthy();
       const clip = clipFor(h, own(h), 'cast', a);
       expect(CLIPS[clip], `${h}: ${a} → ${clip}`).toBeTruthy();
       expect(CLIP_STANCE[clip] ?? own(h), `${h}: ${a}`).toBe(own(h));
+    }
+  });
+  it('every card a specialization can teach has its movement, and every card and its gear a picture on disk', () => {
+    for (const c of Object.values(CLASSES)) {
+      for (const a of [c.basic, ...c.deck.map((d) => d.ability)]) {
+        if (ABILITIES[a]!.kind !== 'passive') expect(CASTS[a], `${c.id}: ${a}`).toBeTruthy();
+        expect(existsSync(new URL(`../../../../public/assets/illustrations/${illustrationOf(a)}.webp`, import.meta.url)), a).toBe(true);
+      }
+      for (const i of c.gear) expect(existsSync(new URL(`../../../../public/assets/illustrations/${illustrationOf(i)}.webp`, import.meta.url)), i).toBe(true);
     }
   });
   it('no two weapon families share an attack, whatever card is played with whatever weapon', () => {
