@@ -14,7 +14,7 @@ De la guía del juego de tablero solo se toman **plantillas de misión**. Son es
 
 **No se toma nada más:**
 - ni los mapas ni la distribución de sus losetas;
-- ni las historias, los nombres, los personajes, los textos o las recompensas concretas;
+- ni las historias, los nombres (salvo los de enemigos, [REGLAMENTO §0](REGLAMENTO.md)), los personajes, los textos o las recompensas concretas;
 - ni las ilustraciones ni el aspecto.
 
 Cada misión de abajo combina las plantillas de una forma propia, en el mundo de Ashes of the Hollow. Ninguna repite la combinación de una misión del original.

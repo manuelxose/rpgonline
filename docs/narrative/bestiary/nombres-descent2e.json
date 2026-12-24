@@ -1,0 +1,1915 @@
+{
+  "schema_version": "1.0",
+  "proyecto": "ASHES",
+  "fecha": "2026-12-23",
+  "titulo": "Catálogo de referencias de enemigos — Descent: Journeys in the Dark, segunda edición",
+  "alcance": "Catálogo bibliográfico de todos los grupos oficiales de monstruos y perfiles de lugartenientes de las cajas y colecciones de segunda edición, con sirvientes y una selección contrastada de variantes de encuentros. No es un conjunto de cartas comerciales reproducidas ni un bestiario de producción.",
+  "resumen": {
+    "grupos_monstruo": 56,
+    "perfiles_lugartenientes": 20,
+    "personajes_lugartenientes_distintos": 19,
+    "sirvientes": 2,
+    "referencias_principales": 78,
+    "variantes_encuentro_documentadas": 6,
+    "total_registros": 84,
+    "registros_de_auditoria_previa_reconocidos": 29,
+    "referencias_principales_adicionales": 49
+  },
+  "criterios": [
+    "Los rangos normal y élite y los actos I y II no duplican el grupo de monstruo.",
+    "Ariad y Queen Ariad son dos perfiles de una misma identidad.",
+    "Los roles tácticos son etiquetas interpretativas, no reglas o habilidades oficiales.",
+    "Las descripciones son síntesis en español, no descripciones de escultura ni texto de carta.",
+    "Las variantes de campaña con nombre propio no constituyen una lista exhaustiva de todos los encuentros físicos o digitales; no se han recuperado los fotogramas de las cartas mostradas.",
+    "Los nombres se conservan en inglés para localizar las fuentes; no se afirma una traducción oficial al español.",
+    "Los nombres se conservan para usarlos en las campañas (decisión del 24/12/2026, REGLAMENTO §0); diseños visuales, lore, comportamientos y estadísticas, originales."
+  ],
+  "cobertura_productos": [
+    {
+      "producto": "Juego base",
+      "tipo": "juego_base",
+      "grupos_monstruo": 9,
+      "perfiles_lugartenientes_nuevos": 6,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Lair of the Wyrm",
+      "tipo": "expansion_campana",
+      "grupos_monstruo": 2,
+      "perfiles_lugartenientes_nuevos": 1,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Labyrinth of Ruin",
+      "tipo": "expansion_campana",
+      "grupos_monstruo": 4,
+      "perfiles_lugartenientes_nuevos": 4,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "The Trollfens",
+      "tipo": "expansion_campana",
+      "grupos_monstruo": 2,
+      "perfiles_lugartenientes_nuevos": 1,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Shadow of Nerekhall",
+      "tipo": "expansion_campana",
+      "grupos_monstruo": 4,
+      "perfiles_lugartenientes_nuevos": 4,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Manor of Ravens",
+      "tipo": "expansion_campana",
+      "grupos_monstruo": 2,
+      "perfiles_lugartenientes_nuevos": 1,
+      "sirvientes_nuevos": 1
+    },
+    {
+      "producto": "Mists of Bilehall",
+      "tipo": "expansion_campana",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 3,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "The Chains that Rust",
+      "tipo": "expansion_campana",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 1
+    },
+    {
+      "producto": "Oath of the Outcast",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Crown of Destiny",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Crusade of the Forgotten",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Guardians of Deephall",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Visions of Dawn",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Bonds of the Wild",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Treaty of Champions",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Stewards of the Secret",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    },
+    {
+      "producto": "Shards of Everdark",
+      "tipo": "coleccion_heroes_monstruos",
+      "grupos_monstruo": 3,
+      "perfiles_lugartenientes_nuevos": 0,
+      "sirvientes_nuevos": 0
+    }
+  ],
+  "otros_productos_y_modos": [
+    {
+      "producto": "Conversion Kit",
+      "nota": "25 perfiles de monstruos heredados de primera edición y reeditados en colecciones posteriores. No se contabilizan como especies adicionales.",
+      "fuente": "https://descent.arranfrance.com/"
+    },
+    {
+      "producto": "Lieutenant Packs",
+      "nota": "Versiones de agente y miniaturas de personajes existentes: no se duplican las identidades.",
+      "fuente": "https://wiki.descent-community.org/Lieutenant"
+    },
+    {
+      "producto": "Heirs of Blood",
+      "nota": "Campaña con grupos y lugartenientes existentes; Urthko se incluye como variante identificada.",
+      "fuente": "https://www.rulespal.com/descent-heirs-of-blood/rulebook"
+    },
+    {
+      "producto": "Forgotten Souls",
+      "nota": "Aventura cooperativa con monstruos existentes; incluye Tharn como variante identificada.",
+      "fuente": "https://wiki.descent-community.org/Shadow_Dragon"
+    },
+    {
+      "producto": "Nature's Ire",
+      "nota": "Aventura cooperativa basada en grupos existentes.",
+      "fuente": "https://www.fantasyflightgames.com/en/news/2014/12/18/natures-ire/"
+    },
+    {
+      "producto": "Dark Elements",
+      "nota": "Aventura cooperativa que utiliza grupos existentes del juego base y Lair of the Wyrm.",
+      "fuente": "https://www.fantasyflightgames.com/en/products/descent-journeys-in-the-dark-second-edition/products/dark-elements/"
+    },
+    {
+      "producto": "Road to Legend",
+      "nota": "Modo digital con monstruos singulares y reglas de encuentro. No se ha realizado una extracción exhaustiva de todas sus campañas y nombres internos.",
+      "fuente": "https://images-cdn.fantasyflightgames.com/filer_public/31/dc/31dc4777-9bfe-49b5-8bd9-687901790454/road_to_legend_rules.pdf"
+    },
+    {
+      "producto": "Lost Legends",
+      "nota": "Ampliación de clases de héroe, no añade grupos de monstruos al catálogo."
+    },
+    {
+      "producto": "Sands of the Past",
+      "nota": "Expansión comunitaria no oficial; excluida del alcance."
+    }
+  ],
+  "fuentes": {
+    "productos": "https://www.fantasyflightgames.com/en/products/descent-journeys-in-the-dark-second-edition/",
+    "monstruos": "https://wiki.descent-community.org/Monster",
+    "monstruos_actos": "https://descent2e.wiki/monsters/",
+    "lugartenientes": "https://wiki.descent-community.org/Lieutenant",
+    "colecciones_y_duplicados": "https://descent.arranfrance.com/",
+    "manor": "https://www.fantasyflightgames.com/en/products/descent-journeys-in-the-dark-second-edition/products/manor-of-ravens/",
+    "raven": "https://wiki.descent-community.org/Raven_Flock",
+    "scourge": "https://www.fantasyflightgames.com/en/news/2016/6/21/the-scourge-1/",
+    "chains": "https://cdn.svc.asmodee.net/production-fantasyflightgames/uploads/2026/09/dj44_rulebook_web.pdf",
+    "everdark": "https://www.fantasyflightgames.com/en/news/2016/2/3/shards-of-everdark/",
+    "ettin": "https://wiki.descent-community.org/Ettin",
+    "trollfens": "https://www.rulespal.com/descent-the-trollfens/rulebook",
+    "heirs": "https://www.rulespal.com/descent-heirs-of-blood/rulebook",
+    "shadow_dragon": "https://wiki.descent-community.org/Shadow_Dragon",
+    "nature": "https://www.fantasyflightgames.com/en/news/2014/12/18/natures-ire/",
+    "dark_elements": "https://www.fantasyflightgames.com/en/products/descent-journeys-in-the-dark-second-edition/products/dark-elements/",
+    "road": "https://images-cdn.fantasyflightgames.com/filer_public/31/dc/31dc4777-9bfe-49b5-8bd9-687901790454/road_to_legend_rules.pdf"
+  },
+  "registros": [
+    {
+      "id": "grupo_monstruo-barghest",
+      "nombre_referencia": "Barghest",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Bestia sobrenatural",
+      "descripcion": "Sabueso monstruoso asociado a la noche y a la intimidación.",
+      "rol_tactico_orientativo": "Acechador",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-03",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-cave-spider",
+      "nombre_referencia": "Cave Spider",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Arácnido",
+      "descripcion": "Araña de cavernas que caza en grupo y atrapa a sus víctimas.",
+      "rol_tactico_orientativo": "Control de movimiento",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-22",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-elemental",
+      "nombre_referencia": "Elemental",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Espíritu elemental",
+      "descripcion": "Manifestación de las fuerzas de la naturaleza.",
+      "rol_tactico_orientativo": "Control de área",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-28",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-ettin",
+      "nombre_referencia": "Ettin",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Gigante",
+      "descripcion": "Gigante bicéfalo de enorme fuerza física.",
+      "rol_tactico_orientativo": "Bruto de choque",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-18",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-flesh-moulder",
+      "nombre_referencia": "Flesh Moulder",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Hechicero",
+      "descripcion": "Practicante de magia prohibida relacionada con la transformación del cuerpo.",
+      "rol_tactico_orientativo": "Apoyo",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-25",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-goblin-archer",
+      "nombre_referencia": "Goblin Archer",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Humanoide",
+      "descripcion": "Arquero goblin pequeño, oportunista y escurridizo.",
+      "rol_tactico_orientativo": "Hostigador a distancia",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-02",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-merriod",
+      "nombre_referencia": "Merriod",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Bestia acuática",
+      "descripcion": "Monstruo lacustre con tentáculos.",
+      "rol_tactico_orientativo": "Control de proximidad",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-16",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-shadow-dragon",
+      "nombre_referencia": "Shadow Dragon",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Dragón",
+      "descripcion": "Gran dragón asociado a las tinieblas.",
+      "rol_tactico_orientativo": "Amenaza pesada",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-20",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-zombie",
+      "nombre_referencia": "Zombie",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "No muerto",
+      "descripcion": "Cadáver animado que persigue a los vivos.",
+      "rol_tactico_orientativo": "Desgaste",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-21",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-fire-imps",
+      "nombre_referencia": "Fire Imps",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Lair of the Wyrm",
+      "familia_descriptiva": "Demonio menor",
+      "descripcion": "Pequeñas criaturas infernales vinculadas al fuego.",
+      "rol_tactico_orientativo": "Daño zonal",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-hybrid-sentinel",
+      "nombre_referencia": "Hybrid Sentinel",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Lair of the Wyrm",
+      "familia_descriptiva": "Híbrido dracónico",
+      "descripcion": "Combatiente alado de naturaleza parcialmente dracónica.",
+      "rol_tactico_orientativo": "Asalto móvil",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-arachyura",
+      "nombre_referencia": "Arachyura",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Labyrinth of Ruin",
+      "familia_descriptiva": "Arácnido mutado",
+      "descripcion": "Arácnido gigante con rasgos de crustáceo.",
+      "rol_tactico_orientativo": "Guardián",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-carrion-drake",
+      "nombre_referencia": "Carrion Drake",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Labyrinth of Ruin",
+      "familia_descriptiva": "Draco",
+      "descripcion": "Reptil carroñero asociado a la putrefacción.",
+      "rol_tactico_orientativo": "Desgaste",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-goblin-witcher",
+      "nombre_referencia": "Goblin Witcher",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Labyrinth of Ruin",
+      "familia_descriptiva": "Humanoide mágico",
+      "descripcion": "Goblin que recurre a maldiciones y brujería.",
+      "rol_tactico_orientativo": "Debilitador",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-volucrix-reaver",
+      "nombre_referencia": "Volucrix Reaver",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Labyrinth of Ruin",
+      "familia_descriptiva": "Insectoide",
+      "descripcion": "Insectoide depredador protegido por quitina.",
+      "rol_tactico_orientativo": "Asalto",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-harpy",
+      "nombre_referencia": "Harpy",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "The Trollfens",
+      "familia_descriptiva": "Híbrido aviar",
+      "descripcion": "Criatura humanoide alada que se agrupa para cazar.",
+      "rol_tactico_orientativo": "Flanqueo",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-plague-worm",
+      "nombre_referencia": "Plague Worm",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "The Trollfens",
+      "familia_descriptiva": "Bestia subterránea",
+      "descripcion": "Gusano excavador portador de enfermedades.",
+      "rol_tactico_orientativo": "Desgaste y emboscada",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-changeling",
+      "nombre_referencia": "Changeling",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Shadow of Nerekhall",
+      "familia_descriptiva": "Demonio",
+      "descripcion": "Entidad sobrenatural capaz de hacerse pasar por un habitante corriente.",
+      "rol_tactico_orientativo": "Infiltración y alteraciones",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-26",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-ironbound",
+      "nombre_referencia": "Ironbound",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Shadow of Nerekhall",
+      "familia_descriptiva": "Constructo",
+      "descripcion": "Autómata de metal animado mediante magia.",
+      "rol_tactico_orientativo": "Protector",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-27",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-rat-swarm",
+      "nombre_referencia": "Rat Swarm",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Shadow of Nerekhall",
+      "familia_descriptiva": "Enjambre",
+      "descripcion": "Concentración de ratas que actúan como una sola amenaza.",
+      "rol_tactico_orientativo": "Saturación",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-19",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-ynfernael-hulk",
+      "nombre_referencia": "Ynfernael Hulk",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Shadow of Nerekhall",
+      "familia_descriptiva": "Demonio",
+      "descripcion": "Criatura infernal corpulenta y agresiva.",
+      "rol_tactico_orientativo": "Choque",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-29",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-bandit",
+      "nombre_referencia": "Bandit",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Manor of Ravens",
+      "familia_descriptiva": "Humanoide",
+      "descripcion": "Saqueador humano atraído por el botín.",
+      "rol_tactico_orientativo": "Hostigador",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-wraith",
+      "nombre_referencia": "Wraith",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Manor of Ravens",
+      "familia_descriptiva": "Espectro",
+      "descripcion": "Aparición hostil vinculada al terror.",
+      "rol_tactico_orientativo": "Desmoralizador",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-bone-horror",
+      "nombre_referencia": "Bone Horror",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Mists of Bilehall",
+      "familia_descriptiva": "No muerto",
+      "descripcion": "Agregado de huesos animados.",
+      "rol_tactico_orientativo": "Alcance y persecución",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-23",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-broodwalker",
+      "nombre_referencia": "Broodwalker",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Mists of Bilehall",
+      "familia_descriptiva": "No muerto parasitado",
+      "descripcion": "Cuerpo muerto movilizado por una colonia de insectos.",
+      "rol_tactico_orientativo": "Desgaste",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-17",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-reanimate",
+      "nombre_referencia": "Reanimate",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Mists of Bilehall",
+      "familia_descriptiva": "No muerto",
+      "descripcion": "Soldado esquelético devuelto al movimiento por la necromancia.",
+      "rol_tactico_orientativo": "Infantería de formación",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": "REF-15",
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-marrow-priest",
+      "nombre_referencia": "Marrow Priest",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "The Chains that Rust",
+      "familia_descriptiva": "No muerto mágico",
+      "descripcion": "Figura sacerdotal de naturaleza ósea y poderes sobrenaturales.",
+      "rol_tactico_orientativo": "Control",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/",
+        "https://cdn.svc.asmodee.net/production-fantasyflightgames/uploads/2026/09/dj44_rulebook_web.pdf"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-shambling-colossus",
+      "nombre_referencia": "Shambling Colossus",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "The Chains that Rust",
+      "familia_descriptiva": "Constructo no muerto",
+      "descripcion": "Coloso artificial ensamblado con restos y materiales recuperados.",
+      "rol_tactico_orientativo": "Tanque",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/",
+        "https://cdn.svc.asmodee.net/production-fantasyflightgames/uploads/2026/09/dj44_rulebook_web.pdf"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-the-dispossessed",
+      "nombre_referencia": "The Dispossessed",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "The Chains that Rust",
+      "familia_descriptiva": "Espectro",
+      "descripcion": "Espíritus hostiles que persiguen a los vivos.",
+      "rol_tactico_orientativo": "Acoso individual",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/",
+        "https://cdn.svc.asmodee.net/production-fantasyflightgames/uploads/2026/09/dj44_rulebook_web.pdf"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-bane-spider",
+      "nombre_referencia": "Bane Spider",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Oath of the Outcast",
+      "familia_descriptiva": "Arácnido",
+      "descripcion": "Araña gigantesca asociada a toxinas.",
+      "rol_tactico_orientativo": "Control a distancia",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-beastman",
+      "nombre_referencia": "Beastman",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Oath of the Outcast",
+      "familia_descriptiva": "Humanoide bestial",
+      "descripcion": "Guerrero de rasgos humanos y animales.",
+      "rol_tactico_orientativo": "Infantería de asalto",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-razorwing",
+      "nombre_referencia": "Razorwing",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Oath of the Outcast",
+      "familia_descriptiva": "Bestia voladora",
+      "descripcion": "Depredador aéreo que se abalanza sobre sus presas.",
+      "rol_tactico_orientativo": "Ataque relámpago",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-chaos-beast",
+      "nombre_referencia": "Chaos Beast",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Crown of Destiny",
+      "familia_descriptiva": "Aberración",
+      "descripcion": "Ente cambiante de origen misterioso.",
+      "rol_tactico_orientativo": "Amenaza adaptable",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-giant",
+      "nombre_referencia": "Giant",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Crown of Destiny",
+      "familia_descriptiva": "Gigante",
+      "descripcion": "Gigante de fuerza descomunal.",
+      "rol_tactico_orientativo": "Control de frente",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-lava-beetle",
+      "nombre_referencia": "Lava Beetle",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Crown of Destiny",
+      "familia_descriptiva": "Insecto elemental",
+      "descripcion": "Escarabajo que produce calor extremo.",
+      "rol_tactico_orientativo": "Daño de área",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-golem",
+      "nombre_referencia": "Golem",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Crusade of the Forgotten",
+      "familia_descriptiva": "Constructo",
+      "descripcion": "Guardián artificial endurecido por la magia.",
+      "rol_tactico_orientativo": "Tanque",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-medusa",
+      "nombre_referencia": "Medusa",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Crusade of the Forgotten",
+      "familia_descriptiva": "Monstruo reptiliano",
+      "descripcion": "Criatura de aspecto serpentino con poderes incapacitantes.",
+      "rol_tactico_orientativo": "Control",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-sorcerer",
+      "nombre_referencia": "Sorcerer",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Crusade of the Forgotten",
+      "familia_descriptiva": "Hechicero",
+      "descripcion": "Mago hostil de excepcional poder oscuro.",
+      "rol_tactico_orientativo": "Artillería mágica",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-crypt-dragon",
+      "nombre_referencia": "Crypt Dragon",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Guardians of Deephall",
+      "familia_descriptiva": "Dragón",
+      "descripcion": "Dragón asociado a tumbas y fuerzas sobrenaturales.",
+      "rol_tactico_orientativo": "Terror a distancia",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-dark-priest",
+      "nombre_referencia": "Dark Priest",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Guardians of Deephall",
+      "familia_descriptiva": "Humanoide mágico",
+      "descripcion": "Sacerdote consagrado a poderes malignos.",
+      "rol_tactico_orientativo": "Apoyo y desgaste",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-wendigo",
+      "nombre_referencia": "Wendigo",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Guardians of Deephall",
+      "familia_descriptiva": "Bestia sobrenatural",
+      "descripcion": "Depredador del frío que acecha a sus presas.",
+      "rol_tactico_orientativo": "Emboscador",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-manticore",
+      "nombre_referencia": "Manticore",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Visions of Dawn",
+      "familia_descriptiva": "Bestia híbrida",
+      "descripcion": "Monstruo alado con una cola venenosa.",
+      "rol_tactico_orientativo": "Artillería móvil",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-ogre",
+      "nombre_referencia": "Ogre",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Visions of Dawn",
+      "familia_descriptiva": "Gigante",
+      "descripcion": "Humanoide gigantesco de gran fuerza.",
+      "rol_tactico_orientativo": "Bruto",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-troll",
+      "nombre_referencia": "Troll",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Visions of Dawn",
+      "familia_descriptiva": "Gigante",
+      "descripcion": "Criatura corpulenta y torpe de las regiones salvajes.",
+      "rol_tactico_orientativo": "Bruto resistente",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-deep-elf",
+      "nombre_referencia": "Deep Elf",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Bonds of the Wild",
+      "familia_descriptiva": "Humanoide",
+      "descripcion": "Elfo subterráneo especializado en el combate furtivo.",
+      "rol_tactico_orientativo": "Asesino",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-hellhound",
+      "nombre_referencia": "Hellhound",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Bonds of the Wild",
+      "familia_descriptiva": "Bestia infernal",
+      "descripcion": "Sabueso infernal relacionado con las llamas.",
+      "rol_tactico_orientativo": "Asalto",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-kobold",
+      "nombre_referencia": "Kobold",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Bonds of the Wild",
+      "familia_descriptiva": "Humanoide",
+      "descripcion": "Criatura pequeña que resulta más peligrosa en grupo.",
+      "rol_tactico_orientativo": "Enjambre",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-crow-hag",
+      "nombre_referencia": "Crow Hag",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Treaty of Champions",
+      "familia_descriptiva": "Bruja",
+      "descripcion": "Hechicera vinculada a pestilencias y malos augurios.",
+      "rol_tactico_orientativo": "Desgaste a distancia",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-demon-lord",
+      "nombre_referencia": "Demon Lord",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Treaty of Champions",
+      "familia_descriptiva": "Demonio mayor",
+      "descripcion": "Entidad demoníaca de gran poder.",
+      "rol_tactico_orientativo": "Amenaza pesada mágica",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-skeleton-archer",
+      "nombre_referencia": "Skeleton Archer",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Treaty of Champions",
+      "familia_descriptiva": "No muerto",
+      "descripcion": "Arquero esquelético animado por magia.",
+      "rol_tactico_orientativo": "Tirador",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-blood-ape",
+      "nombre_referencia": "Blood Ape",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Stewards of the Secret",
+      "familia_descriptiva": "Bestia",
+      "descripcion": "Primate salvaje de las junglas.",
+      "rol_tactico_orientativo": "Asalto móvil",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-ferrox",
+      "nombre_referencia": "Ferrox",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Stewards of the Secret",
+      "familia_descriptiva": "Bestia monstruosa",
+      "descripcion": "Depredador sobrenatural que se nutre de la energía ajena.",
+      "rol_tactico_orientativo": "Drenaje",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-naga",
+      "nombre_referencia": "Naga",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Stewards of the Secret",
+      "familia_descriptiva": "Serpentino mágico",
+      "descripcion": "Serpiente inteligente con aptitudes mágicas.",
+      "rol_tactico_orientativo": "Control y apoyo",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-dark-minotaur",
+      "nombre_referencia": "Dark Minotaur",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Shards of Everdark",
+      "familia_descriptiva": "Humanoide bestial",
+      "descripcion": "Minotauro vinculado a la magia oscura.",
+      "rol_tactico_orientativo": "Asalto y alteraciones",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/",
+        "https://www.fantasyflightgames.com/en/news/2016/2/3/shards-of-everdark/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-ice-wyrm",
+      "nombre_referencia": "Ice Wyrm",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Shards of Everdark",
+      "familia_descriptiva": "Draco",
+      "descripcion": "Draco sin alas adaptado al frío.",
+      "rol_tactico_orientativo": "Control pesado",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/",
+        "https://www.fantasyflightgames.com/en/news/2016/2/3/shards-of-everdark/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "grupo_monstruo-shade",
+      "nombre_referencia": "Shade",
+      "categoria": "grupo_monstruo",
+      "producto_origen": "Shards of Everdark",
+      "familia_descriptiva": "Espectro",
+      "descripcion": "Alma errante de naturaleza hostil.",
+      "rol_tactico_orientativo": "Acoso",
+      "fuentes": [
+        "https://wiki.descent-community.org/Monster",
+        "https://descent2e.wiki/monsters/",
+        "https://www.fantasyflightgames.com/en/news/2016/2/3/shards-of-everdark/"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "variantes_catalogadas": [
+        "normal",
+        "elite"
+      ],
+      "actos": [
+        "I",
+        "II"
+      ]
+    },
+    {
+      "id": "lugarteniente-sir-alric-farrow",
+      "nombre_referencia": "Sir Alric Farrow",
+      "categoria": "lugarteniente",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Caballero sobrenatural",
+      "descripcion": "Caballero de la familia Farrow asociado al retorno de los muertos.",
+      "rol_tactico_orientativo": "Jefe cuerpo a cuerpo",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-07",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-belthir",
+      "nombre_referencia": "Belthir",
+      "categoria": "lugarteniente",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Híbrido dracónico",
+      "descripcion": "Mercenario veterano de naturaleza dracónica.",
+      "rol_tactico_orientativo": "Jefe móvil",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-09",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-lady-eliza-farrow",
+      "nombre_referencia": "Lady Eliza Farrow",
+      "categoria": "lugarteniente",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Vampiro",
+      "descripcion": "Aristócrata vampírica que combina influencia personal y poder sobrenatural.",
+      "rol_tactico_orientativo": "Jefa de control",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-06",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-lord-merick-farrow",
+      "nombre_referencia": "Lord Merick Farrow",
+      "categoria": "lugarteniente",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Hechicero",
+      "descripcion": "Noble que busca devolver a su hermano a la vida recurriendo a prácticas prohibidas.",
+      "rol_tactico_orientativo": "Jefe mágico",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-10",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-splig",
+      "nombre_referencia": "Splig",
+      "categoria": "lugarteniente",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Goblin",
+      "descripcion": "Caudillo goblin que combina cobardía y fuerza.",
+      "rol_tactico_orientativo": "Jefe de grupo",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-01",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-baron-zachareth",
+      "nombre_referencia": "Baron Zachareth",
+      "categoria": "lugarteniente",
+      "producto_origen": "Juego base",
+      "familia_descriptiva": "Noble antagonista",
+      "descripcion": "Barón ambicioso cuya influencia se apoya en el engaño.",
+      "rol_tactico_orientativo": "Jefe de mando",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-08",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-valyndra",
+      "nombre_referencia": "Valyndra",
+      "categoria": "lugarteniente",
+      "producto_origen": "Lair of the Wyrm",
+      "familia_descriptiva": "Dragón",
+      "descripcion": "Reina dracónica asociada a la codicia.",
+      "rol_tactico_orientativo": "Jefa pesada",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-ariad",
+      "nombre_referencia": "Ariad",
+      "categoria": "lugarteniente",
+      "producto_origen": "Labyrinth of Ruin",
+      "familia_descriptiva": "Hechicera",
+      "descripcion": "Hechicera antagonista vinculada al poder de la oscuridad.",
+      "rol_tactico_orientativo": "Jefa de control",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-queen-ariad",
+      "nombre_referencia": "Queen Ariad",
+      "categoria": "lugarteniente",
+      "producto_origen": "Labyrinth of Ruin",
+      "familia_descriptiva": "Forma alternativa",
+      "descripcion": "Transformación monstruosa de Ariad; no es un personaje distinto.",
+      "rol_tactico_orientativo": "Jefa de fase final",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "misma_identidad_que": "lugarteniente-ariad"
+    },
+    {
+      "id": "lugarteniente-raythen",
+      "nombre_referencia": "Raythen",
+      "categoria": "lugarteniente",
+      "producto_origen": "Labyrinth of Ruin",
+      "familia_descriptiva": "Enano",
+      "descripcion": "Superviviente de una expedición cuya lealtad puede ser ambigua.",
+      "rol_tactico_orientativo": "Combatiente singular",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "nota": "Personaje singular con papel variable; no siempre es enemigo."
+    },
+    {
+      "id": "lugarteniente-serena",
+      "nombre_referencia": "Serena",
+      "categoria": "lugarteniente",
+      "producto_origen": "Labyrinth of Ruin",
+      "familia_descriptiva": "Sacerdotisa",
+      "descripcion": "Sacerdotisa devota implicada en el conflicto de la campaña.",
+      "rol_tactico_orientativo": "Apoyo singular",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica",
+      "nota": "Personaje singular con papel variable; no siempre es enemigo."
+    },
+    {
+      "id": "lugarteniente-bol-goreth",
+      "nombre_referencia": "Bol'Goreth",
+      "categoria": "lugarteniente",
+      "producto_origen": "The Trollfens",
+      "familia_descriptiva": "Troll",
+      "descripcion": "Gran troll caracterizado por su violencia destructiva.",
+      "rol_tactico_orientativo": "Jefe bruto",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-gargan-mirklace",
+      "nombre_referencia": "Gargan Mirklace",
+      "categoria": "lugarteniente",
+      "producto_origen": "Shadow of Nerekhall",
+      "familia_descriptiva": "Demonio",
+      "descripcion": "Señor demoníaco que representa una amenaza de alto nivel.",
+      "rol_tactico_orientativo": "Jefe sobrenatural",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-11",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-rylan-olliven",
+      "nombre_referencia": "Rylan Olliven",
+      "categoria": "lugarteniente",
+      "producto_origen": "Shadow of Nerekhall",
+      "familia_descriptiva": "Humano",
+      "descripcion": "Funcionario cuya reputación encubre alianzas desleales.",
+      "rol_tactico_orientativo": "Jefe de intriga",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-13",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-tristayne-olliven",
+      "nombre_referencia": "Tristayne Olliven",
+      "categoria": "lugarteniente",
+      "producto_origen": "Shadow of Nerekhall",
+      "familia_descriptiva": "Mago no muerto",
+      "descripcion": "Hechicero que ha trascendido la mortalidad.",
+      "rol_tactico_orientativo": "Jefe mágico",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-24",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-verminous",
+      "nombre_referencia": "Verminous",
+      "categoria": "lugarteniente",
+      "producto_origen": "Shadow of Nerekhall",
+      "familia_descriptiva": "Humanoide monstruoso",
+      "descripcion": "Caudillo de las criaturas rata de la ciudad subterránea.",
+      "rol_tactico_orientativo": "Jefe de horda",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": "REF-12",
+      "uso": "referencia_bibliografica",
+      "nota_auditoria": "La identificación de la carta mostrada originalmente era provisional; la existencia del nombre en el catálogo oficial está contrastada."
+    },
+    {
+      "id": "lugarteniente-skarn",
+      "nombre_referencia": "Skarn",
+      "categoria": "lugarteniente",
+      "producto_origen": "Manor of Ravens",
+      "familia_descriptiva": "Constructo",
+      "descripcion": "Autómata mágico surgido tras la muerte de un poderoso mago.",
+      "rol_tactico_orientativo": "Jefe guardián",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant"
+      ],
+      "auditoria_previa_id": null,
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "lugarteniente-ardus-ix-erebus",
+      "nombre_referencia": "Ardus Ix'Erebus",
+      "categoria": "lugarteniente",
+      "producto_origen": "Mists of Bilehall",
+      "familia_descriptiva": "No muerto",
+      "descripcion": "Veterano de siglos de guerra y experiencia militar.",
+      "rol_tactico_orientativo": "Jefe táctico",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant",
+        "https://www.fantasyflightgames.com/en/news/2016/6/21/the-scourge-1/"
+      ],
+      "auditoria_previa_id": "REF-14",
+      "uso": "referencia_bibliografica",
+      "reaparece_en": [
+        "The Chains that Rust"
+      ]
+    },
+    {
+      "id": "lugarteniente-kyndrithul",
+      "nombre_referencia": "Kyndrithul",
+      "categoria": "lugarteniente",
+      "producto_origen": "Mists of Bilehall",
+      "familia_descriptiva": "Vampiro",
+      "descripcion": "Vampiro conocido por su dominio de la hechicería.",
+      "rol_tactico_orientativo": "Jefe mágico",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant",
+        "https://www.fantasyflightgames.com/en/news/2016/6/21/the-scourge-1/"
+      ],
+      "auditoria_previa_id": "REF-05",
+      "uso": "referencia_bibliografica",
+      "reaparece_en": [
+        "The Chains that Rust"
+      ]
+    },
+    {
+      "id": "lugarteniente-zarihell",
+      "nombre_referencia": "Zarihell",
+      "categoria": "lugarteniente",
+      "producto_origen": "Mists of Bilehall",
+      "familia_descriptiva": "Elfa hechicera",
+      "descripcion": "Elfa ancestral que ejerce poder sobre las almas de los difuntos.",
+      "rol_tactico_orientativo": "Jefa espectral",
+      "fuentes": [
+        "https://wiki.descent-community.org/Lieutenant",
+        "https://www.fantasyflightgames.com/en/news/2016/6/21/the-scourge-1/"
+      ],
+      "auditoria_previa_id": "REF-04",
+      "uso": "referencia_bibliografica",
+      "reaparece_en": [
+        "The Chains that Rust"
+      ]
+    },
+    {
+      "id": "sirviente-raven-flock",
+      "nombre_referencia": "Raven Flock",
+      "categoria": "sirviente",
+      "producto_origen": "Manor of Ravens",
+      "familia_descriptiva": "Enjambre aviar",
+      "descripcion": "Grupo de cuervos invocado al servicio del antagonista.",
+      "rol_tactico_orientativo": "Acoso y apoyo",
+      "fuentes": [
+        "https://www.fantasyflightgames.com/en/products/descent-journeys-in-the-dark-second-edition/products/manor-of-ravens/",
+        "https://wiki.descent-community.org/Raven_Flock"
+      ],
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "sirviente-scourge",
+      "nombre_referencia": "The Scourge",
+      "categoria": "sirviente",
+      "producto_origen": "The Chains that Rust",
+      "familia_descriptiva": "Espectro invocado",
+      "descripcion": "Espíritu vengativo surgido de una criatura caída.",
+      "rol_tactico_orientativo": "Desgaste y presión",
+      "fuentes": [
+        "https://www.fantasyflightgames.com/en/news/2016/6/21/the-scourge-1/"
+      ],
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "encuentro-mauler",
+      "nombre_referencia": "Mauler",
+      "categoria": "variante_de_encuentro",
+      "grupo_base_id": "grupo_monstruo-ettin",
+      "grupo_base": "Ettin",
+      "producto_o_encuentro": "Juego base",
+      "descripcion": "Ettin singular de la misión First Blood.",
+      "fuentes": [
+        "https://wiki.descent-community.org/Ettin"
+      ],
+      "nota": "No constituye un grupo de monstruos ni una carta base adicional.",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "encuentro-zak-n-jak",
+      "nombre_referencia": "Zak'n'Jak",
+      "categoria": "variante_de_encuentro",
+      "grupo_base_id": "grupo_monstruo-ettin",
+      "grupo_base": "Ettin",
+      "producto_o_encuentro": "The Twin Idols, Part I",
+      "descripcion": "Ettin individualizado en esa aventura.",
+      "fuentes": [
+        "https://wiki.descent-community.org/Ettin"
+      ],
+      "nota": "No constituye un grupo de monstruos ni una carta base adicional.",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "encuentro-chi-kriy",
+      "nombre_referencia": "Chi'kriy",
+      "categoria": "variante_de_encuentro",
+      "grupo_base_id": "grupo_monstruo-harpy",
+      "grupo_base": "Harpy",
+      "producto_o_encuentro": "The Trollfens",
+      "descripcion": "Harpía de élite individualizada, con resistencia especial en el encuentro.",
+      "fuentes": [
+        "https://www.rulespal.com/descent-the-trollfens/rulebook"
+      ],
+      "nota": "No constituye un grupo de monstruos ni una carta base adicional.",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "encuentro-grug-nik",
+      "nombre_referencia": "Grug'nik",
+      "categoria": "variante_de_encuentro",
+      "grupo_base_id": "grupo_monstruo-ettin",
+      "grupo_base": "Ettin",
+      "producto_o_encuentro": "The Trollfens",
+      "descripcion": "Ettin de élite con nombre propio.",
+      "fuentes": [
+        "https://www.rulespal.com/descent-the-trollfens/rulebook"
+      ],
+      "nota": "No constituye un grupo de monstruos ni una carta base adicional.",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "encuentro-urthko",
+      "nombre_referencia": "Urthko",
+      "categoria": "variante_de_encuentro",
+      "grupo_base_id": "grupo_monstruo-barghest",
+      "grupo_base": "Barghest",
+      "producto_o_encuentro": "Heirs of Blood",
+      "descripcion": "Barghest de élite que protagoniza un encuentro de campaña.",
+      "fuentes": [
+        "https://www.rulespal.com/descent-heirs-of-blood/rulebook"
+      ],
+      "nota": "No constituye un grupo de monstruos ni una carta base adicional.",
+      "uso": "referencia_bibliografica"
+    },
+    {
+      "id": "encuentro-tharn",
+      "nombre_referencia": "Tharn",
+      "categoria": "variante_de_encuentro",
+      "grupo_base_id": "grupo_monstruo-shadow-dragon",
+      "grupo_base": "Shadow Dragon",
+      "producto_o_encuentro": "Forgotten Souls",
+      "descripcion": "Dragón antagonista principal de la aventura cooperativa.",
+      "fuentes": [
+        "https://wiki.descent-community.org/Shadow_Dragon"
+      ],
+      "nota": "No constituye un grupo de monstruos ni una carta base adicional.",
+      "uso": "referencia_bibliografica"
+    }
+  ]
+}

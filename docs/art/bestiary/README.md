@@ -13,7 +13,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 
 | Referencia | Figura propia | Id | Variantes | Huella | Triángulos | Clips | Estado |
 |---|---|---|---|---|---|---|---|
-| REF-01 | Splig, Rey de todos los goblins | `splig` | figura anterior conservada; su nombre coincide con el de un personaje comercial: conviene cambiarlo | 1×1 (reglas; la referencia no da tamaño) | 31.652 | 26 | YA EN EL JUEGO |
+| REF-01 | Splig, Rey de todos los goblins | `splig` | figura anterior conservada; su nombre se conserva (REGLAMENTO §0) | 1×1 (reglas; la referencia no da tamaño) | 31.652 | 26 | YA EN EL JUEGO |
 | REF-02 | Arquero Goblin, Saqueador del bosque | `goblin_archer` | figura anterior conservada; normal y capitán comparten malla | 1×1 (inventario) | 30.343 | 26 | YA EN EL JUEGO |
 | REF-03 | Barghest, Bestia de la guarida | `barghest` | figura anterior conservada, bípeda; normal y capitán comparten malla | 1×1 (reglas; el inventario dice 1×2) | 29.673 | 26 | YA EN EL JUEGO |
 | REF-04 | [Seradyn, La Voz del Vacío](#seradyn) | `seradyn` | `seradyn_echo`, `seradyn_herald` | 1×1 (reglas) | 45.700 | 26 | PASS / PASS / PARTIAL |

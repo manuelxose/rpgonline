@@ -42,6 +42,7 @@ Las campañas de `blood-books.ts` y `saradyn.ts`, los guiones de `docs/guiones/`
 
 - **Aquí no se usa ninguno.** Las Crónicas de Sangre se tratan como línea aparte, sin relación con este canon.
 - **No se ha tocado nada de eso**; decidirlo corresponde a quien dirige el proyecto. No es una opinión legal.
+- **Decidido el 24/12/2026:** los nombres de enemigos de [nombres-descent2e.md](../bestiary/nombres-descent2e.md) se conservan y se pueden usar en las campañas. Los de lugares y facciones (Terrinoth, Waiqar, Kethiri…) siguen sin decidir.
 - Dos fichas de héroes jugables los arrastran. Propuesta de sustitución, usada ya en este paquete:
 
 | Héroe | Hoy en `units.ts` | Propuesta |
