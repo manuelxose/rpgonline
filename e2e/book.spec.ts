@@ -111,7 +111,7 @@ test('Rellegar desde el libro abre con su cinemática, y al salir con el Registr
   const step = async (at: [number, number], to: [number, number], ...bag: string[]) => {
     await page.evaluate(([at, bag]) => {
       const { session } = (window as any).__aoth.game, s = structuredClone(session.localState);
-      Object.assign(s.units.kael, { x: at[0], y: at[1], ap: 2, move: 5, activated: false }); s.units.kael.inventory.push(...bag); s.activeHeroId = 'kael';
+      Object.assign(s.units.kael, { x: at[0], y: at[1], ap: 2, move: 5, activated: false, statuses: [] /* an omen may have rooted him */ }); s.units.kael.inventory.push(...bag); s.activeHeroId = 'kael';
       session.localState = s;
     }, [at, bag] as const);
     await send(page, { type: 'move', heroId: 'kael', to: { x: to[0], y: to[1] } } as never);

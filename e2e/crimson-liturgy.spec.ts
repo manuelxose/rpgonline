@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { fastSettings, idle, playUntilOver, send, test, view } from './helpers';
+import { expectSameRevision, fastSettings, idle, playUntilOver, send, skipIntro, test, view } from './helpers';
 import type { GameState } from '../packages/game-core/src/index';
 
 // The crimson liturgy through the real client. Figures are put in place with the debug panel's own command;
@@ -181,4 +181,53 @@ test('una partida entera se juega hasta el final sin atascarse', async ({ page }
   await open(page);
   await playUntilOver([page], () => page, page, 900);
   expect(['victory', 'defeat']).toContain((await view(page))!.phase);
+});
+
+test('entre dos: quien se cae en plena escena del turno enemigo vuelve a la misma ronda, con los mandos y el mismo rito', async ({ browser }) => {
+  const players: Page[] = [], errors: string[] = [];
+  for (const nick of ['Ana', 'Bruno']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); await skipIntro(ctx);
+    const p = await ctx.newPage(); if (nick === 'Ana') await fastSettings(p); p.on('pageerror', (e) => errors.push(e.message)); players.push(p); // Bruno sees the scenes at their own pace
+    await p.goto('/'); await p.getByTestId(nick === 'Ana' ? 'create-room' : 'join-room').click(); await p.getByTestId('nickname').fill(nick);
+    if (nick === 'Bruno') await p.getByTestId('room-code').fill((await players[0]!.getByTestId('lobby-code').textContent())!.trim());
+    await p.getByTestId('submit-room').click(); await expect(p.getByTestId('lobby-code')).toHaveText(/^[A-Z0-9]{4,6}$/);
+  }
+  const [ana, bruno] = players as [Page, Page];
+  await ana.getByTestId('claim-kael').click(); await bruno.getByTestId('claim-sylra').click(); await bruno.getByTestId('ready').click();
+  await ana.getByTestId('start').click();
+  await expect(ana.getByTestId('board')).toBeVisible({ timeout: 90_000 });
+  await ana.evaluate(() => (window as any).__aoth.game.session.lobbyAction({ action: 'restart', seed: 7, mapId: 'crimson_liturgy' }));
+  for (const p of players) { await p.waitForFunction(() => (window as any).__aoth?.game?.board?.map.def.id === 'crimson_liturgy', null, { timeout: 150_000 }); await idle(p); }
+  const again = async () => {
+    await bruno.reload();
+    await expect(bruno.getByTestId('continue')).toBeEnabled({ timeout: 90_000 }); await bruno.getByTestId('continue').click();
+    await bruno.waitForFunction(() => (window as any).__aoth?.game?.board?.map.def.id === 'crimson_liturgy', null, { timeout: 150_000 });
+    for (const p of players) await idle(p);
+    await expectSameRevision(players);
+    const [a, b] = await Promise.all(players.map((p) => view(p)));
+    expect([b!.clock, b!.marks, b!.units, b!.objects, b!.phase]).toEqual([a!.clock, a!.marks, a!.units, a!.objects, 'heroes']);
+    return a!;
+  };
+  // Ana's hands break a seal, and Bruno's browser goes away while the camera is telling it
+  const hands = [['kael', 5, 24], ['eldric', 4, 23], ['maelis', 6, 23]] as const;
+  for (const [unitId, x, y] of hands) await send(ana, { type: 'debug', op: 'place', unitId, cell: { x, y } } as never);
+  for (const p of players) await idle(p);
+  const whole = async () => (await view(ana))!.objects['seal_grave']!.state === 'closed';
+  let told = false; const scene = bruno.getByTestId('scene-skip').waitFor({ timeout: 300_000 }).then(() => { told = true; }); // Ana's telling lasts as long as his: waiting for hers would miss it
+  for (let i = 0; i < 6 && !told; i++) { await send(ana, { type: 'interact', heroId: hands[i % 3]![0], objectId: 'seal_grave' } as never); await Promise.race([scene, idle(ana)]); }
+  await scene;
+  expect(await whole()).toBe(false);
+  expect((await again()).objects['seal_grave']!.state).toBe('open');
+  // and while the enemies move: their phase is one resolution on the server, and what Bruno watches is its telling
+  await send(bruno, { type: 'endActivation', heroId: 'sylra' } as never);
+  await expect.poll(async () => (await view(ana))!.units['sylra']!.activated, { timeout: 60_000 }).toBe(true);
+  await idle(ana); await send(ana, { type: 'endRound' } as never);
+  await expect(bruno.getByText('Los enemigos actúan')).toBeVisible({ timeout: 60_000 });
+  const dawn = await again();
+  expect(dawn.round).toBe(2);
+  expect(dawn.clock!.progress).toBeGreaterThan(0);
+  await send(bruno, { type: 'endActivation', heroId: 'sylra' } as never); // his hero still answers to him
+  await expect.poll(async () => (await view(ana))!.units['sylra']!.activated, { timeout: 60_000 }).toBe(true);
+  expect(errors).toEqual([]);
+  await Promise.all(players.map((p) => p.context().close()));
 });

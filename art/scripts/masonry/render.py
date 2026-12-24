@@ -1,7 +1,7 @@
 """Cinematic renders of a map in the vault look, from the kit's masters.
 
     node art/scripts/vault-scene.mjs rellegar_archives test-results/vault-scene.json     (dev server running)
-    node tools/blender.mjs art/scripts/masonry/render.py <scene.json> <out dir> [view ...] [--quick]
+    node tools/blender.mjs art/scripts/masonry/render.py <scene.json> <out dir> [view ...] [--quick]   (the views in the json, if it brings any)
 
 Every piece stands where the game puts it (the json is read off the running board), but it is the master of art/blender/masonry
 lit by real lamps with Cycles: what the game's own light is judged against. Views: VIEWS below.
@@ -191,8 +191,8 @@ def build(scene):
             t = Matrix(np.asarray(p['at'][i * 16:i * 16 + 16]).reshape(4, 4).T.tolist())
             stand(kind, C @ t @ C.inverted(), p['fold'][i] - t[1][3] if p['fold'] else None)
     for d in scene['props']:
-        if d['kind'] not in PROPS: print('no prop:', d['kind']); continue
-        kind, (ox, oz), lift = PROPS[d['kind']]
+        if d['kind'] not in PROPS and d['kind'] not in masters: print('no prop:', d['kind']); continue
+        kind, (ox, oz), lift = PROPS.get(d['kind'], (d['kind'], (0, 0), 0))
         a = 'SENW'.index(d['face']) * math.pi / 2; c, s = math.cos(a), math.sin(a)
         stand(kind, Matrix.Translation((d['x'] + 0.5 + ox * c + oz * s, -(d['y'] + 0.5 - ox * s + oz * c), d['h'] + lift)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Scale(1.3 if kind == 'armillary' else 1, 4))
     for name, sh in scene['sheets'].items():
@@ -240,11 +240,12 @@ def build(scene):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if '--' in sys.argv: args = [a for a in sys.argv[sys.argv.index('--') + 1:] if not a.startswith('--')]
-    src, out, asked = args[0], Path(args[1]).resolve(), args[2:] or list(VIEWS)
+    scene = json.loads(Path(args[0]).read_text()); views = scene.get('views') or VIEWS
+    out, asked = Path(args[1]).resolve(), args[2:] or list(views)
     quick = '--quick' in sys.argv
     out.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    build(json.loads(Path(src).read_text()))
+    build(scene)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     prefs = bpy.context.preferences.addons['cycles'].preferences; prefs.compute_device_type = 'OPTIX'; prefs.get_devices()
@@ -258,7 +259,7 @@ def main():
     cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam
     sc.render.image_settings.file_format, sc.render.image_settings.quality = 'JPEG', 92
     for name in asked:
-        (x, y, z), (tx, ty, tz), fov = VIEWS[name]
+        (x, y, z), (tx, ty, tz), fov = views[name]
         a, b = Vector((x, -z, y)), Vector((tx, -tz, ty))
         cam.location, cam.rotation_euler = a, (b - a).to_track_quat('-Z', 'Y').to_euler(); cam.data.angle = math.radians(fov)
         sc.view_settings.exposure = 1.0 if name in ('suelo', 'suelo_biblioteca', 'muro') else 0.4  # the lens opens for a close view away from the fires

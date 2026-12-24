@@ -232,7 +232,7 @@ function rockMaterial(color = new THREE.Color(1.3, 1.36, 1.44), near = false) {
         vec3 rkW = inverseTransformDirection(normalize(vNormal), viewMatrix), rkN = pow(abs(rkW), vec3(4.)), rkP = vLmP * .3; rkN /= rkN.x + rkN.y + rkN.z;
         vec3 rkC = texture2D(map, rkP.zy).rgb * rkN.x + texture2D(map, rkP.xz).rgb * rkN.y + texture2D(map, rkP.xy).rgb * rkN.z;
         float rkH = dot(rkC, vec3(.3, .6, .1)); rkC = mix(vec3(rkH), rkC, .55); // no sun down here: little of its moss and rust
-        diffuseColor.rgb *= rkC * (.55 + .6 * smoothstep(.2, .9, rkW.y)); // ledges catch the light, the risers between them stay dark`)
+        diffuseColor.rgb *= rkC * (.55 + ${near ? '.03' : '.6'} * smoothstep(.2, .9, rkW.y)); // ledges catch the light, the risers between them stay dark; near by, the lamps do it alone`)
         .replace('#include <normal_fragment_maps>', near ? `
         { vec3 rkA = step(max(rkN.yzx, rkN.zxy), rkN), rkU = rkA.x > .5 ? vec3(0., 0., 1.) : vec3(1., 0., 0.), rkV = rkA.y > .5 ? vec3(0., 0., 1.) : vec3(0., 1., 0.);
           vec2 rkQ = vec2(dot(rkP, rkU), dot(rkP, rkV)); const vec3 rkL = vec3(.3, .6, .1); const float rkE = .004;

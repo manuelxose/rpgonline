@@ -1,5 +1,10 @@
 # Progreso de arte — M03-B
 
+## La liturgia carmesí (diciembre de 2026)
+
+En `feature/liturgia-carmesi`, seis salas nuevas bajo la ermita de la ribera, con su kit de grutas, tumbas, sellos y altar, tres figuras (Ivenna, el Custodio del Cáliz y el Renacido) y las escenas del rito. Sin servicios de pago. Reglas, equilibrio, arte y comprobaciones: [LITURGIA-CARMESI.md](LITURGIA-CARMESI.md).
+
+
 ## Ampliación del bestiario (diciembre de 2026)
 
 Las 40 criaturas y los 7 jefes del documento de ampliación tienen figura, reglas y ficha: 47 figuras esculpidas con el mismo taller que las del inventario, sin servicios de pago ni modelos ajenos. Los capitanes son la misma figura a ×1,15 con peana granate y ascuas, no un modelo aparte.
