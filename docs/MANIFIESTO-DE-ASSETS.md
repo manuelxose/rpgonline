@@ -23,7 +23,7 @@ El juego no carga **ningún recurso remoto**: no usa CDN ni hotlinking, y no hay
 ## Bibliotecas de ejecución (no son assets, se listan por transparencia)
 
 - Three.js 0.187 (MIT)
-- @dimforge/rapier3d-compat 0.21 (Apache-2.0, incluye su WASM en el bundle)
+- @dimforge/rapier3d-compat 0.21 (Apache-2.0, con su WASM; se carga aparte, no en la descarga inicial)
 - Colyseus 0.18 (MIT)
 - Angular 22 (MIT)
 - Express 5 (MIT)
