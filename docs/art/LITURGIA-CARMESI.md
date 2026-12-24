@@ -166,12 +166,12 @@ RTX 3070 Laptop, Chrome, WebGL.
 
 | Comprobación | Resultado | Evidencia |
 | --- | --- | --- |
-| Prueba en el puerto 4200 | PARCIAL | Se probó en 4380 con el mismo `pnpm dev`: el 4200 es de la carpeta principal, que aún no tiene esta rama |
+| Prueba en el puerto 4200 | PASS | Ya en `main`: siete vistas en reposo y otras tantas con el rito al 95 % y los héroes dentro |
 | Tiempos frente a un mapa existente | PASS | Tablas de abajo |
 | Se liberan recursos, sin errores de WebGL | PASS | Cuatro reinicios seguidos: 219 geometrías, 85 texturas, 85 programas y 224–225 MB las cuatro veces. Al volver a la Cripta, 91 geometrías |
-| 30 FPS sostenidos, 60 deseables | PARCIAL | Con la gráfica libre, más de 60 en todas las salas. Con el rito al 90 % solo se pudo medir con la gráfica frenada a 780 MHz y compartida con otra sesión: de 14 a 18 ms. En otra tanda compartida, el atrio llegó a 33,5 ms. Falta repetirlo con la gráfica libre |
+| 30 FPS sostenidos, 60 deseables | PASS | En reposo, más de 60 en todas las vistas. Con el rito al 95 % y los héroes dentro, de 8,3 a 15,6 ms; el santuario, con todo a la vez, 20,2 ms (percentil 95: 22,2), unos 50 FPS |
 
-Tiempo por fotograma a 1920 × 1080, DPR 1, con la gráfica libre: de 7,0 a 10,5 ms de mediana en las seis salas y la vista general (percentil 95: de 8,1 a 12,9 ms).
+Tiempo por fotograma a 1920 × 1080, DPR 1, con la gráfica libre y en el puerto 4200: de 7,6 a 10,7 ms de mediana en las seis salas y la vista general (percentil 95: de 8,6 a 12 ms).
 
 Coste de gráfica por fotograma (2049 × 1152, calidad alta, `bench.mjs`):
 
