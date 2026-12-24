@@ -7,7 +7,7 @@ Continúa el canon de [`ashes-book.ts`](../../packages/game-core/src/content/ash
 
 | Si trabajas en… | Lee |
 |---|---|
-| Historia y mundo | [Verdad y cronología](worldbuilding/truth-and-timeline.md) · [Mundo](worldbuilding/world.md) · [Magia](worldbuilding/magic.md) · [Facciones](factions/factions.md) · [Bestiario](bestiary/bestiary.md) |
+| Historia y mundo | [Verdad y cronología](worldbuilding/truth-and-timeline.md) · [Mundo](worldbuilding/world.md) · [Magia](worldbuilding/magic.md) · [Facciones](factions/factions.md) · [Bestiario](bestiary/bestiary.md) · [Nombres de enemigos para las campañas](bestiary/nombres-descent2e.md) |
 | Qué es canon y qué choca | [Auditoría del canon](canon/canon-audit.md) |
 | Personajes y voces | [Héroes](characters/heroes.md) · [Secundarios](characters/npcs.md) · [Antagonistas](characters/antagonists.md) |
 | Arco largo | [Volumen I](volumes/volume-01/overview.md) |
