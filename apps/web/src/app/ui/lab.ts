@@ -128,7 +128,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
   readonly shown = signal<Record<string, boolean>>({});
   readonly failures = computed(() => this.rows().filter((r) => r.error));
   readonly abilities = computed(() => { const w = weaponCard(this.weapon()), own = HEROES[this.hero()]!.abilities, k = CLASSES[this.cls()]; if (k) return [...new Set([k.basic, ...[ITEMS[this.weapon()]?.classSkill ?? []].flat(), ...k.deck.map((c) => c.ability)])]; return [...own, ...(own.includes('vanish') ? ['reappear'] : []), ...(w ? [w.id] : [])]; });
-  readonly clips = computed(() => Object.keys(CLIPS).filter((c) => { const s = stanceOf(this.weapon()), of = CLIP_STANCE[c] ?? /_(guard|axe|dagger|bow|staff|mace|hammer|crook|hatchet)$/.exec(c)?.[1]; return !of || of === s; }));
+  readonly clips = computed(() => Object.keys(CLIPS).filter((c) => { const s = stanceOf(this.weapon()), of = CLIP_STANCE[c] ?? /_(guard|axe|dagger|bow|staff|mace|hammer|crook|hatchet|aim|sling|spear|dart)$/.exec(c)?.[1]; return !of || of === s; }));
   readonly length = computed(() => CLIPS[this.playing()]?.dur ?? 1);
   readonly marks = computed(() => { const c = CLIPS[this.playing()]; return [...(c?.hits ?? []).map((t) => ({ t, kind: 'impacto' })), ...(c?.steps ?? []).map((t) => ({ t, kind: 'paso' })), ...(c?.swing ?? []).map((t) => ({ t, kind: 'estela' }))]; });
 
@@ -205,7 +205,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
   /** The first legal target of a card from where everyone stands, moving the guard back for ranged cards. */
   private aim(s: GameState, id: string): Target | null {
     const a = ABILITIES[id]!, u = s.units[this.hero()]!, map = getMap(s.mapId), foes = Object.values(s.units).filter((x) => x.side === 'enemy');
-    if (a.targeting === 'enemy' && a.range > 1) { foes[0]!.x = 8; foes[1]!.x = 8; foes[1]!.y = 7; }
+    if (a.targeting === 'enemy' && a.range > 2) { foes[0]!.x = 8; foes[1]!.x = 8; foes[1]!.y = 7; }
     const ok = (t: Target) => { try { validateAbility(s, map, u, a, t); return true; } catch { return false; } };
     if (a.targeting === 'self') return ok({}) ? {} : null;
     const picks: Target[] = a.targeting === 'cell' || a.targeting === 'area'

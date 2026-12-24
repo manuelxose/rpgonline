@@ -10,7 +10,10 @@ export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
   | 'plunder' | 'rescue'
-  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell' | 'grow' | 'wood' | 'snap' | 'beat' | 'growl' | 'caw' | 'chant' | 'spill' | 'grave';
+  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell' | 'grow' | 'wood' | 'snap' | 'beat' | 'growl' | 'caw' | 'chant' | 'spill' | 'grave'
+  // the market: what each family of weapon sounds like, what each use does, and the three moments of a relic
+  | 'cut' | 'chop' | 'reap' | 'blunt' | 'chain' | 'thrust' | 'quarrel' | 'gunshot' | 'sling' | 'whirr'
+  | 'drink' | 'eat' | 'shatter' | 'device' | 'tool' | 'whisper' | 'gear' | 'relic' | 'hollow' | 'hush';
 
 type Mood = 'title' | 'explore' | 'boss' | 'none' | Music;
 
@@ -279,6 +282,37 @@ export class AudioService {
       case 'frost': this.burst(0.6, { freq: 6000, q: 3, vol: 0.12, sweep: 0.5 }); this.tone(1800, 0.5, { type: 'sine', vol: 0.05, slide: 0.7 }); break;
       case 'heal': [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.6, { type: 'sine', vol: 0.08, delay: i * 0.07, attack: 0.02 })); break;
       case 'shield': this.tone(300, 0.35, { type: 'triangle', vol: 0.15, slide: 1.5 }); this.tone(600, 0.35, { type: 'sine', vol: 0.06, delay: 0.04 }); break;
+      case 'cut': this.burst(.11, { freq: 5200, sweep: .5, q: 5, vol: .17 }); this.tone(2300, .12, { type: 'triangle', vol: .03, delay: .03 }); break;
+      case 'chop': this.burst(.13, { freq: 2100, sweep: .35, q: 2, vol: .2 }); this.burst(.09, { freq: 520, type: 'lowpass', vol: .4, delay: .09 }); this.tone(105, .2, { vol: .22, slide: .6, delay: .09 }); break;
+      case 'reap': this.burst(.42, { freq: 1500, sweep: 2.6, q: 3, vol: .19, attack: .16 }); this.tone(1750, .5, { type: 'triangle', vol: .035, delay: .26, slide: .9 }); break;
+      case 'blunt': this.burst(.09, { freq: 620, type: 'lowpass', vol: .5 }); this.tone(124, .22, { vol: .34, slide: .45 }); this.tone(690, .3, { type: 'triangle', vol: .035, delay: .01 }); break;
+      case 'chain': // links running out one after another, then the weight at the end of them
+        for (let i = 0; i < 7; i++) this.burst(.035, { freq: 2700 + Math.random() * 1800, q: 11, vol: .15, delay: i * .034 });
+        this.burst(.1, { freq: 560, type: 'lowpass', vol: .42, delay: .25 }); this.tone(98, .24, { vol: .28, slide: .5, delay: .25 }); break;
+      case 'thrust': this.burst(.16, { freq: 1100, sweep: 3.2, q: 3, vol: .15, attack: .05 }); this.burst(.06, { freq: 2600, q: 4, vol: .19, delay: .13 }); break;
+      case 'quarrel': // the latch, the steel arms, the bolt gone
+        this.burst(.03, { freq: 2400, q: 7, vol: .22 }); this.tone(168, .2, { type: 'sawtooth', vol: .075, slide: .5, delay: .025 }); this.burst(.17, { freq: 2600, sweep: .3, q: 4, vol: .16, delay: .04 }); break;
+      case 'gunshot': // the flint, the powder, the echo coming back from the walls
+        this.burst(.03, { freq: 3800, q: 6, vol: .13 }); this.burst(.24, { freq: 1500, sweep: .16, type: 'lowpass', vol: .85, delay: .035 }); this.tone(74, .42, { vol: .5, slide: .4, delay: .035 });
+        this.burst(1.1, { freq: 460, sweep: .5, type: 'lowpass', vol: .17, delay: .15, attack: .06 }); break;
+      case 'sling': this.burst(.2, { freq: 900, sweep: 2.4, q: 3, vol: .14, attack: .1 }); this.burst(.04, { freq: 1900, q: 3, vol: .22, delay: .19 }); break;
+      case 'whirr': for (let i = 0; i < 4; i++) this.burst(.075, { freq: 780 + i * 90, sweep: 1.5, q: 3, vol: .16, attack: .03, delay: i * .075 }); break;
+      case 'drink': for (let i = 0; i < 3; i++) this.tone(230 + i * 45, .11, { vol: .12, slide: 1.8, delay: .05 + i * .17 }); this.burst(.04, { freq: 1300, q: 5, vol: .13 }); break;
+      case 'eat': for (let i = 0; i < 4; i++) this.burst(.06, { freq: 1100 + Math.random() * 900, q: 2, vol: .17, delay: i * .13 }); break;
+      case 'shatter': // a clay flask on the flags: the crack, the shards, what it carried catching
+        this.burst(.07, { freq: 2300, q: 2, vol: .45 }); for (let i = 0; i < 8; i++) this.burst(.03, { freq: 3200 + Math.random() * 3400, q: 12, vol: .15, delay: .03 + Math.random() * .3 });
+        this.burst(.55, { freq: 520, sweep: .4, type: 'lowpass', vol: .4, delay: .05 }); break;
+      case 'device': for (let i = 0; i < 5; i++) this.burst(.025, { freq: 1700 + (i % 2) * 700, q: 9, vol: .15, delay: i * .075 }); this.tone(415, .3, { type: 'triangle', vol: .055, delay: .4, slide: 1.25 }); break;
+      case 'tool': this.burst(.2, { freq: 850, sweep: 1.6, q: 2, vol: .15 }); this.burst(.05, { freq: 1500, q: 5, vol: .25, delay: .21 }); break;
+      case 'whisper': // a handful of something let go, and a breath that is nobody's
+        this.burst(.75, { freq: 2300, sweep: 1.7, q: 2.5, vol: .12, attack: .25 }); this.tone(311, .9, { vol: .05, attack: .3, slide: .94 }); this.tone(466, .8, { vol: .025, attack: .35, detune: 14 }); break;
+      case 'gear': this.burst(.03, { freq: 2100, q: 6, vol: .1 }); this.tone(587, .18, { type: 'triangle', vol: .05, delay: .02 }); break;
+      case 'relic': // an old bronze that answers its bearer: a true fifth, opening
+        for (const [f, v, d] of [[147, .15, 0], [220, .09, .05], [440, .055, .1], [659, .035, .16]] as const) this.tone(f, 1.3, { vol: v, attack: .03, delay: d }); this.burst(.3, { freq: 4200, q: 6, vol: .05, attack: .08 }); break;
+      case 'hollow': // the same bronze in the herald's hand: the fifth is a tritone, and it closes
+        for (const [f, v, d] of [[139, .16, 0], [196, .1, .04], [392, .05, .09]] as const) this.tone(f, 1.4, { type: 'triangle', vol: v, slide: .82, attack: .05, delay: d, detune: 12 }); this.burst(.9, { freq: 900, sweep: .3, q: 2, vol: .15, attack: .2 }); break;
+      case 'hush': // it falls silent: the note is cut short, dust, and a dead tap
+        this.tone(220, .5, { vol: .13, slide: .45 }); this.tone(330, .32, { vol: .06, slide: .4 }); this.burst(.7, { freq: 700, sweep: .3, type: 'lowpass', vol: .16, delay: .1, attack: .1 }); this.burst(.04, { freq: 420, q: 3, vol: .32, delay: .62 }); break;
       case 'hit': this.burst(0.12, { freq: 900, type: 'lowpass', vol: 0.35 }); this.tone(110, 0.15, { vol: 0.25, slide: 0.6 }); break;
       case 'miss': this.burst(0.18, { freq: 1500, sweep: 0.5, q: 2, vol: 0.06 }); break;
       case 'death': this.tone(220, 0.8, { type: 'sawtooth', vol: 0.06, slide: 0.3 }); this.burst(0.5, { freq: 500, type: 'lowpass', vol: 0.2, delay: 0.25 }); break;

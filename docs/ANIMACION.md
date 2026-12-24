@@ -34,7 +34,7 @@ Prioridad, de mayor a menor: gesto (ataque, reacción, caída, reanimación), en
 
 ## Añadir un clip o un arma
 
-Los clips se escriben como posturas en `hero_clips.py`. Sin argumentos exporta la biblioteca y `clips.ts` (unos dos minutos). Un arma nueva necesita su postura en `HELD`, su pieza en `class_gear.py` y los clips `idle_`, `walk_`, `run_`, `climb_`, `descend_`, `turn_`, `hit_`, `stagger_`, `knockback_`, `dodge_`, `block_`, `stunned_`, `held_` y `sick_` de esa postura.
+Los clips se escriben como posturas en `hero_clips.py`. Sin argumentos exporta la biblioteca y `clips.ts` (unos dos minutos). Un arma nueva necesita su postura en `HELD`, su pieza en `class_gear.py` (o en `item_gear.py`, si es del mercado) y los clips `idle_`, `walk_`, `run_`, `climb_`, `descend_`, `turn_`, `hit_`, `stagger_`, `knockback_`, `dodge_`, `block_`, `stunned_`, `held_` y `sick_` de esa postura.
 
 ## Movimiento reducido e intensidad
 

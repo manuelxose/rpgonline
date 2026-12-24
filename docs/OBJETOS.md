@@ -13,7 +13,7 @@ Cómo funciona la economía de equipo de ASHES y cómo se amplía. Las reglas de
 
 Los recuentos por tipo, acto, oficio, función, coste, materia y familia están en [objetos/MATRIZ.md](objetos/MATRIZ.md), que se genera con `pnpm items matrix`. El equipo inicial de las especializaciones se conserva y no cuenta como objeto nuevo.
 
-**Arte:** 185 fichas tienen ilustración propia, incluidas las dos caras de 30 reliquias; los Polvos del Velo, el Farol de Rellegar, el Sello de los Farrow y el Cáliz de Ivenna siguen en `ART_PENDING`. Ver §11.
+**Arte:** las 189 fichas tienen ilustración propia, incluidas las dos caras de las 33 reliquias. Ver §11.
 
 ## 2. Dónde vive cada cosa
 
@@ -235,10 +235,10 @@ Y la revisión visual del mercado dio con uno más: con cartas de texto largo, e
 
 ## 11. Arte
 
-- **185** cartas con ilustración propia y **1** en `ART_PENDING`, los Polvos del Velo. Mientras tanto enseña un icono de su tipo, sin hacerlo pasar por el definitivo.
+- **189** cartas con ilustración propia y ninguna en `ART_PENDING`.
 - Se encargaron 209 ilustraciones en 27 láminas (`art/items/prompts.json`), más 3 de repetición, con permiso del propietario, y se han integrado **191**: 131 objetos y las dos caras de las 30 reliquias. Las revisó una a una el mismo agente que preparó el encargo, sin una segunda revisión independiente.
-- **17 armas** no están pintadas: son modelos de Blender, porque el filtro del servicio de imágenes bloqueó tres láminas de arcos, ballestas y armas de fuego. Cómo se hacen: `docs/art/objetos-backlog.md` §4.
-- En 3D, las armas nuevas usan la pieza más parecida que ya existía. Mallas, materiales, clips, efectos y sonidos pendientes, con prioridad: [art/objetos-backlog.md](art/objetos-backlog.md).
+- **17 armas, los Polvos del Velo y 3 reliquias** no están pintadas: son modelos de Blender. En las armas, porque el filtro del servicio de imágenes bloqueó tres láminas de arcos, ballestas y armas de fuego. Son más sobrias que las pintadas. Cómo se hacen: `docs/art/objetos-backlog.md` §4.
+- En 3D, las 82 armas, escudos y focos del mercado tienen su propia pieza en la mano, con gesto, proyectil y sonido de su familia. Cada uso suena según su tipo, y las reliquias suenan al activarse, en manos del Heraldo y al enmudecer. Lo que queda, con prioridad: [art/objetos-backlog.md](art/objetos-backlog.md).
 
 ## 12. Pruebas
 
@@ -301,7 +301,8 @@ Estos recorridos los juega el bot con las mismas reglas que el tablero. En el na
 
 ## 16. Límites conocidos
 
-- Faltan la ilustración de los Polvos del Velo y las mallas, clips y sonidos propios.
+- La armadura y la ropa no se ven sobre la figura: esperan a que estén aprobadas las figuras definitivas. Los objetos de uso tampoco se ven en la mano, y 7 cartas usan el gesto de un arma pariente.
+- Ninguna persona ha dado aún por buenos los modelos, los gestos ni los sonidos.
 - El libro de campaña es local: no hay mercado compartido entre navegadores.
 - El contenido nuevo se ha medido con bots. Falta jugarlo con personas.
 - Al recargar con varios tableros abiertos en el mismo equipo, montar el tablero 3D bloquea la página: 1,5 s con uno, 10 s con dos y 27 s con cuatro. En `main` pasa igual. Por eso, en un equipo cargado, `e2e/multiplayer.spec.ts` no llega a sus 20 s de espera y `e2e/raven-pass.spec.ts` puede pasar de sus 15 minutos: se han dado por buenas sin tocarlas, con 90 s y 40 minutos de margen.
@@ -309,4 +310,4 @@ Estos recorridos los juega el bot con las mismas reglas que el tablero. En el na
 
 ## 17. Veredicto
 
-**PARTIAL.** Las reglas, el contenido, el mercado, los cofres, las reliquias, la IA, el editor y el guardado están integrados en el juego. Falta arte: una ilustración, y las mallas, clips y sonidos propios.
+**PARTIAL.** Las reglas, el contenido, el mercado, los cofres, las reliquias, la IA, el editor y el guardado están integrados en el juego, y cada carta tiene su ilustración, su pieza en la mano y su sonido. Falta que la armadura y la ropa se vean sobre la figura, y el visto bueno de una persona al arte y al sonido.

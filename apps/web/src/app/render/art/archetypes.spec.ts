@@ -1,8 +1,8 @@
 // The registry against the rules and against the exported files: no card without its movement, no weapon without its piece.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, artOf, createGame, illustrationOf } from '@aoth/game-core';
-import { BASIC, CASTS, CLIP_STANCE, HELD, LOOKS, clipFor, missingClips, stanceOf } from './archetypes';
+import { ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, ROWS, artOf, createGame, illustrationOf, weaponCardId } from '@aoth/game-core';
+import { BASIC, CASTS, CLIP_STANCE, HELD, LOOKS, clipFor, lookOf, missingClips, stanceOf } from './archetypes';
 import { CLIPS } from './clips';
 
 const glb = (path: string) => {
@@ -51,6 +51,22 @@ describe('hero registry', () => {
       expect(CLIPS[clip], `${s}: ${a}`).toBeTruthy();
       expect(CLIP_STANCE[clip] ?? s, `${s}: ${a}`).toBe(s);
     }
+  });
+  it('every weapon, shield and focus of the market is held as itself, and each weapon plays its own card', () => {
+    for (const r of ROWS.filter((x) => x.slot === 'weapon' || x.slot === 'offhand')) {
+      expect(HELD[r.id]?.piece, r.id).toBe(r.id);
+      if (!r.attack) continue;
+      const id = weaponCardId(r.id), look = lookOf(id, r.id)!, clip = clipFor('kael', stanceOf(r.id), 'melee', id);
+      expect(CLIP_STANCE[clip] ?? stanceOf(r.id), r.id).toBe(stanceOf(r.id));
+      expect(look.sfx, r.id).toBeTruthy();
+      expect(!!look.proj, `${r.id} throws something only when it strikes from afar`).toBe(r.attack.style !== 'melee');
+    }
+  });
+  it('a plain shot or blow sounds like the weapon in hand, and a spell keeps its own voice', () => {
+    expect(lookOf('precise_shot', 'gate_crossbow')).toMatchObject({ sfx: 'quarrel', proj: 'quarrel' });
+    expect(lookOf('precise_shot', 'forest_bow')).toBe(CASTS['precise_shot']);
+    expect(lookOf('sword_strike', 'tether_flail')!.sfx).toBe('chain');
+    expect(lookOf('fireball', 'dusk_wand')).toBe(CASTS['fireball']);
   });
   it('every class weapon has its sculpted piece and every hero a figure', () => {
     const pieces = new Set(glb('gear/class-gear.glb').nodes.map((n) => n.name));

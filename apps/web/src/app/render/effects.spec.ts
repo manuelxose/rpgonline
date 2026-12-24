@@ -41,6 +41,18 @@ describe('combat presentation', () => {
     await interrupted;
   });
 
+  it('a bolt, a stone, a shot and the very weapon thrown all arrive, and the weapon keeps its mesh', async () => {
+    const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera()), idle = fx.group.children.length;
+    const axe = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), freed = vi.fn();
+    axe.geometry.addEventListener('dispose', freed);
+    const shots = [fx.projectile(from, to, 'quarrel'), fx.projectile(from, to, 'stone'), fx.projectile(from, to, 'shot'), fx.projectile(from, to, 'held', 1, axe.clone()), fx.projectile(from, to, 'held')];
+    for (let i = 0; i < 60; i++) fx.update(.04);
+    await Promise.all(shots);
+    expect(fx.group.children.length).toBe(idle);
+    expect(freed).not.toHaveBeenCalled();
+    fx.dispose();
+  });
+
   it('throws finite pieces for every material, gathers power and leaves nothing behind', () => {
     const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera()), idle = fx.group.children.length;
     for (const stuff of ['wood', 'bone', 'stone', 'metal', 'ember', 'feather', 'blood', 'sap'] as const) fx.shards(to, from, stuff, 1.6);

@@ -2,24 +2,32 @@
  * How each hero and each ability looks: figure, colour, temper, and which clip of the shared library plays with which weapon.
  * The rules (game-core `HEROES`, `ABILITIES`, `ITEMS`) never read this file, and nothing here changes a result.
  */
-import { ROWS, type Family, type HeroId } from '@aoth/game-core';
+import { ITEMS, ROWS, weaponCardId, type Family, type HeroId } from '@aoth/game-core';
 import type { Sfx } from '../../core/audio';
 import type { BurstKind, ProjectileKind } from '../effects';
 import type { OneShotAnim } from './contracts';
 import { CLIPS } from './clips';
 
-export type Stance = 'guard' | 'axe' | 'dagger' | 'bow' | 'staff' | 'mace' | 'hammer' | 'crook' | 'hatchet';
+export type Stance = 'guard' | 'axe' | 'dagger' | 'bow' | 'staff' | 'mace' | 'hammer' | 'crook' | 'hatchet' | 'aim' | 'sling' | 'spear' | 'dart';
 
-/** How each family of the catalogue is held, with the nearest sculpted piece until its own is made (docs/art/objetos-backlog.md). */
-const FAMILY_HELD: Partial<Record<Family, { stance?: Stance; piece: string }>> = {
-  ...of(['shortsword', 'longsword'], { stance: 'guard', piece: 'guard_blade' }), ...of(['greatsword'], { stance: 'axe', piece: 'guard_blade' }), ...of(['halberd', 'scythe'], { stance: 'axe', piece: 'twin_axe' }),
-  ...of(['axe', 'pick', 'sickle', 'polehook', 'thrown'], { stance: 'hatchet', piece: 'road_hatchet' }), ...of(['hammer'], { stance: 'hammer', piece: 'votive_hammer' }),
-  ...of(['mace', 'club', 'flail'], { stance: 'mace', piece: 'light_mace' }), ...of(['spear'], { stance: 'crook', piece: 'crow_crook' }), ...of(['dagger'], { stance: 'dagger', piece: 'twin_daggers' }),
-  ...of(['lightbow', 'longbow', 'compoundbow', 'crossbow', 'handcrossbow', 'sling', 'firearm', 'exotic'], { stance: 'bow', piece: 'forest_bow' }),
-  ...of(['staff'], { stance: 'staff', piece: 'ember_staff' }), ...of(['wand'], { stance: 'staff', piece: 'frost_rod' }), ...of(['scepter'], { stance: 'mace', piece: 'dawn_scepter' }),
-  ...of(['shield', 'buckler'], { piece: 'guard_shield' }), ...of(['sidearm'], { piece: 'twin_daggers' }), ...of(['focus', 'orb', 'rune', 'seal', 'summoner', 'grimoire'], { piece: 'solar_relic' }),
+/** How each family of the catalogue is held, how it sounds and what leaves it. */
+interface Handling { stance?: Stance; sfx?: Sfx; proj?: ProjectileKind }
+const FAMILY_HELD: Partial<Record<Family, Handling>> = {
+  ...of(['shortsword', 'longsword'], { stance: 'guard', sfx: 'sword' }), ...of(['greatsword'], { stance: 'axe', sfx: 'heavy' }), ...of(['scythe'], { stance: 'axe', sfx: 'reap' }),
+  ...of(['axe', 'pick'], { stance: 'hatchet', sfx: 'chop' }), ...of(['sickle', 'polehook'], { stance: 'hatchet', sfx: 'cut' }), ...of(['hammer'], { stance: 'hammer', sfx: 'heavy' }),
+  ...of(['mace', 'club'], { stance: 'mace', sfx: 'blunt' }), ...of(['flail'], { stance: 'mace', sfx: 'chain' }), ...of(['spear', 'halberd'], { stance: 'spear', sfx: 'thrust' }), ...of(['dagger'], { stance: 'dagger', sfx: 'cut' }),
+  ...of(['lightbow', 'longbow', 'compoundbow', 'exotic'], { stance: 'bow', sfx: 'arrow', proj: 'arrow' }), ...of(['crossbow', 'handcrossbow'], { stance: 'aim', sfx: 'quarrel', proj: 'quarrel' }),
+  ...of(['firearm'], { stance: 'aim', sfx: 'gunshot', proj: 'shot' }), ...of(['sling'], { stance: 'sling', sfx: 'sling', proj: 'stone' }), ...of(['thrown'], { stance: 'dart', sfx: 'whirr', proj: 'held' }),
+  ...of(['staff', 'wand'], { stance: 'staff', sfx: 'magic', proj: 'bolt' }), ...of(['scepter'], { stance: 'mace', sfx: 'magic', proj: 'holy' }),
+  ...of(['shield', 'buckler', 'sidearm', 'focus', 'orb', 'rune', 'seal', 'summoner', 'grimoire'], {}),
+};
+/** What sets one weapon apart from its family. */
+const ITEM_HELD: Record<string, Handling> = {
+  fowler_net: { stance: 'sling', sfx: 'whirr', proj: 'held' }, chain_harpoon: { stance: 'dart', sfx: 'chain', proj: 'held' }, comet_sling: { proj: 'ember' }, cinderjaw_axe: { stance: 'axe' }, sealbreaker: { stance: 'hammer' },
+  cinder_wand: { sfx: 'fire', proj: 'fire' }, pyre_staff: { sfx: 'fire', proj: 'fire' }, glacier_rod: { sfx: 'frost', proj: 'frost' }, bell_staff: { sfx: 'bell', proj: 'holy' },
 };
 function of<T>(families: Family[], held: T) { return Object.fromEntries(families.map((f) => [f, held])) as Partial<Record<Family, T>>; }
+const handling = (id = ''): Handling | undefined => { const f = ITEMS[id]?.family as Family | undefined, held = f && FAMILY_HELD[f]; return held && { ...held, ...ITEM_HELD[id] }; };
 /** Item → how it is held, and the piece of class-gear.glb that shows it (a piece may dress several items). */
 export const HELD: Record<string, { stance?: Stance; piece?: string }> = {
   guard_blade: { stance: 'guard', piece: 'guard_blade' }, runed_blade: { stance: 'guard', piece: 'guard_blade' }, iron_sword: { stance: 'guard' },
@@ -33,10 +41,8 @@ export const HELD: Record<string, { stance?: Stance; piece?: string }> = {
   votive_hammer: { stance: 'hammer', piece: 'votive_hammer' }, crow_crook: { stance: 'crook', piece: 'crow_crook' },
   tide_ink: { stance: 'staff' }, dragon_ink: { stance: 'dagger' }, // tattoos: how the bare hands move, nothing held
   guard_shield: { piece: 'guard_shield' }, tower_shield: { piece: 'guard_shield' }, solar_relic: { piece: 'solar_relic' },
-  ...Object.fromEntries(ROWS.filter((r) => r.slot === 'weapon' || r.slot === 'offhand').map((r) => {
-    const held = FAMILY_HELD[r.family]!;
-    return [r.id, r.hands === 2 && held.stance === 'hatchet' ? { stance: r.family === 'axe' ? 'axe' : 'hammer', piece: r.family === 'axe' ? 'twin_axe' : 'votive_hammer' } : r.slot === 'offhand' ? { piece: held.piece } : held];
-  })),
+  // the market's (art/scripts/item_gear.py): one piece each, by its own name
+  ...Object.fromEntries(ROWS.filter((r) => r.slot === 'weapon' || r.slot === 'offhand').map((r) => [r.id, { stance: handling(r.id)!.stance, piece: r.id }])),
 };
 export const stanceOf = (weapon?: string): Stance => HELD[weapon ?? '']?.stance ?? 'guard';
 
@@ -183,12 +189,25 @@ export const CASTS: Record<string, Cast> = {
 };
 
 /** The plain blow of each weapon, for a card its hands cannot play as written. */
-export const BASIC: Record<Stance, string> = { guard: 'slash', axe: 'cleave', dagger: 'stab', bow: 'shoot', staff: 'bolt', mace: 'mace', hammer: 'smash', crook: 'crook', hatchet: 'chop' };
+export const BASIC: Record<Stance, string> = { guard: 'slash', axe: 'cleave', dagger: 'stab', bow: 'shoot', staff: 'bolt', mace: 'mace', hammer: 'smash', crook: 'crook', hatchet: 'chop', aim: 'loose', sling: 'sling_shot', spear: 'thrust', dart: 'fling' };
+// The card each weapon of the market puts in its bearer's hand: its family's blow, except a sweep, a scepter and what bursts over an area.
+for (const { id, family, attack: a } of ROWS) if (a) {
+  const { stance, sfx, proj } = handling(id)!;
+  CASTS[weaponCardId(id)] = { clip: a.sweep ? 'whirl' : family === 'scepter' ? 'heal' : a.radius ? 'conjure' : BASIC[stance!], sfx: sfx!, proj, ...(a.radius ? { burst: proj === 'frost' ? 'frost' : 'holy' } : {}) };
+}
+/** How a card looks and sounds in the hands that play it: a plain blow or shot takes the voice of the weapon held. */
+export function lookOf(ability: string, weapon?: string): Cast | undefined {
+  const cast = CASTS[ability], own = handling(weapon);
+  if (!cast || !own?.sfx) return cast;
+  if (cast.proj === 'arrow') return own.proj ? { ...cast, sfx: own.sfx, proj: own.proj } : cast;
+  return !cast.proj && !own.proj && (cast.sfx === 'sword' || cast.sfx === 'heavy') ? { ...cast, sfx: own.sfx } : cast;
+}
 /** Clips that only make sense with one weapon in hand; every other clip works with any. */
 const OWN: Record<Stance, string> = {
   guard: 'slash backslash sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe', dagger: 'flurry stab shadow_stab throw',
   bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash storm_eye twin_hex',
   mace: 'mace smite heal ward cleanse dawn bless toll', hammer: 'smash judge invoke', crook: 'crook whistle soothe', hatchet: 'chop hook_chop throw_hatchet',
+  aim: 'loose', sling: 'sling_shot', spear: 'thrust', dart: 'fling',
 };
 export const CLIP_STANCE: Record<string, Stance> = Object.fromEntries(Object.entries(OWN).flatMap(([s, names]) => names.split(' ').map((n) => [n, s as Stance])));
 
