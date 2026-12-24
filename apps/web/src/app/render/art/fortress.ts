@@ -6,8 +6,8 @@ import { gltfLoader } from './set-pieces';
 import { cached } from './textures';
 import { withHeightFog } from './outdoors';
 import type { terrainShape } from './terrain';
-import { fallGates } from './waterfall';
 import { buildWarmth } from './warmth';
+import { buildModelledCastle, castlePlan } from './modelled-castle';
 type Shape = ReturnType<typeof terrainShape>;
 import type { Quality } from './contracts';
 
@@ -26,9 +26,9 @@ export type PieceName = 'panel' | 'panel_b' | 'panel_c' | 'plinth' | 'slit' | 'w
 const ROCK = new Set<PieceName>(['basalt', 'crag', 'crag_b', 'boulder']);
 const TIMBER = new Set<PieceName>(['ladder', 'beam']);
 /** Tileable PBR sets of the kit, shared by every castle and crag. */
-export function kitSurface(name: 'stone' | 'cliff' | 'oak', detailed: boolean) {
-  const tex = (f: string) => cached(`kit-${name}-${f}`, () => {
-    const t = new THREE.TextureLoader().load(`/assets/textures/${name === 'oak' ? 'tower' : 'fortress'}/${name}-${f}.webp`);
+export function kitSurface(name: 'stone' | 'cliff' | 'oak' | 'ashlar', detailed: boolean, set = name === 'oak' ? 'tower' : 'fortress') {
+  const tex = (f: string) => cached(`kit-${set}-${name}-${f}`, () => {
+    const t = new THREE.TextureLoader().load(`/assets/textures/${set}/${name}-${f}.webp`);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 4;
     if (f === 'color') t.colorSpace = THREE.SRGBColorSpace;
@@ -43,8 +43,8 @@ interface Put { piece: PieceName; x: number; y: number; z: number; turn: number;
 /** Rock soaked by a great fall: x, z of its foot, how far the spray carries, height of its lip. Zero reach: dry. */
 export const SOAKED = { value: new THREE.Vector4(0, 0, 0, 0) };
 
-export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture): THREE.MeshStandardMaterial {
-  const { map, normalMap } = kitSurface('cliff', true), own = m.onBeforeCompile, ownKey = m.customProgramCacheKey();
+export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture, set?: string): THREE.MeshStandardMaterial {
+  const { map, normalMap } = kitSurface('cliff', true, set), own = m.onBeforeCompile, ownKey = m.customProgramCacheKey();
   m.map = m.normalMap = m.roughnessMap = null;
   m.roughness = 0.9;
   m.onBeforeCompile = (s, r) => {
@@ -81,9 +81,8 @@ export function rockSurface(m: THREE.MeshStandardMaterial, turf?: THREE.Texture)
 }
 
 /** The castle map's section: one height per cell, everything over it cut away. An empty map (size 0) cuts nothing. */
-const SECTION = { uCut: { value: null as THREE.Texture | null }, uCutSize: { value: new THREE.Vector2(0, 0) },
-  /** The doorway cut in the cliff behind a fall: x0, x1, z0, z1 and its heights. */
-  uHole: { value: new THREE.Vector4() }, uHoleY: { value: new THREE.Vector2() } };
+export const SECTION = { uCut: { value: null as THREE.Texture | null }, uCutSize: { value: new THREE.Vector2(0, 0) },
+  /** Rock and trees nearer to the lens than this plane (normal, distance) are left out, or the mountain would fill the view from behind. */ uLens: { value: new THREE.Vector4() } };
 
 /** Land, rock and plants obey the section too, by the cell each point stands over (the caves are looked into through it). */
 export function sliced<T extends THREE.Material>(m: T): T {
@@ -99,8 +98,8 @@ export function sliced<T extends THREE.Material>(m: T): T {
         p = instanceMatrix * p;
       #endif
         vSliceAt = (modelMatrix * p).xyz; }`);
-    s.fragmentShader = 'varying vec3 vSliceAt; uniform sampler2D uCut; uniform vec2 uCutSize; uniform vec4 uHole; uniform vec2 uHoleY;\n' + s.fragmentShader.replace('void main() {', `void main() {
-      if (vSliceAt.x > uHole.x && vSliceAt.x < uHole.y && vSliceAt.z > uHole.z && vSliceAt.z < uHole.w && vSliceAt.y > uHoleY.x && vSliceAt.y < uHoleY.y) discard;
+    s.fragmentShader = 'varying vec3 vSliceAt; uniform sampler2D uCut; uniform vec2 uCutSize; uniform vec4 uLens;\n' + s.fragmentShader.replace('void main() {', `void main() {
+      if (dot(vSliceAt, uLens.xyz) < uLens.w) discard;
       if (uCutSize.x > 0.) {
         vec2 at = clamp(vSliceAt.xz, vec2(.5), uCutSize - .5);
         if (vSliceAt.y > texture2D(uCut, at / uCutSize).r && distance(at, vSliceAt.xz) < 9.) discard;
@@ -150,9 +149,6 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   const solidAt = (x: number, y: number, h: number) => masonry(map, x, y).some(([a, b]) => h > a && h < b);
   const at = (x: number, y: number) => y * W + x;
   const breaks = new Set((map.def.mission?.events ?? []).flatMap((e) => e.effects).flatMap((f) => (f.type === 'terrain' && f.char !== '#' ? f.cells.map((c) => at(c.x, c.y)) : [])));
-  const doors = fallGates(map);
-  /** Is a doorway cut in the rock at this point of a cliff's face? */
-  const doorway = (x: number, z: number) => doors.some((g) => Math.abs((x - g.at.x) * g.dir.z - (z - g.at.z) * g.dir.x) < g.half && Math.abs((x - g.at.x) * g.dir.x + (z - g.at.z) * g.dir.z) < 0.6);
   const claimed = (x: number, y: number, z: number) => (z === 1 ? stone.has(y * W + x) : z > 1 && map.hasSurface(x, y, z));
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -180,7 +176,6 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       if (paved && (!map.inBounds(x + dx, y + dy) || map.terrainAt(x + dx, y + dy).walk || map.terrainAt(x + dx, y + dy).kind === 'wall')) return; // masonry stands on its own but where nobody walks
       const hi = shape.heightAt(x, y), out = !map.inBounds(x + dx, y + dy), lo = out ? hi - 4 : shape.heightAt(x + dx, y + dy), drop = hi - lo;
       if (drop < 1.2 || solidAt(x + dx, y + dy, lo + 0.5) || (!out && ['water', 'deep', 'falls'].includes(map.terrainAt(x, y).kind))) return;
-      if (doorway(cx + dx * 0.5, cz + dy * 0.5)) return;
       const r = hash(x * 4 + turn, y, 21), s = 0.75 + r * 0.55;
       // it stays inside its own cell but for a hand's breadth: the ground below is for walking on
       if (r < 0.8) put(r < 0.4 ? 'crag' : 'crag_b', cx + dx * 0.4, lo - 0.25, cz + dy * 0.4, turn, (drop + 0.12) * (0.62 + hash(x, y, turn + 30) * 0.4), s * Math.max(1, Math.min(2.4, drop * 0.5)), (hash(y, x, turn) - 0.5) * 0.4, out ? s * 1.5 : s);
@@ -204,7 +199,6 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       const nx = x + dx, ny = y + dy;
       if (!map.inBounds(nx, ny) || ![-2, -1, 0, 1, 2].some((k) => map.inBounds(nx + dy * k, ny + dx * k) && map.terrainAt(nx + dy * k, ny + dx * k).kind === 'falls')) return;
       const lo = shape.heightAt(nx, ny), drop = shape.heightAt(x, y) - lo;
-      if (doorway(cx + dx * 0.5, cz + dy * 0.5)) return;
       if (drop >= 4) put('basalt', cx + dx * 0.42, lo - 0.3, cz + dy * 0.42, turn, drop + 0.2, 1.04);
     });
     const step = shape.profile(x, y);
@@ -264,33 +258,15 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
     for (let i = 0; i < n; i++) put('ladder', px, y0 + i * (y1 - y0) / n, pz, Math.max(0, turn), (y1 - y0) / n);
   }
 
-  // ---- the doorway behind a fall: an arch on the face of the cliff and a lit stair going up into it
-  SECTION.uHole.value.set(0, 0, 0, 0);
-  for (const g of doors) {
-    const turn = SIDES.findIndex(([dx, dy]) => dx === g.dir.x && dy === g.dir.z), sx = g.dir.z, sz = -g.dir.x, y0 = g.at.y, DEEP = 4;
-    const spot = (across: number, back: number) => [g.at.x + sx * across - g.dir.x * back, g.at.z + sz * across - g.dir.z * back] as const;
-    const wall = (across: number, back: number, y: number, t: number, h = 1) => { const [x, z] = spot(across, back); put(hash(x, z, y) > 0.5 ? 'panel' : 'panel_b', x, y, z, t, h); };
-    for (let b = 0; b < DEEP; b++) {
-      const up = Math.max(0, b - 1);
-      for (let a = -g.half + 0.5; a < g.half; a++) {
-        const [x, z] = spot(a, b + 0.5);
-        if (b < 1) put('flag', x, y0, z, 0); else put('flight', x, y0 + up, z, turn, 1);
-        if (b === DEEP - 1) for (let h = y0 + up; h < g.lip - 1.1; h++) wall(a, DEEP, h, turn);
-      }
-      for (let h = y0 + up; h < g.lip - 1.1; h++) { wall(-g.half, b + 0.5, h, (turn + 1) % 4); wall(g.half, b + 0.5, h, (turn + 3) % 4); }
-    }
-    for (let a = -g.half; a < g.half; a += 2) {
-      const l = spot(a + 0.5, -0.06), r = spot(a + 1.5, -0.06);
-      put('arch_l', l[0], y0 + g.rise, l[1], turn); put('arch_r', r[0], y0 + g.rise, r[1], turn);
-      for (const p of [l, r]) { put('cornice', p[0], y0 + g.rise + 0.06, p[1], turn); }
-    }
-    for (const a of [-g.half, g.half]) for (let h = -1; h < g.rise - 0.8; h++) { const [x, z] = spot(a, -0.12); put('pier', x, y0 + h, z, turn); }
-    const [ax, az] = spot(-g.half, 0), [bx, bz] = spot(g.half, DEEP);
-    SECTION.uHole.value.set(Math.min(ax, bx) - 0.001, Math.max(ax, bx) + 0.001, Math.min(az, bz) - 0.6, Math.max(az, bz) + 0.6);
-    SECTION.uHoleY.value.set(y0 + 0.02, y0 + g.rise - 0.05);
-  }
+  // a castle modelled as one work, with the crag it stands on, takes the place of its pieces
+  const modelled = castlePlan(map);
+  const ours = (p: Put) => {
+    const [dx, dy] = SIDES[p.turn]!, x = Math.floor(p.x - dx * 0.12), y = Math.floor(p.z - dy * 0.12);
+    return ROCK.has(p.piece) || modelled!.within(x, y) || (p.piece === 'quoin' && [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([i, k]) => modelled!.within(Math.floor(p.x + i! * 0.1), Math.floor(p.z + k! * 0.1))));
+  };
+  if (modelled) puts.splice(0, puts.length, ...puts.filter((p) => !ours(p)));
 
-  const warmth = buildWarmth(map, shape.heightAt, doors);
+  const warmth = buildWarmth(map, shape.heightAt);
 
   // ---- the cut: one height per cell, read by every material of the castle
   const cut = new Float32Array(W * H).fill(OPEN), goal = new Float32Array(W * H).fill(OPEN);
@@ -317,7 +293,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
     return m;
   };
 
-  const surface = (name: 'stone' | 'cliff' | 'oak') => withHeightFog(withCut(new THREE.MeshStandardMaterial({ ...kitSurface(name, quality !== 'low'), vertexColors: true, metalness: 0 })));
+  const surface = (name: 'stone' | 'oak') => withHeightFog(withCut(new THREE.MeshStandardMaterial({ ...(modelled && name === 'stone' ? kitSurface('ashlar', quality !== 'low', 'castle') : kitSurface(name, quality !== 'low')), vertexColors: true, metalness: 0 })));
   const material = surface('stone'), wood = surface('oak');
   const crag = withHeightFog(rockSurface(withCut(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0 }))));
   const depth = withCut(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
@@ -332,7 +308,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
     if (ROCK.has(p.piece)) return tint.set(0x9aa6ab).lerp(moss, hash(p.x, p.z, 6) * 0.3).multiplyScalar(0.8 + hash(p.x, p.z, p.y) * 0.3); // wet and dark
     const cx = THREE.MathUtils.clamp(Math.floor(p.x), 0, W - 1), cz = THREE.MathUtils.clamp(Math.floor(p.z), 0, H - 1), up = Math.max(0, p.y - map.groundY(cx, cz));
     const damp = Math.max(wet(cx, cz) * 0.8, 0.45 * Math.exp(-up * 0.9)) * (0.5 + hash(Math.floor(p.x / 3), Math.floor(p.z / 3), 5));
-    return tint.set(0xffffff).lerp(sun, Math.min(1, up / 5) * 0.8).lerp(moss, Math.min(0.75, damp)).multiplyScalar(0.96 + hash(p.x, p.z, p.y) * 0.2 - damp * 0.12);
+    return tint.set(modelled ? 0xd6dbe2 : 0xffffff).lerp(sun, modelled ? 0 : Math.min(1, up / 5) * 0.8).lerp(moss, Math.min(0.75, damp) * (modelled ? 0.3 : 1)).multiplyScalar(0.96 + hash(p.x, p.z, p.y) * 0.2 - damp * 0.12);
   };
   const pose = new THREE.Matrix4(), scale = new THREE.Vector3();
   for (const name of new Set(puts.map((p) => p.piece))) {
@@ -350,7 +326,10 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   }
 
   // the modelled kit takes the drafts' place once it is here; Low keeps the drafts
+  const castle = modelled && buildModelledCastle(uniforms, quality);
+  if (castle) group.add(castle.group);
   const load = async (renderer: THREE.WebGLRenderer) => {
+    await castle?.load(renderer);
     if (quality === 'low') return;
     const gltf = await gltfLoader(renderer).loadAsync('/assets/models/environment/fortress_kit.glb');
     gltf.scene.updateMatrixWorld(true);
@@ -373,6 +352,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
   const solids: [number, number, number, number][] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const built = masonry(map, x, y);
+    if (modelled?.within(x, y)) continue; // its own inside shows
     if (map.hasRoof(x, y) || under[y * W + x]! >= OPEN) for (const [lo, hi] of built) solids.push([x, y, lo, hi]);
     else solids.push([x, y, -20, Math.max(shape.heightAt(x, y), ...built.map((b) => b[1]))]); // over the caves the rock is solid all the way down
   }
@@ -407,9 +387,10 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
 
   const breached = new Set<number>();
   /** A bridge over a drop belongs to the ground floor: there is no walking under it. */
-  const spans = (x: number, y: number) => map.hasDeck(x, y) && !map.terrainAt(x, y).walk && map.terrainAt(x, y).kind !== 'wall';
+  const spans = (x: number, y: number) => map.hasDeck(x, y) && !map.terrainAt(x, y).walk && !['wall', 'brazier', 'obstacle'].includes(map.terrainAt(x, y).kind);
   // ---- buildings: cells joined by masonry or floors, opened together
-  const built = (x: number, y: number) => map.inBounds(x, y) && (map.terrainAt(x, y).kind === 'wall' || map.surfaces(x, y).some((z) => claimed(x, y, z)));
+  const tower = (x: number, y: number) => !!modelled?.towers.has(y * W + x); // stands off the plan: cut with the wall beside it
+  const built = (x: number, y: number) => map.inBounds(x, y) && (tower(x, y) || map.terrainAt(x, y).kind === 'wall' || map.surfaces(x, y).some((z) => claimed(x, y, z)));
   /** What hangs over a surface: the lowest thing above a figure standing there. */
   const overhead = (c: Cell) => {
     const y = map.surfaceY(c.x, c.y, c.z);
@@ -441,6 +422,7 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       else if (floor !== null) {
         const bases = new Float32Array(W * H).fill(-OPEN);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          if (tower(x, y) && map.terrainAt(x, y).kind !== 'wall') { bases[y * W + x] = -OPEN; continue; }
           const zs = map.surfaces(x, y).filter((z) => (z <= floor || (z === 1 && spans(x, y))) && (z || floor <= 0));
           // a wall under the floor on view belongs to the nearest floor beside it
           let base = zs.length ? map.surfaceY(x, y, zs[zs.length - 1]) : -OPEN;
@@ -453,6 +435,11 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
           for (const [dx, dy] of SIDES) if (map.inBounds(x + dx, y + dy)) bases[y * W + x] = Math.max(bases[y * W + x]!, bases[(y + dy) * W + x + dx]!);
         }
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bases[y * W + x]! > -OPEN) open(x, y, bases[y * W + x]!);
+      }
+      // a modelled castle is a doll's house: what closes it towards the camera, and carries no walk, is down to a sill
+      if (modelled && (floor === null || floor >= 0)) {
+        const cx = W / 2, cz = H / 2, run = Math.hypot(eye.x - cx, eye.z - cz) || 1, ux = (eye.x - cx) / run, uz = (eye.z - cz) / run;
+        for (const [i, base] of modelled.front(ux, uz)) goal[i] = Math.min(goal[i]!, base + 0.42);
       }
       for (const { cell: c, main } of watched) {
         const y0 = map.surfaceY(c.x, c.y, c.z), under = overhead(c);
@@ -468,7 +455,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
               if (map.inBounds(x + dx, y + dy) && built(x + dx, y + dy) && !seen.has(n)) { seen.add(n); queue.push(n); }
             }
           }
-        } else if (under) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) lower(c.x + dx, c.y + dy, y0 + 1.95);
+        } else if (modelled?.canopy.has(c.y * W + c.x) && c.z === 1) for (const i of modelled.canopy) goal[i] = Math.min(goal[i]!, y0 + 1.6);
+        else if (under) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) lower(c.x + dx, c.y + dy, y0 + 1.95);
         // whatever stands between a figure and the camera sinks below the line of sight
         const fx = c.x + 0.5, fz = c.y + 0.5, run = Math.hypot(eye.x - fx, eye.z - fz), rise = (eye.y - y0 - 0.5) / run;
         for (let d = 0.5; d < Math.min(run, 14); d += 0.5) {
@@ -483,7 +471,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       for (const [k, ch] of Object.entries(state?.terrain ?? {})) { const [x, y] = k.split(',').map(Number) as [number, number]; if (map.terrainAt(x, y).kind === 'wall' && ch !== '#') { lower(x, y, shape.heightAt(x, y) - 0.02); breached.add(y * W + x); } }
       for (const k of state?.gone ?? []) { const [x, y, z] = k.split(',').map(Number) as [number, number, number]; lower(x, y, map.surfaceY(x, y, z) - 0.36); }
     },
-    update(dt: number) {
+    update(dt: number, t = 0) {
+      castle?.update(t);
       let moving = false;
       const k = 1 - Math.exp(-dt * 7);
       for (let i = 0; i < cut.length; i++) {
@@ -504,7 +493,8 @@ export function buildFortress(map: GameMap, shape: Shape, quality: Quality = 'hi
       [material, wood, crag, depth, lid].forEach((m) => m.dispose());
       tex.dispose();
       warmth.dispose();
-      if (SECTION.uCut.value === tex) { SECTION.uCut.value = null; SECTION.uCutSize.value.set(0, 0); SECTION.uHole.value.set(0, 0, 0, 0); }
+      castle?.dispose();
+      if (SECTION.uCut.value === tex) { SECTION.uCut.value = null; SECTION.uCutSize.value.set(0, 0); SECTION.uLens.value.set(0, 0, 0, 0); }
       group.removeFromParent();
     },
   };

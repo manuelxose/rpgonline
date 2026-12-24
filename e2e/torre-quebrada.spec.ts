@@ -22,8 +22,8 @@ test('Torre Celestial: dos figuras en la misma casilla, una en la galería y otr
   const heroes = await page.evaluate(() => Object.values((window as any).__aoth.game.view().units as Record<string, any>).filter((u) => u.side === 'hero').map((u) => u.id));
   const [above, below] = heroes as [string, string];
   const place = async (unitId: string, cell: Cell) => { await page.evaluate((c) => (window as any).__aoth.game.session.send(c), { type: 'debug', op: 'place', unitId, cell }); await idle(page); };
-  await place(above, { x: 20, y: 20, z: 1 });
-  await place(below, { x: 20, y: 20 });
+  await place(above, { x: 19, y: 17, z: 1 });
+  await place(below, { x: 19, y: 17 });
   const at = (id: string) => page.evaluate((i) => { const u = (window as any).__aoth.game.view().units[i]; return { x: u.x, y: u.y, z: u.z ?? 0 }; }, id);
   const selected = () => page.evaluate(() => (window as any).__aoth.game.selected()?.id);
   /** Screen point of a cell on its own floor, `up` units over it. */
@@ -33,7 +33,7 @@ test('Torre Celestial: dos figuras en la misma casilla, una en la galería y otr
   }, { c, up });
   const look = async (floor: string) => {
     await page.getByTestId(floor).click();
-    await page.evaluate(() => (window as any).__aoth.game.board.focusOn({ x: 20, y: 20 }, true, 16));
+    await page.evaluate((z) => (window as any).__aoth.game.board.focusOn({ x: 20, y: 17, z }, true, 16), floor === 'floor-1' ? 1 : 0);
     // the camera rides to that floor's height: give it frames, not time, and wait until it rests
     await page.evaluate(() => new Promise<void>((done) => { let n = 0; const step = () => (++n < 60 ? requestAnimationFrame(step) : done()); step(); }));
     let was = NaN;
@@ -43,25 +43,25 @@ test('Torre Celestial: dos figuras en la misma casilla, una en la galería y otr
 
   // each floor on view lets the pointer through to the figure standing on it
   await look('floor-0');
-  await click({ x: 20, y: 20 }, 0.5);
-  expect(await at(below)).toEqual({ x: 20, y: 20, z: 0 });
+  await click({ x: 19, y: 17 }, 0.5);
+  expect(await at(below)).toEqual({ x: 19, y: 17, z: 0 });
   expect(await selected()).toBe(below);
   await page.screenshot({ path: 'test-results/levels/e2e-debajo.png' });
   await look('floor-1');
-  await click({ x: 20, y: 20, z: 1 }, 0.5);
+  await click({ x: 19, y: 17, z: 1 }, 0.5);
   expect(await selected()).toBe(above);
   await page.screenshot({ path: 'test-results/levels/e2e-encima.png' });
 
   // the one on the gallery walks along it; the one below walks out from under it
-  await click({ x: 20, y: 22, z: 1 });
-  expect(await at(above)).toEqual({ x: 20, y: 22, z: 1 });
+  await click({ x: 21, y: 17, z: 1 });
+  expect(await at(above)).toEqual({ x: 21, y: 17, z: 1 });
   await page.evaluate((id) => (window as any).__aoth.game.session.send({ type: 'endActivation', heroId: id }), above);
   await idle(page);
   await look('floor-0');
-  await click({ x: 20, y: 20 }, 0.5);
+  await click({ x: 19, y: 17 }, 0.5);
   expect(await selected()).toBe(below);
-  await click({ x: 18, y: 20 });
-  expect(await at(below)).toEqual({ x: 18, y: 20, z: 0 });
+  await click({ x: 19, y: 19 });
+  expect(await at(below)).toEqual({ x: 19, y: 19, z: 0 });
   expect(errors).toEqual([]);
 });
 
@@ -95,38 +95,38 @@ test('Torre Celestial: guarnición, palancas, puerta de la cascada, vuelo, refue
 
   // the way under the falls: an open gate parts the water, and Alric would come that way
   const alric = await one('alric');
-  const way = () => now().then((s) => pathToExit(s, map, s.units[alric]!)?.some((c) => c.y === 17 && (c.x === 18 || c.x === 19)) ?? false);
+  const way = () => now().then((s) => pathToExit(s, map, s.units[alric]!)?.some((c) => c.y === 21 && (c.x === 15 || c.x === 16)) ?? false);
   expect(await falls('uPart')).toBe(1);
   expect(await way()).toBe(true);
-  await shot('cascada-abierta', { x: 18, y: 17 }, 20, '0');
+  await shot('cascada-abierta', { x: 16, y: 23 }, 20, '0');
   // the lever that shuts it: the curtain closes over the doorway and the way is gone
   const lever = Object.entries((await now()).siege!.levers).find(([, g]) => g === 1)![0];
-  await place('kael', { x: 11, y: 19 });
+  await place('kael', { x: 10, y: 20 });
   await act({ type: 'interact', heroId: 'kael', objectId: lever });
-  expect((await now()).objects['gate_18_17']!.state).toBe('closed');
+  expect((await now()).objects['gate_15_22']!.state).toBe('closed');
   await expect.poll(() => falls('uPart'), { timeout: 15_000 }).toBe(0);
   expect(await way()).toBe(false);
-  await shot('cascada-cerrada', { x: 18, y: 17 }, 20, '0');
+  await shot('cascada-cerrada', { x: 16, y: 23 }, 20, '0');
   await act({ type: 'endActivation', heroId: 'kael' });
 
   // the crown of the tower is Belthir's to land on
   const belthir = await one('belthir');
-  await place(belthir, { x: 11, y: 18, z: 3 });
-  await shot('corona', { x: 11, y: 19 }, 17, '3');
+  await place(belthir, { x: 10, y: 10, z: 3 });
+  await shot('corona', { x: 10, y: 11 }, 17, '3');
 
-  // rounds: the invaders come in by the entrance; on the fifth bell the armoury's wall opens and whoever stood on it comes down
+  // rounds: the invaders come in by the entrance; on the third bell the gallery comes down with whoever stood on it, on the fifth the walled-up stair opens
   const count = Object.keys((await now()).units).length;
   for (let i = 0; i < 8 && (await now()).phase === 'heroes' && !(await now()).fired?.includes('boquete'); i++) {
     await act({ type: 'debug', op: 'healParty' });
-    await place('kael', { x: 18, y: 23, z: 1 });
+    if (!(await now()).gone?.includes('20,17,1')) await place('kael', { x: 20, y: 17, z: 1 });
     await act({ type: 'endRound' });
   }
   const end = await now();
   expect(Object.keys(end.units).length).toBeGreaterThan(count);
   expect(end.fired).toContain('boquete');
-  expect(end.gone).toContain('18,23,1');
-  expect([end.units['kael']!.x, end.units['kael']!.y, end.units['kael']!.z ?? 0]).toEqual([18, 23, 0]);
-  await shot('boquete', { x: 18, y: 23 }, 14, '0');
+  expect(end.gone).toContain('20,17,1');
+  expect([end.units['kael']!.x, end.units['kael']!.y, end.units['kael']!.z ?? 0]).toEqual([20, 17, 0]);
+  await shot('boquete', { x: 22, y: 17 }, 14, '0');
 
   // and the falls have not stopped for a moment
   const later = await falls('uTime');
@@ -212,8 +212,8 @@ test('Torre Celestial en línea: el anfitrión elige el asedio y los dos navegad
   await host.getByTestId('start').click();
   const pages = [host, guest];
   for (const p of pages) await p.waitForFunction(() => (window as any).__aoth?.game?.board?.map.def.id === 'broken_tower', undefined, { timeout: 120_000 });
-  await send(host, { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 11, y: 19 } });
-  for (const p of pages) await expect.poll(async () => (await view(p))!.units['kael']!.x, { timeout: 60_000 }).toBe(11);
+  await send(host, { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 10, y: 20 } });
+  for (const p of pages) await expect.poll(async () => (await view(p))!.units['kael']!.x, { timeout: 60_000 }).toBe(10);
   await idle(host);
   await send(host, { type: 'interact', heroId: 'kael', objectId: 'palanca_a' });
   // which gate a lever moves is drawn anew each game: one of them shuts, and it is the same one for both

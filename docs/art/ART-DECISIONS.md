@@ -37,3 +37,13 @@ Se adopta, por este orden y siempre con una comparación A/B en el banco antes d
 7. Posprocesado por preset: GTAO, bloom suave y corrección de color; en Bajo, ninguno.
 
 Se evita: trazado de rayos, iluminación global en tiempo real y sombras de cada antorcha; y montar escenas enteras en Blender. Las mazmorras se siguen montando desde los datos de game-core; Blender fabrica las piezas.
+
+## D-10 · Un edificio único puede modelarse entero (2026-12-24)
+Excepción a la última línea de D-09, solo para el castillo de la Torre Celestial y el risco que lo sostiene. El kit de piezas daba muros repetidos y sin luz propia, y el arte se rechazó dos veces por eso.
+
+- El mapa sigue mandando. `celestial_castle.py` y `celestial_crags.py` leen las casillas, alturas y plantas de `broken-tower.json` y levantan encima la obra. Reglas, visión y rutas no salen del modelo.
+- El modelo guarda el plano con el que se hizo (`celestial-castle.json`). Si alguien cambia esa zona en World Creator, el plano deja de coincidir y el juego vuelve solo al kit de piezas.
+- La luz de los fuegos va horneada en una sola textura. En vivo solo cuentan la luna y el parpadeo.
+- Cada vértice lleva la casilla que decide su corte (`_CUT`), de modo que una ménsula o un estandarte se corta con su muro.
+
+Coste: tras cambiar el plano hay que volver a exportar y hornear. Para el resto de mazmorras sigue valiendo D-09.

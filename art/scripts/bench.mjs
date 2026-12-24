@@ -42,6 +42,12 @@ const measure = (args) => page.evaluate(async ({ quality, view, table }) => {
   g.settings.patch({ quality });
   await sleep(3500);
   const b = g.board, r = b.renderer;
+  // the big models arrive when they arrive: measure once nothing new has reached the scene for three seconds
+  for (let last = '', still = 0, i = 0; still < 6 && i < 120; i++) {
+    let n = 0; b.scene.traverse(() => n++);
+    const now = [n, r.info.memory.geometries, r.info.memory.textures].join();
+    still = now === last ? still + 1 : 0; last = now; await sleep(500);
+  }
   if (table) {
     def.underground = underground;
     await b.focusParty(true); // Match the exact framing of the underground variant.

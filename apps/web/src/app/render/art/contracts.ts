@@ -118,6 +118,8 @@ export interface PropOptions {
   quality?: Quality;
   /** Stone family of the dungeon, so frames and carvings match its masonry. */
   family?: Family;
+  /** iron_gate: the building brings its own arch, so only the bars, as wide as the cell. */
+  barsOnly?: boolean;
 }
 
 export type CreateProp = (kind: PropKind, opts?: PropOptions) => Prop;

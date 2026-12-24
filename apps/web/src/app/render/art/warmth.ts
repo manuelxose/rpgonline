@@ -7,7 +7,6 @@
 import * as THREE from 'three';
 import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
 import { masonry } from './fortress';
-import type { FallGate } from './waterfall';
 
 /** Fires among the decor: height over the floor and strength. */
 const FIRES: Record<string, [number, number]> = { wall_torch: [1.45, 1], surgeon: [1, 0.5], hearth: [0.7, 1.9], chandelier: [2.1, 1.7], lantern: [1.5, 0.8], table: [1, 0.6], house: [0.9, 0.8], turret: [1.2, 0.8] };
@@ -32,7 +31,7 @@ export const WARMTH_GLSL = {
     }`,
 };
 
-export function buildWarmth(map: GameMap, heightAt: (x: number, y: number) => number, doors: FallGate[]) {
+export function buildWarmth(map: GameMap, heightAt: (x: number, y: number) => number) {
   const W = map.width, H = map.height, V = 2, y0 = map.minLevel * LEVEL_HEIGHT;
   let top = 0;
   const cells = Array.from({ length: W * H }, (_, i) => {
@@ -58,15 +57,6 @@ export function buildWarmth(map: GameMap, heightAt: (x: number, y: number) => nu
     if (map.inBounds(x, y)) fires.push([d.x + 0.5 + dx * 0.8, map.surfaceY(x, y, d.z ?? 0) + f[0], d.y + 0.5 + dy * 0.8, f[1] * (d.scale ?? 1)]);
   }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (map.char(x, y) === 'F') fires.push([x + 0.5, map.groundY(x, y) + 1.2, y + 0.5, 1.7]);
-
-  // the stair behind a fall is dug out of the rock, with a fire at its turn
-  for (const g of doors) {
-    for (let b = -0.25; b < 4; b += 0.25) for (let a = -g.half + 0.25; a < g.half; a += 0.25) for (let h = 0.25; h < g.rise + Math.max(0, b - 1); h += 0.25) {
-      const i = Math.floor((g.at.x + g.dir.z * a - g.dir.x * b) * V), k = Math.floor((g.at.z - g.dir.x * a - g.dir.z * b) * V), j = Math.floor((g.at.y + h - y0) * V);
-      if (h > Math.max(0, b - 1)) solid[at(i, j, k)] = 0;
-    }
-    fires.push([g.at.x - g.dir.x * 1.6, g.at.y + 1.7, g.at.z - g.dir.z * 1.6, 2.6]);
-  }
 
   let glow = new Float32Array(solid.length);
   const R = REACH * V;

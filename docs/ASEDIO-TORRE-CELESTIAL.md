@@ -14,8 +14,8 @@ sigue siendo `broken_tower`, para no romper partidas ni campañas guardadas.
 | Puerta de la cascada, puerta oeste y puerta este | Las tres, cada una con su palanca. Solo hay **una** cerrada a la vez (`exclusive`) |
 | Tres palancas en la barbacana, sin saber cuál es cuál | `hidden`: se descubre al tirar |
 | La puerta aplasta al monstruo grande que pilla debajo | `crush` |
-| Pasar tras la cascada cuesta 2 y pide la puerta abierta | Enlace `tunnel` de coste 2 atado a `gate_18_17` |
-| Belthir vuela con un aliado a tres casillas marcadas; los dos quedan aturdidos | `wings`: el Alto de la Cascada y los dos laterales |
+| Pasar tras la cascada cuesta 2 y pide la puerta abierta | Enlace `tunnel` de coste 2 atado a `gate_15_22`. Con la llegada ocupada se sale en la casilla libre más cercana de la sala |
+| Belthir vuela con un aliado a tres casillas marcadas; los dos quedan aturdidos | `wings`: la Cascada y el final de los dos laterales |
 | Refuerzos en la Entrada, tantos como héroes | Oleada `invasores`, al empezar el turno |
 | Una araña por turno en el nido | Oleada `nido`, al acabar el turno |
 | Fuerza de apoyo a mitad de reloj | Oleada `apoyo`: Brutos de la Cripta en la cuarta campanada |
@@ -41,26 +41,38 @@ Reglas configurables: `step`, `stairs`, `meleeLevels`, `highGroundLevels`, `high
 (cobertura parcial), `falls` (empujar al vacío), `fallLevels` (niveles por punto de daño), `verticalRange` (la altura cuenta
 como distancia) y `flyers` (`ground` o `all`).
 
-## 3. Tablero (36 × 41)
+## 3. Tablero (36 × 37)
 
-El norte es `y = 0`. El enemigo entra por el norte y busca la Salida, al sur. La cifra es la altura del suelo en unidades.
+El norte es `y = 0` y queda al fondo; el sur es el frente, hacia la cámara. El enemigo llega por el llano, delante, y sube
+hacia la Salida, al fondo. Las salas conectan entre sí como en el mapa de referencia, visto desde el lado del que ataca. La
+cifra es la altura del suelo en unidades.
 
 | Sala | Casillas | Altura | Papel |
 |---|---|---:|---|
-| Entrada | x 17–20, y 1–3 | 6,5 | Por aquí llegan los invasores |
-| Alto de la Cascada | x 15–23, y 4–13 | 6 | Belthir empieza aquí. El agua cae al foso y tapa la puerta |
-| Prado | x 8–14, y 5–9 | 6 | Alric empieza aquí. Baja al lateral oeste |
-| Poza | x 24–28, y 5–9 | 6 | Baja al lateral este |
-| Lateral oeste y lateral este | x 3–7 y x 29–31, y 6–27 | de 6 a 1,5 | Rutas largas por fuera del castillo; un posadero en cada una |
-| Sala del Agua | x 15–24, y 17–22 | 1,5 | Tras la puerta de la cascada |
-| Barbacana | x 9–14, y 17–22 | 1,5 | Las tres palancas, con tres Brutos de guardia. Encima, dos plantas más (hasta 10) |
-| Cruce | x 9–13, y 23–31 | 1,5 | Tras la puerta oeste |
-| Armería | x 16–24, y 23–29 | 1,5 | Salida de los héroes. Tras la puerta este |
-| Nido de arañas | x 14–24, y 30–33 | −0,5 | Último paso antes de la Salida |
-| Salida | x 22–25, y 34–37 | −0,5 | Lo que se defiende |
+| Entrada | x 14–17, y 32–34 | 0 | Por aquí llegan los invasores |
+| Cascada | x 11–20, y 23–31 | 0 | Belthir empieza aquí. Al pie de la fachada cae el río, delante de la puerta |
+| Prado | x 5–10, y 26–30 | 0 | Alric empieza aquí. De él sale el lateral oeste |
+| Poza | x 21–26, y 23–29 | −0,5 | Agua baja y un pozo. De ella sale el lateral este |
+| Lateral oeste y lateral este | x 2–7 y x 27–30, y 11–29 | de 0 a 5 | Rutas largas por fuera; al final, las puertas oeste y este |
+| Sala del Agua | x 14–24, y 17–21 | 1 | Primera terraza. Se entra desde la cascada. El río pasa por encima, en un acueducto |
+| Barbacana | x 9–12, y 17–21 | 1 | Primera terraza. Las tres palancas, con tres Brutos de guardia. Una escalera sube al Cruce |
+| Cruce | x 9–13, y 10–15, y el puente x 14–17 | 5 | Segunda terraza. Tras la puerta oeste |
+| Armería | x 18–24, y 11–15 | 5 | Segunda terraza. Salida de los héroes. Tras la puerta este |
+| Nido de arañas | x 18–24, y 6–9 | 6 | Tercera terraza, último paso antes de la Salida |
+| Salida | x 23–24, y 2–5 | 6 | Lo que se defiende |
 
-Sucesos: en la tercera campanada cae un tramo del adarve; en la quinta se abre un hueco entre la Sala del Agua y la Armería; en
-la sexta la corona de la torre cae a la barbacana.
+Sobre las salas hay adarves y galerías (a 5 y a 8) y, encima del Cruce, la torre rota con dos plantas más (a 11 y a 14).
+
+El río cruza el mapa del fondo al frente, siempre por x 14–17:
+
+1. Baja de la montaña (15) y cae a la poza de detrás del castillo (9,5).
+2. Cae al canal que separa el Cruce de la Armería (4,5) y pasa bajo su puente.
+3. Entra por el gran arco y cruza la Sala del Agua por encima, en el acueducto (se puede andar por él).
+4. Sale por la fachada, entre dos torreones, y cae a la poza del frente (−0,5) tapando la puerta de la cascada.
+5. Corre al este por el pie de la muralla hasta la Poza y sale por el borde del frente en dos rápidos.
+
+Sucesos: en la tercera campanada cae un tramo de la galería de la Sala del Agua; en la quinta cede el tapiado de la vieja
+escalera entre la Sala del Agua y la Armería; en la sexta la corona de la torre cae a la barbacana.
 
 ## 4. Mandos y fuerzas
 
@@ -87,13 +99,24 @@ La biblioteca local (`aoth.editor.library.v1`) guarda copias con nombre. La vist
 
 ## 6. Cómo se ve
 
-- **Castillo desde los datos** (`render/art/fortress.ts`): muros, plantas, pilares, almenas, arcos y escalones salen de un kit
-  de piezas (`fortress_kit.py`) según el mapa. Una planta alta descansa en pilares en sus esquinas. Las caras de muro que
-  una brecha dejará a la vista ya están labradas.
+- **Castillo modelado entero** (`render/art/modelled-castle.ts`): `celestial_castle.py` lo levanta en Blender sobre las casillas,
+  alturas y plantas del mapa, con unas 133.000 caras, y hornea en una textura la luz de todos sus fuegos. Es la excepción D-10 de
+  [ART-DECISIONS.md](art/ART-DECISIONS.md).
+- **Montaña modelada** (`celestial_crags.py`): basalto junto a las caídas del fondo, el risco del castillo y las peñas del río hasta
+  el llano, 90.000 caras. Sustituye al suelo y a las piezas de roca del kit.
+- **Kit de piezas** (`render/art/fortress.ts`): sigue levantando el resto (puente este, laterales) y también
+  el castillo si alguien cambia su plano en el Creador.
+- **Casa de muñecas**: los muros que cierran el castillo hacia la cámara bajan a la altura de un antepecho. Lo cortado enseña la
+  sección de mampostería, y cada pieza colgada de un muro se corta con él. Los dos torreones de la gran caída no se cortan.
+- **Agua guiada** (`render/art/waterfall.ts`): un `flume` lleva el río por encima de los tableros que tiene delante y lo
+  vierte por el último; un `spout` es una boca en un muro o un manantial. Son decorado del mapa, y el agua se corta con el castillo.
 - **Interiores cálidos** (`render/art/warmth.ts`): la piedra cercana a un fuego se tiñe de su luz; fuera queda fría y mojada.
 - **Corte por casilla**: una textura guarda la altura de corte de cada casilla. Al mirar una planta, lo de encima se disuelve.
-- **Puerta de la cascada** (`render/art/cascade.ts`): con la puerta abierta, la cortina de agua se aparta y deja ver el hueco y la
-  escalera; al cerrarla, el agua se junta. Va con el estado de la reja, así que en línea se ve igual en todos los clientes.
+- **Puerta de la cascada** (`render/art/cascade.ts`): con la puerta abierta, la cortina de agua se aparta y deja ver los peldaños y
+  el arco que da a la Sala del Agua; al cerrarla, el agua se junta. Va con el estado de la reja, así que en línea se ve igual en todos los clientes.
+- **Rejas**: el castillo modelado trae sus arcos, así que la pieza de la puerta pone solo los barrotes. Levantados, se cortan con su muro.
+- **Montaña ante la cámara**: la roca y los árboles que quedan por delante de la mitad del camino a lo que se mira no se dibujan
+  (`SECTION.uLens`). Si no, al girar la vista al norte la montaña del fondo llenaría la pantalla.
 - **Mandos**: Alric, Belthir y las arañas son figuras esculpidas propias (`art/scripts/bestiary/alric.py` y `belthir.py`).
 - **Alrededores** (`render/art/outdoors.ts`): valle, río y montañas; bosque lejano en sectores que se descartan fuera de cámara.
 - **Escena maestra** (`art/blender/environment/broken_tower_scene.blend`): se genera del juego, no al revés. `level-dump.mjs`
@@ -106,8 +129,17 @@ pnpm blender art/scripts/tower_scene.py build test-results/dump
 pnpm blender art/scripts/tower_scene.py render 01_aerial,03_waterfall --res 2560x1440 --spp 48
 ```
 
+Para rehacer el castillo o el risco tras cambiar el mapa (el tamaño del horneado y el de la exportación deben coincidir):
+
+```powershell
+pnpm blender art/scripts/celestial_castle.py --bake --export --size 2048 --spp 256
+python -B art/scripts/castle_textures.py --light
+node tools/optimize-glb.mjs test-results/castle/castle.raw.glb apps/web/public/assets/models/environment/celestial_castle.glb --webp
+pnpm blender art/scripts/celestial_crags.py
+node tools/optimize-glb.mjs test-results/castle/crags.raw.glb apps/web/public/assets/models/environment/celestial_crags.glb --webp
+```
+
 ## 7. Límites conocidos
 
-- Si las dos casillas de llegada del túnel están ocupadas, no se puede pasar. En la referencia, la figura sale en la más cercana libre.
 - Los materiales con `onBeforeCompile` (corte, roca, cascada, humo) no funcionan en el camino WebGPU, que sigue siendo solo de
   desarrollo (D-09).

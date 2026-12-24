@@ -426,12 +426,12 @@ export const CONTENT_EN: {
       objectives: { fissures: 'Close the three fissures' },
     },
     broken_tower: {
-      name: 'The Siege of the Celestial Tower', intro: 'The horns sound above, where the river leans out over the drop. Below, in the armoury, someone is handing out what is left.',
-      areas: { entrada: 'The Entrance', cascada: 'The Head of the Falls', prado: 'The Meadow', poza: 'The Pool', oeste: 'West Flank', este: 'East Flank', sala: 'The Water Hall', barbacana: 'The Barbican', cruce: 'The Crossing', armeria: 'The Armoury', nido: 'The Spiders\' Nest', salida: 'The Way Out' },
+      name: 'The Siege of the Celestial Tower', intro: 'The horns sound below, on the plain, where the river falls from the wall. Above, in the armoury, someone is handing out what is left.',
+      areas: { entrada: 'The Entrance', cascada: 'The Foot of the Falls', prado: 'The Meadow', poza: 'The Pool', oeste: 'West Flank', este: 'East Flank', sala: 'The Water Hall', barbacana: 'The Barbican', cruce: 'The Crossing', armeria: 'The Armoury', nido: 'The Spiders\' Nest', salida: 'The Way Out' },
       objectives: { hold: 'Hold for eight bells: let none reach the Way Out' },
       floors: ['Second storey', 'The Crown'],
       gates: ['the west gate', 'the gate of the falls', 'the east gate'],
-      events: { impacto: 'A stone the size of a cart flies over the falls and takes a stretch of the wall-walk with it.', boquete: 'The wall between the hall and the armoury gives way. No need to go round by the crossing any more.', corona: 'The crown of the tower splits and comes down into the barbican.' },
+      events: { impacto: 'A stone the size of a cart flies over the falls and takes a stretch of the gallery with it.', boquete: 'The walling of the old stair gives way. From the hall it is one flight up to the armoury, with no need to go round by the crossing.', corona: 'The crown of the tower splits and comes down into the barbican.' },
     },
     raven_pass: {
       name: 'The Raven Pass', intro: 'The pass road drops between black pines down to the river. Across it, on the hill, the Raven Fort is manned again, and over it rises Morvane\'s tower.',

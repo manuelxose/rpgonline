@@ -6,6 +6,7 @@
  * it by cutting the roof away (Board.setViewLevel): walls facing away from the camera then fold away like the dungeon's.
  */
 import * as THREE from 'three';
+import { castlePlan } from './modelled-castle';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { GameMap } from '@aoth/game-core';
@@ -169,7 +170,8 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
     mites.push(new THREE.Matrix4().compose(V(cx, shape.caveFloor(x, y), cz), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), hash(x + 3, y) * 6.3), V(s, s, s)));
   }
   place('cave_stalagmites', mites);
-  place('cave_arch', mouths.map((s) => {
+  // the rooms of a modelled castle have mouths of their own
+  place('cave_arch', (castlePlan(map) ? [] : mouths).map((s) => {
     const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), turn(s.dx, s.dy));
     return new THREE.Matrix4().compose(V(s.x + 0.5 + s.dx * 0.5, s.floor, s.y + 0.5 + s.dy * 0.5), q, V(1, (s.ceil - s.floor) / 1.75, 1));
   }));

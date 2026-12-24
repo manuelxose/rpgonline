@@ -257,6 +257,18 @@ function door(opts: PropOptions): Prop {
 function ironGate(opts: PropOptions): Prop {
   const b = base('iron_gate', opts);
   const iron = getIronMaterial();
+  if (opts.barsOnly) {
+    const bars = new THREE.Group(), tall = 2; // raised, they stay under the river's bed
+    b.root.add(bars);
+    for (let i = 0; i < 6; i++) {
+      const x = (i - 2.5) / 6;
+      bars.add(mesh(box(0.05, tall - 0.06, 0.05), iron, x, 0.06 + (tall - 0.06) / 2, 0));
+      bars.add(mesh(geo('spike', () => new THREE.ConeGeometry(0.03, 0.09, 6).rotateX(Math.PI)), iron, x, 0.035, 0));
+      for (let y = 0.3; y < tall; y += 0.42) for (const z of [-1, 1]) bars.add(mesh(geo('rivet', () => new THREE.SphereGeometry(0.016, 6, 4)), iron, x, y, z * 0.036));
+    }
+    for (let y = 0.3; y < tall; y += 0.42) bars.add(mesh(box(1, 0.06, 0.07), iron, 0, y, 0));
+    return lifting(b, bars, 1.4);
+  }
   const depth = 0.66;
   portal(b, famOf(opts), depth);
   const glyph = new THREE.MeshBasicMaterial({ map: glyphTexture(), color: 0xff7a2a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -280,10 +292,15 @@ function ironGate(opts: PropOptions): Prop {
     bars.add(mesh(box(2 * half, 0.045, 0.03), iron, 0, y, 0));
     for (let i = -3; i <= 3; i++) if (Math.abs(i * 0.1) < half) for (const z of [-1, 1]) bars.add(mesh(geo('rivet', () => new THREE.SphereGeometry(0.016, 6, 4)), iron, i * 0.1, y, z * 0.016));
   }
-  bake(b.root);
   b.onUpdate.push((_dt, t) => { glyph.opacity = 0.6 + 0.3 * Math.sin(t * 2.2); });
+  return lifting(b, bars, 1.05);
+}
+
+/** A portcullis that goes `up` this far to open. */
+function lifting(b: Builder, bars: THREE.Group, up: number): Prop {
+  bake(b.root);
   b.setState = (s, animate) => {
-    const target = s === 'open' ? 1.05 : 0;
+    const target = s === 'open' ? up : 0;
     if (!animate) { bars.position.y = target; return Promise.resolve(); }
     const from = bars.position.y;
     return b.tw.run(1.3, (k) => { bars.position.y = from + (target - from) * k; bars.position.x = Math.sin(k * 40) * 0.006 * (1 - k); }, ease.inOutCubic);

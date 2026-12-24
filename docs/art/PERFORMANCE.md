@@ -2,18 +2,24 @@
 
 ## La Torre Celestial
 
-Chrome WebGL, RTX 3070 Laptop, 23-12-2026, `BENCH_MAPS=raven_pass,broken_tower`. Una pasada, mediana por fotograma en ms, 2049 × 1152. El
-presupuesto de 60 FPS es 16,7 ms.
+Chrome WebGL, RTX 3070 Laptop, 24-12-2026, `BENCH_MAPS=raven_pass,broken_tower`. Una pasada, mediana por fotograma en ms, 2049 × 1152.
 
-| Calidad | Vista | Paso del Cuervo, GPU | Torre Celestial, GPU | Torre Celestial, CPU | Dibujos | Triángulos |
-|---|---|---:|---:|---:|---:|---:|
-| Media | Apertura | 3,3 | 2,7 | 4,3 | 876 | 10,3 M |
-| Alta | Apertura | 2,7 | 6,1 | 9,8 | 894 | 7,6 M |
-| Media | Mapa entero | 4,3 | 5,5 | 27,7 | 679 | 5,6 M |
-| Alta | Mapa entero | 4,8 | 5,9 | 36,2 | 679 | 7,7 M |
+**Esta medida no dice cuántos FPS da el tablero.** La gráfica estaba a más de 90 °C, se frenó sola a 210 MHz (lo normal son unos 1.700) y así
+siguió en las ocho filas. Sirve para comparar los dos mapas, medidos en la misma pasada y con el mismo freno.
 
-- **La tarjeta gráfica cumple en las cuatro vistas.**
-- **Con el mapa entero, lo que no llega es el procesador**: preparar el fotograma lleva 28–36 ms, unos 30 FPS. La vista de juego cumple.
+| Calidad | Vista | Paso del Cuervo, GPU | Torre Celestial, GPU | Torre / Cuervo | Torre Celestial, CPU | Dibujos | Triángulos |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Media | Apertura | 15,9 | 37,6 | 2,4 | 7,1 | 415 | 2,5 M |
+| Alta | Apertura | 17,5 | 45,5 | 2,6 | 7,3 | 725 | 2,9 M |
+| Media | Mapa entero | 20,6 | 39,2 | 1,9 | 8,6 | 542 | 4,7 M |
+| Alta | Mapa entero | 22,3 | 47,7 | 2,1 | 7,9 | 542 | 3,1 M |
+
+- **La Torre cuesta entre 1,9 y 2,6 veces lo que el Paso del Cuervo** en la gráfica.
+- **Estimación, sin comprobar:** a 1.700 MHz los tiempos de la Torre quedarían entre 5 y 10 ms, dentro de los 16,7 ms que piden 60 FPS.
+- **El procesador tarda de 7 a 9 ms**, también con el mapa entero. En pasadas anteriores de esa noche llegó a 37 ms, así que conviene repetirla.
+- **`bench.mjs` espera ahora a que esté todo cargado.** Antes esperaba 3,5 s fijos, y la primera fila de la Torre salía sin el castillo. Las tablas
+  de más abajo son de antes de ese cambio: sus filas de apertura pueden tener el mismo defecto.
+- **Falta repetirla con la gráfica fría.** Mientras, `nvidia-smi --query-gpu=clocks.gr,temperature.gpu --format=csv -l 1` dice si está frenada.
 - **Sin medir en este tablero:** calidades baja y ultra, y la gráfica integrada. En el tablero anterior la Iris Xe solo cumplía en baja.
 - **Chrome elige la gráfica, no el juego.** En un portátil con dos, puede dibujar con la integrada aunque el juego pida la rápida. El medidor
   y las pruebas de navegador fuerzan ya la rápida; `BENCH_GPU=integrated` mide la otra y la primera línea de la salida dice cuál se usó.

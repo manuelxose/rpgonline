@@ -22,6 +22,7 @@ const DECOR: Record<string, string> = {
   wall_torch: 'Antorcha de pared', smoke: 'Columna de humo', ram: 'Ariete', catapult: 'Catapulta', ballista: 'Balista', mantlet: 'Mantelete', stakes: 'Estacas', siege_ladder: 'Escala de asalto',
   wreck: 'Restos de carro', rack: 'Armero', stand: 'Maniquí de armadura', surgeon: 'Mesa de cirujano', cot: 'Catre', supplies: 'Suministros', windlass: 'Torno de la reja', standard: 'Estandarte', great_bell: 'Campana mayor',
   nest: 'Nido', cocoon: 'Capullo', web: 'Telaraña',
+  spout: 'Boca de agua (muro o manantial)', flume: 'Canal de agua',
 };
 const RULES: { id: keyof typeof ELEVATION_RULES; label: string }[] = [
   { id: 'step', label: 'Niveles que se suben en un paso' }, { id: 'stairs', label: 'Niveles que sube una escalera o rampa' }, { id: 'climbCost', label: 'Coste extra por nivel subido' }, { id: 'meleeLevels', label: 'Alcance vertical cuerpo a cuerpo' },

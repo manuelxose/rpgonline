@@ -3,9 +3,10 @@
 Rama `feature/torre-quebrada`. Sin unir a `main` ni desplegar. Diseño y arquitectura: [ASEDIO-TORRE-CELESTIAL.md](ASEDIO-TORRE-CELESTIAL.md).
 
 **Estado: pendiente del visto bueno del autor del juego.** La primera versión se rechazó el 23/12/2026: ni la misión, ni los mandos, ni el
-tablero, ni el arte eran los de la referencia. Este informe describe la que la sustituye.
+tablero, ni el arte eran los de la referencia. La segunda se rechazó por el arte y por el plano: el llano quedaba detrás y tras la cascada
+había una cueva. Este informe describe la tercera, con mapa y castillo nuevos.
 
-## Qué cambia respecto a la versión rechazada
+## Qué cambia respecto a las versiones rechazadas
 
 | Se rechazó por | Ahora |
 |---|---|
@@ -13,18 +14,22 @@ tablero, ni el arte eran los de la referencia. Este informe describe la que la s
 | Los mandos eran inventados | Sir Alric Farrow y Belthir, con figura propia esculpida y 26 animaciones cada uno |
 | La cascada era decorado | Es una de las tres puertas: el agua se aparta con la puerta abierta y se junta al cerrarla |
 | Faltaban la armería, la barbacana, las palancas y los laterales | Están las doce zonas del mapa. Los héroes salen de la armería y las tres palancas están en la barbacana |
-| El arte no se parecía a las láminas | Interiores cálidos en corte por plantas, roca mojada, foso, basalto y castillo monumental |
+| El arte no se parecía a las láminas | Castillo modelado entero, con la luz de sus fuegos horneada, interiores en corte, torreones de pizarra y riscos esculpidos |
+| El llano quedaba detrás | El llano de los atacantes está delante, al pie de la muralla |
+| El río no cruzaba el castillo | Baja desde el fondo en varias caídas, pasa bajo el puente y sobre la sala, y cae en el llano |
+| Tras la cascada había una cueva | Tras la gran caída se entra a la Sala del Agua, dentro del castillo |
 
 Se conserva de la primera versión lo que no dependía del tablero: el motor vertical, el asedio configurable, el Creador de mundos y las salas en línea.
 
 ## Qué entra
 
-- **Tablero** de 36 × 41 casillas, de −0,5 a 10 unidades de altura, con el castillo, el alto de la cascada, los dos laterales y el nido.
+- **Tablero** de 36 × 37 casillas en terrazas, de −0,5 a 15 unidades de altura: llano y poza, barbacana y sala, cruce y armería, nido y salida, con un lateral a cada lado.
 - **Reglas:** ocho campanadas, ocho puntos de brecha, tres puertas y tres palancas ocultas con una sola cerrada a la vez, aplastamiento,
   paso tras la cascada, vuelo de Belthir, refuerzos, una araña por turno y fuerza de apoyo.
 - **Guarnición:** los Brutos de la barbacana no salen de ella. Sin esta regla, las partidas de dos héroes se perdían en la tercera campanada.
 - **Campaña:** guarda el resultado y los rescatados. Da el Escudo de la Torre si cae Alric, y 25 o 50 de oro si se aguanta por poco.
-- **Sucesos propios:** cae un tramo del adarve, se abre un muro entre la sala y la armería, y se parte la corona de la torre.
+- **Sucesos propios:** cae un tramo de la galería, cede el tapiado de la escalera entre la sala y la armería, y se parte la corona de la torre.
+- **Paso ocupado:** si las dos casillas del otro lado de la cascada están tomadas, quien entra sale en la casilla libre más cercana de la sala.
 - **Cinemática y lámina del libro** nuevas, filmadas en el propio juego.
 
 ## Aceptación en navegador
@@ -49,16 +54,19 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
 | Reglas (`packages/game-core`) | 359 de 359 |
 | Cliente (`apps/web`) | 61 de 61 |
 | Servidor (`apps/game-server`) | 9 de 9 |
-| Navegador: asedio, Creador del asedio, cinemáticas, libro, plantas, arte y efectos | 25 de 26 a la primera; la que falló era la cinemática del asedio, y pasa tras corregirla |
-| Navegador: Paso del Cuervo, partida completa, mesa, sala de cuatro, narración, Silvia, menú, Creador y accesibilidad | 23 pasan; 2 se saltan porque necesitan las grabaciones del narrador, que no están en git |
+| Navegador: asedio, Creador del asedio, cinemáticas, libro, plantas, arte y efectos | 26 de 26 |
+| Navegador: Paso del Cuervo, partida completa, mesa, sala de cuatro, narración, Silvia, menú, Creador, isleta, introducción y accesibilidad | 23 pasan; 2 se saltan porque necesitan las grabaciones del narrador, que no están en git |
 
-Después de estas pasadas solo cambió la intensidad del halo de los fuegos en los castillos y la codificación de la cinemática.
+Las pruebas de reglas, cliente y servidor y todas las de navegador se han pasado con el mapa y el castillo nuevos.
 
 ## Fallos encontrados al validar, ya corregidos
 
 - La cinemática nueva no se descodificaba en Chrome: salía en rango de color completo. El guion que la filma ya la codifica bien.
 - Con la cámara en el lateral oeste, el tejado de la torre tapaba media pantalla. Ahora se abre lo que tapa a quien está actuando.
 - Al cerrar la puerta de la cascada desde la palanca, el agua no se juntaba.
+- Tras la cascada se veía roca, como si fuera una cueva. Ahora se ve el muro de la Sala del Agua.
+- Si las dos casillas del otro lado de la cascada estaban ocupadas, no se podía pasar. Ahora la figura sale en la libre más cercana de la sala.
+- Las rejas traían sus propios pilares dentro de los arcos del castillo.
 
 ## Material
 
@@ -74,29 +82,32 @@ Doce partidas de bots por tamaño de grupo. Son bots: orientan, no sustituyen a 
 | Héroes | Victorias |
 |---:|---:|
 | 1 | 10 de 12 |
-| 2 | 4 de 12 |
+| 2 | 5 de 12 |
 | 3 | 6 de 12 |
-| 4 | 6 de 12 |
+| 4 | 10 de 12 |
 
-Con un solo héroe es demasiado fácil y con dos, algo difícil. Conviene ajustarlo con partidas de personas.
+Con uno y con cuatro héroes sale fácil; con dos, algo difícil. Conviene ajustarlo con partidas de personas.
 
 ## Rendimiento
 
-RTX 3070 Laptop, 2049 × 1152, ms por fotograma. El presupuesto de 60 FPS es 16,7 ms.
+**Falta una medida válida con el castillo nuevo.** La noche del 24-12 la gráfica estaba a más de 90 °C y se frenó sola a 210 MHz, unas ocho veces
+por debajo de lo normal. En esas condiciones solo vale comparar con el Paso del Cuervo, medido en la misma pasada:
 
-| Calidad | Vista de juego, GPU / CPU | Mapa entero, GPU / CPU |
+| Calidad | Vista de juego, coste en GPU | Mapa entero, coste en GPU |
 |---|---:|---:|
-| Media | 2,7 / 4,3 | 5,5 / 27,7 |
-| Alta | 6,1 / 9,8 | 5,9 / 36,2 |
+| Media | 2,4 veces el Paso del Cuervo | 1,9 veces |
+| Alta | 2,6 veces | 2,1 veces |
 
-La vista de juego cumple. Con el mapa entero en pantalla el procesador se queda en unos 30 FPS. No se han medido en este tablero las calidades
-baja y ultra ni la gráfica integrada. Detalle en [PERFORMANCE.md](art/PERFORMANCE.md).
+Con la gráfica a su ritmo eso apunta a entre 5 y 10 ms (60 FPS piden 16,7), pero es una estimación. No se han medido en este tablero
+las calidades baja y ultra ni la gráfica integrada. Detalle en [PERFORMANCE.md](art/PERFORMANCE.md).
 
 ## Qué falta o queda por debajo de lo pedido
 
-- **Paso tras la cascada con la llegada ocupada.** Se bloquea. En la referencia la figura sale en la casilla libre más cercana.
 - **La guarnición no tiene mando en el Creador.** Se edita en el JSON del mapa.
 - **Los renders de Blender quedan por debajo del juego** en luz y ambiente. Por eso la lámina y la cinemática salen del juego.
+- **Mirando desde detrás de la montaña** (cámara al norte) ya se ve el tablero, pero asoman trozos de roca y árboles cortados.
+- **Desde el oeste, los pinos tapan parte de la escalera** de ese lado.
+- **Gráfica integrada sin comprobar.** Al filmar sin forzar la gráfica rápida, una toma salió en negro y dos muy oscuras. La causa no está confirmada.
 - **WebGPU.** El corte por plantas, la roca, la cascada y el humo solo funcionan en WebGL, el camino por defecto.
 - **`validate_assets.py` falla** en `campaign/who-aldous.sm.webp`, que falta en el manifiesto. Ya fallaba en `main`, y corta la comprobación ahí.
 - **Unión con `main`.** `main` ha avanzado mucho y tocará resolver choques en el motor y el tablero. Al unir hay que repetir toda la regresión.

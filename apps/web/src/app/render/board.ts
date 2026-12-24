@@ -16,7 +16,8 @@ import {
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
 import { staticFigure } from './art/islet-props';
-import { buildFortress, type Fortress } from './art/fortress';
+import { buildFortress, SECTION, type Fortress } from './art/fortress';
+import { castlePlan } from './art/modelled-castle';
 import { buildSiege, KIT as SIEGE_KIT } from './art/siege';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
@@ -697,7 +698,9 @@ export class BoardRenderer {
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const z = key ? this.state?.objects[key]?.z : undefined;
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId) });
+    const barsOnly = kind === 'iron_gate' && !!castlePlan(this.map)?.within(x, y);
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly });
+    p.root.userData['bars'] = barsOnly;
     p.root.position.set(x + 0.5, this.cellY(x, y, z), y + 0.5);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
@@ -751,7 +754,7 @@ export class BoardRenderer {
         }
       }
     }
-    for (const d of m.def.decor) if (d.kind !== 'wall_torch' && !SIEGE_KIT[d.kind]) this.addProp(d.kind as PropKind, d.x, d.y, 0);
+    for (const d of m.def.decor) if (!['wall_torch', 'spout', 'flume'].includes(d.kind) && !SIEGE_KIT[d.kind]) this.addProp(d.kind as PropKind, d.x, d.y, 0);
     this.mergeStaticProps();
   }
 
@@ -1344,9 +1347,14 @@ export class BoardRenderer {
   }
 
   // ================================================================== overlays & selection
+  private overlaid: { cell: Cell; kind: OverlayKind }[] = [];
+  private overlaidOn: FloorView = 'auto';
   setOverlay(cells: { cell: Cell; kind: OverlayKind }[]) {
     const mtx = new THREE.Matrix4();
     const col = new THREE.Color();
+    this.overlaid = cells;
+    // a castle floor picked by hand leaves out what is marked on the floors taken off it
+    if (this.fortress && this.floorView !== 'auto') cells = cells.filter(({ cell: c }) => !this.fortress!.hides(c.x, c.y, this.cellY(c.x, c.y, c.z) + 0.2));
     cells = cells.slice(0, this.map.width * this.map.height);
     cells.forEach((o, i) => {
       const l = this.cellY(o.cell.x, o.cell.y, o.cell.z);
@@ -2116,7 +2124,7 @@ export class BoardRenderer {
       if (!this.tween.busy) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       this.showFloor(this.wantedFloor());
-      if (this.fortress) this.aimFortress(dt);
+      if (this.fortress) this.aimFortress(dt, t);
       this.siege?.update(t, this.viewLevel < 0);
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
@@ -2133,9 +2141,13 @@ export class BoardRenderer {
     if (this.shadersReady()) this.draw(dt);
   };
 
+  /** How much of the way to what is looked at is kept clear of rock and trees (SECTION.uLens). */
+  private lens = 0.55;
+
   /** Opens the castle for whoever is looked at: the selected figure's building, and anything standing before a hero or the figure in the middle of the view. */
-  private aimFortress(dt: number) {
-    const f = this.fortress!;
+  private aimFortress(dt: number, t: number) {
+    const f = this.fortress!, look = this.camera.getWorldDirection(new THREE.Vector3());
+    SECTION.uLens.value.set(look.x, look.y, look.z, look.dot(this.camera.position) + this.dist * this.lens);
     if ((this.aimIn -= dt) <= 0) {
       this.aimIn = 0.12;
       const watched: { cell: Cell; main: boolean }[] = [];
@@ -2146,9 +2158,10 @@ export class BoardRenderer {
         if (this.hoverCell && shows(this.hoverCell) && this.fog[this.hoverCell.y * this.map.width + this.hoverCell.x]) watched.push({ cell: this.hoverCell, main: false });
       }
       f.aim(this.viewLevel < 0 ? -1 : typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state);
-      for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + 0.2) || this.camera.position.distanceTo(p.root.position) < this.dist / 2; } // or right before the lens
+      for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + (p.root.userData['bars'] && p.root.userData['state'] === 'open' ? 2.3 : 0.2)) || this.camera.position.distanceTo(p.root.position) < this.dist / 2; } // raised bars go with the wall that holds them; so does what stands right before the lens
     }
-    if (f.update(dt)) this.shadowHot = 0.2;
+    if (f.update(dt, t)) this.shadowHot = 0.2;
+    if (this.floorView !== this.overlaidOn && this.aimIn === 0.12) { this.overlaidOn = this.floorView; this.setOverlay(this.overlaid); }
   }
 
   /** What arrives after the board is built stays out of sight until its shaders are: its first frame would freeze the page otherwise. */

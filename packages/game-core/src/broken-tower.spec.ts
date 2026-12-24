@@ -12,7 +12,7 @@ const ctxOf = (s: GameState) => ({ s, map: m, events: [] as GameEvent[] }) as un
 const only = (s: GameState, ...keep: Unit[]) => { for (const u of Object.values(s.units)) if (u.side === 'enemy' && !keep.includes(u)) u.dead = true; };
 const shut = (s: GameState, ...groups: number[]) => siege.gates!.groups.forEach((g, i) => g.objects.forEach((id) => (s.objects[id]!.state = groups.includes(i) ? 'closed' : 'open')));
 const gates = (s: GameState) => siege.gates!.groups.map((g) => s.objects[g.objects[0]!]!.state);
-const crosses = (s: GameState, path: Cell[]) => siege.gates!.groups.findIndex((g) => g.objects.some((id) => path.some((c) => c.x === s.objects[id]!.x && c.y === s.objects[id]!.y)));
+const crosses = (s: GameState, path: Cell[]) => siege.gates!.groups.findIndex((g) => g.objects.some((id) => path.some((c, i) => (c.x === s.objects[id]!.x && c.y === s.objects[id]!.y) || (i > 0 && linkBetween(m, path[i - 1]!, c)?.gate === id))));
 const area = (u: Cell) => m.areaAt(u.x, u.y);
 
 describe('El asedio de la Torre Celestial', () => {
@@ -45,11 +45,14 @@ describe('El asedio de la Torre Celestial', () => {
   });
 
   it('the falls let whoever pays two moves through, only while their gate is open', () => {
-    const s = game(), guard = put(all(s, 'crypt_brute')[0]!, { x: 18, y: 10 });
+    const s = game(), guard = put(all(s, 'crypt_brute')[0]!, { x: 16, y: 27 });
     guard.defId = 'hollow_guard'; delete guard.tail;
     only(s, guard);
-    const tunnel = () => findPathAStar(s, m, guard, { x: 18, y: 18 })?.some((c, i, p) => i > 0 && linkBetween(m, p[i - 1]!, c)?.kind === 'tunnel') ?? false;
-    expect(linkBetween(m, { x: 18, y: 11 }, { x: 18, y: 13, z: 1 })).toMatchObject({ kind: 'tunnel', cost: 2, gate: 'gate_18_17' });
+    const tunnel = () => findPathAStar(s, m, guard, { x: 19, y: 19 })?.some((c, i, p) => i > 0 && linkBetween(m, p[i - 1]!, c)?.kind === 'tunnel') ?? false;
+    expect(linkBetween(m, { x: 15, y: 24 }, { x: 15, y: 21 })).toMatchObject({ kind: 'tunnel', cost: 2, gate: 'gate_15_22' });
+    expect(tunnel()).toBe(true);
+    // with both landings held it comes out beside them, not against the gate
+    put(s.units['kael']!, { x: 15, y: 21 }); put(s.units['sylra']!, { x: 16, y: 21 });
     expect(tunnel()).toBe(true);
     shut(s, 1);
     expect(tunnel()).toBe(false);
@@ -59,7 +62,7 @@ describe('El asedio de la Torre Celestial', () => {
     let s = game(3);
     only(s);
     expect(s.siege!.known).toEqual([]);
-    const pull = (hero: string, id: string) => { put(s.units[hero]!, { x: 11, y: 19 }); const r = applyCommand(s, P, { type: 'interact', heroId: hero, objectId: id }); if (r.ok) s = applyCommand(r.state, P, { type: 'endActivation', heroId: hero }).state; put(s.units[hero]!, { x: 20, y: 26 }); return r.ok; };
+    const pull = (hero: string, id: string) => { put(s.units[hero]!, { x: 10, y: 20 }); const r = applyCommand(s, P, { type: 'interact', heroId: hero, objectId: id }); if (r.ok) s = applyCommand(r.state, P, { type: 'endActivation', heroId: hero }).state; put(s.units[hero]!, { x: 21, y: 13 }); return r.ok; };
     s.turn = undefined;
     expect(pull('kael', 'palanca_a')).toBe(true);
     expect(gates(s).filter((x) => x === 'closed')).toHaveLength(1);
@@ -75,21 +78,21 @@ describe('El asedio de la Torre Celestial', () => {
     only(s, brute);
     for (let i = 0; i < 3; i++) runEnemyTurn(ctx, brute);
     expect(area(brute)).toBe('barbacana');
-    put(s.units['kael']!, { x: 11, y: 19 });
+    put(s.units['kael']!, { x: 10, y: 20 });
     expect(holdsPost(ctx, brute)).toBeUndefined();
-    put(s.units['kael']!, { x: 20, y: 26 });
-    put(brute, { x: 12, y: 26 }); // reinforcements never knew that post
+    put(s.units['kael']!, { x: 21, y: 13 });
+    put(brute, { x: 11, y: 13 }); // reinforcements never knew that post
     expect(holdsPost(ctx, brute)).toBeUndefined();
   });
 
   it('only Alric and the invaders leave, and eight points lose the tower', () => {
-    const s = game(), ctx = ctxOf(s), alric = put(all(s, 'alric')[0]!, { x: 23, y: 37 }), spider = put(all(s, 'cave_spider')[0]!, { x: 24, y: 37 });
+    const s = game(), ctx = ctxOf(s), alric = put(all(s, 'alric')[0]!, { x: 23, y: 2 }), spider = put(all(s, 'cave_spider')[0]!, { x: 24, y: 2 });
     breakThrough(ctx, spider);
     expect([spider.dead ?? false, s.escaped ?? 0]).toEqual([false, 0]);
     breakThrough(ctx, alric);
     expect([alric.escaped, s.escaped]).toEqual([true, 3]);
     s.escaped = 7;
-    const guard = put(all(s, 'crypt_brute')[0]!, { x: 23, y: 37 });
+    const guard = put(all(s, 'crypt_brute')[0]!, { x: 23, y: 2 });
     guard.defId = 'hollow_guard'; delete guard.tail;
     breakThrough(ctx, guard);
     expect(s.phase).toBe('defeat');
@@ -107,7 +110,7 @@ describe('El asedio de la Torre Celestial', () => {
     runSpawners(ctx, 'start');
     const rider = all(s, 'hollow_guard')[0]!;
     only(s, belthir, rider);
-    put(rider, { x: 18, y: 8 });
+    put(rider, { x: 16, y: 29 });
     shut(s, 1); // the falls are shut: by the flank it is a long walk
     expect(siegeTurn(ctx, belthir, 5, false)).toBe(true);
     expect(siege.wings!.landings.slice(1).some((c) => chebyshev(c, belthir) <= 1)).toBe(true);
@@ -119,22 +122,22 @@ describe('El asedio de la Torre Celestial', () => {
     let s = game();
     only(s);
     s.turn = undefined;
-    put(s.units['kael']!, { x: 19, y: 20 }); put(s.units['sylra']!, { x: 20, y: 19, z: 1 });
-    s = applyCommand(s, P, { type: 'move', heroId: 'kael', to: { x: 20, y: 20 } }).state;
+    put(s.units['kael']!, { x: 19, y: 18 }); put(s.units['sylra']!, { x: 19, y: 17, z: 1 });
+    s = applyCommand(s, P, { type: 'move', heroId: 'kael', to: { x: 20, y: 17 } }).state;
     s = applyCommand(s, P, { type: 'endActivation', heroId: 'kael' }).state;
-    s = applyCommand(s, P, { type: 'move', heroId: 'sylra', to: { x: 20, y: 20, z: 1 } }).state;
-    expect([unitAt(s, 20, 20, 0)!.id, unitAt(s, 20, 20, 1)!.id]).toEqual(['kael', 'sylra']);
+    s = applyCommand(s, P, { type: 'move', heroId: 'sylra', to: { x: 20, y: 17, z: 1 } }).state;
+    expect([unitAt(s, 20, 17, 0)!.id, unitAt(s, 20, 17, 1)!.id]).toEqual(['kael', 'sylra']);
   });
 
-  it('on the fifth bell the wall between hall and armoury gives way, and whoever stood on it comes down', () => {
-    const s = game(), kael = put(s.units['kael']!, { x: 18, y: 23, z: 1 }), alric = put(all(s, 'alric')[0]!, { x: 18, y: 21 }), hp = kael.hp;
+  it('on the third bell the gallery over the hall comes down with whoever stood on it, on the fifth the walled-up stair opens', () => {
+    const s = game(), kael = put(s.units['kael']!, { x: 20, y: 17, z: 1 }), alric = put(all(s, 'alric')[0]!, { x: 23, y: 19 }), hp = kael.hp;
     only(s, alric);
-    const steps = () => findPathAStar(s, m, alric, { x: 18, y: 25 })?.length ?? Infinity, before = steps();
+    const steps = () => findPathAStar(s, m, alric, { x: 23, y: 14 })?.length ?? Infinity, before = steps();
     s.clock!.progress = 5;
     boardEvents(ctxOf(s));
     expect(s.fired).toEqual(expect.arrayContaining(['impacto', 'boquete']));
     expect(before - steps()).toBeGreaterThan(6);
-    expect([kael.x, kael.y, kael.z ?? 0]).toEqual([18, 23, 0]);
+    expect([kael.x, kael.y, kael.z ?? 0]).toEqual([20, 17, 0]);
     expect(kael.hp).toBeLessThan(hp);
   });
 

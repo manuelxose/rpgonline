@@ -128,26 +128,26 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     let seen = await Promise.all(boxes.map((b) => b.next<UpdateMessage>('update')));
     const both = async (room: Room, command: unknown) => { cmd(room, command); seen = await Promise.all(boxes.map((b) => b.next<UpdateMessage>('update', 15000))); return seen[0].snapshot; };
     expect(seen[1].snapshot.mapId).toBe('broken_tower');
-    const wall = { x: 18, y: 23, z: 1 };
-    await both(rooms[0], { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 11, y: 19 } });
+    const walk = { x: 20, y: 17, z: 1 };
+    await both(rooms[0], { type: 'debug', op: 'place', unitId: 'kael', cell: { x: 10, y: 20 } });
     let s = await both(rooms[0], { type: 'interact', heroId: 'kael', objectId: 'palanca_a' });
-    const gates = (x: typeof s) => ['gate_9_26', 'gate_18_17', 'gate_24_26'].map((id) => x.objects[id].state);
+    const gates = (x: typeof s) => ['gate_8_12', 'gate_15_22', 'gate_25_12'].map((id) => x.objects[id].state);
     expect(gates(s).filter((g) => g === 'closed')).toHaveLength(1); // which one is dealt anew each game
     expect(gates(seen[1].snapshot)).toEqual(gates(s));
     await both(rooms[0], { type: 'endActivation', heroId: 'kael' });
     const before = Object.keys(s.units).length;
     for (let i = 0; i < 6 && !s.fired?.includes('boquete'); i++) {
       await both(rooms[0], { type: 'debug', op: 'healParty' });
-      s = await both(rooms[0], { type: 'debug', op: 'place', unitId: 'kael', cell: wall });
+      if (!s.gone?.includes('20,17,1')) s = await both(rooms[0], { type: 'debug', op: 'place', unitId: 'kael', cell: walk });
       // nobody closes the round over the other player's heroes
       for (const h of ['sylra', 'maelis']) if (!s.units[h].activated) s = await both(rooms[1], { type: 'endActivation', heroId: h });
       s = await both(rooms[0], { type: 'endRound' });
     }
     expect(Object.keys(s.units).length).toBeGreaterThan(before);
     for (const { snapshot } of seen) {
-      expect(snapshot.gone).toContain('18,23,1');
-      expect(snapshot.terrain?.['18,23']).toBe('.');
-      expect([snapshot.units['kael'].x, snapshot.units['kael'].y, snapshot.units['kael'].z ?? 0]).toEqual([18, 23, 0]);
+      expect(snapshot.gone).toContain('20,17,1');
+      expect(snapshot.terrain?.['22,16']).toBe('s');
+      expect([snapshot.units['kael'].x, snapshot.units['kael'].y, snapshot.units['kael'].z ?? 0]).toEqual([20, 17, 0]);
     }
     expect(seen[1].snapshot.units).toEqual(seen[0].snapshot.units);
     await Promise.all(rooms.map((r) => r.leave()));

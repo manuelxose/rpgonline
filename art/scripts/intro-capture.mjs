@@ -11,7 +11,7 @@ if (!chapter) { console.error('usage: intro-capture.mjs <chapter> [--still <seco
 const stills = rest.flatMap((a, i) => (a === '--still' ? [Number(rest[i + 1])] : []));
 const FPS = 24, FLIGHT = 10, HOLD = 1; // the last second holds still, so the board takes over without a jump
 const port = process.env.ASHES_PORT ?? '4200';
-const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist', '--force_high_performance_gpu'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'es-ES' });
 page.on('pageerror', (e) => console.error('page:', e.message));
 await page.routeWebSocket(new RegExp(`^ws://localhost:${port}/`), () => {}); // no live reload half-way
@@ -37,8 +37,8 @@ const mapId = await page.evaluate(({ FPS, FLIGHT }) => {
   const back = end.map((v, i) => v + (v - aim[i]) * 9 / Math.hypot(...end.map((e, k) => e - aim[k])));
   // far out in the haze, round the south cliff, then down the line of the game's own view: [second, eye, look]
   const keys = b.map.def.id === 'broken_tower'
-    // up the moat under the lit windows, over to the falls and their doorway, then back and up to the armoury
-    ? [[0, [27.4, 1.5, H + 6], [22.6, 5, 20]], [FLIGHT * .28, [27.6, 5.6, 33], [20.5, 5.4, 12]], [FLIGHT * .52, [25.6, 10.2, 24], [18.4, 5, 12.5]], [FLIGHT * .8, back, aim], [FLIGHT, end, aim]]
+    // low over the plain to the great fall and its gate, up the river's stair past the keep, then back over the armoury
+    ? [[0, [16.8, 1.5, H + 3.5], [16, 4.9, 20]], [FLIGHT * .3, [16.4, 2.5, 30.5], [16, 3.5, 20]], [FLIGHT * .55, [22.5, 11.5, 28], [15.2, 7, 10]], [FLIGHT * .8, back, aim], [FLIGHT, end, aim]]
     : [[0, [-46, -6, H + 44], centre], [FLIGHT * .42, [-10, 6, H + 30], [W / 2, -1, H * .62]], [FLIGHT * .78, back, aim], [FLIGHT, end, aim]];
   const slope = (k, c, i) => (k === 0 || k === keys.length - 1 ? 0 : (keys[k + 1][c][i] - keys[k - 1][c][i]) / (keys[k + 1][0] - keys[k - 1][0]));
   const at = (t, c) => {
@@ -51,6 +51,7 @@ const mapId = await page.evaluate(({ FPS, FLIGHT }) => {
   const cut = b.fortress?.aim;
   if (cut) b.fortress.aim = (floor, watched, ...rest) => cut(floor, now < FLIGHT * .66 ? [] : watched, ...rest);
   const start = b.clock.getElapsed();
+  b.lens = 0; // nothing is left out before the camera
   b.clock = { update() {}, getDelta: () => 1 / FPS, getElapsed: () => start + now };
   b.applyCamera = () => {
     const t = Math.min(now, FLIGHT);

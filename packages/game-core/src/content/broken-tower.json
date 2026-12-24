@@ -1,92 +1,84 @@
 {
  "id": "broken_tower",
  "name": "El asedio de la Torre Celestial",
- "intro": "Los cuernos suenan arriba, donde el río se asoma al vacío. Abajo, en la armería, alguien reparte lo que queda.",
+ "intro": "Los cuernos suenan abajo, en el llano, donde el río cae de la muralla. Arriba, en la armería, alguien reparte lo que queda.",
  "rows": [
-  "YY&oo&YoYYoYoYoYYoYYYY&oYowwoooo&ooo",
-  "Yo&Yoooo&Y&Yo&o&Y....oYYYowwo&oo&o&&",
-  "YoYoYoYoYo&ooYooY....&&Yoowwo&oooooo",
-  "YYYoYooY&ooYoooYo....&YYYowwo&oooooo",
-  "ooYYo&&YYY&ooY&........YY&||&&ooooo&",
-  "&YY&oYoo.....Y&........&.~~~~~oooooo",
-  "&&Y...YY.....oo........Y.~~~~~.ooooo",
-  "YYY.....................~~~~~~.ooooo",
-  "YYo.....................~~~~~~.o&ooo",
-  "YYY...&o.....oY........Y~~~~...ooooo",
-  "oYosss&YYYoYYoY~~~~~~~~~~~~~o...&oo&",
-  "Yo&sssoYYYYYYYY~~~~~~~~~~~||osssoooo",
-  "ooo...o&ooooooo||||||||ooowwosssooo&",
-  "wwwwwwwwowwwwowwwwwwwwwwww||w...&o&o",
-  "wwowwwwwwwwwwwwwwwwwwwwwwwwww...oo&&",
-  "wwwwwwwwwwwowwwwwwwwwwwwwwwwwsssoooo",
-  "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwsssoooo",
-  "ooY...ooo#########GG#####wwww...oooo",
-  "YYYsss&oo#.....#.......F#owww...oooo",
-  "oYosss&&o#.....#........#wwwwsssooo&",
-  "Y&Y...ooo#............F.#wwwo...o&oo",
-  "YoY...&&o#..............#wwww...oo&o",
-  "YoYsssooo#F....#........#wwww...oooo",
-  "YYYsssooo###..###########owww...o&oo",
-  "oYY...&&o###..##.......F#wwwo...o&oo",
-  "oYo...ooo###..##........#wwww...ooo&",
-  "&oY......G.......b....b.Gwwww...oooo",
-  "oYY......G..............Gwwww...o&oo",
-  "oYYYYYooo###..##........#wwwwooooooo",
-  "oY&ooYooo###..####ss#####wwwwooooooo",
-  "&o&o&oooo###..###.......F#wwwooo&&oo",
-  "ooo&o&ooo########........#wwoooooooo",
-  "oooooooooooooo...........#wwwoooo&o&",
-  "o&&oo&&ooo&ooo...F.......#wwwooooo&o",
-  "oooooo&ooo&oooo&#######..#wwwo&o&ooo",
-  "&&oo&oooo&&o&oooooooo&#..#owwooooo&&",
-  "oooo&&o&&ooooooooooooo#..#www&&ooooo",
-  "ooo&ooooo&oooooooooooo#ZZ#wwoooooooo",
-  "oooooo&o&ooooo&ooo&&oo####wwwooo&ooo",
-  "oooooooooo&ooooo&&ooooooowwwwoo&o&oo",
-  "&o&ooo&oooo&oo&oooo&o&o&owwwwoo&oooo"
+  "YY&o&&YooYoYoowwwwoooooooooooooo&ooo",
+  "Yo&YoooooYoYoowwwwoooo####ooo&oo&o&&",
+  "Y&YoYoYoYooooowwwwoooo#ZZ#&oo&oooooo",
+  "YYYoYo&YoooYoo||||oooo#..#ooo&oooooo",
+  "ooYYo&&YYYoooowwwwoooo#..#oo&&ooooo&",
+  "&YY&oYooooYooowwwwo####..#&oo&oooooo",
+  "&&YoYoYYYooYoowwww....F..#&oo&&ooooo",
+  "YYYo&Yo&ooYooowwww.......#oooooooooo",
+  "YYoYoY&ooooYoo||||.......#ooo&oo&oo&",
+  "YYYYoY&o######wwwwo#..####o&&ooooooo",
+  "oYoooo&Y##..##wwww##ss####oo&ooo&oo&",
+  "Yo...YoY##..##wwww#.....F#oo...&&ooo",
+  "oo......G.....wwww.......Goo...&ooo&",
+  "YY......G.....wwww....b..Goo...o&o&o",
+  "oYsssYYY##..##wwww#......#&osssooo&&",
+  "Y&sss&oY##ss##wwww#b.Fss.#o&sssooooo",
+  "Y&...Y&o##ss##wwww########oo...ooooo",
+  "oosss&oo#.ss.#........ss.#o&sssooooo",
+  "YYsssY&Y#....#...........#&osssooooo",
+  "oYsssY&o#................#&osssoooo&",
+  "Y&sssoYY#...........F....#o&sssoo&oo",
+  "Y&...Y&&#...F#..........F#&o...ooo&o",
+  "Yosss&YY#######GG#########o&sssooooo",
+  "YYsss&YYoo&www||||wwwwo&YYoosssoo&oo",
+  "oY...Y&&ooY~~~~~~~~~~~~~~~~o...oo&oo",
+  "oY...YYoYY&~~~~~~~~~~~~~~~~o...&ooo&",
+  "&o.........&........o~~www.....ooooo",
+  "oY.........Y........o~~www.....oo&oo",
+  "oY...................~~www.....ooooo",
+  "oY...................~~~~~.....ooooo",
+  "&Y&Y&......Y........&o|||&oo&ooo&&oo",
+  "oYo&o&YYoYoY........oowwwoo&oooooooo",
+  "oYYYYYYYYYYYoY....oo&owwwoooooooo&o&",
+  "Y&&oY&oYoY&YoY....ooo&wwwooooooooo&o",
+  "YYYooY&ooo&YYY....ooo&|||ooooo&o&ooo",
+  "&&Yo&YYoo&&o&ooYoYo&o&wwwooooooooo&&",
+  "oYYo&&Y&&ooYoYYoYYoooowwwoo&o&&ooooo"
  ],
  "elevation": [
-  "JJJHHHHHHHHHHHHHHHHHHHHHHHGGHHHFFFFF",
-  "IIIGGGGGGGGGGGGGGDDDDGGGGGGGGGGEEEEE",
-  "HHHFFFFFFFFFFFFFFDDDDFFFFFGGFFFDDDDD",
-  "GGGEEEEEEEEEEEEEEDDDDEEEEEGGEEECCCCC",
-  "FFFDDDDDDDDDDDDCCCCCCCCDDDBBDDDBBBBB",
-  "EEECCCCCCCCCCCCCCCCCCCCCBBBBBBCAAAAA",
-  "EEECCCCCCCCCCCCCCCCCCCCCBBBBBBBAAAAA",
-  "EEECCCCCCCCCCCCCCCCCCCCCBBBBBBBAAAAA",
-  "EEECCCCCCCCCCCCCCCCCCCCCBBBBBBBAAAAA",
-  "EEECCCCCCCCCCCCCCCCCCCCCBBBBBBBAAAAA",
-  "EEEBBBCCCCCCCCCBBBBBBBBBBBBB9BBBAAAA",
-  "DCBAAA888CCCCCCBBBBBBBBBBB559AAA7531",
-  "CBA999777AAAAAAeeeeeeeeAA65599996420",
-  "eeeeeeeedeeeedeeeeeeeeeeeeeee888531a",
-  "eedeeeeeeeeeeeeeeeeeeeeeeeeee888531a",
-  "eeeeeeeeeeedeeeeeeeeeeeeeeeee777420b",
-  "eeeeeeeeeeeeeeeeeeeeeeeeeeeee66631ac",
-  "CBA9997773333333333333333eeee55520bd",
-  "BA98886663333333333333333deee55520bd",
-  "A987775553333333333333333eeee4441acd",
-  "9876664443333333333333333eeed3330bdd",
-  "9876664443333333333333333eeee3330bdd",
-  "8765553333333333333333333eeee3330bdd",
-  "7654442223333333333333333deee3330bdd",
-  "6543331113333333333333333eeed3330bdd",
-  "6543331113333333333333333eeee3330bdd",
-  "6543333333333333333333333eeee3330bdd",
-  "6543333333333333333333333eeee3330bdd",
-  "6543331113333333333333333eeee3330bdd",
-  "6543331113333333331133333eeee3330bdd",
-  "6543331113333333aaaaaaaaaaeee3330bdd",
-  "6543331113333333aaaaaaaaaaeed3330bdd",
-  "6543331113333aaaaaaaaaaaaaeee3330bdd",
-  "6543331113333aaaaaaaaaaaaaeee3330bdd",
-  "1111111111111aaaaaaaaaaaaaeee1110bdd",
-  "aaaaaaaaaaaaaaaaaaaaaaaaaadeeaaaabdd",
-  "cccccccccccccaaaaaaaaaaaaaeeecccccdd",
-  "eeeeeeeeeeeeeaaaaaaaaaaaaaeedeeeeeee",
-  "eeeeeeeeeeeeeaaaaaaaaaaaaaeeeeeeeeee",
-  "eeeeeeeeeeeeeaaaaaaaaaaaaaeeeeeeeeee",
-  "eeeeeeeeeeeeeaaaaaaaaaaaaaeeeeeeeeee"
+  "TSQQQQQQPPRRUUUUUUUUOOMMMMMMNNNLJHFD",
+  "SRPPPPPPOOQQUUUUUUUUOOCCCCLLMMMKIGEC",
+  "RQOOOOOONNPPUUUUUUUUOOCCCCKKLLLJHFDB",
+  "POMMMMMMMMOOOOJJJJOOOOCCCCIIJJJHFDB9",
+  "NMKKKKKKLLNNNNJJJJLLLLCCCCGGHHHFDB97",
+  "MLJJJJJJKKMMMMJJJJJCCCCCCCFFGGGECA86",
+  "LKIIIIIIJJLLLLJJJJCCCCCCCCEEFFFDB975",
+  "JIGGGGGGIIKKKKJJJJCCCCCCCCCCDDDB9753",
+  "HGEEEEEEHHJJJJ9999CCCCCCCCAABBB97531",
+  "GFDDDDDDAAAAAA9999HCCCCCCC99AAA86420",
+  "FECCCCCCAAAAAA9999AABBAAAA889997531a",
+  "DCAAAAAAAAAAAA9999AAAAAAAA66AAA531ac",
+  "DCAAAAAAAAAAAA9999AAAAAAAA11AAA86420",
+  "DCAAAAAAAAAAAA9999AAAAAAAA11AAA86420",
+  "CB999888AAAAAA9999AAAAAAAA339997531a",
+  "BA888777AA88AA9999AAAA88AA228886420b",
+  "BA888777AA66AA9999AAAA66AA228886420b",
+  "A977766642442422222222442411777531ac",
+  "9866655542222422222222222400666420bd",
+  "87555444422222222222222224aa55531ace",
+  "76444333422222222222222224aa44420bdf",
+  "76444333422224222222222224aa44420bdf",
+  "65333222444444422444444444aa3331acef",
+  "54222111222aaaaaaaaaaa2222aa2220bdff",
+  "43111000111aaaaaaaaaaaaaaaaa111aceff",
+  "32000000000aaaaaaaaaaaaaaaaa000bdfff",
+  "320000000000000000000aaaaa00000bdfff",
+  "320000000000000000000aaaaa00000bdfff",
+  "320000000000000000000aaaaa00000bdfff",
+  "320000000000000000000aaaaa00000bdfff",
+  "3200000000000000000000ddd0aa000bdfff",
+  "0000000000000000000000ddd00000000000",
+  "00000000000000000000aadddaaaaaaaaaaa",
+  "00000000000000000000bbdddbbbbbbbbbbb",
+  "00000000000000000000ccgggccccccccccc",
+  "00000000000000000000ddgggddddddddddd",
+  "00000000000000000000eegggeeeeeeeeeee"
  ],
  "roof": [
   "....................................",
@@ -95,6 +87,9 @@
   "....................................",
   "....................................",
   "....................................",
+  "..................JJ................",
+  "..................JJ................",
+  "..................JJ................",
   "....................................",
   "....................................",
   "....................................",
@@ -116,13 +111,6 @@
   "....................................",
   "....................................",
   "....................................",
-  "....................................",
-  "....................................",
-  "....................................",
-  "....................................",
-  "....................................",
-  "..............333...................",
-  "..............333...................",
   "....................................",
   "....................................",
   "....................................",
@@ -141,29 +129,25 @@
   "....................................",
   "....................................",
   "....................................",
+  "........GGGGGG......................",
+  "........GGGGGG....GGGGGGG...........",
+  "........GG........GGGGGGG...........",
+  "........GG....AAAAG.......AA........",
+  "........GG....AAAAG.......AA........",
+  "........GG........G.................",
+  "........GG........G.................",
+  "........GGGGGGGGGGG.................",
+  "........AA...A9999AAAAAAA...........",
+  "........AA...A9999..................",
+  "........AA...A9999..................",
+  "........AA...A9999..................",
+  "........AA...A9999..................",
+  "..............9999..................",
   "....................................",
   "....................................",
   "....................................",
   "....................................",
-  "...999............33................",
-  "...999............33................",
-  "...999............33................",
-  "...999............33................",
-  ".........9999999999999999...........",
-  ".........999999999999999............",
-  ".........999...99...9...............",
-  ".........999...99...9...............",
-  ".........999...99...9...............",
-  ".........999...99...9...............",
-  ".........999...999999999............",
-  ".........999999999999999............",
-  ".........9999999....................",
-  ".........9.....9.........3333.......",
-  ".........9.....9.........3333.......",
-  ".........999...9....................",
-  ".........999...9....................",
-  ".........999........................",
-  ".........999........................",
+  "....................................",
   "....................................",
   "....................................",
   "....................................",
@@ -176,51 +160,47 @@
  ],
  "ground": [
   "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrvvvvrrrrrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrvvvvrrrrrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrvvvvrrrrrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrgggvvgggrrrrrrrrrrrrr",
-  "rrrrrrrrgggggrrgggvvgggrrrrrrrrrrrrr",
-  "rrrvvvrrgggggrrgggvvgggrrrrrrrrrrrrr",
-  "rrrvvvvvvvvvvvvgggvvgggvrrrrrrrrrrrr",
-  "rrrvvvvvvvvvvvvgggvvgggvrrrrrrrrrrrr",
-  "rrrvvvrrgggggrrgggvvgggrrrrrrrrrrrrr",
-  "rrrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrr",
-  "rrrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrr",
-  "rrrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrr",
-  "rrrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrr",
-  "rrrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrr",
-  "rrrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrr",
-  "rrrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrsssrrrssssssssssssssssrrrrsssrrrr",
-  "rrrssssssssssssssssssssssrrrrsssrrrr",
-  "rrrssssssssssssssssssssssrrrrsssrrrr",
-  "rrrrrrrrrssssssssssssssssrrrrrrrrrrr",
-  "rrrrrrrrrssssssssssssssssrrrrrrrrrrr",
-  "rrrrrrrrrssssssssssssssssrrrrrrrrrrr",
-  "rrrrrrrrrssssssssssssssssrrrrrrrrrrr",
-  "rrrrrrrrrsssssrrrssssssssrrrrrrrrrrr",
-  "rrrrrrrrrsssssrrrssssssssrrrrrrrrrrr",
-  "rrrrrrrrrssssssssssssssssrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrssssssssrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrssssssssrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrssssssssrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrssssssssrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
-  "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssrrssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssrrssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssrrssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrssssssssssssssssssssssssrrsssrrrrr",
+  "rrssssssssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrrr",
+  "rrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrrr",
+  "ggsssgggggggggggggggggggggggsssggggg",
+  "ggvvvggggggggggvvgggggggggvvvvvggggg",
+  "ggvvvggggggggggvvgggggggggvvvvvggggg",
+  "ggvvvvvvvvvvvvvvvvvvvgggggvvvvvggggg",
+  "ggvvvvvvvvvvvvvvvvvvvgggggvvvvvggggg",
+  "gggggggggggggggvvggggggggggggggggggg",
+  "gggggggggggggggvvggggggggggggggggggg",
+  "ggggggggggggggvvvvgggggggggggggggggg",
+  "ggggggggggggggvvvvgggggggggggggggggg",
+  "ggggggggggggggvvvvgggggggggggggggggg",
+  "gggggggggggggggggggggggggggggggggggg",
+  "gggggggggggggggggggggggggggggggggggg"
  ],
  "upper": [
   {
    "name": "Segunda planta",
-   "level": 15,
+   "level": 22,
    "rows": [
     "....................................",
     "....................................",
@@ -231,20 +211,16 @@
     "....................................",
     "....................................",
     "....................................",
+    "........######......................",
+    "........##+++.......................",
+    "........#+..........................",
+    "........#+..........................",
+    "........#+..........................",
     "....................................",
     "....................................",
     "....................................",
     "....................................",
     "....................................",
-    "....................................",
-    "....................................",
-    "....................................",
-    ".........######.....................",
-    ".........##+++......................",
-    ".........#++........................",
-    ".........#++........................",
-    ".........#++........................",
-    ".........#..........................",
     "....................................",
     "....................................",
     "....................................",
@@ -267,7 +243,7 @@
   },
   {
    "name": "La corona",
-   "level": 20,
+   "level": 28,
    "rows": [
     "....................................",
     "....................................",
@@ -278,18 +254,14 @@
     "....................................",
     "....................................",
     "....................................",
+    "........##++........................",
+    "........##++........................",
+    "........++..........................",
+    "........++..........................",
     "....................................",
     "....................................",
     "....................................",
     "....................................",
-    "....................................",
-    "....................................",
-    "....................................",
-    "....................................",
-    ".........##++.......................",
-    ".........##++.......................",
-    ".........++.........................",
-    ".........++.........................",
     "....................................",
     "....................................",
     "....................................",
@@ -318,79 +290,79 @@
    "id": "entrada",
    "name": "Entrada",
    "rect": {
-    "x0": 17,
-    "y0": 1,
-    "x1": 20,
-    "y1": 3
+    "x0": 14,
+    "y0": 32,
+    "x1": 17,
+    "y1": 34
    }
   },
   {
    "id": "cascada",
-   "name": "Alto de la Cascada",
+   "name": "Cascada",
    "rect": {
-    "x0": 15,
-    "y0": 4,
-    "x1": 23,
-    "y1": 13
+    "x0": 11,
+    "y0": 23,
+    "x1": 20,
+    "y1": 31
    }
   },
   {
    "id": "prado",
    "name": "Prado",
    "rect": {
-    "x0": 8,
-    "y0": 5,
-    "x1": 14,
-    "y1": 9
+    "x0": 5,
+    "y0": 26,
+    "x1": 10,
+    "y1": 30
    }
   },
   {
    "id": "poza",
    "name": "Poza",
    "rect": {
-    "x0": 24,
-    "y0": 5,
-    "x1": 28,
-    "y1": 9
+    "x0": 21,
+    "y0": 23,
+    "x1": 26,
+    "y1": 29
    }
   },
   {
    "id": "oeste",
    "name": "Lateral oeste",
    "rect": {
-    "x0": 3,
-    "y0": 6,
+    "x0": 2,
+    "y0": 11,
     "x1": 7,
-    "y1": 27
+    "y1": 25
    }
   },
   {
    "id": "este",
    "name": "Lateral este",
    "rect": {
-    "x0": 29,
-    "y0": 6,
-    "x1": 31,
-    "y1": 27
-   }
-  },
-  {
-   "id": "sala",
-   "name": "Sala del Agua",
-   "rect": {
-    "x0": 15,
-    "y0": 17,
-    "x1": 24,
-    "y1": 22
+    "x0": 27,
+    "y0": 11,
+    "x1": 30,
+    "y1": 29
    }
   },
   {
    "id": "barbacana",
    "name": "Barbacana",
    "rect": {
-    "x0": 9,
+    "x0": 8,
     "y0": 17,
-    "x1": 14,
+    "x1": 13,
+    "y1": 22
+   }
+  },
+  {
+   "id": "sala",
+   "name": "Sala del Agua",
+   "rect": {
+    "x0": 14,
+    "y0": 17,
+    "x1": 25,
     "y1": 22
    }
   },
@@ -398,30 +370,30 @@
    "id": "cruce",
    "name": "Cruce",
    "rect": {
-    "x0": 9,
-    "y0": 23,
-    "x1": 13,
-    "y1": 31
+    "x0": 8,
+    "y0": 9,
+    "x1": 17,
+    "y1": 16
    }
   },
   {
    "id": "armeria",
    "name": "Armería",
    "rect": {
-    "x0": 16,
-    "y0": 23,
-    "x1": 24,
-    "y1": 29
+    "x0": 18,
+    "y0": 10,
+    "x1": 25,
+    "y1": 16
    }
   },
   {
    "id": "nido",
    "name": "Nido de arañas",
    "rect": {
-    "x0": 14,
-    "y0": 30,
-    "x1": 24,
-    "y1": 33
+    "x0": 18,
+    "y0": 6,
+    "x1": 25,
+    "y1": 9
    }
   },
   {
@@ -429,9 +401,9 @@
    "name": "Salida",
    "rect": {
     "x0": 22,
-    "y0": 34,
+    "y0": 1,
     "x1": 25,
-    "y1": 37
+    "y1": 5
    }
   }
  ],
@@ -440,751 +412,538 @@
  "bossArea": "prado",
  "heroSpawns": [
   {
-   "x": 19,
-   "y": 26
+   "x": 20,
+   "y": 13
+  },
+  {
+   "x": 21,
+   "y": 12
   },
   {
    "x": 20,
-   "y": 27
+   "y": 11
   },
   {
-   "x": 18,
-   "y": 27
-  },
-  {
-   "x": 20,
-   "y": 25
+   "x": 22,
+   "y": 14
   }
  ],
  "enemies": [
   {
    "defId": "alric",
-   "x": 10,
-   "y": 5
+   "x": 7,
+   "y": 30
   },
   {
    "defId": "belthir",
-   "x": 19,
-   "y": 8
+   "x": 16,
+   "y": 28
+  },
+  {
+   "defId": "crypt_brute",
+   "x": 11,
+   "y": 18
   },
   {
    "defId": "crypt_brute",
    "x": 12,
-   "y": 20
-  },
-  {
-   "defId": "crypt_brute",
-   "x": 13,
-   "y": 22
-  },
-  {
-   "defId": "crypt_brute",
-   "x": 14,
    "y": 19
   },
   {
+   "defId": "crypt_brute",
+   "x": 11,
+   "y": 21
+  },
+  {
    "defId": "cave_spider",
-   "x": 18,
-   "y": 32
+   "x": 19,
+   "y": 7
   },
   {
    "defId": "cave_spider",
    "x": 21,
-   "y": 32
+   "y": 7
   },
   {
    "defId": "cave_spider",
-   "x": 22,
-   "y": 31
+   "x": 23,
+   "y": 6
   },
   {
    "defId": "cave_spider",
-   "x": 16,
-   "y": 32
+   "x": 20,
+   "y": 8
   }
  ],
  "reinforcementSpawns": [
   {
-   "x": 18,
-   "y": 1
+   "x": 15,
+   "y": 33
   },
   {
-   "x": 19,
-   "y": 1
+   "x": 16,
+   "y": 33
   },
   {
-   "x": 18,
-   "y": 2
+   "x": 15,
+   "y": 34
   },
   {
-   "x": 19,
-   "y": 2
+   "x": 16,
+   "y": 34
   }
  ],
  "loot": {},
  "decor": [
   {
-   "kind": "hearth",
-   "x": 19.5,
-   "y": 23.74,
-   "face": "S"
-  },
-  {
-   "kind": "rack",
-   "x": 17.4,
-   "y": 23.72,
-   "face": "S"
-  },
-  {
-   "kind": "rack",
-   "x": 22.6,
-   "y": 23.72,
-   "face": "S"
-  },
-  {
    "kind": "stand",
-   "x": 16.2,
-   "y": 24.2,
-   "face": "S",
+   "x": 19.2,
+   "y": 14.2,
+   "face": "E",
    "scale": 0.95,
-   "turn": 30
+   "turn": 20
   },
   {
    "kind": "stand",
-   "x": 23.2,
-   "y": 25,
+   "x": 23.9,
+   "y": 14.1,
    "face": "W",
    "scale": 0.95
   },
   {
    "kind": "surgeon",
-   "x": 17,
-   "y": 26,
+   "x": 19.2,
+   "y": 11.2,
    "face": "E",
    "scale": 0.72,
    "turn": 4
   },
   {
-   "kind": "table",
-   "x": 22,
-   "y": 26,
-   "face": "E",
-   "scale": 0.8
-  },
-  {
-   "kind": "shelf",
-   "x": 15.76,
-   "y": 24.9,
-   "face": "E"
-  },
-  {
-   "kind": "cot",
-   "x": 16.3,
-   "y": 28,
-   "face": "S",
-   "scale": 0.8
-  },
-  {
-   "kind": "rug",
-   "x": 19.5,
-   "y": 25.9,
-   "face": "E",
-   "scale": 0.95
-  },
-  {
-   "kind": "supplies",
-   "x": 23.1,
-   "y": 28.1,
-   "face": "S",
-   "scale": 0.9
-  },
-  {
-   "kind": "drape",
-   "x": 21.2,
-   "y": 23.58,
-   "face": "S",
-   "scale": 0.8
-  },
-  {
-   "kind": "drape",
-   "x": 16.6,
-   "y": 17.560000000000002,
-   "face": "S",
-   "scale": 0.85
-  },
-  {
-   "kind": "drape",
-   "x": 20.6,
-   "y": 17.560000000000002,
-   "face": "S",
-   "scale": 0.85
-  },
-  {
-   "kind": "table",
-   "x": 21.6,
-   "y": 21.2,
-   "face": "S",
-   "scale": 0.75
-  },
-  {
-   "kind": "shelf",
-   "x": 22.8,
-   "y": 17.740000000000002,
-   "face": "S",
-   "scale": 0.95
-  },
-  {
-   "kind": "rug",
-   "x": 18.5,
-   "y": 20.2,
-   "face": "S"
-  },
-  {
-   "kind": "supplies",
-   "x": 16.2,
-   "y": 18.2,
-   "face": "S",
-   "scale": 0.9
-  },
-  {
    "kind": "windlass",
-   "x": 12.2,
-   "y": 17.7,
-   "face": "S",
+   "x": 11.4,
+   "y": 21.1,
+   "face": "N",
    "scale": 0.9
   },
   {
    "kind": "standard",
-   "x": 14,
-   "y": 17.7,
+   "x": 12,
+   "y": 16.9,
    "face": "S"
   },
   {
-   "kind": "rack",
-   "x": 9.75,
-   "y": 21.6,
-   "face": "E"
-  },
-  {
-   "kind": "turret",
-   "x": 9.5,
-   "y": 17.5,
-   "face": "S",
-   "z": 3
-  },
-  {
-   "kind": "house",
-   "x": 9.9,
-   "y": 24.6,
-   "face": "E",
-   "z": 1,
-   "scale": 0.86
-  },
-  {
    "kind": "great_bell",
-   "x": 11.6,
-   "y": 16.95,
+   "x": 10.6,
+   "y": 8.95,
    "face": "S",
    "z": 3,
    "scale": 0.7
   },
   {
    "kind": "ballista",
-   "x": 23,
-   "y": 17,
-   "face": "N",
+   "x": 13,
+   "y": 16.1,
+   "face": "S",
    "z": 1
   },
   {
    "kind": "ballista",
-   "x": 14,
-   "y": 17.2,
-   "face": "N",
-   "z": 1
-  },
-  {
-   "kind": "shelf",
-   "x": 12.4,
-   "y": 17.740000000000002,
-   "face": "S",
-   "z": 2,
-   "scale": 0.9
-  },
-  {
-   "kind": "table",
-   "x": 12.4,
-   "y": 18.35,
-   "face": "S",
-   "z": 2,
-   "scale": 0.6
-  },
-  {
-   "kind": "cot",
-   "x": 10.1,
-   "y": 20.8,
-   "face": "S",
-   "z": 2,
-   "scale": 0.75
-  },
-  {
-   "kind": "rug",
-   "x": 10.6,
-   "y": 19.9,
-   "face": "S",
-   "z": 2,
-   "scale": 0.7
-  },
-  {
-   "kind": "shelf",
-   "x": 10.2,
-   "y": 19.8,
-   "face": "E",
-   "z": 1,
-   "scale": 0.9
-  },
-  {
-   "kind": "rack",
-   "x": 12.6,
-   "y": 17.740000000000002,
-   "face": "S",
-   "z": 1,
-   "scale": 0.95
-  },
-  {
-   "kind": "lantern",
-   "x": 15.8,
-   "y": 23.2,
+   "x": 17.6,
+   "y": 16.1,
    "face": "S",
    "z": 1
   },
   {
-   "kind": "lantern",
-   "x": 22.7,
-   "y": 17.8,
+   "kind": "ballista",
+   "x": 8.1,
+   "y": 21,
    "face": "S",
    "z": 1
-  },
-  {
-   "kind": "lantern",
-   "x": 11.2,
-   "y": 28.6,
-   "face": "S",
-   "z": 1
-  },
-  {
-   "kind": "litwindow",
-   "x": 24.49,
-   "y": 19,
-   "face": "E"
-  },
-  {
-   "kind": "litwindow",
-   "x": 24.49,
-   "y": 21.4,
-   "face": "E"
-  },
-  {
-   "kind": "litwindow",
-   "x": 24.49,
-   "y": 24.4,
-   "face": "E"
-  },
-  {
-   "kind": "litwindow",
-   "x": 24.49,
-   "y": 28.4,
-   "face": "E"
-  },
-  {
-   "kind": "drape",
-   "x": 24.47,
-   "y": 20.2,
-   "face": "E",
-   "scale": 1.05
-  },
-  {
-   "kind": "drape",
-   "x": 24.47,
-   "y": 25.3,
-   "face": "E",
-   "scale": 1.05
   },
   {
    "kind": "catapult",
-   "x": 21.4,
-   "y": 4.6,
-   "face": "S",
-   "turn": -12
+   "x": 18.6,
+   "y": 30.3,
+   "face": "N",
+   "turn": -14
   },
   {
    "kind": "ram",
-   "x": 16,
-   "y": 5.6,
-   "face": "S",
+   "x": 13,
+   "y": 27.6,
+   "face": "N",
    "turn": 8
   },
   {
    "kind": "mantlet",
-   "x": 9,
-   "y": 7,
-   "face": "E",
+   "x": 9.4,
+   "y": 27,
+   "face": "N",
    "turn": 6
   },
   {
    "kind": "stakes",
-   "x": 5,
+   "x": 4.7,
    "y": 20,
    "face": "S",
    "turn": 14
   },
   {
    "kind": "wreck",
-   "x": 11.6,
-   "y": 8.8,
+   "x": 6.2,
+   "y": 26.6,
    "face": "S"
   },
   {
    "kind": "standard",
-   "x": 8.2,
-   "y": 4.7,
+   "x": 5.6,
+   "y": 30.2,
    "face": "S",
    "scale": 1.15
   },
   {
    "kind": "siege_ladder",
-   "x": 8.3,
-   "y": 24,
-   "face": "E"
+   "x": 9,
+   "y": 23.3,
+   "face": "N"
   },
   {
    "kind": "smoke",
-   "x": 21.4,
-   "y": 4.6,
+   "x": 18.6,
+   "y": 30.3,
    "face": "S"
   },
   {
    "kind": "smoke",
-   "x": 11.6,
-   "y": 8.6,
+   "x": 6.2,
+   "y": 26.6,
    "face": "S",
    "scale": 0.9
   },
   {
    "kind": "lantern",
-   "x": 2.75,
-   "y": 9.8,
+   "x": 1.75,
+   "y": 24.2,
    "face": "S",
    "turn": 0
   },
   {
    "kind": "lantern",
-   "x": 5.25,
-   "y": 17.2,
+   "x": 30.25,
+   "y": 24.2,
    "face": "S",
    "turn": 180
   },
   {
    "kind": "lantern",
-   "x": 2.75,
-   "y": 21.2,
+   "x": 4.25,
+   "y": 20.2,
+   "face": "S",
+   "turn": 180
+  },
+  {
+   "kind": "lantern",
+   "x": 27.75,
+   "y": 20.2,
    "face": "S",
    "turn": 0
   },
   {
    "kind": "lantern",
-   "x": 5.25,
-   "y": 25.2,
-   "face": "S",
-   "turn": 180
-  },
-  {
-   "kind": "lantern",
-   "x": 28.75,
-   "y": 9.9,
+   "x": 1.75,
+   "y": 16.2,
    "face": "S",
    "turn": 0
   },
   {
    "kind": "lantern",
-   "x": 31.25,
-   "y": 13.2,
+   "x": 30.25,
+   "y": 16.2,
    "face": "S",
    "turn": 180
   },
   {
    "kind": "lantern",
-   "x": 28.75,
-   "y": 18.2,
-   "face": "S",
-   "turn": 0
-  },
-  {
-   "kind": "lantern",
-   "x": 31.25,
-   "y": 21.6,
+   "x": 4.25,
+   "y": 13.7,
    "face": "S",
    "turn": 180
   },
   {
    "kind": "lantern",
-   "x": 28.8,
-   "y": 25.3,
+   "x": 27.75,
+   "y": 13.7,
    "face": "S",
    "turn": 0
   },
   {
    "kind": "nest",
-   "x": 15.2,
-   "y": 32.4,
+   "x": 18.4,
+   "y": 6.4,
    "face": "S",
    "scale": 0.9
   },
   {
    "kind": "cocoon",
-   "x": 17,
-   "y": 30.2,
-   "face": "E"
+   "x": 21.6,
+   "y": 6,
+   "face": "S"
   },
   {
    "kind": "cocoon",
-   "x": 21.4,
-   "y": 33.3,
-   "face": "N",
+   "x": 24.2,
+   "y": 6.4,
+   "face": "W",
    "scale": 0.9
   },
   {
    "kind": "cocoon",
-   "x": 23.6,
-   "y": 30.3,
+   "x": 19.8,
+   "y": 5.9,
    "face": "S"
   },
   {
    "kind": "web",
    "x": 20.5,
-   "y": 29.72,
+   "y": 8.72,
    "face": "S",
    "z": 0
   },
   {
    "kind": "web",
-   "x": 17.3,
-   "y": 33.6,
-   "face": "E"
+   "x": 22.4,
+   "y": 5.7,
+   "face": "S"
   },
   {
    "kind": "wall_torch",
-   "x": 9,
-   "y": 21,
+   "x": 8,
+   "y": 18,
    "face": "E"
   },
   {
    "kind": "wall_torch",
    "x": 13,
-   "y": 17,
-   "face": "S"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 11,
-   "y": 23,
-   "face": "N"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 15,
    "y": 18,
    "face": "W"
   },
   {
    "kind": "wall_torch",
-   "x": 15,
-   "y": 19,
+   "x": 12,
+   "y": 16,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 13,
+   "y": 18,
    "face": "E"
   },
   {
    "kind": "wall_torch",
-   "x": 17,
-   "y": 17,
+   "x": 19,
+   "y": 16,
    "face": "S"
   },
   {
    "kind": "wall_torch",
    "x": 21,
-   "y": 17,
+   "y": 16,
    "face": "S"
   },
   {
    "kind": "wall_torch",
-   "x": 24,
+   "x": 25,
    "y": 19,
    "face": "W"
   },
   {
    "kind": "wall_torch",
-   "x": 24,
+   "x": 25,
    "y": 21,
    "face": "W"
   },
   {
    "kind": "wall_torch",
+   "x": 12,
+   "y": 22,
+   "face": "N"
+  },
+  {
+   "kind": "wall_torch",
    "x": 18,
-   "y": 23,
+   "y": 22,
    "face": "N"
   },
   {
    "kind": "wall_torch",
    "x": 22,
-   "y": 23,
+   "y": 22,
    "face": "N"
   },
   {
    "kind": "wall_torch",
-   "x": 15,
-   "y": 22,
+   "x": 13,
+   "y": 21,
    "face": "E"
   },
   {
    "kind": "wall_torch",
-   "x": 15,
-   "y": 25,
+   "x": 10,
+   "y": 9,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 9,
+   "y": 11,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 12,
+   "y": 11,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 12,
+   "y": 14,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 9,
+   "y": 15,
    "face": "E"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 19,
+   "y": 10,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 22,
+   "y": 10,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 25,
+   "y": 14,
+   "face": "W"
   },
   {
    "kind": "wall_torch",
    "x": 18,
-   "y": 23,
-   "face": "S"
+   "y": 14,
+   "face": "E"
   },
   {
    "kind": "wall_torch",
    "x": 20,
-   "y": 23,
+   "y": 16,
+   "face": "N"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 24,
+   "y": 16,
+   "face": "N"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 20,
+   "y": 5,
    "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 25,
+   "y": 7,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 25,
+   "y": 4,
+   "face": "W"
   },
   {
    "kind": "wall_torch",
    "x": 22,
-   "y": 23,
+   "y": 3,
+   "face": "E"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 20,
+   "y": 22,
    "face": "S"
   },
   {
    "kind": "wall_torch",
-   "x": 24,
-   "y": 25,
-   "face": "W"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 24,
-   "y": 28,
-   "face": "W"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 17,
-   "y": 29,
-   "face": "N"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 21,
-   "y": 29,
-   "face": "N"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 11,
-   "y": 25,
-   "face": "E"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 11,
-   "y": 28,
-   "face": "E"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 14,
-   "y": 24,
-   "face": "W"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 11,
-   "y": 30,
-   "face": "E"
+   "x": 12,
+   "y": 22,
+   "face": "S"
   },
   {
    "kind": "wall_torch",
    "x": 10,
-   "y": 25,
-   "face": "S"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 14,
-   "y": 28,
-   "face": "N"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 21,
-   "y": 29,
-   "face": "S"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 17,
-   "y": 29,
-   "face": "S"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 22,
-   "y": 35,
-   "face": "E"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 15,
-   "y": 31,
-   "face": "S"
-  },
-  {
-   "kind": "wall_torch",
-   "x": 11,
-   "y": 17,
+   "y": 9,
    "face": "S",
    "z": 1
   },
   {
    "kind": "wall_torch",
-   "x": 13,
-   "y": 17,
+   "x": 12,
+   "y": 9,
    "face": "S",
+   "z": 1
+  },
+  {
+   "kind": "wall_torch",
+   "x": 8,
+   "y": 12,
+   "face": "E",
+   "z": 1
+  },
+  {
+   "kind": "wall_torch",
+   "x": 8,
+   "y": 13,
+   "face": "E",
    "z": 1
   },
   {
    "kind": "wall_torch",
    "x": 9,
+   "y": 10,
+   "face": "E",
+   "z": 2
+  },
+  {
+   "kind": "flume",
+   "x": 15.5,
+   "y": 17,
+   "face": "S",
+   "scale": 3.4
+  },
+  {
+   "kind": "spout",
+   "x": 25,
    "y": 19,
    "face": "E",
-   "z": 1
+   "scale": 0.8
   },
   {
-   "kind": "wall_torch",
-   "x": 9,
-   "y": 21,
+   "kind": "spout",
+   "x": 25,
+   "y": 8,
    "face": "E",
-   "z": 1
-  },
-  {
-   "kind": "wall_torch",
-   "x": 10,
-   "y": 18,
-   "face": "S",
-   "z": 2
+   "scale": 0.9
   }
  ],
  "objectives": [
@@ -1212,37 +971,35 @@
    "kind": "tunnel",
    "cells": [
     {
-     "x": 18,
-     "y": 11
+     "x": 15,
+     "y": 24
     },
     {
-     "x": 19,
-     "y": 11
-    },
-    {
-     "x": 18,
-     "y": 13,
-     "z": 1
-    },
-    {
-     "x": 19,
-     "y": 13,
-     "z": 1
-    }
-   ],
-   "cost": 2,
-   "gate": "gate_18_17"
-  },
-  {
-   "kind": "ladder",
-   "cells": [
-    {
-     "x": 14,
-     "y": 22
+     "x": 16,
+     "y": 24
     },
     {
      "x": 15,
-     "y": 22,
+     "y": 21
+    },
+    {
+     "x": 16,
+     "y": 21
+    }
+   ],
+   "cost": 2,
+   "gate": "gate_15_22"
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 10,
+     "y": 19
+    },
+    {
+     "x": 9,
+     "y": 19,
      "z": 1
     }
    ],
@@ -1252,59 +1009,90 @@
    "kind": "ladder",
    "cells": [
     {
-     "x": 21,
-     "y": 25
+     "x": 24,
+     "y": 18
     },
     {
-     "x": 21,
-     "y": 24,
-     "z": 1
-    }
-   ],
-   "cost": 2
-  },
-  {
-   "kind": "ladder",
-   "cells": [
-    {
-     "x": 12,
-     "y": 29
-    },
-    {
-     "x": 11,
-     "y": 29,
-     "z": 1
-    }
-   ],
-   "cost": 2
-  },
-  {
-   "kind": "ladder",
-   "cells": [
-    {
-     "x": 11,
-     "y": 22,
-     "z": 1
-    },
-    {
-     "x": 11,
-     "y": 21,
-     "z": 2
-    }
-   ],
-   "cost": 2
-  },
-  {
-   "kind": "ladder",
-   "cells": [
-    {
-     "x": 12,
-     "y": 18,
-     "z": 2
-    },
-    {
-     "x": 12,
+     "x": 24,
      "y": 17,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 9,
+     "y": 17,
+     "z": 1
+    },
+    {
+     "x": 9,
+     "y": 16,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 23,
+     "y": 12
+    },
+    {
+     "x": 23,
+     "y": 11,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 11,
+     "y": 11
+    },
+    {
+     "x": 11,
+     "y": 10,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 9,
+     "y": 14,
+     "z": 1
+    },
+    {
+     "x": 9,
+     "y": 13,
+     "z": 2
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 11,
+     "y": 10,
+     "z": 2
+    },
+    {
+     "x": 11,
+     "y": 9,
      "z": 3
     }
    ],
@@ -1315,26 +1103,26 @@
   {
    "id": "palanca_a",
    "kind": "lever",
-   "x": 10,
-   "y": 18
+   "x": 9,
+   "y": 21
   },
   {
    "id": "palanca_b",
    "kind": "lever",
-   "x": 11,
-   "y": 18
+   "x": 10,
+   "y": 21
   },
   {
    "id": "palanca_c",
    "kind": "lever",
-   "x": 10,
-   "y": 19
+   "x": 9,
+   "y": 20
   },
   {
    "id": "busqueda_0",
    "kind": "chest",
-   "x": 23,
-   "y": 21,
+   "x": 24,
+   "y": 20,
    "loot": [
     "healing_potion"
    ],
@@ -1344,7 +1132,7 @@
    "id": "busqueda_1",
    "kind": "chest",
    "x": 3,
-   "y": 26,
+   "y": 11,
    "loot": [
     "healing_potion"
    ],
@@ -1353,8 +1141,8 @@
   {
    "id": "busqueda_2",
    "kind": "chest",
-   "x": 13,
-   "y": 30,
+   "x": 10,
+   "y": 10,
    "loot": [
     "healing_potion"
    ],
@@ -1363,8 +1151,8 @@
   {
    "id": "busqueda_3",
    "kind": "chest",
-   "x": 22,
-   "y": 9,
+   "x": 19,
+   "y": 26,
    "loot": [
     "healing_potion"
    ],
@@ -1374,7 +1162,7 @@
    "id": "busqueda_4",
    "kind": "chest",
    "x": 24,
-   "y": 32,
+   "y": 8,
    "loot": [
     "healing_potion"
    ],
@@ -1383,8 +1171,8 @@
   {
    "id": "busqueda_5",
    "kind": "chest",
-   "x": 31,
-   "y": 24,
+   "x": 30,
+   "y": 11,
    "loot": [
     "healing_potion"
    ],
@@ -1408,22 +1196,22 @@
      {
       "name": "la puerta oeste",
       "objects": [
-       "gate_9_26",
-       "gate_9_27"
+       "gate_8_12",
+       "gate_8_13"
       ]
      },
      {
       "name": "la puerta de la cascada",
       "objects": [
-       "gate_18_17",
-       "gate_19_17"
+       "gate_15_22",
+       "gate_16_22"
       ]
      },
      {
       "name": "la puerta este",
       "objects": [
-       "gate_24_26",
-       "gate_24_27"
+       "gate_25_12",
+       "gate_25_13"
       ]
      }
     ]
@@ -1445,16 +1233,16 @@
     "defId": "belthir",
     "landings": [
      {
-      "x": 19,
-      "y": 8
+      "x": 16,
+      "y": 28
      },
      {
-      "x": 4,
-      "y": 27
+      "x": 3,
+      "y": 13
      },
      {
-      "x": 31,
-      "y": 27
+      "x": 29,
+      "y": 13
      }
     ]
    },
@@ -1464,16 +1252,16 @@
    },
    "rescue": [
     {
-     "x": 21,
-     "y": 19
+     "x": 20,
+     "y": 18
     },
     {
-     "x": 14,
-     "y": 20
+     "x": 10,
+     "y": 18
     },
     {
      "x": 20,
-     "y": 28
+     "y": 14
     }
    ]
   },
@@ -1487,52 +1275,52 @@
     "count": "heroes",
     "points": [
      {
-      "x": 17,
-      "y": 1
+      "x": 14,
+      "y": 32
      },
      {
-      "x": 18,
-      "y": 1
+      "x": 15,
+      "y": 32
      },
      {
-      "x": 19,
-      "y": 1
-     },
-     {
-      "x": 20,
-      "y": 1
+      "x": 16,
+      "y": 32
      },
      {
       "x": 17,
-      "y": 2
+      "y": 32
      },
      {
-      "x": 18,
-      "y": 2
+      "x": 14,
+      "y": 33
      },
      {
-      "x": 19,
-      "y": 2
+      "x": 15,
+      "y": 33
      },
      {
-      "x": 20,
-      "y": 2
+      "x": 16,
+      "y": 33
      },
      {
       "x": 17,
-      "y": 3
+      "y": 33
      },
      {
-      "x": 18,
-      "y": 3
+      "x": 14,
+      "y": 34
      },
      {
-      "x": 19,
-      "y": 3
+      "x": 15,
+      "y": 34
      },
      {
-      "x": 20,
-      "y": 3
+      "x": 16,
+      "y": 34
+     },
+     {
+      "x": 17,
+      "y": 34
      }
     ],
     "at": "start"
@@ -1545,20 +1333,20 @@
     "count": 1,
     "points": [
      {
-      "x": 17,
-      "y": 31
+      "x": 18,
+      "y": 7
      },
      {
-      "x": 17,
-      "y": 32
+      "x": 18,
+      "y": 8
      },
      {
-      "x": 19,
-      "y": 33
+      "x": 22,
+      "y": 7
      },
      {
-      "x": 16,
-      "y": 32
+      "x": 20,
+      "y": 6
      }
     ],
     "at": "end"
@@ -1571,20 +1359,20 @@
     "count": 4,
     "points": [
      {
+      "x": 14,
+      "y": 33
+     },
+     {
+      "x": 16,
+      "y": 33
+     },
+     {
+      "x": 15,
+      "y": 32
+     },
+     {
       "x": 17,
-      "y": 2
-     },
-     {
-      "x": 19,
-      "y": 2
-     },
-     {
-      "x": 18,
-      "y": 3
-     },
-     {
-      "x": 20,
-      "y": 3
+      "y": 32
      }
     ],
     "at": "start",
@@ -1597,29 +1385,19 @@
     "when": {
      "clock": 3
     },
-    "text": "Una piedra del tamaño de un carro pasa sobre la cascada y se lleva un tramo del adarve.",
+    "text": "Una piedra del tamaño de un carro pasa sobre la cascada y se lleva un tramo de la galería.",
     "effects": [
      {
       "type": "collapse",
       "cells": [
        {
-        "x": 21,
-        "y": 17,
-        "z": 1
-       },
-       {
-        "x": 22,
+        "x": 20,
         "y": 17,
         "z": 1
        },
        {
         "x": 21,
-        "y": 18,
-        "z": 1
-       },
-       {
-        "x": 22,
-        "y": 18,
+        "y": 17,
         "z": 1
        }
       ]
@@ -1631,46 +1409,21 @@
     "when": {
      "clock": 5
     },
-    "text": "El muro entre la sala y la armería cede. Ya no hace falta dar la vuelta por el cruce.",
+    "text": "Cede el tapiado de la vieja escalera. De la sala se sube a la armería sin dar la vuelta por el cruce.",
     "effects": [
      {
       "type": "terrain",
       "cells": [
        {
-        "x": 18,
-        "y": 23
+        "x": 22,
+        "y": 16
        },
        {
-        "x": 19,
-        "y": 23
+        "x": 23,
+        "y": 16
        }
       ],
-      "char": "."
-     },
-     {
-      "type": "collapse",
-      "cells": [
-       {
-        "x": 18,
-        "y": 23,
-        "z": 1
-       },
-       {
-        "x": 19,
-        "y": 23,
-        "z": 1
-       },
-       {
-        "x": 18,
-        "y": 24,
-        "z": 1
-       },
-       {
-        "x": 19,
-        "y": 24,
-        "z": 1
-       }
-      ]
+      "char": "s"
      }
     ]
    },
@@ -1685,18 +1438,18 @@
       "type": "collapse",
       "cells": [
        {
+        "x": 8,
+        "y": 12,
+        "z": 3
+       },
+       {
         "x": 9,
-        "y": 20,
+        "y": 12,
         "z": 3
        },
        {
-        "x": 10,
-        "y": 20,
-        "z": 3
-       },
-       {
-        "x": 12,
-        "y": 18,
+        "x": 11,
+        "y": 10,
         "z": 3
        }
       ]
@@ -1705,7 +1458,7 @@
       "type": "terrain",
       "cells": [
        {
-        "x": 14,
+        "x": 12,
         "y": 18
        }
       ],
@@ -1717,25 +1470,25 @@
  },
  "environment": {
   "preset": "forest",
-  "timeOfDay": 18.4,
+  "timeOfDay": 21.5,
   "sun": {
    "azimuth": 150,
-   "elevation": 46,
-   "intensity": 2.5,
-   "color": "#c3d6ea"
+   "elevation": 44,
+   "intensity": 1.25,
+   "color": "#9dbbe8"
   },
   "ambient": {
-   "sky": "#7d9bb5",
-   "ground": "#39434a",
-   "intensity": 1.3
+   "sky": "#3f6488",
+   "ground": "#141c22",
+   "intensity": 0.95
   },
   "sky": {
-   "zenith": "#2c3f52",
-   "horizon": "#8aa0b0"
+   "zenith": "#070d18",
+   "horizon": "#1b2f42"
   },
   "fog": {
-   "color": "#6d8596",
-   "density": 0.0062
+   "color": "#15242f",
+   "density": 0.0105
   },
   "surroundings": {
    "terrain": "mountain",
@@ -1748,10 +1501,10 @@
    "mist"
   ],
   "grading": {
-   "exposure": 1.16
+   "exposure": 1.12
   },
   "heightFog": {
-   "color": "#8fa8b8",
+   "color": "#35505f",
    "height": -2.4,
    "density": 0.55,
    "falloff": 0.8

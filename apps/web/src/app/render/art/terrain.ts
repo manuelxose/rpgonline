@@ -13,6 +13,7 @@ import { rendererKind } from '../renderer-kind';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
 import { buildWaterfalls, riverSource } from './waterfall';
+import { castlePlan } from './modelled-castle';
 import { DESCENT_STEPS, buildDescents, descentRuns, descentTread } from './descent';
 import { waterEnds } from './outflows';
 import { rockSurface, sliced, stoneDecks } from './fortress';
@@ -357,7 +358,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const W = map.width, H = map.height;
   const shape = terrainShape(map, edge);
   const { heightAt, profile, groundName } = shape;
-  const tops = new Builder(), rock = new Builder(), ashlar = new Builder();
+  const tops = new Builder(), rock = new Builder(), ashlar = new Builder(), castle = castlePlan(map);
   // the rock over caves, top and faces, is a mesh of its own: the view of a lower level hides it (cave.ts)
   const roofTops = new Builder(), roofRock = new Builder();
   const group = new THREE.Group();
@@ -403,6 +404,9 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ci = y * W + x;
     if (map.terrainAt(x, y).kind === 'void') continue; // nothing there: the walls of the cells around it are the islets' cliffs
+    // the model's own crag, with the ledges its trees stand on, and its masonry (celestial_crags.py: WILD, soft)
+    const ledge = () => 'Y&'.includes(map.char(x, y)) && ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) => map.inBounds(x + dx, y + dy) && map.levelAt(x, y) - map.levelAt(x + dx, y + dy) >= 2);
+    if (castle && (map.terrainAt(x, y).kind === 'boulder' || map.hasRoof(x, y) || ledge() || (castle.within(x, y) && map.terrainAt(x, y).kind === 'wall'))) continue;
     const p = profile(x, y), dc = descent.get(ci), roofed = map.hasRoof(x, y), T = roofed ? roofTops : tops;
     if (dc) {
       // a way down: three treads per cell, each a step lower, with a riser where it drops from the one before
@@ -451,6 +455,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     // walls toward every lower neighbour (or the board's edge): rock, or masonry under stone ground
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const nx = x + dx, ny = y + dy;
+      if (castle?.within(x, y) && castle.within(nx, ny)) continue; // the model has walls and rock of its own
       const SEG = 4;
       // edge endpoints in local coords of this cell and of the neighbour
       const edge = (s: number): [number, number, number, number] => dx === 1 ? [1, s, 0, s] : dx === -1 ? [0, 1 - s, 1, 1 - s] : dy === 1 ? [1 - s, 1, 1 - s, 0] : [s, 0, s, 1];

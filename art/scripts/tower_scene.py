@@ -24,16 +24,16 @@ COLLECTIONS = ['Terrain', 'Mountains', 'Architecture', 'Interior spaces', 'Bridg
                'Lighting', 'Visual effects', 'Collision geometry', 'Navigation reference', 'Exportable game assets', 'Figures', 'Cameras']
 # name: (eye, target, lens, what is hidden) in cells of the map: x, y (row) and metres up
 CAMERAS = {
-    '01_aerial': ((43, 50, 21), (17.5, 20.5, 1.5), 30),
-    '02_gameplay': ((32, 39, 17.5), (18.5, 21.5, 0.5), 38),
-    '03_waterfall': ((25.6, 24, 10.2), (18.4, 12.5, 4.4), 30),
-    '04_exterior': ((27.4, 47, 1.5), (22.6, 20, 5), 27),
-    '05_armoury': ((17.0, 28.6, 3.4), (22, 24.4, 2.2), 20),
-    '06_barbican': ((14.7, 22.7, 4.2), (10.6, 18.4, 2.0), 21),
-    '07_nest': ((23.6, 33.6, 1.6), (18, 30.8, 0.2), 20),
-    '08_crown': ((21.5, 27, 13), (11, 19, 7.5), 30),
-    '09_vertical_combat': ((24.5, 30, 12), (18, 20, 2.5), 34),
-    '10_cinematic': ((27.4, 47, 1.5), (22.6, 20, 5), 32),
+    '01_aerial': ((42, 45, 26), (16.5, 16, 4), 30),
+    '02_gameplay': ((31, 33, 20), (17, 18, 3), 38),
+    '03_waterfall': ((21.5, 31, 5.4), (15.8, 22, 2.6), 30),
+    '04_exterior': ((16.6, 36.5, 1.7), (16, 20, 4.6), 24),
+    '05_armoury': ((19.4, 15.6, 7.0), (23, 11.6, 6.0), 20),
+    '06_barbican': ((12.7, 21.6, 3.8), (9.8, 17.8, 2.0), 21),
+    '07_nest': ((24.6, 8.7, 7.7), (19, 6.6, 6.4), 20),
+    '08_crown': ((22, 24, 20), (10.4, 11.5, 12), 30),
+    '09_vertical_combat': ((25, 28, 14), (17.5, 18.5, 3), 34),
+    '10_cinematic': ((14.2, 42, 1.3), (16, 20, 4.6), 32),
 }
 
 
@@ -376,7 +376,7 @@ def build(dump):
         bpy.data.collections['Cameras'].objects.link(o)
     cine = bpy.data.objects['10_cinematic']
     # up the moat with the lit windows in sight, and over the wall to the falls (the film in the game is art/scripts/intro-capture.mjs)
-    for f, eye, look in ((1, (27.4, 47, 1.5), (22.6, 20, 5)), (84, (27.6, 33, 5.6), (20.5, 12, 5.4)), (168, (25.6, 24, 10.2), (18.4, 12.5, 5))):
+    for f, eye, look in ((1, (14.2, 42, 1.3), (16, 20, 4.6)), (84, (16.6, 31.5, 2.2), (16, 20, 3.4)), (168, (22.5, 28, 11.5), (15.2, 10, 7))):
         cine.location = at(*eye); cine.rotation_mode = 'QUATERNION'; cine.rotation_quaternion = (at(*look) - at(*eye)).to_track_quat('-Z', 'Y')
         cine.keyframe_insert('location', frame=f); cine.keyframe_insert('rotation_quaternion', frame=f)
     scene.frame_start, scene.frame_end, scene.render.fps = 1, 168, 24
@@ -388,6 +388,12 @@ def build(dump):
     for im in bpy.data.images:
         if im.source == 'FILE' and not im.library and not im.packed_file and im.filepath:
             im.filepath = bpy.path.relpath(im.filepath, start=str(BLEND.parent))
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:         # the dump's PNGs, repacked as WebP: the file is less than half the size
+        for i, im in enumerate(bpy.data.images):
+            if not im.packed_file or im.packed_file.size < 200_000 or im.is_float: continue
+            path = f'{d}/{i}.webp'; im.file_format = 'WEBP'; im.save(filepath=path, quality=88)
+            im.unpack(method='REMOVE'); im.source = 'FILE'; im.filepath = path; im.reload(); im.pack()
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND), compress=True, relative_remap=True)
     print('SAVED', round(BLEND.stat().st_size / 1e6, 1), 'MB', {c: len(bpy.data.collections[c].objects) for c in COLLECTIONS})
 
