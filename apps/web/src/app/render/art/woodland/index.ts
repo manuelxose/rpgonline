@@ -79,7 +79,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
       kit?.detail(from);
       const r = redraw; redraw = false; return r;
     },
-    cutDrum: () => undefined, fadeFalls: () => undefined, roarAt: () => 0,
+    cutDrum: () => undefined, fadeFalls: () => undefined, roarAt: () => ({ level: 0, pan: 0 }),
     update(dt, t) { air.time.value = t; for (const f of fires) f.p.update(dt, t); },
     dispose() {
       gone = true; kit?.dispose(); own.forEach((m) => m.dispose());

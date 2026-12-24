@@ -8,7 +8,7 @@ import type { AbilityDef } from './content/abilities';
 import { ITEMS } from './content/items';
 import { RELICS } from './content/relics';
 import type { Cond, Effect, When } from './content/effects';
-import { ELEVATION_RULES, chebyshev, isWalkable, levelGap, type GameMap } from './map';
+import { chebyshev, isWalkable, levelGap, type GameMap } from './map';
 import { hasLineOfSight } from './pathfinding';
 import { countSymbols } from './dice';
 import { NEGATIVE_STATUSES, hasStatus, isBoss, maxHpOf, resists, staminaOf, unitDef } from './stats';
@@ -340,7 +340,7 @@ export function useBlock(s: GameState, map: GameMap, hero: Unit, itemId: string,
       break;
     case 'ally':
       if (!t || t.side !== 'hero' || t.dead || t.hidden) return 'pickAlly';
-      if (chebyshev(hero, t) > reach || (reach === 1 && levelGap(map, hero, t) > ELEVATION_RULES.meleeLevels)) return 'allyOutOfRange';
+      if (chebyshev(hero, t) > reach || (reach === 1 && levelGap(map, hero, t) > map.rules.meleeLevels)) return 'allyOutOfRange';
       if (!sees(t)) return 'noLos';
       break;
     case 'blast': case 'spot': {

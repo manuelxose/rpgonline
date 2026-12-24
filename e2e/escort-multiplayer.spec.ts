@@ -17,7 +17,7 @@ test('la caravana entre dos: traspaso visto por ambos, reconexión y rescate de 
   await expect(bruno.getByTestId('lobby-mission')).toContainText('El acólito de Saradyn');
   await ana.getByTestId('claim-kael').click(); await bruno.getByTestId('claim-sylra').click(); await bruno.getByTestId('ready').click();
   await ana.getByTestId('start').click();
-  const enter = async (p: Page) => { const skip = p.getByTestId('mission-intro-skip'); await expect(skip.or(p.getByTestId('relief-raid'))).toBeVisible(); if (await skip.isVisible()) await skip.click(); await expect(p.getByTestId('board')).toBeVisible(); await idle(p); };
+  const enter = async (p: Page) => { const skip = p.getByTestId('mission-intro-skip'); await expect(skip.or(p.getByTestId('relief-raid')).first()).toBeVisible(); if (await skip.isVisible()) await skip.click(); await expect(p.getByTestId('board')).toBeVisible(); await idle(p); };
   await Promise.all(players.map(enter));
   await expectSameRevision(players);
 

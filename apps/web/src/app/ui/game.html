@@ -42,6 +42,11 @@
           @if (g.keeper) { <em>{{ g.keeper }}</em> }
         </span>
       }
+      @if (siege(); as g) {
+        @if (g.limit) { <span class="clock" data-testid="siege-breach" [class.near]="g.limit - g.breach <= 3" [title]="t('breachHint')"><aoth-icon name="flag" [size]="15" />{{ g.breach }}/{{ g.limit }}</span> }
+        @for (d of g.gates; track d.name) { <span class="clock" data-testid="siege-gate" [class.near]="d.lost" [title]="d.name + ': ' + t(d.lost ? 'gateLost' : d.shut ? 'gateShut' : 'gateOpen')"><aoth-icon name="door" [size]="15" />{{ d.lost ? '✕' : d.shut ? '↓' : '↑' }}</span> }
+        @if (g.bell) { <span class="clock" data-testid="siege-bell" [class.near]="g.bell === 'lost'" [title]="t('objBell') + ': ' + (g.bell === 'lost' ? t('gateLost') : g.bell === 'rung' ? t('alreadyUsed') : bellHint())"><aoth-icon name="bell" [size]="15" />{{ g.bell === 'lost' ? '✕' : g.bell === 'rung' ? '✓' : '1' }}</span> }
+      }
       @if (view()?.hollow; as h) { <span class="clock" data-testid="hollow-hand" [title]="t('omensHint')"><aoth-icon name="skull" [size]="15" />{{ h.handCount ?? h.hand.length }}</span> }
     </div>
     <div class="tb-right">
@@ -228,15 +233,6 @@
         <h3>{{ unitName(c.unitId) }}</h3>
         <p class="dim">{{ c.type === 'test' ? t('testLbl', { attribute: attrName(c.attribute) }) : t(c.byId === c.unitId ? 'stand' : 'revive') }}</p>
         <div class="dice-row">@for (d of c.dice; track $index) { <aoth-die [die]="d.die" [face]="d.face" /> }</div>
-        @if (c.type === 'test') { <p class="result" [class.good]="c.passed">{{ t(c.passed ? 'testPass' : 'testFail') }} · {{ t('testMax', { n: c.shields, limit: c.limit }) }}</p> }
-        @else { <p class="result good">{{ t('riseNote', { n: c.hpAfter }) }}</p> }
-      </section>
-    }
-    @if (presenterRef()?.check(); as c) {
-      <section class="card breakdown" data-testid="check">
-        <h3>{{ unitName(c.unitId) }}</h3>
-        <p class="dim">{{ c.type === 'test' ? t('testLbl', { attribute: attrName(c.attribute) }) : t(c.byId === c.unitId ? 'stand' : 'revive') }}</p>
-        <div class="dice-row">@for (d of c.dice; track $index) { <span class="die" [style.background]="dieColor(d.die)" [style.color]="dieInk(d.die)">{{ d.face + 1 }}</span> }</div>
         @if (c.type === 'test') { <p class="result" [class.good]="c.passed">{{ t(c.passed ? 'testPass' : 'testFail') }} · {{ t('testMax', { n: c.shields, limit: c.limit }) }}</p> }
         @else { <p class="result good">{{ t('riseNote', { n: c.hpAfter }) }}</p> }
       </section>

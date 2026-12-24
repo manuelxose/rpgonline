@@ -1234,8 +1234,9 @@ const HERO_STAND = { warrior: buildKael, scout: buildSylra, mage: buildEldric, h
 const BUILDERS: Partial<Record<Foe, (baseTop: number) => Built>> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
   crypt_brute: buildBrute, goblin_archer: buildGraveArcher, goblin_cutter: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, morvane: buildSeradyn, splig: buildSplig, merick: buildCultist,
+  alric: buildHollowGuard, belthir: buildHollowGuard, // while the sculpted figure loads
 };
-const FOE_RADIUS = { grave_archer: 0.4, goblin_archer: 0.36, goblin_cutter: 0.36, barghest: 0.46, ashen_cultist: 0.4, morvane: 0.5, varkhul: 0.62, brannoc: 0.6, splig: 0.44, merick: 0.46 };
+const FOE_RADIUS = { grave_archer: 0.4, goblin_archer: 0.36, goblin_cutter: 0.36, barghest: 0.46, ashen_cultist: 0.4, morvane: 0.5, varkhul: 0.62, brannoc: 0.6, splig: 0.44, merick: 0.46, alric: 0.46, belthir: 0.46 };
 export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : beastOf(kind)?.radius ?? FOE_RADIUS[kind as keyof typeof FOE_RADIUS] ?? .4;
 
 // ---------------------------------------------------------------- animation

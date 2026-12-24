@@ -192,8 +192,8 @@ export class CryptRoom extends Room {
     this.seenCommands.clear();
     this.lobby.status = 'playing';
     this.openArrival(next);
+    this.broadcastUpdate([], undefined, by); // first: a client leaves the lobby on `playing` and builds the board of the game it has
     this.broadcastLobby();
-    this.broadcastUpdate([], undefined, by);
   }
 
   // ------------------------------------------------------------------ arrival

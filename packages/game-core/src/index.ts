@@ -8,6 +8,7 @@ export * from './environment';
 export * from './pathfinding';
 export * from './stats';
 export * from './engine';
+export * from './siege';
 export * from './arrival';
 export { riteOf, ritePhase, type RiteDef } from './rite';
 export { gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, type GaugeDef, type GaugeState } from './gauge';

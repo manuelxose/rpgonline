@@ -1,6 +1,6 @@
 import type { Cell, GameState, Unit } from './types';
 import { hasTrait } from './stats';
-import { ELEVATION_RULES, levelGap, DECK_THICKNESS, EYE_HEIGHT, LEVEL_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, type Spot } from './map';
+import { levelGap, DECK_THICKNESS, EYE_HEIGHT, LEVEL_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, standable, terrainNow, type MapLink, type Spot } from './map';
 import { UNIT_DEFS } from './content/units';
 import { zoneDrag } from './specialization';
 
@@ -34,16 +34,21 @@ interface Occupancy { units: Map<number, Unit>; blocked: Set<number> }
 function occupancy(state: GameState, map: GameMap): Occupancy {
   const units = new Map<number, Unit>(), blocked = new Set<number>();
   for (const u of Object.values(state.units)) if (!u.dead) for (const c of cellsOf(u)) { const k = key(map, c.x, c.y, u.z ?? 0); if (!units.has(k)) units.set(k, u); }
-  for (const o of Object.values(state.objects)) if (objectBlocksMove(o)) blocked.add(key(map, o.x, o.y));
+  for (const o of Object.values(state.objects)) if (objectBlocksMove(o)) blocked.add(key(map, o.x, o.y, o.z ?? 0));
   return { units, blocked };
 }
 
 function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: number, z: number, nx: number, ny: number, nz: number, occ = occupancy(state, map)): boolean {
   if (map.def.holdBossArea && UNIT_DEFS[mover.defId]?.boss && map.areaAt(x, y) === map.def.bossArea && map.areaAt(nx, ny) !== map.def.bossArea) return false;
-  // flyers cross anything but walls and closed doors, and pass over figures (MISIONES §5.1); they keep to the ground surface
-  if (UNIT_DEFS[mover.defId]?.flying) return !nz && map.inBounds(nx, ny) && map.terrainAt(nx, ny).kind !== 'wall' && (isWalkable(state, map, nx, ny) || !map.terrainAt(nx, ny).walk);
-  if (nz) { if (mover.tail || !map.hasDeck(nx, ny)) return false; } // large figures never fit on a deck
-  else if (!(map.inBounds(nx, ny) && map.terrainAt(nx, ny).walk && !occ.blocked.has(key(map, nx, ny))) && !(UNIT_DEFS[mover.defId]?.phasing && throughDoors(state, map, nx, ny))) return false;
+  // flyers cross anything but walls and closed doors, and pass over figures (MISIONES §5.1); they keep to the ground
+  // surface unless the map opens every one to them (rules.flyers), and even then no flight goes through a floor
+  if (UNIT_DEFS[mover.defId]?.flying) {
+    if (map.rules.flyers === 'all' ? !clearFlight(state, map, x, y, z, nx, ny, nz) : !!nz) return false;
+    if (nz) return standable(state, map, nx, ny, nz) && !occ.blocked.has(key(map, nx, ny, nz));
+    return map.inBounds(nx, ny) && terrainNow(state, map, nx, ny).kind !== 'wall' && (isWalkable(state, map, nx, ny) || !terrainNow(state, map, nx, ny).walk);
+  }
+  if (nz) { if (mover.tail || !standable(state, map, nx, ny, nz) || occ.blocked.has(key(map, nx, ny, nz))) return false; } // large figures never fit on a deck
+  else if (!(map.inBounds(nx, ny) && terrainNow(state, map, nx, ny).walk && !occ.blocked.has(key(map, nx, ny))) && !(UNIT_DEFS[mover.defId]?.phasing && throughDoors(state, map, nx, ny))) return false;
   if (!z && map.terrainAt(x, y).kind === 'pit') return false;
   if (!map.canClimb(x, y, nx, ny, z, nz) && !rides(state, map, { x, y, z }, { x: nx, y: ny, z: nz })) return false;
   const other = map.inBounds(nx, ny) ? occ.units.get(key(map, nx, ny, nz)) : undefined;
@@ -56,6 +61,51 @@ const rides = (state: GameState, map: GameMap, a: Cell, b: Cell) => {
   const l = map.def.lifts && map.liftBetween(a, b);
   return !!l && (state.objects[l.id]?.state ?? 'closed') !== 'closed';
 };
+/** A flyer rises or dives beside a floor, never through one: over its own cell up to the higher end, and over the other cell likewise. */
+function clearFlight(state: GameState, map: GameMap, x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
+  if (map.underground(x, y, z) !== map.underground(nx, ny, nz) && (z || nz)) return false;
+  const a = map.surfaceLevel(x, y, z), b = map.surfaceLevel(nx, ny, nz);
+  const [lx, ly, lo, hi] = a < b ? [x, y, a, b] : [nx, ny, b, a];
+  return !map.surfaces(lx, ly).some((s) => { const l = map.surfaceLevel(lx, ly, s); return s && l > lo && l <= hi && standable(state, map, lx, ly, s); });
+}
+
+/** Can `mover` take a ladder, a jump or a tunnel now? Large figures never; a shut gate closes it, and so does a foe at the far end. */
+function canTake(state: GameState, map: GameMap, mover: Unit, to: Cell, link: MapLink, occ: Occupancy): boolean {
+  // who cannot pass a test never tries a jump that asks for one
+  if (link.test && !UNIT_DEFS[mover.defId]?.attributes) return false;
+  if (mover.tail || !standable(state, map, to.x, to.y, to.z ?? 0) || occ.blocked.has(reachKey(map, to))) return false;
+  const gate = link.gate ? state.objects[link.gate] : undefined;
+  if (gate && gate.state !== 'open') return false;
+  const other = occ.units.get(reachKey(map, to));
+  return !other || other.side === mover.side || other.downed;
+}
+/** The links `mover` can take from a cell. A tunnel whose far mouth is held by foes lets out on the free cells nearest to it, in the same room. */
+function ways(state: GameState, map: GameMap, mover: Unit, from: Cell, occ: Occupancy): { to: Cell; link: MapLink }[] {
+  const all = map.linksFrom(from), out = all.filter(({ to, link }) => canTake(state, map, mover, to, link, occ));
+  const far = (w: { to: Cell; link: MapLink }) => w.link.kind === 'tunnel' && Math.max(Math.abs(w.to.x - from.x), Math.abs(w.to.y - from.y)) > 1;
+  const mouth = out.some(far) ? undefined : all.find(far);
+  for (let r = 1; mouth && r <= 3; r++) {
+    const { to: m, link } = mouth, room = map.areaAt(m.x, m.y);
+    for (let y = m.y - r; y <= m.y + r; y++) for (let x = m.x - r; x <= m.x + r; x++) {
+      const to: Cell = { ...m, x, y };
+      if (Math.max(Math.abs(x - m.x), Math.abs(y - m.y)) === r && map.areaAt(x, y) === room && map.surfaces(x, y).includes(m.z ?? 0) && !occ.units.has(reachKey(map, to)) && canTake(state, map, mover, to, link, occ)) out.push({ to, link });
+    }
+    if (out.some(far)) break;
+  }
+  return out;
+}
+export const linkCost = (l: MapLink) => l.cost ?? 2;
+/** The link a path takes between two of its cells, or undefined for a plain step. */
+export function linkBetween(map: GameMap, a: Cell, b: Cell): MapLink | undefined {
+  if (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1 && map.canClimb(a.x, a.y, b.x, b.y, a.z, b.z) && (a.x !== b.x || a.y !== b.y)) return undefined;
+  const all = map.linksFrom(a);
+  return (all.find((l) => l.to.x === b.x && l.to.y === b.y && (l.to.z ?? 0) === (b.z ?? 0)) ?? all.find((l) => l.link.kind === 'tunnel'))?.link; // see `ways`
+}
+/** Movement one step of a path costs, by link or on foot. */
+export function stepCost(state: GameState, map: GameMap, a: Cell, b: Cell, swims = false): number {
+  const l = linkBetween(map, a, b);
+  return l ? linkCost(l) : cellCost(state, map, b.x, b.y, map.surfaceLevel(a.x, a.y, a.z), b.z, swims);
+}
 
 /** Walkable but for closed doors and gates (Ilvar walks through them, MISIONES INT-A). */
 const throughDoors = (state: GameState, map: GameMap, x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).walk
@@ -76,6 +126,12 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
   out.set(start, { cost: 0, hazards: 0, prev: -1 });
   const occ = occupancy(state, map), drag = zoneDrag(state, map, mover);
   const open: number[] = [start];
+  const relax = (k: number, cost: number, hazards: number, cur: number) => {
+    const prev = out.get(k);
+    if (prev && (cost > prev.cost || (cost === prev.cost && hazards >= prev.hazards))) return;
+    out.set(k, { cost, hazards, prev: cur });
+    if (!open.includes(k)) open.push(k);
+  };
   while (open.length) {
     // small grids: linear extraction is fine
     let bi = 0;
@@ -94,12 +150,12 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
         if (cost > budget) continue;
         const hazards = ci.hazards + (!nz && isHazard(state, nx, ny, map) ? 1 : 0);
         const k = key(map, nx, ny, nz);
-        const prev = out.get(k);
-        if (!prev || cost < prev.cost || (cost === prev.cost && hazards < prev.hazards)) {
-          out.set(k, { cost, hazards, prev: cur });
-          if (!open.includes(k)) open.push(k);
-        }
+        relax(k, cost, hazards, cur);
       }
+    }
+    for (const { to, link } of ways(state, map, mover, { x, y, z }, occ)) {
+      const cost = ci.cost + linkCost(link);
+      if (cost <= budget) relax(reachKey(map, to), cost, ci.hazards + (link.test ? 1 : 0), cur);
     }
   }
   return out;
@@ -134,6 +190,11 @@ export function pathFromReach(map: GameMap, reach: ReachMap, to: Cell): Cell[] |
  */
 /** Shortest A* path to any exit `Z`, or null. */
 export function pathToExit(state: GameState, map: GameMap, mover: Unit): Cell[] | null {
+  if (map.def.links?.length) { // no estimate to lose there: one search finds the nearest exit
+    const all = new Set<number>();
+    for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.isExit(x, y)) all.add(key(map, x, y));
+    return findPathAStar(state, map, mover, { x: -1, y: -1 }, false, all);
+  }
   let best: Cell[] | null = null;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     if (!map.isExit(x, y)) continue;
@@ -143,8 +204,13 @@ export function pathToExit(state: GameState, map: GameMap, mover: Unit): Cell[] 
   return best;
 }
 
-export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: Cell, goalAdjacent = false): Cell[] | null {
-  const h = (x: number, y: number) => Math.max(Math.abs(x - to.x), Math.abs(y - to.y));
+export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: Cell, goalAdjacent = false, anyOf?: Set<number>): Cell[] | null {
+  const cheb = (x: number, y: number) => Math.max(Math.abs(x - to.x), Math.abs(y - to.y));
+  // a tunnel may cover many cells for a few points: with links on the map the estimate would not be admissible
+  const h = (x: number, y: number) => (map.def.links?.length ? 0 : cheb(x, y));
+  const flying = map.rules.flyers === 'all' && !!UNIT_DEFS[mover.defId]?.flying;
+  // next to the goal means within a blade's reach where floors are stacked, not under it, nor across the rock of a cave
+  const beside = (c: Cell) => cheb(c.x, c.y) <= 1 && ((!map.def.upper && map.floorOf(c.x, c.y, c.z) === map.floorOf(to.x, to.y, to.z)) || levelGap(map, c, to) <= map.rules.meleeLevels);
   const start = key(map, mover.x, mover.y, mover.z ?? 0);
   const g = new Map<number, number>([[start, 0]]), drag = zoneDrag(state, map, mover);
   const prev = new Map<number, number>();
@@ -172,12 +238,18 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
     return top;
   };
   const closed = new Set<number>(), occ = occupancy(state, map);
+  const relax = (nk: number, ng: number, cur: number, nx: number, ny: number) => {
+    if (ng >= (g.get(nk) ?? Infinity)) return;
+    g.set(nk, ng);
+    prev.set(nk, cur);
+    push([ng + h(nx, ny), nk]);
+  };
   while (heap.length) {
     const cur = pop()[1];
     if (closed.has(cur)) continue;
     closed.add(cur);
     const c = keyToCell(map, cur);
-    const done = goalAdjacent ? h(c.x, c.y) <= 1 && (map.floorOf(c.x, c.y, c.z) === map.floorOf(to.x, to.y, to.z) || levelGap(map, c, to) <= ELEVATION_RULES.meleeLevels) && !(livingUnitAt(state, c.x, c.y, c.z) && cur !== start) : c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0);
+    const done = anyOf ? anyOf.has(cur) : goalAdjacent ? beside(c) && !(livingUnitAt(state, c.x, c.y, c.z) && cur !== start) : c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0);
     if (done) {
       const path: Cell[] = [c];
       let k = cur;
@@ -188,15 +260,10 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
       const nx = c.x + dx, ny = c.y + dy;
       for (const nz of map.surfaces(nx, ny)) {
         if (!canStep(state, map, mover, c.x, c.y, c.z ?? 0, nx, ny, nz, occ)) continue;
-        const nk = key(map, nx, ny, nz);
-        const ng = g.get(cur)! + cellCost(state, map, nx, ny, map.surfaceLevel(c.x, c.y, c.z), nz, UNIT_DEFS[mover.defId]?.swims) + (drag?.({ x: nx, y: ny, z: nz }) ?? 0);
-        if (ng < (g.get(nk) ?? Infinity)) {
-          g.set(nk, ng);
-          prev.set(nk, cur);
-          push([ng + h(nx, ny), nk]);
-        }
+        relax(key(map, nx, ny, nz), g.get(cur)! + (flying ? 1 : cellCost(state, map, nx, ny, map.surfaceLevel(c.x, c.y, c.z), nz, UNIT_DEFS[mover.defId]?.swims)) + (drag?.({ x: nx, y: ny, z: nz }) ?? 0), cur, nx, ny);
       }
     }
+    for (const { to: t, link } of ways(state, map, mover, c, occ)) relax(reachKey(map, t), g.get(cur)! + linkCost(link) + (link.test ? 2 : 0), cur, t.x, t.y);
   }
   return null;
 }
@@ -219,6 +286,12 @@ function crossesCell(px: number, py: number, qx: number, qy: number, cx: number,
  * obstacle or standing figure. Running along a blocker's edge cuts it; touching only its corner does not.
  * Adjacent cells always see each other; a figure in a pit sees and is seen only from adjacent cells.
  */
+/** Two surfaces of the same or neighbouring cells far apart in height: does a floor close the way over the lower one? */
+function openBetween(state: GameState, map: GameMap, a: Cell, b: Cell): boolean {
+  const [lo, hi] = map.surfaceLevel(a.x, a.y, a.z) < map.surfaceLevel(b.x, b.y, b.z) ? [a, b] : [b, a];
+  const from = map.surfaceLevel(lo.x, lo.y, lo.z), to = map.surfaceLevel(hi.x, hi.y, hi.z);
+  return !map.surfaces(lo.x, lo.y).some((z) => { const l = map.surfaceLevel(lo.x, lo.y, z); return z && l > from && l <= to && standable(state, map, lo.x, lo.y, z); });
+}
 /** A large figure (§15) sees, and is seen, from any of its cells; its own cells never block its sight. */
 export function hasLineOfSight(state: GameState, map: GameMap, a: Spot, b: Spot): boolean {
   if (!a.tail && !b.tail) return sightBetween(state, map, a, b, []);
@@ -236,7 +309,9 @@ function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cel
   if ((map.underground(a.x, a.y, a.z) && b.z) || (map.underground(b.x, b.y, b.z) && a.z)) return false;
   // from the open ground into a cave only through its mouth: the rock beside it and over it counts at both ends too
   const across = map.underground(a.x, a.y, a.z) !== map.underground(b.x, b.y, b.z);
-  if (d <= 1) return !across || levelGap(map, a, b) <= ELEVATION_RULES.meleeLevels;
+  if (d <= 1 && across) return levelGap(map, a, b) <= map.rules.meleeLevels;
+  // next door is always in view, but with stacked floors not through the one overhead
+  if (d <= 1) return !map.def.upper || Math.abs(map.surfaceLevel(a.x, a.y, a.z) - map.surfaceLevel(b.x, b.y, b.z)) <= 2 || openBetween(state, map, a, b);
   if ((!a.z && map.terrainAt(a.x, a.y).kind === 'pit') || (!b.z && map.terrainAt(b.x, b.y).kind === 'pit')) return false;
   // one cell of margin: a segment along the box edge touches the neighbours' edges
   const x0 = Math.min(a.x, b.x) - 1, x1 = Math.max(a.x, b.x) + 1, y0 = Math.min(a.y, b.y) - 1, y1 = Math.max(a.y, b.y) + 1;
@@ -256,18 +331,29 @@ function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cel
   for (const u of Object.values(state.units)) if (!u.dead && !u.downed) for (const c of cellsOf(u)) {
     if (!mine.has(`${c.x},${c.y},${c.z ?? 0}`)) band(c.x, c.y, map.surfaceY(c.x, c.y, c.z), map.surfaceY(c.x, c.y, c.z) + FIGURE_HEIGHT);
   }
-  for (const o of Object.values(state.objects)) if (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble' || o.kind === 'support') band(o.x, o.y, -Infinity, map.groundY(o.x, o.y) + 3);
+  for (const o of Object.values(state.objects)) if (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble' || o.kind === 'support') band(o.x, o.y, o.z ? map.surfaceY(o.x, o.y, o.z) : -Infinity, map.surfaceY(o.x, o.y, o.z) + 3);
   const blockers: (Cell & { bands: [number, number][] })[] = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    if (!across && ((x === a.x && y === a.y) || (x === b.x && y === b.y))) continue;
+    if (!across && ((x === a.x && y === a.y) || (x === b.x && y === b.y))) {
+      // with stacked floors the slabs over and under each end count too: nobody sees through the ceiling or the floor
+      const slabs = map.def.upper ? map.surfaces(x, y).filter((z) => z && standable(state, map, x, y, z)).map((z): [number, number] => [map.surfaceY(x, y, z) - DECK_THICKNESS, map.surfaceY(x, y, z)]) : [];
+      if (slabs.length) blockers.push({ x, y, bands: slabs });
+      continue;
+    }
     if (!map.inBounds(x, y)) { blockers.push({ x, y, bands: [[-Infinity, Infinity]] }); continue; }
-    band(x, y, -Infinity, map.topAt(x, y));
+    band(x, y, -Infinity, map.topAt(x, y, terrainNow(state, map, x, y).kind));
     if (map.def.storeyLevel != null && map.def.deck?.[y]?.[x] === '#') {
       band(x, y, map.def.storeyLevel * LEVEL_HEIGHT - DECK_THICKNESS, Infinity);
     }
     // a cave's roof is solid rock from just over a standing figure's head up to the ground on top
     if (map.hasRoof(x, y)) band(x, y, map.groundY(x, y) + FIGURE_HEIGHT, map.surfaceY(x, y, 1));
-    else if (map.hasDeck(x, y)) band(x, y, map.surfaceY(x, y, 1) - DECK_THICKNESS, map.surfaceY(x, y, 1));
+    else if (map.hasDeck(x, y) && standable(state, map, x, y, 1)) band(x, y, map.surfaceY(x, y, 1) - DECK_THICKNESS, map.surfaceY(x, y, 1));
+    map.def.upper?.forEach((u, k) => {
+      if (map.upperSolid(x, y, k + 2)) {
+        const under = [...map.surfaces(x, y)].filter((z) => z < k + 2).pop() ?? 0;
+        band(x, y, map.surfaceY(x, y, under), u.level * LEVEL_HEIGHT);
+      } else if (standable(state, map, x, y, k + 2)) band(x, y, map.surfaceY(x, y, k + 2) - DECK_THICKNESS, map.surfaceY(x, y, k + 2));
+    });
     const own = bands.get(y * map.width + x);
     if (own) blockers.push({ x, y, bands: own });
   }

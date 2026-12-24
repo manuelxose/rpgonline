@@ -6,6 +6,7 @@ import { chebyshev, getMap, isWalkable, levelGap, meleeReaches, objectAt, type G
 import { encounterOf, holds } from './encounter';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
+import { holdsPost } from './siege';
 import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { threatens } from './beasts';
 import { riteBy, riteOf } from './rite';
@@ -51,7 +52,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
       .find((c) => isWalkable(s, map, c.x, c.y) && map.terrainAt(c.x, c.y).kind !== 'pit' && !unitAt(s, c.x, c.y));
     if (out) return { type: 'move', heroId: hid, to: out };
   }
-  const quest = emberPlan(s, hero, style.haste);
+  const quest = siegePlan(s, hero) ?? emberPlan(s, hero, style.haste);
   if (quest) return quest;
   const can = (abilityId: string, target: { unitId?: string; cell?: Cell }) => {
     try { validateAbility(s, map, hero, ABILITIES[abilityId], target); return true; } catch (e) { if (e instanceof RuleError) return false; throw e; }
@@ -70,14 +71,17 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
   }
 
   // Seradyn's Echo cannot be hurt while her mirror stands (MISIONES II-2a): the mirrors come first
-  const foes = enemies(s).filter((e) => !e.dead && e.awake && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e));
+  // and a garrison nobody has stirred is best left at its post
+  const foes = enemies(s).filter((e) => !e.dead && e.awake && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e) && !(holdsPost({ s, map }, e) && chebyshev(e, hero) > 1));
   const mirrored = foes.some((f) => f.defId === map.def.mission?.mirrors?.defId) && enemies(s).some((e) => !e.dead && echoShielded(s, map, e));
   // what feeds the Hollow's clock is worth more than raw damage
   const rule = map.def.clock?.rule, raiding = raidersInside(s);
-  const urgent = (f: Unit) => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
+  const fleeing = new Map<string, boolean>();
+  const urgent = (f: Unit): boolean => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
     || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1))
     || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
     || f.defId === map.def.mission?.palanquin?.defId
+    || (!!map.def.mission?.siege && (fleeing.get(f.id) ?? fleeing.set(f.id, (pathToExit(s, map, f)?.length ?? 99) <= 10).get(f.id))!) // about to get out
     || (rule === 'raid' && raiding.includes(f)) // it is running the clock
     || !!riteBy(map, f)
     || gaugesOf(map).some((g) => g.keeper?.by === f.defId) // it feeds the gauge that ends the game
@@ -162,7 +166,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
     if (map.def.mission?.relief) return reliefMove(s, hero, foes, cells, style.plan ?? 'split');
-    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake && !e.still);
+    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake && !e.still && !holdsPost({ s, map }, e));
     if (awake.length) {
       const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
       if (hero.ap > 0) {
@@ -219,6 +223,38 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
     if (c && (c.cost <= hero.move || hero.ap >= 1)) return pick(c);
   }
   return null;
+}
+
+/** A siege (SiegeDef): one hero works the levers so the gate most foes are coming through is the one shut; another brings the wounded in. */
+function siegePlan(s: GameState, hero: Unit): GameCommand | null {
+  const map = getMap(s.mapId), siege = map.def.mission?.siege, g = siege?.gates;
+  if (!siege || hero.ap <= 0) return null;
+  const standing = heroes(s).filter((h) => !h.downed), hid = hero.id;
+  const go = (o: { id: string } & Cell): GameCommand | null => {
+    if (chebyshev(hero, o) <= 1 && (hero.z ?? 0) === (o.z ?? 0)) return { type: 'interact', heroId: hid, objectId: o.id };
+    const step = stepToward(s, hero, o, reachableCells(s, map, hero, computeReach(s, map, hero, Math.min(moveBudgetOf(hero, s), hero.move + unitDef(hero).movement))));
+    return step ? { type: 'move', heroId: hid, to: step } : null;
+  };
+  const guarded = enemies(s).some((e) => !e.dead && holdsPost({ s, map }, e));
+  if (g && s.siege && standing.length > (guarded ? 2 : 1) && standing[0] === hero) { // two alone do not storm a guarded lever
+    // which gate each foe still outside would pass on its way
+    const through = g.groups.map(() => 0);
+    for (const e of enemies(s)) {
+      if (e.dead || unitDef(e).flying) continue;
+      const path = pathToExit(s, map, e);
+      g.groups.forEach((gr, i) => { if (path?.some((c) => gr.objects.some((id) => s.objects[id]?.x === c.x && s.objects[id]?.y === c.y))) through[i]! += 1 + (unitDef(e).boss ? 2 : 0); });
+    }
+    const worst = through.indexOf(Math.max(...through)), levers = g.levers.map((id) => s.objects[id]!).filter((o) => o?.state !== 'pulled');
+    // it plays fair: a lever nobody has pulled is a guess
+    const sure = levers.find((o) => s.siege!.known.includes(o.id) && s.siege!.levers[o.id] === worst), guess = levers.find((o) => !s.siege!.known.includes(o.id));
+    const lever = through[worst]! >= 3 ? sure ?? guess : undefined;
+    if (lever) return go(lever);
+  }
+  // from three up, one climbs to the alarm bell
+  const bell = Object.values(s.objects).find((o) => o.kind === 'bell' && o.state === 'idle');
+  if (bell && standing.length > 2 && standing[1] === hero) return go(bell);
+  const hurt = Object.values(s.objects).filter((o) => o.kind === 'wounded' && !(siege.garrison && map.areaAt(o.x, o.y) === siege.garrison.area)).sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0];
+  return hurt && standing.at(-1) === hero && !enemies(s).some((e) => !e.dead && chebyshev(e, hero) <= 2) ? go(hurt) : null;
 }
 
 /** Whom the escort hands the ward token to: in round 1, when it is free, the quickest beside them; later, whoever is fitter when they are spent. */

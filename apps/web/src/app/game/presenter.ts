@@ -315,14 +315,15 @@ export class Presenter {
         const unit = this.cur!.units[e.unitId]!;
         if (this.cinematic) this.board.follow(e.unitId);
         const map = getMap(snap.mapId);
-        if (e.mode === 'knockback') void this.board.play(e.unitId, 'knockback', sp);
+        if (e.mode === 'fall' || e.mode === 'fly') void this.board.focusOn(end); // the blow or the landing is at the other end
+        if (e.mode === 'knockback' || e.mode === 'fall') void this.board.play(e.unitId, 'knockback', sp);
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
           if (this.board.hasFootfalls(e.unitId)) return;
           const pos = this.board.unitWorld(e.unitId, 0);
           const cx = Math.floor(pos.x), cy = Math.floor(pos.z);
           this.audio.footstep(map.terrainAt(cx, cy).kind, unit.defId, pos.project(this.board.camera).x, (map.def.environment && map.groundAt(cx, cy)) || undefined);
         });
-        this.patch(e.unitId, { x: end.x, y: end.y, hidden: undefined });
+        this.patch(e.unitId, { x: end.x, y: end.y, z: end.z, hidden: undefined });
         break;
       }
       case 'abilityCast': await this.playCast(e, snap); break;
@@ -394,10 +395,10 @@ export class Presenter {
         if (o && (o.kind === 'load' || o.kind === 'lift' || e.state === 'works')) { await this.machinery(e, o, snap); break; }
         if (o) {
           if (o.look === 'seal' && e.state === 'open') this.cue('seal_disabled');
-          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', wounded: 'rescue', sarcophagus: 'door', loot: 'loot', trap: 'trap', cache: 'chest', support: 'barrel', bramble: 'barrel' };
+          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', wounded: 'rescue', sarcophagus: 'door', loot: 'loot', trap: 'trap', bell: 'bell', cache: 'chest', support: 'barrel', bramble: 'barrel' };
           if (e.byId && this.board.hasUnit(e.byId)) {
             const action = o.kind === 'door' || o.kind === 'gate' ? 'door'
-              : o.kind === 'chest' || o.kind === 'trapped_chest' || o.look === 'coffer' ? 'chest' : o.kind === 'lever' ? 'lever' : 'interact';
+              : o.kind === 'chest' || o.kind === 'trapped_chest' || o.look === 'coffer' ? 'chest' : o.kind === 'lever' || o.kind === 'bell' ? 'lever' : 'interact';
             await this.board.faceToward(e.byId, o, sp);
             await this.board.play(e.byId, action, sp).impact;
           }
@@ -411,9 +412,20 @@ export class Presenter {
           if (back) { await sleep(500 / sp); if (under) this.board.setFloorView(floor); await back(); }
           if (o.kind === 'seal') { this.board.fx.burst(this.board.cellWorld(o, 1), 'magic'); this.board.shake(0.4); }
           if (o.kind === 'gate') { this.board.shake(0.6); if (shown && this.sealed(map, o)) this.cue('sanctuary_unsealed'); }
+          if (o.kind === 'bell') { this.board.fx.burst(this.board.cellWorld(o, 1), 'heal'); this.board.shake(0.5); }
           if (o.look === 'seal' && e.state === 'open') await this.unseal(o, map);
           if (e.state === 'cracked' || o.kind === 'bramble') { this.board.fx.burst(this.board.cellWorld(o, 0.6), 'dust'); this.board.shake(0.3); }
         }
+        break;
+      }
+      case 'terrain': {
+        const c = this.cur!;
+        await this.board.breakGround(e.cells, e.effect, sp);
+        this.sfx('crash');
+        if (e.effect === 'collapse') c.gone = [...c.gone ?? [], ...e.cells.map((k) => `${k.x},${k.y},${k.z}`)];
+        else c.terrain = { ...c.terrain, ...Object.fromEntries(e.cells.map((k) => [`${k.x},${k.y}`, snap.terrain?.[`${k.x},${k.y}`] ?? '.'])) };
+        this.board.sync(c);
+        await sleep(700 / sp);
         break;
       }
       case 'areaRevealed': {

@@ -9,7 +9,8 @@ import type { Attribute } from './content/units';
 export type Side = 'hero' | 'enemy' | 'npc';
 export type Phase = 'heroes' | 'enemies' | 'victory' | 'defeat';
 
-/** `z`: walkable surface of the cell, 0 (or absent) the ground, 1 the deck above it (a bridge, an upper floor). */
+/** `z`: walkable surface of the cell, 0 (or absent) the ground, 1 the deck above it (a bridge, an upper floor), 2 and up the
+ *  storeys of `MapDef.upper`. */
 export interface Cell { x: number; y: number; z?: number }
 
 /** Ivory: the attack die every attack rolls. Crimson/amber: power. Ash/steel/obsidian: light/medium/heavy defence. */
@@ -53,7 +54,7 @@ export interface Unit {
   side: Side;
   x: number;
   y: number;
-  /** Surface it stands on: absent on the ground, 1 on the deck over its cell (MapDef.deck). */
+  /** Surface it stands on: absent on the ground, 1 on the deck over its cell (MapDef.deck), 2 and up on MapDef.upper. */
   z?: number;
   hp: number;
   maxHp: number;
@@ -204,6 +205,8 @@ export type ObjectKind =
   | 'shackle'
   /** A skin of lamp oil of II-3a, 'loose' until taken, and the great lantern it is poured into. */
   | 'oil' | 'lantern'
+  /** An alarm bell, 'idle' until a hero rings it, once: what comes of it is a BoardEvent of its map waiting for 'rung'. */
+  | 'bell'
   /** Something lying on a river bottom (`$`): hidden until a hero searches beside it, then fished out. */
   | 'sunken'
   /** Someone hurt waiting to be lifted by the hero who carries the ward token (MissionDef.relief); blocks nothing. */
@@ -218,6 +221,8 @@ export interface MapObject {
   kind: ObjectKind;
   x: number;
   y: number;
+  /** Surface it stands on (MapDef.objects); absent on the ground. */
+  z?: number;
   /** open/closed, broken, active, used, searched, triggered, taken... */
   state: string;
   /** Loot item ids contained (chests, barrels, sarcophagi, loot pickups). */
@@ -317,9 +322,8 @@ export interface GameState {
   flags: Record<string, boolean | number>;
   /** Wounded lifted so far (MissionDef.relief), by id and in order; `flags.rescued` keeps their number. */
   rescuedIds?: string[];
-  /** Encounters (encounter.ts): side objectives, triggers already spent, actions put off, flooded cells by "x,y". */
+  /** Encounters (encounter.ts): side objectives, actions put off, flooded cells by "x,y". */
   goals?: Record<string, number>;
-  fired?: string[];
   pending?: { round: number; do: ActionDef[] }[];
   flood?: Record<string, true>;
   /** Where each gauge of the encounter stands (gauge.ts). */
@@ -332,10 +336,20 @@ export interface GameState {
   since?: number;
   outcomes?: string[];
   left?: Record<string, number>;
-  /** Monsters that broke out through the city gate (INT-B). */
+  /** Monsters that broke out through the city gate (INT-B), or the points they scored (SiegeDef.breach). */
   escaped?: number;
+  /** A siege under way: the gate group each lever works (secret until pulled) and those already known. */
+  siege?: { levers: Record<string, number>; known: string[] };
+  /** Board events, one-off spawners and encounter triggers already spent. */
+  fired?: string[];
+  /** Spawners kept out the next time they would come (BoardEvent, 'hold'). */
+  held?: string[];
   /** Lava that came after the map was drawn (MISIONES II-1b), by "x,y": the last round it lasts, or 0 for good. */
   lava?: Record<string, number>;
+  /** Ground that changed during the game (a breach, a cave-in), by "x,y": the MapDef.rows character the cell has now. */
+  terrain?: Record<string, string>;
+  /** Surfaces over the ground that collapsed, as "x,y,z". */
+  gone?: string[];
   /** Burning cells a Living Slag leaves behind until its next activation (MISIONES §5.1). */
   trails?: { x: number; y: number; by: string }[];
   telegraphs: Telegraph[];
@@ -437,7 +451,7 @@ export interface AttackBreakdown {
 export type GameEvent =
   | { type: 'phase'; phase: Phase; round: number }
   | { type: 'activated'; unitId: string }
-  | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'swept' }
+  | { type: 'moved'; unitId: string; path: Cell[]; mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'fall' | 'fly' | 'swept' }
   | { type: 'attack'; attackerId: string; targetId: string; abilityId: string; style: 'melee' | 'ranged' | 'magic'; breakdown: AttackBreakdown; hpAfter: number; killed: boolean; downed: boolean }
   | { type: 'abilityCast'; unitId: string; abilityId: string; cells?: Cell[]; center?: Cell; targetId?: string; style: 'melee' | 'ranged' | 'magic' | 'support' }
   /** A hero's standing capacity made a difference (§2). */
@@ -458,7 +472,7 @@ export type GameEvent =
   /** An attribute test (§9): passed with no more ▲ than `limit`. */
   | { type: 'test'; unitId: string; attribute: Attribute; dice: DieRoll[]; shields: number; limit: number; passed: boolean }
   /** `from`: how an encounter brings it in. */
-  | { type: 'spawned'; unitId: string; x: number; y: number; from?: SpawnFrom }
+  | { type: 'spawned'; unitId: string; x: number; y: number; z?: number; from?: SpawnFrom }
   | { type: 'telegraph'; telegraph: Telegraph }
   | { type: 'telegraphResolved'; telegraphId: string }
   /** Every mark on the board after a change. */
@@ -467,6 +481,8 @@ export type GameEvent =
   | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' | 'turn' }
   | { type: 'objective'; id: string; progress: number; total: number }
   | { type: 'section'; mapId: string }
+  /** The board itself changed (GameState.terrain, GameState.gone): cells to redraw, and what the players see and hear. */
+  | { type: 'terrain'; cells: Cell[]; effect: 'breach' | 'collapse' | 'rubble' }
   /** A side objective of the encounter moved on. */
   | { type: 'goal'; id: string; progress: number; total: number }
   /** The party points at a prop; the water carries one off and shows what it hides. */

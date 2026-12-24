@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 42814988,
+  "totalBytes": 43214786,
   "assets": [
     {
       "id": "anochecer",
@@ -2003,6 +2003,31 @@
       "original": "art/campaign/source/scriptorium.png",
       "prompt": "art/campaign/prompts.json#scriptorium",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "siege",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/siege.webp",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "bytes": 303296,
+      "variants": [
+        {
+          "runtime": "assets/campaign/siege.sm.webp",
+          "dimensions": [
+            768,
+            512
+          ],
+          "bytes": 96502
+        }
+      ],
+      "original": "packages/game-core/src/content/broken-tower.json",
+      "provenance": "Captura del juego / segundo 1,2 de la cinemática (art/scripts/intro-capture.mjs), calidad alta, 1536x1024",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },

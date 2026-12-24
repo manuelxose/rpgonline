@@ -2,7 +2,7 @@ import type { EquipSlot, GameState, HeroProgress } from './types';
 import { applyOdds, createGame, npcs, partyOf, type Odds } from './engine';
 import { MAPS } from './map';
 import { prizesOf } from './encounter';
-import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
+import { HEROES, HERO_IDS, UNIT_DEFS, isHeroId, validParty, type HeroId } from './content/units';
 import { ITEMS, MISSION_ONLY, gearOf, handsClash, wear, wearBlock, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { ROWS, stateOf } from './content/catalog';
 import { lastingBags, soundBags } from './loot';
@@ -157,6 +157,10 @@ export interface Place {
   interlude?: boolean;
   /** The winner's prize on top of everyone's 1 XP (MISIONES §6): gold per hero, extra XP or a relic. */
   reward?: Partial<Record<'heroes' | 'hollow', Reward>>;
+  /** What the party takes home whoever won, by feat (MissionReport.feats). */
+  spoils?: Record<string, Reward>;
+  /** Pay per hero for a lost defence: that of the last round reached. */
+  held?: { round: number; gold: number }[];
 }
 
 export interface Reward {
@@ -324,6 +328,8 @@ export interface MissionReport {
   arsenal?: Record<string, { by: string; used: number; lost?: true }>;
   /** Wounded lifted or prisoners led out (MissionDef.relief, .prisoners): gold for each, one at most if the Hollow won. */
   rescued?: number;
+  /** Leaders felled or got away in a siege (`felled_alric`, `out_alric`): each becomes a flag of the book, `<place>_<feat>`. */
+  feats?: string[];
   /** Which wounded they were, in the order they were lifted (MissionDef.relief). */
   rescuedIds?: string[];
   /** The Hollow won because the party left by the stairs. */
@@ -797,6 +803,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   if ((r.by !== 'heroes' && r.by !== 'hollow') || Object.keys(r.party).length !== heroes.length || !heroes.every((h) => r.party[h])) throw new Error('Ese resultado no es válido.');
   if (r.withdrew && r.by !== 'hollow') throw new Error('Ese resultado no es válido.');
   if (r.loot && (!Array.isArray(r.loot) || !r.loot.every((i) => i in ITEMS))) throw new Error('Ese resultado no es válido.');
+  if (r.feats && (!Array.isArray(r.feats) || !r.feats.every((f) => typeof f === 'string' && /^(felled|out)_/.test(f) && f.replace(/^[a-z]+_/, '') in UNIT_DEFS))) throw new Error('Ese resultado no es válido.');
   if (r.gold !== undefined && !(Number.isInteger(r.gold) && r.gold >= 0 && r.gold <= 2000)) throw new Error('Ese resultado no es válido.');
   if (!soundBags(r.bags)) throw new Error('Ese resultado no es válido.');
   const id = `${place.id}#${r.seed}`;
@@ -806,6 +813,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   p.results[place.id] = r.by;
   p.reports[place.id] = rest;
   p.journal.push({ kind: 'mission', place: place.id, by: r.by });
+  for (const f of [...(r.feats ?? []), ...(r.rescued ? ['rescued'] : [])]) if (!p.flags.includes(`${place.id}_${f}`)) p.flags.push(`${place.id}_${f}`);
   p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
   p.party = structuredClone(party);
   p.bags = lastingBags(bags ?? p.bags);
@@ -834,6 +842,8 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   // every hero and the Hollow earn 1 XP, whoever won (REGLAMENTO §20.4.3)
   for (const h of [...heroes, 'hollow']) p.xp[h] = (p.xp[h] ?? 0) + 1;
   const relics = reward(p, place.reward, r);
+  for (const f of r.feats ?? []) relics.push(...reward(p, { heroes: place.spoils?.[f] }, { ...r, by: 'heroes' }));
+  if (r.by === 'hollow') relics.push(...reward(p, { heroes: place.held?.filter((h) => r.rounds >= h.round).at(-1) }, { ...r, by: 'heroes' }));
   for (const [m, d] of Object.entries(MAPS)) if (d.mission?.encounter?.prizes && r.outcomes?.some((o) => o.startsWith(m + ':')))
     for (const w of prizesOf(d.mission.encounter, m, r.outcomes)) relics.push(...reward(p, { [w.to]: { relic: w.relic } }, { ...r, by: w.to }));
   record(p, { id, kind: 'mission', gold: [before, p.purse.gold], place: place.id, by: r.by, ...(kept.length ? { items: kept } : {}), ...(relics.length ? { relics } : {}) });
@@ -1009,7 +1019,9 @@ export function missionReport(s: GameState): MissionReport | null {
   if (s.phase !== 'victory' && s.phase !== 'defeat') return null;
   const party = partyOf(s), guarded = npcs(s);
   for (const h of Object.values(party)) h.inventory = h.inventory.filter((i) => !MISSION_ONLY.includes(i));
+  const feats = Object.keys(s.flags).filter((f) => /^(felled|out)_/.test(f) && s.flags[f]);
   return {
+    ...(feats.length ? { feats } : {}),
     ...(s.flags['rescued'] ? { rescued: Number(s.flags['rescued']) } : {}),
     ...(s.rescuedIds?.length ? { rescuedIds: [...s.rescuedIds] } : {}),
     ...(guarded.length ? { npcs: Object.fromEntries(guarded.map((u) => [u.id, { hp: u.dead && !u.escaped ? 0 : u.hp, max: u.maxHp }])) } : {}),

@@ -160,6 +160,8 @@ describe('campaign book: content', () => {
       if (x.kind === 'mission') expect(book.routes.some((r) => r.to === x.id), `ruta a ${x.id}`).toBe(true);
     }
     for (const r of book.routes) { placeOf(book, r.to); r.when?.forEach(cond); for (const s of r.stops) if ('scene' in s) sceneOf(book, s.scene); }
+    // a siege raises its own: who fell, who got away, whether anyone was brought in (MissionReport.feats)
+    for (const x of book.places) { const g = x.mapId && MAPS[x.mapId]!.mission?.siege; if (g) { flags.add(`${x.id}_rescued`); for (const u of Object.keys(g.breach?.leaders ?? {})) flags.add(`${x.id}_out_${u}`).add(`${x.id}_felled_${u}`); } }
     for (const f of wanted) expect(flags, `nadie activa «${f}»`).toContain(f);
   });
 });
@@ -331,12 +333,12 @@ describe('campaign book: missions', () => {
     expect(ids(p)).toEqual(['intB']);
     expect(p.journal).toContainEqual({ kind: 'scene', scene: 'interlude_dark', target: undefined });
     p = play(p, 'intB', 'heroes');
-    expect(ids(p)).toEqual(['ii1a', 'ii2b', 'ii3b']);
+    expect(ids(p)).toEqual(['ii1a', 'ii2b', 'ii3b', 'torre']);
     p = play(p, 'ii1a', 'heroes');
     p = play(p, 'ii2b', 'heroes');
-    expect(ids(p)).toEqual(['ii3b']); // the finale waits for the whole act
+    expect(ids(p)).toEqual(['ii3b', 'torre']); // the finale waits for the whole act
     p = play(p, 'ii3b', 'hollow');
-    expect(ids(p)).toEqual(['finA']);
+    expect(ids(p)).toEqual(['finA', 'torre']);
     p = play(p, 'finA', 'heroes');
     expect([p.phase, p.scene]).toEqual(['end', 'ending_heroes']);
   });
@@ -539,4 +541,25 @@ describe('a whole simulated campaign through both branches (Hito 05)', () => {
       expect(Object.keys(p.party).every((h) => p.xp[h] === 9)).toBe(true);
     });
   }
+});
+
+it('a siege leaves its mark on the chapters that follow', () => {
+  const at = { ...opened(11), results: { crypt: 'heroes', i1: 'heroes', i2: 'heroes', i3: 'hollow', intA: 'heroes' } } as BookProgress;
+  at.events = book.events.filter((e) => !e.id.startsWith('siege')).map((e) => e.id);
+  const run = bookStep(book, read(book, bookStep(book, at, { type: 'go', to: 'torre' }), (x) => x.phase === 'mission'), { type: 'start', seed: 4 });
+  const s = bookGame(book, run, owners);
+  expect(s.mapId).toBe('broken_tower');
+  s.phase = 'victory'; s.flags['rescued'] = 2; s.flags['out_alric'] = true;
+  const report = missionReport(s)!;
+  expect(report).toMatchObject({ rescued: 2, feats: ['out_alric'] });
+  expect(() => bookStep(book, run, { type: 'resolve', report: { ...report, feats: ['felled_nobody'] } })).toThrow();
+  const after = bookStep(book, run, { type: 'resolve', report });
+  expect(after.flags).toEqual(expect.arrayContaining(['torre_out_alric', 'torre_rescued']));
+  expect(toMap(after).journal.flatMap((j) => ('scene' in j ? [j.scene] : []))).toEqual(expect.arrayContaining(['siege_won', 'siege_guests', 'siege_ram']));
+
+  // a lost tower still pays for how long it was held, and whoever fells Alric keeps his shield
+  const lost = (rounds: number, feats: string[] = []) => bookStep(book, run, { type: 'resolve', report: { ...report, by: 'hollow', rescued: undefined, loot: [], rounds, feats } });
+  const n = Object.keys(after.party).length, shields = (p: BookProgress) => Object.values(p.party).filter((h) => h.inventory.includes('tower_shield')).length;
+  expect([4, 6, 7].map((r) => lost(r).purse.gold - run.purse.gold)).toEqual([0, 25 * n, 50 * n]);
+  expect([shields(lost(4)), shields(lost(4, ['felled_alric']))]).toEqual([0, 1]);
 });
