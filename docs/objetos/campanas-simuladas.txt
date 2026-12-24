@@ -197,7 +197,7 @@ GANA  El Trono Vacío                 oro 25→25      · el Hueco llevó Pluma 
         La Boca del Hueco usa Pluma que Tacha sobre Maelis · utilidad 2.0 (mínimo 1.2, quedan 0).
 
 # semilla 12 · 9 misiones · 8 ganadas · final end
-GANA  La Cripta de las Cenizas       oro 200→300   
+GANA  La Cripta de las Cenizas       oro 200→300
 GANA  Las Forjas Anegadas            oro 300→300   reliquia Martillo de la Última Llama · compra Anillo de Estaño del Jugador (kael)
 GANA  El Santuario Hueco             oro 200→200   reliquia Lámpara del Coro · compra Caldo de Tuétano (kael), Tiza de Rastreador (sylra)
 CAE   El Bosque de Ceniza Fría       oro 100→270   reliquia el Hueco: Collar sin Dueña · trae Odre de aceite · compra Cuentas de oración (maelis), Guantes de Dedos Cortados (sylra)
@@ -259,16 +259,31 @@ GANA  El Último Fuego                oro 20→20      · el Hueco llevó Ascua 
         La Boca del Hueco guarda Cadena de Presa: sin nadie al alcance.
         La Boca del Hueco guarda Cadena de Presa: Sylra · utilidad 1.0, por debajo de 1.2.
 
-# semilla 15 · 9 misiones · 8 ganadas · final end
-GANA  La Cripta de las Cenizas       oro 200→300    · compra Máscara del Sordo (kael), Cinturón de Tres Hebillas (sylra)
-GANA  Las Forjas Anegadas            oro 25→25     reliquia Martillo de la Última Llama
-GANA  El Santuario Hueco             oro 50→50     reliquia Lámpara del Coro · compra Antídoto (maelis)
-GANA  El Bosque de Ceniza Fría       oro 0→335     reliquia Brújula del Norte Perdido · compra Caldo de Tuétano (kael), Olla de Humo (sylra), Tiza de Rastreador (sylra)
-GANA  La Bóveda del Relicario        oro 185→185   reliquia Ascua Primera · compra Manto de Plumas (sylra)
-GANA  Las Minas del Lingote          oro 60→410    reliquia Cepillo de las Ánimas · compra Malla de Raíz Viva (kael), Poción mayor (kael)
-GANA  El Scriptorium Sumergido       oro 10→85     reliquia Espejo Velado · compra Pan de Vigilia (kael)
-GANA  La Torre del Vigía             oro 35→60     reliquia Ojo de la Vigía
-CAE   El Último Fuego                oro 60→60
+# semilla 15 · 9 misiones · 6 ganadas · final end
+GANA  La Cripta de las Cenizas       oro 200→300    · compra Cinturón de Tres Hebillas (sylra), Amuleto de guarda (kael)
+GANA  Las Forjas Anegadas            oro 50→50     reliquia Martillo de la Última Llama · compra Poción curativa (sylra)
+GANA  El Santuario Hueco             oro 75→75     reliquia Lámpara del Coro · compra Antídoto (maelis)
+GANA  El Bosque de Ceniza Fría       oro 25→360    reliquia Bola de Nieve Negra · compra Trabuco de Galería (sylra), Olla de Humo (sylra), Tiza de Rastreador (sylra)
+CAE   La Bóveda del Relicario        oro 135→135   reliquia el Hueco: Ascua Cautiva · compra Manto de Plumas (sylra)
+CAE   Las Minas del Lingote          oro 10→85     reliquia el Hueco: Cepillo Saqueado · compra Tónico de Hierro (kael)
+        Ascua Cautiva: nadie aquí puede llevarla.
+GANA  El Scriptorium Sumergido       oro 10→60     reliquia Espejo Velado · el Hueco llevó Cepillo Saqueado [field, 2 usos], Ascua Cautiva [seradyn_echo, 1 usos, perdida]
+        Ascua Cautiva → Seradyn · utilidad 13.0.
+        Cepillo Saqueado → todo el encuentro · utilidad 4.0.
+        Seradyn guarda Ascua Cautiva: sin nadie al alcance.
+        Seradyn usa Ascua Cautiva sobre Kael, Maelis · utilidad 7.0 (mínimo 1.2, quedan 0).
+CAE   La Torre del Vigía             oro 60→110    reliquia el Hueco: Pluma que Tacha · compra Polvos del Velo (sylra) · el Hueco llevó Cepillo Saqueado [field, 0 usos]
+        Ascua Cautiva: nadie aquí puede llevarla.
+        Cepillo Saqueado: nadie aquí puede llevarla.
+GANA  El Trono Vacío                 oro 35→35      · el Hueco llevó Cepillo Saqueado [field, 0 usos], Ascua Cautiva [hollow_maw, 1 usos, perdida], Pluma que Tacha [varkhul, 1 usos, perdida]
+        Ascua Cautiva → La Boca del Hueco · utilidad 13.0.
+        Pluma que Tacha → Varkhul · utilidad 6.7.
+        Cepillo Saqueado → todo el encuentro · utilidad 4.0.
+        La Boca del Hueco guarda Ascua Cautiva: sin nadie al alcance.
+        Varkhul usa Pluma que Tacha sobre Sylra · utilidad 2.0 (mínimo 1.4, quedan 1).
+        La Boca del Hueco usa Ascua Cautiva sobre Sylra · utilidad 3.5 (mínimo 1.2, quedan 0).
+        Varkhul guarda Pluma que Tacha: Kael · utilidad 0.5, por debajo de 1.2.
+        Varkhul guarda Pluma que Tacha: Eldric · utilidad 1.0, por debajo de 1.2.
 
 # semilla 16 · 9 misiones · 7 ganadas · final end
 GANA  La Cripta de las Cenizas       oro 200→400    · compra Anillo de Estaño del Jugador (kael)

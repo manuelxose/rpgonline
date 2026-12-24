@@ -125,6 +125,7 @@ Todo sale de semillas fijas y se puede repetir. Son partidas de los bots contra 
 `pnpm items audit` calcula lo que aporta cada carta (daño medio con sus dados, defensa, curación, control y frecuencia de cada efecto) y lo compara con su precio.
 
 - Banda admitida: ±30 % del precio justo. Fuera de ella: **0 de 136** cartas medidas. Las otras 4 son las pociones y antídotos que ya existían: conservan su precio y no se miden.
+- Las armas se pesan contra la armadura de los monstruos que algún mapa coloca. Ampliar el bestiario del editor no mueve los precios.
 - Ninguna carta repite lo que hace otra; una prueba lo vigila.
 
 ### Oro por cofre
@@ -146,31 +147,31 @@ Probabilidad exacta de cada bolsa, comprobada con sorteos en `gear.spec.ts`.
 
 | | Acto I sin comprar | Acto I, 300 de oro | Acto II sin comprar | Acto II, 650 de oro |
 |---|---:|---:|---:|---:|
-| Victorias | 94,2 % | 96,2 % | 57,9 % | 72,8 % |
+| Victorias | 94,2 % | 96,4 % | 58,1 % | 73,8 % |
 | Rondas | 12,2 | 11,9 | 15,5 | 14,0 |
-| Caídas del grupo | 5,1 | 4,2 | 14,0 | 9,5 |
-| Mejor turno (♥) | 32 | 34 | 44 | 38 |
+| Caídas del grupo | 5,1 | 4,2 | 14,1 | 9,4 |
+| Mejor turno (♥) | 32 | 34 | 38 | 44 |
 
 Con 40 partidas por casilla, una diferencia de menos de unos 20 puntos en una sola especialización no dice nada.
 
 | Victorias (%) | Acto I sin / con | Acto II sin / con |
 |---|---:|---:|
-| Segador de la Guardia | 100 / 93 | 65 / 73 |
+| Segador de la Guardia | 100 / 95 | 65 / 75 |
 | Jornalero de la Siega | 93 / 98 | 40 / 45 |
-| Bastión del Hierro | 95 / 98 | 75 / 85 |
+| Bastión del Hierro | 95 / 98 | 78 / 85 |
 | Caballero Gris | 85 / 98 | 35 / 60 |
 | Quebrantador | 95 / 93 | 70 / 73 |
-| Herrero del Alba | 100 / 100 | 68 / 73 |
-| Artífice de Sellos | 98 / 100 | 68 / 90 |
+| Herrero del Alba | 100 / 100 | 68 / 75 |
+| Artífice de Sellos | 98 / 100 | 73 / 88 |
 | Mareante | 78 / 90 | 25 / 68 |
-| Custodio de las Cenizas | 95 / 98 | 75 / 80 |
-| Pielmarcada | 85 / 90 | 28 / 55 |
-| Geómetra del Velo | 100 / 100 | 73 / 83 |
-| Último Parroquiano | 83 / 85 | 25 / 33 |
+| Custodio de las Cenizas | 95 / 98 | 70 / 80 |
+| Pielmarcada | 85 / 90 | 28 / 57 |
+| Geómetra del Velo | 100 / 100 | 73 / 95 |
+| Último Parroquiano | 83 / 85 | 25 / 28 |
 | Vigía del Umbral | 93 / 98 | 70 / 90 |
-| Mediador del Rescoldo | 100 / 100 | 63 / 83 |
+| Mediador del Rescoldo | 100 / 100 | 63 / 85 |
 | Tejedor de Penumbras | 100 / 100 | 60 / 73 |
-| Guardaluz | 100 / 98 | 70 / 88 |
+| Guardaluz | 100 / 98 | 70 / 90 |
 | Buscavetas | 100 / 98 | 57 / 78 |
 | Cronista del Eco | 98 / 100 | 78 / 85 |
 
@@ -202,11 +203,11 @@ Qué dice:
 
 `pnpm items:campaign 1 16 --trace`: 16 campañas de principio a fin, 144 misiones. La salida completa está en [objetos/campanas-simuladas.txt](objetos/campanas-simuladas.txt).
 
-- **122 de 144** misiones ganadas y **14 de 16** finales.
-- Tras una victoria se gana el 82 % de las siguientes (89 de 108); tras una derrota, 19 de 20. Perder no arrastra al grupo.
-- El grupo obtuvo 94 reliquias y el Hueco 18. De esas, 5 se recuperaron.
-- El Hueco llevó alguna a 43 misiones y las usó 20 veces a voluntad; el resto actúa sin decidirlo.
-- 141 compras de 44 cartas distintas. El oro final va de 0 a 60: el mercado absorbe lo que se gana.
+- **120 de 144** misiones ganadas y **15 de 16** finales.
+- Tras una victoria se gana el 81 % de las siguientes (85 de 105); tras una derrota, 21 de 23. Perder no arrastra al grupo.
+- El grupo obtuvo 91 reliquias y el Hueco 21. De esas, 5 se recuperaron.
+- El Hueco llevó alguna a 46 misiones y las usó 23 veces a voluntad; el resto actúa sin decidirlo.
+- 141 compras de 43 cartas distintas. El oro final va de 0 a 60: el mercado absorbe lo que se gana.
 
 ### Lo que salió mal y se corrigió
 
