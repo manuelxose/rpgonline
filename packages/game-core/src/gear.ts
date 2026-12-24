@@ -95,7 +95,7 @@ function told(ctx: Ctx, u: Unit, src: Source, target?: Unit): void {
   const seen = src.relic ? ctx.s.arsenal?.brought?.[src.id] : undefined;
   if (seen) seen.used++;
   const on = target && target !== u;
-  pushLog(ctx, on ? 'gearOn' : 'gear', { unit: ref.unit(u.defId), item: src.relic ? ref.relic(src.id) : ref.item(src.id), ...(on ? { target: ref.unit(target.defId) } : {}) }, src.relic ? 'danger' : 'info');
+  pushLog(ctx, on ? 'gearOn' : 'gear', { unit: ref.unit(u), item: src.relic ? ref.relic(src.id) : ref.item(src.id), ...(on ? { target: ref.unit(target) } : {}) }, src.relic ? 'danger' : 'info');
 }
 
 // ====================================================================== an attack
@@ -379,7 +379,7 @@ export function useGear(ctx: Ctx, hero: Unit, itemId: string, target: UseTarget)
   const x: Live = { src: { id: itemId, fx: ITEMS[itemId]!.fx! }, i, e };
   if (worn) spend(s, hero, x); else hero.inventory.splice(hero.inventory.indexOf(itemId), 1);
   ctx.events.push({ type: 'itemUsed', heroId: hero.id, itemId, targetId: t?.id ?? hero.id });
-  pushLog(ctx, t && t !== hero ? 'usesItemOn' : 'usesItem', { hero: ref.unit(hero.defId), item: ref.item(itemId), target: ref.unit((t ?? hero).defId) }, 'info');
+  pushLog(ctx, t && t !== hero ? 'usesItemOn' : 'usesItem', { hero: ref.unit(hero), item: ref.item(itemId), target: ref.unit(t ?? hero) }, 'info');
   apply(ctx, hero, e, aimed(s, map, hero, e, m), m);
   if (!worn) consumed(ctx, hero, !!e.cost?.ap);
 }

@@ -150,7 +150,7 @@
         <section class="card unit-card" [class.enemy]="hu.side === 'enemy'">
           <header>
             <div class="pt sm">@if (portraits.images()[hu.defId]; as src) { <img [src]="src" alt="" /> }</div>
-            <div><h3>{{ name(hu) }}</h3><p>{{ tc('unit.title:' + hu.defId) }}</p></div>
+            <div><h3>{{ name(hu) }}</h3>@if (!hu.name) { <p>{{ tc('unit.title:' + hu.defId) }}</p> }</div>
           </header>
           <dl class="stats"><dt>{{ t('hp') }}</dt><dd>{{ hu.hp }}/{{ hu.maxHp }}</dd><dt>{{ t('def') }}</dt><dd>@for (d of defDice(hu); track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }</dd><dt>{{ t('mv') }}</dt><dd>{{ def(hu).movement }}</dd></dl>
           @if (duel(); as du) {
