@@ -1436,12 +1436,12 @@
   "errors": []
  },
  "vhar": {
-  "fps": 37,
+  "fps": 35,
   "drawMs": 2.7,
-  "calls": 131,
+  "calls": 130,
   "triangles": 450486,
-  "textures": 114,
-  "loadMs": 1245,
+  "textures": 98,
+  "loadMs": 1160,
   "turn": {
    "round": 3,
    "x": 19,

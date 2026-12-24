@@ -4,7 +4,7 @@ Generado con `npx tsx tools/bestiary-manifest.ts` a partir del inventario, las r
 
 Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: volumen, malla, UV, texturas horneadas, esqueleto, clips, GLB, `.blend` y láminas. No interviene ningún servicio de pago ni ningún modelo ajeno; la anatomía humana parte de la base CC0 de MPFB.
 
-**82 figuras** en el juego: 53 PASS, 29 PARTIAL, 0 BLOCKED.
+**82 figuras** en el juego: 57 PASS, 25 PARTIAL, 0 BLOCKED.
 
 - **PASS** exige modelo, materiales, esqueleto, clips, integración, retrato, láminas y captura en el juego, además del visto bueno de la revisión independiente.
 - El tamaño «inventario» está confirmado en las referencias; «reglas» es el que el juego ya usaba; «propuesta» es nuestro y está pendiente de confirmar.
@@ -51,10 +51,10 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 | LIT-1 | [Ivenna, La Sacerdotisa del Cáliz](#chalice_priestess) | `chalice_priestess` | 1×1 | 88.478 | 26 | PASS |
 | LIT-2 | [Custodio del Cáliz, Armadura sin nadie dentro](#chalice_warden) | `chalice_warden` | 1×1 | 80.568 | 26 | PASS |
 | LIT-3 | [Renacido, Llamado antes de tiempo](#risen_penitent) | `risen_penitent` | 1×1 | 60.458 | 26 | PASS |
-| CRI-1 | [Vigía de Ceniza, Farolero de la Orden](#ash_watch) | `ash_watch` | 1×1 | 90.364 | 26 | PARTIAL |
-| CRI-2 | [Sabueso de Escoria, Lo que rebosó del molde](#slag_hound) | `slag_hound` | 1×1 | 44.500 | 26 | PARTIAL |
-| CRI-3 | [Autómata de Hollín, El fogonero que no se cansa](#soot_automaton) | `soot_automaton` | 1×1 | 91.568 | 26 | PARTIAL |
-| CRI-4 | [Vhar, Custodio del Crisol](#vhar) | `vhar` | 1×1 | 119.470 | 29 | PARTIAL |
+| CRI-1 | [Vigía de Ceniza, Farolero de la Orden](#ash_watch) | `ash_watch` | 1×1 | 90.364 | 26 | PASS |
+| CRI-2 | [Sabueso de Escoria, Lo que rebosó del molde](#slag_hound) | `slag_hound` | 1×1 | 44.500 | 26 | PASS |
+| CRI-3 | [Autómata de Hollín, El fogonero que no se cansa](#soot_automaton) | `soot_automaton` | 1×1 | 91.568 | 26 | PASS |
+| CRI-4 | [Vhar, Custodio del Crisol](#vhar) | `vhar` | 1×1 | 119.472 | 29 | PASS |
 | MON-001 | [Cenizón de Fragua, Lo que quedó encendido](#forge_cinder) | `forge_cinder` | 1×1 | 31.438 | 26 | PARTIAL |
 | MON-002 | [Centinela de la Cornisa, Gárgola de chapa](#ledge_sentinel) | `ledge_sentinel` | 1×2 | 83.540 | 26 | PARTIAL |
 | MON-003 | [Crustáceo de la Salmuera, Señor de los canales ciegos](#brine_crab) | `brine_crab` | 2×2 | 43.370 | 26 | PASS |
@@ -641,7 +641,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **En las reglas:** vida 5, movimiento 3, defensa acero. Farol de pavesas (ámbar, alcance 5).
 - **Modelo:** [`ash_watch.glb`](../../../apps/web/public/assets/models/characters/ash_watch.glb), 90.364 triángulos, 28 huesos, 26 clips, 1 dibujado, 2848 KB.
 - **Láminas:** [vistas](ash_watch/turnaround.webp) · [clips](ash_watch/clips.webp) · [cinemática](ash_watch/cinematic.webp) · [en el juego](ash_watch/game.webp).
-- **Estado:** PARTIAL. Sin revisión independiente todavía.
+- **Estado:** PASS. Las lascas que flotaban junto al cinto y bajo las axilas han desaparecido. La máscara de loza bajo la capucha y la pértiga con farol dan una silueta vertical propia, muy legible en su mapa, con proporciones realistas y buen agarre. Detalles menores: el extremo de la pértiga se hunde en la falda (fotogramas 8 y 9), la rodilla izquierda asoma a través de la casaca (perfil, 3/4 y juego), el peto parece un muro de ladrillo y la capucha cae hasta el pecho, más larga de lo pedido.
 
 <a id="slag_hound"></a>
 
@@ -658,7 +658,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **En las reglas:** vida 4, movimiento 6, defensa ceniza. Dentellada de escoria (carmesí, Ardiendo).
 - **Modelo:** [`slag_hound.glb`](../../../apps/web/public/assets/models/characters/slag_hound.glb), 44.500 triángulos, 25 huesos, 26 clips, 1 dibujado, 2288 KB.
 - **Láminas:** [vistas](slag_hound/turnaround.webp) · [clips](slag_hound/clips.webp) · [cinemática](slag_hound/cinematic.webp) · [en el juego](slag_hound/game.webp).
-- **Estado:** PARTIAL. Sin revisión independiente todavía.
+- **Estado:** PASS. La boca ya es una boca: colmillos separados arriba y abajo, garganta honda con la brasa al fondo y ojos limpios que brillan en el juego. Cuadrúpedo bajo y largo de placas de loza sobre escoria, con las cuatro patas legibles y clips que aguantan. Detalles menores: de frente y a distancia los dientes de abajo todavía dibujan un marco cuadrado (frente y fotogramas 11 y 16), los discos de los hombros parecen tapas pegadas y una placa del lomo tiene un agujero en el borde (render de cripta).
 
 <a id="soot_automaton"></a>
 
@@ -675,7 +675,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **En las reglas:** vida 10, movimiento 3, defensa obsidiana. Puño de émbolo (carmesí + carmesí); Boca del horno (carmesí + carmesí, alcance 5, Ardiendo).
 - **Modelo:** [`soot_automaton.glb`](../../../apps/web/public/assets/models/characters/soot_automaton.glb), 91.568 triángulos, 28 huesos, 26 clips, 1 dibujado, 2881 KB.
 - **Láminas:** [vistas](soot_automaton/turnaround.webp) · [clips](soot_automaton/clips.webp) · [cinemática](soot_automaton/cinematic.webp) · [en el juego](soot_automaton/game.webp).
-- **Estado:** PARTIAL. Sin revisión independiente todavía.
+- **Estado:** PASS. La manguera va ahora sujeta del brazo al antebrazo y acompaña al codo en todos los fotogramas en que se ve. Un horno andante con peso de verdad: caldera remachada, fuelles a los lados, puño de prensa contra pinza, hombros desiguales y manómetro visible en su mapa. Detalles menores: desde la cámara del juego el fuego de la rejilla no se ve y el ojo queda apagado, la manguera hace un codo brusco que sobresale tras el puño (fotograma 9) y el hombro de loza parece un cojín acolchado (primer plano).
 
 <a id="vhar"></a>
 
@@ -690,9 +690,9 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Materiales y paleta:** hierro oscuro laminado, loza craquelada, malla, mandil quemado y manto corto color vino
 - **Equipo:** báculo corto con un crisol torcido y lleno en la punta; posturas propias al canalizar, sobrecalentarse y agrietarse
 - **En las reglas:** vida 18 + 6 por héroe, movimiento 3, defensa acero. Báculo del crisol (carmesí + ámbar, Ardiendo); Cucharada de metal (ámbar + ámbar, alcance 6); Lluvia de cerámica (carmesí + carmesí, alcance 8, Ardiendo); Alimentar el crisol (apoyo).
-- **Modelo:** [`vhar.glb`](../../../apps/web/public/assets/models/characters/vhar.glb), 119.470 triángulos, 28 huesos, 29 clips, 1 dibujado, 3675 KB.
+- **Modelo:** [`vhar.glb`](../../../apps/web/public/assets/models/characters/vhar.glb), 119.472 triángulos, 28 huesos, 29 clips, 1 dibujado, 3679 KB.
 - **Láminas:** [vistas](vhar/turnaround.webp) · [clips](vhar/clips.webp) · [cinemática](vhar/cinematic.webp) · [en el juego](vhar/game.webp).
-- **Estado:** PARTIAL. Sin revisión independiente todavía.
+- **Estado:** PASS. Media cara de loza grapada a la carne quemada, coraza agrietada con brasa dentro, capa corta color vino y báculo de crisol: un jefe propio, con cuatro perfiles distintos y posturas que se distinguen en el juego, sobre todo la de rodillas. Los jirones de las axilas casi han desaparecido. Detalles menores: dos migas siguen flotando delante del pecho (fotogramas 3, 5 y 16), el asta se hunde en el mandil (fotogramas 4, 6 y 11) y la mano izquierda no llega a cerrarse sobre ella (frente y fotograma 11), el sobrecalentamiento no se ve más caliente que la guardia (juego), la capa hace un canto rígido en el hombro (perfil) y el mandil es una lámina lisa de textura borrosa (frente). Corregido después de esta revisión, sin volver a pasarla: las migas del pecho y el brillo del sobrecalentamiento.
 
 <a id="forge_cinder"></a>
 

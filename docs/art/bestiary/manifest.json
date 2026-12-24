@@ -1853,7 +1853,7 @@
    "cinematica": true,
    "juego": true
   },
-  "verdict": "PARTIAL"
+  "verdict": "PASS"
  },
  {
   "id": "slag_hound",
@@ -1911,7 +1911,7 @@
    "cinematica": true,
    "juego": true
   },
-  "verdict": "PARTIAL"
+  "verdict": "PASS"
  },
  {
   "id": "soot_automaton",
@@ -1969,7 +1969,7 @@
    "cinematica": true,
    "juego": true
   },
-  "verdict": "PARTIAL"
+  "verdict": "PASS"
  },
  {
   "id": "vhar",
@@ -1983,9 +1983,9 @@
   ],
   "cellsFrom": "propuesta",
   "path": "apps/web/public/assets/models/characters/vhar.glb",
-  "kb": 3675,
-  "triangles": 119470,
-  "vertices": 113099,
+  "kb": 3679,
+  "triangles": 119472,
+  "vertices": 113100,
   "draws": 1,
   "bones": 28,
   "clips": [
@@ -2030,7 +2030,7 @@
    "cinematica": true,
    "juego": true
   },
-  "verdict": "PARTIAL"
+  "verdict": "PASS"
  },
  {
   "id": "forge_cinder",

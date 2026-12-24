@@ -41,7 +41,8 @@ export function loadCharacter(kind: CharacterFile, timing: Partial<Record<string
 
 /** Bestiary figures have true metal, relief and glow maps: only their darkest cloth and iron lifted, and a little light of their own, so they read in a dim crypt. */
 function selfLit(m: THREE.MeshStandardMaterial) {
-  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(.82));').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .16;'); };
+  const heat = m.userData['heat'] = { value: 0 }; // a keeper that runs too hot: its pale ceramic goes red
+  m.onBeforeCompile = s => { s.uniforms['heat'] = heat; s.fragmentShader = 'uniform float heat;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pow(diffuseColor.rgb, vec3(.82));\nfloat hot = heat * smoothstep(.12, .5, dot(diffuseColor.rgb, vec3(.3, .6, .1)));\ndiffuseColor.rgb *= mix(vec3(1.), vec3(.8, .13, .03), hot);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .16 + vec3(1.1, .17, .015) * hot;'); };
 }
 
 /** How bright the embers of a keeper burn in each stance (gauge.ts). */
@@ -111,7 +112,10 @@ export class Character {
       this.last.copy(at);
     }
     if (state === 'idle') state = this.mood ?? this.temper ?? state;
-    if (this.embers) for (const m of this.materials) if (m.emissiveMap && Math.abs(m.emissiveIntensity - this.embers) > .01) m.emissiveIntensity += (this.embers - m.emissiveIntensity) * Math.min(1, dt * 3);
+    if (this.embers) for (const m of this.materials) if (m.emissiveMap && Math.abs(m.emissiveIntensity - this.embers) > .01) {
+      m.emissiveIntensity += (this.embers - m.emissiveIntensity) * Math.min(1, dt * 3);
+      const heat = m.userData['heat'] as { value: number } | undefined; if (heat) heat.value = Math.max(0, m.emissiveIntensity - 1.9) / .7; // 0 at rest, 1 at the embers of `overheat`
+    }
     const walk = this.pace('walk'), run = this.pace('run');
     if (state === 'walk' && walk && run) { // the board asks for a walk at any speed: past a trot these figures run
       this.galloping = this.speed > (this.galloping ? walk * 1.3 : Math.sqrt(walk * run));
@@ -152,7 +156,7 @@ export class Character {
 
   markDead() {
     this.embers = 0;
-    this.materials.forEach(m=>{m.color.setScalar(.45);m.emissiveIntensity=0;});
+    this.materials.forEach(m=>{m.color.setScalar(.45);m.emissiveIntensity=0; if (m.userData['heat']) m.userData['heat'].value=0;});
   }
 
   dispose() {
